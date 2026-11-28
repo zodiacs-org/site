@@ -99,9 +99,10 @@ function yearsFor(month, day) {
 }
 
 // Bisect the ingress instant within one UTC day; returns "HH:MM". The
-// instant itself is kept for the report's comparison with DE440.
-const frozenIngress = new Map(); // "y-m-d" -> ms
-function ingressTime(y, m, d) {
+// instant itself is kept by (year, destination sign) so DE440 is checked
+// against astronomy-engine on exact instants, even across a midnight boundary.
+const frozenIngress = new Map(); // "y:sign" -> ms
+function ingressTime(y, m, d, destSign) {
   let lo = utc(y, m, d).getTime();
   let hi = lo + 86400_000;
   const startSign = signAt(new Date(lo));
@@ -109,7 +110,7 @@ function ingressTime(y, m, d) {
     const mid = (lo + hi) / 2;
     if (signAt(new Date(mid)) === startSign) lo = mid; else hi = mid;
   }
-  frozenIngress.set(`${y}-${m}-${d}`, hi);
+  frozenIngress.set(`${y}:${destSign}`, hi);
   const at = new Date(hi);
   const hh = String(at.getUTCHours()).padStart(2, '0');
   const mm = String(at.getUTCMinutes()).padStart(2, '0');
@@ -142,7 +143,7 @@ for (let m = 1; m <= 12; m++) {
       } else {
         a = s0;
         b = s1;
-        table[y] = ingressTime(y, m, d);
+        table[y] = ingressTime(y, m, d, s1);
         varies = true;
       }
     }
@@ -331,7 +332,7 @@ function ingressOnDay(start, prev) {
 }
 
 // Pass 1 on DE440: the dates that ever contain an ingress, and its minute.
-const de440Ingress = new Map(); // "y-m-d" -> ms
+const de440Ingress = new Map(); // "y:sign" -> ms
 const de440Cusps = new Map(); // "m-d" -> { a, b, years }
 for (let m = 1; m <= 12; m++) {
   for (let d = 1; d <= DAYS_IN_MONTH[m - 1]; d++) {
@@ -355,7 +356,7 @@ for (let m = 1; m <= 12; m++) {
       a = SIGN_SLUGS[s0 % 12];
       b = SIGN_SLUGS[s1 % 12];
       table[y] = hhmm(at);
-      de440Ingress.set(`${y}-${m}-${d}`, at.getTime());
+      de440Ingress.set(`${y}:${b}`, at.getTime());
       varies = true;
     }
     const flat = new Set(Object.values(table).filter((v) => !v.includes(':')));
@@ -420,7 +421,21 @@ if (de440CuspDates.join() !== frozenCuspDates.join()) {
 const moved = []; // split years whose minute moved
 const flips = []; // years that turned from a whole day to a split one, or back
 let splitYears = 0;
+const MAX_INGRESS_GAP_MS = 120_000;
 let ingressGap = 0; // ms
+for (const key of new Set([...frozenIngress.keys(), ...de440Ingress.keys()])) {
+  const frozenMs = frozenIngress.get(key);
+  const deMs = de440Ingress.get(key);
+  if (frozenMs === undefined || deMs === undefined) {
+    problems.push(`ingress ${key}: present in only one ephemeris pass`);
+    continue;
+  }
+  const gapMs = Math.abs(deMs - frozenMs);
+  ingressGap = Math.max(ingressGap, gapMs);
+  if (gapMs > MAX_INGRESS_GAP_MS) {
+    problems.push(`ingress ${key}: DE440 is ${(gapMs / 1000).toFixed(1)} s from astronomy-engine (limit ${MAX_INGRESS_GAP_MS / 1000} s)`);
+  }
+}
 for (const [slug, p] of Object.entries(preciseDays)) {
   const e = days[slug];
   for (const [name, a, b] of [['lonMin', p.lonMin, e.lonMin], ['lonMax', p.lonMax, e.lonMax], ['now.lon', p.nowLon, e.now.lon]]) {
@@ -432,7 +447,6 @@ for (const [slug, p] of Object.entries(preciseDays)) {
   }
   const ia = SIGN_SLUGS.indexOf(p.cusp.a);
   if (SIGN_SLUGS.indexOf(p.cusp.b) !== (ia + 1) % 12) problems.push(`${slug}: cusp pair ${p.cusp.a}/${p.cusp.b} not adjacent`);
-  const { month: m, day: d } = e;
   for (const year of new Set([...Object.keys(e.cusp.years), ...Object.keys(p.cusp.years)])) {
     const before = e.cusp.years[year];
     const after = p.cusp.years[year];
@@ -442,14 +456,7 @@ for (const [slug, p] of Object.entries(preciseDays)) {
     }
     if (after !== 'a' && after !== 'b' && !/^\d{2}:\d{2}$/.test(after)) problems.push(`${slug}: bad cusp year value ${after}`);
     if (after.includes(':')) splitYears += 1;
-    if (before.includes(':') && after.includes(':')) {
-      const key = `${year}-${m}-${d}`;
-      ingressGap = Math.max(ingressGap, Math.abs(de440Ingress.get(key) - frozenIngress.get(key)));
-    }
     if (after === before) continue;
-    if (Math.abs(minuteOfDay(after) - minuteOfDay(before)) > 2) {
-      problems.push(`${slug} ${year}: ${after} on DE440 is more than two minutes from ${before}`);
-    }
     if (before.includes(':') && after.includes(':')) moved.push({ slug, year, before, after });
     else flips.push(`${slug} ${year} ${before} to ${after}`);
   }

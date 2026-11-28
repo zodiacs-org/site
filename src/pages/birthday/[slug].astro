@@ -104,7 +104,7 @@ if (sign && decan) {
 } else if (cusp) {
   faq.push({
     q: `What zodiac sign is ${label}?`,
-    a: `${cusp.a.name} or ${cusp.b.name}. This date sits on the boundary. In ${cusp.wholeA} of the years from ${yearFrom} to ${yearTo} the whole day belonged to ${cusp.a.name}; in ${cusp.wholeB} it belonged to ${cusp.b.name}; in ${cusp.split} the Sun crossed over during the day. The year table above gives your answer, and a birth chart settles it to the minute.`,
+    a: `${cusp.a.name} or ${cusp.b.name}. This date sits on the boundary. In ${cusp.wholeA} of the years from ${yearFrom} to ${yearTo} the whole day belonged to ${cusp.a.name}; in ${cusp.wholeB} it belonged to ${cusp.b.name}; in ${cusp.split} the Sun crossed over during the day. The year table above gives the JPL DE440 crossing minute; the browser birth chart calculator uses Astronomy Engine, which agrees within two minutes of DE440 near a sign boundary.`,
   });
   faq.push({
     q: `What time does the sign change on ${label}?`,
@@ -527,8 +527,8 @@ const jsonLd = [
         <h2 class="h-2" id="bday-questions-title">The date, answered</h2>
         <p>
           Short answers to what people ask about a {label} birthday. Sun degrees and cusp crossing times on each date
-          page are calculated with the Zodiacs engine on JPL DE440; the companion dataset used by our AI tools
-          (birthdays.json) remains on Astronomy Engine within two minutes. <a href="/methodology/">How the positions are calculated</a>.
+          page are calculated with the Zodiacs engine on JPL DE440; the browser birth chart calculator and the companion
+          dataset used by our AI tools (birthdays.json) remain on Astronomy Engine within two minutes. <a href="/methodology/">How the positions are calculated</a>.
         </p>
       </div>
       <div class="kfaq">

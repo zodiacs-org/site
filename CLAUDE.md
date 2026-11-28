@@ -212,9 +212,9 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   catches drift in either file; the site-check drift gate runs it. The
   English birthday hub and date pages take 2026-11-28 from
   `BIRTHDAY_HUB_UPDATED` and `BIRTHDAY_DAY_UPDATED` (`src/world-times/updated.ts`);
-  translated birthday pages take it on the 36 dates in
+  translated birthday pages take it on the 37 dates in
   `BIRTHDAY_DE440_LOCALIZED_SLUGS` (`src/lib/birthday-degrees.ts`) whose
-  printed cusp minutes or Sun degrees moved on DE440
+  cusp table copy, cusp minutes or Sun degrees moved on DE440
 - `src/data/people-degrees.json` ← `node scripts/build-people-degrees.mjs`
   (each published person's placements recomputed to the full degree, checked
   against every stored value; the People pages print it rounded once, through

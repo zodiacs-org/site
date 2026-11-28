@@ -140,8 +140,8 @@ const jsonLd = [
     // The page prints its degrees from birthdays-precise.json since 7 November
     // 2026, and that file's DE440 values since 28 November 2026. Translated
     // pages do not draw the English zodiac dial, so they take the DE440 date
-    // only on the 36 dates in BIRTHDAY_DE440_LOCALIZED_SLUGS whose printed
-    // cusp minutes or Sun degrees changed.
+    // only on the 37 dates in BIRTHDAY_DE440_LOCALIZED_SLUGS whose cusp table
+    // copy, cusp minutes or Sun degrees changed.
     dateModified: latestModifiedAt(
       entry.data.updated,
       ...(birthdayDegreesChanged(slug) ? [BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT] : []),

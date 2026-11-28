@@ -358,18 +358,15 @@ describe('what the ledger promises between committed files', () => {
     }
   });
 
-  it('dates the English birthday pages through updated.ts and the 36 changed localized pages through birthday-degrees.ts', () => {
+  it('dates the English birthday pages through updated.ts and the 37 changed localized pages through birthday-degrees.ts', () => {
     expect(BIRTHDAY_HUB_UPDATED).toBe('2026-11-28');
     expect(BIRTHDAY_DAY_UPDATED).toBe('2026-11-28');
     expect(BIRTHDAY_DE440_MODIFIED_AT).toBe('2026-11-28T00:00:00.000Z');
     const slugs = Object.keys(frozen.days);
-    const movedMinutes = slugs.filter((slug) => {
-      const [was, is] = [frozen.days[slug].cusp?.years, precise.days[slug].cusp?.years];
-      return Boolean(was && is) && Object.keys(was).some((year) => was[year] !== is[year]);
-    });
-    expect(movedMinutes).toHaveLength(28);
+    const cuspSlugs = slugs.filter((slug) => Boolean(precise.days[slug].cusp));
+    expect(cuspSlugs).toHaveLength(29);
     const movedDegrees = ['january-15', 'january-31', 'may-30', 'june-19', 'july-14', 'july-18', 'august-25', 'september-9'];
-    expect([...BIRTHDAY_DE440_LOCALIZED_SLUGS].sort()).toEqual([...new Set([...movedMinutes, ...movedDegrees])].sort());
+    expect([...BIRTHDAY_DE440_LOCALIZED_SLUGS].sort()).toEqual([...new Set([...cuspSlugs, ...movedDegrees])].sort());
     expect(BIRTHDAY_DE440_LOCALIZED_SLUGS.has('april-17')).toBe(false);
   });
 

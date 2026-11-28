@@ -8,9 +8,9 @@
  * sun-ingresses.json. The English birthday pages and hub take 2026-11-28 from
  * BIRTHDAY_DAY_UPDATED and BIRTHDAY_HUB_UPDATED (src/world-times/updated.ts);
  * translated birthday pages (which do not draw the English zodiac dial) take
- * BIRTHDAY_DE440_MODIFIED_AT only on the 36 dates in
- * BIRTHDAY_DE440_LOCALIZED_SLUGS whose printed cusp minutes or Sun degrees
- * changed. birthdays.json and src/lib/birthdays.ts stay as they are because the
+ * BIRTHDAY_DE440_MODIFIED_AT only on the 37 dates in
+ * BIRTHDAY_DE440_LOCALIZED_SLUGS whose cusp table copy, cusp minutes or Sun
+ * degrees changed. birthdays.json and src/lib/birthdays.ts stay as they are because the
  * AI tools and the published developer plugin bundle them; this module is site
  * only. Both files come from scripts/build-birthdays.mjs.
  */
@@ -61,7 +61,8 @@ export const BIRTHDAY_DE440_MODIFIED_AT = '2026-11-28T00:00:00.000Z';
 
 /**
  * Dates whose translated birthday pages (which do not draw the English zodiac
- * dial) changed printed cusp minutes (28) or Sun arcminutes (8) on DE440.
+ * dial) changed cusp table copy or minutes (all 29 cusp dates) or printed Sun
+ * arcminutes (8 non-cusp dates) on DE440.
  */
 export const BIRTHDAY_DE440_LOCALIZED_SLUGS: ReadonlySet<string> = new Set([
   'april-19',
@@ -95,6 +96,7 @@ export const BIRTHDAY_DE440_LOCALIZED_SLUGS: ReadonlySet<string> = new Set([
   'november-21',
   'november-22',
   'november-23',
+  'october-22',
   'october-23',
   'october-24',
   'september-22',
