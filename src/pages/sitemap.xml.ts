@@ -899,6 +899,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // and the Life Path pages, on the day of the daily edition it was built with, last so this date wins.
   ['/numerology/', '2026-11-28'] as const,
   ...LIFE_PATH_NUMBERS.map((n) => [`/numerology/life-path/${n}/`, '2026-11-28'] as const),
+  // The retrogrades hub's plate of Mars's 2027 loop (src/components/sky/RetrogradeLoopPlate.astro), on the day of
+  // the daily edition it was built with, last so it wins.
+  ['/retrogrades/', '2026-11-29'] as const,
 ]);
 
 function getLastmod(loc: string): string {
