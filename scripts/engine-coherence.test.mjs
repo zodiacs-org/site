@@ -245,6 +245,7 @@ describe('the engine coherence ledger', () => {
       'src/lib/events/watch.ts',
       'src/lib/occasions/sun-altitude.ts',
       'src/lib/wheel/ecliptic3d.ts',
+      'src/precision-preview/worker.src.mjs',
     ]);
     const onDisk = bypassesOnDisk();
     for (const path of custom) expect(onDisk.has(path), path).toBe(false);

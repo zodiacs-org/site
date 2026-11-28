@@ -201,8 +201,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   --write-frozen` (the `now` receipt year, refreshed yearly with sky.json).
   birthdays.json is bundled byte for byte into the AI tools, so it keeps its
   two decimals and stays frozen: every run recomputes it on astronomy-engine
-  and fails when the result differs, and only an explicit `--write-frozen`
-  rewrites it, which is a release decision. The same run writes
+  and checks it against the pinned `FROZEN_GENERATED` and `FROZEN_SHA256` in
+  `scripts/build-birthdays.mjs`, failing on any difference. Only an explicit
+  `--write-frozen` rewrites it (a release decision); update both printed pin
+  constants in `scripts/build-birthdays.mjs` in the same release so `--check`
+  holds. The same run writes
   `src/data/birthdays-precise.json` on `@zodiacs/engine`'s DE440 pack: the
   noon-UTC degrees to six decimals, each checked to print the arcminute of
   the computed longitude, and the cusp dates' year tables that the birthday

@@ -296,6 +296,7 @@ const committedSha = createHash('sha256').update(committedText).digest('hex');
 let committed = null;
 try { committed = JSON.parse(committedText); } catch { /* first run */ }
 let pendingFrozenText = null; // what --write-frozen writes once every check holds
+let pendingFrozenGenerated = null;
 if (committed && committedText === frozenText(FROZEN_GENERATED) && committedSha === FROZEN_SHA256) {
   console.log(`✓ src/data/birthdays.json holds: ${count} dates, ${cuspCount} with per-year cusp tables`);
 } else if (WRITE_FROZEN) {
@@ -303,7 +304,8 @@ if (committed && committedText === frozenText(FROZEN_GENERATED) && committedSha 
     && JSON.stringify(committed.days) === JSON.stringify(days)
     && committed.nowYear === NOW_YEAR
     && JSON.stringify(committed.yearRange) === JSON.stringify([YEAR_FROM, YEAR_TO]);
-  pendingFrozenText = frozenText(sameFacts ? committed.generated : new Date().toISOString().slice(0, 10));
+  pendingFrozenGenerated = sameFacts ? committed.generated : new Date().toISOString().slice(0, 10);
+  pendingFrozenText = frozenText(pendingFrozenGenerated);
   console.log('  src/data/birthdays.json differs from the recomputed file; --write-frozen rewrites it if the DE440 pass holds');
 } else {
   const changed = Object.keys(days).filter((slug) => JSON.stringify(committed?.days?.[slug]) !== JSON.stringify(days[slug]));
@@ -553,7 +555,9 @@ if (CHECK) {
   // Every check above held, so the two files are written together.
   if (pendingFrozenText !== null) {
     await writeFile(out, pendingFrozenText);
+    const rewrittenSha = createHash('sha256').update(pendingFrozenText).digest('hex');
     console.log(`✓ src/data/birthdays.json rewritten: ${count} dates, ${cuspCount} with per-year cusp tables`);
+    console.log(`  update FROZEN_GENERATED = '${pendingFrozenGenerated}' and FROZEN_SHA256 = '${rewrittenSha}' in scripts/build-birthdays.mjs in the same release so --check holds`);
   }
   await writeFile(outPrecise, preciseText);
   console.log(`✓ src/data/birthdays-precise.json: ${count} dates on DE440, ${de440CuspDates.length} with per-year cusp tables`);

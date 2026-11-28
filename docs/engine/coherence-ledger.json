@@ -221,6 +221,15 @@
       "verifiedBy": [
         "src/lib/wheel/ecliptic3d.test.ts"
       ]
+    },
+    {
+      "path": "src/precision-preview/worker.src.mjs",
+      "kind": "custom-ephemeris",
+      "reason": "Isolated /developers/precision-preview/ web worker computing apparent positions and longitude crossings through @zodiacs/precision-alpha/browser from a user-selected local ephemeris pack or synthetic fixture, outside @zodiacs/engine.",
+      "tolerance": "Stated constant TT - UTC = 69.184 s (no Delta-T model) over the opened pack's coverage; verified by scripts/precision-preview.test.mjs.",
+      "verifiedBy": [
+        "scripts/precision-preview.test.mjs"
+      ]
     }
   ],
   "subpaths": {
