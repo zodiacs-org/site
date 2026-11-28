@@ -41,7 +41,9 @@ tilted twelve-dot ring and ZODIACS · ORG. Its numbers live in
   the sign hues so it reads on dark and light surfaces (viewBox
   `-2 4 28 16`). It is 2.625 times the type size wide (7:4) and sits three
   quarters of the type size before the words. The signs go round it in
-  zodiac order, Libra at the front and Aries at the back. It is still. The
+  zodiac order, Libra at the front and Aries at the back. It is still, with one exception: on the birth chart's
+  Sun card it turns once to the Sun sign when the chart finishes (docs/MOTION.md,
+  "The ring turn"). The
   site's nav and footer show it as one shared image,
   `/assets/brand/tilted-ring.svg`, rather than drawing it inline twice:
   inline, the two rings put the daily horoscope page a round trip past the
@@ -51,7 +53,7 @@ tilted twelve-dot ring and ZODIACS · ORG. Its numbers live in
   order, so the opposite sign sits at the back (`tiltedRingDots(front)`).
   That is the chart cards and sheet, the solar return, the chart link
   preview, the compatibility card and preview (the first person's sign) and
-  a Zodiac Games card (its sign); and in the assistant, the birthday,
+  a Zodiac Games card (its sign), and the Sun card of a full birth chart; and in the assistant, the birthday,
   horoscope, two-chart, chart-twin and famous-chart cards and the birthday,
   horoscope and compatibility link previews. Only a sign the chart settles is used
   (`src/lib/ring-front.ts`): a chart without a birth time born near a sign

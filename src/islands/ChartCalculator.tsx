@@ -128,6 +128,9 @@ type ShareSurfaceModule = typeof import('./PositionsShareSurface');
 type ShareDialogModule = typeof import('./ChartShareDialog');
 type ChartActionDockModule = typeof import('./ChartActionDock');
 const loadWheel = createModuleLoader(() => import('../lib/wheel/Wheel'));
+// The Sun card's lockup ring and the sign it turns to (ring-front.ts): small
+// and optional, so a failed download only leaves the card without its ring.
+const loadRingTurn = createModuleLoader(() => import('./RingTurn'));
 const loadChartControls = createModuleLoader(() => import('./ChartActionDock'));
 const loadCalculatorReceipt = createModuleLoader(() => import('../lib/engine/calculator-receipt'));
 const loadNotices = createModuleLoader(() => import('../lib/chart-notices'));
@@ -365,6 +368,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
   const [resultCount, setResultCount] = useState(0);
   const firstResult = resultCount === 1;
   const [Wheel, setWheel] = useState<Awaited<ReturnType<typeof loadWheel>>['default'] | null>(null);
+  const [RingTurn, setRingTurn] = useState<Awaited<ReturnType<typeof loadRingTurn>> | null>(null);
   // Read on the birthplace's own local mean time. Since engine rc.15 the
   // `lmt` flag says so too, whole minutes included; before, it marked only an
   // offset with seconds, which a whole-minute mean time lacked.
@@ -394,6 +398,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
   const [signature, setSignature] = useState<ChartSignature | null>(null);
   const [moonAmbiguous, setMoonAmbiguous] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Fetched when a full chart starts calculating, beside the engine, so it is
+  // usually in hand when the result appears; the page's first load carries none of it.
+  useEffect(() => {
+    if (mode !== 'full' || RingTurn || !(busy || chart)) return;
+    let live = true;
+    loadRingTurn().then((module) => { if (live) setRingTurn(() => module); }, () => {});
+    return () => { live = false; };
+  }, [mode, busy, chart, RingTurn]);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FormFieldErrors>({});
   const [saved, setSaved] = useState<'idle' | 'saved' | 'full' | 'error' | 'unavailable'>('idle');
@@ -1974,6 +1986,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
     : null;
   const asc = chart?.angles?.asc ?? null;
   const sunSign = sun ? signForLongitude(sun.lon) : null;
+  // The lockup ring on the Sun card turns to the Sun sign only as far as the
+  // chart settles it (ring-front.ts), the rule every image made for one
+  // person follows; otherwise it keeps the brand's ring, Libra in front.
+  const ringSign = chart && RingTurn ? RingTurn.ringFront(chart.bodies, chart.input.timeKnown) : null;
   const autoNameLocales = locale === 'ru' ? CATALOG_LOCALES : RELEASED_LOCALES;
   const autoNames = autoNameLocales.flatMap((candidate) => {
     if (!sunSign) return [''];
@@ -2603,7 +2619,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
               const signOnly = kind === 'moon' && moonDegreeUnsettled(chart);
               return (
                 <div class="three-card shell tinted" style={`--sign:${s.hue}`} key={kind} data-moon-sign-only={signOnly || undefined}>
-                  <div class="core tinted three-card__core">
+                  {/* The Sun card holds the lockup ring at its foot, out of the flow (RingTurn). */}
+                  <div class="core tinted three-card__core" style={kind === 'sun' && mode === 'full' ? 'position:relative' : undefined}>
                     <span class="mono--label">{title}</span>
                     <span class="three-card__sign">
                       <picture class="three-card__icon">
@@ -2614,6 +2631,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                     {!signOnly && <span class="mono three-card__deg">{formatLongitude(lon, locale)}</span>}
                     {showsEnglishInterpretation && readBigThree && <p class="three-card__read">{readBigThree(kind, s.slug)}</p>}
                     <a class="three-card__more" href={localizePath(locale, `/${s.slug}/`)}>{t(locale, 'read')} {signName(s, locale)} →</a>
+                    {kind === 'sun' && mode === 'full' && RingTurn && (
+                      <RingTurn.default key={resultCount} front={ringSign} width={42} class="three-card__ring" after=".calc__result" />
+                    )}
                   </div>
                 </div>
               );
