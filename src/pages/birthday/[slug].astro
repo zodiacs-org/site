@@ -357,7 +357,7 @@ const jsonLd = [
                   <dd>
                     {nowReading.kind === 'whole'
                       ? `${nowReading.sign.name} all day`
-                      : `${nowReading.before.name} until ${nowReading.atUtc} UTC, then ${nowReading.after.name}`}
+                      : `${nowReading.before.name} to ${nowReading.after.name} during the ${nowReading.atUtc} UTC minute`}
                   </dd>
                 </div>
               )}
@@ -409,7 +409,7 @@ const jsonLd = [
                 </span>
               ))}
             </div>
-            <p class="bday-years__note">Times are universal time. Convert your birth time before reading your year.</p>
+            <p class="bday-years__note">Times are universal time, truncated to the minute containing the sign change. Convert your birth time before reading your year.</p>
           </details>
         )}
         <p class="bday-measure__foot">
@@ -526,8 +526,9 @@ const jsonLd = [
       <div>
         <h2 class="h-2" id="bday-questions-title">The date, answered</h2>
         <p>
-          Short answers to what people ask about a {label} birthday. The Sun's positions are calculated with Astronomy
-          Engine, and our November 2026 audit checked the sign and degrees on every birthday page against NASA JPL Horizons. <a href="/methodology/">How the positions are calculated</a>.
+          Short answers to what people ask about a {label} birthday. Sun degrees and cusp crossing times on each date
+          page are calculated with the Zodiacs engine on JPL DE440; the companion dataset used by our AI tools
+          (birthdays.json) remains on Astronomy Engine within two minutes. <a href="/methodology/">How the positions are calculated</a>.
         </p>
       </div>
       <div class="kfaq">

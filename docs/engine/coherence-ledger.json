@@ -448,11 +448,6 @@
       "id": "hosted-mcp-3.0.0",
       "summary": "The live /mcp tools read the frozen birthdays.json, so in 219 of 1,092 split years a cusp minute they give is a minute away from the one the /birthday/ pages print from DE440 (the build allows two).",
       "closingCondition": "The next AI bundle cut, tracked by the active sessions (#1264 and the release cutover)."
-    },
-    {
-      "id": "birthday-methodology-claim",
-      "summary": "The birthday hub and the English date pages say \"The Sun's positions are calculated with Astronomy Engine\" (claim acc.event-audit-2026-11), while the date pages' degrees and cusp tables now come from JPL DE440.",
-      "closingCondition": "Dias approves the new wording, after PRs #1265, #1254 and #1231 have released docs/claims/ledger.json."
     }
   ]
 }

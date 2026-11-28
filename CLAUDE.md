@@ -210,9 +210,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   and bisected as `sun-ingresses.json` is, so the two agree to the minute.
   Nothing is written unless both passes hold. No timestamp, so `--check`
   catches drift in either file; the site-check drift gate runs it. The
-  birthday pages that changed when it moved to DE440 take 2026-11-28 from
-  `src/data/birthday-de440-sitemap-dates.json`, measured as
-  `.github/workflows/sitemap-dates.yml` measures a change
+  English birthday hub and date pages take 2026-11-28 from
+  `BIRTHDAY_HUB_UPDATED` and `BIRTHDAY_DAY_UPDATED` (`src/world-times/updated.ts`);
+  translated birthday pages take it on the 36 dates in
+  `BIRTHDAY_DE440_LOCALIZED_SLUGS` (`src/lib/birthday-degrees.ts`) whose
+  printed cusp minutes or Sun degrees moved on DE440
 - `src/data/people-degrees.json` ← `node scripts/build-people-degrees.mjs`
   (each published person's placements recomputed to the full degree, checked
   against every stored value; the People pages print it rounded once, through

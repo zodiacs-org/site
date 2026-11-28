@@ -35,6 +35,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { BIRTHDAY_DE440_LOCALIZED_SLUGS, BIRTHDAY_DE440_MODIFIED_AT } from '../src/lib/birthday-degrees.ts';
+import { BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED } from '../src/world-times/updated.ts';
 import { formatLongitude } from '../src/lib/signs.ts';
 
 const root = resolve(import.meta.dirname, '..');
@@ -354,6 +356,21 @@ describe('what the ledger promises between committed files', () => {
     for (const day of Object.values(precise.days)) {
       for (const value of [day.lonMin, day.lonMax, day.nowLon]) expect(Math.round(value * 1e6) / 1e6).toBe(value);
     }
+  });
+
+  it('dates the English birthday pages through updated.ts and the 36 changed localized pages through birthday-degrees.ts', () => {
+    expect(BIRTHDAY_HUB_UPDATED).toBe('2026-11-28');
+    expect(BIRTHDAY_DAY_UPDATED).toBe('2026-11-28');
+    expect(BIRTHDAY_DE440_MODIFIED_AT).toBe('2026-11-28T00:00:00.000Z');
+    const slugs = Object.keys(frozen.days);
+    const movedMinutes = slugs.filter((slug) => {
+      const [was, is] = [frozen.days[slug].cusp?.years, precise.days[slug].cusp?.years];
+      return Boolean(was && is) && Object.keys(was).some((year) => was[year] !== is[year]);
+    });
+    expect(movedMinutes).toHaveLength(28);
+    const movedDegrees = ['january-15', 'january-31', 'may-30', 'june-19', 'july-14', 'july-18', 'august-25', 'september-9'];
+    expect([...BIRTHDAY_DE440_LOCALIZED_SLUGS].sort()).toEqual([...new Set([...movedMinutes, ...movedDegrees])].sort());
+    expect(BIRTHDAY_DE440_LOCALIZED_SLUGS.has('april-17')).toBe(false);
   });
 
   it('reproduces every People placement in people.json to 0.01°', () => {

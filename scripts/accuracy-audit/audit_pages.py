@@ -924,12 +924,12 @@ def ex_birthday(out, ctx):
         return
     mon, day = MONTHS.index(m.group(1).capitalize()) + 1, int(m.group(2))
     t = ctx.text
-    # 'In 2026 ¶ Pisces until 14:45 UTC, then Aries'
-    mm = re.search(r'In (\d{4}) ¶ ' + SIGN + r' until (\d{2}):(\d{2}) UTC, then ' + SIGN, t)
+    # 'In 2026 ¶ Pisces to Aries during the 14:45 UTC minute'
+    mm = re.search(r'In (\d{4}) ¶ ' + SIGN + r' to ' + SIGN + r' during the (\d{2}):(\d{2}) UTC minute', t)
     if mm:
         d = mkdate(mm.group(1), mon, day)
-        pj = hm_jd(d, mm.group(3), mm.group(4))
-        check_instant(out, ctx, 'ingress', 'Sun %s until %s:%s UTC then %s, %s' % (mm.group(2), mm.group(3), mm.group(4), mm.group(5), d), pj, truth_ingress('Sun', mm.group(5), pj), C.TOL_INSTANT_S)
+        pj = hm_jd(d, mm.group(4), mm.group(5))
+        check_instant(out, ctx, 'ingress', 'Sun %s to %s during %s:%s UTC, %s' % (mm.group(2), mm.group(3), mm.group(4), mm.group(5), d), pj, truth_ingress('Sun', mm.group(3), pj), C.TOL_INSTANT_S)
     # 'March 20, 2026: ¶ Sun 29°53′ Pisces, Moon in Aries at noon UTC'
     mm = re.search(MONTH_RE + r' (\d{1,2}), (\d{4}): ¶ Sun ' + DM + ' ' + SIGN + r', Moon in ' + SIGN + ' at noon UTC', t)
     if mm:

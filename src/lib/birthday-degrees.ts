@@ -5,10 +5,13 @@
  * rounded copy; the generator checks that each stored value prints it. Since
  * 28 November 2026 the precise file is computed on DE440 and carries the cusp
  * dates' year tables too, so a page's ingress minutes agree with
- * sun-ingresses.json. The pages measured to change then are dated through
- * src/data/birthday-de440-sitemap-dates.json (src/lib/seo-lastmod.ts).
- * birthdays.json and src/lib/birthdays.ts stay as they are because the AI
- * tools and the published developer plugin bundle them; this module is site
+ * sun-ingresses.json. The English birthday pages and hub take 2026-11-28 from
+ * BIRTHDAY_DAY_UPDATED and BIRTHDAY_HUB_UPDATED (src/world-times/updated.ts);
+ * translated birthday pages (which do not draw the English zodiac dial) take
+ * BIRTHDAY_DE440_MODIFIED_AT only on the 36 dates in
+ * BIRTHDAY_DE440_LOCALIZED_SLUGS whose printed cusp minutes or Sun degrees
+ * changed. birthdays.json and src/lib/birthdays.ts stay as they are because the
+ * AI tools and the published developer plugin bundle them; this module is site
  * only. Both files come from scripts/build-birthdays.mjs.
  */
 import birthdays from '../data/birthdays.json';
@@ -52,6 +55,52 @@ function roundedMargin(entry: BirthdayEntry): number {
 
 /** The date in force since the pages read the precise degrees. */
 export const BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT = '2026-11-07T00:00:00.000Z';
+
+/** The date in force since the birthday pages read DE440 degrees and cusp tables. */
+export const BIRTHDAY_DE440_MODIFIED_AT = '2026-11-28T00:00:00.000Z';
+
+/**
+ * Dates whose translated birthday pages (which do not draw the English zodiac
+ * dial) changed printed cusp minutes (28) or Sun arcminutes (8) on DE440.
+ */
+export const BIRTHDAY_DE440_LOCALIZED_SLUGS: ReadonlySet<string> = new Set([
+  'april-19',
+  'april-20',
+  'august-22',
+  'august-23',
+  'august-24',
+  'august-25',
+  'december-21',
+  'december-22',
+  'february-18',
+  'february-19',
+  'january-15',
+  'january-19',
+  'january-20',
+  'january-21',
+  'january-31',
+  'july-14',
+  'july-18',
+  'july-22',
+  'july-23',
+  'june-19',
+  'june-20',
+  'june-21',
+  'june-22',
+  'march-20',
+  'march-21',
+  'may-20',
+  'may-21',
+  'may-30',
+  'november-21',
+  'november-22',
+  'november-23',
+  'october-23',
+  'october-24',
+  'september-22',
+  'september-23',
+  'september-9',
+]);
 
 /** Whether the page for this date prints or draws anything differently than it did from birthdays.json. */
 export function birthdayDegreesChanged(slug: string): boolean {
