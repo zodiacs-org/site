@@ -25,9 +25,10 @@
  * (lonMin, lonMax, now.lon) to six decimals, and the cusp dates' year
  * tables, computed on the engine's DE440 pack like sun-ingresses.json. The
  * engine is loaded after the frozen pass, so that pass runs on
- * astronomy-engine alone. Each ingress is bisected inside its UTC day the way
- * build-sun-ingresses.mjs bisects it (22 steps, about 0.02 s), so a year both
- * files hold prints the same minute. The DE440 pass fails unless it agrees
+ * astronomy-engine alone. Each ingress is bisected inside its UTC day to
+ * sub-millisecond precision (27 steps, under 0.7 ms), so a crossing near a
+ * minute boundary lands in the right minute and still agrees with
+ * sun-ingresses.json on every shared year. The DE440 pass fails unless it agrees
  * with the frozen file: the same cusp dates and sign pairs, the same noon
  * Moon signs, every longitude within 0.0061° of its 0.01° copy and every
  * ingress within two minutes of the frozen one. It also fails unless each of
@@ -326,15 +327,15 @@ const DAY = 86400_000;
 const signIndexAt = (date) => Math.floor(bodyLongitude('Sun', date) / 30);
 const hhmm = (at) => `${String(at.getUTCHours()).padStart(2, '0')}:${String(at.getUTCMinutes()).padStart(2, '0')}`;
 
-/** The Sun's sign entry inside one UTC day, bisected as build-sun-ingresses.mjs bisects it. */
+/** The Sun's sign entry inside one UTC day, bisected to sub-millisecond precision (< 0.7 ms). */
 function ingressOnDay(start, prev) {
-  let lo = start;
-  let hi = new Date(start.getTime() + DAY);
-  for (let i = 0; i < 22; i += 1) {
-    const mid = new Date((lo.getTime() + hi.getTime()) / 2);
-    if (signIndexAt(mid) !== prev) hi = mid; else lo = mid;
+  let lo = start.getTime();
+  let hi = lo + DAY;
+  for (let i = 0; i < 27; i += 1) {
+    const mid = (lo + hi) / 2;
+    if (signIndexAt(new Date(mid)) !== prev) hi = mid; else lo = mid;
   }
-  return hi;
+  return new Date(hi);
 }
 
 // Pass 1 on DE440: the dates that ever contain an ingress, and its minute.

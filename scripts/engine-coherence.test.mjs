@@ -242,7 +242,9 @@ describe('the engine coherence ledger', () => {
       'scripts/build-nasa-event-instants.py',
       'src/ai-tools/features/chiron.ts',
       'src/lib/engine/lite.ts',
+      'src/lib/events/watch.ts',
       'src/lib/occasions/sun-altitude.ts',
+      'src/lib/wheel/ecliptic3d.ts',
     ]);
     const onDisk = bypassesOnDisk();
     for (const path of custom) expect(onDisk.has(path), path).toBe(false);
@@ -355,6 +357,9 @@ describe('what the ledger promises between committed files', () => {
     // checks every stored value against the longitude it was rounded from.
     expect(formatLongitude(precise.days['may-30'].lonMin)).toBe('8°12′ Gemini');
     expect(formatLongitude(precise.days['january-31'].lonMax)).toBe('11°54′ Aquarius');
+    // On May 21, 1947 DE440 crosses into Gemini at 22:08:59.981Z; 22 bisection
+    // steps left hi in 22:09, while 27 steps (< 0.7 ms) keep it in 22:08.
+    expect(precise.days['may-21'].cusp.years['1947']).toBe('22:08');
     for (const day of Object.values(precise.days)) {
       for (const value of [day.lonMin, day.lonMax, day.nowLon]) expect(Math.round(value * 1e6) / 1e6).toBe(value);
     }

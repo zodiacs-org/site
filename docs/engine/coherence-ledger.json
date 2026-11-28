@@ -8,7 +8,7 @@
       "path": "scripts/build-birthdays.mjs",
       "kind": "astronomy-engine",
       "reason": "The frozen pass rebuilds src/data/birthdays.json on astronomy-engine, as it was published, because the AI tools and the published developer plugin bundle that file byte for byte. The degrees and cusp tables the birthday pages print, src/data/birthdays-precise.json, come from the same run on @zodiacs/engine's DE440 pack.",
-      "tolerance": "birthdays.json byte-identical. Against DE440 over 1940 to 2030: noon Sun within 2.31″ and ingresses within 52.8 s, so 219 of 1,092 split-year minutes differ, each by 1 minute, on 28 of 29 cusp dates, and no whole or split day changes. The precise file is held to birthdays.json within 0.0061° and 2 minutes, and each of its 1,098 longitudes, kept to six decimals, prints the sign, degree and arcminute computed on DE440.",
+      "tolerance": "birthdays.json byte-identical. Against DE440 over 1940 to 2030: noon Sun within 2.31″ and ingresses within 52.8 s, so 220 of 1,092 split-year minutes differ, each by 1 minute, on 28 of 29 cusp dates, and no whole or split day changes. The precise file is held to birthdays.json within 0.0061° and 2 minutes, and each of its 1,098 longitudes, kept to six decimals, prints the sign, degree and arcminute computed on DE440.",
       "verifiedBy": [
         "scripts/engine-coherence.test.mjs",
         ".github/workflows/site-check.yml"
@@ -196,12 +196,30 @@
       ]
     },
     {
+      "path": "src/lib/events/watch.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Standalone equation-of-time approximation (equationOfTimeMinutes and antisolarLongitude) used to select broad 80°-radius night-side visibility regions for lunar eclipse event pages and year guides.",
+      "tolerance": "Within about 1 minute (0.25° longitude) for the antisolar point; verified against real night-side lunar eclipse regions in watch.test.ts.",
+      "verifiedBy": [
+        "src/lib/events/watch.test.ts"
+      ]
+    },
+    {
       "path": "src/lib/occasions/sun-altitude.ts",
       "kind": "custom-ephemeris",
       "reason": "The Sun's geometric altitude for golden hour and civil dusk: @zodiacs/engine/sky gives rise, set and transit but no altitude at an instant.",
       "tolerance": "Meeus's low-precision Sun, about 0.01° in longitude; within 0.02° of astronomy-engine's altitude across seasons and hemispheres, a few seconds at a crossing.",
       "verifiedBy": [
         "src/lib/occasions/occasions.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/wheel/ecliptic3d.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Standalone Greenwich mean sidereal time (gmstHours) and spherical coordinate rotations for the 3D ecliptic sphere and turning-sky diagram (DepthFigure.astro, EclipticView.tsx, turning.ts).",
+      "tolerance": "UTC stands in for UT1 (< 0.9 s, under 0.004° ascendant) and GMST omits the equation of the equinoxes (~1.1 s, under 0.005° ascendant), far below diagram resolution.",
+      "verifiedBy": [
+        "src/lib/wheel/ecliptic3d.test.ts"
       ]
     }
   ],
@@ -446,7 +464,7 @@
     },
     {
       "id": "hosted-mcp-3.0.0",
-      "summary": "The live /mcp tools read the frozen birthdays.json, so in 219 of 1,092 split years a cusp minute they give is a minute away from the one the /birthday/ pages print from DE440 (the build allows two).",
+      "summary": "The live /mcp tools read the frozen birthdays.json, so in 220 of 1,092 split years a cusp minute they give is a minute away from the one the /birthday/ pages print from DE440 (the build allows two).",
       "closingCondition": "The next AI bundle cut, tracked by the active sessions (#1264 and the release cutover)."
     }
   ]
