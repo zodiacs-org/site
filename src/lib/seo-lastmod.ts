@@ -1,5 +1,6 @@
 import de440SitemapDates from '../data/de440-sitemap-dates.json';
 import engine21SitemapDates from '../data/engine-2-1-sitemap-dates.json';
+import birthdayDe440SitemapDates from '../data/birthday-de440-sitemap-dates.json';
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/u;
 
@@ -9,11 +10,14 @@ export const BIRTHDAY_FAMOUS_LINE_MODIFIED_AT = '2026-10-19T00:00:00.000Z';
 export const PEOPLE_TEMPLATE_MODIFIED_AT = '2026-10-16T00:00:00.000Z';
 export const TERMINAL_RESEARCH_BASE_LASTMOD = '2026-08-13';
 
-// The routes measured to have changed in the DE440 release builds, and those
+// The routes measured to have changed in the DE440 release builds, those
 // measured to have changed again when the site moved to engine 2.1.0 (its
-// continuous UTC time rule moves far-future instants). A route takes the later
-// of the two dates.
-const engineUpdates = [de440SitemapDates, engine21SitemapDates].map(({ date, paths }) => ({ date, paths: new Set(paths) }));
+// continuous UTC time rule moves far-future instants), and the birthday pages
+// measured to have changed when they began printing their degrees and cusp
+// minutes from DE440 (src/lib/birthday-degrees.ts). A route takes the latest
+// of the dates.
+const engineUpdates = [de440SitemapDates, engine21SitemapDates, birthdayDe440SitemapDates]
+  .map(({ date, paths }) => ({ date, paths: new Set(paths) }));
 
 export function de440UpdatedDate(path: string): string | undefined {
   const dates = engineUpdates.filter(({ paths }) => paths.has(path)).map(({ date }) => date).sort();

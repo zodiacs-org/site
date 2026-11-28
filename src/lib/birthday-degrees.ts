@@ -1,25 +1,36 @@
 /**
  * The website birthday pages' degrees, read from src/data/birthdays-precise.json
- * (four decimals) instead of birthdays.json (0.01°, about 36″), so a page's
+ * (six decimals) instead of birthdays.json (0.01°, about 36″), so a page's
  * arcminute is the truncated minute of the computed longitude and not of a
- * rounded copy. birthdays.json and src/lib/birthdays.ts stay as they are
- * because the AI tools and the published developer plugin bundle them; this
- * module is site only. Both files come from scripts/build-birthdays.mjs.
+ * rounded copy; the generator checks that each stored value prints it. Since
+ * 28 November 2026 the precise file is computed on DE440 and carries the cusp
+ * dates' year tables too, so a page's ingress minutes agree with
+ * sun-ingresses.json. The pages measured to change then are dated through
+ * src/data/birthday-de440-sitemap-dates.json (src/lib/seo-lastmod.ts).
+ * birthdays.json and src/lib/birthdays.ts stay as they are because the AI
+ * tools and the published developer plugin bundle them; this module is site
+ * only. Both files come from scripts/build-birthdays.mjs.
  */
 import birthdays from '../data/birthdays.json';
 import precise from '../data/birthdays-precise.json';
 import { decanSpan, type BirthdayEntry } from './birthdays';
 import { formatLongitude } from './signs';
 
-type PreciseDay = { lonMin: number; lonMax: number; nowLon: number };
+type PreciseDay = { lonMin: number; lonMax: number; nowLon: number; cusp?: BirthdayEntry['cusp'] };
 const PRECISE = precise.days as Record<string, PreciseDay>;
 const ROUNDED = birthdays.days as Record<string, BirthdayEntry>;
 
-/** The date's entry with its three longitudes at full stored precision. */
+/** The date's entry with its three longitudes at full stored precision, and its DE440 cusp table. */
 export function preciseBirthdayEntry(slug: string, entry: BirthdayEntry): BirthdayEntry {
   const p = PRECISE[slug];
   if (!p) throw new Error(`No precise degrees for ${slug}; rerun scripts/build-birthdays.mjs`);
-  return { ...entry, lonMin: p.lonMin, lonMax: p.lonMax, now: { ...entry.now, lon: p.nowLon } };
+  return {
+    ...entry,
+    lonMin: p.lonMin,
+    lonMax: p.lonMax,
+    now: { ...entry.now, lon: p.nowLon },
+    ...(p.cusp ? { cusp: p.cusp } : {}),
+  };
 }
 
 /**

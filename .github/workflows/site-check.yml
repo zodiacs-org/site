@@ -384,6 +384,11 @@ jobs:
       - name: Verify Sun ingress table drift
         run: node scripts/build-sun-ingresses.mjs --check
 
+      # birthdays.json stays byte for byte as the AI tools bundle it, and the
+      # pages' DE440 degrees and cusp tables must be what the generator writes.
+      - name: Verify birthday facts drift
+        run: node scripts/build-birthdays.mjs --check
+
       - name: Verify astrocartography land dots drift
         run: node scripts/build-astrocartography-land.mjs --check
 

@@ -20,8 +20,10 @@ import {
   type BirthdayEntry,
 } from '../../lib/birthdays';
 import birthdays from '../../data/birthdays.json';
+import birthdayDe440Dates from '../../data/birthday-de440-sitemap-dates.json';
 import { BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged, preciseBirthdayEntry } from '../../lib/birthday-degrees';
 import { EDITOR_AUTHOR } from '../../lib/editorial';
+import { latestModifiedAt } from '../../lib/seo-lastmod';
 import { signArtCard } from '../../lib/og-art-cards.mjs';
 import { BIRTHDAY_HERO_SIZES, signArtSrc, signArtSrcset } from '../../lib/sign-art';
 import {
@@ -130,10 +132,16 @@ const jsonLd = [
     description,
     url: `https://zodiacs.org${path}`,
     datePublished: entry.data.published.toISOString(),
-    // The page prints its degrees from birthdays-precise.json since 7 November 2026.
-    dateModified: birthdayDegreesChanged(slug) && BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT > entry.data.updated.toISOString()
-      ? BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT
-      : entry.data.updated.toISOString(),
+    // The page prints its degrees from birthdays-precise.json since 7 November
+    // 2026, and that file's DE440 values since 28 November 2026. Translated
+    // pages do not draw the English zodiac dial, so they take the DE440 date
+    // only when their own printed cusp minutes or Sun degrees changed
+    // (localizedSlugs in src/data/birthday-de440-sitemap-dates.json).
+    dateModified: latestModifiedAt(
+      entry.data.updated,
+      ...(birthdayDegreesChanged(slug) ? [BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT] : []),
+      ...(birthdayDe440Dates.localizedSlugs.includes(slug) ? [birthdayDe440Dates.date] : []),
+    ),
     author: EDITOR_AUTHOR,
     publisher: { '@id': 'https://zodiacs.org/#org' },
     mainEntityOfPage: { '@type': 'WebPage', '@id': `https://zodiacs.org${path}` },

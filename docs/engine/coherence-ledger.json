@@ -1,0 +1,458 @@
+{
+  "schema": "zodiacs.engine-coherence-ledger.v1",
+  "measuredOn": "2026-11-28",
+  "engineVersion": "3.0.0",
+  "note": "Every module under api/, scripts/ and src/ that computes the sky outside @zodiacs/engine, what it is held to and the check that holds it; the files that import each of the engine's entry points (type-only imports included); and the work deferred. scripts/engine-coherence.test.mjs scans the tree and fails on an unlisted or stale row or importer.",
+  "bypasses": [
+    {
+      "path": "scripts/build-birthdays.mjs",
+      "kind": "astronomy-engine",
+      "reason": "The frozen pass rebuilds src/data/birthdays.json on astronomy-engine, as it was published, because the AI tools and the published developer plugin bundle that file byte for byte. The degrees and cusp tables the birthday pages print, src/data/birthdays-precise.json, come from the same run on @zodiacs/engine's DE440 pack.",
+      "tolerance": "birthdays.json byte-identical. Against DE440 over 1940 to 2030: noon Sun within 2.31″ and ingresses within 52.8 s, so 219 of 1,092 split-year minutes differ, each by 1 minute, on 28 of 29 cusp dates, and no whole or split day changes. The precise file is held to birthdays.json within 0.0061° and 2 minutes, and each of its 1,098 longitudes, kept to six decimals, prints the sign, degree and arcminute computed on DE440.",
+      "verifiedBy": [
+        "scripts/engine-coherence.test.mjs",
+        ".github/workflows/site-check.yml"
+      ]
+    },
+    {
+      "path": "scripts/build-eclipses.mjs",
+      "kind": "astronomy-engine",
+      "reason": "Eclipse searches (astronomy-engine's SearchLunarEclipse and SearchGlobalSolarEclipse) have no counterpart in @zodiacs/engine yet.",
+      "tolerance": "Every lunar eclipse in eclipses.json matches a row of NASA's Five Millennium Canon, and totality prints as NASA gives it, within a minute.",
+      "verifiedBy": [
+        "src/lib/nasa-lunar-eclipses.test.ts"
+      ]
+    },
+    {
+      "path": "scripts/build-lunar-new-year.mjs",
+      "kind": "astronomy-engine",
+      "reason": "Lunar New Year dates 1900 to 2101 for get_chinese_zodiac, from astronomy-engine new Moons and solar terms on China Standard Time (Beijing mean time before 1929).",
+      "tolerance": "Held to published dates. The same rule on DE440 changes none of the 202 dates.",
+      "verifiedBy": [
+        "src/ai-tools/features/chinese-zodiac.test.ts"
+      ]
+    },
+    {
+      "path": "scripts/build-moon-distances.mjs",
+      "kind": "astronomy-engine",
+      "reason": "The Moon's geocentric distance at each new and full Moon, and its perigees and apogees: @zodiacs/engine has no distance or apsis search yet.",
+      "tolerance": "Within 2 km of JPL Horizons (DE441) and within 4 km of JPL DE421 at every lunation; apsides within 4 km and 5 minutes.",
+      "verifiedBy": [
+        "scripts/build-moon-distances.test.mjs"
+      ]
+    },
+    {
+      "path": "scripts/build-people-degrees.mjs",
+      "kind": "astronomy-engine",
+      "reason": "Recomputes each People placement as the pilot computed it (GeoVector rotated by Rotation_EQJ_ECT), so it reproduces the 0.01° values in src/data/people.json, which the AI tools bundle; the People pages print its full degree to 0.1°.",
+      "tolerance": "Reproduces all 5,160 stored placements to 0.01°. On DE440, 47 placements print a different tenth, the largest gap 22.92″.",
+      "verifiedBy": [
+        "scripts/engine-coherence.test.mjs"
+      ]
+    },
+    {
+      "path": "scripts/build-thesis-figures.mjs",
+      "kind": "astronomy-engine",
+      "reason": "Bins the thesis's daily Wikipedia attention, 2016 to 2025, by the Sun's sign at noon UTC, from the sign entries astronomy-engine solves.",
+      "tolerance": "On DE440 none of the 3,653 noon-UTC day bins changes sign.",
+      "verifiedBy": [
+        "tests/thesis-contract.test.mjs",
+        "scripts/thesis-film.test.mjs"
+      ]
+    },
+    {
+      "path": "scripts/lib/deltat-install.mjs",
+      "kind": "astronomy-engine",
+      "reason": "Installs @zodiacs/engine/deltat's ΔT model in astronomy-engine, so every script that calls astronomy-engine directly runs on the engine's clock.",
+      "tolerance": "Matches the engine's UT1/ΔT clock before 1972; within 0.81 s of the engine's UTC basis across 1972 to 2027-10-02 (-0.07 to +0.20 s over 2026 and 2027); after 2027-10-02 engine 3.0.0 uses continuous UTC (TT = UTC + 69.184 s) while astronomy-engine still treats input as UT1 (0.418 s TT difference on 2030-01-01, 9.743 s on 2100-01-01). The cited test guards model installation across scripts.",
+      "verifiedBy": [
+        "scripts/deltat-install-guard.test.mjs"
+      ]
+    },
+    {
+      "path": "src/lib/engine/server-ephemeris.ts",
+      "kind": "astronomy-engine",
+      "reason": "The server's copy of the browser's chart calculation (the #108 hotfix's Node adapter), so invites, the year-score share figures and the server transit scan compute what the visitor's browser computed, on astronomy-engine.",
+      "tolerance": "Within 1e-12° of the browser engine for every body and speed, at pinned instants and at the time basis's edges.",
+      "verifiedBy": [
+        "src/lib/engine/server-ephemeris.test.ts"
+      ]
+    },
+    {
+      "path": "src/islands/MoonJournal.tsx",
+      "kind": "lite-ephemeris",
+      "reason": "The Moon journal's card for the present moment names the phase, the illumination and the Moon's sign from the light series.",
+      "tolerance": "Light series within 0.365° of the full engine for the Moon and 0.017° for the Sun, 1900 to 2100. Against the browser's full engine (astronomy-engine) over 1900 to 2100 it names a different Moon sign 21.4 hours a year and a different phase 14.6 hours a year.",
+      "verifiedBy": [
+        "src/lib/engine/lite.test.ts"
+      ]
+    },
+    {
+      "path": "src/islands/MoonPhaseTool.tsx",
+      "kind": "lite-ephemeris",
+      "reason": "The /moon-phase/ header names tonight's phase, illumination and Moon sign from the light series; the full engine loads only for a chosen date.",
+      "tolerance": "Light series within 0.365° of the full engine for the Moon and 0.017° for the Sun, 1900 to 2100. Against the browser's full engine (astronomy-engine) over 1900 to 2100 it names a different Moon sign 21.4 hours a year and a different phase 14.6 hours a year.",
+      "verifiedBy": [
+        "src/lib/engine/lite.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/aura/compose.ts",
+      "kind": "lite-ephemeris",
+      "reason": "Aura reads the Sun's and the Moon's signs at the moment of a visit from the light series.",
+      "tolerance": "Light series within 0.365° of the full engine for the Moon and 0.017° for the Sun, 1900 to 2100. Against the browser's full engine (astronomy-engine) over 1900 to 2100 it names a different Moon sign 21.4 hours a year and a different Sun sign 1.2 hours a year.",
+      "verifiedBy": [
+        "src/lib/engine/lite.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/aura/events.ts",
+      "kind": "lite-ephemeris",
+      "reason": "Aura places each new and full Moon of sky.json in a sign with the light series.",
+      "tolerance": "Light series within 0.365° of the full engine for the Moon, 1900 to 2100, so only a lunation that close to a sign boundary can take the neighbouring sign.",
+      "verifiedBy": [
+        "src/lib/engine/lite.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/profile/your-people.ts",
+      "kind": "lite-ephemeris",
+      "reason": "Finds the day the Sun next returns to a saved person's Sun longitude with the light series.",
+      "tolerance": "Light series within 0.017° of the full engine for the Sun, 1900 to 2100: about 25 minutes of the Sun's motion, for a return shown as a date.",
+      "verifiedBy": [
+        "src/lib/engine/lite.test.ts"
+      ]
+    },
+    {
+      "path": "src/ai-tools/clear-time.ts",
+      "kind": "lite-classifier",
+      "reason": "Names a phase from an angle the full engine computed (moonPhaseNameFromAngle); takes no position from the light series.",
+      "tolerance": null,
+      "verifiedBy": [
+        "src/lib/engine/moon-phase-category.test.ts"
+      ]
+    },
+    {
+      "path": "src/islands/ChartCalculator.tsx",
+      "kind": "lite-classifier",
+      "reason": "Names a phase from an angle the full engine computed (moonPhaseNameFromAngle); takes no position from the light series.",
+      "tolerance": null,
+      "verifiedBy": [
+        "src/lib/engine/moon-phase-category.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/occasions/sky.ts",
+      "kind": "lite-classifier",
+      "reason": "Names a phase from an angle the full engine computed (moonPhaseNameFromAngle); takes no position from the light series.",
+      "tolerance": null,
+      "verifiedBy": [
+        "src/lib/engine/moon-phase-category.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/webmcp/calculators/chart.ts",
+      "kind": "lite-classifier",
+      "reason": "Names a phase from an angle the full engine computed (moonPhaseNameFromAngle); takes no position from the light series.",
+      "tolerance": null,
+      "verifiedBy": [
+        "src/lib/engine/moon-phase-category.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/webmcp/calculators/moon-phase.ts",
+      "kind": "lite-classifier",
+      "reason": "Names a phase from an angle the full engine computed (moonPhaseNameFromAngle); takes no position from the light series.",
+      "tolerance": null,
+      "verifiedBy": [
+        "src/lib/engine/moon-phase-category.test.ts"
+      ]
+    },
+    {
+      "path": "scripts/build-nasa-event-instants.py",
+      "kind": "custom-ephemeris",
+      "reason": "The times the pages print for the planets' sign ingresses and stations (Mercury to Pluto from 2025-11 to 2031-05, and Jupiter to Pluto over the long horizons of src/data/ingresses.json) and for the monthly catalogs' exact aspects, solved on NASA JPL Horizons tables (DE441) by nine-point Lagrange interpolation and bisection. They are written to src/data/nasa-event-instants.json, which src/lib/nasa-instants.ts reads in place of the engine's instants; the data files, the event pages' ids and the AI tools keep the engine's instants.",
+      "tolerance": "498 ingresses, 102 stations and 797 aspects, each to the second, every engine instant within the 2-day match window of its row. In place of the engine they move an ingress by up to 34,562 s, a station by 368 s and an aspect by 23,037 s. The Sun's ingresses stay on the engine, the 101 checked within 43.6 s.",
+      "verifiedBy": [
+        "src/lib/nasa-instants.test.ts"
+      ]
+    },
+    {
+      "path": "src/ai-tools/features/chiron.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Chiron for the AI tools, from a 24-day table of NASA JPL Horizons longitudes (src/data/chiron.json) read by eight-point Lagrange interpolation. @zodiacs/engine/minor-bodies now carries Chiron, but moving to it rebuilds api/_ai/runtime.mjs.",
+      "tolerance": "2.22″ at most on the 280 kept Horizons checks, and 2.51″ over every day from 1800 to 2199 (docs/engine-validation/chiron/dense-check.json); @zodiacs/engine/minor-bodies comes to 0.53″ on the same 280 checks.",
+      "verifiedBy": [
+        "src/ai-tools/features/chiron.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/engine/lite.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Dependency-free truncated Meeus series for the Sun's and Moon's geocentric longitudes, phase angle and illumination, so lightweight browser cards (ticker, Moon header, Aura and saved-chart solar-return countdown) render without loading the full engine chunk.",
+      "tolerance": "Within 0.017° (Sun) and 0.365° (Moon) of the full engine from 1900 to 2100. Against the browser's full engine over 1900 to 2100 it names a different Moon sign 21.4 hours a year, a different phase 14.6 hours a year and a different Sun sign 1.2 hours a year.",
+      "verifiedBy": [
+        "src/lib/engine/lite.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/occasions/sun-altitude.ts",
+      "kind": "custom-ephemeris",
+      "reason": "The Sun's geometric altitude for golden hour and civil dusk: @zodiacs/engine/sky gives rise, set and transit but no altitude at an instant.",
+      "tolerance": "Meeus's low-precision Sun, about 0.01° in longitude; within 0.02° of astronomy-engine's altitude across seasons and hemispheres, a few seconds at a crossing.",
+      "verifiedBy": [
+        "src/lib/occasions/occasions.test.ts"
+      ]
+    }
+  ],
+  "subpaths": {
+    ".": {
+      "importers": [
+        "scripts/accuracy-receipt.mjs",
+        "scripts/build-birthdays.mjs",
+        "scripts/build-ingresses.mjs",
+        "scripts/build-sky-benchmark.mjs",
+        "scripts/build-sun-ingresses.mjs",
+        "scripts/build-transits.mjs",
+        "scripts/daily-fact-audit.mjs",
+        "scripts/daily-publication-files.ts",
+        "scripts/daily-snapshot-lib.mjs",
+        "scripts/evaluate-ai-integrations.ts",
+        "scripts/lib/compute-api-examples.ts",
+        "scripts/link-published-event-times.mjs",
+        "scripts/lunation-search.mjs",
+        "scripts/platform-engine-report.mjs",
+        "src/ai-tools/de440-contract.ts",
+        "src/ai-tools/personal/page-ephemeris.ts",
+        "src/ai-tools/personal/retrograde-for-me.ts",
+        "src/ai-tools/studio/inspect.ts",
+        "src/ai-tools/studio/model.ts",
+        "src/ai-tools/tools.ts",
+        "src/ai-tools/watch/contracts.ts",
+        "src/lib/compare/fixtures.ts",
+        "src/lib/compare/replay.ts",
+        "src/lib/compute-api/elections.ts",
+        "src/lib/compute-api/endpoints.ts",
+        "src/lib/compute-api/openapi.ts",
+        "src/lib/compute-api/receipt.ts",
+        "src/lib/compute-api/validate.ts",
+        "src/lib/engine/calculator-receipt.ts",
+        "src/lib/engine/chart-adapter.ts",
+        "src/lib/engine/portable.ts",
+        "src/lib/engine/progressions.ts",
+        "src/lib/engine/types.ts",
+        "src/lib/good-days/find.ts",
+        "src/lib/occasions/due-window.ts",
+        "src/lib/occasions/milestones.ts",
+        "src/lib/occasions/sky.ts",
+        "src/lib/rising-example.ts",
+        "src/lib/sample-chart.ts",
+        "src/mcp/cite.ts",
+        "src/mcp/resources.ts",
+        "src/mcp/server.ts",
+        "src/mcp/sky-tools.ts",
+        "src/mcp/tools.ts"
+      ],
+      "note": "The root: charts, positions, conventions, the default ephemeris and the engine's version."
+    },
+    "./calc": {
+      "importers": [],
+      "note": "Not imported: the hosted compute API (src/lib/compute-api/) is built on the root, ./receipt and ./geo instead."
+    },
+    "./conventions": {
+      "importers": [
+        "src/ai-tools/features/sky-events.ts",
+        "src/lib/compute-api/receipt.ts"
+      ],
+      "note": "Convention ids for the compute API's receipt and the AI tools' sky events."
+    },
+    "./core": {
+      "importers": [],
+      "note": "Not imported: the root under its 2.x name, which the site imports as the root."
+    },
+    "./crossings": {
+      "importers": [
+        "src/ai-tools/studio/week.ts",
+        "src/lib/engine/returns.ts",
+        "src/lib/engine/transit-scan-server.ts"
+      ],
+      "note": "Exact crossing searches for returns, the server transit scan and the chart studio's week."
+    },
+    "./deltat": {
+      "importers": [
+        "scripts/deltat-monitor.mjs",
+        "scripts/lib/deltat-install.mjs",
+        "src/lib/engine/server-ephemeris.ts"
+      ],
+      "note": "The ΔT model that scripts/lib/deltat-install.mjs installs in astronomy-engine, and its monitor."
+    },
+    "./geo": {
+      "importers": [
+        "scripts/deltat-monitor.mjs",
+        "src/ai-tools/studio/local-time.ts",
+        "src/lib/compute-api/local-time-source.ts",
+        "src/lib/compute-api/local-time.ts",
+        "src/lib/compute-api/playground.ts",
+        "src/lib/time/localToUtc.ts"
+      ],
+      "note": "Local time from tzdb and local mean time, for birth times, the compute API and the chart studio."
+    },
+    "./houses": {
+      "importers": [],
+      "note": "Not imported: the site computes houses in src/lib/engine/houses.ts on ./internal/math."
+    },
+    "./internal": {
+      "importers": [
+        "scripts/build-aura-moon-ingresses.mjs",
+        "scripts/build-birthdays.mjs",
+        "scripts/build-ingresses.mjs",
+        "scripts/build-sky-benchmark.mjs",
+        "scripts/build-sky.mjs",
+        "scripts/build-sun-ingresses.mjs",
+        "scripts/build-transits.mjs",
+        "scripts/daily-fact-audit.mjs",
+        "scripts/lunation-search.mjs",
+        "src/lib/engine/full.ts"
+      ],
+      "note": "bodyLongitude and the chart internals, for the data generators and the browser's full engine (src/lib/engine/full.ts)."
+    },
+    "./internal/math": {
+      "importers": [
+        "src/lib/engine/aspects.ts",
+        "src/lib/engine/houses.ts",
+        "src/lib/engine/types.ts"
+      ],
+      "note": "Angle helpers and the engine's version, for the site's houses, aspects and types."
+    },
+    "./lite": {
+      "importers": [
+        "src/lib/composite.ts",
+        "src/lib/declination.ts",
+        "src/lib/dignities.ts",
+        "src/lib/sect.ts"
+      ],
+      "note": "Declinations, sect, composite midpoints and dignities, which need no ephemeris."
+    },
+    "./receipt": {
+      "importers": [
+        "scripts/evaluate-ai-integrations.ts",
+        "src/ai-tools/studio/inspect.ts",
+        "src/ai-tools/studio/model.ts",
+        "src/islands/ChartCompare.tsx",
+        "src/lib/compare/diff.ts",
+        "src/lib/compare/fixtures.ts",
+        "src/lib/compute-api/endpoints.ts",
+        "src/lib/compute-api/receipt.ts",
+        "src/lib/engine/calculator-receipt.ts",
+        "src/lib/engine/portable.ts",
+        "src/lib/profile/saved-record-access.ts",
+        "src/lib/profile/saved-record-store.ts",
+        "src/lib/profile/saved-record.ts",
+        "src/mcp/bounds.ts",
+        "src/mcp/outputs.ts",
+        "src/mcp/resources.ts",
+        "src/mcp/tools.ts"
+      ],
+      "note": "Calculation receipts for saved records, chart comparison, the compute API and the MCP tools."
+    },
+    "./sky": {
+      "importers": [
+        "src/lib/occasions/evening.ts"
+      ],
+      "note": "Rise, set and transit for the occasions' evening (src/lib/occasions/evening.ts)."
+    },
+    "./techniques": {
+      "importers": [
+        "src/data/void-of-course.ts",
+        "src/lib/aspect-pattern-model.ts",
+        "src/lib/engine/aspect-patterns.ts",
+        "src/lib/engine/lunar-return.ts",
+        "src/lib/engine/solar-return.ts",
+        "src/lib/engine/year-scan.ts",
+        "src/lib/good-days/find.ts",
+        "src/lib/share-card.ts"
+      ],
+      "note": "Returns, the void-of-course Moon, aspect patterns and the year scan."
+    },
+    "./time": {
+      "importers": [
+        "scripts/deltat-monitor.mjs",
+        "src/ai-tools/features/chiron.ts",
+        "src/lib/compute-api/endpoints.ts",
+        "src/lib/engine/server-ephemeris.ts"
+      ],
+      "note": "The engine's time basis (UT1 and TT) for server-ephemeris, Chiron, the compute API and the ΔT monitor."
+    },
+    "./de440": {
+      "importers": [
+        "src/lib/compute-api/receipt.ts"
+      ],
+      "note": "The DE440 source's identity in the compute API's receipt."
+    },
+    "./de440/pack": {
+      "importers": [
+        "src/lib/engine/server-de440.mjs"
+      ],
+      "note": "Installed once for server code, data scripts and tests by src/lib/engine/server-de440.mjs."
+    },
+    "./minor-bodies": {
+      "importers": [],
+      "note": "Not imported yet: the AI tools' Chiron comes from src/ai-tools/features/chiron.ts until the move recorded as chiron-minor-bodies."
+    },
+    "./timing": {
+      "importers": [],
+      "note": "Not imported: the site's returns use ./crossings and ./techniques, and only the developer page describes the Hellenistic techniques."
+    },
+    "./vedic": {
+      "importers": [
+        "src/lib/engine/vedic.ts"
+      ],
+      "note": "The sidereal zodiac and Jyotish techniques (src/lib/engine/vedic.ts)."
+    },
+    "./window": {
+      "importers": [
+        "src/ai-tools/studio/TimeExplorer.tsx",
+        "src/ai-tools/studio/explore.ts",
+        "src/ai-tools/studio/window-client.ts",
+        "src/ai-tools/studio/window.worker.ts",
+        "src/islands/BirthTimeWindow.tsx",
+        "src/islands/birth-window.worker.ts",
+        "src/lib/birth-time-window.ts",
+        "src/lib/engine/full.ts"
+      ],
+      "note": "Birth-time windows for the calculator, its worker and the chart studio."
+    }
+  },
+  "deferred": [
+    {
+      "id": "people-degrees-de440",
+      "summary": "The People degrees stay on astronomy-engine so src/data/people.json, which the AI tools bundle, keeps its 0.01° values. On DE440, 47 of the 5,160 placements print a different tenth, the largest gap 22.92″.",
+      "closingCondition": "A People v2 record computed on @zodiacs/engine's DE440 pack, cut with the next AI bundle so the pages and the MCP tools move together."
+    },
+    {
+      "id": "moon-phase-tonight-refinement",
+      "summary": "The /moon-phase/ header's figures for tonight come from the light series and are not refined once the engine loads: against the full engine it names a different Moon sign 21.4 hours a year and a different phase 14.6 hours a year.",
+      "closingCondition": "The fixture assertion in tests/reference-caption-drive.mjs updated, so the header can refine from the lazily loaded engine."
+    },
+    {
+      "id": "server-ephemeris-bundling",
+      "summary": "src/lib/engine/server-ephemeris.ts stays on astronomy-engine, within 1e-12° of the browser engine, so invites and the year-score share figures match what the visitor's browser computed.",
+      "closingCondition": "Revisited after launch, if invites and the year-score figures move to a bundled @zodiacs/engine."
+    },
+    {
+      "id": "chiron-minor-bodies",
+      "summary": "src/ai-tools/features/chiron.ts interpolates its own Horizons table: 2.22″ at most on the 280 kept Horizons checks, where @zodiacs/engine/minor-bodies comes to 0.53″.",
+      "closingCondition": "Moved onto @zodiacs/engine/minor-bodies once PRs #1260 and #1264 have released api/_ai/runtime.mjs, since the move rebuilds it."
+    },
+    {
+      "id": "hosted-mcp-3.0.0",
+      "summary": "The live /mcp tools read the frozen birthdays.json, so in 219 of 1,092 split years a cusp minute they give is a minute away from the one the /birthday/ pages print from DE440 (the build allows two).",
+      "closingCondition": "The next AI bundle cut, tracked by the active sessions (#1264 and the release cutover)."
+    },
+    {
+      "id": "birthday-methodology-claim",
+      "summary": "The birthday hub and the English date pages say \"The Sun's positions are calculated with Astronomy Engine\" (claim acc.event-audit-2026-11), while the date pages' degrees and cusp tables now come from JPL DE440.",
+      "closingCondition": "Dias approves the new wording, after PRs #1265, #1254 and #1231 have released docs/claims/ledger.json."
+    }
+  ]
+}

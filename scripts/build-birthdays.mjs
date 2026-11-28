@@ -1,23 +1,41 @@
 /*
  * Precomputes the per-date facts behind the 366 /birthday/ pages.
  *
- *   npm run data:birthdays   →  src/data/birthdays.json
+ *   node scripts/build-birthdays.mjs                 →  src/data/birthdays-precise.json
+ *   node scripts/build-birthdays.mjs --check         (fails when either file is stale; writes nothing)
+ *   node scripts/build-birthdays.mjs --write-frozen  (also rewrites src/data/birthdays.json)
  *
- * For every calendar date: the sun sign (checked across 1940–2030 at that
- * date's noon UTC) and the sun's degree span across those years. Dates that
- * ever contain a sign ingress get a per-year cusp table instead of a flat
- * sign — for each year the day is
- * either wholly one sign or splits at the ingress minute, and the table
- * records which ("a", "b", or the "HH:MM" UTC ingress time that day).
- * Feb 29 is computed from leap years only. The template renders these
- * receipts; prose lives in src/content/birthdays/.
+ * src/data/birthdays.json: for every calendar date, the sun sign (checked
+ * across 1940 to 2030 at that date's noon UTC) and the sun's degree span
+ * across those years. Dates that ever contain a sign ingress get a per-year
+ * cusp table instead of a flat sign: for each year the day is either wholly
+ * one sign or splits at the ingress minute, and the table records which
+ * ("a", "b", or the "HH:MM" UTC ingress time that day). Feb 29 is computed
+ * from leap years only. The template renders these receipts; prose lives in
+ * src/content/birthdays/.
  *
- * It also writes src/data/birthdays-precise.json: the same three noon-UTC
- * longitudes (lonMin, lonMax, now.lon) to four decimals, which the website's
- * birthday pages print to the arcminute. birthdays.json keeps its 0.01°
- * values because the AI tools and the published developer plugin bundle it
- * byte for byte; the precise file is read by the site only. Neither file is
- * rewritten when only the date would change.
+ * birthdays.json is frozen. The AI tools and the published developer plugin
+ * bundle it byte for byte, so the first pass recomputes it on astronomy-engine,
+ * as it always has, and fails when the result differs from the committed
+ * file. Only --write-frozen rewrites it, which is a release decision; a
+ * rewrite keeps the previous date when the facts are unchanged.
+ *
+ * src/data/birthdays-precise.json is read by the website's birthday pages
+ * only (src/lib/birthday-degrees.ts): the same three noon-UTC longitudes
+ * (lonMin, lonMax, now.lon) to six decimals, and the cusp dates' year
+ * tables, computed on the engine's DE440 pack like sun-ingresses.json. The
+ * engine is loaded after the frozen pass, so that pass runs on
+ * astronomy-engine alone. Each ingress is bisected inside its UTC day the way
+ * build-sun-ingresses.mjs bisects it (22 steps, about 0.02 s), so a year both
+ * files hold prints the same minute. The DE440 pass fails unless it agrees
+ * with the frozen file: the same cusp dates and sign pairs, the same noon
+ * Moon signs, every longitude within 0.0061° of its 0.01° copy and every
+ * ingress within two minutes of the frozen one. It also fails unless each of
+ * the 1,098 stored longitudes prints, through the site's formatLongitude, the
+ * sign, degree and arcminute of the longitude it was rounded from. Nothing is
+ * written until both passes hold, so --write-frozen never leaves the two files
+ * out of step. The file carries no timestamp, so a rebuild is byte-identical
+ * and --check holds.
  */
 import './lib/deltat-install.mjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -30,6 +48,12 @@ import {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(root, 'src/data/birthdays.json');
 const outPrecise = resolve(root, 'src/data/birthdays-precise.json');
+const CHECK = process.argv.includes('--check');
+const WRITE_FROZEN = process.argv.includes('--write-frozen');
+if (CHECK && WRITE_FROZEN) {
+  console.error('build-birthdays: --check writes nothing, so it cannot take --write-frozen');
+  process.exit(1);
+}
 await mkdir(dirname(out), { recursive: true });
 
 const YEAR_FROM = 1940;
@@ -74,7 +98,9 @@ function yearsFor(month, day) {
   return all;
 }
 
-// Bisect the ingress instant within one UTC day; returns "HH:MM".
+// Bisect the ingress instant within one UTC day; returns "HH:MM". The
+// instant itself is kept for the report's comparison with DE440.
+const frozenIngress = new Map(); // "y-m-d" -> ms
 function ingressTime(y, m, d) {
   let lo = utc(y, m, d).getTime();
   let hi = lo + 86400_000;
@@ -83,6 +109,7 @@ function ingressTime(y, m, d) {
     const mid = (lo + hi) / 2;
     if (signAt(new Date(mid)) === startSign) lo = mid; else hi = mid;
   }
+  frozenIngress.set(`${y}-${m}-${d}`, hi);
   const at = new Date(hi);
   const hh = String(at.getUTCHours()).padStart(2, '0');
   const mm = String(at.getUTCMinutes()).padStart(2, '0');
@@ -140,7 +167,10 @@ console.log(`  ${cuspDates.size} cusp dates found`);
 // ---- pass 2: per-date facts -------------------------------------------------
 console.log('computing per-date facts…');
 const days = {};
+// The same longitudes to four decimals on astronomy-engine, and every noon
+// sample, kept only for the report's comparison with DE440.
 const precise = {};
+const noonLon = new Map(); // "slug:year" -> degrees
 const round4 = (v) => Math.round(v * 10_000) / 10_000;
 for (let m = 1; m <= 12; m++) {
   for (let d = 1; d <= DAYS_IN_MONTH[m - 1]; d++) {
@@ -150,10 +180,12 @@ for (let m = 1; m <= 12; m++) {
     // Degree span across years at noon UTC, unwrapped around the first value
     // so the 0° Aries wrap can't produce a bogus [0, 360] span.
     const ref = lonAt('Sun', utc(years[0], m, d, 12));
+    noonLon.set(`${slug}:${years[0]}`, ref);
     let lonMin = ref;
     let lonMax = ref;
     for (const y of years.slice(1)) {
       let lon = lonAt('Sun', utc(y, m, d, 12));
+      noonLon.set(`${slug}:${y}`, lon);
       while (lon - ref > 180) lon -= 360;
       while (ref - lon > 180) lon += 360;
       lonMin = Math.min(lonMin, lon);
@@ -231,7 +263,7 @@ if (problems.length) {
 
 for (const [slug, p] of Object.entries(precise)) {
   const e = days[slug];
-  // The precise values must round to the published ones.
+  // The four-decimal values must round to the published ones.
   for (const [a, b] of [[p.lonMin, e.lonMin], [p.lonMax, e.lonMax], [p.nowLon, e.now.lon]]) {
     if (Math.abs(a - b) > 0.0051) problems.push(`${slug}: precise ${a} does not round to ${b}`);
   }
@@ -242,28 +274,273 @@ if (problems.length) {
   process.exit(1);
 }
 
-// Keep the previous date when the facts are unchanged, so a rerun is a no-op.
-let generated = new Date().toISOString().slice(0, 10);
-try {
-  const previous = JSON.parse(await readFile(out, 'utf8'));
-  if (JSON.stringify(previous.days) === JSON.stringify(days)
-    && previous.nowYear === NOW_YEAR
-    && JSON.stringify(previous.yearRange) === JSON.stringify([YEAR_FROM, YEAR_TO])) {
-    generated = previous.generated;
-  }
-} catch { /* first run */ }
-
-const payload = {
+// ---- the frozen file ----------------------------------------------------------
+// The recomputed facts must be the committed file byte for byte. Only
+// --write-frozen rewrites it, keeping the previous date when the facts are
+// unchanged, and only at the end, once the DE440 pass has held too.
+const frozenText = (generated) => `${JSON.stringify({
   generated,
   yearRange: [YEAR_FROM, YEAR_TO],
   nowYear: NOW_YEAR,
   days,
+}, null, 1)}\n`;
+const committedText = await readFile(out, 'utf8').catch(() => '');
+let committed = null;
+try { committed = JSON.parse(committedText); } catch { /* first run */ }
+let pendingFrozenText = null; // what --write-frozen writes once every check holds
+if (committed && committedText === frozenText(committed.generated)) {
+  console.log(`✓ src/data/birthdays.json holds: ${count} dates, ${cuspCount} with per-year cusp tables`);
+} else if (WRITE_FROZEN) {
+  const sameFacts = committed
+    && JSON.stringify(committed.days) === JSON.stringify(days)
+    && committed.nowYear === NOW_YEAR
+    && JSON.stringify(committed.yearRange) === JSON.stringify([YEAR_FROM, YEAR_TO]);
+  pendingFrozenText = frozenText(sameFacts ? committed.generated : new Date().toISOString().slice(0, 10));
+  console.log('  src/data/birthdays.json differs from the recomputed file; --write-frozen rewrites it if the DE440 pass holds');
+} else {
+  const changed = Object.keys(days).filter((slug) => JSON.stringify(committed?.days?.[slug]) !== JSON.stringify(days[slug]));
+  console.error('birthdays.json is bundled byte for byte into the AI tools; rebuilding it is a release decision');
+  console.error(`  src/data/birthdays.json differs from the recomputed file (${changed.length > 0 ? `${changed.length} dates, first ${changed.slice(0, 5).join(', ')}` : 'header or layout'}); --write-frozen rewrites it once that release is decided`);
+  process.exit(1);
+}
+
+// ---- DE440: the website's precise file ------------------------------------------
+// Loaded only now, so the frozen pass above ran on astronomy-engine alone.
+await import('../src/lib/engine/server-de440.mjs');
+const { defaultEphemeris } = await import('@zodiacs/engine');
+const { bodyLongitude } = await import('@zodiacs/engine/internal');
+const backend = defaultEphemeris();
+if (backend.name !== 'de440' || !backend.de440.opened) {
+  throw new Error('The engine must open its default DE440 pack to build birthdays-precise.json.');
+}
+const engineVersion = JSON.parse(await readFile(resolve(root, 'node_modules/@zodiacs/engine/package.json'), 'utf8')).version;
+
+const DAY = 86400_000;
+const signIndexAt = (date) => Math.floor(bodyLongitude('Sun', date) / 30);
+const hhmm = (at) => `${String(at.getUTCHours()).padStart(2, '0')}:${String(at.getUTCMinutes()).padStart(2, '0')}`;
+
+/** The Sun's sign entry inside one UTC day, bisected as build-sun-ingresses.mjs bisects it. */
+function ingressOnDay(start, prev) {
+  let lo = start;
+  let hi = new Date(start.getTime() + DAY);
+  for (let i = 0; i < 22; i += 1) {
+    const mid = new Date((lo.getTime() + hi.getTime()) / 2);
+    if (signIndexAt(mid) !== prev) hi = mid; else lo = mid;
+  }
+  return hi;
+}
+
+// Pass 1 on DE440: the dates that ever contain an ingress, and its minute.
+const de440Ingress = new Map(); // "y-m-d" -> ms
+const de440Cusps = new Map(); // "m-d" -> { a, b, years }
+for (let m = 1; m <= 12; m++) {
+  for (let d = 1; d <= DAYS_IN_MONTH[m - 1]; d++) {
+    const probe = bodyLongitude('Sun', utc(2000, m, d, 12));
+    if (Math.min(probe % 30, 30 - (probe % 30)) > 4) continue;
+    const table = {};
+    let a = null;
+    let b = null;
+    let varies = false;
+    for (const y of yearsFor(m, d)) {
+      const start = utc(y, m, d);
+      const s0 = signIndexAt(start);
+      const s1 = signIndexAt(new Date(start.getTime() + DAY));
+      if (s0 === s1) {
+        table[y] = SIGN_SLUGS[s0 % 12];
+        continue;
+      }
+      const at = ingressOnDay(start, s0);
+      // sun-ingresses.json would date an ingress this close to midnight to the next day.
+      if (at.getTime() >= start.getTime() + DAY) throw new Error(`${y}-${m}-${d}: the ingress is within 0.02 s of midnight`);
+      a = SIGN_SLUGS[s0 % 12];
+      b = SIGN_SLUGS[s1 % 12];
+      table[y] = hhmm(at);
+      de440Ingress.set(`${y}-${m}-${d}`, at.getTime());
+      varies = true;
+    }
+    const flat = new Set(Object.values(table).filter((v) => !v.includes(':')));
+    if (!varies && flat.size <= 1) continue;
+    if (a === null) {
+      const seen = [...flat];
+      const ia = SIGN_SLUGS.indexOf(seen[0]);
+      const ib = SIGN_SLUGS.indexOf(seen[1]);
+      [a, b] = (ib === (ia + 1) % 12) ? [seen[0], seen[1]] : [seen[1], seen[0]];
+    }
+    const years = {};
+    for (const [y, v] of Object.entries(table)) years[y] = v === a ? 'a' : v === b ? 'b' : v;
+    de440Cusps.set(`${m}-${d}`, { a, b, years });
+  }
+}
+
+// Pass 2 on DE440: the three longitudes, and the noon Moon's sign as a check.
+// Stored to six decimals, as people-degrees.json is; the computed values are
+// kept to check what the stored ones print.
+const wrap180 = (v) => ((v % 360) + 540) % 360 - 180;
+const round6 = (v) => Math.round(v * 1_000_000) / 1_000_000;
+const preciseDays = {};
+const computed = new Map(); // slug -> { lonMin, lonMax, nowLon } before rounding
+let noonGap = 0; // largest noon Sun difference from astronomy-engine, degrees
+for (let m = 1; m <= 12; m++) {
+  for (let d = 1; d <= DAYS_IN_MONTH[m - 1]; d++) {
+    const slug = `${MONTHS[m - 1]}-${d}`;
+    const years = yearsFor(m, d);
+    const ref = bodyLongitude('Sun', utc(years[0], m, d, 12));
+    let lonMin = ref;
+    let lonMax = ref;
+    for (const y of years) {
+      let lon = bodyLongitude('Sun', utc(y, m, d, 12));
+      noonGap = Math.max(noonGap, Math.abs(wrap180(lon - noonLon.get(`${slug}:${y}`))));
+      while (lon - ref > 180) lon -= 360;
+      while (ref - lon > 180) lon += 360;
+      lonMin = Math.min(lonMin, lon);
+      lonMax = Math.max(lonMax, lon);
+    }
+    const nowNoon = utc(days[slug].now.year, m, d, 12);
+    const nowLon = bodyLongitude('Sun', nowNoon);
+    computed.set(slug, { lonMin, lonMax, nowLon });
+    const entry = { lonMin: round6(lonMin), lonMax: round6(lonMax), nowLon: round6(nowLon) };
+    const cusp = de440Cusps.get(`${m}-${d}`);
+    if (cusp) entry.cusp = cusp;
+    preciseDays[slug] = entry;
+    const moonSign = SIGN_SLUGS[Math.floor(bodyLongitude('Moon', nowNoon) / 30) % 12];
+    if (moonSign !== days[slug].now.moonSign) problems.push(`${slug}: the noon Moon is in ${moonSign} on DE440, ${days[slug].now.moonSign} in birthdays.json`);
+  }
+}
+
+// ---- DE440 against the frozen file ------------------------------------------------
+// Where the ingress sits in the UTC day, in minutes: a whole day of the first
+// sign puts it at the day's end or later, a whole day of the second at its start
+// or earlier.
+const minuteOfDay = (v) => (v === 'a' ? 1440 : v === 'b' ? 0 : Number(v.slice(0, 2)) * 60 + Number(v.slice(3)));
+const frozenCuspDates = Object.keys(days).filter((slug) => days[slug].cusp);
+const de440CuspDates = Object.keys(preciseDays).filter((slug) => preciseDays[slug].cusp);
+if (de440CuspDates.join() !== frozenCuspDates.join()) {
+  problems.push(`cusp dates differ: DE440 ${de440CuspDates.join(', ')}; birthdays.json ${frozenCuspDates.join(', ')}`);
+}
+const moved = []; // split years whose minute moved
+const flips = []; // years that turned from a whole day to a split one, or back
+let splitYears = 0;
+let ingressGap = 0; // ms
+for (const [slug, p] of Object.entries(preciseDays)) {
+  const e = days[slug];
+  for (const [name, a, b] of [['lonMin', p.lonMin, e.lonMin], ['lonMax', p.lonMax, e.lonMax], ['now.lon', p.nowLon, e.now.lon]]) {
+    if (Math.abs(wrap180(a - b)) > 0.0061) problems.push(`${slug}: ${name} ${a} on DE440 is more than 0.0061° from ${b}`);
+  }
+  if (!p.cusp || !e.cusp) continue;
+  if (p.cusp.a !== e.cusp.a || p.cusp.b !== e.cusp.b) {
+    problems.push(`${slug}: DE440 pairs ${p.cusp.a} with ${p.cusp.b}, birthdays.json ${e.cusp.a} with ${e.cusp.b}`);
+  }
+  const ia = SIGN_SLUGS.indexOf(p.cusp.a);
+  if (SIGN_SLUGS.indexOf(p.cusp.b) !== (ia + 1) % 12) problems.push(`${slug}: cusp pair ${p.cusp.a}/${p.cusp.b} not adjacent`);
+  const { month: m, day: d } = e;
+  for (const year of new Set([...Object.keys(e.cusp.years), ...Object.keys(p.cusp.years)])) {
+    const before = e.cusp.years[year];
+    const after = p.cusp.years[year];
+    if (after === undefined || before === undefined) {
+      problems.push(`${slug} ${year}: only one table has this year`);
+      continue;
+    }
+    if (after !== 'a' && after !== 'b' && !/^\d{2}:\d{2}$/.test(after)) problems.push(`${slug}: bad cusp year value ${after}`);
+    if (after.includes(':')) splitYears += 1;
+    if (before.includes(':') && after.includes(':')) {
+      const key = `${year}-${m}-${d}`;
+      ingressGap = Math.max(ingressGap, Math.abs(de440Ingress.get(key) - frozenIngress.get(key)));
+    }
+    if (after === before) continue;
+    if (Math.abs(minuteOfDay(after) - minuteOfDay(before)) > 2) {
+      problems.push(`${slug} ${year}: ${after} on DE440 is more than two minutes from ${before}`);
+    }
+    if (before.includes(':') && after.includes(':')) moved.push({ slug, year, before, after });
+    else flips.push(`${slug} ${year} ${before} to ${after}`);
+  }
+}
+if (problems.length) {
+  console.error('✗ DE440 disagrees with birthdays.json:');
+  for (const p of problems) console.error('  -', p);
+  process.exit(1);
+}
+
+// ---- the stored longitudes print the computed ones ------------------------------
+// The pages print a longitude through formatLongitude (src/lib/signs.ts): the
+// sign, degree and truncated arcminute of ((lon % 360) + 360) % 360, which can
+// move a stored value by its last bits. May 30's 68.200007°, kept to four
+// decimals as 68.2, printed 8°11′ for 8°12′. Each stored value must print
+// what the longitude it was rounded from prints, read without that sum when
+// it already lies in [0, 360).
+const norm = (lon) => ((lon % 360) + 360) % 360;
+const printedAt = (n) => {
+  const inSign = n % 30;
+  const deg = Math.floor(inSign);
+  return `${deg}°${String(Math.floor((inSign - deg) * 60)).padStart(2, '0')}′ ${SIGN_SLUGS[Math.floor(n / 30)]}`;
 };
-await writeFile(out, `${JSON.stringify(payload, null, 1)}\n`);
-await writeFile(outPrecise, `${JSON.stringify({
-  note: 'Noon-UTC Sun longitudes to four decimals for the website birthday pages; birthdays.json holds the same values to 0.01 for the AI tools.',
+const shown = (lon) => printedAt(norm(lon));
+const shownExactly = (lon) => printedAt(lon >= 0 && lon < 360 ? lon : norm(lon));
+let printedChecks = 0;
+for (const [slug, p] of Object.entries(preciseDays)) {
+  const c = computed.get(slug);
+  for (const [name, stored, exact] of [['lonMin', p.lonMin, c.lonMin], ['lonMax', p.lonMax, c.lonMax], ['now.lon', p.nowLon, c.nowLon]]) {
+    printedChecks += 1;
+    if (shown(stored) !== shownExactly(exact)) {
+      problems.push(`${slug} ${name}: the stored ${stored} prints ${shown(stored)}, the computed ${exact} ${shownExactly(exact)}`);
+    }
+  }
+}
+if (printedChecks !== count * 3) problems.push(`checked ${printedChecks} stored longitudes, not ${count * 3}`);
+if (problems.length) {
+  console.error('✗ a stored longitude prints another arcminute than the computed one:');
+  for (const p of problems) console.error('  -', p);
+  process.exit(1);
+}
+
+// What the pages print differently than they did from astronomy-engine's four
+// decimals: the arcminute, the boundary margin and the decan.
+const margin = (lo, hi) => Math.floor(Math.min(norm(lo) % 30, 30 - (norm(hi) % 30)) * 10 + 1e-9) / 10;
+const decans = (lo, hi, sign) => {
+  const start = SIGN_SLUGS.indexOf(sign) * 30;
+  const decan = (lon) => Math.min(3, Math.max(1, Math.floor((norm(lon) - start) / 10) + 1));
+  return `${decan(lo)}-${decan(hi)}`;
+};
+const arcminutes = [];
+const margins = [];
+const decanMoves = [];
+for (const [slug, p] of Object.entries(preciseDays)) {
+  const before = precise[slug];
+  for (const [name, a, b] of [['lonMin', p.lonMin, before.lonMin], ['lonMax', p.lonMax, before.lonMax], ['now.lon', p.nowLon, before.nowLon]]) {
+    if (shown(a) !== shown(b)) arcminutes.push(`${slug} ${name}`);
+  }
+  const sign = days[slug].sign;
+  if (!sign) continue;
+  if (margin(p.lonMin, p.lonMax) !== margin(before.lonMin, before.lonMax)) margins.push(slug);
+  if (decans(p.lonMin, p.lonMax, sign) !== decans(before.lonMin, before.lonMax, sign)) decanMoves.push(slug);
+}
+const list = (items) => (items.length > 0 ? `${items.length} (${items.join(', ')})` : 'none');
+console.log(`✓ the ${printedChecks} stored longitudes print the sign, degree and arcminute computed on DE440`);
+console.log(`DE440 (engine ${engineVersion}) against astronomy-engine, which birthdays.json keeps:`);
+console.log(`  cusp minutes moved: ${moved.length} of ${splitYears} split years, on ${new Set(moved.map(({ slug }) => slug)).size} of ${de440CuspDates.length} cusp dates, none by more than ${Math.max(0, ...moved.map(({ before, after }) => Math.abs(minuteOfDay(after) - minuteOfDay(before))))} min`);
+console.log(`  whole or split day flips: ${list(flips)}`);
+console.log(`  largest gaps: ingress ${(ingressGap / 1000).toFixed(1)} s, noon Sun ${(noonGap * 3600).toFixed(2)}″`);
+console.log(`  printed differently: arcminutes ${list(arcminutes)}; boundary margins ${list(margins)}; decans ${list(decanMoves)}`);
+
+const preciseText = `${JSON.stringify({
+  note: 'Noon-UTC Sun longitudes to six decimals, and the cusp dates\' year tables, for the website birthday pages, computed on the DE440 pack of @zodiacs/engine. birthdays.json keeps the astronomy-engine values, longitudes to 0.01, for the AI tools and the published developer plugin, which bundle it byte for byte.',
+  ephemeris: backend.name,
+  engine: engineVersion,
   yearRange: [YEAR_FROM, YEAR_TO],
   nowYear: NOW_YEAR,
-  days: precise,
-}, null, 1)}\n`);
-console.log(`✓ src/data/birthdays.json — ${count} dates, ${cuspCount} with per-year cusp tables`);
+  days: preciseDays,
+}, null, 1)}\n`;
+if (CHECK) {
+  if (await readFile(outPrecise, 'utf8').catch(() => '') !== preciseText) {
+    console.error('✗ src/data/birthdays-precise.json is stale; run node scripts/build-birthdays.mjs');
+    process.exit(1);
+  }
+  console.log('✓ src/data/birthdays-precise.json up to date');
+} else {
+  // Every check above held, so the two files are written together.
+  if (pendingFrozenText !== null) {
+    await writeFile(out, pendingFrozenText);
+    console.log(`✓ src/data/birthdays.json rewritten: ${count} dates, ${cuspCount} with per-year cusp tables`);
+  }
+  await writeFile(outPrecise, preciseText);
+  console.log(`✓ src/data/birthdays-precise.json: ${count} dates on DE440, ${de440CuspDates.length} with per-year cusp tables`);
+}
