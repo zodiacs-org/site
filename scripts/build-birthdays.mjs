@@ -38,6 +38,7 @@
  * and --check holds.
  */
 import './lib/deltat-install.mjs';
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
@@ -59,6 +60,10 @@ await mkdir(dirname(out), { recursive: true });
 const YEAR_FROM = 1940;
 const YEAR_TO = 2030;
 const NOW_YEAR = 2026; // the "this year" receipt line; refresh yearly with sky.json
+// Pinned release metadata for the frozen src/data/birthdays.json bundled into
+// the AI tools and published developer plugin; update only with --write-frozen.
+const FROZEN_GENERATED = '2026-10-07';
+const FROZEN_SHA256 = '65c095a55b061fd07b2d5d8860506974399046028c2da051ff706e3255e7b954';
 
 // Mirrors src/lib/signs.ts SIGN_SLUGS order (scripts can't import the TS
 // module; keep in sync by hand).
@@ -286,10 +291,11 @@ const frozenText = (generated) => `${JSON.stringify({
   days,
 }, null, 1)}\n`;
 const committedText = await readFile(out, 'utf8').catch(() => '');
+const committedSha = createHash('sha256').update(committedText).digest('hex');
 let committed = null;
 try { committed = JSON.parse(committedText); } catch { /* first run */ }
 let pendingFrozenText = null; // what --write-frozen writes once every check holds
-if (committed && committedText === frozenText(committed.generated)) {
+if (committed && committedText === frozenText(FROZEN_GENERATED) && committedSha === FROZEN_SHA256) {
   console.log(`✓ src/data/birthdays.json holds: ${count} dates, ${cuspCount} with per-year cusp tables`);
 } else if (WRITE_FROZEN) {
   const sameFacts = committed

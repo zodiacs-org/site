@@ -104,7 +104,7 @@ if (sign && decan) {
 } else if (cusp) {
   faq.push({
     q: `What zodiac sign is ${label}?`,
-    a: `${cusp.a.name} or ${cusp.b.name}. This date sits on the boundary. In ${cusp.wholeA} of the years from ${yearFrom} to ${yearTo} the whole day belonged to ${cusp.a.name}; in ${cusp.wholeB} it belonged to ${cusp.b.name}; in ${cusp.split} the Sun crossed over during the day. The year table above gives the JPL DE440 crossing minute; the browser birth chart calculator uses Astronomy Engine, which agrees within two minutes of DE440 near a sign boundary.`,
+    a: `${cusp.a.name} or ${cusp.b.name}. This date sits on the boundary. In ${cusp.wholeA} of the years from ${yearFrom} to ${yearTo} the whole day belonged to ${cusp.a.name}; in ${cusp.wholeB} it belonged to ${cusp.b.name}; in ${cusp.split} the Sun crossed over during the day. The year table above gives the JPL DE440 crossing minute; the browser birth chart calculator uses Astronomy Engine, so a birth time within two minutes of the crossing can show the neighbouring sign in the chart.`,
   });
   faq.push({
     q: `What time does the sign change on ${label}?`,
@@ -114,7 +114,7 @@ if (sign && decan) {
   });
   faq.push({
     q: `Which sign should I read?`,
-    a: `Check your birth year in the table. If your year is a split year, the deciding fact is your birth time converted to universal time, or skip the table and compute your chart, which reads the Sun's exact degree for your birth moment.`,
+    a: `Check your birth year in the table. If your year is a split year, convert your birth time to universal time and compare it with the JPL DE440 crossing minute; the browser birth chart calculator uses Astronomy Engine, so for a birth within two minutes of the crossing it can show the neighbouring sign.`,
   });
 }
 // The Sun's season around this date in the coming year (2028 for February 29),

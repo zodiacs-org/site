@@ -102,8 +102,8 @@ function pythonWritesSiteData(text) {
     if (refersToSiteData(value)) names.push(name);
   }
   const targets = [
-    ...[...code.matchAll(/\bopen\(\s*((?:[^,()]|\([^()]*\))+?)\s*,\s*(?:mode\s*=\s*)?['"][wax]/gu)].map((match) => match[1]),
-    ...[...code.matchAll(/((?:[\w.]|\([^()]*\))+)\.open\(\s*(?:mode\s*=\s*)?['"][wax]/gu)].map((match) => match[1]),
+    ...[...code.matchAll(/\bopen\(\s*((?:[^,()]|\([^()]*\))+?)\s*,\s*(?:mode\s*=\s*)?['"][^'"]*[wax+][^'"]*['"]/gu)].map((match) => match[1]),
+    ...[...code.matchAll(/((?:[\w.]|\([^()]*\))+)\.open\(\s*(?:mode\s*=\s*)?['"][^'"]*[wax+][^'"]*['"]/gu)].map((match) => match[1]),
     ...[...code.matchAll(/((?:[\w.]|\([^()]*\))+)\.write_(?:text|bytes)\(/gu)].map((match) => match[1]),
   ];
   return targets.some(refersToSiteData);
@@ -263,6 +263,8 @@ describe('the engine coherence ledger', () => {
     }
     expect(pythonWritesSiteData("Path('src/data/example.json').open('w')")).toBe(true);
     expect(pythonWritesSiteData("out = Path('src/data/example.json')\nout.open(mode='w')")).toBe(true);
+    expect(pythonWritesSiteData("out = Path('src/data/example.json')\nout.open('r+')")).toBe(true);
+    expect(pythonWritesSiteData("open('src/data/example.json', 'rb+')")).toBe(true);
     expect(pythonWritesSiteData("Path('src/data/example.json').open('r')")).toBe(false);
   });
 
