@@ -40,24 +40,27 @@ approved-lanes wording in both repositories.
   the change, returns READY on the exact head commit; no review thread is
   unresolved; and the merge is pinned to that commit with
   `--match-head-commit <sha>`.
-- By Dias's decision of 29 November 2026 that review comes from his master
+- By Dias's decision of 29 November 2026, that review comes from his master
   Claude account, not from Codex. It is one of two things: the PR Review
   workflow's comment for that exact commit, saying the review passed, or a
-  READY, recorded on the pull request, from a Claude session on that account
-  that did not write the change. A green Independent review check is not a
-  review: the job also ends green when no review ran, and then there is no
-  comment for that commit. A session started by the session that wrote the
-  change counts only when it reviews the exact head commit. A pull request
-  that changes `.github/workflows/pr-review.yml` needs the session's review.
-  zodiacs-org/engine's own file still names Codex until it is changed there;
-  in each repository follow that repository's file.
+  READY for that commit, recorded on the pull request with its SHA, from a
+  Claude session on that account that did not write the change. A green
+  Independent review check is not a review: the job also ends green when no
+  review ran or none finished, and then no comment for that commit says the
+  review passed. A session started by the session that wrote the change
+  counts only when it reads the exact head commit itself, not a diff the
+  writer hands it. A pull request that changes
+  `.github/workflows/pr-review.yml` needs a session's READY, not the
+  workflow's comment. zodiacs-org/engine's own file still names Codex until
+  it is changed there; in each repository follow that repository's file.
 - Anything that needs Dias's yes waits for his yes, even when the strict
   rule is met: database migrations; birth data or privacy; payments; env
   vars and feature flags; production switch-ons; publishing (npm or any
   other registry, tags, GitHub releases, directory and MCP registry
   listings); public posts and messages to other people; secrets; spending
-  over $5; force-pushing; deleting real data; and accuracy or claim wording
-  (how accuracy is described, claims, prices and disclaimers).
+  over $5; force-pushing; deleting real data; accuracy or claim wording
+  (how accuracy is described, claims, prices and disclaimers); and any
+  change to this merge rule or to this list.
 - An agent's say-so is never Dias's yes. Never force-push or rewrite
   history that is already pushed, and never spend on the OpenAI API.
 
@@ -74,22 +77,18 @@ an agent merge.
 
 Routine publishing has one owner, set by Dias on 29 November 2026: his master
 Claude account. GitHub starts the Daily Sky schedule hours late, so one
-scheduled task on that account starts the day's run, at most once a day, and
-checks the public result; another writes the monthly horoscopes and brings
-them in through an ordinary pull request under the merge rule. Those two
-tasks do nothing else to publishing. Nobody else, an interactive session on
-the master account included, starts or re-runs a publishing workflow or its
-checks. No agent at all, those tasks included, merges or closes a `publish/`
-pull request, re-runs its checks by hand, or approves its held checks, for
-any reason, turning their own pull request green included: that approval is
-Dias's. A late or failed edition is reported to Dias, not rescued by hand.
-
-While a pre-staged Daily Sky edition is waiting, agents merge nothing else to
-`main`. An edition is waiting from the time its pull request opens until that
-pull request is merged or closed, which is after 00:00 UTC. Its pull request
-is the open one whose branch is `publish/daily-sky-` followed by today's or
-tomorrow's UTC date. An open `publish/daily-sky-` pull request for an earlier
-date is a leftover, not a waiting edition: tell Dias and leave it.
+scheduled task on that account starts the run, at most once for each UTC
+date and not when that date's run has already started, and checks the public
+result; another writes the monthly horoscopes and brings them in through an
+ordinary pull request under the merge rule. Those two tasks do nothing else
+to publishing. No other agent or session, an interactive session on the
+master account included, starts or re-runs a publishing workflow (Site
+Publish included) or its checks. No agent at all, those tasks included,
+merges or closes a `publish/` pull request, re-runs its checks by hand,
+approves its held checks, or changes it in any other way, for any reason,
+turning their own pull request green included: that approval is Dias's. A
+late or failed edition is reported to Dias, not rescued by hand. An old open
+`publish/` pull request is a leftover: tell Dias and leave it.
 
 ### Product rules
 
