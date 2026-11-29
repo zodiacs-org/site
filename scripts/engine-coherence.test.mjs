@@ -473,27 +473,27 @@ function clonePythonState(state) {
   };
 }
 
-function mergePythonStates(states) {
-  const merged = {
-    openModules: new Set(),
-    openFunctions: new Set(),
-    srcNames: new Set(),
-    siteNames: new Set(),
-    writeModeNames: new Set(),
-  };
-  for (const state of states) {
-    for (const v of state.openModules) merged.openModules.add(v);
-    for (const v of state.openFunctions) merged.openFunctions.add(v);
-    for (const v of state.srcNames) merged.srcNames.add(v);
-    for (const v of state.siteNames) merged.siteNames.add(v);
-    for (const v of state.writeModeNames) merged.writeModeNames.add(v);
-  }
-  return merged;
+function pythonStateKey(state) {
+  return JSON.stringify([
+    [...state.openModules].sort(),
+    [...state.openFunctions].sort(),
+    [...state.srcNames].sort(),
+    [...state.siteNames].sort(),
+    [...state.writeModeNames].sort(),
+  ]);
 }
 
-function pythonStateSize(state) {
-  return state.openModules.size + state.openFunctions.size
-    + state.srcNames.size + state.siteNames.size + state.writeModeNames.size;
+function dedupePythonStates(states) {
+  const seen = new Set();
+  const out = [];
+  for (const state of states) {
+    const key = pythonStateKey(state);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(state);
+    if (out.length >= 64) break;
+  }
+  return out;
 }
 
 function pythonHeaderKeyword(tokens) {
@@ -517,6 +517,16 @@ function applyPythonSimpleStatement(tokens, state) {
     applyPythonAssignment(name, rhs, state);
   }
   return pythonStatementWritesSiteData(tokens, state);
+}
+
+function applyPythonSimpleStatementToStates(tokens, states) {
+  const next = [];
+  for (const state of states) {
+    const copy = clonePythonState(state);
+    if (applyPythonSimpleStatement(tokens, copy)) return { writes: true, states: [copy] };
+    next.push(copy);
+  }
+  return { writes: false, states: dedupePythonStates(next) };
 }
 
 function collectPythonIndentedBody(stmts, headerIdx) {
@@ -586,45 +596,68 @@ function pythonDefParamNames(tokens) {
   return params;
 }
 
-function runPythonFunctionBody(params, body, enclosingState) {
+function collectOwnScopeLocals(params, body) {
   const globals = new Set();
   const locals = new Set(params);
-  for (const { tokens } of body) {
-    if (tokens[0]?.kind === 'ident' && tokens[0].value === 'global') {
-      for (const t of tokens.slice(1)) if (t.kind === 'ident') globals.add(t.value);
+  let idx = 0;
+  while (idx < body.length) {
+    const stmt = body[idx];
+    const kw = pythonHeaderKeyword(stmt.tokens);
+    if (kw === 'def' || kw === 'class') {
+      const nameToken = stmt.tokens[0]?.value === 'async' ? stmt.tokens[2] : stmt.tokens[1];
+      if (nameToken?.kind === 'ident') locals.add(nameToken.value);
+      idx = collectPythonIndentedBody(body, idx).nextIdx;
+      continue;
     }
+    if (stmt.tokens[0]?.kind === 'ident' && stmt.tokens[0].value === 'global') {
+      for (const t of stmt.tokens.slice(1)) if (t.kind === 'ident') globals.add(t.value);
+    }
+    idx += 1;
   }
-  for (const { tokens } of body) {
-    for (const [name] of pythonStatementAssignments(tokens)) {
+  idx = 0;
+  while (idx < body.length) {
+    const stmt = body[idx];
+    const kw = pythonHeaderKeyword(stmt.tokens);
+    if (kw === 'def' || kw === 'class') {
+      idx = collectPythonIndentedBody(body, idx).nextIdx;
+      continue;
+    }
+    for (const [name] of pythonStatementAssignments(stmt.tokens)) {
       if (!globals.has(name)) locals.add(name);
     }
+    idx += 1;
   }
-  const fnState = {
+  return locals;
+}
+
+function runPythonFunctionBody(params, body, enclosingStates) {
+  const locals = collectOwnScopeLocals(params, body);
+  const fnStates = dedupePythonStates(enclosingStates.map((enclosingState) => ({
     openModules: new Set(enclosingState.openModules),
     openFunctions: new Set(enclosingState.openFunctions),
     srcNames: new Set([...enclosingState.srcNames].filter((name) => !locals.has(name))),
     siteNames: new Set([...enclosingState.siteNames].filter((name) => !locals.has(name))),
     writeModeNames: new Set([...enclosingState.writeModeNames].filter((name) => !locals.has(name))),
-  };
-  return runPythonBlock(body, fnState).writes;
+  })));
+  return runPythonBlock(body, fnStates).writes;
 }
 
-function runPythonBlock(stmts, incomingState) {
-  let state = clonePythonState(incomingState);
+function runPythonBlock(stmts, incomingStates) {
+  let states = dedupePythonStates(incomingStates.map(clonePythonState));
   let idx = 0;
   while (idx < stmts.length) {
     const stmt = stmts[idx];
     const kw = pythonHeaderKeyword(stmt.tokens);
     if (kw === 'def') {
       const { body, nextIdx } = collectPythonIndentedBody(stmts, idx);
-      if (runPythonFunctionBody(pythonDefParamNames(stmt.tokens), body, state)) {
-        return { writes: true, state };
+      if (runPythonFunctionBody(pythonDefParamNames(stmt.tokens), body, states)) {
+        return { writes: true, states };
       }
       idx = nextIdx;
       continue;
     }
     if (kw === 'if') {
-      const base = clonePythonState(state);
+      const base = states;
       const branchOuts = [];
       let hasElse = false;
       let cur = idx;
@@ -633,24 +666,24 @@ function runPythonBlock(stmts, incomingState) {
         if (cur > idx && bkw !== 'elif' && bkw !== 'else') break;
         if (bkw === 'else') hasElse = true;
         const { body, nextIdx } = collectPythonIndentedBody(stmts, cur);
-        const branchState = clonePythonState(base);
-        if (applyPythonSimpleStatement(stmts[cur].tokens, branchState)) return { writes: true, state: branchState };
-        const res = runPythonBlock(body, branchState);
+        const hdrRes = applyPythonSimpleStatementToStates(stmts[cur].tokens, base);
+        if (hdrRes.writes) return hdrRes;
+        const res = runPythonBlock(body, hdrRes.states);
         if (res.writes) return res;
-        branchOuts.push(res.state);
+        branchOuts.push(...res.states);
         cur = nextIdx;
         if (bkw === 'else') break;
       }
-      state = mergePythonStates(hasElse ? branchOuts : [base, ...branchOuts]);
+      states = dedupePythonStates(hasElse ? branchOuts : [...base, ...branchOuts]);
       idx = cur;
       continue;
     }
     if (kw === 'try') {
-      const base = clonePythonState(state);
+      const base = states;
       const { body: tryBody, nextIdx: afterTry } = collectPythonIndentedBody(stmts, idx);
-      const tryRes = runPythonBlock(tryBody, clonePythonState(base));
+      const tryRes = runPythonBlock(tryBody, base);
       if (tryRes.writes) return tryRes;
-      const exceptIn = mergePythonStates([base, tryRes.state]);
+      const exceptIn = dedupePythonStates([...base, ...tryRes.states]);
       const exceptOuts = [];
       let elseOut = null;
       let finallyBody = null;
@@ -659,15 +692,15 @@ function runPythonBlock(stmts, incomingState) {
         const ckw = pythonHeaderKeyword(stmts[cur].tokens);
         if (ckw === 'except') {
           const { body, nextIdx } = collectPythonIndentedBody(stmts, cur);
-          const res = runPythonBlock(body, clonePythonState(exceptIn));
+          const res = runPythonBlock(body, exceptIn);
           if (res.writes) return res;
-          exceptOuts.push(res.state);
+          exceptOuts.push(...res.states);
           cur = nextIdx;
         } else if (ckw === 'else') {
           const { body, nextIdx } = collectPythonIndentedBody(stmts, cur);
-          const res = runPythonBlock(body, clonePythonState(tryRes.state));
+          const res = runPythonBlock(body, tryRes.states);
           if (res.writes) return res;
-          elseOut = res.state;
+          elseOut = res.states;
           cur = nextIdx;
         } else if (ckw === 'finally') {
           const { body, nextIdx } = collectPythonIndentedBody(stmts, cur);
@@ -678,18 +711,19 @@ function runPythonBlock(stmts, incomingState) {
           break;
         }
       }
-      state = mergePythonStates([elseOut ?? tryRes.state, ...exceptOuts]);
+      states = dedupePythonStates([...(elseOut ?? tryRes.states), ...exceptOuts]);
       if (finallyBody) {
-        const finRes = runPythonBlock(finallyBody, state);
+        const finRes = runPythonBlock(finallyBody, states);
         if (finRes.writes) return finRes;
-        state = finRes.state;
+        states = finRes.states;
       }
       idx = cur;
       continue;
     }
     if (kw === 'match') {
-      const base = clonePythonState(state);
-      if (applyPythonSimpleStatement(stmt.tokens, base)) return { writes: true, state: base };
+      const hdrRes = applyPythonSimpleStatementToStates(stmt.tokens, states);
+      if (hdrRes.writes) return hdrRes;
+      const base = hdrRes.states;
       const { body: matchBody, nextIdx } = collectPythonIndentedBody(stmts, idx);
       const caseOuts = [];
       let hasWildcard = false;
@@ -702,39 +736,39 @@ function runPythonBlock(stmts, incomingState) {
             hasWildcard = true;
           }
           const { body: caseBody, nextIdx: nextCase } = collectPythonIndentedBody(matchBody, cur);
-          const caseState = clonePythonState(base);
-          if (applyPythonSimpleStatement(cstmt.tokens, caseState)) return { writes: true, state: caseState };
-          const res = runPythonBlock(caseBody, caseState);
+          const caseHdr = applyPythonSimpleStatementToStates(cstmt.tokens, base);
+          if (caseHdr.writes) return caseHdr;
+          const res = runPythonBlock(caseBody, caseHdr.states);
           if (res.writes) return res;
-          caseOuts.push(res.state);
+          caseOuts.push(...res.states);
           cur = nextCase;
         } else {
           cur += 1;
         }
       }
-      state = mergePythonStates(hasWildcard && caseOuts.length > 0 ? caseOuts : [base, ...caseOuts]);
+      states = dedupePythonStates(hasWildcard && caseOuts.length > 0 ? caseOuts : [...base, ...caseOuts]);
       idx = nextIdx;
       continue;
     }
     if (kw === 'for' || kw === 'while') {
       const { body, nextIdx } = collectPythonIndentedBody(stmts, idx);
-      let loopState = clonePythonState(state);
-      for (let pass = 0; pass < 2; pass += 1) {
-        const iterState = clonePythonState(loopState);
-        if (applyPythonSimpleStatement(stmt.tokens, iterState)) return { writes: true, state: iterState };
-        const res = runPythonBlock(body, iterState);
+      let loopStates = states;
+      for (let pass = 0; pass < 3; pass += 1) {
+        const hdrRes = applyPythonSimpleStatementToStates(stmt.tokens, loopStates);
+        if (hdrRes.writes) return hdrRes;
+        const res = runPythonBlock(body, hdrRes.states);
         if (res.writes) return res;
-        const nextLoop = mergePythonStates([loopState, res.state]);
-        if (pythonStateSize(nextLoop) === pythonStateSize(loopState)) break;
-        loopState = nextLoop;
+        const nextLoop = dedupePythonStates([...loopStates, ...res.states]);
+        if (nextLoop.length === loopStates.length) break;
+        loopStates = nextLoop;
       }
-      state = loopState;
+      states = loopStates;
       let cur = nextIdx;
       if (cur < stmts.length && stmts[cur].indent === stmt.indent && pythonHeaderKeyword(stmts[cur].tokens) === 'else') {
         const { body: elseBody, nextIdx: afterElse } = collectPythonIndentedBody(stmts, cur);
-        const res = runPythonBlock(elseBody, clonePythonState(state));
+        const res = runPythonBlock(elseBody, states);
         if (res.writes) return res;
-        state = mergePythonStates([state, res.state]);
+        states = dedupePythonStates([...states, ...res.states]);
         cur = afterElse;
       }
       idx = cur;
@@ -742,17 +776,23 @@ function runPythonBlock(stmts, incomingState) {
     }
     if (kw === 'with' || kw === 'class') {
       const { body, nextIdx } = collectPythonIndentedBody(stmts, idx);
-      if (kw === 'with' && applyPythonSimpleStatement(stmt.tokens, state)) return { writes: true, state };
-      const res = runPythonBlock(body, state);
+      if (kw === 'with') {
+        const hdrRes = applyPythonSimpleStatementToStates(stmt.tokens, states);
+        if (hdrRes.writes) return hdrRes;
+        states = hdrRes.states;
+      }
+      const res = runPythonBlock(body, states);
       if (res.writes) return res;
-      state = res.state;
+      states = res.states;
       idx = nextIdx;
       continue;
     }
-    if (applyPythonSimpleStatement(stmt.tokens, state)) return { writes: true, state };
+    const stepRes = applyPythonSimpleStatementToStates(stmt.tokens, states);
+    if (stepRes.writes) return stepRes;
+    states = stepRes.states;
     idx += 1;
   }
-  return { writes: false, state };
+  return { writes: false, states };
 }
 
 /** Whether a Python script writes a file under src/data/ (see the header). */
@@ -778,11 +818,11 @@ function pythonWritesSiteData(text) {
     siteNames: new Set(),
     writeModeNames: new Set(),
   };
-  const moduleResult = runPythonBlock(moduleStmts, initialState);
+  const moduleResult = runPythonBlock(moduleStmts, [initialState]);
   if (moduleResult.writes) return true;
 
   for (const { params, body } of functionScopes) {
-    if (runPythonFunctionBody(params, body, moduleResult.state)) return true;
+    if (runPythonFunctionBody(params, body, moduleResult.states)) return true;
   }
   return false;
 }
@@ -919,6 +959,11 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const { require: myReq } = module; myReq('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { createRequire } from 'node:module'; createRequire(import.meta.url)('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const ae = await import('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const ae = await import(('astronomy-engine'));" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.ts', text: "const ae = await import('astronomy-engine' as const);" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "function a() { const load = require; return load('node:path'); } function b() { const load = (name) => name; return load('astronomy-engine'); }" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { createRequire } from 'node:module'; const load = createRequire(import.meta.url); function b(load) { return load('astronomy-engine'); }" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { createRequire } from 'node:module'; const load = createRequire(import.meta.url); function b() { return load('astronomy-engine'); }" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "\uFEFF---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "\n\n---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "<div>{(await import('astronomy-engine')).MakeTime(new Date()).ut}</div>" })).toBe(true);
@@ -1084,6 +1129,24 @@ describe('the engine coherence ledger', () => {
       ["def build(): Path('src/data/example.json').write_text('{}')\nbuild()", true],
       ["def build(): out = Path('src/data/example.json'); out.write_text('{}')\nbuild()", true],
       ["def read_only(): out = Path('src/data/example.json'); return out.read_text()", false],
+      [[
+        "OUT = Path('src/data/table.json')",
+        'def generate():',
+        '    def write_report():',
+        "        OUT = Path('docs/report.json')",
+        "        OUT.write_text('{}')",
+        '    write_report()',
+        "    OUT.write_text('{}')",
+      ].join('\n'), true],
+      [[
+        'if report_only:',
+        "    path = 'docs/report.json'",
+        "    mode = 'w'",
+        'else:',
+        "    path = 'src/data/input.json'",
+        "    mode = 'r'",
+        'open(path, mode)',
+      ].join('\n'), false],
       ["open(Path('src') / 'data' / 'example.json', 'r')", false],
       ["io.open('src/data/example.json', 'w')", true],
       ["with io.open('src/data/example.json', 'w') as f:\n    f.write('{}')", true],
