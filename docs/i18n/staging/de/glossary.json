@@ -866,7 +866,7 @@
       "file": "src/lib/locale-expansion/copy-rules.ts",
       "target": "BANNED.de",
       "flags": "iu",
-      "source": "(?<![\\p{L}\\p{N}_])(?:\\p{L}*invest\\p{L}*|(?:geld|kapital|finanz)anlage\\p{L}*|anlage(?:berat|tipp|empfehl|strateg)\\p{L}*|finanz(?:berat|tipp)\\p{L}*|rendite\\p{L}*|\\p{L}*aktie(?:n\\p{L}*)?|\\p{L}*(?<!geld)börs\\p{L}*|wette|wetten|wettet|wettest|gewettet|wett(?:büro|quote|schein|anbieter|tipp|einsatz|gewinn)\\p{L}*|\\p{L}*(?:sport|fußball|pferde|online|live)wett\\p{L}*|buchmacher\\p{L}*|glücksspiel\\p{L}*|lott(?:o|erie)\\p{L}*|tippschein\\p{L}*|rubbellos\\p{L}*|[ck]asino\\p{L}*|jackpot\\p{L}*|garant\\p{L}*|gewährleist\\p{L}*|krypto(?!gra(?:f|ph))\\p{L}*|\\p{L}*blockchain\\p{L}*|token\\p{L}*|markt\\p{L}*|märkte\\p{L}*|\\p{L}+(?:markt|märkte)\\p{L}*|diagnos\\p{L}*|\\p{L}*krankheit\\p{L}*|\\p{L}*erkrank\\p{L}*|heil(?:en|st|t|te|test|ten|tet)|geheilt\\p{L}*|\\p{L}*heil(?:ung|mittel|kraft|versprechen|wirkung|praktiker)\\p{L}*|therap(?:ie|ien|eut)\\p{L}*)(?![\\p{L}\\p{N}_])",
+      "source": "(?<![\\p{L}\\p{N}_])(?:\\p{L}*invest\\p{L}*|(?:geld|kapital|finanz)anlage\\p{L}*|anlage(?:berat|tipp|empfehl|strateg)\\p{L}*|finanz(?:berat|tipp)\\p{L}*|rendite\\p{L}*|\\p{L}*aktie(?:n\\p{L}*)?|\\p{L}*(?<!geld)börs\\p{L}*|wette|wetten|wettet|wettest|gewettet|wett(?:büro|quote|schein|anbieter|tipp|einsatz|gewinn)\\p{L}*|\\p{L}*(?:sport|fußball|pferde|online|live)wett\\p{L}*|buchmacher\\p{L}*|glücksspiel\\p{L}*|lott(?:o|erie)\\p{L}*|tippschein\\p{L}*|rubbellos\\p{L}*|[ck]asino\\p{L}*|jackpot\\p{L}*|garant\\p{L}*|gewährleist\\p{L}*|krypto(?!gra(?:f|ph))\\p{L}*|\\p{L}*blockchain\\p{L}*|\\p{L}*token\\p{L}*|markt\\p{L}*|märkte\\p{L}*|\\p{L}+(?:markt|märkte)\\p{L}*|diagnos\\p{L}*|\\p{L}*krankheit\\p{L}*|\\p{L}*erkrank\\p{L}*|heil(?:en|st|t|te|test|ten|tet)|geheilt\\p{L}*|\\p{L}*heil(?:ung|mittel|kraft|versprechen|wirkung|praktiker)\\p{L}*|therap(?:ie|ien|eut)\\p{L}*)(?![\\p{L}\\p{N}_])",
       "covers": "Investing and financial advice, betting, lotteries and gambling, guarantees, crypto, blockchain, tokens, markets and exchanges, diagnoses, diseases, healing and therapy claims.",
       "mustMatch": [
         "investieren",
@@ -906,6 +906,8 @@
         "Token",
         "Tokens",
         "Tokenverkauf",
+        "Fantokens",
+        "Handel mit Fantokens",
         "Markt",
         "Märkte",
         "Aktienmarkt",
@@ -1000,10 +1002,12 @@
         {
           "rule": "German token, market or crypto vocabulary",
           "flags": "iu",
-          "source": "(?<![\\p{L}\\p{N}_])(?:token\\p{L}*|markt\\p{L}*|märkte\\p{L}*|\\p{L}+(?:markt|märkte)\\p{L}*|krypto(?!gra(?:f|ph))\\p{L}*)(?![\\p{L}\\p{N}_])",
+          "source": "(?<![\\p{L}\\p{N}_])(?:\\p{L}*token\\p{L}*|markt\\p{L}*|märkte\\p{L}*|\\p{L}+(?:markt|märkte)\\p{L}*|krypto(?!gra(?:f|ph))\\p{L}*)(?![\\p{L}\\p{N}_])",
           "mustMatch": [
             "Token",
             "Tokensammlung",
+            "Fantokens",
+            "Handel mit Fantokens",
             "Markt",
             "Märkte",
             "Kryptomarkt",

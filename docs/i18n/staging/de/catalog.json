@@ -945,7 +945,7 @@
   },
   "babyRisingBody": {
     "en": "The rising sign changes roughly every two hours, so no due date can predict it. It is the one placement that has to wait for the birth certificate.",
-    "de": "Der Aszendent wechselt ungefähr alle zwei Stunden, deshalb lässt er sich aus keinem Geburtstermin vorhersagen. Er ist die einzige Stellung, die auf die Geburtsurkunde warten muss."
+    "de": "Der Aszendent wechselt ungefähr alle zwei Stunden, deshalb lässt er sich aus keinem Geburtstermin vorhersagen. Er ist die einzige Stellung, die erst nach der Geburt mit der genauen Geburtszeit und dem Geburtsort feststeht."
   },
   "babyDateLink": {
     "en": "Read this birthday in depth",
@@ -1237,7 +1237,7 @@
   },
   "fromLinkNotice": {
     "en": "Opened from a shared link. The birth details came in the link itself, and the chart was computed on your device just now.",
-    "de": "Über einen geteilten Link geöffnet. Die Geburtsdaten stecken im Link selbst, und das Horoskop wurde gerade eben auf deinem Gerät berechnet."
+    "de": "Aus einem Link oder deinen gespeicherten Horoskopen geladen und gerade eben direkt auf deinem Gerät berechnet."
   },
   "howWeCompute": {
     "en": "How we compute",
