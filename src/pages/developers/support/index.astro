@@ -59,27 +59,32 @@ const engineRows = [
     <div class="prose">
       <p>
         <a href="/developers/engine/">The engine page</a> is the shorter route:
-        what it computes, what it costs to bundle, how far it agrees with Swiss
-        Ephemeris, and an install that verifies the digest before npm sees the
+        what it computes, what it costs to bundle, how far it agrees with NASA JPL
+        Horizons, and an install that verifies the digest before npm sees the
         file. This section is the reference behind it.
       </p>
       {candidate.releaseStatus === 'published' ? (
         <>
           <p>
             <code>{`npm install ${candidate.name}@${candidate.version}`}</code> installs
-            this exact published release. The verified registry read of
+            this exact published release. The registry read of{' '}
             {candidate.registryObservedOn} records it under <code>latest</code>;{' '}
-            <code>next</code> still names an earlier candidate, 0.1.1-rc.16. That release was
+            <code>next</code> still names an earlier candidate, 2.0.0-rc.3. That release was
             published from the <code>release.yml</code> workflow of the{' '}
             <a href={candidate.sourceRepository}>engine repository</a> with SLSA
-            provenance, which names that repository, the workflow and the commit the
-            package was built from; <code>npm audit signatures</code> verifies it.
-            Provenance shows where the package was built. It does not show that its
+            provenance. In the registry's attestation bundle, that provenance names that
+            repository, the workflow and the release-workflow commit (<code>64ebb97b</code>)
+            that published the carried archive (whose recorded source commit is{' '}
+            <code>{candidate.sourceCommit.slice(0, 8)}</code>). The{' '}
+            {candidate.registryObservedOn} capture read that attestation bundle directly
+            without running <code>npm audit signatures</code>; consumers can run{' '}
+            <code>npm audit signatures</code> locally to verify the signature. Provenance
+            shows where the package was published from. It does not show that its
             results are correct.
           </p>
           <p>
             This revision vendors the {candidate.version} archive below. Its bytes
-            match both the verified npm tarball and the engine repository carrier,
+            match both the npm tarball and the engine repository carrier,
             passed parity checks on Node 22 and 24, and passed a clean-consumer
             install check on Node 22. This archive identifies the local package;
             hosted data and widgets are separate deployments.

@@ -31,6 +31,10 @@ const date = (at: string) => dayMonth(L, at);
 const range = (from: string, through: string) => (from.slice(0, 7) === through.slice(0, 7)
   ? `del ${Number(from.slice(8, 10))} al ${date(through)}`
   : `del ${date(from)} al ${date(through)}`);
+/** En el título, una semana entre dos meses va en cifras para caber: "del 30/11 al 6/12". */
+const shortRange = (from: string, through: string) => (from.slice(0, 7) === through.slice(0, 7)
+  ? range(from, through)
+  : `del ${Number(from.slice(8, 10))}/${Number(from.slice(5, 7))} al ${Number(through.slice(8, 10))}/${Number(through.slice(5, 7))}`);
 /** "a las 07:02 UTC", pero "a la 01:15 UTC". */
 const atClock = (at: string) => `${at.slice(11, 13) === '01' ? 'a la' : 'a las'} ${utcClock(at)}`;
 /** Venus concuerda en femenino: "Venus retrógrada". */
@@ -614,7 +618,7 @@ export const es: HoroscopeLocaleModule = {
     title: (name, ctx) => {
       switch (ctx.surface) {
         case 'tomorrow': return `Horóscopo de ${name} para mañana, ${date(ctx.from)}`;
-        case 'weekly': return `Horóscopo semanal de ${name}, ${range(ctx.from, ctx.through)}`;
+        case 'weekly': return `Horóscopo semanal de ${name}, ${shortRange(ctx.from, ctx.through)}`;
         case 'monthly': return `Horóscopo mensual de ${name}: ${monthYear(L, ctx.month!)}`;
         case 'love': return `Horóscopo del amor de ${name} hoy`;
         case 'career': return `Horóscopo del trabajo de ${name} hoy`;
