@@ -234,25 +234,49 @@ function pythonTokenCallArgs(inner) {
   return { positional, keyword };
 }
 
+const PYTHON_KEYWORDS = new Set([
+  'False', 'None', 'True', 'and', 'as', 'assert', 'async', 'await', 'break', 'class',
+  'continue', 'def', 'del', 'elif', 'else', 'except', 'finally', 'for', 'from', 'global',
+  'if', 'import', 'in', 'is', 'lambda', 'nonlocal', 'not', 'or', 'pass', 'raise',
+  'return', 'try', 'while', 'with', 'yield',
+]);
+
 /** Walk backwards from a dot token at dotIdx to capture the receiver expression tokens. */
 function pythonTokenReceiver(tokens, dotIdx) {
   let i = dotIdx - 1;
-  let depth = 0;
+  let expectDot = false;
   while (i >= 0) {
     const t = tokens[i];
-    if (t.kind === 'punct' && (t.value === ')' || t.value === ']' || t.value === '}')) {
-      depth += 1;
+    if (expectDot) {
+      if (t.kind === 'punct' && t.value === '.') {
+        expectDot = false;
+        i -= 1;
+        continue;
+      }
+      break;
+    }
+    if (t.kind === 'punct' && (t.value === ')' || t.value === ']')) {
+      let depth = 1;
+      i -= 1;
+      while (i >= 0 && depth > 0) {
+        const cur = tokens[i];
+        if (cur.kind === 'punct' && (cur.value === ')' || cur.value === ']' || cur.value === '}')) depth += 1;
+        else if (cur.kind === 'punct' && (cur.value === '(' || cur.value === '[' || cur.value === '{')) depth -= 1;
+        i -= 1;
+      }
+      if (i >= 0 && ((tokens[i].kind === 'ident' && !PYTHON_KEYWORDS.has(tokens[i].value))
+        || (tokens[i].kind === 'punct' && (tokens[i].value === ')' || tokens[i].value === ']')))) {
+        continue;
+      }
+      expectDot = true;
+      continue;
+    }
+    if (t.kind === 'ident' && !PYTHON_KEYWORDS.has(t.value)) {
+      expectDot = true;
       i -= 1;
       continue;
     }
-    if (t.kind === 'punct' && (t.value === '(' || t.value === '[' || t.value === '{')) {
-      if (depth === 0) break;
-      depth -= 1;
-      i -= 1;
-      continue;
-    }
-    if (depth === 0 && t.kind !== 'ident' && !(t.kind === 'punct' && t.value === '.')) break;
-    i -= 1;
+    break;
   }
   return tokens.slice(i + 1, dotIdx);
 }
@@ -485,6 +509,9 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "<div data-x={(await import('astronomy-engine')).MakeTime(new Date()).ut} />" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "<div>import('astronomy-engine')</div>" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "<script>const s = \"require('astronomy-engine')\";</script>" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'page.astro', text: '<script src="astronomy-engine"></script>' })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'page.astro', text: '<script is:inline src="astronomy-engine"></script>' })).toBe(false);
+    expect((await referencesOf({ path: 'page.astro', text: '<script src="@zodiacs/engine"></script>' })).map(({ specifier }) => specifier)).toEqual(['@zodiacs/engine']);
   });
 
   it('keeps the hand-written calculations it names, outside the scanned kinds', async () => {
@@ -552,6 +579,9 @@ describe('the engine coherence ledger', () => {
       ["(Path('src') / 'data' / 'example.json').write_text('{}')", true],
       ["open(Path('src') / 'data' / 'example.json', 'r')", false],
       ["io.open('src/data/example.json', 'w')", true],
+      ["with io.open('src/data/example.json', 'w') as f:\n    f.write('{}')", true],
+      ["with (Path('src') / 'data' / 'example.json').open('w') as f:\n    f.write('{}')", true],
+      ["with io.open('src/data/example.json', 'r') as f:\n    f.read()", false],
       ["codecs.open('src/data/example.json', mode='w')", true],
       ["open(mode='w', file='src/data/example.json')", true],
       ["builtins.open(mode='w', file='src/data/example.json')", true],

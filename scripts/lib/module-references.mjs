@@ -64,6 +64,30 @@ export async function referencesOf({ path, text }) {
       found.push({ specifier: node.arguments[0].text, typeOnly: false, names: null });
     } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal)) {
       found.push({ specifier: node.argument.literal.text, typeOnly: true, names: null });
+    } else if (path.endsWith('.astro')
+      && (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node))
+      && ts.isIdentifier(node.tagName)
+      && node.tagName.text.toLowerCase() === 'script') {
+      let isInline = false;
+      let src = null;
+      for (const prop of node.attributes.properties) {
+        if (!ts.isJsxAttribute(prop)) continue;
+        const attrName = ts.isJsxNamespacedName(prop.name)
+          ? `${prop.name.namespace.text}:${prop.name.name.text}`
+          : prop.name.text;
+        if (attrName === 'is:inline') {
+          isInline = true;
+        } else if (attrName === 'src' && prop.initializer) {
+          if (ts.isStringLiteral(prop.initializer)) {
+            src = prop.initializer.text;
+          } else if (ts.isJsxExpression(prop.initializer) && prop.initializer.expression && ts.isStringLiteralLike(prop.initializer.expression)) {
+            src = prop.initializer.expression.text;
+          }
+        }
+      }
+      if (!isInline && src) {
+        found.push({ specifier: src, typeOnly: false, names: null });
+      }
     }
     ts.forEachChild(node, visit);
   };
