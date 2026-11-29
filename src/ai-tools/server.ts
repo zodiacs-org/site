@@ -122,7 +122,7 @@ export function refFrom(meta: unknown): 'chatgpt' | 'assistant' {
 /** The signed-in person behind a request to a server offering accounts, or null for an anonymous request. */
 export interface AccountContext { service: AccountsService; principal: AccountPrincipal | null }
 
-/** The route a server answers on: the opt-in /mcp/de440 names itself apart in initialize (./de440-contract.ts). */
+/** The route a server answers on: /mcp/de440 names itself apart in initialize (./de440-contract.ts). */
 export interface AiServerRoute { de440?: boolean }
 
 /** A fresh SDK server per HTTP request or local stdio connection. */
