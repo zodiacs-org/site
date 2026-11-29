@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import HeroArt from '../../components/art/HeroArt.astro';
 import EvidenceDisclosure from '../../components/EvidenceDisclosure.astro';
 import SignIcon from '../../components/SignIcon.astro';
 import { SIGNS, signBySlug } from '../../lib/signs';
@@ -102,6 +103,7 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <div class="container bday-hub">
+    <HeroArt name="birthday-candles" />
     <header class="bday-hub__hero reveal">
       <h1 class="display">Your birthday, read closely.</h1>
       <p class="bday-hub__lede">

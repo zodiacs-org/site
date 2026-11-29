@@ -1,5 +1,6 @@
 ---
 import '../../styles/people.css';
+import HeroArt from '../../components/art/HeroArt.astro';
 import Base from '../../layouts/Base.astro';
 import SignIcon from '../../components/SignIcon.astro';
 import PeopleCard from '../../components/people/PeopleCard.astro';
@@ -78,6 +79,7 @@ const jsonLd = [
   minimalNavFontPreloads
 >
   <section class="people-page">
+    <HeroArt name="people-instant-photos" />
     <!-- Inside the section, so the section stays main's first child and keeps its top padding. -->
     <Motion />
     <header class="people-page__hero">

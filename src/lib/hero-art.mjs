@@ -13,7 +13,10 @@
  *     the short band above the headline on phones and tablets.
  *
  * `band` says where that cut is taken, as fractions of the original: the
- * left edge, the vertical centre and the width. scripts/build-hero-art.mjs
+ * left edge, the vertical centre and the width. `wide`, where a picture
+ * needs it, changes how the wide layout sets it: `scale` is its height as a
+ * share of the frame's (1.04 otherwise), `right` its distance from the
+ * frame's right edge, `centerY` where its middle sits. scripts/build-hero-art.mjs
  * writes the files; src/lib/hero-art.test.ts checks they are all there.
  */
 
@@ -42,6 +45,51 @@ export const HERO_ART = Object.freeze({
   'numerology-dial': Object.freeze({
     alt: 'A silver dial with engraved numbers and a single fine hand, seen close.',
     band: Object.freeze({ left: 0.15, centerY: 0.5, width: 0.85 }),
+  }),
+  'dusk-crescent': Object.freeze({
+    alt: 'A thin crescent Moon and the evening star in a violet dusk sky.',
+    band: Object.freeze({ left: 0.2, centerY: 0.4, width: 0.8 }),
+  }),
+  'people-instant-photos': Object.freeze({
+    alt: 'Four instant photographs of people, each face hidden: behind a mirror ball, a bunch of flowers, a blur and a paper star.',
+    band: Object.freeze({ left: 0.0, centerY: 0.5, width: 1.0 }),
+    wide: Object.freeze({ scale: 0.86, right: '40px', centerY: '56%' }),
+  }),
+  'birthday-candles': Object.freeze({
+    alt: 'Twelve lit candles in pastel colours, standing in a row on dark slate.',
+    band: Object.freeze({ left: 0.0, centerY: 0.4, width: 1.0 }),
+  }),
+  'saturn-rings': Object.freeze({
+    alt: 'Saturn and its rings seen close, the planet half in shadow.',
+    band: Object.freeze({ left: 0.0, centerY: 0.5, width: 1.0 }),
+  }),
+  'moon-phases': Object.freeze({
+    alt: 'The Moon\u2019s phases along an arc, from a thin crescent to full.',
+    band: Object.freeze({ left: 0.0, centerY: 0.48, width: 1.0 }),
+  }),
+  'three-worlds': Object.freeze({
+    alt: 'Three globes side by side: the Sun in violet light, the Moon, and the Earth with its blue edge.',
+    band: Object.freeze({ left: 0.15, centerY: 0.5, width: 0.85 }),
+  }),
+  'moon-crescent': Object.freeze({
+    alt: 'The Moon half lit, its craters sharp along the line between light and shadow.',
+    band: Object.freeze({ left: 0.2, centerY: 0.5, width: 0.8 }),
+  }),
+  'mercury-cratered': Object.freeze({
+    alt: 'Mercury, grey and heavily cratered, lit from one side.',
+    band: Object.freeze({ left: 0.15, centerY: 0.5, width: 0.85 }),
+  }),
+  'full-moon': Object.freeze({
+    alt: 'A full Moon, its seas and rayed craters in fine detail.',
+    band: Object.freeze({ left: 0.15, centerY: 0.5, width: 0.85 }),
+  }),
+  'jupiter-moon-shadow': Object.freeze({
+    alt: 'Jupiter with its cloud bands and the small round shadow of one of its moons.',
+    band: Object.freeze({ left: 0.15, centerY: 0.5, width: 0.85 }),
+  }),
+  'star-nursery': Object.freeze({
+    alt: 'A cloud of gas in soft pink and green with new stars scattered through it.',
+    band: Object.freeze({ left: 0.22, centerY: 0.5, width: 0.75 }),
   }),
 });
 
