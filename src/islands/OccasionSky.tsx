@@ -139,7 +139,26 @@ export default function OccasionSky() {
         setCard(null);
         setShown(null);
         setNotice('');
+        setNames('');
+        setCity(null);
+        if (linked.partial) {
+          setOccasion(linked.partial.occasion);
+          setDate(linked.partial.date);
+          setTime(linked.partial.time);
+        } else {
+          setDate('');
+          setTime('');
+        }
         setError('That link uses a time zone this browser does not support. Enter the place again to make the card.');
+        return;
+      }
+      if (linked.invalid) {
+        runIdRef.current += 1;
+        setBusy(false);
+        setCard(null);
+        setShown(null);
+        setNotice('');
+        setError('That link did not carry a valid date.');
         return;
       }
       if (!linked.card) return;

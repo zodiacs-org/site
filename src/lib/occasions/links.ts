@@ -67,8 +67,12 @@ export interface OccasionLinkRead {
   card: LinkedOccasion | null;
   /** The link named an occasion the picker no longer offers (./picker.ts). */
   hidden: boolean;
+  /** The link carried occasion parameters but lacked a valid date. */
+  invalid?: boolean;
   /** The link carried a plausible IANA time zone that this browser does not recognize. */
   unsupportedZone?: boolean;
+  /** Validated non-birth event fields preserved for recovery when a time zone is unsupported. */
+  partial?: { occasion: OccasionKind; date: string; time: string };
   /** The address to show instead, or null to leave the address bar as it is. */
   replaceWith: string | null;
 }
@@ -145,7 +149,7 @@ export function readOccasionLink(where: PageAddress): OccasionLinkRead {
   if (!OCCASION_LINK_KEYS.some((key) => params.has(key))) return { card: null, hidden: false, replaceWith: null };
   if (isHiddenOccasion(params.get('o'))) return { card: null, hidden: true, replaceWith: page };
   const date = params.get('d');
-  if (!date || !validLinkDate(date)) return { card: null, hidden: false, replaceWith: page };
+  if (!date || !validLinkDate(date)) return { card: null, hidden: false, invalid: true, replaceWith: page };
   const requested = params.get('o') ?? '';
   const occasion = (PICKER_OCCASION_KINDS as readonly string[]).includes(requested) ? requested as OccasionKind : 'wedding';
   const rawTz = params.get('tz');
@@ -153,7 +157,8 @@ export function readOccasionLink(where: PageAddress): OccasionLinkRead {
   const lon = linkCoordinate(params.get('lon'), 180);
   const supportedTz = hasZoneTokenShape(rawTz) && supportsTimeZone(rawTz) ? rawTz : null;
   if (!supportedTz && isPlausibleIanaZone(rawTz)) {
-    return { card: null, hidden: false, unsupportedZone: true, replaceWith: page };
+    const partial = BIRTH_OCCASIONS.has(occasion) ? undefined : { occasion, date, time: linkTime(params.get('t')) };
+    return { card: null, hidden: false, unsupportedZone: true, ...(partial ? { partial } : {}), replaceWith: page };
   }
   const city: City | null = supportedTz && lat !== null && lon !== null
     ? { name: coordinateText(lat, lon), admin1: '', country: '', lat, lon, tz: supportedTz, pop: 0 }
@@ -201,12 +206,12 @@ export function occasionCardRefusal(
  * The due date a baby shower page's address asks for, and the address to show instead: the page alone, because a
  * due date can be a child's birth date. The names a link carried are never read.
  */
-export function readDueLink(where: PageAddress): { due: string | null; replaceWith: string | null } {
+export function readDueLink(where: PageAddress): { due: string | null; invalid?: boolean; replaceWith: string | null } {
   const params = fragmentParams(where.hash);
   if (!DUE_LINK_KEYS.some((key) => params.has(key))) return { due: null, replaceWith: null };
   const raw = params.get('due');
   const due = raw && validLinkDate(raw) ? raw : null;
-  return { due, replaceWith: `${where.pathname}${where.search}` };
+  return { due, ...(due === null ? { invalid: true } : {}), replaceWith: `${where.pathname}${where.search}` };
 }
 
 /** Why a baby shower card is refused, or null: a due date that has come anywhere and is less than 13 years ago. */

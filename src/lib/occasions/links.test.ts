@@ -85,7 +85,7 @@ describe('an occasion link the page opens with', () => {
   });
 
   it('drops names or a place without a day, and leaves other fragments alone', () => {
-    expect(readOccasionLink(where('#n=Qwertina&place=Zzyzx'))).toEqual({ card: null, hidden: false, replaceWith: '/occasions/' });
+    expect(readOccasionLink(where('#n=Qwertina&place=Zzyzx'))).toEqual({ card: null, hidden: false, invalid: true, replaceWith: '/occasions/' });
     expect(readOccasionLink(where(''))).toEqual({ card: null, hidden: false, replaceWith: null });
     // A saved result's link is forwarded by the page's head script (src/lib/profile/saved-result-link.ts).
     expect(readOccasionLink(where('#saved=0123456789abcdef'))).toEqual({ card: null, hidden: false, replaceWith: null });
@@ -140,7 +140,7 @@ describe('the baby shower link and due date', () => {
   it('reads the due date, never the names, and empties the address bar', () => {
     const read = readDueLink(where('#due=2027-03-01&n=Qwertina'));
     expect(read).toEqual({ due: '2027-03-01', replaceWith: '/occasions/baby-shower/?ref=assistant' });
-    expect(readDueLink(where('#n=Qwertina'))).toEqual({ due: null, replaceWith: '/occasions/baby-shower/?ref=assistant' });
+    expect(readDueLink(where('#n=Qwertina'))).toEqual({ due: null, invalid: true, replaceWith: '/occasions/baby-shower/?ref=assistant' });
     expect(readDueLink(where(''))).toEqual({ due: null, replaceWith: null });
   });
 
@@ -149,6 +149,7 @@ describe('the baby shower link and due date', () => {
     expect(readOccasionLink(occasionWhere('#o=wedding&d=Alex+born+2020-05-01'))).toEqual({
       card: null,
       hidden: false,
+      invalid: true,
       replaceWith: '/occasions/?ref=assistant',
     });
     const badTzAndTime = readOccasionLink(occasionWhere('#o=wedding&d=2027-06-15&t=Alex&tz=Alex+Smith&lat=43.77&lon=11.26'));
@@ -159,6 +160,14 @@ describe('the baby shower link and due date', () => {
     });
     const unsupportedZone = readOccasionLink(occasionWhere('#o=wedding&d=2027-06-15&t=14:30&tz=Mars/Olympus_Mons&lat=45.57&lon=-72.07&n=Alex'));
     expect(unsupportedZone).toEqual({
+      card: null,
+      hidden: false,
+      unsupportedZone: true,
+      partial: { occasion: 'wedding', date: '2027-06-15', time: '14:30' },
+      replaceWith: '/occasions/?ref=assistant',
+    });
+    const unsupportedBirthdayZone = readOccasionLink(occasionWhere('#o=birthday&d=1990-06-15&t=14:30&tz=Mars/Olympus_Mons&lat=45.57&lon=-72.07&n=Alex'));
+    expect(unsupportedBirthdayZone).toEqual({
       card: null,
       hidden: false,
       unsupportedZone: true,
@@ -177,6 +186,7 @@ describe('the baby shower link and due date', () => {
     });
     expect(readDueLink(where('#due=not-a-date&n=Qwertina'))).toEqual({
       due: null,
+      invalid: true,
       replaceWith: '/occasions/baby-shower/?ref=assistant',
     });
   });
