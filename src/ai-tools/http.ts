@@ -42,8 +42,10 @@ const ACCOUNT_ROUTES = ['resource', 'consent'];
 export interface ConsentPage { CONSENT_HTML: string; CONSENT_SCRIPT_HASH: string; CONSENT_STYLE_HASH: string }
 
 export interface AiHttpOptions {
-  /** The opt-in hosted route advertises the DE440 result schema. */
+  /** The hosted connector, at /mcp and /mcp/de440 alike, advertises the DE440 result schema and sign change times. */
   de440?: boolean;
+  /** /mcp/de440 also takes its own route values and names its route and engine in initialize and its status check. */
+  de440Route?: boolean;
   env?: Readonly<Record<string, string | undefined>>;
   /** Local tests/dev explicitly inject limits; production uses the existing Firewall. */
   rateLimit?: (req: any, id: string) => Promise<RateLimitVerdict>;
@@ -144,13 +146,13 @@ export function createAiNodeHandler(options: AiHttpOptions = {}) {
     const allowedKey = (key: string) => key === AI_ROUTE_PARAM || extraKeys.includes(key);
     if ([...rawQuery.keys()].some(key => !allowedKey(key)) || rawQuery.getAll(AI_ROUTE_PARAM).length > 1 || extraKeys.some(key => rawQuery.getAll(key).length > 1)) return send(res, 400, 'invalid-query');
     const query = req.query ?? Object.fromEntries(rawQuery);
-    const protocolRoutes = options.de440 ? ['1', 'de440', 'health', DE440_HEALTH_ROUTE] : ['1', 'health'];
+    const protocolRoutes = options.de440Route ? ['1', 'de440', 'health', DE440_HEALTH_ROUTE] : ['1', 'health'];
     if (Object.keys(query).some(key => !allowedKey(key)) || (query[AI_ROUTE_PARAM] !== undefined && ![...protocolRoutes, ...(accountsOn ? ACCOUNT_ROUTES : [])].includes(query[AI_ROUTE_PARAM]))) return send(res, 400, 'invalid-query');
     if (query.authorization_id !== undefined && (typeof query.authorization_id !== 'string' || !/^[A-Za-z0-9_-]{8,256}$/.test(query.authorization_id))) return send(res, 400, 'invalid-query');
     const accountRoute = accountsOn && ACCOUNT_ROUTES.includes(query[AI_ROUTE_PARAM]);
     if (accountRoute && method !== 'GET') { res.setHeader('Allow', 'GET'); return send(res, 405, 'method-not-allowed'); }
     // The status check takes GET: /mcp/health, and on the DE440 route /mcp/de440/health.
-    const de440HealthRoute = options.de440 === true && query[AI_ROUTE_PARAM] === DE440_HEALTH_ROUTE;
+    const de440HealthRoute = options.de440Route === true && query[AI_ROUTE_PARAM] === DE440_HEALTH_ROUTE;
     if (de440HealthRoute && method !== 'GET') {
       res.setHeader('Allow', 'GET, OPTIONS'); return send(res, 405, 'method-not-allowed');
     }
@@ -204,7 +206,7 @@ export function createAiNodeHandler(options: AiHttpOptions = {}) {
     if (method === 'GET') {
       verdict = await countRequest(); if (verdict !== 'allowed') return refuse(verdict);
       res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.statusCode = 200;
-      res.end(JSON.stringify(options.de440 ? de440Health() : { service: 'zodiacs-mcp', version: AI_VERSION, transport: 'stateless-streamable-http', ready: true })); return;
+      res.end(JSON.stringify(options.de440Route ? de440Health() : { service: 'zodiacs-mcp', version: AI_VERSION, transport: 'stateless-streamable-http', ready: true })); return;
     }
     const contentType = req.headers?.['content-type'];
     if (typeof contentType !== 'string' || !/^application\/json(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?\s*$/i.test(contentType) || (req.headers?.['content-encoding'] && req.headers['content-encoding'] !== 'identity')) return send(res, 415, 'unsupported-media-type');
@@ -286,7 +288,7 @@ export function createAiNodeHandler(options: AiHttpOptions = {}) {
     // Those switches, and the tarot page's, are this deployment's, so on the staging host the links go to the staging
     // site, never to zodiacs.org, whose own switch may be off.
     if ((personal || tarot || yearScore || solarReturn || goodDays) && validStagingHost && host.toLowerCase() === stagingHost) dependencies.siteOrigin = `https://${stagingHost}`;
-    const sdk = createMcpHandler(() => createAiServer(dependencies, watch, account, { de440: Boolean(options.de440) }), { legacy: 'stateless', responseMode: 'auto', onerror: () => {} });
+    const sdk = createMcpHandler(() => createAiServer(dependencies, watch, account, { de440: Boolean(options.de440Route) }), { legacy: 'stateless', responseMode: 'auto', onerror: () => {} });
     try {
       const headers = new Headers();
       for (const key of ['content-type', 'accept', 'mcp-protocol-version', 'mcp-session-id', 'mcp-method', 'mcp-name']) {

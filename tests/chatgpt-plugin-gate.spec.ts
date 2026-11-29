@@ -1042,7 +1042,7 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
       const transits = result.structuredContent.data;
       expect(transits).toMatchObject({ mode: 'window', timeKnown: true, from: '2027-03-01', to: '2027-03-31', zone: 'Europe/Madrid' });
       expect(transits.contacts.length).toBeGreaterThan(5);
-      expect(transits.contacts[0]).toMatchObject({ exactUtc: '2027-03-03T09:35:04.484Z', planet: 'Sun', aspect: 'sextile', point: 'Sun' });
+      expect(transits.contacts[0]).toMatchObject({ exactUtc: '2027-03-03T09:35:12.116Z', planet: 'Sun', aspect: 'sextile', point: 'Sun' });
       for (const contact of transits.contacts) { expect(contact.confidenceLabel).toMatch(/^Reading confidence \d{2}%$/); expect(Date.parse(contact.exactUtc)).not.toBeNaN(); }
       expect(transits.note).toMatch(/not a guarantee/);
       results.set('transits', result);
@@ -1052,8 +1052,10 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
       const data = answered(await callTool('get_upcoming_events', { from: '2027-07-25', to: '2027-08-20', zone: 'Europe/Madrid' }), 'get_upcoming_events').structuredContent.data;
       const lines = data.events.map((event: any) => `${event.at} ${event.kind} ${event.body ?? ''}`.trim());
       expect(lines).toContain('2027-08-02T10:05:00Z lunation');
-      expect(lines).toContain('2027-08-09T18:01:00Z station Saturn');
-      expect(lines).toContain('2027-07-26T04:46:00Z ingress Jupiter');
+      // /mcp calculates on JPL DE440: the station and the ingress fall in the minute NASA JPL Horizons gives
+      // (src/data/nasa-event-instants.json).
+      expect(lines).toContain('2027-08-09T18:06:00Z station Saturn');
+      expect(lines).toContain('2027-07-26T04:49:00Z ingress Jupiter');
       expect(lines).toEqual([...lines].sort());
       const month = answered(await callTool('get_horoscope_period', { sign: 'leo', period: 'month', date: '2027-08-10', zone: 'Europe/Madrid' }), 'get_horoscope_period');
       const eclipse = month.structuredContent.data.sky.find((entry: any) => entry.kind === 'eclipse');
