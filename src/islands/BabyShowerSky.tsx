@@ -2,12 +2,18 @@
  * Baby-shower card: the Sun's signs across the due-date window, the day it
  * changes sign, and the full and new moons in the window, with a guessing
  * game for guests. Facts only: no "most likely" sign and nothing about the
- * baby. Worked out on the device; nothing is stored.
+ * baby. Worked out on the device; nothing is stored. A due date can be a
+ * child's birth date, so an older link's due date and names leave the address
+ * bar as the page opens (the names are not read), and a due date that has
+ * come, less than 13 years ago, is refused before anything is worked out
+ * (src/lib/occasions/links.ts).
  */
 import { signIcon } from '../lib/sign-icon';
 import { useEffect, useState } from 'preact/hooks';
 import type { DueWindow } from '../lib/occasions/due-window';
 import { BRAND_ICON_PATHS } from '../lib/brand-icons.mjs';
+import { birthDateRefusalLang, birthDateRefusalText } from '../lib/birth-date-policy';
+import { dueDateRefusal, readDueLink } from '../lib/occasions/links';
 
 const loadWindow = () => import('../lib/occasions/due-window');
 const NAMES_MAX = 60;
@@ -39,6 +45,13 @@ export default function BabyShowerSky() {
   const [error, setError] = useState('');
 
   async function compute(date: string) {
+    // Refused before anything is worked out; the typed date stays in the form.
+    const refusal = dueDateRefusal(date);
+    if (refusal) {
+      setWindow(null);
+      setError(birthDateRefusalText(refusal));
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -53,12 +66,12 @@ export default function BabyShowerSky() {
   }
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.hash.slice(1));
-    const linked = params.get('due');
-    if (!linked) return;
-    setDue(linked);
-    setNames((params.get('n') ?? '').slice(0, NAMES_MAX));
-    void compute(linked);
+    // The due date and names do not stay in the address bar: the link is scrubbed before it is read.
+    const linked = readDueLink(window.location);
+    if (linked.replaceWith !== null) history.replaceState(history.state, '', linked.replaceWith);
+    if (!linked.due) return;
+    setDue(linked.due);
+    void compute(linked.due);
   }, []);
 
   const total = window_ ? spanDays(window_.from, window_.to) : 1;
@@ -84,7 +97,7 @@ export default function BabyShowerSky() {
             {busy ? 'Working out the sky…' : 'Make the shower card'}
           </button>
           <p class="calc__privacy">Worked out on your device. Nothing you enter is stored.</p>
-          {error && <p class="calc__error" role="alert">{error}</p>}
+          {error && <p class="calc__error" role="alert" lang={birthDateRefusalLang(error)}>{error}</p>}
         </div>
       </form>
 
