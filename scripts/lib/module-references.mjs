@@ -108,11 +108,50 @@ export async function referencesOf({ path, text }) {
   };
   const isNodeModuleSpecifier = (spec) => spec === 'module' || spec === 'node:module';
 
+  const unionKinds = (...sets) => {
+    const out = new Set();
+    for (const s of sets) for (const k of s) out.add(k);
+    return out.size > 0 ? out : new Set(['other']);
+  };
+  const stringSpecifiersOf = (expr) => {
+    const inner = unwrapExpr(expr);
+    if (!inner) return [];
+    if (ts.isStringLiteralLike(inner)) return [inner.text];
+    if (ts.isConditionalExpression(inner)) {
+      return [...stringSpecifiersOf(inner.whenTrue), ...stringSpecifiersOf(inner.whenFalse)];
+    }
+    if (ts.isBinaryExpression(inner)) {
+      const op = inner.operatorToken.kind;
+      if (op === ts.SyntaxKind.CommaToken || op === ts.SyntaxKind.EqualsToken) {
+        return stringSpecifiersOf(inner.right);
+      }
+      if (op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.AmpersandAmpersandToken
+        || op === ts.SyntaxKind.QuestionQuestionToken) {
+        return [...stringSpecifiersOf(inner.left), ...stringSpecifiersOf(inner.right)];
+      }
+    }
+    return [];
+  };
+
   const classifyExpr = (expr, scope) => {
     const inner = unwrapExpr(expr);
     if (!inner) return new Set(['other']);
     if (ts.isAwaitExpression(inner)) return classifyExpr(inner.expression, scope);
     if (ts.isIdentifier(inner)) return new Set(lookupKinds(scope, inner.text) ?? ['other']);
+    if (ts.isConditionalExpression(inner)) {
+      return unionKinds(classifyExpr(inner.whenTrue, scope), classifyExpr(inner.whenFalse, scope));
+    }
+    if (ts.isBinaryExpression(inner)) {
+      const op = inner.operatorToken.kind;
+      if (op === ts.SyntaxKind.CommaToken || op === ts.SyntaxKind.EqualsToken) {
+        return classifyExpr(inner.right, scope);
+      }
+      if (op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.AmpersandAmpersandToken
+        || op === ts.SyntaxKind.QuestionQuestionToken || op === ts.SyntaxKind.BarBarEqualsToken
+        || op === ts.SyntaxKind.AmpersandAmpersandEqualsToken || op === ts.SyntaxKind.QuestionQuestionEqualsToken) {
+        return unionKinds(classifyExpr(inner.left, scope), classifyExpr(inner.right, scope));
+      }
+    }
     const prop = propertyAccessInfo(inner);
     if (prop) {
       const recvKinds = classifyExpr(prop.receiver, scope);
@@ -124,10 +163,9 @@ export async function referencesOf({ path, text }) {
     }
     if (ts.isCallExpression(inner)) {
       const out = new Set();
-      const firstArg = inner.arguments.length > 0 ? unwrapExpr(inner.arguments[0]) : null;
-      const firstSpec = firstArg && ts.isStringLiteralLike(firstArg) ? firstArg.text : null;
+      const specs = inner.arguments.length > 0 ? stringSpecifiersOf(inner.arguments[0]) : [];
       if (isCreateRequireCallee(inner.expression, scope)) out.add('require');
-      if (firstSpec && isNodeModuleSpecifier(firstSpec)) {
+      if (specs.some(isNodeModuleSpecifier)) {
         if (isRequireCall(inner.expression, scope)) out.add('nodeModule');
         const calleeProp = propertyAccessInfo(inner.expression);
         if (calleeProp && calleeProp.name === 'getBuiltinModule') out.add('nodeModule');
@@ -319,7 +357,11 @@ export async function referencesOf({ path, text }) {
     }
     if (ts.isSwitchStatement(node)) {
       visit(node.expression, scope, conditional);
-      visit(node.caseBlock, scope, true);
+      visit(node.caseBlock, createScope(scope, false), true);
+      return;
+    }
+    if (ts.isClassStaticBlockDeclaration(node)) {
+      visitStatements(node.body.statements, createScope(scope, true), false);
       return;
     }
     if (ts.isTryStatement(node)) {
@@ -392,9 +434,10 @@ export async function referencesOf({ path, text }) {
       }
     }
     if (ts.isCallExpression(node)) {
-      const firstArg = node.arguments.length > 0 ? unwrapExpr(node.arguments[0]) : null;
-      if (firstArg && ts.isStringLiteralLike(firstArg) && isRequireCall(node.expression, scope)) {
-        found.push({ specifier: firstArg.text, typeOnly: false, names: null });
+      if (node.arguments.length > 0 && isRequireCall(node.expression, scope)) {
+        for (const specifier of stringSpecifiersOf(node.arguments[0])) {
+          found.push({ specifier, typeOnly: false, names: null });
+        }
       }
     }
     ts.forEachChild(node, (child) => visit(child, scope, conditional));
