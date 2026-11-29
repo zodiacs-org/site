@@ -28,6 +28,23 @@ const SPECIAL_BRACKET_KEYS = new Set(['require', 'getBuiltinModule', 'createRequ
 
 const squash = (text) => text.replace(/\s+/gu, ' ').trim();
 
+/** Strip Vite/URL query and hash suffixes (`?v=1`, `#frag`) from a specifier. */
+export function stripSpecifierQuery(specifier) {
+  return specifier.replace(/[?#].*$/u, '');
+}
+
+/** True when a Vite query suffix loads the target only as a raw string or asset URL, not executable JS. */
+export function isAssetOnlyQuery(specifier) {
+  const qIdx = specifier.indexOf('?');
+  if (qIdx < 0) return false;
+  const hashIdx = specifier.indexOf('#', qIdx);
+  const query = hashIdx < 0 ? specifier.slice(qIdx + 1) : specifier.slice(qIdx + 1, hashIdx);
+  return query.split('&').some((param) => {
+    const key = param.split('=')[0];
+    return key === 'raw' || key === 'url';
+  });
+}
+
 /** The TypeScript/JS code to parse for a file: TSX from @astrojs/compiler for .astro, JSX from @mdx-js/mdx for .mdx, or the raw source. */
 export async function codeOf(path, text) {
   if (path.endsWith('.astro')) {
@@ -152,14 +169,29 @@ export async function scanModule({ path, text }) {
     opaqueLoads.push({ kind, expr });
   };
 
+  const pushRef = (specifier, typeOnly, names) => {
+    references.push({ specifier, typeOnly, assetOnly: isAssetOnlyQuery(specifier), names });
+  };
+
   const recordStaticSpec = (specifier, typeOnly, names, node, kind) => {
-    references.push({ specifier, typeOnly, names });
-    if (!typeOnly && META_MODULES.has(specifier)) addOpaque(kind, node);
+    pushRef(specifier, typeOnly, names);
+    if (!typeOnly && !isAssetOnlyQuery(specifier) && META_MODULES.has(stripSpecifierQuery(specifier))) {
+      addOpaque(kind, node);
+    }
+  };
+
+  const visitTypeForImports = (typeNode) => {
+    if (ts.isImportTypeNode(typeNode) && ts.isLiteralTypeNode(typeNode.argument)
+      && ts.isStringLiteralLike(typeNode.argument.literal)) {
+      pushRef(typeNode.argument.literal.text, true, null);
+    }
+    ts.forEachChild(typeNode, visitTypeForImports);
   };
 
   const visit = (node) => {
     if (ts.isTypeNode(node) || ts.isInterfaceDeclaration(node)
       || ts.isTypeAliasDeclaration(node) || isAmbient(node)) {
+      visitTypeForImports(node);
       return;
     }
 
@@ -171,10 +203,10 @@ export async function scanModule({ path, text }) {
         return;
       }
       if (clause.isTypeOnly) {
-        references.push({ specifier, typeOnly: true, names: null });
+        pushRef(specifier, true, null);
         return;
       }
-      if (META_MODULES.has(specifier)) {
+      if (!isAssetOnlyQuery(specifier) && META_MODULES.has(stripSpecifierQuery(specifier))) {
         const bindings = clause.namedBindings;
         const plainCreateRequire = specifier === 'node:module'
           && !clause.name
@@ -186,7 +218,7 @@ export async function scanModule({ path, text }) {
         if (!plainCreateRequire) addOpaque('meta-module', node);
       }
       if (clause.namedBindings && ts.isNamespaceImport(clause.namedBindings)) {
-        references.push({ specifier, typeOnly: false, names: null });
+        pushRef(specifier, false, null);
         return;
       }
       const names = [];
@@ -196,14 +228,14 @@ export async function scanModule({ path, text }) {
           if (!el.isTypeOnly) names.push(el.propertyName ? el.propertyName.text : el.name.text);
         }
       }
-      references.push({ specifier, typeOnly: false, names });
+      pushRef(specifier, false, names);
       return;
     }
 
     if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) {
       const specifier = node.moduleSpecifier.text;
       if (node.isTypeOnly) {
-        references.push({ specifier, typeOnly: true, names: null });
+        pushRef(specifier, true, null);
         return;
       }
       let names = null;
@@ -383,7 +415,7 @@ export async function scanModule({ path, text }) {
     const transformed = await transform(text, { filename: path });
     for (const script of transformed.scripts ?? []) {
       if (script.type === 'external' && script.src) {
-        references.push({ specifier: script.src, typeOnly: false, names: null });
+        pushRef(script.src, false, null);
       }
     }
   }
@@ -435,5 +467,6 @@ export function mayMentionSpecifier(text, pattern) {
 /** True when the file (or its scanned references) loads `astronomy-engine` statically at run time. */
 export async function importsAstronomyEngine(input) {
   const references = Array.isArray(input) ? input : (await scanModule(input)).references;
-  return references.some(({ specifier, typeOnly }) => !typeOnly && ASTRONOMY_ENGINE_SPECIFIER.test(specifier));
+  return references.some(({ specifier, typeOnly, assetOnly }) => !typeOnly && !assetOnly
+    && ASTRONOMY_ENGINE_SPECIFIER.test(stripSpecifierQuery(specifier)));
 }

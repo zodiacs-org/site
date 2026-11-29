@@ -44,7 +44,7 @@ import { computeChart } from '../src/lib/engine/full.ts';
 import { BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED } from '../src/world-times/updated.ts';
 import { formatLongitude } from '../src/lib/signs.ts';
 import { withBrowserEphemeris } from '../tests/helpers/browser-ephemeris.ts';
-import { importsAstronomyEngine, mayMentionSpecifier, referencesOf, scanModule } from './lib/module-references.mjs';
+import { importsAstronomyEngine, mayMentionSpecifier, referencesOf, scanModule, stripSpecifierQuery } from './lib/module-references.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
@@ -347,7 +347,7 @@ async function bypassesFromScanned(scannedFiles) {
     const kinds = [];
     if (await importsAstronomyEngine(references)) kinds.push('astronomy-engine');
     const lite = references.filter(({ specifier }) => resolvedFrom(path, specifier) === LITE);
-    const values = lite.filter(({ typeOnly }) => !typeOnly);
+    const values = lite.filter(({ typeOnly, assetOnly }) => !typeOnly && !assetOnly);
     if (values.length > 0) {
       const computes = values.some(({ names }) => names === null || names.some((name) => LITE_EPHEMERIS.has(name)));
       kinds.push(computes ? 'lite-ephemeris' : 'lite-classifier');
@@ -355,6 +355,23 @@ async function bypassesFromScanned(scannedFiles) {
     if (kinds.length > 0) rows.set(path, kinds);
   }
   return rows;
+}
+
+function engineEntryImporters(scannedFiles, keys) {
+  const entry = (key) => (key === '.' ? '@zodiacs/engine' : `@zodiacs/engine/${key.slice(2)}`);
+  const byName = new Map(keys.map((key) => [entry(key), key]));
+  const importers = Object.fromEntries(keys.map((key) => [key, new Set()]));
+  const unknown = [];
+  for (const { path, references } of scannedFiles) {
+    for (const { specifier } of references) {
+      const clean = stripSpecifierQuery(specifier);
+      if (clean !== '@zodiacs/engine' && !clean.startsWith('@zodiacs/engine/')) continue;
+      const key = byName.get(clean);
+      if (key) importers[key].add(path);
+      else unknown.push(`${path}: ${specifier}`);
+    }
+  }
+  return { importers, unknown };
 }
 
 async function bypassesIn(files) {
@@ -443,7 +460,24 @@ describe('the engine coherence ledger', () => {
     // only declaration-level `import type` is erased.
     expect(await importsAstronomyEngine({ path: 'types.ts', text: "import { type AstroTime } from 'astronomy-engine';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'types.ts', text: "import type { AstroTime } from 'astronomy-engine';" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'run.ts', text: "import 'astronomy-engine?v=1';" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.ts', text: "import raw from 'astronomy-engine?raw';" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'run.ts', text: "import url from 'astronomy-engine?url';" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'types.ts', text: "export type T = import('astronomy-engine').AstroTime;" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'types.ts', text: "type EngineGeo = typeof import('@zodiacs/engine/geo');" })).toBe(false);
+    expect((await referencesOf({ path: 'types.ts', text: "type EngineGeo = typeof import('@zodiacs/engine/geo');" })).map(({ specifier, typeOnly }) => [specifier, typeOnly])).toEqual([['@zodiacs/engine/geo', true]]);
+    const syntheticEntries = engineEntryImporters(
+      await scanFiles([
+        { path: 'src/a.ts', text: "import '@zodiacs/engine?v=1';" },
+        { path: 'src/b.ts', text: "import { bodyLongitude } from '@zodiacs/engine/internal?v=1';" },
+        { path: 'src/c.ts', text: "type EngineGeo = typeof import('@zodiacs/engine/geo');" },
+      ]),
+      ['.', './internal', './geo'],
+    );
+    expect(syntheticEntries.unknown).toEqual([]);
+    expect([...syntheticEntries.importers['.']]).toEqual(['src/a.ts']);
+    expect([...syntheticEntries.importers['./internal']]).toEqual(['src/b.ts']);
+    expect([...syntheticEntries.importers['./geo']]).toEqual(['src/c.ts']);
     expect(await importsAstronomyEngine({ path: 'run.ts', text: "import { type AstroTime, MakeTime } from 'astronomy-engine';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cts', text: "import Astronomy = require('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'types.cts', text: "import type Astronomy = require('astronomy-engine');" })).toBe(false);
@@ -483,6 +517,8 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/escaped-hex.ts', text: "import 'astronomy\\x2dengine';" },
       { path: 'src/pages/unquoted-entity.astro', text: '<script src=astronomy&#45;engine></script>' },
       { path: 'src/lib/engine/escaped-lite.ts', text: "import { sunLongitude } from './\\u006cite'; export { sunLongitude };" },
+      { path: 'src/lib/engine/query-lite.ts', text: "import { sunLongitude } from './lite.ts?v=1'; export { sunLongitude };" },
+      { path: 'src/lib/engine/raw-lite.ts', text: "import raw from './lite.ts?raw'; export { raw };" },
       { path: 'src/lib/engine/mixed.ts', text: "import 'astronomy-engine'; import { sunLongitude } from './lite'; export { sunLongitude };" },
       { path: 'src/lib/clean.ts', text: 'export const ok = 1;' },
     ]);
@@ -491,6 +527,7 @@ describe('the engine coherence ledger', () => {
       ['src/lib/escaped-hex.ts', ['astronomy-engine']],
       ['src/pages/unquoted-entity.astro', ['astronomy-engine']],
       ['src/lib/engine/escaped-lite.ts', ['lite-ephemeris']],
+      ['src/lib/engine/query-lite.ts', ['lite-ephemeris']],
       ['src/lib/engine/mixed.ts', ['astronomy-engine', 'lite-ephemeris']],
     ]);
 
@@ -572,19 +609,8 @@ describe('the engine coherence ledger', () => {
 
   it("records exactly which files import each of the engine's entry points", () => {
     const { exports } = json('node_modules/@zodiacs/engine/package.json');
-    const entry = (key) => (key === '.' ? '@zodiacs/engine' : `@zodiacs/engine/${key.slice(2)}`);
     const keys = Object.keys(exports);
-    const byName = new Map(keys.map((key) => [entry(key), key]));
-    const importers = Object.fromEntries(keys.map((key) => [key, new Set()]));
-    const unknown = [];
-    for (const { path, references } of scanned) {
-      for (const { specifier } of references) {
-        if (specifier !== '@zodiacs/engine' && !specifier.startsWith('@zodiacs/engine/')) continue;
-        const key = byName.get(specifier);
-        if (key) importers[key].add(path);
-        else unknown.push(`${path}: ${specifier}`);
-      }
-    }
+    const { importers, unknown } = engineEntryImporters(scanned, keys);
     expect(unknown, 'imports of a path the engine does not export').toEqual([]);
     expect(Object.keys(ledger.subpaths).sort()).toEqual([...keys].sort());
     for (const key of keys) {
