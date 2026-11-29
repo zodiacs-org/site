@@ -196,6 +196,15 @@
       ]
     },
     {
+      "path": "src/lib/engine/obliquity.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Self-contained IAU 2006 mean obliquity plus IAU 2000B 77-term nutation in obliquity (zero imports) used by astrocartography equatorial conversions so the shared browser engine chunk pays no extra bytes.",
+      "tolerance": "Matches @zodiacs/engine's tilt().tobl so derived GAST agrees to 9 decimal places in src/lib/astrocartography/lines.test.ts.",
+      "verifiedBy": [
+        "src/lib/astrocartography/lines.test.ts"
+      ]
+    },
+    {
       "path": "src/lib/events/watch.ts",
       "kind": "custom-ephemeris",
       "reason": "Standalone equation-of-time approximation (equationOfTimeMinutes and antisolarLongitude) used to select broad 80°-radius night-side visibility regions for lunar eclipse event pages and year guides.",
@@ -469,12 +478,12 @@
     {
       "id": "chiron-minor-bodies",
       "summary": "src/ai-tools/features/chiron.ts interpolates its own Horizons table: 2.22″ at most on the 280 kept Horizons checks, where @zodiacs/engine/minor-bodies comes to 0.53″.",
-      "closingCondition": "Moved onto @zodiacs/engine/minor-bodies once PRs #1260 and #1264 have released api/_ai/runtime.mjs, since the move rebuilds it."
+      "closingCondition": "Moved onto @zodiacs/engine/minor-bodies in a follow-up AI bundle cut, since the move rebuilds api/_ai/runtime.mjs."
     },
     {
       "id": "hosted-mcp-3.0.0",
       "summary": "The live /mcp tools read the frozen birthdays.json, so in 220 of 1,092 split years a cusp minute they give is a minute away from the one the /birthday/ pages print from DE440 (the build allows two).",
-      "closingCondition": "The next AI bundle cut, tracked by the active sessions (#1264 and the release cutover)."
+      "closingCondition": "The next AI bundle release that explicitly cuts birthdays.json alongside api/_ai/runtime.mjs."
     }
   ]
 }

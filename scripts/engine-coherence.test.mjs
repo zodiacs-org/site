@@ -242,6 +242,7 @@ describe('the engine coherence ledger', () => {
       'scripts/build-nasa-event-instants.py',
       'src/ai-tools/features/chiron.ts',
       'src/lib/engine/lite.ts',
+      'src/lib/engine/obliquity.ts',
       'src/lib/events/watch.ts',
       'src/lib/occasions/sun-altitude.ts',
       'src/lib/wheel/ecliptic3d.ts',
