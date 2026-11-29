@@ -226,16 +226,30 @@ export async function referencesOf({ path, text }) {
     return classifyExpr(inner, scope).has('require');
   };
 
-  const applyBinding = (scope, name, kinds, assign, conditional) => {
-    if (assign) assignKinds(scope, name, kinds, conditional);
-    else setDeclared(scope, name, kinds);
+  const applyBinding = (scope, name, kinds, assign, conditional, strings = []) => {
+    if (assign) assignKinds(scope, name, kinds, conditional, strings);
+    else setDeclared(scope, name, kinds, strings);
   };
-  const bindPatternOther = (pattern, scope) => {
+  const bindPatternOther = (pattern, scope, conditional = false) => {
     if (ts.isIdentifier(pattern)) {
       setDeclared(scope, pattern.text, ['other']);
     } else if (ts.isObjectBindingPattern(pattern) || ts.isArrayBindingPattern(pattern)) {
       for (const element of pattern.elements) {
-        if (ts.isBindingElement(element)) bindPatternOther(element.name, scope);
+        if (!ts.isBindingElement(element)) continue;
+        if (element.propertyName && ts.isComputedPropertyName(element.propertyName)) {
+          visit(element.propertyName.expression, scope, conditional);
+        }
+        if (element.initializer) visit(element.initializer, scope, true);
+        if (ts.isIdentifier(element.name)) {
+          setDeclared(
+            scope,
+            element.name.text,
+            element.initializer ? unionKinds(['other'], classifyExpr(element.initializer, scope)) : ['other'],
+            element.initializer ? stringSpecifiersOf(element.initializer, scope) : [],
+          );
+        } else {
+          bindPatternOther(element.name, scope, conditional);
+        }
       }
     }
   };
@@ -249,39 +263,76 @@ export async function referencesOf({ path, text }) {
   const bindDestructured = (pattern, scope, sourceKinds, assign, conditional) => {
     if (ts.isObjectBindingPattern(pattern)) {
       for (const element of pattern.elements) {
+        if (element.propertyName && ts.isComputedPropertyName(element.propertyName)) {
+          visit(element.propertyName.expression, scope, conditional);
+        }
+        if (element.initializer) visit(element.initializer, scope, true);
         const key = element.propertyName ? propNameText(element.propertyName) : propNameText(element.name);
-        const propKinds = propertyKindsFromSource(sourceKinds, key);
+        const baseKinds = propertyKindsFromSource(sourceKinds, key);
+        const propKinds = element.initializer ? unionKinds(baseKinds, classifyExpr(element.initializer, scope)) : baseKinds;
+        const propStrings = element.initializer ? stringSpecifiersOf(element.initializer, scope) : [];
         if (ts.isIdentifier(element.name)) {
-          applyBinding(scope, element.name.text, propKinds, assign, conditional);
+          applyBinding(scope, element.name.text, propKinds, assign, conditional, propStrings);
         } else {
           bindDestructured(element.name, scope, propKinds, assign, conditional);
         }
       }
     } else if (ts.isArrayBindingPattern(pattern)) {
       for (const element of pattern.elements) {
-        if (ts.isBindingElement(element)) bindPatternOther(element.name, scope);
+        if (!ts.isBindingElement(element)) continue;
+        if (element.initializer) visit(element.initializer, scope, true);
+        const elKinds = element.initializer ? unionKinds(['other'], classifyExpr(element.initializer, scope)) : new Set(['other']);
+        const elStrings = element.initializer ? stringSpecifiersOf(element.initializer, scope) : [];
+        if (ts.isIdentifier(element.name)) {
+          applyBinding(scope, element.name.text, elKinds, assign, conditional, elStrings);
+        } else {
+          bindDestructured(element.name, scope, elKinds, assign, conditional);
+        }
       }
     } else if (ts.isObjectLiteralExpression(pattern)) {
       for (const prop of pattern.properties) {
         if (ts.isPropertyAssignment(prop)) {
+          if (ts.isComputedPropertyName(prop.name)) visit(prop.name.expression, scope, conditional);
           const key = propNameText(prop.name);
-          const propKinds = propertyKindsFromSource(sourceKinds, key);
-          const target = unwrapExpr(prop.initializer);
+          let propKinds = propertyKindsFromSource(sourceKinds, key);
+          let propStrings = [];
+          let target = unwrapExpr(prop.initializer);
+          if (target && ts.isBinaryExpression(target) && target.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+            visit(target.right, scope, true);
+            propKinds = unionKinds(propKinds, classifyExpr(target.right, scope));
+            propStrings = stringSpecifiersOf(target.right, scope);
+            target = unwrapExpr(target.left);
+          }
           if (target && ts.isIdentifier(target)) {
-            applyBinding(scope, target.text, propKinds, true, conditional);
+            applyBinding(scope, target.text, propKinds, true, conditional, propStrings);
           } else if (target) {
             bindDestructured(target, scope, propKinds, true, conditional);
           }
         } else if (ts.isShorthandPropertyAssignment(prop)) {
           const key = prop.name.text;
-          applyBinding(scope, key, propertyKindsFromSource(sourceKinds, key), true, conditional);
+          let propKinds = propertyKindsFromSource(sourceKinds, key);
+          let propStrings = [];
+          if (prop.objectAssignmentInitializer) {
+            visit(prop.objectAssignmentInitializer, scope, true);
+            propKinds = unionKinds(propKinds, classifyExpr(prop.objectAssignmentInitializer, scope));
+            propStrings = stringSpecifiersOf(prop.objectAssignmentInitializer, scope);
+          }
+          applyBinding(scope, key, propKinds, true, conditional, propStrings);
         }
       }
     } else if (ts.isArrayLiteralExpression(pattern)) {
       for (const element of pattern.elements) {
-        const target = unwrapExpr(element);
-        if (target && ts.isIdentifier(target)) applyBinding(scope, target.text, ['other'], true, conditional);
-        else if (target) bindDestructured(target, scope, new Set(['other']), true, conditional);
+        let target = unwrapExpr(element);
+        let elKinds = new Set(['other']);
+        let elStrings = [];
+        if (target && ts.isBinaryExpression(target) && target.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+          visit(target.right, scope, true);
+          elKinds = unionKinds(elKinds, classifyExpr(target.right, scope));
+          elStrings = stringSpecifiersOf(target.right, scope);
+          target = unwrapExpr(target.left);
+        }
+        if (target && ts.isIdentifier(target)) applyBinding(scope, target.text, elKinds, true, conditional, elStrings);
+        else if (target) bindDestructured(target, scope, elKinds, true, conditional);
       }
     }
   };
@@ -519,6 +570,7 @@ export async function referencesOf({ path, text }) {
 }
 
 const SCRIPT_SRC_WITH_ENTITY = /<script\b[^>]*\bsrc\b[^>]*&/iu;
+const DYNAMIC_LOADER_CALL = /\bimport\s*\(\s*(?!['"][^'"\\+`$\n]*['"]\s*\))|\bcreateRequire\b|\brequire\b(?!\s*\(\s*['"][^'"\\+`$\n]*['"]\s*\))/u;
 const JS_ESCAPE = /\\(?:\r\n|[\r\n\u2028\u2029]|u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|([0-3]?[0-7]{1,2})|([^0-7uxnrtbfv\r\n\u2028\u2029]))/gu;
 
 function decodeEscapesForScan(text) {
@@ -537,12 +589,14 @@ function decodeEscapesForScan(text) {
 
 /**
  * Sound prefilter before running full syntax-tree compilation on thousands of
- * files: matches raw text OR JavaScript string escapes (\u, \x, octal, line
- * continuations, redundant backslashes) and lets any <script src="...&...">
- * with HTML entities straight through to the Astro compiler.
+ * files: matches raw text, JavaScript string escapes (\u, \x, octal, line
+ * continuations, redundant backslashes), dynamic/computed import() or require
+ * calls (including createRequire and module.require), and <script src=...&...>
+ * attributes with HTML entities.
  */
 export function mayMentionSpecifier(text, pattern) {
   if (pattern.test(text)) return true;
+  if (DYNAMIC_LOADER_CALL.test(text)) return true;
   if (SCRIPT_SRC_WITH_ENTITY.test(text)) return true;
   if (text.includes('\\')) return pattern.test(decodeEscapesForScan(text));
   return false;

@@ -36,7 +36,7 @@
       "path": "scripts/build-moon-distances.mjs",
       "kind": "astronomy-engine",
       "reason": "The Moon's geocentric distance at each new and full Moon, and its perigees and apogees: @zodiacs/engine has no distance or apsis search yet.",
-      "tolerance": "Within 2 km of JPL Horizons (DE441) and within 4 km of JPL DE421 at every lunation; apsides within 4 km and 5 minutes.",
+      "tolerance": "Within 2 km of JPL Horizons (DE441) at the two sampled lunations (2026-11-24 and 2026-12-24), and within 4 km of JPL DE421 at every lunation; apsides within 4 km and 5 minutes.",
       "verifiedBy": [
         "scripts/build-moon-distances.test.mjs"
       ]
@@ -199,7 +199,7 @@
       "path": "src/lib/engine/obliquity.ts",
       "kind": "custom-ephemeris",
       "reason": "Self-contained IAU 2006 mean obliquity plus IAU 2000B 77-term nutation in obliquity (zero imports) used by astrocartography equatorial conversions so the shared browser engine chunk pays no extra bytes.",
-      "tolerance": "Checked on 2026-06-21T12:00:00Z in src/lib/astrocartography/lines.test.ts where derived GAST matches @zodiacs/engine's tilt().tobl to 9 decimal places; no site-wide bound across all dates is claimed here.",
+      "tolerance": "Checked end to end on 2026-06-21T12:00:00Z in src/lib/astrocartography/lines.test.ts: equatorialMoment(utc).gast (which uses trueObliquity) matches ramcFromMc(chart.angles.mc, tilt().tobl) to 9 decimal places; no site-wide bound across all dates is claimed here.",
       "verifiedBy": [
         "src/lib/astrocartography/lines.test.ts"
       ]

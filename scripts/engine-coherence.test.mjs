@@ -255,6 +255,10 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const backend = 'astronomy-engine'; await import(backend);" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { createRequire } from 'node:module'; const read = () => load('astronomy-engine'); const load = createRequire(import.meta.url); read();" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "switch (x) { case require('astronomy-engine').name: break; }" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const { backend = require('astronomy-engine') } = {};" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const [backend = require('astronomy-engine')] = [];" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "function f({ backend = require('astronomy-engine') } = {}) { return backend; }" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "let backend; ({ backend = require('astronomy-engine') } = {});" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "\uFEFF---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "\n\n---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "<div>{(await import('astronomy-engine')).MakeTime(new Date()).ut}</div>" })).toBe(true);
@@ -277,6 +281,8 @@ describe('the engine coherence ledger', () => {
     const escapedBypasses = await bypassesIn([
       { path: 'src/lib/escaped-ae.ts', text: "import 'astronomy\\u002dengine';" },
       { path: 'src/lib/escaped-hex.ts', text: "import 'astronomy\\x2dengine';" },
+      { path: 'src/lib/computed-ae.ts', text: "await import('astronomy' + '-engine');" },
+      { path: 'src/lib/computed-const.ts', text: "const p = 'astronomy'; await import(`${p}-engine`);" },
       { path: 'src/pages/unquoted-entity.astro', text: '<script src=astronomy&#45;engine></script>' },
       { path: 'src/lib/engine/escaped-lite.ts', text: "import { sunLongitude } from './\\u006cite'; export { sunLongitude };" },
       { path: 'src/lib/clean.ts', text: 'export const ok = 1;' },
@@ -284,6 +290,8 @@ describe('the engine coherence ledger', () => {
     expect([...escapedBypasses.entries()]).toEqual([
       ['src/lib/escaped-ae.ts', 'astronomy-engine'],
       ['src/lib/escaped-hex.ts', 'astronomy-engine'],
+      ['src/lib/computed-ae.ts', 'astronomy-engine'],
+      ['src/lib/computed-const.ts', 'astronomy-engine'],
       ['src/pages/unquoted-entity.astro', 'astronomy-engine'],
       ['src/lib/engine/escaped-lite.ts', 'lite-ephemeris'],
     ]);

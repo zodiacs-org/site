@@ -88,11 +88,18 @@ describe('astronomy-engine and the engine\'s clock', () => {
     }
     const synthetic = await astronomyEngineImportersIn([
       { path: 'scripts/escaped.mjs', source: "import 'astronomy\\u002dengine';" },
+      { path: 'scripts/computed.mjs', source: "await import('astronomy' + '-engine');" },
+      { path: 'scripts/destructure-default.cjs', source: "const { backend = require('astronomy-engine') } = {};" },
       { path: 'src/pages/unquoted.astro', source: '<script src=astronomy&#45;engine></script>' },
       { path: 'scripts/config-method.mjs', source: "const config = { require: (k) => k }; config.require('astronomy-engine');" },
       { path: 'scripts/clean.mjs', source: 'export const ok = true;' },
     ]);
-    expect(synthetic.map(({ path }) => path)).toEqual(['scripts/escaped.mjs', 'src/pages/unquoted.astro']);
+    expect(synthetic.map(({ path }) => path)).toEqual([
+      'scripts/escaped.mjs',
+      'scripts/computed.mjs',
+      'scripts/destructure-default.cjs',
+      'src/pages/unquoted.astro',
+    ]);
   });
 
   it('keeps the product station generator on the same package longitude as monthly facts', async () => {
