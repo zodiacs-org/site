@@ -259,6 +259,17 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'resolves isolated MCP client packages from consumer/package.json and loads built compute/local-time handlers in consumer verification',
   }],
+  ['scripts/people-identity-og-review.mjs', {
+    exprs: [
+      "import { PRINCIPAL_IDENTITIES } from '../docs/phase5/people-pilot/tools/principal-identities.mjs';",
+      "import { sourceReviews } from '../docs/phase5/people-pilot/tools/source-reviews.mjs';",
+    ],
+    reason: 'reads People pilot identity and source-review lists under docs/phase5/people-pilot/tools/ (no sky computation)',
+  }],
+  ['scripts/validate-people-pilot.mjs', {
+    exprs: ["import('../docs/phase5/people-pilot/tools/validate-pilot.mjs')"],
+    reason: 'delegates to the People pilot metadata validator in docs/phase5/people-pilot/tools/validate-pilot.mjs (no sky computation)',
+  }],
   ['scripts/verify-developer-guide-examples.mjs', {
     exprs: [
       "import(pathToFileURL(join(scratch, 'contract.mjs')).href)",
@@ -292,11 +303,14 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'spawns the build-inlined STUDIO_WINDOW_WORKER blob bundled from src/ai-tools/studio/window-worker.ts by scripts/build-chart-studio.mjs',
   }],
   ['src/app.jsx', {
-    exprs: ["document.createElement('script')"],
+    exprs: [
+      "import('/assets/registry-token-chart.js')",
+      "document.createElement('script')",
+    ],
     bindings: [
       { name: 'script', exact: ["const script = document.createElement('script')", "member:script.src = '/assets/gallery.js'"] },
     ],
-    reason: 'lazy-loads /assets/gallery.js for the art gallery section on scroll',
+    reason: 'lazy-loads /assets/registry-token-chart.js (built from src/registry-token-chart/) and /assets/gallery.js on demand',
   }],
   ['src/components/EmailCaptureEnhancement.astro', {
     exprs: ['import(enhancementUrl)'],
@@ -345,12 +359,15 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'injects the reviewed Guide shell inline loader from guide-loader.mjs',
   }],
   ['src/components/SiteNav.astro', {
-    exprs: ['<script is:inline set:html={`(${initProfileNavigation.toString()})();`} />'],
+    exprs: [
+      '<script is:inline set:html={`(${initProfileNavigation.toString()})();`} />',
+      "import('/assets/search-ui.js?v=search-ranking-2')",
+    ],
     bindings: [
       { name: 'initProfileNavigation', exact: ["import initProfileNavigation from '../lib/profile/navigation-avatar.mjs'"] },
     ],
     generators: ['src/lib/profile/navigation-avatar.mjs'],
-    reason: 'injects the reviewed DOM-only header profile avatar initializer',
+    reason: 'injects the reviewed DOM-only header profile avatar initializer and lazy-loads built /assets/search-ui.js (from scripts/build-search-ui.mjs)',
   }],
   ['src/components/localized/LocalizedToday.astro', {
     exprs: ["import.meta.glob<{ default: TransitCatalog }>('../../data/transits-*.json', { eager: true })"],
@@ -400,6 +417,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/layouts/Base.astro', {
     exprs: [
+      "import('/assets/webmcp-register.js?v=calculators-1')",
       "document.createElement('script')",
       "document.createElement('script')",
       '<script is:inline data-profile-access-loader set:html={accountAccessLoader} />',
@@ -420,7 +438,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'origFetch', exact: ['var origFetch = window.fetch'] },
     ],
     generators: ['src/lib/account-v2/profile-access-loader.mjs'],
-    reason: 'loads reviewed Plausible analytics, hardened /_vercel/insights/script.js web analytics, account-sync presence loader, and /sw.js service worker',
+    reason: 'loads built /assets/webmcp-register.js (from src/lib/webmcp/register.ts), reviewed Plausible analytics, hardened /_vercel/insights/script.js web analytics, account-sync presence loader, and /sw.js service worker',
   }],
   ['src/lib/assistant/guide-bootstrap.ts', {
     exprs: ['import(DRAWER_MODULE_HREF)'],
@@ -904,6 +922,12 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/opt-chain-module.cjs', text: 'module.exports = (name) => module?.[name];' },
       { path: 'src/pages/mixed-case-src.astro', text: '<sCrIpT src="/rogue.js"></sCrIpT>' },
       { path: 'src/pages/mixed-case-dyn.astro', text: '<sCrIpT is:inline>import(target);</sCrIpT>' },
+      { path: 'src/pages/unscanned-vite-worker.ts', text: "import SkyWorker from '../../examples/precision-alpha/src/browser.mjs?worker'; export { SkyWorker };" },
+      { path: 'src/pages/unscanned-vite-sharedworker.ts', text: "import SkyWorker from '../../examples/precision-alpha/src/browser.mjs?sharedworker&url'; export { SkyWorker };" },
+      { path: 'src/pages/out-of-tree-example.ts', text: "import { createEphemeris } from '../../examples/precision-alpha/src/browser.mjs'; export { createEphemeris };" },
+      { path: 'src/pages/inline-module-import.astro', text: '<script is:inline type="module">import "/precision-preview/app.mjs";</script>' },
+      { path: 'src/pages/inline-module-rel.astro', text: '<script is:inline type="module">import { x } from "./local.mjs"; console.log(x);</script>' },
+      { path: 'src/pages/root-rel-import.ts', text: "import '/precision-preview/app.mjs';" },
       { path: 'src/lib/dom-safe.ts', text: "export const el = (ordered: boolean) => document.createElement(ordered ? 'ol' : 'ul');" },
       { path: 'src/lib/sw-readonly.ts', text: "export const reg = () => navigator.serviceWorker.getRegistration('/');" },
       { path: 'src/lib/engine/glob-base.ts', text: "export const mods = import.meta.glob('./lite.ts', { base: '/src/lib/engine', eager: true });" },
@@ -971,6 +995,12 @@ describe('the engine coherence ledger', () => {
       'src/lib/opt-chain-module.cjs',
       'src/pages/mixed-case-src.astro',
       'src/pages/mixed-case-dyn.astro',
+      'src/pages/unscanned-vite-worker.ts',
+      'src/pages/unscanned-vite-sharedworker.ts',
+      'src/pages/out-of-tree-example.ts',
+      'src/pages/inline-module-import.astro',
+      'src/pages/inline-module-rel.astro',
+      'src/pages/root-rel-import.ts',
       'src/lib/engine/glob-base.ts',
       'src/lib/engine/glob-extglob.ts',
       'src/lib/engine/glob-keys.ts',
