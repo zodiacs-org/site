@@ -246,6 +246,36 @@ const jsonLd = [
       </p>
     </div>
 
+    <h2 id="wheel">Drawing the chart</h2>
+    <div class="prose">
+      <p>
+        <a href="https://www.npmjs.com/package/@zodiacs/wheel"><code>@zodiacs/wheel</code></a> 1.0.0 is a
+        separate MIT package that draws longitudes you give it. It returns a standalone SVG string with a
+        complete text description, and an optional DOM figure with one keyboard-operable button for each
+        body, a live status line and tables of angles, house cusps and aspects. It performs no calculation
+        and has no runtime dependencies. <code>@zodiacs/engine</code> 3 is an optional peer, needed only by{' '}
+        <code>fromNatalChart()</code>, which adapts a <code>natalChart()</code> result.
+      </p>
+    </div>
+    <pre tabindex="0" role="region" aria-label="Install the chart wheel"><code>npm install @zodiacs/wheel</code></pre>
+    <div class="prose">
+      <p>
+        <code>renderWheelSvg()</code> in <code>@zodiacs/wheel</code> needs no DOM, and its types need only the
+        ES2022 libraries; <code>createWheel()</code> is in <code>@zodiacs/wheel/dom</code>. Bundled for a
+        browser and minified, the root entry is 7,624 bytes (3,394 gzipped) and the DOM entry 10,640 bytes
+        (4,594 gzipped). Automated checks do not replace review with assistive technology.
+      </p>
+      <p>
+        Known limit in 1.0.0: <code>createWheel()</code> builds its markup with <code>innerHTML</code>, so it
+        throws on a page that requires Trusted Types, and a strict <code>style-src</code> removes the SVG's
+        inline sizing. <code>renderWheelSvg()</code> returns a string you can insert through your own policy.
+      </p>
+      <p>
+        <a href="https://github.com/zodiacs-org/engine/tree/64ebb97b478da79301da47154413a03264cd97fd/tools/wheel">Source and README</a>:
+        the engine repository, at the commit that holds the published files.
+      </p>
+    </div>
+
     <h2 id="cost">What it costs</h2>
     <div class="prose">
       <p>
