@@ -113,3 +113,32 @@ method allowlist. All published tool definitions, directory fixtures, and the
 Astronomy Engine 1.1.0-rc.2 ephemeris remain unchanged. Both the updated
 published bundle digest (`7b2088d9aa9044fa2ec36d530f83c494617491fae50e891ca3acd55de58ad3c7`) and the patch digest (`b871cbe849a4f86df972df52a2708fc4437439def3efc0ef340f1f972a68777a`) are
 recorded in `publishedSha256`.
+
+## DE440 at /mcp (29 November 2026)
+
+`/mcp` answers from the current build, `api/_ai/runtime.mjs`, as `/mcp/de440`
+has since it opened. `publishedConnector` in `api/_ai/handler.ts` builds it with
+`de440: true`, so its tools calculate on JPL DE440 with `@zodiacs/engine` 3.0.0
+and `tools/list` advertises the compute API's calculation schema and the
+sentence "Sign change times use DE440." It reads the committed horoscope window
+and program, as `/mcp/de440` does; the published snapshots took their place only
+while the committed files were for the snapshots' own date, 18 November 2026.
+`/mcp/de440` stays a compatible address with the same
+runtime, switches and answers: `de440Route: true` keeps its own name in
+`initialize` (`0.6.9+de440.3.0.0`), its route values and its status check at
+`/mcp/de440/health`. `/mcp` still reports `{ name: 'zodiacs', version: '0.6.9' }`,
+and `/mcp/health` keeps its reply.
+
+Which tools each address lists follows the switches alone. With production's
+switches on 29 November 2026, `/mcp/de440` listed 27 tools and `/mcp` 22. The
+five more were `find_good_days`, `get_vedic_signs`, `get_retrograde_for_me`,
+`get_astrocartography` and `get_personal_day`, which the frozen runtime
+predates. Built locally with those switches, both connectors answer
+`tools/list` and `resources/list` with the bytes live `/mcp/de440` gave, so
+`/mcp` gains the five without a change to any switch. `draw_tarot` stays off
+while `ZODIACS_TAROT_ENABLED` is off.
+
+The frozen runtime `api/_ai/published/runtime.mjs` and its horoscope snapshots
+stay in the repository, unused, at the digests in `publishedSha256`; reverting
+this change restores the earlier `/mcp`. The `/mcp` entry under `routes` now
+records the DE440 answers: Neptune enters Aries at 17:35 UTC on 26 January 2026.

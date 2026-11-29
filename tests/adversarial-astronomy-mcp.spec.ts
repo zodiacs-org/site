@@ -217,9 +217,8 @@ describe.skipIf(!ENABLED)('the hosted MCP server under hostile input (local publ
   });
 
   describe('the Sun\'s ingress of 22 November 2026', () => {
-    // NAIF's de440.bsp puts it at 07:23:20.563 UTC (the engine repository's stored reference). This server
-    // computes on astronomy-engine, which is later by under a minute: the minute before and the minute after
-    // still fall on either side.
+    // NAIF's de440.bsp puts it at 07:23:20.563 UTC (the engine repository's stored reference), and this server
+    // computes on JPL DE440 too: the minute before and the minute after fall on either side.
     it('has the Sun in Scorpio at 07:23:00 and in Sagittarius at 07:24:00', async () => {
       const sun = async (instant: string) => (await call('get_sky', { instant, bodies: ['Sun'] })).data!.calculation.result.instants[0].bodies[0] as { sign: string; lon: number };
       const before = await sun('2026-11-22T07:23:00Z');
@@ -235,8 +234,8 @@ describe.skipIf(!ENABLED)('the hosted MCP server under hostile input (local publ
       expect(fact.answer).toBe('true');
       const at = Date.parse(fact.calculation.result.facts.ingresses[0].at);
       expect(Math.abs(at - Date.parse('2026-11-22T07:23:20.563Z'))).toBeLessThan(60_000);
-      // The frozen bundle names astronomy-engine: a silent change of source fails here.
-      expect(fact.calculation.receipt.engine.ephemeris.name).toBe('astronomy-engine');
+      // The server names JPL DE440: a silent change of source fails here.
+      expect(fact.calculation.receipt.engine.ephemeris.name).toBe('jpl-de440');
     });
   });
 

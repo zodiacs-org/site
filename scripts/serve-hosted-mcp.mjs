@@ -8,14 +8,14 @@
  * explain_astrology's tarot pointer link that page only with it. Rate limits, quotas and usage counting are stand-ins
  * that allow every call.
  *
- * By default it serves the published runtime (api/_ai/published/runtime.mjs) at /mcp, as production's /mcp does. That
- * runtime is frozen, so a tool added since it was published, such as draw_tarot, is not in it whatever the switches
- * say. --candidate serves the candidate runtime (api/_ai/runtime.mjs) as production's /mcp/de440 does, at /mcp/de440,
- * with the site's own data files. For reviewing a change before it is deployed:
+ * It serves the runtime production serves at /mcp and /mcp/de440 alike (api/_ai/runtime.mjs, on JPL DE440), with the
+ * site's own data files: at /mcp by default, as production's /mcp does, and with --candidate at /mcp/de440, as
+ * production's /mcp/de440 does, which names its route and engine in initialize and in its status check. Only the
+ * switches decide which tools are listed, draw_tarot among them. For reviewing a change before it is deployed:
  *
- *   node scripts/serve-hosted-mcp.mjs 4521               # the published /mcp, at http://127.0.0.1:4521/mcp
+ *   node scripts/serve-hosted-mcp.mjs 4521               # /mcp, at http://127.0.0.1:4521/mcp
  *   ZODIACS_COVERAGE_ENABLED=1 ZODIACS_TAROT_ENABLED=1 node scripts/serve-hosted-mcp.mjs 4521 --candidate
- *                                                        # the candidate, at http://127.0.0.1:4521/mcp/de440
+ *                                                        # /mcp/de440, at http://127.0.0.1:4521/mcp/de440
  */
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -40,14 +40,11 @@ const json = async (path) => JSON.parse(await readFile(new URL(path, import.meta
 
 /** Starts the review server; resolves once it listens. Port 0 picks a free one. */
 export async function serveHostedMcp({ port, candidate, shell = process.env }) {
-  const { createAiNodeHandler } = candidate ? await import('../api/_ai/runtime.mjs') : await import('../api/_ai/published/runtime.mjs');
-  const data = candidate
-    ? { horoscopeWindow: '../src/data/horoscope-window.json', horoscopeProgram: '../src/data/horoscope-program.json' }
-    : { horoscopeWindow: '../api/_ai/published/horoscope-window.json', horoscopeProgram: '../api/_ai/published/horoscope-program.json' };
-  const [horoscopeWindow, horoscopeMonths, horoscopeProgram] = await Promise.all([json(data.horoscopeWindow), json('../src/data/horoscope-months.json'), json(data.horoscopeProgram)]);
+  const { createAiNodeHandler } = await import('../api/_ai/runtime.mjs');
+  const [horoscopeWindow, horoscopeMonths, horoscopeProgram] = await Promise.all([json('../src/data/horoscope-window.json'), json('../src/data/horoscope-months.json'), json('../src/data/horoscope-program.json')]);
   let handle = async () => {};
   const server = createServer((request, response) => {
-    // /mcp/de440 reaches the candidate as vercel.json's rewrite does: /mcp with the route key.
+    // /mcp/de440 reaches the handler as vercel.json's rewrite does: /mcp with the route key.
     if (candidate) request.url = request.url.replace(/^\/mcp\/de440\/?(?=$|\?)/u, '/mcp?__zodiacs_ai=de440');
     void handle(request, response);
   });
@@ -60,7 +57,8 @@ export async function serveHostedMcp({ port, candidate, shell = process.env }) {
     atomicQuota: async () => 'allowed',
     countUsage: async () => undefined,
     dependencies: { horoscopeWindow: async () => horoscopeWindow, horoscopeMonths: async () => horoscopeMonths, horoscopeProgram: async () => horoscopeProgram },
-    ...(candidate ? { de440: true } : {}),
+    de440: true,
+    ...(candidate ? { de440Route: true } : {}),
   });
   return { server, host };
 }

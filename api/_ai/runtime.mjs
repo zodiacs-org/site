@@ -51620,7 +51620,7 @@ function createAiNodeHandler(options = {}) {
       const allowedKey = (key2) => key2 === AI_ROUTE_PARAM || extraKeys.includes(key2);
       if ([...rawQuery.keys()].some((key2) => !allowedKey(key2)) || rawQuery.getAll(AI_ROUTE_PARAM).length > 1 || extraKeys.some((key2) => rawQuery.getAll(key2).length > 1)) return send(res, 400, "invalid-query");
       const query = req.query ?? Object.fromEntries(rawQuery);
-      const protocolRoutes = options.de440 ? ["1", "de440", "health", DE440_HEALTH_ROUTE] : ["1", "health"];
+      const protocolRoutes = options.de440Route ? ["1", "de440", "health", DE440_HEALTH_ROUTE] : ["1", "health"];
       if (Object.keys(query).some((key2) => !allowedKey(key2)) || query[AI_ROUTE_PARAM] !== void 0 && ![...protocolRoutes, ...accountsOn ? ACCOUNT_ROUTES : []].includes(query[AI_ROUTE_PARAM])) return send(res, 400, "invalid-query");
       if (query.authorization_id !== void 0 && (typeof query.authorization_id !== "string" || !/^[A-Za-z0-9_-]{8,256}$/.test(query.authorization_id))) return send(res, 400, "invalid-query");
       const accountRoute = accountsOn && ACCOUNT_ROUTES.includes(query[AI_ROUTE_PARAM]);
@@ -51628,7 +51628,7 @@ function createAiNodeHandler(options = {}) {
         res.setHeader("Allow", "GET");
         return send(res, 405, "method-not-allowed");
       }
-      const de440HealthRoute = options.de440 === true && query[AI_ROUTE_PARAM] === DE440_HEALTH_ROUTE;
+      const de440HealthRoute = options.de440Route === true && query[AI_ROUTE_PARAM] === DE440_HEALTH_ROUTE;
       if (de440HealthRoute && method !== "GET") {
         res.setHeader("Allow", "GET, OPTIONS");
         return send(res, 405, "method-not-allowed");
@@ -51702,7 +51702,7 @@ function createAiNodeHandler(options = {}) {
         if (verdict !== "allowed") return refuse(verdict);
         res.setHeader("Content-Type", "application/json; charset=utf-8");
         res.statusCode = 200;
-        res.end(JSON.stringify(options.de440 ? de440Health() : { service: "zodiacs-mcp", version: AI_VERSION, transport: "stateless-streamable-http", ready: true }));
+        res.end(JSON.stringify(options.de440Route ? de440Health() : { service: "zodiacs-mcp", version: AI_VERSION, transport: "stateless-streamable-http", ready: true }));
         return;
       }
       const contentType = req.headers?.["content-type"];
@@ -51786,7 +51786,7 @@ function createAiNodeHandler(options = {}) {
       } };
       if (personal2 || yearScore || solarReturn || goodDays) dependencies.sitePageOn ??= (flag) => env[flag] === "1";
       if ((personal2 || tarot || yearScore || solarReturn || goodDays) && validStagingHost && host.toLowerCase() === stagingHost) dependencies.siteOrigin = `https://${stagingHost}`;
-      const sdk = createMcpHandler(() => createAiServer(dependencies, watch, account, { de440: Boolean(options.de440) }), { legacy: "stateless", responseMode: "auto", onerror: () => {
+      const sdk = createMcpHandler(() => createAiServer(dependencies, watch, account, { de440: Boolean(options.de440Route) }), { legacy: "stateless", responseMode: "auto", onerror: () => {
       } });
       try {
         const headers = new Headers();
