@@ -80,7 +80,7 @@ Historical time atlas, version 0.1.0 (what civil clocks showed in 21 places of F
 
 ## Developer quickstarts and recipes
 
-These guides describe the version named on the engine page, `@zodiacs/engine` 3.0.0, which npm carries under `latest` since 27 November 2026. Hosted recipes disclose their HTTP boundary. Each page has a Markdown twin.
+The guide headers carry the version named on the engine page, `@zodiacs/engine` 3.0.0, which npm carries under `latest` since 27 November 2026; some older guide bodies (such as the Astrology API and Release changelog pages) still note earlier 1.x snapshots. Hosted recipes disclose their HTTP boundary. Each page has a Markdown twin.
 
 - Guide index: https://zodiacs.org/developers/docs/
 - Guide index as Markdown: https://zodiacs.org/developers/docs/index.md
