@@ -102,6 +102,7 @@ export const HERO_ART = Object.freeze({
   'chart-of-the-day-wheel': Object.freeze({
     alt: 'One of the site’s chart wheels, large, running off the edge.',
     band: Object.freeze({ left: 0.5, centerY: 0.5, width: 0.5 }),
+    wide: Object.freeze({ right: '-90px' }),
   }),
 });
 
