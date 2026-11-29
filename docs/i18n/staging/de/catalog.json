@@ -1,0 +1,1814 @@
+{
+  "trustDueIntro": {
+    "en": "A due date offers a glimpse of the sky around your baby’s arrival, rather than a fixed birth chart.",
+    "de": "Der errechnete Geburtstermin erlaubt einen ersten Blick auf den Himmel rund um die Ankunft deines Babys, ersetzt aber kein festes Geburtshoroskop."
+  },
+  "buyWithFomo": {
+    "en": "Buy with Fomo",
+    "de": "Mit Fomo kaufen"
+  },
+  "trustSkyReference": {
+    "en": "Reference UTC instant (no time was supplied)",
+    "de": "UTC-Referenzzeitpunkt (keine Uhrzeit angegeben)"
+  },
+  "trustRecordInstant": {
+    "en": "Public record UTC instant",
+    "de": "Öffentlich dokumentierter UTC-Zeitpunkt"
+  },
+  "trustAddressGuide": {
+    "en": "How to buy a Zodiac",
+    "de": "So kaufst du einen Zodiac"
+  },
+  "trustAddressIntro": {
+    "en": "Choose a sign below to check its official public address. Purchasing takes place in an independent service.",
+    "de": "Wähle unten ein Zeichen, um seine offizielle öffentliche Adresse zu prüfen. Der Kauf findet bei einem unabhängigen Dienst statt."
+  },
+  "trustQuestions": {
+    "en": "Common questions",
+    "de": "Häufige Fragen"
+  },
+  "trustFreeQuestion": {
+    "en": "Is it free?",
+    "de": "Ist das kostenlos?"
+  },
+  "trustFreeAnswer": {
+    "en": "Our astrology tools and guides are free, with no signup required. Zodiacs.org also operates Astrofolio, the Zodiac token collection.",
+    "de": "Unsere Astrologie-Werkzeuge und Ratgeber sind kostenlos und ohne Anmeldung nutzbar. Zodiacs.org betreibt außerdem Astrofolio, die Sammlung der Zodiac-Token."
+  },
+  "trustDisclosure": {
+    "en": "Read our disclosure",
+    "de": "Lies unsere Offenlegung"
+  },
+  "trustAccuracyQuestion": {
+    "en": "How accurate are the charts?",
+    "de": "Wie genau sind die Geburtshoroskope?"
+  },
+  "trustAccuracyAnswer": {
+    "en": "We test our planetary calculations against astronomical reference data. The precision of your chart also depends on the birth details you enter; astrology is an interpretive practice, not a scientifically validated prediction.",
+    "de": "Wir prüfen unsere Planetenberechnungen an astronomischen Referenzdaten. Wie genau dein Horoskop ist, hängt auch von den Geburtsdaten ab, die du eingibst; Astrologie ist eine Deutungspraxis, keine wissenschaftlich validierte Vorhersage."
+  },
+  "trustMethodology": {
+    "en": "How we calculate charts",
+    "de": "So berechnen wir Horoskope"
+  },
+  "trustMath": {
+    "en": "Check our math",
+    "de": "Unsere Berechnungen prüfen"
+  },
+  "trustInstant": {
+    "en": "Computed UTC instant",
+    "de": "Berechneter UTC-Zeitpunkt"
+  },
+  "trustReference": {
+    "en": "Reference UTC instant (birth time unknown; no rising sign or houses)",
+    "de": "UTC-Referenzzeitpunkt (Geburtszeit unbekannt, daher ohne Aszendenten und Häuser)"
+  },
+  "trustMissingInstant": {
+    "en": "The original UTC instant was not shared with these positions.",
+    "de": "Der ursprüngliche UTC-Zeitpunkt wurde mit diesen Positionen nicht mitgeschickt."
+  },
+  "trustReturnInstant": {
+    "en": "Return UTC instant",
+    "de": "UTC-Zeitpunkt der Wiederkehr"
+  },
+  "trustApproxReturn": {
+    "en": "Approximate return UTC date, based on a reference birth time",
+    "de": "Ungefähres UTC-Datum der Wiederkehr, berechnet mit einer Referenz-Geburtszeit"
+  },
+  "trustIntro": {
+    "en": "Your chart can help you reflect on your needs, strengths, and relationships.",
+    "de": "Dein Horoskop kann dir helfen, über deine Bedürfnisse, Stärken und Beziehungen nachzudenken."
+  },
+  "trustOtherIntro": {
+    "en": "This chart can help you reflect on this person’s needs, strengths, and relationships.",
+    "de": "Dieses Horoskop kann dir helfen, über die Bedürfnisse, Stärken und Beziehungen dieser Person nachzudenken."
+  },
+  "trustPairIntro": {
+    "en": "Your differences can be a starting point for understanding each other.",
+    "de": "Eure Unterschiede können ein Ausgangspunkt sein, um einander besser zu verstehen."
+  },
+  "trustReturnIntro": {
+    "en": "Your return chart offers a moment to reflect on what you want to nurture next.",
+    "de": "Dein Wiederkehrhoroskop ist ein Anlass, darüber nachzudenken, was du als Nächstes pflegen möchtest."
+  },
+  "trustSaturnIntro": {
+    "en": "Your Saturn return is a chance to reflect on the commitments you want to keep.",
+    "de": "Deine Saturnwiederkehr ist eine Gelegenheit, über die Verpflichtungen nachzudenken, zu denen du stehen möchtest."
+  },
+  "trustGamesTitle": {
+    "en": "Zodiac Games",
+    "de": "Tierkreisspiele"
+  },
+  "trustGamesScore": {
+    "en": "Twelve zodiac teams compete for participation points: 100 for your first join, then 25 for one check-in per UTC week.",
+    "de": "Zwölf Tierkreisteams treten um Teilnahmepunkte gegeneinander an: 100 für deinen ersten Beitritt, danach 25 für ein Einchecken pro UTC-Woche."
+  },
+  "trustGamesLink": {
+    "en": "See the standings",
+    "de": "Rangliste ansehen"
+  },
+  "trustGamesIndependent": {
+    "en": "Participation is free. Token ownership and prices do not affect the score.",
+    "de": "Die Teilnahme ist kostenlos. Der Besitz von Token und ihre Preise wirken sich nicht auf die Wertung aus."
+  },
+  "chartDepthOpen": {
+    "en": "See it in three dimensions",
+    "de": "In drei Dimensionen ansehen"
+  },
+  "chartDepthClose": {
+    "en": "Hide the third dimension",
+    "de": "Dritte Dimension ausblenden"
+  },
+  "calculationLoadError": {
+    "en": "The calculation files could not load. Check your connection and try again.",
+    "de": "Die Rechendateien konnten nicht geladen werden. Prüfe deine Verbindung und versuche es noch einmal."
+  },
+  "calculationReload": {
+    "en": "Reload page",
+    "de": "Seite neu laden"
+  },
+  "calculationReloadWarning": {
+    "en": "Reloading clears unsaved entries.",
+    "de": "Beim Neuladen gehen nicht gespeicherte Eingaben verloren."
+  },
+  "calculationRetry": {
+    "en": "Try again",
+    "de": "Erneut versuchen"
+  },
+  "pfdYearError": {
+    "en": "We couldn’t finish your year-ahead reading. Try again.",
+    "de": "Wir konnten deinen Jahresausblick nicht fertigstellen. Versuche es noch einmal."
+  },
+  "placeSearching": {
+    "en": "Searching places…",
+    "de": "Orte werden gesucht…"
+  },
+  "chartWheelActions": {
+    "en": "Chart actions",
+    "de": "Horoskop-Aktionen"
+  },
+  "chartWheelGuide": {
+    "en": "Take the guided tour",
+    "de": "Geführte Tour starten"
+  },
+  "chartWheelReplay": {
+    "en": "Replay the tour",
+    "de": "Tour noch einmal ansehen"
+  },
+  "chartWheelAnother": {
+    "en": "Read another chart",
+    "de": "Ein weiteres Horoskop deuten"
+  },
+  "chartWheelSignatureSelf": {
+    "en": "Your chart signature",
+    "de": "Deine Horoskopsignatur"
+  },
+  "chartWheelSignatureOther": {
+    "en": "Their chart signature",
+    "de": "Die Horoskopsignatur dieser Person"
+  },
+  "chartWheelCompareMine": {
+    "en": "Compare with mine",
+    "de": "Mit meinem vergleichen"
+  },
+  "chartWheelCompareAdd": {
+    "en": "Add my chart to compare",
+    "de": "Mein Horoskop zum Vergleich hinzufügen"
+  },
+  "chartWheelShareOther": {
+    "en": "Share this chart",
+    "de": "Dieses Horoskop teilen"
+  },
+  "navPrimary": {
+    "en": "Primary",
+    "de": "Hauptnavigation"
+  },
+  "navSigns": {
+    "en": "Signs",
+    "de": "Sternzeichen"
+  },
+  "navTools": {
+    "en": "Tools",
+    "de": "Werkzeuge"
+  },
+  "navLearn": {
+    "en": "Learn",
+    "de": "Lernen"
+  },
+  "navHoroscopes": {
+    "en": "Horoscopes",
+    "de": "Horoskope"
+  },
+  "navCollect": {
+    "en": "Astrofolio",
+    "de": "Astrofolio"
+  },
+  "navSavedCharts": {
+    "en": "Saved charts",
+    "de": "Gespeicherte Horoskope"
+  },
+  "navMenu": {
+    "en": "Menu",
+    "de": "Menü"
+  },
+  "navSite": {
+    "en": "The site",
+    "de": "Die Website"
+  },
+  "navTwelve": {
+    "en": "The twelve",
+    "de": "Die zwölf Zeichen"
+  },
+  "footerTag": {
+    "en": "Free astrology tools and sign guides, with charts calculated privately in your browser.",
+    "de": "Kostenlose Astrologie-Werkzeuge und Ratgeber zu den Sternzeichen. Horoskope werden privat in deinem Browser berechnet."
+  },
+  "footerStartHere": {
+    "en": "Learn astrology",
+    "de": "Astrologie lernen"
+  },
+  "footerPlanets": {
+    "en": "The planets",
+    "de": "Die Planeten"
+  },
+  "footerHouses": {
+    "en": "The houses",
+    "de": "Die Häuser"
+  },
+  "footerZodiacDates": {
+    "en": "Zodiac dates",
+    "de": "Daten der Sternzeichen"
+  },
+  "footerGlossary": {
+    "en": "Glossary",
+    "de": "Glossar"
+  },
+  "footerCompute": {
+    "en": "How charts are calculated",
+    "de": "So werden Horoskope berechnet"
+  },
+  "footerRegistry": {
+    "en": "Registry",
+    "de": "Registry"
+  },
+  "footerThesis": {
+    "en": "Thesis",
+    "de": "These"
+  },
+  "footerArchive": {
+    "en": "Archive",
+    "de": "Archiv"
+  },
+  "footerSdk": {
+    "en": "SDK",
+    "de": "SDK"
+  },
+  "footerCollectNote": {
+    "en": "Registry records, lookups, catalogue profiles, and the SDK are read-only. Astrofolio’s optional buying tool uses independent Jupiter and your own wallet; Zodiacs.org holds no keys or funds. Nothing here is financial advice.",
+    "de": "Registry-Einträge, Abfragen, Katalogprofile und das SDK sind schreibgeschützt. Das optionale Kaufwerkzeug von Astrofolio nutzt den unabhängigen Dienst Jupiter und deine eigene Wallet; Zodiacs.org verwahrt weder Schlüssel noch Gelder. Nichts davon stellt eine Finanzberatung dar."
+  },
+  "footerMethodology": {
+    "en": "Methodology",
+    "de": "Methodik"
+  },
+  "footerAbout": {
+    "en": "About",
+    "de": "Über uns"
+  },
+  "footerPrivacy": {
+    "en": "Privacy",
+    "de": "Datenschutz"
+  },
+  "footerTerms": {
+    "en": "Terms",
+    "de": "Nutzungsbedingungen"
+  },
+  "footerPlaceData": {
+    "en": "Place data",
+    "de": "Ortsdaten"
+  },
+  "footerFonts": {
+    "en": "Fonts under",
+    "de": "Schriften lizenziert unter"
+  },
+  "skipContent": {
+    "en": "Skip to content",
+    "de": "Zum Inhalt springen"
+  },
+  "open": {
+    "en": "Open",
+    "de": "Öffnen"
+  },
+  "birthChart": {
+    "en": "Birth chart",
+    "de": "Geburtshoroskop"
+  },
+  "compatibility": {
+    "en": "Compatibility",
+    "de": "Kompatibilität"
+  },
+  "moonSign": {
+    "en": "Moon sign",
+    "de": "Mondzeichen"
+  },
+  "risingSign": {
+    "en": "Rising sign",
+    "de": "Aszendent"
+  },
+  "moonPhase": {
+    "en": "Moon phase",
+    "de": "Mondphase"
+  },
+  "saturnReturn": {
+    "en": "Saturn return",
+    "de": "Saturnwiederkehr"
+  },
+  "transits": {
+    "en": "Transits",
+    "de": "Transite"
+  },
+  "birthday": {
+    "en": "Birthday",
+    "de": "Geburtstag (auf Englisch)"
+  },
+  "retrogrades": {
+    "en": "Retrogrades",
+    "de": "Rückläufige Planeten"
+  },
+  "sun": {
+    "en": "Sun",
+    "de": "Sonne"
+  },
+  "moon": {
+    "en": "Moon",
+    "de": "Mond"
+  },
+  "rising": {
+    "en": "Rising",
+    "de": "Aszendent"
+  },
+  "body": {
+    "en": "Body",
+    "de": "Himmelskörper"
+  },
+  "position": {
+    "en": "Position",
+    "de": "Position"
+  },
+  "sign": {
+    "en": "Sign",
+    "de": "Zeichen"
+  },
+  "house": {
+    "en": "House",
+    "de": "Haus"
+  },
+  "chart": {
+    "en": "Chart",
+    "de": "Horoskop"
+  },
+  "date": {
+    "en": "Date",
+    "de": "Datum"
+  },
+  "time": {
+    "en": "Time",
+    "de": "Uhrzeit"
+  },
+  "place": {
+    "en": "Place",
+    "de": "Ort"
+  },
+  "motion": {
+    "en": "Motion",
+    "de": "Laufrichtung"
+  },
+  "optional": {
+    "en": "optional",
+    "de": "optional"
+  },
+  "birthDate": {
+    "en": "Birth date",
+    "de": "Geburtsdatum"
+  },
+  "birthTime": {
+    "en": "Birth time",
+    "de": "Geburtszeit"
+  },
+  "birthplace": {
+    "en": "Birthplace",
+    "de": "Geburtsort"
+  },
+  "birthDateRequired": {
+    "en": "Enter your birth date.",
+    "de": "Gib dein Geburtsdatum ein."
+  },
+  "birthDateRange": {
+    "en": "Choose a birth date from 1800 through 2199.",
+    "de": "Wähle ein Geburtsdatum von 1800 bis 2199."
+  },
+  "birthTimeRequired": {
+    "en": "Enter your birth time.",
+    "de": "Gib deine Geburtszeit ein."
+  },
+  "houseSystem": {
+    "en": "House system",
+    "de": "Häusersystem"
+  },
+  "wholeSignDefault": {
+    "en": "Whole sign (default)",
+    "de": "Ganzzeichen (Standard)"
+  },
+  "placidus": {
+    "en": "Placidus",
+    "de": "Placidus"
+  },
+  "houseSystemHelp": {
+    "en": "How the chart divides into twelve areas of life. Whole sign gives each sign one house; Placidus varies house sizes by exact birth time and place. Planets stay put. Only house boundaries move.",
+    "de": "Wie das Horoskop in zwölf Lebensbereiche aufgeteilt wird. Bei Ganzzeichen bildet jedes Zeichen genau ein Haus; bei Placidus hängt die Größe der Häuser von der genauen Geburtszeit und vom Geburtsort ab. Die Planeten bleiben, wo sie sind. Nur die Häusergrenzen verschieben sich."
+  },
+  "computing": {
+    "en": "Computing…",
+    "de": "Wird berechnet…"
+  },
+  "checking": {
+    "en": "Checking…",
+    "de": "Wird geprüft…"
+  },
+  "comparing": {
+    "en": "Comparing…",
+    "de": "Wird verglichen…"
+  },
+  "save": {
+    "en": "Save",
+    "de": "Speichern"
+  },
+  "rename": {
+    "en": "Rename",
+    "de": "Umbenennen"
+  },
+  "remove": {
+    "en": "Remove",
+    "de": "Entfernen"
+  },
+  "getBirthChart": {
+    "en": "Get your free birth chart",
+    "de": "Berechne dein kostenloses Geburtshoroskop"
+  },
+  "findMoonSign": {
+    "en": "Find your moon sign",
+    "de": "Finde dein Mondzeichen"
+  },
+  "findRisingSign": {
+    "en": "Find your rising sign",
+    "de": "Finde deinen Aszendenten"
+  },
+  "savedCharts": {
+    "en": "Saved charts",
+    "de": "Gespeicherte Horoskope"
+  },
+  "profile": {
+    "en": "Your profile",
+    "de": "Dein Profil"
+  },
+  "read": {
+    "en": "Read",
+    "de": "Lesen"
+  },
+  "rightNow": {
+    "en": "Right now",
+    "de": "Gerade jetzt"
+  },
+  "enterBirthDetails": {
+    "en": "Enter birth details…",
+    "de": "Geburtsdaten eingeben…"
+  },
+  "privacyDevice": {
+    "en": "Private by default. Your birth details stay in this browser.",
+    "de": "Standardmäßig privat. Deine Geburtsdaten bleiben in diesem Browser."
+  },
+  "placePlaceholder": {
+    "en": "Start typing a city…",
+    "de": "Stadt eintippen…"
+  },
+  "placeChange": {
+    "en": "Change birthplace",
+    "de": "Geburtsort ändern"
+  },
+  "placePickHint": {
+    "en": "Pick your birthplace from the list.",
+    "de": "Wähle deinen Geburtsort aus der Liste."
+  },
+  "placeNoResults": {
+    "en": "Not listed? Choose the nearest town. A few km rarely changes the chart.",
+    "de": "Nicht dabei? Wähle den nächstgelegenen Ort. Ein paar Kilometer ändern das Horoskop selten."
+  },
+  "placeError": {
+    "en": "Couldn't load the place index. Check your connection and try again.",
+    "de": "Das Ortsverzeichnis konnte nicht geladen werden. Prüfe deine Verbindung und versuche es noch einmal."
+  },
+  "searchGeo": {
+    "en": "Enter the city or town where you were born. Place data: GeoNames (CC BY 4.0).",
+    "de": "Gib die Stadt oder den Ort ein, in dem du geboren wurdest. Ortsdaten: GeoNames (CC BY 4.0)."
+  },
+  "chartError": {
+    "en": "Something went wrong computing the chart. Please try again.",
+    "de": "Beim Berechnen des Horoskops ist etwas schiefgelaufen. Bitte versuche es noch einmal."
+  },
+  "moonError": {
+    "en": "Something went wrong computing that moon. Please try again.",
+    "de": "Beim Berechnen dieses Mondes ist etwas schiefgelaufen. Bitte versuche es noch einmal."
+  },
+  "localDateReferenceError": {
+    "en": "We couldn’t establish a calculation time within this local date. Check the date and place.",
+    "de": "Für dieses lokale Datum konnten wir keinen Rechenzeitpunkt festlegen. Prüfe Datum und Ort."
+  },
+  "returnError": {
+    "en": "Something went wrong computing the return. Please try again.",
+    "de": "Beim Berechnen der Wiederkehr ist etwas schiefgelaufen. Bitte versuche es noch einmal."
+  },
+  "transitError": {
+    "en": "Something went wrong computing the transits. Please try again.",
+    "de": "Beim Berechnen der Transite ist etwas schiefgelaufen. Bitte versuche es noch einmal."
+  },
+  "compareError": {
+    "en": "Something went wrong comparing the charts. Please try again.",
+    "de": "Beim Vergleichen der Horoskope ist etwas schiefgelaufen. Bitte versuche es noch einmal."
+  },
+  "noBirthTime": {
+    "en": "I don't know it",
+    "de": "Weiß ich nicht"
+  },
+  "risingTimeHelp": {
+    "en": "Rising signs change every two hours. The clock matters here.",
+    "de": "Der Aszendent wechselt etwa alle zwei Stunden. Hier kommt es auf die Uhrzeit an."
+  },
+  "chartTimeHelp": {
+    "en": "You can continue without a birth time. We cannot show your rising sign or houses, and your Moon sign may be uncertain.",
+    "de": "Du kannst auch ohne Geburtszeit weitermachen. Dann können wir deinen Aszendenten und deine Häuser nicht zeigen, und dein Mondzeichen ist möglicherweise unsicher."
+  },
+  "chartSavedDevice": {
+    "en": "Saved · on this device",
+    "de": "Gespeichert · auf diesem Gerät"
+  },
+  "saveThisChart": {
+    "en": "Save this chart",
+    "de": "Dieses Horoskop speichern"
+  },
+  "chartSavedStatus": {
+    "en": "Chart saved on this device.",
+    "de": "Horoskop auf diesem Gerät gespeichert."
+  },
+  "chartSaveFull": {
+    "en": "You can save up to 40 charts. Remove one first.",
+    "de": "Du kannst bis zu 40 Horoskope speichern. Entferne zuerst eines."
+  },
+  "profileSaveUnavailable": {
+    "en": "The save couldn't start. Please try again.",
+    "de": "Das Speichern konnte nicht starten. Bitte versuche es noch einmal."
+  },
+  "chartSaveError": {
+    "en": "Couldn't save. Your browser may be blocking local storage.",
+    "de": "Speichern nicht möglich. Dein Browser blockiert möglicherweise den lokalen Speicher."
+  },
+  "chartSavedMessage": {
+    "en": "Saved to your charts. Sign in here when you want them on every device.",
+    "de": "In deinen Horoskopen gespeichert. Melde dich hier an, wenn du sie auf allen Geräten haben möchtest."
+  },
+  "linkCopied": {
+    "en": "Link copied",
+    "de": "Link kopiert"
+  },
+  "copyChartLink": {
+    "en": "Copy a link to this chart",
+    "de": "Link zu diesem Horoskop kopieren"
+  },
+  "rendering": {
+    "en": "Rendering…",
+    "de": "Wird erstellt…"
+  },
+  "cardSaved": {
+    "en": "Card saved",
+    "de": "Karte gespeichert"
+  },
+  "saveChartCard": {
+    "en": "Save a chart card",
+    "de": "Horoskopkarte speichern"
+  },
+  "shareChart": {
+    "en": "Share your chart",
+    "de": "Dein Horoskop teilen"
+  },
+  "linkToChart": {
+    "en": "Link to this chart",
+    "de": "Link zu diesem Horoskop"
+  },
+  "chartLinkCopied": {
+    "en": "Chart link copied to your clipboard.",
+    "de": "Horoskop-Link in die Zwischenablage kopiert."
+  },
+  "chartCardSaved": {
+    "en": "Chart card saved.",
+    "de": "Horoskopkarte gespeichert."
+  },
+  "cardError": {
+    "en": "Couldn't draw the card in this browser. The wheel above will screenshot just as well.",
+    "de": "Die Karte ließ sich in diesem Browser nicht zeichnen. Ein Bildschirmfoto des Horoskoprads oben tut es genauso."
+  },
+  "shareNote": {
+    "en": "The link carries the birth details you entered. They are not sent to us, but anyone who has the link can open it, including anyone it is forwarded to. The card is a 1080×1350 image drawn on your device.",
+    "de": "Der Link enthält die Geburtsdaten, die du eingegeben hast. Sie werden nicht an uns gesendet, aber jede Person mit dem Link kann ihn öffnen, auch jede, an die er weitergeleitet wird. Die Karte ist ein Bild mit 1080×1350 Pixeln, das auf deinem Gerät erstellt wird."
+  },
+  "needsBirthTime": {
+    "en": "Needs a birth time",
+    "de": "Geburtszeit nötig"
+  },
+  "yourMoonSign": {
+    "en": "Your Moon sign",
+    "de": "Dein Mondzeichen"
+  },
+  "yourRisingSign": {
+    "en": "Your Rising sign",
+    "de": "Dein Aszendent"
+  },
+  "moonPhaseAtBirth": {
+    "en": "Moon phase at birth",
+    "de": "Mondphase bei der Geburt"
+  },
+  "chartRuler": {
+    "en": "Chart ruler",
+    "de": "Horoskopherrscher"
+  },
+  "planetSteering": {
+    "en": "the planet steering your rising sign.",
+    "de": "der Planet, der deinen Aszendenten lenkt."
+  },
+  "aspectsFound": {
+    "en": "Aspects",
+    "de": "Aspekte"
+  },
+  "found": {
+    "en": "found",
+    "de": "gefunden"
+  },
+  "applying": {
+    "en": "applying",
+    "de": "sich bildend"
+  },
+  "wholeSignHouses": {
+    "en": "Whole sign houses",
+    "de": "Ganzzeichen-Häuser"
+  },
+  "placidusHouses": {
+    "en": "Placidus houses",
+    "de": "Placidus-Häuser"
+  },
+  "engine": {
+    "en": "engine v",
+    "de": "Rechenkern v"
+  },
+  "readInOrder": {
+    "en": "Reading it in order",
+    "de": "Der Reihe nach gelesen"
+  },
+  "readIntro": {
+    "en": "Top to bottom, the way an astrologer would take it in. The tables above are the data; this is what they say.",
+    "de": "Von oben nach unten, so wie man ein Horoskop in der astrologischen Praxis liest. Die Tabellen oben zeigen die Daten; hier steht, was sie sagen."
+  },
+  "readBigThree": {
+    "en": "Start with the big three",
+    "de": "Beginne mit den großen Drei"
+  },
+  "readBigThreeBody": {
+    "en": "Sun, Moon, rising: the three cards at the top. Identity, instinct, entrance. Everything below refines them; nothing replaces them.",
+    "de": "Sonne, Mond, Aszendent: die drei Karten ganz oben. Identität, Instinkt, Auftreten. Alles darunter verfeinert sie, nichts ersetzt sie."
+  },
+  "readRooms": {
+    "en": "Planets, room by room",
+    "de": "Die Planeten, Haus für Haus"
+  },
+  "readNoHouses": {
+    "en": "Without a birth time there are no houses, so each planet reads by sign alone. Add a time and this section gains its rooms.",
+    "de": "Ohne Geburtszeit gibt es keine Häuser, deshalb wird jeder Planet nur nach seinem Zeichen gedeutet. Gib eine Uhrzeit ein, dann bekommt dieser Abschnitt seine Häuser."
+  },
+  "readAspects": {
+    "en": "The aspects doing the most work",
+    "de": "Die Aspekte mit dem größten Gewicht"
+  },
+  "readWeather": {
+    "en": "The chart’s weather",
+    "de": "Die Wetterlage im Horoskop"
+  },
+  "readIn": {
+    "en": "in",
+    "de": "im Zeichen"
+  },
+  "today": {
+    "en": "today",
+    "de": "heute"
+  },
+  "todayBySignTitle": {
+    "en": "The sky today, by sign",
+    "de": "Der Himmel heute, Zeichen für Zeichen"
+  },
+  "todayBySignPrompt": {
+    "en": "Tap your Sun sign for a clear reading for today, no birth time needed.",
+    "de": "Tippe auf dein Sonnenzeichen, um eine klare Deutung für heute zu bekommen, ganz ohne Geburtszeit."
+  },
+  "todaySolarNote": {
+    "en": "read from your sign’s solar houses",
+    "de": "gedeutet mit den Sonnenhäusern deines Zeichens"
+  },
+  "whyThisReading": {
+    "en": "Why this reading",
+    "de": "Warum diese Deutung"
+  },
+  "todayHoroscopeLink": {
+    "en": "{sign} horoscope",
+    "de": "Horoskop {sign}"
+  },
+  "or": {
+    "en": "or",
+    "de": "oder"
+  },
+  "chartSavedBeforeLink": {
+    "en": "Saved to your charts. Sign in",
+    "de": "In deinen Horoskopen gespeichert. Melde dich"
+  },
+  "chartSavedLink": {
+    "en": "here",
+    "de": "hier"
+  },
+  "chartSavedAfterLink": {
+    "en": "when you want them on every device.",
+    "de": "an, wenn du sie auf allen Geräten haben möchtest."
+  },
+  "signedInAs": {
+    "en": "Signed in as {email}",
+    "de": "Angemeldet als {email}"
+  },
+  "removeChartConfirm": {
+    "en": "Remove \"{name}\" from this device?",
+    "de": "„{name}“ von diesem Gerät entfernen?"
+  },
+  "compareSavedHeading": {
+    "en": "Compare {a} & {b}",
+    "de": "{a} und {b} vergleichen"
+  },
+  "compareSavedPitch": {
+    "en": "Two charts saved is a comparison waiting to happen: every cross-chart aspect, read honestly, computed on this device.",
+    "de": "Zwei gespeicherte Horoskope warten nur darauf, verglichen zu werden: jeder Aspekt zwischen beiden, klar gedeutet und auf diesem Gerät berechnet."
+  },
+  "saturnDateHelp": {
+    "en": "The date alone pins your return years. Time and place sharpen the dates by a few days, never the year.",
+    "de": "Das Datum allein bestimmt schon die Jahre deiner Wiederkehr. Uhrzeit und Ort präzisieren die Daten um wenige Tage, das Jahr ändern sie nie."
+  },
+  "saturnReturnHeading": {
+    "en": "{ordinal} return",
+    "de": "{ordinal} Wiederkehr"
+  },
+  "skyMercuryRetrograde": {
+    "en": "Mercury retrograde",
+    "de": "Merkur rückläufig"
+  },
+  "skyMercuryDirect": {
+    "en": "Mercury direct",
+    "de": "Merkur direktläufig"
+  },
+  "skyPlanetRetrograde": {
+    "en": "{planet} retrograde",
+    "de": "{planet} rückläufig"
+  },
+  "skyFullMoon": {
+    "en": "Full moon",
+    "de": "Vollmond"
+  },
+  "skyNewMoon": {
+    "en": "New moon",
+    "de": "Neumond"
+  },
+  "skyMoonOn": {
+    "en": "{event} · {date}",
+    "de": "{event} · {date}"
+  },
+  "skyAsOf": {
+    "en": "{date} · 12 UTC",
+    "de": "{date} · 12 Uhr UTC"
+  },
+  "skyTickerAria": {
+    "en": "Sky positions for {date} at 12:00 UTC",
+    "de": "Himmelspositionen am {date} um 12:00 Uhr UTC"
+  },
+  "moonDiscAria": {
+    "en": "Moon, {percent}% illuminated",
+    "de": "Mond, zu {percent} % beleuchtet"
+  },
+  "pairingCta": {
+    "en": "Read the {a} and {b} pairing",
+    "de": "Lies, wie {a} und {b} zusammenpassen"
+  },
+  "inviteWith": {
+    "en": "Invite someone to compare with {name}",
+    "de": "Lade jemanden zum Vergleich mit {name} ein"
+  },
+  "inviteNamedNote": {
+    "en": "The link carries {name}'s birth details and opens this page with that side filled in. Nothing is sent to us. Worth their okay if that isn't you.",
+    "de": "Der Link enthält die Geburtsdaten von {name} und öffnet die Seite, auf der diese Hälfte schon ausgefüllt ist. An uns wird nichts gesendet. Wenn es nicht deine Daten sind, frag die Person am besten vorher."
+  },
+  "transitMiddayUtc": {
+    "en": "{date} · midday UTC",
+    "de": "{date} · 12 Uhr UTC"
+  },
+  "planetReturn": {
+    "en": "{planet} return",
+    "de": "{planet}-Wiederkehr"
+  },
+  "natalPlanet": {
+    "en": "Natal {planet}",
+    "de": "{planet} im Geburtshoroskop"
+  },
+  "pfdToday": {
+    "en": "Today for this chart",
+    "de": "Heute für dieses Horoskop"
+  },
+  "pfdComing": {
+    "en": "Coming up for this chart",
+    "de": "Demnächst für dieses Horoskop"
+  },
+  "pfdYearAhead": {
+    "en": "The year ahead for this chart",
+    "de": "Das kommende Jahr für dieses Horoskop"
+  },
+  "pfdYearBusy": {
+    "en": "Computing the year on your device, a few seconds…",
+    "de": "Das Jahr wird auf deinem Gerät berechnet, das dauert ein paar Sekunden…"
+  },
+  "pfdYearNote": {
+    "en": "Computed from your saved chart: exact dates for the next twelve months.",
+    "de": "Berechnet aus deinem gespeicherten Horoskop: genaue Daten für die nächsten zwölf Monate."
+  },
+  "saveYearAheadNote": {
+    "en": "Save your chart to use it with Today and return without entering your birth details again.",
+    "de": "Speichere dein Horoskop, um es mit „Heute“ zu nutzen und wiederzukommen, ohne deine Geburtsdaten neu einzugeben."
+  },
+  "recordLabel": {
+    "en": "Collector’s wing",
+    "de": "Sammlerflügel"
+  },
+  "recordOneOfTwelve": {
+    "en": "also exists as one of the Twelve, a canonical record in the registry.",
+    "de": "gibt es auch als kanonischen Eintrag im Register der Zwölf."
+  },
+  "recordViewLink": {
+    "en": "View the record →",
+    "de": "Eintrag ansehen (derzeit nur auf Englisch) →"
+  },
+  "recordChartSun": {
+    "en": "Your Sun is in {sign}.",
+    "de": "Deine Sonne steht im Zeichen {sign}."
+  },
+  "recordChartBody": {
+    "en": "{sign} is one of the Twelve, with its own artwork, history, and official Registry record.",
+    "de": "Das Zeichen {sign} gehört zu den Zwölf, mit eigenem Kunstwerk, eigener Geschichte und offiziellem Registereintrag."
+  },
+  "recordChartLink": {
+    "en": "Explore the {sign} Registry →",
+    "de": "{sign} im Register entdecken (derzeit nur auf Englisch) →"
+  },
+  "babyDueDate": {
+    "en": "Due date",
+    "de": "Geburtstermin"
+  },
+  "babyCompute": {
+    "en": "Explore baby’s zodiac signs",
+    "de": "Die Sternzeichen deines Babys entdecken"
+  },
+  "babyNeedDate": {
+    "en": "Enter a due date first.",
+    "de": "Gib zuerst einen Geburtstermin ein."
+  },
+  "babyError": {
+    "en": "Something went wrong computing the sky. Please try again.",
+    "de": "Beim Berechnen des Himmels ist etwas schiefgelaufen. Bitte versuche es noch einmal."
+  },
+  "babySunHead": {
+    "en": "Sun sign, near certain",
+    "de": "Sonnenzeichen, fast sicher"
+  },
+  "babySunSingle": {
+    "en": "A birth on this date gets the Sun in",
+    "de": "Bei einer Geburt an diesem Datum steht die Sonne im Zeichen"
+  },
+  "babySunNearEdge": {
+    "en": "The date sits close to the edge of the sign, so arriving more than a day early or late can tip into",
+    "de": "Das Datum liegt nahe an der Zeichengrenze. Kommt das Baby mehr als einen Tag früher oder später, kann die Sonne auch im Zeichen"
+  },
+  "babySunNearEdgeTail": {
+    "en": "(the birth date decides).",
+    "de": "stehen (das Geburtsdatum entscheidet)."
+  },
+  "babySunSplitA": {
+    "en": "The Sun changes signs on this date: a birth comes out",
+    "de": "Die Sonne wechselt an diesem Datum das Zeichen: Bei der Geburt kann sie im Zeichen"
+  },
+  "babySunSplitOr": {
+    "en": "or",
+    "de": "oder"
+  },
+  "babySunSplitTail": {
+    "en": "depending on the hour. The exact birth moment decides.",
+    "de": "stehen, je nach Uhrzeit. Den Ausschlag gibt der genaue Moment der Geburt."
+  },
+  "babyNoonNote": {
+    "en": "signs read at midday universal time",
+    "de": "Zeichen für 12 Uhr Weltzeit berechnet"
+  },
+  "babyMoonHead": {
+    "en": "Moon sign, one of a few",
+    "de": "Mondzeichen, eines von mehreren"
+  },
+  "babyMoonBody": {
+    "en": "The Moon changes signs every two or three days, so a due week usually spans two or three moon signs. Babies born the same week can carry different ones. The birth day and hour decide.",
+    "de": "Der Mond wechselt alle zwei bis drei Tage das Zeichen, deshalb umfasst eine Woche rund um den Termin meist zwei oder drei Mondzeichen. Babys, die in derselben Woche geboren werden, können unterschiedliche haben. Den Ausschlag geben Tag und Stunde der Geburt."
+  },
+  "babyRetroHead": {
+    "en": "Retrograde at birth",
+    "de": "Rückläufig bei der Geburt"
+  },
+  "babyRetroBody": {
+    "en": "these planets are in their retrograde stretch around the due date. In a birth chart a retrograde planet reads as more inward than usual, common and nothing to fix.",
+    "de": "diese Planeten sind rund um den Geburtstermin rückläufig. Im Geburtshoroskop wird ein rückläufiger Planet als stärker nach innen gerichtet gedeutet. Das ist häufig und nichts, was man beheben müsste."
+  },
+  "babyRisingHead": {
+    "en": "Rising sign, unknowable until the minute",
+    "de": "Aszendent, vor der Geburtsminute nicht bestimmbar"
+  },
+  "babyRisingBody": {
+    "en": "The rising sign changes roughly every two hours, so no due date can predict it. It is the one placement that has to wait for the birth certificate.",
+    "de": "Der Aszendent wechselt ungefähr alle zwei Stunden, deshalb lässt er sich aus keinem Geburtstermin vorhersagen. Er ist die einzige Stellung, die auf die Geburtsurkunde warten muss."
+  },
+  "babyDateLink": {
+    "en": "Read this birthday in depth",
+    "de": "Diesen Geburtstag ausführlich lesen"
+  },
+  "babyChartLink": {
+    "en": "After the birth: the full chart",
+    "de": "Nach der Geburt: das vollständige Horoskop"
+  },
+  "pfdChartPick": {
+    "en": "Chart",
+    "de": "Horoskop"
+  },
+  "pfdQuietSky": {
+    "en": "A quiet sky for this chart today, nothing within 3° of a natal point.",
+    "de": "Heute ist der Himmel für dieses Horoskop ruhig: nichts innerhalb von 3° um einen Punkt im Geburtshoroskop."
+  },
+  "pfdQuietAhead": {
+    "en": "Nothing major on this chart’s horizon in the computed window.",
+    "de": "Im berechneten Zeitraum steht für dieses Horoskop nichts Größeres an."
+  },
+  "pfdSaturnBusy": {
+    "en": "Computing Saturn windows on your device…",
+    "de": "Saturn-Zeitfenster werden auf deinem Gerät berechnet…"
+  },
+  "pfdEmptyTitle": {
+    "en": "Your sky, once you save a chart",
+    "de": "Dein Himmel, sobald du ein Horoskop speicherst"
+  },
+  "pfdEmptyBody": {
+    "en": "Save a birth chart and this page opens each day with its transits, its houses, and what’s coming for it.",
+    "de": "Speichere ein Geburtshoroskop, dann öffnet sich diese Seite jeden Tag mit seinen Transiten, seinen Häusern und allem, was ansteht."
+  },
+  "pfdWindows": {
+    "en": "windows",
+    "de": "Zeitfenster"
+  },
+  "openChart": {
+    "en": "Open",
+    "de": "Öffnen"
+  },
+  "dignityDomicile": {
+    "en": "domicile",
+    "de": "Domizil"
+  },
+  "dignityExaltation": {
+    "en": "exaltation",
+    "de": "Erhöhung"
+  },
+  "dignityDetriment": {
+    "en": "detriment",
+    "de": "Exil"
+  },
+  "dignityFall": {
+    "en": "fall",
+    "de": "Fall"
+  },
+  "explorerHint": {
+    "en": "Tap any planet, sign, house, or aspect line to inspect it, or focus the wheel and use the arrow keys.",
+    "de": "Tippe auf einen Planeten, ein Zeichen, ein Haus oder eine Aspektlinie, um Details zu sehen, oder wähle das Rad aus und nutze die Pfeiltasten."
+  },
+  "explorerLabel": {
+    "en": "Interactive birth chart",
+    "de": "Interaktives Geburtshoroskop"
+  },
+  "explorerSelectPart": {
+    "en": "Choose a chart part",
+    "de": "Wähle einen Teil des Horoskops"
+  },
+  "explorerNoSelection": {
+    "en": "No selection",
+    "de": "Keine Auswahl"
+  },
+  "explorerAngles": {
+    "en": "Angles",
+    "de": "Achsen"
+  },
+  "explorerControlsLoading": {
+    "en": "Loading chart readings and controls…",
+    "de": "Deutungen und Bedienelemente werden geladen…"
+  },
+  "explorerControlsError": {
+    "en": "Your chart is ready, but its readings and controls could not load. Check your connection and try again.",
+    "de": "Dein Horoskop ist fertig, aber seine Deutungen und Bedienelemente konnten nicht geladen werden. Prüfe deine Verbindung und versuche es noch einmal."
+  },
+  "explorerKeyHint": {
+    "en": "Left and right arrow keys move between placements; Enter opens the details panel.",
+    "de": "Mit den Pfeiltasten links und rechts wechselst du zwischen den Stellungen; die Eingabetaste öffnet die Details."
+  },
+  "selectionCleared": {
+    "en": "Selection cleared.",
+    "de": "Auswahl aufgehoben."
+  },
+  "inspectorClose": {
+    "en": "Close details",
+    "de": "Details schließen"
+  },
+  "speed": {
+    "en": "Speed",
+    "de": "Geschwindigkeit"
+  },
+  "day": {
+    "en": "day",
+    "de": "Tag"
+  },
+  "dignity": {
+    "en": "Standing",
+    "de": "Würde"
+  },
+  "separating": {
+    "en": "separating",
+    "de": "sich lösend"
+  },
+  "dates": {
+    "en": "Dates",
+    "de": "Zeitraum"
+  },
+  "element": {
+    "en": "Element",
+    "de": "Element"
+  },
+  "ruler": {
+    "en": "Ruler",
+    "de": "Herrscher"
+  },
+  "inThisSign": {
+    "en": "In this sign",
+    "de": "In diesem Zeichen"
+  },
+  "inThisHouse": {
+    "en": "In this house",
+    "de": "In diesem Haus"
+  },
+  "cusp": {
+    "en": "Cusp",
+    "de": "Häuserspitze"
+  },
+  "span": {
+    "en": "Span",
+    "de": "Spanne"
+  },
+  "emptyHouseNote": {
+    "en": "No planets here. An empty house isn't a blank. Its themes run through the planet that rules it.",
+    "de": "Hier steht kein Planet. Ein leeres Haus ist kein unbeschriebenes Blatt: Seine Themen laufen über den Planeten, der es beherrscht."
+  },
+  "angleAscNote": {
+    "en": "The Ascendant, the degree rising on the eastern horizon at the birth moment. It anchors the whole wheel.",
+    "de": "Der Aszendent, der Grad, der im Moment der Geburt am östlichen Horizont aufsteigt. Er verankert das ganze Rad."
+  },
+  "angleDscNote": {
+    "en": "The Descendant, the degree setting in the west, opposite the Ascendant. The traditional doorway to partners.",
+    "de": "Der Deszendent, der Grad, der im Westen untergeht, gegenüber dem Aszendenten. Traditionell die Tür zu Partnerschaften."
+  },
+  "angleMcNote": {
+    "en": "The Midheaven, the degree culminating overhead at birth. Career, reputation, the visible life.",
+    "de": "Die Himmelsmitte (MC), der Grad, der im Moment der Geburt am Himmel kulminiert. Beruf, Ansehen, das sichtbare Leben."
+  },
+  "angleIcNote": {
+    "en": "The IC, the lowest point of the wheel, opposite the Midheaven. Home, roots, the private life.",
+    "de": "Das IC (Himmelstiefe), der tiefste Punkt des Rads, gegenüber der Himmelsmitte. Zuhause, Wurzeln, das private Leben."
+  },
+  "layersLabel": {
+    "en": "Chart layers",
+    "de": "Ebenen des Horoskops"
+  },
+  "layerHouses": {
+    "en": "Houses",
+    "de": "Häuser"
+  },
+  "editedBy": {
+    "en": "Published by",
+    "de": "Veröffentlicht von"
+  },
+  "tourStart": {
+    "en": "Take the tour",
+    "de": "Tour starten"
+  },
+  "firstReadingLabel": {
+    "en": "Understand your chart in 2 minutes",
+    "de": "Verstehe dein Horoskop in 2 Minuten"
+  },
+  "firstReadingTitle": {
+    "en": "Start with your Sun, Moon, and rising sign",
+    "de": "Beginne mit Sonne, Mond und Aszendent"
+  },
+  "firstReadingBody": {
+    "en": "Read what your placements mean, explore one pattern, then save your chart to use it with today’s reading.",
+    "de": "Lies, was deine Stellungen bedeuten, entdecke ein Muster und speichere dann dein Horoskop, um es mit dem Tageshoroskop zu nutzen."
+  },
+  "firstReadingResumeTitle": {
+    "en": "Your reading is waiting",
+    "de": "Deine Deutung wartet auf dich"
+  },
+  "firstReadingResumeBody": {
+    "en": "Continue where you left off on this device.",
+    "de": "Mach auf diesem Gerät dort weiter, wo du aufgehört hast."
+  },
+  "firstReadingStart": {
+    "en": "Read my chart",
+    "de": "Mein Horoskop deuten"
+  },
+  "firstReadingExplore": {
+    "en": "Explore on my own",
+    "de": "Selbst erkunden"
+  },
+  "firstReadingResume": {
+    "en": "Continue my reading",
+    "de": "Meine Deutung fortsetzen"
+  },
+  "firstReadingStep": {
+    "en": "Step",
+    "de": "Schritt"
+  },
+  "firstReadingFullTour": {
+    "en": "See how the chart works (advanced tour)",
+    "de": "So funktioniert das Horoskop (ausführliche Tour)"
+  },
+  "firstReadingReplay": {
+    "en": "Replay my chart story",
+    "de": "Meine Horoskop-Geschichte noch einmal ansehen"
+  },
+  "chartActionsMore": {
+    "en": "More ways to use this chart",
+    "de": "Weitere Möglichkeiten mit diesem Horoskop"
+  },
+  "chartReceiptDownload": {
+    "en": "Download calculation receipt (.json)",
+    "de": "Rechenbeleg herunterladen (.json)"
+  },
+  "chartReceiptPrivacy": {
+    "en": "This file contains sensitive birth details and chart data. Keep it private.",
+    "de": "Diese Datei enthält sensible Geburts- und Horoskopdaten. Gib sie nicht weiter."
+  },
+  "chartReceiptError": {
+    "en": "The file could not be downloaded. Please try again.",
+    "de": "Die Datei konnte nicht heruntergeladen werden. Bitte versuche es noch einmal."
+  },
+  "chartReceiptUnavailable": {
+    "en": "A calculation receipt is not available for this chart.",
+    "de": "Für dieses Horoskop gibt es keinen Rechenbeleg."
+  },
+  "seeTodaySky": {
+    "en": "Open my daily reading",
+    "de": "Mein Tageshoroskop öffnen"
+  },
+  "contextHelpCue": {
+    "en": "Dotted terms can be tapped for a plain-English explanation.",
+    "de": "Tippe auf gepunktet unterstrichene Begriffe, um eine einfache Erklärung zu sehen."
+  },
+  "editorialHow": {
+    "en": "editorial standards",
+    "de": "redaktionelle Grundsätze"
+  },
+  "dstGapNotice": {
+    "en": "That clock time was skipped when the clocks jumped forward, so it never quite existed. We shifted forward across the gap, the standard convention.",
+    "de": "Diese Uhrzeit wurde übersprungen, als die Uhren vorgestellt wurden, es hat sie also nie wirklich gegeben. Nach der üblichen Konvention haben wir die Zeit über die Lücke hinweg nach vorn verschoben."
+  },
+  "dstFoldNotice": {
+    "en": "Clocks repeated that hour where you were born; we used the earlier pass. If you know it was the later one, your chart barely changes. The Moon moves about half a degree an hour.",
+    "de": "An deinem Geburtsort gab es diese Stunde wegen der Zeitumstellung zweimal; wir haben die frühere verwendet. Falls du weißt, dass es die spätere war, ändert sich dein Horoskop kaum. Der Mond bewegt sich etwa einen halben Grad pro Stunde."
+  },
+  "lmtNotice": {
+    "en": "Born before standardized time zones. We used local mean time for that era, the same convention professional software uses.",
+    "de": "Geboren vor der Einführung einheitlicher Zeitzonen. Wir haben die mittlere Ortszeit dieser Epoche verwendet, nach derselben Konvention wie professionelle Software."
+  },
+  "polarNotice": {
+    "en": "Placidus houses aren't defined that close to the pole, so this chart uses whole sign houses instead.",
+    "de": "So nah am Pol sind Placidus-Häuser nicht definiert, deshalb nutzt dieses Horoskop stattdessen Ganzzeichen-Häuser."
+  },
+  "referenceChartName": {
+    "en": "Reference",
+    "de": "Referenz"
+  },
+  "unknownTimeSunReference": {
+    "en": "Birth time is unknown. These are reference-moment positions; the Sun sign has not been verified across the whole birth date.",
+    "de": "Die Geburtszeit ist unbekannt. Das sind Positionen für einen Referenzzeitpunkt; das Sonnenzeichen wurde nicht für den gesamten Geburtstag geprüft."
+  },
+  "noTimeNotice": {
+    "en": "Without a birth time, we show reference positions and omit the rising sign, angles, and houses.",
+    "de": "Ohne Geburtszeit zeigen wir Referenzpositionen und lassen den Aszendenten, die Achsen und die Häuser weg."
+  },
+  "moonUnverifiedNotice": {
+    "en": "The Moon’s possible signs across this birth date are unverified. Add a birth time for a result at that moment.",
+    "de": "Die möglichen Mondzeichen im Lauf dieses Geburtstags sind nicht geprüft. Gib eine Geburtszeit ein, um ein Ergebnis für genau diesen Moment zu bekommen."
+  },
+  "moonAmbiguousNotice": {
+    "en": "The Moon also changed signs that day. Reading both neighbors is fair until you find the time.",
+    "de": "Der Mond hat an diesem Tag auch das Zeichen gewechselt. Bis du die Uhrzeit kennst, ist es sinnvoll, beide Nachbarzeichen zu lesen."
+  },
+  "fromLinkNotice": {
+    "en": "Opened from a shared link. The birth details came in the link itself, and the chart was computed on your device just now.",
+    "de": "Über einen geteilten Link geöffnet. Die Geburtsdaten stecken im Link selbst, und das Horoskop wurde gerade eben auf deinem Gerät berechnet."
+  },
+  "howWeCompute": {
+    "en": "How we compute",
+    "de": "So rechnen wir"
+  },
+  "welcomeBack": {
+    "en": "Welcome back.",
+    "de": "Willkommen zurück."
+  },
+  "savedChartAria": {
+    "en": "Your saved chart",
+    "de": "Dein gespeichertes Horoskop"
+  },
+  "todayAgainstChart": {
+    "en": "Today against your chart",
+    "de": "Der Himmel heute, bezogen auf dein Horoskop"
+  },
+  "yourCharts": {
+    "en": "Your charts",
+    "de": "Deine Horoskope"
+  },
+  "recommendedNext": {
+    "en": "Recommended next",
+    "de": "Als Nächstes empfohlen"
+  },
+  "todayForName": {
+    "en": "See what today means for {name}",
+    "de": "Sieh dir an, was der heutige Tag für {name} bedeutet"
+  },
+  "savedChartTodayBody": {
+    "en": "Read today’s sky alongside your saved chart. Save an observation if something stands out, then revisit it in your timeline.",
+    "de": "Lies den heutigen Himmel neben deinem gespeicherten Horoskop. Halte eine Beobachtung fest, wenn dir etwas auffällt, und sieh sie dir später in deiner Zeitleiste wieder an."
+  },
+  "openSavedChart": {
+    "en": "Open saved chart",
+    "de": "Gespeichertes Horoskop öffnen"
+  },
+  "moonReadingSky": {
+    "en": "Reading the sky…",
+    "de": "Der Himmel wird gelesen…"
+  },
+  "illuminated": {
+    "en": "illuminated",
+    "de": "beleuchtet"
+  },
+  "moonIn": {
+    "en": "Moon in",
+    "de": "Mond im Zeichen"
+  },
+  "findThatMoon": {
+    "en": "Find that moon",
+    "de": "Mond zu diesem Datum finden"
+  },
+  "dateHelp": {
+    "en": "A birthday, an anniversary, any date at all.",
+    "de": "Ein Geburtstag, ein Jahrestag, jedes beliebige Datum."
+  },
+  "placeHelpMoon": {
+    "en": "Converts your local date and time to universal time.",
+    "de": "Rechnet dein lokales Datum und deine Uhrzeit in Weltzeit um."
+  },
+  "referenceLocalCaption": {
+    "en": "Reference result for this local date. The Moon’s sign and phase may differ at other times that day. Add a birth time to calculate a specific moment.",
+    "de": "Referenzergebnis für dieses lokale Datum. Zeichen und Phase des Mondes können zu anderen Tageszeiten abweichen. Gib eine Geburtszeit ein, um einen bestimmten Moment zu berechnen."
+  },
+  "utcTimeCaption": {
+    "en": "The time is read as universal time. Add a birthplace to convert your local clock.",
+    "de": "Die Uhrzeit wird als Weltzeit gelesen. Gib einen Geburtsort ein, um deine Ortszeit umzurechnen."
+  },
+  "referenceUtcCaption": {
+    "en": "Reference result for this UTC date. The Moon’s sign and phase may differ at other times that day. Add a time and place to calculate a local moment.",
+    "de": "Referenzergebnis für dieses UTC-Datum. Zeichen und Phase des Mondes können zu anderen Tageszeiten abweichen. Gib Uhrzeit und Ort ein, um einen lokalen Moment zu berechnen."
+  },
+  "moonPhaseAtReference": {
+    "en": "Moon phase at reference time",
+    "de": "Mondphase zum Referenzzeitpunkt"
+  },
+  "birthChartForDate": {
+    "en": "Get the birth chart for this date",
+    "de": "Geburtshoroskop für dieses Datum berechnen"
+  },
+  "natalSaturn": {
+    "en": "Your natal Saturn",
+    "de": "Dein Saturn im Geburtshoroskop"
+  },
+  "addBirthDetails": {
+    "en": "Add birth time and place (optional)",
+    "de": "Geburtszeit und Geburtsort hinzufügen (optional)"
+  },
+  "findSaturnReturn": {
+    "en": "Find your Saturn return",
+    "de": "Finde deine Saturnwiederkehr"
+  },
+  "returnApprox": {
+    "en": "Dates computed from a noon reading. With a birth time and place they can shift by a few days either way.",
+    "de": "Die Daten sind für 12 Uhr mittags berechnet. Mit Geburtszeit und Geburtsort können sie sich um ein paar Tage nach vorn oder hinten verschieben."
+  },
+  "complete": {
+    "en": "Complete",
+    "de": "Abgeschlossen"
+  },
+  "underwayNow": {
+    "en": "Underway now",
+    "de": "Läuft gerade"
+  },
+  "aheadOfYou": {
+    "en": "Ahead of you",
+    "de": "Liegt vor dir"
+  },
+  "first": {
+    "en": "First",
+    "de": "Erste"
+  },
+  "second": {
+    "en": "Second",
+    "de": "Zweite"
+  },
+  "third": {
+    "en": "Third",
+    "de": "Dritte"
+  },
+  "fourth": {
+    "en": "Fourth",
+    "de": "Vierte"
+  },
+  "aroundAge29": {
+    "en": "around age 29",
+    "de": "mit etwa 29 Jahren"
+  },
+  "aroundAge58": {
+    "en": "around age 58",
+    "de": "mit etwa 58 Jahren"
+  },
+  "aroundAge88": {
+    "en": "around age 88",
+    "de": "mit etwa 88 Jahren"
+  },
+  "retrogradePass": {
+    "en": "retrograde pass",
+    "de": "rückläufiger Durchgang"
+  },
+  "threePasses": {
+    "en": "Three exact passes: Saturn crosses your degree, backs over it in retrograde, then seals it on the way out. The whole span is the return.",
+    "de": "Drei exakte Durchgänge: Saturn überquert deinen Grad, läuft rückläufig darüber zurück und besiegelt ihn beim letzten Übergang. Die gesamte Spanne ist die Wiederkehr."
+  },
+  "seeSaturnChart": {
+    "en": "See Saturn in your birth chart",
+    "de": "Saturn in deinem Geburtshoroskop ansehen"
+  },
+  "whatSaturnMeans": {
+    "en": "What Saturn means",
+    "de": "Was Saturn bedeutet"
+  },
+  "yourChart": {
+    "en": "Your chart",
+    "de": "Dein Horoskop"
+  },
+  "theSky": {
+    "en": "The sky",
+    "de": "Der Himmel"
+  },
+  "transitRingLede": {
+    "en": "Draw your chart, then move a slider to watch the planets travel over it, forward or back, up to a year.",
+    "de": "Erstelle dein Horoskop und bewege dann den Schieberegler, um zu sehen, wie die Planeten darüber wandern, vorwärts oder rückwärts, bis zu einem Jahr."
+  },
+  "checkTransits": {
+    "en": "Check your transits",
+    "de": "Deine Transite ansehen"
+  },
+  "savedChartHelp": {
+    "en": "Charts you calculate and save appear here as one-tap choices, so the next check skips the typing.",
+    "de": "Horoskope, die du berechnest und speicherst, erscheinen hier zur Auswahl mit einem Fingertipp, so musst du beim nächsten Mal nichts mehr eintippen."
+  },
+  "noTransitTimeNotice": {
+    "en": "No birth time on this chart, so its Moon is a midday estimate. It can sit up to six degrees off, and a transit to the Moon near the edge of its orb may come or go with the real time.",
+    "de": "Dieses Horoskop hat keine Geburtszeit, deshalb ist sein Mond für 12 Uhr mittags geschätzt. Er kann bis zu sechs Grad danebenliegen, und ein Transit zum Mond am Rand seines Orbis kann mit der echten Uhrzeit hinzukommen oder wegfallen."
+  },
+  "skyAt": {
+    "en": "Sky at",
+    "de": "Himmel am"
+  },
+  "noTransitsWithin": {
+    "en": "No transits within",
+    "de": "Keine Transite innerhalb von"
+  },
+  "activeTransitsWithin": {
+    "en": "active transits within",
+    "de": "aktive Transite innerhalb von"
+  },
+  "activeTransitWithin": {
+    "en": "active transit within",
+    "de": "aktiver Transit innerhalb von"
+  },
+  "ofExact": {
+    "en": "of exact",
+    "de": "um den exakten Aspekt"
+  },
+  "transitMoonOmitted": {
+    "en": "transiting Moon left out (it crosses the whole chart every month)",
+    "de": "Transit-Mond ausgelassen (er durchläuft jeden Monat das ganze Horoskop)"
+  },
+  "quietSky": {
+    "en": "A quiet sky by the tight orb this page uses. Nothing pressing. Check back in a few days, or widen your reading to the month's events below.",
+    "de": "Ein ruhiger Himmel, gemessen am engen Orbis dieser Seite. Nichts Dringendes. Schau in ein paar Tagen wieder vorbei oder erweitere deine Deutung auf die Ereignisse des Monats weiter unten."
+  },
+  "natal": {
+    "en": "Natal",
+    "de": "Radix"
+  },
+  "forYourChart": {
+    "en": "For your chart",
+    "de": "Für dein Horoskop"
+  },
+  "orb": {
+    "en": "orb",
+    "de": "Orbis"
+  },
+  "openDailyBrief": {
+    "en": "Open my full daily brief",
+    "de": "Meinen vollständigen Tagesüberblick öffnen"
+  },
+  "allTransits": {
+    "en": "All your transits",
+    "de": "Alle deine Transite"
+  },
+  "personA": {
+    "en": "Person A",
+    "de": "Person A"
+  },
+  "personB": {
+    "en": "Person B",
+    "de": "Person B"
+  },
+  "sharedChart": {
+    "en": "Shared chart",
+    "de": "Geteiltes Horoskop"
+  },
+  "sharedWithYou": {
+    "en": "shared with you",
+    "de": "mit dir geteilt"
+  },
+  "removeSharedChart": {
+    "en": "Remove the shared chart",
+    "de": "Geteiltes Horoskop entfernen"
+  },
+  "sharedSideHelp": {
+    "en": "This side arrived in the link. Clear it to enter someone else.",
+    "de": "Diese Angaben kamen über den Link. Lösche sie, um die Daten einer anderen Person einzugeben."
+  },
+  "name": {
+    "en": "Name",
+    "de": "Name"
+  },
+  "compareCharts": {
+    "en": "Compare the charts",
+    "de": "Horoskope vergleichen"
+  },
+  "sameChart": {
+    "en": "That's the same chart twice. Pick two different ones to compare.",
+    "de": "Das ist zweimal dasselbe Horoskop. Wähle zwei verschiedene zum Vergleichen."
+  },
+  "compareSavedHelp": {
+    "en": "Charts you calculate and save appear here as one-tap choices, so the second comparison is faster than the first.",
+    "de": "Horoskope, die du berechnest und speicherst, erscheinen hier zur Auswahl mit einem Fingertipp, so geht der zweite Vergleich schneller als der erste."
+  },
+  "compareNoTimeNotice": {
+    "en": "No birth time for",
+    "de": "Keine Geburtszeit für"
+  },
+  "moonMiddayEstimate": {
+    "en": "so that Moon is a midday estimate. It can sit up to six degrees off, and a Moon aspect near the edge of its orb may come or go with the real time.",
+    "de": "deshalb ist dieser Mond für 12 Uhr mittags geschätzt. Er kann bis zu sechs Grad danebenliegen, und ein Mondaspekt am Rand seines Orbis kann mit der echten Uhrzeit hinzukommen oder wegfallen."
+  },
+  "crossChartAspects": {
+    "en": "cross-chart aspects",
+    "de": "Aspekte zwischen den Horoskopen"
+  },
+  "easeful": {
+    "en": "easeful",
+    "de": "harmonisch"
+  },
+  "charged": {
+    "en": "charged",
+    "de": "spannungsreich"
+  },
+  "readPairing": {
+    "en": "Read the pairing",
+    "de": "Verbindung deuten"
+  },
+  "inviteCompare": {
+    "en": "Invite someone to compare",
+    "de": "Jemanden zum Vergleich einladen"
+  },
+  "inviteLink": {
+    "en": "Invite link",
+    "de": "Einladungslink"
+  },
+  "inviteNote": {
+    "en": "The link carries this person's birth details and opens this page with that side filled in. Nothing is sent to us. Worth their okay if that isn't you.",
+    "de": "Der Link enthält die Geburtsdaten dieser Person und öffnet die Seite, auf der ihre Hälfte schon ausgefüllt ist. An uns wird nichts gesendet. Wenn es nicht deine Daten sind, frag die Person am besten vorher."
+  },
+  "inviteCopied": {
+    "en": "Invite link copied to your clipboard.",
+    "de": "Einladungslink in die Zwischenablage kopiert."
+  },
+  "syncOn": {
+    "en": "Chart sync is paused",
+    "de": "Die Synchronisierung der Horoskope ist pausiert"
+  },
+  "keepEveryDevice": {
+    "en": "Chart sync is paused",
+    "de": "Die Synchronisierung der Horoskope ist pausiert"
+  },
+  "signedIn": {
+    "en": "Signed in",
+    "de": "Angemeldet"
+  },
+  "syncCopyOn": {
+    "en": "Your charts are still saved on this device. Nothing new is being sent to your account. You can still remove charts you synced before.",
+    "de": "Deine Horoskope sind weiterhin auf diesem Gerät gespeichert. An dein Konto wird nichts Neues gesendet. Horoskope, die du früher synchronisiert hast, kannst du weiterhin entfernen."
+  },
+  "syncCopyOff": {
+    "en": "Saved charts stay in this browser. Chart sync is paused for now.",
+    "de": "Gespeicherte Horoskope bleiben in diesem Browser. Die Synchronisierung der Horoskope ist derzeit pausiert."
+  },
+  "weeklyDigestTitle": {
+    "en": "Weekly sky email",
+    "de": "Der Himmel der Woche per E-Mail"
+  },
+  "weeklyDigestCopy": {
+    "en": "One email a week: the sky against your saved charts. Unsubscribe any time.",
+    "de": "Eine E-Mail pro Woche: der Himmel im Abgleich mit deinen gespeicherten Horoskopen. Jederzeit abbestellbar."
+  },
+  "weeklyDigestAria": {
+    "en": "Weekly digest opt-in",
+    "de": "Anmeldung zur wöchentlichen E-Mail"
+  },
+  "digestSaved": {
+    "en": "Digest preference saved.",
+    "de": "E-Mail-Einstellung gespeichert."
+  },
+  "digestFailed": {
+    "en": "Couldn't update digest preference. Please try again.",
+    "de": "Die E-Mail-Einstellung konnte nicht aktualisiert werden. Bitte versuche es noch einmal."
+  },
+  "checkEmail": {
+    "en": "Check your email for a sign-in link.",
+    "de": "Schau in dein E-Mail-Postfach, dort findest du deinen Anmeldelink."
+  },
+  "syncFailed": {
+    "en": "Sync failed. Please try again.",
+    "de": "Synchronisierung fehlgeschlagen. Bitte versuche es noch einmal."
+  },
+  "syncing": {
+    "en": "Syncing…",
+    "de": "Wird synchronisiert…"
+  },
+  "synced": {
+    "en": "Sync paused",
+    "de": "Synchronisierung pausiert"
+  },
+  "syncNow": {
+    "en": "Sync now",
+    "de": "Jetzt synchronisieren"
+  },
+  "signOut": {
+    "en": "Sign out",
+    "de": "Abmelden"
+  },
+  "emailSyncAria": {
+    "en": "Email for profile sync",
+    "de": "E-Mail-Adresse für die Profilsynchronisierung"
+  },
+  "sending": {
+    "en": "Sending…",
+    "de": "Wird gesendet…"
+  },
+  "sendSignIn": {
+    "en": "Send sign-in link",
+    "de": "Anmeldelink senden"
+  },
+  "nothingSaved": {
+    "en": "Nothing saved yet.",
+    "de": "Noch nichts gespeichert."
+  },
+  "emptyProfile": {
+    "en": "Charts you save will live here, on your device first. Run a chart and tap Save this chart to start your saved charts.",
+    "de": "Horoskope, die du speicherst, landen hier, zuerst auf deinem Gerät. Berechne ein Horoskop und tippe auf „Dieses Horoskop speichern“, um damit anzufangen."
+  },
+  "saved": {
+    "en": "saved",
+    "de": "gespeichert"
+  },
+  "chartSingular": {
+    "en": "chart",
+    "de": "Horoskop"
+  },
+  "chartPlural": {
+    "en": "charts",
+    "de": "Horoskope"
+  },
+  "savedChartSingular": {
+    "en": "saved chart",
+    "de": "gespeichertes Horoskop"
+  },
+  "savedChartPlural": {
+    "en": "saved charts",
+    "de": "gespeicherte Horoskope"
+  },
+  "syncedWhenSignedIn": {
+    "en": "synced when signed in",
+    "de": "synchronisiert, wenn du angemeldet bist"
+  },
+  "storedBrowser": {
+    "en": "stored in this browser",
+    "de": "in diesem Browser gespeichert"
+  },
+  "chartName": {
+    "en": "Chart name",
+    "de": "Name des Horoskops"
+  },
+  "timeUnknown": {
+    "en": "time unknown",
+    "de": "Uhrzeit unbekannt"
+  },
+  "needsTime": {
+    "en": "needs a time",
+    "de": "(Uhrzeit nötig)"
+  },
+  "compareThese": {
+    "en": "Compare these two charts",
+    "de": "Diese beiden Horoskope vergleichen"
+  },
+  "addAnotherChart": {
+    "en": "Add another chart",
+    "de": "Weiteres Horoskop hinzufügen"
+  },
+  "footerWidgets": {
+    "en": "Widgets",
+    "de": "Widgets"
+  },
+  "footerDisclosure": {
+    "en": "Disclosure",
+    "de": "Offenlegung"
+  },
+  "emailCaptureKicker": {
+    "en": "Free weekly forecast",
+    "de": "Kostenloses Wochenhoroskop"
+  },
+  "emailCaptureTitle": {
+    "en": "Your week ahead.",
+    "de": "Deine kommende Woche."
+  },
+  "emailCapturePersonalTitle": {
+    "en": "Your {sign} week ahead.",
+    "de": "Deine kommende Woche als {sign}."
+  },
+  "emailCaptureCopy": {
+    "en": "A weekly forecast for your sign. Free, unsubscribe anytime.",
+    "de": "Ein Wochenhoroskop für dein Zeichen. Kostenlos und jederzeit abbestellbar."
+  },
+  "emailCaptureEmailLabel": {
+    "en": "Email address",
+    "de": "E-Mail-Adresse"
+  },
+  "emailCaptureEmailPlaceholder": {
+    "en": "you@example.com",
+    "de": "du@example.com"
+  },
+  "emailCaptureSignLegend": {
+    "en": "Your sun sign (optional)",
+    "de": "Dein Sonnenzeichen (optional)"
+  },
+  "emailCaptureNoSign": {
+    "en": "Skip the sign",
+    "de": "Zeichen überspringen"
+  },
+  "emailCaptureUsingSign": {
+    "en": "Using your Sun sign: {sign}",
+    "de": "Mit deinem Sonnenzeichen: {sign}"
+  },
+  "emailCaptureChangeSign": {
+    "en": "Change",
+    "de": "Ändern"
+  },
+  "emailCaptureSubmit": {
+    "en": "Send my week",
+    "de": "Schick mir meine Woche"
+  },
+  "emailCaptureSubmitting": {
+    "en": "Joining…",
+    "de": "Wird angemeldet…"
+  },
+  "emailCaptureSuccess": {
+    "en": "Check your email to confirm your subscription.",
+    "de": "Schau in dein Postfach und bestätige dein Abonnement."
+  },
+  "emailCaptureErrorTitle": {
+    "en": "Subscription unavailable",
+    "de": "Abonnement nicht verfügbar"
+  },
+  "emailCaptureError": {
+    "en": "Couldn't start the subscription. Please try again.",
+    "de": "Das Abonnement konnte nicht gestartet werden. Bitte versuche es noch einmal."
+  },
+  "emailCapturePrivacy": {
+    "en": "We store your email with your chosen sign only, never your birth data.",
+    "de": "Wir speichern nur deine E-Mail-Adresse und das gewählte Zeichen, niemals deine Geburtsdaten."
+  },
+  "emailCaptureHoneypot": {
+    "en": "Leave this field blank",
+    "de": "Dieses Feld bitte leer lassen"
+  },
+  "emailPendingTitle": {
+    "en": "Check your email.",
+    "de": "Schau in dein Postfach."
+  },
+  "emailPendingBody": {
+    "en": "Use the confirmation link we sent before your weekly forecast begins.",
+    "de": "Nutze den Bestätigungslink, den wir dir geschickt haben, damit dein Wochenhoroskop starten kann."
+  },
+  "emailConfirmSubject": {
+    "en": "Confirm your Zodiacs.org weekly forecast",
+    "de": "Bestätige dein Wochenhoroskop von Zodiacs.org"
+  },
+  "emailConfirmMessage": {
+    "en": "Confirm that you want the free Zodiacs.org weekly forecast:",
+    "de": "Bestätige, dass du das kostenlose Wochenhoroskop von Zodiacs.org erhalten möchtest:"
+  },
+  "emailConfirmIgnore": {
+    "en": "If you did not request this, ignore this email. Nothing will be subscribed.",
+    "de": "Falls du das nicht angefordert hast, ignoriere diese E-Mail einfach. Dann wird kein Abonnement abgeschlossen."
+  },
+  "emailConfirmTitle": {
+    "en": "One last check.",
+    "de": "Noch eine letzte Bestätigung."
+  },
+  "emailConfirmBody": {
+    "en": "Confirm this subscription to begin the free weekly forecast. Until then, no weekly subscription is active.",
+    "de": "Bestätige dieses Abonnement, damit dein kostenloses Wochenhoroskop beginnt. Bis dahin ist kein wöchentliches Abonnement aktiv."
+  },
+  "emailConfirmAction": {
+    "en": "Confirm subscription",
+    "de": "Abonnement bestätigen"
+  },
+  "emailConfirmedTitle": {
+    "en": "Subscription confirmed.",
+    "de": "Abonnement bestätigt."
+  },
+  "emailConfirmedBody": {
+    "en": "Your free weekly forecast is on. Every message includes an unsubscribe link.",
+    "de": "Dein kostenloses Wochenhoroskop ist aktiv. Jede Nachricht enthält einen Link zum Abbestellen."
+  },
+  "emailConfirmInvalidTitle": {
+    "en": "This link is not valid.",
+    "de": "Dieser Link ist ungültig."
+  },
+  "emailConfirmInvalidBody": {
+    "en": "The confirmation link is invalid or has expired. Return to Zodiacs.org to request another.",
+    "de": "Der Bestätigungslink ist ungültig oder abgelaufen. Geh zurück zu Zodiacs.org, um einen neuen anzufordern."
+  },
+  "emailReturnHome": {
+    "en": "Return to Zodiacs.org",
+    "de": "Zurück zu Zodiacs.org"
+  },
+  "trustWalletNotice": {
+    "en": "Zodiacs.org does not connect wallets, request signatures, or submit transactions. Public address lookups use an address you paste. Purchase links open independent services with their own terms and risks.",
+    "de": "Zodiacs.org verbindet keine Wallets, fordert keine Signaturen an und übermittelt keine Transaktionen. Für die Abfrage öffentlicher Adressen wird eine Adresse verwendet, die du einfügst. Kauflinks öffnen unabhängige Dienste mit eigenen Bedingungen und Risiken."
+  },
+  "trustGuideNotice": {
+    "en": "Guide sends the questions you type, recent Guide messages, and enabled public page or sky context to our cloud service. It does not automatically attach your saved birth chart or personal chart placements. Avoid entering private birth details in Guide.",
+    "de": "Guide sendet die Fragen, die du eingibst, die letzten Guide-Nachrichten und den aktivierten öffentlichen Kontext der Seite oder des Himmels an unseren Cloud-Dienst. Dein gespeichertes Geburtshoroskop und deine persönlichen Horoskopstellungen hängt Guide nicht automatisch an. Gib in Guide besser keine privaten Geburtsdaten ein."
+  }
+}

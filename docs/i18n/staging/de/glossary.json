@@ -1,0 +1,1138 @@
+{
+  "locale": "de",
+  "note": "Fill each target with the term readers in this language use, as an astrologer writing natively would. Leave none blank before any page is written.",
+  "status": "AI first and second draft, 2026-11-29. Not yet read by a native speaker; nothing here is published. See CHECKLIST.md.",
+  "conventions": {
+    "register": "Informal \"du\" throughout, as in the es, fr and it catalogs: du, dich, dir, dein in lower case; ihr, euch, euer for two or more people. Never \"Sie\". Buttons and form actions use the infinitive (Horoskop speichern); calls to action that speak to the reader use the du imperative (Berechne dein kostenloses Geburtshoroskop).",
+    "spelling": "Standard German as used in Germany (de-DE): ß after long vowels and diphthongs (außerdem, schließen, groß, weiß). See COPY-DECK.md for Austria and Switzerland.",
+    "signInProse": "In running prose decline the sign with its article: im Widder, im Löwen, in der Jungfrau, in den Zwillingen, in den Fischen.",
+    "signAfterFragment": "Where code appends the nominative sign name to a fixed fragment, the fragment ends in \"im Zeichen\" and the sign stays in the nominative: \"Mond im Zeichen Krebs\". Catalog keys readIn and moonIn use this.",
+    "signAsSubject": "When a sign name opens a sentence whose verb would have to agree with it, put \"Das Zeichen\" in front (Das Zeichen Fische gehört zu den Zwölf) or use \"es gibt\" (Fische gibt es auch als ...), so plural signs need no special case.",
+    "quotes": "„…“ (U+201E and U+201C); inner quotes ‚…‘.",
+    "numbers": "Decimal comma (0,5 Grad); thousands with a period or a narrow space (1.080 km); percent with a no-break space (70 %, DIN 5008); degrees without a space (3°, 15° 32′).",
+    "dates": "Day before month: 29. November 2026, 29.11.2026 in tables, weekday \"Sonntag, 29. November 2026\". Intl de-DE prints these.",
+    "times": "24-hour clock with \"Uhr\": 14:32 Uhr, 12 Uhr UTC. Never am or pm.",
+    "ellipsis": "One character (…), no space before it in UI states (Wird berechnet…).",
+    "gender": "Prefer neutral wording (die Person, wer, man). No gender star, colon or underscore. Pair forms only where a sentence needs a person noun."
+  },
+  "signs": {
+    "aries": {
+      "en": "Aries",
+      "target": "Widder",
+      "cases": {
+        "nominativ": "der Widder",
+        "genitiv": "des Widders",
+        "dativ": "dem Widder",
+        "akkusativ": "den Widder"
+      },
+      "gender": "maskulin",
+      "declension": "stark",
+      "inSign": "im Widder",
+      "imZeichen": "im Zeichen Widder",
+      "person": "ein Widder (Plural: die Widder)",
+      "compounds": [
+        "Widder-Mann",
+        "Widder-Frau",
+        "Widder-Geborene"
+      ],
+      "element": "Feuer",
+      "modality": "kardinal",
+      "searchForm": "sternzeichen widder",
+      "sternzeichenFirst": "recommended",
+      "ambiguity": "Also the everyday word for a ram."
+    },
+    "taurus": {
+      "en": "Taurus",
+      "target": "Stier",
+      "cases": {
+        "nominativ": "der Stier",
+        "genitiv": "des Stiers (auch: des Stieres)",
+        "dativ": "dem Stier",
+        "akkusativ": "den Stier"
+      },
+      "gender": "maskulin",
+      "declension": "stark",
+      "inSign": "im Stier",
+      "imZeichen": "im Zeichen Stier",
+      "person": "ein Stier (Plural: die Stiere)",
+      "compounds": [
+        "Stier-Mann",
+        "Stier-Frau",
+        "Stier-Geborene"
+      ],
+      "element": "Erde",
+      "modality": "fix",
+      "searchForm": "sternzeichen stier",
+      "sternzeichenFirst": "recommended",
+      "ambiguity": "Also the everyday word for a bull."
+    },
+    "gemini": {
+      "en": "Gemini",
+      "target": "Zwillinge",
+      "cases": {
+        "nominativ": "die Zwillinge",
+        "genitiv": "der Zwillinge",
+        "dativ": "den Zwillingen",
+        "akkusativ": "die Zwillinge"
+      },
+      "gender": "Plural",
+      "declension": "Plural",
+      "inSign": "in den Zwillingen",
+      "imZeichen": "im Zeichen Zwillinge",
+      "person": "ein Zwilling (Singular), die Zwillinge (Plural)",
+      "compounds": [
+        "Zwillinge-Mann",
+        "Zwillinge-Frau",
+        "Zwillinge-Geborene"
+      ],
+      "element": "Luft",
+      "modality": "veränderlich",
+      "searchForm": "sternzeichen zwillinge",
+      "sternzeichenFirst": "recommended",
+      "ambiguity": "Also the everyday word for twins. The sign takes plural agreement (die Zwillinge sind ein Luftzeichen); with \"das Zeichen\" in front it takes the singular (das Zeichen Zwillinge ist)."
+    },
+    "cancer": {
+      "en": "Cancer",
+      "target": "Krebs",
+      "cases": {
+        "nominativ": "der Krebs",
+        "genitiv": "des Krebses",
+        "dativ": "dem Krebs",
+        "akkusativ": "den Krebs"
+      },
+      "gender": "maskulin",
+      "declension": "stark",
+      "inSign": "im Krebs",
+      "imZeichen": "im Zeichen Krebs",
+      "person": "ein Krebs (Plural: die Krebse)",
+      "compounds": [
+        "Krebs-Mann",
+        "Krebs-Frau",
+        "Krebs-Geborene"
+      ],
+      "element": "Wasser",
+      "modality": "kardinal",
+      "searchForm": "sternzeichen krebs",
+      "sternzeichenFirst": "required",
+      "ambiguity": "Also the disease (cancer) and the animal (crab). Titles, headings, meta descriptions, link text and the first mention on a page always say \"Sternzeichen Krebs\". Never place it next to health vocabulary, never make wordplay with it, and never use the bare word in a heading."
+    },
+    "leo": {
+      "en": "Leo",
+      "target": "Löwe",
+      "cases": {
+        "nominativ": "der Löwe",
+        "genitiv": "des Löwen",
+        "dativ": "dem Löwen",
+        "akkusativ": "den Löwen"
+      },
+      "gender": "maskulin",
+      "declension": "schwach (n-Deklination)",
+      "inSign": "im Löwen",
+      "imZeichen": "im Zeichen Löwe",
+      "person": "ein Löwe (Plural: die Löwen)",
+      "compounds": [
+        "Löwe-Mann",
+        "Löwe-Frau",
+        "Löwe-Geborene"
+      ],
+      "element": "Feuer",
+      "modality": "fix",
+      "searchForm": "sternzeichen löwe",
+      "sternzeichenFirst": "recommended",
+      "ambiguity": "Also the everyday word for a lion. Weak noun: never \"im Löwe\" or \"den Löwe\". The compounds keep the sign name (Löwe-Frau), not the animal compound (Löwenmutter)."
+    },
+    "virgo": {
+      "en": "Virgo",
+      "target": "Jungfrau",
+      "cases": {
+        "nominativ": "die Jungfrau",
+        "genitiv": "der Jungfrau",
+        "dativ": "der Jungfrau",
+        "akkusativ": "die Jungfrau"
+      },
+      "gender": "feminin",
+      "declension": "feminin",
+      "inSign": "in der Jungfrau",
+      "imZeichen": "im Zeichen Jungfrau",
+      "person": "eine Jungfrau (für Männer: ein Jungfrau-Mann)",
+      "compounds": [
+        "Jungfrau-Mann",
+        "Jungfrau-Frau",
+        "Jungfrau-Geborene"
+      ],
+      "element": "Erde",
+      "modality": "veränderlich",
+      "searchForm": "sternzeichen jungfrau",
+      "sternzeichenFirst": "required",
+      "ambiguity": "Also the everyday word for a virgin, and a Swiss mountain. Always \"Sternzeichen Jungfrau\" in titles, headings, meta descriptions, link text and the first mention. No wordplay, nothing that touches sexuality, and never in anything about a minor."
+    },
+    "libra": {
+      "en": "Libra",
+      "target": "Waage",
+      "cases": {
+        "nominativ": "die Waage",
+        "genitiv": "der Waage",
+        "dativ": "der Waage",
+        "akkusativ": "die Waage"
+      },
+      "gender": "feminin",
+      "declension": "feminin",
+      "inSign": "in der Waage",
+      "imZeichen": "im Zeichen Waage",
+      "person": "eine Waage (für Männer: ein Waage-Mann)",
+      "compounds": [
+        "Waage-Mann",
+        "Waage-Frau",
+        "Waage-Geborene"
+      ],
+      "element": "Luft",
+      "modality": "kardinal",
+      "searchForm": "sternzeichen waage",
+      "sternzeichenFirst": "required",
+      "ambiguity": "Also the everyday word for a weighing scale (kitchen, bathroom). Always \"Sternzeichen Waage\" in titles, headings, meta descriptions, link text and the first mention. Keep it away from body weight and diet, and avoid puns on \"sich die Waage halten\"."
+    },
+    "scorpio": {
+      "en": "Scorpio",
+      "target": "Skorpion",
+      "cases": {
+        "nominativ": "der Skorpion",
+        "genitiv": "des Skorpions",
+        "dativ": "dem Skorpion",
+        "akkusativ": "den Skorpion"
+      },
+      "gender": "maskulin",
+      "declension": "stark",
+      "inSign": "im Skorpion",
+      "imZeichen": "im Zeichen Skorpion",
+      "person": "ein Skorpion (Plural: die Skorpione)",
+      "compounds": [
+        "Skorpion-Mann",
+        "Skorpion-Frau",
+        "Skorpion-Geborene"
+      ],
+      "element": "Wasser",
+      "modality": "fix",
+      "searchForm": "sternzeichen skorpion",
+      "sternzeichenFirst": "recommended",
+      "ambiguity": "Also the animal."
+    },
+    "sagittarius": {
+      "en": "Sagittarius",
+      "target": "Schütze",
+      "cases": {
+        "nominativ": "der Schütze",
+        "genitiv": "des Schützen",
+        "dativ": "dem Schützen",
+        "akkusativ": "den Schützen"
+      },
+      "gender": "maskulin",
+      "declension": "schwach (n-Deklination)",
+      "inSign": "im Schützen",
+      "imZeichen": "im Zeichen Schütze",
+      "person": "ein Schütze (Plural: die Schützen)",
+      "compounds": [
+        "Schütze-Mann",
+        "Schütze-Frau",
+        "Schütze-Geborene"
+      ],
+      "element": "Feuer",
+      "modality": "veränderlich",
+      "searchForm": "sternzeichen schütze",
+      "sternzeichenFirst": "recommended",
+      "ambiguity": "Also a marksman or a goal scorer (Torschütze). Weak noun: never \"im Schütze\". Keep it away from weapons imagery."
+    },
+    "capricorn": {
+      "en": "Capricorn",
+      "target": "Steinbock",
+      "cases": {
+        "nominativ": "der Steinbock",
+        "genitiv": "des Steinbocks (auch: des Steinbockes)",
+        "dativ": "dem Steinbock",
+        "akkusativ": "den Steinbock"
+      },
+      "gender": "maskulin",
+      "declension": "stark",
+      "inSign": "im Steinbock",
+      "imZeichen": "im Zeichen Steinbock",
+      "person": "ein Steinbock (Plural: die Steinböcke)",
+      "compounds": [
+        "Steinbock-Mann",
+        "Steinbock-Frau",
+        "Steinbock-Geborene"
+      ],
+      "element": "Erde",
+      "modality": "kardinal",
+      "searchForm": "sternzeichen steinbock",
+      "sternzeichenFirst": "recommended",
+      "ambiguity": "Also the Alpine ibex."
+    },
+    "aquarius": {
+      "en": "Aquarius",
+      "target": "Wassermann",
+      "cases": {
+        "nominativ": "der Wassermann",
+        "genitiv": "des Wassermanns",
+        "dativ": "dem Wassermann",
+        "akkusativ": "den Wassermann"
+      },
+      "gender": "maskulin",
+      "declension": "stark",
+      "inSign": "im Wassermann",
+      "imZeichen": "im Zeichen Wassermann",
+      "person": "ein Wassermann (Plural: die Wassermänner); for a woman: eine Wassermann-Frau",
+      "compounds": [
+        "Wassermann-Mann",
+        "Wassermann-Frau",
+        "Wassermann-Geborene"
+      ],
+      "element": "Luft",
+      "modality": "fix",
+      "searchForm": "sternzeichen wassermann",
+      "sternzeichenFirst": "recommended",
+      "ambiguity": "Also a water spirit in folklore and a common surname."
+    },
+    "pisces": {
+      "en": "Pisces",
+      "target": "Fische",
+      "cases": {
+        "nominativ": "die Fische",
+        "genitiv": "der Fische",
+        "dativ": "den Fischen",
+        "akkusativ": "die Fische"
+      },
+      "gender": "Plural",
+      "declension": "Plural",
+      "inSign": "in den Fischen",
+      "imZeichen": "im Zeichen Fische",
+      "person": "ein Fisch (Singular), die Fische (Plural)",
+      "compounds": [
+        "Fische-Mann",
+        "Fische-Frau",
+        "Fische-Geborene"
+      ],
+      "element": "Wasser",
+      "modality": "veränderlich",
+      "searchForm": "sternzeichen fische",
+      "sternzeichenFirst": "recommended",
+      "ambiguity": "Also the everyday word for fish. Plural agreement as for Zwillinge (die Fische sind ein Wasserzeichen; das Zeichen Fische ist)."
+    }
+  },
+  "planets": {
+    "Sun": "Sonne",
+    "Moon": "Mond",
+    "Mercury": "Merkur",
+    "Venus": "Venus",
+    "Mars": "Mars",
+    "Jupiter": "Jupiter",
+    "Saturn": "Saturn",
+    "Uranus": "Uranus",
+    "Neptune": "Neptun",
+    "Pluto": "Pluto",
+    "North Node": "Aufsteigender Mondknoten",
+    "South Node": "Absteigender Mondknoten"
+  },
+  "planetDetails": {
+    "Sun": {
+      "article": "die Sonne",
+      "genitiv": "der Sonne",
+      "note": "Takes the article in prose: die Sonne steht im Löwen. Compounds take -n: Sonnenzeichen, Sonnenhäuser."
+    },
+    "Moon": {
+      "article": "der Mond",
+      "genitiv": "des Mondes",
+      "note": "Takes the article in prose: der Mond steht in den Fischen."
+    },
+    "Mercury": {
+      "article": "der Merkur",
+      "genitiv": "des Merkurs",
+      "note": "Usually without article in astrological prose: Merkur steht im Widder, Merkur ist rückläufig."
+    },
+    "Venus": {
+      "article": "die Venus",
+      "genitiv": "der Venus",
+      "note": "Feminine: die Venus, ihre Stellung."
+    },
+    "Mars": {
+      "article": "der Mars",
+      "genitiv": "des Mars",
+      "note": "Genitive without -s: die Stellung des Mars."
+    },
+    "Jupiter": {
+      "article": "der Jupiter",
+      "genitiv": "des Jupiters",
+      "note": "Usually without article in prose."
+    },
+    "Saturn": {
+      "article": "der Saturn",
+      "genitiv": "des Saturns",
+      "note": "Usually without article in prose. Saturn return: Saturnwiederkehr."
+    },
+    "Uranus": {
+      "article": "der Uranus",
+      "genitiv": "des Uranus",
+      "note": "Genitive without -s."
+    },
+    "Neptune": {
+      "article": "der Neptun",
+      "genitiv": "des Neptuns",
+      "note": "Never \"Neptune\" in German copy."
+    },
+    "Pluto": {
+      "article": "der Pluto",
+      "genitiv": "des Plutos",
+      "note": "A planet in astrological copy; astronomy calls it a dwarf planet (Zwergplanet). Say so only where the page is about astronomy."
+    },
+    "North Node": {
+      "article": "der aufsteigende Mondknoten",
+      "genitiv": "des aufsteigenden Mondknotens",
+      "note": "Short form: Nordknoten. Traditional: Drachenkopf (only in history notes)."
+    },
+    "South Node": {
+      "article": "der absteigende Mondknoten",
+      "genitiv": "des absteigenden Mondknotens",
+      "note": "Short form: Südknoten. Traditional: Drachenschwanz (only in history notes)."
+    }
+  },
+  "aspects": {
+    "conjunction": "Konjunktion",
+    "sextile": "Sextil",
+    "square": "Quadrat",
+    "trine": "Trigon",
+    "opposition": "Opposition"
+  },
+  "aspectDetails": {
+    "conjunction": {
+      "article": "die Konjunktion",
+      "angle": "0°",
+      "phrase": "steht in Konjunktion zu",
+      "shorthand": "Mars Konjunktion Venus"
+    },
+    "sextile": {
+      "article": "das Sextil",
+      "angle": "60°",
+      "phrase": "bildet ein Sextil zu",
+      "shorthand": "Mond Sextil Saturn"
+    },
+    "square": {
+      "article": "das Quadrat",
+      "angle": "90°",
+      "phrase": "steht im Quadrat zu",
+      "shorthand": "Saturn Quadrat Sonne"
+    },
+    "trine": {
+      "article": "das Trigon",
+      "angle": "120°",
+      "phrase": "bildet ein Trigon zu",
+      "shorthand": "Jupiter Trigon Mond"
+    },
+    "opposition": {
+      "article": "die Opposition",
+      "angle": "180°",
+      "phrase": "steht in Opposition zu",
+      "shorthand": "Sonne Opposition Mond"
+    }
+  },
+  "moonPhases": {
+    "New Moon": "Neumond",
+    "Waxing Crescent": "Zunehmende Sichel",
+    "First Quarter": "Erstes Viertel",
+    "Waxing Gibbous": "Zunehmender Dreiviertelmond",
+    "Full Moon": "Vollmond",
+    "Waning Gibbous": "Abnehmender Dreiviertelmond",
+    "Last Quarter": "Letztes Viertel",
+    "Waning Crescent": "Abnehmende Sichel"
+  },
+  "moonPhaseDetails": {
+    "New Moon": {
+      "inProse": "der Neumond"
+    },
+    "Waxing Crescent": {
+      "inProse": "die zunehmende Sichel",
+      "alsoCalled": "zunehmender Sichelmond"
+    },
+    "First Quarter": {
+      "inProse": "das erste Viertel",
+      "alsoCalled": "zunehmender Halbmond"
+    },
+    "Waxing Gibbous": {
+      "inProse": "der zunehmende Dreiviertelmond",
+      "alsoCalled": "zunehmender Mond, mehr als halb beleuchtet"
+    },
+    "Full Moon": {
+      "inProse": "der Vollmond"
+    },
+    "Waning Gibbous": {
+      "inProse": "der abnehmende Dreiviertelmond",
+      "alsoCalled": "abnehmender Mond, mehr als halb beleuchtet"
+    },
+    "Last Quarter": {
+      "inProse": "das letzte Viertel",
+      "alsoCalled": "abnehmender Halbmond"
+    },
+    "Waning Crescent": {
+      "inProse": "die abnehmende Sichel",
+      "alsoCalled": "abnehmender Sichelmond"
+    }
+  },
+  "houses": {
+    "1": {
+      "ordinal": "erstes Haus",
+      "short": "1. Haus",
+      "theme": "Auftreten, Neuanfänge und die Art, wie du wirkst"
+    },
+    "2": {
+      "ordinal": "zweites Haus",
+      "short": "2. Haus",
+      "theme": "Werte, Besitz und das, was dir Sicherheit gibt"
+    },
+    "3": {
+      "ordinal": "drittes Haus",
+      "short": "3. Haus",
+      "theme": "Austausch, Nachrichten und dein nahes Umfeld"
+    },
+    "4": {
+      "ordinal": "viertes Haus",
+      "short": "4. Haus",
+      "theme": "Zuhause, Familie und Wurzeln"
+    },
+    "5": {
+      "ordinal": "fünftes Haus",
+      "short": "5. Haus",
+      "theme": "Freude, Liebe und das, was du aus Lust erschaffst"
+    },
+    "6": {
+      "ordinal": "sechstes Haus",
+      "short": "6. Haus",
+      "theme": "Alltag, Arbeit und Routinen"
+    },
+    "7": {
+      "ordinal": "siebtes Haus",
+      "short": "7. Haus",
+      "theme": "Partnerschaft und Vereinbarungen auf Augenhöhe"
+    },
+    "8": {
+      "ordinal": "achtes Haus",
+      "short": "8. Haus",
+      "theme": "gemeinsames Geld, Schulden und tiefes Vertrauen"
+    },
+    "9": {
+      "ordinal": "neuntes Haus",
+      "short": "9. Haus",
+      "theme": "Reisen, Studium und Überzeugungen"
+    },
+    "10": {
+      "ordinal": "zehntes Haus",
+      "short": "10. Haus",
+      "theme": "Beruf, Ansehen und das, was andere von dir sehen"
+    },
+    "11": {
+      "ordinal": "elftes Haus",
+      "short": "11. Haus",
+      "theme": "Freundschaften, Gruppen und Zukunftspläne"
+    },
+    "12": {
+      "ordinal": "zwölftes Haus",
+      "short": "12. Haus",
+      "theme": "Rückzug, Ruhe und das, was im Stillen wirkt"
+    }
+  },
+  "terms": {
+    "birth chart": "Geburtshoroskop",
+    "rising sign": "Aszendent",
+    "Sun sign": "Sonnenzeichen",
+    "house": "Haus",
+    "retrograde": "rückläufig",
+    "eclipse": "Finsternis",
+    "compatibility": "Kompatibilität",
+    "horoscope": "Horoskop",
+    "Reading confidence NN%": "Deutungssicherheit NN %"
+  },
+  "termNotes": {
+    "Reading confidence NN%": "Proposal; the wording of the label is claim wording and needs Dias's yes. The space before % is a no-break space (U+00A0). The note that explains it: \"Die Deutungssicherheit gibt an, wie viele Geburtsdaten die Deutung nutzt: 40 % nur mit dem Sonnenzeichen, 55 % nur mit dem Datum, 70 % mit Datum, Uhrzeit und Ort. Sie ist nicht die Wahrscheinlichkeit, dass etwas eintritt.\"",
+    "compatibility": "Tool label. For two charts compared in detail, Horoskopvergleich; the search form for sign pairs is \"{a} und {b}\", with the variant \"{a} und {b} liebe\".",
+    "horoscope": "Both the chart and the forecast in German. Forecasts are named by period: Tageshoroskop, Wochenhoroskop, Monatshoroskop, Jahreshoroskop."
+  },
+  "additionalTerms": {
+    "chart": {
+      "target": "Horoskop",
+      "note": "The chart itself, as German astrology says it (Horoskop berechnen). Use Geburtshoroskop wherever a forecast could be meant."
+    },
+    "natal (prefix)": {
+      "target": "Radix",
+      "note": "Compact and technical: Radix-Mond, Radixpunkt. In running text prefer \"im Geburtshoroskop\"."
+    },
+    "Moon sign": {
+      "target": "Mondzeichen",
+      "note": "Search form: mondzeichen berechnen."
+    },
+    "zodiac sign": {
+      "target": "Sternzeichen",
+      "note": "Everyday word; Tierkreiszeichen is the formal one."
+    },
+    "zodiac": {
+      "target": "Tierkreis",
+      "note": "Zodiak exists but reads dated."
+    },
+    "the big three": {
+      "target": "die großen Drei",
+      "note": "Sonne, Mond und Aszendent."
+    },
+    "Ascendant": {
+      "target": "Aszendent (AC)",
+      "note": "Weak noun: den Aszendenten, des Aszendenten."
+    },
+    "Descendant": {
+      "target": "Deszendent (DC)",
+      "note": "Weak noun: den Deszendenten."
+    },
+    "Midheaven": {
+      "target": "Himmelsmitte (MC, Medium Coeli)",
+      "note": "das MC."
+    },
+    "IC": {
+      "target": "IC (Imum Coeli, Himmelstiefe)",
+      "note": "das IC."
+    },
+    "angles": {
+      "target": "Achsen",
+      "note": "AC, DC, MC und IC."
+    },
+    "chart ruler": {
+      "target": "Horoskopherrscher",
+      "note": "Also: Herrscher des Aszendenten."
+    },
+    "ruler": {
+      "target": "Herrscher",
+      "note": "Ein Zeichen wird von einem Planeten beherrscht."
+    },
+    "house system": {
+      "target": "Häusersystem"
+    },
+    "whole sign houses": {
+      "target": "Ganzzeichen-Häuser",
+      "note": "Label: Ganzzeichen."
+    },
+    "Placidus houses": {
+      "target": "Placidus-Häuser"
+    },
+    "cusp": {
+      "target": "Häuserspitze",
+      "note": "For a birthday between two signs: Zeichengrenze or Übergang zwischen zwei Zeichen, never \"Cusp\"."
+    },
+    "aspect": {
+      "target": "Aspekt"
+    },
+    "orb": {
+      "target": "Orbis",
+      "note": "Plural: Orben. Degrees without a space: 3°."
+    },
+    "applying": {
+      "target": "sich bildend",
+      "note": "Technical alternative: applikativ."
+    },
+    "separating": {
+      "target": "sich lösend",
+      "note": "Technical alternative: separativ."
+    },
+    "transit": {
+      "target": "Transit",
+      "note": "Plural: Transite. Transit-Mond, Transit-Saturn."
+    },
+    "direct": {
+      "target": "direktläufig",
+      "note": "Merkur wird direktläufig."
+    },
+    "station": {
+      "target": "Stillstand",
+      "note": "stationär werden."
+    },
+    "ingress": {
+      "target": "Zeichenwechsel",
+      "note": "Technical: Ingress. \"Mars wechselt in den Stier\"."
+    },
+    "retrograde (noun)": {
+      "target": "Rückläufigkeit",
+      "note": "Merkur rückläufig is the everyday phrase. Retrogrades, as a page: Rückläufige Planeten."
+    },
+    "solar eclipse": {
+      "target": "Sonnenfinsternis"
+    },
+    "lunar eclipse": {
+      "target": "Mondfinsternis"
+    },
+    "Saturn return": {
+      "target": "Saturnwiederkehr",
+      "note": "Many readers search for the loanword \"Saturn-Return\"; a page may say once \"auch Saturn-Return genannt\". Ordinals are feminine: erste, zweite, dritte Wiederkehr."
+    },
+    "solar return": {
+      "target": "Solarhoroskop",
+      "note": "Also: Sonnenwiederkehr. Never \"Sonne-Wiederkehr\"."
+    },
+    "lunar return": {
+      "target": "Lunarhoroskop",
+      "note": "Also: Mondwiederkehr."
+    },
+    "return chart": {
+      "target": "Wiederkehrhoroskop"
+    },
+    "synastry": {
+      "target": "Horoskopvergleich",
+      "note": "Technical: Synastrie. The tool label is Kompatibilität."
+    },
+    "composite": {
+      "target": "Composit-Horoskop"
+    },
+    "progression": {
+      "target": "Progression",
+      "note": "Sekundärprogression."
+    },
+    "decan": {
+      "target": "Dekade",
+      "note": "Also: Dekan. Pick one per page; Dekade is the more common."
+    },
+    "element": {
+      "target": "Element",
+      "note": "Feuer, Erde, Luft, Wasser; Feuerzeichen, Erdzeichen, Luftzeichen, Wasserzeichen."
+    },
+    "modality": {
+      "target": "Qualität",
+      "note": "kardinal, fix, veränderlich."
+    },
+    "domicile": {
+      "target": "Domizil"
+    },
+    "exaltation": {
+      "target": "Erhöhung",
+      "note": "Technical: Exaltation."
+    },
+    "detriment": {
+      "target": "Exil"
+    },
+    "fall": {
+      "target": "Fall"
+    },
+    "dignity": {
+      "target": "Würde",
+      "note": "Essential dignity: essentielle Würde."
+    },
+    "tropical zodiac": {
+      "target": "tropischer Tierkreis",
+      "note": "The site computes the tropical zodiac."
+    },
+    "sidereal zodiac": {
+      "target": "siderischer Tierkreis"
+    },
+    "reading (interpretation)": {
+      "target": "Deutung",
+      "note": "Plural: Deutungen. Never \"Reading\"."
+    },
+    "daily horoscope": {
+      "target": "Tageshoroskop",
+      "note": "Search form: horoskop {zeichen} heute."
+    },
+    "weekly horoscope": {
+      "target": "Wochenhoroskop",
+      "note": "Search form: wochenhoroskop {zeichen}."
+    },
+    "monthly horoscope": {
+      "target": "Monatshoroskop",
+      "note": "Search form: monatshoroskop {zeichen}."
+    },
+    "yearly horoscope": {
+      "target": "Jahreshoroskop",
+      "note": "Add the variant \"horoskop {zeichen} 2027\" when measuring."
+    },
+    "year ahead": {
+      "target": "Jahresausblick",
+      "note": "Das kommende Jahr."
+    },
+    "due date": {
+      "target": "Geburtstermin",
+      "note": "Also: errechneter Termin."
+    },
+    "birth details": {
+      "target": "Geburtsdaten",
+      "note": "Date, time and place together."
+    },
+    "birth time": {
+      "target": "Geburtszeit"
+    },
+    "birthplace": {
+      "target": "Geburtsort"
+    },
+    "universal time": {
+      "target": "Weltzeit (UTC)",
+      "note": "UTC stays UTC. \"12 Uhr UTC\"."
+    },
+    "local mean time": {
+      "target": "mittlere Ortszeit"
+    },
+    "daylight saving time change": {
+      "target": "Zeitumstellung",
+      "note": "Clocks go forward: die Uhren werden vorgestellt; back: zurückgestellt."
+    },
+    "calculation receipt": {
+      "target": "Rechenbeleg"
+    },
+    "engine": {
+      "target": "Rechenkern",
+      "note": "The package keeps its name @zodiacs/engine."
+    },
+    "saved charts": {
+      "target": "Gespeicherte Horoskope",
+      "note": "Open question for the native reader: Gespeicherte Geburtshoroskope is longer and never mistaken for forecasts."
+    },
+    "sync": {
+      "target": "Synchronisierung",
+      "note": "Verb: synchronisieren."
+    },
+    "sign in / sign out": {
+      "target": "anmelden / abmelden",
+      "note": "Anmeldelink."
+    },
+    "unsubscribe": {
+      "target": "abbestellen",
+      "note": "Jederzeit abbestellbar."
+    },
+    "email": {
+      "target": "E-Mail",
+      "note": "die E-Mail; E-Mail-Adresse."
+    },
+    "tools (navigation)": {
+      "target": "Werkzeuge",
+      "note": "Rechner for a single calculator: Aszendent-Rechner."
+    },
+    "Chinese zodiac": {
+      "target": "chinesisches Tierkreiszeichen",
+      "note": "A separate tradition from Western astrology."
+    },
+    "numerology": {
+      "target": "Numerologie",
+      "note": "Separate tradition; every answer says it is not astrology and carries no Deutungssicherheit label."
+    },
+    "tarot": {
+      "target": "Tarot",
+      "note": "Separate tradition; same rule as numerology."
+    }
+  },
+  "brandLocked": {
+    "Zodiacs.org": "Never translated, never declined: \"von Zodiacs.org\", \"bei Zodiacs.org\".",
+    "Astrofolio": "The wing's navigation label in every locale (navCollect).",
+    "Registry": "Footer column heading only (footerRegistry). In running text the wing is \"das Register\".",
+    "Zodiac": "The name of a single record in the wing: \"einen Zodiac\". Not the German word for the zodiac (Tierkreis).",
+    "Guide": "The assistant's name. Repeat the name instead of a pronoun.",
+    "Fomo": "Independent service, wing only.",
+    "Jupiter": "When it names the independent service, write \"den unabhängigen Dienst Jupiter\" so it is never read as the planet.",
+    "SDK": "Unchanged.",
+    "Widgets": "German loanword (Duden).",
+    "GeoNames": "With its licence \"CC BY 4.0\".",
+    "SIL OFL 1.1": "Font licence name.",
+    "UTC": "Unchanged.",
+    "Placidus": "House system name."
+  },
+  "englishSeam": {
+    "suffix": " (derzeit nur auf Englisch)",
+    "aria": "Inhalt derzeit nur auf Englisch",
+    "badge": "EN",
+    "compact": " (auf Englisch)",
+    "useCompactFor": "Short labels whose destination is English, as es, fr, it and pt do for \"birthday\": birthday, and the Astrofolio navigation description.",
+    "never": [
+      "bald",
+      "demnächst",
+      "in Kürze",
+      "folgt",
+      "kommt bald",
+      "coming soon",
+      "any date or month"
+    ],
+    "note": "States the present fact and promises nothing. \"vorerst\" was considered and set aside because it hints that a German version will follow."
+  },
+  "navigation": {
+    "status": "Proposals for SiteNav.astro strings that live outside the catalog. The Astrofolio description is owner-approved copy in every locale and needs Dias's yes plus an exact entry in isAstrofolioNavigationDescription before it ships.",
+    "astrofolioDescription": "Offizielle Sammlung der Zodiac-Token (auf Englisch)",
+    "developers": "Entwickler",
+    "developersNote": "The established German label for a developer section. A gender colon or star is not used.",
+    "todayDescription": "Der Himmel heute, Zeichen für Zeichen",
+    "horoscopeDescription": "Tägliche Deutungen für dein Sternzeichen",
+    "savedDescription": "Dein Geburtshoroskop und die Menschen, die du hinzugefügt hast",
+    "search": "Website durchsuchen",
+    "openMenu": "Menü öffnen",
+    "closeMenu": "Menü schließen",
+    "languageName": "Deutsch"
+  },
+  "bannedTerms": {
+    "note": "Proposed for R0, written for German compounds and umlauts: \\b in JavaScript treats ä, ö, ü and ß as non-word characters, so every pattern uses \\p{L} lookarounds instead. The test vectors were run against these exact sources on 2026-11-29: every mustMatch matches and no mustNotMatch does. Run over this folder's catalog, the patterns flag only trustFreeAnswer and trustGamesIndependent (owner-approved trust copy, which needs its SHA-256 added to OWNER_TRUST_COPY_HASHES once Dias approves the German text) and, under the copy rules only, the wing disclaimer footerCollectNote, which the copy rules never read.",
+    "copyRules": {
+      "file": "src/lib/locale-expansion/copy-rules.ts",
+      "target": "BANNED.de",
+      "flags": "iu",
+      "source": "(?<![\\p{L}\\p{N}_])(?:\\p{L}*invest\\p{L}*|(?:geld|kapital|finanz)anlage\\p{L}*|anlage(?:berat|tipp|empfehl|strateg)\\p{L}*|finanz(?:berat|tipp)\\p{L}*|rendite\\p{L}*|\\p{L}*aktie(?:n\\p{L}*)?|\\p{L}*(?<!geld)börs\\p{L}*|wette|wetten|wettet|wettest|gewettet|wett(?:büro|quote|schein|anbieter|tipp|einsatz|gewinn)\\p{L}*|\\p{L}*(?:sport|fußball|pferde|online|live)wett\\p{L}*|buchmacher\\p{L}*|glücksspiel\\p{L}*|lott(?:o|erie)\\p{L}*|tippschein\\p{L}*|rubbellos\\p{L}*|[ck]asino\\p{L}*|jackpot\\p{L}*|garant\\p{L}*|gewährleist\\p{L}*|krypto(?!gra(?:f|ph))\\p{L}*|token\\p{L}*|markt\\p{L}*|märkte\\p{L}*|\\p{L}+(?:markt|märkte)\\p{L}*|diagnos\\p{L}*|\\p{L}*krankheit\\p{L}*|\\p{L}*erkrank\\p{L}*|heil(?:en|st|t|te|test|ten|tet)|geheilt\\p{L}*|\\p{L}*heil(?:ung|mittel|kraft|versprechen|wirkung|praktiker)\\p{L}*|therap(?:ie|ien|eut)\\p{L}*)(?![\\p{L}\\p{N}_])",
+      "covers": "Investing and financial advice, betting, lotteries and gambling, guarantees, crypto, tokens, markets and exchanges, diagnoses, diseases, healing and therapy claims.",
+      "mustMatch": [
+        "investieren",
+        "Investition",
+        "Fehlinvestition",
+        "Geldanlage",
+        "Anlageberatung",
+        "Finanzberatung",
+        "Rendite",
+        "Aktie",
+        "Aktienkurs",
+        "Technologieaktien",
+        "Börse",
+        "börsennotiert",
+        "Kryptobörse",
+        "Wette",
+        "wetten",
+        "Sportwetten",
+        "Wettquote",
+        "Buchmacher",
+        "Glücksspiel",
+        "Lotto",
+        "Lottozahlen",
+        "Lotterie",
+        "Tippschein",
+        "Rubbellos",
+        "Casino",
+        "Kasino",
+        "Jackpot",
+        "Garantie",
+        "garantiert",
+        "gewährleisten",
+        "Krypto",
+        "Kryptowährung",
+        "Token",
+        "Tokens",
+        "Tokenverkauf",
+        "Markt",
+        "Märkte",
+        "Aktienmarkt",
+        "Arbeitsmarkt",
+        "Marktwert",
+        "Diagnose",
+        "diagnostizieren",
+        "Krankheit",
+        "Herzkrankheit",
+        "Erkrankung",
+        "erkranken",
+        "heilen",
+        "heilt",
+        "geheilt",
+        "Heilung",
+        "Selbstheilung",
+        "Heilmittel",
+        "Heilpraktiker",
+        "Therapie",
+        "therapeutisch"
+      ],
+      "mustNotMatch": [
+        "Wetter",
+        "Wetterlage",
+        "Wettbewerb",
+        "Wettkampf",
+        "wettmachen",
+        "wetteifern",
+        "aktiv",
+        "Aktivität",
+        "Reaktion",
+        "Transaktion",
+        "Redaktion",
+        "bemerkt",
+        "markant",
+        "markiert",
+        "Mark",
+        "Kryptografie",
+        "Kryptographie",
+        "kryptisch",
+        "heilig",
+        "Heiligabend",
+        "heilsam",
+        "Abteilung",
+        "Mitteilung",
+        "Verteilung",
+        "Geldbörse",
+        "Geldbörsen",
+        "Garten",
+        "Gewähr",
+        "Horoskop",
+        "Geburtshoroskop",
+        "Sternzeichen",
+        "Krebs",
+        "Jungfrau",
+        "Waage",
+        "Wassermann",
+        "Geld",
+        "Gehalt",
+        "Rechnungen",
+        "gemeinsames Geld"
+      ]
+    },
+    "englishLeftover": {
+      "file": "src/lib/locale-expansion/copy-rules.ts",
+      "target": "ENGLISH_LEFTOVER for de (case-insensitive, because German capitalizes nouns)",
+      "flags": "iu",
+      "source": "(?:^|[\\s(„])(?:the|and|your|with|this|that|horoscope|week|month|today|tomorrow|chart|charts|reading|readings|rising|retrograde|return|weekly|monthly|daily|sign|signs)(?=[\\s,.;:)!?“]|$)",
+      "mustMatch": [
+        "Dein Chart",
+        "Das Reading",
+        "Rising im Löwen",
+        "Merkur Retrograde",
+        "Saturn Return",
+        "the week"
+      ],
+      "mustNotMatch": [
+        "Dein Horoskop",
+        "Die Woche",
+        "Heute",
+        "Saturnwiederkehr",
+        "Guide",
+        "Astrofolio",
+        "Zodiacs.org",
+        "Widgets"
+      ]
+    },
+    "consumerBoundary": {
+      "file": "scripts/consumer-boundary-lib.mjs",
+      "scope": "German sources only (for example src/lib/i18n/ui/de.ts, src/strings/*.de.mjs, src/lib/locale-expansion/*/de.ts, src/locale-pages/de/). The compound patterns would misfire on shared data: src/data/people.json carries \"MarkTwain\", which a case-insensitive markt pattern matches. The existing language-neutral VOCABULARY rules keep running on every file, so \"Token\" is caught everywhere already.",
+      "rules": [
+        {
+          "rule": "German token, market or crypto vocabulary",
+          "flags": "iu",
+          "source": "(?<![\\p{L}\\p{N}_])(?:token\\p{L}*|markt\\p{L}*|märkte\\p{L}*|\\p{L}+(?:markt|märkte)\\p{L}*|krypto(?!gra(?:f|ph))\\p{L}*)(?![\\p{L}\\p{N}_])",
+          "mustMatch": [
+            "Token",
+            "Tokensammlung",
+            "Markt",
+            "Märkte",
+            "Kryptomarkt",
+            "Kryptowährungen",
+            "Krypto"
+          ],
+          "mustNotMatch": [
+            "bemerkt",
+            "markant",
+            "Kryptografie",
+            "kryptisch",
+            "Mark"
+          ]
+        },
+        {
+          "rule": "German chain or exchange vocabulary",
+          "flags": "iu",
+          "source": "(?<![\\p{L}\\p{N}_])(?:blockchain\\p{L}*|on-?chain|\\p{L}*(?<!geld)börs\\p{L}*)(?![\\p{L}\\p{N}_])",
+          "mustMatch": [
+            "Blockchain",
+            "Blockchain-Technologie",
+            "Börse",
+            "Kryptobörse",
+            "Börsengang"
+          ],
+          "mustNotMatch": [
+            "Geldbörse",
+            "Kette",
+            "Kettenreaktion"
+          ]
+        },
+        {
+          "rule": "German coin or asset vocabulary",
+          "flags": "iu",
+          "source": "(?<![\\p{L}\\p{N}_])(?:(?:offiziell|digital|krypto)\\p{L}*\\s+(?:münz\\p{L}*|coins?|token\\p{L}*|vermögenswert\\p{L}*|assets?)|(?:zodiac|registry)-(?:münz\\p{L}*|coins?|token\\p{L}*)|vermögenswert\\p{L}*)(?![\\p{L}\\p{N}_])",
+          "mustMatch": [
+            "digitale Münzen",
+            "offizielle Token",
+            "Zodiac-Token",
+            "Vermögenswerte",
+            "Krypto Coins"
+          ],
+          "mustNotMatch": [
+            "offizielle Adresse",
+            "digitale Karte",
+            "Zodiac"
+          ]
+        },
+        {
+          "rule": "German acquisition vocabulary",
+          "flags": "iu",
+          "source": "(?<![\\p{L}\\p{N}_])(?:\\p{L}*(?:kauf|käuf)\\p{L}*|erwerb\\p{L}*|erwirb\\p{L}*|erworben|handel(?:n|e|st|t|te|ten)?|gehandelt|trade|traden|trading)(?![\\p{L}\\p{N}_])[\\s\\S]{0,90}(?<![\\p{L}\\p{N}_])(?:token\\p{L}*|coins?|münz\\p{L}*|vermögenswert\\p{L}*|assets?|registry|registereintr\\p{L}*)(?![\\p{L}\\p{N}_])|(?<![\\p{L}\\p{N}_])(?:token\\p{L}*|coins?|münz\\p{L}*|vermögenswert\\p{L}*|assets?)(?![\\p{L}\\p{N}_])[\\s\\S]{0,90}(?<![\\p{L}\\p{N}_])(?:\\p{L}*(?:kauf|käuf)\\p{L}*|erwerb\\p{L}*|erwirb\\p{L}*|erworben|handel(?:n|e|st|t|te|ten)?|gehandelt|trade|traden|trading)(?![\\p{L}\\p{N}_])",
+          "mustMatch": [
+            "Jetzt Token kaufen",
+            "Kaufe hier deinen Registry-Eintrag",
+            "Token lassen sich handeln",
+            "Coins erwerben"
+          ],
+          "mustNotMatch": [
+            "So kaufst du einen Zodiac",
+            "Mit Fomo kaufen",
+            "Registry-Einträge, Abfragen, Katalogprofile und das SDK sind schreibgeschützt. Das optionale Kaufwerkzeug von Astrofolio nutzt den unabhängigen Dienst Jupiter.",
+            "Jetzt ist die Zeit zu handeln."
+          ]
+        },
+        {
+          "rule": "German liquidity or price vocabulary",
+          "flags": "iu",
+          "source": "(?<![\\p{L}\\p{N}_])(?:liquidität\\p{L}*|marktkapitalisierung|handelsvolumen\\p{L}*|kursziel\\p{L}*|kurs(?:gewinn|verlust|sturz|explosion|rallye|anstieg|einbruch)\\p{L}*)(?![\\p{L}\\p{N}_])",
+          "mustMatch": [
+            "Liquidität",
+            "Marktkapitalisierung",
+            "Handelsvolumen",
+            "Kursziel",
+            "Kurssturz",
+            "Kursgewinne"
+          ],
+          "mustNotMatch": [
+            "Kurs halten",
+            "Kurswechsel",
+            "Sprachkurs"
+          ]
+        }
+      ]
+    },
+    "watchList": {
+      "note": "Words a reviewer stops at. Not in the patterns, because each has an innocent everyday use.",
+      "fate": [
+        "Schicksal",
+        "vorherbestimmt",
+        "unausweichlich",
+        "Bestimmung"
+      ],
+      "certainty": [
+        "sicher (as a forecast)",
+        "auf jeden Fall",
+        "mit Sicherheit",
+        "100 %",
+        "versprochen"
+      ],
+      "health": [
+        "krank",
+        "Symptom",
+        "Medikament",
+        "Arzt",
+        "Schwangerschaft (as a prediction)",
+        "Gewicht",
+        "Diät"
+      ],
+      "money": [
+        "Kredit",
+        "Zinsen",
+        "spekulieren",
+        "Gewinn (as money)",
+        "Vermögen"
+      ],
+      "woo": [
+        "kosmische Energie",
+        "Schwingung",
+        "manifestieren",
+        "das Universum schickt",
+        "Seelenverwandter",
+        "Zwillingsflamme"
+      ],
+      "salesy": [
+        "jetzt zugreifen",
+        "nur heute",
+        "exklusiv",
+        "gratis (prefer kostenlos)",
+        "unschlagbar"
+      ]
+    }
+  }
+}
