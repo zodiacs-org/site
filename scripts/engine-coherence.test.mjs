@@ -765,6 +765,8 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'src/pages/inline-raw-ae.astro', text: "<script is:inline>import('astronomy-engine?raw');</script>" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'src/pages/dyn-type-body.astro', text: "<script type={Astro.props.scriptType}>import('astronomy-engine');</script>" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'src/pages/spread-body.astro', text: "<script {...props}>import('astronomy-engine');</script>" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/pages/mixed-case-script.astro', text: "<sCrIpT is:inline>import('astronomy-engine');</sCrIpT>" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/pages/upper-script-component.astro', text: "<SCRIPT is:inline>import('astronomy-engine');</SCRIPT>" })).toBe(false);
     const backtrackStart = performance.now();
     const adversarialImport = `import ${'/* comment */ '.repeat(200)}'ordinary-package';`;
     expect(mayMentionSpecifier(adversarialImport, MENTIONS)).toBe(true);
@@ -898,6 +900,10 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/sw-register.ts', text: "navigator.serviceWorker.register('/rogue-sw.js');" },
       { path: 'src/lib/sw-alias.ts', text: "const sw = navigator.serviceWorker; sw.register('/rogue-sw.js');" },
       { path: 'src/lib/sw-nav-alias.ts', text: "const nav = window.navigator; const sw = nav.serviceWorker; sw.register('/rogue-sw.js');" },
+      { path: 'src/lib/opt-chain-global.ts', text: 'export const load = (name: string) => globalThis?.[name];' },
+      { path: 'src/lib/opt-chain-module.cjs', text: 'module.exports = (name) => module?.[name];' },
+      { path: 'src/pages/mixed-case-src.astro', text: '<sCrIpT src="/rogue.js"></sCrIpT>' },
+      { path: 'src/pages/mixed-case-dyn.astro', text: '<sCrIpT is:inline>import(target);</sCrIpT>' },
       { path: 'src/lib/dom-safe.ts', text: "export const el = (ordered: boolean) => document.createElement(ordered ? 'ol' : 'ul');" },
       { path: 'src/lib/sw-readonly.ts', text: "export const reg = () => navigator.serviceWorker.getRegistration('/');" },
       { path: 'src/lib/engine/glob-base.ts', text: "export const mods = import.meta.glob('./lite.ts', { base: '/src/lib/engine', eager: true });" },
@@ -961,6 +967,10 @@ describe('the engine coherence ledger', () => {
       'src/lib/sw-register.ts',
       'src/lib/sw-alias.ts',
       'src/lib/sw-nav-alias.ts',
+      'src/lib/opt-chain-global.ts',
+      'src/lib/opt-chain-module.cjs',
+      'src/pages/mixed-case-src.astro',
+      'src/pages/mixed-case-dyn.astro',
       'src/lib/engine/glob-base.ts',
       'src/lib/engine/glob-extglob.ts',
       'src/lib/engine/glob-keys.ts',
@@ -1014,6 +1024,7 @@ describe('the engine coherence ledger', () => {
     // independently via the exhaustive pythonScripts partition below.
     expect(customNonPython).toEqual([
       'src/ai-tools/features/chiron.ts',
+      'src/islands/chart3d/turning.ts',
       'src/lib/engine/lite.ts',
       'src/lib/engine/obliquity.ts',
       'src/lib/events/watch.ts',

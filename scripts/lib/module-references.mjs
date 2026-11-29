@@ -317,6 +317,10 @@ const JS_SCRIPT_MIME_TYPES = new Set([
   'text/x-javascript',
 ]);
 
+function isHtmlScriptTagName(tagName) {
+  return Boolean(ts.isIdentifier(tagName) && tagName.text[0] === 's' && tagName.text.toLowerCase() === 'script');
+}
+
 function astroScriptTagInfo(opening, source) {
   let scriptType = null;
   let hasDynamicType = false;
@@ -732,7 +736,7 @@ export async function scanModule({ path, text }) {
 
       if (/\.(?:astro|mdx|[jt]sx)$/u.test(path) && source === rootSource) {
         if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
-          if (ts.isIdentifier(node.tagName) && node.tagName.text === 'script') {
+          if (isHtmlScriptTagName(node.tagName)) {
             const info = astroScriptTagInfo(node, source);
             if (info.hasDynamicSrc) addOpaque('dynamic-script-src', node);
             if (info.isImportMap && ts.isJsxSelfClosingElement(node)) addOpaque('importmap-script', node);
@@ -744,11 +748,11 @@ export async function scanModule({ path, text }) {
             }
           }
         }
-        if (ts.isJsxElement(node) && ts.isIdentifier(node.openingElement.tagName)
-          && node.openingElement.tagName.text === 'script') {
+        if (ts.isJsxElement(node) && isHtmlScriptTagName(node.openingElement.tagName)) {
           const info = astroScriptTagInfo(node.openingElement, source);
           if (info.isImportMap) addOpaque('importmap-script', node);
-          const isUnbundledAstroScript = path.endsWith('.astro') && info.attrCount > 0;
+          const isUnbundledAstroScript = path.endsWith('.astro')
+            && (info.attrCount > 0 || node.openingElement.tagName.text !== 'script');
           if (isUnbundledAstroScript) visit(node.openingElement, allowVite);
           if (info.isExecutable || info.hasDynamicType) {
             for (const child of node.children) {
@@ -811,7 +815,8 @@ export async function scanModule({ path, text }) {
   }
   if (/\.(?:astro|mdx|[jt]sx)$/u.test(path)) {
     for (const { node, literalSrc, attrCount } of externalScriptCandidates) {
-      if (!path.endsWith('.astro') || attrCount > 1 || !bundledExternalSrcs.has(literalSrc)) {
+      const exactScriptTag = ts.isIdentifier(node.tagName) && node.tagName.text === 'script';
+      if (!path.endsWith('.astro') || !exactScriptTag || attrCount > 1 || !bundledExternalSrcs.has(literalSrc)) {
         const expr = squash(node.getText(rootSource));
         const key = `${rootSource.fileName}:external-inline-script:${node.pos}:${node.end}:${expr}`;
         if (!seenOpaque.has(key)) {
@@ -830,14 +835,14 @@ export async function referencesOf({ path, text }) {
 }
 
 const SCRIPT_TAG = /<script\b/iu;
-const COMMENT_AFTER_SIGNAL = /\b(?:import(?:\s*\.)?|from|globalThis|global|process|module|window|self|navigator)\s*(?:\/[/*]|<!--)/u;
+const COMMENT_AFTER_SIGNAL = /\b(?:import(?:\s*\.)?|from|(?:globalThis|global|process|module|window|self|navigator)(?:\s*\?\.)?)\s*(?:\/[/*]|<!--)/u;
 const OPAQUE_SIGNAL = new RegExp(
   `\\bimport\\s*(?:\\(|\\.\\s*meta)`
   + `|(?:\\b(?:import|from)|\\brequire\\s*\\()\\s*['"\`](?:data|https?|blob|file):`
   + `|\\brequire\\b|\\bcreateRequire\\b|\\bgetBuiltinModule\\b|\\beval\\b|\\bFunction\\b`
   + `|\\b(?:(?:Shared)?Worker|importScripts|createElement(?:NS)?|serviceWorker)\\b`
   + `|node:(?:module|process|vm|worker_threads)|['"\`](?:module|process|vm|worker_threads)['"\`]`
-  + `|\\b(?:globalThis|global|process|module|window|self|navigator)\\s*\\[`
+  + `|\\b(?:globalThis|global|process|module|window|self|navigator)\\s*(?:\\?\\.)?\\s*\\[`
   + `|\\bReflect\\b`,
   'u',
 );
@@ -1010,17 +1015,20 @@ export async function bindingDefinitions({ path, text }, name) {
             defs.push(`define-vars:${squash(node.initializer.getText(source))}`);
           }
         }
-        if (ts.isJsxElement(node) && ts.isIdentifier(node.openingElement.tagName)
-          && node.openingElement.tagName.text === 'script') {
+        if (ts.isJsxElement(node) && isHtmlScriptTagName(node.openingElement.tagName)) {
           const info = astroScriptTagInfo(node.openingElement, source);
           if (info.isExecutable || info.hasDynamicType) {
             for (const child of node.children) {
+              let bodyText = null;
               if (ts.isJsxExpression(child) && child.expression) {
                 const expr = unwrapExpr(child.expression);
-                if (expr && ts.isStringLiteralLike(expr) && expr.text.trim()) {
-                  inlineCount += 1;
-                  walkSource(ts.createSourceFile(`${path}#script-${inlineCount}.js`, expr.text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS));
-                }
+                if (expr && ts.isStringLiteralLike(expr)) bodyText = expr.text;
+              } else if (ts.isJsxText(child)) {
+                bodyText = child.text;
+              }
+              if (bodyText && bodyText.trim()) {
+                inlineCount += 1;
+                walkSource(ts.createSourceFile(`${path}#script-${inlineCount}.js`, bodyText, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS));
               }
             }
           }

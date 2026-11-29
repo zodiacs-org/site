@@ -187,6 +187,15 @@
       ]
     },
     {
+      "path": "src/islands/chart3d/turning.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Scrubbed 3D turning-sky preview for EclipticView.tsx: advances planetary longitudes linearly at each body's birth speed (bodyLonAt) while holding ecliptic latitude fixed, and recomputes delta-anchored angles and house cusps from ecliptic3d.ts's gmstHours without calling an ephemeris.",
+      "tolerance": "Interactive diagram only: returns the engine's exact birth baseline at dtMinutes = 0; turning.test.ts verifies linear longitude advance and retrograde wrap, zero-scrub baseline identity, horizon altitude of the scrubbed ascendant, 0.05° sidereal-day closure, monotonic ascendant advance, and Placidus/whole-sign floor updates (no ephemeris bound is claimed away from birth).",
+      "verifiedBy": [
+        "src/islands/chart3d/turning.test.ts"
+      ]
+    },
+    {
       "path": "src/lib/engine/lite.ts",
       "kind": "custom-ephemeris",
       "reason": "Dependency-free truncated Meeus series for the Sun's and Moon's geocentric longitudes, phase angle and illumination, so lightweight browser cards (ticker, Moon header, Aura and saved-chart solar-return countdown) render without loading the full engine chunk.",
