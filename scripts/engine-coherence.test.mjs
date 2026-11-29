@@ -22,22 +22,23 @@
  *
  * Test files, fixtures, snapshots and the generated runtime bundles are not
  * scanned. Imports are read from the TypeScript syntax tree (an .astro file's
- * frontmatter and script blocks), so an import written inside a string, such
- * as a code sample, is not one; type-only imports count as importers of an
- * entry point. astronomy-engine importers are found with the same pattern as
- * scripts/deltat-install-guard.test.mjs, and the syntax tree must agree.
+ * frontmatter and script blocks) via scripts/lib/module-references.mjs, shared
+ * with scripts/deltat-install-guard.test.mjs, so an import written inside a
+ * string or a type-only import is never misclassified as a runtime import;
+ * type-only imports still count as importers of a package entry point.
  * TypeScript cannot read Python, so a Python script counts when it hands a
  * path under src/data/ (written out, or through a name bound to one) to open()
- * for writing, or to write_text() or write_bytes(); one that only reads
- * src/data/, as the accuracy audit does, does not.
+ * (including io.open / codecs.open / builtins.open and keyword file/mode args)
+ * or Path.open() for writing, or to write_text() or write_bytes(); one that
+ * only reads src/data/, as the accuracy audit does, does not.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { BIRTHDAY_DE440_LOCALIZED_SLUGS, BIRTHDAY_DE440_MODIFIED_AT } from '../src/lib/birthday-degrees.ts';
 import { BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED } from '../src/world-times/updated.ts';
 import { formatLongitude } from '../src/lib/signs.ts';
+import { importsAstronomyEngine, referencesOf } from './lib/module-references.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
@@ -56,9 +57,6 @@ const GENERATED = new Set([
   'api/_compute/local-time.mjs',
 ]);
 
-// scripts/deltat-install-guard.test.mjs's pattern: an import or require of
-// astronomy-engine, or one of its files, not a type-only import.
-const IMPORTS_ASTRONOMY_ENGINE = /(?:^|[\s;])(?:import\s+(?!type\b)[^'"`;]*?from\s*|import\s*\(\s*|require\s*\(\s*|import\s+)['"`]astronomy-engine(?:\/[^'"`]*)?['"`]/mu;
 const LITE = 'src/lib/engine/lite';
 /** The light series' functions that compute a position; the rest of lite.ts names, counts or types. */
 const LITE_EPHEMERIS = new Set(['moonLongitude', 'sunLongitude', 'moonPhaseAngle', 'moonIllumination', 'moonPhaseName']);
@@ -251,15 +249,36 @@ function pythonReceiverBeforeDot(stmt, dotIdx) {
   return stmt.slice(i + 1, end).trim();
 }
 
-const PYTHON_WRITE_MODE = /^(?:mode\s*=\s*)?['"][^'"]*[wax+][^'"]*['"]$/u;
+const PYTHON_WRITE_MODE_VALUE = /^['"][^'"]*[wax+][^'"]*['"]$/u;
+const PYTHON_OPEN_MODULES = new Set(['io', 'codecs', 'builtins']);
+
+/** Parse positional and named arguments of a Python call into { positional, keyword }. */
+function pythonCallArgs(args) {
+  const positional = [];
+  const keyword = new Map();
+  for (const arg of args) {
+    const kw = /^([A-Za-z_]\w*)\s*=(?!=)\s*(.+)$/u.exec(arg);
+    if (kw) keyword.set(kw[1], kw[2].trim());
+    else positional.push(arg);
+  }
+  return { positional, keyword };
+}
 
 /** Whether a Python script writes a file under src/data/ (see the header). */
 function pythonWritesSiteData(text) {
   const statements = pythonLogicalStatements(text);
   const assignments = [];
+  const openModules = new Set(PYTHON_OPEN_MODULES);
+  const openFunctions = new Set(['open']);
   for (const stmt of statements) {
     const match = /^([A-Za-z_]\w*)(?:\s*:\s*[^=]+)?\s*=(?!=)\s*(.+)$/u.exec(stmt);
     if (match) assignments.push([match[1], match[2]]);
+    for (const imp of stmt.matchAll(/\bimport\s+(io|codecs|builtins)\s+as\s+([A-Za-z_]\w*)/gu)) {
+      openModules.add(imp[2]);
+    }
+    for (const fromImp of stmt.matchAll(/\bfrom\s+(?:io|codecs|builtins)\s+import\s+open\s+as\s+([A-Za-z_]\w*)/gu)) {
+      openFunctions.add(fromImp[1]);
+    }
   }
   const names = new Set();
   const refersToSiteData = (expression) => SITE_DATA_PATH.test(expression)
@@ -274,21 +293,25 @@ function pythonWritesSiteData(text) {
       }
     }
   }
+  const openNamePattern = new RegExp(`\\b(?:${[...openFunctions].join('|')})\\s*\\(`, 'gu');
   const targets = [];
   for (const stmt of statements) {
-    for (const match of stmt.matchAll(/\bopen\s*\(/gu)) {
+    for (const match of stmt.matchAll(openNamePattern)) {
       const openIdx = match.index + match[0].length - 1;
       const inner = pythonParenInner(stmt, openIdx);
       if (inner === null) continue;
-      const args = pythonSplitArgs(inner);
+      const { positional, keyword } = pythonCallArgs(pythonSplitArgs(inner));
       let prev = match.index - 1;
       while (prev >= 0 && /\s/u.test(stmt[prev])) prev -= 1;
-      if (prev >= 0 && stmt[prev] === '.') {
-        const hasWriteMode = args.some((arg, idx) => (idx === 0 || /^mode\s*=/u.test(arg)) && PYTHON_WRITE_MODE.test(arg));
-        if (hasWriteMode) targets.push(pythonReceiverBeforeDot(stmt, prev));
-      } else if (args.length >= 2) {
-        const hasWriteMode = args.slice(1).some((arg, idx) => (idx === 0 || /^mode\s*=/u.test(arg)) && PYTHON_WRITE_MODE.test(arg));
-        if (hasWriteMode) targets.push(args[0]);
+      const isDotted = prev >= 0 && stmt[prev] === '.';
+      const receiver = isDotted ? pythonReceiverBeforeDot(stmt, prev) : null;
+      if (isDotted && !openModules.has(receiver)) {
+        const modeArg = keyword.get('mode') ?? positional[0];
+        if (modeArg && PYTHON_WRITE_MODE_VALUE.test(modeArg)) targets.push(receiver);
+      } else {
+        const fileArg = keyword.get('file') ?? keyword.get('filename') ?? positional[0];
+        const modeArg = keyword.get('mode') ?? positional[1];
+        if (fileArg && modeArg && PYTHON_WRITE_MODE_VALUE.test(modeArg)) targets.push(fileArg);
       }
     }
     for (const match of stmt.matchAll(/\.\s*write_(?:text|bytes)\s*\(/gu)) {
@@ -296,58 +319,6 @@ function pythonWritesSiteData(text) {
     }
   }
   return targets.some(refersToSiteData);
-}
-
-/** The code TypeScript can read: an .astro file's frontmatter and script blocks, or the whole file. */
-function codeOf(path, text) {
-  if (!path.endsWith('.astro')) return text;
-  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/u.exec(text)?.[1] ?? '';
-  const scripts = [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gu)].map((match) => match[1]);
-  return [frontmatter, ...scripts].join('\n;\n');
-}
-
-function scriptKind(path) {
-  if (/\.tsx$/u.test(path)) return ts.ScriptKind.TSX;
-  if (/\.jsx$/u.test(path)) return ts.ScriptKind.JSX;
-  if (/\.[cm]?js$/u.test(path)) return ts.ScriptKind.JS;
-  return ts.ScriptKind.TS;
-}
-
-/**
- * Every module the file imports, re-exports, requires or loads dynamically:
- * its specifier, whether only types come from it, and the names it takes
- * (null when the whole module is taken, or the names cannot be known).
- */
-function referencesOf({ path, text }) {
-  const source = ts.createSourceFile(path, codeOf(path, text), ts.ScriptTarget.Latest, true, scriptKind(path));
-  const found = [];
-  const visit = (node) => {
-    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) {
-      const specifier = node.moduleSpecifier.text;
-      if (ts.isImportDeclaration(node)) {
-        const clause = node.importClause;
-        const named = clause?.namedBindings && ts.isNamedImports(clause.namedBindings) ? clause.namedBindings.elements : null;
-        const typeOnly = Boolean(clause?.isTypeOnly || (named && !clause.name && named.length > 0 && named.every((element) => element.isTypeOnly)));
-        const whole = !clause || clause.name || (clause.namedBindings && !named);
-        found.push({ specifier, typeOnly, names: whole ? null : named.filter((element) => !element.isTypeOnly).map((element) => (element.propertyName ?? element.name).text) });
-      } else {
-        const named = node.exportClause && ts.isNamedExports(node.exportClause) ? node.exportClause.elements : null;
-        found.push({
-          specifier,
-          typeOnly: Boolean(node.isTypeOnly || (named && named.length > 0 && named.every((element) => element.isTypeOnly))),
-          names: named ? named.filter((element) => !element.isTypeOnly).map((element) => (element.propertyName ?? element.name).text) : null,
-        });
-      }
-    } else if (ts.isCallExpression(node) && node.arguments.length > 0 && ts.isStringLiteralLike(node.arguments[0])
-      && (node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === 'require'))) {
-      found.push({ specifier: node.arguments[0].text, typeOnly: false, names: null });
-    } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal)) {
-      found.push({ specifier: node.argument.literal.text, typeOnly: true, names: null });
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-  return found;
 }
 
 /** A relative specifier, or one through tsconfig's ~/ alias for src/, as a repository path without its extension; null for a package. */
@@ -365,8 +336,8 @@ const scanned = sources
 
 function bypassesOnDisk() {
   const rows = new Map();
-  for (const { path, text, references } of scanned) {
-    if (IMPORTS_ASTRONOMY_ENGINE.test(text)) rows.set(path, 'astronomy-engine');
+  for (const { path, references } of scanned) {
+    if (importsAstronomyEngine(references)) rows.set(path, 'astronomy-engine');
     const lite = references.filter(({ specifier }) => resolvedFrom(path, specifier) === LITE);
     if (lite.length === 0 || rows.has(path)) continue;
     const values = lite.filter(({ typeOnly }) => !typeOnly);
@@ -417,12 +388,15 @@ describe('the engine coherence ledger', () => {
     expect([...onDisk.values()].filter((kind) => kind === 'astronomy-engine').length).toBeGreaterThan(5);
   });
 
-  it('reads astronomy-engine importers from the syntax tree exactly as the clock guard does', () => {
-    const byPattern = scanned.filter(({ text }) => IMPORTS_ASTRONOMY_ENGINE.test(text)).map(({ path }) => path);
-    const byTree = scanned
-      .filter(({ references }) => references.some(({ specifier, typeOnly }) => !typeOnly && /^astronomy-engine(?:\/|$)/u.test(specifier)))
-      .map(({ path }) => path);
-    expect(byTree).toEqual(byPattern);
+  it('reads runtime astronomy-engine imports from the syntax tree, ignoring strings and type-only imports', () => {
+    expect(importsAstronomyEngine({ path: 'doc.ts', text: "const note = \"require('astronomy-engine')\";" })).toBe(false);
+    expect(importsAstronomyEngine({ path: 'doc.ts', text: "// import { MakeTime } from 'astronomy-engine';" })).toBe(false);
+    expect(importsAstronomyEngine({ path: 'types.ts', text: "import { type AstroTime } from 'astronomy-engine';" })).toBe(false);
+    expect(importsAstronomyEngine({ path: 'types.ts', text: "import type { AstroTime } from 'astronomy-engine';" })).toBe(false);
+    expect(importsAstronomyEngine({ path: 'types.ts', text: "export type T = import('astronomy-engine').AstroTime;" })).toBe(false);
+    expect(importsAstronomyEngine({ path: 'run.ts', text: "import { type AstroTime, MakeTime } from 'astronomy-engine';" })).toBe(true);
+    expect(importsAstronomyEngine({ path: 'run.mjs', text: "const ae = require('astronomy-engine');" })).toBe(true);
+    expect(importsAstronomyEngine({ path: 'run.mjs', text: "const ae = await import('astronomy-engine');" })).toBe(true);
   });
 
   it('keeps the hand-written calculations it names, outside the scanned kinds', () => {
@@ -434,6 +408,7 @@ describe('the engine coherence ledger', () => {
       'src/lib/engine/obliquity.ts',
       'src/lib/events/watch.ts',
       'src/lib/occasions/sun-altitude.ts',
+      'src/lib/vedic-signs/tropical.ts',
       'src/lib/wheel/ecliptic3d.ts',
       'src/precision-preview/worker.src.mjs',
     ]);
@@ -484,6 +459,15 @@ describe('the engine coherence ledger', () => {
       "open(OUT, encoding='utf-8', mode='w')",
     ].join('\n'))).toBe(true);
     expect(pythonWritesSiteData("open(Path(os.path.join('src', 'data', 'example.json')), 'w')")).toBe(true);
+    expect(pythonWritesSiteData("io.open('src/data/example.json', 'w')")).toBe(true);
+    expect(pythonWritesSiteData("codecs.open('src/data/example.json', mode='w')")).toBe(true);
+    expect(pythonWritesSiteData("open(mode='w', file='src/data/example.json')")).toBe(true);
+    expect(pythonWritesSiteData("builtins.open(mode='w', file='src/data/example.json')")).toBe(true);
+    expect(pythonWritesSiteData("import io as file_io\nfile_io.open(mode='w', file='src/data/example.json')")).toBe(true);
+    expect(pythonWritesSiteData("from io import open as io_open\nio_open(mode='w', file='src/data/example.json')")).toBe(true);
+    expect(pythonWritesSiteData("out = Path('src/data/example.json')\nout.open(encoding='utf-8', mode='w')")).toBe(true);
+    expect(pythonWritesSiteData("io.open('src/data/example.json', 'r')")).toBe(false);
+    expect(pythonWritesSiteData("open(mode='r', file='src/data/example.json')")).toBe(false);
     expect(pythonWritesSiteData("Path('src/data/example.json').open('r')")).toBe(false);
     expect(pythonWritesSiteData([
       'OUT = os.path.join(',

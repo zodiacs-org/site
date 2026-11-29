@@ -109,12 +109,12 @@ if (sign && decan) {
   faq.push({
     q: `What time does the sign change on ${label}?`,
     a: splitTimes.length > 0
-      ? `In years when the ingress lands on ${label}, it falls between ${splitTimes[0]} and ${splitTimes[splitTimes.length - 1]} universal time. In the other years the whole day is one sign. Convert your birth time to UTC before reading the table.`
-      : `In the ${yearFrom} to ${yearTo} range the ingress never lands inside this date. Each year the whole day belongs to one sign, listed in the table above.`,
+      ? `In years when the ingress lands on ${label} UTC, it falls between ${splitTimes[0]} and ${splitTimes[splitTimes.length - 1]} universal time. In the other years the whole UTC day is one sign. Convert your full birth date and time to UTC before choosing the date page and reading the table.`
+      : `In the ${yearFrom} to ${yearTo} range the ingress never lands inside this UTC date. Each year the whole UTC day belongs to one sign, listed in the table above. Convert your full birth date and time to UTC before choosing the date page and reading the table.`,
   });
   faq.push({
     q: `Which sign should I read?`,
-    a: `Check your birth year in the table. If your year is a split year, convert your birth time to universal time and compare it with the JPL DE440 crossing minute: the table settles births before or after that minute, but cannot settle a birth inside that minute because the crossing occurs at some second within it. The browser birth chart calculator uses Astronomy Engine, so for a birth within two minutes of the crossing it can show the neighbouring sign.`,
+    a: `First convert your full birth date and time to universal time, then open the date page for that UTC calendar date and check your birth year in the table, even if your local date's row shows one sign all day. If that UTC date and year are split, compare your UTC time with the JPL DE440 crossing minute: the table settles births before or after that minute, but cannot settle a birth inside that minute because the crossing occurs at some second within it. The browser birth chart calculator uses Astronomy Engine, so for a birth within two minutes of the crossing it can show the neighbouring sign.`,
   });
 }
 // The Sun's season around this date in the coming year (2028 for February 29),
@@ -138,7 +138,7 @@ if (sign) {
   if (!ingress) throw new Error(`No ${SEASON_YEAR} ${cusp.b.name} ingress in sun-ingresses.json`);
   faq.push({
     q: `When does the Sun enter ${cusp.b.name} in ${SEASON_YEAR}?`,
-    a: `At ${worldTimesSentence(new Date(ingress.from))}. A birthday is a date on a local clock, so near the boundary the time zone can change the answer: convert the birth time to universal time before reading the year table.`,
+    a: `At ${worldTimesSentence(new Date(ingress.from))}. A birthday is a date on a local clock, so near the boundary the time zone can change the answer: convert your full birth date and time to universal time before choosing the date page and reading the year table.`,
   });
 }
 faq.push({

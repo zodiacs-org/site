@@ -26,14 +26,14 @@ import { DeltaT_EspenakMeeus, MakeTime } from 'astronomy-engine';
 import { deltaT } from '@zodiacs/engine/deltat';
 import { describe, expect, it } from 'vitest';
 import './lib/deltat-install.mjs';
+import { importsAstronomyEngine } from './lib/module-references.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const ROOTS = ['api', 'scripts', 'src', 'tests'];
 const EXTENSIONS = /\.(?:[cm]?[jt]sx?|astro)$/u;
 const SKIP = new Set(['node_modules', 'dist', '.astro', 'fixtures', '__snapshots__']);
 
-// An import or require of astronomy-engine, or one of its files, not a type-only import.
-const IMPORTS_ENGINE = /(?:^|[\s;])(?:import\s+(?!type\b)[^'"`;]*?from\s*|import\s*\(\s*|require\s*\(\s*|import\s+)['"`]astronomy-engine(?:\/[^'"`]*)?['"`]/mu;
+const MENTIONS_ENGINE = /astronomy-engine/u;
 const USES_HELPER = /['"](?:\.{1,2}\/)+(?:[\w.-]+\/)*lib\/deltat-install\.mjs['"]/u;
 const INSTALLS_ITSELF = (source) => /from\s*['"]@zodiacs\/engine\/deltat['"]/u.test(source)
   && /SetDeltaTFunction\(\s*deltaT\s*\)/u.test(source);
@@ -41,7 +41,6 @@ const INSTALLS_ITSELF = (source) => /from\s*['"]@zodiacs\/engine\/deltat['"]/u.t
 /** Modules that import astronomy-engine and need no clock, each with the reason. */
 const EXEMPT = new Map([
   ['scripts/lib/deltat-install.mjs', 'it is the helper that installs the clock'],
-  ['scripts/report-bundles.test.mjs', 'names astronomy-engine only inside string fixtures for the bundle scanner'],
   ['scripts/methodology-accuracy-claim.test.mjs', 'reads DeltaT_EspenakMeeus, a pure function of the date, to check the formula rc.8 replaced; it never reads the clock'],
 ]);
 
@@ -58,7 +57,7 @@ function walk(directory) {
 
 const importers = ROOTS.flatMap((top) => walk(resolve(root, top)))
   .map((path) => ({ path: relative(root, path), source: readFileSync(path, 'utf8') }))
-  .filter(({ source }) => IMPORTS_ENGINE.test(source));
+  .filter(({ path, source }) => MENTIONS_ENGINE.test(source) && importsAstronomyEngine({ path, text: source }));
 
 describe('astronomy-engine and the engine\'s clock', () => {
   it("holds every module that calls astronomy-engine to the engine's clock", () => {
@@ -83,7 +82,7 @@ describe('astronomy-engine and the engine\'s clock', () => {
 
   it('keeps the product station generator on the same package longitude as monthly facts', () => {
     const source = readFileSync(resolve(root, 'scripts/build-sky.mjs'), 'utf8');
-    expect(IMPORTS_ENGINE.test(source)).toBe(false);
+    expect(importsAstronomyEngine({ path: 'scripts/build-sky.mjs', text: source })).toBe(false);
     expect(source).toContain("import { bodyLongitude } from '@zodiacs/engine/internal';");
     expect(source).toContain('return bodyLongitude(body, date);');
     expect(source).toContain('const h = 0.25;');

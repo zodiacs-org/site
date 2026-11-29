@@ -223,6 +223,15 @@
       ]
     },
     {
+      "path": "src/lib/vedic-signs/tropical.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Fast-path +/-1 minute rising-sign cusp bracket: outside the 0.001° polar-circle band and when +/-1 minute does not cross UTC midnight, advances GAST linearly at SIDEREAL_HOURS_PER_MIN with constant trueObliquity(utc) and feeds @zodiacs/engine's computeAngles instead of running a full chart at every adaptive sample; falls back to computeChart inside the polar band or across UTC midnight (leap seconds).",
+      "tolerance": "Used only to flag +/-1 minute rising-sign cusp uncertainty while exact rising longitudes come from computeChart; cusp detection, polar jumps, arctic sweeps, polar-threshold boundaries, and UTC leap-second transitions are verified in vedic-signs.test.ts.",
+      "verifiedBy": [
+        "src/lib/vedic-signs/vedic-signs.test.ts"
+      ]
+    },
+    {
       "path": "src/lib/wheel/ecliptic3d.ts",
       "kind": "custom-ephemeris",
       "reason": "Standalone Greenwich mean sidereal time (gmstHours) and spherical coordinate rotations for the 3D ecliptic sphere and turning-sky diagram (DepthFigure.astro, EclipticView.tsx, turning.ts).",
