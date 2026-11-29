@@ -873,6 +873,12 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // This PR's Origin and Host rules on the MCP developer page remain after
   // main's 27 November engine 3.0.0 lastmod, so the sitemap date must be later.
   ['/developers/mcp/', '2026-11-28'] as const,
+  // npm serves engine 3.0.0 under latest (registry read 2026-11-28), and MCP adapter 0.1.0-rc.31 labels it
+  // published: the pages that state the engine's release status or the adapter's version, and the guides,
+  // whose header names the release status, last so they win.
+  ...['/developers/', '/developers/engine/', '/developers/mcp/', '/developers/support/', ...DEVELOPER_GUIDES_ROUTES].map(
+    (loc) => [loc, '2026-11-29'] as const,
+  ),
   // The iPhone app privacy policy, linked from /support/ (ZOD-127), last so the support date wins.
   ['/app/privacy/', '2026-11-22'] as const,
   ['/support/', '2026-11-22'] as const,
@@ -1354,8 +1360,6 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   )));
   for (const url of [...urls, ...localizedUrls]) {
     if (INLINE_SPACING_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-28');
-    // The same fix restores the space before the middle dot in this page's release line.
-    if (url.loc === '/developers/mcp/') url.lastmod = laterDate(url.lastmod, '2026-11-29');
   }
   for (const url of [...urls, ...localizedUrls]) {
     const engineUpdated = de440UpdatedDate(url.loc);
