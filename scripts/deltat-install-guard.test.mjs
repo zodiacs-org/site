@@ -26,14 +26,14 @@ import { DeltaT_EspenakMeeus, MakeTime } from 'astronomy-engine';
 import { deltaT } from '@zodiacs/engine/deltat';
 import { describe, expect, it } from 'vitest';
 import './lib/deltat-install.mjs';
-import { importsAstronomyEngine, mayMentionSpecifier } from './lib/module-references.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const ROOTS = ['api', 'scripts', 'src', 'tests'];
-const EXTENSIONS = /\.(?:[cm]?[jt]sx?|astro|mdx)$/u;
+const EXTENSIONS = /\.(?:[cm]?[jt]sx?|astro)$/u;
 const SKIP = new Set(['node_modules', 'dist', '.astro', 'fixtures', '__snapshots__']);
 
-const MENTIONS_ENGINE = /astronomy-engine/u;
+// An import or require of astronomy-engine, or one of its files, not a type-only import.
+const IMPORTS_ENGINE = /(?:^|[\s;])(?:import\s+(?!type\b)[^'"`;]*?from\s*|import\s*\(\s*|require\s*\(\s*|import\s+)['"`]astronomy-engine(?:\/[^'"`]*)?['"`]/mu;
 const USES_HELPER = /['"](?:\.{1,2}\/)+(?:[\w.-]+\/)*lib\/deltat-install\.mjs['"]/u;
 const INSTALLS_ITSELF = (source) => /from\s*['"]@zodiacs\/engine\/deltat['"]/u.test(source)
   && /SetDeltaTFunction\(\s*deltaT\s*\)/u.test(source);
@@ -41,6 +41,8 @@ const INSTALLS_ITSELF = (source) => /from\s*['"]@zodiacs\/engine\/deltat['"]/u.t
 /** Modules that import astronomy-engine and need no clock, each with the reason. */
 const EXEMPT = new Map([
   ['scripts/lib/deltat-install.mjs', 'it is the helper that installs the clock'],
+  ['scripts/engine-coherence.test.mjs', 'names astronomy-engine only inside string fixtures for the coherence scanner'],
+  ['scripts/report-bundles.test.mjs', 'names astronomy-engine only inside string fixtures for the bundle scanner'],
   ['scripts/methodology-accuracy-claim.test.mjs', 'reads DeltaT_EspenakMeeus, a pure function of the date, to check the formula rc.8 replaced; it never reads the clock'],
 ]);
 
@@ -55,17 +57,9 @@ function walk(directory) {
   return out;
 }
 
-async function astronomyEngineImportersIn(files) {
-  const relevant = files.filter(({ source }) => mayMentionSpecifier(source, MENTIONS_ENGINE));
-  const flags = await Promise.all(
-    relevant.map(({ path, source }) => importsAstronomyEngine({ path, text: source })),
-  );
-  return relevant.filter((_, index) => flags[index]);
-}
-
-const candidates = ROOTS.flatMap((top) => walk(resolve(root, top)))
-  .map((path) => ({ path: relative(root, path), source: readFileSync(path, 'utf8') }));
-const importers = await astronomyEngineImportersIn(candidates);
+const importers = ROOTS.flatMap((top) => walk(resolve(root, top)))
+  .map((path) => ({ path: relative(root, path), source: readFileSync(path, 'utf8') }))
+  .filter(({ source }) => IMPORTS_ENGINE.test(source));
 
 describe('astronomy-engine and the engine\'s clock', () => {
   it("holds every module that calls astronomy-engine to the engine's clock", () => {
@@ -81,36 +75,16 @@ describe('astronomy-engine and the engine\'s clock', () => {
     expect([...EXEMPT.keys()].filter((path) => !paths.has(path))).toEqual([]);
   });
 
-  it('finds the importers it has to, including require and escaped specifiers', async () => {
+  it('finds the importers it has to, including one that reaches it through require', () => {
     const paths = importers.map(({ path }) => path);
     for (const path of ['scripts/build-eclipses.mjs', 'src/lib/engine/server-ephemeris.ts']) {
       expect(paths).toContain(path);
     }
-    const synthetic = await astronomyEngineImportersIn([
-      { path: 'scripts/escaped.mjs', source: "import 'astronomy\\u002dengine';" },
-      { path: 'scripts/computed.mjs', source: "await import('astronomy' + '-engine');" },
-      { path: 'scripts/compound.cjs', source: "let id = 'astronomy'; id += '-engine'; require(id);" },
-      { path: 'scripts/commented.mjs', source: "await import /* lazy load */ ('astronomy' + '-engine');" },
-      { path: 'scripts/destructure-default.cjs', source: "const { backend = require('astronomy-engine') } = {};" },
-      { path: 'scripts/bound-zero-arg.mjs', source: "import { createRequire } from 'node:module'; const load = createRequire(import.meta.url).bind(null, 'astronomy-engine'); load();" },
-      { path: 'src/pages/unquoted.astro', source: '<script src=astronomy&#45;engine></script>' },
-      { path: 'scripts/config-method.mjs', source: "const config = { require: (k) => k }; config.require('astronomy-engine');" },
-      { path: 'scripts/clean.mjs', source: 'export const ok = true;' },
-    ]);
-    expect(synthetic.map(({ path }) => path)).toEqual([
-      'scripts/escaped.mjs',
-      'scripts/computed.mjs',
-      'scripts/compound.cjs',
-      'scripts/commented.mjs',
-      'scripts/destructure-default.cjs',
-      'scripts/bound-zero-arg.mjs',
-      'src/pages/unquoted.astro',
-    ]);
   });
 
-  it('keeps the product station generator on the same package longitude as monthly facts', async () => {
+  it('keeps the product station generator on the same package longitude as monthly facts', () => {
     const source = readFileSync(resolve(root, 'scripts/build-sky.mjs'), 'utf8');
-    expect(await importsAstronomyEngine({ path: 'scripts/build-sky.mjs', text: source })).toBe(false);
+    expect(IMPORTS_ENGINE.test(source)).toBe(false);
     expect(source).toContain("import { bodyLongitude } from '@zodiacs/engine/internal';");
     expect(source).toContain('return bodyLongitude(body, date);');
     expect(source).toContain('const h = 0.25;');

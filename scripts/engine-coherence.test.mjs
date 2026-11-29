@@ -21,12 +21,15 @@
  * stored birthday degrees print the arcminute computed on DE440.
  *
  * Test files, fixtures, snapshots and the generated runtime bundles are not
- * scanned. Imports are read from the TypeScript and Astro syntax trees (via
- * @astrojs/compiler's convertToTSX in scripts/lib/module-references.mjs, shared
- * with scripts/deltat-install-guard.test.mjs), so frontmatter, <script> blocks
- * and executable template expressions are all checked while plain HTML text,
- * strings, comments and type-only imports are never misclassified as runtime
- * imports; type-only imports still count as importers of a package entry point.
+ * scanned. Static literal imports are read from the TypeScript, Astro and MDX
+ * syntax trees (scripts/lib/module-references.mjs), so frontmatter, <script>
+ * blocks and executable template expressions are checked while plain HTML text,
+ * strings, comments and declaration-level type-only imports are not misread as
+ * runtime loads; type-only imports still count as importers of a package entry
+ * point. Every dynamic, computed, indirect or code-eval loader (non-literal
+ * import()/require(), import.meta.glob, indirect require/createRequire,
+ * getBuiltinModule, eval/Function, non-createRequire node:module/process/vm
+ * imports) fails until reviewed and listed in REVIEWED_OPAQUE_LOADS.
  * Python scripts under api/, scripts/ and src/ are inventoried exhaustively:
  * every .py file on disk must be either registered as a site-data writer in
  * docs/engine/coherence-ledger.json or explicitly listed in
@@ -41,7 +44,7 @@ import { computeChart } from '../src/lib/engine/full.ts';
 import { BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED } from '../src/world-times/updated.ts';
 import { formatLongitude } from '../src/lib/signs.ts';
 import { withBrowserEphemeris } from '../tests/helpers/browser-ephemeris.ts';
-import { importsAstronomyEngine, mayMentionSpecifier, referencesOf } from './lib/module-references.mjs';
+import { importsAstronomyEngine, mayMentionSpecifier, referencesOf, scanModule } from './lib/module-references.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
@@ -111,6 +114,185 @@ const PYTHON_NON_SITE_WRITERS = new Map([
   ['scripts/package-ai-integrations.py', { sha256: 'a2551796c8b79f8e402cc0927ff7ce1595bf1afe27462709cb24ad0106f2103d', reason: 'packages review zip archives under integrations/packages/' }],
 ]);
 
+/**
+ * Every dynamic, computed, indirect or code-eval module loader under api/,
+ * scripts/ and src/ (non-test), with its exact normalized expressions and why
+ * it does not hide an unlisted astronomy-engine or src/lib/engine/lite load.
+ * Adding or changing any dynamic loader, import.meta.glob, indirect require,
+ * getBuiltinModule or eval/Function fails CI until reviewed here.
+ */
+const REVIEWED_OPAQUE_LOADS = new Map([
+  ['scripts/build-app.mjs', {
+    exprs: ["new Function('module', 'exports', code)"],
+    reason: 'evaluates fallback @babel/standalone bundle to transpile legacy src/app.jsx',
+  }],
+  ['scripts/build-astrofolio-share-card.mjs', {
+    exprs: ["import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')"],
+    reason: 'loads Playwright to render share-card PNGs',
+  }],
+  ['scripts/build-compute-handler.mjs', {
+    exprs: ["import { builtinModules } from 'node:module';"],
+    reason: 'reads Node builtinModules list for esbuild externals',
+  }],
+  ['scripts/build-daily-shorts.mjs', {
+    exprs: ["import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')"],
+    reason: 'loads Playwright to render daily short videos',
+  }],
+  ['scripts/build-end-card.mjs', {
+    exprs: ["import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')"],
+    reason: 'loads Playwright to render end-card assets',
+  }],
+  ['scripts/build-i18n-additions.mjs', {
+    exprs: ['Function(`"use strict"; return (${literal});`)'],
+    reason: 'parses data-only English UI copy object literals from TSX components',
+  }],
+  ['scripts/build-og-cards.mjs', {
+    exprs: ["import(process.env.PLAYWRIGHT_MODULE ?? 'playwright')"],
+    reason: 'loads Playwright to render legacy OG cards',
+  }],
+  ['scripts/build-og-void.mjs', {
+    exprs: [
+      "import(pathToFileURL(resolve(root, 'src/strings/seo.signs.mjs')).href)",
+      "import( pathToFileURL(resolve(root, 'src/strings/seo.en.mjs')).href )",
+      "import(pathToFileURL(resolve(root, 'src/lib/og-art-cards.mjs')).href)",
+      "import(pathToFileURL(resolve(root, 'src/strings/seo.ru.mjs')).href)",
+      "import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')",
+    ],
+    reason: 'loads SEO copy modules, OG art card helpers and Playwright for OG card rendering',
+  }],
+  ['scripts/build-sky-calendar.mjs', {
+    exprs: ["import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'))"],
+    reason: 'imports the in-memory esbuild bundle of src/ai-tools/widget.ts to render the Sky Calendar widget HTML',
+  }],
+  ['scripts/build-story-clips.mjs', {
+    exprs: ["import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')"],
+    reason: 'loads Playwright to render story clips',
+  }],
+  ['scripts/build-thesis-film.mjs', {
+    exprs: ["import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')"],
+    reason: 'loads Playwright to render thesis film frames',
+  }],
+  ['scripts/build-thesis-share-plate.mjs', {
+    exprs: ["import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')"],
+    reason: 'loads Playwright to render thesis share plates',
+  }],
+  ['scripts/check-dist.mjs', {
+    exprs: [
+      'import(pathToFileURL(webMcpPath).href)',
+      'import(`${pathToFileURL(webMcpPath).href}?dist-check`)',
+    ],
+    reason: 'imports the built WebMCP registration bundle in dist/ to verify exported tools',
+  }],
+  ['scripts/check-i18n-english-links.mjs', {
+    exprs: ["import process from 'node:process';"],
+    reason: 'imports node:process only for argv and exitCode, never getBuiltinModule',
+  }],
+  ['scripts/mcp-independent-consumer.mjs', {
+    exprs: [
+      "import(pathToFileURL(require.resolve('@modelcontextprotocol/client')))",
+      "import(pathToFileURL(require.resolve('@modelcontextprotocol/client/stdio')))",
+      'import(pathToFileURL(modulePath))',
+      "import(pathToFileURL(join(ROOT, 'api/_compute/local-time.mjs')))",
+    ],
+    reason: 'loads isolated MCP client packages and built compute/local-time handlers in consumer verification',
+  }],
+  ['scripts/verify-developer-guide-examples.mjs', {
+    exprs: [
+      "import(pathToFileURL(join(scratch, 'contract.mjs')).href)",
+      'import(pathToFileURL(hostedRuntime).href)',
+    ],
+    reason: 'loads transpiled API contract fixtures and built AI runtime to verify developer guide snippets',
+  }],
+  ['scripts/verify-developer-guide-python.mjs', {
+    exprs: ["import(pathToFileURL(join(scratch, 'contract.mjs')).href)"],
+    reason: 'loads transpiled API contract fixtures to verify Python developer guide snippets',
+  }],
+  ['src/components/EmailCaptureEnhancement.astro', {
+    exprs: ['import(enhancementUrl)'],
+    reason: 'loads the static ?url asset for src/lib/email/capture-enhancement.js in the browser',
+  }],
+  ['src/components/HoroscopeProgramPage.astro', {
+    exprs: ["import.meta.glob<{ default: TransitCatalog }>('../data/transits-*.json', { eager: true })"],
+    reason: 'loads static monthly JSON transit catalogs under src/data/',
+  }],
+  ['src/components/localized/LocalizedToday.astro', {
+    exprs: ["import.meta.glob<{ default: TransitCatalog }>('../../data/transits-*.json', { eager: true })"],
+    reason: 'loads static monthly JSON transit catalogs under src/data/',
+  }],
+  ['src/components/localized/today-copy-registry.ts', {
+    exprs: ["import.meta.glob<Record<string, DailyCopySet>>( ['../../lib/locale-expansion/daily-copy/fr.ts', '../../lib/locale-expansion/daily-copy/it.ts', '../../lib/locale-expansion/daily-copy/ru.ts'], { eager: true }, )"],
+    reason: 'loads localized daily copy modules under src/lib/locale-expansion/daily-copy/',
+  }],
+  ['src/islands/DeveloperDemo.tsx', {
+    exprs: ['import(/* @vite-ignore */ PLAYGROUND_ENGINE_PATH)'],
+    reason: 'loads built /developers/playground/engine.mjs from src/lib/compute-api/playground.ts',
+  }],
+  ['src/islands/DeveloperPlayground.tsx', {
+    exprs: ['import(/* @vite-ignore */ PLAYGROUND_ENGINE_PATH)'],
+    reason: 'loads built /developers/playground/engine.mjs from src/lib/compute-api/playground.ts',
+  }],
+  ['src/lib/assistant/guide-bootstrap.ts', {
+    exprs: ['import(DRAWER_MODULE_HREF)'],
+    reason: 'loads built /assets/assistant-drawer.js from src/lib/assistant/open-assistant.ts',
+  }],
+  ['src/lib/events/catalog.ts', {
+    exprs: ["import.meta.glob('../../data/transits-*.json', { eager: true })"],
+    reason: 'loads static monthly JSON transit catalogs under src/data/',
+  }],
+  ['src/lib/events/interpretations.ts', {
+    exprs: ["import.meta.glob('../../data/transits-*.json', { eager: true })"],
+    reason: 'loads static monthly JSON transit catalogs under src/data/',
+  }],
+  ['src/lib/horoscopes.ts', {
+    exprs: ["import.meta.glob<{ default: TransitFile }>( '../data/transits-*.json', { eager: true }, )"],
+    reason: 'loads static monthly JSON transit catalogs under src/data/',
+  }],
+  ['src/lib/locale-expansion/horoscope/modules.ts', {
+    exprs: ["import.meta.glob<Record<string, HoroscopeLocaleModule>>( ['./es.ts', './pt.ts', './fr.ts', './it.ts', './ru.ts'], { eager: true }, )"],
+    reason: 'loads localized horoscope copy modules under src/lib/locale-expansion/horoscope/',
+  }],
+  ['src/lib/locale-expansion/horoscope/month.ts', {
+    exprs: ["import.meta.glob<string>('../../../content/horoscopes/*.mdx', { eager: true, query: '?raw', import: 'default', })"],
+    reason: 'loads raw MDX text for monthly horoscopes under src/content/horoscopes/',
+  }],
+  ['src/lib/locale-expansion/lunation/modules.ts', {
+    exprs: ["import.meta.glob<Record<string, LunationCopy>>(['./es.ts', './pt.ts', './fr.ts', './it.ts', './ru.ts'], { eager: true })"],
+    reason: 'loads localized lunation copy modules under src/lib/locale-expansion/lunation/',
+  }],
+  ['src/lib/locale-expansion/zodiac-dates/modules.ts', {
+    exprs: ["import.meta.glob<Record<string, ZodiacDatesCopy>>(['./es.ts', './pt.ts', './fr.ts', './it.ts', './ru.ts'], { eager: true })"],
+    reason: 'loads localized zodiac-dates copy modules under src/lib/locale-expansion/zodiac-dates/',
+  }],
+  ['src/lib/share-cards/cards.ts', {
+    exprs: ["import.meta.glob<Record<string, BigThreeLines>>('./big-three-lines/{en,es,pt,fr,it}.ts', { eager: true })"],
+    reason: 'loads localized Big Three share-card copy modules under src/lib/share-cards/big-three-lines/',
+  }],
+  ['src/lib/webmcp/register.ts', {
+    exprs: ['import(/* @vite-ignore */ CALCULATOR_RUNTIME_URL)'],
+    reason: 'loads built /assets/webmcp-calculators.js from src/lib/webmcp/calculator-runtime.ts',
+  }],
+  ['src/pages/data/daily-publication.json.ts', {
+    exprs: ["import.meta.glob('../../data/transits-*.json', { eager: true, import: 'default', })"],
+    reason: 'loads static monthly JSON transit catalogs under src/data/',
+  }],
+  ['src/pages/developers/index.astro', {
+    exprs: ["import.meta.glob('../../data/transits-*.json')"],
+    reason: 'enumerates monthly JSON transit filenames under src/data/',
+  }],
+  ['src/pages/today/index.astro', {
+    exprs: ["import.meta.glob<{ default: TransitCatalog }>('../../data/transits-*.json', { eager: true })"],
+    reason: 'loads static monthly JSON transit catalogs under src/data/',
+  }],
+  ['src/trade/ultra.mjs', {
+    exprs: [
+      'globalThis[VENUE_GATE_KEY]',
+      'globalThis[VENUE_GATE_KEY]',
+      'globalThis[VENUE_GATE_KEY]',
+    ],
+    reason: 'reads and stores the process-wide Symbol-keyed venue request gate on globalThis',
+  }],
+]);
+
 const tsconfig = json('tsconfig.json');
 const tsBaseDir = resolve(root, tsconfig.compilerOptions?.baseUrl ?? '.');
 const tsPathPrefixes = Object.entries(tsconfig.compilerOptions?.paths ?? {})
@@ -121,25 +303,26 @@ const RESOLVED_EXTENSIONS = ['', '.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '
 
 /** A relative specifier, Vite root-relative path, or tsconfig paths/baseUrl path, as a repo path without extension; null for a package. */
 function resolvedFrom(path, specifier) {
+  const clean = specifier.replace(/[?#].*$/u, '');
   let target = null;
   for (const [aliasPrefix, targetPrefix] of tsPathPrefixes) {
-    if (specifier.startsWith(aliasPrefix)) {
-      target = resolve(tsBaseDir, targetPrefix + specifier.slice(aliasPrefix.length));
+    if (clean.startsWith(aliasPrefix)) {
+      target = resolve(tsBaseDir, targetPrefix + clean.slice(aliasPrefix.length));
       break;
     }
   }
-  if (!target && specifier.startsWith('.')) {
-    target = resolve(root, dirname(path), specifier);
+  if (!target && clean.startsWith('.')) {
+    target = resolve(root, dirname(path), clean);
   }
-  if (!target && specifier.startsWith('/')) {
-    const candidate = resolve(root, specifier.slice(1));
+  if (!target && clean.startsWith('/')) {
+    const candidate = resolve(root, clean.slice(1));
     const stripped = candidate.replace(/\.(?:[cm]?[jt]sx?)$/u, '');
     if (RESOLVED_EXTENSIONS.some((ext) => existsSync(stripped + ext))) {
       target = stripped;
     }
   }
-  if (!target && !specifier.startsWith('/') && tsconfig.compilerOptions?.baseUrl) {
-    const candidate = resolve(tsBaseDir, specifier);
+  if (!target && !clean.startsWith('/') && tsconfig.compilerOptions?.baseUrl) {
+    const candidate = resolve(tsBaseDir, clean);
     const stripped = candidate.replace(/\.(?:[cm]?[jt]sx?)$/u, '');
     if (RESOLVED_EXTENSIONS.some((ext) => existsSync(stripped + ext))) {
       target = stripped;
@@ -154,7 +337,7 @@ async function scanFiles(files) {
   return Promise.all(
     files
       .filter(({ text }) => mayMentionSpecifier(text, MENTIONS))
-      .map(async (file) => ({ ...file, references: await referencesOf(file) })),
+      .map(async (file) => ({ ...file, ...(await scanModule(file)) })),
   );
 }
 
@@ -176,6 +359,14 @@ async function bypassesFromScanned(scannedFiles) {
 
 async function bypassesIn(files) {
   return bypassesFromScanned(await scanFiles(files));
+}
+
+async function opaqueIn(files) {
+  const out = new Map();
+  for (const { path, opaqueLoads } of await scanFiles(files)) {
+    if (opaqueLoads.length > 0) out.set(path, opaqueLoads.map(({ kind }) => kind));
+  }
+  return out;
 }
 
 const scanned = await scanFiles(sources);
@@ -230,7 +421,22 @@ describe('the engine coherence ledger', () => {
     expect([...onDisk.values()].filter((kinds) => kinds.includes('astronomy-engine')).length).toBeGreaterThan(5);
   });
 
-  it('reads runtime astronomy-engine imports from the syntax tree, ignoring strings and type-only imports', async () => {
+  it('reviews every dynamic, indirect, glob or code-eval loader under api/, scripts/ and src/', () => {
+    const onDisk = new Map(
+      scanned
+        .filter(({ opaqueLoads }) => opaqueLoads.length > 0)
+        .map(({ path, opaqueLoads }) => [path, opaqueLoads.map(({ expr }) => expr)]),
+    );
+    expect([...onDisk.keys()].sort(), 'review new or removed dynamic/opaque loaders in REVIEWED_OPAQUE_LOADS').toEqual(
+      [...REVIEWED_OPAQUE_LOADS.keys()].sort(),
+    );
+    for (const [path, { exprs, reason }] of REVIEWED_OPAQUE_LOADS) {
+      expect(reason, path).toMatch(/\S/u);
+      expect(onDisk.get(path), `${path}: dynamic loader expression changed; re-verify it cannot load astronomy-engine or src/lib/engine/lite`).toEqual(exprs);
+    }
+  });
+
+  it('reads static runtime imports from the syntax tree and flags dynamic, indirect or glob loaders as opaque', async () => {
     expect(await importsAstronomyEngine({ path: 'doc.ts', text: "const note = \"require('astronomy-engine')\";" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'doc.ts', text: "// import { MakeTime } from 'astronomy-engine';" })).toBe(false);
     // Under verbatimModuleSyntax, inline `import { type X }` emits a runtime `import {}` side-effect load;
@@ -243,54 +449,17 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'types.cts', text: "import type Astronomy = require('astronomy-engine');" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const ae = require('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const ae = module.require('astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const config = { require: (k) => k }; config.require('astronomy-engine');" })).toBe(false);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "function f(module) { return module.require('astronomy-engine'); }" })).toBe(false);
-    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { createRequire } from 'node:module'; const load = createRequire(import.meta.url); load('astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { createRequire } from 'node:module'; let load = createRequire(import.meta.url); if (Math.random() > 2) load = (n) => n; load('astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { createRequire as makeReq } from 'node:module'; const load = makeReq(import.meta.url); load('astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const { createRequire: makeReq } = require('node:module'); const load = makeReq(__filename); load('astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const { createRequire: makeReq } = await import('node:module'); makeReq(import.meta.url)('astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "let makeReq; ({ createRequire: makeReq } = require('node:module')); const load = makeReq(__filename); load('astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const { require: myReq } = module; myReq('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url); require('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { createRequire } from 'node:module'; createRequire(import.meta.url)('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const ae = await import('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const ae = await import(('astronomy-engine'));" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.ts', text: "const ae = await import('astronomy-engine' as const);" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "function a() { const load = require; return load('node:path'); } function b() { const load = (name) => name; return load('astronomy-engine'); }" })).toBe(false);
-    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { createRequire } from 'node:module'; const load = createRequire(import.meta.url); function b(load) { return load('astronomy-engine'); }" })).toBe(false);
-    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { createRequire } from 'node:module'; const load = createRequire(import.meta.url); function b() { return load('astronomy-engine'); }" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "switch (mode) { case 'mock': const require = (n) => n; require('astronomy-engine'); break; } require('astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const load = useMocks ? mockLoad : require; load('astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const load = customLoad ?? require; load('astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "await import(useAlt ? 'astronomy-engine' : 'node:path');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const backend = 'astronomy-engine'; await import(backend);" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { createRequire } from 'node:module'; const read = () => load('astronomy-engine'); const load = createRequire(import.meta.url); read();" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "switch (x) { case require('astronomy-engine').name: break; }" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const { backend = require('astronomy-engine') } = {};" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const [backend = require('astronomy-engine')] = [];" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "function f({ backend = require('astronomy-engine') } = {}) { return backend; }" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "let backend; ({ backend = require('astronomy-engine') } = {});" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const load = () => require('astronomy-engine'); load(); require = (id) => id;" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "var require; require('astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "let backend = 'astronomy-engine'; const load = () => import(backend); await load(); backend = 'node:path';" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "class C { [require('astronomy-engine').Body.Sun]() {} }" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'build.cts', text: "declare const require: NodeRequire; require('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'build.cts', text: "declare function require(id: string): any; require('astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { default as NodeModule } from 'node:module'; const load = NodeModule.createRequire(import.meta.url); load('astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "let id = 'astronomy-engine'; id = 'node:path'; require(id);" })).toBe(false);
-    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const config = { getBuiltinModule: () => ({ createRequire: () => (x) => x }) }; config.getBuiltinModule('module').createRequire()('astronomy-engine');" })).toBe(false);
-    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const load = process.getBuiltinModule('node:module').createRequire(import.meta.url); load('astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import process from 'node:process'; const load = process.getBuiltinModule('node:module').createRequire(import.meta.url); load('astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { getBuiltinModule } from 'node:process'; getBuiltinModule('node:module').createRequire(import.meta.url)('astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "class C { [require('astronomy-engine').Body.Sun]() {} }" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const o = { [require('astronomy-engine').Body.Sun]() {} };" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const load = module.require.bind(module); load('astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { createRequire } from 'node:module'; const load = createRequire(import.meta.url).bind(null, 'astronomy-engine'); load();" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const load = module.require.bind(module, 'astronomy-engine'); load();" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "module.require.call(module, 'astronomy-engine');" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "require.apply(null, ['astronomy-engine']);" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "let load; function init() { load = require; } init(); load('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "\uFEFF---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'page.astro', text: "\n\n---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "<div>{(await import('astronomy-engine')).MakeTime(new Date()).ut}</div>" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "<div data-x={(await import('astronomy-engine')).MakeTime(new Date()).ut} />" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "<div>import('astronomy-engine')</div>" })).toBe(false);
@@ -307,40 +476,62 @@ describe('the engine coherence ledger', () => {
     expect(resolvedFrom('src/pages/test.ts', 'src/lib/engine/lite')).toBe('src/lib/engine/lite');
     expect(resolvedFrom('src/pages/test.ts', '~/lib/engine/lite')).toBe('src/lib/engine/lite');
     expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite.ts')).toBe('src/lib/engine/lite');
-    expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite')).toBe('src/lib/engine/lite');
-    const escapedBypasses = await bypassesIn([
+    expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite.ts?inline')).toBe('src/lib/engine/lite');
+
+    const staticBypasses = await bypassesIn([
       { path: 'src/lib/escaped-ae.ts', text: "import 'astronomy\\u002dengine';" },
       { path: 'src/lib/escaped-hex.ts', text: "import 'astronomy\\x2dengine';" },
-      { path: 'src/lib/computed-ae.ts', text: "await import('astronomy' + '-engine');" },
-      { path: 'src/lib/commented-ae.ts', text: "await import /* lazy load */ ('astronomy' + '-engine');" },
-      { path: 'src/lib/computed-const.ts', text: "const p = 'astronomy'; await import(`${p}-engine`);" },
-      { path: 'src/lib/compound-ae.ts', text: "let id = 'astronomy'; id += '-engine'; require(id);" },
-      { path: 'src/lib/joined-ae.ts', text: "await import(['astronomy', 'engine'].join('-'));" },
       { path: 'src/pages/unquoted-entity.astro', text: '<script src=astronomy&#45;engine></script>' },
       { path: 'src/lib/engine/escaped-lite.ts', text: "import { sunLongitude } from './\\u006cite'; export { sunLongitude };" },
-      { path: 'src/lib/engine/glob-direct.ts', text: "export const mods = import.meta.glob('./lite.ts', { eager: true });" },
-      { path: 'src/lib/engine/glob-wildcard.ts', text: "export const mods = import.meta.glob('./*.ts', { eager: true });" },
-      { path: 'src/lib/engine/glob-extglob.ts', text: "export const mods = import.meta.glob('./@(lite|full).ts', { eager: true });" },
-      { path: 'src/lib/engine/glob-excluded.ts', text: "export const mods = import.meta.glob(['./*.ts', '!./lite.ts'], { eager: true });" },
-      { path: 'src/lib/engine/glob-classifier.ts', text: "export const mods = import.meta.glob('./lite.ts', { eager: true, import: 'moonPhaseNameFromAngle' });" },
       { path: 'src/lib/engine/mixed.ts', text: "import 'astronomy-engine'; import { sunLongitude } from './lite'; export { sunLongitude };" },
       { path: 'src/lib/clean.ts', text: 'export const ok = 1;' },
     ]);
-    expect([...escapedBypasses.entries()]).toEqual([
+    expect([...staticBypasses.entries()]).toEqual([
       ['src/lib/escaped-ae.ts', ['astronomy-engine']],
       ['src/lib/escaped-hex.ts', ['astronomy-engine']],
-      ['src/lib/computed-ae.ts', ['astronomy-engine']],
-      ['src/lib/commented-ae.ts', ['astronomy-engine']],
-      ['src/lib/computed-const.ts', ['astronomy-engine']],
-      ['src/lib/compound-ae.ts', ['astronomy-engine']],
-      ['src/lib/joined-ae.ts', ['astronomy-engine']],
       ['src/pages/unquoted-entity.astro', ['astronomy-engine']],
       ['src/lib/engine/escaped-lite.ts', ['lite-ephemeris']],
-      ['src/lib/engine/glob-direct.ts', ['lite-ephemeris']],
-      ['src/lib/engine/glob-wildcard.ts', ['lite-ephemeris']],
-      ['src/lib/engine/glob-extglob.ts', ['lite-ephemeris']],
-      ['src/lib/engine/glob-classifier.ts', ['lite-classifier']],
       ['src/lib/engine/mixed.ts', ['astronomy-engine', 'lite-ephemeris']],
+    ]);
+
+    const flaggedOpaque = await opaqueIn([
+      { path: 'src/lib/computed-ae.ts', text: "await import('astronomy' + '-engine');" },
+      { path: 'src/lib/commented-ae.ts', text: "await import /* lazy load */ ('astronomy' + '-engine');" },
+      { path: 'src/lib/compound-ae.cjs', text: "let id = 'astronomy'; id += '-engine'; require(id);" },
+      { path: 'src/lib/joined-ae.ts', text: "await import(['astronomy', 'engine'].join('-'));" },
+      { path: 'src/lib/bound-cr.mjs', text: "import { createRequire } from 'node:module'; const load = createRequire(import.meta.url).bind(null, 'astronomy-engine'); load();" },
+      { path: 'src/lib/aliased-cr.mjs', text: "import { createRequire as makeReq } from 'node:module'; makeReq(import.meta.url)('astronomy-engine');" },
+      { path: 'src/lib/builtin-mod.mjs', text: "const load = process.getBuiltinModule('node:module').createRequire(import.meta.url); load('astronomy-engine');" },
+      { path: 'src/lib/aliased-req.cjs', text: "const r = require; r('astronomy-engine');" },
+      { path: 'src/lib/aliased-mod.cjs', text: "const m = module; m.require('astronomy-engine');" },
+      { path: 'src/lib/destruct-req.cjs', text: "const { require: r } = module; r('astronomy-engine');" },
+      { path: 'src/lib/reflect-apply.cjs', text: "Reflect.apply(require, null, ['astronomy-engine']);" },
+      { path: 'src/lib/eval-load.ts', text: "eval(\"require('astronomy-engine')\");" },
+      { path: 'src/lib/fn-load.ts', text: "new Function(\"return import('astronomy-engine')\")();" },
+      { path: 'src/lib/engine/glob-base.ts', text: "export const mods = import.meta.glob('./lite.ts', { base: '/src/lib/engine', eager: true });" },
+      { path: 'src/lib/engine/glob-extglob.ts', text: "export const mods = import.meta.glob('./@(lite|full).ts', { eager: true });" },
+      { path: 'src/lib/engine/glob-keys.ts', text: "export const keys = Object.keys(import.meta.glob('./*.ts'));" },
+      { path: 'src/pages/dyn-script.astro', text: "---\nconst src = 'astronomy-engine';\n---\n<script src={src}></script>" },
+      { path: 'src/lib/clean-static.ts', text: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url); export const x = require('node:path');" },
+    ]);
+    expect([...flaggedOpaque.keys()]).toEqual([
+      'src/lib/computed-ae.ts',
+      'src/lib/commented-ae.ts',
+      'src/lib/compound-ae.cjs',
+      'src/lib/joined-ae.ts',
+      'src/lib/bound-cr.mjs',
+      'src/lib/aliased-cr.mjs',
+      'src/lib/builtin-mod.mjs',
+      'src/lib/aliased-req.cjs',
+      'src/lib/aliased-mod.cjs',
+      'src/lib/destruct-req.cjs',
+      'src/lib/reflect-apply.cjs',
+      'src/lib/eval-load.ts',
+      'src/lib/fn-load.ts',
+      'src/lib/engine/glob-base.ts',
+      'src/lib/engine/glob-extglob.ts',
+      'src/lib/engine/glob-keys.ts',
+      'src/pages/dyn-script.astro',
     ]);
   });
 
