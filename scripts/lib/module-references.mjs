@@ -54,7 +54,7 @@ export async function referencesOf({ path, text }) {
     while (cur.parent && !cur.isFunction) cur = cur.parent;
     return cur;
   };
-  const lookupBinding = (scope, name) => {
+  const lookupKinds = (scope, name) => {
     let cur = scope;
     while (cur) {
       if (cur.bindings.has(name)) return cur.bindings.get(name);
@@ -62,16 +62,24 @@ export async function referencesOf({ path, text }) {
     }
     return null;
   };
-  const assignBinding = (scope, name, kind) => {
+  const setDeclared = (scope, name, kinds) => {
+    scope.bindings.set(name, new Set(kinds));
+  };
+  const assignKinds = (scope, name, kinds, conditional) => {
     let cur = scope;
     while (cur) {
       if (cur.bindings.has(name)) {
-        cur.bindings.set(name, kind);
+        if (conditional || cur !== scope) {
+          const existing = cur.bindings.get(name);
+          for (const k of kinds) existing.add(k);
+        } else {
+          cur.bindings.set(name, new Set(kinds));
+        }
         return;
       }
       cur = cur.parent;
     }
-    scope.bindings.set(name, kind);
+    scope.bindings.set(name, new Set(kinds));
   };
 
   const unwrapExpr = (expr) => {
@@ -88,65 +96,83 @@ export async function referencesOf({ path, text }) {
     if (ts.isIdentifier(nameNode) || ts.isStringLiteralLike(nameNode)) return nameNode.text;
     return null;
   };
-  const isPropertyNamed = (expr, target) => {
+  const propertyAccessInfo = (expr) => {
     const inner = unwrapExpr(expr);
-    if (!inner) return false;
-    if (ts.isPropertyAccessExpression(inner)) return inner.name.text === target;
+    if (!inner) return null;
+    if (ts.isPropertyAccessExpression(inner)) return { receiver: inner.expression, name: inner.name.text };
     if (ts.isElementAccessExpression(inner) && inner.argumentExpression) {
       const arg = unwrapExpr(inner.argumentExpression);
-      return Boolean(arg && ts.isStringLiteralLike(arg) && arg.text === target);
+      if (arg && ts.isStringLiteralLike(arg)) return { receiver: inner.expression, name: arg.text };
     }
-    return false;
+    return null;
   };
-  const isCreateRequireCallee = (expr, scope) => {
+  const isNodeModuleSpecifier = (spec) => spec === 'module' || spec === 'node:module';
+
+  const classifyExpr = (expr, scope) => {
     const inner = unwrapExpr(expr);
-    if (!inner) return false;
-    if (ts.isIdentifier(inner)) return lookupBinding(scope, inner.text) === 'createRequire';
-    return isPropertyNamed(inner, 'createRequire');
+    if (!inner) return new Set(['other']);
+    if (ts.isAwaitExpression(inner)) return classifyExpr(inner.expression, scope);
+    if (ts.isIdentifier(inner)) return new Set(lookupKinds(scope, inner.text) ?? ['other']);
+    const prop = propertyAccessInfo(inner);
+    if (prop) {
+      const recvKinds = classifyExpr(prop.receiver, scope);
+      const out = new Set();
+      if (prop.name === 'require' && recvKinds.has('moduleObject')) out.add('require');
+      if (prop.name === 'createRequire' && recvKinds.has('nodeModule')) out.add('createRequire');
+      if (prop.name === 'default' && recvKinds.has('nodeModule')) out.add('nodeModule');
+      return out.size > 0 ? out : new Set(['other']);
+    }
+    if (ts.isCallExpression(inner)) {
+      const out = new Set();
+      const firstArg = inner.arguments.length > 0 ? unwrapExpr(inner.arguments[0]) : null;
+      const firstSpec = firstArg && ts.isStringLiteralLike(firstArg) ? firstArg.text : null;
+      if (isCreateRequireCallee(inner.expression, scope)) out.add('require');
+      if (firstSpec && isNodeModuleSpecifier(firstSpec)) {
+        if (isRequireCall(inner.expression, scope)) out.add('nodeModule');
+        const calleeProp = propertyAccessInfo(inner.expression);
+        if (calleeProp && calleeProp.name === 'getBuiltinModule') out.add('nodeModule');
+      }
+      return out.size > 0 ? out : new Set(['other']);
+    }
+    return new Set(['other']);
   };
-  const isCreateRequireCall = (node, scope) => {
-    const inner = unwrapExpr(node);
-    return Boolean(inner && ts.isCallExpression(inner) && isCreateRequireCallee(inner.expression, scope));
-  };
+  const isCreateRequireCallee = (expr, scope) => classifyExpr(expr, scope).has('createRequire');
   const isRequireCall = (callee, scope) => {
     const inner = unwrapExpr(callee);
     if (!inner) return false;
     if (inner.kind === ts.SyntaxKind.ImportKeyword) return true;
-    if (ts.isIdentifier(inner)) return lookupBinding(scope, inner.text) === 'require';
-    if (isPropertyNamed(inner, 'require')) return true;
-    if (isCreateRequireCall(inner, scope)) return true;
-    return false;
+    return classifyExpr(inner, scope).has('require');
   };
-  const classifyExpr = (expr, scope) => {
-    const inner = unwrapExpr(expr);
-    if (!inner) return 'other';
-    if (isCreateRequireCall(inner, scope) || isPropertyNamed(inner, 'require')) return 'require';
-    if (isPropertyNamed(inner, 'createRequire')) return 'createRequire';
-    if (ts.isIdentifier(inner)) return lookupBinding(scope, inner.text) ?? 'other';
-    return 'other';
-  };
-  const setBinding = (scope, name, kind, assign) => {
-    if (assign) assignBinding(scope, name, kind);
-    else scope.bindings.set(name, kind);
+
+  const applyBinding = (scope, name, kinds, assign, conditional) => {
+    if (assign) assignKinds(scope, name, kinds, conditional);
+    else setDeclared(scope, name, kinds);
   };
   const bindPatternOther = (pattern, scope) => {
     if (ts.isIdentifier(pattern)) {
-      scope.bindings.set(pattern.text, 'other');
+      setDeclared(scope, pattern.text, ['other']);
     } else if (ts.isObjectBindingPattern(pattern) || ts.isArrayBindingPattern(pattern)) {
       for (const element of pattern.elements) {
         if (ts.isBindingElement(element)) bindPatternOther(element.name, scope);
       }
     }
   };
-  const bindDestructured = (pattern, scope, assign) => {
+  const propertyKindsFromSource = (sourceKinds, key) => {
+    const out = new Set();
+    if (key === 'createRequire' && sourceKinds.has('nodeModule')) out.add('createRequire');
+    if (key === 'require' && sourceKinds.has('moduleObject')) out.add('require');
+    if (key === 'default' && sourceKinds.has('nodeModule')) out.add('nodeModule');
+    return out.size > 0 ? out : new Set(['other']);
+  };
+  const bindDestructured = (pattern, scope, sourceKinds, assign, conditional) => {
     if (ts.isObjectBindingPattern(pattern)) {
       for (const element of pattern.elements) {
         const key = element.propertyName ? propNameText(element.propertyName) : propNameText(element.name);
+        const propKinds = propertyKindsFromSource(sourceKinds, key);
         if (ts.isIdentifier(element.name)) {
-          const kind = key === 'createRequire' ? 'createRequire' : key === 'require' ? 'require' : 'other';
-          setBinding(scope, element.name.text, kind, assign);
+          applyBinding(scope, element.name.text, propKinds, assign, conditional);
         } else {
-          bindDestructured(element.name, scope, assign);
+          bindDestructured(element.name, scope, propKinds, assign, conditional);
         }
       }
     } else if (ts.isArrayBindingPattern(pattern)) {
@@ -157,24 +183,23 @@ export async function referencesOf({ path, text }) {
       for (const prop of pattern.properties) {
         if (ts.isPropertyAssignment(prop)) {
           const key = propNameText(prop.name);
+          const propKinds = propertyKindsFromSource(sourceKinds, key);
           const target = unwrapExpr(prop.initializer);
           if (target && ts.isIdentifier(target)) {
-            const kind = key === 'createRequire' ? 'createRequire' : key === 'require' ? 'require' : 'other';
-            setBinding(scope, target.text, kind, true);
+            applyBinding(scope, target.text, propKinds, true, conditional);
           } else if (target) {
-            bindDestructured(target, scope, true);
+            bindDestructured(target, scope, propKinds, true, conditional);
           }
         } else if (ts.isShorthandPropertyAssignment(prop)) {
           const key = prop.name.text;
-          const kind = key === 'createRequire' ? 'createRequire' : key === 'require' ? 'require' : 'other';
-          setBinding(scope, key, kind, true);
+          applyBinding(scope, key, propertyKindsFromSource(sourceKinds, key), true, conditional);
         }
       }
     } else if (ts.isArrayLiteralExpression(pattern)) {
       for (const element of pattern.elements) {
         const target = unwrapExpr(element);
-        if (target && ts.isIdentifier(target)) setBinding(scope, target.text, 'other', true);
-        else if (target) bindDestructured(target, scope, true);
+        if (target && ts.isIdentifier(target)) applyBinding(scope, target.text, ['other'], true, conditional);
+        else if (target) bindDestructured(target, scope, new Set(['other']), true, conditional);
       }
     }
   };
@@ -183,60 +208,61 @@ export async function referencesOf({ path, text }) {
 
   const registerHoisted = (stmt, scope) => {
     if (ts.isImportDeclaration(stmt) && stmt.moduleSpecifier && ts.isStringLiteralLike(stmt.moduleSpecifier)) {
-      const spec = stmt.moduleSpecifier.text;
-      const isNodeModule = spec === 'module' || spec === 'node:module';
+      const isNodeModule = isNodeModuleSpecifier(stmt.moduleSpecifier.text);
       const clause = stmt.importClause;
-      if (clause?.name) scope.bindings.set(clause.name.text, 'other');
+      if (clause?.name) {
+        setDeclared(scope, clause.name.text, isNodeModule && !clause.isTypeOnly ? ['nodeModule'] : ['other']);
+      }
       if (clause?.namedBindings) {
         if (ts.isNamespaceImport(clause.namedBindings)) {
-          scope.bindings.set(clause.namedBindings.name.text, 'other');
+          setDeclared(scope, clause.namedBindings.name.text, isNodeModule && !clause.isTypeOnly ? ['nodeModule'] : ['other']);
         } else if (ts.isNamedImports(clause.namedBindings)) {
           for (const element of clause.namedBindings.elements) {
             const imported = (element.propertyName ?? element.name).text;
             const kind = isNodeModule && !clause.isTypeOnly && !element.isTypeOnly && imported === 'createRequire'
               ? 'createRequire'
               : 'other';
-            scope.bindings.set(element.name.text, kind);
+            setDeclared(scope, element.name.text, [kind]);
           }
         }
       }
     } else if (ts.isFunctionDeclaration(stmt) && stmt.name) {
-      scope.bindings.set(stmt.name.text, 'other');
+      setDeclared(scope, stmt.name.text, ['other']);
     } else if (ts.isClassDeclaration(stmt) && stmt.name) {
-      scope.bindings.set(stmt.name.text, 'other');
+      setDeclared(scope, stmt.name.text, ['other']);
     }
   };
 
   const visitFunctionLike = (node, outerScope) => {
     const fnScope = createScope(outerScope, true);
     if (ts.isFunctionExpression(node) && node.name) {
-      fnScope.bindings.set(node.name.text, 'other');
+      setDeclared(fnScope, node.name.text, ['other']);
     }
     for (const param of node.parameters) {
-      if (param.initializer) visit(param.initializer, fnScope);
+      if (param.initializer) visit(param.initializer, fnScope, false);
       if (ts.isIdentifier(param.name)) {
-        fnScope.bindings.set(param.name.text, param.initializer ? classifyExpr(param.initializer, fnScope) : 'other');
+        setDeclared(fnScope, param.name.text, param.initializer ? classifyExpr(param.initializer, fnScope) : ['other']);
       } else {
         bindPatternOther(param.name, fnScope);
       }
     }
     if (node.body) {
-      if (ts.isBlock(node.body)) visitStatements(node.body.statements, fnScope);
-      else visit(node.body, fnScope);
+      if (ts.isBlock(node.body)) visitStatements(node.body.statements, fnScope, false);
+      else visit(node.body, fnScope, false);
     }
   };
 
-  const visitStatements = (statements, scope) => {
+  const visitStatements = (statements, scope, conditional) => {
     for (const stmt of statements) registerHoisted(stmt, scope);
     const deferredFunctions = [];
     for (const stmt of statements) {
       if (ts.isFunctionDeclaration(stmt)) deferredFunctions.push(stmt);
-      else visit(stmt, scope);
+      else visit(stmt, scope, conditional);
     }
     for (const fn of deferredFunctions) visitFunctionLike(fn, scope);
   };
 
-  const visit = (node, scope) => {
+  const visit = (node, scope, conditional = false) => {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) {
       const specifier = node.moduleSpecifier.text;
       if (ts.isImportDeclaration(node)) {
@@ -262,24 +288,59 @@ export async function referencesOf({ path, text }) {
       && ts.isExternalModuleReference(node.moduleReference)
       && node.moduleReference.expression
       && ts.isStringLiteralLike(node.moduleReference.expression)) {
-      found.push({ specifier: node.moduleReference.expression.text, typeOnly: Boolean(node.isTypeOnly), names: null });
-      scope.bindings.set(node.name.text, 'other');
+      const spec = node.moduleReference.expression.text;
+      found.push({ specifier: spec, typeOnly: Boolean(node.isTypeOnly), names: null });
+      setDeclared(scope, node.name.text, !node.isTypeOnly && isNodeModuleSpecifier(spec) ? ['nodeModule'] : ['other']);
       return;
     }
     if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal)) {
       found.push({ specifier: node.argument.literal.text, typeOnly: true, names: null });
       return;
     }
-    if (ts.isBlock(node)) {
-      visitStatements(node.statements, createScope(scope, false));
-      return;
-    }
-    if (ts.isModuleBlock(node)) {
-      visitStatements(node.statements, createScope(scope, false));
+    if (ts.isBlock(node) || ts.isModuleBlock(node)) {
+      visitStatements(node.statements, createScope(scope, false), conditional);
       return;
     }
     if (ts.isCaseClause(node) || ts.isDefaultClause(node)) {
-      visitStatements(node.statements, scope);
+      visitStatements(node.statements, scope, true);
+      return;
+    }
+    if (ts.isIfStatement(node)) {
+      visit(node.expression, scope, conditional);
+      visit(node.thenStatement, scope, true);
+      if (node.elseStatement) visit(node.elseStatement, scope, true);
+      return;
+    }
+    if (ts.isConditionalExpression(node)) {
+      visit(node.condition, scope, conditional);
+      visit(node.whenTrue, scope, true);
+      visit(node.whenFalse, scope, true);
+      return;
+    }
+    if (ts.isSwitchStatement(node)) {
+      visit(node.expression, scope, conditional);
+      visit(node.caseBlock, scope, true);
+      return;
+    }
+    if (ts.isTryStatement(node)) {
+      visit(node.tryBlock, scope, true);
+      if (node.catchClause) visit(node.catchClause, scope, true);
+      if (node.finallyBlock) visit(node.finallyBlock, scope, conditional);
+      return;
+    }
+    if (ts.isCatchClause(node)) {
+      const catchScope = createScope(scope, false);
+      if (node.variableDeclaration) bindPatternOther(node.variableDeclaration.name, catchScope);
+      visitStatements(node.block.statements, catchScope, true);
+      return;
+    }
+    if (ts.isForStatement(node) || ts.isForInStatement(node) || ts.isForOfStatement(node)) {
+      const loopScope = createScope(scope, false);
+      ts.forEachChild(node, (child) => visit(child, loopScope, true));
+      return;
+    }
+    if (ts.isWhileStatement(node) || ts.isDoStatement(node)) {
+      ts.forEachChild(node, (child) => visit(child, scope, true));
       return;
     }
     if (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node)
@@ -288,41 +349,47 @@ export async function referencesOf({ path, text }) {
       visitFunctionLike(node, scope);
       return;
     }
-    if (ts.isCatchClause(node)) {
-      const catchScope = createScope(scope, false);
-      if (node.variableDeclaration) bindPatternOther(node.variableDeclaration.name, catchScope);
-      visitStatements(node.block.statements, catchScope);
-      return;
-    }
-    if (ts.isForStatement(node) || ts.isForInStatement(node) || ts.isForOfStatement(node)) {
-      const loopScope = createScope(scope, false);
-      ts.forEachChild(node, (child) => visit(child, loopScope));
-      return;
-    }
     if (ts.isVariableDeclarationList(node)) {
       const isBlockScoped = Boolean(node.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const));
       const targetScope = isBlockScoped ? scope : varScopeOf(scope);
       for (const decl of node.declarations) {
-        if (decl.initializer) visit(decl.initializer, scope);
+        if (decl.initializer) visit(decl.initializer, scope, conditional);
+        const initKinds = decl.initializer ? classifyExpr(decl.initializer, scope) : new Set(['other']);
         if (ts.isIdentifier(decl.name)) {
-          targetScope.bindings.set(decl.name.text, decl.initializer ? classifyExpr(decl.initializer, scope) : 'other');
+          if (!isBlockScoped && conditional && targetScope.bindings.has(decl.name.text)) {
+            assignKinds(targetScope, decl.name.text, initKinds, true);
+          } else {
+            setDeclared(targetScope, decl.name.text, initKinds);
+          }
         } else {
-          bindDestructured(decl.name, targetScope, false);
+          bindDestructured(decl.name, targetScope, initKinds, false, conditional);
         }
       }
       return;
     }
-    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
-      visit(node.right, scope);
-      const lhs = unwrapExpr(node.left);
-      if (lhs && ts.isIdentifier(lhs)) {
-        assignBinding(scope, lhs.text, classifyExpr(node.right, scope));
-      } else if (lhs && (ts.isObjectLiteralExpression(lhs) || ts.isArrayLiteralExpression(lhs))) {
-        bindDestructured(lhs, scope, true);
-      } else {
-        visit(node.left, scope);
+    if (ts.isBinaryExpression(node)) {
+      const op = node.operatorToken.kind;
+      if (op === ts.SyntaxKind.EqualsToken || op === ts.SyntaxKind.AmpersandAmpersandEqualsToken
+        || op === ts.SyntaxKind.BarBarEqualsToken || op === ts.SyntaxKind.QuestionQuestionEqualsToken) {
+        const isCondAssign = conditional || op !== ts.SyntaxKind.EqualsToken;
+        visit(node.right, scope, isCondAssign);
+        const rhsKinds = classifyExpr(node.right, scope);
+        const lhs = unwrapExpr(node.left);
+        if (lhs && ts.isIdentifier(lhs)) {
+          assignKinds(scope, lhs.text, rhsKinds, isCondAssign);
+        } else if (lhs && (ts.isObjectLiteralExpression(lhs) || ts.isArrayLiteralExpression(lhs))) {
+          bindDestructured(lhs, scope, rhsKinds, true, isCondAssign);
+        } else {
+          visit(node.left, scope, isCondAssign);
+        }
+        return;
       }
-      return;
+      if (op === ts.SyntaxKind.AmpersandAmpersandToken || op === ts.SyntaxKind.BarBarToken
+        || op === ts.SyntaxKind.QuestionQuestionToken) {
+        visit(node.left, scope, conditional);
+        visit(node.right, scope, true);
+        return;
+      }
     }
     if (ts.isCallExpression(node)) {
       const firstArg = node.arguments.length > 0 ? unwrapExpr(node.arguments[0]) : null;
@@ -330,12 +397,13 @@ export async function referencesOf({ path, text }) {
         found.push({ specifier: firstArg.text, typeOnly: false, names: null });
       }
     }
-    ts.forEachChild(node, (child) => visit(child, scope));
+    ts.forEachChild(node, (child) => visit(child, scope, conditional));
   };
 
   const rootScope = createScope(null, true);
-  rootScope.bindings.set('require', 'require');
-  visitStatements(source.statements, rootScope);
+  setDeclared(rootScope, 'require', ['require']);
+  setDeclared(rootScope, 'module', ['moduleObject']);
+  visitStatements(source.statements, rootScope, false);
 
   if (path.endsWith('.astro') && /<script\b/iu.test(text)) {
     const transformed = await transform(text, { filename: path });
@@ -348,7 +416,7 @@ export async function referencesOf({ path, text }) {
   return found;
 }
 
-const SCRIPT_SRC_WITH_ENTITY = /<script\b[^>]*\bsrc\s*=\s*["'][^"']*&/iu;
+const SCRIPT_SRC_WITH_ENTITY = /<script\b[^>]*\bsrc\b[^>]*&/iu;
 const JS_ESCAPE = /\\(?:\r\n|[\r\n\u2028\u2029]|u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|([0-3]?[0-7]{1,2})|([^0-7uxnrtbfv\r\n\u2028\u2029]))/gu;
 
 function decodeEscapesForScan(text) {
