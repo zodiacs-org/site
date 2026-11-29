@@ -33,8 +33,14 @@ export function stripSpecifierQuery(specifier) {
   return specifier.replace(/[?#].*$/u, '');
 }
 
+/** True when `path` is a Vite/Astro-bundled ESM module (not a Node script, API handler, or .mjs/.cjs file). */
+export function isViteEsmPath(path) {
+  return path.startsWith('src/') && !/\.[cm]js$/u.test(path);
+}
+
 /** True when a Vite query suffix loads the target only as a raw string or asset URL, not executable JS. */
-export function isAssetOnlyQuery(specifier) {
+export function isAssetOnlyQuery(specifier, path = 'src/') {
+  if (!isViteEsmPath(path)) return false;
   const hashIdx = specifier.indexOf('#');
   const clean = hashIdx < 0 ? specifier : specifier.slice(0, hashIdx);
   return /[?&](?:raw|url)(?:&|$)/u.test(clean);
@@ -145,319 +151,366 @@ function isDirectRequirePropCall(node) {
   return Boolean(parent && ts.isCallExpression(parent) && parent.expression === wrapped);
 }
 
+function astroScriptTagInfo(opening, source) {
+  let scriptType = null;
+  let hasDynamicType = false;
+  let hasSetDirective = false;
+  let hasSpread = false;
+  let hasDynamicSrc = false;
+  for (const attr of opening.attributes.properties) {
+    if (ts.isJsxSpreadAttribute(attr)) {
+      hasDynamicType = true;
+      hasSpread = true;
+      continue;
+    }
+    if (!ts.isJsxAttribute(attr)) continue;
+    const attrName = attr.name.getText(source);
+    if (attrName === 'src' && attr.initializer && ts.isJsxExpression(attr.initializer)) {
+      hasDynamicSrc = true;
+    } else if (attrName === 'set:html' || attrName === 'set:text') {
+      hasSetDirective = true;
+    } else if (attrName === 'type' && attr.initializer) {
+      if (ts.isStringLiteral(attr.initializer)) {
+        scriptType = attr.initializer.text.trim().toLowerCase();
+      } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
+        const expr = unwrapExpr(attr.initializer.expression);
+        if (expr && ts.isStringLiteralLike(expr)) scriptType = expr.text.trim().toLowerCase();
+        else hasDynamicType = true;
+      } else {
+        hasDynamicType = true;
+      }
+    }
+  }
+  const isJsonOnly = !hasDynamicType && (scriptType === 'application/ld+json' || scriptType === 'application/json');
+  const isImportMap = !hasDynamicType && scriptType === 'importmap';
+  return { scriptType, hasDynamicType, hasSetDirective, hasSpread, hasDynamicSrc, isJsonOnly, isImportMap };
+}
+
 /**
  * Scan one module and return both its static literal `references` and any
  * dynamic, computed, indirect or code-eval `opaqueLoads`.
  */
 export async function scanModule({ path, text }) {
   const code = await codeOf(path, text);
-  const source = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true, scriptKind(path));
+  const rootSource = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true, scriptKind(path));
 
   const references = [];
   const opaqueLoads = [];
   const seenOpaque = new Set();
-  const addOpaque = (kind, node) => {
-    const expr = squash(node.getText(source));
-    const key = `${kind}:${node.pos}:${node.end}:${expr}`;
-    if (seenOpaque.has(key)) return;
-    seenOpaque.add(key);
-    opaqueLoads.push({ kind, expr });
-  };
+  let inlineScriptCount = 0;
 
-  const pushRef = (specifier, typeOnly, names) => {
-    references.push({ specifier, typeOnly, assetOnly: isAssetOnlyQuery(specifier), names });
-  };
+  const scanSource = (source, allowViteAssetQuery) => {
+    const addOpaque = (kind, node) => {
+      const expr = squash(node.getText(source));
+      const key = `${source.fileName}:${kind}:${node.pos}:${node.end}:${expr}`;
+      if (seenOpaque.has(key)) return;
+      seenOpaque.add(key);
+      opaqueLoads.push({ kind, expr });
+    };
 
-  const recordStaticSpec = (specifier, typeOnly, names, node, kind) => {
-    pushRef(specifier, typeOnly, names);
-    if (!typeOnly && !isAssetOnlyQuery(specifier) && META_MODULES.has(stripSpecifierQuery(specifier))) {
-      addOpaque(kind, node);
-    }
-  };
+    const pushRef = (specifier, typeOnly, names, isEsm = true) => {
+      const assetOnly = allowViteAssetQuery && isEsm && isAssetOnlyQuery(specifier, path);
+      references.push({ specifier, typeOnly, assetOnly, names });
+    };
 
-  const visitTypeForImports = (typeNode) => {
-    if (ts.isImportTypeNode(typeNode) && ts.isLiteralTypeNode(typeNode.argument)
-      && ts.isStringLiteralLike(typeNode.argument.literal)) {
-      pushRef(typeNode.argument.literal.text, true, null);
-    }
-    ts.forEachChild(typeNode, visitTypeForImports);
-  };
+    const recordStaticSpec = (specifier, typeOnly, names, node, kind, isEsm = true) => {
+      pushRef(specifier, typeOnly, names, isEsm);
+      const assetOnly = allowViteAssetQuery && isEsm && isAssetOnlyQuery(specifier, path);
+      if (!typeOnly && !assetOnly && META_MODULES.has(stripSpecifierQuery(specifier))) {
+        addOpaque(kind, node);
+      }
+    };
 
-  const visit = (node) => {
-    if (ts.isExpressionWithTypeArguments(node)) {
-      const isTypeOnlyHeritage = Boolean(
-        node.parent && ts.isHeritageClause(node.parent)
-        && !(node.parent.token === ts.SyntaxKind.ExtendsKeyword
-          && node.parent.parent && ts.isClassLike(node.parent.parent)),
-      );
-      if (isTypeOnlyHeritage) {
-        visitTypeForImports(node);
-      } else {
-        visit(node.expression);
-        if (node.typeArguments) {
-          for (const typeArg of node.typeArguments) visitTypeForImports(typeArg);
-        }
+    const visitTypeForImports = (typeNode) => {
+      if (ts.isImportTypeNode(typeNode) && ts.isLiteralTypeNode(typeNode.argument)
+        && ts.isStringLiteralLike(typeNode.argument.literal)) {
+        pushRef(typeNode.argument.literal.text, true, null);
       }
-      return;
-    }
-    if (ts.isTypeNode(node) || ts.isInterfaceDeclaration(node)
-      || ts.isTypeAliasDeclaration(node) || isAmbient(node)) {
-      visitTypeForImports(node);
-      return;
-    }
+      ts.forEachChild(typeNode, visitTypeForImports);
+    };
 
-    if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)) {
-      const specifier = node.moduleSpecifier.text;
-      const clause = node.importClause;
-      if (!clause) {
-        recordStaticSpec(specifier, false, null, node, 'meta-module');
-        return;
-      }
-      if (clause.isTypeOnly) {
-        pushRef(specifier, true, null);
-        return;
-      }
-      if (!isAssetOnlyQuery(specifier) && META_MODULES.has(stripSpecifierQuery(specifier))) {
-        const bindings = clause.namedBindings;
-        const plainCreateRequire = specifier === 'node:module'
-          && !clause.name
-          && bindings && ts.isNamedImports(bindings)
-          && bindings.elements.length === 1
-          && !bindings.elements[0].isTypeOnly
-          && !bindings.elements[0].propertyName
-          && bindings.elements[0].name.text === 'createRequire';
-        if (!plainCreateRequire) addOpaque('meta-module', node);
-      }
-      if (clause.namedBindings && ts.isNamespaceImport(clause.namedBindings)) {
-        pushRef(specifier, false, null);
-        return;
-      }
-      const names = [];
-      if (clause.name) names.push('default');
-      if (clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
-        for (const el of clause.namedBindings.elements) {
-          if (!el.isTypeOnly) names.push(el.propertyName ? el.propertyName.text : el.name.text);
-        }
-      }
-      pushRef(specifier, false, names);
-      return;
-    }
-
-    if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) {
-      const specifier = node.moduleSpecifier.text;
-      if (node.isTypeOnly) {
-        pushRef(specifier, true, null);
-        return;
-      }
-      let names = null;
-      if (node.exportClause && ts.isNamedExports(node.exportClause)) {
-        names = [];
-        for (const el of node.exportClause.elements) {
-          if (!el.isTypeOnly) names.push(el.propertyName ? el.propertyName.text : el.name.text);
-        }
-      }
-      recordStaticSpec(specifier, false, names, node, 'meta-module');
-      return;
-    }
-
-    if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
-      const expr = unwrapExpr(node.moduleReference.expression);
-      if (expr && ts.isStringLiteralLike(expr)) {
-        recordStaticSpec(expr.text, node.isTypeOnly, null, node, 'meta-module');
-      } else if (!node.isTypeOnly) {
-        addOpaque('dynamic-require', node);
-      }
-      return;
-    }
-
-    if (ts.isCallExpression(node)) {
-      const callee = unwrapExpr(node.expression);
-      if (callee?.kind === ts.SyntaxKind.ImportKeyword) {
-        const arg = node.arguments[0] ? unwrapExpr(node.arguments[0]) : null;
-        if (arg && ts.isStringLiteralLike(arg)) {
-          recordStaticSpec(arg.text, false, null, node, 'meta-module');
+    const visit = (node) => {
+      if (ts.isExpressionWithTypeArguments(node)) {
+        const isTypeOnlyHeritage = Boolean(
+          node.parent && ts.isHeritageClause(node.parent)
+          && !(node.parent.token === ts.SyntaxKind.ExtendsKeyword
+            && node.parent.parent && ts.isClassLike(node.parent.parent)),
+        );
+        if (isTypeOnlyHeritage) {
+          visitTypeForImports(node);
         } else {
-          addOpaque('dynamic-import', node);
-        }
-      } else if (isDirectRequireCallee(callee)) {
-        const arg = node.arguments[0] ? unwrapExpr(node.arguments[0]) : null;
-        if (arg && ts.isStringLiteralLike(arg)) {
-          recordStaticSpec(arg.text, false, null, node, 'meta-module');
-        } else {
-          addOpaque('dynamic-require', node);
-        }
-      } else {
-        const prop = propAccessInfo(callee);
-        if (prop && prop.name === 'glob' && isImportMeta(prop.receiver)) {
-          addOpaque('import-meta-glob', node);
-          return;
-        }
-        if (prop && prop.name === 'get' && isIdentifierNamed(prop.receiver, new Set(['Reflect']))) {
-          const target = node.arguments[0];
-          const keyArg = node.arguments[1] ? unwrapExpr(node.arguments[1]) : null;
-          const keyLit = keyArg && ts.isStringLiteralLike(keyArg) ? keyArg.text : null;
-          if (isIdentifierNamed(target, SPECIAL_RECEIVERS)
-            && (keyLit === null || SPECIAL_BRACKET_KEYS.has(keyLit))) {
-            addOpaque('indirect-loader', node);
+          visit(node.expression);
+          if (node.typeArguments) {
+            for (const typeArg of node.typeArguments) visitTypeForImports(typeArg);
           }
         }
-        if (callee && ts.isIdentifier(callee) && callee.text === 'createRequire'
-          && !isDirectCreateRequireCall(node)) {
-          addOpaque('indirect-loader', node);
-        }
+        return;
       }
-    }
+      if (ts.isTypeNode(node) || ts.isInterfaceDeclaration(node)
+        || ts.isTypeAliasDeclaration(node) || isAmbient(node)) {
+        visitTypeForImports(node);
+        return;
+      }
 
-    if (ts.isBindingElement(node)) {
-      let key = null;
-      if (node.propertyName) {
-        if (ts.isIdentifier(node.propertyName) || ts.isStringLiteralLike(node.propertyName)) {
-          key = node.propertyName.text;
-        } else if (ts.isComputedPropertyName(node.propertyName)) {
-          const inner = unwrapExpr(node.propertyName.expression);
-          if (inner && ts.isStringLiteralLike(inner)) {
-            key = inner.text;
+      if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)) {
+        const specifier = node.moduleSpecifier.text;
+        const clause = node.importClause;
+        if (!clause) {
+          recordStaticSpec(specifier, false, null, node, 'meta-module');
+          return;
+        }
+        if (clause.isTypeOnly) {
+          pushRef(specifier, true, null);
+          return;
+        }
+        const assetOnly = allowViteAssetQuery && isAssetOnlyQuery(specifier, path);
+        if (!assetOnly && META_MODULES.has(stripSpecifierQuery(specifier))) {
+          const bindings = clause.namedBindings;
+          const plainCreateRequire = specifier === 'node:module'
+            && !clause.name
+            && bindings && ts.isNamedImports(bindings)
+            && bindings.elements.length === 1
+            && !bindings.elements[0].isTypeOnly
+            && !bindings.elements[0].propertyName
+            && bindings.elements[0].name.text === 'createRequire';
+          if (!plainCreateRequire) addOpaque('meta-module', node);
+        }
+        if (clause.namedBindings && ts.isNamespaceImport(clause.namedBindings)) {
+          pushRef(specifier, false, null);
+          return;
+        }
+        const names = [];
+        if (clause.name) names.push('default');
+        if (clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+          for (const el of clause.namedBindings.elements) {
+            if (!el.isTypeOnly) names.push(el.propertyName ? el.propertyName.text : el.name.text);
+          }
+        }
+        pushRef(specifier, false, names);
+        return;
+      }
+
+      if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) {
+        const specifier = node.moduleSpecifier.text;
+        if (node.isTypeOnly) {
+          pushRef(specifier, true, null);
+          return;
+        }
+        let names = null;
+        if (node.exportClause && ts.isNamedExports(node.exportClause)) {
+          names = [];
+          for (const el of node.exportClause.elements) {
+            if (!el.isTypeOnly) names.push(el.propertyName ? el.propertyName.text : el.name.text);
+          }
+        }
+        recordStaticSpec(specifier, false, names, node, 'meta-module');
+        return;
+      }
+
+      if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
+        const expr = unwrapExpr(node.moduleReference.expression);
+        if (expr && ts.isStringLiteralLike(expr)) {
+          recordStaticSpec(expr.text, node.isTypeOnly, null, node, 'meta-module', false);
+        } else if (!node.isTypeOnly) {
+          addOpaque('dynamic-require', node);
+        }
+        return;
+      }
+
+      if (ts.isCallExpression(node)) {
+        const callee = unwrapExpr(node.expression);
+        if (callee?.kind === ts.SyntaxKind.ImportKeyword) {
+          const arg = node.arguments[0] ? unwrapExpr(node.arguments[0]) : null;
+          if (arg && ts.isStringLiteralLike(arg)) {
+            recordStaticSpec(arg.text, false, null, node, 'meta-module');
           } else {
-            const owner = node.parent?.parent;
-            const rhs = owner && ts.isVariableDeclaration(owner) ? owner.initializer : null;
-            if (rhs && (isIdentifierNamed(rhs, SPECIAL_RECEIVERS) || isImportMeta(rhs)
-              || isIdentifierNamed(rhs, new Set(['require'])))) {
+            addOpaque('dynamic-import', node);
+          }
+        } else if (isDirectRequireCallee(callee)) {
+          const arg = node.arguments[0] ? unwrapExpr(node.arguments[0]) : null;
+          if (arg && ts.isStringLiteralLike(arg)) {
+            recordStaticSpec(arg.text, false, null, node, 'meta-module', false);
+          } else {
+            addOpaque('dynamic-require', node);
+          }
+        } else {
+          const prop = propAccessInfo(callee);
+          if (prop && prop.name === 'glob' && isImportMeta(prop.receiver)) {
+            addOpaque('import-meta-glob', node);
+            return;
+          }
+          if (prop && prop.name === 'get' && isIdentifierNamed(prop.receiver, new Set(['Reflect']))) {
+            const target = node.arguments[0];
+            const keyArg = node.arguments[1] ? unwrapExpr(node.arguments[1]) : null;
+            const keyLit = keyArg && ts.isStringLiteralLike(keyArg) ? keyArg.text : null;
+            if (isIdentifierNamed(target, SPECIAL_RECEIVERS)
+              && (keyLit === null || SPECIAL_BRACKET_KEYS.has(keyLit))) {
               addOpaque('indirect-loader', node);
             }
           }
-        }
-      } else if (ts.isIdentifier(node.name)) {
-        key = node.name.text;
-      }
-      if (key && SENSITIVE_PROPS.has(key)) {
-        addOpaque(key === 'eval' || key === 'Function' ? 'code-eval' : 'indirect-loader', node);
-      }
-    }
-
-    if (ts.isPropertyAccessExpression(node)) {
-      const name = node.name.text;
-      if (name === 'getBuiltinModule') {
-        addOpaque('indirect-loader', node);
-      } else if (name === 'require') {
-        if (!(isDirectRequireReceiver(node.expression) && isDirectRequirePropCall(node))) {
-          addOpaque('indirect-loader', node);
-        }
-      } else if (name === 'eval' || name === 'Function') {
-        addOpaque('code-eval', node);
-      }
-    }
-
-    if (ts.isElementAccessExpression(node) && node.argumentExpression) {
-      const arg = unwrapExpr(node.argumentExpression);
-      if (arg && ts.isNumericLiteral(arg)) {
-        ts.forEachChild(node, visit);
-        return;
-      }
-      const lit = arg && ts.isStringLiteralLike(arg) ? arg.text : null;
-      const isSpecial = isIdentifierNamed(node.expression, SPECIAL_RECEIVERS)
-        || isImportMeta(node.expression)
-        || isIdentifierNamed(node.expression, new Set(['require']));
-      if (lit && SENSITIVE_PROPS.has(lit)) {
-        if (!(lit === 'require' && isDirectRequireReceiver(node.expression) && isDirectRequirePropCall(node))) {
-          addOpaque(lit === 'eval' || lit === 'Function' ? 'code-eval' : 'indirect-loader', node);
-        }
-      } else if (isSpecial && (lit === null || SPECIAL_BRACKET_KEYS.has(lit))) {
-        const isGlobCall = lit === 'glob' && isImportMeta(node.expression) && isDirectRequirePropCall(node);
-        if (!isGlobCall) addOpaque(isImportMeta(node.expression) ? 'import-meta-glob' : 'indirect-loader', node);
-      }
-    }
-
-    if (ts.isIdentifier(node)) {
-      const p = node.parent;
-      const isExportAlias = ts.isExportSpecifier(p) && (
-        Boolean(p.propertyName && p.name === node)
-        || p.isTypeOnly
-        || Boolean(p.parent?.parent?.isTypeOnly)
-        || Boolean(p.parent?.parent?.moduleSpecifier)
-      );
-      const isNonValueName = (
-        (ts.isPropertyAccessExpression(p) && p.name === node)
-        || (ts.isPropertyAssignment(p) && p.name === node)
-        || (ts.isBindingElement(p) && p.propertyName === node)
-        || (ts.isMethodDeclaration(p) && p.name === node)
-        || (ts.isPropertyDeclaration(p) && p.name === node)
-        || (ts.isGetAccessorDeclaration(p) && p.name === node)
-        || (ts.isSetAccessorDeclaration(p) && p.name === node)
-        || ts.isImportSpecifier(p)
-        || isExportAlias
-        || (ts.isJsxAttribute(p) && p.name === node)
-      );
-      if (!isNonValueName) {
-        if (node.text === 'getBuiltinModule') {
-          addOpaque('indirect-loader', p ?? node);
-        } else if (node.text === 'eval' || node.text === 'Function') {
-          addOpaque('code-eval', p ?? node);
-        } else if (node.text === 'createRequire') {
-          const { node: wrapped, parent } = unwrappedParent(node);
-          const ok = parent && ts.isCallExpression(parent) && parent.expression === wrapped
-            && isDirectCreateRequireCall(parent);
-          if (!ok) addOpaque('indirect-loader', parent ?? node);
-        } else if (node.text === 'require') {
-          const { node: wrapped, parent } = unwrappedParent(node);
-          const okDecl = parent && ts.isVariableDeclaration(parent) && parent.name === wrapped
-            && parent.initializer && ts.isCallExpression(unwrapExpr(parent.initializer))
-            && isIdentifierNamed(unwrapExpr(parent.initializer).expression, new Set(['createRequire']))
-            && parent.parent && ts.isVariableDeclarationList(parent.parent)
-            && Boolean(parent.parent.flags & ts.NodeFlags.Const);
-          const okCall = parent && ts.isCallExpression(parent) && parent.expression === wrapped;
-          const okResolve = parent && ts.isPropertyAccessExpression(parent)
-            && parent.expression === wrapped && parent.name.text === 'resolve';
-          if (!okDecl && !okCall && !okResolve) addOpaque('indirect-loader', parent ?? node);
-        }
-      }
-    }
-
-    if (path.endsWith('.astro') && (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node))) {
-      if (ts.isIdentifier(node.tagName) && node.tagName.text === 'script') {
-        let scriptType = null;
-        let hasDynamicType = false;
-        let hasSetDirective = false;
-        let hasSpread = false;
-        for (const attr of node.attributes.properties) {
-          if (ts.isJsxSpreadAttribute(attr)) {
-            hasDynamicType = true;
-            hasSpread = true;
-            continue;
+          if (callee && ts.isIdentifier(callee) && callee.text === 'createRequire'
+            && !isDirectCreateRequireCall(node)) {
+            addOpaque('indirect-loader', node);
           }
-          if (!ts.isJsxAttribute(attr)) continue;
-          const attrName = attr.name.getText(source);
-          if (attrName === 'src' && attr.initializer && ts.isJsxExpression(attr.initializer)) {
-            addOpaque('dynamic-script-src', node);
-          } else if (attrName === 'set:html' || attrName === 'set:text') {
-            hasSetDirective = true;
-          } else if (attrName === 'type' && attr.initializer) {
-            if (ts.isStringLiteral(attr.initializer)) {
-              scriptType = attr.initializer.text.trim().toLowerCase();
-            } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
-              const expr = unwrapExpr(attr.initializer.expression);
-              if (expr && ts.isStringLiteralLike(expr)) scriptType = expr.text.trim().toLowerCase();
-              else hasDynamicType = true;
+        }
+      }
+
+      if (ts.isBindingElement(node)) {
+        let key = null;
+        if (node.propertyName) {
+          if (ts.isIdentifier(node.propertyName) || ts.isStringLiteralLike(node.propertyName)) {
+            key = node.propertyName.text;
+          } else if (ts.isComputedPropertyName(node.propertyName)) {
+            const inner = unwrapExpr(node.propertyName.expression);
+            if (inner && ts.isStringLiteralLike(inner)) {
+              key = inner.text;
             } else {
-              hasDynamicType = true;
+              const owner = node.parent?.parent;
+              const rhs = owner && ts.isVariableDeclaration(owner) ? owner.initializer : null;
+              if (rhs && (isIdentifierNamed(rhs, SPECIAL_RECEIVERS) || isImportMeta(rhs)
+                || isIdentifierNamed(rhs, new Set(['require'])))) {
+                addOpaque('indirect-loader', node);
+              }
+            }
+          }
+        } else if (ts.isIdentifier(node.name)) {
+          key = node.name.text;
+        }
+        if (key && SENSITIVE_PROPS.has(key)) {
+          addOpaque(key === 'eval' || key === 'Function' ? 'code-eval' : 'indirect-loader', node);
+        }
+      }
+
+      if (ts.isPropertyAccessExpression(node)) {
+        const name = node.name.text;
+        if (name === 'getBuiltinModule') {
+          addOpaque('indirect-loader', node);
+        } else if (name === 'require') {
+          if (!(isDirectRequireReceiver(node.expression) && isDirectRequirePropCall(node))) {
+            addOpaque('indirect-loader', node);
+          }
+        } else if (name === 'eval' || name === 'Function') {
+          addOpaque('code-eval', node);
+        }
+      }
+
+      if (ts.isElementAccessExpression(node) && node.argumentExpression) {
+        const arg = unwrapExpr(node.argumentExpression);
+        if (arg && ts.isNumericLiteral(arg)) {
+          ts.forEachChild(node, visit);
+          return;
+        }
+        const lit = arg && ts.isStringLiteralLike(arg) ? arg.text : null;
+        const isSpecial = isIdentifierNamed(node.expression, SPECIAL_RECEIVERS)
+          || isImportMeta(node.expression)
+          || isIdentifierNamed(node.expression, new Set(['require']));
+        if (lit && SENSITIVE_PROPS.has(lit)) {
+          if (!(lit === 'require' && isDirectRequireReceiver(node.expression) && isDirectRequirePropCall(node))) {
+            addOpaque(lit === 'eval' || lit === 'Function' ? 'code-eval' : 'indirect-loader', node);
+          }
+        } else if (isSpecial && (lit === null || SPECIAL_BRACKET_KEYS.has(lit))) {
+          const isGlobCall = lit === 'glob' && isImportMeta(node.expression) && isDirectRequirePropCall(node);
+          if (!isGlobCall) addOpaque(isImportMeta(node.expression) ? 'import-meta-glob' : 'indirect-loader', node);
+        }
+      }
+
+      if (ts.isIdentifier(node)) {
+        const p = node.parent;
+        const isExportAlias = ts.isExportSpecifier(p) && (
+          Boolean(p.propertyName && p.name === node)
+          || p.isTypeOnly
+          || Boolean(p.parent?.parent?.isTypeOnly)
+          || Boolean(p.parent?.parent?.moduleSpecifier)
+        );
+        const isNonValueName = (
+          (ts.isPropertyAccessExpression(p) && p.name === node)
+          || (ts.isPropertyAssignment(p) && p.name === node)
+          || (ts.isBindingElement(p) && p.propertyName === node)
+          || (ts.isMethodDeclaration(p) && p.name === node)
+          || (ts.isPropertyDeclaration(p) && p.name === node)
+          || (ts.isGetAccessorDeclaration(p) && p.name === node)
+          || (ts.isSetAccessorDeclaration(p) && p.name === node)
+          || ts.isImportSpecifier(p)
+          || isExportAlias
+          || (ts.isJsxAttribute(p) && p.name === node)
+        );
+        if (!isNonValueName) {
+          if (node.text === 'getBuiltinModule') {
+            addOpaque('indirect-loader', p ?? node);
+          } else if (node.text === 'eval' || node.text === 'Function') {
+            addOpaque('code-eval', p ?? node);
+          } else if (node.text === 'createRequire') {
+            const { node: wrapped, parent } = unwrappedParent(node);
+            const ok = parent && ts.isCallExpression(parent) && parent.expression === wrapped
+              && isDirectCreateRequireCall(parent);
+            if (!ok) addOpaque('indirect-loader', parent ?? node);
+          } else if (node.text === 'require') {
+            const { node: wrapped, parent } = unwrappedParent(node);
+            const okDecl = parent && ts.isVariableDeclaration(parent) && parent.name === wrapped
+              && parent.initializer && ts.isCallExpression(unwrapExpr(parent.initializer))
+              && isIdentifierNamed(unwrapExpr(parent.initializer).expression, new Set(['createRequire']))
+              && parent.parent && ts.isVariableDeclarationList(parent.parent)
+              && Boolean(parent.parent.flags & ts.NodeFlags.Const);
+            const okCall = parent && ts.isCallExpression(parent) && parent.expression === wrapped;
+            const okResolve = parent && ts.isPropertyAccessExpression(parent)
+              && parent.expression === wrapped && parent.name.text === 'resolve';
+            if (!okDecl && !okCall && !okResolve) addOpaque('indirect-loader', parent ?? node);
+          }
+        }
+      }
+
+      if (path.endsWith('.astro') && source === rootSource) {
+        if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+          if (ts.isIdentifier(node.tagName) && node.tagName.text === 'script') {
+            const info = astroScriptTagInfo(node, source);
+            if (info.hasDynamicSrc) addOpaque('dynamic-script-src', node);
+            if (info.isImportMap) addOpaque('importmap-script', node);
+            if (info.hasSetDirective && !info.isJsonOnly) addOpaque('dynamic-inline-script', node);
+            else if (info.hasSpread) addOpaque('dynamic-script-attrs', node);
+          }
+        }
+        if (ts.isJsxElement(node) && ts.isIdentifier(node.openingElement.tagName)
+          && node.openingElement.tagName.text === 'script') {
+          const info = astroScriptTagInfo(node.openingElement, source);
+          if (!info.isJsonOnly && !info.isImportMap) {
+            for (const child of node.children) {
+              if (ts.isJsxExpression(child) && child.expression) {
+                const expr = unwrapExpr(child.expression);
+                if (expr && ts.isStringLiteralLike(expr) && expr.text.trim()) {
+                  inlineScriptCount += 1;
+                  const scriptSource = ts.createSourceFile(
+                    `${path}#script-${inlineScriptCount}.js`,
+                    expr.text,
+                    ts.ScriptTarget.Latest,
+                    true,
+                    ts.ScriptKind.JS,
+                  );
+                  scanSource(scriptSource, false);
+                }
+              }
             }
           }
         }
-        const isJsonOnly = !hasDynamicType && (scriptType === 'application/ld+json' || scriptType === 'application/json');
-        if (hasSetDirective && !isJsonOnly) addOpaque('dynamic-inline-script', node);
-        else if (hasSpread) addOpaque('dynamic-script-attrs', node);
       }
-    }
 
-    ts.forEachChild(node, visit);
+      ts.forEachChild(node, visit);
+    };
+
+    visit(source);
   };
 
-  visit(source);
+  scanSource(rootSource, isViteEsmPath(path));
 
   if (path.endsWith('.astro') && /<script\b/iu.test(text)) {
     const transformed = await transform(text, { filename: path });
     for (const script of transformed.scripts ?? []) {
       if (script.type === 'external' && script.src) {
-        pushRef(script.src, false, null);
+        references.push({
+          specifier: script.src,
+          typeOnly: false,
+          assetOnly: isAssetOnlyQuery(script.src, path),
+          names: null,
+        });
       }
     }
   }
@@ -550,78 +603,99 @@ function patternMentionsName(pattern, name) {
  */
 export async function bindingDefinitions({ path, text }, name) {
   const code = await codeOf(path, text);
-  const source = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true, scriptKind(path));
+  const rootSource = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true, scriptKind(path));
   const defs = [];
+  let inlineCount = 0;
 
-  const visit = (node) => {
-    if (ts.isTypeNode(node) || ts.isInterfaceDeclaration(node)
-      || ts.isTypeAliasDeclaration(node) || isAmbient(node)) {
-      return;
-    }
-    if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)) {
-      const clause = node.importClause;
-      if (!clause || clause.isTypeOnly) return;
-      const spec = node.moduleSpecifier.text;
-      if (clause.name?.text === name) defs.push(`import default from '${spec}'`);
-      if (clause.namedBindings && ts.isNamespaceImport(clause.namedBindings)
-        && clause.namedBindings.name.text === name) {
-        defs.push(`import * from '${spec}'`);
+  const walkSource = (source) => {
+    const visit = (node) => {
+      if (ts.isTypeNode(node) || ts.isInterfaceDeclaration(node)
+        || ts.isTypeAliasDeclaration(node) || isAmbient(node)) {
+        return;
       }
-      if (clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
-        for (const el of clause.namedBindings.elements) {
-          if (!el.isTypeOnly && el.name.text === name) {
-            defs.push(`import ${el.propertyName ? el.propertyName.text : el.name.text} from '${spec}'`);
+      if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)) {
+        const clause = node.importClause;
+        if (!clause || clause.isTypeOnly) return;
+        const spec = node.moduleSpecifier.text;
+        if (clause.name?.text === name) defs.push(`import default from '${spec}'`);
+        if (clause.namedBindings && ts.isNamespaceImport(clause.namedBindings)
+          && clause.namedBindings.name.text === name) {
+          defs.push(`import * from '${spec}'`);
+        }
+        if (clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+          for (const el of clause.namedBindings.elements) {
+            if (!el.isTypeOnly && el.name.text === name) {
+              defs.push(`import ${el.propertyName ? el.propertyName.text : el.name.text} from '${spec}'`);
+            }
+          }
+        }
+        return;
+      }
+      if (ts.isImportEqualsDeclaration(node) && !node.isTypeOnly && node.name.text === name) {
+        defs.push(squash(node.getText(source)));
+        return;
+      }
+      if (ts.isVariableDeclaration(node)) {
+        const flags = node.parent && ts.isVariableDeclarationList(node.parent) ? node.parent.flags : 0;
+        const kw = (flags & ts.NodeFlags.Const) ? 'const' : ((flags & ts.NodeFlags.Let) ? 'let' : 'var');
+        if (ts.isIdentifier(node.name) && node.name.text === name) {
+          const init = node.initializer ? squash(node.initializer.getText(source)) : 'undefined';
+          defs.push(`${kw} ${name} = ${init}`);
+        } else if (patternMentionsName(node.name, name)) {
+          defs.push(`destruct:${kw} ${squash(node.getText(source))}`);
+        }
+      }
+      if ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) && node.name?.text === name) {
+        defs.push(`decl:${squash(node.getText(source))}`);
+      }
+      if (ts.isParameter(node) && patternMentionsName(node.name, name)) {
+        defs.push(`param:${squash(node.getText(source))}`);
+      }
+      if (ts.isBinaryExpression(node) && ASSIGN_OPS.has(node.operatorToken.kind)) {
+        const lhs = unwrapExpr(node.left);
+        if (lhs && patternMentionsName(lhs, name)) {
+          defs.push(`assign:${squash(node.getText(source))}`);
+        }
+      }
+      if (path.endsWith('.astro') && source === rootSource) {
+        if (ts.isJsxAttribute(node) && node.name.getText(source) === 'define:vars'
+          && node.initializer && ts.isJsxExpression(node.initializer) && node.initializer.expression) {
+          const obj = unwrapExpr(node.initializer.expression);
+          const affectsName = !obj || !ts.isObjectLiteralExpression(obj)
+            || obj.properties.some((prop) => {
+              if (ts.isSpreadAssignment(prop)) return true;
+              if (ts.isShorthandPropertyAssignment(prop)) return prop.name.text === name;
+              if (ts.isPropertyAssignment(prop)) {
+                if (ts.isComputedPropertyName(prop.name)) return true;
+                return (ts.isIdentifier(prop.name) || ts.isStringLiteralLike(prop.name)) && prop.name.text === name;
+              }
+              return true;
+            });
+          if (affectsName) {
+            defs.push(`define-vars:${squash(node.initializer.getText(source))}`);
+          }
+        }
+        if (ts.isJsxElement(node) && ts.isIdentifier(node.openingElement.tagName)
+          && node.openingElement.tagName.text === 'script') {
+          const info = astroScriptTagInfo(node.openingElement, source);
+          if (!info.isJsonOnly && !info.isImportMap) {
+            for (const child of node.children) {
+              if (ts.isJsxExpression(child) && child.expression) {
+                const expr = unwrapExpr(child.expression);
+                if (expr && ts.isStringLiteralLike(expr) && expr.text.trim()) {
+                  inlineCount += 1;
+                  walkSource(ts.createSourceFile(`${path}#script-${inlineCount}.js`, expr.text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS));
+                }
+              }
+            }
           }
         }
       }
-      return;
-    }
-    if (ts.isImportEqualsDeclaration(node) && !node.isTypeOnly && node.name.text === name) {
-      defs.push(squash(node.getText(source)));
-      return;
-    }
-    if (ts.isVariableDeclaration(node)) {
-      const flags = node.parent && ts.isVariableDeclarationList(node.parent) ? node.parent.flags : 0;
-      const kw = (flags & ts.NodeFlags.Const) ? 'const' : ((flags & ts.NodeFlags.Let) ? 'let' : 'var');
-      if (ts.isIdentifier(node.name) && node.name.text === name) {
-        const init = node.initializer ? squash(node.initializer.getText(source)) : 'undefined';
-        defs.push(`${kw} ${name} = ${init}`);
-      } else if (patternMentionsName(node.name, name)) {
-        defs.push(`destruct:${kw} ${squash(node.getText(source))}`);
-      }
-    }
-    if ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) && node.name?.text === name) {
-      defs.push(`decl:${squash(node.getText(source))}`);
-    }
-    if (ts.isParameter(node) && patternMentionsName(node.name, name)) {
-      defs.push(`param:${squash(node.getText(source))}`);
-    }
-    if (ts.isBinaryExpression(node) && ASSIGN_OPS.has(node.operatorToken.kind)) {
-      const lhs = unwrapExpr(node.left);
-      if (lhs && patternMentionsName(lhs, name)) {
-        defs.push(`assign:${squash(node.getText(source))}`);
-      }
-    }
-    if (path.endsWith('.astro') && ts.isJsxAttribute(node) && node.name.getText(source) === 'define:vars'
-      && node.initializer && ts.isJsxExpression(node.initializer) && node.initializer.expression) {
-      const obj = unwrapExpr(node.initializer.expression);
-      const affectsName = !obj || !ts.isObjectLiteralExpression(obj)
-        || obj.properties.some((prop) => {
-          if (ts.isSpreadAssignment(prop)) return true;
-          if (ts.isShorthandPropertyAssignment(prop)) return prop.name.text === name;
-          if (ts.isPropertyAssignment(prop)) {
-            if (ts.isComputedPropertyName(prop.name)) return true;
-            return (ts.isIdentifier(prop.name) || ts.isStringLiteralLike(prop.name)) && prop.name.text === name;
-          }
-          return true;
-        });
-      if (affectsName) {
-        defs.push(`define-vars:${squash(node.initializer.getText(source))}`);
-      }
-    }
-    ts.forEachChild(node, visit);
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
   };
 
-  visit(source);
+  walkSource(rootSource);
   return defs;
 }

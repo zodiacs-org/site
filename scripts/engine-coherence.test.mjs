@@ -657,12 +657,18 @@ describe('the engine coherence ledger', () => {
     // only declaration-level `import type` is erased.
     expect(await importsAstronomyEngine({ path: 'types.ts', text: "import { type AstroTime } from 'astronomy-engine';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'types.ts', text: "import type { AstroTime } from 'astronomy-engine';" })).toBe(false);
-    expect(await importsAstronomyEngine({ path: 'run.ts', text: "import 'astronomy-engine?v=1';" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.ts', text: "import 'astronomy-engine?raw=0';" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.ts', text: "import 'astronomy-engine?url=0';" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'run.ts', text: "import raw from 'astronomy-engine?raw';" })).toBe(false);
-    expect(await importsAstronomyEngine({ path: 'run.ts', text: "import raw from 'astronomy-engine?v=1&raw';" })).toBe(false);
-    expect(await importsAstronomyEngine({ path: 'run.ts', text: "import url from 'astronomy-engine?url';" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import 'astronomy-engine?v=1';" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import 'astronomy-engine?raw=0';" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import 'astronomy-engine?url=0';" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import raw from 'astronomy-engine?raw';" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import raw from 'astronomy-engine?v=1&raw';" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import url from 'astronomy-engine?url';" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'scripts/run.mjs', text: "import 'astronomy-engine?raw';" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'scripts/run.mjs', text: "import 'astronomy-engine?url';" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'api/run.ts', text: "import 'astronomy-engine?raw';" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/run.cjs', text: "require('astronomy-engine?raw');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/pages/js-script.astro', text: "<script type=\"text/javascript\">import('astronomy-engine');</script>" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/pages/expr-mod-script.astro', text: "<script type={'module'}>import('astronomy-engine');</script>" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'heritage.ts', text: "class C extends factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart> {}" })).toBe(true);
     expect((await referencesOf({ path: 'heritage.ts', text: "class C extends factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart> {}" })).map(({ specifier, typeOnly }) => [specifier, typeOnly])).toEqual([['astronomy-engine', false], ['@zodiacs/engine', true]]);
     expect(await importsAstronomyEngine({ path: 'instantiation.ts', text: "const make = factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart>;" })).toBe(true);
@@ -727,6 +733,8 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/engine/valued-url-lite.ts', text: "import { sunLongitude } from './lite.ts?url=0'; export { sunLongitude };" },
       { path: 'src/lib/engine/raw-lite.ts', text: "import raw from './lite.ts?raw'; export { raw };" },
       { path: 'src/lib/engine/raw-param-lite.ts', text: "import raw from './lite.ts?raw&v=1'; export { raw };" },
+      { path: 'scripts/node-raw-lite.mjs', text: "import { sunLongitude } from '../src/lib/engine/lite.ts?raw'; export { sunLongitude };" },
+      { path: 'src/lib/engine/cjs-raw-lite.cjs', text: "const { sunLongitude } = require('./lite.ts?raw'); module.exports = { sunLongitude };" },
       { path: 'src/lib/engine/mixed.ts', text: "import 'astronomy-engine'; import { sunLongitude } from './lite'; export { sunLongitude };" },
       { path: 'src/lib/clean.ts', text: 'export const ok = 1;' },
     ]);
@@ -738,6 +746,8 @@ describe('the engine coherence ledger', () => {
       ['src/lib/engine/query-lite.ts', ['lite-ephemeris']],
       ['src/lib/engine/valued-raw-lite.ts', ['lite-ephemeris']],
       ['src/lib/engine/valued-url-lite.ts', ['lite-ephemeris']],
+      ['scripts/node-raw-lite.mjs', ['lite-ephemeris']],
+      ['src/lib/engine/cjs-raw-lite.cjs', ['lite-ephemeris']],
       ['src/lib/engine/mixed.ts', ['astronomy-engine', 'lite-ephemeris']],
     ]);
 
@@ -763,6 +773,9 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/engine/glob-keys.ts', text: "export const keys = Object.keys(import.meta.glob('./*.ts'));" },
       { path: 'src/pages/dyn-script.astro', text: "---\nconst src = 'astronomy-engine';\n---\n<script src={src}></script>" },
       { path: 'src/pages/spread-script.astro', text: "---\nconst props = getProps();\n---\n<script {...props}></script>" },
+      { path: 'src/pages/js-type-dyn.astro', text: '<script type="text/javascript">import(target);</script>' },
+      { path: 'src/pages/expr-mod-dyn.astro', text: "<script type={'module'}>import(target);</script>" },
+      { path: 'src/pages/importmap.astro', text: '<script type="importmap">{"imports":{}}</script>' },
       { path: 'src/pages/inline-set-html.astro', text: "---\nconst code = \"import('astronomy-engine')\";\n---\n<script is:inline set:html={code} />" },
       { path: 'src/pages/dyn-type-set-html.astro', text: "---\nconst t = 'module';\nconst code = '';\n---\n<script type={t} set:html={code} />" },
       { path: 'src/pages/json-ld.astro', text: "---\nconst graph = '{}';\n---\n<script is:inline type=\"application/ld+json\" set:html={graph} />" },
@@ -791,6 +804,9 @@ describe('the engine coherence ledger', () => {
       'src/lib/engine/glob-keys.ts',
       'src/pages/dyn-script.astro',
       'src/pages/spread-script.astro',
+      'src/pages/js-type-dyn.astro',
+      'src/pages/expr-mod-dyn.astro',
+      'src/pages/importmap.astro',
       'src/pages/inline-set-html.astro',
       'src/pages/dyn-type-set-html.astro',
     ]);
@@ -819,7 +835,21 @@ describe('the engine coherence ledger', () => {
 
   it('keeps the hand-written calculations it names, outside the scanned kinds', async () => {
     const custom = ledger.bypasses.filter(({ kind }) => kind === 'custom-ephemeris').map(({ path }) => path);
-    expect(custom.length).toBeGreaterThan(0);
+    const customNonPython = custom.filter((path) => !PYTHON.test(path)).sort();
+    // Non-Python custom-ephemeris modules do not import astronomy-engine or lite.ts,
+    // so they are checked against this independent inventory to prevent silent removal
+    // from docs/engine/coherence-ledger.json. Python site-data writers are checked
+    // independently via the exhaustive pythonScripts partition below.
+    expect(customNonPython).toEqual([
+      'src/ai-tools/features/chiron.ts',
+      'src/lib/engine/lite.ts',
+      'src/lib/engine/obliquity.ts',
+      'src/lib/events/watch.ts',
+      'src/lib/occasions/sun-altitude.ts',
+      'src/lib/vedic-signs/tropical.ts',
+      'src/lib/wheel/ecliptic3d.ts',
+      'src/precision-preview/worker.src.mjs',
+    ]);
     const onDisk = await bypassesOnDisk();
     for (const path of custom) {
       expect(existsSync(resolve(root, path)), path).toBe(true);
