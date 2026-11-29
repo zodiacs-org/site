@@ -249,7 +249,7 @@ interface Control { tag: string; label: string; width: number; height: number; i
 interface Rendered {
   text: string; labels: string[]; scrollWidth: number; clientWidth: number; overflowing: string[];
   controls: Control[]; theme: string; background: string; brokenImages: string[]; hrefs: string[];
-  messages: any[]; externalOpens: string[]; errors: string[]; requests: string[]; blocked: string[]; height: number; openHeight: number;
+  messages: any[]; externalOpens: string[]; clickedHref: string | null; errors: string[]; requests: string[]; blocked: string[]; height: number; openHeight: number;
 }
 
 let browser: Browser | undefined;
@@ -417,8 +417,10 @@ async function render(widget: Widget, mode: Mode, result: unknown, options: { op
     await frame.evaluate(() => { for (const details of document.querySelectorAll('details')) details.open = true; });
     const openHeight = await fit();
     const open = await measure();
+    let clickedHref: string | null = null;
     if (options.clickLink) {
       const actionLink = frame.locator('a[href]').first();
+      clickedHref = await actionLink.evaluate((el) => (el as HTMLAnchorElement).href);
       await actionLink.click();
       await page.waitForTimeout(50);
     }
@@ -428,7 +430,7 @@ async function render(widget: Widget, mode: Mode, result: unknown, options: { op
     return {
       ...open, scrollWidth: Math.max(closed.scrollWidth, open.scrollWidth), overflowing: unique([...closed.overflowing, ...open.overflowing]),
       controls: unique([...closed.controls, ...open.controls]), brokenImages: unique([...closed.brokenImages, ...open.brokenImages]), labels: unique([...closed.labels, ...open.labels]), hrefs: unique([...closed.hrefs, ...open.hrefs]),
-      messages, externalOpens, errors, requests, blocked, height, openHeight,
+      messages, externalOpens, clickedHref, errors, requests, blocked, height, openHeight,
     };
   } finally {
     await context.close();
@@ -1274,24 +1276,27 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
       if (firstRendered) {
         const mcpLinkDrawn = await render(featuresWidget, MODES[1], firstRendered.result, { clickLink: true });
         expectClean(mcpLinkDrawn, featuresWidget, MODES[1], 'candidate-feature/mcp-open-link', firstRendered.secrets);
+        expect(mcpLinkDrawn.clickedHref).toBeTruthy();
         expect(
-          mcpLinkDrawn.messages.some((message: any) => message?.method === 'ui/open-link' && typeof message?.params?.url === 'string' && message.params.url.startsWith('https://zodiacs.org/')),
-          'clicking a feature card action sends ui/open-link in an MCP Apps host',
+          mcpLinkDrawn.messages.some((message: any) => message?.method === 'ui/open-link' && message?.params?.url === mcpLinkDrawn.clickedHref),
+          'clicking a feature card action sends ui/open-link with the clicked href in an MCP Apps host',
         ).toBe(true);
         const openaiDrawn = await render(featuresWidget, MODES[1], firstRendered.result, { openai: true, clickLink: true });
         expectClean(openaiDrawn, featuresWidget, MODES[1], 'candidate-feature/window.openai', firstRendered.secrets);
         for (const pattern of firstRendered.patterns) expect(openaiDrawn.text).toMatch(pattern);
+        expect(openaiDrawn.clickedHref).toBeTruthy();
         expect(
-          openaiDrawn.messages.some((message: any) => message?.method === 'ui/open-link' && typeof message?.params?.url === 'string' && message.params.url.startsWith('https://zodiacs.org/')),
-          'clicking a feature card action sends ui/open-link when window.openai and hostCapabilities.openLinks are both present',
+          openaiDrawn.messages.some((message: any) => message?.method === 'ui/open-link' && message?.params?.url === openaiDrawn.clickedHref),
+          'clicking a feature card action sends ui/open-link with the clicked href when window.openai and hostCapabilities.openLinks are both present',
         ).toBe(true);
         const legacyOpenAiDrawn = await render(featuresWidget, MODES[1], firstRendered.result, { openai: true, omitOpenLinks: true, clickLink: true });
         expectClean(legacyOpenAiDrawn, featuresWidget, MODES[1], 'candidate-feature/window.openai-legacy', firstRendered.secrets);
         for (const pattern of firstRendered.patterns) expect(legacyOpenAiDrawn.text).toMatch(pattern);
+        expect(legacyOpenAiDrawn.clickedHref).toBeTruthy();
         expect(
-          legacyOpenAiDrawn.externalOpens.some((href) => href.startsWith('https://zodiacs.org/')),
-          'clicking a feature card action falls back to window.openai.openExternal when MCP openLinks is absent',
-        ).toBe(true);
+          legacyOpenAiDrawn.externalOpens,
+          'clicking a feature card action falls back to window.openai.openExternal with the clicked href when MCP openLinks is absent',
+        ).toContain(legacyOpenAiDrawn.clickedHref);
       }
     }, 240_000);
 
