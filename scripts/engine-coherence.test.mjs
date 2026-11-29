@@ -37,7 +37,7 @@
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { bodyLongitude } from '@zodiacs/engine/internal';
 import { BIRTHDAY_DE440_LOCALIZED_SLUGS, BIRTHDAY_DE440_MODIFIED_AT } from '../src/lib/birthday-degrees.ts';
@@ -53,6 +53,7 @@ import {
   importsAstronomyEngine,
   isScannedRepoSource,
   referencesOf,
+  resolveRepoModule,
   scanModule,
   stripSpecifierQuery,
 } from './lib/module-references.mjs';
@@ -961,42 +962,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
 ]);
 
-const tsconfig = json('tsconfig.json');
-const tsBaseDir = resolve(root, tsconfig.compilerOptions?.baseUrl ?? '.');
-const tsPathPrefixes = Object.entries(tsconfig.compilerOptions?.paths ?? {})
-  .filter(([pattern, targets]) => pattern.endsWith('/*') && Array.isArray(targets) && targets[0]?.endsWith('/*'))
-  .map(([pattern, targets]) => [pattern.slice(0, -1), targets[0].slice(0, -1)]);
-
-const RESOLVED_EXTENSIONS = ['', '.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'];
-
 /** A relative specifier, Vite root-relative path, or tsconfig paths/baseUrl path, as a repo path without extension; null for a package. */
 function resolvedFrom(path, specifier) {
-  const clean = specifier.replace(/[?#].*$/u, '');
-  let target = null;
-  for (const [aliasPrefix, targetPrefix] of tsPathPrefixes) {
-    if (clean.startsWith(aliasPrefix)) {
-      target = resolve(tsBaseDir, targetPrefix + clean.slice(aliasPrefix.length));
-      break;
-    }
-  }
-  if (!target && clean.startsWith('.')) {
-    target = resolve(root, dirname(path), clean);
-  }
-  if (!target && clean.startsWith('/')) {
-    const candidate = resolve(root, clean.slice(1));
-    const stripped = candidate.replace(/\.(?:[cm]?[jt]sx?)$/u, '');
-    if (RESOLVED_EXTENSIONS.some((ext) => existsSync(stripped + ext))) {
-      target = stripped;
-    }
-  }
-  if (!target && !clean.startsWith('/') && tsconfig.compilerOptions?.baseUrl) {
-    const candidate = resolve(tsBaseDir, clean);
-    const stripped = candidate.replace(/\.(?:[cm]?[jt]sx?)$/u, '');
-    if (RESOLVED_EXTENSIONS.some((ext) => existsSync(stripped + ext))) {
-      target = stripped;
-    }
-  }
-  return target && relative(root, target).replace(/\.(?:[cm]?[jt]sx?)$/u, '');
+  const hit = resolveRepoModule(path, specifier);
+  return hit ? hit.rel.replace(/\.(?:[cm]?[jt]sx?)$/u, '') : null;
 }
 
 async function scanFiles(files) {
@@ -1365,6 +1334,7 @@ describe('the engine coherence ledger', () => {
       { path: 'src/pages/inline-set-html.astro', text: "---\nconst code = \"import('astronomy-engine')\";\n---\n<script is:inline set:html={code} />" },
       { path: 'src/pages/dyn-type-set-html.astro', text: "---\nconst t = 'module';\nconst code = '';\n---\n<script type={t} set:html={code} />" },
       { path: 'src/pages/ts-cast-then-raw.astro', text: "<script>const y = <number>2;</script>\n<div set:html={evil} />" },
+      { path: 'src/pages/bare-baseurl-example.ts', text: "export { openPackFromBytes } from 'examples/precision-alpha/src/browser.mjs';" },
       { path: 'scripts/import-non-js.mjs', text: "import './moon-distances-de421.py';" },
       { path: 'src/pages/json-ld.astro', text: "---\nconst graph = '{}';\n---\n<script is:inline type=\"application/ld+json\" set:html={graph} />" },
       { path: 'src/pages/json-data.astro', text: "---\nconst data = '{}';\n---\n<script type=\"application/json\" set:html={data} />" },
@@ -1444,6 +1414,7 @@ describe('the engine coherence ledger', () => {
       'src/pages/inline-set-html.astro',
       'src/pages/dyn-type-set-html.astro',
       'src/pages/ts-cast-then-raw.astro',
+      'src/pages/bare-baseurl-example.ts',
       'scripts/import-non-js.mjs',
     ]);
     expect(await bindingDefinitions({

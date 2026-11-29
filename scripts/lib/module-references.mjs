@@ -16,13 +16,19 @@
  * in `opaqueLoads` rather than guessed by a partial JS interpreter.
  */
 import { createHash } from 'node:crypto';
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { dirname, posix, relative, resolve } from 'node:path';
 import { convertToTSX, parse, transform } from '@astrojs/compiler';
 import { compileSync } from '@mdx-js/mdx';
 import ts from 'typescript';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
+const TSCONFIG_PATH = resolve(REPO_ROOT, 'tsconfig.json');
+const TSCONFIG = ts.readConfigFile(TSCONFIG_PATH, (file) => readFileSync(file, 'utf8')).config ?? {};
+const TS_BASE_URL = TSCONFIG.compilerOptions?.baseUrl;
+const TS_BASE_DIR = TS_BASE_URL ? resolve(REPO_ROOT, TS_BASE_URL) : null;
+const TS_PATHS = Object.entries(TSCONFIG.compilerOptions?.paths ?? {})
+  .filter(([, targets]) => Array.isArray(targets) && targets.length > 0);
 export const SCANNED_ROOTS = new Set(['api', 'scripts', 'src']);
 export const SCANNED_EXTENSIONS = /\.(?:[cm]?[jt]sx?|astro|mdx)$/u;
 export const SCANNED_SKIP = new Set(['node_modules', 'dist', '.astro', 'fixtures', '__snapshots__']);
@@ -136,7 +142,10 @@ export function isScannedRepoSource(absPath) {
   return !parts.some((seg) => SCANNED_SKIP.has(seg));
 }
 
-const SCANNED_MODULE_EXTS = ['', '.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '/index.ts', '/index.js', '/index.mjs'];
+const SCANNED_MODULE_EXTS = [
+  '', '.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.astro', '.mdx',
+  '/index.ts', '/index.tsx', '/index.mts', '/index.cts', '/index.js', '/index.jsx', '/index.mjs', '/index.cjs',
+];
 const TS_EXT_SUBS = [
   [/\.js$/u, ['.ts', '.tsx']],
   [/\.jsx$/u, ['.tsx', '.ts']],
@@ -144,20 +153,7 @@ const TS_EXT_SUBS = [
   [/\.cjs$/u, ['.cts']],
 ];
 
-function resolveRepoModule(fromPath, specifier) {
-  const clean = stripSpecifierQuery(specifier);
-  let base = null;
-  if (clean.startsWith('/')) {
-    base = resolve(REPO_ROOT, clean.slice(1));
-  } else if (clean.startsWith('.')) {
-    base = resolve(REPO_ROOT, dirname(fromPath), clean);
-  } else if (clean.startsWith('~/')) {
-    base = resolve(REPO_ROOT, 'src', clean.slice(2));
-  } else if (clean.startsWith('src/')) {
-    base = resolve(REPO_ROOT, clean);
-  } else {
-    return null;
-  }
+function tryResolveRepoFile(base) {
   for (const ext of SCANNED_MODULE_EXTS) {
     const abs = base + ext;
     if (statSync(abs, { throwIfNoEntry: false })?.isFile()) {
@@ -172,6 +168,42 @@ function resolveRepoModule(fromPath, specifier) {
         return { abs, rel: relative(REPO_ROOT, abs).replace(/\\/gu, '/') };
       }
     }
+  }
+  return null;
+}
+
+export function resolveRepoModule(fromPath, specifier) {
+  const clean = stripSpecifierQuery(specifier);
+  if (!clean) return null;
+  if (clean.startsWith('/')) {
+    return tryResolveRepoFile(resolve(REPO_ROOT, clean.slice(1)));
+  }
+  if (clean.startsWith('.')) {
+    return tryResolveRepoFile(resolve(REPO_ROOT, dirname(fromPath), clean));
+  }
+  if (clean.startsWith('node:') || OPAQUE_URL_SCHEME.test(clean)) return null;
+  const pathsBase = TS_BASE_DIR ?? REPO_ROOT;
+  for (const [pattern, targets] of TS_PATHS) {
+    const starIdx = pattern.indexOf('*');
+    if (starIdx >= 0) {
+      const prefix = pattern.slice(0, starIdx);
+      const suffix = pattern.slice(starIdx + 1);
+      if (clean.startsWith(prefix) && clean.endsWith(suffix) && clean.length >= prefix.length + suffix.length) {
+        const matched = clean.slice(prefix.length, clean.length - suffix.length);
+        for (const target of targets) {
+          const hit = tryResolveRepoFile(resolve(pathsBase, target.replace('*', matched)));
+          if (hit) return hit;
+        }
+      }
+    } else if (clean === pattern) {
+      for (const target of targets) {
+        const hit = tryResolveRepoFile(resolve(pathsBase, target));
+        if (hit) return hit;
+      }
+    }
+  }
+  if (TS_BASE_DIR) {
+    return tryResolveRepoFile(resolve(TS_BASE_DIR, clean));
   }
   return null;
 }
