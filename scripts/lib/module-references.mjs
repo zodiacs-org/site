@@ -358,6 +358,12 @@ export async function scanModule({ path, text }) {
 
     if (ts.isIdentifier(node)) {
       const p = node.parent;
+      const isExportAlias = ts.isExportSpecifier(p) && (
+        Boolean(p.propertyName && p.name === node)
+        || p.isTypeOnly
+        || Boolean(p.parent?.parent?.isTypeOnly)
+        || Boolean(p.parent?.parent?.moduleSpecifier)
+      );
       const isNonValueName = (
         (ts.isPropertyAccessExpression(p) && p.name === node)
         || (ts.isPropertyAssignment(p) && p.name === node)
@@ -367,7 +373,7 @@ export async function scanModule({ path, text }) {
         || (ts.isGetAccessorDeclaration(p) && p.name === node)
         || (ts.isSetAccessorDeclaration(p) && p.name === node)
         || ts.isImportSpecifier(p)
-        || ts.isExportSpecifier(p)
+        || isExportAlias
         || (ts.isJsxAttribute(p) && p.name === node)
       );
       if (!isNonValueName) {
@@ -469,4 +475,116 @@ export async function importsAstronomyEngine(input) {
   const references = Array.isArray(input) ? input : (await scanModule(input)).references;
   return references.some(({ specifier, typeOnly, assetOnly }) => !typeOnly && !assetOnly
     && ASTRONOMY_ENGINE_SPECIFIER.test(stripSpecifierQuery(specifier)));
+}
+
+const ASSIGN_OPS = new Set([
+  ts.SyntaxKind.EqualsToken,
+  ts.SyntaxKind.PlusEqualsToken,
+  ts.SyntaxKind.MinusEqualsToken,
+  ts.SyntaxKind.BarBarEqualsToken,
+  ts.SyntaxKind.AmpersandAmpersandEqualsToken,
+  ts.SyntaxKind.QuestionQuestionEqualsToken,
+]);
+
+function patternMentionsName(pattern, name) {
+  if (ts.isIdentifier(pattern)) return pattern.text === name;
+  if (ts.isObjectBindingPattern(pattern) || ts.isArrayBindingPattern(pattern)) {
+    return pattern.elements.some((el) => ts.isBindingElement(el) && patternMentionsName(el.name, name));
+  }
+  if (ts.isObjectLiteralExpression(pattern)) {
+    return pattern.properties.some((prop) => {
+      if (ts.isShorthandPropertyAssignment(prop)) return prop.name.text === name;
+      if (ts.isPropertyAssignment(prop)) return patternMentionsName(prop.initializer, name);
+      if (ts.isSpreadAssignment(prop)) return patternMentionsName(prop.expression, name);
+      return false;
+    });
+  }
+  if (ts.isArrayLiteralExpression(pattern)) {
+    return pattern.elements.some((el) => patternMentionsName(el, name));
+  }
+  if (ts.isBinaryExpression(pattern) && pattern.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+    return patternMentionsName(pattern.left, name);
+  }
+  return false;
+}
+
+/**
+ * Every runtime declaration, import, parameter binding or assignment that
+ * defines or mutates `name` in a file, normalized as concise signature strings.
+ */
+export async function bindingDefinitions({ path, text }, name) {
+  const code = await codeOf(path, text);
+  const source = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true, scriptKind(path));
+  const defs = [];
+
+  const visit = (node) => {
+    if (ts.isTypeNode(node) || ts.isInterfaceDeclaration(node)
+      || ts.isTypeAliasDeclaration(node) || isAmbient(node)) {
+      return;
+    }
+    if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)) {
+      const clause = node.importClause;
+      if (!clause || clause.isTypeOnly) return;
+      const spec = node.moduleSpecifier.text;
+      if (clause.name?.text === name) defs.push(`import default from '${spec}'`);
+      if (clause.namedBindings && ts.isNamespaceImport(clause.namedBindings)
+        && clause.namedBindings.name.text === name) {
+        defs.push(`import * from '${spec}'`);
+      }
+      if (clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+        for (const el of clause.namedBindings.elements) {
+          if (!el.isTypeOnly && el.name.text === name) {
+            defs.push(`import ${el.propertyName ? el.propertyName.text : el.name.text} from '${spec}'`);
+          }
+        }
+      }
+      return;
+    }
+    if (ts.isImportEqualsDeclaration(node) && !node.isTypeOnly && node.name.text === name) {
+      defs.push(squash(node.getText(source)));
+      return;
+    }
+    if (ts.isVariableDeclaration(node)) {
+      const flags = node.parent && ts.isVariableDeclarationList(node.parent) ? node.parent.flags : 0;
+      const kw = (flags & ts.NodeFlags.Const) ? 'const' : ((flags & ts.NodeFlags.Let) ? 'let' : 'var');
+      if (ts.isIdentifier(node.name) && node.name.text === name) {
+        const init = node.initializer ? squash(node.initializer.getText(source)) : 'undefined';
+        defs.push(`${kw} ${name} = ${init}`);
+      } else if (patternMentionsName(node.name, name)) {
+        defs.push(`destruct:${kw} ${squash(node.getText(source))}`);
+      }
+    }
+    if ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) && node.name?.text === name) {
+      defs.push(`decl:${squash(node.getText(source))}`);
+    }
+    if (ts.isParameter(node) && patternMentionsName(node.name, name)) {
+      defs.push(`param:${squash(node.getText(source))}`);
+    }
+    if (ts.isBinaryExpression(node) && ASSIGN_OPS.has(node.operatorToken.kind)) {
+      const lhs = unwrapExpr(node.left);
+      if (lhs && patternMentionsName(lhs, name)) {
+        defs.push(`assign:${squash(node.getText(source))}`);
+      }
+    }
+    if (path.endsWith('.astro') && ts.isJsxAttribute(node) && node.name.getText(source) === 'define:vars'
+      && node.initializer && ts.isJsxExpression(node.initializer) && node.initializer.expression) {
+      const obj = unwrapExpr(node.initializer.expression);
+      if (obj && ts.isObjectLiteralExpression(obj)) {
+        for (const prop of obj.properties) {
+          if (ts.isPropertyAssignment(prop)
+            && (ts.isIdentifier(prop.name) || ts.isStringLiteralLike(prop.name))
+            && prop.name.text === name) {
+            const val = unwrapExpr(prop.initializer);
+            if (!(val && ts.isIdentifier(val) && val.text === name)) {
+              defs.push(`define-vars:${squash(prop.getText(source))}`);
+            }
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+
+  visit(source);
+  return defs;
 }

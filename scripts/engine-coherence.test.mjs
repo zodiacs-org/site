@@ -44,7 +44,7 @@ import { computeChart } from '../src/lib/engine/full.ts';
 import { BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED } from '../src/world-times/updated.ts';
 import { formatLongitude } from '../src/lib/signs.ts';
 import { withBrowserEphemeris } from '../tests/helpers/browser-ephemeris.ts';
-import { importsAstronomyEngine, mayMentionSpecifier, referencesOf, scanModule, stripSpecifierQuery } from './lib/module-references.mjs';
+import { bindingDefinitions, importsAstronomyEngine, mayMentionSpecifier, referencesOf, scanModule, stripSpecifierQuery } from './lib/module-references.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
@@ -124,6 +124,14 @@ const PYTHON_NON_SITE_WRITERS = new Map([
 const REVIEWED_OPAQUE_LOADS = new Map([
   ['scripts/build-app.mjs', {
     exprs: ["new Function('module', 'exports', code)"],
+    bindings: [
+      { name: 'BABEL_URL', exact: ['const BABEL_URL = `https://unpkg.com/@babel/standalone@${BABEL_VERSION}/babel.min.js`'] },
+      { name: 'res', exact: ['const res = await fetch(BABEL_URL)'] },
+      { name: 'code', exact: [
+        'const code = await res.text()',
+        "destruct:const { code } = Babel.transform(source, { presets: ['react'], compact: true, comments: false, })",
+      ] },
+    ],
     reason: 'evaluates fallback @babel/standalone bundle to transpile legacy src/app.jsx',
   }],
   ['scripts/build-astrofolio-share-card.mjs', {
@@ -144,6 +152,9 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['scripts/build-i18n-additions.mjs', {
     exprs: ['Function(`"use strict"; return (${literal});`)'],
+    bindings: [
+      { name: 'literal', exact: ['const literal = source.slice(objectStart, end + 1)'] },
+    ],
     reason: 'parses data-only English UI copy object literals from TSX components',
   }],
   ['scripts/build-og-cards.mjs', {
@@ -162,6 +173,9 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['scripts/build-sky-calendar.mjs', {
     exprs: ["import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'))"],
+    bindings: [
+      { name: 'bundle', exact: ["const bundle = await build({ absWorkingDir: fileURLToPath(root), entryPoints: ['src/ai-tools/widget.ts'], bundle: true, write: false, format: 'esm', platform: 'node', target: 'node22' })"] },
+    ],
     reason: 'imports the in-memory esbuild bundle of src/ai-tools/widget.ts to render the Sky Calendar widget HTML',
   }],
   ['scripts/build-story-clips.mjs', {
@@ -181,6 +195,9 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       'import(pathToFileURL(webMcpPath).href)',
       'import(`${pathToFileURL(webMcpPath).href}?dist-check`)',
     ],
+    bindings: [
+      { name: 'webMcpPath', exact: ["const webMcpPath = resolve(root, 'assets/webmcp-register.js')"] },
+    ],
     reason: 'imports the built WebMCP registration bundle in dist/ to verify exported tools',
   }],
   ['scripts/check-i18n-english-links.mjs', {
@@ -194,6 +211,9 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       'import(pathToFileURL(modulePath))',
       "import(pathToFileURL(join(ROOT, 'api/_compute/local-time.mjs')))",
     ],
+    bindings: [
+      { name: 'modulePath', exact: ["const modulePath = join(ROOT, 'api/_compute/compute.mjs')"] },
+    ],
     reason: 'loads isolated MCP client packages and built compute/local-time handlers in consumer verification',
   }],
   ['scripts/verify-developer-guide-examples.mjs', {
@@ -201,14 +221,24 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "import(pathToFileURL(join(scratch, 'contract.mjs')).href)",
       'import(pathToFileURL(hostedRuntime).href)',
     ],
+    bindings: [
+      { name: 'scratch', exact: ["const scratch = await mkdtemp(join(tmpdir(), 'zodiacs-developer-guides-'))"] },
+      { name: 'hostedRuntime', exact: ["const hostedRuntime = resolve(root, 'api/_ai/runtime.mjs')"] },
+    ],
     reason: 'loads transpiled API contract fixtures and built AI runtime to verify developer guide snippets',
   }],
   ['scripts/verify-developer-guide-python.mjs', {
     exprs: ["import(pathToFileURL(join(scratch, 'contract.mjs')).href)"],
+    bindings: [
+      { name: 'scratch', exact: ["const scratch = await mkdtemp(join(tmpdir(), 'zodiacs-python-guide-'))"] },
+    ],
     reason: 'loads transpiled API contract fixtures to verify Python developer guide snippets',
   }],
   ['src/components/EmailCaptureEnhancement.astro', {
     exprs: ['import(enhancementUrl)'],
+    bindings: [
+      { name: 'enhancementUrl', exact: ["import default from '../lib/email/capture-enhancement.js?url'"] },
+    ],
     reason: 'loads the static ?url asset for src/lib/email/capture-enhancement.js in the browser',
   }],
   ['src/components/HoroscopeProgramPage.astro', {
@@ -225,14 +255,25 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/islands/DeveloperDemo.tsx', {
     exprs: ['import(/* @vite-ignore */ PLAYGROUND_ENGINE_PATH)'],
+    bindings: [
+      { name: 'PLAYGROUND_ENGINE_PATH', exact: ["import PLAYGROUND_ENGINE_PATH from '../lib/developer-playground'"] },
+      { file: 'src/lib/developer-playground.ts', name: 'PLAYGROUND_ENGINE_PATH', exact: ["const PLAYGROUND_ENGINE_PATH = '/developers/playground/engine.mjs'"] },
+    ],
     reason: 'loads built /developers/playground/engine.mjs from src/lib/compute-api/playground.ts',
   }],
   ['src/islands/DeveloperPlayground.tsx', {
     exprs: ['import(/* @vite-ignore */ PLAYGROUND_ENGINE_PATH)'],
+    bindings: [
+      { name: 'PLAYGROUND_ENGINE_PATH', exact: ["import PLAYGROUND_ENGINE_PATH from '../lib/developer-playground'"] },
+      { file: 'src/lib/developer-playground.ts', name: 'PLAYGROUND_ENGINE_PATH', exact: ["const PLAYGROUND_ENGINE_PATH = '/developers/playground/engine.mjs'"] },
+    ],
     reason: 'loads built /developers/playground/engine.mjs from src/lib/compute-api/playground.ts',
   }],
   ['src/lib/assistant/guide-bootstrap.ts', {
     exprs: ['import(DRAWER_MODULE_HREF)'],
+    bindings: [
+      { name: 'DRAWER_MODULE_HREF', exact: ["const DRAWER_MODULE_HREF = '/assets/assistant-drawer.js?v=icon-guide-5'"] },
+    ],
     reason: 'loads built /assets/assistant-drawer.js from src/lib/assistant/open-assistant.ts',
   }],
   ['src/lib/events/catalog.ts', {
@@ -269,6 +310,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/lib/webmcp/register.ts', {
     exprs: ['import(/* @vite-ignore */ CALCULATOR_RUNTIME_URL)'],
+    bindings: [
+      { name: 'CALCULATOR_RUNTIME_URL', exact: ["import CALCULATOR_RUNTIME_URL from './calculator-tools'"] },
+      { file: 'src/lib/webmcp/calculator-tools.ts', name: 'CALCULATOR_RUNTIME_URL', exact: ["const CALCULATOR_RUNTIME_URL = '/assets/webmcp-calculators.js?v=calculators-1'"] },
+    ],
     reason: 'loads built /assets/webmcp-calculators.js from src/lib/webmcp/calculator-runtime.ts',
   }],
   ['src/pages/data/daily-publication.json.ts', {
@@ -288,6 +333,9 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       'globalThis[VENUE_GATE_KEY]',
       'globalThis[VENUE_GATE_KEY]',
       'globalThis[VENUE_GATE_KEY]',
+    ],
+    bindings: [
+      { name: 'VENUE_GATE_KEY', exact: ["const VENUE_GATE_KEY = Symbol.for('zodiacs.registry.jupiter-request-gate')"] },
     ],
     reason: 'reads and stores the process-wide Symbol-keyed venue request gate on globalThis',
   }],
@@ -438,7 +486,7 @@ describe('the engine coherence ledger', () => {
     expect([...onDisk.values()].filter((kinds) => kinds.includes('astronomy-engine')).length).toBeGreaterThan(5);
   });
 
-  it('reviews every dynamic, indirect, glob or code-eval loader under api/, scripts/ and src/', () => {
+  it('reviews every dynamic, indirect, glob or code-eval loader under api/, scripts/ and src/', async () => {
     const onDisk = new Map(
       scanned
         .filter(({ opaqueLoads }) => opaqueLoads.length > 0)
@@ -447,9 +495,13 @@ describe('the engine coherence ledger', () => {
     expect([...onDisk.keys()].sort(), 'review new or removed dynamic/opaque loaders in REVIEWED_OPAQUE_LOADS').toEqual(
       [...REVIEWED_OPAQUE_LOADS.keys()].sort(),
     );
-    for (const [path, { exprs, reason }] of REVIEWED_OPAQUE_LOADS) {
+    for (const [path, { exprs, bindings = [], reason }] of REVIEWED_OPAQUE_LOADS) {
       expect(reason, path).toMatch(/\S/u);
       expect(onDisk.get(path), `${path}: dynamic loader expression changed; re-verify it cannot load astronomy-engine or src/lib/engine/lite`).toEqual(exprs);
+      for (const { file = path, name, exact } of bindings) {
+        const defs = await bindingDefinitions({ path: file, text: read(file) }, name);
+        expect(defs, `${file} (${name}): opaque loader target binding changed; re-verify before updating REVIEWED_OPAQUE_LOADS`).toEqual(exact);
+      }
     }
   });
 
@@ -537,6 +589,9 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/compound-ae.cjs', text: "let id = 'astronomy'; id += '-engine'; require(id);" },
       { path: 'src/lib/joined-ae.ts', text: "await import(['astronomy', 'engine'].join('-'));" },
       { path: 'src/lib/bound-cr.mjs', text: "import { createRequire } from 'node:module'; const load = createRequire(import.meta.url).bind(null, 'astronomy-engine'); load();" },
+      { path: 'src/lib/reexport-cr.mjs', text: "import { createRequire } from 'node:module'; export { createRequire as makeRequire };" },
+      { path: 'src/lib/reexport-direct-cr.mjs', text: "export { createRequire } from 'node:module';" },
+      { path: 'src/lib/reexport-req.mjs', text: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url); export { require as load };" },
       { path: 'src/lib/aliased-cr.mjs', text: "import { createRequire as makeReq } from 'node:module'; makeReq(import.meta.url)('astronomy-engine');" },
       { path: 'src/lib/builtin-mod.mjs', text: "const load = process.getBuiltinModule('node:module').createRequire(import.meta.url); load('astronomy-engine');" },
       { path: 'src/lib/aliased-req.cjs', text: "const r = require; r('astronomy-engine');" },
@@ -557,6 +612,9 @@ describe('the engine coherence ledger', () => {
       'src/lib/compound-ae.cjs',
       'src/lib/joined-ae.ts',
       'src/lib/bound-cr.mjs',
+      'src/lib/reexport-cr.mjs',
+      'src/lib/reexport-direct-cr.mjs',
+      'src/lib/reexport-req.mjs',
       'src/lib/aliased-cr.mjs',
       'src/lib/builtin-mod.mjs',
       'src/lib/aliased-req.cjs',
@@ -569,6 +627,17 @@ describe('the engine coherence ledger', () => {
       'src/lib/engine/glob-extglob.ts',
       'src/lib/engine/glob-keys.ts',
       'src/pages/dyn-script.astro',
+    ]);
+    expect(await bindingDefinitions({
+      path: 'src/components/EmailCaptureEnhancement.astro',
+      text: "---\nimport enhancementUrl from '../lib/engine/lite.ts?url';\n---\n<script is:inline type=\"module\" define:vars={{ enhancementUrl }}>import(enhancementUrl);</script>",
+    }, 'enhancementUrl')).toEqual(["import default from '../lib/engine/lite.ts?url'"]);
+    expect(await bindingDefinitions({
+      path: 'src/components/EmailCaptureEnhancement.astro',
+      text: "---\nimport enhancementUrl from '../lib/email/capture-enhancement.js?url';\n---\n<script is:inline type=\"module\" define:vars={{ enhancementUrl: '/src/lib/engine/lite.ts' }}>import(enhancementUrl);</script>",
+    }, 'enhancementUrl')).toEqual([
+      "import default from '../lib/email/capture-enhancement.js?url'",
+      "define-vars:enhancementUrl: '/src/lib/engine/lite.ts'",
     ]);
   });
 
