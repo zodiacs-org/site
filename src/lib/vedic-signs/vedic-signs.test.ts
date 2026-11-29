@@ -357,5 +357,27 @@ describe('birth time and Vedic placements (ZOD-18)', () => {
     expect(polarThreshold.rising?.cusp).toBe(true);
     expect(polarThreshold.limits.join(' ')).toContain('jumps abruptly near this birth time');
     expect(polarThreshold.limits.join(' ')).not.toContain('moves rapidly across');
+
+    // Across a UTC leap second (2016-12-31T23:59:60Z -> 2017-01-01T00:00:00Z, 61 real seconds in one clock minute),
+    // the rising-sign cusp bracket must use the engine's time basis so a sign change one minute earlier is detected.
+    const leapSecondAt = computeVedicSigns({
+      birthUtc: new Date('2017-01-01T00:00:00Z'),
+      timeKnown: true,
+      latitude: 0,
+      longitude: -168.28,
+      ayanamsa: 'lahiri',
+    });
+    const leapSecondEarlier = computeVedicSigns({
+      birthUtc: new Date('2016-12-31T23:59:00Z'),
+      timeKnown: true,
+      latitude: 0,
+      longitude: -168.28,
+      ayanamsa: 'lahiri',
+    });
+    expect(leapSecondAt.rising?.sign).toBe('aries');
+    expect(leapSecondEarlier.rising?.sign).toBe('pisces');
+    expect(leapSecondAt.rising?.cusp).toBe(true);
+    expect(leapSecondAt.limits.join(' ')).toContain('Pisces');
+    expect(leapSecondAt.limits.join(' ')).toContain('Aries');
   });
 });

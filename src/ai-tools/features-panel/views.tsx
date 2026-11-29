@@ -689,6 +689,17 @@ export function GoodDaysCard({ data, links = [] }: { data: GoodDaysData; links?:
     bareUrl(primary?.href),
   ].filter(Boolean).join('\n');
 
+  const visibleBest = data.best.slice(0, 3);
+  const extraBest = data.best.slice(3);
+  const renderBestDay = (day: GoodDaysData['best'][number]) => <li key={day.date}>
+    <div class="ring ring-small" role="img" aria-label={`${day.score} out of 100`} style={{ '--score': String(day.score) } as CSSProperties}><span class="ring-number" aria-hidden="true">{day.score}</span></div>
+    <span class="best-day-words">
+      <strong>{longDate(day.date)}</strong>
+      <span class="quiet">{day.verdict}. {cardWords(day.reason)}</span>
+      {day.voidOfCourse.length > 0 && <span class="quiet">Moon void of course: <Data>{day.voidOfCourse.map((span) => `${span.from} to ${span.to}`).join('; ')}</Data>.</span>}
+    </span>
+  </li>;
+
   return <Card hue={hueOf(data.personal?.sun)} front={data.personal?.sun ?? null}>
     <Keepsake
       kicker="Find good days"
@@ -698,16 +709,10 @@ export function GoodDaysCard({ data, links = [] }: { data: GoodDaysData; links?:
       meta={<>{windowLabel}, {zoneLabel}<br/><strong>{data.confidenceLabel}</strong></>}
     />
     {hasBest && <Section title={`The best days ${windowLabel}`}>
-      <ol class="best-days">
-        {data.best.map((day) => <li key={day.date}>
-          <div class="ring ring-small" role="img" aria-label={`${day.score} out of 100`} style={{ '--score': String(day.score) } as CSSProperties}><span class="ring-number" aria-hidden="true">{day.score}</span></div>
-          <span class="best-day-words">
-            <strong>{longDate(day.date)}</strong>
-            <span class="quiet">{day.verdict}. {cardWords(day.reason)}</span>
-            {day.voidOfCourse.length > 0 && <span class="quiet">Moon void of course: <Data>{day.voidOfCourse.map((span) => `${span.from} to ${span.to}`).join('; ')}</Data>.</span>}
-          </span>
-        </li>)}
-      </ol>
+      <ol class="best-days">{visibleBest.map(renderBestDay)}</ol>
+      {extraBest.length > 0 && <More label={`${extraBest.length} more ${extraBest.length === 1 ? 'day' : 'days'}`}>
+        <ol class="best-days" start={visibleBest.length + 1}>{extraBest.map(renderBestDay)}</ol>
+      </More>}
     </Section>}
     <Hero
       figure={top ? <ScoreRing score={top.score}/> : undefined}

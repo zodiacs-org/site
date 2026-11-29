@@ -7,6 +7,7 @@
  * (./sidereal) runs in the page's worker. The get_vedic_signs tool runs both
  * halves through ./compute. Pure: no network, storage or logging.
  */
+import { timeBasis } from '@zodiacs/engine/time';
 import { computeChart } from '../engine/full';
 import { computeAngles } from '../engine/houses';
 import { trueObliquity } from '../engine/obliquity';
@@ -64,12 +65,17 @@ function risingPrecisionBracket(
   const obliquity = polarAngles
     ? Math.max(rawObliquity, threshold + 1e-9)
     : Math.min(rawObliquity, threshold - 1e-9);
+  const utcMs = utc.getTime();
+  const basis0 = timeBasis(utcMs);
   const mcRad = mc * DEG;
   const epsRad = obliquity * DEG;
   const ramcDeg = ((Math.atan2(Math.sin(mcRad) * Math.cos(epsRad), Math.cos(mcRad)) * RAD) + 360) % 360;
   const gastHours = ((((ramcDeg - place.longitude) % 360) + 360) % 360) / 15;
+  // Advance sidereal time using the engine's own UT1 time basis at each sampled clock instant so UTC leap seconds
+  // inside the [-1 min, +1 min] window (e.g. 2016-12-31T23:59:60Z) advance the ascendant by the true elapsed UT1.
+  const ut1MinutesAt = (minutes: number) => (timeBasis(utcMs + minutes * 60_000).ut1Days - basis0.ut1Days) * 1440;
   const ascAt = (minutes: number) => computeAngles({
-    gastHours: (((gastHours + minutes * SIDEREAL_HOURS_PER_MIN) % 24) + 24) % 24,
+    gastHours: (((gastHours + ut1MinutesAt(minutes) * SIDEREAL_HOURS_PER_MIN) % 24) + 24) % 24,
     latitude: place.latitude,
     longitude: place.longitude,
     obliquity,
@@ -80,8 +86,13 @@ function risingPrecisionBracket(
   const ramcDegPerMin = SIDEREAL_HOURS_PER_MIN * 15;
   const seedTimes: number[] = [...INITIAL_SWEEP_MINUTES];
   for (const targetRamc of [90, 270]) {
-    const tCrit = signedStep(ramcDeg, targetRamc) / ramcDegPerMin;
-    if (tCrit > -1 && tCrit < 1) seedTimes.push(tCrit);
+    const targetUt1Min = signedStep(ramcDeg, targetRamc) / ramcDegPerMin;
+    if (targetUt1Min > -1.05 && targetUt1Min < 1.05) {
+      // Adjust the UTC-minute seed once for any leap second between 0 and targetUt1Min.
+      const clamped = Math.max(-1, Math.min(1, targetUt1Min));
+      const tCrit = targetUt1Min - (ut1MinutesAt(clamped) - clamped);
+      if (tCrit > -1 && tCrit < 1) seedTimes.push(tCrit);
+    }
   }
   seedTimes.sort((a, b) => a - b);
   const sweepTimes = seedTimes.filter((t, i) => i === 0 || t - seedTimes[i - 1] > 1e-9);
