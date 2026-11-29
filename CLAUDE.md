@@ -195,6 +195,14 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   orbit's perigee to apogee range from perigee) is `src/lib/supermoon.ts`.
   sky.json stays untouched. No timestamp, so `--check` catches drift; the
   site-check drift gate runs it. Rerun it whenever sky.json is rebuilt)
+- `src/data/retrograde-loop.json` ← `node scripts/build-retrograde-loop.mjs`
+  (Mars's path through its 2027 retrograde for the loop plate on /retrogrades/:
+  daily samples over sky.json's shadow span, longitude from the engine on
+  DE440 as sky.json's stations, latitude from astronomy-engine, with the two
+  stations as samples of their own. It refuses to write unless the path turns
+  exactly at sky.json's stations, on NASA's station days. No timestamp, so
+  `--check` catches drift; the site-check drift gate runs it. Rerun it
+  whenever sky.json is rebuilt)
 - `src/data/eclipses.json` ← `node scripts/build-eclipses.mjs` (refresh
   yearly with sky.json)
 - `src/data/birthdays.json` ← `node scripts/build-birthdays.mjs` (the

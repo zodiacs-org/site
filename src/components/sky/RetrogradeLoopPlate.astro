@@ -1,0 +1,185 @@
+---
+/**
+ * What a retrograde looks like, on the retrogrades hub: Mars's path against
+ * the sky through its 2027 retrograde, drawn once as a line. Left to right is
+ * the zodiac in its order, up is north of the ecliptic (stretched
+ * LAT_STRETCH times so the loop reads). Mars moves forward, slows to its
+ * retrograde station, runs back a little higher, stations direct and moves
+ * on below its first track, which closes the loop. Weekly dots bunch where it
+ * slows. The samples are build-time positions from
+ * src/data/retrograde-loop.json (scripts/build-retrograde-loop.mjs); the
+ * stations are sky.json's instants, and their dates and degrees are the hub
+ * table's own strings, passed in by the page.
+ *
+ * A story plate in the /thesis/ manner, after MercuryYearPlate, played by the
+ * shared entrance runtime (docs/MOTION.md): the line draws through the span
+ * at one speed in time, so the pen visibly slows into each station and
+ * speeds up between them; each weekly dot, arrow and station arrives as the
+ * line reaches it, and the closing beat drops a guide from each station to
+ * its degree on the axis. The markup is the finished picture; the hidden
+ * states apply only while html[data-entrance="on"] and the plate's one mark
+ * (.rl-go, a 1px line across the middle of the figure) is still waiting. The
+ * words never move. Opacity, transform and stroke-dashoffset only; the pass
+ * ends by 2.4 s, inside the runtime's 2.6 s.
+ *
+ * On a phone the plate starts on the first screen, so it keeps to faces the
+ * page already paints there: no italic kicker (EB Garamond italic would be a
+ * new font fetch beside the hero), and the figure comes straight after the
+ * heading with the sentences after it, since a paragraph there would become
+ * the page's largest paint in place of the "right now" answer.
+ *
+ * Wide screens and phones get two drawings of the same data. Inline SVG, no
+ * images. Every visible word comes in through `words`, so a localized page
+ * can pass its own.
+ */
+import { LINE_MS, NARROW, WIDE, loopPlot, type LoopLabel, type LoopWords, type RetrogradeLoop } from '../../lib/retrograde-loop';
+import { signBySlug } from '../../lib/signs';
+
+export interface RetrogradeLoopPlateWords extends LoopWords {
+  heading: string;
+  lede: string;
+  key: string;
+  alt: string;
+  facts: { term: string; value: string; detail?: string }[];
+  source: string;
+  /** Sign names by slug, for the axis. */
+  signNames: Record<string, string>;
+}
+
+interface Props {
+  view: RetrogradeLoop;
+  words: RetrogradeLoopPlateWords;
+  /** The id the heading takes. */
+  id: string;
+}
+
+const { view, words, id } = Astro.props;
+const wide = loopPlot(view, WIDE, words);
+const narrow = loopPlot(view, NARROW, words);
+
+const GUIDES_AT = LINE_MS + 120;
+
+const styles = `
+.rl-plate { margin-top: clamp(8px, 2vw, 16px); padding: clamp(24px, 4vw, 44px); border: 1px solid var(--hair-1); border-radius: var(--r-xl); background: rgba(198, 204, 218, 0.02); }
+.rloop .rl-plate .h-2 { margin: 0; font-size: clamp(1.9rem, 1.4rem + 1.6vw, 2.6rem); line-height: 1.06; color: var(--ink-0); }
+.rl-lede { margin: 20px 0 0; max-width: 62ch; font-size: 1.0625rem; line-height: 1.62; color: var(--text-2); text-wrap: pretty; }
+.rl-figure { position: relative; margin: clamp(18px, 2.6vw, 28px) 0 0; }
+.rl-go { position: absolute; left: 0; top: 50%; width: 100%; height: 1px; pointer-events: none; }
+.rl-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.rl-svg--wide { aspect-ratio: ${WIDE.w} / ${wide.h}; }
+.rl-svg--narrow { display: none; aspect-ratio: ${NARROW.w} / ${narrow.h}; }
+.rl-grid { fill: none; stroke: var(--hair-1); stroke-width: 1; }
+.rl-cusp { fill: none; stroke: var(--hair-2); stroke-width: 1; }
+.rl-axis, .rl-tick { fill: none; stroke: var(--hair-3); stroke-width: 1; }
+.rl-chip { fill: var(--hue); opacity: 0.85; }
+.rl-sign { fill: var(--text-2); font-family: var(--font-sans); text-anchor: middle; }
+.rl-deg { fill: var(--faint); font-family: var(--font-mono); text-anchor: middle; letter-spacing: -0.02em; }
+.rl-lat { fill: var(--faint); font-family: var(--font-mono); letter-spacing: -0.02em; }
+.rl-guide { fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 4; }
+.rl-line { fill: none; stroke: var(--ink-3); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rl-line.is-rx { stroke: var(--ink-0); stroke-width: 2.6; }
+.rl-week { fill: var(--ink-2); }
+.rl-arrow { fill: none; stroke: var(--ink-0); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rl-station { fill: var(--ink-0); stroke: var(--bg); stroke-width: 2; }
+.rl-end { fill: var(--bg); stroke: var(--ink-2); stroke-width: 1.4; }
+.rl-label { paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+.rl-label .rl-word { fill: var(--text); font-family: var(--font-sans); font-weight: 500; }
+.rl-label .rl-num { fill: var(--text-2); font-family: var(--font-mono); letter-spacing: -0.01em; }
+.rl-label--end .rl-num { fill: var(--muted); }
+.rl-key { margin: 12px 0 0; max-width: 64ch; font-size: 0.9375rem; line-height: 1.55; color: var(--muted); }
+.rl-facts { display: grid; grid-template-columns: repeat(${Math.min(words.facts.length, 4)}, minmax(0, 1fr)); gap: 0 24px; margin: 24px 0 0; border-top: 1px solid var(--hair-2); }
+.rl-facts > div { min-width: 0; padding: 14px 0 16px; border-bottom: 1px solid var(--hair-1); }
+.rl-facts dt { font-size: 13px; font-weight: 500; color: var(--faint); }
+.rl-facts dd { margin: 6px 0 0; font-family: var(--font-serif); font-size: 1.2rem; line-height: 1.2; color: var(--ink-0); }
+.rl-facts dd span { display: block; margin-top: 5px; font-family: var(--font-mono); font-size: 12px; letter-spacing: -0.01em; color: var(--muted); }
+.rl-source { margin: 16px 0 0; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5; color: var(--faint); }
+@media (max-width: 760px) {
+  .rl-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+}
+@media (max-width: 600px) {
+  .rl-plate { margin-inline: -4px; padding: 22px 16px 24px; border-radius: 20px; }
+  .rl-svg--wide { display: none; }
+  .rl-svg--narrow { display: block; }
+  .rl-facts { gap: 0 16px; }
+  .rl-facts dd { font-size: 1.1rem; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  html[data-entrance='on'] .rl-go ~ .rl-svg .rl-line { stroke-dasharray: 1; }
+  html[data-entrance='on'] .rl-go ~ .rl-svg .rl-station { transform-box: fill-box; transform-origin: center; }
+  html[data-entrance='on'] .rl-go:not(.is-in) ~ .rl-svg .rl-line { stroke-dashoffset: 1; }
+  html[data-entrance='on'] .rl-go:not(.is-in) ~ .rl-svg .rl-week { opacity: 0.18; }
+  html[data-entrance='on'] .rl-go:not(.is-in) ~ .rl-svg .rl-station { opacity: 0; transform: scale(0.4); }
+  html[data-entrance='on'] .rl-go:not(.is-in) ~ .rl-svg :is(.rl-arrow, .rl-end, .rl-label, .rl-guide) { opacity: 0; }
+  html[data-entrance='on'] .rl-go:not(.is-done) ~ .rl-svg .rl-line { transition: stroke-dashoffset var(--d) linear var(--t); }
+  html[data-entrance='on'] .rl-go:not(.is-done) ~ .rl-svg :is(.rl-week, .rl-arrow, .rl-end) { transition: opacity 220ms ease var(--t); }
+  html[data-entrance='on'] .rl-go:not(.is-done) ~ .rl-svg .rl-station { transition: opacity 260ms ease var(--t), transform 320ms cubic-bezier(0.23, 1, 0.32, 1) var(--t); }
+  html[data-entrance='on'] .rl-go:not(.is-done) ~ .rl-svg .rl-label { transition: opacity 360ms ease var(--t); }
+  html[data-entrance='on'] .rl-go:not(.is-done) ~ .rl-svg .rl-guide { transition: opacity 400ms ease var(--t); }
+}
+`;
+
+const labelText = (label: LoopLabel, font: number, extra: string, t: number) => ({ label, font, extra, t });
+---
+<style is:inline set:html={styles}></style>
+<section class="rloop container container--narrow" aria-labelledby={id}>
+  <div class="rl-plate">
+    <h2 class="h-2" id={id}>{words.heading}</h2>
+    <div class="rl-figure" role="img" aria-label={words.alt}>
+      <span class="rl-go" data-enter="draw" aria-hidden="true"></span>
+      {[wide, narrow].map((plot) => {
+        const L = plot.layout;
+        const isWide = L === WIDE;
+        const small = isWide ? 11.5 : 10;
+        const labels = [
+          ...plot.stations.map((s) => labelText(s.label, L.font, '', s.delay + 60)),
+          ...plot.ends.map((e) => labelText(e.label, L.font, 'rl-label--end', e.delay)),
+        ];
+        return (
+          <svg
+            class:list={['rl-svg', isWide ? 'rl-svg--wide' : 'rl-svg--narrow']}
+            viewBox={`0 0 ${L.w} ${plot.h}`}
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path class="rl-grid" d={plot.latLines.map((l) => `M${L.x0} ${l.y}H${L.x1}`).join('') + plot.ticks.map((t) => `M${t.x} ${plot.plotTop}V${plot.plotBottom}`).join('')} />
+            {plot.latLines.map((l) => <text class="rl-lat" x={L.x0 - 6} y={l.y + small * 0.34} font-size={small - 1} text-anchor="end">{l.label}</text>)}
+            <path class="rl-cusp" d={plot.cusps.map((x) => `M${x} ${plot.plotTop}V${plot.axisY}`).join('')} />
+            <path class="rl-axis" d={`M${L.x0} ${plot.axisY}H${L.x1}`} />
+            <path class="rl-tick" d={plot.ticks.map((t) => `M${t.x} ${plot.axisY}v5`).join('')} />
+            {plot.ticks.map((t) => <text class="rl-deg" x={t.x} y={plot.axisY + 7 + small} font-size={small}>{t.label}</text>)}
+            {plot.signs.map((s) => (
+              <Fragment>
+                <rect class="rl-chip" style={`--hue:${signBySlug(s.slug).hue}`} x={s.x0 + 1} y={plot.axisY - 1.5} width={Math.max(0, s.x1 - s.x0 - 2)} height="3" rx="1.5" />
+                <text class="rl-sign" x={s.mid} y={plot.axisY + 12 + small * 2.1} font-size={small + 1}>{words.signNames[s.slug]}</text>
+              </Fragment>
+            ))}
+            {plot.stations.map((s) => <path class="rl-guide" style={`--t:${GUIDES_AT}ms`} d={s.guide} />)}
+            {plot.dots.map((d) => <circle class="rl-week" style={`--t:${d.delay}ms`} cx={d.x} cy={d.y} r={isWide ? 2.2 : 1.7} />)}
+            {plot.chunks.map((c) => (
+              <path class:list={['rl-line', c.retro && 'is-rx']} pathLength="1" style={`--t:${c.delay}ms;--d:${c.dur}ms`} d={c.d} />
+            ))}
+            {plot.arrows.map((a) => <path class="rl-arrow" style={`--t:${a.delay}ms`} d={a.d} />)}
+            {plot.ends.map((e) => <circle class="rl-end" style={`--t:${e.delay}ms`} cx={e.x} cy={e.y} r={isWide ? 3.6 : 3} />)}
+            {plot.stations.map((s) => <circle class="rl-station" style={`--t:${s.delay}ms`} cx={s.x} cy={s.y} r={isWide ? 5 : 4} />)}
+            {labels.map(({ label, font, extra, t }) => (
+              <text class:list={['rl-label', extra]} style={`--t:${t}ms`} text-anchor={label.anchor} font-size={font}>
+                {label.lines.map((line, i) => <tspan class={line.mono ? 'rl-num' : 'rl-word'} x={label.x} y={label.y[i]}>{line.text}</tspan>)}
+              </text>
+            ))}
+          </svg>
+        );
+      })}
+    </div>
+    <p class="rl-lede">{words.lede}</p>
+    <p class="rl-key">{words.key}</p>
+    <dl class="rl-facts">
+      {words.facts.map((f) => (
+        <div>
+          <dt>{f.term}</dt>
+          <dd>{f.value}{f.detail && <span>{f.detail}</span>}</dd>
+        </div>
+      ))}
+    </dl>
+    <p class="rl-source">{words.source}</p>
+  </div>
+</section>
