@@ -21,6 +21,7 @@ import {
 } from '../../lib/birthdays';
 import birthdays from '../../data/birthdays.json';
 import {
+  BIRTHDAY_ANNUAL_READING_MODIFIED_AT,
   BIRTHDAY_DE440_LOCALIZED_SLUGS,
   BIRTHDAY_DE440_MODIFIED_AT,
   BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT,
@@ -141,9 +142,11 @@ const jsonLd = [
     // 2026, and that file's DE440 values since 28 November 2026. Translated
     // pages do not draw the English zodiac dial, so they take the DE440 date
     // only on the 37 dates in BIRTHDAY_DE440_LOCALIZED_SLUGS whose cusp table
-    // copy, cusp minutes or Sun degrees changed.
+    // copy, cusp minutes or Sun degrees changed, and take
+    // BIRTHDAY_ANNUAL_READING_MODIFIED_AT whenever SITE_NOW_YEAR advances.
     dateModified: latestModifiedAt(
       entry.data.updated,
+      BIRTHDAY_ANNUAL_READING_MODIFIED_AT,
       ...(birthdayDegreesChanged(slug) ? [BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT] : []),
       ...(BIRTHDAY_DE440_LOCALIZED_SLUGS.has(slug) ? [BIRTHDAY_DE440_MODIFIED_AT] : []),
     ),

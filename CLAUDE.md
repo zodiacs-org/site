@@ -209,7 +209,10 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   website's annual "This year" Sun and Moon readings live in
   `src/data/birthdays-precise.json` on `@zodiacs/engine`'s DE440 pack, driven
   by its own `SITE_NOW_YEAR` so `node scripts/build-birthdays.mjs` can refresh
-  the site yearly with `sky.json` without rewriting `birthdays.json`. It holds
+  the site yearly with `sky.json` without rewriting `birthdays.json` (bump
+  `BIRTHDAY_ANNUAL_READING_MODIFIED_AT` in `src/lib/birthday-degrees.ts` and
+  `BIRTHDAY_DAY_UPDATED` in `src/world-times/updated.ts` in the same refresh
+  so translated and English pages update `dateModified`). It holds
   the noon-UTC degrees to six decimals, each checked to print the arcminute of
   the computed longitude, the site now-year Moon sign, and the cusp dates' year
   tables that the birthday pages print from (`src/lib/birthday-degrees.ts`),

@@ -71,6 +71,13 @@ export const BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT = '2026-11-07T00:00:00.000Z';
 export const BIRTHDAY_DE440_MODIFIED_AT = '2026-11-28T00:00:00.000Z';
 
 /**
+ * The date the annual "This year" Sun and Moon readings in birthdays-precise.json
+ * were last refreshed; bump alongside SITE_NOW_YEAR in scripts/build-birthdays.mjs
+ * so English and translated birthday pages record the annual refresh in dateModified.
+ */
+export const BIRTHDAY_ANNUAL_READING_MODIFIED_AT = '2026-10-07T00:00:00.000Z';
+
+/**
  * Dates whose translated birthday pages (which do not draw the English zodiac
  * dial) changed cusp table copy or minutes (all 29 cusp dates) or printed Sun
  * arcminutes (8 non-cusp dates) on DE440.

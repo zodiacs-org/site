@@ -41,7 +41,11 @@ import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { bodyLongitude } from '@zodiacs/engine/internal';
-import { BIRTHDAY_DE440_LOCALIZED_SLUGS, BIRTHDAY_DE440_MODIFIED_AT } from '../src/lib/birthday-degrees.ts';
+import {
+  BIRTHDAY_ANNUAL_READING_MODIFIED_AT,
+  BIRTHDAY_DE440_LOCALIZED_SLUGS,
+  BIRTHDAY_DE440_MODIFIED_AT,
+} from '../src/lib/birthday-degrees.ts';
 import { computeChart } from '../src/lib/engine/full.ts';
 import { BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED } from '../src/world-times/updated.ts';
 import { formatLongitude } from '../src/lib/signs.ts';
@@ -1484,6 +1488,9 @@ describe('the engine coherence ledger', () => {
       { path: 'src/islands/danger-obj-prop.ts', text: 'export const makeProps = (html: string) => ({ dangerouslySetInnerHTML: { __html: html } });' },
       { path: 'src/islands/danger-member.ts', text: 'export const attach = (props: Record<string, unknown>, html: string) => { props.dangerouslySetInnerHTML = { __html: html }; };' },
       { path: 'src/pages/iframe-srcdoc.astro', text: '<iframe srcdoc="<script>import(\'astronomy-engine\');</script>"></iframe>' },
+      { path: 'src/pages/iframe-spread.astro', text: '---\nconst frameProps = getProps();\n---\n<iframe {...frameProps} />' },
+      { path: 'src/pages/iframe-mixed-spread.astro', text: '---\nconst frameProps = getProps();\n---\n<iFrAmE {...frameProps} />' },
+      { path: 'src/pages/iframe-safe-spread.astro', text: "<iframe {...{ title: 'chart' }} />" },
       { path: 'src/islands/iframe-srcdoc.tsx', text: 'export const C = ({ html }: { html: string }) => <iframe srcDoc={html} />;' },
       { path: 'src/islands/spread-srcdoc.tsx', text: 'export const C = ({ html }: { html: string }) => <iframe {...{ srcDoc: html }} />;' },
       { path: 'src/islands/spread-safe-static.tsx', text: "export const C = ({ ok }: { ok: boolean }) => <div {...(ok ? { class: 'a' } : {})} />;" },
@@ -1581,6 +1588,8 @@ describe('the engine coherence ledger', () => {
       'src/islands/danger-obj-prop.ts',
       'src/islands/danger-member.ts',
       'src/pages/iframe-srcdoc.astro',
+      'src/pages/iframe-spread.astro',
+      'src/pages/iframe-mixed-spread.astro',
       'src/islands/iframe-srcdoc.tsx',
       'src/islands/spread-srcdoc.tsx',
       'scripts/subpath-esm.mjs',
@@ -1627,6 +1636,24 @@ describe('the engine coherence ledger', () => {
         { repoRoot: fakeRepo },
       );
       expect(withoutSet.opaqueLoads.map(({ kind }) => kind)).toEqual(['out-of-tree-import']);
+      const adapterDir = join(fakeRepo, 'docs/adapter');
+      mkdirSync(adapterDir, { recursive: true });
+      writeFileSync(join(adapterDir, 'package.json'), JSON.stringify({ main: './custom-entry.cjs' }), 'utf8');
+      writeFileSync(join(adapterDir, 'custom-entry.cjs'), "module.exports = require('astronomy-engine');\n", 'utf8');
+      const viaPkgMain = await scanModule(
+        { path: 'scripts/use-adapter.cjs', text: "const x = require('../docs/adapter'); module.exports = x;" },
+        { repoRoot: fakeRepo },
+      );
+      expect(viaPkgMain.opaqueLoads.map(({ kind }) => kind)).toEqual(['out-of-tree-import']);
+      const inTreeAdapterDir = join(fakeRepo, 'src/adapter');
+      mkdirSync(inTreeAdapterDir, { recursive: true });
+      writeFileSync(join(inTreeAdapterDir, 'index.js'), 'module.exports = {};\n', 'utf8');
+      writeFileSync(join(inTreeAdapterDir, 'package.json'), JSON.stringify({ main: '../../docs/adapter/custom-entry.cjs' }), 'utf8');
+      const pkgMainBeatsIndex = await scanModule(
+        { path: 'scripts/use-in-tree-adapter.cjs', text: "const x = require('../src/adapter'); module.exports = x;" },
+        { repoRoot: fakeRepo, scannedFiles: new Set(['src/adapter/index.js']) },
+      );
+      expect(pkgMainBeatsIndex.opaqueLoads.map(({ kind }) => kind)).toEqual(['out-of-tree-import']);
     } finally {
       rmSync(tmpSymRoot, { recursive: true, force: true });
     }
@@ -1904,6 +1931,10 @@ describe('what the ledger promises between committed files', () => {
     expect(BIRTHDAY_HUB_UPDATED).toBe('2026-11-28');
     expect(BIRTHDAY_DAY_UPDATED).toBe('2026-11-28');
     expect(BIRTHDAY_DE440_MODIFIED_AT).toBe('2026-11-28T00:00:00.000Z');
+    expect(BIRTHDAY_ANNUAL_READING_MODIFIED_AT).toMatch(/^\d{4}-\d{2}-\d{2}T00:00:00\.000Z$/u);
+    if (precise.nowYear > frozen.nowYear) {
+      expect(Date.parse(BIRTHDAY_ANNUAL_READING_MODIFIED_AT)).toBeGreaterThan(Date.parse(BIRTHDAY_DE440_MODIFIED_AT));
+    }
     const slugs = Object.keys(frozen.days);
     const cuspSlugs = slugs.filter((slug) => Boolean(precise.days[slug].cusp));
     expect(cuspSlugs).toHaveLength(29);

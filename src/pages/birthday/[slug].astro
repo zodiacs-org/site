@@ -22,7 +22,7 @@ import {
   decanSpan, decanOrdinal, cuspSummary, cuspYearReading,
   type BirthdayEntry,
 } from '../../lib/birthdays';
-import { BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged, boundaryMargin, preciseBirthdayEntry } from '../../lib/birthday-degrees';
+import { BIRTHDAY_ANNUAL_READING_MODIFIED_AT, BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged, boundaryMargin, preciseBirthdayEntry } from '../../lib/birthday-degrees';
 import birthdays from '../../data/birthdays.json';
 import { EDITOR_AUTHOR } from '../../lib/editorial';
 import { birthdayArtCard, birthdayArtCardCopy, signArtCard } from '../../lib/og-art-cards.mjs';
@@ -208,6 +208,7 @@ const ogImage = cusp
 const engineUpdated = de440UpdatedDate(`/birthday/${slug}/`);
 const pageModifiedAt = latestModifiedAt(
   entry.data.updated,
+  BIRTHDAY_ANNUAL_READING_MODIFIED_AT,
   ...(cusp ? [BIRTHDAY_CUSP_OG_MODIFIED_AT] : []),
   ...(birthdayPeople.length > 0 ? [BIRTHDAY_FAMOUS_LINE_MODIFIED_AT] : []),
   ...(birthdayDegreesChanged(entry.id) ? [BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT] : []),

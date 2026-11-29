@@ -184,8 +184,10 @@ export function isScannedRepoSource(absPath, { repoRoot = REPO_ROOT, scannedFile
   return true;
 }
 
-const SCANNED_MODULE_EXTS = [
+const SCANNED_FILE_EXTS = [
   '', '.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.astro', '.mdx',
+];
+const SCANNED_INDEX_EXTS = [
   '/index.ts', '/index.tsx', '/index.mts', '/index.cts', '/index.js', '/index.jsx', '/index.mjs', '/index.cjs',
 ];
 const TS_EXT_SUBS = [
@@ -195,8 +197,43 @@ const TS_EXT_SUBS = [
   [/\.cjs$/u, ['.cts']],
 ];
 
-function tryResolveRepoFile(base, repoRoot = REPO_ROOT) {
-  for (const ext of SCANNED_MODULE_EXTS) {
+function collectExportTargets(value, out) {
+  if (typeof value === 'string') {
+    if (value.trim()) out.push(value);
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectExportTargets(item, out);
+    return;
+  }
+  if (value && typeof value === 'object') {
+    for (const val of Object.values(value)) collectExportTargets(val, out);
+  }
+}
+
+function collectPackageRootTargets(pkg) {
+  const targets = [];
+  if (pkg?.exports !== undefined) {
+    if (typeof pkg.exports === 'string' || Array.isArray(pkg.exports)) {
+      collectExportTargets(pkg.exports, targets);
+    } else if (pkg.exports && typeof pkg.exports === 'object') {
+      if (Object.hasOwn(pkg.exports, '.')) {
+        collectExportTargets(pkg.exports['.'], targets);
+      } else if (!Object.keys(pkg.exports).some((key) => key.startsWith('.'))) {
+        collectExportTargets(pkg.exports, targets);
+      }
+    }
+  }
+  for (const field of [pkg?.main, pkg?.module, typeof pkg?.browser === 'string' ? pkg.browser : null]) {
+    if (typeof field === 'string' && field.trim()) targets.push(field);
+  }
+  return [...new Set(targets)];
+}
+
+function tryResolveRepoFile(base, repoRoot = REPO_ROOT, scanOpts = null, visited = new Set()) {
+  if (visited.has(base)) return null;
+  visited.add(base);
+  for (const ext of SCANNED_FILE_EXTS) {
     const abs = base + ext;
     if (statSync(abs, { throwIfNoEntry: false })?.isFile()) {
       return { abs, rel: relative(repoRoot, abs).replace(/\\/gu, '/') };
@@ -211,17 +248,40 @@ function tryResolveRepoFile(base, repoRoot = REPO_ROOT) {
       }
     }
   }
+  if (statSync(base, { throwIfNoEntry: false })?.isDirectory()) {
+    const pkgPath = resolve(base, 'package.json');
+    if (statSync(pkgPath, { throwIfNoEntry: false })?.isFile()) {
+      try {
+        const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+        const effectiveOpts = scanOpts ?? { repoRoot };
+        let firstHit = null;
+        for (const target of collectPackageRootTargets(pkg)) {
+          const hit = tryResolveRepoFile(resolve(base, target), repoRoot, scanOpts, visited);
+          if (!hit) continue;
+          if (!isScannedRepoSource(hit.abs, effectiveOpts)) return hit;
+          if (!firstHit) firstHit = hit;
+        }
+        if (firstHit) return firstHit;
+      } catch { /* ignore malformed package.json */ }
+    }
+    for (const ext of SCANNED_INDEX_EXTS) {
+      const abs = base + ext;
+      if (statSync(abs, { throwIfNoEntry: false })?.isFile()) {
+        return { abs, rel: relative(repoRoot, abs).replace(/\\/gu, '/') };
+      }
+    }
+  }
   return null;
 }
 
-export function resolveRepoModule(fromPath, specifier, repoRoot = REPO_ROOT) {
+export function resolveRepoModule(fromPath, specifier, repoRoot = REPO_ROOT, scanOpts = null) {
   const clean = stripSpecifierQuery(specifier);
   if (!clean) return null;
   if (clean.startsWith('/')) {
-    return tryResolveRepoFile(resolve(repoRoot, clean.slice(1)), repoRoot);
+    return tryResolveRepoFile(resolve(repoRoot, clean.slice(1)), repoRoot, scanOpts);
   }
   if (clean.startsWith('.')) {
-    return tryResolveRepoFile(resolve(repoRoot, dirname(fromPath), clean), repoRoot);
+    return tryResolveRepoFile(resolve(repoRoot, dirname(fromPath), clean), repoRoot, scanOpts);
   }
   if (clean.startsWith('node:') || OPAQUE_URL_SCHEME.test(clean)) return null;
   const baseDir = repoRoot === REPO_ROOT ? TS_BASE_DIR : (TS_BASE_URL ? resolve(repoRoot, TS_BASE_URL) : null);
@@ -234,36 +294,36 @@ export function resolveRepoModule(fromPath, specifier, repoRoot = REPO_ROOT) {
       if (clean.startsWith(prefix) && clean.endsWith(suffix) && clean.length >= prefix.length + suffix.length) {
         const matched = clean.slice(prefix.length, clean.length - suffix.length);
         for (const target of targets) {
-          const hit = tryResolveRepoFile(resolve(pathsBase, target.replace('*', matched)), repoRoot);
+          const hit = tryResolveRepoFile(resolve(pathsBase, target.replace('*', matched)), repoRoot, scanOpts);
           if (hit) return hit;
         }
       }
     } else if (clean === pattern) {
       for (const target of targets) {
-        const hit = tryResolveRepoFile(resolve(pathsBase, target), repoRoot);
+        const hit = tryResolveRepoFile(resolve(pathsBase, target), repoRoot, scanOpts);
         if (hit) return hit;
       }
     }
   }
   if (baseDir) {
-    const hit = tryResolveRepoFile(resolve(baseDir, clean), repoRoot);
+    const hit = tryResolveRepoFile(resolve(baseDir, clean), repoRoot, scanOpts);
     if (hit) return hit;
   }
   if (fromPath.endsWith('.mdx')) {
-    return tryResolveRepoFile(resolve(repoRoot, dirname(fromPath), clean), repoRoot);
+    return tryResolveRepoFile(resolve(repoRoot, dirname(fromPath), clean), repoRoot, scanOpts);
   }
   return null;
 }
 
 function isScannedModuleSpecifier(fromPath, specifier, scanOpts) {
-  const hit = resolveRepoModule(fromPath, specifier, scanOpts?.repoRoot ?? REPO_ROOT);
+  const hit = resolveRepoModule(fromPath, specifier, scanOpts?.repoRoot ?? REPO_ROOT, scanOpts);
   return Boolean(hit && isScannedRepoSource(hit.abs, scanOpts));
 }
 
 function isOutOfTreeCodeImport(fromPath, specifier, scanOpts) {
   const clean = stripSpecifierQuery(specifier);
   if (NON_CODE_ASSET_EXT.test(clean)) return false;
-  const hit = resolveRepoModule(fromPath, specifier, scanOpts?.repoRoot ?? REPO_ROOT);
+  const hit = resolveRepoModule(fromPath, specifier, scanOpts?.repoRoot ?? REPO_ROOT, scanOpts);
   if (!hit || isScannedRepoSource(hit.abs, scanOpts)) return false;
   if (NON_CODE_ASSET_EXT.test(hit.rel)) return false;
   if (hit.rel === 'api/_compute/local-time.mjs') return false;
@@ -549,6 +609,10 @@ const JS_SCRIPT_MIME_TYPES = new Set([
 
 function isHtmlScriptTagName(tagName) {
   return Boolean(ts.isIdentifier(tagName) && tagName.text[0] === 's' && tagName.text.toLowerCase() === 'script');
+}
+
+function isHtmlIframeTagName(tagName) {
+  return Boolean(ts.isIdentifier(tagName) && tagName.text[0] === 'i' && tagName.text.toLowerCase() === 'iframe');
 }
 
 function staticPropKey(nameNode) {
@@ -1083,7 +1147,8 @@ export async function scanModule({ path, text }, scanOpts = {}) {
           } else {
             for (const attr of node.attributes.properties) {
               if (ts.isJsxSpreadAttribute(attr)) {
-                if (!path.endsWith('.astro')
+                const mustCheckSpread = !path.endsWith('.astro') || isHtmlIframeTagName(node.tagName);
+                if (mustCheckSpread
                   && !isGeneratedMdxWrapperSpread(path, node, attr)
                   && !isSafeStaticPropsExpr(attr.expression)) {
                   addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
