@@ -18,6 +18,9 @@
  *   GATE_MCP=local with BASE_URL: check the pages on BASE_URL and run the MCP
  *                  half against the local published connector (for a preview
  *                  whose hostname /mcp does not accept).
+ *   GATE_CHECK_CANDIDATE=1 with BASE_URL: also require and exercise the
+ *                  candidate /mcp/de440 connector and features-v1.html panel
+ *                  on an external deployment (always on for the local fixture).
  *   GATE_SCREENSHOT_DIR, GATE_REPORT  where the carousel PNGs and the JSON
  *                  measurements go (defaults under the system temp directory).
  *
@@ -40,9 +43,10 @@ import '../scripts/lib/deltat-install.mjs';
 import { Body, Ecliptic, GeoVector } from 'astronomy-engine';
 import { chromium, type Browser } from 'playwright-core';
 import {
-  COVERAGE_TOOL_NAMES, HOROSCOPE_URI, LEGACY_HOROSCOPE_URIS, LEGACY_OCCASIONS_URIS,
+  COVERAGE_TOOL_NAMES, FEATURES_URI, GOOD_DAYS_TOOL_NAMES, HOROSCOPE_URI, LEGACY_HOROSCOPE_URIS, LEGACY_OCCASIONS_URIS,
   LEGACY_READINGS_SKY_EVENTS_URI, LEGACY_READINGS_URI, LEGACY_STUDIO_URIS, LEGACY_WIDGET_URIS,
-  OCCASION_TOOL_NAMES, OCCASIONS_URI, READINGS_SKY_EVENTS_URI, READINGS_URI, STUDIO_URI, WIDGET_URI,
+  NUMEROLOGY_TOOL_NAMES, OCCASION_TOOL_NAMES, OCCASIONS_URI, PERSONAL_TOOL_NAMES, READINGS_SKY_EVENTS_URI,
+  READINGS_URI, SOLAR_RETURN_TOOL_NAMES, STUDIO_URI, WIDGET_URI, YEAR_SCORE_TOOL_NAMES,
 } from '../src/ai-tools/contracts';
 import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
 import { startGateServer, type GateServer } from './helpers/chatgpt-gate-server';
@@ -84,10 +88,10 @@ function edgeHeaders(): Record<string, string> {
   return BYPASS ? { 'x-vercel-protection-bypass': BYPASS } : {};
 }
 
-async function post(body: unknown, extra: Record<string, string> = {}): Promise<Reply> {
+async function postTo(path: string, body: unknown, extra: Record<string, string> = {}): Promise<Reply> {
   await paced();
   const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': PROTOCOL, ...extra };
-  const response = await fetch(`${mcpBase}/mcp`, { method: 'POST', headers: { ...headers, ...edgeHeaders() }, body: JSON.stringify(body), redirect: 'manual' });
+  const response = await fetch(`${mcpBase}${path}`, { method: 'POST', headers: { ...headers, ...edgeHeaders() }, body: JSON.stringify(body), redirect: 'manual' });
   const text = await response.text();
   let message: any = null;
   try {
@@ -98,6 +102,8 @@ async function post(body: unknown, extra: Record<string, string> = {}): Promise<
   } catch { message = null; }
   return { status: response.status, headers: response.headers, message, text };
 }
+
+const post = (body: unknown, extra: Record<string, string> = {}) => postTo('/mcp', body, extra);
 
 let serial = 0;
 const rpc = (method: string, params: unknown = {}) => post({ jsonrpc: '2.0', id: ++serial, method, params });
@@ -243,7 +249,7 @@ interface Control { tag: string; label: string; width: number; height: number; i
 interface Rendered {
   text: string; labels: string[]; scrollWidth: number; clientWidth: number; overflowing: string[];
   controls: Control[]; theme: string; background: string; brokenImages: string[]; hrefs: string[];
-  messages: any[]; errors: string[]; requests: string[]; blocked: string[]; height: number; openHeight: number;
+  messages: any[]; externalOpens: string[]; clickedHref: string | null; errors: string[]; requests: string[]; blocked: string[]; height: number; openHeight: number; frameHeight: number; openFrameHeight: number;
 }
 
 let browser: Browser | undefined;
@@ -270,23 +276,28 @@ function cspHeader(csp: Widget['csp']): string {
   ].join('; ');
 }
 
-function hostPage(config: { theme: string; result: unknown }): string {
+function hostPage(config: { theme: string; result: unknown; openLinks?: boolean }): string {
   const json = JSON.stringify(config).replace(/</g, '\\u003c');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{margin:0;background:${config.theme === 'dark' ? '#212121' : '#ffffff'}}#frame{display:block;width:100%;height:640px;border:0}</style></head>
 <body><iframe id="frame" title="Zodiacs" sandbox="allow-scripts allow-same-origin allow-forms" src="${SANDBOX_ORIGIN}/widget.html"></iframe>
 <script>
-const gate = window.__gate = { config: ${json}, messages: [], delivered: false };
+const gate = window.__gate = { config: ${json}, messages: [], externalOpens: [], delivered: false };
 const frame = document.getElementById('frame');
 window.addEventListener('message', (event) => {
   if (event.source !== frame.contentWindow) return;
   const message = event.data;
+  if (message && message.type === 'gate:openExternal' && typeof message.href === 'string') {
+    gate.externalOpens.push(message.href);
+    return;
+  }
   gate.messages.push(message);
   if (!message || message.jsonrpc !== '2.0') return;
   if (message.method === 'ui/initialize') {
+    const capabilities = gate.config.openLinks === false ? { serverTools: {} } : { openLinks: {}, serverTools: {} };
     frame.contentWindow.postMessage({ jsonrpc: '2.0', id: message.id, result: {
       protocolVersion: '2026-01-26', hostInfo: { name: 'chatgpt-gate-host', version: '1' },
-      hostCapabilities: { openLinks: {}, serverTools: {} },
+      hostCapabilities: capabilities,
       hostContext: { theme: gate.config.theme, displayMode: 'inline', availableDisplayModes: ['inline', 'fullscreen'] },
     } }, '*');
   } else if (message.method === 'ui/notifications/initialized') {
@@ -304,7 +315,7 @@ window.addEventListener('message', (event) => {
 }
 
 /** Loads one widget in the host page, hands it a tool result (or none) and measures what a person would see. */
-async function render(widget: Widget, mode: Mode, result: unknown, options: { openai?: boolean; screenshot?: string } = {}): Promise<Rendered> {
+async function render(widget: Widget, mode: Mode, result: unknown, options: { openai?: boolean; omitOpenLinks?: boolean; screenshot?: string; clickLink?: boolean; useHostSizing?: boolean } = {}): Promise<Rendered> {
   const context = await browser!.newContext({
     viewport: { width: mode.width, height: 900 }, colorScheme: mode.theme, deviceScaleFactor: 2,
     isMobile: mode.mobile, hasTouch: mode.mobile, reducedMotion: 'reduce', timezoneId: 'Europe/Madrid', locale: 'en-GB',
@@ -316,12 +327,15 @@ async function render(widget: Widget, mode: Mode, result: unknown, options: { op
   // ChatGPT also sets window.openai (the answer, and its _meta as toolResponseMetadata, which the horoscope panel
   // draws from); the panels read the result from it and still complete the MCP Apps handshake.
   const html = options.openai
-    ? widget.html.replace('<head>', `<head><script>window.openai = ${JSON.stringify({ toolOutput: (result as any)?.structuredContent ?? null, toolResponseMetadata: (result as any)?._meta ?? null, theme: mode.theme, displayMode: 'inline', locale: 'en-US' }).replace(/</g, '\\u003c')};</script>`)
+    ? widget.html.replace(
+      '<head>',
+      `<head><script>window.openai = Object.assign(${JSON.stringify({ toolOutput: (result as any)?.structuredContent ?? null, toolResponseMetadata: (result as any)?._meta ?? null, theme: mode.theme, displayMode: 'inline', locale: 'en-US' }).replace(/</g, '\\u003c')}, { openExternal: function (payload) { window.parent.postMessage({ type: 'gate:openExternal', href: payload && payload.href }, '*'); return Promise.resolve(); } });</script>`,
+    )
     : widget.html;
   try {
     await context.route('**/*', async (route) => {
       const url = new URL(route.request().url());
-      if (url.origin === HOST_ORIGIN) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: hostPage({ theme: mode.theme, result: options.openai ? null : result }) });
+      if (url.origin === HOST_ORIGIN) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: hostPage({ theme: mode.theme, result: options.openai ? null : result, openLinks: !options.omitOpenLinks }) });
       if (url.origin === SANDBOX_ORIGIN) return route.fulfill({ status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': cspHeader(widget.csp) }, body: html });
       requests.push(url.href);
       if (!allowed.has(url.origin)) { blocked.push(url.href); return route.abort('blockedbyclient'); }
@@ -338,27 +352,52 @@ async function render(widget: Widget, mode: Mode, result: unknown, options: { op
     const frame = page.frames().find(item => item.url().startsWith(SANDBOX_ORIGIN))!;
     // Past the panels' 1.5 s "working it out" state.
     await page.waitForTimeout(result ? 600 : 1900);
+    const measureContentHeight = () => frame.evaluate(() => {
+      const element = document.documentElement;
+      const before = element.style.height;
+      element.style.height = 'max-content';
+      const measured = Math.ceil(element.getBoundingClientRect().height);
+      element.style.height = before;
+      return measured;
+    });
+    const measureFrameHeight = () => page.evaluate(() => Math.ceil((document.getElementById('frame') as HTMLIFrameElement).getBoundingClientRect().height));
     // The frame is as tall as its content, as a host sizes it: no scrolling inside the card.
-    const fit = async () => {
-      const height = await frame.evaluate(() => {
-        const element = document.documentElement;
-        const before = element.style.height;
-        element.style.height = 'max-content';
-        const measured = Math.ceil(element.getBoundingClientRect().height);
-        element.style.height = before;
-        return measured;
-      });
-      await page.evaluate((value) => { (document.getElementById('frame') as HTMLIFrameElement).style.height = `${value}px`; }, height);
+    // When useHostSizing is true, the test never writes frame.style.height itself and relies on ui/notifications/size-changed.
+    const fit = async (minFrameHeight?: number) => {
+      let height: number;
+      let frameHeight: number;
+      if (options.useHostSizing) {
+        await page.waitForFunction(
+          (minHeight) => {
+            const sized = (window as any).__gate.messages.some((message: any) => message?.method === 'ui/notifications/size-changed');
+            if (!sized) return false;
+            if (typeof minHeight !== 'number') return true;
+            return Math.ceil((document.getElementById('frame') as HTMLIFrameElement).getBoundingClientRect().height) > minHeight;
+          },
+          minFrameHeight,
+          { timeout: 5_000 },
+        ).catch(() => {});
+        frameHeight = await measureFrameHeight();
+        height = await measureContentHeight();
+      } else {
+        height = await measureContentHeight();
+        await page.evaluate((value) => { (document.getElementById('frame') as HTMLIFrameElement).style.height = `${value}px`; }, height);
+        frameHeight = height;
+      }
       // The whole card is in view, so pictures that load lazily load too. A panel carries a light and a dark
       // twin of each picture and shows one; the hidden twin never loads, so only pictures on screen count.
-      await page.setViewportSize({ width: mode.width, height: Math.min(Math.max(height, 600), 8000) });
+      await page.setViewportSize({ width: mode.width, height: Math.min(Math.max(frameHeight, 600), 8000) });
       await frame.waitForFunction(() => document.fonts.status === 'loaded' && [...document.images].every(image => image.complete || image.getBoundingClientRect().width === 0), undefined, { timeout: 15_000 })
         .catch(async () => {
           const state = await frame.evaluate(() => ({ fonts: document.fonts.status, pending: [...document.images].filter(image => !image.complete && image.getBoundingClientRect().width > 0).map(image => `${(image.currentSrc || image.src).slice(0, 90)} loading=${image.loading}`) }));
           errors.push(`still loading after 15 s: fonts ${state.fonts}; pictures ${state.pending.join(', ') || 'none'}`);
         });
       await page.waitForTimeout(150);
-      return height;
+      if (options.useHostSizing) {
+        frameHeight = await measureFrameHeight();
+        height = await measureContentHeight();
+      }
+      return { height, frameHeight };
     };
     const measure = () => frame.evaluate(() => {
       const doc = document.documentElement;
@@ -386,7 +425,7 @@ async function render(widget: Widget, mode: Mode, result: unknown, options: { op
         brokenImages: [...document.images].filter(image => shown(image) && image.naturalWidth === 0).map(image => image.currentSrc || image.src).map(source => source.slice(0, 80)),
       };
     });
-    const height = await fit();
+    const { height, frameHeight } = await fit();
     const closed = await measure();
     if (options.screenshot) {
       await mkdir(SCREENSHOT_DIR, { recursive: true });
@@ -401,14 +440,22 @@ async function render(widget: Widget, mode: Mode, result: unknown, options: { op
     }
     // Then with every "more" section open, where a wide table would show.
     await frame.evaluate(() => { for (const details of document.querySelectorAll('details')) details.open = true; });
-    const openHeight = await fit();
+    const { height: openHeight, frameHeight: openFrameHeight } = await fit(options.useHostSizing ? frameHeight : undefined);
     const open = await measure();
+    let clickedHref: string | null = null;
+    if (options.clickLink) {
+      const actionLink = frame.locator('.actions a.primary').first();
+      clickedHref = await actionLink.evaluate((el) => (el as HTMLAnchorElement).href);
+      await actionLink.click();
+      await page.waitForTimeout(50);
+    }
     const messages = await page.evaluate(() => (window as any).__gate.messages);
+    const externalOpens = await page.evaluate(() => (window as any).__gate.externalOpens);
     const unique = <T,>(items: T[]) => [...new Map(items.map(item => [JSON.stringify(item), item])).values()];
     return {
       ...open, scrollWidth: Math.max(closed.scrollWidth, open.scrollWidth), overflowing: unique([...closed.overflowing, ...open.overflowing]),
       controls: unique([...closed.controls, ...open.controls]), brokenImages: unique([...closed.brokenImages, ...open.brokenImages]), labels: unique([...closed.labels, ...open.labels]), hrefs: unique([...closed.hrefs, ...open.hrefs]),
-      messages, errors, requests, blocked, height, openHeight,
+      messages, externalOpens, clickedHref, errors, requests, blocked, height, openHeight, frameHeight, openFrameHeight,
     };
   } finally {
     await context.close();
@@ -1175,6 +1222,114 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
         }
       }
     }, 180_000);
+
+    it('serves and renders features-v1.html on the candidate /mcp/de440 connector across desktop, dark, and phone viewports', async () => {
+      if (!local && process.env.GATE_CHECK_CANDIDATE !== '1') return;
+      const candidateHealth = await get(mcpBase, '/mcp/de440/health');
+      expect(candidateHealth.status, 'GET /mcp/de440/health status').toBe(200);
+      expect(JSON.parse(candidateHealth.text), 'GET /mcp/de440/health payload').toMatchObject({ ready: true });
+      expect(candidateHealth.text, 'GET /mcp/de440/health identifies DE440').toMatch(/de440/iu);
+
+      const candidateRpc = (method: string, params: unknown = {}) => postTo('/mcp/de440', { jsonrpc: '2.0', id: ++serial, method, params });
+      const listedTools = await candidateRpc('tools/list');
+      expect(listedTools.status).toBe(200);
+      const candidateTools = (listedTools.message.result?.tools ?? []) as { name: string; _meta?: any }[];
+      const featureToolNames: readonly string[] = [
+        ...YEAR_SCORE_TOOL_NAMES,
+        ...SOLAR_RETURN_TOOL_NAMES,
+        ...NUMEROLOGY_TOOL_NAMES,
+        ...GOOD_DAYS_TOOL_NAMES,
+        ...PERSONAL_TOOL_NAMES,
+      ];
+      const enabledFeatures = candidateTools.filter((tool) => featureToolNames.includes(tool.name));
+      if (local) {
+        for (const name of featureToolNames) {
+          expect(enabledFeatures.some((tool) => tool.name === name), `local candidate tool ${name}`).toBe(true);
+        }
+        expect(candidateTools.some((tool) => tool.name === 'draw_tarot'), 'draw_tarot stays off in local fixture').toBe(false);
+      }
+      const tarot = candidateTools.find((tool) => tool.name === 'draw_tarot');
+      if (tarot) {
+        expect(tarot._meta?.['openai/outputTemplate'], 'draw_tarot must not use features panel').not.toBe(FEATURES_URI);
+        expect(tarot._meta?.ui?.resourceUri, 'draw_tarot must not use features panel').not.toBe(FEATURES_URI);
+      }
+      for (const entry of enabledFeatures) {
+        expect(entry._meta?.['openai/outputTemplate'], `${entry.name} template`).toBe(FEATURES_URI);
+        expect(entry._meta?.ui?.resourceUri, `${entry.name} resourceUri`).toBe(FEATURES_URI);
+      }
+
+      const listedResources = await candidateRpc('resources/list');
+      expect(listedResources.status).toBe(200);
+      const candidateResources = (listedResources.message.result?.resources ?? []) as { uri: string; mimeType: string; _meta?: any }[];
+      const featuresRes = candidateResources.find((item) => item.uri === FEATURES_URI);
+      expect(enabledFeatures.length, 'candidate connector exposes at least one enabled feature tool').toBeGreaterThan(0);
+      expect(featuresRes, 'features-v1.html listed on candidate connector').toBeDefined();
+      expect(featuresRes?.mimeType).toBe('text/html;profile=mcp-app');
+
+      const read = await candidateRpc('resources/read', { uri: FEATURES_URI });
+      expect(read.status).toBe(200);
+      const content = read.message.result.contents[0];
+      expect(content._meta?.['openai/ui']).toEqual({ availableDisplayModes: ['inline'], preferredDisplayMode: 'inline' });
+      expect(content._meta?.ui?.permissions).toEqual({ clipboardWrite: {} });
+      const featuresWidget: Widget = { uri: FEATURES_URI, html: content.text, csp: content._meta.ui.csp };
+
+      const enabledNames = new Set(enabledFeatures.map((tool) => tool.name));
+      const candidateCases: { tool: string; label: string; args: Record<string, unknown>; patterns: RegExp[]; secrets: RegExp }[] = [
+        { tool: 'get_astrocartography', label: 'candidate-astrocartography', args: { ...PERSON_A, cities: ['Lisbon'] }, patterns: [/Astrocartography/, /Lisbon/, /Reading confidence/], secrets: BIRTH_DETAILS_IN_LINK },
+        { tool: 'get_vedic_signs', label: 'candidate-vedic', args: PERSON_A, patterns: [/Vedic signs/, /Reading confidence/], secrets: BIRTH_DETAILS_IN_LINK },
+        { tool: 'get_year_score', label: 'candidate-year-score', args: PERSON_A, patterns: [/Year Ahead Score/, /out of 10/], secrets: BIRTH_DETAILS_IN_LINK },
+        { tool: 'get_solar_return', label: 'candidate-solar-return', args: PERSON_A, patterns: [/solar return/i, /Reading confidence/], secrets: BIRTH_DETAILS_IN_LINK },
+        { tool: 'find_good_days', label: 'candidate-good-days', args: { goal: 'contract', from: '2027-01-15', to: '2027-02-15', zone: 'Europe/London' }, patterns: [/Find good days/i, /Reading confidence/], secrets: BIRTH_DETAILS_IN_LINK },
+        { tool: 'get_retrograde_for_me', label: 'candidate-retrogrades', args: PERSON_A, patterns: [/Retrogrades for you/, /Reading confidence/], secrets: BIRTH_DETAILS_IN_LINK },
+        { tool: 'get_personal_day', label: 'candidate-personal-day', args: PERSON_A, patterns: [/Your day/i, /Reading confidence/], secrets: BIRTH_DETAILS_IN_LINK },
+        { tool: 'get_numerology', label: 'candidate-numerology', args: { birthDate: '1979-08-17', name: 'Philippa Quennell' }, patterns: [/Numerology, separate from astrology/, /Life Path/], secrets: /1979|08-17|Philippa|Quennell/i },
+      ];
+      const toRender = candidateCases.filter((item) => enabledNames.has(item.tool));
+      expect(toRender.length, 'every enabled feature tool has a browser gate case').toBe(enabledFeatures.length);
+      if (local) expect(toRender.length, 'all eight local candidate feature cards render').toBe(8);
+      let firstRendered: { result: any; patterns: RegExp[]; secrets: RegExp } | null = null;
+      for (const item of toRender) {
+        const result = answered(await candidateRpc('tools/call', { name: item.tool, arguments: item.args }), item.tool);
+        firstRendered ??= { result, patterns: item.patterns, secrets: item.secrets };
+        for (const mode of MODES) {
+          const drawn = await render(featuresWidget, mode, result);
+          expectClean(drawn, featuresWidget, mode, `${item.label}/${mode.name}`, item.secrets);
+          const seen = [drawn.text, ...drawn.labels].join('\n');
+          for (const pattern of item.patterns) expect(seen, `${item.label}/${mode.name} shows ${pattern}`).toMatch(pattern);
+        }
+      }
+      if (firstRendered) {
+        const mcpLinkDrawn = await render(featuresWidget, MODES[1], firstRendered.result, { clickLink: true });
+        expectClean(mcpLinkDrawn, featuresWidget, MODES[1], 'candidate-feature/mcp-open-link', firstRendered.secrets);
+        expect(mcpLinkDrawn.clickedHref).toBeTruthy();
+        expect(
+          mcpLinkDrawn.messages.some((message: any) => message?.method === 'ui/open-link' && message?.params?.url === mcpLinkDrawn.clickedHref),
+          'clicking a feature card action sends ui/open-link with the clicked href in an MCP Apps host',
+        ).toBe(true);
+        const openaiDrawn = await render(featuresWidget, MODES[1], firstRendered.result, { openai: true, clickLink: true, useHostSizing: true });
+        expectClean(openaiDrawn, featuresWidget, MODES[1], 'candidate-feature/window.openai', firstRendered.secrets);
+        for (const pattern of firstRendered.patterns) expect(openaiDrawn.text).toMatch(pattern);
+        expect(openaiDrawn.clickedHref).toBeTruthy();
+        expect(
+          openaiDrawn.messages.some((message: any) => message?.method === 'ui/open-link' && message?.params?.url === openaiDrawn.clickedHref),
+          'clicking a feature card action sends ui/open-link with the clicked href when window.openai and hostCapabilities.openLinks are both present',
+        ).toBe(true);
+        const mixedSizeUpdates = openaiDrawn.messages
+          .filter((message: any) => message?.method === 'ui/notifications/size-changed' && Number.isFinite(message?.params?.height))
+          .map((message: any) => message.params.height as number);
+        expect(mixedSizeUpdates.length, 'mixed-mode host receives initial and expanded size-changed notifications').toBeGreaterThanOrEqual(2);
+        expect(openaiDrawn.openFrameHeight, 'opening the disclosure resizes the mixed-mode host frame without manual override').toBeGreaterThan(openaiDrawn.frameHeight);
+        expect(openaiDrawn.openFrameHeight, 'mixed-mode host frame grows to fit the expanded card height').toBeGreaterThanOrEqual(openaiDrawn.openHeight);
+        const legacyOpenAiDrawn = await render(featuresWidget, MODES[1], firstRendered.result, { openai: true, omitOpenLinks: true, clickLink: true });
+        expectClean(legacyOpenAiDrawn, featuresWidget, MODES[1], 'candidate-feature/window.openai-legacy', firstRendered.secrets);
+        for (const pattern of firstRendered.patterns) expect(legacyOpenAiDrawn.text).toMatch(pattern);
+        expect(legacyOpenAiDrawn.clickedHref).toBeTruthy();
+        expect(
+          legacyOpenAiDrawn.externalOpens,
+          'clicking a feature card action falls back to window.openai.openExternal with the clicked href when MCP openLinks is absent',
+        ).toContain(legacyOpenAiDrawn.clickedHref);
+      }
+    }, 240_000);
 
     it('keeps the listing policy in everything the panels put on screen', () => {
       expect(renderedText.length).toBeGreaterThanOrEqual(40);
