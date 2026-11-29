@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "inline-link-spacing-f8971a9766e4",
-  "baseCommit": "f8971a9766e4a097119211d8d1dcacfbc5d5a84d",
+  "id": "inline-link-spacing-06f16732e4a4",
+  "baseCommit": "06f16732e4a4b63b28f0fe7abaace893492da022",
   "protectedPaths": [
     "src/pages/es/privacy/index.astro",
     "src/pages/fr/privacy/index.astro",
