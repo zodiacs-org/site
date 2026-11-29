@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "vercel-web-analytics-privacy-dates-e8fcf0da5d17",
-  "baseCommit": "e8fcf0da5d17c61115d69a92827884746e6ae177",
+  "id": "vercel-web-analytics-privacy-dates-4133ec617362",
+  "baseCommit": "4133ec617362da752a876aac4dfa19e342e1c969",
   "protectedPaths": [
     "src/pages/es/privacy/index.astro",
     "src/pages/fr/privacy/index.astro",
