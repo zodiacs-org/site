@@ -553,6 +553,12 @@ export function YearScoreCard({ data, links = [] }: { data: YearScoreData; links
   }
   const pageAction = firstAction(data.pageUrl, 'Open Year Ahead Score', links, 'Open transits on Zodiacs');
   const actions = cardActions(data.shareUrl ? { label: 'Share your score', href: data.shareUrl } : null, pageAction);
+  const monthLabel = (ym: string) => {
+    const parsed = /^(\d{4})-(\d{2})$/u.exec(ym);
+    if (!parsed) return ym;
+    return new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+      .format(new Date(Date.UTC(Number(parsed[1]), Number(parsed[2]) - 1, 1)));
+  };
   const yearLimits = data.limits.map((line) => (
     /\bsources disagree on the birthplace\b/iu.test(line)
       ? 'Sources disagree on the birthplace, though both share the same clock so the chart is unchanged.'
@@ -566,6 +572,7 @@ export function YearScoreCard({ data, links = [] }: { data: YearScoreData; links
     data.summary ? cardWords(data.summary) : '',
     data.best ? `Best month: ${cardWords(data.best.line)}` : '',
     data.hardest ? `Hardest month: ${cardWords(data.hardest.line)}` : '',
+    data.months.length > 0 ? `Monthly scores: ${data.months.map((row) => `${monthLabel(row.month)} ${row.score.toFixed(1)}`).join(', ')}` : '',
     ...data.drivers.map((driver) => `${driver.title} (${driver.inOrb}): ${cardWords(driver.line)}`),
     ...yearLimits,
     bareUrl(pageAction?.href),
@@ -580,8 +587,11 @@ export function YearScoreCard({ data, links = [] }: { data: YearScoreData; links
       meta={<>{data.from && data.to ? dateRange(data.from, data.to) : ''}{data.confidenceLabel ? <><br/><strong>{data.confidenceLabel}</strong></> : null}</>}
     />
     <Hero figure={<NumberRing value={data.score.toFixed(1)} caption="out of 10"/>} verdict={data.label ?? 'Year ahead'} summary={cardWords(data.summary ?? '')}/>
-    <Fold hint={holds([tiles.length > 0 && 'best and hardest months', data.drivers.length > 0 && 'main transits', yearLimits.length > 0 && 'notes', 'a copy of the card'])}>
+    <Fold hint={holds([tiles.length > 0 && 'best and hardest months', data.months.length > 0 && 'monthly scores', data.drivers.length > 0 && 'main transits', yearLimits.length > 0 && 'notes', 'a copy of the card'])}>
       {tiles.length > 0 && <Tiles label="Year highlights" tiles={tiles}/>}
+      {data.months.length > 0 && <Section title="Monthly scores">
+        <Facts rows={data.months.map((row) => [monthLabel(row.month), <Data>{row.score.toFixed(1)}/10</Data>] as Fact)}/>
+      </Section>}
       {data.drivers.length > 0 && <Section title="Main transits">
         <ul class="reading-list">
           {data.drivers.map((driver) => <li key={`${driver.planet}-${driver.aspect}-${driver.point}`}>
@@ -661,6 +671,8 @@ export function SolarReturnCard({ data }: { data: SolarReturnData; links?: reado
 // ── 5. Find Good Days ────────────────────────────────────────────────
 
 const NO_BEST_DAY_GUIDANCE = 'No day in this window met traditional electional criteria. Try a wider date range if your schedule allows.';
+const MIXED_DAY_GUIDANCE = 'No day in this window was clearly good by traditional electional criteria. Try a wider date range if your schedule allows.';
+const CLEAR_GOOD_VERDICTS = new Set(['A strong day for it', 'A good day for it']);
 const voidOfCourseLine = (spans: readonly { from: string; to: string }[]) => (
   spans.length > 0 ? `Moon void of course: ${spans.map((span) => `${span.from} to ${span.to}`).join('; ')}.` : ''
 );
@@ -668,25 +680,44 @@ const voidOfCourseLine = (spans: readonly { from: string; to: string }[]) => (
 export function GoodDaysCard({ data, links = [] }: { data: GoodDaysData; links?: readonly ToolLink[] }) {
   const top = data.best[0];
   const hasBest = data.best.length > 0;
+  const hasGoodDay = data.best.some((day) => CLEAR_GOOD_VERDICTS.has(day.verdict));
   const zoneLabel = clockLabelFor(data.zone);
   const goalFor = GOAL_RULES[data.goal]?.forWhat ?? `for ${data.goalLabel.toLowerCase()}`;
   const windowLabel = data.from === data.to ? longDate(data.from) : dateRange(data.from, data.to);
   const primary = firstAction(data.pageUrl, 'Open good day finder', links, 'Void-of-course calendar');
   const vocLink = linkMatching(links, '/void-of-course-moon/');
   const secondaryLink = vocLink && vocLink.url !== primary?.href ? vocLink : linkMatching(links, '/retrogrades/');
+  const cardHeadingPrefix = hasGoodDay
+    ? 'Best days'
+    : hasBest
+      ? (data.best.length === 1 ? 'Mixed day' : 'Mixed days')
+      : 'No qualifying days';
+  const copyHeadingPrefix = hasGoodDay
+    ? 'Good days'
+    : hasBest
+      ? (data.best.length === 1 ? 'Mixed day' : 'Mixed days')
+      : 'No qualifying days';
+  const listSectionTitle = hasGoodDay
+    ? `The best days ${windowLabel}`
+    : `${data.best.length === 1 ? 'Checked day' : 'Best available days'} ${windowLabel}`;
+  const guidanceLine = hasGoodDay
+    ? cardWords(data.care)
+    : hasBest
+      ? cardWords(data.message ?? MIXED_DAY_GUIDANCE)
+      : NO_BEST_DAY_GUIDANCE;
   const topSummary = top
     ? [cardWords(top.reason), voidOfCourseLine(top.voidOfCourse)].filter(Boolean).join(' ')
     : cardWords(data.message ?? NO_BEST_DAY_GUIDANCE);
   const copyText = [
-    `${hasBest ? 'Good days' : 'No qualifying days'} ${goalFor} (${windowLabel}, ${zoneLabel})`,
+    `${copyHeadingPrefix} ${goalFor} (${windowLabel}, ${zoneLabel})`,
     data.confidenceLabel,
     ...data.best.map((day) => {
       const voc = voidOfCourseLine(day.voidOfCourse);
-      return `${longDate(day.date)}: ${day.score}/100, ${cardWords(day.reason)}${voc ? ` ${voc}` : ''}`;
+      return `${longDate(day.date)}: ${day.score}/100, ${day.verdict}. ${cardWords(day.reason)}${voc ? ` ${voc}` : ''}`;
     }),
     ...(data.avoid.length ? ['Days to avoid:', ...data.avoid.map((day) => `${longDate(day.date)}: ${cardWords(day.reason)}`)] : []),
-    hasBest ? cardWords(data.care) : '',
-    data.message ? cardWords(data.message) : (!hasBest ? NO_BEST_DAY_GUIDANCE : ''),
+    hasGoodDay ? cardWords(data.care) : '',
+    data.message ? cardWords(data.message) : (!hasBest ? NO_BEST_DAY_GUIDANCE : (!hasGoodDay ? MIXED_DAY_GUIDANCE : '')),
     bareUrl(primary?.href),
   ].filter(Boolean).join('\n');
 
@@ -704,12 +735,12 @@ export function GoodDaysCard({ data, links = [] }: { data: GoodDaysData; links?:
   return <Card hue={hueOf(data.personal?.sun)} front={data.personal?.sun ?? null}>
     <Keepsake
       kicker="Find good days"
-      title={`${hasBest ? 'Best days' : 'No qualifying days'} ${goalFor}`}
+      title={`${cardHeadingPrefix} ${goalFor}`}
       art={[{ src: artOf(data.personal?.sun ?? 'sky-calendar-hero') }]}
       signs={[icon(data.personal?.sun)]}
       meta={<>{windowLabel}, {zoneLabel}<br/><strong>{data.confidenceLabel}</strong></>}
     />
-    {hasBest && <Section title={`The best days ${windowLabel}`}>
+    {hasBest && <Section title={listSectionTitle}>
       <ol class="best-days">{visibleBest.map(renderBestDay)}</ol>
       {extraBest.length > 0 && <More label={`${extraBest.length} more ${extraBest.length === 1 ? 'day' : 'days'}`}>
         <ol class="best-days" start={visibleBest.length + 1}>{extraBest.map(renderBestDay)}</ol>
@@ -746,7 +777,7 @@ export function GoodDaysCard({ data, links = [] }: { data: GoodDaysData; links?:
         ? { label: secondaryLink === vocLink ? 'Void-of-course calendar' : secondaryLink.title, href: secondaryLink.url }
         : false}
     />
-    <FinePrint>{hasBest ? cardWords(data.care) : NO_BEST_DAY_GUIDANCE} {cardWords(data.note)}</FinePrint>
+    <FinePrint>{guidanceLine} {cardWords(data.note)}</FinePrint>
   </Card>;
 }
 

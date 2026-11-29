@@ -783,6 +783,31 @@ describe('features-panel cards for the seven feature funnels (eight tools)', () 
     const figureCopy = extractCopyText(YearScoreCard(figureProps));
     expect(figureCopy).toContain('It says nothing about a company, a team, a real-world result or any public outcome.');
     expect(figureCopy).not.toMatch(/\bshare price\b/iu);
+    // YearScoreCard renders the full 12-month score breakdown inside the disclosure and in copied text.
+    expect(figureHtml).toContain('Monthly scores');
+    expect(figureCopy).toContain('Monthly scores:');
+    expect((figureYear.data as { months: unknown[] }).months).toHaveLength(12);
+    expect(figureHtml.slice(figureHtml.indexOf('Monthly scores')).match(/\/10<\/span>/gu)?.length).toBe(12);
+
+    // A mixed-only Good Days window (e.g. 2027-02-10 UTC for job) does not present the result as "Good days" or "strong days" and preserves each verdict in copy text.
+    const gdMixed = await executeAiTool('find_good_days', { goal: 'job', from: '2027-02-10', to: '2027-02-10', zone: 'UTC' }, ALL_ON, { ref: 'chatgpt' });
+    expect(gdMixed.ok).toBe(true);
+    if (!gdMixed.ok) throw new Error('gdMixed failed');
+    const gdMixedData = gdMixed.data as { best: { verdict: string }[] };
+    expect(gdMixedData.best).toHaveLength(1);
+    expect(gdMixedData.best[0].verdict).toBe('A mixed day');
+    const gdMixedProps = { data: gdMixed.data as never, links: gdMixed.links as ToolLink[] };
+    const gdMixedHtml = render(h(GoodDaysCard, gdMixedProps));
+    assertBrandedCard(gdMixedHtml, 'GoodDaysCard (mixed only)');
+    expect(gdMixedHtml).toContain('Mixed day for starting a new job');
+    expect(gdMixedHtml).not.toContain('Best days for starting a new job');
+    expect(gdMixedHtml).not.toContain('strong days to start work');
+    const gdMixedCopy = extractCopyText(GoodDaysCard(gdMixedProps));
+    expect(gdMixedCopy).toBeTruthy();
+    expect(gdMixedCopy).toContain('Mixed day for starting a new job');
+    expect(gdMixedCopy).not.toContain('Good days for starting a new job');
+    expect(gdMixedCopy).toContain('A mixed day.');
+    expect(gdMixedCopy).not.toContain('strong days to start work');
   }, 60_000);
 
   it('preserves the host theme across partial host-context updates and ui/initialize replies without theme', async () => {
