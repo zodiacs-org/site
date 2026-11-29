@@ -20,6 +20,8 @@ describe('official MCP Registry server.json manifest', () => {
   it('matches the live AI_VERSION and canonical org.zodiacs/astrology identity', () => {
     expect(manifest.version).toBe(AI_VERSION);
     expect(manifest.name).toBe('org.zodiacs/astrology');
+    expect(typeof manifest.description).toBe('string');
+    expect(manifest.description.length).toBeGreaterThan(0);
     expect(manifest.description.length).toBeLessThanOrEqual(100);
     expect(manifest.repository).toEqual({
       url: 'https://github.com/zodiacs-org/site',

@@ -21,10 +21,10 @@ mcp-publisher publish integrations/mcp-registry/server.json
 mcp-publisher logout
 ```
 
-3. Optionally deprecate the older duplicate listing once `org.zodiacs/astrology` is current:
+3. Optionally deprecate the older duplicate `io.github.zodiacs-org/zodiacs` listing once `org.zodiacs/astrology` is current. Because `io.github.zodiacs-org/*` is a GitHub organization namespace (bare `mcp-publisher login github` only grants the personal user namespace), run this from a GitHub Actions workflow in `zodiacs-org` with `id-token: write` using OIDC:
 
 ```bash
-mcp-publisher login github
+mcp-publisher login github-oidc
 mcp-publisher status --status deprecated --message "Superseded by org.zodiacs/astrology" io.github.zodiacs-org/zodiacs 0.6.6
 mcp-publisher logout
 ```
