@@ -144,6 +144,7 @@ describe('Vercel Web Analytics referrer and query privacy', () => {
       body: JSON.stringify({
         o: 'https://zodiacs.org/today/?birth=1990-05-03#frag',
         sv: '0.1.3',
+        ts: 1795950000000,
         r: 'https://partner.example/form/result?birthDate=1990-05-03&name=Alice#section',
         en: 'unexpected_event',
         ed: { birthDate: '1990-05-03' },
@@ -153,7 +154,7 @@ describe('Vercel Web Analytics referrer and query privacy', () => {
     });
     await fakeWindow.fetch(new URL('https://zodiacs.org/_vercel/insights/view'), {
       method: 'POST',
-      body: JSON.stringify({ o: 'https://zodiacs.org/about/', r: 'https://zodiacs.org/birth-chart/?secret=1' }),
+      body: JSON.stringify({ o: 'https://zodiacs.org/about/', ts: 'not-a-number', r: 'https://zodiacs.org/birth-chart/?secret=1' }),
     });
     await fakeWindow.fetch('/_vercel/insights/view', {
       method: 'POST',
@@ -180,6 +181,7 @@ describe('Vercel Web Analytics referrer and query privacy', () => {
     expect(JSON.parse(fetchCalls[1].init.body)).toEqual({
       o: 'https://zodiacs.org/today/',
       sv: '0.1.3',
+      ts: 1795950000000,
       r: 'https://partner.example/',
     });
     expect(fetchCalls[2].init).toMatchObject({ method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error' });

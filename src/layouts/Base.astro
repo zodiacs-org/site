@@ -548,6 +548,7 @@ const rtlDocumentDirection = (direction: 'ltr' | 'rtl') => direction === 'rtl' ?
                 if (typeof payload.sdkn === 'string') clean.sdkn = payload.sdkn;
                 if (typeof payload.sdkv === 'string') clean.sdkv = payload.sdkv;
                 if (typeof payload.dp === 'string') clean.dp = payload.dp;
+                if (typeof payload.ts === 'number' && Number.isFinite(payload.ts)) clean.ts = payload.ts;
                 if (typeof payload.r === 'string' && payload.r) {
                   var refUrl = new URL(payload.r);
                   if ((refUrl.protocol === 'http:' || refUrl.protocol === 'https:') && refUrl.origin !== location.origin) {
