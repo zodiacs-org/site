@@ -48,9 +48,10 @@ export async function referencesOf({ path, text }) {
   const code = await codeOf(path, text);
   const source = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true, scriptKind(path));
 
-  const createScope = (parent, isFunction = false) => ({
+  const createScope = (parent, isFunction = false, capturedBoundary = false) => ({
     parent,
     isFunction,
+    capturedBoundary,
     bindings: new Map(),
     stringBindings: new Map(),
   });
@@ -61,40 +62,59 @@ export async function referencesOf({ path, text }) {
   };
   const lookupKinds = (scope, name) => {
     let cur = scope;
+    let crossedCapture = false;
     while (cur) {
-      if (cur.bindings.has(name)) return cur.bindings.get(name);
+      if (cur.bindings.has(name)) {
+        const entry = cur.bindings.get(name);
+        return crossedCapture ? entry.ever : entry.current;
+      }
+      if (cur.capturedBoundary) crossedCapture = true;
       cur = cur.parent;
     }
     return null;
   };
   const lookupStrings = (scope, name) => {
     let cur = scope;
+    let crossedCapture = false;
     while (cur) {
-      if (cur.stringBindings.has(name)) return cur.stringBindings.get(name);
+      if (cur.stringBindings.has(name)) {
+        const entry = cur.stringBindings.get(name);
+        return crossedCapture ? entry.ever : entry.current;
+      }
+      if (cur.capturedBoundary) crossedCapture = true;
       cur = cur.parent;
     }
     return null;
   };
   const setDeclared = (scope, name, kinds, strings = []) => {
-    scope.bindings.set(name, new Set(kinds));
-    scope.stringBindings.set(name, new Set(strings));
+    scope.bindings.set(name, { current: new Set(kinds), ever: new Set(kinds) });
+    scope.stringBindings.set(name, { current: new Set(strings), ever: new Set(strings) });
   };
-  const assignKinds = (scope, name, kinds, _conditional, strings = []) => {
+  const assignKinds = (scope, name, kinds, conditional, strings = []) => {
     let cur = scope;
     while (cur) {
       if (cur.bindings.has(name)) {
-        const existing = cur.bindings.get(name);
-        for (const k of kinds) existing.add(k);
-        const existingStrings = cur.stringBindings.get(name) ?? new Set();
-        for (const s of strings) existingStrings.add(s);
-        cur.stringBindings.set(name, existingStrings);
+        const entry = cur.bindings.get(name);
+        const strEntry = cur.stringBindings.get(name) ?? { current: new Set(), ever: new Set() };
+        for (const k of kinds) entry.ever.add(k);
+        for (const s of strings) strEntry.ever.add(s);
+        if (conditional || cur !== scope) {
+          for (const k of kinds) entry.current.add(k);
+          for (const s of strings) strEntry.current.add(s);
+        } else {
+          entry.current = new Set(kinds);
+          strEntry.current = new Set(strings);
+        }
+        cur.stringBindings.set(name, strEntry);
         return;
       }
       cur = cur.parent;
     }
-    scope.bindings.set(name, new Set(kinds));
-    scope.stringBindings.set(name, new Set(strings));
+    setDeclared(scope, name, kinds, strings);
   };
+  const hasAmbientModifier = (node) => Boolean(
+    ts.canHaveModifiers(node) && ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.DeclareKeyword),
+  );
 
   const unwrapExpr = (expr) => {
     let cur = expr;
@@ -195,7 +215,9 @@ export async function referencesOf({ path, text }) {
     if (prop) {
       const recvKinds = classifyExpr(prop.receiver, scope);
       const out = new Set();
-      if (prop.name === 'require' && recvKinds.has('moduleObject')) out.add('require');
+      if (prop.name === 'require' && (recvKinds.has('moduleObject') || recvKinds.has('globalObject'))) out.add('require');
+      if (prop.name === 'module' && recvKinds.has('globalObject')) out.add('moduleObject');
+      if (prop.name === 'process' && recvKinds.has('globalObject')) out.add('processObject');
       if (prop.name === 'createRequire' && recvKinds.has('nodeModule')) out.add('createRequire');
       if (prop.name === 'default' && recvKinds.has('nodeModule')) out.add('nodeModule');
       return out.size > 0 ? out : new Set(['other']);
@@ -207,7 +229,10 @@ export async function referencesOf({ path, text }) {
       if (specs.some(isNodeModuleSpecifier)) {
         if (isRequireCall(inner.expression, scope)) out.add('nodeModule');
         const calleeProp = propertyAccessInfo(inner.expression);
-        if (calleeProp && calleeProp.name === 'getBuiltinModule') out.add('nodeModule');
+        if (calleeProp && calleeProp.name === 'getBuiltinModule'
+          && classifyExpr(calleeProp.receiver, scope).has('processObject')) {
+          out.add('nodeModule');
+        }
       }
       return out.size > 0 ? out : new Set(['other']);
     }
@@ -336,6 +361,7 @@ export async function referencesOf({ path, text }) {
   const deferredFunctions = [];
 
   const registerHoisted = (stmt, scope) => {
+    if (hasAmbientModifier(stmt)) return;
     if (ts.isImportDeclaration(stmt) && stmt.moduleSpecifier && ts.isStringLiteralLike(stmt.moduleSpecifier)) {
       const isNodeModule = isNodeModuleSpecifier(stmt.moduleSpecifier.text);
       const clause = stmt.importClause;
@@ -348,14 +374,14 @@ export async function referencesOf({ path, text }) {
         } else if (ts.isNamedImports(clause.namedBindings)) {
           for (const element of clause.namedBindings.elements) {
             const imported = (element.propertyName ?? element.name).text;
-            const kind = isNodeModule && !clause.isTypeOnly && !element.isTypeOnly && imported === 'createRequire'
-              ? 'createRequire'
+            const kind = isNodeModule && !clause.isTypeOnly && !element.isTypeOnly
+              ? (imported === 'createRequire' ? 'createRequire' : imported === 'default' ? 'nodeModule' : 'other')
               : 'other';
             setDeclared(scope, element.name.text, [kind]);
           }
         }
       }
-    } else if (ts.isFunctionDeclaration(stmt) && stmt.name) {
+    } else if (ts.isFunctionDeclaration(stmt) && stmt.name && stmt.body) {
       setDeclared(scope, stmt.name.text, ['other']);
     } else if (ts.isClassDeclaration(stmt) && stmt.name) {
       setDeclared(scope, stmt.name.text, ['other']);
@@ -363,7 +389,7 @@ export async function referencesOf({ path, text }) {
   };
 
   const visitFunctionLike = (node, outerScope) => {
-    const fnScope = createScope(outerScope, true);
+    const fnScope = createScope(outerScope, true, true);
     if (ts.isFunctionExpression(node) && node.name) {
       setDeclared(fnScope, node.name.text, ['other']);
     }
@@ -395,6 +421,10 @@ export async function referencesOf({ path, text }) {
   };
 
   const visit = (node, scope, conditional = false) => {
+    if (hasAmbientModifier(node) && (ts.isVariableStatement(node) || ts.isFunctionDeclaration(node)
+      || ts.isClassDeclaration(node) || ts.isModuleDeclaration(node))) {
+      return;
+    }
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) {
       const specifier = node.moduleSpecifier.text;
       if (ts.isImportDeclaration(node)) {
@@ -499,7 +529,7 @@ export async function referencesOf({ path, text }) {
         const initStrings = decl.initializer ? stringSpecifiersOf(decl.initializer, scope) : [];
         if (ts.isIdentifier(decl.name)) {
           if (!isBlockScoped && targetScope.bindings.has(decl.name.text)) {
-            if (decl.initializer) assignKinds(targetScope, decl.name.text, initKinds, true, initStrings);
+            if (decl.initializer) assignKinds(targetScope, decl.name.text, initKinds, conditional, initStrings);
           } else {
             setDeclared(targetScope, decl.name.text, initKinds, initStrings);
           }
@@ -547,6 +577,9 @@ export async function referencesOf({ path, text }) {
   const rootScope = createScope(null, true);
   setDeclared(rootScope, 'require', ['require']);
   setDeclared(rootScope, 'module', ['moduleObject']);
+  setDeclared(rootScope, 'process', ['processObject']);
+  setDeclared(rootScope, 'globalThis', ['globalObject']);
+  setDeclared(rootScope, 'global', ['globalObject']);
   visitStatements(source.statements, rootScope, false);
   while (deferredFunctions.length > 0) {
     const { node, scope } = deferredFunctions.shift();

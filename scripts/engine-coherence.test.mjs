@@ -265,6 +265,12 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const load = () => require('astronomy-engine'); load(); require = (id) => id;" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "var require; require('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.mjs', text: "let backend = 'astronomy-engine'; const load = () => import(backend); await load(); backend = 'node:path';" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'build.cts', text: "declare const require: NodeRequire; require('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'build.cts', text: "declare function require(id: string): any; require('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { default as NodeModule } from 'node:module'; const load = NodeModule.createRequire(import.meta.url); load('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "let id = 'astronomy-engine'; id = 'node:path'; require(id);" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const config = { getBuiltinModule: () => ({ createRequire: () => (x) => x }) }; config.getBuiltinModule('module').createRequire()('astronomy-engine');" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const load = process.getBuiltinModule('node:module').createRequire(import.meta.url); load('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "\uFEFF---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "\n\n---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "<div>{(await import('astronomy-engine')).MakeTime(new Date()).ut}</div>" })).toBe(true);
