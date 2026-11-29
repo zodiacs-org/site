@@ -30,7 +30,7 @@ results never wait, and Today never moves.
 | Forms, form controls, buttons, `details` / `summary` | None. Present from the first frame |
 | Whole sections and articles | None. Mark the cards and marks inside them instead |
 | Hero pictures and hero headings (LCP) | None |
-| A result the person just asked for | The 200 ms arrival in `src/styles/base.css` only. |
+| A result the person just asked for | The 200 ms arrival in `src/styles/base.css` only. One exception, by the owner's choice: the brand ring on the birth chart's Sun card turns once (see The ring turn) |
 | Keyboard-driven actions | None |
 | Daily pages | No entrance motion at all |
 
@@ -258,6 +258,26 @@ last story frame and `clips.json`.
 - Clips are deliverables, not site files: never commit them. The encodes
   are not byte-stable across platforms; `scripts/story-clips.test.mjs`
   checks the timeline, the plan and the caption rules.
+
+## The ring turn
+
+The one moment on a result, by the site owner's choice (28 November 2026):
+when a full birth chart finishes, the lockup's tilted ring at the foot of the
+Sun card turns once from the brand's own position, Libra in front, to bring
+the person's Sun sign to the front, and then rests. It is the move the share
+images make still (DESIGN.md, "Brand Lockup"), made once in front of the
+person it was made for.
+
+| Part | Rule |
+| --- | --- |
+| Where | The Sun card of the full chart (`/birth-chart/` and its translated pages), at the card's foot, level with the sign's link. Out of the flow (`position: absolute`, a fixed 42 x 24 px), so the card is the same size with it or without it. Not on the Moon sign and rising sign tools, the positions-only view a shared chart link opens, or any other calculator. |
+| Which sign | `ringFront(chart.bodies, chart.input.timeKnown)` (`src/lib/ring-front.ts`), the rule every image made for one person follows. A Sun sign the chart does not settle (no birth time, born within a day's motion of a sign change) keeps the brand's ring, and nothing moves. |
+| When | After the result's own entrance (the wheel settling, the three cards arriving) has finished, read from the result's running animations and capped at 1.6 s, so the turn is the last thing to move. A new chart starts again from the brand's ring. |
+| How | One turn the shorter way round, every dot travelling along the ring's ellipse, growing and brightening as it comes forward, so the zodiac order holds throughout. 420 ms for no turn plus 360 ms for a half turn, scaled by the angle (480 ms for one sign, 780 ms for Aries, half way round), eased with `cubic-bezier(.23, 1, .32, 1)`. No loop, glow or sound. |
+| What changes | The circles' `cx`, `cy`, `r` and `opacity` attributes, frame by frame, in a second group that is removed at the end. The resting circles are exactly `tiltedRingDots(front)`, never touched by the turn. Nothing outside the svg moves. |
+| Reduced motion | The ring is drawn already turned. |
+| Read aloud | Nothing: the ring is `aria-hidden`, since the Sun sign is named in the card beside it. It shows a sign and nothing about the birth. |
+| Code | `src/lib/ring-turn.ts` (the geometry, held to `TILTED_RING_DOTS` by `ring-turn.test.ts`), `src/islands/RingTurn.tsx`, fetched when a full chart starts calculating, beside the engine, so the page's first load carries none of it. |
 
 ## Files
 
