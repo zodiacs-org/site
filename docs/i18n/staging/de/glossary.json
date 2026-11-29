@@ -861,7 +861,7 @@
     "languageName": "Deutsch"
   },
   "bannedTerms": {
-    "note": "Proposed for R0, written for German compounds and umlauts: \\b in JavaScript treats ä, ö, ü and ß as non-word characters, so every pattern uses \\p{L} lookarounds instead. The test vectors were run against these exact sources on 2026-11-29: every mustMatch matches and no mustNotMatch does. Run over this folder's catalog, the patterns flag only trustFreeAnswer and trustGamesIndependent (owner-approved trust copy, which needs its SHA-256 added to OWNER_TRUST_COPY_HASHES once Dias approves the German text) and the sanctioned wing/registry catalog keys (trustAddressGuide and footerCollectNote, which are exempted by exact catalog key per CLAUDE.md rather than weakening the consumer regex).",
+    "note": "Proposed for R0, written for German compounds and umlauts: \\b in JavaScript treats ä, ö, ü and ß as non-word characters, so every pattern uses \\p{L} lookarounds instead. The test vectors were run against these exact sources on 2026-11-29: every mustMatch matches and no mustNotMatch does. Run over this folder's catalog, the patterns flag only trustFreeAnswer and trustGamesIndependent (owner-approved trust copy, which needs its SHA-256 added to OWNER_TRUST_COPY_HASHES once Dias approves the German text) and the sanctioned wing/registry catalog keys (trustAddressGuide, trustWalletNotice, and footerCollectNote, which render only in wing/registry contexts and are exempted by exact catalog key per CLAUDE.md rather than weakening the consumer regex).",
     "copyRules": {
       "file": "src/lib/locale-expansion/copy-rules.ts",
       "target": "BANNED.de (typed via a dedicated CopyRuleLocale = ExpansionLocale | 'de' so copyProblems() accepts 'de' at R0 without widening ExpansionLocale across R1 horoscope renderers)",
@@ -1063,18 +1063,21 @@
         {
           "rule": "German acquisition vocabulary",
           "flags": "iu",
-          "source": "(?<![\\p{L}\\p{N}_])(?:\\p{L}*(?:kauf|käuf)\\p{L}*|erwerb\\p{L}*|erwirb\\p{L}*|erworben|handel(?:n|e|st|t|te|ten)?|gehandelt|trade|traden|trading)(?![\\p{L}\\p{N}_])[\\s\\S]{0,90}(?<![\\p{L}\\p{N}_])(?:\\p{L}*token\\p{L}*|coins?|münz\\p{L}*|vermögenswert\\p{L}*|assets?|registry|registereintr\\p{L}*|zodiacs?(?!\\.org))(?![\\p{L}\\p{N}_])|(?<![\\p{L}\\p{N}_])(?:\\p{L}*token\\p{L}*|coins?|münz\\p{L}*|vermögenswert\\p{L}*|assets?|registry|registereintr\\p{L}*|zodiacs?(?!\\.org))(?![\\p{L}\\p{N}_])[\\s\\S]{0,90}(?<![\\p{L}\\p{N}_])(?:\\p{L}*(?:kauf|käuf)\\p{L}*|erwerb\\p{L}*|erwirb\\p{L}*|erworben|handel(?:n|e|st|t|te|ten)?|gehandelt|trade|traden|trading)(?![\\p{L}\\p{N}_])",
-          "note": "Symmetric verb-first and object-first acquisition matching on consumer surfaces (excluding the bare domain Zodiacs.org as an acquisition target). Approved wing/registry catalog keys (such as trustAddressGuide and the sanctioned footerCollectNote disclosure, which intentionally links Registry-Einträge with Kaufwerkzeug) and WING_ONLY_SOURCE files are exempted by exact source or catalog key per CLAUDE.md, never by loosening the consumer regex.",
+          "source": "(?<![\\p{L}\\p{N}_])(?:\\p{L}*(?:kauf|käuf)\\p{L}*|erwerb\\p{L}*|erwirb\\p{L}*|erworben|handel(?:n|e|st|t|te|ten)?|gehandelt|trade|traden|trading)(?![\\p{L}\\p{N}_])[\\s\\S]{0,90}(?<![\\p{L}\\p{N}_])(?:\\p{L}*token\\p{L}*|coins?|münz\\p{L}*|vermögenswert\\p{L}*|assets?|registry|registereintr\\p{L}*|eintr(?:ag|äge)\\s+im\\s+register|zodiacs?(?!\\.org))(?![\\p{L}\\p{N}_])|(?<![\\p{L}\\p{N}_])(?:\\p{L}*token\\p{L}*|coins?|münz\\p{L}*|vermögenswert\\p{L}*|assets?|registry|registereintr\\p{L}*|eintr(?:ag|äge)\\s+im\\s+register|zodiacs?(?!\\.org))(?![\\p{L}\\p{N}_])[\\s\\S]{0,90}(?<![\\p{L}\\p{N}_])(?:\\p{L}*(?:kauf|käuf)\\p{L}*|erwerb\\p{L}*|erwirb\\p{L}*|erworben|handel(?:n|e|st|t|te|ten)?|gehandelt|trade|traden|trading)(?![\\p{L}\\p{N}_])",
+          "note": "Symmetric verb-first and object-first acquisition matching on consumer surfaces (excluding the bare domain Zodiacs.org as an acquisition target). Approved wing/registry catalog keys (trustAddressGuide, trustWalletNotice, and footerCollectNote) and WING_ONLY_SOURCE files are exempted by exact source or catalog key per CLAUDE.md, never by loosening the consumer regex.",
           "mustMatch": [
             "Jetzt Token kaufen",
             "Kaufe hier deinen Registry-Eintrag",
             "Deinen Registereintrag kannst du hier kaufen",
+            "Kaufe deinen Eintrag im Register",
+            "Deinen Eintrag im Register kannst du erwerben",
             "Token lassen sich handeln",
             "Coins erwerben",
             "So kaufst du einen Zodiac"
           ],
           "mustNotMatch": [
             "Mit Fomo kaufen",
+            "Löwe gibt es auch als kanonischen Eintrag im Register der Zwölf.",
             "Das optionale Kaufwerkzeug nutzt den unabhängigen Dienst Jupiter; Zodiacs.org verwahrt weder Schlüssel noch Gelder.",
             "Jetzt ist die Zeit zu handeln."
           ]
