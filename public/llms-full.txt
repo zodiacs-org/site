@@ -254,7 +254,7 @@ Keep birth inputs in the browser. The package does not send them anywhere, so an
 
 The hosted connector at `https://zodiacs.org/mcp` is a remote MCP server over Streamable HTTP for any assistant that accepts remote MCP connections. It needs no sign-in and no API key, and its tools are read-only: birth charts, compatibility, Sun-sign horoscopes, personal transits and sky events. It is listed in the official MCP Registry as `io.github.zodiacs-org/zodiacs`. Connection steps and example questions: https://zodiacs.org/developers/ai/
 
-The address `https://zodiacs.org/mcp` answers from a frozen published runtime on `@zodiacs/engine` 1.1.0-rc.2 with tzdata 2025c, so the tool definitions the directories reviewed stay unchanged; `https://zodiacs.org/mcp/de440` serves the current build on `@zodiacs/engine` 3.0.0 with the DE440 ephemeris.
+The address `https://zodiacs.org/mcp` answers from the current build on `@zodiacs/engine` 3.0.0 with the DE440 ephemeris; `https://zodiacs.org/mcp/de440`, where DE440 was offered first, serves the same build and names its route and engine in the version it reports.
 
 ### Local MCP server
 
