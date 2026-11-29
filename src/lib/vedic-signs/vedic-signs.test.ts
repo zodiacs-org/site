@@ -346,17 +346,20 @@ describe('birth time and Vedic placements (ZOD-18)', () => {
     expect(arcticLimits).not.toContain('jumps abruptly');
 
     // Right at the engine's polar-angles threshold (1918-03-11 05:46 UTC, 66.55 deg N, 15.42 deg E),
-    // the chart engine flags polar-angles and jumps by ~180 deg; the reading must report an abrupt jump, not a continuous sweep.
-    const polarThreshold = computeVedicSigns({
-      birthUtc: new Date('1918-03-11T05:46:00Z'),
-      timeKnown: true,
-      latitude: 66.55,
-      longitude: 15.42,
-      ayanamsa: 'lahiri',
-    });
-    expect(polarThreshold.rising?.cusp).toBe(true);
-    expect(polarThreshold.limits.join(' ')).toContain('jumps abruptly near this birth time');
-    expect(polarThreshold.limits.join(' ')).not.toContain('moves rapidly across');
+    // the chart engine flags polar-angles and jumps by ~180 deg; both 05:46 UTC (inside) and 05:45 UTC
+    // (one minute earlier, crossing into polar-angles inside the +/-1 min window) must report an abrupt jump.
+    for (const iso of ['1918-03-11T05:46:00Z', '1918-03-11T05:45:00Z']) {
+      const polarThreshold = computeVedicSigns({
+        birthUtc: new Date(iso),
+        timeKnown: true,
+        latitude: 66.55,
+        longitude: 15.42,
+        ayanamsa: 'lahiri',
+      });
+      expect(polarThreshold.rising?.cusp, iso).toBe(true);
+      expect(polarThreshold.limits.join(' '), iso).toContain('jumps abruptly near this birth time');
+      expect(polarThreshold.limits.join(' '), iso).not.toContain('moves rapidly across');
+    }
 
     // Across a UTC leap second (2016-12-31T23:59:60Z -> 2017-01-01T00:00:00Z, 61 real seconds in one clock minute),
     // the rising-sign cusp bracket must use the engine's time basis so a sign change one minute earlier is detected.
