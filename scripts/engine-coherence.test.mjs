@@ -669,6 +669,7 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'src/run.cjs', text: "require('astronomy-engine?raw');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'src/pages/js-script.astro', text: "<script type=\"text/javascript\">import('astronomy-engine');</script>" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'src/pages/expr-mod-script.astro', text: "<script type={'module'}>import('astronomy-engine');</script>" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/pages/plain-text-script.astro', text: "<script type=\"text/plain\">import 'astronomy-engine';</script>" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'heritage.ts', text: "class C extends factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart> {}" })).toBe(true);
     expect((await referencesOf({ path: 'heritage.ts', text: "class C extends factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart> {}" })).map(({ specifier, typeOnly }) => [specifier, typeOnly])).toEqual([['astronomy-engine', false], ['@zodiacs/engine', true]]);
     expect(await importsAstronomyEngine({ path: 'instantiation.ts', text: "const make = factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart>;" })).toBe(true);
@@ -682,13 +683,14 @@ describe('the engine coherence ledger', () => {
         { path: 'src/a.ts', text: "import '@zodiacs/engine?v=1';" },
         { path: 'src/b.ts', text: "import { bodyLongitude } from '@zodiacs/engine/internal?v=1';" },
         { path: 'src/c.ts', text: "type EngineGeo = typeof import('@zodiacs/engine/geo');" },
+        { path: 'src/d.ts', text: "export const mods = import.meta.glob<import('@zodiacs/engine/geo').City>('./data/*.json');" },
       ]),
       ['.', './internal', './geo'],
     );
     expect(syntheticEntries.unknown).toEqual([]);
     expect([...syntheticEntries.importers['.']]).toEqual(['src/a.ts']);
     expect([...syntheticEntries.importers['./internal']]).toEqual(['src/b.ts']);
-    expect([...syntheticEntries.importers['./geo']]).toEqual(['src/c.ts']);
+    expect([...syntheticEntries.importers['./geo']]).toEqual(['src/c.ts', 'src/d.ts']);
     expect(await importsAstronomyEngine({ path: 'run.ts', text: "import { type AstroTime, MakeTime } from 'astronomy-engine';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cts', text: "import Astronomy = require('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'types.cts', text: "import type Astronomy = require('astronomy-engine');" })).toBe(false);
@@ -776,6 +778,8 @@ describe('the engine coherence ledger', () => {
       { path: 'src/pages/js-type-dyn.astro', text: '<script type="text/javascript">import(target);</script>' },
       { path: 'src/pages/expr-mod-dyn.astro', text: "<script type={'module'}>import(target);</script>" },
       { path: 'src/pages/importmap.astro', text: '<script type="importmap">{"imports":{}}</script>' },
+      { path: 'src/pages/dyn-type-script.astro', text: "---\nconst scriptType = 'importmap';\n---\n<script type={scriptType}>{\"imports\":{}}</script>" },
+      { path: 'src/pages/plain-data-script.astro', text: '<script type="text/plain">import \'astronomy-engine\';</script>' },
       { path: 'src/pages/inline-set-html.astro', text: "---\nconst code = \"import('astronomy-engine')\";\n---\n<script is:inline set:html={code} />" },
       { path: 'src/pages/dyn-type-set-html.astro', text: "---\nconst t = 'module';\nconst code = '';\n---\n<script type={t} set:html={code} />" },
       { path: 'src/pages/json-ld.astro', text: "---\nconst graph = '{}';\n---\n<script is:inline type=\"application/ld+json\" set:html={graph} />" },
@@ -807,6 +811,7 @@ describe('the engine coherence ledger', () => {
       'src/pages/js-type-dyn.astro',
       'src/pages/expr-mod-dyn.astro',
       'src/pages/importmap.astro',
+      'src/pages/dyn-type-script.astro',
       'src/pages/inline-set-html.astro',
       'src/pages/dyn-type-set-html.astro',
     ]);

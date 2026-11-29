@@ -151,6 +151,26 @@ function isDirectRequirePropCall(node) {
   return Boolean(parent && ts.isCallExpression(parent) && parent.expression === wrapped);
 }
 
+const JS_SCRIPT_MIME_TYPES = new Set([
+  '',
+  'application/ecmascript',
+  'application/javascript',
+  'application/x-ecmascript',
+  'application/x-javascript',
+  'text/ecmascript',
+  'text/javascript',
+  'text/javascript1.0',
+  'text/javascript1.1',
+  'text/javascript1.2',
+  'text/javascript1.3',
+  'text/javascript1.4',
+  'text/javascript1.5',
+  'text/jscript',
+  'text/livescript',
+  'text/x-ecmascript',
+  'text/x-javascript',
+]);
+
 function astroScriptTagInfo(opening, source) {
   let scriptType = null;
   let hasDynamicType = false;
@@ -181,9 +201,14 @@ function astroScriptTagInfo(opening, source) {
       }
     }
   }
-  const isJsonOnly = !hasDynamicType && (scriptType === 'application/ld+json' || scriptType === 'application/json');
   const isImportMap = !hasDynamicType && scriptType === 'importmap';
-  return { scriptType, hasDynamicType, hasSetDirective, hasSpread, hasDynamicSrc, isJsonOnly, isImportMap };
+  const isExecutable = !hasDynamicType && (
+    scriptType === null
+    || scriptType === 'module'
+    || JS_SCRIPT_MIME_TYPES.has(scriptType.split(';')[0].trim())
+  );
+  const isInertData = !hasDynamicType && !isExecutable && !isImportMap;
+  return { scriptType, hasDynamicType, hasSetDirective, hasSpread, hasDynamicSrc, isExecutable, isImportMap, isInertData };
 }
 
 /**
@@ -337,6 +362,10 @@ export async function scanModule({ path, text }) {
           const prop = propAccessInfo(callee);
           if (prop && prop.name === 'glob' && isImportMeta(prop.receiver)) {
             addOpaque('import-meta-glob', node);
+            if (node.typeArguments) {
+              for (const typeArg of node.typeArguments) visitTypeForImports(typeArg);
+            }
+            for (const arg of node.arguments) visit(arg);
             return;
           }
           if (prop && prop.name === 'get' && isIdentifierNamed(prop.receiver, new Set(['Reflect']))) {
@@ -465,14 +494,15 @@ export async function scanModule({ path, text }) {
             const info = astroScriptTagInfo(node, source);
             if (info.hasDynamicSrc) addOpaque('dynamic-script-src', node);
             if (info.isImportMap) addOpaque('importmap-script', node);
-            if (info.hasSetDirective && !info.isJsonOnly) addOpaque('dynamic-inline-script', node);
+            if (info.hasSetDirective && !info.isInertData) addOpaque('dynamic-inline-script', node);
             else if (info.hasSpread) addOpaque('dynamic-script-attrs', node);
+            else if (info.hasDynamicType) addOpaque('dynamic-script-type', node);
           }
         }
         if (ts.isJsxElement(node) && ts.isIdentifier(node.openingElement.tagName)
           && node.openingElement.tagName.text === 'script') {
           const info = astroScriptTagInfo(node.openingElement, source);
-          if (!info.isJsonOnly && !info.isImportMap) {
+          if (info.isExecutable) {
             for (const child of node.children) {
               if (ts.isJsxExpression(child) && child.expression) {
                 const expr = unwrapExpr(child.expression);
@@ -678,7 +708,7 @@ export async function bindingDefinitions({ path, text }, name) {
         if (ts.isJsxElement(node) && ts.isIdentifier(node.openingElement.tagName)
           && node.openingElement.tagName.text === 'script') {
           const info = astroScriptTagInfo(node.openingElement, source);
-          if (!info.isJsonOnly && !info.isImportMap) {
+          if (info.isExecutable || info.hasDynamicType) {
             for (const child of node.children) {
               if (ts.isJsxExpression(child) && child.expression) {
                 const expr = unwrapExpr(child.expression);
