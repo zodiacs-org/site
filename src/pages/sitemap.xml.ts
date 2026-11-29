@@ -1354,6 +1354,8 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   )));
   for (const url of [...urls, ...localizedUrls]) {
     if (INLINE_SPACING_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-28');
+    // The same fix restores the space before the middle dot in this page's release line.
+    if (url.loc === '/developers/mcp/') url.lastmod = laterDate(url.lastmod, '2026-11-29');
   }
   for (const url of [...urls, ...localizedUrls]) {
     const engineUpdated = de440UpdatedDate(url.loc);
