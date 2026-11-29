@@ -249,10 +249,6 @@ function isOutOfTreeCodeImport(fromPath, specifier) {
   if (NON_CODE_ASSET_EXT.test(hit.rel)) return false;
   if (hit.rel === 'api/_compute/local-time.mjs') return false;
   if (SCANNED_GENERATED.has(hit.rel) && !fromPath.startsWith('src/')) return false;
-  if ((fromPath.startsWith('scripts/') || fromPath.startsWith('api/'))
-    && (hit.rel.startsWith('tests/') || hit.rel.startsWith('integrations/generated/'))) {
-    return false;
-  }
   return true;
 }
 

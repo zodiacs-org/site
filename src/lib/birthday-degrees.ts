@@ -17,13 +17,20 @@
 import birthdays from '../data/birthdays.json';
 import precise from '../data/birthdays-precise.json';
 import { decanSpan, type BirthdayEntry } from './birthdays';
-import { formatLongitude } from './signs';
+import { formatLongitude, type SignSlug } from './signs';
 
-type PreciseDay = { lonMin: number; lonMax: number; nowLon: number; cusp?: BirthdayEntry['cusp'] };
+type PreciseDay = {
+  lonMin: number;
+  lonMax: number;
+  nowLon: number;
+  nowMoon: SignSlug;
+  nowYear?: number;
+  cusp?: BirthdayEntry['cusp'];
+};
 const PRECISE = precise.days as Record<string, PreciseDay>;
 const ROUNDED = birthdays.days as Record<string, BirthdayEntry>;
 
-/** The date's entry with its three longitudes at full stored precision, and its DE440 cusp table. */
+/** The date's entry with its three longitudes at full stored precision, its site now-year reading, and its DE440 cusp table. */
 export function preciseBirthdayEntry(slug: string, entry: BirthdayEntry): BirthdayEntry {
   const p = PRECISE[slug];
   if (!p) throw new Error(`No precise degrees for ${slug}; rerun scripts/build-birthdays.mjs`);
@@ -31,7 +38,11 @@ export function preciseBirthdayEntry(slug: string, entry: BirthdayEntry): Birthd
     ...entry,
     lonMin: p.lonMin,
     lonMax: p.lonMax,
-    now: { ...entry.now, lon: p.nowLon },
+    now: {
+      year: p.nowYear ?? precise.nowYear,
+      lon: p.nowLon,
+      moonSign: p.nowMoon,
+    },
     ...(p.cusp ? { cusp: p.cusp } : {}),
   };
 }

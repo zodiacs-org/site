@@ -60,7 +60,10 @@ await mkdir(dirname(out), { recursive: true });
 
 const YEAR_FROM = 1940;
 const YEAR_TO = 2030;
-const NOW_YEAR = 2026; // the "this year" receipt line; refresh yearly with sky.json
+// Frozen birthdays.json receipt year (AI bundle release decision; update only with --write-frozen).
+const FROZEN_NOW_YEAR = 2026;
+// Website "This year" receipt year for birthdays-precise.json; refresh yearly with sky.json without cutting an AI bundle release.
+const SITE_NOW_YEAR = 2026;
 // Pinned release metadata for the frozen src/data/birthdays.json bundled into
 // the AI tools and published developer plugin; update only with --write-frozen.
 const FROZEN_GENERATED = '2026-10-07';
@@ -172,6 +175,12 @@ for (let m = 1; m <= 12; m++) {
 console.log(`  ${cuspDates.size} cusp dates found`);
 
 // ---- pass 2: per-date facts -------------------------------------------------
+const effectiveNowYear = (refYear, m, d, years) => (
+  m === 2 && d === 29 && !isLeap(refYear)
+    ? [...years].reverse().find((y) => y <= refYear + 2)
+    : refYear
+);
+
 console.log('computing per-date facts…');
 const days = {};
 // The same longitudes to four decimals on astronomy-engine, and every noon
@@ -208,9 +217,7 @@ for (let m = 1; m <= 12; m++) {
     };
 
     // "This year" receipt (Feb 29 uses the nearest leap year).
-    const nowYear = (m === 2 && d === 29 && !isLeap(NOW_YEAR))
-      ? [...years].reverse().find((y) => y <= NOW_YEAR + 2)
-      : NOW_YEAR;
+    const nowYear = effectiveNowYear(FROZEN_NOW_YEAR, m, d, years);
     const nowNoon = utc(nowYear, m, d, 12);
     const nowLon = lonAt('Sun', nowNoon);
     precise[slug] = { lonMin: round4(lonMin), lonMax: round4(lonMax), nowLon: round4(nowLon) };
@@ -288,7 +295,7 @@ if (problems.length) {
 const frozenText = (generated) => `${JSON.stringify({
   generated,
   yearRange: [YEAR_FROM, YEAR_TO],
-  nowYear: NOW_YEAR,
+  nowYear: FROZEN_NOW_YEAR,
   days,
 }, null, 1)}\n`;
 const committedText = await readFile(out, 'utf8').catch(() => '');
@@ -302,7 +309,7 @@ if (committed && committedText === frozenText(FROZEN_GENERATED) && committedSha 
 } else if (WRITE_FROZEN) {
   const sameFacts = committed
     && JSON.stringify(committed.days) === JSON.stringify(days)
-    && committed.nowYear === NOW_YEAR
+    && committed.nowYear === FROZEN_NOW_YEAR
     && JSON.stringify(committed.yearRange) === JSON.stringify([YEAR_FROM, YEAR_TO]);
   const preservedGenerated = typeof committed?.generated === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(committed.generated)
     ? committed.generated
@@ -408,15 +415,24 @@ for (let m = 1; m <= 12; m++) {
       lonMin = Math.min(lonMin, lon);
       lonMax = Math.max(lonMax, lon);
     }
-    const nowNoon = utc(days[slug].now.year, m, d, 12);
+    const siteNowYear = effectiveNowYear(SITE_NOW_YEAR, m, d, years);
+    const nowNoon = utc(siteNowYear, m, d, 12);
     const nowLon = bodyLongitude('Sun', nowNoon);
-    computed.set(slug, { lonMin, lonMax, nowLon });
-    const entry = { lonMin: round6(lonMin), lonMax: round6(lonMax), nowLon: round6(nowLon) };
+    const moonSign = SIGN_SLUGS[Math.floor(bodyLongitude('Moon', nowNoon) / 30) % 12];
+    computed.set(slug, { lonMin, lonMax, nowLon, siteNowYear });
+    const entry = {
+      lonMin: round6(lonMin),
+      lonMax: round6(lonMax),
+      nowLon: round6(nowLon),
+      nowMoon: moonSign,
+      ...(siteNowYear !== SITE_NOW_YEAR ? { nowYear: siteNowYear } : {}),
+    };
     const cusp = de440Cusps.get(`${m}-${d}`);
     if (cusp) entry.cusp = cusp;
     preciseDays[slug] = entry;
-    const moonSign = SIGN_SLUGS[Math.floor(bodyLongitude('Moon', nowNoon) / 30) % 12];
-    if (moonSign !== days[slug].now.moonSign) problems.push(`${slug}: the noon Moon is in ${moonSign} on DE440, ${days[slug].now.moonSign} in birthdays.json`);
+    if (siteNowYear === days[slug].now.year && moonSign !== days[slug].now.moonSign) {
+      problems.push(`${slug}: the noon Moon is in ${moonSign} on DE440, ${days[slug].now.moonSign} in birthdays.json`);
+    }
   }
 }
 
@@ -474,7 +490,9 @@ try {
 }
 for (const [slug, p] of Object.entries(preciseDays)) {
   const e = days[slug];
-  for (const [name, a, b] of [['lonMin', p.lonMin, e.lonMin], ['lonMax', p.lonMax, e.lonMax], ['now.lon', p.nowLon, e.now.lon]]) {
+  const pairs = [['lonMin', p.lonMin, e.lonMin], ['lonMax', p.lonMax, e.lonMax]];
+  if ((p.nowYear ?? SITE_NOW_YEAR) === e.now.year) pairs.push(['now.lon', p.nowLon, e.now.lon]);
+  for (const [name, a, b] of pairs) {
     if (Math.abs(wrap180(a - b)) > 0.0061) problems.push(`${slug}: ${name} ${a} on DE440 is more than 0.0061° from ${b}`);
   }
   if (!p.cusp || !e.cusp) continue;
@@ -565,11 +583,11 @@ console.log(`  largest gaps: ingress ${(ingressGap / 1000).toFixed(1)} s (frozen
 console.log(`  printed differently: arcminutes ${list(arcminutes)}; boundary margins ${list(margins)}; decans ${list(decanMoves)}`);
 
 const preciseText = `${JSON.stringify({
-  note: 'Noon-UTC Sun longitudes to six decimals, and the cusp dates\' year tables, for the website birthday pages, computed on the DE440 pack of @zodiacs/engine. birthdays.json keeps the astronomy-engine values, longitudes to 0.01, for the AI tools and the published developer plugin, which bundle it byte for byte.',
+  note: 'Noon-UTC Sun longitudes to six decimals, site now-year Moon signs, and the cusp dates\' year tables, for the website birthday pages, computed on the DE440 pack of @zodiacs/engine. birthdays.json keeps the astronomy-engine values, longitudes to 0.01, for the AI tools and the published developer plugin, which bundle it byte for byte.',
   ephemeris: backend.name,
   engine: engineVersion,
   yearRange: [YEAR_FROM, YEAR_TO],
-  nowYear: NOW_YEAR,
+  nowYear: SITE_NOW_YEAR,
   days: preciseDays,
 }, null, 1)}\n`;
 if (CHECK) {

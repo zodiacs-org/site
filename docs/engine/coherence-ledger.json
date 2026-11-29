@@ -214,6 +214,26 @@
       ]
     },
     {
+      "path": "src/lib/engine/transit-scan-core.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Computes retrograde/direct station breakpoints with its own sampled speed-change bracket and golden-section longitude-extremum search (stationBreakpoints and refineLongitudeExtremum) over an injected bodyLongitude ephemeris, rather than calling @zodiacs/engine's station solver, so both contacts around a station are bracketed in the browser and server transit scanners.",
+      "tolerance": "Exact contact bisection to 1 s and grazing/station pass completeness (including direct/retrograde/direct triple passes around a station) are verified in transit-scan.test.ts and grazing-crossings.test.ts.",
+      "verifiedBy": [
+        "src/lib/engine/transit-scan.test.ts",
+        "src/lib/engine/grazing-crossings.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/engine/transit-window-core.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Computes slow-planet retrograde/direct turning points and orb-entry/exact/exit roots with its own golden-section extremum solver and bisection root finder (makeTrajectory) over an injected bodyLongitude ephemeris rather than calling @zodiacs/engine/crossings.",
+      "tolerance": "Turning-point isolation, orb entry/exit brackets, multi-pass station loops, and independent trajectory checks are verified in transit-window-core.test.ts and transit-window-independent.test.ts.",
+      "verifiedBy": [
+        "src/lib/engine/transit-window-core.test.ts",
+        "src/lib/engine/transit-window-independent.test.ts"
+      ]
+    },
+    {
       "path": "src/lib/events/watch.ts",
       "kind": "custom-ephemeris",
       "reason": "Standalone equation-of-time approximation (equationOfTimeMinutes and antisolarLongitude) used to select broad 80°-radius night-side visibility regions for lunar eclipse event pages and year guides.",

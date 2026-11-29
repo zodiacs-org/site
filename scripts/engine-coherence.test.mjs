@@ -119,11 +119,23 @@ const PYTHON_NON_SITE_WRITERS = new Map([
 
 /**
  * Helper modules whose exported string or function source is injected into
- * Astro `<script set:html={...}>` tags or raw-HTML/SVG/CSS emitters, pinned to
- * their reviewed SHA-256 so any change to emitted markup or inline JS requires
- * re-review.
+ * Astro `<script set:html={...}>` tags or raw-HTML/SVG/CSS emitters, or
+ * out-of-tree helper modules imported by reviewed build/verification scripts,
+ * each pinned to its reviewed SHA-256 so any change requires re-review.
  */
 const REVIEWED_INLINE_SCRIPT_GENERATORS = new Map([
+  ['docs/phase5/people-pilot/tools/principal-identities.mjs', {
+    sha256: 'b2ddad7347bcfea86a95dd640e301d684365e04bf325ac02e4cacdcd1843c1da',
+    reason: 'static People pilot identity metadata list (no sky computation)',
+  }],
+  ['docs/phase5/people-pilot/tools/source-reviews.mjs', {
+    sha256: 'c9a3bc8d57926b64010d7826bb8e575fc5739338eefd163416096303ce7c93ca',
+    reason: 'static People pilot source-review metadata list (no sky computation)',
+  }],
+  ['docs/phase5/people-pilot/tools/validate-pilot.mjs', {
+    sha256: '3393c52bc8ab46172478a01899b1f837351b32b172f28554dd143757f888952a',
+    reason: 'People pilot metadata validator (no sky computation)',
+  }],
   ['src/data/conformance/notes-html.ts', {
     sha256: 'e0606215dab0db513ca064530dc2a0b92a103acb8bee57a91d81323738445e85',
     reason: 'escapes and formats conformance run prose notes with no script tags',
@@ -172,6 +184,22 @@ const REVIEWED_INLINE_SCRIPT_GENERATORS = new Map([
     sha256: '73f7635284b82984ec0a8e8c803d33c4ae7927bec4a7294615b282a8f926af1c',
     reason: 'DOM-only inline script applying the light/dark embed widget theme query parameter',
   }],
+  ['tests/helpers/chatgpt-gate-server.ts', {
+    sha256: '38b617fcc58c17ed5f0270f1d3cfb1f5371975756ab7778c01a114b9b826c7d9',
+    reason: 'local HTTP harness serving dist/ and scanned api/_ai/handler for gate verification (no sky computation)',
+  }],
+  ['tests/visual/browser.mjs', {
+    sha256: '20f9ff3c6d797d164f388b115cb42c9484337b6204b99a1ac2af39c2f0fa6b3a',
+    reason: 'Playwright Chromium discovery and launch args helper (no sky computation)',
+  }],
+  ['tests/visual/phase1-evidence-contract.mjs', {
+    sha256: '808acc22aff446c23ca604636c3dea947dfd9c61210652fb1991476276b7a97f',
+    reason: 'Phase 1 template source SHA-256 contract helper (no sky computation)',
+  }],
+  ['tests/visual/preview-server.mjs', {
+    sha256: '43c17306256473fe4ad0c0a6460fcebc3220d84b47234ec6717d689a6cc184d1',
+    reason: 'local Astro preview server helper for visual/browser checks (no sky computation)',
+  }],
 ]);
 
 /**
@@ -183,6 +211,15 @@ const REVIEWED_INLINE_SCRIPT_GENERATORS = new Map([
  * fails CI until reviewed here.
  */
 const REVIEWED_OPAQUE_LOADS = new Map([
+  ['api/_ai/handler.ts', {
+    exprs: ["import('../../integrations/generated/accounts-consent.mjs')"],
+    reason: 'loads generated OAuth consent page HTML built from src/ai-tools/ by scripts/build-ai-integrations.mjs',
+  }],
+  ['scripts/browser-evidence-control.mjs', {
+    exprs: ["import { phase1TemplateSourceSha256 } from '../tests/visual/phase1-evidence-contract.mjs';"],
+    generators: ['tests/visual/phase1-evidence-contract.mjs'],
+    reason: 'reads the SHA-256-pinned Phase 1 template evidence contract helper',
+  }],
   ['scripts/build-app.mjs', {
     exprs: ["new Function('module', 'exports', code)"],
     bindings: [
@@ -229,8 +266,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "import(pathToFileURL(resolve(root, 'src/lib/og-art-cards.mjs')).href)",
       "import(pathToFileURL(resolve(root, 'src/strings/seo.ru.mjs')).href)",
       "import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')",
+      "import('../tests/visual/browser.mjs')",
     ],
-    reason: 'loads SEO copy modules, OG art card helpers and Playwright for OG card rendering',
+    generators: ['tests/visual/browser.mjs'],
+    reason: 'loads SEO copy modules, OG art card helpers, Playwright, and the pinned Chromium helper for OG card rendering',
   }],
   ['scripts/build-sky-calendar.mjs', {
     exprs: ["import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'))"],
@@ -273,6 +312,11 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: ['s.network.serviceWorker', 's.network.serviceWorker'],
     reason: 'reads recorded Playwright network request array s.network.serviceWorker in precision-preview harness',
   }],
+  ['scripts/guide-health-check.mjs', {
+    exprs: ["import { findChromium, STABLE_CHROMIUM_ARGS } from '../tests/visual/browser.mjs';"],
+    generators: ['tests/visual/browser.mjs'],
+    reason: 'uses the SHA-256-pinned Playwright Chromium helper to run Guide health checks',
+  }],
   ['scripts/mcp-independent-consumer.mjs', {
     exprs: [
       "require = createRequire(join(consumer, 'package.json'))",
@@ -292,14 +336,41 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "import { PRINCIPAL_IDENTITIES } from '../docs/phase5/people-pilot/tools/principal-identities.mjs';",
       "import { sourceReviews } from '../docs/phase5/people-pilot/tools/source-reviews.mjs';",
     ],
-    reason: 'reads People pilot identity and source-review lists under docs/phase5/people-pilot/tools/ (no sky computation)',
+    generators: [
+      'docs/phase5/people-pilot/tools/principal-identities.mjs',
+      'docs/phase5/people-pilot/tools/source-reviews.mjs',
+    ],
+    reason: 'reads SHA-256-pinned People pilot identity and source-review lists under docs/phase5/people-pilot/tools/ (no sky computation)',
+  }],
+  ['scripts/serve-ai-integrations.mjs', {
+    exprs: ["import { STUDIO_HTML } from '../integrations/generated/chart-studio.mjs';"],
+    reason: 'serves the generated chart-studio HTML bundle built from src/ai-tools/ for local preview',
+  }],
+  ['scripts/serve-chatgpt-gate.ts', {
+    exprs: ["import { startGateServer } from '../tests/helpers/chatgpt-gate-server';"],
+    generators: ['tests/helpers/chatgpt-gate-server.ts'],
+    reason: 'starts the SHA-256-pinned local ChatGPT gate verification server',
+  }],
+  ['scripts/sky-watch-preview.mjs', {
+    exprs: ["import { configuredSkyWatch, createAiNodeHandler, runSkyWatchTick, digest } from '../integrations/generated/sky-watch.mjs';"],
+    reason: 'previews the generated sky-watch handler built from src/ai-tools/ by scripts/build-ai-integrations.mjs',
   }],
   ['scripts/validate-people-pilot.mjs', {
     exprs: ["import('../docs/phase5/people-pilot/tools/validate-pilot.mjs')"],
-    reason: 'delegates to the People pilot metadata validator in docs/phase5/people-pilot/tools/validate-pilot.mjs (no sky computation)',
+    generators: ['docs/phase5/people-pilot/tools/validate-pilot.mjs'],
+    reason: 'delegates to the SHA-256-pinned People pilot metadata validator in docs/phase5/people-pilot/tools/validate-pilot.mjs (no sky computation)',
+  }],
+  ['scripts/verify-developer-guide-browser.mjs', {
+    exprs: [
+      "import { findChromium, STABLE_CHROMIUM_ARGS } from '../tests/visual/browser.mjs';",
+      "import { withPreview } from '../tests/visual/preview-server.mjs';",
+    ],
+    generators: ['tests/visual/browser.mjs', 'tests/visual/preview-server.mjs'],
+    reason: 'uses the SHA-256-pinned Playwright Chromium and preview-server helpers to verify developer guide pages in browser',
   }],
   ['scripts/verify-developer-guide-examples.mjs', {
     exprs: [
+      "import { findChromium } from '../tests/visual/browser.mjs';",
       "import(pathToFileURL(join(scratch, 'contract.mjs')).href)",
       'import(pathToFileURL(hostedRuntime).href)',
     ],
@@ -307,7 +378,8 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'scratch', exact: ["const scratch = await mkdtemp(join(tmpdir(), 'zodiacs-developer-guides-'))"] },
       { name: 'hostedRuntime', exact: ["const hostedRuntime = resolve(root, 'api/_ai/runtime.mjs')"] },
     ],
-    reason: 'loads transpiled API contract fixtures and built AI runtime to verify developer guide snippets',
+    generators: ['tests/visual/browser.mjs'],
+    reason: 'uses the SHA-256-pinned Chromium helper and loads transpiled API contract fixtures and built AI runtime to verify developer guide snippets',
   }],
   ['scripts/verify-developer-guide-python.mjs', {
     exprs: ["import(pathToFileURL(join(scratch, 'contract.mjs')).href)"],
@@ -315,6 +387,11 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'scratch', exact: ["const scratch = await mkdtemp(join(tmpdir(), 'zodiacs-python-guide-'))"] },
     ],
     reason: 'loads transpiled API contract fixtures to verify Python developer guide snippets',
+  }],
+  ['scripts/write-phase1-build-receipt.mjs', {
+    exprs: ["import { phase1TemplateSourceSha256, sha256 } from '../tests/visual/phase1-evidence-contract.mjs';"],
+    generators: ['tests/visual/phase1-evidence-contract.mjs'],
+    reason: 'uses the SHA-256-pinned Phase 1 evidence contract helper to write the build receipt',
   }],
   ['src/ai-tools/readings-panel/views-sky-events.tsx', {
     exprs: ['<svg dangerouslySetInnerHTML={{ __html: markup }}>'],
@@ -1271,6 +1348,8 @@ describe('the engine coherence ledger', () => {
     expect(isScannedRepoRelPath('src/lib/fixtures/positions.ts')).toBe(false);
     expect(isScannedRepoRelPath('src/lib/engine/lite.test.ts')).toBe(false);
     expect(isScannedRepoRelPath('api/_ai/sample.test.ts')).toBe(false);
+    expect(isScannedRepoRelPath('src/pages/sample.md')).toBe(false);
+    expect(isScannedRepoRelPath('src/pages/sample.markdown')).toBe(false);
     expect(stripSpecifierQuery('#ephemeris?v=1')).toBe('#ephemeris');
     expect(stripSpecifierQuery('#ephemeris#frag')).toBe('#ephemeris');
 
@@ -1401,6 +1480,7 @@ describe('the engine coherence ledger', () => {
       { path: 'src/pages/subpath-raw.astro', text: "---\nimport x from '#ephemeris?raw';\n---\n<div>{x}</div>" },
       { path: 'src/pages/out-of-tree-md.astro', text: "---\nimport Doc from '../../docs/LIVING-CHART-SYNC.md';\n---\n<Doc />" },
       { path: 'src/pages/out-of-tree-md-raw.astro', text: "---\nimport raw from '../../docs/LIVING-CHART-SYNC.md?raw';\n---\n<pre>{raw}</pre>" },
+      { path: 'scripts/import-test-helper.mjs', text: "import '../tests/visual/browser.mjs';" },
       { path: 'scripts/import-non-js.mjs', text: "import './moon-distances-de421.py';" },
       { path: 'src/pages/json-ld.astro', text: "---\nconst graph = '{}';\n---\n<script is:inline type=\"application/ld+json\" set:html={graph} />" },
       { path: 'src/pages/json-data.astro', text: "---\nconst data = '{}';\n---\n<script type=\"application/json\" set:html={data} />" },
@@ -1490,6 +1570,7 @@ describe('the engine coherence ledger', () => {
       'scripts/subpath-cjs.cjs',
       'src/pages/subpath-raw.astro',
       'src/pages/out-of-tree-md.astro',
+      'scripts/import-test-helper.mjs',
       'scripts/import-non-js.mjs',
     ]);
     const tmpMdxDir = mkdtempSync(join(tmpdir(), 'zodiacs-mdx-'));
@@ -1542,6 +1623,8 @@ describe('the engine coherence ledger', () => {
       'src/islands/chart3d/turning.ts',
       'src/lib/engine/lite.ts',
       'src/lib/engine/obliquity.ts',
+      'src/lib/engine/transit-scan-core.ts',
+      'src/lib/engine/transit-window-core.ts',
       'src/lib/events/watch.ts',
       'src/lib/occasions/sun-altitude.ts',
       'src/lib/vedic-signs/tropical.ts',
@@ -1554,6 +1637,16 @@ describe('the engine coherence ledger', () => {
       expect(onDisk.has(path), path).toBe(false);
       expect(PYTHON_NON_SITE_WRITERS.has(path), path).toBe(false);
     }
+  });
+
+  it('rejects standalone Markdown routes under src/pages/ whose frontmatter layout would bypass scanning', () => {
+    const markdownRoutes = walk(resolve(root, 'src/pages'), /\.(?:md|markdown)$/iu)
+      .map((path) => relative(root, path))
+      .sort();
+    expect(
+      markdownRoutes,
+      'standalone .md/.markdown routes under src/pages/ are not scanned; use .astro/.mdx or extend scripts/lib/module-references.mjs',
+    ).toEqual([]);
   });
 
   it('accounts for every Python script in the tree and pins reviewed non-site-writer digests', () => {
@@ -1635,12 +1728,17 @@ describe('what the ledger promises between committed files', () => {
 
   it('keeps the DE440 birthday degrees within 0.0061° of birthdays.json, with the same cusp dates and pairs', () => {
     expect(precise.yearRange).toEqual(frozen.yearRange);
-    expect(precise.nowYear).toBe(frozen.nowYear);
+    expect(precise.nowYear).toBeGreaterThanOrEqual(frozen.nowYear);
     expect(Object.keys(precise.days)).toEqual(Object.keys(frozen.days));
     expect(Object.keys(frozen.days)).toHaveLength(366);
     for (const [slug, before] of Object.entries(frozen.days)) {
       const after = precise.days[slug];
-      for (const [name, a, b] of [['lonMin', after.lonMin, before.lonMin], ['lonMax', after.lonMax, before.lonMax], ['now.lon', after.nowLon, before.now.lon]]) {
+      const pairs = [['lonMin', after.lonMin, before.lonMin], ['lonMax', after.lonMax, before.lonMax]];
+      if ((after.nowYear ?? precise.nowYear) === before.now.year) {
+        pairs.push(['now.lon', after.nowLon, before.now.lon]);
+        expect(after.nowMoon, `${slug} nowMoon`).toBe(before.now.moonSign);
+      }
+      for (const [name, a, b] of pairs) {
         expect(Math.abs(wrap180(a - b)), `${slug} ${name}`).toBeLessThanOrEqual(0.0061);
       }
       expect(Boolean(after.cusp), slug).toBe(Boolean(before.cusp));
@@ -1695,7 +1793,11 @@ describe('what the ledger promises between committed files', () => {
         const effectiveNowYear = (m === 2 && d === 29 && !isLeap(nowYear))
           ? [...years].reverse().find((y) => y <= nowYear + 2)
           : nowYear;
-        const nowLon = bodyLongitude('Sun', new Date(Date.UTC(effectiveNowYear, m - 1, d, 12, 0, 0)));
+        expect(day.nowYear ?? nowYear, `${slug} nowYear`).toBe(effectiveNowYear);
+        const nowNoon = new Date(Date.UTC(effectiveNowYear, m - 1, d, 12, 0, 0));
+        const nowLon = bodyLongitude('Sun', nowNoon);
+        const nowMoon = SIGNS[Math.floor(bodyLongitude('Moon', nowNoon) / 30) % 12];
+        expect(day.nowMoon, `${slug} nowMoon`).toBe(nowMoon);
 
         for (const [label, stored, raw] of [['lonMin', day.lonMin, lonMin], ['lonMax', day.lonMax, lonMax], ['nowLon', day.nowLon, nowLon]]) {
           expect(Math.round(stored * 1e6) / 1e6, `${slug} ${label}`).toBe(stored);
