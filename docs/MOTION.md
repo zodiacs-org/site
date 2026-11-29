@@ -105,6 +105,9 @@ same runtime as the three verbs, then holds still.
   figure. A new plate is right only when the page has no figure for that
   data.
 - Never draw a duplicate of a figure the page already has.
+- A general figure takes no birth data. The Saturn return figure marks the
+  ages every return falls near, never the reader's own; the calculator above
+  it gives the reader's dates.
 
 ### Wiring
 
@@ -179,6 +182,7 @@ the fingerprint and needs no new date.
 | Compatibility pair pages, English and translated | The angle between the two signs | `src/components/compat/PairAnglePlate.astro` | New plate | The ring, drawn round once; the other signs light as it passes, then the chord runs from the first sign to the second | The angle's arc along the ring (a ring round the one disc for a same-sign pair) |
 | Full moon calendar and its 2027 page | A year of full Moons by distance | `src/components/sky/FullMoonYearPlate.astro` | New plate | The line through the full Moons, left to right at one speed; each Moon grows in as the line reaches it | The supermoon rings, then the closest and farthest labels |
 | Mercury retrograde | Mercury's year, with its loops | `src/components/sky/MercuryYearPlate.astro` | New plate | The line through the year at one speed in time | The station dots, the date labels, then the shadows |
+| Saturn return | Saturn's laps over a life, under "What the return actually is" | `src/pages/saturn-return/_SaturnLapsPlate.astro` (figures and geometry in `_saturn-laps.ts` beside it, tested by `tests/saturn-return-story.test.ts`) | New figure (the page had none for this) | The life line from birth, one arc per lap of 29.4 years at one speed in time; each return's disc and age arrive as the line reaches them | A ring round the first return |
 | Sign horoscope pages | The sky wheel image | `src/components/HoroscopeWheelStory.astro` (geometry in `src/lib/horoscope-wheel.ts`) | Existing figure, a veil over the published image | The ring, drawn round from the page's sign in zodiac order, uncovering each sign and planet as it passes | The planets the reading draws on |
 | Birthday date pages | The dial under "Where the Sun stands" | `src/components/birthday/BirthdayDial.astro` | Existing figure (it no longer rises) | The ring, drawn round from the top in zodiac order, then the decans, the arc of the noon Sun across the years and the Sun marker | The date's own tick at full strength |
 | Rising sign | The one-day strip of risings | `src/pages/rising-sign/index.astro` | Existing figure | A cursor from midnight to midnight at one pace; each band lights and each pin arrives at its minute | The discs of the longest and shortest bands |
@@ -204,6 +208,44 @@ the fingerprint and needs no new date.
 9. Does it import or change a module a pinned bundle imports? Mirror the
    geometry instead, and test it against the rendered figure.
 10. New inline SVG or new text in `<main>`? Date the page in the sitemap.
+
+### Stories as short vertical clips
+
+Every story above can also be exported as a silent 1080 x 1920 clip at
+30 fps that ends on the brand end card, for posting:
+
+```bash
+npm run dev    # or: npm run build && npm run preview
+node scripts/build-story-clips.mjs --base http://localhost:4321 --out ~/story-clips
+node scripts/build-story-clips.mjs --base http://localhost:4321 --out ~/story-clips sign-guide:leo,virgo compatibility:cancer-pisces birthday:march-21
+```
+
+It has no npm script on purpose: `package.json` is hashed by the Phase 1
+evidence contract (`tests/visual/phase1-evidence-contract.mjs`), and a new
+script line would void the reviewed screenshots. With no story named, it
+renders all twelve sign guides and one sample of
+each other story (`STORIES` in `scripts/build-story-clips.mjs`). Each clip
+runs 7.5 s: half a second of the waiting figure, the story, a hold on the
+finished figure, then the published end card
+(`public/assets/brand/end-card/`). Beside each MP4 it writes a JPEG of the
+last story frame and `clips.json`.
+
+- The figure is the page's own. Chromium opens the page as a phone, keeps
+  the entrance runtime from starting that one story (its mark is never
+  handed to IntersectionObserver), adds `.is-in` to the mark itself, pauses
+  every transition that starts and draws each frame by setting their
+  `currentTime`. Nothing on the site changes for visitors.
+- The caption is the heading (or the first sentence of the caption) the
+  page prints for that figure, read from the rendered page, in EB Garamond;
+  under the figure is the page's address. Words stay out of the top 220 px
+  and the bottom 320 px.
+- It refuses a clip when the caption is missing or has a dash or words a
+  clip never shows, when a word in the figure falls back from its
+  self-hosted face, when an image has not loaded, when the story runs past
+  2.6 s, or when the last frame is not the finished figure.
+- Clips are deliverables, not site files: never commit them. The encodes
+  are not byte-stable across platforms; `scripts/story-clips.test.mjs`
+  checks the timeline, the plan and the caption rules.
 
 ## Files
 
