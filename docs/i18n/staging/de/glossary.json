@@ -548,7 +548,7 @@
     "Reading confidence NN%": "Deutungssicherheit NN %"
   },
   "termNotes": {
-    "Reading confidence NN%": "Proposal; the wording of the label is claim wording and needs Dias's yes. The space before % is a no-break space (U+00A0). The note that explains it (matching src/ai-tools/reading-confidence.ts): \"Die Deutungssicherheit zeigt, wie genau die verwendeten Angaben sind: 40 % nur mit dem Sonnenzeichen, 55 % mit Datum ohne Uhrzeit und Ort zusammen (eine Angabe allein bleibt bei 55 %), 70 % mit Datum, Uhrzeit und Ort zusammen, plus 5 Prozentpunkte bei einem benannten Kontakt unter 1° Orb (höchstens 95 %). Sie ist nicht die Wahrscheinlichkeit, dass etwas eintritt.\"",
+    "Reading confidence NN%": "Proposal; the wording of the label is claim wording and needs Dias's yes. The space before % is a no-break space (U+00A0). The note that explains it (matching src/ai-tools/reading-confidence.ts): \"Die Deutungssicherheit zeigt, welche Angaben für die Deutung vorliegen: 40 % nur mit dem Sonnenzeichen (ohne Datum), 55 % mit Geburtsdatum, wenn Uhrzeit oder Ort fehlt, 70 % mit Datum, Uhrzeit und Ort zusammen, plus 5 Prozentpunkte bei einem benannten Kontakt unter 1° Orb (höchstens 95 %). Sie ist nicht die Wahrscheinlichkeit, dass etwas eintritt.\"",
     "compatibility": "Tool label. For two charts compared in detail, Horoskopvergleich; the search form for sign pairs is \"{a} und {b}\", with the variant \"{a} und {b} liebe\".",
     "horoscope": "Both the chart and the forecast in German. Forecasts are named by period: Tageshoroskop, Wochenhoroskop, Monatshoroskop, Jahreshoroskop."
   },
@@ -1002,14 +1002,16 @@
       "scope": "German sources only (for example src/lib/i18n/ui/de.ts, src/strings/*.de.mjs, src/lib/locale-expansion/*/de.ts, src/locale-pages/de/). The compound patterns would misfire on shared data: src/data/people.json carries \"MarkTwain\", which a case-insensitive markt pattern matches. The existing language-neutral VOCABULARY rules keep running on every file, so \"Token\" is caught everywhere already.",
       "rules": [
         {
-          "rule": "German token, market or crypto vocabulary",
+          "rule": "German token, wallet, market or crypto vocabulary",
           "flags": "iu",
-          "source": "(?<![\\p{L}\\p{N}_])(?:\\p{L}*token\\p{L}*|markt\\p{L}*|märkte\\p{L}*|\\p{L}+(?:markt|märkte)\\p{L}*|krypto(?!gra(?:f|ph))\\p{L}*)(?![\\p{L}\\p{N}_])",
+          "source": "(?<![\\p{L}\\p{N}_])(?:\\p{L}*token\\p{L}*|\\p{L}*wallet\\p{L}*|markt\\p{L}*|märkte\\p{L}*|\\p{L}+(?:markt|märkte)\\p{L}*|krypto(?!gra(?:f|ph))\\p{L}*)(?![\\p{L}\\p{N}_])",
           "mustMatch": [
             "Token",
             "Tokensammlung",
             "Fantokens",
             "Handel mit Fantokens",
+            "Wallet",
+            "Verbinde deine Wallet",
             "Markt",
             "Märkte",
             "Kryptomarkt",

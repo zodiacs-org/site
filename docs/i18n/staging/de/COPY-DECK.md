@@ -144,13 +144,13 @@ comes before any page is written (CHECKLIST.md).
 | Thesis / Archive / Disclosure | These / Archiv / Offenlegung | |
 
 The note that explains the confidence label, proposed with it (matching
-`src/ai-tools/reading-confidence.ts`): "Die Deutungssicherheit zeigt, wie genau
-die verwendeten Angaben sind: 40 % nur mit dem Sonnenzeichen, 55 % mit Datum
-ohne Uhrzeit und Ort zusammen (eine Angabe allein bleibt bei 55 %), 70 % mit
-Datum, Uhrzeit und Ort zusammen, plus 5 Prozentpunkte bei einem benannten
-Kontakt unter 1° Orb (höchstens 95 %). Sie ist nicht die Wahrscheinlichkeit, dass
-etwas eintritt." Numerology and tarot answers carry no label and say
-"Numerologie ist eine eigene Tradition und keine Astrologie." (tarot likewise).
+`src/ai-tools/reading-confidence.ts`): "Die Deutungssicherheit zeigt, welche
+Angaben für die Deutung vorliegen: 40 % nur mit dem Sonnenzeichen (ohne Datum),
+55 % mit Geburtsdatum, wenn Uhrzeit oder Ort fehlt, 70 % mit Datum, Uhrzeit und
+Ort zusammen, plus 5 Prozentpunkte bei einem benannten Kontakt unter 1° Orb
+(höchstens 95 %). Sie ist nicht die Wahrscheinlichkeit, dass etwas eintritt."
+Numerology and tarot answers carry no label and say "Numerologie ist eine eigene
+Tradition und keine Astrologie." (tarot likewise).
 
 ## 5. Dates, times, numbers and degrees
 
@@ -209,8 +209,9 @@ German label and carries one plain, present-tense cue:
   "vorerst" was set aside because it hints that a German version will follow.
 - Catalog keys that carry the cue today: birthday ("Geburtstag (auf
   Englisch)", the compact form, as es, fr, it and pt do), recordViewLink and
-  recordChartLink (the Registry is English-only). If a renderer starts adding
-  the cue itself, drop it from the string so it never appears twice.
+  recordChartLink (the Registry is English-only). At R0, add `' (auf Englisch)'`
+  to `navToolLabelHasEnglishCue()` in `SiteNav.astro` (or drop the suffix from
+  the `birthday` key) so the renderer never appends a second English cue.
 - babyDateLink carries no cue in the catalog: BabyZodiac adds the cue in code
   for ru only, so R0 adds `de` there while the birthday pages stay English.
 - Proposed `ENGLISH_ONLY_COPY` entry for R0:
@@ -319,7 +320,7 @@ German branch, the way Russian has one:
 | --- | --- |
 | readIn + sign | Sonne im Zeichen Löwe |
 | chartRuler, planet, readIn, sign, planetSteering | Horoskopherrscher: Mars im Zeichen Widder - der Planet, der deinen Aszendenten lenkt. |
-| chartSavedBeforeLink, chartSavedLink, chartSavedAfterLink | In deinen Horoskopen gespeichert. Melde dich hier an, wenn du sie auf allen Geräten haben möchtest. |
+| chartSavedBeforeLink, chartSavedLink, chartSavedAfterLink | Auf diesem Gerät in deinen Horoskopen gespeichert. Alle gespeicherten Horoskope findest du hier in deinem Profil. |
 | babySunNearEdge + sign + babySunNearEdgeTail | ... kann die Sonne auch im Zeichen Jungfrau stehen (das Geburtsdatum entscheidet). |
 | babySunSplitA + sign + babySunSplitOr + sign + babySunSplitTail | ... kann sie im Zeichen Löwe oder Jungfrau stehen, je nach Uhrzeit. ... |
 | planets + babyRetroBody | Merkur · Saturn, diese Planeten sind rund um den Geburtstermin rückläufig. ... |
