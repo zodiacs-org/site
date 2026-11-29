@@ -7,7 +7,6 @@
  * (./sidereal) runs in the page's worker. The get_vedic_signs tool runs both
  * halves through ./compute. Pure: no network, storage or logging.
  */
-import { timeBasis } from '@zodiacs/engine/time';
 import { computeChart } from '../engine/full';
 import { computeAngles } from '../engine/houses';
 import { trueObliquity } from '../engine/obliquity';
@@ -62,37 +61,46 @@ function risingPrecisionBracket(
 ): RisingBracket {
   const rawObliquity = trueObliquity(utc);
   const threshold = 90 - Math.abs(place.latitude);
+  const utcMs = utc.getTime();
   const nearPolarBoundary = Math.abs(threshold - rawObliquity) < POLAR_BOUNDARY_BAND_DEG;
+  // UTC leap seconds only occur at UTC midnight; crossing midnight or sitting on the polar-circle band
+  // evaluates sampled instants directly through the chart engine so UT1, obliquity, and polar-angles stay exact
+  // without pulling the server-only @zodiacs/engine/time entry into browser bundles.
+  const crossesUtcMidnight = new Date(utcMs - 60_000).getUTCDate() !== new Date(utcMs + 60_000).getUTCDate();
+  const useEngineDirect = nearPolarBoundary || crossesUtcMidnight;
   let polarCircle = polarAngles;
-  // Keep the sweep's obliquity on the exact same side of 90 - |lat| as the chart engine's polar-angles flag.
+  // Keep the fast-path sweep's obliquity on the exact same side of 90 - |lat| as the chart engine's polar-angles flag.
   const obliquity = polarAngles
     ? Math.max(rawObliquity, threshold + 1e-9)
     : Math.min(rawObliquity, threshold - 1e-9);
-  const utcMs = utc.getTime();
-  const basis0 = timeBasis(utcMs);
-  const mcRad = mc * DEG;
   const epsRad = obliquity * DEG;
-  const ramcDeg = ((Math.atan2(Math.sin(mcRad) * Math.cos(epsRad), Math.cos(mcRad)) * RAD) + 360) % 360;
+  const ramcOfMc = (mcDeg: number) => {
+    const rad = mcDeg * DEG;
+    return ((Math.atan2(Math.sin(rad) * Math.cos(epsRad), Math.cos(rad)) * RAD) + 360) % 360;
+  };
+  const ramcDeg = ramcOfMc(mc);
   const gastHours = ((((ramcDeg - place.longitude) % 360) + 360) % 360) / 15;
-  // Advance sidereal time using the engine's own UT1 time basis at each sampled clock instant so UTC leap seconds
-  // inside the [-1 min, +1 min] window (e.g. 2016-12-31T23:59:60Z) advance the ascendant by the true elapsed UT1.
-  const ut1MinutesAt = (minutes: number) => (timeBasis(utcMs + minutes * 60_000).ut1Days - basis0.ut1Days) * 1440;
-  // Right on the polar-circle band (within 0.001 deg of 90 - obliquity), evaluate each sampled instant through the
-  // chart engine directly so varying true obliquity and mid-window polar-angles crossings match the engine exactly.
-  const ascAt = nearPolarBoundary
-    ? (minutes: number) => {
-        const sample = computeChart({
-          utc: new Date(utcMs + minutes * 60_000),
-          latitude: place.latitude,
-          longitude: place.longitude,
-          houseSystem: 'whole',
-          timeKnown: true,
-        });
-        if (sample.flags.includes('polar-angles')) polarCircle = true;
-        return sample.angles!.asc;
-      }
+  const engineCache = new Map<number, { asc: number; mc: number }>();
+  const chartAt = (minutes: number) => {
+    let cached = engineCache.get(minutes);
+    if (!cached) {
+      const sample = computeChart({
+        utc: new Date(utcMs + minutes * 60_000),
+        latitude: place.latitude,
+        longitude: place.longitude,
+        houseSystem: 'whole',
+        timeKnown: true,
+      });
+      if (sample.flags.includes('polar-angles')) polarCircle = true;
+      cached = { asc: sample.angles!.asc, mc: sample.angles!.mc };
+      engineCache.set(minutes, cached);
+    }
+    return cached;
+  };
+  const ascAt = useEngineDirect
+    ? (minutes: number) => chartAt(minutes).asc
     : (minutes: number) => computeAngles({
-        gastHours: (((gastHours + ut1MinutesAt(minutes) * SIDEREAL_HOURS_PER_MIN) % 24) + 24) % 24,
+        gastHours: (((gastHours + minutes * SIDEREAL_HOURS_PER_MIN) % 24) + 24) % 24,
         latitude: place.latitude,
         longitude: place.longitude,
         obliquity,
@@ -103,11 +111,17 @@ function risingPrecisionBracket(
   const ramcDegPerMin = SIDEREAL_HOURS_PER_MIN * 15;
   const seedTimes: number[] = [...INITIAL_SWEEP_MINUTES];
   for (const targetRamc of [90, 270]) {
-    const targetUt1Min = signedStep(ramcDeg, targetRamc) / ramcDegPerMin;
-    if (targetUt1Min > -1.05 && targetUt1Min < 1.05) {
-      // Adjust the UTC-minute seed once for any leap second between 0 and targetUt1Min.
-      const clamped = Math.max(-1, Math.min(1, targetUt1Min));
-      const tCrit = targetUt1Min - (ut1MinutesAt(clamped) - clamped);
+    const estMin = signedStep(ramcDeg, targetRamc) / ramcDegPerMin;
+    if (estMin > -1.05 && estMin < 1.05) {
+      let tCrit = estMin;
+      if (useEngineDirect) {
+        // Two refinement steps against the engine's actual MC converge to < 1 ms even across a UTC leap second.
+        tCrit = Math.max(-1, Math.min(1, estMin));
+        for (let step = 0; step < 2; step++) {
+          tCrit += signedStep(ramcOfMc(chartAt(tCrit).mc), targetRamc) / ramcDegPerMin;
+          if (tCrit <= -1 || tCrit >= 1) break;
+        }
+      }
       if (tCrit > -1 && tCrit < 1) seedTimes.push(tCrit);
     }
   }

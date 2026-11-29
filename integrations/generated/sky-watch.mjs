@@ -46183,28 +46183,38 @@ var POLAR_BOUNDARY_BAND_DEG = 1e-3;
 function risingPrecisionBracket(utc, mc, place2, polarAngles) {
   const rawObliquity = trueObliquity(utc);
   const threshold = 90 - Math.abs(place2.latitude);
+  const utcMs = utc.getTime();
   const nearPolarBoundary = Math.abs(threshold - rawObliquity) < POLAR_BOUNDARY_BAND_DEG;
+  const crossesUtcMidnight = new Date(utcMs - 6e4).getUTCDate() !== new Date(utcMs + 6e4).getUTCDate();
+  const useEngineDirect = nearPolarBoundary || crossesUtcMidnight;
   let polarCircle = polarAngles;
   const obliquity = polarAngles ? Math.max(rawObliquity, threshold + 1e-9) : Math.min(rawObliquity, threshold - 1e-9);
-  const utcMs = utc.getTime();
-  const basis0 = timeBasis2(utcMs);
-  const mcRad = mc * DEG12;
   const epsRad = obliquity * DEG12;
-  const ramcDeg = (Math.atan2(Math.sin(mcRad) * Math.cos(epsRad), Math.cos(mcRad)) * RAD6 + 360) % 360;
+  const ramcOfMc = (mcDeg) => {
+    const rad = mcDeg * DEG12;
+    return (Math.atan2(Math.sin(rad) * Math.cos(epsRad), Math.cos(rad)) * RAD6 + 360) % 360;
+  };
+  const ramcDeg = ramcOfMc(mc);
   const gastHours2 = ((ramcDeg - place2.longitude) % 360 + 360) % 360 / 15;
-  const ut1MinutesAt = (minutes) => (timeBasis2(utcMs + minutes * 6e4).ut1Days - basis0.ut1Days) * 1440;
-  const ascAt = nearPolarBoundary ? (minutes) => {
-    const sample2 = computeChart3({
-      utc: new Date(utcMs + minutes * 6e4),
-      latitude: place2.latitude,
-      longitude: place2.longitude,
-      houseSystem: "whole",
-      timeKnown: true
-    });
-    if (sample2.flags.includes("polar-angles")) polarCircle = true;
-    return sample2.angles.asc;
-  } : (minutes) => computeAngles2({
-    gastHours: ((gastHours2 + ut1MinutesAt(minutes) * SIDEREAL_HOURS_PER_MIN) % 24 + 24) % 24,
+  const engineCache = /* @__PURE__ */ new Map();
+  const chartAt2 = (minutes) => {
+    let cached = engineCache.get(minutes);
+    if (!cached) {
+      const sample2 = computeChart3({
+        utc: new Date(utcMs + minutes * 6e4),
+        latitude: place2.latitude,
+        longitude: place2.longitude,
+        houseSystem: "whole",
+        timeKnown: true
+      });
+      if (sample2.flags.includes("polar-angles")) polarCircle = true;
+      cached = { asc: sample2.angles.asc, mc: sample2.angles.mc };
+      engineCache.set(minutes, cached);
+    }
+    return cached;
+  };
+  const ascAt = useEngineDirect ? (minutes) => chartAt2(minutes).asc : (minutes) => computeAngles2({
+    gastHours: ((gastHours2 + minutes * SIDEREAL_HOURS_PER_MIN) % 24 + 24) % 24,
     latitude: place2.latitude,
     longitude: place2.longitude,
     obliquity
@@ -46212,10 +46222,16 @@ function risingPrecisionBracket(utc, mc, place2, polarAngles) {
   const ramcDegPerMin = SIDEREAL_HOURS_PER_MIN * 15;
   const seedTimes = [...INITIAL_SWEEP_MINUTES];
   for (const targetRamc of [90, 270]) {
-    const targetUt1Min = signedStep2(ramcDeg, targetRamc) / ramcDegPerMin;
-    if (targetUt1Min > -1.05 && targetUt1Min < 1.05) {
-      const clamped = Math.max(-1, Math.min(1, targetUt1Min));
-      const tCrit = targetUt1Min - (ut1MinutesAt(clamped) - clamped);
+    const estMin = signedStep2(ramcDeg, targetRamc) / ramcDegPerMin;
+    if (estMin > -1.05 && estMin < 1.05) {
+      let tCrit = estMin;
+      if (useEngineDirect) {
+        tCrit = Math.max(-1, Math.min(1, estMin));
+        for (let step = 0; step < 2; step++) {
+          tCrit += signedStep2(ramcOfMc(chartAt2(tCrit).mc), targetRamc) / ramcDegPerMin;
+          if (tCrit <= -1 || tCrit >= 1) break;
+        }
+      }
       if (tCrit > -1 && tCrit < 1) seedTimes.push(tCrit);
     }
   }
