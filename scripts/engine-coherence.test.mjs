@@ -1350,8 +1350,9 @@ describe('the engine coherence ledger', () => {
     expect(isScannedRepoRelPath('src/lib/fixtures/positions.ts')).toBe(false);
     expect(isScannedRepoRelPath('src/lib/engine/lite.test.ts')).toBe(false);
     expect(isScannedRepoRelPath('api/_ai/sample.test.ts')).toBe(false);
-    expect(isScannedRepoRelPath('src/pages/sample.md')).toBe(false);
-    expect(isScannedRepoRelPath('src/pages/sample.markdown')).toBe(false);
+    for (const ext of ['md', 'markdown', 'mdown', 'mkdn', 'mkd', 'mdwn']) {
+      expect(isScannedRepoRelPath(`src/pages/sample.${ext}`), ext).toBe(false);
+    }
     expect(stripSpecifierQuery('#ephemeris?v=1')).toBe('#ephemeris');
     expect(stripSpecifierQuery('#ephemeris#frag')).toBe('#ephemeris');
 
@@ -1625,14 +1626,22 @@ describe('the engine coherence ledger', () => {
     // from docs/engine/coherence-ledger.json. Python site-data writers are checked
     // independently via the exhaustive pythonScripts partition below.
     expect(customNonPython).toEqual([
+      'scripts/build-aura-moon-ingresses.mjs',
+      'scripts/build-ingresses.mjs',
+      'scripts/build-sky.mjs',
+      'scripts/build-sun-ingresses.mjs',
+      'scripts/build-transits.mjs',
+      'scripts/lunation-search.mjs',
       'src/ai-tools/features/chiron.ts',
       'src/islands/chart3d/turning.ts',
+      'src/lib/astrocartography/lines.ts',
       'src/lib/engine/lite.ts',
       'src/lib/engine/obliquity.ts',
       'src/lib/engine/transit-scan-core.ts',
       'src/lib/engine/transit-window-core.ts',
       'src/lib/events/watch.ts',
       'src/lib/occasions/sun-altitude.ts',
+      'src/lib/personal-day/day.ts',
       'src/lib/vedic-signs/tropical.ts',
       'src/lib/wheel/ecliptic3d.ts',
       'src/precision-preview/worker.src.mjs',
@@ -1645,13 +1654,14 @@ describe('the engine coherence ledger', () => {
     }
   });
 
-  it('rejects standalone Markdown routes under src/pages/ whose frontmatter layout would bypass scanning', () => {
-    const markdownRoutes = walk(resolve(root, 'src/pages'), /\.(?:md|markdown)$/iu)
+  it('rejects any unscanned file format under src/pages/ so Astro cannot publish an unscanned route', () => {
+    const unscannedPages = walk(resolve(root, 'src/pages'), /.*/u)
+      .filter((absPath) => !isScannedRepoSource(absPath))
       .map((path) => relative(root, path))
       .sort();
     expect(
-      markdownRoutes,
-      'standalone .md/.markdown routes under src/pages/ are not scanned; use .astro/.mdx or extend scripts/lib/module-references.mjs',
+      unscannedPages,
+      'every file under src/pages/ must use a scanned extension (.astro, .mdx, .js/.ts/.mjs/.cjs/.jsx/.tsx) so Markdown or other route formats cannot bypass scanning',
     ).toEqual([]);
   });
 

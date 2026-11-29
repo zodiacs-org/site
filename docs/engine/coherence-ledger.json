@@ -169,12 +169,74 @@
       ]
     },
     {
+      "path": "scripts/build-aura-moon-ingresses.mjs",
+      "kind": "custom-ephemeris",
+      "reason": "Bisects Moon sign ingresses directly over @zodiacs/engine/internal's bodyLongitude (refineBoundary) to write src/data/aura-moon-ingresses.json rather than calling @zodiacs/engine/crossings.",
+      "tolerance": "Exact UTC sign-boundary timestamps are verified against void-of-course and good-days checks in void-of-course.test.ts and find.test.ts.",
+      "verifiedBy": [
+        "src/lib/engine/void-of-course.test.ts",
+        "src/lib/good-days/find.test.ts"
+      ]
+    },
+    {
+      "path": "scripts/build-ingresses.mjs",
+      "kind": "custom-ephemeris",
+      "reason": "Bisects outer- and inner-planet sign ingresses directly over @zodiacs/engine/internal's bodyLongitude (refine) to write src/data/ingresses.json rather than calling @zodiacs/engine/crossings.",
+      "tolerance": "Ingresses and Neptune boundary instants are verified against public references in neptune-ingress.test.ts and sky-events-references.test.ts.",
+      "verifiedBy": [
+        "src/ai-tools/features/neptune-ingress.test.ts",
+        "tests/sky-events-references.test.ts"
+      ]
+    },
+    {
       "path": "scripts/build-nasa-event-instants.py",
       "kind": "custom-ephemeris",
       "reason": "The times the pages print for the planets' sign ingresses and stations (Mercury to Pluto from 2025-11 to 2031-05, and Jupiter to Pluto over the long horizons of src/data/ingresses.json) and for the monthly catalogs' exact aspects, solved on NASA JPL Horizons tables (DE441) by nine-point Lagrange interpolation and bisection. They are written to src/data/nasa-event-instants.json, which src/lib/nasa-instants.ts reads in place of the engine's instants; the data files, the event pages' ids and the AI tools keep the engine's instants.",
       "tolerance": "498 ingresses, 102 stations and 797 aspects, each to the second, every engine instant within the 2-day match window of its row. In place of the engine they move an ingress by up to 34,562 s, a station by 368 s and an aspect by 23,037 s. The Sun's ingresses stay on the engine, the 101 checked within 43.6 s.",
       "verifiedBy": [
         "src/lib/nasa-instants.test.ts"
+      ]
+    },
+    {
+      "path": "scripts/build-sky.mjs",
+      "kind": "custom-ephemeris",
+      "reason": "Calculates retrograde station windows and direct-crossing shadows for src/data/sky.json using its own +/-0.25-day central-difference derivative (speedAt) and bisection (refine, refineDirectCrossing) over bodyLongitude rather than the engine's +/-0.001-day longitudeSpeed or station solver.",
+      "tolerance": "Lunations match the monthly transit catalogs within 2 s in sky-lunations.test.mjs; station and sky event timings are verified against public references and benchmarks in sky-events-references.test.ts and sky-benchmark.test.ts.",
+      "verifiedBy": [
+        "scripts/sky-lunations.test.mjs",
+        "tests/sky-events-references.test.ts",
+        "tests/benchmarks/sky-benchmark.test.ts"
+      ]
+    },
+    {
+      "path": "scripts/build-sun-ingresses.mjs",
+      "kind": "custom-ephemeris",
+      "reason": "Bisects Sun sign ingresses (22 steps, ~0.02 s) directly over @zodiacs/engine/internal's bodyLongitude (refine) to write src/data/sun-ingresses.json rather than calling @zodiacs/engine/crossings.",
+      "tolerance": "Shared 2026 to 2030 Sun ingresses agree to the minute with birthdays-precise.json in engine-coherence.test.mjs and are verified against public references in sky-events-references.test.ts.",
+      "verifiedBy": [
+        "scripts/engine-coherence.test.mjs",
+        "tests/sky-events-references.test.ts"
+      ]
+    },
+    {
+      "path": "scripts/build-transits.mjs",
+      "kind": "custom-ephemeris",
+      "reason": "Calculates monthly catalog stations using its own +/-0.25-day central-difference derivative (STATION_STEP_DAYS = 0.25) and bisects ingresses, stations, lunations, and aspects directly over bodyLongitude rather than calling the engine's +/-0.001-day longitudeSpeed or station/crossing solvers.",
+      "tolerance": "Determinism, station/ingress/aspect generation, lunation agreement with sky.json within 2 s, and reference timing checks are verified in build-transits.test.mjs, sky-lunations.test.mjs, and sky-events-references.test.ts.",
+      "verifiedBy": [
+        "scripts/build-transits.test.mjs",
+        "scripts/sky-lunations.test.mjs",
+        "tests/sky-events-references.test.ts"
+      ]
+    },
+    {
+      "path": "scripts/lunation-search.mjs",
+      "kind": "custom-ephemeris",
+      "reason": "Shared 20-step bisection solver over apparent Moon minus Sun bodyLongitude for new and full Moon instants used by build-sky.mjs and build-transits.mjs rather than calling the engine's lunation solver.",
+      "tolerance": "Sky and monthly transit lunation agreement within 2 s and monthly catalog determinism are verified in sky-lunations.test.mjs and build-transits.test.mjs.",
+      "verifiedBy": [
+        "scripts/sky-lunations.test.mjs",
+        "scripts/build-transits.test.mjs"
       ]
     },
     {
@@ -193,6 +255,17 @@
       "tolerance": "Interactive diagram only: returns the engine's exact birth baseline at dtMinutes = 0; turning.test.ts verifies linear longitude advance and retrograde wrap, zero-scrub baseline identity, horizon altitude of the scrubbed ascendant, 0.05° sidereal-day closure, monotonic ascendant advance, and Placidus/whole-sign floor updates (no ephemeris bound is claimed away from birth).",
       "verifiedBy": [
         "src/islands/chart3d/turning.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/astrocartography/lines.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Computes MC/IC/ASC/DSC geographic curves, equatorial conversions (eclipticToEquatorial, ramcFromMc), and polyline great-circle distance refinement (distanceToPolylineKm) in-repo because @zodiacs/engine has no astrocartography module.",
+      "tolerance": "Equatorial conversions, horizon/meridian curves, and distance rankings are verified in lines.test.ts, compute.test.ts, and astrocartography.test.ts.",
+      "verifiedBy": [
+        "src/lib/astrocartography/lines.test.ts",
+        "src/islands/astrocartography/compute.test.ts",
+        "src/ai-tools/personal/astrocartography.test.ts"
       ]
     },
     {
@@ -249,6 +322,16 @@
       "tolerance": "Meeus's low-precision Sun, about 0.01° in longitude; within 0.02° of astronomy-engine's altitude across seasons and hemispheres, a few seconds at a crossing.",
       "verifiedBy": [
         "src/lib/occasions/occasions.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/personal-day/day.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Re-solves near-midnight transit contacts with symmetric boundary probes and bisection (refineCrossingTimeNearBoundary, bisectBoundaryRoot) over bodyLongitude before assigning a contact to a local calendar day, so adjacent-day scans agree on which side of midnight a contact lands.",
+      "tolerance": "Symmetric midnight boundary assignment, asymmetric multi-pass crossings straddling midnight, and day-window parity are verified in day.test.ts and personal-day.test.ts.",
+      "verifiedBy": [
+        "src/lib/personal-day/day.test.ts",
+        "src/ai-tools/personal/personal-day.test.ts"
       ]
     },
     {
