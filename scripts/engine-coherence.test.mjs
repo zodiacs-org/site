@@ -298,13 +298,14 @@ function pythonTokensReferToSiteData(tokens, siteNames) {
           if (new RegExp(`\\{[^}]*\\b${name}\\b[^}]*\\}`, 'u').test(t.value)) return true;
         }
       }
-      if (t.value === 'src') {
-        // Look ahead across path-joining syntax (',', '/', 'Path(', '.joinpath(', etc.) for 'data'.
+      if (/(?:^|\/)src$/u.test(normalized)) {
+        // Look ahead across path-joining syntax (',', '/', 'Path(', '.joinpath(', etc.) for 'data' or 'data/...'.
         let sawJoiner = false;
         for (let j = i + 1; j < tokens.length; j += 1) {
           const next = tokens[j];
-          if ((next.kind === 'string' || next.kind === 'fstring') && next.value === 'data') {
-            if (sawJoiner) return true;
+          if (next.kind === 'string' || next.kind === 'fstring') {
+            const nextNorm = next.value.replace(/\\\\/gu, '/').replace(/\\/gu, '/');
+            if (/^data(?:\/|$)/u.test(nextNorm) && sawJoiner) return true;
             break;
           }
           if (next.kind === 'punct' && (next.value === ',' || next.value === '/')) {
@@ -510,8 +511,11 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "<div>import('astronomy-engine')</div>" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "<script>const s = \"require('astronomy-engine')\";</script>" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: '<script src="astronomy-engine"></script>' })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'page.astro', text: '<script type="module" src="astronomy-engine"></script>' })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: '<script is:inline src="astronomy-engine"></script>' })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'page.astro', text: '<Script src="astronomy-engine" />' })).toBe(false);
     expect((await referencesOf({ path: 'page.astro', text: '<script src="@zodiacs/engine"></script>' })).map(({ specifier }) => specifier)).toEqual(['@zodiacs/engine']);
+    expect((await referencesOf({ path: 'page.astro', text: '<script type="module" src="@zodiacs/engine"></script>' })).map(({ specifier }) => specifier)).toEqual([]);
   });
 
   it('keeps the hand-written calculations it names, outside the scanned kinds', async () => {
@@ -577,6 +581,9 @@ describe('the engine coherence ledger', () => {
       ["open(Path(os.path.join('src', 'data', 'example.json')), 'w')", true],
       ["open(Path('src') / 'data' / 'example.json', 'w')", true],
       ["(Path('src') / 'data' / 'example.json').write_text('{}')", true],
+      ["(Path('src') / 'data/report.json').write_text('{}')", true],
+      ["open(Path('src') / 'data/report.json', 'w')", true],
+      ["open(Path('src') / 'data/report.json', 'r')", false],
       ["open(Path('src') / 'data' / 'example.json', 'r')", false],
       ["io.open('src/data/example.json', 'w')", true],
       ["with io.open('src/data/example.json', 'w') as f:\n    f.write('{}')", true],

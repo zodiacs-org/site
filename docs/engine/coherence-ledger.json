@@ -199,7 +199,7 @@
       "path": "src/lib/engine/obliquity.ts",
       "kind": "custom-ephemeris",
       "reason": "Self-contained IAU 2006 mean obliquity plus IAU 2000B 77-term nutation in obliquity (zero imports) used by astrocartography equatorial conversions so the shared browser engine chunk pays no extra bytes.",
-      "tolerance": "Matches @zodiacs/engine's tilt().tobl so derived GAST agrees to 9 decimal places in src/lib/astrocartography/lines.test.ts.",
+      "tolerance": "Checked on 2026-06-21T12:00:00Z in src/lib/astrocartography/lines.test.ts where derived GAST matches @zodiacs/engine's tilt().tobl to 9 decimal places; no site-wide bound across all dates is claimed here.",
       "verifiedBy": [
         "src/lib/astrocartography/lines.test.ts"
       ]
