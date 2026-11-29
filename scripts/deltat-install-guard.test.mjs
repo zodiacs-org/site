@@ -91,6 +91,7 @@ describe('astronomy-engine and the engine\'s clock', () => {
       { path: 'scripts/computed.mjs', source: "await import('astronomy' + '-engine');" },
       { path: 'scripts/commented.mjs', source: "await import /* lazy load */ ('astronomy' + '-engine');" },
       { path: 'scripts/destructure-default.cjs', source: "const { backend = require('astronomy-engine') } = {};" },
+      { path: 'scripts/bound-zero-arg.mjs', source: "import { createRequire } from 'node:module'; const load = createRequire(import.meta.url).bind(null, 'astronomy-engine'); load();" },
       { path: 'src/pages/unquoted.astro', source: '<script src=astronomy&#45;engine></script>' },
       { path: 'scripts/config-method.mjs', source: "const config = { require: (k) => k }; config.require('astronomy-engine');" },
       { path: 'scripts/clean.mjs', source: 'export const ok = true;' },
@@ -100,6 +101,7 @@ describe('astronomy-engine and the engine\'s clock', () => {
       'scripts/computed.mjs',
       'scripts/commented.mjs',
       'scripts/destructure-default.cjs',
+      'scripts/bound-zero-arg.mjs',
       'src/pages/unquoted.astro',
     ]);
   });

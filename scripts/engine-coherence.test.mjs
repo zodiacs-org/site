@@ -284,6 +284,8 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "class C { [require('astronomy-engine').Body.Sun]() {} }" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const o = { [require('astronomy-engine').Body.Sun]() {} };" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const load = module.require.bind(module); load('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { createRequire } from 'node:module'; const load = createRequire(import.meta.url).bind(null, 'astronomy-engine'); load();" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const load = module.require.bind(module, 'astronomy-engine'); load();" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "module.require.call(module, 'astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "require.apply(null, ['astronomy-engine']);" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "let load; function init() { load = require; } init(); load('astronomy-engine');" })).toBe(true);
@@ -314,6 +316,10 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/computed-const.ts', text: "const p = 'astronomy'; await import(`${p}-engine`);" },
       { path: 'src/pages/unquoted-entity.astro', text: '<script src=astronomy&#45;engine></script>' },
       { path: 'src/lib/engine/escaped-lite.ts', text: "import { sunLongitude } from './\\u006cite'; export { sunLongitude };" },
+      { path: 'src/lib/engine/glob-direct.ts', text: "export const mods = import.meta.glob('./lite.ts', { eager: true });" },
+      { path: 'src/lib/engine/glob-wildcard.ts', text: "export const mods = import.meta.glob('./*.ts', { eager: true });" },
+      { path: 'src/lib/engine/glob-excluded.ts', text: "export const mods = import.meta.glob(['./*.ts', '!./lite.ts'], { eager: true });" },
+      { path: 'src/lib/engine/glob-classifier.ts', text: "export const mods = import.meta.glob('./lite.ts', { eager: true, import: 'moonPhaseNameFromAngle' });" },
       { path: 'src/lib/engine/mixed.ts', text: "import 'astronomy-engine'; import { sunLongitude } from './lite'; export { sunLongitude };" },
       { path: 'src/lib/clean.ts', text: 'export const ok = 1;' },
     ]);
@@ -325,6 +331,9 @@ describe('the engine coherence ledger', () => {
       ['src/lib/computed-const.ts', ['astronomy-engine']],
       ['src/pages/unquoted-entity.astro', ['astronomy-engine']],
       ['src/lib/engine/escaped-lite.ts', ['lite-ephemeris']],
+      ['src/lib/engine/glob-direct.ts', ['lite-ephemeris']],
+      ['src/lib/engine/glob-wildcard.ts', ['lite-ephemeris']],
+      ['src/lib/engine/glob-classifier.ts', ['lite-classifier']],
       ['src/lib/engine/mixed.ts', ['astronomy-engine', 'lite-ephemeris']],
     ]);
   });

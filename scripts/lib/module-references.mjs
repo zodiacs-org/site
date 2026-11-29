@@ -12,12 +12,133 @@
  * `import {}` under verbatimModuleSyntax), `module.require(...)`, and
  * `createRequire(...)` loaders are all captured.
  */
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, posix, relative, resolve } from 'node:path';
 import { convertToTSX, transform } from '@astrojs/compiler';
 import { compileSync } from '@mdx-js/mdx';
 import ts from 'typescript';
 
+const REPO_ROOT = resolve(import.meta.dirname, '../..');
+const GLOB_SKIP = new Set(['node_modules', 'dist', '.astro', '.git']);
 const ASTRONOMY_ENGINE_SPECIFIER = /^astronomy-engine(?:\/|$)/u;
 const MDX_FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/u;
+
+const TSCONFIG = existsSync(resolve(REPO_ROOT, 'tsconfig.json'))
+  ? JSON.parse(readFileSync(resolve(REPO_ROOT, 'tsconfig.json'), 'utf8'))
+  : {};
+const TS_BASE_REL = relative(REPO_ROOT, resolve(REPO_ROOT, TSCONFIG.compilerOptions?.baseUrl ?? '.')).replace(/\\/gu, '/');
+const TS_PATH_PREFIXES = Object.entries(TSCONFIG.compilerOptions?.paths ?? {})
+  .filter(([pattern, targets]) => pattern.endsWith('/*') && Array.isArray(targets) && targets[0]?.endsWith('/*'))
+  .map(([pattern, targets]) => [pattern.slice(0, -1), targets[0].slice(0, -1)]);
+
+function globBodyToRegExp(pattern) {
+  let out = '';
+  for (let i = 0; i < pattern.length; i += 1) {
+    const ch = pattern[i];
+    if (ch === '*') {
+      if (pattern[i + 1] === '*') {
+        if (pattern[i + 2] === '/') {
+          out += '(?:.*/)?';
+          i += 2;
+        } else {
+          out += '.*';
+          i += 1;
+        }
+      } else {
+        out += '[^/]*';
+      }
+    } else if (ch === '?') {
+      out += '[^/]';
+    } else if (ch === '{') {
+      const end = pattern.indexOf('}', i + 1);
+      if (end > i) {
+        const alts = pattern.slice(i + 1, end).split(',').map((part) => globBodyToRegExp(part));
+        out += `(?:${alts.join('|')})`;
+        i = end;
+      } else {
+        out += '\\{';
+      }
+    } else if (ch === '[') {
+      const end = pattern.indexOf(']', i + 1);
+      if (end > i) {
+        let cls = pattern.slice(i + 1, end);
+        if (cls.startsWith('!')) cls = `^${cls.slice(1)}`;
+        out += `[${cls}]`;
+        i = end;
+      } else {
+        out += '\\[';
+      }
+    } else if ('.+^$()|\\'.includes(ch)) {
+      out += `\\${ch}`;
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function globPatternToRegExp(pattern) {
+  return new RegExp(`^${globBodyToRegExp(pattern)}$`, 'u');
+}
+
+function normalizeGlobPattern(fromFile, rawPattern) {
+  let pat = rawPattern;
+  for (const [aliasPrefix, targetPrefix] of TS_PATH_PREFIXES) {
+    if (pat.startsWith(aliasPrefix)) {
+      const mapped = targetPrefix + pat.slice(aliasPrefix.length);
+      pat = TS_BASE_REL ? `/${posix.normalize(posix.join(TS_BASE_REL, mapped))}` : `/${posix.normalize(mapped)}`;
+      break;
+    }
+  }
+  if (pat.startsWith('/')) {
+    return posix.normalize(pat).replace(/^\/+/u, '');
+  }
+  const baseDir = dirname(fromFile).replace(/\\/gu, '/');
+  return posix.normalize(baseDir === '.' ? pat : posix.join(baseDir, pat)).replace(/^\.\//u, '');
+}
+
+function walkGlobBase(absDir, relPrefix, out) {
+  if (!existsSync(absDir)) return;
+  for (const entry of readdirSync(absDir, { withFileTypes: true })) {
+    if (GLOB_SKIP.has(entry.name)) continue;
+    const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+    const abs = join(absDir, entry.name);
+    if (entry.isDirectory()) walkGlobBase(abs, rel, out);
+    else out.push(rel);
+  }
+}
+
+function expandViteGlobPatterns(fromFile, rawPatterns) {
+  const positives = [];
+  const negatives = [];
+  for (const raw of rawPatterns) {
+    if (!raw) continue;
+    if (raw.startsWith('!')) negatives.push(normalizeGlobPattern(fromFile, raw.slice(1)));
+    else positives.push({ raw, normalized: normalizeGlobPattern(fromFile, raw) });
+  }
+  const negRes = negatives.map(globPatternToRegExp);
+  const matched = new Set();
+  for (const { raw, normalized } of positives) {
+    if (!/[*?{[]/u.test(normalized)) {
+      if (!negRes.some((re) => re.test(normalized))) matched.add(raw);
+      continue;
+    }
+    const wildcardIdx = normalized.search(/[*?{[]/u);
+    const slashBefore = normalized.lastIndexOf('/', wildcardIdx);
+    const staticDir = slashBefore >= 0 ? normalized.slice(0, slashBefore) : '';
+    const absBase = resolve(REPO_ROOT, staticDir);
+    if (absBase !== REPO_ROOT && !absBase.startsWith(`${REPO_ROOT}/`)) continue;
+    const candidates = [];
+    walkGlobBase(absBase, staticDir, candidates);
+    const posRe = globPatternToRegExp(normalized);
+    for (const candidate of candidates) {
+      if (posRe.test(candidate) && !negRes.some((re) => re.test(candidate))) {
+        matched.add(`/${candidate}`);
+      }
+    }
+  }
+  return [...matched];
+}
 
 /** The TypeScript/JS code to parse for a file: TSX from @astrojs/compiler for .astro, JSX from @mdx-js/mdx for .mdx, or the raw source. */
 export async function codeOf(path, text) {
@@ -247,14 +368,42 @@ export async function referencesOf({ path, text }) {
     if (ts.isCallExpression(inner)) {
       const calleeProp = propertyAccessInfo(inner.expression);
       if (calleeProp?.name === 'bind') {
-        return classifyExpr(calleeProp.receiver, scope);
+        const baseKinds = classifyExpr(calleeProp.receiver, scope);
+        if (inner.arguments.length >= 2) {
+          const boundSpecs = stringSpecifiersOf(inner.arguments[1], scope);
+          if (boundSpecs.length > 0) {
+            const out = new Set();
+            for (const k of baseKinds) {
+              if (k === 'require') {
+                for (const spec of boundSpecs) out.add(`boundRequire:${spec}`);
+              } else if (k === 'getBuiltinModule') {
+                for (const spec of boundSpecs) out.add(`boundBuiltin:${spec}`);
+              } else {
+                out.add(k);
+              }
+            }
+            return out.size > 0 ? out : new Set(['other']);
+          }
+        }
+        return baseKinds;
       }
       const { callee, arg } = callTargetAndFirstArg(inner);
+      const calleeKinds = classifyExpr(callee, scope);
       const out = new Set();
       const specs = arg ? stringSpecifiersOf(arg, scope) : [];
-      if (isCreateRequireCallee(callee, scope)) out.add('require');
-      const isBuiltinLoader = isRequireCall(callee, scope)
-        || classifyExpr(callee, scope).has('getBuiltinModule');
+      if (calleeKinds.has('createRequire')) out.add('require');
+      for (const k of calleeKinds) {
+        if (k.startsWith('boundRequire:')) {
+          const spec = k.slice('boundRequire:'.length);
+          if (isNodeModuleSpecifier(spec)) out.add('nodeModule');
+          if (isNodeProcessSpecifier(spec)) out.add('processObject');
+        } else if (k.startsWith('boundBuiltin:')) {
+          const spec = k.slice('boundBuiltin:'.length);
+          if (isNodeModuleSpecifier(spec)) out.add('nodeModule');
+          if (isNodeProcessSpecifier(spec)) out.add('processObject');
+        }
+      }
+      const isBuiltinLoader = isRequireCall(callee, scope) || calleeKinds.has('getBuiltinModule');
       if (isBuiltinLoader) {
         if (specs.some(isNodeModuleSpecifier)) out.add('nodeModule');
         if (specs.some(isNodeProcessSpecifier)) out.add('processObject');
@@ -384,12 +533,58 @@ export async function referencesOf({ path, text }) {
     }
   };
 
+  const isImportMetaGlob = (expr) => {
+    const prop = propertyAccessInfo(expr);
+    if (!prop || prop.name !== 'glob') return false;
+    const recv = unwrapExpr(prop.receiver);
+    return Boolean(recv && ts.isMetaProperty(recv) && recv.keywordToken === ts.SyntaxKind.ImportKeyword && recv.name.text === 'meta');
+  };
+  const viteGlobOptions = (argNode, scope) => {
+    const inner = argNode ? unwrapExpr(argNode) : null;
+    if (!inner || !ts.isObjectLiteralExpression(inner)) return { rawOnly: false, names: null };
+    let rawOnly = false;
+    let names = null;
+    for (const prop of inner.properties) {
+      if (!ts.isPropertyAssignment(prop)) continue;
+      const key = propNameText(prop.name);
+      const vals = stringSpecifiersOf(prop.initializer, scope);
+      if (key === 'as' && vals.length > 0 && vals.every((v) => v === 'raw' || v === 'url')) rawOnly = true;
+      if (key === 'query' && vals.length > 0 && vals.every((v) => v === '?raw' || v === '?url')) rawOnly = true;
+      if (key === 'import' && vals.length > 0 && !vals.includes('*')) names = vals;
+    }
+    return { rawOnly, names };
+  };
+
   const found = [];
   const deferredFunctions = [];
   const callChecks = [];
   const recordedCalls = new Set();
   const recordCallIfRequire = (callNode, scope) => {
+    if (isImportMetaGlob(callNode.expression) && callNode.arguments.length > 0) {
+      const opts = viteGlobOptions(callNode.arguments[1], scope);
+      if (opts.rawOnly) return;
+      const arg0 = unwrapExpr(callNode.arguments[0]);
+      const rawPatterns = arg0 && ts.isArrayLiteralExpression(arg0)
+        ? arg0.elements.flatMap((el) => stringSpecifiersOf(el, scope))
+        : stringSpecifiersOf(callNode.arguments[0], scope);
+      for (const specifier of expandViteGlobPatterns(path, rawPatterns)) {
+        const key = `${callNode.pos}:glob:${specifier}`;
+        if (recordedCalls.has(key)) continue;
+        recordedCalls.add(key);
+        found.push({ specifier, typeOnly: false, names: opts.names });
+      }
+      return;
+    }
     const { callee, arg } = callTargetAndFirstArg(callNode);
+    const calleeKinds = classifyExpr(callee, scope);
+    for (const k of calleeKinds) {
+      if (!k.startsWith('boundRequire:')) continue;
+      const specifier = k.slice('boundRequire:'.length);
+      const key = `${callNode.pos}:${specifier}`;
+      if (recordedCalls.has(key)) continue;
+      recordedCalls.add(key);
+      found.push({ specifier, typeOnly: false, names: null });
+    }
     if (!arg || !isRequireCall(callee, scope)) return;
     for (const specifier of stringSpecifiersOf(arg, scope)) {
       const key = `${callNode.pos}:${specifier}`;
@@ -655,7 +850,13 @@ export async function referencesOf({ path, text }) {
 }
 
 const SCRIPT_SRC_WITH_ENTITY = /<script\b[^>]*\bsrc\b[^>]*&/iu;
-const DYNAMIC_LOADER_CALL = /\bimport(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*)*\((?!\s*['"][^'"\\+`$\n]*['"]\s*\))|\bcreateRequire\b|\bgetBuiltinModule\b|\brequire\b(?!\s*\(\s*['"][^'"\\+`$\n]*['"]\s*\))/u;
+const JS_WS = '(?:\\s|\\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\n]*)*';
+const DYNAMIC_LOADER_CALL = new RegExp(
+  `\\bimport${JS_WS}\\((?!\\s*['"][^'"\\\\+$\`\\n]*['"]\\s*\\))`
+  + `|\\bimport${JS_WS}\\.${JS_WS}meta${JS_WS}(?:\\.${JS_WS}glob\\b|\\[${JS_WS}['"]glob['"]${JS_WS}\\])`
+  + `|\\bcreateRequire\\b|\\bgetBuiltinModule\\b|\\brequire\\b(?!\\s*\\(\\s*['"][^'"\\\\+$\`\\n]*['"]\\s*\\))`,
+  'u',
+);
 const JS_ESCAPE = /\\(?:\r\n|[\r\n\u2028\u2029]|u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|([0-3]?[0-7]{1,2})|([^0-7uxnrtbfv\r\n\u2028\u2029]))/gu;
 
 function decodeEscapesForScan(text) {
