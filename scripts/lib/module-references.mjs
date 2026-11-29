@@ -48,7 +48,12 @@ export async function referencesOf({ path, text }) {
   const code = await codeOf(path, text);
   const source = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true, scriptKind(path));
 
-  const createScope = (parent, isFunction = false) => ({ parent, isFunction, bindings: new Map() });
+  const createScope = (parent, isFunction = false) => ({
+    parent,
+    isFunction,
+    bindings: new Map(),
+    stringBindings: new Map(),
+  });
   const varScopeOf = (scope) => {
     let cur = scope;
     while (cur.parent && !cur.isFunction) cur = cur.parent;
@@ -62,24 +67,38 @@ export async function referencesOf({ path, text }) {
     }
     return null;
   };
-  const setDeclared = (scope, name, kinds) => {
-    scope.bindings.set(name, new Set(kinds));
+  const lookupStrings = (scope, name) => {
+    let cur = scope;
+    while (cur) {
+      if (cur.stringBindings.has(name)) return cur.stringBindings.get(name);
+      cur = cur.parent;
+    }
+    return null;
   };
-  const assignKinds = (scope, name, kinds, conditional) => {
+  const setDeclared = (scope, name, kinds, strings = []) => {
+    scope.bindings.set(name, new Set(kinds));
+    scope.stringBindings.set(name, new Set(strings));
+  };
+  const assignKinds = (scope, name, kinds, conditional, strings = []) => {
     let cur = scope;
     while (cur) {
       if (cur.bindings.has(name)) {
         if (conditional || cur !== scope) {
           const existing = cur.bindings.get(name);
           for (const k of kinds) existing.add(k);
+          const existingStrings = cur.stringBindings.get(name) ?? new Set();
+          for (const s of strings) existingStrings.add(s);
+          cur.stringBindings.set(name, existingStrings);
         } else {
           cur.bindings.set(name, new Set(kinds));
+          cur.stringBindings.set(name, new Set(strings));
         }
         return;
       }
       cur = cur.parent;
     }
     scope.bindings.set(name, new Set(kinds));
+    scope.stringBindings.set(name, new Set(strings));
   };
 
   const unwrapExpr = (expr) => {
@@ -113,21 +132,46 @@ export async function referencesOf({ path, text }) {
     for (const s of sets) for (const k of s) out.add(k);
     return out.size > 0 ? out : new Set(['other']);
   };
-  const stringSpecifiersOf = (expr) => {
+  const combineStringParts = (left, right) => {
+    if (left.length === 0 || right.length === 0) return [];
+    const out = [];
+    for (const a of left) {
+      for (const b of right) {
+        out.push(a + b);
+        if (out.length >= 16) return out;
+      }
+    }
+    return out;
+  };
+  const stringSpecifiersOf = (expr, scope) => {
     const inner = unwrapExpr(expr);
     if (!inner) return [];
     if (ts.isStringLiteralLike(inner)) return [inner.text];
+    if (ts.isIdentifier(inner)) return [...(lookupStrings(scope, inner.text) ?? [])];
+    if (ts.isTemplateExpression(inner)) {
+      let acc = [inner.head.text];
+      for (const span of inner.templateSpans) {
+        const values = stringSpecifiersOf(span.expression, scope);
+        acc = combineStringParts(acc, values);
+        if (acc.length === 0) return [];
+        if (span.literal.text) acc = combineStringParts(acc, [span.literal.text]);
+      }
+      return acc;
+    }
     if (ts.isConditionalExpression(inner)) {
-      return [...stringSpecifiersOf(inner.whenTrue), ...stringSpecifiersOf(inner.whenFalse)];
+      return [...new Set([...stringSpecifiersOf(inner.whenTrue, scope), ...stringSpecifiersOf(inner.whenFalse, scope)])];
     }
     if (ts.isBinaryExpression(inner)) {
       const op = inner.operatorToken.kind;
       if (op === ts.SyntaxKind.CommaToken || op === ts.SyntaxKind.EqualsToken) {
-        return stringSpecifiersOf(inner.right);
+        return stringSpecifiersOf(inner.right, scope);
+      }
+      if (op === ts.SyntaxKind.PlusToken) {
+        return combineStringParts(stringSpecifiersOf(inner.left, scope), stringSpecifiersOf(inner.right, scope));
       }
       if (op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.AmpersandAmpersandToken
         || op === ts.SyntaxKind.QuestionQuestionToken) {
-        return [...stringSpecifiersOf(inner.left), ...stringSpecifiersOf(inner.right)];
+        return [...new Set([...stringSpecifiersOf(inner.left, scope), ...stringSpecifiersOf(inner.right, scope)])];
       }
     }
     return [];
@@ -163,7 +207,7 @@ export async function referencesOf({ path, text }) {
     }
     if (ts.isCallExpression(inner)) {
       const out = new Set();
-      const specs = inner.arguments.length > 0 ? stringSpecifiersOf(inner.arguments[0]) : [];
+      const specs = inner.arguments.length > 0 ? stringSpecifiersOf(inner.arguments[0], scope) : [];
       if (isCreateRequireCallee(inner.expression, scope)) out.add('require');
       if (specs.some(isNodeModuleSpecifier)) {
         if (isRequireCall(inner.expression, scope)) out.add('nodeModule');
@@ -243,6 +287,7 @@ export async function referencesOf({ path, text }) {
   };
 
   const found = [];
+  const deferredFunctions = [];
 
   const registerHoisted = (stmt, scope) => {
     if (ts.isImportDeclaration(stmt) && stmt.moduleSpecifier && ts.isStringLiteralLike(stmt.moduleSpecifier)) {
@@ -279,7 +324,12 @@ export async function referencesOf({ path, text }) {
     for (const param of node.parameters) {
       if (param.initializer) visit(param.initializer, fnScope, false);
       if (ts.isIdentifier(param.name)) {
-        setDeclared(fnScope, param.name.text, param.initializer ? classifyExpr(param.initializer, fnScope) : ['other']);
+        setDeclared(
+          fnScope,
+          param.name.text,
+          param.initializer ? classifyExpr(param.initializer, fnScope) : ['other'],
+          param.initializer ? stringSpecifiersOf(param.initializer, fnScope) : [],
+        );
       } else {
         bindPatternOther(param.name, fnScope);
       }
@@ -292,12 +342,10 @@ export async function referencesOf({ path, text }) {
 
   const visitStatements = (statements, scope, conditional) => {
     for (const stmt of statements) registerHoisted(stmt, scope);
-    const deferredFunctions = [];
     for (const stmt of statements) {
-      if (ts.isFunctionDeclaration(stmt)) deferredFunctions.push(stmt);
+      if (ts.isFunctionDeclaration(stmt)) deferredFunctions.push({ node: stmt, scope });
       else visit(stmt, scope, conditional);
     }
-    for (const fn of deferredFunctions) visitFunctionLike(fn, scope);
   };
 
   const visit = (node, scope, conditional = false) => {
@@ -339,7 +387,12 @@ export async function referencesOf({ path, text }) {
       visitStatements(node.statements, createScope(scope, false), conditional);
       return;
     }
-    if (ts.isCaseClause(node) || ts.isDefaultClause(node)) {
+    if (ts.isCaseClause(node)) {
+      visit(node.expression, scope, true);
+      visitStatements(node.statements, scope, true);
+      return;
+    }
+    if (ts.isDefaultClause(node)) {
       visitStatements(node.statements, scope, true);
       return;
     }
@@ -388,7 +441,7 @@ export async function referencesOf({ path, text }) {
     if (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node)
       || ts.isMethodDeclaration(node) || ts.isConstructorDeclaration(node)
       || ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node)) {
-      visitFunctionLike(node, scope);
+      deferredFunctions.push({ node, scope });
       return;
     }
     if (ts.isVariableDeclarationList(node)) {
@@ -397,11 +450,12 @@ export async function referencesOf({ path, text }) {
       for (const decl of node.declarations) {
         if (decl.initializer) visit(decl.initializer, scope, conditional);
         const initKinds = decl.initializer ? classifyExpr(decl.initializer, scope) : new Set(['other']);
+        const initStrings = decl.initializer ? stringSpecifiersOf(decl.initializer, scope) : [];
         if (ts.isIdentifier(decl.name)) {
           if (!isBlockScoped && conditional && targetScope.bindings.has(decl.name.text)) {
-            assignKinds(targetScope, decl.name.text, initKinds, true);
+            assignKinds(targetScope, decl.name.text, initKinds, true, initStrings);
           } else {
-            setDeclared(targetScope, decl.name.text, initKinds);
+            setDeclared(targetScope, decl.name.text, initKinds, initStrings);
           }
         } else {
           bindDestructured(decl.name, targetScope, initKinds, false, conditional);
@@ -416,9 +470,10 @@ export async function referencesOf({ path, text }) {
         const isCondAssign = conditional || op !== ts.SyntaxKind.EqualsToken;
         visit(node.right, scope, isCondAssign);
         const rhsKinds = classifyExpr(node.right, scope);
+        const rhsStrings = stringSpecifiersOf(node.right, scope);
         const lhs = unwrapExpr(node.left);
         if (lhs && ts.isIdentifier(lhs)) {
-          assignKinds(scope, lhs.text, rhsKinds, isCondAssign);
+          assignKinds(scope, lhs.text, rhsKinds, isCondAssign, rhsStrings);
         } else if (lhs && (ts.isObjectLiteralExpression(lhs) || ts.isArrayLiteralExpression(lhs))) {
           bindDestructured(lhs, scope, rhsKinds, true, isCondAssign);
         } else {
@@ -435,7 +490,7 @@ export async function referencesOf({ path, text }) {
     }
     if (ts.isCallExpression(node)) {
       if (node.arguments.length > 0 && isRequireCall(node.expression, scope)) {
-        for (const specifier of stringSpecifiersOf(node.arguments[0])) {
+        for (const specifier of stringSpecifiersOf(node.arguments[0], scope)) {
           found.push({ specifier, typeOnly: false, names: null });
         }
       }
@@ -447,6 +502,10 @@ export async function referencesOf({ path, text }) {
   setDeclared(rootScope, 'require', ['require']);
   setDeclared(rootScope, 'module', ['moduleObject']);
   visitStatements(source.statements, rootScope, false);
+  while (deferredFunctions.length > 0) {
+    const { node, scope } = deferredFunctions.shift();
+    visitFunctionLike(node, scope);
+  }
 
   if (path.endsWith('.astro') && /<script\b/iu.test(text)) {
     const transformed = await transform(text, { filename: path });
