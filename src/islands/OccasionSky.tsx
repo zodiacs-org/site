@@ -140,20 +140,21 @@ export default function OccasionSky() {
         setShown(null);
         setNotice('');
         setNames('');
-        setCity(null);
         if (linked.partial) {
           setOccasion(linked.partial.occasion);
           setDate(linked.partial.date);
           setTime(linked.partial.time);
+          setCity(linked.partial.city);
         } else {
           setDate('');
           setTime('');
+          setCity(null);
         }
         setError(
           linked.invalidTime
             ? 'The time must be HH:MM.'
             : linked.unsupportedZone
-              ? 'That link uses a time zone this browser does not support. Enter the place again to make the card.'
+              ? 'That link uses a time zone this page cannot open. Enter the place again to make the card.'
               : 'Add the place too: a time only makes sense with its time zone.',
         );
         return;

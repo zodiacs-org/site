@@ -69,14 +69,14 @@ export interface OccasionLinkRead {
   hidden: boolean;
   /** The link carried occasion parameters but lacked a valid date or unambiguous occasion. */
   invalid?: boolean;
-  /** The link carried a plausible IANA time zone that this browser does not recognize. */
+  /** The link carried a plausible IANA or fixed-offset time zone that this page cannot open. */
   unsupportedZone?: boolean;
   /** The link carried a non-empty time that is not valid HH:MM. */
   invalidTime?: boolean;
   /** The link carried a valid clock time without a usable place and time zone. */
   needsPlace?: boolean;
-  /** Validated non-birth event fields preserved for recovery when a place or time zone is needed. */
-  partial?: { occasion: OccasionKind; date: string; time: string };
+  /** Validated non-birth event fields preserved for recovery when a time, place or time zone needs fixing. */
+  partial?: { occasion: OccasionKind; date: string; time: string; city: City | null };
   /** The address to show instead, or null to leave the address bar as it is. */
   replaceWith: string | null;
 }
@@ -120,14 +120,17 @@ function linkTime(value: string | null): string {
   return value !== null && /^([01]\d|2[0-3]):[0-5]\d$/u.test(value) ? value : '';
 }
 
-/** Whether a raw `tz` parameter looks like a safe time-zone token (including single-component aliases like Japan or CET). */
+/** Whether a raw `tz` parameter matches the IANA zone token shape accepted by saved occasion links (./saved-path.ts). */
 function hasZoneTokenShape(value: string | null): value is string {
-  return value !== null && /^[A-Za-z][A-Za-z0-9_+\-/]*$/u.test(value);
+  return value !== null && /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+){0,2}$/u.test(value);
 }
 
-/** Whether a raw `tz` parameter has the Area/Location shape of an IANA zone identifier. */
-function isPlausibleIanaZone(value: string | null): value is string {
-  return value !== null && /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+$/u.test(value);
+/** Whether a raw `tz` parameter looks like an Area/Location IANA zone or a fixed UTC offset (e.g. +05:30). */
+function isPlausibleTimeZone(value: string | null): value is string {
+  return value !== null && (
+    /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+$/u.test(value)
+    || /^[+-](?:[01]\d|2[0-3]):?[0-5]\d$/u.test(value)
+  );
 }
 
 /** Whether `Intl` on this runtime supports a time zone identifier or alias. */
@@ -144,8 +147,8 @@ function supportsTimeZone(value: string): boolean {
  * The card an occasion page's address asks for, and the address to show instead. A place from a link has no name,
  * so it is labelled with its coordinates ("43.77° N, 11.26° E"). Invalid date, time or time zone fields are dropped
  * before writing any replacement fragment so arbitrary text or birth details are never carried forward; a plausible
- * Area/Location IANA zone that this runtime does not know is reported as unsupported rather than silently calculated
- * at noon UTC.
+ * IANA zone that this runtime does not know, or a fixed-offset zone that saved occasion links do not accept, is
+ * reported as unsupported rather than silently calculated at noon UTC.
  */
 export function readOccasionLink(where: PageAddress): OccasionLinkRead {
   const params = fragmentParams(where.hash);
@@ -167,20 +170,20 @@ export function readOccasionLink(where: PageAddress): OccasionLinkRead {
   const lon = linkCoordinate(params.get('lon'), 180);
   const rawTime = params.get('t');
   const time = linkTime(rawTime);
-  if (rawTime !== null && rawTime.trim() !== '' && !time) {
-    const partial = BIRTH_OCCASIONS.has(occasion) ? undefined : { occasion, date, time: '' };
-    return { card: null, hidden: false, invalidTime: true, ...(partial ? { partial } : {}), replaceWith: page };
-  }
   const supportedTz = hasZoneTokenShape(rawTz) && supportsTimeZone(rawTz) ? rawTz : null;
-  if (!supportedTz && isPlausibleIanaZone(rawTz)) {
-    const partial = BIRTH_OCCASIONS.has(occasion) ? undefined : { occasion, date, time };
-    return { card: null, hidden: false, unsupportedZone: true, ...(partial ? { partial } : {}), replaceWith: page };
-  }
   const city: City | null = supportedTz && lat !== null && lon !== null
     ? { name: coordinateText(lat, lon), admin1: '', country: '', lat, lon, tz: supportedTz, pop: 0 }
     : null;
+  if (rawTime !== null && rawTime.trim() !== '' && !time) {
+    const partial = BIRTH_OCCASIONS.has(occasion) ? undefined : { occasion, date, time: '', city };
+    return { card: null, hidden: false, invalidTime: true, ...(partial ? { partial } : {}), replaceWith: page };
+  }
+  if (!supportedTz && isPlausibleTimeZone(rawTz)) {
+    const partial = BIRTH_OCCASIONS.has(occasion) ? undefined : { occasion, date, time, city: null };
+    return { card: null, hidden: false, unsupportedZone: true, ...(partial ? { partial } : {}), replaceWith: page };
+  }
   if (time && !city) {
-    const partial = BIRTH_OCCASIONS.has(occasion) ? undefined : { occasion, date, time };
+    const partial = BIRTH_OCCASIONS.has(occasion) ? undefined : { occasion, date, time, city: null };
     return { card: null, hidden: false, needsPlace: true, ...(partial ? { partial } : {}), replaceWith: page };
   }
   const card: LinkedOccasion = { occasion, date, time, city };
