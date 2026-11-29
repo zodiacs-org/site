@@ -87,8 +87,8 @@ const pythonScripts = ROOTS.flatMap((top) => walk(resolve(root, top), PYTHON))
   .map((path) => ({ path, text: read(path) }));
 
 // A path under src/data/ in Python: 'src/data/...', os.path.join / pathlib's
-// 'src', 'data' or 'src' / 'data', or Path('src').joinpath('data').
-const SITE_DATA_PATH = /['"]src\/data(?:\/|['"])|['"]src['"]\s*(?:[,/]\s*|\)\s*\.joinpath\(\s*)['"]data['"]/u;
+// 'src', 'data', 'src' / 'data', Path('src') / 'data', or Path('src').joinpath('data').
+const SITE_DATA_PATH = /['"]src\/data(?:\/|['"])|['"]src['"]\s*(?:,|\)?\s*\/|\)\s*\.joinpath\()\s*(?:[A-Za-z_][\w.]*\(\s*)?['"]data['"]/u;
 
 /** Split Python source into single-line logical statements, stripping comments and triple-quoted blocks. */
 function pythonLogicalStatements(text) {
@@ -395,6 +395,8 @@ describe('the engine coherence ledger', () => {
     expect(importsAstronomyEngine({ path: 'types.ts', text: "import type { AstroTime } from 'astronomy-engine';" })).toBe(false);
     expect(importsAstronomyEngine({ path: 'types.ts', text: "export type T = import('astronomy-engine').AstroTime;" })).toBe(false);
     expect(importsAstronomyEngine({ path: 'run.ts', text: "import { type AstroTime, MakeTime } from 'astronomy-engine';" })).toBe(true);
+    expect(importsAstronomyEngine({ path: 'run.cts', text: "import Astronomy = require('astronomy-engine');" })).toBe(true);
+    expect(importsAstronomyEngine({ path: 'types.cts', text: "import type Astronomy = require('astronomy-engine');" })).toBe(false);
     expect(importsAstronomyEngine({ path: 'run.mjs', text: "const ae = require('astronomy-engine');" })).toBe(true);
     expect(importsAstronomyEngine({ path: 'run.mjs', text: "const ae = await import('astronomy-engine');" })).toBe(true);
   });
@@ -459,6 +461,9 @@ describe('the engine coherence ledger', () => {
       "open(OUT, encoding='utf-8', mode='w')",
     ].join('\n'))).toBe(true);
     expect(pythonWritesSiteData("open(Path(os.path.join('src', 'data', 'example.json')), 'w')")).toBe(true);
+    expect(pythonWritesSiteData("open(Path('src') / 'data' / 'example.json', 'w')")).toBe(true);
+    expect(pythonWritesSiteData("(Path('src') / 'data' / 'example.json').write_text('{}')")).toBe(true);
+    expect(pythonWritesSiteData("open(Path('src') / 'data' / 'example.json', 'r')")).toBe(false);
     expect(pythonWritesSiteData("io.open('src/data/example.json', 'w')")).toBe(true);
     expect(pythonWritesSiteData("codecs.open('src/data/example.json', mode='w')")).toBe(true);
     expect(pythonWritesSiteData("open(mode='w', file='src/data/example.json')")).toBe(true);
