@@ -1332,6 +1332,8 @@ describe('the engine coherence ledger', () => {
     expect((await referencesOf({ path: 'page.astro', text: '<script type="module" src="@zodiacs/engine"></script>' })).map(({ specifier }) => specifier)).toEqual([]);
     expect((await referencesOf({ path: 'post.mdx', text: "---\ntitle: t\n---\nimport { x } from '@zodiacs/engine/internal';\n\nHello {x}." })).map(({ specifier }) => specifier)).toEqual(['@zodiacs/engine/internal']);
     expect(await importsAstronomyEngine({ path: 'post.mdx', text: "---\ntitle: t\n---\nHello {(await import('astronomy-engine')).MakeTime(new Date()).ut}." })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'post.mdx', text: "---\n---\nimport 'astronomy-engine';\n\n---\n\nBody" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'post.mdx', text: "---\nlayout: 'astronomy-engine'\n---\nBody" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'post.mdx', text: "---\ntitle: t\n---\nMentioning `astronomy-engine` in prose.\n\n```js\nimport 'astronomy-engine';\n```\n" })).toBe(false);
     expect(resolvedFrom('src/pages/test.ts', 'src/lib/engine/lite')).toBe('src/lib/engine/lite');
     expect(resolvedFrom('src/pages/test.ts', '~/lib/engine/lite')).toBe('src/lib/engine/lite');
@@ -1472,6 +1474,8 @@ describe('the engine coherence ledger', () => {
       { path: 'src/islands/spread-danger-inline.tsx', text: 'export const C = ({ html }: { html: string }) => <div {...{ dangerouslySetInnerHTML: { __html: html } }} />;' },
       { path: 'src/islands/spread-danger-var.tsx', text: 'export const C = (props: Record<string, unknown>) => <div {...props} />;' },
       { path: 'src/content/mdx-spread-danger.mdx', text: '---\ntitle: t\n---\nexport const p = getProps();\n\n<div {...p} />' },
+      { path: 'src/pages/mdx-layout-out-of-tree.mdx', text: "---\nlayout: '../../examples/precision-alpha/src/browser.mjs'\n---\nHello" },
+      { path: 'src/pages/mdx-toml-layout-out-of-tree.mdx', text: '+++\nlayout = "../../examples/precision-alpha/src/browser.mjs"\n+++\nHello' },
       { path: 'src/islands/danger-obj-prop.ts', text: 'export const makeProps = (html: string) => ({ dangerouslySetInnerHTML: { __html: html } });' },
       { path: 'src/islands/danger-member.ts', text: 'export const attach = (props: Record<string, unknown>, html: string) => { props.dangerouslySetInnerHTML = { __html: html }; };' },
       { path: 'src/islands/spread-safe-static.tsx', text: "export const C = ({ ok }: { ok: boolean }) => <div {...(ok ? { class: 'a' } : {})} />;" },
@@ -1564,6 +1568,8 @@ describe('the engine coherence ledger', () => {
       'src/islands/spread-danger-inline.tsx',
       'src/islands/spread-danger-var.tsx',
       'src/content/mdx-spread-danger.mdx',
+      'src/pages/mdx-layout-out-of-tree.mdx',
+      'src/pages/mdx-toml-layout-out-of-tree.mdx',
       'src/islands/danger-obj-prop.ts',
       'src/islands/danger-member.ts',
       'scripts/subpath-esm.mjs',
@@ -1762,8 +1768,9 @@ describe('what the ledger promises between committed files', () => {
     const [fromYear, toYear] = precise.yearRange;
     const nowYear = precise.nowYear;
 
-    // Spot checks for the rounding-vs-truncation and 4-decimal boundary cases.
-    expect(formatLongitude(precise.days['january-1'].nowLon)).toBe('11°04′ Capricorn');
+    // Spot checks for the rounding-vs-truncation and 4-decimal boundary cases (independent of SITE_NOW_YEAR).
+    const jan1_2026 = Math.round(bodyLongitude('Sun', new Date(Date.UTC(2026, 0, 1, 12, 0, 0))) * 1e6) / 1e6;
+    expect(formatLongitude(jan1_2026)).toBe('11°04′ Capricorn');
     expect(formatLongitude(precise.days['may-30'].lonMin)).toBe('8°12′ Gemini');
     expect(formatLongitude(precise.days['january-31'].lonMax)).toBe('11°54′ Aquarius');
     // On May 21, 1947 DE440 crosses into Gemini at 22:08:59.981Z; 22 bisection

@@ -19,6 +19,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, posix, relative, resolve } from 'node:path';
 import { convertToTSX, parse, transform } from '@astrojs/compiler';
+import { parseFrontmatter } from '@astrojs/internal-helpers/frontmatter';
 import { compileSync } from '@mdx-js/mdx';
 import ts from 'typescript';
 
@@ -42,7 +43,6 @@ export const SCANNED_GENERATED = new Set([
   'api/_compute/local-time.mjs',
 ]);
 const ASTRONOMY_ENGINE_SPECIFIER = /^astronomy-engine(?:\/|$)/u;
-const MDX_FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/u;
 const META_MODULES = new Set([
   'module', 'node:module',
   'process', 'node:process',
@@ -231,7 +231,11 @@ export function resolveRepoModule(fromPath, specifier) {
     }
   }
   if (TS_BASE_DIR) {
-    return tryResolveRepoFile(resolve(TS_BASE_DIR, clean));
+    const hit = tryResolveRepoFile(resolve(TS_BASE_DIR, clean));
+    if (hit) return hit;
+  }
+  if (fromPath.endsWith('.mdx')) {
+    return tryResolveRepoFile(resolve(REPO_ROOT, dirname(fromPath), clean));
   }
   return null;
 }
@@ -398,7 +402,12 @@ export async function codeOf(path, text) {
     return code;
   }
   if (path.endsWith('.mdx')) {
-    return String(compileSync(text.replace(MDX_FRONTMATTER, ''), { jsx: true }));
+    const { frontmatter, content } = parseFrontmatter(text, { frontmatter: 'empty-with-lines' });
+    const compiled = String(compileSync(content, { jsx: true }));
+    if (typeof frontmatter?.layout === 'string' && frontmatter.layout.trim()) {
+      return `import __astro_layout_component__ from ${JSON.stringify(frontmatter.layout)};\n${compiled}`;
+    }
+    return compiled;
   }
   return text;
 }
