@@ -105,6 +105,14 @@ for (const [locale, mod] of Object.entries(HOROSCOPE_MODULES) as Array<[Expansio
         const title = mod.chrome.title('Capricornio', { surface, from: reading.from, through: reading.through });
         expect(title.length, `${sign} ${surface}: ${title}`).toBeLessThanOrEqual(60);
       }
+      // A week that runs from one month into the next names both months: the
+      // longest weekly title of the year, whichever edition is committed.
+      for (let m = 1; m <= 12; m += 1) {
+        const from = `2027-${String(m).padStart(2, '0')}-28`;
+        const through = `${m === 12 ? '2028-01' : `2027-${String(m + 1).padStart(2, '0')}`}-03`;
+        const title = mod.chrome.title('Capricornio', { surface: 'weekly', from, through });
+        expect(title.length, `weekly across two months: ${title}`).toBeLessThanOrEqual(60);
+      }
       const monthly = mod.chrome.title('Capricornio', { surface: 'monthly', from: `${month.month}-01`, through: `${month.month}-28`, month: month.month });
       expect(monthly.length, monthly).toBeLessThanOrEqual(60);
       expect(mod.chrome.confidence(readingConfidence('sign'))).toMatch(/40 ?%/u);
