@@ -165,7 +165,7 @@ export default function OccasionSky() {
         setCard(null);
         setShown(null);
         setNotice('');
-        setError('That link did not carry a valid date.');
+        setError('That link did not carry a valid occasion and date.');
         return;
       }
       if (!linked.card) return;
@@ -216,6 +216,16 @@ export default function OccasionSky() {
   function submit(event: Event) {
     event.preventDefault();
     setNotice('');
+    // Check under-13 refusal before prompting for a place so a birthday form never asks for a child's birthplace.
+    const refusal = occasionCardRefusal({ occasion, date, city });
+    if (refusal) {
+      runIdRef.current += 1;
+      setBusy(false);
+      setCard(null);
+      setShown(null);
+      setError(birthDateRefusalText(refusal));
+      return;
+    }
     if (time && !city) {
       setError('Add the place too: a time only makes sense with its time zone.');
       return;

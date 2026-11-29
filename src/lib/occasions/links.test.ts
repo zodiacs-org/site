@@ -248,6 +248,13 @@ describe('the baby shower link and due date', () => {
       invalid: true,
       replaceWith: '/occasions/?ref=assistant',
     });
+    const missingOccasion = readOccasionLink(occasionWhere(`#d=2020-03-14&t=04%3A27&tz=Asia%2FAlmaty&lat=${BIRTH.lat}&lon=${BIRTH.lon}`));
+    expect(missingOccasion).toEqual({
+      card: null,
+      hidden: false,
+      invalid: true,
+      replaceWith: '/occasions/?ref=assistant',
+    });
     const singleComponentAlias = readOccasionLink(occasionWhere('#o=wedding&d=2027-06-15&t=14%3A30&tz=Japan&lat=35.68&lon=139.77'));
     expect(singleComponentAlias).toEqual({
       card: {
@@ -300,6 +307,9 @@ describe('the occasion islands', () => {
     expect(effect).toContain('runIdRef.current += 1');
     expect(effect.indexOf('occasionCardRefusal(linked.card)')).toBeGreaterThan(0);
     expect(effect.indexOf('occasionCardRefusal(linked.card)')).toBeLessThan(effect.indexOf('setOccasion(linked.card.occasion)'));
+    const submit = source.slice(source.indexOf('function submit('), source.indexOf('// The card\'s own link'));
+    expect(submit.indexOf('occasionCardRefusal(')).toBeGreaterThan(0);
+    expect(submit.indexOf('occasionCardRefusal(')).toBeLessThan(submit.indexOf('if (time && !city)'));
     const compute = source.slice(source.indexOf('async function compute('));
     expect(compute.indexOf('occasionCardRefusal(next)')).toBeGreaterThan(0);
     expect(compute.indexOf('occasionCardRefusal(next)')).toBeLessThan(compute.indexOf('await loadCard()'));

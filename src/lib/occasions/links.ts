@@ -159,12 +159,12 @@ export function readOccasionLink(where: PageAddress): OccasionLinkRead {
   const uniqueOccasions = [...new Set(rawOccasions)];
   if (uniqueOccasions.length > 1) return { card: null, hidden: false, invalid: true, replaceWith: page };
   const requested = uniqueOccasions[0] ?? '';
-  if (requested && !(PICKER_OCCASION_KINDS as readonly string[]).includes(requested)) {
+  if (!requested || !(PICKER_OCCASION_KINDS as readonly string[]).includes(requested)) {
     return { card: null, hidden: false, invalid: true, replaceWith: page };
   }
   const date = params.get('d');
   if (!date || !validLinkDate(date)) return { card: null, hidden: false, invalid: true, replaceWith: page };
-  const occasion: OccasionKind = requested ? requested as OccasionKind : 'wedding';
+  const occasion = requested as OccasionKind;
   const rawTz = params.get('tz');
   const lat = linkCoordinate(params.get('lat'), 90);
   const lon = linkCoordinate(params.get('lon'), 180);
