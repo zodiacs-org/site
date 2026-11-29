@@ -23,6 +23,7 @@ export class FeaturesBridge {
   private serial = 0;
   private targetOrigin = '*';
   private mcpOpenLinks = false;
+  private disposed = false;
   private stopSizing: () => void = () => {};
   private stopLinks: () => void = () => {};
   private applyTheme(value: unknown) {
@@ -60,6 +61,7 @@ export class FeaturesBridge {
   constructor(private onResult: (result: PanelToolResult) => void, private onTheme: (theme: 'light' | 'dark') => void) {}
 
   connect() {
+    this.disposed = false;
     this.globals();
     window.addEventListener('openai:set_globals', this.globals);
     if (window.parent === window) return;
@@ -69,6 +71,7 @@ export class FeaturesBridge {
       appInfo: { name: 'Zodiacs Feature Cards', version: '0.1.0' },
       appCapabilities: { availableDisplayModes: ['inline'] },
     }).then((result) => {
+      if (this.disposed) return;
       this.applyTheme(result?.hostContext?.theme);
       window.parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/initialized' }, this.targetOrigin);
       if (result?.hostCapabilities?.openLinks) {
@@ -78,9 +81,8 @@ export class FeaturesBridge {
       } else {
         this.installOpenAiLinks();
       }
-      if (!openai()) {
-        this.stopSizing = reportSizeChanges((message) => window.parent.postMessage(message, this.targetOrigin));
-      }
+      this.stopSizing();
+      this.stopSizing = reportSizeChanges((message) => window.parent.postMessage(message, this.targetOrigin));
     }).catch(() => {});
   }
 
@@ -94,6 +96,7 @@ export class FeaturesBridge {
   }
 
   dispose() {
+    this.disposed = true;
     window.removeEventListener('message', this.listener);
     window.removeEventListener('openai:set_globals', this.globals);
     this.mcpOpenLinks = false;

@@ -249,7 +249,7 @@ interface Control { tag: string; label: string; width: number; height: number; i
 interface Rendered {
   text: string; labels: string[]; scrollWidth: number; clientWidth: number; overflowing: string[];
   controls: Control[]; theme: string; background: string; brokenImages: string[]; hrefs: string[];
-  messages: any[]; externalOpens: string[]; clickedHref: string | null; errors: string[]; requests: string[]; blocked: string[]; height: number; openHeight: number;
+  messages: any[]; externalOpens: string[]; clickedHref: string | null; errors: string[]; requests: string[]; blocked: string[]; height: number; openHeight: number; frameHeight: number; openFrameHeight: number;
 }
 
 let browser: Browser | undefined;
@@ -315,7 +315,7 @@ window.addEventListener('message', (event) => {
 }
 
 /** Loads one widget in the host page, hands it a tool result (or none) and measures what a person would see. */
-async function render(widget: Widget, mode: Mode, result: unknown, options: { openai?: boolean; omitOpenLinks?: boolean; screenshot?: string; clickLink?: boolean } = {}): Promise<Rendered> {
+async function render(widget: Widget, mode: Mode, result: unknown, options: { openai?: boolean; omitOpenLinks?: boolean; screenshot?: string; clickLink?: boolean; useHostSizing?: boolean } = {}): Promise<Rendered> {
   const context = await browser!.newContext({
     viewport: { width: mode.width, height: 900 }, colorScheme: mode.theme, deviceScaleFactor: 2,
     isMobile: mode.mobile, hasTouch: mode.mobile, reducedMotion: 'reduce', timezoneId: 'Europe/Madrid', locale: 'en-GB',
@@ -352,27 +352,52 @@ async function render(widget: Widget, mode: Mode, result: unknown, options: { op
     const frame = page.frames().find(item => item.url().startsWith(SANDBOX_ORIGIN))!;
     // Past the panels' 1.5 s "working it out" state.
     await page.waitForTimeout(result ? 600 : 1900);
+    const measureContentHeight = () => frame.evaluate(() => {
+      const element = document.documentElement;
+      const before = element.style.height;
+      element.style.height = 'max-content';
+      const measured = Math.ceil(element.getBoundingClientRect().height);
+      element.style.height = before;
+      return measured;
+    });
+    const measureFrameHeight = () => page.evaluate(() => Math.ceil((document.getElementById('frame') as HTMLIFrameElement).getBoundingClientRect().height));
     // The frame is as tall as its content, as a host sizes it: no scrolling inside the card.
-    const fit = async () => {
-      const height = await frame.evaluate(() => {
-        const element = document.documentElement;
-        const before = element.style.height;
-        element.style.height = 'max-content';
-        const measured = Math.ceil(element.getBoundingClientRect().height);
-        element.style.height = before;
-        return measured;
-      });
-      await page.evaluate((value) => { (document.getElementById('frame') as HTMLIFrameElement).style.height = `${value}px`; }, height);
+    // When useHostSizing is true, the test never writes frame.style.height itself and relies on ui/notifications/size-changed.
+    const fit = async (minFrameHeight?: number) => {
+      let height: number;
+      let frameHeight: number;
+      if (options.useHostSizing) {
+        await page.waitForFunction(
+          (minHeight) => {
+            const sized = (window as any).__gate.messages.some((message: any) => message?.method === 'ui/notifications/size-changed');
+            if (!sized) return false;
+            if (typeof minHeight !== 'number') return true;
+            return Math.ceil((document.getElementById('frame') as HTMLIFrameElement).getBoundingClientRect().height) > minHeight;
+          },
+          minFrameHeight,
+          { timeout: 5_000 },
+        ).catch(() => {});
+        frameHeight = await measureFrameHeight();
+        height = await measureContentHeight();
+      } else {
+        height = await measureContentHeight();
+        await page.evaluate((value) => { (document.getElementById('frame') as HTMLIFrameElement).style.height = `${value}px`; }, height);
+        frameHeight = height;
+      }
       // The whole card is in view, so pictures that load lazily load too. A panel carries a light and a dark
       // twin of each picture and shows one; the hidden twin never loads, so only pictures on screen count.
-      await page.setViewportSize({ width: mode.width, height: Math.min(Math.max(height, 600), 8000) });
+      await page.setViewportSize({ width: mode.width, height: Math.min(Math.max(frameHeight, 600), 8000) });
       await frame.waitForFunction(() => document.fonts.status === 'loaded' && [...document.images].every(image => image.complete || image.getBoundingClientRect().width === 0), undefined, { timeout: 15_000 })
         .catch(async () => {
           const state = await frame.evaluate(() => ({ fonts: document.fonts.status, pending: [...document.images].filter(image => !image.complete && image.getBoundingClientRect().width > 0).map(image => `${(image.currentSrc || image.src).slice(0, 90)} loading=${image.loading}`) }));
           errors.push(`still loading after 15 s: fonts ${state.fonts}; pictures ${state.pending.join(', ') || 'none'}`);
         });
       await page.waitForTimeout(150);
-      return height;
+      if (options.useHostSizing) {
+        frameHeight = await measureFrameHeight();
+        height = await measureContentHeight();
+      }
+      return { height, frameHeight };
     };
     const measure = () => frame.evaluate(() => {
       const doc = document.documentElement;
@@ -400,7 +425,7 @@ async function render(widget: Widget, mode: Mode, result: unknown, options: { op
         brokenImages: [...document.images].filter(image => shown(image) && image.naturalWidth === 0).map(image => image.currentSrc || image.src).map(source => source.slice(0, 80)),
       };
     });
-    const height = await fit();
+    const { height, frameHeight } = await fit();
     const closed = await measure();
     if (options.screenshot) {
       await mkdir(SCREENSHOT_DIR, { recursive: true });
@@ -415,7 +440,7 @@ async function render(widget: Widget, mode: Mode, result: unknown, options: { op
     }
     // Then with every "more" section open, where a wide table would show.
     await frame.evaluate(() => { for (const details of document.querySelectorAll('details')) details.open = true; });
-    const openHeight = await fit();
+    const { height: openHeight, frameHeight: openFrameHeight } = await fit(options.useHostSizing ? frameHeight : undefined);
     const open = await measure();
     let clickedHref: string | null = null;
     if (options.clickLink) {
@@ -430,7 +455,7 @@ async function render(widget: Widget, mode: Mode, result: unknown, options: { op
     return {
       ...open, scrollWidth: Math.max(closed.scrollWidth, open.scrollWidth), overflowing: unique([...closed.overflowing, ...open.overflowing]),
       controls: unique([...closed.controls, ...open.controls]), brokenImages: unique([...closed.brokenImages, ...open.brokenImages]), labels: unique([...closed.labels, ...open.labels]), hrefs: unique([...closed.hrefs, ...open.hrefs]),
-      messages, externalOpens, clickedHref, errors, requests, blocked, height, openHeight,
+      messages, externalOpens, clickedHref, errors, requests, blocked, height, openHeight, frameHeight, openFrameHeight,
     };
   } finally {
     await context.close();
@@ -1281,7 +1306,7 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
           mcpLinkDrawn.messages.some((message: any) => message?.method === 'ui/open-link' && message?.params?.url === mcpLinkDrawn.clickedHref),
           'clicking a feature card action sends ui/open-link with the clicked href in an MCP Apps host',
         ).toBe(true);
-        const openaiDrawn = await render(featuresWidget, MODES[1], firstRendered.result, { openai: true, clickLink: true });
+        const openaiDrawn = await render(featuresWidget, MODES[1], firstRendered.result, { openai: true, clickLink: true, useHostSizing: true });
         expectClean(openaiDrawn, featuresWidget, MODES[1], 'candidate-feature/window.openai', firstRendered.secrets);
         for (const pattern of firstRendered.patterns) expect(openaiDrawn.text).toMatch(pattern);
         expect(openaiDrawn.clickedHref).toBeTruthy();
@@ -1289,6 +1314,12 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
           openaiDrawn.messages.some((message: any) => message?.method === 'ui/open-link' && message?.params?.url === openaiDrawn.clickedHref),
           'clicking a feature card action sends ui/open-link with the clicked href when window.openai and hostCapabilities.openLinks are both present',
         ).toBe(true);
+        const mixedSizeUpdates = openaiDrawn.messages
+          .filter((message: any) => message?.method === 'ui/notifications/size-changed' && Number.isFinite(message?.params?.height))
+          .map((message: any) => message.params.height as number);
+        expect(mixedSizeUpdates.length, 'mixed-mode host receives initial and expanded size-changed notifications').toBeGreaterThanOrEqual(2);
+        expect(openaiDrawn.openFrameHeight, 'opening the disclosure resizes the mixed-mode host frame without manual override').toBeGreaterThan(openaiDrawn.frameHeight);
+        expect(openaiDrawn.openFrameHeight, 'mixed-mode host frame grows to fit the expanded card height').toBeGreaterThanOrEqual(openaiDrawn.openHeight);
         const legacyOpenAiDrawn = await render(featuresWidget, MODES[1], firstRendered.result, { openai: true, omitOpenLinks: true, clickLink: true });
         expectClean(legacyOpenAiDrawn, featuresWidget, MODES[1], 'candidate-feature/window.openai-legacy', firstRendered.secrets);
         for (const pattern of firstRendered.patterns) expect(legacyOpenAiDrawn.text).toMatch(pattern);
