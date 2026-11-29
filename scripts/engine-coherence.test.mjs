@@ -115,11 +115,44 @@ const PYTHON_NON_SITE_WRITERS = new Map([
 ]);
 
 /**
+ * Helper modules whose exported string or function source is injected into
+ * executable Astro `<script set:html={...}>` tags, pinned to their reviewed
+ * SHA-256 so any change to emitted inline JS requires re-review.
+ */
+const REVIEWED_INLINE_SCRIPT_GENERATORS = new Map([
+  ['src/lib/account-v2/profile-access-loader.mjs', {
+    sha256: '53b2999043eb1e105680e6bc1be74b77522d2f20606cb026be84b7e59005e04c',
+    reason: 'generates the presence loader that imports only the profile-access bootstrap chunk when account sync v2 markers exist',
+  }],
+  ['src/lib/assistant/guide-loader.mjs', {
+    sha256: '0c2a32ae1330226985ec45d1959fb2b8a2d0e81d654a3bcf81078daa98f2b4b7',
+    reason: 'generates the deferred Guide shell loader importing only /assets/assistant-ui.js?v=icon-guide-5',
+  }],
+  ['src/lib/compat-my-sign.ts', {
+    sha256: 'afb718eddc7baec211273f10e4b547e2c3147dd1149f7c7e62f7bf4a5c595f97',
+    reason: 'DOM-only inline script reading saved sign preference from localStorage to highlight compatibility links',
+  }],
+  ['src/lib/profile/navigation-avatar.mjs', {
+    sha256: '80d61f56e20faafe281962a267cbb171f0849f717658aef09b2fef5d28cee9a5',
+    reason: 'DOM-only inline script rendering the saved sign avatar in the header navigation',
+  }],
+  ['src/lib/profile/saved-result-link.ts', {
+    sha256: 'be0a7773f4c6ad97d340bb6a2f5ee6e2773aab923956d8ade7480b5173f6f716',
+    reason: 'DOM-only head script forwarding legacy saved-result URL hashes to /profile/',
+  }],
+  ['src/lib/widget-theme.ts', {
+    sha256: '73f7635284b82984ec0a8e8c803d33c4ae7927bec4a7294615b282a8f926af1c',
+    reason: 'DOM-only inline script applying the light/dark embed widget theme query parameter',
+  }],
+]);
+
+/**
  * Every dynamic, computed, indirect or code-eval module loader under api/,
  * scripts/ and src/ (non-test), with its exact normalized expressions and why
  * it does not hide an unlisted astronomy-engine or src/lib/engine/lite load.
  * Adding or changing any dynamic loader, import.meta.glob, indirect require,
- * getBuiltinModule or eval/Function fails CI until reviewed here.
+ * getBuiltinModule, eval/Function or executable Astro `<script set:html>`
+ * fails CI until reviewed here.
  */
 const REVIEWED_OPAQUE_LOADS = new Map([
   ['scripts/build-app.mjs', {
@@ -241,9 +274,49 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'loads the static ?url asset for src/lib/email/capture-enhancement.js in the browser',
   }],
+  ['src/components/EmbedChart.astro', {
+    exprs: ['<script is:inline data-zodiacs-widget-theme set:html={WIDGET_THEME_SCRIPT}>'],
+    bindings: [
+      { name: 'WIDGET_THEME_SCRIPT', exact: ["import WIDGET_THEME_SCRIPT from '../lib/widget-theme'"] },
+    ],
+    generators: ['src/lib/widget-theme.ts'],
+    reason: 'injects the reviewed DOM-only embed widget theme script',
+  }],
+  ['src/components/EmbedMoon.astro', {
+    exprs: ['<script is:inline data-zodiacs-widget-theme set:html={WIDGET_THEME_SCRIPT}>'],
+    bindings: [
+      { name: 'WIDGET_THEME_SCRIPT', exact: ["import WIDGET_THEME_SCRIPT from '../lib/widget-theme'"] },
+    ],
+    generators: ['src/lib/widget-theme.ts'],
+    reason: 'injects the reviewed DOM-only embed widget theme script',
+  }],
+  ['src/components/EmbedSky.astro', {
+    exprs: ['<script is:inline data-zodiacs-widget-theme set:html={WIDGET_THEME_SCRIPT}>'],
+    bindings: [
+      { name: 'WIDGET_THEME_SCRIPT', exact: ["import WIDGET_THEME_SCRIPT from '../lib/widget-theme'"] },
+    ],
+    generators: ['src/lib/widget-theme.ts'],
+    reason: 'injects the reviewed DOM-only embed widget theme script',
+  }],
   ['src/components/HoroscopeProgramPage.astro', {
     exprs: ["import.meta.glob<{ default: TransitCatalog }>('../data/transits-*.json', { eager: true })"],
     reason: 'loads static monthly JSON transit catalogs under src/data/',
+  }],
+  ['src/components/SiteFooter.astro', {
+    exprs: ["<script is:inline data-guide-loader={GUIDE_LOADER_MARKER} set:html={guideLoaderSource(sectionLocale ? 'en' : locale, { carryPrompt: true })} />"],
+    bindings: [
+      { name: 'guideLoaderSource', exact: ["import guideLoaderSource from '../lib/assistant/guide-loader.mjs'"] },
+    ],
+    generators: ['src/lib/assistant/guide-loader.mjs'],
+    reason: 'injects the reviewed Guide shell inline loader from guide-loader.mjs',
+  }],
+  ['src/components/SiteNav.astro', {
+    exprs: ['<script is:inline set:html={`(${initProfileNavigation.toString()})();`} />'],
+    bindings: [
+      { name: 'initProfileNavigation', exact: ["import initProfileNavigation from '../lib/profile/navigation-avatar.mjs'"] },
+    ],
+    generators: ['src/lib/profile/navigation-avatar.mjs'],
+    reason: 'injects the reviewed DOM-only header profile avatar initializer',
   }],
   ['src/components/localized/LocalizedToday.astro', {
     exprs: ["import.meta.glob<{ default: TransitCatalog }>('../../data/transits-*.json', { eager: true })"],
@@ -268,6 +341,17 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { file: 'src/lib/developer-playground.ts', name: 'PLAYGROUND_ENGINE_PATH', exact: ["const PLAYGROUND_ENGINE_PATH = '/developers/playground/engine.mjs'"] },
     ],
     reason: 'loads built /developers/playground/engine.mjs from src/lib/compute-api/playground.ts',
+  }],
+  ['src/layouts/Base.astro', {
+    exprs: ['<script is:inline data-profile-access-loader set:html={accountAccessLoader} />'],
+    bindings: [
+      { name: 'accountAccessLoader', exact: ["const accountAccessLoader = accountSyncV2Enabled && !accountAccessEager ? profileAccessLoaderScript({ notifyHome: props.path === '/', src: import.meta.env.DEV ? PROFILE_ACCESS_DEV_ENTRY : PROFILE_ACCESS_CHUNK_PLACEHOLDER, keys: profileAccessMarkerKeys({ supabaseAuthKey: supabaseAuthStorageKeyName(import.meta.env.PUBLIC_SUPABASE_URL), ownerKey: ACCOUNT_V2_LOCAL_OWNER_KEY, retainedOwnerKey: ACCOUNT_V2_RETAINED_OWNER_KEY, profileKeys: [...ACCOUNT_BOUNDARY_PROFILE_KEYS, PROFILE_SUN_SIGN_KEY], }), }) : null"] },
+      { name: 'profileAccessLoaderScript', exact: ["import profileAccessLoaderScript from '../lib/account-v2/profile-access-loader.mjs'"] },
+      { name: 'PROFILE_ACCESS_DEV_ENTRY', exact: ["import PROFILE_ACCESS_DEV_ENTRY from '../lib/account-v2/profile-access-loader.mjs'"] },
+      { name: 'PROFILE_ACCESS_CHUNK_PLACEHOLDER', exact: ["import PROFILE_ACCESS_CHUNK_PLACEHOLDER from '../lib/account-v2/profile-access-loader.mjs'"] },
+    ],
+    generators: ['src/lib/account-v2/profile-access-loader.mjs'],
+    reason: 'injects the reviewed account-sync presence loader generated by profile-access-loader.mjs',
   }],
   ['src/lib/assistant/guide-bootstrap.ts', {
     exprs: ['import(DRAWER_MODULE_HREF)'],
@@ -316,6 +400,34 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'loads built /assets/webmcp-calculators.js from src/lib/webmcp/calculator-runtime.ts',
   }],
+  ['src/pages/birth-chart/index.astro', {
+    exprs: ['<script slot="head" is:inline set:html={SAVED_RESULT_FORWARD} />'],
+    bindings: [
+      { name: 'SAVED_RESULT_FORWARD', exact: ["import SAVED_RESULT_FORWARD from '../../lib/profile/saved-result-link'"] },
+    ],
+    generators: ['src/lib/profile/saved-result-link.ts'],
+    reason: 'injects the reviewed DOM-only saved-result hash forwarder',
+  }],
+  ['src/pages/compatibility/[pair]/index.astro', {
+    exprs: ['<script slot="head" is:inline set:html={SAVED_RESULT_FORWARD} />'],
+    bindings: [
+      { name: 'SAVED_RESULT_FORWARD', exact: ["import SAVED_RESULT_FORWARD from '../../../lib/profile/saved-result-link'"] },
+    ],
+    generators: ['src/lib/profile/saved-result-link.ts'],
+    reason: 'injects the reviewed DOM-only saved-result hash forwarder',
+  }],
+  ['src/pages/compatibility/index.astro', {
+    exprs: [
+      '<script slot="head" is:inline set:html={SAVED_RESULT_FORWARD} />',
+      '<script is:inline set:html={COMPAT_MY_SIGN_SCRIPT} />',
+    ],
+    bindings: [
+      { name: 'SAVED_RESULT_FORWARD', exact: ["import SAVED_RESULT_FORWARD from '../../lib/profile/saved-result-link'"] },
+      { name: 'COMPAT_MY_SIGN_SCRIPT', exact: ["import COMPAT_MY_SIGN_SCRIPT from '../../lib/compat-my-sign'"] },
+    ],
+    generators: ['src/lib/profile/saved-result-link.ts', 'src/lib/compat-my-sign.ts'],
+    reason: 'injects the reviewed DOM-only saved-result hash forwarder and compatibility sign-highlight helper',
+  }],
   ['src/pages/data/daily-publication.json.ts', {
     exprs: ["import.meta.glob('../../data/transits-*.json', { eager: true, import: 'default', })"],
     reason: 'loads static monthly JSON transit catalogs under src/data/',
@@ -323,6 +435,22 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/pages/developers/index.astro', {
     exprs: ["import.meta.glob('../../data/transits-*.json')"],
     reason: 'enumerates monthly JSON transit filenames under src/data/',
+  }],
+  ['src/pages/horoscopes/index.astro', {
+    exprs: ['<script slot="head" is:inline set:html={SAVED_RESULT_FORWARD} />'],
+    bindings: [
+      { name: 'SAVED_RESULT_FORWARD', exact: ["import SAVED_RESULT_FORWARD from '../../lib/profile/saved-result-link'"] },
+    ],
+    generators: ['src/lib/profile/saved-result-link.ts'],
+    reason: 'injects the reviewed DOM-only saved-result hash forwarder',
+  }],
+  ['src/pages/occasions/index.astro', {
+    exprs: ['<script slot="head" is:inline set:html={SAVED_RESULT_FORWARD} />'],
+    bindings: [
+      { name: 'SAVED_RESULT_FORWARD', exact: ["import SAVED_RESULT_FORWARD from '../../lib/profile/saved-result-link'"] },
+    ],
+    generators: ['src/lib/profile/saved-result-link.ts'],
+    reason: 'injects the reviewed DOM-only saved-result hash forwarder',
   }],
   ['src/pages/today/index.astro', {
     exprs: ["import.meta.glob<{ default: TransitCatalog }>('../../data/transits-*.json', { eager: true })"],
@@ -495,13 +623,27 @@ describe('the engine coherence ledger', () => {
     expect([...onDisk.keys()].sort(), 'review new or removed dynamic/opaque loaders in REVIEWED_OPAQUE_LOADS').toEqual(
       [...REVIEWED_OPAQUE_LOADS.keys()].sort(),
     );
-    for (const [path, { exprs, bindings = [], reason }] of REVIEWED_OPAQUE_LOADS) {
+    const referencedGenerators = new Set();
+    for (const [path, { exprs, bindings = [], generators = [], reason }] of REVIEWED_OPAQUE_LOADS) {
       expect(reason, path).toMatch(/\S/u);
       expect(onDisk.get(path), `${path}: dynamic loader expression changed; re-verify it cannot load astronomy-engine or src/lib/engine/lite`).toEqual(exprs);
       for (const { file = path, name, exact } of bindings) {
         const defs = await bindingDefinitions({ path: file, text: read(file) }, name);
         expect(defs, `${file} (${name}): opaque loader target binding changed; re-verify before updating REVIEWED_OPAQUE_LOADS`).toEqual(exact);
       }
+      for (const gen of generators) {
+        expect(REVIEWED_INLINE_SCRIPT_GENERATORS.has(gen), `${path}: missing generator pin for ${gen}`).toBe(true);
+        referencedGenerators.add(gen);
+      }
+    }
+    expect([...referencedGenerators].sort()).toEqual([...REVIEWED_INLINE_SCRIPT_GENERATORS.keys()].sort());
+    for (const [path, { sha256, reason }] of REVIEWED_INLINE_SCRIPT_GENERATORS) {
+      expect(reason, path).toMatch(/\S/u);
+      const actual = createHash('sha256').update(readFileSync(resolve(root, path))).digest('hex');
+      expect(
+        actual,
+        `${path} changed: re-verify its emitted inline script cannot load astronomy-engine or src/lib/engine/lite before updating its pinned digest`,
+      ).toBe(sha256);
     }
   });
 
@@ -513,8 +655,14 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'types.ts', text: "import { type AstroTime } from 'astronomy-engine';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'types.ts', text: "import type { AstroTime } from 'astronomy-engine';" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'run.ts', text: "import 'astronomy-engine?v=1';" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.ts', text: "import 'astronomy-engine?raw=0';" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.ts', text: "import 'astronomy-engine?url=0';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.ts', text: "import raw from 'astronomy-engine?raw';" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'run.ts', text: "import raw from 'astronomy-engine?v=1&raw';" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'run.ts', text: "import url from 'astronomy-engine?url';" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'heritage.ts', text: "class C extends factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart> {}" })).toBe(true);
+    expect((await referencesOf({ path: 'heritage.ts', text: "class C extends factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart> {}" })).map(({ specifier, typeOnly }) => [specifier, typeOnly])).toEqual([['astronomy-engine', false], ['@zodiacs/engine', true]]);
+    expect(await importsAstronomyEngine({ path: 'heritage.ts', text: "interface I extends Base<import('astronomy-engine').AstroTime> {}" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'types.ts', text: "export type T = import('astronomy-engine').AstroTime;" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'types.ts', text: "type EngineGeo = typeof import('@zodiacs/engine/geo');" })).toBe(false);
     expect((await referencesOf({ path: 'types.ts', text: "type EngineGeo = typeof import('@zodiacs/engine/geo');" })).map(({ specifier, typeOnly }) => [specifier, typeOnly])).toEqual([['@zodiacs/engine/geo', true]]);
@@ -570,7 +718,10 @@ describe('the engine coherence ledger', () => {
       { path: 'src/pages/unquoted-entity.astro', text: '<script src=astronomy&#45;engine></script>' },
       { path: 'src/lib/engine/escaped-lite.ts', text: "import { sunLongitude } from './\\u006cite'; export { sunLongitude };" },
       { path: 'src/lib/engine/query-lite.ts', text: "import { sunLongitude } from './lite.ts?v=1'; export { sunLongitude };" },
+      { path: 'src/lib/engine/valued-raw-lite.ts', text: "import { sunLongitude } from './lite.ts?raw=0'; export { sunLongitude };" },
+      { path: 'src/lib/engine/valued-url-lite.ts', text: "import { sunLongitude } from './lite.ts?url=0'; export { sunLongitude };" },
       { path: 'src/lib/engine/raw-lite.ts', text: "import raw from './lite.ts?raw'; export { raw };" },
+      { path: 'src/lib/engine/raw-param-lite.ts', text: "import raw from './lite.ts?raw&v=1'; export { raw };" },
       { path: 'src/lib/engine/mixed.ts', text: "import 'astronomy-engine'; import { sunLongitude } from './lite'; export { sunLongitude };" },
       { path: 'src/lib/clean.ts', text: 'export const ok = 1;' },
     ]);
@@ -580,6 +731,8 @@ describe('the engine coherence ledger', () => {
       ['src/pages/unquoted-entity.astro', ['astronomy-engine']],
       ['src/lib/engine/escaped-lite.ts', ['lite-ephemeris']],
       ['src/lib/engine/query-lite.ts', ['lite-ephemeris']],
+      ['src/lib/engine/valued-raw-lite.ts', ['lite-ephemeris']],
+      ['src/lib/engine/valued-url-lite.ts', ['lite-ephemeris']],
       ['src/lib/engine/mixed.ts', ['astronomy-engine', 'lite-ephemeris']],
     ]);
 
@@ -604,6 +757,10 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/engine/glob-extglob.ts', text: "export const mods = import.meta.glob('./@(lite|full).ts', { eager: true });" },
       { path: 'src/lib/engine/glob-keys.ts', text: "export const keys = Object.keys(import.meta.glob('./*.ts'));" },
       { path: 'src/pages/dyn-script.astro', text: "---\nconst src = 'astronomy-engine';\n---\n<script src={src}></script>" },
+      { path: 'src/pages/inline-set-html.astro', text: "---\nconst code = \"import('astronomy-engine')\";\n---\n<script is:inline set:html={code} />" },
+      { path: 'src/pages/dyn-type-set-html.astro', text: "---\nconst t = 'module';\nconst code = '';\n---\n<script type={t} set:html={code} />" },
+      { path: 'src/pages/json-ld.astro', text: "---\nconst graph = '{}';\n---\n<script is:inline type=\"application/ld+json\" set:html={graph} />" },
+      { path: 'src/pages/json-data.astro', text: "---\nconst data = '{}';\n---\n<script type=\"application/json\" set:html={data} />" },
       { path: 'src/lib/clean-static.ts', text: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url); export const x = require('node:path');" },
     ]);
     expect([...flaggedOpaque.keys()]).toEqual([
@@ -627,6 +784,8 @@ describe('the engine coherence ledger', () => {
       'src/lib/engine/glob-extglob.ts',
       'src/lib/engine/glob-keys.ts',
       'src/pages/dyn-script.astro',
+      'src/pages/inline-set-html.astro',
+      'src/pages/dyn-type-set-html.astro',
     ]);
     expect(await bindingDefinitions({
       path: 'src/components/EmailCaptureEnhancement.astro',

@@ -35,14 +35,9 @@ export function stripSpecifierQuery(specifier) {
 
 /** True when a Vite query suffix loads the target only as a raw string or asset URL, not executable JS. */
 export function isAssetOnlyQuery(specifier) {
-  const qIdx = specifier.indexOf('?');
-  if (qIdx < 0) return false;
-  const hashIdx = specifier.indexOf('#', qIdx);
-  const query = hashIdx < 0 ? specifier.slice(qIdx + 1) : specifier.slice(qIdx + 1, hashIdx);
-  return query.split('&').some((param) => {
-    const key = param.split('=')[0];
-    return key === 'raw' || key === 'url';
-  });
+  const hashIdx = specifier.indexOf('#');
+  const clean = hashIdx < 0 ? specifier : specifier.slice(0, hashIdx);
+  return /[?&](?:raw|url)(?:&|$)/u.test(clean);
 }
 
 /** The TypeScript/JS code to parse for a file: TSX from @astrojs/compiler for .astro, JSX from @mdx-js/mdx for .mdx, or the raw source. */
@@ -189,6 +184,16 @@ export async function scanModule({ path, text }) {
   };
 
   const visit = (node) => {
+    if (ts.isExpressionWithTypeArguments(node)
+      && node.parent && ts.isHeritageClause(node.parent)
+      && node.parent.token === ts.SyntaxKind.ExtendsKeyword
+      && node.parent.parent && ts.isClassLike(node.parent.parent)) {
+      visit(node.expression);
+      if (node.typeArguments) {
+        for (const typeArg of node.typeArguments) visitTypeForImports(typeArg);
+      }
+      return;
+    }
     if (ts.isTypeNode(node) || ts.isInterfaceDeclaration(node)
       || ts.isTypeAliasDeclaration(node) || isAmbient(node)) {
       visitTypeForImports(node);
@@ -403,12 +408,34 @@ export async function scanModule({ path, text }) {
 
     if (path.endsWith('.astro') && (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node))) {
       if (ts.isIdentifier(node.tagName) && node.tagName.text === 'script') {
+        let scriptType = null;
+        let hasDynamicType = false;
+        let hasSetDirective = false;
         for (const attr of node.attributes.properties) {
-          if (ts.isJsxAttribute(attr) && ts.isIdentifier(attr.name) && attr.name.text === 'src'
-            && attr.initializer && ts.isJsxExpression(attr.initializer)) {
+          if (ts.isJsxSpreadAttribute(attr)) {
+            hasDynamicType = true;
+            continue;
+          }
+          if (!ts.isJsxAttribute(attr)) continue;
+          const attrName = attr.name.getText(source);
+          if (attrName === 'src' && attr.initializer && ts.isJsxExpression(attr.initializer)) {
             addOpaque('dynamic-script-src', node);
+          } else if (attrName === 'set:html' || attrName === 'set:text') {
+            hasSetDirective = true;
+          } else if (attrName === 'type' && attr.initializer) {
+            if (ts.isStringLiteral(attr.initializer)) {
+              scriptType = attr.initializer.text.trim().toLowerCase();
+            } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
+              const expr = unwrapExpr(attr.initializer.expression);
+              if (expr && ts.isStringLiteralLike(expr)) scriptType = expr.text.trim().toLowerCase();
+              else hasDynamicType = true;
+            } else {
+              hasDynamicType = true;
+            }
           }
         }
+        const isJsonOnly = !hasDynamicType && (scriptType === 'application/ld+json' || scriptType === 'application/json');
+        if (hasSetDirective && !isJsonOnly) addOpaque('dynamic-inline-script', node);
       }
     }
 
@@ -433,7 +460,7 @@ export async function referencesOf({ path, text }) {
   return (await scanModule({ path, text })).references;
 }
 
-const SCRIPT_SRC = /<script\b[^>]*\bsrc\b/iu;
+const SCRIPT_TAG = /<script\b[^>]*\b(?:src|set:(?:html|text))\b/iu;
 const JS_WS = '(?:\\s|\\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\n]*)*';
 const OPAQUE_SIGNAL = new RegExp(
   `\\bimport${JS_WS}(?:\\(|\\.${JS_WS}meta)`
@@ -465,7 +492,7 @@ function decodeEscapesForScan(text) {
  * always reach the full AST parser.
  */
 export function mayMentionSpecifier(text, pattern) {
-  if (SCRIPT_SRC.test(text)) return true;
+  if (SCRIPT_TAG.test(text)) return true;
   const decoded = decodeEscapesForScan(text);
   return pattern.test(decoded) || OPAQUE_SIGNAL.test(decoded);
 }
