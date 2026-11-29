@@ -136,10 +136,14 @@ const jsonLd = [
         <div class="prose">
           <p>
             The recorded npm release was published from the engine repository's <code>release.yml</code>{' '}
-            workflow with SLSA provenance. The provenance names the source
-            repository, the workflow and the commit the package was built from, and{' '}
-            <code>npm audit signatures</code> verifies it. That shows where the
-            package came from, not that its results are right;{' '}
+            workflow with SLSA provenance. In the registry's attestation bundle, that
+            provenance names the engine repository, the workflow and the release-workflow
+            commit (<code>64ebb97b</code>) that published the carried archive (whose
+            recorded source commit is <code>{candidate.sourceCommit.slice(0, 8)}</code>).
+            The {candidate.registryObservedOn} capture read that attestation bundle directly
+            without running <code>npm audit signatures</code>; consumers can run{' '}
+            <code>npm audit signatures</code> locally to verify the signature. That shows
+            where the package was published from, not that its results are right;{' '}
             <a href="#accuracy">How close it is</a> gives the measurements.
             This release computes on Astronomy Engine until <code>useDe440()</code>{' '}
             installs its DE440 pack; 2.1.0, the release before it, computes on
