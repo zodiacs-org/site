@@ -29,7 +29,7 @@ shared task board. `CLAUDE.md` imports this file, so the rules live here once.
 - Never read, print, log or commit credentials, tokens or `.env` values,
   and never write them into a brief, a log, a status file or a pull request.
 
-### Merge rule (the same in zodiacs-org/site and zodiacs-org/engine)
+### Merge rule (shared with zodiacs-org/engine)
 
 Set by the owner, Dias, on 23 November 2026. It replaces the earlier
 approved-lanes wording in both repositories.
@@ -39,9 +39,18 @@ approved-lanes wording in both repositories.
   before merging; an independent review, from a session that did not write
   the change, returns READY on the exact head commit; no review thread is
   unresolved; and the merge is pinned to that commit with
-  `--match-head-commit <sha>`. Since 29 November 2026 that review comes from
-  Dias's master Claude account, not from Codex: the PR Review workflow's
-  verdict on that commit, or a separate Claude session on that account.
+  `--match-head-commit <sha>`.
+- By Dias's decision of 29 November 2026 that review comes from his master
+  Claude account, not from Codex. It is one of two things: the PR Review
+  workflow's comment for that exact commit, saying the review passed, or a
+  READY, recorded on the pull request, from a Claude session on that account
+  that did not write the change. A green Independent review check is not a
+  review: the job also ends green when no review ran, and then there is no
+  comment for that commit. A session started by the session that wrote the
+  change counts only when it reviews the exact head commit. A pull request
+  that changes `.github/workflows/pr-review.yml` needs the session's review.
+  zodiacs-org/engine's own file still names Codex until it is changed there;
+  in each repository follow that repository's file.
 - Anything that needs Dias's yes waits for his yes, even when the strict
   rule is met: database migrations; birth data or privacy; payments; env
   vars and feature flags; production switch-ons; publishing (npm or any
@@ -64,16 +73,23 @@ that open and merge their own pull requests are the owner's automation, not
 an agent merge.
 
 Routine publishing has one owner, set by Dias on 29 November 2026: his master
-Claude account. GitHub starts the Daily Sky schedule hours late, so a
-scheduled task on that account starts the day's run and checks the public
-result; another writes the monthly horoscopes. No other session, account or
-agent starts or re-runs a publishing workflow or its checks, or merges or
-closes a `publish/` pull request, and nobody does so to turn their own pull
-request green: a late edition is reported to Dias, not rescued by hand. No
-agent approves the held checks of a publication pull request; that approval
-is Dias's. While a pre-staged edition is waiting (an open
-`publish/daily-sky-` pull request before 00:00 UTC), nothing else merges to
-`main` until it has landed.
+Claude account. GitHub starts the Daily Sky schedule hours late, so one
+scheduled task on that account starts the day's run, at most once a day, and
+checks the public result; another writes the monthly horoscopes and brings
+them in through an ordinary pull request under the merge rule. Those two
+tasks do nothing else to publishing. Nobody else, an interactive session on
+the master account included, starts or re-runs a publishing workflow or its
+checks. No agent at all, those tasks included, merges or closes a `publish/`
+pull request, re-runs its checks by hand, or approves its held checks, for
+any reason, turning their own pull request green included: that approval is
+Dias's. A late or failed edition is reported to Dias, not rescued by hand.
+
+While a pre-staged Daily Sky edition is waiting, agents merge nothing else to
+`main`. An edition is waiting from the time its pull request opens until that
+pull request is merged or closed, which is after 00:00 UTC. Its pull request
+is the open one whose branch is `publish/daily-sky-` followed by today's or
+tomorrow's UTC date. An open `publish/daily-sky-` pull request for an earlier
+date is a leftover, not a waiting edition: tell Dias and leave it.
 
 ### Product rules
 
