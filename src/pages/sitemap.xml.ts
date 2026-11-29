@@ -1200,6 +1200,18 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     const url = urls.find(({ loc }) => loc === `/compatibility/${pair.id}/`);
     if (url) url.lastmod = laterDate(pair.data.updated.toISOString().slice(0, 10), '2026-10-20');
   }
+  // Five photographs took the place of five brass paintings in the same frames (2026-11-29, the daily edition it was
+  // built with): the today band, the rising sign page's two cards, the birth chart page's no-birth-time section and
+  // the tools hub's help card, in every locale that shows them. Dated after the localized copies so each page moves
+  // forward and keeps any later date. The birthday pages move through BIRTHDAY_DAY_UPDATED; /today/ is the daily date.
+  const PAGE_ART_SWAP_PAGES = new Set([
+    ...['', '/es', '/fr', '/it', '/pt', '/ru'].flatMap((prefix) => [`${prefix}/rising-sign/`, `${prefix}/birth-chart/`]),
+    ...['', '/es', '/fr', '/it', '/pt'].map((prefix) => `${prefix}/tools/`),
+    '/es/today/', '/pt/today/',
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (PAGE_ART_SWAP_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-29');
+  }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.
   // Dated here, after making localized copies, so the guides' own dates (and the English guides' dateModified) stay.
