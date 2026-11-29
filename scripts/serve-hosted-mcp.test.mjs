@@ -15,8 +15,8 @@ async function rpc(host, path, method, params = {}) {
   return { status: response.status, result: JSON.parse(line).result };
 }
 
-async function toolNames(candidate, path) {
-  const { server, host } = await serveHostedMcp({ port: 0, candidate, shell: { ZODIACS_COVERAGE_ENABLED: '1', ZODIACS_TAROT_ENABLED: '1' } });
+async function toolNames(candidate, path, shell = { ZODIACS_COVERAGE_ENABLED: '1', ZODIACS_TAROT_ENABLED: '1' }) {
+  const { server, host } = await serveHostedMcp({ port: 0, candidate, shell });
   servers.push(server);
   const { status, result } = await rpc(host, path, 'tools/list');
   return { status, names: (result?.tools ?? []).map((tool) => tool.name) };
@@ -59,13 +59,19 @@ describe('the hosted MCP review server', () => {
     }
   }, 60_000);
 
-  it('lists draw_tarot on the candidate at /mcp/de440, and not on the frozen published runtime at /mcp', async () => {
-    const candidate = await toolNames(true, '/mcp/de440');
-    expect(candidate.status).toBe(200);
-    expect(candidate.names).toContain('draw_tarot');
+  it('lists the same tools at /mcp and /mcp/de440, draw_tarot only with ZODIACS_TAROT_ENABLED=1 in the shell', async () => {
     const published = await toolNames(false, '/mcp');
-    expect(published.status).toBe(200);
-    expect(published.names.length).toBeGreaterThan(0);
-    expect(published.names).not.toContain('draw_tarot');
+    const de440 = await toolNames(true, '/mcp/de440');
+    for (const listed of [published, de440]) {
+      expect(listed.status).toBe(200);
+      expect(listed.names).toContain('draw_tarot');
+    }
+    expect(de440.names).toEqual(published.names);
+    for (const [candidate, path] of [[false, '/mcp'], [true, '/mcp/de440']]) {
+      const off = await toolNames(candidate, path, { ZODIACS_COVERAGE_ENABLED: '1' });
+      expect(off.status, path).toBe(200);
+      expect(off.names.length, path).toBeGreaterThan(0);
+      expect(off.names, path).not.toContain('draw_tarot');
+    }
   }, 60_000);
 });
