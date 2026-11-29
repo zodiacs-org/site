@@ -116,10 +116,15 @@ const PYTHON_NON_SITE_WRITERS = new Map([
 
 /**
  * Helper modules whose exported string or function source is injected into
- * executable Astro `<script set:html={...}>` tags, pinned to their reviewed
- * SHA-256 so any change to emitted inline JS requires re-review.
+ * Astro `<script set:html={...}>` tags or raw-HTML/SVG/CSS emitters, pinned to
+ * their reviewed SHA-256 so any change to emitted markup or inline JS requires
+ * re-review.
  */
 const REVIEWED_INLINE_SCRIPT_GENERATORS = new Map([
+  ['src/data/conformance/notes-html.ts', {
+    sha256: 'e0606215dab0db513ca064530dc2a0b92a103acb8bee57a91d81323738445e85',
+    reason: 'escapes and formats conformance run prose notes with no script tags',
+  }],
   ['src/lib/account-v2/profile-access-loader.mjs', {
     sha256: '53b2999043eb1e105680e6bc1be74b77522d2f20606cb026be84b7e59005e04c',
     reason: 'generates the presence loader that imports only the profile-access bootstrap chunk when account sync v2 markers exist',
@@ -128,9 +133,17 @@ const REVIEWED_INLINE_SCRIPT_GENERATORS = new Map([
     sha256: '0c2a32ae1330226985ec45d1959fb2b8a2d0e81d654a3bcf81078daa98f2b4b7',
     reason: 'generates the deferred Guide shell loader importing only /assets/assistant-ui.js?v=icon-guide-5',
   }],
+  ['src/lib/birth-chart-anatomy-story.ts', {
+    sha256: 'de1ba5ef1bebc2aaa23ff1969c78fec9f18c8c4c85691b3cf5906e06d28f03c9',
+    reason: 'static CSS string for the birth-chart anatomy story figure',
+  }],
   ['src/lib/compat-my-sign.ts', {
     sha256: 'afb718eddc7baec211273f10e4b547e2c3147dd1149f7c7e62f7bf4a5c595f97',
     reason: 'DOM-only inline script reading saved sign preference from localStorage to highlight compatibility links',
+  }],
+  ['src/lib/glyphs/paths.ts', {
+    sha256: 'eb95d8197914fcd8895d60198245c75216c87a9ea843ff9f89f2939c7cd5b888',
+    reason: 'static SVG path data for planet, aspect, Chiron, and tool glyphs',
   }],
   ['src/lib/profile/navigation-avatar.mjs', {
     sha256: '80d61f56e20faafe281962a267cbb171f0849f717658aef09b2fef5d28cee9a5',
@@ -139,6 +152,18 @@ const REVIEWED_INLINE_SCRIPT_GENERATORS = new Map([
   ['src/lib/profile/saved-result-link.ts', {
     sha256: 'be0a7773f4c6ad97d340bb6a2f5ee6e2773aab923956d8ade7480b5173f6f716',
     reason: 'DOM-only head script forwarding legacy saved-result URL hashes to /profile/',
+  }],
+  ['src/lib/return-visits/sky-month.ts', {
+    sha256: '102201f2120e57fc85a0f179761967537c2a61687eb99dc9f2e5d6969267725f',
+    reason: 'renders static sky-calendar month list HTML with escaped labels and no script tags',
+  }],
+  ['src/lib/tarot/suit-icons.tsx', {
+    sha256: 'a88aed763d1ce1377356a0480c65db2b72972d6fcf555359a506374bfde3172d',
+    reason: 'static SVG path data for tarot suit icons',
+  }],
+  ['src/lib/tool-icons.ts', {
+    sha256: '9a459d06c7914610c45206e3d1ac32f7aff612c7ad9b0e1f17c04fca7ad8f7e3',
+    reason: 'static SVG path data for tool icons',
   }],
   ['src/lib/widget-theme.ts', {
     sha256: '73f7635284b82984ec0a8e8c803d33c4ae7927bec4a7294615b282a8f926af1c',
@@ -290,6 +315,12 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/ai-tools/readings-panel/views-sky-events.tsx', {
     exprs: ['<svg dangerouslySetInnerHTML={{ __html: markup }}>'],
+    bindings: [
+      { name: 'markup', exact: ["const markup = body === 'Chiron' ? CHIRON_GLYPH : PLANET_GLYPH[body]"] },
+      { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
+      { name: 'CHIRON_GLYPH', exact: ["import CHIRON_GLYPH from '../../lib/glyphs/paths'"] },
+    ],
+    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG glyph path markup inside readings-panel sky events',
   }],
   ['src/ai-tools/server.ts', {
@@ -326,11 +357,17 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     bindings: [
       { name: 'script', exact: ["const script = document.createElement('script')", "member:script.src = '/assets/gallery.js'"] },
+      { name: 'RAIL_PLACEHOLDER_HTML', sha256: 'b0c6d5941e2b5a97eeee8d1b03c2c119dc97d878cfc853886f88c7f281a6dc01' },
     ],
     reason: 'lazy-loads /assets/registry-token-chart.js and /assets/gallery.js on demand, and renders static sign-rail placeholder HTML',
   }],
   ['src/components/AspectGlyph.tsx', {
     exprs: ['<svg dangerouslySetInnerHTML={{ __html: markup }}>'],
+    bindings: [
+      { name: 'markup', exact: ['const markup = ASPECT_GLYPH[type]'] },
+      { name: 'ASPECT_GLYPH', exact: ["import ASPECT_GLYPH from '../lib/glyphs/paths'"] },
+    ],
+    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG aspect glyph paths',
   }],
   ['src/components/EmailCaptureEnhancement.astro', {
@@ -372,18 +409,35 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "import.meta.glob<{ default: TransitCatalog }>('../data/transits-*.json', { eager: true })",
       '<svg set:html={PLANET_GLYPH[row.body]}>',
     ],
+    bindings: [
+      { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../lib/glyphs/paths'"] },
+    ],
+    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'loads static monthly JSON transit catalogs under src/data/ and renders static planet SVG glyphs',
   }],
   ['src/components/LevelSwitch.astro', {
     exprs: ['<style set:html={levelCss}>'],
+    bindings: [
+      { name: 'levelCss', exact: ["import default from '../styles/level.css?raw'"] },
+    ],
+    noScriptCss: ['src/styles/level.css'],
     reason: 'inlines static CSS string for level switch',
   }],
   ['src/components/PlanetGlyph.tsx', {
     exprs: ['<svg dangerouslySetInnerHTML={{ __html: markup }}>'],
+    bindings: [
+      { name: 'markup', exact: ['const markup = PLANET_GLYPH[body]'] },
+      { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../lib/glyphs/paths'"] },
+    ],
+    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG planet glyph paths',
   }],
   ['src/components/SignGuideFacts.astro', {
     exprs: ['<svg set:html={PLANET_GLYPH[fact.glyph]}>'],
+    bindings: [
+      { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../lib/glyphs/paths'"] },
+    ],
+    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG planet glyph paths',
   }],
   ['src/components/SiteFooter.astro', {
@@ -407,46 +461,93 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/components/ToolEmblem.astro', {
     exprs: ['<g set:html={PLANET_GLYPH[b.body]}>'],
+    bindings: [
+      { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../lib/glyphs/paths'"] },
+    ],
+    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG planet glyph paths',
   }],
   ['src/components/ToolGlyph.astro', {
     exprs: ['<svg set:html={markup}>'],
+    bindings: [
+      { name: 'markup', exact: ["const markup = TOOL_GLYPH[kind] ?? ''"] },
+      { name: 'TOOL_GLYPH', exact: ["import TOOL_GLYPH from '../lib/glyphs/paths'"] },
+    ],
+    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG tool glyph paths',
   }],
   ['src/components/ToolIcon.astro', {
     exprs: ['<svg set:html={icon.body}>'],
+    bindings: [
+      { name: 'icon', exact: ['const icon = TOOL_ICONS[name]'] },
+      { name: 'TOOL_ICONS', exact: ["import TOOL_ICONS from '../lib/tool-icons'"] },
+    ],
+    generators: ['src/lib/tool-icons.ts'],
     reason: 'renders static SVG tool icon paths',
   }],
   ['src/components/birthday/BirthdayDial.astro', {
     exprs: ['<style set:html={styles}>'],
+    bindings: [
+      { name: 'styles', sha256: 'dcb2dbb4d6d719d926556230aa65a80ed684ae338e5dcf7848f72cc132b8f759' },
+    ],
     reason: 'inlines static CSS string for birthday dial',
   }],
   ['src/components/compat/PairAnglePlate.astro', {
     exprs: ['<style set:html={styles}>'],
+    bindings: [
+      { name: 'styles', sha256: '735c858a28291c794ac05d95205374c7f415950015208ee36d0845ac15eb89d5' },
+    ],
     reason: 'inlines static CSS string for pair angle plate',
   }],
   ['src/components/compat/PairProse.astro', {
     exprs: ['<Fragment set:html={html}>'],
+    bindings: [
+      { name: 'html', exact: ["const html = [ body.slice(0, headingStarts[1]), rooms, body.slice(headingStarts[1], pullAt), pull, body.slice(pullAt), ].join('')"] },
+      { name: 'body', exact: ["const body = await Astro.slots.render('default')"] },
+      { name: 'rooms', exact: ["const rooms = Astro.slots.has('rooms') ? await Astro.slots.render('rooms') : ''"] },
+      { name: 'pull', exact: ["const pull = Astro.slots.has('pull') ? await Astro.slots.render('pull') : ''"] },
+    ],
     reason: 'splices build-time MDX slot prose with art frames and pull quotes',
   }],
   ['src/components/guide/GuidePlace.astro', {
     exprs: ['<svg set:html={glyph}>'],
+    bindings: [
+      { name: 'glyph', exact: ["const glyph = kind === 'rising' ? RISING : PLANET_GLYPH[kind === 'sun' ? 'Sun' : 'Moon']"] },
+      { name: 'RISING', exact: ["const RISING = '<path d=\"M3 17h18M7 17a5 5 0 0 1 10 0M12 6v3M5.6 9.6l1.8 1.8M18.4 9.6l-1.8 1.8\"/>'"] },
+      { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
+    ],
+    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG glyph paths',
   }],
   ['src/components/guide/GuideWhere.astro', {
     exprs: ['<svg set:html={PLANET_GLYPH[planet]}>'],
+    bindings: [
+      { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
+    ],
+    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG planet glyph paths',
   }],
   ['src/components/guide/SunYearPlate.astro', {
     exprs: ['<style set:html={styles}>'],
+    bindings: [
+      { name: 'styles', sha256: 'c8ec4c2b527dd821f975fc4ee680c69626df9341458d8626bb62dcda07aed775' },
+    ],
     reason: 'inlines static CSS string for Sun year plate',
   }],
   ['src/components/learn/NatalAspectPairPage.astro', {
     exprs: ['<style set:html={styles}>'],
+    bindings: [
+      { name: 'styles', exact: ["import default from '../../styles/natal-aspects.css?raw'"] },
+    ],
+    noScriptCss: ['src/styles/natal-aspects.css'],
     reason: 'inlines static CSS string for natal aspect pair page',
   }],
   ['src/components/learn/NatalAspectsHubSection.astro', {
     exprs: ['<style set:html={styles}>'],
+    bindings: [
+      { name: 'styles', exact: ["import default from '../../styles/natal-aspects.css?raw'"] },
+    ],
+    noScriptCss: ['src/styles/natal-aspects.css'],
     reason: 'inlines static CSS string for natal aspects hub section',
   }],
   ['src/components/localized/LocalizedHoroscope.astro', {
@@ -454,14 +555,26 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       '<style set:html={focusCss}>',
       '<svg set:html={PLANET_GLYPH[row.body]}>',
     ],
+    bindings: [
+      { name: 'focusCss', sha256: '81a73953b6067efd9b0ac4e57caca60bfdf4889da27882fef475c90c0e17cce7' },
+      { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
+    ],
+    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'inlines static focus CSS and renders static SVG planet glyph paths',
   }],
   ['src/components/localized/LocalizedSignTitles.astro', {
     exprs: ['<Fragment set:html={localized}>'],
+    bindings: [
+      { name: 'html', exact: ["const html = await Astro.slots.render('default')"] },
+      { name: 'localized', exact: ['const localized = html.replace(/<title>([^<]+)<\\/title>/g, (title, name: string) => { const local = byName.get(name); return local ? `<title>${local}</title>` : title; })'] },
+    ],
     reason: 'rewrites SVG <title> elements inside rendered wheel slot HTML to localized sign names',
   }],
   ['src/components/localized/LocalizedSvgTitles.astro', {
     exprs: ['<Fragment set:html={html}>'],
+    bindings: [
+      { name: 'html', sha256: 'b14094d1427c3a89679cd486391e63879f4c0aea5fce3bc53e4402f4f40c8296' },
+    ],
     reason: 'rewrites SVG <title> elements inside rendered wheel slot HTML to localized sign names',
   }],
   ['src/components/localized/LocalizedToday.astro', {
@@ -474,6 +587,11 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "<svg set:html={ASPECT_GLYPH[aspect.type] ?? ''}>",
       "<svg set:html={PLANET_GLYPH[aspect.b] ?? ''}>",
     ],
+    bindings: [
+      { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
+      { name: 'ASPECT_GLYPH', exact: ["import ASPECT_GLYPH from '../../lib/glyphs/paths'"] },
+    ],
+    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'loads static monthly JSON transit catalogs under src/data/ and renders static planet and aspect SVG glyphs',
   }],
   ['src/components/localized/today-copy-registry.ts', {
@@ -482,14 +600,28 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/components/return-visits/SkyMonth.astro', {
     exprs: ['<div set:html={html}>'],
+    bindings: [
+      { name: 'html', exact: ["const html = skyMonthHtml(events, { year: start.y, month: start.m, locale, timeZone: 'UTC' })"] },
+      { name: 'skyMonthHtml', exact: [
+        "import skyMonthHtml from '../../lib/return-visits/sky-month'",
+        "import skyMonthHtml from '../../lib/return-visits/sky-month'",
+      ] },
+    ],
+    generators: ['src/lib/return-visits/sky-month.ts'],
     reason: 'renders build-time sky calendar month markup from skyMonthHtml (no scripts)',
   }],
   ['src/components/sky/FullMoonYearPlate.astro', {
     exprs: ['<style set:html={styles}>'],
+    bindings: [
+      { name: 'styles', sha256: 'fad5ab860042342c110d748bdae2105dc31471676db71ec29bc0ae2d7f180357' },
+    ],
     reason: 'inlines static CSS string for full moon year plate',
   }],
   ['src/components/sky/MercuryYearPlate.astro', {
     exprs: ['<style set:html={styles}>'],
+    bindings: [
+      { name: 'styles', sha256: 'a3a79a1610e6f1c7caf7eb1f6fc76604d2a625839922d0f8f8924d103310e45e' },
+    ],
     reason: 'inlines static CSS string for Mercury year plate',
   }],
   ['src/exchange/tape.mjs', {
@@ -532,10 +664,18 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/islands/synastry/CompositeWheel.tsx', {
     exprs: ["<g dangerouslySetInnerHTML={{ __html: PLANET_GLYPH[point.body] ?? '' }}>"],
+    bindings: [
+      { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
+    ],
+    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG planet glyph paths inside composite chart wheel',
   }],
   ['src/islands/transit/renderTransitOverlay.tsx', {
     exprs: ["<g dangerouslySetInnerHTML={{ __html: PLANET_GLYPH[b.body] ?? '' }}>"],
+    bindings: [
+      { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
+    ],
+    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG planet glyph paths inside transit overlay',
   }],
   ['src/layouts/Base.astro', {
@@ -608,6 +748,9 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/lib/tarot/suit-icons.tsx', {
     exprs: ['<svg dangerouslySetInnerHTML={{ __html: SUIT_PATHS[suit] }}>'],
+    bindings: [
+      { name: 'SUIT_PATHS', sha256: '57062049eac9c664f745292eccc434715006efade76c6438fb71ad173da05be7' },
+    ],
     reason: 'renders static SVG tarot suit icon paths',
   }],
   ['src/lib/webmcp/register.ts', {
@@ -620,10 +763,18 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/lib/wheel/TechnicalWheel.tsx', {
     exprs: ["<g dangerouslySetInnerHTML={{ __html: PLANET_GLYPH[body.body] ?? '' }}>"],
+    bindings: [
+      { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../glyphs/paths'"] },
+    ],
+    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG planet glyph paths inside technical chart wheel',
   }],
   ['src/lib/wheel/Wheel.tsx', {
     exprs: ["<g dangerouslySetInnerHTML={{ __html: PLANET_GLYPH[b.body] ?? '' }}>"],
+    bindings: [
+      { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../glyphs/paths'"] },
+    ],
+    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG planet glyph paths inside chart wheel',
   }],
   ['src/pages/birth-chart/index.astro', {
@@ -633,8 +784,9 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     bindings: [
       { name: 'SAVED_RESULT_FORWARD', exact: ["import SAVED_RESULT_FORWARD from '../../lib/profile/saved-result-link'"] },
+      { name: 'storyStyles', exact: ["import storyStyles from '../../lib/birth-chart-anatomy-story'"] },
     ],
-    generators: ['src/lib/profile/saved-result-link.ts'],
+    generators: ['src/lib/profile/saved-result-link.ts', 'src/lib/birth-chart-anatomy-story.ts'],
     reason: 'injects the reviewed DOM-only saved-result hash forwarder and static story CSS',
   }],
   ['src/pages/compatibility/[pair]/index.astro', {
@@ -663,6 +815,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/pages/developers/conformance/index.astro', {
     exprs: ['<div set:html={notesHtml(run.notes)}>'],
+    bindings: [
+      { name: 'notesHtml', exact: ["import notesHtml from '../../../data/conformance/notes-html'"] },
+    ],
+    generators: ['src/data/conformance/notes-html.ts'],
     reason: 'renders escaped conformance run prose notes from static JSON data',
   }],
   ['src/pages/developers/index.astro', {
@@ -675,10 +831,18 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/pages/es/birth-chart/index.astro', {
     exprs: ['<style set:html={birthChartCss}>'],
+    bindings: [
+      { name: 'birthChartCss', exact: ["import default from '../../../components/localized/LocalizedBirthChart.css?inline'"] },
+    ],
+    noScriptCss: ['src/components/localized/LocalizedBirthChart.css'],
     reason: 'inlines static CSS string for localized birth chart route',
   }],
   ['src/pages/fr/birth-chart/index.astro', {
     exprs: ['<style set:html={birthChartCss}>'],
+    bindings: [
+      { name: 'birthChartCss', exact: ["import default from '../../../components/localized/LocalizedBirthChart.css?inline'"] },
+    ],
+    noScriptCss: ['src/components/localized/LocalizedBirthChart.css'],
     reason: 'inlines static CSS string for localized birth chart route',
   }],
   ['src/pages/horoscopes/index.astro', {
@@ -691,10 +855,18 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/pages/index.astro', {
     exprs: ['<style set:html={homeFirstPaintCss}>'],
+    bindings: [
+      { name: 'homeFirstPaintCss', exact: ["import default from '../home/home-first-paint.css?inline'"] },
+    ],
+    noScriptCss: ['src/home/home-first-paint.css'],
     reason: 'inlines static first-paint CSS for home page',
   }],
   ['src/pages/it/birth-chart/index.astro', {
     exprs: ['<style set:html={birthChartCss}>'],
+    bindings: [
+      { name: 'birthChartCss', exact: ["import default from '../../../components/localized/LocalizedBirthChart.css?inline'"] },
+    ],
+    noScriptCss: ['src/components/localized/LocalizedBirthChart.css'],
     reason: 'inlines static CSS string for localized birth chart route',
   }],
   ['src/pages/occasions/index.astro', {
@@ -707,10 +879,17 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/pages/people/index.astro', {
     exprs: ['<style set:html={filterCss}>'],
+    bindings: [
+      { name: 'filterCss', sha256: 'bf341a1bb96795b1ac8b892be049fbd682c38446d75ea7a61ca1ef6fc8205fdb' },
+    ],
     reason: 'inlines static CSS string for People directory filters',
   }],
   ['src/pages/pt/birth-chart/index.astro', {
     exprs: ['<style set:html={birthChartCss}>'],
+    bindings: [
+      { name: 'birthChartCss', exact: ["import default from '../../../components/localized/LocalizedBirthChart.css?inline'"] },
+    ],
+    noScriptCss: ['src/components/localized/LocalizedBirthChart.css'],
     reason: 'inlines static CSS string for localized birth chart route',
   }],
   ['src/pages/ru/birth-chart/index.astro', {
@@ -718,14 +897,27 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       '<style set:html={calculatorFirstPaintCss}>',
       '<style set:html={birthChartCss}>',
     ],
+    bindings: [
+      { name: 'calculatorFirstPaintCss', exact: ["import default from '../../../styles/calculator-first-paint.css?inline'"] },
+      { name: 'birthChartCss', exact: ["import default from '../../../components/localized/LocalizedBirthChart.css?inline'"] },
+    ],
+    noScriptCss: ['src/styles/calculator-first-paint.css', 'src/components/localized/LocalizedBirthChart.css'],
     reason: 'inlines static CSS strings for localized birth chart route',
   }],
   ['src/pages/saturn-return/_SaturnLapsPlate.astro', {
     exprs: ['<style set:html={styles}>'],
+    bindings: [
+      { name: 'styles', sha256: '477252b258166f294b2c3d2c367957aac414001e503411ece9aa1b87dc93a81c' },
+    ],
     reason: 'inlines static CSS string for Saturn return laps plate',
   }],
   ['src/pages/tarot/_draw.astro', {
     exprs: ['<Fragment set:html={icon(group)}>'],
+    bindings: [
+      { name: 'icon', sha256: '1ceba84d7b03a42f0a14d1a33db3032c700b5d78ede177effcdfe08448ef6c89' },
+      { name: 'SUIT_PATHS', exact: ["import SUIT_PATHS from '../../lib/tarot/suit-icons'"] },
+    ],
+    generators: ['src/lib/tarot/suit-icons.tsx'],
     reason: 'renders static SVG suit icons from SUIT_PATHS',
   }],
   ['src/pages/today/index.astro', {
@@ -738,6 +930,11 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "<svg set:html={ASPECT_GLYPH[aspect.type] ?? ''}>",
       "<svg set:html={PLANET_GLYPH[aspect.b] ?? ''}>",
     ],
+    bindings: [
+      { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
+      { name: 'ASPECT_GLYPH', exact: ["import ASPECT_GLYPH from '../../lib/glyphs/paths'"] },
+    ],
+    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'loads static monthly JSON transit catalogs under src/data/ and renders static planet and aspect SVG glyphs',
   }],
   ['src/precision-preview/app.src.mjs', {
@@ -911,16 +1108,32 @@ describe('the engine coherence ledger', () => {
         .filter(({ opaqueLoads }) => opaqueLoads.length > 0)
         .map(({ path, opaqueLoads }) => [path, opaqueLoads.map(({ expr }) => expr)]),
     );
+    const onDiskKinds = new Map(
+      scanned
+        .filter(({ opaqueLoads }) => opaqueLoads.length > 0)
+        .map(({ path, opaqueLoads }) => [path, new Set(opaqueLoads.map(({ kind }) => kind))]),
+    );
     expect([...onDisk.keys()].sort(), 'review new or removed dynamic/opaque loaders in REVIEWED_OPAQUE_LOADS').toEqual(
       [...REVIEWED_OPAQUE_LOADS.keys()].sort(),
     );
     const referencedGenerators = new Set();
-    for (const [path, { exprs, bindings = [], generators = [], reason }] of REVIEWED_OPAQUE_LOADS) {
+    for (const [path, { exprs, bindings = [], generators = [], noScriptCss = [], reason }] of REVIEWED_OPAQUE_LOADS) {
       expect(reason, path).toMatch(/\S/u);
       expect(onDisk.get(path), `${path}: dynamic loader expression changed; re-verify it cannot load astronomy-engine or src/lib/engine/lite`).toEqual(exprs);
-      for (const { file = path, name, exact } of bindings) {
+      if (onDiskKinds.get(path)?.has('raw-html')) {
+        expect(bindings.length, `${path}: raw-html allowance must pin the binding(s) that produce the emitted HTML`).toBeGreaterThan(0);
+      }
+      for (const { file = path, name, exact, sha256 } of bindings) {
         const defs = await bindingDefinitions({ path: file, text: read(file) }, name);
-        expect(defs, `${file} (${name}): opaque loader target binding changed; re-verify before updating REVIEWED_OPAQUE_LOADS`).toEqual(exact);
+        if (sha256) {
+          const actual = createHash('sha256').update(JSON.stringify(defs)).digest('hex');
+          expect(actual, `${file} (${name}): opaque loader target binding changed; re-verify before updating REVIEWED_OPAQUE_LOADS`).toBe(sha256);
+        } else {
+          expect(defs, `${file} (${name}): opaque loader target binding changed; re-verify before updating REVIEWED_OPAQUE_LOADS`).toEqual(exact);
+        }
+      }
+      for (const cssPath of noScriptCss) {
+        expect(read(cssPath), `${cssPath}: inlined CSS must not contain </style> or <script>`).not.toMatch(/<\/style\b|<script\b/iu);
       }
       for (const gen of generators) {
         expect(REVIEWED_INLINE_SCRIPT_GENERATORS.has(gen), `${path}: missing generator pin for ${gen}`).toBe(true);
@@ -933,7 +1146,7 @@ describe('the engine coherence ledger', () => {
       const actual = createHash('sha256').update(readFileSync(resolve(root, path))).digest('hex');
       expect(
         actual,
-        `${path} changed: re-verify its emitted inline script cannot load astronomy-engine or src/lib/engine/lite before updating its pinned digest`,
+        `${path} changed: re-verify its emitted script or raw HTML cannot load astronomy-engine or src/lib/engine/lite before updating its pinned digest`,
       ).toBe(sha256);
     }
   });

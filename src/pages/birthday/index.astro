@@ -51,7 +51,7 @@ if (!ariesIngress) throw new Error('No 2027 Aries ingress in sun-ingresses.json'
 const faq = [
   {
     q: 'How do I find my zodiac sign from my birthday?',
-    a: `Choose the date above. Each page gives the Sun sign for that date, checked at noon universal time in every year from ${yearFrom} to ${yearTo}. For ${cuspCount} of the 366 dates the answer depends on the birth year, and sometimes the birth time; those pages carry a year-by-year table.`,
+    a: `Open your birth date in UTC above, even on dates without a hollow cusp dot: time-zone offsets can put a local birthday on the next or previous UTC day across a sign boundary. Each page gives the Sun sign for that UTC date from ${yearFrom} to ${yearTo}. For ${cuspCount} of the 366 dates the answer depends on the birth year, and sometimes the birth time in UTC; those pages carry a year-by-year UTC crossing table (births inside the crossing minute itself cannot be resolved from the table alone). For a full chart, enter your original local birth date, time, and place in the birth chart calculator.`,
   },
   {
     q: 'Which birthdays are on the cusp?',
@@ -120,6 +120,15 @@ const jsonLd = [
           table when the sign changes during that day.
         </p>
       </EvidenceDisclosure>
+      <p class="bday-hub__note mono">
+        For a Sun sign lookup, open your birth date in UTC, even on dates without a hollow cusp
+        dot: time-zone offsets can place a local birthday on the next or previous UTC day across
+        a sign boundary. A hollow dot marks a date whose UTC day can hold a sign change; compare
+        your birth time in UTC with the listed crossing minute (births inside the crossing minute
+        itself cannot be resolved from the table alone). For a full chart, enter your original
+        local birth date, time, and place in the <a href="/birth-chart/">birth chart calculator</a>;
+        near a crossing minute the browser calculator can disagree with the table.
+      </p>
     </header>
 
     {months.map(({ name, m, list, signs }) => (
@@ -156,12 +165,9 @@ const jsonLd = [
     ))}
 
     <p class="bday-hub__note mono reveal">
-      A hollow dot marks a date whose Sun sign can change with the year. Open your birth date
-      in UTC for the year-by-year crossing table; if the sign changed during that day, compare
-      your birth time in UTC with the listed minute (births inside the crossing minute itself
-      cannot be resolved from the table alone). For a full chart, enter your original local
-      birth date, time, and place in the <a href="/birth-chart/">birth chart calculator</a>;
-      near a crossing minute the browser calculator can disagree with the table.
+      A hollow dot marks a UTC date whose Sun sign can change with the year. Remember to look up
+      your UTC birth date (even for unmarked dates) and enter your original local birth date,
+      time, and place in the <a href="/birth-chart/">birth chart calculator</a>.
     </p>
 
     <section class="bday-hub__faq reveal" aria-labelledby="bday-hub-faq">
