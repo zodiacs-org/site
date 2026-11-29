@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { ageCheckToday, canonicalZone, goodDaysLink, knownZone, localToday, readGoodDaysLink, thirteenYearsAgo, zoneChoices } from '../../islands/GoodDayFinder';
+import { ageCheckToday, canonicalZone, goodDaysLink, goodDaysShareTitle, knownZone, localToday, readGoodDaysLink, thirteenYearsAgo, zoneChoices } from '../../islands/GoodDayFinder';
 import { createLocalTimeModule } from '../../../api/_compute/local-time.mjs';
 import { UNDER_13_SENTENCE, findGoodDays } from './find';
 
@@ -101,6 +101,15 @@ describe('the share link', () => {
     const card = island.slice(island.indexOf('<figure class="good-days-card"'), island.indexOf('</figure>'));
     expect(card).not.toMatch(/birth|personal/iu);
     expect(island).toContain('void run({ goal: shared.goal, from: shared.from, to: shared.to, zone: sharedZone, birth: null }, false);');
+    // Link copy/share buttons stay available even when result.best is empty; only the card figure and Print button require recommended days.
+    const actions = island.slice(island.indexOf('<div class="calc__actions good-days__actions">'), island.indexOf('<p class="good-days__link">'));
+    expect(actions).toContain('onClick={copyLink}');
+    expect(actions).toContain('onClick={shareLink}');
+    expect(actions).toContain('{result.best.length > 0 && <button type="button" class="btn" onClick={() => window.print()}>Print the card</button>}');
+    expect(island).toContain('navigator.share({ title: goodDaysShareTitle(result), url: link })');
+    expect(goodDaysShareTitle({ goal: 'wedding', best: [{ date: '2027-06-12' } as never] })).toBe('Good days for a wedding');
+    expect(goodDaysShareTitle({ goal: 'wedding', best: [] })).toBe('Date search for a wedding');
+    expect(goodDaysShareTitle({ goal: 'contract', best: [] })).toBe('Date search for signing a contract');
   });
 });
 
