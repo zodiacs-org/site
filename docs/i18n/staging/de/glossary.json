@@ -864,7 +864,7 @@
     "note": "Proposed for R0, written for German compounds and umlauts: \\b in JavaScript treats ä, ö, ü and ß as non-word characters, so every pattern uses \\p{L} lookarounds instead. The test vectors were run against these exact sources on 2026-11-29: every mustMatch matches and no mustNotMatch does. Run over this folder's catalog, the patterns flag only trustFreeAnswer and trustGamesIndependent (owner-approved trust copy, which needs its SHA-256 added to OWNER_TRUST_COPY_HASHES once Dias approves the German text) and, under the copy rules only, the wing disclaimer footerCollectNote, which the copy rules never read.",
     "copyRules": {
       "file": "src/lib/locale-expansion/copy-rules.ts",
-      "target": "BANNED.de",
+      "target": "BANNED.de (typed via a dedicated CopyRuleLocale = ExpansionLocale | 'de' so copyProblems() accepts 'de' at R0 without widening ExpansionLocale across R1 horoscope renderers)",
       "flags": "iu",
       "source": "(?<![\\p{L}\\p{N}_])(?:\\p{L}*invest\\p{L}*|(?:geld|kapital|finanz)anlage\\p{L}*|anlage(?:berat|tipp|empfehl|strateg)\\p{L}*|finanz(?:berat|tipp)\\p{L}*|rendite\\p{L}*|\\p{L}*aktie(?:n\\p{L}*)?|\\p{L}*(?<!geld)börs\\p{L}*|wette|wetten|wettet|wettest|gewettet|wett(?:büro|quote|schein|anbieter|tipp|einsatz|gewinn)\\p{L}*|\\p{L}*(?:sport|fußball|pferde|online|live)wett\\p{L}*|buchmacher\\p{L}*|glücksspiel\\p{L}*|lott(?:o|erie)\\p{L}*|tippschein\\p{L}*|rubbellos\\p{L}*|[ck]asino\\p{L}*|jackpot\\p{L}*|garant\\p{L}*|gewährleist\\p{L}*|krypto(?!gra(?:f|ph))\\p{L}*|\\p{L}*blockchain\\p{L}*|\\p{L}*token\\p{L}*|markt\\p{L}*|märkte\\p{L}*|\\p{L}+(?:markt|märkte)\\p{L}*|diagnos\\p{L}*|\\p{L}*krankheit\\p{L}*|\\p{L}*erkrank\\p{L}*|heil(?:en|st|t|te|test|ten|tet)|geheilt\\p{L}*|\\p{L}*heil(?:ung|mittel|kraft|versprechen|wirkung|praktiker)\\p{L}*|therap(?:ie|ien|eut)\\p{L}*)(?![\\p{L}\\p{N}_])",
       "covers": "Investing and financial advice, betting, lotteries and gambling, guarantees, crypto, blockchain, tokens, markets and exchanges, diagnoses, diseases, healing and therapy claims.",
@@ -1059,15 +1059,16 @@
         {
           "rule": "German acquisition vocabulary",
           "flags": "iu",
-          "source": "(?<![\\p{L}\\p{N}_])(?:\\p{L}*(?:kauf|käuf)\\p{L}*|erwerb\\p{L}*|erwirb\\p{L}*|erworben|handel(?:n|e|st|t|te|ten)?|gehandelt|trade|traden|trading)(?![\\p{L}\\p{N}_])[\\s\\S]{0,90}(?<![\\p{L}\\p{N}_])(?:token\\p{L}*|coins?|münz\\p{L}*|vermögenswert\\p{L}*|assets?|registry|registereintr\\p{L}*)(?![\\p{L}\\p{N}_])|(?<![\\p{L}\\p{N}_])(?:token\\p{L}*|coins?|münz\\p{L}*|vermögenswert\\p{L}*|assets?)(?![\\p{L}\\p{N}_])[\\s\\S]{0,90}(?<![\\p{L}\\p{N}_])(?:\\p{L}*(?:kauf|käuf)\\p{L}*|erwerb\\p{L}*|erwirb\\p{L}*|erworben|handel(?:n|e|st|t|te|ten)?|gehandelt|trade|traden|trading)(?![\\p{L}\\p{N}_])",
+          "source": "(?<![\\p{L}\\p{N}_])(?:\\p{L}*(?:kauf|käuf)\\p{L}*|erwerb\\p{L}*|erwirb\\p{L}*|erworben|handel(?:n|e|st|t|te|ten)?|gehandelt|trade|traden|trading)(?![\\p{L}\\p{N}_])[\\s\\S]{0,90}(?<![\\p{L}\\p{N}_])(?:\\p{L}*token\\p{L}*|coins?|münz\\p{L}*|vermögenswert\\p{L}*|assets?|registry|registereintr\\p{L}*|zodiacs?)(?![\\p{L}\\p{N}_])|(?<![\\p{L}\\p{N}_])(?:\\p{L}*token\\p{L}*|coins?|münz\\p{L}*|vermögenswert\\p{L}*|assets?|zodiacs?)(?![\\p{L}\\p{N}_])[\\s\\S]{0,90}(?<![\\p{L}\\p{N}_])(?:\\p{L}*(?:kauf|käuf)\\p{L}*|erwerb\\p{L}*|erwirb\\p{L}*|erworben|handel(?:n|e|st|t|te|ten)?|gehandelt|trade|traden|trading)(?![\\p{L}\\p{N}_])",
+          "note": "Matches German Zodiac purchase pitches on consumer surfaces; approved wing/registry catalog keys (such as trustAddressGuide) and WING_ONLY_SOURCE files are exempted by source or catalog key per CLAUDE.md, never by loosening the consumer regex.",
           "mustMatch": [
             "Jetzt Token kaufen",
             "Kaufe hier deinen Registry-Eintrag",
             "Token lassen sich handeln",
-            "Coins erwerben"
+            "Coins erwerben",
+            "So kaufst du einen Zodiac"
           ],
           "mustNotMatch": [
-            "So kaufst du einen Zodiac",
             "Mit Fomo kaufen",
             "Registry-Einträge, Abfragen, Katalogprofile und das SDK sind schreibgeschützt. Das optionale Kaufwerkzeug von Astrofolio nutzt den unabhängigen Dienst Jupiter.",
             "Jetzt ist die Zeit zu handeln."
