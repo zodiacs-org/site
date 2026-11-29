@@ -877,7 +877,7 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // published: the pages that state the engine's release status or the adapter's version, and the guides,
   // whose header names the release status, last so they win.
   ...['/developers/', '/developers/engine/', '/developers/mcp/', '/developers/support/', ...DEVELOPER_GUIDES_ROUTES].map(
-    (loc) => [loc, '2026-11-28'] as const,
+    (loc) => [loc, '2026-11-29'] as const,
   ),
   // The iPhone app privacy policy, linked from /support/ (ZOD-127), last so the support date wins.
   ['/app/privacy/', '2026-11-22'] as const,
