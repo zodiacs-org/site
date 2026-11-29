@@ -237,8 +237,18 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: ["import process from 'node:process';"],
     reason: 'imports node:process only for argv and exitCode, never getBuiltinModule',
   }],
+  ['scripts/check-tarot-dist.mjs', {
+    exprs: ['serviceWorker'],
+    reason: 'destructures the string contents of dist/sw.js passed into tarotDistProblems',
+  }],
+  ['scripts/drive-precision-preview.mjs', {
+    exprs: ['s.network.serviceWorker', 's.network.serviceWorker'],
+    reason: 'reads recorded Playwright network request array s.network.serviceWorker in precision-preview harness',
+  }],
   ['scripts/mcp-independent-consumer.mjs', {
     exprs: [
+      "require = createRequire(join(consumer, 'package.json'))",
+      "createRequire(join(consumer, 'package.json'))",
       "import(pathToFileURL(require.resolve('@modelcontextprotocol/client')))",
       "import(pathToFileURL(require.resolve('@modelcontextprotocol/client/stdio')))",
       'import(pathToFileURL(modulePath))',
@@ -247,7 +257,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'modulePath', exact: ["const modulePath = join(ROOT, 'api/_compute/compute.mjs')"] },
     ],
-    reason: 'loads isolated MCP client packages and built compute/local-time handlers in consumer verification',
+    reason: 'resolves isolated MCP client packages from consumer/package.json and loads built compute/local-time handlers in consumer verification',
   }],
   ['scripts/verify-developer-guide-examples.mjs', {
     exprs: [
@@ -753,6 +763,8 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'src/lib/jsdoc.mjs', text: "/** @typedef {import('astronomy-engine').AstroTime} T */\nexport const ok = 1;" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'src/types/ambient.d.ts', text: "declare module 'foo' { import type { AstroTime } from 'astronomy-engine'; }" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'src/pages/inline-raw-ae.astro', text: "<script is:inline>import('astronomy-engine?raw');</script>" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/pages/dyn-type-body.astro', text: "<script type={Astro.props.scriptType}>import('astronomy-engine');</script>" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/pages/spread-body.astro', text: "<script {...props}>import('astronomy-engine');</script>" })).toBe(true);
     const backtrackStart = performance.now();
     const adversarialImport = `import ${'/* comment */ '.repeat(200)}'ordinary-package';`;
     expect(mayMentionSpecifier(adversarialImport, MENTIONS)).toBe(true);
@@ -857,6 +869,7 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/compound-ae.cjs', text: "let id = 'astronomy'; id += '-engine'; require(id);" },
       { path: 'src/lib/joined-ae.ts', text: "await import(['astronomy', 'engine'].join('-'));" },
       { path: 'src/lib/bound-cr.mjs', text: "import { createRequire } from 'node:module'; const load = createRequire(import.meta.url).bind(null, 'astronomy-engine'); load();" },
+      { path: 'src/lib/other-base-cr.mjs', text: "import { createRequire } from 'node:module'; const require = createRequire('/repo/package.json'); require('./src/lib/engine/lite.ts');" },
       { path: 'src/lib/reexport-cr.mjs', text: "import { createRequire } from 'node:module'; export { createRequire as makeRequire };" },
       { path: 'src/lib/reexport-direct-cr.mjs', text: "export { createRequire } from 'node:module';" },
       { path: 'src/lib/reexport-req.mjs', text: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url); export { require as load };" },
@@ -884,6 +897,7 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/dom-script-alias.ts', text: "const ce = document.createElement; export const s = ce.call(document, 'script');" },
       { path: 'src/lib/sw-register.ts', text: "navigator.serviceWorker.register('/rogue-sw.js');" },
       { path: 'src/lib/sw-alias.ts', text: "const sw = navigator.serviceWorker; sw.register('/rogue-sw.js');" },
+      { path: 'src/lib/sw-nav-alias.ts', text: "const nav = window.navigator; const sw = nav.serviceWorker; sw.register('/rogue-sw.js');" },
       { path: 'src/lib/dom-safe.ts', text: "export const el = (ordered: boolean) => document.createElement(ordered ? 'ol' : 'ul');" },
       { path: 'src/lib/sw-readonly.ts', text: "export const reg = () => navigator.serviceWorker.getRegistration('/');" },
       { path: 'src/lib/engine/glob-base.ts', text: "export const mods = import.meta.glob('./lite.ts', { base: '/src/lib/engine', eager: true });" },
@@ -918,6 +932,7 @@ describe('the engine coherence ledger', () => {
       'src/lib/compound-ae.cjs',
       'src/lib/joined-ae.ts',
       'src/lib/bound-cr.mjs',
+      'src/lib/other-base-cr.mjs',
       'src/lib/reexport-cr.mjs',
       'src/lib/reexport-direct-cr.mjs',
       'src/lib/reexport-req.mjs',
@@ -945,6 +960,7 @@ describe('the engine coherence ledger', () => {
       'src/lib/dom-script-alias.ts',
       'src/lib/sw-register.ts',
       'src/lib/sw-alias.ts',
+      'src/lib/sw-nav-alias.ts',
       'src/lib/engine/glob-base.ts',
       'src/lib/engine/glob-extglob.ts',
       'src/lib/engine/glob-keys.ts',

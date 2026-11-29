@@ -161,14 +161,6 @@ function isSafeNonScriptTag(expr) {
   return false;
 }
 
-function isNavigatorReceiver(expr) {
-  const inner = expr ? unwrapExpr(expr) : null;
-  if (!inner) return false;
-  if (ts.isIdentifier(inner) && inner.text === 'navigator') return true;
-  const prop = propAccessInfo(inner);
-  return Boolean(prop && prop.name === 'navigator' && isIdentifierNamed(prop.receiver, SPECIAL_RECEIVERS));
-}
-
 function isDirectSafeServiceWorkerAccess(propNode) {
   const { node: wrapped, parent } = unwrappedParent(propNode);
   if (!parent) return false;
@@ -263,6 +255,11 @@ function isImportMeta(expr) {
     && inner.keywordToken === ts.SyntaxKind.ImportKeyword && inner.name.text === 'meta');
 }
 
+function isImportMetaUrl(expr) {
+  const prop = expr ? propAccessInfo(expr) : null;
+  return Boolean(prop && prop.name === 'url' && isImportMeta(prop.receiver));
+}
+
 function isDirectRequireReceiver(expr) {
   const inner = unwrapExpr(expr);
   return Boolean(inner && ts.isIdentifier(inner)
@@ -270,6 +267,7 @@ function isDirectRequireReceiver(expr) {
 }
 
 function isDirectCreateRequireCall(callNode) {
+  if (!isImportMetaUrl(callNode.arguments?.[0])) return false;
   const { node: wrapped, parent } = unwrappedParent(callNode);
   if (parent && ts.isVariableDeclaration(parent) && parent.initializer === wrapped
     && ts.isIdentifier(parent.name) && parent.name.text === 'require'
@@ -627,13 +625,7 @@ export async function scanModule({ path, text }) {
           key = node.name.text;
         }
         if (key && SENSITIVE_PROPS.has(key)) {
-          if (key === 'serviceWorker') {
-            const owner = node.parent?.parent;
-            const rhs = owner && ts.isVariableDeclaration(owner) ? owner.initializer : null;
-            if (rhs && isNavigatorReceiver(rhs)) addOpaque('service-worker-load', node);
-          } else {
-            addOpaque(sensitivePropKind(key), node);
-          }
+          addOpaque(sensitivePropKind(key), node);
         }
       }
 
@@ -658,7 +650,7 @@ export async function scanModule({ path, text }) {
             addOpaque('dom-script-load', node);
           }
         } else if (name === 'serviceWorker') {
-          if (isNavigatorReceiver(node.expression) && !isDirectSafeServiceWorkerAccess(node)) {
+          if (!isDirectSafeServiceWorkerAccess(node)) {
             addOpaque('service-worker-load', node);
           }
         }
@@ -678,9 +670,8 @@ export async function scanModule({ path, text }) {
           const directReq = lit === 'require' && isDirectRequireReceiver(node.expression) && isDirectRequirePropCall(node);
           const directWorker = WORKER_CTORS.has(lit) && isIdentifierNamed(node.expression, SPECIAL_RECEIVERS) && isDirectWorkerNewCallee(node);
           const directDomCreate = DOM_CREATE_METHODS.has(lit) && isDirectRequirePropCall(node);
-          const safeOrNonNavSw = lit === 'serviceWorker'
-            && (!isNavigatorReceiver(node.expression) || isDirectSafeServiceWorkerAccess(node));
-          if (!directReq && !directWorker && !directDomCreate && !safeOrNonNavSw) {
+          const directSafeSw = lit === 'serviceWorker' && isDirectSafeServiceWorkerAccess(node);
+          if (!directReq && !directWorker && !directDomCreate && !directSafeSw) {
             addOpaque(sensitivePropKind(lit), node);
           }
         } else if (isSpecial && (lit === null || SPECIAL_BRACKET_KEYS.has(lit))) {
@@ -728,6 +719,7 @@ export async function scanModule({ path, text }) {
             const okDecl = parent && ts.isVariableDeclaration(parent) && parent.name === wrapped
               && parent.initializer && ts.isCallExpression(unwrapExpr(parent.initializer))
               && isIdentifierNamed(unwrapExpr(parent.initializer).expression, new Set(['createRequire']))
+              && isImportMetaUrl(unwrapExpr(parent.initializer).arguments?.[0])
               && parent.parent && ts.isVariableDeclarationList(parent.parent)
               && Boolean(parent.parent.flags & ts.NodeFlags.Const);
             const okCall = parent && ts.isCallExpression(parent) && parent.expression === wrapped;
@@ -743,11 +735,11 @@ export async function scanModule({ path, text }) {
           if (ts.isIdentifier(node.tagName) && node.tagName.text === 'script') {
             const info = astroScriptTagInfo(node, source);
             if (info.hasDynamicSrc) addOpaque('dynamic-script-src', node);
-            if (info.isImportMap) addOpaque('importmap-script', node);
+            if (info.isImportMap && ts.isJsxSelfClosingElement(node)) addOpaque('importmap-script', node);
             if (info.hasSetDirective && !info.isInertData) addOpaque('dynamic-inline-script', node);
             else if (info.hasSpread) addOpaque('dynamic-script-attrs', node);
             else if (info.hasDynamicType) addOpaque('dynamic-script-type', node);
-            if (info.literalSrc !== null && info.isExecutable) {
+            if (info.literalSrc !== null && !info.isInertData) {
               externalScriptCandidates.push({ node, literalSrc: info.literalSrc, attrCount: info.attrCount });
             }
           }
@@ -755,9 +747,10 @@ export async function scanModule({ path, text }) {
         if (ts.isJsxElement(node) && ts.isIdentifier(node.openingElement.tagName)
           && node.openingElement.tagName.text === 'script') {
           const info = astroScriptTagInfo(node.openingElement, source);
+          if (info.isImportMap) addOpaque('importmap-script', node);
           const isUnbundledAstroScript = path.endsWith('.astro') && info.attrCount > 0;
           if (isUnbundledAstroScript) visit(node.openingElement, allowVite);
-          if (info.isExecutable) {
+          if (info.isExecutable || info.hasDynamicType) {
             for (const child of node.children) {
               let bodyText = null;
               if (ts.isJsxExpression(child) && child.expression) {
