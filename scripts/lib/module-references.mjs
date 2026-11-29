@@ -281,6 +281,9 @@ export async function scanModule({ path, text }) {
     };
 
     const visitTypeForImports = (typeNode) => {
+      if (typeNode.jsDoc) {
+        for (const doc of typeNode.jsDoc) visitTypeForImports(doc);
+      }
       if (ts.isImportTypeNode(typeNode) && ts.isLiteralTypeNode(typeNode.argument)
         && ts.isStringLiteralLike(typeNode.argument.literal)) {
         pushRef(typeNode.argument.literal.text, true, null);
@@ -289,6 +292,9 @@ export async function scanModule({ path, text }) {
     };
 
     const visit = (node) => {
+      if (node.jsDoc) {
+        for (const doc of node.jsDoc) visitTypeForImports(doc);
+      }
       if (ts.isExpressionWithTypeArguments(node)) {
         const isTypeOnlyHeritage = Boolean(
           node.parent && ts.isHeritageClause(node.parent)
@@ -525,7 +531,7 @@ export async function scanModule({ path, text }) {
         }
       }
 
-      if (path.endsWith('.astro') && source === rootSource) {
+      if ((path.endsWith('.astro') || path.endsWith('.mdx')) && source === rootSource) {
         if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
           if (ts.isIdentifier(node.tagName) && node.tagName.text === 'script') {
             const info = astroScriptTagInfo(node, source);
@@ -544,19 +550,23 @@ export async function scanModule({ path, text }) {
           const info = astroScriptTagInfo(node.openingElement, source);
           if (info.isExecutable) {
             for (const child of node.children) {
+              let bodyText = null;
               if (ts.isJsxExpression(child) && child.expression) {
                 const expr = unwrapExpr(child.expression);
-                if (expr && ts.isStringLiteralLike(expr) && expr.text.trim()) {
-                  inlineScriptCount += 1;
-                  const scriptSource = ts.createSourceFile(
-                    `${path}#script-${inlineScriptCount}.js`,
-                    expr.text,
-                    ts.ScriptTarget.Latest,
-                    true,
-                    ts.ScriptKind.JS,
-                  );
-                  scanSource(scriptSource, false);
-                }
+                if (expr && ts.isStringLiteralLike(expr)) bodyText = expr.text;
+              } else if (ts.isJsxText(child)) {
+                bodyText = child.text;
+              }
+              if (bodyText && bodyText.trim()) {
+                inlineScriptCount += 1;
+                const scriptSource = ts.createSourceFile(
+                  `${path}#script-${inlineScriptCount}.js`,
+                  bodyText,
+                  ts.ScriptTarget.Latest,
+                  true,
+                  ts.ScriptKind.JS,
+                );
+                scanSource(scriptSource, false);
               }
             }
           }
@@ -571,9 +581,9 @@ export async function scanModule({ path, text }) {
 
   scanSource(rootSource, isViteEsmPath(path));
 
+  const bundledExternalSrcs = new Set();
   if (path.endsWith('.astro') && /<script\b/iu.test(text)) {
     const transformed = await transform(text, { filename: path });
-    const bundledExternalSrcs = new Set();
     for (const script of transformed.scripts ?? []) {
       if (script.type === 'external' && script.src) {
         bundledExternalSrcs.add(script.src);
@@ -588,8 +598,10 @@ export async function scanModule({ path, text }) {
         }
       }
     }
+  }
+  if (path.endsWith('.astro') || path.endsWith('.mdx')) {
     for (const { node, literalSrc, attrCount } of externalScriptCandidates) {
-      if (attrCount > 1 || !bundledExternalSrcs.has(literalSrc)) {
+      if (path.endsWith('.mdx') || attrCount > 1 || !bundledExternalSrcs.has(literalSrc)) {
         const expr = squash(node.getText(rootSource));
         const key = `${rootSource.fileName}:external-inline-script:${node.pos}:${node.end}:${expr}`;
         if (!seenOpaque.has(key)) {

@@ -676,6 +676,8 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'src/pages/js-script.astro', text: "<script type=\"text/javascript\">import('astronomy-engine');</script>" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'src/pages/expr-mod-script.astro', text: "<script type={'module'}>import('astronomy-engine');</script>" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'src/pages/plain-text-script.astro', text: "<script type=\"text/plain\">import 'astronomy-engine';</script>" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'src/content/post.mdx', text: "---\ntitle: t\n---\n<script type=\"module\">import('astronomy-engine');</script>" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/lib/jsdoc.mjs', text: "/** @typedef {import('astronomy-engine').AstroTime} T */\nexport const ok = 1;" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'heritage.ts', text: "class C extends factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart> {}" })).toBe(true);
     expect((await referencesOf({ path: 'heritage.ts', text: "class C extends factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart> {}" })).map(({ specifier, typeOnly }) => [specifier, typeOnly])).toEqual([['astronomy-engine', false], ['@zodiacs/engine', true]]);
     expect(await importsAstronomyEngine({ path: 'instantiation.ts', text: "const make = factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart>;" })).toBe(true);
@@ -690,13 +692,15 @@ describe('the engine coherence ledger', () => {
         { path: 'src/b.ts', text: "import { bodyLongitude } from '@zodiacs/engine/internal?v=1';" },
         { path: 'src/c.ts', text: "type EngineGeo = typeof import('@zodiacs/engine/geo');" },
         { path: 'src/d.ts', text: "export const mods = import.meta.glob<import('@zodiacs/engine/geo').City>('./data/*.json');" },
+        { path: 'src/e.mjs', text: "/** @typedef {import('@zodiacs/engine/timing').TimingResult} T */\nexport const ok = 1;" },
       ]),
-      ['.', './internal', './geo'],
+      ['.', './internal', './geo', './timing'],
     );
     expect(syntheticEntries.unknown).toEqual([]);
     expect([...syntheticEntries.importers['.']]).toEqual(['src/a.ts']);
     expect([...syntheticEntries.importers['./internal']]).toEqual(['src/b.ts']);
     expect([...syntheticEntries.importers['./geo']]).toEqual(['src/c.ts', 'src/d.ts']);
+    expect([...syntheticEntries.importers['./timing']]).toEqual(['src/e.mjs']);
     expect(await importsAstronomyEngine({ path: 'run.ts', text: "import { type AstroTime, MakeTime } from 'astronomy-engine';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cts', text: "import Astronomy = require('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'types.cts', text: "import type Astronomy = require('astronomy-engine');" })).toBe(false);
@@ -787,6 +791,8 @@ describe('the engine coherence ledger', () => {
       { path: 'src/pages/dyn-script.astro', text: "---\nconst src = 'astronomy-engine';\n---\n<script src={src}></script>" },
       { path: 'src/pages/verbatim-mod-script.astro', text: '<script type="module" src="/precision-preview/app.mjs"></script>' },
       { path: 'src/pages/verbatim-inline-script.astro', text: '<script is:inline src="astronomy-engine"></script>' },
+      { path: 'src/content/mdx-external-script.mdx', text: "---\ntitle: t\n---\n<script src=\"/precision-preview/app.mjs\"></script>" },
+      { path: 'src/content/mdx-dyn-script.mdx', text: "---\ntitle: t\n---\n<script type=\"module\">import(target);</script>" },
       { path: 'src/pages/spread-script.astro', text: "---\nconst props = getProps();\n---\n<script {...props}></script>" },
       { path: 'src/pages/js-type-dyn.astro', text: '<script type="text/javascript">import(target);</script>' },
       { path: 'src/pages/expr-mod-dyn.astro', text: "<script type={'module'}>import(target);</script>" },
@@ -825,6 +831,8 @@ describe('the engine coherence ledger', () => {
       'src/pages/dyn-script.astro',
       'src/pages/verbatim-mod-script.astro',
       'src/pages/verbatim-inline-script.astro',
+      'src/content/mdx-external-script.mdx',
+      'src/content/mdx-dyn-script.mdx',
       'src/pages/spread-script.astro',
       'src/pages/js-type-dyn.astro',
       'src/pages/expr-mod-dyn.astro',
