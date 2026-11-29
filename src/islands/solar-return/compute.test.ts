@@ -123,7 +123,8 @@ describe('the Sun sign of an untimed solar return', () => {
       year: 2026,
     })).toThrow(SkippedBirthTimeError);
 
-    // A chart previously saved with a DST-gap adjustment preserves its solar return using the saved UTC instant.
+    // A chart previously saved with a DST-gap adjustment preserves its solar return using the resolver's adjusted
+    // instant, ignoring a noon-UTC placeholder summary.utcISO from remote restore fallback.
     const savedAdjusted = computeSolarReturn({
       birthDate: '1990-03-25', birthTime: '02:30', timeKnown: true,
       birthplace: { name: 'Madrid', lat: 40.42, lon: -3.7, tz: 'Europe/Madrid' },
@@ -131,10 +132,19 @@ describe('the Sun sign of an untimed solar return', () => {
       castLocation: { name: 'Madrid', lat: 40.42, lon: -3.7, tz: 'Europe/Madrid' },
       year: 2026,
     });
+    const savedWithPlaceholder = computeSolarReturn({
+      birthDate: '1990-03-25', birthTime: '02:30', timeKnown: true,
+      birthplace: { name: 'Madrid', lat: 40.42, lon: -3.7, tz: 'Europe/Madrid' },
+      savedSunLon: null, savedUtc: '1990-03-25T12:00:00.000Z', houseSystem: 'whole',
+      castLocation: { name: 'Madrid', lat: 40.42, lon: -3.7, tz: 'Europe/Madrid' },
+      year: 2026,
+    });
     expect(savedAdjusted.returnYear).toBe(2026);
     expect(savedAdjusted.chart.angles).not.toBeNull();
     expect(savedAdjusted.chart.houses).not.toBeNull();
-    expect(savedAdjusted.clockLimit).toContain('adjusted moment saved with the chart');
+    expect(savedAdjusted.clockLimit).toContain('adjusted moment for the saved chart');
+    expect(savedWithPlaceholder.chart.input.utc.getTime()).toBe(savedAdjusted.chart.input.utc.getTime());
+    expect(savedWithPlaceholder.chart.angles).toEqual(savedAdjusted.chart.angles);
 
     await prepareLocalTime('2011-12-30', 'Pacific/Apia');
     expect(() => computeSolarReturn({
@@ -150,7 +160,7 @@ describe('the Sun sign of an untimed solar return', () => {
       castLocation: { name: 'Apia', lat: -13.83, lon: -171.76, tz: 'Pacific/Apia' },
       year: 2026,
     })).toThrow(SkippedBirthDateError);
-    // An existing timed chart saved with an adjusted UTC instant across a skipped date still computes its return and notes the adjustment.
+    // An existing timed chart saved across a skipped date uses the resolver's adjusted instant, even if savedUtc is a noon-UTC placeholder.
     const savedSkippedDate = computeSolarReturn({
       birthDate: '2011-12-30', birthTime: '12:00', timeKnown: true,
       birthplace: { name: 'Apia', lat: -13.83, lon: -171.76, tz: 'Pacific/Apia' },
@@ -158,10 +168,18 @@ describe('the Sun sign of an untimed solar return', () => {
       castLocation: { name: 'Apia', lat: -13.83, lon: -171.76, tz: 'Pacific/Apia' },
       year: 2026,
     });
+    const savedSkippedPlaceholder = computeSolarReturn({
+      birthDate: '2011-12-30', birthTime: '12:00', timeKnown: true,
+      birthplace: { name: 'Apia', lat: -13.83, lon: -171.76, tz: 'Pacific/Apia' },
+      savedSunLon: null, savedUtc: '2011-12-30T12:00:00.000Z', houseSystem: 'whole',
+      castLocation: { name: 'Apia', lat: -13.83, lon: -171.76, tz: 'Pacific/Apia' },
+      year: 2026,
+    });
     expect(savedSkippedDate.returnYear).toBe(2026);
     expect(savedSkippedDate.chart.angles).not.toBeNull();
     expect(savedSkippedDate.clockLimit).toContain('skipped this saved birth date');
-    expect(savedSkippedDate.clockLimit).toContain('adjusted moment saved with the chart');
+    expect(savedSkippedDate.clockLimit).toContain('adjusted moment for the saved chart');
+    expect(savedSkippedPlaceholder.chart.input.utc.getTime()).toBe(savedSkippedDate.chart.input.utc.getTime());
 
     await prepareLocalTime('1990-09-30', 'Europe/Madrid');
     const fold = computeSolarReturn({

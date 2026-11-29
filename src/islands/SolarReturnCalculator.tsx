@@ -29,6 +29,7 @@ function profileInputKey(profile: Profile, source: 'saved' | 'manual', savedId: 
     place: place ? { lat: place.lat, lon: place.lon, tz: place.tz } : null,
     houseSystem: selected.summary.houseSystem,
     savedSun: !place ? selected.summary.bodies.find((body) => body.body === 'Sun')?.lon : null,
+    savedUtc: selected.summary.utcISO,
   });
 }
 

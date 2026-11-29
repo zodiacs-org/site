@@ -105,12 +105,12 @@ export function computeSolarReturn(input: SolarReturnComputeInput, now = new Dat
   if (!parsedBirth) throw new RangeError('Enter the birth date as a calendar date.');
   let clockLimit: string | undefined;
   let resolvedBirth: ReturnType<typeof resolveLocalToUtc> | null = null;
-  let useSavedAdjustedInstant = false;
   if (input.birthplace) {
     if (!readsOnDate(input.birthDate, resolveLocalToUtc(input.birthDate, '00:00', input.birthplace.tz, { longitude: input.birthplace.lon }))) {
-      if (input.timeKnown && input.savedUtc && Number.isFinite(Date.parse(input.savedUtc))) {
-        useSavedAdjustedInstant = true;
-        clockLimit = 'The birthplace clock skipped this saved birth date for a clock change; this return uses the adjusted moment saved with the chart.';
+      if (input.timeKnown && input.birthTime && input.savedUtc) {
+        // Resolve via the engine's own local-time adjustment rather than trusting a potentially placeholder summary.utcISO.
+        resolvedBirth = resolveLocalToUtc(input.birthDate, input.birthTime, input.birthplace.tz, { longitude: input.birthplace.lon });
+        clockLimit = 'The birthplace clock skipped this saved birth date for a clock change; this return uses the adjusted moment for the saved chart.';
       } else {
         throw new SkippedBirthDateError();
       }
@@ -118,9 +118,8 @@ export function computeSolarReturn(input: SolarReturnComputeInput, now = new Dat
       resolvedBirth = resolveLocalToUtc(input.birthDate, input.birthTime, input.birthplace.tz, { longitude: input.birthplace.lon });
       const onClock = birthTimeOnClock(resolvedBirth.flags, true);
       if (onClock.skipped) {
-        if (input.savedUtc && Number.isFinite(Date.parse(input.savedUtc))) {
-          useSavedAdjustedInstant = true;
-          clockLimit = 'The birthplace clock skipped this saved birth time for a clock change; this return uses the adjusted moment saved with the chart.';
+        if (input.savedUtc) {
+          clockLimit = 'The birthplace clock skipped this saved birth time for a clock change; this return uses the adjusted moment for the saved chart.';
         } else {
           throw new SkippedBirthTimeError();
         }
@@ -132,12 +131,7 @@ export function computeSolarReturn(input: SolarReturnComputeInput, now = new Dat
   let natalSunLon = input.timeKnown ? input.savedSunLon : untimedNatalSunLon(input.birthDate);
   // The natal Sun a shared image starts from: at the whole minute (see `shared`).
   let sharedSunLon = natalSunLon;
-  if (useSavedAdjustedInstant && input.savedUtc) {
-    const saved = new Date(input.savedUtc);
-    natalSunLon = sunAt(saved);
-    const minute = sharedTimedInstant(saved);
-    sharedSunLon = minute && minute.getTime() !== saved.getTime() ? sunAt(minute) : natalSunLon;
-  } else if (natalSunLon != null && input.timeKnown && input.savedUtc) {
+  if (natalSunLon != null && input.timeKnown && input.savedUtc) {
     const saved = new Date(input.savedUtc);
     const minute = sharedTimedInstant(saved);
     if (minute && minute.getTime() !== saved.getTime()) sharedSunLon = sunAt(minute);

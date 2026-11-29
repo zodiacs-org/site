@@ -419,7 +419,7 @@ async function render(widget: Widget, mode: Mode, result: unknown, options: { op
     const open = await measure();
     let clickedHref: string | null = null;
     if (options.clickLink) {
-      const actionLink = frame.locator('a[href]').first();
+      const actionLink = frame.locator('.actions a.primary').first();
       clickedHref = await actionLink.evaluate((el) => (el as HTMLAnchorElement).href);
       await actionLink.click();
       await page.waitForTimeout(50);
