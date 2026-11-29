@@ -63,6 +63,10 @@ const BAND_SIZES = '(max-width: 431px) 380px, (max-width: 681px) 88vw, 600px';
   .hero-art {
     --hero-art-height: 520px;
     --hero-art-gutter: 12px;
+    /* The window width from which the subject clears the text: the text
+       column ends about 700px into the 1120px container, and further right
+       in the centred 780px one (below). */
+    --hero-art-clearance: 1300px;
     position: absolute;
     /* From the centred section out to the window's edges, and up behind the
        fixed navigation. */
@@ -77,10 +81,14 @@ const BAND_SIZES = '(max-width: 431px) 380px, (max-width: 681px) 88vw, 600px';
     background: var(--void-0);
     pointer-events: none;
   }
+  :global(.container--narrow) > .hero-art { --hero-art-clearance: 1500px; }
   .hero-art img {
     position: absolute;
     top: var(--hero-art-img-top, 50%);
-    right: var(--hero-art-img-right, 0px);
+    /* In a window too narrow for the picture's subject to stand clear of the
+       hero's text, the picture slides right, out past the frame's edge, by
+       half of what the window lacks. */
+    right: calc(var(--hero-art-img-right, 0px) + min(0px, (100vw - var(--hero-art-clearance)) / 2));
     width: auto;
     max-width: none;
     height: var(--hero-art-img-height, 104%);
