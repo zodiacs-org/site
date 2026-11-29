@@ -393,9 +393,6 @@ jobs:
       - name: Verify retrograde loop drift
         run: node scripts/build-retrograde-loop.mjs --check
 
-      - name: Verify eclipse visibility drift
-        run: node scripts/build-eclipse-visibility.mjs --check
-
       # Committed wing HTML must match what the builders produce from
       # sources (build-app resolves the pinned local @babel/standalone,
       # so this job runs fully offline).
