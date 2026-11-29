@@ -447,8 +447,9 @@ const CONNECTOR_PAGE_ROUTES = [
   '/developers/ai/', '/developers/docs/', '/developers/docs/astrology-mcp-server/', '/developers/support/',
 ] as const;
 
-// The /people/ hub began linking the Fortune 500 CEO sign study; the hub alone, not each person page.
-const PEOPLE_HUB_MODIFIED_AT = '2026-11-17T00:00:00.000Z';
+// The /people/ hub began linking the Fortune 500 CEO sign study (2026-11-17), then took the photograph behind
+// its headline (src/components/art/HeroArt.astro, 2026-11-29); the hub alone, not each person page.
+const PEOPLE_HUB_MODIFIED_AT = '2026-11-29T00:00:00.000Z';
 // The tool's icon was added beside the hero heading on these twelve tool pages (rendered content). The day of
 // the daily edition it was built with; listed last in EVERGREEN_LASTMOD so this date wins over older ones.
 const TOOL_MARKS_LASTMOD = '2026-11-24';
@@ -902,6 +903,12 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The photograph behind the headline (src/components/art/HeroArt.astro, the picture of each page's share card) on
   // five pages, on the day of the daily edition it was built with, last so it wins.
   ...['/eclipses/', '/retrogrades/', '/solar-return/', '/lunar-return/', '/numerology/'].map((loc) => [loc, '2026-11-29'] as const),
+  // The second set, on the same day's edition (the birthday hub's date is BIRTHDAY_HUB_UPDATED, the people hub's
+  // PEOPLE_HUB_MODIFIED_AT).
+  ...[
+    '/occasions/', '/saturn-return/', '/moon-phase/', '/big-three/', '/moon-sign/', '/mercury-retrograde/',
+    '/full-moon-calendar/', '/transits/', '/baby-zodiac/',
+  ].map((loc) => [loc, '2026-11-29'] as const),
 ]);
 
 function getLastmod(loc: string): string {
