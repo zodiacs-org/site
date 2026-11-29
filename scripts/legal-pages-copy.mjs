@@ -224,6 +224,16 @@ const LOCALIZED_PRIVACY = Object.freeze({
 /** The translated privacy pages, in the order the site lists its locales. */
 export const LOCALIZED_PRIVACY_PATHS = Object.freeze(Object.keys(LOCALIZED_PRIVACY).map((locale) => `/${locale}/privacy/`));
 
+/** External-referrer disclosure phrases required on all six privacy pages when PUBLIC_VERCEL_WEB_ANALYTICS=1. */
+export const VERCEL_WEB_ANALYTICS_REQUIRED = Object.freeze({
+  '/privacy/': 'when you arrive from another site, the referring site address',
+  '/es/privacy/': 'cuando llegas desde otro sitio, la dirección del sitio de referencia',
+  '/fr/privacy/': 'lorsque tu arrives depuis un autre site, l’adresse du site référent',
+  '/it/privacy/': 'quando arrivi da un altro sito, l’indirizzo del sito di provenienza',
+  '/pt/privacy/': 'quando você chega de outro site, o endereço do site de origem',
+  '/ru/privacy/': 'когда вы переходите с другого сайта, адрес ссылающегося сайта',
+});
+
 /** Each page's rules. */
 export const LEGAL_PAGE_RULES = Object.freeze({
   '/privacy/': Object.freeze({ required: PRIVACY_REQUIRED, forbidden: PRIVACY_FORBIDDEN }),

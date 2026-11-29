@@ -84,3 +84,150 @@ describe('Plausible referrer privacy', () => {
     }
   });
 });
+
+describe('Vercel Web Analytics referrer and query privacy', () => {
+  async function extractVercelLoader() {
+    const base = await readFile(resolve(root, 'src/layouts/Base.astro'), 'utf8');
+    const blockStart = base.indexOf('{webAnalyticsEnabled && (');
+    expect(blockStart).toBeGreaterThan(-1);
+    const scriptStart = base.indexOf('<script is:inline', blockStart);
+    const bodyStart = base.indexOf('>', scriptStart) + 1;
+    const bodyEnd = base.indexOf('</script>', bodyStart);
+    expect(bodyEnd).toBeGreaterThan(bodyStart);
+    return base.slice(bodyStart, bodyEnd);
+  }
+
+  it('omits cookies and HTTP Referer on both the insights script and /_vercel/insights/ beacons while sanitizing URLs and external referrers', async () => {
+    const loader = await extractVercelLoader();
+    const appended = [];
+    const fetchCalls = [];
+    const origFetch = (input, init) => {
+      fetchCalls.push({ input, init });
+      if (input === '/_vercel/insights/script.js') {
+        return Promise.resolve({
+          ok: true,
+          redirected: false,
+          headers: new Headers({ 'content-type': 'application/javascript; charset=utf-8' }),
+          text: () => Promise.resolve('/* vercel insights */'),
+        });
+      }
+      return Promise.resolve({ ok: true });
+    };
+    const fakeWindow = { fetch: origFetch };
+    const fakeDocument = {
+      createElement: (tag) => ({ tag, dataset: {}, textContent: '' }),
+      head: { appendChild: (el) => appended.push(el) },
+    };
+    const fakeSessionStorage = { getItem: () => null };
+    const fakeLocation = { origin: 'https://zodiacs.org', href: 'https://zodiacs.org/today/?birth=secret#frag' };
+
+    const run = new Function('window', 'document', 'sessionStorage', 'location', 'guidePrivateSessionKey', loader);
+    run(fakeWindow, fakeDocument, fakeSessionStorage, fakeLocation, 'zodiacs:guide-private');
+    await new Promise((resolveTick) => setTimeout(resolveTick, 0));
+
+    expect(fetchCalls[0]).toEqual({
+      input: '/_vercel/insights/script.js',
+      init: { credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error' },
+    });
+    expect(appended).toHaveLength(1);
+    expect(appended[0].dataset.zodiacsRemoteAnalytics).toBe('vercel');
+    expect(appended[0].textContent).toBe('/* vercel insights */');
+
+    const beforeSendCall = fakeWindow.vaq.find(([cmd]) => cmd === 'beforeSend');
+    expect(beforeSendCall).toBeDefined();
+    const cleaned = beforeSendCall[1]({ type: 'pageview', url: 'https://zodiacs.org/today/?birth=secret#frag' });
+    expect(cleaned.url).toBe('https://zodiacs.org/today/');
+
+    await fakeWindow.fetch('/_vercel/insights/view', {
+      method: 'POST',
+      keepalive: true,
+      body: JSON.stringify({
+        o: 'https://zodiacs.org/today/?birth=1990-05-03#frag',
+        sv: '0.1.3',
+        ts: 1795950000000,
+        r: 'https://partner.example/form/result?birthDate=1990-05-03&name=Alice#section',
+        en: 'unexpected_event',
+        ed: { birthDate: '1990-05-03' },
+        userId: 'should-drop',
+        extraUrl: 'https://zodiacs.org/birth-chart/?secret=1',
+      }),
+    });
+    await fakeWindow.fetch(new URL('https://zodiacs.org/_vercel/insights/view'), {
+      method: 'POST',
+      body: JSON.stringify({ o: 'https://zodiacs.org/about/', ts: 'not-a-number', r: 'https://zodiacs.org/birth-chart/?secret=1' }),
+    });
+    await fakeWindow.fetch('/_vercel/insights/view', {
+      method: 'POST',
+      body: JSON.stringify({ o: 'https://zodiacs.org/about/', r: 'javascript:alert(1)' }),
+    });
+    // Non-pageview endpoints (/event, /session, /identify, /group) and uninspectable payloads are dropped silently.
+    const droppedEvent = await fakeWindow.fetch('/_vercel/insights/event', { method: 'POST', body: '{"o":"https://zodiacs.org/about/","en":"click"}' });
+    const droppedSession = await fakeWindow.fetch('/_vercel/insights/session', { method: 'GET' });
+    const droppedIdentify = await fakeWindow.fetch('/_vercel/insights/identify', { method: 'POST', body: '{"o":"https://zodiacs.org/about/","userId":"123"}' });
+    const droppedMalformed = await fakeWindow.fetch('/_vercel/insights/view', { method: 'POST', body: '{not-json' });
+    const droppedBinary = await fakeWindow.fetch('/_vercel/insights/view', { method: 'POST', body: new Uint8Array([1, 2, 3]) });
+    const droppedRequest = await fakeWindow.fetch(new Request('https://zodiacs.org/_vercel/insights/view', { method: 'POST', body: '{"o":"https://zodiacs.org/about/"}' }));
+    await fakeWindow.fetch('/api/other', { method: 'GET' });
+    await fakeWindow.fetch('https://other.example/_vercel/insights/view', { method: 'POST', body: '{"r":"https://partner.example/path?q=1"}' });
+
+    expect(droppedEvent.status).toBe(204);
+    expect(droppedSession.status).toBe(204);
+    expect(droppedIdentify.status).toBe(204);
+    expect(droppedMalformed.status).toBe(204);
+    expect(droppedBinary.status).toBe(204);
+    expect(droppedRequest.status).toBe(204);
+    expect(fetchCalls).toHaveLength(6);
+    expect(fetchCalls[1].init).toMatchObject({ method: 'POST', keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error' });
+    expect(JSON.parse(fetchCalls[1].init.body)).toEqual({
+      o: 'https://zodiacs.org/today/',
+      sv: '0.1.3',
+      ts: 1795950000000,
+      r: 'https://partner.example/',
+    });
+    expect(fetchCalls[2].init).toMatchObject({ method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error' });
+    expect(JSON.parse(fetchCalls[2].init.body)).toEqual({ o: 'https://zodiacs.org/about/' });
+    expect(JSON.parse(fetchCalls[3].init.body)).toEqual({ o: 'https://zodiacs.org/about/' });
+    expect(fetchCalls[4].init).toEqual({ method: 'GET' });
+    expect(fetchCalls[5].init).toEqual({ method: 'POST', body: '{"r":"https://partner.example/path?q=1"}' });
+  });
+
+  it('refuses to execute non-JavaScript or redirected responses from the insights script endpoint', async () => {
+    const loader = await extractVercelLoader();
+    const cases = [
+      { ok: true, redirected: false, headers: new Headers({ 'content-type': 'text/html; charset=utf-8' }), text: () => Promise.resolve('<html>fallback</html>') },
+      { ok: true, redirected: true, headers: new Headers({ 'content-type': 'application/javascript' }), text: () => Promise.resolve('/* redirected */') },
+      { ok: true, redirected: false, headers: new Headers(), text: () => Promise.resolve('/* missing mime */') },
+    ];
+    for (const fakeResponse of cases) {
+      const appended = [];
+      const fakeWindow = { fetch: () => Promise.resolve(fakeResponse) };
+      const fakeDocument = {
+        createElement: (tag) => ({ tag, dataset: {}, textContent: '' }),
+        head: { appendChild: (el) => appended.push(el) },
+      };
+      const run = new Function('window', 'document', 'sessionStorage', 'location', 'guidePrivateSessionKey', loader);
+      run(fakeWindow, fakeDocument, { getItem: () => null }, { origin: 'https://zodiacs.org', href: 'https://zodiacs.org/about/' }, 'zodiacs:guide-private');
+      await new Promise((resolveTick) => setTimeout(resolveTick, 0));
+      expect(appended).toHaveLength(0);
+    }
+  });
+
+  it('does not load insights or wrap fetch inside a private Guide session', async () => {
+    const loader = await extractVercelLoader();
+    const appended = [];
+    const origFetch = () => Promise.resolve({ ok: true });
+    const fakeWindow = { fetch: origFetch };
+    const fakeDocument = {
+      createElement: (tag) => ({ tag, dataset: {} }),
+      head: { appendChild: (el) => appended.push(el) },
+    };
+    const fakeSessionStorage = { getItem: (key) => (key === 'zodiacs:guide-private' ? '1' : null) };
+    const fakeLocation = { origin: 'https://zodiacs.org', href: 'https://zodiacs.org/today/' };
+
+    const run = new Function('window', 'document', 'sessionStorage', 'location', 'guidePrivateSessionKey', loader);
+    run(fakeWindow, fakeDocument, fakeSessionStorage, fakeLocation, 'zodiacs:guide-private');
+
+    expect(appended).toHaveLength(0);
+    expect(fakeWindow.fetch).toBe(origFetch);
+  });
+});

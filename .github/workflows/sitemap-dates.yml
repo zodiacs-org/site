@@ -48,6 +48,7 @@ jobs:
       PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_stand_in
       PUBLIC_VAPID_KEY: ci-stand-in-vapid-public-key
       PUBLIC_PLAUSIBLE_SCRIPT_URL: https://plausible.io/js/script.js
+      PUBLIC_VERCEL_WEB_ANALYTICS: "1"
       SOLANA_RPC_URL: https://production-flags-ci.invalid/rpc
       BASE_RPC_URL: https://production-flags-ci.invalid/base
       PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
@@ -182,6 +183,10 @@ jobs:
           git checkout --force --quiet "$COMMIT"
           git clean -fdxq
           npm ci
+          # Commits prior to the Vercel Web Analytics dist-check exemption cannot run check-dist with the flag on.
+          if ! grep -q '/_vercel/insights/script\.js' scripts/check-dist.mjs; then
+            export PUBLIC_VERCEL_WEB_ANALYTICS=0
+          fi
           NODE_OPTIONS="--import=$TOOLS/frozen-clock.mjs" npm run build
           node "$TOOLS/sitemap-rendered-changes.mjs" fingerprint dist "$TOOLS/head.json"
           mv dist "$TOOLS/head-dist"
@@ -196,6 +201,10 @@ jobs:
           git checkout --force --quiet "$COMMIT"
           git clean -fdxq
           npm ci
+          # Base commits prior to the Vercel Web Analytics dist-check exemption cannot run check-dist with the flag on.
+          if ! grep -q '/_vercel/insights/script\.js' scripts/check-dist.mjs; then
+            export PUBLIC_VERCEL_WEB_ANALYTICS=0
+          fi
           NODE_OPTIONS="--import=$TOOLS/frozen-clock.mjs" npm run build
           node "$TOOLS/sitemap-rendered-changes.mjs" fingerprint dist "$TOOLS/base.json"
           mv dist "$TOOLS/base-dist"
