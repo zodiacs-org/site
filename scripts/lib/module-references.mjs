@@ -444,8 +444,8 @@ export async function scanModule({ path, text }) {
   let inlineScriptCount = 0;
 
   const scanSource = (source, initialAllowViteAssetQuery, initialInUnbundledScript = false) => {
-    const addOpaque = (kind, node) => {
-      const expr = squash(node.getText(source));
+    const addOpaque = (kind, node, customExpr = null) => {
+      const expr = customExpr ?? squash(node.getText(source));
       const key = `${source.fileName}:${kind}:${node.pos}:${node.end}:${expr}`;
       if (seenOpaque.has(key)) return;
       seenOpaque.add(key);
@@ -826,6 +826,24 @@ export async function scanModule({ path, text }) {
             if (info.literalSrc !== null && !info.isInertData) {
               externalScriptCandidates.push({ node, literalSrc: info.literalSrc, attrCount: info.attrCount });
             }
+          } else {
+            for (const attr of node.attributes.properties) {
+              if (!ts.isJsxAttribute(attr)) continue;
+              const attrName = attr.name.getText(source);
+              if (attrName === 'set:html' || attrName === 'dangerouslySetInnerHTML') {
+                addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
+              } else if (attrName === 'is:raw' && ts.isJsxSelfClosingElement(node)) {
+                addOpaque('raw-html', node);
+              }
+            }
+          }
+        }
+        if (ts.isJsxElement(node)) {
+          const hasIsRaw = node.openingElement.attributes.properties.some(
+            (attr) => ts.isJsxAttribute(attr) && attr.name.getText(source) === 'is:raw',
+          );
+          if (hasIsRaw && !isHtmlScriptTagName(node.openingElement.tagName)) {
+            addOpaque('raw-html', node);
           }
         }
         if (ts.isJsxElement(node) && isHtmlScriptTagName(node.openingElement.tagName)) {

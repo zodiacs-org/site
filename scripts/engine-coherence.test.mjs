@@ -288,6 +288,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'loads transpiled API contract fixtures to verify Python developer guide snippets',
   }],
+  ['src/ai-tools/readings-panel/views-sky-events.tsx', {
+    exprs: ['<svg dangerouslySetInnerHTML={{ __html: markup }}>'],
+    reason: 'renders static SVG glyph path markup inside readings-panel sky events',
+  }],
   ['src/ai-tools/server.ts', {
     exprs: [
       "import { STUDIO_HTML } from '../../integrations/generated/chart-studio.mjs';",
@@ -318,11 +322,16 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: [
       "import('/assets/registry-token-chart.js')",
       "document.createElement('script')",
+      '<div dangerouslySetInnerHTML={{ __html: RAIL_PLACEHOLDER_HTML }}>',
     ],
     bindings: [
       { name: 'script', exact: ["const script = document.createElement('script')", "member:script.src = '/assets/gallery.js'"] },
     ],
-    reason: 'lazy-loads /assets/registry-token-chart.js (built from src/registry-token-chart/) and /assets/gallery.js on demand',
+    reason: 'lazy-loads /assets/registry-token-chart.js and /assets/gallery.js on demand, and renders static sign-rail placeholder HTML',
+  }],
+  ['src/components/AspectGlyph.tsx', {
+    exprs: ['<svg dangerouslySetInnerHTML={{ __html: markup }}>'],
+    reason: 'renders static SVG aspect glyph paths',
   }],
   ['src/components/EmailCaptureEnhancement.astro', {
     exprs: ['import(enhancementUrl)'],
@@ -359,8 +368,23 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'injects the reviewed DOM-only embed widget theme script',
   }],
   ['src/components/HoroscopeProgramPage.astro', {
-    exprs: ["import.meta.glob<{ default: TransitCatalog }>('../data/transits-*.json', { eager: true })"],
-    reason: 'loads static monthly JSON transit catalogs under src/data/',
+    exprs: [
+      "import.meta.glob<{ default: TransitCatalog }>('../data/transits-*.json', { eager: true })",
+      '<svg set:html={PLANET_GLYPH[row.body]}>',
+    ],
+    reason: 'loads static monthly JSON transit catalogs under src/data/ and renders static planet SVG glyphs',
+  }],
+  ['src/components/LevelSwitch.astro', {
+    exprs: ['<style set:html={levelCss}>'],
+    reason: 'inlines static CSS string for level switch',
+  }],
+  ['src/components/PlanetGlyph.tsx', {
+    exprs: ['<svg dangerouslySetInnerHTML={{ __html: markup }}>'],
+    reason: 'renders static SVG planet glyph paths',
+  }],
+  ['src/components/SignGuideFacts.astro', {
+    exprs: ['<svg set:html={PLANET_GLYPH[fact.glyph]}>'],
+    reason: 'renders static SVG planet glyph paths',
   }],
   ['src/components/SiteFooter.astro', {
     exprs: ["<script is:inline data-guide-loader={GUIDE_LOADER_MARKER} set:html={guideLoaderSource(sectionLocale ? 'en' : locale, { carryPrompt: true })} />"],
@@ -381,13 +405,92 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     generators: ['src/lib/profile/navigation-avatar.mjs'],
     reason: 'injects the reviewed DOM-only header profile avatar initializer and lazy-loads built /assets/search-ui.js (from scripts/build-search-ui.mjs)',
   }],
+  ['src/components/ToolEmblem.astro', {
+    exprs: ['<g set:html={PLANET_GLYPH[b.body]}>'],
+    reason: 'renders static SVG planet glyph paths',
+  }],
+  ['src/components/ToolGlyph.astro', {
+    exprs: ['<svg set:html={markup}>'],
+    reason: 'renders static SVG tool glyph paths',
+  }],
+  ['src/components/ToolIcon.astro', {
+    exprs: ['<svg set:html={icon.body}>'],
+    reason: 'renders static SVG tool icon paths',
+  }],
+  ['src/components/birthday/BirthdayDial.astro', {
+    exprs: ['<style set:html={styles}>'],
+    reason: 'inlines static CSS string for birthday dial',
+  }],
+  ['src/components/compat/PairAnglePlate.astro', {
+    exprs: ['<style set:html={styles}>'],
+    reason: 'inlines static CSS string for pair angle plate',
+  }],
+  ['src/components/compat/PairProse.astro', {
+    exprs: ['<Fragment set:html={html}>'],
+    reason: 'splices build-time MDX slot prose with art frames and pull quotes',
+  }],
+  ['src/components/guide/GuidePlace.astro', {
+    exprs: ['<svg set:html={glyph}>'],
+    reason: 'renders static SVG glyph paths',
+  }],
+  ['src/components/guide/GuideWhere.astro', {
+    exprs: ['<svg set:html={PLANET_GLYPH[planet]}>'],
+    reason: 'renders static SVG planet glyph paths',
+  }],
+  ['src/components/guide/SunYearPlate.astro', {
+    exprs: ['<style set:html={styles}>'],
+    reason: 'inlines static CSS string for Sun year plate',
+  }],
+  ['src/components/learn/NatalAspectPairPage.astro', {
+    exprs: ['<style set:html={styles}>'],
+    reason: 'inlines static CSS string for natal aspect pair page',
+  }],
+  ['src/components/learn/NatalAspectsHubSection.astro', {
+    exprs: ['<style set:html={styles}>'],
+    reason: 'inlines static CSS string for natal aspects hub section',
+  }],
+  ['src/components/localized/LocalizedHoroscope.astro', {
+    exprs: [
+      '<style set:html={focusCss}>',
+      '<svg set:html={PLANET_GLYPH[row.body]}>',
+    ],
+    reason: 'inlines static focus CSS and renders static SVG planet glyph paths',
+  }],
+  ['src/components/localized/LocalizedSignTitles.astro', {
+    exprs: ['<Fragment set:html={localized}>'],
+    reason: 'rewrites SVG <title> elements inside rendered wheel slot HTML to localized sign names',
+  }],
+  ['src/components/localized/LocalizedSvgTitles.astro', {
+    exprs: ['<Fragment set:html={html}>'],
+    reason: 'rewrites SVG <title> elements inside rendered wheel slot HTML to localized sign names',
+  }],
   ['src/components/localized/LocalizedToday.astro', {
-    exprs: ["import.meta.glob<{ default: TransitCatalog }>('../../data/transits-*.json', { eager: true })"],
-    reason: 'loads static monthly JSON transit catalogs under src/data/',
+    exprs: [
+      "import.meta.glob<{ default: TransitCatalog }>('../../data/transits-*.json', { eager: true })",
+      "<svg set:html={PLANET_GLYPH[row.body] ?? ''}>",
+      "<svg set:html={PLANET_GLYPH[event.body] ?? ''}>",
+      "<svg set:html={PLANET_GLYPH[row.planet] ?? ''}>",
+      "<svg set:html={PLANET_GLYPH[aspect.a] ?? ''}>",
+      "<svg set:html={ASPECT_GLYPH[aspect.type] ?? ''}>",
+      "<svg set:html={PLANET_GLYPH[aspect.b] ?? ''}>",
+    ],
+    reason: 'loads static monthly JSON transit catalogs under src/data/ and renders static planet and aspect SVG glyphs',
   }],
   ['src/components/localized/today-copy-registry.ts', {
     exprs: ["import.meta.glob<Record<string, DailyCopySet>>( ['../../lib/locale-expansion/daily-copy/fr.ts', '../../lib/locale-expansion/daily-copy/it.ts', '../../lib/locale-expansion/daily-copy/ru.ts'], { eager: true }, )"],
     reason: 'loads localized daily copy modules under src/lib/locale-expansion/daily-copy/',
+  }],
+  ['src/components/return-visits/SkyMonth.astro', {
+    exprs: ['<div set:html={html}>'],
+    reason: 'renders build-time sky calendar month markup from skyMonthHtml (no scripts)',
+  }],
+  ['src/components/sky/FullMoonYearPlate.astro', {
+    exprs: ['<style set:html={styles}>'],
+    reason: 'inlines static CSS string for full moon year plate',
+  }],
+  ['src/components/sky/MercuryYearPlate.astro', {
+    exprs: ['<style set:html={styles}>'],
+    reason: 'inlines static CSS string for Mercury year plate',
   }],
   ['src/exchange/tape.mjs', {
     exprs: ['document.createElement(tag)'],
@@ -426,6 +529,14 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/islands/PushOptIn.tsx', {
     exprs: ["navigator.serviceWorker.register('/sw.js', { scope: '/' })"],
     reason: 'registers the site service worker /sw.js built by scripts/build-service-worker.mjs for push notifications',
+  }],
+  ['src/islands/synastry/CompositeWheel.tsx', {
+    exprs: ["<g dangerouslySetInnerHTML={{ __html: PLANET_GLYPH[point.body] ?? '' }}>"],
+    reason: 'renders static SVG planet glyph paths inside composite chart wheel',
+  }],
+  ['src/islands/transit/renderTransitOverlay.tsx', {
+    exprs: ["<g dangerouslySetInnerHTML={{ __html: PLANET_GLYPH[b.body] ?? '' }}>"],
+    reason: 'renders static SVG planet glyph paths inside transit overlay',
   }],
   ['src/layouts/Base.astro', {
     exprs: [
@@ -495,6 +606,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: ["import.meta.glob<Record<string, BigThreeLines>>('./big-three-lines/{en,es,pt,fr,it}.ts', { eager: true })"],
     reason: 'loads localized Big Three share-card copy modules under src/lib/share-cards/big-three-lines/',
   }],
+  ['src/lib/tarot/suit-icons.tsx', {
+    exprs: ['<svg dangerouslySetInnerHTML={{ __html: SUIT_PATHS[suit] }}>'],
+    reason: 'renders static SVG tarot suit icon paths',
+  }],
   ['src/lib/webmcp/register.ts', {
     exprs: ['import(/* @vite-ignore */ CALCULATOR_RUNTIME_URL)'],
     bindings: [
@@ -503,13 +618,24 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'loads built /assets/webmcp-calculators.js from src/lib/webmcp/calculator-runtime.ts',
   }],
+  ['src/lib/wheel/TechnicalWheel.tsx', {
+    exprs: ["<g dangerouslySetInnerHTML={{ __html: PLANET_GLYPH[body.body] ?? '' }}>"],
+    reason: 'renders static SVG planet glyph paths inside technical chart wheel',
+  }],
+  ['src/lib/wheel/Wheel.tsx', {
+    exprs: ["<g dangerouslySetInnerHTML={{ __html: PLANET_GLYPH[b.body] ?? '' }}>"],
+    reason: 'renders static SVG planet glyph paths inside chart wheel',
+  }],
   ['src/pages/birth-chart/index.astro', {
-    exprs: ['<script slot="head" is:inline set:html={SAVED_RESULT_FORWARD} />'],
+    exprs: [
+      '<script slot="head" is:inline set:html={SAVED_RESULT_FORWARD} />',
+      '<style set:html={storyStyles}>',
+    ],
     bindings: [
       { name: 'SAVED_RESULT_FORWARD', exact: ["import SAVED_RESULT_FORWARD from '../../lib/profile/saved-result-link'"] },
     ],
     generators: ['src/lib/profile/saved-result-link.ts'],
-    reason: 'injects the reviewed DOM-only saved-result hash forwarder',
+    reason: 'injects the reviewed DOM-only saved-result hash forwarder and static story CSS',
   }],
   ['src/pages/compatibility/[pair]/index.astro', {
     exprs: ['<script slot="head" is:inline set:html={SAVED_RESULT_FORWARD} />'],
@@ -535,6 +661,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: ["import.meta.glob('../../data/transits-*.json', { eager: true, import: 'default', })"],
     reason: 'loads static monthly JSON transit catalogs under src/data/',
   }],
+  ['src/pages/developers/conformance/index.astro', {
+    exprs: ['<div set:html={notesHtml(run.notes)}>'],
+    reason: 'renders escaped conformance run prose notes from static JSON data',
+  }],
   ['src/pages/developers/index.astro', {
     exprs: ["import.meta.glob('../../data/transits-*.json')"],
     reason: 'enumerates monthly JSON transit filenames under src/data/',
@@ -542,6 +672,14 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/pages/developers/precision-preview/index.astro', {
     exprs: ['<script type="module" src="/precision-preview/app.mjs">'],
     reason: 'loads the standalone public/precision-preview/app.mjs built by scripts/build-precision-preview.mjs outside the Astro bundle',
+  }],
+  ['src/pages/es/birth-chart/index.astro', {
+    exprs: ['<style set:html={birthChartCss}>'],
+    reason: 'inlines static CSS string for localized birth chart route',
+  }],
+  ['src/pages/fr/birth-chart/index.astro', {
+    exprs: ['<style set:html={birthChartCss}>'],
+    reason: 'inlines static CSS string for localized birth chart route',
   }],
   ['src/pages/horoscopes/index.astro', {
     exprs: ['<script slot="head" is:inline set:html={SAVED_RESULT_FORWARD} />'],
@@ -551,6 +689,14 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     generators: ['src/lib/profile/saved-result-link.ts'],
     reason: 'injects the reviewed DOM-only saved-result hash forwarder',
   }],
+  ['src/pages/index.astro', {
+    exprs: ['<style set:html={homeFirstPaintCss}>'],
+    reason: 'inlines static first-paint CSS for home page',
+  }],
+  ['src/pages/it/birth-chart/index.astro', {
+    exprs: ['<style set:html={birthChartCss}>'],
+    reason: 'inlines static CSS string for localized birth chart route',
+  }],
   ['src/pages/occasions/index.astro', {
     exprs: ['<script slot="head" is:inline set:html={SAVED_RESULT_FORWARD} />'],
     bindings: [
@@ -559,9 +705,40 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     generators: ['src/lib/profile/saved-result-link.ts'],
     reason: 'injects the reviewed DOM-only saved-result hash forwarder',
   }],
+  ['src/pages/people/index.astro', {
+    exprs: ['<style set:html={filterCss}>'],
+    reason: 'inlines static CSS string for People directory filters',
+  }],
+  ['src/pages/pt/birth-chart/index.astro', {
+    exprs: ['<style set:html={birthChartCss}>'],
+    reason: 'inlines static CSS string for localized birth chart route',
+  }],
+  ['src/pages/ru/birth-chart/index.astro', {
+    exprs: [
+      '<style set:html={calculatorFirstPaintCss}>',
+      '<style set:html={birthChartCss}>',
+    ],
+    reason: 'inlines static CSS strings for localized birth chart route',
+  }],
+  ['src/pages/saturn-return/_SaturnLapsPlate.astro', {
+    exprs: ['<style set:html={styles}>'],
+    reason: 'inlines static CSS string for Saturn return laps plate',
+  }],
+  ['src/pages/tarot/_draw.astro', {
+    exprs: ['<Fragment set:html={icon(group)}>'],
+    reason: 'renders static SVG suit icons from SUIT_PATHS',
+  }],
   ['src/pages/today/index.astro', {
-    exprs: ["import.meta.glob<{ default: TransitCatalog }>('../../data/transits-*.json', { eager: true })"],
-    reason: 'loads static monthly JSON transit catalogs under src/data/',
+    exprs: [
+      "import.meta.glob<{ default: TransitCatalog }>('../../data/transits-*.json', { eager: true })",
+      "<svg set:html={PLANET_GLYPH[row.body] ?? ''}>",
+      "<svg set:html={PLANET_GLYPH[event.body] ?? ''}>",
+      "<svg set:html={PLANET_GLYPH[row.planet] ?? ''}>",
+      "<svg set:html={PLANET_GLYPH[aspect.a] ?? ''}>",
+      "<svg set:html={ASPECT_GLYPH[aspect.type] ?? ''}>",
+      "<svg set:html={PLANET_GLYPH[aspect.b] ?? ''}>",
+    ],
+    reason: 'loads static monthly JSON transit catalogs under src/data/ and renders static planet and aspect SVG glyphs',
   }],
   ['src/precision-preview/app.src.mjs', {
     exprs: ["new Worker(new URL('./worker.mjs', import.meta.url), { type: 'module' })"],
@@ -934,6 +1111,10 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/out-of-tree-integration.ts', text: "import '../../integrations/generated/chart-studio.mjs';" },
       { path: 'src/pages/bundled-out-of-tree-script.astro', text: '<script src="../../examples/precision-alpha/src/browser.mjs"></script>' },
       { path: 'src/pages/inline-worker-rel.astro', text: "<script is:inline type=\"module\">new Worker(new URL('../lib/engine/lite.ts', import.meta.url));</script>" },
+      { path: 'src/pages/is-raw-script.astro', text: '<div is:raw><script>import("astronomy-engine");</script></div>' },
+      { path: 'src/pages/fragment-is-raw.astro', text: '<Fragment is:raw><script src="/precision-preview/app.mjs"></script></Fragment>' },
+      { path: 'src/pages/fragment-set-html.astro', text: "---\nconst html = '<script src=\"/precision-preview/app.mjs\"></script>';\n---\n<Fragment set:html={html} />" },
+      { path: 'src/islands/danger-div.tsx', text: 'export const C = ({ html }: { html: string }) => <div dangerouslySetInnerHTML={{ __html: html }} />;' },
       { path: 'src/pages/inline-module-import.astro', text: '<script is:inline type="module">import "/precision-preview/app.mjs";</script>' },
       { path: 'src/pages/inline-module-rel.astro', text: '<script is:inline type="module">import { x } from "./local.mjs"; console.log(x);</script>' },
       { path: 'src/pages/root-rel-import.ts', text: "import '/precision-preview/app.mjs';" },
@@ -1010,6 +1191,10 @@ describe('the engine coherence ledger', () => {
       'src/lib/out-of-tree-integration.ts',
       'src/pages/bundled-out-of-tree-script.astro',
       'src/pages/inline-worker-rel.astro',
+      'src/pages/is-raw-script.astro',
+      'src/pages/fragment-is-raw.astro',
+      'src/pages/fragment-set-html.astro',
+      'src/islands/danger-div.tsx',
       'src/pages/inline-module-import.astro',
       'src/pages/inline-module-rel.astro',
       'src/pages/root-rel-import.ts',

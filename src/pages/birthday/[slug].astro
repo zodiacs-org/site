@@ -496,8 +496,8 @@ const jsonLd = [
         </div>
       </div>
       <div class="bday-next__form">
-        <BirthdayChartForm month={month} day={day} label={label} />
         <p class="bday-next__utc-note">This form prefills {label} as your local birth date. If you opened this page to check a UTC date that differs from your local birthday, enter your original local birth date and time directly at <a href="/birth-chart/">/birth-chart/</a>.</p>
+        <BirthdayChartForm month={month} day={day} label={label} />
       </div>
     </section>
 
@@ -830,7 +830,7 @@ const jsonLd = [
   .bday-layers b + span { display: block; margin-top: 2px; font-size: 0.9375rem; line-height: 1.5; color: var(--muted); }
   .bday-tag { padding: 5px 12px; border: 1px solid var(--hair-2); border-radius: var(--r-full); font-size: 12.5px; font-weight: 550; color: var(--muted); white-space: nowrap; }
   .bday-tag--on { border-color: color-mix(in oklab, var(--sign) 38%, transparent); background: color-mix(in oklab, var(--sign) 8%, transparent); color: var(--sign); }
-  .bday-next__utc-note { margin: 12px 4px 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
+  .bday-next__utc-note { margin: 0 4px 12px; font-size: 13px; line-height: 1.55; color: var(--muted); }
   .bday-next__utc-note a { color: var(--ink-1); text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 3px; }
 
   /* ── 5. For your birthday ────────────────────────────────────── */
