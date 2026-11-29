@@ -249,7 +249,7 @@ interface Control { tag: string; label: string; width: number; height: number; i
 interface Rendered {
   text: string; labels: string[]; scrollWidth: number; clientWidth: number; overflowing: string[];
   controls: Control[]; theme: string; background: string; brokenImages: string[]; hrefs: string[];
-  messages: any[]; errors: string[]; requests: string[]; blocked: string[]; height: number; openHeight: number;
+  messages: any[]; externalOpens: string[]; errors: string[]; requests: string[]; blocked: string[]; height: number; openHeight: number;
 }
 
 let browser: Browser | undefined;
@@ -276,23 +276,28 @@ function cspHeader(csp: Widget['csp']): string {
   ].join('; ');
 }
 
-function hostPage(config: { theme: string; result: unknown }): string {
+function hostPage(config: { theme: string; result: unknown; openLinks?: boolean }): string {
   const json = JSON.stringify(config).replace(/</g, '\\u003c');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{margin:0;background:${config.theme === 'dark' ? '#212121' : '#ffffff'}}#frame{display:block;width:100%;height:640px;border:0}</style></head>
 <body><iframe id="frame" title="Zodiacs" sandbox="allow-scripts allow-same-origin allow-forms" src="${SANDBOX_ORIGIN}/widget.html"></iframe>
 <script>
-const gate = window.__gate = { config: ${json}, messages: [], delivered: false };
+const gate = window.__gate = { config: ${json}, messages: [], externalOpens: [], delivered: false };
 const frame = document.getElementById('frame');
 window.addEventListener('message', (event) => {
   if (event.source !== frame.contentWindow) return;
   const message = event.data;
+  if (message && message.type === 'gate:openExternal' && typeof message.href === 'string') {
+    gate.externalOpens.push(message.href);
+    return;
+  }
   gate.messages.push(message);
   if (!message || message.jsonrpc !== '2.0') return;
   if (message.method === 'ui/initialize') {
+    const capabilities = gate.config.openLinks === false ? { serverTools: {} } : { openLinks: {}, serverTools: {} };
     frame.contentWindow.postMessage({ jsonrpc: '2.0', id: message.id, result: {
       protocolVersion: '2026-01-26', hostInfo: { name: 'chatgpt-gate-host', version: '1' },
-      hostCapabilities: { openLinks: {}, serverTools: {} },
+      hostCapabilities: capabilities,
       hostContext: { theme: gate.config.theme, displayMode: 'inline', availableDisplayModes: ['inline', 'fullscreen'] },
     } }, '*');
   } else if (message.method === 'ui/notifications/initialized') {
@@ -310,7 +315,7 @@ window.addEventListener('message', (event) => {
 }
 
 /** Loads one widget in the host page, hands it a tool result (or none) and measures what a person would see. */
-async function render(widget: Widget, mode: Mode, result: unknown, options: { openai?: boolean; screenshot?: string; clickLink?: boolean } = {}): Promise<Rendered> {
+async function render(widget: Widget, mode: Mode, result: unknown, options: { openai?: boolean; omitOpenLinks?: boolean; screenshot?: string; clickLink?: boolean } = {}): Promise<Rendered> {
   const context = await browser!.newContext({
     viewport: { width: mode.width, height: 900 }, colorScheme: mode.theme, deviceScaleFactor: 2,
     isMobile: mode.mobile, hasTouch: mode.mobile, reducedMotion: 'reduce', timezoneId: 'Europe/Madrid', locale: 'en-GB',
@@ -322,12 +327,15 @@ async function render(widget: Widget, mode: Mode, result: unknown, options: { op
   // ChatGPT also sets window.openai (the answer, and its _meta as toolResponseMetadata, which the horoscope panel
   // draws from); the panels read the result from it and still complete the MCP Apps handshake.
   const html = options.openai
-    ? widget.html.replace('<head>', `<head><script>window.openai = ${JSON.stringify({ toolOutput: (result as any)?.structuredContent ?? null, toolResponseMetadata: (result as any)?._meta ?? null, theme: mode.theme, displayMode: 'inline', locale: 'en-US' }).replace(/</g, '\\u003c')};</script>`)
+    ? widget.html.replace(
+      '<head>',
+      `<head><script>window.openai = Object.assign(${JSON.stringify({ toolOutput: (result as any)?.structuredContent ?? null, toolResponseMetadata: (result as any)?._meta ?? null, theme: mode.theme, displayMode: 'inline', locale: 'en-US' }).replace(/</g, '\\u003c')}, { openExternal: function (payload) { window.parent.postMessage({ type: 'gate:openExternal', href: payload && payload.href }, '*'); return Promise.resolve(); } });</script>`,
+    )
     : widget.html;
   try {
     await context.route('**/*', async (route) => {
       const url = new URL(route.request().url());
-      if (url.origin === HOST_ORIGIN) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: hostPage({ theme: mode.theme, result: options.openai ? null : result }) });
+      if (url.origin === HOST_ORIGIN) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: hostPage({ theme: mode.theme, result: options.openai ? null : result, openLinks: !options.omitOpenLinks }) });
       if (url.origin === SANDBOX_ORIGIN) return route.fulfill({ status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': cspHeader(widget.csp) }, body: html });
       requests.push(url.href);
       if (!allowed.has(url.origin)) { blocked.push(url.href); return route.abort('blockedbyclient'); }
@@ -415,11 +423,12 @@ async function render(widget: Widget, mode: Mode, result: unknown, options: { op
       await page.waitForTimeout(50);
     }
     const messages = await page.evaluate(() => (window as any).__gate.messages);
+    const externalOpens = await page.evaluate(() => (window as any).__gate.externalOpens);
     const unique = <T,>(items: T[]) => [...new Map(items.map(item => [JSON.stringify(item), item])).values()];
     return {
       ...open, scrollWidth: Math.max(closed.scrollWidth, open.scrollWidth), overflowing: unique([...closed.overflowing, ...open.overflowing]),
       controls: unique([...closed.controls, ...open.controls]), brokenImages: unique([...closed.brokenImages, ...open.brokenImages]), labels: unique([...closed.labels, ...open.labels]), hrefs: unique([...closed.hrefs, ...open.hrefs]),
-      messages, errors, requests, blocked, height, openHeight,
+      messages, externalOpens, errors, requests, blocked, height, openHeight,
     };
   } finally {
     await context.close();
@@ -1275,6 +1284,13 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
         expect(
           openaiDrawn.messages.some((message: any) => message?.method === 'ui/open-link' && typeof message?.params?.url === 'string' && message.params.url.startsWith('https://zodiacs.org/')),
           'clicking a feature card action sends ui/open-link when window.openai and hostCapabilities.openLinks are both present',
+        ).toBe(true);
+        const legacyOpenAiDrawn = await render(featuresWidget, MODES[1], firstRendered.result, { openai: true, omitOpenLinks: true, clickLink: true });
+        expectClean(legacyOpenAiDrawn, featuresWidget, MODES[1], 'candidate-feature/window.openai-legacy', firstRendered.secrets);
+        for (const pattern of firstRendered.patterns) expect(legacyOpenAiDrawn.text).toMatch(pattern);
+        expect(
+          legacyOpenAiDrawn.externalOpens.some((href) => href.startsWith('https://zodiacs.org/')),
+          'clicking a feature card action falls back to window.openai.openExternal when MCP openLinks is absent',
         ).toBe(true);
       }
     }, 240_000);

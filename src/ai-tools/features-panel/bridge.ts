@@ -13,6 +13,7 @@ export interface PanelToolResult {
 interface OpenAiGlobals {
   toolOutput?: unknown;
   theme?: string;
+  openExternal?: (payload: { href: string }) => Promise<unknown> | void;
 }
 
 const openai = () => (window as unknown as { openai?: OpenAiGlobals }).openai;
@@ -21,10 +22,18 @@ export class FeaturesBridge {
   private pending = new Map<string, { resolve: (value: any) => void; reject: (reason: Error) => void; timer: ReturnType<typeof setTimeout> }>();
   private serial = 0;
   private targetOrigin = '*';
+  private mcpOpenLinks = false;
   private stopSizing: () => void = () => {};
   private stopLinks: () => void = () => {};
   private applyTheme(value: unknown) {
     if (value === 'light' || value === 'dark') this.onTheme(value);
+  }
+  private installOpenAiLinks() {
+    if (this.mcpOpenLinks) return;
+    const openExternal = openai()?.openExternal;
+    if (typeof openExternal !== 'function') return;
+    this.stopLinks();
+    this.stopLinks = openLinksThroughHost((href) => Promise.resolve().then(() => openExternal({ href })));
   }
   private listener = (event: MessageEvent) => {
     if (event.source !== window.parent || event.data?.jsonrpc !== '2.0') return;
@@ -45,6 +54,7 @@ export class FeaturesBridge {
     if (!changed) return;
     if (changed.toolOutput !== undefined) this.onResult({ structuredContent: changed.toolOutput });
     this.applyTheme(changed.theme);
+    this.installOpenAiLinks();
   };
 
   constructor(private onResult: (result: PanelToolResult) => void, private onTheme: (theme: 'light' | 'dark') => void) {}
@@ -62,7 +72,11 @@ export class FeaturesBridge {
       this.applyTheme(result?.hostContext?.theme);
       window.parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/initialized' }, this.targetOrigin);
       if (result?.hostCapabilities?.openLinks) {
+        this.mcpOpenLinks = true;
+        this.stopLinks();
         this.stopLinks = openLinksThroughHost((url) => this.request('ui/open-link', { url }));
+      } else {
+        this.installOpenAiLinks();
       }
       if (!openai()) {
         this.stopSizing = reportSizeChanges((message) => window.parent.postMessage(message, this.targetOrigin));
@@ -82,6 +96,7 @@ export class FeaturesBridge {
   dispose() {
     window.removeEventListener('message', this.listener);
     window.removeEventListener('openai:set_globals', this.globals);
+    this.mcpOpenLinks = false;
     this.stopSizing();
     this.stopLinks();
     for (const request of this.pending.values()) { clearTimeout(request.timer); request.reject(new Error('The panel closed.')); }
