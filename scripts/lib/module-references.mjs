@@ -15,18 +15,35 @@
  * and computed bracket access on global/module/process receivers) is returned
  * in `opaqueLoads` rather than guessed by a partial JS interpreter.
  */
-import { dirname, posix } from 'node:path';
+import { statSync } from 'node:fs';
+import { dirname, posix, relative, resolve } from 'node:path';
 import { convertToTSX, transform } from '@astrojs/compiler';
 import { compileSync } from '@mdx-js/mdx';
 import ts from 'typescript';
 
+const REPO_ROOT = resolve(import.meta.dirname, '../..');
+const SCANNED_ROOTS = new Set(['api', 'scripts', 'src']);
+const SCANNED_SKIP = new Set(['node_modules', 'dist', '.astro', 'fixtures', '__snapshots__']);
+const SCANNED_TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
+const SCANNED_GENERATED = new Set([
+  'api/_ai/runtime.mjs',
+  'api/_ai/published/runtime.mjs',
+  'api/_compute/compute.mjs',
+  'api/_compute/local-time.mjs',
+]);
 const ASTRONOMY_ENGINE_SPECIFIER = /^astronomy-engine(?:\/|$)/u;
 const MDX_FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/u;
-const META_MODULES = new Set(['module', 'node:module', 'process', 'node:process', 'vm', 'node:vm']);
+const META_MODULES = new Set([
+  'module', 'node:module',
+  'process', 'node:process',
+  'vm', 'node:vm',
+  'worker_threads', 'node:worker_threads',
+]);
 const OPAQUE_URL_SCHEME = /^(?:data|https?|blob|file):/iu;
 const SPECIAL_RECEIVERS = new Set(['module', 'globalThis', 'global', 'process', 'window', 'self']);
-const SENSITIVE_PROPS = new Set(['require', 'getBuiltinModule', 'eval', 'Function']);
-const SPECIAL_BRACKET_KEYS = new Set(['require', 'getBuiltinModule', 'createRequire', 'glob', 'eval', 'Function']);
+const WORKER_CTORS = new Set(['Worker', 'SharedWorker']);
+const SENSITIVE_PROPS = new Set(['require', 'getBuiltinModule', 'eval', 'Function', 'Worker', 'SharedWorker', 'importScripts']);
+const SPECIAL_BRACKET_KEYS = new Set(['require', 'getBuiltinModule', 'createRequire', 'glob', 'eval', 'Function', 'Worker', 'SharedWorker', 'importScripts']);
 const NON_CODE_ASSET_EXT = /\.(?:txt|md|mdx|json|css|scss|less|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|html|xml|yaml|yml|csv|wasm)$/iu;
 
 const squash = (text) => text.replace(/\s+/gu, ' ').trim();
@@ -82,8 +99,44 @@ function hasRawOrUrlQuery(specifier) {
 
 /** True when a Vite query suffix loads the target only as a raw string or asset URL, not executable JS. */
 export function isAssetOnlyQuery(specifier, path = 'src/') {
-  if (!isViteEsmPath(path) || isWorkerQuery(specifier, path)) return false;
+  if (OPAQUE_URL_SCHEME.test(specifier) || !isViteEsmPath(path) || isWorkerQuery(specifier, path)) return false;
   return hasRawOrUrlQuery(specifier);
+}
+
+function isWorkerCtor(expr) {
+  const inner = unwrapExpr(expr);
+  if (!inner) return false;
+  if (ts.isIdentifier(inner) && WORKER_CTORS.has(inner.text)) return true;
+  const prop = propAccessInfo(inner);
+  return Boolean(prop && WORKER_CTORS.has(prop.name) && isIdentifierNamed(prop.receiver, SPECIAL_RECEIVERS));
+}
+
+function isScannedRepoSource(absPath) {
+  if (!statSync(absPath, { throwIfNoEntry: false })?.isFile()) return false;
+  const rel = relative(REPO_ROOT, absPath).replace(/\\/gu, '/');
+  if (!rel || rel.startsWith('..') || SCANNED_GENERATED.has(rel) || SCANNED_TEST_FILE.test(rel)) return false;
+  const parts = rel.split('/');
+  if (!SCANNED_ROOTS.has(parts[0])) return false;
+  return !parts.some((seg) => SCANNED_SKIP.has(seg));
+}
+
+function staticWorkerUrlSpec(argNode, fromPath) {
+  const inner = argNode ? unwrapExpr(argNode) : null;
+  if (!inner || !ts.isNewExpression(inner) || !inner.arguments || inner.arguments.length < 2) return null;
+  if (!isIdentifierNamed(inner.expression, new Set(['URL']))) return null;
+  const specArg = unwrapExpr(inner.arguments[0]);
+  const baseArg = propAccessInfo(inner.arguments[1]);
+  if (!specArg || !ts.isStringLiteralLike(specArg)) return null;
+  if (!baseArg || baseArg.name !== 'url' || !isImportMeta(baseArg.receiver)) return null;
+  const rel = stripSpecifierQuery(specArg.text);
+  const scanned = rel.startsWith('.') && /\.[cm]?[jt]sx?$/u.test(rel)
+    && isScannedRepoSource(resolve(REPO_ROOT, dirname(fromPath), rel));
+  return { specifier: specArg.text, scanned };
+}
+
+function isDirectWorkerNewCallee(node) {
+  const { node: wrapped, parent } = unwrappedParent(node);
+  return Boolean(parent && ts.isNewExpression(parent) && parent.expression === wrapped);
 }
 
 /** The TypeScript/JS code to parse for a file: TSX from @astrojs/compiler for .astro, JSX from @mdx-js/mdx for .mdx, or the raw source. */
@@ -288,7 +341,7 @@ export async function scanModule({ path, text }) {
   const externalScriptCandidates = [];
   let inlineScriptCount = 0;
 
-  const scanSource = (source, allowViteAssetQuery) => {
+  const scanSource = (source, initialAllowViteAssetQuery) => {
     const addOpaque = (kind, node) => {
       const expr = squash(node.getText(source));
       const key = `${source.fileName}:${kind}:${node.pos}:${node.end}:${expr}`;
@@ -297,9 +350,9 @@ export async function scanModule({ path, text }) {
       opaqueLoads.push({ kind, expr });
     };
 
-    const pushRef = (specifier, typeOnly, names, isEsm = true, node = null) => {
-      const assetOnly = allowViteAssetQuery && isEsm && isAssetOnlyQuery(specifier, path);
-      const effectiveNames = allowViteAssetQuery && isEsm && isWorkerQuery(specifier, path) ? null : names;
+    const pushRef = (specifier, typeOnly, names, isEsm = true, node = null, allowVite = initialAllowViteAssetQuery) => {
+      const assetOnly = allowVite && isEsm && isAssetOnlyQuery(specifier, path);
+      const effectiveNames = allowVite && isEsm && isWorkerQuery(specifier, path) ? null : names;
       const resolvedPackage = normalizePackageSpecifier(path, specifier);
       references.push({ specifier, resolvedPackage, typeOnly, assetOnly, names: effectiveNames });
       if (node && !typeOnly && assetOnly && !isViteOnlyPath(path) && !NON_CODE_ASSET_EXT.test(stripSpecifierQuery(specifier))) {
@@ -307,9 +360,9 @@ export async function scanModule({ path, text }) {
       }
     };
 
-    const recordStaticSpec = (specifier, typeOnly, names, node, kind, isEsm = true) => {
-      pushRef(specifier, typeOnly, names, isEsm, node);
-      const assetOnly = allowViteAssetQuery && isEsm && isAssetOnlyQuery(specifier, path);
+    const recordStaticSpec = (specifier, typeOnly, names, node, kind, isEsm = true, allowVite = initialAllowViteAssetQuery) => {
+      pushRef(specifier, typeOnly, names, isEsm, node, allowVite);
+      const assetOnly = allowVite && isEsm && isAssetOnlyQuery(specifier, path);
       if (!typeOnly && !assetOnly) {
         const clean = normalizePackageSpecifier(path, specifier);
         if (OPAQUE_URL_SCHEME.test(clean)) addOpaque('opaque-url-import', node);
@@ -327,11 +380,19 @@ export async function scanModule({ path, text }) {
       } else if (ts.isJSDocImportTag(typeNode) && typeNode.moduleSpecifier
         && ts.isStringLiteralLike(typeNode.moduleSpecifier)) {
         pushRef(typeNode.moduleSpecifier.text, true, null);
+      } else if (ts.isImportDeclaration(typeNode) && ts.isStringLiteralLike(typeNode.moduleSpecifier)) {
+        pushRef(typeNode.moduleSpecifier.text, true, null);
+      } else if (ts.isExportDeclaration(typeNode) && typeNode.moduleSpecifier
+        && ts.isStringLiteralLike(typeNode.moduleSpecifier)) {
+        pushRef(typeNode.moduleSpecifier.text, true, null);
+      } else if (ts.isImportEqualsDeclaration(typeNode) && ts.isExternalModuleReference(typeNode.moduleReference)) {
+        const expr = unwrapExpr(typeNode.moduleReference.expression);
+        if (expr && ts.isStringLiteralLike(expr)) pushRef(expr.text, true, null);
       }
       ts.forEachChild(typeNode, visitTypeForImports);
     };
 
-    const visit = (node) => {
+    const visit = (node, allowVite = initialAllowViteAssetQuery) => {
       if (node.jsDoc) {
         for (const doc of node.jsDoc) visitTypeForImports(doc);
       }
@@ -344,7 +405,7 @@ export async function scanModule({ path, text }) {
         if (isTypeOnlyHeritage) {
           visitTypeForImports(node);
         } else {
-          visit(node.expression);
+          visit(node.expression, allowVite);
           if (node.typeArguments) {
             for (const typeArg of node.typeArguments) visitTypeForImports(typeArg);
           }
@@ -361,14 +422,14 @@ export async function scanModule({ path, text }) {
         const specifier = node.moduleSpecifier.text;
         const clause = node.importClause;
         if (!clause) {
-          recordStaticSpec(specifier, false, null, node, 'meta-module');
+          recordStaticSpec(specifier, false, null, node, 'meta-module', true, allowVite);
           return;
         }
         if (clause.isTypeOnly) {
-          pushRef(specifier, true, null);
+          pushRef(specifier, true, null, true, null, allowVite);
           return;
         }
-        const assetOnly = allowViteAssetQuery && isAssetOnlyQuery(specifier, path);
+        const assetOnly = allowVite && isAssetOnlyQuery(specifier, path);
         const cleanSpec = stripSpecifierQuery(specifier);
         if (!assetOnly && OPAQUE_URL_SCHEME.test(cleanSpec)) {
           addOpaque('opaque-url-import', node);
@@ -384,7 +445,7 @@ export async function scanModule({ path, text }) {
           if (!plainCreateRequire) addOpaque('meta-module', node);
         }
         if (clause.namedBindings && ts.isNamespaceImport(clause.namedBindings)) {
-          pushRef(specifier, false, null, true, node);
+          pushRef(specifier, false, null, true, node, allowVite);
           return;
         }
         const names = [];
@@ -394,14 +455,14 @@ export async function scanModule({ path, text }) {
             if (!el.isTypeOnly) names.push(el.propertyName ? el.propertyName.text : el.name.text);
           }
         }
-        pushRef(specifier, false, names, true, node);
+        pushRef(specifier, false, names, true, node, allowVite);
         return;
       }
 
       if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) {
         const specifier = node.moduleSpecifier.text;
         if (node.isTypeOnly) {
-          pushRef(specifier, true, null);
+          pushRef(specifier, true, null, true, null, allowVite);
           return;
         }
         let names = null;
@@ -411,18 +472,29 @@ export async function scanModule({ path, text }) {
             if (!el.isTypeOnly) names.push(el.propertyName ? el.propertyName.text : el.name.text);
           }
         }
-        recordStaticSpec(specifier, false, names, node, 'meta-module');
+        recordStaticSpec(specifier, false, names, node, 'meta-module', true, allowVite);
         return;
       }
 
       if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
         const expr = unwrapExpr(node.moduleReference.expression);
         if (expr && ts.isStringLiteralLike(expr)) {
-          recordStaticSpec(expr.text, node.isTypeOnly, null, node, 'meta-module', false);
+          recordStaticSpec(expr.text, node.isTypeOnly, null, node, 'meta-module', false, allowVite);
         } else if (!node.isTypeOnly) {
           addOpaque('dynamic-require', node);
         }
         return;
+      }
+
+      if (ts.isNewExpression(node) && isWorkerCtor(node.expression)) {
+        const arg0 = node.arguments?.[0] ?? null;
+        const workerUrl = staticWorkerUrlSpec(arg0, path);
+        if (workerUrl) {
+          recordStaticSpec(workerUrl.specifier, false, null, node, 'meta-module', false, false);
+        }
+        if (!workerUrl?.scanned) {
+          addOpaque('worker-load', node);
+        }
       }
 
       if (ts.isCallExpression(node)) {
@@ -430,17 +502,19 @@ export async function scanModule({ path, text }) {
         if (callee?.kind === ts.SyntaxKind.ImportKeyword) {
           const arg = node.arguments[0] ? unwrapExpr(node.arguments[0]) : null;
           if (arg && ts.isStringLiteralLike(arg)) {
-            recordStaticSpec(arg.text, false, null, node, 'meta-module');
+            recordStaticSpec(arg.text, false, null, node, 'meta-module', true, allowVite);
           } else {
             addOpaque('dynamic-import', node);
           }
         } else if (isDirectRequireCallee(callee)) {
           const arg = node.arguments[0] ? unwrapExpr(node.arguments[0]) : null;
           if (arg && ts.isStringLiteralLike(arg)) {
-            recordStaticSpec(arg.text, false, null, node, 'meta-module', false);
+            recordStaticSpec(arg.text, false, null, node, 'meta-module', false, allowVite);
           } else {
             addOpaque('dynamic-require', node);
           }
+        } else if (isWorkerCtor(callee)) {
+          addOpaque('worker-load', node);
         } else {
           const prop = propAccessInfo(callee);
           if (prop && prop.name === 'glob' && isImportMeta(prop.receiver)) {
@@ -448,7 +522,7 @@ export async function scanModule({ path, text }) {
             if (node.typeArguments) {
               for (const typeArg of node.typeArguments) visitTypeForImports(typeArg);
             }
-            for (const arg of node.arguments) visit(arg);
+            for (const arg of node.arguments) visit(arg, allowVite);
             return;
           }
           if (prop && prop.name === 'get' && isIdentifierNamed(prop.receiver, new Set(['Reflect']))) {
@@ -489,7 +563,12 @@ export async function scanModule({ path, text }) {
           key = node.name.text;
         }
         if (key && SENSITIVE_PROPS.has(key)) {
-          addOpaque(key === 'eval' || key === 'Function' ? 'code-eval' : 'indirect-loader', node);
+          const kind = key === 'eval' || key === 'Function'
+            ? 'code-eval'
+            : WORKER_CTORS.has(key) || key === 'importScripts'
+              ? 'worker-load'
+              : 'indirect-loader';
+          addOpaque(kind, node);
         }
       }
 
@@ -503,13 +582,19 @@ export async function scanModule({ path, text }) {
           }
         } else if (name === 'eval' || name === 'Function') {
           addOpaque('code-eval', node);
+        } else if (name === 'importScripts') {
+          addOpaque('worker-load', node);
+        } else if (WORKER_CTORS.has(name)) {
+          if (!(isIdentifierNamed(node.expression, SPECIAL_RECEIVERS) && isDirectWorkerNewCallee(node))) {
+            addOpaque('worker-load', node);
+          }
         }
       }
 
       if (ts.isElementAccessExpression(node) && node.argumentExpression) {
         const arg = unwrapExpr(node.argumentExpression);
         if (arg && ts.isNumericLiteral(arg)) {
-          ts.forEachChild(node, visit);
+          ts.forEachChild(node, (child) => visit(child, allowVite));
           return;
         }
         const lit = arg && ts.isStringLiteralLike(arg) ? arg.text : null;
@@ -517,8 +602,15 @@ export async function scanModule({ path, text }) {
           || isImportMeta(node.expression)
           || isIdentifierNamed(node.expression, new Set(['require']));
         if (lit && SENSITIVE_PROPS.has(lit)) {
-          if (!(lit === 'require' && isDirectRequireReceiver(node.expression) && isDirectRequirePropCall(node))) {
-            addOpaque(lit === 'eval' || lit === 'Function' ? 'code-eval' : 'indirect-loader', node);
+          const directReq = lit === 'require' && isDirectRequireReceiver(node.expression) && isDirectRequirePropCall(node);
+          const directWorker = WORKER_CTORS.has(lit) && isIdentifierNamed(node.expression, SPECIAL_RECEIVERS) && isDirectWorkerNewCallee(node);
+          if (!directReq && !directWorker) {
+            const kind = lit === 'eval' || lit === 'Function'
+              ? 'code-eval'
+              : WORKER_CTORS.has(lit) || lit === 'importScripts'
+                ? 'worker-load'
+                : 'indirect-loader';
+            addOpaque(kind, node);
           }
         } else if (isSpecial && (lit === null || SPECIAL_BRACKET_KEYS.has(lit))) {
           const isGlobCall = lit === 'glob' && isImportMeta(node.expression) && isDirectRequirePropCall(node);
@@ -551,6 +643,10 @@ export async function scanModule({ path, text }) {
             addOpaque('indirect-loader', p ?? node);
           } else if (node.text === 'eval' || node.text === 'Function') {
             addOpaque('code-eval', p ?? node);
+          } else if (node.text === 'importScripts') {
+            addOpaque('worker-load', p ?? node);
+          } else if (WORKER_CTORS.has(node.text)) {
+            if (!isDirectWorkerNewCallee(node)) addOpaque('worker-load', p ?? node);
           } else if (node.text === 'createRequire') {
             const { node: wrapped, parent } = unwrappedParent(node);
             const ok = parent && ts.isCallExpression(parent) && parent.expression === wrapped
@@ -588,6 +684,8 @@ export async function scanModule({ path, text }) {
         if (ts.isJsxElement(node) && ts.isIdentifier(node.openingElement.tagName)
           && node.openingElement.tagName.text === 'script') {
           const info = astroScriptTagInfo(node.openingElement, source);
+          const isUnbundledAstroScript = path.endsWith('.astro') && info.attrCount > 0;
+          if (isUnbundledAstroScript) visit(node.openingElement, allowVite);
           if (info.isExecutable) {
             for (const child of node.children) {
               let bodyText = null;
@@ -595,7 +693,9 @@ export async function scanModule({ path, text }) {
                 const expr = unwrapExpr(child.expression);
                 if (expr && ts.isStringLiteralLike(expr)) {
                   bodyText = expr.text;
-                } else if (!path.endsWith('.astro') || !(expr && ts.isArrowFunction(expr))) {
+                } else if (path.endsWith('.astro') && expr && ts.isArrowFunction(expr)) {
+                  if (isUnbundledAstroScript) visit(expr, false);
+                } else {
                   addOpaque('dynamic-inline-script', node);
                 }
               } else if (ts.isJsxText(child)) {
@@ -614,13 +714,14 @@ export async function scanModule({ path, text }) {
               }
             }
           }
+          if (isUnbundledAstroScript) return;
         }
       }
 
-      ts.forEachChild(node, visit);
+      ts.forEachChild(node, (child) => visit(child, allowVite));
     };
 
-    visit(source);
+    visit(source, initialAllowViteAssetQuery);
   };
 
   scanSource(rootSource, isViteEsmPath(path));
@@ -665,13 +766,14 @@ export async function referencesOf({ path, text }) {
 }
 
 const SCRIPT_TAG = /<script\b/iu;
-const JS_WS = '(?:\\s|\\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\n]*)*';
+const COMMENT_AFTER_SIGNAL = /\b(?:import(?:\s*\.)?|from|globalThis|global|process|module|window|self)\s*(?:\/[/*]|<!--)/u;
 const OPAQUE_SIGNAL = new RegExp(
-  `\\bimport${JS_WS}(?:\\(|\\.${JS_WS}meta)`
-  + `|(?:\\b(?:import|from)|\\brequire${JS_WS}\\()${JS_WS}['"\`](?:data|https?|blob|file):`
+  `\\bimport\\s*(?:\\(|\\.\\s*meta)`
+  + `|(?:\\b(?:import|from)|\\brequire\\s*\\()\\s*['"\`](?:data|https?|blob|file):`
   + `|\\brequire\\b|\\bcreateRequire\\b|\\bgetBuiltinModule\\b|\\beval\\b|\\bFunction\\b`
-  + `|node:(?:module|process|vm)|['"\`](?:module|process|vm)['"\`]`
-  + `|\\b(?:globalThis|global|process|module|window|self)${JS_WS}\\[`
+  + `|\\b(?:(?:Shared)?Worker|importScripts)\\b`
+  + `|node:(?:module|process|vm|worker_threads)|['"\`](?:module|process|vm|worker_threads)['"\`]`
+  + `|\\b(?:globalThis|global|process|module|window|self)\\s*\\[`
   + `|\\bReflect\\b`,
   'u',
 );
@@ -692,14 +794,15 @@ function decodeEscapesForScan(text) {
 }
 
 /**
- * Fast prefilter for scanModule: decodes JS escape sequences first so escaped
- * specifiers/identifiers, dynamic/indirect loaders and `<script src=...>`
- * always reach the full AST parser.
+ * Fast O(n) prefilter for scanModule: decodes JS escape sequences and tests
+ * flat non-backtracking patterns (routing any comment immediately following
+ * import/from/global receivers to the AST parser rather than regex-stripping
+ * comments across strings).
  */
 export function mayMentionSpecifier(text, pattern) {
   if (SCRIPT_TAG.test(text)) return true;
   const decoded = decodeEscapesForScan(text);
-  return pattern.test(decoded) || OPAQUE_SIGNAL.test(decoded);
+  return pattern.test(decoded) || OPAQUE_SIGNAL.test(decoded) || COMMENT_AFTER_SIGNAL.test(decoded);
 }
 
 /** True when the file (or its scanned references) loads `astronomy-engine` statically at run time. */
