@@ -28,6 +28,7 @@
  * gives for them. No timestamp, so a rebuild is byte-identical and
  * `--check` holds. Rerun it whenever sky.json is rebuilt.
  */
+import './lib/deltat-install.mjs';
 import '../src/lib/engine/server-de440.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
