@@ -79,6 +79,7 @@ export default function OccasionSky() {
   const [shown, setShown] = useState<CardFields | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const runIdRef = useRef(0);
+  const fromLinkRef = useRef(false);
 
   async function compute(next: CardFields) {
     const runId = ++runIdRef.current;
@@ -121,34 +122,46 @@ export default function OccasionSky() {
     // The address bar keeps only what the card's own link keeps: never the names or the place's name, and nothing
     // after the # for a birthday or for an occasion the picker no longer offers (whose link makes no card).
     // Runs on mount and on same-page hash changes so legacy links cannot linger in the address bar.
-    function applyLink() {
+    function clearLinkState() {
+      fromLinkRef.current = false;
+      runIdRef.current += 1;
+      setBusy(false);
+      setCard(null);
+      setShown(null);
+      setNotice('');
+      setError('');
+      setNames('');
+      setDate('');
+      setTime('');
+      setCity(null);
+    }
+    function applyLink(fromHistory = false) {
       const linked = readOccasionLink(window.location);
       if (linked.replaceWith !== null) history.replaceState(history.state, '', linked.replaceWith);
       if (linked.hidden) {
-        runIdRef.current += 1;
-        setBusy(false);
-        setCard(null);
-        setShown(null);
-        setError('');
+        clearLinkState();
         setNotice(HIDDEN_OCCASION_NOTICE);
         return;
       }
+      if (linked.refusal) {
+        clearLinkState();
+        setOccasion('birthday');
+        setError(birthDateRefusalText(linked.refusal));
+        return;
+      }
+      if (linked.birthdayIncomplete) {
+        clearLinkState();
+        setOccasion('birthday');
+        setError('That birthday link could not be opened. Enter the date on this page to make the card.');
+        return;
+      }
       if (linked.unsupportedZone || linked.needsPlace || linked.invalidTime) {
-        runIdRef.current += 1;
-        setBusy(false);
-        setCard(null);
-        setShown(null);
-        setNotice('');
-        setNames('');
+        clearLinkState();
         if (linked.partial) {
           setOccasion(linked.partial.occasion);
           setDate(linked.partial.date);
           setTime(linked.partial.time);
           setCity(linked.partial.city);
-        } else {
-          setDate('');
-          setTime('');
-          setCity(null);
         }
         setError(
           linked.invalidTime
@@ -160,29 +173,23 @@ export default function OccasionSky() {
         return;
       }
       if (linked.invalid) {
-        runIdRef.current += 1;
-        setBusy(false);
-        setCard(null);
-        setShown(null);
-        setNotice('');
+        clearLinkState();
         setError('That link did not carry a valid occasion and date.');
         return;
       }
-      if (!linked.card) return;
+      if (!linked.card) {
+        if (fromHistory && fromLinkRef.current) clearLinkState();
+        return;
+      }
       // Refuse under-13 birthday links before filling the form so birth details cannot be reused under another occasion.
       const refusal = occasionCardRefusal(linked.card);
       if (refusal) {
-        runIdRef.current += 1;
-        setBusy(false);
-        setCard(null);
-        setShown(null);
-        setNotice('');
-        setDate('');
-        setTime('');
-        setCity(null);
+        clearLinkState();
+        setOccasion('birthday');
         setError(birthDateRefusalText(refusal));
         return;
       }
+      fromLinkRef.current = true;
       setCard(null);
       setShown(null);
       setNotice('');
@@ -193,9 +200,14 @@ export default function OccasionSky() {
       setCity(linked.card.city);
       void compute({ ...linked.card, names: '' });
     }
-    applyLink();
-    window.addEventListener('hashchange', applyLink);
-    return () => window.removeEventListener('hashchange', applyLink);
+    const onHistory = () => applyLink(true);
+    applyLink(false);
+    window.addEventListener('hashchange', onHistory);
+    window.addEventListener('popstate', onHistory);
+    return () => {
+      window.removeEventListener('hashchange', onHistory);
+      window.removeEventListener('popstate', onHistory);
+    };
   }, []);
 
   function selectOccasion(nextOccasion: OccasionKind) {
@@ -215,6 +227,7 @@ export default function OccasionSky() {
 
   function submit(event: Event) {
     event.preventDefault();
+    fromLinkRef.current = false;
     setNotice('');
     // Check under-13 refusal before prompting for a place so a birthday form never asks for a child's birthplace.
     const refusal = occasionCardRefusal({ occasion, date, city });

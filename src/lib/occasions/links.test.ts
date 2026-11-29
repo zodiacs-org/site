@@ -173,11 +173,18 @@ describe('the baby shower link and due date', () => {
       },
       replaceWith: '/occasions/?ref=assistant',
     });
-    const badTimeBirthday = readOccasionLink(occasionWhere('#o=birthday&d=1990-06-15&t=25%3A00&tz=Europe%2FRome&lat=43.7696&lon=11.2558&n=Alex'));
+    const badTimeBirthday = readOccasionLink(occasionWhere('#o=birthday&d=1990-06-15&t=25%3A00&tz=Europe%2FRome&lat=43.7696&lon=11.2558&n=Alex'), NOW);
     expect(badTimeBirthday).toEqual({
       card: null,
       hidden: false,
-      invalidTime: true,
+      birthdayIncomplete: true,
+      replaceWith: '/occasions/?ref=assistant',
+    });
+    const under13TimedBirthdayWithoutPlace = readOccasionLink(occasionWhere('#o=birthday&d=2020-06-15&t=14%3A30&n=Alex'), NOW);
+    expect(under13TimedBirthdayWithoutPlace).toEqual({
+      card: null,
+      hidden: false,
+      refusal: 'under_13',
       replaceWith: '/occasions/?ref=assistant',
     });
     const badTzOnly = readOccasionLink(occasionWhere('#o=wedding&d=2027-06-15&tz=Alex+Smith&lat=43.77&lon=11.26'));
@@ -226,11 +233,11 @@ describe('the baby shower link and due date', () => {
       partial: { occasion: 'wedding', date: '2027-06-15', time: '', city: null },
       replaceWith: '/occasions/?ref=assistant',
     });
-    const unsupportedBirthdayZone = readOccasionLink(occasionWhere('#o=birthday&d=1990-06-15&t=14:30&tz=Mars/Olympus_Mons&lat=45.57&lon=-72.07&n=Alex'));
+    const unsupportedBirthdayZone = readOccasionLink(occasionWhere('#o=birthday&d=1990-06-15&t=14:30&tz=Mars/Olympus_Mons&lat=45.57&lon=-72.07&n=Alex'), NOW);
     expect(unsupportedBirthdayZone).toEqual({
       card: null,
       hidden: false,
-      unsupportedZone: true,
+      birthdayIncomplete: true,
       replaceWith: '/occasions/?ref=assistant',
     });
     const timedWithoutPlace = readOccasionLink(occasionWhere('#o=wedding&d=2027-06-15&t=14%3A30'));
@@ -303,7 +310,8 @@ describe('the occasion islands', () => {
     const effect = source.slice(source.indexOf('useEffect(() => {'), source.indexOf('function submit('));
     expect(effect.indexOf('history.replaceState(history.state, \'\', linked.replaceWith)')).toBeGreaterThan(0);
     expect(effect.indexOf('history.replaceState(')).toBeLessThan(effect.indexOf('void compute('));
-    expect(effect).toContain("window.addEventListener('hashchange', applyLink)");
+    expect(effect).toContain("window.addEventListener('hashchange', onHistory)");
+    expect(effect).toContain("window.addEventListener('popstate', onHistory)");
     expect(effect).toContain('runIdRef.current += 1');
     expect(effect.indexOf('occasionCardRefusal(linked.card)')).toBeGreaterThan(0);
     expect(effect.indexOf('occasionCardRefusal(linked.card)')).toBeLessThan(effect.indexOf('setOccasion(linked.card.occasion)'));

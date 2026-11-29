@@ -75,6 +75,10 @@ export interface OccasionLinkRead {
   invalidTime?: boolean;
   /** The link carried a valid clock time without a usable place and time zone. */
   needsPlace?: boolean;
+  /** The link named a birthday less than 13 years ago (refused before recovery or calculation). */
+  refusal?: BirthDateRefusal;
+  /** The link named a birthday whose time or place was incomplete or unsupported. */
+  birthdayIncomplete?: boolean;
   /** Validated non-birth event fields preserved for recovery when a time, place or time zone needs fixing. */
   partial?: { occasion: OccasionKind; date: string; time: string; city: City | null };
   /** The address to show instead, or null to leave the address bar as it is. */
@@ -150,7 +154,7 @@ function supportsTimeZone(value: string): boolean {
  * IANA zone that this runtime does not know, or a fixed-offset zone that saved occasion links do not accept, is
  * reported as unsupported rather than silently calculated at noon UTC.
  */
-export function readOccasionLink(where: PageAddress): OccasionLinkRead {
+export function readOccasionLink(where: PageAddress, now: Date = new Date()): OccasionLinkRead {
   const params = fragmentParams(where.hash);
   const page = `${where.pathname}${where.search}`;
   if (!OCCASION_LINK_KEYS.some((key) => params.has(key))) return { card: null, hidden: false, replaceWith: null };
@@ -174,17 +178,22 @@ export function readOccasionLink(where: PageAddress): OccasionLinkRead {
   const city: City | null = supportedTz && lat !== null && lon !== null
     ? { name: coordinateText(lat, lon), admin1: '', country: '', lat, lon, tz: supportedTz, pop: 0 }
     : null;
+  const isBirth = BIRTH_OCCASIONS.has(occasion);
+  if (isBirth) {
+    const refusal = occasionCardRefusal({ occasion, date, city }, now);
+    if (refusal) return { card: null, hidden: false, refusal, replaceWith: page };
+  }
   if (rawTime !== null && rawTime.trim() !== '' && !time) {
-    const partial = BIRTH_OCCASIONS.has(occasion) ? undefined : { occasion, date, time: '', city };
-    return { card: null, hidden: false, invalidTime: true, ...(partial ? { partial } : {}), replaceWith: page };
+    if (isBirth) return { card: null, hidden: false, birthdayIncomplete: true, replaceWith: page };
+    return { card: null, hidden: false, invalidTime: true, partial: { occasion, date, time: '', city }, replaceWith: page };
   }
   if (!supportedTz && (isPlausibleTimeZone(rawTz) || (hasZoneTokenShape(rawTz) && lat !== null && lon !== null))) {
-    const partial = BIRTH_OCCASIONS.has(occasion) ? undefined : { occasion, date, time, city: null };
-    return { card: null, hidden: false, unsupportedZone: true, ...(partial ? { partial } : {}), replaceWith: page };
+    if (isBirth) return { card: null, hidden: false, birthdayIncomplete: true, replaceWith: page };
+    return { card: null, hidden: false, unsupportedZone: true, partial: { occasion, date, time, city: null }, replaceWith: page };
   }
   if (time && !city) {
-    const partial = BIRTH_OCCASIONS.has(occasion) ? undefined : { occasion, date, time, city: null };
-    return { card: null, hidden: false, needsPlace: true, ...(partial ? { partial } : {}), replaceWith: page };
+    if (isBirth) return { card: null, hidden: false, birthdayIncomplete: true, replaceWith: page };
+    return { card: null, hidden: false, needsPlace: true, partial: { occasion, date, time, city: null }, replaceWith: page };
   }
   const card: LinkedOccasion = { occasion, date, time, city };
   const href = occasionCardHref(card);
