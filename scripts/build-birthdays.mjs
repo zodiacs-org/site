@@ -304,7 +304,10 @@ if (committed && committedText === frozenText(FROZEN_GENERATED) && committedSha 
     && JSON.stringify(committed.days) === JSON.stringify(days)
     && committed.nowYear === NOW_YEAR
     && JSON.stringify(committed.yearRange) === JSON.stringify([YEAR_FROM, YEAR_TO]);
-  pendingFrozenGenerated = sameFacts ? committed.generated : new Date().toISOString().slice(0, 10);
+  const preservedGenerated = typeof committed?.generated === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(committed.generated)
+    ? committed.generated
+    : FROZEN_GENERATED;
+  pendingFrozenGenerated = sameFacts ? preservedGenerated : new Date().toISOString().slice(0, 10);
   pendingFrozenText = frozenText(pendingFrozenGenerated);
   console.log('  src/data/birthdays.json differs from the recomputed file; --write-frozen rewrites it if the DE440 pass holds');
 } else {

@@ -283,6 +283,10 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { getBuiltinModule } from 'node:process'; getBuiltinModule('node:module').createRequire(import.meta.url)('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "class C { [require('astronomy-engine').Body.Sun]() {} }" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const o = { [require('astronomy-engine').Body.Sun]() {} };" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const load = module.require.bind(module); load('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "module.require.call(module, 'astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "require.apply(null, ['astronomy-engine']);" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "let load; function init() { load = require; } init(); load('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "\uFEFF---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "\n\n---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "<div>{(await import('astronomy-engine')).MakeTime(new Date()).ut}</div>" })).toBe(true);

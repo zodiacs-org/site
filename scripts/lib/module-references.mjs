@@ -90,12 +90,15 @@ export async function referencesOf({ path, text }) {
     scope.bindings.set(name, { current: new Set(kinds), ever: new Set(kinds) });
     scope.stringBindings.set(name, { current: new Set(strings), ever: new Set(strings) });
   };
+  let outerMutated = false;
   const assignKinds = (scope, name, kinds, conditional, strings = []) => {
     let cur = scope;
     while (cur) {
       if (cur.bindings.has(name)) {
         const entry = cur.bindings.get(name);
         const strEntry = cur.stringBindings.get(name) ?? { current: new Set(), ever: new Set() };
+        const prevEverKinds = entry.ever.size;
+        const prevEverStrings = strEntry.ever.size;
         for (const k of kinds) entry.ever.add(k);
         for (const s of strings) strEntry.ever.add(s);
         if (conditional || cur !== scope) {
@@ -106,6 +109,9 @@ export async function referencesOf({ path, text }) {
           strEntry.current = new Set(strings);
         }
         cur.stringBindings.set(name, strEntry);
+        if (cur !== scope && (entry.ever.size > prevEverKinds || strEntry.ever.size > prevEverStrings)) {
+          outerMutated = true;
+        }
         return;
       }
       cur = cur.parent;
@@ -193,6 +199,19 @@ export async function referencesOf({ path, text }) {
     return [];
   };
 
+  const callTargetAndFirstArg = (callNode) => {
+    const calleeProp = propertyAccessInfo(callNode.expression);
+    if (calleeProp?.name === 'call') {
+      return { callee: calleeProp.receiver, arg: callNode.arguments[1] ?? null };
+    }
+    if (calleeProp?.name === 'apply') {
+      const list = callNode.arguments[1] ? unwrapExpr(callNode.arguments[1]) : null;
+      const first = list && ts.isArrayLiteralExpression(list) ? (list.elements[0] ?? null) : null;
+      return { callee: calleeProp.receiver, arg: first };
+    }
+    return { callee: callNode.expression, arg: callNode.arguments[0] ?? null };
+  };
+
   const classifyExpr = (expr, scope) => {
     const inner = unwrapExpr(expr);
     if (!inner) return new Set(['other']);
@@ -226,11 +245,16 @@ export async function referencesOf({ path, text }) {
       return out.size > 0 ? out : new Set(['other']);
     }
     if (ts.isCallExpression(inner)) {
+      const calleeProp = propertyAccessInfo(inner.expression);
+      if (calleeProp?.name === 'bind') {
+        return classifyExpr(calleeProp.receiver, scope);
+      }
+      const { callee, arg } = callTargetAndFirstArg(inner);
       const out = new Set();
-      const specs = inner.arguments.length > 0 ? stringSpecifiersOf(inner.arguments[0], scope) : [];
-      if (isCreateRequireCallee(inner.expression, scope)) out.add('require');
-      const isBuiltinLoader = isRequireCall(inner.expression, scope)
-        || classifyExpr(inner.expression, scope).has('getBuiltinModule');
+      const specs = arg ? stringSpecifiersOf(arg, scope) : [];
+      if (isCreateRequireCallee(callee, scope)) out.add('require');
+      const isBuiltinLoader = isRequireCall(callee, scope)
+        || classifyExpr(callee, scope).has('getBuiltinModule');
       if (isBuiltinLoader) {
         if (specs.some(isNodeModuleSpecifier)) out.add('nodeModule');
         if (specs.some(isNodeProcessSpecifier)) out.add('processObject');
@@ -362,6 +386,18 @@ export async function referencesOf({ path, text }) {
 
   const found = [];
   const deferredFunctions = [];
+  const callChecks = [];
+  const recordedCalls = new Set();
+  const recordCallIfRequire = (callNode, scope) => {
+    const { callee, arg } = callTargetAndFirstArg(callNode);
+    if (!arg || !isRequireCall(callee, scope)) return;
+    for (const specifier of stringSpecifiersOf(arg, scope)) {
+      const key = `${callNode.pos}:${specifier}`;
+      if (recordedCalls.has(key)) continue;
+      recordedCalls.add(key);
+      found.push({ specifier, typeOnly: false, names: null });
+    }
+  };
 
   const registerHoisted = (stmt, scope) => {
     if (hasAmbientModifier(stmt)) return;
@@ -586,11 +622,8 @@ export async function referencesOf({ path, text }) {
       }
     }
     if (ts.isCallExpression(node)) {
-      if (node.arguments.length > 0 && isRequireCall(node.expression, scope)) {
-        for (const specifier of stringSpecifiersOf(node.arguments[0], scope)) {
-          found.push({ specifier, typeOnly: false, names: null });
-        }
-      }
+      recordCallIfRequire(node, scope);
+      callChecks.push({ node, scope });
     }
     ts.forEachChild(node, (child) => visit(child, scope, conditional));
   };
@@ -605,6 +638,9 @@ export async function referencesOf({ path, text }) {
   while (deferredFunctions.length > 0) {
     const { node, scope } = deferredFunctions.shift();
     visitFunctionLike(node, scope);
+  }
+  if (outerMutated) {
+    for (const { node, scope } of callChecks) recordCallIfRequire(node, scope);
   }
 
   if (path.endsWith('.astro') && /<script\b/iu.test(text)) {
