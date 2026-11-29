@@ -88,24 +88,213 @@ const pythonScripts = ROOTS.flatMap((top) => walk(resolve(root, top), PYTHON))
   .sort()
   .map((path) => ({ path, text: read(path) }));
 
-// A path under src/data/ in Python: 'src/data/...', or os.path.join's or a
-// pathlib division's 'src', 'data'.
-const SITE_DATA_PATH = /['"]src\/data(?:\/|['"])|['"]src['"]\s*[,/]\s*['"]data['"]/u;
+// A path under src/data/ in Python: 'src/data/...', os.path.join / pathlib's
+// 'src', 'data' or 'src' / 'data', or Path('src').joinpath('data').
+const SITE_DATA_PATH = /['"]src\/data(?:\/|['"])|['"]src['"]\s*(?:[,/]\s*|\)\s*\.joinpath\(\s*)['"]data['"]/u;
+
+/** Split Python source into single-line logical statements, stripping comments and triple-quoted blocks. */
+function pythonLogicalStatements(text) {
+  const statements = [];
+  let current = '';
+  let depth = 0;
+  let i = 0;
+  const n = text.length;
+  while (i < n) {
+    const ch = text[i];
+    const tri = text.slice(i, i + 3);
+    if (tri === '"""' || tri === "'''") {
+      i += 3;
+      while (i < n && text.slice(i, i + 3) !== tri) {
+        if (text[i] === '\\') i += 2;
+        else i += 1;
+      }
+      i += 3;
+      current += '""';
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      current += ch;
+      i += 1;
+      while (i < n && text[i] !== quote) {
+        if (text[i] === '\\' && i + 1 < n) {
+          current += text[i] + text[i + 1];
+          i += 2;
+        } else {
+          current += text[i];
+          i += 1;
+        }
+      }
+      if (i < n) {
+        current += text[i];
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === '#') {
+      while (i < n && text[i] !== '\n') i += 1;
+      continue;
+    }
+    if (ch === '\\' && (text[i + 1] === '\n' || (text[i + 1] === '\r' && text[i + 2] === '\n'))) {
+      i += text[i + 1] === '\r' ? 3 : 2;
+      current += ' ';
+      continue;
+    }
+    if (ch === '(' || ch === '[' || ch === '{') {
+      depth += 1;
+      current += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === ')' || ch === ']' || ch === '}') {
+      depth = Math.max(0, depth - 1);
+      current += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === '\r') {
+      i += 1;
+      continue;
+    }
+    if (ch === '\n' || (ch === ';' && depth === 0)) {
+      if (depth > 0) {
+        current += ' ';
+      } else {
+        const trimmed = current.trim();
+        if (trimmed) statements.push(trimmed);
+        current = '';
+      }
+      i += 1;
+      continue;
+    }
+    current += ch;
+    i += 1;
+  }
+  const trimmed = current.trim();
+  if (trimmed) statements.push(trimmed);
+  return statements;
+}
+
+/** Return the inner text of a balanced (...) group starting at openIdx, or null. */
+function pythonParenInner(stmt, openIdx) {
+  let depth = 0;
+  for (let i = openIdx; i < stmt.length; i += 1) {
+    const ch = stmt[i];
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      i += 1;
+      while (i < stmt.length && stmt[i] !== quote) {
+        if (stmt[i] === '\\') i += 2;
+        else i += 1;
+      }
+      continue;
+    }
+    if (ch === '(') depth += 1;
+    else if (ch === ')') {
+      depth -= 1;
+      if (depth === 0) return stmt.slice(openIdx + 1, i);
+    }
+  }
+  return null;
+}
+
+/** Split a Python argument list on top-level commas. */
+function pythonSplitArgs(inner) {
+  const args = [];
+  let start = 0;
+  let depth = 0;
+  for (let i = 0; i < inner.length; i += 1) {
+    const ch = inner[i];
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      i += 1;
+      while (i < inner.length && inner[i] !== quote) {
+        if (inner[i] === '\\') i += 2;
+        else i += 1;
+      }
+      continue;
+    }
+    if (ch === '(' || ch === '[' || ch === '{') depth += 1;
+    else if (ch === ')' || ch === ']' || ch === '}') depth = Math.max(0, depth - 1);
+    else if (ch === ',' && depth === 0) {
+      args.push(inner.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  const tail = inner.slice(start).trim();
+  if (tail) args.push(tail);
+  return args;
+}
+
+/** Walk backwards from the dot in `<receiver>.method(` to capture the receiver expression. */
+function pythonReceiverBeforeDot(stmt, dotIdx) {
+  let i = dotIdx - 1;
+  while (i >= 0 && /\s/u.test(stmt[i])) i -= 1;
+  const end = i + 1;
+  let depth = 0;
+  while (i >= 0) {
+    const ch = stmt[i];
+    if (ch === ')' || ch === ']' || ch === '}') {
+      depth += 1;
+      i -= 1;
+      continue;
+    }
+    if (ch === '(' || ch === '[' || ch === '{') {
+      if (depth === 0) break;
+      depth -= 1;
+      i -= 1;
+      continue;
+    }
+    if (depth === 0 && !/[\w.]/u.test(ch)) break;
+    i -= 1;
+  }
+  return stmt.slice(i + 1, end).trim();
+}
+
+const PYTHON_WRITE_MODE = /^(?:mode\s*=\s*)?['"][^'"]*[wax+][^'"]*['"]$/u;
 
 /** Whether a Python script writes a file under src/data/ (see the header). */
 function pythonWritesSiteData(text) {
-  const code = text.replace(/("""|''')[\s\S]*?\1/gu, '').replace(/#.*$/gmu, '');
-  const names = [];
-  const refersToSiteData = (expression) => SITE_DATA_PATH.test(expression)
-    || names.some((name) => new RegExp(`\\b${name}\\b`, 'u').test(expression));
-  for (const [, name, value] of code.matchAll(/^\s*([A-Za-z_]\w*)\s*=\s*(.+)$/gmu)) {
-    if (refersToSiteData(value)) names.push(name);
+  const statements = pythonLogicalStatements(text);
+  const assignments = [];
+  for (const stmt of statements) {
+    const match = /^([A-Za-z_]\w*)(?:\s*:\s*[^=]+)?\s*=(?!=)\s*(.+)$/u.exec(stmt);
+    if (match) assignments.push([match[1], match[2]]);
   }
-  const targets = [
-    ...[...code.matchAll(/\bopen\(\s*((?:[^,()]|\([^()]*\))+?)\s*,\s*(?:mode\s*=\s*)?['"][^'"]*[wax+][^'"]*['"]/gu)].map((match) => match[1]),
-    ...[...code.matchAll(/((?:[\w.]|\([^()]*\))+)\.open\(\s*(?:mode\s*=\s*)?['"][^'"]*[wax+][^'"]*['"]/gu)].map((match) => match[1]),
-    ...[...code.matchAll(/((?:[\w.]|\([^()]*\))+)\.write_(?:text|bytes)\(/gu)].map((match) => match[1]),
-  ];
+  const names = new Set();
+  const refersToSiteData = (expression) => SITE_DATA_PATH.test(expression)
+    || [...names].some((name) => new RegExp(`\\b${name}\\b`, 'u').test(expression));
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const [name, value] of assignments) {
+      if (!names.has(name) && refersToSiteData(value)) {
+        names.add(name);
+        grew = true;
+      }
+    }
+  }
+  const targets = [];
+  for (const stmt of statements) {
+    for (const match of stmt.matchAll(/\bopen\s*\(/gu)) {
+      const openIdx = match.index + match[0].length - 1;
+      const inner = pythonParenInner(stmt, openIdx);
+      if (inner === null) continue;
+      const args = pythonSplitArgs(inner);
+      let prev = match.index - 1;
+      while (prev >= 0 && /\s/u.test(stmt[prev])) prev -= 1;
+      if (prev >= 0 && stmt[prev] === '.') {
+        const hasWriteMode = args.some((arg, idx) => (idx === 0 || /^mode\s*=/u.test(arg)) && PYTHON_WRITE_MODE.test(arg));
+        if (hasWriteMode) targets.push(pythonReceiverBeforeDot(stmt, prev));
+      } else if (args.length >= 2) {
+        const hasWriteMode = args.slice(1).some((arg, idx) => (idx === 0 || /^mode\s*=/u.test(arg)) && PYTHON_WRITE_MODE.test(arg));
+        if (hasWriteMode) targets.push(args[0]);
+      }
+    }
+    for (const match of stmt.matchAll(/\.\s*write_(?:text|bytes)\s*\(/gu)) {
+      targets.push(pythonReceiverBeforeDot(stmt, match.index));
+    }
+  }
   return targets.some(refersToSiteData);
 }
 
@@ -269,7 +458,42 @@ describe('the engine coherence ledger', () => {
     expect(pythonWritesSiteData("out = Path('src/data/example.json')\nout.open(mode='w')")).toBe(true);
     expect(pythonWritesSiteData("out = Path('src/data/example.json')\nout.open('r+')")).toBe(true);
     expect(pythonWritesSiteData("open('src/data/example.json', 'rb+')")).toBe(true);
+    expect(pythonWritesSiteData([
+      'OUT = os.path.join(',
+      '    ROOT,',
+      "    'src',",
+      "    'data',",
+      "    'example.json',",
+      ')',
+      "open(OUT, 'w')",
+    ].join('\n'))).toBe(true);
+    expect(pythonWritesSiteData([
+      'OUT = (',
+      '    Path(ROOT)',
+      "    / 'src'",
+      "    / 'data'",
+      "    / 'example.json'",
+      ')',
+      'OUT.write_text("{}")',
+    ].join('\n'))).toBe(true);
+    expect(pythonWritesSiteData([
+      'OUT = Path(ROOT) \\',
+      "    / 'src' \\",
+      "    / 'data' \\",
+      "    / 'example.json'",
+      "open(OUT, encoding='utf-8', mode='w')",
+    ].join('\n'))).toBe(true);
+    expect(pythonWritesSiteData("open(Path(os.path.join('src', 'data', 'example.json')), 'w')")).toBe(true);
     expect(pythonWritesSiteData("Path('src/data/example.json').open('r')")).toBe(false);
+    expect(pythonWritesSiteData([
+      'OUT = os.path.join(',
+      '    ROOT,',
+      "    'src',",
+      "    'data',",
+      "    'example.json',",
+      ')',
+      "open(OUT, 'r')",
+    ].join('\n'))).toBe(false);
   });
 
   it("records exactly which files import each of the engine's entry points", () => {

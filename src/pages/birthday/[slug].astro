@@ -114,7 +114,7 @@ if (sign && decan) {
   });
   faq.push({
     q: `Which sign should I read?`,
-    a: `Check your birth year in the table. If your year is a split year, convert your birth time to universal time and compare it with the JPL DE440 crossing minute; the browser birth chart calculator uses Astronomy Engine, so for a birth within two minutes of the crossing it can show the neighbouring sign.`,
+    a: `Check your birth year in the table. If your year is a split year, convert your birth time to universal time and compare it with the JPL DE440 crossing minute: the table settles births before or after that minute, but cannot settle a birth inside that minute because the crossing occurs at some second within it. The browser birth chart calculator uses Astronomy Engine, so for a birth within two minutes of the crossing it can show the neighbouring sign.`,
   });
 }
 // The Sun's season around this date in the coming year (2028 for February 29),

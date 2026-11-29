@@ -226,7 +226,7 @@
       "path": "src/lib/wheel/ecliptic3d.ts",
       "kind": "custom-ephemeris",
       "reason": "Standalone Greenwich mean sidereal time (gmstHours) and spherical coordinate rotations for the 3D ecliptic sphere and turning-sky diagram (DepthFigure.astro, EclipticView.tsx, turning.ts).",
-      "tolerance": "UTC stands in for UT1 (< 0.9 s, under 0.004° ascendant) and GMST omits the equation of the equinoxes (~1.1 s, under 0.005° ascendant), far below diagram resolution.",
+      "tolerance": "Diagram-only sidereal clock: passes UTC directly into the Meeus GMST polynomial, omitting UT1-UTC and the ~1.1 s equation of the equinoxes; ecliptic3d.test.ts checks J2000 GMST, sidereal rate, and spherical geometry, and no ecliptic ascendant bound is claimed here.",
       "verifiedBy": [
         "src/lib/wheel/ecliptic3d.test.ts"
       ]
