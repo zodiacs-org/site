@@ -21,8 +21,8 @@ const oauthProviders = enabledOAuthProviders({
 });
 const oauthProviderNames = oauthProviders.map((provider) => (provider === 'google' ? 'Google' : 'Apple')).join(' or ');
 const accountSaves = accountSavesEnabled({ PUBLIC_ACCOUNT_SAVES_ENABLED: process.env.PUBLIC_ACCOUNT_SAVES_ENABLED });
-const updated = '20 November 2026';
-const modifiedAt = '2026-11-20T00:00:00.000Z';
+const updated = '28 November 2026';
+const modifiedAt = '2026-11-28T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -646,10 +646,11 @@ const assistantAccountsEnabled = assistantBirthToolsEnabled && accountSaves && (
         <p>
           We also count page views with Vercel Web Analytics, the cookieless
           counter built into our hosting platform. It records the page path
-          only (query strings and fragments are removed before anything is
-          sent), tells devices apart within one day using a hash derived from
-          the request that is discarded after that day, and receives none of
-          the event data described above.
+          (query strings and fragments are removed before anything is sent) and,
+          when you arrive from another site, the referring site address, tells
+          devices apart within one day using a hash derived from the request
+          that is discarded after that day, and receives none of the event data
+          described above.
         </p>
       )}
 
