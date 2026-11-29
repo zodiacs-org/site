@@ -184,13 +184,19 @@ export async function scanModule({ path, text }) {
   };
 
   const visit = (node) => {
-    if (ts.isExpressionWithTypeArguments(node)
-      && node.parent && ts.isHeritageClause(node.parent)
-      && node.parent.token === ts.SyntaxKind.ExtendsKeyword
-      && node.parent.parent && ts.isClassLike(node.parent.parent)) {
-      visit(node.expression);
-      if (node.typeArguments) {
-        for (const typeArg of node.typeArguments) visitTypeForImports(typeArg);
+    if (ts.isExpressionWithTypeArguments(node)) {
+      const isTypeOnlyHeritage = Boolean(
+        node.parent && ts.isHeritageClause(node.parent)
+        && !(node.parent.token === ts.SyntaxKind.ExtendsKeyword
+          && node.parent.parent && ts.isClassLike(node.parent.parent)),
+      );
+      if (isTypeOnlyHeritage) {
+        visitTypeForImports(node);
+      } else {
+        visit(node.expression);
+        if (node.typeArguments) {
+          for (const typeArg of node.typeArguments) visitTypeForImports(typeArg);
+        }
       }
       return;
     }
@@ -411,9 +417,11 @@ export async function scanModule({ path, text }) {
         let scriptType = null;
         let hasDynamicType = false;
         let hasSetDirective = false;
+        let hasSpread = false;
         for (const attr of node.attributes.properties) {
           if (ts.isJsxSpreadAttribute(attr)) {
             hasDynamicType = true;
+            hasSpread = true;
             continue;
           }
           if (!ts.isJsxAttribute(attr)) continue;
@@ -436,6 +444,7 @@ export async function scanModule({ path, text }) {
         }
         const isJsonOnly = !hasDynamicType && (scriptType === 'application/ld+json' || scriptType === 'application/json');
         if (hasSetDirective && !isJsonOnly) addOpaque('dynamic-inline-script', node);
+        else if (hasSpread) addOpaque('dynamic-script-attrs', node);
       }
     }
 
@@ -460,7 +469,7 @@ export async function referencesOf({ path, text }) {
   return (await scanModule({ path, text })).references;
 }
 
-const SCRIPT_TAG = /<script\b[^>]*\b(?:src|set:(?:html|text))\b/iu;
+const SCRIPT_TAG = /<script\b/iu;
 const JS_WS = '(?:\\s|\\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\n]*)*';
 const OPAQUE_SIGNAL = new RegExp(
   `\\bimport${JS_WS}(?:\\(|\\.${JS_WS}meta)`
@@ -596,17 +605,18 @@ export async function bindingDefinitions({ path, text }, name) {
     if (path.endsWith('.astro') && ts.isJsxAttribute(node) && node.name.getText(source) === 'define:vars'
       && node.initializer && ts.isJsxExpression(node.initializer) && node.initializer.expression) {
       const obj = unwrapExpr(node.initializer.expression);
-      if (obj && ts.isObjectLiteralExpression(obj)) {
-        for (const prop of obj.properties) {
-          if (ts.isPropertyAssignment(prop)
-            && (ts.isIdentifier(prop.name) || ts.isStringLiteralLike(prop.name))
-            && prop.name.text === name) {
-            const val = unwrapExpr(prop.initializer);
-            if (!(val && ts.isIdentifier(val) && val.text === name)) {
-              defs.push(`define-vars:${squash(prop.getText(source))}`);
-            }
+      const affectsName = !obj || !ts.isObjectLiteralExpression(obj)
+        || obj.properties.some((prop) => {
+          if (ts.isSpreadAssignment(prop)) return true;
+          if (ts.isShorthandPropertyAssignment(prop)) return prop.name.text === name;
+          if (ts.isPropertyAssignment(prop)) {
+            if (ts.isComputedPropertyName(prop.name)) return true;
+            return (ts.isIdentifier(prop.name) || ts.isStringLiteralLike(prop.name)) && prop.name.text === name;
           }
-        }
+          return true;
+        });
+      if (affectsName) {
+        defs.push(`define-vars:${squash(node.initializer.getText(source))}`);
       }
     }
     ts.forEachChild(node, visit);

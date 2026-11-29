@@ -270,7 +270,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/components/EmailCaptureEnhancement.astro', {
     exprs: ['import(enhancementUrl)'],
     bindings: [
-      { name: 'enhancementUrl', exact: ["import default from '../lib/email/capture-enhancement.js?url'"] },
+      { name: 'enhancementUrl', exact: [
+        "import default from '../lib/email/capture-enhancement.js?url'",
+        'define-vars:{{ enhancementUrl }}',
+      ] },
     ],
     reason: 'loads the static ?url asset for src/lib/email/capture-enhancement.js in the browser',
   }],
@@ -662,6 +665,8 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'run.ts', text: "import url from 'astronomy-engine?url';" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'heritage.ts', text: "class C extends factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart> {}" })).toBe(true);
     expect((await referencesOf({ path: 'heritage.ts', text: "class C extends factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart> {}" })).map(({ specifier, typeOnly }) => [specifier, typeOnly])).toEqual([['astronomy-engine', false], ['@zodiacs/engine', true]]);
+    expect(await importsAstronomyEngine({ path: 'instantiation.ts', text: "const make = factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart>;" })).toBe(true);
+    expect((await referencesOf({ path: 'instantiation.ts', text: "const make = factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart>;" })).map(({ specifier, typeOnly }) => [specifier, typeOnly])).toEqual([['astronomy-engine', false], ['@zodiacs/engine', true]]);
     expect(await importsAstronomyEngine({ path: 'heritage.ts', text: "interface I extends Base<import('astronomy-engine').AstroTime> {}" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'types.ts', text: "export type T = import('astronomy-engine').AstroTime;" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'types.ts', text: "type EngineGeo = typeof import('@zodiacs/engine/geo');" })).toBe(false);
@@ -757,6 +762,7 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/engine/glob-extglob.ts', text: "export const mods = import.meta.glob('./@(lite|full).ts', { eager: true });" },
       { path: 'src/lib/engine/glob-keys.ts', text: "export const keys = Object.keys(import.meta.glob('./*.ts'));" },
       { path: 'src/pages/dyn-script.astro', text: "---\nconst src = 'astronomy-engine';\n---\n<script src={src}></script>" },
+      { path: 'src/pages/spread-script.astro', text: "---\nconst props = getProps();\n---\n<script {...props}></script>" },
       { path: 'src/pages/inline-set-html.astro', text: "---\nconst code = \"import('astronomy-engine')\";\n---\n<script is:inline set:html={code} />" },
       { path: 'src/pages/dyn-type-set-html.astro', text: "---\nconst t = 'module';\nconst code = '';\n---\n<script type={t} set:html={code} />" },
       { path: 'src/pages/json-ld.astro', text: "---\nconst graph = '{}';\n---\n<script is:inline type=\"application/ld+json\" set:html={graph} />" },
@@ -784,19 +790,30 @@ describe('the engine coherence ledger', () => {
       'src/lib/engine/glob-extglob.ts',
       'src/lib/engine/glob-keys.ts',
       'src/pages/dyn-script.astro',
+      'src/pages/spread-script.astro',
       'src/pages/inline-set-html.astro',
       'src/pages/dyn-type-set-html.astro',
     ]);
     expect(await bindingDefinitions({
       path: 'src/components/EmailCaptureEnhancement.astro',
       text: "---\nimport enhancementUrl from '../lib/engine/lite.ts?url';\n---\n<script is:inline type=\"module\" define:vars={{ enhancementUrl }}>import(enhancementUrl);</script>",
-    }, 'enhancementUrl')).toEqual(["import default from '../lib/engine/lite.ts?url'"]);
+    }, 'enhancementUrl')).toEqual([
+      "import default from '../lib/engine/lite.ts?url'",
+      'define-vars:{{ enhancementUrl }}',
+    ]);
     expect(await bindingDefinitions({
       path: 'src/components/EmailCaptureEnhancement.astro',
-      text: "---\nimport enhancementUrl from '../lib/email/capture-enhancement.js?url';\n---\n<script is:inline type=\"module\" define:vars={{ enhancementUrl: '/src/lib/engine/lite.ts' }}>import(enhancementUrl);</script>",
+      text: "---\nimport enhancementUrl from '../lib/email/capture-enhancement.js?url';\n---\n<script is:inline type=\"module\" define:vars={{ enhancementUrl, ...options }}>import(enhancementUrl);</script>",
     }, 'enhancementUrl')).toEqual([
       "import default from '../lib/email/capture-enhancement.js?url'",
-      "define-vars:enhancementUrl: '/src/lib/engine/lite.ts'",
+      'define-vars:{{ enhancementUrl, ...options }}',
+    ]);
+    expect(await bindingDefinitions({
+      path: 'src/components/EmailCaptureEnhancement.astro',
+      text: "---\nimport enhancementUrl from '../lib/email/capture-enhancement.js?url';\n---\n<script is:inline type=\"module\" define:vars={varsObj}>import(enhancementUrl);</script>",
+    }, 'enhancementUrl')).toEqual([
+      "import default from '../lib/email/capture-enhancement.js?url'",
+      'define-vars:{varsObj}',
     ]);
   });
 
