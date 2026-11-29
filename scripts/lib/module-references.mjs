@@ -133,6 +133,12 @@ function isScannedRepoSource(absPath) {
 }
 
 const SCANNED_MODULE_EXTS = ['', '.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '/index.ts', '/index.js', '/index.mjs'];
+const TS_EXT_SUBS = [
+  [/\.js$/u, ['.ts', '.tsx']],
+  [/\.jsx$/u, ['.tsx', '.ts']],
+  [/\.mjs$/u, ['.mts']],
+  [/\.cjs$/u, ['.cts']],
+];
 
 function resolveRepoModule(fromPath, specifier) {
   const clean = stripSpecifierQuery(specifier);
@@ -152,6 +158,15 @@ function resolveRepoModule(fromPath, specifier) {
     const abs = base + ext;
     if (statSync(abs, { throwIfNoEntry: false })?.isFile()) {
       return { abs, rel: relative(REPO_ROOT, abs).replace(/\\/gu, '/') };
+    }
+  }
+  for (const [pattern, replacements] of TS_EXT_SUBS) {
+    if (!pattern.test(base)) continue;
+    for (const replacement of replacements) {
+      const abs = base.replace(pattern, replacement);
+      if (statSync(abs, { throwIfNoEntry: false })?.isFile()) {
+        return { abs, rel: relative(REPO_ROOT, abs).replace(/\\/gu, '/') };
+      }
     }
   }
   return null;

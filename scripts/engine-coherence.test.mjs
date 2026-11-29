@@ -39,6 +39,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { bodyLongitude } from '@zodiacs/engine/internal';
 import { BIRTHDAY_DE440_LOCALIZED_SLUGS, BIRTHDAY_DE440_MODIFIED_AT } from '../src/lib/birthday-degrees.ts';
 import { computeChart } from '../src/lib/engine/full.ts';
 import { BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED } from '../src/world-times/updated.ts';
@@ -1322,6 +1323,7 @@ describe('the engine coherence ledger', () => {
       { path: 'src/pages/unscanned-vite-sharedworker.ts', text: "import SkyWorker from '../../examples/precision-alpha/src/browser.mjs?sharedworker&url'; export { SkyWorker };" },
       { path: 'src/pages/out-of-tree-example.ts', text: "import { createEphemeris } from '../../examples/precision-alpha/src/browser.mjs'; export { createEphemeris };" },
       { path: 'src/lib/out-of-tree-integration.ts', text: "import '../../integrations/generated/chart-studio.mjs';" },
+      { path: 'src/pages/ts-ext-sub.ts', text: "import '../../tests/helpers/browser-ephemeris.js';" },
       { path: 'src/pages/bundled-out-of-tree-script.astro', text: '<script src="../../examples/precision-alpha/src/browser.mjs"></script>' },
       { path: 'src/pages/inline-worker-rel.astro', text: "<script is:inline type=\"module\">new Worker(new URL('../lib/engine/lite.ts', import.meta.url));</script>" },
       { path: 'src/pages/is-raw-script.astro', text: '<div is:raw><script>import("astronomy-engine");</script></div>' },
@@ -1402,6 +1404,7 @@ describe('the engine coherence ledger', () => {
       'src/pages/unscanned-vite-sharedworker.ts',
       'src/pages/out-of-tree-example.ts',
       'src/lib/out-of-tree-integration.ts',
+      'src/pages/ts-ext-sub.ts',
       'src/pages/bundled-out-of-tree-script.astro',
       'src/pages/inline-worker-rel.astro',
       'src/pages/is-raw-script.astro',
@@ -1576,17 +1579,60 @@ describe('what the ledger promises between committed files', () => {
   });
 
   it('stores the birthday degrees so that the pages print the computed arcminute', () => {
-    // Kept to four decimals these were 68.2 and 311.9, which formatLongitude
-    // printed a minute low (8°11′ and 11°53′); scripts/build-birthdays.mjs now
-    // checks every stored value against the longitude it was rounded from.
+    const SIGN_NAMES = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
+    const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const isLeap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    const expectedTruncated = (rawLon) => {
+      const n = rawLon >= 0 && rawLon < 360 ? rawLon : ((rawLon % 360) + 360) % 360;
+      const inSign = n % 30;
+      const deg = Math.floor(inSign);
+      const min = Math.floor((inSign - deg) * 60);
+      return `${deg}°${String(min).padStart(2, '0')}′ ${SIGN_NAMES[Math.floor(n / 30)]}`;
+    };
+    const [fromYear, toYear] = precise.yearRange;
+    const nowYear = precise.nowYear;
+
+    // Spot checks for the rounding-vs-truncation and 4-decimal boundary cases.
+    expect(formatLongitude(precise.days['january-1'].nowLon)).toBe('11°04′ Capricorn');
     expect(formatLongitude(precise.days['may-30'].lonMin)).toBe('8°12′ Gemini');
     expect(formatLongitude(precise.days['january-31'].lonMax)).toBe('11°54′ Aquarius');
     // On May 21, 1947 DE440 crosses into Gemini at 22:08:59.981Z; 22 bisection
     // steps left hi in 22:09, while 27 steps (< 0.7 ms) keep it in 22:08.
     expect(precise.days['may-21'].cusp.years['1947']).toBe('22:08');
-    for (const day of Object.values(precise.days)) {
-      for (const value of [day.lonMin, day.lonMax, day.nowLon]) expect(Math.round(value * 1e6) / 1e6).toBe(value);
+
+    let checked = 0;
+    for (let m = 1; m <= 12; m += 1) {
+      for (let d = 1; d <= DAYS_IN_MONTH[m - 1]; d += 1) {
+        const slug = `${MONTHS[m - 1]}-${d}`;
+        const day = precise.days[slug];
+        const years = [];
+        for (let y = fromYear; y <= toYear; y += 1) {
+          if (m === 2 && d === 29 && !isLeap(y)) continue;
+          years.push(y);
+        }
+        const ref = bodyLongitude('Sun', new Date(Date.UTC(years[0], m - 1, d, 12, 0, 0)));
+        let lonMin = ref;
+        let lonMax = ref;
+        for (const y of years.slice(1)) {
+          let lon = bodyLongitude('Sun', new Date(Date.UTC(y, m - 1, d, 12, 0, 0)));
+          while (lon - ref > 180) lon -= 360;
+          while (ref - lon > 180) lon += 360;
+          lonMin = Math.min(lonMin, lon);
+          lonMax = Math.max(lonMax, lon);
+        }
+        const effectiveNowYear = (m === 2 && d === 29 && !isLeap(nowYear))
+          ? [...years].reverse().find((y) => y <= nowYear + 2)
+          : nowYear;
+        const nowLon = bodyLongitude('Sun', new Date(Date.UTC(effectiveNowYear, m - 1, d, 12, 0, 0)));
+
+        for (const [label, stored, raw] of [['lonMin', day.lonMin, lonMin], ['lonMax', day.lonMax, lonMax], ['nowLon', day.nowLon, nowLon]]) {
+          expect(Math.round(stored * 1e6) / 1e6, `${slug} ${label}`).toBe(stored);
+          expect(formatLongitude(stored), `${slug} ${label}`).toBe(expectedTruncated(raw));
+          checked += 1;
+        }
+      }
     }
+    expect(checked).toBe(366 * 3);
   });
 
   it('keeps the browser birth chart calculator within two minutes of the DE440 Sun crossing minute', async () => {
