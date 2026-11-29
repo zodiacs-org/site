@@ -143,12 +143,14 @@ comes before any page is written (CHECKLIST.md).
 | Registry (in prose) | das Register | "Registry" stays as the footer heading only. |
 | Thesis / Archive / Disclosure | These / Archiv / Offenlegung | |
 
-The note that explains the confidence label, proposed with it: "Die
-Deutungssicherheit gibt an, wie viele Geburtsdaten die Deutung nutzt: 40 % nur
-mit dem Sonnenzeichen, 55 % nur mit dem Datum, 70 % mit Datum, Uhrzeit und Ort.
-Sie ist nicht die Wahrscheinlichkeit, dass etwas eintritt." Numerology and tarot
-answers carry no label and say "Numerologie ist eine eigene Tradition und keine
-Astrologie." (tarot likewise).
+The note that explains the confidence label, proposed with it (matching
+`src/ai-tools/reading-confidence.ts`): "Die Deutungssicherheit zeigt, wie genau
+die verwendeten Angaben sind: 40 % nur mit dem Sonnenzeichen, 55 % mit Datum
+ohne Uhrzeit und Ort zusammen (eine Angabe allein bleibt bei 55 %), 70 % mit
+Datum, Uhrzeit und Ort zusammen, plus 5 Prozentpunkte bei einem benannten
+Kontakt unter 1° Orb (höchstens 95 %). Sie ist nicht die Wahrscheinlichkeit, dass
+etwas eintritt." Numerology and tarot answers carry no label and say
+"Numerologie ist eine eigene Tradition und keine Astrologie." (tarot likewise).
 
 ## 5. Dates, times, numbers and degrees
 

@@ -733,7 +733,7 @@
   },
   "chartSavedBeforeLink": {
     "en": "Saved to your charts. Sign in",
-    "de": "In deinen Horoskopen gespeichert. Melde dich"
+    "de": "Auf diesem Gerät in deinen Horoskopen gespeichert. Alle gespeicherten Horoskope findest du"
   },
   "chartSavedLink": {
     "en": "here",
@@ -741,7 +741,7 @@
   },
   "chartSavedAfterLink": {
     "en": "when you want them on every device.",
-    "de": "an, wenn du sie auf allen Geräten haben möchtest."
+    "de": "in deinem Profil."
   },
   "signedInAs": {
     "en": "Signed in as {email}",
