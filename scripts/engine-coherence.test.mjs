@@ -45,25 +45,24 @@ import { computeChart } from '../src/lib/engine/full.ts';
 import { BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED } from '../src/world-times/updated.ts';
 import { formatLongitude } from '../src/lib/signs.ts';
 import { withBrowserEphemeris } from '../tests/helpers/browser-ephemeris.ts';
-import { bindingDefinitions, importsAstronomyEngine, referencesOf, scanModule, stripSpecifierQuery } from './lib/module-references.mjs';
+import {
+  SCANNED_EXTENSIONS,
+  SCANNED_ROOTS,
+  SCANNED_SKIP,
+  bindingDefinitions,
+  importsAstronomyEngine,
+  isScannedRepoSource,
+  referencesOf,
+  scanModule,
+  stripSpecifierQuery,
+} from './lib/module-references.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const json = (path) => JSON.parse(read(path));
 const ledger = json('docs/engine/coherence-ledger.json');
 
-const ROOTS = ['api', 'scripts', 'src'];
-const EXTENSIONS = /\.(?:[cm]?[jt]sx?|astro|mdx)$/u;
-const SKIP = new Set(['node_modules', 'dist', '.astro', 'fixtures', '__snapshots__']);
-const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
-/** Generated bundles that inline the engine; their sources are scanned instead. */
-const GENERATED = new Set([
-  'api/_ai/runtime.mjs',
-  'api/_ai/published/runtime.mjs',
-  'api/_compute/compute.mjs',
-  'api/_compute/local-time.mjs',
-]);
-
+const ROOTS = [...SCANNED_ROOTS];
 const LITE = 'src/lib/engine/lite';
 /** The light series' functions that compute a position; the rest of lite.ts names, counts or types. */
 const LITE_EPHEMERIS = new Set(['moonLongitude', 'sunLongitude', 'moonPhaseAngle', 'moonIllumination', 'moonPhaseName']);
@@ -71,10 +70,10 @@ const KINDS = new Set(['astronomy-engine', 'lite-ephemeris', 'lite-classifier', 
 
 const PYTHON = /\.py$/u;
 
-function walk(directory, pattern = EXTENSIONS) {
+function walk(directory, pattern = SCANNED_EXTENSIONS) {
   const out = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    if (SKIP.has(entry.name)) continue;
+    if (SCANNED_SKIP.has(entry.name)) continue;
     const path = join(directory, entry.name);
     if (entry.isDirectory()) out.push(...walk(path, pattern));
     else if (pattern.test(entry.name)) out.push(path);
@@ -83,8 +82,8 @@ function walk(directory, pattern = EXTENSIONS) {
 }
 
 const sources = ROOTS.flatMap((top) => walk(resolve(root, top)))
+  .filter((absPath) => isScannedRepoSource(absPath))
   .map((path) => relative(root, path))
-  .filter((path) => !TEST_FILE.test(path) && !GENERATED.has(path))
   .sort()
   .map((path) => ({ path, text: read(path) }));
 
@@ -681,10 +680,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/layouts/Base.astro', {
     exprs: [
+      '<script is:inline data-profile-access-loader set:html={accountAccessLoader} />',
       "import('/assets/webmcp-register.js?v=calculators-1')",
       "document.createElement('script')",
       "document.createElement('script')",
-      '<script is:inline data-profile-access-loader set:html={accountAccessLoader} />',
       "navigator.serviceWorker.register('/sw.js', { scope: '/' })",
     ],
     bindings: [
@@ -1246,11 +1245,17 @@ describe('the engine coherence ledger', () => {
     expect(resolvedFrom('src/pages/test.ts', '~/lib/engine/lite')).toBe('src/lib/engine/lite');
     expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite.ts')).toBe('src/lib/engine/lite');
     expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite.ts?inline')).toBe('src/lib/engine/lite');
+    expect(isScannedRepoSource(resolve(root, 'src/lib/engine/lite.ts'))).toBe(true);
+    expect(isScannedRepoSource(resolve(root, 'scripts/moon-distances-de421.py'))).toBe(false);
+    expect(isScannedRepoSource(resolve(root, 'scripts/no-ext-helper'))).toBe(false);
+    expect(isScannedRepoSource(resolve(root, 'scripts/engine-coherence.test.mjs'))).toBe(false);
 
     const staticBypasses = await bypassesIn([
       { path: 'src/lib/escaped-ae.ts', text: "import 'astronomy\\u002dengine';" },
       { path: 'src/lib/escaped-hex.ts', text: "import 'astronomy\\x2dengine';" },
       { path: 'src/pages/unquoted-entity.astro', text: '<script src=astronomy&#45;engine></script>' },
+      { path: 'src/pages/ts-cast-fm.astro', text: "---\nconst x = <number>1;\nimport { moonLongitude } from '../lib/engine/lite';\n---\n<div>{x}</div>" },
+      { path: 'src/pages/ts-cast-script.astro', text: "<script>\nconst y = <number>2;\nimport { sunLongitude } from '../lib/engine/lite';\n</script>" },
       { path: 'src/lib/engine/escaped-lite.ts', text: "import { sunLongitude } from './\\u006cite'; export { sunLongitude };" },
       { path: 'src/lib/engine/query-lite.ts', text: "import { sunLongitude } from './lite.ts?v=1'; export { sunLongitude };" },
       { path: 'src/lib/engine/valued-raw-lite.ts', text: "import { sunLongitude } from './lite.ts?raw=0'; export { sunLongitude };" },
@@ -1269,6 +1274,8 @@ describe('the engine coherence ledger', () => {
       ['src/lib/escaped-ae.ts', ['astronomy-engine']],
       ['src/lib/escaped-hex.ts', ['astronomy-engine']],
       ['src/pages/unquoted-entity.astro', ['astronomy-engine']],
+      ['src/pages/ts-cast-fm.astro', ['lite-ephemeris']],
+      ['src/pages/ts-cast-script.astro', ['lite-ephemeris']],
       ['src/lib/engine/escaped-lite.ts', ['lite-ephemeris']],
       ['src/lib/engine/query-lite.ts', ['lite-ephemeris']],
       ['src/lib/engine/valued-raw-lite.ts', ['lite-ephemeris']],
@@ -1357,6 +1364,8 @@ describe('the engine coherence ledger', () => {
       { path: 'src/pages/plain-data-script.astro', text: '<script type="text/plain">import \'astronomy-engine\';</script>' },
       { path: 'src/pages/inline-set-html.astro', text: "---\nconst code = \"import('astronomy-engine')\";\n---\n<script is:inline set:html={code} />" },
       { path: 'src/pages/dyn-type-set-html.astro', text: "---\nconst t = 'module';\nconst code = '';\n---\n<script type={t} set:html={code} />" },
+      { path: 'src/pages/ts-cast-then-raw.astro', text: "<script>const y = <number>2;</script>\n<div set:html={evil} />" },
+      { path: 'scripts/import-non-js.mjs', text: "import './moon-distances-de421.py';" },
       { path: 'src/pages/json-ld.astro', text: "---\nconst graph = '{}';\n---\n<script is:inline type=\"application/ld+json\" set:html={graph} />" },
       { path: 'src/pages/json-data.astro', text: "---\nconst data = '{}';\n---\n<script type=\"application/json\" set:html={data} />" },
       { path: 'src/lib/clean-static.ts', text: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url); export const x = require('node:path');" },
@@ -1434,6 +1443,8 @@ describe('the engine coherence ledger', () => {
       'src/pages/dyn-type-script.astro',
       'src/pages/inline-set-html.astro',
       'src/pages/dyn-type-set-html.astro',
+      'src/pages/ts-cast-then-raw.astro',
+      'scripts/import-non-js.mjs',
     ]);
     expect(await bindingDefinitions({
       path: 'src/components/EmailCaptureEnhancement.astro',

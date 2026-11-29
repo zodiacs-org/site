@@ -18,15 +18,16 @@
 import { createHash } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { dirname, posix, relative, resolve } from 'node:path';
-import { convertToTSX, transform } from '@astrojs/compiler';
+import { convertToTSX, parse, transform } from '@astrojs/compiler';
 import { compileSync } from '@mdx-js/mdx';
 import ts from 'typescript';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
-const SCANNED_ROOTS = new Set(['api', 'scripts', 'src']);
-const SCANNED_SKIP = new Set(['node_modules', 'dist', '.astro', 'fixtures', '__snapshots__']);
-const SCANNED_TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
-const SCANNED_GENERATED = new Set([
+export const SCANNED_ROOTS = new Set(['api', 'scripts', 'src']);
+export const SCANNED_EXTENSIONS = /\.(?:[cm]?[jt]sx?|astro|mdx)$/u;
+export const SCANNED_SKIP = new Set(['node_modules', 'dist', '.astro', 'fixtures', '__snapshots__']);
+export const SCANNED_TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
+export const SCANNED_GENERATED = new Set([
   'api/_ai/runtime.mjs',
   'api/_ai/published/runtime.mjs',
   'api/_compute/compute.mjs',
@@ -123,10 +124,13 @@ function isWorkerCtor(expr) {
   return Boolean(prop && WORKER_CTORS.has(prop.name) && isIdentifierNamed(prop.receiver, SPECIAL_RECEIVERS));
 }
 
-function isScannedRepoSource(absPath) {
+export function isScannedRepoSource(absPath) {
   if (!statSync(absPath, { throwIfNoEntry: false })?.isFile()) return false;
   const rel = relative(REPO_ROOT, absPath).replace(/\\/gu, '/');
-  if (!rel || rel.startsWith('..') || SCANNED_GENERATED.has(rel) || SCANNED_TEST_FILE.test(rel)) return false;
+  if (!rel || rel.startsWith('..') || !SCANNED_EXTENSIONS.test(rel)
+    || SCANNED_GENERATED.has(rel) || SCANNED_TEST_FILE.test(rel)) {
+    return false;
+  }
   const parts = rel.split('/');
   if (!SCANNED_ROOTS.has(parts[0])) return false;
   return !parts.some((seg) => SCANNED_SKIP.has(seg));
@@ -244,6 +248,90 @@ function sensitivePropKind(key) {
   if (DOM_CREATE_METHODS.has(key)) return 'dom-script-load';
   if (key === 'serviceWorker') return 'service-worker-load';
   return 'indirect-loader';
+}
+
+function isInertAstroScriptNode(node) {
+  const attrs = node.attributes ?? [];
+  if (attrs.some((attr) => attr.kind === 'spread')) return false;
+  const typeAttrs = attrs.filter((attr) => attr.kind !== 'spread' && attr.name.toLowerCase() === 'type');
+  if (typeAttrs.length === 0) return false;
+  return typeAttrs.every((typeAttr) => {
+    if (typeAttr.kind !== 'quoted' && typeAttr.kind !== 'empty') return false;
+    const baseType = (typeAttr.value ?? '').trim().toLowerCase().split(';')[0].trim();
+    return Boolean(baseType && baseType !== 'module' && !JS_SCRIPT_MIME_TYPES.has(baseType));
+  });
+}
+
+async function astroParts(path, text) {
+  const cleanText = text.replace(/^\uFEFF/u, '');
+  const { ast } = await parse(cleanText);
+  const fm = ast.children.find((child) => child.type === 'frontmatter');
+  const frontmatter = fm?.value ?? '';
+  const buf = Buffer.from(cleanText, 'utf8');
+  const templateStart = fm?.position?.end?.offset ?? 0;
+  const blankRanges = [];
+  const scriptNodes = [];
+
+  const collectScripts = (node) => {
+    if (!node) return;
+    if (node.type === 'element' && node.name.toLowerCase() === 'script'
+      && node.name[0] === node.name[0].toLowerCase()) {
+      if (!isInertAstroScriptNode(node)) {
+        let code = '';
+        for (const child of node.children ?? []) {
+          code += child.value ?? '';
+          if (child.position?.start && child.position?.end) {
+            blankRanges.push([child.position.start.offset, child.position.end.offset]);
+          }
+        }
+        scriptNodes.push({
+          name: node.name,
+          attrCount: (node.attributes ?? []).length,
+          code,
+        });
+      }
+    }
+    for (const child of node.children ?? []) collectScripts(child);
+  };
+  collectScripts(ast);
+
+  const templateBuf = Buffer.from(buf.subarray(templateStart));
+  for (const [start, end] of blankRanges) {
+    const s = Math.max(0, start - templateStart);
+    const e = Math.min(templateBuf.length, end - templateStart);
+    for (let i = s; i < e; i += 1) {
+      if (templateBuf[i] !== 0x0a && templateBuf[i] !== 0x0d) templateBuf[i] = 0x20;
+    }
+  }
+  const template = templateBuf.toString('utf8');
+  const { code: templateTsx } = await convertToTSX(template, { filename: path });
+
+  const transformedScripts = (scriptNodes.length > 0 || /<script\b/iu.test(template))
+    ? ((await transform(cleanText, { filename: path })).scripts ?? [])
+    : [];
+  const bundledInlineCounts = new Map();
+  const externalScripts = [];
+  for (const script of transformedScripts) {
+    if (script.type === 'inline' && script.code?.trim()) {
+      bundledInlineCounts.set(script.code, (bundledInlineCounts.get(script.code) ?? 0) + 1);
+    } else if (script.type === 'external' && script.src) {
+      externalScripts.push(script.src);
+    }
+  }
+  const inlineScripts = [];
+  for (const node of scriptNodes) {
+    if (!node.code.trim()) continue;
+    const count = bundledInlineCounts.get(node.code) ?? 0;
+    const bundled = node.name === 'script' && node.attrCount === 0 && count > 0;
+    if (bundled) bundledInlineCounts.set(node.code, count - 1);
+    inlineScripts.push({ code: node.code, bundled });
+  }
+  for (const [code, remaining] of bundledInlineCounts) {
+    for (let i = 0; i < remaining; i += 1) {
+      inlineScripts.push({ code, bundled: true });
+    }
+  }
+  return { frontmatter, templateTsx, inlineScripts, externalScripts };
 }
 
 /** The TypeScript/JS code to parse for a file: TSX from @astrojs/compiler for .astro, JSX from @mdx-js/mdx for .mdx, or the raw source. */
@@ -449,7 +537,9 @@ function astroScriptTagInfo(opening, source) {
  * dynamic, computed, indirect or code-eval `opaqueLoads`.
  */
 export async function scanModule({ path, text }) {
-  const code = await codeOf(path, text);
+  const isAstro = path.endsWith('.astro');
+  const astro = isAstro ? await astroParts(path, text) : null;
+  const code = astro ? astro.templateTsx : await codeOf(path, text);
   const rootSource = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true, scriptKind(path));
 
   const references = [];
@@ -864,9 +954,10 @@ export async function scanModule({ path, text }) {
         if (ts.isJsxElement(node) && isHtmlScriptTagName(node.openingElement.tagName)) {
           const info = astroScriptTagInfo(node.openingElement, source);
           if (info.isImportMap) addOpaque('importmap-script', node);
-          const isUnbundledAstroScript = path.endsWith('.astro')
-            && (info.attrCount > 0 || node.openingElement.tagName.text !== 'script');
-          if (isUnbundledAstroScript) visit(node.openingElement, allowVite, inUnbundledScript);
+          if (path.endsWith('.astro')) {
+            visit(node.openingElement, allowVite, inUnbundledScript);
+            return;
+          }
           if (info.isExecutable || info.hasDynamicType) {
             for (const child of node.children) {
               let bodyText = null;
@@ -874,8 +965,6 @@ export async function scanModule({ path, text }) {
                 const expr = unwrapExpr(child.expression);
                 if (expr && ts.isStringLiteralLike(expr)) {
                   bodyText = expr.text;
-                } else if (path.endsWith('.astro') && expr && ts.isArrowFunction(expr)) {
-                  if (isUnbundledAstroScript) visit(expr, false, true);
                 } else {
                   addOpaque('dynamic-inline-script', node);
                 }
@@ -895,7 +984,6 @@ export async function scanModule({ path, text }) {
               }
             }
           }
-          if (isUnbundledAstroScript) return;
         }
       }
 
@@ -905,37 +993,50 @@ export async function scanModule({ path, text }) {
     visit(source, initialAllowViteAssetQuery, initialInUnbundledScript);
   };
 
+  if (astro?.frontmatter.trim()) {
+    const fmSource = ts.createSourceFile(`${path}#frontmatter.ts`, astro.frontmatter, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    scanSource(fmSource, isViteEsmPath(path), false);
+  }
   scanSource(rootSource, isViteEsmPath(path));
 
   const bundledExternalSrcs = new Set();
-  if (path.endsWith('.astro') && /<script\b/iu.test(text)) {
-    const transformed = await transform(text, { filename: path });
-    for (const script of transformed.scripts ?? []) {
-      if (script.type === 'external' && script.src) {
-        bundledExternalSrcs.add(script.src);
-        const assetOnly = isAssetOnlyQuery(script.src, path);
-        const resolvedPackage = normalizePackageSpecifier(path, script.src);
-        references.push({
-          specifier: script.src,
-          resolvedPackage,
-          typeOnly: false,
-          assetOnly,
-          names: null,
-        });
-        if (!assetOnly) {
-          const clean = stripSpecifierQuery(script.src);
-          const expr = `<script src=${JSON.stringify(script.src)}>`;
-          if (OPAQUE_URL_SCHEME.test(clean)) {
-            opaqueLoads.push({ kind: 'opaque-url-import', expr });
-          } else if (META_MODULES.has(resolvedPackage)) {
-            opaqueLoads.push({ kind: 'meta-module', expr });
-          } else if (isWorkerQuery(script.src, path) && !isScannedModuleSpecifier(path, script.src)) {
-            opaqueLoads.push({ kind: 'worker-load', expr });
-          } else if (clean.startsWith('/') && !NON_CODE_ASSET_EXT.test(clean) && !isScannedModuleSpecifier(path, script.src)) {
-            opaqueLoads.push({ kind: 'external-browser-import', expr });
-          } else if (isOutOfTreeCodeImport(path, script.src)) {
-            opaqueLoads.push({ kind: 'out-of-tree-import', expr });
-          }
+  if (astro) {
+    let scriptIdx = 0;
+    for (const { code: scriptCode, bundled } of astro.inlineScripts) {
+      scriptIdx += 1;
+      const scriptSource = ts.createSourceFile(
+        `${path}#${bundled ? 'bundled' : 'inline'}-script-${scriptIdx}.ts`,
+        scriptCode,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TS,
+      );
+      scanSource(scriptSource, bundled && isViteEsmPath(path), !bundled);
+    }
+    for (const src of astro.externalScripts) {
+      bundledExternalSrcs.add(src);
+      const assetOnly = isAssetOnlyQuery(src, path);
+      const resolvedPackage = normalizePackageSpecifier(path, src);
+      references.push({
+        specifier: src,
+        resolvedPackage,
+        typeOnly: false,
+        assetOnly,
+        names: null,
+      });
+      if (!assetOnly) {
+        const clean = stripSpecifierQuery(src);
+        const expr = `<script src=${JSON.stringify(src)}>`;
+        if (OPAQUE_URL_SCHEME.test(clean)) {
+          opaqueLoads.push({ kind: 'opaque-url-import', expr });
+        } else if (META_MODULES.has(resolvedPackage)) {
+          opaqueLoads.push({ kind: 'meta-module', expr });
+        } else if (isWorkerQuery(src, path) && !isScannedModuleSpecifier(path, src)) {
+          opaqueLoads.push({ kind: 'worker-load', expr });
+        } else if (clean.startsWith('/') && !NON_CODE_ASSET_EXT.test(clean) && !isScannedModuleSpecifier(path, src)) {
+          opaqueLoads.push({ kind: 'external-browser-import', expr });
+        } else if (isOutOfTreeCodeImport(path, src)) {
+          opaqueLoads.push({ kind: 'out-of-tree-import', expr });
         }
       }
     }
@@ -1004,10 +1105,11 @@ function patternMentionsName(pattern, name) {
  * defines or mutates `name` in a file, normalized as concise signature strings.
  */
 export async function bindingDefinitions({ path, text }, name) {
-  const code = await codeOf(path, text);
+  const isAstro = path.endsWith('.astro');
+  const astro = isAstro ? await astroParts(path, text) : null;
+  const code = astro ? astro.templateTsx : await codeOf(path, text);
   const rootSource = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true, scriptKind(path));
   const defs = [];
-  let inlineCount = 0;
 
   const walkSource = (source) => {
     const visit = (node) => {
@@ -1103,22 +1205,8 @@ export async function bindingDefinitions({ path, text }, name) {
           }
         }
         if (ts.isJsxElement(node) && isHtmlScriptTagName(node.openingElement.tagName)) {
-          const info = astroScriptTagInfo(node.openingElement, source);
-          if (info.isExecutable || info.hasDynamicType) {
-            for (const child of node.children) {
-              let bodyText = null;
-              if (ts.isJsxExpression(child) && child.expression) {
-                const expr = unwrapExpr(child.expression);
-                if (expr && ts.isStringLiteralLike(expr)) bodyText = expr.text;
-              } else if (ts.isJsxText(child)) {
-                bodyText = child.text;
-              }
-              if (bodyText && bodyText.trim()) {
-                inlineCount += 1;
-                walkSource(ts.createSourceFile(`${path}#script-${inlineCount}.js`, bodyText, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS));
-              }
-            }
-          }
+          visit(node.openingElement);
+          return;
         }
       }
       ts.forEachChild(node, visit);
@@ -1126,6 +1214,22 @@ export async function bindingDefinitions({ path, text }, name) {
     visit(source);
   };
 
+  if (astro?.frontmatter.trim()) {
+    walkSource(ts.createSourceFile(`${path}#frontmatter.ts`, astro.frontmatter, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS));
+  }
   walkSource(rootSource);
+  if (astro) {
+    let scriptIdx = 0;
+    for (const { code: scriptCode, bundled } of astro.inlineScripts) {
+      scriptIdx += 1;
+      walkSource(ts.createSourceFile(
+        `${path}#${bundled ? 'bundled' : 'inline'}-script-${scriptIdx}.ts`,
+        scriptCode,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TS,
+      ));
+    }
+  }
   return defs;
 }
