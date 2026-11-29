@@ -181,6 +181,26 @@ describe('the Sun sign of an untimed solar return', () => {
     expect(savedSkippedDate.clockLimit).toContain('adjusted moment for the saved chart');
     expect(savedSkippedPlaceholder.chart.input.utc.getTime()).toBe(savedSkippedDate.chart.input.utc.getTime());
 
+    // An existing untimed chart saved on a skipped civil date preserves its 12:00 UTC return with an explicit skipped-date note.
+    const savedUntimedSkipped = computeSolarReturn({
+      birthDate: '2011-12-30', birthTime: null, timeKnown: false,
+      birthplace: { name: 'Apia', lat: -13.83, lon: -171.76, tz: 'Pacific/Apia' },
+      savedSunLon: null, savedUtc: '2011-12-30T12:00:00.000Z', houseSystem: 'whole',
+      castLocation: null,
+      year: 2026,
+    });
+    const noPlaceUntimed = computeSolarReturn({
+      birthDate: '2011-12-30', birthTime: null, timeKnown: false,
+      birthplace: null, savedSunLon: null, houseSystem: 'whole', castLocation: null,
+      year: 2026,
+    });
+    expect(savedUntimedSkipped.returnYear).toBe(2026);
+    expect(savedUntimedSkipped.noTime).toBe(true);
+    expect(savedUntimedSkipped.chart.angles).toBeNull();
+    expect(savedUntimedSkipped.chart.input.utc.getTime()).toBe(noPlaceUntimed.chart.input.utc.getTime());
+    expect(savedUntimedSkipped.clockLimit).toContain('skipped this saved birth date');
+    expect(savedUntimedSkipped.clockLimit).toContain('12:00 UTC');
+
     await prepareLocalTime('1990-09-30', 'Europe/Madrid');
     const fold = computeSolarReturn({
       birthDate: '1990-09-30', birthTime: '02:30', timeKnown: true,

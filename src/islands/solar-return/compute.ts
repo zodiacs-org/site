@@ -104,13 +104,20 @@ export function computeSolarReturn(input: SolarReturnComputeInput, now = new Dat
   const parsedBirth = parseCivilDate(input.birthDate);
   if (!parsedBirth) throw new RangeError('Enter the birth date as a calendar date.');
   let clockLimit: string | undefined;
+  let skippedSavedDate = false;
   let resolvedBirth: ReturnType<typeof resolveLocalToUtc> | null = null;
   if (input.birthplace) {
     if (!readsOnDate(input.birthDate, resolveLocalToUtc(input.birthDate, '00:00', input.birthplace.tz, { longitude: input.birthplace.lon }))) {
-      if (input.timeKnown && input.birthTime && input.savedUtc) {
-        // Resolve via the engine's own local-time adjustment rather than trusting a potentially placeholder summary.utcISO.
-        resolvedBirth = resolveLocalToUtc(input.birthDate, input.birthTime, input.birthplace.tz, { longitude: input.birthplace.lon });
-        clockLimit = 'The birthplace clock skipped this saved birth date for a clock change; this return uses the adjusted moment for the saved chart.';
+      if (input.savedUtc) {
+        skippedSavedDate = true;
+        if (input.timeKnown && input.birthTime) {
+          // Resolve via the engine's own local-time adjustment rather than trusting a potentially placeholder summary.utcISO.
+          resolvedBirth = resolveLocalToUtc(input.birthDate, input.birthTime, input.birthplace.tz, { longitude: input.birthplace.lon });
+          clockLimit = 'The birthplace clock skipped this saved birth date for a clock change; this return uses the adjusted moment for the saved chart.';
+        } else {
+          // Existing untimed saved charts keep their 12:00 UTC solar return fallback with an explicit skipped-date note.
+          clockLimit = 'The birthplace clock skipped this saved birth date for a clock change; this untimed return uses 12:00 UTC on that date.';
+        }
       } else {
         throw new SkippedBirthDateError();
       }
@@ -172,7 +179,7 @@ export function computeSolarReturn(input: SolarReturnComputeInput, now = new Dat
     : null;
   const chart = solarReturnChart(natalSunLon, near, location, input.houseSystem);
   // The calculator has awaited prepareLocalTime(input.birthDate, input.birthplace.tz) for the birthplace clock's 00:00 and 23:59.
-  const dayEnds: readonly [Date, Date] | null = input.timeKnown ? null : input.birthplace
+  const dayEnds: readonly [Date, Date] | null = input.timeKnown ? null : input.birthplace && !skippedSavedDate
     ? [resolveLocalToUtc(input.birthDate, '00:00', input.birthplace.tz, { longitude: input.birthplace.lon }).utc, resolveLocalToUtc(input.birthDate, '23:59', input.birthplace.tz, { longitude: input.birthplace.lon }).utc]
     : birthDayEnvelope(input.birthDate);
   const sunSign = dayEnds ? settledSunSign(dayEnds, (at) => sunAt(at)!).sign : Math.floor((((natalSunLon % 360) + 360) % 360) / 30);
