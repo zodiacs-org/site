@@ -10,20 +10,27 @@
  * imports are never misclassified as runtime imports.
  */
 import { convertToTSX, transform } from '@astrojs/compiler';
+import { compileSync } from '@mdx-js/mdx';
 import ts from 'typescript';
 
 const ASTRONOMY_ENGINE_SPECIFIER = /^astronomy-engine(?:\/|$)/u;
+const MDX_FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/u;
 
-/** The TypeScript/JS code to parse for a file: TSX from @astrojs/compiler for .astro, or the raw source. */
+/** The TypeScript/JS code to parse for a file: TSX from @astrojs/compiler for .astro, JSX from @mdx-js/mdx for .mdx, or the raw source. */
 export async function codeOf(path, text) {
-  if (!path.endsWith('.astro')) return text;
-  const { code } = await convertToTSX(text, { filename: path });
-  return code;
+  if (path.endsWith('.astro')) {
+    const { code } = await convertToTSX(text, { filename: path });
+    return code;
+  }
+  if (path.endsWith('.mdx')) {
+    return String(compileSync(text.replace(MDX_FRONTMATTER, ''), { jsx: true }));
+  }
+  return text;
 }
 
 function scriptKind(path) {
   if (path.endsWith('.astro') || /\.tsx$/u.test(path)) return ts.ScriptKind.TSX;
-  if (/\.jsx$/u.test(path)) return ts.ScriptKind.JSX;
+  if (path.endsWith('.mdx') || /\.jsx$/u.test(path)) return ts.ScriptKind.JSX;
   if (/\.[cm]?js$/u.test(path)) return ts.ScriptKind.JS;
   return ts.ScriptKind.TS;
 }

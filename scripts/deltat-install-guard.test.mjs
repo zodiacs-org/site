@@ -30,7 +30,7 @@ import { importsAstronomyEngine } from './lib/module-references.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const ROOTS = ['api', 'scripts', 'src', 'tests'];
-const EXTENSIONS = /\.(?:[cm]?[jt]sx?|astro)$/u;
+const EXTENSIONS = /\.(?:[cm]?[jt]sx?|astro|mdx)$/u;
 const SKIP = new Set(['node_modules', 'dist', '.astro', 'fixtures', '__snapshots__']);
 
 const MENTIONS_ENGINE = /astronomy-engine/u;

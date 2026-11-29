@@ -49,7 +49,7 @@ const json = (path) => JSON.parse(read(path));
 const ledger = json('docs/engine/coherence-ledger.json');
 
 const ROOTS = ['api', 'scripts', 'src'];
-const EXTENSIONS = /\.(?:[cm]?[jt]sx?|astro)$/u;
+const EXTENSIONS = /\.(?:[cm]?[jt]sx?|astro|mdx)$/u;
 const SKIP = new Set(['node_modules', 'dist', '.astro', 'fixtures', '__snapshots__']);
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
 /** Generated bundles that inline the engine; their sources are scanned instead. */
@@ -285,40 +285,62 @@ function pythonTokensAreWriteMode(tokens) {
   return Boolean(tokens && tokens.length === 1 && tokens[0].kind === 'string' && PYTHON_WRITE_MODE.test(tokens[0].value));
 }
 
-function pythonTokensReferToSiteData(tokens, siteNames) {
+function pythonTokensEndInSrc(tokens, srcNames) {
+  if (!tokens || tokens.length === 0) return false;
+  // Unwrap trailing closing parens so Path('src'), os.path.join(ROOT, 'src'), and (SRC) all match.
+  let end = tokens.length - 1;
+  while (end >= 0 && tokens[end].kind === 'punct' && tokens[end].value === ')') end -= 1;
+  if (end < 0) return false;
+  const last = tokens[end];
+  if (last.kind === 'ident' && srcNames.has(last.value)) return true;
+  if (last.kind === 'string' || last.kind === 'fstring') {
+    const normalized = last.value.replace(/\\\\/gu, '/').replace(/\\/gu, '/');
+    return /(?:^|\/)src$/u.test(normalized);
+  }
+  return false;
+}
+
+function pythonTokensReferToSiteData(tokens, siteNames, srcNames = new Set()) {
   if (!tokens || tokens.length === 0) return false;
   for (let i = 0; i < tokens.length; i += 1) {
     const t = tokens[i];
     if (t.kind === 'ident' && siteNames.has(t.value)) return true;
-    if (t.kind === 'string' || t.kind === 'fstring') {
+    let startsAtSrc = false;
+    if (t.kind === 'ident' && srcNames.has(t.value)) {
+      startsAtSrc = true;
+    } else if (t.kind === 'string' || t.kind === 'fstring') {
       const normalized = t.value.replace(/\\\\/gu, '/').replace(/\\/gu, '/');
       if (PYTHON_SITE_DATA_STRING.test(normalized)) return true;
       if (t.kind === 'fstring') {
         for (const name of siteNames) {
           if (new RegExp(`\\{[^}]*\\b${name}\\b[^}]*\\}`, 'u').test(t.value)) return true;
         }
+        for (const name of srcNames) {
+          if (new RegExp(`\\{[^}]*\\b${name}\\b[^}]*\\}/data(?:/|$)`, 'u').test(normalized)) return true;
+        }
       }
-      if (/(?:^|\/)src$/u.test(normalized)) {
-        // Look ahead across path-joining syntax (',', '/', 'Path(', '.joinpath(', etc.) for 'data' or 'data/...'.
-        let sawJoiner = false;
-        for (let j = i + 1; j < tokens.length; j += 1) {
-          const next = tokens[j];
-          if (next.kind === 'string' || next.kind === 'fstring') {
-            const nextNorm = next.value.replace(/\\\\/gu, '/').replace(/\\/gu, '/');
-            if (/^data(?:\/|$)/u.test(nextNorm) && sawJoiner) return true;
-            break;
-          }
-          if (next.kind === 'punct' && (next.value === ',' || next.value === '/')) {
-            sawJoiner = true;
-            continue;
-          }
-          if (next.kind === 'punct' && (next.value === '(' || next.value === ')' || next.value === '.')) continue;
-          if (next.kind === 'ident' && PYTHON_PATH_JOIN_IDENTS.has(next.value)) {
-            if (next.value === 'joinpath') sawJoiner = true;
-            continue;
-          }
+      if (/(?:^|\/)src$/u.test(normalized)) startsAtSrc = true;
+    }
+    if (startsAtSrc) {
+      // Look ahead across path-joining syntax (',', '/', 'Path(', '.joinpath(', etc.) for 'data' or 'data/...'.
+      let sawJoiner = false;
+      for (let j = i + 1; j < tokens.length; j += 1) {
+        const next = tokens[j];
+        if (next.kind === 'string' || next.kind === 'fstring') {
+          const nextNorm = next.value.replace(/\\\\/gu, '/').replace(/\\/gu, '/');
+          if (/^data(?:\/|$)/u.test(nextNorm) && sawJoiner) return true;
           break;
         }
+        if (next.kind === 'punct' && (next.value === ',' || next.value === '/')) {
+          sawJoiner = true;
+          continue;
+        }
+        if (next.kind === 'punct' && (next.value === '(' || next.value === ')' || next.value === '.')) continue;
+        if (next.kind === 'ident' && PYTHON_PATH_JOIN_IDENTS.has(next.value)) {
+          if (next.value === 'joinpath') sawJoiner = true;
+          continue;
+        }
+        break;
       }
     }
   }
@@ -376,12 +398,17 @@ function pythonWritesSiteData(text) {
       }
     }
   }
+  const srcNames = new Set();
   const siteNames = new Set();
   let grew = true;
   while (grew) {
     grew = false;
     for (const [name, rhs] of assignments) {
-      if (!siteNames.has(name) && pythonTokensReferToSiteData(rhs, siteNames)) {
+      if (!srcNames.has(name) && pythonTokensEndInSrc(rhs, srcNames)) {
+        srcNames.add(name);
+        grew = true;
+      }
+      if (!siteNames.has(name) && pythonTokensReferToSiteData(rhs, siteNames, srcNames)) {
         siteNames.add(name);
         grew = true;
       }
@@ -403,32 +430,52 @@ function pythonWritesSiteData(text) {
           if (isOpenModule) {
             const fileTokens = keyword.get('file') ?? keyword.get('filename') ?? positional[0];
             const modeTokens = keyword.get('mode') ?? positional[1];
-            if (pythonTokensAreWriteMode(modeTokens) && pythonTokensReferToSiteData(fileTokens, siteNames)) return true;
+            if (pythonTokensAreWriteMode(modeTokens) && pythonTokensReferToSiteData(fileTokens, siteNames, srcNames)) return true;
           } else {
             const modeTokens = keyword.get('mode') ?? positional[0];
-            if (pythonTokensAreWriteMode(modeTokens) && pythonTokensReferToSiteData(receiver, siteNames)) return true;
+            if (pythonTokensAreWriteMode(modeTokens) && pythonTokensReferToSiteData(receiver, siteNames, srcNames)) return true;
           }
         } else if (openFunctions.has(t.value)) {
           const fileTokens = keyword.get('file') ?? keyword.get('filename') ?? positional[0];
           const modeTokens = keyword.get('mode') ?? positional[1];
-          if (pythonTokensAreWriteMode(modeTokens) && pythonTokensReferToSiteData(fileTokens, siteNames)) return true;
+          if (pythonTokensAreWriteMode(modeTokens) && pythonTokensReferToSiteData(fileTokens, siteNames, srcNames)) return true;
         }
       } else if (t.kind === 'punct' && t.value === '.'
         && tokens[i + 1]?.kind === 'ident' && (tokens[i + 1].value === 'write_text' || tokens[i + 1].value === 'write_bytes')
         && tokens[i + 2]?.kind === 'punct' && tokens[i + 2].value === '(') {
         const receiver = pythonTokenReceiver(tokens, i);
-        if (pythonTokensReferToSiteData(receiver, siteNames)) return true;
+        if (pythonTokensReferToSiteData(receiver, siteNames, srcNames)) return true;
       }
     }
   }
   return false;
 }
 
-/** A relative specifier, or one through tsconfig's ~/ alias for src/, as a repository path without its extension; null for a package. */
+const tsconfig = json('tsconfig.json');
+const tsBaseDir = resolve(root, tsconfig.compilerOptions?.baseUrl ?? '.');
+const tsPathPrefixes = Object.entries(tsconfig.compilerOptions?.paths ?? {})
+  .filter(([pattern, targets]) => pattern.endsWith('/*') && Array.isArray(targets) && targets[0]?.endsWith('/*'))
+  .map(([pattern, targets]) => [pattern.slice(0, -1), targets[0].slice(0, -1)]);
+
+/** A relative specifier, or one through tsconfig's paths or baseUrl, as a repository path without its extension; null for a package. */
 function resolvedFrom(path, specifier) {
-  const target = specifier.startsWith('~/') ? resolve(root, 'src', specifier.slice(2))
-    : specifier.startsWith('.') ? resolve(root, dirname(path), specifier)
-      : null;
+  let target = null;
+  for (const [aliasPrefix, targetPrefix] of tsPathPrefixes) {
+    if (specifier.startsWith(aliasPrefix)) {
+      target = resolve(tsBaseDir, targetPrefix + specifier.slice(aliasPrefix.length));
+      break;
+    }
+  }
+  if (!target && specifier.startsWith('.')) {
+    target = resolve(root, dirname(path), specifier);
+  }
+  if (!target && !specifier.startsWith('/') && tsconfig.compilerOptions?.baseUrl) {
+    const candidate = resolve(tsBaseDir, specifier);
+    const stripped = candidate.replace(/\.(?:[cm]?[jt]sx?)$/u, '');
+    if (['', '.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'].some((ext) => existsSync(stripped + ext))) {
+      target = stripped;
+    }
+  }
   return target && relative(root, target).replace(/\.(?:[cm]?[jt]sx?)$/u, '');
 }
 
@@ -516,6 +563,11 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'page.astro', text: '<Script src="astronomy-engine" />' })).toBe(false);
     expect((await referencesOf({ path: 'page.astro', text: '<script src="@zodiacs/engine"></script>' })).map(({ specifier }) => specifier)).toEqual(['@zodiacs/engine']);
     expect((await referencesOf({ path: 'page.astro', text: '<script type="module" src="@zodiacs/engine"></script>' })).map(({ specifier }) => specifier)).toEqual([]);
+    expect((await referencesOf({ path: 'post.mdx', text: "---\ntitle: t\n---\nimport { x } from '@zodiacs/engine/internal';\n\nHello {x}." })).map(({ specifier }) => specifier)).toEqual(['@zodiacs/engine/internal']);
+    expect(await importsAstronomyEngine({ path: 'post.mdx', text: "---\ntitle: t\n---\nHello {(await import('astronomy-engine')).MakeTime(new Date()).ut}." })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'post.mdx', text: "---\ntitle: t\n---\nMentioning `astronomy-engine` in prose.\n\n```js\nimport 'astronomy-engine';\n```\n" })).toBe(false);
+    expect(resolvedFrom('src/pages/test.ts', 'src/lib/engine/lite')).toBe('src/lib/engine/lite');
+    expect(resolvedFrom('src/pages/test.ts', '~/lib/engine/lite')).toBe('src/lib/engine/lite');
   });
 
   it('keeps the hand-written calculations it names, outside the scanned kinds', async () => {
@@ -584,6 +636,9 @@ describe('the engine coherence ledger', () => {
       ["(Path('src') / 'data/report.json').write_text('{}')", true],
       ["open(Path('src') / 'data/report.json', 'w')", true],
       ["open(Path('src') / 'data/report.json', 'r')", false],
+      ["SRC = Path('src')\nOUT = SRC / 'data' / 'example.json'\nOUT.write_text('{}')", true],
+      ["SRC = Path('src')\nOUT = os.path.join(SRC, 'data', 'example.json')\nopen(OUT, 'w')", true],
+      ["SRC = Path('src')\nOUT = SRC / 'data' / 'example.json'\nopen(OUT, 'r')", false],
       ["open(Path('src') / 'data' / 'example.json', 'r')", false],
       ["io.open('src/data/example.json', 'w')", true],
       ["with io.open('src/data/example.json', 'w') as f:\n    f.write('{}')", true],
