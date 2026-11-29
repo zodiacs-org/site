@@ -161,13 +161,15 @@ async function scanFiles(files) {
 async function bypassesFromScanned(scannedFiles) {
   const rows = new Map();
   for (const { path, references } of scannedFiles) {
-    if (await importsAstronomyEngine(references)) rows.set(path, 'astronomy-engine');
+    const kinds = [];
+    if (await importsAstronomyEngine(references)) kinds.push('astronomy-engine');
     const lite = references.filter(({ specifier }) => resolvedFrom(path, specifier) === LITE);
-    if (lite.length === 0 || rows.has(path)) continue;
     const values = lite.filter(({ typeOnly }) => !typeOnly);
-    if (values.length === 0) continue;
-    const computes = values.some(({ names }) => names === null || names.some((name) => LITE_EPHEMERIS.has(name)));
-    rows.set(path, computes ? 'lite-ephemeris' : 'lite-classifier');
+    if (values.length > 0) {
+      const computes = values.some(({ names }) => names === null || names.some((name) => LITE_EPHEMERIS.has(name)));
+      kinds.push(computes ? 'lite-ephemeris' : 'lite-classifier');
+    }
+    if (kinds.length > 0) rows.set(path, kinds);
   }
   return rows;
 }
@@ -214,12 +216,18 @@ describe('the engine coherence ledger', () => {
 
   it('lists every module that computes on astronomy-engine or the light series, and no other', async () => {
     const onDisk = await bypassesOnDisk();
+    const mixed = [...onDisk].filter(([, kinds]) => kinds.length > 1).map(([path, kinds]) => `${path} (${kinds.join(', ')})`);
+    expect(mixed, 'a module cannot combine multiple bypass kinds under one ledger row').toEqual([]);
     const listed = new Map(ledger.bypasses.filter(({ kind }) => kind !== 'custom-ephemeris').map(({ path, kind }) => [path, kind]));
-    const unlisted = [...onDisk].filter(([path, kind]) => listed.get(path) !== kind).map(([path, kind]) => `${path} (${kind})`);
-    const stale = [...listed].filter(([path, kind]) => onDisk.get(path) !== kind).map(([path, kind]) => `${path} (${kind})`);
+    const unlisted = [...onDisk]
+      .filter(([path, kinds]) => kinds.length !== 1 || listed.get(path) !== kinds[0])
+      .map(([path, kinds]) => `${path} (${kinds.join(', ')})`);
+    const stale = [...listed]
+      .filter(([path, kind]) => !(onDisk.get(path)?.length === 1 && onDisk.get(path)[0] === kind))
+      .map(([path, kind]) => `${path} (${kind})`);
     expect(unlisted, 'add a row to docs/engine/coherence-ledger.json').toEqual([]);
     expect(stale, 'remove or correct the row in docs/engine/coherence-ledger.json').toEqual([]);
-    expect([...onDisk.values()].filter((kind) => kind === 'astronomy-engine').length).toBeGreaterThan(5);
+    expect([...onDisk.values()].filter((kinds) => kinds.includes('astronomy-engine')).length).toBeGreaterThan(5);
   });
 
   it('reads runtime astronomy-engine imports from the syntax tree, ignoring strings and type-only imports', async () => {
@@ -271,6 +279,10 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "let id = 'astronomy-engine'; id = 'node:path'; require(id);" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const config = { getBuiltinModule: () => ({ createRequire: () => (x) => x }) }; config.getBuiltinModule('module').createRequire()('astronomy-engine');" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const load = process.getBuiltinModule('node:module').createRequire(import.meta.url); load('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import process from 'node:process'; const load = process.getBuiltinModule('node:module').createRequire(import.meta.url); load('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { getBuiltinModule } from 'node:process'; getBuiltinModule('node:module').createRequire(import.meta.url)('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "class C { [require('astronomy-engine').Body.Sun]() {} }" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const o = { [require('astronomy-engine').Body.Sun]() {} };" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "\uFEFF---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "\n\n---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "<div>{(await import('astronomy-engine')).MakeTime(new Date()).ut}</div>" })).toBe(true);
@@ -294,18 +306,22 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/escaped-ae.ts', text: "import 'astronomy\\u002dengine';" },
       { path: 'src/lib/escaped-hex.ts', text: "import 'astronomy\\x2dengine';" },
       { path: 'src/lib/computed-ae.ts', text: "await import('astronomy' + '-engine');" },
+      { path: 'src/lib/commented-ae.ts', text: "await import /* lazy load */ ('astronomy' + '-engine');" },
       { path: 'src/lib/computed-const.ts', text: "const p = 'astronomy'; await import(`${p}-engine`);" },
       { path: 'src/pages/unquoted-entity.astro', text: '<script src=astronomy&#45;engine></script>' },
       { path: 'src/lib/engine/escaped-lite.ts', text: "import { sunLongitude } from './\\u006cite'; export { sunLongitude };" },
+      { path: 'src/lib/engine/mixed.ts', text: "import 'astronomy-engine'; import { sunLongitude } from './lite'; export { sunLongitude };" },
       { path: 'src/lib/clean.ts', text: 'export const ok = 1;' },
     ]);
     expect([...escapedBypasses.entries()]).toEqual([
-      ['src/lib/escaped-ae.ts', 'astronomy-engine'],
-      ['src/lib/escaped-hex.ts', 'astronomy-engine'],
-      ['src/lib/computed-ae.ts', 'astronomy-engine'],
-      ['src/lib/computed-const.ts', 'astronomy-engine'],
-      ['src/pages/unquoted-entity.astro', 'astronomy-engine'],
-      ['src/lib/engine/escaped-lite.ts', 'lite-ephemeris'],
+      ['src/lib/escaped-ae.ts', ['astronomy-engine']],
+      ['src/lib/escaped-hex.ts', ['astronomy-engine']],
+      ['src/lib/computed-ae.ts', ['astronomy-engine']],
+      ['src/lib/commented-ae.ts', ['astronomy-engine']],
+      ['src/lib/computed-const.ts', ['astronomy-engine']],
+      ['src/pages/unquoted-entity.astro', ['astronomy-engine']],
+      ['src/lib/engine/escaped-lite.ts', ['lite-ephemeris']],
+      ['src/lib/engine/mixed.ts', ['astronomy-engine', 'lite-ephemeris']],
     ]);
   });
 

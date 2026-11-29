@@ -141,6 +141,7 @@ export async function referencesOf({ path, text }) {
     return null;
   };
   const isNodeModuleSpecifier = (spec) => spec === 'module' || spec === 'node:module';
+  const isNodeProcessSpecifier = (spec) => spec === 'process' || spec === 'node:process';
 
   const unionKinds = (...sets) => {
     const out = new Set();
@@ -218,21 +219,21 @@ export async function referencesOf({ path, text }) {
       if (prop.name === 'require' && (recvKinds.has('moduleObject') || recvKinds.has('globalObject'))) out.add('require');
       if (prop.name === 'module' && recvKinds.has('globalObject')) out.add('moduleObject');
       if (prop.name === 'process' && recvKinds.has('globalObject')) out.add('processObject');
+      if (prop.name === 'getBuiltinModule' && recvKinds.has('processObject')) out.add('getBuiltinModule');
       if (prop.name === 'createRequire' && recvKinds.has('nodeModule')) out.add('createRequire');
       if (prop.name === 'default' && recvKinds.has('nodeModule')) out.add('nodeModule');
+      if (prop.name === 'default' && recvKinds.has('processObject')) out.add('processObject');
       return out.size > 0 ? out : new Set(['other']);
     }
     if (ts.isCallExpression(inner)) {
       const out = new Set();
       const specs = inner.arguments.length > 0 ? stringSpecifiersOf(inner.arguments[0], scope) : [];
       if (isCreateRequireCallee(inner.expression, scope)) out.add('require');
-      if (specs.some(isNodeModuleSpecifier)) {
-        if (isRequireCall(inner.expression, scope)) out.add('nodeModule');
-        const calleeProp = propertyAccessInfo(inner.expression);
-        if (calleeProp && calleeProp.name === 'getBuiltinModule'
-          && classifyExpr(calleeProp.receiver, scope).has('processObject')) {
-          out.add('nodeModule');
-        }
+      const isBuiltinLoader = isRequireCall(inner.expression, scope)
+        || classifyExpr(inner.expression, scope).has('getBuiltinModule');
+      if (isBuiltinLoader) {
+        if (specs.some(isNodeModuleSpecifier)) out.add('nodeModule');
+        if (specs.some(isNodeProcessSpecifier)) out.add('processObject');
       }
       return out.size > 0 ? out : new Set(['other']);
     }
@@ -276,8 +277,10 @@ export async function referencesOf({ path, text }) {
   const propertyKindsFromSource = (sourceKinds, key) => {
     const out = new Set();
     if (key === 'createRequire' && sourceKinds.has('nodeModule')) out.add('createRequire');
-    if (key === 'require' && sourceKinds.has('moduleObject')) out.add('require');
+    if (key === 'require' && (sourceKinds.has('moduleObject') || sourceKinds.has('globalObject'))) out.add('require');
+    if (key === 'getBuiltinModule' && sourceKinds.has('processObject')) out.add('getBuiltinModule');
     if (key === 'default' && sourceKinds.has('nodeModule')) out.add('nodeModule');
+    if (key === 'default' && sourceKinds.has('processObject')) out.add('processObject');
     return out.size > 0 ? out : new Set(['other']);
   };
   const bindDestructured = (pattern, scope, sourceKinds, assign, conditional) => {
@@ -363,20 +366,32 @@ export async function referencesOf({ path, text }) {
   const registerHoisted = (stmt, scope) => {
     if (hasAmbientModifier(stmt)) return;
     if (ts.isImportDeclaration(stmt) && stmt.moduleSpecifier && ts.isStringLiteralLike(stmt.moduleSpecifier)) {
-      const isNodeModule = isNodeModuleSpecifier(stmt.moduleSpecifier.text);
+      const spec = stmt.moduleSpecifier.text;
+      const isNodeModule = isNodeModuleSpecifier(spec);
+      const isNodeProcess = isNodeProcessSpecifier(spec);
       const clause = stmt.importClause;
+      const wholeKind = !clause?.isTypeOnly
+        ? (isNodeModule ? 'nodeModule' : isNodeProcess ? 'processObject' : 'other')
+        : 'other';
       if (clause?.name) {
-        setDeclared(scope, clause.name.text, isNodeModule && !clause.isTypeOnly ? ['nodeModule'] : ['other']);
+        setDeclared(scope, clause.name.text, [wholeKind]);
       }
       if (clause?.namedBindings) {
         if (ts.isNamespaceImport(clause.namedBindings)) {
-          setDeclared(scope, clause.namedBindings.name.text, isNodeModule && !clause.isTypeOnly ? ['nodeModule'] : ['other']);
+          setDeclared(scope, clause.namedBindings.name.text, [wholeKind]);
         } else if (ts.isNamedImports(clause.namedBindings)) {
           for (const element of clause.namedBindings.elements) {
             const imported = (element.propertyName ?? element.name).text;
-            const kind = isNodeModule && !clause.isTypeOnly && !element.isTypeOnly
-              ? (imported === 'createRequire' ? 'createRequire' : imported === 'default' ? 'nodeModule' : 'other')
-              : 'other';
+            let kind = 'other';
+            if (!clause.isTypeOnly && !element.isTypeOnly) {
+              if (isNodeModule) {
+                if (imported === 'createRequire') kind = 'createRequire';
+                else if (imported === 'default') kind = 'nodeModule';
+              } else if (isNodeProcess) {
+                if (imported === 'getBuiltinModule') kind = 'getBuiltinModule';
+                else if (imported === 'default') kind = 'processObject';
+              }
+            }
             setDeclared(scope, element.name.text, [kind]);
           }
         }
@@ -452,7 +467,10 @@ export async function referencesOf({ path, text }) {
       && ts.isStringLiteralLike(node.moduleReference.expression)) {
       const spec = node.moduleReference.expression.text;
       found.push({ specifier: spec, typeOnly: Boolean(node.isTypeOnly), names: null });
-      setDeclared(scope, node.name.text, !node.isTypeOnly && isNodeModuleSpecifier(spec) ? ['nodeModule'] : ['other']);
+      const kind = !node.isTypeOnly
+        ? (isNodeModuleSpecifier(spec) ? 'nodeModule' : isNodeProcessSpecifier(spec) ? 'processObject' : 'other')
+        : 'other';
+      setDeclared(scope, node.name.text, [kind]);
       return;
     }
     if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal)) {
@@ -517,6 +535,9 @@ export async function referencesOf({ path, text }) {
     if (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node)
       || ts.isMethodDeclaration(node) || ts.isConstructorDeclaration(node)
       || ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node)) {
+      if ('name' in node && node.name && ts.isComputedPropertyName(node.name)) {
+        visit(node.name.expression, scope, conditional);
+      }
       deferredFunctions.push({ node, scope });
       return;
     }
@@ -598,7 +619,7 @@ export async function referencesOf({ path, text }) {
 }
 
 const SCRIPT_SRC_WITH_ENTITY = /<script\b[^>]*\bsrc\b[^>]*&/iu;
-const DYNAMIC_LOADER_CALL = /\bimport\s*\(\s*(?!['"][^'"\\+`$\n]*['"]\s*\))|\bcreateRequire\b|\brequire\b(?!\s*\(\s*['"][^'"\\+`$\n]*['"]\s*\))/u;
+const DYNAMIC_LOADER_CALL = /\bimport(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*)*\((?!\s*['"][^'"\\+`$\n]*['"]\s*\))|\bcreateRequire\b|\bgetBuiltinModule\b|\brequire\b(?!\s*\(\s*['"][^'"\\+`$\n]*['"]\s*\))/u;
 const JS_ESCAPE = /\\(?:\r\n|[\r\n\u2028\u2029]|u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|([0-3]?[0-7]{1,2})|([^0-7uxnrtbfv\r\n\u2028\u2029]))/gu;
 
 function decodeEscapesForScan(text) {
