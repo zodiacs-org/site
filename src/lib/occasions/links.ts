@@ -178,7 +178,7 @@ export function readOccasionLink(where: PageAddress): OccasionLinkRead {
     const partial = BIRTH_OCCASIONS.has(occasion) ? undefined : { occasion, date, time: '', city };
     return { card: null, hidden: false, invalidTime: true, ...(partial ? { partial } : {}), replaceWith: page };
   }
-  if (!supportedTz && isPlausibleTimeZone(rawTz)) {
+  if (!supportedTz && (isPlausibleTimeZone(rawTz) || (hasZoneTokenShape(rawTz) && lat !== null && lon !== null))) {
     const partial = BIRTH_OCCASIONS.has(occasion) ? undefined : { occasion, date, time, city: null };
     return { card: null, hidden: false, unsupportedZone: true, ...(partial ? { partial } : {}), replaceWith: page };
   }
