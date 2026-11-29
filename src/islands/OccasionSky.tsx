@@ -121,7 +121,16 @@ export default function OccasionSky() {
   useEffect(() => {
     // The address bar keeps only what the card's own link keeps: never the names or the place's name, and nothing
     // after the # for a birthday or for an occasion the picker no longer offers (whose link makes no card).
-    // Runs on mount and on same-page hash changes so legacy links cannot linger in the address bar.
+    // Runs on mount and on same-page history navigation so legacy links cannot linger in the address bar.
+    const LINK_STATE_KEY = 'zodiacsLinkedCard';
+    const isLinkedEntry = () => Boolean(
+      history.state && typeof history.state === 'object' && (history.state as Record<string, unknown>)[LINK_STATE_KEY],
+    );
+    const markLinkedEntry = () => {
+      if (isLinkedEntry()) return;
+      const base = history.state && typeof history.state === 'object' ? history.state as Record<string, unknown> : {};
+      history.replaceState({ ...base, [LINK_STATE_KEY]: true }, '', window.location.href);
+    };
     function clearLinkState() {
       fromLinkRef.current = false;
       runIdRef.current += 1;
@@ -135,7 +144,7 @@ export default function OccasionSky() {
       setTime('');
       setCity(null);
     }
-    function applyLink(fromHistory = false) {
+    function applyLink(fromPopstate = false) {
       const linked = readOccasionLink(window.location);
       if (linked.replaceWith !== null) history.replaceState(history.state, '', linked.replaceWith);
       if (linked.hidden) {
@@ -178,7 +187,9 @@ export default function OccasionSky() {
         return;
       }
       if (!linked.card) {
-        if (fromHistory && fromLinkRef.current) clearLinkState();
+        // Clear link-derived state only when Back/Forward leaves a linked entry for the bare page,
+        // not on hashchange after popstate scrubbed a birthday link or on ordinary anchors like #main.
+        if (fromPopstate && fromLinkRef.current && window.location.hash === '' && !isLinkedEntry()) clearLinkState();
         return;
       }
       // Refuse under-13 birthday links before filling the form so birth details cannot be reused under another occasion.
@@ -189,6 +200,7 @@ export default function OccasionSky() {
         setError(birthDateRefusalText(refusal));
         return;
       }
+      markLinkedEntry();
       fromLinkRef.current = true;
       setCard(null);
       setShown(null);
@@ -200,13 +212,14 @@ export default function OccasionSky() {
       setCity(linked.card.city);
       void compute({ ...linked.card, names: '' });
     }
-    const onHistory = () => applyLink(true);
+    const onHashChange = () => applyLink(false);
+    const onPopState = () => applyLink(true);
     applyLink(false);
-    window.addEventListener('hashchange', onHistory);
-    window.addEventListener('popstate', onHistory);
+    window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onPopState);
     return () => {
-      window.removeEventListener('hashchange', onHistory);
-      window.removeEventListener('popstate', onHistory);
+      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('popstate', onPopState);
     };
   }, []);
 

@@ -44,6 +44,7 @@ export default function BabyShowerSky() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const runIdRef = useRef(0);
+  const fromLinkRef = useRef(false);
 
   async function compute(date: string) {
     const runId = ++runIdRef.current;
@@ -72,36 +73,59 @@ export default function BabyShowerSky() {
   }
 
   useEffect(() => {
-    // The due date and names do not stay in the address bar: the link is scrubbed on load and on hash changes.
-    function applyLink() {
+    // The due date and names do not stay in the address bar: the link is scrubbed on load and on history navigation.
+    const LINK_STATE_KEY = 'zodiacsDueLink';
+    const isLinkedEntry = () => Boolean(
+      history.state && typeof history.state === 'object' && (history.state as Record<string, unknown>)[LINK_STATE_KEY],
+    );
+    const markLinkedEntry = () => {
+      if (isLinkedEntry()) return;
+      const base = history.state && typeof history.state === 'object' ? history.state as Record<string, unknown> : {};
+      history.replaceState({ ...base, [LINK_STATE_KEY]: true }, '', window.location.href);
+    };
+    function clearLinkState() {
+      fromLinkRef.current = false;
+      runIdRef.current += 1;
+      setBusy(false);
+      setWindow(null);
+      setError('');
+      setNames('');
+      setDue('');
+    }
+    function applyLink(fromPopstate = false) {
       const linked = readDueLink(window.location);
       if (linked.replaceWith !== null) history.replaceState(history.state, '', linked.replaceWith);
       if (linked.invalid) {
-        runIdRef.current += 1;
-        setBusy(false);
-        setWindow(null);
-        setNames('');
+        clearLinkState();
         setError('That link did not carry a valid due date.');
         return;
       }
-      if (!linked.due) return;
+      if (!linked.due) {
+        if (fromPopstate && fromLinkRef.current && window.location.hash === '' && !isLinkedEntry()) clearLinkState();
+        return;
+      }
       setNames('');
       const refusal = dueDateRefusal(linked.due);
       if (refusal) {
-        runIdRef.current += 1;
-        setBusy(false);
-        setWindow(null);
-        setDue('');
+        clearLinkState();
         setError(birthDateRefusalText(refusal));
         return;
       }
+      markLinkedEntry();
+      fromLinkRef.current = true;
       setWindow(null);
       setDue(linked.due);
       void compute(linked.due);
     }
-    applyLink();
-    window.addEventListener('hashchange', applyLink);
-    return () => window.removeEventListener('hashchange', applyLink);
+    const onHashChange = () => applyLink(false);
+    const onPopState = () => applyLink(true);
+    applyLink(false);
+    window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('popstate', onPopState);
+    };
   }, []);
 
   const total = window_ ? spanDays(window_.from, window_.to) : 1;
@@ -109,7 +133,7 @@ export default function BabyShowerSky() {
 
   return (
     <div class="calc occasion">
-      <form class="calc__form shell" onSubmit={(event) => { event.preventDefault(); void compute(due); }} aria-busy={busy}>
+      <form class="calc__form shell" onSubmit={(event) => { event.preventDefault(); fromLinkRef.current = false; void compute(due); }} aria-busy={busy}>
         <div class="core calc__core">
           <div class="calc__fields">
             <div class="field">

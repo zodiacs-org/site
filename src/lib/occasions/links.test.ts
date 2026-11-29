@@ -310,8 +310,8 @@ describe('the occasion islands', () => {
     const effect = source.slice(source.indexOf('useEffect(() => {'), source.indexOf('function submit('));
     expect(effect.indexOf('history.replaceState(history.state, \'\', linked.replaceWith)')).toBeGreaterThan(0);
     expect(effect.indexOf('history.replaceState(')).toBeLessThan(effect.indexOf('void compute('));
-    expect(effect).toContain("window.addEventListener('hashchange', onHistory)");
-    expect(effect).toContain("window.addEventListener('popstate', onHistory)");
+    expect(effect).toContain("window.addEventListener('hashchange', onHashChange)");
+    expect(effect).toContain("window.addEventListener('popstate', onPopState)");
     expect(effect).toContain('runIdRef.current += 1');
     expect(effect.indexOf('occasionCardRefusal(linked.card)')).toBeGreaterThan(0);
     expect(effect.indexOf('occasionCardRefusal(linked.card)')).toBeLessThan(effect.indexOf('setOccasion(linked.card.occasion)'));
@@ -332,7 +332,8 @@ describe('the occasion islands', () => {
     const effect = source.slice(source.indexOf('useEffect(() => {'), source.indexOf('const total ='));
     expect(effect.indexOf('history.replaceState(')).toBeGreaterThan(0);
     expect(effect.indexOf('history.replaceState(')).toBeLessThan(effect.indexOf('void compute('));
-    expect(effect).toContain("window.addEventListener('hashchange', applyLink)");
+    expect(effect).toContain("window.addEventListener('hashchange', onHashChange)");
+    expect(effect).toContain("window.addEventListener('popstate', onPopState)");
     expect(effect).toContain('runIdRef.current += 1');
     expect(effect.indexOf('dueDateRefusal(linked.due)')).toBeGreaterThan(0);
     expect(effect.indexOf('dueDateRefusal(linked.due)')).toBeLessThan(effect.indexOf('setDue(linked.due)'));
