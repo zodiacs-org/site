@@ -16,14 +16,16 @@
  * in `opaqueLoads` rather than guessed by a partial JS interpreter.
  */
 import { createHash } from 'node:crypto';
-import { readFileSync, statSync } from 'node:fs';
+import { lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, posix, relative, resolve } from 'node:path';
 import { convertToTSX, parse, transform } from '@astrojs/compiler';
 import { parseFrontmatter } from '@astrojs/internal-helpers/frontmatter';
 import { compileSync } from '@mdx-js/mdx';
+import { decodeHTML } from 'entities';
 import ts from 'typescript';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
+const REPO_REAL_ROOT = realpathSync(REPO_ROOT);
 const TSCONFIG_PATH = resolve(REPO_ROOT, 'tsconfig.json');
 const TSCONFIG = ts.readConfigFile(TSCONFIG_PATH, (file) => readFileSync(file, 'utf8')).config ?? {};
 const TS_BASE_URL = TSCONFIG.compilerOptions?.baseUrl;
@@ -164,10 +166,22 @@ export function isScannedRepoRelPath(rel) {
   return true;
 }
 
-export function isScannedRepoSource(absPath) {
-  if (!statSync(absPath, { throwIfNoEntry: false })?.isFile()) return false;
-  const rel = relative(REPO_ROOT, absPath).replace(/\\/gu, '/');
-  return isScannedRepoRelPath(rel);
+export function isScannedRepoSource(absPath, { repoRoot = REPO_ROOT, scannedFiles = null } = {}) {
+  const lst = lstatSync(absPath, { throwIfNoEntry: false });
+  if (!lst || !lst.isFile()) return false;
+  const rel = relative(repoRoot, absPath).replace(/\\/gu, '/');
+  if (!isScannedRepoRelPath(rel)) return false;
+  let realPath;
+  let realRoot;
+  try {
+    realPath = realpathSync(absPath);
+    realRoot = repoRoot === REPO_ROOT ? REPO_REAL_ROOT : realpathSync(repoRoot);
+  } catch {
+    return false;
+  }
+  if (realPath !== resolve(realRoot, rel)) return false;
+  if (scannedFiles && !scannedFiles.has(rel)) return false;
+  return true;
 }
 
 const SCANNED_MODULE_EXTS = [
@@ -181,11 +195,11 @@ const TS_EXT_SUBS = [
   [/\.cjs$/u, ['.cts']],
 ];
 
-function tryResolveRepoFile(base) {
+function tryResolveRepoFile(base, repoRoot = REPO_ROOT) {
   for (const ext of SCANNED_MODULE_EXTS) {
     const abs = base + ext;
     if (statSync(abs, { throwIfNoEntry: false })?.isFile()) {
-      return { abs, rel: relative(REPO_ROOT, abs).replace(/\\/gu, '/') };
+      return { abs, rel: relative(repoRoot, abs).replace(/\\/gu, '/') };
     }
   }
   for (const [pattern, replacements] of TS_EXT_SUBS) {
@@ -193,24 +207,25 @@ function tryResolveRepoFile(base) {
     for (const replacement of replacements) {
       const abs = base.replace(pattern, replacement);
       if (statSync(abs, { throwIfNoEntry: false })?.isFile()) {
-        return { abs, rel: relative(REPO_ROOT, abs).replace(/\\/gu, '/') };
+        return { abs, rel: relative(repoRoot, abs).replace(/\\/gu, '/') };
       }
     }
   }
   return null;
 }
 
-export function resolveRepoModule(fromPath, specifier) {
+export function resolveRepoModule(fromPath, specifier, repoRoot = REPO_ROOT) {
   const clean = stripSpecifierQuery(specifier);
   if (!clean) return null;
   if (clean.startsWith('/')) {
-    return tryResolveRepoFile(resolve(REPO_ROOT, clean.slice(1)));
+    return tryResolveRepoFile(resolve(repoRoot, clean.slice(1)), repoRoot);
   }
   if (clean.startsWith('.')) {
-    return tryResolveRepoFile(resolve(REPO_ROOT, dirname(fromPath), clean));
+    return tryResolveRepoFile(resolve(repoRoot, dirname(fromPath), clean), repoRoot);
   }
   if (clean.startsWith('node:') || OPAQUE_URL_SCHEME.test(clean)) return null;
-  const pathsBase = TS_BASE_DIR ?? REPO_ROOT;
+  const baseDir = repoRoot === REPO_ROOT ? TS_BASE_DIR : (TS_BASE_URL ? resolve(repoRoot, TS_BASE_URL) : null);
+  const pathsBase = baseDir ?? repoRoot;
   for (const [pattern, targets] of TS_PATHS) {
     const starIdx = pattern.indexOf('*');
     if (starIdx >= 0) {
@@ -219,44 +234,44 @@ export function resolveRepoModule(fromPath, specifier) {
       if (clean.startsWith(prefix) && clean.endsWith(suffix) && clean.length >= prefix.length + suffix.length) {
         const matched = clean.slice(prefix.length, clean.length - suffix.length);
         for (const target of targets) {
-          const hit = tryResolveRepoFile(resolve(pathsBase, target.replace('*', matched)));
+          const hit = tryResolveRepoFile(resolve(pathsBase, target.replace('*', matched)), repoRoot);
           if (hit) return hit;
         }
       }
     } else if (clean === pattern) {
       for (const target of targets) {
-        const hit = tryResolveRepoFile(resolve(pathsBase, target));
+        const hit = tryResolveRepoFile(resolve(pathsBase, target), repoRoot);
         if (hit) return hit;
       }
     }
   }
-  if (TS_BASE_DIR) {
-    const hit = tryResolveRepoFile(resolve(TS_BASE_DIR, clean));
+  if (baseDir) {
+    const hit = tryResolveRepoFile(resolve(baseDir, clean), repoRoot);
     if (hit) return hit;
   }
   if (fromPath.endsWith('.mdx')) {
-    return tryResolveRepoFile(resolve(REPO_ROOT, dirname(fromPath), clean));
+    return tryResolveRepoFile(resolve(repoRoot, dirname(fromPath), clean), repoRoot);
   }
   return null;
 }
 
-function isScannedModuleSpecifier(fromPath, specifier) {
-  const hit = resolveRepoModule(fromPath, specifier);
-  return Boolean(hit && isScannedRepoSource(hit.abs));
+function isScannedModuleSpecifier(fromPath, specifier, scanOpts) {
+  const hit = resolveRepoModule(fromPath, specifier, scanOpts?.repoRoot ?? REPO_ROOT);
+  return Boolean(hit && isScannedRepoSource(hit.abs, scanOpts));
 }
 
-function isOutOfTreeCodeImport(fromPath, specifier) {
+function isOutOfTreeCodeImport(fromPath, specifier, scanOpts) {
   const clean = stripSpecifierQuery(specifier);
   if (NON_CODE_ASSET_EXT.test(clean)) return false;
-  const hit = resolveRepoModule(fromPath, specifier);
-  if (!hit || isScannedRepoSource(hit.abs)) return false;
+  const hit = resolveRepoModule(fromPath, specifier, scanOpts?.repoRoot ?? REPO_ROOT);
+  if (!hit || isScannedRepoSource(hit.abs, scanOpts)) return false;
   if (NON_CODE_ASSET_EXT.test(hit.rel)) return false;
   if (hit.rel === 'api/_compute/local-time.mjs') return false;
   if (SCANNED_GENERATED.has(hit.rel) && !fromPath.startsWith('src/')) return false;
   return true;
 }
 
-function staticWorkerUrlSpec(argNode, fromPath) {
+function staticWorkerUrlSpec(argNode, fromPath, scanOpts) {
   const inner = argNode ? unwrapExpr(argNode) : null;
   if (!inner || !ts.isNewExpression(inner) || !inner.arguments || inner.arguments.length < 2) return null;
   if (!isIdentifierNamed(inner.expression, new Set(['URL']))) return null;
@@ -265,8 +280,9 @@ function staticWorkerUrlSpec(argNode, fromPath) {
   if (!specArg || !ts.isStringLiteralLike(specArg)) return null;
   if (!baseArg || baseArg.name !== 'url' || !isImportMeta(baseArg.receiver)) return null;
   const rel = stripSpecifierQuery(specArg.text);
+  const repoRoot = scanOpts?.repoRoot ?? REPO_ROOT;
   const scanned = rel.startsWith('.') && /\.[cm]?[jt]sx?$/u.test(rel)
-    && isScannedRepoSource(resolve(REPO_ROOT, dirname(fromPath), rel));
+    && isScannedRepoSource(resolve(repoRoot, dirname(fromPath), rel), scanOpts);
   return { specifier: specArg.text, scanned };
 }
 
@@ -609,7 +625,7 @@ function astroScriptTagInfo(opening, source) {
     const lowerAttrName = attrName.toLowerCase();
     if (lowerAttrName === 'src' && attr.initializer) {
       if (ts.isStringLiteral(attr.initializer)) {
-        literalSrc = attr.initializer.text;
+        literalSrc = decodeHTML(attr.initializer.text);
       } else if (ts.isJsxExpression(attr.initializer)) {
         const expr = attr.initializer.expression ? unwrapExpr(attr.initializer.expression) : null;
         if (expr && ts.isStringLiteralLike(expr)) literalSrc = expr.text;
@@ -621,7 +637,7 @@ function astroScriptTagInfo(opening, source) {
       hasSetDirective = true;
     } else if (lowerAttrName === 'type' && attr.initializer) {
       if (ts.isStringLiteral(attr.initializer)) {
-        scriptType = attr.initializer.text.trim().toLowerCase();
+        scriptType = decodeHTML(attr.initializer.text).trim().toLowerCase();
       } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
         const expr = unwrapExpr(attr.initializer.expression);
         if (expr && ts.isStringLiteralLike(expr)) scriptType = expr.text.trim().toLowerCase();
@@ -656,7 +672,7 @@ function astroScriptTagInfo(opening, source) {
  * Scan one module and return both its static literal `references` and any
  * dynamic, computed, indirect or code-eval `opaqueLoads`.
  */
-export async function scanModule({ path, text }) {
+export async function scanModule({ path, text }, scanOpts = {}) {
   const isAstro = path.endsWith('.astro');
   const astro = isAstro ? await astroParts(path, text) : null;
   const code = astro ? astro.templateTsx : await codeOf(path, text);
@@ -702,14 +718,14 @@ export async function scanModule({ path, text }) {
         } else if (isEsm) {
           if (inUnbundledScript) {
             addOpaque('unbundled-script-import', node);
-          } else if (workerQuery && !isScannedModuleSpecifier(path, specifier)) {
+          } else if (workerQuery && !isScannedModuleSpecifier(path, specifier, scanOpts)) {
             addOpaque('worker-load', node);
-          } else if (clean.startsWith('/') && !NON_CODE_ASSET_EXT.test(clean) && !isScannedModuleSpecifier(path, specifier)) {
+          } else if (clean.startsWith('/') && !NON_CODE_ASSET_EXT.test(clean) && !isScannedModuleSpecifier(path, specifier, scanOpts)) {
             addOpaque('external-browser-import', node);
-          } else if (isOutOfTreeCodeImport(path, specifier)) {
+          } else if (isOutOfTreeCodeImport(path, specifier, scanOpts)) {
             addOpaque('out-of-tree-import', node);
           }
-        } else if (isOutOfTreeCodeImport(path, specifier)) {
+        } else if (isOutOfTreeCodeImport(path, specifier, scanOpts)) {
           addOpaque('out-of-tree-import', node);
         }
       }
@@ -852,7 +868,7 @@ export async function scanModule({ path, text }) {
 
       if (ts.isNewExpression(node) && isWorkerCtor(node.expression)) {
         const arg0 = node.arguments?.[0] ?? null;
-        const workerUrl = staticWorkerUrlSpec(arg0, path);
+        const workerUrl = staticWorkerUrlSpec(arg0, path, scanOpts);
         if (workerUrl) {
           recordStaticSpec(workerUrl.specifier, false, null, node, 'meta-module', false, false, false);
         }
@@ -1171,11 +1187,11 @@ export async function scanModule({ path, text }) {
           opaqueLoads.push({ kind: 'subpath-import', expr });
         } else if (META_MODULES.has(resolvedPackage)) {
           opaqueLoads.push({ kind: 'meta-module', expr });
-        } else if (isWorkerQuery(src, path) && !isScannedModuleSpecifier(path, src)) {
+        } else if (isWorkerQuery(src, path) && !isScannedModuleSpecifier(path, src, scanOpts)) {
           opaqueLoads.push({ kind: 'worker-load', expr });
-        } else if (clean.startsWith('/') && !NON_CODE_ASSET_EXT.test(clean) && !isScannedModuleSpecifier(path, src)) {
+        } else if (clean.startsWith('/') && !NON_CODE_ASSET_EXT.test(clean) && !isScannedModuleSpecifier(path, src, scanOpts)) {
           opaqueLoads.push({ kind: 'external-browser-import', expr });
-        } else if (isOutOfTreeCodeImport(path, src)) {
+        } else if (isOutOfTreeCodeImport(path, src, scanOpts)) {
           opaqueLoads.push({ kind: 'out-of-tree-import', expr });
         }
       }

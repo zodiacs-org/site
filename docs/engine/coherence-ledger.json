@@ -198,6 +198,15 @@
       ]
     },
     {
+      "path": "scripts/build-sky-benchmark.mjs",
+      "kind": "custom-ephemeris",
+      "reason": "Builds the sky benchmark corpus by bisecting sign changes, stations, and lunation phase instants with its own 1-second bisection helper (bisect, signChanges, stations, phaseInstants) over bodyLongitude and longitudeSpeed rather than calling @zodiacs/engine/crossings.",
+      "tolerance": "Benchmark event coverage, boundary separation, and timing checks are verified in tests/benchmarks/sky-benchmark.test.ts.",
+      "verifiedBy": [
+        "tests/benchmarks/sky-benchmark.test.ts"
+      ]
+    },
+    {
       "path": "scripts/build-sky.mjs",
       "kind": "custom-ephemeris",
       "reason": "Calculates retrograde station windows and direct-crossing shadows for src/data/sky.json using its own +/-0.25-day central-difference derivative (speedAt) and bisection (refine, refineDirectCrossing) over bodyLongitude rather than the engine's +/-0.001-day longitudeSpeed or station solver.",
@@ -269,6 +278,16 @@
       ]
     },
     {
+      "path": "src/lib/compute-api/elections.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Finds exact lunar aspects for void-of-course searches with its own root bisection helper (signChange) over sampled Moon-to-planet separations rather than calling @zodiacs/engine/crossings.",
+      "tolerance": "Election void-of-course windows and lunar aspect boundaries are verified in compute-api-elections.test.ts and void-of-course.test.ts.",
+      "verifiedBy": [
+        "tests/api/compute-api-elections.test.ts",
+        "src/lib/engine/void-of-course.test.ts"
+      ]
+    },
+    {
       "path": "src/lib/engine/lite.ts",
       "kind": "custom-ephemeris",
       "reason": "Dependency-free truncated Meeus series for the Sun's and Moon's geocentric longitudes, phase angle and illumination, so lightweight browser cards (ticker, Moon header, Aura and saved-chart solar-return countdown) render without loading the full engine chunk.",
@@ -316,6 +335,15 @@
       ]
     },
     {
+      "path": "src/lib/occasions/due-window.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Computes new/full Moon elongations (crossing) and Sun sign entries (signEntry) across the baby-zodiac due window with its own 1-minute bisection loops rather than calling @zodiacs/engine/crossings.",
+      "tolerance": "Due-window lunations and Sun sign transitions are verified in src/lib/occasions/due-window.test.ts.",
+      "verifiedBy": [
+        "src/lib/occasions/due-window.test.ts"
+      ]
+    },
+    {
       "path": "src/lib/occasions/sun-altitude.ts",
       "kind": "custom-ephemeris",
       "reason": "The Sun's geometric altitude for golden hour and civil dusk: @zodiacs/engine/sky gives rise, set and transit but no altitude at an instant.",
@@ -332,6 +360,16 @@
       "verifiedBy": [
         "src/lib/personal-day/day.test.ts",
         "src/ai-tools/personal/personal-day.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/retrograde-for-you/reading.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Bisects planetary turning points and retrograde/direct stations within an untimed birth day (dayTurns) over an injected longitude callback rather than calling the engine's station solver.",
+      "tolerance": "Untimed birth-day station turning points, shadow edges, and tool/page parity are verified in retrograde-for-you.test.ts and retrograde-for-me.test.ts.",
+      "verifiedBy": [
+        "src/lib/retrograde-for-you/retrograde-for-you.test.ts",
+        "src/ai-tools/personal/retrograde-for-me.test.ts"
       ]
     },
     {

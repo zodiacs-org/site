@@ -36,7 +36,7 @@
  * PYTHON_NON_SITE_WRITERS with why it does not write under src/data/.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -1091,9 +1091,9 @@ function resolvedFrom(path, specifier) {
   return hit ? hit.rel.replace(/\.(?:[cm]?[jt]sx?)$/u, '') : null;
 }
 
-async function scanFiles(files) {
+async function scanFiles(files, scanOpts = {}) {
   return Promise.all(
-    files.map(async (file) => ({ ...file, ...(await scanModule(file)) })),
+    files.map(async (file) => ({ ...file, ...(await scanModule(file, scanOpts)) })),
   );
 }
 
@@ -1142,7 +1142,8 @@ async function opaqueIn(files) {
   return out;
 }
 
-const scanned = await scanFiles(sources);
+const scannedPathSet = new Set(sources.map(({ path }) => path));
+const scanned = await scanFiles(sources, { scannedFiles: scannedPathSet });
 
 async function bypassesOnDisk() {
   return bypassesFromScanned(scanned);
@@ -1266,6 +1267,9 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'src/run.cjs', text: "require('astronomy-engine?raw');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'src/pages/js-script.astro', text: "<script type=\"text/javascript\">import('astronomy-engine');</script>" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'src/pages/expr-mod-script.astro', text: "<script type={'module'}>import('astronomy-engine');</script>" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/islands/entity-type-script.tsx', text: "export const C = () => <script type=\"&#116;ext/javascript\">{\"import('astronomy-engine');\"}</script>;" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/islands/entity-hex-type.tsx', text: "export const C = () => <script type=\"&#x6d;odule\">{\"import('astronomy-engine');\"}</script>;" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/islands/expr-entity-type.tsx', text: "export const C = () => <script type={'&#116;ext/javascript'}>{\"import('astronomy-engine');\"}</script>;" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'src/pages/plain-text-script.astro', text: "<script type=\"text/plain\">import 'astronomy-engine';</script>" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'src/content/post.mdx', text: "---\ntitle: t\n---\n<script type=\"module\">import('astronomy-engine');</script>" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'src/lib/jsdoc.mjs', text: "/** @typedef {import('astronomy-engine').AstroTime} T */\nexport const ok = 1;" })).toBe(false);
@@ -1595,6 +1599,31 @@ describe('the engine coherence ledger', () => {
     } finally {
       rmSync(tmpMdxDir, { recursive: true, force: true });
     }
+    const tmpSymRoot = mkdtempSync(join(tmpdir(), 'zodiacs-sym-'));
+    try {
+      const outsideDir = join(tmpSymRoot, 'outside');
+      const fakeRepo = join(tmpSymRoot, 'repo');
+      mkdirSync(outsideDir, { recursive: true });
+      mkdirSync(join(fakeRepo, 'src/pages'), { recursive: true });
+      writeFileSync(join(outsideDir, 'hidden.ts'), "import 'astronomy-engine';\n", 'utf8');
+      symlinkSync(outsideDir, join(fakeRepo, 'src/linked'));
+      const linkedFile = join(fakeRepo, 'src/linked/hidden.ts');
+      const walked = walk(join(fakeRepo, 'src'));
+      expect(walked).toEqual([]);
+      expect(isScannedRepoSource(linkedFile, { repoRoot: fakeRepo })).toBe(false);
+      const viaSymlink = await scanModule(
+        { path: 'src/pages/use-link.ts', text: "import '../linked/hidden.ts';" },
+        { repoRoot: fakeRepo, scannedFiles: new Set() },
+      );
+      expect(viaSymlink.opaqueLoads.map(({ kind }) => kind)).toEqual(['out-of-tree-import']);
+      const withoutSet = await scanModule(
+        { path: 'src/pages/use-link.ts', text: "import '../linked/hidden.ts';" },
+        { repoRoot: fakeRepo },
+      );
+      expect(withoutSet.opaqueLoads.map(({ kind }) => kind)).toEqual(['out-of-tree-import']);
+    } finally {
+      rmSync(tmpSymRoot, { recursive: true, force: true });
+    }
     expect(await bindingDefinitions({
       path: 'src/components/EmailCaptureEnhancement.astro',
       text: "---\nimport enhancementUrl from '../lib/engine/lite.ts?url';\n---\n<script is:inline type=\"module\" define:vars={{ enhancementUrl }}>import(enhancementUrl);</script>",
@@ -1628,6 +1657,7 @@ describe('the engine coherence ledger', () => {
     expect(customNonPython).toEqual([
       'scripts/build-aura-moon-ingresses.mjs',
       'scripts/build-ingresses.mjs',
+      'scripts/build-sky-benchmark.mjs',
       'scripts/build-sky.mjs',
       'scripts/build-sun-ingresses.mjs',
       'scripts/build-transits.mjs',
@@ -1635,13 +1665,16 @@ describe('the engine coherence ledger', () => {
       'src/ai-tools/features/chiron.ts',
       'src/islands/chart3d/turning.ts',
       'src/lib/astrocartography/lines.ts',
+      'src/lib/compute-api/elections.ts',
       'src/lib/engine/lite.ts',
       'src/lib/engine/obliquity.ts',
       'src/lib/engine/transit-scan-core.ts',
       'src/lib/engine/transit-window-core.ts',
       'src/lib/events/watch.ts',
+      'src/lib/occasions/due-window.ts',
       'src/lib/occasions/sun-altitude.ts',
       'src/lib/personal-day/day.ts',
+      'src/lib/retrograde-for-you/reading.ts',
       'src/lib/vedic-signs/tropical.ts',
       'src/lib/wheel/ecliptic3d.ts',
       'src/precision-preview/worker.src.mjs',
