@@ -425,13 +425,61 @@ function applyPythonImports(tokens, openModules, openFunctions) {
   }
 }
 
-function applyPythonAssignment(name, rhs, state) {
+const PYTHON_COMPOUND_HEADERS = new Set([
+  'if', 'elif', 'else', 'for', 'while', 'with', 'try', 'except', 'finally', 'match', 'case',
+]);
+
+function isPythonCompoundHeader(tokens) {
+  return (tokens[0]?.kind === 'ident' && PYTHON_COMPOUND_HEADERS.has(tokens[0].value))
+    || (tokens[0]?.kind === 'ident' && tokens[0].value === 'async'
+      && tokens[1]?.kind === 'ident' && (tokens[1].value === 'for' || tokens[1].value === 'with'));
+}
+
+function pythonInlineCompoundBody(tokens) {
+  if (!isPythonCompoundHeader(tokens)) return null;
+  let depth = 0;
+  for (let i = 0; i < tokens.length; i += 1) {
+    const t = tokens[i];
+    if (t.kind === 'punct' && (t.value === '(' || t.value === '[' || t.value === '{')) depth += 1;
+    else if (t.kind === 'punct' && (t.value === ')' || t.value === ']' || t.value === '}')) depth = Math.max(0, depth - 1);
+    else if (t.kind === 'punct' && t.value === ':' && depth === 0) {
+      return i + 1 < tokens.length ? tokens.slice(i + 1) : null;
+    }
+  }
+  return null;
+}
+
+function applyPythonAssignment(name, rhs, state, { conditional = false } = {}) {
   const isSrc = pythonTokensEndInSrc(rhs, state.srcNames);
   const isSite = pythonTokensReferToSiteData(rhs, state.siteNames, state.srcNames);
   const isWriteMode = pythonTokensAreWriteMode(rhs, state.writeModeNames);
-  if (isSrc) state.srcNames.add(name); else state.srcNames.delete(name);
-  if (isSite) state.siteNames.add(name); else state.siteNames.delete(name);
-  if (isWriteMode) state.writeModeNames.add(name); else state.writeModeNames.delete(name);
+  if (isSrc) state.srcNames.add(name);
+  else if (!conditional) state.srcNames.delete(name);
+  if (isSite) state.siteNames.add(name);
+  else if (!conditional) state.siteNames.delete(name);
+  if (isWriteMode) state.writeModeNames.add(name);
+  else if (!conditional) state.writeModeNames.delete(name);
+}
+
+function runPythonStatements(stmts, state, baseIndent) {
+  for (const { indent, tokens } of stmts) {
+    const conditional = indent > baseIndent;
+    const isCompound = isPythonCompoundHeader(tokens);
+    applyPythonImports(tokens, state.openModules, state.openFunctions);
+    for (const [name, rhs] of pythonStatementAssignments(tokens)) {
+      applyPythonAssignment(name, rhs, state, { conditional: conditional || isCompound });
+    }
+    if (pythonStatementWritesSiteData(tokens, state)) return true;
+    const inlineBody = pythonInlineCompoundBody(tokens);
+    if (inlineBody) {
+      applyPythonImports(inlineBody, state.openModules, state.openFunctions);
+      for (const [name, rhs] of pythonStatementAssignments(inlineBody)) {
+        applyPythonAssignment(name, rhs, state, { conditional: true });
+      }
+      if (pythonStatementWritesSiteData(inlineBody, state)) return true;
+    }
+  }
+  return false;
 }
 
 function pythonStatementWritesSiteData(tokens, state) {
@@ -519,13 +567,7 @@ function pythonWritesSiteData(text) {
     siteNames: new Set(),
     writeModeNames: new Set(),
   };
-  for (const { tokens } of moduleStmts) {
-    applyPythonImports(tokens, moduleState.openModules, moduleState.openFunctions);
-    for (const [name, rhs] of pythonStatementAssignments(tokens)) {
-      applyPythonAssignment(name, rhs, moduleState);
-    }
-    if (pythonStatementWritesSiteData(tokens, moduleState)) return true;
-  }
+  if (runPythonStatements(moduleStmts, moduleState, 0)) return true;
 
   for (const { params, body } of functionScopes) {
     const globals = new Set();
@@ -534,8 +576,16 @@ function pythonWritesSiteData(text) {
       if (tokens[0]?.kind === 'ident' && tokens[0].value === 'global') {
         for (const t of tokens.slice(1)) if (t.kind === 'ident') globals.add(t.value);
       }
+    }
+    for (const { tokens } of body) {
       for (const [name] of pythonStatementAssignments(tokens)) {
         if (!globals.has(name)) locals.add(name);
+      }
+      const inlineBody = pythonInlineCompoundBody(tokens);
+      if (inlineBody) {
+        for (const [name] of pythonStatementAssignments(inlineBody)) {
+          if (!globals.has(name)) locals.add(name);
+        }
       }
     }
     const fnState = {
@@ -545,13 +595,8 @@ function pythonWritesSiteData(text) {
       siteNames: new Set([...moduleState.siteNames].filter((name) => !locals.has(name))),
       writeModeNames: new Set([...moduleState.writeModeNames].filter((name) => !locals.has(name))),
     };
-    for (const { tokens } of body) {
-      applyPythonImports(tokens, fnState.openModules, fnState.openFunctions);
-      for (const [name, rhs] of pythonStatementAssignments(tokens)) {
-        applyPythonAssignment(name, rhs, fnState);
-      }
-      if (pythonStatementWritesSiteData(tokens, fnState)) return true;
-    }
+    const bodyBaseIndent = body.length > 0 ? Math.min(...body.map((s) => s.indent)) : 0;
+    if (runPythonStatements(body, fnState, bodyBaseIndent)) return true;
   }
   return false;
 }
@@ -669,6 +714,10 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const ae = module.require('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { createRequire } from 'node:module'; const load = createRequire(import.meta.url); load('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { createRequire as makeReq } from 'node:module'; const load = makeReq(import.meta.url); load('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const { createRequire: makeReq } = require('node:module'); const load = makeReq(__filename); load('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const { createRequire: makeReq } = await import('node:module'); makeReq(import.meta.url)('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "let makeReq; ({ createRequire: makeReq } = require('node:module')); const load = makeReq(__filename); load('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const { require: myReq } = module; myReq('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.mjs', text: "import { createRequire } from 'node:module'; createRequire(import.meta.url)('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const ae = await import('astronomy-engine');" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "\uFEFF---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
@@ -780,6 +829,31 @@ describe('the engine coherence ledger', () => {
         "    path = 'docs/report.json'",
         "    open(path, 'w').write(data)",
       ].join('\n'), false],
+      [[
+        "out = Path('src/data/table.json')",
+        'if report_only:',
+        "    out = Path('docs/report.json')",
+        "out.write_text('{}')",
+      ].join('\n'), true],
+      [[
+        'def run(report_only=False):',
+        "    out = Path('src/data/table.json')",
+        '    if report_only:',
+        "        out = Path('docs/report.json')",
+        "    out.write_text('{}')",
+      ].join('\n'), true],
+      [[
+        'if write_site:',
+        "    out = Path('src/data/table.json')",
+        'else:',
+        "    out = Path('docs/report.json')",
+        "out.write_text('{}')",
+      ].join('\n'), true],
+      [[
+        "out = Path('src/data/table.json')",
+        "if report_only: out = Path('docs/report.json')",
+        "out.write_text('{}')",
+      ].join('\n'), true],
       ["open(Path('src') / 'data' / 'example.json', 'r')", false],
       ["io.open('src/data/example.json', 'w')", true],
       ["with io.open('src/data/example.json', 'w') as f:\n    f.write('{}')", true],

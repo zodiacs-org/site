@@ -50,14 +50,76 @@ export async function referencesOf({ path, text }) {
   const createRequireNames = new Set(['createRequire']);
   const requireLoaderNames = new Set(['require']);
 
-  const isCreateRequireCallee = (expr) => {
-    if (ts.isIdentifier(expr)) return createRequireNames.has(expr.text);
-    if (ts.isPropertyAccessExpression(expr) && expr.name.text === 'createRequire') return true;
+  const unwrapExpr = (expr) => {
+    let cur = expr;
+    while (cur && (ts.isParenthesizedExpression(cur) || ts.isAsExpression(cur)
+      || ts.isNonNullExpression(cur) || ts.isTypeAssertionExpression(cur))) {
+      cur = cur.expression;
+    }
+    return cur;
+  };
+  const propNameText = (nameNode) => {
+    if (!nameNode) return null;
+    if (ts.isIdentifier(nameNode) || ts.isStringLiteralLike(nameNode)) return nameNode.text;
+    return null;
+  };
+  const isPropertyNamed = (expr, target) => {
+    const inner = unwrapExpr(expr);
+    if (!inner) return false;
+    if (ts.isPropertyAccessExpression(inner)) return inner.name.text === target;
+    if (ts.isElementAccessExpression(inner) && inner.argumentExpression && ts.isStringLiteralLike(inner.argumentExpression)) {
+      return inner.argumentExpression.text === target;
+    }
     return false;
   };
-  const isCreateRequireCall = (node) => ts.isCallExpression(node) && isCreateRequireCallee(node.expression);
+  const isCreateRequireCallee = (expr) => {
+    const inner = unwrapExpr(expr);
+    if (!inner) return false;
+    if (ts.isIdentifier(inner)) return createRequireNames.has(inner.text);
+    return isPropertyNamed(inner, 'createRequire');
+  };
+  const isCreateRequireCall = (node) => {
+    const inner = unwrapExpr(node);
+    return Boolean(inner && ts.isCallExpression(inner) && isCreateRequireCallee(inner.expression));
+  };
+  const registerDestructuredBindings = (pattern) => {
+    if (ts.isObjectBindingPattern(pattern)) {
+      for (const element of pattern.elements) {
+        const key = element.propertyName ? propNameText(element.propertyName) : propNameText(element.name);
+        if (ts.isIdentifier(element.name)) {
+          if (key === 'createRequire') createRequireNames.add(element.name.text);
+          else if (key === 'require') requireLoaderNames.add(element.name.text);
+        } else if (ts.isObjectBindingPattern(element.name)) {
+          registerDestructuredBindings(element.name);
+        }
+      }
+    } else if (ts.isObjectLiteralExpression(pattern)) {
+      for (const prop of pattern.properties) {
+        if (ts.isPropertyAssignment(prop)) {
+          const key = propNameText(prop.name);
+          if (ts.isIdentifier(prop.initializer)) {
+            if (key === 'createRequire') createRequireNames.add(prop.initializer.text);
+            else if (key === 'require') requireLoaderNames.add(prop.initializer.text);
+          } else if (ts.isObjectLiteralExpression(prop.initializer)) {
+            registerDestructuredBindings(prop.initializer);
+          }
+        }
+      }
+    }
+  };
+  const registerAlias = (targetName, valueExpr) => {
+    const inner = unwrapExpr(valueExpr);
+    if (!inner) return;
+    if (isCreateRequireCall(inner) || isPropertyNamed(inner, 'require')
+      || (ts.isIdentifier(inner) && requireLoaderNames.has(inner.text))) {
+      requireLoaderNames.add(targetName);
+    } else if (isPropertyNamed(inner, 'createRequire')
+      || (ts.isIdentifier(inner) && createRequireNames.has(inner.text))) {
+      createRequireNames.add(targetName);
+    }
+  };
 
-  // Pass 1: discover aliases of createRequire and local loaders created from createRequire(...).
+  // Pass 1: discover aliases of createRequire and local loaders created from createRequire(...) or module.require.
   const collectLoaders = (node) => {
     if (ts.isImportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) {
       const spec = node.moduleSpecifier.text;
@@ -68,26 +130,34 @@ export async function referencesOf({ path, text }) {
           }
         }
       }
-    } else if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
-      if (isCreateRequireCall(node.initializer)) {
-        requireLoaderNames.add(node.name.text);
-      } else if (ts.isPropertyAccessExpression(node.initializer) && node.initializer.name.text === 'createRequire') {
-        createRequireNames.add(node.name.text);
+    } else if (ts.isVariableDeclaration(node) && node.initializer) {
+      if (ts.isIdentifier(node.name)) {
+        registerAlias(node.name.text, node.initializer);
+      } else if (ts.isObjectBindingPattern(node.name)) {
+        registerDestructuredBindings(node.name);
       }
-    } else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isIdentifier(node.left)) {
-      if (isCreateRequireCall(node.right)) {
-        requireLoaderNames.add(node.left.text);
+    } else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+      if (ts.isIdentifier(node.left)) {
+        registerAlias(node.left.text, node.right);
+      } else if (ts.isObjectLiteralExpression(node.left)) {
+        registerDestructuredBindings(node.left);
       }
     }
     ts.forEachChild(node, collectLoaders);
   };
-  collectLoaders(source);
+  let prevSize = -1;
+  while (createRequireNames.size + requireLoaderNames.size !== prevSize) {
+    prevSize = createRequireNames.size + requireLoaderNames.size;
+    collectLoaders(source);
+  }
 
   const isRequireCall = (callee) => {
-    if (callee.kind === ts.SyntaxKind.ImportKeyword) return true;
-    if (ts.isIdentifier(callee) && requireLoaderNames.has(callee.text)) return true;
-    if (ts.isPropertyAccessExpression(callee) && callee.name.text === 'require') return true;
-    if (isCreateRequireCall(callee)) return true;
+    const inner = unwrapExpr(callee);
+    if (!inner) return false;
+    if (inner.kind === ts.SyntaxKind.ImportKeyword) return true;
+    if (ts.isIdentifier(inner) && requireLoaderNames.has(inner.text)) return true;
+    if (isPropertyNamed(inner, 'require')) return true;
+    if (isCreateRequireCall(inner)) return true;
     return false;
   };
 
