@@ -1312,6 +1312,22 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (PLATE_WORDING_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-27');
   }
+  // Live translation fixes on localized pair, rising-sign and planet guides (2026-11-29).
+  const LOCALIZED_COPY_FIX_PAGES = new Set([
+    '/es/learn/planets/mercury/',
+    '/es/rising-sign/aquarius/',
+    '/es/compatibility/gemini-leo/',
+    '/es/compatibility/leo-libra/',
+    '/es/compatibility/leo-pisces/',
+    '/es/compatibility/libra-aquarius/',
+    '/es/compatibility/taurus-gemini/',
+    '/es/compatibility/taurus-taurus/',
+    '/fr/compatibility/gemini-leo/',
+    '/it/compatibility/gemini-leo/',
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_COPY_FIX_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-29');
+  }
   // The baby and coming-of-age pages were hidden (src/data/hidden-child-pages.mjs): the occasions page no longer
   // offers those occasions or links the baby pages, the tools hub drops the baby zodiac card, and the Almanac no
   // longer lists the article on a child's chart.
