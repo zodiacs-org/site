@@ -15,6 +15,7 @@
  * and computed bracket access on global/module/process receivers) is returned
  * in `opaqueLoads` rather than guessed by a partial JS interpreter.
  */
+import { dirname, posix } from 'node:path';
 import { convertToTSX, transform } from '@astrojs/compiler';
 import { compileSync } from '@mdx-js/mdx';
 import ts from 'typescript';
@@ -26,6 +27,7 @@ const OPAQUE_URL_SCHEME = /^(?:data|https?|blob|file):/iu;
 const SPECIAL_RECEIVERS = new Set(['module', 'globalThis', 'global', 'process', 'window', 'self']);
 const SENSITIVE_PROPS = new Set(['require', 'getBuiltinModule', 'eval', 'Function']);
 const SPECIAL_BRACKET_KEYS = new Set(['require', 'getBuiltinModule', 'createRequire', 'glob', 'eval', 'Function']);
+const NON_CODE_ASSET_EXT = /\.(?:txt|md|mdx|json|css|scss|less|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|html|xml|yaml|yml|csv|wasm)$/iu;
 
 const squash = (text) => text.replace(/\s+/gu, ' ').trim();
 
@@ -34,7 +36,33 @@ export function stripSpecifierQuery(specifier) {
   return specifier.replace(/[?#].*$/u, '');
 }
 
-/** True when `path` is a Vite/Astro-bundled ESM module (not a Node script, API handler, or .cjs file). */
+/**
+ * Resolve direct `node_modules/...` file imports (relative, root-relative, or
+ * bare `node_modules/...`) to their package specifier; otherwise return the
+ * query-stripped specifier unchanged.
+ */
+export function normalizePackageSpecifier(fromPath, specifier) {
+  const clean = stripSpecifierQuery(specifier);
+  let candidate = clean;
+  if (clean.startsWith('/')) {
+    candidate = posix.normalize(clean).replace(/^\/+/u, '');
+  } else if (clean.startsWith('.')) {
+    const baseDir = dirname(fromPath).replace(/\\/gu, '/');
+    candidate = posix.normalize(baseDir === '.' ? clean : posix.join(baseDir, clean));
+  }
+  const nmMatch = /(?:^|\/)node_modules\/((?:@[^/]+\/[^/]+|[^/]+)(?:\/.*)?)$/u.exec(candidate);
+  return nmMatch ? nmMatch[1] : clean;
+}
+
+/**
+ * True when `path` is unambiguously compiled by Vite/Astro (never executed
+ * directly by plain Node): .astro, .mdx, .jsx, .tsx, or routes under src/pages/.
+ */
+export function isViteOnlyPath(path) {
+  return path.startsWith('src/') && (/\.(?:astro|mdx|[jt]sx)$/u.test(path) || path.startsWith('src/pages/'));
+}
+
+/** True when `path` is a Vite/Astro-eligible ESM module (may run in Vite, or in Node for src/ .ts/.js/.mjs outside src/pages/). */
 export function isViteEsmPath(path) {
   return path.startsWith('src/') && !/\.cjs$/u.test(path);
 }
@@ -46,12 +74,16 @@ function isWorkerQuery(specifier, path = 'src/') {
   return /[?&](?:worker|sharedworker)(?:=|&|$)/u.test(clean);
 }
 
-/** True when a Vite query suffix loads the target only as a raw string or asset URL, not executable JS. */
-export function isAssetOnlyQuery(specifier, path = 'src/') {
-  if (!isViteEsmPath(path) || isWorkerQuery(specifier, path)) return false;
+function hasRawOrUrlQuery(specifier) {
   const hashIdx = specifier.indexOf('#');
   const clean = hashIdx < 0 ? specifier : specifier.slice(0, hashIdx);
   return /[?&](?:raw|url)(?:&|$)/u.test(clean);
+}
+
+/** True when a Vite query suffix loads the target only as a raw string or asset URL, not executable JS. */
+export function isAssetOnlyQuery(specifier, path = 'src/') {
+  if (!isViteEsmPath(path) || isWorkerQuery(specifier, path)) return false;
+  return hasRawOrUrlQuery(specifier);
 }
 
 /** The TypeScript/JS code to parse for a file: TSX from @astrojs/compiler for .astro, JSX from @mdx-js/mdx for .mdx, or the raw source. */
@@ -207,7 +239,7 @@ function astroScriptTagInfo(opening, source) {
       } else {
         hasDynamicSrc = true;
       }
-    } else if (attrName === 'set:html' || attrName === 'set:text') {
+    } else if (attrName === 'set:html' || attrName === 'set:text' || attrName === 'dangerouslySetInnerHTML') {
       hasSetDirective = true;
     } else if (lowerAttrName === 'type' && attr.initializer) {
       if (ts.isStringLiteral(attr.initializer)) {
@@ -265,17 +297,21 @@ export async function scanModule({ path, text }) {
       opaqueLoads.push({ kind, expr });
     };
 
-    const pushRef = (specifier, typeOnly, names, isEsm = true) => {
+    const pushRef = (specifier, typeOnly, names, isEsm = true, node = null) => {
       const assetOnly = allowViteAssetQuery && isEsm && isAssetOnlyQuery(specifier, path);
       const effectiveNames = allowViteAssetQuery && isEsm && isWorkerQuery(specifier, path) ? null : names;
-      references.push({ specifier, typeOnly, assetOnly, names: effectiveNames });
+      const resolvedPackage = normalizePackageSpecifier(path, specifier);
+      references.push({ specifier, resolvedPackage, typeOnly, assetOnly, names: effectiveNames });
+      if (node && !typeOnly && assetOnly && !isViteOnlyPath(path) && !NON_CODE_ASSET_EXT.test(stripSpecifierQuery(specifier))) {
+        addOpaque('ambiguous-asset-query', node);
+      }
     };
 
     const recordStaticSpec = (specifier, typeOnly, names, node, kind, isEsm = true) => {
-      pushRef(specifier, typeOnly, names, isEsm);
+      pushRef(specifier, typeOnly, names, isEsm, node);
       const assetOnly = allowViteAssetQuery && isEsm && isAssetOnlyQuery(specifier, path);
       if (!typeOnly && !assetOnly) {
-        const clean = stripSpecifierQuery(specifier);
+        const clean = normalizePackageSpecifier(path, specifier);
         if (OPAQUE_URL_SCHEME.test(clean)) addOpaque('opaque-url-import', node);
         else if (META_MODULES.has(clean)) addOpaque(kind, node);
       }
@@ -348,7 +384,7 @@ export async function scanModule({ path, text }) {
           if (!plainCreateRequire) addOpaque('meta-module', node);
         }
         if (clause.namedBindings && ts.isNamespaceImport(clause.namedBindings)) {
-          pushRef(specifier, false, null);
+          pushRef(specifier, false, null, true, node);
           return;
         }
         const names = [];
@@ -358,7 +394,7 @@ export async function scanModule({ path, text }) {
             if (!el.isTypeOnly) names.push(el.propertyName ? el.propertyName.text : el.name.text);
           }
         }
-        pushRef(specifier, false, names);
+        pushRef(specifier, false, names, true, node);
         return;
       }
 
@@ -535,7 +571,7 @@ export async function scanModule({ path, text }) {
         }
       }
 
-      if ((path.endsWith('.astro') || path.endsWith('.mdx')) && source === rootSource) {
+      if (/\.(?:astro|mdx|[jt]sx)$/u.test(path) && source === rootSource) {
         if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
           if (ts.isIdentifier(node.tagName) && node.tagName.text === 'script') {
             const info = astroScriptTagInfo(node, source);
@@ -559,7 +595,7 @@ export async function scanModule({ path, text }) {
                 const expr = unwrapExpr(child.expression);
                 if (expr && ts.isStringLiteralLike(expr)) {
                   bodyText = expr.text;
-                } else if (path.endsWith('.mdx') || !(expr && ts.isArrowFunction(expr))) {
+                } else if (!path.endsWith('.astro') || !(expr && ts.isArrowFunction(expr))) {
                   addOpaque('dynamic-inline-script', node);
                 }
               } else if (ts.isJsxText(child)) {
@@ -597,6 +633,7 @@ export async function scanModule({ path, text }) {
         bundledExternalSrcs.add(script.src);
         references.push({
           specifier: script.src,
+          resolvedPackage: normalizePackageSpecifier(path, script.src),
           typeOnly: false,
           assetOnly: isAssetOnlyQuery(script.src, path),
           names: null,
@@ -607,9 +644,9 @@ export async function scanModule({ path, text }) {
       }
     }
   }
-  if (path.endsWith('.astro') || path.endsWith('.mdx')) {
+  if (/\.(?:astro|mdx|[jt]sx)$/u.test(path)) {
     for (const { node, literalSrc, attrCount } of externalScriptCandidates) {
-      if (path.endsWith('.mdx') || attrCount > 1 || !bundledExternalSrcs.has(literalSrc)) {
+      if (!path.endsWith('.astro') || attrCount > 1 || !bundledExternalSrcs.has(literalSrc)) {
         const expr = squash(node.getText(rootSource));
         const key = `${rootSource.fileName}:external-inline-script:${node.pos}:${node.end}:${expr}`;
         if (!seenOpaque.has(key)) {
@@ -668,8 +705,8 @@ export function mayMentionSpecifier(text, pattern) {
 /** True when the file (or its scanned references) loads `astronomy-engine` statically at run time. */
 export async function importsAstronomyEngine(input) {
   const references = Array.isArray(input) ? input : (await scanModule(input)).references;
-  return references.some(({ specifier, typeOnly, assetOnly }) => !typeOnly && !assetOnly
-    && ASTRONOMY_ENGINE_SPECIFIER.test(stripSpecifierQuery(specifier)));
+  return references.some(({ specifier, resolvedPackage, typeOnly, assetOnly }) => !typeOnly && !assetOnly
+    && ASTRONOMY_ENGINE_SPECIFIER.test(resolvedPackage ?? stripSpecifierQuery(specifier)));
 }
 
 const ASSIGN_OPS = new Set([

@@ -546,8 +546,8 @@ function engineEntryImporters(scannedFiles, keys) {
   const importers = Object.fromEntries(keys.map((key) => [key, new Set()]));
   const unknown = [];
   for (const { path, references } of scannedFiles) {
-    for (const { specifier } of references) {
-      const clean = stripSpecifierQuery(specifier);
+    for (const { specifier, resolvedPackage } of references) {
+      const clean = resolvedPackage ?? stripSpecifierQuery(specifier);
       if (clean !== '@zodiacs/engine' && !clean.startsWith('@zodiacs/engine/')) continue;
       const key = byName.get(clean);
       if (key) importers[key].add(path);
@@ -661,6 +661,8 @@ describe('the engine coherence ledger', () => {
     // only declaration-level `import type` is erased.
     expect(await importsAstronomyEngine({ path: 'types.ts', text: "import { type AstroTime } from 'astronomy-engine';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'types.ts', text: "import type { AstroTime } from 'astronomy-engine';" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'src/lib/direct-nm.ts', text: "import '../../node_modules/astronomy-engine/astronomy.js';" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/lib/root-nm.ts', text: "import '/node_modules/astronomy-engine/esm/astronomy.js';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import 'astronomy-engine?v=1';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import 'astronomy-engine?raw=0';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import 'astronomy-engine?url=0';" })).toBe(true);
@@ -797,6 +799,10 @@ describe('the engine coherence ledger', () => {
       { path: 'src/content/mdx-external-script.mdx', text: "---\ntitle: t\n---\n<script src=\"/precision-preview/app.mjs\"></script>" },
       { path: 'src/content/mdx-dyn-script.mdx', text: "---\ntitle: t\n---\n<script type=\"module\">import(target);</script>" },
       { path: 'src/content/mdx-computed-body.mdx', text: "---\ntitle: t\n---\nexport const scriptBody = \"import('astronomy-engine')\";\n\n<script type=\"module\">{scriptBody}</script>" },
+      { path: 'src/islands/tsx-script.tsx', text: 'export const C = () => <script type="module" src="/assets/sky.mjs" />;' },
+      { path: 'src/islands/tsx-danger-script.tsx', text: 'export const C = () => <script dangerouslySetInnerHTML={{ __html: code }} />;' },
+      { path: 'src/lib/engine/dual-env-raw.mjs', text: "import raw from './lite.ts?raw'; export { raw };" },
+      { path: 'src/pages/vite-only-raw.astro', text: "---\nimport raw from '../lib/engine/lite.ts?raw';\n---\n<pre>{raw}</pre>" },
       { path: 'src/pages/spread-script.astro', text: "---\nconst props = getProps();\n---\n<script {...props}></script>" },
       { path: 'src/pages/js-type-dyn.astro', text: '<script type="text/javascript">import(target);</script>' },
       { path: 'src/pages/expr-mod-dyn.astro', text: "<script type={'module'}>import(target);</script>" },
@@ -839,6 +845,9 @@ describe('the engine coherence ledger', () => {
       'src/content/mdx-external-script.mdx',
       'src/content/mdx-dyn-script.mdx',
       'src/content/mdx-computed-body.mdx',
+      'src/islands/tsx-script.tsx',
+      'src/islands/tsx-danger-script.tsx',
+      'src/lib/engine/dual-env-raw.mjs',
       'src/pages/spread-script.astro',
       'src/pages/js-type-dyn.astro',
       'src/pages/expr-mod-dyn.astro',
