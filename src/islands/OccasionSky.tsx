@@ -133,7 +133,7 @@ export default function OccasionSky() {
         setNotice(HIDDEN_OCCASION_NOTICE);
         return;
       }
-      if (linked.unsupportedZone) {
+      if (linked.unsupportedZone || linked.needsPlace) {
         runIdRef.current += 1;
         setBusy(false);
         setCard(null);
@@ -149,7 +149,9 @@ export default function OccasionSky() {
           setDate('');
           setTime('');
         }
-        setError('That link uses a time zone this browser does not support. Enter the place again to make the card.');
+        setError(linked.unsupportedZone
+          ? 'That link uses a time zone this browser does not support. Enter the place again to make the card.'
+          : 'Add the place too: a time only makes sense with its time zone.');
         return;
       }
       if (linked.invalid) {

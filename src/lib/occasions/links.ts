@@ -67,11 +67,13 @@ export interface OccasionLinkRead {
   card: LinkedOccasion | null;
   /** The link named an occasion the picker no longer offers (./picker.ts). */
   hidden: boolean;
-  /** The link carried occasion parameters but lacked a valid date. */
+  /** The link carried occasion parameters but lacked a valid date or unambiguous occasion. */
   invalid?: boolean;
   /** The link carried a plausible IANA time zone that this browser does not recognize. */
   unsupportedZone?: boolean;
-  /** Validated non-birth event fields preserved for recovery when a time zone is unsupported. */
+  /** The link carried a valid clock time without a usable place and time zone. */
+  needsPlace?: boolean;
+  /** Validated non-birth event fields preserved for recovery when a place or time zone is needed. */
   partial?: { occasion: OccasionKind; date: string; time: string };
   /** The address to show instead, or null to leave the address bar as it is. */
   replaceWith: string | null;
@@ -147,23 +149,33 @@ export function readOccasionLink(where: PageAddress): OccasionLinkRead {
   const params = fragmentParams(where.hash);
   const page = `${where.pathname}${where.search}`;
   if (!OCCASION_LINK_KEYS.some((key) => params.has(key))) return { card: null, hidden: false, replaceWith: null };
-  if (isHiddenOccasion(params.get('o'))) return { card: null, hidden: true, replaceWith: page };
+  const rawOccasions = params.getAll('o');
+  if (rawOccasions.some((value) => isHiddenOccasion(value))) return { card: null, hidden: true, replaceWith: page };
+  const uniqueOccasions = [...new Set(rawOccasions)];
+  if (uniqueOccasions.length > 1) return { card: null, hidden: false, invalid: true, replaceWith: page };
+  const requested = uniqueOccasions[0] ?? '';
+  if (requested && !(PICKER_OCCASION_KINDS as readonly string[]).includes(requested)) {
+    return { card: null, hidden: false, invalid: true, replaceWith: page };
+  }
   const date = params.get('d');
   if (!date || !validLinkDate(date)) return { card: null, hidden: false, invalid: true, replaceWith: page };
-  const requested = params.get('o') ?? '';
-  const occasion = (PICKER_OCCASION_KINDS as readonly string[]).includes(requested) ? requested as OccasionKind : 'wedding';
+  const occasion: OccasionKind = requested ? requested as OccasionKind : 'wedding';
   const rawTz = params.get('tz');
   const lat = linkCoordinate(params.get('lat'), 90);
   const lon = linkCoordinate(params.get('lon'), 180);
+  const time = linkTime(params.get('t'));
   const supportedTz = hasZoneTokenShape(rawTz) && supportsTimeZone(rawTz) ? rawTz : null;
   if (!supportedTz && isPlausibleIanaZone(rawTz)) {
-    const partial = BIRTH_OCCASIONS.has(occasion) ? undefined : { occasion, date, time: linkTime(params.get('t')) };
+    const partial = BIRTH_OCCASIONS.has(occasion) ? undefined : { occasion, date, time };
     return { card: null, hidden: false, unsupportedZone: true, ...(partial ? { partial } : {}), replaceWith: page };
   }
   const city: City | null = supportedTz && lat !== null && lon !== null
     ? { name: coordinateText(lat, lon), admin1: '', country: '', lat, lon, tz: supportedTz, pop: 0 }
     : null;
-  const time = city ? linkTime(params.get('t')) : '';
+  if (time && !city) {
+    const partial = BIRTH_OCCASIONS.has(occasion) ? undefined : { occasion, date, time };
+    return { card: null, hidden: false, needsPlace: true, ...(partial ? { partial } : {}), replaceWith: page };
+  }
   const card: LinkedOccasion = { occasion, date, time, city };
   const href = occasionCardHref(card);
   const fragment = href === null ? '' : href.slice(href.indexOf('#'));
