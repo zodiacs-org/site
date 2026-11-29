@@ -909,6 +909,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
     '/occasions/', '/saturn-return/', '/moon-phase/', '/big-three/', '/moon-sign/', '/mercury-retrograde/',
     '/full-moon-calendar/', '/transits/', '/baby-zodiac/',
   ].map((loc) => [loc, '2026-11-29'] as const),
+  // The chart wheel pictures behind the headline on three pages, on the same day's edition.
+  ...['/compatibility/', '/group-charts/', '/chart-of-the-day/'].map((loc) => [loc, '2026-11-29'] as const),
 ]);
 
 function getLastmod(loc: string): string {
