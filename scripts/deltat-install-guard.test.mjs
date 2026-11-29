@@ -89,6 +89,7 @@ describe('astronomy-engine and the engine\'s clock', () => {
     const synthetic = await astronomyEngineImportersIn([
       { path: 'scripts/escaped.mjs', source: "import 'astronomy\\u002dengine';" },
       { path: 'scripts/computed.mjs', source: "await import('astronomy' + '-engine');" },
+      { path: 'scripts/compound.cjs', source: "let id = 'astronomy'; id += '-engine'; require(id);" },
       { path: 'scripts/commented.mjs', source: "await import /* lazy load */ ('astronomy' + '-engine');" },
       { path: 'scripts/destructure-default.cjs', source: "const { backend = require('astronomy-engine') } = {};" },
       { path: 'scripts/bound-zero-arg.mjs', source: "import { createRequire } from 'node:module'; const load = createRequire(import.meta.url).bind(null, 'astronomy-engine'); load();" },
@@ -99,6 +100,7 @@ describe('astronomy-engine and the engine\'s clock', () => {
     expect(synthetic.map(({ path }) => path)).toEqual([
       'scripts/escaped.mjs',
       'scripts/computed.mjs',
+      'scripts/compound.cjs',
       'scripts/commented.mjs',
       'scripts/destructure-default.cjs',
       'scripts/bound-zero-arg.mjs',

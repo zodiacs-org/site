@@ -12,14 +12,16 @@
  * `import {}` under verbatimModuleSyntax), `module.require(...)`, and
  * `createRequire(...)` loaders are all captured.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, posix, relative, resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, posix, relative, resolve } from 'node:path';
 import { convertToTSX, transform } from '@astrojs/compiler';
 import { compileSync } from '@mdx-js/mdx';
+import picomatch from 'picomatch';
+import { globSync, isDynamicPattern } from 'tinyglobby';
 import ts from 'typescript';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
-const GLOB_SKIP = new Set(['node_modules', 'dist', '.astro', '.git']);
+const GLOB_IGNORE = ['**/node_modules/**', '**/dist/**', '**/.astro/**', '**/.git/**'];
 const ASTRONOMY_ENGINE_SPECIFIER = /^astronomy-engine(?:\/|$)/u;
 const MDX_FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/u;
 
@@ -31,58 +33,10 @@ const TS_PATH_PREFIXES = Object.entries(TSCONFIG.compilerOptions?.paths ?? {})
   .filter(([pattern, targets]) => pattern.endsWith('/*') && Array.isArray(targets) && targets[0]?.endsWith('/*'))
   .map(([pattern, targets]) => [pattern.slice(0, -1), targets[0].slice(0, -1)]);
 
-function globBodyToRegExp(pattern) {
-  let out = '';
-  for (let i = 0; i < pattern.length; i += 1) {
-    const ch = pattern[i];
-    if (ch === '*') {
-      if (pattern[i + 1] === '*') {
-        if (pattern[i + 2] === '/') {
-          out += '(?:.*/)?';
-          i += 2;
-        } else {
-          out += '.*';
-          i += 1;
-        }
-      } else {
-        out += '[^/]*';
-      }
-    } else if (ch === '?') {
-      out += '[^/]';
-    } else if (ch === '{') {
-      const end = pattern.indexOf('}', i + 1);
-      if (end > i) {
-        const alts = pattern.slice(i + 1, end).split(',').map((part) => globBodyToRegExp(part));
-        out += `(?:${alts.join('|')})`;
-        i = end;
-      } else {
-        out += '\\{';
-      }
-    } else if (ch === '[') {
-      const end = pattern.indexOf(']', i + 1);
-      if (end > i) {
-        let cls = pattern.slice(i + 1, end);
-        if (cls.startsWith('!')) cls = `^${cls.slice(1)}`;
-        out += `[${cls}]`;
-        i = end;
-      } else {
-        out += '\\[';
-      }
-    } else if ('.+^$()|\\'.includes(ch)) {
-      out += `\\${ch}`;
-    } else {
-      out += ch;
-    }
-  }
-  return out;
-}
-
-function globPatternToRegExp(pattern) {
-  return new RegExp(`^${globBodyToRegExp(pattern)}$`, 'u');
-}
-
 function normalizeGlobPattern(fromFile, rawPattern) {
-  let pat = rawPattern;
+  const negated = rawPattern.startsWith('!');
+  const raw = negated ? rawPattern.slice(1) : rawPattern;
+  let pat = raw;
   for (const [aliasPrefix, targetPrefix] of TS_PATH_PREFIXES) {
     if (pat.startsWith(aliasPrefix)) {
       const mapped = targetPrefix + pat.slice(aliasPrefix.length);
@@ -90,51 +44,43 @@ function normalizeGlobPattern(fromFile, rawPattern) {
       break;
     }
   }
-  if (pat.startsWith('/')) {
-    return posix.normalize(pat).replace(/^\/+/u, '');
+  let normalized;
+  if (pat.startsWith('**')) {
+    normalized = posix.normalize(pat);
+  } else if (pat.startsWith('/')) {
+    normalized = posix.normalize(pat).replace(/^\/+/u, '');
+  } else {
+    const baseDir = dirname(fromFile).replace(/\\/gu, '/');
+    normalized = posix.normalize(baseDir === '.' ? pat : posix.join(baseDir, pat)).replace(/^\.\//u, '');
   }
-  const baseDir = dirname(fromFile).replace(/\\/gu, '/');
-  return posix.normalize(baseDir === '.' ? pat : posix.join(baseDir, pat)).replace(/^\.\//u, '');
+  return { negated, raw, normalized };
 }
 
-function walkGlobBase(absDir, relPrefix, out) {
-  if (!existsSync(absDir)) return;
-  for (const entry of readdirSync(absDir, { withFileTypes: true })) {
-    if (GLOB_SKIP.has(entry.name)) continue;
-    const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
-    const abs = join(absDir, entry.name);
-    if (entry.isDirectory()) walkGlobBase(abs, rel, out);
-    else out.push(rel);
-  }
-}
-
-function expandViteGlobPatterns(fromFile, rawPatterns) {
-  const positives = [];
-  const negatives = [];
-  for (const raw of rawPatterns) {
-    if (!raw) continue;
-    if (raw.startsWith('!')) negatives.push(normalizeGlobPattern(fromFile, raw.slice(1)));
-    else positives.push({ raw, normalized: normalizeGlobPattern(fromFile, raw) });
-  }
-  const negRes = negatives.map(globPatternToRegExp);
+function expandViteGlobPatterns(fromFile, rawPatterns, exhaustive = false) {
+  const parsed = rawPatterns.filter(Boolean).map((raw) => normalizeGlobPattern(fromFile, raw));
+  const positives = parsed.filter((p) => !p.negated);
+  if (positives.length === 0) return [];
+  const negMatchers = parsed.filter((p) => p.negated).map((p) => picomatch(p.normalized, { dot: exhaustive }));
+  const safePatterns = parsed
+    .filter(({ normalized }) => !normalized.startsWith('..'))
+    .map(({ negated, normalized }) => (negated ? `!${normalized}` : normalized));
   const matched = new Set();
-  for (const { raw, normalized } of positives) {
-    if (!/[*?{[]/u.test(normalized)) {
-      if (!negRes.some((re) => re.test(normalized))) matched.add(raw);
-      continue;
+  if (safePatterns.some((pat) => !pat.startsWith('!'))) {
+    const files = globSync(safePatterns, {
+      cwd: REPO_ROOT,
+      dot: exhaustive,
+      expandDirectories: false,
+      ignore: exhaustive ? [] : GLOB_IGNORE,
+    });
+    for (const file of files) {
+      if (file === fromFile) continue;
+      matched.add(`/${file}`);
     }
-    const wildcardIdx = normalized.search(/[*?{[]/u);
-    const slashBefore = normalized.lastIndexOf('/', wildcardIdx);
-    const staticDir = slashBefore >= 0 ? normalized.slice(0, slashBefore) : '';
-    const absBase = resolve(REPO_ROOT, staticDir);
-    if (absBase !== REPO_ROOT && !absBase.startsWith(`${REPO_ROOT}/`)) continue;
-    const candidates = [];
-    walkGlobBase(absBase, staticDir, candidates);
-    const posRe = globPatternToRegExp(normalized);
-    for (const candidate of candidates) {
-      if (posRe.test(candidate) && !negRes.some((re) => re.test(candidate))) {
-        matched.add(`/${candidate}`);
-      }
+  }
+  for (const { raw, normalized } of positives) {
+    if (isDynamicPattern(normalized) || normalized === fromFile) continue;
+    if (!negMatchers.some((m) => m(normalized)) && !matched.has(`/${normalized}`)) {
+      matched.add(raw);
     }
   }
   return [...matched];
@@ -309,12 +255,38 @@ export async function referencesOf({ path, text }) {
       if (op === ts.SyntaxKind.CommaToken || op === ts.SyntaxKind.EqualsToken) {
         return stringSpecifiersOf(inner.right, scope);
       }
-      if (op === ts.SyntaxKind.PlusToken) {
+      if (op === ts.SyntaxKind.PlusToken || op === ts.SyntaxKind.PlusEqualsToken) {
         return combineStringParts(stringSpecifiersOf(inner.left, scope), stringSpecifiersOf(inner.right, scope));
       }
       if (op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.AmpersandAmpersandToken
-        || op === ts.SyntaxKind.QuestionQuestionToken) {
+        || op === ts.SyntaxKind.QuestionQuestionToken || op === ts.SyntaxKind.BarBarEqualsToken
+        || op === ts.SyntaxKind.AmpersandAmpersandEqualsToken || op === ts.SyntaxKind.QuestionQuestionEqualsToken) {
         return [...new Set([...stringSpecifiersOf(inner.left, scope), ...stringSpecifiersOf(inner.right, scope)])];
+      }
+    }
+    if (ts.isCallExpression(inner)) {
+      const prop = propertyAccessInfo(inner.expression);
+      if (prop?.name === 'concat') {
+        let acc = stringSpecifiersOf(prop.receiver, scope);
+        for (const arg of inner.arguments) {
+          acc = combineStringParts(acc, stringSpecifiersOf(arg, scope));
+          if (acc.length === 0) return [];
+        }
+        return acc;
+      }
+      if (prop?.name === 'join') {
+        const recv = unwrapExpr(prop.receiver);
+        if (recv && ts.isArrayLiteralExpression(recv)) {
+          const seps = inner.arguments.length === 0 ? [','] : stringSpecifiersOf(inner.arguments[0], scope);
+          if (seps.length === 0) return [];
+          if (recv.elements.length === 0) return [''];
+          let acc = stringSpecifiersOf(recv.elements[0], scope);
+          for (let i = 1; i < recv.elements.length; i += 1) {
+            acc = combineStringParts(combineStringParts(acc, seps), stringSpecifiersOf(recv.elements[i], scope));
+            if (acc.length === 0) return [];
+          }
+          return acc;
+        }
       }
     }
     return [];
@@ -541,9 +513,10 @@ export async function referencesOf({ path, text }) {
   };
   const viteGlobOptions = (argNode, scope) => {
     const inner = argNode ? unwrapExpr(argNode) : null;
-    if (!inner || !ts.isObjectLiteralExpression(inner)) return { rawOnly: false, names: null };
+    if (!inner || !ts.isObjectLiteralExpression(inner)) return { rawOnly: false, names: null, exhaustive: false };
     let rawOnly = false;
     let names = null;
+    let exhaustive = false;
     for (const prop of inner.properties) {
       if (!ts.isPropertyAssignment(prop)) continue;
       const key = propNameText(prop.name);
@@ -551,8 +524,9 @@ export async function referencesOf({ path, text }) {
       if (key === 'as' && vals.length > 0 && vals.every((v) => v === 'raw' || v === 'url')) rawOnly = true;
       if (key === 'query' && vals.length > 0 && vals.every((v) => v === '?raw' || v === '?url')) rawOnly = true;
       if (key === 'import' && vals.length > 0 && !vals.includes('*')) names = vals;
+      if (key === 'exhaustive' && unwrapExpr(prop.initializer)?.kind === ts.SyntaxKind.TrueKeyword) exhaustive = true;
     }
-    return { rawOnly, names };
+    return { rawOnly, names, exhaustive };
   };
 
   const found = [];
@@ -567,7 +541,7 @@ export async function referencesOf({ path, text }) {
       const rawPatterns = arg0 && ts.isArrayLiteralExpression(arg0)
         ? arg0.elements.flatMap((el) => stringSpecifiersOf(el, scope))
         : stringSpecifiersOf(callNode.arguments[0], scope);
-      for (const specifier of expandViteGlobPatterns(path, rawPatterns)) {
+      for (const specifier of expandViteGlobPatterns(path, rawPatterns, opts.exhaustive)) {
         const key = `${callNode.pos}:glob:${specifier}`;
         if (recordedCalls.has(key)) continue;
         recordedCalls.add(key);
@@ -793,6 +767,17 @@ export async function referencesOf({ path, text }) {
     }
     if (ts.isBinaryExpression(node)) {
       const op = node.operatorToken.kind;
+      if (op === ts.SyntaxKind.PlusEqualsToken) {
+        visit(node.right, scope, conditional);
+        const lhs = unwrapExpr(node.left);
+        if (lhs && ts.isIdentifier(lhs)) {
+          const combined = combineStringParts(stringSpecifiersOf(lhs, scope), stringSpecifiersOf(node.right, scope));
+          assignKinds(scope, lhs.text, ['other'], conditional, combined);
+        } else {
+          visit(node.left, scope, conditional);
+        }
+        return;
+      }
       if (op === ts.SyntaxKind.EqualsToken || op === ts.SyntaxKind.AmpersandAmpersandEqualsToken
         || op === ts.SyntaxKind.BarBarEqualsToken || op === ts.SyntaxKind.QuestionQuestionEqualsToken) {
         const isCondAssign = conditional || op !== ts.SyntaxKind.EqualsToken;
