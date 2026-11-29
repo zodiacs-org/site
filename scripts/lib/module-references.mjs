@@ -15,6 +15,7 @@
  * and computed bracket access on global/module/process receivers) is returned
  * in `opaqueLoads` rather than guessed by a partial JS interpreter.
  */
+import { createHash } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { dirname, posix, relative, resolve } from 'node:path';
 import { convertToTSX, transform } from '@astrojs/compiler';
@@ -40,10 +41,21 @@ const META_MODULES = new Set([
   'worker_threads', 'node:worker_threads',
 ]);
 const OPAQUE_URL_SCHEME = /^(?:data|https?|blob|file):/iu;
-const SPECIAL_RECEIVERS = new Set(['module', 'globalThis', 'global', 'process', 'window', 'self']);
+const SPECIAL_RECEIVERS = new Set(['module', 'globalThis', 'global', 'process', 'window', 'self', 'navigator']);
 const WORKER_CTORS = new Set(['Worker', 'SharedWorker']);
-const SENSITIVE_PROPS = new Set(['require', 'getBuiltinModule', 'eval', 'Function', 'Worker', 'SharedWorker', 'importScripts']);
-const SPECIAL_BRACKET_KEYS = new Set(['require', 'getBuiltinModule', 'createRequire', 'glob', 'eval', 'Function', 'Worker', 'SharedWorker', 'importScripts']);
+const DOM_CREATE_METHODS = new Set(['createElement', 'createElementNS']);
+const SAFE_SW_PROPS = new Set(['getRegistration', 'getRegistrations', 'controller', 'ready', 'addEventListener', 'removeEventListener']);
+const SENSITIVE_PROPS = new Set([
+  'require', 'getBuiltinModule', 'eval', 'Function',
+  'Worker', 'SharedWorker', 'importScripts',
+  'createElement', 'createElementNS', 'serviceWorker',
+]);
+const SPECIAL_BRACKET_KEYS = new Set([
+  'require', 'getBuiltinModule', 'createRequire', 'glob', 'eval', 'Function',
+  'Worker', 'SharedWorker', 'importScripts',
+  'createElement', 'createElementNS', 'serviceWorker',
+]);
+const SCRIPT_MUTATION_PROPS = new Set(['src', 'textContent', 'text', 'innerHTML', 'outerHTML']);
 const NON_CODE_ASSET_EXT = /\.(?:txt|md|mdx|json|css|scss|less|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|html|xml|yaml|yml|csv|wasm)$/iu;
 
 const squash = (text) => text.replace(/\s+/gu, ' ').trim();
@@ -137,6 +149,49 @@ function staticWorkerUrlSpec(argNode, fromPath) {
 function isDirectWorkerNewCallee(node) {
   const { node: wrapped, parent } = unwrappedParent(node);
   return Boolean(parent && ts.isNewExpression(parent) && parent.expression === wrapped);
+}
+
+function isSafeNonScriptTag(expr) {
+  const inner = expr ? unwrapExpr(expr) : null;
+  if (!inner) return false;
+  if (ts.isStringLiteralLike(inner)) return inner.text.toLowerCase() !== 'script';
+  if (ts.isConditionalExpression(inner)) {
+    return isSafeNonScriptTag(inner.whenTrue) && isSafeNonScriptTag(inner.whenFalse);
+  }
+  return false;
+}
+
+function isNavigatorReceiver(expr) {
+  const inner = expr ? unwrapExpr(expr) : null;
+  if (!inner) return false;
+  if (ts.isIdentifier(inner) && inner.text === 'navigator') return true;
+  const prop = propAccessInfo(inner);
+  return Boolean(prop && prop.name === 'navigator' && isIdentifierNamed(prop.receiver, SPECIAL_RECEIVERS));
+}
+
+function isDirectSafeServiceWorkerAccess(propNode) {
+  const { node: wrapped, parent } = unwrappedParent(propNode);
+  if (!parent) return false;
+  if (ts.isPropertyAccessExpression(parent) && parent.expression === wrapped) {
+    if (SAFE_SW_PROPS.has(parent.name.text)) return true;
+    if (parent.name.text === 'register' && isDirectRequirePropCall(parent)) return true;
+  }
+  if (ts.isElementAccessExpression(parent) && parent.expression === wrapped && parent.argumentExpression) {
+    const arg = unwrapExpr(parent.argumentExpression);
+    if (arg && ts.isStringLiteralLike(arg)) {
+      if (SAFE_SW_PROPS.has(arg.text)) return true;
+      if (arg.text === 'register' && isDirectRequirePropCall(parent)) return true;
+    }
+  }
+  return false;
+}
+
+function sensitivePropKind(key) {
+  if (key === 'eval' || key === 'Function') return 'code-eval';
+  if (WORKER_CTORS.has(key) || key === 'importScripts') return 'worker-load';
+  if (DOM_CREATE_METHODS.has(key)) return 'dom-script-load';
+  if (key === 'serviceWorker') return 'service-worker-load';
+  return 'indirect-loader';
 }
 
 /** The TypeScript/JS code to parse for a file: TSX from @astrojs/compiler for .astro, JSX from @mdx-js/mdx for .mdx, or the raw source. */
@@ -525,6 +580,15 @@ export async function scanModule({ path, text }) {
             for (const arg of node.arguments) visit(arg, allowVite);
             return;
           }
+          if (prop && DOM_CREATE_METHODS.has(prop.name)) {
+            const tagArg = node.arguments[prop.name === 'createElementNS' ? 1 : 0];
+            if (!tagArg || !isSafeNonScriptTag(tagArg)) {
+              addOpaque('dom-script-load', node);
+            }
+          }
+          if (prop && prop.name === 'register' && propAccessInfo(prop.receiver)?.name === 'serviceWorker') {
+            addOpaque('service-worker-load', node);
+          }
           if (prop && prop.name === 'get' && isIdentifierNamed(prop.receiver, new Set(['Reflect']))) {
             const target = node.arguments[0];
             const keyArg = node.arguments[1] ? unwrapExpr(node.arguments[1]) : null;
@@ -563,12 +627,13 @@ export async function scanModule({ path, text }) {
           key = node.name.text;
         }
         if (key && SENSITIVE_PROPS.has(key)) {
-          const kind = key === 'eval' || key === 'Function'
-            ? 'code-eval'
-            : WORKER_CTORS.has(key) || key === 'importScripts'
-              ? 'worker-load'
-              : 'indirect-loader';
-          addOpaque(kind, node);
+          if (key === 'serviceWorker') {
+            const owner = node.parent?.parent;
+            const rhs = owner && ts.isVariableDeclaration(owner) ? owner.initializer : null;
+            if (rhs && isNavigatorReceiver(rhs)) addOpaque('service-worker-load', node);
+          } else {
+            addOpaque(sensitivePropKind(key), node);
+          }
         }
       }
 
@@ -588,6 +653,14 @@ export async function scanModule({ path, text }) {
           if (!(isIdentifierNamed(node.expression, SPECIAL_RECEIVERS) && isDirectWorkerNewCallee(node))) {
             addOpaque('worker-load', node);
           }
+        } else if (DOM_CREATE_METHODS.has(name)) {
+          if (!isDirectRequirePropCall(node)) {
+            addOpaque('dom-script-load', node);
+          }
+        } else if (name === 'serviceWorker') {
+          if (isNavigatorReceiver(node.expression) && !isDirectSafeServiceWorkerAccess(node)) {
+            addOpaque('service-worker-load', node);
+          }
         }
       }
 
@@ -604,13 +677,11 @@ export async function scanModule({ path, text }) {
         if (lit && SENSITIVE_PROPS.has(lit)) {
           const directReq = lit === 'require' && isDirectRequireReceiver(node.expression) && isDirectRequirePropCall(node);
           const directWorker = WORKER_CTORS.has(lit) && isIdentifierNamed(node.expression, SPECIAL_RECEIVERS) && isDirectWorkerNewCallee(node);
-          if (!directReq && !directWorker) {
-            const kind = lit === 'eval' || lit === 'Function'
-              ? 'code-eval'
-              : WORKER_CTORS.has(lit) || lit === 'importScripts'
-                ? 'worker-load'
-                : 'indirect-loader';
-            addOpaque(kind, node);
+          const directDomCreate = DOM_CREATE_METHODS.has(lit) && isDirectRequirePropCall(node);
+          const safeOrNonNavSw = lit === 'serviceWorker'
+            && (!isNavigatorReceiver(node.expression) || isDirectSafeServiceWorkerAccess(node));
+          if (!directReq && !directWorker && !directDomCreate && !safeOrNonNavSw) {
+            addOpaque(sensitivePropKind(lit), node);
           }
         } else if (isSpecial && (lit === null || SPECIAL_BRACKET_KEYS.has(lit))) {
           const isGlobCall = lit === 'glob' && isImportMeta(node.expression) && isDirectRequirePropCall(node);
@@ -766,14 +837,14 @@ export async function referencesOf({ path, text }) {
 }
 
 const SCRIPT_TAG = /<script\b/iu;
-const COMMENT_AFTER_SIGNAL = /\b(?:import(?:\s*\.)?|from|globalThis|global|process|module|window|self)\s*(?:\/[/*]|<!--)/u;
+const COMMENT_AFTER_SIGNAL = /\b(?:import(?:\s*\.)?|from|globalThis|global|process|module|window|self|navigator)\s*(?:\/[/*]|<!--)/u;
 const OPAQUE_SIGNAL = new RegExp(
   `\\bimport\\s*(?:\\(|\\.\\s*meta)`
   + `|(?:\\b(?:import|from)|\\brequire\\s*\\()\\s*['"\`](?:data|https?|blob|file):`
   + `|\\brequire\\b|\\bcreateRequire\\b|\\bgetBuiltinModule\\b|\\beval\\b|\\bFunction\\b`
-  + `|\\b(?:(?:Shared)?Worker|importScripts)\\b`
+  + `|\\b(?:(?:Shared)?Worker|importScripts|createElement(?:NS)?|serviceWorker)\\b`
   + `|node:(?:module|process|vm|worker_threads)|['"\`](?:module|process|vm|worker_threads)['"\`]`
-  + `|\\b(?:globalThis|global|process|module|window|self)\\s*\\[`
+  + `|\\b(?:globalThis|global|process|module|window|self|navigator)\\s*\\[`
   + `|\\bReflect\\b`,
   'u',
 );
@@ -896,11 +967,36 @@ export async function bindingDefinitions({ path, text }, name) {
       }
       if (ts.isParameter(node) && patternMentionsName(node.name, name)) {
         defs.push(`param:${squash(node.getText(source))}`);
+        const fn = node.parent;
+        const call = fn && (ts.isFunctionExpression(fn) || ts.isArrowFunction(fn)) ? unwrappedParent(fn).parent : null;
+        if (call && ts.isCallExpression(call)) {
+          const callProp = propAccessInfo(call.expression);
+          if (callProp && (callProp.name === 'then' || callProp.name === 'catch')) {
+            const digest = createHash('sha256').update(squash(call.getText(source))).digest('hex');
+            defs.push(`callback-sha256:${digest}`);
+          }
+        }
       }
       if (ts.isBinaryExpression(node) && ASSIGN_OPS.has(node.operatorToken.kind)) {
         const lhs = unwrapExpr(node.left);
         if (lhs && patternMentionsName(lhs, name)) {
           defs.push(`assign:${squash(node.getText(source))}`);
+        } else {
+          const member = lhs ? propAccessInfo(lhs) : null;
+          if (member && isIdentifierNamed(member.receiver, new Set([name]))
+            && SCRIPT_MUTATION_PROPS.has(member.name)) {
+            defs.push(`member:${squash(node.getText(source))}`);
+          }
+        }
+      }
+      if (ts.isCallExpression(node)) {
+        const prop = propAccessInfo(node.expression);
+        if (prop && (prop.name === 'setAttribute' || prop.name === 'setAttributeNS')
+          && isIdentifierNamed(prop.receiver, new Set([name]))) {
+          defs.push(`attr:${squash(node.getText(source))}`);
+        } else if (prop && prop.name === 'assign' && isIdentifierNamed(prop.receiver, new Set(['Object']))
+          && node.arguments[0] && isIdentifierNamed(node.arguments[0], new Set([name]))) {
+          defs.push(`assign-obj:${squash(node.getText(source))}`);
         }
       }
       if (path.endsWith('.astro') && source === rootSource) {

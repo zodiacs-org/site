@@ -1141,6 +1141,7 @@ jobs:
       PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_stand_in
       PUBLIC_VAPID_KEY: ci-stand-in-vapid-public-key
       PUBLIC_PLAUSIBLE_SCRIPT_URL: https://plausible.io/js/script.js
+      PUBLIC_VERCEL_WEB_ANALYTICS: "1"
       SOLANA_RPC_URL: https://production-flags-ci.invalid/rpc
       BASE_RPC_URL: https://production-flags-ci.invalid/base
       # Linux WebKit resolves hosts before Playwright can intercept fetch.
@@ -1210,6 +1211,7 @@ jobs:
       PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_stand_in
       PUBLIC_VAPID_KEY: ci-stand-in-vapid-public-key
       PUBLIC_PLAUSIBLE_SCRIPT_URL: https://plausible.io/js/script.js
+      PUBLIC_VERCEL_WEB_ANALYTICS: "1"
       SOLANA_RPC_URL: https://production-flags-ci.invalid/rpc
       BASE_RPC_URL: https://production-flags-ci.invalid/base
       # Linux WebKit resolves hosts before Playwright can intercept fetch.

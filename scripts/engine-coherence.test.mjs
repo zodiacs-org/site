@@ -281,6 +281,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'spawns the build-inlined STUDIO_WINDOW_WORKER blob bundled from src/ai-tools/studio/window-worker.ts by scripts/build-chart-studio.mjs',
   }],
+  ['src/app.jsx', {
+    exprs: ["document.createElement('script')"],
+    bindings: [
+      { name: 'script', exact: ["const script = document.createElement('script')", "member:script.src = '/assets/gallery.js'"] },
+    ],
+    reason: 'lazy-loads /assets/gallery.js for the art gallery section on scroll',
+  }],
   ['src/components/EmailCaptureEnhancement.astro', {
     exprs: ['import(enhancementUrl)'],
     bindings: [
@@ -343,6 +350,20 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: ["import.meta.glob<Record<string, DailyCopySet>>( ['../../lib/locale-expansion/daily-copy/fr.ts', '../../lib/locale-expansion/daily-copy/it.ts', '../../lib/locale-expansion/daily-copy/ru.ts'], { eager: true }, )"],
     reason: 'loads localized daily copy modules under src/lib/locale-expansion/daily-copy/',
   }],
+  ['src/exchange/tape.mjs', {
+    exprs: ['document.createElement(tag)'],
+    bindings: [
+      { name: 'el', exact: ['decl:function el(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node; }'] },
+    ],
+    reason: 'UI table-row helper creating static table tags only',
+  }],
+  ['src/exchange/terminal.mjs', {
+    exprs: ['document.createElement(tag)'],
+    bindings: [
+      { name: 'el', exact: ['decl:function el(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node; }'] },
+    ],
+    reason: 'UI terminal helper creating static layout/control tags only',
+  }],
   ['src/islands/DeveloperDemo.tsx', {
     exprs: ['import(/* @vite-ignore */ PLAYGROUND_ENGINE_PATH)'],
     bindings: [
@@ -359,16 +380,37 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'loads built /developers/playground/engine.mjs from src/lib/compute-api/playground.ts',
   }],
+  ['src/islands/MoonJournalReminder.tsx', {
+    exprs: ["navigator.serviceWorker.register('/sw.js', { scope: '/' })"],
+    reason: 'registers the site service worker /sw.js built by scripts/build-service-worker.mjs for push reminders',
+  }],
+  ['src/islands/PushOptIn.tsx', {
+    exprs: ["navigator.serviceWorker.register('/sw.js', { scope: '/' })"],
+    reason: 'registers the site service worker /sw.js built by scripts/build-service-worker.mjs for push notifications',
+  }],
   ['src/layouts/Base.astro', {
-    exprs: ['<script is:inline data-profile-access-loader set:html={accountAccessLoader} />'],
+    exprs: [
+      "document.createElement('script')",
+      "document.createElement('script')",
+      '<script is:inline data-profile-access-loader set:html={accountAccessLoader} />',
+      "navigator.serviceWorker.register('/sw.js', { scope: '/' })",
+    ],
     bindings: [
       { name: 'accountAccessLoader', exact: ["const accountAccessLoader = accountSyncV2Enabled && !accountAccessEager ? profileAccessLoaderScript({ notifyHome: props.path === '/', src: import.meta.env.DEV ? PROFILE_ACCESS_DEV_ENTRY : PROFILE_ACCESS_CHUNK_PLACEHOLDER, keys: profileAccessMarkerKeys({ supabaseAuthKey: supabaseAuthStorageKeyName(import.meta.env.PUBLIC_SUPABASE_URL), ownerKey: ACCOUNT_V2_LOCAL_OWNER_KEY, retainedOwnerKey: ACCOUNT_V2_RETAINED_OWNER_KEY, profileKeys: [...ACCOUNT_BOUNDARY_PROFILE_KEYS, PROFILE_SUN_SIGN_KEY], }), }) : null"] },
       { name: 'profileAccessLoaderScript', exact: ["import profileAccessLoaderScript from '../lib/account-v2/profile-access-loader.mjs'"] },
       { name: 'PROFILE_ACCESS_DEV_ENTRY', exact: ["import PROFILE_ACCESS_DEV_ENTRY from '../lib/account-v2/profile-access-loader.mjs'"] },
       { name: 'PROFILE_ACCESS_CHUNK_PLACEHOLDER', exact: ["import PROFILE_ACCESS_CHUNK_PLACEHOLDER from '../lib/account-v2/profile-access-loader.mjs'"] },
+      { name: 'remoteScript', exact: ["var remoteScript = document.createElement('script')", 'member:remoteScript.src = plausibleScriptUrl'] },
+      { name: 'plausibleScriptUrl', exact: [
+        'const plausibleScriptUrl = import.meta.env.PUBLIC_PLAUSIBLE_SCRIPT_URL?.trim()',
+        'define-vars:{{ plausibleScriptUrl, plausibleEndpoint, plausibleDomain, guidePrivateSessionKey: GUIDE_PRIVATE_SESSION_KEY, analyticsEventProps: ANALYTICS_EVENT_PROPS, analyticsEventValues: ANALYTICS_EVENT_VALUES, hookEvents: ANALYTICS_HOOK_EVENTS, }}',
+      ] },
+      { name: 'insights', exact: ["var insights = document.createElement('script')", 'member:insights.textContent = code'] },
+      { name: 'code', exact: ['param:code', 'callback-sha256:d4aee2629a1f4dd04ed62c1399ad095c4988e17de3200b4b913a537a41f67d33'] },
+      { name: 'origFetch', exact: ['var origFetch = window.fetch'] },
     ],
     generators: ['src/lib/account-v2/profile-access-loader.mjs'],
-    reason: 'injects the reviewed account-sync presence loader generated by profile-access-loader.mjs',
+    reason: 'loads reviewed Plausible analytics, hardened /_vercel/insights/script.js web analytics, account-sync presence loader, and /sw.js service worker',
   }],
   ['src/lib/assistant/guide-bootstrap.ts', {
     exprs: ['import(DRAWER_MODULE_HREF)'],
@@ -376,6 +418,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'DRAWER_MODULE_HREF', exact: ["const DRAWER_MODULE_HREF = '/assets/assistant-drawer.js?v=icon-guide-5'"] },
     ],
     reason: 'loads built /assets/assistant-drawer.js from src/lib/assistant/open-assistant.ts',
+  }],
+  ['src/lib/assistant/open-assistant.ts', {
+    exprs: ['document.createElement(part.kind)'],
+    reason: 'renders parsed markdown inline emphasis tags (strong/em only) into DOM nodes',
   }],
   ['src/lib/events/catalog.ts', {
     exprs: ["import.meta.glob('../../data/transits-*.json', { eager: true })"],
@@ -491,6 +537,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'VENUE_GATE_KEY', exact: ["const VENUE_GATE_KEY = Symbol.for('zodiacs.registry.jupiter-request-gate')"] },
     ],
     reason: 'reads and stores the process-wide Symbol-keyed venue request gate on globalThis',
+  }],
+  ['src/trade/view.mjs', {
+    exprs: ['document.createElement(tag)'],
+    bindings: [
+      { name: 'el', exact: ['decl:function el(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node; }'] },
+    ],
+    reason: 'UI helper creating static trade-panel tags only',
   }],
 ]);
 
@@ -825,6 +878,14 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/unscanned-worker.ts', text: "export const w = new Worker(new URL('../../tests/helpers/yield-between-tests.mjs', import.meta.url));" },
       { path: 'src/lib/import-scripts.ts', text: "importScripts('/sky.js');" },
       { path: 'src/lib/worker-threads.ts', text: "import { Worker } from 'node:worker_threads'; export { Worker };" },
+      { path: 'src/lib/dom-script-create.ts', text: "const s = document.createElement('script'); s.src = '/rogue.js';" },
+      { path: 'src/lib/dom-script-ns.ts', text: "const s = document.createElementNS('http://www.w3.org/1999/xhtml', 'SCRIPT'); s.src = '/rogue.js';" },
+      { path: 'src/lib/dom-script-dyn.ts', text: 'export const make = (tag: string) => document.createElement(tag);' },
+      { path: 'src/lib/dom-script-alias.ts', text: "const ce = document.createElement; export const s = ce.call(document, 'script');" },
+      { path: 'src/lib/sw-register.ts', text: "navigator.serviceWorker.register('/rogue-sw.js');" },
+      { path: 'src/lib/sw-alias.ts', text: "const sw = navigator.serviceWorker; sw.register('/rogue-sw.js');" },
+      { path: 'src/lib/dom-safe.ts', text: "export const el = (ordered: boolean) => document.createElement(ordered ? 'ol' : 'ul');" },
+      { path: 'src/lib/sw-readonly.ts', text: "export const reg = () => navigator.serviceWorker.getRegistration('/');" },
       { path: 'src/lib/engine/glob-base.ts', text: "export const mods = import.meta.glob('./lite.ts', { base: '/src/lib/engine', eager: true });" },
       { path: 'src/lib/engine/glob-extglob.ts', text: "export const mods = import.meta.glob('./@(lite|full).ts', { eager: true });" },
       { path: 'src/lib/engine/glob-keys.ts', text: "export const keys = Object.keys(import.meta.glob('./*.ts'));" },
@@ -878,6 +939,12 @@ describe('the engine coherence ledger', () => {
       'src/lib/unscanned-worker.ts',
       'src/lib/import-scripts.ts',
       'src/lib/worker-threads.ts',
+      'src/lib/dom-script-create.ts',
+      'src/lib/dom-script-ns.ts',
+      'src/lib/dom-script-dyn.ts',
+      'src/lib/dom-script-alias.ts',
+      'src/lib/sw-register.ts',
+      'src/lib/sw-alias.ts',
       'src/lib/engine/glob-base.ts',
       'src/lib/engine/glob-extglob.ts',
       'src/lib/engine/glob-keys.ts',

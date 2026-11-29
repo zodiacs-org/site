@@ -170,7 +170,8 @@ describe('account sync v2 cutover guards', () => {
     expect(base).toContain('vercelWebAnalyticsFlag(import.meta.env) && (!props.noindex || props.analyticsOnNoindex) && !analyticsExcluded');
     const vercelBlock = base.slice(base.indexOf('{webAnalyticsEnabled && ('), base.indexOf('<slot name="head" />'));
     expect(vercelBlock).toContain("sessionStorage.getItem(guidePrivateSessionKey) === '1'");
-    expect(vercelBlock).toContain("insights.src = '/_vercel/insights/script.js';");
+    expect(vercelBlock).toContain("'/_vercel/insights/script.js'");
+    expect(vercelBlock).toContain("credentials: 'omit'");
     expect(vercelBlock).toContain('url.search = \'\';');
     expect(base).toContain("sessionStorage.getItem(guidePrivateSessionKey) === '1'");
     expect(guide).toContain('privateSurface');

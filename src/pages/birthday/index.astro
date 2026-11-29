@@ -71,7 +71,7 @@ const jsonLd = [
   {
     '@type': 'CollectionPage',
     name: 'Birthday astrology, date by date',
-    description: 'A date-specific astrology reading for every birthday, with character, relationships, work, growth, Sun sign, and exact cusp answers when the year matters.',
+    description: 'A date-specific astrology reading for every birthday, with character, relationships, work, growth, Sun sign, and year-by-year cusp tables when the year matters.',
     url: 'https://zodiacs.org/birthday/',
     dateModified: updatedIso(UPDATED),
     hasPart: SIGNS.map((s) => ({ '@type': 'Thing', name: `${s.name} birthdays` })),
@@ -95,7 +95,7 @@ const jsonLd = [
 ---
 <Base
   title="Birthday Astrology by Date: Signs, Traits & Cusp Answers"
-  description="Choose your birthday for a date-specific reading of character, relationships, work, and growth, with an exact Sun-sign answer when the birth year matters."
+  description="Choose your birthday for a date-specific reading of character, relationships, work, and growth, with year-by-year Sun-sign tables when the birth year matters."
   path="/birthday/"
   image={artPageCard('birthday')}
   imageAlt={artPageCardAlt('birthday')}
@@ -115,9 +115,9 @@ const jsonLd = [
       <p class="bday-hub__updated">Updated <time datetime={UPDATED}>{updatedLabel(UPDATED)}</time></p>
       <EvidenceDisclosure label="What each birthday page verifies">
         <p>
-          Each date also tracks the <a href="/learn/glossary/#sun">Sun</a>’s exact{' '}
-          <a href="/learn/glossary/#degree">degree</a> span and shows a year-by-year answer when
-          the sign changes during that day.
+          Each date also tracks the <a href="/learn/glossary/#sun">Sun</a>’s{' '}
+          <a href="/learn/glossary/#degree">degree</a> span and shows a year-by-year UTC crossing
+          table when the sign changes during that day.
         </p>
       </EvidenceDisclosure>
     </header>
@@ -156,9 +156,12 @@ const jsonLd = [
     ))}
 
     <p class="bday-hub__note mono reveal">
-      A hollow dot marks a date whose Sun sign can change with the year. Open it for the
-      exact answer; if the change happened during that day, your birth time settles it.
-      The same date and time can be used in the <a href="/birth-chart/">birth chart calculator</a>.
+      A hollow dot marks a date whose Sun sign can change with the year. Open your birth date
+      in UTC for the year-by-year crossing table; if the sign changed during that day, compare
+      your birth time in UTC with the listed minute (births inside the crossing minute itself
+      cannot be resolved from the table alone). For a full chart, enter your original local
+      birth date, time, and place in the <a href="/birth-chart/">birth chart calculator</a>;
+      near a crossing minute the browser calculator can disagree with the table.
     </p>
 
     <section class="bday-hub__faq reveal" aria-labelledby="bday-hub-faq">
