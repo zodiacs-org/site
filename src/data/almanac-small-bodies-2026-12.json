@@ -1,0 +1,391 @@
+{
+  "month": "2026-12",
+  "from": "2026-12-01T00:00:00.000Z",
+  "to": "2027-01-01T00:00:00.000Z",
+  "engine": "3.0.0",
+  "ephemeris": "jpl-de440",
+  "zodiac": "tropical",
+  "frame": "apparent geocentric, true ecliptic and equinox of date",
+  "bodies": [
+    {
+      "body": "Chiron",
+      "start": {
+        "lon": 26.8724,
+        "sign": "aries",
+        "degree": 26.8724,
+        "retrograde": true
+      },
+      "end": {
+        "lon": 26.2789,
+        "sign": "aries",
+        "degree": 26.2789,
+        "retrograde": true
+      },
+      "events": [],
+      "next": {
+        "at": "2027-01-06T11:01Z",
+        "kind": "station",
+        "direction": "direct",
+        "lon": 26.2645,
+        "sign": "aries",
+        "degree": 26.2645
+      }
+    },
+    {
+      "body": "Ceres",
+      "start": {
+        "lon": 113.678,
+        "sign": "cancer",
+        "degree": 23.678,
+        "retrograde": true
+      },
+      "end": {
+        "lon": 108.7922,
+        "sign": "cancer",
+        "degree": 18.7922,
+        "retrograde": true
+      },
+      "events": [],
+      "next": {
+        "at": "2027-02-23T23:26Z",
+        "kind": "station",
+        "direction": "direct",
+        "lon": 100.196,
+        "sign": "cancer",
+        "degree": 10.196
+      }
+    },
+    {
+      "body": "Pallas",
+      "start": {
+        "lon": 3.2938,
+        "sign": "aries",
+        "degree": 3.2938,
+        "retrograde": true
+      },
+      "end": {
+        "lon": 6.6765,
+        "sign": "aries",
+        "degree": 6.6765,
+        "retrograde": false
+      },
+      "events": [
+        {
+          "at": "2026-12-01T04:35Z",
+          "kind": "station",
+          "direction": "direct",
+          "lon": 3.2937,
+          "sign": "aries",
+          "degree": 3.2937
+        }
+      ],
+      "next": {
+        "at": "2027-03-08T21:55Z",
+        "kind": "sign",
+        "from": "aries",
+        "to": "taurus",
+        "retrograde": false
+      }
+    },
+    {
+      "body": "Juno",
+      "start": {
+        "lon": 311.2775,
+        "sign": "aquarius",
+        "degree": 11.2775,
+        "retrograde": false
+      },
+      "end": {
+        "lon": 323.7249,
+        "sign": "aquarius",
+        "degree": 23.7249,
+        "retrograde": false
+      },
+      "events": [],
+      "next": {
+        "at": "2027-01-15T00:02Z",
+        "kind": "sign",
+        "from": "aquarius",
+        "to": "pisces",
+        "retrograde": false
+      }
+    },
+    {
+      "body": "Vesta",
+      "start": {
+        "lon": 12.7019,
+        "sign": "aries",
+        "degree": 12.7019,
+        "retrograde": false
+      },
+      "end": {
+        "lon": 16.4081,
+        "sign": "aries",
+        "degree": 16.4081,
+        "retrograde": false
+      },
+      "events": [],
+      "next": {
+        "at": "2027-02-16T07:51Z",
+        "kind": "sign",
+        "from": "aries",
+        "to": "taurus",
+        "retrograde": false
+      }
+    },
+    {
+      "body": "Black Moon Lilith",
+      "start": {
+        "lon": 278.623,
+        "sign": "capricorn",
+        "degree": 8.623,
+        "retrograde": false
+      },
+      "end": {
+        "lon": 282.0758,
+        "sign": "capricorn",
+        "degree": 12.0758,
+        "retrograde": false
+      },
+      "events": [],
+      "next": {
+        "at": "2027-06-11T10:06Z",
+        "kind": "sign",
+        "from": "capricorn",
+        "to": "aquarius",
+        "retrograde": false
+      }
+    },
+    {
+      "body": "True Black Moon Lilith",
+      "start": {
+        "lon": 251.8187,
+        "sign": "sagittarius",
+        "degree": 11.8187,
+        "retrograde": true
+      },
+      "end": {
+        "lon": 264.2222,
+        "sign": "sagittarius",
+        "degree": 24.2222,
+        "retrograde": false
+      },
+      "events": [
+        {
+          "at": "2026-12-01T05:16Z",
+          "kind": "station",
+          "direction": "direct",
+          "lon": 251.7846,
+          "sign": "sagittarius",
+          "degree": 11.7846
+        },
+        {
+          "at": "2026-12-07T00:57Z",
+          "kind": "sign",
+          "from": "sagittarius",
+          "to": "capricorn",
+          "retrograde": false
+        },
+        {
+          "at": "2026-12-16T17:08Z",
+          "kind": "station",
+          "direction": "retrograde",
+          "lon": 292.0155,
+          "sign": "capricorn",
+          "degree": 22.0155
+        },
+        {
+          "at": "2026-12-27T09:47Z",
+          "kind": "sign",
+          "from": "capricorn",
+          "to": "sagittarius",
+          "retrograde": true
+        },
+        {
+          "at": "2026-12-31T01:44Z",
+          "kind": "station",
+          "direction": "direct",
+          "lon": 263.7499,
+          "sign": "sagittarius",
+          "degree": 23.7499
+        }
+      ],
+      "next": {
+        "at": "2027-01-03T18:27Z",
+        "kind": "sign",
+        "from": "sagittarius",
+        "to": "capricorn",
+        "retrograde": false
+      }
+    }
+  ],
+  "lilith": {
+    "days": [
+      {
+        "date": "2026-12-01",
+        "true": 251.8187,
+        "mean": 278.623
+      },
+      {
+        "date": "2026-12-02",
+        "true": 252.2204,
+        "mean": 278.7345
+      },
+      {
+        "date": "2026-12-03",
+        "true": 254.0359,
+        "mean": 278.8459
+      },
+      {
+        "date": "2026-12-04",
+        "true": 257.0793,
+        "mean": 278.9573
+      },
+      {
+        "date": "2026-12-05",
+        "true": 261.0085,
+        "mean": 279.0687
+      },
+      {
+        "date": "2026-12-06",
+        "true": 265.4034,
+        "mean": 279.1801
+      },
+      {
+        "date": "2026-12-07",
+        "true": 269.8293,
+        "mean": 279.2915
+      },
+      {
+        "date": "2026-12-08",
+        "true": 273.9162,
+        "mean": 279.4029
+      },
+      {
+        "date": "2026-12-09",
+        "true": 277.449,
+        "mean": 279.5143
+      },
+      {
+        "date": "2026-12-10",
+        "true": 280.4154,
+        "mean": 279.6258
+      },
+      {
+        "date": "2026-12-11",
+        "true": 282.956,
+        "mean": 279.7372
+      },
+      {
+        "date": "2026-12-12",
+        "true": 285.2402,
+        "mean": 279.8486
+      },
+      {
+        "date": "2026-12-13",
+        "true": 287.3542,
+        "mean": 279.96
+      },
+      {
+        "date": "2026-12-14",
+        "true": 289.2591,
+        "mean": 280.0714
+      },
+      {
+        "date": "2026-12-15",
+        "true": 290.8077,
+        "mean": 280.1828
+      },
+      {
+        "date": "2026-12-16",
+        "true": 291.788,
+        "mean": 280.2942
+      },
+      {
+        "date": "2026-12-17",
+        "true": 291.9775,
+        "mean": 280.4055
+      },
+      {
+        "date": "2026-12-18",
+        "true": 291.2152,
+        "mean": 280.5169
+      },
+      {
+        "date": "2026-12-19",
+        "true": 289.4943,
+        "mean": 280.6282
+      },
+      {
+        "date": "2026-12-20",
+        "true": 287.036,
+        "mean": 280.7396
+      },
+      {
+        "date": "2026-12-21",
+        "true": 284.2598,
+        "mean": 280.8509
+      },
+      {
+        "date": "2026-12-22",
+        "true": 281.6086,
+        "mean": 280.9623
+      },
+      {
+        "date": "2026-12-23",
+        "true": 279.3313,
+        "mean": 281.0737
+      },
+      {
+        "date": "2026-12-24",
+        "true": 277.3892,
+        "mean": 281.1851
+      },
+      {
+        "date": "2026-12-25",
+        "true": 275.5308,
+        "mean": 281.2965
+      },
+      {
+        "date": "2026-12-26",
+        "true": 273.4656,
+        "mean": 281.4079
+      },
+      {
+        "date": "2026-12-27",
+        "true": 271.0572,
+        "mean": 281.5192
+      },
+      {
+        "date": "2026-12-28",
+        "true": 268.4553,
+        "mean": 281.6306
+      },
+      {
+        "date": "2026-12-29",
+        "true": 266.0739,
+        "mean": 281.7419
+      },
+      {
+        "date": "2026-12-30",
+        "true": 264.3969,
+        "mean": 281.8532
+      },
+      {
+        "date": "2026-12-31",
+        "true": 263.7528,
+        "mean": 281.9645
+      },
+      {
+        "date": "2027-01-01",
+        "true": 264.2222,
+        "mean": 282.0758
+      }
+    ],
+    "meetings": [
+      "2026-12-09T16:55Z",
+      "2026-12-22T06:06Z"
+    ],
+    "widestGapDegrees": 26.8
+  }
+}

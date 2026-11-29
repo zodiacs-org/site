@@ -85,5 +85,6 @@ const jsonLd = [
   .almanac-article__hero h1 { margin: 14px 0; font-size: clamp(2.45rem, 1.7rem + 4vw, 4.6rem); line-height: 1.01; }
   .almanac-article__hero p { margin: 0; color: var(--muted); font-size: var(--text-lg); line-height: 1.6; text-wrap: pretty; }
   .almanac-article__hero time { display: block; margin-top: 18px; color: var(--faint); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; }
-  .almanac-article__body { max-width: 68ch; }
+  /* min-width: a wide table scrolls inside the article instead of widening the page. */
+  .almanac-article__body { max-width: 68ch; min-width: 0; }
 </style>
