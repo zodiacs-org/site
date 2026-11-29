@@ -10,4 +10,4 @@ const now = publicationClock(daily.date, realNow);
 const age = assertEditionAge(daily.date, now, maxAge);
 console.log(now === realNow
   ? `verify-daily-freshness: PASS — ${daily.date} is ${age} UTC day(s) old`
-  : `verify-daily-freshness: PASS — ${daily.date} is pre-staged on its publication branch and is held until its date begins`);
+  : `verify-daily-freshness: PASS: ${daily.date} is pre-staged on its publication branch and is held until its date begins`);

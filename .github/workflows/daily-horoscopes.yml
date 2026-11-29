@@ -77,11 +77,14 @@ jobs:
           if [ "$EDITION" = "tomorrow" ]; then
             # Pre-staging is for the evening before only. A rerun after
             # midnight would otherwise stage an edition a whole day early.
-            if [ "$(date -u +%H)" -lt 22 ]; then
+            # One reading of the clock decides both the hour and the date, so
+            # a run that crosses midnight cannot aim at the day after tomorrow.
+            NOW_EPOCH=$(date -u +%s)
+            if [ "$(date -u -d "@$NOW_EPOCH" +%H)" -lt 22 ]; then
               echo "::error title=Too early to pre-stage::Tomorrow's edition may be built from 22:00 UTC. Run with edition \"today\" instead." >&2
               exit 1
             fi
-            TARGET_DATE=$(date -u -d tomorrow +%F)
+            TARGET_DATE=$(date -u -d "@$((NOW_EPOCH + 86400))" +%F)
             echo "PUBLISH_NOT_BEFORE=${TARGET_DATE}T00:00:00Z" >> "$GITHUB_ENV"
           else
             TARGET_DATE=$(date -u +%F)

@@ -182,7 +182,7 @@ describe('daily publication operations', () => {
 
     expect(publisher).toContain('set -euo pipefail');
     expect(publisher).toContain('advanced after verification; rerun the complete workflow');
-    expect(publisher).toContain('gh pr create --base "$base" --head "$branch"');
+    expect(publisher).toContain('gh pr create ${create_flags[@]+"${create_flags[@]}"} --base "$base" --head "$branch"');
     expect(publisher).toContain('gh pr merge "$pr_url" --squash');
     // A token-made merge triggers no push workflow, so the publisher asks for
     // Site Check on the merged head itself (workflow_dispatch is the exception).
@@ -262,8 +262,12 @@ describe('daily publication operations', () => {
     );
     // Only in the last two hours of the day, so a rerun after midnight cannot
     // stage an edition a whole day early.
-    expect(resolveStep).toContain('if [ "$(date -u +%H)" -lt 22 ]; then');
-    expect(resolveStep).toContain('TARGET_DATE=$(date -u -d tomorrow +%F)');
+    expect(resolveStep).toContain('NOW_EPOCH=$(date -u +%s)');
+    expect(resolveStep).toContain('if [ "$(date -u -d "@$NOW_EPOCH" +%H)" -lt 22 ]; then');
+    // One reading of the clock decides the hour and the date.
+    expect(resolveStep).toContain('TARGET_DATE=$(date -u -d "@$((NOW_EPOCH + 86400))" +%F)');
+    expect(resolveStep.match(/date -u \+%s/gu)).toHaveLength(1);
+    expect(resolveStep).not.toContain('-d tomorrow');
     expect(resolveStep).toContain('echo "PUBLISH_NOT_BEFORE=${TARGET_DATE}T00:00:00Z" >> "$GITHUB_ENV"');
     for (const line of resolveStep.split('\n').filter((l) => /^\s*(if \[|TARGET_DATE=|echo )/u.test(l))) {
       expect(line).not.toContain('${{');
@@ -280,40 +284,103 @@ describe('daily publication operations', () => {
     expect(commitStep.slice(held, commitStep.indexOf('elif ! git push origin'))).not.toContain('git push');
     expect(workflow).toContain("if: env.PUBLISH_NOT_BEFORE == ''");
 
-    // The publisher runs the checks at once and holds only the merge, then
-    // reads the base again, and hands the same hold to Site Publish.
+    // The publisher refuses a distant hold before it pushes anything, opens a
+    // held publication as a draft that says so, runs the checks at once, reads
+    // the base, holds, reads the base again, and only then marks it ready and
+    // merges. The same hold goes to Site Publish with the hand-off.
     expect(publisher).toContain('^[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00Z$');
-    const checked = publisher.indexOf('all required checks passed');
-    const hold = publisher.indexOf('\n  hold_until_not_before\n', checked);
-    const baseReread = publisher.indexOf('The base moved while the checks ran');
-    expect(hold).toBeGreaterThan(checked);
-    expect(hold).toBeLessThan(baseReread);
-    expect(publisher.lastIndexOf('\nhold_until_not_before\n')).toBeLessThan(publisher.indexOf('gh pr merge "$pr_url" --squash'));
-    expect(publisher.lastIndexOf('\nhold_until_not_before\n')).toBeGreaterThan(baseReread);
+    expect(publisher).toContain('if [ "$left" -gt 10800 ]; then');
+    const order = (...needles) => {
+      let from = 0;
+      for (const needle of needles) {
+        const at = publisher.indexOf(needle, from);
+        expect(at, `${needle} is missing or out of order`).toBeGreaterThan(-1);
+        from = at + needle.length - 1;
+      }
+    };
+    order(
+      '\nrefuse_distant_hold\n',
+      'git push origin "HEAD:refs/heads/$branch"',
+      'create_flags=(--draft)',
+      'Do not merge before $not_before.',
+      'gh pr create ${create_flags[@]+"${create_flags[@]}"} --base "$base"',
+      'all required checks passed',
+      '\n  refuse_moved_base\n',
+      '\n  hold_until_not_before\n',
+      '\n  refuse_moved_base\n',
+      '\nhold_until_not_before\n',
+      'gh pr ready "$pr_url"',
+      'gh pr merge "$pr_url" --squash --match-head-commit "$head_sha"',
+    );
     expect(publisher).toContain('-f "not_before=$not_before"');
-    expect(publisher).toContain('if [ $((target - now)) -gt 10800 ]; then');
     expect(sitePublish).toContain('PUBLISH_NOT_BEFORE: ${{ inputs.not_before }}');
     expect(sitePublish).toContain('[ -z "$NOT_BEFORE" ] || [[ "$NOT_BEFORE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00Z$ ]]');
   });
 
-  it('holds a merge until the instant it is given, and refuses a malformed or distant one', () => {
-    const run = (notBefore) => spawnSync('bash', ['-c', `
+  it('holds a merge until the instant it is given, and never fails open', () => {
+    // The hold's own code, run under a clock the test controls: each reading
+    // moves it on twenty seconds, and sleeping costs nothing.
+    const run = (notBefore, { secondsBefore = null, brokenClock = false } = {}) => spawnSync('bash', ['-c', `
       set -euo pipefail
-      eval "$(sed -n '/^not_before=/,/^}$/p' scripts/publish-through-pr.sh)"
+      clock=$(mktemp)
+      trap 'rm -f "$clock"' EXIT
+      real_date=$(command -v date)
+      if [ -n "\${SECONDS_BEFORE:-}" ]; then
+        echo $(( $("$real_date" -u -d "$PUBLISH_NOT_BEFORE" +%s) - SECONDS_BEFORE )) >"$clock"
+        date() {
+          if [ "\${2:-}" = "-d" ]; then "$real_date" "$@"; return; fi
+          if [ "\${BROKEN_CLOCK:-}" = "1" ] && [ -e "$clock.read" ]; then return 1; fi
+          local now; now=$(cat "$clock"); echo $(( now + 20 )) >"$clock"; : >"$clock.read"; echo "$now"
+        }
+        sleep() { :; }
+      fi
+      eval "$(sed -n '/^not_before=/,/^refuse_distant_hold$/p' scripts/publish-through-pr.sh)"
       hold_until_not_before
-      date -u +%s
-    `], { cwd: root, encoding: 'utf8', env: { ...process.env, PUBLISH_NOT_BEFORE: notBefore } });
+      echo "merged-after:$(cat "$clock" 2>/dev/null || true)"
+      rm -f "$clock.read"
+    `], {
+      cwd: root,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PUBLISH_NOT_BEFORE: notBefore,
+        SECONDS_BEFORE: secondsBefore === null ? '' : String(secondsBefore),
+        BROKEN_CLOCK: brokenClock ? '1' : '',
+      },
+    });
+    const instant = '2026-01-02T00:00:00Z';
+    const target = Date.parse(instant) / 1000;
 
+    // No hold, and a hold already past, return at once.
     expect(run('').status).toBe(0);
     const past = run('2026-01-01T00:00:00Z');
     expect(past.status).toBe(0);
     expect(past.stdout).not.toContain('holding the merge');
-    const malformed = run('2026-01-01T12:30:00Z');
-    expect(malformed.status).toBe(1);
-    expect(malformed.stderr).toContain('must be the first instant of a UTC day');
-    const distant = run(`${new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10)}T00:00:00Z`);
+
+    // A hold that has to wait does wait, and returns only once the instant has begun.
+    const waited = run(instant, { secondsBefore: 600 });
+    expect(waited.status, waited.stderr).toBe(0);
+    expect(waited.stdout).toContain(`holding the merge until ${instant}`);
+    expect(Number(/merged-after:(\d+)/u.exec(waited.stdout)[1])).toBeGreaterThanOrEqual(target);
+
+    // Exactly three hours holds; a second more is refused before anything else.
+    expect(run(instant, { secondsBefore: 10800 }).status).toBe(0);
+    const distant = run(instant, { secondsBefore: 10801 });
     expect(distant.status).toBe(1);
     expect(distant.stderr).toContain('more than three hours away');
+
+    // A clock that stops answering mid-hold stops the publication.
+    const broken = run(instant, { secondsBefore: 600, brokenClock: true });
+    expect(broken.status).toBe(1);
+    expect(broken.stderr).toContain('could not be');
+    expect(broken.stdout).not.toContain('merged-after');
+
+    // Anything but the first instant of a real UTC day is refused.
+    for (const malformed of ['2026-01-01T12:30:00Z', '2026-02-30T00:00:00Z', '2026-01-02T00:00:00Z\n', '2026-01-02T00:00:00Z; true']) {
+      const refused = run(malformed);
+      expect(refused.status, malformed).toBe(1);
+      expect(refused.stdout, malformed).not.toContain('merged-after');
+    }
   });
 
   it('keeps every publishing shell script parseable by bash', () => {

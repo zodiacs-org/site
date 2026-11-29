@@ -46,29 +46,74 @@ delete_branch() {
   gh api -X DELETE "repos/{owner}/{repo}/git/refs/heads/$branch" >/dev/null 2>&1 || true
 }
 
+# Closes the pull request unmerged when the base is no longer the revision the
+# package was verified against.
+refuse_moved_base() {
+  git fetch origin "$base"
+  if [ "$(git rev-parse "origin/$base")" != "$verified" ]; then
+    gh pr close "$pr_url" --comment "Not merged: $base moved while the required checks ran, so this package no longer sits on the base it was verified against. Run the publishing workflow again." >/dev/null 2>&1 || true
+    delete_branch
+    echo "::error title=The base moved while the checks ran::$base advanced after verification, so $pr_url was closed unmerged; run the complete workflow again." >&2
+    exit 1
+  fi
+}
+
 not_before="${PUBLISH_NOT_BEFORE:-}"
 if [ -n "$not_before" ] && ! [[ "$not_before" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00Z$ ]]; then
   echo "publish-through-pr: PUBLISH_NOT_BEFORE must be the first instant of a UTC day (YYYY-MM-DDT00:00:00Z), received \"$not_before\"" >&2
   exit 1
 fi
 
-# Wait until PUBLISH_NOT_BEFORE. Refuses a hold longer than three hours: a
-# pre-staged edition is built in the last two hours of the day before.
-hold_until_not_before() {
+# Seconds until PUBLISH_NOT_BEFORE, 0 when there is no hold or it has passed.
+# A clock that cannot be read stops the publication: the hold never fails open.
+seconds_until_not_before() {
   local target now
-  if [ -z "$not_before" ]; then return 0; fi
-  target=$(date -u -d "$not_before" +%s)
-  now=$(date -u +%s)
-  if [ "$now" -ge "$target" ]; then return 0; fi
-  if [ $((target - now)) -gt 10800 ]; then
+  if [ -z "$not_before" ]; then echo 0; return 0; fi
+  target=$(date -u -d "$not_before" +%s) || return 1
+  now=$(date -u +%s) || return 1
+  [[ "$target" =~ ^[0-9]+$ && "$now" =~ ^[0-9]+$ ]] || return 1
+  echo $(( target > now ? target - now : 0 ))
+}
+
+# Refuses a hold longer than three hours: a pre-staged edition is built in the
+# last two hours of the day before. Checked before anything is pushed and
+# again at the hold.
+refuse_distant_hold() {
+  local left
+  if ! left=$(seconds_until_not_before); then
+    echo "::error title=The clock could not be read::This publication is held until $not_before and the time could not be read; nothing was merged." >&2
+    exit 1
+  fi
+  if [ "$left" -gt 10800 ]; then
     echo "::error title=The hold is too long::This publication may not land before $not_before, more than three hours away; nothing was merged." >&2
     exit 1
   fi
-  echo "publish-through-pr: holding the merge until $not_before ($((target - now)) seconds)"
-  while [ "$(date -u +%s)" -lt "$target" ]; do
-    sleep $(( target - $(date -u +%s) > 30 ? 30 : 1 ))
-  done
 }
+
+# Wait until PUBLISH_NOT_BEFORE, then confirm the instant has really passed.
+hold_until_not_before() {
+  local left
+  if [ -z "$not_before" ]; then return 0; fi
+  refuse_distant_hold
+  left=$(seconds_until_not_before) || exit 1
+  if [ "$left" -gt 0 ]; then
+    echo "publish-through-pr: holding the merge until $not_before ($left seconds)"
+  fi
+  while :; do
+    left=$(seconds_until_not_before) || {
+      echo "::error title=The clock could not be read::The hold until $not_before could not be timed; nothing was merged." >&2
+      exit 1
+    }
+    if [ "$left" -eq 0 ]; then break; fi
+    sleep $(( left > 30 ? 30 : 1 ))
+  done
+  left=$(seconds_until_not_before) || exit 1
+  if [ "$left" -ne 0 ]; then
+    echo "::error title=The hold ended early::$not_before has not begun; nothing was merged." >&2
+    exit 1
+  fi
+}
+refuse_distant_hold
 
 # The artifacts on HEAD were verified against one exact base revision.
 # Never land them on a revision the verifiers did not exercise.
@@ -190,7 +235,17 @@ if [ "${PUBLISH_HANDOFF:-1}" = "1" ]; then
 fi
 fi
 
-if ! pr_url=$(gh pr create --base "$base" --head "$branch" --title "$title" --body "$body" 2>"$tmp/publish-pr-create.err"); then
+# A held publication is opened as a draft, which GitHub will not merge, and
+# says so: until the hold ends its checks can all be green on an edition whose
+# date has not begun. It is marked ready only after the hold.
+create_flags=()
+if [ -n "$not_before" ]; then
+  create_flags=(--draft)
+  body="Do not merge before $not_before. This edition is pre-staged: its checks run now, and the publishing workflow marks it ready and merges it when its date begins.
+
+$body"
+fi
+if ! pr_url=$(gh pr create ${create_flags[@]+"${create_flags[@]}"} --base "$base" --head "$branch" --title "$title" --body "$body" 2>"$tmp/publish-pr-create.err"); then
   cat "$tmp/publish-pr-create.err" >&2
   if grep -qi "not permitted to create or approve pull requests" "$tmp/publish-pr-create.err"; then
     echo "::error title=The workflow token may not open pull requests::Enable Settings → Actions → General → Workflow permissions → \"Allow GitHub Actions to create and approve pull requests\" (or add a bypass actor for the pull-request rule on $base)." >&2
@@ -266,24 +321,27 @@ if [ "${#required[@]}" -gt 0 ]; then
   done
   echo "publish-through-pr: all required checks passed on $head_sha"
 
-  # A pre-staged edition waits here, checks done, until its date begins. The
-  # base is read again after the hold, so nothing lands on a base that moved.
-  hold_until_not_before
-
   # The wait took about an hour. The artifacts were verified against one exact
   # base revision, so never squash them onto a base that moved meanwhile.
-  git fetch origin "$base"
-  if [ "$(git rev-parse "origin/$base")" != "$verified" ]; then
-    gh pr close "$pr_url" --comment "Not merged: $base moved while the required checks ran, so this package no longer sits on the base it was verified against. Run the publishing workflow again." >/dev/null 2>&1 || true
-    delete_branch
-    echo "::error title=The base moved while the checks ran::$base advanced after verification, so $pr_url was closed unmerged; run the complete workflow again." >&2
-    exit 1
-  fi
+  refuse_moved_base
+
+  # A pre-staged edition waits here, checks done, until its date begins. The
+  # base was read just above so a run that can no longer land stops now, and
+  # it is read again after the hold so nothing lands on a base that moved.
+  hold_until_not_before
+  refuse_moved_base
 fi
 
 # With required checks the hold has already passed (this returns at once); a
 # base that requires none must still not receive a pre-staged edition early.
 hold_until_not_before
+if [ -n "$not_before" ]; then
+  if ! gh pr ready "$pr_url" 2>"$tmp/publish-pr-ready.err"; then
+    cat "$tmp/publish-pr-ready.err" >&2
+    echo "::error title=The held publication could not be marked ready::$pr_url stays a draft for a person; its date has begun and its checks passed." >&2
+    exit 1
+  fi
+fi
 
 # GitHub computes mergeability asynchronously after creation; a brand-new
 # pull request with no required checks settles within seconds.
