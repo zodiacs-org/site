@@ -38,6 +38,9 @@ interface EclipseEntry {
   totalMinutes?: number;
 }
 
+// The table's words for a penumbral eclipse no one will see; the map's caption prints the same.
+const INVISIBLE_PENUMBRAL_DETAIL = 'penumbral, so slight that no eye or camera will see it';
+
 const eclipses = (eclipseData.eclipses as EclipseEntry[]).map((e) => {
   const at = new Date(e.peak);
   const publicationId = `eclipse-${e.peak.slice(0, 10)}`;
@@ -56,7 +59,7 @@ const eclipses = (eclipseData.eclipses as EclipseEntry[]).map((e) => {
       : e.kind === 'partial'
         ? `${pct}% of the Moon in shadow at maximum`
         : isInvisiblePenumbral(e.peak, e.kind)
-          ? 'penumbral, so slight that no eye or camera will see it'
+          ? INVISIBLE_PENUMBRAL_DETAIL
           : 'penumbral, a subtle shading, easy to miss';
   }
   return {
@@ -117,7 +120,9 @@ const mapLabels: MapLabels = {
   pathAnnular: 'Path of annularity',
   greatest: 'Greatest eclipse',
   overhead: 'Moon overhead at maximum',
-  source: 'Dots: towns of 15,000 people or more (GeoNames). Visibility: Astronomy Engine.',
+  // The land dots' sentence is the /astrocartography/ map's own, for the same dots (src/islands/AstrocartographyMap.tsx).
+  source: 'Land dots mark towns and cities of 15,000 people or more (GeoNames). Visibility: Astronomy Engine.',
+  invisible: INVISIBLE_PENUMBRAL_DETAIL,
   words: {
     all: 'all of',
     most: 'most of',

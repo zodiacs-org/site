@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  MAP_H, MAP_W, STORY_MARK_TOP, SWEEP_STEPS, cellRunsPath, centralPathData, continents, eclipseVisibility, landDotsPath,
-  namesRegion, regionPhrase, storyTimes, sweepFlags, visibleFlags, type RegionWords,
+  MAP_H, MAP_W, STORY_MARK_TOP, SWEEP_STEPS, captionWhere, cellRunsPath, centralPathData, continents, eclipseVisibility,
+  faintFlags, landDotsPath, layerShapes, namesRegion, regionPhrase, seenByNoOne, storyTimes, sweepFlags, visibleFlags,
+  type RegionWords,
 } from './eclipse-visibility';
+import { isInvisiblePenumbral } from './nasa-lunar-eclipses';
 import land from '../data/astrocartography-land.json';
 import eclipseData from '../data/eclipses.json';
 
@@ -12,6 +14,9 @@ const WORDS: RegionWords = {
   continents: Object.fromEntries(continents.map((c) => [c, c])) as RegionWords['continents'],
 };
 const byId = (id: string) => eclipseVisibility.find((e) => e.id === id)!;
+// The page's table words for a penumbral eclipse no one will see (src/pages/eclipses/index.astro).
+const INVISIBLE = 'penumbral, so slight that no eye or camera will see it';
+const LABELS = { visibleFrom: 'Visible from', invisible: INVISIBLE, words: WORDS };
 
 /** The land cells a clip path made of whole-cell bands holds, by testing each cell's centre. */
 function cellsInside(d: string): boolean[] {
@@ -66,20 +71,95 @@ describe('eclipse visibility map', () => {
     }
   });
 
-  it('names the continents from the counts, never more than the data holds', () => {
-    expect(regionPhrase(byId('eclipse-2026-08-12-solar'), WORDS)).toBe('most of Europe, parts of North America and Africa');
-    expect(regionPhrase(byId('eclipse-2026-03-03-lunar'), WORDS)).toBe('all of North America and Oceania, most of Asia and South America');
+  it('names the continents from the counts that pass the floor, never more than the data holds', () => {
+    expect(regionPhrase(byId('eclipse-2026-08-12-solar'), WORDS)).toBe('most of Europe, parts of Africa and North America');
+    expect(regionPhrase(byId('eclipse-2026-03-03-lunar'), WORDS)).toBe('all of Oceania, most of North America and Asia, parts of South America');
+    // Only the two small partial eclipses at the tip of South America cover a tenth of the Sun nowhere on land.
+    const fallback = eclipseVisibility.filter((e) => !e.regions.some(([name, , total, named]) => namesRegion([name, named, total])));
+    expect(fallback.map((e) => e.id)).toEqual(['eclipse-2029-07-11-solar', 'eclipse-2029-12-05-solar']);
     for (const e of eclipseVisibility) {
       const phrase = regionPhrase(e, WORDS);
       expect(phrase.length, e.id).toBeGreaterThan(0);
-      for (const [name, visible, total] of e.regions) {
+      const onFloor = !fallback.includes(e);
+      for (const [name, visible, total, named] of e.regions) {
+        expect(named, `${e.id} ${name}`).toBeLessThanOrEqual(visible);
         if (visible === 0) expect(phrase, e.id).not.toContain(name);
-        // Every continent that passes is named, and in this data no eclipse needs the fallback.
-        expect(phrase.includes(name), `${e.id} ${name}`).toBe(namesRegion([name, visible, total]));
+        const count = onFloor ? named : visible;
+        // Every continent that passes is named, and no other.
+        expect(phrase.includes(name), `${e.id} ${name}`).toBe(namesRegion([name, count, total]));
         const all = phrase.startsWith('all of ') ? phrase.split(/, (?:most|parts) of /)[0] : '';
-        expect(all.includes(name), `${e.id} ${name}`).toBe(visible === total && total > 0);
+        expect(all.includes(name), `${e.id} ${name}`).toBe(count === total && total > 0);
       }
     }
+  });
+
+  it('counts a solar cell for the sentence only where a tenth of the Sun is covered', () => {
+    // 12 June 2029: NASA gives the Arctic, Scandinavia, Alaska, northern Asia and northern Canada. Most of Europe
+    // sees a bite of one or two per cent at most (Moscow, Kyiv), so Europe is "parts of", not "most of".
+    const jun2029 = byId('eclipse-2029-06-12-solar');
+    const europe = jun2029.regions.find(([name]) => name === 'Europe')!;
+    expect(europe[1] * 2).toBeGreaterThanOrEqual(europe[2]);
+    expect(europe[3] * 2).toBeLessThan(europe[2]);
+    expect(regionPhrase(jun2029, WORDS)).toBe('parts of Europe and North America');
+    // 17 February 2026: the Moon covers under 4 per cent of the Sun at the tip of South America.
+    expect(regionPhrase(byId('eclipse-2026-02-17-solar'), WORDS)).toBe('parts of Africa');
+  });
+
+  it("counts a lunar cell for the sentence only where the Moon is up for a quarter of the phase", () => {
+    // 3 March 2026: every North American cell sees the Moon at some sample, not every one for a quarter of it.
+    const mar2026 = byId('eclipse-2026-03-03-lunar');
+    const na = mar2026.regions.find(([name]) => name === 'North America')!;
+    expect(na[1]).toBe(na[2]);
+    expect(na[3]).toBeLessThan(na[2]);
+    expect(regionPhrase(mar2026, WORDS)).not.toContain('all of North America');
+  });
+
+  it('draws the faint dots as a subset of the lit ones, and exactly those the floor leaves out', () => {
+    for (const e of eclipseVisibility) {
+      const visible = visibleFlags(e);
+      const faint = faintFlags(e);
+      faint.forEach((on, i) => { if (on) expect(visible[i], `${e.id} cell ${i}`).toBe(true); });
+      const lit = visible.filter(Boolean).length - faint.filter(Boolean).length;
+      expect(lit, e.id).toBeGreaterThanOrEqual(e.regions.reduce((n, r) => n + r[3], 0));
+      const veil = layerShapes(e, false).veil;
+      if (veil !== null) expect(cellsInside(veil), e.id).toEqual(seenByNoOne(e) ? [] : faint);
+    }
+  });
+
+  it('lights nothing and says no "Visible from" for any eclipse the table calls invisible', () => {
+    const tableInvisible = new Set(
+      eclipseData.eclipses.filter((e) => e.type === 'lunar' && isInvisiblePenumbral(e.peak, e.kind)).map((e) => `eclipse-${e.peak.slice(0, 10)}-${e.type}`),
+    );
+    expect([...tableInvisible]).toEqual(['eclipse-2027-07-18-lunar']);
+    const source = readFileSync(new URL('../pages/eclipses/index.astro', import.meta.url), 'utf8');
+    expect(source).toContain(`const INVISIBLE_PENUMBRAL_DETAIL = '${INVISIBLE}';`);
+    expect(source).toMatch(/isInvisiblePenumbral\(e\.peak, e\.kind\)\s*\? INVISIBLE_PENUMBRAL_DETAIL/);
+    expect(source).toContain('invisible: INVISIBLE_PENUMBRAL_DETAIL,');
+    for (const e of eclipseVisibility) {
+      const invisible = tableInvisible.has(e.id);
+      expect(seenByNoOne(e), e.id).toBe(invisible);
+      const where = captionWhere(e, LABELS);
+      for (const story of [false, true]) {
+        const shapes = layerShapes(e, story);
+        expect(shapes.lit, e.id).toBe(!invisible);
+        if (invisible) {
+          expect(shapes, e.id).toEqual({ lit: false, clip: null, steps: null, veil: null, paths: [], point: null });
+        } else {
+          expect(story ? shapes.steps : shapes.clip, e.id).not.toBeNull();
+        }
+      }
+      if (invisible) {
+        expect(where, e.id).toBe('Penumbral, so slight that no eye or camera will see it.');
+        expect(where).not.toMatch(/visible/i);
+      } else {
+        expect(where, e.id).toBe(`Visible from ${regionPhrase(e, WORDS)}.`);
+      }
+    }
+    // The component draws only what layerShapes gives, and the key only for a lit eclipse.
+    const map = readFileSync(new URL('../components/sky/EclipseVisibilityMap.astro', import.meta.url), 'utf8');
+    expect(map).toContain('layerShapes(data, isDefault)');
+    expect(map).toContain('{item.lit && (');
+    expect(map).not.toMatch(/centralPathData|sweepFlags|visibleFlags|regionPhrase/);
   });
 
   it('names a continent only for a handful of cells and a share of its land, never for a stray cell', () => {
@@ -87,7 +167,7 @@ describe('eclipse visibility map', () => {
     const feb2027 = byId('eclipse-2027-02-06-solar');
     expect(feb2027.regions.find(([name]) => name === 'Oceania')?.[1]).toBe(1);
     expect(feb2027.regions.find(([name]) => name === 'Europe')?.[1]).toBe(4);
-    expect(regionPhrase(feb2027, WORDS)).toBe('most of South America and Africa');
+    expect(regionPhrase(feb2027, WORDS)).toBe('most of South America, parts of Africa');
     // Europe (Iceland and Spain) stays named for the total eclipse of 12 August 2026; two Asia cells do not.
     expect(regionPhrase(byId('eclipse-2026-08-12-solar'), WORDS)).toContain('most of Europe');
     // Five cells and one per cent: the tip of South America on 5 December 2029, not five in Africa (0.9%).
@@ -96,11 +176,14 @@ describe('eclipse visibility map', () => {
     expect(namesRegion(['Asia', 5, 500])).toBe(true);
     expect(namesRegion(['Asia', 5, 501])).toBe(false);
     // When no continent passes, the one with the largest share is named, so the sentence is never empty.
-    const stray = { ...feb2027, regions: [['Europe', 2, 356], ['Oceania', 1, 91], ['Asia', 0, 863]] as [string, number, number][] };
+    const stray = { ...feb2027, regions: [['Europe', 2, 356, 0], ['Oceania', 1, 91, 0], ['Asia', 0, 863, 0]] as [string, number, number, number][] };
     expect(regionPhrase(stray, WORDS)).toBe('parts of Oceania');
+    // When no continent passes on the floor's counts, the rule runs on every cell that sees the eclipse.
+    const shallow = { ...feb2027, regions: [['Europe', 9, 356, 2], ['Oceania', 1, 91, 1], ['Asia', 0, 863, 0]] as [string, number, number, number][] };
+    expect(regionPhrase(shallow, WORDS)).toBe('parts of Europe');
   });
 
-  it('plays the single pass inside the runtime, every delay from the data, ending by 2.5 s', () => {
+  it('plays the single pass inside the runtime, every delay from the data, ending by 2.2 s', () => {
     for (const e of eclipseVisibility) {
       const t = storyTimes(e);
       expect(t.steps).toHaveLength(SWEEP_STEPS);
@@ -108,7 +191,9 @@ describe('eclipse visibility map', () => {
       const ends = [t.steps[SWEEP_STEPS - 1] + 500];
       if (t.path) { expect(t.path.t).toBeGreaterThanOrEqual(0); ends.push(t.path.t + t.path.d); }
       if (t.mark !== null) ends.push(t.mark + 400);
-      expect(Math.max(...ends), e.id).toBeLessThanOrEqual(2500);
+      // 2.2 s, as the component's header says: the greatest-eclipse ring at 1.8 s and its 400 ms fade; the 2.5 s
+      // every story ends by (docs/MOTION.md) leaves room.
+      expect(Math.max(...ends), e.id).toBeLessThanOrEqual(2200);
       expect(t.path !== null, e.id).toBe(e.type === 'solar' && e.kind !== 'partial');
     }
   });

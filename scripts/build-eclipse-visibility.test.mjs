@@ -11,9 +11,9 @@
 import './lib/deltat-install.mjs';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { MakeTime, SearchGlobalSolarEclipse } from 'astronomy-engine';
+import { MakeTime, Observer, SearchGlobalSolarEclipse, SearchLocalSolarEclipse } from 'astronomy-engine';
 import { describe, expect, it } from 'vitest';
-import { shadowAxisPoint } from './lib/eclipse-shadow.mjs';
+import { obscurationAt, shadowAxisPoint, visibleObscuration } from './lib/eclipse-shadow.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const data = JSON.parse(readFileSync(resolve(root, 'src/data/eclipse-visibility.json'), 'utf8'));
@@ -51,15 +51,18 @@ function kmToPath(place, path) {
   return best;
 }
 
-/** Whether the land cell holding a place sees the eclipse; throws when no land cell holds it. */
-function sees(eclipse, place) {
+/** Whether the land cell holding a place is set in one of an eclipse's bitmasks; throws when no land cell holds it. */
+function inMask(mask, place) {
   const row = Math.floor((place.lat + 90) / land.cellDegrees);
   const col = Math.floor((place.lon + 180) / land.cellDegrees);
   const index = land.cells.findIndex(([r, c]) => r === row && c === col);
   if (index < 0) throw new Error(`no land cell holds ${place.name}`);
-  const bytes = Buffer.from(eclipse.visible, 'base64');
+  const bytes = Buffer.from(mask, 'base64');
   return (bytes[index >> 3] & (0x80 >> (index & 7))) !== 0;
 }
+const sees = (eclipse, place) => inMask(eclipse.visible, place);
+/** Whether a place sees the eclipse and its cell counts for the caption's sentence (not faint). */
+const counts = (eclipse, place) => sees(eclipse, place) && !inMask(eclipse.faint, place);
 
 const P = (name, lat, lon) => ({ name, lat, lon });
 // Places well inside or well outside the regions NASA's decade tables give (quoted in the fixture).
@@ -108,6 +111,8 @@ describe('eclipse visibility data', () => {
       const count = [...bytes].reduce((n, b) => n + b.toString(2).split('1').length - 1, 0);
       expect(e.sweep).toMatch(new RegExp(`^[0-7]{${count}}$`));
       expect(e.regions.reduce((n, r) => n + r[1], 0)).toBeLessThanOrEqual(count);
+      expect(Buffer.from(e.faint, 'base64').length).toBe(bytes.length);
+      for (const [, visible, , named] of e.regions) expect(named).toBeLessThanOrEqual(visible);
     }
   });
 
@@ -150,6 +155,35 @@ describe('eclipse visibility data', () => {
       expect(e.phase).toBe('umbral');
       const length = (Date.parse(e.to) - Date.parse(e.from)) / 60000;
       expect(Math.abs(length - minutes), date).toBeLessThanOrEqual(Math.max(2, minutes * 0.05));
+    }
+  });
+
+  it("gives astronomy-engine's own obscuration at the local peak, and the most of the Sun covered while it is up", () => {
+    const e = byDate('2029-06-12', 'solar');
+    const start = MakeTime(new Date(Date.parse(e.peak) - 43200000));
+    for (const [lat, lon] of [[59.9, 10.75], [64.15, -21.94], [55.76, 37.62], [69.65, 18.96], [61.22, -149.9]]) {
+      const observer = new Observer(lat, lon, 0);
+      const local = SearchLocalSolarEclipse(start, observer);
+      expect(Math.abs(obscurationAt(local.peak.time, observer) - local.obscuration)).toBeLessThan(1e-4);
+      const up = visibleObscuration(local, observer);
+      expect(up).toBeLessThanOrEqual(local.obscuration + 1e-9);
+      if (local.peak.altitude > 0) expect(up).toBe(local.obscuration);
+    }
+  });
+
+  // NASA's decade table: "Arctic, Scandanavia, Alaska, n Asia, n Canada". The Moon covers a tenth of the Sun or
+  // more in Scandinavia and Iceland; Moscow and Kyiv see a bite of one or two per cent; western Europe sees none.
+  it('counts the 2029-06-12 eclipse for the sentence where NASA describes it, not for a bite of a few per cent', () => {
+    const e = byDate('2029-06-12', 'solar');
+    for (const place of [P('Oslo', 59.91, 10.75), P('Stockholm', 59.33, 18.07), P('Reykjavik', 64.15, -21.94), P('Tromso', 69.65, 18.96)]) {
+      expect(counts(e, place), place.name).toBe(true);
+    }
+    for (const place of [P('Moscow', 55.76, 37.62), P('Kyiv', 50.45, 30.52)]) {
+      expect(sees(e, place), place.name).toBe(true);
+      expect(counts(e, place), place.name).toBe(false);
+    }
+    for (const place of [P('London', 51.51, -0.13), P('Paris', 48.86, 2.35), P('Madrid', 40.42, -3.70), P('Rome', 41.90, 12.50)]) {
+      expect(sees(e, place), place.name).toBe(false);
     }
   });
 

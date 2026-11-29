@@ -170,7 +170,8 @@ image's frame back from the rendered SVG, and
 anatomy wheel and checks the child order, the counts and the radii its
 selectors and delays depend on.
 `src/lib/eclipse-visibility.test.ts` checks that the eclipse map's clip
-shapes hold exactly the dots the data marks, that its pass ends by 2.5 s and
+shapes hold exactly the dots the data marks, that its pass ends by 2.2 s
+(inside the 2.5 s above) and
 that its story CSS stays inside the rules above.
 
 ### The sitemap

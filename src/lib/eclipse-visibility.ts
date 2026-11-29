@@ -8,6 +8,7 @@
  */
 import land from '../data/astrocartography-land.json';
 import visibility from '../data/eclipse-visibility.json';
+import { isInvisiblePenumbral } from './nasa-lunar-eclipses';
 
 export const MAP_W = 720;
 export const MAP_H = 360;
@@ -24,8 +25,11 @@ export interface VisibilityEclipse {
   peak: string;
   phase: 'partial' | 'umbral' | 'penumbral';
   visible: string;
+  /** The visible cells under the sentence's floor (see regionPhrase), drawn dimmer. */
+  faint: string;
   sweep: string;
-  regions: [string, number, number][];
+  /** Per continent: [name, cells that see it, land cells, cells where it is worth naming]. */
+  regions: [string, number, number, number][];
   first?: string;
   last?: string;
   from?: string;
@@ -67,11 +71,29 @@ export function landDotsPath(): string {
   return d;
 }
 
-/** Which land cells see the eclipse, in the land file's order. */
-export function visibleFlags(eclipse: VisibilityEclipse): boolean[] {
-  const bytes = Uint8Array.from(atob(eclipse.visible), (c) => c.charCodeAt(0));
+function maskFlags(mask: string): boolean[] {
+  const bytes = Uint8Array.from(atob(mask), (c) => c.charCodeAt(0));
   return cells.map((_, i) => (bytes[i >> 3] & (0x80 >> (i & 7))) !== 0);
 }
+
+/** Which land cells see the eclipse, in the land file's order. */
+export const visibleFlags = (eclipse: VisibilityEclipse): boolean[] => maskFlags(eclipse.visible);
+
+/**
+ * Which visible cells fall under the sentence's floor, in the land file's
+ * order: less than a tenth of the Sun covered while it is up (solar), or the
+ * Moon up for less than a quarter of the phase (lunar). The map draws them dimmer.
+ */
+export const faintFlags = (eclipse: VisibilityEclipse): boolean[] => maskFlags(eclipse.faint);
+
+/**
+ * A penumbral lunar eclipse too slight for any eye or camera to see, by the
+ * rule the page's table uses (isInvisiblePenumbral, NASA's penumbral
+ * magnitude). The map lights nothing for it and the caption prints the
+ * table's words instead of where it is visible from.
+ */
+export const seenByNoOne = (eclipse: VisibilityEclipse): boolean =>
+  eclipse.type === 'lunar' && isInvisiblePenumbral(eclipse.peak, eclipse.kind);
 
 /** For each sweep step, which land cells light at that step (the visible cells, split by their digit). */
 export function sweepFlags(eclipse: VisibilityEclipse): boolean[][] {
@@ -135,6 +157,33 @@ export function centralPathData(eclipse: VisibilityEclipse): string[] {
     });
 }
 
+/** What the map draws for one eclipse: its lit dots, the veil over the faint ones, the central path and the ring. */
+export interface LayerShapes {
+  /** False for an eclipse no one will see (seenByNoOne): nothing lights, and the key claims nothing. */
+  lit: boolean;
+  /** Every lit dot in one clip shape, for a choice shown finished; null for the story's choice or when unlit. */
+  clip: string | null;
+  /** The story's choice: one clip shape per sweep step; null otherwise. */
+  steps: string[] | null;
+  /** The faint dots (faintFlags), under a veil; null when there are none or nothing lights. */
+  veil: string | null;
+  paths: string[];
+  point: { lat: number; lon: number; at: string } | null;
+}
+
+export function layerShapes(eclipse: VisibilityEclipse, story: boolean): LayerShapes {
+  if (seenByNoOne(eclipse)) return { lit: false, clip: null, steps: null, veil: null, paths: [], point: null };
+  const faint = faintFlags(eclipse);
+  return {
+    lit: true,
+    clip: story ? null : cellRunsPath(visibleFlags(eclipse)),
+    steps: story ? sweepFlags(eclipse).map((flags) => cellRunsPath(flags)) : null,
+    veil: faint.some(Boolean) ? cellRunsPath(faint) : null,
+    paths: centralPathData(eclipse),
+    point: (eclipse.type === 'solar' ? eclipse.greatest : eclipse.overhead) ?? null,
+  };
+}
+
 export interface RegionWords {
   all: string;
   most: string;
@@ -152,24 +201,31 @@ export const NAMED_MIN_CELLS = 5;
 export const NAMED_MIN_SHARE = 0.01;
 
 /** Whether a continent's count is enough to name it. The map still lights every visible cell. */
-export const namesRegion = ([, visible, total]: [string, number, number]) =>
-  visible >= NAMED_MIN_CELLS && visible >= NAMED_MIN_SHARE * total;
+export const namesRegion = ([, count, total]: [string, number, number]) =>
+  count >= NAMED_MIN_CELLS && count >= NAMED_MIN_SHARE * total;
 
 /**
  * The continents whose towns see the eclipse, in words: "all of" when every
- * land cell there sees it, "most of" for half or more, "parts of" for fewer.
- * Only continents that pass `namesRegion` are named; when none does, the one
- * with the largest share is, so the sentence always says where the eclipse
- * reaches land.
+ * land cell there counts, "most of" for half or more, "parts of" for fewer.
+ * A cell counts where the eclipse is worth naming (the generator's floor: a
+ * tenth of the Sun covered while it is up, or the Moon up for a quarter of the
+ * phase). Only continents that pass `namesRegion` on those counts are named.
+ * When none does (an eclipse that covers less than a tenth of the Sun
+ * anywhere on land), the same rule runs on every cell that sees it, and
+ * failing that the continent with the largest share is named, so the
+ * sentence always says where the eclipse reaches land.
  */
 export function regionPhrase(eclipse: VisibilityEclipse, words: RegionWords): string {
   const join = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${words.and} ${names[names.length - 1]}`);
   const groups: Record<'all' | 'most' | 'parts', string[]> = { all: [], most: [], parts: [] };
-  const seen = eclipse.regions
-    .filter(([, visible]) => visible > 0)
+  const rank = (rows: [string, number, number][]) => rows
+    .filter(([, count]) => count > 0)
     .sort((a, b) => b[1] / b[2] - a[1] / a[2] || continents.indexOf(a[0] as Continent) - continents.indexOf(b[0] as Continent));
-  const named = seen.filter(namesRegion);
-  const ranked = named.length ? named : seen.slice(0, 1);
+  const counted = rank(eclipse.regions.map(([name, , total, named]) => [name, named, total]));
+  const seen = rank(eclipse.regions.map(([name, visible, total]) => [name, visible, total]));
+  const ranked = counted.some(namesRegion)
+    ? counted.filter(namesRegion)
+    : seen.some(namesRegion) ? seen.filter(namesRegion) : seen.slice(0, 1);
   for (const [name, visible, total] of ranked) {
     const label = words.continents[name as Continent];
     if (visible === total) groups.all.push(label);
@@ -206,7 +262,18 @@ export interface MapLabels {
   greatest: string;
   overhead: string;
   source: string;
+  /** The table's words for a penumbral eclipse no one will see (seenByNoOne), printed in place of the sentence. */
+  invisible: string;
   words: RegionWords;
+}
+
+/**
+ * The caption's sentence under the title: where the eclipse is visible from,
+ * or, for one that no eye or camera will see, the table's own words for it.
+ */
+export function captionWhere(eclipse: VisibilityEclipse, labels: Pick<MapLabels, 'visibleFrom' | 'invisible' | 'words'>): string {
+  if (seenByNoOne(eclipse)) return `${labels.invisible[0].toUpperCase()}${labels.invisible.slice(1)}.`;
+  return `${labels.visibleFrom} ${regionPhrase(eclipse, labels.words)}.`;
 }
 
 /** The single pass, in ms: when each sweep step lights, when the central path draws, and the closing mark. */

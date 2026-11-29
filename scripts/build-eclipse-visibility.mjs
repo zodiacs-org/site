@@ -37,6 +37,14 @@
  * the cell's own maximum falls; for a lunar eclipse, how far the Moon stands
  * from overhead at maximum, highest first. The continent counts come from
  * the most populous town of each cell (public/data/cities/, GeoNames).
+ *
+ * The caption's sentence counts a cell only where the eclipse is worth
+ * naming, and the map draws the other visible cells dimmer (`faint`, a
+ * second bitmask): for a solar eclipse, at least a tenth of the Sun's disc
+ * covered while the Sun is up there (the peak's figure, or the figure at
+ * sunrise or sunset when the Sun is down at the peak); for a lunar eclipse,
+ * the Moon up for at least a quarter of the five-minute samples of the phase.
+ * Each continent's entry is [name, visible cells, land cells, cells that count].
  * No timestamp, so --check catches drift.
  */
 import './lib/deltat-install.mjs';
@@ -46,7 +54,7 @@ import {
   Body, Equator, EquatorFromVector, GeoMoon, GeoVector, Horizon, KM_PER_AU, MakeTime, Observer, RotateVector,
   Rotation_EQJ_EQD, SearchGlobalSolarEclipse, SearchLocalSolarEclipse, SearchLunarEclipse, SiderealTime,
 } from 'astronomy-engine';
-import { earthFixed, shadowAxisPoint } from './lib/eclipse-shadow.mjs';
+import { earthFixed, shadowAxisPoint, visibleObscuration } from './lib/eclipse-shadow.mjs';
 
 const root = new URL('../', import.meta.url);
 const outputIndex = process.argv.indexOf('--output');
@@ -193,13 +201,25 @@ function bitmask(flags) {
 
 const bucket = (value, lo, hi) => (hi > lo ? Math.min(7, Math.floor(((value - lo) / (hi - lo)) * 8)) : 0);
 
-function regionCounts(flags) {
+/** Per continent: the cells that see the eclipse, its land cells, and the cells that count for the sentence. */
+function regionCounts(flags, counted) {
   return CONTINENT_NAMES.map((name) => {
-    let visible = 0, total = 0;
-    cellContinent.forEach((c, i) => { if (c === name) { total += 1; if (flags[i]) visible += 1; } });
-    return [name, visible, total];
+    let visible = 0, total = 0, named = 0;
+    cellContinent.forEach((c, i) => {
+      if (c !== name) return;
+      total += 1;
+      if (flags[i]) visible += 1;
+      if (flags[i] && counted[i]) named += 1;
+    });
+    return [name, visible, total, named];
   });
 }
+
+// What the caption's sentence counts (src/lib/eclipse-visibility.ts, regionPhrase). The map lights every cell
+// that sees the eclipse at all; the sentence names a continent only for cells where it is worth naming:
+// a tenth of the Sun's disc covered while the Sun is up (solar), or the Moon up for a quarter of the phase (lunar).
+const SOLAR_NAMED_OBSCURATION = 0.1;
+const LUNAR_NAMED_UP_SHARE = 1 / 4;
 
 // ── Solar ────────────────────────────────────────────────────────────────
 const fixed = cells.map((c) => earthFixed(c.lat, c.lon));
@@ -228,11 +248,17 @@ function solar(entry) {
   }
   const start = global.peak.AddDays(-0.5);
   const peaks = new Array(cells.length).fill(null);
+  const cover = new Array(cells.length).fill(0);
   cells.forEach((c, i) => {
     if (!candidate[i] && !EXHAUSTIVE) return;
-    const local = SearchLocalSolarEclipse(start, new Observer(c.lat, c.lon, 0));
-    if (Math.abs(local.peak.time.date - global.peak.date) < 0.5 * 86400000) peaks[i] = local.peak.time.date.getTime();
+    const observer = new Observer(c.lat, c.lon, 0);
+    const local = SearchLocalSolarEclipse(start, observer);
+    if (Math.abs(local.peak.time.date - global.peak.date) < 0.5 * 86400000) {
+      peaks[i] = local.peak.time.date.getTime();
+      cover[i] = visibleObscuration(local, observer);
+    }
   });
+  const counted = cover.map((v) => v >= SOLAR_NAMED_OBSCURATION);
   const flags = peaks.map((p) => p !== null);
   const times = peaks.filter((p) => p !== null);
   const lo = Math.min(...times), hi = Math.max(...times);
@@ -242,7 +268,8 @@ function solar(entry) {
     sweep: peaks.filter((p) => p !== null).map((p) => bucket(p, lo, hi)).join(''),
     first: new Date(lo).toISOString(),
     last: new Date(hi).toISOString(),
-    regions: regionCounts(flags),
+    regions: regionCounts(flags, counted),
+    faint: bitmask(flags.map((on, i) => on && !counted[i])),
   };
   if (process.argv.includes('--verbose')) console.log(`${entry.peak} solar: ${candidate.filter(Boolean).length} candidates, ${times.length} visible`);
   if (entry.kind !== 'partial') {
@@ -264,12 +291,16 @@ function lunar(entry) {
   for (let t = 0; t < 2 * half; t += 5 * MINUTE) samples.push(from.AddDays(t));
   samples.push(to);
   const altAtPeak = new Array(cells.length);
+  const upShare = new Array(cells.length).fill(0);
   const flags = cells.map((c, i) => {
     const obs = new Observer(c.lat, c.lon, 0);
     const alt = (time) => { const eq = Equator(Body.Moon, time, obs, true, true); return Horizon(time, obs, eq.ra, eq.dec).altitude; };
     altAtPeak[i] = alt(ecl.peak);
-    return altAtPeak[i] > 0 || samples.some((time) => alt(time) > 0);
+    const up = samples.filter((time) => alt(time) > 0).length;
+    upShare[i] = up / samples.length;
+    return altAtPeak[i] > 0 || up > 0;
   });
+  const counted = upShare.map((share) => share >= LUNAR_NAMED_UP_SHARE);
   const eq = EquatorFromVector(RotateVector(Rotation_EQJ_EQD(ecl.peak), GeoMoon(ecl.peak)));
   let lon = (eq.ra - SiderealTime(ecl.peak)) * 15;
   lon = ((lon + 540) % 360) - 180;
@@ -282,7 +313,8 @@ function lunar(entry) {
     visible: bitmask(flags),
     // Highest Moon first.
     sweep: alts.map((a) => bucket(hi - a, 0, hi - lo)).join(''),
-    regions: regionCounts(flags),
+    regions: regionCounts(flags, counted),
+    faint: bitmask(flags.map((on, i) => on && !counted[i])),
     overhead: { lat: round(eq.dec, 3), lon: round(lon, 3), at: iso(ecl.peak) },
   };
 }
@@ -301,6 +333,10 @@ for (const e of eclipses) {
   const count = Buffer.from(e.visible, 'base64').reduce((n, b) => n + b.toString(2).split('1').length - 1, 0);
   if (count !== e.sweep.length) problems.push(`${e.id}: sweep length ${e.sweep.length} for ${count} cells`);
   if (count === 0) problems.push(`${e.id}: seen from no land cell`);
+  const faint = Buffer.from(e.faint, 'base64');
+  const visible = Buffer.from(e.visible, 'base64');
+  if (faint.some((b, i) => (b & ~visible[i]) !== 0)) problems.push(`${e.id}: a faint cell that does not see the eclipse`);
+  for (const [name, seen, , named] of e.regions) if (named > seen) problems.push(`${e.id}: ${name} counts more cells than see it`);
   if (e.type === 'solar' && e.kind !== 'partial' && !e.path?.segments?.[0]?.length) problems.push(`${e.id}: no central path`);
 }
 if (problems.length) {

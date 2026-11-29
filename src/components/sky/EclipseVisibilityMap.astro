@@ -5,13 +5,22 @@
  * the dots that see the chosen eclipse in the hue of the sign it falls in,
  * and for a total or annular solar eclipse the central path and the point of
  * greatest eclipse; for a lunar eclipse, the point under the Moon at maximum.
+ * Visible dots under the caption sentence's floor (faintFlags: less than a
+ * tenth of the Sun covered, or the Moon up for less than a quarter of the
+ * phase) sit under a veil of the page's own colour, so they read dimmer. A
+ * penumbral eclipse that no eye or camera will see (seenByNoOne, the table's
+ * own rule) lights nothing: the plain land dots, no key, and the table's words.
  * The data is src/data/eclipse-visibility.json (scripts/build-eclipse-visibility.mjs),
  * drawn at build time by src/lib/eclipse-visibility.ts; nothing is fetched and
  * no script ships with it.
  *
  * One map, and a row of radio buttons per year below it. Without JavaScript
  * the radios choose the eclipse through :has(); a browser without :has()
- * shows the eclipse the page opens on (`selected`, the next one).
+ * shows the eclipse the page opens on (`selected`, the next one) and hides
+ * the radios, which could not change it. Every caption sits in the same grid
+ * cell and the hidden ones keep their space (visibility, not display), so the
+ * caption area is as tall as the longest caption at every width and the
+ * chooser below it never moves when the choice changes.
  *
  * A story plate in the /thesis/ manner (docs/MOTION.md, Stories), played once
  * by the shared entrance runtime for the eclipse the page opens on. Solar: the
@@ -23,13 +32,14 @@
  * (.ev-go) is still waiting. The mark lies on the southernmost row of land
  * dots rather than across the middle (STORY_MARK_TOP), so the pass starts
  * once the whole map is on screen. Words and controls never move. Opacity and
- * stroke-dashoffset only; the pass ends by 2.25 s.
+ * stroke-dashoffset only; the pass ends by 2.2 s (the greatest-eclipse ring
+ * at 1.8 s plus its 400 ms fade), inside the 2.5 s every story ends by.
  *
  * Every word arrives as a prop, so a translated page can pass its own.
  */
 import {
-  MAP_H, MAP_W, STORY_MARK_TOP, cellRunsPath, centralPathData, eclipseVisibility, landDotsPath, regionPhrase,
-  storyTimes, sweepFlags, visibleFlags, xOf, yOf, type MapEclipse, type MapLabels,
+  MAP_H, MAP_W, STORY_MARK_TOP, captionWhere, eclipseVisibility, landDotsPath, layerShapes, storyTimes, xOf, yOf,
+  type MapEclipse, type MapLabels,
 } from '../../lib/eclipse-visibility';
 
 interface Props {
@@ -47,23 +57,25 @@ const items = eclipses.flatMap((item, index) => {
   const data = byId.get(item.id);
   if (!data) return [];
   const isDefault = item.id === selected;
-  const paths = centralPathData(data);
-  const point = data.type === 'solar' ? data.greatest : data.overhead;
+  // An eclipse no one will see (seenByNoOne) lights nothing and claims nothing in its key.
+  const { lit, clip, steps, veil, paths, point } = layerShapes(data, isDefault);
   const pathLabel = paths.length ? (data.kind === 'annular' ? labels.pathAnnular : labels.pathTotal) : null;
   return [{
     ...item,
     data,
     index,
     isDefault,
-    clip: isDefault ? null : cellRunsPath(visibleFlags(data)),
-    steps: isDefault ? sweepFlags(data).map((flags) => cellRunsPath(flags)) : null,
+    lit,
+    clip,
+    steps,
+    veil,
     times: isDefault ? storyTimes(data) : null,
     paths,
     pathLabel,
     point: point ? { x: xOf(point.lon), y: yOf(point.lat) } : null,
     pointLabel: point ? (data.type === 'solar' ? labels.greatest : labels.overhead) : null,
-    regionLabel: labels.region[data.type === 'solar' ? 'solar' : (data.kind as 'total' | 'partial' | 'penumbral')],
-    where: regionPhrase(data, labels.words),
+    regionLabel: lit ? labels.region[data.type === 'solar' ? 'solar' : (data.kind as 'total' | 'partial' | 'penumbral')] : null,
+    where: captionWhere(data, labels),
   }];
 });
 const years = [...new Set(items.map((item) => item.year))].map((year) => ({ year, items: items.filter((item) => item.year === year) }));
@@ -71,7 +83,7 @@ const years = [...new Set(items.map((item) => item.year))].map((year) => ({ year
 // The plate's styles travel in the body, just before its markup, as one inline
 // block (docs/MOTION.md, Performance). Every class is ev- prefixed.
 const choose = items
-  .map((item) => `.ev:has(#ev-r${item.index}:checked) .ev-${item.index}{display:revert}`)
+  .map((item) => `.ev:has(#ev-r${item.index}:checked) .ev-${item.index}{display:revert;visibility:visible}`)
   .join('\n');
 const styles = `
 .ev-plate { padding: clamp(20px, 4vw, 36px); border: 1px solid var(--hair-1); border-radius: var(--r-xl); background: rgba(198, 204, 218, 0.02); }
@@ -80,12 +92,14 @@ const styles = `
 .ev-go { position: absolute; left: 0; top: ${STORY_MARK_TOP}%; width: 100%; height: 1px; pointer-events: none; }
 .ev-svg { display: block; width: 100%; height: auto; aspect-ratio: ${MAP_W} / ${MAP_H}; }
 .ev-grid { fill: none; stroke: var(--hair-1); stroke-width: 1; }
-.ev-land, .ev-on { fill: none; stroke-width: 2.6; stroke-linecap: round; }
+.ev-land, .ev-on, .ev-veil { fill: none; stroke-width: 2.6; stroke-linecap: round; }
 .ev-land { stroke: var(--ink-2); opacity: 0.34; }
 .ev-on { stroke: var(--hue); }
+.ev-veil { stroke: var(--bg); opacity: 0.55; }
 .ev-path { fill: none; stroke: var(--ink-0); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ev-point { fill: none; stroke: var(--ink-0); stroke-width: 1.6; }
-.ev-cap { margin: 18px 0 0; }
+.ev-caps { display: grid; }
+.ev-cap { grid-area: 1 / 1; margin: 18px 0 0; }
 .ev-cap__title { margin: 0; font-family: var(--font-serif); font-size: 1.25rem; line-height: 1.25; color: var(--ink-0); }
 .ev-cap__where { margin: 6px 0 0; max-width: 62ch; font-size: 0.9375rem; line-height: 1.55; color: var(--text-2); }
 .ev-key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.4; color: var(--muted); }
@@ -104,14 +118,19 @@ const styles = `
 .ev-chip:has(input:checked) { border-color: var(--ink-1); background: var(--hair-1); color: var(--ink-0); }
 .ev-chip:has(input:focus-visible) { outline: 2px solid var(--ink-0); outline-offset: 2px; }
 .ev-source { margin: 16px 0 0; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5; color: var(--faint); }
-.ev-layer:not(.is-default), .ev-cap:not(.is-default) { display: none; }
+.ev-layer:not(.is-default) { display: none; }
+.ev-cap:not(.is-default) { visibility: hidden; }
 @supports selector(:has(a)) {
-  .ev-layer.is-default, .ev-cap.is-default { display: none; }
+  .ev-layer.is-default { display: none; }
+  .ev-cap.is-default { visibility: hidden; }
 ${choose}
+}
+@supports not selector(:has(a)) {
+  .ev-pick { display: none; }
 }
 @media (max-width: 600px) {
   .ev-plate { margin-inline: -4px; padding: 18px 14px 20px; border-radius: 20px; }
-  .ev-land, .ev-on { stroke-width: 3.4; }
+  .ev-land, .ev-on, .ev-veil { stroke-width: 3.4; }
   .ev-path { stroke-width: 2.6; }
   .ev-point { stroke-width: 2.4; }
   .ev-year { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 4px 0 8px; }
@@ -149,7 +168,8 @@ const grid = [
               <path id="ev-dots" d={landD} />
               {items.map((item) => item.clip !== null
                 ? <clipPath id={`ev-c${item.index}`}><path d={item.clip} /></clipPath>
-                : item.steps!.map((d, k) => <clipPath id={`ev-c${item.index}-${k}`}><path d={d} /></clipPath>))}
+                : (item.steps ?? []).map((d, k) => <clipPath id={`ev-c${item.index}-${k}`}><path d={d} /></clipPath>))}
+              {items.map((item) => item.veil !== null && <clipPath id={`ev-f${item.index}`}><path d={item.veil} /></clipPath>)}
             </defs>
             <path class="ev-grid" d={grid} />
             <use class="ev-land" href="#ev-dots" />
@@ -157,9 +177,10 @@ const grid = [
               <g class:list={['ev-layer', `ev-${item.index}`, { 'is-default': item.isDefault }]} style={`--hue:${item.hue}`}>
                 {item.clip !== null
                   ? <use class="ev-on" href="#ev-dots" clip-path={`url(#ev-c${item.index})`} />
-                  : item.steps!.map((_, k) => (
+                  : (item.steps ?? []).map((_, k) => (
                     <use class="ev-on" href="#ev-dots" clip-path={`url(#ev-c${item.index}-${k})`} style={`--t:${item.times!.steps[k]}ms`} />
                   ))}
+                {item.veil !== null && <use class="ev-veil" href="#ev-dots" clip-path={`url(#ev-f${item.index})`} />}
                 {item.paths.map((d) => (
                   <path
                     class="ev-path"
@@ -181,11 +202,12 @@ const grid = [
             ))}
           </svg>
         </div>
-        <figcaption>
+        <figcaption class="ev-caps">
         {items.map((item) => (
           <div class:list={['ev-cap', `ev-${item.index}`, { 'is-default': item.isDefault }]} style={`--hue:${item.hue}`}>
             <p class="ev-cap__title">{item.title}</p>
-            <p class="ev-cap__where">{labels.visibleFrom} {item.where}.</p>
+            <p class="ev-cap__where">{item.where}</p>
+            {item.lit && (
             <ul class="ev-key">
               <li>
                 <svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true"><path d="M3 4h0m8 0h0m8 0h0" stroke="var(--hue)" stroke-width="3.4" stroke-linecap="round" /></svg>
@@ -204,6 +226,7 @@ const grid = [
                 </li>
               )}
             </ul>
+            )}
           </div>
         ))}
         </figcaption>
