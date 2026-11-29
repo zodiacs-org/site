@@ -45,6 +45,15 @@ const cellX = (col: number) => col * CELL_PX + CELL_PX / 2;
 const cellY = (row: number) => MAP_H - (row * CELL_PX + CELL_PX / 2);
 const n = (value: number) => String(Math.round(value * 10) / 10);
 
+/**
+ * Where the story's mark (.ev-go) sits, as a percentage of the map's height:
+ * on the southernmost row of land dots (Tierra del Fuego), not across the
+ * middle, so the runtime starts the pass only once every dot that can light
+ * is on screen. The map is a wide, short band; across its middle, the pass
+ * would start with half of it still below the fold.
+ */
+export const STORY_MARK_TOP = Math.round((cellY(Math.min(...cells.map(([row]) => row))) / MAP_H) * 1000) / 10;
+
 /** Every land cell as a dot: a zero-length stroke with round caps, drawn row by row from the south. */
 export function landDotsPath(): string {
   let d = '';
@@ -135,15 +144,32 @@ export interface RegionWords {
 }
 
 /**
+ * A continent is named only when at least this many of its land cells see
+ * the eclipse (a handful of towns, not one or two at the horizon's edge)...
+ */
+export const NAMED_MIN_CELLS = 5;
+/** ...and they are at least this share of its land cells, so a large continent is not named for a corner. */
+export const NAMED_MIN_SHARE = 0.01;
+
+/** Whether a continent's count is enough to name it. The map still lights every visible cell. */
+export const namesRegion = ([, visible, total]: [string, number, number]) =>
+  visible >= NAMED_MIN_CELLS && visible >= NAMED_MIN_SHARE * total;
+
+/**
  * The continents whose towns see the eclipse, in words: "all of" when every
  * land cell there sees it, "most of" for half or more, "parts of" for fewer.
+ * Only continents that pass `namesRegion` are named; when none does, the one
+ * with the largest share is, so the sentence always says where the eclipse
+ * reaches land.
  */
 export function regionPhrase(eclipse: VisibilityEclipse, words: RegionWords): string {
   const join = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${words.and} ${names[names.length - 1]}`);
   const groups: Record<'all' | 'most' | 'parts', string[]> = { all: [], most: [], parts: [] };
-  const ranked = eclipse.regions
+  const seen = eclipse.regions
     .filter(([, visible]) => visible > 0)
     .sort((a, b) => b[1] / b[2] - a[1] / a[2] || continents.indexOf(a[0] as Continent) - continents.indexOf(b[0] as Continent));
+  const named = seen.filter(namesRegion);
+  const ranked = named.length ? named : seen.slice(0, 1);
   for (const [name, visible, total] of ranked) {
     const label = words.continents[name as Continent];
     if (visible === total) groups.all.push(label);

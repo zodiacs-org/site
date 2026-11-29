@@ -112,6 +112,9 @@ same runtime as the three verbs, then holds still.
   radio buttons) tells its story once, for the choice the page opens on.
   Every other choice shows its finished picture at once: a control's answer
   never waits.
+- A figure much wider than it is tall (the eclipse map) may place its mark
+  lower than the middle, on the lowest row of what the story lights, so the
+  story starts once the whole figure is on screen rather than half of it.
 
 ### Wiring
 

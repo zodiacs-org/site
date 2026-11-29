@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  MAP_H, MAP_W, SWEEP_STEPS, cellRunsPath, centralPathData, continents, eclipseVisibility, landDotsPath,
-  regionPhrase, storyTimes, sweepFlags, visibleFlags, type RegionWords,
+  MAP_H, MAP_W, STORY_MARK_TOP, SWEEP_STEPS, cellRunsPath, centralPathData, continents, eclipseVisibility, landDotsPath,
+  namesRegion, regionPhrase, storyTimes, sweepFlags, visibleFlags, type RegionWords,
 } from './eclipse-visibility';
 import land from '../data/astrocartography-land.json';
 import eclipseData from '../data/eclipses.json';
@@ -67,16 +67,37 @@ describe('eclipse visibility map', () => {
   });
 
   it('names the continents from the counts, never more than the data holds', () => {
-    expect(regionPhrase(byId('eclipse-2026-08-12-solar'), WORDS)).toBe('most of Europe, parts of North America, Africa and Asia');
+    expect(regionPhrase(byId('eclipse-2026-08-12-solar'), WORDS)).toBe('most of Europe, parts of North America and Africa');
     expect(regionPhrase(byId('eclipse-2026-03-03-lunar'), WORDS)).toBe('all of North America and Oceania, most of Asia and South America');
     for (const e of eclipseVisibility) {
       const phrase = regionPhrase(e, WORDS);
+      expect(phrase.length, e.id).toBeGreaterThan(0);
       for (const [name, visible, total] of e.regions) {
         if (visible === 0) expect(phrase, e.id).not.toContain(name);
+        // Every continent that passes is named, and in this data no eclipse needs the fallback.
+        expect(phrase.includes(name), `${e.id} ${name}`).toBe(namesRegion([name, visible, total]));
         const all = phrase.startsWith('all of ') ? phrase.split(/, (?:most|parts) of /)[0] : '';
         expect(all.includes(name), `${e.id} ${name}`).toBe(visible === total && total > 0);
       }
     }
+  });
+
+  it('names a continent only for a handful of cells and a share of its land, never for a stray cell', () => {
+    // The annular eclipse of 6 February 2027 reaches one Oceania cell (Pitcairn, at sunrise) and four in Europe.
+    const feb2027 = byId('eclipse-2027-02-06-solar');
+    expect(feb2027.regions.find(([name]) => name === 'Oceania')?.[1]).toBe(1);
+    expect(feb2027.regions.find(([name]) => name === 'Europe')?.[1]).toBe(4);
+    expect(regionPhrase(feb2027, WORDS)).toBe('most of South America and Africa');
+    // Europe (Iceland and Spain) stays named for the total eclipse of 12 August 2026; two Asia cells do not.
+    expect(regionPhrase(byId('eclipse-2026-08-12-solar'), WORDS)).toContain('most of Europe');
+    // Five cells and one per cent: the tip of South America on 5 December 2029, not five in Africa (0.9%).
+    expect(regionPhrase(byId('eclipse-2029-12-05-solar'), WORDS)).toBe('parts of South America');
+    expect(namesRegion(['Asia', 4, 10])).toBe(false);
+    expect(namesRegion(['Asia', 5, 500])).toBe(true);
+    expect(namesRegion(['Asia', 5, 501])).toBe(false);
+    // When no continent passes, the one with the largest share is named, so the sentence is never empty.
+    const stray = { ...feb2027, regions: [['Europe', 2, 356], ['Oceania', 1, 91], ['Asia', 0, 863]] as [string, number, number][] };
+    expect(regionPhrase(stray, WORDS)).toBe('parts of Oceania');
   });
 
   it('plays the single pass inside the runtime, every delay from the data, ending by 2.5 s', () => {
@@ -90,6 +111,15 @@ describe('eclipse visibility map', () => {
       expect(Math.max(...ends), e.id).toBeLessThanOrEqual(2500);
       expect(t.path !== null, e.id).toBe(e.type === 'solar' && e.kind !== 'partial');
     }
+  });
+
+  it('puts the story mark on the southernmost row of land dots, below the middle', () => {
+    const southRow = Math.min(...(land.cells as [number, number][]).map(([row]) => row));
+    const step = (land.cellDegrees / 360) * MAP_W;
+    expect(STORY_MARK_TOP).toBeCloseTo(((MAP_H - (southRow * step + step / 2)) / MAP_H) * 100, 1);
+    expect(STORY_MARK_TOP).toBeGreaterThan(75);
+    const source = readFileSync(new URL('../components/sky/EclipseVisibilityMap.astro', import.meta.url), 'utf8');
+    expect(source).toContain('.ev-go { position: absolute; left: 0; top: ${STORY_MARK_TOP}%;');
   });
 
   it('keeps the story CSS to opacity and stroke-dashoffset, under the entrance switch', () => {
