@@ -109,12 +109,12 @@ if (sign && decan) {
   faq.push({
     q: `What time does the sign change on ${label}?`,
     a: splitTimes.length > 0
-      ? `In years when the ingress lands on ${label} UTC, it falls between ${splitTimes[0]} and ${splitTimes[splitTimes.length - 1]} universal time. In the other years the whole UTC day is one sign. Convert your full birth date and time to UTC to choose the date page for the table only, and keep your original local date and time for the full birth chart calculator.`
-      : `In the ${yearFrom} to ${yearTo} range the ingress never lands inside this UTC date. Each year the whole UTC day belongs to one sign, listed in the table above. Convert your full birth date and time to UTC to choose the date page for the table only, and keep your original local date and time for the full birth chart calculator.`,
+      ? `In years when the ingress lands on ${label} UTC, it falls between ${splitTimes[0]} and ${splitTimes[splitTimes.length - 1]} universal time. In the other years the whole UTC day is one sign. Convert your full birth date and time to UTC and open that UTC date page for your Sun sign (reading its year table if it has one, or its displayed sign if it does not), and keep your original local date and time for the full birth chart calculator.`
+      : `In the ${yearFrom} to ${yearTo} range the ingress never lands inside this UTC date. Each year the whole UTC day belongs to one sign, listed in the table above. Convert your full birth date and time to UTC and open that UTC date page for your Sun sign (reading its year table if it has one, or its displayed sign if it does not), and keep your original local date and time for the full birth chart calculator.`,
   });
   faq.push({
     q: `Which sign should I read?`,
-    a: `First convert your full birth date and time to universal time, then open the date page for that UTC calendar date to read the year table, even if your local date's row shows one sign all day. Use that UTC date page for the table only: if your local date differs from the UTC date, enter your original local date and time in the full birth chart calculator at /birth-chart/ rather than this page's fixed-date form. If your UTC date and year are split, compare your UTC time with the JPL DE440 crossing minute: the table settles births before or after that minute, but cannot settle a birth inside that minute because the crossing occurs at some second within it. The browser birth chart calculator uses Astronomy Engine, so for a birth within two minutes of the crossing it can show the neighbouring sign.`,
+    a: `First convert your full birth date and time to universal time, then open the date page for that UTC calendar date, even if your local date's row shows one sign all day: if that UTC date page has no year table, read its displayed sign; if it has a year table, check your year there. Use that UTC date page for that Sun-sign lookup only: if your local date differs from the UTC date, enter your original local date and time in the full birth chart calculator at /birth-chart/ rather than this page's fixed-date form. If your UTC date and year are split, compare your UTC time with the JPL DE440 crossing minute: the table settles births before or after that minute, but cannot settle a birth inside that minute because the crossing occurs at some second within it. The browser birth chart calculator uses Astronomy Engine, so for a birth within two minutes of the crossing it can show the neighbouring sign.`,
   });
 }
 // The Sun's season around this date in the coming year (2028 for February 29),
@@ -138,7 +138,7 @@ if (sign) {
   if (!ingress) throw new Error(`No ${SEASON_YEAR} ${cusp.b.name} ingress in sun-ingresses.json`);
   faq.push({
     q: `When does the Sun enter ${cusp.b.name} in ${SEASON_YEAR}?`,
-    a: `At ${worldTimesSentence(new Date(ingress.from))}. A birthday is a date on a local clock, so near the boundary the time zone can change the answer: convert your full birth date and time to universal time to pick the UTC date page for the table only, and use your original local date and time in the full birth chart calculator.`,
+    a: `At ${worldTimesSentence(new Date(ingress.from))}. A birthday is a date on a local clock, so near the boundary the time zone can change the answer: convert your full birth date and time to universal time and open that UTC date page for your Sun sign (its year table if it has one, or its displayed sign if not), and use your original local date and time in the full birth chart calculator.`,
   });
 }
 faq.push({
@@ -409,7 +409,7 @@ const jsonLd = [
                 </span>
               ))}
             </div>
-            <p class="bday-years__note">Times are universal time, truncated to the minute containing the sign change. Convert your full birth date and time to UTC and open that UTC date page for this table; keep your original local date and time for the full birth chart calculator at <a href="/birth-chart/">/birth-chart/</a>.</p>
+            <p class="bday-years__note">Times are universal time, truncated to the minute containing the sign change. Convert your full birth date and time to UTC and open that UTC date page for your Sun sign (its year table if it has one, or its displayed sign if not); keep your original local date and time for the full birth chart calculator at <a href="/birth-chart/">/birth-chart/</a>.</p>
           </details>
         )}
         <p class="bday-measure__foot">

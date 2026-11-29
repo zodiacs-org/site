@@ -43,7 +43,7 @@ import { computeChart } from '../src/lib/engine/full.ts';
 import { BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED } from '../src/world-times/updated.ts';
 import { formatLongitude } from '../src/lib/signs.ts';
 import { withBrowserEphemeris } from '../tests/helpers/browser-ephemeris.ts';
-import { importsAstronomyEngine, referencesOf } from './lib/module-references.mjs';
+import { importsAstronomyEngine, mayMentionSpecifier, referencesOf } from './lib/module-references.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
@@ -101,12 +101,41 @@ const PYTHON_PATH_JOIN_IDENTS = new Set([
 ]);
 const PYTHON_STRING_PREFIX = /^[rRbBuUfF]{1,2}$/u;
 
+const PYTHON_SUITE_HEADERS = new Set([
+  'def', 'class', 'if', 'elif', 'else', 'for', 'while', 'with', 'try', 'except', 'finally', 'match', 'case',
+]);
+
+function splitPythonHeaderInline(tokens) {
+  const isHeader = (tokens[0]?.kind === 'ident' && PYTHON_SUITE_HEADERS.has(tokens[0].value))
+    || (tokens[0]?.kind === 'ident' && tokens[0].value === 'async'
+      && tokens[1]?.kind === 'ident' && (tokens[1].value === 'def' || tokens[1].value === 'for' || tokens[1].value === 'with'));
+  if (!isHeader) return null;
+  let depth = 0;
+  let lambdas = 0;
+  for (let i = 0; i < tokens.length; i += 1) {
+    const t = tokens[i];
+    if (t.kind === 'punct' && (t.value === '(' || t.value === '[' || t.value === '{')) depth += 1;
+    else if (t.kind === 'punct' && (t.value === ')' || t.value === ']' || t.value === '}')) depth = Math.max(0, depth - 1);
+    else if (t.kind === 'ident' && t.value === 'lambda' && depth === 0) lambdas += 1;
+    else if (t.kind === 'punct' && t.value === ':' && depth === 0) {
+      if (lambdas > 0) {
+        lambdas -= 1;
+        continue;
+      }
+      if (i + 1 < tokens.length) return [tokens.slice(0, i + 1), tokens.slice(i + 1)];
+      return null;
+    }
+  }
+  return null;
+}
+
 /**
  * Tokenize Python source into logical statement token lists in pure JavaScript.
  * Comments are discarded, string literals (including raw, f-string and
  * triple-quoted strings) become atomic tokens so call syntax inside strings is
- * never seen as executable code, and backslash / bracket continuations join
- * into a single logical statement.
+ * never seen as executable code, backslash / bracket continuations join into a
+ * single logical statement, and inline suite bodies after `:` are normalized
+ * into indented statements.
  */
 function tokenizePythonStatements(text) {
   const statements = [];
@@ -114,14 +143,22 @@ function tokenizePythonStatements(text) {
   let currentIndent = 0;
   let lineIndent = 0;
   let atLineStart = true;
+  let inInlineSuite = false;
   let depth = 0;
   let i = 0;
   const n = text.length;
   const flush = () => {
-    if (current.length > 0) {
-      statements.push({ indent: currentIndent, tokens: current });
-      current = [];
+    if (current.length === 0) return;
+    const indent = inInlineSuite ? lineIndent + 1 : currentIndent;
+    const split = splitPythonHeaderInline(current);
+    if (split) {
+      statements.push({ indent, tokens: split[0] });
+      statements.push({ indent: indent + 1, tokens: split[1] });
+      inInlineSuite = true;
+    } else {
+      statements.push({ indent, tokens: current });
     }
+    current = [];
   };
   const pushToken = (token) => {
     if (current.length === 0) currentIndent = lineIndent;
@@ -152,6 +189,7 @@ function tokenizePythonStatements(text) {
         if (ch === '\n') {
           lineIndent = 0;
           atLineStart = true;
+          inInlineSuite = false;
         }
       }
       i += 1;
@@ -425,61 +463,71 @@ function applyPythonImports(tokens, openModules, openFunctions) {
   }
 }
 
-const PYTHON_COMPOUND_HEADERS = new Set([
-  'if', 'elif', 'else', 'for', 'while', 'with', 'try', 'except', 'finally', 'match', 'case',
-]);
-
-function isPythonCompoundHeader(tokens) {
-  return (tokens[0]?.kind === 'ident' && PYTHON_COMPOUND_HEADERS.has(tokens[0].value))
-    || (tokens[0]?.kind === 'ident' && tokens[0].value === 'async'
-      && tokens[1]?.kind === 'ident' && (tokens[1].value === 'for' || tokens[1].value === 'with'));
+function clonePythonState(state) {
+  return {
+    openModules: new Set(state.openModules),
+    openFunctions: new Set(state.openFunctions),
+    srcNames: new Set(state.srcNames),
+    siteNames: new Set(state.siteNames),
+    writeModeNames: new Set(state.writeModeNames),
+  };
 }
 
-function pythonInlineCompoundBody(tokens) {
-  if (!isPythonCompoundHeader(tokens)) return null;
-  let depth = 0;
-  for (let i = 0; i < tokens.length; i += 1) {
-    const t = tokens[i];
-    if (t.kind === 'punct' && (t.value === '(' || t.value === '[' || t.value === '{')) depth += 1;
-    else if (t.kind === 'punct' && (t.value === ')' || t.value === ']' || t.value === '}')) depth = Math.max(0, depth - 1);
-    else if (t.kind === 'punct' && t.value === ':' && depth === 0) {
-      return i + 1 < tokens.length ? tokens.slice(i + 1) : null;
-    }
+function mergePythonStates(states) {
+  const merged = {
+    openModules: new Set(),
+    openFunctions: new Set(),
+    srcNames: new Set(),
+    siteNames: new Set(),
+    writeModeNames: new Set(),
+  };
+  for (const state of states) {
+    for (const v of state.openModules) merged.openModules.add(v);
+    for (const v of state.openFunctions) merged.openFunctions.add(v);
+    for (const v of state.srcNames) merged.srcNames.add(v);
+    for (const v of state.siteNames) merged.siteNames.add(v);
+    for (const v of state.writeModeNames) merged.writeModeNames.add(v);
   }
-  return null;
+  return merged;
 }
 
-function applyPythonAssignment(name, rhs, state, { conditional = false } = {}) {
+function pythonStateSize(state) {
+  return state.openModules.size + state.openFunctions.size
+    + state.srcNames.size + state.siteNames.size + state.writeModeNames.size;
+}
+
+function pythonHeaderKeyword(tokens) {
+  if (tokens[0]?.kind !== 'ident') return null;
+  if (tokens[0].value === 'async' && tokens[1]?.kind === 'ident') return tokens[1].value;
+  return tokens[0].value;
+}
+
+function applyPythonAssignment(name, rhs, state) {
   const isSrc = pythonTokensEndInSrc(rhs, state.srcNames);
   const isSite = pythonTokensReferToSiteData(rhs, state.siteNames, state.srcNames);
   const isWriteMode = pythonTokensAreWriteMode(rhs, state.writeModeNames);
-  if (isSrc) state.srcNames.add(name);
-  else if (!conditional) state.srcNames.delete(name);
-  if (isSite) state.siteNames.add(name);
-  else if (!conditional) state.siteNames.delete(name);
-  if (isWriteMode) state.writeModeNames.add(name);
-  else if (!conditional) state.writeModeNames.delete(name);
+  if (isSrc) state.srcNames.add(name); else state.srcNames.delete(name);
+  if (isSite) state.siteNames.add(name); else state.siteNames.delete(name);
+  if (isWriteMode) state.writeModeNames.add(name); else state.writeModeNames.delete(name);
 }
 
-function runPythonStatements(stmts, state, baseIndent) {
-  for (const { indent, tokens } of stmts) {
-    const conditional = indent > baseIndent;
-    const isCompound = isPythonCompoundHeader(tokens);
-    applyPythonImports(tokens, state.openModules, state.openFunctions);
-    for (const [name, rhs] of pythonStatementAssignments(tokens)) {
-      applyPythonAssignment(name, rhs, state, { conditional: conditional || isCompound });
-    }
-    if (pythonStatementWritesSiteData(tokens, state)) return true;
-    const inlineBody = pythonInlineCompoundBody(tokens);
-    if (inlineBody) {
-      applyPythonImports(inlineBody, state.openModules, state.openFunctions);
-      for (const [name, rhs] of pythonStatementAssignments(inlineBody)) {
-        applyPythonAssignment(name, rhs, state, { conditional: true });
-      }
-      if (pythonStatementWritesSiteData(inlineBody, state)) return true;
-    }
+function applyPythonSimpleStatement(tokens, state) {
+  applyPythonImports(tokens, state.openModules, state.openFunctions);
+  for (const [name, rhs] of pythonStatementAssignments(tokens)) {
+    applyPythonAssignment(name, rhs, state);
   }
-  return false;
+  return pythonStatementWritesSiteData(tokens, state);
+}
+
+function collectPythonIndentedBody(stmts, headerIdx) {
+  const headerIndent = stmts[headerIdx].indent;
+  const body = [];
+  let nextIdx = headerIdx + 1;
+  while (nextIdx < stmts.length && stmts[nextIdx].indent > headerIndent) {
+    body.push(stmts[nextIdx]);
+    nextIdx += 1;
+  }
+  return { body, nextIdx };
 }
 
 function pythonStatementWritesSiteData(tokens, state) {
@@ -538,6 +586,175 @@ function pythonDefParamNames(tokens) {
   return params;
 }
 
+function runPythonFunctionBody(params, body, enclosingState) {
+  const globals = new Set();
+  const locals = new Set(params);
+  for (const { tokens } of body) {
+    if (tokens[0]?.kind === 'ident' && tokens[0].value === 'global') {
+      for (const t of tokens.slice(1)) if (t.kind === 'ident') globals.add(t.value);
+    }
+  }
+  for (const { tokens } of body) {
+    for (const [name] of pythonStatementAssignments(tokens)) {
+      if (!globals.has(name)) locals.add(name);
+    }
+  }
+  const fnState = {
+    openModules: new Set(enclosingState.openModules),
+    openFunctions: new Set(enclosingState.openFunctions),
+    srcNames: new Set([...enclosingState.srcNames].filter((name) => !locals.has(name))),
+    siteNames: new Set([...enclosingState.siteNames].filter((name) => !locals.has(name))),
+    writeModeNames: new Set([...enclosingState.writeModeNames].filter((name) => !locals.has(name))),
+  };
+  return runPythonBlock(body, fnState).writes;
+}
+
+function runPythonBlock(stmts, incomingState) {
+  let state = clonePythonState(incomingState);
+  let idx = 0;
+  while (idx < stmts.length) {
+    const stmt = stmts[idx];
+    const kw = pythonHeaderKeyword(stmt.tokens);
+    if (kw === 'def') {
+      const { body, nextIdx } = collectPythonIndentedBody(stmts, idx);
+      if (runPythonFunctionBody(pythonDefParamNames(stmt.tokens), body, state)) {
+        return { writes: true, state };
+      }
+      idx = nextIdx;
+      continue;
+    }
+    if (kw === 'if') {
+      const base = clonePythonState(state);
+      const branchOuts = [];
+      let hasElse = false;
+      let cur = idx;
+      while (cur < stmts.length && stmts[cur].indent === stmt.indent) {
+        const bkw = pythonHeaderKeyword(stmts[cur].tokens);
+        if (cur > idx && bkw !== 'elif' && bkw !== 'else') break;
+        if (bkw === 'else') hasElse = true;
+        const { body, nextIdx } = collectPythonIndentedBody(stmts, cur);
+        const branchState = clonePythonState(base);
+        if (applyPythonSimpleStatement(stmts[cur].tokens, branchState)) return { writes: true, state: branchState };
+        const res = runPythonBlock(body, branchState);
+        if (res.writes) return res;
+        branchOuts.push(res.state);
+        cur = nextIdx;
+        if (bkw === 'else') break;
+      }
+      state = mergePythonStates(hasElse ? branchOuts : [base, ...branchOuts]);
+      idx = cur;
+      continue;
+    }
+    if (kw === 'try') {
+      const base = clonePythonState(state);
+      const { body: tryBody, nextIdx: afterTry } = collectPythonIndentedBody(stmts, idx);
+      const tryRes = runPythonBlock(tryBody, clonePythonState(base));
+      if (tryRes.writes) return tryRes;
+      const exceptIn = mergePythonStates([base, tryRes.state]);
+      const exceptOuts = [];
+      let elseOut = null;
+      let finallyBody = null;
+      let cur = afterTry;
+      while (cur < stmts.length && stmts[cur].indent === stmt.indent) {
+        const ckw = pythonHeaderKeyword(stmts[cur].tokens);
+        if (ckw === 'except') {
+          const { body, nextIdx } = collectPythonIndentedBody(stmts, cur);
+          const res = runPythonBlock(body, clonePythonState(exceptIn));
+          if (res.writes) return res;
+          exceptOuts.push(res.state);
+          cur = nextIdx;
+        } else if (ckw === 'else') {
+          const { body, nextIdx } = collectPythonIndentedBody(stmts, cur);
+          const res = runPythonBlock(body, clonePythonState(tryRes.state));
+          if (res.writes) return res;
+          elseOut = res.state;
+          cur = nextIdx;
+        } else if (ckw === 'finally') {
+          const { body, nextIdx } = collectPythonIndentedBody(stmts, cur);
+          finallyBody = body;
+          cur = nextIdx;
+          break;
+        } else {
+          break;
+        }
+      }
+      state = mergePythonStates([elseOut ?? tryRes.state, ...exceptOuts]);
+      if (finallyBody) {
+        const finRes = runPythonBlock(finallyBody, state);
+        if (finRes.writes) return finRes;
+        state = finRes.state;
+      }
+      idx = cur;
+      continue;
+    }
+    if (kw === 'match') {
+      const base = clonePythonState(state);
+      if (applyPythonSimpleStatement(stmt.tokens, base)) return { writes: true, state: base };
+      const { body: matchBody, nextIdx } = collectPythonIndentedBody(stmts, idx);
+      const caseOuts = [];
+      let hasWildcard = false;
+      let cur = 0;
+      while (cur < matchBody.length) {
+        const cstmt = matchBody[cur];
+        if (pythonHeaderKeyword(cstmt.tokens) === 'case') {
+          if (cstmt.tokens[1]?.kind === 'ident' && cstmt.tokens[1].value === '_'
+            && cstmt.tokens[2]?.kind === 'punct' && cstmt.tokens[2].value === ':') {
+            hasWildcard = true;
+          }
+          const { body: caseBody, nextIdx: nextCase } = collectPythonIndentedBody(matchBody, cur);
+          const caseState = clonePythonState(base);
+          if (applyPythonSimpleStatement(cstmt.tokens, caseState)) return { writes: true, state: caseState };
+          const res = runPythonBlock(caseBody, caseState);
+          if (res.writes) return res;
+          caseOuts.push(res.state);
+          cur = nextCase;
+        } else {
+          cur += 1;
+        }
+      }
+      state = mergePythonStates(hasWildcard && caseOuts.length > 0 ? caseOuts : [base, ...caseOuts]);
+      idx = nextIdx;
+      continue;
+    }
+    if (kw === 'for' || kw === 'while') {
+      const { body, nextIdx } = collectPythonIndentedBody(stmts, idx);
+      let loopState = clonePythonState(state);
+      for (let pass = 0; pass < 2; pass += 1) {
+        const iterState = clonePythonState(loopState);
+        if (applyPythonSimpleStatement(stmt.tokens, iterState)) return { writes: true, state: iterState };
+        const res = runPythonBlock(body, iterState);
+        if (res.writes) return res;
+        const nextLoop = mergePythonStates([loopState, res.state]);
+        if (pythonStateSize(nextLoop) === pythonStateSize(loopState)) break;
+        loopState = nextLoop;
+      }
+      state = loopState;
+      let cur = nextIdx;
+      if (cur < stmts.length && stmts[cur].indent === stmt.indent && pythonHeaderKeyword(stmts[cur].tokens) === 'else') {
+        const { body: elseBody, nextIdx: afterElse } = collectPythonIndentedBody(stmts, cur);
+        const res = runPythonBlock(elseBody, clonePythonState(state));
+        if (res.writes) return res;
+        state = mergePythonStates([state, res.state]);
+        cur = afterElse;
+      }
+      idx = cur;
+      continue;
+    }
+    if (kw === 'with' || kw === 'class') {
+      const { body, nextIdx } = collectPythonIndentedBody(stmts, idx);
+      if (kw === 'with' && applyPythonSimpleStatement(stmt.tokens, state)) return { writes: true, state };
+      const res = runPythonBlock(body, state);
+      if (res.writes) return res;
+      state = res.state;
+      idx = nextIdx;
+      continue;
+    }
+    if (applyPythonSimpleStatement(stmt.tokens, state)) return { writes: true, state };
+    idx += 1;
+  }
+  return { writes: false, state };
+}
+
 /** Whether a Python script writes a file under src/data/ (see the header). */
 function pythonWritesSiteData(text) {
   const statements = tokenizePythonStatements(text);
@@ -546,57 +763,26 @@ function pythonWritesSiteData(text) {
   for (let idx = 0; idx < statements.length; idx += 1) {
     const stmt = statements[idx];
     if (isPythonDefHeader(stmt.tokens)) {
-      const defIndent = stmt.indent;
-      const body = [];
-      let j = idx + 1;
-      while (j < statements.length && statements[j].indent > defIndent) {
-        body.push(statements[j]);
-        j += 1;
-      }
+      const { body, nextIdx } = collectPythonIndentedBody(statements, idx);
       functionScopes.push({ params: pythonDefParamNames(stmt.tokens), body });
-      idx = j - 1;
+      idx = nextIdx - 1;
     } else {
       moduleStmts.push(stmt);
     }
   }
 
-  const moduleState = {
+  const initialState = {
     openModules: new Set(PYTHON_OPEN_MODULES),
     openFunctions: new Set(['open']),
     srcNames: new Set(),
     siteNames: new Set(),
     writeModeNames: new Set(),
   };
-  if (runPythonStatements(moduleStmts, moduleState, 0)) return true;
+  const moduleResult = runPythonBlock(moduleStmts, initialState);
+  if (moduleResult.writes) return true;
 
   for (const { params, body } of functionScopes) {
-    const globals = new Set();
-    const locals = new Set(params);
-    for (const { tokens } of body) {
-      if (tokens[0]?.kind === 'ident' && tokens[0].value === 'global') {
-        for (const t of tokens.slice(1)) if (t.kind === 'ident') globals.add(t.value);
-      }
-    }
-    for (const { tokens } of body) {
-      for (const [name] of pythonStatementAssignments(tokens)) {
-        if (!globals.has(name)) locals.add(name);
-      }
-      const inlineBody = pythonInlineCompoundBody(tokens);
-      if (inlineBody) {
-        for (const [name] of pythonStatementAssignments(inlineBody)) {
-          if (!globals.has(name)) locals.add(name);
-        }
-      }
-    }
-    const fnState = {
-      openModules: new Set(moduleState.openModules),
-      openFunctions: new Set(moduleState.openFunctions),
-      srcNames: new Set([...moduleState.srcNames].filter((name) => !locals.has(name))),
-      siteNames: new Set([...moduleState.siteNames].filter((name) => !locals.has(name))),
-      writeModeNames: new Set([...moduleState.writeModeNames].filter((name) => !locals.has(name))),
-    };
-    const bodyBaseIndent = body.length > 0 ? Math.min(...body.map((s) => s.indent)) : 0;
-    if (runPythonStatements(body, fnState, bodyBaseIndent)) return true;
+    if (runPythonFunctionBody(params, body, moduleResult.state)) return true;
   }
   return false;
 }
@@ -638,16 +824,19 @@ function resolvedFrom(path, specifier) {
   return target && relative(root, target).replace(/\.(?:[cm]?[jt]sx?)$/u, '');
 }
 
-const MENTIONS = /astronomy-engine|@zodiacs\/engine|engine\/lite|\.\/lite\b/u;
-const scanned = await Promise.all(
-  sources
-    .filter(({ text }) => MENTIONS.test(text))
-    .map(async (file) => ({ ...file, references: await referencesOf(file) })),
-);
+const MENTIONS = /astronomy-engine|@zodiacs\/engine|\/lite\b/u;
 
-async function bypassesOnDisk() {
+async function scanFiles(files) {
+  return Promise.all(
+    files
+      .filter(({ text }) => mayMentionSpecifier(text, MENTIONS))
+      .map(async (file) => ({ ...file, references: await referencesOf(file) })),
+  );
+}
+
+async function bypassesFromScanned(scannedFiles) {
   const rows = new Map();
-  for (const { path, references } of scanned) {
+  for (const { path, references } of scannedFiles) {
     if (await importsAstronomyEngine(references)) rows.set(path, 'astronomy-engine');
     const lite = references.filter(({ specifier }) => resolvedFrom(path, specifier) === LITE);
     if (lite.length === 0 || rows.has(path)) continue;
@@ -657,6 +846,16 @@ async function bypassesOnDisk() {
     rows.set(path, computes ? 'lite-ephemeris' : 'lite-classifier');
   }
   return rows;
+}
+
+async function bypassesIn(files) {
+  return bypassesFromScanned(await scanFiles(files));
+}
+
+const scanned = await scanFiles(sources);
+
+async function bypassesOnDisk() {
+  return bypassesFromScanned(scanned);
 }
 
 describe('the engine coherence ledger', () => {
@@ -739,6 +938,17 @@ describe('the engine coherence ledger', () => {
     expect(resolvedFrom('src/pages/test.ts', '~/lib/engine/lite')).toBe('src/lib/engine/lite');
     expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite.ts')).toBe('src/lib/engine/lite');
     expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite')).toBe('src/lib/engine/lite');
+    const escapedBypasses = await bypassesIn([
+      { path: 'src/lib/escaped-ae.ts', text: "import 'astronomy\\u002dengine';" },
+      { path: 'src/lib/escaped-hex.ts', text: "import 'astronomy\\x2dengine';" },
+      { path: 'src/lib/engine/escaped-lite.ts', text: "import { sunLongitude } from './\\u006cite'; export { sunLongitude };" },
+      { path: 'src/lib/clean.ts', text: 'export const ok = 1;' },
+    ]);
+    expect([...escapedBypasses.entries()]).toEqual([
+      ['src/lib/escaped-ae.ts', 'astronomy-engine'],
+      ['src/lib/escaped-hex.ts', 'astronomy-engine'],
+      ['src/lib/engine/escaped-lite.ts', 'lite-ephemeris'],
+    ]);
   });
 
   it('keeps the hand-written calculations it names, outside the scanned kinds', async () => {
@@ -854,6 +1064,26 @@ describe('the engine coherence ledger', () => {
         "if report_only: out = Path('docs/report.json')",
         "out.write_text('{}')",
       ].join('\n'), true],
+      [[
+        'if read_only:',
+        "    out = Path('src/data/input.json')",
+        '    data = out.read_text()',
+        'else:',
+        "    out = Path('docs/report.json')",
+        "    out.write_text('{}')",
+      ].join('\n'), false],
+      [[
+        "out = Path('src/data/input.json')",
+        'data = out.read_text()',
+        'if compact:',
+        "    out = Path('docs/compact.json')",
+        'else:',
+        "    out = Path('docs/full.json')",
+        'out.write_text(data)',
+      ].join('\n'), false],
+      ["def build(): Path('src/data/example.json').write_text('{}')\nbuild()", true],
+      ["def build(): out = Path('src/data/example.json'); out.write_text('{}')\nbuild()", true],
+      ["def read_only(): out = Path('src/data/example.json'); return out.read_text()", false],
       ["open(Path('src') / 'data' / 'example.json', 'r')", false],
       ["io.open('src/data/example.json', 'w')", true],
       ["with io.open('src/data/example.json', 'w') as f:\n    f.write('{}')", true],

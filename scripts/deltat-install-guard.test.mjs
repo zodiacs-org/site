@@ -26,7 +26,7 @@ import { DeltaT_EspenakMeeus, MakeTime } from 'astronomy-engine';
 import { deltaT } from '@zodiacs/engine/deltat';
 import { describe, expect, it } from 'vitest';
 import './lib/deltat-install.mjs';
-import { importsAstronomyEngine } from './lib/module-references.mjs';
+import { importsAstronomyEngine, mayMentionSpecifier } from './lib/module-references.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const ROOTS = ['api', 'scripts', 'src', 'tests'];
@@ -55,13 +55,17 @@ function walk(directory) {
   return out;
 }
 
+async function astronomyEngineImportersIn(files) {
+  const relevant = files.filter(({ source }) => mayMentionSpecifier(source, MENTIONS_ENGINE));
+  const flags = await Promise.all(
+    relevant.map(({ path, source }) => importsAstronomyEngine({ path, text: source })),
+  );
+  return relevant.filter((_, index) => flags[index]);
+}
+
 const candidates = ROOTS.flatMap((top) => walk(resolve(root, top)))
-  .map((path) => ({ path: relative(root, path), source: readFileSync(path, 'utf8') }))
-  .filter(({ source }) => MENTIONS_ENGINE.test(source));
-const importerFlags = await Promise.all(
-  candidates.map(({ path, source }) => importsAstronomyEngine({ path, text: source })),
-);
-const importers = candidates.filter((_, index) => importerFlags[index]);
+  .map((path) => ({ path: relative(root, path), source: readFileSync(path, 'utf8') }));
+const importers = await astronomyEngineImportersIn(candidates);
 
 describe('astronomy-engine and the engine\'s clock', () => {
   it("holds every module that calls astronomy-engine to the engine's clock", () => {
@@ -77,11 +81,16 @@ describe('astronomy-engine and the engine\'s clock', () => {
     expect([...EXEMPT.keys()].filter((path) => !paths.has(path))).toEqual([]);
   });
 
-  it('finds the importers it has to, including one that reaches it through require', () => {
+  it('finds the importers it has to, including require and escaped specifiers', async () => {
     const paths = importers.map(({ path }) => path);
     for (const path of ['scripts/build-eclipses.mjs', 'src/lib/engine/server-ephemeris.ts']) {
       expect(paths).toContain(path);
     }
+    const synthetic = await astronomyEngineImportersIn([
+      { path: 'scripts/escaped.mjs', source: "import 'astronomy\\u002dengine';" },
+      { path: 'scripts/clean.mjs', source: "export const ok = true;" },
+    ]);
+    expect(synthetic.map(({ path }) => path)).toEqual(['scripts/escaped.mjs']);
   });
 
   it('keeps the product station generator on the same package longitude as monthly facts', async () => {

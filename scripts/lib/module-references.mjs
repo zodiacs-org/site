@@ -196,7 +196,7 @@ export async function referencesOf({ path, text }) {
     ts.forEachChild(node, visit);
   };
   visit(source);
-  if (path.endsWith('.astro')) {
+  if (path.endsWith('.astro') && /<script\b/iu.test(text)) {
     const transformed = await transform(text, { filename: path });
     for (const script of transformed.scripts ?? []) {
       if (script.type === 'external' && script.src) {
@@ -205,6 +205,36 @@ export async function referencesOf({ path, text }) {
     }
   }
   return found;
+}
+
+const SCRIPT_SRC_WITH_ENTITY = /<script\b[^>]*\bsrc\s*=\s*["'][^"']*&/iu;
+const JS_ESCAPE = /\\(?:\r\n|[\r\n\u2028\u2029]|u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|([0-3]?[0-7]{1,2})|([^0-7uxnrtbfv\r\n\u2028\u2029]))/gu;
+
+function decodeEscapesForScan(text) {
+  return text.replace(JS_ESCAPE, (match, uBrace, u4, hex, oct, literal) => {
+    if (uBrace !== undefined) {
+      const cp = parseInt(uBrace, 16);
+      return cp <= 0x10ffff ? String.fromCodePoint(cp) : match;
+    }
+    if (u4 !== undefined) return String.fromCharCode(parseInt(u4, 16));
+    if (hex !== undefined) return String.fromCharCode(parseInt(hex, 16));
+    if (oct !== undefined) return String.fromCharCode(parseInt(oct, 8));
+    if (literal !== undefined) return literal;
+    return '';
+  });
+}
+
+/**
+ * Sound prefilter before running full syntax-tree compilation on thousands of
+ * files: matches raw text OR JavaScript string escapes (\u, \x, octal, line
+ * continuations, redundant backslashes) and lets any <script src="...&...">
+ * with HTML entities straight through to the Astro compiler.
+ */
+export function mayMentionSpecifier(text, pattern) {
+  if (pattern.test(text)) return true;
+  if (SCRIPT_SRC_WITH_ENTITY.test(text)) return true;
+  if (text.includes('\\')) return pattern.test(decodeEscapesForScan(text));
+  return false;
 }
 
 /** Whether a parsed file or reference list imports astronomy-engine at runtime. */
