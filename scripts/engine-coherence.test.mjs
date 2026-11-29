@@ -439,6 +439,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: ["import.meta.glob('../../data/transits-*.json')"],
     reason: 'enumerates monthly JSON transit filenames under src/data/',
   }],
+  ['src/pages/developers/precision-preview/index.astro', {
+    exprs: ['<script type="module" src="/precision-preview/app.mjs">'],
+    reason: 'loads the standalone public/precision-preview/app.mjs built by scripts/build-precision-preview.mjs outside the Astro bundle',
+  }],
   ['src/pages/horoscopes/index.astro', {
     exprs: ['<script slot="head" is:inline set:html={SAVED_RESULT_FORWARD} />'],
     bindings: [
@@ -660,6 +664,8 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import 'astronomy-engine?v=1';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import 'astronomy-engine?raw=0';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import 'astronomy-engine?url=0';" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import workerUrl from 'astronomy-engine?worker&url';" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import workerUrl from 'astronomy-engine?sharedworker&url';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import raw from 'astronomy-engine?raw';" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import raw from 'astronomy-engine?v=1&raw';" })).toBe(false);
     expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import url from 'astronomy-engine?url';" })).toBe(false);
@@ -733,6 +739,7 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/engine/query-lite.ts', text: "import { sunLongitude } from './lite.ts?v=1'; export { sunLongitude };" },
       { path: 'src/lib/engine/valued-raw-lite.ts', text: "import { sunLongitude } from './lite.ts?raw=0'; export { sunLongitude };" },
       { path: 'src/lib/engine/valued-url-lite.ts', text: "import { sunLongitude } from './lite.ts?url=0'; export { sunLongitude };" },
+      { path: 'src/lib/engine/worker-url-lite.ts', text: "import workerUrl from './lite.ts?worker&url'; export { workerUrl };" },
       { path: 'src/lib/engine/raw-lite.ts', text: "import raw from './lite.ts?raw'; export { raw };" },
       { path: 'src/lib/engine/raw-param-lite.ts', text: "import raw from './lite.ts?raw&v=1'; export { raw };" },
       { path: 'scripts/node-raw-lite.mjs', text: "import { sunLongitude } from '../src/lib/engine/lite.ts?raw'; export { sunLongitude };" },
@@ -748,6 +755,7 @@ describe('the engine coherence ledger', () => {
       ['src/lib/engine/query-lite.ts', ['lite-ephemeris']],
       ['src/lib/engine/valued-raw-lite.ts', ['lite-ephemeris']],
       ['src/lib/engine/valued-url-lite.ts', ['lite-ephemeris']],
+      ['src/lib/engine/worker-url-lite.ts', ['lite-ephemeris']],
       ['scripts/node-raw-lite.mjs', ['lite-ephemeris']],
       ['src/lib/engine/cjs-raw-lite.cjs', ['lite-ephemeris']],
       ['src/lib/engine/mixed.ts', ['astronomy-engine', 'lite-ephemeris']],
@@ -770,10 +778,15 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/reflect-apply.cjs', text: "Reflect.apply(require, null, ['astronomy-engine']);" },
       { path: 'src/lib/eval-load.ts', text: "eval(\"require('astronomy-engine')\");" },
       { path: 'src/lib/fn-load.ts', text: "new Function(\"return import('astronomy-engine')\")();" },
+      { path: 'src/lib/data-url-static.ts', text: "import 'data:text/javascript,console.log(1)';" },
+      { path: 'src/lib/data-url-dyn.ts', text: "await import('data:text/javascript;base64,Y29uc29sZS5sb2coMSk=');" },
+      { path: 'src/lib/https-url-static.ts', text: "import 'https://esm.sh/astronomy-engine';" },
       { path: 'src/lib/engine/glob-base.ts', text: "export const mods = import.meta.glob('./lite.ts', { base: '/src/lib/engine', eager: true });" },
       { path: 'src/lib/engine/glob-extglob.ts', text: "export const mods = import.meta.glob('./@(lite|full).ts', { eager: true });" },
       { path: 'src/lib/engine/glob-keys.ts', text: "export const keys = Object.keys(import.meta.glob('./*.ts'));" },
       { path: 'src/pages/dyn-script.astro', text: "---\nconst src = 'astronomy-engine';\n---\n<script src={src}></script>" },
+      { path: 'src/pages/verbatim-mod-script.astro', text: '<script type="module" src="/precision-preview/app.mjs"></script>' },
+      { path: 'src/pages/verbatim-inline-script.astro', text: '<script is:inline src="astronomy-engine"></script>' },
       { path: 'src/pages/spread-script.astro', text: "---\nconst props = getProps();\n---\n<script {...props}></script>" },
       { path: 'src/pages/js-type-dyn.astro', text: '<script type="text/javascript">import(target);</script>' },
       { path: 'src/pages/expr-mod-dyn.astro', text: "<script type={'module'}>import(target);</script>" },
@@ -803,10 +816,15 @@ describe('the engine coherence ledger', () => {
       'src/lib/reflect-apply.cjs',
       'src/lib/eval-load.ts',
       'src/lib/fn-load.ts',
+      'src/lib/data-url-static.ts',
+      'src/lib/data-url-dyn.ts',
+      'src/lib/https-url-static.ts',
       'src/lib/engine/glob-base.ts',
       'src/lib/engine/glob-extglob.ts',
       'src/lib/engine/glob-keys.ts',
       'src/pages/dyn-script.astro',
+      'src/pages/verbatim-mod-script.astro',
+      'src/pages/verbatim-inline-script.astro',
       'src/pages/spread-script.astro',
       'src/pages/js-type-dyn.astro',
       'src/pages/expr-mod-dyn.astro',

@@ -22,6 +22,7 @@ import ts from 'typescript';
 const ASTRONOMY_ENGINE_SPECIFIER = /^astronomy-engine(?:\/|$)/u;
 const MDX_FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/u;
 const META_MODULES = new Set(['module', 'node:module', 'process', 'node:process', 'vm', 'node:vm']);
+const OPAQUE_URL_SCHEME = /^(?:data|https?|blob|file):/iu;
 const SPECIAL_RECEIVERS = new Set(['module', 'globalThis', 'global', 'process', 'window', 'self']);
 const SENSITIVE_PROPS = new Set(['require', 'getBuiltinModule', 'eval', 'Function']);
 const SPECIAL_BRACKET_KEYS = new Set(['require', 'getBuiltinModule', 'createRequire', 'glob', 'eval', 'Function']);
@@ -38,9 +39,16 @@ export function isViteEsmPath(path) {
   return path.startsWith('src/') && !/\.[cm]js$/u.test(path);
 }
 
+function isWorkerQuery(specifier, path = 'src/') {
+  if (!isViteEsmPath(path)) return false;
+  const hashIdx = specifier.indexOf('#');
+  const clean = hashIdx < 0 ? specifier : specifier.slice(0, hashIdx);
+  return /[?&](?:worker|sharedworker)(?:=|&|$)/u.test(clean);
+}
+
 /** True when a Vite query suffix loads the target only as a raw string or asset URL, not executable JS. */
 export function isAssetOnlyQuery(specifier, path = 'src/') {
-  if (!isViteEsmPath(path)) return false;
+  if (!isViteEsmPath(path) || isWorkerQuery(specifier, path)) return false;
   const hashIdx = specifier.indexOf('#');
   const clean = hashIdx < 0 ? specifier : specifier.slice(0, hashIdx);
   return /[?&](?:raw|url)(?:&|$)/u.test(clean);
@@ -177,7 +185,10 @@ function astroScriptTagInfo(opening, source) {
   let hasSetDirective = false;
   let hasSpread = false;
   let hasDynamicSrc = false;
+  let literalSrc = null;
+  let attrCount = 0;
   for (const attr of opening.attributes.properties) {
+    attrCount += 1;
     if (ts.isJsxSpreadAttribute(attr)) {
       hasDynamicType = true;
       hasSpread = true;
@@ -185,8 +196,16 @@ function astroScriptTagInfo(opening, source) {
     }
     if (!ts.isJsxAttribute(attr)) continue;
     const attrName = attr.name.getText(source);
-    if (attrName === 'src' && attr.initializer && ts.isJsxExpression(attr.initializer)) {
-      hasDynamicSrc = true;
+    if (attrName === 'src' && attr.initializer) {
+      if (ts.isStringLiteral(attr.initializer)) {
+        literalSrc = attr.initializer.text;
+      } else if (ts.isJsxExpression(attr.initializer)) {
+        const expr = attr.initializer.expression ? unwrapExpr(attr.initializer.expression) : null;
+        if (expr && ts.isStringLiteralLike(expr)) literalSrc = expr.text;
+        else hasDynamicSrc = true;
+      } else {
+        hasDynamicSrc = true;
+      }
     } else if (attrName === 'set:html' || attrName === 'set:text') {
       hasSetDirective = true;
     } else if (attrName === 'type' && attr.initializer) {
@@ -208,7 +227,18 @@ function astroScriptTagInfo(opening, source) {
     || JS_SCRIPT_MIME_TYPES.has(scriptType.split(';')[0].trim())
   );
   const isInertData = !hasDynamicType && !isExecutable && !isImportMap;
-  return { scriptType, hasDynamicType, hasSetDirective, hasSpread, hasDynamicSrc, isExecutable, isImportMap, isInertData };
+  return {
+    scriptType,
+    hasDynamicType,
+    hasSetDirective,
+    hasSpread,
+    hasDynamicSrc,
+    literalSrc,
+    attrCount,
+    isExecutable,
+    isImportMap,
+    isInertData,
+  };
 }
 
 /**
@@ -222,6 +252,7 @@ export async function scanModule({ path, text }) {
   const references = [];
   const opaqueLoads = [];
   const seenOpaque = new Set();
+  const externalScriptCandidates = [];
   let inlineScriptCount = 0;
 
   const scanSource = (source, allowViteAssetQuery) => {
@@ -235,14 +266,17 @@ export async function scanModule({ path, text }) {
 
     const pushRef = (specifier, typeOnly, names, isEsm = true) => {
       const assetOnly = allowViteAssetQuery && isEsm && isAssetOnlyQuery(specifier, path);
-      references.push({ specifier, typeOnly, assetOnly, names });
+      const effectiveNames = allowViteAssetQuery && isEsm && isWorkerQuery(specifier, path) ? null : names;
+      references.push({ specifier, typeOnly, assetOnly, names: effectiveNames });
     };
 
     const recordStaticSpec = (specifier, typeOnly, names, node, kind, isEsm = true) => {
       pushRef(specifier, typeOnly, names, isEsm);
       const assetOnly = allowViteAssetQuery && isEsm && isAssetOnlyQuery(specifier, path);
-      if (!typeOnly && !assetOnly && META_MODULES.has(stripSpecifierQuery(specifier))) {
-        addOpaque(kind, node);
+      if (!typeOnly && !assetOnly) {
+        const clean = stripSpecifierQuery(specifier);
+        if (OPAQUE_URL_SCHEME.test(clean)) addOpaque('opaque-url-import', node);
+        else if (META_MODULES.has(clean)) addOpaque(kind, node);
       }
     };
 
@@ -289,7 +323,10 @@ export async function scanModule({ path, text }) {
           return;
         }
         const assetOnly = allowViteAssetQuery && isAssetOnlyQuery(specifier, path);
-        if (!assetOnly && META_MODULES.has(stripSpecifierQuery(specifier))) {
+        const cleanSpec = stripSpecifierQuery(specifier);
+        if (!assetOnly && OPAQUE_URL_SCHEME.test(cleanSpec)) {
+          addOpaque('opaque-url-import', node);
+        } else if (!assetOnly && META_MODULES.has(cleanSpec)) {
           const bindings = clause.namedBindings;
           const plainCreateRequire = specifier === 'node:module'
             && !clause.name
@@ -497,6 +534,9 @@ export async function scanModule({ path, text }) {
             if (info.hasSetDirective && !info.isInertData) addOpaque('dynamic-inline-script', node);
             else if (info.hasSpread) addOpaque('dynamic-script-attrs', node);
             else if (info.hasDynamicType) addOpaque('dynamic-script-type', node);
+            if (info.literalSrc !== null && info.isExecutable) {
+              externalScriptCandidates.push({ node, literalSrc: info.literalSrc, attrCount: info.attrCount });
+            }
           }
         }
         if (ts.isJsxElement(node) && ts.isIdentifier(node.openingElement.tagName)
@@ -533,14 +573,29 @@ export async function scanModule({ path, text }) {
 
   if (path.endsWith('.astro') && /<script\b/iu.test(text)) {
     const transformed = await transform(text, { filename: path });
+    const bundledExternalSrcs = new Set();
     for (const script of transformed.scripts ?? []) {
       if (script.type === 'external' && script.src) {
+        bundledExternalSrcs.add(script.src);
         references.push({
           specifier: script.src,
           typeOnly: false,
           assetOnly: isAssetOnlyQuery(script.src, path),
           names: null,
         });
+        if (OPAQUE_URL_SCHEME.test(stripSpecifierQuery(script.src))) {
+          opaqueLoads.push({ kind: 'opaque-url-import', expr: `<script src=${JSON.stringify(script.src)}>` });
+        }
+      }
+    }
+    for (const { node, literalSrc, attrCount } of externalScriptCandidates) {
+      if (attrCount > 1 || !bundledExternalSrcs.has(literalSrc)) {
+        const expr = squash(node.getText(rootSource));
+        const key = `${rootSource.fileName}:external-inline-script:${node.pos}:${node.end}:${expr}`;
+        if (!seenOpaque.has(key)) {
+          seenOpaque.add(key);
+          opaqueLoads.push({ kind: 'external-inline-script', expr });
+        }
       }
     }
   }
@@ -556,6 +611,7 @@ const SCRIPT_TAG = /<script\b/iu;
 const JS_WS = '(?:\\s|\\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\n]*)*';
 const OPAQUE_SIGNAL = new RegExp(
   `\\bimport${JS_WS}(?:\\(|\\.${JS_WS}meta)`
+  + `|(?:\\b(?:import|from)|\\brequire${JS_WS}\\()${JS_WS}['"\`](?:data|https?|blob|file):`
   + `|\\brequire\\b|\\bcreateRequire\\b|\\bgetBuiltinModule\\b|\\beval\\b|\\bFunction\\b`
   + `|node:(?:module|process|vm)|['"\`](?:module|process|vm)['"\`]`
   + `|\\b(?:globalThis|global|process|module|window|self)${JS_WS}\\[`
