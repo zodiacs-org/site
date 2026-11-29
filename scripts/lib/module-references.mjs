@@ -79,20 +79,15 @@ export async function referencesOf({ path, text }) {
     scope.bindings.set(name, new Set(kinds));
     scope.stringBindings.set(name, new Set(strings));
   };
-  const assignKinds = (scope, name, kinds, conditional, strings = []) => {
+  const assignKinds = (scope, name, kinds, _conditional, strings = []) => {
     let cur = scope;
     while (cur) {
       if (cur.bindings.has(name)) {
-        if (conditional || cur !== scope) {
-          const existing = cur.bindings.get(name);
-          for (const k of kinds) existing.add(k);
-          const existingStrings = cur.stringBindings.get(name) ?? new Set();
-          for (const s of strings) existingStrings.add(s);
-          cur.stringBindings.set(name, existingStrings);
-        } else {
-          cur.bindings.set(name, new Set(kinds));
-          cur.stringBindings.set(name, new Set(strings));
-        }
+        const existing = cur.bindings.get(name);
+        for (const k of kinds) existing.add(k);
+        const existingStrings = cur.stringBindings.get(name) ?? new Set();
+        for (const s of strings) existingStrings.add(s);
+        cur.stringBindings.set(name, existingStrings);
         return;
       }
       cur = cur.parent;
@@ -503,13 +498,13 @@ export async function referencesOf({ path, text }) {
         const initKinds = decl.initializer ? classifyExpr(decl.initializer, scope) : new Set(['other']);
         const initStrings = decl.initializer ? stringSpecifiersOf(decl.initializer, scope) : [];
         if (ts.isIdentifier(decl.name)) {
-          if (!isBlockScoped && conditional && targetScope.bindings.has(decl.name.text)) {
-            assignKinds(targetScope, decl.name.text, initKinds, true, initStrings);
+          if (!isBlockScoped && targetScope.bindings.has(decl.name.text)) {
+            if (decl.initializer) assignKinds(targetScope, decl.name.text, initKinds, true, initStrings);
           } else {
             setDeclared(targetScope, decl.name.text, initKinds, initStrings);
           }
         } else {
-          bindDestructured(decl.name, targetScope, initKinds, false, conditional);
+          bindDestructured(decl.name, targetScope, initKinds, !isBlockScoped, conditional);
         }
       }
       return;

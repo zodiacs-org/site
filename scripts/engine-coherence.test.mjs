@@ -32,6 +32,7 @@
  * docs/engine/coherence-ledger.json or explicitly listed in
  * PYTHON_NON_SITE_WRITERS with why it does not write under src/data/.
  */
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -89,23 +90,25 @@ const pythonScripts = ROOTS.flatMap((top) => walk(resolve(root, top), PYTHON))
 
 /**
  * Python scripts under api/, scripts/ and src/ that do not write under
- * src/data/, each with why. Every other .py file must be registered in
- * docs/engine/coherence-ledger.json.
+ * src/data/, each pinned to its reviewed SHA-256 so any edit requires
+ * re-verifying it does not write site data (or moving it into
+ * docs/engine/coherence-ledger.json). Every other .py file must be registered
+ * in docs/engine/coherence-ledger.json.
  */
 const PYTHON_NON_SITE_WRITERS = new Map([
-  ['scripts/accuracy-audit/audit_data.py', 'reads src/data/*.json and writes reports under docs/accuracy-audit-2026-11/'],
-  ['scripts/accuracy-audit/audit_pages.py', 'audits built page text and writes reports under docs/accuracy-audit-2026-11/'],
-  ['scripts/accuracy-audit/audit_people.py', 'reads src/data/people.json and writes reports under docs/accuracy-audit-2026-11/'],
-  ['scripts/accuracy-audit/common.py', 'shared path and math helpers for the accuracy audit under docs/accuracy-audit-2026-11/'],
-  ['scripts/accuracy-audit/dump_pages.py', 'extracts built page text from dist/ under docs/accuracy-audit-2026-11/'],
-  ['scripts/accuracy-audit/horizons_fetch.py', 'fetches NASA JPL Horizons reference tables under docs/accuracy-audit-2026-11/raw/'],
-  ['scripts/accuracy-audit/nasa_lunar_catalog.py', 'fetches NASA lunar eclipse canon under docs/accuracy-audit-2026-11/raw/'],
-  ['scripts/accuracy-audit/pagetext.py', 'HTML text parser for the accuracy audit'],
-  ['scripts/accuracy-audit/report.py', 'formats accuracy audit results under docs/accuracy-audit-2026-11/'],
-  ['scripts/accuracy-audit/run_all.py', 'orchestrates the accuracy audit under docs/accuracy-audit-2026-11/'],
-  ['scripts/accuracy-audit/truth.py', 'computes NASA reference event instants under docs/accuracy-audit-2026-11/'],
-  ['scripts/moon-distances-de421.py', 'reads src/data/sky.json and src/data/moon-distances.json and writes the fixture under scripts/fixtures/moon-distances/'],
-  ['scripts/package-ai-integrations.py', 'packages review zip archives under integrations/packages/'],
+  ['scripts/accuracy-audit/audit_data.py', { sha256: '3d008feff74ae78bcd2bff6cb9b9034962b808b5fc35531b83d4d5e2c8522c4f', reason: 'reads src/data/*.json and writes reports under docs/accuracy-audit-2026-11/' }],
+  ['scripts/accuracy-audit/audit_pages.py', { sha256: 'c86580371c5a8d07631d55d72182b9cff4febfdc120dbaeb15bd4dbc4a7813e2', reason: 'audits built page text and writes reports under docs/accuracy-audit-2026-11/' }],
+  ['scripts/accuracy-audit/audit_people.py', { sha256: 'cd87c1df152e30a1d10c1c87bb08c70ca403fbaea8f3274206b6507143bf14e3', reason: 'reads src/data/people.json and writes reports under docs/accuracy-audit-2026-11/' }],
+  ['scripts/accuracy-audit/common.py', { sha256: '27a4028a02f89dec3cbf97d302678f4f48db20f70fe21c6fb39c36878c61fa39', reason: 'shared path and math helpers for the accuracy audit under docs/accuracy-audit-2026-11/' }],
+  ['scripts/accuracy-audit/dump_pages.py', { sha256: '24c4a2f947f042df7252e640b1c9137a7b32cfeac550b6f871fab019ad0c28b0', reason: 'extracts built page text from dist/ under docs/accuracy-audit-2026-11/' }],
+  ['scripts/accuracy-audit/horizons_fetch.py', { sha256: 'd975996b4af542ece3db796ba53e62d92e2396f753f70f671e653b24e916e439', reason: 'fetches NASA JPL Horizons reference tables under docs/accuracy-audit-2026-11/raw/' }],
+  ['scripts/accuracy-audit/nasa_lunar_catalog.py', { sha256: '6eba33704aa547e1a76226d17cb3a1d166f042ce39ee5360806e485b3238ea35', reason: 'fetches NASA lunar eclipse canon under docs/accuracy-audit-2026-11/raw/' }],
+  ['scripts/accuracy-audit/pagetext.py', { sha256: 'd499138874bd4782d8777163fd464ce19087fa00f7ab032351c736863ec1a2d1', reason: 'HTML text parser for the accuracy audit' }],
+  ['scripts/accuracy-audit/report.py', { sha256: '693ba59e12b29289e37547c6fc5f7ef70e374e34a6538b7d95c3c17652ae4a4b', reason: 'formats accuracy audit results under docs/accuracy-audit-2026-11/' }],
+  ['scripts/accuracy-audit/run_all.py', { sha256: '79cac8915b7055fb13d4bf177007a8f17c1c002487975605363823fec9f6a285', reason: 'orchestrates the accuracy audit under docs/accuracy-audit-2026-11/' }],
+  ['scripts/accuracy-audit/truth.py', { sha256: '6a84b2a8b8ba9edc28c8296a728130d5932b59fe35a2b2f78240f4f617621ea6', reason: 'computes NASA reference event instants under docs/accuracy-audit-2026-11/' }],
+  ['scripts/moon-distances-de421.py', { sha256: 'cf17a0646b98b02f6d6f923dcc05f4eeb0b469d02c7c3a2a88fd86d4cd02701d', reason: 'reads src/data/sky.json and src/data/moon-distances.json and writes the fixture under scripts/fixtures/moon-distances/' }],
+  ['scripts/package-ai-integrations.py', { sha256: 'a2551796c8b79f8e402cc0927ff7ce1595bf1afe27462709cb24ad0106f2103d', reason: 'packages review zip archives under integrations/packages/' }],
 ]);
 
 const tsconfig = json('tsconfig.json');
@@ -259,6 +262,9 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const [backend = require('astronomy-engine')] = [];" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "function f({ backend = require('astronomy-engine') } = {}) { return backend; }" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cjs', text: "let backend; ({ backend = require('astronomy-engine') } = {});" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "const load = () => require('astronomy-engine'); load(); require = (id) => id;" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cjs', text: "var require; require('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "let backend = 'astronomy-engine'; const load = () => import(backend); await load(); backend = 'node:path';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "\uFEFF---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "\n\n---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'page.astro', text: "<div>{(await import('astronomy-engine')).MakeTime(new Date()).ut}</div>" })).toBe(true);
@@ -314,18 +320,23 @@ describe('the engine coherence ledger', () => {
     for (const path of custom) expect(onDisk.has(path), path).toBe(false);
   });
 
-  it('accounts for every Python script in the tree', () => {
+  it('accounts for every Python script in the tree and pins reviewed non-site-writer digests', () => {
     const inLedger = ledger.bypasses.map(({ path }) => path).filter((path) => PYTHON.test(path)).sort();
     const nonSite = [...PYTHON_NON_SITE_WRITERS.keys()].sort();
     expect(inLedger).toEqual(['scripts/build-nasa-event-instants.py']);
     expect(inLedger.filter((path) => PYTHON_NON_SITE_WRITERS.has(path))).toEqual([]);
-    for (const [path, reason] of PYTHON_NON_SITE_WRITERS) {
-      expect(reason, path).toMatch(/\S/u);
-    }
     expect(
       [...inLedger, ...nonSite].sort(),
       'register new Python site-data writers in docs/engine/coherence-ledger.json, or document read-only/tooling scripts in PYTHON_NON_SITE_WRITERS',
     ).toEqual(pythonScripts);
+    for (const [path, { sha256, reason }] of PYTHON_NON_SITE_WRITERS) {
+      expect(reason, path).toMatch(/\S/u);
+      const actual = createHash('sha256').update(readFileSync(resolve(root, path))).digest('hex');
+      expect(
+        actual,
+        `${path} changed: verify it still does not write under src/data/ before updating its pinned digest, or move it into docs/engine/coherence-ledger.json`,
+      ).toBe(sha256);
+    }
   });
 
   it("records exactly which files import each of the engine's entry points", () => {
