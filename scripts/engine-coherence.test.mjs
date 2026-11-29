@@ -36,7 +36,8 @@
  * PYTHON_NON_SITE_WRITERS with why it does not write under src/data/.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { bodyLongitude } from '@zodiacs/engine/internal';
@@ -1270,6 +1271,8 @@ describe('the engine coherence ledger', () => {
     expect(isScannedRepoRelPath('src/lib/fixtures/positions.ts')).toBe(false);
     expect(isScannedRepoRelPath('src/lib/engine/lite.test.ts')).toBe(false);
     expect(isScannedRepoRelPath('api/_ai/sample.test.ts')).toBe(false);
+    expect(stripSpecifierQuery('#ephemeris?v=1')).toBe('#ephemeris');
+    expect(stripSpecifierQuery('#ephemeris#frag')).toBe('#ephemeris');
 
     const staticBypasses = await bypassesIn([
       { path: 'src/lib/escaped-ae.ts', text: "import 'astronomy\\u002dengine';" },
@@ -1393,6 +1396,11 @@ describe('the engine coherence ledger', () => {
       { path: 'src/islands/danger-obj-prop.ts', text: 'export const makeProps = (html: string) => ({ dangerouslySetInnerHTML: { __html: html } });' },
       { path: 'src/islands/danger-member.ts', text: 'export const attach = (props: Record<string, unknown>, html: string) => { props.dangerouslySetInnerHTML = { __html: html }; };' },
       { path: 'src/islands/spread-safe-static.tsx', text: "export const C = ({ ok }: { ok: boolean }) => <div {...(ok ? { class: 'a' } : {})} />;" },
+      { path: 'scripts/subpath-esm.mjs', text: "import '#ephemeris';" },
+      { path: 'scripts/subpath-cjs.cjs', text: "require('#ephemeris');" },
+      { path: 'src/pages/subpath-raw.astro', text: "---\nimport x from '#ephemeris?raw';\n---\n<div>{x}</div>" },
+      { path: 'src/pages/out-of-tree-md.astro', text: "---\nimport Doc from '../../docs/LIVING-CHART-SYNC.md';\n---\n<Doc />" },
+      { path: 'src/pages/out-of-tree-md-raw.astro', text: "---\nimport raw from '../../docs/LIVING-CHART-SYNC.md?raw';\n---\n<pre>{raw}</pre>" },
       { path: 'scripts/import-non-js.mjs', text: "import './moon-distances-de421.py';" },
       { path: 'src/pages/json-ld.astro', text: "---\nconst graph = '{}';\n---\n<script is:inline type=\"application/ld+json\" set:html={graph} />" },
       { path: 'src/pages/json-data.astro', text: "---\nconst data = '{}';\n---\n<script type=\"application/json\" set:html={data} />" },
@@ -1478,8 +1486,27 @@ describe('the engine coherence ledger', () => {
       'src/content/mdx-spread-danger.mdx',
       'src/islands/danger-obj-prop.ts',
       'src/islands/danger-member.ts',
+      'scripts/subpath-esm.mjs',
+      'scripts/subpath-cjs.cjs',
+      'src/pages/subpath-raw.astro',
+      'src/pages/out-of-tree-md.astro',
       'scripts/import-non-js.mjs',
     ]);
+    const tmpMdxDir = mkdtempSync(join(tmpdir(), 'zodiacs-mdx-'));
+    try {
+      const tmpMdx = join(tmpMdxDir, 'out-of-tree.mdx');
+      writeFileSync(tmpMdx, "---\ntitle: t\n---\nimport 'astronomy-engine';\n", 'utf8');
+      const relMdx = relative(resolve(root, 'src/pages'), tmpMdx).replace(/\\/gu, '/');
+      const mdxCheck = await opaqueIn([
+        { path: 'src/pages/out-of-tree-mdx.astro', text: `---\nimport Doc from ${JSON.stringify(relMdx)};\n---\n<Doc />` },
+        { path: 'src/pages/out-of-tree-mdx-raw.astro', text: `---\nimport raw from ${JSON.stringify(`${relMdx}?raw`)};\n---\n<pre>{raw}</pre>` },
+      ]);
+      expect([...mdxCheck.entries()]).toEqual([
+        ['src/pages/out-of-tree-mdx.astro', ['out-of-tree-import']],
+      ]);
+    } finally {
+      rmSync(tmpMdxDir, { recursive: true, force: true });
+    }
     expect(await bindingDefinitions({
       path: 'src/components/EmailCaptureEnhancement.astro',
       text: "---\nimport enhancementUrl from '../lib/engine/lite.ts?url';\n---\n<script is:inline type=\"module\" define:vars={{ enhancementUrl }}>import(enhancementUrl);</script>",

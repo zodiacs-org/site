@@ -66,13 +66,18 @@ const SPECIAL_BRACKET_KEYS = new Set([
   'createElement', 'createElementNS', 'serviceWorker',
 ]);
 const SCRIPT_MUTATION_PROPS = new Set(['src', 'textContent', 'text', 'innerHTML', 'outerHTML']);
-const NON_CODE_ASSET_EXT = /\.(?:txt|md|mdx|json|css|scss|less|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|html|xml|yaml|yml|csv|wasm)$/iu;
+const NON_CODE_ASSET_EXT = /\.(?:txt|json|css|scss|less|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|xml|yaml|yml|csv)$/iu;
 
 const squash = (text) => text.replace(/\s+/gu, ' ').trim();
 
-/** Strip Vite/URL query and hash suffixes (`?v=1`, `#frag`) from a specifier. */
+/** Strip Vite/URL query and hash suffixes (`?v=1`, `#frag`) while preserving a leading `#` (Node subpath imports). */
 export function stripSpecifierQuery(specifier) {
-  return specifier.replace(/[?#].*$/u, '');
+  const qIdx = specifier.indexOf('?');
+  const hIdx = specifier.indexOf('#', 1);
+  let end = specifier.length;
+  if (qIdx >= 0 && qIdx < end) end = qIdx;
+  if (hIdx >= 0 && hIdx < end) end = hIdx;
+  return specifier.slice(0, end);
 }
 
 /**
@@ -108,20 +113,22 @@ export function isViteEsmPath(path) {
 
 function isWorkerQuery(specifier, path = 'src/') {
   if (!isViteEsmPath(path)) return false;
-  const hashIdx = specifier.indexOf('#');
+  const hashIdx = specifier.indexOf('#', 1);
   const clean = hashIdx < 0 ? specifier : specifier.slice(0, hashIdx);
   return /[?&](?:worker|sharedworker)(?:=|&|$)/u.test(clean);
 }
 
 function hasRawOrUrlQuery(specifier) {
-  const hashIdx = specifier.indexOf('#');
+  const hashIdx = specifier.indexOf('#', 1);
   const clean = hashIdx < 0 ? specifier : specifier.slice(0, hashIdx);
   return /[?&](?:raw|url)(?:&|$)/u.test(clean);
 }
 
 /** True when a Vite query suffix loads the target only as a raw string or asset URL, not executable JS. */
 export function isAssetOnlyQuery(specifier, path = 'src/') {
-  if (OPAQUE_URL_SCHEME.test(specifier) || !isViteEsmPath(path) || isWorkerQuery(specifier, path)) return false;
+  if (specifier.startsWith('#') || OPAQUE_URL_SCHEME.test(specifier) || !isViteEsmPath(path) || isWorkerQuery(specifier, path)) {
+    return false;
+  }
   return hasRawOrUrlQuery(specifier);
 }
 
@@ -685,6 +692,8 @@ export async function scanModule({ path, text }) {
           if (!isViteOnlyPath(path) && !NON_CODE_ASSET_EXT.test(clean)) {
             addOpaque('ambiguous-asset-query', node);
           }
+        } else if (clean.startsWith('#')) {
+          addOpaque('subpath-import', node);
         } else if (isEsm) {
           if (inUnbundledScript) {
             addOpaque('unbundled-script-import', node);
@@ -1153,6 +1162,8 @@ export async function scanModule({ path, text }) {
         const expr = `<script src=${JSON.stringify(src)}>`;
         if (OPAQUE_URL_SCHEME.test(clean)) {
           opaqueLoads.push({ kind: 'opaque-url-import', expr });
+        } else if (clean.startsWith('#')) {
+          opaqueLoads.push({ kind: 'subpath-import', expr });
         } else if (META_MODULES.has(resolvedPackage)) {
           opaqueLoads.push({ kind: 'meta-module', expr });
         } else if (isWorkerQuery(src, path) && !isScannedModuleSpecifier(path, src)) {
