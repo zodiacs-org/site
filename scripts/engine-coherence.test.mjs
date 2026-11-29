@@ -55,11 +55,12 @@ import {
   SCANNED_EXTENSIONS,
   SCANNED_ROOTS,
   bindingDefinitions,
+  bindingDefinitionsMany,
   importsAstronomyEngine,
   isScannedRepoRelPath,
   isScannedRepoSource,
   referencesOf,
-  resolveRepoModule,
+  resolveRepoModules,
   scanModule,
   stripSpecifierQuery,
 } from './lib/module-references.mjs';
@@ -472,6 +473,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     generators: ['src/lib/widget-theme.ts'],
     reason: 'injects the reviewed DOM-only embed widget theme script',
   }],
+  ['src/components/EditionFreshnessGuard.astro', {
+    exprs: ['node.setAttribute(attribute, next)'],
+    bindings: [
+      { name: 'dateNode', sha256: '981574d9210f219bd58cd2f7cf19b84f9d8d78bcc291667d08cf0d4a2e8b9405' },
+    ],
+    reason: 'rewrites only aria-label and title attributes inside dateNode when dating an edition',
+  }],
   ['src/components/EmbedMoon.astro', {
     exprs: ['<script is:inline data-zodiacs-widget-theme set:html={WIDGET_THEME_SCRIPT}>'],
     bindings: [
@@ -647,6 +655,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     noScriptCss: ['src/styles/natal-aspects.css'],
     reason: 'inlines static CSS string for natal aspects hub section',
+  }],
+  ['src/components/localized/LocalizedHome.astro', {
+    exprs: ["discs[i].setAttribute(attribute, discs[i].getAttribute('data-' + attribute))"],
+    bindings: [
+      { name: 'attribute', exact: ["var attribute = discs[i].tagName.toLowerCase() === 'img' ? 'src' : 'href'"] },
+    ],
+    reason: 'sets only src or href on homepage sign disc image elements',
   }],
   ['src/components/localized/LocalizedHoroscope.astro', {
     exprs: [
@@ -999,12 +1014,16 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'injects the reviewed DOM-only saved-result hash forwarder',
   }],
   ['src/pages/index.astro', {
-    exprs: ['<style set:html={homeFirstPaintCss}>'],
+    exprs: [
+      '<style set:html={homeFirstPaintCss}>',
+      "discs[i].setAttribute(attribute, discs[i].getAttribute('data-' + attribute))",
+    ],
     bindings: [
       { name: 'homeFirstPaintCss', exact: ["import default from '../home/home-first-paint.css?inline'"] },
+      { name: 'attribute', exact: ["var attribute = discs[i].tagName.toLowerCase() === 'img' ? 'src' : 'href'"] },
     ],
     noScriptCss: ['src/home/home-first-paint.css'],
-    reason: 'inlines static first-paint CSS for home page',
+    reason: 'inlines static first-paint CSS for home page and sets only src or href on sign disc elements',
   }],
   ['src/pages/it/birth-chart/index.astro', {
     exprs: ['<style set:html={birthChartCss}>'],
@@ -1113,10 +1132,9 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
 ]);
 
-/** A relative specifier, Vite root-relative path, or tsconfig paths/baseUrl path, as a repo path without extension; null for a package. */
-function resolvedFrom(path, specifier) {
-  const hit = resolveRepoModule(path, specifier);
-  return hit ? hit.rel.replace(/\.(?:[cm]?[jt]sx?)$/u, '') : null;
+/** Relative, root-relative, tsconfig paths/baseUrl, and package browser-remapped targets as repo paths without extension. */
+function resolvedFrom(path, specifier, repoRoot = root) {
+  return resolveRepoModules(path, specifier, repoRoot).map((hit) => hit.rel.replace(/\.(?:[cm]?[jt]sx?)$/u, ''));
 }
 
 async function scanFiles(files, scanOpts = {}) {
@@ -1125,12 +1143,12 @@ async function scanFiles(files, scanOpts = {}) {
   );
 }
 
-async function bypassesFromScanned(scannedFiles) {
+async function bypassesFromScanned(scannedFiles, repoRoot = root) {
   const rows = new Map();
   for (const { path, references } of scannedFiles) {
     const kinds = [];
     if (await importsAstronomyEngine(references)) kinds.push('astronomy-engine');
-    const lite = references.filter(({ specifier }) => resolvedFrom(path, specifier) === LITE);
+    const lite = references.filter(({ specifier }) => resolvedFrom(path, specifier, repoRoot).includes(LITE));
     const values = lite.filter(({ typeOnly, assetOnly }) => !typeOnly && !assetOnly);
     if (values.length > 0) {
       const computes = values.some(({ names }) => names === null || names.some((name) => LITE_EPHEMERIS.has(name)));
@@ -1238,6 +1256,25 @@ describe('the engine coherence ledger', () => {
       [...REVIEWED_OPAQUE_LOADS.keys()].sort(),
     );
     const referencedGenerators = new Set();
+    const bindingNamesByFile = new Map();
+    for (const [path, { bindings = [] }] of REVIEWED_OPAQUE_LOADS) {
+      for (const { file = path, name } of bindings) {
+        let names = bindingNamesByFile.get(file);
+        if (!names) {
+          names = new Set();
+          bindingNamesByFile.set(file, names);
+        }
+        names.add(name);
+      }
+    }
+    const defsByFile = new Map(
+      await Promise.all(
+        [...bindingNamesByFile.entries()].map(async ([file, names]) => [
+          file,
+          await bindingDefinitionsMany({ path: file, text: read(file) }, names),
+        ]),
+      ),
+    );
     for (const [path, { exprs, bindings = [], generators = [], noScriptCss = [], reason }] of REVIEWED_OPAQUE_LOADS) {
       expect(reason, path).toMatch(/\S/u);
       expect(onDisk.get(path), `${path}: dynamic loader expression changed; re-verify it cannot load astronomy-engine or src/lib/engine/lite`).toEqual(exprs);
@@ -1245,7 +1282,7 @@ describe('the engine coherence ledger', () => {
         expect(bindings.length, `${path}: raw-html allowance must pin the binding(s) that produce the emitted HTML`).toBeGreaterThan(0);
       }
       for (const { file = path, name, exact, sha256 } of bindings) {
-        const defs = await bindingDefinitions({ path: file, text: read(file) }, name);
+        const defs = defsByFile.get(file).get(name);
         if (sha256) {
           const actual = createHash('sha256').update(JSON.stringify(defs)).digest('hex');
           expect(actual, `${file} (${name}): opaque loader target binding changed; re-verify before updating REVIEWED_OPAQUE_LOADS`).toBe(sha256);
@@ -1270,7 +1307,7 @@ describe('the engine coherence ledger', () => {
         `${path} changed: re-verify its emitted script or raw HTML cannot load astronomy-engine or src/lib/engine/lite before updating its pinned digest`,
       ).toBe(sha256);
     }
-  });
+  }, 30_000);
 
   it('reads static runtime imports from the syntax tree and flags dynamic, indirect or glob loaders as opaque', async () => {
     expect(await importsAstronomyEngine({ path: 'doc.ts', text: "const note = \"require('astronomy-engine')\";" })).toBe(false);
@@ -1367,10 +1404,10 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'post.mdx', text: "---\n---\nimport 'astronomy-engine';\n\n---\n\nBody" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'post.mdx', text: "---\nlayout: 'astronomy-engine'\n---\nBody" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'post.mdx', text: "---\ntitle: t\n---\nMentioning `astronomy-engine` in prose.\n\n```js\nimport 'astronomy-engine';\n```\n" })).toBe(false);
-    expect(resolvedFrom('src/pages/test.ts', 'src/lib/engine/lite')).toBe('src/lib/engine/lite');
-    expect(resolvedFrom('src/pages/test.ts', '~/lib/engine/lite')).toBe('src/lib/engine/lite');
-    expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite.ts')).toBe('src/lib/engine/lite');
-    expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite.ts?inline')).toBe('src/lib/engine/lite');
+    expect(resolvedFrom('src/pages/test.ts', 'src/lib/engine/lite')).toEqual(['src/lib/engine/lite']);
+    expect(resolvedFrom('src/pages/test.ts', '~/lib/engine/lite')).toEqual(['src/lib/engine/lite']);
+    expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite.ts')).toEqual(['src/lib/engine/lite']);
+    expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite.ts?inline')).toEqual(['src/lib/engine/lite']);
     expect(isScannedRepoSource(resolve(root, 'src/lib/engine/lite.ts'))).toBe(true);
     expect(isScannedRepoSource(resolve(root, 'scripts/moon-distances-de421.py'))).toBe(false);
     expect(isScannedRepoSource(resolve(root, 'scripts/no-ext-helper'))).toBe(false);
@@ -1517,6 +1554,10 @@ describe('the engine coherence ledger', () => {
       { path: 'src/pages/iframe-safe-spread.astro', text: "<iframe {...{ title: 'chart' }} />" },
       { path: 'src/islands/iframe-srcdoc.tsx', text: 'export const C = ({ html }: { html: string }) => <iframe srcDoc={html} />;' },
       { path: 'src/islands/spread-srcdoc.tsx', text: 'export const C = ({ html }: { html: string }) => <iframe {...{ srcDoc: html }} />;' },
+      { path: 'src/islands/iframe-set-attr-srcdoc.ts', text: "export const set = (el: HTMLIFrameElement, html: string) => { el.setAttribute('srcdoc', html); };" },
+      { path: 'src/islands/iframe-set-attr-ns-srcdoc.ts', text: "export const set = (el: HTMLIFrameElement, html: string) => { el.setAttributeNS(null, 'SRCDOC', html); };" },
+      { path: 'src/islands/iframe-set-attr-dyn.ts', text: 'export const set = (el: HTMLElement, k: string, v: string) => { el.setAttribute(k, v); };' },
+      { path: 'src/islands/iframe-set-attr-safe.ts', text: "export const set = (el: HTMLElement, v: string) => { el.setAttribute('aria-label', v); el.setAttribute(`data-${v}`, '1'); };" },
       { path: 'src/islands/spread-safe-static.tsx', text: "export const C = ({ ok }: { ok: boolean }) => <div {...(ok ? { class: 'a' } : {})} />;" },
       { path: 'scripts/subpath-esm.mjs', text: "import '#ephemeris';" },
       { path: 'scripts/subpath-cjs.cjs', text: "require('#ephemeris');" },
@@ -1618,6 +1659,9 @@ describe('the engine coherence ledger', () => {
       'src/pages/iframe-mixed-spread.astro',
       'src/islands/iframe-srcdoc.tsx',
       'src/islands/spread-srcdoc.tsx',
+      'src/islands/iframe-set-attr-srcdoc.ts',
+      'src/islands/iframe-set-attr-ns-srcdoc.ts',
+      'src/islands/iframe-set-attr-dyn.ts',
       'scripts/subpath-esm.mjs',
       'scripts/subpath-cjs.cjs',
       'src/pages/subpath-raw.astro',
@@ -1708,6 +1752,23 @@ describe('the engine coherence ledger', () => {
         { repoRoot: fakeRepo, scannedFiles: new Set(['src/browser-adapter/server.js']) },
       );
       expect(browserBareImport.opaqueLoads.map(({ kind }) => kind)).toEqual(['out-of-tree-import']);
+      mkdirSync(join(fakeRepo, 'src/lib/engine'), { recursive: true });
+      writeFileSync(join(fakeRepo, 'src/lib/adapter.ts'), 'export const sunLongitude = () => 0;\n', 'utf8');
+      writeFileSync(join(fakeRepo, 'src/lib/engine/lite.ts'), 'export const sunLongitude = () => 0;\n', 'utf8');
+      writeFileSync(join(fakeRepo, 'package.json'), JSON.stringify({
+        browser: { './src/lib/adapter.ts': './src/lib/engine/lite.ts' },
+      }), 'utf8');
+      expect(resolvedFrom('src/pages/use-browser-lite.ts', '../lib/adapter.ts', fakeRepo)).toEqual([
+        'src/lib/adapter',
+        'src/lib/engine/lite',
+      ]);
+      const remappedScan = await scanFiles(
+        [{ path: 'src/pages/use-browser-lite.ts', text: "import { sunLongitude } from '../lib/adapter.ts';" }],
+        { repoRoot: fakeRepo, scannedFiles: new Set(['src/lib/adapter.ts', 'src/lib/engine/lite.ts']) },
+      );
+      expect([...(await bypassesFromScanned(remappedScan, fakeRepo)).entries()]).toEqual([
+        ['src/pages/use-browser-lite.ts', ['lite-ephemeris']],
+      ]);
     } finally {
       rmSync(tmpSymRoot, { recursive: true, force: true });
     }
@@ -1732,7 +1793,7 @@ describe('the engine coherence ledger', () => {
       "import default from '../lib/email/capture-enhancement.js?url'",
       'define-vars:{varsObj}',
     ]);
-  });
+  }, 15_000);
 
   it('keeps the hand-written calculations it names, outside the scanned kinds', async () => {
     const custom = ledger.bypasses.filter(({ kind }) => kind === 'custom-ephemeris').map(({ path }) => path);
@@ -1760,6 +1821,7 @@ describe('the engine coherence ledger', () => {
       'src/lib/events/watch.ts',
       'src/lib/moon-day-bounds.ts',
       'src/lib/occasions/due-window.ts',
+      'src/lib/occasions/milestones.ts',
       'src/lib/occasions/sun-altitude.ts',
       'src/lib/personal-day/day.ts',
       'src/lib/profile/settled-signs.ts',

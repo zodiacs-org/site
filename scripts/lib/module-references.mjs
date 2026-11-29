@@ -275,86 +275,91 @@ function findEnclosingPackageJson(startDir, repoRoot) {
   }
 }
 
-function resolveBrowserRemapTarget(dir, targetVal, repoRoot, scanOpts, visited) {
-  if (typeof targetVal !== 'string' || !targetVal.trim()) return null;
-  if (targetVal.startsWith('node:') || OPAQUE_URL_SCHEME.test(targetVal)) return null;
-  const hit = tryResolveRepoFile(resolve(dir, targetVal), repoRoot, scanOpts, visited);
-  if (hit) return hit;
-  if (!targetVal.startsWith('.') && !targetVal.startsWith('/')) {
-    const relDir = relative(repoRoot, dir).replace(/\\/gu, '/');
-    return {
-      abs: resolve(dir, 'package.json#browser'),
-      rel: relDir ? `${relDir}/package.json#browser` : 'package.json#browser',
-    };
+function dedupeHits(hits) {
+  const seen = new Set();
+  const out = [];
+  for (const hit of hits) {
+    if (!hit || seen.has(hit.abs)) continue;
+    seen.add(hit.abs);
+    out.push(hit);
   }
-  return null;
+  return out;
 }
 
-function findBrowserRemapForHit(hit, repoRoot, scanOpts, visited) {
-  const effectiveOpts = scanOpts ?? { repoRoot };
-  if (!isScannedRepoSource(hit.abs, effectiveOpts)) return null;
+function resolveBrowserRemapTargets(dir, targetVal, repoRoot, scanOpts, visited) {
+  if (typeof targetVal !== 'string' || !targetVal.trim()) return [];
+  if (targetVal.startsWith('node:') || OPAQUE_URL_SCHEME.test(targetVal)) return [];
+  const hits = tryResolveRepoFiles(resolve(dir, targetVal), repoRoot, scanOpts, visited);
+  if (hits.length > 0) return hits;
+  if (!targetVal.startsWith('.') && !targetVal.startsWith('/')) {
+    const relDir = relative(repoRoot, dir).replace(/\\/gu, '/');
+    return [{
+      abs: resolve(dir, 'package.json#browser'),
+      rel: relDir ? `${relDir}/package.json#browser` : 'package.json#browser',
+    }];
+  }
+  return [];
+}
+
+function findBrowserRemapsForHit(hit, repoRoot, scanOpts, visited) {
   const enclosing = findEnclosingPackageJson(dirname(hit.abs), repoRoot);
   const browser = enclosing?.pkg?.browser;
-  if (!browser || typeof browser !== 'object' || Array.isArray(browser)) return null;
+  if (!browser || typeof browser !== 'object' || Array.isArray(browser)) return [];
+  const remapped = [];
   for (const [fromKey, toVal] of Object.entries(browser)) {
     if (!fromKey.startsWith('.') || typeof toVal !== 'string') continue;
     const matched = tryResolveDirectFile(resolve(enclosing.dir, fromKey), repoRoot);
     if (!matched || matched.abs !== hit.abs) continue;
-    const remapped = resolveBrowserRemapTarget(enclosing.dir, toVal, repoRoot, scanOpts, visited);
-    if (remapped && !isScannedRepoSource(remapped.abs, effectiveOpts)) return remapped;
+    remapped.push(...resolveBrowserRemapTargets(enclosing.dir, toVal, repoRoot, scanOpts, visited));
   }
-  return null;
+  return dedupeHits(remapped);
 }
 
-function tryResolveRepoFile(base, repoRoot = REPO_ROOT, scanOpts = null, visited = new Set()) {
-  if (visited.has(base)) return null;
+function tryResolveRepoFiles(base, repoRoot = REPO_ROOT, scanOpts = null, visited = new Set()) {
+  if (visited.has(base)) return [];
   visited.add(base);
   const direct = tryResolveDirectFile(base, repoRoot);
   if (direct) {
-    return findBrowserRemapForHit(direct, repoRoot, scanOpts, visited) ?? direct;
+    return dedupeHits([direct, ...findBrowserRemapsForHit(direct, repoRoot, scanOpts, visited)]);
   }
   if (statSync(base, { throwIfNoEntry: false })?.isDirectory()) {
     const pkgPath = resolve(base, 'package.json');
     if (statSync(pkgPath, { throwIfNoEntry: false })?.isFile()) {
       try {
         const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
-        const effectiveOpts = scanOpts ?? { repoRoot };
-        let firstHit = null;
+        const hits = [];
         for (const target of collectPackageRootTargets(pkg)) {
-          const hit = tryResolveRepoFile(resolve(base, target), repoRoot, scanOpts, visited);
-          if (!hit) continue;
-          if (!isScannedRepoSource(hit.abs, effectiveOpts)) return hit;
-          if (!firstHit) firstHit = hit;
+          hits.push(...tryResolveRepoFiles(resolve(base, target), repoRoot, scanOpts, visited));
         }
-        if (firstHit) return firstHit;
+        if (hits.length > 0) return dedupeHits(hits);
       } catch { /* ignore malformed package.json */ }
     }
     for (const ext of SCANNED_INDEX_EXTS) {
       const abs = base + ext;
       if (statSync(abs, { throwIfNoEntry: false })?.isFile()) {
         const hit = { abs, rel: relative(repoRoot, abs).replace(/\\/gu, '/') };
-        return findBrowserRemapForHit(hit, repoRoot, scanOpts, visited) ?? hit;
+        return dedupeHits([hit, ...findBrowserRemapsForHit(hit, repoRoot, scanOpts, visited)]);
       }
     }
   }
-  return null;
+  return [];
 }
 
-export function resolveRepoModule(fromPath, specifier, repoRoot = REPO_ROOT, scanOpts = null) {
+export function resolveRepoModules(fromPath, specifier, repoRoot = REPO_ROOT, scanOpts = null) {
   const clean = stripSpecifierQuery(specifier);
-  if (!clean) return null;
+  if (!clean) return [];
   if (clean.startsWith('/')) {
-    return tryResolveRepoFile(resolve(repoRoot, clean.slice(1)), repoRoot, scanOpts);
+    return tryResolveRepoFiles(resolve(repoRoot, clean.slice(1)), repoRoot, scanOpts);
   }
   if (clean.startsWith('.')) {
-    return tryResolveRepoFile(resolve(repoRoot, dirname(fromPath), clean), repoRoot, scanOpts);
+    return tryResolveRepoFiles(resolve(repoRoot, dirname(fromPath), clean), repoRoot, scanOpts);
   }
-  if (clean.startsWith('node:') || OPAQUE_URL_SCHEME.test(clean)) return null;
+  if (clean.startsWith('node:') || OPAQUE_URL_SCHEME.test(clean)) return [];
+  const hits = [];
   const enclosing = findEnclosingPackageJson(dirname(resolve(repoRoot, fromPath)), repoRoot);
   const browser = enclosing?.pkg?.browser;
   if (browser && typeof browser === 'object' && !Array.isArray(browser) && Object.hasOwn(browser, clean)) {
-    const remapped = resolveBrowserRemapTarget(enclosing.dir, browser[clean], repoRoot, scanOpts, new Set());
-    if (remapped) return remapped;
+    hits.push(...resolveBrowserRemapTargets(enclosing.dir, browser[clean], repoRoot, scanOpts, new Set()));
   }
   const baseDir = repoRoot === REPO_ROOT ? TS_BASE_DIR : (TS_BASE_URL ? resolve(repoRoot, TS_BASE_URL) : null);
   const pathsBase = baseDir ?? repoRoot;
@@ -366,41 +371,47 @@ export function resolveRepoModule(fromPath, specifier, repoRoot = REPO_ROOT, sca
       if (clean.startsWith(prefix) && clean.endsWith(suffix) && clean.length >= prefix.length + suffix.length) {
         const matched = clean.slice(prefix.length, clean.length - suffix.length);
         for (const target of targets) {
-          const hit = tryResolveRepoFile(resolve(pathsBase, target.replace('*', matched)), repoRoot, scanOpts);
-          if (hit) return hit;
+          hits.push(...tryResolveRepoFiles(resolve(pathsBase, target.replace('*', matched)), repoRoot, scanOpts));
         }
       }
     } else if (clean === pattern) {
       for (const target of targets) {
-        const hit = tryResolveRepoFile(resolve(pathsBase, target), repoRoot, scanOpts);
-        if (hit) return hit;
+        hits.push(...tryResolveRepoFiles(resolve(pathsBase, target), repoRoot, scanOpts));
       }
     }
   }
   if (baseDir) {
-    const hit = tryResolveRepoFile(resolve(baseDir, clean), repoRoot, scanOpts);
-    if (hit) return hit;
+    hits.push(...tryResolveRepoFiles(resolve(baseDir, clean), repoRoot, scanOpts));
   }
   if (fromPath.endsWith('.mdx')) {
-    return tryResolveRepoFile(resolve(repoRoot, dirname(fromPath), clean), repoRoot, scanOpts);
+    hits.push(...tryResolveRepoFiles(resolve(repoRoot, dirname(fromPath), clean), repoRoot, scanOpts));
   }
-  return null;
+  return dedupeHits(hits);
+}
+
+export function resolveRepoModule(fromPath, specifier, repoRoot = REPO_ROOT, scanOpts = null) {
+  const hits = resolveRepoModules(fromPath, specifier, repoRoot, scanOpts);
+  if (hits.length === 0) return null;
+  const effectiveOpts = scanOpts ?? { repoRoot };
+  return hits.find((hit) => !isScannedRepoSource(hit.abs, effectiveOpts)) ?? hits[0];
 }
 
 function isScannedModuleSpecifier(fromPath, specifier, scanOpts) {
-  const hit = resolveRepoModule(fromPath, specifier, scanOpts?.repoRoot ?? REPO_ROOT, scanOpts);
-  return Boolean(hit && isScannedRepoSource(hit.abs, scanOpts));
+  const hits = resolveRepoModules(fromPath, specifier, scanOpts?.repoRoot ?? REPO_ROOT, scanOpts);
+  return hits.length > 0 && hits.every((hit) => isScannedRepoSource(hit.abs, scanOpts));
 }
 
 function isOutOfTreeCodeImport(fromPath, specifier, scanOpts) {
   const clean = stripSpecifierQuery(specifier);
   if (NON_CODE_ASSET_EXT.test(clean)) return false;
-  const hit = resolveRepoModule(fromPath, specifier, scanOpts?.repoRoot ?? REPO_ROOT, scanOpts);
-  if (!hit || isScannedRepoSource(hit.abs, scanOpts)) return false;
-  if (NON_CODE_ASSET_EXT.test(hit.rel)) return false;
-  if (hit.rel === 'api/_compute/local-time.mjs') return false;
-  if (SCANNED_GENERATED.has(hit.rel) && !fromPath.startsWith('src/')) return false;
-  return true;
+  const hits = resolveRepoModules(fromPath, specifier, scanOpts?.repoRoot ?? REPO_ROOT, scanOpts);
+  return hits.some((hit) => {
+    if (isScannedRepoSource(hit.abs, scanOpts)) return false;
+    if (NON_CODE_ASSET_EXT.test(hit.rel)) return false;
+    if (hit.rel === 'api/_compute/local-time.mjs') return false;
+    if (SCANNED_GENERATED.has(hit.rel) && !fromPath.startsWith('src/')) return false;
+    return true;
+  });
 }
 
 function staticWorkerUrlSpec(argNode, fromPath, scanOpts) {
@@ -429,6 +440,22 @@ function isSafeNonScriptTag(expr) {
   if (ts.isStringLiteralLike(inner)) return inner.text.toLowerCase() !== 'script';
   if (ts.isConditionalExpression(inner)) {
     return isSafeNonScriptTag(inner.whenTrue) && isSafeNonScriptTag(inner.whenFalse);
+  }
+  return false;
+}
+
+const DOM_ATTR_METHODS = new Set(['setAttribute', 'setAttributeNS', 'createAttribute', 'createAttributeNS']);
+
+function isSafeNonSrcdocAttrName(expr) {
+  const inner = expr ? unwrapExpr(expr) : null;
+  if (!inner) return false;
+  if (ts.isStringLiteralLike(inner)) return inner.text.toLowerCase() !== 'srcdoc';
+  if (ts.isTemplateExpression(inner)) {
+    const head = inner.head.text.toLowerCase();
+    return head.length > 0 && !'srcdoc'.startsWith(head);
+  }
+  if (ts.isConditionalExpression(inner)) {
+    return isSafeNonSrcdocAttrName(inner.whenTrue) && isSafeNonSrcdocAttrName(inner.whenFalse);
   }
   return false;
 }
@@ -1054,6 +1081,12 @@ export async function scanModule({ path, text }, scanOpts = {}) {
               addOpaque('dom-script-load', node);
             }
           }
+          if (prop && DOM_ATTR_METHODS.has(prop.name)) {
+            const attrArg = node.arguments[prop.name.endsWith('NS') ? 1 : 0];
+            if (!attrArg || !isSafeNonSrcdocAttrName(attrArg)) {
+              addOpaque('raw-html', node);
+            }
+          }
           if (prop && prop.name === 'register' && propAccessInfo(prop.receiver)?.name === 'serviceWorker') {
             addOpaque('service-worker-load', node);
           }
@@ -1402,15 +1435,34 @@ function patternMentionsName(pattern, name) {
   return false;
 }
 
-/**
- * Every runtime declaration, import, parameter binding or assignment that
- * defines or mutates `name` in a file, normalized as concise signature strings.
- */
-export async function bindingDefinitions({ path, text }, name) {
+async function parseModuleSources({ path, text }) {
   const isAstro = path.endsWith('.astro');
   const astro = isAstro ? await astroParts(path, text) : null;
   const code = astro ? astro.templateTsx : await codeOf(path, text);
   const rootSource = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true, scriptKind(path));
+  const sources = [];
+  if (astro?.frontmatter.trim()) {
+    sources.push(ts.createSourceFile(`${path}#frontmatter.ts`, astro.frontmatter, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS));
+  }
+  sources.push(rootSource);
+  if (astro) {
+    let scriptIdx = 0;
+    for (const { code: scriptCode, bundled } of astro.inlineScripts) {
+      scriptIdx += 1;
+      sources.push(ts.createSourceFile(
+        `${path}#${bundled ? 'bundled' : 'inline'}-script-${scriptIdx}.ts`,
+        scriptCode,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TS,
+      ));
+    }
+  }
+  return { rootSource, sources };
+}
+
+function collectBindingsFromParsed(path, parsed, name) {
+  const { rootSource, sources } = parsed;
   const defs = [];
 
   const walkSource = (source) => {
@@ -1516,22 +1568,27 @@ export async function bindingDefinitions({ path, text }, name) {
     visit(source);
   };
 
-  if (astro?.frontmatter.trim()) {
-    walkSource(ts.createSourceFile(`${path}#frontmatter.ts`, astro.frontmatter, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS));
-  }
-  walkSource(rootSource);
-  if (astro) {
-    let scriptIdx = 0;
-    for (const { code: scriptCode, bundled } of astro.inlineScripts) {
-      scriptIdx += 1;
-      walkSource(ts.createSourceFile(
-        `${path}#${bundled ? 'bundled' : 'inline'}-script-${scriptIdx}.ts`,
-        scriptCode,
-        ts.ScriptTarget.Latest,
-        true,
-        ts.ScriptKind.TS,
-      ));
-    }
-  }
+  for (const source of sources) walkSource(source);
   return defs;
+}
+
+/**
+ * Every runtime declaration, import, parameter binding or assignment that
+ * defines or mutates each name in `names`, parsing/compiling the file once.
+ */
+export async function bindingDefinitionsMany({ path, text }, names) {
+  const parsed = await parseModuleSources({ path, text });
+  const out = new Map();
+  for (const name of new Set(names)) {
+    out.set(name, collectBindingsFromParsed(path, parsed, name));
+  }
+  return out;
+}
+
+/**
+ * Every runtime declaration, import, parameter binding or assignment that
+ * defines or mutates `name` in a file, normalized as concise signature strings.
+ */
+export async function bindingDefinitions({ path, text }, name) {
+  return (await bindingDefinitionsMany({ path, text }, [name])).get(name);
 }

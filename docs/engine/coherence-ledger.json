@@ -353,6 +353,15 @@
       ]
     },
     {
+      "path": "src/lib/occasions/milestones.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Counts full Moons lived through from endpoint @zodiacs/engine moonPhase elongations plus mean synodic turns (fullMoonsBetween) and counts Mercury retrograde stations from 4-day longitudeSpeed samples (mercuryRetrogradesBetween) for Life Milestones and occasions tools, rather than running the engine's event search across decades.",
+      "tolerance": "Full Moon counts and Mercury retrograde station counts over multi-decade intervals are verified in src/lib/occasions/occasions.test.ts.",
+      "verifiedBy": [
+        "src/lib/occasions/occasions.test.ts"
+      ]
+    },
+    {
       "path": "src/lib/occasions/sun-altitude.ts",
       "kind": "custom-ephemeris",
       "reason": "The Sun's geometric altitude for golden hour and civil dusk: @zodiacs/engine/sky gives rise, set and transit but no altitude at an instant.",

@@ -17,13 +17,13 @@
 import birthdays from '../data/birthdays.json';
 import precise from '../data/birthdays-precise.json';
 import { decanSpan, type BirthdayEntry } from './birthdays';
-import { formatLongitude, type SignSlug } from './signs';
+import { formatLongitude } from './signs';
 
 type PreciseDay = {
   lonMin: number;
   lonMax: number;
   nowLon: number;
-  nowMoon: SignSlug;
+  nowMoon: BirthdayEntry['now']['moonSign'];
   nowYear?: number;
   cusp?: BirthdayEntry['cusp'];
 };
