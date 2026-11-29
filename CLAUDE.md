@@ -148,6 +148,24 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   offer them to screens at 1.5x and above. libaom output is not byte-stable
   across platforms, so they are not in the drift job;
   `scripts/build-sign-art-avif.test.mjs` checks the set)
+- `public/assets/art/hero/{name}-wide-{960,1440}.{avif,webp}` and
+  `{name}-band-{780,1170}.{avif,webp}` ← `node scripts/build-hero-art.mjs
+  --masters <dir>` (the photograph behind a page's headline,
+  `src/components/art/HeroArt.astro`: the picture of that page's share card,
+  owner-approved placements of 2026-11-29. From 1200px it stands at the right
+  of a frame across the top of the page, behind the headline; below that it is
+  a short band above the headline. It is out of the text flow, so nothing
+  moves when it loads. The list, the alt text and each picture's phone cut are
+  in `src/lib/hero-art.mjs`. The first five: /eclipses/ `solar-eclipse`,
+  /retrogrades/ `retrograde-loop`, /solar-return/ `sun-limb`, /lunar-return/
+  `moonrise-sea`, /numerology/ `numerology-dial`; those pages no longer show
+  the tool's small mark, and numerology no longer shows its number emblem.
+  `<dir>` holds the full-size originals (2528 x 1696), which live on the
+  storage branch `claude/art-masters-20261128`, never on `main`: always cut
+  from them, never enlarge the 1200px share-card copies in
+  `public/assets/art/`. libvips and libaom output, so not in the drift job;
+  `src/lib/hero-art.test.ts` checks the set, its sizes and that each picture
+  has a page. The localized pages do not show these pictures yet)
 - `public/assets/birthday/eb-garamond-birthday-date-400-italic.woff2` ← `node
   scripts/build-birthday-date-font.mjs` (the birthday title's date face: the
   EB Garamond italic in `public/fonts/` cut by `pyftsubset` to the code points

@@ -1662,8 +1662,8 @@ requireExactSet(
   new Set([...sitemapLocs].filter((path) => /^\/(?:(?:es|pt|fr|it|ru)\/)?lunar-return\/$/u.test(path))),
   new Set(['/lunar-return/']),
 );
-// Re-dated 2026-11-24: the tool's icon was added beside the hero heading (rendered content).
-if (!sitemapBlocksByPath.get('/lunar-return/')?.includes('<lastmod>2026-11-24</lastmod>')) {
+// Re-dated 2026-11-29: the photograph behind the headline took the tool icon's place (rendered content).
+if (!sitemapBlocksByPath.get('/lunar-return/')?.includes('<lastmod>2026-11-29</lastmod>')) {
   fail('sitemap.xml: lunar-return modification date must match the reviewed source revision');
 }
 requireExactSet(
@@ -1671,8 +1671,9 @@ requireExactSet(
   new Set([...sitemapLocs].filter((path) => /^\/(?:(?:es|pt|fr|it|ru)\/)?numerology\/$/u.test(path))),
   new Set(['/numerology/']),
 );
-// The calculator now identifies each numerology reading as a separate tradition and gates the optional birth name behind the under-13 birth date check.
-if (!sitemapBlocksByPath.get('/numerology/')?.includes('<lastmod>2026-11-28</lastmod>')) {
+// The calculator identifies each numerology reading as a separate tradition and gates the optional birth name behind the under-13 birth date check (2026-11-28).
+// Re-dated 2026-11-29: the photograph behind the headline took the number emblem's place (rendered content).
+if (!sitemapBlocksByPath.get('/numerology/')?.includes('<lastmod>2026-11-29</lastmod>')) {
   fail('sitemap.xml: numerology modification date must match the reviewed source revision');
 }
 requireExactSet(
