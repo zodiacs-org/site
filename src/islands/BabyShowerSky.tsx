@@ -77,6 +77,7 @@ export default function BabyShowerSky() {
       const linked = readDueLink(window.location);
       if (linked.replaceWith !== null) history.replaceState(history.state, '', linked.replaceWith);
       if (!linked.due) return;
+      setNames('');
       const refusal = dueDateRefusal(linked.due);
       if (refusal) {
         runIdRef.current += 1;

@@ -4,13 +4,14 @@
  * the browser (behind the lazy engine import) and in the MCP runtime alike.
  * Nothing is stored; the card is a function of its inputs.
  */
-import { OCCASION_MAX_YEAR, OCCASION_MIN_YEAR, validOccasionDate } from './date';
 import { eveningSky, type EveningSky } from './evening';
 import type { OccasionKind } from './kinds';
 import { OCCASION_WORDS, sunMoonLine } from './lines';
 import { skyAt, type OccasionSkyFacts } from './sky';
 
-export { OCCASION_MAX_YEAR, OCCASION_MIN_YEAR, validOccasionDate };
+/** The engine's reference years, as the site's other tools use them. */
+export const OCCASION_MIN_YEAR = 1800;
+export const OCCASION_MAX_YEAR = 2199;
 
 /**
  * The local-time resolver, passed in: the pages pass the site's own
@@ -43,6 +44,14 @@ export interface OccasionCard {
   moonSignChange: { from: string; to: string } | null;
   evening: EveningSky | null;
   words: { title: string; interpretation: string; closing: string };
+}
+
+export function validOccasionDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  return year >= OCCASION_MIN_YEAR && year <= OCCASION_MAX_YEAR
+    && probe.getUTCMonth() === month - 1 && probe.getUTCDate() === day;
 }
 
 /**

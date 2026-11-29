@@ -31,10 +31,21 @@
 import { birthDateRefusal, latestToday, type BirthDateRefusal } from '../birth-date-policy';
 import { coordinateText } from '../geo/place-label';
 import type { City } from '../geo/search';
-import { validOccasionDate } from './date';
 import type { OccasionKind } from './kinds';
 import { PICKER_OCCASION_KINDS, isHiddenOccasion } from './picker';
 import { BIRTH_OCCASIONS, savedOccasionPath } from './saved-path';
+
+const OCCASION_MIN_YEAR = 1800;
+const OCCASION_MAX_YEAR = 2199;
+
+/** Local engine-free date check matching card.ts without importing the astrology engine into island entry graphs. */
+function validLinkDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  return year >= OCCASION_MIN_YEAR && year <= OCCASION_MAX_YEAR
+    && probe.getUTCMonth() === month - 1 && probe.getUTCDate() === day;
+}
 
 /** Where a page was opened, as `window.location` gives it. */
 export interface PageAddress {
@@ -101,12 +112,17 @@ function linkTime(value: string | null): string {
   return value !== null && /^([01]\d|2[0-3]):[0-5]\d$/u.test(value) ? value : '';
 }
 
-/** Whether a raw `tz` parameter has the syntax of an IANA time zone identifier. */
-function isPlausibleIanaZone(value: string | null): value is string {
-  return value !== null && /^(?:UTC|GMT|[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+)$/u.test(value);
+/** Whether a raw `tz` parameter looks like a safe time-zone token (including single-component aliases like Japan or CET). */
+function hasZoneTokenShape(value: string | null): value is string {
+  return value !== null && /^[A-Za-z][A-Za-z0-9_+\-/]*$/u.test(value);
 }
 
-/** Whether `Intl` on this runtime supports an IANA time zone identifier. */
+/** Whether a raw `tz` parameter has the Area/Location shape of an IANA zone identifier. */
+function isPlausibleIanaZone(value: string | null): value is string {
+  return value !== null && /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+$/u.test(value);
+}
+
+/** Whether `Intl` on this runtime supports a time zone identifier or alias. */
 function supportsTimeZone(value: string): boolean {
   try {
     new Intl.DateTimeFormat('en-CA', { timeZone: value });
@@ -120,7 +136,8 @@ function supportsTimeZone(value: string): boolean {
  * The card an occasion page's address asks for, and the address to show instead. A place from a link has no name,
  * so it is labelled with its coordinates ("43.77° N, 11.26° E"). Invalid date, time or time zone fields are dropped
  * before writing any replacement fragment so arbitrary text or birth details are never carried forward; a plausible
- * IANA zone that this runtime does not know is reported as unsupported rather than silently calculated at noon UTC.
+ * Area/Location IANA zone that this runtime does not know is reported as unsupported rather than silently calculated
+ * at noon UTC.
  */
 export function readOccasionLink(where: PageAddress): OccasionLinkRead {
   const params = fragmentParams(where.hash);
@@ -128,18 +145,18 @@ export function readOccasionLink(where: PageAddress): OccasionLinkRead {
   if (!OCCASION_LINK_KEYS.some((key) => params.has(key))) return { card: null, hidden: false, replaceWith: null };
   if (isHiddenOccasion(params.get('o'))) return { card: null, hidden: true, replaceWith: page };
   const date = params.get('d');
-  if (!date || !validOccasionDate(date)) return { card: null, hidden: false, replaceWith: page };
+  if (!date || !validLinkDate(date)) return { card: null, hidden: false, replaceWith: page };
   const requested = params.get('o') ?? '';
   const occasion = (PICKER_OCCASION_KINDS as readonly string[]).includes(requested) ? requested as OccasionKind : 'wedding';
   const rawTz = params.get('tz');
   const lat = linkCoordinate(params.get('lat'), 90);
   const lon = linkCoordinate(params.get('lon'), 180);
-  if (isPlausibleIanaZone(rawTz) && !supportsTimeZone(rawTz)) {
+  const supportedTz = hasZoneTokenShape(rawTz) && supportsTimeZone(rawTz) ? rawTz : null;
+  if (!supportedTz && isPlausibleIanaZone(rawTz)) {
     return { card: null, hidden: false, unsupportedZone: true, replaceWith: page };
   }
-  const tz = isPlausibleIanaZone(rawTz) ? rawTz : null;
-  const city: City | null = tz && lat !== null && lon !== null
-    ? { name: coordinateText(lat, lon), admin1: '', country: '', lat, lon, tz, pop: 0 }
+  const city: City | null = supportedTz && lat !== null && lon !== null
+    ? { name: coordinateText(lat, lon), admin1: '', country: '', lat, lon, tz: supportedTz, pop: 0 }
     : null;
   const time = city ? linkTime(params.get('t')) : '';
   const card: LinkedOccasion = { occasion, date, time, city };
@@ -188,7 +205,7 @@ export function readDueLink(where: PageAddress): { due: string | null; replaceWi
   const params = fragmentParams(where.hash);
   if (!DUE_LINK_KEYS.some((key) => params.has(key))) return { due: null, replaceWith: null };
   const raw = params.get('due');
-  const due = raw && validOccasionDate(raw) ? raw : null;
+  const due = raw && validLinkDate(raw) ? raw : null;
   return { due, replaceWith: `${where.pathname}${where.search}` };
 }
 

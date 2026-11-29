@@ -164,6 +164,17 @@ describe('the baby shower link and due date', () => {
       unsupportedZone: true,
       replaceWith: '/occasions/?ref=assistant',
     });
+    const singleComponentAlias = readOccasionLink(occasionWhere('#o=wedding&d=2027-06-15&t=14%3A30&tz=Japan&lat=35.68&lon=139.77'));
+    expect(singleComponentAlias).toEqual({
+      card: {
+        occasion: 'wedding',
+        date: '2027-06-15',
+        time: '14:30',
+        city: { name: '35.68° N, 139.77° E', admin1: '', country: '', lat: 35.68, lon: 139.77, tz: 'Japan', pop: 0 },
+      },
+      hidden: false,
+      replaceWith: null,
+    });
     expect(readDueLink(where('#due=not-a-date&n=Qwertina'))).toEqual({
       due: null,
       replaceWith: '/occasions/baby-shower/?ref=assistant',
@@ -173,7 +184,6 @@ describe('the baby shower link and due date', () => {
   it('keeps links.ts free of card.ts and the astrology engine so islands stay lazy', () => {
     const source = readFileSync(new URL('./links.ts', import.meta.url), 'utf8');
     expect(source).not.toMatch(/from\s+['"]\.\/(?:card|sky|evening|due-window|milestones)['"]|@zodiacs\/engine|astronomy-engine/u);
-    expect(source).toContain("from './date'");
   });
 
   it('refuses a due date that has come less than 13 years ago', () => {

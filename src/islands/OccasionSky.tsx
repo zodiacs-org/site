@@ -158,16 +158,39 @@ export default function OccasionSky() {
         return;
       }
       setNotice('');
+      setNames('');
       setOccasion(linked.card.occasion);
-      setDate(linked.card.date);
-      setTime(linked.card.time);
-      setCity(linked.card.city);
+      if (linked.card.occasion === 'birthday') {
+        // Keep linked birthday inputs out of the form so switching occasions cannot copy or save them into a link.
+        setDate('');
+        setTime('');
+        setCity(null);
+      } else {
+        setDate(linked.card.date);
+        setTime(linked.card.time);
+        setCity(linked.card.city);
+      }
       void compute({ ...linked.card, names: '' });
     }
     applyLink();
     window.addEventListener('hashchange', applyLink);
     return () => window.removeEventListener('hashchange', applyLink);
   }, []);
+
+  function selectOccasion(nextOccasion: OccasionKind) {
+    if (occasion === 'birthday' && nextOccasion !== 'birthday') {
+      runIdRef.current += 1;
+      setBusy(false);
+      setDate('');
+      setTime('');
+      setCity(null);
+      setNames('');
+      setCard(null);
+      setShown(null);
+      setError('');
+    }
+    setOccasion(nextOccasion);
+  }
 
   function submit(event: Event) {
     event.preventDefault();
@@ -216,7 +239,7 @@ export default function OccasionSky() {
           <div class="calc__fields">
             <div class="field">
               <label class="field__label" for="oc-kind">Occasion</label>
-              <select id="oc-kind" class="field__input" value={occasion} onChange={(event) => setOccasion((event.target as HTMLSelectElement).value as OccasionKind)}>
+              <select id="oc-kind" class="field__input" value={occasion} onChange={(event) => selectOccasion((event.target as HTMLSelectElement).value as OccasionKind)}>
                 {PICKER_OCCASION_KINDS.map((kind) => <option value={kind} key={kind}>{OCCASION_LABELS[kind]}</option>)}
               </select>
             </div>
