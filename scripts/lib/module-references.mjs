@@ -13,8 +13,9 @@ const ASTRONOMY_ENGINE_SPECIFIER = /^astronomy-engine(?:\/|$)/u;
 /** The code TypeScript can read: an .astro file's frontmatter and script blocks, or the whole file. */
 export function codeOf(path, text) {
   if (!path.endsWith('.astro')) return text;
-  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/u.exec(text)?.[1] ?? '';
-  const scripts = [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gu)].map((match) => match[1]);
+  const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  const frontmatter = /^[ \t\r\n]*---[ \t]*\r?\n([\s\S]*?)\r?\n---(?=[ \t]*(?:\r?\n|$))/u.exec(source)?.[1] ?? '';
+  const scripts = [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/giu)].map((match) => match[1]);
   return [frontmatter, ...scripts].join('\n;\n');
 }
 

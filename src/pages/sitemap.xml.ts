@@ -34,7 +34,12 @@ import { dailyEditions } from '../lib/return-visits/chart-of-day';
 import { SIGNS } from '../lib/signs';
 import { pairAngle } from '../lib/pair-angle';
 import birthdayFactsData from '../data/birthdays.json';
-import { BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged } from '../lib/birthday-degrees';
+import {
+  BIRTHDAY_DE440_LOCALIZED_SLUGS,
+  BIRTHDAY_DE440_MODIFIED_AT,
+  BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT,
+  birthdayDegreesChanged,
+} from '../lib/birthday-degrees';
 import {
   BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED, ECLIPSES_2027_UPDATED, FULL_MOON_CALENDAR_2027_UPDATED,
   MERCURY_RETROGRADE_2027_UPDATED, updatedIso,
@@ -1188,6 +1193,22 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       }];
     });
   });
+  // Translated birthday pages do not carry the English zodiac dial or FAQ
+  // wording, so their sitemap lastmod matches LocalizedBirthdayPage.astro's
+  // dateModified and takes the DE440 date only on the 37 changed slugs.
+  const birthdayUpdatedBySlug = new Map(birthdays.map((b) => [b.id, b.data.updated]));
+  for (const url of localizedUrls) {
+    const match = /^\/(?:es|fr|it|pt)\/birthday\/([^/]+)\/$/u.exec(url.loc);
+    if (!match) continue;
+    const slug = match[1];
+    const updated = birthdayUpdatedBySlug.get(slug);
+    if (!updated) continue;
+    url.lastmod = lastmodDate(latestModifiedAt(
+      updated,
+      ...(birthdayDegreesChanged(slug) ? [BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT] : []),
+      ...(BIRTHDAY_DE440_LOCALIZED_SLUGS.has(slug) ? [BIRTHDAY_DE440_MODIFIED_AT] : []),
+    ));
+  }
   // The placement pages whose sign windows now print NASA JPL Horizons' dates
   // (src/lib/nasa-instants.ts), one day off before on at least one edge.
   for (const slug of NASA_WINDOW_PLACEMENTS) {
