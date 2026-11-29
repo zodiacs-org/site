@@ -21,18 +21,20 @@
  * stored birthday degrees print the arcminute computed on DE440.
  *
  * Test files, fixtures, snapshots and the generated runtime bundles are not
- * scanned. Imports are read from the TypeScript syntax tree (an .astro file's
- * frontmatter and script blocks) via scripts/lib/module-references.mjs, shared
- * with scripts/deltat-install-guard.test.mjs, so an import written inside a
- * string or a type-only import is never misclassified as a runtime import;
- * type-only imports still count as importers of a package entry point.
- * TypeScript cannot read Python, so a Python script counts when it hands a
- * path under src/data/ (written out, or through a name bound to one) to open()
- * (including io.open / codecs.open / builtins.open and keyword file/mode args)
- * or Path.open() for writing, or to write_text() or write_bytes(); one that
- * only reads src/data/, as the accuracy audit does, does not.
+ * scanned. Imports are read from the TypeScript and Astro syntax trees (via
+ * @astrojs/compiler's convertToTSX in scripts/lib/module-references.mjs, shared
+ * with scripts/deltat-install-guard.test.mjs), so frontmatter, <script> blocks
+ * and executable template expressions are all checked while plain HTML text,
+ * strings, comments and type-only imports are never misclassified as runtime
+ * imports; type-only imports still count as importers of a package entry point.
+ * Python scripts are tokenized in pure JavaScript (no python3 dependency) so
+ * comments and string literals are never parsed as calls, and a script counts
+ * when it hands a path under src/data/ (written out, or through a name bound
+ * to one) to open() (including io.open / codecs.open / builtins.open and
+ * keyword file/mode args) or Path.open() for writing, or to write_text() or
+ * write_bytes(); one that only reads src/data/, as the accuracy audit does,
+ * does not.
  */
-import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -89,131 +91,312 @@ const pythonScripts = ROOTS.flatMap((top) => walk(resolve(root, top), PYTHON))
 
 // Quick sanity regex only for asserting that read-only scripts actually mention src/data/.
 const SITE_DATA_PATH = /['"]src\/data(?:\/|['"])|['"]src['"]\s*(?:,|\)?\s*\/|\)\s*\.joinpath\()\s*(?:[A-Za-z_][\w.]*\(\s*)?['"]data['"]/u;
+const PYTHON_SITE_DATA_STRING = /(?:^|\/)src\/data(?:\/|$)/u;
+const PYTHON_WRITE_MODE = /[wax+]/u;
+const PYTHON_OPEN_MODULES = new Set(['io', 'codecs', 'builtins']);
+const PYTHON_PATH_JOIN_IDENTS = new Set([
+  'Path', 'PurePath', 'PurePosixPath', 'PosixPath', 'WindowsPath', 'pathlib', 'joinpath',
+]);
+const PYTHON_STRING_PREFIX = /^[rRbBuUfF]{1,2}$/u;
 
-const PYTHON_WRITER_AST_SCRIPT = `
-import ast, json, re, sys
-
-SITE_DATA_RE = re.compile(r'(?:^|/)src/data(?:/|$)')
-WRITE_MODE_RE = re.compile(r'[wax+]')
-OPEN_MODULES = {'io', 'codecs', 'builtins'}
-PATH_CALLS = {'join', 'joinpath', 'Path', 'PurePath', 'PurePosixPath', 'PosixPath', 'WindowsPath', 'normpath', 'abspath', 'resolve', 'str', 'fspath'}
-
-def string_val(node):
-    return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
-
-def flatten_path_parts(node):
-    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
-        return flatten_path_parts(node.left) + flatten_path_parts(node.right)
-    if isinstance(node, ast.Call):
-        func_name = node.func.attr if isinstance(node.func, ast.Attribute) else (node.func.id if isinstance(node.func, ast.Name) else '')
-        if func_name in PATH_CALLS:
-            base = flatten_path_parts(node.func.value) if isinstance(node.func, ast.Attribute) and func_name in ('joinpath', 'resolve') else []
-            parts = list(base)
-            for arg in node.args:
-                parts.extend(flatten_path_parts(arg))
-            return parts
-    return [node]
-
-def refers_to_site_data(node, site_names):
-    parts = flatten_path_parts(node)
-    strs = [string_val(p) for p in parts]
-    for i, s in enumerate(strs):
-        if s is not None:
-            if SITE_DATA_RE.search(s.replace('\\\\', '/')):
-                return True
-            if s == 'src' and i + 1 < len(strs) and strs[i + 1] == 'data':
-                return True
-    for p in parts:
-        if isinstance(p, ast.Name) and p.id in site_names:
-            return True
-    for sub in ast.walk(node):
-        if sub is node:
-            continue
-        if isinstance(sub, ast.Name) and sub.id in site_names:
-            return True
-        sv = string_val(sub)
-        if sv is not None and SITE_DATA_RE.search(sv.replace('\\\\', '/')):
-            return True
-        if isinstance(sub, (ast.BinOp, ast.Call)) and refers_to_site_data(sub, site_names):
-            return True
-    return False
-
-def is_write_mode(node):
-    s = string_val(node)
-    return s is not None and bool(WRITE_MODE_RE.search(s))
-
-def writes_site_data(source):
-    tree = ast.parse(source)
-    open_modules = set(OPEN_MODULES)
-    open_funcs = {'open'}
-    assignments = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name in OPEN_MODULES:
-                    open_modules.add(alias.asname or alias.name)
-        elif isinstance(node, ast.ImportFrom):
-            if node.module in OPEN_MODULES:
-                for alias in node.names:
-                    if alias.name == 'open':
-                        open_funcs.add(alias.asname or alias.name)
-        elif isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name):
-                    assignments.append((target.id, node.value))
-        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.value is not None:
-            assignments.append((node.target.id, node.value))
-        elif isinstance(node, ast.NamedExpr) and isinstance(node.target, ast.Name):
-            assignments.append((node.target.id, node.value))
-    site_names = set()
-    grew = True
-    while grew:
-        grew = False
-        for name, value in assignments:
-            if name not in site_names and refers_to_site_data(value, site_names):
-                site_names.add(name)
-                grew = True
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        kw = {k.arg: k.value for k in node.keywords if k.arg is not None}
-        func = node.func
-        if isinstance(func, ast.Name) and func.id in open_funcs:
-            file_arg = kw.get('file') or kw.get('filename') or (node.args[0] if len(node.args) >= 1 else None)
-            mode_arg = kw.get('mode') or (node.args[1] if len(node.args) >= 2 else None)
-            if file_arg is not None and mode_arg is not None and is_write_mode(mode_arg) and refers_to_site_data(file_arg, site_names):
-                return True
-        elif isinstance(func, ast.Attribute) and func.attr == 'open':
-            if isinstance(func.value, ast.Name) and func.value.id in open_modules:
-                file_arg = kw.get('file') or kw.get('filename') or (node.args[0] if len(node.args) >= 1 else None)
-                mode_arg = kw.get('mode') or (node.args[1] if len(node.args) >= 2 else None)
-                if file_arg is not None and mode_arg is not None and is_write_mode(mode_arg) and refers_to_site_data(file_arg, site_names):
-                    return True
-            else:
-                mode_arg = kw.get('mode') or (node.args[0] if len(node.args) >= 1 else None)
-                if mode_arg is not None and is_write_mode(mode_arg) and refers_to_site_data(func.value, site_names):
-                    return True
-        elif isinstance(func, ast.Attribute) and func.attr in ('write_text', 'write_bytes'):
-            if refers_to_site_data(func.value, site_names):
-                return True
-    return False
-
-sources = json.loads(sys.stdin.read())
-print(json.dumps([writes_site_data(s) for s in sources]))
-`;
-
-/** Evaluate whether each Python source writes under src/data/ using Python's AST parser. */
-function pythonWritesSiteDataBatch(texts) {
-  const out = execFileSync('python3', ['-c', PYTHON_WRITER_AST_SCRIPT], {
-    input: JSON.stringify(texts),
-    encoding: 'utf8',
-  });
-  return JSON.parse(out);
+/**
+ * Tokenize Python source into logical statement token lists in pure JavaScript.
+ * Comments are discarded, string literals (including raw, f-string and
+ * triple-quoted strings) become atomic tokens so call syntax inside strings is
+ * never seen as executable code, and backslash / bracket continuations join
+ * into a single logical statement.
+ */
+function tokenizePythonStatements(text) {
+  const statements = [];
+  let current = [];
+  let depth = 0;
+  let i = 0;
+  const n = text.length;
+  const flush = () => {
+    if (current.length > 0) {
+      statements.push(current);
+      current = [];
+    }
+  };
+  while (i < n) {
+    const ch = text[i];
+    if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\f') {
+      i += 1;
+      continue;
+    }
+    if (ch === '#') {
+      while (i < n && text[i] !== '\n') i += 1;
+      continue;
+    }
+    if (ch === '\\' && (text[i + 1] === '\n' || (text[i + 1] === '\r' && text[i + 2] === '\n'))) {
+      i += text[i + 1] === '\r' ? 3 : 2;
+      continue;
+    }
+    if (ch === '\n' || (ch === ';' && depth === 0)) {
+      if (depth === 0) flush();
+      i += 1;
+      continue;
+    }
+    // Check string literal (optionally prefixed with r/f/b/u/rf/fr/rb/br).
+    let prefixLen = 0;
+    if (/[A-Za-z]/u.test(ch)) {
+      if ((text[i + 1] === '"' || text[i + 1] === "'") && PYTHON_STRING_PREFIX.test(ch)) {
+        prefixLen = 1;
+      } else if (i + 2 < n && (text[i + 2] === '"' || text[i + 2] === "'") && PYTHON_STRING_PREFIX.test(text.slice(i, i + 2))) {
+        prefixLen = 2;
+      }
+    }
+    if (ch === '"' || ch === "'" || prefixLen > 0) {
+      const prefix = text.slice(i, i + prefixLen).toLowerCase();
+      i += prefixLen;
+      const quote = text[i];
+      const triple = text.slice(i, i + 3) === quote.repeat(3);
+      const delim = triple ? quote.repeat(3) : quote;
+      i += delim.length;
+      let body = '';
+      while (i < n && text.slice(i, i + delim.length) !== delim) {
+        if (text[i] === '\\' && i + 1 < n) {
+          body += text[i] + text[i + 1];
+          i += 2;
+        } else {
+          body += text[i];
+          i += 1;
+        }
+      }
+      i += delim.length;
+      current.push({ kind: prefix.includes('f') ? 'fstring' : 'string', value: body });
+      continue;
+    }
+    if (/[A-Za-z_]/u.test(ch)) {
+      let j = i + 1;
+      while (j < n && /\w/u.test(text[j])) j += 1;
+      current.push({ kind: 'ident', value: text.slice(i, j) });
+      i = j;
+      continue;
+    }
+    const two = text.slice(i, i + 2);
+    if (two === '==' || two === '!=' || two === '<=' || two === '>=' || two === ':=' || two === '//' || two === '**') {
+      current.push({ kind: 'punct', value: two });
+      i += 2;
+      continue;
+    }
+    if (ch === '(' || ch === '[' || ch === '{') depth += 1;
+    else if (ch === ')' || ch === ']' || ch === '}') depth = Math.max(0, depth - 1);
+    if ('=()[]{},./:'.includes(ch)) {
+      current.push({ kind: 'punct', value: ch });
+    } else {
+      current.push({ kind: 'other', value: ch });
+    }
+    i += 1;
+  }
+  flush();
+  return statements;
 }
 
-/** Whether a single Python script writes a file under src/data/ (see the header). */
+/** Return the token slice inside a balanced (...) starting at openIdx, or null. */
+function pythonTokenParenInner(tokens, openIdx) {
+  let depth = 0;
+  for (let i = openIdx; i < tokens.length; i += 1) {
+    const t = tokens[i];
+    if (t.kind === 'punct' && t.value === '(') depth += 1;
+    else if (t.kind === 'punct' && t.value === ')') {
+      depth -= 1;
+      if (depth === 0) return tokens.slice(openIdx + 1, i);
+    }
+  }
+  return null;
+}
+
+/** Split a token list on top-level commas into positional and keyword argument token arrays. */
+function pythonTokenCallArgs(inner) {
+  const groups = [];
+  let start = 0;
+  let depth = 0;
+  for (let i = 0; i < inner.length; i += 1) {
+    const t = inner[i];
+    if (t.kind === 'punct' && (t.value === '(' || t.value === '[' || t.value === '{')) depth += 1;
+    else if (t.kind === 'punct' && (t.value === ')' || t.value === ']' || t.value === '}')) depth = Math.max(0, depth - 1);
+    else if (t.kind === 'punct' && t.value === ',' && depth === 0) {
+      if (i > start) groups.push(inner.slice(start, i));
+      start = i + 1;
+    }
+  }
+  if (inner.length > start) groups.push(inner.slice(start));
+  const positional = [];
+  const keyword = new Map();
+  for (const group of groups) {
+    if (group.length >= 3 && group[0].kind === 'ident' && group[1].kind === 'punct' && group[1].value === '=') {
+      keyword.set(group[0].value, group.slice(2));
+    } else {
+      positional.push(group);
+    }
+  }
+  return { positional, keyword };
+}
+
+/** Walk backwards from a dot token at dotIdx to capture the receiver expression tokens. */
+function pythonTokenReceiver(tokens, dotIdx) {
+  let i = dotIdx - 1;
+  let depth = 0;
+  while (i >= 0) {
+    const t = tokens[i];
+    if (t.kind === 'punct' && (t.value === ')' || t.value === ']' || t.value === '}')) {
+      depth += 1;
+      i -= 1;
+      continue;
+    }
+    if (t.kind === 'punct' && (t.value === '(' || t.value === '[' || t.value === '{')) {
+      if (depth === 0) break;
+      depth -= 1;
+      i -= 1;
+      continue;
+    }
+    if (depth === 0 && t.kind !== 'ident' && !(t.kind === 'punct' && t.value === '.')) break;
+    i -= 1;
+  }
+  return tokens.slice(i + 1, dotIdx);
+}
+
+function pythonTokensAreWriteMode(tokens) {
+  return Boolean(tokens && tokens.length === 1 && tokens[0].kind === 'string' && PYTHON_WRITE_MODE.test(tokens[0].value));
+}
+
+function pythonTokensReferToSiteData(tokens, siteNames) {
+  if (!tokens || tokens.length === 0) return false;
+  for (let i = 0; i < tokens.length; i += 1) {
+    const t = tokens[i];
+    if (t.kind === 'ident' && siteNames.has(t.value)) return true;
+    if (t.kind === 'string' || t.kind === 'fstring') {
+      const normalized = t.value.replace(/\\\\/gu, '/').replace(/\\/gu, '/');
+      if (PYTHON_SITE_DATA_STRING.test(normalized)) return true;
+      if (t.kind === 'fstring') {
+        for (const name of siteNames) {
+          if (new RegExp(`\\{[^}]*\\b${name}\\b[^}]*\\}`, 'u').test(t.value)) return true;
+        }
+      }
+      if (t.value === 'src') {
+        // Look ahead across path-joining syntax (',', '/', 'Path(', '.joinpath(', etc.) for 'data'.
+        let sawJoiner = false;
+        for (let j = i + 1; j < tokens.length; j += 1) {
+          const next = tokens[j];
+          if ((next.kind === 'string' || next.kind === 'fstring') && next.value === 'data') {
+            if (sawJoiner) return true;
+            break;
+          }
+          if (next.kind === 'punct' && (next.value === ',' || next.value === '/')) {
+            sawJoiner = true;
+            continue;
+          }
+          if (next.kind === 'punct' && (next.value === '(' || next.value === ')' || next.value === '.')) continue;
+          if (next.kind === 'ident' && PYTHON_PATH_JOIN_IDENTS.has(next.value)) {
+            if (next.value === 'joinpath') sawJoiner = true;
+            continue;
+          }
+          break;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+/** Whether a Python script writes a file under src/data/ (see the header). */
 function pythonWritesSiteData(text) {
-  return pythonWritesSiteDataBatch([text])[0];
+  const statements = tokenizePythonStatements(text);
+  const openModules = new Set(PYTHON_OPEN_MODULES);
+  const openFunctions = new Set(['open']);
+  const assignments = [];
+  for (const tokens of statements) {
+    // import io as alias[, ...]
+    if (tokens[0]?.kind === 'ident' && tokens[0].value === 'import') {
+      for (let i = 1; i + 2 < tokens.length; i += 1) {
+        if (tokens[i].kind === 'ident' && PYTHON_OPEN_MODULES.has(tokens[i].value)
+          && tokens[i + 1].kind === 'ident' && tokens[i + 1].value === 'as'
+          && tokens[i + 2].kind === 'ident') {
+          openModules.add(tokens[i + 2].value);
+        }
+      }
+    }
+    // from io|codecs|builtins import open as alias
+    if (tokens[0]?.kind === 'ident' && tokens[0].value === 'from'
+      && tokens[1]?.kind === 'ident' && PYTHON_OPEN_MODULES.has(tokens[1].value)
+      && tokens[2]?.kind === 'ident' && tokens[2].value === 'import') {
+      for (let i = 3; i + 2 < tokens.length; i += 1) {
+        if (tokens[i].kind === 'ident' && tokens[i].value === 'open'
+          && tokens[i + 1].kind === 'ident' && tokens[i + 1].value === 'as'
+          && tokens[i + 2].kind === 'ident') {
+          openFunctions.add(tokens[i + 2].value);
+        }
+      }
+    }
+    // Simple or annotated assignment: NAME [= | : TYPE =] EXPR
+    if (tokens[0]?.kind === 'ident' && tokens[1]?.kind === 'punct' && tokens[1].value === '=') {
+      assignments.push([tokens[0].value, tokens.slice(2)]);
+    } else if (tokens[0]?.kind === 'ident' && tokens[1]?.kind === 'punct' && tokens[1].value === ':') {
+      let depth = 0;
+      for (let i = 2; i < tokens.length; i += 1) {
+        const t = tokens[i];
+        if (t.kind === 'punct' && (t.value === '(' || t.value === '[' || t.value === '{')) depth += 1;
+        else if (t.kind === 'punct' && (t.value === ')' || t.value === ']' || t.value === '}')) depth = Math.max(0, depth - 1);
+        else if (t.kind === 'punct' && t.value === '=' && depth === 0) {
+          assignments.push([tokens[0].value, tokens.slice(i + 1)]);
+          break;
+        }
+      }
+    }
+    // Walrus assignments: (NAME := EXPR)
+    for (let i = 0; i + 2 < tokens.length; i += 1) {
+      if (tokens[i].kind === 'ident' && tokens[i + 1].kind === 'punct' && tokens[i + 1].value === ':=') {
+        assignments.push([tokens[i].value, tokens.slice(i + 2)]);
+      }
+    }
+  }
+  const siteNames = new Set();
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const [name, rhs] of assignments) {
+      if (!siteNames.has(name) && pythonTokensReferToSiteData(rhs, siteNames)) {
+        siteNames.add(name);
+        grew = true;
+      }
+    }
+  }
+  for (const tokens of statements) {
+    for (let i = 0; i < tokens.length; i += 1) {
+      const t = tokens[i];
+      if (t.kind === 'ident' && (openFunctions.has(t.value) || t.value === 'open')
+        && tokens[i + 1]?.kind === 'punct' && tokens[i + 1].value === '(') {
+        const inner = pythonTokenParenInner(tokens, i + 1);
+        if (!inner) continue;
+        const { positional, keyword } = pythonTokenCallArgs(inner);
+        const isDotted = i > 0 && tokens[i - 1].kind === 'punct' && tokens[i - 1].value === '.';
+        if (isDotted) {
+          if (t.value !== 'open') continue;
+          const receiver = pythonTokenReceiver(tokens, i - 1);
+          const isOpenModule = receiver.length === 1 && receiver[0].kind === 'ident' && openModules.has(receiver[0].value);
+          if (isOpenModule) {
+            const fileTokens = keyword.get('file') ?? keyword.get('filename') ?? positional[0];
+            const modeTokens = keyword.get('mode') ?? positional[1];
+            if (pythonTokensAreWriteMode(modeTokens) && pythonTokensReferToSiteData(fileTokens, siteNames)) return true;
+          } else {
+            const modeTokens = keyword.get('mode') ?? positional[0];
+            if (pythonTokensAreWriteMode(modeTokens) && pythonTokensReferToSiteData(receiver, siteNames)) return true;
+          }
+        } else if (openFunctions.has(t.value)) {
+          const fileTokens = keyword.get('file') ?? keyword.get('filename') ?? positional[0];
+          const modeTokens = keyword.get('mode') ?? positional[1];
+          if (pythonTokensAreWriteMode(modeTokens) && pythonTokensReferToSiteData(fileTokens, siteNames)) return true;
+        }
+      } else if (t.kind === 'punct' && t.value === '.'
+        && tokens[i + 1]?.kind === 'ident' && (tokens[i + 1].value === 'write_text' || tokens[i + 1].value === 'write_bytes')
+        && tokens[i + 2]?.kind === 'punct' && tokens[i + 2].value === '(') {
+        const receiver = pythonTokenReceiver(tokens, i);
+        if (pythonTokensReferToSiteData(receiver, siteNames)) return true;
+      }
+    }
+  }
+  return false;
 }
 
 /** A relative specifier, or one through tsconfig's ~/ alias for src/, as a repository path without its extension; null for a package. */
@@ -225,14 +408,16 @@ function resolvedFrom(path, specifier) {
 }
 
 const MENTIONS = /astronomy-engine|@zodiacs\/engine|engine\/lite|\.\/lite\b/u;
-const scanned = sources
-  .filter(({ text }) => MENTIONS.test(text))
-  .map((file) => ({ ...file, references: referencesOf(file) }));
+const scanned = await Promise.all(
+  sources
+    .filter(({ text }) => MENTIONS.test(text))
+    .map(async (file) => ({ ...file, references: await referencesOf(file) })),
+);
 
-function bypassesOnDisk() {
+async function bypassesOnDisk() {
   const rows = new Map();
   for (const { path, references } of scanned) {
-    if (importsAstronomyEngine(references)) rows.set(path, 'astronomy-engine');
+    if (await importsAstronomyEngine(references)) rows.set(path, 'astronomy-engine');
     const lite = references.filter(({ specifier }) => resolvedFrom(path, specifier) === LITE);
     if (lite.length === 0 || rows.has(path)) continue;
     const values = lite.filter(({ typeOnly }) => !typeOnly);
@@ -273,8 +458,8 @@ describe('the engine coherence ledger', () => {
     }
   });
 
-  it('lists every module that computes on astronomy-engine or the light series, and no other', () => {
-    const onDisk = bypassesOnDisk();
+  it('lists every module that computes on astronomy-engine or the light series, and no other', async () => {
+    const onDisk = await bypassesOnDisk();
     const listed = new Map(ledger.bypasses.filter(({ kind }) => kind !== 'custom-ephemeris').map(({ path, kind }) => [path, kind]));
     const unlisted = [...onDisk].filter(([path, kind]) => listed.get(path) !== kind).map(([path, kind]) => `${path} (${kind})`);
     const stale = [...listed].filter(([path, kind]) => onDisk.get(path) !== kind).map(([path, kind]) => `${path} (${kind})`);
@@ -283,22 +468,26 @@ describe('the engine coherence ledger', () => {
     expect([...onDisk.values()].filter((kind) => kind === 'astronomy-engine').length).toBeGreaterThan(5);
   });
 
-  it('reads runtime astronomy-engine imports from the syntax tree, ignoring strings and type-only imports', () => {
-    expect(importsAstronomyEngine({ path: 'doc.ts', text: "const note = \"require('astronomy-engine')\";" })).toBe(false);
-    expect(importsAstronomyEngine({ path: 'doc.ts', text: "// import { MakeTime } from 'astronomy-engine';" })).toBe(false);
-    expect(importsAstronomyEngine({ path: 'types.ts', text: "import { type AstroTime } from 'astronomy-engine';" })).toBe(false);
-    expect(importsAstronomyEngine({ path: 'types.ts', text: "import type { AstroTime } from 'astronomy-engine';" })).toBe(false);
-    expect(importsAstronomyEngine({ path: 'types.ts', text: "export type T = import('astronomy-engine').AstroTime;" })).toBe(false);
-    expect(importsAstronomyEngine({ path: 'run.ts', text: "import { type AstroTime, MakeTime } from 'astronomy-engine';" })).toBe(true);
-    expect(importsAstronomyEngine({ path: 'run.cts', text: "import Astronomy = require('astronomy-engine');" })).toBe(true);
-    expect(importsAstronomyEngine({ path: 'types.cts', text: "import type Astronomy = require('astronomy-engine');" })).toBe(false);
-    expect(importsAstronomyEngine({ path: 'run.mjs', text: "const ae = require('astronomy-engine');" })).toBe(true);
-    expect(importsAstronomyEngine({ path: 'run.mjs', text: "const ae = await import('astronomy-engine');" })).toBe(true);
-    expect(importsAstronomyEngine({ path: 'page.astro', text: "\uFEFF---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
-    expect(importsAstronomyEngine({ path: 'page.astro', text: "\n\n---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
+  it('reads runtime astronomy-engine imports from the syntax tree, ignoring strings and type-only imports', async () => {
+    expect(await importsAstronomyEngine({ path: 'doc.ts', text: "const note = \"require('astronomy-engine')\";" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'doc.ts', text: "// import { MakeTime } from 'astronomy-engine';" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'types.ts', text: "import { type AstroTime } from 'astronomy-engine';" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'types.ts', text: "import type { AstroTime } from 'astronomy-engine';" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'types.ts', text: "export type T = import('astronomy-engine').AstroTime;" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'run.ts', text: "import { type AstroTime, MakeTime } from 'astronomy-engine';" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.cts', text: "import Astronomy = require('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'types.cts', text: "import type Astronomy = require('astronomy-engine');" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const ae = require('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'run.mjs', text: "const ae = await import('astronomy-engine');" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'page.astro', text: "\uFEFF---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'page.astro', text: "\n\n---\nimport { MakeTime } from 'astronomy-engine';\n---\n<div />" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'page.astro', text: "<div>{(await import('astronomy-engine')).MakeTime(new Date()).ut}</div>" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'page.astro', text: "<div data-x={(await import('astronomy-engine')).MakeTime(new Date()).ut} />" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'page.astro', text: "<div>import('astronomy-engine')</div>" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'page.astro', text: "<script>const s = \"require('astronomy-engine')\";</script>" })).toBe(false);
   });
 
-  it('keeps the hand-written calculations it names, outside the scanned kinds', () => {
+  it('keeps the hand-written calculations it names, outside the scanned kinds', async () => {
     const custom = ledger.bypasses.filter(({ kind }) => kind === 'custom-ephemeris').map(({ path }) => path);
     expect(custom).toEqual([
       'scripts/build-nasa-event-instants.py',
@@ -311,23 +500,22 @@ describe('the engine coherence ledger', () => {
       'src/lib/wheel/ecliptic3d.ts',
       'src/precision-preview/worker.src.mjs',
     ]);
-    const onDisk = bypassesOnDisk();
+    const onDisk = await bypassesOnDisk();
     for (const path of custom) expect(onDisk.has(path), path).toBe(false);
   });
 
   it('lists every Python script that writes under src/data/, and no other', () => {
-    const repoFlags = pythonWritesSiteDataBatch(pythonScripts.map(({ text }) => text));
-    const writers = pythonScripts.filter((_, idx) => repoFlags[idx]).map(({ path }) => path);
+    const writers = pythonScripts.filter(({ text }) => pythonWritesSiteData(text)).map(({ path }) => path);
     const listed = ledger.bypasses.map(({ path }) => path).filter((path) => PYTHON.test(path)).sort();
     expect(writers, 'add a row to docs/engine/coherence-ledger.json, or remove the stale one').toEqual(listed);
     expect(writers).toContain('scripts/build-nasa-event-instants.py');
     // Reading src/data/ is not writing it: the accuracy audit reports to docs/,
     // and the DE421 check writes its fixture under scripts/fixtures/.
     for (const path of ['scripts/accuracy-audit/audit_data.py', 'scripts/moon-distances-de421.py']) {
-      const idx = pythonScripts.findIndex((file) => file.path === path);
-      expect(idx, path).toBeGreaterThanOrEqual(0);
-      expect(SITE_DATA_PATH.test(pythonScripts[idx].text), path).toBe(true);
-      expect(repoFlags[idx], path).toBe(false);
+      const script = pythonScripts.find((file) => file.path === path);
+      expect(script, path).toBeDefined();
+      expect(SITE_DATA_PATH.test(script.text), path).toBe(true);
+      expect(pythonWritesSiteData(script.text), path).toBe(false);
     }
     const cases = [
       ["Path('src/data/example.json').open('w')", true],
@@ -384,10 +572,9 @@ describe('the engine coherence ledger', () => {
         "open(OUT, 'r')",
       ].join('\n'), false],
     ];
-    const results = pythonWritesSiteDataBatch(cases.map(([code]) => code));
-    cases.forEach(([code, expected], idx) => {
-      expect(results[idx], code).toBe(expected);
-    });
+    for (const [code, expected] of cases) {
+      expect(pythonWritesSiteData(code), code).toBe(expected);
+    }
   });
 
   it("records exactly which files import each of the engine's entry points", () => {

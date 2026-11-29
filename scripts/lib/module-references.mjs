@@ -1,26 +1,28 @@
 /*
- * Shared TypeScript syntax-tree scanner for module references across repository
- * tests (scripts/engine-coherence.test.mjs and scripts/deltat-install-guard.test.mjs).
+ * Shared TypeScript and Astro syntax-tree scanner for module references across
+ * repository tests (scripts/engine-coherence.test.mjs and
+ * scripts/deltat-install-guard.test.mjs).
  *
- * Reading imports from the syntax tree rather than raw text avoids false
- * positives on documentation strings, code examples, comments and inline
- * type-only specifiers such as `import { type AstroTime } from 'astronomy-engine'`.
+ * .astro files are lowered with @astrojs/compiler's convertToTSX so frontmatter
+ * (including after a UTF-8 BOM or leading blank lines), <script> blocks, and
+ * executable template or attribute expressions are all parsed by TypeScript's
+ * syntax tree, while plain HTML text, comments, string literals and type-only
+ * imports are never misclassified as runtime imports.
  */
+import { convertToTSX } from '@astrojs/compiler';
 import ts from 'typescript';
 
 const ASTRONOMY_ENGINE_SPECIFIER = /^astronomy-engine(?:\/|$)/u;
 
-/** The code TypeScript can read: an .astro file's frontmatter and script blocks, or the whole file. */
-export function codeOf(path, text) {
+/** The TypeScript/JS code to parse for a file: TSX from @astrojs/compiler for .astro, or the raw source. */
+export async function codeOf(path, text) {
   if (!path.endsWith('.astro')) return text;
-  const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
-  const frontmatter = /^[ \t\r\n]*---[ \t]*\r?\n([\s\S]*?)\r?\n---(?=[ \t]*(?:\r?\n|$))/u.exec(source)?.[1] ?? '';
-  const scripts = [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/giu)].map((match) => match[1]);
-  return [frontmatter, ...scripts].join('\n;\n');
+  const { code } = await convertToTSX(text, { filename: path });
+  return code;
 }
 
 function scriptKind(path) {
-  if (/\.tsx$/u.test(path)) return ts.ScriptKind.TSX;
+  if (path.endsWith('.astro') || /\.tsx$/u.test(path)) return ts.ScriptKind.TSX;
   if (/\.jsx$/u.test(path)) return ts.ScriptKind.JSX;
   if (/\.[cm]?js$/u.test(path)) return ts.ScriptKind.JS;
   return ts.ScriptKind.TS;
@@ -31,8 +33,9 @@ function scriptKind(path) {
  * its specifier, whether only types come from it, and the names it takes
  * (null when the whole module is taken, or the names cannot be known).
  */
-export function referencesOf({ path, text }) {
-  const source = ts.createSourceFile(path, codeOf(path, text), ts.ScriptTarget.Latest, true, scriptKind(path));
+export async function referencesOf({ path, text }) {
+  const code = await codeOf(path, text);
+  const source = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true, scriptKind(path));
   const found = [];
   const visit = (node) => {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) {
@@ -69,7 +72,7 @@ export function referencesOf({ path, text }) {
 }
 
 /** Whether a parsed file or reference list imports astronomy-engine at runtime. */
-export function importsAstronomyEngine(fileOrReferences) {
-  const references = Array.isArray(fileOrReferences) ? fileOrReferences : referencesOf(fileOrReferences);
+export async function importsAstronomyEngine(fileOrReferences) {
+  const references = Array.isArray(fileOrReferences) ? fileOrReferences : await referencesOf(fileOrReferences);
   return references.some(({ specifier, typeOnly }) => !typeOnly && ASTRONOMY_ENGINE_SPECIFIER.test(specifier));
 }

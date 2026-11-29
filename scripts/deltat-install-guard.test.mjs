@@ -55,9 +55,13 @@ function walk(directory) {
   return out;
 }
 
-const importers = ROOTS.flatMap((top) => walk(resolve(root, top)))
+const candidates = ROOTS.flatMap((top) => walk(resolve(root, top)))
   .map((path) => ({ path: relative(root, path), source: readFileSync(path, 'utf8') }))
-  .filter(({ path, source }) => MENTIONS_ENGINE.test(source) && importsAstronomyEngine({ path, text: source }));
+  .filter(({ source }) => MENTIONS_ENGINE.test(source));
+const importerFlags = await Promise.all(
+  candidates.map(({ path, source }) => importsAstronomyEngine({ path, text: source })),
+);
+const importers = candidates.filter((_, index) => importerFlags[index]);
 
 describe('astronomy-engine and the engine\'s clock', () => {
   it("holds every module that calls astronomy-engine to the engine's clock", () => {
@@ -80,9 +84,9 @@ describe('astronomy-engine and the engine\'s clock', () => {
     }
   });
 
-  it('keeps the product station generator on the same package longitude as monthly facts', () => {
+  it('keeps the product station generator on the same package longitude as monthly facts', async () => {
     const source = readFileSync(resolve(root, 'scripts/build-sky.mjs'), 'utf8');
-    expect(importsAstronomyEngine({ path: 'scripts/build-sky.mjs', text: source })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'scripts/build-sky.mjs', text: source })).toBe(false);
     expect(source).toContain("import { bodyLongitude } from '@zodiacs/engine/internal';");
     expect(source).toContain('return bodyLongitude(body, date);');
     expect(source).toContain('const h = 0.25;');
