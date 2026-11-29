@@ -210,6 +210,14 @@ describe('the baby shower link and due date', () => {
       partial: { occasion: 'wedding', date: '2027-06-15', time: '14:30', city: null },
       replaceWith: '/occasions/?ref=assistant',
     });
+    const fixedOffsetHourOnly = readOccasionLink(occasionWhere('#o=wedding&d=2027-06-15&tz=%2B05&lat=19.08&lon=72.88'));
+    expect(fixedOffsetHourOnly).toEqual({
+      card: null,
+      hidden: false,
+      unsupportedZone: true,
+      partial: { occasion: 'wedding', date: '2027-06-15', time: '', city: null },
+      replaceWith: '/occasions/?ref=assistant',
+    });
     const unsupportedSingleComponentDateOnly = readOccasionLink(occasionWhere('#o=wedding&d=2027-06-15&tz=Jappan&lat=35.68&lon=139.77'));
     expect(unsupportedSingleComponentDateOnly).toEqual({
       card: null,

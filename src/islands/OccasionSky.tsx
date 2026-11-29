@@ -188,16 +188,9 @@ export default function OccasionSky() {
       setNotice('');
       setNames('');
       setOccasion(linked.card.occasion);
-      if (linked.card.occasion === 'birthday') {
-        // Keep linked birthday inputs out of the form so switching occasions cannot copy or save them into a link.
-        setDate('');
-        setTime('');
-        setCity(null);
-      } else {
-        setDate(linked.card.date);
-        setTime(linked.card.time);
-        setCity(linked.card.city);
-      }
+      setDate(linked.card.date);
+      setTime(linked.card.time);
+      setCity(linked.card.city);
       void compute({ ...linked.card, names: '' });
     }
     applyLink();

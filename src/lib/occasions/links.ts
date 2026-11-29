@@ -125,11 +125,11 @@ function hasZoneTokenShape(value: string | null): value is string {
   return value !== null && /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+){0,2}$/u.test(value);
 }
 
-/** Whether a raw `tz` parameter looks like an Area/Location IANA zone or a fixed UTC offset (e.g. +05:30). */
+/** Whether a raw `tz` parameter looks like an Area/Location IANA zone or a fixed UTC offset (e.g. +05 or +05:30). */
 function isPlausibleTimeZone(value: string | null): value is string {
   return value !== null && (
     /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+$/u.test(value)
-    || /^[+-](?:[01]\d|2[0-3]):?[0-5]\d$/u.test(value)
+    || /^[+-](?:[01]\d|2[0-3])(?::?[0-5]\d)?$/u.test(value)
   );
 }
 
