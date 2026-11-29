@@ -138,6 +138,7 @@ export function cardWords(text: string): string {
     .replace(/\bcreative,\s*healing or spiritual work\b/giu, 'creative, supportive or spiritual work')
     .replace(/\bwriting,\s*teaching,\s*media,\s*trade and\b/giu, 'writing, teaching, media, exchange and')
     .replace(/\btrading ideas\b/giu, 'exchanging ideas')
+    .replace(/\ba company,\s*a team,\s*a result or a share price\b/giu, 'a company, a team, a real-world result or any public outcome')
     .replace(/\bshared money\b/giu, 'shared resources')
     .replace(/\bmoney\b/giu, 'resources')
     .replace(/\bhealth\b/giu, 'wellbeing')

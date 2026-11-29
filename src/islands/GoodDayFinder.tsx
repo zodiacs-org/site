@@ -50,6 +50,11 @@ const CARD_TITLE: Readonly<Record<GoodDayGoal, string>> = {
   wedding: 'Good days for a wedding',
 };
 
+/** Native share sheet title: names the search rather than claiming good days when no dates qualify. */
+export function goodDaysShareTitle(result: Pick<GoodDaysResult, 'goal' | 'best'>): string {
+  return result.best.length > 0 ? CARD_TITLE[result.goal] : `Date search ${GOAL_RULES[result.goal].forWhat}`;
+}
+
 const DAY = 86_400_000;
 /** Today's date in a zone, YYYY-MM-DD. */
 export function localToday(zone: string, now: Date = new Date()): string {
@@ -244,7 +249,7 @@ export default function GoodDayFinder({ outcomes = false }: { outcomes?: boolean
   }
   async function shareLink() {
     if (!result) return;
-    try { await navigator.share({ title: CARD_TITLE[result.goal], url: link }); } catch { /* closed by the person */ }
+    try { await navigator.share({ title: goodDaysShareTitle(result), url: link }); } catch { /* closed by the person */ }
   }
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 

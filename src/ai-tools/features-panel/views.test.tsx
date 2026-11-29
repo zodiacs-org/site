@@ -770,6 +770,19 @@ describe('features-panel cards for the seven feature funnels (eight tools)', () 
     expect(srFoldHtml).toContain('Sun 1 Nov 2026, 01:30 (New York time, UTC-5)');
     const srFoldCopy = extractCopyText(SolarReturnCard(srFoldProps));
     expect(srFoldCopy).toContain('Sun 1 Nov 2026, 01:30 (New York time, UTC-5)');
+
+    // Public-figure Year Ahead cards keep the real-world-outcome disclaimer without financial wording ("share price").
+    const figureYear = await executeAiTool('get_year_score', { person: 'Taylor Swift' }, { ...ALL_ON, yearScorePeople: true }, { ref: 'chatgpt' });
+    expect(figureYear.ok).toBe(true);
+    if (!figureYear.ok) throw new Error('figureYear failed');
+    const figureProps = { data: figureYear.data as never, links: figureYear.links as ToolLink[] };
+    const figureHtml = render(h(YearScoreCard, figureProps));
+    assertBrandedCard(figureHtml, 'YearScoreCard (public figure)');
+    expect(figureHtml).toContain('It says nothing about a company, a team, a real-world result or any public outcome.');
+    expect(figureHtml).not.toMatch(/\bshare price\b/iu);
+    const figureCopy = extractCopyText(YearScoreCard(figureProps));
+    expect(figureCopy).toContain('It says nothing about a company, a team, a real-world result or any public outcome.');
+    expect(figureCopy).not.toMatch(/\bshare price\b/iu);
   }, 60_000);
 
   it('preserves the host theme across partial host-context updates and ui/initialize replies without theme', async () => {
