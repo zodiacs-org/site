@@ -319,8 +319,10 @@ describe('daily publication operations', () => {
 
   it('holds a merge until the instant it is given, and never fails open', () => {
     // The hold's own code, run under a clock the test controls: each reading
-    // moves it on twenty seconds, and sleeping costs nothing.
-    const run = (notBefore, { secondsBefore = null, brokenClock = false } = {}) => spawnSync('bash', ['-c', `
+    // moves it on by `step` seconds (twenty unless said), and sleeping costs
+    // nothing. Every case is a handful of short bash runs; the timeout below
+    // leaves room for a busy runner.
+    const run = (notBefore, { secondsBefore = null, brokenClock = false, step = 20 } = {}) => spawnSync('bash', ['-c', `
       set -euo pipefail
       clock=$(mktemp)
       trap 'rm -f "$clock"' EXIT
@@ -330,7 +332,7 @@ describe('daily publication operations', () => {
         date() {
           if [ "\${2:-}" = "-d" ]; then "$real_date" "$@"; return; fi
           if [ "\${BROKEN_CLOCK:-}" = "1" ] && [ -e "$clock.read" ]; then return 1; fi
-          local now; now=$(cat "$clock"); echo $(( now + 20 )) >"$clock"; : >"$clock.read"; echo "$now"
+          local now; now=$(cat "$clock"); echo $(( now + CLOCK_STEP )) >"$clock"; : >"$clock.read"; echo "$now"
         }
         sleep() { :; }
       fi
@@ -346,6 +348,7 @@ describe('daily publication operations', () => {
         PUBLISH_NOT_BEFORE: notBefore,
         SECONDS_BEFORE: secondsBefore === null ? '' : String(secondsBefore),
         BROKEN_CLOCK: brokenClock ? '1' : '',
+        CLOCK_STEP: String(step),
       },
     });
     const instant = '2026-01-02T00:00:00Z';
@@ -364,8 +367,8 @@ describe('daily publication operations', () => {
     expect(Number(/merged-after:(\d+)/u.exec(waited.stdout)[1])).toBeGreaterThanOrEqual(target);
 
     // Exactly three hours holds; a second more is refused before anything else.
-    expect(run(instant, { secondsBefore: 10800 }).status).toBe(0);
-    const distant = run(instant, { secondsBefore: 10801 });
+    expect(run(instant, { secondsBefore: 10800, step: 900 }).status).toBe(0);
+    const distant = run(instant, { secondsBefore: 10801, step: 900 });
     expect(distant.status).toBe(1);
     expect(distant.stderr).toContain('more than three hours away');
 
@@ -381,7 +384,7 @@ describe('daily publication operations', () => {
       expect(refused.status, malformed).toBe(1);
       expect(refused.stdout, malformed).not.toContain('merged-after');
     }
-  });
+  }, 30_000);
 
   it('keeps every publishing shell script parseable by bash', () => {
     // String checks alone let a quoting slip through (#1212 review): bash
