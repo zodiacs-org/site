@@ -1,0 +1,15 @@
+/**
+ * Shared limits for browser calculators and hosted assistant tools:
+ * re-exported from src/ai-tools/features/reading-guards.ts so both surfaces
+ * always enforce the single shared implementation without changing the pinned
+ * horoscope panel's source bytes.
+ */
+export {
+  isUnderAge,
+  isUnder18,
+  isUnder13,
+  softenHealth,
+  softenMinor,
+  MINOR_NOTE,
+  MINOR_LOVE_NOTE,
+} from '../ai-tools/features/reading-guards';
