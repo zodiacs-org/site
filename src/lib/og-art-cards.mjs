@@ -469,9 +469,9 @@ export const ART_PAGE_PAINTINGS = Object.freeze({
   sunOverEarth: Object.freeze({ src: 'public/assets/art/sun-over-earth-1200.webp', width: 1200, height: 805 }),
   starOverSea: Object.freeze({ src: 'public/assets/art/star-over-sea-1200.webp', width: 1200, height: 805 }),
   threeWorlds: Object.freeze({ src: 'public/assets/art/three-worlds-1200.webp', width: 1200, height: 805 }),
-  analemma: Object.freeze({ src: 'public/assets/art/analemma-1200.webp', width: 1200, height: 805 }),
+  birthdayCandles: Object.freeze({ src: 'public/assets/art/birthday-candles-1200.webp', width: 1200, height: 805 }),
   armillarySphere: Object.freeze({ src: 'public/assets/art/armillary-sphere-1200.webp', width: 1200, height: 805 }),
-  celestialGlobe: Object.freeze({ src: 'public/assets/art/celestial-globe-1200.webp', width: 1200, height: 805 }),
+  learnChartAnatomy: Object.freeze({ src: 'public/assets/art/learn-chart-anatomy-1200.webp', width: 1200, height: 800 }),
   moonMonthGrid: Object.freeze({ src: 'public/assets/art/moon-month-grid-1200.webp', width: 1200, height: 805 }),
   saturnRings: Object.freeze({ src: 'public/assets/art/saturn-rings-1200.webp', width: 1200, height: 805 }),
   twoCrescents: Object.freeze({ src: 'public/assets/art/two-crescents-1200.webp', width: 1200, height: 805 }),
@@ -558,9 +558,9 @@ const ART_PAGE_CARD_SPECS = Object.freeze([
   },
   {
     key: 'birthday', routes: ['/birthday/'],
-    art: framed('analemma'), accent: { kind: 'signDiscs' },
+    art: framed('birthdayCandles'), accent: { kind: 'signDiscs' },
     kicker: 'Birthday astrology', title: ['Your birthday,', 'read closely'], size: 96, line: 'Choose a date for a reading of character, love, work, and growth.',
-    alt: 'Your birthday, read closely: choose a date for a reading of character, love, work, and growth. The twelve sign discs in a row beside the Sun’s yearly figure of eight across the sky.',
+    alt: 'Your birthday, read closely: choose a date for a reading of character, love, work, and growth. The twelve sign discs in a row beside twelve lit candles in the sign hues, one for each sign.',
   },
   {
     key: 'tools', routes: ['/tools/'],
@@ -570,9 +570,9 @@ const ART_PAGE_CARD_SPECS = Object.freeze([
   },
   {
     key: 'learn', routes: ['/learn/'],
-    art: framed('celestialGlobe'), accent: { kind: 'signDiscs' },
+    art: framed('learnChartAnatomy'), accent: { kind: 'signDiscs' },
     kicker: 'Learn astrology', title: ['What does your', 'chart say about you?'], size: 76, fit: 560, line: 'Short guides to the signs, planets, houses and aspects.',
-    alt: 'Learn astrology: what does your chart say about you? Short guides to the signs, planets, houses and aspects. The twelve sign discs in a row beside an old celestial globe.',
+    alt: 'Learn astrology: what does your chart say about you? Short guides to the signs, planets, houses and aspects. The twelve sign discs in a row beside the site’s chart wheel, its signs, planets, houses and aspects labelled.',
   },
   {
     key: 'sky-calendar', routes: ['/sky-calendar/'],
@@ -879,11 +879,11 @@ export function birthdayArtCardCopy(slug) {
     kicker: `${a.name} or ${b.name}, by year`,
     title: Object.freeze(['Born on', label]),
     line: BIRTHDAY_ART_CARD_LINE,
-    alt: `Born on ${label}: ${a.name} or ${b.name}, by year. The year table and birth hour settle it. The two sign discs beside the Sun’s yearly figure of eight across the sky.`,
+    alt: `Born on ${label}: ${a.name} or ${b.name}, by year. The year table and birth hour settle it. The two sign discs beside twelve lit candles in the sign hues, one for each sign.`,
   });
 }
 
-/** The cusp birthday cards' picture, the birthday hub's analemma (since 2026-11-28; the sundial before), placed as on its card. */
+/** The cusp birthday cards' picture, the birthday hub's twelve candles (since 2026-11-28; the sundial before), placed as on its card. */
 export const BIRTHDAY_ART_CARD_ART = artPageCardSpec('birthday').art;
 
 /**
@@ -972,7 +972,7 @@ export function chineseZodiacArtCardCopy(slug) {
 }
 
 /** JPEG quality for each family: the pairs and cusp birthdays are many cards over the same paintings. */
-export const ART_PAGE_CARD_QUALITY = Object.freeze({ page: 86, pair: 80, birthday: 84, chineseZodiac: 86 });
+export const ART_PAGE_CARD_QUALITY = Object.freeze({ page: 86, pair: 80, birthday: 80, chineseZodiac: 86 });
 
 /**
  * Every English art card under the English ceiling: the homepage, the signs in

@@ -898,7 +898,7 @@ function pairArtPageCard(slug) {
   return artPageLayout({ ...copy, art: pairPaintings(copy.a, copy.b), accent: { kind: 'pair', signs: [copy.a, copy.b] }, route: `/compatibility/${slug}/` });
 }
 
-/** A cusp birthday page's card: the birthday hub's analemma and the two signs' discs. */
+/** A cusp birthday page's card: the birthday hub's candles and the two signs' discs. */
 function birthdayArtPageCard(slug) {
   const copy = birthdayArtCardCopy(slug);
   return artPageLayout({ ...copy, art: `${paintingLayer(BIRTHDAY_ART_CARD_ART)}${shadeLayer()}`, accent: { kind: 'pair', signs: [copy.a, copy.b] }, route: `/birthday/${slug}/` });

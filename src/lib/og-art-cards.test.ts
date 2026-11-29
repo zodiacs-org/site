@@ -570,6 +570,10 @@ describe('the art page cards (owner-delegated decisions, 2026-11-27)', () => {
     expect(wheels).toContain("import developerDemo from '../src/data/developer-demo.json';");
     expect(wheels).toContain("const BIRTH_CHART_SKY = new Date('2026-11-28T12:00:00Z');");
     expect(wheels).toContain("output: 'public/assets/art/birth-chart-wheel-1200.webp'");
+    // The learn card's wheel with its four labels (owner-approved, 2026-11-29), each dot found in the drawn wheel.
+    expect(artPageCardSpec('learn').art.src).toBe('public/assets/art/learn-chart-anatomy-1200.webp');
+    expect(wheels).toContain("output: 'public/assets/art/learn-chart-anatomy-1200.webp'");
+    for (const word of ['signs', 'planets', 'houses', 'aspects']) expect(wheels).toContain(`{ word: '${word}', target: `);
     expect(read('src/pages/developers/demo/index.astro').length).toBeGreaterThan(0);
   });
 
@@ -698,8 +702,8 @@ describe('the art page cards (owner-delegated decisions, 2026-11-27)', () => {
     expect(BIRTHDAY_CUSP_DATES.map((date) => ({ ...date }))).toEqual(cusps);
     expect(BIRTHDAY_ART_CARDS).toHaveLength(29);
     expect(BIRTHDAY_ART_CARDS).toEqual(BIRTHDAY_CUSP_DATES.map((date) => `${BIRTHDAY_ART_CARD_DIR}/${date.slug}-20261128.jpg`));
-    // Redrawn on the birthday hub's analemma (2026-11-28); the sundial cards stay published for links already shared.
-    expect(BIRTHDAY_ART_CARD_ART.src).toBe('public/assets/art/analemma-1200.webp');
+    // Redrawn on the birthday hub's candles (2026-11-28); the sundial cards stay published for links already shared.
+    expect(BIRTHDAY_ART_CARD_ART.src).toBe('public/assets/art/birthday-candles-1200.webp');
     expect(REPLACED_BIRTHDAY_ART_CARDS).toEqual(BIRTHDAY_CUSP_DATES.map((date) => `${BIRTHDAY_ART_CARD_DIR}/${date.slug}.jpg`));
     for (const kept of REPLACED_BIRTHDAY_ART_CARDS) expect(readFileSync(new URL(`../../public${kept}`, import.meta.url)).length, kept).toBeGreaterThan(0);
     expect(BIRTHDAY_ART_CARD_DIR).toBe('/assets/og/v8/birthday');

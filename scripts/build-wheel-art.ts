@@ -21,6 +21,13 @@
  *   /developers/demo/), 15 June 1990, 14:30 in Paris, with Placidus houses,
  *   and the sky of the fixed instant BIRTH_CHART_SKY, so every run draws the
  *   same picture.
+ * - `public/assets/art/learn-chart-anatomy-1200.webp`, the learn hub's card
+ *   (owner-approved, 2026-11-29): the same wheel 1.05 times closer (1754 px
+ *   at (1318, -56)) with four labels in EB Garamond italic (signs, planets,
+ *   houses, aspects), each leader ending in a dot on the part it names, found
+ *   in the drawn wheel: the Cancer disc, transiting Mars, the house number
+ *   12 and the first aspect chord at its height. The labels are drawn over
+ *   the wheel art without the alpha lift.
  *
  *   npx vite-node --script scripts/build-wheel-art.ts
  *
@@ -75,8 +82,17 @@ const TRANSIT_BODIES = new Set(['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupi
 interface PlacedWheel { slug: string; size: number; left: number; top: number }
 /** A soft glow behind a wheel, in one sign's hue: its centre and radius on the canvas. */
 interface Glow { hue: string; cx: number; cy: number; r: number; opacity: number }
+/**
+ * A label in EB Garamond italic with a leader to a dot on one part of the
+ * wheel, found in the drawn wheel itself: a sign's disc (by name), a
+ * transiting body's marker, a house number, or the first aspect chord the
+ * leader meets at canvas height `y`.
+ */
+type CalloutTarget = { kind: 'sign'; name: string } | { kind: 'transit'; body: string } | { kind: 'house'; number: string } | { kind: 'aspect'; y: number };
+interface Callout { word: string; target: CalloutTarget }
+interface Callouts { left: number; size: number; items: readonly Callout[] }
 /** Each picture's wheels, back to front, on the canvas. */
-const PICTURES: readonly { output: string; glow?: Glow; wheels: readonly PlacedWheel[] }[] = [
+const PICTURES: readonly { output: string; glow?: Glow; wheels: readonly PlacedWheel[]; callouts?: Callouts }[] = [
   {
     output: 'public/assets/art/compatibility-wheels-1200.webp',
     wheels: [
@@ -109,6 +125,27 @@ const PICTURES: readonly { output: string; glow?: Glow; wheels: readonly PlacedW
     wheels: [
       { slug: BIRTH_CHART, size: 1670, left: 722, top: -15 },
     ],
+  },
+  // The learn hub's card (owner-approved, 2026-11-29): the same wheel, closer
+  // (1.05 times, its left half on the canvas), with four labels for what the
+  // learn guides cover, each dot on the thing it names. 104 px type on the
+  // canvas is about 36 px on the card.
+  {
+    output: 'public/assets/art/learn-chart-anatomy-1200.webp',
+    glow: { hue: SIGNS.find((sign) => sign.slug === 'libra')!.hue, cx: 2195, cy: 821, r: 945, opacity: 0.16 },
+    wheels: [
+      { slug: BIRTH_CHART, size: 1754, left: 1318, top: -56 },
+    ],
+    callouts: {
+      left: 860,
+      size: 104,
+      items: [
+        { word: 'signs', target: { kind: 'sign', name: 'Cancer' } },
+        { word: 'planets', target: { kind: 'transit', body: 'Mars' } },
+        { word: 'houses', target: { kind: 'house', number: '12' } },
+        { word: 'aspects', target: { kind: 'aspect', y: 1039 } },
+      ],
+    },
   },
 ];
 
@@ -156,10 +193,74 @@ function inlineDiscs(markup: string): string {
 }
 
 const MONO = readFileSync(resolve(root, 'public/fonts/jetbrains-mono-latin-wght-normal.woff2')).toString('base64');
+const ITALIC = readFileSync(resolve(root, 'public/fonts/eb-garamond-latin-400-italic.woff2')).toString('base64');
+
+/** Each callout's dot, in the wheel page's pixels, found in the drawn wheel. */
+async function calloutDots(page: any, items: readonly Callout[], wheel: PlacedWheel) {
+  return page.evaluate(({ items, size, top }: { items: Callout[]; size: number; top: number }) => {
+    const box = (element: Element | null | undefined) => {
+      if (!element) throw new Error('build-wheel-art: a callout target is missing from the wheel');
+      const rect = element.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, w: rect.width };
+    };
+    return items.map(({ target }) => {
+      if (target.kind === 'sign') {
+        const disc = box([...document.querySelectorAll('image')].find((image) => image.querySelector('title')?.textContent === target.name));
+        return { x: disc.x - disc.w * 0.3, y: disc.y };
+      }
+      if (target.kind === 'transit') {
+        const marker = box(document.querySelector(`[data-transit="transit:${target.body}"] circle`));
+        return { x: marker.x - marker.w * 0.36, y: marker.y };
+      }
+      if (target.kind === 'house') {
+        const number = box([...document.querySelectorAll('text')].find((text) => text.textContent?.trim() === target.number));
+        return { x: number.x, y: number.y };
+      }
+      // The first chord, from the left, that the leader meets inside the house ring.
+      // Chord ends are in the wheel's viewBox units; the page draws it at `size` px.
+      const view = (document.querySelector('svg') as SVGSVGElement).viewBox.baseVal;
+      const k = size / view.width;
+      const y = (target.y - top) / k;
+      const c = view.width / 2;
+      const hits = [...document.querySelectorAll('.wheel__overlay line')]
+        .filter((line) => line.getAttribute('stroke') !== 'transparent')
+        .map((line) => [line, ...['x1', 'y1', 'x2', 'y2'].map((name) => Number(line.getAttribute(name)))] as const)
+        .filter(([, , y1, , y2]) => (y - y1) * (y - y2) < 0)
+        .map(([, x1, y1, x2, y2]) => x1 + ((y - y1) / (y2 - y1)) * (x2 - x1))
+        .filter((x) => Math.hypot(x - c, y - c) < view.width * 0.36)
+        .sort((a, b) => a - b);
+      if (!hits.length) throw new Error(`build-wheel-art: no aspect chord at y ${target.y}`);
+      return { x: hits[0] * k, y: y * k };
+    });
+  }, { items, size: wheel.size, top: wheel.top });
+}
+
+/** The labels, their leaders and dots, drawn on a clear canvas over the wheel art (no alpha lift). */
+async function calloutLayer(callouts: Callouts, dots: readonly { x: number; y: number }[]) {
+  const page = await browser.newPage({ viewport: CANVAS, deviceScaleFactor: 1 });
+  const rows = callouts.items.map((item, index) => {
+    const { x, y } = dots[index];
+    return `<div class="c" style="left: ${callouts.left}px; top: ${(y - 60).toFixed(1)}px; width: ${(x - callouts.left).toFixed(1)}px;">${item.word}<i></i></div>`
+      + `<div class="d" style="left: ${(x - 11).toFixed(1)}px; top: ${(y - 11).toFixed(1)}px;"></div>`;
+  }).join('');
+  await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>
+    @font-face { font-family: 'EB Garamond'; font-style: italic; src: url(data:font/woff2;base64,${ITALIC}) format('woff2'); }
+    html, body { margin: 0; background: transparent; }
+    body { width: ${CANVAS.width}px; height: ${CANVAS.height}px; position: relative; overflow: hidden; }
+    .c { position: absolute; display: flex; align-items: center; height: 120px; font: italic 400 ${callouts.size}px 'EB Garamond'; color: #EEF1F7; }
+    .c i { flex: 1; height: 3px; background: #8E96AB; margin: 14px 0 0 30px; }
+    .d { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: #EEF1F7; }
+  </style></head><body>${rows}</body></html>`, { waitUntil: 'load' });
+  await page.evaluate(() => document.fonts.ready);
+  const shot = await page.screenshot({ omitBackground: true });
+  await page.close();
+  return shot;
+}
 const browser = await chromium.launch();
 try {
   for (const picture of PICTURES) {
     const layers = [];
+    let dots: { x: number; y: number }[] = [];
     for (const wheel of picture.wheels) {
       const page = await browser.newPage({ viewport: { width: wheel.size, height: wheel.size }, deviceScaleFactor: 1 });
       await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>
@@ -176,6 +277,9 @@ try {
           probe.src = image.getAttribute('href') ?? '';
         })));
       });
+      if (picture.callouts) {
+        dots = (await calloutDots(page, picture.callouts.items, wheel)).map(({ x, y }: { x: number; y: number }) => ({ x: x + wheel.left, y: y + wheel.top }));
+      }
       const shot = await page.locator('svg').screenshot({ omitBackground: true });
       await page.close();
       const { data, info } = await sharp(shot).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -193,6 +297,7 @@ try {
       const { hue, cx, cy, r, opacity } = picture.glow;
       layers.unshift({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${CANVAS.width}" height="${CANVAS.height}"><defs><radialGradient id="g" cx="${cx}" cy="${cy}" r="${r}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${hue}" stop-opacity="${opacity}"/><stop offset="1" stop-color="${hue}" stop-opacity="0"/></radialGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`), left: 0, top: 0 });
     }
+    if (picture.callouts) layers.push({ input: await calloutLayer(picture.callouts, dots), left: 0, top: 0 });
     const composite = await sharp({ create: { ...CANVAS, channels: 3, background: VOID } }).composite(layers).png().toBuffer();
     const written = await sharp(composite).resize({ width: CANVAS.width / 2 }).webp({ quality: 86, effort: 6 }).toFile(resolve(root, picture.output));
     console.log(`build-wheel-art: ${picture.output}, ${written.width} × ${written.height}, ${(written.size / 1024).toFixed(0)}KB`);

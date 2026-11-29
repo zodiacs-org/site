@@ -1952,7 +1952,7 @@ const noonNote = (birthplace: string) => `Positions at 12:00 civil time in ${bir
  * them equal. The v2 cards they replace stay published for links already shared.
  */
 export const SHARE_FALLBACK_ART_CARDS = Object.freeze({
-  'birthday': Object.freeze({ path: '/assets/og/v8/tool/birthday-20261128.jpg', alt: "Your birthday, read closely: choose a date for a reading of character, love, work, and growth. The twelve sign discs in a row beside the Sun’s yearly figure of eight across the sky." }),
+  'birthday': Object.freeze({ path: '/assets/og/v8/tool/birthday-20261128.jpg', alt: "Your birthday, read closely: choose a date for a reading of character, love, work, and growth. The twelve sign discs in a row beside twelve lit candles in the sign hues, one for each sign." }),
   'sky-calendar': Object.freeze({ path: '/assets/og/v8/tool/sky-calendar-20261128.jpg', alt: "Subscribe to the sky: new and full moons, eclipse peaks, and retrograde windows in your calendar. The twelve sign discs in a row beside a month of Moons in a grid." }),
   'saturn-return': Object.freeze({ path: '/assets/og/v8/tool/saturn-return-20261128.jpg', alt: "Your Saturn return: every pass and retrograde loop, from your birth date alone. The twelve sign discs in a row beside Saturn and its rings." }),
   'big-three': Object.freeze({ path: '/assets/og/v8/tool/big-three-20261128.jpg', alt: "Your big three: Sun, Moon and Rising, three signs in seconds, with a card to share. The twelve sign discs in a row beside three worlds in a row: the Sun in violet light, the Moon and the blue edge of the Earth." }),
