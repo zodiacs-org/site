@@ -136,10 +136,18 @@ const SCANNED_MODULE_EXTS = ['', '.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '
 
 function resolveRepoModule(fromPath, specifier) {
   const clean = stripSpecifierQuery(specifier);
-  if (!clean.startsWith('.') && !clean.startsWith('/')) return null;
-  const base = clean.startsWith('/')
-    ? resolve(REPO_ROOT, clean.slice(1))
-    : resolve(REPO_ROOT, dirname(fromPath), clean);
+  let base = null;
+  if (clean.startsWith('/')) {
+    base = resolve(REPO_ROOT, clean.slice(1));
+  } else if (clean.startsWith('.')) {
+    base = resolve(REPO_ROOT, dirname(fromPath), clean);
+  } else if (clean.startsWith('~/')) {
+    base = resolve(REPO_ROOT, 'src', clean.slice(2));
+  } else if (clean.startsWith('src/')) {
+    base = resolve(REPO_ROOT, clean);
+  } else {
+    return null;
+  }
   for (const ext of SCANNED_MODULE_EXTS) {
     const abs = base + ext;
     if (statSync(abs, { throwIfNoEntry: false })?.isFile()) {
@@ -156,10 +164,12 @@ function isScannedModuleSpecifier(fromPath, specifier) {
 
 function isOutOfTreeCodeImport(fromPath, specifier) {
   const clean = stripSpecifierQuery(specifier);
-  if (!clean.startsWith('.') || NON_CODE_ASSET_EXT.test(clean)) return false;
+  if (NON_CODE_ASSET_EXT.test(clean)) return false;
   const hit = resolveRepoModule(fromPath, specifier);
   if (!hit || isScannedRepoSource(hit.abs)) return false;
-  if (NON_CODE_ASSET_EXT.test(hit.rel) || SCANNED_GENERATED.has(hit.rel)) return false;
+  if (NON_CODE_ASSET_EXT.test(hit.rel)) return false;
+  if (hit.rel === 'api/_compute/local-time.mjs') return false;
+  if (SCANNED_GENERATED.has(hit.rel) && !fromPath.startsWith('src/')) return false;
   if ((fromPath.startsWith('scripts/') || fromPath.startsWith('api/'))
     && (hit.rel.startsWith('tests/') || hit.rel.startsWith('integrations/generated/'))) {
     return false;
@@ -619,7 +629,7 @@ export async function scanModule({ path, text }) {
         if (workerUrl) {
           recordStaticSpec(workerUrl.specifier, false, null, node, 'meta-module', false, false, false);
         }
-        if (!workerUrl?.scanned) {
+        if (inUnbundledScript || !isViteEsmPath(path) || !workerUrl?.scanned) {
           addOpaque('worker-load', node);
         }
       }
@@ -870,15 +880,29 @@ export async function scanModule({ path, text }) {
     for (const script of transformed.scripts ?? []) {
       if (script.type === 'external' && script.src) {
         bundledExternalSrcs.add(script.src);
+        const assetOnly = isAssetOnlyQuery(script.src, path);
+        const resolvedPackage = normalizePackageSpecifier(path, script.src);
         references.push({
           specifier: script.src,
-          resolvedPackage: normalizePackageSpecifier(path, script.src),
+          resolvedPackage,
           typeOnly: false,
-          assetOnly: isAssetOnlyQuery(script.src, path),
+          assetOnly,
           names: null,
         });
-        if (OPAQUE_URL_SCHEME.test(stripSpecifierQuery(script.src))) {
-          opaqueLoads.push({ kind: 'opaque-url-import', expr: `<script src=${JSON.stringify(script.src)}>` });
+        if (!assetOnly) {
+          const clean = stripSpecifierQuery(script.src);
+          const expr = `<script src=${JSON.stringify(script.src)}>`;
+          if (OPAQUE_URL_SCHEME.test(clean)) {
+            opaqueLoads.push({ kind: 'opaque-url-import', expr });
+          } else if (META_MODULES.has(resolvedPackage)) {
+            opaqueLoads.push({ kind: 'meta-module', expr });
+          } else if (isWorkerQuery(script.src, path) && !isScannedModuleSpecifier(path, script.src)) {
+            opaqueLoads.push({ kind: 'worker-load', expr });
+          } else if (clean.startsWith('/') && !NON_CODE_ASSET_EXT.test(clean) && !isScannedModuleSpecifier(path, script.src)) {
+            opaqueLoads.push({ kind: 'external-browser-import', expr });
+          } else if (isOutOfTreeCodeImport(path, script.src)) {
+            opaqueLoads.push({ kind: 'out-of-tree-import', expr });
+          }
         }
       }
     }
@@ -902,47 +926,6 @@ export async function scanModule({ path, text }) {
 
 export async function referencesOf({ path, text }) {
   return (await scanModule({ path, text })).references;
-}
-
-const SCRIPT_TAG = /<script\b/iu;
-const COMMENT_AFTER_SIGNAL = /\b(?:import(?:\s*\.)?|from|(?:globalThis|global|process|module|window|self|navigator)(?:\s*\?\.)?)\s*(?:\/[/*]|<!--)/u;
-const OPAQUE_SIGNAL = new RegExp(
-  `\\bimport\\s*(?:\\(|\\.\\s*meta)`
-  + `|(?:\\b(?:import|from)|\\brequire\\s*\\()\\s*['"\`](?:(?:data|https?|blob|file):|\\/(?!src\\/)|[^'"\`\\s]*(?:examples|public|tests|docs|fixtures|__snapshots__)\\/)`
-  + `|[?&](?:shared)?worker\\b`
-  + `|\\brequire\\b|\\bcreateRequire\\b|\\bgetBuiltinModule\\b|\\beval\\b|\\bFunction\\b`
-  + `|\\b(?:(?:Shared)?Worker|importScripts|createElement(?:NS)?|serviceWorker)\\b`
-  + `|node:(?:module|process|vm|worker_threads)|['"\`](?:module|process|vm|worker_threads)['"\`]`
-  + `|\\b(?:globalThis|global|process|module|window|self|navigator)\\s*(?:\\?\\.)?\\s*\\[`
-  + `|\\bReflect\\b`,
-  'u',
-);
-const JS_ESCAPE = /\\(?:\r\n|[\r\n\u2028\u2029]|u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|([0-3]?[0-7]{1,2})|([^0-7uxnrtbfv\r\n\u2028\u2029]))/gu;
-
-function decodeEscapesForScan(text) {
-  if (!text.includes('\\')) return text;
-  return text.replace(JS_ESCAPE, (match, braceHex, hex4, hex2, oct, identity) => {
-    const hex = braceHex ?? hex4 ?? hex2;
-    if (hex !== undefined) {
-      const code = parseInt(hex, 16);
-      return code <= 0x10ffff ? String.fromCodePoint(code) : match;
-    }
-    if (oct !== undefined) return String.fromCharCode(parseInt(oct, 8));
-    if (identity !== undefined) return identity;
-    return '';
-  });
-}
-
-/**
- * Fast O(n) prefilter for scanModule: decodes JS escape sequences and tests
- * flat non-backtracking patterns (routing any comment immediately following
- * import/from/global receivers to the AST parser rather than regex-stripping
- * comments across strings).
- */
-export function mayMentionSpecifier(text, pattern) {
-  if (SCRIPT_TAG.test(text)) return true;
-  const decoded = decodeEscapesForScan(text);
-  return pattern.test(decoded) || OPAQUE_SIGNAL.test(decoded) || COMMENT_AFTER_SIGNAL.test(decoded);
 }
 
 /** True when the file (or its scanned references) loads `astronomy-engine` statically at run time. */

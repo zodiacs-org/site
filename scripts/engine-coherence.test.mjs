@@ -44,7 +44,7 @@ import { computeChart } from '../src/lib/engine/full.ts';
 import { BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED } from '../src/world-times/updated.ts';
 import { formatLongitude } from '../src/lib/signs.ts';
 import { withBrowserEphemeris } from '../tests/helpers/browser-ephemeris.ts';
-import { bindingDefinitions, importsAstronomyEngine, mayMentionSpecifier, referencesOf, scanModule, stripSpecifierQuery } from './lib/module-references.mjs';
+import { bindingDefinitions, importsAstronomyEngine, referencesOf, scanModule, stripSpecifierQuery } from './lib/module-references.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
@@ -287,6 +287,18 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'scratch', exact: ["const scratch = await mkdtemp(join(tmpdir(), 'zodiacs-python-guide-'))"] },
     ],
     reason: 'loads transpiled API contract fixtures to verify Python developer guide snippets',
+  }],
+  ['src/ai-tools/server.ts', {
+    exprs: [
+      "import { STUDIO_HTML } from '../../integrations/generated/chart-studio.mjs';",
+      "import { FEATURES_HTML } from '../../integrations/generated/features.mjs';",
+      "import { HOROSCOPES_HTML } from '../../integrations/generated/horoscopes.mjs';",
+      "import { OCCASIONS_HTML } from '../../integrations/generated/occasions.mjs';",
+      "import { READINGS_HTML } from '../../integrations/generated/readings.mjs';",
+      "import { READINGS_SKY_EVENTS_HTML } from '../../integrations/generated/readings-sky-events.mjs';",
+      "import { WIDGET_HTML } from '../../integrations/generated/sky-calendar.mjs';",
+    ],
+    reason: 'imports generated MCP widget HTML strings built from src/ai-tools/ by scripts/build-ai-integrations.mjs',
   }],
   ['src/ai-tools/studio/week-client.ts', {
     exprs: ['new Worker(url)'],
@@ -613,13 +625,9 @@ function resolvedFrom(path, specifier) {
   return target && relative(root, target).replace(/\.(?:[cm]?[jt]sx?)$/u, '');
 }
 
-const MENTIONS = /astronomy-engine|@zodiacs\/engine|\/lite\b/u;
-
 async function scanFiles(files) {
   return Promise.all(
-    files
-      .filter(({ text }) => mayMentionSpecifier(text, MENTIONS))
-      .map(async (file) => ({ ...file, ...(await scanModule(file)) })),
+    files.map(async (file) => ({ ...file, ...(await scanModule(file)) })),
   );
 }
 
@@ -787,10 +795,8 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'src/pages/upper-script-component.astro', text: "<SCRIPT is:inline>import('astronomy-engine');</SCRIPT>" })).toBe(false);
     const backtrackStart = performance.now();
     const adversarialImport = `import ${'/* comment */ '.repeat(200)}'ordinary-package';`;
-    expect(mayMentionSpecifier(adversarialImport, MENTIONS)).toBe(true);
-    expect(performance.now() - backtrackStart).toBeLessThan(100);
     expect(await importsAstronomyEngine({ path: 'src/lib/comment-run.ts', text: adversarialImport })).toBe(false);
-    expect(mayMentionSpecifier("const url = 'https://example.com/'; import /* c */ (target);", MENTIONS)).toBe(true);
+    expect(performance.now() - backtrackStart).toBeLessThan(100);
     expect(await importsAstronomyEngine({ path: 'heritage.ts', text: "class C extends factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart> {}" })).toBe(true);
     expect((await referencesOf({ path: 'heritage.ts', text: "class C extends factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart> {}" })).map(({ specifier, typeOnly }) => [specifier, typeOnly])).toEqual([['astronomy-engine', false], ['@zodiacs/engine', true]]);
     expect(await importsAstronomyEngine({ path: 'instantiation.ts', text: "const make = factory(await import('astronomy-engine'))<import('@zodiacs/engine').Chart>;" })).toBe(true);
@@ -925,6 +931,9 @@ describe('the engine coherence ledger', () => {
       { path: 'src/pages/unscanned-vite-worker.ts', text: "import SkyWorker from '../../examples/precision-alpha/src/browser.mjs?worker'; export { SkyWorker };" },
       { path: 'src/pages/unscanned-vite-sharedworker.ts', text: "import SkyWorker from '../../examples/precision-alpha/src/browser.mjs?sharedworker&url'; export { SkyWorker };" },
       { path: 'src/pages/out-of-tree-example.ts', text: "import { createEphemeris } from '../../examples/precision-alpha/src/browser.mjs'; export { createEphemeris };" },
+      { path: 'src/lib/out-of-tree-integration.ts', text: "import '../../integrations/generated/chart-studio.mjs';" },
+      { path: 'src/pages/bundled-out-of-tree-script.astro', text: '<script src="../../examples/precision-alpha/src/browser.mjs"></script>' },
+      { path: 'src/pages/inline-worker-rel.astro', text: "<script is:inline type=\"module\">new Worker(new URL('../lib/engine/lite.ts', import.meta.url));</script>" },
       { path: 'src/pages/inline-module-import.astro', text: '<script is:inline type="module">import "/precision-preview/app.mjs";</script>' },
       { path: 'src/pages/inline-module-rel.astro', text: '<script is:inline type="module">import { x } from "./local.mjs"; console.log(x);</script>' },
       { path: 'src/pages/root-rel-import.ts', text: "import '/precision-preview/app.mjs';" },
@@ -998,6 +1007,9 @@ describe('the engine coherence ledger', () => {
       'src/pages/unscanned-vite-worker.ts',
       'src/pages/unscanned-vite-sharedworker.ts',
       'src/pages/out-of-tree-example.ts',
+      'src/lib/out-of-tree-integration.ts',
+      'src/pages/bundled-out-of-tree-script.astro',
+      'src/pages/inline-worker-rel.astro',
       'src/pages/inline-module-import.astro',
       'src/pages/inline-module-rel.astro',
       'src/pages/root-rel-import.ts',
