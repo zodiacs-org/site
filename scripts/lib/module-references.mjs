@@ -34,9 +34,9 @@ export function stripSpecifierQuery(specifier) {
   return specifier.replace(/[?#].*$/u, '');
 }
 
-/** True when `path` is a Vite/Astro-bundled ESM module (not a Node script, API handler, or .mjs/.cjs file). */
+/** True when `path` is a Vite/Astro-bundled ESM module (not a Node script, API handler, or .cjs file). */
 export function isViteEsmPath(path) {
-  return path.startsWith('src/') && !/\.[cm]js$/u.test(path);
+  return path.startsWith('src/') && !/\.cjs$/u.test(path);
 }
 
 function isWorkerQuery(specifier, path = 'src/') {
@@ -196,7 +196,8 @@ function astroScriptTagInfo(opening, source) {
     }
     if (!ts.isJsxAttribute(attr)) continue;
     const attrName = attr.name.getText(source);
-    if (attrName === 'src' && attr.initializer) {
+    const lowerAttrName = attrName.toLowerCase();
+    if (lowerAttrName === 'src' && attr.initializer) {
       if (ts.isStringLiteral(attr.initializer)) {
         literalSrc = attr.initializer.text;
       } else if (ts.isJsxExpression(attr.initializer)) {
@@ -208,7 +209,7 @@ function astroScriptTagInfo(opening, source) {
       }
     } else if (attrName === 'set:html' || attrName === 'set:text') {
       hasSetDirective = true;
-    } else if (attrName === 'type' && attr.initializer) {
+    } else if (lowerAttrName === 'type' && attr.initializer) {
       if (ts.isStringLiteral(attr.initializer)) {
         scriptType = attr.initializer.text.trim().toLowerCase();
       } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
@@ -287,6 +288,9 @@ export async function scanModule({ path, text }) {
       if (ts.isImportTypeNode(typeNode) && ts.isLiteralTypeNode(typeNode.argument)
         && ts.isStringLiteralLike(typeNode.argument.literal)) {
         pushRef(typeNode.argument.literal.text, true, null);
+      } else if (ts.isJSDocImportTag(typeNode) && typeNode.moduleSpecifier
+        && ts.isStringLiteralLike(typeNode.moduleSpecifier)) {
+        pushRef(typeNode.moduleSpecifier.text, true, null);
       }
       ts.forEachChild(typeNode, visitTypeForImports);
     };
@@ -553,7 +557,11 @@ export async function scanModule({ path, text }) {
               let bodyText = null;
               if (ts.isJsxExpression(child) && child.expression) {
                 const expr = unwrapExpr(child.expression);
-                if (expr && ts.isStringLiteralLike(expr)) bodyText = expr.text;
+                if (expr && ts.isStringLiteralLike(expr)) {
+                  bodyText = expr.text;
+                } else if (path.endsWith('.mdx') || !(expr && ts.isArrowFunction(expr))) {
+                  addOpaque('dynamic-inline-script', node);
+                }
               } else if (ts.isJsxText(child)) {
                 bodyText = child.text;
               }

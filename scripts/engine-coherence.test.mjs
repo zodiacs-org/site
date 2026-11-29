@@ -693,13 +693,14 @@ describe('the engine coherence ledger', () => {
         { path: 'src/c.ts', text: "type EngineGeo = typeof import('@zodiacs/engine/geo');" },
         { path: 'src/d.ts', text: "export const mods = import.meta.glob<import('@zodiacs/engine/geo').City>('./data/*.json');" },
         { path: 'src/e.mjs', text: "/** @typedef {import('@zodiacs/engine/timing').TimingResult} T */\nexport const ok = 1;" },
+        { path: 'src/f.mjs', text: "/** @import { City } from '@zodiacs/engine/geo' */\nexport const ok = 1;" },
       ]),
       ['.', './internal', './geo', './timing'],
     );
     expect(syntheticEntries.unknown).toEqual([]);
     expect([...syntheticEntries.importers['.']]).toEqual(['src/a.ts']);
     expect([...syntheticEntries.importers['./internal']]).toEqual(['src/b.ts']);
-    expect([...syntheticEntries.importers['./geo']]).toEqual(['src/c.ts', 'src/d.ts']);
+    expect([...syntheticEntries.importers['./geo']]).toEqual(['src/c.ts', 'src/d.ts', 'src/f.mjs']);
     expect([...syntheticEntries.importers['./timing']]).toEqual(['src/e.mjs']);
     expect(await importsAstronomyEngine({ path: 'run.ts', text: "import { type AstroTime, MakeTime } from 'astronomy-engine';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'run.cts', text: "import Astronomy = require('astronomy-engine');" })).toBe(true);
@@ -745,6 +746,7 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/engine/valued-url-lite.ts', text: "import { sunLongitude } from './lite.ts?url=0'; export { sunLongitude };" },
       { path: 'src/lib/engine/worker-url-lite.ts', text: "import workerUrl from './lite.ts?worker&url'; export { workerUrl };" },
       { path: 'src/lib/engine/raw-lite.ts', text: "import raw from './lite.ts?raw'; export { raw };" },
+      { path: 'src/lib/engine/raw-lite-mjs.mjs', text: "import raw from './lite.ts?raw'; export { raw };" },
       { path: 'src/lib/engine/raw-param-lite.ts', text: "import raw from './lite.ts?raw&v=1'; export { raw };" },
       { path: 'scripts/node-raw-lite.mjs', text: "import { sunLongitude } from '../src/lib/engine/lite.ts?raw'; export { sunLongitude };" },
       { path: 'src/lib/engine/cjs-raw-lite.cjs', text: "const { sunLongitude } = require('./lite.ts?raw'); module.exports = { sunLongitude };" },
@@ -790,9 +792,11 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/engine/glob-keys.ts', text: "export const keys = Object.keys(import.meta.glob('./*.ts'));" },
       { path: 'src/pages/dyn-script.astro', text: "---\nconst src = 'astronomy-engine';\n---\n<script src={src}></script>" },
       { path: 'src/pages/verbatim-mod-script.astro', text: '<script type="module" src="/precision-preview/app.mjs"></script>' },
+      { path: 'src/pages/verbatim-upper-script.astro', text: '<script Src="/precision-preview/app.mjs" Type="module"></script>' },
       { path: 'src/pages/verbatim-inline-script.astro', text: '<script is:inline src="astronomy-engine"></script>' },
       { path: 'src/content/mdx-external-script.mdx', text: "---\ntitle: t\n---\n<script src=\"/precision-preview/app.mjs\"></script>" },
       { path: 'src/content/mdx-dyn-script.mdx', text: "---\ntitle: t\n---\n<script type=\"module\">import(target);</script>" },
+      { path: 'src/content/mdx-computed-body.mdx', text: "---\ntitle: t\n---\nexport const scriptBody = \"import('astronomy-engine')\";\n\n<script type=\"module\">{scriptBody}</script>" },
       { path: 'src/pages/spread-script.astro', text: "---\nconst props = getProps();\n---\n<script {...props}></script>" },
       { path: 'src/pages/js-type-dyn.astro', text: '<script type="text/javascript">import(target);</script>' },
       { path: 'src/pages/expr-mod-dyn.astro', text: "<script type={'module'}>import(target);</script>" },
@@ -830,9 +834,11 @@ describe('the engine coherence ledger', () => {
       'src/lib/engine/glob-keys.ts',
       'src/pages/dyn-script.astro',
       'src/pages/verbatim-mod-script.astro',
+      'src/pages/verbatim-upper-script.astro',
       'src/pages/verbatim-inline-script.astro',
       'src/content/mdx-external-script.mdx',
       'src/content/mdx-dyn-script.mdx',
+      'src/content/mdx-computed-body.mdx',
       'src/pages/spread-script.astro',
       'src/pages/js-type-dyn.astro',
       'src/pages/expr-mod-dyn.astro',
