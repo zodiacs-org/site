@@ -42243,7 +42243,7 @@ async function getYearScore(args, now, clock2, origin, pages = { pageOn: true, p
     if (args.time !== void 0 && !parseCivilTime(args.time)) throw new RangeError("time must be HH:MM, such as 09:15.");
     time2 = args.time ?? null;
     timeZone = args.zone ?? null;
-    longitude2 = args.longitude === void 0 ? void 0 : roundCoordinate(args.longitude);
+    longitude2 = args.longitude;
     placed = args.latitude !== void 0 && longitude2 !== void 0;
   }
   if (start < birthDate) throw new RangeError("from is before the birth date; there is no chart to meet yet.");
@@ -42539,13 +42539,14 @@ async function getSolarReturn(args, now, clock2, origin, pages = false) {
   if (!birth || birth.year < 1800 || birth.year > 2199) throw new RangeError("birthDate must be a real date from 1800 to 2199.");
   if (args.time !== void 0 && !parseCivilTime(args.time)) throw new RangeError("time must be HH:MM, such as 09:15.");
   const rawLatitude = args.latitude;
+  const rawLongitude = args.longitude;
   const roundedLatitude = rawLatitude === void 0 ? void 0 : roundCoordinate(rawLatitude);
-  const longitude2 = args.longitude === void 0 ? void 0 : roundCoordinate(args.longitude);
+  const longitude2 = rawLongitude === void 0 ? void 0 : roundCoordinate(rawLongitude);
   const timeKnown = args.time !== void 0;
-  const placed = rawLatitude !== void 0 && longitude2 !== void 0;
+  const placed = rawLatitude !== void 0 && rawLongitude !== void 0;
   let birthUtc = /* @__PURE__ */ new Date(`${args.birthDate}T12:00:00Z`);
   let clockLimit = null;
-  const resolveOnBirthClock = (time2) => longitude2 !== void 0 ? clock2.resolveLocalToUtc(args.birthDate, time2, args.zone, { longitude: longitude2 }) : clock2.resolveLocalToUtc(args.birthDate, time2, args.zone);
+  const resolveOnBirthClock = (time2) => rawLongitude !== void 0 ? clock2.resolveLocalToUtc(args.birthDate, time2, args.zone, { longitude: rawLongitude }) : clock2.resolveLocalToUtc(args.birthDate, time2, args.zone);
   const onBirthplaceClock = (time2) => resolveOnBirthClock(time2).utc;
   if (args.zone) {
     await clock2.prepareLocalTime(args.birthDate, args.zone);
@@ -45931,28 +45932,6 @@ function siderealMoment(utc, tropical, name) {
   };
 }
 
-// src/lib/reading-guards.ts
-function isUnderAge2(birthDate, today2, years2) {
-  return birthDate > `${String(Number(today2.slice(0, 4)) - years2).padStart(4, "0")}${today2.slice(4)}`;
-}
-function isUnder132(birthDate, today2) {
-  return isUnderAge2(birthDate, today2, 13);
-}
-var MINOR_WORDS2 = [
-  [/\bromantic\b/giu, "personal"],
-  [/\bromance\b/giu, "play"],
-  [/\battraction\b/giu, "interest"],
-  [/\bintimacy\b/giu, "trust"],
-  [/\bin love\b/giu, "close"],
-  [/\bsexual\b/giu, "private"],
-  [/\bchemistry\b/giu, "pull"],
-  [/\bway of loving\b/giu, "way of caring"]
-];
-function softenMinor2(text2) {
-  return MINOR_WORDS2.reduce((out, [pattern, word]) => out.replace(pattern, (match) => match[0] === match[0].toUpperCase() ? word[0].toUpperCase() + word.slice(1) : word), text2);
-}
-var MINOR_NOTE2 = "This birth date is under 18, so romantic and attraction readings are left out.";
-
 // src/lib/vedic-signs/wording.ts
 var VEDIC_AYANAMSAS = ["lahiri", "raman", "krishnamurti", "fagan-bradley", "yukteswar", "true-chitra"];
 var AYANAMSA_NAME = {
@@ -46017,7 +45996,7 @@ var POLAR_RISING_LIMIT = "The rising sign (lagna) is undefined at a geographic p
 var BOUNDARY_MARGIN_DEG = 0.02;
 var NAKSHATRA_SPAN_DEG = 40 / 3;
 function softenVedicMinor(text2) {
-  return softenMinor2(text2.replace("Warm, charming and fond of beauty", "Warm, welcoming and fond of beauty").replace("Warm and pleasure loving; read as rest, creativity, affection", "Warm and creative; read as rest, creativity, kindness"));
+  return softenMinor(text2.replace("Warm, charming and fond of beauty", "Warm, welcoming and fond of beauty").replace("Warm and pleasure loving; read as rest, creativity, affection", "Warm and creative; read as rest, creativity, kindness"));
 }
 function boundaryPair(lon, span2, count) {
   const norm4 = (lon % 360 + 360) % 360;
@@ -46130,7 +46109,7 @@ function vedicReading(input) {
   const rawNakshatra = nakshatraHeld ? { ...nakshatraReading(at.nakshatra, nakPair), ...input.timeKnown && !nakPair ? {} : { pada: null }, ...nakPair ? { cusp: true } : {} } : null;
   const moonNakshatra = rawNakshatra && input.minor ? { ...rawNakshatra, line: softenVedicMinor(rawNakshatra.line) } : rawNakshatra;
   const limits2 = [];
-  if (input.minor) limits2.push(MINOR_NOTE2);
+  if (input.minor) limits2.push(MINOR_NOTE);
   if (!input.timeKnown) {
     limits2.push("No birth time was given, so there is no rising sign (lagna), no degree and no pada, and the Moon sign and nakshatra are given only where the whole birth day keeps them.");
     if (!moonHold.held) limits2.push(`The Moon changed sign that day: it was in ${listOr(moonHold.candidates)}. A birth time settles it.`);
@@ -46944,8 +46923,8 @@ async function findGoodDays(input, clock2) {
   if (input.birth) {
     if (!parseCivilDate(input.birth.date)) throw new RangeError("birthDate must be a real date, such as 1994-05-14.");
     const ageCutoff = input.ageToday ?? input.today;
-    if (isUnder132(input.birth.date, ageCutoff)) throw new RangeError(UNDER_13_SENTENCE);
-    if (PARTNERSHIP_GOALS.has(input.goal) && isUnderAge2(input.birth.date, ageCutoff, 18)) throw new RangeError(UNDER_18_PARTNERSHIP_SENTENCE);
+    if (isUnder13(input.birth.date, ageCutoff)) throw new RangeError(UNDER_13_SENTENCE);
+    if (PARTNERSHIP_GOALS.has(input.goal) && isUnderAge(input.birth.date, ageCutoff, 18)) throw new RangeError(UNDER_18_PARTNERSHIP_SENTENCE);
     chart = await preparePersonal(input.birth, clock2);
     if (!input.birth.time) messages.push("No birth time was given, so the natal Moon is left out of the personal reading.");
     if (chart.sun === null) messages.push("The Sun changed sign on the day of birth, so without a birth time the personal reading leaves out your Sun sign.");

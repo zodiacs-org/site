@@ -30,7 +30,6 @@ import { birthDayEnds, birthDayRange, cachedLongitude, untimedScoreNote } from '
 import { dayName, yearReading } from '../../lib/year-score/reading';
 import { figureYearScoreShareUrl, yearScoreShareUrl } from '../../lib/year-score/share';
 import { readingConfidence, readingConfidenceLabel, readingDetail } from '../reading-confidence';
-import { roundCoordinate } from '../plain-text';
 import { MINOR_NOTE, isUnderAge, softenMinor } from './reading-guards';
 
 const DAY = 86_400_000;
@@ -236,7 +235,8 @@ export async function getYearScore(args: YearScoreInput, now: Date, clock: YearS
     if (args.time !== undefined && !parseCivilTime(args.time)) throw new RangeError('time must be HH:MM, such as 09:15.');
     time = args.time ?? null;
     timeZone = args.zone ?? null;
-    longitude = args.longitude === undefined ? undefined : roundCoordinate(args.longitude);
+    // Keep full longitude precision for the birthplace clock resolver so pre-standard-time LMT gaps match /year-score/.
+    longitude = args.longitude;
     placed = args.latitude !== undefined && longitude !== undefined;
   }
   if (start < birthDate) throw new RangeError('from is before the birth date; there is no chart to meet yet.');

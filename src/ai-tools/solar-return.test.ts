@@ -197,6 +197,13 @@ describe('getSolarReturn', () => {
     expect(late2199.data.shareUrl).not.toBeNull();
     expect(parseSolarReturnShare(new URL(late2199.data.shareUrl!).searchParams)!.year).toBe(2200);
   });
+  it('validates historical LMT clock gaps using the unrounded longitude', async () => {
+    // At longitude -0.2149 in Africa/Accra, 1915-11-02 00:00 fell in the local mean time transition gap
+    // (rounding to -0.21 would shift LMT by ~1s and wrongly accept the skipped time).
+    await expect(getSolarReturn({
+      birthDate: '1915-11-02', time: '00:00', zone: 'Africa/Accra', latitude: 5.55, longitude: -0.2149,
+    }, NOW, clock, 'https://zodiacs.org')).rejects.toThrow(RangeError);
+  });
 });
 
 describe('the solar return share card', () => {

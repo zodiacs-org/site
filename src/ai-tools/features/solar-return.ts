@@ -100,14 +100,16 @@ export async function getSolarReturn(args: SolarReturnInput, now: Date, clock: S
   if (!birth || birth.year < 1800 || birth.year > 2199) throw new RangeError('birthDate must be a real date from 1800 to 2199.');
   if (args.time !== undefined && !parseCivilTime(args.time)) throw new RangeError('time must be HH:MM, such as 09:15.');
   const rawLatitude = args.latitude;
+  const rawLongitude = args.longitude;
   const roundedLatitude = rawLatitude === undefined ? undefined : roundCoordinate(rawLatitude);
-  const longitude = args.longitude === undefined ? undefined : roundCoordinate(args.longitude);
+  const longitude = rawLongitude === undefined ? undefined : roundCoordinate(rawLongitude);
   const timeKnown = args.time !== undefined;
-  const placed = rawLatitude !== undefined && longitude !== undefined;
+  const placed = rawLatitude !== undefined && rawLongitude !== undefined;
   // Without a birth time the chart is cast from 12:00 UTC on the birth date whatever the zone, as /solar-return/ and the birthday report are.
   let birthUtc = new Date(`${args.birthDate}T12:00:00Z`);
   let clockLimit: string | null = null;
-  const resolveOnBirthClock = (time: string) => (longitude !== undefined ? clock.resolveLocalToUtc(args.birthDate, time, args.zone!, { longitude }) : clock.resolveLocalToUtc(args.birthDate, time, args.zone!));
+  // Pass the unrounded longitude to the local-time resolver so pre-standard-time local mean time gaps match the browser calculator.
+  const resolveOnBirthClock = (time: string) => (rawLongitude !== undefined ? clock.resolveLocalToUtc(args.birthDate, time, args.zone!, { longitude: rawLongitude }) : clock.resolveLocalToUtc(args.birthDate, time, args.zone!));
   const onBirthplaceClock = (time: string) => resolveOnBirthClock(time).utc;
   if (args.zone) {
     await clock.prepareLocalTime(args.birthDate, args.zone);

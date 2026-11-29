@@ -6,11 +6,11 @@
     "script": "tests/phase1-acceptance-drive.mjs",
     "contractVersion": 4
   },
-  "capturedAt": "2026-11-29T00:36:57.940Z",
+  "capturedAt": "2026-11-29T00:45:12.874Z",
   "browser": "Chromium 158.0.8127.37",
   "dailyDate": "2026-11-28",
   "publicationCanonicalSha256": "9d436d653e8639898d847cf5252d49c6891d8ca0532baf005854596db79c0ac8",
-  "templateSourceSha256": "9b66594fcfc8ddf09fca6a9a76fb9f56890af5abd8969e4ede6f43c5c3f514fe",
+  "templateSourceSha256": "48fac03a7ede82db2dac5c3a26dfe2a6de96c12be5a58207ecfb2df5ad9ce61d",
   "renderPayloadSha256": {
     "daily": "9d3bd06694924b9b900ff2d1befbfa1559679cf3818ed4d748519f2935ef726c",
     "dailyPublication": "81c1b07e829e25a03645c5e4b5fe9015ce12c213de0f022fb1dce322911007a8",
@@ -19,8 +19,8 @@
   },
   "buildReceipt": {
     "schema": "zodiacs.phase1-build-receipt.v1",
-    "builtAt": "2026-11-29T00:35:56.035Z",
-    "templateSourceSha256": "9b66594fcfc8ddf09fca6a9a76fb9f56890af5abd8969e4ede6f43c5c3f514fe",
+    "builtAt": "2026-11-29T00:44:32.705Z",
+    "templateSourceSha256": "48fac03a7ede82db2dac5c3a26dfe2a6de96c12be5a58207ecfb2df5ad9ce61d",
     "dailyDate": "2026-11-28",
     "publicationCanonicalSha256": "9d436d653e8639898d847cf5252d49c6891d8ca0532baf005854596db79c0ac8",
     "renderPayloadSha256": {
@@ -41,13 +41,13 @@
       "screenshot": {
         "file": "today-360.png",
         "width": 360,
-        "height": 11549,
-        "sha256": "b808e85e14b7c3eb2a4571dbcaebeb5f40064b192239ca3893e1d76dce6fde9d"
+        "height": 11584,
+        "sha256": "7bc408e1c3d619b9f0d7ec80b61b5bf2bfb6e440ebb3fe6d5477913eb74ff897"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 11549,
+        "scrollHeight": 11584,
         "contentLength": 8191,
         "overlay": false,
         "guideLauncher": true
@@ -66,7 +66,7 @@
         "file": "today-1280.png",
         "width": 1280,
         "height": 7940,
-        "sha256": "be312b5f20c36649c19bfa757f5e58d1885c5c153b8601b0cde85b96f46bfe9a"
+        "sha256": "f554b19b2cd2130dea477eb7a578cee386d4107510cd6294cf7751fdb5b38361"
       },
       "layout": {
         "clientWidth": 1280,

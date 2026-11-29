@@ -234,6 +234,8 @@ describe('getYearScore', () => {
     await expect(getYearScore({ birthDate: '2011-12-30', zone: 'Pacific/Apia' }, NOW, clock, 'https://zodiacs.org')).rejects.toThrow(RangeError);
     await expect(getYearScore({ birthDate: '2011-12-30', time: '12:00', zone: 'Pacific/Apia' }, NOW, clock, 'https://zodiacs.org')).rejects.toThrow(RangeError);
     await expect(getYearScore({ birthDate: '1990-03-25', time: '02:30', zone: 'Europe/Madrid' }, NOW, clock, 'https://zodiacs.org')).rejects.toThrow(RangeError);
+    // Validate pre-standard-time LMT gaps with the unrounded longitude (-0.2149 in Africa/Accra skips 1915-11-02 00:00).
+    await expect(getYearScore({ birthDate: '1915-11-02', time: '00:00', zone: 'Africa/Accra', latitude: 5.55, longitude: -0.2149 }, NOW, clock, 'https://zodiacs.org')).rejects.toThrow(RangeError);
     const fold = await getYearScore({ birthDate: '1990-09-30', time: '02:10', zone: 'Europe/Madrid' }, NOW, clock, 'https://zodiacs.org');
     expect(fold.data.limits).toContain(REPEATED_BIRTH_TIME);
   });
