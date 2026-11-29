@@ -56,7 +56,9 @@ import {
   SCANNED_ROOTS,
   bindingDefinitions,
   bindingDefinitionsMany,
+  exportedRuntimeNames,
   importsAstronomyEngine,
+  isDeployableRoutePath,
   isScannedRepoRelPath,
   isScannedRepoSource,
   referencesOf,
@@ -72,19 +74,25 @@ const ledger = json('docs/engine/coherence-ledger.json');
 
 const ROOTS = [...SCANNED_ROOTS];
 const LITE = 'src/lib/engine/lite';
-/** The light series' functions that compute a position; the rest of lite.ts names, counts or types. */
-const LITE_EPHEMERIS = new Set(['moonLongitude', 'sunLongitude', 'moonPhaseAngle', 'moonIllumination', 'moonPhaseName']);
+/** The light series' functions that compute a position or J2000 time; any unknown export fails closed as lite-ephemeris. */
+const LITE_EPHEMERIS = new Set(['daysSinceJ2000', 'moonLongitude', 'sunLongitude', 'moonPhaseAngle', 'moonIllumination', 'moonPhaseName']);
+/** Allowlist of pure classification/constant exports from lite.ts that do not compute positions. */
+const LITE_CLASSIFIERS = new Set(['MOON_PHASE_NEW_ILLUMINATION', 'MOON_PHASE_QUARTER_DEGREES', 'moonPhaseNameFromAngle']);
 const KINDS = new Set(['astronomy-engine', 'lite-ephemeris', 'lite-classifier', 'custom-ephemeris']);
 
 const PYTHON = /\.py$/u;
 
-function walk(directory, pattern = SCANNED_EXTENSIONS) {
+function walk(directory, pattern = SCANNED_EXTENSIONS, baseRoot = root) {
   const out = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    if (SCANNED_BUILD_SKIP.has(entry.name)) continue;
     const path = join(directory, entry.name);
-    if (entry.isDirectory()) out.push(...walk(path, pattern));
-    else if (pattern.test(entry.name)) out.push(path);
+    const rel = relative(baseRoot, path).replace(/\\/gu, '/');
+    if (entry.isDirectory()) {
+      if (SCANNED_BUILD_SKIP.has(entry.name) && !isDeployableRoutePath(rel)) continue;
+      out.push(...walk(path, pattern, baseRoot));
+    } else if (pattern.test(entry.name)) {
+      out.push(path);
+    }
   }
   return out;
 }
@@ -1151,7 +1159,7 @@ async function bypassesFromScanned(scannedFiles, repoRoot = root) {
     const lite = references.filter(({ specifier }) => resolvedFrom(path, specifier, repoRoot).includes(LITE));
     const values = lite.filter(({ typeOnly, assetOnly }) => !typeOnly && !assetOnly);
     if (values.length > 0) {
-      const computes = values.some(({ names }) => names === null || names.some((name) => LITE_EPHEMERIS.has(name)));
+      const computes = values.some(({ names }) => names === null || names.some((name) => !LITE_CLASSIFIERS.has(name)));
       kinds.push(computes ? 'lite-ephemeris' : 'lite-classifier');
     }
     if (kinds.length > 0) rows.set(path, kinds);
@@ -1226,6 +1234,12 @@ describe('the engine coherence ledger', () => {
   });
 
   it('lists every module that computes on astronomy-engine or the light series, and no other', async () => {
+    const liteExports = exportedRuntimeNames({ path: 'src/lib/engine/lite.ts', text: read('src/lib/engine/lite.ts') });
+    for (const name of LITE_EPHEMERIS) expect(LITE_CLASSIFIERS.has(name), `${name} in both sets`).toBe(false);
+    expect(
+      [...LITE_EPHEMERIS, ...LITE_CLASSIFIERS].sort(),
+      'classify every new runtime export of src/lib/engine/lite.ts into LITE_EPHEMERIS or LITE_CLASSIFIERS',
+    ).toEqual(liteExports);
     const onDisk = await bypassesOnDisk();
     const mixed = [...onDisk].filter(([, kinds]) => kinds.length > 1).map(([path, kinds]) => `${path} (${kinds.join(', ')})`);
     expect(mixed, 'a module cannot combine multiple bypass kinds under one ledger row').toEqual([]);
@@ -1413,11 +1427,18 @@ describe('the engine coherence ledger', () => {
     expect(isScannedRepoSource(resolve(root, 'scripts/no-ext-helper'))).toBe(false);
     expect(isScannedRepoSource(resolve(root, 'scripts/engine-coherence.test.mjs'))).toBe(false);
     expect(isScannedRepoRelPath('src/pages/fixtures/positions.ts')).toBe(true);
+    expect(isScannedRepoRelPath('src/pages/dist/check.astro')).toBe(true);
     expect(isScannedRepoRelPath('src/pages/sample.test.ts')).toBe(true);
     expect(isScannedRepoRelPath('api/fixtures/positions.ts')).toBe(true);
+    expect(isScannedRepoRelPath('api/dist/check.ts')).toBe(true);
     expect(isScannedRepoRelPath('api/sample.test.ts')).toBe(true);
     expect(isScannedRepoRelPath('src/lib/fixtures/positions.ts')).toBe(false);
+    expect(isScannedRepoRelPath('src/lib/dist/check.ts')).toBe(false);
     expect(isScannedRepoRelPath('src/lib/engine/lite.test.ts')).toBe(false);
+    const unknownLite = await bypassesIn([
+      { path: 'src/islands/new-lite-export.ts', text: "import { futurePosition } from '../lib/engine/lite';" },
+    ]);
+    expect([...unknownLite.entries()]).toEqual([['src/islands/new-lite-export.ts', ['lite-ephemeris']]]);
     expect(isScannedRepoRelPath('api/_ai/sample.test.ts')).toBe(false);
     for (const ext of ['md', 'markdown', 'mdown', 'mkdn', 'mkd', 'mdwn']) {
       expect(isScannedRepoRelPath(`src/pages/sample.${ext}`), ext).toBe(false);
@@ -1695,8 +1716,21 @@ describe('the engine coherence ledger', () => {
       writeFileSync(join(outsideDir, 'hidden.ts'), "import 'astronomy-engine';\n", 'utf8');
       symlinkSync(outsideDir, join(fakeRepo, 'src/linked'));
       const linkedFile = join(fakeRepo, 'src/linked/hidden.ts');
-      const walked = walk(join(fakeRepo, 'src'));
+      const walked = walk(join(fakeRepo, 'src'), SCANNED_EXTENSIONS, fakeRepo);
       expect(walked).toEqual([]);
+      mkdirSync(join(fakeRepo, 'src/pages/dist'), { recursive: true });
+      mkdirSync(join(fakeRepo, 'src/lib/dist'), { recursive: true });
+      writeFileSync(join(fakeRepo, 'src/pages/dist/check.astro'), '<div>ok</div>\n', 'utf8');
+      writeFileSync(join(fakeRepo, 'src/pages/dist/secret.md'), '# raw\n', 'utf8');
+      writeFileSync(join(fakeRepo, 'src/lib/dist/ignored.ts'), 'export const x = 1;\n', 'utf8');
+      expect(
+        walk(join(fakeRepo, 'src'), SCANNED_EXTENSIONS, fakeRepo).map((p) => relative(fakeRepo, p)),
+      ).toEqual(['src/pages/dist/check.astro']);
+      expect(
+        walk(join(fakeRepo, 'src/pages'), /.*/u, fakeRepo)
+          .filter((p) => !isScannedRepoSource(p, { repoRoot: fakeRepo }))
+          .map((p) => relative(fakeRepo, p)),
+      ).toEqual(['src/pages/dist/secret.md']);
       expect(isScannedRepoSource(linkedFile, { repoRoot: fakeRepo })).toBe(false);
       const viaSymlink = await scanModule(
         { path: 'src/pages/use-link.ts', text: "import '../linked/hidden.ts';" },
@@ -2052,8 +2086,10 @@ describe('what the ledger promises between committed files', () => {
     expect(Date.parse(`${BIRTHDAY_DAY_UPDATED}T00:00:00.000Z`)).toBeGreaterThanOrEqual(
       Math.max(Date.parse(BIRTHDAY_DE440_MODIFIED_AT), Date.parse(BIRTHDAY_ANNUAL_READING_MODIFIED_AT)),
     );
-    if (precise.nowYear > frozen.nowYear) {
+    const BIRTHDAY_DE440_BASELINE_YEAR = 2026;
+    if (precise.nowYear > BIRTHDAY_DE440_BASELINE_YEAR) {
       expect(Date.parse(BIRTHDAY_ANNUAL_READING_MODIFIED_AT)).toBeGreaterThan(Date.parse(BIRTHDAY_DE440_MODIFIED_AT));
+      expect(new Date(BIRTHDAY_ANNUAL_READING_MODIFIED_AT).getUTCFullYear()).toBeGreaterThanOrEqual(precise.nowYear - 1);
     }
     const slugs = Object.keys(frozen.days);
     const cuspSlugs = slugs.filter((slug) => Boolean(precise.days[slug].cusp));

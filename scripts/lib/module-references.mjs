@@ -157,9 +157,9 @@ export function isScannedRepoRelPath(rel) {
   }
   const parts = rel.split('/');
   if (!SCANNED_ROOTS.has(parts[0])) return false;
-  if (parts.some((seg) => SCANNED_BUILD_SKIP.has(seg))) return false;
   if (!isDeployableRoutePath(rel)) {
-    if (SCANNED_TEST_FILE.test(rel) || parts.some((seg) => SCANNED_NON_ROUTE_SKIP.has(seg))) {
+    if (SCANNED_TEST_FILE.test(rel)
+      || parts.some((seg) => SCANNED_BUILD_SKIP.has(seg) || SCANNED_NON_ROUTE_SKIP.has(seg))) {
       return false;
     }
   }
@@ -1583,6 +1583,48 @@ export async function bindingDefinitionsMany({ path, text }, names) {
     out.set(name, collectBindingsFromParsed(path, parsed, name));
   }
   return out;
+}
+
+/**
+ * Every runtime symbol name exported by a TypeScript/JavaScript module.
+ */
+export function exportedRuntimeNames({ path, text }) {
+  const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, scriptKind(path));
+  const names = new Set();
+  const hasExportMod = (node) => Boolean(node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword));
+  const hasDefaultMod = (node) => Boolean(node.modifiers?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword));
+  const collectBindingNames = (binding) => {
+    if (ts.isIdentifier(binding)) {
+      names.add(binding.text);
+    } else if (ts.isObjectBindingPattern(binding) || ts.isArrayBindingPattern(binding)) {
+      for (const el of binding.elements) {
+        if (ts.isBindingElement(el)) collectBindingNames(el.name);
+      }
+    }
+  };
+  for (const stmt of source.statements) {
+    if (isAmbient(stmt)) continue;
+    if (ts.isExportAssignment(stmt)) {
+      names.add('default');
+    } else if (ts.isExportDeclaration(stmt) && !stmt.isTypeOnly) {
+      if (stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
+        for (const el of stmt.exportClause.elements) {
+          if (!el.isTypeOnly) names.add(el.name.text);
+        }
+      } else if (stmt.exportClause && ts.isNamespaceExport(stmt.exportClause)) {
+        names.add(stmt.exportClause.name.text);
+      } else {
+        names.add('*');
+      }
+    } else if ((ts.isFunctionDeclaration(stmt) || ts.isClassDeclaration(stmt) || ts.isEnumDeclaration(stmt))
+      && hasExportMod(stmt)) {
+      if (hasDefaultMod(stmt)) names.add('default');
+      else if (stmt.name) names.add(stmt.name.text);
+    } else if (ts.isVariableStatement(stmt) && hasExportMod(stmt)) {
+      for (const decl of stmt.declarationList.declarations) collectBindingNames(decl.name);
+    }
+  }
+  return [...names].sort();
 }
 
 /**
