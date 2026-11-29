@@ -133,7 +133,7 @@ export default function OccasionSky() {
         setNotice(HIDDEN_OCCASION_NOTICE);
         return;
       }
-      if (linked.unsupportedZone || linked.needsPlace) {
+      if (linked.unsupportedZone || linked.needsPlace || linked.invalidTime) {
         runIdRef.current += 1;
         setBusy(false);
         setCard(null);
@@ -149,9 +149,13 @@ export default function OccasionSky() {
           setDate('');
           setTime('');
         }
-        setError(linked.unsupportedZone
-          ? 'That link uses a time zone this browser does not support. Enter the place again to make the card.'
-          : 'Add the place too: a time only makes sense with its time zone.');
+        setError(
+          linked.invalidTime
+            ? 'The time must be HH:MM.'
+            : linked.unsupportedZone
+              ? 'That link uses a time zone this browser does not support. Enter the place again to make the card.'
+              : 'Add the place too: a time only makes sense with its time zone.',
+        );
         return;
       }
       if (linked.invalid) {
@@ -178,6 +182,8 @@ export default function OccasionSky() {
         setError(birthDateRefusalText(refusal));
         return;
       }
+      setCard(null);
+      setShown(null);
       setNotice('');
       setNames('');
       setOccasion(linked.card.occasion);

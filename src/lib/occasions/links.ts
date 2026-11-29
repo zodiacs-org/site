@@ -71,6 +71,8 @@ export interface OccasionLinkRead {
   invalid?: boolean;
   /** The link carried a plausible IANA time zone that this browser does not recognize. */
   unsupportedZone?: boolean;
+  /** The link carried a non-empty time that is not valid HH:MM. */
+  invalidTime?: boolean;
   /** The link carried a valid clock time without a usable place and time zone. */
   needsPlace?: boolean;
   /** Validated non-birth event fields preserved for recovery when a place or time zone is needed. */
@@ -163,7 +165,12 @@ export function readOccasionLink(where: PageAddress): OccasionLinkRead {
   const rawTz = params.get('tz');
   const lat = linkCoordinate(params.get('lat'), 90);
   const lon = linkCoordinate(params.get('lon'), 180);
-  const time = linkTime(params.get('t'));
+  const rawTime = params.get('t');
+  const time = linkTime(rawTime);
+  if (rawTime !== null && rawTime.trim() !== '' && !time) {
+    const partial = BIRTH_OCCASIONS.has(occasion) ? undefined : { occasion, date, time: '' };
+    return { card: null, hidden: false, invalidTime: true, ...(partial ? { partial } : {}), replaceWith: page };
+  }
   const supportedTz = hasZoneTokenShape(rawTz) && supportsTimeZone(rawTz) ? rawTz : null;
   if (!supportedTz && isPlausibleIanaZone(rawTz)) {
     const partial = BIRTH_OCCASIONS.has(occasion) ? undefined : { occasion, date, time };

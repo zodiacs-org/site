@@ -152,8 +152,16 @@ describe('the baby shower link and due date', () => {
       invalid: true,
       replaceWith: '/occasions/?ref=assistant',
     });
-    const badTzAndTime = readOccasionLink(occasionWhere('#o=wedding&d=2027-06-15&t=Alex&tz=Alex+Smith&lat=43.77&lon=11.26'));
+    const badTzAndTime = readOccasionLink(occasionWhere('#o=wedding&d=2027-06-15&t=25%3A00&tz=Alex+Smith&lat=43.77&lon=11.26'));
     expect(badTzAndTime).toEqual({
+      card: null,
+      hidden: false,
+      invalidTime: true,
+      partial: { occasion: 'wedding', date: '2027-06-15', time: '' },
+      replaceWith: '/occasions/?ref=assistant',
+    });
+    const badTzOnly = readOccasionLink(occasionWhere('#o=wedding&d=2027-06-15&tz=Alex+Smith&lat=43.77&lon=11.26'));
+    expect(badTzOnly).toEqual({
       card: { occasion: 'wedding', date: '2027-06-15', time: '', city: null },
       hidden: false,
       replaceWith: '/occasions/?ref=assistant#o=wedding&d=2027-06-15',

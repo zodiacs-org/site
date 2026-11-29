@@ -95,6 +95,7 @@ export default function BabyShowerSky() {
         setError(birthDateRefusalText(refusal));
         return;
       }
+      setWindow(null);
       setDue(linked.due);
       void compute(linked.due);
     }
