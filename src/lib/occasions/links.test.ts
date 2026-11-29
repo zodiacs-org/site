@@ -151,16 +151,29 @@ describe('the baby shower link and due date', () => {
       hidden: false,
       replaceWith: '/occasions/?ref=assistant',
     });
-    const badTzAndTime = readOccasionLink(occasionWhere('#o=wedding&d=2027-06-15&t=Alex&tz=Not/A_Zone&lat=43.77&lon=11.26'));
+    const badTzAndTime = readOccasionLink(occasionWhere('#o=wedding&d=2027-06-15&t=Alex&tz=Alex+Smith&lat=43.77&lon=11.26'));
     expect(badTzAndTime).toEqual({
       card: { occasion: 'wedding', date: '2027-06-15', time: '', city: null },
       hidden: false,
       replaceWith: '/occasions/?ref=assistant#o=wedding&d=2027-06-15',
     });
+    const unsupportedZone = readOccasionLink(occasionWhere('#o=wedding&d=2027-06-15&t=14:30&tz=Mars/Olympus_Mons&lat=45.57&lon=-72.07&n=Alex'));
+    expect(unsupportedZone).toEqual({
+      card: null,
+      hidden: false,
+      unsupportedZone: true,
+      replaceWith: '/occasions/?ref=assistant',
+    });
     expect(readDueLink(where('#due=not-a-date&n=Qwertina'))).toEqual({
       due: null,
       replaceWith: '/occasions/baby-shower/?ref=assistant',
     });
+  });
+
+  it('keeps links.ts free of card.ts and the astrology engine so islands stay lazy', () => {
+    const source = readFileSync(new URL('./links.ts', import.meta.url), 'utf8');
+    expect(source).not.toMatch(/from\s+['"]\.\/(?:card|sky|evening|due-window|milestones)['"]|@zodiacs\/engine|astronomy-engine/u);
+    expect(source).toContain("from './date'");
   });
 
   it('refuses a due date that has come less than 13 years ago', () => {
@@ -189,6 +202,7 @@ describe('the occasion islands', () => {
     expect(effect.indexOf('history.replaceState(history.state, \'\', linked.replaceWith)')).toBeGreaterThan(0);
     expect(effect.indexOf('history.replaceState(')).toBeLessThan(effect.indexOf('void compute('));
     expect(effect).toContain("window.addEventListener('hashchange', applyLink)");
+    expect(effect).toContain('runIdRef.current += 1');
     expect(effect.indexOf('occasionCardRefusal(linked.card)')).toBeGreaterThan(0);
     expect(effect.indexOf('occasionCardRefusal(linked.card)')).toBeLessThan(effect.indexOf('setOccasion(linked.card.occasion)'));
     const compute = source.slice(source.indexOf('async function compute('));
@@ -206,6 +220,7 @@ describe('the occasion islands', () => {
     expect(effect.indexOf('history.replaceState(')).toBeGreaterThan(0);
     expect(effect.indexOf('history.replaceState(')).toBeLessThan(effect.indexOf('void compute('));
     expect(effect).toContain("window.addEventListener('hashchange', applyLink)");
+    expect(effect).toContain('runIdRef.current += 1');
     expect(effect.indexOf('dueDateRefusal(linked.due)')).toBeGreaterThan(0);
     expect(effect.indexOf('dueDateRefusal(linked.due)')).toBeLessThan(effect.indexOf('setDue(linked.due)'));
     const compute = source.slice(source.indexOf('async function compute('));

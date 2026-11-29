@@ -31,7 +31,7 @@
 import { birthDateRefusal, latestToday, type BirthDateRefusal } from '../birth-date-policy';
 import { coordinateText } from '../geo/place-label';
 import type { City } from '../geo/search';
-import { validOccasionDate } from './card';
+import { validOccasionDate } from './date';
 import type { OccasionKind } from './kinds';
 import { PICKER_OCCASION_KINDS, isHiddenOccasion } from './picker';
 import { BIRTH_OCCASIONS, savedOccasionPath } from './saved-path';
@@ -56,6 +56,8 @@ export interface OccasionLinkRead {
   card: LinkedOccasion | null;
   /** The link named an occasion the picker no longer offers (./picker.ts). */
   hidden: boolean;
+  /** The link carried a plausible IANA time zone that this browser does not recognize. */
+  unsupportedZone?: boolean;
   /** The address to show instead, or null to leave the address bar as it is. */
   replaceWith: string | null;
 }
@@ -99,21 +101,26 @@ function linkTime(value: string | null): string {
   return value !== null && /^([01]\d|2[0-3]):[0-5]\d$/u.test(value) ? value : '';
 }
 
-/** A valid IANA time zone from a link, or null when missing or unknown to Intl. */
-function linkTimeZone(value: string | null): string | null {
-  if (!value || !/^[A-Za-z0-9_+\-/]+$/u.test(value)) return null;
+/** Whether a raw `tz` parameter has the syntax of an IANA time zone identifier. */
+function isPlausibleIanaZone(value: string | null): value is string {
+  return value !== null && /^(?:UTC|GMT|[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+)$/u.test(value);
+}
+
+/** Whether `Intl` on this runtime supports an IANA time zone identifier. */
+function supportsTimeZone(value: string): boolean {
   try {
     new Intl.DateTimeFormat('en-CA', { timeZone: value });
-    return value;
+    return true;
   } catch {
-    return null;
+    return false;
   }
 }
 
 /**
  * The card an occasion page's address asks for, and the address to show instead. A place from a link has no name,
  * so it is labelled with its coordinates ("43.77° N, 11.26° E"). Invalid date, time or time zone fields are dropped
- * before writing any replacement fragment so arbitrary text or birth details are never carried forward.
+ * before writing any replacement fragment so arbitrary text or birth details are never carried forward; a plausible
+ * IANA zone that this runtime does not know is reported as unsupported rather than silently calculated at noon UTC.
  */
 export function readOccasionLink(where: PageAddress): OccasionLinkRead {
   const params = fragmentParams(where.hash);
@@ -124,9 +131,13 @@ export function readOccasionLink(where: PageAddress): OccasionLinkRead {
   if (!date || !validOccasionDate(date)) return { card: null, hidden: false, replaceWith: page };
   const requested = params.get('o') ?? '';
   const occasion = (PICKER_OCCASION_KINDS as readonly string[]).includes(requested) ? requested as OccasionKind : 'wedding';
-  const tz = linkTimeZone(params.get('tz'));
+  const rawTz = params.get('tz');
   const lat = linkCoordinate(params.get('lat'), 90);
   const lon = linkCoordinate(params.get('lon'), 180);
+  if (isPlausibleIanaZone(rawTz) && !supportsTimeZone(rawTz)) {
+    return { card: null, hidden: false, unsupportedZone: true, replaceWith: page };
+  }
+  const tz = isPlausibleIanaZone(rawTz) ? rawTz : null;
   const city: City | null = tz && lat !== null && lon !== null
     ? { name: coordinateText(lat, lon), admin1: '', country: '', lat, lon, tz, pop: 0 }
     : null;

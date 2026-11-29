@@ -78,12 +78,15 @@ export default function OccasionSky() {
   // What the card on screen was made from, so a copied link always opens that card.
   const [shown, setShown] = useState<CardFields | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const runIdRef = useRef(0);
 
   async function compute(next: CardFields) {
+    const runId = ++runIdRef.current;
     // A birthday on a day that has come can be a child's birth date: refused before anything is worked out, and the
     // typed values stay in the form.
     const refusal = occasionCardRefusal(next);
     if (refusal) {
+      setBusy(false);
       setCard(null);
       setShown(null);
       setError(birthDateRefusalText(refusal));
@@ -100,15 +103,17 @@ export default function OccasionSky() {
         timeZone: next.city?.tz ?? null,
         place: next.city ? { name: placeLabel(next.city), lat: next.city.lat, lon: next.city.lon } : null,
       }, SITE_CLOCK);
+      if (runId !== runIdRef.current) return;
       setCard(result);
       setShown(next);
       requestAnimationFrame(() => cardRef.current?.focus());
     } catch (cause) {
+      if (runId !== runIdRef.current) return;
       setCard(null);
       setShown(null);
       setError(cause instanceof RangeError ? cause.message : 'The sky could not be worked out for that date. Please try again.');
     } finally {
-      setBusy(false);
+      if (runId === runIdRef.current) setBusy(false);
     }
   }
 
@@ -120,16 +125,29 @@ export default function OccasionSky() {
       const linked = readOccasionLink(window.location);
       if (linked.replaceWith !== null) history.replaceState(history.state, '', linked.replaceWith);
       if (linked.hidden) {
+        runIdRef.current += 1;
+        setBusy(false);
         setCard(null);
         setShown(null);
         setError('');
         setNotice(HIDDEN_OCCASION_NOTICE);
         return;
       }
+      if (linked.unsupportedZone) {
+        runIdRef.current += 1;
+        setBusy(false);
+        setCard(null);
+        setShown(null);
+        setNotice('');
+        setError('That link uses a time zone this browser does not support. Enter the place again to make the card.');
+        return;
+      }
       if (!linked.card) return;
       // Refuse under-13 birthday links before filling the form so birth details cannot be reused under another occasion.
       const refusal = occasionCardRefusal(linked.card);
       if (refusal) {
+        runIdRef.current += 1;
+        setBusy(false);
         setCard(null);
         setShown(null);
         setNotice('');

@@ -9,7 +9,7 @@
  * (src/lib/occasions/links.ts).
  */
 import { signIcon } from '../lib/sign-icon';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { DueWindow } from '../lib/occasions/due-window';
 import { BRAND_ICON_PATHS } from '../lib/brand-icons.mjs';
 import { birthDateRefusalLang, birthDateRefusalText } from '../lib/birth-date-policy';
@@ -43,11 +43,14 @@ export default function BabyShowerSky() {
   const [window_, setWindow] = useState<DueWindow | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const runIdRef = useRef(0);
 
   async function compute(date: string) {
+    const runId = ++runIdRef.current;
     // Refused before anything is worked out; the typed date stays in the form.
     const refusal = dueDateRefusal(date);
     if (refusal) {
+      setBusy(false);
       setWindow(null);
       setError(birthDateRefusalText(refusal));
       return;
@@ -56,12 +59,15 @@ export default function BabyShowerSky() {
     setError('');
     try {
       const { dueWindow } = await loadWindow();
-      setWindow(dueWindow(date));
+      const result = dueWindow(date);
+      if (runId !== runIdRef.current) return;
+      setWindow(result);
     } catch (cause) {
+      if (runId !== runIdRef.current) return;
       setWindow(null);
       setError(cause instanceof RangeError ? cause.message : 'The sky could not be worked out for that date. Please try again.');
     } finally {
-      setBusy(false);
+      if (runId === runIdRef.current) setBusy(false);
     }
   }
 
@@ -73,6 +79,8 @@ export default function BabyShowerSky() {
       if (!linked.due) return;
       const refusal = dueDateRefusal(linked.due);
       if (refusal) {
+        runIdRef.current += 1;
+        setBusy(false);
         setWindow(null);
         setDue('');
         setError(birthDateRefusalText(refusal));
