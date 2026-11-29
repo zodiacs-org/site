@@ -1,19 +1,11 @@
 {
   "version": 1,
-  "id": "generated-sign-pages-9d3005ab669c",
-  "baseCommit": "9d3005ab669c69eeb8243255d896628af78cb5c7",
+  "id": "vercel-web-analytics-privacy-dates-f8971a9766e4",
+  "baseCommit": "f8971a9766e4a097119211d8d1dcacfbc5d5a84d",
   "protectedPaths": [
-    "public/registry/aquarius/index.html",
-    "public/registry/aries/index.html",
-    "public/registry/cancer/index.html",
-    "public/registry/capricorn/index.html",
-    "public/registry/gemini/index.html",
-    "public/registry/leo/index.html",
-    "public/registry/libra/index.html",
-    "public/registry/pisces/index.html",
-    "public/registry/sagittarius/index.html",
-    "public/registry/scorpio/index.html",
-    "public/registry/taurus/index.html",
-    "public/registry/virgo/index.html"
+    "src/pages/es/privacy/index.astro",
+    "src/pages/fr/privacy/index.astro",
+    "src/pages/it/privacy/index.astro",
+    "src/pages/pt/privacy/index.astro"
   ]
 }

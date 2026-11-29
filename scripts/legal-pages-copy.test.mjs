@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
-import { LEGAL_PAGE_RULES, LOCALIZED_PRIVACY_PATHS, legalPageProblems, mainOf, normalizeLegalHtml } from './legal-pages-copy.mjs';
+import { LEGAL_PAGE_RULES, LOCALIZED_PRIVACY_PATHS, VERCEL_WEB_ANALYTICS_REQUIRED, legalPageProblems, mainOf, normalizeLegalHtml } from './legal-pages-copy.mjs';
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -49,20 +49,20 @@ describe('the English legal pages approved on 20 November 2026', () => {
     expect(lede).not.toMatch(/[–—]/u);
   });
 
-  it('dates both pages to the approval day', async () => {
-    for (const path of ['src/pages/privacy/index.astro', 'src/pages/terms/index.astro']) {
-      const source = await read(path);
-      expect(source, path).toContain("const updated = '20 November 2026'");
-      expect(source, path).toContain("const modifiedAt = '2026-11-20T00:00:00.000Z'");
-    }
-    // The sitemap's later entries win. /terms/ last entry is the approval day.
-    // /privacy/ last entry is 2026-11-24, later than main's rendered 2026-11-23
-    // lastmod, so the changed English privacy page is submitted as new.
+  it('dates both pages to their approval days', async () => {
+    const termsSource = await read('src/pages/terms/index.astro');
+    expect(termsSource, 'src/pages/terms/index.astro').toContain("const updated = '20 November 2026'");
+    expect(termsSource, 'src/pages/terms/index.astro').toContain("const modifiedAt = '2026-11-20T00:00:00.000Z'");
+    const privacySource = await read('src/pages/privacy/index.astro');
+    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const updated = '28 November 2026'");
+    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const modifiedAt = '2026-11-28T00:00:00.000Z'");
+    // The sitemap's later entries win. /terms/ last entry is 20 November 2026.
+    // /privacy/ last entry is 2026-11-28 for the owner-approved Vercel Web Analytics activation.
     const sitemap = await read('src/pages/sitemap.xml.ts');
     const terms = "['/terms/', '2026-11-20'] as const,";
     expect(sitemap, '/terms/').toContain(terms);
     expect(sitemap.lastIndexOf("['/terms/', '"), '/terms/').toBe(sitemap.indexOf(terms));
-    const privacy = "['/privacy/', '2026-11-24'] as const,";
+    const privacy = "['/privacy/', '2026-11-28'] as const,";
     expect(sitemap, '/privacy/').toContain(privacy);
     expect(sitemap.lastIndexOf("['/privacy/', '"), '/privacy/').toBe(sitemap.indexOf(privacy));
   });
@@ -93,11 +93,11 @@ describe('the English legal pages approved on 20 November 2026', () => {
 describe('the translated privacy pages revised on 20 November 2026', () => {
   const LOCALES = [
     // locale, printed date, flag-on analytics sentence start, flag-off sentence start
-    ['es', '20 de noviembre de 2026', 'Las páginas de la calculadora de carta natal y de la calculadora de compatibilidad no cargan', 'La página de la calculadora de compatibilidad no carga'],
-    ['fr', '20 novembre 2026', 'Les pages du calculateur de thème natal et du calculateur de compatibilité ne chargent', 'La page du calculateur de compatibilité ne charge'],
-    ['it', '20 novembre 2026', 'Le pagine del calcolatore del tema natale e del calcolatore di compatibilità non caricano', 'La pagina del calcolatore di compatibilità non carica'],
-    ['pt', '20 de novembro de 2026', 'As páginas da calculadora de mapa astral e da calculadora de compatibilidade não carregam', 'A página da calculadora de compatibilidade não carrega'],
-    ['ru', '20 ноября 2026 года', 'Страницы калькулятора натальной карты и калькулятора совместимости не загружают', 'Страница калькулятора совместимости не загружает'],
+    ['es', '28 de noviembre de 2026', 'Las páginas de la calculadora de carta natal y de la calculadora de compatibilidad no cargan', 'La página de la calculadora de compatibilidad no carga'],
+    ['fr', '28 novembre 2026', 'Les pages du calculateur de thème natal et du calculateur de compatibilité ne chargent', 'La page du calculateur de compatibilité ne charge'],
+    ['it', '28 novembre 2026', 'Le pagine del calcolatore del tema natale e del calcolatore di compatibilità non caricano', 'La pagina del calcolatore di compatibilità non carica'],
+    ['pt', '28 de novembro de 2026', 'As páginas da calculadora de mapa astral e da calculadora de compatibilidade não carregam', 'A página da calculadora de compatibilidade não carrega'],
+    ['ru', '28 ноября 2026 года', 'Страницы калькулятора натальной карты и калькулятора совместимости не загружают', 'Страница калькулятора совместимости не загружает'],
   ];
 
   it('covers every translated privacy page', () => {
@@ -149,13 +149,13 @@ describe('the translated privacy pages revised on 20 November 2026', () => {
       expect(lede).not.toMatch(/[–—]/u);
       expect(source).not.toContain('configuredWalletChains');
       expect(source).toContain(`const updated = '${updated}'`);
-      expect(source).toContain("const modifiedAt = '2026-11-20T00:00:00.000Z'");
+      expect(source).toContain("const modifiedAt = '2026-11-28T00:00:00.000Z'");
     });
   }
 
   it('gives the translated pages the approval day in the sitemap, as their last entry', async () => {
     const sitemap = await read('src/pages/sitemap.xml.ts');
-    const entry = "...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']\n    .map((loc) => [loc, '2026-11-20'] as const),";
+    const entry = "...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']\n    .map((loc) => [loc, '2026-11-28'] as const),";
     expect(sitemap).toContain(entry);
     // The later entries of the evergreen map win, so this must be the last one that names the pages.
     const evergreen = sitemap.slice(0, sitemap.indexOf('function getLastmod('));
@@ -163,11 +163,30 @@ describe('the translated privacy pages revised on 20 November 2026', () => {
       expect(evergreen.lastIndexOf(`'${loc}'`), loc).toBeGreaterThan(evergreen.indexOf(entry));
     }
     expect(evergreen.lastIndexOf("'/es/privacy/'")).toBe(evergreen.indexOf(entry) + 4);
-    // English /privacy/ 2026-11-24 comes after this block and wins for that
-    // route; the five translated pages still have 2026-11-20 as their last entry.
-    expect(evergreen.lastIndexOf("['/privacy/', '2026-11-24'] as const,")).toBeGreaterThan(evergreen.indexOf(entry) + entry.length);
+    // English /privacy/ 2026-11-28 comes after this block and wins for that
+    // route; the five translated pages also have 2026-11-28 as their last entry.
+    expect(evergreen.lastIndexOf("['/privacy/', '2026-11-28'] as const,")).toBeGreaterThan(evergreen.indexOf(entry) + entry.length);
     for (const loc of LOCALIZED_PRIVACY_PATHS) {
-      expect(evergreen.lastIndexOf(`'${loc}'`), loc).toBeLessThan(evergreen.indexOf("['/privacy/', '2026-11-24'] as const,"));
+      expect(evergreen.lastIndexOf(`'${loc}'`), loc).toBeLessThan(evergreen.indexOf("['/privacy/', '2026-11-28'] as const,"));
     }
+  });
+
+  it('discloses external referring site addresses in the Vercel Web Analytics paragraph on all six privacy pages', async () => {
+    for (const [route, phrase] of Object.entries(VERCEL_WEB_ANALYTICS_REQUIRED)) {
+      const file = `src/pages${route}index.astro`;
+      const source = await read(file);
+      const start = source.indexOf('{webAnalyticsEnabled && (');
+      const end = source.indexOf(')}', start);
+      expect(start, file).toBeGreaterThan(-1);
+      const block = normalizeLegalHtml(source.slice(start, end));
+      expect(block, file).toContain('Vercel Web Analytics');
+      expect(block, file).toContain(phrase);
+      expect(block, file).not.toMatch(/[–—]/u);
+    }
+    const astroConfig = await read('astro.config.mjs');
+    expect(astroConfig).toContain('.build-flags.json');
+    expect(astroConfig).toContain('vercelWebAnalytics');
+    const checkDist = await read('scripts/check-dist.mjs');
+    expect(checkDist).toContain('.build-flags.json');
   });
 });

@@ -514,11 +514,70 @@ const rtlDocumentDirection = (direction: 'ltr' | 'rtl') => direction === 'rtl' ?
             } catch (error) {}
             return event;
           });
-          var insights = document.createElement('script');
-          insights.defer = true;
-          insights.dataset.zodiacsRemoteAnalytics = 'vercel';
-          insights.src = '/_vercel/insights/script.js';
-          document.head.appendChild(insights);
+          var origFetch = window.fetch;
+          if (typeof origFetch !== 'function') return;
+          window.fetch = function (input, init) {
+            var isAnalytics = false;
+            var parsed = null;
+            try {
+              var target = typeof input === 'string'
+                ? input
+                : (input && typeof input.url === 'string' ? input.url : (input instanceof URL ? input.href : ''));
+              if (target) {
+                parsed = new URL(target, location.href);
+                isAnalytics = parsed.origin === location.origin && parsed.pathname.indexOf('/_vercel/insights/') === 0;
+              }
+            } catch (error) {}
+            if (isAnalytics) {
+              var drop = function () {
+                return Promise.resolve(typeof Response === 'function' ? new Response(null, { status: 204 }) : { ok: true, status: 204 });
+              };
+              if (!parsed || parsed.pathname !== '/_vercel/insights/view') return drop();
+              var nextInit = Object.assign({}, init || {}, { credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error' });
+              var method = String(nextInit.method || (typeof Request === 'function' && input instanceof Request ? input.method : 'GET')).toUpperCase();
+              if (method !== 'POST' || typeof nextInit.body !== 'string') return drop();
+              try {
+                var payload = JSON.parse(nextInit.body);
+                if (!payload || typeof payload !== 'object' || Array.isArray(payload) || typeof payload.o !== 'string' || !payload.o) return drop();
+                var oUrl = new URL(payload.o, location.origin);
+                if (oUrl.origin !== location.origin) return drop();
+                oUrl.search = '';
+                oUrl.hash = '';
+                var clean = { o: oUrl.toString() };
+                if (typeof payload.sv === 'string') clean.sv = payload.sv;
+                if (typeof payload.sdkn === 'string') clean.sdkn = payload.sdkn;
+                if (typeof payload.sdkv === 'string') clean.sdkv = payload.sdkv;
+                if (typeof payload.dp === 'string') clean.dp = payload.dp;
+                if (typeof payload.r === 'string' && payload.r) {
+                  var refUrl = new URL(payload.r);
+                  if ((refUrl.protocol === 'http:' || refUrl.protocol === 'https:') && refUrl.origin !== location.origin) {
+                    clean.r = refUrl.origin + '/';
+                  }
+                }
+                nextInit.body = JSON.stringify(clean);
+              } catch (error) {
+                return drop();
+              }
+              return origFetch.call(this, input, nextInit);
+            }
+            return origFetch.apply(this, arguments);
+          };
+          origFetch('/_vercel/insights/script.js', { credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error' })
+            .then(function (response) {
+              if (!response || !response.ok || response.redirected) return '';
+              var contentType = (response.headers && response.headers.get ? response.headers.get('content-type') : '') || '';
+              var mime = contentType.split(';')[0].trim().toLowerCase();
+              if (mime !== 'application/javascript' && mime !== 'text/javascript' && mime !== 'application/x-javascript') return '';
+              return response.text();
+            })
+            .then(function (code) {
+              if (!code) return;
+              var insights = document.createElement('script');
+              insights.dataset.zodiacsRemoteAnalytics = 'vercel';
+              insights.textContent = code;
+              document.head.appendChild(insights);
+            })
+            .catch(function () {});
         })();
       </script>
     )}
