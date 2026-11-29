@@ -170,6 +170,13 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   published and stay on the other pages that use them. A picture can ask the
   wide layout for its own size and place (`wide` in the list; the People
   photographs do, to stay clear of the navigation).
+  The site's own chart wheels: /compatibility/ `compatibility-wheels`,
+  /group-charts/ `group-charts-wheels` (through `SharingToolPage`'s `hero-art`
+  slot) and the English /chart-of-the-day/
+  hub `chart-of-the-day-wheel` (not its dated editions). The three wheel pictures'
+  originals are the 2400 x 1600 canvases `npx vite-node --script
+  scripts/build-wheel-art.ts --masters <dir>` writes, which leaves the published
+  1200px card art alone.
   `<dir>` holds the full-size originals (2528 x 1696), which live on the
   storage branch `claude/art-masters-20261128`, never on `main`: always cut
   from them, never enlarge the 1200px share-card copies in

@@ -29,7 +29,15 @@
  *   12 and the first aspect chord at its height. The labels are drawn over
  *   the wheel art without the alpha lift.
  *
- *   npx vite-node --script scripts/build-wheel-art.ts
+ *   npx vite-node --script scripts/build-wheel-art.ts [--masters <dir>]
+ *
+ * With `--masters <dir>` it draws each picture's hero layout instead (the
+ * same people's wheels, moved into the right part of the canvas so the left,
+ * where a page's headline and intro sit, stays empty), writes the full
+ * 2400 × 1600 canvas to `<dir>/{name}.webp` (lossless) and leaves the
+ * published 1200px files alone. Those canvases are the originals
+ * scripts/build-hero-art.mjs cuts the pages' hero pictures from
+ * (src/lib/hero-art.mjs), as it does the photographs' originals.
  *
  * Each wheel is the real <Wheel> (src/lib/wheel/Wheel.tsx) with the props the
  * People page gives it (src/pages/people/[slug].astro), from the person's
@@ -92,18 +100,26 @@ type CalloutTarget = { kind: 'sign'; name: string } | { kind: 'transit'; body: s
 interface Callout { word: string; target: CalloutTarget }
 interface Callouts { left: number; size: number; items: readonly Callout[] }
 /** Each picture's wheels, back to front, on the canvas. */
-const PICTURES: readonly { output: string; glow?: Glow; wheels: readonly PlacedWheel[]; callouts?: Callouts }[] = [
+const PICTURES: readonly { output: string; glow?: Glow; wheels: readonly PlacedWheel[]; callouts?: Callouts; hero?: readonly PlacedWheel[] }[] = [
   {
     output: 'public/assets/art/compatibility-wheels-1200.webp',
     wheels: [
       { slug: 'charles-eames', size: 2100, left: 1150, top: -250 },
       { slug: 'ray-eames', size: 1050, left: 560, top: 420 },
     ],
+    // Clear of the intro at every width: nothing left of x 1350.
+    hero: [
+      { slug: 'charles-eames', size: 1800, left: 1640, top: -200 },
+      { slug: 'ray-eames', size: 760, left: 1360, top: 700 },
+    ],
   },
   {
     output: 'public/assets/art/chart-of-the-day-wheel-1200.webp',
     wheels: [
       { slug: 'frida-kahlo', size: 1900, left: 950, top: -150 },
+    ],
+    hero: [
+      { slug: 'frida-kahlo', size: 1900, left: 1250, top: -150 },
     ],
   },
   {
@@ -114,6 +130,13 @@ const PICTURES: readonly { output: string; glow?: Glow; wheels: readonly PlacedW
       { slug: 'virginia-woolf', size: 760, left: 1080, top: 620 },
       { slug: 'albert-einstein', size: 760, left: 1640, top: 780 },
       { slug: 'frida-kahlo', size: 760, left: 560, top: 720 },
+    ],
+    hero: [
+      { slug: 'marie-curie', size: 620, left: 1200, top: 140 },
+      { slug: 'john-lennon', size: 620, left: 1720, top: 60 },
+      { slug: 'virginia-woolf', size: 620, left: 1460, top: 560 },
+      { slug: 'albert-einstein', size: 620, left: 1960, top: 640 },
+      { slug: 'frida-kahlo', size: 620, left: 1220, top: 980 },
     ],
   },
   // The birth chart card (owner-approved, 2026-11-28): the full wheel the
@@ -256,12 +279,16 @@ async function calloutLayer(callouts: Callouts, dots: readonly { x: number; y: n
   await page.close();
   return shot;
 }
+
+const mastersAt = process.argv.indexOf('--masters');
+const mastersDir = mastersAt === -1 ? null : resolve(process.argv[mastersAt + 1] ?? '');
 const browser = await chromium.launch();
 try {
   for (const picture of PICTURES) {
     const layers = [];
     let dots: { x: number; y: number }[] = [];
-    for (const wheel of picture.wheels) {
+    if (mastersDir && !picture.hero) continue;
+    for (const wheel of mastersDir ? picture.hero! : picture.wheels) {
       const page = await browser.newPage({ viewport: { width: wheel.size, height: wheel.size }, deviceScaleFactor: 1 });
       await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>
         @font-face { font-family: 'JetBrains Mono'; src: url(data:font/woff2;base64,${MONO}) format('woff2'); }
@@ -299,6 +326,12 @@ try {
     }
     if (picture.callouts) layers.push({ input: await calloutLayer(picture.callouts, dots), left: 0, top: 0 });
     const composite = await sharp({ create: { ...CANVAS, channels: 3, background: VOID } }).composite(layers).png().toBuffer();
+    if (mastersDir) {
+      const name = picture.output.replace(/^.*\//u, '').replace(/-1200\.webp$/u, '');
+      const master = await sharp(composite).webp({ lossless: true, effort: 6 }).toFile(resolve(mastersDir, `${name}.webp`));
+      console.log(`build-wheel-art: master ${name}.webp, ${master.width} × ${master.height}`);
+      continue;
+    }
     const written = await sharp(composite).resize({ width: CANVAS.width / 2 }).webp({ quality: 86, effort: 6 }).toFile(resolve(root, picture.output));
     console.log(`build-wheel-art: ${picture.output}, ${written.width} × ${written.height}, ${(written.size / 1024).toFixed(0)}KB`);
   }

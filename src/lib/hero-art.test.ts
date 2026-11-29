@@ -32,12 +32,14 @@ function pagesUsingHeroArt(): Array<{ file: string; names: string[] }> {
       if (statSync(path).isDirectory()) walk(path);
       else if (path.endsWith('.astro')) {
         const source = readFileSync(path, 'utf8');
-        const used = [...source.matchAll(/<HeroArt\s+name="([^"]+)"/g)].map((match) => match[1]);
+        const used = [...source.matchAll(/<HeroArt\b[^>]*?\bname="([^"]+)"/g)].map((match) => match[1]);
         if (used.length) found.push({ file: path.slice(root.length + 1), names: used });
       }
     }
   };
+  // Pages, and the shared page components some of them render it through.
   walk(join(root, 'src/pages'));
+  walk(join(root, 'src/components'));
   return found;
 }
 

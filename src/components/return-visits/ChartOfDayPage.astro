@@ -1,6 +1,7 @@
 ---
 import { ruOgImageForPath } from '../../strings/seo.ru.mjs';
 import Base from '../../layouts/Base.astro';
+import HeroArt from '../art/HeroArt.astro';
 import ReturnToolLinks from './ReturnToolLinks.astro';
 import DailyEditionHome from '../../islands/DailyEditionHome';
 import { dailyEditions } from '../../lib/return-visits/chart-of-day';
@@ -28,6 +29,8 @@ const pageDescription = explainer?.description ?? s(locale, 'dayLede');
 ---
 <Base clientUi locale={locale} path={route} title={pageTitle} description={pageDescription} jsonLd={explainer ? [explainerFaqJsonLd('day')] : undefined} image={locale === 'ru' ? ruOgImageForPath(path) ?? '/assets/og/v2/ru/share.png' : artPageCard('chart-of-the-day')} imageAlt={locale === 'en' ? artPageCardAlt('chart-of-the-day') : s(locale, 'dayTitle')} noindex={!edition && dailyEditions.length === 0} glass>
   <section class="section--tight container return-page">
+    {/* The English hub only: the picture of its share card behind the headline. */}
+    {locale === 'en' && !edition && <HeroArt name="chart-of-the-day-wheel" />}
     <header class="tool-hero sharing-hero"><h1 class="display">{s(locale, 'dayTitle')}</h1><p>{s(locale, 'dayLede')}</p></header>
     {edition ? <article class="return-panel">
       <h2>{edition.name}</h2><time datetime={edition.day}>{edition.day} · UTC</time>
