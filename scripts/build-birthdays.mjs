@@ -220,7 +220,14 @@ for (let m = 1; m <= 12; m++) {
     const nowYear = effectiveNowYear(FROZEN_NOW_YEAR, m, d, years);
     const nowNoon = utc(nowYear, m, d, 12);
     const nowLon = lonAt('Sun', nowNoon);
-    precise[slug] = { lonMin: round4(lonMin), lonMax: round4(lonMax), nowLon: round4(nowLon) };
+    const siteNowYearAe = effectiveNowYear(SITE_NOW_YEAR, m, d, years);
+    const siteNowLonAe = siteNowYearAe === nowYear ? nowLon : lonAt('Sun', utc(siteNowYearAe, m, d, 12));
+    precise[slug] = {
+      lonMin: round4(lonMin),
+      lonMax: round4(lonMax),
+      nowLon: round4(nowLon),
+      siteNowLon: round4(siteNowLonAe),
+    };
     entry.now = {
       year: nowYear,
       lon: Math.round(nowLon * 100) / 100,
@@ -566,7 +573,7 @@ const margins = [];
 const decanMoves = [];
 for (const [slug, p] of Object.entries(preciseDays)) {
   const before = precise[slug];
-  for (const [name, a, b] of [['lonMin', p.lonMin, before.lonMin], ['lonMax', p.lonMax, before.lonMax], ['now.lon', p.nowLon, before.nowLon]]) {
+  for (const [name, a, b] of [['lonMin', p.lonMin, before.lonMin], ['lonMax', p.lonMax, before.lonMax], ['now.lon', p.nowLon, before.siteNowLon]]) {
     if (shown(a) !== shown(b)) arcminutes.push(`${slug} ${name}`);
   }
   const sign = days[slug].sign;

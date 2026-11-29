@@ -335,6 +335,15 @@
       ]
     },
     {
+      "path": "src/lib/moon-day-bounds.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Samples an injected Moon longitude callback at <= 12-hour steps across a local civil birth date to establish the Moon's forward sign run on unknown-time charts (used by both the birth chart calculator and WebMCP) rather than calling a crossing solver in @zodiacs/engine.",
+      "tolerance": "12-hour sampling keeps each step under a third of a sign (Moon motion 11.8° to 15.4°/day) so a 48-hour date cannot skip a sign; interval endpoints, DST transitions, and sign runs are verified in src/lib/moon-day-bounds.test.ts.",
+      "verifiedBy": [
+        "src/lib/moon-day-bounds.test.ts"
+      ]
+    },
+    {
       "path": "src/lib/occasions/due-window.ts",
       "kind": "custom-ephemeris",
       "reason": "Computes new/full Moon elongations (crossing) and Sun sign entries (signEntry) across the baby-zodiac due window with its own 1-minute bisection loops rather than calling @zodiacs/engine/crossings.",
@@ -360,6 +369,15 @@
       "verifiedBy": [
         "src/lib/personal-day/day.test.ts",
         "src/ai-tools/personal/personal-day.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/profile/settled-signs.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Uses fixed per-body daily motion envelopes (DAILY_REACH) over saved chart longitudes to decide whether an untimed chart placement is settled in one sign without loading an ephemeris.",
+      "tolerance": "Conservative maximum daily motion bounds (Sun 1.02°, Mercury 2.2°, Venus 1.26°, etc.); settle boundaries and header-script parity are verified in src/lib/profile/settled-signs.test.ts.",
+      "verifiedBy": [
+        "src/lib/profile/settled-signs.test.ts"
       ]
     },
     {

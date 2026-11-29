@@ -60,7 +60,7 @@ const SENSITIVE_PROPS = new Set([
   'require', 'getBuiltinModule', 'eval', 'Function',
   'Worker', 'SharedWorker', 'importScripts',
   'createElement', 'createElementNS', 'serviceWorker',
-  'dangerouslySetInnerHTML',
+  'dangerouslySetInnerHTML', 'srcdoc', 'srcDoc',
 ]);
 const SPECIAL_BRACKET_KEYS = new Set([
   'require', 'getBuiltinModule', 'createRequire', 'glob', 'eval', 'Function',
@@ -323,7 +323,7 @@ function sensitivePropKind(key) {
   if (WORKER_CTORS.has(key) || key === 'importScripts') return 'worker-load';
   if (DOM_CREATE_METHODS.has(key)) return 'dom-script-load';
   if (key === 'serviceWorker') return 'service-worker-load';
-  if (key === 'dangerouslySetInnerHTML') return 'raw-html';
+  if (key === 'dangerouslySetInnerHTML' || key === 'srcdoc' || key === 'srcDoc') return 'raw-html';
   return 'indirect-loader';
 }
 
@@ -572,6 +572,8 @@ function isGeneratedMdxWrapperSpread(path, node, attr) {
   return Boolean(cur && cur.name?.text === 'MDXContent');
 }
 
+const isRawHtmlPropKey = (key) => key === 'dangerouslySetInnerHTML' || key.toLowerCase() === 'srcdoc';
+
 function isSafeStaticPropsExpr(expr) {
   const inner = unwrapExpr(expr);
   if (!inner) return false;
@@ -584,10 +586,10 @@ function isSafeStaticPropsExpr(expr) {
   if (ts.isObjectLiteralExpression(inner)) {
     return inner.properties.every((prop) => {
       if (ts.isSpreadAssignment(prop)) return isSafeStaticPropsExpr(prop.expression);
-      if (ts.isShorthandPropertyAssignment(prop)) return prop.name.text !== 'dangerouslySetInnerHTML';
+      if (ts.isShorthandPropertyAssignment(prop)) return !isRawHtmlPropKey(prop.name.text);
       if (ts.isPropertyAssignment(prop)) {
         const key = staticPropKey(prop.name);
-        return key !== null && key !== 'dangerouslySetInnerHTML';
+        return key !== null && !isRawHtmlPropKey(key);
       }
       return false;
     });
@@ -980,7 +982,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
           if (!isDirectSafeServiceWorkerAccess(node)) {
             addOpaque('service-worker-load', node);
           }
-        } else if (name === 'dangerouslySetInnerHTML') {
+        } else if (isRawHtmlPropKey(name)) {
           addOpaque('raw-html', node);
         }
       }
@@ -1059,9 +1061,10 @@ export async function scanModule({ path, text }, scanOpts = {}) {
         }
       }
 
-      if (ts.isPropertyAssignment(node) && staticPropKey(node.name) === 'dangerouslySetInnerHTML') {
-        addOpaque('raw-html', node);
-      } else if (ts.isShorthandPropertyAssignment(node) && node.name.text === 'dangerouslySetInnerHTML') {
+      if (ts.isPropertyAssignment(node)) {
+        const propKey = staticPropKey(node.name);
+        if (propKey !== null && isRawHtmlPropKey(propKey)) addOpaque('raw-html', node);
+      } else if (ts.isShorthandPropertyAssignment(node) && isRawHtmlPropKey(node.name.text)) {
         addOpaque('raw-html', node);
       }
 
@@ -1089,7 +1092,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
               }
               if (!ts.isJsxAttribute(attr)) continue;
               const attrName = attr.name.getText(source);
-              if (attrName === 'set:html' || attrName === 'dangerouslySetInnerHTML') {
+              if (attrName === 'set:html' || isRawHtmlPropKey(attrName)) {
                 addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
               } else if (attrName === 'is:raw' && ts.isJsxSelfClosingElement(node)) {
                 addOpaque('raw-html', node);
