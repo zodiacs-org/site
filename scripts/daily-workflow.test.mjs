@@ -246,6 +246,76 @@ describe('daily publication operations', () => {
     expect(publisher).not.toContain('git rebase');
   });
 
+  it("pre-stages tomorrow's edition without letting it land before its date", async () => {
+    const [workflow, publisher, sitePublish] = await Promise.all([
+      read('.github/workflows/daily-horoscopes.yml'),
+      read('scripts/publish-through-pr.sh'),
+      read('.github/workflows/site-publish.yml'),
+    ]);
+
+    // Asked for by hand only; the schedule and a plain run still build today.
+    expect(workflow).toMatch(/workflow_dispatch:\n    inputs:\n      edition:/u);
+    expect(workflow).toContain("EDITION: ${{ inputs.edition || 'today' }}");
+    const resolveStep = workflow.slice(
+      workflow.indexOf('- name: Resolve explicit UTC target'),
+      workflow.indexOf('- name: Compute today'),
+    );
+    // Only in the last two hours of the day, so a rerun after midnight cannot
+    // stage an edition a whole day early.
+    expect(resolveStep).toContain('if [ "$(date -u +%H)" -lt 22 ]; then');
+    expect(resolveStep).toContain('TARGET_DATE=$(date -u -d tomorrow +%F)');
+    expect(resolveStep).toContain('echo "PUBLISH_NOT_BEFORE=${TARGET_DATE}T00:00:00Z" >> "$GITHUB_ENV"');
+    for (const line of resolveStep.split('\n').filter((l) => /^\s*(if \[|TARGET_DATE=|echo )/u.test(l))) {
+      expect(line).not.toContain('${{');
+    }
+
+    // It never takes the direct push, and a market observation is not dated ahead.
+    const commitStep = workflow.slice(
+      workflow.indexOf('- name: Commit if changed'),
+      workflow.indexOf('- name: Require exact edition in production'),
+    );
+    const held = commitStep.indexOf('if [ -n "${PUBLISH_NOT_BEFORE:-}" ]; then');
+    expect(held).toBeGreaterThan(-1);
+    expect(held).toBeLessThan(commitStep.indexOf('git push origin "HEAD:$DEFAULT_BRANCH"'));
+    expect(commitStep.slice(held, commitStep.indexOf('elif ! git push origin'))).not.toContain('git push');
+    expect(workflow).toContain("if: env.PUBLISH_NOT_BEFORE == ''");
+
+    // The publisher runs the checks at once and holds only the merge, then
+    // reads the base again, and hands the same hold to Site Publish.
+    expect(publisher).toContain('^[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00Z$');
+    const checked = publisher.indexOf('all required checks passed');
+    const hold = publisher.indexOf('\n  hold_until_not_before\n', checked);
+    const baseReread = publisher.indexOf('The base moved while the checks ran');
+    expect(hold).toBeGreaterThan(checked);
+    expect(hold).toBeLessThan(baseReread);
+    expect(publisher.lastIndexOf('\nhold_until_not_before\n')).toBeLessThan(publisher.indexOf('gh pr merge "$pr_url" --squash'));
+    expect(publisher.lastIndexOf('\nhold_until_not_before\n')).toBeGreaterThan(baseReread);
+    expect(publisher).toContain('-f "not_before=$not_before"');
+    expect(publisher).toContain('if [ $((target - now)) -gt 10800 ]; then');
+    expect(sitePublish).toContain('PUBLISH_NOT_BEFORE: ${{ inputs.not_before }}');
+    expect(sitePublish).toContain('[ -z "$NOT_BEFORE" ] || [[ "$NOT_BEFORE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00Z$ ]]');
+  });
+
+  it('holds a merge until the instant it is given, and refuses a malformed or distant one', () => {
+    const run = (notBefore) => spawnSync('bash', ['-c', `
+      set -euo pipefail
+      eval "$(sed -n '/^not_before=/,/^}$/p' scripts/publish-through-pr.sh)"
+      hold_until_not_before
+      date -u +%s
+    `], { cwd: root, encoding: 'utf8', env: { ...process.env, PUBLISH_NOT_BEFORE: notBefore } });
+
+    expect(run('').status).toBe(0);
+    const past = run('2026-01-01T00:00:00Z');
+    expect(past.status).toBe(0);
+    expect(past.stdout).not.toContain('holding the merge');
+    const malformed = run('2026-01-01T12:30:00Z');
+    expect(malformed.status).toBe(1);
+    expect(malformed.stderr).toContain('must be the first instant of a UTC day');
+    const distant = run(`${new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10)}T00:00:00Z`);
+    expect(distant.status).toBe(1);
+    expect(distant.stderr).toContain('more than three hours away');
+  });
+
   it('keeps every publishing shell script parseable by bash', () => {
     // String checks alone let a quoting slip through (#1212 review): bash
     // must parse each script, or every publication stops before it starts.

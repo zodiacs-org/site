@@ -5,12 +5,15 @@ import { fileURLToPath } from 'node:url';
 import {
   assertHoroscopePackageFreshness,
   parseMonthlyHoroscopeEntry,
+  publicationClock,
 } from './horoscope-freshness-lib.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dataPath = (name) => resolve(root, 'src/data', name);
 const readJson = async (name) => JSON.parse(await readFile(dataPath(name), 'utf8'));
-const now = new Date();
+const daily = await readJson('daily.json');
+// A pre-staged edition is read as of the first instant of its own date.
+const now = publicationClock(daily.date);
 const currentMonth = now.toISOString().slice(0, 7);
 const contentRoot = resolve(root, 'src/content/horoscopes');
 const contentFiles = (await readdir(contentRoot)).filter((name) => name.endsWith('.mdx')).sort();
@@ -23,7 +26,7 @@ const monthlyEntries = await Promise.all(contentFiles.map(async (name) => (
 
 const result = assertHoroscopePackageFreshness({
   now,
-  daily: await readJson('daily.json'),
+  daily,
   publication: await readJson('daily-publication.json'),
   manifest: await readJson('daily-publication-manifest.json'),
   program: await readJson('horoscope-program.json'),

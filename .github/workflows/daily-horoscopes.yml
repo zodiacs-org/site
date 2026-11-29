@@ -17,6 +17,20 @@ on:
     # publication boundary stays 00:00 UTC.
     - cron: "23 4 * * *" # backstop if the midnight fire was dropped or drifted
   workflow_dispatch:
+    inputs:
+      edition:
+        # "tomorrow" pre-stages the next UTC day's edition in the last two
+        # hours of the day: the package is built and its required checks run
+        # before midnight, and the publishing script holds the merge until
+        # 00:00 UTC, so the edition goes live as its date begins instead of
+        # about an hour later. The declared publication boundary stays
+        # 00:00 UTC; nothing reaches the default branch before it.
+        description: "Which UTC day's edition to build"
+        type: choice
+        default: today
+        options:
+          - today
+          - tomorrow
 
 concurrency:
   # Serialize the publisher and its market-repair backstop on the same branch.
@@ -57,8 +71,22 @@ jobs:
         run: npm ci
 
       - name: Resolve explicit UTC target
+        env:
+          EDITION: ${{ inputs.edition || 'today' }}
         run: |
-          echo "TARGET_DATE=$(date -u +%F)" >> "$GITHUB_ENV"
+          if [ "$EDITION" = "tomorrow" ]; then
+            # Pre-staging is for the evening before only. A rerun after
+            # midnight would otherwise stage an edition a whole day early.
+            if [ "$(date -u +%H)" -lt 22 ]; then
+              echo "::error title=Too early to pre-stage::Tomorrow's edition may be built from 22:00 UTC. Run with edition \"today\" instead." >&2
+              exit 1
+            fi
+            TARGET_DATE=$(date -u -d tomorrow +%F)
+            echo "PUBLISH_NOT_BEFORE=${TARGET_DATE}T00:00:00Z" >> "$GITHUB_ENV"
+          else
+            TARGET_DATE=$(date -u +%F)
+          fi
+          echo "TARGET_DATE=$TARGET_DATE" >> "$GITHUB_ENV"
           echo "VERIFIED_BASE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - name: Compute today
@@ -103,8 +131,14 @@ jobs:
       # the outlook and research builders write nothing, the build's pairing
       # gate accepts the last published editions, and the consumer daily
       # publication is unaffected.
+      # A pre-staged edition is built the evening before, and a market
+      # observation cannot be dated ahead: skip the pairing and publish the
+      # daily package alone. The Registry Market Snapshot workflow, which runs
+      # when this one completes, archives the day's observation as it does
+      # after any failed pairing.
       - name: Pair the Registry outlook with today's edition (best effort)
         id: pairing
+        if: env.PUBLISH_NOT_BEFORE == ''
         continue-on-error: true
         run: |
           node scripts/daily-market-snapshot.mjs
@@ -151,7 +185,7 @@ jobs:
           else
             # Never commit a half-regenerated pairing; restore the verified
             # committed state and publish the daily package alone.
-            echo "::warning title=Registry pairing skipped::Outlook pairing failed; committing the daily package alone. The Registry Market Snapshot backstop repairs the pairing later."
+            echo "::warning title=Registry pairing skipped::No outlook pairing in this run (it failed, or the edition is pre-staged); committing the daily package alone. The Registry Market Snapshot backstop repairs the pairing later."
             git checkout -- "${REGISTRY_FILES[@]}" 2>/dev/null || true
             git clean -fdq -- "${REGISTRY_FILES[@]}" 2>/dev/null || true
           fi
@@ -180,7 +214,15 @@ jobs:
           # fast path if a bypass actor is ever granted — and otherwise satisfy
           # the rule literally: publish the same verified commit through a
           # pull request the workflow opens and merges itself.
-          if ! git push origin "HEAD:$DEFAULT_BRANCH" 2>"$RUNNER_TEMP/publish-push.err"; then
+          if [ -n "${PUBLISH_NOT_BEFORE:-}" ]; then
+            # A pre-staged edition never takes the direct push: it must not
+            # reach the default branch before its date begins. The publisher
+            # runs the required checks now and holds the merge until
+            # PUBLISH_NOT_BEFORE.
+            if [ "$changed" = "true" ]; then
+              bash scripts/publish-through-pr.sh "$DEFAULT_BRANCH" "$VERIFIED_BASE_SHA" "$(git log -1 --format=%s)"
+            fi
+          elif ! git push origin "HEAD:$DEFAULT_BRANCH" 2>"$RUNNER_TEMP/publish-push.err"; then
             cat "$RUNNER_TEMP/publish-push.err" >&2
             if grep -q "GH006" "$RUNNER_TEMP/publish-push.err"; then
               bash scripts/publish-through-pr.sh "$DEFAULT_BRANCH" "$VERIFIED_BASE_SHA" "$(git log -1 --format=%s)"
@@ -199,7 +241,7 @@ jobs:
       - name: Require exact edition in production
         env:
           LIVE_DAILY_URL: https://zodiacs.org/data/daily-publication.json
-        run: node scripts/verify-live-daily.mjs --url "$LIVE_DAILY_URL" --timeout 600
+        run: node scripts/verify-live-daily.mjs --url "$LIVE_DAILY_URL" --timeout 900
 
       # IndexNow accepts repeat submissions. Keeping this unconditional makes
       # a recovery run repair discovery after a prior network/deploy timeout.

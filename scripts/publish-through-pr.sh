@@ -26,6 +26,12 @@
 # Land mode (Site Publish only): with PUBLISH_LAND_BRANCH and
 # PUBLISH_LAND_HEAD set, the branch is already pushed; it is fetched as data,
 # checked to sit at exactly that commit, and only opened, checked and merged.
+#
+# Hold (Daily Sky's pre-staged edition only): with PUBLISH_NOT_BEFORE set to
+# the first instant of a UTC day (YYYY-MM-DDT00:00:00Z), the required checks
+# run at once and the merge waits until that instant, so an edition built the
+# evening before lands as its date begins and never earlier. The hold is
+# passed on to Site Publish with the hand-off.
 set -euo pipefail
 
 base="${1:?base branch}"
@@ -38,6 +44,30 @@ tmp="${RUNNER_TEMP:-/tmp}"
 
 delete_branch() {
   gh api -X DELETE "repos/{owner}/{repo}/git/refs/heads/$branch" >/dev/null 2>&1 || true
+}
+
+not_before="${PUBLISH_NOT_BEFORE:-}"
+if [ -n "$not_before" ] && ! [[ "$not_before" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00Z$ ]]; then
+  echo "publish-through-pr: PUBLISH_NOT_BEFORE must be the first instant of a UTC day (YYYY-MM-DDT00:00:00Z), received \"$not_before\"" >&2
+  exit 1
+fi
+
+# Wait until PUBLISH_NOT_BEFORE. Refuses a hold longer than three hours: a
+# pre-staged edition is built in the last two hours of the day before.
+hold_until_not_before() {
+  local target now
+  if [ -z "$not_before" ]; then return 0; fi
+  target=$(date -u -d "$not_before" +%s)
+  now=$(date -u +%s)
+  if [ "$now" -ge "$target" ]; then return 0; fi
+  if [ $((target - now)) -gt 10800 ]; then
+    echo "::error title=The hold is too long::This publication may not land before $not_before, more than three hours away; nothing was merged." >&2
+    exit 1
+  fi
+  echo "publish-through-pr: holding the merge until $not_before ($((target - now)) seconds)"
+  while [ "$(date -u +%s)" -lt "$target" ]; do
+    sleep $(( target - $(date -u +%s) > 30 ? 30 : 1 ))
+  done
 }
 
 # The artifacts on HEAD were verified against one exact base revision.
@@ -108,7 +138,7 @@ hand_off() {
   default=$(gh api "repos/{owner}/{repo}" --jq .default_branch 2>/dev/null) || return 2
   if [ "$base" != "$default" ]; then return 2; fi
   if ! gh workflow run site-publish.yml --ref "$default" -f "branch=$branch" -f "verified=$verified" \
-    -f "head=$head_sha" -f "title=$title" -f "body=$body" 2>"$tmp/publish-handoff.err"; then
+    -f "head=$head_sha" -f "title=$title" -f "body=$body" -f "not_before=$not_before" 2>"$tmp/publish-handoff.err"; then
     cat "$tmp/publish-handoff.err" >&2
     echo "::warning title=Site Publish could not be started::Opening the publication pull request with the workflow token instead." >&2
     return 2
@@ -236,6 +266,10 @@ if [ "${#required[@]}" -gt 0 ]; then
   done
   echo "publish-through-pr: all required checks passed on $head_sha"
 
+  # A pre-staged edition waits here, checks done, until its date begins. The
+  # base is read again after the hold, so nothing lands on a base that moved.
+  hold_until_not_before
+
   # The wait took about an hour. The artifacts were verified against one exact
   # base revision, so never squash them onto a base that moved meanwhile.
   git fetch origin "$base"
@@ -246,6 +280,10 @@ if [ "${#required[@]}" -gt 0 ]; then
     exit 1
   fi
 fi
+
+# With required checks the hold has already passed (this returns at once); a
+# base that requires none must still not receive a pre-staged edition early.
+hold_until_not_before
 
 # GitHub computes mergeability asynchronously after creation; a brand-new
 # pull request with no required checks settles within seconds.
