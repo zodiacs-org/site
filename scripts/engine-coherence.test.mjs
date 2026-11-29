@@ -46,11 +46,12 @@ import { BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED } from '../src/world-times/u
 import { formatLongitude } from '../src/lib/signs.ts';
 import { withBrowserEphemeris } from '../tests/helpers/browser-ephemeris.ts';
 import {
+  SCANNED_BUILD_SKIP,
   SCANNED_EXTENSIONS,
   SCANNED_ROOTS,
-  SCANNED_SKIP,
   bindingDefinitions,
   importsAstronomyEngine,
+  isScannedRepoRelPath,
   isScannedRepoSource,
   referencesOf,
   resolveRepoModule,
@@ -74,7 +75,7 @@ const PYTHON = /\.py$/u;
 function walk(directory, pattern = SCANNED_EXTENSIONS) {
   const out = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    if (SCANNED_SKIP.has(entry.name)) continue;
+    if (SCANNED_BUILD_SKIP.has(entry.name)) continue;
     const path = join(directory, entry.name);
     if (entry.isDirectory()) out.push(...walk(path, pattern));
     else if (pattern.test(entry.name)) out.push(path);
@@ -416,6 +417,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     generators: ['src/lib/glyphs/paths.ts'],
     reason: 'loads static monthly JSON transit catalogs under src/data/ and renders static planet SVG glyphs',
   }],
+  ['src/components/Initial.tsx', {
+    exprs: ['<span {...a11y}>'],
+    bindings: [
+      { name: 'a11y', exact: ["const a11y = label ? { role: 'img' as const, 'aria-label': label } : { 'aria-hidden': 'true' as const }"] },
+    ],
+    reason: 'spreads static accessibility attributes (role/aria-label or aria-hidden) onto the initial badge span',
+  }],
   ['src/components/LevelSwitch.astro', {
     exprs: ['<style set:html={levelCss}>'],
     bindings: [
@@ -639,6 +647,15 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'UI terminal helper creating static layout/control tags only',
   }],
+  ['src/islands/BirthTimeWindowEntry.tsx', {
+    exprs: ['<surface.BirthTimeWindow {...props}>'],
+    bindings: [
+      { name: 'surface', exact: ['destruct:const [surface,setSurface]=useState<Surface|null>(null)'] },
+      { name: 'open', exact: ["decl:async function open(){ if(busy)return;setBusy(true);setError(false); try{const module=await import('./BirthTimeWindow');if(mounted.current)setSurface(module);} catch{if(mounted.current)setError(true);} finally{if(mounted.current)setBusy(false);} }"] },
+      { name: 'props', exact: ['param:props:BirthTimeWindowProps'] },
+    ],
+    reason: 'forwards typed BirthTimeWindowProps to the lazy-loaded scanned BirthTimeWindow Preact component',
+  }],
   ['src/islands/DeveloperDemo.tsx', {
     exprs: ['import(/* @vite-ignore */ PLAYGROUND_ENGINE_PATH)'],
     bindings: [
@@ -662,6 +679,18 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/islands/PushOptIn.tsx', {
     exprs: ["navigator.serviceWorker.register('/sw.js', { scope: '/' })"],
     reason: 'registers the site service worker /sw.js built by scripts/build-service-worker.mjs for push notifications',
+  }],
+  ['src/islands/aspect-patterns/AspectPatternFeature.tsx', {
+    exprs: [
+      '<PatternDisclosure {...props}>',
+      '<Panel {...props}>',
+    ],
+    bindings: [
+      { name: 'loadPanel', exact: ["const loadPanel = createModuleLoader(() => import('./AspectPatternPanel'))"] },
+      { name: 'Panel', exact: ['const Panel = module?.default'] },
+      { name: 'props', exact: ['param:props: AspectPatternFeatureProps', 'param:props: AspectPatternFeatureProps'] },
+    ],
+    reason: 'forwards typed AspectPatternFeatureProps to internal PatternDisclosure and the lazy-loaded scanned AspectPatternPanel Preact component',
   }],
   ['src/islands/synastry/CompositeWheel.tsx', {
     exprs: ["<g dangerouslySetInnerHTML={{ __html: PLANET_GLYPH[point.body] ?? '' }}>"],
@@ -771,12 +800,28 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'renders static SVG planet glyph paths inside technical chart wheel',
   }],
   ['src/lib/wheel/Wheel.tsx', {
-    exprs: ["<g dangerouslySetInnerHTML={{ __html: PLANET_GLYPH[b.body] ?? '' }}>"],
+    exprs: [
+      '<g {...(ix ? { opacity: opacityOf(`sign:${s.slug}`), ...mark(signRef) } : {})}>',
+      "<g {...spotlightMark(signId, 'sign')}>",
+      '<g {...(ix ? { opacity: opacityOf(`house:${i + 1}`), ...mark(houseRef) } : {})}>',
+      "<g {...spotlightMark(houseId, 'house')}>",
+      '<g {...mark(ref)}>',
+      "<g {...spotlightMark(id, 'angle')}>",
+      '<g {...mark(ref)}>',
+      "<g {...spotlightMark(id, 'angle')}>",
+      '<g {...mark(aspectRef)}>',
+      "<g {...spotlightMark(id, 'aspect')}>",
+      '<g {...(ix ? { opacity: opacityOf(id), ...mark(bodyRef) } : {})}>',
+      "<g {...spotlightMark(id, 'body')}>",
+      "<g dangerouslySetInnerHTML={{ __html: PLANET_GLYPH[b.body] ?? '' }}>",
+    ],
     bindings: [
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../glyphs/paths'"] },
+      { name: 'mark', exact: ["const mark = (e: EntityRef) => (ix ? { 'data-entity': entityId(e), 'data-selected': ix.selection && entityId(ix.selection) === entityId(e) ? 'true' : undefined, } : {})"] },
+      { name: 'spotlightMark', exact: ["const spotlightMark = (id: string, kind: EntityRef['kind']) => ({ class: `wheel__focus-mark${isSpotlight(id) ? ' wheel__focus-mark--arrival' : ''}`, 'data-spotlight-target': isSpotlight(id) ? id : undefined, 'data-spotlight-kind': isSpotlight(id) ? kind : undefined, })"] },
     ],
     generators: ['src/lib/glyphs/paths.ts'],
-    reason: 'renders static SVG planet glyph paths inside chart wheel',
+    reason: 'spreads static data/class selection markers and renders static SVG planet glyph paths inside chart wheel',
   }],
   ['src/pages/birth-chart/index.astro', {
     exprs: [
@@ -1218,6 +1263,13 @@ describe('the engine coherence ledger', () => {
     expect(isScannedRepoSource(resolve(root, 'scripts/moon-distances-de421.py'))).toBe(false);
     expect(isScannedRepoSource(resolve(root, 'scripts/no-ext-helper'))).toBe(false);
     expect(isScannedRepoSource(resolve(root, 'scripts/engine-coherence.test.mjs'))).toBe(false);
+    expect(isScannedRepoRelPath('src/pages/fixtures/positions.ts')).toBe(true);
+    expect(isScannedRepoRelPath('src/pages/sample.test.ts')).toBe(true);
+    expect(isScannedRepoRelPath('api/fixtures/positions.ts')).toBe(true);
+    expect(isScannedRepoRelPath('api/sample.test.ts')).toBe(true);
+    expect(isScannedRepoRelPath('src/lib/fixtures/positions.ts')).toBe(false);
+    expect(isScannedRepoRelPath('src/lib/engine/lite.test.ts')).toBe(false);
+    expect(isScannedRepoRelPath('api/_ai/sample.test.ts')).toBe(false);
 
     const staticBypasses = await bypassesIn([
       { path: 'src/lib/escaped-ae.ts', text: "import 'astronomy\\u002dengine';" },
@@ -1335,6 +1387,12 @@ describe('the engine coherence ledger', () => {
       { path: 'src/pages/dyn-type-set-html.astro', text: "---\nconst t = 'module';\nconst code = '';\n---\n<script type={t} set:html={code} />" },
       { path: 'src/pages/ts-cast-then-raw.astro', text: "<script>const y = <number>2;</script>\n<div set:html={evil} />" },
       { path: 'src/pages/bare-baseurl-example.ts', text: "export { openPackFromBytes } from 'examples/precision-alpha/src/browser.mjs';" },
+      { path: 'src/islands/spread-danger-inline.tsx', text: 'export const C = ({ html }: { html: string }) => <div {...{ dangerouslySetInnerHTML: { __html: html } }} />;' },
+      { path: 'src/islands/spread-danger-var.tsx', text: 'export const C = (props: Record<string, unknown>) => <div {...props} />;' },
+      { path: 'src/content/mdx-spread-danger.mdx', text: '---\ntitle: t\n---\nexport const p = getProps();\n\n<div {...p} />' },
+      { path: 'src/islands/danger-obj-prop.ts', text: 'export const makeProps = (html: string) => ({ dangerouslySetInnerHTML: { __html: html } });' },
+      { path: 'src/islands/danger-member.ts', text: 'export const attach = (props: Record<string, unknown>, html: string) => { props.dangerouslySetInnerHTML = { __html: html }; };' },
+      { path: 'src/islands/spread-safe-static.tsx', text: "export const C = ({ ok }: { ok: boolean }) => <div {...(ok ? { class: 'a' } : {})} />;" },
       { path: 'scripts/import-non-js.mjs', text: "import './moon-distances-de421.py';" },
       { path: 'src/pages/json-ld.astro', text: "---\nconst graph = '{}';\n---\n<script is:inline type=\"application/ld+json\" set:html={graph} />" },
       { path: 'src/pages/json-data.astro', text: "---\nconst data = '{}';\n---\n<script type=\"application/json\" set:html={data} />" },
@@ -1415,6 +1473,11 @@ describe('the engine coherence ledger', () => {
       'src/pages/dyn-type-set-html.astro',
       'src/pages/ts-cast-then-raw.astro',
       'src/pages/bare-baseurl-example.ts',
+      'src/islands/spread-danger-inline.tsx',
+      'src/islands/spread-danger-var.tsx',
+      'src/content/mdx-spread-danger.mdx',
+      'src/islands/danger-obj-prop.ts',
+      'src/islands/danger-member.ts',
       'scripts/import-non-js.mjs',
     ]);
     expect(await bindingDefinitions({

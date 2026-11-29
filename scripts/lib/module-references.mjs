@@ -31,7 +31,9 @@ const TS_PATHS = Object.entries(TSCONFIG.compilerOptions?.paths ?? {})
   .filter(([, targets]) => Array.isArray(targets) && targets.length > 0);
 export const SCANNED_ROOTS = new Set(['api', 'scripts', 'src']);
 export const SCANNED_EXTENSIONS = /\.(?:[cm]?[jt]sx?|astro|mdx)$/u;
-export const SCANNED_SKIP = new Set(['node_modules', 'dist', '.astro', 'fixtures', '__snapshots__']);
+export const SCANNED_BUILD_SKIP = new Set(['node_modules', 'dist', '.astro']);
+export const SCANNED_NON_ROUTE_SKIP = new Set(['fixtures', '__snapshots__']);
+export const SCANNED_SKIP = new Set([...SCANNED_BUILD_SKIP, ...SCANNED_NON_ROUTE_SKIP]);
 export const SCANNED_TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
 export const SCANNED_GENERATED = new Set([
   'api/_ai/runtime.mjs',
@@ -56,6 +58,7 @@ const SENSITIVE_PROPS = new Set([
   'require', 'getBuiltinModule', 'eval', 'Function',
   'Worker', 'SharedWorker', 'importScripts',
   'createElement', 'createElementNS', 'serviceWorker',
+  'dangerouslySetInnerHTML',
 ]);
 const SPECIAL_BRACKET_KEYS = new Set([
   'require', 'getBuiltinModule', 'createRequire', 'glob', 'eval', 'Function',
@@ -130,16 +133,34 @@ function isWorkerCtor(expr) {
   return Boolean(prop && WORKER_CTORS.has(prop.name) && isIdentifierNamed(prop.receiver, SPECIAL_RECEIVERS));
 }
 
-export function isScannedRepoSource(absPath) {
-  if (!statSync(absPath, { throwIfNoEntry: false })?.isFile()) return false;
-  const rel = relative(REPO_ROOT, absPath).replace(/\\/gu, '/');
-  if (!rel || rel.startsWith('..') || !SCANNED_EXTENSIONS.test(rel)
-    || SCANNED_GENERATED.has(rel) || SCANNED_TEST_FILE.test(rel)) {
+export function isDeployableRoutePath(rel) {
+  const parts = rel.split('/');
+  if (parts[0] === 'src' && parts[1] === 'pages') return true;
+  if (parts[0] === 'api' && parts.length >= 2 && !parts.slice(1).some((seg) => seg.startsWith('_'))) {
+    return true;
+  }
+  return false;
+}
+
+export function isScannedRepoRelPath(rel) {
+  if (!rel || rel.startsWith('..') || !SCANNED_EXTENSIONS.test(rel) || SCANNED_GENERATED.has(rel)) {
     return false;
   }
   const parts = rel.split('/');
   if (!SCANNED_ROOTS.has(parts[0])) return false;
-  return !parts.some((seg) => SCANNED_SKIP.has(seg));
+  if (parts.some((seg) => SCANNED_BUILD_SKIP.has(seg))) return false;
+  if (!isDeployableRoutePath(rel)) {
+    if (SCANNED_TEST_FILE.test(rel) || parts.some((seg) => SCANNED_NON_ROUTE_SKIP.has(seg))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function isScannedRepoSource(absPath) {
+  if (!statSync(absPath, { throwIfNoEntry: false })?.isFile()) return false;
+  const rel = relative(REPO_ROOT, absPath).replace(/\\/gu, '/');
+  return isScannedRepoRelPath(rel);
 }
 
 const SCANNED_MODULE_EXTS = [
@@ -279,6 +300,7 @@ function sensitivePropKind(key) {
   if (WORKER_CTORS.has(key) || key === 'importScripts') return 'worker-load';
   if (DOM_CREATE_METHODS.has(key)) return 'dom-script-load';
   if (key === 'serviceWorker') return 'service-worker-load';
+  if (key === 'dangerouslySetInnerHTML') return 'raw-html';
   return 'indirect-loader';
 }
 
@@ -499,6 +521,60 @@ const JS_SCRIPT_MIME_TYPES = new Set([
 
 function isHtmlScriptTagName(tagName) {
   return Boolean(ts.isIdentifier(tagName) && tagName.text[0] === 's' && tagName.text.toLowerCase() === 'script');
+}
+
+function staticPropKey(nameNode) {
+  if (ts.isIdentifier(nameNode) || ts.isStringLiteralLike(nameNode) || ts.isNumericLiteral(nameNode)) {
+    return nameNode.text;
+  }
+  if (ts.isComputedPropertyName(nameNode)) {
+    const inner = unwrapExpr(nameNode.expression);
+    return inner && ts.isStringLiteralLike(inner) ? inner.text : null;
+  }
+  return null;
+}
+
+function isGeneratedMdxWrapperSpread(path, node, attr) {
+  if (!path.endsWith('.mdx')) return false;
+  const tag = ts.isIdentifier(node.tagName) ? node.tagName.text : null;
+  if (tag !== 'MDXLayout' && tag !== '_createMdxContent') return false;
+  if (!ts.isIdentifier(attr.expression) || attr.expression.text !== 'props') return false;
+  let cur = node.parent;
+  while (cur && !ts.isFunctionDeclaration(cur)) cur = cur.parent;
+  return Boolean(cur && cur.name?.text === 'MDXContent');
+}
+
+function isSafeStaticPropsExpr(expr) {
+  const inner = unwrapExpr(expr);
+  if (!inner) return false;
+  if (inner.kind === ts.SyntaxKind.NullKeyword
+    || inner.kind === ts.SyntaxKind.UndefinedKeyword
+    || inner.kind === ts.SyntaxKind.FalseKeyword
+    || (ts.isIdentifier(inner) && inner.text === 'undefined')) {
+    return true;
+  }
+  if (ts.isObjectLiteralExpression(inner)) {
+    return inner.properties.every((prop) => {
+      if (ts.isSpreadAssignment(prop)) return isSafeStaticPropsExpr(prop.expression);
+      if (ts.isShorthandPropertyAssignment(prop)) return prop.name.text !== 'dangerouslySetInnerHTML';
+      if (ts.isPropertyAssignment(prop)) {
+        const key = staticPropKey(prop.name);
+        return key !== null && key !== 'dangerouslySetInnerHTML';
+      }
+      return false;
+    });
+  }
+  if (ts.isConditionalExpression(inner)) {
+    return isSafeStaticPropsExpr(inner.whenTrue) && isSafeStaticPropsExpr(inner.whenFalse);
+  }
+  if (ts.isBinaryExpression(inner)) {
+    const op = inner.operatorToken.kind;
+    if (op === ts.SyntaxKind.AmpersandAmpersandToken) return isSafeStaticPropsExpr(inner.right);
+    if (op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.QuestionQuestionToken) {
+      return isSafeStaticPropsExpr(inner.left) && isSafeStaticPropsExpr(inner.right);
+    }
+  }
+  return false;
 }
 
 function astroScriptTagInfo(opening, source) {
@@ -874,6 +950,8 @@ export async function scanModule({ path, text }) {
           if (!isDirectSafeServiceWorkerAccess(node)) {
             addOpaque('service-worker-load', node);
           }
+        } else if (name === 'dangerouslySetInnerHTML') {
+          addOpaque('raw-html', node);
         }
       }
 
@@ -951,6 +1029,12 @@ export async function scanModule({ path, text }) {
         }
       }
 
+      if (ts.isPropertyAssignment(node) && staticPropKey(node.name) === 'dangerouslySetInnerHTML') {
+        addOpaque('raw-html', node);
+      } else if (ts.isShorthandPropertyAssignment(node) && node.name.text === 'dangerouslySetInnerHTML') {
+        addOpaque('raw-html', node);
+      }
+
       if (/\.(?:astro|mdx|[jt]sx)$/u.test(path) && source === rootSource) {
         if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
           if (isHtmlScriptTagName(node.tagName)) {
@@ -965,6 +1049,14 @@ export async function scanModule({ path, text }) {
             }
           } else {
             for (const attr of node.attributes.properties) {
+              if (ts.isJsxSpreadAttribute(attr)) {
+                if (!path.endsWith('.astro')
+                  && !isGeneratedMdxWrapperSpread(path, node, attr)
+                  && !isSafeStaticPropsExpr(attr.expression)) {
+                  addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
+                }
+                continue;
+              }
               if (!ts.isJsxAttribute(attr)) continue;
               const attrName = attr.name.getText(source);
               if (attrName === 'set:html' || attrName === 'dangerouslySetInnerHTML') {
