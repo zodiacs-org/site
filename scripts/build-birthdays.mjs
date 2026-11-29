@@ -317,7 +317,7 @@ if (committed && committedText === frozenText(FROZEN_GENERATED) && committedSha 
 // ---- DE440: the website's precise file ------------------------------------------
 // Loaded only now, so the frozen pass above ran on astronomy-engine alone.
 await import('../src/lib/engine/server-de440.mjs');
-const { defaultEphemeris } = await import('@zodiacs/engine');
+const { defaultEphemeris, setDefaultEphemeris } = await import('@zodiacs/engine');
 const { bodyLongitude } = await import('@zodiacs/engine/internal');
 const backend = defaultEphemeris();
 if (backend.name !== 'de440' || !backend.de440.opened) {
@@ -445,6 +445,30 @@ for (const key of new Set([...frozenIngress.keys(), ...de440Ingress.keys()])) {
     problems.push(`ingress ${key}: DE440 is ${(gapMs / 1000).toFixed(1)} s from astronomy-engine (limit ${MAX_INGRESS_GAP_MS / 1000} s)`);
   }
 }
+// Independently verify @zodiacs/engine's browser calculator backend ('astronomy-engine')
+// stays strictly within MAX_INGRESS_GAP_MS (2 minutes) of DE440 on every 1940-2030 Sun crossing.
+let browserIngressGap = 0; // ms
+setDefaultEphemeris('astronomy-engine');
+try {
+  for (const [key, deMs] of de440Ingress) {
+    const destSign = key.split(':')[1];
+    const destIdx = SIGN_SLUGS.indexOf(destSign);
+    const prevIdx = (destIdx + 11) % 12;
+    let lo = deMs - MAX_INGRESS_GAP_MS;
+    let hi = deMs + MAX_INGRESS_GAP_MS;
+    if (signIndexAt(new Date(lo)) !== prevIdx || signIndexAt(new Date(hi)) !== destIdx) {
+      problems.push(`ingress ${key}: browser engine backend crosses more than ${MAX_INGRESS_GAP_MS / 1000} s from DE440`);
+      continue;
+    }
+    for (let i = 0; i < 18; i += 1) {
+      const mid = (lo + hi) / 2;
+      if (signIndexAt(new Date(mid)) !== prevIdx) hi = mid; else lo = mid;
+    }
+    browserIngressGap = Math.max(browserIngressGap, Math.abs(hi - deMs));
+  }
+} finally {
+  setDefaultEphemeris('de440');
+}
 for (const [slug, p] of Object.entries(preciseDays)) {
   const e = days[slug];
   for (const [name, a, b] of [['lonMin', p.lonMin, e.lonMin], ['lonMax', p.lonMax, e.lonMax], ['now.lon', p.nowLon, e.now.lon]]) {
@@ -534,7 +558,7 @@ console.log(`✓ the ${printedChecks} stored longitudes print the sign, degree a
 console.log(`DE440 (engine ${engineVersion}) against astronomy-engine, which birthdays.json keeps:`);
 console.log(`  cusp minutes moved: ${moved.length} of ${splitYears} split years, on ${new Set(moved.map(({ slug }) => slug)).size} of ${de440CuspDates.length} cusp dates, none by more than ${Math.max(0, ...moved.map(({ before, after }) => Math.abs(minuteOfDay(after) - minuteOfDay(before))))} min`);
 console.log(`  whole or split day flips: ${list(flips)}`);
-console.log(`  largest gaps: ingress ${(ingressGap / 1000).toFixed(1)} s, noon Sun ${(noonGap * 3600).toFixed(2)}″`);
+console.log(`  largest gaps: ingress ${(ingressGap / 1000).toFixed(1)} s (frozen), ${(browserIngressGap / 1000).toFixed(1)} s (browser engine), noon Sun ${(noonGap * 3600).toFixed(2)}″`);
 console.log(`  printed differently: arcminutes ${list(arcminutes)}; boundary margins ${list(margins)}; decans ${list(decanMoves)}`);
 
 const preciseText = `${JSON.stringify({

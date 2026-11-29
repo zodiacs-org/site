@@ -39,8 +39,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BIRTHDAY_DE440_LOCALIZED_SLUGS, BIRTHDAY_DE440_MODIFIED_AT } from '../src/lib/birthday-degrees.ts';
+import { computeChart } from '../src/lib/engine/full.ts';
 import { BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED } from '../src/world-times/updated.ts';
 import { formatLongitude } from '../src/lib/signs.ts';
+import { withBrowserEphemeris } from '../tests/helpers/browser-ephemeris.ts';
 import { importsAstronomyEngine, referencesOf } from './lib/module-references.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -281,8 +283,19 @@ function pythonTokenReceiver(tokens, dotIdx) {
   return tokens.slice(i + 1, dotIdx);
 }
 
-function pythonTokensAreWriteMode(tokens) {
-  return Boolean(tokens && tokens.length === 1 && tokens[0].kind === 'string' && PYTHON_WRITE_MODE.test(tokens[0].value));
+function pythonTokensAreWriteMode(tokens, writeModeNames = new Set()) {
+  if (!tokens || tokens.length === 0) return false;
+  if (tokens.length === 1) {
+    const t = tokens[0];
+    return (t.kind === 'string' && PYTHON_WRITE_MODE.test(t.value))
+      || (t.kind === 'ident' && writeModeNames.has(t.value));
+  }
+  // Support simple string/constant concatenations such as 'w' + 'b' or MODE + 'b'.
+  const allModeParts = tokens.every((t) => t.kind === 'string'
+    || (t.kind === 'ident' && writeModeNames.has(t.value))
+    || (t.kind === 'other' && t.value === '+'));
+  return allModeParts && tokens.some((t) => (t.kind === 'string' && PYTHON_WRITE_MODE.test(t.value))
+    || (t.kind === 'ident' && writeModeNames.has(t.value)));
 }
 
 function pythonTokensEndInSrc(tokens, srcNames) {
@@ -400,6 +413,7 @@ function pythonWritesSiteData(text) {
   }
   const srcNames = new Set();
   const siteNames = new Set();
+  const writeModeNames = new Set();
   let grew = true;
   while (grew) {
     grew = false;
@@ -410,6 +424,10 @@ function pythonWritesSiteData(text) {
       }
       if (!siteNames.has(name) && pythonTokensReferToSiteData(rhs, siteNames, srcNames)) {
         siteNames.add(name);
+        grew = true;
+      }
+      if (!writeModeNames.has(name) && pythonTokensAreWriteMode(rhs, writeModeNames)) {
+        writeModeNames.add(name);
         grew = true;
       }
     }
@@ -430,15 +448,15 @@ function pythonWritesSiteData(text) {
           if (isOpenModule) {
             const fileTokens = keyword.get('file') ?? keyword.get('filename') ?? positional[0];
             const modeTokens = keyword.get('mode') ?? positional[1];
-            if (pythonTokensAreWriteMode(modeTokens) && pythonTokensReferToSiteData(fileTokens, siteNames, srcNames)) return true;
+            if (pythonTokensAreWriteMode(modeTokens, writeModeNames) && pythonTokensReferToSiteData(fileTokens, siteNames, srcNames)) return true;
           } else {
             const modeTokens = keyword.get('mode') ?? positional[0];
-            if (pythonTokensAreWriteMode(modeTokens) && pythonTokensReferToSiteData(receiver, siteNames, srcNames)) return true;
+            if (pythonTokensAreWriteMode(modeTokens, writeModeNames) && pythonTokensReferToSiteData(receiver, siteNames, srcNames)) return true;
           }
         } else if (openFunctions.has(t.value)) {
           const fileTokens = keyword.get('file') ?? keyword.get('filename') ?? positional[0];
           const modeTokens = keyword.get('mode') ?? positional[1];
-          if (pythonTokensAreWriteMode(modeTokens) && pythonTokensReferToSiteData(fileTokens, siteNames, srcNames)) return true;
+          if (pythonTokensAreWriteMode(modeTokens, writeModeNames) && pythonTokensReferToSiteData(fileTokens, siteNames, srcNames)) return true;
         }
       } else if (t.kind === 'punct' && t.value === '.'
         && tokens[i + 1]?.kind === 'ident' && (tokens[i + 1].value === 'write_text' || tokens[i + 1].value === 'write_bytes')
@@ -457,7 +475,9 @@ const tsPathPrefixes = Object.entries(tsconfig.compilerOptions?.paths ?? {})
   .filter(([pattern, targets]) => pattern.endsWith('/*') && Array.isArray(targets) && targets[0]?.endsWith('/*'))
   .map(([pattern, targets]) => [pattern.slice(0, -1), targets[0].slice(0, -1)]);
 
-/** A relative specifier, or one through tsconfig's paths or baseUrl, as a repository path without its extension; null for a package. */
+const RESOLVED_EXTENSIONS = ['', '.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'];
+
+/** A relative specifier, Vite root-relative path, or tsconfig paths/baseUrl path, as a repo path without extension; null for a package. */
 function resolvedFrom(path, specifier) {
   let target = null;
   for (const [aliasPrefix, targetPrefix] of tsPathPrefixes) {
@@ -469,10 +489,17 @@ function resolvedFrom(path, specifier) {
   if (!target && specifier.startsWith('.')) {
     target = resolve(root, dirname(path), specifier);
   }
+  if (!target && specifier.startsWith('/')) {
+    const candidate = resolve(root, specifier.slice(1));
+    const stripped = candidate.replace(/\.(?:[cm]?[jt]sx?)$/u, '');
+    if (RESOLVED_EXTENSIONS.some((ext) => existsSync(stripped + ext))) {
+      target = stripped;
+    }
+  }
   if (!target && !specifier.startsWith('/') && tsconfig.compilerOptions?.baseUrl) {
     const candidate = resolve(tsBaseDir, specifier);
     const stripped = candidate.replace(/\.(?:[cm]?[jt]sx?)$/u, '');
-    if (['', '.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'].some((ext) => existsSync(stripped + ext))) {
+    if (RESOLVED_EXTENSIONS.some((ext) => existsSync(stripped + ext))) {
       target = stripped;
     }
   }
@@ -568,6 +595,8 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'post.mdx', text: "---\ntitle: t\n---\nMentioning `astronomy-engine` in prose.\n\n```js\nimport 'astronomy-engine';\n```\n" })).toBe(false);
     expect(resolvedFrom('src/pages/test.ts', 'src/lib/engine/lite')).toBe('src/lib/engine/lite');
     expect(resolvedFrom('src/pages/test.ts', '~/lib/engine/lite')).toBe('src/lib/engine/lite');
+    expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite.ts')).toBe('src/lib/engine/lite');
+    expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite')).toBe('src/lib/engine/lite');
   });
 
   it('keeps the hand-written calculations it names, outside the scanned kinds', async () => {
@@ -639,6 +668,9 @@ describe('the engine coherence ledger', () => {
       ["SRC = Path('src')\nOUT = SRC / 'data' / 'example.json'\nOUT.write_text('{}')", true],
       ["SRC = Path('src')\nOUT = os.path.join(SRC, 'data', 'example.json')\nopen(OUT, 'w')", true],
       ["SRC = Path('src')\nOUT = SRC / 'data' / 'example.json'\nopen(OUT, 'r')", false],
+      ["MODE = 'w'\nPath('src/data/output.json').open(MODE)", true],
+      ["MODE = 'wb'\nopen('src/data/output.json', mode=MODE)", true],
+      ["MODE = 'r'\nPath('src/data/output.json').open(MODE)", false],
       ["open(Path('src') / 'data' / 'example.json', 'r')", false],
       ["io.open('src/data/example.json', 'w')", true],
       ["with io.open('src/data/example.json', 'w') as f:\n    f.write('{}')", true],
@@ -762,6 +794,39 @@ describe('what the ledger promises between committed files', () => {
     for (const day of Object.values(precise.days)) {
       for (const value of [day.lonMin, day.lonMax, day.nowLon]) expect(Math.round(value * 1e6) / 1e6).toBe(value);
     }
+  });
+
+  it('keeps the browser birth chart calculator within two minutes of the DE440 Sun crossing minute', async () => {
+    const sunSignAt = (utc) => {
+      const chart = computeChart({ utc, latitude: 0, longitude: 0, houseSystem: 'whole', timeKnown: true });
+      const sun = chart.bodies.find((entry) => entry.body === 'Sun');
+      return SIGNS[Math.floor(sun.lon / 30) % 12];
+    };
+    const samples = [
+      ['february-19', 2003],
+      ['may-21', 1947],
+      ['may-21', 1994],
+      ['january-20', 2026],
+      ['june-21', 2026],
+      ['march-20', 1940],
+      ['december-21', 2030],
+    ];
+    await withBrowserEphemeris(() => {
+      for (const [slug, year] of samples) {
+        const cusp = precise.days[slug].cusp;
+        const hhmm = cusp.years[String(year)];
+        expect(hhmm, `${slug} ${year}`).toMatch(/^\d{2}:\d{2}$/u);
+        const month = MONTHS.indexOf(slug.slice(0, slug.lastIndexOf('-')));
+        const day = Number(slug.slice(slug.lastIndexOf('-') + 1));
+        const [hour, minute] = hhmm.split(':').map(Number);
+        const minuteStart = Date.UTC(year, month, day, hour, minute, 0, 0);
+        const minuteEnd = minuteStart + 59_999;
+        // Two minutes before the displayed crossing minute must still be sign a;
+        // two minutes after the displayed crossing minute must already be sign b.
+        expect(sunSignAt(new Date(minuteStart - 120_000)), `${slug} ${year} -2m`).toBe(cusp.a);
+        expect(sunSignAt(new Date(minuteEnd + 120_000)), `${slug} ${year} +2m`).toBe(cusp.b);
+      }
+    });
   });
 
   it('dates the English birthday pages through updated.ts and the 37 changed localized pages through birthday-degrees.ts', () => {
