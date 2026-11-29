@@ -36,10 +36,12 @@ approved-lanes wording in both repositories.
 
 - Agents may merge under Dias's standing permission, and only under the
   strict rule, every time: every required check is green, re-read just
-  before merging; an independent Codex review, from a session that did not
-  write the change, returns READY on the exact head commit; no review
-  thread is unresolved; and the merge is pinned to that commit with
-  `--match-head-commit <sha>`.
+  before merging; an independent review, from a session that did not write
+  the change, returns READY on the exact head commit; no review thread is
+  unresolved; and the merge is pinned to that commit with
+  `--match-head-commit <sha>`. Since 29 November 2026 that review comes from
+  Dias's master Claude account, not from Codex: the PR Review workflow's
+  verdict on that commit, or a separate Claude session on that account.
 - Anything that needs Dias's yes waits for his yes, even when the strict
   rule is met: database migrations; birth data or privacy; payments; env
   vars and feature flags; production switch-ons; publishing (npm or any
@@ -59,7 +61,19 @@ live site is checked after the merge and reverted if it is broken. Each
 merge is logged in the pinned Merge log issue (#879); that log entry is
 internal record-keeping, not a public post. Scheduled publishing workflows
 that open and merge their own pull requests are the owner's automation, not
-an agent merge; agents never merge or re-run them by hand.
+an agent merge.
+
+Routine publishing has one owner, set by Dias on 29 November 2026: his master
+Claude account. GitHub starts the Daily Sky schedule hours late, so a
+scheduled task on that account starts the day's run and checks the public
+result; another writes the monthly horoscopes. No other session, account or
+agent starts or re-runs a publishing workflow or its checks, or merges or
+closes a `publish/` pull request, and nobody does so to turn their own pull
+request green: a late edition is reported to Dias, not rescued by hand. No
+agent approves the held checks of a publication pull request; that approval
+is Dias's. While a pre-staged edition is waiting (an open
+`publish/daily-sky-` pull request before 00:00 UTC), nothing else merges to
+`main` until it has landed.
 
 ### Product rules
 
