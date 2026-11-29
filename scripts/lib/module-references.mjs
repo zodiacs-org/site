@@ -227,12 +227,17 @@ function collectPackageRootTargets(pkg) {
   for (const field of [pkg?.main, pkg?.module, typeof pkg?.browser === 'string' ? pkg.browser : null]) {
     if (typeof field === 'string' && field.trim()) targets.push(field);
   }
+  if (pkg?.browser && typeof pkg.browser === 'object' && !Array.isArray(pkg.browser)) {
+    for (const val of Object.values(pkg.browser)) {
+      if (typeof val === 'string' && val.trim() && !val.startsWith('node:') && !OPAQUE_URL_SCHEME.test(val)) {
+        targets.push(val);
+      }
+    }
+  }
   return [...new Set(targets)];
 }
 
-function tryResolveRepoFile(base, repoRoot = REPO_ROOT, scanOpts = null, visited = new Set()) {
-  if (visited.has(base)) return null;
-  visited.add(base);
+function tryResolveDirectFile(base, repoRoot = REPO_ROOT) {
   for (const ext of SCANNED_FILE_EXTS) {
     const abs = base + ext;
     if (statSync(abs, { throwIfNoEntry: false })?.isFile()) {
@@ -247,6 +252,66 @@ function tryResolveRepoFile(base, repoRoot = REPO_ROOT, scanOpts = null, visited
         return { abs, rel: relative(repoRoot, abs).replace(/\\/gu, '/') };
       }
     }
+  }
+  return null;
+}
+
+function findEnclosingPackageJson(startDir, repoRoot) {
+  const rootAbs = resolve(repoRoot);
+  let dir = resolve(startDir);
+  while (true) {
+    const pkgPath = resolve(dir, 'package.json');
+    if (statSync(pkgPath, { throwIfNoEntry: false })?.isFile()) {
+      try {
+        return { dir, pkg: JSON.parse(readFileSync(pkgPath, 'utf8')) };
+      } catch {
+        return null;
+      }
+    }
+    if (dir === rootAbs) return null;
+    const parent = dirname(dir);
+    if (parent === dir || !parent.startsWith(rootAbs)) return null;
+    dir = parent;
+  }
+}
+
+function resolveBrowserRemapTarget(dir, targetVal, repoRoot, scanOpts, visited) {
+  if (typeof targetVal !== 'string' || !targetVal.trim()) return null;
+  if (targetVal.startsWith('node:') || OPAQUE_URL_SCHEME.test(targetVal)) return null;
+  const hit = tryResolveRepoFile(resolve(dir, targetVal), repoRoot, scanOpts, visited);
+  if (hit) return hit;
+  if (!targetVal.startsWith('.') && !targetVal.startsWith('/')) {
+    const relDir = relative(repoRoot, dir).replace(/\\/gu, '/');
+    return {
+      abs: resolve(dir, 'package.json#browser'),
+      rel: relDir ? `${relDir}/package.json#browser` : 'package.json#browser',
+    };
+  }
+  return null;
+}
+
+function findBrowserRemapForHit(hit, repoRoot, scanOpts, visited) {
+  const effectiveOpts = scanOpts ?? { repoRoot };
+  if (!isScannedRepoSource(hit.abs, effectiveOpts)) return null;
+  const enclosing = findEnclosingPackageJson(dirname(hit.abs), repoRoot);
+  const browser = enclosing?.pkg?.browser;
+  if (!browser || typeof browser !== 'object' || Array.isArray(browser)) return null;
+  for (const [fromKey, toVal] of Object.entries(browser)) {
+    if (!fromKey.startsWith('.') || typeof toVal !== 'string') continue;
+    const matched = tryResolveDirectFile(resolve(enclosing.dir, fromKey), repoRoot);
+    if (!matched || matched.abs !== hit.abs) continue;
+    const remapped = resolveBrowserRemapTarget(enclosing.dir, toVal, repoRoot, scanOpts, visited);
+    if (remapped && !isScannedRepoSource(remapped.abs, effectiveOpts)) return remapped;
+  }
+  return null;
+}
+
+function tryResolveRepoFile(base, repoRoot = REPO_ROOT, scanOpts = null, visited = new Set()) {
+  if (visited.has(base)) return null;
+  visited.add(base);
+  const direct = tryResolveDirectFile(base, repoRoot);
+  if (direct) {
+    return findBrowserRemapForHit(direct, repoRoot, scanOpts, visited) ?? direct;
   }
   if (statSync(base, { throwIfNoEntry: false })?.isDirectory()) {
     const pkgPath = resolve(base, 'package.json');
@@ -267,7 +332,8 @@ function tryResolveRepoFile(base, repoRoot = REPO_ROOT, scanOpts = null, visited
     for (const ext of SCANNED_INDEX_EXTS) {
       const abs = base + ext;
       if (statSync(abs, { throwIfNoEntry: false })?.isFile()) {
-        return { abs, rel: relative(repoRoot, abs).replace(/\\/gu, '/') };
+        const hit = { abs, rel: relative(repoRoot, abs).replace(/\\/gu, '/') };
+        return findBrowserRemapForHit(hit, repoRoot, scanOpts, visited) ?? hit;
       }
     }
   }
@@ -284,6 +350,12 @@ export function resolveRepoModule(fromPath, specifier, repoRoot = REPO_ROOT, sca
     return tryResolveRepoFile(resolve(repoRoot, dirname(fromPath), clean), repoRoot, scanOpts);
   }
   if (clean.startsWith('node:') || OPAQUE_URL_SCHEME.test(clean)) return null;
+  const enclosing = findEnclosingPackageJson(dirname(resolve(repoRoot, fromPath)), repoRoot);
+  const browser = enclosing?.pkg?.browser;
+  if (browser && typeof browser === 'object' && !Array.isArray(browser) && Object.hasOwn(browser, clean)) {
+    const remapped = resolveBrowserRemapTarget(enclosing.dir, browser[clean], repoRoot, scanOpts, new Set());
+    if (remapped) return remapped;
+  }
   const baseDir = repoRoot === REPO_ROOT ? TS_BASE_DIR : (TS_BASE_URL ? resolve(repoRoot, TS_BASE_URL) : null);
   const pathsBase = baseDir ?? repoRoot;
   for (const [pattern, targets] of TS_PATHS) {
@@ -675,6 +747,7 @@ function astroScriptTagInfo(opening, source) {
   let scriptType = null;
   let hasDynamicType = false;
   let hasSetDirective = false;
+  let hasRawHtml = false;
   let hasSpread = false;
   let hasDynamicSrc = false;
   let literalSrc = null;
@@ -699,7 +772,10 @@ function astroScriptTagInfo(opening, source) {
       } else {
         hasDynamicSrc = true;
       }
-    } else if (attrName === 'set:html' || attrName === 'set:text' || attrName === 'dangerouslySetInnerHTML') {
+    } else if (attrName === 'set:html' || attrName === 'dangerouslySetInnerHTML') {
+      hasSetDirective = true;
+      hasRawHtml = true;
+    } else if (attrName === 'set:text') {
       hasSetDirective = true;
     } else if (lowerAttrName === 'type' && attr.initializer) {
       if (ts.isStringLiteral(attr.initializer)) {
@@ -724,6 +800,7 @@ function astroScriptTagInfo(opening, source) {
     scriptType,
     hasDynamicType,
     hasSetDirective,
+    hasRawHtml,
     hasSpread,
     hasDynamicSrc,
     literalSrc,
@@ -1139,6 +1216,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             if (info.hasDynamicSrc) addOpaque('dynamic-script-src', node);
             if (info.isImportMap && ts.isJsxSelfClosingElement(node)) addOpaque('importmap-script', node);
             if (info.hasSetDirective && !info.isInertData) addOpaque('dynamic-inline-script', node);
+            else if (info.hasRawHtml) addOpaque('raw-html', node);
             else if (info.hasSpread) addOpaque('dynamic-script-attrs', node);
             else if (info.hasDynamicType) addOpaque('dynamic-script-type', node);
             if (info.literalSrc !== null && !info.isInertData) {

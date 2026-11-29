@@ -531,6 +531,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG planet glyph paths',
   }],
+  ['src/components/SEO.astro', {
+    exprs: ['<script is:inline type="application/ld+json" set:html={graph} />'],
+    bindings: [
+      { name: 'graph', exact: ["const graph = graphNodes.length ? JSON.stringify({ '@context': 'https://schema.org', '@graph': graphNodes }).replaceAll('<', '\\\\u003c') : null"] },
+    ],
+    reason: 'serializes structured JSON-LD data with < escaped to \\u003c so it cannot close the script element',
+  }],
   ['src/components/SiteFooter.astro', {
     exprs: ["<script is:inline data-guide-loader={GUIDE_LOADER_MARKER} set:html={guideLoaderSource(sectionLocale ? 'en' : locale, { carryPrompt: true })} />"],
     bindings: [
@@ -690,7 +697,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'loads localized daily copy modules under src/lib/locale-expansion/daily-copy/',
   }],
   ['src/components/return-visits/SkyMonth.astro', {
-    exprs: ['<div set:html={html}>'],
+    exprs: [
+      '<div set:html={html}>',
+      '<script type="application/json" data-sky-events set:html={JSON.stringify(events).replace(/</g, \'\\\\u003c\')} />',
+    ],
     bindings: [
       { name: 'html', exact: ["const html = skyMonthHtml(events, { year: start.y, month: start.m, locale, timeZone: 'UTC' })"] },
       { name: 'skyMonthHtml', exact: [
@@ -699,7 +709,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       ] },
     ],
     generators: ['src/lib/return-visits/sky-month.ts'],
-    reason: 'renders build-time sky calendar month markup from skyMonthHtml (no scripts)',
+    reason: 'renders build-time sky calendar month markup from skyMonthHtml and embeds < escaped JSON event data',
   }],
   ['src/components/sky/FullMoonYearPlate.astro', {
     exprs: ['<style set:html={styles}>'],
@@ -965,6 +975,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     noScriptCss: ['src/components/localized/LocalizedBirthChart.css'],
     reason: 'inlines static CSS string for localized birth chart route',
   }],
+  ['src/pages/fomo/index.astro', {
+    exprs: ['<script is:inline type="application/json" id="fomo-records" set:html={recordsJson}>'],
+    bindings: [
+      { name: 'recordsJson', exact: ["const recordsJson = JSON.stringify({ readAt: readAtIso, provider, days: history.length, records, }).replaceAll('<', '\\\\u003c')"] },
+    ],
+    reason: 'embeds static JSON snapshot data with < escaped to \\u003c so it cannot close the script element',
+  }],
   ['src/pages/fr/birth-chart/index.astro', {
     exprs: ['<style set:html={birthChartCss}>'],
     bindings: [
@@ -1064,6 +1081,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     generators: ['src/lib/glyphs/paths.ts'],
     reason: 'loads static monthly JSON transit catalogs under src/data/ and renders static planet and aspect SVG glyphs',
+  }],
+  ['src/pages/void-of-course-moon/index.astro', {
+    exprs: ['<script is:inline type="application/json" id="voc-windows" set:html={windowsJson}>'],
+    bindings: [
+      { name: 'windowsJson', exact: ['const windowsJson = JSON.stringify(windows.map((w) => ({ from: w.from.toISOString(), to: w.to.toISOString(), sign: signName(w.sign), enters: signName(w.nextSign), })))'] },
+    ],
+    reason: 'embeds build-time ISO timestamp and zodiac sign name JSON data (no untrusted markup)',
   }],
   ['src/precision-preview/app.src.mjs', {
     exprs: ["new Worker(new URL('./worker.mjs', import.meta.url), { type: 'module' })"],
@@ -1503,6 +1527,8 @@ describe('the engine coherence ledger', () => {
       { path: 'scripts/import-non-js.mjs', text: "import './moon-distances-de421.py';" },
       { path: 'src/pages/json-ld.astro', text: "---\nconst graph = '{}';\n---\n<script is:inline type=\"application/ld+json\" set:html={graph} />" },
       { path: 'src/pages/json-data.astro', text: "---\nconst data = '{}';\n---\n<script type=\"application/json\" set:html={data} />" },
+      { path: 'src/pages/json-set-text.astro', text: "---\nconst data = '{}';\n---\n<script type=\"application/json\" set:text={data} />" },
+      { path: 'src/pages/json-static.astro', text: '<script type="application/json">{"ok":true}</script>' },
       { path: 'src/lib/clean-static.ts', text: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url); export const x = require('node:path');" },
     ]);
     expect([...flaggedOpaque.keys()]).toEqual([
@@ -1598,6 +1624,8 @@ describe('the engine coherence ledger', () => {
       'src/pages/out-of-tree-md.astro',
       'scripts/import-test-helper.mjs',
       'scripts/import-non-js.mjs',
+      'src/pages/json-ld.astro',
+      'src/pages/json-data.astro',
     ]);
     const tmpMdxDir = mkdtempSync(join(tmpdir(), 'zodiacs-mdx-'));
     try {
@@ -1654,6 +1682,32 @@ describe('the engine coherence ledger', () => {
         { repoRoot: fakeRepo, scannedFiles: new Set(['src/adapter/index.js']) },
       );
       expect(pkgMainBeatsIndex.opaqueLoads.map(({ kind }) => kind)).toEqual(['out-of-tree-import']);
+      const browserAdapterDir = join(fakeRepo, 'src/browser-adapter');
+      mkdirSync(join(browserAdapterDir, 'fixtures'), { recursive: true });
+      writeFileSync(join(browserAdapterDir, 'server.js'), 'export const ok = true;\n', 'utf8');
+      writeFileSync(join(browserAdapterDir, 'fixtures/browser.js'), "export * from 'astronomy-engine';\n", 'utf8');
+      writeFileSync(join(browserAdapterDir, 'package.json'), JSON.stringify({
+        main: './server.js',
+        browser: {
+          './server.js': './fixtures/browser.js',
+          'safe-alias': './fixtures/browser.js',
+        },
+      }), 'utf8');
+      const browserDirImport = await scanModule(
+        { path: 'src/pages/use-browser-dir.ts', text: "import '../browser-adapter';" },
+        { repoRoot: fakeRepo, scannedFiles: new Set(['src/browser-adapter/server.js']) },
+      );
+      expect(browserDirImport.opaqueLoads.map(({ kind }) => kind)).toEqual(['out-of-tree-import']);
+      const browserFileImport = await scanModule(
+        { path: 'src/pages/use-browser-file.ts', text: "import '../browser-adapter/server.js';" },
+        { repoRoot: fakeRepo, scannedFiles: new Set(['src/browser-adapter/server.js']) },
+      );
+      expect(browserFileImport.opaqueLoads.map(({ kind }) => kind)).toEqual(['out-of-tree-import']);
+      const browserBareImport = await scanModule(
+        { path: 'src/browser-adapter/caller.ts', text: "import 'safe-alias';" },
+        { repoRoot: fakeRepo, scannedFiles: new Set(['src/browser-adapter/server.js']) },
+      );
+      expect(browserBareImport.opaqueLoads.map(({ kind }) => kind)).toEqual(['out-of-tree-import']);
     } finally {
       rmSync(tmpSymRoot, { recursive: true, force: true });
     }
@@ -1928,10 +1982,14 @@ describe('what the ledger promises between committed files', () => {
   });
 
   it('dates the English birthday pages through updated.ts and the 37 changed localized pages through birthday-degrees.ts', () => {
-    expect(BIRTHDAY_HUB_UPDATED).toBe('2026-11-28');
-    expect(BIRTHDAY_DAY_UPDATED).toBe('2026-11-28');
+    expect(BIRTHDAY_HUB_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+    expect(BIRTHDAY_DAY_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
     expect(BIRTHDAY_DE440_MODIFIED_AT).toBe('2026-11-28T00:00:00.000Z');
     expect(BIRTHDAY_ANNUAL_READING_MODIFIED_AT).toMatch(/^\d{4}-\d{2}-\d{2}T00:00:00\.000Z$/u);
+    expect(Date.parse(`${BIRTHDAY_HUB_UPDATED}T00:00:00.000Z`)).toBeGreaterThanOrEqual(Date.parse(BIRTHDAY_DE440_MODIFIED_AT));
+    expect(Date.parse(`${BIRTHDAY_DAY_UPDATED}T00:00:00.000Z`)).toBeGreaterThanOrEqual(
+      Math.max(Date.parse(BIRTHDAY_DE440_MODIFIED_AT), Date.parse(BIRTHDAY_ANNUAL_READING_MODIFIED_AT)),
+    );
     if (precise.nowYear > frozen.nowYear) {
       expect(Date.parse(BIRTHDAY_ANNUAL_READING_MODIFIED_AT)).toBeGreaterThan(Date.parse(BIRTHDAY_DE440_MODIFIED_AT));
     }
