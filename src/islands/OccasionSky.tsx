@@ -115,18 +115,40 @@ export default function OccasionSky() {
   useEffect(() => {
     // The address bar keeps only what the card's own link keeps: never the names or the place's name, and nothing
     // after the # for a birthday or for an occasion the picker no longer offers (whose link makes no card).
-    const linked = readOccasionLink(window.location);
-    if (linked.replaceWith !== null) history.replaceState(history.state, '', linked.replaceWith);
-    if (linked.hidden) {
-      setNotice(HIDDEN_OCCASION_NOTICE);
-      return;
+    // Runs on mount and on same-page hash changes so legacy links cannot linger in the address bar.
+    function applyLink() {
+      const linked = readOccasionLink(window.location);
+      if (linked.replaceWith !== null) history.replaceState(history.state, '', linked.replaceWith);
+      if (linked.hidden) {
+        setCard(null);
+        setShown(null);
+        setError('');
+        setNotice(HIDDEN_OCCASION_NOTICE);
+        return;
+      }
+      if (!linked.card) return;
+      // Refuse under-13 birthday links before filling the form so birth details cannot be reused under another occasion.
+      const refusal = occasionCardRefusal(linked.card);
+      if (refusal) {
+        setCard(null);
+        setShown(null);
+        setNotice('');
+        setDate('');
+        setTime('');
+        setCity(null);
+        setError(birthDateRefusalText(refusal));
+        return;
+      }
+      setNotice('');
+      setOccasion(linked.card.occasion);
+      setDate(linked.card.date);
+      setTime(linked.card.time);
+      setCity(linked.card.city);
+      void compute({ ...linked.card, names: '' });
     }
-    if (!linked.card) return;
-    setOccasion(linked.card.occasion);
-    setDate(linked.card.date);
-    setTime(linked.card.time);
-    setCity(linked.card.city);
-    void compute({ ...linked.card, names: '' });
+    applyLink();
+    window.addEventListener('hashchange', applyLink);
+    return () => window.removeEventListener('hashchange', applyLink);
   }, []);
 
   function submit(event: Event) {

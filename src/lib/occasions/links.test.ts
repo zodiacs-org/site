@@ -144,6 +144,25 @@ describe('the baby shower link and due date', () => {
     expect(readDueLink(where(''))).toEqual({ due: null, replaceWith: null });
   });
 
+  it('drops malformed date, time or time zone fields before rewriting the address', () => {
+    const occasionWhere = (hash: string) => ({ pathname: '/occasions/', search: '?ref=assistant', hash });
+    expect(readOccasionLink(occasionWhere('#o=wedding&d=Alex+born+2020-05-01'))).toEqual({
+      card: null,
+      hidden: false,
+      replaceWith: '/occasions/?ref=assistant',
+    });
+    const badTzAndTime = readOccasionLink(occasionWhere('#o=wedding&d=2027-06-15&t=Alex&tz=Not/A_Zone&lat=43.77&lon=11.26'));
+    expect(badTzAndTime).toEqual({
+      card: { occasion: 'wedding', date: '2027-06-15', time: '', city: null },
+      hidden: false,
+      replaceWith: '/occasions/?ref=assistant#o=wedding&d=2027-06-15',
+    });
+    expect(readDueLink(where('#due=not-a-date&n=Qwertina'))).toEqual({
+      due: null,
+      replaceWith: '/occasions/baby-shower/?ref=assistant',
+    });
+  });
+
   it('refuses a due date that has come less than 13 years ago', () => {
     expect(dueDateRefusal('2027-03-01', NOW)).toBeNull();
     expect(dueDateRefusal('2026-03-01', NOW)).toBe('under_13');
@@ -166,9 +185,12 @@ describe('the occasion islands', () => {
 
   it('OccasionSky empties the address bar before it makes a card, and refuses before the engine loads', () => {
     const source = island('OccasionSky');
-    const effect = source.slice(source.indexOf('useEffect(() => {'));
+    const effect = source.slice(source.indexOf('useEffect(() => {'), source.indexOf('function submit('));
     expect(effect.indexOf('history.replaceState(history.state, \'\', linked.replaceWith)')).toBeGreaterThan(0);
     expect(effect.indexOf('history.replaceState(')).toBeLessThan(effect.indexOf('void compute('));
+    expect(effect).toContain("window.addEventListener('hashchange', applyLink)");
+    expect(effect.indexOf('occasionCardRefusal(linked.card)')).toBeGreaterThan(0);
+    expect(effect.indexOf('occasionCardRefusal(linked.card)')).toBeLessThan(effect.indexOf('setOccasion(linked.card.occasion)'));
     const compute = source.slice(source.indexOf('async function compute('));
     expect(compute.indexOf('occasionCardRefusal(next)')).toBeGreaterThan(0);
     expect(compute.indexOf('occasionCardRefusal(next)')).toBeLessThan(compute.indexOf('await loadCard()'));
@@ -180,9 +202,12 @@ describe('the occasion islands', () => {
     const source = island('BabyShowerSky');
     expect(source).toMatch(/import \{[^}]*\bdueDateRefusal\b[^}]*\breadDueLink\b[^}]*\} from '\.\.\/lib\/occasions\/links'/u);
     expect(source).not.toMatch(/params\.get\('n'\)|URLSearchParams/u);
-    const effect = source.slice(source.indexOf('useEffect(() => {'));
+    const effect = source.slice(source.indexOf('useEffect(() => {'), source.indexOf('const total ='));
     expect(effect.indexOf('history.replaceState(')).toBeGreaterThan(0);
     expect(effect.indexOf('history.replaceState(')).toBeLessThan(effect.indexOf('void compute('));
+    expect(effect).toContain("window.addEventListener('hashchange', applyLink)");
+    expect(effect.indexOf('dueDateRefusal(linked.due)')).toBeGreaterThan(0);
+    expect(effect.indexOf('dueDateRefusal(linked.due)')).toBeLessThan(effect.indexOf('setDue(linked.due)'));
     const compute = source.slice(source.indexOf('async function compute('));
     expect(compute.indexOf('dueDateRefusal(date)')).toBeGreaterThan(0);
     expect(compute.indexOf('dueDateRefusal(date)')).toBeLessThan(compute.indexOf('await loadWindow()'));

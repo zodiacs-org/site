@@ -66,12 +66,24 @@ export default function BabyShowerSky() {
   }
 
   useEffect(() => {
-    // The due date and names do not stay in the address bar: the link is scrubbed before it is read.
-    const linked = readDueLink(window.location);
-    if (linked.replaceWith !== null) history.replaceState(history.state, '', linked.replaceWith);
-    if (!linked.due) return;
-    setDue(linked.due);
-    void compute(linked.due);
+    // The due date and names do not stay in the address bar: the link is scrubbed on load and on hash changes.
+    function applyLink() {
+      const linked = readDueLink(window.location);
+      if (linked.replaceWith !== null) history.replaceState(history.state, '', linked.replaceWith);
+      if (!linked.due) return;
+      const refusal = dueDateRefusal(linked.due);
+      if (refusal) {
+        setWindow(null);
+        setDue('');
+        setError(birthDateRefusalText(refusal));
+        return;
+      }
+      setDue(linked.due);
+      void compute(linked.due);
+    }
+    applyLink();
+    window.addEventListener('hashchange', applyLink);
+    return () => window.removeEventListener('hashchange', applyLink);
   }, []);
 
   const total = window_ ? spanDays(window_.from, window_.to) : 1;

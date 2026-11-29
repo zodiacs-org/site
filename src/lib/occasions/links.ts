@@ -31,6 +31,7 @@
 import { birthDateRefusal, latestToday, type BirthDateRefusal } from '../birth-date-policy';
 import { coordinateText } from '../geo/place-label';
 import type { City } from '../geo/search';
+import { validOccasionDate } from './card';
 import type { OccasionKind } from './kinds';
 import { PICKER_OCCASION_KINDS, isHiddenOccasion } from './picker';
 import { BIRTH_OCCASIONS, savedOccasionPath } from './saved-path';
@@ -93,9 +94,26 @@ export function occasionCardHref(shown: {
   );
 }
 
+/** A valid HH:MM clock time from a link, or empty string when missing or malformed. */
+function linkTime(value: string | null): string {
+  return value !== null && /^([01]\d|2[0-3]):[0-5]\d$/u.test(value) ? value : '';
+}
+
+/** A valid IANA time zone from a link, or null when missing or unknown to Intl. */
+function linkTimeZone(value: string | null): string | null {
+  if (!value || !/^[A-Za-z0-9_+\-/]+$/u.test(value)) return null;
+  try {
+    new Intl.DateTimeFormat('en-CA', { timeZone: value });
+    return value;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The card an occasion page's address asks for, and the address to show instead. A place from a link has no name,
- * so it is labelled with its coordinates ("43.77° N, 11.26° E").
+ * so it is labelled with its coordinates ("43.77° N, 11.26° E"). Invalid date, time or time zone fields are dropped
+ * before writing any replacement fragment so arbitrary text or birth details are never carried forward.
  */
 export function readOccasionLink(where: PageAddress): OccasionLinkRead {
   const params = fragmentParams(where.hash);
@@ -103,16 +121,17 @@ export function readOccasionLink(where: PageAddress): OccasionLinkRead {
   if (!OCCASION_LINK_KEYS.some((key) => params.has(key))) return { card: null, hidden: false, replaceWith: null };
   if (isHiddenOccasion(params.get('o'))) return { card: null, hidden: true, replaceWith: page };
   const date = params.get('d');
-  if (!date) return { card: null, hidden: false, replaceWith: page };
+  if (!date || !validOccasionDate(date)) return { card: null, hidden: false, replaceWith: page };
   const requested = params.get('o') ?? '';
   const occasion = (PICKER_OCCASION_KINDS as readonly string[]).includes(requested) ? requested as OccasionKind : 'wedding';
-  const tz = params.get('tz');
+  const tz = linkTimeZone(params.get('tz'));
   const lat = linkCoordinate(params.get('lat'), 90);
   const lon = linkCoordinate(params.get('lon'), 180);
   const city: City | null = tz && lat !== null && lon !== null
     ? { name: coordinateText(lat, lon), admin1: '', country: '', lat, lon, tz, pop: 0 }
     : null;
-  const card: LinkedOccasion = { occasion, date, time: params.get('t') ?? '', city };
+  const time = city ? linkTime(params.get('t')) : '';
+  const card: LinkedOccasion = { occasion, date, time, city };
   const href = occasionCardHref(card);
   const fragment = href === null ? '' : href.slice(href.indexOf('#'));
   return { card, hidden: false, replaceWith: where.hash === fragment ? null : `${page}${fragment}` };
@@ -157,7 +176,9 @@ export function occasionCardRefusal(
 export function readDueLink(where: PageAddress): { due: string | null; replaceWith: string | null } {
   const params = fragmentParams(where.hash);
   if (!DUE_LINK_KEYS.some((key) => params.has(key))) return { due: null, replaceWith: null };
-  return { due: params.get('due') || null, replaceWith: `${where.pathname}${where.search}` };
+  const raw = params.get('due');
+  const due = raw && validOccasionDate(raw) ? raw : null;
+  return { due, replaceWith: `${where.pathname}${where.search}` };
 }
 
 /** Why a baby shower card is refused, or null: a due date that has come anywhere and is less than 13 years ago. */
