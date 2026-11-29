@@ -4,11 +4,33 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import { ENGINE_VERSION } from '@zodiacs/engine';
 import { expect, it } from 'vitest';
 import transition from '../../docs/platform/evidence/site-engine-1-1-0/connector-transition.json';
-import publishedReplies from '../../src/ai-tools/accounts/flag-off.fixture.json';
-import { textWithoutContinuousUtc } from '../../src/ai-tools/published-tools';
+import releasedReplies from '../../src/ai-tools/accounts/flag-off.fixture.json';
+import { de440ServerInfo, describeDe440Tools } from '../../src/ai-tools/de440-contract';
 import { LOCAL_DAY_MESSAGES } from '../../src/lib/compute-api/validate';
+import { expectedCapabilityReply } from '../helpers/de440-capabilities';
 
-it('keeps the published connector reply while a separate route advertises and returns DE440', async () => {
+/** A released event-stream reply with its one message rewritten. */
+function rewritten(text: string, change: (message: any) => void) {
+  return text.replace(/^data: (.+)$/mu, (_line, body: string) => {
+    const message = JSON.parse(body);
+    change(message);
+    return `data: ${JSON.stringify(message)}`;
+  });
+}
+
+/**
+ * What /mcp answers with the released switches: the released bytes, apart from what DE440 changes. tools/list
+ * advertises the compute API's calculation schema and says sign change times use DE440, and get_capabilities names
+ * the engine release and its conventions, as /mcp/de440 has since it opened (src/ai-tools/de440-contract.ts).
+ */
+const PUBLISHED_REPLIES: Record<string, (text: string) => string> = {
+  initialize: text => text,
+  toolsList: text => rewritten(text, message => describeDe440Tools(message.result)),
+  resourcesList: text => text,
+  capabilities: expectedCapabilityReply,
+};
+
+it('answers on JPL DE440 at /mcp and /mcp/de440 alike, and only /mcp/de440 names its route and engine', async () => {
   const routes = await import('../../api/_ai/handler');
   expect(routes.publishedConnector).toBeTypeOf('function');
   expect(routes.de440Connector).toBeTypeOf('function');
@@ -30,12 +52,18 @@ it('keeps the published connector reply while a separate route advertises and re
       ['capabilities', 'tools/call', { name: 'get_capabilities', arguments: {} }],
     ] as const;
     for (const [fixture, method, params] of originalRequests) {
-      const response = await fetch(`${base}/mcp`, { method: 'POST', headers: {
-        'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': '2025-06-18',
-      }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
-      expect(response.status).toBe(publishedReplies.released[fixture].status);
-      // The frozen /mcp server predates the continuous UTC time schema (Dias, 2026-11-23), which /mcp/de440 carries.
-      expect(await response.text()).toBe(textWithoutContinuousUtc(publishedReplies.released[fixture].text));
+      const [atPublished, atDe440] = await Promise.all(['/mcp', '/mcp/de440'].map(async path => {
+        const response = await fetch(`${base}${path}`, { method: 'POST', headers: {
+          'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': '2025-06-18',
+        }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+        expect(response.status, `${path} ${method}`).toBe(releasedReplies.released[fixture].status);
+        return response.text();
+      }));
+      expect(atPublished, fixture).toBe(PUBLISHED_REPLIES[fixture](releasedReplies.released[fixture].text));
+      // /mcp/de440 gives the same bytes, apart from its name for itself in initialize.
+      expect(atDe440, fixture).toBe(fixture === 'initialize'
+        ? rewritten(atPublished, message => { message.result.serverInfo = de440ServerInfo(); })
+        : atPublished);
     }
     for (const [path, expected] of Object.entries(transition.routes)) {
       const client = new Client({ name: 'transition-test', version: '1' });
