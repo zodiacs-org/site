@@ -55,12 +55,15 @@ const OPAQUE_URL_SCHEME = /^(?:data|https?|blob|file):/iu;
 const SPECIAL_RECEIVERS = new Set(['module', 'globalThis', 'global', 'process', 'window', 'self', 'navigator']);
 const WORKER_CTORS = new Set(['Worker', 'SharedWorker']);
 const DOM_CREATE_METHODS = new Set(['createElement', 'createElementNS']);
+const DOM_HTML_WRITE_METHODS = new Set(['writeln', 'createContextualFragment', 'setHTMLUnsafe', 'parseHTMLUnsafe']);
+const DOCUMENT_PROPS = new Set(['document', 'contentDocument', 'ownerDocument']);
 const SAFE_SW_PROPS = new Set(['getRegistration', 'getRegistrations', 'controller', 'ready', 'addEventListener', 'removeEventListener']);
 const SENSITIVE_PROPS = new Set([
   'require', 'getBuiltinModule', 'eval', 'Function',
   'Worker', 'SharedWorker', 'importScripts',
   'createElement', 'createElementNS', 'serviceWorker',
   'dangerouslySetInnerHTML', 'srcdoc', 'srcDoc',
+  ...DOM_HTML_WRITE_METHODS,
 ]);
 const SPECIAL_BRACKET_KEYS = new Set([
   'require', 'getBuiltinModule', 'createRequire', 'glob', 'eval', 'Function',
@@ -477,12 +480,22 @@ function isDirectSafeServiceWorkerAccess(propNode) {
   return false;
 }
 
+function isDocumentReceiver(expr) {
+  const inner = expr ? unwrapExpr(expr) : null;
+  if (!inner) return false;
+  if (ts.isIdentifier(inner) && inner.text === 'document') return true;
+  const prop = propAccessInfo(inner);
+  if (!prop) return false;
+  if (DOCUMENT_PROPS.has(prop.name)) return true;
+  return prop.name === 'prototype' && isIdentifierNamed(prop.receiver, new Set(['Document', 'HTMLDocument']));
+}
+
 function sensitivePropKind(key) {
   if (key === 'eval' || key === 'Function') return 'code-eval';
   if (WORKER_CTORS.has(key) || key === 'importScripts') return 'worker-load';
   if (DOM_CREATE_METHODS.has(key)) return 'dom-script-load';
   if (key === 'serviceWorker') return 'service-worker-load';
-  if (key === 'dangerouslySetInnerHTML' || key === 'srcdoc' || key === 'srcDoc') return 'raw-html';
+  if (key === 'dangerouslySetInnerHTML' || key === 'srcdoc' || key === 'srcDoc' || DOM_HTML_WRITE_METHODS.has(key)) return 'raw-html';
   return 'indirect-loader';
 }
 
@@ -777,7 +790,7 @@ function astroScriptTagInfo(opening, source) {
   let hasRawHtml = false;
   let hasSpread = false;
   let hasDynamicSrc = false;
-  let literalSrc = null;
+  const literalSrcs = [];
   let attrCount = 0;
   for (const attr of opening.attributes.properties) {
     attrCount += 1;
@@ -789,12 +802,17 @@ function astroScriptTagInfo(opening, source) {
     if (!ts.isJsxAttribute(attr)) continue;
     const attrName = attr.name.getText(source);
     const lowerAttrName = attrName.toLowerCase();
-    if (lowerAttrName === 'src' && attr.initializer) {
+    const isScriptUrlAttr = lowerAttrName === 'src'
+      || lowerAttrName === 'href'
+      || lowerAttrName === 'xlink:href'
+      || lowerAttrName === 'xlinkhref';
+    if (isScriptUrlAttr && attr.initializer) {
+      const isHref = lowerAttrName !== 'src';
       if (ts.isStringLiteral(attr.initializer)) {
-        literalSrc = decodeHTML(attr.initializer.text);
+        literalSrcs.push({ src: decodeHTML(attr.initializer.text), isHref });
       } else if (ts.isJsxExpression(attr.initializer)) {
         const expr = attr.initializer.expression ? unwrapExpr(attr.initializer.expression) : null;
-        if (expr && ts.isStringLiteralLike(expr)) literalSrc = expr.text;
+        if (expr && ts.isStringLiteralLike(expr)) literalSrcs.push({ src: expr.text, isHref });
         else hasDynamicSrc = true;
       } else {
         hasDynamicSrc = true;
@@ -830,7 +848,7 @@ function astroScriptTagInfo(opening, source) {
     hasRawHtml,
     hasSpread,
     hasDynamicSrc,
-    literalSrc,
+    literalSrcs,
     attrCount,
     isExecutable,
     isImportMap,
@@ -1097,6 +1115,9 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             if (isIdentifierNamed(target, SPECIAL_RECEIVERS)
               && (keyLit === null || SPECIAL_BRACKET_KEYS.has(keyLit))) {
               addOpaque('indirect-loader', node);
+            } else if (isDocumentReceiver(target)
+              && (keyLit === null || keyLit === 'write' || DOM_HTML_WRITE_METHODS.has(keyLit))) {
+              addOpaque('raw-html', node);
             }
           }
           if (callee && ts.isIdentifier(callee) && callee.text === 'createRequire'
@@ -1129,6 +1150,12 @@ export async function scanModule({ path, text }, scanOpts = {}) {
         }
         if (key && SENSITIVE_PROPS.has(key)) {
           addOpaque(sensitivePropKind(key), node);
+        } else if (key === 'write') {
+          const owner = node.parent?.parent;
+          const rhs = owner && ts.isVariableDeclaration(owner) ? owner.initializer : null;
+          if (rhs && isDocumentReceiver(rhs)) {
+            addOpaque('raw-html', node);
+          }
         }
       }
 
@@ -1156,7 +1183,8 @@ export async function scanModule({ path, text }, scanOpts = {}) {
           if (!isDirectSafeServiceWorkerAccess(node)) {
             addOpaque('service-worker-load', node);
           }
-        } else if (isRawHtmlPropKey(name)) {
+        } else if (isRawHtmlPropKey(name) || DOM_HTML_WRITE_METHODS.has(name)
+          || (name === 'write' && isDocumentReceiver(node.expression))) {
           addOpaque('raw-html', node);
         }
       }
@@ -1179,6 +1207,8 @@ export async function scanModule({ path, text }, scanOpts = {}) {
           if (!directReq && !directWorker && !directDomCreate && !directSafeSw) {
             addOpaque(sensitivePropKind(lit), node);
           }
+        } else if (lit === 'write' && isDocumentReceiver(node.expression)) {
+          addOpaque('raw-html', node);
         } else if (isSpecial && (lit === null || SPECIAL_BRACKET_KEYS.has(lit))) {
           const isGlobCall = lit === 'glob' && isImportMeta(node.expression) && isDirectRequirePropCall(node);
           if (!isGlobCall) addOpaque(isImportMeta(node.expression) ? 'import-meta-glob' : 'indirect-loader', node);
@@ -1252,8 +1282,10 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             else if (info.hasRawHtml) addOpaque('raw-html', node);
             else if (info.hasSpread) addOpaque('dynamic-script-attrs', node);
             else if (info.hasDynamicType) addOpaque('dynamic-script-type', node);
-            if (info.literalSrc !== null && !info.isInertData) {
-              externalScriptCandidates.push({ node, literalSrc: info.literalSrc, attrCount: info.attrCount });
+            if (!info.isInertData) {
+              for (const { src, isHref } of info.literalSrcs) {
+                externalScriptCandidates.push({ node, literalSrc: src, isHref, attrCount: info.attrCount });
+              }
             }
           } else {
             for (const attr of node.attributes.properties) {
@@ -1377,9 +1409,9 @@ export async function scanModule({ path, text }, scanOpts = {}) {
     }
   }
   if (/\.(?:astro|mdx|[jt]sx)$/u.test(path)) {
-    for (const { node, literalSrc, attrCount } of externalScriptCandidates) {
+    for (const { node, literalSrc, isHref, attrCount } of externalScriptCandidates) {
       const exactScriptTag = ts.isIdentifier(node.tagName) && node.tagName.text === 'script';
-      if (!path.endsWith('.astro') || !exactScriptTag || attrCount > 1 || !bundledExternalSrcs.has(literalSrc)) {
+      if (isHref || !path.endsWith('.astro') || !exactScriptTag || attrCount > 1 || !bundledExternalSrcs.has(literalSrc)) {
         const expr = squash(node.getText(rootSource));
         const key = `${rootSource.fileName}:external-inline-script:${node.pos}:${node.end}:${expr}`;
         if (!seenOpaque.has(key)) {
