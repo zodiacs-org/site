@@ -54,7 +54,7 @@
       "path": "scripts/build-retrograde-loop.mjs",
       "kind": "astronomy-engine",
       "reason": "Mars's ecliptic latitude for the loop plate on the retrogrades hub, from astronomy-engine's Ecliptic(GeoVector(body, date, true)): @zodiacs/engine computes no latitude. The longitudes are the engine's bodyLongitude on its DE440 pack.",
-      "tolerance": "The latitude is drawn, and its daily maximum is printed once, to a tenth of a degree with its UTC day ("Farthest north 4.5°, Feb 16, 2027"); src/lib/retrograde-loop.test.ts holds that printed value. The generator refuses to write unless the sampled path turns exactly at sky.json's two stations, on the UTC days NASA's table gives; the test also holds that the path crosses itself once and is farthest north while retrograde.",
+      "tolerance": "The latitude is drawn, and its daily maximum is printed to a tenth of a degree (4.5° north, in the key sentence and the facts) with its UTC day; src/lib/retrograde-loop.test.ts holds the 4.5 and that the maximum falls while retrograde. The generator refuses to write unless the sampled path turns exactly at sky.json's two stations, on the UTC days NASA's table gives; the test also holds that the path crosses itself once and is farthest north while retrograde.",
       "verifiedBy": [
         "src/lib/retrograde-loop.test.ts"
       ]
