@@ -2502,6 +2502,48 @@ describe('the engine coherence ledger', () => {
         { repoRoot: fakeRepo, scannedFiles: new Set(['src/browser-adapter/server.js']) },
       );
       expect(browserBareImport.opaqueLoads.map(({ kind }) => kind)).toEqual(['out-of-tree-import']);
+      const optionalBrowserPkg = join(fakeRepo, 'src/optional-browser-pkg');
+      mkdirSync(optionalBrowserPkg, { recursive: true });
+      writeFileSync(join(optionalBrowserPkg, 'index.js'), 'export const x = 1;\n', 'utf8');
+      writeFileSync(join(optionalBrowserPkg, 'optional.js'), 'export const x = 2;\n', 'utf8');
+      writeFileSync(join(optionalBrowserPkg, 'package.json'), JSON.stringify({
+        main: './index.js',
+        browser: { './optional.js': '../../docs/adapter/custom-entry.cjs' },
+      }), 'utf8');
+      const unrelatedBrowserRemap = await scanModule(
+        { path: 'src/pages/use-optional-pkg.ts', text: "import { x } from '../optional-browser-pkg'; export { x };" },
+        { repoRoot: fakeRepo, scannedFiles: new Set(['src/optional-browser-pkg/index.js', 'src/optional-browser-pkg/optional.js']) },
+      );
+      expect(unrelatedBrowserRemap.opaqueLoads).toEqual([]);
+      const matchedOptionalRemap = await scanModule(
+        { path: 'src/pages/use-optional-file.ts', text: "import { x } from '../optional-browser-pkg/optional.js'; export { x };" },
+        { repoRoot: fakeRepo, scannedFiles: new Set(['src/optional-browser-pkg/index.js', 'src/optional-browser-pkg/optional.js']) },
+      );
+      expect(matchedOptionalRemap.opaqueLoads.map(({ kind }) => kind)).toEqual(['out-of-tree-import']);
+      const npmAliasDir = join(fakeRepo, 'node_modules/ae-npm-alias');
+      mkdirSync(npmAliasDir, { recursive: true });
+      writeFileSync(join(npmAliasDir, 'package.json'), JSON.stringify({ name: 'astronomy-engine', version: '2.1.19' }), 'utf8');
+      symlinkSync(resolve(root, 'node_modules/astronomy-engine'), join(fakeRepo, 'node_modules/ae-link'));
+      const engAliasDir = join(fakeRepo, 'node_modules/eng-alias');
+      mkdirSync(engAliasDir, { recursive: true });
+      writeFileSync(join(engAliasDir, 'package.json'), JSON.stringify({ name: '@zodiacs/engine', version: '3.0.0' }), 'utf8');
+      expect(await importsAstronomyEngine(
+        { path: 'src/pages/use-ae-npm-alias.ts', text: "import * as AE from 'ae-npm-alias'; export { AE };" },
+        { repoRoot: fakeRepo },
+      )).toBe(true);
+      expect(await importsAstronomyEngine(
+        { path: 'src/pages/use-ae-npm-alias-sub.ts', text: "import { MakeTime } from 'ae-npm-alias/astronomy.js'; export { MakeTime };" },
+        { repoRoot: fakeRepo },
+      )).toBe(true);
+      expect(await importsAstronomyEngine(
+        { path: 'src/pages/use-ae-link.ts', text: "import * as AE from 'ae-link'; export { AE };" },
+        { repoRoot: fakeRepo },
+      )).toBe(true);
+      const engAliasScan = await scanModule(
+        { path: 'src/lib/use-eng-alias.ts', text: "import { deltaT } from 'eng-alias/deltat'; export { deltaT };" },
+        { repoRoot: fakeRepo },
+      );
+      expect(engAliasScan.references[0]?.resolvedPackage).toBe('@zodiacs/engine/deltat');
       mkdirSync(join(fakeRepo, 'src/lib/engine'), { recursive: true });
       writeFileSync(join(fakeRepo, 'src/lib/adapter.ts'), 'export const sunLongitude = () => 0;\n', 'utf8');
       writeFileSync(join(fakeRepo, 'src/lib/engine/lite.ts'), 'export const sunLongitude = () => 0;\n', 'utf8');

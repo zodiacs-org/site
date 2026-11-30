@@ -91,12 +91,64 @@ export function stripSpecifierQuery(specifier) {
   return specifier.slice(0, end);
 }
 
+const REPO_PACKAGE_IDENTITY_CACHE = new Map();
+
+function resolveInstalledPackageIdentity(fromPath, pkgSpec, repoRoot = REPO_ROOT) {
+  if (!pkgSpec || pkgSpec.startsWith('.') || pkgSpec.startsWith('/') || pkgSpec.startsWith('#')
+    || /^[a-z][a-z0-9+.-]*:/iu.test(pkgSpec)) {
+    return pkgSpec;
+  }
+  const match = /^(@[^/]+\/[^/]+|[^/]+)(\/.*)?$/u.exec(pkgSpec);
+  if (!match) return pkgSpec;
+  const [, pkgName, subpath = ''] = match;
+  const rootAbs = resolve(repoRoot);
+  const useCache = rootAbs === REPO_ROOT;
+  let dir = resolve(rootAbs, dirname(fromPath));
+  if (!dir.startsWith(rootAbs)) dir = rootAbs;
+  while (true) {
+    const cacheKey = `${dir}\0${pkgName}`;
+    let resolvedName;
+    if (useCache && REPO_PACKAGE_IDENTITY_CACHE.has(cacheKey)) {
+      resolvedName = REPO_PACKAGE_IDENTITY_CACHE.get(cacheKey);
+    } else {
+      resolvedName = undefined;
+      const pkgDir = resolve(dir, 'node_modules', pkgName);
+      const pkgJsonPath = resolve(pkgDir, 'package.json');
+      if (statSync(pkgJsonPath, { throwIfNoEntry: false })?.isFile()) {
+        try {
+          const parsed = JSON.parse(readFileSync(pkgJsonPath, 'utf8'));
+          if (typeof parsed?.name === 'string' && parsed.name.trim()) {
+            resolvedName = parsed.name.trim();
+          }
+        } catch { /* fall through to realpath fallback */ }
+      }
+      if (resolvedName === undefined && statSync(pkgDir, { throwIfNoEntry: false })?.isDirectory()) {
+        try {
+          const realDir = realpathSync(pkgDir).replace(/\\/gu, '/');
+          const realMatch = /(?:^|\/)node_modules\/(@[^/]+\/[^/]+|[^/]+)$/u.exec(realDir);
+          resolvedName = realMatch ? realMatch[1] : pkgName;
+        } catch {
+          resolvedName = pkgName;
+        }
+      }
+      if (useCache) REPO_PACKAGE_IDENTITY_CACHE.set(cacheKey, resolvedName ?? null);
+    }
+    if (resolvedName) return `${resolvedName}${subpath}`;
+    if (dir === rootAbs) break;
+    const parent = dirname(dir);
+    if (parent === dir || !parent.startsWith(rootAbs)) break;
+    dir = parent;
+  }
+  return pkgSpec;
+}
+
 /**
  * Resolve direct `node_modules/...` file imports (relative, root-relative, or
- * bare `node_modules/...`) to their package specifier; otherwise return the
- * query-stripped specifier unchanged.
+ * bare `node_modules/...`) and installed npm/workspace package aliases to their
+ * canonical package specifier; otherwise return the query-stripped specifier
+ * unchanged.
  */
-export function normalizePackageSpecifier(fromPath, specifier) {
+export function normalizePackageSpecifier(fromPath, specifier, repoRoot = REPO_ROOT) {
   const clean = stripSpecifierQuery(specifier);
   let candidate = clean;
   if (clean.startsWith('/')) {
@@ -106,7 +158,8 @@ export function normalizePackageSpecifier(fromPath, specifier) {
     candidate = posix.normalize(baseDir === '.' ? clean : posix.join(baseDir, clean));
   }
   const nmMatch = /(?:^|\/)node_modules\/((?:@[^/]+\/[^/]+|[^/]+)(?:\/.*)?)$/u.exec(candidate);
-  return nmMatch ? nmMatch[1] : clean;
+  const pkgSpec = nmMatch ? nmMatch[1] : clean;
+  return resolveInstalledPackageIdentity(fromPath, pkgSpec, repoRoot);
 }
 
 /**
@@ -236,12 +289,10 @@ function collectPackageRootTargets(pkg) {
   for (const field of [pkg?.main, pkg?.module, typeof pkg?.browser === 'string' ? pkg.browser : null]) {
     if (typeof field === 'string' && field.trim()) targets.push(field);
   }
-  if (pkg?.browser && typeof pkg.browser === 'object' && !Array.isArray(pkg.browser)) {
-    for (const val of Object.values(pkg.browser)) {
-      if (typeof val === 'string' && val.trim() && !val.startsWith('node:') && !OPAQUE_URL_SCHEME.test(val)) {
-        targets.push(val);
-      }
-    }
+  if (pkg?.browser && typeof pkg.browser === 'object' && !Array.isArray(pkg.browser)
+    && typeof pkg.browser['.'] === 'string' && pkg.browser['.'].trim()
+    && !pkg.browser['.'].startsWith('node:') && !OPAQUE_URL_SCHEME.test(pkg.browser['.'])) {
+    targets.push(pkg.browser['.']);
   }
   return [...new Set(targets)];
 }
@@ -337,8 +388,22 @@ function tryResolveRepoFiles(base, repoRoot = REPO_ROOT, scanOpts = null, visite
       try {
         const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
         const hits = [];
+        const browserMap = (pkg?.browser && typeof pkg.browser === 'object' && !Array.isArray(pkg.browser))
+          ? pkg.browser
+          : null;
         for (const target of collectPackageRootTargets(pkg)) {
-          hits.push(...tryResolveRepoFiles(resolve(base, target), repoRoot, scanOpts, visited));
+          const targetHits = tryResolveRepoFiles(resolve(base, target), repoRoot, scanOpts, visited);
+          if (targetHits.length > 0) {
+            hits.push(...targetHits);
+          } else if (browserMap) {
+            const normTarget = posix.normalize(target);
+            for (const [fromKey, toVal] of Object.entries(browserMap)) {
+              if (!fromKey.startsWith('.') || typeof toVal !== 'string') continue;
+              if (posix.normalize(fromKey) === normTarget) {
+                hits.push(...resolveBrowserRemapTargets(base, toVal, repoRoot, scanOpts, visited));
+              }
+            }
+          }
         }
         if (hits.length > 0) return dedupeHits(hits);
       } catch { /* ignore malformed package.json */ }
@@ -1967,6 +2032,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
   const code = astro ? astro.templateTsx : await codeOf(path, text);
   const rootSource = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true, scriptKind(path));
 
+  const repoRoot = scanOpts?.repoRoot ?? REPO_ROOT;
   const references = [];
   const opaqueLoads = [];
   const seenOpaque = new Set();
@@ -1997,7 +2063,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
       const assetOnly = allowVite && isEsm && isAssetOnlyQuery(specifier, path);
       const workerQuery = allowVite && isEsm && isWorkerQuery(specifier, path);
       const effectiveNames = workerQuery ? null : names;
-      const resolvedPackage = normalizePackageSpecifier(path, specifier);
+      const resolvedPackage = normalizePackageSpecifier(path, specifier, repoRoot);
       references.push({ specifier, resolvedPackage, typeOnly, assetOnly, names: effectiveNames });
       if (node && !typeOnly) {
         const clean = stripSpecifierQuery(specifier);
@@ -2036,7 +2102,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
       pushRef(specifier, typeOnly, names, isEsm, node, allowVite, inUnbundledScript);
       const assetOnly = allowVite && isEsm && isAssetOnlyQuery(specifier, path);
       if (!typeOnly && !assetOnly) {
-        const clean = normalizePackageSpecifier(path, specifier);
+        const clean = normalizePackageSpecifier(path, specifier, repoRoot);
         if (OPAQUE_URL_SCHEME.test(clean)) addOpaque('opaque-url-import', node);
         else if (META_MODULES.has(clean)) addOpaque(kind, node);
       }
@@ -2158,7 +2224,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                     const attrLabel = attr.prefix ? `${attr.prefix}:${attr.name}` : attr.name;
                     references.push({
                       specifier: attr.value,
-                      resolvedPackage: normalizePackageSpecifier(path, attr.value),
+                      resolvedPackage: normalizePackageSpecifier(path, attr.value, repoRoot),
                       typeOnly: false,
                       assetOnly: false,
                       names: null,
@@ -2451,7 +2517,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
               if (val.trim()) {
                 references.push({
                   specifier: val,
-                  resolvedPackage: normalizePackageSpecifier(path, val),
+                  resolvedPackage: normalizePackageSpecifier(path, val, repoRoot),
                   typeOnly: false,
                   assetOnly: false,
                   names: null,
@@ -3331,7 +3397,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
     for (const src of astro.externalScripts) {
       bundledExternalSrcs.add(src);
       const assetOnly = isAssetOnlyQuery(src, path);
-      const resolvedPackage = normalizePackageSpecifier(path, src);
+      const resolvedPackage = normalizePackageSpecifier(path, src, repoRoot);
       references.push({
         specifier: src,
         resolvedPackage,
@@ -3375,13 +3441,13 @@ export async function scanModule({ path, text }, scanOpts = {}) {
   return { references, opaqueLoads };
 }
 
-export async function referencesOf({ path, text }) {
-  return (await scanModule({ path, text })).references;
+export async function referencesOf({ path, text }, scanOpts = {}) {
+  return (await scanModule({ path, text }, scanOpts)).references;
 }
 
 /** True when the file (or its scanned references) loads `astronomy-engine` statically at run time. */
-export async function importsAstronomyEngine(input) {
-  const references = Array.isArray(input) ? input : (await scanModule(input)).references;
+export async function importsAstronomyEngine(input, scanOpts = {}) {
+  const references = Array.isArray(input) ? input : (await scanModule(input, scanOpts)).references;
   return references.some(({ specifier, resolvedPackage, typeOnly, assetOnly }) => !typeOnly && !assetOnly
     && ASTRONOMY_ENGINE_SPECIFIER.test(resolvedPackage ?? stripSpecifierQuery(specifier)));
 }
