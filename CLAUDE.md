@@ -156,7 +156,7 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   of a frame across the top of the page, behind the headline; below that it is
   a short band above the headline. It is out of the text flow, so nothing
   moves when it loads. The list, the alt text and each picture's phone cut are
-  in `src/lib/hero-art.mjs`. Sixteen pages: /eclipses/ `solar-eclipse`,
+  in `src/lib/hero-art.mjs`. Nineteen pages. Sixteen show photographs: /eclipses/ `solar-eclipse`,
   /retrogrades/ `retrograde-loop`, /solar-return/ `sun-limb`, /lunar-return/
   `moonrise-sea`, /numerology/ `numerology-dial`, /occasions/ `dusk-crescent`,
   the /people/ hub `people-instant-photos`, the /birthday/ hub
@@ -170,7 +170,7 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   published and stay on the other pages that use them. A picture can ask the
   wide layout for its own size and place (`wide` in the list; the People
   photographs do, to stay clear of the navigation).
-  The site's own chart wheels: /compatibility/ `compatibility-wheels`,
+  Three show the site's own chart wheels: /compatibility/ `compatibility-wheels`,
   /group-charts/ `group-charts-wheels` (through `SharingToolPage`'s `hero-art`
   slot) and the English /chart-of-the-day/
   hub `chart-of-the-day-wheel` (not its dated editions). The three wheel pictures'
