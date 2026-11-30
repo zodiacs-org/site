@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Motion from '../../components/Motion.astro';
 import FeatureHero from '../../components/FeatureHero.astro';
+import RelatedPages from '../../components/RelatedPages.astro';
 import HeroCrop from '../../components/HeroCrop.astro';
 import AstroTerm from '../../components/AstroTerm.astro';
 import TransitTracker from '../../islands/TransitTracker.tsx';
@@ -53,6 +54,12 @@ const jsonLd = [
       acceptedAnswer: { '@type': 'Answer', text: a },
     })),
   },
+];
+const related = [
+  { href: '/today/', title: 'Today’s sky', text: 'Where the Sun, the Moon and the planets stand today.' },
+  { href: '/retrogrades/', title: 'Retrogrades', text: 'When each planet turns back and forward again.' },
+  { href: '/eclipses/', title: 'Eclipses', text: 'Every solar and lunar eclipse, with its peak time and sign.' },
+  { href: '/saturn-return/', title: 'Saturn return', text: 'When Saturn comes back to where it stood at your birth, around 29 and again around 58.' },
 ];
 ---
 <Base
@@ -108,6 +115,11 @@ const jsonLd = [
       </ul>
     </section>
   )}
+
+  <section class="section--tight container container--narrow">
+    <div class="section-head reveal"><h2>Related</h2></div>
+    <RelatedPages items={related} />
+  </section>
 
   <section class="section--tight container container--narrow">
     <div class="section-head reveal"><h2>Questions, answered</h2></div>

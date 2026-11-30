@@ -1676,8 +1676,8 @@ requireExactSet(
   new Set([...sitemapLocs].filter((path) => /^\/(?:(?:es|pt|fr|it|ru)\/)?lunar-return\/$/u.test(path))),
   new Set(['/lunar-return/']),
 );
-// Re-dated 2026-11-24: the tool's icon was added beside the hero heading (rendered content).
-if (!sitemapBlocksByPath.get('/lunar-return/')?.includes('<lastmod>2026-11-24</lastmod>')) {
+// Re-dated 2026-11-30: the hero emblem took the place of the tool's icon, and the page gained its related pages (rendered content).
+if (!sitemapBlocksByPath.get('/lunar-return/')?.includes('<lastmod>2026-11-30</lastmod>')) {
   fail('sitemap.xml: lunar-return modification date must match the reviewed source revision');
 }
 requireExactSet(

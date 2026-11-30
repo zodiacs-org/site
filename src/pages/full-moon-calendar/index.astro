@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Motion from '../../components/Motion.astro';
 import FeatureHero from '../../components/FeatureHero.astro';
+import RelatedPages from '../../components/RelatedPages.astro';
 import HeroCrop from '../../components/HeroCrop.astro';
 import FullMoonYearPlate from '../../components/sky/FullMoonYearPlate.astro';
 import '../../styles/rx-table.css';
@@ -148,6 +149,12 @@ const jsonLd = [
   dataset,
   ...eventNodes,
 ];
+const related = [
+  { href: '/moon-phase/', title: 'Moon phase', text: 'Tonight’s phase, or the Moon on any date you choose.' },
+  { href: '/eclipses/', title: 'Eclipses', text: 'Every solar and lunar eclipse, with its peak time and sign.' },
+  { href: '/void-of-course-moon/', title: 'Void-of-course Moon calendar', text: 'The times for the next three months.' },
+  { href: '/sky-calendar/', title: 'Sky calendar', text: 'Retrograde windows, new and full Moons and eclipses in your calendar app.' },
+];
 ---
 <Base
   title="Full Moon Calendar 2026 to 2030: Dates, Signs, Names | Zodiacs.org"
@@ -246,6 +253,11 @@ const jsonLd = [
         eclipse. Those get <a href="/eclipses/">their own dated page</a>.
       </p>
     </div>
+  </section>
+
+  <section class="section--tight container container--narrow">
+    <div class="section-head reveal"><h2>Related</h2></div>
+    <RelatedPages items={related} />
   </section>
 
   <section class="section--tight container container--narrow">

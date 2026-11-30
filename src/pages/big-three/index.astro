@@ -4,6 +4,7 @@ import SharingToolLinks from '../../components/sharing/SharingToolLinks.astro';
 import { sharingText } from '../../lib/sharing/copy';
 import Base from '../../layouts/Base.astro';
 import FeatureHero from '../../components/FeatureHero.astro';
+import RelatedPages from '../../components/RelatedPages.astro';
 import HeroCrop from '../../components/HeroCrop.astro';
 import { SHARING_COPY } from '../../lib/sharing/copy';
 import BigThreeQuick from '../../islands/BigThreeQuick';
@@ -48,6 +49,12 @@ const jsonLd = [
     })),
   },
 ];
+const related = [
+  { href: '/rising-sign/', title: 'Your rising sign', text: 'The sign on the eastern horizon when you were born, from your birth time and place.' },
+  { href: '/moon-sign/', title: 'Your Moon sign', text: 'The sign the Moon was in when you were born, and what it says about how you feel.' },
+  { href: '/birth-chart/', title: 'Your birth chart', text: 'Every planet, sign and house, drawn as a wheel.' },
+  { href: '/compatibility/', title: 'Compatibility', text: 'Two birth charts compared, with a guide to every sign pairing.' },
+];
 ---
 <Base privateSurface
   clientUi
@@ -87,6 +94,11 @@ const jsonLd = [
         )}
       </p>
     </div>
+  </section>
+
+  <section class="section--tight container container--narrow">
+    <div class="section-head"><h2>Related</h2></div>
+    <RelatedPages items={related} />
   </section>
 
   <section class="section--tight container container--narrow">

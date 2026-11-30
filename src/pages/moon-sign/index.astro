@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Motion from '../../components/Motion.astro';
 import FeatureHero from '../../components/FeatureHero.astro';
+import RelatedPages from '../../components/RelatedPages.astro';
 import HeroCrop from '../../components/HeroCrop.astro';
 import AstroTerm from '../../components/AstroTerm.astro';
 import ChartCalculator from '../../islands/ChartCalculator';
@@ -46,6 +47,12 @@ const jsonLd = [
       acceptedAnswer: { '@type': 'Answer', text: a },
     })),
   },
+];
+const related = [
+  { href: '/big-three/', title: 'Your big three', text: 'Sun, Moon and rising signs, read together on one card.' },
+  { href: '/rising-sign/', title: 'Your rising sign', text: 'The sign on the eastern horizon when you were born, from your birth time and place.' },
+  { href: '/moon-phase/', title: 'Moon phase', text: 'Tonight’s phase, or the Moon on any date you choose.' },
+  { href: '/lunar-return/', title: 'Lunar return', text: 'When the Moon comes back to its place at your birth, about every 27 days.' },
 ];
 ---
 <Base
@@ -120,6 +127,11 @@ const jsonLd = [
         </a>
       ))}
     </div>
+  </section>
+
+  <section class="section--tight container container--narrow">
+    <div class="section-head"><h2>Related</h2></div>
+    <RelatedPages items={related} />
   </section>
 
   <section class="section--tight container container--narrow">

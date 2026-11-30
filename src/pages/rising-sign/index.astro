@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Motion from '../../components/Motion.astro';
 import FeatureEmblem from '../../components/FeatureEmblem.astro';
+import RelatedPages from '../../components/RelatedPages.astro';
 import ArtFrame from '../../components/ArtFrame.astro';
 import HorizonDiagram from '../../components/HorizonDiagram.astro';
 import { ART, artSrc, artSrcset } from '../../lib/art';
@@ -135,6 +136,11 @@ const within = (band: { sign: { slug: string }; start: number; end: number }, wh
   band.sign.slug === whole.sign.slug && band.start >= whole.start && band.end <= whole.end;
 const extreme = (band: { sign: { slug: string }; start: number; end: number }) =>
   within(band, RISING_LONGEST) || RISING_SHORTEST.some((shortest) => within(band, shortest));
+const related = [
+  { href: '/big-three/', title: 'Your big three', text: 'Sun, Moon and rising signs, read together on one card.' },
+  { href: '/chart-twins/', title: 'Chart twins', text: 'Your signs compared with well-known people in the directory.' },
+  { href: '/learn/glossary/#ascendant', title: 'Ascendant, in plain words', text: 'The degree rising on the eastern horizon, and the first house it anchors.' },
+];
 ---
 <Base
   accountSurface
@@ -390,10 +396,8 @@ const extreme = (band: { sign: { slug: string }; start: number; end: number }) =
       </article>
     </div>
     <div class="rs-also">
-      <span class="rs-also__label">Also useful:</span>
-      <a class="pill" href="/big-three/">Big three card to share</a>
-      <a class="pill" href="/chart-twins/">Chart twins</a>
-      <a class="pill" href="/learn/glossary/#ascendant">Ascendant, in plain words</a>
+      <h3 class="rs-also__label">Also useful</h3>
+      <RelatedPages items={related} />
     </div>
   </section>
 
@@ -677,8 +681,8 @@ const extreme = (band: { sign: { slug: string }; start: number; end: number }) =
   .rs-ms__body .h-3 { margin-top: 2px; }
   .rs-ms__body p { max-width: 40ch; margin: 10px 0 18px; color: var(--muted); font-size: 0.9375rem; line-height: 1.55; }
   .rs-ms__body .textlink { align-self: flex-start; margin-top: auto; }
-  .rs-also { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 18px; }
-  .rs-also__label { margin-right: 4px; color: var(--muted); font-size: 0.9375rem; }
+  .rs-also { margin-top: clamp(28px, 4vw, 40px); }
+  .rs-also__label { margin: 0 0 12px; color: var(--muted); font-family: inherit; font-size: 0.9375rem; font-weight: 400; line-height: 1.4; }
 
   .rs-inline { color: var(--ink-1); text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 3px; }
 
@@ -751,7 +755,6 @@ const extreme = (band: { sign: { slug: string }; start: number; end: number }) =
     .rs-bc .btn-row .btn { width: 100%; }
     .rs-ms { border-radius: 24px; }
     .rs-ms__body { padding: 18px 20px 22px; }
-    .rs-also { gap: 8px; }
   }
   /* The page's emblem sits in the main column's top-right corner, out of the text flow, so the
      breadcrumbs, heading and intro keep their shape and place; 72px, as on the other tool pages' phone heroes. */

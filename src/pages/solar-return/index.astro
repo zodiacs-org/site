@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Motion from '../../components/Motion.astro';
 import FeatureHero from '../../components/FeatureHero.astro';
+import RelatedPages from '../../components/RelatedPages.astro';
 import SolarReturnCalculator from '../../islands/SolarReturnCalculator';
 import { launchFlagOn } from '../../lib/launch-flags';
 import '../../styles/calculator.css';
@@ -20,6 +21,14 @@ const jsonLd = [
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   },
   { '@type': 'FAQPage', mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+];
+const related = [
+  { href: '/lunar-return/', title: 'Lunar return', text: 'When the Moon comes back to its place at your birth, about every 27 days.' },
+  { href: '/saturn-return/', title: 'Saturn return', text: 'When Saturn comes back to where it stood at your birth, around 29 and again around 58.' },
+  { href: '/birthday/', title: 'Your birthday', text: 'A reading for your date of birth: character, relationships and work.' },
+  ...(launchFlagOn('PUBLIC_ASTROCARTOGRAPHY_ENABLED')
+    ? [{ href: '/astrocartography/', title: 'Astrocartography', text: 'Where on Earth each of your planets was rising, setting or overhead when you were born.' }]
+    : []),
 ];
 ---
 <Base
@@ -47,13 +56,15 @@ const jsonLd = [
   </section>
 
   <section class="section--tight container container--narrow">
+    <div class="section-head"><h2>Related</h2></div>
+    <RelatedPages items={related} />
+  </section>
+
+  <section class="section--tight container container--narrow">
     <div class="section-head"><h2>Questions, answered</h2></div>
     <div class="faq">
       {faq.map(({ q, a }) => <details class="faq__item"><summary>{q}</summary><p>{a}</p></details>)}
     </div>
-    {launchFlagOn('PUBLIC_ASTROCARTOGRAPHY_ENABLED') && (
-      <p class="related">Curious where on Earth each of your planets was rising, setting or overhead when you were born? <a href="/astrocartography/">Draw your astrocartography map</a>.</p>
-    )}
   </section>
 </Base>
 
@@ -61,7 +72,6 @@ const jsonLd = [
   .faq { display: grid; gap: 8px; }
   .faq__item { border: 1px solid var(--hair-1); border-radius: var(--r-md); background: var(--void-1); padding: 4px 18px; }
   .faq__item summary { cursor: pointer; padding: 12px 0; font-weight: 550; color: var(--text); }
-  .related { margin: 20px 0 0; color: var(--text-2); font-size: var(--text-sm); line-height: 1.65; }
   .faq__item p { margin: 2px 0 16px; color: var(--text-2); font-size: var(--text-sm); line-height: 1.65; }
   /* The year's main themes (src/lib/solar-return/themes.ts): one column on phones, two from tablets. */
   :global(.sr-themes) { display: grid; gap: 12px; }

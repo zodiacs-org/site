@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Motion from '../../components/Motion.astro';
 import FeatureHero from '../../components/FeatureHero.astro';
+import RelatedPages from '../../components/RelatedPages.astro';
 import HeroCrop from '../../components/HeroCrop.astro';
 import { siteVoidOfCourseAt, siteVoidOfCourseWindows, type VoidOfCourseWindow } from '../../data/void-of-course';
 import { signBySlug } from '../../lib/signs';
@@ -110,6 +111,12 @@ const jsonLd = [
 ];
 
 const description = 'Void-of-course Moon times for this month and the next two, to the minute: when each void begins, the last aspect that starts it, and the sign the Moon enters. Shown in your time zone.';
+const related = [
+  { href: '/moon-phase/', title: 'Moon phase', text: 'Tonight’s phase, or the Moon on any date you choose.' },
+  { href: '/full-moon-calendar/', title: 'Full moon calendar', text: 'Each full Moon with its time, sign and traditional name.' },
+  { href: '/mercury-retrograde/', title: 'Mercury retrograde', text: 'Each Mercury window with its stations and what the tradition makes of it.' },
+  { href: '/sky-calendar/', title: 'Sky calendar', text: 'Retrograde windows, new and full Moons and eclipses in your calendar app.' },
+];
 ---
 <Base
   title="Void-of-Course Moon Calendar: Exact Times This Month and Next | Zodiacs.org"
@@ -267,6 +274,11 @@ const description = 'Void-of-course Moon times for this month and the next two, 
         )}
       </p>
     </div>
+  </section>
+
+  <section class="section--tight container container--narrow">
+    <div class="section-head"><h2>Related</h2></div>
+    <RelatedPages items={related} />
   </section>
 
   <section class="section--tight container container--narrow">

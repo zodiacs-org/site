@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Motion from '../../components/Motion.astro';
 import FeatureHero from '../../components/FeatureHero.astro';
+import RelatedPages from '../../components/RelatedPages.astro';
 import LunarReturnCalculator from '../../islands/LunarReturnCalculator';
 import '../../styles/calculator.css';
 import { artPageCard, artPageCardAlt } from '../../lib/og-art-cards.mjs';
@@ -17,6 +18,12 @@ const jsonLd = [
   { '@type': 'WebApplication', name: 'Lunar Return Calculator', url: 'https://zodiacs.org/lunar-return/', applicationCategory: 'LifestyleApplication', operatingSystem: 'Web', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
   { '@type': 'FAQPage', mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
 ];
+const related = [
+  { href: '/solar-return/', title: 'Solar return', text: 'The chart cast for the Sun’s return to its place at your birth, near each birthday.' },
+  { href: '/saturn-return/', title: 'Saturn return', text: 'When Saturn comes back to where it stood at your birth, around 29 and again around 58.' },
+  { href: '/moon-sign/', title: 'Your Moon sign', text: 'The sign the Moon was in when you were born, and what it says about how you feel.' },
+  { href: '/moon-phase/', title: 'Moon phase', text: 'Tonight’s phase, or the Moon on any date you choose.' },
+];
 ---
 <Base accountSurface clientUi inlineCriticalCss title="Lunar Return Calculator: Your Next Moon Return | Zodiacs.org" description="Find your next lunar return with a known birth time. Explore its chart, save a private image, or add the moment to your calendar." path="/lunar-return/" image={artPageCard('lunar-return')} imageAlt={artPageCardAlt('lunar-return')} jsonLd={jsonLd}>
   <section class="section--tight container">
@@ -29,6 +36,11 @@ const jsonLd = [
     <LunarReturnCalculator client:interaction />
     <noscript><p>This lunar return calculator needs JavaScript to calculate the chart on your device.</p></noscript>
   </section>
+  <section class="section--tight container container--narrow">
+    <div class="section-head"><h2>Related</h2></div>
+    <RelatedPages items={related} />
+  </section>
+
   <section class="section--tight container container--narrow">
     <div class="section-head"><h2>Questions, answered</h2></div>
     <div class="faq">{faq.map(({ q, a }) => <details class="faq__item"><summary>{q}</summary><p>{a}</p></details>)}</div>

@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Motion from '../../components/Motion.astro';
 import FeatureHero from '../../components/FeatureHero.astro';
+import RelatedPages from '../../components/RelatedPages.astro';
 import AskGuideAbout from '../../components/AskGuideAbout.astro';
 import '../../styles/rx-table.css';
 import eclipseData from '../../data/eclipses.json';
@@ -163,6 +164,12 @@ const jsonLd = [
   dataset,
   ...eventNodes,
 ];
+const related = [
+  { href: '/full-moon-calendar/', title: 'Full moon calendar', text: 'Each full Moon with its time, sign and traditional name.' },
+  { href: '/retrogrades/', title: 'Retrogrades', text: 'When each planet turns back and forward again.' },
+  { href: '/moon-phase/', title: 'Moon phase', text: 'Tonight’s phase, or the Moon on any date you choose.' },
+  { href: '/sky-calendar/', title: 'Sky calendar', text: 'Retrograde windows, new and full Moons and eclipses in your calendar app.' },
+];
 ---
 <Base
   title="Eclipse Dates 2026 to 2030: Solar & Lunar, Exact | Zodiacs.org"
@@ -260,6 +267,11 @@ const jsonLd = [
       </p>
       <AskGuideAbout prompt="What does the next eclipse mean in astrology, and how do I read it against my chart?" />
     </div>
+  </section>
+
+  <section class="section--tight container container--narrow">
+    <div class="section-head reveal"><h2>Related</h2></div>
+    <RelatedPages items={related} />
   </section>
 
   <section class="section--tight container container--narrow">

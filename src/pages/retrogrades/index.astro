@@ -2,6 +2,7 @@
 import { phraseUntil, rangeWords, sincePhrase } from '../../lib/range-words';
 import Base from '../../layouts/Base.astro';
 import FeatureHero from '../../components/FeatureHero.astro';
+import RelatedPages from '../../components/RelatedPages.astro';
 import AskGuideAbout from '../../components/AskGuideAbout.astro';
 import { launchFlagOn } from '../../lib/launch-flags';
 import Motion from '../../components/Motion.astro';
@@ -158,6 +159,12 @@ const jsonLd = [
   dataset,
   ...eventNodes,
 ];
+const related = [
+  { href: '/mercury-retrograde/', title: 'Mercury retrograde', text: 'Each Mercury window with its stations and what the tradition makes of it.' },
+  { href: '/transits/', title: 'Transit tracker', text: 'Every contact to your chart, by date, for the weeks and months ahead.' },
+  { href: '/eclipses/', title: 'Eclipses', text: 'Every solar and lunar eclipse, with its peak time and sign.' },
+  { href: '/sky-calendar/', title: 'Sky calendar', text: 'Retrograde windows, new and full Moons and eclipses in your calendar app.' },
+];
 ---
 <Base
   title="Retrograde Planets 2026 to 2030: Every Window, Dated | Zodiacs.org"
@@ -268,6 +275,11 @@ const jsonLd = [
       </p>
       <AskGuideAbout prompt="Which planets are retrograde right now, and what does that mean for me?" />
     </div>
+  </section>
+
+  <section class="section--tight container container--narrow">
+    <div class="section-head reveal"><h2>Related</h2></div>
+    <RelatedPages items={related} />
   </section>
 
   <section class="section--tight container container--narrow">
