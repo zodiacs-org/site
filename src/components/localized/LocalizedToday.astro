@@ -413,17 +413,17 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
     </section>
 
     <!-- 5. Every planet, then the dates ahead as calendar facts, opened by
-         the brass orrery: the Sun at the centre, the planets on their arms. -->
+         the Sun breaking over the edge of the Earth, seen from orbit. -->
     <div class="kwrap tdl-sec tdl-art-band">
       <ArtFrame
         class="tdl-orrery"
-        src={artSrc('today-orrery')}
-        srcset={artSrcset('today-orrery')}
+        src={artSrc('today-sunrise')}
+        srcset={artSrcset('today-sunrise')}
         sizes="(min-width: 1240px) 1200px, calc(100vw - 40px)"
-        width={ART['today-orrery'].width}
-        height={ART['today-orrery'].height}
+        width={ART['today-sunrise'].width}
+        height={ART['today-sunrise'].height}
         alt=""
-        spot="51% 42%"
+        spot="66% 40%"
         fade
       />
     </div>
