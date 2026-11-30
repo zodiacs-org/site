@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BirthDateField, birthDateForChart, calendarInPlay, loadBirthCalendar, type CalendarChoice } from './BirthFields';
 import PlaceSearch from './PlaceSearch';
 import type { City } from '../lib/geo/search';
@@ -13,6 +13,7 @@ import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText } from '..
 import { parseCivilDate } from '../lib/time/civil-date';
 import { t } from '../lib/i18n';
 import { SKIPPED_BIRTH_DATE, SkippedBirthDateError } from '../lib/vedic-signs/clock';
+import { NAME_TIERS, NAME_TIER_ORDER, layoutMapNames, nameMetrics, type NameLayout, type NameTier } from './astrocartography/labels';
 
 /** Each planet drawn in the hue of the sign it rules, the only colour the site uses. */
 const HUE: Record<AcgBody, string> = {
@@ -25,6 +26,28 @@ const W = 720;
 const H = 360;
 const x = (lon: number) => ((lon + 180) / 360) * W;
 const y = (lat: number) => ((90 - lat) / 180) * H;
+
+/**
+ * The planets' names stand in a strip above the map, each beside a hairline that drops to its overhead line, so no
+ * name covers the map or another name (./astrocartography/labels.ts). The strip is drawn once for each size of name,
+ * in the map's own units, and the page's styles show the one that can be read at that width.
+ */
+function NameStrip({ tier, layout }: { tier: NameTier; layout: NameLayout }) {
+  const { size, row, pad } = NAME_TIERS[tier];
+  const height = pad + layout.rows * row;
+  const baseline = (index: number) => height - index * row - size * 0.42;
+  return (
+    <svg viewBox={`0 0 ${W} ${height}`} width={W} height={height} aria-hidden="true" class={`acg__names acg__names--${tier}`} style={{ '--acg-name': `${size}px` }}>
+      {layout.names.map((name) => (
+        <g key={name.key} style={{ '--hue': HUE[name.key as AcgBody] }}>
+          <line x1={name.x} x2={name.x} y1={baseline(name.row) - size * 0.3} y2={height} />
+          {/* The width the layout gave the name, so a fallback face a little wider than JetBrains Mono cannot reach a neighbour. */}
+          <text x={name.left} y={baseline(name.row)} textLength={name.width}>{name.text}</text>
+        </g>
+      ))}
+    </svg>
+  );
+}
 
 /** A polyline, split wherever it wraps across the date line. */
 function paths(points: readonly GeoPoint[]): string[] {
@@ -147,6 +170,8 @@ export default function AstrocartographyMap() {
   const [adding, setAdding] = useState<City | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [zoomed, setZoomed] = useState(false);
+  const frameRef = useRef<HTMLDivElement>(null);
   const revision = useRef(0);
   // The calendar control and its conversion load with the page, whatever date is entered, so no request tells a date
   // before 1924 from a later one. BirthDateField and birthDateForChart then reuse the module already loaded.
@@ -155,7 +180,7 @@ export default function AstrocartographyMap() {
   // map nor its place readings stay on screen for details the form now holds differently (or refuses).
   function invalidate() {
     ++revision.current;
-    setResult(null); setPlaces([]); setAdding(null); setMinor(false); setBusy(false); setError('');
+    setResult(null); setPlaces([]); setAdding(null); setMinor(false); setBusy(false); setError(''); setZoomed(false);
   }
   const edit = <T,>(set: (value: T) => void) => (value: T) => { invalidate(); set(value); };
   // The date is checked as it is entered: at once for a Gregorian date, after conversion for one written another way.
@@ -178,13 +203,6 @@ export default function AstrocartographyMap() {
     if (city) setCity(null);
   }, [refused, time, city]);
   const nearest = useRef<((place: GeoPoint, result: AcgResult) => LineDistance[]) | null>(null);
-  const frame = useRef<HTMLDivElement>(null);
-  // On a phone the map is wider than the screen and pans inside its frame; it opens on the birthplace's longitude.
-  useEffect(() => {
-    const el = frame.current;
-    if (!el || !result || !city || el.scrollWidth <= el.clientWidth) return;
-    el.scrollLeft = Math.max(0, ((city.lon + 180) / 360) * el.scrollWidth - el.clientWidth / 2);
-  }, [result]);
 
   async function draw(event: Event) {
     event.preventDefault();
@@ -221,6 +239,29 @@ export default function AstrocartographyMap() {
 
   const clockNote = result ? clockChangeLimit(result.flags, result.jumpMinutes) : null;
   const toggle = (body: AcgBody) => { const next = new Set(shown); if (next.has(body)) next.delete(body); else next.add(body); setShown(next); };
+  // The lines shown and the four sizes of their names are laid out again only when the map or the planets shown
+  // change, not when a place is checked or the map is zoomed.
+  const { shownLines, nameStrips } = useMemo(() => {
+    const lines = result ? result.lines.filter((line) => shown.has(line.body)) : [];
+    const named = lines.map((line) => ({ key: line.body, text: line.body, x: x(line.mc) }));
+    const strips = named.length > 0 ? NAME_TIER_ORDER.map((tier) => ({ tier, layout: layoutMapNames(named, nameMetrics(tier, W)) })) : [];
+    return { shownLines: lines, nameStrips: strips };
+  }, [result, shown]);
+  // The zoomed view is for narrow screens only: a window widened past them shows the whole map again.
+  useEffect(() => {
+    if (!zoomed) return;
+    const wide = matchMedia('(min-width: 760px)');
+    const fit = () => { if (wide.matches) setZoomed(false); };
+    fit();
+    wide.addEventListener('change', fit);
+    return () => wide.removeEventListener('change', fit);
+  }, [zoomed]);
+  // Zoomed in, the map opens on the birthplace's meridian rather than at the date line.
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!zoomed || !el || !city || el.scrollWidth <= el.clientWidth) return;
+    el.scrollLeft = Math.max(0, ((city.lon + 180) / 360) * el.scrollWidth - el.clientWidth / 2);
+  }, [zoomed, result, city]);
 
   return (
     <div class="calc acg" data-astrocartography>
@@ -234,6 +275,7 @@ export default function AstrocartographyMap() {
           </div>
           <button class="btn btn--primary calc__submit" type="submit" disabled={!dateOpen || !time || !city || busy}><span>{busy ? 'Drawing…' : 'Draw my map'}</span><span class="orb" aria-hidden="true">↗</span></button>
           <p class="calc__privacy"><strong>Private by default.</strong> The map is calculated on this device; nothing is uploaded.</p>
+          <p class="calc__guide">Need a hand? <a href="/ask/#guide" target="_blank" rel="noopener noreferrer">Ask Guide</a></p>
           {error && <p class="calc__error" role="alert" lang={birthDateRefusalLang(error)}>{error}</p>}
           <CalculationReload error={error} locale="en" />
         </div>
@@ -249,7 +291,16 @@ export default function AstrocartographyMap() {
             ))}
           </div>
           <figure class="acg__figure">
-            <div class="acg__frame" ref={frame} tabIndex={0} aria-label="World map, scrolls sideways on small screens">
+            {/* Narrow screens open on the whole world; zoomed, the map keeps the desktop's 720px scale and pans sideways. */}
+            <button type="button" class="acg__zoom" data-zoomed={zoomed ? 'true' : undefined} onClick={() => setZoomed(!zoomed)}>{zoomed ? 'Fit whole map' : 'Zoom in to pan'}</button>
+            <div
+              ref={frameRef}
+              class={zoomed ? 'acg__frame acg__frame--zoomed' : 'acg__frame'}
+              role={zoomed ? 'region' : undefined}
+              tabIndex={zoomed ? 0 : undefined}
+              aria-label={zoomed ? 'World map, zoomed view: scroll sideways to pan' : undefined}
+            >
+            {nameStrips.map(({ tier, layout }) => <NameStrip key={tier} tier={tier} layout={layout} />)}
             <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="World map with your planetary lines" class="acg__map">
               <rect width={W} height={H} class="acg__sea" />
               <g class="acg__land">
@@ -259,13 +310,16 @@ export default function AstrocartographyMap() {
                 {[-60, -30, 0, 30, 60].map((lat) => <line key={`lat${lat}`} x1="0" x2={W} y1={y(lat)} y2={y(lat)} />)}
                 {[-120, -60, 0, 60, 120].map((lon) => <line key={`lon${lon}`} y1="0" y2={H} x1={x(lon)} x2={x(lon)} />)}
               </g>
-              {result.lines.filter((line) => shown.has(line.body)).map((line, index) => (
+              {/* Each overhead line carried up to the map's top edge, where its name's hairline meets it. */}
+              <g class="acg__leads" aria-hidden="true">
+                {shownLines.map((line) => <line key={line.body} x1={x(line.mc)} x2={x(line.mc)} y1="0" y2={y(85)} stroke={HUE[line.body]} />)}
+              </g>
+              {shownLines.map((line) => (
                 <g key={line.body} stroke={HUE[line.body]} class="acg__lines">
                   <line x1={x(line.mc)} x2={x(line.mc)} y1={y(85)} y2={y(-85)}><title>{line.body} {ANGLE_LABEL.MC}</title></line>
                   <line x1={x(line.ic)} x2={x(line.ic)} y1={y(85)} y2={y(-85)} stroke-dasharray={DASH.IC}><title>{line.body} {ANGLE_LABEL.IC}</title></line>
                   {paths(line.asc).map((d) => <path key={`a${d.slice(0, 12)}`} d={d}><title>{line.body} {ANGLE_LABEL.ASC}</title></path>)}
                   {paths(line.dsc).map((d) => <path key={`d${d.slice(0, 12)}`} d={d} stroke-dasharray={DASH.DSC}><title>{line.body} {ANGLE_LABEL.DSC}</title></path>)}
-                  <text x={x(line.mc) + 3} y={y(82 - (index % 3) * 5)} fill={HUE[line.body]} class="acg__label">{line.body}</text>
                 </g>
               ))}
               {places.map(({ city: place }) => <circle key={`${place.name}${place.lat}`} cx={x(place.lon)} cy={y(place.lat)} r="3.5" class="acg__place" />)}
@@ -282,14 +336,16 @@ export default function AstrocartographyMap() {
           {clockNote && <p class="acg__note" role="note">{clockNote}</p>}
           {minor && <p class="acg__note" role="note">{MINOR_NOTE}</p>}
 
+          <div class="acg__detail">
           <table class="acg__table">
             <caption>Where each line runs</caption>
             <thead><tr><th scope="col">Planet</th><th scope="col">Midheaven (overhead)</th><th scope="col">Lower heaven (underfoot)</th></tr></thead>
             <tbody>
-              {lineTable(result.lines).map((row) => <tr key={row.planet}><th scope="row">{row.planet}</th><td>{row.mc}</td><td>{row.ic}</td></tr>)}
+              {lineTable(result.lines).map((row) => <tr key={row.planet}><th scope="row"><span class="acg__swatch" style={{ '--hue': HUE[row.planet] }} aria-hidden="true" />{row.planet}</th><td>{row.mc}</td><td>{row.ic}</td></tr>)}
             </tbody>
           </table>
 
+          <div class="acg__side">
           <div class="acg__places">
             <div class="field">
               <label class="field__label" for="acg-check">Check a town or city</label>
@@ -323,6 +379,8 @@ export default function AstrocartographyMap() {
 
           <div class="acg__angles">
             {ACG_ANGLES.map((angle) => { const area = angleArea(angle, minor); return <p key={angle}><strong>{ANGLE_LABEL[angle]}</strong> (planet {ANGLE_NAME[angle]}){area ? `: ${area}` : ''}.</p>; })}
+          </div>
+          </div>
           </div>
         </section>
       )}

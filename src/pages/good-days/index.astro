@@ -2,6 +2,9 @@
 import { READING_CONFIDENCE_FAQ } from '../../lib/reading-confidence-note';
 import Base from '../../layouts/Base.astro';
 import GoodDayFinder from '../../islands/GoodDayFinder.tsx';
+import FeatureHero from '../../components/FeatureHero.astro';
+import Motion from '../../components/Motion.astro';
+import RelatedPages from '../../components/RelatedPages.astro';
 import { OG_EN } from '../../strings/seo.en.mjs';
 import { launchFlagOn } from '../../lib/launch-flags';
 import '../../styles/calculator.css';
@@ -39,6 +42,13 @@ const faq = [
   },
 ];
 
+const related = [
+  { href: '/void-of-course-moon/', title: 'Void-of-course Moon calendar', text: 'The times for the next three months.' },
+  { href: '/retrogrades/', title: 'Retrogrades', text: 'When each planet turns back and forward again.' },
+  { href: '/eclipses/', title: 'Eclipses', text: 'Every eclipse from 2026 to 2030.' },
+  { href: '/occasions/', title: 'The sky on your day', text: 'A card of the sky on a date you have already chosen.' },
+];
+
 const jsonLd = [
   {
     '@type': 'WebPage',
@@ -63,14 +73,13 @@ const jsonLd = [
 >
   {/* A shared link (#g=…&f=…&t=…, with &z=… for its time zone, / written as is or as %2F) opens on its results: the slot is reserved before first paint so they arrive without moving anything. */}
   <script slot="head" is:inline>if (/^#g=[a-z]+&f=\d{4}-\d{2}-\d{2}&t=\d{4}-\d{2}-\d{2}(?:&z=[A-Za-z0-9_+\-\/%]+)?$/.test(location.hash)) document.documentElement.classList.add('gd-shared');</script>
-  <section class="section--tight container container--narrow">
-    <div class="tool-hero reveal">
-      <h1 class="display">Good day finder</h1>
-      <p>
-        Pick what the day is for and a window of up to twelve months. Each day is read by the old rules of electional
-        astrology, and the best days come back with a plain reason each, along with the days tradition would avoid.
-      </p>
-    </div>
+  <section class="section--tight container">
+    <!-- Inside the section, so the section stays main's first child and keeps its top padding. -->
+    <Motion />
+    <FeatureHero kind="good-days" kicker="Electional astrology" title="Good day finder">
+      Pick what the day is for and a window of up to twelve months. The best days come back with a plain reason
+      each, along with the days tradition would avoid.
+    </FeatureHero>
     <GoodDayFinder client:load outcomes={outcomesEnabled} />
     <noscript>
       <p>The days are worked out in your browser and need JavaScript. Enable it and reload.</p>
@@ -78,26 +87,26 @@ const jsonLd = [
   </section>
 
   <section class="section--tight container container--narrow">
-    <div class="section-head reveal">
-      <h2>Related</h2>
-    </div>
-    <div class="prose reveal">
-      <ul>
-        <li><a href="/void-of-course-moon/">The void-of-course Moon calendar</a>, with the times for the next three months.</li>
-        <li><a href="/retrogrades/">Retrogrades</a>: when each planet turns back and forward again.</li>
-        <li><a href="/eclipses/">Eclipses</a> from 2026 to 2030.</li>
-        <li><a href="/occasions/">The sky on your day</a>: a card of the sky on a date you have already chosen.</li>
-        <li><a href="/tools/">Every Zodiacs tool</a>.</li>
-      </ul>
-    </div>
+    <div class="section-head"><h2>Related</h2></div>
+    <RelatedPages items={related} />
+    <p class="related-more">Or see <a href="/tools/">every Zodiacs tool</a>.</p>
   </section>
 
   <section class="section--tight container container--narrow">
-    <div class="section-head reveal">
-      <h2>Questions</h2>
-    </div>
-    <div class="prose reveal">
-      {faq.map(({ q, a }) => (<><h3>{q}</h3><p>{a}</p></>))}
+    <div class="section-head"><h2>Questions, answered</h2></div>
+    <div class="faq">
+      {faq.map(({ q, a }) => <details class="faq__item"><summary>{q}</summary><p>{a}</p></details>)}
     </div>
   </section>
 </Base>
+
+<style>
+  /* One section's padding between the finder, the related pages and the questions, not two. */
+  section + section { padding-top: 0; }
+  .faq { display: grid; gap: 8px; }
+  .faq__item { border: 1px solid var(--hair-1); border-radius: var(--r-md); background: var(--void-1); padding: 4px 18px; }
+  .faq__item summary { cursor: pointer; padding: 12px 0; font-weight: 550; color: var(--text); }
+  .faq__item p { margin: 2px 0 16px; color: var(--text-2); font-size: var(--text-sm); line-height: 1.65; }
+  .related-more { margin: 18px 0 0; color: var(--muted); font-size: var(--text-sm); }
+  .related-more a { color: var(--text); }
+</style>

@@ -1,6 +1,9 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import RetrogradeForYou from '../../../islands/RetrogradeForYou';
+import FeatureHero from '../../../components/FeatureHero.astro';
+import Motion from '../../../components/Motion.astro';
+import RelatedPages from '../../../components/RelatedPages.astro';
 import { launchFlagOn } from '../../../lib/launch-flags';
 import '../../../styles/calculator.css';
 
@@ -33,22 +36,19 @@ const related = [
   imageAlt="Retrogrades in your chart, Zodiacs.org"
   jsonLd={jsonLd}
 >
-  <section class="section--tight container container--narrow">
-    <div class="tool-hero">
-      <h1 class="display">Retrogrades in your chart</h1>
-      <p>Whether Mercury, Venus or Mars is retrograde now or when each next turns, the shadow on either side, the house each one falls in for you and the natal points it loops over.</p>
-    </div>
+  <section class="section--tight container">
+    <!-- Inside the section, so the section stays main's first child and keeps its top padding. -->
+    <Motion />
+    <FeatureHero kind="retrogrades-for-you" kicker="Personal retrogrades" title="Retrogrades in your chart">
+      Whether Mercury, Venus or Mars is retrograde now or when each next turns, with its shadow, the house it falls in for you and the natal points it crosses.
+    </FeatureHero>
     <RetrogradeForYou client:load />
     <noscript><p>This page needs JavaScript. Enable it and reload to work out your retrogrades in your browser.</p></noscript>
   </section>
 
   <section class="section--tight container container--narrow">
     <div class="section-head"><h2>More on retrogrades</h2></div>
-    <ul class="related">
-      {related.map(({ href, title, text }) => (
-        <li><a class="tile related__item" href={href}><span class="related__title">{title}</span><span class="related__text">{text}</span></a></li>
-      ))}
-    </ul>
+    <RelatedPages items={related} />
   </section>
 
   <section class="section--tight container container--narrow">
@@ -60,21 +60,17 @@ const related = [
 </Base>
 
 <style>
-  .tool-hero { max-width: 62ch; margin-bottom: clamp(28px, 5vw, 44px); }
-  .tool-hero h1 { margin: 0 0 16px; font-family: var(--font-serif); font-size: var(--text-2xl); font-weight: 500; line-height: 1.04; text-wrap: balance; }
-  .tool-hero p { margin: 0; color: var(--muted); font-size: var(--text-lg); text-wrap: pretty; }
+  /* One section's padding between the calculator, the related pages and the questions, not two. */
+  section + section { padding-top: 0; }
   .faq { display: grid; gap: 8px; }
   .faq__item { border: 1px solid var(--hair-1); border-radius: var(--r-md); background: var(--void-1); padding: 4px 18px; }
   .faq__item summary { cursor: pointer; padding: 12px 0; font-weight: 550; color: var(--text); }
   .faq__item p { margin: 2px 0 16px; color: var(--text-2); font-size: var(--text-sm); line-height: 1.65; }
-  .related { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-  .related__item { display: grid; gap: 4px; padding: 16px 18px; min-height: 44px; color: var(--text); }
-  .related__title { font-family: var(--font-serif); font-size: var(--text-lg); font-weight: 500; }
-  .related__text { color: var(--muted); font-size: var(--text-sm); line-height: 1.5; }
-
+  /* The birthplace keeps its cell beside the planets, locked or open, so no field moves when the date is accepted. */
+  @media (min-width: 720px) { :global(.rfy .calc__fields > .field:has(#rfy-place)) { grid-column: auto; } }
   :global(.rfy__planets) { border: 0; margin: 0; padding: 0; min-width: 0; }
-  :global(.rfy__chips) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-  :global(.rfy__chip) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--hair-2); border-radius: 999px; background: var(--void-1); color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+  :global(.rfy__chips) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  :global(.rfy__chip) { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; border: 1px solid var(--hair-2); border-radius: 999px; background: var(--void-1); color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
   :global(.rfy__chip[aria-pressed='false']) { color: var(--faint); border-color: var(--hair-1); }
   :global(.rfy__chip[aria-pressed='false'] .rfy__swatch) { background: transparent; }
   :global(.rfy__swatch) { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--hue); background: var(--hue); flex: none; }
@@ -90,6 +86,7 @@ const related = [
   :global(.rfy__clock) { margin: 0; color: var(--muted); font-size: var(--text-sm); }
   :global(.rfy__cards) { display: grid; gap: 16px; }
   :global(.rfy__card) { padding: clamp(18px, 4vw, 26px); display: grid; gap: 14px; }
+  :global(.rfy__card.tile:hover) { transform: none; }
   :global(.rfy__head) { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; }
   :global(.rfy__head h3) { margin: 0; font-family: var(--font-serif); font-size: var(--text-xl); font-weight: 500; }
   :global(.rfy__status) { font-size: 13px; color: var(--text); border: 1px solid var(--hue); border-radius: 999px; padding: 3px 10px; }
@@ -99,23 +96,35 @@ const related = [
   :global(.rfy__shadow) { fill: var(--hue); opacity: 0.28; }
   :global(.rfy__retro) { fill: var(--hue); }
   :global(.rfy__now) { stroke: var(--text); stroke-width: 2; }
-  :global(.rfy__ticks) { display: flex; justify-content: space-between; gap: 12px; margin-top: -8px; color: var(--faint); font-size: 12px; min-height: 1.4em; }
-  :global(.rfy__ticks span:last-child) { text-align: right; }
-  :global(.rfy__facts) { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px 18px; margin: 0; }
+  :global(.rfy__ticks) { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-top: -8px; color: var(--faint); font-size: 12px; line-height: 1.45; min-height: 1.45em; }
+  :global(.rfy__ticks > span:last-child) { text-align: right; }
+  :global(.rfy__ticks > span > span) { display: inline-block; white-space: nowrap; }
+  :global(.rfy__facts) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin: 0; }
+  @media (min-width: 640px) { :global(.rfy__facts) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   :global(.rfy__facts dt) { color: var(--muted); font-size: 13px; }
   :global(.rfy__facts dd) { margin: 2px 0 0; display: grid; gap: 2px; }
   :global(.rfy__deg) { font-family: var(--font-mono); font-size: 13px; color: var(--text-2); }
   :global(.rfy__block h4) { margin: 0 0 8px; font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: var(--text-lg); color: var(--muted); }
   :global(.rfy__houses), :global(.rfy__contacts) { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; color: var(--text-2); font-size: var(--text-sm); line-height: 1.6; }
-  :global(.rfy__houses li) { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: start; }
+  :global(.rfy__houses li) { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: center; }
   :global(.rfy__house-n) { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--hue); font-family: var(--font-mono); font-size: 13px; color: var(--text); }
   :global(.rfy__contacts li strong), :global(.rfy__houses li strong) { color: var(--text); font-weight: 550; }
-  :global(.rfy__reading) { margin: 0; color: var(--text-2); font-size: var(--text-sm); line-height: 1.7; }
-  :global(.rfy__confidence) { margin: 0; font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+  /* The reading: a hairline above it, a measure that reads, and a paragraph for each part of it. */
+  :global(.rfy__read) { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--hair-1); }
+  :global(.rfy__reading) { margin: 0; max-width: 74ch; color: var(--text-2); font-size: var(--text-sm); line-height: 1.7; text-wrap: pretty; }
+  :global(.rfy__confidence) { margin: 2px 0 0; font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
   :global(.rfy__next) { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
+  /* The card's last row: the share button and the card's link on the left, the dated table on the right. */
+  :global(.rfy__foot) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; padding-top: 14px; border-top: 1px solid var(--hair-1); }
   :global(.rfy__more) { margin: 0; font-size: var(--text-sm); }
-  :global(.rfy__more a) { color: var(--text); }
-  :global(.rfy__share) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  :global(.rfy__more a) { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); }
+  :global(.rfy__share) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
   :global(.rfy__share-link) { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-2); font-size: var(--text-sm); }
   :global(.rfy__share-note) { flex-basis: 100%; color: var(--muted); font-size: 13px; }
+  @media (max-width: 559.98px) {
+    /* On a phone the button takes the row, and the two links sit side by side under it. */
+    :global(.rfy__foot) { justify-content: flex-start; }
+    :global(.rfy__share) { display: contents; }
+    :global(.rfy__share .btn) { flex: 1 1 100%; justify-content: space-between; }
+  }
 </style>

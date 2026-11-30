@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createLocalTimeModule } from '../../../api/_compute/local-time.mjs';
 import { retrogradeForMe } from '../../ai-tools/personal/retrograde-for-me';
 import { forbiddenClaim } from '../../ai-tools/personal/shared';
-import { PeriodCard, notCoveredSentence } from '../../islands/RetrogradeForYou';
+import { PeriodCard, notCoveredSentence, readingParagraphs } from '../../islands/RetrogradeForYou';
 import { computeRetrogradeForYou, prepareLocalTime, retrogradeForYouRefusal, type RetrogradeForYouInput } from '../../islands/retrograde-for-you/compute';
 import sky from '../../data/sky.json';
 import { retrogradeForYouCardModel, skyEvents } from '../../server/result-preview-model';
@@ -653,6 +653,44 @@ describe('the retrograde-for-you share link', () => {
   it('names only a retrograde window the sky data lists', () => {
     expect(publishedRetrogradeDate('Mercury', '2026-10-24T07:12:00Z', sky.retrogrades)).toBe('2026-10-24');
     expect(publishedRetrogradeDate('Mercury', '2026-10-27T07:12:00Z', sky.retrogrades)).toBeNull();
+  });
+});
+
+describe('the reading as paragraphs on the card', () => {
+  it('starts a paragraph at the tradition, the houses and the natal points, and changes no word', async () => {
+    for (const [birth, now] of [
+      [{ birthDate: '1990-05-03', time: '08:30' }, new Date('2026-11-09T09:00:00Z')],
+      [{ birthDate: '1990-05-03' }, new Date('2026-11-20T12:00:00Z')],
+      [{ birthDate: '1964-10-23' }, new Date('2026-11-09T09:00:00Z')],
+      [{ birthDate: '1984-12-14', time: '23:10' }, new Date('2028-03-20T00:00:00Z')],
+    ] as const) {
+      const { page } = await both(birth, now, 'Europe/Madrid');
+      for (const period of page.periods) {
+        const paragraphs = readingParagraphs(period.reading, period.planet);
+        // Every word, in its order: only the breaks between paragraphs are new.
+        expect(paragraphs.join(' '), period.planet).toBe(period.reading.split('\n').join(' '));
+        expect(paragraphs.filter((paragraph) => paragraph.startsWith(RETROGRADE_LINE[period.planet])), period.planet).toHaveLength(1);
+        expect(paragraphs[0].startsWith(`${period.planet} `), period.planet).toBe(true);
+        expect(paragraphs[0], period.planet).not.toContain(RETROGRADE_LINE[period.planet]);
+        if (period.houses.length > 0) {
+          const houses = paragraphs.filter((paragraph) => /^In [A-Z][a-z]+ it falls in /u.test(paragraph));
+          expect(houses, period.planet).toHaveLength(1);
+          for (const entry of period.houses) expect(houses[0], period.planet).toContain(entry.line);
+        }
+        if (period.contacts.length > 0) {
+          expect(paragraphs.filter((paragraph) => paragraph.startsWith('The loop passes over your natal ')), period.planet).toHaveLength(1);
+        }
+        // A possible contact keeps the line it had.
+        for (const entry of period.possibleContacts) expect(paragraphs, period.planet).toContain(entry.line);
+        const card = render(h(PeriodCard, { period, now: Date.parse(page.now) }));
+        expect(card.match(/<p class="rfy__reading">/gu), period.planet).toHaveLength(paragraphs.length);
+      }
+    }
+  });
+
+  it('leaves a reading with none of those parts as it is', () => {
+    expect(readingParagraphs('Mercury is direct. It stays so.', 'Mercury')).toEqual(['Mercury is direct. It stays so.']);
+    expect(readingParagraphs('', 'Venus')).toEqual([]);
   });
 });
 
