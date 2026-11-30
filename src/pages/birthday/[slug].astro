@@ -22,7 +22,7 @@ import {
   decanSpan, decanOrdinal, cuspSummary, cuspYearReading,
   type BirthdayEntry,
 } from '../../lib/birthdays';
-import { BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged, boundaryMargin, preciseBirthdayEntry } from '../../lib/birthday-degrees';
+import { BIRTHDAY_ANNUAL_READING_MODIFIED_AT, BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged, boundaryMargin, preciseBirthdayEntry } from '../../lib/birthday-degrees';
 import birthdays from '../../data/birthdays.json';
 import { EDITOR_AUTHOR } from '../../lib/editorial';
 import { birthdayArtCard, birthdayArtCardCopy, signArtCard } from '../../lib/og-art-cards.mjs';
@@ -87,13 +87,13 @@ const faq: { q: string; a: string }[] = [];
 if (sign && decan) {
   faq.push({
     q: `What zodiac sign is ${label}?`,
-    a: `${sign.name}. In every year from ${yearFrom} through ${yearTo}, the Sun is in ${sign.name} on ${label}, between ${formatLongitude(data.lonMin)} and ${formatLongitude(data.lonMax)} at noon universal time.`,
+    a: `${sign.name} on ${label} UTC. In every year from ${yearFrom} through ${yearTo}, the Sun stays in ${sign.name} throughout ${label} UTC, between ${formatLongitude(data.lonMin)} and ${formatLongitude(data.lonMax)} at noon universal time. For a local birthday near midnight, convert your full birth date and time to UTC and check that UTC date page, or use the birth chart calculator at /birth-chart/ with your original local date and time.`,
   });
   faq.push({
     q: `Is ${label} on the cusp?`,
     a: dist >= 1.5
-      ? `No. Across ${yearFrom} to ${yearTo} the Sun sits at least ${dist}° inside ${sign.name} on ${label}, so the sign never changes with the year.`
-      : `It sits close to the ${nearPrev ? 'previous' : 'next'} sign's boundary, about ${dist}° at the nearest, but it stays on the ${sign.name} side in every year from ${yearFrom} to ${yearTo}. Your sun sign is ${sign.name} regardless of birth year.`,
+      ? `No. Across ${yearFrom} to ${yearTo} the Sun sits at least ${dist}° inside ${sign.name} at noon UTC on ${label}, and stays in ${sign.name} throughout ${label} UTC in every year.`
+      : `Not on the UTC calendar. At noon UTC it comes within about ${dist}° of the ${nearPrev ? 'previous' : 'next'} sign's boundary, yet the Sun stays on the ${sign.name} side throughout ${label} UTC in every year from ${yearFrom} to ${yearTo}. Because a local time zone can shift a birth near midnight onto the adjacent UTC date, convert your full birth date and time to UTC and check that UTC date page, or use the birth chart calculator with your original local date and time.`,
   });
   faq.push({
     q: `What decan is ${label}?`,
@@ -104,17 +104,17 @@ if (sign && decan) {
 } else if (cusp) {
   faq.push({
     q: `What zodiac sign is ${label}?`,
-    a: `${cusp.a.name} or ${cusp.b.name}. This date sits on the boundary. In ${cusp.wholeA} of the years from ${yearFrom} to ${yearTo} the whole day belonged to ${cusp.a.name}; in ${cusp.wholeB} it belonged to ${cusp.b.name}; in ${cusp.split} the Sun crossed over during the day. The year table above gives your answer, and a birth chart settles it to the minute.`,
+    a: `${cusp.a.name} or ${cusp.b.name}. This date sits on the boundary. In ${cusp.wholeA} of the years from ${yearFrom} to ${yearTo} the whole day belonged to ${cusp.a.name}; in ${cusp.wholeB} it belonged to ${cusp.b.name}; in ${cusp.split} the Sun crossed over during the day. The year table above gives the JPL DE440 crossing minute; the browser birth chart calculator uses Astronomy Engine, so a birth time within two minutes of the crossing can show the neighbouring sign in the chart.`,
   });
   faq.push({
     q: `What time does the sign change on ${label}?`,
     a: splitTimes.length > 0
-      ? `In years when the ingress lands on ${label}, it falls between ${splitTimes[0]} and ${splitTimes[splitTimes.length - 1]} universal time. In the other years the whole day is one sign. Convert your birth time to UTC before reading the table.`
-      : `In the ${yearFrom} to ${yearTo} range the ingress never lands inside this date. Each year the whole day belongs to one sign, listed in the table above.`,
+      ? `In years when the ingress lands on ${label} UTC, it falls between ${splitTimes[0]} and ${splitTimes[splitTimes.length - 1]} universal time. In the other years the whole UTC day is one sign. For births in ${yearFrom} to ${yearTo}, convert your full birth date and time to UTC and open that UTC date page for your Sun sign (reading its year table if it has one, or its displayed sign if it does not); for births outside ${yearFrom} to ${yearTo}, or for a full chart, keep your original local date and time in the full birth chart calculator.`
+      : `In the ${yearFrom} to ${yearTo} range the ingress never lands inside this UTC date. Each year the whole UTC day belongs to one sign, listed in the table above. For births in ${yearFrom} to ${yearTo}, convert your full birth date and time to UTC and open that UTC date page for your Sun sign (reading its year table if it has one, or its displayed sign if it does not); for births outside ${yearFrom} to ${yearTo}, or for a full chart, keep your original local date and time in the full birth chart calculator.`,
   });
   faq.push({
     q: `Which sign should I read?`,
-    a: `Check your birth year in the table. If your year is a split year, the deciding fact is your birth time converted to universal time, or skip the table and compute your chart, which reads the Sun's exact degree for your birth moment.`,
+    a: `For births in ${yearFrom} to ${yearTo}, first convert your full birth date and time to universal time, then open the date page for that UTC calendar date, even if your local date's row shows one sign all day: if that UTC date page has no year table, read its displayed sign (verified for ${yearFrom} to ${yearTo}); if it has a year table, check your year there. Outside ${yearFrom} to ${yearTo}, use the full birth chart calculator at /birth-chart/ with your original local date and time instead. Use that UTC date page for that Sun-sign lookup only: if your local date differs from the UTC date, enter your original local date and time in the full birth chart calculator at /birth-chart/ rather than this page's fixed-date form. If your UTC date and year are split, compare your UTC time with the JPL DE440 crossing minute: under this site's DE440 calculation the table separates births before or after that minute (not inside it, because the crossing occurs at some second within it), though near a minute boundary different reference tables can still differ by a minute or two. The browser birth chart calculator uses Astronomy Engine, so for a birth within two minutes of the crossing it can show the neighbouring sign.`,
   });
 }
 // The Sun's season around this date in the coming year (2028 for February 29),
@@ -138,7 +138,7 @@ if (sign) {
   if (!ingress) throw new Error(`No ${SEASON_YEAR} ${cusp.b.name} ingress in sun-ingresses.json`);
   faq.push({
     q: `When does the Sun enter ${cusp.b.name} in ${SEASON_YEAR}?`,
-    a: `At ${worldTimesSentence(new Date(ingress.from))}. A birthday is a date on a local clock, so near the boundary the time zone can change the answer: convert the birth time to universal time before reading the year table.`,
+    a: `At ${worldTimesSentence(new Date(ingress.from))}. A birthday is a date on a local clock, so near the boundary the time zone can change the answer: for births in ${yearFrom} to ${yearTo}, convert your full birth date and time to universal time and open that UTC date page for your Sun sign (its year table if it has one, or its displayed sign if not); outside ${yearFrom} to ${yearTo}, or for a full chart, use your original local date and time in the full birth chart calculator.`,
   });
 }
 faq.push({
@@ -155,8 +155,8 @@ const sections = headings.filter((h) => h.depth === 2);
 const capFirst = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 const answers = sign && decan
   ? [
-      `Sun in ${sign.name}, every year`,
-      dist >= 1.5 ? 'Not a cusp date' : 'Near a boundary, never across it',
+      `Sun in ${sign.name}, every year (UTC)`,
+      dist >= 1.5 ? 'Not a cusp date (UTC)' : 'Near a boundary, never across it (UTC)',
       decan.lo === decan.hi
         ? `${capFirst(decanOrdinal(decan.lo))} decan · ${decan.ruler}`
         : `${capFirst(decanOrdinal(decan.lo))} or ${decanOrdinal(decan.hi)} decan`,
@@ -208,6 +208,7 @@ const ogImage = cusp
 const engineUpdated = de440UpdatedDate(`/birthday/${slug}/`);
 const pageModifiedAt = latestModifiedAt(
   entry.data.updated,
+  BIRTHDAY_ANNUAL_READING_MODIFIED_AT,
   ...(cusp ? [BIRTHDAY_CUSP_OG_MODIFIED_AT] : []),
   ...(birthdayPeople.length > 0 ? [BIRTHDAY_FAMOUS_LINE_MODIFIED_AT] : []),
   ...(birthdayDegreesChanged(entry.id) ? [BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT] : []),
@@ -317,7 +318,7 @@ const jsonLd = [
         <a class="btn btn--primary btn--lg" href="#chart"><span>Get your free birth chart</span><span class="orb" aria-hidden="true">↗</span></a>
         <a class="btn btn--glass btn--lg" href={`/${heroSign!.slug}/`}><span>Read the {heroSign!.name} guide</span></a>
       </div>
-      <p class="reassure bday-hero__reassure">Free · No signup · {label} is already filled in</p>
+      <p class="reassure bday-hero__reassure">Free · No signup · {label} is already filled in as your local birth date</p>
     </BirthdayHero>
 
     {/* 2. Where the Sun stands, open by default. */}
@@ -330,8 +331,8 @@ const jsonLd = [
         <h2 class="h-2" id="bday-measure-title">Where the Sun stands on {label}</h2>
         <p class="klede">
           {sign
-            ? `Checked for every year from ${yearFrom} to ${yearTo}, at noon universal time. The sign is the same each year; only the degree shifts a little.`
-            : `Checked for every year from ${yearFrom} to ${yearTo}, at noon universal time. The Sun changes sign on or near this date, so the birth year, and sometimes the birth time, decides.`}
+            ? `Checked for every UTC day from ${yearFrom} to ${yearTo}, at noon universal time. The sign is the same each year on this UTC date; only the degree shifts a little.`
+            : `Checked for every UTC day from ${yearFrom} to ${yearTo}, at noon universal time. The Sun changes sign on or near this UTC date, so the birth year, and sometimes the birth time, decides.`}
         </p>
       </div>
       <div class="bday-measure__list">
@@ -339,7 +340,7 @@ const jsonLd = [
           {sign ? (
             <div>
               <dt>Sun sign</dt>
-              <dd><SignIcon sign={sign.slug} size={20} /><b><a href={`/${sign.slug}/`}>{sign.name}</a></b>, every year from {yearFrom} to {yearTo}</dd>
+              <dd><SignIcon sign={sign.slug} size={20} /><b><a href={`/${sign.slug}/`}>{sign.name}</a></b>, every year from {yearFrom} to {yearTo} on this UTC date</dd>
             </div>
           ) : cusp && (
             <>
@@ -357,7 +358,7 @@ const jsonLd = [
                   <dd>
                     {nowReading.kind === 'whole'
                       ? `${nowReading.sign.name} all day`
-                      : `${nowReading.before.name} until ${nowReading.atUtc} UTC, then ${nowReading.after.name}`}
+                      : `${nowReading.before.name} to ${nowReading.after.name} during the ${nowReading.atUtc} UTC minute`}
                   </dd>
                 </div>
               )}
@@ -388,8 +389,8 @@ const jsonLd = [
               <dt>On the cusp?</dt>
               <dd>
                 {dist >= 1.5
-                  ? <><b>No.</b> The Sun sits at least {dist}° inside {sign.name}, so the sign never changes with the year.</>
-                  : <><b>Close, but no.</b> About {dist}° from the {nearPrev ? 'previous' : 'next'} sign at the nearest, and on the {sign.name} side in every year.</>}
+                  ? <><b>No.</b> At noon UTC the Sun sits at least {dist}° inside {sign.name}, and it stays in {sign.name} throughout this UTC calendar day in every year.</>
+                  : <><b>Not on the UTC calendar.</b> At noon UTC it comes within about {dist}° of the {nearPrev ? 'previous' : 'next'} sign, and it stays on the {sign.name} side throughout this UTC date in every year.</>}
               </dd>
             </div>
           )}
@@ -409,9 +410,12 @@ const jsonLd = [
                 </span>
               ))}
             </div>
-            <p class="bday-years__note">Times are universal time. Convert your birth time before reading your year.</p>
+            <p class="bday-years__note">Times are universal time, truncated to the minute containing the sign change.</p>
           </details>
         )}
+        <p class="bday-measure__utc">
+          For births in {yearFrom} to {yearTo}, convert your full birth date and time to UTC and open that UTC date page for your Sun sign (a local birthday near midnight can fall on the previous or next UTC day across a sign boundary). Outside {yearFrom} to {yearTo}, or for a full chart, keep your original local date and time in the full birth chart calculator at <a href="/birth-chart/">/birth-chart/</a>.
+        </p>
         <p class="bday-measure__foot">
           <span>Your exact degree needs your birth year and time.</span>
           <a class="textlink" href="#chart">Find it in your chart <span class="arr" aria-hidden="true">→</span></a>
@@ -469,7 +473,7 @@ const jsonLd = [
             {heroSign && <SignIcon sign={heroSign.slug} size={46} />}
             <div>
               <b>{sign ? `Sun in ${sign.name}` : `${cusp!.a.name} or ${cusp!.b.name}`}</b>
-              <span>{sign ? `From the date alone. The same every year for ${label}.` : `From the date and the year: ${label} sits on the boundary.`}</span>
+              <span>{sign ? `From the UTC date alone. The same every year on ${label} UTC.` : `From the UTC date and the year: ${label} sits on the boundary.`}</span>
             </div>
             <span class="bday-tag bday-tag--on">From the date</span>
           </div>
@@ -495,7 +499,10 @@ const jsonLd = [
           </div>
         </div>
       </div>
-      <BirthdayChartForm month={month} day={day} label={label} />
+      <div class="bday-next__form">
+        <p class="bday-next__utc-note">This form prefills {label} as your local birth date. If you opened this page to check a UTC date that differs from your local birthday, enter your original local birth date and time directly at <a href="/birth-chart/">/birth-chart/</a>.</p>
+        <BirthdayChartForm month={month} day={day} label={label} />
+      </div>
     </section>
 
     {/* 5. A birthday question, from the date's own growth edge. */}
@@ -526,8 +533,10 @@ const jsonLd = [
       <div>
         <h2 class="h-2" id="bday-questions-title">The date, answered</h2>
         <p>
-          Short answers to what people ask about a {label} birthday. The Sun's positions are calculated with Astronomy
-          Engine, and our November 2026 audit checked the sign and degrees on every birthday page against NASA JPL Horizons. <a href="/methodology/">How the positions are calculated</a>.
+          Short answers to what people ask about a {label} birthday. Sun degrees and cusp crossing times on each date
+          page are calculated with the Zodiacs engine on JPL DE440; the browser birth chart calculator and the companion
+          dataset used by our AI tools (birthdays.json) remain on Astronomy Engine, which agrees within two minutes on
+          these 1940 to 2030 Sun sign crossings. <a href="/methodology/">How the positions are calculated</a>.
         </p>
       </div>
       <div class="kfaq">
@@ -722,6 +731,8 @@ const jsonLd = [
   .bday-years__cell { display: flex; align-items: baseline; gap: 8px; color: var(--muted); }
   .bday-years__year { font-size: 0.75rem; color: var(--faint); }
   .bday-years__note { margin: 0 0 12px; font-size: 0.75rem; color: var(--faint); }
+  .bday-measure__utc { margin: 16px 0 0; font-size: 0.875rem; line-height: 1.55; color: var(--muted); }
+  .bday-measure__utc a { color: inherit; text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 3px; }
 
   .bday-rule { margin: clamp(56px, 7vw, 104px) 0 0; border: 0; border-top: 1px solid var(--hair-1); }
 
@@ -825,6 +836,8 @@ const jsonLd = [
   .bday-layers b + span { display: block; margin-top: 2px; font-size: 0.9375rem; line-height: 1.5; color: var(--muted); }
   .bday-tag { padding: 5px 12px; border: 1px solid var(--hair-2); border-radius: var(--r-full); font-size: 12.5px; font-weight: 550; color: var(--muted); white-space: nowrap; }
   .bday-tag--on { border-color: color-mix(in oklab, var(--sign) 38%, transparent); background: color-mix(in oklab, var(--sign) 8%, transparent); color: var(--sign); }
+  .bday-next__utc-note { margin: 0 4px 12px; font-size: 13px; line-height: 1.55; color: var(--muted); }
+  .bday-next__utc-note a { color: var(--ink-1); text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 3px; }
 
   /* ── 5. For your birthday ────────────────────────────────────── */
   .bday-reflect-wrap { padding-top: clamp(72px, 8vw, 120px); }

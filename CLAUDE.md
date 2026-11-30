@@ -211,11 +211,36 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   site-check drift gate runs it. Rerun it whenever sky.json is rebuilt)
 - `src/data/eclipses.json` ← `node scripts/build-eclipses.mjs` (refresh
   yearly with sky.json)
-- `src/data/birthdays.json` ← `node scripts/build-birthdays.mjs` (the
-  `now` receipt year — refresh yearly with sky.json). The same run writes
-  `src/data/birthdays-precise.json`, the noon-UTC degrees to four decimals
-  that the birthday pages print from; birthdays.json is bundled byte for
-  byte into the AI tools, so it keeps its two decimals
+- `src/data/birthdays.json` ← `node scripts/build-birthdays.mjs
+  --write-frozen` (only when cutting an AI bundle release; pinned by
+  `FROZEN_NOW_YEAR`, `FROZEN_GENERATED`, `FROZEN_SHA256` and `FROZEN_DELTAT` in
+  `scripts/build-birthdays.mjs`). birthdays.json is bundled byte for byte into
+  the AI tools, so it keeps its two decimals and stays frozen: every run
+  recomputes it on astronomy-engine using the release's pinned `FROZEN_DELTAT`
+  table (so routine engine clock updates do not force an AI bundle release) and
+  checks it against the pinned values, failing on any difference. Only an
+  explicit `--write-frozen` rewrites it on the installed engine's live clock (a
+  release decision); update the printed pin constants in
+  `scripts/build-birthdays.mjs` in the same release so `--check` holds. The
+  website's annual "This year" Sun and Moon readings live in
+  `src/data/birthdays-precise.json` on `@zodiacs/engine`'s DE440 pack, driven
+  by its own `SITE_NOW_YEAR` so `node scripts/build-birthdays.mjs` can refresh
+  the site yearly with `sky.json` without rewriting `birthdays.json` (in the
+  same refresh, bump `BIRTHDAY_ANNUAL_READING_MODIFIED_AT` in
+  `src/lib/birthday-degrees.ts` and `BIRTHDAY_DAY_UPDATED` in
+  `src/world-times/updated.ts` so translated and English pages update
+  `dateModified`, and record the new year's refresh date in
+  `BIRTHDAY_ANNUAL_READING_DATES` in `scripts/engine-coherence.test.mjs`). It holds
+  the noon-UTC degrees to six decimals, each checked to print the arcminute of
+  the computed longitude, the site now-year Moon sign, and the cusp dates' year
+  tables that the birthday pages print from (`src/lib/birthday-degrees.ts`),
+  held to the frozen file and bisected as `sun-ingresses.json` is, so the two
+  agree to the minute. Nothing is written unless both passes hold. No
+  timestamp, so `--check` catches drift in either file; the site-check drift
+  gate runs it. The English birthday hub and date pages take 2026-11-28 from
+  `BIRTHDAY_HUB_UPDATED` and `BIRTHDAY_DAY_UPDATED` (`src/world-times/updated.ts`);
+  every translated birthday page takes `BIRTHDAY_DE440_MODIFIED_AT`
+  (`src/lib/birthday-degrees.ts`) for DE440 values and visible UTC lookup guidance
 - `src/data/people-degrees.json` ← `node scripts/build-people-degrees.mjs`
   (each published person's placements recomputed to the full degree, checked
   against every stored value; the People pages print it rounded once, through
