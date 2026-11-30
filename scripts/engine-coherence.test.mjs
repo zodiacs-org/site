@@ -151,6 +151,10 @@ const REVIEWED_INLINE_SCRIPT_GENERATORS = new Map([
     sha256: '3393c52bc8ab46172478a01899b1f837351b32b172f28554dd143757f888952a',
     reason: 'People pilot metadata validator (no sky computation)',
   }],
+  ['src/accuracy/sky-check-badge.mjs', {
+    sha256: '74ba26652206cb7ba8e2ce3bf8ad68596b0d74707223fecacb3006d19346de3c',
+    reason: 'renders static SVG and JSON accuracy badge markup with no script elements',
+  }],
   ['src/data/conformance/notes-html.ts', {
     sha256: 'e0606215dab0db513ca064530dc2a0b92a103acb8bee57a91d81323738445e85',
     reason: 'escapes and formats conformance run prose notes with no script tags',
@@ -171,9 +175,21 @@ const REVIEWED_INLINE_SCRIPT_GENERATORS = new Map([
     sha256: 'afb718eddc7baec211273f10e4b547e2c3147dd1149f7c7e62f7bf4a5c595f97',
     reason: 'DOM-only inline script reading saved sign preference from localStorage to highlight compatibility links',
   }],
+  ['src/lib/email/daily-page.ts', {
+    sha256: '349ee8ca26c2dc8617a486b2f93262db7b9f593b25a577ced15fb0b0e9ffd98f',
+    reason: 'renders static escaped HTML status and confirmation pages with no script elements',
+  }],
+  ['src/lib/email/server-page.ts', {
+    sha256: '0aee6fe374936767927386451839c3d2f057523a9f53d11030063fa774d1ab40',
+    reason: 'renders static escaped HTML subscription status pages with no script elements',
+  }],
   ['src/lib/glyphs/paths.ts', {
     sha256: 'eb95d8197914fcd8895d60198245c75216c87a9ea843ff9f89f2939c7cd5b888',
     reason: 'static SVG path data for planet, aspect, Chiron, and tool glyphs',
+  }],
+  ['src/lib/horoscope-wheel.ts', {
+    sha256: '21e6f6e694f0d09e2883e3cbfb2627692ccf2e897b7c26b5bf342594ab5e12e6',
+    reason: 'renders build-time horoscope sky wheel SVG from the shared Wheel component with no script elements',
   }],
   ['src/lib/profile/navigation-avatar.mjs', {
     sha256: '80d61f56e20faafe281962a267cbb171f0849f717658aef09b2fef5d28cee9a5',
@@ -236,6 +252,55 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'res', exact: ['param:res: any', 'param:res: any', 'param:res: any'] },
     ],
     reason: 'writes Server-Sent Events chunks to the Node HTTP response stream (not a DOM document)',
+  }],
+  ['api/calendar/transits.ts', {
+    exprs: [
+      "res.setHeader('Content-Type', `${type}; charset=utf-8`)",
+      'res.end(body)',
+    ],
+    reason: 'serves iCalendar (text/calendar) transit feeds and plain text error responses',
+  }],
+  ['api/email/_birthday-reminder.ts', {
+    exprs: [
+      "res.setHeader('Content-Type', 'text/html; charset=utf-8')",
+      'res.end(body)',
+    ],
+    generators: ['src/lib/email/daily-page.ts'],
+    reason: 'renders static script-free HTML confirmation and stop pages via dailyEmailPage',
+  }],
+  ['api/email/_confirm.ts', {
+    exprs: [
+      "res.setHeader('Content-Type', 'text/html; charset=utf-8')",
+      'res.end(body)',
+    ],
+    generators: ['src/lib/email/daily-page.ts', 'src/lib/email/server-page.ts'],
+    reason: 'renders static script-free HTML confirmation pages via dailyEmailPage and emailStatusPage',
+  }],
+  ['api/email/_unsubscribe.ts', {
+    exprs: [
+      "res.setHeader('Content-Type', 'text/html; charset=utf-8')",
+      'res.end(body)',
+    ],
+    generators: ['src/lib/email/daily-page.ts', 'src/lib/email/server-page.ts'],
+    reason: 'renders static script-free HTML unsubscribe pages via dailyEmailPage and emailStatusPage',
+  }],
+  ['api/email/subscribe.ts', {
+    exprs: [
+      "res.setHeader('Content-Type', 'text/html; charset=utf-8')",
+      'res.end(body)',
+    ],
+    generators: ['src/lib/email/daily-page.ts', 'src/lib/email/server-page.ts'],
+    reason: 'renders static script-free HTML subscription status pages via dailyEmailPage and emailStatusPage',
+  }],
+  ['api/unsubscribe.ts', {
+    exprs: [
+      "res.setHeader('Content-Type', `${type}; charset=utf-8`)",
+      'res.end(body)',
+    ],
+    bindings: [
+      { name: 'weeklyDigestPage', sha256: '9fb61515f0e8e466ee97a682e3310a0b53018b45191cdbe720b0e3457dc27178' },
+    ],
+    reason: 'renders static script-free HTML weekly digest unsubscribe confirmation pages',
   }],
   ['scripts/browser-evidence-control.mjs', {
     exprs: ["import { phase1TemplateSourceSha256 } from '../tests/visual/phase1-evidence-contract.mjs';"],
@@ -317,8 +382,12 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'loads Playwright to render thesis film frames',
   }],
   ['scripts/build-thesis-share-plate.mjs', {
-    exprs: ["import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')"],
-    reason: 'loads Playwright to render thesis share plates',
+    exprs: [
+      "res.writeHead(200, { 'content-type': TYPES[extname(target)] ?? 'application/octet-stream' })",
+      'res.end(body)',
+      "import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')",
+    ],
+    reason: 'serves local static files for Playwright thesis share plate capture and loads Playwright',
   }],
   ['scripts/check-dist.mjs', {
     exprs: [
@@ -339,8 +408,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'destructures the string contents of dist/sw.js passed into tarotDistProblems',
   }],
   ['scripts/drive-precision-preview.mjs', {
-    exprs: ['s.network.serviceWorker', 's.network.serviceWorker'],
-    reason: 'reads recorded Playwright network request array s.network.serviceWorker in precision-preview harness',
+    exprs: [
+      "res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(body)",
+      "res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })",
+      's.network.serviceWorker',
+      's.network.serviceWorker',
+    ],
+    reason: 'serves built dist/ files locally and reads recorded Playwright network requests in the precision-preview harness',
   }],
   ['scripts/guide-health-check.mjs', {
     exprs: ["import { findChromium, STABLE_CHROMIUM_ARGS } from '../tests/visual/browser.mjs';"],
@@ -361,6 +435,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'resolves isolated MCP client packages from consumer/package.json and loads built compute/local-time handlers in consumer verification',
   }],
+  ['scripts/mcp-independent-consumer.selftest.mjs', {
+    exprs: [
+      "new Response(text, { status: 200, headers: { 'content-type': 'text/html', 'x-control': id }, })",
+      "new Response('x'.repeat(HTTP_EVIDENCE_LIMITS.bodyBytes + 1))",
+    ],
+    reason: 'constructs synthetic HTTP responses in the independent consumer self-test harness',
+  }],
   ['scripts/people-identity-og-review.mjs', {
     exprs: [
       "import { PRINCIPAL_IDENTITIES } from '../docs/phase5/people-pilot/tools/principal-identities.mjs';",
@@ -372,8 +453,21 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'reads SHA-256-pinned People pilot identity and source-review lists under docs/phase5/people-pilot/tools/ (no sky computation)',
   }],
+  ['scripts/record-precision-preview.mjs', {
+    exprs: [
+      "res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(await readFile(file))",
+      "res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })",
+    ],
+    reason: 'serves built dist/ files locally for recording the precision-preview demo',
+  }],
   ['scripts/serve-ai-integrations.mjs', {
-    exprs: ["import { STUDIO_HTML } from '../integrations/generated/chart-studio.mjs';"],
+    exprs: [
+      "import { STUDIO_HTML } from '../integrations/generated/chart-studio.mjs';",
+      "res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })",
+      'res.end(chartStudioHostFixture(STUDIO_HTML))',
+      "res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': \"default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'\" })",
+      'res.end(STUDIO_HTML)',
+    ],
     reason: 'serves the generated chart-studio HTML bundle built from src/ai-tools/ for local preview',
   }],
   ['scripts/serve-chatgpt-gate.ts', {
@@ -401,6 +495,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['scripts/verify-developer-guide-examples.mjs', {
     exprs: [
       "import { findChromium } from '../tests/visual/browser.mjs';",
+      "response.setHeader('Content-Type', 'text/javascript')",
+      "response.end(await readFile(join(scratch, 'browser-bundle.mjs')))",
+      "response.setHeader('Content-Type', 'text/html')",
+      '<script src="/browser-bundle.mjs">',
       "import(pathToFileURL(join(scratch, 'contract.mjs')).href)",
       'import(pathToFileURL(hostedRuntime).href)',
     ],
@@ -409,7 +507,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'hostedRuntime', exact: ["const hostedRuntime = resolve(root, 'api/_ai/runtime.mjs')"] },
     ],
     generators: ['tests/visual/browser.mjs'],
-    reason: 'uses the SHA-256-pinned Chromium helper and loads transpiled API contract fixtures and built AI runtime to verify developer guide snippets',
+    reason: 'uses the SHA-256-pinned Chromium helper, serves the temporary browser-example fixture, and loads transpiled API contract fixtures and built AI runtime to verify developer guide snippets',
   }],
   ['scripts/verify-developer-guide-python.mjs', {
     exprs: ["import(pathToFileURL(join(scratch, 'contract.mjs')).href)"],
@@ -424,11 +522,19 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'uses the SHA-256-pinned Phase 1 evidence contract helper to write the build receipt',
   }],
   ['src/ai-tools/http.ts', {
-    exprs: ['res.write'],
+    exprs: [
+      'res.setHeader(key, value)',
+      'res.setHeader(key, value)',
+      'res.setHeader(key, value)',
+      'res.setHeader(key, value)',
+      'res.write',
+      "res.setHeader('Content-Type', 'text/html; charset=utf-8')",
+      "res.end(page.CONSENT_HTML.replace('<script type=\"application/json\" id=\"zodiacs-consent-config\"></script>', `<script type=\"application/json\" id=\"zodiacs-consent-config\">${config}</script>`))",
+    ],
     bindings: [
       { name: 'res', exact: ['param:res: any', 'param:res: any', 'param:res: any'] },
     ],
-    reason: 'writes streamed HTTP responses to the Node response object (not a DOM document)',
+    reason: 'writes streamed MCP responses and the generated OAuth consent page HTML (built from src/ai-tools/) to the Node HTTP response',
   }],
   ['src/ai-tools/readings-panel/views-sky-events.tsx', {
     exprs: ['<svg dangerouslySetInnerHTML={{ __html: markup }}>'],
@@ -466,6 +572,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'spawns the build-inlined STUDIO_WINDOW_WORKER blob bundled from src/ai-tools/studio/window-worker.ts by scripts/build-chart-studio.mjs',
   }],
+  ['src/ai-tools/watch/callback.ts', {
+    exprs: ['req.end(body)'],
+    reason: 'writes the outgoing JSON webhook POST payload to a Node http/https client request',
+  }],
   ['src/app.jsx', {
     exprs: [
       "import('/assets/registry-token-chart.js')",
@@ -477,6 +587,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'RAIL_PLACEHOLDER_HTML', sha256: 'b0c6d5941e2b5a97eeee8d1b03c2c119dc97d878cfc853886f88c7f281a6dc01' },
     ],
     reason: 'lazy-loads /assets/registry-token-chart.js and /assets/gallery.js on demand, and renders static sign-rail placeholder HTML',
+  }],
+  ['src/components/ArtFrame.astro', {
+    exprs: ['<img {...imgAttributes}>', '<img {...imgAttributes}>'],
+    bindings: [
+      { name: 'imgAttributes', sha256: '8c451a480509b30c2ea2e3cd2c53c2446077b9ae0859509a87dbd3389fc5c656' },
+    ],
+    reason: 'spreads static image dimension, loading, and fetchpriority attributes onto art <img> elements',
   }],
   ['src/components/AspectGlyph.tsx', {
     exprs: ['<svg dangerouslySetInnerHTML={{ __html: markup }}>'],
@@ -527,6 +644,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     generators: ['src/lib/widget-theme.ts'],
     reason: 'injects the reviewed DOM-only embed widget theme script',
+  }],
+  ['src/components/HorizonDiagram.astro', {
+    exprs: ['<line {...tick}>'],
+    bindings: [
+      { name: 'ticks', exact: ['destruct:const { rising, next, signs, risingDisc, ticks, id } = horizonGeometry(asc)'] },
+    ],
+    reason: 'spreads numeric SVG line coordinates (x1, y1, x2, y2) onto horizon diagram ticks',
   }],
   ['src/components/HoroscopeProgramPage.astro', {
     exprs: [
@@ -588,14 +712,16 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/components/SiteNav.astro', {
     exprs: [
+      '<a {...homeEnglishOnly}>',
       '<script is:inline set:html={`(${initProfileNavigation.toString()})();`} />',
       "import('/assets/search-ui.js?v=search-ranking-2')",
     ],
     bindings: [
+      { name: 'homeEnglishOnly', exact: ["const homeEnglishOnly = englishOnlyHref('/') ? { hreflang: 'en', title: englishOnlyAria } : {}"] },
       { name: 'initProfileNavigation', exact: ["import initProfileNavigation from '../lib/profile/navigation-avatar.mjs'"] },
     ],
     generators: ['src/lib/profile/navigation-avatar.mjs'],
-    reason: 'injects the reviewed DOM-only header profile avatar initializer and lazy-loads built /assets/search-ui.js (from scripts/build-search-ui.mjs)',
+    reason: 'spreads static hreflang/title attributes on the brand link, injects the reviewed DOM-only header profile avatar initializer, and lazy-loads built /assets/search-ui.js (from scripts/build-search-ui.mjs)',
   }],
   ['src/components/ToolEmblem.astro', {
     exprs: ['<g set:html={PLANET_GLYPH[b.body]}>'],
@@ -622,6 +748,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     generators: ['src/lib/tool-icons.ts'],
     reason: 'renders static SVG tool icon paths',
+  }],
+  ['src/components/WheelExplain.astro', {
+    exprs: ['<div {...rest}>'],
+    bindings: [
+      { name: 'rest', exact: ['destruct:const { spots, copy, id, class: className, ...rest } = Astro.props'] },
+    ],
+    reason: 'forwards caller HTML container attributes (data-*, id, aria-*) onto the wheel explanation wrapper div',
   }],
   ['src/components/birthday/BirthdayDial.astro', {
     exprs: ['<style set:html={styles}>'],
@@ -658,12 +791,18 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'renders static SVG glyph paths',
   }],
   ['src/components/guide/GuideWhere.astro', {
-    exprs: ['<svg set:html={PLANET_GLYPH[planet]}>'],
+    exprs: [
+      '<line {...l}>',
+      '<line {...l}>',
+      '<svg set:html={PLANET_GLYPH[planet]}>',
+    ],
     bindings: [
+      { name: 'spokes', exact: ['const spokes = SIGNS.map((_, i) => { const [x1, y1] = pt(R_CORE, startAngle(i)); const [x2, y2] = pt(R_BAND, startAngle(i)); return { x1: f(x1), y1: f(y1), x2: f(x2), y2: f(y2) }; })'] },
+      { name: 'ticks', sha256: '379cea5dae52cc7a8dd559be137f4d269cdaeafa59650d3240af5f3cb827a571' },
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
     ],
     generators: ['src/lib/glyphs/paths.ts'],
-    reason: 'renders static SVG planet glyph paths',
+    reason: 'spreads numeric SVG line coordinates onto spoke/tick elements and renders static SVG planet glyph paths',
   }],
   ['src/components/guide/SunYearPlate.astro', {
     exprs: ['<style set:html={styles}>'],
@@ -671,6 +810,25 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'styles', sha256: 'c8ec4c2b527dd821f975fc4ee680c69626df9341458d8626bb62dcda07aed775' },
     ],
     reason: 'inlines static CSS string for Sun year plate',
+  }],
+  ['src/components/learn/LocalizedRisingPage.astro', {
+    exprs: [
+      '<a {...hubLink.attrs}>',
+      '<a {...guideLink.attrs}>',
+      '<a {...hubLink.attrs}>',
+      '<a {...chartLink.attrs}>',
+      '<a {...risingLink(prevSign).attrs}>',
+      '<a {...risingLink(s).attrs}>',
+      '<a {...risingLink(nextSign).attrs}>',
+    ],
+    bindings: [
+      { name: 'link', sha256: 'e42abec9279e1cc279de4f40c279a3fe8f61d3c7e67163261cae6eb8efb2f39a' },
+      { name: 'hubLink', exact: ["const hubLink = link('/rising-sign/')"] },
+      { name: 'guideLink', exact: ['const guideLink = link(`/${sign.slug}/`)'] },
+      { name: 'chartLink', exact: ["const chartLink = link('/birth-chart/')"] },
+      { name: 'risingLink', exact: ['const risingLink = (s: Sign) => link(`/rising-sign/${s.slug}/`)'] },
+    ],
+    reason: 'spreads static hreflang/title link metadata for localized rising-sign cross-links',
   }],
   ['src/components/learn/NatalAspectPairPage.astro', {
     exprs: ['<style set:html={styles}>'],
@@ -688,24 +846,87 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     noScriptCss: ['src/styles/natal-aspects.css'],
     reason: 'inlines static CSS string for natal aspects hub section',
   }],
-  ['src/components/localized/LocalizedHome.astro', {
-    exprs: ["discs[i].setAttribute(attribute, discs[i].getAttribute('data-' + attribute))"],
+  ['src/components/localized/LocalizedBirthChart.astro', {
+    exprs: [
+      "<a {...linkTo('/learn/how-to-read-a-birth-chart/')}>",
+      "<a {...linkTo('/birth-chart/three-dimensions/')}>",
+      "<a {...linkTo('/today/')}>",
+      "<a {...linkTo('/learn/glossary/')}>",
+      "<a {...linkTo('/birth-chart/someone-else/')}>",
+    ],
     bindings: [
+      { name: 'linkTo', exact: ["const linkTo = (path: string) => (englishOnly(path) ? { href: path, hreflang: 'en', title: cue.aria } : { href: href(path) })"] },
+    ],
+    reason: 'spreads static path/hreflang/title link attributes onto localized birth-chart internal links',
+  }],
+  ['src/components/localized/LocalizedHome.astro', {
+    exprs: [
+      '<a {...englishAttrs(c.sky.link)}>',
+      '<a {...englishAttrs(c.today.all)}>',
+      '<a {...englishAttrs(item.label)}>',
+      "<a {...englishAttrs('Zodiacs LLC')}>",
+      "discs[i].setAttribute(attribute, discs[i].getAttribute('data-' + attribute))",
+    ],
+    bindings: [
+      { name: 'englishAttrs', exact: ["const englishAttrs = (label: string) => ({ hreflang: 'en', title: cue.aria, 'aria-label': `${label}. ${cue.aria}`, })"] },
       { name: 'attribute', exact: ["var attribute = discs[i].tagName.toLowerCase() === 'img' ? 'src' : 'href'"] },
     ],
-    reason: 'sets only src or href on homepage sign disc image elements',
+    reason: 'spreads static hreflang/title/aria-label attributes on English links and sets only src or href on homepage sign disc image elements',
+  }],
+  ['src/components/localized/LocalizedHorizonDiagram.astro', {
+    exprs: ['<line {...tick}>'],
+    bindings: [
+      { name: 'ticks', exact: ['destruct:const { rising, next, signs, risingDisc, ticks, id } = horizonGeometry(asc)'] },
+    ],
+    reason: 'spreads numeric SVG line coordinates (x1, y1, x2, y2) onto localized horizon diagram ticks',
   }],
   ['src/components/localized/LocalizedHoroscope.astro', {
     exprs: [
       '<style set:html={focusCss}>',
+      "<a {...englishAttrs(local('/horoscopes/'))}>",
+      '<a {...englishAttrs(local(`/horoscopes/${other.slug}/`))}>',
+      "<a {...englishAttrs(local('/methodology/'))}>",
       '<svg set:html={PLANET_GLYPH[row.body]}>',
+      "<a {...englishAttrs(local('/today/'))}>",
+      "<a {...englishAttrs(local('/birth-chart/'))}>",
+      "<a {...englishAttrs(local('/transits/'))}>",
+      '<a {...englishAttrs(local(`/rising-sign/${sign.slug}/`))}>',
+      "<a {...englishAttrs(local('/horoscopes/'))}>",
+      '<a {...englishAttrs(local(`/${sign.slug}/`))}>',
+      "<a {...englishAttrs(local('/horoscopes/'))}>",
+      '<a {...englishAttrs(local(`/horoscopes/${other.slug}/`))}>',
+      "<a {...englishAttrs(local('/methodology/'))}>",
     ],
     bindings: [
       { name: 'focusCss', sha256: '81a73953b6067efd9b0ac4e57caca60bfdf4889da27882fef475c90c0e17cce7' },
+      { name: 'englishAttrs', exact: ["const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.startsWith('/') ? {} : { hreflang: 'en', title: englishOnlyCue(locale)?.aria })"] },
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
     ],
     generators: ['src/lib/glyphs/paths.ts'],
-    reason: 'inlines static focus CSS and renders static SVG planet glyph paths',
+    reason: 'inlines static focus CSS, spreads static hreflang/title attributes on English fallback links, and renders static SVG planet glyph paths',
+  }],
+  ['src/components/localized/LocalizedHoroscopeHub.astro', {
+    exprs: [
+      '<a {...englishAttrs(local(`/horoscopes/${sign.slug}/`))}>',
+      '<a {...englishAttrs(local(`/horoscopes/${sign.slug}/`))}>',
+      "<a {...englishAttrs(local('/birth-chart/'))}>",
+      "<a {...englishAttrs(local('/today/'))}>",
+      "<a {...englishAttrs(local('/methodology/'))}>",
+    ],
+    bindings: [
+      { name: 'englishAttrs', exact: ["const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.startsWith('/') ? {} : { hreflang: 'en', title: englishOnlyCue(locale)?.aria })"] },
+    ],
+    reason: 'spreads static hreflang/title attributes on English fallback links in the localized horoscope hub',
+  }],
+  ['src/components/localized/LocalizedRisingSign.astro', {
+    exprs: [
+      '<a {...linkAttrs(guidePath(example.sign))}>',
+      '<a {...linkAttrs(path)}>',
+    ],
+    bindings: [
+      { name: 'linkAttrs', exact: ["const linkAttrs = (path: string) => (englishOnly(path) ? { hreflang: 'en', title: cue.aria } : {})"] },
+    ],
+    reason: 'spreads static hreflang/title attributes on English fallback links in the localized rising sign page',
   }],
   ['src/components/localized/LocalizedSignTitles.astro', {
     exprs: ['<Fragment set:html={localized}>'],
@@ -725,19 +946,31 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/components/localized/LocalizedToday.astro', {
     exprs: [
       "import.meta.glob<{ default: TransitCatalog }>('../../data/transits-*.json', { eager: true })",
+      "<a {...englishAttrs(local('/transits/'))}>",
+      "<a {...englishAttrs(local('/moon-phase/'))}>",
+      "<a {...englishAttrs(local('/horoscopes/'))}>",
+      '<a {...englishAttrs(local(`/horoscopes/${entry.slug}/`))}>',
+      '<a {...englishAttrs(local(`/${entry.slug}/`))}>',
+      "<a {...englishAttrs(local('/birth-chart/'))}>",
       "<svg set:html={PLANET_GLYPH[row.body] ?? ''}>",
       "<svg set:html={PLANET_GLYPH[event.body] ?? ''}>",
+      "<a {...englishAttrs(local('/sky-calendar/'))}>",
+      "<a {...englishAttrs(local('/retrogrades/'))}>",
       "<svg set:html={PLANET_GLYPH[row.planet] ?? ''}>",
       "<svg set:html={PLANET_GLYPH[aspect.a] ?? ''}>",
       "<svg set:html={ASPECT_GLYPH[aspect.type] ?? ''}>",
       "<svg set:html={PLANET_GLYPH[aspect.b] ?? ''}>",
+      "<a {...englishAttrs(local('/tools/'))}>",
+      '<a {...englishAttrs(tool.href)}>',
+      "<a {...englishAttrs(local('/methodology/'))}>",
     ],
     bindings: [
+      { name: 'englishAttrs', exact: ["const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.startsWith('/') ? {} : { hreflang: 'en', title: englishOnlyCue(locale)?.aria })"] },
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
       { name: 'ASPECT_GLYPH', exact: ["import ASPECT_GLYPH from '../../lib/glyphs/paths'"] },
     ],
     generators: ['src/lib/glyphs/paths.ts'],
-    reason: 'loads static monthly JSON transit catalogs under src/data/ and renders static planet and aspect SVG glyphs',
+    reason: 'loads static monthly JSON transit catalogs under src/data/, spreads static hreflang/title attributes on English fallback links, and renders static planet and aspect SVG glyphs',
   }],
   ['src/components/localized/today-copy-registry.ts', {
     exprs: ["import.meta.glob<Record<string, DailyCopySet>>( ['../../lib/locale-expansion/daily-copy/fr.ts', '../../lib/locale-expansion/daily-copy/it.ts', '../../lib/locale-expansion/daily-copy/ru.ts'], { eager: true }, )"],
@@ -874,6 +1107,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     generators: ['src/lib/account-v2/profile-access-loader.mjs'],
     reason: 'loads built /assets/webmcp-register.js (from src/lib/webmcp/register.ts), reviewed Plausible analytics, hardened /_vercel/insights/script.js web analytics, account-sync presence loader, and /sw.js service worker',
   }],
+  ['src/lib/account-api/handler.ts', {
+    exprs: ['res.setHeader(name, value)'],
+    reason: 'applies CORS and cache headers to JSON account-sync API responses',
+  }],
   ['src/lib/assistant/guide-bootstrap.ts', {
     exprs: ['import(DRAWER_MODULE_HREF)'],
     bindings: [
@@ -885,6 +1122,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: ['document.createElement(part.kind)'],
     reason: 'renders parsed markdown inline emphasis tags (strong/em only) into DOM nodes',
   }],
+  ['src/lib/compute-api/handler.ts', {
+    exprs: [
+      'res.setHeader(name, value)',
+      'res.end(body)',
+    ],
+    reason: 'writes JSON and OpenAPI responses for the compute API handler',
+  }],
   ['src/lib/events/catalog.ts', {
     exprs: ["import.meta.glob('../../data/transits-*.json', { eager: true })"],
     reason: 'loads static monthly JSON transit catalogs under src/data/',
@@ -894,11 +1138,14 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'loads static monthly JSON transit catalogs under src/data/',
   }],
   ['src/lib/guide-server/handler.ts', {
-    exprs: ['res.write'],
+    exprs: [
+      "res.setHeader('Content-Type', contentType)",
+      'res.write',
+    ],
     bindings: [
       { name: 'res', exact: ['param:res: any', 'param:res: any', 'param:res: any', 'param:res: any', 'param:res: any', 'param:res: any'] },
     ],
-    reason: 'writes Server-Sent Events chunks to the Node HTTP response stream (not a DOM document)',
+    reason: 'sets JSON or text/event-stream content type and writes Server-Sent Events chunks to the Node HTTP response stream',
   }],
   ['src/lib/horoscopes.ts', {
     exprs: ["import.meta.glob<{ default: TransitFile }>( '../data/transits-*.json', { eager: true }, )"],
@@ -985,6 +1232,22 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     generators: ['src/lib/glyphs/paths.ts'],
     reason: 'spreads static data/class selection markers and renders static SVG planet glyph paths inside chart wheel',
   }],
+  ['src/pages/apps/index.astro', {
+    exprs: [
+      "<img {...image('comparison', 'hero')}>",
+      '<img {...example.image}>',
+    ],
+    bindings: [
+      { name: 'image', sha256: '6cfb8cf66313af9491d19f9dea81b847c7fb4ed81ca6f5505bd9697714b0093d' },
+      { name: 'examples', sha256: 'ff3c8dee978a85ad85d972721bcd84bc389ea6ab3f6b3a5c297938a722a81214' },
+    ],
+    reason: 'spreads static screenshot image attributes (src, width, height, alt, loading) onto apps page <img> elements',
+  }],
+  ['src/pages/badges/[file].ts', {
+    exprs: ["new Response(props.body, { headers: { 'Content-Type': props.contentType }, })"],
+    generators: ['src/accuracy/sky-check-badge.mjs'],
+    reason: 'serves build-time static sky-check.svg and sky-check.json generated by sky-check-badge.mjs',
+  }],
   ['src/pages/birth-chart/index.astro', {
     exprs: [
       '<script slot="head" is:inline set:html={SAVED_RESULT_FORWARD} />',
@@ -1059,6 +1322,11 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     noScriptCss: ['src/components/localized/LocalizedBirthChart.css'],
     reason: 'inlines static CSS string for localized birth chart route',
+  }],
+  ['src/pages/horoscopes/[sign]/sky-wheel-[period].svg.ts', {
+    exprs: ["new Response(svg, { headers: { 'Content-Type': 'image/svg+xml; charset=utf-8' } })"],
+    generators: ['src/lib/horoscope-wheel.ts'],
+    reason: 'serves build-time horoscope sky wheel SVGs generated by horoscope-wheel.ts with no scripts',
   }],
   ['src/pages/horoscopes/index.astro', {
     exprs: ['<script slot="head" is:inline set:html={SAVED_RESULT_FORWARD} />'],
@@ -1187,6 +1455,29 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'explain', sha256: '643f380697dcfce7f1239562870cc5491616d3c501b05e933138f5ebe93cd5aa' },
     ],
     reason: 'spawns built public/precision-preview/worker.mjs (tracked in coherence-ledger.json) and renders HTML-escaped result tables',
+  }],
+  ['src/server/chart-preview.ts', {
+    exprs: [
+      "new Response(RETIRED_CHART_LINK_HTML, { status: 410, headers: { ...PRIVACY_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': \"default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'\", }, })",
+      "new Response(html, { status: 200, headers: { ...PRIVACY_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': \"default-src 'none'; img-src 'self'; script-src 'nonce-chart-preview'; style-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'\", }, })",
+      'res.setHeader(name, value)',
+      'res.end(Buffer.from(await response.arrayBuffer()))',
+    ],
+    bindings: [
+      { name: 'RETIRED_CHART_LINK_HTML', sha256: '395fedeee59a3959bf5c4046c5e93b2c95e44f4b8f2145766c2acdc3a952502e' },
+      { name: 'redirectScript', exact: ["const redirectScript = `var h=location.hash;location.replace(${JSON.stringify(receiver)}+(new RegExp(${JSON.stringify(FRAGMENT_CODE)}).test(h)?h:''))`"] },
+      { name: 'html', sha256: '5fc47630f6201ff1ae9bba4fe926ebae6743e2bf7716fb30be2a9597915097e4' },
+    ],
+    reason: 'serves retired-link HTML (no scripts) and chart-share preview HTML containing only a nonce-locked location.replace fragment forwarder',
+  }],
+  ['src/server/result-preview.ts', {
+    exprs: [
+      "new Response(html, { status: 200, headers: { ...PRIVACY_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': `default-src 'none'; img-src 'self'; style-src 'self' 'nonce-${STYLE_NONCE}'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`, }, })",
+    ],
+    bindings: [
+      { name: 'sharePageHtml', sha256: '0c3a194f70664d558efc5277a097648c4b074110ff73875b90f08280fe65fe76' },
+    ],
+    reason: 'serves script-free share preview HTML under default-src none CSP',
   }],
   ['src/shelf/main.mjs', {
     exprs: [
@@ -1513,6 +1804,26 @@ describe('the engine coherence ledger', () => {
       path: 'src/pages/astro-onclick-ae.astro',
       text: '<button onclick="import(\'astronomy-engine\')">Go</button>',
     })).toBe(true);
+    expect(await importsAstronomyEngine({
+      path: 'src/pages/astro-spread-onclick-ae.astro',
+      text: '<button {...{ onclick: "import(\'astronomy-engine\')" }}>Go</button>',
+    })).toBe(true);
+    expect(await importsAstronomyEngine({
+      path: 'src/pages/response-html-ae.ts',
+      text: 'export const GET = () => new Response("<script type=module>import(\'astronomy-engine\')</script>", { headers: { \'Content-Type\': \'text/html\' } });',
+    })).toBe(true);
+    const spreadHrefScan = await scanModule({
+      path: 'src/pages/astro-spread-js-href.astro',
+      text: '<a {...{ href: "javascript:import(\'/example.js\')" }}>Example</a>',
+    });
+    expect(spreadHrefScan.references.map((r) => r.specifier)).toEqual(['/example.js']);
+    expect(spreadHrefScan.opaqueLoads).toEqual([{ kind: 'unbundled-script-import', expr: "import('/example.js')" }]);
+    const htmlRespScan = await scanModule({
+      path: 'src/pages/response-html-import.ts',
+      text: 'export const GET = () => new Response("<script type=module>import(\'/example.js\')</script>", { headers: { \'Content-Type\': \'text/html\' } });',
+    });
+    expect(htmlRespScan.references.map((r) => r.specifier)).toEqual(['/example.js']);
+    expect(htmlRespScan.opaqueLoads).toEqual([{ kind: 'unbundled-script-import', expr: "import('/example.js')" }]);
     expect(resolvedFrom('src/pages/test.ts', 'src/lib/engine/lite')).toEqual(['src/lib/engine/lite']);
     expect(resolvedFrom('src/pages/test.ts', '~/lib/engine/lite')).toEqual(['src/lib/engine/lite']);
     expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite.ts')).toEqual(['src/lib/engine/lite']);
@@ -1680,6 +1991,16 @@ describe('the engine coherence ledger', () => {
       { path: 'src/pages/astro-onclick-ext.astro', text: '<button onclick="import(\'/js/tool-a.js\')">Go</button>' },
       { path: 'src/pages/astro-onclick-dyn.astro', text: '---\nconst h = getHandler();\n---\n<button onclick={h}>Go</button>' },
       { path: 'src/pages/astro-js-href.astro', text: '<a href="javascript:import(\'/js/tool-a.js\')">Go</a>' },
+      { path: 'src/pages/astro-spread-js-href.astro', text: '<a {...{ href: "javascript:import(\'/js/tool-a.js\')" }}>Go</a>' },
+      { path: 'src/pages/astro-spread-onclick-dyn.astro', text: '---\nconst h = getHandler();\n---\n<button {...{ onclick: h }}>Go</button>' },
+      { path: 'src/pages/astro-spread-unresolved.astro', text: '---\nconst attrs = getAttrs();\n---\n<a {...attrs}>Go</a>' },
+      { path: 'src/pages/astro-spread-safe-static.astro', text: "<source {...(true ? { 'data-srcset': '/a.avif' } : { srcset: '/a.avif' })} />" },
+      { path: 'src/pages/response-html-lit-script.ts', text: 'export const GET = () => new Response("<script src=\'/evil.js\'></script>", { headers: { \'Content-Type\': \'text/html\' } });' },
+      { path: 'src/pages/response-html-dyn.ts', text: 'export const GET = (body: string) => new Response(body, { headers: { \'Content-Type\': \'text/html\' } });' },
+      { path: 'src/pages/response-html-alias.ts', text: 'const R = Response; export const GET = (body: string) => new R(body, { headers: { \'Content-Type\': \'text/html\' } });' },
+      { path: 'src/pages/response-html-safe-lit.ts', text: 'export const GET = () => new Response("<!doctype html><h1>Safe</h1>", { headers: { \'Content-Type\': \'text/html\' } });' },
+      { path: 'src/pages/response-json-safe.ts', text: 'export const GET = (x: unknown) => new Response(JSON.stringify(x), { headers: { \'Content-Type\': \'application/json\' } });' },
+      { path: 'api/node-html-end.ts', text: 'export default function (req: any, res: any) { res.setHeader("Content-Type", "text/html"); res.end(renderPage()); }' },
       { path: 'src/islands/set-attr-onclick.ts', text: "export const set = (el: HTMLElement, s: string) => el.setAttribute('onclick', s);" },
       { path: 'src/islands/iframe-set-attr-dyn.ts', text: 'export const set = (el: HTMLElement, k: string, v: string) => { el.setAttribute(k, v); };' },
       { path: 'src/islands/iframe-set-attr-safe.ts', text: "export const set = (el: HTMLElement, v: string) => { el.setAttribute('aria-label', v); el.setAttribute(`data-${v}`, '1'); };" },
@@ -1818,6 +2139,13 @@ describe('the engine coherence ledger', () => {
       'src/pages/astro-onclick-ext.astro',
       'src/pages/astro-onclick-dyn.astro',
       'src/pages/astro-js-href.astro',
+      'src/pages/astro-spread-js-href.astro',
+      'src/pages/astro-spread-onclick-dyn.astro',
+      'src/pages/astro-spread-unresolved.astro',
+      'src/pages/response-html-lit-script.ts',
+      'src/pages/response-html-dyn.ts',
+      'src/pages/response-html-alias.ts',
+      'api/node-html-end.ts',
       'src/islands/set-attr-onclick.ts',
       'src/islands/iframe-set-attr-dyn.ts',
       'src/pages/svg-script-href.astro',
@@ -1988,51 +2316,57 @@ describe('the engine coherence ledger', () => {
     ]);
   }, 15_000);
 
-  it('keeps the hand-written calculations it names, outside the scanned kinds', async () => {
-    const custom = ledger.bypasses.filter(({ kind }) => kind === 'custom-ephemeris').map(({ path }) => path);
-    const customNonPython = custom.filter((path) => !PYTHON.test(path)).sort();
-    // Non-Python custom-ephemeris modules do not import astronomy-engine or lite.ts,
-    // so they are checked against this independent inventory to prevent silent removal
-    // from docs/engine/coherence-ledger.json. Python site-data writers are checked
-    // independently via the exhaustive pythonScripts partition below.
-    expect(customNonPython).toEqual([
-      'scripts/build-aura-moon-ingresses.mjs',
-      'scripts/build-ingresses.mjs',
-      'scripts/build-sky-benchmark.mjs',
-      'scripts/build-sky.mjs',
-      'scripts/build-sun-ingresses.mjs',
-      'scripts/build-transits.mjs',
-      'scripts/lunation-search.mjs',
-      'src/ai-tools/features/chiron.ts',
-      'src/ai-tools/studio/week.ts',
-      'src/islands/chart3d/turning.ts',
-      'src/lib/astrocartography/lines.ts',
-      'src/lib/compute-api/elections.ts',
-      'src/lib/engine/lite.ts',
-      'src/lib/engine/obliquity.ts',
-      'src/lib/engine/transit-scan-core.ts',
-      'src/lib/engine/transit-window-core.ts',
-      'src/lib/events/watch.ts',
-      'src/lib/moon-day-bounds.ts',
-      'src/lib/occasions/due-window.ts',
-      'src/lib/occasions/milestones.ts',
-      'src/lib/occasions/sun-altitude.ts',
-      'src/lib/personal-day/day.ts',
-      'src/lib/profile/settled-signs.ts',
-      'src/lib/retrograde-for-you/reading.ts',
-      'src/lib/rising-example.ts',
-      'src/lib/sun-settled.ts',
-      'src/lib/vedic-signs/tropical.ts',
-      'src/lib/wheel/ecliptic3d.ts',
-      'src/lib/year-score/core.ts',
-      'src/lib/year-score/range.ts',
-      'src/precision-preview/worker.src.mjs',
+  it('keeps the hand-written calculations it names, outside the scanned kinds, pinned to their reviewed digests', async () => {
+    const custom = ledger.bypasses.filter(({ kind }) => kind === 'custom-ephemeris').map(({ path }) => path).sort();
+    // Custom-ephemeris modules do not import astronomy-engine or lite.ts, so each
+    // row is pinned to its reviewed SHA-256 digest here. Editing or migrating any
+    // custom calculation to @zodiacs/engine fails CI until docs/engine/coherence-ledger.json
+    // and this pin are updated together.
+    const CUSTOM_EPHEMERIS_DIGESTS = new Map([
+      ['scripts/build-aura-moon-ingresses.mjs', '7f88d1578b76993ecf33ccdf0f289c17598a4a2096d16930ae0f6b91e22161b0'],
+      ['scripts/build-ingresses.mjs', '05bc2d9e0eff9caf9fe51808c33e0a3f389e4bfa19e156c0df115ffbab00c4fb'],
+      ['scripts/build-nasa-event-instants.py', 'a1b6e011e633e2e76d562fa4bc22a093b9754ca3c3ae0fc4cba5cecb27903537'],
+      ['scripts/build-sky-benchmark.mjs', 'cf27127ab3c9b7c3c1b2eb097699d4014092ead9e57902db4256d3e2a5a6ffda'],
+      ['scripts/build-sky.mjs', '56566e811df869c1713117b03e55b735c02a2e881bec7244868c237f45c109e2'],
+      ['scripts/build-sun-ingresses.mjs', '4bfae078cdb35aab78ce92d5a726a065ac75ec6519bda93256f6f63b0262c183'],
+      ['scripts/build-transits.mjs', 'a4e5a49bb1afd0149b324dc5064c664f07aa0f4873fabbf006b6613ea47022b0'],
+      ['scripts/lunation-search.mjs', '9790d337c5fbc44436ab5f80cd871be57631f31f66cdc52c718aee60e7cdb437'],
+      ['src/ai-tools/features/chiron.ts', '8df0c8829da96c67e4af768aca8c66cf4e825b93c2efb3c4ed725d472a9df830'],
+      ['src/ai-tools/studio/week.ts', 'dbb4fb35e9f604378f7ac11ffb52ae9a6d792c63cf0e14ec833f1ac98cc319cb'],
+      ['src/islands/chart3d/turning.ts', 'd584bd1dc629d81c88d13f3dddc5f916f0bbb6d343773bec1f71a3ac63a19abc'],
+      ['src/lib/astrocartography/lines.ts', '4a348c6e31c1c3dd1762fa3424287f04f23bd31bbd73dc062a7a92373258fbd9'],
+      ['src/lib/compute-api/elections.ts', '4fb2ea504150c8a6398bfe034f549d63d9d9fc9a3c08741548eced7f25d935ec'],
+      ['src/lib/engine/lite.ts', 'fb6e3a7807adbdc1ea8f16e24f9ca3c858efa2527a3f0af403cf6b82d5dfb420'],
+      ['src/lib/engine/obliquity.ts', '5baf462424e1af10af8bcbe0685e9c562682105829ba9327509de6bd6c6432a7'],
+      ['src/lib/engine/transit-scan-core.ts', '180a6c16687dcaa0dfc7b47939457c1ce45b884b03e70ef4c9381572a32da077'],
+      ['src/lib/engine/transit-window-core.ts', '287d1edeede815a881cd03b040e2a112a52ef7b0a46dd62ae9533f2962ba10dc'],
+      ['src/lib/events/watch.ts', '45d214380ed809f8e64ac27a53412fcc9aa95e131790da84a78c6c529b476075'],
+      ['src/lib/moon-day-bounds.ts', '098f9ae92437679d9fc3f073d71f3ca2acaf086b7f527d350b5d47a413778ed7'],
+      ['src/lib/occasions/due-window.ts', '8c1a37e68eeb7ac2bdeaee2e3c4f67199d3577b44d66dda64048921b0aed1c6e'],
+      ['src/lib/occasions/milestones.ts', 'f9bda908928929072435c40dd1e5a25808d59bb25d7534f2eb020602bab8cb71'],
+      ['src/lib/occasions/sun-altitude.ts', 'c82ceb4b7493fa313993ecfc8faec97f65a0a5f8076a43e1f7db170f910d8bbd'],
+      ['src/lib/personal-day/day.ts', 'b8dce4db8542ca46eb5fdd73e03ee7500dfe34d75ec0c95423222276ae5b7ade'],
+      ['src/lib/profile/settled-signs.ts', '61d22449abbc6297c5367e713f143048048720a56a44f4496c083abc5c24c42c'],
+      ['src/lib/retrograde-for-you/reading.ts', 'bb08e64d375cd21f78a7583206f90816ccc0935905504580c4ca918bddcdaa90'],
+      ['src/lib/rising-example.ts', '0e8fd078057fc8f9b5c3ecd89948d4ca49919d5b809e4bbc71a60121d1f134fc'],
+      ['src/lib/sun-settled.ts', '78f314cae9598fb67fc556c11d44542232418cbe0de8946bec7f5f940873ffa3'],
+      ['src/lib/vedic-signs/tropical.ts', 'ef4eb3f80f2f99845786d48f30212617385bd0800181b4647f6d7a3f5fa5b3c2'],
+      ['src/lib/wheel/ecliptic3d.ts', '737ef476fa17a920fa6abf7e953ad32ff071d62f41c6f889ee0a1577eb0a1668'],
+      ['src/lib/year-score/core.ts', '9dc59e44047862394d39c699364a4df50b92c73407ac01b6757639aac43230ee'],
+      ['src/lib/year-score/range.ts', 'f2573a08c92b5a1e970948290a78e5cbe02fbb84787ba11c3bcf685592542569'],
+      ['src/precision-preview/worker.src.mjs', '2d49ba54079047c1de818b17708a5a3468720853f145b31676cd19ee8113af51'],
     ]);
+    expect(custom).toEqual([...CUSTOM_EPHEMERIS_DIGESTS.keys()].sort());
     const onDisk = await bypassesOnDisk();
-    for (const path of custom) {
+    for (const [path, sha256] of CUSTOM_EPHEMERIS_DIGESTS) {
       expect(existsSync(resolve(root, path)), path).toBe(true);
       expect(onDisk.has(path), path).toBe(false);
       expect(PYTHON_NON_SITE_WRITERS.has(path), path).toBe(false);
+      const actual = createHash('sha256').update(readFileSync(resolve(root, path))).digest('hex');
+      expect(
+        actual,
+        `${path} changed: verify its docs/engine/coherence-ledger.json row still describes its calculation (or remove the row if migrated to @zodiacs/engine) before updating its pinned digest`,
+      ).toBe(sha256);
     }
   });
 

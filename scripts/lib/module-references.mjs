@@ -22,6 +22,7 @@ import { convertToTSX, parse, transform } from '@astrojs/compiler';
 import { parseFrontmatter } from '@astrojs/internal-helpers/frontmatter';
 import { compileSync } from '@mdx-js/mdx';
 import { decodeHTML } from 'entities';
+import { parse as parseHtml } from 'parse5';
 import ts from 'typescript';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
@@ -56,21 +57,23 @@ const SPECIAL_RECEIVERS = new Set(['module', 'globalThis', 'global', 'process', 
 const WORKER_CTORS = new Set(['Worker', 'SharedWorker']);
 const DOM_CREATE_METHODS = new Set(['createElement', 'createElementNS']);
 const DOM_ATTR_METHODS = new Set(['setAttribute', 'setAttributeNS', 'createAttribute', 'createAttributeNS']);
+const HTTP_HEADER_METHODS = new Set(['setHeader', 'writeHead']);
 const DOM_HTML_WRITE_METHODS = new Set(['writeln', 'insertAdjacentHTML', 'createContextualFragment', 'setHTMLUnsafe', 'parseHTMLUnsafe', 'parseFromString']);
 const DOM_HTML_ASSIGN_PROPS = new Set(['innerHTML', 'outerHTML']);
 const SAFE_SW_PROPS = new Set(['getRegistration', 'getRegistrations', 'controller', 'ready', 'addEventListener', 'removeEventListener']);
 const SENSITIVE_PROPS = new Set([
   'require', 'getBuiltinModule', 'eval', 'Function',
-  'Worker', 'SharedWorker', 'importScripts',
+  'Worker', 'SharedWorker', 'importScripts', 'Response',
   'createElement', 'createElementNS', 'serviceWorker',
   'dangerouslySetInnerHTML', 'srcdoc', 'srcDoc',
   'write',
   ...DOM_ATTR_METHODS,
+  ...HTTP_HEADER_METHODS,
   ...DOM_HTML_WRITE_METHODS,
 ]);
 const SPECIAL_BRACKET_KEYS = new Set([
   'require', 'getBuiltinModule', 'createRequire', 'glob', 'eval', 'Function',
-  'Worker', 'SharedWorker', 'importScripts',
+  'Worker', 'SharedWorker', 'importScripts', 'Response',
   'createElement', 'createElementNS', 'serviceWorker',
 ]);
 const SCRIPT_MUTATION_PROPS = new Set(['src', 'textContent', 'text', 'innerHTML', 'outerHTML']);
@@ -503,11 +506,27 @@ function isSafeNonHtmlWriteReceiver(expr) {
   return false;
 }
 
+function isSafeDirectResponseUse(node) {
+  if (isDirectWorkerNewCallee(node)) return true;
+  const { node: wrapped, parent } = unwrappedParent(node);
+  if (!parent) return false;
+  if (ts.isTypeOfExpression(parent)) return true;
+  if (ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword && parent.right === wrapped) {
+    return true;
+  }
+  if (ts.isPropertyAccessExpression(parent) && parent.expression === wrapped
+    && (parent.name.text === 'redirect' || parent.name.text === 'json' || parent.name.text === 'error')) {
+    return true;
+  }
+  return false;
+}
+
 function sensitivePropKind(key) {
   if (key === 'eval' || key === 'Function') return 'code-eval';
   if (WORKER_CTORS.has(key) || key === 'importScripts') return 'worker-load';
   if (DOM_CREATE_METHODS.has(key)) return 'dom-script-load';
   if (key === 'serviceWorker') return 'service-worker-load';
+  if (key === 'Response' || HTTP_HEADER_METHODS.has(key)) return 'html-response';
   if (key === 'dangerouslySetInnerHTML' || key === 'srcdoc' || key === 'srcDoc'
     || key === 'write' || DOM_ATTR_METHODS.has(key) || DOM_HTML_WRITE_METHODS.has(key)) {
     return 'raw-html';
@@ -734,6 +753,161 @@ const JS_SCRIPT_MIME_TYPES = new Set([
   'text/x-javascript',
 ]);
 
+const JS_URL_SCHEME = /^[\u0000-\u0020]*j[\t\n\r]*a[\t\n\r]*v[\t\n\r]*a[\t\n\r]*s[\t\n\r]*c[\t\n\r]*r[\t\n\r]*i[\t\n\r]*p[\t\n\r]*t[\t\n\r]*:/iu;
+const SAFE_NON_HTML_MIME_TYPES = new Set([
+  'application/feed+json',
+  'application/json',
+  'application/problem+json',
+  'application/ld+json',
+  'application/octet-stream',
+  'application/pdf',
+  'application/rss+xml',
+  'application/atom+xml',
+  'application/xml',
+  'text/xml',
+  'text/plain',
+  'text/markdown',
+  'text/calendar',
+  'text/csv',
+  'text/css',
+  'text/event-stream',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/avif',
+  'image/gif',
+  'image/x-icon',
+  'font/woff2',
+]);
+
+function isJsUrlAttrName(lowerName) {
+  return lowerName === 'href'
+    || lowerName === 'xlink:href'
+    || lowerName === 'xlinkhref'
+    || lowerName === 'action'
+    || lowerName === 'formaction';
+}
+
+function staticStringExpr(expr) {
+  const inner = expr ? unwrapExpr(expr) : null;
+  if (!inner) return null;
+  if (ts.isStringLiteralLike(inner)) return inner.text;
+  if (ts.isBinaryExpression(inner) && inner.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const left = staticStringExpr(inner.left);
+    const right = staticStringExpr(inner.right);
+    return (left !== null && right !== null) ? left + right : null;
+  }
+  return null;
+}
+
+function mimeKind(rawValue) {
+  const mime = rawValue.split(';')[0].trim().toLowerCase();
+  if (SAFE_NON_HTML_MIME_TYPES.has(mime)) return 'safe';
+  if (mime !== '' && JS_SCRIPT_MIME_TYPES.has(mime)) return 'js';
+  return 'html';
+}
+
+function headersObjectContentTypeStatus(headersExpr) {
+  const inner = headersExpr ? unwrapExpr(headersExpr) : null;
+  if (!inner) return 'unknown';
+  if (ts.isNewExpression(inner) && isIdentifierNamed(inner.expression, new Set(['Headers']))) {
+    return inner.arguments?.[0] ? headersObjectContentTypeStatus(inner.arguments[0]) : 'missing';
+  }
+  if (ts.isObjectLiteralExpression(inner)) {
+    let status = 'missing';
+    for (const prop of inner.properties) {
+      if (ts.isSpreadAssignment(prop)) {
+        status = 'unknown';
+      } else if (ts.isPropertyAssignment(prop)) {
+        const key = staticPropKey(prop.name);
+        if (key === null) {
+          status = 'unknown';
+        } else if (key.toLowerCase() === 'content-type') {
+          const val = staticStringExpr(prop.initializer);
+          status = val !== null ? mimeKind(val) : 'unknown';
+        }
+      } else if (ts.isShorthandPropertyAssignment(prop)) {
+        if (prop.name.text.toLowerCase() === 'content-type') status = 'unknown';
+      } else {
+        status = 'unknown';
+      }
+    }
+    return status;
+  }
+  if (ts.isArrayLiteralExpression(inner)) {
+    let status = 'missing';
+    for (const el of inner.elements) {
+      const pair = unwrapExpr(el);
+      if (!pair || !ts.isArrayLiteralExpression(pair) || pair.elements.length < 2) return 'unknown';
+      const key = staticStringExpr(pair.elements[0]);
+      if (key === null) {
+        status = 'unknown';
+      } else if (key.toLowerCase() === 'content-type') {
+        const val = staticStringExpr(pair.elements[1]);
+        status = val !== null ? mimeKind(val) : 'unknown';
+      }
+    }
+    return status;
+  }
+  return 'unknown';
+}
+
+function responseInitContentTypeStatus(initArg) {
+  if (!initArg) return 'default';
+  const inner = unwrapExpr(initArg);
+  if (!inner) return 'unknown';
+  if (ts.isObjectLiteralExpression(inner)) {
+    let headersProp = null;
+    let hasUnknown = false;
+    for (const prop of inner.properties) {
+      if (ts.isSpreadAssignment(prop)) {
+        hasUnknown = true;
+        headersProp = null;
+      } else if (ts.isPropertyAssignment(prop)) {
+        const key = staticPropKey(prop.name);
+        if (key === null) hasUnknown = true;
+        else if (key === 'headers') {
+          headersProp = prop.initializer;
+          hasUnknown = false;
+        }
+      } else if (ts.isShorthandPropertyAssignment(prop) && prop.name.text === 'headers') {
+        headersProp = prop.name;
+        hasUnknown = false;
+      }
+    }
+    if (headersProp) return headersObjectContentTypeStatus(headersProp);
+    return hasUnknown ? 'unknown' : 'default';
+  }
+  return 'unknown';
+}
+
+function isEmptyResponseBody(expr) {
+  if (!expr) return true;
+  const inner = unwrapExpr(expr);
+  if (!inner) return true;
+  if (inner.kind === ts.SyntaxKind.NullKeyword
+    || inner.kind === ts.SyntaxKind.UndefinedKeyword
+    || (ts.isIdentifier(inner) && inner.text === 'undefined')) {
+    return true;
+  }
+  return staticStringExpr(inner) === '';
+}
+
+function isJsonStringifyCall(expr) {
+  const inner = expr ? unwrapExpr(expr) : null;
+  if (!inner || !ts.isCallExpression(inner)) return false;
+  const prop = propAccessInfo(unwrapExpr(inner.expression));
+  return Boolean(prop && prop.name === 'stringify' && isIdentifierNamed(prop.receiver, new Set(['JSON'])));
+}
+
+function isResponseCtor(expr) {
+  const inner = unwrapExpr(expr);
+  if (!inner) return false;
+  if (isIdentifierNamed(inner, new Set(['Response']))) return true;
+  const prop = propAccessInfo(inner);
+  return Boolean(prop && prop.name === 'Response' && isIdentifierNamed(prop.receiver, SPECIAL_RECEIVERS));
+}
+
 function jsxLocalTagName(tagName) {
   if (ts.isIdentifier(tagName)) return tagName.text;
   if (ts.isJsxNamespacedName(tagName)) return tagName.name.text;
@@ -777,39 +951,6 @@ function isGeneratedMdxWrapperSpread(path, node, attr) {
 }
 
 const isRawHtmlPropKey = (key) => key === 'dangerouslySetInnerHTML' || key.toLowerCase() === 'srcdoc';
-
-function isSafeStaticPropsExpr(expr) {
-  const inner = unwrapExpr(expr);
-  if (!inner) return false;
-  if (inner.kind === ts.SyntaxKind.NullKeyword
-    || inner.kind === ts.SyntaxKind.UndefinedKeyword
-    || inner.kind === ts.SyntaxKind.FalseKeyword
-    || (ts.isIdentifier(inner) && inner.text === 'undefined')) {
-    return true;
-  }
-  if (ts.isObjectLiteralExpression(inner)) {
-    return inner.properties.every((prop) => {
-      if (ts.isSpreadAssignment(prop)) return isSafeStaticPropsExpr(prop.expression);
-      if (ts.isShorthandPropertyAssignment(prop)) return !isRawHtmlPropKey(prop.name.text);
-      if (ts.isPropertyAssignment(prop)) {
-        const key = staticPropKey(prop.name);
-        return key !== null && !isRawHtmlPropKey(key);
-      }
-      return false;
-    });
-  }
-  if (ts.isConditionalExpression(inner)) {
-    return isSafeStaticPropsExpr(inner.whenTrue) && isSafeStaticPropsExpr(inner.whenFalse);
-  }
-  if (ts.isBinaryExpression(inner)) {
-    const op = inner.operatorToken.kind;
-    if (op === ts.SyntaxKind.AmpersandAmpersandToken) return isSafeStaticPropsExpr(inner.right);
-    if (op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.QuestionQuestionToken) {
-      return isSafeStaticPropsExpr(inner.left) && isSafeStaticPropsExpr(inner.right);
-    }
-  }
-  return false;
-}
 
 function astroScriptTagInfo(opening, source) {
   let scriptType = null;
@@ -984,6 +1125,205 @@ export async function scanModule({ path, text }, scanOpts = {}) {
       }
     };
 
+    const scanHtmlDocument = (htmlText, originNode, labelPrefix, depth = 0) => {
+      if (!htmlText || !htmlText.trim()) return;
+      if (depth > 5) {
+        addOpaque('raw-html', originNode);
+        return;
+      }
+      const doc = parseHtml(htmlText);
+      const walkHtml = (el) => {
+        if (el.tagName) {
+          const tag = el.tagName.toLowerCase();
+          const attrs = el.attrs ?? [];
+          if (tag === 'script') {
+            const typeAttr = attrs.find((a) => !a.prefix && a.name.toLowerCase() === 'type');
+            const rawType = typeAttr ? typeAttr.value.trim().toLowerCase() : '';
+            const mime = rawType.split(';')[0].trim();
+            if (mime === 'importmap') {
+              addOpaque('importmap-script', originNode);
+            } else if (mime === '' || mime === 'module' || JS_SCRIPT_MIME_TYPES.has(mime)) {
+              for (const attr of attrs) {
+                const aName = attr.name.toLowerCase();
+                if ((!attr.prefix && (aName === 'src' || aName === 'href'))
+                  || (attr.prefix === 'xlink' && aName === 'href')) {
+                  if (attr.value.trim()) {
+                    const attrLabel = attr.prefix ? `${attr.prefix}:${attr.name}` : attr.name;
+                    references.push({
+                      specifier: attr.value,
+                      resolvedPackage: normalizePackageSpecifier(path, attr.value),
+                      typeOnly: false,
+                      assetOnly: false,
+                      names: null,
+                    });
+                    addOpaque('external-inline-script', originNode, `<script ${attrLabel}=${JSON.stringify(attr.value)}>`);
+                  }
+                }
+              }
+              const bodyText = (el.childNodes ?? [])
+                .filter((c) => c.nodeName === '#text')
+                .map((c) => c.value)
+                .join('');
+              if (bodyText.trim()) {
+                inlineScriptCount += 1;
+                const scriptSource = ts.createSourceFile(
+                  `${path}#${labelPrefix}-script-${inlineScriptCount}.js`,
+                  bodyText,
+                  ts.ScriptTarget.Latest,
+                  true,
+                  ts.ScriptKind.JS,
+                );
+                scanSource(scriptSource, false, true);
+              }
+            }
+          }
+          if (tag === 'iframe') {
+            const srcdocAttr = attrs.find((a) => !a.prefix && a.name.toLowerCase() === 'srcdoc');
+            if (srcdocAttr && srcdocAttr.value.trim()) {
+              scanHtmlDocument(srcdocAttr.value, originNode, `${labelPrefix}-srcdoc`, depth + 1);
+            }
+          }
+          for (const attr of attrs) {
+            const aName = attr.name.toLowerCase();
+            if (!attr.prefix && /^on[a-z]+$/u.test(aName) && attr.value.trim()) {
+              inlineScriptCount += 1;
+              const handlerSource = ts.createSourceFile(
+                `${path}#${labelPrefix}-event-${inlineScriptCount}.js`,
+                attr.value,
+                ts.ScriptTarget.Latest,
+                true,
+                ts.ScriptKind.JS,
+              );
+              scanSource(handlerSource, false, true);
+            } else if (((!attr.prefix && (aName === 'href' || aName === 'action' || aName === 'formaction'))
+              || (attr.prefix === 'xlink' && aName === 'href')) && JS_URL_SCHEME.test(attr.value)) {
+              const jsBody = attr.value.replace(JS_URL_SCHEME, '');
+              if (jsBody.trim()) {
+                inlineScriptCount += 1;
+                const jsSource = ts.createSourceFile(
+                  `${path}#${labelPrefix}-jsurl-${inlineScriptCount}.js`,
+                  jsBody,
+                  ts.ScriptTarget.Latest,
+                  true,
+                  ts.ScriptKind.JS,
+                );
+                scanSource(jsSource, false, true);
+              }
+            }
+          }
+        }
+        for (const child of el.childNodes ?? []) walkHtml(child);
+        if (el.content) walkHtml(el.content);
+      };
+      walkHtml(doc);
+    };
+
+    const inspectStaticPropsSpread = (expr, jsxNode, spreadAttr, isHtml, isAstroOrMdx) => {
+      const inner = unwrapExpr(expr);
+      if (!inner) return false;
+      if (inner.kind === ts.SyntaxKind.NullKeyword
+        || inner.kind === ts.SyntaxKind.UndefinedKeyword
+        || inner.kind === ts.SyntaxKind.FalseKeyword
+        || (ts.isIdentifier(inner) && inner.text === 'undefined')) {
+        return true;
+      }
+      if (ts.isConditionalExpression(inner)) {
+        const a = inspectStaticPropsSpread(inner.whenTrue, jsxNode, spreadAttr, isHtml, isAstroOrMdx);
+        const b = inspectStaticPropsSpread(inner.whenFalse, jsxNode, spreadAttr, isHtml, isAstroOrMdx);
+        return a && b;
+      }
+      if (ts.isBinaryExpression(inner)) {
+        const op = inner.operatorToken.kind;
+        if (op === ts.SyntaxKind.AmpersandAmpersandToken) {
+          return inspectStaticPropsSpread(inner.right, jsxNode, spreadAttr, isHtml, isAstroOrMdx);
+        }
+        if (op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.QuestionQuestionToken) {
+          const a = inspectStaticPropsSpread(inner.left, jsxNode, spreadAttr, isHtml, isAstroOrMdx);
+          const b = inspectStaticPropsSpread(inner.right, jsxNode, spreadAttr, isHtml, isAstroOrMdx);
+          return a && b;
+        }
+        return false;
+      }
+      if (ts.isObjectLiteralExpression(inner)) {
+        let ok = true;
+        for (const prop of inner.properties) {
+          if (ts.isSpreadAssignment(prop)) {
+            if (!inspectStaticPropsSpread(prop.expression, jsxNode, spreadAttr, isHtml, isAstroOrMdx)) ok = false;
+          } else if (ts.isShorthandPropertyAssignment(prop)) {
+            const key = prop.name.text;
+            const lower = key.toLowerCase();
+            if (isRawHtmlPropKey(key) || key === 'set:html' || key === 'is:raw') {
+              ok = false;
+            } else if (isHtml && isAstroOrMdx && /^on[a-z]+$/u.test(lower)) {
+              addOpaque('dynamic-inline-script', jsxNode, `<${jsxNode.tagName.getText(source)} ${squash(spreadAttr.getText(source))}>`);
+            } else if (isHtml && isJsUrlAttrName(lower)) {
+              ok = false;
+            }
+          } else if (ts.isPropertyAssignment(prop)) {
+            const key = staticPropKey(prop.name);
+            if (key === null) {
+              ok = false;
+            } else {
+              const lower = key.toLowerCase();
+              if (isRawHtmlPropKey(key) || key === 'set:html' || key === 'is:raw') {
+                ok = false;
+              } else if (isHtml && /^on[a-z]+$/u.test(lower)) {
+                const val = staticStringExpr(prop.initializer);
+                if (val !== null) {
+                  if (val.trim()) {
+                    inlineScriptCount += 1;
+                    const handlerSource = ts.createSourceFile(
+                      `${path}#spread-event-${inlineScriptCount}.js`,
+                      val,
+                      ts.ScriptTarget.Latest,
+                      true,
+                      ts.ScriptKind.JS,
+                    );
+                    scanSource(handlerSource, false, true);
+                  }
+                } else if (isAstroOrMdx) {
+                  addOpaque('dynamic-inline-script', jsxNode, `<${jsxNode.tagName.getText(source)} ${squash(spreadAttr.getText(source))}>`);
+                }
+              } else if (isHtml && isJsUrlAttrName(lower)) {
+                const val = staticStringExpr(prop.initializer);
+                if (val !== null) {
+                  if (JS_URL_SCHEME.test(val)) {
+                    const jsBody = val.replace(JS_URL_SCHEME, '');
+                    if (jsBody.trim()) {
+                      inlineScriptCount += 1;
+                      const jsSource = ts.createSourceFile(
+                        `${path}#spread-jsurl-${inlineScriptCount}.js`,
+                        jsBody,
+                        ts.ScriptTarget.Latest,
+                        true,
+                        ts.ScriptKind.JS,
+                      );
+                      scanSource(jsSource, false, true);
+                    }
+                  }
+                } else {
+                  const innerVal = unwrapExpr(prop.initializer);
+                  if (innerVal && ts.isTemplateExpression(innerVal)) {
+                    if (JS_URL_SCHEME.test(innerVal.head.text)) {
+                      addOpaque('dynamic-inline-script', jsxNode, `<${jsxNode.tagName.getText(source)} ${squash(spreadAttr.getText(source))}>`);
+                    } else if (!/^\s*(?:\/|https?:\/\/|#)/iu.test(innerVal.head.text)) {
+                      ok = false;
+                    }
+                  } else {
+                    ok = false;
+                  }
+                }
+              }
+            }
+          } else {
+            ok = false;
+          }
+        }
+        return ok;
+      }
+      return false;
+    };
+
     const visitTypeForImports = (typeNode) => {
       if (typeNode.jsDoc) {
         for (const doc of typeNode.jsDoc) visitTypeForImports(doc);
@@ -1111,6 +1451,42 @@ export async function scanModule({ path, text }, scanOpts = {}) {
         }
       }
 
+      if (ts.isNewExpression(node) && isResponseCtor(node.expression)) {
+        const bodyArg = node.arguments?.[0] ?? null;
+        const initArg = node.arguments?.[1] ?? null;
+        if (!isEmptyResponseBody(bodyArg)) {
+          const ct = responseInitContentTypeStatus(initArg);
+          const staticBody = staticStringExpr(bodyArg);
+          if (ct === 'safe') {
+            // Static non-executable Content-Type (JSON, plain text, calendar, image, etc.).
+          } else if (ct === 'default') {
+            if (staticBody !== null) {
+              scanHtmlDocument(staticBody, node, 'response');
+            } else if (!isJsonStringifyCall(bodyArg)) {
+              addOpaque('html-response', node);
+            }
+          } else if (staticBody !== null) {
+            if (ct === 'js') {
+              if (staticBody.trim()) {
+                inlineScriptCount += 1;
+                const jsSource = ts.createSourceFile(
+                  `${path}#response-js-${inlineScriptCount}.js`,
+                  staticBody,
+                  ts.ScriptTarget.Latest,
+                  true,
+                  ts.ScriptKind.JS,
+                );
+                scanSource(jsSource, false, true);
+              }
+            } else {
+              scanHtmlDocument(staticBody, node, 'response');
+            }
+          } else {
+            addOpaque('html-response', node);
+          }
+        }
+      }
+
       if (ts.isCallExpression(node)) {
         const callee = unwrapExpr(node.expression);
         if (callee?.kind === ts.SyntaxKind.ImportKeyword) {
@@ -1153,6 +1529,47 @@ export async function scanModule({ path, text }, scanOpts = {}) {
               addOpaque('raw-html', node);
             }
           }
+          if (prop && prop.name === 'end' && node.arguments.length > 0) {
+            const bodyArg = node.arguments[0];
+            if (!isEmptyResponseBody(bodyArg) && !isJsonStringifyCall(bodyArg)) {
+              const staticBody = staticStringExpr(bodyArg);
+              if (staticBody !== null) {
+                scanHtmlDocument(staticBody, node, 'http-end');
+              } else {
+                addOpaque('html-response', node);
+              }
+            }
+          }
+          if (prop && prop.name === 'send' && node.arguments.length > 0) {
+            const bodyArg = node.arguments[0];
+            const staticBody = staticStringExpr(bodyArg);
+            if (staticBody !== null) {
+              scanHtmlDocument(staticBody, node, 'http-send');
+            } else if (!isEmptyResponseBody(bodyArg) && !isJsonStringifyCall(bodyArg)
+              && isIdentifierNamed(prop.receiver, new Set(['res', 'response', 'reply']))) {
+              addOpaque('html-response', node);
+            }
+          }
+          if (prop && (prop.name === 'setHeader'
+            || ((prop.name === 'set' || prop.name === 'append') && propAccessInfo(prop.receiver)?.name === 'headers'))) {
+            const nameLit = node.arguments[0] ? staticStringExpr(node.arguments[0]) : null;
+            if (nameLit === null || nameLit.toLowerCase() === 'content-type') {
+              const valLit = node.arguments[1] ? staticStringExpr(node.arguments[1]) : null;
+              if (valLit === null || mimeKind(valLit) !== 'safe') {
+                addOpaque('html-response', node);
+              }
+            }
+          }
+          if (prop && prop.name === 'writeHead' && node.arguments.length >= 2) {
+            const headersArg = node.arguments[node.arguments.length - 1];
+            const isStatusMessageOnly = node.arguments.length === 2 && staticStringExpr(headersArg) !== null;
+            if (!isStatusMessageOnly) {
+              const ct = headersObjectContentTypeStatus(headersArg);
+              if (ct !== 'safe' && ct !== 'missing') {
+                addOpaque('html-response', node);
+              }
+            }
+          }
           if (prop && prop.name === 'register' && propAccessInfo(prop.receiver)?.name === 'serviceWorker') {
             addOpaque('service-worker-load', node);
           }
@@ -1166,6 +1583,8 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             } else if ((keyLit === 'write' && !isSafeNonHtmlWriteReceiver(target))
               || (keyLit !== null && (DOM_HTML_WRITE_METHODS.has(keyLit) || DOM_ATTR_METHODS.has(keyLit)))) {
               addOpaque('raw-html', node);
+            } else if (keyLit !== null && (keyLit === 'Response' || HTTP_HEADER_METHODS.has(keyLit))) {
+              addOpaque('html-response', node);
             }
           }
           if (prop && ((prop.name === 'set' && isIdentifierNamed(prop.receiver, new Set(['Reflect'])))
@@ -1237,6 +1656,14 @@ export async function scanModule({ path, text }, scanOpts = {}) {
           if (!isDirectRequirePropCall(node)) {
             addOpaque('raw-html', node);
           }
+        } else if (HTTP_HEADER_METHODS.has(name)) {
+          if (!isDirectRequirePropCall(node)) {
+            addOpaque('html-response', node);
+          }
+        } else if (name === 'Response') {
+          if (!(isIdentifierNamed(node.expression, SPECIAL_RECEIVERS) && isSafeDirectResponseUse(node))) {
+            addOpaque('html-response', node);
+          }
         } else if (name === 'serviceWorker') {
           if (!isDirectSafeServiceWorkerAccess(node)) {
             addOpaque('service-worker-load', node);
@@ -1262,9 +1689,11 @@ export async function scanModule({ path, text }, scanOpts = {}) {
           const directWorker = WORKER_CTORS.has(lit) && isIdentifierNamed(node.expression, SPECIAL_RECEIVERS) && isDirectWorkerNewCallee(node);
           const directDomCreate = DOM_CREATE_METHODS.has(lit) && isDirectRequirePropCall(node);
           const directDomAttr = DOM_ATTR_METHODS.has(lit) && isDirectRequirePropCall(node);
+          const directHttpHeader = HTTP_HEADER_METHODS.has(lit) && isDirectRequirePropCall(node);
+          const directResponse = lit === 'Response' && isIdentifierNamed(node.expression, SPECIAL_RECEIVERS) && isSafeDirectResponseUse(node);
           const directSafeSw = lit === 'serviceWorker' && isDirectSafeServiceWorkerAccess(node);
           const safeWrite = lit === 'write' && isSafeNonHtmlWriteReceiver(node.expression);
-          if (!directReq && !directWorker && !directDomCreate && !directDomAttr && !directSafeSw && !safeWrite) {
+          if (!directReq && !directWorker && !directDomCreate && !directDomAttr && !directHttpHeader && !directResponse && !directSafeSw && !safeWrite) {
             addOpaque(sensitivePropKind(lit), node);
           }
         } else if (isSpecial && (lit === null || SPECIAL_BRACKET_KEYS.has(lit))) {
@@ -1302,6 +1731,8 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             addOpaque('worker-load', p ?? node);
           } else if (WORKER_CTORS.has(node.text)) {
             if (!isDirectWorkerNewCallee(node)) addOpaque('worker-load', p ?? node);
+          } else if (node.text === 'Response') {
+            if (!isSafeDirectResponseUse(node)) addOpaque('html-response', p ?? node);
           } else if (node.text === 'createRequire') {
             const { node: wrapped, parent } = unwrappedParent(node);
             const ok = parent && ts.isCallExpression(parent) && parent.expression === wrapped
@@ -1378,12 +1809,15 @@ export async function scanModule({ path, text }, scanOpts = {}) {
               }
             }
           } else {
+            const isHtml = isHtmlTagName(node.tagName);
+            const isAstroOrMdx = path.endsWith('.astro') || path.endsWith('.mdx');
+            const isAstroFragment = ts.isIdentifier(node.tagName) && node.tagName.text === 'Fragment';
             for (const attr of node.attributes.properties) {
               if (ts.isJsxSpreadAttribute(attr)) {
-                const mustCheckSpread = !path.endsWith('.astro') || isHtmlIframeTagName(node.tagName);
+                const mustCheckSpread = !path.endsWith('.astro') || isHtml || isAstroFragment;
                 if (mustCheckSpread
                   && !isGeneratedMdxWrapperSpread(path, node, attr)
-                  && !isSafeStaticPropsExpr(attr.expression)) {
+                  && !inspectStaticPropsSpread(attr.expression, node, attr, isHtml, isAstroOrMdx)) {
                   addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
                 }
                 continue;
@@ -1407,8 +1841,8 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                 if (ts.isStringLiteral(attr.initializer)) {
                   handlerCode = decodeHTML(attr.initializer.text);
                 } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
-                  const expr = unwrapExpr(attr.initializer.expression);
-                  if (expr && ts.isStringLiteralLike(expr)) handlerCode = expr.text;
+                  const staticHandler = staticStringExpr(attr.initializer.expression);
+                  if (staticHandler !== null) handlerCode = staticHandler;
                   else addOpaque('dynamic-inline-script', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
                 } else {
                   addOpaque('dynamic-inline-script', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
@@ -1424,21 +1858,20 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                   );
                   scanSource(handlerSource, false, true);
                 }
-              } else if (lowerAttrName === 'href' || lowerAttrName === 'xlink:href' || lowerAttrName === 'xlinkhref'
-                || lowerAttrName === 'action' || lowerAttrName === 'formaction') {
-                const jsScheme = /^[\u0000-\u0020]*j[\t\n\r]*a[\t\n\r]*v[\t\n\r]*a[\t\n\r]*s[\t\n\r]*c[\t\n\r]*r[\t\n\r]*i[\t\n\r]*p[\t\n\r]*t[\t\n\r]*:/iu;
+              } else if (isJsUrlAttrName(lowerAttrName)) {
                 let urlText = null;
                 if (ts.isStringLiteral(attr.initializer)) {
                   urlText = decodeHTML(attr.initializer.text);
                 } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
+                  const staticUrl = staticStringExpr(attr.initializer.expression);
                   const expr = unwrapExpr(attr.initializer.expression);
-                  if (expr && ts.isStringLiteralLike(expr)) urlText = expr.text;
-                  else if (expr && ts.isTemplateExpression(expr) && jsScheme.test(expr.head.text)) {
+                  if (staticUrl !== null) urlText = staticUrl;
+                  else if (expr && ts.isTemplateExpression(expr) && JS_URL_SCHEME.test(expr.head.text)) {
                     addOpaque('dynamic-inline-script', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
                   }
                 }
-                if (urlText && jsScheme.test(urlText)) {
-                  const jsBody = urlText.replace(jsScheme, '');
+                if (urlText && JS_URL_SCHEME.test(urlText)) {
+                  const jsBody = urlText.replace(JS_URL_SCHEME, '');
                   if (jsBody.trim()) {
                     inlineScriptCount += 1;
                     const jsSource = ts.createSourceFile(
