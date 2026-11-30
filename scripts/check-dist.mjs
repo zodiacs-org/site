@@ -35,6 +35,7 @@ import {
   searchIndexShapeFailures, shouldIndexPath,
 } from './search-index-lib.mjs';
 import { backstageCopyMatches } from './consumer-copy-lib.mjs';
+import { publicationClock } from './horoscope-freshness-lib.mjs';
 import { natalAspectsPublished, NATAL_ASPECT_PAIRS } from './natal-aspects-policy.mjs';
 import { PUBLICATION_RECORD_MARKER, chunksWithPublicationRecord } from './publication-record-chunks.mjs';
 import { EXPANSION_FAMILY_IDS, HOROSCOPE_PERIODS, enabledLocalesForPath, publishedLocalesForPath } from '../src/lib/locale-expansion/policy.mjs';
@@ -54,11 +55,21 @@ import {
 import { readEventsPublication } from './lib/events-publications.mjs';
 import { verifyProfileAccessLoader } from './stamp-profile-access-loader.mjs';
 import { registryResearchWithheldProblems } from './registry-research-withheld.mjs';
+import { loadEnv } from 'vite';
 import { ACCURACY_PATH, accuracyPublished } from '../src/accuracy/publication.mjs';
-import { LEGAL_PAGE_RULES, legalPageProblems, mainOf } from './legal-pages-copy.mjs';
+import { webAnalyticsEnabled } from '../src/lib/web-analytics.mjs';
+import { LEGAL_PAGE_RULES, VERCEL_WEB_ANALYTICS_REQUIRED, legalPageProblems, mainOf, normalizeLegalHtml } from './legal-pages-copy.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const root = resolve(repo, 'dist');
+// Read the resolved build flag recorded by astro.config.mjs so standalone `node scripts/check-dist.mjs`
+// validates `dist/` against the exact flag it was built with, while explicit env overrides still enforce parity.
+let vercelAnalyticsReceipt = null;
+try {
+  const parsed = JSON.parse(await readFile(resolve(root, '.build-flags.json'), 'utf8'));
+  if (parsed && typeof parsed.vercelWebAnalytics === 'boolean') vercelAnalyticsReceipt = parsed.vercelWebAnalytics;
+} catch { /* fall back to Vite production env when no build-flags receipt is present */ }
+const vercelAnalyticsOn = vercelAnalyticsReceipt ?? webAnalyticsEnabled(loadEnv('production', repo, 'PUBLIC_'));
 const SITE_ORIGIN = 'https://zodiacs.org';
 const accuracyBarePath = ACCURACY_PATH.slice(0, -1);
 const isAccuracyPath = (path) => path === accuracyBarePath || path.startsWith(ACCURACY_PATH);
@@ -394,6 +405,8 @@ for (const file of files) {
     const value = m[1];
     // cursor: is Cursor's MCP install link on /apps/cursor/, handled by the app, not a file in dist.
     if (/^(https?:|mailto:|tel:|data:|javascript:|cursor:\/\/anysphere\.cursor-deeplink\/|#|\/\/)/.test(value)) continue;
+    // /_vercel/insights/script.js is served by Vercel's edge runtime when Web Analytics is enabled, not emitted into dist/.
+    if (value === '/_vercel/insights/script.js' && vercelAnalyticsOn) continue;
     if (value.includes('${')) continue; // inline-script template, not markup
     let target;
     if (value.startsWith('webcal://')) {
@@ -1179,7 +1192,8 @@ for (const block of sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
 // date prints its sitemap date.
 {
   const editionDay = dailyPublicationManifest.date;
-  const checkDay = new Date().toISOString().slice(0, 10);
+  // A pre-staged edition is checked as of the first instant of its own date.
+  const checkDay = publicationClock(editionDay).toISOString().slice(0, 10);
   let printed = 0;
   for (const [path, block] of sitemapBlocksByPath) {
     const lastmod = block.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
@@ -1989,7 +2003,9 @@ if (await exists(resolve(root, 'api/v1/index.json'))) {
 // ---- 8. Source-data freshness -------------------------------------------------
 // These snapshots are baked into the static output, so checking dist alone cannot
 // tell us whether a successful build quietly shipped stale sky data.
-const buildNow = new Date();
+// On its publication branch a pre-staged edition is checked as of the first
+// instant of its own date (scripts/horoscope-freshness-lib.mjs).
+const buildNow = publicationClock(dailyPublicationManifest.date);
 const buildDay = new Date(Date.UTC(
   buildNow.getUTCFullYear(),
   buildNow.getUTCMonth(),
@@ -2082,6 +2098,45 @@ for (const [file, path] of builtPageByFile) {
 for (const path of Object.keys(LEGAL_PAGE_RULES)) {
   const html = await readFile(resolve(root, path.slice(1), 'index.html'), 'utf8');
   for (const problem of legalPageProblems(path, mainOf(html))) fail(`legal pages: ${problem}`);
+}
+{
+  if (vercelAnalyticsReceipt !== null && process.env.PUBLIC_VERCEL_WEB_ANALYTICS !== undefined) {
+    const requested = webAnalyticsEnabled(process.env);
+    if (vercelAnalyticsReceipt !== requested) {
+      fail(`vercel web analytics: dist/.build-flags.json recorded ${vercelAnalyticsReceipt} but PUBLIC_VERCEL_WEB_ANALYTICS resolves to ${requested}`);
+    }
+  }
+  for (const [path, phrase] of Object.entries(VERCEL_WEB_ANALYTICS_REQUIRED)) {
+    const html = await readFile(resolve(root, path.slice(1), 'index.html'), 'utf8');
+    const text = normalizeLegalHtml(mainOf(html));
+    if (vercelAnalyticsOn) {
+      if (!text.includes('Vercel Web Analytics')) fail(`legal pages: ${path} missing Vercel Web Analytics notice with flag on`);
+      if (!text.includes(phrase)) fail(`legal pages: ${path} missing Vercel Web Analytics referrer notice ${JSON.stringify(phrase)}`);
+    } else if (text.includes('Vercel Web Analytics')) {
+      fail(`legal pages: ${path} describes Vercel Web Analytics while PUBLIC_VERCEL_WEB_ANALYTICS is off`);
+    }
+  }
+  if (vercelAnalyticsOn) {
+    const publicHtml = await readFile(resolve(root, 'about/index.html'), 'utf8');
+    const loaderScript = [...publicHtml.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gu)]
+      .map((match) => match[1])
+      .find((body) => body.includes('/_vercel/insights/script.js'));
+    if (!loaderScript) fail('vercel web analytics: /about/ missing insights loader');
+    else {
+      if ((loaderScript.match(/credentials\s*:\s*['"]omit['"]/gu) ?? []).length < 2) fail('vercel web analytics: /about/ missing cookie-free credentials policy');
+      if ((loaderScript.match(/referrerPolicy\s*:\s*['"]no-referrer['"]/gu) ?? []).length < 2) fail('vercel web analytics: /about/ missing script and beacon no-referrer policy');
+      if ((loaderScript.match(/redirect\s*:\s*['"]error['"]/gu) ?? []).length < 2) fail('vercel web analytics: /about/ missing script and beacon redirect rejection');
+      if (!loaderScript.includes('/_vercel/insights/view')) fail('vercel web analytics: /about/ missing pageview-only endpoint guard');
+      if (!/\.origin\s*\+\s*['"]\/['"]/u.test(loaderScript)) fail('vercel web analytics: /about/ missing external referrer origin sanitizer');
+    }
+    for (const privatePath of ['/profile/', '/auth/callback/', '/developers/precision-preview/']) {
+      const privateFile = resolve(root, privatePath.slice(1), 'index.html');
+      if (await stat(privateFile).catch(() => null)) {
+        const privateHtml = await readFile(privateFile, 'utf8');
+        if (privateHtml.includes('/_vercel/insights/script.js')) fail(`vercel web analytics: ${privatePath} must omit insights loader`);
+      }
+    }
+  }
 }
 
 // ---- Profile access loader ---------------------------------------------------

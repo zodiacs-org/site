@@ -384,6 +384,11 @@ jobs:
       - name: Verify Sun ingress table drift
         run: node scripts/build-sun-ingresses.mjs --check
 
+      # birthdays.json stays byte for byte as the AI tools bundle it, and the
+      # pages' DE440 degrees and cusp tables must be what the generator writes.
+      - name: Verify birthday facts drift
+        run: node scripts/build-birthdays.mjs --check
+
       - name: Verify astrocartography land dots drift
         run: node scripts/build-astrocartography-land.mjs --check
 
@@ -1136,6 +1141,7 @@ jobs:
       PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_stand_in
       PUBLIC_VAPID_KEY: ci-stand-in-vapid-public-key
       PUBLIC_PLAUSIBLE_SCRIPT_URL: https://plausible.io/js/script.js
+      PUBLIC_VERCEL_WEB_ANALYTICS: "1"
       SOLANA_RPC_URL: https://production-flags-ci.invalid/rpc
       BASE_RPC_URL: https://production-flags-ci.invalid/base
       # Linux WebKit resolves hosts before Playwright can intercept fetch.
@@ -1205,6 +1211,7 @@ jobs:
       PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_stand_in
       PUBLIC_VAPID_KEY: ci-stand-in-vapid-public-key
       PUBLIC_PLAUSIBLE_SCRIPT_URL: https://plausible.io/js/script.js
+      PUBLIC_VERCEL_WEB_ANALYTICS: "1"
       SOLANA_RPC_URL: https://production-flags-ci.invalid/rpc
       BASE_RPC_URL: https://production-flags-ci.invalid/base
       # Linux WebKit resolves hosts before Playwright can intercept fetch.

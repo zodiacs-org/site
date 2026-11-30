@@ -15,28 +15,21 @@ const consentPage = async () => import('../../integrations/generated/accounts-co
 const placeTable = async () => (await import('../../src/ai-tools/features/place-table.js')).loadPlaceTable();
 
 const dependencies = { horoscopeWindow, horoscopeMonths, horoscopeProgram, placeTable };
-const publishedDependencies = {
-  ...dependencies,
-  horoscopeWindow: async () => {
-    const current = await horoscopeWindow();
-    const published = (await import('./published/horoscope-window.json', { with: { type: 'json' } })).default;
-    return current.generatedFor === published.generatedFor ? published : current;
-  },
-  horoscopeProgram: async () => {
-    const current = await horoscopeProgram();
-    const published = (await import('./published/horoscope-program.json', { with: { type: 'json' } })).default;
-    return current.anchorDate === published.anchorDate ? published : current;
-  },
-};
 
+/**
+ * /mcp, the address the directories list: the current runtime on JPL DE440 (api/_ai/runtime.mjs), which names itself
+ * { name: 'zodiacs', version } in initialize, as it always has. The frozen runtime it served before stays in
+ * api/_ai/published/, unused and pinned by docs/platform/evidence/site-engine-1-1-0/connector-transition.json.
+ */
 export function publishedConnector(options: AiHttpOptions = {}) {
-  return import('./published/runtime.mjs').then(({ createAiNodeHandler }) =>
-    createAiNodeHandler({ dependencies: publishedDependencies, waitUntil, consentPage, ...options }));
-}
-
-export function de440Connector(options: AiHttpOptions = {}) {
   return import('./runtime.mjs').then(({ createAiNodeHandler }) =>
     createAiNodeHandler({ dependencies, waitUntil, consentPage, ...options, de440: true }));
+}
+
+/** /mcp/de440, where DE440 was offered before /mcp had it: the same runtime and answers, naming its route and engine. */
+export function de440Connector(options: AiHttpOptions = {}) {
+  return import('./runtime.mjs').then(({ createAiNodeHandler }) =>
+    createAiNodeHandler({ dependencies, waitUntil, consentPage, ...options, de440: true, de440Route: true }));
 }
 
 let publishedHandler: ReturnType<typeof publishedConnector> | undefined;
@@ -53,6 +46,7 @@ export async function de440(req: any, res: any) {
 /**
  * The route values vercel.json gives the DE440 connector: de440 for /mcp/de440 and de440-health for its status
  * check, /mcp/de440/health. Every other value, /mcp's and /mcp/health's among them, reaches the published connector.
+ * The two differ only in how they name themselves.
  */
 export const DE440_ROUTES: readonly string[] = ['de440', 'de440-health'];
 

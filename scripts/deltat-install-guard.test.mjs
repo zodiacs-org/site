@@ -41,6 +41,7 @@ const INSTALLS_ITSELF = (source) => /from\s*['"]@zodiacs\/engine\/deltat['"]/u.t
 /** Modules that import astronomy-engine and need no clock, each with the reason. */
 const EXEMPT = new Map([
   ['scripts/lib/deltat-install.mjs', 'it is the helper that installs the clock'],
+  ['scripts/engine-coherence.test.mjs', 'names astronomy-engine only inside string fixtures for the coherence scanner'],
   ['scripts/report-bundles.test.mjs', 'names astronomy-engine only inside string fixtures for the bundle scanner'],
   ['scripts/methodology-accuracy-claim.test.mjs', 'reads DeltaT_EspenakMeeus, a pure function of the date, to check the formula rc.8 replaced; it never reads the clock'],
 ]);

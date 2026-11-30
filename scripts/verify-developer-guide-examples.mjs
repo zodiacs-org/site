@@ -254,16 +254,16 @@ await import(process.env.GUIDE_FILE);
       }
     }
   }
-  // Exercise the runtime used by the public /mcp route. The DE440 opt-in
-  // serves a different schema and the guide targets the published address.
+  // Exercise the runtime the public /mcp route runs, as api/_ai/handler.ts
+  // runs it: the current build, advertising the DE440 contract.
   command('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', '@modelcontextprotocol/client@2.3.1']);
-  const publishedRuntime = resolve(root, 'api/_ai/published/runtime.mjs');
-  const { createAiNodeHandler } = await import(pathToFileURL(publishedRuntime).href);
+  const hostedRuntime = resolve(root, 'api/_ai/runtime.mjs');
+  const { createAiNodeHandler } = await import(pathToFileURL(hostedRuntime).href);
   // The committed horoscope window, as the hosted handler's own tests inject it, so all six tools are listed.
   const horoscopeWindow = JSON.parse(await readFile(resolve(root, 'src/data/horoscope-window.json'), 'utf8'));
   let mcpHost = '';
   const mcp = createServer((request, response) => {
-    void createAiNodeHandler({ env: { ZODIACS_MCP_ENABLED: '1' }, allowedHosts: [mcpHost], atomicQuota: async () => 'allowed',
+    void createAiNodeHandler({ de440: true, env: { ZODIACS_MCP_ENABLED: '1' }, allowedHosts: [mcpHost], atomicQuota: async () => 'allowed',
       rateLimit: async () => 'allowed', countUsage: async () => {}, dependencies: { horoscopeWindow: async () => horoscopeWindow } })(request, response);
   });
   await new Promise((ready) => mcp.listen(0, '127.0.0.1', ready));
