@@ -228,6 +228,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: ["import('../../integrations/generated/accounts-consent.mjs')"],
     reason: 'loads generated OAuth consent page HTML built from src/ai-tools/ by scripts/build-ai-integrations.mjs',
   }],
+  ['api/assistant.ts', {
+    exprs: ['res.write', 'res.write', 'res.write', 'res.write'],
+    bindings: [
+      { name: 'res', exact: ['param:res: any', 'param:res: any', 'param:res: any'] },
+    ],
+    reason: 'writes Server-Sent Events chunks to the Node HTTP response stream (not a DOM document)',
+  }],
   ['scripts/browser-evidence-control.mjs', {
     exprs: ["import { phase1TemplateSourceSha256 } from '../tests/visual/phase1-evidence-contract.mjs';"],
     generators: ['tests/visual/phase1-evidence-contract.mjs'],
@@ -254,8 +261,16 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'reads Node builtinModules list for esbuild externals',
   }],
   ['scripts/build-daily-shorts.mjs', {
-    exprs: ["import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')"],
-    reason: 'loads Playwright to render daily short videos',
+    exprs: [
+      'child.stdin.write',
+      'video.write',
+      "import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')",
+    ],
+    bindings: [
+      { name: 'child', sha256: '096b44759a057ca2d45fa8703b9502a6fd73639644eb928b52c85df32cd1c12f' },
+      { name: 'video', exact: ['const video = encoder({ file, body, endCard })'] },
+    ],
+    reason: 'pipes PNG frames to ffmpeg stdin and loads Playwright to render daily short videos',
   }],
   ['scripts/build-end-card.mjs', {
     exprs: ["import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')"],
@@ -405,6 +420,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: ["import { phase1TemplateSourceSha256, sha256 } from '../tests/visual/phase1-evidence-contract.mjs';"],
     generators: ['tests/visual/phase1-evidence-contract.mjs'],
     reason: 'uses the SHA-256-pinned Phase 1 evidence contract helper to write the build receipt',
+  }],
+  ['src/ai-tools/http.ts', {
+    exprs: ['res.write'],
+    bindings: [
+      { name: 'res', exact: ['param:res: any', 'param:res: any', 'param:res: any'] },
+    ],
+    reason: 'writes streamed HTTP responses to the Node response object (not a DOM document)',
   }],
   ['src/ai-tools/readings-panel/views-sky-events.tsx', {
     exprs: ['<svg dangerouslySetInnerHTML={{ __html: markup }}>'],
@@ -867,9 +889,23 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: ["import.meta.glob('../../data/transits-*.json', { eager: true })"],
     reason: 'loads static monthly JSON transit catalogs under src/data/',
   }],
+  ['src/lib/guide-server/handler.ts', {
+    exprs: ['res.write'],
+    bindings: [
+      { name: 'res', exact: ['param:res: any', 'param:res: any', 'param:res: any', 'param:res: any', 'param:res: any', 'param:res: any'] },
+    ],
+    reason: 'writes Server-Sent Events chunks to the Node HTTP response stream (not a DOM document)',
+  }],
   ['src/lib/horoscopes.ts', {
     exprs: ["import.meta.glob<{ default: TransitFile }>( '../data/transits-*.json', { eager: true }, )"],
     reason: 'loads static monthly JSON transit catalogs under src/data/',
+  }],
+  ['src/lib/learning-progress.ts', {
+    exprs: ['env.write'],
+    bindings: [
+      { name: 'env', exact: ['param:env: LearningEnvironment'] },
+    ],
+    reason: 'persists JSON learning progress via the LearningEnvironment storage adapter (not a DOM document)',
   }],
   ['src/lib/locale-expansion/horoscope/modules.ts', {
     exprs: ["import.meta.glob<Record<string, HoroscopeLocaleModule>>( ['./es.ts', './pt.ts', './fr.ts', './it.ts', './ru.ts'], { eager: true }, )"],
@@ -1587,6 +1623,11 @@ describe('the engine coherence ledger', () => {
       { path: 'src/pages/doc-writeln.astro', text: '<script is:inline>window.document.writeln("<script src=\\"/evil.js\\"></script>");</script>' },
       { path: 'src/islands/doc-write-bracket.ts', text: "export const f = (s: string) => document['write'](s);" },
       { path: 'src/islands/doc-write-destruct.ts', text: 'export const f = (s: string) => { const { write } = document; write(s); };' },
+      { path: 'src/islands/doc-open-write.ts', text: 'export const f = (s: string) => document.open().write(s);' },
+      { path: 'src/islands/doc-alias-write.ts', text: 'export const f = (el: HTMLIFrameElement, s: string) => { const doc = el.contentDocument; doc?.write(s); };' },
+      { path: 'src/islands/dom-parser.ts', text: "export const f = (s: string) => new DOMParser().parseFromString(s, 'text/html');" },
+      { path: 'src/pages/dup-type-script.astro', text: '<script type="module" type="application/json" src="/precision-preview/app.mjs"></script>' },
+      { path: 'src/pages/dup-type-empty-script.astro', text: '<script type type="application/json">import("astronomy-engine");</script>' },
       { path: 'src/islands/iframe-content-doc-write.ts', text: 'export const f = (el: HTMLIFrameElement, s: string) => el.contentDocument?.write(s);' },
       { path: 'src/islands/range-fragment.ts', text: 'export const f = (r: Range, s: string) => r.createContextualFragment(s);' },
       { path: 'src/islands/set-html-unsafe.ts', text: 'export const f = (el: Element, s: string) => (el as any).setHTMLUnsafe(s);' },
@@ -1702,6 +1743,11 @@ describe('the engine coherence ledger', () => {
       'src/pages/doc-writeln.astro',
       'src/islands/doc-write-bracket.ts',
       'src/islands/doc-write-destruct.ts',
+      'src/islands/doc-open-write.ts',
+      'src/islands/doc-alias-write.ts',
+      'src/islands/dom-parser.ts',
+      'src/pages/dup-type-script.astro',
+      'src/pages/dup-type-empty-script.astro',
       'src/islands/iframe-content-doc-write.ts',
       'src/islands/range-fragment.ts',
       'src/islands/set-html-unsafe.ts',
