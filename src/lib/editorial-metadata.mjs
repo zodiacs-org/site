@@ -9,7 +9,8 @@ const animals = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'go
 const locales = ['en', 'es', 'pt', 'fr', 'it'];
 export const EDITORIAL_METADATA = Object.freeze(Object.fromEntries([
   ...[
-    ['/learn/', '2026-10-16'],
+    // The cover's painting gave way to the labelled chart wheel on 2026-11-30.
+    ['/learn/', '2026-11-30'],
     ['/learn/houses/', '2026-10-16'],
     ['/learn/planets/', '2026-10-16'],
     ['/learn/aspects/', '2026-10-25'],

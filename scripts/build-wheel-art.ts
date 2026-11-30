@@ -28,8 +28,18 @@
  *   in the drawn wheel: the Cancer disc, transiting Mars, the house number
  *   12 and the first aspect chord at its height. The labels are drawn over
  *   the wheel art without the alpha lift.
+ * - `public/assets/art/birth-chart-closing-wheel-{720,1200}.webp`, behind the
+ *   birth chart page's closing panel (owner-approved, 2026-11-29): the birth
+ *   chart card's wheel whole and centred on a 2400 × 1350 canvas (1500 px at
+ *   (450, -75)); the page dims it to 60%.
+ * - `public/assets/art/learn-cover-anatomy-{720,1200}.{avif,webp}`, the Learn
+ *   hub's cover (owner-approved, 2026-11-29): the learn card's labelled wheel
+ *   redrawn for the cover's 6:5 frame on a 2400 × 2000 canvas, the wheel whole
+ *   (1640 px at (640, 180): 120 px clear on the right, and its top and bottom
+ *   inside the phone's 4:3 crop). It is the page's largest first-screen
+ *   picture, so AVIF too.
  *
- *   npx vite-node --script scripts/build-wheel-art.ts [--masters <dir>]
+ *   npx vite-node --script scripts/build-wheel-art.ts [--only <name part>] [--masters <dir>]
  *
  * With `--masters <dir>` it draws each picture's hero layout instead (the
  * same people's wheels, moved into the right part of the canvas so the left,
@@ -73,7 +83,7 @@ const { chromium } = require('playwright');
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const VOID = '#050608';
-const CANVAS = { width: 2400, height: 1600 };
+const CARD_CANVAS = { width: 2400, height: 1600 };
 /** Alpha raised to this power, so the translucent sign band reads at card size. */
 const ALPHA_POWER = 0.45;
 /**
@@ -96,11 +106,24 @@ interface Glow { hue: string; cx: number; cy: number; r: number; opacity: number
  * transiting body's marker, a house number, or the first aspect chord the
  * leader meets at canvas height `y`.
  */
-type CalloutTarget = { kind: 'sign'; name: string } | { kind: 'transit'; body: string } | { kind: 'house'; number: string } | { kind: 'aspect'; y: number };
+type CalloutTarget = { kind: 'sign'; name: string } | { kind: 'transit'; body: string } | { kind: 'house'; number: string } | { kind: 'aspect'; y: number; within?: number };
 interface Callout { word: string; target: CalloutTarget }
 interface Callouts { left: number; size: number; items: readonly Callout[] }
 /** Each picture's wheels, back to front, on the canvas. */
-const PICTURES: readonly { output: string; glow?: Glow; wheels: readonly PlacedWheel[]; callouts?: Callouts; hero?: readonly PlacedWheel[] }[] = [
+interface Picture {
+  output: string;
+  /** The canvas, when not the cards' 2400 × 1600. */
+  canvas?: { width: number; height: number };
+  /** Page art instead of card art: these widths, in these formats, as `{output}-{width}.{format}`. */
+  widths?: readonly number[];
+  formats?: readonly ('webp' | 'avif')[];
+  glow?: Glow;
+  wheels: readonly PlacedWheel[];
+  callouts?: Callouts;
+  /** The hero layout `--masters` draws instead of `wheels`. */
+  hero?: readonly PlacedWheel[];
+}
+const PICTURES: readonly Picture[] = [
   {
     output: 'public/assets/art/compatibility-wheels-1200.webp',
     wheels: [
@@ -167,6 +190,42 @@ const PICTURES: readonly { output: string; glow?: Glow; wheels: readonly PlacedW
         { word: 'planets', target: { kind: 'transit', body: 'Mars' } },
         { word: 'houses', target: { kind: 'house', number: '12' } },
         { word: 'aspects', target: { kind: 'aspect', y: 1039 } },
+      ],
+    },
+  },
+  // The birth chart page's closing panel (owner-approved, 2026-11-29): the
+  // same wheel whole and centred on a 16:9 canvas, its hub behind the
+  // panel's headline; the page dims it.
+  {
+    output: 'public/assets/art/birth-chart-closing-wheel',
+    canvas: { width: 2400, height: 1350 },
+    widths: [720, 1200],
+    formats: ['webp'],
+    glow: { hue: SIGNS.find((sign) => sign.slug === 'libra')!.hue, cx: 1200, cy: 675, r: 900, opacity: 0.14 },
+    wheels: [
+      { slug: BIRTH_CHART, size: 1500, left: 450, top: -75 },
+    ],
+  },
+  // The Learn hub's cover (owner-approved, 2026-11-29): the learn card's
+  // labelled wheel redrawn for the cover's 6:5 frame. It is the page's
+  // largest first-screen picture, so it ships as AVIF too.
+  {
+    output: 'public/assets/art/learn-cover-anatomy',
+    canvas: { width: 2400, height: 2000 },
+    widths: [720, 1200],
+    formats: ['avif', 'webp'],
+    glow: { hue: SIGNS.find((sign) => sign.slug === 'libra')!.hue, cx: 1460, cy: 1000, r: 960, opacity: 0.16 },
+    wheels: [
+      { slug: BIRTH_CHART, size: 1640, left: 640, top: 180 },
+    ],
+    callouts: {
+      left: 80,
+      size: 128,
+      items: [
+        { word: 'signs', target: { kind: 'sign', name: 'Cancer' } },
+        { word: 'planets', target: { kind: 'transit', body: 'Mars' } },
+        { word: 'houses', target: { kind: 'house', number: '12' } },
+        { word: 'aspects', target: { kind: 'aspect', y: 1246, within: 0.29 } },
       ],
     },
   },
@@ -240,26 +299,27 @@ async function calloutDots(page: any, items: readonly Callout[], wheel: PlacedWh
         return { x: number.x, y: number.y };
       }
       // The first chord, from the left, that the leader meets inside the house ring.
-      // Chord ends are in the wheel's viewBox units; the page draws it at `size` px.
+      // Chord ends are in the wheel's viewBox units, and the viewBox does not start
+      // at zero; everything here is in the page's pixels, the wheel drawn at `size`.
       const view = (document.querySelector('svg') as SVGSVGElement).viewBox.baseVal;
       const k = size / view.width;
-      const y = (target.y - top) / k;
-      const c = view.width / 2;
+      const y = target.y - top;
+      const c = size / 2;
       const hits = [...document.querySelectorAll('.wheel__overlay line')]
         .filter((line) => line.getAttribute('stroke') !== 'transparent')
-        .map((line) => [line, ...['x1', 'y1', 'x2', 'y2'].map((name) => Number(line.getAttribute(name)))] as const)
-        .filter(([, , y1, , y2]) => (y - y1) * (y - y2) < 0)
-        .map(([, x1, y1, x2, y2]) => x1 + ((y - y1) / (y2 - y1)) * (x2 - x1))
-        .filter((x) => Math.hypot(x - c, y - c) < view.width * 0.36)
+        .map((line) => ['x1', 'y1', 'x2', 'y2'].map((name, index) => (Number(line.getAttribute(name)) - (index % 2 ? view.y : view.x)) * k))
+        .filter(([, y1, , y2]) => (y - y1) * (y - y2) < 0)
+        .map(([x1, y1, x2, y2]) => x1 + ((y - y1) / (y2 - y1)) * (x2 - x1))
+        .filter((x) => Math.hypot(x - c, y - c) < size * (target.within ?? 0.36))
         .sort((a, b) => a - b);
       if (!hits.length) throw new Error(`build-wheel-art: no aspect chord at y ${target.y}`);
-      return { x: hits[0] * k, y: y * k };
+      return { x: hits[0], y };
     });
   }, { items, size: wheel.size, top: wheel.top });
 }
 
 /** The labels, their leaders and dots, drawn on a clear canvas over the wheel art (no alpha lift). */
-async function calloutLayer(callouts: Callouts, dots: readonly { x: number; y: number }[]) {
+async function calloutLayer(callouts: Callouts, dots: readonly { x: number; y: number }[], CANVAS: { width: number; height: number }) {
   const page = await browser.newPage({ viewport: CANVAS, deviceScaleFactor: 1 });
   const rows = callouts.items.map((item, index) => {
     const { x, y } = dots[index];
@@ -284,7 +344,10 @@ const mastersAt = process.argv.indexOf('--masters');
 const mastersDir = mastersAt === -1 ? null : resolve(process.argv[mastersAt + 1] ?? '');
 const browser = await chromium.launch();
 try {
+  const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
   for (const picture of PICTURES) {
+    if (only && !picture.output.includes(only)) continue;
+    const CANVAS = picture.canvas ?? CARD_CANVAS;
     const layers = [];
     let dots: { x: number; y: number }[] = [];
     if (mastersDir && !picture.hero) continue;
@@ -324,12 +387,23 @@ try {
       const { hue, cx, cy, r, opacity } = picture.glow;
       layers.unshift({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${CANVAS.width}" height="${CANVAS.height}"><defs><radialGradient id="g" cx="${cx}" cy="${cy}" r="${r}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${hue}" stop-opacity="${opacity}"/><stop offset="1" stop-color="${hue}" stop-opacity="0"/></radialGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`), left: 0, top: 0 });
     }
-    if (picture.callouts) layers.push({ input: await calloutLayer(picture.callouts, dots), left: 0, top: 0 });
+    if (picture.callouts) layers.push({ input: await calloutLayer(picture.callouts, dots, CANVAS), left: 0, top: 0 });
     const composite = await sharp({ create: { ...CANVAS, channels: 3, background: VOID } }).composite(layers).png().toBuffer();
     if (mastersDir) {
       const name = picture.output.replace(/^.*\//u, '').replace(/-1200\.webp$/u, '');
       const master = await sharp(composite).webp({ lossless: true, effort: 6 }).toFile(resolve(mastersDir, `${name}.webp`));
       console.log(`build-wheel-art: master ${name}.webp, ${master.width} × ${master.height}`);
+      continue;
+    }
+    if (picture.widths) {
+      for (const width of picture.widths) {
+        for (const format of picture.formats ?? ['webp']) {
+          const file = `${picture.output}-${width}.${format}`;
+          const sized = sharp(composite).resize({ width });
+          const written = await (format === 'avif' ? sized.avif({ quality: 52, effort: 6 }) : sized.webp({ quality: 82, effort: 6 })).toFile(resolve(root, file));
+          console.log(`build-wheel-art: ${file}, ${written.width} × ${written.height}, ${(written.size / 1024).toFixed(0)}KB`);
+        }
+      }
       continue;
     }
     const written = await sharp(composite).resize({ width: CANVAS.width / 2 }).webp({ quality: 86, effort: 6 }).toFile(resolve(root, picture.output));
