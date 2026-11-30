@@ -16,7 +16,9 @@
  *
  * It writes report.json beside the tools' raw output and exits 1 when anything applicable fails.
  *
- *   node scripts/hosted-mcp-review.mjs --url https://zodiacs.org/mcp --out hosted-mcp-review
+ *   node scripts/hosted-mcp-review.mjs --url https://zodiacs.org/mcp --out hosted-mcp-review --expect-all
+ *
+ * --expect-all also fails the review when the server does not list a tool CALLS has a call for.
  *
  * The tools run through npx at pinned versions; HOSTED_MCP_REVIEW_TOOLS can name a directory where they are
  * already installed (its node_modules/.bin is used instead).
@@ -33,7 +35,10 @@ export const CONFORMANCE = '@modelcontextprotocol/conformance@0.1.16';
 /** How many server scenarios the pinned suite lists; any other number means the listing was misread. */
 export const SERVER_SCENARIOS = 32;
 
-/** One call per tool production offers, with synthetic inputs (Inspector --tool-arg pairs; JSON values are parsed). */
+/**
+ * One call per tool production offers, with synthetic inputs (Inspector --tool-arg pairs; JSON values are parsed).
+ * A tool the reviewed server does not list is reported as missing; one it lists with no call here fails the review.
+ */
 export const CALLS = {
   get_capabilities: [],
   get_sky: ['instant=2026-10-18T03:00:00Z', 'zone=Asia/Bangkok'],
@@ -48,7 +53,31 @@ export const CALLS = {
   get_famous_chart: ['name=Florence Nightingale'],
   get_birthday: ['birthDate=1990-06-15'],
   get_sky_calendar: [],
+  // The tools production has offered since the first thirteen: the coverage tools and find_birthplace, then the
+  // year score, solar return, numerology and good days, then the four personal tools. Every detail is invented.
+  get_natal_chart: ['birthDate=1990-06-15', 'time=14:30', 'zone=Europe/Lisbon', 'latitude=38.72', 'longitude=-9.14'],
+  get_horoscope_period: ['sign=leo', 'period=month'],
+  get_chinese_zodiac: ['birthDate=1990-06-15'],
+  get_personal_transits: ['birthDate=1990-06-15'],
+  explain_astrology: ['topic=Saturn return'],
+  find_birthplace: ['place=Lisbon'],
+  get_year_score: ['birthDate=1990-06-15'],
+  get_solar_return: ['birthDate=1990-06-15'],
+  get_numerology: ['birthDate=1990-06-15'],
+  find_good_days: ['goal=contract'],
+  get_vedic_signs: ['birthDate=1990-06-15'],
+  get_retrograde_for_me: ['birthDate=1990-06-15'],
+  get_astrocartography: ['birthDate=1990-06-15', 'time=14:30', 'zone=Europe/Lisbon'],
+  get_personal_day: ['birthDate=1990-06-15'],
 };
+
+/**
+ * The thirteen tools every build offers with production's two base switches (scripts/serve-hosted-mcp.mjs serves a
+ * pull request's runtime with those). The other tools in CALLS sit behind their own switches: a server that does
+ * not list one is not offering it, which fails a review only when that review expects every tool (--expect-all,
+ * for the deployed server, where all of them are switched on).
+ */
+export const BASE_TOOLS = ['get_capabilities', 'get_sky', 'get_upcoming_events', 'check_sky_fact', 'get_horoscope', 'open_chart_studio', 'get_occasion_sky', 'get_life_milestones', 'get_compatibility', 'find_chart_twins', 'get_famous_chart', 'get_birthday', 'get_sky_calendar'];
 
 const CAPABILITY = 'needs a capability this server does not offer (logging, completions, prompts or resource subscriptions); the server answers that the operation is not supported';
 const FIXTURE = 'calls the conformance reference server\'s own test tools, prompts or resources, which this server does not have';
@@ -184,7 +213,7 @@ async function paced(step, limited) {
   }
 }
 
-export async function review({ url, out }) {
+export async function review({ url, out, expectAll = false }) {
   mkdirSync(out, { recursive: true });
   // A report left by an earlier review into the same directory must not outlive a run that stops before writing one.
   rmSync(join(out, 'report.json'), { force: true });
@@ -220,7 +249,9 @@ export async function review({ url, out }) {
       ...(valid ? {} : { schemaErrors: ajv.errorsText(validate.errors).slice(0, 500) }),
     });
   }
-  const missing = Object.keys(CALLS).filter((name) => !tools.some((listedTool) => listedTool.name === name));
+  const unlisted = Object.keys(CALLS).filter((name) => !tools.some((listedTool) => listedTool.name === name));
+  const missing = unlisted.filter((name) => expectAll || BASE_TOOLS.includes(name));
+  const notOffered = unlisted.filter((name) => !missing.includes(name));
 
   const conformanceTool = tool('conformance', CONFORMANCE);
   const listing = run(conformanceTool, ['list', '--server']);
@@ -250,6 +281,7 @@ export async function review({ url, out }) {
       findings: { errors: errors.length, warnings: findings.filter((finding) => finding.severity === 'warning').length, byIssue: countBy(findings) },
       calls,
       missing,
+      notOffered,
     },
     conformance: {
       scenarios: scenarios.length,
@@ -277,7 +309,7 @@ function countBy(findings) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const option = (name, fallback) => { const index = process.argv.indexOf(name); return index > 0 ? process.argv[index + 1] : fallback; };
-  const report = await review({ url: option('--url', 'https://zodiacs.org/mcp'), out: option('--out', 'hosted-mcp-review') });
+  const report = await review({ url: option('--url', 'https://zodiacs.org/mcp'), out: option('--out', 'hosted-mcp-review'), expectAll: process.argv.includes('--expect-all') });
   const { inspector, conformance } = report;
   console.log(`${report.url}: Inspector --strict exit ${inspector.strictExit} (${inspector.findings.errors} errors, ${inspector.findings.warnings} warnings), `
     + `${inspector.calls.filter((call) => call.ok).length} of ${inspector.calls.length} tools answered within their schemas; `
