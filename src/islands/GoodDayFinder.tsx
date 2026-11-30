@@ -264,6 +264,13 @@ export default function GoodDayFinder({ outcomes = false }: { outcomes?: boolean
                 {GOOD_DAY_GOALS.map((key) => <option value={key} key={key}>{GOAL_RULES[key].label}</option>)}
               </select>
             </div>
+            <div class="field good-days__zone-field">
+              <label class="field__label" for="gd-zone">Time zone for the day</label>
+              <select id="gd-zone" class="field__input" value={zone} onChange={(event) => setZone((event.target as HTMLSelectElement).value)}>
+                {(zones.includes(zone) ? zones : [zone, ...zones]).map((name) => <option value={name} key={name}>{name}</option>)}
+              </select>
+              <p class="field__help">Where the day happens. Days, void-of-course times and waking hours follow this zone.</p>
+            </div>
             <div class="good-days__dates">
               <div class="field">
                 <label class="field__label" for="gd-from">From</label>
@@ -276,13 +283,6 @@ export default function GoodDayFinder({ outcomes = false }: { outcomes?: boolean
                   onInput={(event) => { setDatesSet(true); setTo((event.target as HTMLInputElement).value); }} />
               </div>
               <p class="field__help">Up to twelve months, from 2026 to 2030. A whole year takes a few seconds to work out.</p>
-            </div>
-            <div class="field good-days__zone-field">
-              <label class="field__label" for="gd-zone">Time zone for the day</label>
-              <select id="gd-zone" class="field__input" value={zone} onChange={(event) => setZone((event.target as HTMLSelectElement).value)}>
-                {(zones.includes(zone) ? zones : [zone, ...zones]).map((name) => <option value={name} key={name}>{name}</option>)}
-              </select>
-              <p class="field__help">Where the day happens. Days, void-of-course times and waking hours follow this zone.</p>
             </div>
             <div class="field good-days__personal">
               <label class="field__label good-days__check">
@@ -300,9 +300,15 @@ export default function GoodDayFinder({ outcomes = false }: { outcomes?: boolean
             </div>
           </div>
           <button class="btn btn--primary calc__submit" type="submit" disabled={busy || !from || !to}>
-            {busy ? 'Working out the days' : 'Find good days'}
+            {/* Both labels share one cell, so the button keeps one width and its arrow stays put when the label changes. */}
+            <span class="good-days__submit-label">
+              <span class={busy ? 'is-off' : undefined}>Find good days</span>
+              <span class={busy ? undefined : 'is-off'}>Working out the days</span>
+            </span>
+            <span class="orb" aria-hidden="true">↗</span>
           </button>
           <p class="calc__privacy">Worked out on your device. Nothing you enter is stored. Days and times are in the time zone you choose.</p>
+          <p class="calc__guide">Need a hand? <a href="/ask/" data-assistant-open>Ask Guide</a></p>
         </div>
       </form>
 
@@ -384,12 +390,13 @@ export default function GoodDayFinder({ outcomes = false }: { outcomes?: boolean
               </figure>
             )}
             <div class="calc__actions good-days__actions">
-              <button type="button" class="btn" onClick={copyLink}>{copied ? 'Link copied' : 'Copy the link'}</button>
-              {canShare && <button type="button" class="btn" onClick={shareLink}>Share</button>}
+              <button type="button" class="btn btn--glass" onClick={copyLink}><span>{copied ? 'Link copied' : 'Copy the link'}</span><span class="orb" aria-hidden="true">{copied ? '✓' : '⧉'}</span></button>
+              {canShare && <button type="button" class="btn btn--ghost" onClick={shareLink}>Share</button>}
               {result.best.length > 0 && <button type="button" class="btn" onClick={() => window.print()}>Print the card</button>}
             </div>
             <p class="field__help">The link opens this page with the same goal, dates and time zone, worked out from the sky alone. {result.personal ? 'Your birth date is not in it.' : 'It carries nothing else.'}</p>
-            <p class="good-days__link"><code>{link}</code></p>
+            {/* The link in its parts (the page, then the goal, each date and the zone), so a narrow screen breaks it between them. */}
+            <p class="good-days__link"><code>{link.split(/(?=[#&])/u).map((part) => <span key={part}>{part}</span>)}</code></p>
           </div>
         )}
       </div>

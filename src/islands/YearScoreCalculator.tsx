@@ -22,7 +22,7 @@ import {
   resolveYearScoreBirth,
 } from '../lib/year-score/birth-clock';
 import { yearScoreShareUrl } from '../lib/year-score/share';
-import { dayName, shortMonth, yearReading, type YearReading } from '../lib/year-score/reading';
+import { dayName, scoreTier, shortMonth, yearReading, type YearReading } from '../lib/year-score/reading';
 import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText } from '../lib/birth-date-policy';
 
 const loadScorer = createModuleLoader(() => import('../lib/year-score/browser'));
@@ -71,6 +71,15 @@ function BirthdayReminderOffer({ month, day }: { month: number; day: number }) {
   );
 }
 
+/** A month's tone, on the year's own tiers (src/lib/year-score/tier.ts): 6.5 and up helps, under 3.5 presses. */
+type Tone = 'support' | 'mixed' | 'pressure';
+function monthTone(score: number): Tone {
+  const { key } = scoreTier(score);
+  return key === 'open' || key === 'supportive' ? 'support' : key === 'balanced' ? 'mixed' : 'pressure';
+}
+const TONE_WORD: Record<Tone, string> = { support: 'Supportive', mixed: 'Balanced', pressure: 'Under pressure' };
+
+const TIME_HELP = 'A birth time is read on the birthplace’s clock, so it needs the place too.';
 const TIME_NEEDS_PLACE = 'Add the birthplace to use the birth time, or clear the time.';
 const TIME_INCOMPLETE = 'Enter the full birth time, or clear the time.';
 
@@ -192,18 +201,22 @@ export default function YearScoreCalculator() {
                 onInput={(e) => { invalidate(); setDate((e.target as HTMLInputElement).value); }} />
               <p class="field__help">A date alone gives a first reading. A birth time and place settle it and add the Moon.</p>
             </div>
-          </div>
-          {!showDetail ? (
-            <button class="ys__more" type="button" onClick={() => { invalidate(); setShowDetail(true); }}>Add birth time and place</button>
-          ) : (
-            <div class="calc__fields">
+            {/* One grid for all three fields. Until the time and place are asked for, their place holds the way to add them. */}
+            {!showDetail ? (
+              <div class="field ys__detail">
+                <span class="field__label">Birth time and place <span class="field__optional">optional</span></span>
+                <button class="ys__more" type="button" onClick={() => { invalidate(); setShowDetail(true); }}><span aria-hidden="true">+</span>Add birth time and place</button>
+              </div>
+            ) : (
+              <>
               <div class="field">
                 <label class="field__label" for="ys-time">Birth time</label>
-                <input id="ys-time" ref={timeRef} class="field__input" type="time" value={time} aria-invalid={!!timeNote || undefined} aria-describedby={timeNote ? 'ys-time-note' : undefined}
+                <input id="ys-time" ref={timeRef} class="field__input" type="time" value={time} aria-invalid={!!timeNote || undefined} aria-describedby={timeNote ? 'ys-time-note' : 'ys-time-help'}
                   onInput={(e) => { invalidate(); setTime((e.target as HTMLInputElement).value); }} />
-                {/* The hidden copy holds the note's height from the start, so showing the note moves nothing. */}
+                {/* The help, the note and a hidden copy of the longer note share one cell, so the note taking the help's place moves nothing. */}
                 <p class="field__help ys__time-note">
                   <span class="ys__time-note-space" aria-hidden="true">{TIME_NEEDS_PLACE}</span>
+                  <span id="ys-time-help" class={timeNote ? 'ys__time-note-space' : undefined} aria-hidden={timeNote ? 'true' : undefined}>{TIME_HELP}</span>
                   <span id="ys-time-note" role="alert">{timeNote}</span>
                 </p>
               </div>
@@ -211,13 +224,15 @@ export default function YearScoreCalculator() {
                 <label class="field__label" for="ys-place">Birthplace</label>
                 <PlaceSearch id="ys-place" selected={city} onSelect={(value) => { invalidate(); setCity(value); }} locale="en" />
               </div>
-            </div>
-          )}
+              </>
+            )}
+          </div>
           <button class="btn btn--primary calc__submit" type="submit" disabled={!date || busy}>
             <span>{busy ? 'Calculating' : 'Score my year'}</span>
-            <span class="orb">↗</span>
+            <span class="orb" aria-hidden="true">↗</span>
           </button>
           <p class="calc__privacy">Calculated on your device. Your birth details are not sent or saved.</p>
+          <p class="calc__guide">Need a hand? <a href="/ask/" data-assistant-open>Ask Guide</a></p>
           {error && <p class="calc__error" role="alert" lang={birthDateRefusalLang(error)}>{error}</p>}
         </div>
       </form>
@@ -245,16 +260,26 @@ export default function YearScoreCalculator() {
             </div>
           </div>
 
-          <ol class="ys__months" aria-label="Score by month">
-            {result.reading.months.map((month, index) => (
-              <li key={month.month} class="ys__month" title={`${month.name}: ${month.score.toFixed(1)}`}>
-                <span class="ys__bar" style={`--h:${Math.max(4, month.score * 10)}%`} aria-hidden="true" />
-                {/* The strip can hold the same month twice, a year apart, so the year shows under the first month and each January. */}
-                <span class="ys__month-label" aria-hidden="true">{shortMonth(month.month)}<span class="ys__month-year">{index === 0 || month.month.endsWith('-01') ? `’${month.month.slice(2, 4)}` : '\u00a0'}</span></span>
-                <span class="sr-only">{month.name}: {month.score.toFixed(1)} out of 10</span>
-              </li>
-            ))}
-          </ol>
+          <div class="ys__chart">
+            <ol class="ys__months" aria-label="Score by month">
+              {result.reading.months.map((month, index) => {
+                const tone = monthTone(month.score);
+                return (
+                  <li key={month.month} class="ys__month" data-tone={tone} title={`${month.name}: ${month.score.toFixed(1)}`}>
+                    {/* A full 10 is printed without its decimal, so the widest value still fits a phone's narrow column. */}
+                    <span class="ys__value" aria-hidden="true">{month.score >= 9.95 ? '10' : month.score.toFixed(1)}</span>
+                    <span class="ys__bar" style={`--s:${month.score}`} aria-hidden="true" />
+                    {/* The strip can hold the same month twice, a year apart, so the year shows under the first month and each January. */}
+                    <span class="ys__month-label" aria-hidden="true">{shortMonth(month.month)}<span class="ys__month-year">{index === 0 || month.month.endsWith('-01') ? `’${month.month.slice(2, 4)}` : '\u00a0'}</span></span>
+                    <span class="sr-only">{month.name}: {month.score.toFixed(1)} out of 10, {TONE_WORD[tone].toLowerCase()}</span>
+                  </li>
+                );
+              })}
+            </ol>
+            <p class="ys__legend">
+              {(['support', 'mixed', 'pressure'] as const).map((tone) => <span key={tone} data-tone={tone}><span class="ys__dot" aria-hidden="true" />{TONE_WORD[tone]}</span>)}
+            </p>
+          </div>
 
           <div class="ys__picks">
             {result.reading.best && <div class="tile"><h3>Best month</h3><p>{result.reading.best.line}</p></div>}
@@ -266,10 +291,14 @@ export default function YearScoreCalculator() {
               <h3>What moves the number</h3>
               <ul>
                 {result.reading.drivers.map((driver) => (
-                  <li key={driver.title}>
-                    <strong>{driver.title}</strong> <span class="ys__tone">{driver.tone}, {Math.round(driver.share * 100)}% of the year</span>
-                    <p>{driver.line}</p>
-                    <p class="ys__when">In orb {dayName(driver.inOrbFrom)} to {dayName(driver.inOrbTo)}, closest {dayName(driver.peak)}</p>
+                  <li key={driver.title} data-tone={driver.tone}>
+                    <span class="ys__dot" aria-hidden="true" />
+                    <div>
+                      <p class="ys__driver"><strong>{driver.title}</strong> <span class="ys__tone">{driver.tone}, {Math.round(driver.share * 100)}% of the year</span></p>
+                      <p>{driver.line}</p>
+                      {/* Two halves that each stay whole, so a narrow screen breaks the line between them and never inside a date. */}
+                      <p class="ys__when"><span>In orb {dayName(driver.inOrbFrom)} to {dayName(driver.inOrbTo)},</span> <span>closest {dayName(driver.peak)}</span></p>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -283,9 +312,9 @@ export default function YearScoreCalculator() {
             {(() => {
               // The link carries the Sun sign and the score only: never the birth date, time or place. No settled sign, no link.
               const share = result.sign ? yearScoreShareUrl(location.origin, { sun: result.sign.slug, score: result.reading.score }) : null;
-              return share ? <a class="btn btn--primary" href={share}><span>Share your score</span><span class="orb">↗</span></a> : null;
+              return share ? <a class="btn btn--primary" href={share}><span>Share your score</span><span class="orb" aria-hidden="true">↗</span></a> : null;
             })()}
-            <a class="btn btn--ghost" href="/transits/"><span>See every transit to your chart</span><span class="orb">↗</span></a>
+            <a class="btn btn--ghost" href="/transits/"><span>See every transit to your chart</span><span class="orb" aria-hidden="true">↗</span></a>
           </div>
         </div>
       )}

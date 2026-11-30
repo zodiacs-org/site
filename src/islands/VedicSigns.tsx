@@ -204,6 +204,7 @@ export default function VedicSigns() {
           </div>
           <button class="btn btn--primary calc__submit" type="submit" disabled={!ready || busy}><span>{busy ? 'Working out…' : 'Find my Vedic signs'}</span><span class="orb" aria-hidden="true">↗</span></button>
           <p class="calc__privacy"><strong>Private by default.</strong> Your signs are worked out on this device; nothing is uploaded or stored.</p>
+          <p class="calc__guide">Need a hand? <a href="/ask/" data-assistant-open>Ask Guide</a></p>
           {error && <p class="calc__error" role="alert">{error}</p>}
           <CalculationReload error={error} locale="en" />
         </div>
@@ -242,8 +243,6 @@ export default function VedicSigns() {
               <p class="vedic__share-note">The Sun changed sign on that day, so there is no card to share until a birth time settles it.</p>
             )}
           </div>
-
-          <p class="vedic__more">For the Western zodiac, see your <a href="/moon-sign/">Moon sign</a>, your <a href="/big-three/">big three</a> or your whole <a href="/birth-chart/">birth chart</a>.</p>
         </section>
       )}
     </div>
