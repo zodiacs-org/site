@@ -900,6 +900,197 @@ function isJsonStringifyCall(expr) {
   return Boolean(prop && prop.name === 'stringify' && isIdentifierNamed(prop.receiver, new Set(['JSON'])));
 }
 
+const NODE_HTTP_MODULES = new Set(['http', 'node:http', 'https', 'node:https']);
+
+function unwrapParens(node) {
+  let cur = node;
+  while (cur) {
+    if (ts.isParenthesizedExpression(cur) || ts.isNonNullExpression(cur)) {
+      cur = cur.expression;
+    } else {
+      break;
+    }
+  }
+  return cur;
+}
+
+function collectPatternNames(pattern, out) {
+  if (!pattern) return;
+  if (ts.isIdentifier(pattern)) {
+    out.push(pattern.text);
+  } else if (ts.isObjectBindingPattern(pattern) || ts.isArrayBindingPattern(pattern)) {
+    for (const el of pattern.elements) {
+      if (ts.isBindingElement(el)) collectPatternNames(el.name, out);
+    }
+  } else if (ts.isObjectLiteralExpression(pattern)) {
+    for (const prop of pattern.properties) {
+      if (ts.isShorthandPropertyAssignment(prop)) out.push(prop.name.text);
+      else if (ts.isPropertyAssignment(prop)) collectPatternNames(prop.initializer, out);
+      else if (ts.isSpreadAssignment(prop)) collectPatternNames(prop.expression, out);
+    }
+  } else if (ts.isArrayLiteralExpression(pattern)) {
+    for (const el of pattern.elements) collectPatternNames(el, out);
+  } else if (ts.isBinaryExpression(pattern) && pattern.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+    collectPatternNames(pattern.left, out);
+  }
+}
+
+function collectClientRequestReceivers(source) {
+  const reassignedNames = new Set();
+  const collectReassigned = (node) => {
+    if (ts.isBinaryExpression(node) && ASSIGN_OPS.has(node.operatorToken.kind)) {
+      const names = [];
+      collectPatternNames(node.left, names);
+      for (const n of names) reassignedNames.add(n);
+    } else if ((ts.isForInStatement(node) || ts.isForOfStatement(node)) && !ts.isVariableDeclarationList(node.initializer)) {
+      const names = [];
+      collectPatternNames(node.initializer, names);
+      for (const n of names) reassignedNames.add(n);
+    }
+    ts.forEachChild(node, collectReassigned);
+  };
+  collectReassigned(source);
+
+  const fileScope = new Map();
+  const clientRequestTypes = new Set();
+  for (const stmt of source.statements) {
+    if (!ts.isImportDeclaration(stmt) || !ts.isStringLiteralLike(stmt.moduleSpecifier)) continue;
+    if (!NODE_HTTP_MODULES.has(stmt.moduleSpecifier.text)) continue;
+    const clause = stmt.importClause;
+    if (!clause) continue;
+    const nsKind = clause.isTypeOnly ? 'http-type-ns' : 'http-ns';
+    if (clause.name) fileScope.set(clause.name.text, nsKind);
+    if (clause.namedBindings && ts.isNamespaceImport(clause.namedBindings)) {
+      fileScope.set(clause.namedBindings.name.text, nsKind);
+    } else if (clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+      for (const el of clause.namedBindings.elements) {
+        const imported = el.propertyName ? el.propertyName.text : el.name.text;
+        const local = el.name.text;
+        if (imported === 'ClientRequest') {
+          clientRequestTypes.add(local);
+        } else if (!clause.isTypeOnly && !el.isTypeOnly && (imported === 'request' || imported === 'get')) {
+          fileScope.set(local, 'http-fn');
+        }
+      }
+    }
+  }
+
+  const receivers = new Set();
+  if (fileScope.size === 0 && clientRequestTypes.size === 0) return receivers;
+
+  const scopes = [fileScope];
+  const lookup = (name) => {
+    for (let i = scopes.length - 1; i >= 0; i -= 1) {
+      if (scopes[i].has(name)) return scopes[i].get(name);
+    }
+    return null;
+  };
+  const isHttpNsExpr = (expr) => {
+    const inner = unwrapParens(expr);
+    if (!inner) return false;
+    if (ts.isIdentifier(inner)) return lookup(inner.text) === 'http-ns';
+    if (ts.isConditionalExpression(inner)) return isHttpNsExpr(inner.whenTrue) && isHttpNsExpr(inner.whenFalse);
+    return false;
+  };
+  const isClientRequestCall = (call) => {
+    const callee = unwrapParens(call.expression);
+    if (!callee) return false;
+    if (ts.isIdentifier(callee)) return lookup(callee.text) === 'http-fn';
+    if (ts.isPropertyAccessExpression(callee) && (callee.name.text === 'request' || callee.name.text === 'get')) {
+      return isHttpNsExpr(callee.expression);
+    }
+    return false;
+  };
+  const isClientRequestTypeNode = (typeNode) => {
+    if (!typeNode) return false;
+    if (ts.isTypeReferenceNode(typeNode)) {
+      const tn = typeNode.typeName;
+      if (ts.isIdentifier(tn)) return clientRequestTypes.has(tn.text);
+      if (ts.isQualifiedName(tn) && ts.isIdentifier(tn.left) && tn.right.text === 'ClientRequest') {
+        const kind = lookup(tn.left.text);
+        return kind === 'http-ns' || kind === 'http-type-ns';
+      }
+    }
+    if (ts.isImportTypeNode(typeNode) && ts.isLiteralTypeNode(typeNode.argument)
+      && ts.isStringLiteralLike(typeNode.argument.literal)
+      && NODE_HTTP_MODULES.has(typeNode.argument.literal.text)
+      && typeNode.qualifier && ts.isIdentifier(typeNode.qualifier) && typeNode.qualifier.text === 'ClientRequest') {
+      return true;
+    }
+    return false;
+  };
+  const isClientRequestExpr = (expr) => {
+    const inner = unwrapParens(expr);
+    if (!inner) return false;
+    if (ts.isIdentifier(inner)) return lookup(inner.text) === 'client-req';
+    if (ts.isCallExpression(inner)) return isClientRequestCall(inner);
+    if (ts.isConditionalExpression(inner)) return isClientRequestExpr(inner.whenTrue) && isClientRequestExpr(inner.whenFalse);
+    return false;
+  };
+
+  const walk = (node) => {
+    if (ts.isTypeNode(node) || ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) return;
+    if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+      if (isClientRequestExpr(node.expression)) receivers.add(node.expression);
+    }
+    const createsScope = ts.isBlock(node)
+      || ts.isFunctionLike(node)
+      || ts.isCatchClause(node)
+      || ts.isForStatement(node)
+      || ts.isForInStatement(node)
+      || ts.isForOfStatement(node);
+    if (ts.isFunctionDeclaration(node) && node.name) {
+      scopes[scopes.length - 1].set(node.name.text, 'other');
+    } else if (ts.isClassDeclaration(node) && node.name) {
+      scopes[scopes.length - 1].set(node.name.text, 'other');
+    } else if (ts.isVariableDeclaration(node)) {
+      const isConst = Boolean(node.parent && ts.isVariableDeclarationList(node.parent)
+        && (node.parent.flags & ts.NodeFlags.Const));
+      if (ts.isIdentifier(node.name)) {
+        const kind = isConst && node.initializer && isClientRequestExpr(node.initializer)
+          ? 'client-req'
+          : 'other';
+        scopes[scopes.length - 1].set(node.name.text, kind);
+      } else {
+        const names = [];
+        collectPatternNames(node.name, names);
+        for (const n of names) scopes[scopes.length - 1].set(n, 'other');
+      }
+    }
+    if (createsScope) {
+      const scope = new Map();
+      if (ts.isFunctionLike(node)) {
+        if ((ts.isFunctionExpression(node) || ts.isMethodDeclaration(node)) && node.name && ts.isIdentifier(node.name)) {
+          scope.set(node.name.text, 'other');
+        }
+        for (const param of node.parameters) {
+          if (ts.isIdentifier(param.name)) {
+            const isTypedClientReq = !param.initializer
+              && !reassignedNames.has(param.name.text)
+              && isClientRequestTypeNode(param.type);
+            scope.set(param.name.text, isTypedClientReq ? 'client-req' : 'other');
+          } else {
+            const names = [];
+            collectPatternNames(param.name, names);
+            for (const n of names) scope.set(n, 'other');
+          }
+        }
+      } else if (ts.isCatchClause(node) && node.variableDeclaration) {
+        const names = [];
+        collectPatternNames(node.variableDeclaration.name, names);
+        for (const n of names) scope.set(n, 'other');
+      }
+      scopes.push(scope);
+      ts.forEachChild(node, walk);
+      scopes.pop();
+      return;
+    }
+    ts.forEachChild(node, walk);
+  };
+  walk(source);
+  return receivers;
+}
+
 function isResponseCtor(expr) {
   const inner = unwrapExpr(expr);
   if (!inner) return false;
@@ -1060,6 +1251,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
   let inlineScriptCount = 0;
 
   const scanSource = (source, initialAllowViteAssetQuery, initialInUnbundledScript = false) => {
+    const clientReqReceivers = collectClientRequestReceivers(source);
     const addOpaque = (kind, node, customExpr = null) => {
       const expr = customExpr ?? squash(node.getText(source));
       const key = `${source.fileName}:${kind}:${node.pos}:${node.end}:${expr}`;
@@ -1545,7 +1737,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
               addOpaque('raw-html', node);
             }
           }
-          if (prop && prop.name === 'end' && node.arguments.length > 0) {
+          if (prop && prop.name === 'end' && node.arguments.length > 0 && !clientReqReceivers.has(prop.receiver)) {
             const bodyArg = node.arguments[0];
             if (!isEmptyResponseBody(bodyArg) && !isJsonStringifyCall(bodyArg)) {
               const staticBody = staticStringExpr(bodyArg);
@@ -1566,7 +1758,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
               addOpaque('html-response', node);
             }
           }
-          if (prop && (prop.name === 'setHeader'
+          if (prop && ((prop.name === 'setHeader' && !clientReqReceivers.has(prop.receiver))
             || ((prop.name === 'set' || prop.name === 'append') && propAccessInfo(prop.receiver)?.name === 'headers'))) {
             const nameLit = node.arguments[0] ? staticStringExpr(node.arguments[0]) : null;
             if (nameLit === null || nameLit.toLowerCase() === 'content-type') {
@@ -1685,7 +1877,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             addOpaque('service-worker-load', node);
           }
         } else if (isRawHtmlPropKey(name) || DOM_HTML_WRITE_METHODS.has(name)
-          || (name === 'write' && !isSafeNonHtmlWriteReceiver(node.expression))) {
+          || (name === 'write' && !isSafeNonHtmlWriteReceiver(node.expression) && !clientReqReceivers.has(node.expression))) {
           addOpaque('raw-html', node);
         }
       }

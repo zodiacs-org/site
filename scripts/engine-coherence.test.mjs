@@ -572,10 +572,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'spawns the build-inlined STUDIO_WINDOW_WORKER blob bundled from src/ai-tools/studio/window-worker.ts by scripts/build-chart-studio.mjs',
   }],
-  ['src/ai-tools/watch/callback.ts', {
-    exprs: ['req.end(body)'],
-    reason: 'writes the outgoing JSON webhook POST payload to a Node http/https client request',
-  }],
   ['src/app.jsx', {
     exprs: [
       "import('/assets/registry-token-chart.js')",
@@ -2012,6 +2008,10 @@ describe('the engine coherence ledger', () => {
       { path: 'src/pages/response-html-safe-lit.ts', text: 'export const GET = () => new Response("<!doctype html><h1>Safe</h1>", { headers: { \'Content-Type\': \'text/html\' } });' },
       { path: 'src/pages/response-json-safe.ts', text: 'export const GET = (x: unknown) => new Response(JSON.stringify(x), { headers: { \'Content-Type\': \'application/json\' } });' },
       { path: 'api/node-html-end.ts', text: 'export default function (req: any, res: any) { res.setHeader("Content-Type", "text/html"); res.end(renderPage()); }' },
+      { path: 'src/lib/node-client-req-webhook.ts', text: "import { request } from 'node:https'; export function send(body: string) { const req = request('https://example.com', { method: 'POST' }); req.setHeader('Content-Type', 'application/json'); req.write(body); req.end(body); }" },
+      { path: 'src/lib/node-client-req-helper.ts', text: "import type { ClientRequest } from 'node:http'; export function finish(req: ClientRequest, body: string) { req.end(body); }" },
+      { path: 'src/lib/node-client-req-shadowed.ts', text: "import { request } from 'node:https'; export function bad(res: any, body: string) { const req = request('https://example.com'); { const req = res; req.end(body); } }" },
+      { path: 'src/lib/node-client-req-cast.ts', text: "import type { ClientRequest } from 'node:http'; export function bad(res: any, body: string) { const req = res as ClientRequest; req.end(body); }" },
       { path: 'src/islands/set-attr-onclick.ts', text: "export const set = (el: HTMLElement, s: string) => el.setAttribute('onclick', s);" },
       { path: 'src/islands/iframe-set-attr-dyn.ts', text: 'export const set = (el: HTMLElement, k: string, v: string) => { el.setAttribute(k, v); };' },
       { path: 'src/islands/iframe-set-attr-safe.ts', text: "export const set = (el: HTMLElement, v: string) => { el.setAttribute('aria-label', v); el.setAttribute(`data-${v}`, '1'); };" },
@@ -2158,6 +2158,8 @@ describe('the engine coherence ledger', () => {
       'src/pages/response-html-dyn.ts',
       'src/pages/response-html-alias.ts',
       'api/node-html-end.ts',
+      'src/lib/node-client-req-shadowed.ts',
+      'src/lib/node-client-req-cast.ts',
       'src/islands/set-attr-onclick.ts',
       'src/islands/iframe-set-attr-dyn.ts',
       'src/pages/svg-script-href.astro',
