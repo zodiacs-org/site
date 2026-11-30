@@ -201,7 +201,7 @@ describe('technical audit remediation contracts', () => {
     expect(sitemap).toContain("const DELTAT_ATTRIBUTION_ROUTES = ['/methodology/', '/terms/'] as const;");
     expect(sitemap).toContain("'/about/', '/ask/', '/birth-chart/someone-else/', '/methodology/', '/privacy/', '/tools/',");
     for (const [page, path, modified] of [
-      [learn, '/learn/', '2026-10-16T00:00:00.000Z'],
+      [learn, '/learn/', '2026-11-30T00:00:00.000Z'],
       [houses, '/learn/houses/', '2026-10-16T00:00:00.000Z'],
     ]) {
       expect(page).toContain(`...editorialDates('${path}')`);
