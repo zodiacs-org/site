@@ -360,7 +360,7 @@ const related = [
   <section class="kwrap rs-band">
     <div class="rs-next">
       <article class="rs-bc">
-        <div class="rs-bc__art" aria-hidden="true"><img class="rs-bc__bg" src={artSrc('rising-horizon')} srcset={artSrcset('rising-horizon')} sizes="(min-width: 761px) 924px, calc(100vw - 40px)" width={ART['rising-horizon'].width} height={ART['rising-horizon'].height} alt="" loading="lazy" decoding="async" /></div>
+        <div class="rs-bc__art" aria-hidden="true"><img class="rs-bc__bg" src={artSrc('rising-star')} srcset={artSrcset('rising-star')} sizes="(min-width: 761px) 924px, calc(100vw - 40px)" width={ART['rising-star'].width} height={ART['rising-star'].height} alt="" loading="lazy" decoding="async" /></div>
         <div class="rs-bc__body">
           <span class="kicker">Next step</span>
           <h2 class="h-2">Your rising sign is one of three.</h2>
@@ -379,13 +379,14 @@ const related = [
       <article class="kcard rs-ms">
         <ArtFrame
           class="rs-ms__art"
-          src="/assets/hero-crops/crescent-560.webp"
-          srcset="/assets/hero-crops/crescent-360.webp 360w, /assets/hero-crops/crescent-560.webp 560w"
+          src={artSrc('half-moon')}
+          srcset={artSrcset('half-moon')}
           sizes="(min-width: 1100px) 440px, 100vw"
-          width={560}
-          height={350}
-          alt="Gilded crescent moon on a dark painted ceiling"
-          spot="40% 40%"
+          width={ART['half-moon'].width}
+          height={ART['half-moon'].height}
+          alt=""
+          focus="100% 50%"
+          spot="78% 46%"
         />
         <div class="rs-ms__body">
           <span class="kicker">Sister tool</span>
@@ -664,7 +665,7 @@ const related = [
   /* The lilac disc rises on the painting's left; mirrored, it rises clear of
      the fade, on the side away from the words. The picture fills the panel's
      height, so it is drawn about 924px wide on a wide screen. */
-  .rs-bc__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 28% 40%; transform: scaleX(-1); filter: saturate(0.95) brightness(0.86); }
+  .rs-bc__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 42%; }
   .rs-bc__art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(10, 12, 17, 0.75) 0%, rgba(10, 12, 17, 0) 34%); }
   .rs-bc__body { position: relative; z-index: 1; display: flex; flex-direction: column; max-width: 430px; min-height: 100%; padding: clamp(28px, 3.4vw, 44px); }
   .rs-bc__body .h-2 { margin-top: 4px; font-size: clamp(2rem, 1.5rem + 1.6vw, 2.75rem); }
