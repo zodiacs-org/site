@@ -331,8 +331,8 @@ const jsonLd = [
         <h2 class="h-2" id="bday-measure-title">Where the Sun stands on {label}</h2>
         <p class="klede">
           {sign
-            ? `Checked for every year from ${yearFrom} to ${yearTo}, at noon universal time. The sign is the same each year; only the degree shifts a little.`
-            : `Checked for every year from ${yearFrom} to ${yearTo}, at noon universal time. The Sun changes sign on or near this date, so the birth year, and sometimes the birth time, decides.`}
+            ? `Checked for every UTC day from ${yearFrom} to ${yearTo}, at noon universal time. The sign is the same each year on this UTC date; only the degree shifts a little.`
+            : `Checked for every UTC day from ${yearFrom} to ${yearTo}, at noon universal time. The Sun changes sign on or near this UTC date, so the birth year, and sometimes the birth time, decides.`}
         </p>
       </div>
       <div class="bday-measure__list">
@@ -340,7 +340,7 @@ const jsonLd = [
           {sign ? (
             <div>
               <dt>Sun sign</dt>
-              <dd><SignIcon sign={sign.slug} size={20} /><b><a href={`/${sign.slug}/`}>{sign.name}</a></b>, every year from {yearFrom} to {yearTo}</dd>
+              <dd><SignIcon sign={sign.slug} size={20} /><b><a href={`/${sign.slug}/`}>{sign.name}</a></b>, every year from {yearFrom} to {yearTo} on this UTC date</dd>
             </div>
           ) : cusp && (
             <>
@@ -410,9 +410,12 @@ const jsonLd = [
                 </span>
               ))}
             </div>
-            <p class="bday-years__note">Times are universal time, truncated to the minute containing the sign change. For births in {yearFrom} to {yearTo}, convert your full birth date and time to UTC and open that UTC date page for your Sun sign (its year table if it has one, or its displayed sign if not); outside {yearFrom} to {yearTo}, or for a full chart, keep your original local date and time in the full birth chart calculator at <a href="/birth-chart/">/birth-chart/</a>.</p>
+            <p class="bday-years__note">Times are universal time, truncated to the minute containing the sign change.</p>
           </details>
         )}
+        <p class="bday-measure__utc">
+          For births in {yearFrom} to {yearTo}, convert your full birth date and time to UTC and open that UTC date page for your Sun sign (a local birthday near midnight can fall on the previous or next UTC day across a sign boundary). Outside {yearFrom} to {yearTo}, or for a full chart, keep your original local date and time in the full birth chart calculator at <a href="/birth-chart/">/birth-chart/</a>.
+        </p>
         <p class="bday-measure__foot">
           <span>Your exact degree needs your birth year and time.</span>
           <a class="textlink" href="#chart">Find it in your chart <span class="arr" aria-hidden="true">→</span></a>
@@ -728,6 +731,8 @@ const jsonLd = [
   .bday-years__cell { display: flex; align-items: baseline; gap: 8px; color: var(--muted); }
   .bday-years__year { font-size: 0.75rem; color: var(--faint); }
   .bday-years__note { margin: 0 0 12px; font-size: 0.75rem; color: var(--faint); }
+  .bday-measure__utc { margin: 16px 0 0; font-size: 0.875rem; line-height: 1.55; color: var(--muted); }
+  .bday-measure__utc a { color: inherit; text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 3px; }
 
   .bday-rule { margin: clamp(56px, 7vw, 104px) 0 0; border: 0; border-top: 1px solid var(--hair-1); }
 

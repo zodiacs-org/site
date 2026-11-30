@@ -153,6 +153,10 @@ const REVIEWED_INLINE_SCRIPT_GENERATORS = new Map([
     sha256: '3393c52bc8ab46172478a01899b1f837351b32b172f28554dd143757f888952a',
     reason: 'People pilot metadata validator (no sky computation)',
   }],
+  ['scripts/registry-research-lib.mjs', {
+    sha256: '8bbcd7d6d45ab5e0ae2e1ecd68c705758656b2e6169d8acf76fb474481e90ad9',
+    reason: 'renders XML-escaped RSS feed items for registry research with no script elements',
+  }],
   ['src/accuracy/sky-check-badge.mjs', {
     sha256: '74ba26652206cb7ba8e2ce3bf8ad68596b0d74707223fecacb3006d19346de3c',
     reason: 'renders static SVG and JSON accuracy badge markup with no script elements',
@@ -216,6 +220,10 @@ const REVIEWED_INLINE_SCRIPT_GENERATORS = new Map([
   ['src/lib/widget-theme.ts', {
     sha256: '73f7635284b82984ec0a8e8c803d33c4ae7927bec4a7294615b282a8f926af1c',
     reason: 'DOM-only inline script applying the light/dark embed widget theme query parameter',
+  }],
+  ['src/lib/widgets.ts', {
+    sha256: 'abf32300658b1dec52d2faa1b689ea7b56312ef1f879a25cfbdc49a4f56dea94',
+    reason: 'builds same-origin /embed/{kind}/ widget preview URLs from allowlisted widget kinds and themes',
   }],
   ['tests/helpers/chatgpt-gate-server.ts', {
     sha256: '38b617fcc58c17ed5f0270f1d3cfb1f5371975756ab7778c01a114b9b826c7d9',
@@ -1139,6 +1147,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: ["import.meta.glob('../../data/transits-*.json', { eager: true })"],
     reason: 'loads static monthly JSON transit catalogs under src/data/',
   }],
+  ['src/lib/events/feeds.ts', {
+    exprs: ["new Response(xml, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' } })"],
+    bindings: [
+      { name: 'rssResponse', sha256: '5cbf76de8421f8c070cd0cb9610e49083fbf72c542bc7af4af1bc0abfaf02b5c' },
+    ],
+    reason: 'serves XML-escaped RSS 2.0 sky event feeds with no script elements',
+  }],
   ['src/lib/events/interpretations.ts', {
     exprs: ["import.meta.glob('../../data/transits-*.json', { eager: true })"],
     reason: 'loads static monthly JSON transit catalogs under src/data/',
@@ -1314,6 +1329,51 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     noScriptCss: ['src/components/localized/LocalizedBirthChart.css'],
     reason: 'inlines static CSS string for localized birth chart route',
   }],
+  ['src/pages/feeds/almanac.xml.ts', {
+    exprs: ["new Response(xml, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' } })"],
+    bindings: [
+      { name: 'xml', sha256: '065b282c7f6217b0c3f74ad1606371cb2f71c95912af5b5e66ad04d1380269f8' },
+    ],
+    reason: 'serves XML-escaped RSS 2.0 almanac feed with no script elements',
+  }],
+  ['src/pages/feeds/daily-sky.xml.ts', {
+    exprs: ["new Response(xml, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' } })"],
+    bindings: [
+      { name: 'xml', sha256: 'b6408c1f0f53496d0582f0f688fcb250f39c7d73180a10ac99359f85b103b3e6' },
+    ],
+    reason: 'serves XML-escaped RSS 2.0 daily sky feed with no script elements',
+  }],
+  ['src/pages/feeds/events.xml.ts', {
+    exprs: ["new Response(xml, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' } })"],
+    bindings: [
+      { name: 'xml', sha256: 'ef2ba025954571f55c27d3e33d9b0762a439e38eeb0230aa1e0afca464b0eabd' },
+    ],
+    reason: 'serves XML-escaped RSS 2.0 sky events feed with no script elements',
+  }],
+  ['src/pages/feeds/horoscopes.xml.ts', {
+    exprs: ["new Response(xml, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' } })"],
+    bindings: [
+      { name: 'xml', sha256: '54458c30f8ee3012e0462b9e6d34904e9a5c1260560e82b76ae53e9b40b1e857' },
+    ],
+    reason: 'serves XML-escaped RSS 2.0 horoscopes feed with no script elements',
+  }],
+  ['src/pages/feeds/horoscopes/[sign].xml.ts', {
+    exprs: ["new Response(xml, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' } })"],
+    bindings: [
+      { name: 'xml', sha256: 'dc16e5c38a97d1a5de9e07663e089e24ca7668507f5c6f71b14ab649595ae292' },
+    ],
+    reason: 'serves XML-escaped RSS 2.0 sign horoscope feed with no script elements',
+  }],
+  ['src/pages/feeds/market-research.xml.ts', {
+    exprs: [
+      "new Response(registryResearchRss({ schema: REGISTRY_RESEARCH_FEED_SCHEMA, generatedAt: publication.generatedAt, publisher: publication.publisher, window: publication.window, items: (publication.items as unknown as Parameters<typeof compactRegistryResearchItem>[0][]) .filter((item) => (publication as typeof publication & { rollingItemIds?: string[] }).rollingItemIds?.includes(item.id)) .map(compactRegistryResearchItem), }, { pause }), { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=300, s-maxage=900, stale-while-revalidate=3600', }, })",
+    ],
+    bindings: [
+      { name: 'registryResearchRss', exact: ["import registryResearchRss from '../../../scripts/registry-research-lib.mjs'"] },
+    ],
+    generators: ['scripts/registry-research-lib.mjs'],
+    reason: 'serves XML-escaped RSS 2.0 registry research feed generated by registry-research-lib.mjs with no script elements',
+  }],
   ['src/pages/fomo/index.astro', {
     exprs: ['<script is:inline type="application/json" id="fomo-records" set:html={recordsJson}>'],
     bindings: [
@@ -1404,6 +1464,27 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'inlines static CSS string for Saturn return laps plate',
   }],
+  ['src/pages/sitemap-index.xml.ts', {
+    exprs: ["new Response(body, { headers: { 'Content-Type': 'application/xml; charset=utf-8' }, })"],
+    bindings: [
+      { name: 'body', sha256: 'a69007e863dde79888ed4f2136a7fd80f9added2da0f58ec5a365204fd7e0b50' },
+    ],
+    reason: 'serves static sitemapindex XML listing site sitemap sections with no script elements',
+  }],
+  ['src/pages/sitemap.xml.ts', {
+    exprs: ["new Response(renderUrlset(await sitemapEntries()), { headers: { 'Content-Type': 'application/xml; charset=utf-8' }, })"],
+    bindings: [
+      { name: 'renderUrlset', sha256: '558225425306d981fb59a23f2a1d379414ae519a106eb60ba9ebeb8bdc20a054' },
+    ],
+    reason: 'serves static sitemap urlset XML with no script elements',
+  }],
+  ['src/pages/sitemaps/[section].xml.ts', {
+    exprs: ["new Response(renderUrlset((props as { entries: SitemapEntry[] }).entries), { headers: { 'Content-Type': 'application/xml; charset=utf-8' }, })"],
+    bindings: [
+      { name: 'renderUrlset', exact: ["import renderUrlset from '../sitemap.xml'"] },
+    ],
+    reason: 'serves static section sitemap urlset XML from renderUrlset in src/pages/sitemap.xml.ts with no script elements',
+  }],
   ['src/pages/tarot/_draw.astro', {
     exprs: ['<Fragment set:html={icon(group)}>'],
     bindings: [
@@ -1438,11 +1519,16 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'embeds build-time ISO timestamp and zodiac sign name JSON data (no untrusted markup)',
   }],
   ['src/pages/widgets/index.astro', {
-    exprs: ['<iframe src={defaultPreview}>'],
+    exprs: [
+      '<iframe src={defaultPreview}>',
+      'preview.src = destination',
+    ],
     bindings: [
       { name: 'defaultPreview', exact: ['const defaultPreview = `/embed/moon/?theme=dark&accent=${encodeURIComponent(defaultAccent)}`'] },
+      { name: 'destination', exact: ['const destination = widgetEmbedUrl(window.location.origin, kind, theme, accent)'] },
     ],
-    reason: 'embeds the scanned same-origin /embed/moon/ preview page inside the widgets configurator',
+    generators: ['src/lib/widgets.ts'],
+    reason: 'embeds the scanned same-origin /embed/{kind}/ preview page inside the widgets configurator',
   }],
   ['src/precision-preview/app.src.mjs', {
     exprs: [
@@ -1947,6 +2033,17 @@ describe('the engine coherence ledger', () => {
     });
     expect(xhtmlNsScriptScan.references.map((r) => r.specifier)).toEqual(['/assets/example.js']);
     expect(xhtmlNsScriptScan.opaqueLoads).toEqual([{ kind: 'external-inline-script', expr: '<script src="/assets/example.js">' }]);
+    const textXmlScriptScan = await scanModule({
+      path: 'src/pages/response-text-xml-script.ts',
+      text: 'export const make = () => new Response(\'<x:html xmlns:x="http://www.w3.org/1999/xhtml"><x:script src="/assets/example.js"></x:script></x:html>\', { headers: { "Content-Type": "text/xml" } });',
+    });
+    expect(textXmlScriptScan.references.map((r) => r.specifier)).toEqual(['/assets/example.js']);
+    expect(textXmlScriptScan.opaqueLoads).toEqual([{ kind: 'external-inline-script', expr: '<script src="/assets/example.js">' }]);
+    const appXmlDynScan = await scanModule({
+      path: 'src/pages/response-app-xml-dyn.ts',
+      text: 'export const make = (xml: string) => new Response(xml, { headers: { "Content-Type": "application/xml" } });',
+    });
+    expect(appXmlDynScan.opaqueLoads.map((o) => o.kind)).toEqual(['html-response']);
     const astroSvgCdataScan = await scanModule({
       path: 'src/pages/astro-svg-cdata.astro',
       text: "<svg><script><![CDATA[ import('/example.js'); ]]></script></svg>",
@@ -2182,6 +2279,10 @@ describe('the engine coherence ledger', () => {
       { path: 'src/islands/tsx-alias-obj-map.tsx', text: "const tags = { S: 'script' }; export const C = () => <tags.S src='/evil.js' />;" },
       { path: 'src/islands/tsx-alias-safe-union.tsx', text: "interface P { as?: 'div' | 'section'; } export const C = ({ as = 'div' }: P) => { const Tag = as; return <Tag />; };" },
       { path: 'src/islands/dom-iframe-create.ts', text: "export const mk = (u: string) => { const f = document.createElement('iframe'); f.src = u; return f; };" },
+      { path: 'src/islands/dom-iframe-prop-dyn.ts', text: 'export const set = (frame: HTMLIFrameElement, previewUrl: string) => { frame.src = previewUrl; };' },
+      { path: 'src/islands/dom-iframe-attr-dyn.ts', text: "export const set = (frame: HTMLIFrameElement, previewUrl: string) => { frame.setAttribute('src', previewUrl); };" },
+      { path: 'src/islands/dom-iframe-qs-dyn.ts', text: "export const set = (previewUrl: string) => { const frame = document.querySelector('iframe'); if (frame) frame.src = previewUrl; };" },
+      { path: 'src/islands/dom-object-prop-dyn.ts', text: 'export const set = (obj: HTMLObjectElement, previewUrl: string) => { obj.data = previewUrl; };' },
       { path: 'src/islands/dom-iframe-prop-tpl.ts', text: 'export const set = (f: HTMLIFrameElement, s: string) => { f.src = `data:text/html,${s}`; };' },
       { path: 'src/islands/dom-image-svg-safe.ts', text: 'export const draw = (svg: string) => { const img = new Image(); img.src = `data:image/svg+xml;charset=utf-8,${svg}`; return img; };' },
       { path: 'src/islands/preact-h-script-dyn-src.ts', text: "import { h } from 'preact'; export const C = (src: string) => h('script', { src });" },
@@ -2347,6 +2448,10 @@ describe('the engine coherence ledger', () => {
       'src/islands/tsx-alias-call.tsx',
       'src/islands/tsx-alias-obj-map.tsx',
       'src/islands/dom-iframe-create.ts',
+      'src/islands/dom-iframe-prop-dyn.ts',
+      'src/islands/dom-iframe-attr-dyn.ts',
+      'src/islands/dom-iframe-qs-dyn.ts',
+      'src/islands/dom-object-prop-dyn.ts',
       'src/islands/dom-iframe-prop-tpl.ts',
       'src/islands/preact-h-script-dyn-src.ts',
       'src/islands/preact-create-el-script.ts',
