@@ -1495,6 +1495,10 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'post.mdx', text: "---\n---\nimport 'astronomy-engine';\n\n---\n\nBody" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'post.mdx', text: "---\nlayout: 'astronomy-engine'\n---\nBody" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'post.mdx', text: "---\ntitle: t\n---\nMentioning `astronomy-engine` in prose.\n\n```js\nimport 'astronomy-engine';\n```\n" })).toBe(false);
+    expect(await importsAstronomyEngine({
+      path: 'src/islands/tsx-script-children-lit.tsx',
+      text: "export const C = () => <script children=\"import('astronomy-engine')\" />;",
+    })).toBe(true);
     expect(resolvedFrom('src/pages/test.ts', 'src/lib/engine/lite')).toEqual(['src/lib/engine/lite']);
     expect(resolvedFrom('src/pages/test.ts', '~/lib/engine/lite')).toEqual(['src/lib/engine/lite']);
     expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite.ts')).toEqual(['src/lib/engine/lite']);
@@ -1654,6 +1658,11 @@ describe('the engine coherence ledger', () => {
       { path: 'src/islands/spread-srcdoc.tsx', text: 'export const C = ({ html }: { html: string }) => <iframe {...{ srcDoc: html }} />;' },
       { path: 'src/islands/iframe-set-attr-srcdoc.ts', text: "export const set = (el: HTMLIFrameElement, html: string) => { el.setAttribute('srcdoc', html); };" },
       { path: 'src/islands/iframe-set-attr-ns-srcdoc.ts', text: "export const set = (el: HTMLIFrameElement, html: string) => { el.setAttributeNS(null, 'SRCDOC', html); };" },
+      { path: 'src/islands/iframe-set-attr-ns-prefixed.ts', text: "export const set = (el: HTMLIFrameElement, html: string) => { el.setAttributeNS('http://www.w3.org/1999/xhtml', 'x:srcdoc', html); };" },
+      { path: 'src/islands/iframe-set-attr-bind.ts', text: "export const set = (el: HTMLIFrameElement, html: string) => { const fn = el.setAttribute.bind(el); fn('srcdoc', html); };" },
+      { path: 'src/islands/iframe-set-attr-destruct.ts', text: "export const set = (el: HTMLIFrameElement, html: string) => { const { setAttribute } = el; setAttribute.call(el, 'srcdoc', html); };" },
+      { path: 'src/islands/dom-script-ns-prefixed.ts', text: "export const mk = () => document.createElementNS('http://www.w3.org/2000/svg', 'svg:script');" },
+      { path: 'src/islands/tsx-script-children-dyn.tsx', text: 'export const C = ({ code }: { code: string }) => <script children={code} />;' },
       { path: 'src/islands/iframe-set-attr-dyn.ts', text: 'export const set = (el: HTMLElement, k: string, v: string) => { el.setAttribute(k, v); };' },
       { path: 'src/islands/iframe-set-attr-safe.ts', text: "export const set = (el: HTMLElement, v: string) => { el.setAttribute('aria-label', v); el.setAttribute(`data-${v}`, '1'); };" },
       { path: 'src/pages/svg-script-href.astro', text: '<svg><script href="/precision-preview/app.mjs"></script></svg>' },
@@ -1783,6 +1792,11 @@ describe('the engine coherence ledger', () => {
       'src/islands/spread-srcdoc.tsx',
       'src/islands/iframe-set-attr-srcdoc.ts',
       'src/islands/iframe-set-attr-ns-srcdoc.ts',
+      'src/islands/iframe-set-attr-ns-prefixed.ts',
+      'src/islands/iframe-set-attr-bind.ts',
+      'src/islands/iframe-set-attr-destruct.ts',
+      'src/islands/dom-script-ns-prefixed.ts',
+      'src/islands/tsx-script-children-dyn.tsx',
       'src/islands/iframe-set-attr-dyn.ts',
       'src/pages/svg-script-href.astro',
       'src/pages/svg-script-xlink.astro',
@@ -1985,9 +1999,11 @@ describe('the engine coherence ledger', () => {
       'src/lib/profile/settled-signs.ts',
       'src/lib/retrograde-for-you/reading.ts',
       'src/lib/rising-example.ts',
+      'src/lib/sun-settled.ts',
       'src/lib/vedic-signs/tropical.ts',
       'src/lib/wheel/ecliptic3d.ts',
       'src/lib/year-score/core.ts',
+      'src/lib/year-score/range.ts',
       'src/precision-preview/worker.src.mjs',
     ]);
     const onDisk = await bypassesOnDisk();

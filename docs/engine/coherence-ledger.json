@@ -418,6 +418,15 @@
       ]
     },
     {
+      "path": "src/lib/sun-settled.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Samples an injected Sun longitude callback at the two ends of an untimed civil birth-day interval (settledSunSign, birthDayEnvelope) to decide whether the Sun sign is settled across the day for the birthday report, solar return, and Year Ahead Score rather than calling a crossing solver in @zodiacs/engine.",
+      "tolerance": "The Sun advances monotonically at ~0.95° to 1.02°/day so endpoint sign equality over any <= 50-hour civil birth-day envelope guarantees one Sun sign throughout; boundary envelopes and candidate pairs are verified in src/lib/sun-settled.test.ts.",
+      "verifiedBy": [
+        "src/lib/sun-settled.test.ts"
+      ]
+    },
+    {
       "path": "src/lib/vedic-signs/tropical.ts",
       "kind": "custom-ephemeris",
       "reason": "Fast-path +/-1 minute rising-sign cusp bracket: outside the 0.001° polar-circle band and when +/-1 minute does not cross UTC midnight, advances GAST linearly at SIDEREAL_HOURS_PER_MIN with constant trueObliquity(utc) and feeds @zodiacs/engine's computeAngles instead of running a full chart at every adaptive sample; falls back to computeChart inside the polar band or across UTC midnight (leap seconds).",
@@ -442,6 +451,15 @@
       "tolerance": "Daily noon sampling for slow planets (Jupiter through Pluto, max motion ~0.23°/day); contact scoring, peak-orb tracking, and untimed birth-day ranges are verified in src/lib/year-score/core.test.ts and src/lib/year-score/range.test.ts.",
       "verifiedBy": [
         "src/lib/year-score/core.test.ts",
+        "src/lib/year-score/range.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/year-score/range.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Samples five evenly spaced instants plus midday across an untimed birth day (birthDaySamples, birthDayRange) to bound the Year Ahead Score range rather than solving continuous extrema.",
+      "tolerance": "Five-point sampling (0, 0.25, 0.5, 0.75, 1) plus midday keeps the headline inside [low, high]; endpoints, range width thresholds, and sampling behavior are verified in src/lib/year-score/range.test.ts.",
+      "verifiedBy": [
         "src/lib/year-score/range.test.ts"
       ]
     },
