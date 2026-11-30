@@ -26,7 +26,9 @@
  *   at (1318, -56)) with four labels in EB Garamond italic (signs, planets,
  *   houses, aspects), each leader ending in a dot on the part it names, found
  *   in the drawn wheel: the Cancer disc, transiting Mars, the house number
- *   12 and the first aspect chord at its height. The labels are drawn over
+ *   12 and the first aspect chord at its height inside the house ring
+ *   (within a third of the wheel's width from its centre, since 2026-11-30,
+ *   so the dot is on the Mercury to Jupiter line). The labels are drawn over
  *   the wheel art without the alpha lift.
  * - `public/assets/art/birth-chart-closing-wheel-{720,1200}.webp`, behind the
  *   birth chart page's closing panel (owner-approved, 2026-11-29): the birth
@@ -189,7 +191,7 @@ const PICTURES: readonly Picture[] = [
         { word: 'signs', target: { kind: 'sign', name: 'Cancer' } },
         { word: 'planets', target: { kind: 'transit', body: 'Mars' } },
         { word: 'houses', target: { kind: 'house', number: '12' } },
-        { word: 'aspects', target: { kind: 'aspect', y: 1039 } },
+        { word: 'aspects', target: { kind: 'aspect', y: 1039, within: 0.33 } },
       ],
     },
   },

@@ -77,6 +77,7 @@ import {
   PAIR_ART_CARDS_MAX_TOTAL_BYTES,
   PAIR_SLUGS,
   REDRAWN_ART_CARD_STAMP,
+  RESTAMPED_ART_PAGE_CARDS,
   REDRAWN_ART_PAGE_CARD_KEYS,
   REPLACED_ART_PAGE_CARDS,
   REPLACED_BIRTHDAY_ART_CARDS,
@@ -164,7 +165,7 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
       ...SIGNS.flatMap((sign) => HOROSCOPE_OG_SURFACES.map((surface) => `/assets/og/v8/horoscope/${sign.slug}${surface.suffix ? `-${surface.suffix}` : ''}.jpg`)),
       '/assets/og/v8/tool/chart-twins.jpg',
       '/assets/og/v8/thesis.jpg',
-      ...ART_PAGE_CARD_KEYS.map((key) => `/assets/og/v8/tool/${key}${REDRAWN_ART_PAGE_CARD_KEYS.includes(key) ? '-20261128' : ''}.jpg`),
+      ...ART_PAGE_CARD_KEYS.map((key) => `/assets/og/v8/tool/${key}${key === 'learn' ? '-20261130' : REDRAWN_ART_PAGE_CARD_KEYS.includes(key) ? '-20261128' : ''}.jpg`),
     ]);
     expect(ART_CARDS).toHaveLength(99 + 29);
     // The sign's disc is drawn large, from the 400px tier of the canonical icons (owner's call, 2026-10-19).
@@ -414,7 +415,7 @@ describe('the art page cards (owner-delegated decisions, 2026-11-27)', () => {
 
   it('draws the twenty-nine single page cards in the English folder, each from its page\'s own painting', () => {
     expect([...ART_PAGE_CARD_KEYS]).toEqual(['birth-chart', 'today', 'rising-sign', 'big-three', 'birthday', 'tools', 'learn', 'sky-calendar', 'saturn-return', 'compatibility-invite', 'baby-zodiac', 'mercury-retrograde', 'transits', 'moon-sign', 'compatibility', 'horoscopes', 'numerology', 'moon-phase', 'full-moon-calendar', 'retrogrades', 'eclipses', 'solar-return', 'lunar-return', 'your-sky-wrapped', 'how-to-read-a-birth-chart', 'occasions', 'chart-of-the-day', 'group-charts', 'people']);
-    expect([...ART_PAGE_CARDS]).toEqual(ART_PAGE_CARD_KEYS.map((key) => `${ART_CARD_DIR}/tool/${key}${REDRAWN_ART_PAGE_CARD_KEYS.includes(key) ? '-20261128' : ''}.jpg`));
+    expect([...ART_PAGE_CARDS]).toEqual(ART_PAGE_CARD_KEYS.map((key) => `${ART_CARD_DIR}/tool/${key}${key === 'learn' ? '-20261130' : REDRAWN_ART_PAGE_CARD_KEYS.includes(key) ? '-20261128' : ''}.jpg`));
     for (const card of ART_PAGE_CARDS) expect(ART_CARDS).toContain(card);
     for (const painting of Object.values(ART_PAGE_PAINTINGS)) expect(readFileSync(new URL(`../../${painting.src}`, import.meta.url)).length, painting.src).toBeGreaterThan(0);
     for (const key of ART_PAGE_CARD_KEYS) {
@@ -551,13 +552,18 @@ describe('the art page cards (owner-delegated decisions, 2026-11-27)', () => {
     expect([...REDRAWN_ART_PAGE_CARD_KEYS]).toEqual(['birth-chart', 'today', 'rising-sign', 'big-three', 'birthday', 'tools', 'learn', 'sky-calendar', 'saturn-return', 'compatibility-invite', 'baby-zodiac', 'mercury-retrograde', 'transits']);
     expect(REDRAWN_ART_CARD_STAMP).toBe('20261128');
     for (const key of REDRAWN_ART_PAGE_CARD_KEYS) {
-      expect(artPageCard(key), key).toBe(`/assets/og/v8/tool/${key}-20261128.jpg`);
+      expect(artPageCard(key), key).toBe(`/assets/og/v8/tool/${key}-${key === 'learn' ? '20261130' : '20261128'}.jpg`);
       expect(artPageCardSpec(key).accent, key).toEqual({ kind: 'signDiscs' });
       expect(artPageCardSpec(key).art.filter, key).toBe('none');
       expect(artPageCardSpec(key).alt, key).toMatch(/ The twelve sign discs in a row beside [^.]+\.$/u);
       expect(artPageCardSpec(key).alt, key).not.toMatch(/painting|brass|gilded/u);
     }
-    expect(REPLACED_ART_PAGE_CARDS).toEqual(REDRAWN_ART_PAGE_CARD_KEYS.map((key) => `/assets/og/v8/tool/${key}.jpg`));
+    // The learn card was redrawn again on 2026-11-30; its 2026-11-28 card stays published too.
+    expect(RESTAMPED_ART_PAGE_CARDS).toEqual({ learn: '20261130' });
+    expect(REPLACED_ART_PAGE_CARDS).toEqual([
+      ...REDRAWN_ART_PAGE_CARD_KEYS.map((key) => `/assets/og/v8/tool/${key}.jpg`),
+      '/assets/og/v8/tool/learn-20261128.jpg',
+    ]);
     for (const kept of REPLACED_ART_PAGE_CARDS) {
       expect(readFileSync(new URL(`../../public${kept}`, import.meta.url)).length, kept).toBeGreaterThan(0);
       expect(ART_CARDS, kept).not.toContain(kept);
