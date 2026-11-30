@@ -1,6 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
 import YourDay from '../../islands/YourDay';
+import FeatureHero from '../../components/FeatureHero.astro';
+import Motion from '../../components/Motion.astro';
+import RelatedPages from '../../components/RelatedPages.astro';
 import { launchFlagOn } from '../../lib/launch-flags';
 import '../../styles/calculator.css';
 
@@ -13,6 +16,11 @@ const faq = [
   { q: 'Why does the birth time matter?', a: 'The Moon moves about a degree every two hours and the rising degree a degree every four minutes. No birth time was given, so the natal Moon, the rising degree and the Midheaven are left out, the chart is cast for midday of the birth date, and no exact times are given: without a birth time a contact can be exact a day or more either side.' },
   { q: 'Whose clock are the times on?', a: 'The day and its times are read on this device’s clock: the time zone your browser reports. If you are travelling, the times move with you. The birth time is read on the birthplace’s clock, as it was recorded.' },
   { q: 'What does the reading confidence mean?', a: 'It says how specific your details were: a birth date alone, or a date with a birth time and place, and, with a birth time, five points more when the contact is under a degree from exact. It is not the chance that something happens.' },
+];
+const related = [
+  { href: '/transits/', title: 'Transit tracker', text: 'Every contact to your chart, by date, for the weeks and months ahead.' },
+  { href: '/today/', title: 'Today’s sky', text: 'Where the Sun, the Moon and the planets stand today.' },
+  { href: '/horoscopes/', title: 'Daily horoscopes', text: 'A reading for the day by Sun sign.' },
 ];
 const jsonLd = [
   { '@type': 'WebApplication', name: 'Your Day', url: 'https://zodiacs.org/your-day/', applicationCategory: 'LifestyleApplication', operatingSystem: 'Web', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
@@ -29,12 +37,18 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <section class="section--tight container">
-    <div class="tool-hero">
-      <h1 class="display">Your day</h1>
-      <p>Today’s Moon, Sun and planets measured against your own birth chart: which contacts are strongest today, which linger in the background, and what each traditionally means.</p>
-    </div>
+    <!-- Inside the section, so the section stays main's first child and keeps its top padding. -->
+    <Motion />
+    <FeatureHero kind="your-day" kicker="Daily transits" title="Your day">
+      Today’s Moon, Sun and planets measured against your own birth chart: the strongest contacts, the ones in the background, and what each traditionally means.
+    </FeatureHero>
     <YourDay client:load />
     <noscript><p>This page needs JavaScript. Enable it and reload to read your day in your browser.</p></noscript>
+  </section>
+
+  <section class="section--tight container container--narrow">
+    <div class="section-head"><h2>Related</h2></div>
+    <RelatedPages items={related} />
   </section>
 
   <section class="section--tight container container--narrow">
@@ -42,20 +56,18 @@ const jsonLd = [
     <div class="faq">
       {faq.map(({ q, a }) => <details class="faq__item"><summary>{q}</summary><p>{a}</p></details>)}
     </div>
-    <p class="yd-related">For the weeks and months ahead, the <a href="/transits/">transit tracker</a> lists every contact by date. For the sky itself, see <a href="/today/">today’s sky</a>, and for a reading by Sun sign, the <a href="/horoscopes/">daily horoscopes</a>.</p>
   </section>
 </Base>
 
 <style>
-  .tool-hero { max-width: 66ch; margin-bottom: clamp(28px, 5vw, 44px); }
-  .tool-hero h1 { margin: 0 0 16px; font-family: var(--font-serif); font-size: var(--text-2xl); font-weight: 500; line-height: 1.04; text-wrap: balance; }
-  .tool-hero p { margin: 0; color: var(--muted); font-size: var(--text-lg); text-wrap: pretty; }
+  /* One section's padding between the reading, the related pages and the questions, not two. */
+  section + section { padding-top: 0; }
   .faq { display: grid; gap: 8px; }
   .faq__item { border: 1px solid var(--hair-1); border-radius: var(--r-md); background: var(--void-1); padding: 4px 18px; }
   .faq__item summary { cursor: pointer; padding: 12px 0; font-weight: 550; color: var(--text); min-height: 44px; display: flex; align-items: center; }
   .faq__item p { margin: 2px 0 16px; color: var(--text-2); font-size: var(--text-sm); line-height: 1.65; }
-  .yd-related { margin: 24px 0 0; color: var(--text-2); font-size: var(--text-sm); line-height: 1.65; }
-  .yd-related a { color: var(--text); }
+  /* The birthplace keeps its cell beside the day to read, locked or open, so no field moves when the date is accepted. */
+  @media (min-width: 720px) { :global(.yd .calc__fields > .field:has(#yd-place)) { grid-column: auto; } }
   :global(.yd .calc__submit > span:first-child) { min-inline-size: 6em; text-align: start; }
   /* Two lines held from the first paint: the zone is filled in after load, and the longest names
      (America/Argentina/Rio Gallegos at 360px to 768px) take the second line without moving the button below. */
@@ -64,7 +76,7 @@ const jsonLd = [
   :global(.yd__head) { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
   :global(.yd__step) { min-height: 44px; min-width: 44px; padding: 8px 12px; gap: 6px; }
   :global(.yd__date) { margin: 0; text-align: center; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-2); }
-  :global(.yd__theme) { margin: 0; font-family: var(--font-serif); font-size: var(--text-xl); font-weight: 500; line-height: 1.18; text-wrap: balance; color: var(--text); }
+  :global(.yd__theme) { margin: 4px 0; max-width: 28em; font-family: var(--font-serif); font-size: var(--text-xl); font-weight: 500; line-height: 1.18; text-wrap: balance; color: var(--text); }
   :global(.yd__moon), :global(.yd__contact) { padding: 18px 18px 16px; border-radius: var(--r-md); }
   :global(.yd__moon:hover), :global(.yd__contact:hover) { transform: none; }
   :global(.yd__moon) { display: grid; gap: 6px; }
@@ -72,7 +84,7 @@ const jsonLd = [
   :global(.yd__moon .kicker) { color: var(--hue); }
   :global(.yd__moon .yd__moon-sign) { color: var(--text); font-family: var(--font-serif); font-size: var(--text-lg); }
   :global(.yd__mono) { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); }
-  :global(.yd__group) { display: grid; gap: 12px; }
+  :global(.yd__group) { display: grid; gap: 12px; padding-top: 6px; }
   :global(.yd__group[aria-hidden="true"]) { visibility: hidden; }
   :global(.yd__group-title) { margin: 0; min-block-size: 1.25em; font: 500 var(--text-lg)/1.25 var(--font-serif); }
   :global(.yd__contacts) { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
@@ -86,12 +98,17 @@ const jsonLd = [
   :global(.yd__confidence) { margin: 0; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); }
   :global(.yd__none), :global(.yd__pending) { margin: 0; color: var(--text-2); }
   :global(.yd__limits) { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--muted); font-size: var(--text-sm); line-height: 1.55; }
-  :global(.yd__share) { display: grid; gap: 10px; padding-top: 8px; border-top: 1px solid var(--hair-1); }
+  :global(.yd__share) { display: grid; gap: 10px; margin-top: 8px; padding-top: 20px; border-top: 1px solid var(--hair-1); }
   :global(.yd__share .kicker), :global(.yd__share p) { margin: 0; }
   :global(.yd__share-actions) { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   :global(.yd__share-actions .calc__actions) { margin: 0; }
   @media (min-width: 760px) {
     :global(.yd__contacts) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  /* On a phone the two share actions are full rows of one width, like the form's own button. */
+  @media (max-width: 559.98px) {
+    :global(.yd__share-actions) { display: grid; grid-template-columns: minmax(0, 1fr); }
+    :global(.yd__share-actions .btn) { width: 100%; justify-content: space-between; }
   }
   @media (max-width: 420px) {
     :global(.yd__step-word) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -73,15 +73,15 @@
     },
     {
       "name": "zodiacs-developer",
-      "version": "0.3.56",
-      "file": "zodiacs-developer-0.3.56.zip",
-      "bytes": 6729443,
-      "sha256": "593785a9eacbcf7c09dc5ef2e53ed6f55029e21ef9cd7e705e47ff47df89d912",
+      "version": "0.3.57",
+      "file": "zodiacs-developer-0.3.57.zip",
+      "bytes": 10816760,
+      "sha256": "41f2590fcd6aeccba313426bc8a458289a576394649abc232883d8e75144a18d",
       "members": [
         {
           "path": ".codex-plugin/plugin.json",
-          "bytes": 13969,
-          "sha256": "2c8a19eb6a920908b4f3a7b39f8aef4771e557142880295ff63e0fe5c6be0b0d"
+          "bytes": 14654,
+          "sha256": "9fa43d8489030137ff8e9432a4f29fb1870975fd6c0f7c4ded9d8ede43218e66"
         },
         {
           "path": ".mcp.json",
@@ -95,13 +95,13 @@
         },
         {
           "path": "ENGINE-LICENSING",
-          "bytes": 27426,
-          "sha256": "38399534d93270c62637ae7bdd8489766f3d58ea86033edfe68c8c30e80f94e5"
+          "bytes": 44292,
+          "sha256": "683edeab04a404d2a82597939ff9ce5bb9c18714d09026d2a0d292e009829ca9"
         },
         {
           "path": "ENGINE-NOTICE",
-          "bytes": 10405,
-          "sha256": "e1d384bd46e0068bf510a2b0ef61e264bf522737d2323fa1c72098898d260f0c"
+          "bytes": 15088,
+          "sha256": "f17ebad07719d38fd5c8492335dc1e5a51c6ea2bab9f22cb816c8ec0f09adfad"
         },
         {
           "path": "LICENSE",
@@ -110,13 +110,13 @@
         },
         {
           "path": "NOTICE",
-          "bytes": 1229,
-          "sha256": "4cc4f094a1787ac108feb1e9210b302c55be5f6bd13b455fb7f7113f0292642b"
+          "bytes": 1318,
+          "sha256": "d78a96492455579aba93aa4b50581186bbfadc34a2b0c3e568bdb08eca7561ef"
         },
         {
           "path": "README.md",
-          "bytes": 6223,
-          "sha256": "26e9e60baa23cf36598e62206ad99e69ec778393ffb1274a230a7531b2bb258d"
+          "bytes": 6237,
+          "sha256": "823f0250ce7dc435e97f90851fe826d9ee58bde60d99bc3298abe9825f31c046"
         },
         {
           "path": "assets/icon.png",
@@ -136,7 +136,7 @@
         {
           "path": "examples/verify.mjs",
           "bytes": 1049,
-          "sha256": "eaa67db35227b575aa8ae5c82d01c13fbde8a8549cc47bbf2cf5a165640f586e"
+          "sha256": "439d219a0d3222ee7bbb742b98f7a5b47fb1a341ea2879b9d6c8ef67251b66f3"
         },
         {
           "path": "mcp.json",
@@ -145,28 +145,28 @@
         },
         {
           "path": "mcp/server.mjs",
-          "bytes": 6593364,
-          "sha256": "ab423684e3fd8a22dae6dc181eb8c6dd91a387098ad17a64fe2870c0c92fe69e"
+          "bytes": 10657517,
+          "sha256": "d7de1c32900635f187d50ca8a658561f6f721c5c04ef948c016e85b33df78a4c"
         },
         {
           "path": "package-lock.json",
-          "bytes": 2444,
-          "sha256": "0135829c235e6d09b2ec693b0e4faa7655c23d6287b2841118f78c2db5cbec98"
+          "bytes": 2446,
+          "sha256": "cd155aa8cf4b69e1d3bdf14e97bc016edf3ab4e1c735f90368e69c909a28e89d"
         },
         {
           "path": "package.json",
-          "bytes": 424,
-          "sha256": "fd02b8f4d8f98db195b5768906210815d11730f44f1b137f84480240d00a9ccc"
+          "bytes": 425,
+          "sha256": "f2a8f0262d7e73569e9bb5d4948c0e9ff75c1a0f1eaa664cae134611bb2dd076"
         },
         {
           "path": "plugin.json",
-          "bytes": 14080,
-          "sha256": "7dd9b583d5a96fbe7ac8bb8b982b14d8fe6e875bbb74e8b3a550692a0230a06d"
+          "bytes": 14765,
+          "sha256": "57e62e78a878f0a2a39588bdd8c54d72298517851494fb2da1a3fca1fae87325"
         },
         {
           "path": "skills/build-with-zodiacs/SKILL.md",
-          "bytes": 2052,
-          "sha256": "db43717776696767b49b31dc01d26329445a67683f4dbcfca1e62e60b36ad6ee"
+          "bytes": 2191,
+          "sha256": "05d128c25bda73f1ec8ec94247a21d6785e6ad61b221cb6cc7e073132354ce4e"
         },
         {
           "path": "skills/test-astrology-integration/SKILL.md",

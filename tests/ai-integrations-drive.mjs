@@ -37,15 +37,17 @@ try {
   assert.ok(panel.contents[0].text.includes('Chart Studio'));
   assert.ok(panel.contents[0].text.length > 100_000);
   const capabilities = await call('get_capabilities');
-  assert.equal(capabilities.data.engine.ephemeris.name, 'astronomy-engine');
+  assert.equal(capabilities.data.engine.version, '3.0.0');
+  assert.equal(capabilities.data.engine.ephemeris.name, 'jpl-de440');
   const local = await call('get_local_chart_capabilities');
-  assert.equal(local.engine.version, '1.1.0-rc.2');
-  assert.equal(local.engine.releaseStatus, 'unpublished-candidate');
-  assert.equal(local.engine.registry, undefined);
+  assert.deepEqual(local.engine, { name: '@zodiacs/engine', version: '3.0.0', releaseStatus: 'published', registry: 'npm' });
   assert.equal(local.adapter.releaseStatus, 'unpublished-candidate');
   const sky = await call('get_sky', { instant: '2026-10-01T06:00:00Z' });
-  assert.equal(sky.data.calculation.cite.version, '1.1.0-rc.2');
-  assert.equal(sky.data.calculation.backend.ephemeris.name, 'astronomy-engine');
+  assert.equal(sky.data.calculation.cite.version, '3.0.0');
+  assert.equal(sky.data.calculation.backend.ephemeris.name, 'jpl-de440');
+  // The tool list advertises the ephemeris the results name: no schema still pins the analytic one.
+  assert.ok(!JSON.stringify(tools.tools).includes('"const":"astronomy-engine"'), 'No advertised schema pins astronomy-engine');
+  assert.ok(JSON.stringify(tools.tools.find(tool => tool.name === 'get_sky').outputSchema).includes('jpl-de440'), "get_sky's schema allows jpl-de440");
   await call('get_upcoming_events', { from: '2026-10-01T00:00:00Z', to: '2026-10-08T00:00:00Z', kinds: ['lunation'] });
   const opened = await call('get_upcoming_events'); assert.equal(opened.data.zone, 'UTC');
   await call('check_sky_fact', { kind: 'retrograde', body: 'Mercury', instant: '2026-10-01T00:00:00Z' });
