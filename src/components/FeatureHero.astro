@@ -1,0 +1,55 @@
+---
+/**
+ * The hero of a tool page that has an emblem, laid out as /numerology/ is:
+ * an italic kicker, the heading and a short introduction on the left, the
+ * emblem on the right. On phones the emblem is a 72px mark in the top right
+ * corner, and the kicker and the heading keep clear of it.
+ *
+ * The page puts <Motion /> before this, inside the same section, so the
+ * emblem's lines draw on. Nothing else here moves (docs/MOTION.md): the
+ * heading is the page's largest paint.
+ *
+ * The introduction is the default slot. `longWord` is for a heading with a
+ * word too long to sit beside the emblem on a phone at full size.
+ */
+import FeatureEmblem, { type FeatureEmblemKind } from './FeatureEmblem.astro';
+
+interface Props {
+  kind: FeatureEmblemKind;
+  kicker: string;
+  title: string;
+  longWord?: boolean;
+}
+const { kind, kicker, title, longWord = false } = Astro.props;
+---
+<div class:list={['feature-hero', longWord && 'feature-hero--long-word']}>
+  <div class="tool-hero">
+    <em class="kicker">{kicker}</em>
+    <h1 class="display">{title}</h1>
+    <p><slot /></p>
+  </div>
+  <div class="feature-hero__art">
+    <FeatureEmblem kind={kind} />
+  </div>
+</div>
+
+<style>
+  .tool-hero { max-width: 62ch; margin-bottom: clamp(28px, 5vw, 44px); }
+  .tool-hero .kicker { margin-bottom: 10px; }
+  /* The numerology page's heading. Its serif face, old-style figures and balance come from .display. */
+  .tool-hero h1 { margin: 0 0 16px; font-size: var(--text-2xl); font-weight: 500; letter-spacing: -0.005em; line-height: 1.04; }
+  .tool-hero p { margin: 0; color: var(--muted); font-size: var(--text-lg); text-wrap: pretty; }
+  .feature-hero { position: relative; display: grid; gap: 8px; align-items: center; }
+  /* Phones: the emblem sits beside the heading, so the form stays on the first screen. */
+  .feature-hero__art { --feature-emblem-weight: 2.1; position: absolute; top: 0; right: 0; width: 72px; aspect-ratio: 1; }
+  .feature-hero .tool-hero :is(.kicker, h1) { padding-right: 84px; }
+  @media (max-width: 759.98px) {
+    .feature-hero--long-word .tool-hero > h1 { font-size: min(7.1vw, 36px); }
+  }
+  @media (min-width: 760px) {
+    .feature-hero { grid-template-columns: minmax(0, 1fr) auto; gap: clamp(24px, 5vw, 64px); margin-bottom: clamp(28px, 5vw, 44px); }
+    .feature-hero .tool-hero { margin-bottom: 0; }
+    .feature-hero__art { --feature-emblem-weight: 1; position: static; width: clamp(176px, 18vw, 216px); }
+    .feature-hero .tool-hero :is(.kicker, h1) { padding-right: 0; }
+  }
+</style>
