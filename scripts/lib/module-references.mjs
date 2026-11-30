@@ -34,7 +34,7 @@ const TS_BASE_DIR = TS_BASE_URL ? resolve(REPO_ROOT, TS_BASE_URL) : null;
 const TS_PATHS = Object.entries(TSCONFIG.compilerOptions?.paths ?? {})
   .filter(([, targets]) => Array.isArray(targets) && targets.length > 0);
 export const SCANNED_ROOTS = new Set(['api', 'scripts', 'src']);
-export const SCANNED_EXTENSIONS = /\.(?:[cm]?[jt]sx?|astro|mdx)$/u;
+export const SCANNED_EXTENSIONS = /\.(?:[cm]?[jt]sx?|astro|mdx|x?html?)$/u;
 export const SCANNED_BUILD_SKIP = new Set(['node_modules', 'dist', '.astro']);
 export const SCANNED_NON_ROUTE_SKIP = new Set(['fixtures', '__snapshots__']);
 export const SCANNED_SKIP = new Set([...SCANNED_BUILD_SKIP, ...SCANNED_NON_ROUTE_SKIP]);
@@ -629,6 +629,28 @@ function sensitivePropKind(key) {
   return 'indirect-loader';
 }
 
+function staticAstroTypeValue(typeAttr) {
+  if (typeAttr.kind === 'quoted') {
+    return (typeAttr.value ?? '').trim().toLowerCase().split(';')[0].trim();
+  }
+  if (typeAttr.kind === 'empty') return '';
+  if (typeAttr.kind === 'expression' && typeAttr.value?.trim()) {
+    const exprFile = ts.createSourceFile('type-attr.ts', `(${typeAttr.value})`, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    const stmt = exprFile.statements[0];
+    if (stmt && ts.isExpressionStatement(stmt)) {
+      const val = staticStringExpr(stmt.expression);
+      if (val !== null) return val.trim().toLowerCase().split(';')[0].trim();
+    }
+  }
+  return null;
+}
+
+function isImportMapAstroScriptNode(node) {
+  const attrs = node.attributes ?? [];
+  const typeAttrs = attrs.filter((attr) => attr.kind !== 'spread' && attr.name.toLowerCase() === 'type');
+  return typeAttrs.some((attr) => staticAstroTypeValue(attr) === 'importmap');
+}
+
 function isInertAstroScriptNode(node) {
   const attrs = node.attributes ?? [];
   if (attrs.some((attr) => attr.kind === 'spread')) return false;
@@ -649,12 +671,25 @@ async function astroParts(path, text) {
   const templateStart = fm?.position?.end?.offset ?? 0;
   const blankRanges = [];
   const scriptNodes = [];
+  const importMaps = [];
 
   const collectScripts = (node) => {
     if (!node) return;
     if (node.type === 'element' && node.name.toLowerCase() === 'script'
       && node.name[0] === node.name[0].toLowerCase()) {
-      if (!isInertAstroScriptNode(node)) {
+      if (isImportMapAstroScriptNode(node)) {
+        let code = '';
+        for (const child of node.children ?? []) {
+          code += child.value ?? '';
+          if (child.position?.start && child.position?.end) {
+            blankRanges.push([child.position.start.offset, child.position.end.offset]);
+          }
+        }
+        const rawEl = (node.position?.start && node.position?.end)
+          ? buf.subarray(node.position.start.offset, node.position.end.offset).toString('utf8')
+          : `<${node.name} type="importmap">${code}</${node.name}>`;
+        importMaps.push(preserveSource(rawEl));
+      } else if (!isInertAstroScriptNode(node)) {
         let code = '';
         for (const child of node.children ?? []) {
           code += child.value ?? '';
@@ -709,7 +744,7 @@ async function astroParts(path, text) {
       inlineScripts.push({ code, bundled: true });
     }
   }
-  return { frontmatter, templateTsx, inlineScripts, externalScripts };
+  return { frontmatter, templateTsx, inlineScripts, externalScripts, importMaps };
 }
 
 /** The TypeScript/JS code to parse for a file: TSX from @astrojs/compiler for .astro, JSX from @mdx-js/mdx for .mdx, or the raw source. */
@@ -2199,9 +2234,10 @@ function astroScriptTagInfo(opening, source) {
  * dynamic, computed, indirect or code-eval `opaqueLoads`.
  */
 export async function scanModule({ path, text }, scanOpts = {}) {
+  const isHtmlFile = /\.x?html?$/iu.test(path);
   const isAstro = path.endsWith('.astro');
   const astro = isAstro ? await astroParts(path, text) : null;
-  const code = astro ? astro.templateTsx : await codeOf(path, text);
+  const code = isHtmlFile ? '' : (astro ? astro.templateTsx : await codeOf(path, text));
   const rootSource = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true, scriptKind(path));
 
   const repoRoot = scanOpts?.repoRoot ?? REPO_ROOT;
@@ -2408,7 +2444,14 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             const rawType = typeAttr ? typeAttr.value.trim().toLowerCase() : '';
             const mime = rawType.split(';')[0].trim();
             if (mime === 'importmap') {
-              addOpaque('importmap-script', originNode);
+              const bodyText = (el.childNodes ?? [])
+                .filter((c) => c.nodeName === '#text')
+                .map((c) => c.value)
+                .join('');
+              const customExpr = labelPrefix === 'html-file'
+                ? `<script type="importmap">${preserveSource(bodyText)}</script>`
+                : null;
+              addOpaque('importmap-script', originNode, customExpr);
             } else if (mime === '' || mime === 'module' || JS_SCRIPT_MIME_TYPES.has(mime)) {
               for (const attr of attrs) {
                 const aName = attr.name.toLowerCase();
@@ -3540,7 +3583,9 @@ export async function scanModule({ path, text }, scanOpts = {}) {
           if (resolvedScriptTag) {
             const info = astroScriptTagInfo(node, source);
             if (info.hasDynamicSrc) addOpaque('dynamic-script-src', node);
-            if (info.isImportMap && ts.isJsxSelfClosingElement(node)) addOpaque('importmap-script', node);
+            if (info.isImportMap && ts.isJsxSelfClosingElement(node) && !(path.endsWith('.astro') && literalScriptTag)) {
+              addOpaque('importmap-script', node);
+            }
             if (info.hasSetDirective && !info.isInertData) addOpaque('dynamic-inline-script', node);
             else if (info.hasRawHtml) addOpaque('raw-html', node);
             else if (info.hasSpread) addOpaque('dynamic-script-attrs', node);
@@ -3681,7 +3726,9 @@ export async function scanModule({ path, text }, scanOpts = {}) {
           }
           if (resolvedScriptTag) {
             const info = astroScriptTagInfo(node.openingElement, source);
-            if (info.isImportMap) addOpaque('importmap-script', node);
+            if (info.isImportMap && !(path.endsWith('.astro') && literalScriptTag)) {
+              addOpaque('importmap-script', node);
+            }
             if (path.endsWith('.astro') && literalScriptTag) {
               visit(node.openingElement, allowVite, inUnbundledScript);
               return;
@@ -3730,6 +3777,15 @@ export async function scanModule({ path, text }, scanOpts = {}) {
       || isAmbient(stmt)
     ));
 
+    if (isHtmlFile && source === rootSource) {
+      const docNode = { pos: 0, end: text.length, getText: () => text };
+      if (/\.xhtml$/iu.test(path)) {
+        addOpaque('html-response', docNode, `xhtml-file:${path}`);
+      }
+      scanHtmlDocument(text, docNode, 'html-file');
+      return tagExportedScope;
+    }
+
     if (isDeclarationPath(path) && source === rootSource
       && !isDeployableRoutePath(path) && !hasExecutableDtsStatements(source)) {
       visitTypeForImports(source);
@@ -3749,6 +3805,9 @@ export async function scanModule({ path, text }, scanOpts = {}) {
 
   const bundledExternalSrcs = new Set();
   if (astro) {
+    for (const expr of astro.importMaps) {
+      opaqueLoads.push({ kind: 'importmap-script', expr });
+    }
     let scriptIdx = 0;
     for (const { code: scriptCode, bundled } of astro.inlineScripts) {
       scriptIdx += 1;

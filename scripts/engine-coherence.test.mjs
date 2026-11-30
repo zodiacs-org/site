@@ -591,6 +591,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'spawns the build-inlined STUDIO_WINDOW_WORKER blob bundled from src/ai-tools/studio/window-worker.ts by scripts/build-chart-studio.mjs',
   }],
+  ['src/ai-tools/watch/account.html', {
+    exprs: ['<script src="/assets/account.js">'],
+    reason: 'loads the Sky Watch preview account client script bundled from src/ai-tools/watch/account-client.ts by scripts/build-sky-watch-preview.mjs',
+  }],
   ['src/app.jsx', {
     exprs: [
       "import('/assets/registry-token-chart.js')",
@@ -2182,6 +2186,61 @@ describe('the engine coherence ledger', () => {
     });
     expect(await importsAstronomyEngine(nodeJsSend.references)).toBe(true);
     expect(nodeJsSend.opaqueLoads.map((o) => o.expr)).toContain(`res.status(200).send("import('astronomy-engine');")`);
+    // Astro <script type="importmap"> must fingerprint the original JSON so same-length target
+    // changes never collide.
+    const astroImapA = await scanModule({
+      path: 'src/pages/imap.astro',
+      text: '<script type="importmap">{"imports":{"tool":"/tools/a.js"}}</script>',
+    });
+    const astroImapB = await scanModule({
+      path: 'src/pages/imap.astro',
+      text: '<script type="importmap">{"imports":{"tool":"/tools/b.js"}}</script>',
+    });
+    expect(astroImapA.opaqueLoads).toEqual([
+      { kind: 'importmap-script', expr: '<script type="importmap">{"imports":{"tool":"/tools/a.js"}}</script>' },
+    ]);
+    expect(astroImapB.opaqueLoads).toEqual([
+      { kind: 'importmap-script', expr: '<script type="importmap">{"imports":{"tool":"/tools/b.js"}}</script>' },
+    ]);
+    expect(astroImapA.opaqueLoads).not.toEqual(astroImapB.opaqueLoads);
+    const astroImapExprA = await scanModule({
+      path: 'src/pages/imap-expr.astro',
+      text: `<script type={'importmap'}>{"imports":{"tool":"/tools/a.js"}}</script>`,
+    });
+    const astroImapExprB = await scanModule({
+      path: 'src/pages/imap-expr.astro',
+      text: `<script type={'importmap'}>{"imports":{"tool":"/tools/b.js"}}</script>`,
+    });
+    expect(astroImapExprA.opaqueLoads).not.toEqual(astroImapExprB.opaqueLoads);
+    // Shipped HTML templates (.html/.htm/.xhtml) must be scanned for script references, inline JS,
+    // import maps, and XML-parsed documents.
+    expect(isScannedRepoRelPath('src/ai-tools/watch/account.html')).toBe(true);
+    expect(isScannedRepoRelPath('src/ai-tools/accounts/consent.html')).toBe(true);
+    const htmlExternalScan = await scanModule({
+      path: 'src/ai-tools/watch/sample.html',
+      text: '<!doctype html><html><head><script type="module" src="/assets/account.js"></script></head><body></body></html>',
+    });
+    expect(htmlExternalScan.references.map((r) => r.specifier)).toEqual(['/assets/account.js']);
+    expect(htmlExternalScan.opaqueLoads).toEqual([{ kind: 'external-inline-script', expr: '<script src="/assets/account.js">' }]);
+    const htmlInlineAe = await scanModule({
+      path: 'src/ai-tools/watch/inline.html',
+      text: '<!doctype html><html><body><script type="module">import("astronomy-engine");</script></body></html>',
+    });
+    expect(await importsAstronomyEngine(htmlInlineAe.references)).toBe(true);
+    const htmlImapA = await scanModule({
+      path: 'src/ai-tools/watch/imap.html',
+      text: '<!doctype html><script type="importmap">{"imports":{"t":"/tools/a.js"}}</script>',
+    });
+    const htmlImapB = await scanModule({
+      path: 'src/ai-tools/watch/imap.html',
+      text: '<!doctype html><script type="importmap">{"imports":{"t":"/tools/b.js"}}</script>',
+    });
+    expect(htmlImapA.opaqueLoads).not.toEqual(htmlImapB.opaqueLoads);
+    const xhtmlFileScan = await scanModule({
+      path: 'src/pages/doc.xhtml',
+      text: '<html xmlns="http://www.w3.org/1999/xhtml"><textarea/><script>import("astronomy-engine")</script></html>',
+    });
+    expect(xhtmlFileScan.opaqueLoads.map((o) => o.kind)).toContain('html-response');
     // Literal XML responses (including XHTML where self-closing <textarea/> closes immediately
     // under XML rules unlike HTML5 parse5) must require review via html-response.
     const xhtmlTextareaResp = await scanModule({
