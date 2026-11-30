@@ -2306,6 +2306,39 @@ describe('the engine coherence ledger', () => {
     expect(xhtmlFileScanA.opaqueLoads[0].expr).toMatch(/^xhtml-file:src\/pages\/doc\.xhtml#sha256:[0-9a-f]{64}$/u);
     expect(xhtmlFileScanA.opaqueLoads).not.toEqual(xhtmlFileScanB.opaqueLoads);
     expect(xhtmlFileScanCrlf.opaqueLoads).toEqual(xhtmlFileScanLf.opaqueLoads);
+    // Ordinary embedded document URLs (<iframe src>, <object data>, <embed src>, and DOM .src)
+    // outside about:blank must require review, while about:blank stays clean.
+    const embeddedDocScans = await Promise.all([
+      scanModule({ path: 'src/pages/iframe-public.astro', text: '<iframe src="/legacy-chart.html"></iframe>' }),
+      scanModule({ path: 'src/pages/object-public.astro', text: '<object data="/legacy-chart.html"></object>' }),
+      scanModule({ path: 'src/pages/embed-public.astro', text: '<embed src="/legacy-chart.html" />' }),
+      scanModule({ path: 'src/islands/iframe-dom-public.ts', text: "export const f = (frame: HTMLIFrameElement) => { frame.src = '/legacy-chart.html'; };" }),
+      scanModule({ path: 'src/pages/resp-iframe-public.ts', text: `export const GET = () => new Response('<iframe src="/legacy-chart.html"></iframe>', { headers: { 'Content-Type': 'text/html' } });` }),
+    ]);
+    for (const scan of embeddedDocScans) {
+      expect(scan.opaqueLoads.map((o) => o.kind)).toContain('raw-html');
+    }
+    const iframeBlankScan = await scanModule({
+      path: 'src/pages/iframe-blank.astro',
+      text: '<iframe src="about:blank"></iframe>',
+    });
+    expect(iframeBlankScan.opaqueLoads).toEqual([]);
+    // Aliased/renamed HTTP response receivers and arbitrary 1-arg .send(body) calls must be
+    // audited as html-response, while confirmed non-HTTP receivers (WebSocket) stay clean.
+    const aliasedSendScans = await Promise.all([
+      scanModule({ path: 'api/alias-send.ts', text: 'export default function handler(_req: any, res: any) { const outgoing = res; outgoing.send(page); }' }),
+      scanModule({ path: 'api/renamed-param.ts', text: 'export default function handler(_req: any, outgoing: any) { outgoing.send(page); }' }),
+      scanModule({ path: 'src/lib/send-helper.ts', text: 'export function emit(out: any, page: string) { out.send(page); }' }),
+      scanModule({ path: 'api/alias-type.ts', text: "export default function handler(_req: any, res: any) { const outgoing = res; outgoing.type('text/html'); }" }),
+    ]);
+    for (const scan of aliasedSendScans) {
+      expect(scan.opaqueLoads.map((o) => o.kind)).toContain('html-response');
+    }
+    const wsNewSendSafe = await scanModule({
+      path: 'src/lib/ws-new.ts',
+      text: "export const ping = (payload: string) => { const sock = new WebSocket('wss://example.com'); sock.send(payload); };",
+    });
+    expect(wsNewSendSafe.opaqueLoads).toEqual([]);
     // Literal XML responses (including XHTML where self-closing <textarea/> closes immediately
     // under XML rules unlike HTML5 parse5) must require review via html-response.
     const xhtmlTextareaResp = await scanModule({

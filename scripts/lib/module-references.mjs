@@ -1208,6 +1208,8 @@ function collectSafeStreamReceivers(source) {
   const clientReqReceivers = new Set();
   const writeStreamReceivers = new Set();
   const imageReceivers = new Set();
+  const nonHttpSendReceivers = new Set();
+  const httpRespReceivers = new Set();
   const embeddedDocReceivers = new Map();
 
   const scopes = [fileScope];
@@ -1222,6 +1224,45 @@ function collectSafeStreamReceivers(source) {
     if (!inner) return false;
     if (ts.isIdentifier(inner)) return lookup(inner.text) === nsKind;
     if (ts.isConditionalExpression(inner)) return isNsExpr(inner.whenTrue, nsKind) && isNsExpr(inner.whenFalse, nsKind);
+    return false;
+  };
+  const NON_HTTP_SEND_TYPES = new Set([
+    'WebSocket', 'XMLHttpRequest', 'MessagePort', 'BroadcastChannel', 'RTCDataChannel',
+  ]);
+  const HTTP_RESP_TYPES = new Set([
+    'ServerResponse', 'Http2ServerResponse', 'VercelResponse', 'NextApiResponse', 'ExpressResponse',
+  ]);
+  const isSimpleNamedType = (typeNode, names) => {
+    if (!typeNode) return false;
+    if (ts.isParenthesizedTypeNode(typeNode)) return isSimpleNamedType(typeNode.type, names);
+    if (ts.isTypeReferenceNode(typeNode)) {
+      if (ts.isIdentifier(typeNode.typeName)) return names.has(typeNode.typeName.text);
+      if (ts.isQualifiedName(typeNode.typeName)) return names.has(typeNode.typeName.right.text);
+    }
+    return false;
+  };
+  const isNonHttpSendExpr = (expr) => {
+    const inner = unwrapParens(expr);
+    if (!inner) return false;
+    if (ts.isIdentifier(inner)) return lookup(inner.text) === 'non-http-send';
+    if (ts.isNewExpression(inner) && isIdentifierNamed(inner.expression, NON_HTTP_SEND_TYPES)) return true;
+    if (ts.isConditionalExpression(inner)) return isNonHttpSendExpr(inner.whenTrue) && isNonHttpSendExpr(inner.whenFalse);
+    return false;
+  };
+  const isHttpRespExpr = (expr) => {
+    const inner = unwrapExpr(expr);
+    if (!inner) return false;
+    if (ts.isIdentifier(inner)) {
+      const k = lookup(inner.text);
+      return k === 'http-resp' || (k === null && RESPONSE_RECEIVER_NAMES.has(inner.text));
+    }
+    if (ts.isCallExpression(inner)) {
+      const calleeProp = propAccessInfo(inner.expression);
+      if (!calleeProp) return false;
+      if (RESPONSE_CHAIN_METHODS.has(calleeProp.name)) return true;
+      return isHttpRespExpr(calleeProp.receiver);
+    }
+    if (ts.isConditionalExpression(inner)) return isHttpRespExpr(inner.whenTrue) || isHttpRespExpr(inner.whenFalse);
     return false;
   };
   const isImageExpr = (expr) => {
@@ -1444,6 +1485,15 @@ function collectSafeStreamReceivers(source) {
         imageReceivers.add(node.expression);
         imageReceivers.add(unwrapParens(node.expression));
       }
+      if (isNonHttpSendExpr(node.expression)) {
+        nonHttpSendReceivers.add(node.expression);
+        nonHttpSendReceivers.add(unwrapParens(node.expression));
+      }
+      if (isHttpRespExpr(node.expression)) {
+        httpRespReceivers.add(node.expression);
+        httpRespReceivers.add(unwrapParens(node.expression));
+        httpRespReceivers.add(unwrapExpr(node.expression));
+      }
       const embedTag = embeddedDocTagOfExpr(node.expression);
       if (embedTag) {
         embeddedDocReceivers.set(node.expression, embedTag);
@@ -1481,10 +1531,16 @@ function collectSafeStreamReceivers(source) {
           kind = `embed-${embedTypeTag ?? embedInitTag}`;
         } else if (embedRefTypeTag || embedInitRefTag) {
           kind = `embed-ref-${embedRefTypeTag ?? embedInitRefTag}`;
+        } else if (isSimpleNamedType(node.type, HTTP_RESP_TYPES)
+          || (node.initializer && isHttpRespExpr(node.initializer))) {
+          kind = 'http-resp';
         } else if (stable && node.initializer) {
           if (isClientRequestExpr(node.initializer)) kind = 'client-req';
           else if (isWriteStreamExpr(node.initializer)) kind = 'write-stream';
           else if (isImageExpr(node.initializer)) kind = 'dom-image';
+          else if (isNonHttpSendExpr(node.initializer)) kind = 'non-http-send';
+        } else if (stable && isSimpleNamedType(node.type, NON_HTTP_SEND_TYPES)) {
+          kind = 'non-http-send';
         }
         scopes[scopes.length - 1].set(node.name.text, kind);
       } else {
@@ -1499,7 +1555,8 @@ function collectSafeStreamReceivers(source) {
         if ((ts.isFunctionExpression(node) || ts.isMethodDeclaration(node)) && node.name && ts.isIdentifier(node.name)) {
           scope.set(node.name.text, 'other');
         }
-        for (const param of node.parameters) {
+        for (let idx = 0; idx < node.parameters.length; idx += 1) {
+          const param = node.parameters[idx];
           if (ts.isIdentifier(param.name)) {
             const stableParam = !param.initializer && !reassignedNames.has(param.name.text);
             let kind = 'other';
@@ -1509,9 +1566,16 @@ function collectSafeStreamReceivers(source) {
               kind = `embed-${embedTypeTag}`;
             } else if (embedRefTypeTag) {
               kind = `embed-ref-${embedRefTypeTag}`;
+            } else if (isSimpleNamedType(param.type, HTTP_RESP_TYPES)
+              || RESPONSE_RECEIVER_NAMES.has(param.name.text)
+              || (idx === 1 && ts.isFunctionLike(node) && node.parent
+                && (ts.isExportAssignment(node.parent)
+                  || Boolean(node.modifiers?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword))))) {
+              kind = 'http-resp';
             } else if (stableParam) {
               if (isClientRequestTypeNode(param.type)) kind = 'client-req';
               else if (isWriteStreamTypeNode(param.type)) kind = 'write-stream';
+              else if (isSimpleNamedType(param.type, NON_HTTP_SEND_TYPES)) kind = 'non-http-send';
             }
             scope.set(param.name.text, kind);
           } else {
@@ -1533,7 +1597,7 @@ function collectSafeStreamReceivers(source) {
     ts.forEachChild(node, walk);
   };
   walk(source);
-  return { clientReqReceivers, writeStreamReceivers, imageReceivers, embeddedDocReceivers };
+  return { clientReqReceivers, writeStreamReceivers, imageReceivers, nonHttpSendReceivers, httpRespReceivers, embeddedDocReceivers };
 }
 
 function collectVdomFactoryUses(source) {
@@ -2248,9 +2312,27 @@ export async function scanModule({ path, text }, scanOpts = {}) {
   let inlineScriptCount = 0;
 
   const scanSource = (source, initialAllowViteAssetQuery, initialInUnbundledScript = false, initialTagScope = null) => {
-    const { clientReqReceivers, writeStreamReceivers, imageReceivers, embeddedDocReceivers } = collectSafeStreamReceivers(source);
+    const {
+      clientReqReceivers,
+      writeStreamReceivers,
+      imageReceivers,
+      nonHttpSendReceivers,
+      httpRespReceivers,
+      embeddedDocReceivers,
+    } = collectSafeStreamReceivers(source);
     const embeddedDocTagFor = (expr) => (
       expr ? (embeddedDocReceivers.get(unwrapParens(expr)) ?? embeddedDocReceivers.get(unwrapExpr(expr)) ?? null) : null
+    );
+    const isResponseReceiver = (expr) => Boolean(
+      expr && (
+        isResponseLikeReceiver(expr)
+        || httpRespReceivers.has(expr)
+        || httpRespReceivers.has(unwrapParens(expr))
+        || httpRespReceivers.has(unwrapExpr(expr))
+      ),
+    );
+    const isNonHttpSendReceiver = (expr) => Boolean(
+      expr && (nonHttpSendReceivers.has(expr) || nonHttpSendReceivers.has(unwrapParens(expr))),
     );
     const { factoryCalls: vdomFactoryCalls, indirectFactoryNodes: vdomIndirectFactoryNodes } = collectVdomFactoryUses(source);
     const { tagInfoByNode, exportedScope: tagExportedScope } = collectTagBindings(source, initialTagScope);
@@ -2360,7 +2442,9 @@ export async function scanModule({ path, text }, scanOpts = {}) {
         }
         return true;
       }
-      return false;
+      if (/^about:blank$/iu.test(urlText.trim())) return false;
+      addOpaque('raw-html', originNode, customExpr);
+      return true;
     };
 
     const inspectDomUrlValue = (
@@ -2496,17 +2580,20 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             }
             const srcAttr = attrs.find((a) => !a.prefix && a.name.toLowerCase() === 'src');
             if (srcAttr && srcAttr.value.trim()) {
-              inspectEmbeddedDocUrl(srcAttr.value, originNode, `${labelPrefix}-iframe`, depth);
+              const expr = labelPrefix.startsWith('html-file') ? `<iframe src=${JSON.stringify(srcAttr.value)}>` : null;
+              inspectEmbeddedDocUrl(srcAttr.value, originNode, `${labelPrefix}-iframe`, depth, expr);
             }
           } else if (tag === 'object') {
             const dataAttr = attrs.find((a) => !a.prefix && a.name.toLowerCase() === 'data');
             if (dataAttr && dataAttr.value.trim()) {
-              inspectEmbeddedDocUrl(dataAttr.value, originNode, `${labelPrefix}-object`, depth);
+              const expr = labelPrefix.startsWith('html-file') ? `<object data=${JSON.stringify(dataAttr.value)}>` : null;
+              inspectEmbeddedDocUrl(dataAttr.value, originNode, `${labelPrefix}-object`, depth, expr);
             }
           } else if (tag === 'embed') {
             const srcAttr = attrs.find((a) => !a.prefix && a.name.toLowerCase() === 'src');
             if (srcAttr && srcAttr.value.trim()) {
-              inspectEmbeddedDocUrl(srcAttr.value, originNode, `${labelPrefix}-embed`, depth);
+              const expr = labelPrefix.startsWith('html-file') ? `<embed src=${JSON.stringify(srcAttr.value)}>` : null;
+              inspectEmbeddedDocUrl(srcAttr.value, originNode, `${labelPrefix}-embed`, depth, expr);
             }
           }
           for (const attr of attrs) {
@@ -3184,20 +3271,21 @@ export async function scanModule({ path, text }, scanOpts = {}) {
           if (prop && prop.name === 'send' && node.arguments.length > 0) {
             const bodyArg = node.arguments[0];
             const staticBody = staticStringExpr(bodyArg);
-            const isResp = isResponseLikeReceiver(prop.receiver);
+            const isResp = isResponseReceiver(prop.receiver);
+            const isConservativeSend = node.arguments.length === 1 && !isNonHttpSendReceiver(prop.receiver);
             if (staticBody !== null) {
-              if (isResp) {
+              if (isResp || isConservativeSend) {
                 auditStaticHttpBody(staticBody, node, 'http-send');
               } else {
                 scanHtmlDocument(staticBody, node, 'http-send');
               }
-            } else if (!isEmptyResponseBody(bodyArg) && !isJsonStringifyCall(bodyArg) && isResp) {
+            } else if (!isEmptyResponseBody(bodyArg) && !isJsonStringifyCall(bodyArg) && (isResp || isConservativeSend)) {
               addOpaque('html-response', node);
             }
           }
           if (prop && ((prop.name === 'setHeader' && !clientReqReceivers.has(prop.receiver))
             || ((prop.name === 'set' || prop.name === 'append') && propAccessInfo(prop.receiver)?.name === 'headers')
-            || ((prop.name === 'set' || prop.name === 'header' || prop.name === 'append') && isResponseLikeReceiver(prop.receiver)))) {
+            || ((prop.name === 'set' || prop.name === 'header' || prop.name === 'append') && isResponseReceiver(prop.receiver)))) {
             if (node.arguments.length === 1 && (prop.name === 'set' || prop.name === 'header')) {
               const ct = headersObjectContentTypeStatus(node.arguments[0]);
               if (ct !== 'safe' && ct !== 'missing') {
@@ -3214,7 +3302,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             }
           }
           if (prop && (prop.name === 'type' || prop.name === 'contentType')
-            && node.arguments.length > 0 && isResponseLikeReceiver(prop.receiver)) {
+            && node.arguments.length > 0 && isResponseReceiver(prop.receiver)) {
             const valLit = staticStringExpr(node.arguments[0]);
             if (valLit === null || mimeKind(valLit) !== 'safe') {
               addOpaque('html-response', node);
