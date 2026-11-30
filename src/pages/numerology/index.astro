@@ -5,7 +5,7 @@ import { LIFE_PATH_NUMBERS } from '../../data/numerology-pages';
 import { MASTER_NUMBERS, NUMBER_HUES, NUMBER_MEANINGS, POSITIONS } from '../../data/numerology-meanings';
 import { launchFlagOn } from '../../lib/launch-flags';
 import Motion from '../../components/Motion.astro';
-import NumerologyEmblem from '../../components/NumerologyEmblem.astro';
+import HeroArt from '../../components/art/HeroArt.astro';
 import '../../styles/calculator.css';
 import { artPageCard, artPageCardAlt } from '../../lib/og-art-cards.mjs';
 
@@ -80,19 +80,15 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <section class="section--tight container">
+    <HeroArt name="numerology-dial" />
     <!-- Inside the section, so the section stays main's first child and keeps its top padding. -->
     <Motion />
-    <div class="num-hero">
-      <div class="tool-hero">
-        <em class="kicker">Numerology</em>
-        <h1 class="display">Find your Life Path number.</h1>
-        <p>
-          Discover your Life Path from your birth date, or add your name to explore more numbers. Nothing you type leaves the browser.
-        </p>
-      </div>
-      <div class="num-hero__art">
-        <NumerologyEmblem />
-      </div>
+    <div class="tool-hero">
+      <em class="kicker">Numerology</em>
+      <h1 class="display">Find your Life Path number.</h1>
+      <p>
+        Discover your Life Path from your birth date, or add your name to explore more numbers. Nothing you type leaves the browser.
+      </p>
     </div>
 
     <NumerologyCalculator client:interaction share={launchFlagOn('PUBLIC_NUMEROLOGY_SHARE_ENABLED')} />
@@ -224,16 +220,6 @@ const jsonLd = [
     text-wrap: balance;
   }
   .tool-hero p { margin: 0; color: var(--muted); font-size: var(--text-lg); text-wrap: pretty; }
-  .num-hero { position: relative; display: grid; gap: 8px; align-items: center; }
-  /* Phones: the emblem sits beside the heading, so the form stays on the first screen. */
-  .num-hero__art { position: absolute; top: 0; right: 0; width: 72px; aspect-ratio: 1; }
-  .num-hero .tool-hero :is(.kicker, h1) { padding-right: 84px; }
-  @media (min-width: 760px) {
-    .num-hero { grid-template-columns: minmax(0, 1fr) auto; gap: clamp(24px, 5vw, 64px); margin-bottom: clamp(28px, 5vw, 44px); }
-    .num-hero .tool-hero { margin-bottom: 0; }
-    .num-hero__art { position: static; width: clamp(176px, 18vw, 216px); order: 0; margin: 0; }
-    .num-hero .tool-hero :is(.kicker, h1) { padding-right: 0; }
-  }
 
   .num-key { margin: 6px 0 22px; padding: 14px 14px 12px; border: 1px solid var(--hair-1); border-radius: var(--r-md); background: var(--void-1); overflow-x: auto; }
   .num-key table { width: 100%; border-collapse: collapse; text-align: center; }
