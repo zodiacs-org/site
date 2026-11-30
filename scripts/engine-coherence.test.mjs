@@ -1824,6 +1824,16 @@ describe('the engine coherence ledger', () => {
     });
     expect(htmlRespScan.references.map((r) => r.specifier)).toEqual(['/example.js']);
     expect(htmlRespScan.opaqueLoads).toEqual([{ kind: 'unbundled-script-import', expr: "import('/example.js')" }]);
+    const hoistedJsRespScan = await scanModule({
+      path: 'src/pages/response-js-hoisted-headers.ts',
+      text: "const headers = { 'Content-Type': 'text/javascript' }; export const GET = () => new Response(\"import('/example.js')\", { headers });",
+    });
+    expect(hoistedJsRespScan.references.map((r) => r.specifier)).toEqual(['/example.js']);
+    expect(hoistedJsRespScan.opaqueLoads.map((o) => o.kind)).toEqual(['html-response', 'unbundled-script-import']);
+    expect(await importsAstronomyEngine({
+      path: 'src/pages/response-js-hoisted-ae.ts',
+      text: "const headers = { 'Content-Type': 'text/javascript' }; export const GET = () => new Response(\"import('astronomy-engine')\", { headers });",
+    })).toBe(true);
     expect(resolvedFrom('src/pages/test.ts', 'src/lib/engine/lite')).toEqual(['src/lib/engine/lite']);
     expect(resolvedFrom('src/pages/test.ts', '~/lib/engine/lite')).toEqual(['src/lib/engine/lite']);
     expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite.ts')).toEqual(['src/lib/engine/lite']);
@@ -1996,6 +2006,7 @@ describe('the engine coherence ledger', () => {
       { path: 'src/pages/astro-spread-unresolved.astro', text: '---\nconst attrs = getAttrs();\n---\n<a {...attrs}>Go</a>' },
       { path: 'src/pages/astro-spread-safe-static.astro', text: "<source {...(true ? { 'data-srcset': '/a.avif' } : { srcset: '/a.avif' })} />" },
       { path: 'src/pages/response-html-lit-script.ts', text: 'export const GET = () => new Response("<script src=\'/evil.js\'></script>", { headers: { \'Content-Type\': \'text/html\' } });' },
+      { path: 'src/pages/response-js-hoisted.ts', text: "const headers = { 'Content-Type': 'text/javascript' }; export const GET = () => new Response(\"import('/example.js')\", { headers });" },
       { path: 'src/pages/response-html-dyn.ts', text: 'export const GET = (body: string) => new Response(body, { headers: { \'Content-Type\': \'text/html\' } });' },
       { path: 'src/pages/response-html-alias.ts', text: 'const R = Response; export const GET = (body: string) => new R(body, { headers: { \'Content-Type\': \'text/html\' } });' },
       { path: 'src/pages/response-html-safe-lit.ts', text: 'export const GET = () => new Response("<!doctype html><h1>Safe</h1>", { headers: { \'Content-Type\': \'text/html\' } });' },
@@ -2143,6 +2154,7 @@ describe('the engine coherence ledger', () => {
       'src/pages/astro-spread-onclick-dyn.astro',
       'src/pages/astro-spread-unresolved.astro',
       'src/pages/response-html-lit-script.ts',
+      'src/pages/response-js-hoisted.ts',
       'src/pages/response-html-dyn.ts',
       'src/pages/response-html-alias.ts',
       'api/node-html-end.ts',
@@ -2341,6 +2353,7 @@ describe('the engine coherence ledger', () => {
       ['src/lib/engine/transit-scan-core.ts', '180a6c16687dcaa0dfc7b47939457c1ce45b884b03e70ef4c9381572a32da077'],
       ['src/lib/engine/transit-window-core.ts', '287d1edeede815a881cd03b040e2a112a52ef7b0a46dd62ae9533f2962ba10dc'],
       ['src/lib/events/watch.ts', '45d214380ed809f8e64ac27a53412fcc9aa95e131790da84a78c6c529b476075'],
+      ['src/lib/good-days/find.ts', 'd829f2a19997652cc9668344a89cd2632106ca4cfedf288bb5e8bdfbdc4f3109'],
       ['src/lib/moon-day-bounds.ts', '098f9ae92437679d9fc3f073d71f3ca2acaf086b7f527d350b5d47a413778ed7'],
       ['src/lib/occasions/due-window.ts', '8c1a37e68eeb7ac2bdeaee2e3c4f67199d3577b44d66dda64048921b0aed1c6e'],
       ['src/lib/occasions/milestones.ts', 'f9bda908928929072435c40dd1e5a25808d59bb25d7534f2eb020602bab8cb71'],

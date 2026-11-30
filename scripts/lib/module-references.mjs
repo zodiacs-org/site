@@ -1465,6 +1465,22 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             } else if (!isJsonStringifyCall(bodyArg)) {
               addOpaque('html-response', node);
             }
+          } else if (ct === 'unknown') {
+            addOpaque('html-response', node);
+            if (staticBody !== null && staticBody.trim()) {
+              scanHtmlDocument(staticBody, node, 'response');
+              if (!/^\s*</u.test(staticBody)) {
+                inlineScriptCount += 1;
+                const jsSource = ts.createSourceFile(
+                  `${path}#response-unknown-${inlineScriptCount}.js`,
+                  staticBody,
+                  ts.ScriptTarget.Latest,
+                  true,
+                  ts.ScriptKind.JS,
+                );
+                scanSource(jsSource, false, true);
+              }
+            }
           } else if (staticBody !== null) {
             if (ct === 'js') {
               if (staticBody.trim()) {

@@ -344,6 +344,15 @@
       ]
     },
     {
+      "path": "src/lib/good-days/find.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Detects Mercury, Venus, and Mars station days by comparing the sign of @zodiacs/engine longitude speeds at consecutive local midnights rather than calling @zodiacs/engine/crossings, and rebuilds void-of-course Moon periods from @zodiacs/engine/techniques moonAspects and moonIngresses.",
+      "tolerance": "Station local dates (including New York and Bali timezone boundary cases), Mercury and Venus retrograde period dates, and second-level void-of-course parity with src/data/void-of-course.ts are verified in src/lib/good-days/find.test.ts.",
+      "verifiedBy": [
+        "src/lib/good-days/find.test.ts"
+      ]
+    },
+    {
       "path": "src/lib/moon-day-bounds.ts",
       "kind": "custom-ephemeris",
       "reason": "Samples an injected Moon longitude callback at <= 12-hour steps across a local civil birth date to establish the Moon's forward sign run on unknown-time charts (used by both the birth chart calculator and WebMCP) rather than calling a crossing solver in @zodiacs/engine.",
