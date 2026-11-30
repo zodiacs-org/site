@@ -37,9 +37,9 @@ const wideStyle = [
   wide.centerY ? `--hero-art-img-top:${wide.centerY}` : '',
 ].filter(Boolean).join(';') || undefined;
 const BAND = '(max-width: 1199px)';
-/* The wide picture is drawn about 520px tall, so about 780px wide, whatever
-   the window's width. */
-const WIDE_SIZES = '780px';
+/* The wide picture is drawn 104% of the 520px frame, about 541px tall, so
+   about 806px wide (541 x 2528 / 1696), whatever the window's width. */
+const WIDE_SIZES = '810px';
 /* The band's picture is twice as wide as the band is tall (190px to 300px). */
 const BAND_SIZES = '(max-width: 431px) 380px, (max-width: 681px) 88vw, 600px';
 ---
@@ -134,6 +134,13 @@ const BAND_SIZES = '(max-width: 431px) 380px, (max-width: 681px) 88vw, 600px';
        `main > .section--tight:first-child` wherever the two stylesheets land. */
     :global(main > :first-child:has(> picture.hero-art)) {
       padding-top: calc(clamp(190px, 44vw, 300px) + 18px - var(--nav-space, 64px));
+    }
+  }
+  /* Without :has() the band gets no room and would sit over the headline:
+     no picture is better than a covered headline. */
+  @supports not selector(:has(a)) {
+    @media (max-width: 1199px) {
+      .hero-art { display: none; }
     }
   }
 </style>
