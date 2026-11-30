@@ -2339,6 +2339,33 @@ describe('the engine coherence ledger', () => {
       text: "export const ping = (payload: string) => { const sock = new WebSocket('wss://example.com'); sock.send(payload); };",
     });
     expect(wsNewSendSafe.opaqueLoads).toEqual([]);
+    // Concatenated javascript: URLs in Astro/JSX/VDOM attributes and Response.json() Content-Type
+    // overrides must require review while safe Response.json() calls stay clean.
+    const jsConcatScans = await Promise.all([
+      scanModule({ path: 'src/pages/js-concat.astro', text: "---\nconst code = getCode();\n---\n<a href={'javascript:' + code}>go</a>" }),
+      scanModule({ path: 'src/islands/js-concat-tsx.tsx', text: "export const C = ({ code }: { code: string }) => <a href={'java' + 'script:' + code}>go</a>;" }),
+      scanModule({ path: 'src/islands/js-concat-method.tsx', text: "export const C = ({ code }: { code: string }) => <a href={'javascript:'.concat(code)}>go</a>;" }),
+      scanModule({ path: 'src/islands/js-concat-spread.tsx', text: "export const C = ({ code }: { code: string }) => <a {...{ href: 'javascript:' + code }}>go</a>;" }),
+      scanModule({ path: 'src/islands/js-concat-vdom.ts', text: "import { h } from 'preact'; export const C = (code: string) => h('a', { href: 'javascript:' + code });" }),
+    ]);
+    for (const scan of jsConcatScans) {
+      expect(scan.opaqueLoads.map((o) => o.kind)).toContain('dynamic-inline-script');
+    }
+    const respJsonScans = await Promise.all([
+      scanModule({ path: 'src/pages/rj-html.ts', text: "export const GET = () => Response.json('<script>1</script>', { headers: { 'Content-Type': 'text/html' } });" }),
+      scanModule({ path: 'src/pages/rj-dyn.ts', text: 'export const GET = (init: ResponseInit) => Response.json({ ok: true }, init);' }),
+      scanModule({ path: 'src/pages/rj-ref.ts', text: 'export const jsonResp = Response.json;' }),
+    ]);
+    for (const scan of respJsonScans) {
+      expect(scan.opaqueLoads.map((o) => o.kind)).toContain('html-response');
+    }
+    const respJsonSafe = await Promise.all([
+      scanModule({ path: 'src/pages/rj-ok1.ts', text: 'export const GET = () => Response.json({ ok: true });' }),
+      scanModule({ path: 'src/pages/rj-ok2.ts', text: "export const GET = () => Response.json({ ok: true }, { status: 201, headers: { 'Content-Type': 'application/json; charset=utf-8' } });" }),
+    ]);
+    for (const scan of respJsonSafe) {
+      expect(scan.opaqueLoads).toEqual([]);
+    }
     // Literal XML responses (including XHTML where self-closing <textarea/> closes immediately
     // under XML rules unlike HTML5 parse5) must require review via html-response.
     const xhtmlTextareaResp = await scanModule({

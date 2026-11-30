@@ -611,6 +611,14 @@ function isSafeDirectResponseUse(node) {
   }
   if (ts.isPropertyAccessExpression(parent) && parent.expression === wrapped
     && (parent.name.text === 'redirect' || parent.name.text === 'json' || parent.name.text === 'error')) {
+    const { node: propWrapped, parent: callParent } = unwrappedParent(parent);
+    if (!callParent || !ts.isCallExpression(callParent) || callParent.expression !== propWrapped) {
+      return false;
+    }
+    if (parent.name.text === 'json' && callParent.arguments.length >= 2) {
+      const ct = responseInitContentTypeStatus(callParent.arguments[1]);
+      return ct === 'safe' || ct === 'default' || ct === 'missing';
+    }
     return true;
   }
   return false;
@@ -981,6 +989,27 @@ function staticStringHead(expr) {
       return rightHead !== null ? leftFull + rightHead : leftFull;
     }
     return staticStringHead(inner.left);
+  }
+  if (ts.isCallExpression(inner)) {
+    const prop = propAccessInfo(inner.expression);
+    if (prop && prop.name === 'concat') {
+      const base = staticStringExpr(prop.receiver);
+      if (base !== null) {
+        let acc = base;
+        for (const arg of inner.arguments) {
+          const part = staticStringExpr(arg);
+          if (part !== null) {
+            acc += part;
+          } else {
+            const partHead = staticStringHead(arg);
+            if (partHead !== null) acc += partHead;
+            break;
+          }
+        }
+        return acc;
+      }
+      return staticStringHead(prop.receiver);
+    }
   }
   return null;
 }
@@ -2730,11 +2759,11 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                     }
                   }
                 } else {
-                  const innerVal = unwrapExpr(prop.initializer);
-                  if (innerVal && ts.isTemplateExpression(innerVal)) {
-                    if (JS_URL_SCHEME.test(innerVal.head.text)) {
+                  const head = staticStringHead(prop.initializer);
+                  if (head !== null) {
+                    if (JS_URL_SCHEME.test(head)) {
                       addOpaque('dynamic-inline-script', jsxNode, `<${jsxNode.tagName.getText(source)} ${preserveSource(spreadAttr.getText(source))}>`);
-                    } else if (!/^\s*(?:\/|https?:\/\/|#)/iu.test(innerVal.head.text)) {
+                    } else if (!/^\s*(?:\/|https?:\/\/|#)/iu.test(head)) {
                       ok = false;
                     }
                   } else {
@@ -2965,8 +2994,8 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                       scanSource(jsSource, false, true);
                     }
                   } else {
-                    const innerVal = unwrapExpr(prop.initializer);
-                    if (innerVal && ts.isTemplateExpression(innerVal) && JS_URL_SCHEME.test(innerVal.head.text)) {
+                    const head = staticStringHead(prop.initializer);
+                    if (head !== null && JS_URL_SCHEME.test(head)) {
                       addOpaque('dynamic-inline-script', callNode);
                     }
                   }
@@ -3778,10 +3807,13 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                   urlText = decodeHTML(attr.initializer.text);
                 } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
                   const staticUrl = staticStringExpr(attr.initializer.expression);
-                  const expr = unwrapExpr(attr.initializer.expression);
-                  if (staticUrl !== null) urlText = staticUrl;
-                  else if (expr && ts.isTemplateExpression(expr) && JS_URL_SCHEME.test(expr.head.text)) {
-                    addOpaque('dynamic-inline-script', node, `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`);
+                  if (staticUrl !== null) {
+                    urlText = staticUrl;
+                  } else {
+                    const head = staticStringHead(attr.initializer.expression);
+                    if (head !== null && JS_URL_SCHEME.test(head)) {
+                      addOpaque('dynamic-inline-script', node, `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`);
+                    }
                   }
                 }
                 if (urlText && JS_URL_SCHEME.test(urlText)) {
