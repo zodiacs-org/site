@@ -302,8 +302,8 @@ export default function GoodDayFinder({ outcomes = false }: { outcomes?: boolean
           <button class="btn btn--primary calc__submit" type="submit" disabled={busy || !from || !to}>
             {/* Both labels share one cell, so the button keeps one width and its arrow stays put when the label changes. */}
             <span class="good-days__submit-label">
-              <span class={busy ? 'is-off' : undefined}>Find good days</span>
-              <span class={busy ? undefined : 'is-off'}>Working out the days</span>
+              <span class={busy ? 'is-off' : undefined} aria-hidden={busy ? 'true' : undefined}>Find good days</span>
+              <span class={busy ? undefined : 'is-off'} aria-hidden={busy ? undefined : 'true'}>Working out the days</span>
             </span>
             <span class="orb" aria-hidden="true">↗</span>
           </button>

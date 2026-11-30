@@ -289,8 +289,8 @@ export default function RetrogradeForYou() {
           <button class="btn btn--primary calc__submit" type="submit" disabled={!ready || busy}>
             {/* Both labels share one cell, so the button keeps one width and nothing beside it moves when the label changes. */}
             <span class="rfy__submit-label">
-              <span class={busy ? 'is-off' : undefined}>Show my retrogrades</span>
-              <span class={busy ? undefined : 'is-off'}>Working it out…</span>
+              <span class={busy ? 'is-off' : undefined} aria-hidden={busy ? 'true' : undefined}>Show my retrogrades</span>
+              <span class={busy ? undefined : 'is-off'} aria-hidden={busy ? undefined : 'true'}>Working it out…</span>
             </span>
             <span class="orb" aria-hidden="true">↗</span>
           </button>
