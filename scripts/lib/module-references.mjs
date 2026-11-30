@@ -186,14 +186,15 @@ export function normalizePackageSpecifier(fromPath, specifier, repoRoot = REPO_R
 }
 
 /**
- * True when `path` is unambiguously compiled by Vite/Astro (never executed
- * directly by plain Node): .astro, .mdx, .jsx, .tsx, or routes under src/pages/.
+ * True when `path` is unambiguously compiled only by Vite/Astro (never bundled
+ * by esbuild or executed directly by plain Node): .astro, .mdx, or routes under
+ * src/pages/.
  */
 export function isViteOnlyPath(path) {
-  return path.startsWith('src/') && (/\.(?:astro|mdx|[jt]sx)$/u.test(path) || path.startsWith('src/pages/'));
+  return path.startsWith('src/') && (/\.(?:astro|mdx)$/u.test(path) || path.startsWith('src/pages/'));
 }
 
-/** True when `path` is a Vite/Astro-eligible ESM module (may run in Vite, or in Node for src/ .ts/.js/.mjs outside src/pages/). */
+/** True when `path` is a Vite/Astro-eligible ESM module (may run in Vite, or in Node/esbuild for src/ .ts/.tsx/.js/.jsx/.mjs outside src/pages/). */
 export function isViteEsmPath(path) {
   return path.startsWith('src/') && !/\.cjs$/u.test(path);
 }
@@ -213,7 +214,7 @@ function hasRawOrUrlQuery(specifier) {
 
 /** True when a Vite query suffix loads the target only as a raw string or asset URL, not executable JS. */
 export function isAssetOnlyQuery(specifier, path = 'src/') {
-  if (specifier.startsWith('#') || OPAQUE_URL_SCHEME.test(specifier) || !isViteEsmPath(path) || isWorkerQuery(specifier, path)) {
+  if (specifier.startsWith('#') || OPAQUE_URL_SCHEME.test(specifier) || !isViteOnlyPath(path) || isWorkerQuery(specifier, path)) {
     return false;
   }
   return hasRawOrUrlQuery(specifier);
@@ -977,41 +978,192 @@ function staticStringExpr(expr) {
   return null;
 }
 
-function staticStringHead(expr) {
+const MAX_EXPR_BRANCHES = 32;
+
+function isNullishOrFalseExpr(expr) {
   const inner = expr ? unwrapExpr(expr) : null;
-  if (!inner) return null;
-  if (ts.isStringLiteralLike(inner)) return inner.text;
-  if (ts.isTemplateExpression(inner)) return inner.head.text;
-  if (ts.isBinaryExpression(inner) && inner.operatorToken.kind === ts.SyntaxKind.PlusToken) {
-    const leftFull = staticStringExpr(inner.left);
-    if (leftFull !== null) {
-      const rightHead = staticStringHead(inner.right);
-      return rightHead !== null ? leftFull + rightHead : leftFull;
+  if (!inner) return true;
+  return inner.kind === ts.SyntaxKind.NullKeyword
+    || inner.kind === ts.SyntaxKind.UndefinedKeyword
+    || inner.kind === ts.SyntaxKind.FalseKeyword
+    || (ts.isIdentifier(inner) && inner.text === 'undefined');
+}
+
+function combineStringLists(left, right) {
+  if (left.length * right.length > MAX_EXPR_BRANCHES) return null;
+  const out = [];
+  for (const a of left) {
+    for (const b of right) {
+      out.push(a + b);
     }
-    return staticStringHead(inner.left);
+  }
+  return out;
+}
+
+function collectExprBranches(expr, out = [], depth = 0) {
+  const inner = expr ? unwrapExpr(expr) : null;
+  if (!inner || out.length >= MAX_EXPR_BRANCHES) return out;
+  if (depth >= 8) {
+    out.push(inner);
+    return out;
+  }
+  if (ts.isConditionalExpression(inner)) {
+    collectExprBranches(inner.whenTrue, out, depth + 1);
+    collectExprBranches(inner.whenFalse, out, depth + 1);
+    return out;
+  }
+  if (ts.isBinaryExpression(inner)) {
+    const op = inner.operatorToken.kind;
+    if (op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.QuestionQuestionToken) {
+      collectExprBranches(inner.left, out, depth + 1);
+      collectExprBranches(inner.right, out, depth + 1);
+      return out;
+    }
+    if (op === ts.SyntaxKind.AmpersandAmpersandToken || op === ts.SyntaxKind.CommaToken) {
+      collectExprBranches(inner.right, out, depth + 1);
+      return out;
+    }
+  }
+  out.push(inner);
+  return out;
+}
+
+function staticStringValues(expr, depth = 0) {
+  const inner = expr ? unwrapExpr(expr) : null;
+  if (!inner || depth > 8) return null;
+  if (ts.isStringLiteralLike(inner)) return [inner.text];
+  if (ts.isTemplateExpression(inner)) {
+    let acc = [inner.head.text];
+    for (const span of inner.templateSpans) {
+      const part = staticStringValues(span.expression, depth + 1);
+      if (part === null) return null;
+      acc = combineStringLists(acc, part.map((s) => s + span.literal.text));
+      if (acc === null) return null;
+    }
+    return acc;
+  }
+  if (ts.isBinaryExpression(inner)) {
+    const op = inner.operatorToken.kind;
+    if (op === ts.SyntaxKind.PlusToken) {
+      const left = staticStringValues(inner.left, depth + 1);
+      const right = staticStringValues(inner.right, depth + 1);
+      return (left !== null && right !== null) ? combineStringLists(left, right) : null;
+    }
+    if (op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.QuestionQuestionToken) {
+      const left = staticStringValues(inner.left, depth + 1);
+      const right = staticStringValues(inner.right, depth + 1);
+      if (left === null || right === null) return null;
+      const merged = [...left, ...right];
+      return merged.length <= MAX_EXPR_BRANCHES ? merged : null;
+    }
+    if (op === ts.SyntaxKind.AmpersandAmpersandToken || op === ts.SyntaxKind.CommaToken) {
+      return staticStringValues(inner.right, depth + 1);
+    }
+  }
+  if (ts.isConditionalExpression(inner)) {
+    const a = staticStringValues(inner.whenTrue, depth + 1);
+    const b = staticStringValues(inner.whenFalse, depth + 1);
+    if (a === null || b === null) return null;
+    const merged = [...a, ...b];
+    return merged.length <= MAX_EXPR_BRANCHES ? merged : null;
   }
   if (ts.isCallExpression(inner)) {
     const prop = propAccessInfo(inner.expression);
     if (prop && prop.name === 'concat') {
-      const base = staticStringExpr(prop.receiver);
+      let acc = staticStringValues(prop.receiver, depth + 1);
+      if (acc === null) return null;
+      for (const arg of inner.arguments) {
+        const part = staticStringValues(arg, depth + 1);
+        if (part === null) return null;
+        acc = combineStringLists(acc, part);
+        if (acc === null) return null;
+      }
+      return acc;
+    }
+  }
+  return null;
+}
+
+function staticStringHeads(expr, depth = 0) {
+  const inner = expr ? unwrapExpr(expr) : null;
+  if (!inner || depth > 8) return [];
+  if (ts.isStringLiteralLike(inner)) return [inner.text];
+  if (ts.isTemplateExpression(inner)) {
+    let acc = [inner.head.text];
+    for (const span of inner.templateSpans) {
+      const part = staticStringValues(span.expression, depth + 1);
+      if (part !== null) {
+        const next = combineStringLists(acc, part.map((s) => s + span.literal.text));
+        if (next === null) break;
+        acc = next;
+      } else {
+        const partHeads = staticStringHeads(span.expression, depth + 1);
+        if (partHeads.length > 0) {
+          const next = combineStringLists(acc, partHeads);
+          if (next !== null) acc = next;
+        }
+        break;
+      }
+    }
+    return acc.filter((s) => s.length > 0);
+  }
+  if (ts.isBinaryExpression(inner)) {
+    const op = inner.operatorToken.kind;
+    if (op === ts.SyntaxKind.PlusToken) {
+      const leftFull = staticStringValues(inner.left, depth + 1);
+      if (leftFull !== null) {
+        const rightHeads = staticStringHeads(inner.right, depth + 1);
+        if (rightHeads.length > 0) {
+          const combined = combineStringLists(leftFull, rightHeads);
+          if (combined !== null) return combined;
+        }
+        return leftFull;
+      }
+      return staticStringHeads(inner.left, depth + 1);
+    }
+    if (op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.QuestionQuestionToken) {
+      return [
+        ...staticStringHeads(inner.left, depth + 1),
+        ...staticStringHeads(inner.right, depth + 1),
+      ].slice(0, MAX_EXPR_BRANCHES);
+    }
+    if (op === ts.SyntaxKind.AmpersandAmpersandToken || op === ts.SyntaxKind.CommaToken) {
+      return staticStringHeads(inner.right, depth + 1);
+    }
+  }
+  if (ts.isConditionalExpression(inner)) {
+    return [
+      ...staticStringHeads(inner.whenTrue, depth + 1),
+      ...staticStringHeads(inner.whenFalse, depth + 1),
+    ].slice(0, MAX_EXPR_BRANCHES);
+  }
+  if (ts.isCallExpression(inner)) {
+    const prop = propAccessInfo(inner.expression);
+    if (prop && prop.name === 'concat') {
+      const base = staticStringValues(prop.receiver, depth + 1);
       if (base !== null) {
         let acc = base;
         for (const arg of inner.arguments) {
-          const part = staticStringExpr(arg);
+          const part = staticStringValues(arg, depth + 1);
           if (part !== null) {
-            acc += part;
+            const next = combineStringLists(acc, part);
+            if (next === null) break;
+            acc = next;
           } else {
-            const partHead = staticStringHead(arg);
-            if (partHead !== null) acc += partHead;
+            const partHeads = staticStringHeads(arg, depth + 1);
+            if (partHeads.length > 0) {
+              const next = combineStringLists(acc, partHeads);
+              if (next !== null) acc = next;
+            }
             break;
           }
         }
         return acc;
       }
-      return staticStringHead(prop.receiver);
+      return staticStringHeads(prop.receiver, depth + 1);
     }
   }
-  return null;
+  return [];
 }
 
 function isXmlMimeType(mime) {
@@ -2390,9 +2542,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
       if (node && !typeOnly) {
         const clean = stripSpecifierQuery(specifier);
         if (assetOnly) {
-          if (!isViteOnlyPath(path) && !NON_CODE_ASSET_EXT.test(clean)) {
-            addOpaque('ambiguous-asset-query', node);
-          }
+          // Only Vite-only modules (.astro, .mdx, src/pages/) are asset-only.
         } else if (clean.startsWith('#')) {
           addOpaque('subpath-import', node);
         } else if (isDeclarationPath(clean)
@@ -2407,6 +2557,9 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             addOpaque('external-browser-import', node);
           } else if (isOutOfTreeCodeImport(path, specifier, scanOpts)) {
             addOpaque('out-of-tree-import', node);
+          } else if (allowVite && isViteEsmPath(path) && !isViteOnlyPath(path)
+            && hasRawOrUrlQuery(specifier) && !isWorkerQuery(specifier, path) && !NON_CODE_ASSET_EXT.test(clean)) {
+            addOpaque('ambiguous-asset-query', node);
           }
         } else if (isOutOfTreeCodeImport(path, specifier, scanOpts)) {
           addOpaque('out-of-tree-import', node);
@@ -2476,6 +2629,73 @@ export async function scanModule({ path, text }, scanOpts = {}) {
       return true;
     };
 
+    const scanInlineJsSnippet = (jsCode, label) => {
+      if (!jsCode || !jsCode.trim()) return;
+      inlineScriptCount += 1;
+      const jsSource = ts.createSourceFile(
+        `${path}#${label}-${inlineScriptCount}.js`,
+        jsCode,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.JS,
+      );
+      scanSource(jsSource, false, true);
+    };
+
+    const inspectJsUrlExpr = (expr, originNode, labelPrefix, customExpr = null, { requireSafePrefix = false } = {}) => {
+      let ok = true;
+      for (const branch of collectExprBranches(expr)) {
+        if (isNullishOrFalseExpr(branch)) continue;
+        const values = staticStringValues(branch);
+        if (values !== null) {
+          for (const val of values) {
+            if (JS_URL_SCHEME.test(val)) {
+              scanInlineJsSnippet(val.replace(JS_URL_SCHEME, ''), labelPrefix);
+            }
+          }
+          continue;
+        }
+        const heads = staticStringHeads(branch);
+        if (heads.some((h) => JS_URL_SCHEME.test(h))) {
+          addOpaque('dynamic-inline-script', originNode, customExpr);
+        }
+        if (requireSafePrefix && (heads.length === 0 || heads.some((h) => !JS_URL_SCHEME.test(h) && !/^\s*(?:\/|https?:\/\/|#)/iu.test(h)))) {
+          ok = false;
+        }
+      }
+      return ok;
+    };
+
+    const inspectEmbeddedDocExpr = (expr, originNode, labelPrefix, customExpr = null) => {
+      let allStatic = true;
+      for (const branch of collectExprBranches(expr)) {
+        if (isNullishOrFalseExpr(branch)) continue;
+        const values = staticStringValues(branch);
+        if (values !== null) {
+          for (const val of values) {
+            inspectEmbeddedDocUrl(val, originNode, labelPrefix, 0, customExpr);
+          }
+        } else {
+          allStatic = false;
+        }
+      }
+      return allStatic;
+    };
+
+    const inspectEventHandlerExpr = (expr, originNode, labelPrefix, flagDynamic = false, customExpr = null) => {
+      for (const branch of collectExprBranches(expr)) {
+        if (isNullishOrFalseExpr(branch)) continue;
+        const values = staticStringValues(branch);
+        if (values !== null) {
+          for (const val of values) {
+            scanInlineJsSnippet(val, labelPrefix);
+          }
+        } else if (flagDynamic) {
+          addOpaque('dynamic-inline-script', originNode, customExpr);
+        }
+      }
+    };
+
     const inspectDomUrlValue = (
       urlExpr,
       originNode,
@@ -2486,55 +2706,58 @@ export async function scanModule({ path, text }, scanOpts = {}) {
     ) => {
       if (!urlExpr) return;
       if (embeddedDocTag && isEmbeddedDocAttrForTag(embeddedDocTag, attrLower)) {
-        const staticVal = staticStringExpr(urlExpr);
-        if (staticVal !== null) {
-          inspectEmbeddedDocUrl(staticVal, originNode, labelPrefix);
-        } else {
+        if (!inspectEmbeddedDocExpr(urlExpr, originNode, labelPrefix)) {
           addOpaque('raw-html', originNode);
         }
         return;
       }
       if (attrLower === 'src' || attrLower === 'data') {
-        const staticVal = staticStringExpr(urlExpr);
-        if (staticVal !== null) {
-          if (JS_URL_SCHEME.test(staticVal)) {
-            inspectEmbeddedDocUrl(staticVal, originNode, labelPrefix);
-          } else if (DATA_URL_SCHEME.test(staticVal)) {
-            const decoded = decodeDataUrl(staticVal);
-            const safeImgData = Boolean(
-              decoded && (SAFE_NON_HTML_MIME_TYPES.has(decoded.mime) || (isImageReceiver && decoded.mime === 'image/svg+xml')),
-            );
-            if (!safeImgData) {
-              inspectEmbeddedDocUrl(staticVal, originNode, labelPrefix);
+        for (const branch of collectExprBranches(urlExpr)) {
+          if (isNullishOrFalseExpr(branch)) continue;
+          const values = staticStringValues(branch);
+          if (values !== null) {
+            for (const staticVal of values) {
+              if (JS_URL_SCHEME.test(staticVal)) {
+                inspectEmbeddedDocUrl(staticVal, originNode, labelPrefix);
+              } else if (DATA_URL_SCHEME.test(staticVal)) {
+                const decoded = decodeDataUrl(staticVal);
+                const safeImgData = Boolean(
+                  decoded && (SAFE_NON_HTML_MIME_TYPES.has(decoded.mime) || (isImageReceiver && decoded.mime === 'image/svg+xml')),
+                );
+                if (!safeImgData) {
+                  inspectEmbeddedDocUrl(staticVal, originNode, labelPrefix);
+                }
+              }
             }
-          }
-        } else {
-          const head = staticStringHead(urlExpr);
-          if (head !== null) {
-            if (JS_URL_SCHEME.test(head)) {
-              addOpaque('dynamic-inline-script', originNode);
-            } else if (DATA_URL_SCHEME.test(head)) {
-              const afterData = head.replace(DATA_URL_SCHEME, '');
-              const hasDelim = afterData.includes(';') || afterData.includes(',');
-              const mime = hasDelim ? afterData.split(/[;,]/u)[0].trim().toLowerCase() : null;
-              const safeImgData = Boolean(
-                mime !== null && (SAFE_NON_HTML_MIME_TYPES.has(mime) || (isImageReceiver && mime === 'image/svg+xml')),
-              );
-              if (!safeImgData) {
-                addOpaque('raw-html', originNode);
+          } else {
+            for (const head of staticStringHeads(branch)) {
+              if (JS_URL_SCHEME.test(head)) {
+                addOpaque('dynamic-inline-script', originNode);
+              } else if (DATA_URL_SCHEME.test(head)) {
+                const afterData = head.replace(DATA_URL_SCHEME, '');
+                const hasDelim = afterData.includes(';') || afterData.includes(',');
+                const mime = hasDelim ? afterData.split(/[;,]/u)[0].trim().toLowerCase() : null;
+                const safeImgData = Boolean(
+                  mime !== null && (SAFE_NON_HTML_MIME_TYPES.has(mime) || (isImageReceiver && mime === 'image/svg+xml')),
+                );
+                if (!safeImgData) {
+                  addOpaque('raw-html', originNode);
+                }
               }
             }
           }
         }
       } else if (isJsUrlAttrName(attrLower)) {
-        const staticVal = staticStringExpr(urlExpr);
-        if (staticVal !== null) {
-          if (JS_URL_SCHEME.test(staticVal)) {
-            inspectEmbeddedDocUrl(staticVal, originNode, labelPrefix);
-          }
-        } else {
-          const head = staticStringHead(urlExpr);
-          if (head !== null && JS_URL_SCHEME.test(head)) {
+        for (const branch of collectExprBranches(urlExpr)) {
+          if (isNullishOrFalseExpr(branch)) continue;
+          const values = staticStringValues(branch);
+          if (values !== null) {
+            for (const staticVal of values) {
+              if (JS_URL_SCHEME.test(staticVal)) {
+                inspectEmbeddedDocUrl(staticVal, originNode, labelPrefix);
+              }
+            }
+          } else if (staticStringHeads(branch).some((head) => JS_URL_SCHEME.test(head))) {
             addOpaque('dynamic-inline-script', originNode);
           }
         }
@@ -2717,58 +2940,32 @@ export async function scanModule({ path, text }, scanOpts = {}) {
               if (isRawHtmlPropKey(key) || key === 'set:html' || key === 'is:raw') {
                 ok = false;
               } else if (isHtml && /^on[a-z]+$/u.test(lower)) {
-                const val = staticStringExpr(prop.initializer);
-                if (val !== null) {
-                  if (val.trim()) {
-                    inlineScriptCount += 1;
-                    const handlerSource = ts.createSourceFile(
-                      `${path}#spread-event-${inlineScriptCount}.js`,
-                      val,
-                      ts.ScriptTarget.Latest,
-                      true,
-                      ts.ScriptKind.JS,
-                    );
-                    scanSource(handlerSource, false, true);
-                  }
-                } else if (isAstroOrMdx) {
-                  addOpaque('dynamic-inline-script', jsxNode, `<${jsxNode.tagName.getText(source)} ${preserveSource(spreadAttr.getText(source))}>`);
-                }
+                inspectEventHandlerExpr(
+                  prop.initializer,
+                  jsxNode,
+                  'spread-event',
+                  isAstroOrMdx,
+                  `<${jsxNode.tagName.getText(source)} ${preserveSource(spreadAttr.getText(source))}>`,
+                );
               } else if (isHtml && matchesEmbeddedDoc(lower)) {
                 const matchedTag = lowerTags.find((t) => isEmbeddedDocAttrForTag(t, lower)) ?? 'iframe';
-                const val = staticStringExpr(prop.initializer);
-                if (val !== null) {
-                  inspectEmbeddedDocUrl(val, jsxNode, `spread-${matchedTag}`, 0, `<${jsxNode.tagName.getText(source)} ${preserveSource(spreadAttr.getText(source))}>`);
-                } else {
+                if (!inspectEmbeddedDocExpr(
+                  prop.initializer,
+                  jsxNode,
+                  `spread-${matchedTag}`,
+                  `<${jsxNode.tagName.getText(source)} ${preserveSource(spreadAttr.getText(source))}>`,
+                )) {
                   ok = false;
                 }
               } else if (isHtml && isJsUrlAttrName(lower)) {
-                const val = staticStringExpr(prop.initializer);
-                if (val !== null) {
-                  if (JS_URL_SCHEME.test(val)) {
-                    const jsBody = val.replace(JS_URL_SCHEME, '');
-                    if (jsBody.trim()) {
-                      inlineScriptCount += 1;
-                      const jsSource = ts.createSourceFile(
-                        `${path}#spread-jsurl-${inlineScriptCount}.js`,
-                        jsBody,
-                        ts.ScriptTarget.Latest,
-                        true,
-                        ts.ScriptKind.JS,
-                      );
-                      scanSource(jsSource, false, true);
-                    }
-                  }
-                } else {
-                  const head = staticStringHead(prop.initializer);
-                  if (head !== null) {
-                    if (JS_URL_SCHEME.test(head)) {
-                      addOpaque('dynamic-inline-script', jsxNode, `<${jsxNode.tagName.getText(source)} ${preserveSource(spreadAttr.getText(source))}>`);
-                    } else if (!/^\s*(?:\/|https?:\/\/|#)/iu.test(head)) {
-                      ok = false;
-                    }
-                  } else {
-                    ok = false;
-                  }
+                if (!inspectJsUrlExpr(
+                  prop.initializer,
+                  jsxNode,
+                  'spread-jsurl',
+                  `<${jsxNode.tagName.getText(source)} ${preserveSource(spreadAttr.getText(source))}>`,
+                  { requireSafePrefix: true },
+                )) {
+                  ok = false;
                 }
               }
             }
@@ -2941,9 +3138,9 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                   const lower = key.toLowerCase();
                   const matchedTag = embeddedDocs.find((t) => isEmbeddedDocAttrForTag(t, lower));
                   if (matchedTag) {
-                    const val = staticStringExpr(prop.initializer);
-                    if (val !== null) inspectEmbeddedDocUrl(val, callNode, `vdom-${matchedTag}`);
-                    else addOpaque('raw-html', callNode);
+                    if (!inspectEmbeddedDocExpr(prop.initializer, callNode, `vdom-${matchedTag}`)) {
+                      addOpaque('raw-html', callNode);
+                    }
                   }
                 }
               } else {
@@ -2966,39 +3163,9 @@ export async function scanModule({ path, text }, scanOpts = {}) {
               } else {
                 const lowerKey = key.toLowerCase();
                 if (/^on[a-z]+$/u.test(lowerKey)) {
-                  const val = staticStringExpr(prop.initializer);
-                  if (val !== null && val.trim()) {
-                    inlineScriptCount += 1;
-                    const handlerSource = ts.createSourceFile(
-                      `${path}#vdom-event-${inlineScriptCount}.js`,
-                      val,
-                      ts.ScriptTarget.Latest,
-                      true,
-                      ts.ScriptKind.JS,
-                    );
-                    scanSource(handlerSource, false, true);
-                  }
+                  inspectEventHandlerExpr(prop.initializer, callNode, 'vdom-event', false);
                 } else if (isJsUrlAttrName(lowerKey)) {
-                  const val = staticStringExpr(prop.initializer);
-                  if (val !== null && JS_URL_SCHEME.test(val)) {
-                    const jsBody = val.replace(JS_URL_SCHEME, '');
-                    if (jsBody.trim()) {
-                      inlineScriptCount += 1;
-                      const jsSource = ts.createSourceFile(
-                        `${path}#vdom-jsurl-${inlineScriptCount}.js`,
-                        jsBody,
-                        ts.ScriptTarget.Latest,
-                        true,
-                        ts.ScriptKind.JS,
-                      );
-                      scanSource(jsSource, false, true);
-                    }
-                  } else {
-                    const head = staticStringHead(prop.initializer);
-                    if (head !== null && JS_URL_SCHEME.test(head)) {
-                      addOpaque('dynamic-inline-script', callNode);
-                    }
-                  }
+                  inspectJsUrlExpr(prop.initializer, callNode, 'vdom-jsurl');
                 }
               }
             }
@@ -3766,69 +3933,34 @@ export async function scanModule({ path, text }, scanOpts = {}) {
               const lowerAttrName = attrName.toLowerCase();
               const matchedEmbeddedTag = lowerTags.find((t) => isEmbeddedDocAttrForTag(t, lowerAttrName));
               if ((path.endsWith('.astro') || path.endsWith('.mdx')) && /^on[a-z]+$/u.test(lowerAttrName)) {
-                let handlerCode = null;
+                const attrExprText = `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`;
                 if (ts.isStringLiteral(attr.initializer)) {
-                  handlerCode = decodeHTML(attr.initializer.text);
+                  scanInlineJsSnippet(decodeHTML(attr.initializer.text), 'event');
                 } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
-                  const staticHandler = staticStringExpr(attr.initializer.expression);
-                  if (staticHandler !== null) handlerCode = staticHandler;
-                  else addOpaque('dynamic-inline-script', node, `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`);
+                  inspectEventHandlerExpr(attr.initializer.expression, node, 'event', true, attrExprText);
                 } else {
-                  addOpaque('dynamic-inline-script', node, `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`);
-                }
-                if (handlerCode && handlerCode.trim()) {
-                  inlineScriptCount += 1;
-                  const handlerSource = ts.createSourceFile(
-                    `${path}#event-${inlineScriptCount}.js`,
-                    handlerCode,
-                    ts.ScriptTarget.Latest,
-                    true,
-                    ts.ScriptKind.JS,
-                  );
-                  scanSource(handlerSource, false, true);
+                  addOpaque('dynamic-inline-script', node, attrExprText);
                 }
               } else if (matchedEmbeddedTag) {
-                let urlText = null;
+                const attrExprText = `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`;
                 if (ts.isStringLiteral(attr.initializer)) {
-                  urlText = decodeHTML(attr.initializer.text);
+                  inspectEmbeddedDocUrl(decodeHTML(attr.initializer.text), node, matchedEmbeddedTag, 0, attrExprText);
                 } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
-                  const staticUrl = staticStringExpr(attr.initializer.expression);
-                  if (staticUrl !== null) urlText = staticUrl;
-                  else addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`);
+                  if (!inspectEmbeddedDocExpr(attr.initializer.expression, node, matchedEmbeddedTag, attrExprText)) {
+                    addOpaque('raw-html', node, attrExprText);
+                  }
                 } else {
-                  addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`);
-                }
-                if (urlText !== null) {
-                  inspectEmbeddedDocUrl(urlText, node, matchedEmbeddedTag, 0, `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`);
+                  addOpaque('raw-html', node, attrExprText);
                 }
               } else if (isJsUrlAttrName(lowerAttrName)) {
-                let urlText = null;
+                const attrExprText = `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`;
                 if (ts.isStringLiteral(attr.initializer)) {
-                  urlText = decodeHTML(attr.initializer.text);
+                  const urlText = decodeHTML(attr.initializer.text);
+                  if (JS_URL_SCHEME.test(urlText)) {
+                    scanInlineJsSnippet(urlText.replace(JS_URL_SCHEME, ''), 'jsurl');
+                  }
                 } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
-                  const staticUrl = staticStringExpr(attr.initializer.expression);
-                  if (staticUrl !== null) {
-                    urlText = staticUrl;
-                  } else {
-                    const head = staticStringHead(attr.initializer.expression);
-                    if (head !== null && JS_URL_SCHEME.test(head)) {
-                      addOpaque('dynamic-inline-script', node, `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`);
-                    }
-                  }
-                }
-                if (urlText && JS_URL_SCHEME.test(urlText)) {
-                  const jsBody = urlText.replace(JS_URL_SCHEME, '');
-                  if (jsBody.trim()) {
-                    inlineScriptCount += 1;
-                    const jsSource = ts.createSourceFile(
-                      `${path}#jsurl-${inlineScriptCount}.js`,
-                      jsBody,
-                      ts.ScriptTarget.Latest,
-                      true,
-                      ts.ScriptKind.JS,
-                    );
-                    scanSource(jsSource, false, true);
-                  }
+                  inspectJsUrlExpr(attr.initializer.expression, node, 'jsurl', attrExprText);
                 }
               }
             }

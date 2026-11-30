@@ -1867,9 +1867,25 @@ describe('the engine coherence ledger', () => {
     expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import 'astronomy-engine?url=0';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import workerUrl from 'astronomy-engine?worker&url';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import workerUrl from 'astronomy-engine?sharedworker&url';" })).toBe(true);
-    expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import raw from 'astronomy-engine?raw';" })).toBe(false);
-    expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import raw from 'astronomy-engine?v=1&raw';" })).toBe(false);
-    expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import url from 'astronomy-engine?url';" })).toBe(false);
+    // Only unambiguously Vite-only modules (.astro, .mdx, src/pages/) treat ?raw/?url
+    // as asset-only; esbuild panels (.tsx/.jsx) and dual-env src/ modules flag them.
+    expect(await importsAstronomyEngine({ path: 'src/pages/run.ts', text: "import raw from 'astronomy-engine?raw';" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'src/pages/run.ts', text: "import raw from 'astronomy-engine?v=1&raw';" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'src/pages/run.astro', text: "---\nimport url from 'astronomy-engine?url';\n---\n<div>{url}</div>" })).toBe(false);
+    expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import raw from 'astronomy-engine?raw';" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/run.ts', text: "import url from 'astronomy-engine?url';" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/ai-tools/horoscope/app.tsx', text: "import url from 'astronomy-engine?url';\nexport const C = () => <div>{url}</div>;" })).toBe(true);
+    expect(await importsAstronomyEngine({ path: 'src/ai-tools/horoscope/app.tsx', text: "import raw from 'astronomy-engine?raw';\nexport const C = () => <div>{raw}</div>;" })).toBe(true);
+    const panelUrlQueryScan = await scanModule({
+      path: 'src/ai-tools/horoscope/app.tsx',
+      text: "import url from 'astronomy-engine?url';\nexport const C = () => <div>{url}</div>;",
+    });
+    expect(panelUrlQueryScan.opaqueLoads.map((o) => o.kind)).toContain('ambiguous-asset-query');
+    const panelCssRawScan = await scanModule({
+      path: 'src/islands/panel.tsx',
+      text: "import css from './panel.css?raw';\nexport const C = () => <style>{css}</style>;",
+    });
+    expect(panelCssRawScan.opaqueLoads).toEqual([]);
     expect(await importsAstronomyEngine({ path: 'scripts/run.mjs', text: "import 'astronomy-engine?raw';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'scripts/run.mjs', text: "import 'astronomy-engine?url';" })).toBe(true);
     expect(await importsAstronomyEngine({ path: 'api/run.ts', text: "import 'astronomy-engine?raw';" })).toBe(true);
@@ -2127,6 +2143,40 @@ describe('the engine coherence ledger', () => {
       path: 'src/islands/anchor-prop-jsurl-ae.ts',
       text: "export function wire(a: HTMLAnchorElement) { a.href = 'javascript:import(\"astronomy-engine\")'; }",
     })).toBe(true);
+    // Conditional and logical branches in URL attributes, spreads, VDOM, and DOM sinks
+    // must be inspected individually so executable branches cannot hide behind a safe branch.
+    for (const [samplePath, text] of [
+      ['src/pages/cond-js-href.astro', "---\nconst ok = true;\n---\n<a href={ok ? '/safe' : \"javascript:import('astronomy-engine')\"}>Go</a>"],
+      ['src/pages/nullish-js-href.astro', "---\nconst u: string | undefined = undefined;\n---\n<a href={u ?? \"javascript:import('astronomy-engine')\"}>Go</a>"],
+      ['src/pages/and-js-href.astro', "---\nconst ok = true;\n---\n<a href={ok && \"javascript:import('astronomy-engine')\"}>Go</a>"],
+      ['src/pages/cond-prefix-js-href.astro', "---\nconst ok = true;\n---\n<a href={(ok ? 'javascript:' : '/safe/') + \"import('astronomy-engine')\"}>Go</a>"],
+      ['src/pages/tpl-cond-js-href.astro', "---\nconst ok = true;\n---\n<a href={`${ok ? 'javascript:' : '/safe/'}import('astronomy-engine')`}>Go</a>"],
+      ['src/islands/cond-js-href.tsx', "export const C = ({ ok }: { ok: boolean }) => <a href={ok ? '/safe' : \"javascript:import('astronomy-engine')\"}>Go</a>;"],
+      ['src/pages/cond-spread-js-href.astro', "---\nconst ok = true;\n---\n<a {...{ href: ok ? '/safe' : \"javascript:import('astronomy-engine')\" }}>Go</a>"],
+      ['src/islands/cond-vdom-js-href.ts', "import { h } from 'preact'; export const C = (ok: boolean) => h('a', { href: ok ? '/safe' : \"javascript:import('astronomy-engine')\" });"],
+      ['src/islands/cond-dom-js-href.ts', "export function wire(a: HTMLAnchorElement, ok: boolean) { a.href = ok ? '/safe' : 'javascript:import(\"astronomy-engine\")'; }"],
+      ['src/pages/cond-iframe-data.astro', "---\nconst ok = true;\n---\n<iframe src={ok ? 'about:blank' : \"data:text/html,<script>import('astronomy-engine')</script>\"}></iframe>"],
+      ['src/pages/cond-onclick.astro', "---\nconst ok = true;\n---\n<button onclick={ok ? 'void(0)' : \"import('astronomy-engine')\"}>Go</button>"],
+    ]) {
+      expect(await importsAstronomyEngine({ path: samplePath, text }), samplePath).toBe(true);
+    }
+    for (const [samplePath, text] of [
+      ['src/pages/cond-dyn-js-href.astro', "---\nconst ok = true;\nconst code = getCode();\n---\n<a href={ok ? '/safe' : 'javascript:' + code}>Go</a>"],
+      ['src/pages/cond-tpl-dyn-js-href.astro', "---\nconst ok = true;\nconst code = getCode();\n---\n<a href={`${ok ? 'javascript:' : '/safe/'}${code}`}>Go</a>"],
+      ['src/islands/cond-dom-dyn-js-href.ts', "export function wire(a: HTMLAnchorElement, ok: boolean, code: string) { a.href = ok ? '/safe' : 'javascript:' + code; }"],
+    ]) {
+      const scan = await scanModule({ path: samplePath, text });
+      expect(scan.opaqueLoads.map((o) => o.kind), samplePath).toContain('dynamic-inline-script');
+    }
+    for (const [samplePath, text] of [
+      ['src/pages/cond-safe-href.astro', "---\nconst ok = true;\n---\n<a href={ok ? '/a' : '/b'}>Go</a>"],
+      ['src/pages/cond-safe-dyn-href.astro', "---\nconst ok = true;\nconst target = '/b';\n---\n<a href={ok ? target : '/a'}>Go</a>"],
+      ['src/pages/cond-safe-spread-href.astro', "---\nconst ok = true;\n---\n<a {...{ href: ok ? '/a' : '/b' }}>Go</a>"],
+    ]) {
+      const scan = await scanModule({ path: samplePath, text });
+      expect(scan.opaqueLoads, samplePath).toEqual([]);
+      expect(await importsAstronomyEngine(scan.references), samplePath).toBe(false);
+    }
     const iframeDataB64 = Buffer.from("<script type=module>import('/example.js')</script>").toString('base64');
     const iframeRespScan = await scanModule({
       path: 'src/pages/response-iframe-data.ts',
@@ -2439,9 +2489,11 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/engine/valued-url-lite.ts', text: "import { sunLongitude } from './lite.ts?url=0'; export { sunLongitude };" },
       { path: 'src/lib/engine/worker-url-lite.ts', text: "import workerUrl from './lite.ts?worker&url'; export { workerUrl };" },
       { path: 'src/lib/engine/new-worker-lite.ts', text: "export const w = new Worker(new URL('./lite.ts', import.meta.url), { type: 'module' });" },
+      { path: 'src/pages/raw-lite.astro', text: "---\nimport raw from '../lib/engine/lite.ts?raw';\n---\n<pre>{raw}</pre>" },
+      { path: 'src/pages/raw-param-lite.ts', text: "import raw from '../lib/engine/lite.ts?raw&v=1'; export { raw };" },
       { path: 'src/lib/engine/raw-lite.ts', text: "import raw from './lite.ts?raw'; export { raw };" },
       { path: 'src/lib/engine/raw-lite-mjs.mjs', text: "import raw from './lite.ts?raw'; export { raw };" },
-      { path: 'src/lib/engine/raw-param-lite.ts', text: "import raw from './lite.ts?raw&v=1'; export { raw };" },
+      { path: 'src/ai-tools/horoscope/raw-lite.tsx', text: "import raw from '../../lib/engine/lite.ts?url'; export const C = () => <div>{raw}</div>;" },
       { path: 'scripts/node-raw-lite.mjs', text: "import { sunLongitude } from '../src/lib/engine/lite.ts?raw'; export { sunLongitude };" },
       { path: 'src/lib/engine/cjs-raw-lite.cjs', text: "const { sunLongitude } = require('./lite.ts?raw'); module.exports = { sunLongitude };" },
       { path: 'src/lib/engine/mixed.ts', text: "import 'astronomy-engine'; import { sunLongitude } from './lite'; export { sunLongitude };" },
@@ -2459,6 +2511,9 @@ describe('the engine coherence ledger', () => {
       ['src/lib/engine/valued-url-lite.ts', ['lite-ephemeris']],
       ['src/lib/engine/worker-url-lite.ts', ['lite-ephemeris']],
       ['src/lib/engine/new-worker-lite.ts', ['lite-ephemeris']],
+      ['src/lib/engine/raw-lite.ts', ['lite-ephemeris']],
+      ['src/lib/engine/raw-lite-mjs.mjs', ['lite-ephemeris']],
+      ['src/ai-tools/horoscope/raw-lite.tsx', ['lite-ephemeris']],
       ['scripts/node-raw-lite.mjs', ['lite-ephemeris']],
       ['src/lib/engine/cjs-raw-lite.cjs', ['lite-ephemeris']],
       ['src/lib/engine/mixed.ts', ['astronomy-engine', 'lite-ephemeris']],
