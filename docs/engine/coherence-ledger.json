@@ -51,6 +51,15 @@
       ]
     },
     {
+      "path": "scripts/build-retrograde-loop.mjs",
+      "kind": "astronomy-engine",
+      "reason": "Mars's ecliptic latitude for the loop plate on the retrogrades hub, from astronomy-engine's Ecliptic(GeoVector(body, date, true)): @zodiacs/engine computes no latitude. The longitudes are the engine's bodyLongitude on its DE440 pack.",
+      "tolerance": "Latitude is drawn, never printed. The generator refuses to write unless the sampled path turns exactly at sky.json's two stations, on the UTC days NASA's table gives; the test also holds that the path crosses itself once and is farthest north while retrograde.",
+      "verifiedBy": [
+        "src/lib/retrograde-loop.test.ts"
+      ]
+    },
+    {
       "path": "scripts/build-thesis-figures.mjs",
       "kind": "astronomy-engine",
       "reason": "Bins the thesis's daily Wikipedia attention, 2016 to 2025, by the Sun's sign at noon UTC, from the sign entries astronomy-engine solves.",
@@ -570,6 +579,7 @@
         "scripts/accuracy-receipt.mjs",
         "scripts/build-birthdays.mjs",
         "scripts/build-ingresses.mjs",
+        "scripts/build-retrograde-loop.mjs",
         "scripts/build-sky-benchmark.mjs",
         "scripts/build-sun-ingresses.mjs",
         "scripts/build-transits.mjs",
@@ -666,6 +676,7 @@
         "scripts/build-aura-moon-ingresses.mjs",
         "scripts/build-birthdays.mjs",
         "scripts/build-ingresses.mjs",
+        "scripts/build-retrograde-loop.mjs",
         "scripts/build-sky-benchmark.mjs",
         "scripts/build-sky.mjs",
         "scripts/build-sun-ingresses.mjs",
