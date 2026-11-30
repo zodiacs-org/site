@@ -204,7 +204,7 @@ export default function VedicSigns() {
           </div>
           <button class="btn btn--primary calc__submit" type="submit" disabled={!ready || busy}><span>{busy ? 'Working out…' : 'Find my Vedic signs'}</span><span class="orb" aria-hidden="true">↗</span></button>
           <p class="calc__privacy"><strong>Private by default.</strong> Your signs are worked out on this device; nothing is uploaded or stored.</p>
-          <p class="calc__guide">Need a hand? <a href="/ask/" data-assistant-open>Ask Guide</a></p>
+          <p class="calc__guide">Need a hand? <a href="/ask/#guide" target="_blank" rel="noopener noreferrer">Ask Guide</a></p>
           {error && <p class="calc__error" role="alert">{error}</p>}
           <CalculationReload error={error} locale="en" />
         </div>

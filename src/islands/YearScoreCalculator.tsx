@@ -78,6 +78,8 @@ function monthTone(score: number): Tone {
   return key === 'open' || key === 'supportive' ? 'support' : key === 'balanced' ? 'mixed' : 'pressure';
 }
 const TONE_WORD: Record<Tone, string> = { support: 'Supportive', mixed: 'Balanced', pressure: 'Under pressure' };
+/** Each tone's scores, printed in the chart legend so the months read without colour. Month scores carry one decimal. */
+const TONE_RANGE: Record<Tone, string> = { support: '6.5+', mixed: '3.5 to 6.4', pressure: 'under 3.5' };
 
 const TIME_HELP = 'A birth time is read on the birthplace’s clock, so it needs the place too.';
 const TIME_NEEDS_PLACE = 'Add the birthplace to use the birth time, or clear the time.';
@@ -232,7 +234,7 @@ export default function YearScoreCalculator() {
             <span class="orb" aria-hidden="true">↗</span>
           </button>
           <p class="calc__privacy">Calculated on your device. Your birth details are not sent or saved.</p>
-          <p class="calc__guide">Need a hand? <a href="/ask/" data-assistant-open>Ask Guide</a></p>
+          <p class="calc__guide">Need a hand? <a href="/ask/#guide" target="_blank" rel="noopener noreferrer">Ask Guide</a></p>
           {error && <p class="calc__error" role="alert" lang={birthDateRefusalLang(error)}>{error}</p>}
         </div>
       </form>
@@ -265,7 +267,7 @@ export default function YearScoreCalculator() {
               {result.reading.months.map((month, index) => {
                 const tone = monthTone(month.score);
                 return (
-                  <li key={month.month} class="ys__month" data-tone={tone} title={`${month.name}: ${month.score.toFixed(1)}`}>
+                  <li key={month.month} class="ys__month" data-tone={tone} title={`${month.name}: ${month.score.toFixed(1)}, ${TONE_WORD[tone].toLowerCase()}`}>
                     {/* A full 10 is printed without its decimal, so the widest value still fits a phone's narrow column. */}
                     <span class="ys__value" aria-hidden="true">{month.score >= 9.95 ? '10' : month.score.toFixed(1)}</span>
                     <span class="ys__bar" style={`--s:${month.score}`} aria-hidden="true" />
@@ -277,7 +279,7 @@ export default function YearScoreCalculator() {
               })}
             </ol>
             <p class="ys__legend">
-              {(['support', 'mixed', 'pressure'] as const).map((tone) => <span key={tone} data-tone={tone}><span class="ys__dot" aria-hidden="true" />{TONE_WORD[tone]}</span>)}
+              {(['support', 'mixed', 'pressure'] as const).map((tone) => <span key={tone} data-tone={tone}><span class="ys__dot" aria-hidden="true" />{`${TONE_WORD[tone]} (${TONE_RANGE[tone]})`}</span>)}
             </p>
           </div>
 

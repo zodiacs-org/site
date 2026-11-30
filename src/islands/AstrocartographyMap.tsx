@@ -252,7 +252,7 @@ export default function AstrocartographyMap() {
           </div>
           <button class="btn btn--primary calc__submit" type="submit" disabled={!dateOpen || !time || !city || busy}><span>{busy ? 'Drawing…' : 'Draw my map'}</span><span class="orb" aria-hidden="true">↗</span></button>
           <p class="calc__privacy"><strong>Private by default.</strong> The map is calculated on this device; nothing is uploaded.</p>
-          <p class="calc__guide">Need a hand? <a href="/ask/" data-assistant-open>Ask Guide</a></p>
+          <p class="calc__guide">Need a hand? <a href="/ask/#guide" target="_blank" rel="noopener noreferrer">Ask Guide</a></p>
           {error && <p class="calc__error" role="alert" lang={birthDateRefusalLang(error)}>{error}</p>}
           <CalculationReload error={error} locale="en" />
         </div>

@@ -295,7 +295,7 @@ export default function RetrogradeForYou() {
             <span class="orb" aria-hidden="true">↗</span>
           </button>
           <p class="calc__privacy"><strong>Private by default.</strong> Everything is worked out on this device. Nothing you enter is uploaded, stored or put in a link.</p>
-          <p class="calc__guide">Need a hand? <a href="/ask/" data-assistant-open>Ask Guide</a></p>
+          <p class="calc__guide">Need a hand? <a href="/ask/#guide" target="_blank" rel="noopener noreferrer">Ask Guide</a></p>
           {error && <p class="calc__error" role="alert" tabIndex={-1} ref={errorRef}>{error}</p>}
           <CalculationReload error={error} locale="en" />
         </div>

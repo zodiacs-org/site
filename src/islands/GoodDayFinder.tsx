@@ -308,7 +308,7 @@ export default function GoodDayFinder({ outcomes = false }: { outcomes?: boolean
             <span class="orb" aria-hidden="true">↗</span>
           </button>
           <p class="calc__privacy">Worked out on your device. Nothing you enter is stored. Days and times are in the time zone you choose.</p>
-          <p class="calc__guide">Need a hand? <a href="/ask/" data-assistant-open>Ask Guide</a></p>
+          <p class="calc__guide">Need a hand? <a href="/ask/#guide" target="_blank" rel="noopener noreferrer">Ask Guide</a></p>
         </div>
       </form>
 
