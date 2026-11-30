@@ -1363,6 +1363,10 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       url.lastmod = laterDate(url.lastmod, '2026-11-12');
     }
   }
+  // Occasions FAQ copy updated for the link privacy rule (no names, place names or birthday links) (2026-11-29).
+  for (const url of urls) {
+    if (url.loc === '/occasions/') url.lastmod = laterDate(url.lastmod, '2026-11-29');
+  }
   // The Almanac lists its first "Your sky this week" article.
   for (const url of urls) {
     if (url.loc === '/almanac/') url.lastmod = laterDate(url.lastmod, '2026-11-18');
