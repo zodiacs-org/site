@@ -1492,14 +1492,15 @@ const sitemapPolicy = {
   // +1 for /retrogrades/for-you/, the English-only retrogrades-in-your-chart page, once PUBLIC_RETROGRADES_FOR_YOU_ENABLED is on.
   // +1 for /your-day/, the English-only personal day page, once PUBLIC_YOUR_DAY_ENABLED is on.
   // +1 for /tarot/, the tarot draw, once PUBLIC_TAROT_ENABLED is on.
-  // 1540 is the historical coordinated base; 8 hidden child pages left the sitemap on 2026-11-12
+  // 1541 is the coordinated base (1540 before the small bodies article); 8 hidden child pages left the sitemap on 2026-11-12
   // (baby zodiac in six languages, /occasions/baby-shower/, /almanac/reading-a-childs-chart/),
   // the three per-assistant /apps/ pages joined on 2026-11-16, and /apps/claude-code/ on 2026-11-17.
   // +1 for /studies/fortune-500-ceo-signs/, the CEO Sun sign data story, linked from /people/.
   // +1 for /almanac/sky-this-week-2026-11-23/, the first "Your sky this week" article.
+  // +1 for /almanac/small-bodies-2026-12/, the first monthly small bodies article (Chiron, Lilith and four asteroids).
   // +1 for /support/, the support page, linked from /about/.
   // +1 for /app/privacy/, the iPhone app policy linked from /support/.
-  total: 1540 + (dailyPublishedDays.length + (dailyPublishedDays.length ? 1 : 0)) * 6 + Number(registryAuraIndexed) + Number(raceIndexed) + Number(trophyHallIndexed)
+  total: 1541 + (dailyPublishedDays.length + (dailyPublishedDays.length ? 1 : 0)) * 6 + Number(registryAuraIndexed) + Number(raceIndexed) + Number(trophyHallIndexed)
     + Number(yearScoreIndexed) + Number(birthdayReportIndexed) + Number(vedicSignsIndexed) + Number(retrogradesForYouIndexed) + Number(astrocartographyIndexed) + Number(yourDayIndexed) + Number(goodDaysIndexed) + Number(tarotIndexed)
     + listedEventPaths.size + indexablePeoplePaths.size
     // +3 natal aspect pair pages once their publication record is released.

@@ -197,6 +197,22 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   site-check drift gate runs it. Rerun it whenever sky.json is rebuilt)
 - `src/data/eclipses.json` ← `node scripts/build-eclipses.mjs` (refresh
   yearly with sky.json)
+- `src/data/almanac-small-bodies-YYYY-MM.json` ← `node
+  scripts/build-almanac-small-bodies.mjs --month YYYY-MM` (one month of
+  Chiron, Ceres, Pallas, Juno and Vesta from the engine's 3.0.0 minor-bodies
+  tables, and Mean and True Black Moon Lilith from its calc entry, on the
+  DE440 pack: each point's place on the first of the month and of the next,
+  its stations and sign changes to the minute, its next event, and both
+  Liliths at 00:00 UTC each day. The Almanac's monthly small bodies article
+  prints its table and its Lilith plate from it through
+  `src/almanac/small-bodies.ts` (`src/almanac/SmallBodiesTable.astro`,
+  `LilithMonthPlate.astro`; the folder sits outside `src/components` and
+  `src/lib` because no Phase 1 template imports it, so the Phase 1
+  screenshot receipt does not move when a month is added).
+  No timestamp, so `--check` rebuilds every committed month and catches
+  drift; `scripts/build-almanac-small-bodies.test.mjs` runs it and holds the
+  article's dated times to the file. A new month: run it, then write
+  `src/content/almanac/small-bodies-YYYY-MM.mdx`)
 - `src/data/birthdays.json` ← `node scripts/build-birthdays.mjs` (the
   `now` receipt year — refresh yearly with sky.json). The same run writes
   `src/data/birthdays-precise.json`, the noon-UTC degrees to four decimals

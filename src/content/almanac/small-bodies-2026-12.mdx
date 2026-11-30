@@ -1,0 +1,87 @@
+---
+title: "Chiron, Lilith and four asteroids: December 2026"
+description: "Two Liliths in two different signs, three small bodies in Aries and Pallas turning direct, with degrees, UTC times and plain-word readings."
+published: 2026-11-28
+updated: 2026-11-28
+sources:
+  - label: "zodiacs.org open-source engine, version 3.0.0"
+    href: "https://github.com/zodiacs-org/engine"
+  - label: "NASA JPL Horizons"
+    href: "https://ssd.jpl.nasa.gov/horizons/"
+---
+
+import Faq from '../../components/Faq.astro';
+import LilithMonthPlate from '../../almanac/LilithMonthPlate.astro';
+import SmallBodiesTable from '../../almanac/SmallBodiesTable.astro';
+import { READING_CONFIDENCE_FAQ, READING_CONFIDENCE_NOTE } from '../../lib/reading-confidence-note';
+import december from '../../data/almanac-small-bodies-2026-12.json';
+
+Restart one plan you shelved this autumn, and give an old sore subject until January before you push on it.
+
+That is the short reading of December's smaller sky: the points most horoscopes skip. This is the first of a monthly series on them. The first half is for everyone. The second half is a reference table for astrologers.
+
+## The month at a glance
+
+Times are in UTC.
+
+- **Tuesday 1 December, 04:35:** Pallas stops moving backward and turns direct at 3°17′ Aries.
+- **Monday 7 December, 00:57:** True Lilith enters Capricorn.
+- **Wednesday 16 December, 17:08:** True Lilith reaches 22°00′ Capricorn and turns back.
+- **Sunday 27 December, 09:47:** True Lilith backs into Sagittarius.
+- **All month:** Chiron, Pallas and Vesta share Aries. Ceres moves backward through Cancer. Juno moves forward through Aquarius.
+
+## Two Liliths, two signs
+
+Black Moon Lilith is not a planet or a rock. It is a point: the far end of the Moon's orbit, where the Moon is farthest from Earth. Astrologers read it as the part of you that will not be told what to do.
+
+There are two ways to work out where that point is, and this month they disagree by almost a whole sign.
+
+<LilithMonthPlate month={december} />
+
+**Mean Lilith** is the smoothed version. It moves a little over 3 degrees a month, always forward, and spends all of December in Capricorn.
+
+**True Lilith** is where the far point is at each moment. The Sun's pull makes the Moon's orbit wobble, so this point swings back and forth around the mean one. On 1 December it is at 11°49′ Sagittarius, almost 27 degrees behind Mean Lilith. It catches up on 9 December, runs ahead as far as 22° Capricorn on the 16th, falls back level on the 22nd, and ends the month in Sagittarius again.
+
+So if one app says Lilith is in Sagittarius and another says Capricorn, neither is broken. They are using different Liliths. Check the settings for the words "mean" or "true" (some call the true one "osculating").
+
+## What astrologers read in it
+
+Astrologers who use Mean Lilith read December as steady: independence that shows up through work, rules and long plans, which are Capricorn's subjects. Those who use True Lilith read a looser first week and last week, in Sagittarius, the sign of opinions and open roads, with the Capricorn mood in between.
+
+Pallas is the asteroid astrologers link with strategy and spotting patterns. When it turns direct, they read stalled plans as ready to move again. It does so in Aries, the sign of starting.
+
+Chiron is linked with an old sore spot and what it teaches. It is moving backward all month in the last degrees of Aries, where it has spent most of the past eight years. Astrologers read a retrograde as a time to review, not to force.
+
+Vesta, linked with focus and what you tend every day, is in Aries too. Three small bodies in one sign is read as a lot of quiet attention on beginnings.
+
+Ceres, linked with care and food, moves backward through Cancer, the sign of home. The usual reading is a second look at how you look after people, and how you let them look after you.
+
+Juno, linked with commitment, moves forward through Aquarius, the sign of friends and independence. Astrologers read that as promises that leave both people room.
+
+## Try it this month
+
+After Pallas turns direct on 1 December, pick one plan you put down in autumn and write its next three steps. Start the first one before True Lilith changes sign on the 7th.
+
+Hold off on the sore subject. Chiron turns direct on 6 January, and astrologers read the weeks after a turn as better for hard conversations than the weeks before.
+
+## For astrologers: the table
+
+Tropical zodiac, apparent geocentric places, 00:00 UTC on each date. R marks retrograde motion. True Lilith's turns are left out of the table because it turns every week or two.
+
+<SmallBodiesTable month={december} />
+
+Mean and True Lilith share a longitude twice this month: on 9 December at 16:55 and on 22 December at 06:06. At 00:00 UTC on 1 December they are 26.8 degrees apart, their widest daily gap of the month.
+
+Method: the five bodies come from the Zodiacs engine, version 3.0.0, whose tables are fitted to NASA JPL Horizons. Mean Lilith is the mean lunar apogee. True Lilith is the osculating lunar apogee, the far point of the orbit the Moon is on at that instant. The engine's event search does not cover these points, so the stations and sign changes here were found by scanning the engine's positions and narrowing each one to the minute. The engine and its tests are [open source](https://github.com/zodiacs-org/engine).
+
+## Come back in January
+
+Chiron turns direct on Wednesday 6 January at 11:01 UTC, at 26°15′ Aries, and Juno enters Pisces on Friday 15 January. After that Chiron has one last stretch of Aries before it enters Taurus on 14 April 2027, where it stays into the 2030s. January's table will have the dates.
+
+Reading confidence 40%
+
+<small>{READING_CONFIDENCE_NOTE}</small>
+
+Astrology is a way of reading the sky, not a prediction. For the Sun, the Moon and the planets this month, see the [Sky calendar](/sky-calendar/) and the [sky events](/events/) pages.
+
+<Faq items={[READING_CONFIDENCE_FAQ]} />

@@ -1,0 +1,171 @@
+---
+/**
+ * Both Black Moon Liliths through one month, for the Almanac's small bodies
+ * article: days across, zodiac longitude up. Mean Lilith is a steady grey
+ * line. True Lilith, new in @zodiacs/engine 3.0.0, swings round it and is
+ * coloured by the sign it is in, so a change of colour is a change of sign.
+ *
+ * A story plate in the /thesis/ manner, played by the shared entrance
+ * runtime (docs/MOTION.md), after PairAnglePlate: both lines are drawn
+ * through the month together, and each sign change's mark arrives as the
+ * true line reaches it. The order of arrival is the month's own order. The
+ * markup is the finished picture; the hidden states apply only while
+ * html[data-entrance="on"] and the plate's one mark (.lp-go, a 1px line
+ * across the middle of the chart) is still waiting. The dates, the legend
+ * and the caption never move. Opacity, transform and stroke-dashoffset only;
+ * the pass ends at about 2.1 s, inside the runtime's 2.6 s.
+ *
+ * Every number comes from the month's data file through
+ * src/almanac/small-bodies.ts. <Motion /> is included here because the
+ * Almanac's article page has no other marked element.
+ */
+import Motion from '../components/Motion.astro';
+import SignIcon from '../components/SignIcon.astro';
+import { lilithPlateAlt, lilithPlateGeometry, monthLabel, type SmallBodiesMonth } from './small-bodies';
+
+interface Props {
+  month: SmallBodiesMonth;
+}
+
+const { month } = Astro.props;
+const g = lilithPlateGeometry(month);
+const alt = lilithPlateAlt(month);
+const LINE_MS = 1500;   // both lines' trip through the month; the CSS below starts it at 150 ms
+const n = (value: number) => value.toFixed(1);
+const left = (value: number) => `${((value / g.W) * 100).toFixed(2)}%`;
+const top = (value: number) => `${((value / g.H) * 100).toFixed(2)}%`;
+const gradient = `lp-hue-${month.month}`;
+const floor = g.H - g.BOTTOM;
+// The true line's colour: each sign's hue over that sign's band, with a hard edge at the boundary.
+const stops = g.bands
+  .slice()
+  .sort((a, b) => a.top - b.top)
+  .flatMap((band) => [
+    { offset: (band.top - g.TOP) / (floor - g.TOP), hue: band.hue },
+    { offset: (band.bottom - g.TOP) / (floor - g.TOP), hue: band.hue },
+  ]);
+const signs = g.bands.map((band) => band.sign);
+---
+<Motion />
+<figure class="lilithplate">
+  <div class="lp-chart" role="img" aria-label={alt}>
+    <span class="lp-go" data-enter="draw" aria-hidden="true"></span>
+    <svg class="lp-svg" viewBox={`0 0 ${g.W} ${g.H}`} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="0" y1={n(g.TOP)} x2="0" y2={n(floor)}>
+          {stops.map((stop) => <stop offset={stop.offset.toFixed(4)} stop-color={stop.hue} />)}
+        </linearGradient>
+      </defs>
+      {g.ticks.map((tick) => <path class="lp-week" d={`M${n(tick.x)} ${n(g.TOP)}V${n(floor)}`} />)}
+      <path class="lp-floor" d={`M${n(g.LEFT)} ${n(floor)}H${n(g.W - g.RIGHT)}`} />
+      {g.boundaries.map((boundary) => <path class="lp-edge" d={`M${n(g.LEFT)} ${n(boundary.y)}H${n(g.W - g.RIGHT)}`} />)}
+      <path class="lp-line lp-mean" pathLength="1" d={g.meanPath} />
+      <path class="lp-line lp-true" pathLength="1" d={g.truePath} stroke={`url(#${gradient})`} />
+      {g.crossings.map((crossing) => (
+        <circle
+          class="lp-dot"
+          cx={n(crossing.x)}
+          cy={n(crossing.y)}
+          r="6"
+          fill={crossing.hue}
+          style={`--t:${Math.round(crossing.along * LINE_MS)}ms`}
+        />
+      ))}
+    </svg>
+    {g.bands.map((band) => (
+      <span class="lp-sign" style={`top:${top((band.top + band.bottom) / 2)}`} aria-hidden="true">
+        <SignIcon sign={band.sign} size={24} webpOnly />
+      </span>
+    ))}
+    {g.ticks.map((tick, index) => (
+      <span class:list={['lp-tick', index === 0 && 'is-first']} style={`left:${left(tick.x)}`} aria-hidden="true">{tick.label}</span>
+    ))}
+    {g.crossings.map((crossing) => (
+      <span
+        class:list={['lp-date', crossing.upward ? 'is-before' : 'is-after']}
+        style={`left:${left(crossing.x)};top:${top(crossing.y)}`}
+        aria-hidden="true"
+      >{crossing.label}</span>
+    ))}
+  </div>
+  <ul class="lp-legend">
+    <li><span class="lp-key lp-key--true" style={`--from:${g.bands[0].hue};--to:${g.bands[g.bands.length - 1].hue}`} aria-hidden="true"></span>True Lilith, coloured by its sign</li>
+    <li><span class="lp-key lp-key--mean" aria-hidden="true"></span>Mean Lilith</li>
+  </ul>
+  <figcaption>
+    Both Black Moon Liliths at 00:00 UTC on each day of {monthLabel(month.month)}, in the tropical zodiac. {signs.length > 1 ? 'The thin line across is where one sign ends and the next begins.' : ''}
+  </figcaption>
+</figure>
+
+<style is:global>
+  .lilithplate {
+    margin: 2em 0;
+    padding: clamp(16px, 3vw, 26px);
+    border: 1px solid var(--hair-1);
+    border-radius: 20px;
+    background: rgba(198, 204, 218, 0.02);
+  }
+  .lp-chart { position: relative; width: 100%; aspect-ratio: 640 / 400; }
+  .lp-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .lp-go { position: absolute; left: 0; top: 50%; width: 100%; height: 1px; pointer-events: none; }
+  .lp-week { fill: none; stroke: var(--hair-1); stroke-width: 1; }
+  .lp-floor { fill: none; stroke: var(--hair-2); stroke-width: 1; }
+  .lp-edge { fill: none; stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 2 5; opacity: 0.7; }
+  .lp-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .lp-mean { stroke: var(--ink-2); stroke-width: 2; }
+  .lp-true { stroke-width: 3.5; }
+  .lp-dot { stroke: var(--void-0); stroke-width: 2.5; }
+  .lp-sign { position: absolute; left: 0; width: 22px; transform: translateY(-50%); line-height: 0; }
+  .lilithplate .lp-sign .sign-icon, .lilithplate .lp-sign img { display: block; width: 100%; height: 100%; }
+  .lp-tick, .lp-date {
+    position: absolute;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .lp-tick { bottom: 0; color: var(--faint); transform: translateX(-50%); }
+  .lp-tick.is-first { transform: none; }
+  .lp-date { color: var(--text); }
+  /* The date sits on the side the line is not on: before the mark on the way up, after it on the way down. */
+  .lp-date.is-before { transform: translate(calc(-100% - 10px), calc(-100% - 8px)); }
+  .lp-date.is-after { transform: translate(10px, calc(-100% - 8px)); }
+  .lp-legend {
+    display: flex; flex-wrap: wrap; gap: 6px 22px;
+    margin: 14px 0 0; padding: 0; list-style: none;
+    font-size: 13px; line-height: 1.4; color: var(--text-2);
+  }
+  .prose .lp-legend { padding-inline-start: 0; margin: 14px 0 0; }
+  .lp-legend li { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+  .lp-key { display: inline-block; width: 26px; height: 3px; border-radius: 2px; }
+  .lp-key--true { background: linear-gradient(90deg, var(--from) 0 50%, var(--to) 50% 100%); }
+  .lp-key--mean { height: 2px; background: var(--ink-2); }
+  .prose .lilithplate figcaption {
+    margin-top: 10px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+  /* The story: one pass, then still */
+  @media screen and (prefers-reduced-motion: no-preference) {
+    /* Waiting: no line drawn, no mark, no sign yet. */
+    html[data-entrance='on'] .lp-go ~ .lp-svg .lp-line { stroke-dasharray: 1; }
+    html[data-entrance='on'] .lp-go ~ .lp-svg .lp-dot { transform-box: fill-box; transform-origin: center; }
+    html[data-entrance='on'] .lp-go:not(.is-in) ~ .lp-svg .lp-line { stroke-dashoffset: 1; }
+    html[data-entrance='on'] .lp-go:not(.is-in) ~ .lp-svg .lp-dot { opacity: 0; transform: scale(0.6); }
+    html[data-entrance='on'] .lp-go:not(.is-in) ~ .lp-sign { opacity: 0; transform: translateY(-50%) scale(0.6); }
+    /* Playing. The signs arrive first; both lines run through the month in
+       1500 ms from 150 ms; each sign change's mark arrives as the true line
+       reaches it, so the last one closes the pass by about 2.1 s. */
+    html[data-entrance='on'] .lp-go:not(.is-done) ~ .lp-sign { transition: opacity 440ms cubic-bezier(0.23, 1, 0.32, 1), transform 440ms cubic-bezier(0.23, 1, 0.32, 1); }
+    html[data-entrance='on'] .lp-go:not(.is-done) ~ .lp-svg .lp-line { transition: stroke-dashoffset 1500ms linear 150ms; }
+    html[data-entrance='on'] .lp-go:not(.is-done) ~ .lp-svg .lp-dot {
+      transition: opacity 440ms cubic-bezier(0.23, 1, 0.32, 1), transform 440ms cubic-bezier(0.23, 1, 0.32, 1);
+      transition-delay: calc(150ms + var(--t));
+    }
+  }
+</style>

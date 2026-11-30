@@ -1,0 +1,74 @@
+---
+/**
+ * The Almanac's small bodies table for one month: where each point starts
+ * and ends, what it does in the month, and what it does next. Every cell is
+ * printed from the month's data file through src/almanac/small-bodies.ts.
+ * Reference data: nothing here moves (docs/MOTION.md).
+ */
+import { formatLongitude } from '../lib/signs';
+import {
+  monthWords, nextWords, shortDate, smallBodyLabel, type SmallBodiesMonth,
+} from './small-bodies';
+
+interface Props {
+  month: SmallBodiesMonth;
+}
+
+const { month } = Astro.props;
+const place = (snapshot: { lon: number; retrograde: boolean }, isLilith: boolean) =>
+  `${formatLongitude(snapshot.lon)}${snapshot.retrograde && !isLilith ? ' R' : ''}`;
+---
+<div class="sbtable">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Point</th>
+        <th scope="col">{shortDate(month.from)}</th>
+        <th scope="col">{shortDate(month.to)}</th>
+        <th scope="col">This month</th>
+        <th scope="col">Next</th>
+      </tr>
+    </thead>
+    <tbody>
+      {month.bodies.map((row) => {
+        const isLilith = row.body.includes('Lilith');
+        return (
+          <tr>
+            <th scope="row">{smallBodyLabel(row.body)}</th>
+            <td class="sb-place" data-label={shortDate(month.from)}>{place(row.start, isLilith)}</td>
+            <td class="sb-place" data-label={shortDate(month.to)}>{place(row.end, isLilith)}</td>
+            <td data-label="This month">{monthWords(row)}</td>
+            <td data-label="Next">{nextWords(row)}</td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+</div>
+
+<style is:global>
+  .sbtable { margin: 1.4em 0; }
+  .prose .sbtable table { margin: 0; }
+  .prose .sbtable tbody th {
+    padding-block: 10px;
+    padding-inline: 0 14px;
+    border-bottom: 1px solid var(--hair-1);
+    color: var(--text);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    white-space: nowrap;
+    vertical-align: top;
+  }
+  .prose .sbtable td { vertical-align: top; }
+  .sbtable .sb-place { font-family: var(--font-mono); font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  /* On a phone each point is its own block, with the column names beside the values. */
+  @media (max-width: 640px) {
+    .sbtable table, .sbtable tbody, .sbtable tr, .sbtable tbody th, .sbtable td { display: block; }
+    .sbtable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .prose .sbtable tr { padding: 14px 0; border-bottom: 1px solid var(--hair-1); }
+    .prose .sbtable tbody tr:first-child { border-top: 1px solid var(--hair-2); }
+    .prose .sbtable tbody th { padding: 0 0 6px; border: 0; font-size: 1rem; }
+    .prose .sbtable td { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 0 10px; padding: 3px 0; border: 0; white-space: normal; }
+    .sbtable td::before { content: attr(data-label); font-family: var(--font-sans); font-size: 12px; line-height: 1.9; color: var(--faint); }
+  }
+</style>
