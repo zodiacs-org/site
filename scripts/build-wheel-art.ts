@@ -34,8 +34,10 @@
  *   (450, -75)); the page dims it to 60%.
  * - `public/assets/art/learn-cover-anatomy-{720,1200}.{avif,webp}`, the Learn
  *   hub's cover (owner-approved, 2026-11-29): the learn card's labelled wheel
- *   redrawn for the cover's 6:5 frame on a 2400 × 2000 canvas (2000 px at
- *   (950, 0)). It is the page's largest first-screen picture, so AVIF too.
+ *   redrawn for the cover's 6:5 frame on a 2400 × 2000 canvas, the wheel whole
+ *   (1640 px at (640, 180): 120 px clear on the right, and its top and bottom
+ *   inside the phone's 4:3 crop). It is the page's largest first-screen
+ *   picture, so AVIF too.
  *
  *   npx vite-node --script scripts/build-wheel-art.ts [--only <name part>]
  *
@@ -187,18 +189,18 @@ const PICTURES: readonly Picture[] = [
     canvas: { width: 2400, height: 2000 },
     widths: [720, 1200],
     formats: ['avif', 'webp'],
-    glow: { hue: SIGNS.find((sign) => sign.slug === 'libra')!.hue, cx: 1950, cy: 1000, r: 1100, opacity: 0.16 },
+    glow: { hue: SIGNS.find((sign) => sign.slug === 'libra')!.hue, cx: 1460, cy: 1000, r: 960, opacity: 0.16 },
     wheels: [
-      { slug: BIRTH_CHART, size: 2000, left: 950, top: 0 },
+      { slug: BIRTH_CHART, size: 1640, left: 640, top: 180 },
     ],
     callouts: {
-      left: 110,
+      left: 80,
       size: 128,
       items: [
         { word: 'signs', target: { kind: 'sign', name: 'Cancer' } },
         { word: 'planets', target: { kind: 'transit', body: 'Mars' } },
         { word: 'houses', target: { kind: 'house', number: '12' } },
-        { word: 'aspects', target: { kind: 'aspect', y: 1300, within: 0.29 } },
+        { word: 'aspects', target: { kind: 'aspect', y: 1246, within: 0.29 } },
       ],
     },
   },
