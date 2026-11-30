@@ -1947,6 +1947,32 @@ describe('the engine coherence ledger', () => {
     });
     expect(xhtmlNsScriptScan.references.map((r) => r.specifier)).toEqual(['/assets/example.js']);
     expect(xhtmlNsScriptScan.opaqueLoads).toEqual([{ kind: 'external-inline-script', expr: '<script src="/assets/example.js">' }]);
+    const astroSvgCdataScan = await scanModule({
+      path: 'src/pages/astro-svg-cdata.astro',
+      text: "<svg><script><![CDATA[ import('/example.js'); ]]></script></svg>",
+    });
+    expect(astroSvgCdataScan.references).toEqual([
+      { specifier: '/example.js', resolvedPackage: '/example.js', typeOnly: false, assetOnly: false, names: null },
+    ]);
+    expect(astroSvgCdataScan.opaqueLoads).toEqual([{ kind: 'unbundled-script-import', expr: "import('/example.js')" }]);
+    expect(await importsAstronomyEngine({
+      path: 'src/pages/astro-svg-cdata-ae.astro',
+      text: "<svg><script><![CDATA[ import('astronomy-engine'); ]]></script></svg>",
+    })).toBe(true);
+    const iframePropScan = await scanModule({
+      path: 'src/islands/iframe-prop-data.ts',
+      text: "export function mount(frame: HTMLIFrameElement) { frame.src = 'data:text/html,<script type=module>import(\"/example.js\")</script>'; }",
+    });
+    expect(iframePropScan.references.map((r) => r.specifier)).toEqual(['/example.js']);
+    expect(iframePropScan.opaqueLoads.map((o) => o.kind)).toEqual(['raw-html', 'unbundled-script-import']);
+    expect(await importsAstronomyEngine({
+      path: 'src/islands/iframe-prop-data-ae.ts',
+      text: "export function mount() { const frame = document.createElement('iframe'); frame.src = 'data:text/html,<script>import(\"astronomy-engine\")</script>'; return frame; }",
+    })).toBe(true);
+    expect(await importsAstronomyEngine({
+      path: 'src/islands/anchor-prop-jsurl-ae.ts',
+      text: "export function wire(a: HTMLAnchorElement) { a.href = 'javascript:import(\"astronomy-engine\")'; }",
+    })).toBe(true);
     const iframeDataB64 = Buffer.from("<script type=module>import('/example.js')</script>").toString('base64');
     const iframeRespScan = await scanModule({
       path: 'src/pages/response-iframe-data.ts',
@@ -2155,6 +2181,9 @@ describe('the engine coherence ledger', () => {
       { path: 'src/islands/tsx-alias-call.tsx', text: "const Tag = getTag(); export const C = () => <Tag src='/evil.js' />;" },
       { path: 'src/islands/tsx-alias-obj-map.tsx', text: "const tags = { S: 'script' }; export const C = () => <tags.S src='/evil.js' />;" },
       { path: 'src/islands/tsx-alias-safe-union.tsx', text: "interface P { as?: 'div' | 'section'; } export const C = ({ as = 'div' }: P) => { const Tag = as; return <Tag />; };" },
+      { path: 'src/islands/dom-iframe-create.ts', text: "export const mk = (u: string) => { const f = document.createElement('iframe'); f.src = u; return f; };" },
+      { path: 'src/islands/dom-iframe-prop-tpl.ts', text: 'export const set = (f: HTMLIFrameElement, s: string) => { f.src = `data:text/html,${s}`; };' },
+      { path: 'src/islands/dom-image-svg-safe.ts', text: 'export const draw = (svg: string) => { const img = new Image(); img.src = `data:image/svg+xml;charset=utf-8,${svg}`; return img; };' },
       { path: 'src/islands/preact-h-script-dyn-src.ts', text: "import { h } from 'preact'; export const C = (src: string) => h('script', { src });" },
       { path: 'src/islands/preact-create-el-script.ts', text: "import { createElement } from 'preact'; export const C = () => createElement('script', { src: '/evil.js' });" },
       { path: 'src/islands/preact-jsx-runtime-script.ts', text: "import { jsx } from 'preact/jsx-runtime'; export const C = () => jsx('script', { src: '/evil.js' });" },
@@ -2317,6 +2346,8 @@ describe('the engine coherence ledger', () => {
       'src/islands/tsx-alias-reassigned.tsx',
       'src/islands/tsx-alias-call.tsx',
       'src/islands/tsx-alias-obj-map.tsx',
+      'src/islands/dom-iframe-create.ts',
+      'src/islands/dom-iframe-prop-tpl.ts',
       'src/islands/preact-h-script-dyn-src.ts',
       'src/islands/preact-create-el-script.ts',
       'src/islands/preact-jsx-runtime-script.ts',
