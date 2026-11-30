@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BirthDateField, birthDateForChart, calendarInPlay, loadBirthCalendar, type CalendarChoice } from './BirthFields';
 import PlaceSearch from './PlaceSearch';
 import type { City } from '../lib/geo/search';
@@ -170,6 +170,8 @@ export default function AstrocartographyMap() {
   const [adding, setAdding] = useState<City | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [zoomed, setZoomed] = useState(false);
+  const frameRef = useRef<HTMLDivElement>(null);
   const revision = useRef(0);
   // The calendar control and its conversion load with the page, whatever date is entered, so no request tells a date
   // before 1924 from a later one. BirthDateField and birthDateForChart then reuse the module already loaded.
@@ -178,7 +180,7 @@ export default function AstrocartographyMap() {
   // map nor its place readings stay on screen for details the form now holds differently (or refuses).
   function invalidate() {
     ++revision.current;
-    setResult(null); setPlaces([]); setAdding(null); setMinor(false); setBusy(false); setError('');
+    setResult(null); setPlaces([]); setAdding(null); setMinor(false); setBusy(false); setError(''); setZoomed(false);
   }
   const edit = <T,>(set: (value: T) => void) => (value: T) => { invalidate(); set(value); };
   // The date is checked as it is entered: at once for a Gregorian date, after conversion for one written another way.
@@ -237,8 +239,29 @@ export default function AstrocartographyMap() {
 
   const clockNote = result ? clockChangeLimit(result.flags, result.jumpMinutes) : null;
   const toggle = (body: AcgBody) => { const next = new Set(shown); if (next.has(body)) next.delete(body); else next.add(body); setShown(next); };
-  const shownLines = result ? result.lines.filter((line) => shown.has(line.body)) : [];
-  const named = shownLines.map((line) => ({ key: line.body, text: line.body, x: x(line.mc) }));
+  // The lines shown and the four sizes of their names are laid out again only when the map or the planets shown
+  // change, not when a place is checked or the map is zoomed.
+  const { shownLines, nameStrips } = useMemo(() => {
+    const lines = result ? result.lines.filter((line) => shown.has(line.body)) : [];
+    const named = lines.map((line) => ({ key: line.body, text: line.body, x: x(line.mc) }));
+    const strips = named.length > 0 ? NAME_TIER_ORDER.map((tier) => ({ tier, layout: layoutMapNames(named, nameMetrics(tier, W)) })) : [];
+    return { shownLines: lines, nameStrips: strips };
+  }, [result, shown]);
+  // The zoomed view is for narrow screens only: a window widened past them shows the whole map again.
+  useEffect(() => {
+    if (!zoomed) return;
+    const wide = matchMedia('(min-width: 760px)');
+    const fit = () => { if (wide.matches) setZoomed(false); };
+    fit();
+    wide.addEventListener('change', fit);
+    return () => wide.removeEventListener('change', fit);
+  }, [zoomed]);
+  // Zoomed in, the map opens on the birthplace's meridian rather than at the date line.
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!zoomed || !el || !city || el.scrollWidth <= el.clientWidth) return;
+    el.scrollLeft = Math.max(0, ((city.lon + 180) / 360) * el.scrollWidth - el.clientWidth / 2);
+  }, [zoomed, result, city]);
 
   return (
     <div class="calc acg" data-astrocartography>
@@ -268,8 +291,16 @@ export default function AstrocartographyMap() {
             ))}
           </div>
           <figure class="acg__figure">
-            <div class="acg__frame">
-            {named.length > 0 && NAME_TIER_ORDER.map((tier) => <NameStrip key={tier} tier={tier} layout={layoutMapNames(named, nameMetrics(tier, W))} />)}
+            {/* Narrow screens open on the whole world; zoomed, the map keeps the desktop's 720px scale and pans sideways. */}
+            <button type="button" class="acg__zoom" data-zoomed={zoomed ? 'true' : undefined} onClick={() => setZoomed(!zoomed)}>{zoomed ? 'Fit whole map' : 'Zoom in to pan'}</button>
+            <div
+              ref={frameRef}
+              class={zoomed ? 'acg__frame acg__frame--zoomed' : 'acg__frame'}
+              role={zoomed ? 'region' : undefined}
+              tabIndex={zoomed ? 0 : undefined}
+              aria-label={zoomed ? 'World map, zoomed view: scroll sideways to pan' : undefined}
+            >
+            {nameStrips.map(({ tier, layout }) => <NameStrip key={tier} tier={tier} layout={layout} />)}
             <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="World map with your planetary lines" class="acg__map">
               <rect width={W} height={H} class="acg__sea" />
               <g class="acg__land">

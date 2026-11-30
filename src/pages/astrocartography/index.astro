@@ -96,6 +96,19 @@ const jsonLd = [
     :global(.acg__lines line), :global(.acg__lines path), :global(.acg__leads line) { stroke-width: 1.15px; }
     :global(.acg__place) { r: 7.5px; }
   }
+  /* Narrow screens open on the whole world; zoomed, the map keeps the desktop's 720px scale and pans sideways. */
+  :global(.acg__zoom) { display: flex; align-items: center; width: fit-content; min-height: 44px; margin: 0 0 10px; padding: 0 16px; border: 1px solid var(--hair-2); border-radius: 999px; background: var(--void-1); color: var(--text-2); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+  :global(.acg__zoom[data-zoomed='true']) { color: var(--text); border-color: var(--hair-3); background: var(--void-2); }
+  @media (min-width: 760px) { :global(.acg__zoom) { display: none; } }
+  @media (max-width: 759.98px) {
+    :global(.acg__frame--zoomed) { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+    :global(.acg__frame--zoomed .acg__names), :global(.acg__frame--zoomed .acg__map) { min-width: 720px; width: 720px; }
+    :global(.acg__frame--zoomed .acg__names--wide) { display: block; }
+    :global(.acg__frame--zoomed .acg__names--medium), :global(.acg__frame--zoomed .acg__names--narrow), :global(.acg__frame--zoomed .acg__names--compact) { display: none; }
+    :global(.acg__frame--zoomed .acg__land circle) { r: 1.3px; }
+    :global(.acg__frame--zoomed .acg__lines line), :global(.acg__frame--zoomed .acg__lines path), :global(.acg__frame--zoomed .acg__leads line) { stroke-width: 1.5px; }
+    :global(.acg__frame--zoomed .acg__place) { r: 3.5px; }
+  }
   :global(.acg__key) { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; color: var(--muted); font-size: var(--text-xs, 0.8rem); }
   :global(.acg__key span) { display: inline-flex; align-items: center; gap: 6px; }
   :global(.acg__key line) { stroke: var(--text-2); stroke-width: 1.4; }
