@@ -39,7 +39,15 @@
  *   inside the phone's 4:3 crop). It is the page's largest first-screen
  *   picture, so AVIF too.
  *
- *   npx vite-node --script scripts/build-wheel-art.ts [--only <name part>]
+ *   npx vite-node --script scripts/build-wheel-art.ts [--only <name part>] [--masters <dir>]
+ *
+ * With `--masters <dir>` it draws each picture's hero layout instead (the
+ * same people's wheels, moved into the right part of the canvas so the left,
+ * where a page's headline and intro sit, stays empty), writes the full
+ * 2400 × 1600 canvas to `<dir>/{name}.webp` (lossless) and leaves the
+ * published 1200px files alone. Those canvases are the originals
+ * scripts/build-hero-art.mjs cuts the pages' hero pictures from
+ * (src/lib/hero-art.mjs), as it does the photographs' originals.
  *
  * Each wheel is the real <Wheel> (src/lib/wheel/Wheel.tsx) with the props the
  * People page gives it (src/pages/people/[slug].astro), from the person's
@@ -112,6 +120,8 @@ interface Picture {
   glow?: Glow;
   wheels: readonly PlacedWheel[];
   callouts?: Callouts;
+  /** The hero layout `--masters` draws instead of `wheels`. */
+  hero?: readonly PlacedWheel[];
 }
 const PICTURES: readonly Picture[] = [
   {
@@ -120,11 +130,19 @@ const PICTURES: readonly Picture[] = [
       { slug: 'charles-eames', size: 2100, left: 1150, top: -250 },
       { slug: 'ray-eames', size: 1050, left: 560, top: 420 },
     ],
+    // Clear of the intro at every width: nothing left of x 1350.
+    hero: [
+      { slug: 'charles-eames', size: 1800, left: 1640, top: -200 },
+      { slug: 'ray-eames', size: 760, left: 1360, top: 700 },
+    ],
   },
   {
     output: 'public/assets/art/chart-of-the-day-wheel-1200.webp',
     wheels: [
       { slug: 'frida-kahlo', size: 1900, left: 950, top: -150 },
+    ],
+    hero: [
+      { slug: 'frida-kahlo', size: 1900, left: 1250, top: -150 },
     ],
   },
   {
@@ -135,6 +153,13 @@ const PICTURES: readonly Picture[] = [
       { slug: 'virginia-woolf', size: 760, left: 1080, top: 620 },
       { slug: 'albert-einstein', size: 760, left: 1640, top: 780 },
       { slug: 'frida-kahlo', size: 760, left: 560, top: 720 },
+    ],
+    hero: [
+      { slug: 'marie-curie', size: 620, left: 1200, top: 140 },
+      { slug: 'john-lennon', size: 620, left: 1720, top: 60 },
+      { slug: 'virginia-woolf', size: 620, left: 1460, top: 560 },
+      { slug: 'albert-einstein', size: 620, left: 1960, top: 640 },
+      { slug: 'frida-kahlo', size: 620, left: 1220, top: 980 },
     ],
   },
   // The birth chart card (owner-approved, 2026-11-28): the full wheel the
@@ -314,6 +339,9 @@ async function calloutLayer(callouts: Callouts, dots: readonly { x: number; y: n
   await page.close();
   return shot;
 }
+
+const mastersAt = process.argv.indexOf('--masters');
+const mastersDir = mastersAt === -1 ? null : resolve(process.argv[mastersAt + 1] ?? '');
 const browser = await chromium.launch();
 try {
   const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
@@ -322,7 +350,8 @@ try {
     const CANVAS = picture.canvas ?? CARD_CANVAS;
     const layers = [];
     let dots: { x: number; y: number }[] = [];
-    for (const wheel of picture.wheels) {
+    if (mastersDir && !picture.hero) continue;
+    for (const wheel of mastersDir ? picture.hero! : picture.wheels) {
       const page = await browser.newPage({ viewport: { width: wheel.size, height: wheel.size }, deviceScaleFactor: 1 });
       await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>
         @font-face { font-family: 'JetBrains Mono'; src: url(data:font/woff2;base64,${MONO}) format('woff2'); }
@@ -360,6 +389,12 @@ try {
     }
     if (picture.callouts) layers.push({ input: await calloutLayer(picture.callouts, dots, CANVAS), left: 0, top: 0 });
     const composite = await sharp({ create: { ...CANVAS, channels: 3, background: VOID } }).composite(layers).png().toBuffer();
+    if (mastersDir) {
+      const name = picture.output.replace(/^.*\//u, '').replace(/-1200\.webp$/u, '');
+      const master = await sharp(composite).webp({ lossless: true, effort: 6 }).toFile(resolve(mastersDir, `${name}.webp`));
+      console.log(`build-wheel-art: master ${name}.webp, ${master.width} × ${master.height}`);
+      continue;
+    }
     if (picture.widths) {
       for (const width of picture.widths) {
         for (const format of picture.formats ?? ['webp']) {

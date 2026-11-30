@@ -448,8 +448,9 @@ const CONNECTOR_PAGE_ROUTES = [
 ] as const;
 
 // The /people/ hub began linking the Fortune 500 CEO sign study (2026-11-17), then took the photograph behind
-// its headline (src/components/art/HeroArt.astro, 2026-11-29); the hub alone, not each person page.
-const PEOPLE_HUB_MODIFIED_AT = '2026-11-29T00:00:00.000Z';
+// its headline (src/components/art/HeroArt.astro, 2026-11-29), whose edges fade on wide screens since 2026-11-30;
+// the hub alone, not each person page.
+const PEOPLE_HUB_MODIFIED_AT = '2026-11-30T00:00:00.000Z';
 // The tool's icon was added beside the hero heading on these twelve tool pages (rendered content). The day of
 // the daily edition it was built with; listed last in EVERGREEN_LASTMOD so this date wins over older ones.
 const TOOL_MARKS_LASTMOD = '2026-11-24';
@@ -929,6 +930,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // /occasions/ shows its photograph a day later than main's FAQ change of 2026-11-29 (#1285), so it takes the
   // 2026-11-30 edition.
   ['/occasions/', '2026-11-30'] as const,
+  // The chart wheel pictures behind the headline on three pages (2026-11-30).
+  ...['/compatibility/', '/group-charts/', '/chart-of-the-day/'].map((loc) => [loc, '2026-11-30'] as const),
 ]);
 
 function getLastmod(loc: string): string {
