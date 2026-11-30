@@ -1427,6 +1427,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'embeds build-time ISO timestamp and zodiac sign name JSON data (no untrusted markup)',
   }],
+  ['src/pages/widgets/index.astro', {
+    exprs: ['<iframe src={defaultPreview}>'],
+    bindings: [
+      { name: 'defaultPreview', exact: ['const defaultPreview = `/embed/moon/?theme=dark&accent=${encodeURIComponent(defaultAccent)}`'] },
+    ],
+    reason: 'embeds the scanned same-origin /embed/moon/ preview page inside the widgets configurator',
+  }],
   ['src/precision-preview/app.src.mjs', {
     exprs: [
       "new Worker(new URL('./worker.mjs', import.meta.url), { type: 'module' })",
@@ -1830,6 +1837,31 @@ describe('the engine coherence ledger', () => {
       path: 'src/pages/response-js-hoisted-ae.ts',
       text: "const headers = { 'Content-Type': 'text/javascript' }; export const GET = () => new Response(\"import('astronomy-engine')\", { headers });",
     })).toBe(true);
+    expect(await importsAstronomyEngine({
+      path: 'src/islands/preact-h-script-ae.ts',
+      text: "import { h } from 'preact'; export const C = () => h('script', null, 'import(', \"'astronomy-engine'\", ')');",
+    })).toBe(true);
+    expect(await importsAstronomyEngine({
+      path: 'src/islands/tsx-split-script-ae.tsx',
+      text: "export const C = () => <script>{'import('}{\"'astronomy-engine'\"}{')'}</script>;",
+    })).toBe(true);
+    expect(await importsAstronomyEngine({
+      path: 'src/pages/iframe-data-ae.astro',
+      text: '<iframe src="data:text/html,<script>import(\'astronomy-engine\')</script>"></iframe>',
+    })).toBe(true);
+    const preactScriptScan = await scanModule({
+      path: 'src/islands/preact-h-script-src.ts',
+      text: "import { h } from 'preact'; export const C = () => h('script', { src: '/evil.js' });",
+    });
+    expect(preactScriptScan.references.map((r) => r.specifier)).toEqual(['preact', '/evil.js']);
+    expect(preactScriptScan.opaqueLoads).toEqual([{ kind: 'external-inline-script', expr: '<script src="/evil.js">' }]);
+    const iframeDataB64 = Buffer.from("<script type=module>import('/example.js')</script>").toString('base64');
+    const iframeRespScan = await scanModule({
+      path: 'src/pages/response-iframe-data.ts',
+      text: `export const GET = () => new Response('<iframe src="data:text/html;base64,${iframeDataB64}"></iframe>', { headers: { 'Content-Type': 'text/html' } });`,
+    });
+    expect(iframeRespScan.references.map((r) => r.specifier)).toEqual(['/example.js']);
+    expect(iframeRespScan.opaqueLoads.map((o) => o.kind)).toEqual(['raw-html', 'unbundled-script-import']);
     expect(resolvedFrom('src/pages/test.ts', 'src/lib/engine/lite')).toEqual(['src/lib/engine/lite']);
     expect(resolvedFrom('src/pages/test.ts', '~/lib/engine/lite')).toEqual(['src/lib/engine/lite']);
     expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite.ts')).toEqual(['src/lib/engine/lite']);
@@ -2012,6 +2044,15 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/node-client-req-helper.ts', text: "import type { ClientRequest } from 'node:http'; export function finish(req: ClientRequest, body: string) { req.end(body); }" },
       { path: 'src/lib/node-client-req-shadowed.ts', text: "import { request } from 'node:https'; export function bad(res: any, body: string) { const req = request('https://example.com'); { const req = res; req.end(body); } }" },
       { path: 'src/lib/node-client-req-cast.ts', text: "import type { ClientRequest } from 'node:http'; export function bad(res: any, body: string) { const req = res as ClientRequest; req.end(body); }" },
+      { path: 'src/islands/preact-h-script-dyn-src.ts', text: "import { h } from 'preact'; export const C = (src: string) => h('script', { src });" },
+      { path: 'src/islands/preact-create-el-script.ts', text: "import { createElement } from 'preact'; export const C = () => createElement('script', { src: '/evil.js' });" },
+      { path: 'src/islands/preact-jsx-runtime-script.ts', text: "import { jsx } from 'preact/jsx-runtime'; export const C = () => jsx('script', { src: '/evil.js' });" },
+      { path: 'src/islands/preact-h-alias.ts', text: "import { h } from 'preact'; const mk = h; export const C = (src: string) => mk('script', { src });" },
+      { path: 'src/islands/preact-h-dyn-tag.ts', text: "import { h } from 'preact'; export const C = (tag: string, src: string) => h(tag, { src });" },
+      { path: 'src/islands/preact-h-safe-div.ts', text: "import { h } from 'preact'; export const C = (Wheel: any) => h('div', { style: { display: 'flex' } }, h(Wheel, { size: 400 }));" },
+      { path: 'src/pages/iframe-data-src.astro', text: '<iframe src="data:text/html,<script>import(\'/example.js\')</script>"></iframe>' },
+      { path: 'src/pages/iframe-dyn-src.astro', text: '---\nconst u = getUrl();\n---\n<iframe src={u}></iframe>' },
+      { path: 'src/islands/preact-h-iframe-data.ts', text: "import { h } from 'preact'; export const C = () => h('iframe', { src: 'data:text/html,<script>1</script>' });" },
       { path: 'src/islands/set-attr-onclick.ts', text: "export const set = (el: HTMLElement, s: string) => el.setAttribute('onclick', s);" },
       { path: 'src/islands/iframe-set-attr-dyn.ts', text: 'export const set = (el: HTMLElement, k: string, v: string) => { el.setAttribute(k, v); };' },
       { path: 'src/islands/iframe-set-attr-safe.ts', text: "export const set = (el: HTMLElement, v: string) => { el.setAttribute('aria-label', v); el.setAttribute(`data-${v}`, '1'); };" },
@@ -2160,6 +2201,14 @@ describe('the engine coherence ledger', () => {
       'api/node-html-end.ts',
       'src/lib/node-client-req-shadowed.ts',
       'src/lib/node-client-req-cast.ts',
+      'src/islands/preact-h-script-dyn-src.ts',
+      'src/islands/preact-create-el-script.ts',
+      'src/islands/preact-jsx-runtime-script.ts',
+      'src/islands/preact-h-alias.ts',
+      'src/islands/preact-h-dyn-tag.ts',
+      'src/pages/iframe-data-src.astro',
+      'src/pages/iframe-dyn-src.astro',
+      'src/islands/preact-h-iframe-data.ts',
       'src/islands/set-attr-onclick.ts',
       'src/islands/iframe-set-attr-dyn.ts',
       'src/pages/svg-script-href.astro',

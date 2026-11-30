@@ -754,6 +754,60 @@ const JS_SCRIPT_MIME_TYPES = new Set([
 ]);
 
 const JS_URL_SCHEME = /^[\u0000-\u0020]*j[\t\n\r]*a[\t\n\r]*v[\t\n\r]*a[\t\n\r]*s[\t\n\r]*c[\t\n\r]*r[\t\n\r]*i[\t\n\r]*p[\t\n\r]*t[\t\n\r]*:/iu;
+const DATA_URL_SCHEME = /^[\u0000-\u0020]*d[\t\n\r]*a[\t\n\r]*t[\t\n\r]*a[\t\n\r]*:/iu;
+const VDOM_MODULES = new Set([
+  'preact',
+  'preact/compat',
+  'preact/jsx-runtime',
+  'preact/jsx-dev-runtime',
+  'react',
+  'react/jsx-runtime',
+  'react/jsx-dev-runtime',
+]);
+const VDOM_FACTORY_NAMES = new Set(['h', 'createElement', 'jsx', 'jsxs', 'jsxDEV']);
+
+function decodeDataUrl(rawUrl) {
+  if (!DATA_URL_SCHEME.test(rawUrl)) return null;
+  const rest = rawUrl.replace(DATA_URL_SCHEME, '');
+  const commaIdx = rest.indexOf(',');
+  if (commaIdx < 0) return null;
+  const meta = rest.slice(0, commaIdx);
+  const payload = rest.slice(commaIdx + 1);
+  const isBase64 = /(?:^|;)base64(?:$|;)/iu.test(meta);
+  const mime = meta.split(';')[0].trim().toLowerCase();
+  let text = '';
+  if (isBase64) {
+    try {
+      text = Buffer.from(payload.replace(/\s+/gu, ''), 'base64').toString('utf8');
+    } catch {
+      text = payload;
+    }
+  } else {
+    try {
+      text = decodeURIComponent(payload);
+    } catch {
+      text = payload;
+    }
+  }
+  return { mime, text };
+}
+
+function isEmbeddedDocAttrForTag(lowerTag, lowerAttr) {
+  return ((lowerTag === 'iframe' || lowerTag === 'embed') && lowerAttr === 'src')
+    || (lowerTag === 'object' && lowerAttr === 'data');
+}
+
+function isUppercaseComponentExpr(expr) {
+  const inner = expr ? unwrapExpr(expr) : null;
+  if (!inner) return false;
+  if (ts.isIdentifier(inner)) return /^[A-Z]/u.test(inner.text);
+  if (ts.isPropertyAccessExpression(inner)) return /^[A-Z]/u.test(inner.name.text);
+  if (ts.isFunctionExpression(inner) || ts.isArrowFunction(inner)) return true;
+  if (ts.isConditionalExpression(inner)) {
+    return isUppercaseComponentExpr(inner.whenTrue) && isUppercaseComponentExpr(inner.whenFalse);
+  }
+  return false;
+}
 const SAFE_NON_HTML_MIME_TYPES = new Set([
   'application/feed+json',
   'application/json',
@@ -1091,6 +1145,110 @@ function collectClientRequestReceivers(source) {
   return receivers;
 }
 
+function collectVdomFactoryUses(source) {
+  const fileScope = new Map();
+  for (const stmt of source.statements) {
+    if (!ts.isImportDeclaration(stmt) || !ts.isStringLiteralLike(stmt.moduleSpecifier)) continue;
+    if (!VDOM_MODULES.has(stmt.moduleSpecifier.text)) continue;
+    const clause = stmt.importClause;
+    if (!clause || clause.isTypeOnly) continue;
+    if (clause.name) fileScope.set(clause.name.text, 'vdom-ns');
+    if (clause.namedBindings && ts.isNamespaceImport(clause.namedBindings)) {
+      fileScope.set(clause.namedBindings.name.text, 'vdom-ns');
+    } else if (clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+      for (const el of clause.namedBindings.elements) {
+        if (el.isTypeOnly) continue;
+        const imported = el.propertyName ? el.propertyName.text : el.name.text;
+        if (VDOM_FACTORY_NAMES.has(imported)) fileScope.set(el.name.text, 'vdom-fn');
+      }
+    }
+  }
+  const factoryCalls = new Set();
+  const indirectFactoryNodes = new Set();
+  if (fileScope.size === 0) return { factoryCalls, indirectFactoryNodes };
+
+  const scopes = [fileScope];
+  const lookup = (name) => {
+    for (let i = scopes.length - 1; i >= 0; i -= 1) {
+      if (scopes[i].has(name)) return scopes[i].get(name);
+    }
+    return null;
+  };
+  const isVdomFactoryCallee = (callee) => {
+    const inner = unwrapExpr(callee);
+    if (!inner) return false;
+    if (ts.isIdentifier(inner)) return lookup(inner.text) === 'vdom-fn';
+    const prop = propAccessInfo(inner);
+    return Boolean(prop && VDOM_FACTORY_NAMES.has(prop.name) && ts.isIdentifier(prop.receiver) && lookup(prop.receiver.text) === 'vdom-ns');
+  };
+  const walk = (node) => {
+    if (ts.isTypeNode(node) || ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) return;
+    if (ts.isCallExpression(node) && isVdomFactoryCallee(node.expression)) {
+      factoryCalls.add(node);
+    }
+    if (ts.isIdentifier(node) && lookup(node.text) === 'vdom-fn') {
+      const p = node.parent;
+      const isNonValue = ts.isImportSpecifier(p)
+        || (ts.isPropertyAccessExpression(p) && p.name === node)
+        || (ts.isPropertyAssignment(p) && p.name === node)
+        || (ts.isBindingElement(p) && p.propertyName === node)
+        || (ts.isMethodDeclaration(p) && p.name === node)
+        || (ts.isPropertyDeclaration(p) && p.name === node)
+        || (ts.isJsxAttribute(p) && p.name === node);
+      if (!isNonValue) {
+        const { node: wrapped, parent } = unwrappedParent(node);
+        const isDirectCall = Boolean(parent && ts.isCallExpression(parent) && parent.expression === wrapped);
+        if (!isDirectCall) indirectFactoryNodes.add(parent ?? node);
+      }
+    }
+    if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression)
+      && lookup(node.expression.text) === 'vdom-ns' && VDOM_FACTORY_NAMES.has(node.name.text)) {
+      const { node: wrapped, parent } = unwrappedParent(node);
+      const isDirectCall = Boolean(parent && ts.isCallExpression(parent) && parent.expression === wrapped);
+      if (!isDirectCall) indirectFactoryNodes.add(node);
+    }
+    const createsScope = ts.isBlock(node)
+      || ts.isFunctionLike(node)
+      || ts.isCatchClause(node)
+      || ts.isForStatement(node)
+      || ts.isForInStatement(node)
+      || ts.isForOfStatement(node);
+    if (ts.isFunctionDeclaration(node) && node.name) {
+      scopes[scopes.length - 1].set(node.name.text, 'other');
+    } else if (ts.isClassDeclaration(node) && node.name) {
+      scopes[scopes.length - 1].set(node.name.text, 'other');
+    } else if (ts.isVariableDeclaration(node)) {
+      const names = [];
+      collectPatternNames(node.name, names);
+      for (const n of names) scopes[scopes.length - 1].set(n, 'other');
+    }
+    if (createsScope) {
+      const scope = new Map();
+      if (ts.isFunctionLike(node)) {
+        if ((ts.isFunctionExpression(node) || ts.isMethodDeclaration(node)) && node.name && ts.isIdentifier(node.name)) {
+          scope.set(node.name.text, 'other');
+        }
+        for (const param of node.parameters) {
+          const names = [];
+          collectPatternNames(param.name, names);
+          for (const n of names) scope.set(n, 'other');
+        }
+      } else if (ts.isCatchClause(node) && node.variableDeclaration) {
+        const names = [];
+        collectPatternNames(node.variableDeclaration.name, names);
+        for (const n of names) scope.set(n, 'other');
+      }
+      scopes.push(scope);
+      ts.forEachChild(node, walk);
+      scopes.pop();
+      return;
+    }
+    ts.forEachChild(node, walk);
+  };
+  walk(source);
+  return { factoryCalls, indirectFactoryNodes };
+}
+
 function isResponseCtor(expr) {
   const inner = unwrapExpr(expr);
   if (!inner) return false;
@@ -1252,6 +1410,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
 
   const scanSource = (source, initialAllowViteAssetQuery, initialInUnbundledScript = false) => {
     const clientReqReceivers = collectClientRequestReceivers(source);
+    const { factoryCalls: vdomFactoryCalls, indirectFactoryNodes: vdomIndirectFactoryNodes } = collectVdomFactoryUses(source);
     const addOpaque = (kind, node, customExpr = null) => {
       const expr = customExpr ?? squash(node.getText(source));
       const key = `${source.fileName}:${kind}:${node.pos}:${node.end}:${expr}`;
@@ -1317,6 +1476,47 @@ export async function scanModule({ path, text }, scanOpts = {}) {
       }
     };
 
+    const inspectEmbeddedDocUrl = (urlText, originNode, labelPrefix, depth = 0, customExpr = null) => {
+      if (!urlText || !urlText.trim()) return false;
+      if (JS_URL_SCHEME.test(urlText)) {
+        addOpaque('raw-html', originNode, customExpr);
+        const jsBody = urlText.replace(JS_URL_SCHEME, '');
+        if (jsBody.trim()) {
+          inlineScriptCount += 1;
+          const jsSource = ts.createSourceFile(
+            `${path}#${labelPrefix}-jsurl-${inlineScriptCount}.js`,
+            jsBody,
+            ts.ScriptTarget.Latest,
+            true,
+            ts.ScriptKind.JS,
+          );
+          scanSource(jsSource, false, true);
+        }
+        return true;
+      }
+      if (DATA_URL_SCHEME.test(urlText)) {
+        addOpaque('raw-html', originNode, customExpr);
+        const decoded = decodeDataUrl(urlText);
+        if (decoded && decoded.text.trim()) {
+          if (decoded.mime !== '' && JS_SCRIPT_MIME_TYPES.has(decoded.mime)) {
+            inlineScriptCount += 1;
+            const jsSource = ts.createSourceFile(
+              `${path}#${labelPrefix}-datajs-${inlineScriptCount}.js`,
+              decoded.text,
+              ts.ScriptTarget.Latest,
+              true,
+              ts.ScriptKind.JS,
+            );
+            scanSource(jsSource, false, true);
+          } else {
+            scanHtmlDocument(decoded.text, originNode, `${labelPrefix}-data`, depth + 1);
+          }
+        }
+        return true;
+      }
+      return false;
+    };
+
     const scanHtmlDocument = (htmlText, originNode, labelPrefix, depth = 0) => {
       if (!htmlText || !htmlText.trim()) return;
       if (depth > 5) {
@@ -1373,6 +1573,20 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             const srcdocAttr = attrs.find((a) => !a.prefix && a.name.toLowerCase() === 'srcdoc');
             if (srcdocAttr && srcdocAttr.value.trim()) {
               scanHtmlDocument(srcdocAttr.value, originNode, `${labelPrefix}-srcdoc`, depth + 1);
+            }
+            const srcAttr = attrs.find((a) => !a.prefix && a.name.toLowerCase() === 'src');
+            if (srcAttr && srcAttr.value.trim()) {
+              inspectEmbeddedDocUrl(srcAttr.value, originNode, `${labelPrefix}-iframe`, depth);
+            }
+          } else if (tag === 'object') {
+            const dataAttr = attrs.find((a) => !a.prefix && a.name.toLowerCase() === 'data');
+            if (dataAttr && dataAttr.value.trim()) {
+              inspectEmbeddedDocUrl(dataAttr.value, originNode, `${labelPrefix}-object`, depth);
+            }
+          } else if (tag === 'embed') {
+            const srcAttr = attrs.find((a) => !a.prefix && a.name.toLowerCase() === 'src');
+            if (srcAttr && srcAttr.value.trim()) {
+              inspectEmbeddedDocUrl(srcAttr.value, originNode, `${labelPrefix}-embed`, depth);
             }
           }
           for (const attr of attrs) {
@@ -1437,6 +1651,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
         return false;
       }
       if (ts.isObjectLiteralExpression(inner)) {
+        const lowerTag = isHtml ? (jsxLocalTagName(jsxNode.tagName)?.toLowerCase() ?? '') : '';
         let ok = true;
         for (const prop of inner.properties) {
           if (ts.isSpreadAssignment(prop)) {
@@ -1448,7 +1663,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
               ok = false;
             } else if (isHtml && isAstroOrMdx && /^on[a-z]+$/u.test(lower)) {
               addOpaque('dynamic-inline-script', jsxNode, `<${jsxNode.tagName.getText(source)} ${squash(spreadAttr.getText(source))}>`);
-            } else if (isHtml && isJsUrlAttrName(lower)) {
+            } else if (isHtml && (isJsUrlAttrName(lower) || isEmbeddedDocAttrForTag(lowerTag, lower))) {
               ok = false;
             }
           } else if (ts.isPropertyAssignment(prop)) {
@@ -1475,6 +1690,13 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                   }
                 } else if (isAstroOrMdx) {
                   addOpaque('dynamic-inline-script', jsxNode, `<${jsxNode.tagName.getText(source)} ${squash(spreadAttr.getText(source))}>`);
+                }
+              } else if (isHtml && isEmbeddedDocAttrForTag(lowerTag, lower)) {
+                const val = staticStringExpr(prop.initializer);
+                if (val !== null) {
+                  inspectEmbeddedDocUrl(val, jsxNode, `spread-${lowerTag}`, 0, `<${jsxNode.tagName.getText(source)} ${squash(spreadAttr.getText(source))}>`);
+                } else {
+                  ok = false;
                 }
               } else if (isHtml && isJsUrlAttrName(lower)) {
                 const val = staticStringExpr(prop.initializer);
@@ -1514,6 +1736,227 @@ export async function scanModule({ path, text }, scanOpts = {}) {
         return ok;
       }
       return false;
+    };
+
+    const inspectVdomFactoryCall = (callNode) => {
+      const tagArg = callNode.arguments[0] ?? null;
+      const propsArg = callNode.arguments[1] ?? null;
+      const childArgs = callNode.arguments.slice(2);
+      const tagLit = tagArg ? staticStringExpr(tagArg) : null;
+      const unwrappedProps = propsArg ? unwrapExpr(propsArg) : null;
+      const hasNonNullProps = Boolean(
+        unwrappedProps
+        && unwrappedProps.kind !== ts.SyntaxKind.NullKeyword
+        && unwrappedProps.kind !== ts.SyntaxKind.UndefinedKeyword
+        && !(ts.isIdentifier(unwrappedProps) && unwrappedProps.text === 'undefined'),
+      );
+
+      if (tagLit !== null) {
+        const lowerTag = localXmlName(tagLit, tagLit.includes(':')).toLowerCase();
+        if (lowerTag === 'script') {
+          let scriptType = null;
+          let typeCount = 0;
+          let hasDynamicType = false;
+          let hasDynamicSrc = false;
+          let hasRawHtml = false;
+          let hasSpread = false;
+          const literalSrcs = [];
+          const propChildren = [];
+          if (hasNonNullProps) {
+            if (!ts.isObjectLiteralExpression(unwrappedProps)) {
+              hasSpread = true;
+              hasDynamicType = true;
+            } else {
+              for (const prop of unwrappedProps.properties) {
+                if (ts.isSpreadAssignment(prop)) {
+                  hasSpread = true;
+                  hasDynamicType = true;
+                  continue;
+                }
+                if (ts.isShorthandPropertyAssignment(prop)) {
+                  const k = prop.name.text.toLowerCase();
+                  if (k === 'type') { typeCount += 1; hasDynamicType = true; }
+                  else if (k === 'src' || k === 'href' || k === 'xlinkhref') hasDynamicSrc = true;
+                  else if (k === 'children') propChildren.push(prop.name);
+                  else if (isRawHtmlPropKey(prop.name.text)) hasRawHtml = true;
+                  continue;
+                }
+                if (!ts.isPropertyAssignment(prop)) {
+                  hasSpread = true;
+                  hasDynamicType = true;
+                  continue;
+                }
+                const key = staticPropKey(prop.name);
+                if (key === null) {
+                  hasSpread = true;
+                  hasDynamicType = true;
+                  continue;
+                }
+                const lowerKey = key.toLowerCase();
+                if (lowerKey === 'type') {
+                  typeCount += 1;
+                  const val = staticStringExpr(prop.initializer);
+                  if (val !== null) scriptType = val.trim().toLowerCase();
+                  else hasDynamicType = true;
+                } else if (lowerKey === 'src' || lowerKey === 'href' || lowerKey === 'xlink:href' || lowerKey === 'xlinkhref') {
+                  const val = staticStringExpr(prop.initializer);
+                  if (val !== null) literalSrcs.push({ key, val });
+                  else hasDynamicSrc = true;
+                } else if (lowerKey === 'children') {
+                  propChildren.push(prop.initializer);
+                } else if (isRawHtmlPropKey(key)) {
+                  hasRawHtml = true;
+                }
+              }
+            }
+          }
+          if (typeCount > 1) hasDynamicType = true;
+          const mime = (scriptType ?? '').split(';')[0].trim();
+          const isImportMap = !hasDynamicType && typeCount === 1 && mime === 'importmap';
+          const isInertData = !hasDynamicType && typeCount === 1 && scriptType !== null
+            && !isImportMap && scriptType !== 'module' && !JS_SCRIPT_MIME_TYPES.has(mime);
+          if (isImportMap) addOpaque('importmap-script', callNode);
+          if (hasDynamicSrc) addOpaque('dynamic-script-src', callNode);
+          if (hasRawHtml) addOpaque('raw-html', callNode);
+          if (hasSpread) addOpaque('dynamic-script-attrs', callNode);
+          else if (hasDynamicType) addOpaque('dynamic-script-type', callNode);
+          if (!isInertData) {
+            for (const { key, val } of literalSrcs) {
+              if (val.trim()) {
+                references.push({
+                  specifier: val,
+                  resolvedPackage: normalizePackageSpecifier(path, val),
+                  typeOnly: false,
+                  assetOnly: false,
+                  names: null,
+                });
+                addOpaque('external-inline-script', callNode, `<script ${key}=${JSON.stringify(val)}>`);
+              }
+            }
+            const flatChildren = [];
+            const flattenChild = (c) => {
+              const inner = c ? unwrapExpr(c) : null;
+              if (!inner) return;
+              if (ts.isArrayLiteralExpression(inner)) {
+                for (const el of inner.elements) flattenChild(el);
+              } else {
+                flatChildren.push(inner);
+              }
+            };
+            for (const c of propChildren) flattenChild(c);
+            for (const c of childArgs) flattenChild(c);
+            const staticChunks = [];
+            let hasDynamicChild = false;
+            for (const child of flatChildren) {
+              if (child.kind === ts.SyntaxKind.NullKeyword
+                || child.kind === ts.SyntaxKind.UndefinedKeyword
+                || child.kind === ts.SyntaxKind.FalseKeyword
+                || child.kind === ts.SyntaxKind.TrueKeyword
+                || (ts.isIdentifier(child) && child.text === 'undefined')) {
+                continue;
+              }
+              const s = staticStringExpr(child);
+              if (s !== null) staticChunks.push(s);
+              else hasDynamicChild = true;
+            }
+            if (hasDynamicChild) addOpaque('dynamic-inline-script', callNode);
+            const joinedBody = staticChunks.join('');
+            if (joinedBody.trim()) {
+              inlineScriptCount += 1;
+              const scriptSource = ts.createSourceFile(
+                `${path}#vdom-script-${inlineScriptCount}.js`,
+                joinedBody,
+                ts.ScriptTarget.Latest,
+                true,
+                ts.ScriptKind.JS,
+              );
+              scanSource(scriptSource, false, true);
+            }
+          }
+          return;
+        }
+        if (lowerTag === 'iframe' || lowerTag === 'object' || lowerTag === 'embed') {
+          if (hasNonNullProps) {
+            if (!ts.isObjectLiteralExpression(unwrappedProps)) {
+              addOpaque('raw-html', callNode);
+            } else {
+              for (const prop of unwrappedProps.properties) {
+                if (ts.isSpreadAssignment(prop)) {
+                  addOpaque('raw-html', callNode);
+                } else if (ts.isShorthandPropertyAssignment(prop)) {
+                  if (isEmbeddedDocAttrForTag(lowerTag, prop.name.text.toLowerCase())) addOpaque('raw-html', callNode);
+                } else if (ts.isPropertyAssignment(prop)) {
+                  const key = staticPropKey(prop.name);
+                  if (key === null) {
+                    addOpaque('raw-html', callNode);
+                  } else if (isEmbeddedDocAttrForTag(lowerTag, key.toLowerCase())) {
+                    const val = staticStringExpr(prop.initializer);
+                    if (val !== null) inspectEmbeddedDocUrl(val, callNode, `vdom-${lowerTag}`);
+                    else addOpaque('raw-html', callNode);
+                  }
+                } else {
+                  addOpaque('raw-html', callNode);
+                }
+              }
+            }
+          }
+          return;
+        }
+        if (hasNonNullProps && ts.isObjectLiteralExpression(unwrappedProps)) {
+          for (const prop of unwrappedProps.properties) {
+            if (ts.isSpreadAssignment(prop)) {
+              addOpaque('raw-html', callNode);
+            } else if (ts.isPropertyAssignment(prop)) {
+              const key = staticPropKey(prop.name);
+              if (key === null) {
+                addOpaque('raw-html', callNode);
+              } else {
+                const lowerKey = key.toLowerCase();
+                if (/^on[a-z]+$/u.test(lowerKey)) {
+                  const val = staticStringExpr(prop.initializer);
+                  if (val !== null && val.trim()) {
+                    inlineScriptCount += 1;
+                    const handlerSource = ts.createSourceFile(
+                      `${path}#vdom-event-${inlineScriptCount}.js`,
+                      val,
+                      ts.ScriptTarget.Latest,
+                      true,
+                      ts.ScriptKind.JS,
+                    );
+                    scanSource(handlerSource, false, true);
+                  }
+                } else if (isJsUrlAttrName(lowerKey)) {
+                  const val = staticStringExpr(prop.initializer);
+                  if (val !== null && JS_URL_SCHEME.test(val)) {
+                    const jsBody = val.replace(JS_URL_SCHEME, '');
+                    if (jsBody.trim()) {
+                      inlineScriptCount += 1;
+                      const jsSource = ts.createSourceFile(
+                        `${path}#vdom-jsurl-${inlineScriptCount}.js`,
+                        jsBody,
+                        ts.ScriptTarget.Latest,
+                        true,
+                        ts.ScriptKind.JS,
+                      );
+                      scanSource(jsSource, false, true);
+                    }
+                  } else {
+                    const innerVal = unwrapExpr(prop.initializer);
+                    if (innerVal && ts.isTemplateExpression(innerVal) && JS_URL_SCHEME.test(innerVal.head.text)) {
+                      addOpaque('dynamic-inline-script', callNode);
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        return;
+      }
+
+      if (tagArg && !isUppercaseComponentExpr(tagArg) && !isSafeNonScriptTag(tagArg)) {
+        addOpaque('dom-script-load', callNode);
+      }
     };
 
     const visitTypeForImports = (typeNode) => {
@@ -1695,7 +2138,14 @@ export async function scanModule({ path, text }, scanOpts = {}) {
         }
       }
 
+      if (vdomIndirectFactoryNodes.has(node)) {
+        addOpaque('dom-script-load', node);
+      }
+
       if (ts.isCallExpression(node)) {
+        if (vdomFactoryCalls.has(node)) {
+          inspectVdomFactoryCall(node);
+        }
         const callee = unwrapExpr(node.expression);
         if (callee?.kind === ts.SyntaxKind.ImportKeyword) {
           const arg = node.arguments[0] ? unwrapExpr(node.arguments[0]) : null;
@@ -1735,6 +2185,16 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             const attrArg = node.arguments[isNs ? 1 : 0];
             if (!attrArg || !isSafeNonSrcdocAttrName(attrArg, isNs)) {
               addOpaque('raw-html', node);
+            } else {
+              const valArg = node.arguments[isNs ? 2 : 1];
+              const staticVal = valArg ? staticStringExpr(valArg) : null;
+              if (staticVal !== null) {
+                const attrNameLit = staticStringExpr(attrArg);
+                const lowerAttr = attrNameLit ? localXmlName(attrNameLit, isNs).toLowerCase() : '';
+                if (lowerAttr === 'src' || lowerAttr === 'data') {
+                  inspectEmbeddedDocUrl(staticVal, node, 'dom-attr');
+                }
+              }
             }
           }
           if (prop && prop.name === 'end' && node.arguments.length > 0 && !clientReqReceivers.has(prop.receiver)) {
@@ -2040,6 +2500,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             }
           }
           if (isHtmlTagName(node.tagName)) {
+            const lowerTagName = jsxLocalTagName(node.tagName)?.toLowerCase() ?? '';
             for (const attr of node.attributes.properties) {
               if (!ts.isJsxAttribute(attr) || !attr.initializer) continue;
               const attrName = attr.name.getText(source);
@@ -2065,6 +2526,20 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                     ts.ScriptKind.JS,
                   );
                   scanSource(handlerSource, false, true);
+                }
+              } else if (isEmbeddedDocAttrForTag(lowerTagName, lowerAttrName)) {
+                let urlText = null;
+                if (ts.isStringLiteral(attr.initializer)) {
+                  urlText = decodeHTML(attr.initializer.text);
+                } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
+                  const staticUrl = staticStringExpr(attr.initializer.expression);
+                  if (staticUrl !== null) urlText = staticUrl;
+                  else addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
+                } else {
+                  addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
+                }
+                if (urlText !== null) {
+                  inspectEmbeddedDocUrl(urlText, node, lowerTagName, 0, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
                 }
               } else if (isJsUrlAttrName(lowerAttrName)) {
                 let urlText = null;
@@ -2112,29 +2587,30 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             return;
           }
           if (info.isExecutable || info.hasDynamicType) {
+            const staticChunks = [];
             for (const child of node.children) {
-              let bodyText = null;
               if (ts.isJsxExpression(child) && child.expression) {
-                const expr = unwrapExpr(child.expression);
-                if (expr && ts.isStringLiteralLike(expr)) {
-                  bodyText = expr.text;
+                const s = staticStringExpr(child.expression);
+                if (s !== null) {
+                  staticChunks.push(s);
                 } else {
                   addOpaque('dynamic-inline-script', node);
                 }
               } else if (ts.isJsxText(child)) {
-                bodyText = child.text;
+                staticChunks.push(child.text);
               }
-              if (bodyText && bodyText.trim()) {
-                inlineScriptCount += 1;
-                const scriptSource = ts.createSourceFile(
-                  `${path}#script-${inlineScriptCount}.js`,
-                  bodyText,
-                  ts.ScriptTarget.Latest,
-                  true,
-                  ts.ScriptKind.JS,
-                );
-                scanSource(scriptSource, false, true);
-              }
+            }
+            const bodyText = staticChunks.join('');
+            if (bodyText.trim()) {
+              inlineScriptCount += 1;
+              const scriptSource = ts.createSourceFile(
+                `${path}#script-${inlineScriptCount}.js`,
+                bodyText,
+                ts.ScriptTarget.Latest,
+                true,
+                ts.ScriptKind.JS,
+              );
+              scanSource(scriptSource, false, true);
             }
           }
         }
