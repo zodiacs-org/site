@@ -521,7 +521,16 @@ function posterRegion(x, y, width, more = {}) {
  */
 export const REDRAWN_ART_CARD_STAMP = '20261128';
 export const REDRAWN_ART_PAGE_CARD_KEYS = Object.freeze(['birth-chart', 'today', 'rising-sign', 'big-three', 'birthday', 'tools', 'learn', 'sky-calendar', 'saturn-return', 'compatibility-invite', 'baby-zodiac', 'mercury-retrograde', 'transits']);
-const PAGE_CARD = (name) => `${ART_CARD_DIR}/tool/${name}${REDRAWN_ART_PAGE_CARD_KEYS.includes(name) ? `-${REDRAWN_ART_CARD_STAMP}` : ''}.jpg`;
+/**
+ * Cards redrawn again since, each under its own later date: the learn card,
+ * whose "aspects" dot now lands on an aspect line inside the house ring
+ * (2026-11-30). Its 2026-11-28 card stays published beside it, byte for byte.
+ */
+export const RESTAMPED_ART_PAGE_CARDS = Object.freeze({ learn: '20261130' });
+const PAGE_CARD = (name) => {
+  const stamp = RESTAMPED_ART_PAGE_CARDS[name] ?? (REDRAWN_ART_PAGE_CARD_KEYS.includes(name) ? REDRAWN_ART_CARD_STAMP : null);
+  return `${ART_CARD_DIR}/tool/${name}${stamp ? `-${stamp}` : ''}.jpg`;
+};
 
 /**
  * The single page cards. `title` is the headline's lines; `size` its type
@@ -892,7 +901,10 @@ export const BIRTHDAY_ART_CARD_ART = artPageCardSpec('birthday').art;
  * English art cards' folder and ceiling) and the 29 cusp birthday cards on the
  * brass sundial (in the birthday folder and its ceiling).
  */
-export const REPLACED_ART_PAGE_CARDS = Object.freeze(REDRAWN_ART_PAGE_CARD_KEYS.map((key) => `${ART_CARD_DIR}/tool/${key}.jpg`));
+export const REPLACED_ART_PAGE_CARDS = Object.freeze([
+  ...REDRAWN_ART_PAGE_CARD_KEYS.map((key) => `${ART_CARD_DIR}/tool/${key}.jpg`),
+  ...Object.keys(RESTAMPED_ART_PAGE_CARDS).map((key) => `${ART_CARD_DIR}/tool/${key}-${REDRAWN_ART_CARD_STAMP}.jpg`),
+]);
 export const REPLACED_BIRTHDAY_ART_CARDS = Object.freeze(BIRTHDAY_CUSP_DATES.map((date) => `${BIRTHDAY_ART_CARD_DIR}/${date.slug}.jpg`));
 
 // ── The 12 Chinese zodiac animal cards ─────────────────────────────────────
