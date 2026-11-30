@@ -178,7 +178,9 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   originals are the 2400 x 1600 canvases `npx vite-node --script
   scripts/build-wheel-art.ts --masters <dir>` writes, which leaves the published
   1200px card art alone.
-  `<dir>` holds the full-size originals (2528 x 1696), which live on the
+  `<dir>` holds the full-size originals: for the wheels the 2400 x 1600
+  canvases above, which that script draws again on demand, and for the
+  photographs the 2528 x 1696 originals, which live on the
   storage branch `claude/art-masters-20261128`, never on `main`: always cut
   from them, never enlarge the 1200px share-card copies in
   `public/assets/art/`. libvips and libaom output, so not in the drift job;
