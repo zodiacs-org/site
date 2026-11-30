@@ -157,6 +157,11 @@
 [data-lunar-return-calculator] .place__chip { max-width: 100%; }
 [data-lunar-return-calculator] .place__chip-value { min-height: 44px; }
 [data-lunar-return-calculator] .place__clear { min-width: 44px; min-height: 44px; flex-shrink: 0; }
+/* The chosen birthplace on six personal tools: the chip takes the field's width, as the inputs beside it do, so the
+   whole name shows; the clear button keeps its size and gains a 44px area to press. */
+:is(.acg, .vedic, .rfy, .yd, [data-year-score-calculator]) .place__chip { display: flex; }
+:is(.acg, .vedic, .rfy, .yd, [data-year-score-calculator]) .place__clear { position: relative; flex: none; }
+:is(.acg, .vedic, .rfy, .yd, [data-year-score-calculator]) .place__clear::after { content: ''; position: absolute; inset: -9px; }
 .place__clear:hover { color: var(--text); border-color: var(--hair-3); }
 .place__error { margin: 8px 0 0; font-size: 12.5px; color: var(--sign-aries); }
 .place__hint { margin: 8px 0 0; font-size: 12.5px; color: var(--faint); }

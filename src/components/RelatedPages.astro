@@ -1,0 +1,26 @@
+---
+/**
+ * The pages a tool page points to next, as light tiles: three sit in one
+ * row and four two by two, so no tile is left alone on a line, and on a
+ * phone they stack. Put it under a .section-head.
+ */
+interface Props {
+  items: readonly { href: string; title: string; text: string }[];
+}
+const { items } = Astro.props;
+---
+<ul class:list={['related', items.length % 3 === 0 && 'related--three']}>
+  {items.map(({ href, title, text }) => (
+    <li><a class="tile related__item" href={href}><span class="related__title">{title}</span><span class="related__text">{text}</span></a></li>
+  ))}
+</ul>
+
+<style>
+  .related { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 560px) { .related { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 640px) { .related--three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .related li { display: grid; }
+  .related__item { display: grid; align-content: start; gap: 4px; padding: 16px 18px; min-height: 44px; color: var(--text); }
+  .related__title { font-family: var(--font-serif); font-size: var(--text-lg); font-weight: 500; }
+  .related__text { color: var(--muted); font-size: var(--text-sm); line-height: 1.5; }
+</style>
