@@ -36,6 +36,8 @@ const wideStyle = [
   wide.right ? `--hero-art-img-right:${wide.right}` : '',
   wide.centerY ? `--hero-art-img-top:${wide.centerY}` : '',
 ].filter(Boolean).join(';') || undefined;
+/* A picture drawn smaller than the frame has its own edges inside it. */
+const inset = Boolean(wide.scale && wide.scale < 1);
 const BAND = '(max-width: 1199px)';
 /* The wide picture is drawn 104% of the 520px frame, about 541px tall, so
    about 806px wide (541 x 2528 / 1696), whatever the window's width. */
@@ -43,7 +45,7 @@ const WIDE_SIZES = '810px';
 /* The band's picture is twice as wide as the band is tall (190px to 300px). */
 const BAND_SIZES = '(max-width: 431px) 380px, (max-width: 681px) 88vw, 600px';
 ---
-<picture class="hero-art" style={wideStyle}>
+<picture class:list={['hero-art', { 'hero-art--inset': inset }]} style={wideStyle}>
   <source media={BAND} type="image/avif" srcset={heroArtSrcset(name, 'band', 'avif')} sizes={BAND_SIZES} width="780" height={heroArtHeight('band', 780)} />
   <source media={BAND} type="image/webp" srcset={heroArtSrcset(name, 'band', 'webp')} sizes={BAND_SIZES} width="780" height={heroArtHeight('band', 780)} />
   <source type="image/avif" srcset={heroArtSrcset(name, 'wide', 'avif')} sizes={WIDE_SIZES} />
@@ -106,6 +108,21 @@ const BAND_SIZES = '(max-width: 431px) 380px, (max-width: 681px) 88vw, 600px';
     background:
       linear-gradient(to bottom, rgb(6 7 9 / 0) 55%, var(--void-0) 100%),
       linear-gradient(to right, var(--void-0) 0%, var(--void-0) calc(var(--hero-art-clear) - 24%), rgb(6 7 9 / 0) var(--hero-art-clear));
+  }
+
+  /* A picture set smaller than the frame would end in straight lines inside
+     it, so its own edges fade out. */
+  @media (min-width: 1200px) {
+    .hero-art--inset img {
+      -webkit-mask-image:
+        linear-gradient(to bottom, transparent 0%, #000 4%, #000 96%, transparent 100%),
+        linear-gradient(to right, transparent 0%, #000 8%, #000 97%, transparent 100%);
+      -webkit-mask-composite: source-in;
+      mask-image:
+        linear-gradient(to bottom, transparent 0%, #000 4%, #000 96%, transparent 100%),
+        linear-gradient(to right, transparent 0%, #000 8%, #000 97%, transparent 100%);
+      mask-composite: intersect;
+    }
   }
 
   @media (max-width: 1199px) {

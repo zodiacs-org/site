@@ -156,7 +156,7 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   of a frame across the top of the page, behind the headline; below that it is
   a short band above the headline. It is out of the text flow, so nothing
   moves when it loads. The list, the alt text and each picture's phone cut are
-  in `src/lib/hero-art.mjs`. Sixteen pages: /eclipses/ `solar-eclipse`,
+  in `src/lib/hero-art.mjs`. Nineteen pages. Sixteen show photographs: /eclipses/ `solar-eclipse`,
   /retrogrades/ `retrograde-loop`, /solar-return/ `sun-limb`, /lunar-return/
   `moonrise-sea`, /numerology/ `numerology-dial`, /occasions/ `dusk-crescent`,
   the /people/ hub `people-instant-photos`, the /birthday/ hub
@@ -169,8 +169,18 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   (`HeroCrop`) that led their explainer halfway down; the crops stay
   published and stay on the other pages that use them. A picture can ask the
   wide layout for its own size and place (`wide` in the list; the People
-  photographs do, to stay clear of the navigation).
-  `<dir>` holds the full-size originals (2528 x 1696), which live on the
+  photographs do, to stay clear of the navigation), and one set smaller than
+  its frame fades at its own edges.
+  Three show the site's own chart wheels: /compatibility/ `compatibility-wheels`,
+  /group-charts/ `group-charts-wheels` (through `SharingToolPage`'s `hero-art`
+  slot) and the English /chart-of-the-day/
+  hub `chart-of-the-day-wheel` (not its dated editions). The three wheel pictures'
+  originals are the 2400 x 1600 canvases `npx vite-node --script
+  scripts/build-wheel-art.ts --masters <dir>` writes, which leaves the published
+  1200px card art alone.
+  `<dir>` holds the full-size originals: for the wheels the 2400 x 1600
+  canvases above, which that script draws again on demand, and for the
+  photographs the 2528 x 1696 originals, which live on the
   storage branch `claude/art-masters-20261128`, never on `main`: always cut
   from them, never enlarge the 1200px share-card copies in
   `public/assets/art/`. libvips and libaom output, so not in the drift job;
