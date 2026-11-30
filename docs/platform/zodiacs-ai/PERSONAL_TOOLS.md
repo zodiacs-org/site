@@ -34,7 +34,9 @@ so with the switch on the personal tools are offered at both addresses. Serving
 them at `/mcp` changes the tool list the directories reviewed there, which is
 the owner's call. The local developer connector keeps its released server
 (packaged as 0.3.56), so these pull requests package no developer version of
-their own.
+their own. From 0.3.57 the developer server is built from source again
+(engine 3.0.0); it sets none of the personal tools' switches, so it still
+offers its eight tools and the personal tools stay with the hosted server.
 
 ## The pages' switches
 
