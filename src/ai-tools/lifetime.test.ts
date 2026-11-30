@@ -13,7 +13,7 @@ function once(source: string, marker: string, replacement: string) {
 for (const [name, path, local, de440] of [
   ['HTTP', 'api/_ai/runtime.mjs', false, true],
   ['published HTTP', 'api/_ai/published/runtime.mjs', false, false],
-  ['stdio', 'plugins/zodiacs-developer/mcp/server.mjs', true, false],
+  ['stdio', 'plugins/zodiacs-developer/mcp/server.mjs', true, true],
   ['Sky Watch', 'integrations/generated/sky-watch.mjs', false, true],
 ] as const) it(`clears actual ${name} bundle state after success and failure`, async () => {
   // A disposable fixture keeps ordinary imports beside the real node_modules.

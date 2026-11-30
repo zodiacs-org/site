@@ -37,10 +37,8 @@
     }
   },
   "developer": {
-    "packageVersion": "0.3.56",
-    "baselineArchive": "integrations/packages/zodiacs-developer-0.3.53.zip",
-    "baselineArchiveSha256": "950940f3721ad0ebce3fe38e8319a37c54964d1211bf6a722c5af4eedab1afa4",
-    "engineVersion": "1.1.0-rc.2",
-    "ephemeris": "astronomy-engine"
+    "packageVersion": "0.3.57",
+    "engineVersion": "3.0.0",
+    "ephemeris": "jpl-de440"
   }
 }

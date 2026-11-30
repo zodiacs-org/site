@@ -89,7 +89,12 @@ Occasions and their framing:
 Since 0.6.5 (7 November 2026) the assistant tool `get_occasion_sky` takes
 neither `baby` nor `coming-of-age`: OpenAI's review found that the baby
 occasion, with names, a place and coordinates, could collect identifying or
-locating details about a child under 13. The site's own picker keeps both.
+locating details about a child under 13. The site's own picker kept both
+until 12 November 2026, when it dropped them too (src/lib/occasions/picker.ts).
+The site's card link now follows the assistant's rule too: no
+names, no place name, coordinates to two decimals and no link for a birthday,
+and a birthday on a day that has come, less than 13 years ago, makes no card
+(src/lib/occasions/links.ts).
 
 **Due-date windows** state facts, not odds: "Between 14 October and 11
 November the Sun is in Libra until 23 October, then Scorpio." No "most

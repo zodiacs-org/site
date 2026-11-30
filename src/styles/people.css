@@ -6,6 +6,9 @@
   padding-block: clamp(30px, 5vw, 72px) clamp(56px, 8vw, 96px);
 }
 
+/* The directory's hero photograph (HeroArt) measures itself from this box. */
+.people-page { position: relative; }
+
 .people-label {
   margin: 0;
   color: var(--faint);

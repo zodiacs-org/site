@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "org.zodiacs/astrology",
+  "title": "Zodiacs",
+  "description": "Astrology with planet positions tested against NASA JPL Horizons: charts, compatibility, horoscopes.",
+  "version": "0.6.9",
+  "repository": {
+    "url": "https://github.com/zodiacs-org/site",
+    "source": "github"
+  },
+  "websiteUrl": "https://zodiacs.org/developers/ai/",
+  "icons": [
+    {
+      "src": "https://zodiacs.org/assets/ai/brand/zodiacs-avatar-v3.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://zodiacs.org/mcp"
+    }
+  ]
+}

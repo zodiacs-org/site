@@ -467,6 +467,8 @@ describe('an untimed Moon sign verified across the birth date', () => {
         h, Fragment, chart: source, heroCards: cards, locale: 'en', t, moonIsUncertain, moonDegreeUnsettled, moonLabel,
         moonCandidates, localizePath, signName, signBySlug, signForLongitude, signIcon, formatLongitude,
         showsEnglishInterpretation: true, readBigThree: null,
+        // The Sun card's lockup ring (RingTurn) is fetched after a calculation starts; not yet here.
+        mode, RingTurn: null, ringSign: null, resultCount: 1,
       })));
       return markup.split(/(?=<div class="three-card )/u).filter(Boolean);
     }

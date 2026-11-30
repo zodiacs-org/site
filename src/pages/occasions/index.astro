@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import HeroArt from '../../components/art/HeroArt.astro';
 import OccasionSky from '../../islands/OccasionSky.tsx';
 import '../../styles/calculator.css';
 import '../../styles/occasions.css';
@@ -30,8 +31,8 @@ const faq = [
   {
     q: 'Is anything stored?',
     a: accountSaves
-      ? 'Only if you save it to your profile. The sky is worked out on your device, and the card’s link keeps the names, date, time and place after the # sign, which browsers do not send to our server. If you are signed in and choose Save to your profile, that link is stored with your account so it opens on your other devices.'
-      : 'No. The sky is worked out on your device. The card’s link keeps the names, date, time and place after the # sign, which browsers do not send to our server, so sharing the link shares the card.',
+      ? 'Only if you save it to your profile. The sky is worked out on your device, and the card’s link keeps the date and time, and the place’s time zone and coordinates rounded to two decimals, after the # sign, which browsers do not send to our server. The link never keeps the names on the card or the place’s name, and a birthday card has no link, because its day can be a birth date. If you are signed in and choose Save to your profile, that link is stored with your account so it opens on your other devices; a birthday card is saved as this page alone.'
+      : 'No. The sky is worked out on your device. The card’s link keeps the date and time, and the place’s time zone and coordinates rounded to two decimals, after the # sign, which browsers do not send to our server, so sharing the link shares the card. The link never keeps the names on the card or the place’s name, and a birthday card has no link, because its day can be a birth date.',
   },
 ];
 
@@ -60,6 +61,7 @@ const jsonLd = [
   {/* A birthday, a baby's arrival or a coming of age saved from an assistant links here by its digest alone (#saved=…): it opens on the profile's saved list. */}
   <script slot="head" is:inline set:html={SAVED_RESULT_FORWARD} />
   <section class="section--tight container container--narrow">
+    <HeroArt name="dusk-crescent" />
     <div class="tool-hero reveal">
       <h1 class="display">The sky on your day</h1>
       <p>

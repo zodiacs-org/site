@@ -10,8 +10,8 @@ const accountSyncV2Enabled = isAccountSyncV2Enabled({
 });
 const weeklyDigestEnabled = weeklyDigestSignupEnabled();
 const webPushEnabled = import.meta.env.PUBLIC_WEB_PUSH_ENABLED === '1';
-const updated = '20 de novembro de 2026';
-const modifiedAt = '2026-11-20T00:00:00.000Z';
+const updated = '28 de novembro de 2026';
+const modifiedAt = '2026-11-28T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -416,11 +416,12 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
         <p>
           Também contamos visualizações de página com o Vercel Web Analytics, o
           contador sem cookies integrado à nossa plataforma de hospedagem. Ele
-          registra apenas o caminho da página (parâmetros de consulta e
-          fragmentos são removidos antes de qualquer envio), distingue
-          dispositivos dentro de um mesmo dia por meio de um hash derivado da
-          solicitação e descartado depois desse dia, e não recebe nenhum dos
-          dados de eventos descritos acima.
+          registra o caminho da página (parâmetros de consulta e fragmentos são
+          removidos antes de qualquer envio) e, quando você chega de outro site,
+          o endereço do site de origem, distingue dispositivos dentro de um
+          mesmo dia por meio de um hash derivado da solicitação e descartado
+          depois desse dia, e não recebe nenhum dos dados de eventos descritos
+          acima.
         </p>
       )}
 
