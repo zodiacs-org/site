@@ -237,8 +237,9 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   held to the frozen file and bisected as `sun-ingresses.json` is, so the two
   agree to the minute. Nothing is written unless both passes hold. No
   timestamp, so `--check` catches drift in either file; the site-check drift
-  gate runs it. The English birthday hub and date pages take 2026-11-28 from
-  `BIRTHDAY_HUB_UPDATED` and `BIRTHDAY_DAY_UPDATED` (`src/world-times/updated.ts`);
+  gate runs it. The English birthday hub takes 2026-11-28 from
+  `BIRTHDAY_HUB_UPDATED` and the date pages take 2026-11-29 (the chart form's
+  candles) from `BIRTHDAY_DAY_UPDATED` (`src/world-times/updated.ts`);
   every translated birthday page takes `BIRTHDAY_DE440_MODIFIED_AT`
   (`src/lib/birthday-degrees.ts`) for DE440 values and visible UTC lookup guidance
 - `src/data/people-degrees.json` ← `node scripts/build-people-degrees.mjs`
