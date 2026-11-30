@@ -79,6 +79,23 @@ function Timeline({ period, now }: { period: Period; now: number }) {
   );
 }
 
+/**
+ * The reading as paragraphs. It arrives as one long paragraph (then a line for each possible contact): the dates, what
+ * the tradition says of the planet's retrograde, a pair of sentences for each house, and the natal points the loop
+ * crosses. Each of those starts its own paragraph here; the words and their order are untouched.
+ */
+export function readingParagraphs(reading: string, planet: RetrogradePlanet): string[] {
+  const [first = '', ...rest] = reading.split('\n');
+  const sentences = first.split('. ').map((sentence, index, all) => (index < all.length - 1 ? `${sentence}.` : sentence));
+  const starts = [
+    sentences.findIndex((sentence) => sentence.startsWith(`${planet} retrograde `)),
+    sentences.findIndex((sentence) => /^In [A-Z][a-z]+ it falls in /u.test(sentence)),
+    sentences.findIndex((sentence) => sentence.startsWith('The loop passes over your natal ')),
+  ].filter((index) => index > 0);
+  const paragraphs = [0, ...starts].map((from, index, all) => sentences.slice(from, all[index + 1] ?? sentences.length).join(' '));
+  return [...paragraphs, ...rest].filter((paragraph) => paragraph !== '');
+}
+
 export function ShareButton({ query, planet }: { query: string; planet: RetrogradePlanet }) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   async function share() {
@@ -117,9 +134,10 @@ export function PeriodCard({ period, now }: { period: Period; now: number }) {
       </header>
       <p class="rfy__when">{when}: {period.stationRetrograde.label} to {period.stationDirect.label}</p>
       <Timeline period={period} now={now} />
+      {/* Each caption breaks only between its words and its date, so a narrow card shows two tidy lines a side. */}
       <div class="rfy__ticks" aria-hidden="true">
-        <span>{period.preShadowStart ? `Shadow from ${period.preShadowStart.label}` : ''}</span>
-        <span>{period.postShadowEnd ? `Clear on ${period.postShadowEnd.label}` : ''}</span>
+        <span>{period.preShadowStart && <><span>Shadow from</span> <span>{period.preShadowStart.label}</span></>}</span>
+        <span>{period.postShadowEnd && <><span>Clear on</span> <span>{period.postShadowEnd.label}</span></>}</span>
       </div>
       <dl class="rfy__facts">
         <div><dt>Turns retrograde</dt><dd>{period.stationRetrograde.label}<span class="rfy__deg">{period.stationRetrograde.position}</span></dd></div>
@@ -145,17 +163,23 @@ export function PeriodCard({ period, now }: { period: Period; now: number }) {
           </ul>
         </div>
       )}
-      {period.reading.split('\n').map((line) => <p class="rfy__reading" key={line}>{line}</p>)}
-      <p class="rfy__confidence">{period.confidenceLabel}</p>
-      {period.nextLine && <p class="rfy__next">{period.nextLine}</p>}
-      {period.skyDate && (
-        <p class="rfy__more">
-          <a href={retrogradeTablePath(period.planet, period.skyDate)}>
-            {period.planet === 'Mercury' ? 'Every Mercury retrograde, dated' : `This ${period.planet} retrograde in the full table`}
-          </a>
-        </p>
+      <div class="rfy__read">
+        {readingParagraphs(period.reading, period.planet).map((line) => <p class="rfy__reading" key={line}>{line}</p>)}
+        <p class="rfy__confidence">{period.confidenceLabel}</p>
+        {period.nextLine && <p class="rfy__next">{period.nextLine}</p>}
+      </div>
+      {(period.shareQuery || period.skyDate) && (
+        <footer class="rfy__foot">
+          {period.shareQuery && <ShareButton query={period.shareQuery} planet={period.planet} />}
+          {period.skyDate && (
+            <p class="rfy__more">
+              <a href={retrogradeTablePath(period.planet, period.skyDate)}>
+                {period.planet === 'Mercury' ? 'Every Mercury retrograde, dated' : `This ${period.planet} retrograde in the full table`}
+              </a>
+            </p>
+          )}
+        </footer>
       )}
-      {period.shareQuery && <ShareButton query={period.shareQuery} planet={period.planet} />}
     </article>
   );
 }
@@ -247,29 +271,31 @@ export default function RetrogradeForYou() {
               onTimeKnownChange={(known) => { clear(); setTimeKnown(known); }}
               onCityChange={(value) => { clear(); setCity(value); }}
               requireKnownTime
-              timeHelp="With a birth time the houses are counted from your rising sign. Without one they are counted from your Sun sign."
+              timeHelp="Houses are counted from your rising sign, or from your Sun sign without a birth time."
               placeHelp="The birthplace sets the clock your birth time was read on."
             />
+            {/* The fourth field, beside the birthplace: the form stays four cells, with nothing between it and its button. */}
+            <fieldset class="rfy__planets">
+              <legend class="field__label">Planets</legend>
+              <div class="rfy__chips">
+                {PLANETS.map((planet) => (
+                  <button key={planet} type="button" class="rfy__chip" aria-pressed={planets.has(planet)} style={{ '--hue': HUE[planet] }} onClick={() => toggle(planet)}>
+                    <span class="rfy__swatch" aria-hidden="true" />{planet}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
           </div>
-          <fieldset class="rfy__planets">
-            <legend class="field__label">Planets</legend>
-            <div class="rfy__chips">
-              {PLANETS.map((planet) => (
-                <button key={planet} type="button" class="rfy__chip" aria-pressed={planets.has(planet)} style={{ '--hue': HUE[planet] }} onClick={() => toggle(planet)}>
-                  <span class="rfy__swatch" aria-hidden="true" />{planet}
-                </button>
-              ))}
-            </div>
-          </fieldset>
           <button class="btn btn--primary calc__submit" type="submit" disabled={!ready || busy}>
             {/* Both labels share one cell, so the button keeps one width and nothing beside it moves when the label changes. */}
             <span class="rfy__submit-label">
-              <span class={busy ? 'is-off' : undefined}>Show my retrogrades</span>
-              <span class={busy ? undefined : 'is-off'}>Working it out…</span>
+              <span class={busy ? 'is-off' : undefined} aria-hidden={busy ? 'true' : undefined}>Show my retrogrades</span>
+              <span class={busy ? undefined : 'is-off'} aria-hidden={busy ? undefined : 'true'}>Working it out…</span>
             </span>
             <span class="orb" aria-hidden="true">↗</span>
           </button>
           <p class="calc__privacy"><strong>Private by default.</strong> Everything is worked out on this device. Nothing you enter is uploaded, stored or put in a link.</p>
+          <p class="calc__guide">Need a hand? <a href="/ask/#guide" target="_blank" rel="noopener noreferrer">Ask Guide</a></p>
           {error && <p class="calc__error" role="alert" tabIndex={-1} ref={errorRef}>{error}</p>}
           <CalculationReload error={error} locale="en" />
         </div>

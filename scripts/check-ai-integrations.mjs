@@ -124,16 +124,16 @@ await access(new URL('src/pages/horoscopes/[sign]/index.astro', root));
 const packageInfo = await json('plugins/zodiacs-developer/package.json');
 assert.equal(packageInfo.version, transition.developer.packageVersion);
 assert.equal(plugin.version, transition.developer.packageVersion);
-assert.equal(packageInfo.dependencies['@zodiacs/engine'], '1.0.0');
+assert.equal(packageInfo.dependencies['@zodiacs/engine'], '3.0.0');
 assert.equal(packageInfo.dependencies['@modelcontextprotocol/server'], '2.0.0');
-// The generated server and site use the archived release. External recipes keep their declared engine.
+// The generated server and site use the archived release, and the external recipes install the same release from npm.
 const site = await json('package.json');
 const engineRelease = await json('src/data/platform-engine-candidate.json');
 const installedEngine = await json('node_modules/@zodiacs/engine/package.json');
 assert.equal(site.dependencies['@zodiacs/engine'], `file:${engineRelease.artifactPath}`);
 assert.equal(installedEngine.version, engineRelease.version);
-// The local package's notices are checked against its baseline archive by
-// the packager. The served reference describes the site's installed release.
+// The local package's notices are the installed engine's, byte for byte
+// (scripts/build-ai-integrations.mjs). The served reference describes the same release.
 for (const [installed, served] of [['NOTICE', 'NOTICE.txt'], ['LICENSING.md', 'LICENSING.txt']]) {
   const bytes = await readFile(new URL(`node_modules/@zodiacs/engine/${installed}`, root));
   assert.ok(bytes.equals(await readFile(new URL(`public/developers/engine/reference/release/${served}`, root))), `${served} is the installed engine's ${installed}, byte for byte`);

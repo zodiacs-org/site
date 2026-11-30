@@ -840,6 +840,16 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ...(launchFlagOn('PUBLIC_YEAR_SCORE_ENABLED') ? [['/year-score/', READING_CONFIDENCE_UPDATED] as const] : []),
   ...(launchFlagOn('PUBLIC_GOOD_DAYS_ENABLED') ? [['/good-days/', '2026-11-24'] as const] : []),
   ...(launchFlagOn('PUBLIC_BIRTHDAY_REPORT_ENABLED') ? [['/birthday-report/', READING_CONFIDENCE_UPDATED] as const] : []),
+  // The hero emblems (src/components/FeatureEmblem.astro) and the layout pass on six tools: the astrocartography
+  // map, Vedic signs, the Year Ahead Score, the good day finder, retrogrades for you and the personal day, each
+  // while its launch switch is on, on the day of the daily edition it was built with. No entry after these names
+  // any of the six, so these dates win.
+  ...(launchFlagOn('PUBLIC_ASTROCARTOGRAPHY_ENABLED') ? [['/astrocartography/', '2026-11-30'] as const] : []),
+  ...(launchFlagOn('PUBLIC_VEDIC_SIGNS_ENABLED') ? [['/vedic-signs/', '2026-11-30'] as const] : []),
+  ...(launchFlagOn('PUBLIC_YEAR_SCORE_ENABLED') ? [['/year-score/', '2026-11-30'] as const] : []),
+  ...(launchFlagOn('PUBLIC_GOOD_DAYS_ENABLED') ? [['/good-days/', '2026-11-30'] as const] : []),
+  ...(launchFlagOn('PUBLIC_RETROGRADES_FOR_YOU_ENABLED') ? [['/retrogrades/for-you/', '2026-11-30'] as const] : []),
+  ...(launchFlagOn('PUBLIC_YOUR_DAY_ENABLED') ? [['/your-day/', '2026-11-30'] as const] : []),
   // Conformance suite 0.3.0 (640 vectors) and results for @zodiacs/engine 2.0.0, Skyfield, astronomia
   // and PyEphem (ZOD-95 Part A), on the day of the daily edition it was built with, last so this date wins.
   ...['/developers/', '/developers/conformance/'].map((route) => [route, '2026-11-22'] as const),
@@ -879,6 +889,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ...['/developers/', '/developers/engine/', '/developers/mcp/', '/developers/support/', ...DEVELOPER_GUIDES_ROUTES].map(
     (loc) => [loc, '2026-11-29'] as const,
   ),
+  // The engine page's section on drawing the chart with @zodiacs/wheel 1.0.0 (2026-11-30), after the line above so it wins.
+  ['/developers/engine/', '2026-11-30'] as const,
   // The iPhone app privacy policy, linked from /support/ (ZOD-127), last so the support date wins.
   ['/app/privacy/', '2026-11-22'] as const,
   ['/support/', '2026-11-22'] as const,
