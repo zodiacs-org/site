@@ -119,7 +119,7 @@ const pythonScripts = ROOTS.flatMap((top) => walk(resolve(root, top), PYTHON))
  */
 const PYTHON_NON_SITE_WRITERS = new Map([
   ['scripts/accuracy-audit/audit_data.py', { sha256: '3d008feff74ae78bcd2bff6cb9b9034962b808b5fc35531b83d4d5e2c8522c4f', reason: 'reads src/data/*.json and writes reports under docs/accuracy-audit-2026-11/' }],
-  ['scripts/accuracy-audit/audit_pages.py', { sha256: 'c86580371c5a8d07631d55d72182b9cff4febfdc120dbaeb15bd4dbc4a7813e2', reason: 'audits built page text and writes reports under docs/accuracy-audit-2026-11/' }],
+  ['scripts/accuracy-audit/audit_pages.py', { sha256: '47106be383306cf413eddb3ad0a66cb354448519578ecdd1e51cc0635180db02', reason: 'audits built page text and writes reports under docs/accuracy-audit-2026-11/' }],
   ['scripts/accuracy-audit/audit_people.py', { sha256: 'cd87c1df152e30a1d10c1c87bb08c70ca403fbaea8f3274206b6507143bf14e3', reason: 'reads src/data/people.json and writes reports under docs/accuracy-audit-2026-11/' }],
   ['scripts/accuracy-audit/common.py', { sha256: '27a4028a02f89dec3cbf97d302678f4f48db20f70fe21c6fb39c36878c61fa39', reason: 'shared path and math helpers for the accuracy audit under docs/accuracy-audit-2026-11/' }],
   ['scripts/accuracy-audit/dump_pages.py', { sha256: '24c4a2f947f042df7252e640b1c9137a7b32cfeac550b6f871fab019ad0c28b0', reason: 'extracts built page text from dist/ under docs/accuracy-audit-2026-11/' }],
@@ -3161,6 +3161,35 @@ describe('what the ledger promises between committed files', () => {
       const matches = [...birthdayStrings.matchAll(new RegExp(`^    ${key}: .*UTC`, 'gmu'))];
       expect(matches, `${key} should state UTC across all 4 translated locales`).toHaveLength(4);
     }
+    // Keep scripts/accuracy-audit/audit_pages.py ex_birthday() aligned with rendered
+    // birthday page text so none of the margin, ingress, degree, or table checks drop silently.
+    const auditPagesSrc = read('scripts/accuracy-audit/audit_pages.py');
+    const enBirthdayTpl = read('src/pages/birthday/[slug].astro');
+    const marginMatch = auditPagesSrc.match(/mm = re\.search\(r'([^']+)' \+ SIGN, t\)/u);
+    expect(marginMatch, 'ex_birthday margin regex present').toBeTruthy();
+    const SIGN_RE = '(Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)';
+    const marginRe = new RegExp(marginMatch[1] + SIGN_RE, 'u');
+    const factlistMarginTemplate = enBirthdayTpl.match(/<b>No\.<\/b>\s*([^<]+)<\/?>/u)?.[1] ?? '';
+    const renderedMarginText = factlistMarginTemplate
+      .replaceAll('{dist}', '8.2')
+      .replaceAll('{sign.name}', 'Gemini');
+    expect(renderedMarginText, 'rendered non-cusp factlist margin text').toContain('At noon UTC');
+    expect(marginRe.exec(renderedMarginText)?.slice(1, 3)).toEqual(['8.2', 'Gemini']);
+    const faqMarginLine = enBirthdayTpl.match(/\? `No\. ([^`]+)`/u)?.[1] ?? '';
+    const renderedFaqMargin = faqMarginLine
+      .replaceAll('${yearFrom}', '1940')
+      .replaceAll('${yearTo}', '2030')
+      .replaceAll('${dist}', '8.2')
+      .replaceAll('${sign.name}', 'Gemini')
+      .replaceAll('${label}', 'May 30');
+    expect(marginRe.exec(renderedFaqMargin)?.slice(1, 3)).toEqual(['8.2', 'Gemini']);
+    const ingressMatch = auditPagesSrc.match(/mm = re\.search\(r'In \(\\d\{4\}\) ¶ ' \+ SIGN \+ r' to ' \+ SIGN \+ r'([^']+)', t\)/u);
+    expect(ingressMatch, 'ex_birthday ingress regex present').toBeTruthy();
+    const ingressRe = new RegExp(`In (\\d{4}) ¶ ${SIGN_RE} to ${SIGN_RE}${ingressMatch[1]}`, 'u');
+    const renderedIngress = enBirthdayTpl.includes('during the ${nowReading.atUtc} UTC minute')
+      ? 'In 2026 ¶ Pisces to Aries during the 14:45 UTC minute'
+      : '';
+    expect(ingressRe.exec(renderedIngress)?.slice(1, 6)).toEqual(['2026', 'Pisces', 'Aries', '14', '45']);
   });
 
   it('reproduces every People placement in people.json to 0.01°', () => {

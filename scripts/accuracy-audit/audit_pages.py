@@ -969,8 +969,8 @@ def ex_birthday(out, ctx):
             s1 = C.sign_of(C.lon('Sun', C.jd(d.isoformat() + 'T23:59:59Z')))
             ok = s0 == s1 == mm.group(6).lower()
             out.add('birthday-sign', ctx, '%s: Sun in %s all UTC day (birthday table)' % (d, mm.group(6)), mm.group(6), s0 if s0 == s1 else '%s then %s' % (s0, s1), '', ok)
-    # 'sits at least N.N° inside SIGN'
-    mm = re.search(r'The Sun sits at least (\d+(?:\.\d)?)° inside ' + SIGN, t)
+    # 'At noon UTC the Sun sits at least N.N° inside SIGN' (or older 'The Sun sits at least ...')
+    mm = re.search(r'[Tt]he Sun sits at least (\d+(?:\.\d)?)° inside ' + SIGN, t)
     if mm:
         years = [y for y in range(1940, 2031) if mkdate(y, mon, day)]
         lo_margin = 99
