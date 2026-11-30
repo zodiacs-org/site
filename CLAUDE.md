@@ -156,10 +156,20 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   of a frame across the top of the page, behind the headline; below that it is
   a short band above the headline. It is out of the text flow, so nothing
   moves when it loads. The list, the alt text and each picture's phone cut are
-  in `src/lib/hero-art.mjs`. The first five: /eclipses/ `solar-eclipse`,
+  in `src/lib/hero-art.mjs`. Sixteen pages: /eclipses/ `solar-eclipse`,
   /retrogrades/ `retrograde-loop`, /solar-return/ `sun-limb`, /lunar-return/
-  `moonrise-sea`, /numerology/ `numerology-dial`; those pages no longer show
-  the tool's small mark, and numerology no longer shows its number emblem.
+  `moonrise-sea`, /numerology/ `numerology-dial`, /occasions/ `dusk-crescent`,
+  the /people/ hub `people-instant-photos`, the /birthday/ hub
+  `birthday-candles`, /saturn-return/ `saturn-rings`, /moon-phase/
+  `moon-phases`, /big-three/ `three-worlds`, /moon-sign/ `moon-crescent`,
+  /mercury-retrograde/ `mercury-cratered`, /full-moon-calendar/ `full-moon`,
+  /transits/ `jupiter-moon-shadow`, /baby-zodiac/ `star-nursery`. Those pages
+  no longer show the tool's small mark, numerology no longer shows its number
+  emblem, and the last eight no longer show the crop of the homepage film
+  (`HeroCrop`) that led their explainer halfway down; the crops stay
+  published and stay on the other pages that use them. A picture can ask the
+  wide layout for its own size and place (`wide` in the list; the People
+  photographs do, to stay clear of the navigation).
   `<dir>` holds the full-size originals (2528 x 1696), which live on the
   storage branch `claude/art-masters-20261128`, never on `main`: always cut
   from them, never enlarge the 1200px share-card copies in
@@ -255,9 +265,10 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   held to the frozen file and bisected as `sun-ingresses.json` is, so the two
   agree to the minute. Nothing is written unless both passes hold. No
   timestamp, so `--check` catches drift in either file; the site-check drift
-  gate runs it. The English birthday hub takes 2026-11-28 from
-  `BIRTHDAY_HUB_UPDATED` and the date pages take 2026-11-29 (the chart form's
-  candles) from `BIRTHDAY_DAY_UPDATED` (`src/world-times/updated.ts`);
+  gate runs it. The English birthday hub takes 2026-11-29 (the photograph
+  behind its headline) from `BIRTHDAY_HUB_UPDATED` and the date pages take
+  2026-11-29 (the chart form's candles) from `BIRTHDAY_DAY_UPDATED`
+  (`src/world-times/updated.ts`);
   every translated birthday page takes `BIRTHDAY_DE440_MODIFIED_AT`
   (`src/lib/birthday-degrees.ts`) for DE440 values and visible UTC lookup guidance
 - `src/data/people-degrees.json` ← `node scripts/build-people-degrees.mjs`
