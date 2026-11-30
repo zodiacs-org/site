@@ -40,6 +40,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { natalChart } from '@zodiacs/engine';
 import { bodyLongitude } from '@zodiacs/engine/internal';
 import {
   BIRTHDAY_ANNUAL_READING_MODIFIED_AT,
@@ -47,8 +48,9 @@ import {
   BIRTHDAY_DE440_MODIFIED_AT,
 } from '../src/lib/birthday-degrees.ts';
 import { computeChart } from '../src/lib/engine/full.ts';
+import { RISING_DAY, RISING_EXAMPLE } from '../src/lib/rising-example.ts';
 import { BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED } from '../src/world-times/updated.ts';
-import { formatLongitude } from '../src/lib/signs.ts';
+import { formatLongitude, signForLongitude } from '../src/lib/signs.ts';
 import { withBrowserEphemeris } from '../tests/helpers/browser-ephemeris.ts';
 import {
   SCANNED_BUILD_SKIP,
@@ -745,16 +747,18 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: [
       '<div set:html={html}>',
       '<script type="application/json" data-sky-events set:html={JSON.stringify(events).replace(/</g, \'\\\\u003c\')} />',
+      'body.innerHTML = skyMonthHtml(events, { year: y, month: m, locale, timeZone, today })',
     ],
     bindings: [
       { name: 'html', exact: ["const html = skyMonthHtml(events, { year: start.y, month: start.m, locale, timeZone: 'UTC' })"] },
+      { name: 'body', sha256: 'bea17f365657fa2f2873baf631d396168b1788a68a83643eaec719655f32c804' },
       { name: 'skyMonthHtml', exact: [
         "import skyMonthHtml from '../../lib/return-visits/sky-month'",
         "import skyMonthHtml from '../../lib/return-visits/sky-month'",
       ] },
     ],
     generators: ['src/lib/return-visits/sky-month.ts'],
-    reason: 'renders build-time sky calendar month markup from skyMonthHtml and embeds < escaped JSON event data',
+    reason: 'renders build-time and client-paged sky calendar month markup from skyMonthHtml and embeds < escaped JSON event data',
   }],
   ['src/components/sky/FullMoonYearPlate.astro', {
     exprs: ['<style set:html={styles}>'],
@@ -922,6 +926,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/lib/locale-expansion/zodiac-dates/modules.ts', {
     exprs: ["import.meta.glob<Record<string, ZodiacDatesCopy>>(['./es.ts', './pt.ts', './fr.ts', './it.ts', './ru.ts'], { eager: true })"],
     reason: 'loads localized zodiac-dates copy modules under src/lib/locale-expansion/zodiac-dates/',
+  }],
+  ['src/lib/search/open-search.ts', {
+    exprs: ["head.innerHTML = '<svg width=\"15\" height=\"15\" viewBox=\"0 0 15 15\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"6.5\" cy=\"6.5\" r=\"4.75\" stroke=\"currentColor\" stroke-width=\"1.4\"/><path d=\"M10.5 10.5L13.5 13.5\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\"/></svg>'"],
+    bindings: [
+      { name: 'head', sha256: 'a4b1712b22b4caf17b42f2d5cddc1251b303c1069363b5a7c6e1c29c17863cbd' },
+    ],
+    reason: 'inserts a static magnifying-glass SVG literal into the site search modal header',
   }],
   ['src/lib/share-cards/cards.ts', {
     exprs: ["import.meta.glob<Record<string, BigThreeLines>>('./big-three-lines/{en,es,pt,fr,it}.ts', { eager: true })"],
@@ -1153,8 +1164,38 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'embeds build-time ISO timestamp and zodiac sign name JSON data (no untrusted markup)',
   }],
   ['src/precision-preview/app.src.mjs', {
-    exprs: ["new Worker(new URL('./worker.mjs', import.meta.url), { type: 'module' })"],
-    reason: 'spawns built public/precision-preview/worker.mjs from src/precision-preview/worker.src.mjs (tracked in docs/engine/coherence-ledger.json)',
+    exprs: [
+      "new Worker(new URL('./worker.mjs', import.meta.url), { type: 'module' })",
+      "$('pp-info').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')",
+      "$('pp-corrections').innerHTML = `<ul>${info.conventions.corrections.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` + `<p class=\"pp-dim\">Not modelled: ${esc(info.conventions.notModelled.join('; '))}.</p>`",
+      "$('pp-info').innerHTML = ''",
+      "$('pp-info').innerHTML = ''",
+      "$('pp-corrections').innerHTML = ''",
+      "$('pp-places-out').innerHTML = ''",
+      "$('pp-search-out').innerHTML = ''",
+      "$('pp-places-out').innerHTML = ''",
+      "$('pp-places-out').innerHTML = `<table><tr><th>body</th><th class=\"num\">longitude °</th><th class=\"num\">latitude °</th><th class=\"num\">distance km</th><th>note</th></tr>${ r.rows.map((x) => `<tr><td>${esc(x.body)}</td><td class=\"num\">${x.lon.toFixed(6)}</td><td class=\"num\">${x.lat.toFixed(6)}</td><td class=\"num\">${x.distKm.toExponential(6)}</td><td class=\"pp-dim\">${x.isSystemBarycentre ? 'system barycentre' : ''}</td></tr>`).join('') }</table>`",
+      "$('pp-search-out').innerHTML = ''",
+      "$('pp-search-out').innerHTML = `<dl class=\"pp-claim\">${claim.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('')}</dl>` + `<p class=\"pp-explain\">${explain(v)}</p>` + (r.events.length ? `<table><tr><th>#</th><th>instant (UTC)</th><th class=\"num\">bracket width s</th><th>direction</th></tr>${ r.events.map((e, i) => `<tr><td>${i + 1}</td><td>${esc(e.utc)}</td><td class=\"num\">${e.bracketWidthSec.toExponential(3)}</td><td class=\"pp-dim\">${esc(e.direction ?? e.kind ?? '')}</td></tr>`).join('') }</table>` : '<p class=\"pp-dim\">No events in this interval.</p>') + (r.synthetic ? '<p class=\"pp-warn\">Synthetic fixture. These instants describe a circle this page invented, not a planet.</p>' : '')",
+      "$('pp-info').innerHTML = ''",
+      "$('pp-corrections').innerHTML = ''",
+      "$('pp-places-out').innerHTML = ''",
+      "$('pp-search-out').innerHTML = ''",
+    ],
+    bindings: [
+      { name: 'esc', sha256: '5584aa9eed743086e8895d80f11a6b1981607baf8939f9d08e5d10a0fb4046c1' },
+      { name: 'explain', sha256: '643f380697dcfce7f1239562870cc5491616d3c501b05e933138f5ebe93cd5aa' },
+    ],
+    reason: 'spawns built public/precision-preview/worker.mjs (tracked in coherence-ledger.json) and renders HTML-escaped result tables',
+  }],
+  ['src/shelf/main.mjs', {
+    exprs: [
+      "button.innerHTML = '<picture aria-hidden=\"true\">' + `<source srcset=\"/assets/zodiac-icons/48/${record.slug}.avif\" type=\"image/avif\"/>` + `<img src=\"/assets/zodiac-icons/48/${record.slug}.webp\" width=\"26\" height=\"26\"` + ' alt=\"\" loading=\"lazy\" decoding=\"async\"/></picture>'",
+    ],
+    bindings: [
+      { name: 'button', sha256: 'b0277f8a7fc463588eed1f895e19589a577afae33631eb0d3872602c690d3157' },
+    ],
+    reason: 'renders static <picture> icon markup for the twelve zodiac sign rail ticks',
   }],
   ['src/trade/ultra.mjs', {
     exprs: [
@@ -1631,6 +1672,14 @@ describe('the engine coherence ledger', () => {
       { path: 'src/islands/iframe-content-doc-write.ts', text: 'export const f = (el: HTMLIFrameElement, s: string) => el.contentDocument?.write(s);' },
       { path: 'src/islands/range-fragment.ts', text: 'export const f = (r: Range, s: string) => r.createContextualFragment(s);' },
       { path: 'src/islands/set-html-unsafe.ts', text: 'export const f = (el: Element, s: string) => (el as any).setHTMLUnsafe(s);' },
+      { path: 'src/islands/inner-html-assign.ts', text: 'export const f = (el: Element, s: string) => { el.innerHTML = s; };' },
+      { path: 'src/islands/outer-html-assign.ts', text: 'export const f = (el: Element, s: string) => { el.outerHTML = s; };' },
+      { path: 'src/islands/inner-html-bracket.ts', text: "export const f = (el: Element, s: string) => { (el as any)['innerHTML'] += s; };" },
+      { path: 'src/islands/insert-adjacent-html.ts', text: "export const f = (el: Element, s: string) => el.insertAdjacentHTML('beforeend', s);" },
+      { path: 'src/islands/object-assign-inner-html.ts', text: 'export const f = (el: Element, s: string) => Object.assign(el, { innerHTML: s });' },
+      { path: 'src/islands/reflect-set-inner-html.ts', text: "export const f = (el: Element, s: string) => Reflect.set(el, 'innerHTML', s);" },
+      { path: 'src/islands/svg-outer-html-read.ts', text: 'export const f = (svg: SVGElement) => new Blob([svg.outerHTML]);' },
+      { path: 'src/islands/playwright-inner-html-read.ts', text: "export const f = (page: any) => page.innerHTML('#out');" },
       { path: 'src/islands/spread-safe-static.tsx', text: "export const C = ({ ok }: { ok: boolean }) => <div {...(ok ? { class: 'a' } : {})} />;" },
       { path: 'scripts/subpath-esm.mjs', text: "import '#ephemeris';" },
       { path: 'scripts/subpath-cjs.cjs', text: "require('#ephemeris');" },
@@ -1751,6 +1800,12 @@ describe('the engine coherence ledger', () => {
       'src/islands/iframe-content-doc-write.ts',
       'src/islands/range-fragment.ts',
       'src/islands/set-html-unsafe.ts',
+      'src/islands/inner-html-assign.ts',
+      'src/islands/outer-html-assign.ts',
+      'src/islands/inner-html-bracket.ts',
+      'src/islands/insert-adjacent-html.ts',
+      'src/islands/object-assign-inner-html.ts',
+      'src/islands/reflect-set-inner-html.ts',
       'scripts/subpath-esm.mjs',
       'scripts/subpath-cjs.cjs',
       'src/pages/subpath-raw.astro',
@@ -1913,6 +1968,7 @@ describe('the engine coherence ledger', () => {
       'scripts/build-transits.mjs',
       'scripts/lunation-search.mjs',
       'src/ai-tools/features/chiron.ts',
+      'src/ai-tools/studio/week.ts',
       'src/islands/chart3d/turning.ts',
       'src/lib/astrocartography/lines.ts',
       'src/lib/compute-api/elections.ts',
@@ -1928,8 +1984,10 @@ describe('the engine coherence ledger', () => {
       'src/lib/personal-day/day.ts',
       'src/lib/profile/settled-signs.ts',
       'src/lib/retrograde-for-you/reading.ts',
+      'src/lib/rising-example.ts',
       'src/lib/vedic-signs/tropical.ts',
       'src/lib/wheel/ecliptic3d.ts',
+      'src/lib/year-score/core.ts',
       'src/precision-preview/worker.src.mjs',
     ]);
     const onDisk = await bypassesOnDisk();
@@ -2154,10 +2212,20 @@ describe('what the ledger promises between committed files', () => {
     expect(Date.parse(`${BIRTHDAY_DAY_UPDATED}T00:00:00.000Z`)).toBeGreaterThanOrEqual(
       Math.max(Date.parse(BIRTHDAY_DE440_MODIFIED_AT), Date.parse(BIRTHDAY_ANNUAL_READING_MODIFIED_AT)),
     );
-    const BIRTHDAY_DE440_BASELINE_YEAR = 2026;
-    if (precise.nowYear > BIRTHDAY_DE440_BASELINE_YEAR) {
-      expect(Date.parse(BIRTHDAY_ANNUAL_READING_MODIFIED_AT)).toBeGreaterThan(Date.parse(BIRTHDAY_DE440_MODIFIED_AT));
-      expect(new Date(BIRTHDAY_ANNUAL_READING_MODIFIED_AT).getUTCFullYear()).toBeGreaterThanOrEqual(precise.nowYear - 1);
+    const BIRTHDAY_ANNUAL_READING_DATES = new Map([
+      [2026, '2026-10-07T00:00:00.000Z'],
+    ]);
+    expect(
+      BIRTHDAY_ANNUAL_READING_DATES.has(precise.nowYear),
+      `record the refresh date for SITE_NOW_YEAR=${precise.nowYear} in BIRTHDAY_ANNUAL_READING_DATES and bump BIRTHDAY_ANNUAL_READING_MODIFIED_AT and BIRTHDAY_DAY_UPDATED`,
+    ).toBe(true);
+    expect(BIRTHDAY_ANNUAL_READING_MODIFIED_AT).toBe(BIRTHDAY_ANNUAL_READING_DATES.get(precise.nowYear));
+    const orderedAnnualYears = [...BIRTHDAY_ANNUAL_READING_DATES.keys()].sort((a, b) => a - b);
+    for (let i = 1; i < orderedAnnualYears.length; i += 1) {
+      const prevDate = BIRTHDAY_ANNUAL_READING_DATES.get(orderedAnnualYears[i - 1]);
+      const currDate = BIRTHDAY_ANNUAL_READING_DATES.get(orderedAnnualYears[i]);
+      expect(Date.parse(currDate)).toBeGreaterThan(Date.parse(prevDate));
+      expect(Date.parse(currDate)).toBeGreaterThan(Date.parse(BIRTHDAY_DE440_MODIFIED_AT));
     }
     const slugs = Object.keys(frozen.days);
     const cuspSlugs = slugs.filter((slug) => Boolean(precise.days[slug].cusp));
@@ -2178,5 +2246,25 @@ describe('what the ledger promises between committed files', () => {
       }
     }
     expect(checked).toBeGreaterThan(5000);
+  });
+
+  it('brackets every rising-example day band transition within one minute on @zodiacs/engine', () => {
+    expect(RISING_DAY[0].start).toBe(0);
+    expect(RISING_DAY.at(-1).end).toBe(1440);
+    expect(RISING_DAY.length).toBeGreaterThanOrEqual(12);
+    const signAt = (min) => signForLongitude(natalChart({
+      utc: new Date(RISING_EXAMPLE.dayStartUtc + min * 60_000).toISOString(),
+      latitude: RISING_EXAMPLE.latitude,
+      longitude: RISING_EXAMPLE.longitude,
+      houseSystem: 'whole',
+    }).angles.asc).slug;
+    for (let i = 1; i < RISING_DAY.length; i += 1) {
+      const prev = RISING_DAY[i - 1];
+      const next = RISING_DAY[i];
+      expect(prev.end).toBe(next.start);
+      expect(prev.sign.slug).not.toBe(next.sign.slug);
+      expect(signAt(next.start - 1)).toBe(prev.sign.slug);
+      expect(signAt(next.start)).toBe(next.sign.slug);
+    }
   });
 });

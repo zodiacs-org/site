@@ -55,7 +55,8 @@ const OPAQUE_URL_SCHEME = /^(?:data|https?|blob|file):/iu;
 const SPECIAL_RECEIVERS = new Set(['module', 'globalThis', 'global', 'process', 'window', 'self', 'navigator']);
 const WORKER_CTORS = new Set(['Worker', 'SharedWorker']);
 const DOM_CREATE_METHODS = new Set(['createElement', 'createElementNS']);
-const DOM_HTML_WRITE_METHODS = new Set(['writeln', 'createContextualFragment', 'setHTMLUnsafe', 'parseHTMLUnsafe', 'parseFromString']);
+const DOM_HTML_WRITE_METHODS = new Set(['writeln', 'insertAdjacentHTML', 'createContextualFragment', 'setHTMLUnsafe', 'parseHTMLUnsafe', 'parseFromString']);
+const DOM_HTML_ASSIGN_PROPS = new Set(['innerHTML', 'outerHTML']);
 const SAFE_SW_PROPS = new Set(['getRegistration', 'getRegistrations', 'controller', 'ready', 'addEventListener', 'removeEventListener']);
 const SENSITIVE_PROPS = new Set([
   'require', 'getBuiltinModule', 'eval', 'Function',
@@ -1133,6 +1134,14 @@ export async function scanModule({ path, text }, scanOpts = {}) {
               addOpaque('raw-html', node);
             }
           }
+          if (prop && ((prop.name === 'set' && isIdentifierNamed(prop.receiver, new Set(['Reflect'])))
+            || (prop.name === 'defineProperty' && isIdentifierNamed(prop.receiver, new Set(['Object']))))) {
+            const keyArg = node.arguments[1] ? unwrapExpr(node.arguments[1]) : null;
+            const keyLit = keyArg && ts.isStringLiteralLike(keyArg) ? keyArg.text : null;
+            if (keyLit !== null && (DOM_HTML_ASSIGN_PROPS.has(keyLit) || isRawHtmlPropKey(keyLit))) {
+              addOpaque('raw-html', node);
+            }
+          }
           if (callee && ts.isIdentifier(callee) && callee.text === 'createRequire'
             && !isDirectCreateRequireCall(node)) {
             addOpaque('indirect-loader', node);
@@ -1275,10 +1284,21 @@ export async function scanModule({ path, text }, scanOpts = {}) {
         }
       }
 
+      if (ts.isBinaryExpression(node) && ASSIGN_OPS.has(node.operatorToken.kind)) {
+        const lhs = unwrapExpr(node.left);
+        const prop = lhs ? propAccessInfo(lhs) : null;
+        if (prop && DOM_HTML_ASSIGN_PROPS.has(prop.name)) {
+          addOpaque('raw-html', node);
+        }
+      }
+
       if (ts.isPropertyAssignment(node)) {
         const propKey = staticPropKey(node.name);
-        if (propKey !== null && isRawHtmlPropKey(propKey)) addOpaque('raw-html', node);
-      } else if (ts.isShorthandPropertyAssignment(node) && isRawHtmlPropKey(node.name.text)) {
+        if (propKey !== null && (isRawHtmlPropKey(propKey) || DOM_HTML_ASSIGN_PROPS.has(propKey))) {
+          addOpaque('raw-html', node);
+        }
+      } else if (ts.isShorthandPropertyAssignment(node)
+        && (isRawHtmlPropKey(node.name.text) || DOM_HTML_ASSIGN_PROPS.has(node.name.text))) {
         addOpaque('raw-html', node);
       }
 

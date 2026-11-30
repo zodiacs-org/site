@@ -258,6 +258,15 @@
       ]
     },
     {
+      "path": "src/ai-tools/studio/week.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Computes closestOrb for non-exact 7-day transit periods in scanYourWeek by sampling bodyLongitude on a 6-hour grid (SAMPLE_MS) between orb-entry and orb-exit cuts, rather than running an exact extremum solver.",
+      "tolerance": "6-hour sampling is used only to rank and report closestOrb for non-exact transits (exact passes come from transit-scan-core.ts); period boundaries, ranking, and orb agreement with src/lib/transits.ts are verified in src/ai-tools/studio/week.test.ts.",
+      "verifiedBy": [
+        "src/ai-tools/studio/week.test.ts"
+      ]
+    },
+    {
       "path": "src/islands/chart3d/turning.ts",
       "kind": "custom-ephemeris",
       "reason": "Scrubbed 3D turning-sky preview for EclipticView.tsx: advances planetary longitudes linearly at each body's birth speed (bodyLonAt) while holding ecliptic latitude fixed, and recomputes delta-anchored angles and house cusps from ecliptic3d.ts's gmstHours without calling an ephemeris.",
@@ -400,6 +409,15 @@
       ]
     },
     {
+      "path": "src/lib/rising-example.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Computes the rising-sign transitions across October 17, 1990 (New York, EDT) for the English and localized rising-sign worked example pages by sampling @zodiacs/engine's natalChart every minute (dayBands) rather than bisecting ascendant sign crossings.",
+      "tolerance": "1-minute sampling places every rising-sign band boundary within 1 minute of the exact ascendant crossing; band coverage and transition brackets are verified in scripts/engine-coherence.test.mjs.",
+      "verifiedBy": [
+        "scripts/engine-coherence.test.mjs"
+      ]
+    },
+    {
       "path": "src/lib/vedic-signs/tropical.ts",
       "kind": "custom-ephemeris",
       "reason": "Fast-path +/-1 minute rising-sign cusp bracket: outside the 0.001° polar-circle band and when +/-1 minute does not cross UTC midnight, advances GAST linearly at SIDEREAL_HOURS_PER_MIN with constant trueObliquity(utc) and feeds @zodiacs/engine's computeAngles instead of running a full chart at every adaptive sample; falls back to computeChart inside the polar band or across UTC midnight (leap seconds).",
@@ -415,6 +433,16 @@
       "tolerance": "Diagram-only sidereal clock: passes UTC directly into the Meeus GMST polynomial, omitting UT1-UTC and the ~1.1 s equation of the equinoxes; ecliptic3d.test.ts checks J2000 GMST, sidereal rate, and spherical geometry, and no ecliptic ascendant bound is claimed here.",
       "verifiedBy": [
         "src/lib/wheel/ecliptic3d.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/year-score/core.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Samples an injected bodyLongitude callback once per UTC noon across 365 days (scoreYear) to score slow-planet contacts and locate peak-orb days (peak, peakOrb) rather than solving exact transit times.",
+      "tolerance": "Daily noon sampling for slow planets (Jupiter through Pluto, max motion ~0.23°/day); contact scoring, peak-orb tracking, and untimed birth-day ranges are verified in src/lib/year-score/core.test.ts and src/lib/year-score/range.test.ts.",
+      "verifiedBy": [
+        "src/lib/year-score/core.test.ts",
+        "src/lib/year-score/range.test.ts"
       ]
     },
     {
