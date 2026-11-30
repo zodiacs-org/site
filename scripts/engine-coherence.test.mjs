@@ -1499,6 +1499,20 @@ describe('the engine coherence ledger', () => {
       path: 'src/islands/tsx-script-children-lit.tsx',
       text: "export const C = () => <script children=\"import('astronomy-engine')\" />;",
     })).toBe(true);
+    const childA = await scanModule({
+      path: 'src/islands/tsx-script-children-a.tsx',
+      text: "export const Widget = () => <script children=\"import('/js/tool-a.js')\" />;",
+    });
+    const childB = await scanModule({
+      path: 'src/islands/tsx-script-children-b.tsx',
+      text: "export const Widget = () => <script children=\"import('/js/tool-b.js')\" />;",
+    });
+    expect(childA.opaqueLoads).toEqual([{ kind: 'unbundled-script-import', expr: "import('/js/tool-a.js')" }]);
+    expect(childB.opaqueLoads).toEqual([{ kind: 'unbundled-script-import', expr: "import('/js/tool-b.js')" }]);
+    expect(await importsAstronomyEngine({
+      path: 'src/pages/astro-onclick-ae.astro',
+      text: '<button onclick="import(\'astronomy-engine\')">Go</button>',
+    })).toBe(true);
     expect(resolvedFrom('src/pages/test.ts', 'src/lib/engine/lite')).toEqual(['src/lib/engine/lite']);
     expect(resolvedFrom('src/pages/test.ts', '~/lib/engine/lite')).toEqual(['src/lib/engine/lite']);
     expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite.ts')).toEqual(['src/lib/engine/lite']);
@@ -1663,6 +1677,10 @@ describe('the engine coherence ledger', () => {
       { path: 'src/islands/iframe-set-attr-destruct.ts', text: "export const set = (el: HTMLIFrameElement, html: string) => { const { setAttribute } = el; setAttribute.call(el, 'srcdoc', html); };" },
       { path: 'src/islands/dom-script-ns-prefixed.ts', text: "export const mk = () => document.createElementNS('http://www.w3.org/2000/svg', 'svg:script');" },
       { path: 'src/islands/tsx-script-children-dyn.tsx', text: 'export const C = ({ code }: { code: string }) => <script children={code} />;' },
+      { path: 'src/pages/astro-onclick-ext.astro', text: '<button onclick="import(\'/js/tool-a.js\')">Go</button>' },
+      { path: 'src/pages/astro-onclick-dyn.astro', text: '---\nconst h = getHandler();\n---\n<button onclick={h}>Go</button>' },
+      { path: 'src/pages/astro-js-href.astro', text: '<a href="javascript:import(\'/js/tool-a.js\')">Go</a>' },
+      { path: 'src/islands/set-attr-onclick.ts', text: "export const set = (el: HTMLElement, s: string) => el.setAttribute('onclick', s);" },
       { path: 'src/islands/iframe-set-attr-dyn.ts', text: 'export const set = (el: HTMLElement, k: string, v: string) => { el.setAttribute(k, v); };' },
       { path: 'src/islands/iframe-set-attr-safe.ts', text: "export const set = (el: HTMLElement, v: string) => { el.setAttribute('aria-label', v); el.setAttribute(`data-${v}`, '1'); };" },
       { path: 'src/pages/svg-script-href.astro', text: '<svg><script href="/precision-preview/app.mjs"></script></svg>' },
@@ -1797,6 +1815,10 @@ describe('the engine coherence ledger', () => {
       'src/islands/iframe-set-attr-destruct.ts',
       'src/islands/dom-script-ns-prefixed.ts',
       'src/islands/tsx-script-children-dyn.tsx',
+      'src/pages/astro-onclick-ext.astro',
+      'src/pages/astro-onclick-dyn.astro',
+      'src/pages/astro-js-href.astro',
+      'src/islands/set-attr-onclick.ts',
       'src/islands/iframe-set-attr-dyn.ts',
       'src/pages/svg-script-href.astro',
       'src/pages/svg-script-xlink.astro',

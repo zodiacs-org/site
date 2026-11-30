@@ -457,10 +457,13 @@ function isSafeNonScriptTag(expr, isNamespaced = false) {
 function isSafeNonSrcdocAttrName(expr, isNamespaced = false) {
   const inner = expr ? unwrapExpr(expr) : null;
   if (!inner) return false;
-  if (ts.isStringLiteralLike(inner)) return localXmlName(inner.text, isNamespaced).toLowerCase() !== 'srcdoc';
+  if (ts.isStringLiteralLike(inner)) {
+    const local = localXmlName(inner.text, isNamespaced).toLowerCase();
+    return local !== 'srcdoc' && !/^on[a-z]+$/u.test(local);
+  }
   if (!isNamespaced && ts.isTemplateExpression(inner)) {
     const head = inner.head.text.toLowerCase();
-    return head.length > 0 && !'srcdoc'.startsWith(head);
+    return head.length > 0 && !'srcdoc'.startsWith(head) && head !== 'o' && !head.startsWith('on');
   }
   if (ts.isConditionalExpression(inner)) {
     return isSafeNonSrcdocAttrName(inner.whenTrue, isNamespaced) && isSafeNonSrcdocAttrName(inner.whenFalse, isNamespaced);
@@ -735,6 +738,11 @@ function jsxLocalTagName(tagName) {
   if (ts.isIdentifier(tagName)) return tagName.text;
   if (ts.isJsxNamespacedName(tagName)) return tagName.name.text;
   return null;
+}
+
+function isHtmlTagName(tagName) {
+  const local = jsxLocalTagName(tagName);
+  return Boolean(local && local[0] >= 'a' && local[0] <= 'z');
 }
 
 function isHtmlScriptTagName(tagName) {
@@ -1364,7 +1372,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                       true,
                       ts.ScriptKind.JS,
                     );
-                    visit(scriptSource, false, true);
+                    scanSource(scriptSource, false, true);
                   }
                 }
               }
@@ -1386,6 +1394,63 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                 addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
               } else if (attrName === 'is:raw' && ts.isJsxSelfClosingElement(node)) {
                 addOpaque('raw-html', node);
+              }
+            }
+          }
+          if (isHtmlTagName(node.tagName)) {
+            for (const attr of node.attributes.properties) {
+              if (!ts.isJsxAttribute(attr) || !attr.initializer) continue;
+              const attrName = attr.name.getText(source);
+              const lowerAttrName = attrName.toLowerCase();
+              if ((path.endsWith('.astro') || path.endsWith('.mdx')) && /^on[a-z]+$/u.test(lowerAttrName)) {
+                let handlerCode = null;
+                if (ts.isStringLiteral(attr.initializer)) {
+                  handlerCode = decodeHTML(attr.initializer.text);
+                } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
+                  const expr = unwrapExpr(attr.initializer.expression);
+                  if (expr && ts.isStringLiteralLike(expr)) handlerCode = expr.text;
+                  else addOpaque('dynamic-inline-script', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
+                } else {
+                  addOpaque('dynamic-inline-script', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
+                }
+                if (handlerCode && handlerCode.trim()) {
+                  inlineScriptCount += 1;
+                  const handlerSource = ts.createSourceFile(
+                    `${path}#event-${inlineScriptCount}.js`,
+                    handlerCode,
+                    ts.ScriptTarget.Latest,
+                    true,
+                    ts.ScriptKind.JS,
+                  );
+                  scanSource(handlerSource, false, true);
+                }
+              } else if (lowerAttrName === 'href' || lowerAttrName === 'xlink:href' || lowerAttrName === 'xlinkhref'
+                || lowerAttrName === 'action' || lowerAttrName === 'formaction') {
+                const jsScheme = /^[\u0000-\u0020]*j[\t\n\r]*a[\t\n\r]*v[\t\n\r]*a[\t\n\r]*s[\t\n\r]*c[\t\n\r]*r[\t\n\r]*i[\t\n\r]*p[\t\n\r]*t[\t\n\r]*:/iu;
+                let urlText = null;
+                if (ts.isStringLiteral(attr.initializer)) {
+                  urlText = decodeHTML(attr.initializer.text);
+                } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
+                  const expr = unwrapExpr(attr.initializer.expression);
+                  if (expr && ts.isStringLiteralLike(expr)) urlText = expr.text;
+                  else if (expr && ts.isTemplateExpression(expr) && jsScheme.test(expr.head.text)) {
+                    addOpaque('dynamic-inline-script', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
+                  }
+                }
+                if (urlText && jsScheme.test(urlText)) {
+                  const jsBody = urlText.replace(jsScheme, '');
+                  if (jsBody.trim()) {
+                    inlineScriptCount += 1;
+                    const jsSource = ts.createSourceFile(
+                      `${path}#jsurl-${inlineScriptCount}.js`,
+                      jsBody,
+                      ts.ScriptTarget.Latest,
+                      true,
+                      ts.ScriptKind.JS,
+                    );
+                    scanSource(jsSource, false, true);
+                  }
+                }
               }
             }
           }
