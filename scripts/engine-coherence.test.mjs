@@ -2105,6 +2105,58 @@ describe('the engine coherence ledger', () => {
       text: "import { Body } from 'astronomy-engine';\nexport const sun = Body.Sun;\n",
     });
     expect(await importsAstronomyEngine(executableLibDts.references)).toBe(true);
+    // Runtime imports into .d.ts files (direct, extensionless, or .js-mapped) must require review,
+    // while `import type` stays clean.
+    const runtimeDtsExplicit = await scanModule({
+      path: 'src/pages/import-dts.astro',
+      text: "---\nimport '../lib/sneaky.d.ts';\n---\n<div />",
+    });
+    expect(runtimeDtsExplicit.opaqueLoads.map((o) => o.kind)).toContain('declaration-import');
+    const typeOnlyDts = await scanModule({
+      path: 'src/pages/type-dts.astro',
+      text: "---\nimport type { Foo } from '../lib/sneaky.d.ts';\n---\n<div />",
+    });
+    expect(typeOnlyDts.opaqueLoads).toEqual([]);
+    const tmpDtsRoot = mkdtempSync(join(tmpdir(), 'zodiacs-dts-edge-'));
+    try {
+      mkdirSync(join(tmpDtsRoot, 'src/lib'), { recursive: true });
+      mkdirSync(join(tmpDtsRoot, 'src/pages'), { recursive: true });
+      writeFileSync(join(tmpDtsRoot, 'src/lib/reexport.d.ts'), "export { sunLongitude } from './engine/lite.ts';\n");
+      const runtimeDtsExtensionless = await scanModule(
+        { path: 'src/pages/entry.ts', text: "export { sunLongitude } from '../lib/reexport.d';" },
+        { repoRoot: tmpDtsRoot },
+      );
+      expect(runtimeDtsExtensionless.opaqueLoads.map((o) => o.kind)).toContain('declaration-import');
+      const runtimeDtsJsMapped = await scanModule(
+        { path: 'src/pages/entry2.ts', text: "import '../lib/reexport.d.js';" },
+        { repoRoot: tmpDtsRoot },
+      );
+      expect(runtimeDtsJsMapped.opaqueLoads.map((o) => o.kind)).toContain('declaration-import');
+    } finally {
+      rmSync(tmpDtsRoot, { recursive: true, force: true });
+    }
+    // Fluent response chains (res.status(200).send(html), r.status(200).send(html), res.type(...))
+    // must be audited as html-response, while non-HTTP .send() stays clean.
+    const fluentStatusSend = await scanModule({
+      path: 'api/fluent-send.ts',
+      text: 'export default function handler(_req: unknown, res: any) { const html = build(); return res.status(200).send(html); }',
+    });
+    expect(fluentStatusSend.opaqueLoads.map((o) => o.kind)).toContain('html-response');
+    const fluentRenamedRes = await scanModule({
+      path: 'api/fluent-renamed.ts',
+      text: 'export default function handler(_req: unknown, r: any) { return r.status(200).send(renderPage()); }',
+    });
+    expect(fluentRenamedRes.opaqueLoads.map((o) => o.kind)).toContain('html-response');
+    const fluentTypeHtml = await scanModule({
+      path: 'api/fluent-type.ts',
+      text: "export default function handler(_req: unknown, res: any) { return res.type('text/html').send('<p>ok</p>'); }",
+    });
+    expect(fluentTypeHtml.opaqueLoads.map((o) => o.kind)).toContain('html-response');
+    const wsSendSafe = await scanModule({
+      path: 'src/lib/ws-client.ts',
+      text: 'export const notify = (ws: WebSocket, payload: string) => ws.send(payload);',
+    });
+    expect(wsSendSafe.opaqueLoads).toEqual([]);
     // Literal XML responses (including XHTML where self-closing <textarea/> closes immediately
     // under XML rules unlike HTML5 parse5) must require review via html-response.
     const xhtmlTextareaResp = await scanModule({
@@ -2822,6 +2874,7 @@ describe('the engine coherence ledger', () => {
       ['src/lib/rising-example.ts', '0e8fd078057fc8f9b5c3ecd89948d4ca49919d5b809e4bbc71a60121d1f134fc'],
       ['src/lib/sample-chart.ts', '0dfa1eeafca39e4735189c99e669e9328dd51426b7a7060a0d279974354e524f'],
       ['src/lib/sun-settled.ts', '78f314cae9598fb67fc556c11d44542232418cbe0de8946bec7f5f940873ffa3'],
+      ['src/lib/vedic-signs/reading.ts', '8d6de75741a37e54f6486efe805315658593cdb3b6a581591f92eb457defcc30'],
       ['src/lib/vedic-signs/tropical.ts', 'ef4eb3f80f2f99845786d48f30212617385bd0800181b4647f6d7a3f5fa5b3c2'],
       ['src/lib/webmcp/calculators/baby-zodiac.ts', 'a679b148c7a0859827d694bfd9b00514861f7ef097f33837ee61d0d0f788d5d4'],
       ['src/lib/wheel/ecliptic3d.ts', '737ef476fa17a920fa6abf7e953ad32ff071d62f41c6f889ee0a1577eb0a1668'],

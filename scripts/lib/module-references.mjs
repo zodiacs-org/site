@@ -78,6 +78,29 @@ const SPECIAL_BRACKET_KEYS = new Set([
 ]);
 const SCRIPT_MUTATION_PROPS = new Set(['src', 'textContent', 'text', 'innerHTML', 'outerHTML']);
 const NON_CODE_ASSET_EXT = /\.(?:txt|json|css|scss|less|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|xml|yaml|yml|csv)$/iu;
+const isDeclarationPath = (p) => /\.d\.[cm]?ts$/iu.test(p);
+const RESPONSE_RECEIVER_NAMES = new Set(['res', 'response', 'reply']);
+const RESPONSE_CHAIN_METHODS = new Set([
+  'status', 'code', 'type', 'contentType', 'setHeader', 'writeHead',
+  'header', 'set', 'append', 'vary', 'cache', 'cookie', 'clearCookie', 'links', 'location', 'redirect',
+]);
+
+function isResponseLikeReceiver(expr) {
+  let cur = unwrapExpr(expr);
+  let sawResponseMethod = false;
+  for (let depth = 0; cur && depth < 12; depth += 1) {
+    if (isIdentifierNamed(cur, RESPONSE_RECEIVER_NAMES)) return true;
+    if (ts.isCallExpression(cur)) {
+      const calleeProp = propAccessInfo(cur.expression);
+      if (!calleeProp) return false;
+      if (RESPONSE_CHAIN_METHODS.has(calleeProp.name)) sawResponseMethod = true;
+      cur = unwrapExpr(calleeProp.receiver);
+      continue;
+    }
+    break;
+  }
+  return sawResponseMethod;
+}
 
 const preserveSource = (text) => text.replace(/\r\n?/gu, '\n').trim();
 
@@ -2225,6 +2248,9 @@ export async function scanModule({ path, text }, scanOpts = {}) {
           }
         } else if (clean.startsWith('#')) {
           addOpaque('subpath-import', node);
+        } else if (isDeclarationPath(clean)
+          || resolveRepoModules(path, specifier, repoRoot, scanOpts).some((hit) => isDeclarationPath(hit.rel))) {
+          addOpaque('declaration-import', node);
         } else if (isEsm) {
           if (inUnbundledScript) {
             addOpaque('unbundled-script-import', node);
@@ -3090,18 +3116,33 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             if (staticBody !== null) {
               scanHtmlDocument(staticBody, node, 'http-send');
             } else if (!isEmptyResponseBody(bodyArg) && !isJsonStringifyCall(bodyArg)
-              && isIdentifierNamed(prop.receiver, new Set(['res', 'response', 'reply']))) {
+              && isResponseLikeReceiver(prop.receiver)) {
               addOpaque('html-response', node);
             }
           }
           if (prop && ((prop.name === 'setHeader' && !clientReqReceivers.has(prop.receiver))
-            || ((prop.name === 'set' || prop.name === 'append') && propAccessInfo(prop.receiver)?.name === 'headers'))) {
-            const nameLit = node.arguments[0] ? staticStringExpr(node.arguments[0]) : null;
-            if (nameLit === null || nameLit.toLowerCase() === 'content-type') {
-              const valLit = node.arguments[1] ? staticStringExpr(node.arguments[1]) : null;
-              if (valLit === null || mimeKind(valLit) !== 'safe') {
+            || ((prop.name === 'set' || prop.name === 'append') && propAccessInfo(prop.receiver)?.name === 'headers')
+            || ((prop.name === 'set' || prop.name === 'header' || prop.name === 'append') && isResponseLikeReceiver(prop.receiver)))) {
+            if (node.arguments.length === 1 && (prop.name === 'set' || prop.name === 'header')) {
+              const ct = headersObjectContentTypeStatus(node.arguments[0]);
+              if (ct !== 'safe' && ct !== 'missing') {
                 addOpaque('html-response', node);
               }
+            } else {
+              const nameLit = node.arguments[0] ? staticStringExpr(node.arguments[0]) : null;
+              if (nameLit === null || nameLit.toLowerCase() === 'content-type') {
+                const valLit = node.arguments[1] ? staticStringExpr(node.arguments[1]) : null;
+                if (valLit === null || mimeKind(valLit) !== 'safe') {
+                  addOpaque('html-response', node);
+                }
+              }
+            }
+          }
+          if (prop && (prop.name === 'type' || prop.name === 'contentType')
+            && node.arguments.length > 0 && isResponseLikeReceiver(prop.receiver)) {
+            const valLit = staticStringExpr(node.arguments[0]);
+            if (valLit === null || mimeKind(valLit) !== 'safe') {
+              addOpaque('html-response', node);
             }
           }
           if (prop && prop.name === 'writeHead' && node.arguments.length >= 2) {
@@ -3657,7 +3698,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
       || isAmbient(stmt)
     ));
 
-    if (/\.d\.[cm]?ts$/iu.test(path) && source === rootSource
+    if (isDeclarationPath(path) && source === rootSource
       && !isDeployableRoutePath(path) && !hasExecutableDtsStatements(source)) {
       visitTypeForImports(source);
       return tagExportedScope;
@@ -3706,6 +3747,9 @@ export async function scanModule({ path, text }, scanOpts = {}) {
           opaqueLoads.push({ kind: 'opaque-url-import', expr });
         } else if (clean.startsWith('#')) {
           opaqueLoads.push({ kind: 'subpath-import', expr });
+        } else if (isDeclarationPath(clean)
+          || resolveRepoModules(path, src, repoRoot, scanOpts).some((hit) => isDeclarationPath(hit.rel))) {
+          opaqueLoads.push({ kind: 'declaration-import', expr });
         } else if (META_MODULES.has(resolvedPackage)) {
           opaqueLoads.push({ kind: 'meta-module', expr });
         } else if (isWorkerQuery(src, path) && !isScannedModuleSpecifier(path, src, scanOpts)) {

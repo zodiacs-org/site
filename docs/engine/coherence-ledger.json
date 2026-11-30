@@ -491,6 +491,15 @@
       ]
     },
     {
+      "path": "src/lib/vedic-signs/reading.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Infers untimed birth-day sign and nakshatra crossings from day-endpoint sidereal and tropical positions (forwardRun), flags timed placements within BOUNDARY_MARGIN_DEG (0.02 deg) of a rashi or nakshatra border, and walks refined rising-sign bracket samples (risingBoundary) to detect cusps, rapid Arctic sweeps, or unresolved polar discontinuities (> 20 deg).",
+      "tolerance": "Monotonic forward Sun/Moon motion settles untimed day runs from endpoints while rising-bracket stepping uses adaptive samples from tropical.ts; untimed crossings, cusp margins, Arctic sweeps, and polar flips are verified in src/lib/vedic-signs/vedic-signs.test.ts.",
+      "verifiedBy": [
+        "src/lib/vedic-signs/vedic-signs.test.ts"
+      ]
+    },
+    {
       "path": "src/lib/vedic-signs/tropical.ts",
       "kind": "custom-ephemeris",
       "reason": "Fast-path +/-1 minute rising-sign cusp bracket: outside the 0.001° polar-circle band and when +/-1 minute does not cross UTC midnight, advances GAST linearly at SIDEREAL_HOURS_PER_MIN with constant trueObliquity(utc) and feeds @zodiacs/engine's computeAngles instead of running a full chart at every adaptive sample; falls back to computeChart inside the polar band or across UTC midnight (leap seconds).",
