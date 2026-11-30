@@ -199,11 +199,13 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   yearly with sky.json)
 - `src/data/birthdays.json` ← `node scripts/build-birthdays.mjs
   --write-frozen` (only when cutting an AI bundle release; pinned by
-  `FROZEN_NOW_YEAR`, `FROZEN_GENERATED` and `FROZEN_SHA256` in
+  `FROZEN_NOW_YEAR`, `FROZEN_GENERATED`, `FROZEN_SHA256` and `FROZEN_DELTAT` in
   `scripts/build-birthdays.mjs`). birthdays.json is bundled byte for byte into
   the AI tools, so it keeps its two decimals and stays frozen: every run
-  recomputes it on astronomy-engine and checks it against the pinned values,
-  failing on any difference. Only an explicit `--write-frozen` rewrites it (a
+  recomputes it on astronomy-engine using the release's pinned `FROZEN_DELTAT`
+  table (so routine engine clock updates do not force an AI bundle release) and
+  checks it against the pinned values, failing on any difference. Only an
+  explicit `--write-frozen` rewrites it on the installed engine's live clock (a
   release decision); update the printed pin constants in
   `scripts/build-birthdays.mjs` in the same release so `--check` holds. The
   website's annual "This year" Sun and Moon readings live in

@@ -38,13 +38,13 @@
  * out of step. The file carries no timestamp, so a rebuild is byte-identical
  * and --check holds.
  */
-import './lib/deltat-install.mjs';
+import { deltaT } from './lib/deltat-install.mjs';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import {
-  MakeTime, GeoVector, RotateVector, Rotation_EQJ_ECT, EclipticGeoMoon,
+  MakeTime, GeoVector, RotateVector, Rotation_EQJ_ECT, EclipticGeoMoon, SetDeltaTFunction,
 } from 'astronomy-engine';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -68,6 +68,73 @@ const SITE_NOW_YEAR = 2026;
 // the AI tools and published developer plugin; update only with --write-frozen.
 const FROZEN_GENERATED = '2026-10-07';
 const FROZEN_SHA256 = '65c095a55b061fd07b2d5d8860506974399046028c2da051ff706e3255e7b954';
+// Pinned zodiacs-deltat/1 table from the release that produced the frozen
+// birthdays.json so routine engine clock updates do not break the frozen drift
+// gate; --write-frozen switches the frozen pass to the currently installed
+// engine's deltaT.
+const FROZEN_DELTAT = Object.freeze({
+  version: '2026-09-24',
+  digest: '6371988c510a1c6c',
+  from: 1941,
+  observedTo: 61307,
+  predictedTo: 61680,
+  knots: Object.freeze([
+    2482, 48, 47, 50, 49, 51, 50, 48, 45, 45,
+    42, 40, 39, 36, 35, 28, 33, 49, 50, 48,
+    43, 42, 47, 56, 71, 80, 89, 87, 90, 98,
+    99, 106, 114, 111, 100, 98, 106, 101, 106, 95,
+    84, 79, 79, 83, 55, 53, 45, 50, 48, 56,
+    71, 74, 81, 86, 81, 84, 66, 68, 50, 36,
+    26, 21, 17, 10, 12, 16, 30, 31, 32, 29,
+    25, 28, 31, 37, 36, 46, 49, 38, 25, 14,
+    0, -7, -9, -2, -4, -3, 9, 10, 7, 1, -5,
+  ]),
+  seg1935: Object.freeze({ y0: 24.16, y1: 24.43, m0: -0.0004394198823364434, m1: 0.16574985497058423 }),
+  seg1940: Object.freeze({ y0: 24.43, y1: 27.05, m0: 0.16574985497058423, m1: -0.09856 }),
+});
+
+const frozenDeltaT = (() => {
+  const yearOfMjd = (mjd) => 2000 + (mjd - 51544.5) / 365.25;
+  const longTerm = (yr) => {
+    const t = (yr - 1825) / 100;
+    return 36.525 * (0.89 * t * t + (30 / Math.PI) * Math.cos((Math.PI * t) / 7.5));
+  };
+  const longTermRate = (yr) => {
+    const t = (yr - 1825) / 100;
+    return 0.36525 * (1.78 * t - 4 * Math.sin((Math.PI * t) / 7.5));
+  };
+  const obs = yearOfMjd(FROZEN_DELTAT.observedTo);
+  const pred = yearOfMjd(FROZEN_DELTAT.predictedTo);
+  const kv = [];
+  let total = 0;
+  for (const step of FROZEN_DELTAT.knots) kv.push((total += step) / 100);
+  const years = kv.length - 5;
+  const kx = [];
+  for (let i = 0; i < years; i += 1) kx.push(FROZEN_DELTAT.from + i);
+  for (let k = 0; k < 5; k += 1) kx.push(obs + (k * (pred - obs)) / 4);
+  const slope = (kv[years + 4] - kv[years]) / (pred - obs);
+  const last = kx.length - 1;
+  return (ut) => {
+    const t = 2000 + ut / 365.25;
+    if (t < 1935) throw new RangeError(`frozenDeltaT out of 1935..2030 range: ${t}`);
+    if (t < 1941) {
+      const x0 = t < 1940 ? 1935 : 1940;
+      const h = 5;
+      const a = x0 + h - t;
+      const b = t - x0;
+      const { y0, y1, m0, m1 } = t < 1940 ? FROZEN_DELTAT.seg1935 : FROZEN_DELTAT.seg1940;
+      return (m0 * a ** 3 + m1 * b ** 3) / (6 * h) + (y0 / h - (m0 * h) / 6) * a + (y1 / h - (m1 * h) / 6) * b;
+    }
+    if (t <= kx[last]) {
+      const i = t < obs ? Math.floor(t - 1941) : last - 4 + Math.min(3, Math.floor((4 * (t - obs)) / (pred - obs)));
+      return kv[i] + ((t - kx[i]) * (kv[i + 1] - kv[i])) / (kx[i + 1] - kx[i]);
+    }
+    const g = t - pred;
+    return kv[last] + slope * 15 * (1 - Math.exp(-g / 15)) + longTerm(t) - longTerm(pred) - longTermRate(pred) * g;
+  };
+})();
+
+if (!WRITE_FROZEN) SetDeltaTFunction(frozenDeltaT);
 
 // Mirrors src/lib/signs.ts SIGN_SLUGS order (scripts can't import the TS
 // module; keep in sync by hand).
@@ -332,7 +399,9 @@ if (committed && committedText === frozenText(FROZEN_GENERATED) && committedSha 
 }
 
 // ---- DE440: the website's precise file ------------------------------------------
-// Loaded only now, so the frozen pass above ran on astronomy-engine alone.
+// Restore the installed engine's live clock and load DE440 only now, so the
+// frozen pass above ran on astronomy-engine with the pinned release clock alone.
+SetDeltaTFunction(deltaT);
 await import('../src/lib/engine/server-de440.mjs');
 const { defaultEphemeris, setDefaultEphemeris } = await import('@zodiacs/engine');
 const { bodyLongitude } = await import('@zodiacs/engine/internal');
@@ -608,8 +677,9 @@ if (CHECK) {
   if (pendingFrozenText !== null) {
     await writeFile(out, pendingFrozenText);
     const rewrittenSha = createHash('sha256').update(pendingFrozenText).digest('hex');
+    const { DELTA_T_TABLE } = await import('@zodiacs/engine/deltat');
     console.log(`✓ src/data/birthdays.json rewritten: ${count} dates, ${cuspCount} with per-year cusp tables`);
-    console.log(`  update FROZEN_GENERATED = '${pendingFrozenGenerated}' and FROZEN_SHA256 = '${rewrittenSha}' in scripts/build-birthdays.mjs in the same release so --check holds`);
+    console.log(`  update FROZEN_GENERATED = '${pendingFrozenGenerated}', FROZEN_SHA256 = '${rewrittenSha}'${DELTA_T_TABLE.digest !== FROZEN_DELTAT.digest ? `, and FROZEN_DELTAT (${DELTA_T_TABLE.version}, ${DELTA_T_TABLE.digest})` : ''} in scripts/build-birthdays.mjs in the same release so --check holds`);
   }
   await writeFile(outPrecise, preciseText);
   console.log(`✓ src/data/birthdays-precise.json: ${count} dates on DE440, ${de440CuspDates.length} with per-year cusp tables`);

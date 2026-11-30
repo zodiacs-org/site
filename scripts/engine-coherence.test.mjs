@@ -49,6 +49,7 @@ import {
 } from '../src/lib/birthday-degrees.ts';
 import { computeChart } from '../src/lib/engine/full.ts';
 import { RISING_DAY, RISING_EXAMPLE } from '../src/lib/rising-example.ts';
+import { SAMPLE_BIRTH, SAMPLE_HOURS_AFTER_FULL_MOON, SAMPLE_MOON_ALL_DAY } from '../src/lib/sample-chart.ts';
 import { BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED } from '../src/world-times/updated.ts';
 import { formatLongitude, signForLongitude } from '../src/lib/signs.ts';
 import { withBrowserEphemeris } from '../tests/helpers/browser-ephemeris.ts';
@@ -1862,6 +1863,17 @@ describe('the engine coherence ledger', () => {
     });
     expect(iframeRespScan.references.map((r) => r.specifier)).toEqual(['/example.js']);
     expect(iframeRespScan.opaqueLoads.map((o) => o.kind)).toEqual(['raw-html', 'unbundled-script-import']);
+    const dtsScan = await scanModule({
+      path: 'src/lib/types-sample.d.ts',
+      text: "import { AstroTime } from 'astronomy-engine';\nimport { Chart } from '@zodiacs/engine';\ndeclare function eval(x: string): AstroTime | Chart;\n",
+    });
+    expect(dtsScan.references).toEqual([
+      { specifier: 'astronomy-engine', resolvedPackage: 'astronomy-engine', typeOnly: true, assetOnly: false, names: null },
+      { specifier: '@zodiacs/engine', resolvedPackage: '@zodiacs/engine', typeOnly: true, assetOnly: false, names: null },
+    ]);
+    expect(dtsScan.opaqueLoads).toEqual([]);
+    expect(await importsAstronomyEngine(dtsScan.references)).toBe(false);
+    expect(engineEntryImporters([{ path: 'src/lib/types-sample.d.ts', references: dtsScan.references }], ['.']).importers['.']).toEqual(new Set(['src/lib/types-sample.d.ts']));
     expect(resolvedFrom('src/pages/test.ts', 'src/lib/engine/lite')).toEqual(['src/lib/engine/lite']);
     expect(resolvedFrom('src/pages/test.ts', '~/lib/engine/lite')).toEqual(['src/lib/engine/lite']);
     expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite.ts')).toEqual(['src/lib/engine/lite']);
@@ -2395,7 +2407,10 @@ describe('the engine coherence ledger', () => {
       ['scripts/build-transits.mjs', 'a4e5a49bb1afd0149b324dc5064c664f07aa0f4873fabbf006b6613ea47022b0'],
       ['scripts/lunation-search.mjs', '9790d337c5fbc44436ab5f80cd871be57631f31f66cdc52c718aee60e7cdb437'],
       ['src/ai-tools/features/chiron.ts', '8df0c8829da96c67e4af768aca8c66cf4e825b93c2efb3c4ed725d472a9df830'],
+      ['src/ai-tools/features/natal-chart.ts', '5360a905ae6032714d00977d1b045e87420ed97859416daae90d0b7848c885ee'],
+      ['src/ai-tools/features/personal-transits.ts', '4efe65e0ac0632226b5c0eac3099f9eafaab25081bad5e144a7d629cf872b761'],
       ['src/ai-tools/studio/week.ts', 'dbb4fb35e9f604378f7ac11ffb52ae9a6d792c63cf0e14ec833f1ac98cc319cb'],
+      ['src/islands/BabyZodiac.tsx', '0027e3e5a7526e87ab4396961acfa6538277dfc9a85b25ac53170760710fbdbc'],
       ['src/islands/chart3d/turning.ts', 'd584bd1dc629d81c88d13f3dddc5f916f0bbb6d343773bec1f71a3ac63a19abc'],
       ['src/lib/astrocartography/lines.ts', '4a348c6e31c1c3dd1762fa3424287f04f23bd31bbd73dc062a7a92373258fbd9'],
       ['src/lib/compute-api/elections.ts', '4fb2ea504150c8a6398bfe034f549d63d9d9fc9a3c08741548eced7f25d935ec'],
@@ -2405,7 +2420,9 @@ describe('the engine coherence ledger', () => {
       ['src/lib/engine/transit-window-core.ts', '287d1edeede815a881cd03b040e2a112a52ef7b0a46dd62ae9533f2962ba10dc'],
       ['src/lib/events/watch.ts', '45d214380ed809f8e64ac27a53412fcc9aa95e131790da84a78c6c529b476075'],
       ['src/lib/good-days/find.ts', 'd829f2a19997652cc9668344a89cd2632106ca4cfedf288bb5e8bdfbdc4f3109'],
+      ['src/lib/good-days/personal.ts', 'd938206c916d7291fab087590c561e522d94b5e84e8960151f5ef8f63cefde93'],
       ['src/lib/moon-day-bounds.ts', '098f9ae92437679d9fc3f073d71f3ca2acaf086b7f527d350b5d47a413778ed7'],
+      ['src/lib/occasions/card.ts', '19f0fe121e6b9e2890df071bdb60dc1f3c4305c104058c4dd33210dd53b60550'],
       ['src/lib/occasions/due-window.ts', '8c1a37e68eeb7ac2bdeaee2e3c4f67199d3577b44d66dda64048921b0aed1c6e'],
       ['src/lib/occasions/milestones.ts', 'f9bda908928929072435c40dd1e5a25808d59bb25d7534f2eb020602bab8cb71'],
       ['src/lib/occasions/sun-altitude.ts', 'c82ceb4b7493fa313993ecfc8faec97f65a0a5f8076a43e1f7db170f910d8bbd'],
@@ -2413,8 +2430,10 @@ describe('the engine coherence ledger', () => {
       ['src/lib/profile/settled-signs.ts', '61d22449abbc6297c5367e713f143048048720a56a44f4496c083abc5c24c42c'],
       ['src/lib/retrograde-for-you/reading.ts', 'bb08e64d375cd21f78a7583206f90816ccc0935905504580c4ca918bddcdaa90'],
       ['src/lib/rising-example.ts', '0e8fd078057fc8f9b5c3ecd89948d4ca49919d5b809e4bbc71a60121d1f134fc'],
+      ['src/lib/sample-chart.ts', '0dfa1eeafca39e4735189c99e669e9328dd51426b7a7060a0d279974354e524f'],
       ['src/lib/sun-settled.ts', '78f314cae9598fb67fc556c11d44542232418cbe0de8946bec7f5f940873ffa3'],
       ['src/lib/vedic-signs/tropical.ts', 'ef4eb3f80f2f99845786d48f30212617385bd0800181b4647f6d7a3f5fa5b3c2'],
+      ['src/lib/webmcp/calculators/baby-zodiac.ts', 'a679b148c7a0859827d694bfd9b00514861f7ef097f33837ee61d0d0f788d5d4'],
       ['src/lib/wheel/ecliptic3d.ts', '737ef476fa17a920fa6abf7e953ad32ff071d62f41c6f889ee0a1577eb0a1668'],
       ['src/lib/year-score/core.ts', '9dc59e44047862394d39c699364a4df50b92c73407ac01b6757639aac43230ee'],
       ['src/lib/year-score/range.ts', 'f2573a08c92b5a1e970948290a78e5cbe02fbb84787ba11c3bcf685592542569'],
@@ -2702,5 +2721,30 @@ describe('what the ledger promises between committed files', () => {
       expect(signAt(next.start - 1)).toBe(prev.sign.slug);
       expect(signAt(next.start)).toBe(next.sign.slug);
     }
+  });
+
+  it('agrees with @zodiacs/engine on the sample chart all-day Moon sign and full-Moon hours estimate', () => {
+    const startMs = Date.parse(SAMPLE_BIRTH.dayStartUtc);
+    const endMs = Date.parse(SAMPLE_BIRTH.dayEndUtc);
+    const sampleMoonSigns = new Set();
+    for (let ms = startMs; ms <= endMs; ms += 6 * 3_600_000) {
+      sampleMoonSigns.add(signForLongitude(bodyLongitude('Moon', new Date(ms))).slug);
+    }
+    sampleMoonSigns.add(signForLongitude(bodyLongitude('Moon', new Date(endMs))).slug);
+    expect(SAMPLE_MOON_ALL_DAY).toBe(sampleMoonSigns.size === 1);
+    // Bisect the exact full Moon (Moon - Sun = 180°) prior to SAMPLE_BIRTH.utc.
+    const birthMs = Date.parse(SAMPLE_BIRTH.utc);
+    let lo = birthMs - 24 * 3_600_000;
+    let hi = birthMs;
+    const diff180 = (ms) => {
+      const d = new Date(ms);
+      return (((bodyLongitude('Moon', d) - bodyLongitude('Sun', d) - 180) % 360) + 540) % 360 - 180;
+    };
+    for (let i = 0; i < 30; i += 1) {
+      const mid = (lo + hi) / 2;
+      if (diff180(mid) < 0) lo = mid; else hi = mid;
+    }
+    const exactHours = (birthMs - hi) / 3_600_000;
+    expect(SAMPLE_HOURS_AFTER_FULL_MOON).toBe(Math.round(exactHours));
   });
 });

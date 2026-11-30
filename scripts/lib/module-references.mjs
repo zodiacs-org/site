@@ -2619,6 +2619,11 @@ export async function scanModule({ path, text }, scanOpts = {}) {
       ts.forEachChild(node, (child) => visit(child, allowVite, inUnbundledScript));
     };
 
+    if (/\.d\.[cm]?ts$/iu.test(path) && source === rootSource) {
+      visitTypeForImports(source);
+      return;
+    }
+
     visit(source, initialAllowViteAssetQuery, initialInUnbundledScript);
   };
 

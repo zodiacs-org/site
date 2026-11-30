@@ -258,12 +258,39 @@
       ]
     },
     {
+      "path": "src/ai-tools/features/natal-chart.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Samples computeChart at the two ends of an untimed civil birth day (00:00 and 23:59 local, or UTC-14h to UTC+12h without a zone) and steps sign indices in the direction of endpoint motion to determine settled and candidate planet/node signs rather than calling @zodiacs/engine/crossings.",
+      "tolerance": "Endpoint sign equality and stepped sign transitions over untimed birth days are verified in src/ai-tools/features/natal-chart.test.ts.",
+      "verifiedBy": [
+        "src/ai-tools/features/natal-chart.test.ts"
+      ]
+    },
+    {
+      "path": "src/ai-tools/features/personal-transits.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Samples computeChart at the two ends of an untimed civil birth day (00:00 and 23:59 local, or UTC-14h to UTC+12h without a zone) in natalSunSign to decide whether the Sun stayed in one sign all day rather than calling @zodiacs/engine/crossings.",
+      "tolerance": "The Sun advances monotonically at ~0.95° to 1.02°/day so endpoint sign equality settles the birth-day Sun sign; untimed transit behavior is verified in src/ai-tools/features/personal-transits.test.ts.",
+      "verifiedBy": [
+        "src/ai-tools/features/personal-transits.test.ts"
+      ]
+    },
+    {
       "path": "src/ai-tools/studio/week.ts",
       "kind": "custom-ephemeris",
       "reason": "Computes closestOrb for non-exact 7-day transit periods in scanYourWeek by sampling bodyLongitude on a 6-hour grid (SAMPLE_MS) between orb-entry and orb-exit cuts, rather than running an exact extremum solver.",
       "tolerance": "6-hour sampling is used only to rank and report closestOrb for non-exact transits (exact passes come from transit-scan-core.ts); period boundaries, ranking, and orb agreement with src/lib/transits.ts are verified in src/ai-tools/studio/week.test.ts.",
       "verifiedBy": [
         "src/ai-tools/studio/week.test.ts"
+      ]
+    },
+    {
+      "path": "src/islands/BabyZodiac.tsx",
+      "kind": "custom-ephemeris",
+      "reason": "Samples bodyLongitude at UTC 00:00 and 23:59:59 of the due date to detect Sun sign split days, checks within 1 degree of a sign edge for a near-edge neighbor, and samples Moon noon signs across due - 3 to due + 3 days rather than calling @zodiacs/engine/crossings.",
+      "tolerance": "Split-day detection, near-edge neighbor flagging, Moon spans, and parity with src/lib/webmcp/calculators/baby-zodiac.ts are verified in src/lib/webmcp/calculators/baby-zodiac.test.ts.",
+      "verifiedBy": [
+        "src/lib/webmcp/calculators/baby-zodiac.test.ts"
       ]
     },
     {
@@ -353,12 +380,30 @@
       ]
     },
     {
+      "path": "src/lib/good-days/personal.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Samples computeChart at the two ends of an untimed civil birth day (00:00 and 23:59 local, or UTC-14h to UTC+12h without a zone) in preparePersonal to settle the natal Sun sign and pairs early/late transit contact scans rather than calling @zodiacs/engine/crossings.",
+      "tolerance": "Untimed birth-day Sun settling and early/late contact pairing are verified in src/lib/good-days/find.test.ts.",
+      "verifiedBy": [
+        "src/lib/good-days/find.test.ts"
+      ]
+    },
+    {
       "path": "src/lib/moon-day-bounds.ts",
       "kind": "custom-ephemeris",
       "reason": "Samples an injected Moon longitude callback at <= 12-hour steps across a local civil birth date to establish the Moon's forward sign run on unknown-time charts (used by both the birth chart calculator and WebMCP) rather than calling a crossing solver in @zodiacs/engine.",
       "tolerance": "12-hour sampling keeps each step under a third of a sign (Moon motion 11.8° to 15.4°/day) so a 48-hour date cannot skip a sign; interval endpoints, DST transitions, and sign runs are verified in src/lib/moon-day-bounds.test.ts.",
       "verifiedBy": [
         "src/lib/moon-day-bounds.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/occasions/card.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Samples skyAt at 00:00 and 23:59 of an untimed occasion date to detect Moon sign changes (moonSignChange) rather than calling @zodiacs/engine/crossings.",
+      "tolerance": "Because the Moon moves 11.8° to 15.4°/day, endpoint sign comparison over a 24-hour occasion date cannot skip an intermediate sign; untimed Moon sign-change reporting is verified in src/lib/occasions/card.test.ts.",
+      "verifiedBy": [
+        "src/lib/occasions/card.test.ts"
       ]
     },
     {
@@ -427,6 +472,16 @@
       ]
     },
     {
+      "path": "src/lib/sample-chart.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Checks SAMPLE_MOON_ALL_DAY from dayStartUtc and dayEndUtc natalChart endpoints and estimates SAMPLE_HOURS_AFTER_FULL_MOON linearly from the separating Sun-Moon opposition orb divided by (moon.speed - sun.speed) rather than bisecting the full Moon instant.",
+      "tolerance": "Worked-example page constant only (October 8, 1995 sample chart): rounded whole hours since the full Moon and all-day Moon sign consistency are verified against @zodiacs/engine in src/lib/birth-chart-anatomy-story.test.ts and scripts/engine-coherence.test.mjs.",
+      "verifiedBy": [
+        "src/lib/birth-chart-anatomy-story.test.ts",
+        "scripts/engine-coherence.test.mjs"
+      ]
+    },
+    {
       "path": "src/lib/sun-settled.ts",
       "kind": "custom-ephemeris",
       "reason": "Samples an injected Sun longitude callback at the two ends of an untimed civil birth-day interval (settledSunSign, birthDayEnvelope) to decide whether the Sun sign is settled across the day for the birthday report, solar return, and Year Ahead Score rather than calling a crossing solver in @zodiacs/engine.",
@@ -442,6 +497,15 @@
       "tolerance": "Used only to flag +/-1 minute rising-sign cusp uncertainty while exact rising longitudes come from computeChart; cusp detection, polar jumps, arctic sweeps, polar-threshold boundaries, and UTC leap-second transitions are verified in vedic-signs.test.ts.",
       "verifiedBy": [
         "src/lib/vedic-signs/vedic-signs.test.ts"
+      ]
+    },
+    {
+      "path": "src/lib/webmcp/calculators/baby-zodiac.ts",
+      "kind": "custom-ephemeris",
+      "reason": "Samples bodyLongitude at UTC 00:00 and 23:59:59 of the due date to detect Sun sign split days, checks within 1 degree of a sign edge for a near-edge neighbor, and samples Moon noon signs across due - 3 to due + 3 days for the WebMCP baby-zodiac tool rather than calling @zodiacs/engine/crossings.",
+      "tolerance": "Split-day detection, near-edge neighbor flagging, Moon spans, and parity with src/islands/BabyZodiac.tsx are verified in src/lib/webmcp/calculators/baby-zodiac.test.ts.",
+      "verifiedBy": [
+        "src/lib/webmcp/calculators/baby-zodiac.test.ts"
       ]
     },
     {
@@ -557,11 +621,12 @@
     },
     "./deltat": {
       "importers": [
+        "scripts/build-birthdays.mjs",
         "scripts/deltat-monitor.mjs",
         "scripts/lib/deltat-install.mjs",
         "src/lib/engine/server-ephemeris.ts"
       ],
-      "note": "The ΔT model that scripts/lib/deltat-install.mjs installs in astronomy-engine, and its monitor."
+      "note": "The ΔT model that scripts/lib/deltat-install.mjs installs in astronomy-engine, its monitor, and the frozen-birthday release metadata check."
     },
     "./geo": {
       "importers": [
