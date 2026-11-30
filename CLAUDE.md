@@ -169,7 +169,8 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   (`HeroCrop`) that led their explainer halfway down; the crops stay
   published and stay on the other pages that use them. A picture can ask the
   wide layout for its own size and place (`wide` in the list; the People
-  photographs do, to stay clear of the navigation).
+  photographs do, to stay clear of the navigation), and one set smaller than
+  its frame fades at its own edges.
   Three show the site's own chart wheels: /compatibility/ `compatibility-wheels`,
   /group-charts/ `group-charts-wheels` (through `SharingToolPage`'s `hero-art`
   slot) and the English /chart-of-the-day/
