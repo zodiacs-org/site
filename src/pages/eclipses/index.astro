@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Motion from '../../components/Motion.astro';
-import ToolHeroMark from '../../components/ToolHeroMark.astro';
+import FeatureHero from '../../components/FeatureHero.astro';
 import AskGuideAbout from '../../components/AskGuideAbout.astro';
 import '../../styles/rx-table.css';
 import eclipseData from '../../data/eclipses.json';
@@ -175,11 +175,9 @@ const jsonLd = [
 >
   <section class="section--tight container container--narrow">
     <Motion />
-    <ToolHeroMark name="eclipses" />
-    <div class="tool-hero reveal">
-      <h1 class="display">Find every eclipse through {lastYear}.</h1>
-      <p>Find the next solar or lunar eclipse, its peak time in UTC and its Zodiac sign.</p>
-    </div>
+    <FeatureHero kind="eclipses" kicker="Eclipse calendar" title={`Find every eclipse through ${lastYear}.`}>
+      Find the next solar or lunar eclipse, its peak time in UTC and its Zodiac sign.
+    </FeatureHero>
 
     <div class="rx-now shell tinted reveal" style="--sign:var(--sign-leo)">
       <div class="core tinted rx-now__core">
@@ -278,19 +276,6 @@ const jsonLd = [
 </Base>
 
 <style>
-  .tool-hero { max-width: 62ch; margin-bottom: clamp(24px, 4vw, 36px); }
-  .tool-hero h1 {
-    margin: 0 0 16px;
-    font-family: var(--font-serif);
-    font-size: var(--text-2xl);
-    font-weight: 500;
-    letter-spacing: -0.005em;
-    line-height: 1.04;
-    font-variant-numeric: oldstyle-figures;
-    text-wrap: balance;
-  }
-  .tool-hero p { margin: 0; color: var(--muted); font-size: var(--text-lg); text-wrap: pretty; }
-
   .rx-now__core { padding: clamp(20px, 4vw, 28px); display: grid; gap: 10px; }
   .rx-now__line { font-size: var(--text-lg); letter-spacing: -0.01em; max-width: 56ch; }
   .rx-now__all { font-family: var(--font-sans); font-size: 13px; color: var(--faint); letter-spacing: 0; }
@@ -309,9 +294,4 @@ const jsonLd = [
   }
   .faq__item summary { cursor: pointer; padding: 12px 0; font-weight: 550; color: var(--text); }
   .faq__item p { margin: 2px 0 16px; color: var(--text-2); font-size: var(--text-sm); line-height: 1.65; }
-  /* The tool's mark (ToolHeroMark) sits in the hero's top-right corner only where
-     the heading and intro leave it room on main; at these widths they do not. */
-  @media (max-width: 325px), (min-width: 531px) and (max-width: 617px) {
-    :global(.tool-hero-mark) { display: none; }
-  }
 </style>

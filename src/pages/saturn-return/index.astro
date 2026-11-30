@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Motion from '../../components/Motion.astro';
-import ToolHeroMark from '../../components/ToolHeroMark.astro';
+import FeatureHero from '../../components/FeatureHero.astro';
 import HeroCrop from '../../components/HeroCrop.astro';
 import ReturnToolLinks from '../../components/return-visits/ReturnToolLinks.astro';
 import SaturnReturnCalculator from '../../islands/SaturnReturnCalculator';
@@ -73,15 +73,11 @@ const jsonLd = [
       visit. Base already preloads the title's face. */}
   <section class="section--tight container">
     <Motion />
-    <ToolHeroMark name="saturn-return" />
-    <div class="tool-hero">
-      <h1 class="display">Find your Saturn return.</h1>
-      <p>
-        Around age {firstAge}, <a href="/learn/glossary/#saturn">Saturn</a> finishes its first lap of your chart and comes
-        home. This calculator finds the exact dates, every pass and{' '}
-        <a href="/learn/glossary/#retrograde-loop">retrograde loop</a> included, from your birth date alone.
-      </p>
-    </div>
+    <FeatureHero kind="saturn-return" kicker="Saturn cycle" title="Find your Saturn return.">
+      Around age {firstAge}, <a href="/learn/glossary/#saturn">Saturn</a> finishes its first lap of your chart and comes
+      home. This calculator finds the exact dates, every pass and{' '}
+      <a href="/learn/glossary/#retrograde-loop">retrograde loop</a> included, from your birth date alone.
+    </FeatureHero>
 
     <SaturnReturnCalculator client:load />
     <noscript>
@@ -134,18 +130,6 @@ const jsonLd = [
 </Base>
 
 <style>
-  .tool-hero { max-width: 62ch; margin-bottom: clamp(28px, 5vw, 44px); }
-  .tool-hero h1 {
-    margin: 0 0 16px;
-    font-family: var(--font-serif);
-    font-size: var(--text-2xl);
-    font-weight: 500;
-    letter-spacing: -0.005em;
-    line-height: 1.04;
-    font-variant-numeric: oldstyle-figures;
-    text-wrap: balance;
-  }
-  .tool-hero p { margin: 0; color: var(--muted); font-size: var(--text-lg); text-wrap: pretty; }
   .faq { display: grid; gap: 8px; }
   .faq__item {
     border: 1px solid var(--hair-1);
@@ -155,9 +139,4 @@ const jsonLd = [
   }
   .faq__item summary { cursor: pointer; padding: 12px 0; font-weight: 550; color: var(--text); }
   .faq__item p { margin: 2px 0 16px; color: var(--text-2); font-size: var(--text-sm); line-height: 1.65; }
-  /* The tool's mark (ToolHeroMark) sits in the hero's top-right corner only where
-     the heading and intro leave it room on main; at these widths they do not. */
-  @media (min-width: 371px) and (max-width: 447px) {
-    :global(.tool-hero-mark) { display: none; }
-  }
 </style>

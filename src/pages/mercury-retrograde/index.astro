@@ -1,6 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
-import ToolHeroMark from '../../components/ToolHeroMark.astro';
+import FeatureHero from '../../components/FeatureHero.astro';
 import AskGuideAbout from '../../components/AskGuideAbout.astro';
 import Motion from '../../components/Motion.astro';
 import HeroCrop from '../../components/HeroCrop.astro';
@@ -148,14 +148,10 @@ const jsonLd = [
       preloads the hero's faces. */}
   <section class="section--tight container container--narrow">
     <Motion />
-    <ToolHeroMark name="retrogrades" />
-    <div class="tool-hero reveal">
-      <h1 class="display">See when Mercury turns retrograde.</h1>
-      <p>
-        Every window below is computed from <a href="/learn/glossary/#mercury">Mercury</a>’s actual motion,
-        <a href="/learn/glossary/#station">station to station</a>, refined to the hour, through the end of {lastYear}.
-      </p>
-    </div>
+    <FeatureHero kind="mercury-retrograde" kicker="Mercury’s calendar" title="See when Mercury turns retrograde.">
+      Every window below is computed from <a href="/learn/glossary/#mercury">Mercury</a>’s actual motion,
+      <a href="/learn/glossary/#station">station to station</a>, refined to the hour, through the end of {lastYear}.
+    </FeatureHero>
 
     <div class="rx-now shell tinted reveal" style="--sign:var(--sign-gemini)">
       <div class="core tinted rx-now__core">
@@ -251,19 +247,6 @@ const jsonLd = [
 </Base>
 
 <style>
-  .tool-hero { max-width: 62ch; margin-bottom: clamp(24px, 4vw, 36px); }
-  .tool-hero h1 {
-    margin: 0 0 16px;
-    font-family: var(--font-serif);
-    font-size: var(--text-2xl);
-    font-weight: 500;
-    letter-spacing: -0.005em;
-    line-height: 1.04;
-    font-variant-numeric: oldstyle-figures;
-    text-wrap: balance;
-  }
-  .tool-hero p { margin: 0; color: var(--muted); font-size: var(--text-lg); text-wrap: pretty; }
-
   .rx-now__core { padding: clamp(20px, 4vw, 28px); display: grid; gap: 10px; }
   /* One flat status card: no outer bezel, sign wash or lit edge. Its links
      brighten the border when focused. */
@@ -293,9 +276,4 @@ const jsonLd = [
   }
   .faq__item summary { cursor: pointer; padding: 12px 0; font-weight: 550; color: var(--text); }
   .faq__item p { margin: 2px 0 16px; color: var(--text-2); font-size: var(--text-sm); line-height: 1.65; }
-  /* The tool's mark (ToolHeroMark) sits in the hero's top-right corner only where
-     the heading and intro leave it room on main; at these widths they do not. */
-  @media (max-width: 337px), (min-width: 617px) and (max-width: 709px) {
-    :global(.tool-hero-mark) { display: none; }
-  }
 </style>

@@ -1,7 +1,7 @@
 ---
 /**
- * Hero emblems for six tools, in the manner of NumerologyEmblem: hairline
- * rings and the pastel sign hues, flat, with no backdrop behind them.
+ * Hero emblems for the tool pages, in the manner of NumerologyEmblem:
+ * hairline rings and the pastel sign hues, flat, with no backdrop behind them.
  *
  *   astrocartography     a globe's graticule crossed by five planets' lines
  *   vedic-signs          the two zodiacs, about 24 degrees apart, round the Moon
@@ -9,6 +9,18 @@
  *   good-days            a month of days round the Moon's phases, the good ones marked
  *   retrogrades-for-you  three loops across the degrees: forward, back, forward again
  *   your-day             today's sky round a birth chart, joined by aspect lines
+ *   moon-sign            the Moon on its path round the zodiac, under the sign it is in, round its phase
+ *   rising-sign          the horizon, the sign on its eastern end, and the zodiac turning up past it
+ *   big-three            the Sun, the Moon and the ascendant, joined, each over the sign it is in
+ *   solar-return         one turn of a spiral, the Sun back at the angle it set out from, a year on
+ *   lunar-return         the same turn in 27 days, the Moon back at its place
+ *   saturn-return        the same turn in 29 years, Saturn back, its squares and opposition on the way
+ *   transits             three slow planets, each over a point of a birth chart for a stretch of months
+ *   retrogrades          a year round the dial, each planet's retrograde stretches on its own ring
+ *   mercury-retrograde   Mercury's three turns back in a year, each with its shadow either side
+ *   eclipses             the Moon's nodes, the Sun eclipsed at one and the Moon, reddened, at the other
+ *   full-moon-calendar   a year of full Moons, each in the sign opposite the Sun
+ *   void-of-course-moon  the Moon through one sign: its last aspect, then nothing until the next sign
  *
  * A planet takes the hue of the sign it rules, as the tools' own results do.
  * Decorative: nothing on an emblem is read from anyone's chart, and what it
@@ -29,7 +41,19 @@ export type FeatureEmblemKind =
   | 'year-score'
   | 'good-days'
   | 'retrogrades-for-you'
-  | 'your-day';
+  | 'your-day'
+  | 'moon-sign'
+  | 'rising-sign'
+  | 'big-three'
+  | 'solar-return'
+  | 'lunar-return'
+  | 'saturn-return'
+  | 'transits'
+  | 'retrogrades'
+  | 'mercury-retrograde'
+  | 'eclipses'
+  | 'full-moon-calendar'
+  | 'void-of-course-moon';
 
 interface Props {
   kind: FeatureEmblemKind;
@@ -50,11 +74,23 @@ const arc = (from: number, to: number, r: number) => `M${at(from, r).join(' ')}$
 const hueOf = (slug: string) => signBySlug(slug).hue;
 const HUE = {
   Sun: hueOf('leo'), Moon: hueOf('cancer'), Mercury: hueOf('gemini'), Venus: hueOf('taurus'),
-  Mars: hueOf('aries'), Jupiter: hueOf('sagittarius'),
+  Mars: hueOf('aries'), Jupiter: hueOf('sagittarius'), Saturn: hueOf('capricorn'), Pluto: hueOf('scorpio'),
 } as const;
 type Body = keyof typeof HUE;
 /** A glyph from src/lib/glyphs/paths.ts, `size` units across, centred on a point. */
 const glyphAt = (x: number, y: number, size: number) => `translate(${x} ${y}) scale(${n2(size / 24)}) translate(-12 -12)`;
+/** `count` ticks round the circle from 12 o'clock (turned by `offset` degrees), from r1 to r2. */
+const ticks = (count: number, r1: number, r2: number, offset = 0) => Array.from({ length: count }, (_, i) => radial(offset + (i * 360) / count, r1, r2)).join('');
+/** An open arrowhead on a circle at `deg`, pointing along it clockwise (1) or anticlockwise (-1). */
+const arrowHead = (deg: number, r: number, dir: 1 | -1, size = 5.5) => {
+  const [ex, ey] = at(deg, r);
+  const ahead = [dir * Math.cos(rad(deg)), dir * Math.sin(rad(deg))];
+  const barb = (spread: number) => {
+    const [cos, sin] = [Math.cos(rad(spread)), Math.sin(rad(spread))];
+    return `${n2(ex - size * (ahead[0] * cos - ahead[1] * sin))} ${n2(ey - size * (ahead[0] * sin + ahead[1] * cos))}`;
+  };
+  return `M${barb(32)}L${ex} ${ey}L${barb(-32)}`;
+};
 // Aspect colours follow the chart result's wheel (src/lib/wheel/Wheel.tsx).
 const SOFT = hueOf('cancer');
 const HARD = hueOf('aries');
@@ -261,6 +297,157 @@ const transitFeet = [transitSun, transitMoon].map((deg) => at(deg, NATAL));
 const transitDrops = [transitSun, transitMoon].map((deg) => radial(deg, 79.5, NATAL)).join('');
 const signEdges = Array.from({ length: 12 }, (_, i) => radial(i * 30, 84, 98)).join('');
 const houseTicks = Array.from({ length: 12 }, (_, i) => radial(i * 30 + 14, 56, NATAL)).join('');
+
+// ── moon-sign: the Moon on its path round the zodiac, under the sign it is in ──
+const MOON_AT = 255; // 15 degrees of Sagittarius
+const moonSign = Math.floor(MOON_AT / 30);
+const moonSignArcs = SIGNS.map((sign, i) => ({ hue: sign.hue, current: i === moonSign, d: arc(zodiac(i * 30 + 1.5), zodiac(i * 30 + 28.5), 98) }));
+const moonSignEdges = SIGNS.map((_, i) => radial(zodiac(i * 30), 103, 108)).join('');
+const MOON_PATH = 80;
+const moonAt = at(zodiac(MOON_AT), MOON_PATH);
+const moonSignPhase = phase(C, C, 19, 0.62, true);
+
+// ── rising-sign: the horizon across the wheel, the ascendant at its eastern (left) end ──
+const ASC = 195; // 15 degrees of Libra rising
+/** Where a longitude sits with the ascendant at 9 o'clock and the zodiac running anticlockwise from it. */
+const risen = (lon: number) => 270 - (lon - ASC);
+const risingSign = Math.floor(ASC / 30);
+const risingArcs = SIGNS.map((sign, i) => ({ hue: sign.hue, rising: i === risingSign, d: arc(risen(i * 30 + 1.5), risen(i * 30 + 28.5), 90) }));
+const horizon = `M${point(at(270, 106))}L${point(at(90, 106))}`;
+// The Sun's path above the horizon, and the Sun on it a few hours after rising.
+const dayArc = arc(272, 448, 62);
+const risingSun = at(318, 62);
+// Every sign rises in turn: the wheel turns clockwise, up from the eastern horizon.
+const risingTurn = `${arc(283, 318, 102)}${arrowHead(318, 102, 1)}`;
+const ascPoint = at(270, 90);
+
+// ── big-three: the Sun, the Moon and the ascendant, joined, each over the sign it is in ──
+const BIG_THREE = ([
+  { key: 'Sun', deg: 330, sign: 'sagittarius' },
+  { key: 'Moon', deg: 90, sign: 'pisces' },
+  { key: 'Asc', deg: 210, sign: 'libra' },
+] as const).map((entry) => {
+  const [x, y] = at(entry.deg, 64);
+  return {
+    key: entry.key,
+    x,
+    y,
+    hue: entry.key === 'Asc' ? hueOf(entry.sign) : HUE[entry.key],
+    signHue: hueOf(entry.sign),
+    band: arc(entry.deg - 14, entry.deg + 14, 100),
+    spoke: radial(entry.deg, 83, 95),
+  };
+});
+const bigThreeLinks = BIG_THREE.map((entry, i) => {
+  const next = BIG_THREE[(i + 1) % BIG_THREE.length];
+  return `M${entry.x} ${entry.y}L${next.x} ${next.y}`;
+}).join('');
+
+// ── the returns: one turn of a spiral, back at the angle it set out from, a cycle later ──
+const RETURNS = {
+  'solar-return': { body: 'Sun', deg: 300, count: 12 },
+  'lunar-return': { body: 'Moon', deg: 60, count: 27 },
+  'saturn-return': { body: 'Saturn', deg: 210, count: 29 },
+} as const;
+const RETURN_FROM = 52;
+const RETURN_TO = 86;
+/** The radius `t` degrees into the turn. */
+const returnRadius = (t: number) => RETURN_FROM + ((RETURN_TO - RETURN_FROM) * t) / 360;
+/** One turn anticlockwise from `deg`, as direct motion runs round a chart, widening as it goes. */
+const spiral = (deg: number, step = 3) => `M${Array.from({ length: 360 / step + 1 }, (_, i) => point(at(deg - i * step, returnRadius(i * step)))).join('L')}`;
+const returnKind = kind === 'solar-return' || kind === 'lunar-return' || kind === 'saturn-return' ? kind : null;
+const returned = returnKind && (() => {
+  const { body, deg, count } = RETURNS[returnKind];
+  return {
+    body,
+    hue: HUE[body],
+    path: spiral(deg),
+    natal: radial(deg, RETURN_FROM - 12, RETURN_TO + 13),
+    start: at(deg, RETURN_FROM),
+    end: at(deg, RETURN_TO),
+    ticks: ticks(count, 100, 105),
+    // Saturn's squares and its opposition on the way round: a quarter, half and three quarters of the turn.
+    quarters: body === 'Saturn' ? [90, 180, 270].map((t) => ({ t, xy: at(deg - t, returnRadius(t)) })) : [],
+  };
+})();
+
+// ── transits: three slow planets, each over a point of the birth chart for a stretch of months ──
+const TRANSIT_NATAL = 56;
+const TRANSIT_BAND = 88;
+const slowTransits = ([
+  { body: 'Saturn', deg: 40, span: 30 },
+  { body: 'Jupiter', deg: 160, span: 38 },
+  { body: 'Pluto', deg: 275, span: 22 },
+] as const).map((transit) => {
+  const [x, y] = at(transit.deg, TRANSIT_BAND);
+  return {
+    body: transit.body,
+    x,
+    y,
+    hue: HUE[transit.body],
+    window: arc(transit.deg - transit.span / 2, transit.deg + transit.span / 2, TRANSIT_BAND),
+    link: radial(transit.deg, TRANSIT_NATAL + 4, TRANSIT_BAND - 11),
+    natal: at(transit.deg, TRANSIT_NATAL),
+  };
+});
+const transitPoints = [...slowTransits.map((transit) => transit.natal), ...[110, 215, 330].map((deg) => at(deg, TRANSIT_NATAL))];
+
+// ── retrogrades: a year clockwise from the top, each planet's retrograde stretches on its own ring ──
+const RX_LANES = ([
+  { body: 'Mercury', r: 94, spans: [[38, 61], [156, 180], [275, 298]] },
+  { body: 'Venus', r: 83, spans: [[96, 138]] },
+  { body: 'Mars', r: 72, spans: [[318, 390]] },
+  { body: 'Jupiter', r: 61, spans: [[192, 308]] },
+  { body: 'Saturn', r: 50, spans: [[148, 286]] },
+] satisfies { body: Body; r: number; spans: [number, number][] }[]).map((lane) => ({
+  r: lane.r,
+  hue: HUE[lane.body],
+  d: lane.spans.map(([from, to]) => arc(from, to, lane.r)).join(''),
+  stations: lane.spans.map(([from]) => at(from, lane.r)),
+}));
+const rxStations = RX_LANES.flatMap((lane) => lane.stations.map((xy) => ({ xy, hue: lane.hue })));
+
+// ── mercury-retrograde: three turns back in a year, each with its shadow either side ──
+const MERCURY_LANE = 78;
+const mercuryTurns = [24, 144, 264].map((mid) => ({
+  rx: arc(mid - 11, mid + 11, MERCURY_LANE),
+  shadow: `${arc(mid - 26, mid - 11, MERCURY_LANE)}${arc(mid + 11, mid + 26, MERCURY_LANE)}`,
+  stations: `${radial(mid - 11, MERCURY_LANE - 8, MERCURY_LANE + 8)}${radial(mid + 11, MERCURY_LANE - 8, MERCURY_LANE + 8)}`,
+}));
+const mercuryStation = at(24 - 11, MERCURY_LANE);
+
+// ── eclipses: the Moon's nodes across the ecliptic, the Sun eclipsed at one, the Moon at the other ──
+const NODES = 62;
+const nodeAxis = `M${point(at(NODES, 104))}L${point(at(NODES + 180, 104))}`;
+// The eclipse seasons: the stretch either side of each node where the Sun and Moon can line up with it.
+const eclipseSeasons = [HUE.Sun, HUE.Moon].map((hue, i) => ({ hue, d: arc(NODES + i * 180 - 18, NODES + i * 180 + 18, 96) }));
+const nodePoints = (['North Node', 'South Node'] as const).map((key, i) => ({ key, xy: at(NODES + i * 180, 96) }));
+const solarEclipse = at(NODES, 62);
+const lunarEclipse = at(NODES + 180, 62);
+
+// ── full-moon-calendar: a year clockwise from the top, each full Moon in the sign opposite the Sun ──
+const fullMoons = Array.from({ length: 12 }, (_, k) => {
+  const day = 14 + 29.53 * k;
+  // The Sun's longitude on that day, near enough for a picture; the full Moon stands opposite it.
+  const moonLon = (280 + day * 0.9856 + 180) % 360;
+  const [x, y] = at((day / 365.25) * 360, 84);
+  return { x, y, hue: SIGNS[Math.floor(moonLon / 30)].hue };
+});
+
+// ── void-of-course-moon: one sign drawn wide, clockwise over the top, the Moon going through it ──
+const VOID = { enter: 232, last: 400, leave: 488, r: 74 };
+const VOID_HUE = { sign: hueOf('virgo'), next: hueOf('libra') };
+const voidSign = arc(VOID.enter - 4, VOID.leave + 4, 96);
+const voidNext = arc(VOID.leave + 10, VOID.leave + 34, 96);
+const voidEdges = `${radial(VOID.enter - 4, 86, 106)}${radial(VOID.leave + 4, 86, 106)}`;
+const voidAspecting = arc(VOID.enter, VOID.last, VOID.r);
+const voidLast = at(VOID.last, VOID.r);
+// The Moon's last aspect in the sign: a trine, 120 degrees across.
+const voidPartner = at(VOID.last + 120, VOID.r);
+const voidChord = `M${point(voidLast)}L${point(voidPartner)}`;
+// After it, nothing until the sign ends.
+const voidDots = Array.from({ length: 8 }, (_, i) => at(VOID.last + 10 + i * 9.5, VOID.r));
+const voidMoon = at(VOID.leave, VOID.r);
 ---
 <svg
   class:list={['feature-emblem', `feature-emblem--${kind}`, className]}
@@ -429,6 +616,265 @@ const houseTicks = Array.from({ length: 12 }, (_, i) => radial(i * 30 + 14, 56, 
       ))}
     </>
   )}
+
+  {kind === 'moon-sign' && (
+    <>
+      <g data-enter="draw" fill="none" stroke-linecap="round">
+        <path class="motion-stroke fe-ring" d={moonSignEdges} pathLength="1" style="--motion-delay:80ms" />
+        <circle class="motion-stroke fe-ring fe-ring--in" cx={C} cy={C} r={MOON_PATH} pathLength="1" transform={`rotate(-90 ${C} ${C})`} style="--motion-delay:200ms" />
+        {moonSignArcs.map((sign, i) => (
+          <path class:list={['motion-stroke fe-line', sign.current && 'fe-line--band']} d={sign.d} pathLength="1" style={`--hue:${sign.hue};--motion-delay:${120 + i * 40}ms`} />
+        ))}
+      </g>
+      <g class="fe-core" data-enter="disc" style="--motion-delay:300ms">
+        <circle cx={C} cy={C} r="30" />
+      </g>
+      <g class="fe-moon" data-enter="disc" style={`--motion-delay:380ms;--hue:${HUE.Moon}`}>
+        <circle cx={C} cy={C} r="19" />
+        <path d={moonSignPhase} />
+      </g>
+      <g class="fe-disc" data-enter="disc" style={`--motion-delay:900ms;--hue:${HUE.Moon}`}>
+        <circle cx={moonAt[0]} cy={moonAt[1]} r="12" />
+        <g class="fe-glyph" transform={glyphAt(moonAt[0], moonAt[1], 17)} set:html={PLANET_GLYPH.Moon} />
+      </g>
+    </>
+  )}
+
+  {kind === 'rising-sign' && (
+    <>
+      <g data-enter="draw" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path class="motion-stroke fe-ring fe-ring--ink" d={horizon} pathLength="1" />
+        <path class="motion-stroke fe-ring fe-ring--in" d={dayArc} pathLength="1" style="--motion-delay:200ms" />
+        {risingArcs.map((sign, i) => (
+          <path class:list={['motion-stroke fe-line', sign.rising && 'fe-line--band']} d={sign.d} pathLength="1" style={`--hue:${sign.hue};--motion-delay:${240 + i * 40}ms`} />
+        ))}
+        <path class="motion-stroke fe-ring fe-ring--ink" d={risingTurn} pathLength="1" style="--motion-delay:900ms" />
+      </g>
+      <g class="fe-core" data-enter="disc" style="--motion-delay:300ms">
+        <circle cx={C} cy={C} r="30" />
+        <text class="fe-core__mark" x={C} y={C} dy="0.33em" text-anchor="middle">Asc</text>
+      </g>
+      <g class="fe-disc" data-enter="disc" style={`--motion-delay:620ms;--hue:${HUE.Sun}`}>
+        <circle cx={risingSun[0]} cy={risingSun[1]} r="11" />
+        <g class="fe-glyph" transform={glyphAt(risingSun[0], risingSun[1], 15.5)} set:html={PLANET_GLYPH.Sun} />
+      </g>
+      <g class="fe-disc" data-enter="disc" style={`--motion-delay:820ms;--hue:${SIGNS[risingSign].hue}`}>
+        <circle cx={ascPoint[0]} cy={ascPoint[1]} r="7.5" />
+      </g>
+    </>
+  )}
+
+  {kind === 'big-three' && (
+    <>
+      <g data-enter="draw" fill="none" stroke-linecap="round">
+        <circle class="motion-stroke fe-ring" cx={C} cy={C} r="100" pathLength="1" transform={`rotate(-90 ${C} ${C})`} />
+        <path class="motion-stroke fe-ring fe-ring--in" d={ticks(12, 104, 108)} pathLength="1" style="--motion-delay:120ms" />
+        <path class="motion-stroke fe-ring fe-ring--in" d={bigThreeLinks} pathLength="1" style="--motion-delay:240ms" />
+        <path class="motion-stroke fe-ring fe-ring--ink" d={BIG_THREE.map((entry) => entry.spoke).join('')} pathLength="1" style="--motion-delay:620ms" />
+        {BIG_THREE.map((entry, i) => (
+          <path class="motion-stroke fe-line fe-line--band" d={entry.band} pathLength="1" style={`--hue:${entry.signHue};--motion-delay:${700 + i * 90}ms`} />
+        ))}
+      </g>
+      <g class="fe-node" data-enter="disc" style="--motion-delay:200ms">
+        <circle cx={C} cy={C} r="3" />
+      </g>
+      {BIG_THREE.map((entry, i) => (
+        <g class="fe-disc fe-disc--large" data-enter="disc" style={`--motion-i:${i};--motion-delay:360ms;--hue:${entry.hue}`}>
+          <circle cx={entry.x} cy={entry.y} r="17" />
+          {entry.key === 'Asc'
+            ? <text x={entry.x} y={entry.y} dy="0.36em" text-anchor="middle">AC</text>
+            : <g class="fe-glyph" transform={glyphAt(entry.x, entry.y, 23)} set:html={PLANET_GLYPH[entry.key]} />}
+        </g>
+      ))}
+    </>
+  )}
+
+  {returned && (
+    <>
+      <g data-enter="draw" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <circle class="motion-stroke fe-ring" cx={C} cy={C} r="105" pathLength="1" transform={`rotate(-90 ${C} ${C})`} />
+        <path class="motion-stroke fe-ring fe-ring--in" d={returned.ticks} pathLength="1" style="--motion-delay:120ms" />
+        <path class="motion-stroke fe-ring fe-ring--ink" d={returned.natal} pathLength="1" style="--motion-delay:200ms" />
+        <path class="motion-stroke fe-line" d={returned.path} pathLength="1" style={`--hue:${returned.hue};--motion-delay:360ms`} />
+      </g>
+      <g class="fe-core" data-enter="disc" style={`--motion-delay:300ms;--hue:${returned.hue}`}>
+        <circle cx={C} cy={C} r="30" />
+        <g class="fe-glyph fe-glyph--ink" transform={glyphAt(C, C, 30)} set:html={PLANET_GLYPH[returned.body]} />
+      </g>
+      <g class="fe-point" data-enter="disc" style="--motion-delay:280ms">
+        <circle cx={returned.start[0]} cy={returned.start[1]} r="4.2" />
+      </g>
+      {returned.quarters.map(({ t, xy: [x, y] }) => (
+        <g class="fe-node" data-enter="disc" style={`--motion-delay:${Math.round(360 + (1100 * t) / 360)}ms`}>
+          <circle cx={x} cy={y} r="2.8" />
+        </g>
+      ))}
+      <g class="fe-disc" data-enter="disc" style={`--motion-delay:1300ms;--hue:${returned.hue}`}>
+        <circle cx={returned.end[0]} cy={returned.end[1]} r="12" />
+        <g class="fe-glyph" transform={glyphAt(returned.end[0], returned.end[1], 17)} set:html={PLANET_GLYPH[returned.body]} />
+      </g>
+    </>
+  )}
+
+  {kind === 'transits' && (
+    <>
+      <g data-enter="draw" fill="none" stroke-linecap="round">
+        <circle class="motion-stroke fe-ring" cx={C} cy={C} r="106" pathLength="1" transform={`rotate(-90 ${C} ${C})`} />
+        <path class="motion-stroke fe-ring fe-ring--in" d={ticks(12, 100, 106)} pathLength="1" style="--motion-delay:120ms" />
+        <circle class="motion-stroke fe-ring fe-ring--in" cx={C} cy={C} r={TRANSIT_BAND} pathLength="1" transform={`rotate(-90 ${C} ${C})`} style="--motion-delay:160ms" />
+        <circle class="motion-stroke fe-ring" cx={C} cy={C} r={TRANSIT_NATAL} pathLength="1" transform={`rotate(-90 ${C} ${C})`} style="--motion-delay:240ms" />
+        <path class="motion-stroke fe-ring" d={ticks(12, 48, TRANSIT_NATAL, 14)} pathLength="1" style="--motion-delay:320ms" />
+        <path class="motion-stroke fe-ring fe-ring--ink" d={slowTransits.map((transit) => transit.link).join('')} pathLength="1" style="--motion-delay:520ms" />
+        {slowTransits.map((transit, i) => (
+          <path class="motion-stroke fe-line fe-line--band" d={transit.window} pathLength="1" style={`--hue:${transit.hue};--motion-delay:${600 + i * 120}ms`} />
+        ))}
+      </g>
+      {transitPoints.map(([x, y], i) => (
+        <g class="fe-point" data-enter="disc" style={`--motion-i:${i % 4};--motion-delay:${420 + Math.floor(i / 4) * 280}ms`}>
+          <circle cx={x} cy={y} r="4.2" />
+        </g>
+      ))}
+      {slowTransits.map((transit, i) => (
+        <g class="fe-disc" data-enter="disc" style={`--motion-i:${i};--motion-delay:760ms;--hue:${transit.hue}`}>
+          <circle cx={transit.x} cy={transit.y} r="11" />
+          <g class="fe-glyph" transform={glyphAt(transit.x, transit.y, 15.5)} set:html={PLANET_GLYPH[transit.body]} />
+        </g>
+      ))}
+    </>
+  )}
+
+  {kind === 'retrogrades' && (
+    <>
+      <g data-enter="draw" fill="none" stroke-linecap="round">
+        <circle class="motion-stroke fe-ring" cx={C} cy={C} r="104" pathLength="1" transform={`rotate(-90 ${C} ${C})`} />
+        <path class="motion-stroke fe-ring" d={ticks(12, 99, 104)} pathLength="1" style="--motion-delay:120ms" />
+        {RX_LANES.map((lane, i) => (
+          <circle class="motion-stroke fe-ring fe-ring--in" cx={C} cy={C} r={lane.r} pathLength="1" transform={`rotate(-90 ${C} ${C})`} style={`--motion-delay:${160 + i * 40}ms`} />
+        ))}
+        {RX_LANES.map((lane, i) => (
+          <path class="motion-stroke fe-line fe-line--band" d={lane.d} pathLength="1" style={`--hue:${lane.hue};--motion-delay:${420 + i * 110}ms`} />
+        ))}
+      </g>
+      <g class="fe-core" data-enter="disc" style="--motion-delay:300ms">
+        <circle cx={C} cy={C} r="30" />
+        <text class="fe-core__mark" x={C} y={C} dy="0.33em" text-anchor="middle">Rx</text>
+      </g>
+      {rxStations.map(({ xy: [x, y], hue }, i) => (
+        <g class="fe-disc" data-enter="disc" style={`--motion-i:${i % 4};--motion-delay:${880 + Math.floor(i / 4) * 280}ms;--hue:${hue}`}>
+          <circle cx={x} cy={y} r="3.4" />
+        </g>
+      ))}
+    </>
+  )}
+
+  {kind === 'mercury-retrograde' && (
+    <>
+      <g data-enter="draw" fill="none" stroke-linecap="round">
+        <circle class="motion-stroke fe-ring" cx={C} cy={C} r="102" pathLength="1" transform={`rotate(-90 ${C} ${C})`} />
+        <path class="motion-stroke fe-ring" d={ticks(12, 96, 102)} pathLength="1" style="--motion-delay:120ms" />
+        <circle class="motion-stroke fe-ring fe-ring--in" cx={C} cy={C} r={MERCURY_LANE} pathLength="1" transform={`rotate(-90 ${C} ${C})`} style="--motion-delay:200ms" />
+        {mercuryTurns.map((turn, i) => (
+          <>
+            <path class="motion-stroke fe-line fe-line--thin" d={turn.shadow} pathLength="1" style={`--hue:${HUE.Mercury};--motion-delay:${360 + i * 140}ms`} />
+            <path class="motion-stroke fe-line fe-line--band" d={turn.rx} pathLength="1" style={`--hue:${HUE.Mercury};--motion-delay:${460 + i * 140}ms`} />
+            <path class="motion-stroke fe-ring fe-ring--ink" d={turn.stations} pathLength="1" style={`--motion-delay:${700 + i * 140}ms`} />
+          </>
+        ))}
+      </g>
+      <g class="fe-core" data-enter="disc" style={`--motion-delay:300ms;--hue:${HUE.Mercury}`}>
+        <circle cx={C} cy={C} r="30" />
+        <g class="fe-glyph fe-glyph--ink" transform={glyphAt(C, C, 30)} set:html={PLANET_GLYPH.Mercury} />
+      </g>
+      <g class="fe-disc" data-enter="disc" style={`--motion-delay:620ms;--hue:${HUE.Mercury}`}>
+        <circle cx={mercuryStation[0]} cy={mercuryStation[1]} r="10.5" />
+        <g class="fe-glyph" transform={glyphAt(mercuryStation[0], mercuryStation[1], 15.5)} set:html={PLANET_GLYPH.Mercury} />
+      </g>
+    </>
+  )}
+
+  {kind === 'eclipses' && (
+    <>
+      <g data-enter="draw" fill="none" stroke-linecap="round">
+        <circle class="motion-stroke fe-ring" cx={C} cy={C} r="96" pathLength="1" transform={`rotate(-90 ${C} ${C})`} />
+        <path class="motion-stroke fe-ring" d={ticks(12, 104, 109)} pathLength="1" style="--motion-delay:120ms" />
+        <path class="motion-stroke fe-ring fe-ring--ink" d={nodeAxis} pathLength="1" style="--motion-delay:200ms" />
+        {eclipseSeasons.map((season, i) => (
+          <path class="motion-stroke fe-line fe-line--band" d={season.d} pathLength="1" style={`--hue:${season.hue};--motion-delay:${420 + i * 160}ms`} />
+        ))}
+        <circle class="motion-stroke fe-ring fe-ring--in" cx={solarEclipse[0]} cy={solarEclipse[1]} r="18" pathLength="1" style="--motion-delay:760ms" />
+        <circle class="motion-stroke fe-ring fe-ring--in" cx={lunarEclipse[0]} cy={lunarEclipse[1]} r="20" pathLength="1" style="--motion-delay:840ms" />
+      </g>
+      <g class="fe-earth" data-enter="disc" style="--motion-delay:300ms">
+        <circle cx={C} cy={C} r="12" />
+        <path d={`M${C - 12} ${C}h24M${C} ${C - 12}v24`} />
+      </g>
+      {nodePoints.map((node, i) => (
+        <g class="fe-disc is-open" data-enter="disc" style={`--motion-i:${i};--motion-delay:540ms;--hue:var(--ink-2)`}>
+          <circle cx={node.xy[0]} cy={node.xy[1]} r="10" />
+          <g class="fe-glyph fe-glyph--ink" transform={glyphAt(node.xy[0], node.xy[1], 14)} set:html={PLANET_GLYPH[node.key]} />
+        </g>
+      ))}
+      <g class="fe-eclipse" data-enter="disc" style={`--motion-delay:900ms;--hue:${HUE.Sun}`}>
+        <circle class="fe-eclipse__sun" cx={solarEclipse[0]} cy={solarEclipse[1]} r="12.5" />
+        <circle class="fe-eclipse__cover" cx={solarEclipse[0]} cy={solarEclipse[1]} r="10.2" />
+      </g>
+      <g class="fe-disc" data-enter="disc" style={`--motion-delay:1000ms;--hue:${HARD}`}>
+        <circle cx={lunarEclipse[0]} cy={lunarEclipse[1]} r="11" />
+      </g>
+    </>
+  )}
+
+  {kind === 'full-moon-calendar' && (
+    <>
+      <g data-enter="draw" fill="none" stroke-linecap="round">
+        <circle class="motion-stroke fe-ring" cx={C} cy={C} r="104" pathLength="1" transform={`rotate(-90 ${C} ${C})`} />
+        <path class="motion-stroke fe-ring" d={ticks(12, 98, 104)} pathLength="1" style="--motion-delay:120ms" />
+        <circle class="motion-stroke fe-ring fe-ring--in" cx={C} cy={C} r="84" pathLength="1" transform={`rotate(-90 ${C} ${C})`} style="--motion-delay:200ms" />
+        <circle class="motion-stroke fe-ring fe-ring--in" cx={C} cy={C} r="62" pathLength="1" transform={`rotate(-90 ${C} ${C})`} style="--motion-delay:260ms" />
+      </g>
+      <g class="fe-core" data-enter="disc" style="--motion-delay:300ms">
+        <circle cx={C} cy={C} r="30" />
+      </g>
+      <g class="fe-moon is-full" data-enter="disc" style={`--motion-delay:380ms;--hue:${HUE.Moon}`}>
+        <circle cx={C} cy={C} r="19" />
+      </g>
+      {fullMoons.map((moon, i) => (
+        <g class="fe-disc" data-enter="disc" style={`--motion-i:${i % 4};--motion-delay:${420 + Math.floor(i / 4) * 280}ms;--hue:${moon.hue}`}>
+          <circle cx={moon.x} cy={moon.y} r="9" />
+        </g>
+      ))}
+    </>
+  )}
+
+  {kind === 'void-of-course-moon' && (
+    <>
+      <g data-enter="draw" fill="none" stroke-linecap="round">
+        <path class="motion-stroke fe-line fe-line--band" d={voidSign} pathLength="1" style={`--hue:${VOID_HUE.sign};--motion-delay:120ms`} />
+        <path class="motion-stroke fe-ring fe-ring--ink" d={voidEdges} pathLength="1" style="--motion-delay:240ms" />
+        <path class="motion-stroke fe-line fe-line--band" d={voidNext} pathLength="1" style={`--hue:${VOID_HUE.next};--motion-delay:420ms`} />
+        <path class="motion-stroke fe-line" d={voidAspecting} pathLength="1" style={`--hue:${HUE.Moon};--motion-delay:360ms`} />
+        <path class="motion-stroke fe-line" d={voidChord} pathLength="1" style={`--hue:${SOFT};--motion-delay:1400ms`} />
+      </g>
+      <g class="fe-core" data-enter="disc" style="--motion-delay:300ms">
+        <circle cx={C} cy={C} r="30" />
+        <text class="fe-core__mark" x={C} y={C} dy="0.33em" text-anchor="middle">v/c</text>
+      </g>
+      <g class="fe-node" data-enter="disc" style="--motion-delay:1350ms">
+        <circle cx={voidLast[0]} cy={voidLast[1]} r="3.2" />
+      </g>
+      <g class="fe-disc" data-enter="disc" style={`--motion-delay:1500ms;--hue:${HUE.Venus}`}>
+        <circle cx={voidPartner[0]} cy={voidPartner[1]} r="10" />
+        <g class="fe-glyph" transform={glyphAt(voidPartner[0], voidPartner[1], 14.5)} set:html={PLANET_GLYPH.Venus} />
+      </g>
+      <g class="fe-days" data-enter="disc" style="--motion-delay:1600ms">
+        {voidDots.map(([x, y]) => <circle cx={x} cy={y} r="1.9" />)}
+      </g>
+      <g class="fe-disc" data-enter="disc" style={`--motion-delay:1750ms;--hue:${HUE.Moon}`}>
+        <circle cx={voidMoon[0]} cy={voidMoon[1]} r="11.5" />
+        <g class="fe-glyph" transform={glyphAt(voidMoon[0], voidMoon[1], 16)} set:html={PLANET_GLYPH.Moon} />
+      </g>
+    </>
+  )}
 </svg>
 
 <style>
@@ -462,4 +908,12 @@ const houseTicks = Array.from({ length: 12 }, (_, i) => radial(i * 30 + 14, 56, 
   /* The glyphs' own strokes: dark line-art on a pastel disc, as the sign icons are drawn. */
   .fe-glyph { color: var(--void-0); fill: none; stroke: var(--void-0); stroke-width: 1.7px; stroke-linecap: round; stroke-linejoin: round; }
   .fe-glyph--ink { color: var(--hue, var(--ink-1)); stroke: var(--ink-1); stroke-width: 1.3px; }
+  .fe-line--thin { stroke-width: calc(var(--fe-k) * 1px); }
+  .fe-disc--large { font-size: 15px; }
+  /* The Earth at the centre of the eclipses: a circle and its cross. */
+  .fe-earth { fill: var(--void-1); stroke: var(--ink-1); stroke-width: calc(var(--fe-k) * 1.2px); }
+  .fe-earth path { fill: none; }
+  /* A solar eclipse: the Sun's disc, and the Moon's dark disc nearly over it. */
+  .fe-eclipse__sun { fill: var(--hue); }
+  .fe-eclipse__cover { fill: var(--void-0); }
 </style>

@@ -914,6 +914,11 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']
     .map((loc) => [loc, '2026-11-28'] as const),
   ['/privacy/', '2026-11-28'] as const,
+  // The hero emblems (src/components/FeatureEmblem.astro, through FeatureHero) on eleven more tool pages, on the
+  // day of the daily edition they were built with, last so these dates win.
+  ...['/big-three/', '/moon-sign/', '/solar-return/', '/lunar-return/', '/saturn-return/', '/transits/', '/eclipses/',
+    '/full-moon-calendar/', '/retrogrades/', '/mercury-retrograde/', '/void-of-course-moon/']
+    .map((loc) => [loc, '2026-11-30'] as const),
 ]);
 
 function getLastmod(loc: string): string {

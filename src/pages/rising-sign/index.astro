@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Motion from '../../components/Motion.astro';
-import ToolHeroMark from '../../components/ToolHeroMark.astro';
+import FeatureEmblem from '../../components/FeatureEmblem.astro';
 import ArtFrame from '../../components/ArtFrame.astro';
 import HorizonDiagram from '../../components/HorizonDiagram.astro';
 import { ART, artSrc, artSrcset } from '../../lib/art';
@@ -151,7 +151,7 @@ const extreme = (band: { sign: { slug: string }; start: number; end: number }) =
     <Motion />
     <div class="kwrap rs-grid">
       <div class="rs-main">
-        <ToolHeroMark name="rising-sign" />
+        <div class="rs-mark"><FeatureEmblem kind="rising-sign" /></div>
         <nav class="rs-crumbs" aria-label="Breadcrumb"><a href="/tools/">Tools</a><span aria-hidden="true">/</span><span aria-current="page">Rising sign</span></nav>
         <h1 class="rs-title">Find your rising sign.</h1>
         <p class="klede rs-lede">The sign that was coming up on the eastern horizon the moment you were born. It describes how people first meet you, and it sets the shape of your whole chart.</p>
@@ -753,10 +753,14 @@ const extreme = (band: { sign: { slug: string }; start: number; end: number }) =
     .rs-ms__body { padding: 18px 20px 22px; }
     .rs-also { gap: 8px; }
   }
-  /* The tool's mark (ToolHeroMark) sits in the hero's top-right corner only where
-     the heading and intro leave it room on main; at these widths they do not. */
-  .rs-main { --tool-hero-mark-desk: 56px; }
-  @media (min-width: 373px) and (max-width: 429px), (min-width: 985px) and (max-width: 1229px) {
-    :global(.tool-hero-mark) { display: none; }
+  /* The page's emblem sits in the main column's top-right corner, out of the text flow, so the
+     breadcrumbs, heading and intro keep their shape and place; 72px, as on the other tool pages' phone heroes. */
+  .rs-main { position: relative; }
+  .rs-mark { --feature-emblem-weight: 2.1; position: absolute; top: 0; right: 0; width: 72px; aspect-ratio: 1; pointer-events: none; }
+  /* The heading keeps clear of it, as FeatureHero's does on phones; the breadcrumbs and intro never reach it. */
+  .rs-title { padding-right: 84px; }
+  @media (min-width: 1024px) {
+    .rs-mark { --feature-emblem-weight: 1.6; width: 120px; }
+    .rs-title { padding-right: 132px; }
   }
 </style>
