@@ -2,7 +2,7 @@
   "schema": "zodiacs.engine-coherence-ledger.v1",
   "measuredOn": "2026-11-28",
   "engineVersion": "3.0.0",
-  "note": "Every module under api/, scripts/ and src/ that computes the sky outside @zodiacs/engine, what it is held to and the check that holds it; the files that import each of the engine's entry points (type-only imports included); and the work deferred. scripts/engine-coherence.test.mjs scans the tree and fails on an unlisted or stale row or importer.",
+  "note": "Every module under api/, scripts/ and src/ (plus site-data writers under docs/) that computes the sky outside @zodiacs/engine, what it is held to and the check that holds it; the files that import each of the engine's entry points (type-only imports included); and the work deferred. scripts/engine-coherence.test.mjs scans the tree and fails on an unlisted or stale row or importer.",
   "bypasses": [
     {
       "path": "scripts/build-birthdays.mjs",
@@ -186,6 +186,15 @@
       "verifiedBy": [
         "src/ai-tools/features/neptune-ingress.test.ts",
         "tests/sky-events-references.test.ts"
+      ]
+    },
+    {
+      "path": "docs/platform/evidence/event-pages-2027-20261113/tools/write_site_table.py",
+      "kind": "custom-ephemeris",
+      "reason": "Writes src/data/nasa-event-times-2027.json from docs/platform/evidence/event-pages-2027-20261113/horizons-event-times.json (NASA JPL Horizons DE441) for 2027 full Moons, eclipse peaks, and Mercury/Mars retrograde shadow edges, which src/lib/nasa-event-times-2027.ts prints on the 2027 event pages and 2027 .ics feeds beside the engine's instants.",
+      "tolerance": "Exact match to the solved Horizons DE441 set in horizons-event-times.json, verified by write_site_table.py --check and src/lib/nasa-event-times-2027.test.ts.",
+      "verifiedBy": [
+        "src/lib/nasa-event-times-2027.test.ts"
       ]
     },
     {

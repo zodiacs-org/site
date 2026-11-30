@@ -1,5 +1,5 @@
 /*
- * Sound TypeScript, Astro and MDX syntax-tree scanner for module references
+ * AST-based TypeScript, Astro and MDX scanner for module references
  * in scripts/engine-coherence.test.mjs.
  *
  * Static, unambiguous module loads with literal string specifiers (`import`,
@@ -673,6 +673,15 @@ function isInertAstroScriptNode(node) {
 
 async function astroParts(path, text) {
   const cleanText = text.replace(/^\uFEFF/u, '');
+  if (!cleanText.trim()) {
+    return {
+      frontmatter: '',
+      templateTsx: '',
+      inlineScripts: [],
+      externalScripts: [],
+      importMaps: [],
+    };
+  }
   const { ast } = await parse(cleanText);
   const fm = ast.children.find((child) => child.type === 'frontmatter');
   const frontmatter = fm?.value ?? '';
@@ -759,7 +768,9 @@ async function astroParts(path, text) {
 /** The TypeScript/JS code to parse for a file: TSX from @astrojs/compiler for .astro, JSX from @mdx-js/mdx for .mdx, or the raw source. */
 export async function codeOf(path, text) {
   if (path.endsWith('.astro')) {
-    const { code } = await convertToTSX(text, { filename: path });
+    const cleanText = text.replace(/^\uFEFF/u, '');
+    if (!cleanText.trim()) return '';
+    const { code } = await convertToTSX(cleanText, { filename: path });
     return code;
   }
   if (path.endsWith('.mdx')) {

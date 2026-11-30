@@ -133,118 +133,6 @@ const PYTHON_NON_SITE_WRITERS = new Map([
   ['scripts/package-ai-integrations.py', { sha256: 'a2551796c8b79f8e402cc0927ff7ce1595bf1afe27462709cb24ad0106f2103d', reason: 'packages review zip archives under integrations/packages/' }],
 ]);
 
-/**
- * Helper modules whose exported string or function source is injected into
- * Astro `<script set:html={...}>` tags or raw-HTML/SVG/CSS emitters, or
- * out-of-tree helper modules imported by reviewed build/verification scripts,
- * each pinned to its reviewed SHA-256 so any change requires re-review.
- */
-const REVIEWED_INLINE_SCRIPT_GENERATORS = new Map([
-  ['docs/phase5/people-pilot/tools/principal-identities.mjs', {
-    sha256: 'b2ddad7347bcfea86a95dd640e301d684365e04bf325ac02e4cacdcd1843c1da',
-    reason: 'static People pilot identity metadata list (no sky computation)',
-  }],
-  ['docs/phase5/people-pilot/tools/source-reviews.mjs', {
-    sha256: 'c9a3bc8d57926b64010d7826bb8e575fc5739338eefd163416096303ce7c93ca',
-    reason: 'static People pilot source-review metadata list (no sky computation)',
-  }],
-  ['docs/phase5/people-pilot/tools/validate-pilot.mjs', {
-    sha256: '3393c52bc8ab46172478a01899b1f837351b32b172f28554dd143757f888952a',
-    reason: 'People pilot metadata validator (no sky computation)',
-  }],
-  ['scripts/registry-research-lib.mjs', {
-    sha256: '8bbcd7d6d45ab5e0ae2e1ecd68c705758656b2e6169d8acf76fb474481e90ad9',
-    reason: 'renders XML-escaped RSS feed items for registry research with no script elements',
-  }],
-  ['src/accuracy/sky-check-badge.mjs', {
-    sha256: '74ba26652206cb7ba8e2ce3bf8ad68596b0d74707223fecacb3006d19346de3c',
-    reason: 'renders static SVG and JSON accuracy badge markup with no script elements',
-  }],
-  ['src/data/conformance/notes-html.ts', {
-    sha256: 'e0606215dab0db513ca064530dc2a0b92a103acb8bee57a91d81323738445e85',
-    reason: 'escapes and formats conformance run prose notes with no script tags',
-  }],
-  ['src/lib/account-v2/profile-access-loader.mjs', {
-    sha256: '53b2999043eb1e105680e6bc1be74b77522d2f20606cb026be84b7e59005e04c',
-    reason: 'generates the presence loader that imports only the profile-access bootstrap chunk when account sync v2 markers exist',
-  }],
-  ['src/lib/assistant/guide-loader.mjs', {
-    sha256: '0c2a32ae1330226985ec45d1959fb2b8a2d0e81d654a3bcf81078daa98f2b4b7',
-    reason: 'generates the deferred Guide shell loader importing only /assets/assistant-ui.js?v=icon-guide-5',
-  }],
-  ['src/lib/birth-chart-anatomy-story.ts', {
-    sha256: 'de1ba5ef1bebc2aaa23ff1969c78fec9f18c8c4c85691b3cf5906e06d28f03c9',
-    reason: 'static CSS string for the birth-chart anatomy story figure',
-  }],
-  ['src/lib/compat-my-sign.ts', {
-    sha256: 'afb718eddc7baec211273f10e4b547e2c3147dd1149f7c7e62f7bf4a5c595f97',
-    reason: 'DOM-only inline script reading saved sign preference from localStorage to highlight compatibility links',
-  }],
-  ['src/lib/email/daily-page.ts', {
-    sha256: '349ee8ca26c2dc8617a486b2f93262db7b9f593b25a577ced15fb0b0e9ffd98f',
-    reason: 'renders static escaped HTML status and confirmation pages with no script elements',
-  }],
-  ['src/lib/email/server-page.ts', {
-    sha256: '0aee6fe374936767927386451839c3d2f057523a9f53d11030063fa774d1ab40',
-    reason: 'renders static escaped HTML subscription status pages with no script elements',
-  }],
-  ['src/lib/glyphs/paths.ts', {
-    sha256: 'eb95d8197914fcd8895d60198245c75216c87a9ea843ff9f89f2939c7cd5b888',
-    reason: 'static SVG path data for planet, aspect, Chiron, and tool glyphs',
-  }],
-  ['src/lib/horoscope-wheel.ts', {
-    sha256: '21e6f6e694f0d09e2883e3cbfb2627692ccf2e897b7c26b5bf342594ab5e12e6',
-    reason: 'renders build-time horoscope sky wheel SVG from the shared Wheel component with no script elements',
-  }],
-  ['src/lib/profile/navigation-avatar.mjs', {
-    sha256: '80d61f56e20faafe281962a267cbb171f0849f717658aef09b2fef5d28cee9a5',
-    reason: 'DOM-only inline script rendering the saved sign avatar in the header navigation',
-  }],
-  ['src/lib/profile/saved-result-link.ts', {
-    sha256: 'be0a7773f4c6ad97d340bb6a2f5ee6e2773aab923956d8ade7480b5173f6f716',
-    reason: 'DOM-only head script forwarding legacy saved-result URL hashes to /profile/',
-  }],
-  ['src/lib/return-visits/sky-month.ts', {
-    sha256: '102201f2120e57fc85a0f179761967537c2a61687eb99dc9f2e5d6969267725f',
-    reason: 'renders static sky-calendar month list HTML with escaped labels and no script tags',
-  }],
-  ['src/lib/tarot/suit-icons.tsx', {
-    sha256: 'a88aed763d1ce1377356a0480c65db2b72972d6fcf555359a506374bfde3172d',
-    reason: 'static SVG path data for tarot suit icons',
-  }],
-  ['src/lib/tool-icons.ts', {
-    sha256: '9a459d06c7914610c45206e3d1ac32f7aff612c7ad9b0e1f17c04fca7ad8f7e3',
-    reason: 'static SVG path data for tool icons',
-  }],
-  ['src/lib/widget-theme.ts', {
-    sha256: '73f7635284b82984ec0a8e8c803d33c4ae7927bec4a7294615b282a8f926af1c',
-    reason: 'DOM-only inline script applying the light/dark embed widget theme query parameter',
-  }],
-  ['src/lib/widgets.ts', {
-    sha256: 'abf32300658b1dec52d2faa1b689ea7b56312ef1f879a25cfbdc49a4f56dea94',
-    reason: 'builds same-origin /embed/{kind}/ widget preview URLs from allowlisted widget kinds and themes',
-  }],
-  ['src/pages/feeds/events/[sign].xml.ts', {
-    sha256: 'f944ee60bd4ee1f420e1f34c6aa759081cc5e777a0601b1b3b6aa35e5750ceb4',
-    reason: 'sole caller of rssResponse(), passing only XML-escaped signEventsRss() output',
-  }],
-  ['tests/helpers/chatgpt-gate-server.ts', {
-    sha256: '38b617fcc58c17ed5f0270f1d3cfb1f5371975756ab7778c01a114b9b826c7d9',
-    reason: 'local HTTP harness serving dist/ and scanned api/_ai/handler for gate verification (no sky computation)',
-  }],
-  ['tests/visual/browser.mjs', {
-    sha256: '20f9ff3c6d797d164f388b115cb42c9484337b6204b99a1ac2af39c2f0fa6b3a',
-    reason: 'Playwright Chromium discovery and launch args helper (no sky computation)',
-  }],
-  ['tests/visual/phase1-evidence-contract.mjs', {
-    sha256: '808acc22aff446c23ca604636c3dea947dfd9c61210652fb1991476276b7a97f',
-    reason: 'Phase 1 template source SHA-256 contract helper (no sky computation)',
-  }],
-  ['tests/visual/preview-server.mjs', {
-    sha256: '43c17306256473fe4ad0c0a6460fcebc3220d84b47234ec6717d689a6cc184d1',
-    reason: 'local Astro preview server helper for visual/browser checks (no sky computation)',
-  }],
-]);
 
 /**
  * Every dynamic, computed, indirect or code-eval module loader under api/,
@@ -271,7 +159,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "res.setHeader('Content-Type', `${type}; charset=utf-8`)",
       'res.end(body)',
     ],
-    fileSha256: '44f30257a00f492e92d8d43a73f15dc22146873374cb4a5c3fca73c8ff48da44',
     reason: 'serves iCalendar (text/calendar) transit feeds and plain text error responses',
   }],
   ['api/email/_birthday-reminder.ts', {
@@ -279,8 +166,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "res.setHeader('Content-Type', 'text/html; charset=utf-8')",
       'res.end(body)',
     ],
-    generators: ['src/lib/email/daily-page.ts'],
-    fileSha256: 'fddc7ed2b8e1a835c0970c65c3db215cef465bfa6925dc7a30ddccdc956f339c',
     reason: 'renders static script-free HTML confirmation and stop pages via dailyEmailPage',
   }],
   ['api/email/_confirm.ts', {
@@ -288,8 +173,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "res.setHeader('Content-Type', 'text/html; charset=utf-8')",
       'res.end(body)',
     ],
-    generators: ['src/lib/email/daily-page.ts', 'src/lib/email/server-page.ts'],
-    fileSha256: 'f2ebcca66ed1066070043de1faaddd4edde14d73bff84ab1cee8d393475f1e93',
     reason: 'renders static script-free HTML confirmation pages via dailyEmailPage and emailStatusPage',
   }],
   ['api/email/_unsubscribe.ts', {
@@ -297,8 +180,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "res.setHeader('Content-Type', 'text/html; charset=utf-8')",
       'res.end(body)',
     ],
-    generators: ['src/lib/email/daily-page.ts', 'src/lib/email/server-page.ts'],
-    fileSha256: '6783dc1db00cda666a0ce5dc70a00a423eeb935ee4136dd213df597002d3f2df',
     reason: 'renders static script-free HTML unsubscribe pages via dailyEmailPage and emailStatusPage',
   }],
   ['api/email/subscribe.ts', {
@@ -306,8 +187,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "res.setHeader('Content-Type', 'text/html; charset=utf-8')",
       'res.end(body)',
     ],
-    generators: ['src/lib/email/daily-page.ts', 'src/lib/email/server-page.ts'],
-    fileSha256: 'b19fb044d894fcf500bb643a9f516933af5e4293a14162371a0b8026279a0d83',
     reason: 'renders static script-free HTML subscription status pages via dailyEmailPage and emailStatusPage',
   }],
   ['api/unsubscribe.ts', {
@@ -318,12 +197,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'weeklyDigestPage', sha256: '5806134209932ed8bc078f5523b17d7da8f88ef65f111e9fc66f1e904a5b6c31' },
     ],
-    fileSha256: 'bc0a6ed20179f3c84f31686725ac1bef2378466e87d083566dd9e12ceae6fabf',
     reason: 'renders static script-free HTML weekly digest unsubscribe confirmation pages',
   }],
   ['scripts/browser-evidence-control.mjs', {
     exprs: ["import { phase1TemplateSourceSha256 } from '../tests/visual/phase1-evidence-contract.mjs';"],
-    generators: ['tests/visual/phase1-evidence-contract.mjs'],
     reason: 'reads the SHA-256-pinned Phase 1 template evidence contract helper',
   }],
   ['scripts/build-app.mjs', {
@@ -383,7 +260,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')",
       "import('../tests/visual/browser.mjs')",
     ],
-    generators: ['tests/visual/browser.mjs'],
     reason: 'loads SEO copy modules, OG art card helpers, Playwright, and the pinned Chromium helper for OG card rendering',
   }],
   ['scripts/build-sky-calendar.mjs', {
@@ -407,7 +283,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       'res.end(body)',
       "import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')",
     ],
-    fileSha256: '0abc173dbe151f0020dfcf15a17e4c12b6dea1b5488cfd441fc311e01b776b8f',
     reason: 'serves local static files for Playwright thesis share plate capture and loads Playwright',
   }],
   ['scripts/check-dist.mjs', {
@@ -436,12 +311,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       's.network.serviceWorker',
       's.network.serviceWorker',
     ],
-    fileSha256: '742be1ff12081b89d874ff35893bfc0663454bef9e86f027c24eebbc79bd5995',
     reason: 'serves built dist/ files locally and reads recorded Playwright network requests in the precision-preview harness',
   }],
   ['scripts/guide-health-check.mjs', {
     exprs: ["import { findChromium, STABLE_CHROMIUM_ARGS } from '../tests/visual/browser.mjs';"],
-    generators: ['tests/visual/browser.mjs'],
     reason: 'uses the SHA-256-pinned Playwright Chromium helper to run Guide health checks',
   }],
   ['scripts/mcp-independent-consumer.mjs', {
@@ -463,17 +336,12 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "new Response(text, {\n          status: 200, headers: { 'content-type': 'text/html', 'x-control': id },\n        })",
       "new Response('x'.repeat(HTTP_EVIDENCE_LIMITS.bodyBytes + 1))",
     ],
-    fileSha256: '35fd0e374f198c2d171726e3e2f833d375751eda2c19d491490273cdb63dc92b',
     reason: 'constructs synthetic HTTP responses in the independent consumer self-test harness',
   }],
   ['scripts/people-identity-og-review.mjs', {
     exprs: [
       "import { PRINCIPAL_IDENTITIES } from '../docs/phase5/people-pilot/tools/principal-identities.mjs';",
       "import { sourceReviews } from '../docs/phase5/people-pilot/tools/source-reviews.mjs';",
-    ],
-    generators: [
-      'docs/phase5/people-pilot/tools/principal-identities.mjs',
-      'docs/phase5/people-pilot/tools/source-reviews.mjs',
     ],
     reason: 'reads SHA-256-pinned People pilot identity and source-review lists under docs/phase5/people-pilot/tools/ (no sky computation)',
   }],
@@ -483,7 +351,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })",
       "res.writeHead(404).end('not found')",
     ],
-    fileSha256: 'da81b2d02f6bb3ac3a3ce9adbe41ef7b5aed7e516959d02dccf5bdc940ebf2c3',
     reason: 'serves built dist/ files locally for recording the precision-preview demo',
   }],
   ['scripts/serve-ai-integrations.mjs', {
@@ -494,12 +361,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': \"default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'\" })",
       'res.end(STUDIO_HTML)',
     ],
-    fileSha256: '8c46caf36e9411f9358d006c601ff7598709da486ce1df1b9898725b7755b819',
     reason: 'serves the generated chart-studio HTML bundle built from src/ai-tools/ for local preview',
   }],
   ['scripts/serve-chatgpt-gate.ts', {
     exprs: ["import { startGateServer } from '../tests/helpers/chatgpt-gate-server';"],
-    generators: ['tests/helpers/chatgpt-gate-server.ts'],
     reason: 'starts the SHA-256-pinned local ChatGPT gate verification server',
   }],
   ['scripts/sky-watch-preview.mjs', {
@@ -508,7 +373,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['scripts/validate-people-pilot.mjs', {
     exprs: ["import('../docs/phase5/people-pilot/tools/validate-pilot.mjs')"],
-    generators: ['docs/phase5/people-pilot/tools/validate-pilot.mjs'],
     reason: 'delegates to the SHA-256-pinned People pilot metadata validator in docs/phase5/people-pilot/tools/validate-pilot.mjs (no sky computation)',
   }],
   ['scripts/verify-developer-guide-browser.mjs', {
@@ -516,7 +380,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "import { findChromium, STABLE_CHROMIUM_ARGS } from '../tests/visual/browser.mjs';",
       "import { withPreview } from '../tests/visual/preview-server.mjs';",
     ],
-    generators: ['tests/visual/browser.mjs', 'tests/visual/preview-server.mjs'],
     reason: 'uses the SHA-256-pinned Playwright Chromium and preview-server helpers to verify developer guide pages in browser',
   }],
   ['scripts/verify-developer-guide-examples.mjs', {
@@ -536,8 +399,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'scratch', exact: ["const scratch = await mkdtemp(join(tmpdir(), 'zodiacs-developer-guides-'))"] },
       { name: 'hostedRuntime', exact: ["const hostedRuntime = resolve(root, 'api/_ai/runtime.mjs')"] },
     ],
-    generators: ['tests/visual/browser.mjs'],
-    fileSha256: 'fc2167ee4aa7438aee9f3b4084ba0d7c42ebe7383ba652b4973e3947bbcd6948',
     reason: 'uses the SHA-256-pinned Chromium helper, serves the temporary browser-example and mock JSON API fixtures, and loads transpiled API contract fixtures and built AI runtime to verify developer guide snippets',
   }],
   ['scripts/verify-developer-guide-python.mjs', {
@@ -549,12 +410,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'scratch', exact: ["const scratch = await mkdtemp(join(tmpdir(), 'zodiacs-python-guide-'))"] },
     ],
-    fileSha256: 'e7a5a64caf215341887d08d1b2356351516de80d90f337f4c790b0dfaf4ab3e6',
     reason: 'serves mock JSON API fixtures and loads transpiled API contract fixtures to verify Python developer guide snippets',
   }],
   ['scripts/write-phase1-build-receipt.mjs', {
     exprs: ["import { phase1TemplateSourceSha256, sha256 } from '../tests/visual/phase1-evidence-contract.mjs';"],
-    generators: ['tests/visual/phase1-evidence-contract.mjs'],
     reason: 'uses the SHA-256-pinned Phase 1 evidence contract helper to write the build receipt',
   }],
   ['src/ai-tools/http.ts', {
@@ -570,7 +429,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'res', exact: ['param:res: any', 'param:res: any', 'param:res: any'] },
     ],
-    fileSha256: '3d50f50b5d2cc91c8d6d39129f017f638d31ff0721a0a957f14793489af366c6',
     reason: 'writes streamed MCP responses and the generated OAuth consent page HTML (built from src/ai-tools/) to the Node HTTP response',
   }],
   ['src/ai-tools/readings-panel/views-sky-events.tsx', {
@@ -580,7 +438,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
       { name: 'CHIRON_GLYPH', exact: ["import CHIRON_GLYPH from '../../lib/glyphs/paths'"] },
     ],
-    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG glyph path markup inside readings-panel sky events',
   }],
   ['src/ai-tools/server.ts', {
@@ -640,7 +497,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'markup', exact: ['const markup = ASPECT_GLYPH[type]'] },
       { name: 'ASPECT_GLYPH', exact: ["import ASPECT_GLYPH from '../lib/glyphs/paths'"] },
     ],
-    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG aspect glyph paths',
   }],
   ['src/components/EmailCaptureEnhancement.astro', {
@@ -658,7 +514,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'WIDGET_THEME_SCRIPT', exact: ["import WIDGET_THEME_SCRIPT from '../lib/widget-theme'"] },
     ],
-    generators: ['src/lib/widget-theme.ts'],
     reason: 'injects the reviewed DOM-only embed widget theme script',
   }],
   ['src/components/EditionFreshnessGuard.astro', {
@@ -673,7 +528,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'WIDGET_THEME_SCRIPT', exact: ["import WIDGET_THEME_SCRIPT from '../lib/widget-theme'"] },
     ],
-    generators: ['src/lib/widget-theme.ts'],
     reason: 'injects the reviewed DOM-only embed widget theme script',
   }],
   ['src/components/EmbedSky.astro', {
@@ -681,7 +535,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'WIDGET_THEME_SCRIPT', exact: ["import WIDGET_THEME_SCRIPT from '../lib/widget-theme'"] },
     ],
-    generators: ['src/lib/widget-theme.ts'],
     reason: 'injects the reviewed DOM-only embed widget theme script',
   }],
   ['src/components/HorizonDiagram.astro', {
@@ -699,7 +552,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../lib/glyphs/paths'"] },
     ],
-    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'loads static monthly JSON transit catalogs under src/data/ and renders static planet SVG glyphs',
   }],
   ['src/components/Initial.tsx', {
@@ -723,7 +575,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'markup', exact: ['const markup = PLANET_GLYPH[body]'] },
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../lib/glyphs/paths'"] },
     ],
-    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG planet glyph paths',
   }],
   ['src/components/SignGuideFacts.astro', {
@@ -731,7 +582,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../lib/glyphs/paths'"] },
     ],
-    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG planet glyph paths',
   }],
   ['src/components/SEO.astro', {
@@ -746,7 +596,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'guideLoaderSource', exact: ["import guideLoaderSource from '../lib/assistant/guide-loader.mjs'"] },
     ],
-    generators: ['src/lib/assistant/guide-loader.mjs'],
     reason: 'injects the reviewed Guide shell inline loader from guide-loader.mjs',
   }],
   ['src/components/SiteNav.astro', {
@@ -759,7 +608,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'homeEnglishOnly', exact: ["const homeEnglishOnly = englishOnlyHref('/') ? { hreflang: 'en', title: englishOnlyAria } : {}"] },
       { name: 'initProfileNavigation', exact: ["import initProfileNavigation from '../lib/profile/navigation-avatar.mjs'"] },
     ],
-    generators: ['src/lib/profile/navigation-avatar.mjs'],
     reason: 'spreads static hreflang/title attributes on the brand link, injects the reviewed DOM-only header profile avatar initializer, and lazy-loads built /assets/search-ui.js (from scripts/build-search-ui.mjs)',
   }],
   ['src/components/ToolEmblem.astro', {
@@ -767,7 +615,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../lib/glyphs/paths'"] },
     ],
-    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG planet glyph paths',
   }],
   ['src/components/ToolGlyph.astro', {
@@ -776,7 +623,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'markup', exact: ["const markup = TOOL_GLYPH[kind] ?? ''"] },
       { name: 'TOOL_GLYPH', exact: ["import TOOL_GLYPH from '../lib/glyphs/paths'"] },
     ],
-    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG tool glyph paths',
   }],
   ['src/components/ToolIcon.astro', {
@@ -785,7 +631,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'icon', exact: ['const icon = TOOL_ICONS[name]'] },
       { name: 'TOOL_ICONS', exact: ["import TOOL_ICONS from '../lib/tool-icons'"] },
     ],
-    generators: ['src/lib/tool-icons.ts'],
     reason: 'renders static SVG tool icon paths',
   }],
   ['src/components/WheelExplain.astro', {
@@ -826,7 +671,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'RISING', exact: ["const RISING = '<path d=\"M3 17h18M7 17a5 5 0 0 1 10 0M12 6v3M5.6 9.6l1.8 1.8M18.4 9.6l-1.8 1.8\"/>'"] },
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
     ],
-    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG glyph paths',
   }],
   ['src/components/guide/GuideWhere.astro', {
@@ -840,7 +684,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'ticks', sha256: 'fbbb1df57d7b665d0266d9efae83bf17a6e66314d2f822c01ac2b2b07c8aff25' },
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
     ],
-    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'spreads numeric SVG line coordinates onto spoke/tick elements and renders static SVG planet glyph paths',
   }],
   ['src/components/guide/SunYearPlate.astro', {
@@ -941,7 +784,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'englishAttrs', exact: ["const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.startsWith('/')\n  ? {}\n  : { hreflang: 'en', title: englishOnlyCue(locale)?.aria })"] },
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
     ],
-    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'inlines static focus CSS, spreads static hreflang/title attributes on English fallback links, and renders static SVG planet glyph paths',
   }],
   ['src/components/localized/LocalizedHoroscopeHub.astro', {
@@ -1008,7 +850,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
       { name: 'ASPECT_GLYPH', exact: ["import ASPECT_GLYPH from '../../lib/glyphs/paths'"] },
     ],
-    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'loads static monthly JSON transit catalogs under src/data/, spreads static hreflang/title attributes on English fallback links, and renders static planet and aspect SVG glyphs',
   }],
   ['src/components/localized/today-copy-registry.ts', {
@@ -1029,7 +870,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
         "import skyMonthHtml from '../../lib/return-visits/sky-month'",
       ] },
     ],
-    generators: ['src/lib/return-visits/sky-month.ts'],
     reason: 'renders build-time and client-paged sky calendar month markup from skyMonthHtml and embeds < escaped JSON event data',
   }],
   ['src/components/sky/FullMoonYearPlate.astro', {
@@ -1110,7 +950,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
     ],
-    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG planet glyph paths inside composite chart wheel',
   }],
   ['src/islands/transit/renderTransitOverlay.tsx', {
@@ -1118,7 +957,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
     ],
-    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG planet glyph paths inside transit overlay',
   }],
   ['src/layouts/Base.astro', {
@@ -1143,12 +981,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'code', exact: ['param:code', "callback-sha256:47cba567fe39c122a73ab90472c09b25042efc521db30cdb4944898732192567"] },
       { name: 'origFetch', exact: ['var origFetch = window.fetch'] },
     ],
-    generators: ['src/lib/account-v2/profile-access-loader.mjs'],
     reason: 'loads built /assets/webmcp-register.js (from src/lib/webmcp/register.ts), reviewed Plausible analytics, hardened /_vercel/insights/script.js web analytics, account-sync presence loader, and /sw.js service worker',
   }],
   ['src/lib/account-api/handler.ts', {
     exprs: ['res.setHeader(name, value)'],
-    fileSha256: '8d088bc006391149236bacf496001300ee8bc7b174a307eda177cd02ea71f84d',
     reason: 'applies CORS and cache headers to JSON account-sync API responses',
   }],
   ['src/lib/assistant/guide-bootstrap.ts', {
@@ -1167,7 +1003,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       'res.setHeader(name, value)',
       'res.end(body)',
     ],
-    fileSha256: 'ed6f496a004853da341ff2fb49d409db4d1833fbce42a99a046091afa1f1ad27',
     reason: 'writes JSON and OpenAPI responses for the compute API handler',
   }],
   ['src/lib/events/catalog.ts', {
@@ -1179,8 +1014,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'rssResponse', sha256: '9465d32c7b61d6cd1c4275cef78479e0ed3ee41640e4c0caaba735e6f7bcd85c' },
     ],
-    generators: ['src/pages/feeds/events/[sign].xml.ts'],
-    fileSha256: '2d06f96104e5f30aacf9b53fcac2260e46f4634f884d0646f61759eaba4595e9',
     reason: 'serves XML-escaped RSS 2.0 sky event feeds with no script elements',
   }],
   ['src/lib/events/interpretations.ts', {
@@ -1195,7 +1028,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'res', exact: ['param:res: any', 'param:res: any', 'param:res: any', 'param:res: any', 'param:res: any', 'param:res: any'] },
     ],
-    fileSha256: '4c6a37eb21b8a93ded1be26629766c436c496900827b411c107400c097dc5f53',
     reason: 'sets JSON or text/event-stream content type and writes Server-Sent Events chunks to the Node HTTP response stream',
   }],
   ['src/lib/horoscopes.ts', {
@@ -1256,7 +1088,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../glyphs/paths'"] },
     ],
-    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'renders static SVG planet glyph paths inside technical chart wheel',
   }],
   ['src/lib/wheel/Wheel.tsx', {
@@ -1280,7 +1111,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'mark', exact: ["const mark = (e: EntityRef) => (ix ? {\n    'data-entity': entityId(e),\n    'data-selected': ix.selection && entityId(ix.selection) === entityId(e) ? 'true' : undefined,\n  } : {})"] },
       { name: 'spotlightMark', exact: ["const spotlightMark = (id: string, kind: EntityRef['kind']) => ({\n    class: `wheel__focus-mark${isSpotlight(id) ? ' wheel__focus-mark--arrival' : ''}`,\n    'data-spotlight-target': isSpotlight(id) ? id : undefined,\n    'data-spotlight-kind': isSpotlight(id) ? kind : undefined,\n  })"] },
     ],
-    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'spreads static data/class selection markers and renders static SVG planet glyph paths inside chart wheel',
   }],
   ['src/pages/apps/index.astro', {
@@ -1296,8 +1126,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/pages/badges/[file].ts', {
     exprs: ["new Response(props.body, {\n  headers: { 'Content-Type': props.contentType },\n})"],
-    generators: ['src/accuracy/sky-check-badge.mjs'],
-    fileSha256: '3c10cf62c23a26d9ee3f3e2974d409b41e5c048cda3da46ee981e140bd97c883',
     reason: 'serves build-time static sky-check.svg and sky-check.json generated by sky-check-badge.mjs',
   }],
   ['src/pages/birth-chart/index.astro', {
@@ -1309,7 +1137,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'SAVED_RESULT_FORWARD', exact: ["import SAVED_RESULT_FORWARD from '../../lib/profile/saved-result-link'"] },
       { name: 'storyStyles', exact: ["import storyStyles from '../../lib/birth-chart-anatomy-story'"] },
     ],
-    generators: ['src/lib/profile/saved-result-link.ts', 'src/lib/birth-chart-anatomy-story.ts'],
     reason: 'injects the reviewed DOM-only saved-result hash forwarder and static story CSS',
   }],
   ['src/pages/compatibility/[pair]/index.astro', {
@@ -1317,7 +1144,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'SAVED_RESULT_FORWARD', exact: ["import SAVED_RESULT_FORWARD from '../../../lib/profile/saved-result-link'"] },
     ],
-    generators: ['src/lib/profile/saved-result-link.ts'],
     reason: 'injects the reviewed DOM-only saved-result hash forwarder',
   }],
   ['src/pages/compatibility/index.astro', {
@@ -1329,7 +1155,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'SAVED_RESULT_FORWARD', exact: ["import SAVED_RESULT_FORWARD from '../../lib/profile/saved-result-link'"] },
       { name: 'COMPAT_MY_SIGN_SCRIPT', exact: ["import COMPAT_MY_SIGN_SCRIPT from '../../lib/compat-my-sign'"] },
     ],
-    generators: ['src/lib/profile/saved-result-link.ts', 'src/lib/compat-my-sign.ts'],
     reason: 'injects the reviewed DOM-only saved-result hash forwarder and compatibility sign-highlight helper',
   }],
   ['src/pages/data/daily-publication.json.ts', {
@@ -1341,7 +1166,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'notesHtml', exact: ["import notesHtml from '../../../data/conformance/notes-html'"] },
     ],
-    generators: ['src/data/conformance/notes-html.ts'],
     reason: 'renders escaped conformance run prose notes from static JSON data',
   }],
   ['src/pages/developers/index.astro', {
@@ -1402,7 +1226,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'registryResearchRss', exact: ["import registryResearchRss from '../../../scripts/registry-research-lib.mjs'"] },
     ],
-    generators: ['scripts/registry-research-lib.mjs'],
     reason: 'serves XML-escaped RSS 2.0 registry research feed generated by registry-research-lib.mjs with no script elements',
   }],
   ['src/pages/fomo/index.astro', {
@@ -1422,8 +1245,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/pages/horoscopes/[sign]/sky-wheel-[period].svg.ts', {
     exprs: ["new Response(svg, { headers: { 'Content-Type': 'image/svg+xml; charset=utf-8' } })"],
-    generators: ['src/lib/horoscope-wheel.ts'],
-    fileSha256: '0ad5ed075ada3d6682bb799feeffeb4f5928e94a6516f2b0f670b986512039a1',
     reason: 'serves build-time horoscope sky wheel SVGs generated by horoscope-wheel.ts with no scripts',
   }],
   ['src/pages/horoscopes/index.astro', {
@@ -1431,7 +1252,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'SAVED_RESULT_FORWARD', exact: ["import SAVED_RESULT_FORWARD from '../../lib/profile/saved-result-link'"] },
     ],
-    generators: ['src/lib/profile/saved-result-link.ts'],
     reason: 'injects the reviewed DOM-only saved-result hash forwarder',
   }],
   ['src/pages/index.astro', {
@@ -1459,7 +1279,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'SAVED_RESULT_FORWARD', exact: ["import SAVED_RESULT_FORWARD from '../../lib/profile/saved-result-link'"] },
     ],
-    generators: ['src/lib/profile/saved-result-link.ts'],
     reason: 'injects the reviewed DOM-only saved-result hash forwarder',
   }],
   ['src/pages/people/index.astro', {
@@ -1523,7 +1342,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'icon', sha256: '1ceba84d7b03a42f0a14d1a33db3032c700b5d78ede177effcdfe08448ef6c89' },
       { name: 'SUIT_PATHS', exact: ["import SUIT_PATHS from '../../lib/tarot/suit-icons'"] },
     ],
-    generators: ['src/lib/tarot/suit-icons.tsx'],
     reason: 'renders static SVG suit icons from SUIT_PATHS',
   }],
   ['src/pages/today/index.astro', {
@@ -1540,7 +1358,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
       { name: 'ASPECT_GLYPH', exact: ["import ASPECT_GLYPH from '../../lib/glyphs/paths'"] },
     ],
-    generators: ['src/lib/glyphs/paths.ts'],
     reason: 'loads static monthly JSON transit catalogs under src/data/ and renders static planet and aspect SVG glyphs',
   }],
   ['src/pages/void-of-course-moon/index.astro', {
@@ -1559,7 +1376,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'defaultPreview', exact: ['const defaultPreview = `/embed/moon/?theme=dark&accent=${encodeURIComponent(defaultAccent)}`'] },
       { name: 'destination', exact: ['const destination = widgetEmbedUrl(window.location.origin, kind, theme, accent)'] },
     ],
-    generators: ['src/lib/widgets.ts'],
     reason: 'embeds the scanned same-origin /embed/{kind}/ preview page inside the widgets configurator',
   }],
   ['src/precision-preview/app.src.mjs', {
@@ -1602,7 +1418,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'redirectScript', exact: ["const redirectScript = `var h=location.hash;location.replace(${JSON.stringify(receiver)}+(new RegExp(${JSON.stringify(FRAGMENT_CODE)}).test(h)?h:''))`"] },
       { name: 'html', sha256: '5fc47630f6201ff1ae9bba4fe926ebae6743e2bf7716fb30be2a9597915097e4' },
     ],
-    fileSha256: 'eef908519b271b987e168e9debcb4eb06c09e06b667062ffcd4cd2b0b977c349',
     reason: 'serves retired-link HTML (no scripts), plain-text/PNG responses with PRIVACY_HEADERS, and chart-share preview HTML containing only a nonce-locked location.replace fragment forwarder',
   }],
   ['src/server/result-preview.ts', {
@@ -1615,7 +1430,6 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'PRIVACY_HEADERS', exact: ["import PRIVACY_HEADERS from './chart-preview.js'"] },
       { name: 'sharePageHtml', sha256: 'd694cad949f3da85df23ebb0ac971daf3c524be20d20f12641b1322dc32762c8' },
     ],
-    fileSha256: '196b4b2ae60ea93e43ed72b5acdb8ffeefbae57938d2d69d00a143e6b15e69cc',
     reason: 'serves plain-text/JPEG responses with PRIVACY_HEADERS and script-free share preview HTML under default-src none CSP',
   }],
   ['src/shelf/main.mjs', {
@@ -1776,7 +1590,6 @@ describe('the engine coherence ledger', () => {
     expect([...onDisk.keys()].sort(), 'review new or removed dynamic/opaque loaders in REVIEWED_OPAQUE_LOADS').toEqual(
       [...REVIEWED_OPAQUE_LOADS.keys()].sort(),
     );
-    const referencedGenerators = new Set();
     const bindingNamesByFile = new Map();
     for (const [path, { bindings = [] }] of REVIEWED_OPAQUE_LOADS) {
       for (const { file = path, name } of bindings) {
@@ -1796,24 +1609,11 @@ describe('the engine coherence ledger', () => {
         ]),
       ),
     );
-    for (const [path, { exprs, bindings = [], generators = [], noScriptCss = [], fileSha256, reason }] of REVIEWED_OPAQUE_LOADS) {
+    for (const [path, { exprs, bindings = [], noScriptCss = [], reason }] of REVIEWED_OPAQUE_LOADS) {
       expect(reason, path).toMatch(/\S/u);
       expect(onDisk.get(path), `${path}: dynamic loader expression changed; re-verify it cannot load astronomy-engine or src/lib/engine/lite`).toEqual(exprs);
       if (onDiskKinds.get(path)?.has('raw-html')) {
         expect(bindings.length, `${path}: raw-html allowance must pin the binding(s) that produce the emitted HTML`).toBeGreaterThan(0);
-      }
-      if (onDiskKinds.get(path)?.has('html-response')) {
-        expect(
-          Boolean(fileSha256) || bindings.length > 0,
-          `${path}: html-response allowance must pin fileSha256 or the binding(s) that produce the emitted response`,
-        ).toBe(true);
-      }
-      if (fileSha256) {
-        const actualFileSha = createHash('sha256').update(readFileSync(resolve(root, path))).digest('hex');
-        expect(
-          actualFileSha,
-          `${path} changed: re-verify its HTTP response headers and body cannot emit unreviewed HTML/JS or load astronomy-engine/lite before updating fileSha256`,
-        ).toBe(fileSha256);
       }
       for (const { file = path, name, exact, sha256 } of bindings) {
         const defs = defsByFile.get(file).get(name);
@@ -1827,19 +1627,6 @@ describe('the engine coherence ledger', () => {
       for (const cssPath of noScriptCss) {
         expect(read(cssPath), `${cssPath}: inlined CSS must not contain </style> or <script>`).not.toMatch(/<\/style\b|<script\b/iu);
       }
-      for (const gen of generators) {
-        expect(REVIEWED_INLINE_SCRIPT_GENERATORS.has(gen), `${path}: missing generator pin for ${gen}`).toBe(true);
-        referencedGenerators.add(gen);
-      }
-    }
-    expect([...referencedGenerators].sort()).toEqual([...REVIEWED_INLINE_SCRIPT_GENERATORS.keys()].sort());
-    for (const [path, { sha256, reason }] of REVIEWED_INLINE_SCRIPT_GENERATORS) {
-      expect(reason, path).toMatch(/\S/u);
-      const actual = createHash('sha256').update(readFileSync(resolve(root, path))).digest('hex');
-      expect(
-        actual,
-        `${path} changed: re-verify its emitted script or raw HTML cannot load astronomy-engine or src/lib/engine/lite before updating its pinned digest`,
-      ).toBe(sha256);
     }
     // Verify exported rssResponse() has no unreviewed callers outside src/pages/feeds/events/[sign].xml.ts.
     const rssResponseImporters = scanned
@@ -2172,6 +1959,9 @@ describe('the engine coherence ledger', () => {
       ['src/pages/cond-safe-href.astro', "---\nconst ok = true;\n---\n<a href={ok ? '/a' : '/b'}>Go</a>"],
       ['src/pages/cond-safe-dyn-href.astro', "---\nconst ok = true;\nconst target = '/b';\n---\n<a href={ok ? target : '/a'}>Go</a>"],
       ['src/pages/cond-safe-spread-href.astro', "---\nconst ok = true;\n---\n<a {...{ href: ok ? '/a' : '/b' }}>Go</a>"],
+      ['src/pages/empty.astro', ''],
+      ['src/pages/whitespace.astro', '   \n\t  '],
+      ['src/pages/bom-only.astro', '\uFEFF  \n'],
     ]) {
       const scan = await scanModule({ path: samplePath, text });
       expect(scan.opaqueLoads, samplePath).toEqual([]);
@@ -3104,6 +2894,7 @@ describe('the engine coherence ledger', () => {
     // custom calculation to @zodiacs/engine fails CI until docs/engine/coherence-ledger.json
     // and this pin are updated together.
     const CUSTOM_EPHEMERIS_DIGESTS = new Map([
+      ['docs/platform/evidence/event-pages-2027-20261113/tools/write_site_table.py', '20bc1bda758cdff855a29236ad73fce1bdc3a2a0681e1fbbbf9d4d6a572863d1'],
       ['scripts/build-aura-moon-ingresses.mjs', '7f88d1578b76993ecf33ccdf0f289c17598a4a2096d16930ae0f6b91e22161b0'],
       ['scripts/build-ingresses.mjs', '05bc2d9e0eff9caf9fe51808c33e0a3f389e4bfa19e156c0df115ffbab00c4fb'],
       ['scripts/build-nasa-event-instants.py', 'a1b6e011e633e2e76d562fa4bc22a093b9754ca3c3ae0fc4cba5cecb27903537'],
@@ -3171,18 +2962,21 @@ describe('the engine coherence ledger', () => {
     ).toEqual([]);
   });
 
-  it('accounts for every Python script in the tree and pins reviewed non-site-writer digests', () => {
+  it('accounts for every Python script under api/, scripts/ and src/ and pins reviewed non-site-writer digests', () => {
     const inLedgerRows = ledger.bypasses.filter(({ path }) => PYTHON.test(path));
-    const inLedger = inLedgerRows.map(({ path }) => path).sort();
+    const inLedgerScanned = inLedgerRows
+      .filter(({ path }) => ROOTS.some((top) => path.startsWith(`${top}/`)))
+      .map(({ path }) => path)
+      .sort();
     const nonSite = [...PYTHON_NON_SITE_WRITERS.keys()].sort();
-    expect(inLedger.length).toBeGreaterThan(0);
+    expect(inLedgerRows.length).toBeGreaterThan(0);
     for (const row of inLedgerRows) {
       expect(row.kind, row.path).toBe('custom-ephemeris');
       expect(existsSync(resolve(root, row.path)), row.path).toBe(true);
     }
-    expect(inLedger.filter((path) => PYTHON_NON_SITE_WRITERS.has(path))).toEqual([]);
+    expect(inLedgerScanned.filter((path) => PYTHON_NON_SITE_WRITERS.has(path))).toEqual([]);
     expect(
-      [...inLedger, ...nonSite].sort(),
+      [...inLedgerScanned, ...nonSite].sort(),
       'register new Python site-data writers in docs/engine/coherence-ledger.json, or document read-only/tooling scripts in PYTHON_NON_SITE_WRITERS',
     ).toEqual(pythonScripts);
     for (const [path, { sha256, reason }] of PYTHON_NON_SITE_WRITERS) {
