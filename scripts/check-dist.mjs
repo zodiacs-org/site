@@ -35,6 +35,7 @@ import {
   searchIndexShapeFailures, shouldIndexPath,
 } from './search-index-lib.mjs';
 import { backstageCopyMatches } from './consumer-copy-lib.mjs';
+import { publicationClock } from './horoscope-freshness-lib.mjs';
 import { natalAspectsPublished, NATAL_ASPECT_PAIRS } from './natal-aspects-policy.mjs';
 import { PUBLICATION_RECORD_MARKER, chunksWithPublicationRecord } from './publication-record-chunks.mjs';
 import { EXPANSION_FAMILY_IDS, HOROSCOPE_PERIODS, enabledLocalesForPath, publishedLocalesForPath } from '../src/lib/locale-expansion/policy.mjs';
@@ -1191,7 +1192,8 @@ for (const block of sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
 // date prints its sitemap date.
 {
   const editionDay = dailyPublicationManifest.date;
-  const checkDay = new Date().toISOString().slice(0, 10);
+  // A pre-staged edition is checked as of the first instant of its own date.
+  const checkDay = publicationClock(editionDay).toISOString().slice(0, 10);
   let printed = 0;
   for (const [path, block] of sitemapBlocksByPath) {
     const lastmod = block.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
@@ -2002,7 +2004,9 @@ if (await exists(resolve(root, 'api/v1/index.json'))) {
 // ---- 8. Source-data freshness -------------------------------------------------
 // These snapshots are baked into the static output, so checking dist alone cannot
 // tell us whether a successful build quietly shipped stale sky data.
-const buildNow = new Date();
+// On its publication branch a pre-staged edition is checked as of the first
+// instant of its own date (scripts/horoscope-freshness-lib.mjs).
+const buildNow = publicationClock(dailyPublicationManifest.date);
 const buildDay = new Date(Date.UTC(
   buildNow.getUTCFullYear(),
   buildNow.getUTCMonth(),
