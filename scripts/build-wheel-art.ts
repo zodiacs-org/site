@@ -274,20 +274,21 @@ async function calloutDots(page: any, items: readonly Callout[], wheel: PlacedWh
         return { x: number.x, y: number.y };
       }
       // The first chord, from the left, that the leader meets inside the house ring.
-      // Chord ends are in the wheel's viewBox units; the page draws it at `size` px.
+      // Chord ends are in the wheel's viewBox units, and the viewBox does not start
+      // at zero; everything here is in the page's pixels, the wheel drawn at `size`.
       const view = (document.querySelector('svg') as SVGSVGElement).viewBox.baseVal;
       const k = size / view.width;
-      const y = (target.y - top) / k;
-      const c = view.width / 2;
+      const y = target.y - top;
+      const c = size / 2;
       const hits = [...document.querySelectorAll('.wheel__overlay line')]
         .filter((line) => line.getAttribute('stroke') !== 'transparent')
-        .map((line) => [line, ...['x1', 'y1', 'x2', 'y2'].map((name) => Number(line.getAttribute(name)))] as const)
-        .filter(([, , y1, , y2]) => (y - y1) * (y - y2) < 0)
-        .map(([, x1, y1, x2, y2]) => x1 + ((y - y1) / (y2 - y1)) * (x2 - x1))
-        .filter((x) => Math.hypot(x - c, y - c) < view.width * (target.within ?? 0.36))
+        .map((line) => ['x1', 'y1', 'x2', 'y2'].map((name, index) => (Number(line.getAttribute(name)) - (index % 2 ? view.y : view.x)) * k))
+        .filter(([, y1, , y2]) => (y - y1) * (y - y2) < 0)
+        .map(([x1, y1, x2, y2]) => x1 + ((y - y1) / (y2 - y1)) * (x2 - x1))
+        .filter((x) => Math.hypot(x - c, y - c) < size * (target.within ?? 0.36))
         .sort((a, b) => a - b);
       if (!hits.length) throw new Error(`build-wheel-art: no aspect chord at y ${target.y}`);
-      return { x: hits[0] * k, y: y * k };
+      return { x: hits[0], y };
     });
   }, { items, size: wheel.size, top: wheel.top });
 }
