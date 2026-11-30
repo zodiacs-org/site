@@ -2032,13 +2032,13 @@ describe('the engine coherence ledger', () => {
       text: 'export const make = () => new Response(\'<x:html xmlns:x="http://www.w3.org/1999/xhtml"><x:script src="/assets/example.js"></x:script></x:html>\', { headers: { "Content-Type": "application/xhtml+xml" } });',
     });
     expect(xhtmlNsScriptScan.references.map((r) => r.specifier)).toEqual(['/assets/example.js']);
-    expect(xhtmlNsScriptScan.opaqueLoads).toEqual([{ kind: 'external-inline-script', expr: '<script src="/assets/example.js">' }]);
+    expect(xhtmlNsScriptScan.opaqueLoads.map((o) => o.kind)).toEqual(['html-response', 'external-inline-script']);
     const textXmlScriptScan = await scanModule({
       path: 'src/pages/response-text-xml-script.ts',
       text: 'export const make = () => new Response(\'<x:html xmlns:x="http://www.w3.org/1999/xhtml"><x:script src="/assets/example.js"></x:script></x:html>\', { headers: { "Content-Type": "text/xml" } });',
     });
     expect(textXmlScriptScan.references.map((r) => r.specifier)).toEqual(['/assets/example.js']);
-    expect(textXmlScriptScan.opaqueLoads).toEqual([{ kind: 'external-inline-script', expr: '<script src="/assets/example.js">' }]);
+    expect(textXmlScriptScan.opaqueLoads.map((o) => o.kind)).toEqual(['html-response', 'external-inline-script']);
     const appXmlDynScan = await scanModule({
       path: 'src/pages/response-app-xml-dyn.ts',
       text: 'export const make = (xml: string) => new Response(xml, { headers: { "Content-Type": "application/xml" } });',
@@ -2088,6 +2088,56 @@ describe('the engine coherence ledger', () => {
     expect(dtsScan.opaqueLoads).toEqual([]);
     expect(await importsAstronomyEngine(dtsScan.references)).toBe(false);
     expect(engineEntryImporters([{ path: 'src/lib/types-sample.d.ts', references: dtsScan.references }], ['.']).importers['.']).toEqual(new Set(['src/lib/types-sample.d.ts']));
+    // Deployable route .d.ts files (Astro src/pages/, Vercel api/) and executable .d.ts files
+    // are scanned as runtime code rather than skipped as ambient type declarations.
+    const deployablePageDts = await scanModule({
+      path: 'src/pages/example.d.ts',
+      text: "import { Body } from 'astronomy-engine';\nexport const GET = () => new Response(String(Body.Sun), { headers: { 'Content-Type': 'text/plain' } });\n",
+    });
+    expect(await importsAstronomyEngine(deployablePageDts.references)).toBe(true);
+    const deployableApiDts = await scanModule({
+      path: 'api/example.d.ts',
+      text: "import { Body } from 'astronomy-engine';\nexport default function handler(_req: unknown, res: any) { res.end(String(Body.Sun)); }\n",
+    });
+    expect(await importsAstronomyEngine(deployableApiDts.references)).toBe(true);
+    const executableLibDts = await scanModule({
+      path: 'src/lib/executable.d.ts',
+      text: "import { Body } from 'astronomy-engine';\nexport const sun = Body.Sun;\n",
+    });
+    expect(await importsAstronomyEngine(executableLibDts.references)).toBe(true);
+    // Literal XML responses (including XHTML where self-closing <textarea/> closes immediately
+    // under XML rules unlike HTML5 parse5) must require review via html-response.
+    const xhtmlTextareaResp = await scanModule({
+      path: 'src/pages/xhtml-textarea.ts',
+      text: `export const GET = () => new Response('<html xmlns="http://www.w3.org/1999/xhtml"><textarea/><script>import("astronomy-engine")</script></html>', { headers: { 'Content-Type': 'application/xhtml+xml' } });`,
+    });
+    expect(xhtmlTextareaResp.opaqueLoads.map((o) => o.kind)).toContain('html-response');
+    const svgLiteralResp = await scanModule({
+      path: 'src/pages/svg-literal.ts',
+      text: `export const GET = () => new Response('<svg xmlns="http://www.w3.org/2000/svg"><title/><script>import("astronomy-engine")</script></svg>', { headers: { 'Content-Type': 'image/svg+xml' } });`,
+    });
+    expect(svgLiteralResp.opaqueLoads.map((o) => o.kind)).toContain('html-response');
+    // Shorthand, spread, named bag, computed key, defineProperty/defineProperties, and bracket
+    // assignments on typed HTMLIFrameElement must be audited; safe literal non-URL props stay clean.
+    const iframeMutations = await Promise.all([
+      scanModule({ path: 'src/islands/if-short.ts', text: 'export const f = (frame: HTMLIFrameElement, src: string) => Object.assign(frame, { src });' }),
+      scanModule({ path: 'src/islands/if-spread.ts', text: 'export const f = (frame: HTMLIFrameElement, bag: Record<string, string>) => Object.assign(frame, { ...bag });' }),
+      scanModule({ path: 'src/islands/if-bag.ts', text: 'export const f = (frame: HTMLIFrameElement, bag: Record<string, string>) => Object.assign(frame, bag);' }),
+      scanModule({ path: 'src/islands/if-comp.ts', text: 'export const f = (frame: HTMLIFrameElement, k: string, v: string) => Object.assign(frame, { [k]: v });' }),
+      scanModule({ path: 'src/islands/if-def-short.ts', text: "export const f = (frame: HTMLIFrameElement, value: string) => Object.defineProperty(frame, 'src', { value });" }),
+      scanModule({ path: 'src/islands/if-def-desc.ts', text: "export const f = (frame: HTMLIFrameElement, desc: PropertyDescriptor) => Object.defineProperty(frame, 'src', desc);" }),
+      scanModule({ path: 'src/islands/if-defs.ts', text: 'export const f = (frame: HTMLIFrameElement, value: string) => Object.defineProperties(frame, { src: { value } });' }),
+      scanModule({ path: 'src/islands/if-reflect-dyn.ts', text: 'export const f = (frame: HTMLIFrameElement, k: string, v: string) => Reflect.set(frame, k, v);' }),
+      scanModule({ path: 'src/islands/if-bracket-dyn.ts', text: 'export const f = (frame: HTMLIFrameElement, k: string, v: string) => { (frame as any)[k] = v; };' }),
+    ]);
+    for (const scan of iframeMutations) {
+      expect(scan.opaqueLoads.map((o) => o.kind)).toContain('raw-html');
+    }
+    const iframeSafeAssign = await scanModule({
+      path: 'src/islands/if-safe.ts',
+      text: "export const f = (frame: HTMLIFrameElement) => Object.assign(frame, { title: 'Preview' });",
+    });
+    expect(iframeSafeAssign.opaqueLoads).toEqual([]);
     expect(resolvedFrom('src/pages/test.ts', 'src/lib/engine/lite')).toEqual(['src/lib/engine/lite']);
     expect(resolvedFrom('src/pages/test.ts', '~/lib/engine/lite')).toEqual(['src/lib/engine/lite']);
     expect(resolvedFrom('src/pages/test.astro', '/src/lib/engine/lite.ts')).toEqual(['src/lib/engine/lite']);

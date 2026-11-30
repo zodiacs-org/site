@@ -927,10 +927,15 @@ function staticStringHead(expr) {
   return null;
 }
 
+function isXmlMimeType(mime) {
+  return mime === 'application/xml' || mime === 'text/xml' || mime.endsWith('+xml');
+}
+
 function mimeKind(rawValue) {
   const mime = rawValue.split(';')[0].trim().toLowerCase();
   if (SAFE_NON_HTML_MIME_TYPES.has(mime)) return 'safe';
   if (mime !== '' && JS_SCRIPT_MIME_TYPES.has(mime)) return 'js';
+  if (isXmlMimeType(mime)) return 'xml';
   return 'html';
 }
 
@@ -2185,6 +2190,9 @@ export async function scanModule({ path, text }, scanOpts = {}) {
 
   const scanSource = (source, initialAllowViteAssetQuery, initialInUnbundledScript = false, initialTagScope = null) => {
     const { clientReqReceivers, writeStreamReceivers, imageReceivers, embeddedDocReceivers } = collectSafeStreamReceivers(source);
+    const embeddedDocTagFor = (expr) => (
+      expr ? (embeddedDocReceivers.get(unwrapParens(expr)) ?? embeddedDocReceivers.get(unwrapExpr(expr)) ?? null) : null
+    );
     const { factoryCalls: vdomFactoryCalls, indirectFactoryNodes: vdomIndirectFactoryNodes } = collectVdomFactoryUses(source);
     const { tagInfoByNode, exportedScope: tagExportedScope } = collectTagBindings(source, initialTagScope);
     const addOpaque = (kind, node, customExpr = null) => {
@@ -2989,6 +2997,9 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                 );
                 scanSource(jsSource, false, true);
               }
+            } else if (ct === 'xml') {
+              addOpaque('html-response', node);
+              scanHtmlDocument(staticBody, node, 'response');
             } else {
               scanHtmlDocument(staticBody, node, 'response');
             }
@@ -3124,29 +3135,88 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             || (prop.name === 'defineProperty' && isIdentifierNamed(prop.receiver, new Set(['Object']))))) {
             const keyArg = node.arguments[1] ? unwrapExpr(node.arguments[1]) : null;
             const keyLit = keyArg && ts.isStringLiteralLike(keyArg) ? keyArg.text : null;
-            if (keyLit !== null && (DOM_HTML_ASSIGN_PROPS.has(keyLit) || isRawHtmlPropKey(keyLit))) {
+            const target = node.arguments[0] ? unwrapParens(node.arguments[0]) : null;
+            const isImg = Boolean(target && imageReceivers.has(target));
+            const embedTag = embeddedDocTagFor(node.arguments[0]);
+            if (keyLit === null) {
+              if (embedTag) addOpaque('raw-html', node);
+            } else if (DOM_HTML_ASSIGN_PROPS.has(keyLit) || isRawHtmlPropKey(keyLit)) {
               addOpaque('raw-html', node);
-            } else if (keyLit !== null && prop.name === 'set' && node.arguments[2]) {
+            } else if (prop.name === 'set' && node.arguments[2]) {
+              inspectDomUrlValue(node.arguments[2], node, 'dom-prop', keyLit.toLowerCase(), isImg, embedTag);
+            } else if (prop.name === 'defineProperty' && node.arguments[2]) {
               const lowerKey = keyLit.toLowerCase();
-              const target = node.arguments[0] ? unwrapParens(node.arguments[0]) : null;
-              inspectDomUrlValue(
-                node.arguments[2],
-                node,
-                'dom-prop',
-                lowerKey,
-                Boolean(target && imageReceivers.has(target)),
-                target ? (embeddedDocReceivers.get(target) ?? null) : null,
-              );
-            } else if (keyLit !== null && prop.name === 'defineProperty' && node.arguments[2]) {
+              const isEmbedAttr = Boolean(embedTag && isEmbeddedDocAttrForTag(embedTag, lowerKey));
               const desc = unwrapExpr(node.arguments[2]);
               if (desc && ts.isObjectLiteralExpression(desc)) {
-                const lowerKey = keyLit.toLowerCase();
-                const target = node.arguments[0] ? unwrapParens(node.arguments[0]) : null;
-                const embedTag = target ? (embeddedDocReceivers.get(target) ?? null) : null;
                 for (const dProp of desc.properties) {
-                  if (ts.isPropertyAssignment(dProp) && staticPropKey(dProp.name) === 'value') {
-                    inspectDomUrlValue(dProp.initializer, node, 'dom-prop', lowerKey, Boolean(target && imageReceivers.has(target)), embedTag);
+                  if (ts.isPropertyAssignment(dProp)) {
+                    const dKey = staticPropKey(dProp.name);
+                    if (dKey === 'value') {
+                      inspectDomUrlValue(dProp.initializer, node, 'dom-prop', lowerKey, isImg, embedTag);
+                    } else if (isEmbedAttr && (dKey === null || dKey === 'get')) {
+                      addOpaque('raw-html', node);
+                    }
+                  } else if (ts.isShorthandPropertyAssignment(dProp)) {
+                    if (dProp.name.text === 'value') {
+                      inspectDomUrlValue(dProp.name, node, 'dom-prop', lowerKey, isImg, embedTag);
+                    } else if (isEmbedAttr && dProp.name.text === 'get') {
+                      addOpaque('raw-html', node);
+                    }
+                  } else if (isEmbedAttr) {
+                    addOpaque('raw-html', node);
                   }
+                }
+              } else if (isEmbedAttr) {
+                addOpaque('raw-html', node);
+              }
+            }
+          }
+          if (prop && prop.name === 'defineProperties' && isIdentifierNamed(prop.receiver, new Set(['Object']))
+            && node.arguments.length >= 2) {
+            const target = unwrapParens(node.arguments[0]);
+            const isImg = Boolean(target && imageReceivers.has(target));
+            const embedTag = embeddedDocTagFor(node.arguments[0]);
+            const propsObj = unwrapExpr(node.arguments[1]);
+            if (!propsObj || !ts.isObjectLiteralExpression(propsObj)) {
+              if (embedTag) addOpaque('raw-html', node);
+            } else {
+              for (const pProp of propsObj.properties) {
+                if (ts.isPropertyAssignment(pProp)) {
+                  const pKey = staticPropKey(pProp.name);
+                  if (pKey === null) {
+                    if (embedTag) addOpaque('raw-html', node);
+                  } else if (DOM_HTML_ASSIGN_PROPS.has(pKey) || isRawHtmlPropKey(pKey)) {
+                    addOpaque('raw-html', node);
+                  } else {
+                    const lowerKey = pKey.toLowerCase();
+                    const isEmbedAttr = Boolean(embedTag && isEmbeddedDocAttrForTag(embedTag, lowerKey));
+                    const desc = unwrapExpr(pProp.initializer);
+                    if (desc && ts.isObjectLiteralExpression(desc)) {
+                      for (const dProp of desc.properties) {
+                        if (ts.isPropertyAssignment(dProp)) {
+                          const dKey = staticPropKey(dProp.name);
+                          if (dKey === 'value') inspectDomUrlValue(dProp.initializer, node, 'dom-prop', lowerKey, isImg, embedTag);
+                          else if (isEmbedAttr && (dKey === null || dKey === 'get')) addOpaque('raw-html', node);
+                        } else if (ts.isShorthandPropertyAssignment(dProp)) {
+                          if (dProp.name.text === 'value') inspectDomUrlValue(dProp.name, node, 'dom-prop', lowerKey, isImg, embedTag);
+                          else if (isEmbedAttr && dProp.name.text === 'get') addOpaque('raw-html', node);
+                        } else if (isEmbedAttr) {
+                          addOpaque('raw-html', node);
+                        }
+                      }
+                    } else if (isEmbedAttr) {
+                      addOpaque('raw-html', node);
+                    }
+                  }
+                } else if (ts.isShorthandPropertyAssignment(pProp)) {
+                  const pKey = pProp.name.text;
+                  if (DOM_HTML_ASSIGN_PROPS.has(pKey) || isRawHtmlPropKey(pKey)
+                    || (embedTag && isEmbeddedDocAttrForTag(embedTag, pKey.toLowerCase()))) {
+                    addOpaque('raw-html', node);
+                  }
+                } else if (embedTag) {
+                  addOpaque('raw-html', node);
                 }
               }
             }
@@ -3155,15 +3225,41 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             && node.arguments.length >= 2) {
             const target = unwrapParens(node.arguments[0]);
             const isImg = Boolean(target && imageReceivers.has(target));
-            const embedTag = target ? (embeddedDocReceivers.get(target) ?? null) : null;
+            const embedTag = embeddedDocTagFor(node.arguments[0]);
             for (const srcArg of node.arguments.slice(1)) {
+              if (ts.isSpreadElement(srcArg)) {
+                if (embedTag) addOpaque('raw-html', node);
+                continue;
+              }
               const srcObj = unwrapExpr(srcArg);
-              if (!srcObj || !ts.isObjectLiteralExpression(srcObj)) continue;
+              if (!srcObj || !ts.isObjectLiteralExpression(srcObj)) {
+                if (embedTag) addOpaque('raw-html', node);
+                continue;
+              }
               for (const sProp of srcObj.properties) {
-                if (!ts.isPropertyAssignment(sProp)) continue;
-                const sKey = staticPropKey(sProp.name);
-                if (sKey !== null) {
-                  inspectDomUrlValue(sProp.initializer, node, 'dom-prop', sKey.toLowerCase(), isImg, embedTag);
+                if (ts.isPropertyAssignment(sProp)) {
+                  const sKey = staticPropKey(sProp.name);
+                  if (sKey === null) {
+                    if (embedTag) addOpaque('raw-html', node);
+                  } else if (DOM_HTML_ASSIGN_PROPS.has(sKey) || isRawHtmlPropKey(sKey)) {
+                    addOpaque('raw-html', node);
+                  } else {
+                    inspectDomUrlValue(sProp.initializer, node, 'dom-prop', sKey.toLowerCase(), isImg, embedTag);
+                  }
+                } else if (ts.isShorthandPropertyAssignment(sProp)) {
+                  const sKey = sProp.name.text;
+                  if (DOM_HTML_ASSIGN_PROPS.has(sKey) || isRawHtmlPropKey(sKey)) {
+                    addOpaque('raw-html', node);
+                  } else {
+                    inspectDomUrlValue(sProp.name, node, 'dom-prop', sKey.toLowerCase(), isImg, embedTag);
+                  }
+                } else if (embedTag) {
+                  addOpaque('raw-html', node);
+                } else if (ts.isGetAccessorDeclaration(sProp)) {
+                  const sKey = staticPropKey(sProp.name);
+                  if (sKey !== null && (DOM_HTML_ASSIGN_PROPS.has(sKey) || isRawHtmlPropKey(sKey))) {
+                    addOpaque('raw-html', node);
+                  }
                 }
               }
             }
@@ -3343,6 +3439,10 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             imageReceivers.has(prop.receiver),
             embeddedDocReceivers.get(prop.receiver) ?? null,
           );
+        } else if (lhs && ts.isElementAccessExpression(lhs)) {
+          if (embeddedDocTagFor(lhs.expression)) {
+            addOpaque('raw-html', node);
+          }
         }
       }
 
@@ -3547,7 +3647,18 @@ export async function scanModule({ path, text }, scanOpts = {}) {
       ts.forEachChild(node, (child) => visit(child, allowVite, inUnbundledScript));
     };
 
-    if (/\.d\.[cm]?ts$/iu.test(path) && source === rootSource) {
+    const hasExecutableDtsStatements = (src) => src.statements.some((stmt) => !(
+      ts.isImportDeclaration(stmt)
+      || ts.isExportDeclaration(stmt)
+      || ts.isInterfaceDeclaration(stmt)
+      || ts.isTypeAliasDeclaration(stmt)
+      || ts.isModuleDeclaration(stmt)
+      || ts.isEmptyStatement(stmt)
+      || isAmbient(stmt)
+    ));
+
+    if (/\.d\.[cm]?ts$/iu.test(path) && source === rootSource
+      && !isDeployableRoutePath(path) && !hasExecutableDtsStatements(source)) {
       visitTypeForImports(source);
       return tagExportedScope;
     }
