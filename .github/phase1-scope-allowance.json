@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "wheel-art-swaps-eecb0d9b41b1",
-  "baseCommit": "eecb0d9b41b1ebbdd72d006becc493207818b246",
+  "id": "wheel-art-swaps-5ebb0207f795",
+  "baseCommit": "5ebb0207f7951f2ca091e4aa9310df29080dbe31",
   "protectedPaths": [
     "src/pages/learn/index.astro"
   ]
