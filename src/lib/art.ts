@@ -11,6 +11,24 @@
  * inside their panels behind a soft mask, so no edge of the picture shows on
  * any background.
  *
+ * Since 2026-11-28 (owner-chosen) the profile's empty saved-charts panel
+ * and the Living Chart's empty timeline draw code-made figures instead
+ * (src/components/art/): the keepsake case is no longer placed on any page,
+ * and the sundial stays only on the birthday chart form. Both files stay
+ * published, and their entries stay here.
+ *
+ * Since 2026-11-29 (owner-approved) five photographs stand where five of
+ * the paintings stood, each cut for the same frame from the full-size
+ * original of a share card's picture (scripts/build-page-art.mjs): the Sun
+ * over the Earth on Today (today-sunrise for today-orrery), a star over the
+ * sea on the rising sign page (rising-star for rising-horizon), the half-lit
+ * Moon in the birth chart's "No birth time?" section and on the rising sign
+ * page's moon sign card (half-moon for pocket-orrery), the armillary sphere
+ * on the tools page (tools-armillary for tools-lens) and twelve candles on
+ * the birthday chart form (birthday-form-candles for birthday-sundial). The
+ * paintings' files stay published and their entries stay here; today-orrery
+ * is still the profile's Today panel.
+ *
  * The four element medallions are round, transparent-edged WebPs at 128 and
  * 256 pixels, cut from one sheet.
  */
@@ -20,13 +38,18 @@ export const ART_WIDTHS = [720, 1200] as const;
 
 export const ART = {
   'birth-chart-astrolabe': { width: 1200, height: 675 },
+  'birthday-form-candles': { width: 1200, height: 525 },
   'birthday-sundial': { width: 1200, height: 525 },
+  'half-moon': { width: 1200, height: 750 },
   'learn-atlas': { width: 1200, height: 900 },
   'pocket-orrery': { width: 1200, height: 750 },
   'profile-invitation': { width: 1200, height: 800 },
   'profile-keepsake': { width: 1200, height: 800 },
   'rising-horizon': { width: 1200, height: 675 },
+  'rising-star': { width: 1200, height: 675 },
   'today-orrery': { width: 1200, height: 675 },
+  'today-sunrise': { width: 1200, height: 675 },
+  'tools-armillary': { width: 1200, height: 750 },
   'tools-lens': { width: 1200, height: 750 },
 } as const;
 
