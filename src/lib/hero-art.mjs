@@ -51,8 +51,8 @@ export const HERO_ART = Object.freeze({
     band: Object.freeze({ left: 0.2, centerY: 0.4, width: 0.8 }),
   }),
   'people-instant-photos': Object.freeze({
-    alt: 'Four instant photographs of people, each face hidden: behind a mirror ball, a bunch of flowers, a blur and a paper star.',
-    band: Object.freeze({ left: 0.0, centerY: 0.5, width: 1.0 }),
+    alt: 'Instant photographs of people with their faces hidden: by a bunch of flowers, a blur of movement and a paper star.',
+    band: Object.freeze({ left: 0.0, centerY: 0.63, width: 1.0 }),
     wide: Object.freeze({ scale: 0.86, right: '40px', centerY: '56%' }),
   }),
   'birthday-candles': Object.freeze({
@@ -65,7 +65,7 @@ export const HERO_ART = Object.freeze({
   }),
   'moon-phases': Object.freeze({
     alt: 'The Moon\u2019s phases along an arc, from a thin crescent to full.',
-    band: Object.freeze({ left: 0.0, centerY: 0.48, width: 1.0 }),
+    band: Object.freeze({ left: 0.0, centerY: 0.38, width: 1.0 }),
   }),
   'three-worlds': Object.freeze({
     alt: 'Three globes side by side: the Sun in violet light, the Moon, and the Earth with its blue edge.',
