@@ -913,9 +913,12 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The second set, on the same day's edition (the birthday hub's date is BIRTHDAY_HUB_UPDATED, the people hub's
   // PEOPLE_HUB_MODIFIED_AT).
   ...[
-    '/occasions/', '/saturn-return/', '/moon-phase/', '/big-three/', '/moon-sign/', '/mercury-retrograde/',
+    '/saturn-return/', '/moon-phase/', '/big-three/', '/moon-sign/', '/mercury-retrograde/',
     '/full-moon-calendar/', '/transits/', '/baby-zodiac/',
   ].map((loc) => [loc, '2026-11-29'] as const),
+  // /occasions/ shows its photograph a day later than main's FAQ change of 2026-11-29 (#1285), so it takes the
+  // 2026-11-30 edition.
+  ['/occasions/', '2026-11-30'] as const,
 ]);
 
 function getLastmod(loc: string): string {
