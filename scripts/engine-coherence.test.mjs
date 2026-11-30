@@ -71,6 +71,7 @@ import {
 } from './lib/module-references.mjs';
 
 const root = resolve(import.meta.dirname, '..');
+const toPosixRelative = (from, to) => relative(from, to).replace(/\\/gu, '/');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const json = (path) => JSON.parse(read(path));
 const ledger = json('docs/engine/coherence-ledger.json');
@@ -89,7 +90,7 @@ function walk(directory, pattern = SCANNED_EXTENSIONS, baseRoot = root) {
   const out = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
-    const rel = relative(baseRoot, path).replace(/\\/gu, '/');
+    const rel = toPosixRelative(baseRoot, path);
     if (entry.isDirectory()) {
       if (SCANNED_BUILD_SKIP.has(entry.name) && !isDeployableRoutePath(rel)) continue;
       out.push(...walk(path, pattern, baseRoot));
@@ -102,12 +103,12 @@ function walk(directory, pattern = SCANNED_EXTENSIONS, baseRoot = root) {
 
 const sources = ROOTS.flatMap((top) => walk(resolve(root, top)))
   .filter((absPath) => isScannedRepoSource(absPath))
-  .map((path) => relative(root, path))
+  .map((path) => toPosixRelative(root, path))
   .sort()
   .map((path) => ({ path, text: read(path) }));
 
 const pythonScripts = ROOTS.flatMap((top) => walk(resolve(root, top), PYTHON))
-  .map((path) => relative(root, path))
+  .map((path) => toPosixRelative(root, path))
   .sort();
 
 /**
@@ -501,6 +502,8 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "response.setHeader('Content-Type', 'text/html')",
       '<script src="/browser-bundle.mjs">',
       "import(pathToFileURL(join(scratch, 'contract.mjs')).href)",
+      "response.writeHead(fixture.status, { ...fixture.headers, 'Content-Type': 'application/json' })",
+      "response.writeHead(fixture.status, { ...fixture.headers, 'Content-Type': 'application/json' })",
       'import(pathToFileURL(hostedRuntime).href)',
     ],
     bindings: [
@@ -508,14 +511,18 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'hostedRuntime', exact: ["const hostedRuntime = resolve(root, 'api/_ai/runtime.mjs')"] },
     ],
     generators: ['tests/visual/browser.mjs'],
-    reason: 'uses the SHA-256-pinned Chromium helper, serves the temporary browser-example fixture, and loads transpiled API contract fixtures and built AI runtime to verify developer guide snippets',
+    reason: 'uses the SHA-256-pinned Chromium helper, serves the temporary browser-example and mock JSON API fixtures, and loads transpiled API contract fixtures and built AI runtime to verify developer guide snippets',
   }],
   ['scripts/verify-developer-guide-python.mjs', {
-    exprs: ["import(pathToFileURL(join(scratch, 'contract.mjs')).href)"],
+    exprs: [
+      "import(pathToFileURL(join(scratch, 'contract.mjs')).href)",
+      "response.writeHead(fixture.status, { ...fixture.headers, 'Content-Type': 'application/json' })",
+      "response.writeHead(fixture.status, { ...fixture.headers, 'Content-Type': 'application/json' })",
+    ],
     bindings: [
       { name: 'scratch', exact: ["const scratch = await mkdtemp(join(tmpdir(), 'zodiacs-python-guide-'))"] },
     ],
-    reason: 'loads transpiled API contract fixtures to verify Python developer guide snippets',
+    reason: 'serves mock JSON API fixtures and loads transpiled API contract fixtures to verify Python developer guide snippets',
   }],
   ['scripts/write-phase1-build-receipt.mjs', {
     exprs: ["import { phase1TemplateSourceSha256, sha256 } from '../tests/visual/phase1-evidence-contract.mjs';"],
@@ -1463,25 +1470,31 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/server/chart-preview.ts', {
     exprs: [
       "new Response(RETIRED_CHART_LINK_HTML, { status: 410, headers: { ...PRIVACY_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': \"default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'\", }, })",
+      "new Response('Chart preview unavailable.', { status, headers: { ...PRIVACY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }, })",
       "new Response(html, { status: 200, headers: { ...PRIVACY_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': \"default-src 'none'; img-src 'self'; script-src 'nonce-chart-preview'; style-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'\", }, })",
+      "new Response(png, { headers: { ...PRIVACY_HEADERS, 'Content-Type': 'image/png' }, })",
       'res.setHeader(name, value)',
       'res.end(Buffer.from(await response.arrayBuffer()))',
     ],
     bindings: [
+      { name: 'PRIVACY_HEADERS', exact: ["const PRIVACY_HEADERS = { 'cache-control': 'no-store, max-age=0', 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff', }"] },
       { name: 'RETIRED_CHART_LINK_HTML', sha256: '395fedeee59a3959bf5c4046c5e93b2c95e44f4b8f2145766c2acdc3a952502e' },
       { name: 'redirectScript', exact: ["const redirectScript = `var h=location.hash;location.replace(${JSON.stringify(receiver)}+(new RegExp(${JSON.stringify(FRAGMENT_CODE)}).test(h)?h:''))`"] },
       { name: 'html', sha256: '5fc47630f6201ff1ae9bba4fe926ebae6743e2bf7716fb30be2a9597915097e4' },
     ],
-    reason: 'serves retired-link HTML (no scripts) and chart-share preview HTML containing only a nonce-locked location.replace fragment forwarder',
+    reason: 'serves retired-link HTML (no scripts), plain-text/PNG responses with PRIVACY_HEADERS, and chart-share preview HTML containing only a nonce-locked location.replace fragment forwarder',
   }],
   ['src/server/result-preview.ts', {
     exprs: [
+      "new Response('Preview unavailable.', { status, headers: { ...PRIVACY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }, })",
+      "new Response(new Uint8Array(jpeg), { headers: { ...PRIVACY_HEADERS, 'Content-Type': 'image/jpeg' } })",
       "new Response(html, { status: 200, headers: { ...PRIVACY_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': `default-src 'none'; img-src 'self'; style-src 'self' 'nonce-${STYLE_NONCE}'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`, }, })",
     ],
     bindings: [
+      { name: 'PRIVACY_HEADERS', exact: ["import PRIVACY_HEADERS from './chart-preview.js'"] },
       { name: 'sharePageHtml', sha256: '0c3a194f70664d558efc5277a097648c4b074110ff73875b90f08280fe65fe76' },
     ],
-    reason: 'serves script-free share preview HTML under default-src none CSP',
+    reason: 'serves plain-text/JPEG responses with PRIVACY_HEADERS and script-free share preview HTML under default-src none CSP',
   }],
   ['src/shelf/main.mjs', {
     exprs: [
@@ -1838,6 +1851,48 @@ describe('the engine coherence ledger', () => {
       path: 'src/pages/response-js-hoisted-ae.ts',
       text: "const headers = { 'Content-Type': 'text/javascript' }; export const GET = () => new Response(\"import('astronomy-engine')\", { headers });",
     })).toBe(true);
+    const getterHeadersRespScan = await scanModule({
+      path: 'src/pages/response-js-getter-headers.ts',
+      text: "export const GET = () => new Response(\"import('/example.js')\", { get headers() { return { 'Content-Type': 'text/javascript' }; } });",
+    });
+    expect(getterHeadersRespScan.references.map((r) => r.specifier)).toEqual(['/example.js']);
+    expect(getterHeadersRespScan.opaqueLoads.map((o) => o.kind)).toEqual(['html-response', 'unbundled-script-import']);
+    expect(await importsAstronomyEngine({
+      path: 'src/pages/response-js-getter-ae.ts',
+      text: "export const GET = () => new Response(\"import('astronomy-engine')\", { get headers() { return { 'Content-Type': 'text/javascript' }; } });",
+    })).toBe(true);
+    const computedOverrideRespScan = await scanModule({
+      path: 'src/pages/response-js-computed-override.ts',
+      text: "const key = 'headers'; export const GET = () => new Response(\"import('/example.js')\", { headers: { 'Content-Type': 'application/json' }, [key]: { 'Content-Type': 'text/javascript' } });",
+    });
+    expect(computedOverrideRespScan.references.map((r) => r.specifier)).toEqual(['/example.js']);
+    expect(computedOverrideRespScan.opaqueLoads.map((o) => o.kind)).toEqual(['html-response', 'unbundled-script-import']);
+    expect(await importsAstronomyEngine({
+      path: 'src/pages/response-js-computed-override-ae.ts',
+      text: "const key = 'headers'; export const GET = () => new Response(\"import('astronomy-engine')\", { headers: { 'Content-Type': 'application/json' }, [key]: { 'Content-Type': 'text/javascript' } });",
+    })).toBe(true);
+    expect(await importsAstronomyEngine({
+      path: 'src/pages/response-js-spread-headers-ae.ts',
+      text: "const extra = { 'content-type': 'text/javascript' }; export const GET = () => new Response(\"import('astronomy-engine')\", { headers: { ...extra, 'Content-Type': 'application/json' } });",
+    })).toBe(true);
+    expect(await importsAstronomyEngine({
+      path: 'src/pages/response-js-dup-ct-ae.ts',
+      text: "export const GET = () => new Response(\"import('astronomy-engine')\", { headers: { 'content-type': 'text/javascript', 'Content-Type': 'application/json' } });",
+    })).toBe(true);
+    expect(await importsAstronomyEngine({
+      path: 'src/pages/response-js-dup-headers-array-ae.ts',
+      text: "export const GET = () => new Response(\"import('astronomy-engine')\", { headers: new Headers([['content-type', 'text/javascript'], ['content-type', 'application/json']]) });",
+    })).toBe(true);
+    expect(await importsAstronomyEngine({
+      path: 'src/pages/response-js-proto-headers-ae.ts',
+      text: "export const GET = () => new Response(\"import('astronomy-engine')\", { __proto__: { headers: { 'Content-Type': 'text/javascript' } } });",
+    })).toBe(true);
+    const getterDangerScan = await scanModule({
+      path: 'src/islands/getter-danger.ts',
+      text: 'export const props = { get dangerouslySetInnerHTML() { return { __html: "<script>1</script>" }; } };',
+    });
+    expect(getterDangerScan.opaqueLoads.map((o) => o.kind)).toEqual(['raw-html']);
+    expect(toPosixRelative(root, resolve(root, 'src\\lib\\sample.ts'))).toBe('src/lib/sample.ts');
     expect(await importsAstronomyEngine({
       path: 'src/islands/preact-h-script-ae.ts',
       text: "import { h } from 'preact'; export const C = () => h('script', null, 'import(', \"'astronomy-engine'\", ')');",
@@ -2258,7 +2313,7 @@ describe('the engine coherence ledger', () => {
     try {
       const tmpMdx = join(tmpMdxDir, 'out-of-tree.mdx');
       writeFileSync(tmpMdx, "---\ntitle: t\n---\nimport 'astronomy-engine';\n", 'utf8');
-      const relMdx = relative(resolve(root, 'src/pages'), tmpMdx).replace(/\\/gu, '/');
+      const relMdx = toPosixRelative(resolve(root, 'src/pages'), tmpMdx);
       const mdxCheck = await opaqueIn([
         { path: 'src/pages/out-of-tree-mdx.astro', text: `---\nimport Doc from ${JSON.stringify(relMdx)};\n---\n<Doc />` },
         { path: 'src/pages/out-of-tree-mdx-raw.astro', text: `---\nimport raw from ${JSON.stringify(`${relMdx}?raw`)};\n---\n<pre>{raw}</pre>` },
@@ -2286,12 +2341,12 @@ describe('the engine coherence ledger', () => {
       writeFileSync(join(fakeRepo, 'src/pages/dist/secret.md'), '# raw\n', 'utf8');
       writeFileSync(join(fakeRepo, 'src/lib/dist/ignored.ts'), 'export const x = 1;\n', 'utf8');
       expect(
-        walk(join(fakeRepo, 'src'), SCANNED_EXTENSIONS, fakeRepo).map((p) => relative(fakeRepo, p)),
+        walk(join(fakeRepo, 'src'), SCANNED_EXTENSIONS, fakeRepo).map((p) => toPosixRelative(fakeRepo, p)),
       ).toEqual(['src/pages/dist/check.astro']);
       expect(
         walk(join(fakeRepo, 'src/pages'), /.*/u, fakeRepo)
           .filter((p) => !isScannedRepoSource(p, { repoRoot: fakeRepo }))
-          .map((p) => relative(fakeRepo, p)),
+          .map((p) => toPosixRelative(fakeRepo, p)),
       ).toEqual(['src/pages/dist/secret.md']);
       expect(isScannedRepoSource(linkedFile, { repoRoot: fakeRepo })).toBe(false);
       const viaSymlink = await scanModule(
@@ -2456,7 +2511,7 @@ describe('the engine coherence ledger', () => {
   it('rejects any unscanned file format under src/pages/ so Astro cannot publish an unscanned route', () => {
     const unscannedPages = walk(resolve(root, 'src/pages'), /.*/u)
       .filter((absPath) => !isScannedRepoSource(absPath))
-      .map((path) => relative(root, path))
+      .map((path) => toPosixRelative(root, path))
       .sort();
     expect(
       unscannedPages,

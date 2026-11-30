@@ -869,34 +869,39 @@ function headersObjectContentTypeStatus(headersExpr) {
   }
   if (ts.isObjectLiteralExpression(inner)) {
     let status = 'missing';
+    let seenContentType = false;
     for (const prop of inner.properties) {
       if (ts.isSpreadAssignment(prop)) {
-        status = 'unknown';
+        return 'unknown';
       } else if (ts.isPropertyAssignment(prop)) {
         const key = staticPropKey(prop.name);
-        if (key === null) {
-          status = 'unknown';
-        } else if (key.toLowerCase() === 'content-type') {
+        if (key === null || key === '__proto__') return 'unknown';
+        if (key.toLowerCase() === 'content-type') {
+          if (seenContentType) return 'unknown';
+          seenContentType = true;
           const val = staticStringExpr(prop.initializer);
           status = val !== null ? mimeKind(val) : 'unknown';
         }
       } else if (ts.isShorthandPropertyAssignment(prop)) {
-        if (prop.name.text.toLowerCase() === 'content-type') status = 'unknown';
+        if (prop.name.text.toLowerCase() === 'content-type' || prop.name.text === '__proto__') return 'unknown';
       } else {
-        status = 'unknown';
+        return 'unknown';
       }
     }
     return status;
   }
   if (ts.isArrayLiteralExpression(inner)) {
     let status = 'missing';
+    let seenContentType = false;
     for (const el of inner.elements) {
+      if (ts.isSpreadElement(el)) return 'unknown';
       const pair = unwrapExpr(el);
-      if (!pair || !ts.isArrayLiteralExpression(pair) || pair.elements.length < 2) return 'unknown';
+      if (!pair || !ts.isArrayLiteralExpression(pair) || pair.elements.length !== 2) return 'unknown';
       const key = staticStringExpr(pair.elements[0]);
-      if (key === null) {
-        status = 'unknown';
-      } else if (key.toLowerCase() === 'content-type') {
+      if (key === null) return 'unknown';
+      if (key.toLowerCase() === 'content-type') {
+        if (seenContentType) return 'unknown';
+        seenContentType = true;
         const val = staticStringExpr(pair.elements[1]);
         status = val !== null ? mimeKind(val) : 'unknown';
       }
@@ -919,14 +924,21 @@ function responseInitContentTypeStatus(initArg) {
         headersProp = null;
       } else if (ts.isPropertyAssignment(prop)) {
         const key = staticPropKey(prop.name);
-        if (key === null) hasUnknown = true;
-        else if (key === 'headers') {
+        if (key === null || key === '__proto__') {
+          hasUnknown = true;
+          headersProp = null;
+        } else if (key === 'headers') {
           headersProp = prop.initializer;
           hasUnknown = false;
         }
-      } else if (ts.isShorthandPropertyAssignment(prop) && prop.name.text === 'headers') {
-        headersProp = prop.name;
-        hasUnknown = false;
+      } else if (ts.isShorthandPropertyAssignment(prop)) {
+        if (prop.name.text === 'headers' || prop.name.text === '__proto__') {
+          hasUnknown = true;
+          headersProp = null;
+        }
+      } else {
+        hasUnknown = true;
+        headersProp = null;
       }
     }
     if (headersProp) return headersObjectContentTypeStatus(headersProp);
@@ -2430,7 +2442,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
         }
       }
 
-      if (ts.isPropertyAssignment(node)) {
+      if (ts.isPropertyAssignment(node) || ts.isGetAccessorDeclaration(node)) {
         const propKey = staticPropKey(node.name);
         if (propKey !== null && (isRawHtmlPropKey(propKey) || DOM_HTML_ASSIGN_PROPS.has(propKey))) {
           addOpaque('raw-html', node);
