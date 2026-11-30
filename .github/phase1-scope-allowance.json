@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "page-art-swaps-1d9fe8418969",
-  "baseCommit": "1d9fe8418969430711f0bb96f63b1321d87be97d",
+  "id": "page-art-swaps-f6ad5ea6f535",
+  "baseCommit": "f6ad5ea6f535a75d27ac7ea3e3819f848711cda8",
   "protectedPaths": [
     "src/pages/es/tools/index.astro",
     "src/pages/fr/tools/index.astro",
