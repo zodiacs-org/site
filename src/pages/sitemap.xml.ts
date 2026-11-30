@@ -914,6 +914,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']
     .map((loc) => [loc, '2026-11-28'] as const),
   ['/privacy/', '2026-11-28'] as const,
+  // The photograph behind the headline (src/components/art/HeroArt.astro, the picture of each page's share card) on
+  // five pages, on the day of the daily edition it was built with, last so it wins.
+  ...['/eclipses/', '/retrogrades/', '/solar-return/', '/lunar-return/', '/numerology/'].map((loc) => [loc, '2026-11-29'] as const),
 ]);
 
 function getLastmod(loc: string): string {

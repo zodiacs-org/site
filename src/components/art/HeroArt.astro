@@ -1,0 +1,122 @@
+---
+/**
+ * The photograph behind a page's headline: the picture of that page's share
+ * card (src/lib/hero-art.mjs), so the page and its card show the same thing.
+ *
+ * Put it as the first child of the page's first section: the one that is
+ * main's first child, holds the h1 and is a `.container` (a positioned,
+ * centred box that starts where main's content starts). It is out of the
+ * text flow at every width and measures itself from that box out to the
+ * window's edges.
+ *
+ *   From 1200px: a rounded frame across the top of the page, rising behind
+ *   the fixed navigation as the Today hero does. The picture stands at the
+ *   right; the left and the bottom fade into the page, so the headline, the
+ *   intro and whatever follows keep exactly the place they have without it.
+ *
+ *   Below 1200px: a short band above the headline, the picture at its right. The section's top padding
+ *   grows by the band's height in this stylesheet, so the space is there
+ *   before the picture loads and nothing moves when it does.
+ *
+ * The picture is the page's largest first-screen element, so it is fetched
+ * early (fetchpriority) in AVIF with a WebP fallback, a cut for each layout.
+ * It has no entrance animation: it is there from the first frame.
+ */
+import { HERO_ART, heroArtHeight, heroArtSrc, heroArtSrcset } from '../../lib/hero-art.mjs';
+
+interface Props {
+  name: keyof typeof HERO_ART;
+}
+
+const { name } = Astro.props;
+const art = HERO_ART[name];
+const BAND = '(max-width: 1199px)';
+/* The wide picture is drawn about 520px tall, so about 780px wide, whatever
+   the window's width. */
+const WIDE_SIZES = '780px';
+/* The band's picture is twice as wide as the band is tall (190px to 300px). */
+const BAND_SIZES = '(max-width: 431px) 380px, (max-width: 681px) 88vw, 600px';
+---
+<picture class="hero-art">
+  <source media={BAND} type="image/avif" srcset={heroArtSrcset(name, 'band', 'avif')} sizes={BAND_SIZES} width="780" height={heroArtHeight('band', 780)} />
+  <source media={BAND} type="image/webp" srcset={heroArtSrcset(name, 'band', 'webp')} sizes={BAND_SIZES} width="780" height={heroArtHeight('band', 780)} />
+  <source type="image/avif" srcset={heroArtSrcset(name, 'wide', 'avif')} sizes={WIDE_SIZES} />
+  <img
+    src={heroArtSrc(name, 'wide', 960, 'webp')}
+    srcset={heroArtSrcset(name, 'wide', 'webp')}
+    sizes={WIDE_SIZES}
+    width="960"
+    height={heroArtHeight('wide', 960)}
+    alt={art.alt}
+    fetchpriority="high"
+    decoding="async"
+  />
+</picture>
+
+<style>
+  .hero-art {
+    --hero-art-height: 520px;
+    --hero-art-gutter: 12px;
+    position: absolute;
+    /* From the centred section out to the window's edges, and up behind the
+       fixed navigation. */
+    top: calc(var(--hero-art-gutter) - var(--nav-space, 96px));
+    left: calc(50% - 50vw + var(--hero-art-gutter));
+    right: calc(50% - 50vw + var(--hero-art-gutter));
+    z-index: -1;
+    display: block;
+    height: var(--hero-art-height);
+    overflow: hidden;
+    border-radius: var(--r-xl);
+    background: var(--void-0);
+    pointer-events: none;
+  }
+  .hero-art img {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: auto;
+    max-width: none;
+    height: 104%;
+    transform: translateY(-50%);
+  }
+  /* The left and the bottom dissolve into the page. The picture is clear
+     from 62% of the frame's width, and never before the right edge of a
+     hero's text column: about 700px from the left of the 1120px container,
+     which is centred in wide windows and 20px from the edge in narrow ones. */
+  .hero-art::after {
+    --hero-art-clear: max(62%, 50% + 150px, 730px);
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to bottom, rgb(6 7 9 / 0) 55%, var(--void-0) 100%),
+      linear-gradient(to right, var(--void-0) 0%, var(--void-0) calc(var(--hero-art-clear) - 24%), rgb(6 7 9 / 0) var(--hero-art-clear));
+  }
+
+  @media (max-width: 1199px) {
+    .hero-art {
+      --hero-art-height: clamp(190px, 44vw, 300px);
+      --hero-art-gutter: 8px;
+      border-radius: 22px;
+    }
+    /* The 2:1 cut at the band's full height, against its right edge. On a
+       phone that fills the band; in a wider window the picture's own left
+       edge fades out, so it never ends in a line. */
+    .hero-art img {
+      top: 0;
+      height: 100%;
+      transform: none;
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 26%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 26%);
+    }
+    .hero-art::after {
+      background: linear-gradient(to bottom, rgb(6 7 9 / 0) 50%, var(--void-0) 100%);
+    }
+    /* Room for the band: its height, less the part that fades under the
+       headline, less the navigation's space that main already keeps. */
+    :global(main > :is(section, article):first-child:has(> .hero-art)) {
+      padding-top: calc(clamp(190px, 44vw, 300px) + 18px - var(--nav-space, 64px));
+    }
+  }
+</style>
