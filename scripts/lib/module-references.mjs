@@ -79,7 +79,7 @@ const SPECIAL_BRACKET_KEYS = new Set([
 const SCRIPT_MUTATION_PROPS = new Set(['src', 'textContent', 'text', 'innerHTML', 'outerHTML']);
 const NON_CODE_ASSET_EXT = /\.(?:txt|json|css|scss|less|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|xml|yaml|yml|csv)$/iu;
 
-const squash = (text) => text.replace(/\s+/gu, ' ').trim();
+const preserveSource = (text) => text.replace(/\r\n?/gu, '\n').trim();
 
 /** Strip Vite/URL query and hash suffixes (`?v=1`, `#frag`) while preserving a leading `#` (Node subpath imports). */
 export function stripSpecifierQuery(specifier) {
@@ -2188,7 +2188,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
     const { factoryCalls: vdomFactoryCalls, indirectFactoryNodes: vdomIndirectFactoryNodes } = collectVdomFactoryUses(source);
     const { tagInfoByNode, exportedScope: tagExportedScope } = collectTagBindings(source, initialTagScope);
     const addOpaque = (kind, node, customExpr = null) => {
-      const expr = customExpr ?? squash(node.getText(source));
+      const expr = customExpr ?? preserveSource(node.getText(source));
       const key = `${source.fileName}:${kind}:${node.pos}:${node.end}:${expr}`;
       if (seenOpaque.has(key)) return;
       seenOpaque.add(key);
@@ -2511,7 +2511,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             if (isRawHtmlPropKey(key) || key === 'set:html' || key === 'is:raw') {
               ok = false;
             } else if (isHtml && isAstroOrMdx && /^on[a-z]+$/u.test(lower)) {
-              addOpaque('dynamic-inline-script', jsxNode, `<${jsxNode.tagName.getText(source)} ${squash(spreadAttr.getText(source))}>`);
+              addOpaque('dynamic-inline-script', jsxNode, `<${jsxNode.tagName.getText(source)} ${preserveSource(spreadAttr.getText(source))}>`);
             } else if (isHtml && (isJsUrlAttrName(lower) || matchesEmbeddedDoc(lower))) {
               ok = false;
             }
@@ -2538,13 +2538,13 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                     scanSource(handlerSource, false, true);
                   }
                 } else if (isAstroOrMdx) {
-                  addOpaque('dynamic-inline-script', jsxNode, `<${jsxNode.tagName.getText(source)} ${squash(spreadAttr.getText(source))}>`);
+                  addOpaque('dynamic-inline-script', jsxNode, `<${jsxNode.tagName.getText(source)} ${preserveSource(spreadAttr.getText(source))}>`);
                 }
               } else if (isHtml && matchesEmbeddedDoc(lower)) {
                 const matchedTag = lowerTags.find((t) => isEmbeddedDocAttrForTag(t, lower)) ?? 'iframe';
                 const val = staticStringExpr(prop.initializer);
                 if (val !== null) {
-                  inspectEmbeddedDocUrl(val, jsxNode, `spread-${matchedTag}`, 0, `<${jsxNode.tagName.getText(source)} ${squash(spreadAttr.getText(source))}>`);
+                  inspectEmbeddedDocUrl(val, jsxNode, `spread-${matchedTag}`, 0, `<${jsxNode.tagName.getText(source)} ${preserveSource(spreadAttr.getText(source))}>`);
                 } else {
                   ok = false;
                 }
@@ -2569,7 +2569,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                   const innerVal = unwrapExpr(prop.initializer);
                   if (innerVal && ts.isTemplateExpression(innerVal)) {
                     if (JS_URL_SCHEME.test(innerVal.head.text)) {
-                      addOpaque('dynamic-inline-script', jsxNode, `<${jsxNode.tagName.getText(source)} ${squash(spreadAttr.getText(source))}>`);
+                      addOpaque('dynamic-inline-script', jsxNode, `<${jsxNode.tagName.getText(source)} ${preserveSource(spreadAttr.getText(source))}>`);
                     } else if (!/^\s*(?:\/|https?:\/\/|#)/iu.test(innerVal.head.text)) {
                       ok = false;
                     }
@@ -3408,14 +3408,14 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                 if (mustCheckSpread
                   && !isGeneratedMdxWrapperSpread(path, node, attr)
                   && !inspectStaticPropsSpread(attr.expression, node, attr, isHtml, isAstroOrMdx)) {
-                  addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
+                  addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`);
                 }
                 continue;
               }
               if (!ts.isJsxAttribute(attr)) continue;
               const attrName = attr.name.getText(source);
               if (attrName === 'set:html' || isRawHtmlPropKey(attrName)) {
-                addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
+                addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`);
               } else if (attrName === 'is:raw' && ts.isJsxSelfClosingElement(node)) {
                 addOpaque('raw-html', node);
               }
@@ -3437,9 +3437,9 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                 } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
                   const staticHandler = staticStringExpr(attr.initializer.expression);
                   if (staticHandler !== null) handlerCode = staticHandler;
-                  else addOpaque('dynamic-inline-script', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
+                  else addOpaque('dynamic-inline-script', node, `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`);
                 } else {
-                  addOpaque('dynamic-inline-script', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
+                  addOpaque('dynamic-inline-script', node, `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`);
                 }
                 if (handlerCode && handlerCode.trim()) {
                   inlineScriptCount += 1;
@@ -3459,12 +3459,12 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                 } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
                   const staticUrl = staticStringExpr(attr.initializer.expression);
                   if (staticUrl !== null) urlText = staticUrl;
-                  else addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
+                  else addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`);
                 } else {
-                  addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
+                  addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`);
                 }
                 if (urlText !== null) {
-                  inspectEmbeddedDocUrl(urlText, node, matchedEmbeddedTag, 0, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
+                  inspectEmbeddedDocUrl(urlText, node, matchedEmbeddedTag, 0, `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`);
                 }
               } else if (isJsUrlAttrName(lowerAttrName)) {
                 let urlText = null;
@@ -3475,7 +3475,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                   const expr = unwrapExpr(attr.initializer.expression);
                   if (staticUrl !== null) urlText = staticUrl;
                   else if (expr && ts.isTemplateExpression(expr) && JS_URL_SCHEME.test(expr.head.text)) {
-                    addOpaque('dynamic-inline-script', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
+                    addOpaque('dynamic-inline-script', node, `<${node.tagName.getText(source)} ${preserveSource(attr.getText(source))}>`);
                   }
                 }
                 if (urlText && JS_URL_SCHEME.test(urlText)) {
@@ -3611,7 +3611,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
     for (const { node, literalSrc, isHref, attrCount } of externalScriptCandidates) {
       const exactScriptTag = ts.isIdentifier(node.tagName) && node.tagName.text === 'script';
       if (isHref || !path.endsWith('.astro') || !exactScriptTag || attrCount > 1 || !bundledExternalSrcs.has(literalSrc)) {
-        const expr = squash(node.getText(rootSource));
+        const expr = preserveSource(node.getText(rootSource));
         const key = `${rootSource.fileName}:external-inline-script:${node.pos}:${node.end}:${expr}`;
         if (!seenOpaque.has(key)) {
           seenOpaque.add(key);
@@ -3721,30 +3721,30 @@ function collectBindingsFromParsed(path, parsed, name) {
         return;
       }
       if (ts.isImportEqualsDeclaration(node) && !node.isTypeOnly && node.name.text === name) {
-        defs.push(squash(node.getText(source)));
+        defs.push(preserveSource(node.getText(source)));
         return;
       }
       if (ts.isVariableDeclaration(node)) {
         const flags = node.parent && ts.isVariableDeclarationList(node.parent) ? node.parent.flags : 0;
         const kw = (flags & ts.NodeFlags.Const) ? 'const' : ((flags & ts.NodeFlags.Let) ? 'let' : 'var');
         if (ts.isIdentifier(node.name) && node.name.text === name) {
-          const init = node.initializer ? squash(node.initializer.getText(source)) : 'undefined';
+          const init = node.initializer ? preserveSource(node.initializer.getText(source)) : 'undefined';
           defs.push(`${kw} ${name} = ${init}`);
         } else if (patternMentionsName(node.name, name)) {
-          defs.push(`destruct:${kw} ${squash(node.getText(source))}`);
+          defs.push(`destruct:${kw} ${preserveSource(node.getText(source))}`);
         }
       }
       if ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) && node.name?.text === name) {
-        defs.push(`decl:${squash(node.getText(source))}`);
+        defs.push(`decl:${preserveSource(node.getText(source))}`);
       }
       if (ts.isParameter(node) && patternMentionsName(node.name, name)) {
-        defs.push(`param:${squash(node.getText(source))}`);
+        defs.push(`param:${preserveSource(node.getText(source))}`);
         const fn = node.parent;
         const call = fn && (ts.isFunctionExpression(fn) || ts.isArrowFunction(fn)) ? unwrappedParent(fn).parent : null;
         if (call && ts.isCallExpression(call)) {
           const callProp = propAccessInfo(call.expression);
           if (callProp && (callProp.name === 'then' || callProp.name === 'catch')) {
-            const digest = createHash('sha256').update(squash(call.getText(source))).digest('hex');
+            const digest = createHash('sha256').update(preserveSource(call.getText(source))).digest('hex');
             defs.push(`callback-sha256:${digest}`);
           }
         }
@@ -3752,12 +3752,12 @@ function collectBindingsFromParsed(path, parsed, name) {
       if (ts.isBinaryExpression(node) && ASSIGN_OPS.has(node.operatorToken.kind)) {
         const lhs = unwrapExpr(node.left);
         if (lhs && patternMentionsName(lhs, name)) {
-          defs.push(`assign:${squash(node.getText(source))}`);
+          defs.push(`assign:${preserveSource(node.getText(source))}`);
         } else {
           const member = lhs ? propAccessInfo(lhs) : null;
           if (member && isIdentifierNamed(member.receiver, new Set([name]))
             && SCRIPT_MUTATION_PROPS.has(member.name)) {
-            defs.push(`member:${squash(node.getText(source))}`);
+            defs.push(`member:${preserveSource(node.getText(source))}`);
           }
         }
       }
@@ -3765,10 +3765,10 @@ function collectBindingsFromParsed(path, parsed, name) {
         const prop = propAccessInfo(node.expression);
         if (prop && (prop.name === 'setAttribute' || prop.name === 'setAttributeNS')
           && isIdentifierNamed(prop.receiver, new Set([name]))) {
-          defs.push(`attr:${squash(node.getText(source))}`);
+          defs.push(`attr:${preserveSource(node.getText(source))}`);
         } else if (prop && prop.name === 'assign' && isIdentifierNamed(prop.receiver, new Set(['Object']))
           && node.arguments[0] && isIdentifierNamed(node.arguments[0], new Set([name]))) {
-          defs.push(`assign-obj:${squash(node.getText(source))}`);
+          defs.push(`assign-obj:${preserveSource(node.getText(source))}`);
         }
       }
       if (path.endsWith('.astro') && source === rootSource) {
@@ -3786,7 +3786,7 @@ function collectBindingsFromParsed(path, parsed, name) {
               return true;
             });
           if (affectsName) {
-            defs.push(`define-vars:${squash(node.initializer.getText(source))}`);
+            defs.push(`define-vars:${preserveSource(node.initializer.getText(source))}`);
           }
         }
         if (ts.isJsxElement(node) && isHtmlScriptTagName(node.openingElement.tagName)) {
@@ -3860,7 +3860,8 @@ export function exportedRuntimeNames({ path, text }) {
 
 /**
  * Every runtime declaration, import, parameter binding or assignment that
- * defines or mutates `name` in a file, normalized as concise signature strings.
+ * defines or mutates `name` in a file, preserving source text (normalizing
+ * only CRLF line endings).
  */
 export async function bindingDefinitions({ path, text }, name) {
   return (await bindingDefinitionsMany({ path, text }, [name])).get(name);

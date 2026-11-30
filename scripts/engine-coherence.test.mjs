@@ -44,7 +44,6 @@ import { natalChart } from '@zodiacs/engine';
 import { bodyLongitude } from '@zodiacs/engine/internal';
 import {
   BIRTHDAY_ANNUAL_READING_MODIFIED_AT,
-  BIRTHDAY_DE440_LOCALIZED_SLUGS,
   BIRTHDAY_DE440_MODIFIED_AT,
 } from '../src/lib/birthday-degrees.ts';
 import { computeChart } from '../src/lib/engine/full.ts';
@@ -308,7 +307,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       'res.end(body)',
     ],
     bindings: [
-      { name: 'weeklyDigestPage', sha256: '9fb61515f0e8e466ee97a682e3310a0b53018b45191cdbe720b0e3457dc27178' },
+      { name: 'weeklyDigestPage', sha256: '5806134209932ed8bc078f5523b17d7da8f88ef65f111e9fc66f1e904a5b6c31' },
     ],
     reason: 'renders static script-free HTML weekly digest unsubscribe confirmation pages',
   }],
@@ -320,11 +319,12 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['scripts/build-app.mjs', {
     exprs: ["new Function('module', 'exports', code)"],
     bindings: [
+      { name: 'BABEL_VERSION', exact: ["const BABEL_VERSION = '7.26.4'"] },
       { name: 'BABEL_URL', exact: ['const BABEL_URL = `https://unpkg.com/@babel/standalone@${BABEL_VERSION}/babel.min.js`'] },
       { name: 'res', exact: ['const res = await fetch(BABEL_URL)'] },
       { name: 'code', exact: [
         'const code = await res.text()',
-        "destruct:const { code } = Babel.transform(source, { presets: ['react'], compact: true, comments: false, })",
+        "destruct:const { code } = Babel.transform(source, {\n  presets: ['react'],\n  compact: true,\n  comments: false,\n})",
       ] },
     ],
     reason: 'evaluates fallback @babel/standalone bundle to transpile legacy src/app.jsx',
@@ -344,7 +344,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')",
     ],
     bindings: [
-      { name: 'child', sha256: '096b44759a057ca2d45fa8703b9502a6fd73639644eb928b52c85df32cd1c12f' },
+      { name: 'child', sha256: 'fbc9ba382a7164df52ffb3b1d70bd61cbd1772c6041269767c146f86deaad372' },
       { name: 'video', exact: ['const video = encoder({ file, body, endCard })'] },
     ],
     reason: 'pipes PNG frames to ffmpeg stdin and loads Playwright to render daily short videos',
@@ -367,7 +367,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['scripts/build-og-void.mjs', {
     exprs: [
       "import(pathToFileURL(resolve(root, 'src/strings/seo.signs.mjs')).href)",
-      "import( pathToFileURL(resolve(root, 'src/strings/seo.en.mjs')).href )",
+      "import(\n  pathToFileURL(resolve(root, 'src/strings/seo.en.mjs')).href\n)",
       "import(pathToFileURL(resolve(root, 'src/lib/og-art-cards.mjs')).href)",
       "import(pathToFileURL(resolve(root, 'src/strings/seo.ru.mjs')).href)",
       "import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')",
@@ -447,7 +447,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['scripts/mcp-independent-consumer.selftest.mjs', {
     exprs: [
-      "new Response(text, { status: 200, headers: { 'content-type': 'text/html', 'x-control': id }, })",
+      "new Response(text, {\n          status: 200, headers: { 'content-type': 'text/html', 'x-control': id },\n        })",
       "new Response('x'.repeat(HTTP_EVIDENCE_LIMITS.bodyBytes + 1))",
     ],
     reason: 'constructs synthetic HTTP responses in the independent consumer self-test harness',
@@ -597,7 +597,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     bindings: [
       { name: 'script', exact: ["const script = document.createElement('script')", "member:script.src = '/assets/gallery.js'"] },
-      { name: 'RAIL_PLACEHOLDER_HTML', sha256: 'b0c6d5941e2b5a97eeee8d1b03c2c119dc97d878cfc853886f88c7f281a6dc01' },
+      { name: 'RAIL_PLACEHOLDER_HTML', sha256: '00764aef42647ae65a11dab859caa85ec4a7a0f018021a95d5f6a60ccd0e368b' },
       { name: 'CabinetSurface', exact: ["const CabinetSurface = REGISTRY_AURA_ENABLED ? 'a' : 'div'"] },
     ],
     reason: 'lazy-loads /assets/registry-token-chart.js and /assets/gallery.js on demand, renders static sign-rail placeholder HTML, and spreads the static REGISTRY_AURA_PATH (/registry/collection/) onto the cabinet link',
@@ -605,7 +605,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/components/ArtFrame.astro', {
     exprs: ['<img {...imgAttributes}>', '<img {...imgAttributes}>'],
     bindings: [
-      { name: 'imgAttributes', sha256: '8c451a480509b30c2ea2e3cd2c53c2446077b9ae0859509a87dbd3389fc5c656' },
+      { name: 'imgAttributes', sha256: 'ade81ef1e85fdfe73187b6282c299f1d902f1633fc029a6950c0c50212e76a3b' },
     ],
     reason: 'spreads static image dimension, loading, and fetchpriority attributes onto art <img> elements',
   }],
@@ -639,7 +639,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/components/EditionFreshnessGuard.astro', {
     exprs: ['node.setAttribute(attribute, next)'],
     bindings: [
-      { name: 'dateNode', sha256: '981574d9210f219bd58cd2f7cf19b84f9d8d78bcc291667d08cf0d4a2e8b9405' },
+      { name: 'dateNode', sha256: '6dcd3897e11f231bd01d203dc1e785478158e46dfa5d97c547e4e31ea6477b5e' },
     ],
     reason: 'rewrites only aria-label and title attributes inside dateNode when dating an edition',
   }],
@@ -712,7 +712,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/components/SEO.astro', {
     exprs: ['<script is:inline type="application/ld+json" set:html={graph} />'],
     bindings: [
-      { name: 'graph', exact: ["const graph = graphNodes.length ? JSON.stringify({ '@context': 'https://schema.org', '@graph': graphNodes }).replaceAll('<', '\\\\u003c') : null"] },
+      { name: 'graph', exact: ["const graph = graphNodes.length\n  ? JSON.stringify({ '@context': 'https://schema.org', '@graph': graphNodes }).replaceAll('<', '\\\\u003c')\n  : null"] },
     ],
     reason: 'serializes structured JSON-LD data with < escaped to \\u003c so it cannot close the script element',
   }],
@@ -773,21 +773,21 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/components/birthday/BirthdayDial.astro', {
     exprs: ['<style set:html={styles}>'],
     bindings: [
-      { name: 'styles', sha256: 'dcb2dbb4d6d719d926556230aa65a80ed684ae338e5dcf7848f72cc132b8f759' },
+      { name: 'styles', sha256: 'e8f893e753dec3ef98b80346316670c0ea5ac1b3e28510d4407602abe0695cbb' },
     ],
     reason: 'inlines static CSS string for birthday dial',
   }],
   ['src/components/compat/PairAnglePlate.astro', {
     exprs: ['<style set:html={styles}>'],
     bindings: [
-      { name: 'styles', sha256: '735c858a28291c794ac05d95205374c7f415950015208ee36d0845ac15eb89d5' },
+      { name: 'styles', sha256: 'f56ce892c3964f3791aba74fb7021454bca0f63899dda5a1087cc1ddc1b9de10' },
     ],
     reason: 'inlines static CSS string for pair angle plate',
   }],
   ['src/components/compat/PairProse.astro', {
     exprs: ['<Fragment set:html={html}>'],
     bindings: [
-      { name: 'html', exact: ["const html = [ body.slice(0, headingStarts[1]), rooms, body.slice(headingStarts[1], pullAt), pull, body.slice(pullAt), ].join('')"] },
+      { name: 'html', exact: ["const html = [\n  body.slice(0, headingStarts[1]),\n  rooms,\n  body.slice(headingStarts[1], pullAt),\n  pull,\n  body.slice(pullAt),\n].join('')"] },
       { name: 'body', exact: ["const body = await Astro.slots.render('default')"] },
       { name: 'rooms', exact: ["const rooms = Astro.slots.has('rooms') ? await Astro.slots.render('rooms') : ''"] },
       { name: 'pull', exact: ["const pull = Astro.slots.has('pull') ? await Astro.slots.render('pull') : ''"] },
@@ -811,8 +811,8 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       '<svg set:html={PLANET_GLYPH[planet]}>',
     ],
     bindings: [
-      { name: 'spokes', exact: ['const spokes = SIGNS.map((_, i) => { const [x1, y1] = pt(R_CORE, startAngle(i)); const [x2, y2] = pt(R_BAND, startAngle(i)); return { x1: f(x1), y1: f(y1), x2: f(x2), y2: f(y2) }; })'] },
-      { name: 'ticks', sha256: '379cea5dae52cc7a8dd559be137f4d269cdaeafa59650d3240af5f3cb827a571' },
+      { name: 'spokes', exact: ["const spokes = SIGNS.map((_, i) => {\n  const [x1, y1] = pt(R_CORE, startAngle(i));\n  const [x2, y2] = pt(R_BAND, startAngle(i));\n  return { x1: f(x1), y1: f(y1), x2: f(x2), y2: f(y2) };\n})"] },
+      { name: 'ticks', sha256: 'fbbb1df57d7b665d0266d9efae83bf17a6e66314d2f822c01ac2b2b07c8aff25' },
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
     ],
     generators: ['src/lib/glyphs/paths.ts'],
@@ -821,7 +821,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/components/guide/SunYearPlate.astro', {
     exprs: ['<style set:html={styles}>'],
     bindings: [
-      { name: 'styles', sha256: 'c8ec4c2b527dd821f975fc4ee680c69626df9341458d8626bb62dcda07aed775' },
+      { name: 'styles', sha256: 'cdc5135c172f75e76effeb5bcc7b19e07fe06d714093b696e364fdf59468d63b' },
     ],
     reason: 'inlines static CSS string for Sun year plate',
   }],
@@ -836,7 +836,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       '<a {...risingLink(nextSign).attrs}>',
     ],
     bindings: [
-      { name: 'link', sha256: 'e42abec9279e1cc279de4f40c279a3fe8f61d3c7e67163261cae6eb8efb2f39a' },
+      { name: 'link', sha256: '2b11c43ec0b3398a776802cc371a8556743d53f526454c283553f51df12d774e' },
       { name: 'hubLink', exact: ["const hubLink = link('/rising-sign/')"] },
       { name: 'guideLink', exact: ['const guideLink = link(`/${sign.slug}/`)'] },
       { name: 'chartLink', exact: ["const chartLink = link('/birth-chart/')"] },
@@ -869,7 +869,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "<a {...linkTo('/birth-chart/someone-else/')}>",
     ],
     bindings: [
-      { name: 'linkTo', exact: ["const linkTo = (path: string) => (englishOnly(path) ? { href: path, hreflang: 'en', title: cue.aria } : { href: href(path) })"] },
+      { name: 'linkTo', exact: ["const linkTo = (path: string) => (englishOnly(path)\n  ? { href: path, hreflang: 'en', title: cue.aria }\n  : { href: href(path) })"] },
     ],
     reason: 'spreads static path/hreflang/title link attributes onto localized birth-chart internal links',
   }],
@@ -882,7 +882,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "discs[i].setAttribute(attribute, discs[i].getAttribute('data-' + attribute))",
     ],
     bindings: [
-      { name: 'englishAttrs', exact: ["const englishAttrs = (label: string) => ({ hreflang: 'en', title: cue.aria, 'aria-label': `${label}. ${cue.aria}`, })"] },
+      { name: 'englishAttrs', exact: ["const englishAttrs = (label: string) => ({\n  hreflang: 'en',\n  title: cue.aria,\n  'aria-label': `${label}. ${cue.aria}`,\n})"] },
       { name: 'attribute', exact: ["var attribute = discs[i].tagName.toLowerCase() === 'img' ? 'src' : 'href'"] },
     ],
     reason: 'spreads static hreflang/title/aria-label attributes on English links and sets only src or href on homepage sign disc image elements',
@@ -912,8 +912,8 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "<a {...englishAttrs(local('/methodology/'))}>",
     ],
     bindings: [
-      { name: 'focusCss', sha256: '81a73953b6067efd9b0ac4e57caca60bfdf4889da27882fef475c90c0e17cce7' },
-      { name: 'englishAttrs', exact: ["const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.startsWith('/') ? {} : { hreflang: 'en', title: englishOnlyCue(locale)?.aria })"] },
+      { name: 'focusCss', sha256: 'ba33907a3eb903be1566932f4a6c80785c9174563fee42d9dee4928d32131c41' },
+      { name: 'englishAttrs', exact: ["const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.startsWith('/')\n  ? {}\n  : { hreflang: 'en', title: englishOnlyCue(locale)?.aria })"] },
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
     ],
     generators: ['src/lib/glyphs/paths.ts'],
@@ -928,7 +928,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "<a {...englishAttrs(local('/methodology/'))}>",
     ],
     bindings: [
-      { name: 'englishAttrs', exact: ["const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.startsWith('/') ? {} : { hreflang: 'en', title: englishOnlyCue(locale)?.aria })"] },
+      { name: 'englishAttrs', exact: ["const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.startsWith('/')\n  ? {}\n  : { hreflang: 'en', title: englishOnlyCue(locale)?.aria })"] },
     ],
     reason: 'spreads static hreflang/title attributes on English fallback links in the localized horoscope hub',
   }],
@@ -946,14 +946,14 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: ['<Fragment set:html={localized}>'],
     bindings: [
       { name: 'html', exact: ["const html = await Astro.slots.render('default')"] },
-      { name: 'localized', exact: ['const localized = html.replace(/<title>([^<]+)<\\/title>/g, (title, name: string) => { const local = byName.get(name); return local ? `<title>${local}</title>` : title; })'] },
+      { name: 'localized', exact: ["const localized = html.replace(/<title>([^<]+)<\\/title>/g, (title, name: string) => {\n  const local = byName.get(name);\n  return local ? `<title>${local}</title>` : title;\n})"] },
     ],
     reason: 'rewrites SVG <title> elements inside rendered wheel slot HTML to localized sign names',
   }],
   ['src/components/localized/LocalizedSvgTitles.astro', {
     exprs: ['<Fragment set:html={html}>'],
     bindings: [
-      { name: 'html', sha256: 'b14094d1427c3a89679cd486391e63879f4c0aea5fce3bc53e4402f4f40c8296' },
+      { name: 'html', sha256: 'aa1c289c1ba4a939f39a69a92515b9ac344c04ca21636d553b4f23d1c1c232ea' },
     ],
     reason: 'rewrites SVG <title> elements inside rendered wheel slot HTML to localized sign names',
   }],
@@ -979,7 +979,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "<a {...englishAttrs(local('/methodology/'))}>",
     ],
     bindings: [
-      { name: 'englishAttrs', exact: ["const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.startsWith('/') ? {} : { hreflang: 'en', title: englishOnlyCue(locale)?.aria })"] },
+      { name: 'englishAttrs', exact: ["const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.startsWith('/')\n  ? {}\n  : { hreflang: 'en', title: englishOnlyCue(locale)?.aria })"] },
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../../lib/glyphs/paths'"] },
       { name: 'ASPECT_GLYPH', exact: ["import ASPECT_GLYPH from '../../lib/glyphs/paths'"] },
     ],
@@ -987,7 +987,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'loads static monthly JSON transit catalogs under src/data/, spreads static hreflang/title attributes on English fallback links, and renders static planet and aspect SVG glyphs',
   }],
   ['src/components/localized/today-copy-registry.ts', {
-    exprs: ["import.meta.glob<Record<string, DailyCopySet>>( ['../../lib/locale-expansion/daily-copy/fr.ts', '../../lib/locale-expansion/daily-copy/it.ts', '../../lib/locale-expansion/daily-copy/ru.ts'], { eager: true }, )"],
+    exprs: ["import.meta.glob<Record<string, DailyCopySet>>(\n  ['../../lib/locale-expansion/daily-copy/fr.ts', '../../lib/locale-expansion/daily-copy/it.ts', '../../lib/locale-expansion/daily-copy/ru.ts'],\n  { eager: true },\n)"],
     reason: 'loads localized daily copy modules under src/lib/locale-expansion/daily-copy/',
   }],
   ['src/components/return-visits/SkyMonth.astro', {
@@ -1010,28 +1010,28 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/components/sky/FullMoonYearPlate.astro', {
     exprs: ['<style set:html={styles}>'],
     bindings: [
-      { name: 'styles', sha256: 'fad5ab860042342c110d748bdae2105dc31471676db71ec29bc0ae2d7f180357' },
+      { name: 'styles', sha256: 'd7e1cd471b63d6b5498c430dbba3579307786fc59a8aa9841ba059c979eaa857' },
     ],
     reason: 'inlines static CSS string for full moon year plate',
   }],
   ['src/components/sky/MercuryYearPlate.astro', {
     exprs: ['<style set:html={styles}>'],
     bindings: [
-      { name: 'styles', sha256: 'a3a79a1610e6f1c7caf7eb1f6fc76604d2a625839922d0f8f8924d103310e45e' },
+      { name: 'styles', sha256: 'fb8d9997494bf60b9eb45306c425ed3e0d337c49bb438e236b54d759a46eb075' },
     ],
     reason: 'inlines static CSS string for Mercury year plate',
   }],
   ['src/exchange/tape.mjs', {
     exprs: ['document.createElement(tag)'],
     bindings: [
-      { name: 'el', exact: ['decl:function el(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node; }'] },
+      { name: 'el', exact: ["decl:function el(tag, className, text) {\n  const node = document.createElement(tag);\n  if (className) node.className = className;\n  if (text != null) node.textContent = text;\n  return node;\n}"] },
     ],
     reason: 'UI table-row helper creating static table tags only',
   }],
   ['src/exchange/terminal.mjs', {
     exprs: ['document.createElement(tag)'],
     bindings: [
-      { name: 'el', exact: ['decl:function el(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node; }'] },
+      { name: 'el', exact: ["decl:function el(tag, className, text) {\n  const node = document.createElement(tag);\n  if (className) node.className = className;\n  if (text != null) node.textContent = text;\n  return node;\n}"] },
     ],
     reason: 'UI terminal helper creating static layout/control tags only',
   }],
@@ -1039,7 +1039,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: ['<surface.BirthTimeWindow {...props}>'],
     bindings: [
       { name: 'surface', exact: ['destruct:const [surface,setSurface]=useState<Surface|null>(null)'] },
-      { name: 'open', exact: ["decl:async function open(){ if(busy)return;setBusy(true);setError(false); try{const module=await import('./BirthTimeWindow');if(mounted.current)setSurface(module);} catch{if(mounted.current)setError(true);} finally{if(mounted.current)setBusy(false);} }"] },
+      { name: 'open', exact: ["decl:async function open(){\n  if(busy)return;setBusy(true);setError(false);\n  try{const module=await import('./BirthTimeWindow');if(mounted.current)setSurface(module);}\n  catch{if(mounted.current)setError(true);}\n  finally{if(mounted.current)setBusy(false);}\n }"] },
       { name: 'props', exact: ['param:props:BirthTimeWindowProps'] },
     ],
     reason: 'forwards typed BirthTimeWindowProps to the lazy-loaded scanned BirthTimeWindow Preact component',
@@ -1105,17 +1105,17 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "navigator.serviceWorker.register('/sw.js', { scope: '/' })",
     ],
     bindings: [
-      { name: 'accountAccessLoader', exact: ["const accountAccessLoader = accountSyncV2Enabled && !accountAccessEager ? profileAccessLoaderScript({ notifyHome: props.path === '/', src: import.meta.env.DEV ? PROFILE_ACCESS_DEV_ENTRY : PROFILE_ACCESS_CHUNK_PLACEHOLDER, keys: profileAccessMarkerKeys({ supabaseAuthKey: supabaseAuthStorageKeyName(import.meta.env.PUBLIC_SUPABASE_URL), ownerKey: ACCOUNT_V2_LOCAL_OWNER_KEY, retainedOwnerKey: ACCOUNT_V2_RETAINED_OWNER_KEY, profileKeys: [...ACCOUNT_BOUNDARY_PROFILE_KEYS, PROFILE_SUN_SIGN_KEY], }), }) : null"] },
+      { name: 'accountAccessLoader', exact: ["const accountAccessLoader = accountSyncV2Enabled && !accountAccessEager\n  ? profileAccessLoaderScript({\n    notifyHome: props.path === '/',\n    src: import.meta.env.DEV ? PROFILE_ACCESS_DEV_ENTRY : PROFILE_ACCESS_CHUNK_PLACEHOLDER,\n    keys: profileAccessMarkerKeys({\n      supabaseAuthKey: supabaseAuthStorageKeyName(import.meta.env.PUBLIC_SUPABASE_URL),\n      ownerKey: ACCOUNT_V2_LOCAL_OWNER_KEY,\n      retainedOwnerKey: ACCOUNT_V2_RETAINED_OWNER_KEY,\n      profileKeys: [...ACCOUNT_BOUNDARY_PROFILE_KEYS, PROFILE_SUN_SIGN_KEY],\n    }),\n  })\n  : null"] },
       { name: 'profileAccessLoaderScript', exact: ["import profileAccessLoaderScript from '../lib/account-v2/profile-access-loader.mjs'"] },
       { name: 'PROFILE_ACCESS_DEV_ENTRY', exact: ["import PROFILE_ACCESS_DEV_ENTRY from '../lib/account-v2/profile-access-loader.mjs'"] },
       { name: 'PROFILE_ACCESS_CHUNK_PLACEHOLDER', exact: ["import PROFILE_ACCESS_CHUNK_PLACEHOLDER from '../lib/account-v2/profile-access-loader.mjs'"] },
       { name: 'remoteScript', exact: ["var remoteScript = document.createElement('script')", 'member:remoteScript.src = plausibleScriptUrl'] },
       { name: 'plausibleScriptUrl', exact: [
         'const plausibleScriptUrl = import.meta.env.PUBLIC_PLAUSIBLE_SCRIPT_URL?.trim()',
-        'define-vars:{{ plausibleScriptUrl, plausibleEndpoint, plausibleDomain, guidePrivateSessionKey: GUIDE_PRIVATE_SESSION_KEY, analyticsEventProps: ANALYTICS_EVENT_PROPS, analyticsEventValues: ANALYTICS_EVENT_VALUES, hookEvents: ANALYTICS_HOOK_EVENTS, }}',
+        "define-vars:{{\n          plausibleScriptUrl,\n          plausibleEndpoint,\n          plausibleDomain,\n          guidePrivateSessionKey: GUIDE_PRIVATE_SESSION_KEY,\n          analyticsEventProps: ANALYTICS_EVENT_PROPS,\n          analyticsEventValues: ANALYTICS_EVENT_VALUES,\n          hookEvents: ANALYTICS_HOOK_EVENTS,\n        }}",
       ] },
       { name: 'insights', exact: ["var insights = document.createElement('script')", 'member:insights.textContent = code'] },
-      { name: 'code', exact: ['param:code', 'callback-sha256:d4aee2629a1f4dd04ed62c1399ad095c4988e17de3200b4b913a537a41f67d33'] },
+      { name: 'code', exact: ['param:code', "callback-sha256:47cba567fe39c122a73ab90472c09b25042efc521db30cdb4944898732192567"] },
       { name: 'origFetch', exact: ['var origFetch = window.fetch'] },
     ],
     generators: ['src/lib/account-v2/profile-access-loader.mjs'],
@@ -1150,7 +1150,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/lib/events/feeds.ts', {
     exprs: ["new Response(xml, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' } })"],
     bindings: [
-      { name: 'rssResponse', sha256: '5cbf76de8421f8c070cd0cb9610e49083fbf72c542bc7af4af1bc0abfaf02b5c' },
+      { name: 'rssResponse', sha256: '9465d32c7b61d6cd1c4275cef78479e0ed3ee41640e4c0caaba735e6f7bcd85c' },
     ],
     reason: 'serves XML-escaped RSS 2.0 sky event feeds with no script elements',
   }],
@@ -1169,7 +1169,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'sets JSON or text/event-stream content type and writes Server-Sent Events chunks to the Node HTTP response stream',
   }],
   ['src/lib/horoscopes.ts', {
-    exprs: ["import.meta.glob<{ default: TransitFile }>( '../data/transits-*.json', { eager: true }, )"],
+    exprs: ["import.meta.glob<{ default: TransitFile }>(\n  '../data/transits-*.json',\n  { eager: true },\n)"],
     reason: 'loads static monthly JSON transit catalogs under src/data/',
   }],
   ['src/lib/learning-progress.ts', {
@@ -1180,11 +1180,11 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'persists JSON learning progress via the LearningEnvironment storage adapter (not a DOM document)',
   }],
   ['src/lib/locale-expansion/horoscope/modules.ts', {
-    exprs: ["import.meta.glob<Record<string, HoroscopeLocaleModule>>( ['./es.ts', './pt.ts', './fr.ts', './it.ts', './ru.ts'], { eager: true }, )"],
+    exprs: ["import.meta.glob<Record<string, HoroscopeLocaleModule>>(\n  ['./es.ts', './pt.ts', './fr.ts', './it.ts', './ru.ts'],\n  { eager: true },\n)"],
     reason: 'loads localized horoscope copy modules under src/lib/locale-expansion/horoscope/',
   }],
   ['src/lib/locale-expansion/horoscope/month.ts', {
-    exprs: ["import.meta.glob<string>('../../../content/horoscopes/*.mdx', { eager: true, query: '?raw', import: 'default', })"],
+    exprs: ["import.meta.glob<string>('../../../content/horoscopes/*.mdx', {\n  eager: true, query: '?raw', import: 'default',\n})"],
     reason: 'loads raw MDX text for monthly horoscopes under src/content/horoscopes/',
   }],
   ['src/lib/locale-expansion/lunation/modules.ts', {
@@ -1209,7 +1209,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/lib/tarot/suit-icons.tsx', {
     exprs: ['<svg dangerouslySetInnerHTML={{ __html: SUIT_PATHS[suit] }}>'],
     bindings: [
-      { name: 'SUIT_PATHS', sha256: '57062049eac9c664f745292eccc434715006efade76c6438fb71ad173da05be7' },
+      { name: 'SUIT_PATHS', sha256: 'af5ed531f70c536ba2690851447748f04aa2e31a43d1055c7d6bda2899cc6e90' },
     ],
     reason: 'renders static SVG tarot suit icon paths',
   }],
@@ -1247,8 +1247,8 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     bindings: [
       { name: 'PLANET_GLYPH', exact: ["import PLANET_GLYPH from '../glyphs/paths'"] },
-      { name: 'mark', exact: ["const mark = (e: EntityRef) => (ix ? { 'data-entity': entityId(e), 'data-selected': ix.selection && entityId(ix.selection) === entityId(e) ? 'true' : undefined, } : {})"] },
-      { name: 'spotlightMark', exact: ["const spotlightMark = (id: string, kind: EntityRef['kind']) => ({ class: `wheel__focus-mark${isSpotlight(id) ? ' wheel__focus-mark--arrival' : ''}`, 'data-spotlight-target': isSpotlight(id) ? id : undefined, 'data-spotlight-kind': isSpotlight(id) ? kind : undefined, })"] },
+      { name: 'mark', exact: ["const mark = (e: EntityRef) => (ix ? {\n    'data-entity': entityId(e),\n    'data-selected': ix.selection && entityId(ix.selection) === entityId(e) ? 'true' : undefined,\n  } : {})"] },
+      { name: 'spotlightMark', exact: ["const spotlightMark = (id: string, kind: EntityRef['kind']) => ({\n    class: `wheel__focus-mark${isSpotlight(id) ? ' wheel__focus-mark--arrival' : ''}`,\n    'data-spotlight-target': isSpotlight(id) ? id : undefined,\n    'data-spotlight-kind': isSpotlight(id) ? kind : undefined,\n  })"] },
     ],
     generators: ['src/lib/glyphs/paths.ts'],
     reason: 'spreads static data/class selection markers and renders static SVG planet glyph paths inside chart wheel',
@@ -1259,13 +1259,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       '<img {...example.image}>',
     ],
     bindings: [
-      { name: 'image', sha256: '6cfb8cf66313af9491d19f9dea81b847c7fb4ed81ca6f5505bd9697714b0093d' },
-      { name: 'examples', sha256: 'ff3c8dee978a85ad85d972721bcd84bc389ea6ab3f6b3a5c297938a722a81214' },
+      { name: 'image', sha256: '2cf1df2a76c8b6236bfddd004b0c3fecdbd737e8911549521e7c835ecad0c655' },
+      { name: 'examples', sha256: '1d8a70fdb826f2648e5cfac4b1e34fb16c6b1346d683f06d1744336b3e3bbd81' },
     ],
     reason: 'spreads static screenshot image attributes (src, width, height, alt, loading) onto apps page <img> elements',
   }],
   ['src/pages/badges/[file].ts', {
-    exprs: ["new Response(props.body, { headers: { 'Content-Type': props.contentType }, })"],
+    exprs: ["new Response(props.body, {\n  headers: { 'Content-Type': props.contentType },\n})"],
     generators: ['src/accuracy/sky-check-badge.mjs'],
     reason: 'serves build-time static sky-check.svg and sky-check.json generated by sky-check-badge.mjs',
   }],
@@ -1302,7 +1302,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'injects the reviewed DOM-only saved-result hash forwarder and compatibility sign-highlight helper',
   }],
   ['src/pages/data/daily-publication.json.ts', {
-    exprs: ["import.meta.glob('../../data/transits-*.json', { eager: true, import: 'default', })"],
+    exprs: ["import.meta.glob('../../data/transits-*.json', {\n  eager: true,\n  import: 'default',\n})"],
     reason: 'loads static monthly JSON transit catalogs under src/data/',
   }],
   ['src/pages/developers/conformance/index.astro', {
@@ -1332,41 +1332,41 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/pages/feeds/almanac.xml.ts', {
     exprs: ["new Response(xml, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' } })"],
     bindings: [
-      { name: 'xml', sha256: '065b282c7f6217b0c3f74ad1606371cb2f71c95912af5b5e66ad04d1380269f8' },
+      { name: 'xml', sha256: 'c21782bb85f2a3c89080a9115149244d2c76f6060c6f1b829b5b8cbd7200a124' },
     ],
     reason: 'serves XML-escaped RSS 2.0 almanac feed with no script elements',
   }],
   ['src/pages/feeds/daily-sky.xml.ts', {
     exprs: ["new Response(xml, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' } })"],
     bindings: [
-      { name: 'xml', sha256: 'b6408c1f0f53496d0582f0f688fcb250f39c7d73180a10ac99359f85b103b3e6' },
+      { name: 'xml', sha256: '3a19ce09b69897e58ded131f8e5039528fdd4c60f5b68bdfc203b63443bb232c' },
     ],
     reason: 'serves XML-escaped RSS 2.0 daily sky feed with no script elements',
   }],
   ['src/pages/feeds/events.xml.ts', {
     exprs: ["new Response(xml, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' } })"],
     bindings: [
-      { name: 'xml', sha256: 'ef2ba025954571f55c27d3e33d9b0762a439e38eeb0230aa1e0afca464b0eabd' },
+      { name: 'xml', sha256: '01e9e1ace68c314d10a72e1c5d76179ede4eab94411f01b3310b472fba599ec5' },
     ],
     reason: 'serves XML-escaped RSS 2.0 sky events feed with no script elements',
   }],
   ['src/pages/feeds/horoscopes.xml.ts', {
     exprs: ["new Response(xml, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' } })"],
     bindings: [
-      { name: 'xml', sha256: '54458c30f8ee3012e0462b9e6d34904e9a5c1260560e82b76ae53e9b40b1e857' },
+      { name: 'xml', sha256: '95e1076ed98830833ca7bd39aedd6f13a79acd364a86c1e284395df221a24307' },
     ],
     reason: 'serves XML-escaped RSS 2.0 horoscopes feed with no script elements',
   }],
   ['src/pages/feeds/horoscopes/[sign].xml.ts', {
     exprs: ["new Response(xml, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' } })"],
     bindings: [
-      { name: 'xml', sha256: 'dc16e5c38a97d1a5de9e07663e089e24ca7668507f5c6f71b14ab649595ae292' },
+      { name: 'xml', sha256: 'a96e7e381264079a0bb94f3fedd049bb9fc71e2b9f45ecab8f7d30c6c6a71b98' },
     ],
     reason: 'serves XML-escaped RSS 2.0 sign horoscope feed with no script elements',
   }],
   ['src/pages/feeds/market-research.xml.ts', {
     exprs: [
-      "new Response(registryResearchRss({ schema: REGISTRY_RESEARCH_FEED_SCHEMA, generatedAt: publication.generatedAt, publisher: publication.publisher, window: publication.window, items: (publication.items as unknown as Parameters<typeof compactRegistryResearchItem>[0][]) .filter((item) => (publication as typeof publication & { rollingItemIds?: string[] }).rollingItemIds?.includes(item.id)) .map(compactRegistryResearchItem), }, { pause }), { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=300, s-maxage=900, stale-while-revalidate=3600', }, })",
+      "new Response(registryResearchRss({\n  schema: REGISTRY_RESEARCH_FEED_SCHEMA,\n  generatedAt: publication.generatedAt,\n  publisher: publication.publisher,\n  window: publication.window,\n  items: (publication.items as unknown as Parameters<typeof compactRegistryResearchItem>[0][])\n    .filter((item) => (publication as typeof publication & { rollingItemIds?: string[] }).rollingItemIds?.includes(item.id))\n    .map(compactRegistryResearchItem),\n}, { pause }), {\n  headers: {\n    'Content-Type': 'application/rss+xml; charset=utf-8',\n    'Cache-Control': 'public, max-age=300, s-maxage=900, stale-while-revalidate=3600',\n  },\n})",
     ],
     bindings: [
       { name: 'registryResearchRss', exact: ["import registryResearchRss from '../../../scripts/registry-research-lib.mjs'"] },
@@ -1377,7 +1377,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/pages/fomo/index.astro', {
     exprs: ['<script is:inline type="application/json" id="fomo-records" set:html={recordsJson}>'],
     bindings: [
-      { name: 'recordsJson', exact: ["const recordsJson = JSON.stringify({ readAt: readAtIso, provider, days: history.length, records, }).replaceAll('<', '\\\\u003c')"] },
+      { name: 'recordsJson', exact: ["const recordsJson = JSON.stringify({\n  readAt: readAtIso,\n  provider,\n  days: history.length,\n  records,\n}).replaceAll('<', '\\\\u003c')"] },
     ],
     reason: 'embeds static JSON snapshot data with < escaped to \\u003c so it cannot close the script element',
   }],
@@ -1433,7 +1433,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/pages/people/index.astro', {
     exprs: ['<style set:html={filterCss}>'],
     bindings: [
-      { name: 'filterCss', sha256: 'bf341a1bb96795b1ac8b892be049fbd682c38446d75ea7a61ca1ef6fc8205fdb' },
+      { name: 'filterCss', sha256: '83b947aea42994ea329ca5aa19838af75c3f7d9b631f424510ebeef9ced11514' },
     ],
     reason: 'inlines static CSS string for People directory filters',
   }],
@@ -1460,26 +1460,26 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/pages/saturn-return/_SaturnLapsPlate.astro', {
     exprs: ['<style set:html={styles}>'],
     bindings: [
-      { name: 'styles', sha256: '477252b258166f294b2c3d2c367957aac414001e503411ece9aa1b87dc93a81c' },
+      { name: 'styles', sha256: '7aff49bb3206e26cf8f9ae1d9086e7b33bc6a6a643442a3975f8464599c96755' },
     ],
     reason: 'inlines static CSS string for Saturn return laps plate',
   }],
   ['src/pages/sitemap-index.xml.ts', {
-    exprs: ["new Response(body, { headers: { 'Content-Type': 'application/xml; charset=utf-8' }, })"],
+    exprs: ["new Response(body, {\n    headers: { 'Content-Type': 'application/xml; charset=utf-8' },\n  })"],
     bindings: [
-      { name: 'body', sha256: 'a69007e863dde79888ed4f2136a7fd80f9added2da0f58ec5a365204fd7e0b50' },
+      { name: 'body', sha256: 'cd335775beaf05d486543d7069eb61cd5003eedce1e83a1d0d48d60dcd94b509' },
     ],
     reason: 'serves static sitemapindex XML listing site sitemap sections with no script elements',
   }],
   ['src/pages/sitemap.xml.ts', {
-    exprs: ["new Response(renderUrlset(await sitemapEntries()), { headers: { 'Content-Type': 'application/xml; charset=utf-8' }, })"],
+    exprs: ["new Response(renderUrlset(await sitemapEntries()), {\n  headers: { 'Content-Type': 'application/xml; charset=utf-8' },\n})"],
     bindings: [
-      { name: 'renderUrlset', sha256: '558225425306d981fb59a23f2a1d379414ae519a106eb60ba9ebeb8bdc20a054' },
+      { name: 'renderUrlset', sha256: 'c76134e49980cfd6b866de7a4d18c9d0dd116324cb101068ed6d3f0bdabbedc1' },
     ],
     reason: 'serves static sitemap urlset XML with no script elements',
   }],
   ['src/pages/sitemaps/[section].xml.ts', {
-    exprs: ["new Response(renderUrlset((props as { entries: SitemapEntry[] }).entries), { headers: { 'Content-Type': 'application/xml; charset=utf-8' }, })"],
+    exprs: ["new Response(renderUrlset((props as { entries: SitemapEntry[] }).entries), {\n  headers: { 'Content-Type': 'application/xml; charset=utf-8' },\n})"],
     bindings: [
       { name: 'renderUrlset', exact: ["import renderUrlset from '../sitemap.xml'"] },
     ],
@@ -1514,7 +1514,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/pages/void-of-course-moon/index.astro', {
     exprs: ['<script is:inline type="application/json" id="voc-windows" set:html={windowsJson}>'],
     bindings: [
-      { name: 'windowsJson', exact: ['const windowsJson = JSON.stringify(windows.map((w) => ({ from: w.from.toISOString(), to: w.to.toISOString(), sign: signName(w.sign), enters: signName(w.nextSign), })))'] },
+      { name: 'windowsJson', exact: ["const windowsJson = JSON.stringify(windows.map((w) => ({\n  from: w.from.toISOString(),\n  to: w.to.toISOString(),\n  sign: signName(w.sign),\n  enters: signName(w.nextSign),\n})))"] },
     ],
     reason: 'embeds build-time ISO timestamp and zodiac sign name JSON data (no untrusted markup)',
   }],
@@ -1534,16 +1534,16 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: [
       "new Worker(new URL('./worker.mjs', import.meta.url), { type: 'module' })",
       "$('pp-info').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')",
-      "$('pp-corrections').innerHTML = `<ul>${info.conventions.corrections.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` + `<p class=\"pp-dim\">Not modelled: ${esc(info.conventions.notModelled.join('; '))}.</p>`",
+      "$('pp-corrections').innerHTML = `<ul>${info.conventions.corrections.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>`\n    + `<p class=\"pp-dim\">Not modelled: ${esc(info.conventions.notModelled.join('; '))}.</p>`",
       "$('pp-info').innerHTML = ''",
       "$('pp-info').innerHTML = ''",
       "$('pp-corrections').innerHTML = ''",
       "$('pp-places-out').innerHTML = ''",
       "$('pp-search-out').innerHTML = ''",
       "$('pp-places-out').innerHTML = ''",
-      "$('pp-places-out').innerHTML = `<table><tr><th>body</th><th class=\"num\">longitude °</th><th class=\"num\">latitude °</th><th class=\"num\">distance km</th><th>note</th></tr>${ r.rows.map((x) => `<tr><td>${esc(x.body)}</td><td class=\"num\">${x.lon.toFixed(6)}</td><td class=\"num\">${x.lat.toFixed(6)}</td><td class=\"num\">${x.distKm.toExponential(6)}</td><td class=\"pp-dim\">${x.isSystemBarycentre ? 'system barycentre' : ''}</td></tr>`).join('') }</table>`",
+      "$('pp-places-out').innerHTML = `<table><tr><th>body</th><th class=\"num\">longitude °</th><th class=\"num\">latitude °</th><th class=\"num\">distance km</th><th>note</th></tr>${\n    r.rows.map((x) => `<tr><td>${esc(x.body)}</td><td class=\"num\">${x.lon.toFixed(6)}</td><td class=\"num\">${x.lat.toFixed(6)}</td><td class=\"num\">${x.distKm.toExponential(6)}</td><td class=\"pp-dim\">${x.isSystemBarycentre ? 'system barycentre' : ''}</td></tr>`).join('')\n  }</table>`",
       "$('pp-search-out').innerHTML = ''",
-      "$('pp-search-out').innerHTML = `<dl class=\"pp-claim\">${claim.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('')}</dl>` + `<p class=\"pp-explain\">${explain(v)}</p>` + (r.events.length ? `<table><tr><th>#</th><th>instant (UTC)</th><th class=\"num\">bracket width s</th><th>direction</th></tr>${ r.events.map((e, i) => `<tr><td>${i + 1}</td><td>${esc(e.utc)}</td><td class=\"num\">${e.bracketWidthSec.toExponential(3)}</td><td class=\"pp-dim\">${esc(e.direction ?? e.kind ?? '')}</td></tr>`).join('') }</table>` : '<p class=\"pp-dim\">No events in this interval.</p>') + (r.synthetic ? '<p class=\"pp-warn\">Synthetic fixture. These instants describe a circle this page invented, not a planet.</p>' : '')",
+      "$('pp-search-out').innerHTML =\n    `<dl class=\"pp-claim\">${claim.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('')}</dl>`\n    + `<p class=\"pp-explain\">${explain(v)}</p>`\n    + (r.events.length\n      ? `<table><tr><th>#</th><th>instant (UTC)</th><th class=\"num\">bracket width s</th><th>direction</th></tr>${\n        r.events.map((e, i) => `<tr><td>${i + 1}</td><td>${esc(e.utc)}</td><td class=\"num\">${e.bracketWidthSec.toExponential(3)}</td><td class=\"pp-dim\">${esc(e.direction ?? e.kind ?? '')}</td></tr>`).join('')\n      }</table>`\n      : '<p class=\"pp-dim\">No events in this interval.</p>')\n    + (r.synthetic ? '<p class=\"pp-warn\">Synthetic fixture. These instants describe a circle this page invented, not a planet.</p>' : '')",
       "$('pp-info').innerHTML = ''",
       "$('pp-corrections').innerHTML = ''",
       "$('pp-places-out').innerHTML = ''",
@@ -1551,22 +1551,22 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     bindings: [
       { name: 'esc', sha256: '5584aa9eed743086e8895d80f11a6b1981607baf8939f9d08e5d10a0fb4046c1' },
-      { name: 'explain', sha256: '643f380697dcfce7f1239562870cc5491616d3c501b05e933138f5ebe93cd5aa' },
+      { name: 'explain', sha256: '80b89a11a0b6ec06a1a5ce6d8771c054a75d91e30953567da51a5e0ad8480ef2' },
     ],
     reason: 'spawns built public/precision-preview/worker.mjs (tracked in coherence-ledger.json) and renders HTML-escaped result tables',
   }],
   ['src/server/chart-preview.ts', {
     exprs: [
-      "new Response(RETIRED_CHART_LINK_HTML, { status: 410, headers: { ...PRIVACY_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': \"default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'\", }, })",
-      "new Response('Chart preview unavailable.', { status, headers: { ...PRIVACY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }, })",
-      "new Response(html, { status: 200, headers: { ...PRIVACY_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': \"default-src 'none'; img-src 'self'; script-src 'nonce-chart-preview'; style-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'\", }, })",
-      "new Response(png, { headers: { ...PRIVACY_HEADERS, 'Content-Type': 'image/png' }, })",
+      "new Response(RETIRED_CHART_LINK_HTML, {\n    status: 410,\n    headers: {\n      ...PRIVACY_HEADERS,\n      'Content-Type': 'text/html; charset=utf-8',\n      'Content-Security-Policy': \"default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'\",\n    },\n  })",
+      "new Response('Chart preview unavailable.', {\n    status,\n    headers: { ...PRIVACY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' },\n  })",
+      "new Response(html, {\n    status: 200,\n    headers: {\n      ...PRIVACY_HEADERS,\n      'Content-Type': 'text/html; charset=utf-8',\n      'Content-Security-Policy': \"default-src 'none'; img-src 'self'; script-src 'nonce-chart-preview'; style-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'\",\n    },\n  })",
+      "new Response(png, {\n      headers: { ...PRIVACY_HEADERS, 'Content-Type': 'image/png' },\n    })",
       'res.setHeader(name, value)',
       'res.end(Buffer.from(await response.arrayBuffer()))',
     ],
     bindings: [
-      { name: 'PRIVACY_HEADERS', exact: ["const PRIVACY_HEADERS = { 'cache-control': 'no-store, max-age=0', 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff', }"] },
-      { name: 'RETIRED_CHART_LINK_HTML', sha256: '395fedeee59a3959bf5c4046c5e93b2c95e44f4b8f2145766c2acdc3a952502e' },
+      { name: 'PRIVACY_HEADERS', exact: ["const PRIVACY_HEADERS = {\n  'cache-control': 'no-store, max-age=0',\n  'X-Robots-Tag': 'noindex, nofollow, noarchive',\n  'Referrer-Policy': 'no-referrer',\n  'X-Content-Type-Options': 'nosniff',\n}"] },
+      { name: 'RETIRED_CHART_LINK_HTML', sha256: 'f7ed49af0fe0a7bc93bb9f0fa3a42f400867a7b98a0f8b7e5a67c6c92895481d' },
       { name: 'redirectScript', exact: ["const redirectScript = `var h=location.hash;location.replace(${JSON.stringify(receiver)}+(new RegExp(${JSON.stringify(FRAGMENT_CODE)}).test(h)?h:''))`"] },
       { name: 'html', sha256: '5fc47630f6201ff1ae9bba4fe926ebae6743e2bf7716fb30be2a9597915097e4' },
     ],
@@ -1574,22 +1574,22 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/server/result-preview.ts', {
     exprs: [
-      "new Response('Preview unavailable.', { status, headers: { ...PRIVACY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }, })",
+      "new Response('Preview unavailable.', {\n    status,\n    headers: { ...PRIVACY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' },\n  })",
       "new Response(new Uint8Array(jpeg), { headers: { ...PRIVACY_HEADERS, 'Content-Type': 'image/jpeg' } })",
-      "new Response(html, { status: 200, headers: { ...PRIVACY_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': `default-src 'none'; img-src 'self'; style-src 'self' 'nonce-${STYLE_NONCE}'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`, }, })",
+      "new Response(html, {\n    status: 200,\n    headers: {\n      ...PRIVACY_HEADERS,\n      'Content-Type': 'text/html; charset=utf-8',\n      'Content-Security-Policy': `default-src 'none'; img-src 'self'; style-src 'self' 'nonce-${STYLE_NONCE}'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`,\n    },\n  })",
     ],
     bindings: [
       { name: 'PRIVACY_HEADERS', exact: ["import PRIVACY_HEADERS from './chart-preview.js'"] },
-      { name: 'sharePageHtml', sha256: '0c3a194f70664d558efc5277a097648c4b074110ff73875b90f08280fe65fe76' },
+      { name: 'sharePageHtml', sha256: 'd694cad949f3da85df23ebb0ac971daf3c524be20d20f12641b1322dc32762c8' },
     ],
     reason: 'serves plain-text/JPEG responses with PRIVACY_HEADERS and script-free share preview HTML under default-src none CSP',
   }],
   ['src/shelf/main.mjs', {
     exprs: [
-      "button.innerHTML = '<picture aria-hidden=\"true\">' + `<source srcset=\"/assets/zodiac-icons/48/${record.slug}.avif\" type=\"image/avif\"/>` + `<img src=\"/assets/zodiac-icons/48/${record.slug}.webp\" width=\"26\" height=\"26\"` + ' alt=\"\" loading=\"lazy\" decoding=\"async\"/></picture>'",
+      "button.innerHTML = '<picture aria-hidden=\"true\">'\n      + `<source srcset=\"/assets/zodiac-icons/48/${record.slug}.avif\" type=\"image/avif\"/>`\n      + `<img src=\"/assets/zodiac-icons/48/${record.slug}.webp\" width=\"26\" height=\"26\"`\n      + ' alt=\"\" loading=\"lazy\" decoding=\"async\"/></picture>'",
     ],
     bindings: [
-      { name: 'button', sha256: 'b0277f8a7fc463588eed1f895e19589a577afae33631eb0d3872602c690d3157' },
+      { name: 'button', sha256: '703e76fc44fcf2f2725592b46d9c3ad3820f18a4d298600749cf89df0ec8dfe2' },
     ],
     reason: 'renders static <picture> icon markup for the twelve zodiac sign rail ticks',
   }],
@@ -1607,7 +1607,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/trade/view.mjs', {
     exprs: ['document.createElement(tag)'],
     bindings: [
-      { name: 'el', exact: ['decl:function el(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node; }'] },
+      { name: 'el', exact: ["decl:function el(tag, className, text) {\n  const node = document.createElement(tag);\n  if (className) node.className = className;\n  if (text != null) node.textContent = text;\n  return node;\n}"] },
     ],
     reason: 'UI helper creating static trade-panel tags only',
   }],
@@ -2690,6 +2690,45 @@ describe('the engine coherence ledger', () => {
       "import default from '../lib/email/capture-enhancement.js?url'",
       'define-vars:{varsObj}',
     ]);
+    // Preserve significant whitespace (ASI newlines, inline spaces, single-line comments)
+    // in both bindingDefinitions and opaqueLoads while normalizing CRLF to LF.
+    const sameLineReturn = await bindingDefinitions({
+      path: 'src/lib/asi.ts',
+      text: 'function f() { return x; }',
+    }, 'f');
+    const splitLineReturn = await bindingDefinitions({
+      path: 'src/lib/asi.ts',
+      text: 'function f() { return\nx; }',
+    }, 'f');
+    expect(sameLineReturn).not.toEqual(splitLineReturn);
+    const crlfReturn = await bindingDefinitions({
+      path: 'src/lib/asi.ts',
+      text: 'function f() { return\r\nx; }',
+    }, 'f');
+    expect(crlfReturn).toEqual(splitLineReturn);
+    const singleSpaceLit = await bindingDefinitions({
+      path: 'src/lib/str.ts',
+      text: "const s = 'a b';",
+    }, 's');
+    const doubleSpaceLit = await bindingDefinitions({
+      path: 'src/lib/str.ts',
+      text: "const s = 'a  b';",
+    }, 's');
+    expect(singleSpaceLit).not.toEqual(doubleSpaceLit);
+    const opaqueSameLine = (await scanFiles([{
+      path: 'src/lib/op1.ts',
+      text: 'export const run = (x: string) => new Function(x, "return x");',
+    }]))[0].opaqueLoads.map(({ expr }) => expr);
+    const opaqueNewline = (await scanFiles([{
+      path: 'src/lib/op2.ts',
+      text: 'export const run = (x: string) => new Function(\n  x,\n  "return x",\n);',
+    }]))[0].opaqueLoads.map(({ expr }) => expr);
+    const opaqueAsi = (await scanFiles([{
+      path: 'src/lib/op3.ts',
+      text: 'export const run = (x: string) => { const fn = new Function(x); return fn; };',
+    }]))[0].opaqueLoads.map(({ expr }) => expr);
+    expect(opaqueSameLine).not.toEqual(opaqueNewline);
+    expect(opaqueAsi).toEqual(['new Function(x)']);
   }, 15_000);
 
   it('keeps the hand-written calculations it names, outside the scanned kinds, pinned to their reviewed digests', async () => {
@@ -2959,7 +2998,7 @@ describe('what the ledger promises between committed files', () => {
     });
   });
 
-  it('dates the English birthday pages through updated.ts and the 37 changed localized pages through birthday-degrees.ts', () => {
+  it('dates the English and localized birthday pages consistently and keeps UTC lookup guidance on all translated pages', () => {
     expect(BIRTHDAY_HUB_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
     expect(BIRTHDAY_DAY_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
     expect(BIRTHDAY_DE440_MODIFIED_AT).toBe('2026-11-28T00:00:00.000Z');
@@ -2986,9 +3025,14 @@ describe('what the ledger promises between committed files', () => {
     const slugs = Object.keys(frozen.days);
     const cuspSlugs = slugs.filter((slug) => Boolean(precise.days[slug].cusp));
     expect(cuspSlugs).toHaveLength(29);
-    const movedDegrees = ['january-15', 'january-31', 'may-30', 'june-19', 'july-14', 'july-18', 'august-25', 'september-9'];
-    expect([...BIRTHDAY_DE440_LOCALIZED_SLUGS].sort()).toEqual([...new Set([...cuspSlugs, ...movedDegrees])].sort());
-    expect(BIRTHDAY_DE440_LOCALIZED_SLUGS.has('april-17')).toBe(false);
+    const localizedTpl = read('src/components/programmatic/LocalizedBirthdayPage.astro');
+    expect(localizedTpl).toContain('BIRTHDAY_DE440_MODIFIED_AT,');
+    expect(localizedTpl).toContain("text('utcLookupNote'");
+    const birthdayStrings = read('src/strings/birthday.ts');
+    for (const key of ['everyYear', 'utcLookupNote', 'factIntroSign', 'aSign']) {
+      const matches = [...birthdayStrings.matchAll(new RegExp(`^    ${key}: .*UTC`, 'gmu'))];
+      expect(matches, `${key} should state UTC across all 4 translated locales`).toHaveLength(4);
+    }
   });
 
   it('reproduces every People placement in people.json to 0.01°', () => {

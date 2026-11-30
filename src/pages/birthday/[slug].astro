@@ -87,13 +87,13 @@ const faq: { q: string; a: string }[] = [];
 if (sign && decan) {
   faq.push({
     q: `What zodiac sign is ${label}?`,
-    a: `${sign.name}. In every year from ${yearFrom} through ${yearTo}, the Sun is in ${sign.name} on ${label}, between ${formatLongitude(data.lonMin)} and ${formatLongitude(data.lonMax)} at noon universal time.`,
+    a: `${sign.name} on ${label} UTC. In every year from ${yearFrom} through ${yearTo}, the Sun stays in ${sign.name} throughout ${label} UTC, between ${formatLongitude(data.lonMin)} and ${formatLongitude(data.lonMax)} at noon universal time. For a local birthday near midnight, convert your full birth date and time to UTC and check that UTC date page, or use the birth chart calculator at /birth-chart/ with your original local date and time.`,
   });
   faq.push({
     q: `Is ${label} on the cusp?`,
     a: dist >= 1.5
-      ? `No. Across ${yearFrom} to ${yearTo} the Sun sits at least ${dist}° inside ${sign.name} on ${label}, so the sign never changes with the year.`
-      : `It sits close to the ${nearPrev ? 'previous' : 'next'} sign's boundary, about ${dist}° at the nearest, but it stays on the ${sign.name} side in every year from ${yearFrom} to ${yearTo}. Your sun sign is ${sign.name} regardless of birth year.`,
+      ? `No. Across ${yearFrom} to ${yearTo} the Sun sits at least ${dist}° inside ${sign.name} on ${label} UTC, so the sign on this UTC date never changes with the year.`
+      : `Not on the UTC calendar. It sits close to the ${nearPrev ? 'previous' : 'next'} sign's boundary, about ${dist}° at the nearest, so the Sun stays on the ${sign.name} side throughout ${label} UTC in every year from ${yearFrom} to ${yearTo}. Because a local time zone can shift a birth near midnight onto the adjacent UTC date, convert your full birth date and time to UTC and check that UTC date page, or use the birth chart calculator with your original local date and time.`,
   });
   faq.push({
     q: `What decan is ${label}?`,
@@ -155,8 +155,8 @@ const sections = headings.filter((h) => h.depth === 2);
 const capFirst = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 const answers = sign && decan
   ? [
-      `Sun in ${sign.name}, every year`,
-      dist >= 1.5 ? 'Not a cusp date' : 'Near a boundary, never across it',
+      `Sun in ${sign.name}, every year (UTC)`,
+      dist >= 1.5 ? 'Not a cusp date (UTC)' : 'Near a boundary, never across it (UTC)',
       decan.lo === decan.hi
         ? `${capFirst(decanOrdinal(decan.lo))} decan · ${decan.ruler}`
         : `${capFirst(decanOrdinal(decan.lo))} or ${decanOrdinal(decan.hi)} decan`,
@@ -389,8 +389,8 @@ const jsonLd = [
               <dt>On the cusp?</dt>
               <dd>
                 {dist >= 1.5
-                  ? <><b>No.</b> The Sun sits at least {dist}° inside {sign.name}, so the sign never changes with the year.</>
-                  : <><b>Close, but no.</b> About {dist}° from the {nearPrev ? 'previous' : 'next'} sign at the nearest, and on the {sign.name} side in every year.</>}
+                  ? <><b>No.</b> The Sun sits at least {dist}° inside {sign.name} on this UTC date, so the sign on this UTC calendar day never changes with the year.</>
+                  : <><b>Close, but no on UTC.</b> About {dist}° from the {nearPrev ? 'previous' : 'next'} sign at the nearest, and on the {sign.name} side throughout this UTC date in every year.</>}
               </dd>
             </div>
           )}
@@ -473,7 +473,7 @@ const jsonLd = [
             {heroSign && <SignIcon sign={heroSign.slug} size={46} />}
             <div>
               <b>{sign ? `Sun in ${sign.name}` : `${cusp!.a.name} or ${cusp!.b.name}`}</b>
-              <span>{sign ? `From the date alone. The same every year for ${label}.` : `From the date and the year: ${label} sits on the boundary.`}</span>
+              <span>{sign ? `From the UTC date alone. The same every year on ${label} UTC.` : `From the UTC date and the year: ${label} sits on the boundary.`}</span>
             </div>
             <span class="bday-tag bday-tag--on">From the date</span>
           </div>
