@@ -37,7 +37,9 @@ export const SERVER_SCENARIOS = 32;
 
 /**
  * One call per tool production offers, with synthetic inputs (Inspector --tool-arg pairs; JSON values are parsed).
- * A tool the reviewed server does not list is reported as missing; one it lists with no call here fails the review.
+ * A tool the reviewed server lists with no call here fails the review. One with a call here that the server does not
+ * list is missing, which fails the review, when it is one of BASE_TOOLS or --expect-all is given; otherwise it is
+ * reported as notOffered.
  */
 export const CALLS = {
   get_capabilities: [],
