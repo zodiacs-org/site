@@ -585,12 +585,14 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "import('/assets/registry-token-chart.js')",
       "document.createElement('script')",
       '<div dangerouslySetInnerHTML={{ __html: RAIL_PLACEHOLDER_HTML }}>',
+      '<CabinetSurface {...(REGISTRY_AURA_ENABLED ? { href: REGISTRY_AURA_PATH } : {})}>',
     ],
     bindings: [
       { name: 'script', exact: ["const script = document.createElement('script')", "member:script.src = '/assets/gallery.js'"] },
       { name: 'RAIL_PLACEHOLDER_HTML', sha256: 'b0c6d5941e2b5a97eeee8d1b03c2c119dc97d878cfc853886f88c7f281a6dc01' },
+      { name: 'CabinetSurface', exact: ["const CabinetSurface = REGISTRY_AURA_ENABLED ? 'a' : 'div'"] },
     ],
-    reason: 'lazy-loads /assets/registry-token-chart.js and /assets/gallery.js on demand, and renders static sign-rail placeholder HTML',
+    reason: 'lazy-loads /assets/registry-token-chart.js and /assets/gallery.js on demand, renders static sign-rail placeholder HTML, and spreads the static REGISTRY_AURA_PATH (/registry/collection/) onto the cabinet link',
   }],
   ['src/components/ArtFrame.astro', {
     exprs: ['<img {...imgAttributes}>', '<img {...imgAttributes}>'],
@@ -1911,6 +1913,40 @@ describe('the engine coherence ledger', () => {
     });
     expect(preactScriptScan.references.map((r) => r.specifier)).toEqual(['preact', '/evil.js']);
     expect(preactScriptScan.opaqueLoads).toEqual([{ kind: 'external-inline-script', expr: '<script src="/evil.js">' }]);
+    const aliasHScriptScan = await scanModule({
+      path: 'src/islands/preact-h-alias-script.ts',
+      text: "import { h } from 'preact'; const Tag = 'script'; export const Preview = () => h(Tag, { src: '/assets/example.js' });",
+    });
+    expect(aliasHScriptScan.references.map((r) => r.specifier)).toEqual(['preact', '/assets/example.js']);
+    expect(aliasHScriptScan.opaqueLoads).toEqual([{ kind: 'external-inline-script', expr: '<script src="/assets/example.js">' }]);
+    const aliasJsxScriptScan = await scanModule({
+      path: 'src/islands/tsx-alias-script.tsx',
+      text: "const Tag = 'script'; export const Preview = () => <Tag src='/assets/example.js' />;",
+    });
+    expect(aliasJsxScriptScan.opaqueLoads).toEqual([{ kind: 'external-inline-script', expr: "<Tag src='/assets/example.js' />" }]);
+    expect(await importsAstronomyEngine({
+      path: 'src/islands/tsx-alias-script-body-ae.tsx',
+      text: "const Tag = 'script'; export const Preview = () => <Tag>{\"import('astronomy-engine')\"}</Tag>;",
+    })).toBe(true);
+    expect(await importsAstronomyEngine({
+      path: 'src/islands/preact-h-alias-script-body-ae.ts',
+      text: "import { h } from 'preact'; const Tag = 'script'; export const Preview = () => h(Tag, null, \"import('astronomy-engine')\");",
+    })).toBe(true);
+    const astroAliasScriptScan = await scanModule({
+      path: 'src/pages/astro-alias-script.astro',
+      text: "---\nconst Tag = 'script';\n---\n<Tag src=\"/assets/example.js\" />",
+    });
+    expect(astroAliasScriptScan.opaqueLoads).toEqual([{ kind: 'external-inline-script', expr: '<Tag src="/assets/example.js" />' }]);
+    expect(await importsAstronomyEngine({
+      path: 'src/pages/astro-alias-script-body-ae.astro',
+      text: "---\nconst Tag = 'script';\n---\n<Tag>import('astronomy-engine')</Tag>",
+    })).toBe(true);
+    const xhtmlNsScriptScan = await scanModule({
+      path: 'src/pages/response-xhtml-ns-script.ts',
+      text: 'export const make = () => new Response(\'<x:html xmlns:x="http://www.w3.org/1999/xhtml"><x:script src="/assets/example.js"></x:script></x:html>\', { headers: { "Content-Type": "application/xhtml+xml" } });',
+    });
+    expect(xhtmlNsScriptScan.references.map((r) => r.specifier)).toEqual(['/assets/example.js']);
+    expect(xhtmlNsScriptScan.opaqueLoads).toEqual([{ kind: 'external-inline-script', expr: '<script src="/assets/example.js">' }]);
     const iframeDataB64 = Buffer.from("<script type=module>import('/example.js')</script>").toString('base64');
     const iframeRespScan = await scanModule({
       path: 'src/pages/response-iframe-data.ts',
@@ -2111,6 +2147,14 @@ describe('the engine coherence ledger', () => {
       { path: 'src/lib/node-client-req-helper.ts', text: "import type { ClientRequest } from 'node:http'; export function finish(req: ClientRequest, body: string) { req.end(body); }" },
       { path: 'src/lib/node-client-req-shadowed.ts', text: "import { request } from 'node:https'; export function bad(res: any, body: string) { const req = request('https://example.com'); { const req = res; req.end(body); } }" },
       { path: 'src/lib/node-client-req-cast.ts', text: "import type { ClientRequest } from 'node:http'; export function bad(res: any, body: string) { const req = res as ClientRequest; req.end(body); }" },
+      { path: 'scripts/node-write-stream-safe.mjs', text: "import { createWriteStream } from 'node:fs'; export function write(file, contents) { const stream = createWriteStream(file); stream.write(contents); stream.end(contents); createWriteStream(file).end(contents); }" },
+      { path: 'scripts/node-write-stream-typed.ts', text: "import type { WriteStream } from 'node:fs'; export function finish(stream: WriteStream, contents: string) { stream.end(contents); }" },
+      { path: 'scripts/node-write-stream-shadowed.ts', text: "import { createWriteStream } from 'node:fs'; export function bad(file: string, res: any, contents: string) { const stream = createWriteStream(file); { const stream = res; stream.end(contents); } }" },
+      { path: 'scripts/node-write-stream-cast.ts', text: "import type { WriteStream } from 'node:fs'; export function bad(res: any, contents: string) { const stream = res as WriteStream; stream.end(contents); }" },
+      { path: 'src/islands/tsx-alias-reassigned.tsx', text: "let Tag: any = 'div'; Tag = 'script'; export const C = () => <Tag src='/evil.js' />;" },
+      { path: 'src/islands/tsx-alias-call.tsx', text: "const Tag = getTag(); export const C = () => <Tag src='/evil.js' />;" },
+      { path: 'src/islands/tsx-alias-obj-map.tsx', text: "const tags = { S: 'script' }; export const C = () => <tags.S src='/evil.js' />;" },
+      { path: 'src/islands/tsx-alias-safe-union.tsx', text: "interface P { as?: 'div' | 'section'; } export const C = ({ as = 'div' }: P) => { const Tag = as; return <Tag />; };" },
       { path: 'src/islands/preact-h-script-dyn-src.ts', text: "import { h } from 'preact'; export const C = (src: string) => h('script', { src });" },
       { path: 'src/islands/preact-create-el-script.ts', text: "import { createElement } from 'preact'; export const C = () => createElement('script', { src: '/evil.js' });" },
       { path: 'src/islands/preact-jsx-runtime-script.ts', text: "import { jsx } from 'preact/jsx-runtime'; export const C = () => jsx('script', { src: '/evil.js' });" },
@@ -2268,6 +2312,11 @@ describe('the engine coherence ledger', () => {
       'api/node-html-end.ts',
       'src/lib/node-client-req-shadowed.ts',
       'src/lib/node-client-req-cast.ts',
+      'scripts/node-write-stream-shadowed.ts',
+      'scripts/node-write-stream-cast.ts',
+      'src/islands/tsx-alias-reassigned.tsx',
+      'src/islands/tsx-alias-call.tsx',
+      'src/islands/tsx-alias-obj-map.tsx',
       'src/islands/preact-h-script-dyn-src.ts',
       'src/islands/preact-create-el-script.ts',
       'src/islands/preact-jsx-runtime-script.ts',
@@ -2336,13 +2385,32 @@ describe('the engine coherence ledger', () => {
       const walked = walk(join(fakeRepo, 'src'), SCANNED_EXTENSIONS, fakeRepo);
       expect(walked).toEqual([]);
       mkdirSync(join(fakeRepo, 'src/pages/dist'), { recursive: true });
+      mkdirSync(join(fakeRepo, 'src/content/learn/fixtures'), { recursive: true });
+      mkdirSync(join(fakeRepo, 'src/content/learn/__snapshots__'), { recursive: true });
+      mkdirSync(join(fakeRepo, 'src/content/learn/dist'), { recursive: true });
       mkdirSync(join(fakeRepo, 'src/lib/dist'), { recursive: true });
+      mkdirSync(join(fakeRepo, 'src/lib/fixtures'), { recursive: true });
       writeFileSync(join(fakeRepo, 'src/pages/dist/check.astro'), '<div>ok</div>\n', 'utf8');
       writeFileSync(join(fakeRepo, 'src/pages/dist/secret.md'), '# raw\n', 'utf8');
+      writeFileSync(join(fakeRepo, 'src/content/learn/fixtures/entry.mdx'), "---\ntitle: t\n---\nimport 'astronomy-engine';\n", 'utf8');
+      writeFileSync(join(fakeRepo, 'src/content/learn/__snapshots__/snap.mdx'), "---\ntitle: s\n---\nimport 'astronomy-engine';\n", 'utf8');
+      writeFileSync(join(fakeRepo, 'src/content/learn/dist/page.mdx'), "---\ntitle: d\n---\nimport 'astronomy-engine';\n", 'utf8');
       writeFileSync(join(fakeRepo, 'src/lib/dist/ignored.ts'), 'export const x = 1;\n', 'utf8');
+      writeFileSync(join(fakeRepo, 'src/lib/fixtures/ignored.ts'), 'export const y = 1;\n', 'utf8');
       expect(
-        walk(join(fakeRepo, 'src'), SCANNED_EXTENSIONS, fakeRepo).map((p) => toPosixRelative(fakeRepo, p)),
-      ).toEqual(['src/pages/dist/check.astro']);
+        walk(join(fakeRepo, 'src'), SCANNED_EXTENSIONS, fakeRepo)
+          .filter((p) => isScannedRepoSource(p, { repoRoot: fakeRepo }))
+          .map((p) => toPosixRelative(fakeRepo, p))
+          .sort(),
+      ).toEqual([
+        'src/content/learn/__snapshots__/snap.mdx',
+        'src/content/learn/dist/page.mdx',
+        'src/content/learn/fixtures/entry.mdx',
+        'src/pages/dist/check.astro',
+      ]);
+      const contentBases = [...read('src/content.config.ts').matchAll(/base:\s*['"]([^'"]+)['"]/gu)].map((m) => m[1]);
+      expect(contentBases.length).toBeGreaterThan(0);
+      expect(contentBases.every((base) => base.startsWith('./src/content/'))).toBe(true);
       expect(
         walk(join(fakeRepo, 'src/pages'), /.*/u, fakeRepo)
           .filter((p) => !isScannedRepoSource(p, { repoRoot: fakeRepo }))

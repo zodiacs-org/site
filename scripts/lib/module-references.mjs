@@ -153,7 +153,7 @@ function isWorkerCtor(expr) {
 
 export function isDeployableRoutePath(rel) {
   const parts = rel.split('/');
-  if (parts[0] === 'src' && parts[1] === 'pages') return true;
+  if (parts[0] === 'src' && (parts[1] === 'pages' || parts[1] === 'content')) return true;
   if (parts[0] === 'api' && parts.length >= 2 && !parts.slice(1).some((seg) => seg.startsWith('_'))) {
     return true;
   }
@@ -797,17 +797,6 @@ function isEmbeddedDocAttrForTag(lowerTag, lowerAttr) {
     || (lowerTag === 'object' && lowerAttr === 'data');
 }
 
-function isUppercaseComponentExpr(expr) {
-  const inner = expr ? unwrapExpr(expr) : null;
-  if (!inner) return false;
-  if (ts.isIdentifier(inner)) return /^[A-Z]/u.test(inner.text);
-  if (ts.isPropertyAccessExpression(inner)) return /^[A-Z]/u.test(inner.name.text);
-  if (ts.isFunctionExpression(inner) || ts.isArrowFunction(inner)) return true;
-  if (ts.isConditionalExpression(inner)) {
-    return isUppercaseComponentExpr(inner.whenTrue) && isUppercaseComponentExpr(inner.whenFalse);
-  }
-  return false;
-}
 const SAFE_NON_HTML_MIME_TYPES = new Set([
   'application/feed+json',
   'application/json',
@@ -967,6 +956,7 @@ function isJsonStringifyCall(expr) {
 }
 
 const NODE_HTTP_MODULES = new Set(['http', 'node:http', 'https', 'node:https']);
+const NODE_FS_MODULES = new Set(['fs', 'node:fs']);
 
 function unwrapParens(node) {
   let cur = node;
@@ -1001,9 +991,9 @@ function collectPatternNames(pattern, out) {
   }
 }
 
-function collectClientRequestReceivers(source) {
+function collectReassignedNames(source) {
   const reassignedNames = new Set();
-  const collectReassigned = (node) => {
+  const walk = (node) => {
     if (ts.isBinaryExpression(node) && ASSIGN_OPS.has(node.operatorToken.kind)) {
       const names = [];
       collectPatternNames(node.left, names);
@@ -1013,36 +1003,66 @@ function collectClientRequestReceivers(source) {
       collectPatternNames(node.initializer, names);
       for (const n of names) reassignedNames.add(n);
     }
-    ts.forEachChild(node, collectReassigned);
+    ts.forEachChild(node, walk);
   };
-  collectReassigned(source);
+  walk(source);
+  return reassignedNames;
+}
+
+function collectSafeStreamReceivers(source) {
+  const reassignedNames = collectReassignedNames(source);
 
   const fileScope = new Map();
   const clientRequestTypes = new Set();
+  const writeStreamTypes = new Set();
   for (const stmt of source.statements) {
     if (!ts.isImportDeclaration(stmt) || !ts.isStringLiteralLike(stmt.moduleSpecifier)) continue;
-    if (!NODE_HTTP_MODULES.has(stmt.moduleSpecifier.text)) continue;
+    const mod = stmt.moduleSpecifier.text;
+    const isHttp = NODE_HTTP_MODULES.has(mod);
+    const isFs = NODE_FS_MODULES.has(mod);
+    if (!isHttp && !isFs) continue;
     const clause = stmt.importClause;
     if (!clause) continue;
-    const nsKind = clause.isTypeOnly ? 'http-type-ns' : 'http-ns';
-    if (clause.name) fileScope.set(clause.name.text, nsKind);
-    if (clause.namedBindings && ts.isNamespaceImport(clause.namedBindings)) {
-      fileScope.set(clause.namedBindings.name.text, nsKind);
-    } else if (clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
-      for (const el of clause.namedBindings.elements) {
-        const imported = el.propertyName ? el.propertyName.text : el.name.text;
-        const local = el.name.text;
-        if (imported === 'ClientRequest') {
-          clientRequestTypes.add(local);
-        } else if (!clause.isTypeOnly && !el.isTypeOnly && (imported === 'request' || imported === 'get')) {
-          fileScope.set(local, 'http-fn');
+    if (isHttp) {
+      const nsKind = clause.isTypeOnly ? 'http-type-ns' : 'http-ns';
+      if (clause.name) fileScope.set(clause.name.text, nsKind);
+      if (clause.namedBindings && ts.isNamespaceImport(clause.namedBindings)) {
+        fileScope.set(clause.namedBindings.name.text, nsKind);
+      } else if (clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+        for (const el of clause.namedBindings.elements) {
+          const imported = el.propertyName ? el.propertyName.text : el.name.text;
+          const local = el.name.text;
+          if (imported === 'ClientRequest') {
+            clientRequestTypes.add(local);
+          } else if (!clause.isTypeOnly && !el.isTypeOnly && (imported === 'request' || imported === 'get')) {
+            fileScope.set(local, 'http-fn');
+          }
+        }
+      }
+    } else if (isFs) {
+      const nsKind = clause.isTypeOnly ? 'fs-type-ns' : 'fs-ns';
+      if (clause.name) fileScope.set(clause.name.text, nsKind);
+      if (clause.namedBindings && ts.isNamespaceImport(clause.namedBindings)) {
+        fileScope.set(clause.namedBindings.name.text, nsKind);
+      } else if (clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+        for (const el of clause.namedBindings.elements) {
+          const imported = el.propertyName ? el.propertyName.text : el.name.text;
+          const local = el.name.text;
+          if (imported === 'WriteStream') {
+            writeStreamTypes.add(local);
+          } else if (!clause.isTypeOnly && !el.isTypeOnly && imported === 'createWriteStream') {
+            fileScope.set(local, 'fs-cws-fn');
+          }
         }
       }
     }
   }
 
-  const receivers = new Set();
-  if (fileScope.size === 0 && clientRequestTypes.size === 0) return receivers;
+  const clientReqReceivers = new Set();
+  const writeStreamReceivers = new Set();
+  if (fileScope.size === 0 && clientRequestTypes.size === 0 && writeStreamTypes.size === 0) {
+    return { clientReqReceivers, writeStreamReceivers };
+  }
 
   const scopes = [fileScope];
   const lookup = (name) => {
@@ -1051,11 +1071,11 @@ function collectClientRequestReceivers(source) {
     }
     return null;
   };
-  const isHttpNsExpr = (expr) => {
+  const isNsExpr = (expr, nsKind) => {
     const inner = unwrapParens(expr);
     if (!inner) return false;
-    if (ts.isIdentifier(inner)) return lookup(inner.text) === 'http-ns';
-    if (ts.isConditionalExpression(inner)) return isHttpNsExpr(inner.whenTrue) && isHttpNsExpr(inner.whenFalse);
+    if (ts.isIdentifier(inner)) return lookup(inner.text) === nsKind;
+    if (ts.isConditionalExpression(inner)) return isNsExpr(inner.whenTrue, nsKind) && isNsExpr(inner.whenFalse, nsKind);
     return false;
   };
   const isClientRequestCall = (call) => {
@@ -1063,28 +1083,53 @@ function collectClientRequestReceivers(source) {
     if (!callee) return false;
     if (ts.isIdentifier(callee)) return lookup(callee.text) === 'http-fn';
     if (ts.isPropertyAccessExpression(callee) && (callee.name.text === 'request' || callee.name.text === 'get')) {
-      return isHttpNsExpr(callee.expression);
+      return isNsExpr(callee.expression, 'http-ns');
     }
     return false;
   };
-  const isClientRequestTypeNode = (typeNode) => {
+  const isWriteStreamCall = (call) => {
+    const callee = unwrapParens(call.expression);
+    if (!callee) return false;
+    if (ts.isIdentifier(callee)) return lookup(callee.text) === 'fs-cws-fn';
+    if (ts.isPropertyAccessExpression(callee) && callee.name.text === 'createWriteStream') {
+      return isNsExpr(callee.expression, 'fs-ns');
+    }
+    return false;
+  };
+  const isNamedStreamTypeNode = (typeNode, typeSet, typeName, nsKind, typeNsKind, modules) => {
     if (!typeNode) return false;
     if (ts.isTypeReferenceNode(typeNode)) {
       const tn = typeNode.typeName;
-      if (ts.isIdentifier(tn)) return clientRequestTypes.has(tn.text);
-      if (ts.isQualifiedName(tn) && ts.isIdentifier(tn.left) && tn.right.text === 'ClientRequest') {
+      if (ts.isIdentifier(tn)) return typeSet.has(tn.text);
+      if (ts.isQualifiedName(tn) && ts.isIdentifier(tn.left) && tn.right.text === typeName) {
         const kind = lookup(tn.left.text);
-        return kind === 'http-ns' || kind === 'http-type-ns';
+        return kind === nsKind || kind === typeNsKind;
       }
     }
     if (ts.isImportTypeNode(typeNode) && ts.isLiteralTypeNode(typeNode.argument)
       && ts.isStringLiteralLike(typeNode.argument.literal)
-      && NODE_HTTP_MODULES.has(typeNode.argument.literal.text)
-      && typeNode.qualifier && ts.isIdentifier(typeNode.qualifier) && typeNode.qualifier.text === 'ClientRequest') {
+      && modules.has(typeNode.argument.literal.text)
+      && typeNode.qualifier && ts.isIdentifier(typeNode.qualifier) && typeNode.qualifier.text === typeName) {
       return true;
     }
     return false;
   };
+  const isClientRequestTypeNode = (typeNode) => isNamedStreamTypeNode(
+    typeNode,
+    clientRequestTypes,
+    'ClientRequest',
+    'http-ns',
+    'http-type-ns',
+    NODE_HTTP_MODULES,
+  );
+  const isWriteStreamTypeNode = (typeNode) => isNamedStreamTypeNode(
+    typeNode,
+    writeStreamTypes,
+    'WriteStream',
+    'fs-ns',
+    'fs-type-ns',
+    NODE_FS_MODULES,
+  );
   const isClientRequestExpr = (expr) => {
     const inner = unwrapParens(expr);
     if (!inner) return false;
@@ -1093,11 +1138,26 @@ function collectClientRequestReceivers(source) {
     if (ts.isConditionalExpression(inner)) return isClientRequestExpr(inner.whenTrue) && isClientRequestExpr(inner.whenFalse);
     return false;
   };
+  const isWriteStreamExpr = (expr) => {
+    const inner = unwrapParens(expr);
+    if (!inner) return false;
+    if (ts.isIdentifier(inner)) return lookup(inner.text) === 'write-stream';
+    if (ts.isCallExpression(inner)) return isWriteStreamCall(inner);
+    if (ts.isConditionalExpression(inner)) return isWriteStreamExpr(inner.whenTrue) && isWriteStreamExpr(inner.whenFalse);
+    return false;
+  };
 
   const walk = (node) => {
     if (ts.isTypeNode(node) || ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) return;
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
-      if (isClientRequestExpr(node.expression)) receivers.add(node.expression);
+      if (isClientRequestExpr(node.expression)) {
+        clientReqReceivers.add(node.expression);
+        clientReqReceivers.add(unwrapParens(node.expression));
+      }
+      if (isWriteStreamExpr(node.expression)) {
+        writeStreamReceivers.add(node.expression);
+        writeStreamReceivers.add(unwrapParens(node.expression));
+      }
     }
     const createsScope = ts.isBlock(node)
       || ts.isFunctionLike(node)
@@ -1113,9 +1173,12 @@ function collectClientRequestReceivers(source) {
       const isConst = Boolean(node.parent && ts.isVariableDeclarationList(node.parent)
         && (node.parent.flags & ts.NodeFlags.Const));
       if (ts.isIdentifier(node.name)) {
-        const kind = isConst && node.initializer && isClientRequestExpr(node.initializer)
-          ? 'client-req'
-          : 'other';
+        const stable = isConst || !reassignedNames.has(node.name.text);
+        let kind = 'other';
+        if (stable && node.initializer) {
+          if (isClientRequestExpr(node.initializer)) kind = 'client-req';
+          else if (isWriteStreamExpr(node.initializer)) kind = 'write-stream';
+        }
         scopes[scopes.length - 1].set(node.name.text, kind);
       } else {
         const names = [];
@@ -1131,10 +1194,13 @@ function collectClientRequestReceivers(source) {
         }
         for (const param of node.parameters) {
           if (ts.isIdentifier(param.name)) {
-            const isTypedClientReq = !param.initializer
-              && !reassignedNames.has(param.name.text)
-              && isClientRequestTypeNode(param.type);
-            scope.set(param.name.text, isTypedClientReq ? 'client-req' : 'other');
+            const stableParam = !param.initializer && !reassignedNames.has(param.name.text);
+            let kind = 'other';
+            if (stableParam) {
+              if (isClientRequestTypeNode(param.type)) kind = 'client-req';
+              else if (isWriteStreamTypeNode(param.type)) kind = 'write-stream';
+            }
+            scope.set(param.name.text, kind);
           } else {
             const names = [];
             collectPatternNames(param.name, names);
@@ -1154,7 +1220,7 @@ function collectClientRequestReceivers(source) {
     ts.forEachChild(node, walk);
   };
   walk(source);
-  return receivers;
+  return { clientReqReceivers, writeStreamReceivers };
 }
 
 function collectVdomFactoryUses(source) {
@@ -1259,6 +1325,452 @@ function collectVdomFactoryUses(source) {
   };
   walk(source);
   return { factoryCalls, indirectFactoryNodes };
+}
+
+function tagInfoHasScript(info) {
+  return Boolean(info?.kind === 'strings'
+    && info.values.some((v) => localXmlName(v, v.includes(':')).toLowerCase() === 'script'));
+}
+
+function tagInfoEmbeddedDocs(info) {
+  if (info?.kind !== 'strings') return [];
+  return [...new Set(
+    info.values
+      .map((v) => localXmlName(v, v.includes(':')).toLowerCase())
+      .filter((t) => t === 'iframe' || t === 'object' || t === 'embed'),
+  )];
+}
+
+function tagInfoIsHtml(info) {
+  return info?.kind === 'strings' || info?.kind === 'safe-html';
+}
+
+function mergeTagInfo(a, b) {
+  if (!a || !b || a.kind === 'dynamic' || b.kind === 'dynamic') return { kind: 'dynamic' };
+  if (a.kind === 'strings' || b.kind === 'strings') {
+    const values = [
+      ...(a.kind === 'strings' ? a.values : []),
+      ...(b.kind === 'strings' ? b.values : []),
+    ];
+    return { kind: 'strings', values: [...new Set(values)] };
+  }
+  if (a.kind === 'safe-html' || b.kind === 'safe-html') return { kind: 'safe-html' };
+  return { kind: 'component' };
+}
+
+function collectTagBindings(source, initialScope = null) {
+  const reassignedNames = collectReassignedNames(source);
+  const typeAliasLiterals = new Map();
+  const typePropLiterals = new Map();
+  const typePropExplicitString = new Map();
+
+  const isExplicitStringType = (typeNode) => {
+    if (!typeNode) return false;
+    if (typeNode.kind === ts.SyntaxKind.StringKeyword || ts.isTemplateLiteralTypeNode(typeNode)) return true;
+    if (ts.isParenthesizedTypeNode(typeNode)) return isExplicitStringType(typeNode.type);
+    if (ts.isUnionTypeNode(typeNode)) return typeNode.types.some(isExplicitStringType);
+    return false;
+  };
+
+  const isWideOrStringType = (typeNode) => {
+    if (!typeNode) return true;
+    if (typeNode.kind === ts.SyntaxKind.StringKeyword
+      || typeNode.kind === ts.SyntaxKind.AnyKeyword
+      || typeNode.kind === ts.SyntaxKind.UnknownKeyword
+      || ts.isTemplateLiteralTypeNode(typeNode)) {
+      return true;
+    }
+    if (ts.isParenthesizedTypeNode(typeNode)) return isWideOrStringType(typeNode.type);
+    if (ts.isUnionTypeNode(typeNode)) return typeNode.types.some(isWideOrStringType);
+    return false;
+  };
+
+  const stringLiteralsOfType = (typeNode, depth = 0) => {
+    if (!typeNode || depth > 4) return null;
+    if (ts.isParenthesizedTypeNode(typeNode)) return stringLiteralsOfType(typeNode.type, depth + 1);
+    if (ts.isLiteralTypeNode(typeNode) && ts.isStringLiteralLike(typeNode.literal)) {
+      return [typeNode.literal.text];
+    }
+    if (ts.isTypeReferenceNode(typeNode) && ts.isIdentifier(typeNode.typeName)) {
+      return typeAliasLiterals.get(typeNode.typeName.text) ?? null;
+    }
+    if (ts.isUnionTypeNode(typeNode)) {
+      const out = [];
+      for (const member of typeNode.types) {
+        if (member.kind === ts.SyntaxKind.UndefinedKeyword || member.kind === ts.SyntaxKind.NullKeyword) continue;
+        if (ts.isLiteralTypeNode(member) && member.literal.kind === ts.SyntaxKind.NullKeyword) continue;
+        const vals = stringLiteralsOfType(member, depth + 1);
+        if (!vals) return null;
+        out.push(...vals);
+      }
+      return out.length > 0 ? [...new Set(out)] : null;
+    }
+    return null;
+  };
+
+  const recordTypeMembers = (typeName, members) => {
+    const litMap = new Map();
+    const strSet = new Set();
+    for (const m of members) {
+      if (!ts.isPropertySignature(m) || !m.type) continue;
+      const key = staticPropKey(m.name);
+      if (key === null) continue;
+      const vals = stringLiteralsOfType(m.type);
+      if (vals) litMap.set(key, vals);
+      else if (isExplicitStringType(m.type)) strSet.add(key);
+    }
+    if (litMap.size > 0) typePropLiterals.set(typeName, litMap);
+    if (strSet.size > 0) typePropExplicitString.set(typeName, strSet);
+  };
+
+  for (const stmt of source.statements) {
+    if (ts.isTypeAliasDeclaration(stmt)) {
+      const vals = stringLiteralsOfType(stmt.type);
+      if (vals) typeAliasLiterals.set(stmt.name.text, vals);
+    }
+  }
+  for (const stmt of source.statements) {
+    if (ts.isInterfaceDeclaration(stmt)) {
+      recordTypeMembers(stmt.name.text, stmt.members);
+    } else if (ts.isTypeAliasDeclaration(stmt) && ts.isTypeLiteralNode(stmt.type)) {
+      recordTypeMembers(stmt.name.text, stmt.type.members);
+    }
+  }
+
+  const fileScope = new Map(initialScope ? initialScope.entries() : []);
+  for (const stmt of source.statements) {
+    if (ts.isImportDeclaration(stmt)) {
+      const clause = stmt.importClause;
+      if (!clause || clause.isTypeOnly) continue;
+      if (clause.name) fileScope.set(clause.name.text, { kind: 'component' });
+      if (clause.namedBindings && ts.isNamespaceImport(clause.namedBindings)) {
+        fileScope.set(clause.namedBindings.name.text, { kind: 'component' });
+      } else if (clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+        for (const el of clause.namedBindings.elements) {
+          if (!el.isTypeOnly) fileScope.set(el.name.text, { kind: 'component' });
+        }
+      }
+    } else if ((ts.isFunctionDeclaration(stmt) || ts.isClassDeclaration(stmt)) && stmt.name) {
+      fileScope.set(stmt.name.text, { kind: 'component' });
+    }
+  }
+
+  const scopes = [fileScope];
+  const lookup = (name) => {
+    for (let i = scopes.length - 1; i >= 0; i -= 1) {
+      if (scopes[i].has(name)) return scopes[i].get(name);
+    }
+    return null;
+  };
+
+  const classifyTagExpr = (expr, depth = 0) => {
+    if (!expr || depth > 8) return { kind: 'dynamic' };
+    const inner = unwrapExpr(expr);
+    if (!inner) return { kind: 'dynamic' };
+    const staticStr = staticStringExpr(inner);
+    if (staticStr !== null) return { kind: 'strings', values: [staticStr] };
+    if (ts.isFunctionExpression(inner) || ts.isArrowFunction(inner) || ts.isClassExpression(inner)) {
+      return { kind: 'component' };
+    }
+    if (ts.isTemplateExpression(inner)) {
+      const head = inner.head.text.toLowerCase();
+      const safeHead = head.length > 0
+        && !head.includes(':')
+        && !['script', 'iframe', 'object', 'embed'].some((t) => t.startsWith(head) || head.startsWith(t));
+      return safeHead ? { kind: 'safe-html' } : { kind: 'dynamic' };
+    }
+    if (ts.isConditionalExpression(inner)) {
+      return mergeTagInfo(classifyTagExpr(inner.whenTrue, depth + 1), classifyTagExpr(inner.whenFalse, depth + 1));
+    }
+    if (ts.isBinaryExpression(inner)) {
+      const op = inner.operatorToken.kind;
+      if (op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.QuestionQuestionToken) {
+        return mergeTagInfo(classifyTagExpr(inner.left, depth + 1), classifyTagExpr(inner.right, depth + 1));
+      }
+      if (op === ts.SyntaxKind.AmpersandAmpersandToken) {
+        return classifyTagExpr(inner.right, depth + 1);
+      }
+      return { kind: 'dynamic' };
+    }
+    if (ts.isIdentifier(inner)) {
+      const found = lookup(inner.text);
+      if (found) {
+        if (found.kind === 'string-map' || found.kind === 'component-map') return { kind: 'dynamic' };
+        return found;
+      }
+      return /^[A-Z]/u.test(inner.text) ? { kind: 'component' } : { kind: 'dynamic' };
+    }
+    if (ts.isObjectLiteralExpression(inner)) {
+      const props = new Map();
+      const allStrings = [];
+      let hasUnknown = false;
+      let allComponents = inner.properties.length > 0;
+      for (const prop of inner.properties) {
+        if (ts.isPropertyAssignment(prop)) {
+          const key = staticPropKey(prop.name);
+          const valInfo = classifyTagExpr(prop.initializer, depth + 1);
+          if (valInfo.kind !== 'component') allComponents = false;
+          if (key === null) {
+            hasUnknown = true;
+          } else {
+            props.set(key, valInfo);
+            if (valInfo.kind === 'strings') allStrings.push(...valInfo.values);
+            else if (valInfo.kind === 'dynamic') hasUnknown = true;
+          }
+        } else if (ts.isShorthandPropertyAssignment(prop)) {
+          const valInfo = classifyTagExpr(prop.name, depth + 1);
+          if (valInfo.kind !== 'component') allComponents = false;
+          props.set(prop.name.text, valInfo);
+          if (valInfo.kind === 'strings') allStrings.push(...valInfo.values);
+          else if (valInfo.kind === 'dynamic') hasUnknown = true;
+        } else {
+          allComponents = false;
+          hasUnknown = true;
+        }
+      }
+      if (allComponents) return { kind: 'component-map' };
+      return { kind: 'string-map', props, allStrings: [...new Set(allStrings)], hasUnknown };
+    }
+    if (ts.isPropertyAccessExpression(inner)) {
+      const baseInner = unwrapExpr(inner.expression);
+      const baseInfo = baseInner && ts.isIdentifier(baseInner)
+        ? lookup(baseInner.text)
+        : (baseInner && ts.isObjectLiteralExpression(baseInner) ? classifyTagExpr(baseInner, depth + 1) : null);
+      if (baseInfo?.kind === 'string-map') {
+        if (baseInfo.props.has(inner.name.text)) return baseInfo.props.get(inner.name.text);
+        return baseInfo.hasUnknown ? { kind: 'dynamic' } : { kind: 'component' };
+      }
+      if (baseInfo?.kind === 'component-map') return { kind: 'component' };
+      return { kind: 'component' };
+    }
+    if (ts.isElementAccessExpression(inner)) {
+      const baseInner = unwrapExpr(inner.expression);
+      const baseInfo = baseInner && ts.isIdentifier(baseInner)
+        ? lookup(baseInner.text)
+        : (baseInner && ts.isObjectLiteralExpression(baseInner) ? classifyTagExpr(baseInner, depth + 1) : null);
+      if (baseInfo?.kind === 'component-map') return { kind: 'component' };
+      if (baseInfo?.kind === 'string-map') {
+        const argLit = inner.argumentExpression ? staticStringExpr(inner.argumentExpression) : null;
+        if (argLit !== null && baseInfo.props.has(argLit)) return baseInfo.props.get(argLit);
+        if (!baseInfo.hasUnknown && baseInfo.allStrings.length > 0) {
+          return { kind: 'strings', values: baseInfo.allStrings };
+        }
+      }
+      return { kind: 'dynamic' };
+    }
+    return { kind: 'dynamic' };
+  };
+
+  const bindVarDecl = (decl, targetScope) => {
+    const isConst = Boolean(decl.parent && ts.isVariableDeclarationList(decl.parent)
+      && (decl.parent.flags & ts.NodeFlags.Const));
+    if (ts.isIdentifier(decl.name)) {
+      if (!isConst && reassignedNames.has(decl.name.text)) {
+        targetScope.set(decl.name.text, { kind: 'dynamic' });
+      } else if (decl.initializer) {
+        targetScope.set(decl.name.text, classifyTagExpr(decl.initializer));
+      } else {
+        targetScope.set(decl.name.text, { kind: 'dynamic' });
+      }
+      return;
+    }
+    const initInfo = decl.initializer ? classifyTagExpr(decl.initializer) : null;
+    if (ts.isObjectBindingPattern(decl.name)) {
+      for (const el of decl.name.elements) {
+        if (!ts.isBindingElement(el)) continue;
+        if (ts.isIdentifier(el.name)) {
+          const propName = el.propertyName ? staticPropKey(el.propertyName) : el.name.text;
+          let info = null;
+          if (!isConst && reassignedNames.has(el.name.text)) {
+            info = { kind: 'dynamic' };
+          } else if (initInfo?.kind === 'component-map') {
+            info = { kind: 'component' };
+          } else if (initInfo?.kind === 'string-map' && propName !== null && initInfo.props.has(propName)) {
+            info = initInfo.props.get(propName);
+          } else if (el.initializer) {
+            const defInfo = classifyTagExpr(el.initializer);
+            info = defInfo.kind === 'strings' && tagInfoHasScript(defInfo) ? defInfo : { kind: 'dynamic' };
+          } else {
+            info = /^[A-Z]/u.test(el.name.text) ? { kind: 'component' } : { kind: 'dynamic' };
+          }
+          targetScope.set(el.name.text, info);
+        } else {
+          const names = [];
+          collectPatternNames(el.name, names);
+          for (const n of names) targetScope.set(n, { kind: 'dynamic' });
+        }
+      }
+      return;
+    }
+    if (ts.isArrayBindingPattern(decl.name) && decl.initializer) {
+      const initInner = unwrapExpr(decl.initializer);
+      const isUseStateCall = Boolean(
+        initInner && ts.isCallExpression(initInner) && (
+          isIdentifierNamed(initInner.expression, new Set(['useState']))
+          || propAccessInfo(initInner.expression)?.name === 'useState'
+        ),
+      );
+      if (isUseStateCall && decl.name.elements.length > 0) {
+        const firstEl = decl.name.elements[0];
+        if (ts.isBindingElement(firstEl) && ts.isIdentifier(firstEl.name)) {
+          const typeArg = initInner.typeArguments?.[0] ?? null;
+          const arg0 = initInner.arguments[0] ? unwrapExpr(initInner.arguments[0]) : null;
+          const isNullishInit = !arg0
+            || arg0.kind === ts.SyntaxKind.NullKeyword
+            || arg0.kind === ts.SyntaxKind.UndefinedKeyword
+            || (ts.isIdentifier(arg0) && arg0.text === 'undefined');
+          const typeLits = stringLiteralsOfType(typeArg);
+          let stateInfo = { kind: 'dynamic' };
+          if (!isNullishInit) {
+            stateInfo = classifyTagExpr(arg0);
+            if (typeLits) {
+              stateInfo = mergeTagInfo(stateInfo, { kind: 'strings', values: typeLits });
+            } else if ((!typeArg || isWideOrStringType(typeArg))
+              && !tagInfoHasScript(stateInfo)
+              && tagInfoEmbeddedDocs(stateInfo).length === 0) {
+              stateInfo = { kind: 'dynamic' };
+            }
+          } else if (typeLits) {
+            stateInfo = { kind: 'strings', values: typeLits };
+          } else if (typeArg && !isWideOrStringType(typeArg) && /^[A-Z]/u.test(firstEl.name.text)) {
+            stateInfo = { kind: 'component' };
+          }
+          targetScope.set(firstEl.name.text, stateInfo);
+          for (const el of decl.name.elements.slice(1)) {
+            const restNames = [];
+            if (ts.isBindingElement(el)) collectPatternNames(el.name, restNames);
+            for (const n of restNames) targetScope.set(n, { kind: 'dynamic' });
+          }
+          return;
+        }
+      }
+    }
+    const names = [];
+    collectPatternNames(decl.name, names);
+    for (const n of names) targetScope.set(n, { kind: 'dynamic' });
+  };
+
+  // Pre-seed top-level bindings so forward-referenced module constants resolve in earlier functions.
+  for (const stmt of source.statements) {
+    if (ts.isVariableStatement(stmt)) {
+      for (const decl of stmt.declarationList.declarations) bindVarDecl(decl, fileScope);
+    }
+  }
+
+  const tagInfoByNode = new Map();
+  const walk = (node) => {
+    if (ts.isTypeNode(node) || ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) return;
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const isEmptySyntheticTag = ts.isIdentifier(node.tagName) && node.tagName.text === '';
+      if (!isEmptySyntheticTag && !isHtmlTagName(node.tagName)) {
+        tagInfoByNode.set(node.tagName, classifyTagExpr(node.tagName));
+      }
+    } else if (ts.isCallExpression(node) && node.arguments.length > 0) {
+      tagInfoByNode.set(node.arguments[0], classifyTagExpr(node.arguments[0]));
+    }
+
+    const createsScope = ts.isBlock(node)
+      || ts.isFunctionLike(node)
+      || ts.isCatchClause(node)
+      || ts.isForStatement(node)
+      || ts.isForInStatement(node)
+      || ts.isForOfStatement(node);
+
+    if (ts.isFunctionDeclaration(node) && node.name) {
+      scopes[scopes.length - 1].set(node.name.text, { kind: 'component' });
+    } else if (ts.isClassDeclaration(node) && node.name) {
+      scopes[scopes.length - 1].set(node.name.text, { kind: 'component' });
+    } else if (ts.isVariableDeclaration(node)) {
+      bindVarDecl(node, scopes[scopes.length - 1]);
+    }
+
+    if (createsScope) {
+      const scope = new Map();
+      if (ts.isFunctionLike(node)) {
+        if ((ts.isFunctionExpression(node) || ts.isMethodDeclaration(node)) && node.name && ts.isIdentifier(node.name)) {
+          scope.set(node.name.text, { kind: 'component' });
+        }
+        for (const param of node.parameters) {
+          if (ts.isIdentifier(param.name)) {
+            const vals = stringLiteralsOfType(param.type);
+            let info;
+            if (reassignedNames.has(param.name.text)) {
+              info = { kind: 'dynamic' };
+            } else if (vals) {
+              info = { kind: 'strings', values: vals };
+            } else if (isExplicitStringType(param.type)) {
+              info = { kind: 'dynamic' };
+            } else if (param.initializer) {
+              const defInfo = classifyTagExpr(param.initializer);
+              info = defInfo.kind === 'strings' && tagInfoHasScript(defInfo) ? defInfo : { kind: 'dynamic' };
+            } else {
+              info = /^[A-Z]/u.test(param.name.text) ? { kind: 'component' } : { kind: 'dynamic' };
+            }
+            scope.set(param.name.text, info);
+          } else if (ts.isObjectBindingPattern(param.name)) {
+            let litMap = null;
+            let strSet = null;
+            if (param.type) {
+              if (ts.isTypeReferenceNode(param.type) && ts.isIdentifier(param.type.typeName)) {
+                litMap = typePropLiterals.get(param.type.typeName.text) ?? null;
+                strSet = typePropExplicitString.get(param.type.typeName.text) ?? null;
+              } else if (ts.isTypeLiteralNode(param.type)) {
+                litMap = new Map();
+                strSet = new Set();
+                for (const m of param.type.members) {
+                  if (!ts.isPropertySignature(m) || !m.type) continue;
+                  const key = staticPropKey(m.name);
+                  if (key === null) continue;
+                  const vals = stringLiteralsOfType(m.type);
+                  if (vals) litMap.set(key, vals);
+                  else if (isExplicitStringType(m.type)) strSet.add(key);
+                }
+              }
+            }
+            for (const el of param.name.elements) {
+              if (!ts.isBindingElement(el)) continue;
+              if (ts.isIdentifier(el.name)) {
+                const propName = el.propertyName ? staticPropKey(el.propertyName) : el.name.text;
+                let info;
+                if (reassignedNames.has(el.name.text)) {
+                  info = { kind: 'dynamic' };
+                } else if (propName !== null && litMap?.has(propName)) {
+                  info = { kind: 'strings', values: litMap.get(propName) };
+                } else if (propName !== null && strSet?.has(propName)) {
+                  info = { kind: 'dynamic' };
+                } else if (el.initializer) {
+                  const defInfo = classifyTagExpr(el.initializer);
+                  info = defInfo.kind === 'strings' && tagInfoHasScript(defInfo) ? defInfo : { kind: 'dynamic' };
+                } else {
+                  info = /^[A-Z]/u.test(el.name.text) ? { kind: 'component' } : { kind: 'dynamic' };
+                }
+                scope.set(el.name.text, info);
+              } else {
+                const names = [];
+                collectPatternNames(el.name, names);
+                for (const n of names) scope.set(n, { kind: 'dynamic' });
+              }
+            }
+          } else {
+            const names = [];
+            collectPatternNames(param.name, names);
+            for (const n of names) scope.set(n, { kind: 'dynamic' });
+          }
+        }
+      } else if (ts.isCatchClause(node) && node.variableDeclaration) {
+        const names = [];
+        collectPatternNames(node.variableDeclaration.name, names);
+        for (const n of names) scope.set(n, { kind: 'dynamic' });
+      }
+      scopes.push(scope);
+      ts.forEachChild(node, walk);
+      scopes.pop();
+      return;
+    }
+    ts.forEachChild(node, walk);
+  };
+  walk(source);
+  return { tagInfoByNode, exportedScope: fileScope };
 }
 
 function isResponseCtor(expr) {
@@ -1420,9 +1932,10 @@ export async function scanModule({ path, text }, scanOpts = {}) {
   const externalScriptCandidates = [];
   let inlineScriptCount = 0;
 
-  const scanSource = (source, initialAllowViteAssetQuery, initialInUnbundledScript = false) => {
-    const clientReqReceivers = collectClientRequestReceivers(source);
+  const scanSource = (source, initialAllowViteAssetQuery, initialInUnbundledScript = false, initialTagScope = null) => {
+    const { clientReqReceivers, writeStreamReceivers } = collectSafeStreamReceivers(source);
     const { factoryCalls: vdomFactoryCalls, indirectFactoryNodes: vdomIndirectFactoryNodes } = collectVdomFactoryUses(source);
+    const { tagInfoByNode, exportedScope: tagExportedScope } = collectTagBindings(source, initialTagScope);
     const addOpaque = (kind, node, customExpr = null) => {
       const expr = customExpr ?? squash(node.getText(source));
       const key = `${source.fileName}:${kind}:${node.pos}:${node.end}:${expr}`;
@@ -1538,7 +2051,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
       const doc = parseHtml(htmlText);
       const walkHtml = (el) => {
         if (el.tagName) {
-          const tag = el.tagName.toLowerCase();
+          const tag = localXmlName(el.tagName.toLowerCase(), true);
           const attrs = el.attrs ?? [];
           if (tag === 'script') {
             const typeAttr = attrs.find((a) => !a.prefix && a.name.toLowerCase() === 'type');
@@ -1549,7 +2062,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             } else if (mime === '' || mime === 'module' || JS_SCRIPT_MIME_TYPES.has(mime)) {
               for (const attr of attrs) {
                 const aName = attr.name.toLowerCase();
-                if ((!attr.prefix && (aName === 'src' || aName === 'href'))
+                if ((!attr.prefix && (aName === 'src' || aName === 'href' || aName === 'xlink:href'))
                   || (attr.prefix === 'xlink' && aName === 'href')) {
                   if (attr.value.trim()) {
                     const attrLabel = attr.prefix ? `${attr.prefix}:${attr.name}` : attr.name;
@@ -1613,7 +2126,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                 ts.ScriptKind.JS,
               );
               scanSource(handlerSource, false, true);
-            } else if (((!attr.prefix && (aName === 'href' || aName === 'action' || aName === 'formaction'))
+            } else if (((!attr.prefix && (aName === 'href' || aName === 'xlink:href' || aName === 'action' || aName === 'formaction'))
               || (attr.prefix === 'xlink' && aName === 'href')) && JS_URL_SCHEME.test(attr.value)) {
               const jsBody = attr.value.replace(JS_URL_SCHEME, '');
               if (jsBody.trim()) {
@@ -1663,7 +2176,13 @@ export async function scanModule({ path, text }, scanOpts = {}) {
         return false;
       }
       if (ts.isObjectLiteralExpression(inner)) {
-        const lowerTag = isHtml ? (jsxLocalTagName(jsxNode.tagName)?.toLowerCase() ?? '') : '';
+        const tagInfo = tagInfoByNode.get(jsxNode.tagName) ?? null;
+        const lowerTags = isHtml
+          ? (isHtmlTagName(jsxNode.tagName)
+            ? [jsxLocalTagName(jsxNode.tagName)?.toLowerCase() ?? '']
+            : tagInfoEmbeddedDocs(tagInfo))
+          : [];
+        const matchesEmbeddedDoc = (attrLower) => lowerTags.some((t) => isEmbeddedDocAttrForTag(t, attrLower));
         let ok = true;
         for (const prop of inner.properties) {
           if (ts.isSpreadAssignment(prop)) {
@@ -1675,7 +2194,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
               ok = false;
             } else if (isHtml && isAstroOrMdx && /^on[a-z]+$/u.test(lower)) {
               addOpaque('dynamic-inline-script', jsxNode, `<${jsxNode.tagName.getText(source)} ${squash(spreadAttr.getText(source))}>`);
-            } else if (isHtml && (isJsUrlAttrName(lower) || isEmbeddedDocAttrForTag(lowerTag, lower))) {
+            } else if (isHtml && (isJsUrlAttrName(lower) || matchesEmbeddedDoc(lower))) {
               ok = false;
             }
           } else if (ts.isPropertyAssignment(prop)) {
@@ -1703,10 +2222,11 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                 } else if (isAstroOrMdx) {
                   addOpaque('dynamic-inline-script', jsxNode, `<${jsxNode.tagName.getText(source)} ${squash(spreadAttr.getText(source))}>`);
                 }
-              } else if (isHtml && isEmbeddedDocAttrForTag(lowerTag, lower)) {
+              } else if (isHtml && matchesEmbeddedDoc(lower)) {
+                const matchedTag = lowerTags.find((t) => isEmbeddedDocAttrForTag(t, lower)) ?? 'iframe';
                 const val = staticStringExpr(prop.initializer);
                 if (val !== null) {
-                  inspectEmbeddedDocUrl(val, jsxNode, `spread-${lowerTag}`, 0, `<${jsxNode.tagName.getText(source)} ${squash(spreadAttr.getText(source))}>`);
+                  inspectEmbeddedDocUrl(val, jsxNode, `spread-${matchedTag}`, 0, `<${jsxNode.tagName.getText(source)} ${squash(spreadAttr.getText(source))}>`);
                 } else {
                   ok = false;
                 }
@@ -1755,6 +2275,9 @@ export async function scanModule({ path, text }, scanOpts = {}) {
       const propsArg = callNode.arguments[1] ?? null;
       const childArgs = callNode.arguments.slice(2);
       const tagLit = tagArg ? staticStringExpr(tagArg) : null;
+      const tagInfo = tagLit !== null
+        ? { kind: 'strings', values: [tagLit] }
+        : (tagArg ? (tagInfoByNode.get(tagArg) ?? null) : null);
       const unwrappedProps = propsArg ? unwrapExpr(propsArg) : null;
       const hasNonNullProps = Boolean(
         unwrappedProps
@@ -1763,9 +2286,8 @@ export async function scanModule({ path, text }, scanOpts = {}) {
         && !(ts.isIdentifier(unwrappedProps) && unwrappedProps.text === 'undefined'),
       );
 
-      if (tagLit !== null) {
-        const lowerTag = localXmlName(tagLit, tagLit.includes(':')).toLowerCase();
-        if (lowerTag === 'script') {
+      if (tagInfoHasScript(tagInfo)) {
+        {
           let scriptType = null;
           let typeCount = 0;
           let hasDynamicType = false;
@@ -1887,33 +2409,41 @@ export async function scanModule({ path, text }, scanOpts = {}) {
           }
           return;
         }
-        if (lowerTag === 'iframe' || lowerTag === 'object' || lowerTag === 'embed') {
-          if (hasNonNullProps) {
-            if (!ts.isObjectLiteralExpression(unwrappedProps)) {
-              addOpaque('raw-html', callNode);
-            } else {
-              for (const prop of unwrappedProps.properties) {
-                if (ts.isSpreadAssignment(prop)) {
+      }
+      const embeddedDocs = tagInfoEmbeddedDocs(tagInfo);
+      if (embeddedDocs.length > 0) {
+        if (hasNonNullProps) {
+          if (!ts.isObjectLiteralExpression(unwrappedProps)) {
+            addOpaque('raw-html', callNode);
+          } else {
+            for (const prop of unwrappedProps.properties) {
+              if (ts.isSpreadAssignment(prop)) {
+                addOpaque('raw-html', callNode);
+              } else if (ts.isShorthandPropertyAssignment(prop)) {
+                const lower = prop.name.text.toLowerCase();
+                if (embeddedDocs.some((t) => isEmbeddedDocAttrForTag(t, lower))) addOpaque('raw-html', callNode);
+              } else if (ts.isPropertyAssignment(prop)) {
+                const key = staticPropKey(prop.name);
+                if (key === null) {
                   addOpaque('raw-html', callNode);
-                } else if (ts.isShorthandPropertyAssignment(prop)) {
-                  if (isEmbeddedDocAttrForTag(lowerTag, prop.name.text.toLowerCase())) addOpaque('raw-html', callNode);
-                } else if (ts.isPropertyAssignment(prop)) {
-                  const key = staticPropKey(prop.name);
-                  if (key === null) {
-                    addOpaque('raw-html', callNode);
-                  } else if (isEmbeddedDocAttrForTag(lowerTag, key.toLowerCase())) {
+                } else {
+                  const lower = key.toLowerCase();
+                  const matchedTag = embeddedDocs.find((t) => isEmbeddedDocAttrForTag(t, lower));
+                  if (matchedTag) {
                     const val = staticStringExpr(prop.initializer);
-                    if (val !== null) inspectEmbeddedDocUrl(val, callNode, `vdom-${lowerTag}`);
+                    if (val !== null) inspectEmbeddedDocUrl(val, callNode, `vdom-${matchedTag}`);
                     else addOpaque('raw-html', callNode);
                   }
-                } else {
-                  addOpaque('raw-html', callNode);
                 }
+              } else {
+                addOpaque('raw-html', callNode);
               }
             }
           }
-          return;
         }
+        return;
+      }
+      if (tagInfoIsHtml(tagInfo)) {
         if (hasNonNullProps && ts.isObjectLiteralExpression(unwrappedProps)) {
           for (const prop of unwrappedProps.properties) {
             if (ts.isSpreadAssignment(prop)) {
@@ -1966,7 +2496,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
         return;
       }
 
-      if (tagArg && !isUppercaseComponentExpr(tagArg) && !isSafeNonScriptTag(tagArg)) {
+      if (tagArg && tagInfo?.kind !== 'component' && !isSafeNonScriptTag(tagArg)) {
         addOpaque('dom-script-load', callNode);
       }
     };
@@ -2209,7 +2739,8 @@ export async function scanModule({ path, text }, scanOpts = {}) {
               }
             }
           }
-          if (prop && prop.name === 'end' && node.arguments.length > 0 && !clientReqReceivers.has(prop.receiver)) {
+          if (prop && prop.name === 'end' && node.arguments.length > 0
+            && !clientReqReceivers.has(prop.receiver) && !writeStreamReceivers.has(prop.receiver)) {
             const bodyArg = node.arguments[0];
             if (!isEmptyResponseBody(bodyArg) && !isJsonStringifyCall(bodyArg)) {
               const staticBody = staticStringExpr(bodyArg);
@@ -2349,7 +2880,8 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             addOpaque('service-worker-load', node);
           }
         } else if (isRawHtmlPropKey(name) || DOM_HTML_WRITE_METHODS.has(name)
-          || (name === 'write' && !isSafeNonHtmlWriteReceiver(node.expression) && !clientReqReceivers.has(node.expression))) {
+          || (name === 'write' && !isSafeNonHtmlWriteReceiver(node.expression)
+            && !clientReqReceivers.has(node.expression) && !writeStreamReceivers.has(node.expression))) {
           addOpaque('raw-html', node);
         }
       }
@@ -2372,7 +2904,8 @@ export async function scanModule({ path, text }, scanOpts = {}) {
           const directHttpHeader = HTTP_HEADER_METHODS.has(lit) && isDirectRequirePropCall(node);
           const directResponse = lit === 'Response' && isIdentifierNamed(node.expression, SPECIAL_RECEIVERS) && isSafeDirectResponseUse(node);
           const directSafeSw = lit === 'serviceWorker' && isDirectSafeServiceWorkerAccess(node);
-          const safeWrite = lit === 'write' && isSafeNonHtmlWriteReceiver(node.expression);
+          const safeWrite = lit === 'write' && (isSafeNonHtmlWriteReceiver(node.expression)
+            || clientReqReceivers.has(node.expression) || writeStreamReceivers.has(node.expression));
           if (!directReq && !directWorker && !directDomCreate && !directDomAttr && !directHttpHeader && !directResponse && !directSafeSw && !safeWrite) {
             addOpaque(sensitivePropKind(lit), node);
           }
@@ -2454,7 +2987,13 @@ export async function scanModule({ path, text }, scanOpts = {}) {
 
       if (/\.(?:astro|mdx|[jt]sx)$/u.test(path) && source === rootSource) {
         if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
-          if (isHtmlScriptTagName(node.tagName)) {
+          const tagInfo = tagInfoByNode.get(node.tagName) ?? null;
+          const literalScriptTag = isHtmlScriptTagName(node.tagName);
+          const resolvedScriptTag = literalScriptTag || tagInfoHasScript(tagInfo);
+          if (!literalScriptTag && !isHtmlTagName(node.tagName) && tagInfo?.kind === 'dynamic') {
+            addOpaque('dom-script-load', node);
+          }
+          if (resolvedScriptTag) {
             const info = astroScriptTagInfo(node, source);
             if (info.hasDynamicSrc) addOpaque('dynamic-script-src', node);
             if (info.isImportMap && ts.isJsxSelfClosingElement(node)) addOpaque('importmap-script', node);
@@ -2467,7 +3006,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                 externalScriptCandidates.push({ node, literalSrc: src, isHref, attrCount: info.attrCount });
               }
             }
-            if (!path.endsWith('.astro') && info.childrenProps.length > 0) {
+            if ((!path.endsWith('.astro') || !literalScriptTag) && info.childrenProps.length > 0) {
               if (info.isImportMap) {
                 addOpaque('importmap-script', node);
               } else if (info.isExecutable || info.hasDynamicType) {
@@ -2489,7 +3028,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
               }
             }
           } else {
-            const isHtml = isHtmlTagName(node.tagName);
+            const isHtml = isHtmlTagName(node.tagName) || tagInfoIsHtml(tagInfo);
             const isAstroOrMdx = path.endsWith('.astro') || path.endsWith('.mdx');
             const isAstroFragment = ts.isIdentifier(node.tagName) && node.tagName.text === 'Fragment';
             for (const attr of node.attributes.properties) {
@@ -2511,12 +3050,15 @@ export async function scanModule({ path, text }, scanOpts = {}) {
               }
             }
           }
-          if (isHtmlTagName(node.tagName)) {
-            const lowerTagName = jsxLocalTagName(node.tagName)?.toLowerCase() ?? '';
+          if (isHtmlTagName(node.tagName) || tagInfoIsHtml(tagInfo)) {
+            const lowerTags = isHtmlTagName(node.tagName)
+              ? [jsxLocalTagName(node.tagName)?.toLowerCase() ?? '']
+              : tagInfoEmbeddedDocs(tagInfo);
             for (const attr of node.attributes.properties) {
               if (!ts.isJsxAttribute(attr) || !attr.initializer) continue;
               const attrName = attr.name.getText(source);
               const lowerAttrName = attrName.toLowerCase();
+              const matchedEmbeddedTag = lowerTags.find((t) => isEmbeddedDocAttrForTag(t, lowerAttrName));
               if ((path.endsWith('.astro') || path.endsWith('.mdx')) && /^on[a-z]+$/u.test(lowerAttrName)) {
                 let handlerCode = null;
                 if (ts.isStringLiteral(attr.initializer)) {
@@ -2539,7 +3081,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                   );
                   scanSource(handlerSource, false, true);
                 }
-              } else if (isEmbeddedDocAttrForTag(lowerTagName, lowerAttrName)) {
+              } else if (matchedEmbeddedTag) {
                 let urlText = null;
                 if (ts.isStringLiteral(attr.initializer)) {
                   urlText = decodeHTML(attr.initializer.text);
@@ -2551,7 +3093,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
                   addOpaque('raw-html', node, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
                 }
                 if (urlText !== null) {
-                  inspectEmbeddedDocUrl(urlText, node, lowerTagName, 0, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
+                  inspectEmbeddedDocUrl(urlText, node, matchedEmbeddedTag, 0, `<${node.tagName.getText(source)} ${squash(attr.getText(source))}>`);
                 }
               } else if (isJsUrlAttrName(lowerAttrName)) {
                 let urlText = null;
@@ -2584,45 +3126,48 @@ export async function scanModule({ path, text }, scanOpts = {}) {
           }
         }
         if (ts.isJsxElement(node)) {
+          const openTagInfo = tagInfoByNode.get(node.openingElement.tagName) ?? null;
+          const literalScriptTag = isHtmlScriptTagName(node.openingElement.tagName);
+          const resolvedScriptTag = literalScriptTag || tagInfoHasScript(openTagInfo);
           const hasIsRaw = node.openingElement.attributes.properties.some(
             (attr) => ts.isJsxAttribute(attr) && attr.name.getText(source) === 'is:raw',
           );
-          if (hasIsRaw && !isHtmlScriptTagName(node.openingElement.tagName)) {
+          if (hasIsRaw && !resolvedScriptTag) {
             addOpaque('raw-html', node);
           }
-        }
-        if (ts.isJsxElement(node) && isHtmlScriptTagName(node.openingElement.tagName)) {
-          const info = astroScriptTagInfo(node.openingElement, source);
-          if (info.isImportMap) addOpaque('importmap-script', node);
-          if (path.endsWith('.astro')) {
-            visit(node.openingElement, allowVite, inUnbundledScript);
-            return;
-          }
-          if (info.isExecutable || info.hasDynamicType) {
-            const staticChunks = [];
-            for (const child of node.children) {
-              if (ts.isJsxExpression(child) && child.expression) {
-                const s = staticStringExpr(child.expression);
-                if (s !== null) {
-                  staticChunks.push(s);
-                } else {
-                  addOpaque('dynamic-inline-script', node);
-                }
-              } else if (ts.isJsxText(child)) {
-                staticChunks.push(child.text);
-              }
+          if (resolvedScriptTag) {
+            const info = astroScriptTagInfo(node.openingElement, source);
+            if (info.isImportMap) addOpaque('importmap-script', node);
+            if (path.endsWith('.astro') && literalScriptTag) {
+              visit(node.openingElement, allowVite, inUnbundledScript);
+              return;
             }
-            const bodyText = staticChunks.join('');
-            if (bodyText.trim()) {
-              inlineScriptCount += 1;
-              const scriptSource = ts.createSourceFile(
-                `${path}#script-${inlineScriptCount}.js`,
-                bodyText,
-                ts.ScriptTarget.Latest,
-                true,
-                ts.ScriptKind.JS,
-              );
-              scanSource(scriptSource, false, true);
+            if (info.isExecutable || info.hasDynamicType) {
+              const staticChunks = [];
+              for (const child of node.children) {
+                if (ts.isJsxExpression(child) && child.expression) {
+                  const s = staticStringExpr(child.expression);
+                  if (s !== null) {
+                    staticChunks.push(s);
+                  } else {
+                    addOpaque('dynamic-inline-script', node);
+                  }
+                } else if (ts.isJsxText(child)) {
+                  staticChunks.push(child.text);
+                }
+              }
+              const bodyText = staticChunks.join('');
+              if (bodyText.trim()) {
+                inlineScriptCount += 1;
+                const scriptSource = ts.createSourceFile(
+                  `${path}#script-${inlineScriptCount}.js`,
+                  bodyText,
+                  ts.ScriptTarget.Latest,
+                  true,
+                  ts.ScriptKind.JS,
+                );
+                scanSource(scriptSource, false, true);
+              }
             }
           }
         }
@@ -2633,17 +3178,19 @@ export async function scanModule({ path, text }, scanOpts = {}) {
 
     if (/\.d\.[cm]?ts$/iu.test(path) && source === rootSource) {
       visitTypeForImports(source);
-      return;
+      return tagExportedScope;
     }
 
     visit(source, initialAllowViteAssetQuery, initialInUnbundledScript);
+    return tagExportedScope;
   };
 
+  let astroFrontmatterTagScope = null;
   if (astro?.frontmatter.trim()) {
     const fmSource = ts.createSourceFile(`${path}#frontmatter.ts`, astro.frontmatter, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-    scanSource(fmSource, isViteEsmPath(path), false);
+    astroFrontmatterTagScope = scanSource(fmSource, isViteEsmPath(path), false);
   }
-  scanSource(rootSource, isViteEsmPath(path));
+  scanSource(rootSource, isViteEsmPath(path), false, astroFrontmatterTagScope);
 
   const bundledExternalSrcs = new Set();
   if (astro) {
