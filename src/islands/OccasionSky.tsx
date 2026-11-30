@@ -1,11 +1,15 @@
 /**
  * "The sky on…": a keepsake card for a wedding, a birthday, a new home or
  * another day, from a date, an optional time and an optional place. Computed
- * on the device behind the lazy engine import; the card's link carries its
- * inputs after the #, so it never reaches the server. A signed-in person
- * can save the card to their profile (PUBLIC_ACCOUNT_SAVES_ENABLED): that
- * keeps the day, time, zone and rounded coordinates only, never names or a
- * place, and only the page address for a birthday, a baby or a coming of age
+ * on the device behind the lazy engine import. The card's link keeps the day,
+ * and the time, zone and coordinates to two decimals, after the #, so it never
+ * reaches the server; never the names or the place's name, and a birthday has
+ * no link (src/lib/occasions/links.ts). An older link's names, place name and
+ * birthday date leave the address bar as the page opens. A birthday on a day
+ * that has come, less than 13 years ago, is refused before anything is worked
+ * out. A signed-in person can save the card to their profile
+ * (PUBLIC_ACCOUNT_SAVES_ENABLED): that keeps the same link, and only the page
+ * address for a birthday, a baby or a coming of age
  * (src/lib/occasions/saved-path.ts). The picker no longer offers a new baby or
  * a coming of age (src/lib/occasions/picker.ts): a link that names one opens
  * the picker with one plain line and makes no card.
@@ -14,8 +18,10 @@ import { signIcon } from '../lib/sign-icon';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { City } from '../lib/geo/search';
 import { OCCASION_LABELS, type OccasionKind } from '../lib/occasions/kinds';
-import { HIDDEN_OCCASION_NOTICE, PICKER_OCCASION_KINDS, isHiddenOccasion } from '../lib/occasions/picker';
+import { HIDDEN_OCCASION_NOTICE, PICKER_OCCASION_KINDS } from '../lib/occasions/picker';
 import type { OccasionCard } from '../lib/occasions/card';
+import { occasionCardHref, occasionCardRefusal, readOccasionLink } from '../lib/occasions/links';
+import { birthDateRefusalLang, birthDateRefusalText } from '../lib/birth-date-policy';
 import PlaceSearch from './PlaceSearch';
 import { BRAND_ICON_PATHS } from '../lib/brand-icons.mjs';
 import type { SavedPageDraft } from '../lib/profile/saved-pages-config';
@@ -49,32 +55,13 @@ function placeLabel(city: City): string {
   return [city.name, city.country].filter(Boolean).join(', ');
 }
 
-function readLink(): { occasion: OccasionKind; names: string; date: string; time: string; city: City | null } | null {
-  const params = new URLSearchParams(window.location.hash.slice(1));
-  const date = params.get('d');
-  if (!date) return null;
-  const occasion = (PICKER_OCCASION_KINDS as readonly string[]).includes(params.get('o') ?? '') ? params.get('o') as OccasionKind : 'wedding';
-  const lat = Number(params.get('lat'));
-  const lon = Number(params.get('lon'));
-  const tz = params.get('tz');
-  const city = tz && params.get('lat') !== null && params.get('lon') !== null && Number.isFinite(lat) && Number.isFinite(lon)
-    ? { name: params.get('place') ?? '', admin1: '', country: '', lat, lon, tz, pop: 0 }
-    : null;
-  return { occasion, names: (params.get('n') ?? '').slice(0, NAMES_MAX), date, time: params.get('t') ?? '', city };
-}
-
-function cardLink(occasion: OccasionKind, names: string, date: string, time: string, city: City | null): string {
-  const params = new URLSearchParams({ o: occasion, d: date });
-  if (names.trim()) params.set('n', names.trim());
-  if (time) params.set('t', time);
-  if (city) {
-    params.set('tz', city.tz);
-    params.set('lat', city.lat.toFixed(4));
-    params.set('lon', city.lon.toFixed(4));
-    params.set('place', placeLabel(city));
-  }
-  // After the #, so the names, date and place never reach the server.
-  return `${window.location.origin}${window.location.pathname}#${params.toString()}`;
+/** What a card is made from: the form's fields. The names stay on the card on screen and in print, never in a link. */
+interface CardFields {
+  occasion: OccasionKind;
+  names: string;
+  date: string;
+  time: string;
+  city: City | null;
 }
 
 export default function OccasionSky() {
@@ -89,10 +76,23 @@ export default function OccasionSky() {
   const [notice, setNotice] = useState('');
   const [copied, setCopied] = useState(false);
   // What the card on screen was made from, so a copied link always opens that card.
-  const [shown, setShown] = useState<{ occasion: OccasionKind; names: string; date: string; time: string; city: City | null } | null>(null);
+  const [shown, setShown] = useState<CardFields | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const runIdRef = useRef(0);
+  const fromLinkRef = useRef(false);
 
-  async function compute(next: { occasion: OccasionKind; names: string; date: string; time: string; city: City | null }) {
+  async function compute(next: CardFields) {
+    const runId = ++runIdRef.current;
+    // A birthday on a day that has come can be a child's birth date: refused before anything is worked out, and the
+    // typed values stay in the form.
+    const refusal = occasionCardRefusal(next);
+    if (refusal) {
+      setBusy(false);
+      setCard(null);
+      setShown(null);
+      setError(birthDateRefusalText(refusal));
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -104,39 +104,154 @@ export default function OccasionSky() {
         timeZone: next.city?.tz ?? null,
         place: next.city ? { name: placeLabel(next.city), lat: next.city.lat, lon: next.city.lon } : null,
       }, SITE_CLOCK);
+      if (runId !== runIdRef.current) return;
       setCard(result);
       setShown(next);
       requestAnimationFrame(() => cardRef.current?.focus());
     } catch (cause) {
+      if (runId !== runIdRef.current) return;
       setCard(null);
       setShown(null);
       setError(cause instanceof RangeError ? cause.message : 'The sky could not be worked out for that date. Please try again.');
     } finally {
-      setBusy(false);
+      if (runId === runIdRef.current) setBusy(false);
     }
   }
 
   useEffect(() => {
-    // A link to an occasion the picker no longer offers makes no card. Its day can be a child's birth date, so the
-    // address bar drops it too.
-    if (isHiddenOccasion(new URLSearchParams(window.location.hash.slice(1)).get('o'))) {
-      setNotice(HIDDEN_OCCASION_NOTICE);
-      history.replaceState(history.state, '', `${window.location.pathname}${window.location.search}`);
-      return;
+    // The address bar keeps only what the card's own link keeps: never the names or the place's name, and nothing
+    // after the # for a birthday or for an occasion the picker no longer offers (whose link makes no card).
+    // Runs on mount and on same-page history navigation so legacy links cannot linger in the address bar.
+    const LINK_STATE_KEY = 'zodiacsLinkedCard';
+    const isLinkedEntry = () => Boolean(
+      history.state && typeof history.state === 'object' && (history.state as Record<string, unknown>)[LINK_STATE_KEY],
+    );
+    const markLinkedEntry = () => {
+      if (isLinkedEntry()) return;
+      const base = history.state && typeof history.state === 'object' ? history.state as Record<string, unknown> : {};
+      history.replaceState({ ...base, [LINK_STATE_KEY]: true }, '', window.location.href);
+    };
+    function clearLinkState() {
+      fromLinkRef.current = false;
+      runIdRef.current += 1;
+      setBusy(false);
+      setCard(null);
+      setShown(null);
+      setNotice('');
+      setError('');
+      setNames('');
+      setDate('');
+      setTime('');
+      setCity(null);
     }
-    const linked = readLink();
-    if (!linked) return;
-    setOccasion(linked.occasion);
-    setNames(linked.names);
-    setDate(linked.date);
-    setTime(linked.time);
-    setCity(linked.city);
-    void compute(linked);
+    function applyLink(fromPopstate = false) {
+      const linked = readOccasionLink(window.location);
+      if (linked.replaceWith !== null) history.replaceState(history.state, '', linked.replaceWith);
+      if (linked.hidden) {
+        clearLinkState();
+        setNotice(HIDDEN_OCCASION_NOTICE);
+        return;
+      }
+      if (linked.refusal) {
+        clearLinkState();
+        setOccasion('birthday');
+        setError(birthDateRefusalText(linked.refusal));
+        return;
+      }
+      if (linked.birthdayIncomplete) {
+        clearLinkState();
+        setOccasion('birthday');
+        setError('That birthday link could not be opened. Enter the date on this page to make the card.');
+        return;
+      }
+      if (linked.unsupportedZone || linked.needsPlace || linked.invalidTime) {
+        clearLinkState();
+        if (linked.partial) {
+          setOccasion(linked.partial.occasion);
+          setDate(linked.partial.date);
+          setTime(linked.partial.time);
+          setCity(linked.partial.city);
+        }
+        setError(
+          linked.invalidTime
+            ? 'The time must be HH:MM.'
+            : linked.unsupportedZone
+              ? 'That link uses a time zone this page cannot open. Enter the place again to make the card.'
+              : 'Add the place too: a time only makes sense with its time zone.',
+        );
+        return;
+      }
+      if (linked.invalid) {
+        clearLinkState();
+        setError('That link did not carry a valid occasion and date.');
+        return;
+      }
+      if (!linked.card) {
+        // Clear link-derived state only when Back/Forward leaves a linked entry for the bare page,
+        // not on hashchange after popstate scrubbed a birthday link or on ordinary anchors like #main.
+        if (fromPopstate && fromLinkRef.current && window.location.hash === '' && !isLinkedEntry()) clearLinkState();
+        return;
+      }
+      // Refuse under-13 birthday links before filling the form so birth details cannot be reused under another occasion.
+      const refusal = occasionCardRefusal(linked.card);
+      if (refusal) {
+        clearLinkState();
+        setOccasion('birthday');
+        setError(birthDateRefusalText(refusal));
+        return;
+      }
+      markLinkedEntry();
+      fromLinkRef.current = true;
+      setCard(null);
+      setShown(null);
+      setNotice('');
+      setNames('');
+      setOccasion(linked.card.occasion);
+      setDate(linked.card.date);
+      setTime(linked.card.time);
+      setCity(linked.card.city);
+      void compute({ ...linked.card, names: '' });
+    }
+    const onHashChange = () => applyLink(false);
+    const onPopState = () => applyLink(true);
+    applyLink(false);
+    window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('popstate', onPopState);
+    };
   }, []);
+
+  function selectOccasion(nextOccasion: OccasionKind) {
+    if (occasion === 'birthday' && nextOccasion !== 'birthday') {
+      runIdRef.current += 1;
+      setBusy(false);
+      setDate('');
+      setTime('');
+      setCity(null);
+      setNames('');
+      setCard(null);
+      setShown(null);
+      setError('');
+    }
+    setOccasion(nextOccasion);
+  }
 
   function submit(event: Event) {
     event.preventDefault();
+    fromLinkRef.current = false;
     setNotice('');
+    // Check under-13 refusal before prompting for a place so a birthday form never asks for a child's birthplace.
+    const refusal = occasionCardRefusal({ occasion, date, city });
+    if (refusal) {
+      runIdRef.current += 1;
+      setBusy(false);
+      setCard(null);
+      setShown(null);
+      setError(birthDateRefusalText(refusal));
+      return;
+    }
     if (time && !city) {
       setError('Add the place too: a time only makes sense with its time zone.');
       return;
@@ -144,10 +259,13 @@ export default function OccasionSky() {
     void compute({ occasion, names, date, time, city });
   }
 
+  // The card's own link, or null for a birthday: its day can be a birth date.
+  const cardHref = shown ? occasionCardHref(shown) : null;
+
   async function copyLink() {
-    if (!shown) return;
+    if (!cardHref) return;
     try {
-      await navigator.clipboard.writeText(cardLink(shown.occasion, shown.names, shown.date, shown.time, shown.city));
+      await navigator.clipboard.writeText(`${window.location.origin}${cardHref}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -178,7 +296,7 @@ export default function OccasionSky() {
           <div class="calc__fields">
             <div class="field">
               <label class="field__label" for="oc-kind">Occasion</label>
-              <select id="oc-kind" class="field__input" value={occasion} onChange={(event) => setOccasion((event.target as HTMLSelectElement).value as OccasionKind)}>
+              <select id="oc-kind" class="field__input" value={occasion} onChange={(event) => selectOccasion((event.target as HTMLSelectElement).value as OccasionKind)}>
                 {PICKER_OCCASION_KINDS.map((kind) => <option value={kind} key={kind}>{OCCASION_LABELS[kind]}</option>)}
               </select>
             </div>
@@ -207,7 +325,7 @@ export default function OccasionSky() {
             {busy ? 'Working out the sky…' : 'Make the card'}
           </button>
           <p class="calc__privacy">Worked out on your device. Nothing you enter is stored.</p>
-          {error && <p class="calc__error" role="alert">{error}</p>}
+          {error && <p class="calc__error" role="alert" lang={birthDateRefusalLang(error)}>{error}</p>}
         </div>
       </form>
 
@@ -246,8 +364,9 @@ export default function OccasionSky() {
           </div>
           <div class="calc__actions occasion__actions">
             <button type="button" class="btn" onClick={() => window.print()}>Print the card</button>
-            <button type="button" class="btn" onClick={copyLink}>{copied ? 'Link copied' : 'Copy the card’s link'}</button>
+            {cardHref && <button type="button" class="btn" onClick={copyLink}>{copied ? 'Link copied' : 'Copy the card’s link'}</button>}
           </div>
+          {!cardHref && <p class="field__help">A birthday card has no link to copy, because its day can be a birth date.</p>}
           {card.moonSignChange && (
             <p class="field__help">The Moon changes sign that day. Add the time to pin it down.</p>
           )}
