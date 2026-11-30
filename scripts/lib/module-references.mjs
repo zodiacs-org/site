@@ -2529,6 +2529,9 @@ export async function scanModule({ path, text }, scanOpts = {}) {
     const { factoryCalls: vdomFactoryCalls, indirectFactoryNodes: vdomIndirectFactoryNodes } = collectVdomFactoryUses(source);
     const { tagInfoByNode, exportedScope: tagExportedScope } = collectTagBindings(source, initialTagScope);
     const addOpaque = (kind, node, customExpr = null) => {
+      // Arbitrary HTML/CSS/DOM/HTTP markup sinks are not JS module loaders;
+      // literal script/module references inside them are still scanned into `references`.
+      if (kind === 'raw-html' || kind === 'html-response') return;
       const expr = customExpr ?? preserveSource(node.getText(source));
       const key = `${source.fileName}:${kind}:${node.pos}:${node.end}:${expr}`;
       if (seenOpaque.has(key)) return;
@@ -3070,7 +3073,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             && !isImportMap && scriptType !== 'module' && !JS_SCRIPT_MIME_TYPES.has(mime);
           if (isImportMap) addOpaque('importmap-script', callNode);
           if (hasDynamicSrc) addOpaque('dynamic-script-src', callNode);
-          if (hasRawHtml) addOpaque('raw-html', callNode);
+          if (hasRawHtml && !isInertData) addOpaque('dynamic-inline-script', callNode);
           if (hasSpread) addOpaque('dynamic-script-attrs', callNode);
           else if (hasDynamicType) addOpaque('dynamic-script-type', callNode);
           if (!isInertData) {
@@ -3881,8 +3884,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             if (info.isImportMap && ts.isJsxSelfClosingElement(node) && !(path.endsWith('.astro') && literalScriptTag)) {
               addOpaque('importmap-script', node);
             }
-            if (info.hasSetDirective && !info.isInertData) addOpaque('dynamic-inline-script', node);
-            else if (info.hasRawHtml) addOpaque('raw-html', node);
+            if ((info.hasSetDirective || info.hasRawHtml) && !info.isInertData) addOpaque('dynamic-inline-script', node);
             else if (info.hasSpread) addOpaque('dynamic-script-attrs', node);
             else if (info.hasDynamicType) addOpaque('dynamic-script-type', node);
             if (!info.isInertData) {
