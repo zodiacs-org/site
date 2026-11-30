@@ -1,7 +1,7 @@
 ---
 // Hidden since 2026-11-12 (src/data/hidden-child-pages.mjs): noindex and nofollow, out of the sitemap and navigation.
 import Base from '../../layouts/Base.astro';
-import HeroCrop from '../../components/HeroCrop.astro';
+import HeroArt from '../../components/art/HeroArt.astro';
 import BabyZodiac from '../../islands/BabyZodiac.tsx';
 import '../../styles/calculator.css';
 import { artPageCard, artPageCardAlt } from '../../lib/og-art-cards.mjs';
@@ -59,6 +59,7 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <section class="section--tight container container--narrow">
+    <HeroArt name="star-nursery" />
     <div class="tool-hero reveal">
       <h1 class="display">What sign will the baby be?</h1>
       <p>
@@ -75,7 +76,6 @@ const jsonLd = [
   </section>
 
   <section class="section--tight container container--narrow">
-    <HeroCrop crop="zodiac-figures" />
     <div class="section-head reveal">
       <h2>What a due date can and cannot tell you</h2>
     </div>

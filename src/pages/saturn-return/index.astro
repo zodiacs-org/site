@@ -1,8 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
+import HeroArt from '../../components/art/HeroArt.astro';
 import Motion from '../../components/Motion.astro';
-import ToolHeroMark from '../../components/ToolHeroMark.astro';
-import HeroCrop from '../../components/HeroCrop.astro';
 import ReturnToolLinks from '../../components/return-visits/ReturnToolLinks.astro';
 import SaturnReturnCalculator from '../../islands/SaturnReturnCalculator';
 import '../../styles/calculator.css';
@@ -72,8 +71,8 @@ const jsonLd = [
       face that misses the first paint now stays in the fallback for the
       visit. Base already preloads the title's face. */}
   <section class="section--tight container">
+    <HeroArt name="saturn-rings" />
     <Motion />
-    <ToolHeroMark name="saturn-return" />
     <div class="tool-hero">
       <h1 class="display">Find your Saturn return.</h1>
       <p>
@@ -91,7 +90,6 @@ const jsonLd = [
 
   <section class="section--tight container container--narrow">
     <div class="prose">
-      <HeroCrop crop="clock-dial" />
       <h2>What the return actually is</h2>
       <p>
         Saturn moves slowly: about two and a half years to a <a href="/learn/glossary/#zodiac-sign">sign</a>, {SATURN_LAP_YEARS} years
@@ -155,9 +153,4 @@ const jsonLd = [
   }
   .faq__item summary { cursor: pointer; padding: 12px 0; font-weight: 550; color: var(--text); }
   .faq__item p { margin: 2px 0 16px; color: var(--text-2); font-size: var(--text-sm); line-height: 1.65; }
-  /* The tool's mark (ToolHeroMark) sits in the hero's top-right corner only where
-     the heading and intro leave it room on main; at these widths they do not. */
-  @media (min-width: 371px) and (max-width: 447px) {
-    :global(.tool-hero-mark) { display: none; }
-  }
 </style>
