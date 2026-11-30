@@ -91,6 +91,19 @@ export const HERO_ART = Object.freeze({
     alt: 'A cloud of gas in soft pink and green with new stars scattered through it.',
     band: Object.freeze({ left: 0.22, centerY: 0.5, width: 0.75 }),
   }),
+  'compatibility-wheels': Object.freeze({
+    alt: 'Two of the site’s chart wheels, a small one set against a large one that runs off the edge.',
+    band: Object.freeze({ left: 0.45, centerY: 0.62, width: 0.55 }),
+  }),
+  'group-charts-wheels': Object.freeze({
+    alt: 'Five of the site’s chart wheels, overlapping.',
+    band: Object.freeze({ left: 0.45, centerY: 0.45, width: 0.55 }),
+  }),
+  'chart-of-the-day-wheel': Object.freeze({
+    alt: 'One of the site’s chart wheels, large, running off the edge.',
+    band: Object.freeze({ left: 0.5, centerY: 0.5, width: 0.5 }),
+    wide: Object.freeze({ right: '-90px' }),
+  }),
 });
 
 /**
