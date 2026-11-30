@@ -880,6 +880,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ...['/developers/', '/developers/engine/', '/developers/mcp/', '/developers/support/', ...DEVELOPER_GUIDES_ROUTES].map(
     (loc) => [loc, '2026-11-29'] as const,
   ),
+  // The engine page's section on drawing the chart with @zodiacs/wheel 1.0.0 (2026-11-30), after the line above so it wins.
+  ['/developers/engine/', '2026-11-30'] as const,
   // The iPhone app privacy policy, linked from /support/ (ZOD-127), last so the support date wins.
   ['/app/privacy/', '2026-11-22'] as const,
   ['/support/', '2026-11-22'] as const,
