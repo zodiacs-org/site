@@ -13,6 +13,33 @@ function utcDate(value) {
   return date.toISOString().slice(0, 10);
 }
 
+// A pre-staged edition: the Daily Sky workflow may build tomorrow's package the
+// evening before, so that its required checks finish before the date begins and
+// it can land at 00:00 UTC (the publishing script holds the merge until then).
+// Such a package exists only on its publication branch,
+// publish/daily-sky-YYYY-MM-DD-<run>-<attempt>. On that branch, in GitHub
+// Actions or a Vercel preview, the gates read the clock as the first instant of
+// the edition's date, and only when that date is exactly the next UTC day.
+// Everywhere else, and always in a production deploy, the clock is the real one,
+// so main can never deploy an edition before its date.
+const PUBLICATION_BRANCH = /^publish\/daily-sky-(\d{4}-\d{2}-\d{2})-\d+-\d+$/u;
+
+export function prestagedEditionDate(env = process.env) {
+  if (env.VERCEL_ENV === 'production') return null;
+  const branch = env.GITHUB_ACTIONS === 'true'
+    ? (env.GITHUB_HEAD_REF || env.GITHUB_REF_NAME)
+    : (env.VERCEL_ENV === 'preview' ? env.VERCEL_GIT_COMMIT_REF : null);
+  return PUBLICATION_BRANCH.exec(branch ?? '')?.[1] ?? null;
+}
+
+export function publicationClock(editionDate, now = new Date(), env = process.env) {
+  if (!editionDate || prestagedEditionDate(env) !== editionDate) return now;
+  const start = new Date(`${editionDate}T00:00:00.000Z`);
+  if (Number.isNaN(start.getTime())) return now;
+  const today = new Date(`${utcDate(now)}T00:00:00.000Z`);
+  return start.getTime() - today.getTime() === DAY_MS ? start : now;
+}
+
 export function assertEditionAge(editionDate, now = new Date(), maxAge = 0) {
   if (!Number.isInteger(maxAge) || maxAge < 0 || maxAge > 3) {
     throw new Error(`--max-age must be an integer from 0 to 3, received ${maxAge}`);
