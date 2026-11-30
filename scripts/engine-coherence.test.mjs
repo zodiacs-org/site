@@ -224,6 +224,10 @@ const REVIEWED_INLINE_SCRIPT_GENERATORS = new Map([
     sha256: 'abf32300658b1dec52d2faa1b689ea7b56312ef1f879a25cfbdc49a4f56dea94',
     reason: 'builds same-origin /embed/{kind}/ widget preview URLs from allowlisted widget kinds and themes',
   }],
+  ['src/pages/feeds/events/[sign].xml.ts', {
+    sha256: 'f944ee60bd4ee1f420e1f34c6aa759081cc5e777a0601b1b3b6aa35e5750ceb4',
+    reason: 'sole caller of rssResponse(), passing only XML-escaped signEventsRss() output',
+  }],
   ['tests/helpers/chatgpt-gate-server.ts', {
     sha256: '38b617fcc58c17ed5f0270f1d3cfb1f5371975756ab7778c01a114b9b826c7d9',
     reason: 'local HTTP harness serving dist/ and scanned api/_ai/handler for gate verification (no sky computation)',
@@ -267,6 +271,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "res.setHeader('Content-Type', `${type}; charset=utf-8`)",
       'res.end(body)',
     ],
+    fileSha256: '44f30257a00f492e92d8d43a73f15dc22146873374cb4a5c3fca73c8ff48da44',
     reason: 'serves iCalendar (text/calendar) transit feeds and plain text error responses',
   }],
   ['api/email/_birthday-reminder.ts', {
@@ -275,6 +280,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       'res.end(body)',
     ],
     generators: ['src/lib/email/daily-page.ts'],
+    fileSha256: 'fddc7ed2b8e1a835c0970c65c3db215cef465bfa6925dc7a30ddccdc956f339c',
     reason: 'renders static script-free HTML confirmation and stop pages via dailyEmailPage',
   }],
   ['api/email/_confirm.ts', {
@@ -283,6 +289,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       'res.end(body)',
     ],
     generators: ['src/lib/email/daily-page.ts', 'src/lib/email/server-page.ts'],
+    fileSha256: 'f2ebcca66ed1066070043de1faaddd4edde14d73bff84ab1cee8d393475f1e93',
     reason: 'renders static script-free HTML confirmation pages via dailyEmailPage and emailStatusPage',
   }],
   ['api/email/_unsubscribe.ts', {
@@ -291,6 +298,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       'res.end(body)',
     ],
     generators: ['src/lib/email/daily-page.ts', 'src/lib/email/server-page.ts'],
+    fileSha256: '6783dc1db00cda666a0ce5dc70a00a423eeb935ee4136dd213df597002d3f2df',
     reason: 'renders static script-free HTML unsubscribe pages via dailyEmailPage and emailStatusPage',
   }],
   ['api/email/subscribe.ts', {
@@ -299,6 +307,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       'res.end(body)',
     ],
     generators: ['src/lib/email/daily-page.ts', 'src/lib/email/server-page.ts'],
+    fileSha256: 'b19fb044d894fcf500bb643a9f516933af5e4293a14162371a0b8026279a0d83',
     reason: 'renders static script-free HTML subscription status pages via dailyEmailPage and emailStatusPage',
   }],
   ['api/unsubscribe.ts', {
@@ -309,6 +318,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'weeklyDigestPage', sha256: '5806134209932ed8bc078f5523b17d7da8f88ef65f111e9fc66f1e904a5b6c31' },
     ],
+    fileSha256: 'bc0a6ed20179f3c84f31686725ac1bef2378466e87d083566dd9e12ceae6fabf',
     reason: 'renders static script-free HTML weekly digest unsubscribe confirmation pages',
   }],
   ['scripts/browser-evidence-control.mjs', {
@@ -397,6 +407,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       'res.end(body)',
       "import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')",
     ],
+    fileSha256: '0abc173dbe151f0020dfcf15a17e4c12b6dea1b5488cfd441fc311e01b776b8f',
     reason: 'serves local static files for Playwright thesis share plate capture and loads Playwright',
   }],
   ['scripts/check-dist.mjs', {
@@ -425,6 +436,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       's.network.serviceWorker',
       's.network.serviceWorker',
     ],
+    fileSha256: '742be1ff12081b89d874ff35893bfc0663454bef9e86f027c24eebbc79bd5995',
     reason: 'serves built dist/ files locally and reads recorded Playwright network requests in the precision-preview harness',
   }],
   ['scripts/guide-health-check.mjs', {
@@ -451,6 +463,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "new Response(text, {\n          status: 200, headers: { 'content-type': 'text/html', 'x-control': id },\n        })",
       "new Response('x'.repeat(HTTP_EVIDENCE_LIMITS.bodyBytes + 1))",
     ],
+    fileSha256: '35fd0e374f198c2d171726e3e2f833d375751eda2c19d491490273cdb63dc92b',
     reason: 'constructs synthetic HTTP responses in the independent consumer self-test harness',
   }],
   ['scripts/people-identity-og-review.mjs', {
@@ -470,6 +483,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })",
       "res.writeHead(404).end('not found')",
     ],
+    fileSha256: 'da81b2d02f6bb3ac3a3ce9adbe41ef7b5aed7e516959d02dccf5bdc940ebf2c3',
     reason: 'serves built dist/ files locally for recording the precision-preview demo',
   }],
   ['scripts/serve-ai-integrations.mjs', {
@@ -480,6 +494,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': \"default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'\" })",
       'res.end(STUDIO_HTML)',
     ],
+    fileSha256: '8c46caf36e9411f9358d006c601ff7598709da486ce1df1b9898725b7755b819',
     reason: 'serves the generated chart-studio HTML bundle built from src/ai-tools/ for local preview',
   }],
   ['scripts/serve-chatgpt-gate.ts', {
@@ -522,6 +537,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'hostedRuntime', exact: ["const hostedRuntime = resolve(root, 'api/_ai/runtime.mjs')"] },
     ],
     generators: ['tests/visual/browser.mjs'],
+    fileSha256: 'fc2167ee4aa7438aee9f3b4084ba0d7c42ebe7383ba652b4973e3947bbcd6948',
     reason: 'uses the SHA-256-pinned Chromium helper, serves the temporary browser-example and mock JSON API fixtures, and loads transpiled API contract fixtures and built AI runtime to verify developer guide snippets',
   }],
   ['scripts/verify-developer-guide-python.mjs', {
@@ -533,6 +549,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'scratch', exact: ["const scratch = await mkdtemp(join(tmpdir(), 'zodiacs-python-guide-'))"] },
     ],
+    fileSha256: 'e7a5a64caf215341887d08d1b2356351516de80d90f337f4c790b0dfaf4ab3e6',
     reason: 'serves mock JSON API fixtures and loads transpiled API contract fixtures to verify Python developer guide snippets',
   }],
   ['scripts/write-phase1-build-receipt.mjs', {
@@ -553,6 +570,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'res', exact: ['param:res: any', 'param:res: any', 'param:res: any'] },
     ],
+    fileSha256: '3d50f50b5d2cc91c8d6d39129f017f638d31ff0721a0a957f14793489af366c6',
     reason: 'writes streamed MCP responses and the generated OAuth consent page HTML (built from src/ai-tools/) to the Node HTTP response',
   }],
   ['src/ai-tools/readings-panel/views-sky-events.tsx', {
@@ -1130,6 +1148,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ['src/lib/account-api/handler.ts', {
     exprs: ['res.setHeader(name, value)'],
+    fileSha256: '8d088bc006391149236bacf496001300ee8bc7b174a307eda177cd02ea71f84d',
     reason: 'applies CORS and cache headers to JSON account-sync API responses',
   }],
   ['src/lib/assistant/guide-bootstrap.ts', {
@@ -1148,6 +1167,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       'res.setHeader(name, value)',
       'res.end(body)',
     ],
+    fileSha256: 'ed6f496a004853da341ff2fb49d409db4d1833fbce42a99a046091afa1f1ad27',
     reason: 'writes JSON and OpenAPI responses for the compute API handler',
   }],
   ['src/lib/events/catalog.ts', {
@@ -1159,6 +1179,8 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'rssResponse', sha256: '9465d32c7b61d6cd1c4275cef78479e0ed3ee41640e4c0caaba735e6f7bcd85c' },
     ],
+    generators: ['src/pages/feeds/events/[sign].xml.ts'],
+    fileSha256: '2d06f96104e5f30aacf9b53fcac2260e46f4634f884d0646f61759eaba4595e9',
     reason: 'serves XML-escaped RSS 2.0 sky event feeds with no script elements',
   }],
   ['src/lib/events/interpretations.ts', {
@@ -1173,6 +1195,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'res', exact: ['param:res: any', 'param:res: any', 'param:res: any', 'param:res: any', 'param:res: any', 'param:res: any'] },
     ],
+    fileSha256: '4c6a37eb21b8a93ded1be26629766c436c496900827b411c107400c097dc5f53',
     reason: 'sets JSON or text/event-stream content type and writes Server-Sent Events chunks to the Node HTTP response stream',
   }],
   ['src/lib/horoscopes.ts', {
@@ -1274,6 +1297,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/pages/badges/[file].ts', {
     exprs: ["new Response(props.body, {\n  headers: { 'Content-Type': props.contentType },\n})"],
     generators: ['src/accuracy/sky-check-badge.mjs'],
+    fileSha256: '3c10cf62c23a26d9ee3f3e2974d409b41e5c048cda3da46ee981e140bd97c883',
     reason: 'serves build-time static sky-check.svg and sky-check.json generated by sky-check-badge.mjs',
   }],
   ['src/pages/birth-chart/index.astro', {
@@ -1399,6 +1423,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   ['src/pages/horoscopes/[sign]/sky-wheel-[period].svg.ts', {
     exprs: ["new Response(svg, { headers: { 'Content-Type': 'image/svg+xml; charset=utf-8' } })"],
     generators: ['src/lib/horoscope-wheel.ts'],
+    fileSha256: '0ad5ed075ada3d6682bb799feeffeb4f5928e94a6516f2b0f670b986512039a1',
     reason: 'serves build-time horoscope sky wheel SVGs generated by horoscope-wheel.ts with no scripts',
   }],
   ['src/pages/horoscopes/index.astro', {
@@ -1577,6 +1602,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'redirectScript', exact: ["const redirectScript = `var h=location.hash;location.replace(${JSON.stringify(receiver)}+(new RegExp(${JSON.stringify(FRAGMENT_CODE)}).test(h)?h:''))`"] },
       { name: 'html', sha256: '5fc47630f6201ff1ae9bba4fe926ebae6743e2bf7716fb30be2a9597915097e4' },
     ],
+    fileSha256: 'eef908519b271b987e168e9debcb4eb06c09e06b667062ffcd4cd2b0b977c349',
     reason: 'serves retired-link HTML (no scripts), plain-text/PNG responses with PRIVACY_HEADERS, and chart-share preview HTML containing only a nonce-locked location.replace fragment forwarder',
   }],
   ['src/server/result-preview.ts', {
@@ -1589,6 +1615,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'PRIVACY_HEADERS', exact: ["import PRIVACY_HEADERS from './chart-preview.js'"] },
       { name: 'sharePageHtml', sha256: 'd694cad949f3da85df23ebb0ac971daf3c524be20d20f12641b1322dc32762c8' },
     ],
+    fileSha256: '196b4b2ae60ea93e43ed72b5acdb8ffeefbae57938d2d69d00a143e6b15e69cc',
     reason: 'serves plain-text/JPEG responses with PRIVACY_HEADERS and script-free share preview HTML under default-src none CSP',
   }],
   ['src/shelf/main.mjs', {
@@ -1769,11 +1796,24 @@ describe('the engine coherence ledger', () => {
         ]),
       ),
     );
-    for (const [path, { exprs, bindings = [], generators = [], noScriptCss = [], reason }] of REVIEWED_OPAQUE_LOADS) {
+    for (const [path, { exprs, bindings = [], generators = [], noScriptCss = [], fileSha256, reason }] of REVIEWED_OPAQUE_LOADS) {
       expect(reason, path).toMatch(/\S/u);
       expect(onDisk.get(path), `${path}: dynamic loader expression changed; re-verify it cannot load astronomy-engine or src/lib/engine/lite`).toEqual(exprs);
       if (onDiskKinds.get(path)?.has('raw-html')) {
         expect(bindings.length, `${path}: raw-html allowance must pin the binding(s) that produce the emitted HTML`).toBeGreaterThan(0);
+      }
+      if (onDiskKinds.get(path)?.has('html-response')) {
+        expect(
+          Boolean(fileSha256) || bindings.length > 0,
+          `${path}: html-response allowance must pin fileSha256 or the binding(s) that produce the emitted response`,
+        ).toBe(true);
+      }
+      if (fileSha256) {
+        const actualFileSha = createHash('sha256').update(readFileSync(resolve(root, path))).digest('hex');
+        expect(
+          actualFileSha,
+          `${path} changed: re-verify its HTTP response headers and body cannot emit unreviewed HTML/JS or load astronomy-engine/lite before updating fileSha256`,
+        ).toBe(fileSha256);
       }
       for (const { file = path, name, exact, sha256 } of bindings) {
         const defs = defsByFile.get(file).get(name);
@@ -1801,6 +1841,16 @@ describe('the engine coherence ledger', () => {
         `${path} changed: re-verify its emitted script or raw HTML cannot load astronomy-engine or src/lib/engine/lite before updating its pinned digest`,
       ).toBe(sha256);
     }
+    // Verify exported rssResponse() has no unreviewed callers outside src/pages/feeds/events/[sign].xml.ts.
+    const rssResponseImporters = scanned
+      .filter(({ path, references }) => path !== 'src/lib/events/feeds.ts' && references.some(
+        ({ specifier, typeOnly, assetOnly, names }) => !typeOnly && !assetOnly
+          && resolvedFrom(path, specifier).includes('src/lib/events/feeds')
+          && (names === null || names.includes('rssResponse')),
+      ))
+      .map(({ path }) => path)
+      .sort();
+    expect(rssResponseImporters).toEqual(['src/pages/feeds/events/[sign].xml.ts']);
   }, 30_000);
 
   it('reads static runtime imports from the syntax tree and flags dynamic, indirect or glob loaders as opaque', async () => {
@@ -2236,11 +2286,26 @@ describe('the engine coherence ledger', () => {
       text: '<!doctype html><script type="importmap">{"imports":{"t":"/tools/b.js"}}</script>',
     });
     expect(htmlImapA.opaqueLoads).not.toEqual(htmlImapB.opaqueLoads);
-    const xhtmlFileScan = await scanModule({
+    const xhtmlFileScanA = await scanModule({
       path: 'src/pages/doc.xhtml',
-      text: '<html xmlns="http://www.w3.org/1999/xhtml"><textarea/><script>import("astronomy-engine")</script></html>',
+      text: '<html xmlns="http://www.w3.org/1999/xhtml"><textarea/><script src="/tools/a.js"></script></html>',
     });
-    expect(xhtmlFileScan.opaqueLoads.map((o) => o.kind)).toContain('html-response');
+    const xhtmlFileScanB = await scanModule({
+      path: 'src/pages/doc.xhtml',
+      text: '<html xmlns="http://www.w3.org/1999/xhtml"><textarea/><script src="/tools/b.js"></script></html>',
+    });
+    const xhtmlFileScanCrlf = await scanModule({
+      path: 'src/pages/doc.xhtml',
+      text: '<html xmlns="http://www.w3.org/1999/xhtml">\r\n<textarea/><script src="/tools/a.js"></script>\r\n</html>',
+    });
+    const xhtmlFileScanLf = await scanModule({
+      path: 'src/pages/doc.xhtml',
+      text: '<html xmlns="http://www.w3.org/1999/xhtml">\n<textarea/><script src="/tools/a.js"></script>\n</html>',
+    });
+    expect(xhtmlFileScanA.opaqueLoads.map((o) => o.kind)).toContain('html-response');
+    expect(xhtmlFileScanA.opaqueLoads[0].expr).toMatch(/^xhtml-file:src\/pages\/doc\.xhtml#sha256:[0-9a-f]{64}$/u);
+    expect(xhtmlFileScanA.opaqueLoads).not.toEqual(xhtmlFileScanB.opaqueLoads);
+    expect(xhtmlFileScanCrlf.opaqueLoads).toEqual(xhtmlFileScanLf.opaqueLoads);
     // Literal XML responses (including XHTML where self-closing <textarea/> closes immediately
     // under XML rules unlike HTML5 parse5) must require review via html-response.
     const xhtmlTextareaResp = await scanModule({

@@ -3780,7 +3780,8 @@ export async function scanModule({ path, text }, scanOpts = {}) {
     if (isHtmlFile && source === rootSource) {
       const docNode = { pos: 0, end: text.length, getText: () => text };
       if (/\.xhtml$/iu.test(path)) {
-        addOpaque('html-response', docNode, `xhtml-file:${path}`);
+        const digest = createHash('sha256').update(preserveSource(text)).digest('hex');
+        addOpaque('html-response', docNode, `xhtml-file:${path}#sha256:${digest}`);
       }
       scanHtmlDocument(text, docNode, 'html-file');
       return tagExportedScope;
