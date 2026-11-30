@@ -1,5 +1,6 @@
 ---
 import '../../styles/people.css';
+import HeroArt from '../../components/art/HeroArt.astro';
 import Base from '../../layouts/Base.astro';
 import SignIcon from '../../components/SignIcon.astro';
 import PeopleCard from '../../components/people/PeopleCard.astro';
@@ -46,8 +47,8 @@ const jsonLd = [
     url: 'https://zodiacs.org/people/',
     name: 'People',
     description: 'Sourced, time-honest astrology charts for people in the public record.',
-    // The hub began linking the Fortune 500 CEO sign study (matches its sitemap date).
-    dateModified: '2026-11-17T00:00:00.000Z',
+    // The hub gained the photograph behind its headline (matches its sitemap date).
+    dateModified: '2026-11-29T00:00:00.000Z',
     mainEntity: { '@id': 'https://zodiacs.org/people/#list' },
     isPartOf: { '@id': 'https://zodiacs.org/#site' },
   },
@@ -78,6 +79,7 @@ const jsonLd = [
   minimalNavFontPreloads
 >
   <section class="people-page">
+    <HeroArt name="people-instant-photos" />
     <!-- Inside the section, so the section stays main's first child and keeps its top padding. -->
     <Motion />
     <header class="people-page__hero">

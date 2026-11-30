@@ -30,14 +30,20 @@ interface Props {
 
 const { name } = Astro.props;
 const art = HERO_ART[name];
+const wide: { scale?: number; right?: string; centerY?: string } = 'wide' in art ? art.wide : {};
+const wideStyle = [
+  wide.scale ? `--hero-art-img-height:${wide.scale * 100}%` : '',
+  wide.right ? `--hero-art-img-right:${wide.right}` : '',
+  wide.centerY ? `--hero-art-img-top:${wide.centerY}` : '',
+].filter(Boolean).join(';') || undefined;
 const BAND = '(max-width: 1199px)';
-/* The wide picture is drawn about 520px tall, so about 780px wide, whatever
-   the window's width. */
-const WIDE_SIZES = '780px';
+/* The wide picture is drawn 104% of the 520px frame, about 541px tall, so
+   about 806px wide (541 x 2528 / 1696), whatever the window's width. */
+const WIDE_SIZES = '810px';
 /* The band's picture is twice as wide as the band is tall (190px to 300px). */
 const BAND_SIZES = '(max-width: 431px) 380px, (max-width: 681px) 88vw, 600px';
 ---
-<picture class="hero-art">
+<picture class="hero-art" style={wideStyle}>
   <source media={BAND} type="image/avif" srcset={heroArtSrcset(name, 'band', 'avif')} sizes={BAND_SIZES} width="780" height={heroArtHeight('band', 780)} />
   <source media={BAND} type="image/webp" srcset={heroArtSrcset(name, 'band', 'webp')} sizes={BAND_SIZES} width="780" height={heroArtHeight('band', 780)} />
   <source type="image/avif" srcset={heroArtSrcset(name, 'wide', 'avif')} sizes={WIDE_SIZES} />
@@ -57,6 +63,10 @@ const BAND_SIZES = '(max-width: 431px) 380px, (max-width: 681px) 88vw, 600px';
   .hero-art {
     --hero-art-height: 520px;
     --hero-art-gutter: 12px;
+    /* The window width from which the subject clears the text: the text
+       column ends about 700px into the 1120px container, and further right
+       in the centred 780px one (below). */
+    --hero-art-clearance: 1300px;
     position: absolute;
     /* From the centred section out to the window's edges, and up behind the
        fixed navigation. */
@@ -71,13 +81,17 @@ const BAND_SIZES = '(max-width: 431px) 380px, (max-width: 681px) 88vw, 600px';
     background: var(--void-0);
     pointer-events: none;
   }
+  :global(.container--narrow) > .hero-art { --hero-art-clearance: 1500px; }
   .hero-art img {
     position: absolute;
-    top: 50%;
-    right: 0;
+    top: var(--hero-art-img-top, 50%);
+    /* In a window too narrow for the picture's subject to stand clear of the
+       hero's text, the picture slides right, out past the frame's edge, by
+       half of what the window lacks. */
+    right: calc(var(--hero-art-img-right, 0px) + min(0px, (100vw - var(--hero-art-clearance)) / 2));
     width: auto;
     max-width: none;
-    height: 104%;
+    height: var(--hero-art-img-height, 104%);
     transform: translateY(-50%);
   }
   /* The left and the bottom dissolve into the page. The picture is clear
@@ -105,6 +119,7 @@ const BAND_SIZES = '(max-width: 431px) 380px, (max-width: 681px) 88vw, 600px';
        edge fades out, so it never ends in a line. */
     .hero-art img {
       top: 0;
+      right: 0;
       height: 100%;
       transform: none;
       -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 26%);
@@ -114,9 +129,18 @@ const BAND_SIZES = '(max-width: 431px) 380px, (max-width: 681px) 88vw, 600px';
       background: linear-gradient(to bottom, rgb(6 7 9 / 0) 50%, var(--void-0) 100%);
     }
     /* Room for the band: its height, less the part that fades under the
-       headline, less the navigation's space that main already keeps. */
-    :global(main > :is(section, article):first-child:has(> .hero-art)) {
+       headline, less the navigation's space that main already keeps. The
+       element name is there for weight: this must win over base.css's
+       `main > .section--tight:first-child` wherever the two stylesheets land. */
+    :global(main > :first-child:has(> picture.hero-art)) {
       padding-top: calc(clamp(190px, 44vw, 300px) + 18px - var(--nav-space, 64px));
+    }
+  }
+  /* Without :has() the band gets no room and would sit over the headline:
+     no picture is better than a covered headline. */
+  @supports not selector(:has(a)) {
+    @media (max-width: 1199px) {
+      .hero-art { display: none; }
     }
   }
 </style>
