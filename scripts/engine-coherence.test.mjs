@@ -421,6 +421,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: [
       "res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(body)",
       "res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })",
+      "res.writeHead(404).end('not found')",
       's.network.serviceWorker',
       's.network.serviceWorker',
     ],
@@ -467,6 +468,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: [
       "res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(await readFile(file))",
       "res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })",
+      "res.writeHead(404).end('not found')",
     ],
     reason: 'serves built dist/ files locally for recording the precision-preview demo',
   }],
@@ -509,6 +511,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "response.end(await readFile(join(scratch, 'browser-bundle.mjs')))",
       "response.setHeader('Content-Type', 'text/html')",
       '<script src="/browser-bundle.mjs">',
+      "response.end('<!doctype html><html><body><pre id=\"result\"></pre><script type=\"module\" src=\"/browser-bundle.mjs\"></script></body></html>')",
       "import(pathToFileURL(join(scratch, 'contract.mjs')).href)",
       "response.writeHead(fixture.status, { ...fixture.headers, 'Content-Type': 'application/json' })",
       "response.writeHead(fixture.status, { ...fixture.headers, 'Content-Type': 'application/json' })",
@@ -2157,6 +2160,28 @@ describe('the engine coherence ledger', () => {
       text: 'export const notify = (ws: WebSocket, payload: string) => ws.send(payload);',
     });
     expect(wsSendSafe.opaqueLoads).toEqual([]);
+    // Literal JS bodies sent via Node HTTP res.end() / res.send() must be parsed as JS and pinned.
+    const nodeJsEnd = await scanModule({
+      path: 'api/node-js-end.ts',
+      text: `export default function handler(_req: unknown, res: any) { res.writeHead(200, { 'Content-Type': 'application/javascript' }); res.end("import('astronomy-engine');"); }`,
+    });
+    expect(await importsAstronomyEngine(nodeJsEnd.references)).toBe(true);
+    expect(nodeJsEnd.opaqueLoads.map((o) => o.expr)).toContain(`res.end("import('astronomy-engine');")`);
+    const nodeJsInert1 = await scanModule({
+      path: 'api/node-js-inert.ts',
+      text: `export default function handler(_req: unknown, res: any) { res.writeHead(200, { 'Content-Type': 'application/javascript' }); res.end('console.log(1);'); }`,
+    });
+    const nodeJsInert2 = await scanModule({
+      path: 'api/node-js-inert.ts',
+      text: `export default function handler(_req: unknown, res: any) { res.writeHead(200, { 'Content-Type': 'application/javascript' }); res.end('console.log(2);'); }`,
+    });
+    expect(nodeJsInert1.opaqueLoads.map((o) => o.expr)).not.toEqual(nodeJsInert2.opaqueLoads.map((o) => o.expr));
+    const nodeJsSend = await scanModule({
+      path: 'api/node-js-send.ts',
+      text: `export default function handler(_req: unknown, res: any) { return res.status(200).send("import('astronomy-engine');"); }`,
+    });
+    expect(await importsAstronomyEngine(nodeJsSend.references)).toBe(true);
+    expect(nodeJsSend.opaqueLoads.map((o) => o.expr)).toContain(`res.status(200).send("import('astronomy-engine');")`);
     // Literal XML responses (including XHTML where self-closing <textarea/> closes immediately
     // under XML rules unlike HTML5 parse5) must require review via html-response.
     const xhtmlTextareaResp = await scanModule({

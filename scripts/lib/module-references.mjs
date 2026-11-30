@@ -2998,7 +2998,7 @@ export async function scanModule({ path, text }, scanOpts = {}) {
             addOpaque('html-response', node);
             if (staticBody !== null && staticBody.trim()) {
               scanHtmlDocument(staticBody, node, 'response');
-              if (!/^\s*</u.test(staticBody)) {
+              if (!/^\s*<(?:!doctype\b|[a-z])/iu.test(staticBody)) {
                 inlineScriptCount += 1;
                 const jsSource = ts.createSourceFile(
                   `${path}#response-unknown-${inlineScriptCount}.js`,
@@ -3098,13 +3098,41 @@ export async function scanModule({ path, text }, scanOpts = {}) {
               }
             }
           }
+          const isTrivialJsonLiteral = (text) => {
+            const trimmed = text.trim();
+            if (!trimmed) return true;
+            if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return false;
+            try {
+              JSON.parse(trimmed);
+              return true;
+            } catch {
+              return false;
+            }
+          };
+          const auditStaticHttpBody = (staticBody, originNode, label) => {
+            scanHtmlDocument(staticBody, originNode, label);
+            if (!isTrivialJsonLiteral(staticBody)) {
+              addOpaque('html-response', originNode);
+              if (staticBody.trim() && !/^\s*<(?:!doctype\b|[a-z])/iu.test(staticBody)) {
+                inlineScriptCount += 1;
+                const jsSource = ts.createSourceFile(
+                  `${path}#${label}-js-${inlineScriptCount}.js`,
+                  staticBody,
+                  ts.ScriptTarget.Latest,
+                  true,
+                  ts.ScriptKind.JS,
+                );
+                scanSource(jsSource, false, true);
+              }
+            }
+          };
           if (prop && prop.name === 'end' && node.arguments.length > 0
             && !clientReqReceivers.has(prop.receiver) && !writeStreamReceivers.has(prop.receiver)) {
             const bodyArg = node.arguments[0];
             if (!isEmptyResponseBody(bodyArg) && !isJsonStringifyCall(bodyArg)) {
               const staticBody = staticStringExpr(bodyArg);
               if (staticBody !== null) {
-                scanHtmlDocument(staticBody, node, 'http-end');
+                auditStaticHttpBody(staticBody, node, 'http-end');
               } else {
                 addOpaque('html-response', node);
               }
@@ -3113,10 +3141,14 @@ export async function scanModule({ path, text }, scanOpts = {}) {
           if (prop && prop.name === 'send' && node.arguments.length > 0) {
             const bodyArg = node.arguments[0];
             const staticBody = staticStringExpr(bodyArg);
+            const isResp = isResponseLikeReceiver(prop.receiver);
             if (staticBody !== null) {
-              scanHtmlDocument(staticBody, node, 'http-send');
-            } else if (!isEmptyResponseBody(bodyArg) && !isJsonStringifyCall(bodyArg)
-              && isResponseLikeReceiver(prop.receiver)) {
+              if (isResp) {
+                auditStaticHttpBody(staticBody, node, 'http-send');
+              } else {
+                scanHtmlDocument(staticBody, node, 'http-send');
+              }
+            } else if (!isEmptyResponseBody(bodyArg) && !isJsonStringifyCall(bodyArg) && isResp) {
               addOpaque('html-response', node);
             }
           }

@@ -92,8 +92,8 @@ if (sign && decan) {
   faq.push({
     q: `Is ${label} on the cusp?`,
     a: dist >= 1.5
-      ? `No. Across ${yearFrom} to ${yearTo} the Sun sits at least ${dist}° inside ${sign.name} on ${label} UTC, so the sign on this UTC date never changes with the year.`
-      : `Not on the UTC calendar. It sits close to the ${nearPrev ? 'previous' : 'next'} sign's boundary, about ${dist}° at the nearest, so the Sun stays on the ${sign.name} side throughout ${label} UTC in every year from ${yearFrom} to ${yearTo}. Because a local time zone can shift a birth near midnight onto the adjacent UTC date, convert your full birth date and time to UTC and check that UTC date page, or use the birth chart calculator with your original local date and time.`,
+      ? `No. Across ${yearFrom} to ${yearTo} the Sun sits at least ${dist}° inside ${sign.name} at noon UTC on ${label}, and stays in ${sign.name} throughout ${label} UTC in every year.`
+      : `Not on the UTC calendar. At noon UTC it comes within about ${dist}° of the ${nearPrev ? 'previous' : 'next'} sign's boundary, yet the Sun stays on the ${sign.name} side throughout ${label} UTC in every year from ${yearFrom} to ${yearTo}. Because a local time zone can shift a birth near midnight onto the adjacent UTC date, convert your full birth date and time to UTC and check that UTC date page, or use the birth chart calculator with your original local date and time.`,
   });
   faq.push({
     q: `What decan is ${label}?`,
@@ -389,8 +389,8 @@ const jsonLd = [
               <dt>On the cusp?</dt>
               <dd>
                 {dist >= 1.5
-                  ? <><b>No.</b> The Sun sits at least {dist}° inside {sign.name} on this UTC date, so the sign on this UTC calendar day never changes with the year.</>
-                  : <><b>Close, but no on UTC.</b> About {dist}° from the {nearPrev ? 'previous' : 'next'} sign at the nearest, and on the {sign.name} side throughout this UTC date in every year.</>}
+                  ? <><b>No.</b> At noon UTC the Sun sits at least {dist}° inside {sign.name}, and it stays in {sign.name} throughout this UTC calendar day in every year.</>
+                  : <><b>Close, but no on UTC.</b> At noon UTC it comes within about {dist}° of the {nearPrev ? 'previous' : 'next'} sign, and it stays on the {sign.name} side throughout this UTC date in every year.</>}
               </dd>
             </div>
           )}
