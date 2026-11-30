@@ -68,12 +68,21 @@ describe the processor only when it is on.
 
 Boundary, in the same terms as the Plausible decision above:
 
-- pageviews only — the directive event taxonomy below still goes to Plausible
+- pageviews only: the directive event taxonomy below still goes to Plausible
   through `zodiacsAnalytics.track`, never to Vercel;
 - the loader in `src/layouts/Base.astro` applies the same surface exclusions
   as Plausible (noindex, private surfaces, the encrypted-sync preview, a
-  private Guide session) and its `beforeSend` hook removes the query string and
-  fragment from every pageview URL before it leaves the browser;
+  private Guide session), sends `credentials: 'omit'`,
+  `referrerPolicy: 'no-referrer'`, and `redirect: 'error'` on both the
+  `/_vercel/insights/script.js` fetch and same-origin `/_vercel/insights/view`
+  beacons so application cookies and page query strings never leak via HTTP
+  `Cookie` or `Referer` headers, requires a JavaScript `Content-Type` before
+  running the fetched script, drops non-pageview endpoints (`/event`,
+  `/session`, `/identify`, `/group`) and unknown payload fields, strips query
+  strings and fragments from every pageview URL (`o`), and reduces any external
+  referring site URL (`r`) to its origin only (`https://example.com/`, removing
+  external paths, query strings, and fragments; same-origin referrers and
+  uninspectable payloads are dropped);
 - Vercel identifies a visitor for same-day deduplication with a hash derived
   from the request (IP address and User-Agent) that is discarded after the
   day; no cookie, no persistent identifier, no cross-site identifier;

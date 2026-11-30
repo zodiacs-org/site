@@ -176,6 +176,20 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `public/assets/art/`. libvips and libaom output, so not in the drift job;
   `src/lib/hero-art.test.ts` checks the set, its sizes and that each picture
   has a page. The localized pages do not show these pictures yet)
+- `public/assets/art/{today-sunrise,rising-star,half-moon,tools-armillary,birthday-form-candles}-{720,1200}.webp`
+  ← `node scripts/build-page-art.mjs --masters <dir>` (five photographs that
+  took the place of five of the 2026-11-07 brass paintings, owner-approved
+  2026-11-29, each in the same frame at the same size: the Sun over the Earth
+  in /today/'s band, a star over the sea behind /rising-sign/'s next-step
+  card, the half-lit Moon in /birth-chart/'s "No birth time?" section and on
+  /rising-sign/'s moon sign card, the armillary sphere on the /tools/ help
+  card, twelve candles on the birthday pages' chart form; the localized pages
+  that share those components follow. `<dir>` holds the full-size originals
+  from the storage branch `claude/art-masters-20261128`; the cuts are in the
+  script. The paintings they replaced stay published and stay in `ART`
+  (`src/lib/art.ts`); `today-orrery` is still the profile's Today panel and
+  `profile-invitation` the empty invitations list. libvips output, so not in
+  the drift job)
 - `public/assets/birthday/eb-garamond-birthday-date-400-italic.woff2` ← `node
   scripts/build-birthday-date-font.mjs` (the birthday title's date face: the
   EB Garamond italic in `public/fonts/` cut by `pyftsubset` to the code points
@@ -225,11 +239,36 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   site-check drift gate runs it. Rerun it whenever sky.json is rebuilt)
 - `src/data/eclipses.json` ← `node scripts/build-eclipses.mjs` (refresh
   yearly with sky.json)
-- `src/data/birthdays.json` ← `node scripts/build-birthdays.mjs` (the
-  `now` receipt year — refresh yearly with sky.json). The same run writes
-  `src/data/birthdays-precise.json`, the noon-UTC degrees to four decimals
-  that the birthday pages print from; birthdays.json is bundled byte for
-  byte into the AI tools, so it keeps its two decimals
+- `src/data/birthdays.json` ← `node scripts/build-birthdays.mjs
+  --write-frozen` (only when cutting an AI bundle release; pinned by
+  `FROZEN_NOW_YEAR`, `FROZEN_GENERATED`, `FROZEN_SHA256` and `FROZEN_DELTAT` in
+  `scripts/build-birthdays.mjs`). birthdays.json is bundled byte for byte into
+  the AI tools, so it keeps its two decimals and stays frozen: every run
+  recomputes it on astronomy-engine using the release's pinned `FROZEN_DELTAT`
+  table (so routine engine clock updates do not force an AI bundle release) and
+  checks it against the pinned values, failing on any difference. Only an
+  explicit `--write-frozen` rewrites it on the installed engine's live clock (a
+  release decision); update the printed pin constants in
+  `scripts/build-birthdays.mjs` in the same release so `--check` holds. The
+  website's annual "This year" Sun and Moon readings live in
+  `src/data/birthdays-precise.json` on `@zodiacs/engine`'s DE440 pack, driven
+  by its own `SITE_NOW_YEAR` so `node scripts/build-birthdays.mjs` can refresh
+  the site yearly with `sky.json` without rewriting `birthdays.json` (in the
+  same refresh, bump `BIRTHDAY_ANNUAL_READING_MODIFIED_AT` in
+  `src/lib/birthday-degrees.ts` and `BIRTHDAY_DAY_UPDATED` in
+  `src/world-times/updated.ts` so translated and English pages update
+  `dateModified`, and record the new year's refresh date in
+  `BIRTHDAY_ANNUAL_READING_DATES` in `scripts/engine-coherence.test.mjs`). It holds
+  the noon-UTC degrees to six decimals, each checked to print the arcminute of
+  the computed longitude, the site now-year Moon sign, and the cusp dates' year
+  tables that the birthday pages print from (`src/lib/birthday-degrees.ts`),
+  held to the frozen file and bisected as `sun-ingresses.json` is, so the two
+  agree to the minute. Nothing is written unless both passes hold. No
+  timestamp, so `--check` catches drift in either file; the site-check drift
+  gate runs it. The English birthday hub and date pages take 2026-11-28 from
+  `BIRTHDAY_HUB_UPDATED` and `BIRTHDAY_DAY_UPDATED` (`src/world-times/updated.ts`);
+  every translated birthday page takes `BIRTHDAY_DE440_MODIFIED_AT`
+  (`src/lib/birthday-degrees.ts`) for DE440 values and visible UTC lookup guidance
 - `src/data/people-degrees.json` ← `node scripts/build-people-degrees.mjs`
   (each published person's placements recomputed to the full degree, checked
   against every stored value; the People pages print it rounded once, through
@@ -395,7 +434,9 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   og:image, twitter:image and the Article's image with one alt text. The v2
   `og/v2/thesis.png` stays published, in the v2 family, for links already
   shared)
-- `public/assets/og/v8/tool/{key}.jpg` (29 single page cards) ← `npm run
+- `public/assets/og/v8/tool/{key}.jpg` and, for the thirteen first-round
+  cards redrawn on 2026-11-28, `tool/{key}-20261128.jpg` (29 single page
+  cards in use) ← `npm run
   data:og -- --only-art-page-cards` (owner-delegated decisions, 2026-11-27:
   /birth-chart/ with its someone-else and three-dimensions pages, /today/,
   /rising-sign/, /big-three/, the /birthday/ hub, /tools/, the /learn/ hub
@@ -411,6 +452,21 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   /lunar-return/, /your-sky-wrapped/, /learn/how-to-read-a-birth-chart/,
   /occasions/, /chart-of-the-day/ (its dated editions too), /group-charts/
   and the /people/ hub (each person's page keeps its own card).
+  The thirteen first-round cards were redrawn (owner-approved, 2026-11-28)
+  with the same words and type sizes, the row of discs on each, and new art:
+  eleven generated photographs (Higgsfield: the Sun over the Earth's limb, a
+  star rising over the sea, the Sun, Moon and Earth in a row, twelve pastel
+  candles, a silver armillary sphere, a month of Moons, Saturn,
+  two crescent Moons, a pastel star nursery, Mercury, Jupiter with a moon's
+  shadow; the twelve candles, one per sign, also carry the 29 cusp birthday
+  cards), for /birth-chart/ the full wheel with houses, angles and a transit
+  ring, and for /learn/ the same wheel closer with four italic labels (signs,
+  planets, houses, aspects). Replacing a published card: the redrawn card takes a new dated
+  name beside the old one (`-20261128`, as the homepage card's
+  `home-20261019.jpg`), pages and share fallbacks point at the new name, and
+  the old file stays published byte for byte (`REPLACED_ART_PAGE_CARDS`,
+  `REPLACED_BIRTHDAY_ART_CARDS`), checked by `verify-og-cards` and counted in
+  its folder's ceiling.
   Their art: thirteen generated photographs (Higgsfield; a crescent Moon, the
   Venice clocktower's zodiac dial, a silver dial with a dark numbered ring,
   and for the third round the Moon's phases along an arc, a full Moon, a
@@ -419,11 +475,19 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   under a loupe, a crescent Moon with the evening star, and four instant
   photographs of anonymous people with their faces hidden) cut to 1200px WebP
   in `public/assets/art/`, and three pictures of the site's own chart wheels
-  (the compatibility hub's two, the chart of the day's one and the group
-  charts' five: `compatibility-wheels-1200.webp`,
-  `chart-of-the-day-wheel-1200.webp`, `group-charts-wheels-1200.webp`) ←
+  (the compatibility hub's two, the chart of the day's one, the group
+  charts' five, the birth chart card's full wheel and the learn card's
+  labelled one: `compatibility-wheels-1200.webp`,
+  `chart-of-the-day-wheel-1200.webp`, `group-charts-wheels-1200.webp`,
+  `birth-chart-wheel-1200.webp`, `learn-chart-anatomy-1200.webp`) ←
   `npx vite-node --script scripts/build-wheel-art.ts` (the real `Wheel.tsx`
   with published People charts, named in the script, never on the cards;
+  the birth chart wheel draws the developer demo's published preset chart
+  with Placidus houses and the sky of one fixed instant through the transit
+  ring's `renderTransitOverlay`; the learn picture adds its labels in EB
+  Garamond italic from `public/fonts/`, each dot placed on the part it names
+  as found in the drawn wheel (a sign disc, a transiting planet, a house
+  number, an aspect chord), so a change to the wheel moves the dots with it;
   Chromium output, so not in the drift job; rerun it when the wheel or those
   charts change, then redraw the cards). One
   template, `artPageLayout` in `build-og-void.mjs`: the page's own painting on
@@ -440,10 +504,12 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   ← `npm run data:og -- --only-pair-art-cards` (2026-11-27: the two sign
   paintings facing each other, the first mirrored, the two discs, "Compatibility,
   {element} with {element}", "{A} and {B}"; its own 10 MiB ceiling)
-- `public/assets/og/v8/birthday/{month-day}.jpg` (the 29 cusp dates of
-  `birthdays.json`) ← `npm run data:og -- --only-birthday-art-cards`
-  (2026-11-27: the birthday hub's sundial, both signs' discs, "{A} or {B}, by
-  year", "Born on {date}"; its own 4 MiB ceiling)
+- `public/assets/og/v8/birthday/{month-day}-20261128.jpg` (the 29 cusp dates
+  of `birthdays.json`) ← `npm run data:og -- --only-birthday-art-cards`
+  (2026-11-27, redrawn 2026-11-28 on the birthday hub card's candles: both
+  signs' discs, "{A} or {B}, by year", "Born on {date}"; its own 4 MiB
+  ceiling, which also counts the sundial cards `birthday/{month-day}.jpg`,
+  kept published for links already shared)
 - `public/assets/og/v8/learn/chinese-zodiac/{animal}.jpg` (12) ← `npm run
   data:og -- --only-chinese-zodiac-art-cards` (2026-11-27: each animal's own
   painting with the guide's kicker, headline and line from

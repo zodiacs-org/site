@@ -1,12 +1,11 @@
 /**
  * /mcp/de440 names itself apart from /mcp in initialize, and offers the same thirteen published tools.
  *
- * /mcp runs the directory's frozen server (api/_ai/published/runtime.mjs), whose serverInfo stays
- * { name: 'zodiacs', version: '0.6.9' }. /mcp/de440 runs the current runtime (api/_ai/runtime.mjs) on JPL DE440,
- * which keeps the name, so a client that keys on it sees one connector, and says which route it is in its title
- * and in the version's build metadata, which semver leaves out when it orders versions. Both reach the same
- * thirteen tools with the same names, titles, input schemas and annotations; only the DE440 route's calculation
- * schema and its sign change sentence differ, as they did before (src/ai-tools/de440-contract.ts).
+ * Both run the current runtime (api/_ai/runtime.mjs) on JPL DE440. /mcp's serverInfo stays
+ * { name: 'zodiacs', version: '0.6.9' }. /mcp/de440 keeps the name, so a client that keys on it sees one connector,
+ * and says which route it is in its title and in the version's build metadata, which semver leaves out when it
+ * orders versions. Both reach the same thirteen tools with the same names, titles, input schemas and annotations,
+ * and both advertise the DE440 calculation schema and sign change sentence (src/ai-tools/de440-contract.ts).
  *
  * Every request arrives as production delivers it: with the __zodiacs_ai value its rewrite in vercel.json gives,
  * at api/_ai/handler.ts's router, the one api/compatibility.ts runs, which picks the connector.
@@ -153,8 +152,8 @@ describe('the thirteen published tools on both routes', () => {
         for (const field of ['name', 'title', 'inputSchema', 'annotations', 'icons']) {
           expect(JSON.stringify(tool[field]), `${path} ${tool.name} ${field}`).toBe(JSON.stringify(published[index][field]));
         }
-        // The DE440 route advertises the compute API's backend in each calculation, as before.
-        if (path === '/mcp/de440') expect(tool.outputSchema, tool.name as string).toEqual(de440OutputSchema(published[index].outputSchema));
+        // Both routes advertise the compute API's backend in each calculation, as /mcp/de440 has since it opened.
+        expect(tool.outputSchema, `${path} ${tool.name}`).toEqual(de440OutputSchema(published[index].outputSchema));
       }
     }
   });

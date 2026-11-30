@@ -900,6 +900,11 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // and the Life Path pages, on the day of the daily edition it was built with, last so this date wins.
   ['/numerology/', '2026-11-28'] as const,
   ...LIFE_PATH_NUMBERS.map((n) => [`/numerology/life-path/${n}/`, '2026-11-28'] as const),
+  // All six privacy pages dated 28 November 2026 for the owner-approved Vercel Web Analytics activation
+  // (GROWTH-2026-09-01-vercel-web-analytics-flag), last so these dates win.
+  ...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']
+    .map((loc) => [loc, '2026-11-28'] as const),
+  ['/privacy/', '2026-11-28'] as const,
   // The photograph behind the headline (src/components/art/HeroArt.astro, the picture of each page's share card) on
   // five pages, on the day of the daily edition it was built with, last so it wins.
   ...['/eclipses/', '/retrogrades/', '/solar-return/', '/lunar-return/', '/numerology/'].map((loc) => [loc, '2026-11-29'] as const),
@@ -1210,6 +1215,18 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     const url = urls.find(({ loc }) => loc === `/compatibility/${pair.id}/`);
     if (url) url.lastmod = laterDate(pair.data.updated.toISOString().slice(0, 10), '2026-10-20');
   }
+  // Five photographs took the place of five brass paintings in the same frames (2026-11-29, the daily edition it was
+  // built with): the today band, the rising sign page's two cards, the birth chart page's no-birth-time section and
+  // the tools hub's help card, in every locale that shows them. Dated after the localized copies so each page moves
+  // forward and keeps any later date. The birthday pages move through BIRTHDAY_DAY_UPDATED; /today/ is the daily date.
+  const PAGE_ART_SWAP_PAGES = new Set([
+    ...['', '/es', '/fr', '/it', '/pt', '/ru'].flatMap((prefix) => [`${prefix}/rising-sign/`, `${prefix}/birth-chart/`]),
+    ...['', '/es', '/fr', '/it', '/pt'].map((prefix) => `${prefix}/tools/`),
+    '/es/today/', '/pt/today/',
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (PAGE_ART_SWAP_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-29');
+  }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.
   // Dated here, after making localized copies, so the guides' own dates (and the English guides' dateModified) stay.
@@ -1321,6 +1338,22 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   ]);
   for (const url of [...urls, ...localizedUrls]) {
     if (PLATE_WORDING_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-27');
+  }
+  // Live translation fixes on localized pair, rising-sign and planet guides (2026-11-29).
+  const LOCALIZED_COPY_FIX_PAGES = new Set([
+    '/es/learn/planets/mercury/',
+    '/es/rising-sign/aquarius/',
+    '/es/compatibility/gemini-leo/',
+    '/es/compatibility/leo-libra/',
+    '/es/compatibility/leo-pisces/',
+    '/es/compatibility/libra-aquarius/',
+    '/es/compatibility/taurus-gemini/',
+    '/es/compatibility/taurus-taurus/',
+    '/fr/compatibility/gemini-leo/',
+    '/it/compatibility/gemini-leo/',
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_COPY_FIX_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-29');
   }
   // The baby and coming-of-age pages were hidden (src/data/hidden-child-pages.mjs): the occasions page no longer
   // offers those occasions or links the baby pages, the tools hub drops the baby zodiac card, and the Almanac no
