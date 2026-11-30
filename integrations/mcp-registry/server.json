@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "org.zodiacs/astrology",
   "title": "Zodiacs",
-  "description": "Birth charts, compatibility, horoscopes and the sky as read-only tools. No sign-in or key.",
+  "description": "Astrology with planet positions tested against NASA JPL Horizons: charts, compatibility, horoscopes.",
   "version": "0.6.9",
   "repository": {
     "url": "https://github.com/zodiacs-org/site",

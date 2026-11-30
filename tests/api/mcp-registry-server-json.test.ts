@@ -20,8 +20,9 @@ describe('official MCP Registry server.json manifest', () => {
   it('matches the live AI_VERSION and canonical org.zodiacs/astrology identity', () => {
     expect(manifest.version).toBe(AI_VERSION);
     expect(manifest.name).toBe('org.zodiacs/astrology');
-    expect(typeof manifest.description).toBe('string');
-    expect(manifest.description.length).toBeGreaterThan(0);
+    // The description the registry has carried for org.zodiacs/astrology since 0.6.7, kept by the owner on 30 November 2026.
+    // A published version's metadata cannot be changed, so a new wording is a decision for the next version.
+    expect(manifest.description).toBe('Astrology with planet positions tested against NASA JPL Horizons: charts, compatibility, horoscopes.');
     expect(manifest.description.length).toBeLessThanOrEqual(100);
     expect(manifest.repository).toEqual({
       url: 'https://github.com/zodiacs-org/site',
