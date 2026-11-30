@@ -260,7 +260,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
 - `src/data/eclipse-visibility.json` ← `node scripts/build-eclipse-visibility.mjs`
   (where each eclipse in eclipses.json can be seen, on the land cells of
   astrocartography-land.json: astronomy-engine's local solar circumstances,
-  the Moon's altitude through each lunar eclipse, and the central path; drawn
+  the Moon's altitude through each lunar eclipse, and the central path. The
+  caption names a continent only from cells where the eclipse is worth naming
+  (a tenth of the Sun covered while it is up; the Moon up for a quarter of a
+  partial or total lunar eclipse's umbral phase; the Moon up at maximum for a
+  penumbral one) and the map draws the other visible cells dimmer; drawn
   at build time by the map on /eclipses/, `src/lib/eclipse-visibility.ts`,
   so nothing of it ships but the SVG. No timestamp, so `--check` catches
   drift; the site-check drift gate runs it. Rerun it whenever eclipses.json

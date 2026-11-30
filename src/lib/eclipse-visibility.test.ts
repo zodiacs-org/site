@@ -105,7 +105,23 @@ describe('eclipse visibility map', () => {
     expect(regionPhrase(byId('eclipse-2026-02-17-solar'), WORDS)).toBe('parts of Africa');
   });
 
-  it("counts a lunar cell for the sentence only where the Moon is up for a quarter of the phase", () => {
+  it("counts a penumbral eclipse for the sentence only where the Moon is up at maximum", () => {
+    // 17 August 2027: NASA's decade table gives the Pacific and the Americas. West Africa sees only the opening of
+    // the penumbral phase, with the Moon set by maximum, so Africa is not named; its cells are drawn dimmer.
+    const aug2027 = byId('eclipse-2027-08-17-lunar');
+    const africa = aug2027.regions.find(([name]) => name === 'Africa')!;
+    expect(africa[1]).toBeGreaterThan(0);
+    expect(namesRegion([africa[0], africa[3], africa[2]])).toBe(false);
+    expect(regionPhrase(aug2027, WORDS)).not.toContain('Africa');
+    expect(regionPhrase(aug2027, WORDS)).toBe('all of North America and South America, parts of Oceania');
+    // 20 February 2027 and 9 December 2030: NASA gives the Americas, Europe, Africa and Asia; all four are named.
+    expect(regionPhrase(byId('eclipse-2027-02-20-lunar'), WORDS))
+      .toBe('all of Europe and Africa, most of South America and Asia, parts of North America');
+    expect(regionPhrase(byId('eclipse-2030-12-09-lunar'), WORDS))
+      .toBe('all of Europe and Africa, most of Asia and South America, parts of North America');
+  });
+
+  it("counts a partial or total lunar cell for the sentence only where the Moon is up for a quarter of the phase", () => {
     // 3 March 2026: every North American cell sees the Moon at some sample, not every one for a quarter of it.
     const mar2026 = byId('eclipse-2026-03-03-lunar');
     const na = mar2026.regions.find(([name]) => name === 'North America')!;

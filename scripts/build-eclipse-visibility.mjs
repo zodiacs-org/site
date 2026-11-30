@@ -42,8 +42,11 @@
  * naming, and the map draws the other visible cells dimmer (`faint`, a
  * second bitmask): for a solar eclipse, at least a tenth of the Sun's disc
  * covered while the Sun is up there (the peak's figure, or the figure at
- * sunrise or sunset when the Sun is down at the peak); for a lunar eclipse,
- * the Moon up for at least a quarter of the five-minute samples of the phase.
+ * sunrise or sunset when the Sun is down at the peak); for a partial or total
+ * lunar eclipse, the Moon up for at least a quarter of the five-minute samples
+ * of the umbral phase; for a penumbral one, the Moon up at maximum, since only
+ * the time round maximum shows any shading (a cell that sees only the start or
+ * the end of the penumbral phase is drawn dimmer and never named).
  * Each continent's entry is [name, visible cells, land cells, cells that count].
  * No timestamp, so --check catches drift.
  */
@@ -217,7 +220,9 @@ function regionCounts(flags, counted) {
 
 // What the caption's sentence counts (src/lib/eclipse-visibility.ts, regionPhrase). The map lights every cell
 // that sees the eclipse at all; the sentence names a continent only for cells where it is worth naming:
-// a tenth of the Sun's disc covered while the Sun is up (solar), or the Moon up for a quarter of the phase (lunar).
+// a tenth of the Sun's disc covered while the Sun is up (solar), the Moon up for a quarter of the umbral phase
+// (partial and total lunar), or the Moon up at maximum (penumbral lunar: only the time round maximum shows
+// any shading, so a place that sees only the start or the end of the penumbral phase sees nothing).
 const SOLAR_NAMED_OBSCURATION = 0.1;
 const LUNAR_NAMED_UP_SHARE = 1 / 4;
 
@@ -300,7 +305,9 @@ function lunar(entry) {
     upShare[i] = up / samples.length;
     return altAtPeak[i] > 0 || up > 0;
   });
-  const counted = upShare.map((share) => share >= LUNAR_NAMED_UP_SHARE);
+  const counted = phase === 'penumbral'
+    ? altAtPeak.map((a) => a > 0)
+    : upShare.map((share) => share >= LUNAR_NAMED_UP_SHARE);
   const eq = EquatorFromVector(RotateVector(Rotation_EQJ_EQD(ecl.peak), GeoMoon(ecl.peak)));
   let lon = (eq.ra - SiderealTime(ecl.peak)) * 15;
   lon = ((lon + 540) % 360) - 180;

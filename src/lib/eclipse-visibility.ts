@@ -81,8 +81,10 @@ export const visibleFlags = (eclipse: VisibilityEclipse): boolean[] => maskFlags
 
 /**
  * Which visible cells fall under the sentence's floor, in the land file's
- * order: less than a tenth of the Sun covered while it is up (solar), or the
- * Moon up for less than a quarter of the phase (lunar). The map draws them dimmer.
+ * order: less than a tenth of the Sun covered while it is up (solar), the
+ * Moon up for less than a quarter of the umbral phase (partial and total
+ * lunar), or the Moon down at maximum (penumbral lunar, which shows only round
+ * maximum). The map draws them dimmer.
  */
 export const faintFlags = (eclipse: VisibilityEclipse): boolean[] => maskFlags(eclipse.faint);
 
@@ -208,8 +210,10 @@ export const namesRegion = ([, count, total]: [string, number, number]) =>
  * The continents whose towns see the eclipse, in words: "all of" when every
  * land cell there counts, "most of" for half or more, "parts of" for fewer.
  * A cell counts where the eclipse is worth naming (the generator's floor: a
- * tenth of the Sun covered while it is up, or the Moon up for a quarter of the
- * phase). Only continents that pass `namesRegion` on those counts are named.
+ * tenth of the Sun covered while it is up, the Moon up for a quarter of the
+ * umbral phase of a partial or total lunar eclipse, or the Moon up at maximum
+ * for a penumbral one). Only continents that pass `namesRegion` on those
+ * counts are named.
  * When none does (an eclipse that covers less than a tenth of the Sun
  * anywhere on land), the same rule runs on every cell that sees it, and
  * failing that the continent with the largest share is named, so the

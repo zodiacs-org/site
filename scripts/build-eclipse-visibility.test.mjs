@@ -91,6 +91,10 @@ const PLACES = {
     inside: [P('Tokyo', 35.69, 139.69), P('Sydney', -33.87, 151.21), P('Los Angeles', 34.05, -118.24), P('Honolulu', 21.31, -157.86), P('Lima', -12.05, -77.04)],
     outside: [P('London', 51.51, -0.13), P('Cairo', 30.04, 31.24), P('Lagos', 6.52, 3.38), P('Paris', 48.86, 2.35)],
   },
+  '2027-08-17 lunar': {
+    inside: [P('Mexico City', 19.43, -99.13), P('Lima', -12.05, -77.04), P('Los Angeles', 34.05, -118.24), P('Honolulu', 21.31, -157.86), P('Buenos Aires', -34.60, -58.38)],
+    outside: [P('Tokyo', 35.69, 139.69), P('London', 51.51, -0.13), P('Cairo', 30.04, 31.24), P('Delhi', 28.61, 77.21)],
+  },
   '2028-12-31 lunar': {
     inside: [P('Paris', 48.86, 2.35), P('Delhi', 28.61, 77.21), P('Tokyo', 35.69, 139.69), P('Sydney', -33.87, 151.21), P('Nairobi', -1.29, 36.82)],
     outside: [P('Buenos Aires', -34.60, -58.38), P('Lima', -12.05, -77.04), P('Mexico City', 19.43, -99.13)],
@@ -184,6 +188,22 @@ describe('eclipse visibility data', () => {
     }
     for (const place of [P('London', 51.51, -0.13), P('Paris', 48.86, 2.35), P('Madrid', 40.42, -3.70), P('Rome', 41.90, 12.50)]) {
       expect(sees(e, place), place.name).toBe(false);
+    }
+  });
+
+  // NASA's decade table gives the Pacific and the Americas for the penumbral eclipse of 17 August 2027. A penumbral
+  // eclipse shows only round maximum, so a cell counts only with the Moon up then: West Africa, where the Moon sets
+  // early in the penumbral phase (Dakar has it about 4.5 degrees down at maximum), sees the eclipse begin but does not
+  // count, and its dots are drawn dimmer.
+  it('counts the 2027-08-17 penumbral eclipse for the sentence only where the Moon is up at maximum', () => {
+    const e = byDate('2027-08-17', 'lunar');
+    expect(e.phase).toBe('penumbral');
+    for (const place of [P('Dakar', 14.69, -17.44), P('Lagos', 6.52, 3.38)]) {
+      expect(sees(e, place), place.name).toBe(true);
+      expect(counts(e, place), place.name).toBe(false);
+    }
+    for (const place of [P('Mexico City', 19.43, -99.13), P('New York', 40.71, -74.01), P('Lima', -12.05, -77.04), P('Honolulu', 21.31, -157.86)]) {
+      expect(counts(e, place), place.name).toBe(true);
     }
   });
 
