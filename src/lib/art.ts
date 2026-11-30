@@ -29,6 +29,16 @@
  * paintings' files stay published and their entries stay here; today-orrery
  * is still the profile's Today panel.
  *
+ * Since 2026-11-29 (owner-approved) two of the site's own chart wheels
+ * stand where two more paintings stood, both drawn by
+ * scripts/build-wheel-art.ts from the birth chart card's wheel: the whole
+ * wheel, dimmed, behind the birth chart page's closing panel
+ * (birth-chart-closing-wheel for birth-chart-astrolabe), and the Learn
+ * cover's labelled wheel, redrawn for the cover's 6:5 frame, in AVIF and
+ * WebP because it is that page's largest first-screen picture
+ * (learn-cover-anatomy for learn-atlas). The paintings' files stay
+ * published and their entries stay here.
+ *
  * The four element medallions are round, transparent-edged WebPs at 128 and
  * 256 pixels, cut from one sheet.
  */
@@ -38,10 +48,12 @@ export const ART_WIDTHS = [720, 1200] as const;
 
 export const ART = {
   'birth-chart-astrolabe': { width: 1200, height: 675 },
+  'birth-chart-closing-wheel': { width: 1200, height: 675 },
   'birthday-form-candles': { width: 1200, height: 525 },
   'birthday-sundial': { width: 1200, height: 525 },
   'half-moon': { width: 1200, height: 750 },
   'learn-atlas': { width: 1200, height: 900 },
+  'learn-cover-anatomy': { width: 1200, height: 1000 },
   'pocket-orrery': { width: 1200, height: 750 },
   'profile-invitation': { width: 1200, height: 800 },
   'profile-keepsake': { width: 1200, height: 800 },

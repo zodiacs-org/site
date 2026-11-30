@@ -265,8 +265,10 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   held to the frozen file and bisected as `sun-ingresses.json` is, so the two
   agree to the minute. Nothing is written unless both passes hold. No
   timestamp, so `--check` catches drift in either file; the site-check drift
-  gate runs it. The English birthday hub and date pages take 2026-11-28 from
-  `BIRTHDAY_HUB_UPDATED` and `BIRTHDAY_DAY_UPDATED` (`src/world-times/updated.ts`);
+  gate runs it. The English birthday hub takes 2026-11-29 (the photograph
+  behind its headline) from `BIRTHDAY_HUB_UPDATED` and the date pages take
+  2026-11-29 (the chart form's candles) from `BIRTHDAY_DAY_UPDATED`
+  (`src/world-times/updated.ts`);
   every translated birthday page takes `BIRTHDAY_DE440_MODIFIED_AT`
   (`src/lib/birthday-degrees.ts`) for DE440 values and visible UTC lookup guidance
 - `src/data/people-degrees.json` ← `node scripts/build-people-degrees.mjs`
@@ -488,6 +490,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   Garamond italic from `public/fonts/`, each dot placed on the part it names
   as found in the drawn wheel (a sign disc, a transiting planet, a house
   number, an aspect chord), so a change to the wheel moves the dots with it;
+  it also draws two page pictures from the birth chart card's wheel, the
+  birth chart page's closing panel (`birth-chart-closing-wheel`, dimmed to
+  60% by the page) and the Learn cover (`learn-cover-anatomy`, the labelled
+  wheel at 6:5, AVIF and WebP, owner-approved 2026-11-29), at the widths
+  `src/lib/art.ts` serves;
   Chromium output, so not in the drift job; rerun it when the wheel or those
   charts change, then redraw the cards). One
   template, `artPageLayout` in `build-og-void.mjs`: the page's own painting on

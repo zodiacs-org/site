@@ -486,9 +486,10 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   .bc-inline { color: var(--ink-1); text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 3px; }
   .bc-close { padding-bottom: clamp(64px, 8vw, 104px); }
   .bc-close .closing-panel { min-height: 400px; }
-  .bc-close .closing-panel > img { object-position: 50% 50%; filter: saturate(0.92); }
-  /* The astrolabe's hub sits behind the headline: keep the middle dark for
-     the words and let the ring of sign discs catch the light around them. */
+  .bc-close .closing-panel > img { object-position: 50% 50%; opacity: 0.6; }
+  /* The chart wheel, dimmed to 60%: its hub sits behind the headline, so
+     keep the middle dark for the words and let the ring of sign discs show
+     around them. */
   .bc-close .closing-panel::before { background: radial-gradient(ellipse 46% 62% at 50% 50%, rgba(6, 7, 9, 0.84) 0 34%, rgba(6, 7, 9, 0.6) 66%, rgba(6, 7, 9, 0.9) 100%); }
   /* Motion: the result's cards, the disclosures, the time switch's knob and
      the place chip use the site's shared recipes (base.css). */
@@ -864,7 +865,7 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   <!-- 07 · One closing invitation. -->
   <section class="kwrap bc-close">
     <div class="closing-panel">
-      <img src={artSrc('birth-chart-astrolabe')} srcset={artSrcset('birth-chart-astrolabe')} sizes="(min-width: 1240px) 1200px, calc(100vw - 40px)" width={ART['birth-chart-astrolabe'].width} height={ART['birth-chart-astrolabe'].height} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+      <img src={artSrc('birth-chart-closing-wheel')} srcset={artSrcset('birth-chart-closing-wheel')} sizes="(min-width: 1240px) 1200px, calc(100vw - 40px)" width={ART['birth-chart-closing-wheel'].width} height={ART['birth-chart-closing-wheel'].height} alt="" aria-hidden="true" loading="lazy" decoding="async" />
       <div>
         <h2 class="h-2">Your chart takes about twenty seconds.</h2>
         <p>Birth date, time, and place. Private in your browser.</p>
