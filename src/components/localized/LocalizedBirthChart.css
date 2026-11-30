@@ -324,9 +324,10 @@ html[data-chart-share-receiver] .calc > .shell { max-width: 640px; }
 .bc-inline { color: var(--ink-1); text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 3px; }
 .bc-close { padding-bottom: clamp(64px, 8vw, 104px); }
 .bc-close .closing-panel { min-height: 400px; }
-.bc-close .closing-panel > img { object-position: 50% 50%; filter: saturate(0.92); }
-/* The astrolabe's hub sits behind the headline: keep the middle dark for
-   the words and let the ring of sign discs catch the light around them. */
+.bc-close .closing-panel > img { object-position: 50% 50%; opacity: 0.6; }
+/* The chart wheel, dimmed to 60%: its hub sits behind the headline, so
+   keep the middle dark for the words and let the ring of sign discs show
+   around them. */
 .bc-close .closing-panel::before { background: radial-gradient(ellipse 46% 62% at 50% 50%, rgba(6, 7, 9, 0.84) 0 34%, rgba(6, 7, 9, 0.6) 66%, rgba(6, 7, 9, 0.9) 100%); }
 
 @media (max-width: 1100px) {

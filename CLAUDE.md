@@ -460,6 +460,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   Garamond italic from `public/fonts/`, each dot placed on the part it names
   as found in the drawn wheel (a sign disc, a transiting planet, a house
   number, an aspect chord), so a change to the wheel moves the dots with it;
+  it also draws two page pictures from the birth chart card's wheel, the
+  birth chart page's closing panel (`birth-chart-closing-wheel`, dimmed to
+  60% by the page) and the Learn cover (`learn-cover-anatomy`, the labelled
+  wheel at 6:5, AVIF and WebP, owner-approved 2026-11-29), at the widths
+  `src/lib/art.ts` serves;
   Chromium output, so not in the drift job; rerun it when the wheel or those
   charts change, then redraw the cards). One
   template, `artPageLayout` in `build-og-void.mjs`: the page's own painting on

@@ -1217,6 +1217,15 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (PAGE_ART_SWAP_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-29');
   }
+  // Two of the site's chart wheels took the place of two more brass paintings (2026-11-30): the birth chart page's
+  // closing panel in every locale that shows it, and the Learn hub's cover.
+  const WHEEL_ART_SWAP_PAGES = new Set([
+    ...['', '/es', '/fr', '/it', '/pt', '/ru'].map((prefix) => `${prefix}/birth-chart/`),
+    '/learn/',
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (WHEEL_ART_SWAP_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-30');
+  }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.
   // Dated here, after making localized copies, so the guides' own dates (and the English guides' dateModified) stay.
