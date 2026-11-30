@@ -104,7 +104,9 @@ Zodiacs 0.6.8, prepared on 18 November 2026 for the directory resubmission, repo
 
 Developer 0.3.56 retains the exact 0.3.53 server, including its astronomy-engine calculations, tool schemas and descriptions. The hosted connector calculates on DE440 at `/mcp` and at `/mcp/de440`.
 
-Current candidates are **Zodiacs 0.6.8** and **Zodiacs Developer 0.3.56**;
+Developer 0.3.57 is rebuilt from the site's source of 30 November 2026 with engine 3.0.0, the release npm serves: its server calculates on the JPL DE440 pack that release ships, as the hosted connector does, its tool list advertises the hosted connector's DE440 result schema, and its recipes install 3.0.0 from npm. 0.3.56 keeps its bytes.
+
+Current candidates are **Zodiacs 0.6.8** and **Zodiacs Developer 0.3.57**;
 `manifest.json` identifies their archive and member hashes. Earlier ZIPs are
 historical artifacts. The consumer ZIP includes portable, Codex and Claude
 manifest files; its shared `.mcp.json` declares HTTP transport. The production
