@@ -20,8 +20,15 @@ import {
   type BirthdayEntry,
 } from '../../lib/birthdays';
 import birthdays from '../../data/birthdays.json';
-import { BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged, preciseBirthdayEntry } from '../../lib/birthday-degrees';
+import {
+  BIRTHDAY_ANNUAL_READING_MODIFIED_AT,
+  BIRTHDAY_DE440_MODIFIED_AT,
+  BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT,
+  birthdayDegreesChanged,
+  preciseBirthdayEntry,
+} from '../../lib/birthday-degrees';
 import { EDITOR_AUTHOR } from '../../lib/editorial';
+import { latestModifiedAt } from '../../lib/seo-lastmod';
 import { signArtCard } from '../../lib/og-art-cards.mjs';
 import { BIRTHDAY_HERO_SIZES, signArtSrc, signArtSrcset } from '../../lib/sign-art';
 import {
@@ -130,10 +137,16 @@ const jsonLd = [
     description,
     url: `https://zodiacs.org${path}`,
     datePublished: entry.data.published.toISOString(),
-    // The page prints its degrees from birthdays-precise.json since 7 November 2026.
-    dateModified: birthdayDegreesChanged(slug) && BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT > entry.data.updated.toISOString()
-      ? BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT
-      : entry.data.updated.toISOString(),
+    // The page prints its degrees from birthdays-precise.json since 7 November
+    // 2026, and since 28 November 2026 carries DE440 degrees/cusp tables plus
+    // visible UTC lookup guidance on every translated birthday page, and takes
+    // BIRTHDAY_ANNUAL_READING_MODIFIED_AT whenever SITE_NOW_YEAR advances.
+    dateModified: latestModifiedAt(
+      entry.data.updated,
+      BIRTHDAY_ANNUAL_READING_MODIFIED_AT,
+      BIRTHDAY_DE440_MODIFIED_AT,
+      ...(birthdayDegreesChanged(slug) ? [BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT] : []),
+    ),
     author: EDITOR_AUTHOR,
     publisher: { '@id': 'https://zodiacs.org/#org' },
     mainEntityOfPage: { '@type': 'WebPage', '@id': `https://zodiacs.org${path}` },
@@ -293,6 +306,10 @@ const jsonLd = [
           <p class="bday-years__note">{text('timeNote')}</p>
         </details>
       )}
+      <p class="bday-utc-note">
+        {text('utcLookupNote', { from: yearFrom, to: yearTo })}{' '}
+        <a href={localizePath(locale, '/birth-chart/')}>{text('utcLookupAction')}</a>.
+      </p>
     </header>
 
     <section class="prose reveal">
@@ -389,6 +406,9 @@ const jsonLd = [
   .bday-years__cell { color: var(--muted); display: flex; gap: 8px; align-items: baseline; }
   .bday-years__year { color: var(--faint); font-size: 10.5px; }
   .bday-years__note { margin: 0 0 12px; color: var(--faint); font-size: 10.5px; }
+  .bday-utc-note { margin: 0; max-width: 640px; font-size: 13px; line-height: 1.55; color: var(--muted); }
+  .bday-utc-note a { color: var(--text-2); text-decoration: none; border-bottom: 1px solid var(--hair-2); }
+  .bday-utc-note a:hover { color: var(--text); border-bottom-color: var(--sign); }
   .bday__cta-core { padding: clamp(22px, 4vw, 32px); display: grid; gap: 10px; justify-items: start; }
   .bday__cta-core strong { font-size: var(--text-lg); letter-spacing: -0.01em; }
   .bday__cta-core p { margin: 0; font-size: var(--text-sm); color: var(--text-2); max-width: 54ch; }

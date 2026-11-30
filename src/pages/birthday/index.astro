@@ -51,7 +51,7 @@ if (!ariesIngress) throw new Error('No 2027 Aries ingress in sun-ingresses.json'
 const faq = [
   {
     q: 'How do I find my zodiac sign from my birthday?',
-    a: `Choose the date above. Each page gives the Sun sign for that date, checked at noon universal time in every year from ${yearFrom} to ${yearTo}. For ${cuspCount} of the 366 dates the answer depends on the birth year, and sometimes the birth time; those pages carry a year-by-year table.`,
+    a: `Open your birth date in UTC above, even on dates without a hollow cusp dot: time-zone offsets can put a local birthday on the next or previous UTC day across a sign boundary. Each page gives the Sun sign for that UTC date from ${yearFrom} to ${yearTo}. For ${cuspCount} of the 366 dates the answer depends on the birth year, and sometimes the birth time in UTC; those pages carry a year-by-year UTC crossing table. Births inside the listed crossing minute remain unresolved at minute precision, and the browser birth chart calculator can disagree with the table near a crossing minute. For births outside ${yearFrom} to ${yearTo} or for a full chart, enter your original local birth date, time, and place in the birth chart calculator.`,
   },
   {
     q: 'Which birthdays are on the cusp?',
@@ -71,7 +71,7 @@ const jsonLd = [
   {
     '@type': 'CollectionPage',
     name: 'Birthday astrology, date by date',
-    description: 'A date-specific astrology reading for every birthday, with character, relationships, work, growth, Sun sign, and exact cusp answers when the year matters.',
+    description: 'A date-specific astrology reading for every birthday, with character, relationships, work, growth, Sun sign, and year-by-year cusp tables when the year matters.',
     url: 'https://zodiacs.org/birthday/',
     dateModified: updatedIso(UPDATED),
     hasPart: SIGNS.map((s) => ({ '@type': 'Thing', name: `${s.name} birthdays` })),
@@ -95,7 +95,7 @@ const jsonLd = [
 ---
 <Base
   title="Birthday Astrology by Date: Signs, Traits & Cusp Answers"
-  description="Choose your birthday for a date-specific reading of character, relationships, work, and growth, with an exact Sun-sign answer when the birth year matters."
+  description="Choose your birthday for a date-specific reading of character, relationships, work, and growth, with year-by-year Sun-sign tables when the birth year matters."
   path="/birthday/"
   image={artPageCard('birthday')}
   imageAlt={artPageCardAlt('birthday')}
@@ -115,11 +115,23 @@ const jsonLd = [
       <p class="bday-hub__updated">Updated <time datetime={UPDATED}>{updatedLabel(UPDATED)}</time></p>
       <EvidenceDisclosure label="What each birthday page verifies">
         <p>
-          Each date also tracks the <a href="/learn/glossary/#sun">Sun</a>’s exact{' '}
-          <a href="/learn/glossary/#degree">degree</a> span and shows a year-by-year answer when
-          the sign changes during that day.
+          Each date also tracks the <a href="/learn/glossary/#sun">Sun</a>’s{' '}
+          <a href="/learn/glossary/#degree">degree</a> span and shows a year-by-year UTC crossing
+          table when the sign varies by year or changes during that UTC day.
         </p>
       </EvidenceDisclosure>
+      <p class="bday-hub__note mono">
+        For a Sun sign lookup from {yearFrom} to {yearTo}, open your birth date in UTC, even on
+        dates without a hollow cusp dot: time-zone offsets can place a local birthday on the next
+        or previous UTC day across a sign boundary. A hollow dot marks a date with a year-by-year
+        table because the sign varies by year or changes during some years: find your birth year
+        first, use the listed sign if that year shows a single sign all day, and compare your UTC
+        birth time with the listed crossing minute only on a split year. Births inside the listed
+        crossing minute remain unresolved at minute precision. For births outside {yearFrom} to{' '}
+        {yearTo} or for a full chart, enter your original local birth date, time, and place in the{' '}
+        <a href="/birth-chart/">birth chart calculator</a> (near a crossing minute the browser
+        calculator can disagree with the table).
+      </p>
     </header>
 
     {months.map(({ name, m, list, signs }) => (
@@ -156,16 +168,17 @@ const jsonLd = [
     ))}
 
     <p class="bday-hub__note mono reveal">
-      A hollow dot marks a date whose Sun sign can change with the year. Open it for the
-      exact answer; if the change happened during that day, your birth time settles it.
-      The same date and time can be used in the <a href="/birth-chart/">birth chart calculator</a>.
+      A hollow dot marks a UTC date whose Sun sign can change with the year. Remember to look up
+      your UTC birth date (even for unmarked dates) and enter your original local birth date,
+      time, and place in the <a href="/birth-chart/">birth chart calculator</a>.
     </p>
 
     <section class="bday-hub__faq reveal" aria-labelledby="bday-hub-faq">
       <h2 id="bday-hub-faq">Questions</h2>
       <p class="bday-hub__check">
-        The Sun's positions are calculated with Astronomy Engine, and our November 2026 audit checked the sign and
-        degrees on every birthday page against NASA JPL Horizons. <a href="/methodology/">How the positions are calculated</a>
+        Sun degrees and cusp crossing times on each date page are calculated with the Zodiacs engine on JPL DE440; the
+        browser birth chart calculator and the companion dataset used by our AI tools (birthdays.json) remain on Astronomy
+        Engine, which agrees within two minutes on these 1940 to 2030 Sun sign crossings. <a href="/methodology/">How the positions are calculated</a>
       </p>
       {faq.map(({ q, a }) => (
         <details class="bday-hub__faq-item">
