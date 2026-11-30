@@ -11,7 +11,6 @@
  * default, because src/lib/compute-api/receipt.ts names the ephemeris when it
  * loads: the compute API (src/lib/compute-api/handler.ts), the hosted AI
  * runtime and Sky Watch (src/ai-tools/http.ts, src/ai-tools/watch/runtime.ts),
- * the Developer plugin's local server (src/ai-tools/local.ts),
  * the local MCP adapter (src/mcp/server.ts), the Astro build
  * (astro.config.mjs), the data and publishing scripts, and the tests
  * (vitest.config.mts).
