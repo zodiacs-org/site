@@ -148,6 +148,20 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   offer them to screens at 1.5x and above. libaom output is not byte-stable
   across platforms, so they are not in the drift job;
   `scripts/build-sign-art-avif.test.mjs` checks the set)
+- `public/assets/art/{today-sunrise,rising-star,half-moon,tools-armillary,birthday-form-candles}-{720,1200}.webp`
+  ← `node scripts/build-page-art.mjs --masters <dir>` (five photographs that
+  took the place of five of the 2026-11-07 brass paintings, owner-approved
+  2026-11-29, each in the same frame at the same size: the Sun over the Earth
+  in /today/'s band, a star over the sea behind /rising-sign/'s next-step
+  card, the half-lit Moon in /birth-chart/'s "No birth time?" section and on
+  /rising-sign/'s moon sign card, the armillary sphere on the /tools/ help
+  card, twelve candles on the birthday pages' chart form; the localized pages
+  that share those components follow. `<dir>` holds the full-size originals
+  from the storage branch `claude/art-masters-20261128`; the cuts are in the
+  script. The paintings they replaced stay published and stay in `ART`
+  (`src/lib/art.ts`); `today-orrery` is still the profile's Today panel and
+  `profile-invitation` the empty invitations list. libvips output, so not in
+  the drift job)
 - `public/assets/birthday/eb-garamond-birthday-date-400-italic.woff2` ← `node
   scripts/build-birthday-date-font.mjs` (the birthday title's date face: the
   EB Garamond italic in `public/fonts/` cut by `pyftsubset` to the code points
