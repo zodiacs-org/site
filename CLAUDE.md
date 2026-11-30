@@ -486,7 +486,10 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `home-20261019.jpg`), pages and share fallbacks point at the new name, and
   the old file stays published byte for byte (`REPLACED_ART_PAGE_CARDS`,
   `REPLACED_BIRTHDAY_ART_CARDS`), checked by `verify-og-cards` and counted in
-  its folder's ceiling.
+  its folder's ceiling. A card redrawn again takes a later date the same way
+  (`RESTAMPED_ART_PAGE_CARDS`): the learn card is `tool/learn-20261130.jpg`,
+  its "aspects" dot on an aspect line inside the house ring, and
+  `tool/learn-20261128.jpg` stays published beside it.
   Their art: thirteen generated photographs (Higgsfield; a crescent Moon, the
   Venice clocktower's zodiac dial, a silver dial with a dark numbered ring,
   and for the third round the Moon's phases along an arc, a full Moon, a
