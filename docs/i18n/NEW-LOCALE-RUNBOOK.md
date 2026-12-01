@@ -74,3 +74,21 @@ When Part 5's Keyword Planner volumes are in:
 
 The choice still starts as a draft PR (step 1 above), so Dias
 sees it before any page is written.
+
+## The choice: German (decided 2026-12-01, delegated by Dias)
+
+The Keyword Planner volumes have not arrived, so rule 4 applies and the next
+locale is German. Asked on 2026-12-01, Dias delegated the choice to the
+languages session, which confirmed it on outside evidence (third-party
+estimates, not Keyword Planner): German head terms are mid-sized, its
+calculator searches are clear, and its ad rates are the highest of the
+candidates. Japanese demand is mostly other systems (tarot, animal and
+four pillars readings), and Hindi demand is Vedic.
+
+- German starts with the calculators only, as Russian did, and its prose
+  families follow once the copy deck and glossary have had their review.
+- It comes after the held Spanish, Portuguese, French and Italian pages are
+  moving: depth in the released languages first.
+- Polish, Turkish, Japanese, Hindi and Arabic are not started. When the
+  Keyword Planner volumes arrive, the rule above orders what follows German.
+

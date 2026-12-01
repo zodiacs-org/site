@@ -22,7 +22,10 @@ playbooks because the inputs, decisions, and records live here.
    campaign, or change production settings.
 5. **Work at a controlled pace.** Ship no more than 10 net-new indexable pages
    in any rolling seven-day period. Fixes to existing pages do not consume the
-   cap, but must still pass review.
+   cap, but must still pass review. One exception, decided 2026-12-01 under
+   the owner's delegation: a translation of a page already live in English may
+   be released at up to 40 a week, all languages together, each batch with the
+   owner's yes. See `docs/visibility/RELEASE-PLAN.md`.
 6. **Remove what does not earn its place.** Review the content portfolio every
    quarter and keep, improve, consolidate, redirect, noindex, or remove weak
    pages based on evidence.
