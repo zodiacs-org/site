@@ -160,7 +160,7 @@ describe('assistant site context', () => {
     expect(context).toContain('PAGE INVENTORY — DAILY AND MONTHLY HOROSCOPES');
     expect(context).toContain('Treat “today” as an exact UTC-date claim');
     expect(context).toContain('- /horoscopes/aries/ — Aries daily horoscope.');
-    expect(context).toMatch(/- \/horoscopes\/aries\/monthly\/ — Aries in [A-Z][a-z]+ 20\d{2}/u);
+    expect(context).toMatch(/- \/horoscopes\/aries\/monthly\/ — Aries this month,/u);
     expect(context).not.toContain('PAGE INVENTORY — MONTHLY HOROSCOPES');
   });
 
@@ -200,6 +200,17 @@ Canonical labels: "Get your free birth chart" · "Save this chart" · "Saved cha
     `);
     expect(labels).toContain('Get your free birth chart');
     expect(labels).toContain('the Twelve');
+  });
+
+  it('names no calendar month, so a new month never changes it', () => {
+    // The first edition of each month is published by Site Publish, which takes
+    // only data files. If this guide named the month, the 1st would need a new
+    // copy of it and that edition could not land.
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    for (const month of months) {
+      expect(ASSISTANT_CONTEXT).not.toMatch(new RegExp(`\\b${month} \\d{4}\\b`));
+    }
+    expect(ASSISTANT_CONTEXT).toContain('this month, grounded in the month');
   });
 
   it('is byte-identical across two builds and matches the committed module', async () => {

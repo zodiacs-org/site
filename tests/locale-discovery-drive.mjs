@@ -314,8 +314,11 @@ export async function driveLocaleDiscovery({ browser, baseURL, check, outDir }) 
             const failures = dailyRouteFailures(state, locale.code, route);
             record(`${locale.code} ${slug} identity@${viewport.width}`, failures.length === 0, failures.join('; '));
             if (locale.code !== 'en') {
+              // Portuguese pages write the first of a month as "1º de dezembro" (src/lib/edition-freshness.ts);
+              // Intl gives "1 de dezembro", so the expectation follows the page's rule.
               const date = new Intl.DateTimeFormat(locale.intl, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-                .format(new Date(`${daily.date}T12:00:00Z`));
+                .format(new Date(`${daily.date}T12:00:00Z`))
+                .replace(locale.code === 'pt' ? /(^|\D)1 de (?=\p{L})/u : /$^/u, '$11º de ');
               // The hub keeps its dateline; Today and the sign pages carry the
               // full date in the hero kicker, as the English pages do.
               const heading = await page.locator(`[data-edition-content] :is(.dateline, .tdl-hero__kicker, .hzl-hero__kicker)`).first().textContent();

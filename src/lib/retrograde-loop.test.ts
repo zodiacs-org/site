@@ -164,4 +164,15 @@ describe('loopPlot', () => {
       expect(plot.h).toBeGreaterThan(plot.axisY);
     });
   }
+
+  it('renders every label at 10px or more where each drawing shows', () => {
+    // The figure's width at a viewport: the narrow container (40px of gutter) less the plate's padding, which is
+    // 16px a side up to 600px (with the plate 4px wider each side) and 4vw (at least 24px) above it.
+    const figure = (vw: number) => (vw <= 600 ? vw - 40 + 8 - 32 : vw - 40 - 2 * Math.max(24, vw * 0.04));
+    const smallest = (L: typeof WIDE) => Math.min(L.font, L.axisFont);
+    expect(smallest(NARROW) * (figure(360) / NARROW.w)).toBeGreaterThanOrEqual(10);
+    expect(smallest(WIDE) * (figure(641) / WIDE.w)).toBeGreaterThanOrEqual(10);
+    const plate = readFileSync(new URL('../components/sky/RetrogradeLoopPlate.astro', import.meta.url), 'utf8');
+    expect(plate).toMatch(/@media \(max-width: 640px\) \{\n  \.rl-svg--wide \{ display: none; \}\n  \.rl-svg--narrow \{ display: block; \}/);
+  });
 });

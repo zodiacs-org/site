@@ -175,6 +175,9 @@ describe('eclipse visibility map', () => {
     const map = readFileSync(new URL('../components/sky/EclipseVisibilityMap.astro', import.meta.url), 'utf8');
     expect(map).toContain('layerShapes(data, isDefault)');
     expect(map).toContain('{item.lit && (');
+    // The dimmer dots' key entry appears only where the map draws a veil.
+    expect(map).toContain('faintLabel: veil !== null ? labels.faint : null');
+    expect(map).toContain('{item.faintLabel && (');
     expect(map).not.toMatch(/centralPathData|sweepFlags|visibleFlags|regionPhrase/);
   });
 

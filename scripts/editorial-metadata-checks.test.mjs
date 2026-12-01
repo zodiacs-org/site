@@ -30,7 +30,7 @@ describe('editorial metadata ownership', () => {
     // The hub's cover became the labelled chart wheel.
     expect(editorialMetadata('/learn/').modified).toBe('2026-11-30');
     // The placements hub got back the space before its count of combinations.
-    expect(editorialMetadata('/learn/placements/').modified).toBe('2026-11-30');
+    expect(editorialMetadata('/learn/placements/').modified).toBe('2026-12-01');
     // The natal planet-pair release added the hub's pair section.
     expect(editorialMetadata('/learn/aspects/').modified).toBe('2026-10-25');
     for (const [path, owner] of Object.entries(EDITORIAL_METADATA)) {

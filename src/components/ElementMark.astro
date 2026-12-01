@@ -1,0 +1,27 @@
+---
+/**
+ * An element's mark, drawn in code (owner-approved, 2026-12-01): a disc in
+ * the element's hue with its classical sign, the upward triangle for fire,
+ * the downward one for water, each with a bar for air and earth. Decoration
+ * only: the element is named in the text beside it.
+ */
+import type { Element } from '../lib/signs';
+
+interface Props {
+  element: Element;
+  size?: number;
+}
+
+const { element, size = 64 } = Astro.props;
+const up = element === 'fire' || element === 'air';
+const barred = element === 'air' || element === 'earth';
+const triangle = up ? 'M0 -15 L15 11 L-15 11 Z' : 'M0 15 L15 -11 L-15 -11 Z';
+const bar = up ? 'M-10.5 1 L10.5 1' : 'M-10.5 -1 L10.5 -1';
+---
+<svg class="element-mark" viewBox="-32 -32 64 64" width={size} height={size} aria-hidden="true" focusable="false">
+  <circle r="30" fill={`var(--el-${element})`} />
+  <g fill="none" stroke="var(--void-1)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d={triangle} />
+    {barred && <path d={bar} />}
+  </g>
+</svg>
