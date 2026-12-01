@@ -81,7 +81,6 @@ const jsonLd = [{ '@type': 'WebApplication', name: s(locale, titleKey), descript
     {kind === 'group' && <GroupCharts locale={locale} client:load />}
     {kind === 'twins' && <ChartTwins locale={locale} directory={directory} client:load />}
     <noscript><p>{s(locale, 'jsRequired')}</p><a href={localizePath(locale, '/tools/')}>{s(locale, 'toolsLabel')}</a></noscript>
-    {kind === 'big' && <HeroCrop crop="sun-moon-signs" locale={locale} class="sharing-art" />}
     {kind === 'twins' && <HeroCrop crop="twins" locale={locale} class="sharing-art" />}
     {explainerKind && <ToolExplainer kind={explainerKind} />}
     <SharingToolLinks locale={locale} current={path} />

@@ -1,6 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import HeroCrop from '../../../components/HeroCrop.astro';
+import HeroArt from '../../../components/art/HeroArt.astro';
 import Faq from '../../../components/Faq.astro';
 import MoonPhaseTool from '../../../islands/MoonPhaseTool';
 import '../../../styles/calculator.css';
@@ -57,6 +57,7 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <section class="section--tight container">
+    <HeroArt name="moon-phases" locale="ru" />
     <div class="tool-hero">
       <h1 class="display">Луна сегодня и в любую дату.</h1>
       <p>Текущая фаза, рассчитанная прямо сейчас. Ниже — поиск Луны в день вашего рождения или в любую важную дату.</p>
@@ -68,7 +69,6 @@ const jsonLd = [
   </section>
 
   <section class="section--tight container container--narrow">
-    <HeroCrop crop="crescent" locale="ru" />
     <Faq items={faq} heading="Вопросы о фазах Луны" />
   </section>
 </Base>

@@ -1,6 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import HeroCrop from '../../../components/HeroCrop.astro';
+import HeroArt from '../../../components/art/HeroArt.astro';
 import Faq from '../../../components/Faq.astro';
 import MoonPhaseTool from '../../../islands/MoonPhaseTool';
 import '../../../styles/calculator.css';
@@ -58,6 +58,7 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <section class="section--tight container">
+    <HeroArt name="moon-phases" locale="fr" />
     <div class="tool-hero">
       <h1 class="display">La Lune, aujourd’hui ou n’importe quel soir.</h1>
       <p>La phase de ce soir, calculée en direct. Plus bas, recherche la Lune sous laquelle tu es né·e ou celle de toute date importante.</p>
@@ -69,7 +70,6 @@ const jsonLd = [
   </section>
 
   <section class="section--tight container container--narrow">
-    <HeroCrop crop="crescent" locale="fr" />
     <Faq items={faq} heading="Questions sur les phases de la Lune" />
   </section>
 </Base>

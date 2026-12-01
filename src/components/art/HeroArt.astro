@@ -22,13 +22,16 @@
  * early (fetchpriority) in AVIF with a WebP fallback, a cut for each layout.
  * It has no entrance animation: it is there from the first frame.
  */
-import { HERO_ART, heroArtHeight, heroArtSrc, heroArtSrcset } from '../../lib/hero-art.mjs';
+import { HERO_ART, heroArtAlt, heroArtHeight, heroArtSrc, heroArtSrcset } from '../../lib/hero-art.mjs';
+import type { CatalogLocale } from '../../lib/i18n/core';
 
 interface Props {
   name: keyof typeof HERO_ART;
+  /** The page's language, for the alt text. English when left out. */
+  locale?: CatalogLocale;
 }
 
-const { name } = Astro.props;
+const { name, locale = 'en' } = Astro.props;
 const art = HERO_ART[name];
 const wide: { scale?: number; right?: string; centerY?: string } = 'wide' in art ? art.wide : {};
 const wideStyle = [
@@ -55,7 +58,7 @@ const BAND_SIZES = '(max-width: 431px) 380px, (max-width: 681px) 88vw, 600px';
     sizes={WIDE_SIZES}
     width="960"
     height={heroArtHeight('wide', 960)}
-    alt={art.alt}
+    alt={heroArtAlt(name, locale)}
     fetchpriority="high"
     decoding="async"
   />

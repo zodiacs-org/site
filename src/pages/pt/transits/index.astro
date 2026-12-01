@@ -1,6 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import HeroCrop from '../../../components/HeroCrop.astro';
+import HeroArt from '../../../components/art/HeroArt.astro';
 import Faq from '../../../components/Faq.astro';
 import TransitTracker from '../../../islands/TransitTracker';
 import PlanetGlyph from '../../../components/PlanetGlyph';
@@ -65,6 +65,7 @@ const jsonLd = [
   glass
 >
   <section class="section--tight container container--narrow">
+    <HeroArt name="jupiter-moon-shadow" locale="pt" />
     <div class="tool-hero reveal">
       <h1 class="display">O céu, sobre seu mapa.</h1>
       <p>Os planetas de hoje comparados com os seus, com orbe máximo de 3°, e um controle que move o céu até um ano antes ou depois para mostrar como um trânsito se forma, chega ao ponto exato e se separa. Escolha um mapa salvo ou informe seus dados; nada sai do seu dispositivo.</p>
@@ -77,7 +78,6 @@ const jsonLd = [
 
   {month && (
     <section class="section--tight container container--narrow">
-      <HeroCrop crop="sign-ring-hand" locale="pt" />
       <div class="section-head reveal">
         <h2>O céu em {label}</h2>
         <p>Eventos do mês calculados pelo mecanismo: ingressos, lunações, estações e aspectos exatos. Os horários estão em tempo universal.</p>

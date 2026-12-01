@@ -1,6 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import HeroCrop from '../../../components/HeroCrop.astro';
+import HeroArt from '../../../components/art/HeroArt.astro';
 import ReturnToolLinks from '../../../components/return-visits/ReturnToolLinks.astro';
 import Faq from '../../../components/Faq.astro';
 import SaturnReturnCalculator from '../../../islands/SaturnReturnCalculator';
@@ -63,6 +63,7 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <section class="section--tight container">
+    <HeroArt name="saturn-rings" locale="ru" />
     <div class="tool-hero">
       <h1 class="display">Ваше возвращение Сатурна, с датами.</h1>
       <p>Примерно в 29 лет Сатурн возвращается туда, где был при вашем рождении. Калькулятор найдёт точные даты по дате рождения.</p>
@@ -74,7 +75,6 @@ const jsonLd = [
   </section>
 
   <section class="section--tight container container--narrow">
-    <HeroCrop crop="clock-dial" locale="ru" />
     <Faq items={faq} heading="Вопросы о возвращении Сатурна" />
   </section>
   <section class="section--tight container container--narrow"><ReturnToolLinks locale="ru" current="/saturn-return/" /></section>

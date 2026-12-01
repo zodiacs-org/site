@@ -5,7 +5,7 @@
  * same markup and class names, same styles. All copy lives in COPY below.
  */
 import Base from '../../layouts/Base.astro';
-import HeroCrop from '../../components/HeroCrop.astro';
+import HeroArt from '../art/HeroArt.astro';
 import '../../styles/rx-table.css';
 import sky from '../../data/sky.json';
 import { bodyLongitude } from '../../lib/engine/full';
@@ -548,6 +548,7 @@ const EVENT_LINK_NOTE: Record<'es' | 'pt' | 'fr' | 'it', string> = {
   sources={sources}
 >
   <section class="section--tight container container--narrow">
+    <HeroArt name="full-moon" locale={locale} />
     <div class="tool-hero reveal">
       <h1 class="display">{c.heading}</h1>
       <p>{c.lede}</p>
@@ -599,7 +600,6 @@ const EVENT_LINK_NOTE: Record<'es' | 'pt' | 'fr' | 'it', string> = {
 
   <section class="section--tight container container--narrow">
     <div class="prose reveal">
-      <HeroCrop crop="sun-moon" locale={locale} />
       <h2>{c.aboutHeading}</h2>
       {c.about.map((parts) => (
         <p>{parts.map((part) => (
