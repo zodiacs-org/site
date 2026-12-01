@@ -69,6 +69,12 @@ interface Props {
   stableTypography?: boolean;
   /** Use metric-matched local faces for route content. */
   localTypography?: boolean;
+  /**
+   * With stableTypography: set the display serif in the small headline subset
+   * first, preloaded ahead of every other font, so the headline's face lands
+   * inside the optional window on a first visit.
+   */
+  headlineFont?: boolean;
   /** Keep shared chrome faces optional when nonessential font preloads are omitted. */
   stableChromeTypography?: boolean;
   /** Keep shared chrome on the local tier and omit font preloads for a cold-load gate. */
@@ -192,6 +198,7 @@ const rtlDocumentDirection = (direction: 'ltr' | 'rtl') => direction === 'rtl' ?
   data-no-service-worker={props.noServiceWorker ? '' : undefined}
   data-stable-typography={props.stableTypography ? '' : undefined}
   data-local-typography={props.localTypography ? '' : undefined}
+  data-headline-font={props.headlineFont ? '' : undefined}
   data-stable-chrome-typography={props.stableChromeTypography ? '' : undefined}
   data-local-chrome-typography={props.localChromeTypography ? '' : undefined}
   data-daily-email-lifecycle={dailyEmailLifecycleEnabled ? '' : undefined}
@@ -325,6 +332,9 @@ const rtlDocumentDirection = (direction: 'ltr' | 'rtl') => direction === 'rtl' ?
       </>
     ) : (
       !props.localChromeTypography && <>
+        {props.headlineFont && (
+          <link rel="preload" href="/assets/home/eb-garamond-home-500-nav-core.woff2" as="font" type="font/woff2" crossorigin fetchpriority="high" />
+        )}
         {(!props.minimalNavFontPreloads || props.stableChromeTypography) && (
           <link
             rel="preload"

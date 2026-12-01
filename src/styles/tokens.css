@@ -132,6 +132,17 @@
   font-display: optional;
 }
 
+/* The headline subset (Base's headlineFont): the homepage's EB Garamond 500
+   cut to Basic Latin and a few marks, about 14 KB against the full face's
+   23 KB, under its own name so the pages that preload it can put it first.
+   Optional like the faces above: a face that misses first paint is not used. */
+@font-face {
+  font-family: 'EB Garamond Headline';
+  src: url('/assets/home/eb-garamond-home-500-nav-core.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: optional;
+}
 /* Metric-matched local fallbacks so the swap when a webfont arrives doesn't
    rewrap text that's already on screen (overrides = target metric ÷
    size-adjust, one face per fallback family à la capsize/fontaine).
@@ -288,6 +299,13 @@
   --font-serif: 'EB Garamond Phase1', 'EB Garamond Fallback', 'EB Garamond Fallback Android', 'EB Garamond Fallback Times', 'Iowan Old Style', Georgia, serif;
   --font-sans: 'Instrument Sans Phase1', 'Instrument Sans Fallback', 'Instrument Sans Fallback Android', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono Phase1', ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* Pages that preload the headline subset set their display serif in it
+   first. A character it lacks falls to the full optional face, then to the
+   metric-matched fallback, so nothing changes size when either arrives. */
+:root[data-stable-typography][data-headline-font] {
+  --font-serif: 'EB Garamond Headline', 'EB Garamond Phase1', 'EB Garamond Fallback', 'EB Garamond Fallback Android', 'EB Garamond Fallback Times', 'Iowan Old Style', Georgia, serif;
 }
 
 /* The daily reader's useful first screen must remain immediate on a cold,
