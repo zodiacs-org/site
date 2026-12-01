@@ -30,6 +30,16 @@ vi.mock('preact/hooks', () => ({
     if (!(slot in harness.slots)) harness.slots[slot] = { current: initial };
     return harness.slots[slot];
   },
+  useMemo: (factory: () => unknown, dependencies: unknown[]) => {
+    const slot = harness.cursor++;
+    const prior = harness.slots[slot] as { dependencies?: unknown[]; value: unknown } | undefined;
+    if (prior?.dependencies && dependencies.length === prior.dependencies.length && dependencies.every((value, i) => Object.is(value, prior.dependencies![i]))) {
+      return prior.value;
+    }
+    const value = factory();
+    harness.slots[slot] = { dependencies, value };
+    return value;
+  },
   useEffect: (effect: () => void | (() => void), dependencies: unknown[]) => {
     const index = harness.effectCursor++;
     const prior = harness.effects[index];

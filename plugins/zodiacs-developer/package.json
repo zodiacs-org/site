@@ -1,11 +1,11 @@
 {
   "name": "zodiacs-developer-plugin",
-  "version": "0.3.56",
+  "version": "0.3.57",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=22.7"
+    "node": ">=22.12"
   },
   "scripts": {
     "start": "node mcp/server.mjs",
@@ -15,6 +15,6 @@
   "dependencies": {
     "@modelcontextprotocol/server": "2.0.0",
     "zod": "4.6.5",
-    "@zodiacs/engine": "1.0.0"
+    "@zodiacs/engine": "3.0.0"
   }
 }

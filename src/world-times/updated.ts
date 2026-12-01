@@ -20,6 +20,14 @@
  * degrees and cusp tables onto JPL DE440, update the methodology attribution
  * (owner-approved 29 November 2026) and clarify minute-level cusp wording.
  *
+ * 29 November 2026: the birthday pages' chart form shows a photograph of
+ * birthday candles in place of the brass sundial, on the day of the daily
+ * edition it was built with.
+ *
+ * 29 November 2026: the birthday hub shows the photograph of its share card
+ * behind the headline (src/components/art/HeroArt.astro), on the day of the
+ * daily edition it was built with.
+ *
  * 30 November 2026: the birthday hub opens with a month and day picker and a
  * month bar, and its UTC lookup notes move below the calendar.
  */
@@ -28,7 +36,7 @@ export const FULL_MOON_CALENDAR_2027_UPDATED = '2026-11-26';
 export const ECLIPSES_2027_UPDATED = '2026-11-14';
 export const BIRTHDAY_HUB_UPDATED = '2026-11-30';
 /** The template every /birthday/{month}-{day}/ page shares. */
-export const BIRTHDAY_DAY_UPDATED = '2026-11-28';
+export const BIRTHDAY_DAY_UPDATED = '2026-11-29';
 
 /** The JSON-LD form of a date-only constant. */
 export function updatedIso(day: string): string {

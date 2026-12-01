@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import HeroArt from '../../components/art/HeroArt.astro';
 import EvidenceDisclosure from '../../components/EvidenceDisclosure.astro';
 import SignIcon from '../../components/SignIcon.astro';
 import { SIGNS, signBySlug, type Sign } from '../../lib/signs';
@@ -126,126 +127,125 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <div class="container bday-hub">
-    <header class="bday-hub__top">
-      <div class="bday-hub__hero reveal">
-        <span class="kicker">Birthday astrology</span>
-        <h1 class="display">Your birthday, read closely.</h1>
-        <p class="bday-hub__lede">
-          Choose a date for a distinct reading of character, love, work, and growth.
-          You’ll also get the <a href="/learn/glossary/#sun-sign">Sun sign</a> and{' '}
-          <a href="/learn/glossary/#decan">decan</a>; if the birthday falls on a{' '}
-          <a href="/learn/glossary/#cusp">sign boundary</a>, the page checks the birth year too.{launchFlagOn('PUBLIC_BIRTHDAY_REPORT_ENABLED') && (
-            <> For the year your birthday opens, make a <a href="/birthday-report/">birthday report</a>.</>
-          )}
-        </p>
-        <p class="bday-hub__updated">Updated <time datetime={UPDATED}>{updatedLabel(UPDATED)}</time></p>
-      </div>
-
-      {/* The picker: two selects and a button. Its script shows the date's sign
-          before the page opens and sends the browser to /birthday/{month}-{day}/,
-          the only address the form ever builds; the fields have no names, so
-          nothing is ever added to a URL. Without scripts the calendar below is
-          the way in, and the form stays out of the way. */}
-      <section class="bday-find" aria-labelledby="bday-find-title">
-        <h2 id="bday-find-title" class="bday-find__title">Find your birthday</h2>
-        <form class="bday-find__form" method="get" action="/birthday/" autocomplete="off" novalidate data-bday-find data-months={monthTable}>
-          <div class="bday-find__fields">
-            <div class="bday-find__field">
-              <label for="bday-month">Month</label>
-              <select id="bday-month" data-bday-month>
-                <option value="">Month</option>
-                {months.map((x) => <option value={x.slug}>{x.name}</option>)}
-              </select>
-            </div>
-            <div class="bday-find__field">
-              <label for="bday-day">Day</label>
-              <select id="bday-day" data-bday-day>
-                <option value="">Day</option>
-                {Array.from({ length: 31 }, (_, d) => <option value={d + 1}>{d + 1}</option>)}
-              </select>
-            </div>
-            <button class="btn btn--primary bday-find__go" type="submit"><span>Open this birthday</span><span class="orb" aria-hidden="true">→</span></button>
-          </div>
-          <p class="bday-find__preview" aria-live="polite">
-            <span class="bday-find__mark" data-bday-mark aria-hidden="true"></span>
-            <span data-bday-preview>Choose a month and a day.</span>
-          </p>
-          <p class="bday-find__fine">The page address carries only the month and day.</p>
-        </form>
-        <noscript>
-          <style>form.bday-find__form[data-bday-find]{display:none}</style>
-          <p class="bday-find__fine">To open a date without scripts, choose it in the calendar below.</p>
-        </noscript>
-        <script is:inline>
-          (function () {
-            var form = document.querySelector('[data-bday-find]');
-            if (!form || form.dataset.bound) return;
-            form.dataset.bound = '';
-            var month = form.querySelector('[data-bday-month]');
-            var day = form.querySelector('[data-bday-day]');
-            var preview = form.querySelector('[data-bday-preview]');
-            var mark = form.querySelector('[data-bday-mark]');
-            var months = {};
-            form.dataset.months.split(' ').forEach(function (row) {
-              var f = row.split(',');
-              months[f[0]] = { signs: [f[1], f[2]], from: Number(f[3]), to: Number(f[4]), days: Number(f[5]) };
-            });
-            var cap = function (slug) { return slug.charAt(0).toUpperCase() + slug.slice(1); };
-            var nth = function (n) {
-              var tail = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th';
-              return n + tail;
-            };
-            var show = function (text, signs) {
-              preview.textContent = text;
-              mark.classList.toggle('is-on', Boolean(signs));
-              mark.classList.toggle('is-cusp', Boolean(signs && signs.length > 1));
-              if (!signs) mark.style.removeProperty('--dot');
-              else if (signs.length > 1) mark.style.setProperty('--dot', 'color-mix(in oklab, var(--sign-' + signs[0] + ') 50%, var(--sign-' + signs[1] + '))');
-              else mark.style.setProperty('--dot', 'var(--sign-' + signs[0] + ')');
-            };
-            var fitDays = function () {
-              var info = months[month.value];
-              var max = info ? info.days : 31;
-              for (var i = 0; i < day.options.length; i += 1) {
-                var n = Number(day.options[i].value);
-                if (n) day.options[i].disabled = n > max;
-              }
-              if (Number(day.value) > max) day.value = '';
-            };
-            var render = function () {
-              fitDays();
-              var info = months[month.value];
-              if (!info) { show('Choose a month and a day.', null); return; }
-              var name = cap(month.value);
-              var a = cap(info.signs[0]);
-              var b = cap(info.signs[1]);
-              var n = Number(day.value);
-              if (!n) {
-                var run = info.to - info.from === 1 ? nth(info.from) + ' and ' + nth(info.to) : nth(info.from) + ' to the ' + nth(info.to);
-                show(name + ': ' + a + ' through the ' + nth(info.from - 1) + ', ' + b + ' from the ' + nth(info.to + 1) + '. The ' + run + ' are cusp dates.', null);
-                return;
-              }
-              if (n >= info.from && n <= info.to) {
-                show(name + ' ' + n + ' is a cusp date: ' + a + ' or ' + b + ', by year. The page checks your birth year.', info.signs);
-                return;
-              }
-              var sign = n < info.from ? info.signs[0] : info.signs[1];
-              show(name + ' ' + n + ' is ' + (/^[aeiou]/.test(sign) ? 'an ' : 'a ') + cap(sign) + ' birthday.', [sign]);
-            };
-            month.addEventListener('change', render);
-            day.addEventListener('change', render);
-            window.addEventListener('pageshow', render);
-            form.addEventListener('submit', function (event) {
-              event.preventDefault();
-              if (!months[month.value]) { show('Choose a month first.', null); month.focus(); return; }
-              if (!Number(day.value)) { show('Now choose the day.', null); day.focus(); return; }
-              window.location.assign('/birthday/' + month.value + '-' + Number(day.value) + '/');
-            });
-            render();
-          })();
-        </script>
-      </section>
+    <HeroArt name="birthday-candles" />
+    <header class="bday-hub__hero reveal">
+      <span class="kicker">Birthday astrology</span>
+      <h1 class="display">Your birthday, read closely.</h1>
+      <p class="bday-hub__lede">
+        Choose a date for a distinct reading of character, love, work, and growth.
+        You’ll also get the <a href="/learn/glossary/#sun-sign">Sun sign</a> and{' '}
+        <a href="/learn/glossary/#decan">decan</a>; if the birthday falls on a{' '}
+        <a href="/learn/glossary/#cusp">sign boundary</a>, the page checks the birth year too.{launchFlagOn('PUBLIC_BIRTHDAY_REPORT_ENABLED') && (
+          <> For the year your birthday opens, make a <a href="/birthday-report/">birthday report</a>.</>
+        )}
+      </p>
+      <p class="bday-hub__updated">Updated <time datetime={UPDATED}>{updatedLabel(UPDATED)}</time></p>
     </header>
+
+    {/* The picker: two selects and a button. Its script shows the date's sign
+        before the page opens and sends the browser to /birthday/{month}-{day}/,
+        the only address the form ever builds; the fields have no names, so
+        nothing is ever added to a URL. Without scripts the calendar below is
+        the way in, and the form stays out of the way. */}
+    <section class="bday-find" aria-labelledby="bday-find-title">
+      <h2 id="bday-find-title" class="bday-find__title">Find your birthday</h2>
+      <form class="bday-find__form" method="get" action="/birthday/" autocomplete="off" novalidate data-bday-find data-months={monthTable}>
+        <div class="bday-find__fields">
+          <div class="bday-find__field">
+            <label for="bday-month">Month</label>
+            <select id="bday-month" data-bday-month>
+              <option value="">Month</option>
+              {months.map((x) => <option value={x.slug}>{x.name}</option>)}
+            </select>
+          </div>
+          <div class="bday-find__field">
+            <label for="bday-day">Day</label>
+            <select id="bday-day" data-bday-day>
+              <option value="">Day</option>
+              {Array.from({ length: 31 }, (_, d) => <option value={d + 1}>{d + 1}</option>)}
+            </select>
+          </div>
+          <button class="btn btn--primary bday-find__go" type="submit"><span>Open this birthday</span><span class="orb" aria-hidden="true">→</span></button>
+        </div>
+        <p class="bday-find__preview" aria-live="polite">
+          <span class="bday-find__mark" data-bday-mark aria-hidden="true"></span>
+          <span data-bday-preview>Choose a month and a day.</span>
+        </p>
+        <p class="bday-find__fine">The page address carries only the month and day.</p>
+      </form>
+      <noscript>
+        <style>form.bday-find__form[data-bday-find]{display:none}</style>
+        <p class="bday-find__fine">To open a date without scripts, choose it in the calendar below.</p>
+      </noscript>
+      <script is:inline>
+        (function () {
+          var form = document.querySelector('[data-bday-find]');
+          if (!form || form.dataset.bound) return;
+          form.dataset.bound = '';
+          var month = form.querySelector('[data-bday-month]');
+          var day = form.querySelector('[data-bday-day]');
+          var preview = form.querySelector('[data-bday-preview]');
+          var mark = form.querySelector('[data-bday-mark]');
+          var months = {};
+          form.dataset.months.split(' ').forEach(function (row) {
+            var f = row.split(',');
+            months[f[0]] = { signs: [f[1], f[2]], from: Number(f[3]), to: Number(f[4]), days: Number(f[5]) };
+          });
+          var cap = function (slug) { return slug.charAt(0).toUpperCase() + slug.slice(1); };
+          var nth = function (n) {
+            var tail = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th';
+            return n + tail;
+          };
+          var show = function (text, signs) {
+            preview.textContent = text;
+            mark.classList.toggle('is-on', Boolean(signs));
+            mark.classList.toggle('is-cusp', Boolean(signs && signs.length > 1));
+            if (!signs) mark.style.removeProperty('--dot');
+            else if (signs.length > 1) mark.style.setProperty('--dot', 'color-mix(in oklab, var(--sign-' + signs[0] + ') 50%, var(--sign-' + signs[1] + '))');
+            else mark.style.setProperty('--dot', 'var(--sign-' + signs[0] + ')');
+          };
+          var fitDays = function () {
+            var info = months[month.value];
+            var max = info ? info.days : 31;
+            for (var i = 0; i < day.options.length; i += 1) {
+              var n = Number(day.options[i].value);
+              if (n) day.options[i].disabled = n > max;
+            }
+            if (Number(day.value) > max) day.value = '';
+          };
+          var render = function () {
+            fitDays();
+            var info = months[month.value];
+            if (!info) { show('Choose a month and a day.', null); return; }
+            var name = cap(month.value);
+            var a = cap(info.signs[0]);
+            var b = cap(info.signs[1]);
+            var n = Number(day.value);
+            if (!n) {
+              var run = info.to - info.from === 1 ? nth(info.from) + ' and ' + nth(info.to) : nth(info.from) + ' to the ' + nth(info.to);
+              show(name + ': ' + a + ' through the ' + nth(info.from - 1) + ', ' + b + ' from the ' + nth(info.to + 1) + '. The ' + run + ' are cusp dates.', null);
+              return;
+            }
+            if (n >= info.from && n <= info.to) {
+              show(name + ' ' + n + ' is a cusp date: ' + a + ' or ' + b + ', by year. The page checks your birth year.', info.signs);
+              return;
+            }
+            var sign = n < info.from ? info.signs[0] : info.signs[1];
+            show(name + ' ' + n + ' is ' + (/^[aeiou]/.test(sign) ? 'an ' : 'a ') + cap(sign) + ' birthday.', [sign]);
+          };
+          month.addEventListener('change', render);
+          day.addEventListener('change', render);
+          window.addEventListener('pageshow', render);
+          form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            if (!months[month.value]) { show('Choose a month first.', null); month.focus(); return; }
+            if (!Number(day.value)) { show('Now choose the day.', null); day.focus(); return; }
+            window.location.assign('/birthday/' + month.value + '-' + Number(day.value) + '/');
+          });
+          render();
+        })();
+      </script>
+    </section>
 
     <div class="bday-hub__nav">
       <nav class="bday-months" id="months" aria-label="Jump to a month">
@@ -342,13 +342,9 @@ const jsonLd = [
 </Base>
 
 <style>
-  .bday-hub { display: grid; gap: clamp(26px, 4vw, 44px); padding-block: clamp(16px, 3vw, 40px) clamp(36px, 6vw, 72px); }
+  .bday-hub { display: grid; gap: clamp(22px, 3.4vw, 36px); padding-block: clamp(16px, 3vw, 36px) clamp(36px, 6vw, 72px); }
 
-  /* The opening: the words on the left, the picker beside them on wide screens. */
-  .bday-hub__top { display: grid; gap: clamp(22px, 4vw, 36px); align-items: center; }
-  @media (min-width: 960px) {
-    .bday-hub__top { grid-template-columns: minmax(0, 1.1fr) minmax(380px, 0.9fr); gap: clamp(32px, 5vw, 72px); }
-  }
+  /* The opening stays in the left column so the birthday candles photograph shines unobstructed on the right. */
   .bday-hub__hero { display: grid; gap: 12px; max-width: 640px; }
   .bday-hub__hero .kicker { font-size: 1.05rem; }
   .bday-hub__hero h1 { margin: 0; font-size: clamp(2.3rem, 1.5rem + 3.6vw, 3.8rem); line-height: 1.02; }
@@ -357,14 +353,16 @@ const jsonLd = [
 
   .bday-find {
     display: grid;
-    gap: 14px;
-    padding: clamp(18px, 2.4vw, 26px);
+    gap: 12px;
+    max-width: 640px;
+    padding: clamp(16px, 2.2vw, 22px);
     border: 1px solid var(--hair-2);
     border-radius: var(--r-lg);
-    background: var(--void-1);
+    background: color-mix(in srgb, var(--void-1) 92%, transparent);
+    backdrop-filter: blur(8px);
   }
-  .bday-find__title { margin: 0; font-family: var(--font-serif); font-weight: 500; font-size: 1.5rem; line-height: 1.1; }
-  .bday-find__form { display: grid; gap: 12px; }
+  .bday-find__title { margin: 0; font-family: var(--font-serif); font-weight: 500; font-size: 1.4rem; line-height: 1.1; }
+  .bday-find__form { display: grid; gap: 10px; }
   .bday-find__fields { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 10px; }
   .bday-find__field { display: grid; gap: 6px; min-width: 0; color: var(--muted); font-size: 13px; font-weight: 500; }
   .bday-find__field select {
@@ -382,8 +380,8 @@ const jsonLd = [
   }
   .bday-find__field select:focus-visible { outline: 2px solid var(--ink-1); outline-offset: 2px; }
   .bday-find__go { grid-column: 1 / -1; width: 100%; justify-content: space-between; }
-  @media (min-width: 560px) and (max-width: 959px) {
-    .bday-find__fields { grid-template-columns: minmax(150px, 1.5fr) minmax(88px, 0.9fr) auto; align-items: end; }
+  @media (min-width: 560px) {
+    .bday-find__fields { grid-template-columns: minmax(160px, 1.4fr) minmax(88px, 0.75fr) auto; align-items: end; }
     .bday-find__go { grid-column: auto; width: auto; justify-content: center; }
   }
   /* Two lines are reserved, so the preview never moves what sits below it. */

@@ -1,0 +1,465 @@
+---
+/**
+ * Hero emblems for six tools, in the manner of NumerologyEmblem: hairline
+ * rings and the pastel sign hues, flat, with no backdrop behind them.
+ *
+ *   astrocartography     a globe's graticule crossed by five planets' lines
+ *   vedic-signs          the two zodiacs, about 24 degrees apart, round the Moon
+ *   year-score           twelve months as bars round a dial, out of 10
+ *   good-days            a month of days round the Moon's phases, the good ones marked
+ *   retrogrades-for-you  three loops across the degrees: forward, back, forward again
+ *   your-day             today's sky round a birth chart, joined by aspect lines
+ *
+ * A planet takes the hue of the sign it rules, as the tools' own results do.
+ * Decorative: nothing on an emblem is read from anyone's chart, and what it
+ * shows is in the page's words, so it is hidden from assistive technology.
+ *
+ * With <Motion /> on the page the lines draw on and the discs arrive one by
+ * one; without it, or with reduced motion, it is simply there. Reduced
+ * motion and print clear the transform and the opacity of everything marked,
+ * so nothing marked relies on either: a ring's quarter turn only sets where
+ * its line starts to draw.
+ */
+import { PLANET_GLYPH, TOOL_GLYPH } from '../lib/glyphs/paths';
+import { SIGNS, signBySlug } from '../lib/signs';
+
+export type FeatureEmblemKind =
+  | 'astrocartography'
+  | 'vedic-signs'
+  | 'year-score'
+  | 'good-days'
+  | 'retrogrades-for-you'
+  | 'your-day';
+
+interface Props {
+  kind: FeatureEmblemKind;
+  class?: string;
+}
+const { kind, class: className } = Astro.props;
+
+const C = 120;
+const n2 = (n: number) => Math.round(n * 100) / 100;
+const rad = (deg: number) => (deg * Math.PI) / 180;
+/** A point `r` from the centre at `deg`, clockwise from 12 o'clock. */
+const at = (deg: number, r: number): [number, number] => [n2(C + r * Math.sin(rad(deg))), n2(C - r * Math.cos(rad(deg)))];
+const point = ([x, y]: [number, number]) => `${n2(x)} ${n2(y)}`;
+const radial = (deg: number, r1: number, r2: number) => `M${point(at(deg, r1))}L${point(at(deg, r2))}`;
+/** The arc command to `to` degrees at radius `r`, clockwise when `to` is the greater. */
+const arcTo = (from: number, to: number, r: number) => `A${r} ${r} 0 ${Math.abs(to - from) > 180 ? 1 : 0} ${to > from ? 1 : 0} ${at(to, r).join(' ')}`;
+const arc = (from: number, to: number, r: number) => `M${at(from, r).join(' ')}${arcTo(from, to, r)}`;
+const hueOf = (slug: string) => signBySlug(slug).hue;
+const HUE = {
+  Sun: hueOf('leo'), Moon: hueOf('cancer'), Mercury: hueOf('gemini'), Venus: hueOf('taurus'),
+  Mars: hueOf('aries'), Jupiter: hueOf('sagittarius'),
+} as const;
+type Body = keyof typeof HUE;
+/** A glyph from src/lib/glyphs/paths.ts, `size` units across, centred on a point. */
+const glyphAt = (x: number, y: number, size: number) => `translate(${x} ${y}) scale(${n2(size / 24)}) translate(-12 -12)`;
+// Aspect colours follow the chart result's wheel (src/lib/wheel/Wheel.tsx).
+const SOFT = hueOf('cancer');
+const HARD = hueOf('aries');
+
+// ── astrocartography: a globe seen from over the equator ────────────────
+// Every line on it is half of an ellipse about the centre: a meridian, or a
+// planet's horizon circle, by the tilt of its long axis and its short radius.
+const GLOBE = 88;
+const parallels = [-60, -30, 0, 30, 60].map((lat) => {
+  const half = n2(GLOBE * Math.cos(rad(lat)));
+  return `M${n2(C - half)} ${n2(C - GLOBE * Math.sin(rad(lat)))}h${n2(half * 2)}`;
+}).join('');
+const meridians = [30, 60].map((lon) => {
+  const rx = n2(GLOBE * Math.sin(rad(lon)));
+  return [1, 0].map((sweep) => `M${C} ${C - GLOBE}A${rx} ${GLOBE} 0 0 ${sweep} ${C} ${C + GLOBE}`).join('');
+}).join('') + `M${C} ${C - GLOBE}v${GLOBE * 2}`;
+interface GlobeLine { body: Body; tilt: number; b: number; side: 1 | -1; from: number; to: number; disc: 'from' | 'to' }
+const GLOBE_LINES: GlobeLine[] = [
+  // Two meridians (overhead lines), kept short of the poles where every meridian meets.
+  { body: 'Sun', tilt: 90, b: 30, side: -1, from: 14, to: 166, disc: 'to' },
+  { body: 'Jupiter', tilt: 90, b: 54, side: 1, from: 14, to: 166, disc: 'from' },
+  // Three horizon circles (rising and setting lines), limb to limb.
+  { body: 'Moon', tilt: -24, b: 32, side: 1, from: 0, to: 180, disc: 'from' },
+  { body: 'Venus', tilt: 22, b: 50, side: -1, from: 0, to: 180, disc: 'to' },
+  { body: 'Mars', tilt: 62, b: 16, side: 1, from: 0, to: 180, disc: 'from' },
+];
+const onGlobe = (line: GlobeLine, t: number): [number, number] => {
+  const u = GLOBE * Math.cos(rad(t));
+  const v = line.side * line.b * Math.sin(rad(t));
+  const a = rad(line.tilt);
+  return [C + u * Math.cos(a) - v * Math.sin(a), C + u * Math.sin(a) + v * Math.cos(a)];
+};
+/** Where a point sits on a line's own ellipse: 0 on it, and the angle along it. */
+const onLine = (line: GlobeLine, [x, y]: [number, number]) => {
+  const a = rad(line.tilt);
+  const u = (x - C) * Math.cos(a) + (y - C) * Math.sin(a);
+  const v = (-(x - C) * Math.sin(a) + (y - C) * Math.cos(a)) * line.side;
+  return { off: (u / GLOBE) ** 2 + (v / line.b) ** 2 - 1, t: (Math.atan2(v / line.b, u / GLOBE) * 180) / Math.PI };
+};
+/** The first place two drawn lines cross, found by halving along the first. */
+function crossing(a: GlobeLine, b: GlobeLine): [number, number] | null {
+  const STEP = 1;
+  for (let t = a.from; t < a.to; t += STEP) {
+    let lo = t;
+    let hi = Math.min(a.to, t + STEP);
+    if (onLine(b, onGlobe(a, lo)).off * onLine(b, onGlobe(a, hi)).off > 0) continue;
+    for (let i = 0; i < 24; i += 1) {
+      const mid = (lo + hi) / 2;
+      if (onLine(b, onGlobe(a, lo)).off * onLine(b, onGlobe(a, mid)).off <= 0) hi = mid; else lo = mid;
+    }
+    const met = onGlobe(a, lo);
+    const { t: along } = onLine(b, met);
+    if (along > b.from && along < b.to) return [n2(met[0]), n2(met[1])];
+  }
+  return null;
+}
+const globeLines = GLOBE_LINES.map((line) => {
+  const start = onGlobe(line, line.from);
+  const stop = onGlobe(line, line.to);
+  const [fx, fy] = line.disc === 'from' ? stop : start;
+  // The free end's tick, along the line from the centre: a hairline across the limb.
+  const reach = Math.hypot(fx - C, fy - C);
+  const tick = [reach - 5, reach + 5].map((r) => `${n2(C + ((fx - C) / reach) * r)} ${n2(C + ((fy - C) / reach) * r)}`);
+  return {
+    body: line.body,
+    hue: HUE[line.body],
+    d: `M${point(start)}A${GLOBE} ${line.b} ${line.tilt} 0 ${line.side === 1 ? 1 : 0} ${point(stop)}`,
+    disc: (line.disc === 'from' ? start : stop).map(n2) as [number, number],
+    tick: `M${tick.join('L')}`,
+  };
+});
+// A small node where an overhead line meets a horizon line, left out where another node or a disc already sits.
+const globeNodes = GLOBE_LINES.slice(0, 2)
+  .flatMap((meridian) => GLOBE_LINES.slice(2).map((horizon) => crossing(meridian, horizon)))
+  .filter((node): node is [number, number] => node !== null)
+  .filter(([x, y], i, all) => all.slice(0, i).every(([px, py]) => Math.hypot(px - x, py - y) > 12)
+    && globeLines.every((line) => Math.hypot(line.disc[0] - x, line.disc[1] - y) > 16));
+const hourTicks = Array.from({ length: 24 }, (_, i) => (i % 6 === 0 ? radial(i * 15, 97, 107) : radial(i * 15, 100, 104))).join('');
+
+// ── vedic-signs: the zodiac runs anticlockwise from 9 o'clock, as a chart does ──
+const AYANAMSA = 24;
+const zodiac = (lon: number) => 270 - lon;
+const tropicalArcs = SIGNS.map((sign, i) => ({ hue: sign.hue, d: arc(zodiac(i * 30 + 3), zodiac(i * 30 + 27), 62) }));
+const siderealDiscs = SIGNS.map((sign, i) => {
+  const [x, y] = at(zodiac(AYANAMSA + i * 30 + 15), 89);
+  return { hue: sign.hue, x, y };
+});
+const siderealEdges = SIGNS.map((_, i) => radial(zodiac(AYANAMSA + i * 30), 78, 100)).join('');
+const NAKSHATRA = 360 / 27;
+const nakshatraTicks = Array.from({ length: 27 }, (_, i) => radial(zodiac(AYANAMSA + i * NAKSHATRA), 100, 106)).join('');
+// One lunar mansion picked out in the Moon's hue: the one the Moon is in.
+const moonMansion = arc(zodiac(AYANAMSA + 20 * NAKSHATRA + 1.6), zodiac(AYANAMSA + 21 * NAKSHATRA - 1.6), 104.5);
+// The gap between the two starting points: 0 degrees Aries by the seasons, and by the stars.
+const ayanamsaGap = `${radial(zodiac(0), 66, 78)}${radial(zodiac(AYANAMSA), 66, 78)}${arc(zodiac(0), zodiac(AYANAMSA), 72)}`;
+/** A crescent: a disc with a second disc taken out of it. */
+const crescent = (m: { x: number; y: number; r: number }, s: { x: number; y: number; r: number }) => {
+  const dx = s.x - m.x;
+  const dy = s.y - m.y;
+  const d = Math.hypot(dx, dy);
+  const a = (m.r ** 2 - s.r ** 2 + d ** 2) / (2 * d);
+  const h = Math.sqrt(m.r ** 2 - a ** 2);
+  const mx = m.x + (a * dx) / d;
+  const my = m.y + (a * dy) / d;
+  const p1 = `${n2(mx + (h * dy) / d)} ${n2(my - (h * dx) / d)}`;
+  const p2 = `${n2(mx - (h * dy) / d)} ${n2(my + (h * dx) / d)}`;
+  return `M${p1}A${m.r} ${m.r} 0 1 0 ${p2}A${s.r} ${s.r} 0 0 1 ${p1}Z`;
+};
+const vedicMoon = crescent({ x: 121.5, y: 118.5, r: 16 }, { x: 128.5, y: 112, r: 14 });
+
+// ── year-score: twelve months clockwise from the top, each a bar out of 10 ──
+const MONTH_SCORES = [5.4, 6.6, 8.2, 9, 7.1, 5, 3.4, 2.6, 3.8, 5.6, 7.4, 6.2];
+const BAR_FROM = 66;
+const monthBars = MONTH_SCORES.map((score, i) => ({ hue: SIGNS[i].hue, d: radial(i * 30 + 15, BAR_FROM, BAR_FROM + 4 + score * 3) }));
+const monthTicks = Array.from({ length: 12 }, (_, i) => radial(i * 30, 100, 107)).join('');
+
+// ── good-days: thirty days clockwise from the new Moon at the top ───────
+const GOOD_DAYS = [
+  { day: 9, rank: 1, hue: hueOf('taurus') },
+  { day: 6, rank: 2, hue: hueOf('cancer') },
+  { day: 12, rank: 3, hue: hueOf('libra') },
+  { day: 3, rank: 4, hue: hueOf('sagittarius') },
+  { day: 19, rank: 5, hue: hueOf('pisces') },
+  { day: 24, rank: 6, hue: hueOf('leo') },
+].map((entry) => {
+  const [x, y] = at(entry.day * 12, 96);
+  // Tradition favours the waxing half, so the strongest days sit there, filled; the rest are outlined.
+  return { ...entry, x, y, open: entry.rank > 3 };
+});
+const plainDays = Array.from({ length: 30 }, (_, day) => day)
+  .filter((day) => !GOOD_DAYS.some((entry) => entry.day === day))
+  .map((day) => at(day * 12, 96));
+/** The lit part of a Moon `lit` of the way to full (0 to 1), waxing on the right or waning on the left. */
+const phase = (x: number, y: number, r: number, lit: number, waxing: boolean) => {
+  const rx = n2(Math.abs(1 - 2 * lit) * r);
+  const outer = waxing ? 1 : 0;
+  const inner = lit < 0.5 ? (waxing ? 0 : 1) : outer;
+  return `M${x} ${n2(y - r)}A${r} ${r} 0 0 ${outer} ${x} ${n2(y + r)}A${rx} ${r} 0 0 ${inner} ${x} ${n2(y - r)}Z`;
+};
+const PHASE_RING = 62;
+const moonPhases = [0, 0.25, 0.5, 0.75, 1, 0.75, 0.5, 0.25].map((lit, i) => {
+  const [x, y] = at(i * 45, PHASE_RING);
+  const r = i % 2 === 0 ? 7.5 : 5.5;
+  return { x, y, r, lit: lit > 0 && lit < 1 ? phase(x, y, r, lit, i < 4) : null, full: lit === 1 };
+});
+
+// ── retrogrades-for-you: direct motion runs anticlockwise, as round a chart ──
+const LOOP = { outer: 86, middle: 77, inner: 68 };
+const loops = ([
+  { body: 'Mercury', mid: 300, half: 14, lead: 30 },
+  { body: 'Venus', mid: 60, half: 19, lead: 26 },
+  { body: 'Mars', mid: 180, half: 16, lead: 29 },
+] as const).map(({ body, mid, half, lead }) => {
+  const turnsBack = mid - half; // the station retrograde: as far forward as it gets
+  const turnsForward = mid + half; // the station direct
+  const turn = (LOOP.outer - LOOP.middle) / 2;
+  const end = turnsBack - lead;
+  const [ex, ey] = at(end, LOOP.inner);
+  // An open arrowhead on the way out, pointing anticlockwise along the ring.
+  const ahead = [-Math.cos(rad(end)), -Math.sin(rad(end))];
+  const barb = (spread: number) => {
+    const [cos, sin] = [Math.cos(rad(spread)), Math.sin(rad(spread))];
+    return `${n2(ex - 5.5 * (ahead[0] * cos - ahead[1] * sin))} ${n2(ey - 5.5 * (ahead[0] * sin + ahead[1] * cos))}`;
+  };
+  const [sx, sy] = at(turnsBack, (LOOP.outer + LOOP.middle) / 2);
+  const [dx, dy] = at(turnsForward, (LOOP.middle + LOOP.inner) / 2);
+  return {
+    body,
+    hue: HUE[body],
+    d: `${arc(turnsForward + lead, turnsBack, LOOP.outer)}A${turn} ${turn} 0 0 0 ${at(turnsBack, LOOP.middle).join(' ')}`
+      + `${arcTo(turnsBack, turnsForward, LOOP.middle)}A${turn} ${turn} 0 0 1 ${at(turnsForward, LOOP.inner).join(' ')}`
+      + arcTo(turnsForward, end, LOOP.inner),
+    arrow: `M${barb(32)}L${ex} ${ey}L${barb(-32)}`,
+    // The degrees gone over three times lie between these two hairlines, drawn in dashes.
+    shadow: [turnsBack, turnsForward].map((deg) => [57, 63.5, 90.5, 97].map((r) => radial(deg, r, r + 3.5)).join('')).join(''),
+    station: { x: sx, y: sy },
+    direct: { x: dx, y: dy },
+  };
+});
+const degreeTicks = Array.from({ length: 72 }, (_, i) => (i % 6 === 0 ? radial(i * 5, 93, 102) : radial(i * 5, 98, 102))).join('');
+
+// ── your-day: today's sky on the outer band, the birth chart on the ring inside ──
+const NATAL = 62;
+const transitSun = 40;
+const transitMoon = 285;
+const transits = [
+  { body: 'Sun', deg: transitSun, r: 11.5 },
+  { body: 'Moon', deg: transitMoon, r: 11.5 },
+  { body: 'Mercury', deg: 64, r: 4.6 },
+  { body: 'Venus', deg: 12, r: 4.6 },
+  { body: 'Mars', deg: 205, r: 4.6 },
+].map((entry) => {
+  const [x, y] = at(entry.deg, 91);
+  return { ...entry, x, y, hue: HUE[entry.body as Body] };
+});
+// A square and an opposition from the Sun, a trine and a sextile from the Moon.
+const dayAspects = [
+  { from: transitSun, to: transitSun + 90, hue: HARD },
+  { from: transitSun, to: transitSun + 180, hue: HARD },
+  { from: transitMoon, to: transitMoon - 120, hue: SOFT },
+  { from: transitMoon, to: transitMoon + 60, hue: SOFT },
+].map((aspect) => ({ hue: aspect.hue, d: `M${at(aspect.from, NATAL).join(' ')}L${at(aspect.to, NATAL).join(' ')}` }));
+const natalPoints = [transitSun + 90, transitSun + 180, transitMoon - 120, transitMoon + 60, 96].map((deg) => at(deg, NATAL));
+const transitFeet = [transitSun, transitMoon].map((deg) => at(deg, NATAL));
+const transitDrops = [transitSun, transitMoon].map((deg) => radial(deg, 79.5, NATAL)).join('');
+const signEdges = Array.from({ length: 12 }, (_, i) => radial(i * 30, 84, 98)).join('');
+const houseTicks = Array.from({ length: 12 }, (_, i) => radial(i * 30 + 14, 56, NATAL)).join('');
+---
+<svg
+  class:list={['feature-emblem', `feature-emblem--${kind}`, className]}
+  viewBox="0 0 240 240"
+  width="240"
+  height="240"
+  aria-hidden="true"
+  focusable="false"
+>
+  {kind === 'astrocartography' && (
+    <>
+      <g data-enter="draw" fill="none" stroke-linecap="round">
+        <circle class="motion-stroke fe-ring" cx={C} cy={C} r={GLOBE} pathLength="1" transform={`rotate(-90 ${C} ${C})`} />
+        <path class="motion-stroke fe-ring fe-ring--in" d={parallels} pathLength="1" style="--motion-delay:120ms" />
+        <path class="motion-stroke fe-ring fe-ring--in" d={meridians} pathLength="1" style="--motion-delay:200ms" />
+        <path class="motion-stroke fe-ring" d={hourTicks} pathLength="1" style="--motion-delay:280ms" />
+        {globeLines.map((line, i) => (
+          <path class="motion-stroke fe-line" d={line.d} pathLength="1" style={`--hue:${line.hue};--motion-delay:${360 + i * 90}ms`} />
+        ))}
+        <path class="motion-stroke fe-ring fe-ring--ink" d={globeLines.map((line) => line.tick).join('')} pathLength="1" style="--motion-delay:900ms" />
+      </g>
+      {globeNodes.map(([x, y], i) => (
+        <g class="fe-node" data-enter="disc" style={`--motion-i:${i};--motion-delay:820ms`}>
+          <circle cx={x} cy={y} r="3" />
+        </g>
+      ))}
+      {globeLines.map((line, i) => (
+        <g class="fe-disc" data-enter="disc" style={`--motion-i:${i};--motion-delay:620ms;--hue:${line.hue}`}>
+          <circle cx={line.disc[0]} cy={line.disc[1]} r="10.5" />
+          <g class="fe-glyph" transform={glyphAt(line.disc[0], line.disc[1], 15.5)} set:html={PLANET_GLYPH[line.body]} />
+        </g>
+      ))}
+    </>
+  )}
+
+  {kind === 'vedic-signs' && (
+    <>
+      <g data-enter="draw" fill="none" stroke-linecap="round">
+        <circle class="motion-stroke fe-ring" cx={C} cy={C} r="100" pathLength="1" transform={`rotate(-90 ${C} ${C})`} />
+        <circle class="motion-stroke fe-ring fe-ring--in" cx={C} cy={C} r="78" pathLength="1" transform={`rotate(-90 ${C} ${C})`} style="--motion-delay:120ms" />
+        <path class="motion-stroke fe-ring fe-ring--in" d={siderealEdges} pathLength="1" style="--motion-delay:200ms" />
+        <path class="motion-stroke fe-ring" d={nakshatraTicks} pathLength="1" style="--motion-delay:280ms" />
+        <path class="motion-stroke fe-ring fe-ring--ink" d={ayanamsaGap} pathLength="1" style="--motion-delay:360ms" />
+        {tropicalArcs.map((sign, i) => (
+          <path class="motion-stroke fe-line fe-line--band" d={sign.d} pathLength="1" style={`--hue:${sign.hue};--motion-delay:${420 + i * 40}ms`} />
+        ))}
+        <path class="motion-stroke fe-line fe-line--band" d={moonMansion} pathLength="1" style={`--hue:${HUE.Moon};--motion-delay:900ms`} />
+      </g>
+      <g class="fe-core" data-enter="disc" style="--motion-delay:300ms">
+        <circle cx={C} cy={C} r="30" />
+        <path class="fe-fill" d={vedicMoon} style={`--hue:${HUE.Moon}`} />
+      </g>
+      {siderealDiscs.map((disc, i) => (
+        <g class="fe-disc" data-enter="disc" style={`--motion-i:${i};--motion-delay:360ms;--hue:${disc.hue}`}>
+          <circle cx={disc.x} cy={disc.y} r="8.5" />
+        </g>
+      ))}
+    </>
+  )}
+
+  {kind === 'year-score' && (
+    <>
+      <g data-enter="draw" fill="none" stroke-linecap="round">
+        <circle class="motion-stroke fe-ring" cx={C} cy={C} r="103.5" pathLength="1" transform={`rotate(-90 ${C} ${C})`} />
+        <circle class="motion-stroke fe-ring fe-ring--in" cx={C} cy={C} r="57" pathLength="1" transform={`rotate(-90 ${C} ${C})`} style="--motion-delay:120ms" />
+        <path class="motion-stroke fe-ring" d={monthTicks} pathLength="1" style="--motion-delay:240ms" />
+        {monthBars.map((bar, i) => (
+          <path class="motion-stroke fe-line fe-line--bar" d={bar.d} pathLength="1" style={`--hue:${bar.hue};--motion-delay:${360 + i * 60}ms`} />
+        ))}
+      </g>
+      <g class="fe-core" data-enter="disc" style="--motion-delay:300ms">
+        <circle cx={C} cy={C} r="34" />
+        <text class="fe-core__note" x={C} y="108" text-anchor="middle">out of</text>
+        <text class="fe-core__figure" x={C} y="136" text-anchor="middle">10</text>
+      </g>
+    </>
+  )}
+
+  {kind === 'good-days' && (
+    <>
+      <g data-enter="draw" fill="none" stroke-linecap="round">
+        <circle class="motion-stroke fe-ring" cx={C} cy={C} r="96" pathLength="1" transform={`rotate(-90 ${C} ${C})`} />
+        <circle class="motion-stroke fe-ring fe-ring--in" cx={C} cy={C} r={PHASE_RING} pathLength="1" transform={`rotate(-90 ${C} ${C})`} style="--motion-delay:120ms" />
+      </g>
+      <g class="fe-days" data-enter="disc" style="--motion-delay:180ms">
+        {plainDays.map(([x, y]) => <circle cx={x} cy={y} r="1.9" />)}
+      </g>
+      {moonPhases.map((moon, i) => (
+        <g class:list={['fe-moon', moon.full && 'is-full']} data-enter="disc" style={`--motion-i:${i};--motion-delay:240ms;--hue:${HUE.Moon}`}>
+          <circle cx={moon.x} cy={moon.y} r={moon.r} />
+          {moon.lit && <path d={moon.lit} />}
+        </g>
+      ))}
+      <g class="fe-core" data-enter="disc" style="--motion-delay:300ms">
+        <circle cx={C} cy={C} r="30" />
+        <g class="fe-glyph fe-glyph--ink" transform={glyphAt(C, C, 34)} style={`--hue:${GOOD_DAYS[0].hue}`} set:html={TOOL_GLYPH.calendar} />
+      </g>
+      {GOOD_DAYS.map((day, i) => (
+        <g class:list={['fe-disc', day.open && 'is-open']} data-enter="disc" style={`--motion-i:${i};--motion-delay:420ms;--hue:${day.hue}`}>
+          <circle cx={day.x} cy={day.y} r="11.5" />
+          <text x={day.x} y={day.y} dy="0.36em" text-anchor="middle">{day.rank}</text>
+        </g>
+      ))}
+    </>
+  )}
+
+  {kind === 'retrogrades-for-you' && (
+    <>
+      <g data-enter="draw" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <circle class="motion-stroke fe-ring" cx={C} cy={C} r="102" pathLength="1" transform={`rotate(-90 ${C} ${C})`} />
+        <path class="motion-stroke fe-ring fe-ring--in" d={degreeTicks} pathLength="1" style="--motion-delay:120ms" />
+        {loops.map((loop, i) => (
+          <>
+            <path class="motion-stroke fe-ring" d={loop.shadow} pathLength="1" style={`--motion-delay:${240 + i * 60}ms`} />
+            <path class="motion-stroke fe-line" d={loop.d} pathLength="1" style={`--hue:${loop.hue};--motion-delay:${360 + i * 140}ms`} />
+            <path class="motion-stroke fe-line" d={loop.arrow} pathLength="1" style={`--hue:${loop.hue};--motion-delay:${1100 + i * 140}ms`} />
+          </>
+        ))}
+      </g>
+      <g class="fe-core" data-enter="disc" style="--motion-delay:300ms">
+        <circle cx={C} cy={C} r="30" />
+        <text class="fe-core__mark" x={C} y={C} dy="0.33em" text-anchor="middle">Rx</text>
+      </g>
+      {loops.map((loop, i) => (
+        <>
+          <g class="fe-disc is-open" data-enter="disc" style={`--motion-i:${i};--motion-delay:760ms;--hue:${loop.hue}`}>
+            <circle cx={loop.direct.x} cy={loop.direct.y} r="4.6" />
+          </g>
+          <g class="fe-disc" data-enter="disc" style={`--motion-i:${i};--motion-delay:560ms;--hue:${loop.hue}`}>
+            <circle cx={loop.station.x} cy={loop.station.y} r="10.5" />
+            <g class="fe-glyph" transform={glyphAt(loop.station.x, loop.station.y, 15.5)} set:html={PLANET_GLYPH[loop.body]} />
+          </g>
+        </>
+      ))}
+    </>
+  )}
+
+  {kind === 'your-day' && (
+    <>
+      <g data-enter="draw" fill="none" stroke-linecap="round">
+        <circle class="motion-stroke fe-ring" cx={C} cy={C} r="98" pathLength="1" transform={`rotate(-90 ${C} ${C})`} />
+        <circle class="motion-stroke fe-ring fe-ring--in" cx={C} cy={C} r="84" pathLength="1" transform={`rotate(-90 ${C} ${C})`} style="--motion-delay:120ms" />
+        <path class="motion-stroke fe-ring fe-ring--in" d={signEdges} pathLength="1" style="--motion-delay:200ms" />
+        <circle class="motion-stroke fe-ring" cx={C} cy={C} r={NATAL} pathLength="1" transform={`rotate(-90 ${C} ${C})`} style="--motion-delay:240ms" />
+        <path class="motion-stroke fe-ring" d={houseTicks} pathLength="1" style="--motion-delay:320ms" />
+        <path class="motion-stroke fe-ring fe-ring--ink" d={transitDrops} pathLength="1" style="--motion-delay:420ms" />
+        {dayAspects.map((aspect, i) => (
+          <path class="motion-stroke fe-line" d={aspect.d} pathLength="1" style={`--hue:${aspect.hue};--motion-delay:${520 + i * 110}ms`} />
+        ))}
+      </g>
+      {transitFeet.map(([x, y], i) => (
+        <g class="fe-node" data-enter="disc" style={`--motion-i:${i};--motion-delay:480ms`}>
+          <circle cx={x} cy={y} r="2.6" />
+        </g>
+      ))}
+      {natalPoints.map(([x, y], i) => (
+        <g class="fe-point" data-enter="disc" style={`--motion-i:${i};--motion-delay:700ms`}>
+          <circle cx={x} cy={y} r="4.2" />
+        </g>
+      ))}
+      {transits.map((body, i) => (
+        <g class="fe-disc" data-enter="disc" style={`--motion-i:${i};--motion-delay:360ms;--hue:${body.hue}`}>
+          <circle cx={body.x} cy={body.y} r={body.r} />
+          {body.r > 8 && <g class="fe-glyph" transform={glyphAt(body.x, body.y, 16)} set:html={PLANET_GLYPH[body.body]} />}
+        </g>
+      ))}
+    </>
+  )}
+</svg>
+
+<style>
+  /* Drawn in a 240 unit box. A host that shows it small sets
+     --feature-emblem-weight (FeatureHero uses 2.1 at 72px), so the hairlines
+     stay near a pixel on screen. Paint is set on a group and inherited by
+     the shapes in it. */
+  .feature-emblem { --fe-k: var(--feature-emblem-weight, 1); display: block; width: 100%; height: auto; overflow: visible; }
+  .fe-ring { stroke: var(--hair-3); stroke-width: calc(var(--fe-k) * 1px); }
+  .fe-ring--in { stroke: var(--hair-2); }
+  .fe-ring--ink { stroke: var(--ink-2); }
+  /* Square ends on the curves: a round cap would show as a dot at the end of a line still waiting to draw. */
+  .fe-line { stroke: var(--hue); stroke-width: calc(var(--fe-k) * 1.8px); stroke-linecap: butt; }
+  .fe-line--band { stroke-width: calc(2px + var(--fe-k) * 1.4px); }
+  .fe-line--bar { stroke-width: 11px; stroke-linecap: round; }
+  .fe-node { fill: var(--ink-0); }
+  .fe-point { fill: var(--void-0); stroke: var(--ink-1); stroke-width: calc(var(--fe-k) * 1.4px); }
+  .fe-days { fill: var(--ink-3); }
+  .fe-fill { fill: var(--hue); }
+  .fe-core { fill: var(--ink-1); font-family: var(--font-serif); }
+  .fe-core circle { fill: var(--void-2); stroke: var(--hair-2); stroke-width: calc(var(--fe-k) * 1px); }
+  .fe-core__mark { font-size: 21px; font-style: italic; }
+  .fe-core__note { font-size: 11.5px; font-style: italic; }
+  .fe-core__figure { fill: var(--ink-0); font-size: 30px; font-variant-numeric: lining-nums; }
+  .fe-disc { fill: var(--hue); font-family: var(--font-serif); font-size: 13.5px; font-weight: 500; font-variant-numeric: lining-nums; }
+  .fe-disc text { fill: var(--void-0); }
+  .fe-disc.is-open circle { fill: var(--void-1); stroke: var(--hue); stroke-width: calc(1px + var(--fe-k) * 0.5px); }
+  .fe-disc.is-open text { fill: var(--hue); }
+  .fe-moon { fill: var(--hue); }
+  .fe-moon:not(.is-full) circle { fill: var(--void-2); stroke: var(--hue); stroke-width: calc(var(--fe-k) * 1.2px); }
+  /* The glyphs' own strokes: dark line-art on a pastel disc, as the sign icons are drawn. */
+  .fe-glyph { color: var(--void-0); fill: none; stroke: var(--void-0); stroke-width: 1.7px; stroke-linecap: round; stroke-linejoin: round; }
+  .fe-glyph--ink { color: var(--hue, var(--ink-1)); stroke: var(--ink-1); stroke-width: 1.3px; }
+</style>

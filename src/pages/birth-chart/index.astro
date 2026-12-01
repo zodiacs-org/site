@@ -433,7 +433,7 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   .bc-nt .kicker { margin-bottom: 4px; }
   .bc-nt__lede { margin-top: 14px; }
   .bc-nt__art { max-width: 560px; aspect-ratio: 16 / 10; }
-  .bc-nt__art::after { background: radial-gradient(ellipse 54% 62% at 50% 52%, transparent 0 36%, rgba(6, 7, 9, 0.42) 72%, rgba(6, 7, 9, 0.8) 100%); }
+  .bc-nt__art::after { background: radial-gradient(ellipse 54% 62% at 72% 50%, transparent 0 36%, rgba(6, 7, 9, 0.42) 72%, rgba(6, 7, 9, 0.8) 100%); }
   .bc-cmp { max-width: 560px; margin-top: 14px; border: 1px solid var(--hair-2); border-radius: 18px; background: rgba(198, 204, 218, 0.025); }
   .bc-cmp > div { display: grid; grid-template-columns: 112px repeat(3, minmax(0, 1fr)); gap: 10px; align-items: center; padding: 14px 16px; }
   .bc-cmp > div + div { border-top: 1px solid var(--hair-1); }
@@ -486,9 +486,10 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   .bc-inline { color: var(--ink-1); text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 3px; }
   .bc-close { padding-bottom: clamp(64px, 8vw, 104px); }
   .bc-close .closing-panel { min-height: 400px; }
-  .bc-close .closing-panel > img { object-position: 50% 50%; filter: saturate(0.92); }
-  /* The astrolabe's hub sits behind the headline: keep the middle dark for
-     the words and let the ring of sign discs catch the light around them. */
+  .bc-close .closing-panel > img { object-position: 50% 50%; opacity: 0.6; }
+  /* The chart wheel, dimmed to 60%: its hub sits behind the headline, so
+     keep the middle dark for the words and let the ring of sign discs show
+     around them. */
   .bc-close .closing-panel::before { background: radial-gradient(ellipse 46% 62% at 50% 50%, rgba(6, 7, 9, 0.84) 0 34%, rgba(6, 7, 9, 0.6) 66%, rgba(6, 7, 9, 0.9) 100%); }
   /* Motion: the result's cards, the disclosures, the time switch's knob and
      the place chip use the site's shared recipes (base.css). */
@@ -721,13 +722,13 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
     <div>
       <ArtFrame
         class="bc-nt__art"
-        src={artSrc('pocket-orrery')}
-        srcset={artSrcset('pocket-orrery')}
+        src={artSrc('half-moon')}
+        srcset={artSrcset('half-moon')}
         sizes="(min-width: 960px) 560px, calc(100vw - 40px)"
-        width={ART['pocket-orrery'].width}
-        height={ART['pocket-orrery'].height}
+        width={ART['half-moon'].width}
+        height={ART['half-moon'].height}
         alt=""
-        focus="50% 52%"
+        focus="72% 50%"
       />
       <div class="bc-cmp only-desktop" aria-label="The sample chart with and without a birth time">
         <div>
@@ -864,7 +865,7 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   <!-- 07 · One closing invitation. -->
   <section class="kwrap bc-close">
     <div class="closing-panel">
-      <img src={artSrc('birth-chart-astrolabe')} srcset={artSrcset('birth-chart-astrolabe')} sizes="(min-width: 1240px) 1200px, calc(100vw - 40px)" width={ART['birth-chart-astrolabe'].width} height={ART['birth-chart-astrolabe'].height} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+      <img src={artSrc('birth-chart-closing-wheel')} srcset={artSrcset('birth-chart-closing-wheel')} sizes="(min-width: 1240px) 1200px, calc(100vw - 40px)" width={ART['birth-chart-closing-wheel'].width} height={ART['birth-chart-closing-wheel'].height} alt="" aria-hidden="true" loading="lazy" decoding="async" />
       <div>
         <h2 class="h-2">Your chart takes about twenty seconds.</h2>
         <p>Birth date, time, and place. Private in your browser.</p>

@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
+import HeroArt from '../../components/art/HeroArt.astro';
 import AskGuideAbout from '../../components/AskGuideAbout.astro';
-import HeroCrop from '../../components/HeroCrop.astro';
 import MoonPhaseTool from '../../islands/MoonPhaseTool';
 import sky from '../../data/sky.json';
 import { bodyLongitude } from '../../lib/engine/full';
@@ -73,6 +73,7 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <section class="section--tight container">
+    <HeroArt name="moon-phases" />
     <div class="tool-hero">
       <h1 class="display">The moon, tonight and any night.</h1>
       <p>
@@ -111,7 +112,6 @@ const jsonLd = [
 
   <section class="section--tight container container--narrow">
     <div class="prose">
-      <HeroCrop crop="crescent" />
       <h2>Reading a birthday moon</h2>
       <p>
         The Moon runs its full cycle in about 29.5 days, but its phase can

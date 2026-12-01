@@ -148,6 +148,58 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   offer them to screens at 1.5x and above. libaom output is not byte-stable
   across platforms, so they are not in the drift job;
   `scripts/build-sign-art-avif.test.mjs` checks the set)
+- `public/assets/art/hero/{name}-wide-{960,1440}.{avif,webp}` and
+  `{name}-band-{780,1170}.{avif,webp}` ← `node scripts/build-hero-art.mjs
+  --masters <dir>` (the photograph behind a page's headline,
+  `src/components/art/HeroArt.astro`: the picture of that page's share card,
+  owner-approved placements of 2026-11-29. From 1200px it stands at the right
+  of a frame across the top of the page, behind the headline; below that it is
+  a short band above the headline. It is out of the text flow, so nothing
+  moves when it loads. The list, the alt text and each picture's phone cut are
+  in `src/lib/hero-art.mjs`. Nineteen pages. Sixteen show photographs: /eclipses/ `solar-eclipse`,
+  /retrogrades/ `retrograde-loop`, /solar-return/ `sun-limb`, /lunar-return/
+  `moonrise-sea`, /numerology/ `numerology-dial`, /occasions/ `dusk-crescent`,
+  the /people/ hub `people-instant-photos`, the /birthday/ hub
+  `birthday-candles`, /saturn-return/ `saturn-rings`, /moon-phase/
+  `moon-phases`, /big-three/ `three-worlds`, /moon-sign/ `moon-crescent`,
+  /mercury-retrograde/ `mercury-cratered`, /full-moon-calendar/ `full-moon`,
+  /transits/ `jupiter-moon-shadow`, /baby-zodiac/ `star-nursery`. Those pages
+  no longer show the tool's small mark, numerology no longer shows its number
+  emblem, and the last eight no longer show the crop of the homepage film
+  (`HeroCrop`) that led their explainer halfway down; the crops stay
+  published and stay on the other pages that use them. A picture can ask the
+  wide layout for its own size and place (`wide` in the list; the People
+  photographs do, to stay clear of the navigation), and one set smaller than
+  its frame fades at its own edges.
+  Three show the site's own chart wheels: /compatibility/ `compatibility-wheels`,
+  /group-charts/ `group-charts-wheels` (through `SharingToolPage`'s `hero-art`
+  slot) and the English /chart-of-the-day/
+  hub `chart-of-the-day-wheel` (not its dated editions). The three wheel pictures'
+  originals are the 2400 x 1600 canvases `npx vite-node --script
+  scripts/build-wheel-art.ts --masters <dir>` writes, which leaves the published
+  1200px card art alone.
+  `<dir>` holds the full-size originals: for the wheels the 2400 x 1600
+  canvases above, which that script draws again on demand, and for the
+  photographs the 2528 x 1696 originals, which live on the
+  storage branch `claude/art-masters-20261128`, never on `main`: always cut
+  from them, never enlarge the 1200px share-card copies in
+  `public/assets/art/`. libvips and libaom output, so not in the drift job;
+  `src/lib/hero-art.test.ts` checks the set, its sizes and that each picture
+  has a page. The localized pages do not show these pictures yet)
+- `public/assets/art/{today-sunrise,rising-star,half-moon,tools-armillary,birthday-form-candles}-{720,1200}.webp`
+  ← `node scripts/build-page-art.mjs --masters <dir>` (five photographs that
+  took the place of five of the 2026-11-07 brass paintings, owner-approved
+  2026-11-29, each in the same frame at the same size: the Sun over the Earth
+  in /today/'s band, a star over the sea behind /rising-sign/'s next-step
+  card, the half-lit Moon in /birth-chart/'s "No birth time?" section and on
+  /rising-sign/'s moon sign card, the armillary sphere on the /tools/ help
+  card, twelve candles on the birthday pages' chart form; the localized pages
+  that share those components follow. `<dir>` holds the full-size originals
+  from the storage branch `claude/art-masters-20261128`; the cuts are in the
+  script. The paintings they replaced stay published and stay in `ART`
+  (`src/lib/art.ts`); `today-orrery` is still the profile's Today panel and
+  `profile-invitation` the empty invitations list. libvips output, so not in
+  the drift job)
 - `public/assets/birthday/eb-garamond-birthday-date-400-italic.woff2` ← `node
   scripts/build-birthday-date-font.mjs` (the birthday title's date face: the
   EB Garamond italic in `public/fonts/` cut by `pyftsubset` to the code points
@@ -195,8 +247,30 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   orbit's perigee to apogee range from perigee) is `src/lib/supermoon.ts`.
   sky.json stays untouched. No timestamp, so `--check` catches drift; the
   site-check drift gate runs it. Rerun it whenever sky.json is rebuilt)
+- `src/data/retrograde-loop.json` ← `node scripts/build-retrograde-loop.mjs`
+  (Mars's path through its 2027 retrograde for the loop plate on /retrogrades/:
+  daily samples over sky.json's shadow span, longitude from the engine on
+  DE440 as sky.json's stations, latitude from astronomy-engine, with the two
+  stations as samples of their own. It refuses to write unless the path turns
+  exactly at sky.json's stations, on NASA's station days. No timestamp, so
+  `--check` catches drift; the site-check drift gate runs it. Rerun it
+  whenever sky.json is rebuilt)
 - `src/data/eclipses.json` ← `node scripts/build-eclipses.mjs` (refresh
   yearly with sky.json)
+- `src/data/eclipse-visibility.json` ← `node scripts/build-eclipse-visibility.mjs`
+  (where each eclipse in eclipses.json can be seen, on the land cells of
+  astrocartography-land.json: astronomy-engine's local solar circumstances,
+  the Moon's altitude through each lunar eclipse, and the central path. The
+  caption names a continent only from cells where the eclipse is worth naming
+  (a tenth of the Sun covered while it is up; the Moon up for a quarter of a
+  partial or total lunar eclipse's umbral phase; the Moon up at maximum for a
+  penumbral one) and the map draws the other visible cells dimmer; drawn
+  at build time by the map on /eclipses/, `src/lib/eclipse-visibility.ts`,
+  so nothing of it ships but the SVG. No timestamp, so `--check` catches
+  drift; the site-check drift gate runs it. Rerun it whenever eclipses.json
+  or the land dots are rebuilt. `scripts/build-eclipse-visibility.test.mjs`
+  holds it to NASA's published paths, saved in
+  `scripts/fixtures/eclipse-visibility/`)
 - `src/data/birthdays.json` ← `node scripts/build-birthdays.mjs
   --write-frozen` (only when cutting an AI bundle release; pinned by
   `FROZEN_NOW_YEAR`, `FROZEN_GENERATED`, `FROZEN_SHA256` and `FROZEN_DELTAT` in
@@ -223,8 +297,10 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   held to the frozen file and bisected as `sun-ingresses.json` is, so the two
   agree to the minute. Nothing is written unless both passes hold. No
   timestamp, so `--check` catches drift in either file; the site-check drift
-  gate runs it. The English birthday hub and date pages take 2026-11-28 from
-  `BIRTHDAY_HUB_UPDATED` and `BIRTHDAY_DAY_UPDATED` (`src/world-times/updated.ts`);
+  gate runs it. The English birthday hub takes 2026-11-29 (the photograph
+  behind its headline) from `BIRTHDAY_HUB_UPDATED` and the date pages take
+  2026-11-29 (the chart form's candles) from `BIRTHDAY_DAY_UPDATED`
+  (`src/world-times/updated.ts`);
   every translated birthday page takes `BIRTHDAY_DE440_MODIFIED_AT`
   (`src/lib/birthday-degrees.ts`) for DE440 values and visible UTC lookup guidance
 - `src/data/people-degrees.json` ← `node scripts/build-people-degrees.mjs`
@@ -424,7 +500,10 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `home-20261019.jpg`), pages and share fallbacks point at the new name, and
   the old file stays published byte for byte (`REPLACED_ART_PAGE_CARDS`,
   `REPLACED_BIRTHDAY_ART_CARDS`), checked by `verify-og-cards` and counted in
-  its folder's ceiling.
+  its folder's ceiling. A card redrawn again takes a later date the same way
+  (`RESTAMPED_ART_PAGE_CARDS`): the learn card is `tool/learn-20261130.jpg`,
+  its "aspects" dot on an aspect line inside the house ring, and
+  `tool/learn-20261128.jpg` stays published beside it.
   Their art: thirteen generated photographs (Higgsfield; a crescent Moon, the
   Venice clocktower's zodiac dial, a silver dial with a dark numbered ring,
   and for the third round the Moon's phases along an arc, a full Moon, a
@@ -446,6 +525,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   Garamond italic from `public/fonts/`, each dot placed on the part it names
   as found in the drawn wheel (a sign disc, a transiting planet, a house
   number, an aspect chord), so a change to the wheel moves the dots with it;
+  it also draws two page pictures from the birth chart card's wheel, the
+  birth chart page's closing panel (`birth-chart-closing-wheel`, dimmed to
+  60% by the page) and the Learn cover (`learn-cover-anatomy`, the labelled
+  wheel at 6:5, AVIF and WebP, owner-approved 2026-11-29), at the widths
+  `src/lib/art.ts` serves;
   Chromium output, so not in the drift job; rerun it when the wheel or those
   charts change, then redraw the cards). One
   template, `artPageLayout` in `build-og-void.mjs`: the page's own painting on

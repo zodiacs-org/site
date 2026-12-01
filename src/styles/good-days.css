@@ -3,8 +3,11 @@
    Mono for scores. Equal items sit on the light .tile. */
 .good-days__check { justify-content: flex-start; gap: 10px; cursor: pointer; }
 .good-days__check .field__optional { margin-left: 2px; }
-.good-days__personal { grid-column: 1 / -1; }
+/* The own-chart choice is a line, not a field: it sits a little closer to the dates above and the button below. */
+.good-days__personal { grid-column: 1 / -1; margin-block: -8px -6px; }
 .good-days__check input { width: 18px; height: 18px; accent-color: var(--ink-1); }
+/* The birth date keeps the width of the dates above it. */
+@media (min-width: 720px) { .good-days__personal .field__input { max-width: calc((100% - 20px) / 2); } }
 .good-days__result { margin-top: var(--s-6, 24px); outline: none; }
 .good-days__title { margin: 0 0 8px; font: 500 clamp(28px, 5vw, 40px)/1.12 var(--font-serif); color: var(--ink-0); }
 .good-days__confidence-note { display: block; }
@@ -15,28 +18,38 @@
 .good-days__date strong { font: 500 21px/1.25 var(--font-serif); }
 .good-days__score { font-family: var(--font-mono); color: var(--ink-1); }
 .good-days__verdict { margin: 0; color: var(--ink-1); }
-.good-days__why { margin-top: 8px; color: var(--ink-2); }
-.good-days__why summary { cursor: pointer; color: var(--ink-1); }
-.good-days__why ul { margin: 8px 0 0; padding-left: 20px; }
+/* The disclosure is a 44px row for a finger; closed, it gives 10px back to the tile's foot so the tile keeps its shape. */
+.good-days__why { margin: 0 0 -10px; color: var(--ink-2); font-size: var(--text-sm, 14px); }
+.good-days__why[open] { margin-bottom: 0; }
+.good-days__why summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; color: var(--ink-1); list-style: none; }
+.good-days__why summary::-webkit-details-marker { display: none; }
+.good-days__why summary::before { content: '+'; width: 0.7em; color: var(--ink-2); }
+.good-days__why[open] summary::before { content: '−'; }
+.good-days__why ul { margin: 0 0 4px; padding-left: 20px; line-height: 1.6; }
 .good-days__head { margin: 28px 0 10px; font: 500 24px/1.2 var(--font-serif); color: var(--ink-0); }
 .good-days__avoid { margin: 0; padding-left: 20px; color: var(--ink-1); }
 .good-days__avoid li + li { margin-top: 6px; }
 .good-days__care { margin: 22px 0 6px; font: italic 19px/1.5 var(--font-serif); color: var(--ink-1); }
 
-/* Mobile first: the two dates stack, then sit side by side. */
-.good-days__dates { display: grid; gap: 0 16px; align-content: start; }
-.good-days__dates .field__help { grid-column: 1 / -1; margin-top: 8px; }
-@media (min-width: 560px) { .good-days__dates { grid-template-columns: 1fr 1fr; } }
+/* The goal sits beside the time zone, and the two dates take the row under them. Mobile first: the dates stack
+   with the form's own gap between them, then sit side by side, in line with the two fields above. */
+.good-days__dates { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
+.good-days__dates .field__help { grid-column: 1 / -1; margin-top: -12px; }
+@media (min-width: 560px) { .good-days__dates { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Both of the submit button's labels share one cell: the button keeps one width, whichever shows. */
+.good-days__submit-label { display: inline-grid; }
+.good-days__submit-label > span { grid-area: 1 / 1; text-align: start; }
+.good-days__submit-label > .is-off { visibility: hidden; }
 
 /* The results slot. Empty, it takes no room. From the click (or, for a shared
    link, from first paint) it holds a full screen, so the days arriving never
    move anything that is on screen. */
-.good-days__slot { min-height: 0; }
+.good-days__slot { min-height: 0; min-width: 0; }
 .good-days__slot[data-reserved],
 html.gd-shared .good-days__slot { min-height: 100svh; }
 .good-days__busy { margin: var(--s-6, 24px) 0 0; color: var(--ink-2); }
 .good-days__rank {
-  display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 10px;
+  display: inline-grid; place-items: center; width: 26px; height: 26px;
   border: 1px solid var(--hair-2); border-radius: 50%;
   font: 500 13px/1 var(--font-mono); color: var(--ink-1);
 }
@@ -55,8 +68,21 @@ html.gd-shared .good-days__slot { min-height: 100svh; }
 .good-days-card__score { font-family: var(--font-mono); color: var(--ink-1); }
 .good-days-card__note { margin: 18px 0 0; font: italic 18px/1.5 var(--font-serif); }
 .good-days-card__foot { margin: 22px 0 0; color: var(--ink-3); font-size: var(--text-sm, 14px); }
-.good-days__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
-.good-days__link { margin: 8px 0 0; overflow-wrap: anywhere; color: var(--ink-2); font-size: var(--text-sm, 14px); }
+/* The share actions: equal pills that fill the row on a phone, the copy button first. */
+.good-days__actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 12px; }
+.good-days__actions .btn { flex: 1 1 140px; white-space: nowrap; }
+.good-days__actions .btn:not(.btn--glass) { background: transparent; }
+.good-days__actions .btn--glass { flex-basis: 100%; justify-content: space-between; }
+@media (min-width: 560px) { .good-days__actions .btn, .good-days__actions .btn--glass { flex: 0 0 auto; min-width: 150px; } }
+/* The link itself, for copying by hand, in its own box. Each part stays whole, so on a phone it breaks before the
+   goal, a date or the zone and never inside one; a part wider than the box (a long zone on a small phone) wraps. */
+.good-days__link {
+  margin: 10px 0 0; padding: 10px 14px;
+  border: 1px solid var(--hair-1); border-radius: var(--r-md, 12px); background: var(--void-1);
+  color: var(--ink-2); font-size: 13px; line-height: 1.6;
+}
+.good-days__link code { font-family: var(--font-mono); user-select: all; }
+.good-days__link span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 
 @media print {
   body * { visibility: hidden; }
