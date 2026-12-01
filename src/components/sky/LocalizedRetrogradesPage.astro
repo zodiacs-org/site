@@ -574,7 +574,7 @@ const jsonLd = [
           <div class="planet__head">
             <h2 class="planet__name">
               {p.name}
-              {p.active && <span class="planet__now mono">{c.nowBadge(p.planet)}</span>}
+              {p.active && <>{' '}<span class="planet__now mono">{c.nowBadge(p.planet)}</span></>}
             </h2>
             <span class="planet__rhythm">{p.rhythm}</span>
           </div>
@@ -668,7 +668,9 @@ const jsonLd = [
     border-radius: 99px;
     padding: 3px 10px;
     vertical-align: middle;
-    margin-left: 10px;
+    /* The word space before the badge is 0.215em of the heading's EB Garamond;
+       with this margin the gap stays 10px. */
+    margin-left: calc(10px - 0.215 * var(--text-xl));
   }
   .planet__rhythm { font-size: var(--text-sm); color: var(--faint); }
   .planet__window { white-space: normal; min-width: 210px; }
