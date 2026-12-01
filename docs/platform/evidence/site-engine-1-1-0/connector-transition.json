@@ -37,7 +37,7 @@
     }
   },
   "developer": {
-    "packageVersion": "0.3.57",
+    "packageVersion": "0.3.58",
     "engineVersion": "3.0.0",
     "ephemeris": "jpl-de440"
   }
