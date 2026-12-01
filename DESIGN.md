@@ -287,7 +287,8 @@ Artwork:
   moon lamp with jasmine), `numerology` (the numbered dial), `milestones`
   (Saturn), `sky-calendar` (a month of Moons; also the occasions panel's
   empty state), `chart-twins` (two linked chart wheels, drawn by the site's
-  own wheel) and `wedding` (photo booth strips of a couple, faces hidden),
+  own wheel) and `wedding` (photo booth strips of wedding day details, with
+  no faces, so the card fits any couple),
   and `chart` (one whole chart wheel) for a chart card with no sign to show.
   Good days and Vedic signs always show their own piece, with or without a
   birth date. A piece the site already had is kept only where it was made

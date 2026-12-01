@@ -22,7 +22,7 @@ is one dark picture with no daylight twin, in
 | `retrograde` | A looped light painting ending in one bright point | The retrogrades for you card and its share image | Higgsfield job 8ef1a665-603c-4167-9739-b6aed44e490e, with the site's `retrograde-loop` picture as its shape reference |
 | `good-days` | An open planner with star stickers on three days | The good days card, with or without a birth date | Higgsfield job 2d5f659f-e654-40db-8aaf-d7d8b35de3bf |
 | `vedic-signs` | A moon lamp with jasmine and star confetti | The Vedic signs card, whichever sign leads | Higgsfield job 2d1b4025-d1cf-4cf4-a5ca-6b3362a02cad |
-| `wedding` | Two photo booth strips of a couple, faces hidden | Wedding and anniversary cards and their share images | Higgsfield job 35683863-60cc-42cf-8029-931b598c368d |
+| `wedding` | Two photo booth strips of wedding day details: linked hands with rings, a bouquet, confetti, two rings on a palm. No faces | Wedding and anniversary cards and their share images | Higgsfield job 26415831-9fad-4472-9529-e6454fd3805d. The owner's second pick, on 1 December 2026, in place of strips showing a couple (job 35683863-60cc-42cf-8029-931b598c368d), so the card fits any couple |
 | `numerology` | The numbered silver dial | The numerology card | Kept from the site: `numerology-dial`, cut from 30% of its width to the right edge |
 | `milestones` | Saturn and its rings | The life milestones card and its share image | Kept from the site: `saturn-rings`, cut from 34% |
 | `sky-calendar` | A month of Moons | The sky calendar card and its share image, the occasions panel's empty state, share images with no Sun sign | Kept from the site: `moon-month-grid`, cut from 37% |
