@@ -80,7 +80,7 @@ export const es: LunationCopy = {
       'Escribe una sola intención y revísala en la Luna llena siguiente, unas dos semanas después.',
     ]),
   signNotesHeading: 'Cómo afecta a cada signo',
-  signNotesIntro: 'Contada desde tu signo solar (casas solares de signo entero), esta Luna cae en una zona distinta para cada signo.',
+  signNotesIntro: 'Si se cuenta desde tu signo solar (casas solares de signo entero), esta Luna cae en una casa distinta para cada signo.',
   signNote: (sunSign, house) => `${sign(sunSign)}: casa ${house}, ${THEME[house]}.`,
   previous: 'Anterior',
   next: 'Siguiente',

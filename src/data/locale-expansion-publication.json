@@ -1,6 +1,6 @@
 {
   "$comment": "Localized pages added by the 2026-11 locale expansion. A family is published only when released is true and reviewer and reviewedAt are set. Held families are not built. PUBLIC_LOCALE_EXPANSION_PREVIEW=1 in the shell builds them as noindex pages outside the sitemaps for review. See docs/visibility/LOCALE-EXPANSION.md.",
-  "updated": "2026-11-09",
+  "updated": "2026-12-01",
   "entries": {
     "es": {
       "horoscope-tomorrow": {
@@ -40,10 +40,13 @@
         "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
       },
       "full-moon": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-01",
+        "paths": [
+          "/full-moon/2026-12-24/"
+        ]
       },
       "new-moon": {
         "released": false,
@@ -52,10 +55,10 @@
         "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
       },
       "zodiac-dates": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-01"
       }
     },
     "pt": {
@@ -96,10 +99,13 @@
         "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
       },
       "full-moon": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-01",
+        "paths": [
+          "/full-moon/2026-12-24/"
+        ]
       },
       "new-moon": {
         "released": false,
@@ -108,10 +114,10 @@
         "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
       },
       "zodiac-dates": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-01"
       }
     },
     "fr": {
@@ -122,10 +128,10 @@
         "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
       },
       "today": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-01"
       },
       "horoscope-tomorrow": {
         "released": false,
@@ -164,10 +170,13 @@
         "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
       },
       "full-moon": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-01",
+        "paths": [
+          "/full-moon/2026-12-24/"
+        ]
       },
       "new-moon": {
         "released": false,
@@ -176,10 +185,10 @@
         "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
       },
       "zodiac-dates": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-01"
       }
     },
     "it": {
@@ -190,10 +199,10 @@
         "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
       },
       "today": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-01"
       },
       "horoscope-tomorrow": {
         "released": false,
@@ -232,10 +241,13 @@
         "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
       },
       "full-moon": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-01",
+        "paths": [
+          "/full-moon/2026-12-24/"
+        ]
       },
       "new-moon": {
         "released": false,
@@ -244,10 +256,10 @@
         "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
       },
       "zodiac-dates": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-01"
       }
     },
     "ru": {

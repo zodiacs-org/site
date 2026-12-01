@@ -76,7 +76,7 @@ export const pt: LunationCopy = {
       'Escreva uma única intenção e volte a ela na Lua cheia seguinte, umas duas semanas depois.',
     ]),
   signNotesHeading: 'O que ela traz para cada signo',
-  signNotesIntro: 'Contada a partir do seu signo solar (casas solares de signo inteiro), esta Lua cai numa área diferente para cada signo.',
+  signNotesIntro: 'Contando a partir do seu signo solar (casas solares de signo inteiro), esta Lua cai em uma área diferente para cada signo.',
   signNote: (sunSign, house) => `${sign(sunSign)}: casa ${house}, ${theme(house)}.`,
   previous: 'Anterior',
   next: 'Próxima',
@@ -97,7 +97,7 @@ export const pt: LunationCopy = {
       a: `Em ${sign(f.sign)}, a ${degreeMinutes(f.degree)}.`,
     },
     {
-      q: 'Preciso do meu mapa astral para ler?',
+      q: 'Preciso do meu mapa astral para interpretar esta Lua?',
       a: 'Não. As notas por signo usam só o signo solar. Com o seu mapa astral, você vê em que casa ela cai exatamente para você.',
     },
   ],

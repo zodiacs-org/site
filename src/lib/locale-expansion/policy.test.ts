@@ -14,16 +14,34 @@ import {
 const record = (entry: Record<string, unknown>) => ({ updated: '2026-11-08', entries: { es: { 'horoscope-weekly': entry } } }) as never;
 
 describe('locale expansion publication record', () => {
-  it('is committed with every family held', () => {
+  it('is committed with exactly the first release batch published (ZOD-390) and every other family held', () => {
+    // Week 1 of docs/visibility/RELEASE-PLAN.md, with the Moon date moved to 2026-12-24:
+    // 10 pages, each on an AI review record.
+    const batch = ['es/zodiac-dates', 'pt/zodiac-dates', 'fr/zodiac-dates', 'it/zodiac-dates', 'fr/today', 'it/today',
+      'es/full-moon', 'pt/full-moon', 'fr/full-moon', 'it/full-moon'];
     const state = expansionState(publication, {});
     expect(state.rows.length).toBeGreaterThan(0);
-    expect(state.rows.every((row) => !row.published && !row.enabled)).toBe(true);
-    for (const families of Object.values(publication.entries)) {
-      for (const [family, entry] of Object.entries(families)) {
+    expect(state.rows.filter((row) => row.published).map((row) => `${row.locale}/${row.family}`).sort()).toEqual([...batch].sort());
+    expect(state.rows.every((row) => row.published === row.enabled)).toBe(true);
+    for (const [locale, families] of Object.entries(publication.entries)) {
+      for (const [family, entry] of Object.entries(families) as Array<[string, Record<string, unknown>]>) {
         expect(EXPANSION_FAMILY_IDS).toContain(family);
-        expect(entry.released).toBe(false);
+        if (!batch.includes(`${locale}/${family}`)) {
+          expect(entry.released).toBe(false);
+          continue;
+        }
+        expect(entry).toMatchObject({ released: true, reviewType: 'ai', reviewer: 'AI review', reviewedAt: '2026-12-01' });
+        if (family === 'full-moon') expect(entry.paths).toEqual(['/full-moon/2026-12-24/']);
+        else expect(entry.paths).toBeUndefined();
       }
     }
+    const pages = ['es', 'pt', 'fr', 'it'].flatMap((locale) => [
+      ...(['/learn/zodiac-dates/', '/full-moon/2026-12-24/', '/today/', '/full-moon/2026-11-24/', '/new-moon/2026-12-09/']
+        .filter((path) => publishedLocalesForPath(path, state).includes(locale))
+        .map((path) => `/${locale}${path}`)),
+    ]);
+    expect(pages).toHaveLength(10);
+    expect(pages.filter((page) => /full-moon\/2026-11-24|new-moon/.test(page))).toEqual([]);
   });
 
   it('refuses a release without a reviewer and a review date', () => {

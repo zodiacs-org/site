@@ -1,5 +1,16 @@
 /** Fechas del zodiaco en español. */
+import { dayMonth, dayMonthYear } from '../horoscope/format';
+import { ariesIngress, wallClock } from './aries';
 import type { ZodiacDatesCopy } from './types';
+
+/** "a las 14:45", pero "a la 01:15". */
+const atClock = (clock: string) => `${clock.startsWith('01:') ? 'a la' : 'a las'} ${clock}`;
+/** "las 15:45", con el día cuando no es el mismo que en UTC: "las 20:24 del 19 de marzo". */
+function localClock(at: string, timeZone: string): string {
+  const local = wallClock(at, timeZone);
+  const said = `${local.clock.startsWith('01:') ? 'la' : 'las'} ${local.clock}`;
+  return local.day === at.slice(0, 10) ? said : `${said} del ${dayMonth('es', `${local.day}T12:00:00Z`)}`;
+}
 
 export const es: ZodiacDatesCopy = {
   locale: 'es',
@@ -12,14 +23,14 @@ export const es: ZodiacDatesCopy = {
   tableCaption: (current, next) => `Fechas, correspondencias y entrada exacta del Sol en cada signo, ${current} y ${next}`,
   columns: {
     sign: 'Signo', dates: 'Fechas habituales', longitude: 'Longitud', element: 'Elemento', modality: 'Modalidad',
-    ruler: 'Regente', seasons: 'Estación', ingress: (year) => `Entrada del Sol ${year}`,
+    ruler: 'Regente', seasons: 'Estación', ingress: (year) => `Entrada del Sol en ${year}`,
   },
   north: 'Norte',
   south: 'Sur',
   season: { Spring: 'primavera', Summer: 'verano', Autumn: 'otoño', Winter: 'invierno' },
   explainerHeading: 'Qué significan las fechas exactas',
   explainer: [
-    'El zodiaco tropical empieza en Aries, en el grado 0 de longitud eclíptica, y divide el círculo en doce signos iguales de 30 grados. Esos límites no cambian; lo que cambia es la fecha y la hora en que el Sol los cruza, porque un año no tiene un número exacto de días.',
+    'El zodiaco tropical empieza en Aries, en el grado 0 de longitud eclíptica, y divide el círculo en doce signos iguales de 30 grados. Esos límites no cambian; lo que cambia es la fecha y la hora en que el Sol los cruza, porque un año no dura un número entero de días.',
     'Por eso dos personas nacidas el mismo día del calendario, en años distintos, pueden tener signos solares diferentes si nacieron cerca del cambio. Lo que se suele llamar «cúspide» no es un signo mixto: el Sol siempre está en un signo o en el otro.',
     'Si naciste cerca de una de estas fechas, comprueba tu signo con la fecha, la hora y el lugar de nacimiento. La hora local depende de la zona horaria de ese día, y el cálculo de la carta natal la tiene en cuenta.',
   ],
@@ -34,7 +45,11 @@ export const es: ZodiacDatesCopy = {
     },
     {
       q: `¿Cuándo empieza Aries en ${current}?`,
-      a: 'La tabla da el minuto exacto en UTC. Para tu hora local, suma o resta la diferencia de tu zona horaria.',
+      a: (() => {
+        const at = ariesIngress(current);
+        if (!at) return 'La tabla da el minuto exacto en UTC. Para tu hora local, suma o resta la diferencia de tu zona horaria.';
+        return `El Sol entra en Aries el ${dayMonthYear('es', at)}, ${atClock(at.slice(11, 16))} UTC. En la España peninsular son ${localClock(at, 'Europe/Madrid')}; en Ciudad de México, ${localClock(at, 'America/Mexico_City')}.`;
+      })(),
     },
     {
       q: '¿Qué pasa si nací en una cúspide?',

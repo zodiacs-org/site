@@ -3,7 +3,15 @@
  * typographique, aucun tiret long. Les libellés suivent l’interface française
  * du site (Comprendre, Élément, Maître).
  */
+import { dayMonth, dayMonthYear } from '../horoscope/format';
+import { ariesIngress, wallClock } from './aries';
 import type { ZodiacDatesCopy } from './types';
+
+/** "15:45", avec le jour quand il diffère de celui en UTC : "22:24, le 19 mars". */
+function localClock(at: string, timeZone: string): string {
+  const local = wallClock(at, timeZone);
+  return local.day === at.slice(0, 10) ? local.clock : `${local.clock}, le ${dayMonth('fr', `${local.day}T12:00:00Z`)}`;
+}
 
 export const fr: ZodiacDatesCopy = {
   locale: 'fr',
@@ -16,10 +24,11 @@ export const fr: ZodiacDatesCopy = {
   tableCaption: (current, next) => `Dates, correspondances et entrée exacte du Soleil dans chaque signe, ${current} et ${next}`,
   columns: {
     sign: 'Signe', dates: 'Dates habituelles', longitude: 'Longitude', element: 'Élément', modality: 'Modalité',
-    ruler: 'Maître', seasons: 'Saison', ingress: (year) => `Entrée du Soleil ${year}`,
+    ruler: 'Maître', seasons: 'Saison', ingress: (year) => `Entrée du Soleil en ${year}`,
   },
-  north: 'Nord',
-  south: 'Sud',
+  // La page écrit « {north}: … » ; l’espace insécable donne « Nord : printemps », comme le veut la typographie française.
+  north: 'Nord\u00a0',
+  south: 'Sud\u00a0',
   season: { Spring: 'printemps', Summer: 'été', Autumn: 'automne', Winter: 'hiver' },
   explainerHeading: 'Ce que disent les dates exactes',
   explainer: [
@@ -38,7 +47,11 @@ export const fr: ZodiacDatesCopy = {
     },
     {
       q: `Quand commence le Bélier en ${current} ?`,
-      a: 'Le tableau donne la minute exacte en UTC. En France et en Belgique, ajoute une heure en hiver et deux en été ; au Québec, retire cinq heures en hiver et quatre en été.',
+      a: (() => {
+        const at = ariesIngress(current);
+        if (!at) return 'Le tableau donne la minute exacte en UTC. En France et en Belgique, ajoute une heure en hiver et deux en été ; au Québec, retire cinq heures en hiver et quatre en été.';
+        return `Le Soleil entre dans le Bélier le ${dayMonthYear('fr', at)} à ${at.slice(11, 16)} UTC, soit ${localClock(at, 'Europe/Paris')} en France et en Belgique, et ${localClock(at, 'America/Toronto')} au Québec.`;
+      })(),
     },
     {
       q: 'Et si ma naissance tombe sur une cuspide ?',
