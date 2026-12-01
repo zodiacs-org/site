@@ -106,7 +106,9 @@ Developer 0.3.56 retains the exact 0.3.53 server, including its astronomy-engine
 
 Developer 0.3.57 is rebuilt from the site's source of 30 November 2026 with engine 3.0.0, the release npm serves: its server calculates on the JPL DE440 pack that release ships, as the hosted connector does, its tool list advertises the hosted connector's DE440 result schema, and its recipes install 3.0.0 from npm. 0.3.56 keeps its bytes.
 
-Current candidates are **Zodiacs 0.6.8** and **Zodiacs Developer 0.3.57**;
+Developer 0.3.58 is rebuilt from the source of 30 November 2026 in which get_retrograde_for_me's description points to get_upcoming_events, a tool the hosted connector offers, in place of search_sky_events, which it does not; its skills name the chart wheel package and MCP Sky-Bench. Its tools are unchanged, and 0.3.57 keeps its bytes.
+
+Current candidates are **Zodiacs 0.6.8** and **Zodiacs Developer 0.3.58**;
 `manifest.json` identifies their archive and member hashes. Earlier ZIPs are
 historical artifacts. The consumer ZIP includes portable, Codex and Claude
 manifest files; its shared `.mcp.json` declares HTTP transport. The production
