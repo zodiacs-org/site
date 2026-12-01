@@ -134,12 +134,17 @@ describe('NAV_TOOLS', () => {
     expect(today?.localized).toBe(true);
     expect(today?.labels?.es).toBe('Hoy');
     expect(today?.labels?.pt).toBe('Hoje');
-    for (const locale of ['es', 'pt'] as const) {
+    // es and pt publish Today; fr and it since the ZOD-390 release record.
+    for (const locale of ['es', 'pt', 'fr', 'it'] as const) {
       expect(localizePath(locale, '/today/')).toBe(`/${locale}/today/`);
+      expect(today?.labels?.[locale]).not.toMatch(/ingl|anglais|inglese/u);
     }
-    for (const locale of ['fr', 'it', 'ru'] as const) {
+    expect(today?.labels?.fr).toBe('Aujourd’hui');
+    expect(today?.labels?.it).toBe('Oggi');
+    // Russian Today is still held, so its link and label keep the English-only cue.
+    for (const locale of ['ru'] as const) {
       expect(localizePath(locale, '/today/')).toBe('/today/');
-      expect(today?.labels?.[locale]).toMatch(/anglais|inglese|английски/u);
+      expect(today?.labels?.[locale]).toMatch(/английски/u);
     }
   });
 });
