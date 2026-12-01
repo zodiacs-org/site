@@ -31,11 +31,10 @@ function pagesUsing(prop: string): string[] {
 describe('headline subset', () => {
   const pages = pagesUsing('headlineFont');
 
-  it('is used by the Retrogrades group and the People hub, and nowhere else yet', () => {
+  it('is used by the Retrogrades group, and nowhere else yet', () => {
     expect(pages).toEqual([
       'src/pages/full-moon-calendar/index.astro',
       'src/pages/mercury-retrograde/index.astro',
-      'src/pages/people/index.astro',
       'src/pages/retrogrades/index.astro',
       'src/pages/saturn-return/index.astro',
     ]);

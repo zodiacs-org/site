@@ -708,15 +708,17 @@ paints first and EB Garamond replaces it when it arrives. `stableTypography`
 uses the same files under optional aliases (`EB Garamond Phase1`): a face that
 misses its short window at first paint is not used for that page view, so a
 late font can never move text. `localTypography` leaves the webfonts out of the
-route's stacks entirely (/today/, the /horoscopes/ hub, /bio/,
-/ru/birth-chart/). `headlineFont`, with `stableTypography`, puts the
+route's stacks entirely (/today/, the /horoscopes/ hub, the /people/ hub,
+/bio/, /ru/birth-chart/). `headlineFont`, with `stableTypography`, puts the
 homepage's 14 KB EB Garamond 500 subset
 (`public/assets/home/eb-garamond-home-500-nav-core.woff2`, as `EB Garamond
 Headline`) first in the serif stack and preloads it ahead of every other font,
 so a first visit's headline lands in EB Garamond (owner-approved 2026-12-01,
-ZOD-385). It is on /retrogrades/, /saturn-return/, /mercury-retrograde/,
-/full-moon-calendar/ and the /people/ hub; the other optional-face pages do
-not take it until they opt in. `src/lib/headline-font.test.ts` holds the list,
+ZOD-385). It is on /retrogrades/, /saturn-return/, /mercury-retrograde/ and
+/full-moon-calendar/; the other optional-face pages do not take it until they
+opt in. The /people/ hub stays on the local tier: moved to the optional faces
+with this subset, its cold-load mobile Lighthouse LCP rose from 1.65 s to
+2.63 s, over the 2.5 s gate. `src/lib/headline-font.test.ts` holds the list,
 the pairing with `stableTypography` and the subset's coverage of each headline.
 
 The brand signs with one lockup sitewide, the wing included (owner-chosen
