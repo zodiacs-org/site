@@ -134,8 +134,9 @@
 
 /* The headline subset (Base's headlineFont): the homepage's EB Garamond 500
    cut to Basic Latin and a few marks, about 14 KB against the full face's
-   23 KB, under its own name so the pages that preload it can put it first.
-   Optional like the faces above: a face that misses first paint is not used. */
+   23 KB, under its own name so the pages that preload it can set their h1
+   in it. Optional like the faces above: a face that misses first paint is
+   not used. */
 @font-face {
   font-family: 'EB Garamond Headline';
   src: url('/assets/home/eb-garamond-home-500-nav-core.woff2') format('woff2');
@@ -301,11 +302,14 @@
   --font-mono: 'JetBrains Mono Phase1', ui-monospace, Menlo, Consolas, monospace;
 }
 
-/* Pages that preload the headline subset set their display serif in it
-   first. A character it lacks falls to the full optional face, then to the
-   metric-matched fallback, so nothing changes size when either arrives. */
-:root[data-stable-typography][data-headline-font] {
-  --font-serif: 'EB Garamond Headline', 'EB Garamond Phase1', 'EB Garamond Fallback', 'EB Garamond Fallback Android', 'EB Garamond Fallback Times', 'Iowan Old Style', Georgia, serif;
+/* Pages that preload the headline subset set their h1 in it, and only the
+   h1: the subset is one upright 500 face, and a family listed first is used
+   for every weight and style of the elements it is set on, so it would draw
+   the page's 400 and italic serif text in this cut. The h1 is upright 500.
+   A character the subset lacks falls, glyph by glyph, to the page's own
+   serif stack (the full optional face, then the metric-matched fallback). */
+:root[data-stable-typography][data-headline-font] main h1 {
+  font-family: 'EB Garamond Headline', var(--font-serif);
 }
 
 /* The daily reader's useful first screen must remain immediate on a cold,

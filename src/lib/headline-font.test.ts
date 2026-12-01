@@ -48,7 +48,7 @@ describe('headline subset', () => {
     }
   });
 
-  it('is the same file in the preload and in the face, set optional and first in the serif stack', () => {
+  it('is the same file in the preload and in the face, set optional and on the h1 only', () => {
     const baseLayout = read('src/layouts/Base.astro');
     expect(baseLayout).toContain(`<link rel="preload" href="${SUBSET}" as="font" type="font/woff2" crossorigin fetchpriority="high" />`);
     const tokens = read('src/styles/tokens.css');
@@ -56,7 +56,9 @@ describe('headline subset', () => {
     expect(face).toContain(`url('${SUBSET}')`);
     expect(face).toContain('font-display: optional');
     expect(face).toContain('font-weight: 500');
-    expect(tokens).toMatch(/:root\[data-stable-typography\]\[data-headline-font\]\s*\{\s*--font-serif: 'EB Garamond Headline', 'EB Garamond Phase1', 'EB Garamond Fallback'/);
+    // Only the h1: set as the page's serif stack, the one upright 500 face would draw its 400 and italic text too.
+    expect(tokens).toMatch(/:root\[data-stable-typography\]\[data-headline-font\] main h1\s*\{\s*font-family: 'EB Garamond Headline', var\(--font-serif\);\s*\}/);
+    expect(tokens).not.toMatch(/--font-serif:\s*'EB Garamond Headline'/);
   });
 
   it('holds every character the opted-in headlines print', () => {
@@ -66,8 +68,12 @@ describe('headline subset', () => {
     const font = opened;
     expect(font.familyName).toBe('EB Garamond Medium');
     for (const page of pages) {
+      const tag = /<h1\b[^>]*>/.exec(read(page))?.[0] ?? '';
       const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(read(page))?.[1];
       expect(h1, page).toBeTruthy();
+      // The subset is one upright 500 face: the headline must be the upright .display h1, with no italic inside.
+      expect(tag, page).toMatch(/class="display"/);
+      expect(h1, page).not.toMatch(/<(em|i)\b/);
       // An expression in the headline is a year here, so it needs the digits.
       const text = h1!.replace(/\{[^}]*\}/g, '0123456789').replace(/<[^>]+>/g, '');
       const missing = [...new Set(text)].filter((char) => !font.hasGlyphForCodePoint(char.codePointAt(0)!));

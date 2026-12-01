@@ -712,8 +712,8 @@ route's stacks entirely (/today/, the /horoscopes/ hub, the /people/ hub,
 /bio/, /ru/birth-chart/). `headlineFont`, with `stableTypography`, puts the
 homepage's 14 KB EB Garamond 500 subset
 (`public/assets/home/eb-garamond-home-500-nav-core.woff2`, as `EB Garamond
-Headline`) first in the serif stack and preloads it ahead of every other font,
-so a first visit's headline lands in EB Garamond (owner-approved 2026-12-01,
+Headline`) first in the page's h1, and only there, and preloads it ahead of
+every other font, so a first visit's headline lands in EB Garamond (owner-approved 2026-12-01,
 ZOD-385). It is on /retrogrades/, /saturn-return/, /mercury-retrograde/ and
 /full-moon-calendar/; the other optional-face pages do not take it until they
 opt in. The /people/ hub stays on the local tier: moved to the optional faces
