@@ -1,7 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import Faq from '../../../components/Faq.astro';
-import HeroCrop from '../../../components/HeroCrop.astro';
+import HeroArt from '../../../components/art/HeroArt.astro';
 import ChartCalculator from '../../../islands/ChartCalculator';
 import '../../../styles/calculator.css';
 
@@ -58,6 +58,7 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <section class="section--tight container">
+    <HeroArt name="moon-crescent" locale="ru" />
     <div class="tool-hero">
       <h1 class="display">Найдите свой лунный знак.</h1>
       <p>Луна описывает эмоциональный мир: что вас успокаивает, что вам нужно и как вы возвращаетесь к ощущению дома.</p>
@@ -69,7 +70,6 @@ const jsonLd = [
   </section>
 
   <section class="section--tight container container--narrow">
-    <HeroCrop crop="crescent-band" locale="ru" />
     <Faq items={faq} heading="Вопросы о лунном знаке" />
   </section>
 </Base>
