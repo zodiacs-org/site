@@ -73,15 +73,15 @@
     },
     {
       "name": "zodiacs-developer",
-      "version": "0.3.57",
-      "file": "zodiacs-developer-0.3.57.zip",
-      "bytes": 10816760,
-      "sha256": "41f2590fcd6aeccba313426bc8a458289a576394649abc232883d8e75144a18d",
+      "version": "0.3.58",
+      "file": "zodiacs-developer-0.3.58.zip",
+      "bytes": 10818144,
+      "sha256": "9d6df9abd72c2e749472c1861524c85b452b77630e95afc5d9979f86416b2630",
       "members": [
         {
           "path": ".codex-plugin/plugin.json",
-          "bytes": 14654,
-          "sha256": "9fa43d8489030137ff8e9432a4f29fb1870975fd6c0f7c4ded9d8ede43218e66"
+          "bytes": 15054,
+          "sha256": "99630fc26c0f33c974e08f68d6c1d62677d87340d2c8d1b3656724f9dbb684a8"
         },
         {
           "path": ".mcp.json",
@@ -116,7 +116,7 @@
         {
           "path": "README.md",
           "bytes": 6237,
-          "sha256": "823f0250ce7dc435e97f90851fe826d9ee58bde60d99bc3298abe9825f31c046"
+          "sha256": "c5242e817d2356ebf35a307c36dc7df899d69706891d55cc0241f104d70bc38b"
         },
         {
           "path": "assets/icon.png",
@@ -145,33 +145,33 @@
         },
         {
           "path": "mcp/server.mjs",
-          "bytes": 10657517,
-          "sha256": "d7de1c32900635f187d50ca8a658561f6f721c5c04ef948c016e85b33df78a4c"
+          "bytes": 10657519,
+          "sha256": "efcacb386560c7caa51e6042de1e34435bdf8a6f1cfd275f30c9ff3a885f1689"
         },
         {
           "path": "package-lock.json",
           "bytes": 2446,
-          "sha256": "cd155aa8cf4b69e1d3bdf14e97bc016edf3ab4e1c735f90368e69c909a28e89d"
+          "sha256": "b466c114ed4f230ad3cc354325a85cfd05c0d9f0ab480da64ed5fd7360fdfe9c"
         },
         {
           "path": "package.json",
           "bytes": 425,
-          "sha256": "f2a8f0262d7e73569e9bb5d4948c0e9ff75c1a0f1eaa664cae134611bb2dd076"
+          "sha256": "bd37ec22430ee2f4c62e47c2a7c12720f794c78627d316136734a5d0ce1f6e92"
         },
         {
           "path": "plugin.json",
-          "bytes": 14765,
-          "sha256": "57e62e78a878f0a2a39588bdd8c54d72298517851494fb2da1a3fca1fae87325"
+          "bytes": 15165,
+          "sha256": "9fa9098d1bd15352cd2d90f5a358b724733dbdfcf813ddcc2665226e22ffaa16"
         },
         {
           "path": "skills/build-with-zodiacs/SKILL.md",
-          "bytes": 2191,
-          "sha256": "05d128c25bda73f1ec8ec94247a21d6785e6ad61b221cb6cc7e073132354ce4e"
+          "bytes": 2420,
+          "sha256": "01f33c651283108a91d05bc148862a623b66fbb2294235209efb1252a596eca6"
         },
         {
           "path": "skills/test-astrology-integration/SKILL.md",
-          "bytes": 1511,
-          "sha256": "5a4e18ef09b2564bae76ab6a00aa606b748ae9cd6b241b98460d7d31821443dc"
+          "bytes": 1864,
+          "sha256": "0c84af7f63d3fa5654f28eb1a11b8143d3c32bc89961e9044021dccaff33cffa"
         },
         {
           "path": "skills/verify-astrology-output/SKILL.md",
