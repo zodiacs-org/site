@@ -1,7 +1,7 @@
 ---
 // Hidden since 2026-11-12 (src/data/hidden-child-pages.mjs): noindex and nofollow, out of the sitemap and navigation.
 import Base from '../../../layouts/Base.astro';
-import HeroCrop from '../../../components/HeroCrop.astro';
+import HeroArt from '../../../components/art/HeroArt.astro';
 import Faq from '../../../components/Faq.astro';
 import BabyZodiac from '../../../islands/BabyZodiac';
 import '../../../styles/calculator.css';
@@ -63,6 +63,7 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <section class="section--tight container container--narrow">
+    <HeroArt name="star-nursery" locale="es" />
     <div class="tool-hero reveal">
       <h1 class="display">¿Qué signo será el bebé?</h1>
       <p>
@@ -79,7 +80,6 @@ const jsonLd = [
   </section>
 
   <section class="section--tight container container--narrow">
-    <HeroCrop crop="zodiac-figures" locale="es" />
     <div class="prose reveal">
       <p>
         El Sol pasa un mes en cada signo, así que la fecha probable lo fija
