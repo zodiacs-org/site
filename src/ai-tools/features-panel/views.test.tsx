@@ -470,6 +470,7 @@ describe('features-panel cards for the seven feature funnels (eight tools)', () 
     const gdOffHtml = render(h(GoodDaysCard, { data: gdOff.data as never, links: gdOff.links as ToolLink[] }));
     // No link to the page while it is off. The card's own picture is named good-days too, so the check names the page.
     expect(gdOffHtml).not.toContain('https://zodiacs.org/good-days');
+    expect(gdOffHtml).not.toMatch(/href="[^"]*\/good-days/u);
     expect(gdOffHtml).toContain('https://zodiacs.org/void-of-course-moon/?ref=chatgpt');
     expect(gdOffHtml).toContain('https://zodiacs.org/retrogrades/?ref=chatgpt');
     expect(gdOffHtml.match(/href="[^"]*void-of-course-moon/gu)?.length).toBe(1);

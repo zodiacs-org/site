@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { localHref, localLocale } from './local-links';
+import { linkLocaliser, localHref, localLocale, type LinkLike } from './local-links';
 import { availableLocalesForPath, RELEASED_LOCALES } from '../lib/i18n';
 import { buildLocalPages, LOCAL_PAGE_LOCALES } from '../../scripts/build-ai-local-pages';
 
@@ -52,5 +52,51 @@ describe('the cards\' links to translated pages', () => {
     expect(localHref('https://zodiacs.org/birth-chart/', 'ru')).toBe('https://zodiacs.org/birth-chart/');
     // Daily horoscopes are published in Spanish and Portuguese only.
     expect(localHref('https://zodiacs.org/horoscopes/leo/', 'fr')).toBe('https://zodiacs.org/horoscopes/leo/');
+  });
+
+  // A panel reuses its anchors: the same element holds one link, then another (card-kit/parts.tsx, the two actions).
+  const anchor = (href: string): LinkLike & { href: string } => ({
+    href,
+    getAttribute(name: string) { return name === 'href' ? this.href : null; },
+    setAttribute(name: string, value: string) { if (name === 'href') this.href = value; },
+  });
+  const CARD = 'https://zodiacs.org/occasions/?ref=assistant#o=birthday';
+
+  it('never writes one link\'s English address over another link when an anchor is reused and the language changes', () => {
+    const link = anchor('https://zodiacs.org/sky-calendar/?ref=assistant');
+    const spanish = linkLocaliser('es');
+    spanish.apply([link]);
+    expect(link.href).toBe('https://zodiacs.org/es/sky-calendar/?ref=assistant');
+    // The panel shows another result and gives the same anchor a card link.
+    link.href = CARD;
+    spanish.apply([link]);
+    expect(link.href).toBe(CARD);
+    // The host's language changes: Spanish stops, French starts. The card link is still the card link.
+    spanish.restore([link]);
+    expect(link.href).toBe(CARD);
+    const french = linkLocaliser('fr');
+    french.apply([link]);
+    expect(link.href).toBe(CARD);
+    french.restore([link]);
+    expect(link.href).toBe(CARD);
+  });
+
+  it('puts a moved link back in English, and follows a link the panel changes', () => {
+    const link = anchor('https://zodiacs.org/birth-chart/?ref=assistant');
+    const other = anchor('https://zodiacs.org/good-days/?ref=assistant');
+    const spanish = linkLocaliser('es');
+    spanish.apply([link, other]);
+    spanish.apply([link, other]);
+    expect([link.href, other.href]).toEqual(['https://zodiacs.org/es/birth-chart/?ref=assistant', 'https://zodiacs.org/good-days/?ref=assistant']);
+    // The panel gives the anchor another translated page: it moves too, and goes back to its own English address.
+    link.href = 'https://zodiacs.org/privacy/';
+    spanish.apply([link]);
+    expect(link.href).toBe('https://zodiacs.org/es/privacy/');
+    spanish.restore([link, other]);
+    expect([link.href, other.href]).toEqual(['https://zodiacs.org/privacy/', 'https://zodiacs.org/good-days/?ref=assistant']);
+    // Stopping twice, or after the panel has changed a link, changes nothing.
+    link.href = CARD;
+    spanish.restore([link]);
+    expect(link.href).toBe(CARD);
   });
 });

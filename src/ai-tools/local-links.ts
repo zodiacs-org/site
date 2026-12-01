@@ -33,27 +33,50 @@ export function localHref(href: string, locale: string | null): string {
   return value & (1 << index) ? `${SITE}/${locale}${rest}` : href;
 }
 
+/** What the localiser needs of a link: an anchor element, or a stand-in for one in a test. */
+export interface LinkLike { getAttribute(name: string): string | null; setAttribute(name: string, value: string): void }
+
+/**
+ * Moves links to their translated pages and puts them back. What a moved link said in English is remembered beside
+ * the element, never on it, and is trusted only while the element still shows the translated address it was given:
+ * a panel reuses its anchors for other links, and a link the panel has since changed is read afresh, so one link's
+ * English address can never be written over another link.
+ */
+export function linkLocaliser(locale: string) {
+  const moved = new WeakMap<LinkLike, { en: string; local: string }>();
+  return {
+    apply(links: Iterable<LinkLike>) {
+      for (const link of links) {
+        const href = link.getAttribute('href');
+        if (!href) { moved.delete(link); continue; }
+        if (moved.get(link)?.local === href) continue;
+        const local = localHref(href, locale);
+        if (local === href) { moved.delete(link); continue; }
+        moved.set(link, { en: href, local });
+        link.setAttribute('href', local);
+      }
+    },
+    restore(links: Iterable<LinkLike>) {
+      for (const link of links) {
+        const known = moved.get(link);
+        if (known && link.getAttribute('href') === known.local) link.setAttribute('href', known.en);
+        moved.delete(link);
+      }
+    },
+  };
+}
+
 /** Keeps every Zodiacs link in the panel on the translated page, through re-renders. Returns the way to stop, which puts the links back. */
 export function localiseLinks(locale: string | null): () => void {
   if (!locale || typeof document === 'undefined' || typeof MutationObserver === 'undefined') return () => {};
-  const apply = () => {
-    for (const link of document.querySelectorAll(`a[href^="${SITE}/"]`)) {
-      const href = link.getAttribute('href')!;
-      const local = localHref(href, locale);
-      if (local === href) continue;
-      link.setAttribute('data-en-href', href);
-      link.setAttribute('href', local);
-    }
-  };
+  const localiser = linkLocaliser(locale);
+  const apply = () => localiser.apply(document.querySelectorAll('a[href]'));
   apply();
   const observer = new MutationObserver(apply);
   observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['href'] });
   return () => {
     observer.disconnect();
-    for (const link of document.querySelectorAll('a[data-en-href]')) {
-      link.setAttribute('href', link.getAttribute('data-en-href')!);
-      link.removeAttribute('data-en-href');
-    }
+    localiser.restore(document.querySelectorAll('a[href]'));
   };
 }
 
