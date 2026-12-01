@@ -99,7 +99,7 @@ jobs:
           # The files the daily publication writes (.github/workflows/daily-horoscopes.yml stages their directories):
           # under public/registry/ only the twelve sign pages (scripts/build-sign-pages.mjs), and under
           # public/assets/data/registry-research/ its index and its items (scripts/build-registry-research.mjs).
-          DAILY_PACKAGE: '^(api/_assistant/context\.ts|src/data/(daily|daily-publication|daily-publication-manifest|horoscope-program|horoscope-window)\.json|src/data/registry-research/(drafts|publication)\.json|public/assets/(data/registry-market-history\.v1|registry-outlook|registry-research-feed)\.json|public/assets/data/registry-research/(index\.json|items/[a-z0-9-]+\.json)|public/registry/(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)/index\.html)$'
+          DAILY_PACKAGE: '^(src/data/(daily|daily-publication|daily-publication-manifest|horoscope-program|horoscope-window)\.json|src/data/registry-research/(drafts|publication)\.json|public/assets/(data/registry-market-history\.v1|registry-outlook|registry-research-feed)\.json|public/assets/data/registry-research/(index\.json|items/[a-z0-9-]+\.json)|public/registry/(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)/index\.html)$'
           # The publication adds and rewrites these files and deletes none; a research item it writes once and never
           # rewrites, so the package holds an item only as a new file.
           DAILY_ADDED_ONLY: '^public/assets/data/registry-research/items/'

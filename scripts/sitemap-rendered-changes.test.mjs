@@ -458,9 +458,8 @@ describe('a pull request that rolls the daily edition', () => {
     const daily = await readFile(join(root, '.github/workflows/daily-horoscopes.yml'), 'utf8');
     // The paths quoted from FILES=( to the commit that adds them.
     const section = daily.slice(daily.indexOf('FILES=('), daily.indexOf('git add "${FILES[@]}"'));
-    const listed = [...section.matchAll(/"((?:src|public|api)\/[^"]+)"/gu)].map((match) => match[1]);
-    // The assistant site guide changes on the first edition of each month.
-    expect(listed).toEqual(expect.arrayContaining(['src/data/daily.json', 'src/data/horoscope-window.json', 'public/registry', 'api/_assistant/context.ts']));
+    const listed = [...section.matchAll(/"((?:src|public)\/[^"]+)"/gu)].map((match) => match[1]);
+    expect(listed).toEqual(expect.arrayContaining(['src/data/daily.json', 'src/data/horoscope-window.json', 'public/registry']));
     const regex = new RegExp(pattern);
     // A directory in the list stands for the files its generators write there: the twelve sign pages
     // (scripts/build-sign-pages.mjs) and the research index and items (scripts/build-registry-research.mjs).
@@ -475,7 +474,6 @@ describe('a pull request that rolls the daily edition', () => {
     }
     for (const path of [
       'src/pages/sitemap.xml.ts', 'src/data/sky.json', 'src/robots.txt', 'src/pages/robots.txt.ts', 'src/data/daily.json.bak',
-      'api/_assistant/persona.ts', 'api/_assistant/context.ts.bak', 'api/_ai/handler.ts',
       // What else lives in those directories, which the daily publication does not write (Codex's thirteenth finding on #752).
       'public/registry/index.html', 'public/registry/technical/index.html', 'public/registry/registry-meta.json',
       'public/registry/zodiacs.registry.json', 'public/registry/aries/other.html', 'public/registry/aries/index.html.bak',

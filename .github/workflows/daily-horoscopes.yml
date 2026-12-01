@@ -118,14 +118,6 @@ jobs:
           npx vite-node --script scripts/build-horoscope-window.ts
           npx vite-node --script scripts/verify-horoscope-window.ts --replay
 
-      # The assistant site guide names the month of the current monthly
-      # horoscopes, which follows the committed edition's month
-      # (scripts/build-assistant-context.mjs). On the first edition of a month
-      # it changes, and Build & Check fails unless the package carries it, as
-      # both runs did on 1 December 2026. On every other day it is unchanged.
-      - name: Rebuild the assistant site guide
-        run: npm run data:assistant-context
-
       # The site build refuses any tree whose Registry outlook is not dated
       # like daily.json (the pairing gate in scripts/registry-research-lib.mjs
       # runs inside `npm run build`), so a commit of the daily package alone
@@ -175,7 +167,6 @@ jobs:
             "src/data/daily-publication.json"
             "src/data/daily-publication-manifest.json"
             "src/data/horoscope-program.json"
-            "api/_assistant/context.ts"
           )
           if [ "$WINDOW_OUTCOME" = "success" ]; then
             FILES+=("src/data/horoscope-window.json")
