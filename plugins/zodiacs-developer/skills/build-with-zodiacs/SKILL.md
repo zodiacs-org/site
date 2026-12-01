@@ -16,6 +16,10 @@ Hosted compute supports POST chart, positions, houses, events, time and sky-fact
 see https://zodiacs.org/developers/compute/ for schemas and limits. A published
 daily sky file is a noon UTC snapshot, not a current-instant calculation.
 
+To draw a chart, use `@zodiacs/wheel@1.0.0`, a separate package that only
+draws: `renderWheelSvg()` returns a standalone SVG string with a full text
+description, and `fromNatalChart()` adapts the engine's `natalChart()` result.
+
 The plugin's `examples/sky.mjs`, `examples/calendar.mjs` and `examples/verify.mjs`
 are runnable after `npm ci` in the plugin directory. Inspect them before adapting.
 Use the engine's Moon phase for a React/Astro widget, and semantic text alongside
