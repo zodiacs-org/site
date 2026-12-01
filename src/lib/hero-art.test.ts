@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import {
   HERO_ART,
+  HERO_ART_LOCALES,
   HERO_ART_BAND_WIDTHS,
   HERO_ART_WIDE_WIDTHS,
+  heroArtAlt,
   heroArtHeight,
   heroArtSrc,
   heroArtSrcset,
@@ -24,16 +26,51 @@ const formats = ['avif', 'webp'] as const;
 const AVIF_BUDGET = 90 * 1024;
 const WEBP_BUDGET = 160 * 1024;
 
-function pagesUsingHeroArt(): Array<{ file: string; names: string[] }> {
-  const found: Array<{ file: string; names: string[] }> = [];
+/** The words for gold and brass in each language, which no description uses. */
+const GILT_WORDS: Record<string, RegExp> = {
+  en: /\b(gold|golden|brass|gilt|gilded)\b/i,
+  es: /\b(oro|dorad[oa]s?|lat[oó]n)\b/i,
+  fr: /\b(or|dor[ée]e?s?|laiton)\b/i,
+  it: /\b(oro|dorat[oaie]|ottone)\b/i,
+  pt: /\b(ouro|dourad[oa]s?|lat[aã]o)\b/i,
+  ru: /(золот|латун)/i,
+};
+
+const LOCALE_FOLDERS = new Set(['es', 'fr', 'it', 'pt', 'ru']);
+
+interface Placement {
+  file: string;
+  name: string;
+  /** The page's language: a locale, or `each` where one shared file serves several. */
+  locale: string;
+}
+
+function placementsOfHeroArt(): Placement[] {
+  const found: Placement[] = [];
   const walk = (folder: string) => {
     for (const entry of readdirSync(folder)) {
       const path = join(folder, entry);
       if (statSync(path).isDirectory()) walk(path);
       else if (path.endsWith('.astro')) {
+        const file = path.slice(root.length + 1);
         const source = readFileSync(path, 'utf8');
-        const used = [...source.matchAll(/<HeroArt\b[^>]*?\bname="([^"]+)"/g)].map((match) => match[1]);
-        if (used.length) found.push({ file: path.slice(root.length + 1), names: used });
+        for (const match of source.matchAll(/<HeroArt\b([^>]*?)\/>/g)) {
+          const attributes = match[1];
+          const name = /\bname="([^"]+)"/.exec(attributes)?.[1] ?? '';
+          const literal = /\blocale="([^"]+)"/.exec(attributes)?.[1];
+          const folder = /^src\/pages\/([^/]+)\//.exec(file)?.[1] ?? '';
+          let locale: string;
+          if (literal) locale = literal;
+          else if (/\blocale=\{/.test(attributes)) locale = 'each';
+          else locale = 'en';
+          found.push({ file, name, locale });
+          // A page in a language's folder names that language.
+          if (LOCALE_FOLDERS.has(folder)) expect(locale, file).toBe(folder);
+          // A page that serves other languages passes its own, so the alt text follows it.
+          if (folder.startsWith('[') || (!file.startsWith('src/pages/') && /\blocale\b/.test(source.split('---')[1] ?? ''))) {
+            expect(locale, file).toBe('each');
+          }
+        }
       }
     }
   };
@@ -65,14 +102,21 @@ describe('hero art', () => {
     expect(new Set(readdirSync(dir))).toEqual(expected);
   });
 
-  it('describes each picture in a sentence, with no dash and no gold', () => {
+  it('describes each picture in a sentence in every language, with no dash and no gold', () => {
+    expect([...HERO_ART_LOCALES]).toEqual(['en', 'es', 'fr', 'it', 'pt', 'ru']);
     for (const [name, art] of Object.entries(HERO_ART)) {
-      expect(art.alt.length, name).toBeGreaterThan(30);
-      expect(art.alt, name).toMatch(/\.$/);
-      expect(art.alt, name).not.toMatch(/[–—]/);
-      expect(art.alt, name).not.toMatch(/\b(gold|golden|brass|gilt)\b/i);
+      expect(Object.keys(art.alt).sort(), name).toEqual([...HERO_ART_LOCALES].sort());
+      for (const locale of HERO_ART_LOCALES) {
+        const alt = heroArtAlt(name as keyof typeof HERO_ART, locale);
+        expect(alt.length, `${name} ${locale}`).toBeGreaterThan(30);
+        expect(alt, `${name} ${locale}`).toMatch(/\.$/);
+        expect(alt, `${name} ${locale}`).not.toMatch(/[–—]/);
+        expect(alt, `${name} ${locale}`).not.toMatch(GILT_WORDS[locale]);
+        if (locale !== 'en') expect(alt, `${name} ${locale}`).not.toBe(heroArtAlt(name as keyof typeof HERO_ART, 'en'));
+      }
       expect(art.band.left + art.band.width, name).toBeLessThanOrEqual(1);
     }
+    expect(() => heroArtAlt('solar-eclipse', 'de')).toThrow();
   });
 
   it('builds a srcset the browser can choose from', () => {
@@ -84,14 +128,39 @@ describe('hero art', () => {
     );
   });
 
-  it('is placed only with a listed picture, once per page, and every picture has a page', () => {
-    const pages = pagesUsingHeroArt();
-    const placed = new Set<string>();
-    for (const page of pages) {
-      expect(page.names.length, page.file).toBe(1);
-      expect(names, page.file).toContain(page.names[0]);
-      placed.add(page.names[0]);
+  it('is placed only with a listed picture, once per page and language, and every picture has an English page', () => {
+    const placements = placementsOfHeroArt();
+    const files = new Map<string, number>();
+    const seen = new Set<string>();
+    for (const { file, name, locale } of placements) {
+      files.set(file, (files.get(file) ?? 0) + 1);
+      expect(names, file).toContain(name);
+      // One page per language: a picture is placed at most once for each, and
+      // a shared file serving several languages counts for each of them.
+      const key = `${name} ${locale}`;
+      expect(seen.has(key), `${key} (${file})`).toBe(false);
+      seen.add(key);
     }
-    expect([...placed].sort()).toEqual([...names].sort());
+    for (const [file, count] of files) expect(count, file).toBe(1);
+    for (const name of names) {
+      const own = placements.filter((placement) => placement.name === name);
+      expect(own.some(({ locale }) => locale === 'en' || locale === 'each'), name).toBe(true);
+      // A shared file already serves every language, so no page adds a second copy beside it.
+      if (own.filter(({ locale }) => locale === 'each').length > 0) {
+        const languages = own.filter(({ locale }) => locale !== 'each' && locale !== 'en');
+        expect(languages, name).toEqual([]);
+      }
+    }
+  });
+
+  it('keeps the band room on translated pages wherever Base gives them their own first section', () => {
+    const base = readFileSync(join(root, 'src/layouts/Base.astro'), 'utf8');
+    const heroArt = readFileSync(join(root, 'src/components/art/HeroArt.astro'), 'utf8');
+    // Base.astro sets a translated page's first section with a :root:not(:lang(en)) prefix, which outweighs
+    // HeroArt's own band rule; HeroArt then needs a twin with the same prefix, or the band covers the headline.
+    if (/:root:not\(:lang\(en\)\) main > :is\(\.section, \.section--tight\):first-child\s*\{[^}]*padding-top/.test(base)) {
+      expect(heroArt).toContain(':global(:root:not(:lang(en)) main > :first-child:has(> picture.hero-art))');
+    }
+    expect(heroArt).toContain(':global(main > :first-child:has(> picture.hero-art))');
   });
 });

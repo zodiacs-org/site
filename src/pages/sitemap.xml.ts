@@ -1264,6 +1264,19 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (WHEEL_ART_SWAP_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-30');
   }
+  // The photographs and chart wheels behind the headline (src/components/art/HeroArt.astro) reached the translated
+  // pages of the English pages that show them (2026-11-30, the daily edition it was built with), in place of the crop
+  // of the homepage film halfway down where the English page dropped it.
+  const LOCALIZED_HERO_ART_PAGES = new Set([
+    ...['/es', '/fr', '/it', '/pt'].flatMap((prefix) =>
+      ['/eclipses/', '/retrogrades/', '/mercury-retrograde/', '/full-moon-calendar/'].map((path) => `${prefix}${path}`)),
+    ...['/es', '/fr', '/it', '/pt', '/ru'].flatMap((prefix) =>
+      ['/saturn-return/', '/moon-phase/', '/moon-sign/', '/transits/', '/baby-zodiac/', '/compatibility/', '/big-three/',
+        '/group-charts/', '/chart-of-the-day/'].map((path) => `${prefix}${path}`)),
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_HERO_ART_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-30');
+  }
   // French and Italian Today were released (ZOD-390, 2026-12-01): the Today link on these homes and birth chart
   // pages now goes to the translated page (src/lib/nav-tools.ts).
   const LOCALIZED_TODAY_LINK_PAGES = new Set(['/fr/', '/fr/birth-chart/', '/it/', '/it/birth-chart/']);
