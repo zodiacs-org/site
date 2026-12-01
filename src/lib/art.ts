@@ -26,8 +26,7 @@
  * page's moon sign card (half-moon for pocket-orrery), the armillary sphere
  * on the tools page (tools-armillary for tools-lens) and twelve candles on
  * the birthday chart form (birthday-form-candles for birthday-sundial). The
- * paintings' files stay published and their entries stay here; today-orrery
- * is still the profile's Today panel.
+ * paintings' files stay published and their entries stay here.
  *
  * Since 2026-11-29 (owner-approved) two of the site's own chart wheels
  * stand where two more paintings stood, both drawn by
@@ -39,8 +38,14 @@
  * (learn-cover-anatomy for learn-atlas). The paintings' files stay
  * published and their entries stay here.
  *
- * The four element medallions are round, transparent-edged WebPs at 128 and
- * 256 pixels, cut from one sheet.
+ * Since 2026-12-01 (owner-approved) the last three paintings left the pages:
+ * the profile's Today panel shows today-sunrise, as the Today page does; the
+ * profile's empty invitations list shows the compatibility page's two chart
+ * wheels (profile-invitation-wheels, scripts/build-wheel-art.ts); and the
+ * compatibility pair pages draw each element's mark in code
+ * (src/components/ElementMark.astro). today-orrery, profile-invitation and
+ * the four element medallions (round WebPs at 128 and 256 pixels) stay
+ * published; the medallions' helpers stay here for their addresses.
  */
 import type { Element } from './signs';
 
@@ -56,6 +61,7 @@ export const ART = {
   'learn-cover-anatomy': { width: 1200, height: 1000 },
   'pocket-orrery': { width: 1200, height: 750 },
   'profile-invitation': { width: 1200, height: 800 },
+  'profile-invitation-wheels': { width: 1200, height: 600 },
   'profile-keepsake': { width: 1200, height: 800 },
   'rising-horizon': { width: 1200, height: 675 },
   'rising-star': { width: 1200, height: 675 },
