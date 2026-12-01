@@ -391,6 +391,12 @@
 .ph-readsec--localized .ph-feature { max-width: none; }
 .ph--localized .ph-switch__head { max-width: none; }
 .ph-readsec--localized .ph-basis dl > div { grid-template-columns: 112px minmax(0, 0.8fr) minmax(0, 1.2fr); }
+/* On a phone that middle column is narrower than two 64px marks, so the
+   marks step down to fit it and stay clear of the note beside them. */
+@media (max-width: 560px) {
+  .ph-readsec--localized .ph-el svg { width: 44px; height: 44px; }
+  .ph-readsec--localized .ph-el svg + svg { margin-left: -12px; }
+}
 
 /* ── Questions ── */
 .ph-questions { padding-top: 0; }
