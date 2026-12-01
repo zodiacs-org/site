@@ -13,8 +13,9 @@ own draft pull request on top of the shared plumbing described here:
 ## The switch
 
 `ZODIACS_PERSONAL_TOOLS_ENABLED`, read as exactly `1`, and only with
-`ZODIACS_OCCASIONS_ENABLED=1` and `ZODIACS_COVERAGE_ENABLED=1`. It is off in
-production. Off, `initialize`, `tools/list`, `resources/list`, `get_capabilities`
+`ZODIACS_OCCASIONS_ENABLED=1` and `ZODIACS_COVERAGE_ENABLED=1`. It is on in
+production: on 29 November 2026 `/mcp/de440` listed all four tools. Off,
+`initialize`, `tools/list`, `resources/list`, `get_capabilities`
 and the account routes answer byte for byte as before
 (`src/ai-tools/personal-tools.test.ts` compares them with
 `src/ai-tools/accounts/flag-off.fixture.json`). On, the personal tools are
@@ -24,15 +25,18 @@ Nobody switches it on from a pull request; that is the owner's call.
 
 ## Where they are served
 
-Since ZOD-63 (#1120), `/mcp` answers from the frozen published runtime
-(`api/_ai/published/runtime.mjs`, checked against
-`docs/platform/evidence/site-engine-1-1-0/connector-transition.json`) and
-`/mcp/de440` from the current build, `api/_ai/runtime.mjs`. The personal tools
-are in the current build only, so with the switch on they are offered on
-`/mcp/de440`. Offering them on `/mcp` means publishing a new runtime there,
-which changes the bytes the directories reviewed; that is the owner's call. The
-local developer connector keeps its released server too (packaged as 0.3.56),
-so these pull requests package no developer version of their own.
+From ZOD-63 (#1120) `/mcp` answered from a frozen published runtime
+(`api/_ai/published/runtime.mjs`, still pinned by
+`docs/platform/evidence/site-engine-1-1-0/connector-transition.json`), which
+predates the personal tools, and only `/mcp/de440` from the current build. Both
+now answer from the current build, `api/_ai/runtime.mjs` (`api/_ai/handler.ts`),
+so with the switch on the personal tools are offered at both addresses. Serving
+them at `/mcp` changes the tool list the directories reviewed there, which is
+the owner's call. The local developer connector keeps its released server
+(packaged as 0.3.56), so these pull requests package no developer version of
+their own. From 0.3.57 the developer server is built from source again
+(engine 3.0.0); it sets none of the personal tools' switches, so it still
+offers its eight tools and the personal tools stay with the hosted server.
 
 ## The pages' switches
 

@@ -57,6 +57,8 @@ const jsonLd = [{ '@type': 'WebApplication', name: s(locale, titleKey), descript
 ---
 <Base privateSurface clientUi locale={locale} path={route} title={pageTitle} description={pageDescription} image={locale === 'ru' ? ruOgImageForPath(route) ?? '/assets/og/v2/ru/share.png' : cardImage} imageAlt={cardAlt} jsonLd={jsonLd} glass>
   <section class:list={['section--tight', 'container', 'sharing-page', { 'container--narrow': kind !== 'group' }]}>
+    {/* The photograph behind the headline (HeroArt), where a page passes one. */}
+    {Astro.slots.has('hero-art') && <slot name="hero-art" />}
     <header class="tool-hero sharing-hero"><h1 class="display">{s(locale, headlineKey)}</h1><p>{s(locale, ledeKey)}</p></header>
     {moving && <slot name="motion" />}
     {groupSample.length > 0 && <aside class="sharing-sample" aria-label={s(locale, 'sampleLabel')} data-sharing-sample="group">

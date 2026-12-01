@@ -3,11 +3,15 @@
 // process, where the engine, which Vite leaves external to the server bundle,
 // is this same module; the browser bundles refuse the pack (browserEngineVite).
 import './src/lib/engine/server-de440.mjs';
+import { writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import preact from '@astrojs/preact';
 import mdx from '@astrojs/mdx';
 import { natalAspectRoutes } from './scripts/natal-aspects-policy.mjs';
 import { localeExpansionRoutes } from './src/lib/locale-expansion/policy.mjs';
+import { webAnalyticsEnabled } from './src/lib/web-analytics.mjs';
 import { registryResearchWithheld } from './scripts/registry-research-withheld.mjs';
 import { tarotRoute } from './scripts/tarot-route.mjs';
 import { browserEngineVite } from './scripts/lib/browser-engine.mjs';
@@ -69,6 +73,33 @@ function birthWindowWorkerBoundary({development=false}={}) {
   };
 }
 
+function buildFlagsReceipt() {
+  let vercelWebAnalytics = false;
+  return {
+    name: 'zodiacs-build-flags-receipt',
+    hooks: {
+      'astro:config:setup': ({ updateConfig }) => {
+        updateConfig({
+          vite: {
+            plugins: [{
+              name: 'zodiacs-capture-build-flags',
+              configResolved(resolved) {
+                vercelWebAnalytics = webAnalyticsEnabled(resolved.env ?? {});
+              },
+            }],
+          },
+        });
+      },
+      'astro:build:done': async ({ dir }) => {
+        await writeFile(
+          resolve(fileURLToPath(dir), '.build-flags.json'),
+          `${JSON.stringify({ schema: 'zodiacs.build-flags.v1', vercelWebAnalytics }, null, 2)}\n`,
+        );
+      },
+    },
+  };
+}
+
 // Static output on Vercel. No @astrojs/sitemap: the sitemap must also cover
 // the legacy wing served verbatim from public/, so it is composed by the
 // custom endpoint at src/pages/sitemap.xml.ts instead.
@@ -82,7 +113,7 @@ export default defineConfig({
       prefixDefaultLocale: false,
     },
   },
-  integrations: [interactionDirective(), paintedDirective(), natalAspectRoutes(), localeExpansionRoutes(), registryResearchWithheld(), tarotRoute(), preact(), mdx()],
+  integrations: [interactionDirective(), paintedDirective(), buildFlagsReceipt(), natalAspectRoutes(), localeExpansionRoutes(), registryResearchWithheld(), tarotRoute(), preact(), mdx()],
   build: {
     format: 'directory',
     inlineStylesheets: 'auto',

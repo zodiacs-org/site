@@ -37,6 +37,7 @@ import { fakeSupabase, type FakeRequest } from './fake-supabase';
 import { syncNow, getChartSaveStatus } from '../profile/sync';
 import { comparisonSavedPage } from '../profile/comparison-link';
 import { occasionSavedPage } from '../occasions/saved-path';
+import { occasionCardHref, readDueLink, readOccasionLink } from '../occasions/links';
 import {
   PENDING_SAVE_KEY,
   RETIRED_PENDING_SAVE_KEY,
@@ -415,6 +416,41 @@ describe('the site’s saved pages', () => {
     expect(wedding.href).toBe('/occasions/#o=wedding&d=2027-06-12&t=17%3A00&tz=Europe%2FRome&lat=43.77&lon=11.26');
     expect(savedPageWriteDraft(wedding)).toEqual(wedding);
     expectNoBirthDetails('wedding save', wedding, [WEDDING_DAY]);
+  });
+});
+
+// ── The occasion pages' links ───────────────────────────────────────
+
+describe('the occasion pages’ links', () => {
+  const names = BIRTH.names.join(' & ');
+
+  it('copies a wedding card’s link without names or a place, and gives a birthday card no link', () => {
+    const almaty = { name: BIRTH.place, admin1: BIRTH.place, country: 'KZ', tz: BIRTH.zone, lat: BIRTH.latitude, lon: BIRTH.longitude, pop: 0 };
+    for (const occasion of ['birthday', 'baby', 'coming-of-age']) {
+      const shown = { occasion, names, date: BIRTH.date, time: BIRTH.time, city: almaty };
+      expect(occasionCardHref(shown), occasion).toBeNull();
+    }
+    const florence = { name: BIRTH.place, admin1: '', country: '', tz: 'Europe/Rome', lat: 43.7696, lon: 11.2558, pop: 0 };
+    const shown = { occasion: 'wedding', names, date: WEDDING_DAY, time: '17:00', city: florence };
+    const wedding = occasionCardHref(shown);
+    expect(wedding).toBe('/occasions/#o=wedding&d=2027-06-12&t=17%3A00&tz=Europe%2FRome&lat=43.77&lon=11.26');
+    expectNoBirthDetails('wedding card link', wedding, [WEDDING_DAY]);
+  });
+
+  it('leaves none of an older birthday or baby shower link’s details in the address bar', () => {
+    const birthday = readOccasionLink({ pathname: '/occasions/', search: '', hash: `#o=birthday&d=${BIRTH.date}&n=${BIRTH.names[0]}&t=04%3A27&tz=Asia%2FAlmaty&lat=43.2567&lon=76.9286&place=Zzyzx+Canary` });
+    expect(birthday.replaceWith).toBe('/occasions/');
+    expectNoBirthDetails('birthday address', birthday.replaceWith);
+    const shower = readDueLink({ pathname: '/occasions/baby-shower/', search: '', hash: `#due=${BIRTH.date}&n=${BIRTH.names[0]}` });
+    expect(shower.replaceWith).toBe('/occasions/baby-shower/');
+    expectNoBirthDetails('baby shower address', shower.replaceWith);
+  });
+
+  it('keeps only a wedding’s own day, time, zone and rounded coordinates from an older wedding link', () => {
+    const read = readOccasionLink({ pathname: '/occasions/', search: '', hash: `#o=wedding&d=${WEDDING_DAY}&n=${BIRTH.names[0]}&t=17%3A00&tz=Europe%2FRome&lat=43.7696&lon=11.2558&place=Zzyzx+Canary` });
+    expect(read.replaceWith).toBe('/occasions/#o=wedding&d=2027-06-12&t=17%3A00&tz=Europe%2FRome&lat=43.77&lon=11.26');
+    expectNoBirthDetails('wedding address', read.replaceWith, [WEDDING_DAY]);
+    expectNoBirthDetails('wedding card read from the link', read.card, [WEDDING_DAY]);
   });
 });
 

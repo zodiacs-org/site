@@ -21,7 +21,7 @@ describe('the Retrogrades for you form', () => {
 
   it('keeps both submit labels in one cell, so the button keeps its width when the label changes (zero layout shift)', () => {
     const markup = render(h(RetrogradeForYou, {}));
-    expect(markup).toContain('<span class="rfy__submit-label"><span>Show my retrogrades</span><span class="is-off">Working it out…</span></span>');
+    expect(markup).toContain('<span class="rfy__submit-label"><span>Show my retrogrades</span><span class="is-off" aria-hidden="true">Working it out…</span></span>');
     // The result area holds a screen's height from the moment the form is sent until the next edit.
     expect(SOURCE).toMatch(/setBusy\(true\); setError\(''\); setResult\(null\); setRefused\(null\); setReserved\(true\);/u);
     expect(SOURCE).toMatch(/data-reserved=\{reserved \? '' : undefined\}/u);

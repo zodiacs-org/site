@@ -2,6 +2,8 @@
 import { READING_CONFIDENCE_FAQ } from '../../lib/reading-confidence-note';
 import Base from '../../layouts/Base.astro';
 import YearScoreCalculator from '../../islands/YearScoreCalculator';
+import FeatureHero from '../../components/FeatureHero.astro';
+import Motion from '../../components/Motion.astro';
 import { ASPECT_ORB, PLANET_WEIGHT, POINT_WEIGHT } from '../../lib/year-score/core';
 import { launchFlagOn } from '../../lib/launch-flags';
 import '../../styles/calculator.css';
@@ -48,17 +50,15 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <section class="section--tight container">
-    <div class="tool-hero">
-      <h1 class="display">Your year ahead, as one number.</h1>
-      <p>
-        A score from 0 to 10 for the next twelve months, read from how Jupiter, Saturn, Uranus, Neptune and Pluto
-        meet your <a href="/birth-chart/">birth chart</a>, with your best and hardest months and the{' '}
-        <a href="/transits/">transits</a> behind them.{launchFlagOn('PUBLIC_BIRTHDAY_REPORT_ENABLED') && (
-          <> For your birthday, the{' '}
-          <a href="/birthday-report/">birthday report</a> adds your solar return, numerology and a tarot card.</>
-        )}
-      </p>
-    </div>
+    <!-- Inside the section, so the section stays main's first child and keeps its top padding. -->
+    <Motion />
+    <FeatureHero kind="year-score" kicker="Year ahead" title="Your year ahead, as one number.">
+      A score from 0 to 10 for the next twelve months, read from how Jupiter, Saturn, Uranus, Neptune and Pluto
+      meet your <a href="/birth-chart/">birth chart</a>, with your best and hardest months and
+      the <a href="/transits/">transits</a> behind them.{launchFlagOn('PUBLIC_BIRTHDAY_REPORT_ENABLED') && (
+        <>{' '}For your birthday, the{' '}<a href="/birthday-report/">birthday report</a> adds your solar return, numerology and a tarot card.</>
+      )}
+    </FeatureHero>
     <YearScoreCalculator client:load />
     <noscript><p>The Year Ahead Score needs JavaScript. Enable it and reload to calculate your score from your birth date.</p></noscript>
   </section>
@@ -107,44 +107,69 @@ const jsonLd = [
 </Base>
 
 <style>
-  .tool-hero { max-width: 62ch; margin-bottom: clamp(28px, 5vw, 44px); }
-  .tool-hero h1 { margin: 0 0 16px; font-family: var(--font-serif); font-size: var(--text-2xl); font-weight: 500; letter-spacing: -0.005em; line-height: 1.04; text-wrap: balance; }
-  .tool-hero p { margin: 0; color: var(--muted); font-size: var(--text-lg); text-wrap: pretty; }
+  /* One section's padding between the calculator, the method and the questions, not two. */
+  section + section { padding-top: 0; }
   .faq { display: grid; gap: 8px; }
   .faq__item { border: 1px solid var(--hair-1); border-radius: var(--r-md); background: var(--void-1); padding: 4px 18px; }
   .faq__item summary { cursor: pointer; padding: 12px 0; font-weight: 550; color: var(--text); }
   .faq__item p { margin: 2px 0 16px; color: var(--text-2); font-size: var(--text-sm); line-height: 1.65; }
+  /* The birthplace takes the whole row, searching or chosen, so the time beside the date never moves. */
+  @media (min-width: 720px) { :global([data-year-score-calculator] .calc__fields > .field:has(#ys-place)) { grid-column: 1 / -1; } }
   :global(.ys__time-note) { display: grid; }
   :global(.ys__time-note > span) { grid-area: 1 / 1; }
   :global(.ys__time-note-space) { visibility: hidden; }
   :global(#ys-time-note) { color: var(--sign-aries); }
-  :global(.ys__more) { background: none; border: 0; padding: 0; color: var(--text-2); text-decoration: underline; cursor: pointer; font: inherit; justify-self: start; }
+  /* The way to add a birth time and place stands where those fields will: a dashed field, the height of an input. */
+  :global(.ys__more) { display: flex; align-items: center; gap: 10px; width: 100%; height: 46px; padding: 0 14px; border: 1px dashed var(--hair-3); border-radius: var(--r-md); background: none; color: var(--text-2); font: inherit; font-size: 15px; text-align: start; cursor: pointer; transition: border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease); }
+  :global(.ys__more > span) { color: var(--muted); font-size: 18px; line-height: 1; }
+  :global(.ys__more:hover) { border-color: var(--ink-2); color: var(--text); }
+  :global(.ys__more:focus-visible) { outline: 2px solid color-mix(in oklab, var(--accent) 75%, white); outline-offset: 2px; }
   :global(.ys__pending) { min-height: 100svh; }
-  :global(.ys) { display: grid; gap: 20px; }
+  :global(.ys) { --tone-support: var(--sign-cancer); --tone-mixed: color-mix(in oklab, var(--ink-2) 58%, var(--void-2)); --tone-pressure: color-mix(in oklab, var(--sign-aries) 64%, var(--void-2)); display: grid; gap: 20px; }
   :global(.ys__score-core) { display: grid; gap: 6px; padding: clamp(20px, 4vw, 30px); }
   :global(.ys .tile) { padding: 16px 18px; }
+  :global(.ys .tile:hover) { transform: none; }
   :global(.ys__heading) { margin: 0; font-family: var(--font-serif); font-weight: 500; line-height: 1; }
   :global(.ys__number) { font-size: clamp(56px, 12vw, 96px); }
   :global(.ys__outof) { font-size: var(--text-xl); color: var(--muted); margin-left: 4px; }
   :global(.ys__tier) { margin: 0; font-family: var(--font-serif); font-size: var(--text-xl); }
-  :global(.ys__summary) { margin: 0; color: var(--text-2); }
+  :global(.ys__summary) { margin: 0; max-width: 70ch; color: var(--text-2); }
   :global(.ys__range) { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
   :global(.ys__meta) { margin: 4px 0 0; color: var(--muted); font-family: var(--font-mono); font-size: var(--text-xs); }
-  :global(.ys__months) { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px; align-items: end; height: 140px; }
-  :global(.ys__month) { display: grid; grid-template-rows: 1fr auto; height: 100%; align-items: end; text-align: center; }
-  :global(.ys__bar) { display: block; height: var(--h); background: var(--sign, var(--text-2)); opacity: 0.75; border-radius: 3px 3px 0 0; }
+  /* The months: a bar's height is its score, and its tone says whether the slow planets help, press or balance. */
+  :global(.ys__chart) { display: grid; gap: 12px; padding: 18px clamp(12px, 3vw, 22px) 14px; border: 1px solid var(--hair-1); border-radius: var(--r-lg); }
+  :global(.ys__months) { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: clamp(3px, 0.8vw, 8px); align-items: end; }
+  :global(.ys__month) { display: grid; justify-items: stretch; text-align: center; }
+  :global(.ys__value) { padding-bottom: 5px; font-family: var(--font-mono); font-size: clamp(9px, 2.5vw, 12px); letter-spacing: -0.02em; color: var(--text-2); }
+  :global(.ys__bar) { display: block; height: max(4px, calc(var(--s) * 12px)); border-radius: 4px 4px 0 0; background: var(--tone-mixed); }
+  :global(.ys__month[data-tone='support'] .ys__bar) { background: var(--tone-support); }
+  :global(.ys__month[data-tone='pressure'] .ys__bar) { background: var(--tone-pressure); }
+  :global(.ys__month[data-tone='mixed'] .ys__value) { color: var(--muted); }
   :global(.ys__month-year) { display: block; opacity: 0.8; }
-  :global(.ys__months) { height: 156px; }
-  :global(.ys__month-label) { font-family: var(--font-mono); font-size: 10px; color: var(--muted); padding-top: 4px; }
+  :global(.ys__month-label) { padding-top: 6px; border-top: 1px solid var(--hair-2); font-family: var(--font-mono); font-size: clamp(9px, 2.4vw, 11px); color: var(--muted); }
+  :global(.ys__legend) { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; color: var(--muted); font-size: var(--text-xs); }
+  :global(.ys__legend > span) { display: inline-flex; align-items: center; gap: 7px; }
+  :global(.ys__dot) { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--tone-mixed); }
+  :global([data-tone='support'] > .ys__dot) { background: var(--tone-support); }
+  :global([data-tone='pressure'] > .ys__dot) { background: var(--tone-pressure); }
   :global(.ys__picks) { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-  :global(.ys__picks h3), :global(.ys__drivers h3) { margin: 0 0 6px; font-family: var(--font-serif); font-weight: 500; }
+  :global(.ys__picks h3), :global(.ys__drivers h3) { margin: 0 0 6px; font-family: var(--font-serif); font-weight: 500; font-size: var(--text-lg); }
   :global(.ys__picks p) { margin: 0; color: var(--text-2); }
-  :global(.ys__drivers ul) { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-  :global(.ys__drivers p) { margin: 4px 0 0; color: var(--text-2); }
+  /* What moves the number: one row a transit, its tone as a dot, a hairline between rows. */
+  :global(.ys__drivers h3) { margin-bottom: 10px; }
+  :global(.ys__drivers ul) { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--hair-1); }
+  :global(.ys__drivers li) { display: grid; grid-template-columns: 9px minmax(0, 1fr); gap: 0 14px; padding: 14px 0; border-top: 1px solid var(--hair-1); }
+  :global(.ys__drivers li > .ys__dot) { margin-top: 7px; }
+  :global(.ys__drivers p) { margin: 4px 0 0; max-width: 78ch; color: var(--text-2); }
+  :global(.ys__drivers .ys__driver) { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; color: var(--text); }
+  :global(.ys__driver strong) { font-weight: 600; }
   :global(.ys__tone), :global(.ys__when) { color: var(--muted); font-size: var(--text-sm); }
+  :global(.ys__drivers .ys__when) { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); }
+  :global(.ys__when > span) { display: inline-block; }
   :global(.ys__remind) { display: grid; gap: 8px; }
   :global(.ys__remind h3) { margin: 0; font-family: var(--font-serif); font-weight: 500; }
   :global(.ys__remind p) { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
   :global(.ys__check) { display: flex; gap: 8px; align-items: flex-start; color: var(--text-2); font-size: var(--text-sm); }
   :global(.ys__remind button) { justify-self: start; }
+  @media (max-width: 559.98px) { :global(.ys .calc__actions .btn) { width: 100%; justify-content: space-between; } }
 </style>

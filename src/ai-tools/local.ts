@@ -1,11 +1,14 @@
 /** Developer companion: public-sky tools plus the existing local chart tools.
  * Stdio only. No listener, outbound requests, persistence or argument logging.
  */
+// First: the local server calculates on JPL DE440 (src/lib/engine/server-de440.mjs), as the hosted runtime does.
+import '../lib/engine/server-de440.mjs';
 import { Transform } from 'node:stream';
 import { StdioServerTransport, serveStdio } from '@modelcontextprotocol/server/stdio';
 import { LIMITS } from '../mcp/bounds';
 import { CAPABILITIES_INPUT, COMPARE_INPUT, NATAL_INPUT, PRIVACY, calculateNatalChart, compareCalculationRecords, describeLocalChartCapabilities, type ToolOutcome } from '../mcp/tools';
 import { AI_VERSION, READ_ONLY } from './contracts';
+import { describeDe440Tools } from './de440-contract';
 import { loadPlaceTable } from './features/place-table';
 import { createAiServer } from './server';
 import { normaliseCoverageCall } from './tools';
@@ -62,7 +65,12 @@ const safeOutput = new Transform({ transform(chunk, _encoding, done) {
   let newline: number;
   while ((newline = output.indexOf('\n')) >= 0) {
     const line = output.slice(0, newline); output = output.slice(newline + 1);
-    try { this.push(JSON.stringify(sanitizeProtocolMessage(JSON.parse(line))) + '\n'); }
+    try {
+      const message = sanitizeProtocolMessage(JSON.parse(line)) as { result?: { tools?: unknown } };
+      // The local server calculates on JPL DE440, as the hosted one does, so its tool list advertises the same result schema and sign change times.
+      describeDe440Tools(message.result);
+      this.push(JSON.stringify(message) + '\n');
+    }
     catch { /* Never send non-protocol diagnostics on stdout. */ }
   }
   done();

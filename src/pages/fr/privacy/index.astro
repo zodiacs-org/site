@@ -10,8 +10,8 @@ const accountSyncV2Enabled = isAccountSyncV2Enabled({
 });
 const weeklyDigestEnabled = weeklyDigestSignupEnabled();
 const webPushEnabled = import.meta.env.PUBLIC_WEB_PUSH_ENABLED === '1';
-const updated = '20 novembre 2026';
-const modifiedAt = '2026-11-20T00:00:00.000Z';
+const updated = '28 novembre 2026';
+const modifiedAt = '2026-11-28T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -423,8 +423,9 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
         <p>
           Nous comptons aussi les pages vues avec Vercel Web Analytics, le
           compteur sans cookies intégré à notre plateforme d’hébergement. Il
-          n’enregistre que le chemin de la page (les paramètres de requête et les
-          fragments sont retirés avant tout envoi), distingue les appareils au
+          enregistre le chemin de la page (les paramètres de requête et les
+          fragments sont retirés avant tout envoi) et, lorsque tu arrives depuis
+          un autre site, l’adresse du site référent, distingue les appareils au
           sein d’une même journée grâce à un hachage dérivé de la requête et
           supprimé après cette journée, et ne reçoit aucune des données
           d’événements décrites ci-dessus.

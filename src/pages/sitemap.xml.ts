@@ -447,8 +447,10 @@ const CONNECTOR_PAGE_ROUTES = [
   '/developers/ai/', '/developers/docs/', '/developers/docs/astrology-mcp-server/', '/developers/support/',
 ] as const;
 
-// The /people/ hub began linking the Fortune 500 CEO sign study; the hub alone, not each person page.
-const PEOPLE_HUB_MODIFIED_AT = '2026-11-17T00:00:00.000Z';
+// The /people/ hub began linking the Fortune 500 CEO sign study (2026-11-17), then took the photograph behind
+// its headline (src/components/art/HeroArt.astro, 2026-11-29), whose edges fade on wide screens since 2026-11-30;
+// the hub alone, not each person page.
+const PEOPLE_HUB_MODIFIED_AT = '2026-11-30T00:00:00.000Z';
 // The tool's icon was added beside the hero heading on these twelve tool pages (rendered content). The day of
 // the daily edition it was built with; listed last in EVERGREEN_LASTMOD so this date wins over older ones.
 const TOOL_MARKS_LASTMOD = '2026-11-24';
@@ -840,6 +842,16 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ...(launchFlagOn('PUBLIC_YEAR_SCORE_ENABLED') ? [['/year-score/', READING_CONFIDENCE_UPDATED] as const] : []),
   ...(launchFlagOn('PUBLIC_GOOD_DAYS_ENABLED') ? [['/good-days/', '2026-11-24'] as const] : []),
   ...(launchFlagOn('PUBLIC_BIRTHDAY_REPORT_ENABLED') ? [['/birthday-report/', READING_CONFIDENCE_UPDATED] as const] : []),
+  // The hero emblems (src/components/FeatureEmblem.astro) and the layout pass on six tools: the astrocartography
+  // map, Vedic signs, the Year Ahead Score, the good day finder, retrogrades for you and the personal day, each
+  // while its launch switch is on, on the day of the daily edition it was built with. No entry after these names
+  // any of the six, so these dates win.
+  ...(launchFlagOn('PUBLIC_ASTROCARTOGRAPHY_ENABLED') ? [['/astrocartography/', '2026-11-30'] as const] : []),
+  ...(launchFlagOn('PUBLIC_VEDIC_SIGNS_ENABLED') ? [['/vedic-signs/', '2026-11-30'] as const] : []),
+  ...(launchFlagOn('PUBLIC_YEAR_SCORE_ENABLED') ? [['/year-score/', '2026-11-30'] as const] : []),
+  ...(launchFlagOn('PUBLIC_GOOD_DAYS_ENABLED') ? [['/good-days/', '2026-11-30'] as const] : []),
+  ...(launchFlagOn('PUBLIC_RETROGRADES_FOR_YOU_ENABLED') ? [['/retrogrades/for-you/', '2026-11-30'] as const] : []),
+  ...(launchFlagOn('PUBLIC_YOUR_DAY_ENABLED') ? [['/your-day/', '2026-11-30'] as const] : []),
   // Conformance suite 0.3.0 (640 vectors) and results for @zodiacs/engine 2.0.0, Skyfield, astronomia
   // and PyEphem (ZOD-95 Part A), on the day of the daily edition it was built with, last so this date wins.
   ...['/developers/', '/developers/conformance/'].map((route) => [route, '2026-11-22'] as const),
@@ -879,6 +891,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ...['/developers/', '/developers/engine/', '/developers/mcp/', '/developers/support/', ...DEVELOPER_GUIDES_ROUTES].map(
     (loc) => [loc, '2026-11-29'] as const,
   ),
+  // The engine page's section on drawing the chart with @zodiacs/wheel 1.0.0 (2026-11-30), after the line above so it wins.
+  ['/developers/engine/', '2026-11-30'] as const,
   // The iPhone app privacy policy, linked from /support/ (ZOD-127), last so the support date wins.
   ['/app/privacy/', '2026-11-22'] as const,
   ['/support/', '2026-11-22'] as const,
@@ -899,6 +913,31 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // and the Life Path pages, on the day of the daily edition it was built with, last so this date wins.
   ['/numerology/', '2026-11-28'] as const,
   ...LIFE_PATH_NUMBERS.map((n) => [`/numerology/life-path/${n}/`, '2026-11-28'] as const),
+  // All six privacy pages dated 28 November 2026 for the owner-approved Vercel Web Analytics activation
+  // (GROWTH-2026-09-01-vercel-web-analytics-flag), last so these dates win.
+  ...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']
+    .map((loc) => [loc, '2026-11-28'] as const),
+  ['/privacy/', '2026-11-28'] as const,
+  // The photograph behind the headline (src/components/art/HeroArt.astro, the picture of each page's share card) on
+  // five pages, on the day of the daily edition it was built with, last so it wins.
+  ...['/eclipses/', '/retrogrades/', '/solar-return/', '/lunar-return/', '/numerology/'].map((loc) => [loc, '2026-11-29'] as const),
+  // The second set, on the same day's edition (the birthday hub's date is BIRTHDAY_HUB_UPDATED, the people hub's
+  // PEOPLE_HUB_MODIFIED_AT).
+  ...[
+    '/saturn-return/', '/moon-phase/', '/big-three/', '/moon-sign/', '/mercury-retrograde/',
+    '/full-moon-calendar/', '/transits/', '/baby-zodiac/',
+  ].map((loc) => [loc, '2026-11-29'] as const),
+  // /occasions/ shows its photograph a day later than main's FAQ change of 2026-11-29 (#1285), so it takes the
+  // 2026-11-30 edition.
+  ['/occasions/', '2026-11-30'] as const,
+  // The chart wheel pictures behind the headline on three pages (2026-11-30).
+  ...['/compatibility/', '/group-charts/', '/chart-of-the-day/'].map((loc) => [loc, '2026-11-30'] as const),
+  // The retrogrades hub's plate of Mars's 2027 loop (src/components/sky/RetrogradeLoopPlate.astro), on the day of
+  // the daily edition it was built with, last so it wins.
+  ['/retrogrades/', '2026-11-30'] as const,
+  // The eclipses page's map of where each eclipse can be seen (src/components/sky/EclipseVisibilityMap.astro),
+  // on the day of the daily edition it was built with, last so it wins.
+  ['/eclipses/', '2026-11-30'] as const,
 ]);
 
 function getLastmod(loc: string): string {
@@ -1200,6 +1239,27 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     const url = urls.find(({ loc }) => loc === `/compatibility/${pair.id}/`);
     if (url) url.lastmod = laterDate(pair.data.updated.toISOString().slice(0, 10), '2026-10-20');
   }
+  // Five photographs took the place of five brass paintings in the same frames (2026-11-29, the daily edition it was
+  // built with): the today band, the rising sign page's two cards, the birth chart page's no-birth-time section and
+  // the tools hub's help card, in every locale that shows them. Dated after the localized copies so each page moves
+  // forward and keeps any later date. The birthday pages move through BIRTHDAY_DAY_UPDATED; /today/ is the daily date.
+  const PAGE_ART_SWAP_PAGES = new Set([
+    ...['', '/es', '/fr', '/it', '/pt', '/ru'].flatMap((prefix) => [`${prefix}/rising-sign/`, `${prefix}/birth-chart/`]),
+    ...['', '/es', '/fr', '/it', '/pt'].map((prefix) => `${prefix}/tools/`),
+    '/es/today/', '/pt/today/',
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (PAGE_ART_SWAP_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-29');
+  }
+  // Two of the site's chart wheels took the place of two more brass paintings (2026-11-30): the birth chart page's
+  // closing panel in every locale that shows it, and the Learn hub's cover.
+  const WHEEL_ART_SWAP_PAGES = new Set([
+    ...['', '/es', '/fr', '/it', '/pt', '/ru'].map((prefix) => `${prefix}/birth-chart/`),
+    '/learn/',
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (WHEEL_ART_SWAP_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-30');
+  }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.
   // Dated here, after making localized copies, so the guides' own dates (and the English guides' dateModified) stay.
@@ -1312,6 +1372,22 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (PLATE_WORDING_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-27');
   }
+  // Live translation fixes on localized pair, rising-sign and planet guides (2026-11-29).
+  const LOCALIZED_COPY_FIX_PAGES = new Set([
+    '/es/learn/planets/mercury/',
+    '/es/rising-sign/aquarius/',
+    '/es/compatibility/gemini-leo/',
+    '/es/compatibility/leo-libra/',
+    '/es/compatibility/leo-pisces/',
+    '/es/compatibility/libra-aquarius/',
+    '/es/compatibility/taurus-gemini/',
+    '/es/compatibility/taurus-taurus/',
+    '/fr/compatibility/gemini-leo/',
+    '/it/compatibility/gemini-leo/',
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_COPY_FIX_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-29');
+  }
   // The baby and coming-of-age pages were hidden (src/data/hidden-child-pages.mjs): the occasions page no longer
   // offers those occasions or links the baby pages, the tools hub drops the baby zodiac card, and the Almanac no
   // longer lists the article on a child's chart.
@@ -1319,6 +1395,10 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     if (url.loc === '/occasions/' || url.loc === '/tools/' || url.loc === '/almanac/') {
       url.lastmod = laterDate(url.lastmod, '2026-11-12');
     }
+  }
+  // Occasions FAQ copy updated for the link privacy rule (no names, place names or birthday links) (2026-11-29).
+  for (const url of urls) {
+    if (url.loc === '/occasions/') url.lastmod = laterDate(url.lastmod, '2026-11-29');
   }
   // The Almanac lists its first "Your sky this week" article.
   for (const url of urls) {
@@ -1355,15 +1435,18 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of urls) {
     if (url.loc === '/registry/collection/') url.lastmod = laterDate(url.lastmod, '2026-11-20');
   }
-  // Spaces restored where a line break in the template met a link or an expression (2026-11-28,
-  // scripts/astro-inline-spacing.mjs): the translated eclipse, full moon and Mercury retrograde pages' status lines.
-  // The placements page's count of combinations takes the same day from its editorial receipt
-  // (src/lib/editorial-metadata.mjs).
-  const INLINE_SPACING_PAGES = new Set(['/es', '/fr', '/it', '/pt'].flatMap((prefix) => (
-    ['eclipses', 'full-moon-calendar', 'mercury-retrograde'].map((page) => `${prefix}/${page}/`)
-  )));
+  // Spaces restored where a line break in the template met a link or an expression (2026-11-30,
+  // scripts/astro-inline-spacing.mjs): the translated eclipse, full moon and Mercury retrograde pages' status lines,
+  // and the MCP page's release status and pin lines. The placements page's count of combinations takes the same day
+  // from its editorial receipt (src/lib/editorial-metadata.mjs).
+  const INLINE_SPACING_PAGES = new Set([
+    ...['/es', '/fr', '/it', '/pt'].flatMap((prefix) => (
+      ['eclipses', 'full-moon-calendar', 'mercury-retrograde'].map((page) => `${prefix}/${page}/`)
+    )),
+    '/developers/mcp/',
+  ]);
   for (const url of [...urls, ...localizedUrls]) {
-    if (INLINE_SPACING_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-28');
+    if (INLINE_SPACING_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-30');
   }
   for (const url of [...urls, ...localizedUrls]) {
     const engineUpdated = de440UpdatedDate(url.loc);

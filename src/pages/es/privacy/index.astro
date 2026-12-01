@@ -10,8 +10,8 @@ const accountSyncV2Enabled = isAccountSyncV2Enabled({
 });
 const weeklyDigestEnabled = weeklyDigestSignupEnabled();
 const webPushEnabled = import.meta.env.PUBLIC_WEB_PUSH_ENABLED === '1';
-const updated = '20 de noviembre de 2026';
-const modifiedAt = '2026-11-20T00:00:00.000Z';
+const updated = '28 de noviembre de 2026';
+const modifiedAt = '2026-11-28T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -418,8 +418,9 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
         <p>
           También contamos las visitas a páginas con Vercel Web Analytics, el
           contador sin cookies integrado en nuestra plataforma de alojamiento.
-          Solo registra la ruta de la página (las cadenas de consulta y los
-          fragmentos se eliminan antes de enviar nada), distingue los
+          Registra la ruta de la página (las cadenas de consulta y los
+          fragmentos se eliminan antes de enviar nada) y, cuando llegas desde
+          otro sitio, la dirección del sitio de referencia, distingue los
           dispositivos dentro de un mismo día mediante un hash derivado de la
           solicitud que se descarta pasado ese día, y no recibe ninguno de los
           datos de eventos descritos arriba.

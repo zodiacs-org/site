@@ -41,7 +41,7 @@ await withPreview({ port: 8791 }, async (base) => {
     const response = await fetch(`${base}/${locale}${route}/`);
     assert.equal(response.status, 200);
     const html = await response.text();
-    assert(!/remoteScript\.src\s*=|insights\.src\s*=/.test(html), `${locale}${route}: third-party analytics runtime`);
+    assert(!/remoteScript\.src\s*=|insights\.src\s*=|\/_vercel\/insights\/script\.js/.test(html), `${locale}${route}: third-party analytics runtime`);
     assert.match(html, /rel="canonical"/);
     const primaryNav = html.match(/<nav\b[^>]*data-nav[^>]*>[\s\S]*?<\/nav>/)?.[0];
     assert(primaryNav && /href="\/astrofolio\/"/.test(primaryNav), `${locale}${route}: consistent collection navigation`);
@@ -53,7 +53,7 @@ await withPreview({ port: 8791 }, async (base) => {
   for (const locale of locales) {
     const response = await fetch(`${base}/${locale}compatibility/`);
     assert.equal(response.status, 200);
-    assert(!/remoteScript\.src\s*=|insights\.src\s*=/.test(await response.text()), `${locale}compatibility: third-party analytics runtime`);
+    assert(!/remoteScript\.src\s*=|insights\.src\s*=|\/_vercel\/insights\/script\.js/.test(await response.text()), `${locale}compatibility: third-party analytics runtime`);
   }
   record('sharing and recipient forms omit third-party analytics in all six languages');
   const engines = [{ name: 'chromium', type: chromium, options: { executablePath: await findChromium(), args: STABLE_CHROMIUM_ARGS } }, { name: 'webkit', type: webkit, options: {} }];
