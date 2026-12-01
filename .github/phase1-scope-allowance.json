@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "localized-hero-art-d750b84a4fd1",
-  "baseCommit": "d750b84a4fd11ce37ae23a97afd9bd55225dfab4",
+  "id": "localized-hero-art-cfa3dcd009f3",
+  "baseCommit": "cfa3dcd009f3d075d72c2819a38e21683e1f1741",
   "protectedPaths": [
     "src/pages/es/baby-zodiac/index.astro",
     "src/pages/es/compatibility/index.astro",

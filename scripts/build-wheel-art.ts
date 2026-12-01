@@ -208,6 +208,19 @@ const PICTURES: readonly Picture[] = [
       { slug: BIRTH_CHART, size: 1500, left: 450, top: -75 },
     ],
   },
+  // The profile's empty invitations list (owner-approved, 2026-12-01): the
+  // compatibility page's two wheels, both whole, overlapping at the centre
+  // of a 2:1 canvas; the panel fades the picture's edges.
+  {
+    output: 'public/assets/art/profile-invitation-wheels',
+    canvas: { width: 2400, height: 1200 },
+    widths: [720, 1200],
+    formats: ['webp'],
+    wheels: [
+      { slug: 'charles-eames', size: 1060, left: 1090, top: 70 },
+      { slug: 'ray-eames', size: 700, left: 560, top: 330 },
+    ],
+  },
   // The Learn hub's cover (owner-approved, 2026-11-29): the learn card's
   // labelled wheel redrawn for the cover's 6:5 frame. It is the page's
   // largest first-screen picture, so it ships as AVIF too.

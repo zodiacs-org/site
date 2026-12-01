@@ -230,7 +230,7 @@ export default function ProfileDashboard({ locale: rawLocale = 'en' }: Props) {
       <a class="btn btn--ghost pf-saved-shortcut" href="#saved-charts">{t(locale, 'navSavedCharts')} <span aria-hidden="true">↓</span></a>
       <div class="shell pfd__today">
         <div class="core pfd__core">
-          <PanelArt name="today-orrery" class="pf-art--today" />
+          <PanelArt name="today-sunrise" class="pf-art--today" />
           <div class="pfd__head">
             <h2>{t(locale, 'pfdToday')}</h2>
             <span class="mono pfd__stamp">

@@ -184,21 +184,11 @@ function zodiacDatesDescription(ingresses) {
   return `The twelve tropical zodiac signs in one table: exact longitude ranges, correspondences, hemisphere seasons, and year-exact Sun ingress instants for ${currentYear} and ${currentYear + 1}.`;
 }
 
-function monthLabel(month) {
-  const match = /^(\d{4})-(\d{2})$/.exec(month);
-  if (!match) throw new Error(`Invalid horoscope month: ${month}`);
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'long',
-    timeZone: 'UTC',
-    year: 'numeric',
-  }).format(new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1)));
-}
-
 function signName(sign) {
   return `${sign[0].toUpperCase()}${sign.slice(1)}`;
 }
 
-function staticDescription(route, source, { ingresses, latestHoroscopeMonth }) {
+function staticDescription(route, source, { ingresses }) {
   const returnKind = source.match(/<ReturnToolPage\b[^>]*\bkind="(calendar|kit|wrapped)"/)?.[1];
   if (returnKind) return clean(RETURN_EN[({ calendar: 'calendarLede', kit: 'kitLede', wrapped: 'wrappedLede' })[returnKind]]);
   if (source.includes('<ChartOfDayPage')) return clean(RETURN_EN.dayLede);
@@ -225,7 +215,7 @@ function staticDescription(route, source, { ingresses, latestHoroscopeMonth }) {
   }
 
   if (route === '/horoscopes/') {
-    return `Dated daily horoscopes for every sign, with the exact UTC edition date printed on the page and links to tomorrow, weekly, ${monthLabel(latestHoroscopeMonth)} monthly, love, career, and year-ahead readings.`;
+    return `Dated daily horoscopes for every sign, with the exact UTC edition date printed on the page and links to tomorrow, weekly, monthly, love, career, and year-ahead readings.`;
   }
   if (route === '/learn/zodiac-dates/') return zodiacDatesDescription(ingresses);
   // The hub's own description names the season under way; the guide keeps its dateless half, so it never goes stale.
@@ -396,7 +386,6 @@ export async function generateAssistantContext({ repoRoot = repo, env = process.
   const ingresses = JSON.parse(await readFile(resolve(repoRoot, 'src/data/ingresses.json'), 'utf8'));
   const staticPages = await loadStaticPages(repoRoot, {
     ingresses,
-    latestHoroscopeMonth: horoscopeData.latestMonth,
   }, env);
 
   const guides = await loadContentEntries(
@@ -430,14 +419,13 @@ export async function generateAssistantContext({ repoRoot = repo, env = process.
   ));
   const labelLines = labels.map((label) => `- ${label}`).join('\n');
 
-  const horoscopeLabel = monthLabel(horoscopeData.latestMonth);
   const dailyHoroscopePages = horoscopeData.current.map(({ sign }) => ({
     route: `/horoscopes/${sign}/`,
     description: `${signName(sign)} daily horoscope. Use the exact UTC edition date printed on the page; call it “today” only when that date matches the current UTC date.`,
   }));
   const monthlyHoroscopePages = horoscopeData.current.map(({ sign }) => ({
     route: `/horoscopes/${sign}/monthly/`,
-    description: `${signName(sign)} in ${horoscopeLabel}, grounded in the month's dated transits and lunations.`,
+    description: `${signName(sign)} this month, grounded in the month's dated transits and lunations. Name the month printed on the page.`,
   }));
 
   const rising = learn.filter((entry) => entry.id.startsWith('rising/'));

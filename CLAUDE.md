@@ -197,8 +197,13 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   that share those components follow. `<dir>` holds the full-size originals
   from the storage branch `claude/art-masters-20261128`; the cuts are in the
   script. The paintings they replaced stay published and stay in `ART`
-  (`src/lib/art.ts`); `today-orrery` is still the profile's Today panel and
-  `profile-invitation` the empty invitations list. libvips output, so not in
+  (`src/lib/art.ts`); since 2026-12-01 (owner-approved) none of the brass paintings is on a
+  page: the profile's Today panel shows `today-sunrise`, its empty
+  invitations list shows `profile-invitation-wheels-{720,1200}.webp` (the
+  compatibility page's two chart wheels, from `scripts/build-wheel-art.ts`),
+  and the compatibility pair pages draw each element's mark in code
+  (`src/components/ElementMark.astro`) where the four element medallions
+  stood. Every replaced file stays published. libvips output, so not in
   the drift job)
 - `public/assets/birthday/eb-garamond-birthday-date-400-italic.woff2` ← `node
   scripts/build-birthday-date-font.mjs` (the birthday title's date face: the
