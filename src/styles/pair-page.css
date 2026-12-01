@@ -274,7 +274,7 @@
 /* The element marks under the element pair: one per sign, overlapping
    like the hero's pair of discs. */
 .ph-el { display: flex; margin-top: 12px; }
-.ph-el svg { display: block; width: 64px; height: 64px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45)); }
+.ph-el svg { display: block; flex-shrink: 0; width: 64px; height: 64px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45)); }
 .ph-el svg + svg { margin-left: -16px; }
 .ph-basis__m--wide { grid-column: 2 / -1; }
 .ph-basis__note { margin: 16px 0 0; font-size: 0.9375rem; color: var(--ink-1); }
