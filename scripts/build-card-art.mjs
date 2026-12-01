@@ -42,7 +42,8 @@
  * original named <key>-source.png (3:2), or, for a piece kept from the site,
  * the site's full-size original <name>.webp (storage branch
  * claude/art-masters-20261128), cut 3:2 around its subject (PHOTO_CUTS). The
- * two wheel pieces come from scripts/build-wheel-art.ts. The brass pieces
+ * two wheel pieces come from scripts/build-wheel-art.ts. `--photo-share`
+ * writes only their share JPEGs (share/photo-<key>-1200.jpg). The brass pieces
  * they replaced stay published for panels already cached.
  * Like the figure assets and cabinet materials, the encodes are libvips
  * output and not byte-stable across platforms, so they are not in the drift
@@ -130,6 +131,16 @@ export async function buildCardArt() {
   await buildChineseZodiacShareArt();
 }
 
+/** The share renderer's copies of the photographs and wheel pieces alone, so adding one rewrites no other file. */
+export async function buildPhotoShareArt() {
+  await mkdir(new URL('public/assets/card-art/share/', root), { recursive: true });
+  for (const [key, path, width] of SHARE_ART.filter(([name]) => name.startsWith('photo-'))) {
+    const share = await shareJpeg(path, { width });
+    await writeFile(new URL(`public/assets/card-art/share/${key}-${width}.jpg`, root), share);
+    console.log(`share/${key}-${width}.jpg, ${Math.round(share.length / 1024)} KB`);
+  }
+}
+
 /** The 720px masters, from 1536x1024 sources named <key>-source.png or <key>-light-source.png. */
 export async function buildCardArtMasters(dir) {
   const names = (await readdir(dir)).filter((name) => name.endsWith('-source.png'));
@@ -182,6 +193,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const hiresAt = process.argv.indexOf('--hires-masters');
   const photoAt = process.argv.indexOf('--photo-masters');
   if (photoAt > 0) await buildCardArtPhotoMasters(process.argv[photoAt + 1]);
+  else if (process.argv.includes('--photo-share')) await buildPhotoShareArt();
   else if (hiresAt > 0) await buildCardArtHiresMasters(process.argv[hiresAt + 1]);
   else if (at > 0) await buildCardArtMasters(process.argv[at + 1]);
   else if (process.argv.includes('--chinese-zodiac')) await buildChineseZodiacShareArt();

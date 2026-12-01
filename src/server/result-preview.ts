@@ -352,7 +352,8 @@ async function discImages(signs: readonly PreviewSign[]): Promise<Map<ShareSign,
 // where the animal stands (CHINESE_FOCUS).
 // One literal address per piece, so the deployment's file tracing packs them all.
 export type ChineseArt = `chinese-${'rat' | 'ox' | 'tiger' | 'rabbit' | 'dragon' | 'snake' | 'horse' | 'goat' | 'monkey' | 'rooster' | 'dog' | 'pig'}`;
-export type ShareArt = ShareSign | 'wedding-hero' | 'sky-calendar-hero' | 'twins-hero' | 'milestones-hero' | ChineseArt;
+/** The cards' own pieces: photographs and chart wheels since 0.7.0 (scripts/build-card-art.mjs --photo-share). */
+export type ShareArt = ShareSign | 'photo-wedding' | 'photo-sky-calendar' | 'photo-chart-twins' | 'photo-milestones' | 'photo-retrograde' | ChineseArt;
 const ART_FILES: Readonly<Record<ShareArt, URL>> = {
   aries: new URL('../../public/assets/card-art/share/aries-1200.jpg', import.meta.url),
   taurus: new URL('../../public/assets/card-art/share/taurus-1200.jpg', import.meta.url),
@@ -366,10 +367,11 @@ const ART_FILES: Readonly<Record<ShareArt, URL>> = {
   capricorn: new URL('../../public/assets/card-art/share/capricorn-1200.jpg', import.meta.url),
   aquarius: new URL('../../public/assets/card-art/share/aquarius-1200.jpg', import.meta.url),
   pisces: new URL('../../public/assets/card-art/share/pisces-1200.jpg', import.meta.url),
-  'wedding-hero': new URL('../../public/assets/card-art/share/wedding-hero-720.jpg', import.meta.url),
-  'sky-calendar-hero': new URL('../../public/assets/card-art/share/sky-calendar-hero-1200.jpg', import.meta.url),
-  'twins-hero': new URL('../../public/assets/card-art/share/twins-hero-1200.jpg', import.meta.url),
-  'milestones-hero': new URL('../../public/assets/card-art/share/milestones-hero-1200.jpg', import.meta.url),
+  'photo-wedding': new URL('../../public/assets/card-art/share/photo-wedding-1200.jpg', import.meta.url),
+  'photo-sky-calendar': new URL('../../public/assets/card-art/share/photo-sky-calendar-1200.jpg', import.meta.url),
+  'photo-chart-twins': new URL('../../public/assets/card-art/share/photo-chart-twins-1200.jpg', import.meta.url),
+  'photo-milestones': new URL('../../public/assets/card-art/share/photo-milestones-1200.jpg', import.meta.url),
+  'photo-retrograde': new URL('../../public/assets/card-art/share/photo-retrograde-1200.jpg', import.meta.url),
   'chinese-rat': new URL('../../public/assets/card-art/share/chinese-rat-1600.jpg', import.meta.url),
   'chinese-ox': new URL('../../public/assets/card-art/share/chinese-ox-1600.jpg', import.meta.url),
   'chinese-tiger': new URL('../../public/assets/card-art/share/chinese-tiger-1600.jpg', import.meta.url),
@@ -475,10 +477,10 @@ async function horoscopeModel(share: HoroscopeShare): Promise<HoroscopeCardModel
 /** A compatibility image shows both Sun signs' panels; a date's shows the wedding piece or the Sun sign's panel. */
 export function compatibilityArt(share: { aSun: ShareSign | null; bSun: ShareSign | null }): ShareArt[] {
   const signs = [share.aSun, share.bSun].filter((slug): slug is ShareSign => slug !== null);
-  return signs.length > 0 ? signs : ['sky-calendar-hero'];
+  return signs.length > 0 ? signs : ['photo-sky-calendar'];
 }
 export function occasionArt(share: { occasion: string; sun: ShareSign | null }): ShareArt[] {
-  return [share.occasion === 'wedding' || share.occasion === 'anniversary' ? 'wedding-hero' : share.sun ?? 'sky-calendar-hero'];
+  return [share.occasion === 'wedding' || share.occasion === 'anniversary' ? 'photo-wedding' : share.sun ?? 'photo-sky-calendar'];
 }
 
 // ── Cards ────────────────────────────────────────────────────────────
@@ -1041,7 +1043,7 @@ export async function handleSkyCalendarImageRequest(request: Request): Promise<R
   if (!data) return errorResponse(503);
   const model = skyCalendarCardModel(share, data.skyEvents);
   if (!model) return errorResponse(400);
-  return imageFor([], ['sky-calendar-hero'], (_images, art) => skyCalendarCard(model, art));
+  return imageFor([], ['photo-sky-calendar'], (_images, art) => skyCalendarCard(model, art));
 }
 
 export async function handleHoroscopeImageRequest(request: Request): Promise<Response> {
@@ -1062,7 +1064,7 @@ export async function handleChartTwinsImageRequest(request: Request): Promise<Re
   if (!data) return errorResponse(503);
   const model = chartTwinsCardModel(share, data.people);
   if (!model) return errorResponse(400);
-  return imageFor(model.signs, ['twins-hero'], (images, art) => chartTwinsCard(model, images, art));
+  return imageFor(model.signs, ['photo-chart-twins'], (images, art) => chartTwinsCard(model, images, art));
 }
 
 export async function handleFamousChartImageRequest(request: Request): Promise<Response> {
@@ -1116,7 +1118,7 @@ export async function handleMilestoneImageRequest(request: Request): Promise<Res
   const share = parseMilestoneShare(new URL(request.url).searchParams);
   if (!share) return errorResponse(400);
   const model = milestoneCardModel(share);
-  return imageFor([], ['milestones-hero'], (_images, art) => milestoneCard(model, art));
+  return imageFor([], ['photo-milestones'], (_images, art) => milestoneCard(model, art));
 }
 
 export async function handleRetrogradeForYouImageRequest(request: Request): Promise<Response> {
@@ -1127,7 +1129,7 @@ export async function handleRetrogradeForYouImageRequest(request: Request): Prom
   if (!data) return errorResponse(503);
   const model = retrogradeForYouCardModel(share, data.skyEvents);
   if (!model) return errorResponse(400);
-  return imageFor([], ['sky-calendar-hero'], (_images, art) => retrogradeForYouCard(model, art));
+  return imageFor([], ['photo-retrograde'], (_images, art) => retrogradeForYouCard(model, art));
 }
 
 /** The big three's art: the Sun's panel facing the Moon's when the Moon is settled, else the Sun's alone. */
@@ -1572,7 +1574,7 @@ export async function handleSkyCalendarStoryRequest(request: Request): Promise<R
   if (!data) return errorResponse(503);
   const model = skyCalendarCardModel(share, data.skyEvents);
   if (!model) return errorResponse(400);
-  return storyFor([], ['sky-calendar-hero'], (_images, art) => skyCalendarStory(model, art));
+  return storyFor([], ['photo-sky-calendar'], (_images, art) => skyCalendarStory(model, art));
 }
 
 export async function handleHoroscopeStoryRequest(request: Request): Promise<Response> {
@@ -1593,7 +1595,7 @@ export async function handleChartTwinsStoryRequest(request: Request): Promise<Re
   if (!data) return errorResponse(503);
   const model = chartTwinsCardModel(share, data.people);
   if (!model) return errorResponse(400);
-  return storyFor(model.signs, ['twins-hero'], (images, art) => chartTwinsStory(model, images, art));
+  return storyFor(model.signs, ['photo-chart-twins'], (images, art) => chartTwinsStory(model, images, art));
 }
 
 export async function handleFamousChartStoryRequest(request: Request): Promise<Response> {
@@ -1614,7 +1616,7 @@ export async function handleMilestoneStoryRequest(request: Request): Promise<Res
   const share = parseMilestoneShare(new URL(request.url).searchParams);
   if (!share) return errorResponse(400);
   const model = milestoneCardModel(share);
-  return storyFor([], ['milestones-hero'], (_images, art) => milestoneStory(model, art));
+  return storyFor([], ['photo-milestones'], (_images, art) => milestoneStory(model, art));
 }
 
 export async function handleBigThreeStoryRequest(request: Request): Promise<Response> {
@@ -1642,7 +1644,7 @@ export async function handleRetrogradeForYouStoryRequest(request: Request): Prom
   const model = retrogradeForYouCardModel(share, data.skyEvents);
   if (!model) return errorResponse(400);
   const address = retrogradeForYouStoryAddress(request.url);
-  return storyFor([], ['sky-calendar-hero'], (_images, art) => retrogradeForYouStory(model, art, address));
+  return storyFor([], ['photo-retrograde'], (_images, art) => retrogradeForYouStory(model, art, address));
 }
 
 export async function handleChineseZodiacStoryRequest(request: Request): Promise<Response> {
