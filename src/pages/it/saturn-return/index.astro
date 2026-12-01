@@ -1,6 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import HeroCrop from '../../../components/HeroCrop.astro';
+import HeroArt from '../../../components/art/HeroArt.astro';
 import ReturnToolLinks from '../../../components/return-visits/ReturnToolLinks.astro';
 import Faq from '../../../components/Faq.astro';
 import SaturnReturnCalculator from '../../../islands/SaturnReturnCalculator';
@@ -64,6 +64,7 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <section class="section--tight container">
+    <HeroArt name="saturn-rings" locale="it" />
     <div class="tool-hero">
       <h1 class="display">Il tuo ritorno di Saturno, con le date.</h1>
       <p>Intorno ai 29 anni, Saturno torna nel punto che occupava alla tua nascita. Questo calcolatore trova le date esatte a partire dalla tua data di nascita.</p>
@@ -75,7 +76,6 @@ const jsonLd = [
   </section>
 
   <section class="section--tight container container--narrow">
-    <HeroCrop crop="clock-dial" locale="it" />
     <Faq items={faq} heading="Domande sul ritorno di Saturno" />
   </section>
   <section class="section--tight container container--narrow"><ReturnToolLinks locale="it" current="/saturn-return/" /></section>

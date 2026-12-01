@@ -11,6 +11,7 @@ import { phraseUntil, rangeWords, sincePhrase } from '../../lib/range-words';
  * mid-sentence.
  */
 import Base from '../../layouts/Base.astro';
+import HeroArt from '../art/HeroArt.astro';
 import '../../styles/rx-table.css';
 import sky from '../../data/sky.json';
 import { bodyLongitude } from '../../lib/engine/full';
@@ -546,6 +547,7 @@ const jsonLd = [
   sources={sources}
 >
   <section class="section--tight container container--narrow">
+    <HeroArt name="retrograde-loop" locale={locale} />
     <div class="tool-hero reveal">
       <h1 class="display">{c.heroTitle}</h1>
       <p>{c.heroLede}</p>

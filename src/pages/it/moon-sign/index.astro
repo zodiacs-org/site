@@ -1,7 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import Faq from '../../../components/Faq.astro';
-import HeroCrop from '../../../components/HeroCrop.astro';
+import HeroArt from '../../../components/art/HeroArt.astro';
 import ChartCalculator from '../../../islands/ChartCalculator';
 import '../../../styles/calculator.css';
 import { artPageCard } from '../../../lib/og-art-cards.mjs';
@@ -59,6 +59,7 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <section class="section--tight container">
+    <HeroArt name="moon-crescent" locale="it" />
     <div class="tool-hero">
       <h1 class="display">Scopri il tuo segno lunare.</h1>
       <p>La Luna descrive il tuo mondo emotivo: che cosa ti calma, ciò di cui hai bisogno e come ritrovi la sensazione di essere a casa.</p>
@@ -70,7 +71,6 @@ const jsonLd = [
   </section>
 
   <section class="section--tight container container--narrow">
-    <HeroCrop crop="crescent-band" locale="it" />
     <Faq items={faq} heading="Domande sul segno lunare" />
   </section>
 </Base>

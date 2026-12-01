@@ -12,7 +12,7 @@ import { rangeWords, sincePhrase } from '../../lib/range-words';
  * the links are dropped.
  */
 import Base from '../../layouts/Base.astro';
-import HeroCrop from '../../components/HeroCrop.astro';
+import HeroArt from '../art/HeroArt.astro';
 import '../../styles/rx-table.css';
 import sky from '../../data/sky.json';
 import { bodyLongitude } from '../../lib/engine/full';
@@ -484,6 +484,7 @@ const jsonLd = [
   sources={sources}
 >
   <section class="section--tight container container--narrow">
+    <HeroArt name="mercury-cratered" locale={locale} />
     <div class="tool-hero reveal">
       <h1 class="display">{c.h1}</h1>
       <p>{c.intro}</p>
@@ -528,7 +529,6 @@ const jsonLd = [
 
   <section class="section--tight container container--narrow">
     <div class="prose reveal">
-      <HeroCrop crop="clock-hand" locale={locale} />
       <h2>{c.bodyHeading}</h2>
       <p>{c.motion}</p>
       <p>{c.advice}</p>
