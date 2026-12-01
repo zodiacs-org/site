@@ -26,6 +26,7 @@ export class OccasionsBridge {
   private stopSizing: () => void = () => {};
   private stopLinks: () => void = () => {};
   private localLinks = new LocalLinks();
+  private stopLang: () => void = () => {};
   private listener = (event: MessageEvent) => {
     if (event.source !== window.parent || event.data?.jsonrpc !== '2.0') return;
     if (this.targetOrigin !== '*' && event.origin !== this.targetOrigin) return;
@@ -55,6 +56,7 @@ export class OccasionsBridge {
   constructor(private onResult: (result: PanelToolResult) => void, private onTheme: (theme: unknown) => void) {}
 
   connect() {
+    this.stopLang = this.localLinks.followDocumentLang();
     this.globals();
     window.addEventListener('openai:set_globals', this.globals);
     if (window.parent === window) return;
@@ -89,6 +91,7 @@ export class OccasionsBridge {
     window.removeEventListener('openai:set_globals', this.globals);
     this.stopSizing();
     this.stopLinks();
+    this.stopLang();
     this.localLinks.dispose();
     for (const request of this.pending.values()) { clearTimeout(request.timer); request.reject(new Error('The panel closed.')); }
     this.pending.clear();

@@ -30,7 +30,8 @@ is one dark picture with no daylight twin, in
 | `chart` | One whole chart wheel | A chart card with no sign to show, and the readings and feature panels' empty states | `scripts/build-wheel-art.ts`: the birth chart card's wheel |
 
 The generated photographs follow the recipe of the site's photographs of
-28 November 2026: Higgsfield, `nano_banana_2_1`, 3:2 at 2k, a prompt that
+28 November 2026: Higgsfield, 3:2 at 2k (each job's record holds the
+generator and its settings), a prompt that
 opens "Fine art ... photograph, centred composition:", names the subject, and
 closes with "Background pure near-black (#050608)", the palette (silver, pale
 periwinkle and the pastel hues, no gold and no orange) and "No text, no
@@ -51,8 +52,8 @@ card-art/photo` for the two wheels, then `node scripts/build-card-art.mjs
 name does not change a panel's bytes, so decide whether cached copies matter
 before reusing a name.
 
-The first round of options for these cards, fifteen brass paintings made on
-`flux_3_image`, was rejected by the owner and is not used anywhere.
+The first round of options for these cards, fifteen brass paintings, was
+rejected by the owner and is not used anywhere.
 
 ## The brass pieces (until 0.6.9), published and no longer used
 

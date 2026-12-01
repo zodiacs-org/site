@@ -61,6 +61,8 @@ export const CARD_ART_HIRES_PIECES = ['sky-calendar-hero', 'milestones-hero', 't
 export const CARD_ART_PHOTOS = ['astrocartography', 'retrograde', 'good-days', 'vedic-signs', 'numerology', 'milestones', 'sky-calendar', 'wedding'];
 /** The cards' chart wheel pieces, drawn by scripts/build-wheel-art.ts into the same folder. */
 export const CARD_ART_WHEELS = ['chart-twins', 'chart'];
+/** The most one card picture may weigh, in bytes (1200 x 800 WebP). */
+export const PHOTO_BUDGET = 120_000;
 /** A piece kept from the site: the full-size original it is cut from, and the left edge of the cut as a share of its width. The cut runs to the right edge, 3:2, around the vertical centre. */
 const PHOTO_CUTS = { numerology: ['numerology-dial', 0.3], milestones: ['saturn-rings', 0.34], 'sky-calendar': ['moon-month-grid', 0.37] };
 export const CHINESE_ZODIAC_ART = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'goat', 'monkey', 'rooster', 'dog', 'pig'];
@@ -166,7 +168,15 @@ export async function buildCardArtPhotoMasters(dir) {
     } else {
       image = sharp(join(dir, `${key}-source.png`));
     }
-    const bytes = await image.resize({ width: 1200, height: 800, fit: 'cover' }).webp({ quality: 86, effort: 6 }).toBuffer();
+    // A card loads one of these over the network inside a chat, so each stays within PHOTO_BUDGET: the quality
+    // steps down from 86 until it fits, and a piece that cannot fit by 70 fails the run.
+    const sized = await image.resize({ width: 1200, height: 800, fit: 'cover' }).png().toBuffer();
+    let bytes;
+    for (let quality = 86; quality >= 70; quality -= 4) {
+      bytes = await sharp(sized).webp({ quality, effort: 6 }).toBuffer();
+      if (bytes.length <= PHOTO_BUDGET) break;
+    }
+    if (bytes.length > PHOTO_BUDGET) throw new Error(`build-card-art: ${key} does not fit ${PHOTO_BUDGET} bytes at quality 70`);
     await writeFile(new URL(`public/assets/card-art/photo/${key}-1200.webp`, root), bytes);
     console.log(`photo/${key}-1200.webp, ${Math.round(bytes.length / 1024)} KB`);
   }

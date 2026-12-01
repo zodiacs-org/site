@@ -57,7 +57,7 @@ export function localiseLinks(locale: string | null): () => void {
   };
 }
 
-/** A panel's link language. It follows the locale the host gives (ChatGPT's window.openai.locale, an MCP Apps host context), and only that: with none given, the links stay English. */
+/** A panel's link language. It follows the locale the host gives (a window.openai.locale global, an MCP Apps host context's locale, or the document's lang set by the host), and only that: with none given, the links stay English. */
 export class LocalLinks {
   private locale: string | null = null;
   private stop: () => void = () => {};
@@ -68,6 +68,19 @@ export class LocalLinks {
     this.locale = next;
     this.stop();
     this.stop = localiseLinks(next);
+  }
+  /**
+   * Some hosts give the language by setting the document's lang instead (the panel's own markup says "en").
+   * A lang other than the panel's own, now or later, is read as the host's locale. Returns the way to stop.
+   */
+  followDocumentLang(): () => void {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return () => {};
+    const root = document.documentElement;
+    const own = 'en';
+    if (root.lang && root.lang.toLowerCase() !== own) this.set(root.lang);
+    const observer = new MutationObserver(() => this.set(root.lang || own));
+    observer.observe(root, { attributes: true, attributeFilter: ['lang'] });
+    return () => observer.disconnect();
   }
   dispose() {
     this.stop();

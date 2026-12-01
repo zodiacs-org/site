@@ -29,6 +29,7 @@ export class FeaturesBridge {
   private stopSizing: () => void = () => {};
   private stopLinks: () => void = () => {};
   private localLinks = new LocalLinks();
+  private stopLang: () => void = () => {};
   private applyTheme(value: unknown) {
     if (value === 'light' || value === 'dark') this.onTheme(value);
   }
@@ -66,6 +67,7 @@ export class FeaturesBridge {
 
   connect() {
     this.disposed = false;
+    this.stopLang = this.localLinks.followDocumentLang();
     this.globals();
     window.addEventListener('openai:set_globals', this.globals);
     if (window.parent === window) return;
@@ -107,6 +109,7 @@ export class FeaturesBridge {
     this.mcpOpenLinks = false;
     this.stopSizing();
     this.stopLinks();
+    this.stopLang();
     this.localLinks.dispose();
     for (const request of this.pending.values()) { clearTimeout(request.timer); request.reject(new Error('The panel closed.')); }
     this.pending.clear();
