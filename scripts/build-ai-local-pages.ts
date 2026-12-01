@@ -41,7 +41,11 @@ export function buildLocalPages() {
   const exact: Record<string, number> = {};
   // Every page the site lists by exact path, and the hubs it answers by family (isTranslatedFamilyPath, the locale expansion).
   const hubs = ['/full-moon-calendar/', '/eclipses/', '/mercury-retrograde/', '/retrogrades/', '/your-2027-sky/', '/moon-journal/', '/seasons/', '/learn/chinese-zodiac/', '/learn/zodiac-dates/'];
-  for (const path of [...new Set([...LOCALIZED_PATHS.keys(), ...hubs])].sort()) {
+  // Pages a card never sends anyone to, so the panels do not carry their addresses: the legal disclosure (the
+  // consumer boundary keeps it out of the cards, scripts/check-consumer-boundary.mjs), the not-found page and
+  // the signed-in profile.
+  const never = new Set(['/disclosure/', '/404.html', '/profile/']);
+  for (const path of [...new Set([...LOCALIZED_PATHS.keys(), ...hubs])].filter((path) => !never.has(path)).sort()) {
     const value = bits(path);
     if (value) exact[path] = value;
   }

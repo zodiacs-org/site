@@ -12,6 +12,11 @@ describe('the cards\' links to translated pages', () => {
     for (const locale of LOCAL_PAGE_LOCALES) expect(RELEASED_LOCALES).toContain(locale);
     expect(pages.locales).not.toContain('en');
     expect(pages.locales).not.toContain('ru');
+    // The legal disclosure, the not-found page and the profile are never card links, so the panels do not name them.
+    for (const path of ['/disclosure/', '/404.html', '/profile/']) {
+      expect(pages.exact).not.toHaveProperty(path);
+      expect(localHref(`https://zodiacs.org${path}`, 'es')).toBe(`https://zodiacs.org${path}`);
+    }
   });
 
   it('reads the language from a host locale, and only a language the cards link in', () => {
