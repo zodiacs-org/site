@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import HeroArt from '../../components/art/HeroArt.astro';
 import EvidenceDisclosure from '../../components/EvidenceDisclosure.astro';
 import SignIcon from '../../components/SignIcon.astro';
-import { SIGNS, signBySlug } from '../../lib/signs';
+import { SIGNS, signBySlug, type Sign } from '../../lib/signs';
 import { MONTH_NAMES, MONTH_SLUGS, DAYS_IN_MONTH, birthdaySlug, type BirthdayEntry } from '../../lib/birthdays';
 import birthdays from '../../data/birthdays.json';
 import { launchFlagOn } from '../../lib/launch-flags';
@@ -14,23 +14,47 @@ import { artPageCard, artPageCardAlt } from '../../lib/og-art-cards.mjs';
 
 const days = birthdays.days as Record<string, BirthdayEntry>;
 
-// Per month: the signs it passes through and which days sit on the boundary.
+// Per month: the two signs it passes through, the run of cusp days between
+// them, and a tile for each day. A settled day's dot takes its sign's hue; a
+// cusp day's ring takes the two signs' hues mixed.
 const months = MONTH_NAMES.map((name, i) => {
   const m = i + 1;
+  const slug = MONTH_SLUGS[i];
   const list = Array.from({ length: DAYS_IN_MONTH[i] }, (_, d) => {
-    const slug = birthdaySlug(m, d + 1);
-    const entry = days[slug];
+    const daySlug = birthdaySlug(m, d + 1);
+    const entry = days[daySlug];
+    const sign: Sign | null = entry.sign ? signBySlug(entry.sign) : null;
+    const cusp = entry.cusp ? { a: signBySlug(entry.cusp.a), b: signBySlug(entry.cusp.b) } : null;
+    if (!sign && !cusp) throw new Error(`${daySlug} has neither a sign nor a cusp table`);
     return {
       day: d + 1,
-      slug,
-      sign: entry.sign ?? null,
-      cusp: !!entry.cusp,
-      hue: entry.sign ? signBySlug(entry.sign).hue : 'var(--faint)',
+      slug: daySlug,
+      sign,
+      cusp,
+      hue: cusp ? `color-mix(in oklab, ${cusp.a.hue} 50%, ${cusp.b.hue})` : sign!.hue,
     };
   });
-  const signs = [...new Set(list.filter((d) => d.sign).map((d) => d.sign as string))];
-  return { name, m, list, signs: signs.map((s) => signBySlug(s)) };
+  const signs = [...new Set(list.filter((d) => d.sign).map((d) => d.sign!.slug))].map((s) => signBySlug(s));
+  const cuspDays = list.filter((d) => d.cusp).map((d) => d.day);
+  const cuspFrom = cuspDays[0];
+  const cuspTo = cuspDays[cuspDays.length - 1];
+  // The picker reads a month as first sign, one run of cusp days, second sign.
+  if (signs.length !== 2 || cuspDays.length === 0 || cuspTo - cuspFrom + 1 !== cuspDays.length) {
+    throw new Error(`${name}: expected two signs with one run of cusp days between them`);
+  }
+  for (const d of list) {
+    const expected = d.day < cuspFrom ? signs[0] : signs[1];
+    if (d.cusp ? d.cusp.a.slug !== signs[0].slug || d.cusp.b.slug !== signs[1].slug : d.sign!.slug !== expected.slug) {
+      throw new Error(`${name} ${d.day}: sign out of the month's order`);
+    }
+  }
+  return { name, short: name.slice(0, 3), m, slug, list, signs, cuspFrom, cuspTo };
 });
+
+// What the picker's script needs for each month: slug, both signs, the cusp run and the day count.
+const monthTable = months
+  .map((x) => [x.slug, x.signs[0].slug, x.signs[1].slug, x.cuspFrom, x.cuspTo, x.list.length].join(','))
+  .join(' ');
 
 // Questions: every answer comes from birthdays.json and sun-ingresses.json.
 const [yearFrom, yearTo] = birthdays.yearRange as [number, number];
@@ -105,6 +129,7 @@ const jsonLd = [
   <div class="container bday-hub">
     <HeroArt name="birthday-candles" />
     <header class="bday-hub__hero reveal">
+      <span class="kicker">Birthday astrology</span>
       <h1 class="display">Your birthday, read closely.</h1>
       <p class="bday-hub__lede">
         Choose a date for a distinct reading of character, love, work, and growth.
@@ -115,6 +140,167 @@ const jsonLd = [
         )}
       </p>
       <p class="bday-hub__updated">Updated <time datetime={UPDATED}>{updatedLabel(UPDATED)}</time></p>
+    </header>
+
+    {/* The picker: two selects and a button. Its script shows the date's sign
+        before the page opens and sends the browser to /birthday/{month}-{day}/,
+        the only address the form ever builds; the fields have no names, so
+        nothing is ever added to a URL. Without scripts the calendar below is
+        the way in, and the form stays out of the way. */}
+    <section class="bday-find" aria-labelledby="bday-find-title">
+      <h2 id="bday-find-title" class="bday-find__title">Find your birthday</h2>
+      <form class="bday-find__form" method="get" action="/birthday/" autocomplete="off" novalidate data-bday-find data-months={monthTable}>
+        <div class="bday-find__fields">
+          <div class="bday-find__field">
+            <label for="bday-month">Month</label>
+            <select id="bday-month" data-bday-month>
+              <option value="">Month</option>
+              {months.map((x) => <option value={x.slug}>{x.name}</option>)}
+            </select>
+          </div>
+          <div class="bday-find__field">
+            <label for="bday-day">Day</label>
+            <select id="bday-day" data-bday-day>
+              <option value="">Day</option>
+              {Array.from({ length: 31 }, (_, d) => <option value={d + 1}>{d + 1}</option>)}
+            </select>
+          </div>
+          <button class="btn btn--primary bday-find__go" type="submit"><span>Open this birthday</span><span class="orb" aria-hidden="true">→</span></button>
+        </div>
+        <p class="bday-find__preview" aria-live="polite">
+          <span class="bday-find__mark" data-bday-mark aria-hidden="true"></span>
+          <span data-bday-preview>Choose a month and a day.</span>
+        </p>
+        <p class="bday-find__fine">The page address carries only the month and day.</p>
+      </form>
+      <noscript>
+        <style>form.bday-find__form[data-bday-find]{display:none}</style>
+        <p class="bday-find__fine">To open a date without scripts, choose it in the calendar below.</p>
+      </noscript>
+      <script is:inline>
+        (function () {
+          var form = document.querySelector('[data-bday-find]');
+          if (!form || form.dataset.bound) return;
+          form.dataset.bound = '';
+          var month = form.querySelector('[data-bday-month]');
+          var day = form.querySelector('[data-bday-day]');
+          var preview = form.querySelector('[data-bday-preview]');
+          var mark = form.querySelector('[data-bday-mark]');
+          var months = {};
+          form.dataset.months.split(' ').forEach(function (row) {
+            var f = row.split(',');
+            months[f[0]] = { signs: [f[1], f[2]], from: Number(f[3]), to: Number(f[4]), days: Number(f[5]) };
+          });
+          var cap = function (slug) { return slug.charAt(0).toUpperCase() + slug.slice(1); };
+          var nth = function (n) {
+            var tail = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th';
+            return n + tail;
+          };
+          var show = function (text, signs) {
+            preview.textContent = text;
+            mark.classList.toggle('is-on', Boolean(signs));
+            mark.classList.toggle('is-cusp', Boolean(signs && signs.length > 1));
+            if (!signs) mark.style.removeProperty('--dot');
+            else if (signs.length > 1) mark.style.setProperty('--dot', 'color-mix(in oklab, var(--sign-' + signs[0] + ') 50%, var(--sign-' + signs[1] + '))');
+            else mark.style.setProperty('--dot', 'var(--sign-' + signs[0] + ')');
+          };
+          var fitDays = function () {
+            var info = months[month.value];
+            var max = info ? info.days : 31;
+            for (var i = 0; i < day.options.length; i += 1) {
+              var n = Number(day.options[i].value);
+              if (n) day.options[i].disabled = n > max;
+            }
+            if (Number(day.value) > max) day.value = '';
+          };
+          var render = function () {
+            fitDays();
+            var info = months[month.value];
+            if (!info) { show('Choose a month and a day.', null); return; }
+            var name = cap(month.value);
+            var a = cap(info.signs[0]);
+            var b = cap(info.signs[1]);
+            var n = Number(day.value);
+            if (!n) {
+              var run = info.to - info.from === 1 ? nth(info.from) + ' and ' + nth(info.to) : nth(info.from) + ' to the ' + nth(info.to);
+              show(name + ': ' + a + ' through the ' + nth(info.from - 1) + ', ' + b + ' from the ' + nth(info.to + 1) + '. The ' + run + ' are cusp dates.', null);
+              return;
+            }
+            if (n >= info.from && n <= info.to) {
+              show(name + ' ' + n + ' is a cusp date: ' + a + ' or ' + b + ', by year. The page checks your birth year.', info.signs);
+              return;
+            }
+            var sign = n < info.from ? info.signs[0] : info.signs[1];
+            show(name + ' ' + n + ' is ' + (/^[aeiou]/.test(sign) ? 'an ' : 'a ') + cap(sign) + ' birthday.', [sign]);
+          };
+          month.addEventListener('change', render);
+          day.addEventListener('change', render);
+          window.addEventListener('pageshow', render);
+          form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            if (!months[month.value]) { show('Choose a month first.', null); month.focus(); return; }
+            if (!Number(day.value)) { show('Now choose the day.', null); day.focus(); return; }
+            window.location.assign('/birthday/' + month.value + '-' + Number(day.value) + '/');
+          });
+          render();
+        })();
+      </script>
+    </section>
+
+    <div class="bday-hub__nav">
+      <nav class="bday-months" id="months" aria-label="Jump to a month">
+        {months.map((x) => <a href={`#${x.slug}`} aria-label={x.name}>{x.short}</a>)}
+      </nav>
+      <p class="bday-legend">
+        <span><i class="bday-legend__dot" aria-hidden="true"></i>Settled Sun sign</span>
+        <span><i class="bday-legend__dot bday-legend__dot--cusp" aria-hidden="true"></i>Cusp date, the year decides</span>
+      </p>
+    </div>
+
+    <div class="bday-calendar" id="calendar">
+      {months.map(({ name, slug, list, signs }) => (
+        <section class="bday-month reveal" id={slug} aria-labelledby={`m-${slug}`}>
+          <div class="bday-month__head">
+            <h2 id={`m-${slug}`}>{name}</h2>
+            <span class="bday-month__signs">
+              {signs.map((s, i) => (
+                <>
+                  {i > 0 && <span class="bday-month__arrow" aria-hidden="true">→</span>}
+                  <a class="bday-month__sign" href={`/${s.slug}/`}>
+                    <SignIcon sign={s.slug} size={18} />
+                    {s.name}
+                  </a>
+                </>
+              ))}
+            </span>
+            <a class="bday-month__all" href="#months">All months</a>
+          </div>
+          <ul class="bday-grid" role="list">
+            {list.map((d) => (
+              <li>
+                <a
+                  class={`bday-day${d.cusp ? ' bday-day--cusp' : ''}`}
+                  href={`/birthday/${d.slug}/`}
+                  style={`--dot:${d.hue}`}
+                  title={d.cusp ? `${name} ${d.day}, cusp date` : `${name} ${d.day}`}
+                >
+                  <span class="bday-day__dot" aria-hidden="true"></span>
+                  {d.day}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+
+    <section class="bday-notes" aria-labelledby="bday-notes-title">
+      <h2 id="bday-notes-title">Before you open a date</h2>
+      <p class="bday-notes__lead">
+        A hollow dot marks a UTC date whose Sun sign can change with the year. Remember to look up
+        your UTC birth date (even for unmarked dates) and enter your original local birth date,
+        time, and place in the <a href="/birth-chart/">birth chart calculator</a>.
+      </p>
       <EvidenceDisclosure label="What each birthday page verifies">
         <p>
           Each date also tracks the <a href="/learn/glossary/#sun">Sun</a>’s{' '}
@@ -122,60 +308,23 @@ const jsonLd = [
           table when the sign varies by year or changes during that UTC day.
         </p>
       </EvidenceDisclosure>
-      <p class="bday-hub__note mono">
-        For a Sun sign lookup from {yearFrom} to {yearTo}, open your birth date in UTC, even on
-        dates without a hollow cusp dot: time-zone offsets can place a local birthday on the next
-        or previous UTC day across a sign boundary. A hollow dot marks a date with a year-by-year
-        table because the sign varies by year or changes during some years: find your birth year
-        first, use the listed sign if that year shows a single sign all day, and compare your UTC
-        birth time with the listed crossing minute only on a split year. Births inside the listed
-        crossing minute remain unresolved at minute precision. For births outside {yearFrom} to{' '}
-        {yearTo} or for a full chart, enter your original local birth date, time, and place in the{' '}
-        <a href="/birth-chart/">birth chart calculator</a> (near a crossing minute the browser
-        calculator can disagree with the table).
-      </p>
-    </header>
+      <EvidenceDisclosure label="Looking up a Sun sign by birth date" description={`UTC dates, the ${yearFrom} to ${yearTo} range, and the crossing minute`}>
+        <p>
+          For a Sun sign lookup from {yearFrom} to {yearTo}, open your birth date in UTC, even on
+          dates without a hollow cusp dot: time-zone offsets can place a local birthday on the next
+          or previous UTC day across a sign boundary. A hollow dot marks a date with a year-by-year
+          table because the sign varies by year or changes during some years: find your birth year
+          first, use the listed sign if that year shows a single sign all day, and compare your UTC
+          birth time with the listed crossing minute only on a split year. Births inside the listed
+          crossing minute remain unresolved at minute precision. For births outside {yearFrom} to{' '}
+          {yearTo} or for a full chart, enter your original local birth date, time, and place in the{' '}
+          <a href="/birth-chart/">birth chart calculator</a> (near a crossing minute the browser
+          calculator can disagree with the table).
+        </p>
+      </EvidenceDisclosure>
+    </section>
 
-    {months.map(({ name, m, list, signs }) => (
-      <section class="bday-hub__month reveal" aria-labelledby={`m-${MONTH_SLUGS[m - 1]}`}>
-        <div class="bday-hub__month-head">
-          <h2 id={`m-${MONTH_SLUGS[m - 1]}`}>{name}</h2>
-          <span class="bday-hub__signs">
-            {signs.map((s, i) => (
-              <>
-                {i > 0 && <span class="bday-hub__arrow" aria-hidden="true">→</span>}
-                <a class="bday-hub__sign" href={`/${s.slug}/`}>
-                  <SignIcon sign={s.slug} size={20} />
-                  {s.name}
-                </a>
-              </>
-            ))}
-          </span>
-        </div>
-        <div class="bday-hub__grid" role="list">
-          {list.map((d) => (
-            <a
-              class={`bday-day mono${d.cusp ? ' bday-day--cusp' : ''}`}
-              href={`/birthday/${d.slug}/`}
-              style={`--dot:${d.hue}`}
-              role="listitem"
-              title={d.cusp ? `${name} ${d.day}, cusp date` : `${name} ${d.day}`}
-            >
-              <span class="bday-day__dot" aria-hidden="true"></span>
-              {d.day}
-            </a>
-          ))}
-        </div>
-      </section>
-    ))}
-
-    <p class="bday-hub__note mono reveal">
-      A hollow dot marks a UTC date whose Sun sign can change with the year. Remember to look up
-      your UTC birth date (even for unmarked dates) and enter your original local birth date,
-      time, and place in the <a href="/birth-chart/">birth chart calculator</a>.
-    </p>
-
-    <section class="bday-hub__faq reveal" aria-labelledby="bday-hub-faq">
+    <section class="bday-hub__faq" aria-labelledby="bday-hub-faq">
       <h2 id="bday-hub-faq">Questions</h2>
       <p class="bday-hub__check">
         Sun degrees and cusp crossing times on each date page are calculated with the Zodiacs engine on JPL DE440; the
@@ -193,53 +342,154 @@ const jsonLd = [
 </Base>
 
 <style>
-  .bday-hub { display: grid; gap: clamp(28px, 5vw, 44px); padding-block: clamp(24px, 5vw, 56px) clamp(36px, 6vw, 72px); }
-  .bday-hub__hero { display: grid; gap: 14px; max-width: 760px; }
-  .bday-hub__hero h1 { margin: 0; font-size: clamp(2.2rem, 1.5rem + 3.6vw, 3.8rem); line-height: 1.02; }
-  .bday-hub__lede { margin: 0; color: var(--text-2); font-size: var(--text-md); line-height: 1.6; }
+  .bday-hub { display: grid; gap: clamp(22px, 3.4vw, 36px); padding-block: clamp(16px, 3vw, 36px) clamp(36px, 6vw, 72px); }
 
-  .bday-hub__month { display: grid; gap: 14px; }
-  .bday-hub__month-head { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
-  .bday-hub__month-head h2 { margin: 0; font-family: var(--font-serif); font-weight: 500; font-size: clamp(1.4rem, 1.1rem + 1.4vw, 1.9rem); }
-  .bday-hub__signs { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
-  .bday-hub__sign { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; }
-  .bday-hub__sign:hover { color: var(--text); }
-  .bday-hub__sign :global(img) { border-radius: 50%; }
-  .bday-hub__arrow { color: var(--faint); }
+  /* The opening stays in the left column so the birthday candles photograph shines unobstructed on the right. */
+  .bday-hub__hero { display: grid; gap: 12px; max-width: 640px; }
+  .bday-hub__hero .kicker { font-size: 1.05rem; }
+  .bday-hub__hero h1 { margin: 0; font-size: clamp(2.3rem, 1.5rem + 3.6vw, 3.8rem); line-height: 1.02; }
+  .bday-hub__lede { margin: 0; color: var(--text-2); font-size: var(--text-md); line-height: 1.6; text-wrap: pretty; }
+  .bday-hub__updated { margin: 0; color: var(--faint); font-size: 13px; font-variant-numeric: tabular-nums; }
 
-  .bday-hub__grid {
+  .bday-find {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
-    gap: 4px;
+    gap: 12px;
+    max-width: 640px;
+    padding: clamp(16px, 2.2vw, 22px);
+    border: 1px solid var(--hair-2);
+    border-radius: var(--r-lg);
+    background: color-mix(in srgb, var(--void-1) 92%, transparent);
+    backdrop-filter: blur(8px);
   }
+  .bday-find__title { margin: 0; font-family: var(--font-serif); font-weight: 500; font-size: 1.4rem; line-height: 1.1; }
+  .bday-find__form { display: grid; gap: 10px; }
+  .bday-find__fields { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 10px; }
+  .bday-find__field { display: grid; gap: 6px; min-width: 0; color: var(--muted); font-size: 13px; font-weight: 500; }
+  .bday-find__field select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 1px solid var(--hair-3);
+    border-radius: 12px;
+    background: var(--void-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 1rem;
+    color-scheme: dark;
+  }
+  .bday-find__field select:focus-visible { outline: 2px solid var(--ink-1); outline-offset: 2px; }
+  .bday-find__go { grid-column: 1 / -1; width: 100%; justify-content: space-between; }
+  @media (min-width: 560px) {
+    .bday-find__fields { grid-template-columns: minmax(160px, 1.4fr) minmax(88px, 0.75fr) auto; align-items: end; }
+    .bday-find__go { grid-column: auto; width: auto; justify-content: center; }
+  }
+  /* Two lines are reserved, so the preview never moves what sits below it. */
+  .bday-find__preview { display: flex; align-items: flex-start; gap: 10px; min-height: 2.75em; margin: 0; color: var(--text-2); font-size: var(--text-sm); line-height: 1.5; text-wrap: pretty; }
+  .bday-find__mark { display: none; flex: none; width: 10px; height: 10px; margin-top: 0.35em; border-radius: 50%; background: var(--dot, transparent); }
+  .bday-find__mark.is-on { display: block; }
+  .bday-find__mark.is-cusp { background: transparent; box-shadow: inset 0 0 0 1.5px var(--dot); }
+  .bday-find__fine { margin: 0; color: var(--faint); font-size: 12px; line-height: 1.5; }
+
+  /* The month bar and the legend. */
+  .bday-hub__nav { display: grid; gap: 10px; }
+  .bday-months {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--hair-1);
+    border-radius: 16px;
+  }
+  .bday-months a {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    border-radius: 12px;
+    color: var(--text-2);
+    font-size: 13.5px;
+    font-weight: 550;
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) { .bday-months a:hover { color: var(--text); background: var(--void-2); } }
+  .bday-months a:focus-visible { outline: 2px solid var(--ink-0); outline-offset: -2px; }
+  @media (min-width: 720px) {
+    .bday-months { grid-template-columns: repeat(12, minmax(0, 1fr)); border-radius: var(--r-full); }
+    .bday-months a { border-radius: var(--r-full); }
+  }
+  .bday-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; color: var(--muted); font-size: 13px; }
+  .bday-legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .bday-legend__dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-1); }
+  .bday-legend__dot--cusp { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-1); }
+
+  /* The calendar: a month name and its signs, then the days. */
+  .bday-calendar { display: grid; gap: clamp(24px, 4vw, 36px); }
+  .bday-month { display: grid; gap: 12px; padding-top: clamp(16px, 3vw, 24px); border-top: 1px solid var(--hair-1); }
+  .bday-month__head { display: flex; align-items: baseline; gap: 8px 14px; flex-wrap: wrap; }
+  .bday-month__head h2 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.1rem);
+    line-height: 1;
+    letter-spacing: -0.005em;
+  }
+  .bday-month__signs { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+  .bday-month__sign { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; }
+  .bday-month__sign:hover { color: var(--text); }
+  .bday-month__sign :global(img) { border-radius: 50%; }
+  .bday-month__arrow { color: var(--faint); }
+  .bday-month__all { margin-left: auto; padding: 4px 0; color: var(--faint); font-size: 12.5px; text-decoration: none; text-underline-offset: 3px; }
+  .bday-month__all:hover { color: var(--text-2); text-decoration: underline; }
+  @media (min-width: 960px) {
+    .bday-month { grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: start; }
+    .bday-month__head { flex-direction: column; align-items: flex-start; gap: 10px; }
+    .bday-month__all { margin-left: 0; }
+  }
+
+  .bday-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+  @media (min-width: 720px) { .bday-grid { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; } }
   .bday-day {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    padding: 8px 4px;
+    gap: 7px;
+    min-height: 46px;
+    padding: 0 4px;
     border: 1px solid var(--hair-1);
-    border-radius: var(--r-sm);
+    border-radius: 12px;
+    background: rgba(198, 204, 218, 0.015);
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: 14px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
     text-decoration: none;
-    transition: border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease), background var(--dur-1) var(--ease), transform var(--dur-1) var(--ease);
+    transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
   }
-  .bday-day:hover { color: var(--text); border-color: var(--hair-2); background: var(--void-1); transform: translateY(-1px); }
-  @media (prefers-reduced-motion: reduce) { .bday-day { transition: none; } .bday-day:hover { transform: none; } }
-  .bday-day__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dot); opacity: 0.85; }
-  .bday-day--cusp .bday-day__dot { background: transparent; border: 1px solid var(--faint); }
+  @media (hover: hover) and (pointer: fine) {
+    .bday-day:hover {
+      color: var(--text);
+      border-color: color-mix(in oklab, var(--dot) 48%, transparent);
+      background: color-mix(in oklab, var(--dot) 8%, transparent);
+    }
+  }
+  .bday-day:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .bday-day { transition: none; } }
+  .bday-day__dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--dot); }
+  .bday-day--cusp .bday-day__dot { width: 8px; height: 8px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--dot); }
 
-  .bday-hub__updated { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+  /* The notes under the calendar and the questions. */
+  .bday-notes { display: grid; gap: 12px; max-width: 760px; padding-top: clamp(16px, 3vw, 24px); border-top: 1px solid var(--hair-1); }
+  .bday-notes h2, .bday-hub__faq h2 { margin: 0; font-family: var(--font-serif); font-weight: 500; font-size: clamp(1.4rem, 1.1rem + 1.4vw, 1.9rem); }
+  .bday-notes__lead { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.65; text-wrap: pretty; }
+  .bday-notes__lead a { color: var(--text-2); }
+  .bday-notes :global(.evidence-disclosure__body) { color: var(--muted); font-size: 13px; line-height: 1.65; }
+  .bday-notes :global(.evidence-disclosure__body a) { color: var(--text-2); }
 
-  .bday-hub__faq { display: grid; max-width: 760px; }
-  .bday-hub__faq h2 { margin: 0 0 8px; font-family: var(--font-serif); font-weight: 500; font-size: clamp(1.4rem, 1.1rem + 1.4vw, 1.9rem); }
-  .bday-hub__check { margin: 0 0 12px; color: var(--muted); font-size: var(--text-sm); line-height: 1.6; }
+  .bday-hub__faq { display: grid; max-width: 760px; padding-top: clamp(16px, 3vw, 24px); border-top: 1px solid var(--hair-1); }
+  .bday-hub__check { margin: 10px 0 12px; color: var(--muted); font-size: var(--text-sm); line-height: 1.6; }
   .bday-hub__check a { color: var(--text-2); }
   .bday-hub__faq-item { border-top: 1px solid var(--hair-1); }
   .bday-hub__faq-item summary { min-height: 44px; padding: 12px 0; cursor: pointer; color: var(--text); }
-  .bday-hub__faq-item p { margin: 0 0 14px; color: var(--muted); line-height: 1.6; }
-
-  .bday-hub__note { margin: 0; max-width: 640px; font-size: 11.5px; color: var(--faint); line-height: 1.6; }
-  .bday-hub__note a { color: var(--muted); }
+  .bday-hub__faq-item p { margin: 0 0 14px; color: var(--muted); font-size: var(--text-sm); line-height: 1.65; }
 </style>
