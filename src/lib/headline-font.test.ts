@@ -60,7 +60,10 @@ describe('headline subset', () => {
   });
 
   it('holds every character the opted-in headlines print', () => {
-    const font = create(readFileSync(join(root, 'public', SUBSET)));
+    const opened = create(readFileSync(join(root, 'public', SUBSET)));
+    // A WOFF2 file holds one font, never a collection.
+    if (!('hasGlyphForCodePoint' in opened)) throw new Error(`${SUBSET} opened as a font collection`);
+    const font = opened;
     expect(font.familyName).toBe('EB Garamond Medium');
     for (const page of pages) {
       const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(read(page))?.[1];
