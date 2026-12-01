@@ -391,11 +391,11 @@
 .ph-readsec--localized .ph-feature { max-width: none; }
 .ph--localized .ph-switch__head { max-width: none; }
 .ph-readsec--localized .ph-basis dl > div { grid-template-columns: 112px minmax(0, 0.8fr) minmax(0, 1.2fr); }
-/* On a phone that middle column is narrower than two 64px marks, so the
-   marks step down to fit it and stay clear of the note beside them. */
-@media (max-width: 560px) {
-  .ph-readsec--localized .ph-el svg { width: 44px; height: 44px; }
-  .ph-readsec--localized .ph-el svg + svg { margin-left: -12px; }
+/* On a phone the translated table stacks, as the English one does: label,
+   value and note one under another, so the note has the full width and the
+   element marks keep their 64px. */
+@media (max-width: 760px) {
+  .ph-readsec--localized .ph-basis dl > div { grid-template-columns: 1fr; gap: 2px; }
 }
 
 /* ── Questions ── */
