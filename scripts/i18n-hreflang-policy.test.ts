@@ -13,9 +13,13 @@ import {
   INACTIVE_HREFLANGS,
   STAGED_NOINDEX_LOCALES,
   X_DEFAULT_HREFLANG,
+  expansionBlockDeltas,
   expectedHreflangsForPath,
   hreflangRouteFamily,
 } from './i18n-hreflang-policy.mjs';
+
+// Blocks added by the locale-expansion families the committed record releases (src/data/locale-expansion-publication.json).
+const released = expansionBlockDeltas();
 
 describe('hreflang release policy', () => {
   it('publishes Russian on core routes without activating Arabic or deferred families', () => {
@@ -30,7 +34,7 @@ describe('hreflang release policy', () => {
     expect(STAGED_NOINDEX_LOCALES).toEqual([]);
     expect(ABSENT_LOCALES).toEqual(['ar']);
     expect(X_DEFAULT_HREFLANG).toEqual({
-      hreflang: 'x-default', locale: 'en', expectedBlocks: 1224 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnEs,
+      hreflang: 'x-default', locale: 'en', expectedBlocks: 1224 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnEs + (released['x-default'] ?? 0),
     });
     expect(hreflangRouteFamily('/fr/tools/')).toBe('core');
     expect(hreflangRouteFamily('/birthday/february-29/')).toBe('birthday');
@@ -85,9 +89,9 @@ describe('hreflang release policy', () => {
     // five languages, four sky calendars in five languages, the Chinese zodiac guide's 13 pages in its two
     // Chinese editions, the 15 pages of Your 2027 sky, the Moon journal and the sign seasons in five
     // languages, and owner-approved dated editions.
-    expect(HREFLANG_LOCALE_POLICY.find(({ locale }) => locale === 'en')?.expectedBlocks).toBe(569 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnEs);
-    expect(HREFLANG_LOCALE_POLICY.find((entry) => entry.locale === 'es')?.expectedBlocks).toBe(203 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnEs);
-    expect(HREFLANG_LOCALE_POLICY.find((entry) => entry.locale === 'pt')?.expectedBlocks).toBe(203 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6);
+    expect(HREFLANG_LOCALE_POLICY.find(({ locale }) => locale === 'en')?.expectedBlocks).toBe(569 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnEs + (released.en ?? 0));
+    expect(HREFLANG_LOCALE_POLICY.find((entry) => entry.locale === 'es')?.expectedBlocks).toBe(203 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnEs + (released.es ?? 0));
+    expect(HREFLANG_LOCALE_POLICY.find((entry) => entry.locale === 'pt')?.expectedBlocks).toBe(203 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + (released['pt-BR'] ?? 0));
   });
 });
 

@@ -135,10 +135,29 @@ describe('locale expansion publication record', () => {
     expect(familyForPath('/compatibility/')).toBeUndefined();
   });
 
-  it('injects no route while every family is held', () => {
+  it('injects exactly the released batch’s routes, and none while every family is held', () => {
     const injected: unknown[] = [];
     localeExpansionRoutes(expansionState(publication, {})).hooks['astro:config:setup']({ injectRoute: (route: unknown) => injected.push(route) });
-    expect(injected).toEqual([]);
+    // The committed record releases the ZOD-390 batch: one route per locale and family.
+    const route = (locale: string, pattern: string, file: string) => ({ pattern: `/${locale}${pattern}`, entrypoint: `./src/locale-pages/${locale}/${file}.astro` });
+    expect(injected).toHaveLength(10);
+    expect(injected).toEqual(expect.arrayContaining([
+      ...['es', 'pt', 'fr', 'it'].flatMap((locale) => [
+        route(locale, '/full-moon/[date]/', 'full-moon'),
+        route(locale, '/learn/zodiac-dates/', 'zodiac-dates'),
+      ]),
+      route('fr', '/today/', 'today'),
+      route('it', '/today/', 'today'),
+    ]));
+    // A record with every family held injects nothing.
+    const allHeld = {
+      ...publication,
+      entries: Object.fromEntries(Object.entries(publication.entries).map(([locale, families]) => [locale,
+        Object.fromEntries(Object.keys(families).map((family) => [family, { released: false, reviewer: null, reviewedAt: null }]))])),
+    } as never;
+    const none: unknown[] = [];
+    localeExpansionRoutes(expansionState(allHeld, {})).hooks['astro:config:setup']({ injectRoute: (route: unknown) => none.push(route) });
+    expect(none).toEqual([]);
     const all: unknown[] = [];
     localeExpansionRoutes(expansionState(publication, { PUBLIC_LOCALE_EXPANSION_PREVIEW: '1' })).hooks['astro:config:setup']({ injectRoute: (route: unknown) => all.push(route) });
     // es and pt already publish the daily family and have no rising or pair entries: 4 routes each.
