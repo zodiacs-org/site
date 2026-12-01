@@ -15,6 +15,16 @@
       ]
     },
     {
+      "path": "scripts/build-eclipse-visibility.mjs",
+      "kind": "astronomy-engine",
+      "reason": "Where each eclipse in eclipses.json can be seen, on the land cells of astrocartography-land.json, for the map on /eclipses/: astronomy-engine's SearchLocalSolarEclipse at each cell, the Moon's topocentric altitude through each lunar eclipse's phase from SearchLunarEclipse's semi-durations and at its maximum, the central path and greatest-eclipse point from the shadow axis (scripts/lib/eclipse-shadow.mjs), and the point under the Moon at maximum: @zodiacs/engine has no eclipse geometry. The page prints no number or time from it. The map draws the lit dots, the central path and the greatest-eclipse or Moon-overhead ring, and draws dimmer, never fully lit, every visible cell that does not count: a cell counts where a tenth of the Sun is covered while it is up, where the Moon is up for a quarter of a partial or total lunar eclipse's umbral phase, or, for a penumbral eclipse, where the Moon is up at maximum, since a penumbral eclipse shows only round maximum. The caption prints a sentence naming continents (all of, most of or parts of) from the cells that count. When no continent has enough of those to be named (the partial solar eclipses of 2029-07-11 and 2029-12-05, where no land cell counts), it names continents from every cell that sees the eclipse, so both print parts of South America from cells under the floor. For the 2027-07-18 penumbral eclipse, which the table calls invisible by NASA's penumbral magnitude, the map lights nothing and the caption prints the table's words instead of a continent sentence.",
+      "tolerance": "scripts/build-eclipse-visibility.test.mjs holds the greatest-eclipse point of eight central solar eclipses within 10 km of NASA's (Espenak) and every NASA central-line point within 10 km of the drawn path, the shadow axis at each total or annular solar eclipse's peak within 1e-9 degrees of astronomy-engine's own greatest-eclipse point, each lunar eclipse's umbral phase within 2 minutes (or 5 per cent) of NASA's decade table, and named places inside and outside the regions NASA's decade tables give for five solar and four lunar eclipses, including where the 2029-06-12 eclipse counts for the sentence and that Dakar and Lagos see the 2027-08-17 penumbral eclipse begin but do not count; src/lib/eclipse-visibility.test.ts holds the continent sentences the caption prints from the counts (for example most of Europe, parts of Africa and North America for 2026-08-12, and no Africa for the 2027-08-17 penumbral eclipse, against NASA's Pacific, Americas) and that an eclipse the table calls invisible lights nothing. No timestamp, so --check catches drift.",
+      "verifiedBy": [
+        "scripts/build-eclipse-visibility.test.mjs",
+        "src/lib/eclipse-visibility.test.ts"
+      ]
+    },
+    {
       "path": "scripts/build-eclipses.mjs",
       "kind": "astronomy-engine",
       "reason": "Eclipse searches (astronomy-engine's SearchLunarEclipse and SearchGlobalSolarEclipse) have no counterpart in @zodiacs/engine yet.",
@@ -51,6 +61,15 @@
       ]
     },
     {
+      "path": "scripts/build-retrograde-loop.mjs",
+      "kind": "astronomy-engine",
+      "reason": "Mars's ecliptic latitude for the loop plate on the retrogrades hub, from astronomy-engine's Ecliptic(GeoVector(body, date, true)): @zodiacs/engine computes no latitude. The longitudes are the engine's bodyLongitude on its DE440 pack.",
+      "tolerance": "The latitude is drawn, and its daily maximum is printed to a tenth of a degree (4.5° north, in the key sentence and the facts) with its UTC day; src/lib/retrograde-loop.test.ts holds the 4.5 and that the maximum falls while retrograde. The generator refuses to write unless the sampled path turns exactly at sky.json's two stations, on the UTC days NASA's table gives; the test also holds that the path crosses itself once and is farthest north while retrograde.",
+      "verifiedBy": [
+        "src/lib/retrograde-loop.test.ts"
+      ]
+    },
+    {
       "path": "scripts/build-thesis-figures.mjs",
       "kind": "astronomy-engine",
       "reason": "Bins the thesis's daily Wikipedia attention, 2016 to 2025, by the Sun's sign at noon UTC, from the sign entries astronomy-engine solves.",
@@ -67,6 +86,15 @@
       "tolerance": "Matches the engine's UT1/ΔT clock before 1972; within 0.81 s of the engine's UTC basis across 1972 to 2027-10-02 (-0.07 to +0.20 s over 2026 and 2027); after 2027-10-02 engine 3.0.0 uses continuous UTC (TT = UTC + 69.184 s) while astronomy-engine still treats input as UT1 (0.418 s TT difference on 2030-01-01, 9.743 s on 2100-01-01). The cited test guards model installation across scripts.",
       "verifiedBy": [
         "scripts/deltat-install-guard.test.mjs"
+      ]
+    },
+    {
+      "path": "scripts/lib/eclipse-shadow.mjs",
+      "kind": "astronomy-engine",
+      "reason": "The Moon's shadow axis on the Earth's ellipsoid at any instant, built as astronomy-engine builds its greatest-eclipse point (MoonShadow and GeoidIntersect, not exported), and the fraction of the Sun's disc the Moon covers at one place at any instant and the most of it covered while the Sun is up, for scripts/build-eclipse-visibility.mjs and its test: @zodiacs/engine has no eclipse geometry. It prints nothing itself; the visibility map draws the central path from the axis, and the obscuration decides which cells count for the caption's continent sentence.",
+      "tolerance": "scripts/build-eclipse-visibility.test.mjs holds the axis at each central solar eclipse's peak within 1e-9 degrees of astronomy-engine's greatest-eclipse point and the obscuration at the local peak within 1e-4 of astronomy-engine's own at five places for 2029-06-12, never more than it while the Sun is up and equal to it when the Sun is up at the peak.",
+      "verifiedBy": [
+        "scripts/build-eclipse-visibility.test.mjs"
       ]
     },
     {
@@ -570,6 +598,7 @@
         "scripts/accuracy-receipt.mjs",
         "scripts/build-birthdays.mjs",
         "scripts/build-ingresses.mjs",
+        "scripts/build-retrograde-loop.mjs",
         "scripts/build-sky-benchmark.mjs",
         "scripts/build-sun-ingresses.mjs",
         "scripts/build-transits.mjs",
@@ -666,6 +695,7 @@
         "scripts/build-aura-moon-ingresses.mjs",
         "scripts/build-birthdays.mjs",
         "scripts/build-ingresses.mjs",
+        "scripts/build-retrograde-loop.mjs",
         "scripts/build-sky-benchmark.mjs",
         "scripts/build-sky.mjs",
         "scripts/build-sun-ingresses.mjs",

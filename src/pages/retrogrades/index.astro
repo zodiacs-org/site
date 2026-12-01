@@ -12,6 +12,10 @@ import type { BodyName } from '../../lib/engine/types';
 import { formatLongitude } from '../../lib/signs';
 import { formatShortDate } from '../../lib/i18n/dates';
 import { artPageCard, artPageCardAlt } from '../../lib/og-art-cards.mjs';
+import RetrogradeLoopPlate, { type RetrogradeLoopPlateWords } from '../../components/sky/RetrogradeLoopPlate.astro';
+import { LAT_STRETCH, RETROGRADE_LOOP, farthestNorth, retrogradeDays, spanDates } from '../../lib/retrograde-loop';
+import { SIGNS, signForLongitude } from '../../lib/signs';
+import { formatDate } from '../../lib/i18n/dates';
 
 // All computed at build time from the committed sky data — receipts,
 // no client ephemeris.
@@ -82,6 +86,43 @@ const listJoin = (xs: string[]) =>
 const status = retroToday.length
   ? `Retrograde right now: ${listJoin(retroToday)}. Everything else is direct.`
   : 'Every planet is direct right now. It never lasts long.';
+
+// The loop plate (src/components/sky/RetrogradeLoopPlate.astro): Mars's 2027
+// retrograde drawn as its path against the sky. Its station dates and degrees
+// are the Mars table row's own strings below.
+const loop = RETROGRADE_LOOP;
+const loopRow = windows.find((w) => w.planet === loop.planet && w.from.getTime() === loop.rx && w.to?.getTime() === loop.direct);
+const longDate = (t: number | Date) => formatDate('en', new Date(t), { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const TIMES_AS_TALL: Record<number, string> = { 2: 'twice as tall as', 3: 'three times as tall as', 4: 'four times as tall as' };
+const loopWords: RetrogradeLoopPlateWords | null = loopRow && loopRow.stationRx && loopRow.stationDirect ? (() => {
+  const rxSign = signForLongitude(loop.samples.find((s) => s.t === loop.rx)!.lon).name;
+  const directSign = signForLongitude(loop.samples.find((s) => s.t === loop.direct)!.lon).name;
+  const days = retrogradeDays(loop);
+  const north = farthestNorth(loop);
+  const { fromDate, toDate } = spanDates(loop);
+  return {
+    heading: `${loop.planet} in ${new Date(loop.rx).getUTCFullYear()} shows what a retrograde looks like`,
+    lede: `Seen from Earth, ${loop.planet} moves forward through the zodiac, slows to a stop at ${loopRow.stationRx} on ${longDate(loop.rx)}, runs backward for ${days} days and stops again at ${loopRow.stationDirect} on ${longDate(loop.direct)}, then moves on. ${loop.planet} itself never reverses: Earth, on its faster inside orbit, passes it, and the line of sight swings back for a while.`,
+    key: `Left to right is the zodiac in its order. Up is north of the ecliptic, the Sun’s path, drawn ${TIMES_AS_TALL[LAT_STRETCH] ?? `${LAT_STRETCH} times as tall as`} it is. Each small dot is one week, and the dots bunch where ${loop.planet} slows to a station. ${loop.planet} rises to ${north.lat.toFixed(1)}° north while it runs backward, so its path opens into a loop instead of running back over itself.`,
+    alt: `${loop.planet}’s path against the sky from ${longDate(loop.from)} to ${longDate(loop.to)}. It moves forward from ${directSign} into ${rxSign}, stops at ${loopRow.stationRx} on ${longDate(loop.rx)}, moves backward, rising to its farthest north and falling again, to stop at ${loopRow.stationDirect} on ${longDate(loop.direct)}, then moves forward again and crosses down through its first track, which closes the loop.`,
+    facts: [
+      { term: 'Stations retrograde', value: fmt(loopRow.from), detail: loopRow.stationRx },
+      { term: 'Stations direct', value: fmt(loopRow.to!), detail: loopRow.stationDirect },
+      { term: 'Retrograde for', value: `${days} days`, detail: 'station to station' },
+      { term: 'Farthest north', value: `${north.lat.toFixed(1)}°`, detail: fmt(new Date(north.t)) },
+    ],
+    source: `Dates in universal time, as in the ${loop.planet} table below. Positions seen from Earth, sampled daily: longitude as in the table, latitude from Astronomy Engine.`,
+    stationRx: 'Stations retrograde',
+    stationDirect: 'Stations direct',
+    rxDate: fmt(loopRow.from),
+    rxDegree: loopRow.stationRx,
+    directDate: fmt(loopRow.to!),
+    directDegree: loopRow.stationDirect,
+    fromDate,
+    toDate,
+    signNames: Object.fromEntries(SIGNS.map((s) => [s.slug, s.name])),
+  };
+})() : null;
 
 const faq = [
   {
@@ -198,6 +239,10 @@ const jsonLd = [
       </p>
     </details>
   </section>
+
+  {/* What a retrograde looks like: one real loop, drawn once (docs/MOTION.md, Stories). Below the hero and the
+      "right now" answer, above the tables it explains. */}
+  {loopWords && <RetrogradeLoopPlate view={loop} words={loopWords} id="retrograde-loop-title" />}
 
   <section class="section--tight container container--narrow">
     {/* Each planet's card rises once as it scrolls in (docs/MOTION.md). The hero and the

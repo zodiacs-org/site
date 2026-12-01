@@ -30,7 +30,7 @@ results never wait, and Today never moves.
 | Forms, form controls, buttons, `details` / `summary` | None. Present from the first frame |
 | Whole sections and articles | None. Mark the cards and marks inside them instead |
 | Hero pictures and hero headings (LCP) | None |
-| A result the person just asked for | The 200 ms arrival in `src/styles/base.css` only. |
+| A result the person just asked for | The 200 ms arrival in `src/styles/base.css` only. One exception, by the owner's choice: the brand ring on the birth chart's Sun card turns once (see The ring turn) |
 | Keyboard-driven actions | None |
 | Daily pages | No entrance motion at all |
 
@@ -108,6 +108,13 @@ same runtime as the three verbs, then holds still.
 - A general figure takes no birth data. The Saturn return figure marks the
   ages every return falls near, never the reader's own; the calculator above
   it gives the reader's dates.
+- A plate that lets the reader choose what it shows (the eclipse map's
+  radio buttons) tells its story once, for the choice the page opens on.
+  Every other choice shows its finished picture at once: a control's answer
+  never waits.
+- A figure much wider than it is tall (the eclipse map) may place its mark
+  lower than the middle, on the lowest row of what the story lights, so the
+  story starts once the whole figure is on screen rather than half of it.
 
 ### Wiring
 
@@ -162,6 +169,10 @@ image's frame back from the rendered SVG, and
 `src/lib/birth-chart-anatomy-story.test.ts` renders the birth chart page's
 anatomy wheel and checks the child order, the counts and the radii its
 selectors and delays depend on.
+`src/lib/eclipse-visibility.test.ts` checks that the eclipse map's clip
+shapes hold exactly the dots the data marks, that its pass ends by 2.2 s
+(inside the 2.5 s above) and
+that its story CSS stays inside the rules above.
 
 ### The sitemap
 
@@ -183,10 +194,12 @@ the fingerprint and needs no new date.
 | Full moon calendar and its 2027 page | A year of full Moons by distance | `src/components/sky/FullMoonYearPlate.astro` | New plate | The line through the full Moons, left to right at one speed; each Moon grows in as the line reaches it | The supermoon rings, then the closest and farthest labels |
 | Mercury retrograde | Mercury's year, with its loops | `src/components/sky/MercuryYearPlate.astro` | New plate | The line through the year at one speed in time | The station dots, the date labels, then the shadows |
 | Saturn return | Saturn's laps over a life, under "What the return actually is" | `src/pages/saturn-return/_SaturnLapsPlate.astro` (figures and geometry in `_saturn-laps.ts` beside it, tested by `tests/saturn-return-story.test.ts`) | New figure (the page had none for this) | The life line from birth, one arc per lap of 29.4 years at one speed in time; each return's disc and age arrive as the line reaches them | A ring round the first return |
+| Retrogrades hub | Mars's 2027 retrograde as its path against the sky (longitude across, latitude up, from `src/data/retrograde-loop.json`) | `src/components/sky/RetrogradeLoopPlate.astro` (geometry in `src/lib/retrograde-loop.ts`) | New plate | The path, drawn at one speed in time, so the pen slows into each station; weekly dots, arrows and each station's dot and label arrive as it reaches them | A guide from each station down to its degree on the axis |
 | Sign horoscope pages | The sky wheel image | `src/components/HoroscopeWheelStory.astro` (geometry in `src/lib/horoscope-wheel.ts`) | Existing figure, a veil over the published image | The ring, drawn round from the page's sign in zodiac order, uncovering each sign and planet as it passes | The planets the reading draws on |
 | Birthday date pages | The dial under "Where the Sun stands" | `src/components/birthday/BirthdayDial.astro` | Existing figure (it no longer rises) | The ring, drawn round from the top in zodiac order, then the decans, the arc of the noon Sun across the years and the Sun marker | The date's own tick at full strength |
 | Rising sign | The one-day strip of risings | `src/pages/rising-sign/index.astro` | Existing figure | A cursor from midnight to midnight at one pace; each band lights and each pin arrives at its minute | The discs of the longest and shortest bands |
 | Birth chart | The numbered anatomy wheel under "What you get" | `src/pages/birth-chart/index.astro` with `src/lib/birth-chart-anatomy-story.ts` | Existing figure (the shared `Wheel`, untouched) | The sign ring, drawn round from the rising degree, then the houses, then the planets in zodiac order; each numbered mark arrives with its part | The last aspect chord |
+| Eclipses | Where each eclipse can be seen, on the astrocartography map's land dots | `src/components/sky/EclipseVisibilityMap.astro` (drawing and timing in `src/lib/eclipse-visibility.ts`, data from `scripts/build-eclipse-visibility.mjs`) | New plate | Solar: the dots that see the eclipse light in the order it reaches its maximum there, while the central path draws on the same clock. Lunar: the ring under the Moon first, then the dots outward from it, highest Moon first, since every place sees the same Moon at once | The greatest-eclipse ring (solar) |
 
 ### Before you build one
 
@@ -246,6 +259,26 @@ last story frame and `clips.json`.
 - Clips are deliverables, not site files: never commit them. The encodes
   are not byte-stable across platforms; `scripts/story-clips.test.mjs`
   checks the timeline, the plan and the caption rules.
+
+## The ring turn
+
+The one moment on a result, by the site owner's choice (28 November 2026):
+when a full birth chart finishes, the lockup's tilted ring at the foot of the
+Sun card turns once from the brand's own position, Libra in front, to bring
+the person's Sun sign to the front, and then rests. It is the move the share
+images make still (DESIGN.md, "Brand Lockup"), made once in front of the
+person it was made for.
+
+| Part | Rule |
+| --- | --- |
+| Where | The Sun card of the full chart (`/birth-chart/` and its translated pages), at the card's foot, level with the sign's link. Out of the flow (`position: absolute`, a fixed 42 x 24 px), so the card is the same size with it or without it. Not on the Moon sign and rising sign tools, the positions-only view a shared chart link opens, or any other calculator. |
+| Which sign | `ringFront(chart.bodies, chart.input.timeKnown)` (`src/lib/ring-front.ts`), the rule every image made for one person follows. A Sun sign the chart does not settle (no birth time, born within a day's motion of a sign change) keeps the brand's ring, and nothing moves. |
+| When | After the result's own entrance (the wheel settling, the three cards arriving) has finished, read from the result's running animations and capped at 1.6 s, so the turn is the last thing to move. A new chart starts again from the brand's ring. |
+| How | One turn the shorter way round, every dot travelling along the ring's ellipse, growing and brightening as it comes forward, so the zodiac order holds throughout. 420 ms for no turn plus 360 ms for a half turn, scaled by the angle (480 ms for one sign, 780 ms for Aries, half way round), eased with `cubic-bezier(.23, 1, .32, 1)`. No loop, glow or sound. |
+| What changes | The circles' `cx`, `cy`, `r` and `opacity` attributes, frame by frame, in a second group that is removed at the end. The resting circles are exactly `tiltedRingDots(front)`, never touched by the turn. Nothing outside the svg moves. |
+| Reduced motion | The ring is drawn already turned. |
+| Read aloud | Nothing: the ring is `aria-hidden`, since the Sun sign is named in the card beside it. It shows a sign and nothing about the birth. |
+| Code | `src/lib/ring-turn.ts` (the geometry, held to `TILTED_RING_DOTS` by `ring-turn.test.ts`), `src/islands/RingTurn.tsx`, fetched when a full chart starts calculating, beside the engine, so the page's first load carries none of it. |
 
 ## Files
 

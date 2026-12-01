@@ -447,8 +447,10 @@ const CONNECTOR_PAGE_ROUTES = [
   '/developers/ai/', '/developers/docs/', '/developers/docs/astrology-mcp-server/', '/developers/support/',
 ] as const;
 
-// The /people/ hub began linking the Fortune 500 CEO sign study; the hub alone, not each person page.
-const PEOPLE_HUB_MODIFIED_AT = '2026-11-17T00:00:00.000Z';
+// The /people/ hub began linking the Fortune 500 CEO sign study (2026-11-17), then took the photograph behind
+// its headline (src/components/art/HeroArt.astro, 2026-11-29), whose edges fade on wide screens since 2026-11-30;
+// the hub alone, not each person page.
+const PEOPLE_HUB_MODIFIED_AT = '2026-11-30T00:00:00.000Z';
 // The tool's icon was added beside the hero heading on these twelve tool pages (rendered content). The day of
 // the daily edition it was built with; listed last in EVERGREEN_LASTMOD so this date wins over older ones.
 const TOOL_MARKS_LASTMOD = '2026-11-24';
@@ -919,6 +921,23 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The photograph behind the headline (src/components/art/HeroArt.astro, the picture of each page's share card) on
   // five pages, on the day of the daily edition it was built with, last so it wins.
   ...['/eclipses/', '/retrogrades/', '/solar-return/', '/lunar-return/', '/numerology/'].map((loc) => [loc, '2026-11-29'] as const),
+  // The second set, on the same day's edition (the birthday hub's date is BIRTHDAY_HUB_UPDATED, the people hub's
+  // PEOPLE_HUB_MODIFIED_AT).
+  ...[
+    '/saturn-return/', '/moon-phase/', '/big-three/', '/moon-sign/', '/mercury-retrograde/',
+    '/full-moon-calendar/', '/transits/', '/baby-zodiac/',
+  ].map((loc) => [loc, '2026-11-29'] as const),
+  // /occasions/ shows its photograph a day later than main's FAQ change of 2026-11-29 (#1285), so it takes the
+  // 2026-11-30 edition.
+  ['/occasions/', '2026-11-30'] as const,
+  // The chart wheel pictures behind the headline on three pages (2026-11-30).
+  ...['/compatibility/', '/group-charts/', '/chart-of-the-day/'].map((loc) => [loc, '2026-11-30'] as const),
+  // The retrogrades hub's plate of Mars's 2027 loop (src/components/sky/RetrogradeLoopPlate.astro), on the day of
+  // the daily edition it was built with, last so it wins.
+  ['/retrogrades/', '2026-11-30'] as const,
+  // The eclipses page's map of where each eclipse can be seen (src/components/sky/EclipseVisibilityMap.astro),
+  // on the day of the daily edition it was built with, last so it wins.
+  ['/eclipses/', '2026-11-30'] as const,
 ]);
 
 function getLastmod(loc: string): string {
@@ -1231,6 +1250,15 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   ]);
   for (const url of [...urls, ...localizedUrls]) {
     if (PAGE_ART_SWAP_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-29');
+  }
+  // Two of the site's chart wheels took the place of two more brass paintings (2026-11-30): the birth chart page's
+  // closing panel in every locale that shows it, and the Learn hub's cover.
+  const WHEEL_ART_SWAP_PAGES = new Set([
+    ...['', '/es', '/fr', '/it', '/pt', '/ru'].map((prefix) => `${prefix}/birth-chart/`),
+    '/learn/',
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (WHEEL_ART_SWAP_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-30');
   }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.
