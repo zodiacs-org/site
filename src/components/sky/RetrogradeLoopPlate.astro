@@ -5,7 +5,7 @@
  * the zodiac in its order, up is north of the ecliptic (stretched
  * LAT_STRETCH times so the loop reads). Mars moves forward, slows to its
  * retrograde station, runs back a little higher, stations direct and moves
- * on below its first track, which closes the loop. Weekly dots bunch where it
+ * on, crossing down through its first track, which closes the loop. Weekly dots bunch where it
  * slows. The samples are build-time positions from
  * src/data/retrograde-loop.json (scripts/build-retrograde-loop.mjs); the
  * stations are sky.json's instants, and their dates and degrees are the hub
@@ -28,8 +28,9 @@
  * heading with the sentences after it, since a paragraph there would become
  * the page's largest paint in place of the "right now" answer.
  *
- * Wide screens and phones get two drawings of the same data. Inline SVG, no
- * images. Every visible word comes in through `words`, so a localized page
+ * Wide screens and phones get two drawings of the same data, the phone one up
+ * to 640px, where the wide one would scale its labels under 10px. Inline SVG,
+ * no images. Every visible word comes in through `words`, so a localized page
  * can pass its own.
  */
 import { LINE_MS, NARROW, WIDE, loopPlot, type LoopLabel, type LoopWords, type RetrogradeLoop } from '../../lib/retrograde-loop';
@@ -96,10 +97,12 @@ const styles = `
 @media (max-width: 760px) {
   .rl-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
 }
-@media (max-width: 600px) {
-  .rl-plate { margin-inline: -4px; padding: 22px 16px 24px; border-radius: 20px; }
+@media (max-width: 640px) {
   .rl-svg--wide { display: none; }
   .rl-svg--narrow { display: block; }
+}
+@media (max-width: 600px) {
+  .rl-plate { margin-inline: -4px; padding: 22px 16px 24px; border-radius: 20px; }
   .rl-facts { gap: 0 16px; }
   .rl-facts dd { font-size: 1.1rem; }
 }
@@ -129,7 +132,7 @@ const labelText = (label: LoopLabel, font: number, extra: string, t: number) => 
       {[wide, narrow].map((plot) => {
         const L = plot.layout;
         const isWide = L === WIDE;
-        const small = isWide ? 11.5 : 10;
+        const small = L.axisFont;
         const labels = [
           ...plot.stations.map((s) => labelText(s.label, L.font, '', s.delay + 60)),
           ...plot.ends.map((e) => labelText(e.label, L.font, 'rl-label--end', e.delay)),
@@ -142,7 +145,7 @@ const labelText = (label: LoopLabel, font: number, extra: string, t: number) => 
             focusable="false"
           >
             <path class="rl-grid" d={plot.latLines.map((l) => `M${L.x0} ${l.y}H${L.x1}`).join('') + plot.ticks.map((t) => `M${t.x} ${plot.plotTop}V${plot.plotBottom}`).join('')} />
-            {plot.latLines.map((l) => <text class="rl-lat" x={L.x0 - 6} y={l.y + small * 0.34} font-size={small - 1} text-anchor="end">{l.label}</text>)}
+            {plot.latLines.map((l) => <text class="rl-lat" x={L.x0 - 6} y={l.y + small * 0.34} font-size={small} text-anchor="end">{l.label}</text>)}
             <path class="rl-cusp" d={plot.cusps.map((x) => `M${x} ${plot.plotTop}V${plot.axisY}`).join('')} />
             <path class="rl-axis" d={`M${L.x0} ${plot.axisY}H${L.x1}`} />
             <path class="rl-tick" d={plot.ticks.map((t) => `M${t.x} ${plot.axisY}v5`).join('')} />
