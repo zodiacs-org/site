@@ -2,15 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CALLS, NOT_APPLICABLE, RATE_LIMITED, classify, runScenario, strictFindings } from './hosted-mcp-review.mjs';
-import { ALL_AI_TOOL_NAMES } from '../src/ai-tools/contracts';
+import { BASE_TOOLS, CALLS, NOT_APPLICABLE, RATE_LIMITED, classify, runScenario, strictFindings } from './hosted-mcp-review.mjs';
+import { ALL_AI_TOOL_NAMES, EVERY_AI_TOOL_NAME, GOOD_DAYS_TOOL_NAMES, NUMEROLOGY_TOOL_NAMES, SOLAR_RETURN_TOOL_NAMES, YEAR_SCORE_TOOL_NAMES } from '../src/ai-tools/contracts';
+import { PERSONAL_TOOL_NAMES } from '../src/ai-tools/personal/registry';
 
 const failure = (id, errorMessage) => ({ id, status: 'FAILURE', errorMessage });
 const success = (id) => ({ id, status: 'SUCCESS', errorMessage: null });
 
 describe('the hosted MCP review', () => {
   it('calls every tool production offers, once', () => {
-    expect(Object.keys(CALLS).sort()).toEqual([...ALL_AI_TOOL_NAMES].sort());
+    // The 27 tools zodiacs.org/mcp listed on 30 November 2026: the first thirteen, the coverage tools and
+    // find_birthplace, the year score, solar return, numerology and good days, and the personal tools.
+    const offered = [...EVERY_AI_TOOL_NAME, ...YEAR_SCORE_TOOL_NAMES, ...SOLAR_RETURN_TOOL_NAMES, ...NUMEROLOGY_TOOL_NAMES, ...GOOD_DAYS_TOOL_NAMES, ...PERSONAL_TOOL_NAMES];
+    expect(offered).toHaveLength(27);
+    expect(Object.keys(CALLS).sort()).toEqual([...offered].sort());
+  });
+
+  it('holds the tools a build always offers to the first thirteen', () => {
+    expect([...BASE_TOOLS].sort()).toEqual([...ALL_AI_TOOL_NAMES].sort());
   });
 
   it('counts a scenario as not applicable only when it fails as its reason predicts', () => {
