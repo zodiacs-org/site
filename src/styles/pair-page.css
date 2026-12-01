@@ -397,6 +397,14 @@
 @media (max-width: 760px) {
   .ph-readsec--localized .ph-basis dl > div { grid-template-columns: 1fr; gap: 2px; }
 }
+/* Wider than that the translated table keeps its three columns at every
+   width, so the note stays in the third column: the English page's two-column
+   rule below 1100px would otherwise move it under the value and leave the
+   third column empty. */
+@media (min-width: 761px) {
+  .ph-readsec--localized .ph-basis__m { grid-column: auto; }
+  .ph-readsec--localized .ph-basis__m--wide { grid-column: 2 / -1; }
+}
 
 /* ── Questions ── */
 .ph-questions { padding-top: 0; }
