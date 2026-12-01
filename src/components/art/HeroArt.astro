@@ -155,6 +155,13 @@ const BAND_SIZES = '(max-width: 431px) 380px, (max-width: 681px) 88vw, 600px';
     :global(main > :first-child:has(> picture.hero-art)) {
       padding-top: calc(clamp(190px, 44vw, 300px) + 18px - var(--nav-space, 64px));
     }
+    /* The same room on translated pages, which Base.astro gives the compact
+       navigation and a 36px first section from 920px to 1039.5px with
+       `:root:not(:lang(en)) main > :is(.section, .section--tight):first-child`
+       (0,4,1). This twin is (0,4,2), so the band keeps its room there too. */
+    :global(:root:not(:lang(en)) main > :first-child:has(> picture.hero-art)) {
+      padding-top: calc(clamp(190px, 44vw, 300px) + 18px - var(--nav-space, 64px));
+    }
   }
   /* Without :has() the band gets no room and would sit over the headline:
      no picture is better than a covered headline. */

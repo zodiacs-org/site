@@ -152,4 +152,15 @@ describe('hero art', () => {
       }
     }
   });
+
+  it('keeps the band room on translated pages wherever Base gives them their own first section', () => {
+    const base = readFileSync(join(root, 'src/layouts/Base.astro'), 'utf8');
+    const heroArt = readFileSync(join(root, 'src/components/art/HeroArt.astro'), 'utf8');
+    // Base.astro sets a translated page's first section with a :root:not(:lang(en)) prefix, which outweighs
+    // HeroArt's own band rule; HeroArt then needs a twin with the same prefix, or the band covers the headline.
+    if (/:root:not\(:lang\(en\)\) main > :is\(\.section, \.section--tight\):first-child\s*\{[^}]*padding-top/.test(base)) {
+      expect(heroArt).toContain(':global(:root:not(:lang(en)) main > :first-child:has(> picture.hero-art))');
+    }
+    expect(heroArt).toContain(':global(main > :first-child:has(> picture.hero-art))');
+  });
 });
