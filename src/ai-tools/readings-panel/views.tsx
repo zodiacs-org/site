@@ -31,7 +31,7 @@ export function NatalChart({ data }: { data: NatalChartData }) {
   const planets = data.planets.filter((row) => row.body !== 'Sun' && row.body !== 'Moon');
   const text = [title, data.moon.sign ? `${signName(data.moon.sign)} Moon` : '', rising ? `${signName(rising)} rising` : '', ...data.unknown, ...data.aspects.map((aspect) => plain(aspect.line)), data.note, 'zodiacs.org/birth-chart'].filter(Boolean).join('\n');
   return <Card hue={hueOf(sun)} hue2={hueOf(moon)} front={sun}>
-    <Keepsake kicker="Birth chart" title={title} art={[{ src: artOf(sun ?? 'milestones-hero') }, { src: artOf(moon), flip: true }]}
+    <Keepsake kicker="Birth chart" title={title} art={[{ src: artOf(sun ?? 'chart') }, { src: artOf(moon), flip: true }]}
       signs={[icon(sun), icon(moon), icon(rising)]}
       meta={<>{data.timeKnown ? 'Birth time given' : 'No birth time'}{data.placed ? ', place given' : ''}</>}/>
     <Hero verdict={rising ? `${signName(rising)} rising` : 'Rising sign unknown'} summary={data.sun.meaning ? plain(data.sun.meaning) : data.unknown[0]}/>
@@ -99,7 +99,7 @@ export function PersonalTransits({ data }: { data: PersonalTransitsData }) {
     ? data.highlights.map((item) => ({ key: `${item.kind}-${item.date}-${item.planet}`, date: item.endDate ? `${item.date} to ${item.endDate}` : item.date, heading: item.date, line: item.line }))
     : data.contacts.map((item) => ({ key: `${item.exactUtc}-${item.planet}-${item.point}`, date: item.date, heading: item.title, line: item.line }));
   return <Card hue={hueOf(data.sun)} front={data.sun}>
-    <Keepsake kicker={data.mode === 'year-ahead' ? 'Year ahead' : 'Transits'} title={data.sun ? `${signName(data.sun)} Sun` : 'Your transits'} art={[{ src: artOf(data.sun ?? 'milestones-hero') }]} signs={[icon(data.sun)]}
+    <Keepsake kicker={data.mode === 'year-ahead' ? 'Year ahead' : 'Transits'} title={data.sun ? `${signName(data.sun)} Sun` : 'Your transits'} art={[{ src: artOf(data.sun ?? 'chart') }]} signs={[icon(data.sun)]}
       meta={<>{data.from} to {data.to}, {data.zone}</>}/>
     <Hero verdict={rows[0] ? rows[0].heading : 'Nothing in this window'} summary={rows[0] ? plain(rows[0].line) : 'No exact contacts fall in these dates.'}/>
     <Fold hint={holds([rows.length > 0 && 'the dates', 'what was left out'])}>
@@ -115,7 +115,7 @@ export function PersonalTransits({ data }: { data: PersonalTransitsData }) {
 export function Explainer({ data }: { data: ExplainData }) {
   const sign = data.topic && hueOf(data.topic) ? data.topic : null;
   if (!data.found) return <Card hue={null}>
-    <Head kicker="Astrology explained" title="Not a topic Zodiacs explains" art={[{ src: artOf('milestones-hero') }]}/>
+    <Head kicker="Astrology explained" title="Not a topic Zodiacs explains" art={[{ src: artOf('chart') }]}/>
     <p class="insight">{data.message}</p>
     <Fold hint="The topics Zodiacs does explain">
       <ul class="reading-list">{data.topics.map((topic) => <li key={topic}>{topic}</li>)}</ul>
@@ -126,7 +126,7 @@ export function Explainer({ data }: { data: ExplainData }) {
   // A Sun-sign pair (leo-scorpio) faces its two signs, as the pair page does.
   const pair = data.topic?.match(/^([a-z]+)-([a-z]+)$/u);
   const signs = pair && hueOf(pair[1]) && hueOf(pair[2]) ? [pair[1], pair[2]] : sign ? [sign] : [];
-  const art = signs.length === 2 ? [{ src: artOf(signs[0]) }, { src: artOf(signs[1]), flip: true }] : [{ src: artOf(sign ?? 'milestones-hero') }];
+  const art = signs.length === 2 ? [{ src: artOf(signs[0]) }, { src: artOf(signs[1]), flip: true }] : [{ src: artOf(sign ?? 'chart') }];
   return <Card hue={hueOf(signs[0])} hue2={hueOf(signs[1])} front={sign}>
     <Keepsake kicker="Astrology explained" title={data.title ?? 'Explained'} art={art} signs={signs.map(icon)}/>
     <Hero verdict={data.title ?? ''} summary={plain(data.paragraphs[0] ?? '')}/>

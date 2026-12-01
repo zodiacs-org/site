@@ -1,0 +1,77 @@
+/**
+ * Card links open the translated site page when the host app says the person
+ * uses Spanish, Portuguese, French or Italian and the site publishes that
+ * page in that language (local-pages.json, written from the site's own record
+ * by scripts/build-ai-local-pages.ts). The card's words stay English.
+ *
+ * Only a plain page link moves. A link that carries a card or a share in its
+ * fragment stays exactly as the tool returned it, since such a link works
+ * only unchanged, and so does a link to any page with no published
+ * translation. The query (ref=assistant) is kept as it is.
+ */
+import pages from './local-pages.json';
+
+const SITE = 'https://zodiacs.org';
+const LOCALES = pages.locales as readonly string[];
+const EXACT = pages.exact as Record<string, number>;
+const FAMILIES = (pages.families as [string, number][]).map(([pattern, value]) => [new RegExp(pattern, 'u'), value] as const);
+
+/** The language a host's locale names, when it is one the cards link in: "es-MX" gives "es". */
+export function localLocale(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const base = value.trim().toLowerCase().split(/[-_]/u)[0];
+  return LOCALES.includes(base) ? base : null;
+}
+
+/** The same link on the translated page, or the link unchanged. */
+export function localHref(href: string, locale: string | null): string {
+  const index = locale ? LOCALES.indexOf(locale) : -1;
+  if (index < 0 || !href.startsWith(`${SITE}/`) || href.includes('#')) return href;
+  const rest = href.slice(SITE.length);
+  const path = rest.split('?')[0];
+  const value = EXACT[path] ?? FAMILIES.find(([pattern]) => pattern.test(path))?.[1] ?? 0;
+  return value & (1 << index) ? `${SITE}/${locale}${rest}` : href;
+}
+
+/** Keeps every Zodiacs link in the panel on the translated page, through re-renders. Returns the way to stop, which puts the links back. */
+export function localiseLinks(locale: string | null): () => void {
+  if (!locale || typeof document === 'undefined' || typeof MutationObserver === 'undefined') return () => {};
+  const apply = () => {
+    for (const link of document.querySelectorAll(`a[href^="${SITE}/"]`)) {
+      const href = link.getAttribute('href')!;
+      const local = localHref(href, locale);
+      if (local === href) continue;
+      link.setAttribute('data-en-href', href);
+      link.setAttribute('href', local);
+    }
+  };
+  apply();
+  const observer = new MutationObserver(apply);
+  observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['href'] });
+  return () => {
+    observer.disconnect();
+    for (const link of document.querySelectorAll('a[data-en-href]')) {
+      link.setAttribute('href', link.getAttribute('data-en-href')!);
+      link.removeAttribute('data-en-href');
+    }
+  };
+}
+
+/** A panel's link language. It follows the locale the host gives (ChatGPT's window.openai.locale, an MCP Apps host context), and only that: with none given, the links stay English. */
+export class LocalLinks {
+  private locale: string | null = null;
+  private stop: () => void = () => {};
+  set(value: unknown) {
+    if (typeof value !== 'string') return;
+    const next = localLocale(value);
+    if (next === this.locale) return;
+    this.locale = next;
+    this.stop();
+    this.stop = localiseLinks(next);
+  }
+  dispose() {
+    this.stop();
+    this.stop = () => {};
+    this.locale = null;
+  }
+}

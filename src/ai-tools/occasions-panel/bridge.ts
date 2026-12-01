@@ -5,6 +5,7 @@
  */
 import { reportSizeChanges } from '../fit-height';
 import { openLinksThroughHost } from '../open-links';
+import { LocalLinks } from '../local-links';
 
 export interface PanelToolResult {
   structuredContent?: unknown;
@@ -13,6 +14,7 @@ export interface PanelToolResult {
 interface OpenAiGlobals {
   toolOutput?: unknown;
   theme?: string;
+  locale?: string;
 }
 
 const openai = () => (window as unknown as { openai?: OpenAiGlobals }).openai;
@@ -23,12 +25,13 @@ export class OccasionsBridge {
   private targetOrigin = '*';
   private stopSizing: () => void = () => {};
   private stopLinks: () => void = () => {};
+  private localLinks = new LocalLinks();
   private listener = (event: MessageEvent) => {
     if (event.source !== window.parent || event.data?.jsonrpc !== '2.0') return;
     if (this.targetOrigin !== '*' && event.origin !== this.targetOrigin) return;
     const message = event.data;
     if (message.method === 'ui/notifications/tool-result') { this.onResult(message.params ?? {}); return; }
-    if (message.method === 'ui/notifications/host-context-changed') { this.onTheme(message.params?.theme); return; }
+    if (message.method === 'ui/notifications/host-context-changed') { this.onTheme(message.params?.theme); this.localLinks.set(message.params?.locale); return; }
     const request = this.pending.get(message.id);
     if (!request) return;
     if (message.id === 'zodiacs-occasions-1' && message.result && event.origin !== 'null') this.targetOrigin = event.origin;
@@ -46,6 +49,7 @@ export class OccasionsBridge {
     if (!changed) return;
     if (changed.toolOutput !== undefined) this.onResult({ structuredContent: host.toolOutput });
     if (changed.theme) this.onTheme(changed.theme);
+    this.localLinks.set(changed.locale);
   };
 
   constructor(private onResult: (result: PanelToolResult) => void, private onTheme: (theme: unknown) => void) {}
@@ -61,6 +65,7 @@ export class OccasionsBridge {
       appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] },
     }).then((result) => {
       this.onTheme(result?.hostContext?.theme);
+      this.localLinks.set(result?.hostContext?.locale);
       window.parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/initialized' }, this.targetOrigin);
       // ChatGPT (window.openai) sizes the panel and opens its links itself.
       if (!openai()) {
@@ -84,6 +89,7 @@ export class OccasionsBridge {
     window.removeEventListener('openai:set_globals', this.globals);
     this.stopSizing();
     this.stopLinks();
+    this.localLinks.dispose();
     for (const request of this.pending.values()) { clearTimeout(request.timer); request.reject(new Error('The panel closed.')); }
     this.pending.clear();
   }

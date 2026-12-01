@@ -1,0 +1,69 @@
+{
+  "locales": [
+    "es",
+    "pt",
+    "fr",
+    "it"
+  ],
+  "exact": {
+    "/": 15,
+    "/404.html": 15,
+    "/astrologer-kit/": 15,
+    "/baby-zodiac/": 15,
+    "/big-three/": 15,
+    "/birth-chart/": 15,
+    "/chart-of-the-day/": 15,
+    "/chart-twins/": 15,
+    "/compatibility/": 15,
+    "/compatibility/invite/": 15,
+    "/disclosure/": 15,
+    "/eclipses/": 15,
+    "/full-moon-calendar/": 15,
+    "/group-charts/": 15,
+    "/horoscopes/": 3,
+    "/learn/chinese-zodiac/": 15,
+    "/mercury-retrograde/": 15,
+    "/methodology/": 15,
+    "/moon-journal/": 15,
+    "/moon-phase/": 15,
+    "/moon-sign/": 15,
+    "/privacy/": 15,
+    "/profile/": 15,
+    "/retrogrades/": 15,
+    "/rising-sign/": 15,
+    "/saturn-return/": 15,
+    "/seasons/": 15,
+    "/sky-calendar/": 15,
+    "/today/": 3,
+    "/tools/": 15,
+    "/transits/": 15,
+    "/your-2027-sky/": 15,
+    "/your-sky-wrapped/": 15
+  },
+  "families": [
+    [
+      "^/(?:aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)/$",
+      15
+    ],
+    [
+      "^/horoscopes/(?:aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)/$",
+      3
+    ],
+    [
+      "^/rising-sign/(?:aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)/$",
+      15
+    ],
+    [
+      "^/seasons/(?:aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)/$",
+      15
+    ],
+    [
+      "^/compatibility/(?:aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)-(?:aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)/$",
+      15
+    ],
+    [
+      "^/learn/chinese-zodiac/(?:rat|ox|tiger|rabbit|dragon|snake|horse|goat|monkey|rooster|dog|pig)/$",
+      15
+    ]
+  ]
+}

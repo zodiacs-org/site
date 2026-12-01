@@ -244,6 +244,24 @@ const PICTURES: readonly Picture[] = [
       ],
     },
   },
+  // The assistant cards' two wheel pieces (0.7.0), centred, beside the cards'
+  // photographs in public/assets/card-art/photo/. Chart twins: two published
+  // charts with the same Sun and Moon signs, linked. The fallback for chart
+  // cards: the birth chart card's wheel, whole.
+  {
+    output: 'public/assets/card-art/photo/chart-twins-1200.webp',
+    wheels: [
+      { slug: 'albert-einstein', size: 1250, left: 235, top: 175 },
+      { slug: 'victor-hugo', size: 1250, left: 915, top: 175 },
+    ],
+  },
+  {
+    output: 'public/assets/card-art/photo/chart-1200.webp',
+    glow: { hue: SIGNS.find((sign) => sign.slug === 'libra')!.hue, cx: 1200, cy: 800, r: 900, opacity: 0.14 },
+    wheels: [
+      { slug: BIRTH_CHART, size: 1500, left: 450, top: 50 },
+    ],
+  },
 ];
 
 /** The preset chart with its houses, angles and the fixed sky on the outer ring, as the transit ring draws it. */

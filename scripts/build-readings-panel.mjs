@@ -5,7 +5,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 const root = new URL('../', import.meta.url);
 const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
 const ANIMALS = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'goat', 'monkey', 'rooster', 'dog', 'pig'];
-const ART_PIECES = ['milestones-hero', 'sky-calendar-hero'];
+const ART_PIECES = ['chart'];
 
 /**
  * The panel offered while ZODIACS_SKY_EVENTS_ENABLED=1 is the same app with
@@ -28,10 +28,8 @@ async function panelHtml(plugins) {
       [slug, `https://zodiacs.org/assets/sign-art/${slug}-1200.avif`],
       [`${slug}-light`, `https://zodiacs.org/assets/card-art/${slug}-light-720.webp`],
     ]),
-    ...ART_PIECES.flatMap((key) => [
-      [key, `https://zodiacs.org/assets/card-art/${key}-1200.webp`],
-      [`${key}-light`, `https://zodiacs.org/assets/card-art/${key}-light-1200.webp`],
-    ]),
+    // The cards' own pieces are photographs and chart wheels (0.7.0): dark only, with no daylight twin.
+    ...ART_PIECES.map((key) => [key, `https://zodiacs.org/assets/card-art/photo/${key}-1200.webp`]),
     ...ANIMALS.map((animal) => [`chinese-${animal}`, `https://zodiacs.org/assets/art/chinese-zodiac/${animal}-1280.webp`]),
   ]);
   const result = await build({ absWorkingDir: fileURLToPath(root), entryPoints: ['src/ai-tools/readings-panel/app.tsx'], bundle: true, write: false, outdir: 'out', format: 'iife', platform: 'browser', target: 'es2022', minify: true, legalComments: 'inline', jsx: 'automatic', jsxImportSource: 'preact', define: { READINGS_ICONS: JSON.stringify(icons), CARD_ART: JSON.stringify(art), 'process.env.NODE_ENV': '"production"' }, ...(plugins ? { plugins } : {}) });

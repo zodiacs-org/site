@@ -2,7 +2,7 @@
  * /mcp/de440 names itself apart from /mcp in initialize, and offers the same thirteen published tools.
  *
  * Both run the current runtime (api/_ai/runtime.mjs) on JPL DE440. /mcp's serverInfo stays
- * { name: 'zodiacs', version: '0.6.9' }. /mcp/de440 keeps the name, so a client that keys on it sees one connector,
+ * { name: 'zodiacs', version: '0.7.0' }. /mcp/de440 keeps the name, so a client that keys on it sees one connector,
  * and says which route it is in its title and in the version's build metadata, which semver leaves out when it
  * orders versions. Both reach the same thirteen tools with the same names, titles, input schemas and annotations,
  * and both advertise the DE440 calculation schema and sign change sentence (src/ai-tools/de440-contract.ts).
@@ -73,8 +73,8 @@ async function rpc(path: string, method: string, params: unknown) {
 
 const initialize = (path: string) => rpc(path, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'de440-server-info', version: '1' } });
 
-const PUBLISHED_HEALTH = { service: 'zodiacs-mcp', version: '0.6.9', transport: 'stateless-streamable-http', ready: true };
-const DE440_HEALTH = { service: 'zodiacs-mcp-de440', version: '0.6.9', engine: '3.0.0', transport: 'stateless-streamable-http', ready: true };
+const PUBLISHED_HEALTH = { service: 'zodiacs-mcp', version: '0.7.0', transport: 'stateless-streamable-http', ready: true };
+const DE440_HEALTH = { service: 'zodiacs-mcp-de440', version: '0.7.0', engine: '3.0.0', transport: 'stateless-streamable-http', ready: true };
 
 describe('the MCP addresses in vercel.json', () => {
   it('give each its route value, and only the DE440 ones reach the DE440 connector', () => {
@@ -90,15 +90,15 @@ describe('the MCP addresses in vercel.json', () => {
 
 describe('serverInfo on the two routes', () => {
   it('keeps /mcp as published', async () => {
-    expect(AI_VERSION).toBe('0.6.9');
-    expect((await initialize('/mcp')).serverInfo).toStrictEqual({ name: 'zodiacs', version: '0.6.9' });
+    expect(AI_VERSION).toBe('0.7.0');
+    expect((await initialize('/mcp')).serverInfo).toStrictEqual({ name: 'zodiacs', version: '0.7.0' });
   });
 
   it('names DE440 and engine 3.0.0 on /mcp/de440', async () => {
     expect((await initialize('/mcp/de440')).serverInfo).toStrictEqual({
       name: 'zodiacs',
       title: 'Zodiacs (JPL DE440, engine 3.0.0)',
-      version: '0.6.9+de440.3.0.0',
+      version: '0.7.0+de440.3.0.0',
     });
   });
 });

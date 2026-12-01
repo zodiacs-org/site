@@ -283,13 +283,23 @@ const PANEL_URIS_069: Record<string, string> = {
   'ui://zodiacs/occasions-v8.html': 'ui://zodiacs/occasions-v9.html',
 };
 
+// 0.7.0: the occasion cards take the pictures Dias chose on 1 December 2026 in place of the brass pieces, and their
+// plain page links open the translated page where the site publishes one, so the occasions panel moves from
+// occasions-v9 to occasions-v10. That changes the two places in the _meta of each tool that opens that panel, and
+// nothing else in the thirteen: no name, description, schema or annotation moves. Dias asked for the 0.7.0 build on
+// 1 December 2026; the release itself waits for his yes.
+const PANEL_URIS_070: Record<string, string> = {
+  'ui://zodiacs/occasions-v9.html': 'ui://zodiacs/occasions-v10.html',
+};
+
 export const PUBLISHED_TOOLS = PUBLISHED_TOOLS_068.map(tool => {
   const released = { ...asContinuousUtc(tool).tool };
   if (RANGE_TOOLS.has(String(tool.name))) {
     released.inputSchema = JSON.parse(JSON.stringify(tool.inputSchema).replaceAll('1800\u20132199', '1800 to 2199'));
   }
   const meta = tool._meta as { ui?: { resourceUri: string }; 'openai/outputTemplate'?: string };
-  const uri = meta.ui && PANEL_URIS_069[meta.ui.resourceUri];
+  const uri069 = meta.ui && PANEL_URIS_069[meta.ui.resourceUri];
+  const uri = uri069 && (PANEL_URIS_070[uri069] ?? uri069);
   if (uri) released._meta = { ...meta, ui: { ...meta.ui, resourceUri: uri }, 'openai/outputTemplate': uri };
   return released;
 });

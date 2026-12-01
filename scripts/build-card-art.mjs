@@ -36,6 +36,14 @@
  * The three October 18 portrait pieces also have original 1536x2736 PNGs;
  * `--hires-masters <dir>` crops them to the existing composition and writes
  * 1200x800 WebP masters. See CARD-ART.md for their source job IDs.
+ * Since 0.7.0 the cards' own pieces are photographs and chart wheels, dark
+ * only, with no daylight twin: public/assets/card-art/photo/<key>-1200.webp.
+ * `--photo-masters <dir>` writes the photographs from <dir>: a generated
+ * original named <key>-source.png (3:2), or, for a piece kept from the site,
+ * the site's full-size original <name>.webp (storage branch
+ * claude/art-masters-20261128), cut 3:2 around its subject (PHOTO_CUTS). The
+ * two wheel pieces come from scripts/build-wheel-art.ts. The brass pieces
+ * they replaced stay published for panels already cached.
  * Like the figure assets and cabinet materials, the encodes are libvips
  * output and not byte-stable across platforms, so they are not in the drift
  * job; the panels' own drift check covers what they embed.
@@ -48,6 +56,12 @@ const root = new URL('../', import.meta.url);
 export const CARD_ART_SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
 export const CARD_ART_PIECES = ['wedding-hero', 'sky-calendar-hero', 'milestones-hero', 'twins-hero'];
 export const CARD_ART_HIRES_PIECES = ['sky-calendar-hero', 'milestones-hero', 'twins-hero'];
+/** The cards' photographs (0.7.0), dark only, in public/assets/card-art/photo/. */
+export const CARD_ART_PHOTOS = ['astrocartography', 'retrograde', 'good-days', 'vedic-signs', 'numerology', 'milestones', 'sky-calendar', 'wedding'];
+/** The cards' chart wheel pieces, drawn by scripts/build-wheel-art.ts into the same folder. */
+export const CARD_ART_WHEELS = ['chart-twins', 'chart'];
+/** A piece kept from the site: the full-size original it is cut from, and the left edge of the cut as a share of its width. The cut runs to the right edge, 3:2, around the vertical centre. */
+const PHOTO_CUTS = { numerology: ['numerology-dial', 0.3], milestones: ['saturn-rings', 0.34], 'sky-calendar': ['moon-month-grid', 0.37] };
 export const CHINESE_ZODIAC_ART = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'goat', 'monkey', 'rooster', 'dog', 'pig'];
 const HIRES_CROP_Y = { 'sky-calendar-hero': 764, 'milestones-hero': 891, 'twins-hero': 772 };
 /** One AVIF quality for the retained small panel variants, both twins. */
@@ -65,6 +79,7 @@ export const SHARE_ART = [
     const width = CARD_ART_HIRES_PIECES.includes(key) ? 1200 : 720;
     return [key, `public/assets/card-art/${key}-${width}.webp`, width];
   }),
+  ...[...CARD_ART_PHOTOS, ...CARD_ART_WHEELS].map((key) => [`photo-${key}`, `public/assets/card-art/photo/${key}-1200.webp`, 1200]),
 ];
 
 /** CSS saturate(s) as a colour matrix (Filter Effects, feColorMatrix type="saturate"). */
@@ -126,6 +141,26 @@ export async function buildCardArtMasters(dir) {
   console.log(`Wrote ${names.length} card art masters`);
 }
 
+/** The photographs' 1200px masters, from generated originals and from the site's full-size originals. */
+export async function buildCardArtPhotoMasters(dir) {
+  await mkdir(new URL('public/assets/card-art/photo/', root), { recursive: true });
+  for (const key of CARD_ART_PHOTOS) {
+    let image;
+    if (PHOTO_CUTS[key]) {
+      const [name, from] = PHOTO_CUTS[key];
+      const input = join(dir, `${name}.webp`);
+      const { width, height } = await sharp(input).metadata();
+      const left = Math.round(width * from), cutWidth = width - left, cutHeight = Math.round(cutWidth * 2 / 3);
+      image = sharp(input).extract({ left, top: Math.round((height - cutHeight) / 2), width: cutWidth, height: cutHeight });
+    } else {
+      image = sharp(join(dir, `${key}-source.png`));
+    }
+    const bytes = await image.resize({ width: 1200, height: 800, fit: 'cover' }).webp({ quality: 86, effort: 6 }).toBuffer();
+    await writeFile(new URL(`public/assets/card-art/photo/${key}-1200.webp`, root), bytes);
+    console.log(`photo/${key}-1200.webp, ${Math.round(bytes.length / 1024)} KB`);
+  }
+}
+
 /** Preserve the chosen 3:2 crop when rebuilding from the original portrait PNGs. */
 export async function buildCardArtHiresMasters(dir) {
   for (const key of CARD_ART_HIRES_PIECES) {
@@ -145,7 +180,9 @@ export async function buildCardArtHiresMasters(dir) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const at = process.argv.indexOf('--masters');
   const hiresAt = process.argv.indexOf('--hires-masters');
-  if (hiresAt > 0) await buildCardArtHiresMasters(process.argv[hiresAt + 1]);
+  const photoAt = process.argv.indexOf('--photo-masters');
+  if (photoAt > 0) await buildCardArtPhotoMasters(process.argv[photoAt + 1]);
+  else if (hiresAt > 0) await buildCardArtHiresMasters(process.argv[hiresAt + 1]);
   else if (at > 0) await buildCardArtMasters(process.argv[at + 1]);
   else if (process.argv.includes('--chinese-zodiac')) await buildChineseZodiacShareArt();
   else await buildCardArt();

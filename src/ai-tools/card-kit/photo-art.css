@@ -1,0 +1,24 @@
+/*
+ * The cards' own pieces since 0.7.0: photographs and chart wheels, dark only,
+ * served from /assets/card-art/photo/. The sign paintings keep their daylight
+ * twins and the shared fade in card.css.
+ *
+ * On the dark theme a photograph fades into the card on every side, as the
+ * paintings do. A dark picture cannot fade into a light card, so on the light
+ * theme it sits whole in a rounded frame, like a photograph laid on the card,
+ * and on a phone it keeps the card's side margins instead of running to the
+ * edges. Only the three panels that show these pieces load this sheet; the
+ * horoscope panel does not.
+ */
+.art-frame:has(> img[src*="/card-art/photo/"]) { -webkit-mask-image: none; mask-image: none; border-radius: 16px; }
+.keepsake > .art:has(img[src*="/card-art/photo/"]) { width: 100%; margin-inline: 0; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .art-frame:has(> img[src*="/card-art/photo/"]) { -webkit-mask-image: var(--art-mask); mask-image: var(--art-mask); border-radius: 0; }
+}
+:root[data-theme="dark"] .art-frame:has(> img[src*="/card-art/photo/"]) { -webkit-mask-image: var(--art-mask); mask-image: var(--art-mask); border-radius: 0; }
+@media (max-width: 530px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .keepsake > .art:has(img[src*="/card-art/photo/"]) { width: calc(100% + 36px); margin-inline: -18px; }
+}
+@media (max-width: 530px) {
+  :root[data-theme="dark"] .keepsake > .art:has(img[src*="/card-art/photo/"]) { width: calc(100% + 36px); margin-inline: -18px; }
+}

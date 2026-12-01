@@ -45,8 +45,7 @@ beforeAll(() => {
   (globalThis as unknown as Record<string, unknown>).FEATURES_ICONS = Object.fromEntries(SIGNS.map((slug) => [slug, `data:image/webp;base64,${slug}`]));
   (globalThis as unknown as Record<string, unknown>).CARD_ART = Object.fromEntries([
     ...SIGNS.map((slug) => [slug, `https://zodiacs.org/assets/sign-art/${slug}-1200.avif`]),
-    ['milestones-hero', 'https://zodiacs.org/assets/card-art/milestones-hero-720.webp'],
-    ['sky-calendar-hero', 'https://zodiacs.org/assets/card-art/sky-calendar-hero-720.webp'],
+    ...['astrocartography', 'retrograde', 'good-days', 'vedic-signs', 'numerology', 'chart'].map((key) => [key, `https://zodiacs.org/assets/card-art/photo/${key}-1200.webp`]),
   ]);
 });
 
@@ -209,10 +208,14 @@ describe('features-panel cards for the seven feature funnels (eight tools)', () 
     expect(content.text).not.toContain('availableDisplayModes:["inline","fullscreen"]');
     expect(content.text).toContain('copy-fallback');
     expect(content.text).toContain('overflow-wrap:anywhere');
-    expect(content.text).toContain('milestones-hero-720.webp');
-    expect(content.text).toContain('sky-calendar-hero-720.webp');
-    expect(content.text).not.toContain('milestones-hero-1200.webp');
-    expect(content.text).not.toContain('sky-calendar-hero-light-1200.webp');
+    // The cards' own pieces are photographs and a chart wheel since 0.7.0: one dark picture each, with no daylight
+    // twin, framed on the light theme by the photograph sheet (card-kit/photo-art.css). The brass pieces are gone.
+    for (const key of ['astrocartography', 'retrograde', 'good-days', 'vedic-signs', 'numerology', 'chart']) {
+      expect(content.text).toContain(`https://zodiacs.org/assets/card-art/photo/${key}-1200.webp`);
+      expect(content.text).not.toContain(`photo/${key}-light`);
+    }
+    expect(content.text).not.toContain('-hero-');
+    expect(content.text).toContain('[src*="/card-art/photo/"]');
 
     // Clipboard write helper succeeds when allowed and falls back cleanly when denied or unavailable.
     expect(await tryClipboardWrite('hello', { writeText: async () => {} })).toBe(true);
@@ -465,7 +468,8 @@ describe('features-panel cards for the seven feature funnels (eight tools)', () 
     expect(gdOff.ok).toBe(true);
     if (!gdOff.ok) throw new Error('gdOff failed');
     const gdOffHtml = render(h(GoodDaysCard, { data: gdOff.data as never, links: gdOff.links as ToolLink[] }));
-    expect(gdOffHtml).not.toContain('/good-days');
+    // No link to the page while it is off. The card's own picture is named good-days too, so the check names the page.
+    expect(gdOffHtml).not.toContain('https://zodiacs.org/good-days');
     expect(gdOffHtml).toContain('https://zodiacs.org/void-of-course-moon/?ref=chatgpt');
     expect(gdOffHtml).toContain('https://zodiacs.org/retrogrades/?ref=chatgpt');
     expect(gdOffHtml.match(/href="[^"]*void-of-course-moon/gu)?.length).toBe(1);
