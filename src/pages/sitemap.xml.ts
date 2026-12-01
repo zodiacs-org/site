@@ -1359,6 +1359,15 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (PAIR_ANGLE_PLATE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-26');
   }
+  // The element marks drawn in code (src/components/ElementMark.astro) in place of the element medallions under the
+  // element pair: every pair page, in English and translated (the Russian pairs are not listed), on the day of the
+  // daily edition it was built with (2026-11-30).
+  const PAIR_ELEMENT_MARK_PAGES = new Set(['', '/es', '/pt', '/fr', '/it'].flatMap((prefix) => (
+    pairs.map((pair) => `${prefix}/compatibility/${pair.id}/`)
+  )));
+  for (const url of [...urls, ...localizedUrls]) {
+    if (PAIR_ELEMENT_MARK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-30');
+  }
   // The two plates' wording fixes (2026-11-27): the Sun's year plate in French, Italian and Portuguese (the Russian
   // guides are not listed), and on the pair plate the Italian same-sign heading and signs-one-apart lede and the
   // Portuguese one-twelfth of the wheel (signs one apart).

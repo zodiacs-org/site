@@ -217,7 +217,7 @@ export function ProfileInvitesView({
       aria-busy={loading}
     >
       <div class="core pf-invites__core">
-        {empty && <PanelArt name="profile-invitation" class="pf-art--invite" />}
+        {empty && <PanelArt name="profile-invitation-wheels" class="pf-art--invite" />}
         <header class="pf-invites__head">
           <h2 id="pf-invites-title">{PF_INVITE_COPY.title}</h2>
           <p>{PF_INVITE_COPY.body}</p>
