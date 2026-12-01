@@ -64,7 +64,9 @@ jobs:
       - name: Review
         env:
           REVIEW_URL: ${{ github.event_name == 'pull_request' && 'http://127.0.0.1:4521/mcp' || inputs.url }}
-        run: node scripts/hosted-mcp-review.mjs --url "$REVIEW_URL" --out hosted-mcp-review
+          # A deployed server has every tool switched on, so a run by hand also fails on a tool it does not list.
+          EXPECT_ALL: ${{ github.event_name == 'workflow_dispatch' && '--expect-all' || '' }}
+        run: node scripts/hosted-mcp-review.mjs --url "$REVIEW_URL" --out hosted-mcp-review $EXPECT_ALL
 
       - name: Keep the review
         if: always()
