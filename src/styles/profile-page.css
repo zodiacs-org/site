@@ -781,7 +781,7 @@
   text-underline-offset: 5px;
 }
 
-/* Today carries the orrery at its top right, behind the title row. */
+/* Today carries the sunrise at its top right, behind the title row. */
 .pf-page .pfd__today > .core { position: relative; overflow: hidden; }
 .pf-page .pf-art--today {
   position: absolute;
@@ -792,7 +792,7 @@
   -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 34%, transparent 100%);
   mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 34%, transparent 100%);
 }
-.pf-page .pf-art--today { --focus: 50% 45%; }
+.pf-page .pf-art--today { --focus: 50% 40%; }
 .pf-page .pfd__today > .core > :not(.pf-art) { position: relative; }
 .pf-page .pfd__today .pfd__head { display: grid; justify-items: start; gap: 8px; max-width: 52%; }
 .pf-page .pfd__today .pfd__lines p { max-width: 56ch; }
@@ -917,7 +917,7 @@
 .pf-page .pf-invites__actions .btn { min-height: 40px; border-radius: var(--r-full); }
 .pf-page .pf-invites__text-action { color: var(--ink-1); text-decoration-color: var(--hair-3); }
 .pf-page .pf-invites__account { margin-top: 2px; line-height: 1.6; }
-/* No invitations yet: two orreries on one gold thread. */
+/* No invitations yet: two chart wheels, overlapping. */
 .pf-page .pf-invites--empty > .core { position: relative; overflow: hidden; min-height: 250px; align-content: center; }
 .pf-page .pf-invites--empty > .core > :not(.pf-art) { position: relative; max-width: min(48ch, 54%); }
 .pf-page .pf-invites__empty { gap: 6px; }
@@ -931,7 +931,7 @@
   -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 42%, transparent 100%);
   mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 42%, transparent 100%);
 }
-.pf-page .pf-art--invite { --focus: 56% 50%; }
+.pf-page .pf-art--invite { --focus: 50% 50%; }
 
 /* The two empty panels stack their art above the words on a phone. */
 @media (max-width: 759px) {
