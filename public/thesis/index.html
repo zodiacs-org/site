@@ -4005,7 +4005,26 @@
   var linked = location.hash === '#zodiac-timeline';
   // The page scrolls smoothly, and a smooth jump made while the sections above
   // are still being laid out can miss; land on the plate directly instead.
-  if (linked && carry) document.getElementById('zodiac-timeline').scrollIntoView({ block: 'start', behavior: 'instant' });
+  // Sections above it are filled in and laid out after this runs, which can
+  // carry the plate off screen, so land again whenever the page's height
+  // changes, until the reader scrolls or touches the page or four seconds pass.
+  if (linked && carry) {
+    var plateAnchor = document.getElementById('zodiac-timeline');
+    var landOnPlate = function () { plateAnchor.scrollIntoView({ block: 'start', behavior: 'instant' }); };
+    var readerMoved = false;
+    var stopLanding = function () { readerMoved = true; };
+    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (type) {
+      window.addEventListener(type, stopLanding, { once: true, passive: true });
+    });
+    var landAgain = function () { if (!readerMoved) landOnPlate(); };
+    landOnPlate();
+    window.addEventListener('load', landAgain, { once: true });
+    if ('ResizeObserver' in window) {
+      var heightWatch = new ResizeObserver(landAgain);
+      heightWatch.observe(document.body);
+      setTimeout(function () { heightWatch.disconnect(); readerMoved = true; }, 4000);
+    }
+  }
   if (animate && carried && !linked && below(carry)) {
     var eras = [].slice.call(carry.querySelectorAll('.era'));
     var starts = eras.map(function (era) { return parseFloat(getComputedStyle(era).getPropertyValue('--t')) || 0; });

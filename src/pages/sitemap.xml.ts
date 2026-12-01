@@ -938,6 +938,10 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The eclipses page's map of where each eclipse can be seen (src/components/sky/EclipseVisibilityMap.astro),
   // on the day of the daily edition it was built with, last so it wins.
   ['/eclipses/', '2026-11-30'] as const,
+  // The eclipse map's key for its dimmer dots and one-line phone chips, and the retrograde loop's larger labels on
+  // phones, on the day of the daily edition they were built with, last so they win.
+  ['/eclipses/', '2026-12-01'] as const,
+  ['/retrogrades/', '2026-12-01'] as const,
 ]);
 
 function getLastmod(loc: string): string {
@@ -1355,6 +1359,15 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (PAIR_ANGLE_PLATE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-26');
   }
+  // The element marks drawn in code (src/components/ElementMark.astro) in place of the element medallions under the
+  // element pair: every pair page, in English and translated (the Russian pairs are not listed), on the day of the
+  // daily edition it was built with (2026-11-30).
+  const PAIR_ELEMENT_MARK_PAGES = new Set(['', '/es', '/pt', '/fr', '/it'].flatMap((prefix) => (
+    pairs.map((pair) => `${prefix}/compatibility/${pair.id}/`)
+  )));
+  for (const url of [...urls, ...localizedUrls]) {
+    if (PAIR_ELEMENT_MARK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-30');
+  }
   // The two plates' wording fixes (2026-11-27): the Sun's year plate in French, Italian and Portuguese (the Russian
   // guides are not listed), and on the pair plate the Italian same-sign heading and signs-one-apart lede and the
   // Portuguese one-twelfth of the wheel (signs one apart).
@@ -1434,6 +1447,19 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   // /disclosure/#address-lookup (owner-approved 21 November 2026).
   for (const url of urls) {
     if (url.loc === '/registry/collection/') url.lastmod = laterDate(url.lastmod, '2026-11-20');
+  }
+  // Spaces restored where a line break in the template met a link or an expression (2026-12-01,
+  // scripts/astro-inline-spacing.mjs): the translated eclipse, full moon and Mercury retrograde pages' status lines,
+  // and the MCP page's release status and pin lines. The placements page's count of combinations takes the same day
+  // from its editorial receipt (src/lib/editorial-metadata.mjs).
+  const INLINE_SPACING_PAGES = new Set([
+    ...['/es', '/fr', '/it', '/pt'].flatMap((prefix) => (
+      ['eclipses', 'full-moon-calendar', 'mercury-retrograde'].map((page) => `${prefix}/${page}/`)
+    )),
+    '/developers/mcp/',
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (INLINE_SPACING_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-01');
   }
   for (const url of [...urls, ...localizedUrls]) {
     const engineUpdated = de440UpdatedDate(url.loc);
