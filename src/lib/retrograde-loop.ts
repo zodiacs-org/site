@@ -102,14 +102,21 @@ export interface LoopLayout {
   /** The latitudes drawn at the bottom and the top of the plot. */
   latMin: number;
   latMax: number;
-  /** Mono label size; sans label size. */
+  /** The station and end labels' size. */
   font: number;
+  /** The axis labels' size (degree ticks and latitude lines); the sign names are a unit larger. */
+  axisFont: number;
   /** Degree ticks along the axis. */
   tickEvery: number;
 }
 
-export const WIDE: LoopLayout = { w: 720, x0: 40, x1: 704, top: 6, latMin: 0.5, latMax: 5.5, font: 12, tickEvery: 5 };
-export const NARROW: LoopLayout = { w: 340, x0: 30, x1: 332, top: 4, latMin: 0.2, latMax: 5.8, font: 10.5, tickEvery: 5 };
+/**
+ * Label sizes are viewbox units, chosen so the smallest label renders at 10px
+ * or more wherever each drawing shows: the wide one from 641px (about three
+ * quarters scale), the narrow one from 360px (about seven eighths scale).
+ */
+export const WIDE: LoopLayout = { w: 720, x0: 44, x1: 704, top: 6, latMin: 0.5, latMax: 5.5, font: 13.2, axisFont: 13.2, tickEvery: 5 };
+export const NARROW: LoopLayout = { w: 340, x0: 38, x1: 332, top: 4, latMin: 0.2, latMax: 5.8, font: 12, axisFont: 12, tickEvery: 5 };
 
 /** Degrees of longitude kept clear either side of the path. */
 const SIDE = 1.2;
@@ -184,7 +191,7 @@ export function loopPlot(view: RetrogradeLoop, layout: LoopLayout, words: LoopWo
   const plotTop = layout.top;
   const plotBottom = layout.top + (layout.latMax - layout.latMin) * pxPerDeg * LAT_STRETCH;
   const axisY = plotBottom + 8;
-  const h = Math.ceil(axisY + layout.font * 3.4);
+  const h = Math.ceil(axisY + Math.max(layout.font, layout.axisFont) * 3.4);
   const n = (v: number) => Number(v.toFixed(1));
   const X = (lon: number) => layout.x0 + (lon - lonMin) * pxPerDeg;
   const Y = (lat: number) => plotBottom - (lat - layout.latMin) * pxPerDeg * LAT_STRETCH;

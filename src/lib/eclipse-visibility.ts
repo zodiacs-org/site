@@ -261,6 +261,8 @@ export interface MapLabels {
   visibleFrom: string;
   /** Legend for the lit dots, by `solar`, or the lunar kind (`total`, `partial`, `penumbral`). */
   region: Record<'solar' | 'total' | 'partial' | 'penumbral', string>;
+  /** Legend for the dimmer dots (faintFlags), shown only for an eclipse that has some. */
+  faint: string;
   pathTotal: string;
   pathAnnular: string;
   greatest: string;

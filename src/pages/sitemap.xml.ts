@@ -938,6 +938,10 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The eclipses page's map of where each eclipse can be seen (src/components/sky/EclipseVisibilityMap.astro),
   // on the day of the daily edition it was built with, last so it wins.
   ['/eclipses/', '2026-11-30'] as const,
+  // The eclipse map's key for its dimmer dots and one-line phone chips, and the retrograde loop's larger labels on
+  // phones, on the day of the daily edition they were built with, last so they win.
+  ['/eclipses/', '2026-12-01'] as const,
+  ['/retrogrades/', '2026-12-01'] as const,
 ]);
 
 function getLastmod(loc: string): string {

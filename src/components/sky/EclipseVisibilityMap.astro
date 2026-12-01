@@ -10,7 +10,8 @@
  * phase of a partial or total lunar eclipse; or, for a penumbral one, the Moon
  * down at maximum, where only the start or the end of the penumbral phase is
  * above the horizon and nothing shows) sit under a veil of the page's own
- * colour, so they read dimmer; such a dot is never fully lit. A
+ * colour, so they read dimmer; such a dot is never fully lit. The key has an
+ * entry for them (labels.faint) for every eclipse that has any. A
  * penumbral eclipse that no eye or camera will see (seenByNoOne, the table's
  * own rule) lights nothing: the plain land dots, no key, and the table's words.
  * The data is src/data/eclipse-visibility.json (scripts/build-eclipse-visibility.mjs),
@@ -23,7 +24,9 @@
  * the radios, which could not change it. Every caption sits in the same grid
  * cell and the hidden ones keep their space (visibility, not display), so the
  * caption area is as tall as the longest caption at every width and the
- * chooser below it never moves when the choice changes.
+ * chooser below it never moves when the choice changes. On a phone the chips
+ * are six to a row with no side padding, so the widest date ("Dec 20") stays
+ * on one line; under 360px the dates step down to 11.5px to keep it so at 320.
  *
  * A story plate in the /thesis/ manner (docs/MOTION.md, Stories), played once
  * by the shared entrance runtime for the eclipse the page opens on. Solar: the
@@ -78,6 +81,8 @@ const items = eclipses.flatMap((item, index) => {
     point: point ? { x: xOf(point.lon), y: yOf(point.lat) } : null,
     pointLabel: point ? (data.type === 'solar' ? labels.greatest : labels.overhead) : null,
     regionLabel: lit ? labels.region[data.type === 'solar' ? 'solar' : (data.kind as 'total' | 'partial' | 'penumbral')] : null,
+    // The dimmer dots get a key entry only where the map draws some (veil is null otherwise, and for an unlit eclipse).
+    faintLabel: veil !== null ? labels.faint : null,
     where: captionWhere(data, labels),
   }];
 });
@@ -138,9 +143,13 @@ ${choose}
   .ev-point { stroke-width: 2.4; }
   .ev-year { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 4px 0 8px; }
   .ev-year__label { padding-top: 0; }
-  .ev-chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
-  .ev-chip { min-width: 0; padding: 5px 2px 6px; text-align: center; font-size: 12.5px; }
+  .ev-chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .ev-chip { min-width: 0; padding: 5px 0 6px; text-align: center; font-size: 12.5px; }
   .ev-chip__type { font-size: 11px; }
+}
+@media (max-width: 359px) {
+  .ev-chips { gap: 3px; }
+  .ev-chip { font-size: 11.5px; letter-spacing: -0.01em; }
 }
 @media screen and (prefers-reduced-motion: no-preference) {
   html[data-entrance='on'] .ev-go ~ .ev-svg .ev-layer.is-default .ev-path { stroke-dasharray: 1; }
@@ -216,6 +225,12 @@ const grid = [
                 <svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true"><path d="M3 4h0m8 0h0m8 0h0" stroke="var(--hue)" stroke-width="3.4" stroke-linecap="round" /></svg>
                 {item.regionLabel}
               </li>
+              {item.faintLabel && (
+                <li>
+                  <svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true"><path d="M3 4h0m8 0h0m8 0h0" stroke="var(--hue)" stroke-width="3.4" stroke-linecap="round" /><path d="M3 4h0m8 0h0m8 0h0" stroke="var(--bg)" stroke-opacity="0.55" stroke-width="3.4" stroke-linecap="round" /></svg>
+                  {item.faintLabel}
+                </li>
+              )}
               {item.pathLabel && (
                 <li>
                   <svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true"><path d="M1 4h20" stroke="var(--ink-0)" stroke-width="1.8" stroke-linecap="round" /></svg>
