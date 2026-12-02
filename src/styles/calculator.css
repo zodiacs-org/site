@@ -721,6 +721,25 @@
   cursor: pointer;
 }
 .calc-share-dialog__privacy input { width: 18px; height: 18px; accent-color: var(--accent); }
+.calc-share-dialog__title {
+  display: grid;
+  gap: 6px;
+  max-width: 60ch;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.calc-share-dialog__title input {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--hair-2);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+.calc-share-dialog__title input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.calc-share-dialog__title small { color: var(--text-2); font-size: var(--text-xs); }
 .calc-share-dialog__links {
   display: grid;
   gap: 10px;

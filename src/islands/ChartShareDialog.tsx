@@ -5,6 +5,8 @@ import { t, type CatalogLocale as Locale } from '../lib/i18n';
 import { encodeSharedPositionsLink, type PositionsShareInput } from '../lib/share-positions';
 import { loadTimedSharedPositions, loadUntimedSharedPositions } from '../lib/share-positions-untimed';
 import {
+  CHART_SHEET_TITLE_MAX,
+  chartSheetTitle,
   prepareBigThreeCard,
   prepareChartCard,
   prepareChartSheet,
@@ -61,6 +63,18 @@ function trackShare(variant: 'positions_link' | 'big_three_card' | 'full_chart_c
   analytics?.track?.('chart_share', { variant });
 }
 
+/** The note under the share buttons: what the image carries, the typed name included once there is one. */
+export function privacyNoteKey(
+  hidden: boolean,
+  timeKnown: boolean,
+  named: boolean,
+): 'chartImagePrivacy' | 'chartImagePrivacyNoTime' | 'chartImagePrivacyDetails'
+  | 'chartImagePrivacyNamed' | 'chartImagePrivacyNoTimeNamed' | 'chartImagePrivacyDetailsNamed' {
+  if (!hidden) return named ? 'chartImagePrivacyDetailsNamed' : 'chartImagePrivacyDetails';
+  if (timeKnown) return named ? 'chartImagePrivacyNamed' : 'chartImagePrivacy';
+  return named ? 'chartImagePrivacyNoTimeNamed' : 'chartImagePrivacyNoTime';
+}
+
 export default function ChartShareDialog({
   chart,
   locale,
@@ -76,11 +90,19 @@ export default function ChartShareDialog({
   const copy = LINK_COPY[locale];
   const dialogRef = useRef<HTMLDialogElement>(null);
   const hideRef = useRef(true);
+  // The sheet's name or title lives only here: it is drawn on the image and goes nowhere else.
+  // It holds the latest keystroke's cleaned title, which every sheet decision and drawing reads.
+  const titleRef = useRef('');
+  const titleTimerRef = useRef<number | null>(null);
   const generationRef = useRef<Record<Choice, number>>({
     sheet: 0, signature: 0, 'big-three': 0, full: 0, placement: 0,
   });
   const preparationRef = useRef(new Map<Choice, number>());
   const [hideBirthDetails, setHideBirthDetails] = useState(true);
+  const [sheetTitle, setSheetTitle] = useState('');
+  useEffect(() => () => {
+    if (titleTimerRef.current !== null) window.clearTimeout(titleTimerRef.current);
+  }, []);
   const [links, setLinks] = useState<{ positions: string } | null>(null);
   const [linkState, setLinkState] = useState<Record<'positions', CopyLinkState>>({
     positions: 'idle',
@@ -102,6 +124,9 @@ export default function ChartShareDialog({
 
   const primaryChoice: Choice = mode === 'full' ? 'sheet' : 'placement';
   const waitingForPrimary = mode === 'full' && card === 'busy' && !preparedPrimary;
+  // Read by the title timer, which fires after the render that set it.
+  const waitingRef = useRef(waitingForPrimary);
+  waitingRef.current = waitingForPrimary;
   const primaryAlternative = primaryShareCardVariant(locale, Boolean(chart.angles));
   const primaryTitle = mode === 'full'
     ? copy.sheet
@@ -161,14 +186,15 @@ export default function ChartShareDialog({
 
   useEffect(() => {
     if (!preparedPrimary) return;
-    if (primaryChoice === 'sheet' && !hideRef.current) return;
+    // The calculator's sheet has no name.
+    if (primaryChoice === 'sheet' && (!hideRef.current || titleRef.current)) return;
     setPrepared((current) => ({ ...current, [primaryChoice]: preparedPrimary }));
     setStates((current) => ({ ...current, [primaryChoice]: 'ready' }));
   }, [preparedPrimary, primaryChoice]);
 
   useEffect(() => {
     if (waitingForPrimary || prepared[primaryChoice]) return;
-    if (preparedPrimary && (primaryChoice !== 'sheet' || hideRef.current)) return;
+    if (preparedPrimary && (primaryChoice !== 'sheet' || (hideRef.current && !titleRef.current))) return;
     void prepareChoice(primaryChoice, hideRef.current);
   }, [preparedPrimary, primaryChoice, waitingForPrimary]);
 
@@ -183,7 +209,7 @@ export default function ChartShareDialog({
     if (choice === 'sheet') {
       await ensurePastelZodiacIconEmbedding();
       return prepareChartSheet(chart, {
-        locale, hideBirthDetails: hidden, birthDetails, moonAmbiguous, birthDate,
+        locale, hideBirthDetails: hidden, birthDetails, moonAmbiguous, birthDate, title: titleRef.current,
       });
     }
     if (choice === 'placement') {
@@ -260,18 +286,46 @@ export default function ChartShareDialog({
     }
   }
 
-  function changePrivacy(hidden: boolean): void {
+  /** Drops the sheet made for the old choices and makes it again (or takes the calculator's, which has no title). */
+  function remakeSheet(hidden: boolean): void {
     generationRef.current.sheet += 1;
-    hideRef.current = hidden;
-    setHideBirthDetails(hidden);
+    const usePrimary = Boolean(hidden && !titleRef.current && preparedPrimary);
     setPrepared((current) => {
       const next = { ...current };
       delete next.sheet;
-      if (hidden && preparedPrimary) next.sheet = preparedPrimary;
+      if (usePrimary) next.sheet = preparedPrimary!;
       return next;
     });
-    setStates((current) => ({ ...current, sheet: hidden && preparedPrimary ? 'ready' : 'idle' }));
-    if (!waitingForPrimary && (!hidden || !preparedPrimary)) void prepareChoice('sheet', hidden);
+    setStates((current) => ({ ...current, sheet: usePrimary ? 'ready' : 'idle' }));
+    if (!waitingRef.current && !usePrimary) void prepareChoice('sheet', hidden);
+  }
+
+  function changePrivacy(hidden: boolean): void {
+    hideRef.current = hidden;
+    setHideBirthDetails(hidden);
+    remakeSheet(hidden);
+  }
+
+  function changeTitle(value: string): void {
+    setSheetTitle(value);
+    const title = chartSheetTitle(value) ?? '';
+    if (title === titleRef.current) return;
+    titleRef.current = title;
+    // The image made for the old title is dropped at once, so a tap before
+    // the redraw cannot share it; the share button waits for the new one.
+    generationRef.current.sheet += 1;
+    setPrepared((current) => {
+      const next = { ...current };
+      delete next.sheet;
+      return next;
+    });
+    setStates((current) => ({ ...current, sheet: 'preparing' }));
+    if (titleTimerRef.current !== null) window.clearTimeout(titleTimerRef.current);
+    // Redrawn once typing pauses, so the image is ready before the share tap.
+    titleTimerRef.current = window.setTimeout(() => {
+      titleTimerRef.current = null;
+      remakeSheet(hideRef.current);
+    }, 350);
   }
 
   function shareChoice(choice: Choice): void {
@@ -385,6 +439,20 @@ export default function ChartShareDialog({
             <span>{shareText(locale, 'hideBirthDetails')}</span>
           </label>
         )}
+        {mode === 'full' && (
+          <label class="calc-share-dialog__title">
+            <span>{shareText(locale, 'sheetTitleLabel')}</span>
+            <input
+              type="text"
+              value={sheetTitle}
+              maxLength={CHART_SHEET_TITLE_MAX}
+              autocomplete="off"
+              onInput={(event) => changeTitle(event.currentTarget.value)}
+              data-sheet-title
+            />
+            <small>{shareText(locale, 'sheetTitleHint')}</small>
+          </label>
+        )}
 
         <div class="calc-share-dialog__cards" role="group" aria-label={shareText(locale, 'moreWaysToShare')}>
           <button
@@ -460,8 +528,7 @@ export default function ChartShareDialog({
           </section>
         )}
         <p class="calc-share-dialog__note" data-chart-image-privacy>
-          {shareText(locale, !hideBirthDetails ? 'chartImagePrivacyDetails'
-            : chart.input.timeKnown ? 'chartImagePrivacy' : 'chartImagePrivacyNoTime')}
+          {shareText(locale, privacyNoteKey(hideBirthDetails, chart.input.timeKnown, mode === 'full' && chartSheetTitle(sheetTitle) !== null))}
         </p>
         {(card === 'error' || Object.values(states).includes('error') || story.state === 'error') && <p class="calc__error" role="alert">{t(locale, 'cardError')}</p>}
       </div>

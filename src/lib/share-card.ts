@@ -61,6 +61,12 @@ export interface ShareCardOptions {
   /** Sheet-only provenance, rendered only after explicit privacy opt-in. */
   birthDetails?: ChartSheetBirthDetails;
   /**
+   * Sheet-only: a name or title the person types to say whose chart it is.
+   * It is drawn on the image on this device and goes nowhere else: not into
+   * the file name, a link, storage or a request.
+   */
+  title?: string;
+  /**
    * The civil birth date (YYYY-MM-DD) of a chart without a birth time. An
    * image of such a chart with its birth details hidden shows the sky at 12:00
    * UTC on it (see imageChart), and cannot be made without it.
@@ -1186,6 +1192,11 @@ export const CHART_SHEET_LAYOUT = Object.freeze({
   brandGap: 0,
   brandFontSize: 44,
   brandWordmarkY: 104,
+  /** Clear of the brand lockup at the top right. */
+  titleMaxWidth: 980,
+  /** The aspect grid's column heads: each glyph upright, its short name under it. */
+  aspectHeadGlyphY: 1532,
+  aspectHeadNameY: 1566,
 });
 const SHEET_BODIES = [
   'Sun', 'Moon', 'Mercury', 'Venus', 'Mars',
@@ -1244,11 +1255,16 @@ export function chartSheetSettings(
   return `${reference}Apparent geocentric · Tropical of date · ${houses} · True Node`;
 }
 
-export const CHART_SHEET_ASPECT_SCOPE = 'Major aspects · Sun-Pluto · Nodes & angles excluded';
+export const CHART_SHEET_ASPECT_SCOPE = 'Major aspects · Sun to Pluto · Nodes & angles excluded';
 /** The scope of an image of a chart without a birth time, which leaves the Moon's aspects out. */
-export const CHART_SHEET_ASPECT_SCOPE_NO_MOON = 'Major aspects · Sun-Pluto · Moon, nodes & angles excluded';
+export const CHART_SHEET_ASPECT_SCOPE_NO_MOON = 'Major aspects · Sun to Pluto · Moon, nodes & angles excluded';
 export const CHART_SHEET_ASPECT_LEGEND = 'Orb · A applying · S separating';
+/** Said under "Birth details hidden" when the sheet's angles are given to the whole degree. */
+export const CHART_SHEET_HIDDEN_ANGLES_NOTE = 'Angles to the whole degree';
+/** The longest name or title a sheet draws. */
+export const CHART_SHEET_TITLE_MAX = 60;
 
+/** The legend's two lines: what the numbers are, then all five aspects together. */
 export function chartSheetOrbLimits(): string[] {
   const limits = new Map(ASPECTS.map((aspect) => [aspect.type, aspect]));
   const pair = (type: AspectType) => {
@@ -1256,9 +1272,21 @@ export function chartSheetOrbLimits(): string[] {
     return `${ASPECT_GLYPH[type]} ${aspect.orbLuminary}/${aspect.orb}`;
   };
   return [
-    `Max orb (lum./other) · ${pair('conjunction')} · ${pair('sextile')} · ${pair('square')}`,
-    `${pair('trine')} · ${pair('opposition')}`,
+    'Max orb (lum./other)',
+    (['conjunction', 'sextile', 'square', 'trine', 'opposition'] as const).map(pair).join(' · '),
   ];
+}
+
+/**
+ * The name or title a sheet draws, or null: trimmed, on one line, without
+ * control characters, cut at CHART_SHEET_TITLE_MAX characters.
+ */
+export function chartSheetTitle(raw: string | undefined): string | null {
+  const clean = Array.from((raw ?? '').replace(/[\p{Cc}\p{Zl}\p{Zp}\u202A-\u202E\u2066-\u2069]/gu, ' ').replace(/\s+/g, ' ').trim());
+  if (!clean.length) return null;
+  return clean.length > CHART_SHEET_TITLE_MAX
+    ? `${clean.slice(0, CHART_SHEET_TITLE_MAX - 1).join('').trimEnd()}…`
+    : clean.join('');
 }
 
 function uniquePlace(details: ChartSheetBirthDetails): string {
@@ -1329,6 +1357,8 @@ function sheetAngleText(longitude: number, locale: Locale): string {
 type SheetLabel = BodyName | 'ASC' | 'MC' | 'DSC' | 'IC';
 
 export interface ChartSheetContent {
+  /** The name or title the person gave, drawn as the sheet's heading. */
+  title: string | null;
   provenance: string[];
   /** The positions table: each row's position text, house and motion as drawn. */
   rows: { body: SheetLabel; text: string; house: string | null; retrograde: boolean }[];
@@ -1380,8 +1410,12 @@ export function chartSheetContent(
     const aspect = withoutMoon && (row === 'Moon' || column === 'Moon') ? undefined : byPair.get([row, column].sort().join('|'));
     if (aspect) cells.push({ row, column, glyph: ASPECT_GLYPH[aspect.type], orb: chartSheetAspectOrb(aspect.orb, aspect.applying) });
   }));
+  const provenance = chartSheetProvenanceLines(chart, options.birthDetails, hidden);
   return {
-    provenance: chartSheetProvenanceLines(chart, options.birthDetails, hidden),
+    title: chartSheetTitle(options.title),
+    // With birth details hidden the angles are the chart's own only to the
+    // whole degree (timedImageChart), so the sheet says so beside the rows.
+    provenance: hidden && chart.angles ? [...provenance, CHART_SHEET_HIDDEN_ANGLES_NOTE] : provenance,
     rows,
     aspectScope: withoutMoon ? CHART_SHEET_ASPECT_SCOPE_NO_MOON : CHART_SHEET_ASPECT_SCOPE,
     cells,
@@ -1454,12 +1488,23 @@ async function drawChartSheet(
   });
 
   ctx.textAlign = 'left';
-  ctx.fillStyle = INK_0;
-  ctx.font = `500 40px ${SERIF}`;
-  ctx.fillText('Birth chart', 92, 104);
+  let provenanceY = 158;
+  if (content.title) {
+    // The name leads, set as the heading; "Birth chart" steps down beneath it.
+    ctx.fillStyle = INK_0;
+    fitText(ctx, content.title, CHART_SHEET_LAYOUT.titleMaxWidth, 44, 28, 500, SERIF);
+    ctx.fillText(content.title, 92, 104, CHART_SHEET_LAYOUT.titleMaxWidth);
+    ctx.fillStyle = INK_2;
+    ctx.font = `italic 400 28px ${SERIF}`;
+    ctx.fillText('Birth chart', 92, 146);
+    provenanceY = 194;
+  } else {
+    ctx.fillStyle = INK_0;
+    ctx.font = `500 40px ${SERIF}`;
+    ctx.fillText('Birth chart', 92, 104);
+  }
   ctx.fillStyle = INK_2;
   ctx.font = `400 23px ${MONO}`;
-  let provenanceY = 158;
   content.provenance.forEach((receiptLine) => {
     const lines = wrappedLines(ctx, receiptLine, 500, 2);
     lines.forEach((line) => {
@@ -1521,11 +1566,16 @@ async function drawChartSheet(
     ctx.fillText(line, gridX, 1412 + index * 28);
   });
   SHEET_BODIES.forEach((body, index) => {
-    ctx.save();
-    ctx.translate(gridX + index * cell + 35, gridY - 22);
-    ctx.rotate(-Math.PI / 2);
-    drawSheetLabel(ctx, body, 0, 0, true);
-    ctx.restore();
+    // Column heads stay upright: the glyph centred over its column, the short name under it.
+    const columnX = gridX + index * cell + cell / 2;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = INK_0;
+    ctx.font = `500 29px ${SERIF}`;
+    ctx.fillText(BODY_GLYPH[body], columnX, CHART_SHEET_LAYOUT.aspectHeadGlyphY);
+    ctx.fillStyle = INK_2;
+    ctx.font = `400 17px ${MONO}`;
+    ctx.fillText(BODY_SHORT[body], columnX, CHART_SHEET_LAYOUT.aspectHeadNameY, cell - 6);
+    ctx.textAlign = 'left';
     drawSheetLabel(ctx, body, gridX - 132, gridY + index * cell + cell / 2, true);
   });
   for (let row = 0; row < SHEET_BODIES.length; row += 1) {

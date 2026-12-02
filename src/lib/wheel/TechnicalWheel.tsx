@@ -37,6 +37,38 @@ const ASPECT_COLOR: Record<string, string> = {
 
 const norm = (longitude: number) => ((longitude % 360) + 360) % 360;
 
+/**
+ * Saturn and Jupiter as the exported sheets draw them. The shared
+ * PLANET_GLYPH strokes read as a lowercase "t" and an "n" at this size, so
+ * this wheel draws the traditional forms: Saturn's cross over its sickle,
+ * Jupiter's crescent joined to the bar it crosses. The shared paths stay as
+ * they are, since the AI panels bundle them byte for byte.
+ */
+export const TECHNICAL_PLANET_GLYPH: Readonly<Record<string, string>> = Object.freeze({
+  ...PLANET_GLYPH,
+  Saturn: '<path d="M9 3.8v11.6"/><path d="M6.2 6.6h5.6"/><path d="M9 12.4c1.1-1.9 3-2.6 4.6-2 1.9.7 2.1 2.9.8 4.8l-1.7 2.5c-.8 1.2-.3 2.5 1.3 2.5"/>',
+  Jupiter: '<path d="M6.3 8c.5-2.7 4.8-3.2 5.4-.3.5 2.5-1.7 4.9-5.6 7.6h12.1"/><path d="M15.3 4.4v15.4"/>',
+});
+
+/**
+ * Where a body's Rx mark sits: on the body's own radius, just inside its
+ * marker, so it reads as that marker's and never as a neighbour's. When a
+ * house number sits there, it goes just outside the marker instead.
+ */
+export function technicalRxRadius(
+  longitude: number,
+  houseNumberLongitudes: readonly number[],
+  { rBodies, bodyRadius, size }: { rBodies: number; bodyRadius: number; size: number },
+): number {
+  const inside = rBodies - bodyRadius - size * 0.011;
+  const houseRadius = (size * 0.235 + rBodies) / 2 - size * 0.02;
+  const clash = houseNumberLongitudes.some((houseLongitude) => {
+    const apart = Math.abs(((longitude - houseLongitude + 540) % 360) - 180) * (Math.PI / 180) * houseRadius;
+    return apart < size * 0.03 && Math.abs(inside - houseRadius) < size * 0.024;
+  });
+  return clash ? rBodies + bodyRadius + size * 0.011 : inside;
+}
+
 export default function TechnicalWheel({
   bodies,
   asc = null,
@@ -58,6 +90,10 @@ export default function TechnicalWheel({
   const anchor = asc ?? 0;
   const drawLon = technicalCollisionFan(bodies);
   const pad = size * 0.055;
+  const houseNumberLongitudes = cusps?.map((longitude, index) => {
+    const span = norm(cusps[(index + 1) % cusps.length] - longitude) || 360;
+    return longitude + span / 2;
+  }) ?? [];
 
   const pt = (longitude: number, radius: number) => {
     const phi = ((180 + (longitude - anchor)) * Math.PI) / 180;
@@ -232,15 +268,19 @@ export default function TechnicalWheel({
               stroke-width={1.4 * 24 / (size * 0.046)}
               stroke-linecap="round" stroke-linejoin="round"
               style="color:#EEF1F7"
-              dangerouslySetInnerHTML={{ __html: PLANET_GLYPH[body.body] ?? '' }}
+              dangerouslySetInnerHTML={{ __html: TECHNICAL_PLANET_GLYPH[body.body] ?? '' }}
             />
-            {body.retrograde && (
-              <text
-                x={marker.x + size * 0.03} y={marker.y + size * 0.026}
-                text-anchor="middle" font-size={size * 0.017}
-                fill="rgba(224,176,128,0.9)" font-family="var(--font-mono)"
-              >Rx</text>
-            )}
+            {body.retrograde && (() => {
+              const rx = pt(longitude, technicalRxRadius(longitude, houseNumberLongitudes, { rBodies, bodyRadius, size }));
+              return (
+                <text
+                  x={rx.x} y={rx.y}
+                  text-anchor="middle" dominant-baseline="central" font-size={size * 0.017}
+                  fill="rgba(224,176,128,0.9)" font-family="var(--font-mono)"
+                  data-body-rx={body.body}
+                >Rx</text>
+              );
+            })()}
           </g>
         );
       })}

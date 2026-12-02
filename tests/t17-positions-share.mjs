@@ -310,7 +310,8 @@ try {
       for (const label of [
         'Birth chart', 'Birth details hidden', 'Positions', 'Aspect grid',
         'Apparent geocentric · Tropical of date · Whole sign houses · True Node',
-        'Major aspects · Sun-Pluto · Nodes & angles excluded',
+        'Major aspects · Sun to Pluto · Nodes & angles excluded',
+        'Angles to the whole degree',
         'Orb · A applying · S separating',
         'Sun', 'Moon', 'Merc', 'Venus', 'Mars', 'Jup', 'Sat', 'Ura', 'Nep', 'Plu',
         'T.Node', 'S.Node', 'ASC', 'DSC', 'MC', 'IC', 'Rx',
