@@ -41,7 +41,7 @@ export function installBlock(manifest: InstallManifest): string {
 // guard, naming only one of the two paths. So the block cleans up what it
 // created when it fails, and the guards refuse to touch anything it did not.
 return `( set -eu
-# POSIX shell — macOS, Linux or WSL. Not PowerShell. It runs in a subshell, so a
+# POSIX shell: macOS, Linux or WSL. Not PowerShell. It runs in a subshell, so a
 # failure stops the install without closing your terminal.
 FILE='${manifest.file}'
 DEST='${dest}'
