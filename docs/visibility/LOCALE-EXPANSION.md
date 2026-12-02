@@ -3,8 +3,9 @@
 Part 1 of the visibility program in [FAMILIES.md](FAMILIES.md) (PR #924). It
 completes the five high-volume families in Spanish, Portuguese, French and
 Italian. Every new page is **held**: nothing is published until Dias releases
-it, family by family, within the Growth OS cap of 10 net-new indexable pages
-per 7 days.
+it, family by family, within the weekly limit for translated pages
+([RELEASE-PLAN.md](RELEASE-PLAN.md): 40 in any 7 days since 2026-12-01, 10
+before).
 
 ## What is built
 
@@ -37,14 +38,16 @@ the route integration, the sitemap, hreflang and the postbuild checks:
 - **Preview**: `PUBLIC_LOCALE_EXPANSION_PREVIEW=1` in the shell (not a `.env`
   file) builds every held family as `noindex` pages outside the sitemaps and
   hreflang, for review on a preview deploy. The flag cannot publish.
-- **Released**: `released: true` with `reviewer` and `reviewedAt`. A release
+- **Released**: `released: true` with `reviewer` and `reviewedAt`, and
+  `reviewType` (`native` or `ai`; a record without it counts as native). A release
   without both fails the build. The pages become indexable, join the locale
   sitemap through `alternatePathEntries`, get reciprocal hreflang with
   x-default, and the localized pages link to each other.
 
 To release, flip one entry (12 pages for a horoscope period, 13 for the daily
 family, 1 for today or zodiac dates, 62 for a whole Moon family, so Moon pages go out a few dates at a time through `paths`), keeping the
-rolling 7-day count within 10 unless Dias raises it. `check-dist` and the
+rolling 7-day count within the limit in [RELEASE-PLAN.md](RELEASE-PLAN.md)
+(40 since 2026-12-01). `check-dist` and the
 hreflang policy count released families automatically.
 
 ## How the copy is written
@@ -96,8 +99,9 @@ matching the existing daily readings.
 [samples/fr.md](samples/fr.md) and [samples/it.md](samples/it.md): one sign's
 every period, the month, a full and a new Moon and the zodiac dates text,
 with the English beside each and a reviewer checklist. The copy was written
-by AI; a native speaker should read each sheet before its language is
-released (Dias's call; paid review is his decision).
+by AI and no native speaker has read it. By owner decision (2026-11-22) an
+AI review pass is accepted for now in place of a native read, and each
+release records it (see the gate in [RELEASE-PLAN.md](RELEASE-PLAN.md)).
 
 ## The one frozen file
 
@@ -153,5 +157,6 @@ including three it lacked that es, pt, fr and it already publish:
 Russian's release status (#924, decision 1) was delegated to the agent and
 is decided in [RELEASE-PLAN.md](RELEASE-PLAN.md#russian-decided-2026-11-09-delegated-by-dias):
 released through the same weekly batches, after the other four locales'
-computed batches, sign guides first. This part builds and holds the pages;
+computed batches, sign guides first. Since 2026-12-01 the Russian entries
+are on hold (see that section). This part builds and holds the pages;
 it releases nothing.

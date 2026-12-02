@@ -1,6 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import HeroCrop from '../../../components/HeroCrop.astro';
+import HeroArt from '../../../components/art/HeroArt.astro';
 import Faq from '../../../components/Faq.astro';
 import TransitTracker from '../../../islands/TransitTracker';
 import PlanetGlyph from '../../../components/PlanetGlyph';
@@ -65,6 +65,7 @@ const jsonLd = [
   glass
 >
   <section class="section--tight container container--narrow">
+    <HeroArt name="jupiter-moon-shadow" locale="fr" />
     <div class="tool-hero reveal">
       <h1 class="display">Le ciel, sur ton thème.</h1>
       <p>Les planètes du jour comparées aux tiennes, avec un orbe maximal de 3°, et un curseur pour déplacer le ciel jusqu’à un an avant ou après afin de voir un transit se former, culminer puis s’éloigner. Choisis un thème enregistré ou indique tes données ; rien ne quitte ton appareil.</p>
@@ -77,7 +78,6 @@ const jsonLd = [
 
   {month && (
     <section class="section--tight container container--narrow">
-      <HeroCrop crop="sign-ring-hand" locale="fr" />
       <div class="section-head reveal">
         <h2>Le ciel en {label}</h2>
         <p>Événements du mois calculés par le moteur : entrées dans les signes, lunaisons, stations et aspects exacts. Les heures sont en temps universel.</p>

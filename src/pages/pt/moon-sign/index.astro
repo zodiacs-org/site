@@ -1,7 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import Faq from '../../../components/Faq.astro';
-import HeroCrop from '../../../components/HeroCrop.astro';
+import HeroArt from '../../../components/art/HeroArt.astro';
 import ChartCalculator from '../../../islands/ChartCalculator';
 import '../../../styles/calculator.css';
 import { artPageCard } from '../../../lib/og-art-cards.mjs';
@@ -59,6 +59,7 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <section class="section--tight container">
+    <HeroArt name="moon-crescent" locale="pt" />
     <div class="tool-hero">
       <h1 class="display">Descubra seu signo lunar.</h1>
       <p>A Lua descreve seu mundo emocional: o que traz calma, do que você precisa e como volta a se sentir em casa.</p>
@@ -70,7 +71,6 @@ const jsonLd = [
   </section>
 
   <section class="section--tight container container--narrow">
-    <HeroCrop crop="crescent-band" locale="pt" />
     <Faq items={faq} heading="Perguntas sobre o signo lunar" />
   </section>
 </Base>

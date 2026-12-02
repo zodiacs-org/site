@@ -1,6 +1,7 @@
 ---
 import SharingToolLinks from '../../../components/sharing/SharingToolLinks.astro';
 import Base from '../../../layouts/Base.astro';
+import HeroArt from '../../../components/art/HeroArt.astro';
 import Faq from '../../../components/Faq.astro';
 import SignIcon from '../../../components/SignIcon.astro';
 import SynastryCalculator from '../../../islands/SynastryCalculator';
@@ -59,6 +60,7 @@ const jsonLd = [
   glass
 >
   <section class="section--tight container container--narrow" id="calculator">
+    <HeroArt name="compatibility-wheels" locale="fr" />
     <div class="compat-hero">
       <h1 class="display">Explore ta compatibilité astrologique.</h1>
       <p>Les signes solaires ne sont qu’un début. Compare deux thèmes astraux dans ton navigateur : deux thèmes réunis sur une seule roue, avec leurs liens tracés et une lecture que tu peux vraiment utiliser.</p>
