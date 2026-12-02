@@ -26,6 +26,11 @@ for (const name of ['zodiacs-developer', 'zodiacs-sky']) {
   // The portal refused the 0.7.0 draft on 2 December 2026 with "Add no more than 20 capabilities."
   assert.ok(Array.isArray(info.capabilities) && info.capabilities.length <= 20, `${name}: at most 20 capabilities`);
   assert.equal(new Set(info.capabilities).size, info.capabilities.length, `${name}: unique capabilities`);
+  // OpenAI's submission page and its submission-errors page, read 2 December 2026: capability labels of at most
+  // 120 characters, at most 25 keywords, and a package description of 1,024 characters or fewer.
+  for (const label of info.capabilities) assert.ok(typeof label === 'string' && label.trim() && label.length <= 120, `${name}: capability label length`);
+  assert.ok((manifest.keywords ?? []).length <= 25, `${name}: at most 25 keywords`);
+  assert.ok(manifest.description.length <= 1024, `${name}: package description of 1,024 characters or fewer`);
   assert.ok(submissionCategories.has(info.category), `${name}: supported public-directory category`);
   const prompts = typeof info.defaultPrompt === 'string' ? [info.defaultPrompt] : info.defaultPrompt ?? [];
   assert.ok(prompts.length <= 3, `${name}: at most three starter prompts`);
