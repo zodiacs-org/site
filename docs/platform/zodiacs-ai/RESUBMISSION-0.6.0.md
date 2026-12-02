@@ -6,6 +6,28 @@ newest first, record what has been since. Each portal step needs Dias's
 separate yes, and Dias confirms every attestation. The Claude side is
 in `claude-directory/RESYNC-0.6.0.md`.
 
+## Zodiacs 0.7.0 prepared, 2 December 2026
+
+OpenAI approved the 0.6.6 package, and it is live in the ChatGPT directory
+with 19 tools. The hosted server has offered 27 since 0.6.9. On 2 December
+Dias chose to submit the update now rather than wait for the Claude directory's
+decision, knowing a new review starts.
+
+`integrations/packages/zodiacs-sky-0.7.0.zip` (223,903 bytes, SHA-256
+`dcd6bdf5336fc413c4c938b4842a36ed5e863b8f2cc95f0dc03c0bb456396d9f`) lists all
+27 tools: the 19 already approved and the eight production has offered since
+0.6.9 (get_year_score, get_personal_day, get_retrograde_for_me,
+get_solar_return, get_vedic_signs, find_good_days, get_astrocartography and
+get_numerology), each read-only with its own justifications in
+`integrations/chatgpt/chatgpt-app-submission.json`. The About gains one
+paragraph on what a birth date opens and one sentence on good days; the
+capabilities list gains eight entries. The five review cases and three
+negative cases are unchanged. The server reports 0.7.0 once #1322 is merged
+and deployed: the answer cards' new pictures and the card links to translated
+pages go live then. Upload this ZIP only after that, so the reviewers test the
+server the package describes. While the update is in review, the 0.6.6
+listing stays live.
+
 ## Zodiacs 0.6.8 prepared, 18 November 2026
 
 Zodiacs 0.6.8 is the version prepared for the resubmission
