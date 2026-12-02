@@ -23,6 +23,9 @@ for (const name of ['zodiacs-developer', 'zodiacs-sky']) {
   const info = manifest.extensions['com.openai'].interface;
   assert.ok(info.displayName.length <= 30 && info.shortDescription.length <= 30 && info.longDescription.length <= 4000);
   assert.ok(info.developerName.length > 0 && info.developerName.length <= 80);
+  // The portal refused the 0.7.0 draft on 2 December 2026 with "Add no more than 20 capabilities."
+  assert.ok(Array.isArray(info.capabilities) && info.capabilities.length <= 20, `${name}: at most 20 capabilities`);
+  assert.equal(new Set(info.capabilities).size, info.capabilities.length, `${name}: unique capabilities`);
   assert.ok(submissionCategories.has(info.category), `${name}: supported public-directory category`);
   const prompts = typeof info.defaultPrompt === 'string' ? [info.defaultPrompt] : info.defaultPrompt ?? [];
   assert.ok(prompts.length <= 3, `${name}: at most three starter prompts`);
