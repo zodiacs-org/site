@@ -1,6 +1,7 @@
 ---
 import SharingToolLinks from '../../../components/sharing/SharingToolLinks.astro';
 import Base from '../../../layouts/Base.astro';
+import HeroArt from '../../../components/art/HeroArt.astro';
 import Faq from '../../../components/Faq.astro';
 import SignIcon from '../../../components/SignIcon.astro';
 import SynastryCalculator from '../../../islands/SynastryCalculator';
@@ -59,6 +60,7 @@ const jsonLd = [
   glass
 >
   <section class="section--tight container container--narrow" id="calculator">
+    <HeroArt name="compatibility-wheels" locale="es" />
     <div class="compat-hero">
       <h1 class="display">Revisa tu compatibilidad astrológica.</h1>
       <p>Los signos solares son el comienzo. Compara dos cartas natales en tu navegador: una carta dentro de la otra en una sola rueda, con las conexiones dibujadas entre ambas, y una lectura que puedas usar.</p>

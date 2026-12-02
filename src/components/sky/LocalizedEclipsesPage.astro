@@ -5,6 +5,7 @@
  * same table and markup, with the copy below in the reader's language.
  */
 import Base from '../../layouts/Base.astro';
+import HeroArt from '../art/HeroArt.astro';
 import '../../styles/rx-table.css';
 import eclipseData from '../../data/eclipses.json';
 import { signBySlug, signName } from '../../lib/signs';
@@ -633,6 +634,7 @@ const EVENT_LINK_NOTE: Record<'es' | 'pt' | 'fr' | 'it', string> = {
   sources={sources}
 >
   <section class="section--tight container container--narrow">
+    <HeroArt name="solar-eclipse" locale={locale} />
     <div class="tool-hero reveal">
       <h1 class="display">{c.heroHeading}</h1>
       <p>{c.heroLede}</p>
