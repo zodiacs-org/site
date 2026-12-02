@@ -33,7 +33,8 @@ chooses.
 
 ## From choice to release (each step a draft PR)
 
-1. **Choose.** Dias picks the locale after the Keyword Planner volumes are
+1. **Choose.** (Done on 2026-12-01: German, see the end of this file.)
+   Dias picks the locale after the Keyword Planner volumes are
    in. Run the scaffold for it and commit the staging folder.
 2. **Write the deck and glossary** natively. A native speaker reads them
    before any page is written (the review recommendation in
@@ -54,8 +55,8 @@ chooses.
    with `PUBLIC_LOCALE_EXPANSION_PREVIEW=<code>`.
 6. **Native review** of the generated sample sheet
    (`scripts/locale-expansion/sample-sheet.ts`).
-7. **R2 release** in batches within 10 new indexable pages a week, as
-   `docs/visibility/RELEASE-PLAN.md` describes.
+7. **R2 release** in batches within the weekly limit for translated pages
+   that `docs/visibility/RELEASE-PLAN.md` sets (40 since 2026-12-01).
 
 ## The choice rule (decided 2026-11-09, delegated by Dias)
 
@@ -77,18 +78,21 @@ sees it before any page is written.
 
 ## The choice: German (decided 2026-12-01, delegated by Dias)
 
-The Keyword Planner volumes have not arrived, so rule 4 applies and the next
-locale is German. Asked on 2026-12-01, Dias delegated the choice to the
+The Keyword Planner volumes have not arrived yet (every figure in
+`docs/visibility/keywords/de.csv` is still TBD). Rather than wait for them,
+the choice is made now on rule 4's default: the next locale is German. Asked on 2026-12-01, Dias delegated the choice to the
 languages session, which confirmed it on outside evidence (third-party
 estimates, not Keyword Planner): German head terms are mid-sized, its
-calculator searches are clear, and its ad rates are the highest of the
-candidates. Japanese demand is mostly other systems (tarot, animal and
+calculator searches are clear, and one public table of ad rates by country
+puts Germany highest of the candidates (an outside estimate, not checked
+against the site's own income). Japanese demand is mostly other systems (tarot, animal and
 four pillars readings), and Hindi demand is Vedic.
 
 - German starts with the calculators only, as Russian did, and its prose
   families follow once the copy deck and glossary have had their review.
 - It comes after the held Spanish, Portuguese, French and Italian pages are
   moving: depth in the released languages first.
-- Polish, Turkish, Japanese, Hindi and Arabic are not started. When the
+- Polish, Turkish, Japanese and Hindi are not started, nor is Arabic
+  (not one of the five candidates; it has a copy deck and no pages). When the
   Keyword Planner volumes arrive, the rule above orders what follows German.
 

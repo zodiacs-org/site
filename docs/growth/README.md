@@ -25,7 +25,7 @@ playbooks because the inputs, decisions, and records live here.
    cap, but must still pass review. One exception, decided 2026-12-01 under
    the owner's delegation: a translation of a page already live in English may
    be released at up to 40 a week, all languages together, each batch with the
-   owner's yes. See `docs/visibility/RELEASE-PLAN.md`.
+   owner's yes. The 40 are counted apart from the 10. See `docs/visibility/RELEASE-PLAN.md`.
 6. **Remove what does not earn its place.** Review the content portfolio every
    quarter and keep, improve, consolidate, redirect, noindex, or remove weak
    pages based on evidence.
