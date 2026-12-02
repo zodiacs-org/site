@@ -11,7 +11,7 @@ const description = 'A local MCP server for natal charts, record comparisons, po
 // The download is pinned to a commit, not to a path on this site: a commit's
 // contents cannot change, so the archive and its digest cannot be replaced
 // together. No commit can name itself, so the pin is written by a second pass
-// after the archive lands — and until it exists there is nothing honest to
+// after the archive lands, and until it exists there is nothing honest to
 // publish here, so the build stops rather than advertising an unpinned file.
 if (!/^[0-9a-f]{40}$/.test(manifest.artifactCommit ?? '')) {
   throw new Error('public/examples/mcp-server.json has no artifactCommit;'
@@ -39,7 +39,7 @@ const entry = `{
 const tools = [
   ['get_capabilities', 'No arguments. The engine and adapter versions, the record schemas, every limit a request must respect, the two resources, and the list of what this adapter does not do. Worth calling before the others rather than guessing at supported options.'],
   ['calculate_natal_chart', 'One chart from an instant and, optionally, coordinates. Returns the bodies, angles, cusps and aspects, plus whether the time was known and which house system was requested against which one was actually used. The full calculation record is a separate, explicit request.'],
-  ['compare_calculation_records', 'Two records, passed as content. Names where they differ, from the inputs and settings to the computed values, then what accounts for it — reproduced by a local recalculation, reported by the records, a hypothesis that fits, or unresolved. By default it leaves out the values of rows carrying birth details or computed positions, keeping their labels and their numeric differences; ask for the values explicitly when you need to read them.'],
+  ['compare_calculation_records', 'Two records, passed as content. Names where they differ, from the inputs and settings to the computed values, then what accounts for it: reproduced by a local recalculation, reported by the records, a hypothesis that fits, or unresolved. By default it leaves out the values of rows carrying birth details or computed positions, keeping their labels and their numeric differences; ask for the values explicitly when you need to read them.'],
   ['get_positions', 'Up to 100 instants, each with Z or an offset. Returns the twelve rows of a chart at each, the longitude, latitude, daily motion, sign and degree of every body, with the ΔT and time scale the engine used: the rows calculate_natal_chart gives for the same instant.'],
   ['find_events', 'A window of at most 92 days. Returns the sign ingresses, the stations of Mercury to Pluto and the new and full moons in it, in time order, found by the engine\'s crossing search. The search is tested, not proven to miss nothing, and every reply\'s receipt says so.'],
   ['check_sky_fact', 'Whether a body is in a sign or retrograde, at an instant or on a date, whether it enters a sign on a date, whether the Moon reaches a phase on a date, or whether two bodies are in an aspect, at an instant or on a date: true, false or depends, with the computed values that decide it, and never an interpretation. There is no zone argument: a date is read as that day in every UTC offset in use today at once, from 14 hours before its midnight UTC to 36 hours after.'],
@@ -102,16 +102,16 @@ const jsonLd = [
       <p>
         The server runs on your machine and calculates there. Nothing reaches
         Zodiacs.org and nothing is saved. It writes one line to its diagnostic channel
-        when it starts and one if the connection errors — your host may show those, or
-        keep them in its own log — and they carry a version number and an error class,
+        when it starts and one if the connection errors (your host may show those, or
+        keep them in its own log) and they carry a version number and an error class,
         never a birth detail or a record.
       </p>
       <p>
         That is not the same as a local AI experience, and the difference matters more
         than the first sentence. Whatever assistant you connect this to decides what
         reaches its model provider: your message, the arguments it builds for these
-        tools, and the results it reads back. If the assistant runs in the cloud — and
-        most do — assume the birth details in a request reach it, under that provider's
+        tools, and the results it reads back. If the assistant runs in the cloud (and
+        most do), assume the birth details in a request reach it, under that provider's
         terms rather than ours. A local calculation server does not make a cloud
         assistant local.
       </p>
@@ -120,14 +120,14 @@ const jsonLd = [
         difference between two charts, so anyone holding one of the two can reconstruct
         the other from it: safer to pass on than a full record, not anonymous. And a
         version, checksum or source URL inside a record you supply is a claim that
-        record makes about itself — nothing here authenticates it.
+        record makes about itself: nothing here authenticates it.
       </p>
     </div>
 
     <h2 id="install">Install</h2>
     <div class="prose">
       <p>
-        You need Node {manifest.node} and a POSIX shell — macOS, Linux, or WSL or Git
+        You need Node {manifest.node} and a POSIX shell: macOS, Linux, or WSL or Git
         Bash on Windows. The block below is not PowerShell. Nothing here needs an
         account, a key or a network service at run time.
       </p>
@@ -147,7 +147,7 @@ const jsonLd = [
         charts, dates and places, refuses two bad requests, and confirms the session still works
         afterwards; the client checks every result other than a refusal against
         the output schema the server declares. Twenty-five checks, one line each, exit 0 when they all pass. It
-        tests behaviour rather than identity, so a tampered archive can pass it — the
+        tests behaviour rather than identity, so a tampered archive can pass it. The
         digest comparison above is what establishes you have the published bytes.
       </p>
       <p>
@@ -159,10 +159,9 @@ const jsonLd = [
       </p>
       <p>
         The install brings fourteen packages. Three are the server's own,
-        pinned exactly —{' '}
-        <code>@modelcontextprotocol/server {manifest.dependencies['@modelcontextprotocol/server']}</code>,{' '}
+        pinned exactly (<code>@modelcontextprotocol/server {manifest.dependencies['@modelcontextprotocol/server']}</code>,{' '}
         <code>@modelcontextprotocol/core {manifest.dependencies['@modelcontextprotocol/core']}</code> and{' '}
-        <code>zod {manifest.dependencies.zod}</code> — and the other eleven are
+        <code>zod {manifest.dependencies.zod}</code>), and the other eleven are
         development dependencies of the MCP <em>client</em>, which only{' '}
         <code>npm run verify</code> uses. <code>npm ci --omit=dev</code> installs
         the three and the server runs; only the verifier needs the rest. The engine
@@ -194,7 +193,7 @@ const jsonLd = [
       </p>
       <p>
         For Claude Desktop, VS Code or Cursor, add the same entry to the config file
-        their own documentation names — <code>claude_desktop_config.json</code> under{' '}
+        their own documentation names: <code>claude_desktop_config.json</code> under{' '}
         <code>mcpServers</code>, <code>.vscode/mcp.json</code> under <code>servers</code>,{' '}
         <code>.cursor/mcp.json</code> under <code>mcpServers</code>. Those locations come
         from their docs rather than from a run here, so they are not tested claims;
@@ -273,38 +272,38 @@ const jsonLd = [
         Ask your assistant, in your own words: <em>calculate a natal chart for
         1988-03-21T06:45:00Z at latitude 40.7128, longitude -74.0060, with Placidus
         houses</em>. Those are round public coordinates for New York on an ordinary
-        date — a synthetic chart, nobody's birth details. You should get twelve bodies,
+        date: a synthetic chart, nobody's birth details. You should get twelve bodies,
         four angles and twelve cusps, with the Sun at 0.873331° and the ascendant at
         274.044963°, and <code>houses</code> reading{' '}
         <code>{'{ requested: "placidus", actual: "placidus", absenceReason: null }'}</code>.
-        Then drop the zone — ask for <code>1988-03-21T06:45:00</code> with no{' '}
-        <code>Z</code> — and it refuses rather than guessing: <em>utc must be an ISO-8601
+        Then drop the zone (ask for <code>1988-03-21T06:45:00</code> with no{' '}
+        <code>Z</code>) and it refuses rather than guessing: <em>utc must be an ISO-8601
         instant with an explicit zone</em>. For a wall clock in a place, ask for its
         instant first: <code>search_places</code> gives the place's zone and{' '}
         <code>resolve_birth_time</code> the UTC instant to pass on.
       </p>
       <p>
         <code>compare_calculation_records</code> reads the record format this site
-        produces — <code>zodiacs.natal-envelope.draft-v1</code>, what the birth chart
+        produces: <code>zodiacs.natal-envelope.draft-v1</code>, what the birth chart
         here offers for download, what the developer starter writes, and what{' '}
         <code>calculate_natal_chart</code> carries in the <code>record</code> field of
         its reply when you pass <code>output: "record"</code>. That field holds the
         whole record, as text; the two keys beside it name the engine that produced it
-        and the vocabulary it speaks. Pass the field, not the reply around it — the
+        and the vocabulary it speaks. Pass the field, not the reply around it: the
         reply is a different shape and the comparison refuses it. The vocabulary is a
         Zodiacs-owned draft rather than an industry interchange format, so another
         program's export and a screenshot are both out of scope.
       </p>
       <p>
         Every argument is bounded by a schema the host can read: an instant needs an
-        explicit zone and falls within 1800 to 2199 — an accepted input range, not a
+        explicit zone and falls within 1800 to 2199, an accepted input range, not a
         range every date in which has been independently checked for accuracy; the
         engine's own receipts record <code>broadDateRange</code> as not certified.
         Coordinates come as a pair or not
         at all, the house system is one of the thirteen the engine computes, and a record is at
         most 64 KB of content. An argument the schema does not know is refused rather
         than ignored. A model-supplied value becomes a number, a date or one of a fixed
-        set of option strings — never a command, a path, a module name, a URL or a
+        set of option strings: never a command, a path, a module name, a URL or a
         package version, because the adapter imports nothing that could carry one out.
       </p>
       <p>
@@ -316,7 +315,7 @@ const jsonLd = [
       <p>
         A cause is called <strong>reproduced</strong> only when three things hold: both
         records name a version this installation actually has, each record's own recorded
-        values — cusps, angles and body positions — are reproduced from its own declared
+        values (cusps, angles and body positions) are reproduced from its own declared
         inputs, and changing only the house system turns each chart into the other,
         checked in both directions so the answer cannot depend on which record you passed
         first.
@@ -430,7 +429,7 @@ const jsonLd = [
           once as structured content and again as text. A host may warn about a
           reply that size or keep it out of the conversation, so ask for the
           instants you need.</li>
-        <li>No authentication of anything — not a record, not an engine version, not
+        <li>No authentication of anything: not a record, not an engine version, not
           the claim that two records came from independent software. Two records from
           one engine agreeing shows consistency, not independent accuracy.</li>
         <li>No body-to-house mapping. The summary returns the cusps and the body
@@ -464,7 +463,7 @@ const jsonLd = [
         corpus of eighteen
         scenarios with the classification each should
         receive, written before the candidate ran against any of them. That last one is
-        a regression corpus rather than an accuracy rate — both sides of every pair
+        a regression corpus rather than an accuracy rate: both sides of every pair
         come from the same engine, so it says nothing about how often the tool is right
         about a disagreement between independently authored software.
       </p>
@@ -490,7 +489,7 @@ const jsonLd = [
       <p>
         Building something on this? Open an{' '}
         <a href="https://github.com/zodiacs-org/site/issues">issue on the site
-        repository</a> — what you connected it to, what you asked it for, and what it
+        repository</a>: what you connected it to, what you asked it for, and what it
         got wrong. Use a synthetic chart: a public issue should not carry someone's
         name or real birth details. Our own tests are not adoption and are not counted
         as any.
