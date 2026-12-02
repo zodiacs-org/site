@@ -75,7 +75,9 @@ assert.equal(skyInterface.longDescription, submission.app_info.description, 'Sky
 // 0.5.0: the six released tools and the seven tools that share the occasions panel. 0.6.0 adds five, and
 // 0.6.2 lists find_birthplace (offered since 0.6.1) with its own justifications.
 const names = ['get_capabilities', 'get_sky', 'get_upcoming_events', 'check_sky_fact', 'get_horoscope', 'open_chart_studio', 'get_occasion_sky', 'get_life_milestones', 'get_compatibility', 'find_chart_twins', 'get_famous_chart', 'get_birthday', 'get_sky_calendar',
-  'get_natal_chart', 'get_horoscope_period', 'get_chinese_zodiac', 'get_personal_transits', 'explain_astrology', 'find_birthplace'];
+  'get_natal_chart', 'get_horoscope_period', 'get_chinese_zodiac', 'get_personal_transits', 'explain_astrology', 'find_birthplace',
+  // 0.7.0 lists the eight tools production has offered since 0.6.9, each read-only with its own justifications.
+  'get_year_score', 'get_personal_day', 'get_retrograde_for_me', 'get_solar_return', 'get_vedic_signs', 'find_good_days', 'get_astrocartography', 'get_numerology'];
 assert.deepEqual(Object.keys(submission.tools), names);
 assert.equal(submission.schema_version, 1); assert.ok(submission.app_info.subtitle.length <= 30);
 // 0.6.3: the portal could not confirm Education & Research for the 0.6.2 draft, so the owner chose

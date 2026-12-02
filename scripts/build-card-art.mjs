@@ -36,6 +36,15 @@
  * The three October 18 portrait pieces also have original 1536x2736 PNGs;
  * `--hires-masters <dir>` crops them to the existing composition and writes
  * 1200x800 WebP masters. See CARD-ART.md for their source job IDs.
+ * Since 0.7.0 the cards' own pieces are photographs and chart wheels, dark
+ * only, with no daylight twin: public/assets/card-art/photo/<key>-1200.webp.
+ * `--photo-masters <dir>` writes the photographs from <dir>: a generated
+ * original named <key>-source.png (3:2), or, for a piece kept from the site,
+ * the site's full-size original <name>.webp (storage branch
+ * claude/art-masters-20261128), cut 3:2 around its subject (PHOTO_CUTS). The
+ * two wheel pieces come from scripts/build-wheel-art.ts. `--photo-share`
+ * writes only their share JPEGs (share/photo-<key>-1200.jpg). The brass pieces
+ * they replaced stay published for panels already cached.
  * Like the figure assets and cabinet materials, the encodes are libvips
  * output and not byte-stable across platforms, so they are not in the drift
  * job; the panels' own drift check covers what they embed.
@@ -48,6 +57,14 @@ const root = new URL('../', import.meta.url);
 export const CARD_ART_SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
 export const CARD_ART_PIECES = ['wedding-hero', 'sky-calendar-hero', 'milestones-hero', 'twins-hero'];
 export const CARD_ART_HIRES_PIECES = ['sky-calendar-hero', 'milestones-hero', 'twins-hero'];
+/** The cards' photographs (0.7.0), dark only, in public/assets/card-art/photo/. */
+export const CARD_ART_PHOTOS = ['astrocartography', 'retrograde', 'good-days', 'vedic-signs', 'numerology', 'milestones', 'sky-calendar', 'wedding'];
+/** The cards' chart wheel pieces, drawn by scripts/build-wheel-art.ts into the same folder. */
+export const CARD_ART_WHEELS = ['chart-twins', 'chart'];
+/** The most one card picture may weigh, in bytes (1200 x 800 WebP). */
+export const PHOTO_BUDGET = 120_000;
+/** A piece kept from the site: the full-size original it is cut from, and the left edge of the cut as a share of its width. The cut runs to the right edge, 3:2, around the vertical centre. */
+const PHOTO_CUTS = { numerology: ['numerology-dial', 0.3], milestones: ['saturn-rings', 0.34], 'sky-calendar': ['moon-month-grid', 0.37] };
 export const CHINESE_ZODIAC_ART = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'goat', 'monkey', 'rooster', 'dog', 'pig'];
 const HIRES_CROP_Y = { 'sky-calendar-hero': 764, 'milestones-hero': 891, 'twins-hero': 772 };
 /** One AVIF quality for the retained small panel variants, both twins. */
@@ -65,6 +82,7 @@ export const SHARE_ART = [
     const width = CARD_ART_HIRES_PIECES.includes(key) ? 1200 : 720;
     return [key, `public/assets/card-art/${key}-${width}.webp`, width];
   }),
+  ...[...CARD_ART_PHOTOS, ...CARD_ART_WHEELS].map((key) => [`photo-${key}`, `public/assets/card-art/photo/${key}-1200.webp`, 1200]),
 ];
 
 /** CSS saturate(s) as a colour matrix (Filter Effects, feColorMatrix type="saturate"). */
@@ -115,6 +133,16 @@ export async function buildCardArt() {
   await buildChineseZodiacShareArt();
 }
 
+/** The share renderer's copies of the photographs and wheel pieces alone, so adding one rewrites no other file. */
+export async function buildPhotoShareArt() {
+  await mkdir(new URL('public/assets/card-art/share/', root), { recursive: true });
+  for (const [key, path, width] of SHARE_ART.filter(([name]) => name.startsWith('photo-'))) {
+    const share = await shareJpeg(path, { width });
+    await writeFile(new URL(`public/assets/card-art/share/${key}-${width}.jpg`, root), share);
+    console.log(`share/${key}-${width}.jpg, ${Math.round(share.length / 1024)} KB`);
+  }
+}
+
 /** The 720px masters, from 1536x1024 sources named <key>-source.png or <key>-light-source.png. */
 export async function buildCardArtMasters(dir) {
   const names = (await readdir(dir)).filter((name) => name.endsWith('-source.png'));
@@ -124,6 +152,34 @@ export async function buildCardArtMasters(dir) {
     await writeFile(new URL(`public/assets/card-art/${key}-720.webp`, root), bytes);
   }
   console.log(`Wrote ${names.length} card art masters`);
+}
+
+/** The photographs' 1200px masters, from generated originals and from the site's full-size originals. */
+export async function buildCardArtPhotoMasters(dir) {
+  await mkdir(new URL('public/assets/card-art/photo/', root), { recursive: true });
+  for (const key of CARD_ART_PHOTOS) {
+    let image;
+    if (PHOTO_CUTS[key]) {
+      const [name, from] = PHOTO_CUTS[key];
+      const input = join(dir, `${name}.webp`);
+      const { width, height } = await sharp(input).metadata();
+      const left = Math.round(width * from), cutWidth = width - left, cutHeight = Math.round(cutWidth * 2 / 3);
+      image = sharp(input).extract({ left, top: Math.round((height - cutHeight) / 2), width: cutWidth, height: cutHeight });
+    } else {
+      image = sharp(join(dir, `${key}-source.png`));
+    }
+    // A card loads one of these over the network inside a chat, so each stays within PHOTO_BUDGET: the quality
+    // steps down from 86 until it fits, and a piece that cannot fit by 70 fails the run.
+    const sized = await image.resize({ width: 1200, height: 800, fit: 'cover' }).png().toBuffer();
+    let bytes;
+    for (let quality = 86; quality >= 70; quality -= 4) {
+      bytes = await sharp(sized).webp({ quality, effort: 6 }).toBuffer();
+      if (bytes.length <= PHOTO_BUDGET) break;
+    }
+    if (bytes.length > PHOTO_BUDGET) throw new Error(`build-card-art: ${key} does not fit ${PHOTO_BUDGET} bytes at quality 70`);
+    await writeFile(new URL(`public/assets/card-art/photo/${key}-1200.webp`, root), bytes);
+    console.log(`photo/${key}-1200.webp, ${Math.round(bytes.length / 1024)} KB`);
+  }
 }
 
 /** Preserve the chosen 3:2 crop when rebuilding from the original portrait PNGs. */
@@ -145,7 +201,10 @@ export async function buildCardArtHiresMasters(dir) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const at = process.argv.indexOf('--masters');
   const hiresAt = process.argv.indexOf('--hires-masters');
-  if (hiresAt > 0) await buildCardArtHiresMasters(process.argv[hiresAt + 1]);
+  const photoAt = process.argv.indexOf('--photo-masters');
+  if (photoAt > 0) await buildCardArtPhotoMasters(process.argv[photoAt + 1]);
+  else if (process.argv.includes('--photo-share')) await buildPhotoShareArt();
+  else if (hiresAt > 0) await buildCardArtHiresMasters(process.argv[hiresAt + 1]);
   else if (at > 0) await buildCardArtMasters(process.argv[at + 1]);
   else if (process.argv.includes('--chinese-zodiac')) await buildChineseZodiacShareArt();
   else await buildCardArt();

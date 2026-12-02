@@ -301,7 +301,9 @@ describe('stateless MCP HTTP boundary', () => {
       const content = (await readMessage(read)).result.contents[0];
       expect(content.mimeType).toBe('text/html;profile=mcp-app');
       expect(content.text).toContain('<div id="occasions">');
-      expect(content.text).toContain('https://zodiacs.org/assets/card-art/wedding-hero-720.webp');
+      // The cards' own pieces are photographs since 0.7.0, dark only; the brass pieces are no longer named.
+      expect(content.text).toContain('https://zodiacs.org/assets/card-art/photo/wedding-1200.webp');
+      expect(content.text).not.toContain('-hero-');
       expect(content._meta?.ui).toMatchObject({ csp: { connectDomains: [], resourceDomains: ['https://zodiacs.org'] } });
       expect(content._meta?.['openai/widgetCSP']).toMatchObject({ connect_domains: [], resource_domains: ['https://zodiacs.org'] });
       for (const uri of LEGACY_OCCASIONS_URIS) {
@@ -314,7 +316,7 @@ describe('stateless MCP HTTP boundary', () => {
   });
   it('lists and reads the readings panel only while coverage is on, inline and without a sidebar launch', async () => {
     const resources = async () => (await readMessage(await post(rpc('resources/list')))).result.resources.map((resource: { uri: string }) => resource.uri);
-    expect(READINGS_URI).toBe('ui://zodiacs/readings-v5.html');
+    expect(READINGS_URI).toBe('ui://zodiacs/readings-v7.html');
     occasionsSwitch = '1';
     try {
       expect(await resources()).not.toContain(READINGS_URI);

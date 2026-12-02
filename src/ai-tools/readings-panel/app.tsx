@@ -9,6 +9,7 @@ import type { ChineseZodiacData } from '../features/chinese-zodiac';
 import type { PersonalTransitsData } from '../features/personal-transits';
 import type { ExplainData } from '../features/explain';
 import './style.css';
+import '../card-kit/photo-art.css';
 
 type Shown = { tool: 'get_natal_chart'; data: NatalChartData } | { tool: 'get_horoscope_period'; data: HoroscopePeriodData }
   | { tool: 'get_chinese_zodiac'; data: ChineseZodiacData } | { tool: 'get_personal_transits'; data: PersonalTransitsData }
@@ -58,7 +59,7 @@ function App() {
       <Nameplate/>
       {error ? <p role="alert" class="notice">{error}</p>
         : waiting ? <p role="status" class="quiet">Working out the reading…</p>
-        : <><Art panels={[{ src: artOf('milestones-hero') }]}/><p class="quiet">Ask for a birth chart, a monthly or yearly horoscope, the Chinese zodiac, your transits, or what an astrology term means, and the reading appears here.</p></>}
+        : <><Art panels={[{ src: artOf('chart') }]}/><p class="quiet">Ask for a birth chart, a monthly or yearly horoscope, the Chinese zodiac, your transits, or what an astrology term means, and the reading appears here.</p></>}
     </div>}
     <PanelFooter>This panel shows what the assistant worked out and saves nothing.</PanelFooter>
   </main>;

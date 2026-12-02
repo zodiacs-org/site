@@ -66,7 +66,7 @@ export function engineInstallBlock(artifact: EngineArtifact): string {
   const file = archiveNameFor(artifact);
   checked(artifact, file);
 return `( set -eu
-# POSIX shell — macOS, Linux or WSL. Not PowerShell. It runs in a subshell, so
+# POSIX shell: macOS, Linux or WSL. Not PowerShell. It runs in a subshell, so
 # a failure stops the install without closing your terminal.
 BASE=$(pwd)
 FILE='${file}'

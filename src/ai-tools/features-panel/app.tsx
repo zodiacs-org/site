@@ -15,6 +15,7 @@ import type { RetrogradeForMeData } from '../personal/retrograde-for-me';
 import type { PersonalDayData } from '../personal/personal-day';
 import type { NumerologyData } from '../features/numerology';
 import './style.css';
+import '../card-kit/photo-art.css';
 
 type Shown =
   | { tool: 'get_astrocartography'; data: AstrocartographyData; links: ToolLink[] }
@@ -85,7 +86,7 @@ function App() {
       <Nameplate/>
       {error ? <p role="alert" class="notice">{error}</p>
         : waiting ? <p role="status" class="quiet">Working out the reading…</p>
-        : <><Art panels={[{ src: artOf('milestones-hero') }]}/><p class="quiet">Ask for astrocartography, Vedic signs, your Year Ahead Score, a solar return, good days, retrogrades, Your Day, or numerology, and the card appears here.</p></>}
+        : <><Art panels={[{ src: artOf('chart') }]}/><p class="quiet">Ask for astrocartography, Vedic signs, your Year Ahead Score, a solar return, good days, retrogrades, Your Day, or numerology, and the card appears here.</p></>}
     </div>}
     <PanelFooter>This panel shows what the assistant worked out and saves nothing.</PanelFooter>
   </main>;

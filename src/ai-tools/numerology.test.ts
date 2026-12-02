@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { createAiNodeHandler } from './http';
-import { ALL_AI_TOOL_NAMES, EVERY_AI_TOOL_NAME, EVERY_SWITCHED_TOOL, FEATURES_URI, NUMEROLOGY_SWITCH_ENV, TOOL_DESCRIPTIONS, TOOL_TITLES, UNDER_13_REFUSAL } from './contracts';
+import { ALL_AI_TOOL_NAMES, EVERY_AI_TOOL_NAME, EVERY_SWITCHED_TOOL, FEATURES_URI, LEGACY_FEATURES_URIS, NUMEROLOGY_SWITCH_ENV, TOOL_DESCRIPTIONS, TOOL_TITLES, UNDER_13_REFUSAL } from './contracts';
 import { NUMEROLOGY_POINTER } from './features/explain';
 import committedWindow from '../data/horoscope-window.json';
 import committedMonths from '../data/horoscope-months.json';
@@ -134,7 +134,7 @@ describe('the numerology switch on', () => {
     expect((await post(host, REQUESTS.initialize[0])).text).toBe(FIXTURE.coverage.initialize.text);
     const resources = message((await post(host, REQUESTS.resourcesList[0])).text).result.resources as { uri: string }[];
     const beforeResources = message(FIXTURE.coverage.resourcesList.text).result.resources as { uri: string }[];
-    expect(resources.map((entry) => entry.uri)).toEqual([...beforeResources.map((entry) => entry.uri), FEATURES_URI]);
+    expect(resources.map((entry) => entry.uri)).toEqual([...beforeResources.map((entry) => entry.uri), FEATURES_URI, ...LEGACY_FEATURES_URIS]);
     const readPanel = message((await post(host, rpc('resources/read', { uri: FEATURES_URI }))).text);
     expect(readPanel.result.contents[0].uri).toBe(FEATURES_URI);
     expect(readPanel.result.contents[0].text).toContain('<!doctype html>');

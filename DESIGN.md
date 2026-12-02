@@ -278,34 +278,45 @@ Artwork:
   so the two figures face each other; birthday, famous chart, horoscope and
   occasions other than weddings show the Sun sign's panel; a cusp birthday
   shows both signs.
-- Where a sign panel does not fit, the cards use their own pieces, in
-  `public/assets/card-art/<name>-720.webp`: `wedding-hero` (weddings and
-  anniversaries), `sky-calendar-hero` (the sky calendar and the panel's empty
-  state), `milestones-hero` and `twins-hero`. The last three were replaced
-  on 2026-10-18 with the owner's picks from three new options each: Twin
-  cameos (two cameo portraits facing each other in gold frames, the one
-  piece with faces), Hourglass (an hourglass of pastel sand inside Saturn's
-  gold ring) and Sky dial (a dial with pastel stones round the rim and a
-  crescent Moon for a hand), made as portrait pieces and cropped to 3:2 for
-  the masters. New pieces follow the same
-  style: painterly, dimmed, one warm spotlight on the subject, ornate brass
-  clockwork dials, the pastel sign palette as the only accents, a hero camera
-  angle (frontal, slightly elevated), 3:2, no people, no text, letters or
-  numbers. Prompts for the four pieces are in
-  `docs/platform/zodiacs-ai/CARD-ART.md`.
-- Light and dark twins: every piece, sign panels included, has a daylight
+- Where a sign panel does not fit, the cards use their own pieces. Since
+  0.7.0 (the owner's picks of 1 December 2026) these are photographs and
+  chart wheels in the site's photographic look, not paintings, in
+  `public/assets/card-art/photo/<key>-1200.webp`: `astrocartography` (the
+  Earth, half day and half night), `retrograde` (a looped light painting),
+  `good-days` (a planner with star stickers on three days), `vedic-signs` (a
+  moon lamp with jasmine), `numerology` (the numbered dial), `milestones`
+  (Saturn), `sky-calendar` (a month of Moons; also the occasions panel's
+  empty state), `chart-twins` (two linked chart wheels, drawn by the site's
+  own wheel) and `wedding` (photo booth strips of wedding day details, with
+  no faces, so the card fits any couple),
+  and `chart` (one whole chart wheel) for a chart card with no sign to show.
+  Good days and Vedic signs always show their own piece, with or without a
+  birth date. A piece the site already had is kept only where it was made
+  for the same subject (numerology, Saturn, the month of Moons); the rest
+  are new, in two registers: quiet sky and object photographs, and direct
+  flash still lifes with star stickers for the everyday answers. No gold or
+  brass, a near-black ground, the subject centred, 3:2, no text, and people
+  only as adults with their faces hidden. The brass pieces they replaced
+  (`wedding-hero`, `sky-calendar-hero`, `milestones-hero`, `twins-hero`)
+  stay published for panels already cached and are no longer used. Sources
+  and job ids are in `docs/platform/zodiacs-ai/CARD-ART.md`.
+- A photograph has no daylight twin. On the dark host theme it fades into
+  the card on every side, as the paintings do. On the light theme a dark
+  picture cannot fade into a light card, so it sits whole in a rounded frame
+  (16px), like a photograph laid on the card, and on a phone it keeps the
+  card's side margins (`src/ai-tools/card-kit/photo-art.css`).
+- Light and dark twins: every sign panel has a daylight
   twin with the same subject, figure, framing, camera and spotlight, painted
   on warm parchment and cream instead of the night: the dark one shows in
   the dark host theme and the daylight twin in the light theme. The twins'
-  720px masters are `public/assets/card-art/<key>-light-720.webp` (sign
-  panels and the cards' own pieces alike). The card carries both twins and
+  720px masters are `public/assets/card-art/<key>-light-720.webp`. The card carries both twins and
   the stylesheet shows one by the same host-theme rules as the colour tokens
   (`data-theme` from the host, else `prefers-color-scheme`), so nothing
-  swaps after paint and the hidden twin is never decoded. A piece without a
-  light twin keeps its dark picture in both themes, which is allowed only
-  while its twin is being made.
-- Faded edges, no frame: the picture fades into the card on every side in
-  both themes, through two crossed linear masks with an eased ramp
+  swaps after paint and the hidden twin is never decoded. The cards'
+  own pieces are photographs with no twin: they keep their dark picture in
+  both themes, framed on the light one (above).
+- Faded edges, no frame: a painting fades into the card on every side in
+  both themes, and a photograph does on the dark theme, through two crossed linear masks with an eased ramp
   (`mask-image` with the `-webkit-` prefix, `mask-composite: intersect`).
   There is no plate, radius, hairline, shadow or vignette around the art,
   and no edge of a picture shows. The ramps are set per layout with

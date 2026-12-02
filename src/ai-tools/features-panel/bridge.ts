@@ -5,6 +5,7 @@
  */
 import { reportSizeChanges } from '../fit-height';
 import { openLinksThroughHost } from '../open-links';
+import { LocalLinks } from '../local-links';
 
 export interface PanelToolResult {
   structuredContent?: unknown;
@@ -13,6 +14,7 @@ export interface PanelToolResult {
 interface OpenAiGlobals {
   toolOutput?: unknown;
   theme?: string;
+  locale?: string;
   openExternal?: (payload: { href: string }) => Promise<unknown> | void;
 }
 
@@ -26,6 +28,8 @@ export class FeaturesBridge {
   private disposed = false;
   private stopSizing: () => void = () => {};
   private stopLinks: () => void = () => {};
+  private localLinks = new LocalLinks();
+  private stopLang: () => void = () => {};
   private applyTheme(value: unknown) {
     if (value === 'light' || value === 'dark') this.onTheme(value);
   }
@@ -41,7 +45,7 @@ export class FeaturesBridge {
     if (this.targetOrigin !== '*' && event.origin !== this.targetOrigin) return;
     const message = event.data;
     if (message.method === 'ui/notifications/tool-result') { this.onResult(message.params ?? {}); return; }
-    if (message.method === 'ui/notifications/host-context-changed') { this.applyTheme(message.params?.theme); return; }
+    if (message.method === 'ui/notifications/host-context-changed') { this.applyTheme(message.params?.theme); this.localLinks.set(message.params?.locale); return; }
     const request = this.pending.get(message.id);
     if (!request) return;
     if (message.id === 'zodiacs-features-1' && message.result && event.origin !== 'null') this.targetOrigin = event.origin;
@@ -55,6 +59,7 @@ export class FeaturesBridge {
     if (!changed) return;
     if (changed.toolOutput !== undefined) this.onResult({ structuredContent: changed.toolOutput });
     this.applyTheme(changed.theme);
+    this.localLinks.set(changed.locale);
     this.installOpenAiLinks();
   };
 
@@ -62,6 +67,7 @@ export class FeaturesBridge {
 
   connect() {
     this.disposed = false;
+    this.stopLang = this.localLinks.followDocumentLang();
     this.globals();
     window.addEventListener('openai:set_globals', this.globals);
     if (window.parent === window) return;
@@ -73,6 +79,7 @@ export class FeaturesBridge {
     }).then((result) => {
       if (this.disposed) return;
       this.applyTheme(result?.hostContext?.theme);
+      this.localLinks.set(result?.hostContext?.locale);
       window.parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/initialized' }, this.targetOrigin);
       if (result?.hostCapabilities?.openLinks) {
         this.mcpOpenLinks = true;
@@ -102,6 +109,8 @@ export class FeaturesBridge {
     this.mcpOpenLinks = false;
     this.stopSizing();
     this.stopLinks();
+    this.stopLang();
+    this.localLinks.dispose();
     for (const request of this.pending.values()) { clearTimeout(request.timer); request.reject(new Error('The panel closed.')); }
     this.pending.clear();
   }

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { createAiNodeHandler } from './http';
-import { ALL_AI_TOOL_NAMES, EVERY_AI_TOOL_NAME, EVERY_TOOL_WITH_SKY_EVENTS, LEGACY_READINGS_SKY_EVENTS_URI, LEGACY_READINGS_URI, READINGS_SKY_EVENTS_URI, READINGS_URI, SKY_EVENTS_SWITCH_ENV, TOOL_DESCRIPTIONS, TOOL_TITLES } from './contracts';
+import { ALL_AI_TOOL_NAMES, EVERY_AI_TOOL_NAME, EVERY_TOOL_WITH_SKY_EVENTS, LEGACY_READINGS_SKY_EVENTS_URIS, LEGACY_READINGS_URI, READINGS_SKY_EVENTS_URI, READINGS_URI, SKY_EVENTS_SWITCH_ENV, TOOL_DESCRIPTIONS, TOOL_TITLES } from './contracts';
 import { READINGS_SKY_EVENTS_HTML } from '../../integrations/generated/readings-sky-events.mjs';
 import committedWindow from '../data/horoscope-window.json';
 import committedMonths from '../data/horoscope-months.json';
@@ -161,7 +161,7 @@ describe('the sky events switch on', () => {
     const resourcesBefore = message(FIXTURE.coverage.resourcesList.text).result.resources as { uri: string; name: string }[];
     const beforeUris = resourcesBefore.map((resource) => resource.uri);
     const at = beforeUris.indexOf(LEGACY_READINGS_URI);
-    const added: string[] = [READINGS_SKY_EVENTS_URI, LEGACY_READINGS_SKY_EVENTS_URI];
+    const added: string[] = [READINGS_SKY_EVENTS_URI, ...LEGACY_READINGS_SKY_EVENTS_URIS];
     expect(resources.map((resource) => resource.uri)).toEqual([...beforeUris.slice(0, at + 1), ...added, ...beforeUris.slice(at + 1)]);
     expect(resources.filter((resource) => !added.includes(resource.uri))).toEqual(resourcesBefore);
     expect(resources.find((resource) => resource.uri === READINGS_SKY_EVENTS_URI)).toMatchObject({ name: 'readings-sky-events', mimeType: 'text/html;profile=mcp-app' });
