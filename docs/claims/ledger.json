@@ -2037,6 +2037,7 @@
     {"path":"src/islands/OccasionSky.tsx","text":"Worked out on your device.","claim":"priv.on-device"},
     {"path":"src/islands/PositionsShareSurface.tsx","text":"Copy positions-only link","claim":"priv.positions-token"},
     {"path":"src/islands/PositionsShareSurface.tsx","text":"Couldn't create a positions-only link for this chart.","exempt":"not-a-claim"},
+    {"path":"src/islands/PositionsShareSurface.tsx","text":"It stays on this device and is not in the link.","claim":"priv.share-images"},
     {"path":"src/islands/PositionsShareSurface.tsx","text":"Its positions still give your birth date and time, to the minute.","claim":"priv.positions-token"},
     {"path":"src/islands/PositionsShareSurface.tsx","text":"Positions only, with no name, date, time or place fields.","claim":"priv.positions-token"},
     {"path":"src/islands/PositionsShareSurface.tsx","text":"That positions-only link is invalid or incomplete.","exempt":"input-validation"},
