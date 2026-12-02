@@ -7,9 +7,10 @@ batching. The other two decisions are in the PR description and in
 
 ## The rule
 
-- **At most 10 net-new indexable pages in any rolling 7 days**, counting
-  every locale together (Growth OS rule in `docs/growth/README.md`). Fixes to
-  pages already live do not count.
+- **At most 40 translated pages in any rolling 7 days**, counting every
+  locale together, since 2026-12-01 (see "Translated pages go out at up to 40
+  a week" below; the first plan was 10). Fixes to pages already live do not
+  count.
 - **One batch is one small pull request** that edits only
   `src/data/locale-expansion-publication.json`: `released: true`, `reviewer`,
   `reviewedAt`, and, for part of a family, `paths` (the English paths being
@@ -18,7 +19,8 @@ batching. The other two decisions are in the PR description and in
   rejects a `paths` entry from another family.
 - **Nothing is released before #926 merges**, and every batch PR goes through
   the usual draft, CI, review and merge-log path.
-- **2 of the 10 weekly slots are kept for the next Moon page**, released at
+- **Slots are kept each week for the next Moon page** (2 of 10 in the first
+  plan, 8 of 40 now: a full and a new Moon in four locales), released at
   least 10 days before the date in all four locales. Moon pages are
   computed facts with short prose, and their search interest peaks in the
   days before the date.
@@ -51,11 +53,12 @@ batching. The other two decisions are in the PR description and in
 | 5 | new Moon 2027-01-07 fr, it; weekly es (aquarius, pisces); weekly pt (sagittarius to pisces, 4 signs); monthly es (aries, taurus) | 10 |
 | 6 | full Moon 2027-01-22 es, pt; monthly es (gemini to capricorn, 8 signs) | 10 |
 
-From week 7 the order above continues at 10 a week, with 2 slots a week for
-the next Moon page. The whole set is 816 pages: 197 each in Spanish and
+The table is the first plan, at 10 a week; since 2026-12-01 a week carries
+up to 40 pages in the same order (see below), so these six batches are about
+a week and a half. The order continues the same way after them. The whole set is 816 pages: 197 each in Spanish and
 Portuguese, 211 each in French and Italian. Each locale's Moon families
 follow every full and new Moon the English publishes, 62 of each from 2026
-to 2030. At this pace that is about 82 weeks, and the Moon pages for dates
+to 2030. At 10 a week that was about 82 weeks; at 40 it is about 21. The Moon pages for dates
 in 2028 to 2030 come due in date order, so they never wait at the back.
 
 ## No 2026 yearly pages (ZOD-31)
@@ -66,13 +69,33 @@ last, they could not publish before 2026 ends, and a new page about a year
 that is over is thin. The English 2026 pages are unchanged. The record
 refuses a yearly family released with a review date after its year.
 
-## The cap stays at 10 a week (decided 2026-11-10, delegated by Dias)
+## Translated pages go out at up to 40 a week (decided 2026-12-01, delegated by Dias)
 
-The cap is not raised. Reason: it is the site-wide Growth OS rule, and these
-pages are written from shared facts, so a steady pace lets Search Console show
-whether they earn their place before more of them go out. The plan is looked
-at again after the first eight batches; any change to the cap is a change to
-`docs/growth/README.md`, not to this file.
+This replaces the decision of 2026-11-10 to keep these pages at 10 a week.
+Asked on 2026-12-01 whether to lift the cap, Dias delegated the decision to
+the languages session.
+
+- **The rule.** A translation of a page already live in English may be
+  released at up to 40 pages in any rolling 7 days, all languages together.
+  Every other net-new indexable page keeps the Growth OS limit of 10
+  (`docs/growth/README.md`, rule 5, which names this exception). The two
+  are counted apart: a week holds at most 40 translations and at most 10
+  other new pages.
+- **Reasons.** No batch has been released yet, so there is no evidence
+  from either pace. At 10 a week the 816 held pages
+  take about 82 weeks, and the dated ones (the 2027 yearly horoscopes, each
+  Moon page) lose their value while they wait. The English twins are already
+  live, so these pages add languages, not new kinds of page. At
+  40 a week the set takes about 21 weeks.
+- **What does not change.** Each batch is still one small pull request, still
+  needs Dias's own yes before it merges, and still passes the gate below.
+  The order above holds; a week now carries about four of the old batches.
+  The Moon rule scales with it: the next full and new Moon go out in all four
+  languages at least 10 days before the date.
+- **Review point.** After the first 160 translated pages, or four weeks
+  from the first batch if that comes sooner, the plan is looked at again
+  with Search Console: indexed share, impressions and any quality signal. If the
+  pages are not being indexed, the pace drops back to 10.
 
 ## Gate for each batch
 
@@ -87,7 +110,12 @@ at again after the first eight batches; any change to the cap is a change to
 
 ## Russian (decided 2026-11-09, delegated by Dias)
 
-Russian is released through the same plan, inside the same 10 pages a week,
+**On hold since 2026-12-01 (delegated by Dias):** the Russian entries stay
+held until it is checked whether Russian traffic can earn ad income at all.
+The 22 live Russian pages are unchanged. The plan below is what applies if
+the hold is lifted.
+
+Russian is released through the same plan, inside the same weekly limit,
 and never ahead of the Spanish, Portuguese, French and Italian computed
 batches it would compete with. Its 313 held pages wait behind the first six
 batches above.
