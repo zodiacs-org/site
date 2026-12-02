@@ -38,7 +38,8 @@ the route integration, the sitemap, hreflang and the postbuild checks:
 - **Preview**: `PUBLIC_LOCALE_EXPANSION_PREVIEW=1` in the shell (not a `.env`
   file) builds every held family as `noindex` pages outside the sitemaps and
   hreflang, for review on a preview deploy. The flag cannot publish.
-- **Released**: `released: true` with `reviewer` and `reviewedAt`. A release
+- **Released**: `released: true` with `reviewer` and `reviewedAt`, and
+  `reviewType` (`native` or `ai`; a record without it counts as native). A release
   without both fails the build. The pages become indexable, join the locale
   sitemap through `alternatePathEntries`, get reciprocal hreflang with
   x-default, and the localized pages link to each other.
@@ -98,8 +99,9 @@ matching the existing daily readings.
 [samples/fr.md](samples/fr.md) and [samples/it.md](samples/it.md): one sign's
 every period, the month, a full and a new Moon and the zodiac dates text,
 with the English beside each and a reviewer checklist. The copy was written
-by AI; a native speaker should read each sheet before its language is
-released (Dias's call; paid review is his decision).
+by AI and no native speaker has read it. By owner decision (2026-11-22) an
+AI review pass is accepted for now in place of a native read, and each
+release records it (see the gate in [RELEASE-PLAN.md](RELEASE-PLAN.md)).
 
 ## The one frozen file
 

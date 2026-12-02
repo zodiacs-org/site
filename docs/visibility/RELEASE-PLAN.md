@@ -99,7 +99,7 @@ the languages session.
 
 ## Gate for each batch
 
-- A release needs a named reviewer who reads the language natively. Whether to pay for that read is the owner's decision.
+- A release needs a review record. By owner decision (2026-11-22), an AI review pass is accepted for now in place of a native speaker's read (`reviewType: "ai"`, with `reviewer` reading "AI review" and no model name). No paid native review is planned.
 - `npx vitest run src/lib/locale-expansion` passes, along with the full CI.
 - For a family's first batch in a language: the independent review notes in
   [samples/REVIEW.md](samples/REVIEW.md) are applied, and the sample sheet is
@@ -133,8 +133,8 @@ batches above.
   evidence so far.
 - **Gate.** The same per-batch gate applies. Before the first Russian batch,
   the review notes in `samples/review-2026-11-09/ru.md` stay applied, and
-  the sample sheet `samples/ru.md` is regenerated. A paid native review is
-  recommended to Dias before the pairs and profiles go out, but nothing is
+  the sample sheet `samples/ru.md` is regenerated. The pairs and profiles go out on the same
+  AI review record as the rest (owner decision, 2026-11-22); nothing is
   bought.
 
 Dias can reverse this at any time by leaving the Russian entries held; no

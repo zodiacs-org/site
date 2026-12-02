@@ -26,13 +26,10 @@ None of this is a review by a native speaker. An AI reading AI copy catches
 grammar and calques. It does not reliably catch tone, cultural fit, or what
 a reader in Madrid, São Paulo, Lyon or Milan would find odd.
 
-## Recommendation for Dias (would cost money)
+## Owner decision (2026-11-22)
 
-Before the **horoscope prose families** are released in a language (daily,
-tomorrow, week, month, love, work, years), have one native speaker per
-language read that language's sheet with the checklist at its top. A
-freelance editor for about an hour per language would do, or a volunteer if
-one is available without cost. The computed families (zodiac dates, today,
-full and new Moons) carry little prose, and the release plan puts them
-first. They can go out on the free review above, so the plan does not wait
-on this decision.
+No paid native review is planned, and an AI review pass is accepted for now
+in place of a native speaker's read. The gate is in
+[RELEASE-PLAN.md](../RELEASE-PLAN.md): each release records
+`reviewType: "ai"`. The limits under "What it is not" still hold, so a
+reader's report of odd wording in any language is fixed at the source.

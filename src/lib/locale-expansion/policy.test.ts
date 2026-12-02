@@ -39,6 +39,25 @@ describe('locale expansion publication record', () => {
     expect(() => expansionState(record({ released: false, reviewer: null, reviewedAt: '04/01/2028' }), {})).not.toThrow();
   });
 
+  it('accepts an AI review record, keeps the native default and refuses any other review type', () => {
+    const ai = { released: true, reviewType: 'ai', reviewer: 'AI review', reviewedAt: '2026-12-01' };
+    expect(publishedLocalesForPath('/horoscopes/leo/weekly/', expansionState(record(ai), {}))).toEqual(['es']);
+    expect(publishedLocalesForPath('/horoscopes/leo/weekly/', expansionState(record({ ...ai, reviewer: 'AI review, independent pass' }), {}))).toEqual(['es']);
+    // No reviewType is a native read, as before the field existed.
+    expect(publishedLocalesForPath('/horoscopes/leo/weekly/', expansionState(record({ released: true, reviewer: 'R', reviewedAt: '2026-12-01' }), {}))).toEqual(['es']);
+    expect(publishedLocalesForPath('/horoscopes/leo/weekly/', expansionState(record({ released: true, reviewType: 'native', reviewer: 'R', reviewedAt: '2026-12-01' }), {}))).toEqual(['es']);
+    // An AI review names the review, and still needs its date.
+    expect(() => expansionState(record({ ...ai, reviewer: 'R' }), {})).toThrow(/AI review/);
+    expect(() => expansionState(record({ ...ai, reviewedAt: null }), {})).toThrow(/reviewer and review date/);
+    for (const reviewType of ['machine', '', null, 'AI']) {
+      expect(() => expansionState(record({ ...ai, reviewType }), {}), String(reviewType)).toThrow(/unknown reviewType/);
+      expect(() => expansionState(record({ released: false, reviewType }), {}), String(reviewType)).toThrow(/unknown reviewType/);
+    }
+    // The year guard still fires for an AI reviewed yearly family.
+    const yearly = { updated: '2026-11-08', entries: { es: { 'horoscope-2027': { ...ai, reviewedAt: '2028-01-04' } } } } as never;
+    expect(() => expansionState(yearly, {})).toThrow('locale expansion: horoscope-2027 is for a year that ended before its review date');
+  });
+
   it('refuses a yearly family reviewed after its year ended, and only yearly families', () => {
     const yearly = (reviewedAt: string) => ({ updated: '2026-11-08', entries: { es: { 'horoscope-2027': { released: true, reviewer: 'R', reviewedAt } } } }) as never;
     expect(() => expansionState(yearly('2028-01-04'), {})).toThrow('locale expansion: horoscope-2027 is for a year that ended before its review date');
