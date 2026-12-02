@@ -13,8 +13,8 @@ with 19 tools. The hosted server has offered 27 since 0.6.9. On 2 December
 Dias chose to submit the update now rather than wait for the Claude directory's
 decision, knowing a new review starts.
 
-`integrations/packages/zodiacs-sky-0.7.0.zip` (223,903 bytes, SHA-256
-`dcd6bdf5336fc413c4c938b4842a36ed5e863b8f2cc95f0dc03c0bb456396d9f`) lists all
+`integrations/packages/zodiacs-sky-0.7.0.zip` (223,993 bytes, SHA-256
+`030e5e8cef973624141ce1eb99c069670ae552f10f493d597e0061ff285faecd`) lists all
 27 tools: the 19 already approved and the eight production has offered since
 0.6.9 (get_year_score, get_personal_day, get_retrograde_for_me,
 get_solar_return, get_vedic_signs, find_good_days, get_astrocartography and
