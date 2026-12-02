@@ -13,15 +13,14 @@ with 19 tools. The hosted server has offered 27 since 0.6.9. On 2 December
 Dias chose to submit the update now rather than wait for the Claude directory's
 decision, knowing a new review starts.
 
-`integrations/packages/zodiacs-sky-0.7.0.zip` (223,993 bytes, SHA-256
-`030e5e8cef973624141ce1eb99c069670ae552f10f493d597e0061ff285faecd`) lists all
+`integrations/packages/zodiacs-sky-0.7.0.zip` (223,905 bytes, SHA-256
+`36e31bb607fd8fea5fcb3e10d4bc20588f909ac1278529f5adb83a28f15a9e99`) lists all
 27 tools: the 19 already approved and the eight production has offered since
 0.6.9 (get_year_score, get_personal_day, get_retrograde_for_me,
 get_solar_return, get_vedic_signs, find_good_days, get_astrocartography and
 get_numerology), each read-only with its own justifications in
 `integrations/chatgpt/chatgpt-app-submission.json`. The About gains one
-paragraph on what a birth date opens and one sentence on good days; the
-capabilities list gains eight entries. The five review cases and three
+paragraph on what a birth date opens and one sentence on good days; the capabilities list gains six entries, to the portal's limit of 20 (Your day and Solar return are covered by Personal transits and Birthdays and occasions; the first upload, with 22, was refused on 2 December with "Add no more than 20 capabilities.", and `npm run ai:check` now holds the limit). The five review cases and three
 negative cases are unchanged. The server reports 0.7.0 once #1322 is merged
 and deployed: the answer cards' new pictures and the card links to translated
 pages go live then. Upload this ZIP only after that, so the reviewers test the

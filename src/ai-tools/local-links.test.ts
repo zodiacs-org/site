@@ -2,13 +2,34 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { linkLocaliser, localHref, localLocale, type LinkLike } from './local-links';
 import { availableLocalesForPath, RELEASED_LOCALES } from '../lib/i18n';
-import { buildLocalPages, LOCAL_PAGE_LOCALES } from '../../scripts/build-ai-local-pages';
+import { LOCAL_PAGE_LOCALES } from '../../scripts/build-ai-local-pages';
+import { SIGN_SLUGS } from '../lib/signs';
+import { pairSlug } from '../lib/pair-slug';
 
-const pages = JSON.parse(readFileSync(new URL('./local-pages.json', import.meta.url), 'utf8'));
+const pages = JSON.parse(readFileSync(new URL('./local-pages.json', import.meta.url), 'utf8')) as { locales: string[]; exact: Record<string, number>; families: [string, number][] };
+
+/** The languages the site publishes a page in, as the list's bit set (es 1, pt 2, fr 4, it 8). */
+const siteBits = (path: string) => LOCAL_PAGE_LOCALES.reduce((sum, locale, index) => sum + ((availableLocalesForPath(path) ?? []).includes(locale) ? 1 << index : 0), 0);
+const ANIMALS = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'goat', 'monkey', 'rooster', 'dog', 'pig'];
+/** Every page a family pattern can name: the sign guides, horoscopes, rising signs, seasons, the 78 pairs and the animals. */
+const FAMILY_PAGES = [
+  ...SIGN_SLUGS.flatMap((sign) => [`/${sign}/`, `/horoscopes/${sign}/`, `/rising-sign/${sign}/`, `/seasons/${sign}/`]),
+  ...SIGN_SLUGS.flatMap((a, i) => SIGN_SLUGS.slice(i).map((b) => `/compatibility/${pairSlug(a, b)}/`)),
+  ...ANIMALS.map((animal) => `/learn/chinese-zodiac/${animal}/`),
+];
 
 describe('the cards\' links to translated pages', () => {
-  it('holds exactly what the site publishes, in released languages only', () => {
-    expect(pages).toEqual(JSON.parse(JSON.stringify(buildLocalPages())));
+  // The list may lag the site: a page released after the panels were built is not in it yet, and its card link
+  // stays English until the next panel rebuild (scripts/build-ai-local-pages.ts). The list must never run ahead:
+  // a card never links to a translated page the site does not publish.
+  it('names only pages the site publishes, in those languages, in released languages only', () => {
+    expect(pages.locales).toEqual([...LOCAL_PAGE_LOCALES]);
+    for (const [path, value] of Object.entries(pages.exact)) expect(value & ~siteBits(path), `${path}`).toBe(0);
+    for (const [pattern, value] of pages.families) {
+      const members = FAMILY_PAGES.filter((path) => new RegExp(pattern, 'u').test(path));
+      expect(members.length, pattern).toBeGreaterThan(0);
+      for (const path of members) expect(value & ~siteBits(path), `${path} (${pattern})`).toBe(0);
+    }
     for (const locale of LOCAL_PAGE_LOCALES) expect(RELEASED_LOCALES).toContain(locale);
     expect(pages.locales).not.toContain('en');
     expect(pages.locales).not.toContain('ru');
@@ -33,12 +54,13 @@ describe('the cards\' links to translated pages', () => {
     expect(localHref('https://zodiacs.org/leo/', 'pt')).toBe('https://zodiacs.org/pt/leo/');
   });
 
-  it('agrees with the site for every page it moves', () => {
+  it('moves a link only to a page the site publishes in that language', () => {
     const samples = ['/', '/birth-chart/', '/privacy/', '/eclipses/', '/horoscopes/', '/horoscopes/leo/', '/today/', '/leo/', '/rising-sign/virgo/', '/compatibility/aries-cancer/', '/learn/chinese-zodiac/dragon/',
       '/good-days/', '/numerology/', '/astrocartography/', '/vedic-signs/', '/people/frida-kahlo/', '/occasions/', '/horoscopes/leo/tomorrow/'];
     for (const path of samples) for (const locale of LOCAL_PAGE_LOCALES) {
       const published = availableLocalesForPath(path)?.includes(locale) ?? false;
-      expect(localHref(`https://zodiacs.org${path}`, locale), `${path} in ${locale}`).toBe(published ? `https://zodiacs.org/${locale}${path}` : `https://zodiacs.org${path}`);
+      const moved = localHref(`https://zodiacs.org${path}`, locale);
+      expect([`https://zodiacs.org${path}`, ...(published ? [`https://zodiacs.org/${locale}${path}`] : [])], `${path} in ${locale}`).toContain(moved);
     }
   });
 
