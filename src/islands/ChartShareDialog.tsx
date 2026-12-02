@@ -187,14 +187,15 @@ export default function ChartShareDialog({
 
   useEffect(() => {
     if (!preparedPrimary) return;
-    if (primaryChoice === 'sheet' && (!hideRef.current || titleRef.current)) return;
+    // The latest keystroke decides: the calculator's sheet has no name.
+    if (primaryChoice === 'sheet' && (!hideRef.current || pendingTitleRef.current)) return;
     setPrepared((current) => ({ ...current, [primaryChoice]: preparedPrimary }));
     setStates((current) => ({ ...current, [primaryChoice]: 'ready' }));
   }, [preparedPrimary, primaryChoice]);
 
   useEffect(() => {
     if (waitingForPrimary || prepared[primaryChoice]) return;
-    if (preparedPrimary && (primaryChoice !== 'sheet' || (hideRef.current && !titleRef.current))) return;
+    if (preparedPrimary && (primaryChoice !== 'sheet' || (hideRef.current && !pendingTitleRef.current))) return;
     void prepareChoice(primaryChoice, hideRef.current);
   }, [preparedPrimary, primaryChoice, waitingForPrimary]);
 
