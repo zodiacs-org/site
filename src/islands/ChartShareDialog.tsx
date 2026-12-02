@@ -91,10 +91,9 @@ export default function ChartShareDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const hideRef = useRef(true);
   // The sheet's name or title lives only here: it is drawn on the image and goes nowhere else.
+  // It holds the latest keystroke's cleaned title, which every sheet decision and drawing reads.
   const titleRef = useRef('');
   const titleTimerRef = useRef<number | null>(null);
-  // The cleaned title the latest keystroke asked for, applied once typing pauses.
-  const pendingTitleRef = useRef('');
   const generationRef = useRef<Record<Choice, number>>({
     sheet: 0, signature: 0, 'big-three': 0, full: 0, placement: 0,
   });
@@ -187,15 +186,15 @@ export default function ChartShareDialog({
 
   useEffect(() => {
     if (!preparedPrimary) return;
-    // The latest keystroke decides: the calculator's sheet has no name.
-    if (primaryChoice === 'sheet' && (!hideRef.current || pendingTitleRef.current)) return;
+    // The calculator's sheet has no name.
+    if (primaryChoice === 'sheet' && (!hideRef.current || titleRef.current)) return;
     setPrepared((current) => ({ ...current, [primaryChoice]: preparedPrimary }));
     setStates((current) => ({ ...current, [primaryChoice]: 'ready' }));
   }, [preparedPrimary, primaryChoice]);
 
   useEffect(() => {
     if (waitingForPrimary || prepared[primaryChoice]) return;
-    if (preparedPrimary && (primaryChoice !== 'sheet' || (hideRef.current && !pendingTitleRef.current))) return;
+    if (preparedPrimary && (primaryChoice !== 'sheet' || (hideRef.current && !titleRef.current))) return;
     void prepareChoice(primaryChoice, hideRef.current);
   }, [preparedPrimary, primaryChoice, waitingForPrimary]);
 
@@ -310,8 +309,8 @@ export default function ChartShareDialog({
   function changeTitle(value: string): void {
     setSheetTitle(value);
     const title = chartSheetTitle(value) ?? '';
-    if (title === pendingTitleRef.current) return;
-    pendingTitleRef.current = title;
+    if (title === titleRef.current) return;
+    titleRef.current = title;
     // The image made for the old title is dropped at once, so a tap before
     // the redraw cannot share it; the share button waits for the new one.
     generationRef.current.sheet += 1;
@@ -325,7 +324,6 @@ export default function ChartShareDialog({
     // Redrawn once typing pauses, so the image is ready before the share tap.
     titleTimerRef.current = window.setTimeout(() => {
       titleTimerRef.current = null;
-      titleRef.current = pendingTitleRef.current;
       remakeSheet(hideRef.current);
     }, 350);
   }
