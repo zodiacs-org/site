@@ -63,6 +63,18 @@ function trackShare(variant: 'positions_link' | 'big_three_card' | 'full_chart_c
   analytics?.track?.('chart_share', { variant });
 }
 
+/** The note under the share buttons: what the image carries, the typed name included once there is one. */
+export function privacyNoteKey(
+  hidden: boolean,
+  timeKnown: boolean,
+  named: boolean,
+): 'chartImagePrivacy' | 'chartImagePrivacyNoTime' | 'chartImagePrivacyDetails'
+  | 'chartImagePrivacyNamed' | 'chartImagePrivacyNoTimeNamed' | 'chartImagePrivacyDetailsNamed' {
+  if (!hidden) return named ? 'chartImagePrivacyDetailsNamed' : 'chartImagePrivacyDetails';
+  if (timeKnown) return named ? 'chartImagePrivacyNamed' : 'chartImagePrivacy';
+  return named ? 'chartImagePrivacyNoTimeNamed' : 'chartImagePrivacyNoTime';
+}
+
 export default function ChartShareDialog({
   chart,
   locale,
@@ -81,6 +93,8 @@ export default function ChartShareDialog({
   // The sheet's name or title lives only here: it is drawn on the image and goes nowhere else.
   const titleRef = useRef('');
   const titleTimerRef = useRef<number | null>(null);
+  // The cleaned title the latest keystroke asked for, applied once typing pauses.
+  const pendingTitleRef = useRef('');
   const generationRef = useRef<Record<Choice, number>>({
     sheet: 0, signature: 0, 'big-three': 0, full: 0, placement: 0,
   });
@@ -111,6 +125,9 @@ export default function ChartShareDialog({
 
   const primaryChoice: Choice = mode === 'full' ? 'sheet' : 'placement';
   const waitingForPrimary = mode === 'full' && card === 'busy' && !preparedPrimary;
+  // Read by the title timer, which fires after the render that set it.
+  const waitingRef = useRef(waitingForPrimary);
+  waitingRef.current = waitingForPrimary;
   const primaryAlternative = primaryShareCardVariant(locale, Boolean(chart.angles));
   const primaryTitle = mode === 'full'
     ? copy.sheet
@@ -280,7 +297,7 @@ export default function ChartShareDialog({
       return next;
     });
     setStates((current) => ({ ...current, sheet: usePrimary ? 'ready' : 'idle' }));
-    if (!waitingForPrimary && !usePrimary) void prepareChoice('sheet', hidden);
+    if (!waitingRef.current && !usePrimary) void prepareChoice('sheet', hidden);
   }
 
   function changePrivacy(hidden: boolean): void {
@@ -291,13 +308,23 @@ export default function ChartShareDialog({
 
   function changeTitle(value: string): void {
     setSheetTitle(value);
+    const title = chartSheetTitle(value) ?? '';
+    if (title === pendingTitleRef.current) return;
+    pendingTitleRef.current = title;
+    // The image made for the old title is dropped at once, so a tap before
+    // the redraw cannot share it; the share button waits for the new one.
+    generationRef.current.sheet += 1;
+    setPrepared((current) => {
+      const next = { ...current };
+      delete next.sheet;
+      return next;
+    });
+    setStates((current) => ({ ...current, sheet: 'preparing' }));
     if (titleTimerRef.current !== null) window.clearTimeout(titleTimerRef.current);
     // Redrawn once typing pauses, so the image is ready before the share tap.
     titleTimerRef.current = window.setTimeout(() => {
       titleTimerRef.current = null;
-      const title = chartSheetTitle(value) ?? '';
-      if (title === titleRef.current) return;
-      titleRef.current = title;
+      titleRef.current = pendingTitleRef.current;
       remakeSheet(hideRef.current);
     }, 350);
   }
@@ -502,8 +529,7 @@ export default function ChartShareDialog({
           </section>
         )}
         <p class="calc-share-dialog__note" data-chart-image-privacy>
-          {shareText(locale, !hideBirthDetails ? 'chartImagePrivacyDetails'
-            : chart.input.timeKnown ? 'chartImagePrivacy' : 'chartImagePrivacyNoTime')}
+          {shareText(locale, privacyNoteKey(hideBirthDetails, chart.input.timeKnown, mode === 'full' && chartSheetTitle(sheetTitle) !== null))}
         </p>
         {(card === 'error' || Object.values(states).includes('error') || story.state === 'error') && <p class="calc__error" role="alert">{t(locale, 'cardError')}</p>}
       </div>
