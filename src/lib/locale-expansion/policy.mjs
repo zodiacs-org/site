@@ -6,7 +6,8 @@ import publication from '../../data/locale-expansion-publication.json' with { ty
 // Node callers may pass their own record and environment.
 //
 // A family is published in a locale only when its entry is released and
-// names a reviewer and a review date. Held families are not built at all.
+// names a reviewer and a review date (reviewType says whether a native
+// speaker or an AI review pass read it). Held families are not built at all.
 // PUBLIC_LOCALE_EXPANSION_PREVIEW=1, set in the shell (never a .env file),
 // builds held families as noindex pages outside the sitemaps and hreflang,
 // for review on a preview deploy. The flag cannot publish anything.
@@ -47,6 +48,9 @@ export function familyForPath(canonicalPath) {
   return EXPANSION_FAMILIES.find(([, pattern]) => pattern.test(canonicalPath))?.[0];
 }
 
+/** How a release was reviewed. A record without the field counts as native. */
+export const REVIEW_TYPES = ['native', 'ai'];
+
 function entryPublished(entry) {
   return Boolean(entry && entry.released === true && entry.reviewer && entry.reviewedAt);
 }
@@ -76,6 +80,16 @@ export function expansionState(record = publication, env = readEnv()) {
       }
       if (entry.released === true && !entryPublished(entry)) {
         throw new Error(`locale-expansion: ${locale}.${family} is released without a reviewer and review date`);
+      }
+      // The review behind a release is a native speaker's read or an AI
+      // review pass (owner decision, 2026-11-22). A record without the field
+      // is a native read, as before the field existed.
+      if (entry.reviewType !== undefined && !REVIEW_TYPES.includes(entry.reviewType)) {
+        throw new Error(`locale-expansion: ${locale}.${family} has an unknown reviewType "${entry.reviewType}" (use native or ai)`);
+      }
+      // An AI review names the review, never a model.
+      if (entry.released === true && entry.reviewType === 'ai' && !/^AI review\b/.test(String(entry.reviewer))) {
+        throw new Error(`locale-expansion: ${locale}.${family} is AI reviewed, so its reviewer must read "AI review" (optionally followed by a note)`);
       }
       // A release dates its review as a plain calendar day, so the year guard
       // below reads the year a reviewer meant.
