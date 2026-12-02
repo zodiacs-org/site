@@ -1476,6 +1476,16 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (INLINE_SPACING_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-01');
   }
+  // The copy-and-paste install blocks' first comment reads "POSIX shell: macOS, Linux or WSL" in place of a dash
+  // (ZOD-402, 2026-12-02): the MCP page's block, and the engine's on its page and on every guide that shows the
+  // install (developer-guides.json's installation flag). After the dates above, so this day wins.
+  const INSTALL_BLOCK_PAGES = new Set([
+    '/developers/mcp/', '/developers/engine/',
+    ...developerGuides.filter((guide) => guide.installation).map((guide) => `/developers/docs/${guide.slug}/`),
+  ]);
+  for (const url of urls) {
+    if (INSTALL_BLOCK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-02');
+  }
   for (const url of [...urls, ...localizedUrls]) {
     const engineUpdated = de440UpdatedDate(url.loc);
     if (engineUpdated) url.lastmod = laterDate(url.lastmod, engineUpdated);

@@ -58,7 +58,7 @@ const file = archiveNameFor(artifact);
 
 /**
  * Every shell the block says it runs in. `/bin/sh` is dash on Debian and
- * Ubuntu, so "POSIX shell — macOS, Linux or WSL" is a promise about dash
+ * Ubuntu, so "POSIX shell: macOS, Linux or WSL" is a promise about dash
  * whether or not the author was thinking about dash.
  */
 const SHELLS = ['bash', 'dash', 'sh'].filter((shell) => {
