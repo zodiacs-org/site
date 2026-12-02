@@ -14,6 +14,9 @@ import {
   chartPreviewPlacement,
   chartSheetAspectOrb,
   chartSheetOrbLimits,
+  chartSheetTitle,
+  CHART_SHEET_HIDDEN_ANGLES_NOTE,
+  CHART_SHEET_TITLE_MAX,
   chartSheetProvenanceLines,
   chartSheetSettings,
   communicationCardContent,
@@ -189,12 +192,29 @@ describe('chart sheet formatting', () => {
   });
 
   it('states aspect scope, limits, exact orb, and motion', () => {
-    expect(CHART_SHEET_ASPECT_SCOPE).toBe('Major aspects · Sun-Pluto · Nodes & angles excluded');
+    expect(CHART_SHEET_ASPECT_SCOPE).toBe('Major aspects · Sun to Pluto · Nodes & angles excluded');
+    expect(CHART_SHEET_ASPECT_SCOPE_NO_MOON).toBe('Major aspects · Sun to Pluto · Moon, nodes & angles excluded');
     expect(CHART_SHEET_ASPECT_LEGEND).toContain('A applying');
-    expect(chartSheetOrbLimits().join(' ')).toContain('☌ 10/8');
-    expect(chartSheetOrbLimits().join(' ')).toContain('☍ 10/8');
+    // The label on one line, all five aspects together on the next: none is left alone on a line.
+    const [label, limits] = chartSheetOrbLimits();
+    expect(chartSheetOrbLimits()).toHaveLength(2);
+    expect(label).toBe('Max orb (lum./other)');
+    expect(limits.split(' · ')).toEqual(['☌ 10/8', '⚹ 5/4', '□ 8/7', '△ 8/7', '☍ 10/8']);
     expect(chartSheetAspectOrb(2.783, true)).toBe('2°47′A');
     expect(chartSheetAspectOrb(0.01, false)).toBe('0°01′S');
+  });
+
+  it('draws a name or title only when one is given, on one line and cut to length', () => {
+    expect(chartSheetTitle(undefined)).toBeNull();
+    expect(chartSheetTitle('   ')).toBeNull();
+    expect(chartSheetTitle('  Elon\n  Musk\t')).toBe('Elon Musk');
+    expect(chartSheetTitle('A\u202Eb\u2028c')).toBe('A b c');
+    // Joiners inside a name or an emoji stay.
+    expect(chartSheetTitle('👩\u200D🚀 Ada')).toBe('👩\u200D🚀 Ada');
+    const long = chartSheetTitle('x'.repeat(CHART_SHEET_TITLE_MAX + 20))!;
+    expect(Array.from(long)).toHaveLength(CHART_SHEET_TITLE_MAX);
+    expect(long.endsWith('…')).toBe(true);
+    expect(chartSheetTitle('x'.repeat(CHART_SHEET_TITLE_MAX))).toBe('x'.repeat(CHART_SHEET_TITLE_MAX));
   });
 
   it('keeps provenance private by default and becomes reproducible only on opt-in', () => {
@@ -448,7 +468,10 @@ describe('a chart image with birth details hidden', () => {
     expect(drawn.bodies).toBe(chart.bodies);
 
     const content = chartSheetContent(drawn, { hideBirthDetails: true, housesLeftOut: true });
-    expect(content.provenance).toEqual(['Birth details hidden']);
+    expect(content.title).toBeNull();
+    expect(chartSheetContent(drawn, { hideBirthDetails: true, title: '  Ada Lovelace ' }).title).toBe('Ada Lovelace');
+    // The sheet says the angles are given to the whole degree.
+    expect(content.provenance).toEqual(['Birth details hidden', CHART_SHEET_HIDDEN_ANGLES_NOTE]);
     const angleRows = content.rows.filter((row) => ['ASC', 'DSC', 'MC', 'IC'].includes(row.body));
     expect(angleRows.map((row) => row.text)).toEqual(['ASC', 'DSC', 'MC', 'IC'].map((label) => {
       const lon = chart.angles![label.toLowerCase() as 'asc' | 'dsc' | 'mc' | 'ic'];
@@ -464,6 +487,7 @@ describe('a chart image with birth details hidden', () => {
     // With birth details shown the sheet stays exact, with its Placidus houses.
     const shown = chartSheetContent(chart, { hideBirthDetails: false });
     expect(shown.rows.find((row) => row.body === 'ASC')!.text).toMatch(minutes);
+    expect(shown.provenance).not.toContain(CHART_SHEET_HIDDEN_ANGLES_NOTE);
     expect(shown.rows.every((row) => row.house !== null)).toBe(true);
   });
 
