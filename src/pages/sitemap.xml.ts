@@ -1464,10 +1464,12 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   // Spaces restored where a line break in the template met a link or an expression (2026-12-01,
   // scripts/astro-inline-spacing.mjs): the translated eclipse, full moon and Mercury retrograde pages' status lines,
   // and the MCP page's release status and pin lines. The placements page's count of combinations takes the same day
-  // from its editorial receipt (src/lib/editorial-metadata.mjs).
+  // from its editorial receipt (src/lib/editorial-metadata.mjs). The translated retrograde pages' planet headings
+  // gain the space before their "retrograde now" badge, and the MCP page's dashes became commas, colons, full stops
+  // and parentheses, the same day.
   const INLINE_SPACING_PAGES = new Set([
     ...['/es', '/fr', '/it', '/pt'].flatMap((prefix) => (
-      ['eclipses', 'full-moon-calendar', 'mercury-retrograde'].map((page) => `${prefix}/${page}/`)
+      ['eclipses', 'full-moon-calendar', 'mercury-retrograde', 'retrogrades'].map((page) => `${prefix}/${page}/`)
     )),
     '/developers/mcp/',
   ]);
