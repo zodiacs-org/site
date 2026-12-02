@@ -392,6 +392,29 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `public/assets/art/chinese-zodiac/` (`--chinese-zodiac` writes only those).
   libvips output, so not in the drift job;
   rerun it when a source changes, then `npm run ai:build`)
+- `public/assets/card-art/photo/<key>-1200.webp` and
+  `public/assets/card-art/share/photo-<key>-1200.jpg` ← `node
+  scripts/build-card-art.mjs --photo-masters <dir>`, then `--photo-share`
+  (the assistant cards' own pieces since 0.7.0, owner-chosen 2026-12-01 in
+  place of the brass pieces, which stay published and unused: eight
+  photographs, dark only, with no daylight twin. `<dir>` holds each generated
+  original as `<key>-source.png` and, for the three kept from the site
+  (numerology, milestones, sky-calendar), the full-size original from the
+  storage branch `claude/art-masters-20261128`; the cuts are in the script.
+  The two wheel pieces, `chart-twins` and `chart`, ← `npx vite-node --script
+  scripts/build-wheel-art.ts --only card-art/photo`. libvips and Chromium
+  output, so not in the drift job. The sign panels and the Chinese zodiac
+  animals are unchanged. `docs/platform/zodiacs-ai/CARD-ART.md` has the
+  sources; DESIGN.md has the rules, including the frame on the light theme)
+- `src/ai-tools/local-pages.json` ← `npx vite-node --script
+  scripts/build-ai-local-pages.ts` (which site pages a card may link to in
+  Spanish, Portuguese, French and Italian, read from the site's own record,
+  `availableLocalesForPath`; a card's plain page links open the translated
+  page when the host app reports one of those languages
+  (`src/ai-tools/local-links.ts`), and its words stay English. `--check` and
+  `src/ai-tools/local-links.test.ts` catch drift. Rerun it when a language or
+  a translated page is released; a changed file changes the three panels
+  that carry it, so they need new addresses)
 - `public/assets/og/registry/v4/` (twelve lot cards, `hub.png` and the
   manifest) ← `npm run data:og -- --only-registry` (Chromium draws each
   lot's text plate and the hub card with the brand lockup;

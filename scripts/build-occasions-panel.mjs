@@ -4,8 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 const root = new URL('../', import.meta.url);
 const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
-const ART_PIECES = ['wedding-hero', 'sky-calendar-hero', 'milestones-hero', 'twins-hero'];
-const HIRES_PIECES = new Set(['sky-calendar-hero', 'milestones-hero', 'twins-hero']);
+const ART_PIECES = ['wedding', 'sky-calendar', 'milestones', 'chart-twins'];
 
 export async function buildOccasionsPanel(check = false) {
   const inline = async (path) => `data:image/${path.endsWith('.avif') ? 'avif' : 'webp'};base64,` + (await readFile(new URL(path, root))).toString('base64');
@@ -18,10 +17,8 @@ export async function buildOccasionsPanel(check = false) {
       [slug, `https://zodiacs.org/assets/sign-art/${slug}-1200.avif`],
       [`${slug}-light`, `https://zodiacs.org/assets/card-art/${slug}-light-720.webp`],
     ]),
-    ...ART_PIECES.flatMap((key) => [
-      [key, `https://zodiacs.org/assets/card-art/${key}-${HIRES_PIECES.has(key) ? 1200 : 720}.webp`],
-      [`${key}-light`, `https://zodiacs.org/assets/card-art/${key}-light-${HIRES_PIECES.has(key) ? 1200 : 720}.webp`],
-    ]),
+    // The cards' own pieces are photographs and chart wheels (0.7.0): dark only, with no daylight twin.
+    ...ART_PIECES.map((key) => [key, `https://zodiacs.org/assets/card-art/photo/${key}-1200.webp`]),
   ]);
   const result = await build({ absWorkingDir: fileURLToPath(root), entryPoints: ['src/ai-tools/occasions-panel/app.tsx'], bundle: true, write: false, outdir: 'out', format: 'iife', platform: 'browser', target: 'es2022', minify: true, legalComments: 'inline', jsx: 'automatic', jsxImportSource: 'preact', define: { OCCASIONS_ICONS: JSON.stringify(icons), CARD_ART: JSON.stringify(art), 'process.env.NODE_ENV': '"production"' } });
   const js = result.outputFiles.find(file => file.path.endsWith('.js')).text.replace(/<\/script/gi, '<\\/script');
