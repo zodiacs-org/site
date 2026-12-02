@@ -87,11 +87,10 @@ export function expansionState(record = publication, env = readEnv()) {
       if (entry.reviewType !== undefined && !REVIEW_TYPES.includes(entry.reviewType)) {
         throw new Error(`locale-expansion: ${locale}.${family} has an unknown reviewType "${entry.reviewType}" (use native or ai)`);
       }
-      // An AI review names the review, never a model: exactly "AI review", or
-      // "AI review, <note>" with a note of letters, spaces and commas only, so
-      // no model name or version can ride behind it.
-      if (entry.released === true && entry.reviewType === 'ai' && !/^AI review(?:, [\p{L}][\p{L} ,]*)?$/u.test(String(entry.reviewer))) {
-        throw new Error(`locale-expansion: ${locale}.${family} is AI reviewed, so its reviewer must read "AI review" or "AI review, <note>" (letters, spaces and commas only)`);
+      // An AI review names the review, never a model: the reviewer reads exactly
+      // "AI review", with nothing after it, so no model name can ride along.
+      if (entry.released === true && entry.reviewType === 'ai' && entry.reviewer !== 'AI review') {
+        throw new Error(`locale-expansion: ${locale}.${family} is AI reviewed, so its reviewer must read exactly "AI review"`);
       }
       // A release dates its review as a plain calendar day, so the year guard
       // below reads the year a reviewer meant.

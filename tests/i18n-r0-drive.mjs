@@ -148,9 +148,9 @@ await withPreview({ port: 4417 }, async (baseURL) => {
         check(!state.russian && !state.arabic, `${path}: deferred locale leaked into birthday output`);
       }
 
-      // These forecasts have a released EN/ES/PT route family, and Today is also
-      // released in the languages src/data/locale-expansion-publication.json
-      // publishes (fr and it since ZOD-390). Verify exact reciprocal
+      // These forecasts have a released EN/ES/PT route family; any further
+      // locale each route is released in comes from the publication record
+      // (src/data/locale-expansion-publication.json). Verify exact reciprocal
       // destinations; the remaining deferred routes stay separate.
       for (const route of ['/today/', '/horoscopes/', '/horoscopes/aries/']) {
         const released = publishedLocalesForPath(route);

@@ -59,14 +59,13 @@ describe('locale expansion publication record', () => {
   it('accepts an AI review record, keeps the native default and refuses any other review type', () => {
     const ai = { released: true, reviewType: 'ai', reviewer: 'AI review', reviewedAt: '2026-12-01' };
     expect(publishedLocalesForPath('/horoscopes/leo/weekly/', expansionState(record(ai), {}))).toEqual(['es']);
-    expect(publishedLocalesForPath('/horoscopes/leo/weekly/', expansionState(record({ ...ai, reviewer: 'AI review, independent pass' }), {}))).toEqual(['es']);
     // No reviewType is a native read, as before the field existed.
     expect(publishedLocalesForPath('/horoscopes/leo/weekly/', expansionState(record({ released: true, reviewer: 'R', reviewedAt: '2026-12-01' }), {}))).toEqual(['es']);
     expect(publishedLocalesForPath('/horoscopes/leo/weekly/', expansionState(record({ released: true, reviewType: 'native', reviewer: 'R', reviewedAt: '2026-12-01' }), {}))).toEqual(['es']);
     // An AI review names the review, and still needs its date.
     expect(() => expansionState(record({ ...ai, reviewer: 'R' }), {})).toThrow(/AI review/);
-    // Nothing that could name a model rides behind "AI review": only letters, spaces and commas after "AI review, ".
-    for (const reviewer of ['AI review by X-5', 'AI reviewer', 'AI review 2', 'AI review, pass 2', 'AI review,', 'AI review, ']) {
+    // Nothing can ride behind "AI review", so no model name can: the reviewer is exactly "AI review".
+    for (const reviewer of ['AI review by X-5', 'AI reviewer', 'AI review 2', 'AI review, independent pass', 'AI review, pass 2', 'AI review,', 'AI review, ', ' AI review']) {
       expect(() => expansionState(record({ ...ai, reviewer }), {}), reviewer).toThrow(/AI review/);
     }
     expect(() => expansionState(record({ ...ai, reviewedAt: null }), {})).toThrow(/reviewer and review date/);

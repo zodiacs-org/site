@@ -38,7 +38,7 @@ Three pages, every visible word, taken from the built HTML of a preview build (`
 | 4 | Zodiac dates table: "Nord: printemps · Sud: automne" | French needs a space before the colon | A no-break space after "Nord" and "Sud" in the copy, so the page prints "Nord : printemps · Sud : automne" (`zodiac-dates/fr.ts`) |
 | 5 | Column "Entrée du Soleil 2026" | Missing preposition | "Entrée du Soleil en 2026" |
 | 6 | FAQ "Quand commence le Bélier en 2026 ?" answered with offsets, not the date | The answer does not answer the question | "Le Soleil entre dans le Bélier le 20 mars 2026 à 14:45 UTC, soit 15:45 en France et en Belgique, et 10:45 au Québec." from the same data as the table (`zodiac-dates/fr.ts`, `zodiac-dates/aries.ts`) |
-| 7 | "Comptée depuis ton signe solaire (...), cette Lune tombe" | Dangling participle, a calque of "Counted from" | "En comptant depuis ton signe solaire (...)" (`lunation/fr.ts`) |
+| 7 | "Comptée depuis ton signe solaire (...), cette Lune tombe" | Grammatical as it stood (the participle agrees with "cette Lune"); reworded only to match the Spanish construction ("Si se cuenta desde…") | "Si l’on compte depuis ton signe solaire (...), cette Lune tombe" (`lunation/fr.ts`) |
 
 Tutoiement, elision, guillemets, the space before ? and !, "Pleine Lune" (as the rest of the French site writes it) and "Confiance de lecture 40 %" are right. No dashes or leftover English in the copy, nothing about money advice, betting, health or guarantees, nothing romantic about minors.
 
