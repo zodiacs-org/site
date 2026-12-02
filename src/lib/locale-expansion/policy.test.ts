@@ -66,6 +66,10 @@ describe('locale expansion publication record', () => {
     expect(publishedLocalesForPath('/horoscopes/leo/weekly/', expansionState(record({ released: true, reviewType: 'native', reviewer: 'R', reviewedAt: '2026-12-01' }), {}))).toEqual(['es']);
     // An AI review names the review, and still needs its date.
     expect(() => expansionState(record({ ...ai, reviewer: 'R' }), {})).toThrow(/AI review/);
+    // Nothing that could name a model rides behind "AI review": only letters, spaces and commas after "AI review, ".
+    for (const reviewer of ['AI review by X-5', 'AI reviewer', 'AI review 2', 'AI review, pass 2', 'AI review,', 'AI review, ']) {
+      expect(() => expansionState(record({ ...ai, reviewer }), {}), reviewer).toThrow(/AI review/);
+    }
     expect(() => expansionState(record({ ...ai, reviewedAt: null }), {})).toThrow(/reviewer and review date/);
     for (const reviewType of ['machine', '', null, 'AI']) {
       expect(() => expansionState(record({ ...ai, reviewType }), {}), String(reviewType)).toThrow(/unknown reviewType/);
