@@ -9,6 +9,54 @@ makes the small variants the panels inline and the JPEGs the share images
 read. The rules for using art on cards are in `DESIGN.md` ("Assistant
 Cards", Artwork).
 
+## The cards' own pieces since 0.7.0: photographs and chart wheels
+
+Dias chose these on 1 December 2026 in place of the brass pieces below. Each
+is one dark picture with no daylight twin, in
+`public/assets/card-art/photo/<key>-1200.webp`, with a share copy in
+`public/assets/card-art/share/photo-<key>-1200.jpg`.
+
+| Piece | Picture | Used on | Source |
+|---|---|---|---|
+| `astrocartography` | The Earth, half day and half night | The astrocartography card | Higgsfield job 08d8a7f7-d3bd-4396-8e69-87cffdd4261c |
+| `retrograde` | A looped light painting ending in one bright point | The retrogrades for you card and its share image | Higgsfield job 8ef1a665-603c-4167-9739-b6aed44e490e, with the site's `retrograde-loop` picture as its shape reference |
+| `good-days` | An open planner with star stickers on three days | The good days card, with or without a birth date | Higgsfield job 2d5f659f-e654-40db-8aaf-d7d8b35de3bf |
+| `vedic-signs` | A moon lamp with jasmine and star confetti | The Vedic signs card, whichever sign leads | Higgsfield job 2d1b4025-d1cf-4cf4-a5ca-6b3362a02cad |
+| `wedding` | Two photo booth strips of wedding day details: linked hands with rings, a bouquet, confetti, two rings on a palm. No faces | Wedding and anniversary cards and their share images | Higgsfield job 26415831-9fad-4472-9529-e6454fd3805d. The owner's second pick, on 1 December 2026, in place of strips showing a couple (job 35683863-60cc-42cf-8029-931b598c368d), so the card fits any couple |
+| `numerology` | The numbered silver dial | The numerology card | Kept from the site: `numerology-dial`, cut from 30% of its width to the right edge |
+| `milestones` | Saturn and its rings | The life milestones card and its share image | Kept from the site: `saturn-rings`, cut from 34% |
+| `sky-calendar` | A month of Moons | The sky calendar card and its share image, the occasions panel's empty state, share images with no Sun sign | Kept from the site: `moon-month-grid`, cut from 37% |
+| `chart-twins` | Two linked chart wheels | The chart twins card and its share image | `scripts/build-wheel-art.ts`: two published charts with the same Sun and Moon signs |
+| `chart` | One whole chart wheel | A chart card with no sign to show, and the readings and feature panels' empty states | `scripts/build-wheel-art.ts`: the birth chart card's wheel |
+
+The generated photographs follow the recipe of the site's photographs of
+28 November 2026: Higgsfield, 3:2 at 2k (each job's record holds the
+generator and its settings), a prompt that
+opens "Fine art ... photograph, centred composition:", names the subject, and
+closes with "Background pure near-black (#050608)", the palette (silver, pale
+periwinkle and the pastel hues, no gold and no orange) and "No text, no
+logos, no watermark". The everyday answers (good days, Vedic signs, weddings)
+use the direct flash still life register of the People page picture, with
+holographic star stickers. People appear only as adults with their faces
+hidden. A piece the site already had is kept only where it was made for the
+same subject; its full-size original is on the storage branch
+`claude/art-masters-20261128`. The generated originals are not in the
+repository: the job ids above find them in the Higgsfield history.
+
+To rebuild: put each generated original in a folder as `<key>-source.png`
+beside the three site originals (`numerology-dial.webp`, `saturn-rings.webp`,
+`moon-month-grid.webp`), run `node scripts/build-card-art.mjs --photo-masters
+<folder>`, then `npx vite-node --script scripts/build-wheel-art.ts --only
+card-art/photo` for the two wheels, then `node scripts/build-card-art.mjs
+--photo-share`, then `npm run ai:build`. A changed picture under the same
+name does not change a panel's bytes, so decide whether cached copies matter
+before reusing a name.
+
+The first round of options for these cards, fifteen brass paintings, was
+rejected by the owner and is not used anywhere.
+
+## The brass pieces (until 0.6.9), published and no longer used
+
 | Piece | Used on |
 |---|---|
 | `wedding-hero` | Wedding and anniversary cards and their share images |

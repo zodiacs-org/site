@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/server';
-import { AI_RESULT_SCHEMA, AI_VERSION, FEATURES_URI, HOROSCOPE_URI, OCCASIONS_URI, READINGS_SKY_EVENTS_URI, READINGS_URI, LEGACY_READINGS_SKY_EVENTS_URI, LEGACY_READINGS_URI, READ_ONLY, TOOL_TITLES, WIDGET_URI, STUDIO_URI, LEGACY_HOROSCOPE_URIS, LEGACY_OCCASIONS_URIS, LEGACY_STUDIO_URIS, LEGACY_WIDGET_URIS, descriptionFor, inputSchemaFor, outputSchemaFor, type AiToolName } from './contracts';
+import { AI_RESULT_SCHEMA, AI_VERSION, FEATURES_URI, HOROSCOPE_URI, OCCASIONS_URI, READINGS_SKY_EVENTS_URI, READINGS_URI, LEGACY_FEATURES_URIS, LEGACY_READINGS_SKY_EVENTS_URIS, LEGACY_READINGS_URIS, READ_ONLY, TOOL_TITLES, WIDGET_URI, STUDIO_URI, LEGACY_HOROSCOPE_URIS, LEGACY_OCCASIONS_URIS, LEGACY_STUDIO_URIS, LEGACY_WIDGET_URIS, descriptionFor, inputSchemaFor, outputSchemaFor, type AiToolName } from './contracts';
 import { SAVED_PAGE_EXCEPTION, executeAiTool, goodDaysOn, offeredTools, skyEventsOn, yearScorePeopleOn, type AiCallContext, type AiDependencies } from './tools';
 import { de440ServerInfo } from './de440-contract';
 import { STUDIO_HTML } from '../../integrations/generated/chart-studio.mjs';
@@ -156,11 +156,11 @@ export function createAiServer(dependencies: AiDependencies, watch?: { service: 
     _meta: { ui: { csp: { connectDomains: [], resourceDomains: artResourceDomains }, prefersBorder: true }, 'openai/widgetDescription': "A Sun-sign horoscope for the person's own day or week, with the sky facts behind it." },
   }, () => ({ contents: [{ uri, mimeType: 'text/html;profile=mcp-app', text: HOROSCOPES_HTML, _meta: panelMeta('inline', true) }] }));
   // The coverage panels are inline only, with no launcher of their own.
-  if (tools.some((tool) => panelFor(tool)?.uri === READINGS_URI)) for (const { uri, name } of versions('readings', [READINGS_URI, LEGACY_READINGS_URI])) server.registerResource(name, uri, {
+  if (tools.some((tool) => panelFor(tool)?.uri === READINGS_URI)) for (const { uri, name } of versions('readings', [READINGS_URI, ...LEGACY_READINGS_URIS])) server.registerResource(name, uri, {
     title: 'Zodiacs readings', mimeType: 'text/html;profile=mcp-app',
     _meta: { ui: { csp: { connectDomains: [], resourceDomains: artResourceDomains }, prefersBorder: true }, 'openai/widgetDescription': 'A birth chart, a monthly, yearly or weekly horoscope, the Chinese zodiac, personal transits, or a short explainer. Inline only.' },
   }, () => ({ contents: [{ uri, mimeType: 'text/html;profile=mcp-app', text: READINGS_HTML, _meta: panelMeta('inline', true) }] }));
-  if (tools.some((tool) => panelFor(tool)?.uri === READINGS_SKY_EVENTS_URI)) for (const { uri, name } of versions('readings-sky-events', [READINGS_SKY_EVENTS_URI, LEGACY_READINGS_SKY_EVENTS_URI])) server.registerResource(name, uri, {
+  if (tools.some((tool) => panelFor(tool)?.uri === READINGS_SKY_EVENTS_URI)) for (const { uri, name } of versions('readings-sky-events', [READINGS_SKY_EVENTS_URI, ...LEGACY_READINGS_SKY_EVENTS_URIS])) server.registerResource(name, uri, {
     title: 'Zodiacs readings', mimeType: 'text/html;profile=mcp-app',
     _meta: { ui: { csp: { connectDomains: [], resourceDomains: artResourceDomains }, prefersBorder: true }, 'openai/widgetDescription': 'A birth chart with its lunar nodes, a monthly, yearly or weekly horoscope, the Chinese zodiac, personal transits, or a short explainer. Inline only.' },
   }, () => ({ contents: [{ uri, mimeType: 'text/html;profile=mcp-app', text: READINGS_SKY_EVENTS_HTML, _meta: panelMeta('inline', true) }] }));
@@ -169,10 +169,10 @@ export function createAiServer(dependencies: AiDependencies, watch?: { service: 
     _meta: { ui: { csp: { connectDomains: [], resourceDomains: artResourceDomains }, prefersBorder: true }, 'openai/widgetDescription': 'A card from what the assistant worked out: a day that matters, life milestones, two charts compared, chart twins, a famous chart, a birthday or the sky calendar.' },
   }, () => ({ contents: [{ uri, mimeType: 'text/html;profile=mcp-app', text: OCCASIONS_HTML, _meta: panelMeta('inline', true) }] }));
   // Appended last so every existing resource keeps its exact position in resources/list.
-  if (tools.some((tool) => panelFor(tool)?.uri === FEATURES_URI)) server.registerResource('features', FEATURES_URI, {
+  if (tools.some((tool) => panelFor(tool)?.uri === FEATURES_URI)) for (const { uri, name } of versions('features', [FEATURES_URI, ...LEGACY_FEATURES_URIS])) server.registerResource(name, uri, {
     title: 'Zodiacs feature cards', mimeType: 'text/html;profile=mcp-app',
     _meta: { ui: { csp: { connectDomains: [], resourceDomains: artResourceDomains }, prefersBorder: true, permissions: { clipboardWrite: {} } }, 'openai/widgetDescription': 'A branded Zodiacs card for astrocartography, Vedic signs, Year Ahead Score, solar return, good days, retrogrades, Your Day, or numerology. Inline only.' },
-  }, () => ({ contents: [{ uri: FEATURES_URI, mimeType: 'text/html;profile=mcp-app', text: FEATURES_HTML, _meta: panelMeta('inline', true, ['inline'], true) }] }));
+  }, () => ({ contents: [{ uri, mimeType: 'text/html;profile=mcp-app', text: FEATURES_HTML, _meta: panelMeta('inline', true, ['inline'], true) }] }));
   for (const tool of tools) {
     const panel = panelFor(tool);
     server.registerTool(tool, {

@@ -305,7 +305,7 @@ export function AstrocartographyCard({ data, links = [] }: { data: Astrocartogra
     <Keepsake
       kicker="Astrocartography"
       title={title}
-      art={[{ src: artOf('milestones-hero') }]}
+      art={[{ src: artOf('astrocartography') }]}
       meta={<strong>{data.confidenceLabel}</strong>}
     />
     <Hero verdict={verdict} summary={summary}/>
@@ -501,7 +501,7 @@ export function VedicSignsCard({ data, links = [] }: { data: VedicSignsData; lin
     <Keepsake
       kicker="Vedic signs"
       title={title}
-      art={[{ src: artOf(leadSign ?? 'milestones-hero') }]}
+      art={[{ src: artOf('vedic-signs') }]}
       signs={[icon(settledMoon), icon(settledSun), icon(data.rising && !data.rising.cusp ? data.rising.sign : null)]}
       meta={<>{data.ayanamsa.label}, <Data>{data.ayanamsa.degrees.toFixed(2)}°</Data><br/><strong>{data.confidenceLabel}</strong></>}
     />
@@ -537,7 +537,7 @@ export function YearScoreCard({ data, links = [] }: { data: YearScoreData; links
   if (data.status === 'not-in-directory' || data.score === null) {
     const primary = firstAction(data.pageUrl, 'Score your own year', links, 'Open transits on Zodiacs');
     return <Card hue={null}>
-      <Head kicker="Year Ahead Score" title="Not in the directory" art={[{ src: artOf('milestones-hero') }]}/>
+      <Head kicker="Year Ahead Score" title="Not in the directory" art={[{ src: artOf('chart') }]}/>
       <p class="insight">{cardWords(data.limits[0] ?? 'That person is not in the Zodiacs Year Ahead directory.')}</p>
       <Actions primary={primary}/>
       <FinePrint>Year Ahead Score reads slow-planet transits over twelve months.</FinePrint>
@@ -582,7 +582,7 @@ export function YearScoreCard({ data, links = [] }: { data: YearScoreData; links
     <Keepsake
       kicker="Year Ahead Score"
       title={title}
-      art={[{ src: artOf(sun ?? 'milestones-hero') }]}
+      art={[{ src: artOf(sun ?? 'chart') }]}
       signs={[icon(sun)]}
       meta={<>{data.from && data.to ? dateRange(data.from, data.to) : ''}{data.confidenceLabel ? <><br/><strong>{data.confidenceLabel}</strong></> : null}</>}
     />
@@ -640,7 +640,7 @@ export function SolarReturnCard({ data }: { data: SolarReturnData; links?: reado
     <Keepsake
       kicker={data.which === 'current' ? 'Current solar return' : 'Next solar return'}
       title={`Your ${data.returnYear} solar return`}
-      art={[{ src: artOf(data.sun ?? 'milestones-hero') }, { src: artOf(data.rising), flip: true }]}
+      art={[{ src: artOf(data.sun ?? 'chart') }, { src: artOf(data.rising), flip: true }]}
       signs={[icon(data.sun), icon(data.rising)]}
       meta={<>{whenLine}<br/><strong>{data.confidenceLabel}</strong></>}
     />
@@ -736,7 +736,7 @@ export function GoodDaysCard({ data, links = [] }: { data: GoodDaysData; links?:
     <Keepsake
       kicker="Find good days"
       title={`${cardHeadingPrefix} ${goalFor}`}
-      art={[{ src: artOf(data.personal?.sun ?? 'sky-calendar-hero') }]}
+      art={[{ src: artOf('good-days') }]}
       signs={[icon(data.personal?.sun)]}
       meta={<>{windowLabel}, {zoneLabel}<br/><strong>{data.confidenceLabel}</strong></>}
     />
@@ -830,7 +830,7 @@ export function RetrogradeCard({ data, links = [] }: { data: RetrogradeForMeData
     <Keepsake
       kicker="Retrogrades for you"
       title={title}
-      art={[{ src: artOf('sky-calendar-hero') }]}
+      art={[{ src: artOf('retrograde') }]}
       signs={[icon(leadSign)]}
       meta={<>{clock.zoneLabel}{lead ? <><br/><strong>{lead.confidenceLabel}</strong></> : null}</>}
     />
@@ -964,7 +964,7 @@ export function NumerologyCard({ data, links = [] }: { data: NumerologyData; lin
     <Keepsake
       kicker="Numerology, separate from astrology"
       title={`Life Path ${data.lifePath.number}`}
-      art={[{ src: artOf('milestones-hero') }]}
+      art={[{ src: artOf('numerology') }]}
       meta={<>{data.lifePath.title}{data.lifePath.master ? ', Master number' : ''}</>}
     />
     <Hero figure={<NumberRing value={data.lifePath.number} caption="Life Path"/>} verdict={data.lifePath.title} summary={cardWords(data.lifePath.reading)}/>

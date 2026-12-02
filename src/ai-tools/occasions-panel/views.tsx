@@ -80,7 +80,7 @@ export function Occasion({ data }: { data: OccasionSky }) {
     .filter(Boolean).join('\n');
   const primary = data.shareUrl ? { label: 'Share the reading', href: data.shareUrl } : data.cardUrl ? { label: 'Open printable card', href: data.cardUrl } : null;
   return <Card hue={hueOf(sun?.sign)} hue2={hueOf(moon?.sign)}>
-    <Keepsake kicker={names ? data.card.title : label} title={names ?? data.card.title} art={[{ src: artOf(WEDDING_ART.includes(data.occasion) ? 'wedding-hero' : sun?.sign) }]}
+    <Keepsake kicker={names ? data.card.title : label} title={names ?? data.card.title} art={[{ src: artOf(WEDDING_ART.includes(data.occasion) ? 'wedding' : sun?.sign) }]}
       signs={[icon(sun?.sign), icon(data.moonSignChange ? null : moon?.sign)]}
       meta={<><span class="when">{date}{at && <> at <strong>{at}</strong></>}{data.place && <> in <strong>{data.place}</strong></>}</span>{noonLine && <><br/>{noonLine}</>}</>}/>
     {best && <Section title={bestTitle}>
@@ -138,7 +138,7 @@ export function Milestones({ data }: { data: LifeMilestones }) {
     `${tiles[0][1]} full moons, ${tiles[1][1]} Mercury retrogrades and ${tiles[2][1]} Jupiter returns lived through, as of ${shortDate(data.asOf)}`, plain(data.note), 'zodiacs.org/occasions/milestones']
     .filter(Boolean).join('\n');
   return <Card hue={hueOf(MILESTONE_SIGN[(next ?? data.milestones[0])?.kind ?? 'saturn-return'])}>
-    <Keepsake kicker="Life milestones" title="Your sky milestones" meta={<>{born}{data.timeKnown ? '' : ', no birth time given'}</>} art={[{ src: artOf('milestones-hero') }]}/>
+    <Keepsake kicker="Life milestones" title="Your sky milestones" meta={<>{born}{data.timeKnown ? '' : ', no birth time given'}</>} art={[{ src: artOf('milestones') }]}/>
     {next && <Hero figure={<NumberRing value={next.age} caption="your age"/>} verdict={lead} summary={MILESTONE_WORDS[next.kind].about}/>}
     <Fold hint={holds([next && 'each pass', 'the numbers you have lived through', 'every milestone', 'a copy of the card'])}>
       {next && <Facts rows={next.passes.map((pass, index) => [passLabel(next, index, pass), <strong>{shortDate(pass.at)}</strong>] as Fact)}/>}
@@ -231,7 +231,7 @@ export function ChartTwins({ data }: { data: ChartTwinsData }) {
   // The first twin is the line people repeat: "Audrey Hepburn shares your Sun."
   const first = data.twins[0];
   return <Card hue={hueOf(data.you.sun)} hue2={hueOf(data.you.moon)} front={data.you.sun}>
-    <Keepsake kicker="Chart twins" title="Your chart twins" meta={<>Born {fullDate(data.birthDate)}{yours && <>: <strong>{yours}</strong></>}</>} art={[{ src: artOf('twins-hero') }]}
+    <Keepsake kicker="Chart twins" title="Your chart twins" meta={<>Born {fullDate(data.birthDate)}{yours && <>: <strong>{yours}</strong></>}</>} art={[{ src: artOf('chart-twins') }]}
       signs={[icon(data.you.sun), icon(data.you.moon)]}/>
     <Hero verdict={count} summary={first ? `${first.name} shares your ${SHARES[first.shares]}.` : data.notes[0] && plain(data.notes[0])}/>
     {data.twins.length > 0 && <Fold hint={holds([data.twins.length === 1 ? 'your chart twin' : `${data.twins.length === data.total ? 'all' : 'the first'} ${data.twins.length} of them`, 'how they are matched', 'a copy of the list'])}>
@@ -324,7 +324,7 @@ export function SkyCalendar({ data }: { data: SkyCalendarData }) {
   const span = (event: SkyCalendarData['next'][number]) => (event.end ? `${when(event.start)} to ${when(event.end)}` : when(event.start));
   const soon = data.next[0];
   return <Card hue={hueOf('scorpio')} hue2={hueOf('cancer')}>
-    <Keepsake kicker="Sky calendar" title="The sky in your calendar" meta="New and full Moons, eclipses and retrogrades, kept up to date in your calendar app." art={[{ src: artOf('sky-calendar-hero') }]}/>
+    <Keepsake kicker="Sky calendar" title="The sky in your calendar" meta="New and full Moons, eclipses and retrogrades, kept up to date in your calendar app." art={[{ src: artOf('sky-calendar') }]}/>
     {soon && <Hero verdict={`Next: ${soon.title}`} summary={span(soon)}/>}
     <Fold hint={holds([data.next.length > 1 && 'what else is coming up', 'how to add it by hand', data.shareUrl && 'the page', 'the feed address'])}>
       {data.next.length > 0 && <Section title="Coming up">

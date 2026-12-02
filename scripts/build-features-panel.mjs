@@ -5,7 +5,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
 const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
-const ART_PIECES = ['milestones-hero', 'sky-calendar-hero'];
+const ART_PIECES = ['astrocartography', 'retrograde', 'good-days', 'vedic-signs', 'numerology', 'chart'];
 
 async function panelHtml() {
   const inline = async (path) => 'data:image/webp;base64,' + (await readFile(new URL(path, root))).toString('base64');
@@ -15,10 +15,8 @@ async function panelHtml() {
       [slug, `https://zodiacs.org/assets/sign-art/${slug}-1200.avif`],
       [`${slug}-light`, `https://zodiacs.org/assets/card-art/${slug}-light-720.webp`],
     ]),
-    ...ART_PIECES.flatMap((key) => [
-      [key, `https://zodiacs.org/assets/card-art/${key}-720.webp`],
-      [`${key}-light`, `https://zodiacs.org/assets/card-art/${key}-light-720.webp`],
-    ]),
+    // The cards' own pieces are photographs and chart wheels (0.7.0): dark only, with no daylight twin.
+    ...ART_PIECES.map((key) => [key, `https://zodiacs.org/assets/card-art/photo/${key}-1200.webp`]),
   ]);
   const result = await build({
     absWorkingDir: fileURLToPath(root),

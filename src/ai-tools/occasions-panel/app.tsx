@@ -7,6 +7,7 @@ import type { CompatibilityData, CompatibilityNotFound } from '../features/compa
 import type { ChartTwinsData, FamousChartData } from '../features/people';
 import type { BirthdayData, SkyCalendarData } from '../features/birthday';
 import './style.css';
+import '../card-kit/photo-art.css';
 
 type Shown = { tool: 'get_occasion_sky'; data: OccasionSky } | { tool: 'get_life_milestones'; data: LifeMilestones }
   | { tool: 'get_compatibility'; data: CompatibilityData | CompatibilityNotFound } | { tool: 'find_chart_twins'; data: ChartTwinsData } | { tool: 'get_famous_chart'; data: FamousChartData }
@@ -60,7 +61,7 @@ function App() {
       <Nameplate/>
       {error ? <p role="alert" class="notice">{error}</p>
         : waiting ? <p role="status" class="quiet">Working out the sky…</p>
-        : <><Art panels={[{ src: artOf('sky-calendar-hero') }]}/><p class="quiet">Ask the assistant about a day that matters, your life milestones, two charts, your chart twins, a famous chart or a birthday, and the card appears here.</p></>}
+        : <><Art panels={[{ src: artOf('sky-calendar') }]}/><p class="quiet">Ask the assistant about a day that matters, your life milestones, two charts, your chart twins, a famous chart or a birthday, and the card appears here.</p></>}
     </div>}
     <PanelFooter>This panel shows what the assistant worked out and saves nothing.</PanelFooter>
   </main>;
