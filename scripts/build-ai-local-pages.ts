@@ -18,9 +18,12 @@
  * horoscopes, the rising sign and season pages, the 78 pair pages, the twelve
  * Chinese zodiac animals); the
  * script refuses to write a family whose pages disagree. Rerun it when a
- * language or a translated page is released; `--check` and
- * src/ai-tools/local-links.test.ts catch drift, and a changed file means the
- * three panels that carry it get new addresses.
+ * language or a translated page is released and the panels are rebuilt anyway;
+ * a changed file means the panels that carry it get new addresses. The list may
+ * lag the site: src/ai-tools/local-links.test.ts fails only when it names a page
+ * the site does not publish in that language, and a page released since stays
+ * an English link on the cards until the next rebuild. `--check` reports a
+ * stale list.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
