@@ -310,4 +310,4 @@ if (failures.length) {
   for (const failure of failures) console.error(`- ${failure}`);
   process.exit(1);
 }
-console.log('i18n-r0-drive: core, programmatic, EN/ES/PT forecast and deferred route boundaries pass; Arabic stays absent');
+console.log('i18n-r0-drive: core, programmatic, released forecast (EN/ES/PT and each released expansion locale) and deferred route boundaries pass; Arabic stays absent');

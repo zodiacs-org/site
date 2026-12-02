@@ -15,10 +15,9 @@ const record = (entry: Record<string, unknown>) => ({ updated: '2026-11-08', ent
 
 describe('locale expansion publication record', () => {
   it('is committed with exactly the first release batch published (ZOD-390) and every other family held', () => {
-    // Week 1 of docs/visibility/RELEASE-PLAN.md, with the Moon date moved to 2026-12-24:
-    // 10 pages, each on an AI review record.
-    const batch = ['es/zodiac-dates', 'pt/zodiac-dates', 'fr/zodiac-dates', 'it/zodiac-dates', 'fr/today', 'it/today',
-      'es/full-moon', 'pt/full-moon', 'fr/full-moon', 'it/full-moon'];
+    // The full Moon of 2026-12-24 in four languages, each on an AI review record. Zodiac dates and
+    // fr/it Today were reviewed with it and stay held until the AI tools' page list can follow them.
+    const batch = ['es/full-moon', 'pt/full-moon', 'fr/full-moon', 'it/full-moon'];
     const state = expansionState(publication, {});
     expect(state.rows.length).toBeGreaterThan(0);
     expect(state.rows.filter((row) => row.published).map((row) => `${row.locale}/${row.family}`).sort()).toEqual([...batch].sort());
@@ -40,7 +39,7 @@ describe('locale expansion publication record', () => {
         .filter((path) => publishedLocalesForPath(path, state).includes(locale))
         .map((path) => `/${locale}${path}`)),
     ]);
-    expect(pages).toHaveLength(10);
+    expect(pages).toHaveLength(4);
     expect(pages.filter((page) => /full-moon\/2026-11-24|new-moon/.test(page))).toEqual([]);
   });
 
@@ -142,17 +141,9 @@ describe('locale expansion publication record', () => {
   it('injects exactly the released batch’s routes, and none while every family is held', () => {
     const injected: unknown[] = [];
     localeExpansionRoutes(expansionState(publication, {})).hooks['astro:config:setup']({ injectRoute: (route: unknown) => injected.push(route) });
-    // The committed record releases the ZOD-390 batch: one route per locale and family.
+    // The committed record releases the ZOD-390 batch: the full Moon route in four languages.
     const route = (locale: string, pattern: string, file: string) => ({ pattern: `/${locale}${pattern}`, entrypoint: `./src/locale-pages/${locale}/${file}.astro` });
-    expect(injected).toHaveLength(10);
-    expect(injected).toEqual(expect.arrayContaining([
-      ...['es', 'pt', 'fr', 'it'].flatMap((locale) => [
-        route(locale, '/full-moon/[date]/', 'full-moon'),
-        route(locale, '/learn/zodiac-dates/', 'zodiac-dates'),
-      ]),
-      route('fr', '/today/', 'today'),
-      route('it', '/today/', 'today'),
-    ]));
+    expect(injected).toEqual(['es', 'pt', 'fr', 'it'].map((locale) => route(locale, '/full-moon/[date]/', 'full-moon')));
     // A record with every family held injects nothing.
     const allHeld = {
       ...publication,

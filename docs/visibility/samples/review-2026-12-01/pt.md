@@ -2,6 +2,8 @@
 
 Reviewer: an AI review pass, reading as a demanding native editor of Brazilian Portuguese would. It did not write the copy. This is not a review by a native speaker.
 
+**Release status.** Of the two pages read here, only `/pt/full-moon/2026-12-24/` is released in this batch. `/pt/learn/zodiac-dates/` was reviewed and fixed with it, and stays held until the AI tools' list of translated pages (`src/ai-tools/local-pages.json`) can be regenerated after the connector freeze.
+
 ## What was read
 
 Two pages, every visible word, taken from the built HTML of a preview build (`PUBLIC_LOCALE_EXPANSION_PREVIEW=es,pt,fr,it`): title, description, headings, body, table, FAQ, structured data, link labels and the navigation and footer around them. Each was read beside its English twin.

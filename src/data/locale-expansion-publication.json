@@ -55,10 +55,10 @@
         "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "zodiac-dates": {
-        "released": true,
-        "reviewType": "ai",
-        "reviewer": "AI review",
-        "reviewedAt": "2026-12-01"
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "AI reviewed on 2026-12-01 (docs/visibility/samples/review-2026-12-01/); waits for the AI tools’ page list to be regenerated after the connector freeze."
       }
     },
     "pt": {
@@ -114,10 +114,10 @@
         "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "zodiac-dates": {
-        "released": true,
-        "reviewType": "ai",
-        "reviewer": "AI review",
-        "reviewedAt": "2026-12-01"
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "AI reviewed on 2026-12-01 (docs/visibility/samples/review-2026-12-01/); waits for the AI tools’ page list to be regenerated after the connector freeze."
       }
     },
     "fr": {
@@ -128,10 +128,10 @@
         "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "today": {
-        "released": true,
-        "reviewType": "ai",
-        "reviewer": "AI review",
-        "reviewedAt": "2026-12-01"
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "AI reviewed on 2026-12-01 (docs/visibility/samples/review-2026-12-01/); waits for the AI tools’ page list to be regenerated after the connector freeze."
       },
       "horoscope-tomorrow": {
         "released": false,
@@ -185,10 +185,10 @@
         "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "zodiac-dates": {
-        "released": true,
-        "reviewType": "ai",
-        "reviewer": "AI review",
-        "reviewedAt": "2026-12-01"
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "AI reviewed on 2026-12-01 (docs/visibility/samples/review-2026-12-01/); waits for the AI tools’ page list to be regenerated after the connector freeze."
       }
     },
     "it": {
@@ -199,10 +199,10 @@
         "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "today": {
-        "released": true,
-        "reviewType": "ai",
-        "reviewer": "AI review",
-        "reviewedAt": "2026-12-01"
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "AI reviewed on 2026-12-01 (docs/visibility/samples/review-2026-12-01/); waits for the AI tools’ page list to be regenerated after the connector freeze."
       },
       "horoscope-tomorrow": {
         "released": false,
@@ -256,10 +256,10 @@
         "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "zodiac-dates": {
-        "released": true,
-        "reviewType": "ai",
-        "reviewer": "AI review",
-        "reviewedAt": "2026-12-01"
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "AI reviewed on 2026-12-01 (docs/visibility/samples/review-2026-12-01/); waits for the AI tools’ page list to be regenerated after the connector freeze."
       }
     },
     "ru": {

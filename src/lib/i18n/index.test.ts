@@ -198,23 +198,19 @@ describe('i18n helpers', () => {
 
   it('keeps the published daily editions reciprocal without publishing other forecast families', () => {
     expect(DAILY_READING_ROUTE_LOCALES).toEqual(['en', 'es', 'pt']);
-    // Today is also released in fr and it (src/data/locale-expansion-publication.json, ZOD-390);
-    // the daily horoscope hub and signs are still es and pt only.
     for (const path of ['/today/', '/horoscopes/', ...SIGN_SLUGS.map((sign) => `/horoscopes/${sign}/`)]) {
-      const released = path === '/today/' ? (['fr', 'it'] as const) : [];
-      const locales = [...DAILY_READING_ROUTE_LOCALES, ...released];
-      const expected = { en: path, es: `/es${path}`, pt: `/pt${path}`, ...Object.fromEntries(released.map((locale) => [locale, `/${locale}${path}`])) };
+      const expected = { en: path, es: `/es${path}`, pt: `/pt${path}` };
       for (const [locale, href] of Object.entries(expected)) {
-        expect(availableLocalesForPath(href)).toEqual(locales);
-        expect(renderableLocalesForPath(href)).toEqual(locales);
+        expect(availableLocalesForPath(href)).toEqual(DAILY_READING_ROUTE_LOCALES);
+        expect(renderableLocalesForPath(href)).toEqual(DAILY_READING_ROUTE_LOCALES);
         expect(alternatePaths(href)).toEqual(expected);
         expect(renderableAlternatePathEntries(href)).toEqual(
           Object.entries(expected).map(([language, target]) => ({ locale: language, href: target })),
         );
-        expect(localizePath(locale as 'en' | 'es' | 'pt' | 'fr' | 'it', path)).toBe(href);
+        expect(localizePath(locale as 'en' | 'es' | 'pt', path)).toBe(href);
       }
       for (const locale of ['fr', 'it', 'ru', 'ar'] as const) {
-        if (!(released as readonly string[]).includes(locale)) expect(localizePath(locale, path)).toBe(path);
+        expect(localizePath(locale, path)).toBe(path);
       }
     }
     for (const path of [

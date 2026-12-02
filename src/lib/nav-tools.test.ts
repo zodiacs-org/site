@@ -134,17 +134,21 @@ describe('NAV_TOOLS', () => {
     expect(today?.localized).toBe(true);
     expect(today?.labels?.es).toBe('Hoy');
     expect(today?.labels?.pt).toBe('Hoje');
-    // es and pt publish Today; fr and it since the ZOD-390 release record.
-    for (const locale of ['es', 'pt', 'fr', 'it'] as const) {
+    // es and pt publish Today. For fr, it and ru the link and the label follow the release record
+    // (src/data/locale-expansion-publication.json): the translated page with a plain label once
+    // released, otherwise the English page with the English-only cue.
+    for (const locale of ['es', 'pt'] as const) {
       expect(localizePath(locale, '/today/')).toBe(`/${locale}/today/`);
-      expect(today?.labels?.[locale]).not.toMatch(/ingl|anglais|inglese/u);
     }
-    expect(today?.labels?.fr).toBe('Aujourd’hui');
-    expect(today?.labels?.it).toBe('Oggi');
-    // Russian Today is still held, so its link and label keep the English-only cue.
-    for (const locale of ['ru'] as const) {
-      expect(localizePath(locale, '/today/')).toBe('/today/');
-      expect(today?.labels?.[locale]).toMatch(/английски/u);
+    const plain = { fr: 'Aujourd’hui', it: 'Oggi', ru: 'Сегодня' } as const;
+    const cue = { fr: /anglais/u, it: /inglese/u, ru: /английски/u } as const;
+    for (const locale of ['fr', 'it', 'ru'] as const) {
+      if (localizePath(locale, '/today/') === `/${locale}/today/`) {
+        expect(today?.labels?.[locale]).toBe(plain[locale]);
+      } else {
+        expect(localizePath(locale, '/today/')).toBe('/today/');
+        expect(today?.labels?.[locale]).toMatch(cue[locale]);
+      }
     }
   });
 });

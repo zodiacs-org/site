@@ -2,6 +2,8 @@
 
 Reviewer: an AI review pass, reading as a demanding native editor would. It did not write the copy. This is not a review by a native speaker.
 
+**Release status.** Of the three pages read here, only `/it/full-moon/2026-12-24/` is released in this batch. `/it/learn/zodiac-dates/` and `/it/today/` were reviewed and fixed with it, and stay held until the AI tools' list of translated pages (`src/ai-tools/local-pages.json`) can be regenerated after the connector freeze.
+
 ## What was read
 
 Three pages, every visible word, taken from the built HTML of a preview build (`PUBLIC_LOCALE_EXPANSION_PREVIEW=es,pt,fr,it`): title, description, headings, body, tables, FAQ, the twelve daily sign notes, structured data, link labels and the navigation and footer around them. Each was read beside its English twin. Today was read for the 2026-12-01 edition, the one the build carries.
