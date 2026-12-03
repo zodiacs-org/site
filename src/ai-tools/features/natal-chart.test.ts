@@ -95,7 +95,8 @@ describe('get_natal_chart', () => {
     expect(data.castFor).toEqual({ utc: '2026-03-08T07:30:00.000Z', basis: 'birth-time' });
     expect(data.timeNote).toEqual({
       kind: 'dst-gap', shiftMinutes: 60, offsetUsed: '-04:00',
-      text: '02:30 did not exist on 2026-03-08 in America/New_York: the clocks jumped forward past it. The chart is cast for 03:30 on the new clock (UTC-04:00), 60 minutes later. Check the birth time with the person if it matters.',
+      // The sentence every hosted tool gives for a skipped time (../clock-notes.ts): no birth detail, the shift in words.
+      text: 'The birth time given did not exist on the birthplace clock, because the clocks jumped forward past it that day. Zodiacs reads it as the same moment on the new clock, an hour later. Check the birth time if it matters.',
     });
     expect(JSON.stringify(data)).not.toMatch(/[–—]/u);
   });
@@ -103,7 +104,7 @@ describe('get_natal_chart', () => {
   it('names the new date when the clock skipped a whole day, as Samoa did on 30 December 2011', async () => {
     const data = await chart({ birthDate: '2011-12-30', time: '12:00', zone: 'Pacific/Apia', latitude: -13.83, longitude: -171.76 });
     expect(data.timeNote).toMatchObject({ kind: 'dst-gap', shiftMinutes: 1440, offsetUsed: '+14:00' });
-    expect(data.timeNote!.text).toBe('12:00 did not exist on 2011-12-30 in Pacific/Apia: the clocks jumped forward past it. The chart is cast for 12:00 on 2011-12-31 on the new clock (UTC+14:00), 1440 minutes later. Check the birth time with the person if it matters.');
+    expect(data.timeNote!.text).toBe('The birth time given did not exist on the birthplace clock, because the clocks jumped forward past it that day. Zodiacs reads it as the same moment on the new clock, 24 hours later, on the next day. Check the birth time if it matters.');
   });
 
   it('names the birth years it takes when a date falls outside them', async () => {

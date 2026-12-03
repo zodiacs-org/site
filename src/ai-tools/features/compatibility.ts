@@ -38,6 +38,7 @@ import { parseCivilDate, parseCivilTime } from '../../lib/time/civil-date';
 import { earliestToday } from '../../lib/birth-date-policy';
 import { NOT_FOUND_NOTE, searchPeople, type IndexPerson } from './people';
 import { isUnderAge } from './reading-guards';
+import { skippedTimeNoteFor } from '../clock-notes';
 
 export const COMPATIBILITY_MIN_YEAR = 1800;
 export const COMPATIBILITY_MAX_YEAR = 2199;
@@ -184,6 +185,8 @@ interface PersonChart {
   risingIndex: number | null;
   /** The bodies the contacts are found between: the Moon only with a birth time. */
   bodies: MinimalBody[];
+  /** The skipped-time sentence when the birthplace clock skipped the birth time given (../clock-notes.ts). */
+  clockNote: string | null;
 }
 
 function checkPerson(person: CompatibilityPerson & { birthDate: string }, label: string): void {
@@ -198,15 +201,18 @@ function checkPerson(person: CompatibilityPerson & { birthDate: string }, label:
   }
 }
 
-/** The birth instant: the given time, else local noon in the zone, else noon UTC. */
-async function birthInstant(person: CompatibilityPerson & { birthDate: string }, clock: CompatibilityClock): Promise<Date> {
+/**
+ * The birth instant: the given time, else local noon in the zone, else noon UTC. A time the clock skipped is read at
+ * the same moment on the new clock, as every hosted tool reads it, and its sentence comes back to be said.
+ */
+async function birthInstant(person: CompatibilityPerson & { birthDate: string }, clock: CompatibilityClock): Promise<{ utc: Date; note: string | null }> {
   const time = person.time ?? '12:00';
-  if (!person.zone) return new Date(`${person.birthDate}T${time}:00Z`);
+  if (!person.zone) return { utc: new Date(`${person.birthDate}T${time}:00Z`), note: null };
   await clock.prepareLocalTime(person.birthDate, person.zone);
   const resolved = person.longitude !== undefined
     ? clock.resolveLocalToUtc(person.birthDate, time, person.zone, { longitude: person.longitude })
     : clock.resolveLocalToUtc(person.birthDate, time, person.zone);
-  return resolved.utc;
+  return { utc: resolved.utc, note: skippedTimeNoteFor(person.birthDate, person.time, resolved) };
 }
 
 /** The directory person a famous name finds, by get_famous_chart's matcher; null when none. */
@@ -238,6 +244,7 @@ function famousChart(famous: IndexPerson): PersonChart {
     bodies: famous.placements
       .filter((row) => row.body !== 'Moon')
       .map((row) => ({ body: row.body, lon: longitude(row.sign, row.degree) })),
+    clockNote: null,
   };
 }
 
@@ -254,7 +261,7 @@ async function personChart(person: CompatibilityPerson, fallback: string, clock:
   const longitude = person.longitude === undefined ? undefined : roundCoordinate(person.longitude);
   const placed = latitude !== undefined && longitude !== undefined;
   const rounded = { ...person, ...(latitude !== undefined && longitude !== undefined ? { latitude, longitude } : {}) };
-  const utc = await birthInstant({ ...rounded, birthDate: person.birthDate }, clock);
+  const { utc, note: clockNote } = await birthInstant({ ...rounded, birthDate: person.birthDate }, clock);
   const chart = computeChart({
     utc,
     ...(placed ? { latitude, longitude } : {}),
@@ -277,6 +284,7 @@ async function personChart(person: CompatibilityPerson, fallback: string, clock:
     bodies: chart.bodies
       .filter((row) => timeKnown || row.body !== 'Moon')
       .map((row) => ({ body: row.body, lon: row.lon })),
+    clockNote,
   };
 }
 
@@ -316,6 +324,8 @@ export function famousNote(famous: Pick<IndexPerson, 'name' | 'birthplace'>): st
 function notesFor(a: PersonChart, b: PersonChart): string[] {
   const notes: string[] = [];
   for (const side of [a, b]) {
+    // Which side's time the clock skipped, said first for that side.
+    if (side.clockNote) notes.push(`For ${side.label}, ${side.clockNote.charAt(0).toLowerCase()}${side.clockNote.slice(1)}`);
     if (side.famous) {
       notes.push(famousNote(side.famous));
     } else if (!side.timeKnown) {

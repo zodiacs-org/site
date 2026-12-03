@@ -36,6 +36,7 @@ import { chartWeather, natalAspectLine, planetInHouseLine } from '../../lib/nata
 import { NATAL_BODY_THEME, placementContext } from '../../lib/natal-context';
 import { roundCoordinate } from '../plain-text';
 import { isGeographicPole } from '../../lib/geo/coordinates';
+import { skippedTimeNote } from '../clock-notes';
 import { SIGNS, formatLongitude, signIndexForLongitude, type Element, type Modality } from '../../lib/signs';
 import { parseCivilDate, parseCivilTime } from '../../lib/time/civil-date';
 import { MINOR_NOTE, isUnderAge, softenHealth } from './reading-guards';
@@ -224,19 +225,13 @@ export function birthTimeNote(date: string, time: string, zone: string, resolved
     const [hour, minute] = time.split(':').map(Number);
     const local = new Date(resolved.utc.getTime() + resolved.offsetMinutes * 60_000);
     const shiftMinutes = Math.round((local.getTime() - Date.UTC(year, month - 1, day, hour, minute)) / 60_000);
-    const shown = local.toISOString().slice(11, 16);
-    // A skipped day (Samoa, 30 December 2011) moves the chart to another date; the note names it.
-    const shownDate = local.toISOString().slice(0, 10);
-    const onDate = shownDate === date ? '' : ` on ${shownDate}`;
-    return {
-      kind: 'dst-gap', shiftMinutes, offsetUsed,
-      text: `${time} did not exist on ${date} in ${zone}: the clocks jumped forward past it. The chart is cast for ${shown}${onDate} on the new clock (UTC${offsetUsed}), ${shiftMinutes} minute${shiftMinutes === 1 ? '' : 's'} later. Check the birth time with the person if it matters.`,
-    };
+    // The sentence every hosted tool gives for a skipped time (../clock-notes.ts); shiftMinutes and offsetUsed carry the numbers.
+    return { kind: 'dst-gap', shiftMinutes, offsetUsed, text: skippedTimeNote(date, time, resolved) };
   }
   if (resolved.flags.includes('dst-fold')) {
     return {
       kind: 'dst-fold', shiftMinutes: 0, offsetUsed,
-      text: `${time} happened twice on ${date} in ${zone}, because the clocks went back. The chart uses the first time (UTC${offsetUsed}); a birth in the repeated hour would move the Moon, the rising sign and the houses, so ask which it was if it matters.`,
+      text: `${time} happened twice on ${date} in ${zone}, because the clocks went back. The chart uses the first time (UTC${offsetUsed}); a birth in the repeated hour would move the Moon, the rising sign and the houses, so check which it was if it matters.`,
     };
   }
   return undefined;

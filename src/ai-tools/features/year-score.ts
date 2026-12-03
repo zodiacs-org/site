@@ -21,7 +21,8 @@ import { scanTransitContacts } from '../../lib/engine/transit-scan';
 import { SIGNS } from '../../lib/signs';
 import { birthDayEnvelope, settledSunSign } from '../../lib/sun-settled';
 import { parseCivilDate, parseCivilTime } from '../../lib/time/civil-date';
-import { resolveYearScoreBirth } from '../../lib/year-score/birth-clock';
+import { SkippedBirthTimeError, resolveYearScoreBirth } from '../../lib/year-score/birth-clock';
+import { skippedTimeNote } from '../clock-notes';
 import { earliestToday } from '../../lib/birth-date-policy';
 import { scoreYear, type LongitudeAt, type NatalPoints, type SlowPlanet, type YearScore } from '../../lib/year-score/core';
 import { FIGURE_NOTE, YEAR_PEOPLE, figureDriverTitle, findYearPerson, yearPageStart, yearPersonPath, type YearPerson } from '../../lib/year-score/people';
@@ -136,6 +137,20 @@ export function natalPointsAt(utc: Date, timeKnown: boolean): { natal: NatalPoin
   return { natal: { Sun: lon('Sun'), Moon: timeKnown ? lon('Moon') : null, Mercury: lon('Mercury'), Venus: lon('Venus'), Mars: lon('Mars') }, sunLon: lon('Sun') };
 }
 
+/**
+ * The birth on its clock as the /year-score/ page resolves it, except that a time the clock skipped is read at the
+ * same moment on the new clock, with the sentence every hosted tool gives (../clock-notes.ts), not refused.
+ */
+async function resolveBirthReadingSkipped(birthDate: string, time: string | null, timeZone: string | null, clock: YearScoreClock, longitude?: number): Promise<{ utc: Date; clockLimit: string | null }> {
+  try {
+    return await resolveYearScoreBirth(birthDate, time, timeZone, clock, longitude);
+  } catch (error) {
+    if (!(error instanceof SkippedBirthTimeError) || time === null || timeZone === null) throw error;
+    const resolved = longitude !== undefined ? clock.resolveLocalToUtc(birthDate, time, timeZone, { longitude }) : clock.resolveLocalToUtc(birthDate, time, timeZone);
+    return { utc: resolved.utc, clockLimit: skippedTimeNote(birthDate, time, resolved) };
+  }
+}
+
 /** The instant of a birth: the given clock time, or noon, on the birthplace clock; noon UTC without a zone. */
 export async function birthInstant(birthDate: string, time: string | null, timeZone: string | null, clock: YearScoreClock, longitude?: number): Promise<Date> {
   return (await resolveYearScoreBirth(birthDate, time, timeZone, clock, longitude)).utc;
@@ -244,7 +259,7 @@ export async function getYearScore(args: YearScoreInput, now: Date, clock: YearS
   const timeKnown = time !== null;
   const under18 = isUnderAge(birthDate, earliestToday(now), 18);
   const guard = (text: string) => softenHealth(under18 ? softenMinorServer(text) : text);
-  const { utc, clockLimit } = await resolveYearScoreBirth(birthDate, time, timeZone, clock, longitude);
+  const { utc, clockLimit } = await resolveBirthReadingSkipped(birthDate, time, timeZone, clock, longitude);
   if (clockLimit) limits.push(clockLimit);
   if (under18) limits.push(MINOR_NOTE);
   const { natal } = natalPointsAt(utc, timeKnown);

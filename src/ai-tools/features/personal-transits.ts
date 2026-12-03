@@ -46,6 +46,7 @@ import { earliestToday } from '../../lib/birth-date-policy';
 import { MINOR_NOTE, isUnderAge, softenHealth } from './reading-guards';
 import { confidenceSentence, softenMinorServer } from '../server-tone';
 import { eclipseHitSentence, longDates, polishTransitLine } from '../transit-words';
+import { skippedTimeNoteFor } from '../clock-notes';
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -282,10 +283,14 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
   const placed = latitude !== undefined && longitude !== undefined;
   const detail: ReadingDetail = readingDetail({ hasDate: true, hasTime: timeKnown, hasPlace: placed });
   let birthUtc: Date;
+  // A time the clock skipped is read at the same moment on the new clock and said first in the limits (../clock-notes.ts).
+  let skipped: string | null = null;
   if (args.zone) {
     await clock.prepareLocalTime(args.birthDate, args.zone);
     const time = args.time ?? '12:00';
-    birthUtc = (longitude !== undefined ? clock.resolveLocalToUtc(args.birthDate, time, args.zone, { longitude }) : clock.resolveLocalToUtc(args.birthDate, time, args.zone)).utc;
+    const resolved = longitude !== undefined ? clock.resolveLocalToUtc(args.birthDate, time, args.zone, { longitude }) : clock.resolveLocalToUtc(args.birthDate, time, args.zone);
+    birthUtc = resolved.utc;
+    skipped = skippedTimeNoteFor(args.birthDate, args.time, resolved);
   } else birthUtc = new Date(`${args.birthDate}T12:00:00Z`);
   const chart = computeChart({ utc: birthUtc, ...(placed ? { latitude, longitude } : {}), houseSystem: 'whole', timeKnown });
   const angles = timeKnown && placed && chart.angles ? { asc: chart.angles.asc, mc: chart.angles.mc } : null;
@@ -298,7 +303,7 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
   const guard = (text: string) => (under18 ? softenMinorServer(softenHealth(text)) : softenHealth(text));
   // The zone's history is already prepared for the birth date above.
   const sun = natalSunSign(args, timeKnown, lon('Sun'), longitude, clock);
-  const limits: string[] = [];
+  const limits: string[] = skipped ? [skipped] : [];
   // Which clock the dates are on: where the person lives now when known, else the birthplace's, else UTC.
   if (!args.currentZone && args.zone) limits.push(`Dates are on the birthplace clock (${shownZone}) because no current location was given.`);
   if (!args.currentZone && !args.zone) limits.push('Dates assume UTC because no time zone was given.');

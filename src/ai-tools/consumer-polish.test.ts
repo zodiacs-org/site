@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { executeAiTool, moonPhaseReason, offeredTools, type AiDependencies } from './tools';
 import { CONFIDENCE_MEANING, confidenceSentence, explainPolicyRefusal, goodDaysPolicyRefusal, softenMinorServer } from './server-tone';
+import { skippedTimeNote } from './clock-notes';
 import { longDates, polishTransitLine } from './transit-words';
 import { moonSignWords, periodWords } from './features/good-days';
 import { suggestPeople } from './features/people';
@@ -73,6 +74,13 @@ describe('server-only tone: under-18 softening and policy answers', () => {
       expect(answer, topic).not.toMatch(/\b(?:crypto|bitcoin|wallet)\b/iu);
     }
     for (const topic of ['election chart', 'electional astrology', 'schedule of Mercury retrogrades', 'Chiron cure', 'Venus and money', 'hedge your bets']) expect(explainPolicyRefusal(topic), topic).toBeNull();
+  });
+
+  it('words a skipped birth time once, the same way for every tool, naming no birth detail', () => {
+    const note = skippedTimeNote('1990-04-01', '02:30', { utc: new Date('1990-04-01T07:30:00Z'), offsetMinutes: -240 });
+    expect(note).toBe('The birth time given did not exist on the birthplace clock, because the clocks jumped forward past it that day. Zodiacs reads it as the same moment on the new clock, an hour later. Check the birth time if it matters.');
+    // St. John's, 2 May 1920: 23:59 never showed, and on the new clock it is the next day.
+    expect(skippedTimeNote('1920-05-02', '23:59', { utc: new Date('1920-05-03T03:29:00Z'), offsetMinutes: -150 })).toContain('an hour later, on the next day.');
   });
 
   it('states reading confidence once, each number as its exact label, with what it means', () => {

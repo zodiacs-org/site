@@ -21,6 +21,7 @@ import { SkippedBirthDateError, SkippedBirthTimeError, birthTimeOnClock } from '
 import { roundCoordinate } from '../plain-text';
 import { birthFields, castNatal, currentClock, dateOn, definePersonalTool, refineBirth, withCheckedZone, zoneField, type BirthArgs, type PersonalToolContext } from './shared';
 import { polishPersonalDay } from './answer-polish';
+import { skippedTimeNote } from '../clock-notes';
 
 export {
   ASPECT_WEIGHT, DAY_ORB, EXACT_BONUS, MOVER_WEIGHT, PERSONAL_DAY_LIMIT, POINT_WEIGHT, SEXTILE_ORB_SHARE, dayScore, maxOrb,
@@ -102,8 +103,12 @@ export const personalDayData = z.object({
 });
 export type PersonalDayData = z.infer<typeof personalDayData>;
 
-/** One day's transits to one birth chart. Throws RangeError for details it cannot use. */
-export async function personalDay(given: BirthArgs & { currentZone?: string | undefined; date?: string | undefined }, context: PersonalToolContext): Promise<{ data: PersonalDayData; links: { title: string; url: string }[] }> {
+/**
+ * One day's transits to one birth chart. Throws RangeError for details it cannot use. A birth time the birthplace
+ * clock skipped is refused, as the /your-day/ page refuses it, unless readSkippedTime is set: the hosted tool then
+ * reads it at the same moment on the new clock and says so first (../clock-notes.ts).
+ */
+export async function personalDay(given: BirthArgs & { currentZone?: string | undefined; date?: string | undefined }, context: PersonalToolContext, options: { readSkippedTime?: boolean } = {}): Promise<{ data: PersonalDayData; links: { title: string; url: string }[] }> {
   // The birthplace zone is checked before any clock reads it; currentClock checks currentZone the same way.
   const args = await withCheckedZone(given, context);
   // A birth date the birthplace clock skipped whole, or a birth time it skipped, is refused, never read as the next
@@ -117,7 +122,8 @@ export async function personalDay(given: BirthArgs & { currentZone?: string | un
   }
   const natal = await castNatal(args, context.localTime);
   const onClock = birthTimeOnClock(natal.flags, natal.timeKnown);
-  if (onClock.skipped) throw new SkippedBirthTimeError();
+  if (onClock.skipped && !options.readSkippedTime) throw new SkippedBirthTimeError();
+  const skipped = onClock.skipped ? skippedTimeNote(args.birthDate, args.time!, readWall(args, context)) : null;
   const { zone, note } = await currentClock(args.currentZone, args.zone, context);
   const today = dateOn(context.now, zone);
   const date = args.date ?? today;
@@ -127,7 +133,7 @@ export async function personalDay(given: BirthArgs & { currentZone?: string | un
   if (date < args.birthDate) throw new RangeError('date is before the birth date; give a day on or after it.');
 
   const day = await readPersonalDay(
-    { bodies: natal.chart.bodies, angles: natal.angles, latitude: natal.latitude, timeKnown: natal.timeKnown, placed: natal.placed, detail: natal.detail, clockLimit: onClock.limit },
+    { bodies: natal.chart.bodies, angles: natal.angles, latitude: natal.latitude, timeKnown: natal.timeKnown, placed: natal.placed, detail: natal.detail, clockLimit: onClock.limit ?? skipped },
     // The under-18 rule reads the UTC-12 date from now (readPersonalDay); `zone` and `today` are the reading's clock only.
     { birthDate: args.birthDate, date, zone, today, now: context.now, note },
     context.localTime,
@@ -156,6 +162,14 @@ export async function personalDay(given: BirthArgs & { currentZone?: string | un
   };
 }
 
+/** The birth time read on the birthplace clock, as castNatal reads it, for the skipped-time note. */
+function readWall(args: BirthArgs, context: PersonalToolContext) {
+  const longitude = args.longitude === undefined ? undefined : roundCoordinate(args.longitude);
+  return longitude !== undefined
+    ? context.localTime.resolveLocalToUtc(args.birthDate, args.time!, args.zone!, { longitude })
+    : context.localTime.resolveLocalToUtc(args.birthDate, args.time!, args.zone!);
+}
+
 export const personalDayTool = definePersonalTool({
   name: 'get_personal_day',
   title: 'Your day',
@@ -168,7 +182,7 @@ export const personalDayTool = definePersonalTool({
   example: { birthDate: '1990-05-03', time: '08:30', zone: 'Europe/Madrid', latitude: 40.42, longitude: -3.7, currentZone: 'Europe/Madrid' },
   // personalDay() stays what the /your-day/ page shows; the hosted answer gets the server-only finish (./answer-polish.ts).
   run: async (args, context) => {
-    const result = await personalDay(args, context);
+    const result = await personalDay(args, context, { readSkippedTime: true });
     return { ...result, data: polishPersonalDay(result.data) };
   },
 });

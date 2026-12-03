@@ -19782,6 +19782,31 @@ var people_index_default = {
   ]
 };
 
+// src/ai-tools/clock-notes.ts
+function skippedTimeShift(date3, time2, resolved) {
+  const local = new Date(resolved.utc.getTime() + Math.round(resolved.offsetMinutes * 6e4));
+  const [year, month, day2] = date3.split("-").map(Number);
+  const [hour, minute2] = time2.split(":").map(Number);
+  return {
+    date: local.toISOString().slice(0, 10),
+    time: local.toISOString().slice(11, 16),
+    minutes: Math.round((local.getTime() - Date.UTC(year, month - 1, day2, hour, minute2)) / 6e4)
+  };
+}
+function duration(minutes) {
+  if (minutes < 1) return "less than a minute";
+  if (minutes % 60 === 0) return minutes === 60 ? "an hour" : `${minutes / 60} hours`;
+  return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+}
+function skippedTimeNote(date3, time2, resolved) {
+  const shift2 = skippedTimeShift(date3, time2, resolved);
+  const later = `${duration(shift2.minutes)} later${shift2.date === date3 ? "" : ", on the next day"}`;
+  return `The birth time given did not exist on the birthplace clock, because the clocks jumped forward past it that day. Zodiacs reads it as the same moment on the new clock, ${later}. Check the birth time if it matters.`;
+}
+function skippedTimeNoteFor(date3, time2, resolved) {
+  return time2 && resolved.flags.includes("dst-gap") ? skippedTimeNote(date3, time2, resolved) : null;
+}
+
 // src/ai-tools/features/people.ts
 var DEFAULT_ORIGIN = "https://zodiacs.org";
 var MAX_TWINS = 12;
@@ -19855,11 +19880,13 @@ async function findChartTwins(args, localTime2, origin = DEFAULT_ORIGIN) {
   const timeKnown = input.time !== void 0;
   let utc;
   let flags;
+  let skipped2 = null;
   if (timeZone) {
     await localTime2.prepareLocalTime(input.birthDate, timeZone);
     const resolved = input.longitude !== void 0 ? localTime2.resolveLocalToUtc(input.birthDate, input.time ?? "12:00", timeZone, { longitude: input.longitude }) : localTime2.resolveLocalToUtc(input.birthDate, input.time ?? "12:00", timeZone);
     utc = resolved.utc;
     flags = resolved.flags;
+    skipped2 = skippedTimeNoteFor(input.birthDate, input.time, resolved);
   } else {
     const [year, month, day2] = input.birthDate.split("-").map(Number);
     utc = new Date(Date.UTC(year, month - 1, day2) + DAY7 / 2);
@@ -19873,7 +19900,7 @@ async function findChartTwins(args, localTime2, origin = DEFAULT_ORIGIN) {
   const signs = twinSigns(chart);
   const strength = (match) => match.count === 2 ? 0 : match.sun ? 1 : 2;
   const matches = signs.sun === null && signs.moon === null ? [] : matchTwins(signs, TWIN_DIRECTORY).sort((a, b) => strength(a) - strength(b));
-  const notes = [TWINS_NOTES.limit];
+  const notes = [...skipped2 ? [skipped2] : [], TWINS_NOTES.limit];
   if (signs.moon === null) notes.push(TWINS_NOTES.noMoon);
   if (signs.sun === null) notes.push(TWINS_NOTES.noSun);
   else if (matches.length === 0) notes.push(TWINS_NOTES.none);
@@ -20162,10 +20189,10 @@ function checkPerson(person2, label2) {
 }
 async function birthInstant(person2, clock2) {
   const time2 = person2.time ?? "12:00";
-  if (!person2.zone) return /* @__PURE__ */ new Date(`${person2.birthDate}T${time2}:00Z`);
+  if (!person2.zone) return { utc: /* @__PURE__ */ new Date(`${person2.birthDate}T${time2}:00Z`), note: null };
   await clock2.prepareLocalTime(person2.birthDate, person2.zone);
   const resolved = person2.longitude !== void 0 ? clock2.resolveLocalToUtc(person2.birthDate, time2, person2.zone, { longitude: person2.longitude }) : clock2.resolveLocalToUtc(person2.birthDate, time2, person2.zone);
-  return resolved.utc;
+  return { utc: resolved.utc, note: skippedTimeNoteFor(person2.birthDate, person2.time, resolved) };
 }
 function findFamous(name) {
   return searchPeople(name)[0] ?? null;
@@ -20185,7 +20212,8 @@ function famousChart(famous) {
     sunIndex: sun.settled ? SIGN_INDEX.get(sun.sign) : null,
     moonIndex: null,
     risingIndex: null,
-    bodies: famous.placements.filter((row) => row.body !== "Moon").map((row) => ({ body: row.body, lon: longitude2(row.sign, row.degree) }))
+    bodies: famous.placements.filter((row) => row.body !== "Moon").map((row) => ({ body: row.body, lon: longitude2(row.sign, row.degree) })),
+    clockNote: null
   };
 }
 async function personChart(person2, fallback2, clock2) {
@@ -20201,7 +20229,7 @@ async function personChart(person2, fallback2, clock2) {
   const longitude2 = person2.longitude === void 0 ? void 0 : roundCoordinate(person2.longitude);
   const placed = latitude !== void 0 && longitude2 !== void 0;
   const rounded = { ...person2, ...latitude !== void 0 && longitude2 !== void 0 ? { latitude, longitude: longitude2 } : {} };
-  const utc = await birthInstant({ ...rounded, birthDate: person2.birthDate }, clock2);
+  const { utc, note: clockNote } = await birthInstant({ ...rounded, birthDate: person2.birthDate }, clock2);
   const chart = computeChart2({
     utc,
     ...placed ? { latitude, longitude: longitude2 } : {},
@@ -20221,7 +20249,8 @@ async function personChart(person2, fallback2, clock2) {
     sunIndex: settledSignIndex("Sun", lonOf2("Sun"), timeKnown),
     moonIndex: settledSignIndex("Moon", lonOf2("Moon"), timeKnown),
     risingIndex: angles ? signIndexForLongitude2(angles.asc) : null,
-    bodies: chart.bodies.filter((row) => timeKnown || row.body !== "Moon").map((row) => ({ body: row.body, lon: row.lon }))
+    bodies: chart.bodies.filter((row) => timeKnown || row.body !== "Moon").map((row) => ({ body: row.body, lon: row.lon })),
+    clockNote
   };
 }
 var slugAt = (index) => index === null ? null : SIGNS2[index].slug;
@@ -20250,6 +20279,7 @@ function famousNote(famous) {
 function notesFor(a, b) {
   const notes = [];
   for (const side of [a, b]) {
+    if (side.clockNote) notes.push(`For ${side.label}, ${side.clockNote.charAt(0).toLowerCase()}${side.clockNote.slice(1)}`);
     if (side.famous) {
       notes.push(famousNote(side.famous));
     } else if (!side.timeKnown) {
@@ -30886,22 +30916,14 @@ function birthTimeNote(date3, time2, zone10, resolved) {
     const [hour, minute2] = time2.split(":").map(Number);
     const local = new Date(resolved.utc.getTime() + resolved.offsetMinutes * 6e4);
     const shiftMinutes = Math.round((local.getTime() - Date.UTC(year, month - 1, day2, hour, minute2)) / 6e4);
-    const shown = local.toISOString().slice(11, 16);
-    const shownDate = local.toISOString().slice(0, 10);
-    const onDate = shownDate === date3 ? "" : ` on ${shownDate}`;
-    return {
-      kind: "dst-gap",
-      shiftMinutes,
-      offsetUsed,
-      text: `${time2} did not exist on ${date3} in ${zone10}: the clocks jumped forward past it. The chart is cast for ${shown}${onDate} on the new clock (UTC${offsetUsed}), ${shiftMinutes} minute${shiftMinutes === 1 ? "" : "s"} later. Check the birth time with the person if it matters.`
-    };
+    return { kind: "dst-gap", shiftMinutes, offsetUsed, text: skippedTimeNote(date3, time2, resolved) };
   }
   if (resolved.flags.includes("dst-fold")) {
     return {
       kind: "dst-fold",
       shiftMinutes: 0,
       offsetUsed,
-      text: `${time2} happened twice on ${date3} in ${zone10}, because the clocks went back. The chart uses the first time (UTC${offsetUsed}); a birth in the repeated hour would move the Moon, the rising sign and the houses, so ask which it was if it matters.`
+      text: `${time2} happened twice on ${date3} in ${zone10}, because the clocks went back. The chart uses the first time (UTC${offsetUsed}); a birth in the repeated hour would move the Moon, the rising sign and the houses, so check which it was if it matters.`
     };
   }
   return void 0;
@@ -35338,10 +35360,13 @@ async function getPersonalTransits(args, now, clock2, origin) {
   const placed = latitude !== void 0 && longitude2 !== void 0;
   const detail = readingDetail({ hasDate: true, hasTime: timeKnown, hasPlace: placed });
   let birthUtc;
+  let skipped2 = null;
   if (args.zone) {
     await clock2.prepareLocalTime(args.birthDate, args.zone);
     const time2 = args.time ?? "12:00";
-    birthUtc = (longitude2 !== void 0 ? clock2.resolveLocalToUtc(args.birthDate, time2, args.zone, { longitude: longitude2 }) : clock2.resolveLocalToUtc(args.birthDate, time2, args.zone)).utc;
+    const resolved = longitude2 !== void 0 ? clock2.resolveLocalToUtc(args.birthDate, time2, args.zone, { longitude: longitude2 }) : clock2.resolveLocalToUtc(args.birthDate, time2, args.zone);
+    birthUtc = resolved.utc;
+    skipped2 = skippedTimeNoteFor(args.birthDate, args.time, resolved);
   } else birthUtc = /* @__PURE__ */ new Date(`${args.birthDate}T12:00:00Z`);
   const chart = computeChart2({ utc: birthUtc, ...placed ? { latitude, longitude: longitude2 } : {}, houseSystem: "whole", timeKnown });
   const angles = timeKnown && placed && chart.angles ? { asc: chart.angles.asc, mc: chart.angles.mc } : null;
@@ -35351,7 +35376,7 @@ async function getPersonalTransits(args, now, clock2, origin) {
   const under18 = isUnderAge(args.birthDate, earliestToday(now), 18);
   const guard = (text2) => under18 ? softenMinorServer(softenHealth(text2)) : softenHealth(text2);
   const sun = natalSunSign(args, timeKnown, lon("Sun"), longitude2, clock2);
-  const limits2 = [];
+  const limits2 = skipped2 ? [skipped2] : [];
   if (!args.currentZone && args.zone) limits2.push(`Dates are on the birthplace clock (${shownZone}) because no current location was given.`);
   if (!args.currentZone && !args.zone) limits2.push("Dates assume UTC because no time zone was given.");
   if (under18) limits2.push(MINOR_NOTE);
@@ -43990,6 +44015,15 @@ function natalPointsAt(utc, timeKnown) {
   const lon = (body3) => chart.bodies.find((row) => row.body === body3).lon;
   return { natal: { Sun: lon("Sun"), Moon: timeKnown ? lon("Moon") : null, Mercury: lon("Mercury"), Venus: lon("Venus"), Mars: lon("Mars") }, sunLon: lon("Sun") };
 }
+async function resolveBirthReadingSkipped(birthDate, time2, timeZone, clock2, longitude2) {
+  try {
+    return await resolveYearScoreBirth(birthDate, time2, timeZone, clock2, longitude2);
+  } catch (error) {
+    if (!(error instanceof SkippedBirthTimeError) || time2 === null || timeZone === null) throw error;
+    const resolved = longitude2 !== void 0 ? clock2.resolveLocalToUtc(birthDate, time2, timeZone, { longitude: longitude2 }) : clock2.resolveLocalToUtc(birthDate, time2, timeZone);
+    return { utc: resolved.utc, clockLimit: skippedTimeNote(birthDate, time2, resolved) };
+  }
+}
 async function birthInstant3(birthDate, time2, timeZone, clock2, longitude2) {
   return (await resolveYearScoreBirth(birthDate, time2, timeZone, clock2, longitude2)).utc;
 }
@@ -44065,7 +44099,7 @@ async function getYearScore(args, now, clock2, origin, pages = { pageOn: true, p
   const timeKnown = time2 !== null;
   const under18 = isUnderAge(birthDate, earliestToday(now), 18);
   const guard = (text2) => softenHealth(under18 ? softenMinorServer(text2) : text2);
-  const { utc, clockLimit } = await resolveYearScoreBirth(birthDate, time2, timeZone, clock2, longitude2);
+  const { utc, clockLimit } = await resolveBirthReadingSkipped(birthDate, time2, timeZone, clock2, longitude2);
   if (clockLimit) limits2.push(clockLimit);
   if (under18) limits2.push(MINOR_NOTE);
   const { natal } = natalPointsAt(utc, timeKnown);
@@ -44370,8 +44404,7 @@ async function getSolarReturn(args, now, clock2, origin, pages = false) {
   if (args.time !== void 0) {
     const resolved = resolveOnBirthClock(args.time);
     const onClock = birthTimeOnClock(resolved.flags, true);
-    if (onClock.skipped) throw new SkippedBirthTimeError();
-    clockLimit = onClock.limit;
+    clockLimit = onClock.skipped ? skippedTimeNote(args.birthDate, args.time, resolved) : onClock.limit;
     birthUtc = resolved.utc;
   }
   if (birthUtc.getTime() > now.getTime()) throw new RangeError("The birth date is still to come.");
@@ -45770,12 +45803,14 @@ function toolLoops(planet2, now, rowsAt = positionsMemo(), span2 = sky_default, 
   const after = engine.current.stationRetrograde.at.getTime() > ended ? engine.current : null;
   return { ...fromSky, current: after };
 }
-async function retrogradeForMe(args, context) {
+async function retrogradeForMe(args, context, options = {}) {
   if (args.zone !== void 0) args = { ...args, zone: await context.resolveZone(args.zone, "/zone") };
   const natal = await castNatal(args, context.localTime, pageChart);
   const pageLon = pageLongitudes();
   const onClock = birthTimeOnClock(natal.flags, natal.timeKnown);
-  if (onClock.skipped) throw new SkippedBirthTimeError();
+  if (onClock.skipped && !options.readSkippedTime) throw new SkippedBirthTimeError();
+  const longitude2 = args.longitude === void 0 ? void 0 : roundCoordinate(args.longitude);
+  const skipped2 = onClock.skipped ? skippedTimeNote(args.birthDate, args.time, longitude2 !== void 0 ? context.localTime.resolveLocalToUtc(args.birthDate, args.time, args.zone, { longitude: longitude2 }) : context.localTime.resolveLocalToUtc(args.birthDate, args.time, args.zone)) : null;
   const clock2 = await currentClock(args.currentZone, args.zone, context);
   const now = context.now;
   const planets = RETROGRADE_PLANETS.filter((planet2) => !args.planets || args.planets.includes(planet2));
@@ -45819,7 +45854,7 @@ async function retrogradeForMe(args, context) {
     // to the second at a station or a shadow's edge; past the data, the engine's own station search.
     loopsFor: (planet2) => toolLoops(planet2, now, rowsAt, sky_default, pageLon),
     leadingLimits: clock2.note ? [clock2.note] : []
-  }), onClock.limit);
+  }), onClock.limit ?? skipped2);
   const sunSign = sunHeld ? SIGNS2[signIndexForLongitude2(natal.chart.bodies.find((row) => row.body === "Sun").lon)].slug : null;
   const pageOn = context.pageOn === true;
   const periods = reading.periods.map((period2) => {
@@ -45862,7 +45897,7 @@ var retrogradeForMeTool = definePersonalTool({
   example: { birthDate: "1990-05-03", time: "08:30", zone: "Europe/Madrid", latitude: 40.42, longitude: -3.7, currentZone: "Europe/Madrid" },
   // retrogradeForMe() stays what the /retrogrades/for-you/ page shows; the hosted answer gets the server-only finish.
   run: async (args, context) => {
-    const result = await retrogradeForMe(args, context);
+    const result = await retrogradeForMe(args, context, { readSkippedTime: true });
     return "refused" in result ? result : { ...result, data: polishRetrogradeForMe(result.data) };
   }
 });
@@ -46362,7 +46397,7 @@ var personalDayData = z19.object({
    */
   shareUrl: z19.url().nullable()
 });
-async function personalDay(given, context) {
+async function personalDay(given, context, options = {}) {
   const args = await withCheckedZone(given, context);
   if (args.zone) {
     await context.localTime.prepareLocalTime(args.birthDate, args.zone);
@@ -46372,7 +46407,8 @@ async function personalDay(given, context) {
   }
   const natal = await castNatal(args, context.localTime);
   const onClock = birthTimeOnClock(natal.flags, natal.timeKnown);
-  if (onClock.skipped) throw new SkippedBirthTimeError();
+  if (onClock.skipped && !options.readSkippedTime) throw new SkippedBirthTimeError();
+  const skipped2 = onClock.skipped ? skippedTimeNote(args.birthDate, args.time, readWall(args, context)) : null;
   const { zone: zone10, note } = await currentClock(args.currentZone, args.zone, context);
   const today2 = dateOn2(context.now, zone10);
   const date3 = args.date ?? today2;
@@ -46381,7 +46417,7 @@ async function personalDay(given, context) {
   if (distance2 > PERSONAL_DAY_MAX_DAYS) throw new RangeError(`date must be within ${PERSONAL_DAY_MAX_DAYS} days of today.`);
   if (date3 < args.birthDate) throw new RangeError("date is before the birth date; give a day on or after it.");
   const day2 = await readPersonalDay(
-    { bodies: natal.chart.bodies, angles: natal.angles, latitude: natal.latitude, timeKnown: natal.timeKnown, placed: natal.placed, detail: natal.detail, clockLimit: onClock.limit },
+    { bodies: natal.chart.bodies, angles: natal.angles, latitude: natal.latitude, timeKnown: natal.timeKnown, placed: natal.placed, detail: natal.detail, clockLimit: onClock.limit ?? skipped2 },
     // The under-18 rule reads the UTC-12 date from now (readPersonalDay); `zone` and `today` are the reading's clock only.
     { birthDate: args.birthDate, date: date3, zone: zone10, today: today2, now: context.now, note },
     context.localTime
@@ -46410,6 +46446,10 @@ async function personalDay(given, context) {
     ]
   };
 }
+function readWall(args, context) {
+  const longitude2 = args.longitude === void 0 ? void 0 : roundCoordinate(args.longitude);
+  return longitude2 !== void 0 ? context.localTime.resolveLocalToUtc(args.birthDate, args.time, args.zone, { longitude: longitude2 }) : context.localTime.resolveLocalToUtc(args.birthDate, args.time, args.zone);
+}
 var personalDayTool = definePersonalTool({
   name: "get_personal_day",
   title: "Your day",
@@ -46422,7 +46462,7 @@ var personalDayTool = definePersonalTool({
   example: { birthDate: "1990-05-03", time: "08:30", zone: "Europe/Madrid", latitude: 40.42, longitude: -3.7, currentZone: "Europe/Madrid" },
   // personalDay() stays what the /your-day/ page shows; the hosted answer gets the server-only finish (./answer-polish.ts).
   run: async (args, context) => {
-    const result = await personalDay(args, context);
+    const result = await personalDay(args, context, { readSkippedTime: true });
     return { ...result, data: polishPersonalDay(result.data) };
   }
 });
@@ -48215,11 +48255,12 @@ var vedicSignsData = z21.object({
    */
   shareUrl: z21.url().nullable()
 });
-async function vedicSigns(args, clock2, origin, pageOn = false, now = /* @__PURE__ */ new Date()) {
+async function vedicSigns(args, clock2, origin, pageOn = false, now = /* @__PURE__ */ new Date(), options = {}) {
   const ayanamsa2 = args.ayanamsa ?? "lahiri";
   const birth = await resolveBirth(args, clock2);
   const onClock = birthTimeOnClock(birth.flags, birth.timeKnown);
-  if (onClock.skipped) throw new SkippedBirthTimeError();
+  if (onClock.skipped && !options.readSkippedTime) throw new SkippedBirthTimeError();
+  const skipped2 = onClock.skipped ? skippedTimeNote(args.birthDate, args.time, birth.longitude !== void 0 ? clock2.resolveLocalToUtc(args.birthDate, args.time, args.zone, { longitude: birth.longitude }) : clock2.resolveLocalToUtc(args.birthDate, args.time, args.zone)) : null;
   const dayEnds = birth.timeKnown ? void 0 : await birthDayEnds2(args, clock2);
   const birthUtc = dayEnds && args.zone ? untimedInstant(birth.birthUtc, dayEnds, birth.flags) : birth.birthUtc;
   const minor = isUnderAge(args.birthDate, earliestToday(now), 18);
@@ -48231,7 +48272,7 @@ async function vedicSigns(args, clock2, origin, pageOn = false, now = /* @__PURE
     ayanamsa: ayanamsa2,
     dayEnds,
     minor
-  }), onClock.limit);
+  }), onClock.limit ?? skipped2);
   return {
     // The page and its share card are linked only while the website's page is on: with it off they would be a 404.
     data: { ...reading, pageUrl: pageOn ? `${origin}/vedic-signs/` : null, shareUrl: pageOn ? vedicSignsShareUrl(origin, reading) : null },
@@ -48254,7 +48295,7 @@ var vedicSignsTool = definePersonalTool({
   example: { birthDate: "1990-05-03", time: "08:30", zone: "Asia/Kolkata", latitude: 28.61, longitude: 77.21 },
   // vedicSigns() stays what the /vedic-signs/ page shows; the hosted answer gets the server-only finish (./answer-polish.ts).
   run: async (args, context) => {
-    const result = await vedicSigns(await withCheckedZone(args, context), context.localTime, context.origin, context.pageOn === true, context.now);
+    const result = await vedicSigns(await withCheckedZone(args, context), context.localTime, context.origin, context.pageOn === true, context.now, { readSkippedTime: true });
     return { ...result, data: polishVedicSigns(result.data) };
   }
 });
@@ -48859,6 +48900,11 @@ async function getGoodDays(args, clock2, options) {
   const detail = readingDetail({ hasDate: true, hasTime: false, hasPlace: false });
   const label2 = readingConfidenceLabel(detail);
   const messages = result.messages.filter((line) => !(options.zoneSource !== "default" && line.startsWith("Days and times are in UTC")));
+  if (args.birthDate && args.birthTime && args.birthZone) {
+    await clock2.prepareLocalTime(args.birthDate, args.birthZone);
+    const skipped2 = skippedTimeNoteFor(args.birthDate, args.birthTime, clock2.resolveLocalToUtc(args.birthDate, args.birthTime, args.birthZone));
+    if (skipped2) messages.unshift(skipped2);
+  }
   if (options.zoneSource === "default" && !messages.some((line) => line.startsWith("Days and times are in UTC"))) messages.push("Days and times are in UTC because no time zone was given.");
   const pageUrl = options.pageOn !== false ? `${options.origin}/good-days/` : null;
   const data = {
@@ -51281,9 +51327,12 @@ async function personalWeek(input, now, clock2, zone10) {
   const timeKnown = input.birthTime !== void 0;
   const time2 = input.birthTime ?? "12:00";
   let utc;
+  let skipped2 = null;
   if (input.birthZone) {
     await clock2.prepareLocalTime(input.birthDate, input.birthZone);
-    utc = clock2.resolveLocalToUtc(input.birthDate, time2, input.birthZone).utc;
+    const resolved = clock2.resolveLocalToUtc(input.birthDate, time2, input.birthZone);
+    utc = resolved.utc;
+    skipped2 = skippedTimeNoteFor(input.birthDate, input.birthTime, resolved);
   } else {
     utc = /* @__PURE__ */ new Date(`${input.birthDate}T${time2}:00Z`);
   }
@@ -51296,7 +51345,7 @@ async function personalWeek(input, now, clock2, zone10) {
   return {
     timeKnown,
     items: week.items.map((item) => ({ title: weekTitle(item), line: weekLine(item), when: weekDates(item, zone10) })),
-    note: PERSONAL_WEEK_NOTE
+    note: skipped2 ? `${PERSONAL_WEEK_NOTE} ${skipped2}` : PERSONAL_WEEK_NOTE
   };
 }
 function guardPersonalWeek(week, birthDate, today2) {

@@ -20,6 +20,7 @@ import { validOccasionDate } from '../../lib/occasions/card';
 import { matchTwins, twinSigns, type TwinPerson } from '../../lib/sharing/twins';
 import rawIndex from './people-index.json';
 import { chartTwinsShareUrl, famousChartShareUrl } from '../share-links';
+import { skippedTimeNoteFor } from '../clock-notes';
 
 const DEFAULT_ORIGIN = 'https://zodiacs.org';
 const MAX_TWINS = 12;
@@ -121,6 +122,7 @@ export async function findChartTwins(args: ChartTwinsArgs, localTime: LocalTimeM
   const timeKnown = input.time !== undefined;
   let utc: Date;
   let flags: ChartInput['flags'];
+  let skipped: string | null = null;
   if (timeZone) {
     await localTime.prepareLocalTime(input.birthDate, timeZone);
     const resolved = input.longitude !== undefined
@@ -128,6 +130,8 @@ export async function findChartTwins(args: ChartTwinsArgs, localTime: LocalTimeM
       : localTime.resolveLocalToUtc(input.birthDate, input.time ?? '12:00', timeZone);
     utc = resolved.utc;
     flags = resolved.flags;
+    // A time the clock skipped is read at the same moment on the new clock, and the notes say so first.
+    skipped = skippedTimeNoteFor(input.birthDate, input.time, resolved);
   } else {
     const [year, month, day] = input.birthDate.split('-').map(Number);
     utc = new Date(Date.UTC(year, month - 1, day) + DAY / 2);
@@ -143,7 +147,7 @@ export async function findChartTwins(args: ChartTwinsArgs, localTime: LocalTimeM
   // Strongest first: both signs shared, then the Sun, then the Moon; names in order within each (matchTwins sorts by name).
   const strength = (match: { count: number; sun: boolean }) => (match.count === 2 ? 0 : match.sun ? 1 : 2);
   const matches = signs.sun === null && signs.moon === null ? [] : matchTwins(signs, TWIN_DIRECTORY).sort((a, b) => strength(a) - strength(b));
-  const notes: string[] = [TWINS_NOTES.limit];
+  const notes: string[] = [...(skipped ? [skipped] : []), TWINS_NOTES.limit];
   if (signs.moon === null) notes.push(TWINS_NOTES.noMoon);
   if (signs.sun === null) notes.push(TWINS_NOTES.noSun);
   else if (matches.length === 0) notes.push(TWINS_NOTES.none);

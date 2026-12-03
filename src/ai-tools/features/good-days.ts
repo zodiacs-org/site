@@ -16,6 +16,7 @@ import { GOAL_RULES, GOOD_DAYS_NOTE, GOOD_DAY_GOALS } from '../../lib/good-days/
 import { GOOD_DAYS_DEFAULT_COUNT, GOOD_DAYS_DEFAULT_DAYS, GOOD_DAYS_FIRST, GOOD_DAYS_LAST, GOOD_DAYS_MAX_COUNT, GOOD_DAYS_MAX_DAYS, findGoodDays, longDay, type GoodDaysClock } from '../../lib/good-days/find';
 import { SIGNS } from '../../lib/signs';
 import { readingConfidence, readingConfidenceLabel, readingDetail } from '../reading-confidence';
+import { skippedTimeNoteFor, type ResolvedWall } from '../clock-notes';
 
 const ZONE_PATTERN = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+){0,3}$/;
 const DATE = /^(?:18|19|20|21)\d{2}-\d{2}-\d{2}$/;
@@ -95,7 +96,12 @@ export interface GoodDaysOptions {
   allowEvents?: () => Promise<'allowed' | 'limited' | 'unavailable'>;
 }
 
-export async function getGoodDays(args: GoodDaysToolInput, clock: GoodDaysClock, options: GoodDaysOptions): Promise<{ data: GoodDaysData; links: { title: string; url: string }[] } | { refused: 'rate-limited' | 'rate-limit-unavailable' }> {
+/** The site's clock, which also says how it read a wall time (its offset and flags), for the skipped-time note. */
+export interface GoodDaysToolClock extends GoodDaysClock {
+  resolveLocalToUtc(date: string, time: string, timeZone: string): ResolvedWall & { flags: readonly string[] };
+}
+
+export async function getGoodDays(args: GoodDaysToolInput, clock: GoodDaysToolClock, options: GoodDaysOptions): Promise<{ data: GoodDaysData; links: { title: string; url: string }[] } | { refused: 'rate-limited' | 'rate-limit-unavailable' }> {
   if (options.allowEvents) {
     const verdict = await options.allowEvents();
     if (verdict !== 'allowed') return { refused: verdict === 'limited' ? 'rate-limited' : 'rate-limit-unavailable' };
@@ -109,6 +115,12 @@ export async function getGoodDays(args: GoodDaysToolInput, clock: GoodDaysClock,
   const detail = readingDetail({ hasDate: true, hasTime: false, hasPlace: false });
   const label = readingConfidenceLabel(detail);
   const messages = result.messages.filter((line) => !(options.zoneSource !== 'default' && line.startsWith('Days and times are in UTC')));
+  // A birth time the birthplace clock skipped is read at the same moment on the new clock, and said (../clock-notes.ts).
+  if (args.birthDate && args.birthTime && args.birthZone) {
+    await clock.prepareLocalTime(args.birthDate, args.birthZone);
+    const skipped = skippedTimeNoteFor(args.birthDate, args.birthTime, clock.resolveLocalToUtc(args.birthDate, args.birthTime, args.birthZone));
+    if (skipped) messages.unshift(skipped);
+  }
   if (options.zoneSource === 'default' && !messages.some((line) => line.startsWith('Days and times are in UTC'))) messages.push('Days and times are in UTC because no time zone was given.');
   const pageUrl = options.pageOn !== false ? `${options.origin}/good-days/` : null;
   const data: GoodDaysData = {
