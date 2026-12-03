@@ -1,6 +1,6 @@
 # Portuguese weekly and monthly horoscopes: AI review, 2026-12-03 (ZOD-433, stage 1)
 
-**Status: held, release pending ZOD-433 stage 2.** Stage 1 fixed the copy at its source; nothing is released. `horoscope-weekly` and `horoscope-monthly` for `pt` stay `released: false` in `src/data/locale-expansion-publication.json`.
+**Status: released on 2026-12-03 (ZOD-433 stage 2), AI reviewed.** Stage 1 fixed the copy; stage 2 released `horoscope-weekly` and `horoscope-monthly` for `pt` in `src/data/locale-expansion-publication.json` (reviewType `ai`, reviewedAt 2026-12-03). The love family and the other periods stay held. Publishing is covered by Dias's delegation (ZOD-416).
 
 Reviewer: an AI review pass, reading as a demanding native editor would (Brazilian Portuguese with "você", as the live pages write it). It did not write the copy. This is not a review by a native speaker.
 
@@ -48,7 +48,7 @@ The pages change every week and every month, so the templates every edition can 
 
 For the owner (disclaimer wording, not changed here):
 
-- The confidence note reads "O número diz o quanto são específicos os dados em que a leitura se apoia (aqui, só o signo solar), e não a chance de algo acontecer." The word order is stiff; "O número indica o quanto os dados da leitura são detalhados (…)" would read more naturally. The same wording is live on other Portuguese pages, and how the label is explained is Dias's to approve.
+- The confidence note reads "O número diz o quanto são específicos os dados em que a leitura se apoia (aqui, só o signo solar), e não a chance de algo acontecer." The word order is stiff; "O número indica o quanto os dados da leitura são detalhados (…)" would read more naturally. The same wording is live on other Portuguese pages, and how the label is explained is Dias's to approve. **Stage 2, owner-approved (ZOD-416, 3 December 2026):** "o quanto são específicos" became "o quanto são detalhados", nothing else in the note changed, on these period pages and on the Portuguese full and new Moon pages, which share the sentence (`horoscope/pt.ts`, `lunation/pt.ts`); the released `/pt/full-moon/2026-12-24/` changes with it. The year sky and seasons pages word their notes differently and keep them.
 
 For stage 2 or a later job:
 

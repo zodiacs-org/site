@@ -1,6 +1,6 @@
 # Spanish weekly and monthly horoscopes: AI review, 2026-12-03 (ZOD-433, stage 1)
 
-**Status: held, release pending ZOD-433 stage 2.** Stage 1 fixed the copy at its source; nothing is released. `horoscope-weekly` and `horoscope-monthly` for `es` stay `released: false` in `src/data/locale-expansion-publication.json`.
+**Status: released on 2026-12-03 (ZOD-433 stage 2), AI reviewed.** Stage 1 fixed the copy; stage 2 released `horoscope-weekly` and `horoscope-monthly` for `es` in `src/data/locale-expansion-publication.json` (reviewType `ai`, reviewedAt 2026-12-03). The love family and the other periods stay held. Publishing is covered by Dias's delegation (ZOD-416).
 
 Reviewer: an AI review pass, reading as a demanding native editor would (Spanish as the site writes it: es-419, tú). It did not write the copy. This is not a review by a native speaker.
 
@@ -52,7 +52,7 @@ Register (tú throughout, no vosotros on these pages), agreement of "Venus retr�
 
 For the owner (disclaimer wording, not changed here):
 
-- The confidence note reads "La cifra dice cuán específicos son los datos en los que se apoya la lectura (aquí, solo el signo solar), no la probabilidad de que algo pase." It is correct Spanish; "Indica qué tan detallados son los datos…" would read more naturally in es-419. The same wording is live on other Spanish pages, and how the label is explained is Dias's to approve.
+- The confidence note reads "La cifra dice cuán específicos son los datos en los que se apoya la lectura (aquí, solo el signo solar), no la probabilidad de que algo pase." It is correct Spanish; "Indica qué tan detallados son los datos…" would read more naturally in es-419. The same wording is live on other Spanish pages, and how the label is explained is Dias's to approve. **Stage 2, owner-approved (ZOD-416, 3 December 2026):** "cuán específicos" became "qué tan detallados", nothing else in the note changed, on these period pages and on the Spanish full and new Moon pages, which share the sentence (`horoscope/es.ts`, `lunation/es.ts`); the released `/es/full-moon/2026-12-24/` changes with it. The year sky and seasons pages word their notes differently and keep them.
 
 For stage 2 or a later job:
 

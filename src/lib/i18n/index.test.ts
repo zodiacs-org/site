@@ -217,9 +217,17 @@ describe('i18n helpers', () => {
         if (!(released as readonly string[]).includes(locale)) expect(localizePath(locale, path)).toBe(path);
       }
     }
+    // The weekly and monthly horoscopes are released in es and pt only (ZOD-433).
+    for (const path of SIGN_SLUGS.flatMap((sign) => [`/horoscopes/${sign}/weekly/`, `/horoscopes/${sign}/monthly/`])) {
+      const expected = { en: path, es: `/es${path}`, pt: `/pt${path}` };
+      expect(alternatePaths(path)).toEqual(expected);
+      expect(alternatePaths(`/es${path}`)).toEqual(expected);
+      expect(localizePath('es', path)).toBe(`/es${path}`);
+      expect(localizePath('pt', path)).toBe(`/pt${path}`);
+      for (const locale of ['fr', 'it', 'ru'] as const) expect(localizePath(locale, path)).toBe(path);
+    }
     for (const path of [
-      '/horoscopes/not-a-sign/', '/horoscopes/aries/weekly/',
-      '/horoscopes/aries/monthly/', '/horoscopes/aries/tomorrow/',
+      '/horoscopes/not-a-sign/', '/horoscopes/aries/tomorrow/',
       '/horoscopes/aries/love/', '/horoscopes/aries/career/', '/horoscopes/aries/2027/',
     ]) {
       expect(alternatePaths(path)).toBeNull();
@@ -284,7 +292,7 @@ describe('i18n helpers', () => {
     expect(tf('pt', 'pairingCta', { a: 'Áries', b: 'Touro' })).toBe('Leia a combinação entre Áries e Touro');
     expect(tf('it', 'skyPlanetRetrograde', { planet: 'Plutone' })).toBe('Plutone retrogrado');
     expect(tf('it', 'pairingCta', { a: 'Ariete', b: 'Toro' })).toBe('Leggi l’abbinamento fra Ariete e Toro');
-    expect(localizePath('es', '/horoscopes/aries/weekly/')).toBe('/horoscopes/aries/weekly/');
+    expect(localizePath('es', '/horoscopes/aries/love/')).toBe('/horoscopes/aries/love/');
   });
 
   it('renders the chart Registry bridge as complete localized sentences', () => {
