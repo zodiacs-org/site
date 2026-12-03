@@ -85,7 +85,7 @@ const ORDINAL = ['', 'primeira', 'segunda', 'terceira', 'quarta', 'quinta', 'sex
 /** O que cada casa solar põe em jogo, item por item, cada um com o seu artigo. */
 export const THEME_ITEMS: Record<number, string[]> = {
   1: ['a sua imagem', 'os seus começos', 'a impressão que você causa'],
-  2: ['os seus recursos', 'o que você valoriza', 'o que dá estabilidade a você'],
+  2: ['os seus recursos', 'o que você valoriza', 'o que traz estabilidade'],
   3: ['as conversas', 'as mensagens', 'o seu ambiente próximo'],
   4: ['o lar', 'a família', 'a sua vida privada'],
   5: ['o prazer', 'o romance', 'o que você cria por gosto'],

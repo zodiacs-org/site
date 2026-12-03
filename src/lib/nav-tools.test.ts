@@ -134,12 +134,21 @@ describe('NAV_TOOLS', () => {
     expect(today?.localized).toBe(true);
     expect(today?.labels?.es).toBe('Hoy');
     expect(today?.labels?.pt).toBe('Hoje');
+    // es and pt publish Today. For fr, it and ru the link and the label follow the release record
+    // (src/data/locale-expansion-publication.json): the translated page with a plain label once
+    // released, otherwise the English page with the English-only cue.
     for (const locale of ['es', 'pt'] as const) {
       expect(localizePath(locale, '/today/')).toBe(`/${locale}/today/`);
     }
+    const plain = { fr: 'Aujourd’hui', it: 'Oggi', ru: 'Сегодня' } as const;
+    const cue = { fr: /anglais/u, it: /inglese/u, ru: /английски/u } as const;
     for (const locale of ['fr', 'it', 'ru'] as const) {
-      expect(localizePath(locale, '/today/')).toBe('/today/');
-      expect(today?.labels?.[locale]).toMatch(/anglais|inglese|английски/u);
+      if (localizePath(locale, '/today/') === `/${locale}/today/`) {
+        expect(today?.labels?.[locale]).toBe(plain[locale]);
+      } else {
+        expect(localizePath(locale, '/today/')).toBe('/today/');
+        expect(today?.labels?.[locale]).toMatch(cue[locale]);
+      }
     }
   });
 });

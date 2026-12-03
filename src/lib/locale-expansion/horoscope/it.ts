@@ -87,7 +87,7 @@ export const THEME: Record<number, string> = {
   1: 'la tua immagine, i nuovi inizi e il modo in cui ti presenti',
   2: 'i tuoi valori, ciò che possiedi e ciò che ti dà stabilità',
   3: 'i messaggi, le commissioni e le persone che hai vicino',
-  4: 'la casa, la famiglia e la tua vita privata',
+  4: 'l’ambiente domestico, la famiglia e la tua vita privata',
   5: 'il piacere, l’amore e ciò che crei per il gusto di farlo',
   6: 'le incombenze di ogni giorno, le abitudini e le routine',
   7: 'la coppia, i soci e gli accordi a due',

@@ -82,7 +82,7 @@ export const it: LunationCopy = {
       'Scrivi una sola intenzione e riprendila alla Luna piena successiva, circa due settimane dopo.',
     ]),
   signNotesHeading: 'Che cosa cambia per ogni segno',
-  signNotesIntro: 'Contata dal tuo segno solare (case solari a segno intero), questa Luna cade in un’area diversa per ogni segno.',
+  signNotesIntro: 'Se si conta dal tuo segno solare (case solari a segno intero), questa Luna cade in un’area diversa per ogni segno.',
   signNote: (sunSign, house) => `${sign(sunSign)}: casa ${house}, ${THEME[house]}.`,
   previous: 'Precedente',
   next: 'Successiva',

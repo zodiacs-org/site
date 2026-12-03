@@ -14,16 +14,33 @@ import {
 const record = (entry: Record<string, unknown>) => ({ updated: '2026-11-08', entries: { es: { 'horoscope-weekly': entry } } }) as never;
 
 describe('locale expansion publication record', () => {
-  it('is committed with every family held', () => {
+  it('is committed with exactly the first release batch published (ZOD-390) and every other family held', () => {
+    // The full Moon of 2026-12-24 in four languages, each on an AI review record. Zodiac dates and
+    // fr/it Today were reviewed with it and stay held until the AI tools' page list can follow them.
+    const batch = ['es/full-moon', 'pt/full-moon', 'fr/full-moon', 'it/full-moon'];
     const state = expansionState(publication, {});
     expect(state.rows.length).toBeGreaterThan(0);
-    expect(state.rows.every((row) => !row.published && !row.enabled)).toBe(true);
-    for (const families of Object.values(publication.entries)) {
-      for (const [family, entry] of Object.entries(families)) {
+    expect(state.rows.filter((row) => row.published).map((row) => `${row.locale}/${row.family}`).sort()).toEqual([...batch].sort());
+    expect(state.rows.every((row) => row.published === row.enabled)).toBe(true);
+    for (const [locale, families] of Object.entries(publication.entries)) {
+      for (const [family, entry] of Object.entries(families) as Array<[string, Record<string, unknown>]>) {
         expect(EXPANSION_FAMILY_IDS).toContain(family);
-        expect(entry.released).toBe(false);
+        if (!batch.includes(`${locale}/${family}`)) {
+          expect(entry.released).toBe(false);
+          continue;
+        }
+        expect(entry).toMatchObject({ released: true, reviewType: 'ai', reviewer: 'AI review', reviewedAt: '2026-12-01' });
+        if (family === 'full-moon') expect(entry.paths).toEqual(['/full-moon/2026-12-24/']);
+        else expect(entry.paths).toBeUndefined();
       }
     }
+    const pages = ['es', 'pt', 'fr', 'it'].flatMap((locale) => [
+      ...(['/learn/zodiac-dates/', '/full-moon/2026-12-24/', '/today/', '/full-moon/2026-11-24/', '/new-moon/2026-12-09/']
+        .filter((path) => publishedLocalesForPath(path, state).includes(locale))
+        .map((path) => `/${locale}${path}`)),
+    ]);
+    expect(pages).toHaveLength(4);
+    expect(pages.filter((page) => /full-moon\/2026-11-24|new-moon/.test(page))).toEqual([]);
   });
 
   it('refuses a release without a reviewer and a review date', () => {
@@ -42,12 +59,15 @@ describe('locale expansion publication record', () => {
   it('accepts an AI review record, keeps the native default and refuses any other review type', () => {
     const ai = { released: true, reviewType: 'ai', reviewer: 'AI review', reviewedAt: '2026-12-01' };
     expect(publishedLocalesForPath('/horoscopes/leo/weekly/', expansionState(record(ai), {}))).toEqual(['es']);
-    expect(publishedLocalesForPath('/horoscopes/leo/weekly/', expansionState(record({ ...ai, reviewer: 'AI review, independent pass' }), {}))).toEqual(['es']);
     // No reviewType is a native read, as before the field existed.
     expect(publishedLocalesForPath('/horoscopes/leo/weekly/', expansionState(record({ released: true, reviewer: 'R', reviewedAt: '2026-12-01' }), {}))).toEqual(['es']);
     expect(publishedLocalesForPath('/horoscopes/leo/weekly/', expansionState(record({ released: true, reviewType: 'native', reviewer: 'R', reviewedAt: '2026-12-01' }), {}))).toEqual(['es']);
     // An AI review names the review, and still needs its date.
     expect(() => expansionState(record({ ...ai, reviewer: 'R' }), {})).toThrow(/AI review/);
+    // Nothing can ride behind "AI review", so no model name can: the reviewer is exactly "AI review".
+    for (const reviewer of ['AI review by X-5', 'AI reviewer', 'AI review 2', 'AI review, independent pass', 'AI review, pass 2', 'AI review,', 'AI review, ', ' AI review']) {
+      expect(() => expansionState(record({ ...ai, reviewer }), {}), reviewer).toThrow(/AI review/);
+    }
     expect(() => expansionState(record({ ...ai, reviewedAt: null }), {})).toThrow(/reviewer and review date/);
     for (const reviewType of ['machine', '', null, 'AI']) {
       expect(() => expansionState(record({ ...ai, reviewType }), {}), String(reviewType)).toThrow(/unknown reviewType/);
@@ -117,10 +137,21 @@ describe('locale expansion publication record', () => {
     expect(familyForPath('/compatibility/')).toBeUndefined();
   });
 
-  it('injects no route while every family is held', () => {
+  it('injects exactly the released batch’s routes, and none while every family is held', () => {
     const injected: unknown[] = [];
     localeExpansionRoutes(expansionState(publication, {})).hooks['astro:config:setup']({ injectRoute: (route: unknown) => injected.push(route) });
-    expect(injected).toEqual([]);
+    // The committed record releases the ZOD-390 batch: the full Moon route in four languages.
+    const route = (locale: string, pattern: string, file: string) => ({ pattern: `/${locale}${pattern}`, entrypoint: `./src/locale-pages/${locale}/${file}.astro` });
+    expect(injected).toEqual(['es', 'pt', 'fr', 'it'].map((locale) => route(locale, '/full-moon/[date]/', 'full-moon')));
+    // A record with every family held injects nothing.
+    const allHeld = {
+      ...publication,
+      entries: Object.fromEntries(Object.entries(publication.entries).map(([locale, families]) => [locale,
+        Object.fromEntries(Object.keys(families).map((family) => [family, { released: false, reviewer: null, reviewedAt: null }]))])),
+    } as never;
+    const none: unknown[] = [];
+    localeExpansionRoutes(expansionState(allHeld, {})).hooks['astro:config:setup']({ injectRoute: (route: unknown) => none.push(route) });
+    expect(none).toEqual([]);
     const all: unknown[] = [];
     localeExpansionRoutes(expansionState(publication, { PUBLIC_LOCALE_EXPANSION_PREVIEW: '1' })).hooks['astro:config:setup']({ injectRoute: (route: unknown) => all.push(route) });
     // es and pt already publish the daily family and have no rising or pair entries: 4 routes each.

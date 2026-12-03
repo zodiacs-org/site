@@ -29,6 +29,8 @@ const of = (name: string) => {
 };
 /** "aux natifs du Bélier" */
 const natives = (name: string) => `aux natifs ${of(name)}`;
+/** "1er décembre 2026" : le premier du mois s’écrit avec son ordinal. */
+const day1 = (date: string) => date.replace(/^1 /u, '1er ');
 
 const horoscope: Copy = {
   title: (name, date) => `Horoscope ${name} du jour, ${date} | Zodiacs.org`,
@@ -126,13 +128,13 @@ const NUMBER_WORDS = ['aucun', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', '
 const word = (count: number) => NUMBER_WORDS[count] ?? String(count);
 
 const today: TodayCopy = {
-  title: (date) => `Le ciel du jour, ${date} | Zodiacs.org`,
-  description: (date) => `Le ciel du jour pour les douze signes solaires : jusqu’à quatre notes par signe, calculées à partir des positions réelles du ${date}.`,
+  title: (date) => `Le ciel du jour, ${day1(date)} | Zodiacs.org`,
+  description: (date) => `Le ciel du jour pour les douze signes solaires : jusqu’à quatre notes par signe, calculées à partir des positions réelles du ${day1(date)}.`,
   crumbsAria: 'Fil d’Ariane',
   home: 'Accueil',
   todayWord: 'aujourd’hui',
   TodayWord: 'Aujourd’hui',
-  onDate: (date) => `le ${date}`,
+  onDate: (date) => `le ${day1(date)}`,
   h1: 'Le ciel du jour',
   lede: 'Où se trouve chaque planète, ce que chaque position représente traditionnellement, et ce qui vient ensuite au calendrier.',
   cta: 'Compare-le à ton thème',
@@ -165,7 +167,7 @@ const today: TodayCopy = {
   personalBody: 'Avec ta date, ton heure et ton lieu de naissance, ton thème astral se calcule ici, dans ton navigateur. La comparaison privée d’un thème enregistré avec chaque édition se trouve, pour l’instant, dans l’édition anglaise.',
   personalCompare: 'Voir la comparaison privée',
   planetsTitle: 'Où sont les planètes',
-  planetsSub: (date) => `12 h UTC, ${date}.`,
+  planetsSub: (date) => `12 h UTC, ${day1(date)}.`,
   planetsSubMore: ' Chaque corps avec ce qu’il représente traditionnellement.',
   topics: {
     Sun: 'l’identité et la direction',
@@ -189,15 +191,16 @@ const today: TodayCopy = {
   eclipseType: { solar: 'solaire', lunar: 'lunaire' },
   eclipseKind: { total: 'totale', partial: 'partielle', annular: 'annulaire', penumbral: 'pénombrale', hybrid: 'hybride' },
   ingressTitle: (subject, sign) => `${cap(subject)} entre en ${sign}`,
-  ingressDetail: (retrograde, from) => `${retrograde ? 'Rétrograde, depuis' : 'Depuis'} ${from}`,
+  ingressDetail: (retrograde, from) => `${retrograde ? 'Rétrograde, depuis' : 'Depuis'} ${the(from)}`,
   lunationTitle: (type, sign) => `${type === 'new' ? 'Nouvelle Lune' : 'Pleine Lune'} en ${sign}`,
-  stationTitle: (planet, type) => `${planet} ${type === 'retrograde' ? 'devient rétrograde' : 'redevient direct'}`,
+  // "Reprend un mouvement direct" plutôt que "redevient direct" : Vénus est féminin.
+  stationTitle: (planet, type) => `${planet} ${type === 'retrograde' ? 'devient rétrograde' : 'reprend un mouvement direct'}`,
   aspectDetail: (a, b) => `${a} et ${b}`,
   nextEclipse: (name, date) => `Prochaine éclipse : ${name}, ${date}`,
   calendarLink: 'Le calendrier complet du ciel',
   dayEvent: (event) => {
     if (event.kind === 'station' && event.planet) {
-      return `${named('fr', event.planet)} ${event.type === 'retrograde' ? 'devient rétrograde' : 'redevient direct'}`;
+      return `${named('fr', event.planet)} ${event.type === 'retrograde' ? 'devient rétrograde' : 'reprend un mouvement direct'}`;
     }
     if (event.kind === 'aspect' && event.a && event.b && event.type) {
       return `${named('fr', event.a)} et ${named('fr', event.b)} forment ${EXACT[event.type] ?? aspectLabel('fr', event.type)}`;
@@ -218,7 +221,7 @@ const today: TodayCopy = {
   rxPlanet: 'Planète',
   rxPeriod: 'Période',
   rxNowPrefix: 'Rétrograde · ',
-  rxNowDirect: ', de nouveau direct',
+  rxNowDirect: ', de nouveau en mouvement direct',
   rxStateNow: 'Rétrograde en ce moment',
   rxStateUpcoming: 'À venir',
   rxStateEnded: 'Terminé',
@@ -257,7 +260,7 @@ const today: TodayCopy = {
     'Comment lire le ciel du jour dans mon thème astral ?',
   ],
   methodTitle: 'Comment cette page est faite',
-  methodBody: (date) => `Les positions sont calculées pour 12 h UTC à la date de l’édition, le ${date}. Les heures du calendrier sont en UTC. Les notes par signe décrivent des thèmes de réflexion, pas des conseils.`,
+  methodBody: (date) => `Les positions sont calculées pour 12 h UTC à la date de l’édition, le ${day1(date)}. Les heures du calendrier sont en UTC. Les notes par signe décrivent des thèmes de réflexion, pas des conseils.`,
   coverage: 'Cette édition n’utilise que les positions des planètes ; l’heure exacte des événements n’est pas disponible pour cette date.',
   provenanceLabel: 'Derrière cette lecture quotidienne',
   provenanceDescription: 'Données du ciel, limites et choix éditoriaux',

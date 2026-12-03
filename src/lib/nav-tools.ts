@@ -1,6 +1,9 @@
-import type { PageLocale as Locale, UiKey } from './i18n';
+import { localizePath, type PageLocale as Locale, type UiKey } from './i18n';
 import { TOOL_ICON_FOR_PATH, type ToolIconName } from './tool-icons';
 import { launchFlagOn, type LaunchFlag } from './launch-flags';
+
+/** Today's footer label, with the English-only cue only while that locale's Today falls back to English. */
+const englishCue = (locale: Locale, label: string, cue: string) => (localizePath(locale, '/today/') === '/today/' ? `${label}${cue}` : label);
 
 /**
  * The English /tools/ hub's sections: the birth chart leads on its own, then
@@ -222,10 +225,14 @@ export const ALL_TOOL_CATALOG: readonly ToolCatalogEntry[] = [
   },
   {
     href: '/today/', label: 'today', footerOrder: 2, footerUsesLocalizedPath: true,
+    // The English-only cue follows whether Today is built in that language,
+    // the same availability the footer link uses (localizePath), so a release
+    // in src/data/locale-expansion-publication.json needs no edit here.
     footerLabel: {
-      en: 'Today', es: 'Hoy', pt: 'Hoje',
-      fr: 'Aujourd’hui (en anglais)', it: 'Oggi (in inglese)', ru: 'Сегодня (пока по-английски)',
-      'zh-hans': '今天（英文）', 'zh-hant': '今天（英文）',
+      en: 'Today', es: englishCue('es', 'Hoy', ' (por ahora en inglés)'), pt: englishCue('pt', 'Hoje', ' (por enquanto em inglês)'),
+      fr: englishCue('fr', 'Aujourd’hui', ' (en anglais)'), it: englishCue('it', 'Oggi', ' (in inglese)'),
+      ru: englishCue('ru', 'Сегодня', ' (пока по-английски)'),
+      'zh-hans': englishCue('zh-hans', '今天', '（英文）'), 'zh-hant': englishCue('zh-hant', '今天', '（英文）'),
     },
     hub: { order: 14, title: 'Today', promise: 'Today’s sky, read against your saved chart.', group: 'sky' },
   },
