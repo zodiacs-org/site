@@ -197,8 +197,8 @@ describe('search_sky_events', () => {
     expect(text).not.toMatch(BOUNDARY_WORDS);
     expect(result.data.note).toBe(SKY_EVENTS_NOTE);
     const titles = result.links.map((link) => link.title);
-    expect(titles).toContain('What changes in the sky over the next days or weeks (get_upcoming_events)');
-    expect(titles).toContain('Follow eclipses, retrogrades and Moons in a calendar app (get_sky_calendar)');
+    expect(titles).toContain('The sky today');
+    expect(titles).toContain('Sky calendar for your calendar app');
     for (const link of result.links) expect(pageExists(link.url), link.url).toBe(true);
     // ChatGPT calls carry ?ref=chatgpt on every zodiacs.org address, before the fragment.
     const chatgpt = await search({ kinds: ['station'], planets: ['Saturn'], from: '2027-08-01', to: '2027-08-31' }, on, { ref: 'chatgpt' });
@@ -209,14 +209,14 @@ describe('search_sky_events', () => {
 describe('the other tools with the sky events switch', () => {
   const sources = { horoscopeWindow: async () => ({ editions: [] }) as never, horoscopeMonths: async () => ({ months: {} }), horoscopeProgram: async () => ({ signs: [] }) as never };
 
-  it('point get_upcoming_events and get_sky_calendar results to search_sky_events only while it is on', async () => {
+  it('link get_upcoming_events and get_sky_calendar results to /events/ only while sky events is on, with no raw tool names', async () => {
     for (const [dependencies, expected] of [[on, true], [off, false]] as const) {
       const upcoming = await executeAiTool('get_upcoming_events', {}, dependencies);
       const calendar = await executeAiTool('get_sky_calendar', {}, dependencies);
       for (const result of [upcoming, calendar]) {
         if (!result.ok) throw new Error(JSON.stringify(result));
-        expect(result.links.some((link) => link.title.includes('(search_sky_events)')), `${result.tool} ${expected}`).toBe(expected);
-        expect(JSON.stringify(result).includes('search_sky_events')).toBe(expected);
+        expect(result.links.some((link) => link.url === 'https://zodiacs.org/events/'), `${result.tool} ${expected}`).toBe(expected);
+        expect(JSON.stringify(result)).not.toContain('search_sky_events');
       }
     }
   });
@@ -313,14 +313,14 @@ describe('explain_astrology with the sky events switch', () => {
       const text = JSON.stringify(data);
       expect(text, key).not.toMatch(DASH);
       expect(text, key).not.toMatch(/confidence/iu);
-      expect(text, key).toMatch(key === 'lunar-nodes' ? /get_natal_chart/u : key === 'house-systems' ? /houseSystem placidus/u : /search_sky_events/u);
+      expect(text, key).not.toMatch(/\b(?:get|search)_[a-z_]+\b/u);
       for (const related of data.related) expect(EXPLAIN_TOPICS_SKY_EVENTS).toContain(related);
     }
     const nodes = explainAstrology({ topic: 'lunar nodes' }, 'https://zodiacs.org', { skyEvents: true }).data.paragraphs.join(' ');
     expect(nodes).toContain('Zodiacs uses the true node');
     expect(nodes).toContain('up to about two degrees');
     const voids = explainAstrology({ topic: 'void of course moon' }, 'https://zodiacs.org', { skyEvents: true }).data;
-    expect(voids.paragraphs.join(' ')).toContain('Zodiacs counts the Sun and every planet through Pluto, on its void-of-course calendar and in search_sky_events alike, so both give the same times.');
+    expect(voids.paragraphs.join(' ')).toContain('Zodiacs counts the Sun and every planet through Pluto, so its void-of-course calendar and sky listings give the same times.');
     expect(voids.pages.map((page) => page.url)).toContain('https://zodiacs.org/developers/conventions/#void-of-course-bodies:modern');
   });
 

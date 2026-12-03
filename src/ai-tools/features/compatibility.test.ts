@@ -61,7 +61,7 @@ describe('computeCompatibility', () => {
     expect(['55', '60']).toContain(share.searchParams.get('c'));
     expect(links).toEqual([
       { title: 'Compatibility on Zodiacs', url: 'https://zodiacs.org/compatibility/' },
-      { title: 'Resolve a town or city (find_birthplace)', url: 'https://zodiacs.org/birth-chart/' },
+      { title: 'Birth chart calculator on Zodiacs', url: 'https://zodiacs.org/birth-chart/' },
       { title: 'How we calculate', url: 'https://zodiacs.org/methodology/' },
       // The other person can read the pair from their own chart: the invitation carries the two Sun signs only.
       { title: 'Invite your partner to compare charts on Zodiacs', url: 'https://zodiacs.org/share/invite/?s=leo&p=aries' },
@@ -210,7 +210,7 @@ describe('get_compatibility when either birth date is under 18', () => {
     const pair = { a: { birthDate: '2012-03-14' }, b: { birthDate: '1990-04-10' } };
     const result = await executeAiTool('get_compatibility', pair, on);
     expect(result).toEqual({ schema: 'zodiacs.ai-tool-result.v1', ok: false, tool: 'get_compatibility', error: { code: 'invalid-request', message: MINOR_COMPATIBILITY_REFUSAL } });
-    expect(MINOR_COMPATIBILITY_REFUSAL).toBe('Compatibility readings are for two adults. For anyone under 18, ask explain_astrology about the two Sun signs for a friendship reading.');
+    expect(MINOR_COMPATIBILITY_REFUSAL).toBe('Compatibility readings are for two adults. For anyone under 18, ask for a friendship reading of the two Sun signs instead.');
     // The frozen output schema takes the refusal as its error branch, so no client sees a broken result.
     expect(OUTPUT_SCHEMAS.get_compatibility.safeParse(result).success).toBe(true);
     expect(JSON.stringify(result)).not.toMatch(/score|verdict|share|2012|1990/u);

@@ -51,7 +51,7 @@ describe('explain_astrology', () => {
     expect(data.paragraphs[0]).toContain('29.5 years');
     expect(data.paragraphs[0]).toContain('around age 29');
     expect(data.paragraphs[0].toLowerCase()).toContain('responsibility');
-    expect(data.paragraphs.join(' ')).toContain('get_life_milestones');
+    expect(data.paragraphs.join(' ')).not.toMatch(/\b(?:get|search)_[a-z_]+\b/u);
   });
 
   it('points a sign to its guide, its rising-sign page and its horoscope', () => {
@@ -69,7 +69,7 @@ describe('explain_astrology', () => {
       expect(data.topics).toEqual([...EXPLAIN_TOPICS]);
     }
     const unknown = explainAstrology({ topic: 'quantum entanglement' }).data;
-    expect(unknown).toMatchObject({ found: false, message: 'Zodiacs has no explainer for that topic. Choose one of the listed topics, or answer without Zodiacs.' });
+    expect(unknown).toMatchObject({ found: false, message: 'Zodiacs has no explainer for that topic.' });
     expect(await executeAiTool('explain_astrology', { topic: '' }, on)).toMatchObject({ ok: false, error: { code: 'invalid-request' } });
   });
 
@@ -170,7 +170,7 @@ describe('explain_astrology', () => {
     const { data } = explainAstrology({ topic: 'Moon in the 13th house' });
     expect(data).toMatchObject({ found: true, topic: 'houses' });
     expect(data.paragraphs[0]).toBe('There is no 13th house; houses are numbered 1 to 12. A birth chart in Western astrology has exactly twelve houses, and every planet falls in one of them.');
-    expect(data.message).toBe('Western astrology has twelve houses, numbered 1 to 12; there is no 13th house. Say so plainly before explaining the twelve.');
+    expect(data.message).toBe('Western astrology has twelve houses, numbered 1 to 12; there is no 13th house.');
     expect(data.title).toBe('The houses');
     expect(JSON.stringify(data)).not.toMatch(/[–—]/u);
   });

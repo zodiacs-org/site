@@ -490,7 +490,7 @@ export async function getAstrocartography(args: AstrocartographyInput, context: 
     },
     links: [
       ...(pageOn ? [{ title: 'Draw your map on Zodiacs (calculated in your browser)', url: `${context.origin}/astrocartography/` }] : []),
-      { title: 'Resolve a town or city (find_birthplace)', url: `${context.origin}/birth-chart/` },
+      { title: 'Birth chart calculator on Zodiacs', url: `${context.origin}/birth-chart/` },
       { title: 'How we calculate', url: `${context.origin}/methodology/` },
     ],
   };
