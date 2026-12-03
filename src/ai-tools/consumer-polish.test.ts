@@ -12,7 +12,8 @@ import { NO_MEDICAL_TIMING } from '../lib/good-days/goals';
 import committedWindow from '../data/horoscope-window.json';
 import committedMonths from '../data/horoscope-months.json';
 import committedProgram from '../data/horoscope-program.json';
-import type { HoroscopeWindow } from './horoscope/window';
+import { addDays, type HoroscopeWindow } from './horoscope/window';
+import { distinctDailyReading } from './horoscope-variety';
 import type { HoroscopeProgram } from '../lib/horoscope-program-types';
 
 const NOW = new Date('2026-12-03T12:00:00.000Z');
@@ -24,8 +25,8 @@ const deps: AiDependencies = {
   placeTable: async () => loadPlaceTable(),
   now: () => NOW,
 };
-const run = async (tool: string, args: unknown) => {
-  const result = await executeAiTool(tool as never, args, deps);
+const run = async (tool: string, args: unknown, now: Date = NOW) => {
+  const result = await executeAiTool(tool as never, args, { ...deps, now: () => now });
   if (!result.ok) throw new Error(`${tool}: ${result.error.message}`);
   return result.data as any;
 };
@@ -198,6 +199,8 @@ describe('hosted answers read plainly', () => {
     const numbers = await run('get_numerology', { birthDate: '1992-07-13', name: 'Alex Mercer' });
     expect(numbers.karmicDebts.flatMap((debt: { carriedBy: string[] }) => debt.carriedBy)).not.toContain('birthday');
     expect(numbers.karmicDebts.map((debt: { number: number }) => debt.number)).not.toContain(13);
+    // The method says so: the site's rules, with no debt traced to the day of birth.
+    expect(numbers.method).toMatch(/same Pythagorean rules as the calculator at zodiacs\.org\/numerology\/, except that a karmic debt is never traced to the day of birth/u);
     const twins = await run('find_chart_twins', { birthDate: '1992-07-15', time: '14:30', zone: 'Europe/London' });
     const rank = (shares: string) => ['sun-and-moon', 'sun', 'moon'].indexOf(shares);
     const ranks = twins.twins.map((twin: { shares: string }) => rank(twin.shares));
@@ -230,13 +233,12 @@ describe('hosted answers read plainly', () => {
     const pole = await run('get_natal_chart', { birthDate: '1990-06-15', time: '12:00', zone: 'UTC', latitude: 90, longitude: 0 });
     expect(pole).toMatchObject({ rising: { sign: null }, angles: null, houseSystem: null });
     expect(pole.unknown.join(' ')).toContain('undefined at a geographic pole');
-    // 5 December 2026: the Moon enters Scorpio that day, so an untimed chart cannot count it.
-    const untimed = await run('get_natal_chart', { birthDate: '2001-01-27', zone: 'UTC' });
-    if (untimed.moon.possibleSigns.length > 1) {
-      const counted = Object.values(untimed.balance.elements as Record<string, number>).reduce((sum, count) => sum + count, 0);
-      expect(counted).toBe(9);
-      expect(untimed.unknown.join(' ')).toContain('The element and modality counts leave out the Moon, which changed sign that day.');
-    }
+    // 29 January 2001: the Moon leaves Pisces for Aries that UTC day, so an untimed chart cannot count it.
+    const untimed = await run('get_natal_chart', { birthDate: '2001-01-29', zone: 'UTC' });
+    expect(untimed.moon.possibleSigns).toEqual(['pisces', 'aries']);
+    const counted = Object.values(untimed.balance.elements as Record<string, number>).reduce((sum, count) => sum + count, 0);
+    expect(counted).toBe(9);
+    expect(untimed.unknown).toContain('The element and modality counts leave out the Moon, which changed sign that day.');
   });
 
   it('counts every retrograde planet the list shows, even one that changed sign on an untimed birth day (19 May 1976)', async () => {
@@ -268,22 +270,93 @@ describe('hosted answers read plainly', () => {
 });
 
 describe('horoscopes read day after day', () => {
-  it('gives each career day its own Moon and says Venus is still there instead of repeating a love paragraph', async () => {
+  // The committed window moves on with every Daily Sky edition, so these read it on its own centre date, as
+  // tools.test.ts and under-18-love.test.ts do: a fixed date would leave the window behind within days.
+  const window = committedWindow as HoroscopeWindow;
+  const centre = window.generatedFor;
+  const read = (tool: string, args: unknown) => run(tool, args, new Date(`${centre}T12:00:00.000Z`));
+  const dates = window.editions.map((edition) => edition.anchorDate);
+  const loveOf = (source: HoroscopeWindow, date: string, sign: string) => source.editions.find((edition) => edition.anchorDate === date)!.signs[sign as 'leo'].love;
+  const openingOn = (source: HoroscopeWindow, date: string, sign: string) =>
+    distinctDailyReading(source, sign, 'love', date, loveOf(source, date, sign).passages.map((passage) => ({ text: passage.text })))[0].text;
+  const LOVE_SECOND = /^Venus is still bringing .+ into the relationship foreground, so carry the last conversation forward rather than starting it over\. For [A-Z][a-z]+, [^.]+\.$/u;
+  const loveLater = (moonAt: string) => new RegExp(`^The Moon has moved on to ${moonAt}, but Venus keeps .+ in the relationship foreground for another day, so build on what is already understood rather than asking for it again\\. For [A-Z][a-z]+, [^.]+\\.$`, 'u');
+
+  it('gives each career day its own Moon and never opens two love days of a week alike', async () => {
     for (const sign of SIGNS) {
-      const career = await run('get_horoscope_period', { sign, period: 'week', focus: 'career' });
+      const career = await read('get_horoscope_period', { sign, period: 'week', focus: 'career' });
+      // The week holds the centre date and at least one of the days either side of it.
+      expect(career.focusReadings.length, sign).toBeGreaterThanOrEqual(2);
       const days = career.focusReadings.map((day: { paragraphs: { text: string }[] }) => day.paragraphs.map((paragraph) => paragraph.text).join(' '));
       expect(new Set(days).size, sign).toBe(days.length);
-      for (const day of career.focusReadings) expect(day.paragraphs.at(-1).text, sign).toMatch(/^The Moon, at \d+° [A-Z][a-z]+ in your [a-z]+ solar house, brings .+ into the day's work\.$/u);
-      const love = await run('get_horoscope_period', { sign, period: 'week', focus: 'love' });
+      for (const day of career.focusReadings) {
+        expect(day.paragraphs.at(-1).text, sign).toMatch(/^The Moon, at \d+° [A-Z][a-z]+ in your [a-z]+ solar house, brings .+ into the day's work\.$/u);
+        expect(day.paragraphs.at(-1).text, sign).not.toMatch(/\b(?:intimacy|romance|children)\b/u);
+      }
+      const love = await read('get_horoscope_period', { sign, period: 'week', focus: 'love' });
       const firsts = love.focusReadings.map((day: { paragraphs: { text: string }[] }) => day.paragraphs[0].text);
-      for (let index = 1; index < firsts.length; index += 1) expect(firsts[index], sign).not.toBe(firsts[index - 1]);
+      expect(firsts.length, sign).toBeGreaterThanOrEqual(2);
+      expect(new Set(firsts).size, sign).toBe(firsts.length);
     }
   }, 60_000);
 
+  it('gives each day of the window its own love opening through get_horoscope, day by day', async () => {
+    for (const sign of SIGNS) {
+      const firsts: string[] = [];
+      for (const date of dates) {
+        const data = await read('get_horoscope', { sign, focus: 'love', date });
+        expect(data.status, `${sign} ${date}`).toBe('available');
+        firsts.push(data.reading.paragraphs[0].text);
+      }
+      expect(new Set(firsts).size, sign).toBe(dates.length);
+      expect(firsts, sign).toEqual(dates.map((date) => openingOn(window, date, sign)));
+    }
+  }, 60_000);
+
+  it('opens three days running with the same Venus paragraph three ways, naming only the day\'s own Moon', () => {
+    // Every day of the window opens with its centre's Venus paragraph, as when Venus stays in one sign all three days.
+    const sameVenus: HoroscopeWindow = {
+      ...window,
+      editions: window.editions.map((edition) => ({
+        ...edition,
+        signs: Object.fromEntries(Object.entries(edition.signs).map(([sign, readings]) => [sign, {
+          ...readings,
+          love: { ...readings.love, status: 'publishable', passages: [loveOf(window, centre, sign).passages[0], ...readings.love.passages.slice(1)] },
+        }])) as typeof edition.signs,
+      })),
+    };
+    const moon = window.evidence[`fact:${dates[2]}:body:moon:1200z`];
+    const moonAt = `${Math.floor(moon.degree!)}° ${moon.sign!.charAt(0).toUpperCase()}${moon.sign!.slice(1)}`;
+    for (const sign of SIGNS) {
+      const openings = dates.map((date) => openingOn(sameVenus, date, sign));
+      expect(new Set(openings).size, sign).toBe(3);
+      expect(openings[0], sign).toBe(loveOf(window, centre, sign).passages[0].text);
+      expect(openings[1], sign).toMatch(LOVE_SECOND);
+      expect(openings[2], sign).toMatch(loveLater(moonAt));
+      expect(openings.join(' '), sign).not.toMatch(DASH);
+    }
+  });
+
+  it('names each later day\'s own Moon, so no two days of a longer run open alike', () => {
+    const opening = loveOf(window, centre, 'leo').passages[0].text;
+    const moons: [string, number][] = [['aries', 3.4], ['aries', 16.2], ['aries', 29.0], ['taurus', 11.5], ['taurus', 24.8]];
+    const days = moons.map((_, index) => addDays(centre, index));
+    const longRun = {
+      ...window,
+      editions: days.map((anchorDate) => ({ anchorDate, signs: { leo: { love: { status: 'publishable', passages: [{ text: opening, evidenceRefs: [] }] } } } })),
+      evidence: Object.fromEntries(days.map((date, index) => [`fact:${date}:body:moon:1200z`, { sign: moons[index][0], degree: moons[index][1] }])),
+    } as unknown as HoroscopeWindow;
+    const openings = days.map((date) => distinctDailyReading(longRun, 'leo', 'love', date, [{ text: opening }])[0].text);
+    expect(new Set(openings).size).toBe(5);
+    expect(openings[0]).toBe(opening);
+    expect(openings[1]).toMatch(LOVE_SECOND);
+    expect(openings.slice(2).map((text) => /^The Moon has moved on to (\d+° [A-Z][a-z]+), /u.exec(text)?.[1])).toEqual(['29° Aries', '11° Taurus', '24° Taurus']);
+  });
+
   it('states the Sun-sign and the personal week confidence apart, each with what it means', async () => {
-    const day = await run('get_horoscope', { sign: 'leo', period: 'day', focus: 'general', zone: 'Asia/Bangkok' });
+    const day = await read('get_horoscope', { sign: 'leo', period: 'day', focus: 'general', zone: 'Asia/Bangkok' });
     expect(day.disclosure).toBe(`${HOROSCOPE_DISCLOSURE} Reading confidence 40%: this reading uses the Sun sign alone, and the number says ${CONFIDENCE_MEANING}.`);
-    const week = await run('get_horoscope', { sign: 'leo', period: 'week', birthDate: '1992-07-15', birthTime: '14:30', birthZone: 'Europe/London' });
+    const week = await read('get_horoscope', { sign: 'leo', period: 'week', birthDate: '1992-07-15', birthTime: '14:30', birthZone: 'Europe/London' });
     expect(week.personal.note).toMatch(/With the birth time, the Moon's contacts are included\. Reading confidence 55% for this personal week, read from the birth date and time\.$/u);
     expect(week.personal.note).not.toMatch(/\babove\b/u);
   });
@@ -291,7 +364,8 @@ describe('horoscopes read day after day', () => {
   it('never doubles a softened word in a reading for someone under 18', async () => {
     for (const sign of SIGNS) {
       for (const args of [{ period: 'day', focus: 'general' }, { period: 'day', focus: 'career' }, { period: 'day', focus: 'love' }, { period: 'week' }]) {
-        const data = await run('get_horoscope', { sign, ...args, birthDate: '2010-05-10' });
+        const data = await read('get_horoscope', { sign, ...args, birthDate: '2010-05-10' });
+        expect(data.reading, `${sign} ${JSON.stringify(args)}`).toBeDefined();
         expect(JSON.stringify(data.reading ?? {}), `${sign} ${JSON.stringify(args)}`).not.toMatch(DOUBLED);
         expect(JSON.stringify(data.reading ?? {}), `${sign} ${JSON.stringify(args)}`).not.toMatch(/\b(?:romance|romantic|attraction|intimacy)\b/iu);
       }

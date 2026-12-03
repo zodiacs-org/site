@@ -75,13 +75,13 @@
       "name": "zodiacs-developer",
       "version": "0.3.63",
       "file": "zodiacs-developer-0.3.63.zip",
-      "bytes": 10934604,
-      "sha256": "826162c049759e104626b3c80272d3155674ef655c901bc999e45d5e19b71a97",
+      "bytes": 10936099,
+      "sha256": "3485b41444dc5fdc9071dd061b0cc9dbfc5c96ea123146d93848afcc4a40df25",
       "members": [
         {
           "path": ".codex-plugin/plugin.json",
-          "bytes": 16687,
-          "sha256": "9121c90a5b29d9effbe9fc632af327c4fade5972ead4eec6e642049314d8d60e"
+          "bytes": 16924,
+          "sha256": "ef3d338f1a0bf3e8ee70358aea8213e0343a5c9b78db2ead4e1ccb5c83f903a2"
         },
         {
           "path": ".mcp.json",
@@ -145,8 +145,8 @@
         },
         {
           "path": "mcp/server.mjs",
-          "bytes": 10770885,
-          "sha256": "736fc548ab3fda9157c95af7415162ba741f7b1bf812a60bf35fa8ffa07e923e"
+          "bytes": 10771906,
+          "sha256": "79f6003f315e507736d5230bbfc930468910681b40b0ce9a44b72546e7f64fd7"
         },
         {
           "path": "package-lock.json",
@@ -160,8 +160,8 @@
         },
         {
           "path": "plugin.json",
-          "bytes": 16798,
-          "sha256": "932ca6070af528f547984ae08e735574adc02a00e8deb159c55600898459124d"
+          "bytes": 17035,
+          "sha256": "12f876fba522301816a30248d1ad293a5717625ca63966d7ab494ae012606e9f"
         },
         {
           "path": "skills/build-with-zodiacs/SKILL.md",

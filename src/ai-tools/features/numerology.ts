@@ -79,7 +79,7 @@ export const numerologyData = z.object({
 });
 export type NumerologyData = z.infer<typeof numerologyData>;
 
-export const NUMEROLOGY_METHOD = 'Pythagorean letter values (A to I are 1 to 9, J to R are 1 to 9, S to Z are 1 to 8). The birth month, day and year are each reduced, then added and reduced again; each part of the name is reduced on its own before the parts are added. 11, 22 and 33 are kept as master numbers in the core numbers. Y is a vowel unless it follows A, E, I, O or U, or opens a name before one. The Personal Year adds the birth month and day to the calendar year and reduces to one digit. The same rules as the calculator at zodiacs.org/numerology/.';
+export const NUMEROLOGY_METHOD = 'Pythagorean letter values (A to I are 1 to 9, J to R are 1 to 9, S to Z are 1 to 8). The birth month, day and year are each reduced, then added and reduced again; each part of the name is reduced on its own before the parts are added. 11, 22 and 33 are kept as master numbers in the core numbers. Y is a vowel unless it follows A, E, I, O or U, or opens a name before one. The Personal Year adds the birth month and day to the calendar year and reduces to one digit. These are the same Pythagorean rules as the calculator at zodiacs.org/numerology/, except that a karmic debt is never traced to the day of birth, and a debt only that day carries is left out, so the answer does not give away the exact day of birth.';
 export const NUMEROLOGY_NOTE = 'The arithmetic is exact and repeatable. The meanings are the ones the numerology tradition gives each number, in Zodiacs\' own words.';
 /** Fixed refusals: the engine's own message can name the letter it could not read, which is part of the name. */
 const REFUSALS: Record<NumerologyInputError['code'], string> = {

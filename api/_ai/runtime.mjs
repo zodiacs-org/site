@@ -32715,25 +32715,41 @@ function addDays(date3, days) {
 // src/ai-tools/horoscope-variety.ts
 var ORDINAL4 = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"];
 var signIndex = (slug2) => SIGNS2.findIndex((sign4) => sign4.slug === slug2);
-function careerMoonSentence(window, sign4, date3) {
+function moonOn(window, date3) {
   const moon = window.evidence[`fact:${date3}:body:moon:1200z`];
-  const at = moon?.sign ? signIndex(moon.sign) : -1;
+  const sign4 = moon?.sign ? signIndex(moon.sign) : -1;
+  return moon && sign4 >= 0 && typeof moon.degree === "number" ? { sign: sign4, degree: Math.floor(moon.degree) } : null;
+}
+var CAREER_THEME = {
+  5: "creativity, play, and enjoyment",
+  8: "shared budgets, commitments, and what you build with others"
+};
+function careerMoonSentence(window, sign4, date3) {
+  const moon = moonOn(window, date3);
   const own = signIndex(sign4);
-  if (!moon || at < 0 || own < 0 || typeof moon.degree !== "number") return null;
-  const house = (at - own + 12) % 12 + 1;
-  const theme = softenHealth(HOUSE_THEME[house]);
-  return `The Moon, at ${Math.floor(moon.degree)}\xB0 ${SIGNS2[at].name} in your ${ORDINAL4[house]} solar house, brings ${theme} into the day's work.`;
+  if (!moon || own < 0) return null;
+  const house = (moon.sign - own + 12) % 12 + 1;
+  const theme = CAREER_THEME[house] ?? softenHealth(HOUSE_THEME[house]);
+  return `The Moon, at ${moon.degree}\xB0 ${SIGNS2[moon.sign].name} in your ${ORDINAL4[house]} solar house, brings ${theme} into the day's work.`;
 }
 var LOVE_LEAD = /^(?:[^.]+\.\s+)?(For [A-Z][a-z]+, [^.]+\.)\s+Venus brings (.+) into the relationship foreground\.$/u;
-function loveStillParagraph(text2) {
+function loveStillParagraph(window, date3, text2, daysBefore) {
   const parts = LOVE_LEAD.exec(text2);
   if (!parts) return null;
   const [, signLine, theme] = parts;
-  return `Venus is still bringing ${theme} into the relationship foreground, so carry the last conversation forward rather than starting it over. ${signLine}`;
+  if (daysBefore === 1) return `Venus is still bringing ${theme} into the relationship foreground, so carry the last conversation forward rather than starting it over. ${signLine}`;
+  const moon = moonOn(window, date3);
+  if (!moon) return null;
+  return `The Moon has moved on to ${moon.degree}\xB0 ${SIGNS2[moon.sign].name}, but Venus keeps ${theme} in the relationship foreground for another day, so build on what is already understood rather than asking for it again. ${signLine}`;
 }
 function passagesOn(window, sign4, focus, date3) {
   const reading = window.editions.find((edition) => edition.anchorDate === date3)?.signs[sign4]?.[focus];
   return reading && reading.status === "publishable" ? reading.passages.map((passage) => passage.text) : null;
+}
+function loveDaysBefore(window, sign4, date3, first2) {
+  let days = 0;
+  while (passagesOn(window, sign4, "love", addDays(date3, -(days + 1)))?.[0] === first2) days += 1;
+  return days;
 }
 function distinctDailyReading(window, sign4, focus, date3, paragraphs) {
   if (focus === "career") {
@@ -32741,11 +32757,9 @@ function distinctDailyReading(window, sign4, focus, date3, paragraphs) {
     return moon ? [...paragraphs, { text: moon }] : [...paragraphs];
   }
   if (focus === "love" && paragraphs.length) {
-    const before2 = passagesOn(window, sign4, "love", addDays(date3, -1));
-    if (before2?.[0] && before2[0] === paragraphs[0].text) {
-      const still = loveStillParagraph(paragraphs[0].text);
-      if (still) return [{ ...paragraphs[0], text: still }, ...paragraphs.slice(1)];
-    }
+    const daysBefore = loveDaysBefore(window, sign4, date3, paragraphs[0].text);
+    const still = daysBefore ? loveStillParagraph(window, date3, paragraphs[0].text, daysBefore) : null;
+    if (still) return [{ ...paragraphs[0], text: still }, ...paragraphs.slice(1)];
   }
   return [...paragraphs];
 }
@@ -43849,7 +43863,7 @@ var numerologyData = z14.object({
   method: z14.string(),
   note: z14.string()
 });
-var NUMEROLOGY_METHOD = "Pythagorean letter values (A to I are 1 to 9, J to R are 1 to 9, S to Z are 1 to 8). The birth month, day and year are each reduced, then added and reduced again; each part of the name is reduced on its own before the parts are added. 11, 22 and 33 are kept as master numbers in the core numbers. Y is a vowel unless it follows A, E, I, O or U, or opens a name before one. The Personal Year adds the birth month and day to the calendar year and reduces to one digit. The same rules as the calculator at zodiacs.org/numerology/.";
+var NUMEROLOGY_METHOD = "Pythagorean letter values (A to I are 1 to 9, J to R are 1 to 9, S to Z are 1 to 8). The birth month, day and year are each reduced, then added and reduced again; each part of the name is reduced on its own before the parts are added. 11, 22 and 33 are kept as master numbers in the core numbers. Y is a vowel unless it follows A, E, I, O or U, or opens a name before one. The Personal Year adds the birth month and day to the calendar year and reduces to one digit. These are the same Pythagorean rules as the calculator at zodiacs.org/numerology/, except that a karmic debt is never traced to the day of birth, and a debt only that day carries is left out, so the answer does not give away the exact day of birth.";
 var NUMEROLOGY_NOTE = "The arithmetic is exact and repeatable. The meanings are the ones the numerology tradition gives each number, in Zodiacs' own words.";
 var REFUSALS = {
   "invalid-date": "birthDate must be a real calendar date, such as 1994-05-14.",

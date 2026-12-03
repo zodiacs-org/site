@@ -141,7 +141,6 @@ export function dateIn(at: Date, timeZone: string): string {
   const part = (type: string) => parts.find((entry) => entry.type === type)!.value;
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
-/** "Tue 3 Nov 2026" on the given clock. */
 /**
  * The year ahead's eclipses on or opposite a natal planet, found as src/lib/year-ahead.ts finds them (eclipseHits,
  * within 3 degrees), each with the hosted answers' own sentence (../transit-words.ts) in place of the site's.
@@ -158,6 +157,7 @@ function eclipseHighlights(eclipses: EclipseRecord[], natal: { body: string; lon
     }));
 }
 
+/** "Tue 3 Nov 2026" on the given clock. */
 function dayLabel(iso: string, timeZone: string): string {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).formatToParts(new Date(iso)).map((part) => [part.type, part.value]));
   return `${parts.weekday} ${parts.day} ${parts.month} ${parts.year}`;
