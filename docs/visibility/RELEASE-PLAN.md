@@ -80,9 +80,10 @@ in any 7 days (2026-12-01), which itself replaced the first plan's 10 a week
   weekly ceiling. Every other net-new indexable page keeps the Growth OS
   limit of 10 (`docs/growth/README.md`, rule 5, which names this exception).
 - **What changes in how a batch merges.** A batch no longer waits for
-  Dias's own yes. Release batches are delegated by Dias (2 and 3 December
-  2026, ZOD-390 and ZOD-416), so a batch merges once it has AI review notes
-  and an independent review, under the merge rule in `AGENTS.md`.
+  Dias's own yes. Dias delegated batch 1 on 1 December 2026 (ZOD-390), and
+  on 3 December 2026 (ZOD-416) set review-gated merging for every batch: a
+  batch merges once it has AI review notes and an independent review, under
+  the merge rule in `AGENTS.md`.
 - **What does not change.** Each batch is still one small pull request and
   still passes the gate below. The order above holds. The Moon rule holds:
   the next full and new Moon go out in all four languages at least 10 days
