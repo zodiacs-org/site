@@ -71,17 +71,21 @@ refuses a yearly family released with a review date after its year.
 
 ## No weekly ceiling for translated pages (owner decision, 3 December 2026)
 
-Dias decided on 3 December 2026, recorded on ZOD-416: "there shouldn't be a
-ceiling". This replaces the limit of 40 translated pages in any 7 days
-(2026-12-01), which itself replaced the first plan's 10 a week (2026-11-10).
+Translated pages have no weekly ceiling (owner decision, 3 December 2026,
+recorded on Linear ZOD-416). This replaces the limit of 40 translated pages
+in any 7 days (2026-12-01), which itself replaced the first plan's 10 a week
+(2026-11-10).
 
 - **The rule.** A translation of a page already live in English has no
   weekly ceiling. Every other net-new indexable page keeps the Growth OS
   limit of 10 (`docs/growth/README.md`, rule 5, which names this exception).
-- **What does not change.** Each batch is still one small pull request with
-  AI review notes and an independent review before merging, and it still
-  passes the gate below. The order above holds. The Moon rule holds: the
-  next full and new Moon go out in all four languages at least 10 days
+- **What changes in how a batch merges.** A batch no longer waits for
+  Dias's own yes. Release batches are delegated by Dias (2 and 3 December
+  2026, ZOD-390 and ZOD-416), so a batch merges once it has AI review notes
+  and an independent review, under the merge rule in `AGENTS.md`.
+- **What does not change.** Each batch is still one small pull request and
+  still passes the gate below. The order above holds. The Moon rule holds:
+  the next full and new Moon go out in all four languages at least 10 days
   before the date.
 - **Watching the results.** Search Console is still read for the released
   pages: indexed share, impressions and any quality signal. If the
