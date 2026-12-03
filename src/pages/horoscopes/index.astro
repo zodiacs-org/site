@@ -15,7 +15,8 @@ import { SIGNS, signBySlug } from '../../lib/signs';
 import { signDateRange } from '../../lib/sign-display';
 import { currentSunSeason } from '../../lib/seasons/windows';
 import { artPageCard, artPageCardAlt } from '../../lib/og-art-cards.mjs';
-import { READING_CONFIDENCE_NOTE, SUN_SIGN_READING_CONFIDENCE_LABEL } from '../../lib/reading-confidence-note';
+import { READING_CONFIDENCE_NOTE } from '../../lib/reading-confidence-note';
+import { SUN_SIGN_READING_CONFIDENCE_LABEL } from '../../lib/sun-sign-reading-confidence';
 
 const program = programData as HoroscopeProgram;
 const dateLabel = new Intl.DateTimeFormat('en-US', {
