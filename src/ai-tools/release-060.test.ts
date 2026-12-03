@@ -268,7 +268,8 @@ describe('get_capabilities names every tool offered', () => {
     expect(named).toHaveLength(19);
     expect(text).toContain('Version 0.6.0 adds tools listed in tools/list: get_natal_chart (a birth chart readout), get_horoscope_period (');
     expect(text).toContain('and find_birthplace (a town or city name, with coordinates and a time zone for the chart tools).');
-    expect(text).toContain('With them Zodiacs offers 19 tools: the 13 in the tools field and these 6.');
+    expect(text).toContain('They join the 13 in the tools field; coverage.tools names every tool Zodiacs offers.');
+    expect(text).not.toMatch(/offers \d+ tools/u);
     expect(result.data.coverage.eclipses).toContain('get_horoscope_period');
     expect(result.data.coverage.aspects).toContain('get_personal_transits');
     expect(result.data.coverage.tools.split(', ')).toHaveLength(19);

@@ -229,7 +229,7 @@ describe('the other tools with the sky events switch', () => {
     expect(result.data.tools).toHaveLength(13);
     const text = result.data.limitations.join(' ');
     expect(text).toContain('search_sky_events (eclipses, stations, sign changes, new and full Moons and void-of-course Moon periods, months or years ahead) is also listed there');
-    expect(text).toContain('With them Zodiacs offers 20 tools: the 13 in the tools field and these 7.');
+    expect(text).toContain('They join the 13 in the tools field; coverage.tools names every tool Zodiacs offers.');
     expect(text).toContain('Which tool for sky events: what changes in the sky over the next days or weeks (up to 92 days), get_upcoming_events; one kind of event months or years ahead');
     expect(result.data.coverage.skyEvents).toContain('void-of-course Moon periods under the rule of the void-of-course calendar');
     expect(result.data.coverage.eclipses).toMatch(/^search_sky_events lists the eclipses from 2026 to 2030/u);
