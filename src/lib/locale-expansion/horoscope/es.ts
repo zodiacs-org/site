@@ -411,9 +411,11 @@ function weekly(ctx: PeriodContext): LocalizedPassage[] {
       const mid = rest.length > 1 ? rest[0] : undefined;
       // Una frase por tramo: la Luna es el sujeto de cada una, y los paréntesis no se mezclan con punto y coma.
       const endText = `${sign(end.sign)} (${THEME[end.house]})`;
+      // Las posiciones son fotos del mediodía UTC, no la hora del cambio de signo: dicen dónde está la Luna
+      // ese día ("hacia el jueves ya está en Libra"), nunca el día en que entra ni el día en que llega.
       const after = mid
-        ? `Hacia el ${weekday(L, mid.at)}, la Luna pasa a ${sign(mid.sign)} (${THEME[mid.house]}), y el ${weekday(L, end.at)} llega a ${endText}.`
-        : `El ${weekday(L, end.at)}, la Luna llega a ${endText}.`;
+        ? `Hacia el ${weekday(L, mid.at)} ya está en ${sign(mid.sign)} (${THEME[mid.house]}), y la semana termina con la Luna en ${endText}.`
+        : `La semana termina con la Luna en ${endText}.`;
       return {
         text: `La semana ${range(ctx.from, ctx.through)} empieza con la Luna en ${sign(start.sign)} (${THEME[start.house]}). ${after} ${KEY[s]}`,
       };

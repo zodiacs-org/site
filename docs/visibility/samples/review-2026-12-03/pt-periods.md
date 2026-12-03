@@ -20,7 +20,7 @@ The pages change every week and every month, so the templates every edition can 
 | Fact | English | Portuguese | Match |
 |---|---|---|---|
 | Week | 2026-11-30 to 2026-12-06 (Monday to Sunday, UTC) | de 30 de novembro a 6 de dezembro | yes |
-| Moon through the week | Leo (30 Nov), Libra (3 Dec), Scorpio (6 Dec) | Leão; quinta-feira; fim da semana, with the houses of Libra and Escorpião | yes |
+| Moon through the week | noon-UTC positions: Leo (Mon 30 Nov), Libra (Thu 3 Dec), Scorpio (Sun 6 Dec); "moves through partners by Thursday, and closes on shared finances" | Leão; "na quinta-feira, ela já está em Libra"; "a semana termina com a Lua em Escorpião" | yes. These are snapshots, not ingresses: the Moon entered Libra on Wednesday 2 December, about 21:00 UTC, and Scorpio on Saturday 5 December, about 05:00 UTC, so the text names no day on which it enters or arrives (see the stage 2 correction below) |
 | Sun trine Saturn | 30 Nov 2026, 06:05 UTC (NASA 06:05:38) | 30 de novembro, às 06:05 UTC | yes |
 | Houses (weekly) | Aries: Moon 5, 7, 8; Sun trine Saturn joins 9 and 1 | Áries: casa 5, 7, 8; viagens e imagem | yes, and Touro, Virgem, Escorpião by hand |
 | Month | December 2026 | dezembro de 2026 | yes |
@@ -44,6 +44,12 @@ The pages change every week and every month, so the templates every edition can 
 
 "Você" throughout, Brazilian vocabulary ("ligações", "e-mails", "no dia a dia", "meio-termo"), the contractions in every template ("no", "à", "às", "pelo"), "Vênus retrógrada", "à 01:28" against "às 00:51", "Lua cheia" and "Lua nova" as the released full Moon page writes them, "faz quadratura com", "faz trígono com", "faz oposição a" and "fica retrógrado", and "1º" in the body, the titles and the description are right. No dashes, no leftover English in the copy; nothing about money advice, betting, health or guarantees (the second and eighth houses name resources and debts as life areas); nothing romantic aimed at minors. Every one of the twenty-four pages carries "Confiança da leitura 40%".
 
+## Stage 2 correction (independent review of #1348)
+
+The Portuguese weekly opening read "…; por volta de quinta-feira, passa para os relacionamentos…; no fim da semana, chega ao dinheiro compartilhado…"; the Spanish one, after stage 1, "y el domingo llega a Escorpio". The weekly opening rests on the Moon's noon-UTC positions for Monday, Thursday and Sunday, not on its ingresses: the Moon entered Libra on Wednesday 2 December (about 21:00 UTC) and Scorpio on Saturday 5 December (about 05:00 UTC), so naming a day on which the Moon passes or arrives was not supported by the data, and the same error would have recurred every week. The opening now says no more than the English ("moves through … by Thursday, and closes on …"): "Na quinta-feira, ela já está em Libra, no terreno …, e a semana termina com a Lua em Escorpião, no terreno …." It now names all three signs, as the Spanish does. The Spanish, French, Italian and Russian openings, built from the same snapshots, had the same weakness ("por volta de quinta-feira, passa para", "no fim da semana, chega", "Vers jeudi, elle passe", "verso giovedì si sposta", "Ближе к четвергу Луна переходит", "К концу недели Луна приходит") and now read "já está", "est déjà", "entro giovedì si è già spostata", "К четвергу Луна уже". `horoscope/weekly-opening.test.ts` holds every locale and sign to it: the opening never names the day of the last snapshot, and a weekday it names comes with "already".
+
+The same review also changed the fifth house's first step from "Separe um tempo para algo que você faz só por gosto" to "… algo que você faça só por gosto": an indefinite "algo" takes the subjunctive.
+
 ## Found and not changed
 
 For the owner (disclaimer wording, not changed here):
@@ -54,7 +60,6 @@ For stage 2 or a later job:
 
 - The monthly "Aspectos exatos" section writes only the month's first four aspects (this December, 4 to 8 December), while the sky list holds all thirteen. Nothing it says is wrong, but the heading reads as the whole list; a heading such as "Primeiros aspectos exatos do mês", or a choice by weight rather than by date, is a structural change left for a decision.
 - If the English weekly's opening passage ever rests on fewer than two Moon positions, the Portuguese writer would open with its midweek line ("No meio da semana, …"). It does not happen in the current program; a guard would be a small change in `weekly`.
-- The weekly opening names only the first Moon sign ("começa com a Lua em Leão, no terreno …; por volta de quinta-feira, passa para …"); the Spanish names all three. Not wrong; the sky list gives the signs.
 - The Astrofolio navigation description (`src/components/SiteNav.astro`) contains an em dash; owner-approved navigation copy, already live.
 
 Live pages: none of these changes reaches a released page. The Portuguese "1º" in `format.ts` is also used by the released `/pt/learn/zodiac-dates/` page and by the full and new Moon pages. The visible text of every built Spanish and Portuguese zodiac dates, full Moon and new Moon page was compared before and after: the released ones (`/pt/learn/zodiac-dates/`, `/pt/full-moon/2026-12-24/`) are unchanged; nine held Portuguese Moon previews that print a first of the month (for example `/pt/full-moon/2026-02-01/`, "1 de fevereiro de 2026") now read "1º de", which a later Moon release gets for free.

@@ -126,7 +126,7 @@ const ADVICE: Record<number, string> = {
   2: 'Anote o que de fato importa para você e o que dá firmeza ao seu dia a dia.',
   3: 'Responda à mensagem pendente e deixe por escrito o que foi combinado.',
   4: 'Veja do que a casa precisa e reserve tempo para isso antes de aceitar outro compromisso.',
-  5: 'Separe um tempo para algo que você faz só por gosto, sem pensar no resultado.',
+  5: 'Separe um tempo para algo que você faça só por gosto, sem pensar no resultado.',
   6: 'Organize a lista do dia e tire dela uma tarefa que não é sua.',
   7: 'Fale com clareza com a outra pessoa e pergunte em vez de supor.',
   8: 'Separe o que é seu, o que é dividido com alguém e o que ainda falta acertar.',
@@ -492,9 +492,12 @@ function weekly(ctx: PeriodContext): LocalizedPassage[] {
       const [start, ...rest] = moons;
       const end = rest.at(-1)!;
       const mid = rest.length > 1 ? rest[0] : undefined;
-      const midText = mid ? `; por volta de ${weekday(L, mid.at)}, passa para ${theme(mid.house)}` : '';
+      // As posições são retratos do meio-dia UTC, não a hora da mudança de signo: dizem onde a Lua está
+      // naquele dia ("na quinta-feira, ela já está em Libra"), nunca o dia em que ela entra ou chega.
+      const day = mid ? weekday(L, mid.at) : '';
+      const midText = mid ? ` ${/feira$/u.test(day) ? 'Na' : 'No'} ${day}, ela já está em ${sign(mid.sign)}, no terreno ${theme(mid.house, 'de')}, e a` : ' A';
       return {
-        text: `A semana ${range(ctx.from, ctx.through)} começa com a Lua em ${sign(start.sign)}, no terreno ${theme(start.house, 'de')}${midText}; no fim da semana, chega ${theme(end.house, 'a')}. ${page.mark(KEY[s])}`,
+        text: `A semana ${range(ctx.from, ctx.through)} começa com a Lua em ${sign(start.sign)}, no terreno ${theme(start.house, 'de')}.${midText} semana termina com a Lua em ${sign(end.sign)}, no terreno ${theme(end.house, 'de')}. ${page.mark(KEY[s])}`,
       };
     }
     const h = firstHouse(facts);

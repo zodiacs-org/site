@@ -20,7 +20,7 @@ The pages change every week and every month, so the templates every edition can 
 | Fact | English | Spanish | Match |
 |---|---|---|---|
 | Week | 2026-11-30 to 2026-12-06 (Monday to Sunday, UTC) | del 30 de noviembre al 6 de diciembre | yes |
-| Moon through the week | Leo (30 Nov), Libra (3 Dec), Scorpio (6 Dec) | Leo, Libra (jueves), Escorpio (domingo) | yes |
+| Moon through the week | noon-UTC positions: Leo (Mon 30 Nov), Libra (Thu 3 Dec), Scorpio (Sun 6 Dec); "moves through partners by Thursday, and closes on shared finances" | Leo; "hacia el jueves ya está en Libra"; "la semana termina con la Luna en Escorpio" | yes. These are snapshots, not ingresses: the Moon entered Libra on Wednesday 2 December, about 21:00 UTC, and Scorpio on Saturday 5 December, about 05:00 UTC, so the text names no day on which it enters or arrives (see the stage 2 correction below) |
 | Sun trine Saturn | 30 Nov 2026, 06:05 UTC (NASA 06:05:38) | 30 de noviembre, 06:05 UTC | yes |
 | Houses (weekly) | Aries: Moon 5, 7, 8; Sun trine Saturn joins 9 and 1 | Aries: casa 5, 7, 8; viajes con imagen | yes, and Taurus, Virgo, Scorpio by hand |
 | Month | December 2026 | diciembre de 2026 | yes |
@@ -34,7 +34,7 @@ The pages change every week and every month, so the templates every edition can 
 
 | # | Text as built | Problem | Change (at the source) |
 |---|---|---|---|
-| 1 | Weekly opening: "empieza con la Luna en Leo (…); hacia el jueves pasa a Libra (…); y termina en Escorpio (…)." | A semicolon before "y"; with no subject, "pasa" and "termina" read as the week, not the Moon | "empieza con la Luna en Leo (…). Hacia el jueves, la Luna pasa a Libra (…), y el domingo llega a Escorpio (…)." The end day is the weekday of the last Moon position. (`weekly`) |
+| 1 | Weekly opening: "empieza con la Luna en Leo (…); hacia el jueves pasa a Libra (…); y termina en Escorpio (…)." | A semicolon before "y"; with no subject, "pasa" and "termina" read as the week, not the Moon; "pasa a Libra" hacia el jueves dates an ingress the data does not give | "empieza con la Luna en Leo (…). Hacia el jueves ya está en Libra (…), y la semana termina con la Luna en Escorpio (…)." (`weekly`; see the stage 2 correction) |
 | 2 | "A Virgo le basta con mejorar una cosa bien hecha, no con corregirlo todo." | "Mejorar una cosa bien hecha" means improving something already done well, the opposite of the point | "A Virgo le basta con mejorar una cosa y hacerla bien; no hace falta corregirlo todo." (`KEY.virgo`, also on the tomorrow and 2027 pages) |
 | 3 | Slow-planet ingress (template): "A partir de ahí, el dinero, lo que posees y lo que te da estabilidad pide otra forma de hacer las cosas." | Three-part subject with a singular verb | "A partir de ahí, conviene cambiar la forma de llevar el dinero, …" |
 | 4 | New Moon: "Buen momento para empezar algo en el dinero compartido, las deudas y la confianza íntima." | "Empezar algo en las deudas" does not say anything | "Buen momento para empezar algo nuevo en lo que toca al dinero compartido, …" |
@@ -47,6 +47,10 @@ The pages change every week and every month, so the templates every edition can 
 Same module, outside these two families (the love horoscope, held): "cuida el espacio que compartís" and "propón un plan que os haga reír" were vosotros forms in an es-419 text. Now "que comparten" and "que los haga reír a los dos".
 
 Register (tú throughout, no vosotros on these pages), agreement of "Venus retrógrada", "a la 01:28" against "a las 00:51", "Luna llena" and "Luna nueva" capitalized as the released full Moon page writes them, "cuadratura", "trígono", "sextil" and "se opone a", the contractions "al" and "del" in every template, and the week's dates are right. No dashes, no leftover English in the copy; nothing about money advice, betting, health or guarantees (the second and eighth houses name money and debts as life areas, as every locale does); nothing romantic aimed at minors (the fifth house names romance as a life area, as in English). Every one of the twenty-four pages carries "Confianza de lectura 40%".
+
+## Stage 2 correction (independent review of #1348)
+
+Stage 1's fix 1 read "Hacia el jueves, la Luna pasa a Libra (…), y el domingo llega a Escorpio (…)". The weekly opening rests on the Moon's noon-UTC positions for Monday, Thursday and Sunday, not on its ingresses: the Moon entered Libra on Wednesday 2 December (about 21:00 UTC) and Scorpio on Saturday 5 December (about 05:00 UTC), so "el domingo llega" was false, and the same error would have recurred every week. The opening now says no more than the English ("moves through … by Thursday, and closes on …"): "Hacia el jueves ya está en Libra (…), y la semana termina con la Luna en Escorpio (…)." The Portuguese, French, Italian and Russian openings, built from the same snapshots, had the same weakness ("por volta de quinta-feira, passa para", "no fim da semana, chega", "Vers jeudi, elle passe", "verso giovedì si sposta", "Ближе к четвергу Луна переходит", "К концу недели Луна приходит") and now read "já está", "est déjà", "entro giovedì si è già spostata", "К четвергу Луна уже". `horoscope/weekly-opening.test.ts` holds every locale and sign to it: the opening never names the day of the last snapshot, and a weekday it names comes with "already".
 
 ## Found and not changed
 

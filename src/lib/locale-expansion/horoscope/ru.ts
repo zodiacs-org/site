@@ -635,9 +635,10 @@ function weekly(ctx: PeriodContext): LocalizedPassage[] {
       const [start, ...rest] = moons;
       const end = rest.at(-1)!;
       const mid = rest.length > 1 ? rest[0] : undefined;
-      const midText = mid ? ` Ближе ${towardDay(mid.at)} Луна переходит ${intoSign(mid.sign)} и выводит на первый план темы ${THEME_GEN[mid.house]}.` : '';
+      // Положения на полдень UTC, а не время смены знака: они говорят, где Луна в этот день, но не день, когда она входит в знак.
+      const midText = mid ? ` ${cap(towardDay(mid.at))} Луна уже ${inSign(mid.sign)} и выводит на первый план темы ${THEME_GEN[mid.house]}.` : '';
       return {
-        text: `Неделя ${range(ctx.from, ctx.through)} начинается с Луны ${inSign(start.sign)}, и в центре внимания оказываются ${THEME[start.house]}.${midText} К концу недели Луна приходит в сферу ${THEME_GEN[end.house]}. ${KEY[s]}`,
+        text: `Неделя ${range(ctx.from, ctx.through)} начинается с Луны ${inSign(start.sign)}, и в центре внимания оказываются ${THEME[start.house]}.${midText} К концу недели Луна находится в сфере ${THEME_GEN[end.house]}. ${KEY[s]}`,
       };
     }
     const h = firstHouse(facts);
