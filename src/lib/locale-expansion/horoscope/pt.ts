@@ -244,7 +244,7 @@ const KEY: Record<string, string> = {
   taurus: 'Touro se sai melhor no próprio ritmo, sem abrir mão do que de fato traz segurança.',
   gemini: 'Para Gêmeos, a clareza vem de escolher uma conversa e levá-la até o fim.',
   cancer: 'Para Câncer, cuidar não significa carregar tudo sozinho: o que você precisa também conta.',
-  leo: 'Leão brilha mais quando o conteúdo está pronto antes de subir ao palco.',
+  leo: 'Leão brilha mais quando sobe ao palco com o conteúdo já pronto.',
   virgo: 'Para Virgem, basta melhorar uma coisa e fazê-la bem; não é preciso corrigir tudo.',
   libra: 'Para Libra, o equilíbrio chega quando você diz o que prefere em vez de adivinhar o que os outros querem.',
   scorpio: 'A força de Escorpião está em saber o que guardar e o que soltar, sem drama.',
@@ -395,12 +395,12 @@ function meaningVariants(fact: EventFact): string[] {
     case 'lunation':
       return fact.eventType === 'full'
         ? rotate([
-          `Algo que vinha amadurecendo ${theme(h, 'em')} chega ao ponto.`,
+          `Algo que vinha amadurecendo ${theme(h, 'em')} chega ao auge.`,
           `O que você vem cultivando ${theme(h, 'em')} fica à vista.`,
         ])
         : rotate([
-          `É um bom começo para ${theme(h)}.`,
-          `Bom momento para plantar algo novo ${theme(h, 'em')}.`,
+          `Bom momento para começar algo novo no que diz respeito ${theme(h, 'a')}.`,
+          `Boa data para dar o primeiro passo em relação ${theme(h, 'a')}.`,
         ]);
     case 'eclipse':
       return rotate([
@@ -650,7 +650,7 @@ function monthlyRaw(ctx: MonthlyContext): LocalizedPassage[] {
   const lead = lunations[0];
   const page = new Page();
   const passages: LocalizedPassage[] = [{
-    text: `Nos horóscopos mensais, o seu signo solar vale como casa 1; ${lead ? `por essa conta, ${label} gira em torno ${theme(lead.houses[0], 'de')}` : `as datas abaixo mostram onde cai cada movimento do céu em ${label}`}. ${KEY[s]}`,
+    text: `${cap(label)} para ${sign(s)}. As casas são contadas a partir do seu signo solar, que vale como casa 1. ${lead ? `Por essa contagem, o mês gira em torno ${theme(lead.houses[0], 'de')}.` : `As datas abaixo mostram em que casa cai cada movimento do céu.`} ${KEY[s]}`,
   }];
   if (lunations.length) passages.push({ heading: 'Fases da Lua', text: lunations.map((fact) => factSentence(fact, page)).join(' ') });
   if (stations.length) passages.push({ heading: 'Planetas que mudam de direção', text: stations.map((fact) => factSentence(fact, page)).join(' ') });
@@ -738,7 +738,7 @@ export const pt: HoroscopeLocaleModule = {
             : 'É recalculado todos os dias com o mesmo céu usado na edição diária.',
       },
       {
-        q: 'Serve se eu não sei a minha hora de nascimento?',
+        q: 'Serve se eu não souber a minha hora de nascimento?',
         a: 'Serve. Este horóscopo usa só o signo solar. Com data, hora e local de nascimento, você pode calcular o seu mapa astral completo e ver o seu ascendente.',
       },
     ],
