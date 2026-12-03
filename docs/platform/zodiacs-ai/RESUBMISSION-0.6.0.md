@@ -6,6 +6,22 @@ newest first, record what has been since. Each portal step needs Dias's
 separate yes, and Dias confirms every attestation. The Claude side is
 in `claude-directory/RESYNC-0.6.0.md`.
 
+## Zodiacs 0.7.0 approved and published, 3 December 2026
+
+Dias submitted the 0.7.0 package on 2 December at about 18:20 UTC (the
+corrected ZIP from main `90ff5150`: 27 tools, 20 capabilities). OpenAI
+approved it, and Dias published it on 3 December, in his words: "i just
+published the openai plugin after it was approved." The ChatGPT listing now
+describes the server it reaches, which has reported 0.7.0 with 27 tools since
+#1322 was deployed on 2 December. Nothing in this repository changed for the
+approval.
+
+Still open after publishing: the official MCP Registry entry still says 0.6.9
+(`integrations/mcp-registry/server.json` already says 0.7.0; the publish is an
+owner step), the Claude directory review, and a look at the live cards inside
+ChatGPT, including whether the app reports a language so a card's page link
+opens the translated page.
+
 ## Zodiacs 0.7.0 prepared, 2 December 2026
 
 OpenAI approved the 0.6.6 package, and it is live in the ChatGPT directory
