@@ -942,6 +942,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // phones, on the day of the daily edition they were built with, last so they win.
   ['/eclipses/', '2026-12-01'] as const,
   ['/retrogrades/', '2026-12-01'] as const,
+  // The developer demo compatibility answer reflects the cleaned link title (no internal tool name).
+  ['/developers/demo/', '2026-12-03'] as const,
 ]);
 
 function getLastmod(loc: string): string {
