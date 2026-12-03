@@ -109,8 +109,11 @@ export interface ExplainOptions {
   vedic?: boolean;
 }
 
-/** Vedic and sidereal astrology, which this explainer does not cover but the answer names plainly. */
-const VEDIC_WORDS = new Set(['vedic', 'jyotish', 'sidereal']);
+/**
+ * Vedic and sidereal astrology, which this explainer does not cover but the answer names plainly. Sidereal time and a
+ * sidereal day, month, year or period are astronomy's measures, not a zodiac, so they are not read as Vedic.
+ */
+const VEDIC_WORDS = /\b(?:vedic|jyotish|sidereal(?! (?:times?|days?|months?|years?|periods?|hours?)\b))\b/u;
 /** The Western and the Vedic zodiacs side by side, in the site's own words (src/lib/vedic-signs/wording.ts). */
 const VEDIC_ANSWER = `Zodiacs explains Western astrology here, which uses the tropical zodiac: its signs are fixed to the seasons, counted from the March equinox. ${VEDIC_NOTE}`;
 const VEDIC_TOOL_LINE = ' Zodiacs can also work out someone\'s Vedic Sun, Moon and rising signs and the nakshatra their Moon was in, from a birth date.';
@@ -698,7 +701,7 @@ export function explainAstrology(given: ExplainInput, origin = DEFAULT_ORIGIN, o
     };
     return { data, links: [...data.pages, { title: 'Glossary', url: `${origin}/learn/glossary/` }] };
   }
-  if (words.split(' ').some((word) => VEDIC_WORDS.has(word))) {
+  if (VEDIC_WORDS.test(words)) {
     const data: ExplainData = {
       found: false, query: asked, topic: null, title: null, paragraphs: [], terms: [], pages: [], related: [], topics: [...keys],
       message: `${VEDIC_ANSWER}${options.vedic ? VEDIC_TOOL_LINE : ''}`,

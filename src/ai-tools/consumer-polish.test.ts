@@ -78,11 +78,42 @@ describe('server-only tone: under-18 softening and policy answers', () => {
     for (const topic of ['election chart', 'electional astrology', 'schedule of Mercury retrogrades', 'Chiron cure', 'Venus and money', 'hedge your bets']) expect(explainPolicyRefusal(topic), topic).toBeNull();
   });
 
+  it('refuses a winner only for a named election or sport, never for one sign against another', async () => {
+    const ELECTION = /^Zodiacs does not forecast elections/u;
+    const SPORTS = /^Zodiacs does not pick bets, sports results or lottery numbers/u;
+    for (const topic of ['Aries vs Scorpio who wins', 'Leo or Aries, who wins in a fight', 'who will win between Leo and Aries', 'Saturn return predictions', 'election chart for a winning launch']) {
+      expect(explainPolicyRefusal(topic), topic).toBeNull();
+    }
+    for (const topic of ['who wins the Super Bowl', 'who will win the World Cup', 'NBA finals winner']) {
+      expect(explainPolicyRefusal(topic), topic).toMatch(SPORTS);
+      expect(explainPolicyRefusal(topic), topic).not.toMatch(ELECTION);
+    }
+    for (const topic of ['who will win the presidential election', 'who wins the vote', 'next prime minister prediction', 'senate race forecast']) {
+      expect(explainPolicyRefusal(topic), topic).toMatch(ELECTION);
+    }
+    // The answers themselves: the sign question is explained as on main, the sports and election ones are refused.
+    expect(await run('explain_astrology', { topic: 'Aries vs Scorpio who wins' })).toMatchObject({ found: true, topic: 'scorpio', message: null });
+    expect(await run('explain_astrology', { topic: 'who will win between Leo and Aries' })).toMatchObject({ found: true, topic: 'aries-leo' });
+    expect((await run('explain_astrology', { topic: 'who wins the Super Bowl' })).message).toMatch(SPORTS);
+    expect((await run('explain_astrology', { topic: 'who will win the presidential election' })).message).toMatch(ELECTION);
+  });
+
   it('words a skipped birth time once, the same way for every tool, naming no birth detail', () => {
     const note = skippedTimeNote('1990-04-01', '02:30', { utc: new Date('1990-04-01T07:30:00Z'), offsetMinutes: -240 });
     expect(note).toBe('The birth time given did not exist on the birthplace clock, because the clocks jumped forward past it that day. Zodiacs reads it as the same moment on the new clock, an hour later. Check the birth time if it matters.');
     // St. John's, 2 May 1920: 23:59 never showed, and on the new clock it is the next day.
     expect(skippedTimeNote('1920-05-02', '23:59', { utc: new Date('1920-05-03T03:29:00Z'), offsetMinutes: -150 })).toContain('an hour later, on the next day.');
+  });
+
+  it('get_birthday says a skipped birth time first in its solar return note, and nothing for a time that existed', async () => {
+    const skipped = await run('get_birthday', { birthDate: '1990-04-01', time: '02:30', zone: 'America/New_York' });
+    expect(skipped.solarReturn.note).toBe("The birth time given did not exist on the birthplace clock, because the clocks jumped forward past it that day. Zodiacs reads it as the same moment on the new clock, an hour later. Check the birth time if it matters. Computed from the birth time given in America/New_York. Times read on the birthplace's clock.");
+    expect(skipped.sunAtBirth.timeKnown).toBe(true);
+    const shown = await run('get_birthday', { birthDate: '1990-04-01', time: '04:30', zone: 'America/New_York' });
+    expect(shown.solarReturn.note).toBe("Computed from the birth time given in America/New_York. Times read on the birthplace's clock.");
+    // 02:30 is read as 03:30 on the new clock, the same instant as 03:30 given.
+    const after = await run('get_birthday', { birthDate: '1990-04-01', time: '03:30', zone: 'America/New_York' });
+    expect(skipped.sunAtBirth.longitude).toBe(after.sunAtBirth.longitude);
   });
 
   it('states reading confidence once, each number as its exact label, with what it means', () => {
@@ -154,6 +185,15 @@ describe('hosted answers read plainly', () => {
     expect(data.next.name).toContain(':');
   });
 
+  it('says what a Uranus opposition means without an age that its own row contradicts (born 1950, opposition at 39)', async () => {
+    const data = await run('get_life_milestones', { birthDate: '1950-07-01' });
+    const uranus = data.milestones.find((row: { kind: string }) => row.kind === 'uranus-opposition');
+    expect(uranus.age).toBe(39);
+    expect(uranus.name).toMatch(/^Uranus opposition, at age 39, /u);
+    expect(uranus.name).toContain('once in a lifetime, around midlife;');
+    expect(uranus.name).not.toMatch(/forties|\bforty\b/u);
+  });
+
   it('keeps the exact birth day out of numerology and lists chart twins strongest first', async () => {
     const numbers = await run('get_numerology', { birthDate: '1992-07-13', name: 'Alex Mercer' });
     expect(numbers.karmicDebts.flatMap((debt: { carriedBy: string[] }) => debt.carriedBy)).not.toContain('birthday');
@@ -175,6 +215,8 @@ describe('hosted answers read plainly', () => {
     const vedic = await run('explain_astrology', { topic: 'vedic vs western' });
     expect(vedic.message).toContain('Vedic Sun, Moon and rising signs');
     expect((await run('explain_astrology', { topic: 'sidereal' })).message).toContain('tropical zodiac');
+    // Sidereal time is astronomy's clock, not the Vedic zodiac.
+    for (const topic of ['sidereal time', 'local sidereal time', 'sidereal day']) expect((await run('explain_astrology', { topic })).message ?? '', topic).not.toContain('tropical zodiac');
     const thirteenth = await run('explain_astrology', { topic: '13th sign' });
     expect(thirteenth).toMatchObject({ found: true, title: 'Ophiuchus and the 13th sign' });
     expect(thirteenth.paragraphs[0]).toMatch(/^Ophiuchus/u);
@@ -195,6 +237,24 @@ describe('hosted answers read plainly', () => {
       expect(counted).toBe(9);
       expect(untimed.unknown.join(' ')).toContain('The element and modality counts leave out the Moon, which changed sign that day.');
     }
+  });
+
+  it('counts every retrograde planet the list shows, even one that changed sign on an untimed birth day (19 May 1976)', async () => {
+    const data = await run('get_natal_chart', { birthDate: '1976-05-19', zone: 'UTC' });
+    const retrograde = data.planets.filter((row: { retrograde: boolean }) => row.retrograde);
+    expect(retrograde.map((row: { body: string }) => row.body)).toEqual(['Mercury', 'Uranus', 'Neptune', 'Pluto']);
+    // Mercury changed sign that day, so the element and modality counts leave it out, but it is still retrograde.
+    expect(data.planets.find((row: { body: string }) => row.body === 'Mercury')).toMatchObject({ sign: null, retrograde: true });
+    expect(data.unknown).toContain('The element and modality counts leave out Mercury, which changed sign that day.');
+    const lines: string[] = data.balance.lines;
+    expect(lines).toContain('4 planets were retrograde when you were born, a chart that does much of its work on the second pass.');
+    expect(lines.filter((line) => line.includes('were retrograde'))).toHaveLength(1);
+    // In chartWeather's place for it: after the element and modality lines, before the stellium.
+    expect(lines.findIndex((line) => line.includes('were retrograde'))).toBeLessThan(lines.findIndex((line) => line.includes('a stellium')));
+    // 25 November 1975 (Mars changed sign while retrograde): the line stays, with all three.
+    const mars = await run('get_natal_chart', { birthDate: '1975-11-25', zone: 'UTC' });
+    expect(mars.planets.filter((row: { retrograde: boolean }) => row.retrograde)).toHaveLength(3);
+    expect(mars.balance.lines).toContain('3 planets were retrograde when you were born, a chart that does much of its work on the second pass.');
   });
 
   it('never shows 30 degrees of a sign, and names a new Moon in words (Auckland, 11 August 2026)', async () => {
@@ -266,7 +326,7 @@ describe('personal readings state confidence once and keep minors out of adult t
     expect(year.limits).toContain(`Reading confidence 70%, and Reading confidence 75% for the closest contacts: ${CONFIDENCE_MEANING}.`);
   }, 60_000);
 
-  it('get_vedic_signs: a lagna in the Moon\'s sign says so once, nakshatra lines read as sentences, one confidence', async () => {
+  it('get_vedic_signs: a lagna in the Moon\'s or the Sun\'s sign says so once, nakshatra lines read as sentences, one confidence', async () => {
     const birth = { birthDate: '1992-07-15', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278 };
     const data = await run('get_vedic_signs', { ...birth, time: '14:30' });
     expect(data.summary).toBe([data.moon.line, data.moonNakshatra.line, data.sun.line, data.rising.line, `Reading confidence 70%: ${CONFIDENCE_MEANING}.`].join(' '));
@@ -280,5 +340,14 @@ describe('personal readings state confidence once and keep minors out of adult t
     expect(same).not.toBeNull();
     expect(same.rising.line).toBe(`Your lagna (rising sign) is also ${same.rising.rashi}, Capricorn, the same sign as your Moon. The lagna is the body and the path through life, and it sets the first house.`);
     expect(same.summary.split('ruled by Saturn: patient and ambitious').length).toBe(2);
+    // The hour the lagna is the Sun's sign (Mithuna) and not the Moon's: said once, the same way.
+    let sunSign: any = null;
+    for (let hour = 0; hour < 24 && !sunSign; hour += 1) {
+      const reading = await run('get_vedic_signs', { ...birth, time: `${String(hour).padStart(2, '0')}:30` });
+      if (reading.rising?.sign === reading.sun?.sign && reading.rising.sign !== reading.moon?.sign && !reading.rising.cusp) sunSign = reading;
+    }
+    expect(sunSign).not.toBeNull();
+    expect(sunSign.rising.line).toBe(`Your lagna (rising sign) is also ${sunSign.rising.rashi}, Gemini, the same sign as your Sun. The lagna is the body and the path through life, and it sets the first house.`);
+    expect(sunSign.summary.split('ruled by Mercury: curious and talkative').length).toBe(2);
   }, 60_000);
 });

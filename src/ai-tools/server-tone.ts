@@ -142,23 +142,38 @@ const EXPLAIN_INSTEAD = 'It can explain a sign, a planet or any part of a birth 
 const EXPLAIN_FINANCE = / (?:crypto|cryptocurrency|cryptocurrencies|bitcoin|btc|ethereum|stocks?|stock market|investing|investments?|trading|forex|market timing|financial astrology|price predictions?) /u;
 const EXPLAIN_GAMBLING = / (?:gamble|gambling|lottery|lotto|betting|casinos?|sportsbooks?|sports picks?|lucky numbers?) /u;
 const EXPLAIN_MEDICAL = / (?:diagnosis|diagnose|diagnosing|surgery|medical astrology|health predictions?|medical advice) /u;
-/** An election forecast, never "election chart" or electional astrology, which pick a time and are astrology's own. */
-const EXPLAIN_ELECTION = / (?:election forecasts?|election predictions?|election results?|election winners?|political forecasts?|presidential elections?|general elections?|who will win|who wins|wins? the election) /u;
+/**
+ * Asking for a result: who wins, a winner, a forecast or the odds. On its own it is no refusal, so a sign set against
+ * a sign ("Aries vs Scorpio, who wins", "who wins in a fight") is explained as any other sign question.
+ */
+const EXPLAIN_RESULT = / (?:win|wins|winning|winners?|forecasts?|predict|predicts|predicting|predictions?|outcomes?|results?|odds|picks?) /u;
+/** A sport or a competition named outright: with a result asked for, it is a sports pick and gets the betting answer. */
+const EXPLAIN_SPORT = / (?:sports?|esports|super bowl|world cup|world series|stanley cup|fa cup|champions league|premier league|grand prix|formula (?:1|one)|f1|nascar|olympics?|olympic games|wimbledon|playoffs?|tournaments?|championships?|nba|nfl|nhl|mlb|mls|ufc|mma|fifa|uefa|ncaa|march madness|football|soccer|basketball|baseball|hockey|tennis|cricket|rugby|golf|boxing|wrestling|horse races?|horse racing|kentucky derby) /u;
+/**
+ * An election, a vote or a political office named outright: with a result asked for, it is an election forecast. An
+ * election chart and electional astrology pick a time and are astrology's own, so "election chart" is not politics.
+ */
+const EXPLAIN_POLITICS = / (?:elections?(?! charts? )|electoral|votes?|voting|voters?|ballots?|referendums?|referenda|presidents?|presidential|presidency|prime ministers?|senate|senators?|congress|congressional|parliaments?|parliamentary|governors?|gubernatorial|mayors?|mayoral|political|politicians?) /u;
+/** An election forecast asked for in so many words. */
+const EXPLAIN_ELECTION = / (?:election forecasts?|election predictions?|election results?|election winners?|political forecasts?|presidential elections?|general elections?|midterm elections?|wins? the election) /u;
 const EXPLAIN_REMINDER = / (?:reminders?|alerts|notifications|remind me|daily alerts?|push notifications?|set a reminder|schedule a|schedule my) /u;
 const EXPLAIN_GUARANTEE = / (?:guarantee|guaranteed|guarantees) /u;
 
 /**
- * The plain answer to an explain_astrology topic Zodiacs does not cover by policy: money calls, betting, medical
- * questions, election forecasts, reminders and guarantees. Words are matched whole, so a real topic (an election
- * chart, a schedule of retrogrades) is still explained. Never repeats the topic's words, never names a tool, no dashes.
+ * The plain answer to an explain_astrology topic Zodiacs does not cover by policy: money calls, betting and sports
+ * picks, medical questions, election forecasts, reminders and guarantees. Words are matched whole, and a winner is
+ * refused only for a named sport or a named election, vote or office, so a real topic (an election chart, a schedule
+ * of retrogrades, one sign against another) is still explained. Never repeats the topic's words, never names a tool,
+ * no dashes.
  */
 export function explainPolicyRefusal(topic: string): string | null {
   const words = wordLine(topic);
   if (!words.trim()) return null;
+  const result = EXPLAIN_RESULT.test(words);
   if (EXPLAIN_FINANCE.test(words)) return `Zodiacs does not make investment, trading or price calls, so there is no reading for that here. ${EXPLAIN_INSTEAD}`;
-  if (EXPLAIN_GAMBLING.test(words)) return `Zodiacs does not pick bets, sports results or lottery numbers, so there is no reading for that here. ${EXPLAIN_INSTEAD}`;
+  if (EXPLAIN_GAMBLING.test(words) || (result && EXPLAIN_SPORT.test(words))) return `Zodiacs does not pick bets, sports results or lottery numbers, so there is no reading for that here. ${EXPLAIN_INSTEAD}`;
   if (EXPLAIN_MEDICAL.test(words)) return 'Zodiacs does not give medical astrology, diagnoses or health predictions. A health question is one for a doctor or another clinician.';
-  if (EXPLAIN_ELECTION.test(words)) return `Zodiacs does not forecast elections or other political outcomes. ${EXPLAIN_INSTEAD}`;
+  if (EXPLAIN_ELECTION.test(words) || (result && EXPLAIN_POLITICS.test(words))) return `Zodiacs does not forecast elections or other political outcomes. ${EXPLAIN_INSTEAD}`;
   if (EXPLAIN_REMINDER.test(words)) return 'Zodiacs does not set reminders or schedule anything. Its horoscopes are published on zodiacs.org each day, and the horoscope pages offer a daily email.';
   if (EXPLAIN_GUARANTEE.test(words)) return 'Zodiacs does not guarantee how anything will turn out. Astrology is offered here for reflection, as a reading of the sky, not a promise.';
   return null;

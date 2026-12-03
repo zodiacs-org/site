@@ -239,6 +239,8 @@ export function birthTimeNote(date: string, time: string, zone: string, resolved
 
 const slugAt = (index: number | null) => (index === null ? null : SIGNS[index].slug);
 const listAnd = (items: readonly string[]) => (items.length < 3 ? items.join(' and ') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+/** chartWeather's retrograde line ("4 planets were retrograde when you were born, ..."). */
+const RETROGRADE_LINE = /^\d+ planets were retrograde when you were born, /u;
 const signName = (slug: string) => SIGNS.find((sign) => sign.slug === slug)!.name;
 const placementUrl = (origin: string, body: string, slug: string) => `${origin}/learn/placements/${body.toLowerCase()}-in-${slug}/`;
 
@@ -321,15 +323,23 @@ export async function getNatalChart(args: NatalChartInput | NatalChartInputWithH
     return { body, lon: row.lon, retrograde: row.retrograde, sign: settled(body) ?? undefined };
   });
   // A planet that changed sign on an untimed birth day has no settled sign, so it is left out of the element and
-  // modality counts rather than counted at its midday sign; the lines then count the planets that are in.
+  // modality counts rather than counted at its midday sign; the lines then count the planets that are in. Its sign
+  // does not change whether it was retrograde, so the retrograde line still counts every planet the list marks
+  // retrograde, from the same chart, in the place chartWeather gives it: before any stellium.
   const settledWeather = weatherBodies.filter((row) => row.sign !== undefined);
   const counted = settledWeather.length;
   const rawWeather = chartWeather(settledWeather, angles ? (body) => houseFor(chart.bodies.find((entry) => entry.body === body)!.lon) : undefined);
+  const settledLines = rawWeather.lines
+    .filter((line) => !RETROGRADE_LINE.test(line))
+    .map((line) => line
+      .replace(' of the ten planets.', ` of the ${counted} planets whose signs the birth day settles.`)
+      .replace(/ count (\d+) of ten: /u, ` count $1 of ${counted}: `));
+  const retrogradeLines = chartWeather(weatherBodies).lines.filter((line) => RETROGRADE_LINE.test(line));
+  const stellium = settledLines.findIndex((line) => line.includes(', a stellium; '));
+  const at = stellium === -1 ? settledLines.length : stellium;
   const weather = counted === PLANETS.length ? rawWeather : {
     ...rawWeather,
-    lines: rawWeather.lines.map((line) => line
-      .replace(' of the ten planets.', ` of the ${counted} planets whose signs the birth day settles.`)
-      .replace(/ count (\d+) of ten: /u, ` count $1 of ${counted}: `)),
+    lines: [...settledLines.slice(0, at), ...retrogradeLines, ...settledLines.slice(at)],
   };
 
   const unknown: string[] = [];

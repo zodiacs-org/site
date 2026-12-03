@@ -21,6 +21,7 @@ import { SUN } from '../../lib/interpretations';
 import { skyCalendarEvents } from '../../lib/return-visits/sky-calendar';
 import { formatLongitude, signBySlug, signForLongitude, type Sign } from '../../lib/signs';
 import { birthdayShareUrl, skyCalendarShareUrl } from '../share-links';
+import { skippedTimeNoteFor } from '../clock-notes';
 import { peopleBornOn, personUrl } from './people';
 
 const HOUR = 3_600_000;
@@ -172,6 +173,17 @@ async function birthInstant(
   return new Date(utc.getTime() + DAY / 2);
 }
 
+/**
+ * For a birth time the birthplace clock skipped, which birthInstant reads at the same moment on the new clock: the
+ * sentence every hosted tool says that in (../clock-notes.ts). Null for a time the clock showed, or no time.
+ */
+async function skippedBirthTime(
+  birthDate: string, time: string | null, timeZone: string | null, longitude: number | null, localTime: LocalTimeModule,
+): Promise<string | null> {
+  if (!time || !timeZone) return null;
+  return skippedTimeNoteFor(birthDate, time, await resolveLocal(localTime, { date: birthDate, time, zone: timeZone }, longitude));
+}
+
 export async function getBirthday(
   input: BirthdayInput,
   localTime: LocalTimeModule,
@@ -204,10 +216,12 @@ export async function getBirthday(
   let birthUtc: Date | null = null;
   let timeZone: string | null = null;
   let sunAtBirth: BirthdayData['sunAtBirth'] = null;
+  let clockNote: string | null = null;
   const timeKnown = args.time !== undefined;
   if (args.birthDate) {
     timeZone = args.zone ? await canonicalZone(args.zone, localTime) : null;
     birthUtc = await birthInstant(args.birthDate, args.time ?? null, timeZone, args.longitude ?? null, localTime);
+    clockNote = await skippedBirthTime(args.birthDate, args.time ?? null, timeZone, args.longitude ?? null, localTime);
     const lon = bodyLongitude('Sun', birthUtc);
     sunAtBirth = { longitude: Math.round(lon * 1e4) / 1e4, position: formatLongitude(lon), timeKnown };
   }
@@ -292,7 +306,8 @@ export async function getBirthday(
     let range: NonNullable<BirthdayData['solarReturn']>['range'] = null;
     let note: string;
     if (timeKnown) {
-      note = `Computed from the birth time given${timeZone ? ` in ${timeZone}` : ''}. Times read on the birthplace's clock.`;
+      // A skipped birth time is said first, as the other tools say it.
+      note = `${clockNote ? `${clockNote} ` : ''}Computed from the birth time given${timeZone ? ` in ${timeZone}` : ''}. Times read on the birthplace's clock.`;
     } else {
       // The first and last minute of the birth date: on the zone's clock, or anywhere on Earth without one.
       const [first, last] = timeZone

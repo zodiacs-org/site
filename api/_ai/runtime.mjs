@@ -28435,6 +28435,10 @@ async function birthInstant2(birthDate, time2, timeZone, longitude2, localTime2)
   utc.setUTCFullYear(year, month - 1, day2);
   return new Date(utc.getTime() + DAY8 / 2);
 }
+async function skippedBirthTime(birthDate, time2, timeZone, longitude2, localTime2) {
+  if (!time2 || !timeZone) return null;
+  return skippedTimeNoteFor(birthDate, time2, await resolveLocal(localTime2, { date: birthDate, time: time2, zone: timeZone }, longitude2));
+}
 async function getBirthday(input, localTime2, now, origin = DEFAULT_ORIGIN2) {
   const args = birthdayInput.parse(input);
   let month;
@@ -28459,10 +28463,12 @@ async function getBirthday(input, localTime2, now, origin = DEFAULT_ORIGIN2) {
   let birthUtc = null;
   let timeZone = null;
   let sunAtBirth = null;
+  let clockNote = null;
   const timeKnown = args.time !== void 0;
   if (args.birthDate) {
     timeZone = args.zone ? await canonicalZone(args.zone, localTime2) : null;
     birthUtc = await birthInstant2(args.birthDate, args.time ?? null, timeZone, args.longitude ?? null, localTime2);
+    clockNote = await skippedBirthTime(args.birthDate, args.time ?? null, timeZone, args.longitude ?? null, localTime2);
     const lon = bodyLongitude2("Sun", birthUtc);
     sunAtBirth = { longitude: Math.round(lon * 1e4) / 1e4, position: formatLongitude(lon), timeKnown };
   }
@@ -28540,7 +28546,7 @@ async function getBirthday(input, localTime2, now, origin = DEFAULT_ORIGIN2) {
     let range = null;
     let note;
     if (timeKnown) {
-      note = `Computed from the birth time given${timeZone ? ` in ${timeZone}` : ""}. Times read on the birthplace's clock.`;
+      note = `${clockNote ? `${clockNote} ` : ""}Computed from the birth time given${timeZone ? ` in ${timeZone}` : ""}. Times read on the birthplace's clock.`;
     } else {
       const [first2, last2] = timeZone ? await Promise.all([
         birthInstant2(args.birthDate, "00:00", timeZone, args.longitude ?? null, localTime2),
@@ -29340,16 +29346,20 @@ var EXPLAIN_INSTEAD = "It can explain a sign, a planet or any part of a birth ch
 var EXPLAIN_FINANCE = / (?:crypto|cryptocurrency|cryptocurrencies|bitcoin|btc|ethereum|stocks?|stock market|investing|investments?|trading|forex|market timing|financial astrology|price predictions?) /u;
 var EXPLAIN_GAMBLING = / (?:gamble|gambling|lottery|lotto|betting|casinos?|sportsbooks?|sports picks?|lucky numbers?) /u;
 var EXPLAIN_MEDICAL = / (?:diagnosis|diagnose|diagnosing|surgery|medical astrology|health predictions?|medical advice) /u;
-var EXPLAIN_ELECTION = / (?:election forecasts?|election predictions?|election results?|election winners?|political forecasts?|presidential elections?|general elections?|who will win|who wins|wins? the election) /u;
+var EXPLAIN_RESULT = / (?:win|wins|winning|winners?|forecasts?|predict|predicts|predicting|predictions?|outcomes?|results?|odds|picks?) /u;
+var EXPLAIN_SPORT = / (?:sports?|esports|super bowl|world cup|world series|stanley cup|fa cup|champions league|premier league|grand prix|formula (?:1|one)|f1|nascar|olympics?|olympic games|wimbledon|playoffs?|tournaments?|championships?|nba|nfl|nhl|mlb|mls|ufc|mma|fifa|uefa|ncaa|march madness|football|soccer|basketball|baseball|hockey|tennis|cricket|rugby|golf|boxing|wrestling|horse races?|horse racing|kentucky derby) /u;
+var EXPLAIN_POLITICS = / (?:elections?(?! charts? )|electoral|votes?|voting|voters?|ballots?|referendums?|referenda|presidents?|presidential|presidency|prime ministers?|senate|senators?|congress|congressional|parliaments?|parliamentary|governors?|gubernatorial|mayors?|mayoral|political|politicians?) /u;
+var EXPLAIN_ELECTION = / (?:election forecasts?|election predictions?|election results?|election winners?|political forecasts?|presidential elections?|general elections?|midterm elections?|wins? the election) /u;
 var EXPLAIN_REMINDER = / (?:reminders?|alerts|notifications|remind me|daily alerts?|push notifications?|set a reminder|schedule a|schedule my) /u;
 var EXPLAIN_GUARANTEE = / (?:guarantee|guaranteed|guarantees) /u;
 function explainPolicyRefusal(topic) {
   const words2 = wordLine(topic);
   if (!words2.trim()) return null;
+  const result = EXPLAIN_RESULT.test(words2);
   if (EXPLAIN_FINANCE.test(words2)) return `Zodiacs does not make investment, trading or price calls, so there is no reading for that here. ${EXPLAIN_INSTEAD}`;
-  if (EXPLAIN_GAMBLING.test(words2)) return `Zodiacs does not pick bets, sports results or lottery numbers, so there is no reading for that here. ${EXPLAIN_INSTEAD}`;
+  if (EXPLAIN_GAMBLING.test(words2) || result && EXPLAIN_SPORT.test(words2)) return `Zodiacs does not pick bets, sports results or lottery numbers, so there is no reading for that here. ${EXPLAIN_INSTEAD}`;
   if (EXPLAIN_MEDICAL.test(words2)) return "Zodiacs does not give medical astrology, diagnoses or health predictions. A health question is one for a doctor or another clinician.";
-  if (EXPLAIN_ELECTION.test(words2)) return `Zodiacs does not forecast elections or other political outcomes. ${EXPLAIN_INSTEAD}`;
+  if (EXPLAIN_ELECTION.test(words2) || result && EXPLAIN_POLITICS.test(words2)) return `Zodiacs does not forecast elections or other political outcomes. ${EXPLAIN_INSTEAD}`;
   if (EXPLAIN_REMINDER.test(words2)) return "Zodiacs does not set reminders or schedule anything. Its horoscopes are published on zodiacs.org each day, and the horoscope pages offer a daily email.";
   if (EXPLAIN_GUARANTEE.test(words2)) return "Zodiacs does not guarantee how anything will turn out. Astrology is offered here for reflection, as a reading of the sky, not a promise.";
   return null;
@@ -29674,6 +29684,7 @@ function birthTimeNote(date3, time2, zone10, resolved) {
 }
 var slugAt2 = (index) => index === null ? null : SIGNS2[index].slug;
 var listAnd = (items) => items.length < 3 ? items.join(" and ") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+var RETROGRADE_LINE = /^\d+ planets were retrograde when you were born, /u;
 var signName4 = (slug2) => SIGNS2.find((sign4) => sign4.slug === slug2).name;
 var placementUrl = (origin, body3, slug2) => `${origin}/learn/placements/${body3.toLowerCase()}-in-${slug2}/`;
 async function getNatalChart(args, clock2, origin = DEFAULT_ORIGIN3, today2 = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10), options = {}) {
@@ -29696,7 +29707,7 @@ async function getNatalChart(args, clock2, origin = DEFAULT_ORIGIN3, today2 = (/
   if (!timeKnown) {
     const [first2, last2] = args.zone ? [await localInstant2(args.birthDate, "00:00", args.zone, longitude2, clock2), await localInstant2(args.birthDate, "23:59", args.zone, longitude2, clock2)] : [new Date(Date.parse(`${args.birthDate}T00:00:00Z`) - 14 * HOUR3), new Date(Date.parse(`${args.birthDate}T23:59:00Z`) + 12 * HOUR3)];
     dayEnds = [first2, last2];
-    const ends = [first2, last2].map((at) => computeChart3({ utc: at, houseSystem: "whole", timeKnown: false }));
+    const ends = [first2, last2].map((at2) => computeChart3({ utc: at2, houseSystem: "whole", timeKnown: false }));
     possible = (body3) => {
       const indices = new Set(ends.map((end) => signIndexForLongitude2(lonOf(end, body3))));
       const [from, to] = [lonOf(ends[0], body3), lonOf(ends[1], body3)];
@@ -29737,9 +29748,13 @@ async function getNatalChart(args, clock2, origin = DEFAULT_ORIGIN3, today2 = (/
   const settledWeather = weatherBodies.filter((row) => row.sign !== void 0);
   const counted = settledWeather.length;
   const rawWeather = chartWeather(settledWeather, angles ? (body3) => houseFor(chart.bodies.find((entry) => entry.body === body3).lon) : void 0);
+  const settledLines = rawWeather.lines.filter((line) => !RETROGRADE_LINE.test(line)).map((line) => line.replace(" of the ten planets.", ` of the ${counted} planets whose signs the birth day settles.`).replace(/ count (\d+) of ten: /u, ` count $1 of ${counted}: `));
+  const retrogradeLines = chartWeather(weatherBodies).lines.filter((line) => RETROGRADE_LINE.test(line));
+  const stellium = settledLines.findIndex((line) => line.includes(", a stellium; "));
+  const at = stellium === -1 ? settledLines.length : stellium;
   const weather = counted === PLANETS2.length ? rawWeather : {
     ...rawWeather,
-    lines: rawWeather.lines.map((line) => line.replace(" of the ten planets.", ` of the ${counted} planets whose signs the birth day settles.`).replace(/ count (\d+) of ten: /u, ` count $1 of ${counted}: `))
+    lines: [...settledLines.slice(0, at), ...retrogradeLines, ...settledLines.slice(at)]
   };
   const unknown = [];
   if (!timeKnown) {
@@ -36604,7 +36619,7 @@ var explainData = z8.object({
   message: z8.string().nullable(),
   note: z8.literal(EXPLAIN_NOTE)
 });
-var VEDIC_WORDS = /* @__PURE__ */ new Set(["vedic", "jyotish", "sidereal"]);
+var VEDIC_WORDS = /\b(?:vedic|jyotish|sidereal(?! (?:times?|days?|months?|years?|periods?|hours?)\b))\b/u;
 var VEDIC_ANSWER = `Zodiacs explains Western astrology here, which uses the tropical zodiac: its signs are fixed to the seasons, counted from the March equinox. ${VEDIC_NOTE}`;
 var VEDIC_TOOL_LINE = " Zodiacs can also work out someone's Vedic Sun, Moon and rising signs and the nakshatra their Moon was in, from a birth date.";
 var THIRTEENTH_SIGN = /\b(?:ophiuchus|13th (?:zodiac )?sign|thirteenth (?:zodiac )?sign|13 (?:zodiac )?signs|thirteen (?:zodiac )?signs)\b/u;
@@ -37165,7 +37180,7 @@ function explainAstrology(given, origin = DEFAULT_ORIGIN5, options = {}) {
     };
     return { data: data2, links: [...data2.pages, { title: "Glossary", url: `${origin}/learn/glossary/` }] };
   }
-  if (words2.split(" ").some((word) => VEDIC_WORDS.has(word))) {
+  if (VEDIC_WORDS.test(words2)) {
     const data2 = {
       found: false,
       query: asked,
@@ -43879,7 +43894,7 @@ import { z as z16 } from "zod";
 
 // src/lib/retrograde-for-you/reading.ts
 var RETROGRADE_PLANETS = ["Mercury", "Venus", "Mars"];
-var RETROGRADE_LINE = {
+var RETROGRADE_LINE2 = {
   Mercury: "Mercury retrograde is traditionally a time to review, revise and reconnect rather than launch: check the details, back up what matters, reread contracts before signing them, and leave room for delays in travel and messages.",
   Venus: "Venus retrograde traditionally asks you to revisit what you value: relationships, money and what you find beautiful. It is read as a time to reflect on what you spend on and why, to look again at old ties, and to notice what still feels like you.",
   Mars: "Mars retrograde traditionally slows drive and ambition: plans stall, tempers run shorter and old disputes come back. It asks you to rework a strategy rather than force it, and to take rest seriously when energy dips."
@@ -44063,7 +44078,7 @@ function retrogradePeriod(planet2, loops, now, zone10, basis) {
   const after = postShadowEnd && !afterLoop ? ` The post-shadow runs until ${postShadowEnd.label}, when it is back at the degree where it turned retrograde.` : "";
   const paragraph2 = soften([
     `${opening}${shadowLine}${after}`,
-    RETROGRADE_LINE[planet2],
+    RETROGRADE_LINE2[planet2],
     ...houses.map((entry) => entry.line),
     ...contacts.map((entry) => entry.line)
   ].join(" "));
@@ -44414,10 +44429,13 @@ function vedicGrammar(line) {
   return line.replace(/, ruled by (Sun|Moon), with /gu, ", ruled by the $1, with ").replace(/\b(twenty) (first|second|third|fourth|fifth|sixth|seventh)\b/gu, "$1-$2").replace(/\bone footed\b/gu, "one-footed").replace(/\b(S|s)trong willed\b/gu, "$1trong-willed").replace(/\bself control\b/gu, "self-control").replace(/, with ([^,]+), ([^.]+?) as its deity and /gu, ", with $1, $2, as its deity and ");
 }
 function polishVedicSigns(data) {
+  const settledTail = (line, lead) => line.startsWith("Provisional") ? null : tailAfter(line, lead);
   const moonTail = data.moon ? tailAfter(data.moon.line, MOON_LEAD) : null;
-  const same2 = (line, lead) => moonTail !== null && !line.startsWith("Provisional") && tailAfter(line, lead) === moonTail;
-  const sun = data.sun && same2(data.sun.line, SUN_LEAD) ? { ...data.sun, line: `Your Vedic Sun is also in ${data.sun.rashi}, ${NAME_OF[data.sun.sign]} in the sidereal zodiac, the same sign as your Moon. In Jyotish the Sun is the soul and the sense of self.` } : data.sun;
-  const rising = data.rising && same2(data.rising.line, RISING_LEAD) ? { ...data.rising, line: `Your lagna (rising sign) is also ${data.rising.rashi}, ${NAME_OF[data.rising.sign]}, the same sign as your Moon. The lagna is the body and the path through life, and it sets the first house.` } : data.rising;
+  const sunTail = data.sun ? settledTail(data.sun.line, SUN_LEAD) : null;
+  const same2 = (line, lead, tail) => tail !== null && settledTail(line, lead) === tail;
+  const sun = data.sun && same2(data.sun.line, SUN_LEAD, moonTail) ? { ...data.sun, line: `Your Vedic Sun is also in ${data.sun.rashi}, ${NAME_OF[data.sun.sign]} in the sidereal zodiac, the same sign as your Moon. In Jyotish the Sun is the soul and the sense of self.` } : data.sun;
+  const risingAlso = (planet2) => `Your lagna (rising sign) is also ${data.rising.rashi}, ${NAME_OF[data.rising.sign]}, the same sign as your ${planet2}. The lagna is the body and the path through life, and it sets the first house.`;
+  const rising = data.rising && same2(data.rising.line, RISING_LEAD, moonTail) ? { ...data.rising, line: risingAlso("Moon") } : data.rising && same2(data.rising.line, RISING_LEAD, sunTail) ? { ...data.rising, line: risingAlso("Sun") } : data.rising;
   const moonNakshatra = data.moonNakshatra ? { ...data.moonNakshatra, line: vedicGrammar(data.moonNakshatra.line) } : null;
   const lines = [data.moon?.line, moonNakshatra?.line, sun?.line, rising?.line].filter((line) => !!line);
   const summary = `${[...lines, `${data.confidenceLabel}: ${CONFIDENCE_MEANING}.`].join(" ")}`;
@@ -47233,7 +47251,7 @@ var ECLIPSES2 = eclipses_default.eclipses.map((row) => ({ ...row, at: Date.parse
 var ASPECT_VERB3 = { conjunction: "meets", sextile: "sextiles", square: "squares", trine: "trines", opposition: "opposes" };
 var HARMONIOUS = /* @__PURE__ */ new Set(["conjunction", "sextile", "trine"]);
 var bodyName3 = (body3) => body3 === "Sun" ? "the Sun" : body3;
-var RETROGRADE_LINE2 = {
+var RETROGRADE_LINE3 = {
   Mercury: "Mercury is retrograde, which tradition reads as delays and second thoughts in plans, messages and paperwork.",
   Venus: "Venus is retrograde, astrology\u2019s traditional caution against new commitments of the heart.",
   Mars: "Mars is retrograde, which tradition reads as a time to hold back on decisive moves."
@@ -47389,7 +47407,7 @@ function retrogradeFactors(goal, day2) {
   for (const planet2 of SIGNIFICATORS) {
     const weight = rule2.retrograde[planet2];
     if (weight === void 0 || !day2.retrograde[planet2] || day2.stations.some((station2) => station2.planet === planet2)) continue;
-    out.push({ points: weight, text: RETROGRADE_LINE2[planet2], clause: `${planet2} retrograde` });
+    out.push({ points: weight, text: RETROGRADE_LINE3[planet2], clause: `${planet2} retrograde` });
   }
   const main = Object.entries(rule2.retrograde).sort((a, b) => a[1] - b[1])[0]?.[0];
   if (main && !day2.retrograde[main] && !day2.stations.length) out.push({ points: 2, text: `${main} is moving forward, as tradition prefers ${rule2.forWhat}.`, clause: `${main} direct` });
@@ -47457,7 +47475,7 @@ function retrogradePeriods(goal, skies) {
         kind: `${planet2.toLowerCase()}-retrograde`,
         from: runStart,
         to: last2,
-        line: `${planet2} is retrograde from ${longDay3(runStart)}${before2 ? " (it began before this window)" : ""} to ${longDay3(last2)}${after ? " (it carries on after this window)" : ""}. ${RETROGRADE_LINE2[planet2]}`
+        line: `${planet2} is retrograde from ${longDay3(runStart)}${before2 ? " (it began before this window)" : ""} to ${longDay3(last2)}${after ? " (it carries on after this window)" : ""}. ${RETROGRADE_LINE3[planet2]}`
       });
       runStart = null;
       before2 = false;
@@ -50236,7 +50254,7 @@ var MILESTONE_ORDINALS = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth"
 var MILESTONE_MEANING = {
   "jupiter-return": "Jupiter back where it was when you were born, as it is about every twelve years; astrologers read it as the start of a new twelve-year round",
   "saturn-return": "Saturn back where it was at your birth, as it is about every 29 years; astrology reads it as a time to take stock and build what lasts",
-  "uranus-opposition": "Uranus opposite its place at your birth, once in a lifetime, in the early forties; astrologers connect it with the midlife wish to do something differently"
+  "uranus-opposition": "Uranus opposite its place at your birth, once in a lifetime, around midlife; astrologers connect it with a wish to do something differently"
 };
 function milestoneName(milestone2, zone10, withMeaning = true) {
   const day2 = (iso3) => new Intl.DateTimeFormat("en-GB", { timeZone: zone10 ?? "UTC", day: "numeric", month: "long", year: "numeric" }).format(new Date(iso3));

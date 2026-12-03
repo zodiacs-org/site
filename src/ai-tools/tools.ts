@@ -438,11 +438,14 @@ export function moonPhaseReason(reason: string): string {
 }
 
 const MILESTONE_ORDINALS = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'];
-/** What each milestone is, in a clause: the answer's own words, with an age span that fits every chart. */
+/**
+ * What each milestone is, in a clause: the answer's own words. The row states the age just before it, so the clause
+ * names no age of its own: a Uranus opposition falls anywhere from 38 to 44 (births from 1900 to 2012).
+ */
 const MILESTONE_MEANING: Readonly<Record<Milestone['kind'], string>> = {
   'jupiter-return': 'Jupiter back where it was when you were born, as it is about every twelve years; astrologers read it as the start of a new twelve-year round',
   'saturn-return': 'Saturn back where it was at your birth, as it is about every 29 years; astrology reads it as a time to take stock and build what lasts',
-  'uranus-opposition': 'Uranus opposite its place at your birth, once in a lifetime, in the early forties; astrologers connect it with the midlife wish to do something differently',
+  'uranus-opposition': 'Uranus opposite its place at your birth, once in a lifetime, around midlife; astrologers connect it with a wish to do something differently',
 };
 
 /**

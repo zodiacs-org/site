@@ -77,19 +77,24 @@ export function vedicGrammar(line: string): string {
 }
 
 /**
- * get_vedic_signs' answer: a Sun or lagna in the same sign as the Moon says so instead of repeating the sign's whole
- * description word for word, the nakshatra line reads as a sentence, and the summary, built from those lines as the
- * page builds it, ends on the reading confidence and what it means.
+ * get_vedic_signs' answer: a Sun or lagna in the same sign as the Moon, or a lagna in the Sun's sign, says so instead
+ * of repeating the sign's whole description word for word, the nakshatra line reads as a sentence, and the summary,
+ * built from those lines as the page builds it, ends on the reading confidence and what it means.
  */
 export function polishVedicSigns(data: VedicSignsData): VedicSignsData {
+  const settledTail = (line: string, lead: string) => (line.startsWith('Provisional') ? null : tailAfter(line, lead));
   const moonTail = data.moon ? tailAfter(data.moon.line, MOON_LEAD) : null;
-  const same = (line: string, lead: string) => moonTail !== null && !line.startsWith('Provisional') && tailAfter(line, lead) === moonTail;
-  const sun = data.sun && same(data.sun.line, SUN_LEAD)
+  const sunTail = data.sun ? settledTail(data.sun.line, SUN_LEAD) : null;
+  const same = (line: string, lead: string, tail: string | null) => tail !== null && settledTail(line, lead) === tail;
+  const sun = data.sun && same(data.sun.line, SUN_LEAD, moonTail)
     ? { ...data.sun, line: `Your Vedic Sun is also in ${data.sun.rashi}, ${NAME_OF[data.sun.sign]} in the sidereal zodiac, the same sign as your Moon. In Jyotish the Sun is the soul and the sense of self.` }
     : data.sun;
-  const rising = data.rising && same(data.rising.line, RISING_LEAD)
-    ? { ...data.rising, line: `Your lagna (rising sign) is also ${data.rising.rashi}, ${NAME_OF[data.rising.sign]}, the same sign as your Moon. The lagna is the body and the path through life, and it sets the first house.` }
-    : data.rising;
+  const risingAlso = (planet: 'Moon' | 'Sun') => `Your lagna (rising sign) is also ${data.rising!.rashi}, ${NAME_OF[data.rising!.sign]}, the same sign as your ${planet}. The lagna is the body and the path through life, and it sets the first house.`;
+  const rising = data.rising && same(data.rising.line, RISING_LEAD, moonTail)
+    ? { ...data.rising, line: risingAlso('Moon') }
+    : data.rising && same(data.rising.line, RISING_LEAD, sunTail)
+      ? { ...data.rising, line: risingAlso('Sun') }
+      : data.rising;
   const moonNakshatra = data.moonNakshatra ? { ...data.moonNakshatra, line: vedicGrammar(data.moonNakshatra.line) } : null;
 
   // The summary is the lines in the page's order (the Moon, its nakshatra, the Sun, the lagna), each said once, then

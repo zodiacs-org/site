@@ -6,9 +6,12 @@
  * time reads it that way and says so, in this one sentence, as get_natal_chart always has; get_astrocartography says
  * it in the /astrocartography/ page's own sentence, which that page's tests pin. So a skipped hour is neither refused
  * by one tool nor moved without a word by another (get_life_milestones, whose tolerance of a day covers it, has no
- * field to say it in). The sentence names no birth
- * date, time or place, only how far the reading moved. A date the clock skipped whole has no day to read and is still
- * refused. Server-only: the site's pages keep their own rule. Pure, nothing is stored or logged.
+ * field to say it in; get_birthday says it in its solar return's note). The sentence names no birth date, time or
+ * place, only how far the reading moved. A date the clock skipped whole (Samoa, 30 December 2011) is read 24 hours
+ * later with the same sentence by some tools, get_natal_chart and get_birthday among them, while get_personal_day,
+ * get_retrograde_for_me, get_vedic_signs, get_astrocartography, get_solar_return and get_year_score check the date
+ * first and refuse it, as they did before. Server-only: the site's pages keep their own rule. Pure, nothing is stored
+ * or logged.
  */
 
 /** A resolved wall time: the instant it was read at and the clock's offset there, in minutes east of UTC. */

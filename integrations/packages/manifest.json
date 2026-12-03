@@ -75,8 +75,8 @@
       "name": "zodiacs-developer",
       "version": "0.3.63",
       "file": "zodiacs-developer-0.3.63.zip",
-      "bytes": 10932363,
-      "sha256": "4e14d6acddf42fc49940d291ab6d7af44227131e3cd23818d27fa83b7b3e84ee",
+      "bytes": 10934604,
+      "sha256": "826162c049759e104626b3c80272d3155674ef655c901bc999e45d5e19b71a97",
       "members": [
         {
           "path": ".codex-plugin/plugin.json",
@@ -145,8 +145,8 @@
         },
         {
           "path": "mcp/server.mjs",
-          "bytes": 10768644,
-          "sha256": "4e8542e543df8f059f736cfe2e9899a4682608314c5aa644a9a1347dd9e93dbd"
+          "bytes": 10770885,
+          "sha256": "736fc548ab3fda9157c95af7415162ba741f7b1bf812a60bf35fa8ffa07e923e"
         },
         {
           "path": "package-lock.json",
