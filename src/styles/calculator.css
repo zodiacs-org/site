@@ -788,17 +788,13 @@
   font-family: var(--font-serif);
   font-size: 1.15rem;
 }
-.calc-share-dialog__placement-glyph {
-  display: grid;
-  place-items: center;
+/* The sign's pastel disc, the SDK art the site draws everywhere. */
+.calc-share-dialog__placement-disc {
+  display: block;
   width: 150px;
+  height: auto;
   aspect-ratio: 1;
-  border: 1px solid color-mix(in srgb, var(--sign) 58%, var(--hair-2));
   border-radius: 50%;
-  background: color-mix(in srgb, var(--sign) 16%, var(--void-1));
-  color: var(--sign);
-  font-size: 4.6rem;
-  line-height: 1;
 }
 .calc-share-dialog__chart-copy {
   display: grid;

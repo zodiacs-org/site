@@ -296,10 +296,11 @@
   line-height: 1.2;
 }
 
-.reading-path__room-map--signs .reading-path__room-title > span {
-  color: var(--sign);
-  font-family: var(--font-serif);
-  font-size: 1rem;
+.reading-path__room-map--signs .reading-path__room-title > img {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
 }
 
 .reading-path__room-bodies {

@@ -12,7 +12,7 @@ const held: { [size: number]: HTMLImageElement[] } = {};
 const path = (size: number, slug: string) => `/assets/zodiac-icons/${size}/${slug}.webp`;
 
 /** The picture of one sign from a chart; call it while rendering. */
-export function signIcon(size: 48 | 128, slug: string): string {
+export function signIcon(size: 48 | 128 | 400, slug: string): string {
   if (typeof Image !== 'undefined' && !held[size]) {
     held[size] = SIGNS.map((sign) => {
       const image = new Image();
