@@ -1480,7 +1480,7 @@ function chartSheetOpenNote(
   if (!moonOpen && others.length === 0) return null;
   const parts = moonOpen ? [`${shareCardText(locale, 'moon')}: ${moonLabel(chart, locale)}`] : [];
   for (const open of others) {
-    parts.push(`${open.body}: ${signBySlug(open.from).name} or ${signBySlug(open.to).name}`);
+    parts.push(`${open.body}: ${signBySlug(open.from).name} / ${signBySlug(open.to).name}`);
   }
   return `${parts.join(' · ')} · ${t(locale, 'needsBirthTime')}`;
 }

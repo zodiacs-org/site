@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PEOPLE } from './people';
+import { fullDegree } from './people-degrees';
+import { SIGNS } from './signs';
 import { personOpenSigns, personSheetChart, personSheetOptions } from './people-chart-sheet';
 import { chartSheetContent } from './share-card';
 
@@ -16,7 +18,13 @@ describe('People chart image (ZOD-399)', () => {
       const chart = personSheetChart(person);
       expect(chart.bodies.map((body) => body.body)).toEqual(person.placements.map((placement) => placement.body));
       chart.bodies.forEach((body, index) => {
-        expect(body.lon).toBe(person.placements[index].longitude);
+        // The full degree the page prints from, in the record's own sign.
+        const placement = person.placements[index];
+        const degree = fullDegree(person.slug, placement.body);
+        expect(degree).not.toBeNull();
+        expect(Math.floor(body.lon / 30)).toBe(SIGNS.findIndex((sign) => sign.slug === placement.sign));
+        expect(body.lon).toBeCloseTo(Math.floor(body.lon / 30) * 30 + degree!, 9);
+        expect(Math.abs(body.lon - placement.longitude)).toBeLessThan(0.006);
         expect(body.retrograde).toBe(person.placements[index].retrograde);
       });
       expect(chart.aspects).toHaveLength(person.aspectsStableAcrossCivilDay.length);
@@ -67,6 +75,13 @@ describe('People chart image (ZOD-399)', () => {
     expect(others).toBeGreaterThan(0);
   });
 
+  it("prints Antoni Gaudi's Sun at the arcminute of its full degree", () => {
+    const gaudi = PEOPLE.find((person) => person.displayName.startsWith('Antoni Gaud'));
+    expect(gaudi).toBeDefined();
+    const content = chartSheetContent(personSheetChart(gaudi!), personSheetOptions(gaudi!));
+    expect(content.rows.find((row) => row.body === 'Sun')?.text).toMatch(/04°00′$/u);
+  });
+
   it('prints Ada Lovelace as her page does', () => {
     const ada = PEOPLE.find((person) => person.slug === 'ada-lovelace');
     expect(ada).toBeDefined();
@@ -75,7 +90,7 @@ describe('People chart image (ZOD-399)', () => {
     expect(content.provenance.join(' ')).toContain('1815-12-10');
     expect(content.provenance.join(' ')).toContain('Birth time unknown');
     expect(content.provenance.join(' ')).toContain('London');
-    expect(content.moonNote).toBe('Moon: Pisces / Aries · Mercury: Scorpio or Sagittarius · Needs a birth time');
+    expect(content.moonNote).toBe('Moon: Pisces / Aries · Mercury: Scorpio / Sagittarius · Needs a birth time');
   });
 
   it('is on every person page, which carries the catalog the image needs', () => {

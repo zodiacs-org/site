@@ -8,20 +8,34 @@
  */
 import type { Aspect, BodyName, BodyPosition, Chart } from './engine/types';
 import type { PersonRecord } from './people';
+import { fullDegree } from './people-degrees';
+import { SIGNS } from './signs';
 import type { ChartSheetBirthDetails, ChartSheetOpenSign, ShareCardOptions } from './share-card';
 
 /** The fields of a People record the chart image reads. */
 export type PersonSheetRecord = Pick<PersonRecord,
-  'displayName' | 'birthDate' | 'birthPlace' | 'computation' | 'placements'
+  'slug' | 'displayName' | 'birthDate' | 'birthPlace' | 'computation' | 'placements'
   | 'aspectsStableAcrossCivilDay' | 'moon' | 'reviewedAtUtc'> & {
   copy: { blocks: readonly { facts: readonly string[] }[] };
 };
+
+/**
+ * A placement's longitude from the full degree the page prints from
+ * (people-degrees.json, rounded once), not the record's 0.01° copy, which
+ * would print some arcminutes one off. Both are the record's own values.
+ */
+function personLongitude(slug: string, placement: PersonSheetRecord['placements'][number]): number {
+  const degree = fullDegree(slug, placement.body);
+  const signIndex = SIGNS.findIndex((sign) => sign.slug === placement.sign);
+  if (degree === null || signIndex < 0) return placement.longitude;
+  return signIndex * 30 + degree;
+}
 
 /** The record's own data as a chart the sheet can draw: noon positions, no angles or houses. */
 export function personSheetChart(person: PersonSheetRecord): Chart {
   const bodies: BodyPosition[] = person.placements.map((placement) => ({
     body: placement.body as BodyName,
-    lon: placement.longitude,
+    lon: personLongitude(person.slug, placement),
     lat: 0,
     speed: placement.speedPerDay,
     retrograde: placement.retrograde,
