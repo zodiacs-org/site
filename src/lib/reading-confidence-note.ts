@@ -1,4 +1,4 @@
-import { readingConfidenceLabel } from '../ai-tools/reading-confidence';
+import { readingConfidenceLabel } from '../ai-tools/reading-confidence.js';
 
 export const READING_CONFIDENCE_NOTE = 'Reading confidence says how much birth detail the reading used: 40% for a Sun sign alone, 55% for a date alone, 70% for a date, time and place. It is not the chance that anything happens.';
 /** "Reading confidence 40%": a reading written for a Sun sign alone, as pages print it. */
