@@ -1273,6 +1273,24 @@ for (const artifact of ['/llms.txt', '/llms-full.txt', '/registry/zodiacs.regist
     }
   }
 }
+{
+  // Every forecast carries its reading confidence (AGENTS.md, ZOD-431): the
+  // English horoscopes hub, each sign's reading pages and Today's notes from
+  // each sign print the Sun-sign label once, with the note that explains it.
+  const englishForecastPages = ['today/index.html', 'horoscopes/index.html', ...ZODIAC_SIGN_SLUGS.flatMap((slug) =>
+    ['', 'tomorrow/', 'weekly/', 'monthly/', 'love/', 'career/', '2026/', '2027/']
+      .map((surface) => `horoscopes/${slug}/${surface}index.html`))];
+  for (const page of englishForecastPages) {
+    const html = await readFile(resolve(root, page), 'utf8').catch(() => null);
+    if (html === null) { fail(`${page}: missing`); continue; }
+    const labels = [...html.matchAll(/<p\b[^>]*\bdata-reading-confidence\b[^>]*>([\s\S]*?)<\/p>/gu)];
+    if (labels.length !== 1) { fail(`${page}: ${labels.length} reading confidence labels, expected 1`); continue; }
+    const text = labels[0][1].replace(/<[^>]+>/gu, '');
+    if (!text.startsWith('Reading confidence 40%. ') || !text.includes('It is not the chance that anything happens.')) {
+      fail(`${page}: the reading confidence label reads "${text}"`);
+    }
+  }
+}
 
 function hasNoindex(html) {
   return [...html.matchAll(/<meta\b[^>]*>/gi)].some((match) =>
