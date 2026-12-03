@@ -1,0 +1,98 @@
+/**
+ * The chart image a People page offers (ZOD-399): the share sheet drawn from
+ * the page's own published record, never from a new calculation. It names the
+ * person and gives the public birth date and place, as the page does; its
+ * positions are the record's noon reference, its aspects the ones that hold
+ * across the whole civil day, and every sign the record leaves open (the Moon
+ * or a planet that changed sign that day) is said to be open.
+ */
+import type { Aspect, BodyName, BodyPosition, Chart } from './engine/types';
+import type { PersonRecord } from './people';
+import type { ChartSheetBirthDetails, ChartSheetOpenSign, ShareCardOptions } from './share-card';
+
+/** The fields of a People record the chart image reads. */
+export type PersonSheetRecord = Pick<PersonRecord,
+  'displayName' | 'birthDate' | 'birthPlace' | 'computation' | 'placements'
+  | 'aspectsStableAcrossCivilDay' | 'moon' | 'reviewedAtUtc'> & {
+  copy: { blocks: readonly { facts: readonly string[] }[] };
+};
+
+/** The record's own data as a chart the sheet can draw: noon positions, no angles or houses. */
+export function personSheetChart(person: PersonSheetRecord): Chart {
+  const bodies: BodyPosition[] = person.placements.map((placement) => ({
+    body: placement.body as BodyName,
+    lon: placement.longitude,
+    lat: 0,
+    speed: placement.speedPerDay,
+    retrograde: placement.retrograde,
+  }));
+  const aspects: Aspect[] = person.aspectsStableAcrossCivilDay.map((aspect) => ({
+    a: aspect.a as BodyName,
+    b: aspect.b as BodyName,
+    type: aspect.type,
+    orb: aspect.orb,
+    applying: aspect.applying,
+  }));
+  return {
+    input: {
+      utc: new Date(person.computation.utcInstant),
+      latitude: person.computation.latitude,
+      longitude: person.computation.longitude,
+      houseSystem: 'placidus',
+      timeKnown: false,
+    },
+    bodies,
+    angles: null,
+    houses: null,
+    aspects,
+    flags: [],
+    engineVersion: 'astronomy-engine',
+    moonSignCandidates: person.moon.uncertain
+      ? [person.moon.signAtCivilDayStart, person.moon.signAtCivilDayEnd].flatMap((sign) => (sign ? [sign] : []))
+      : [person.moon.sign],
+  };
+}
+
+/** Every body whose sign the record leaves open, with the signs at the start and end of the civil day. */
+export function personOpenSigns(person: PersonSheetRecord): ChartSheetOpenSign[] {
+  const open: ChartSheetOpenSign[] = [];
+  if (person.moon.uncertain && person.moon.signAtCivilDayStart && person.moon.signAtCivilDayEnd) {
+    open.push({ body: 'Moon', from: person.moon.signAtCivilDayStart, to: person.moon.signAtCivilDayEnd });
+  }
+  for (const block of person.copy.blocks) {
+    for (const fact of block.facts) {
+      const match = /^sign-uncertain:([^:]+):([a-z]+):([a-z]+)$/u.exec(fact);
+      if (!match || match[1] === 'Moon' || open.some((entry) => entry.body === match[1])) continue;
+      open.push({ body: match[1] as BodyName, from: match[2], to: match[3] });
+    }
+  }
+  return open;
+}
+
+/** The sheet's options for a person: their name, and the public birth date and place the page prints. */
+export function personSheetOptions(person: PersonSheetRecord): ShareCardOptions {
+  const birthDetails: ChartSheetBirthDetails = {
+    date: person.birthDate.displayedDate,
+    time: person.computation.civilTime,
+    timeKnown: false,
+    city: withoutDashes(person.birthPlace.entityLabel),
+    country: person.birthPlace.country ? withoutDashes(person.birthPlace.country.label) : undefined,
+    timezone: person.computation.timeZone,
+  };
+  return {
+    variant: 'sheet',
+    locale: 'en',
+    hideBirthDetails: false,
+    birthDetails,
+    title: withoutDashes(person.displayName),
+    openSigns: personOpenSigns(person),
+  };
+}
+
+/**
+ * The image prints no en or em dash. One source label has one (Wikidata's
+ * "Yale – New Haven Hospital"), so a dash between words becomes a hyphen.
+ */
+function withoutDashes(text: string): string {
+  return text.replace(/\s*[\u2013\u2014]\s*/gu, '-');
+}

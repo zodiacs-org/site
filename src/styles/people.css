@@ -384,6 +384,16 @@
   line-height: 1.65;
   text-align: center;
 }
+.person-image {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+/* One width in every state, so a changing label moves nothing. */
+.person-image__button {
+  min-width: min(100%, 300px);
+  justify-content: space-between;
+}
 
 .person-quality {
   display: grid;

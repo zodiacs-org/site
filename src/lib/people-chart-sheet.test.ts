@@ -1,0 +1,94 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { PEOPLE } from './people';
+import { personOpenSigns, personSheetChart, personSheetOptions } from './people-chart-sheet';
+import { chartSheetContent } from './share-card';
+
+const DASHES = /[–—]/u;
+
+function openFacts(person: (typeof PEOPLE)[number]): string[] {
+  return person.copy.blocks.flatMap((block) => block.facts).filter((fact) => fact.startsWith('sign-uncertain:'));
+}
+
+describe('People chart image (ZOD-399)', () => {
+  it('draws every published person from the page record, never a new calculation', () => {
+    for (const person of PEOPLE) {
+      const chart = personSheetChart(person);
+      expect(chart.bodies.map((body) => body.body)).toEqual(person.placements.map((placement) => placement.body));
+      chart.bodies.forEach((body, index) => {
+        expect(body.lon).toBe(person.placements[index].longitude);
+        expect(body.retrograde).toBe(person.placements[index].retrograde);
+      });
+      expect(chart.aspects).toHaveLength(person.aspectsStableAcrossCivilDay.length);
+      expect(chart.input.utc.toISOString()).toBe(new Date(person.computation.utcInstant).toISOString());
+      expect(chart.input.timeKnown).toBe(false);
+      expect(chart.angles).toBeNull();
+      expect(chart.houses).toBeNull();
+    }
+  });
+
+  it('names the person and the public birth date and place, with no birth time', () => {
+    for (const person of PEOPLE) {
+      const options = personSheetOptions(person);
+      expect(options.title).toBe(person.displayName);
+      expect(options.hideBirthDetails).toBe(false);
+      expect(options.birthDetails?.date).toBe(person.birthDate.displayedDate);
+      expect(options.birthDetails?.city).toBe(person.birthPlace.entityLabel.replace(/\s*[\u2013\u2014]\s*/gu, '-'));
+      expect(options.birthDetails?.timeKnown).toBe(false);
+    }
+  });
+
+  it('leaves open exactly the signs the page leaves open', () => {
+    let moons = 0;
+    let others = 0;
+    for (const person of PEOPLE) {
+      const open = personOpenSigns(person);
+      const moon = open.filter((sign) => sign.body === 'Moon');
+      expect(moon.length).toBe(person.moon.uncertain ? 1 : 0);
+      expect(open.length - moon.length).toBe(openFacts(person).length);
+      moons += moon.length;
+      others += open.length - moon.length;
+
+      const content = chartSheetContent(personSheetChart(person), personSheetOptions(person));
+      if (open.length === 0) {
+        expect(content.moonNote).toBeNull();
+      } else {
+        expect(content.moonNote).toMatch(/Needs a birth time$/u);
+        for (const sign of open.filter((candidate) => candidate.body !== 'Moon')) {
+          expect(content.moonNote).toContain(`${sign.body}: `);
+        }
+      }
+      const words = [content.title, ...content.provenance, content.moonNote ?? '', content.engine].join('\n');
+      expect(words).not.toMatch(DASHES);
+      expect(words).toContain(person.displayName.replace(/\s*[\u2013\u2014]\s*/gu, '-'));
+    }
+    // The record itself: 218 unsettled Moons and 50 people with another open sign today.
+    expect(moons).toBeGreaterThan(0);
+    expect(others).toBeGreaterThan(0);
+  });
+
+  it('prints Ada Lovelace as her page does', () => {
+    const ada = PEOPLE.find((person) => person.slug === 'ada-lovelace');
+    expect(ada).toBeDefined();
+    const content = chartSheetContent(personSheetChart(ada!), personSheetOptions(ada!));
+    expect(content.title).toBe('Ada Lovelace');
+    expect(content.provenance.join(' ')).toContain('1815-12-10');
+    expect(content.provenance.join(' ')).toContain('Birth time unknown');
+    expect(content.provenance.join(' ')).toContain('London');
+    expect(content.moonNote).toBe('Moon: Pisces / Aries · Mercury: Scorpio or Sagittarius · Needs a birth time');
+  });
+
+  it('is on every person page, which carries the catalog the image needs', () => {
+    const page = readFileSync(new URL('../pages/people/[slug].astro', import.meta.url), 'utf8');
+    expect(page).toContain('<PersonChartImage');
+    expect(page).toMatch(/\n {2}clientUi\n/u);
+  });
+
+  it('draws chart images with the pastel sign discs, never the sign characters a platform turns into emoji', () => {
+    const source = readFileSync(new URL('./share-card.ts', import.meta.url), 'utf8');
+    const wheel = source.slice(source.indexOf('async function wheelSvgString'), source.indexOf('function loadSvg'));
+    expect(wheel).toContain('await discDataUrls()');
+    expect(wheel).toContain("img.setAttribute('href', disc)");
+    expect(wheel).toContain('${sign.glyph}\\uFE0E');
+  });
+});

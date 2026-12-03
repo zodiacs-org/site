@@ -25,6 +25,7 @@ import {
   BIRTHDAY_CUSP_OG_MODIFIED_AT,
   BIRTHDAY_FAMOUS_LINE_MODIFIED_AT,
   PEOPLE_TEMPLATE_MODIFIED_AT,
+  PEOPLE_CHART_IMAGE_MODIFIED_AT,
   de440UpdatedDate,
   lastmodDate,
   latestModifiedAt,
@@ -1141,6 +1142,7 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       priority: 0.58,
       lastmod: lastmodDate(latestModifiedAt(
         PEOPLE_TEMPLATE_MODIFIED_AT,
+        PEOPLE_CHART_IMAGE_MODIFIED_AT,
         person.reviewedAtUtc,
         // The page began rounding its degrees once (src/lib/people-degrees.ts).
         ...(peopleDegreesChanged(person) ? [PEOPLE_DEGREES_MODIFIED_AT] : []),

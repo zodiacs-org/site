@@ -3,12 +3,14 @@ import '../../styles/people.css';
 import { CheckOurMath } from '../../islands/ChartTrust';
 import Base from '../../layouts/Base.astro';
 import EvidenceDisclosure from '../../components/EvidenceDisclosure.astro';
+import PersonChartImage from '../../islands/PersonChartImage';
 import ShareRow from '../../components/ShareRow.astro';
 import SignIcon from '../../components/SignIcon.astro';
 import Wheel from '../../lib/wheel/Wheel';
 import { PEOPLE, type PersonRecord } from '../../lib/people';
-import { latestModifiedAt, PEOPLE_TEMPLATE_MODIFIED_AT } from '../../lib/seo-lastmod';
+import { latestModifiedAt, PEOPLE_CHART_IMAGE_MODIFIED_AT, PEOPLE_TEMPLATE_MODIFIED_AT } from '../../lib/seo-lastmod';
 import { signBySlug } from '../../lib/signs';
+import { personSheetChart, personSheetOptions } from '../../lib/people-chart-sheet';
 import { correctedPeopleText, PEOPLE_DEGREES_MODIFIED_AT, peopleDegreesChanged, sunTenths } from '../../lib/people-degrees';
 
 export function getStaticPaths() {
@@ -119,6 +121,7 @@ const image = `/assets/og/v2/people/${person.slug}.png${identityCardRevision}`;
 const pageModifiedAt = latestModifiedAt(
   person.reviewedAtUtc,
   PEOPLE_TEMPLATE_MODIFIED_AT,
+  PEOPLE_CHART_IMAGE_MODIFIED_AT,
   ...(peopleDegreesChanged(person) ? [PEOPLE_DEGREES_MODIFIED_AT] : []),
 );
 
@@ -170,6 +173,7 @@ const jsonLd = [
   jsonLd={jsonLd}
   stableTypography
   preloadMonoFont
+  clientUi
 >
   <article class="person-page" style={`--sign:${sign.hue}`}>
     <div class="person-layout">
@@ -257,6 +261,12 @@ const jsonLd = [
             Positions at 12:00 civil time in {person.birthPlace.entityLabel}, a reference instant, not a birth time.
             No houses, rising sign, angles, or sect were computed.
           </p>
+          <PersonChartImage
+            client:visible
+            chart={personSheetChart(person)}
+            options={personSheetOptions(person)}
+            slug={person.slug}
+          />
         </div>
 
         <div class="person-blocks">

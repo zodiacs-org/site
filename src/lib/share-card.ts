@@ -67,11 +67,24 @@ export interface ShareCardOptions {
    */
   title?: string;
   /**
+   * Sheet-only: bodies whose sign is left open because the birth time is not
+   * known and the body changed sign during that day (a People record). Each is
+   * named, with both signs, beside the Moon's note.
+   */
+  openSigns?: readonly ChartSheetOpenSign[];
+  /**
    * The civil birth date (YYYY-MM-DD) of a chart without a birth time. An
    * image of such a chart with its birth details hidden shows the sky at 12:00
    * UTC on it (see imageChart), and cannot be made without it.
    */
   birthDate?: string;
+}
+
+/** A body whose sign changed during a day with no birth time: the signs at its start and end. */
+export interface ChartSheetOpenSign {
+  body: BodyName;
+  from: string;
+  to: string;
 }
 
 export interface ChartSheetBirthDetails {
@@ -318,14 +331,25 @@ async function wheelSvgString(chart: Pick<Chart, 'bodies' | 'angles' | 'houses' 
   svg.querySelectorAll('text').forEach((t) => {
     t.setAttribute('font-family', 'ui-monospace, Menlo, Consolas, monospace');
   });
-  // An SVG rasterized through <img> cannot fetch external subresources. Use
-  // the wheel's canonical sign glyphs and pastel hues in the exported copy;
-  // this keeps eager share-sheet preparation self-contained and network-free.
+  // An SVG rasterized through <img> cannot fetch external subresources, so
+  // each sign is drawn with its pastel disc (the SDK set, the site's own art)
+  // embedded as a data URL. All twelve are fetched in zodiac order, so the
+  // fetches never name the chart's signs. A disc that fails to arrive falls
+  // back to the sign's character in its hue, forced to text presentation so
+  // no platform draws it as a colour emoji.
+  const discs = await discDataUrls();
   Array.from(svg.querySelectorAll('image')).forEach((img) => {
-    const href = img.getAttribute('href') ?? img.getAttribute('xlink:href');
+    const href = img.getAttribute('href') ?? img.getAttribute('xlink:href') ?? img.getAttribute('data-href');
     const slug = href?.match(/\/([^/]+)\.webp$/)?.[1];
     const sign = slug ? signBySlug(slug) : null;
     if (!sign) { img.remove(); return; }
+    const disc = discs.get(sign.slug);
+    if (disc) {
+      img.removeAttribute('data-href');
+      img.removeAttribute('xlink:href');
+      img.setAttribute('href', disc);
+      return;
+    }
     const size = Number(img.getAttribute('width'));
     const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     text.setAttribute('x', String(Number(img.getAttribute('x')) + size / 2));
@@ -334,7 +358,7 @@ async function wheelSvgString(chart: Pick<Chart, 'bodies' | 'angles' | 'houses' 
     text.setAttribute('font-size', String(size * 0.72));
     text.setAttribute('text-anchor', 'middle');
     text.setAttribute('dominant-baseline', 'central');
-    text.textContent = sign.glyph;
+    text.textContent = `${sign.glyph}\uFE0E`;
     img.replaceWith(text);
   });
   const xml = new XMLSerializer().serializeToString(svg);
@@ -375,6 +399,23 @@ function allDiscs(): Promise<Map<string, Blob | null>> {
     batch.then(settle, settle);
   }
   return discBatch;
+}
+
+/** The twelve 128px pastel discs as data URLs, for a wheel drawn into an image. */
+async function discDataUrls(): Promise<Map<string, string>> {
+  const urls = new Map<string, string>();
+  for (const [slug, blob] of await allDiscs()) {
+    if (!blob) continue;
+    try {
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let binary = '';
+      for (const value of bytes) binary += String.fromCharCode(value);
+      urls.set(slug, `data:${blob.type || 'image/webp'};base64,${btoa(binary)}`);
+    } catch {
+      // Left to the text fallback.
+    }
+  }
+  return urls;
 }
 
 /** Shared by every card builder; the 128px discs are the canonical card art. */
@@ -1419,12 +1460,29 @@ export function chartSheetContent(
     rows,
     aspectScope: withoutMoon ? CHART_SHEET_ASPECT_SCOPE_NO_MOON : CHART_SHEET_ASPECT_SCOPE,
     cells,
-    moonNote: options.moonAmbiguous || moonIsUncertain(chart)
-      ? `${shareCardText(locale, 'moon')}: ${moonLabel(chart, locale)} · ${t(locale, 'needsBirthTime')}`
-      : null,
+    moonNote: chartSheetOpenNote(chart, locale, options),
     settings: chartSheetSettings(chart, { housesLeftOut: options.housesLeftOut, noonUtc }),
     engine: `Engine ${chart.engineVersion}`,
   };
+}
+
+/**
+ * The line under the grid that names every sign the sheet cannot settle: the
+ * Moon's, and any body the options say changed sign that day.
+ */
+function chartSheetOpenNote(
+  chart: Chart,
+  locale: Locale,
+  options: Pick<ShareCardOptions, 'moonAmbiguous' | 'openSigns'>,
+): string | null {
+  const moonOpen = options.moonAmbiguous || moonIsUncertain(chart);
+  const others = (options.openSigns ?? []).filter((open) => open.body !== 'Moon');
+  if (!moonOpen && others.length === 0) return null;
+  const parts = moonOpen ? [`${shareCardText(locale, 'moon')}: ${moonLabel(chart, locale)}`] : [];
+  for (const open of others) {
+    parts.push(`${open.body}: ${signBySlug(open.from).name} or ${signBySlug(open.to).name}`);
+  }
+  return `${parts.join(' · ')} · ${t(locale, 'needsBirthTime')}`;
 }
 
 function drawSheetLabel(
