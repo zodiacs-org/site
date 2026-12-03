@@ -723,7 +723,7 @@ export const pt: HoroscopeLocaleModule = {
     otherSigns: 'Os outros signos',
     method: 'As casas são contadas a partir do seu signo solar (casas solares de signo inteiro). Os horários estão em UTC.',
     confidence: (value) => `Confiança da leitura ${value}%`,
-    confidenceNote: 'O número diz o quanto são específicos os dados em que a leitura se apoia (aqui, só o signo solar), e não a chance de algo acontecer.',
+    confidenceNote: 'O número diz o quanto são detalhados os dados em que a leitura se apoia (aqui, só o signo solar), e não a chance de algo acontecer.',
     faq: (name, surface) => [
       {
         q: `De onde vem o horóscopo de ${name}?`,

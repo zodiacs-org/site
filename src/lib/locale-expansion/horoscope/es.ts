@@ -665,7 +665,7 @@ export const es: HoroscopeLocaleModule = {
     otherSigns: 'Los otros signos',
     method: 'Las casas se cuentan desde tu signo solar (casas solares de signo entero). Las horas están en UTC.',
     confidence: (value) => `Confianza de lectura ${value}%`,
-    confidenceNote: 'La cifra dice cuán específicos son los datos en los que se apoya la lectura (aquí, solo el signo solar), no la probabilidad de que algo pase.',
+    confidenceNote: 'La cifra dice qué tan detallados son los datos en los que se apoya la lectura (aquí, solo el signo solar), no la probabilidad de que algo pase.',
     faq: (name, surface) => [
       {
         q: `¿De dónde sale el horóscopo de ${name}?`,
