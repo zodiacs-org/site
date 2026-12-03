@@ -114,11 +114,11 @@ const CHART_TWINS_VERIFIED: Record<Exclude<ChartTwinsCopyLocale, 'ru'>, string> 
 
 /** The painting, as the alt text describes it after the words. */
 const CHART_TWINS_PAINTING: Record<ChartTwinsCopyLocale, string> = {
-  es: 'junto a una pintura de dos retratos en camafeo, uno frente al otro',
-  fr: 'à côté d’une peinture de deux portraits en camée qui se font face',
-  it: 'accanto a un dipinto di due ritratti a cammeo, uno di fronte all’altro',
-  pt: 'ao lado de uma pintura de dois retratos em camafeu, um de frente para o outro',
-  ru: 'рядом с картиной, где два портрета в камеях обращены друг к другу',
+  es: 'junto a dos ruedas de carta natal del mismo tamaño, una al lado de la otra',
+  fr: 'à côté de deux roues de thème natal de même taille, côte à côte',
+  it: 'accanto a due ruote del tema natale della stessa grandezza, una accanto all’altra',
+  pt: 'ao lado de duas rodas de mapa astral do mesmo tamanho, lado a lado',
+  ru: 'рядом с двумя одинаковыми кругами натальных карт, стоящими бок о бок',
 };
 
 /**

@@ -46,10 +46,11 @@ const STATIC_ROUTES = [
   {
     key: 'chart-twins', kind: 'tool', contentPath: '/chart-twins/', publicPath: '/ru/chart-twins/', card: 'tool/chart-twins.png',
     // The page shows its art card (2026-11-26, chartTwinsArtCard('ru') in
-    // src/lib/og-art-cards.mjs): a painting, so a JPEG beside the other art
-    // cards rather than a card in this 16-colour family. Its v2 card stays
+    // src/lib/og-art-cards.mjs, redrawn with two chart wheels on 2026-12-03
+    // under a dated name): a JPEG beside the other art cards rather than a
+    // card in this 16-colour family. Its cameo card and v2 card stay
     // published, byte for byte, for links already shared.
-    artCard: '/assets/og/v8/ru/tool/chart-twins.jpg',
+    artCard: '/assets/og/v8/ru/tool/chart-twins-20261203.jpg',
     title: 'Найдите астрологических близнецов',
     description: 'Сравните свои знаки с каталогом людей с указанными источниками. Общий знак — повод для разговора, а не доказательство сходства характеров.',
   },

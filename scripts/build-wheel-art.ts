@@ -5,6 +5,12 @@
  *   hub's card (owner-chosen 2026-11-28): a small wheel tucked against a large
  *   one that runs off the right edge (Charles Eames 2100 px at (1150, -250),
  *   Ray Eames 1050 px at (560, 420)).
+ * - `public/assets/art/chart-twins-wheels-1200.webp`, the chart twins card
+ *   (owner-chosen mockup T3, 2026-12-03): two wheels of the same size side by
+ *   side, overlapping at the middle, with a faint glow in Pisces' mint behind
+ *   them (Charles Dickens and Wolfgang Amadeus Mozart, 1250 px at (1000, 175)
+ *   and (1650, 175)). The two share an Aquarius Sun and a Sagittarius Moon,
+ *   which is what the page matches on; their names never appear on the card.
  * - `public/assets/art/chart-of-the-day-wheel-1200.webp`, the chart of the day
  *   card (owner-approved mockup, 2026-11-28): one large wheel running off the
  *   right edge (Frida Kahlo 1900 px at (950, -150)).
@@ -126,6 +132,16 @@ interface Picture {
   hero?: readonly PlacedWheel[];
 }
 const PICTURES: readonly Picture[] = [
+  // The chart twins card (owner-chosen, 2026-12-03): two published charts that
+  // share a Sun and a Moon sign, the same size, side by side.
+  {
+    output: 'public/assets/art/chart-twins-wheels-1200.webp',
+    glow: { hue: SIGNS.find((sign) => sign.slug === 'pisces')!.hue, cx: 1900, cy: 800, r: 900, opacity: 0.14 },
+    wheels: [
+      { slug: 'charles-dickens', size: 1250, left: 1000, top: 175 },
+      { slug: 'wolfgang-amadeus-mozart', size: 1250, left: 1650, top: 175 },
+    ],
+  },
   {
     output: 'public/assets/art/compatibility-wheels-1200.webp',
     wheels: [
