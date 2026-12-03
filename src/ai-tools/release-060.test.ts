@@ -43,6 +43,9 @@ import type { HoroscopeProgram } from '../lib/horoscope-program-types';
  * 0.7.0 changes the reported version and gives the answer cards new pictures and translated page links, so the
  * occasions panel moves to occasions-v10 (the two places in the _meta of each published tool that opens it), the
  * readings panel to readings-v7 and the feature cards to features-v2. Nothing else in the thirteen moves.
+ * After 0.7.0, still 0.7.0, the cards take the site's current list of translated pages from each answer's _meta, so the
+ * occasions panel moves to occasions-v11, the readings panel to readings-v9 and the feature cards to features-v3, in the
+ * same two places. Nothing else in the thirteen moves. It waits for Dias's yes.
  */
 const root = new URL('../../', import.meta.url);
 const PUBLISHED = PUBLISHED_TOOLS;
@@ -298,7 +301,7 @@ describe('get_capabilities names every tool offered', () => {
 describe('the five 0.6.0 tools', () => {
   it('are read-only, closed-world, non-destructive and anonymous, with the readings panel inline and no sidebar launch', async () => {
     const tools = (await rpc('tools/list', {})).result.tools as { name: string; title: string; description: string; annotations: Record<string, unknown>; _meta: Record<string, unknown>; icons?: unknown; inputSchema: { type: string; properties: Record<string, { type?: string }> } }[];
-    expect(READINGS_URI).toBe('ui://zodiacs/readings-v7.html');
+    expect(READINGS_URI).toBe('ui://zodiacs/readings-v9.html');
     for (const name of COVERAGE_TOOL_NAMES) {
       const tool = tools.find(entry => entry.name === name)!;
       expect(tool.title).toBe(TOOL_TITLES[name]);

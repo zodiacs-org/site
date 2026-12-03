@@ -5,7 +5,7 @@
  */
 import { reportSizeChanges } from '../fit-height';
 import { openLinksThroughHost } from '../open-links';
-import { LocalLinks } from '../local-links';
+import { LOCAL_PAGES_META, LocalLinks } from '../local-links';
 
 export interface PanelToolResult {
   structuredContent?: unknown;
@@ -13,6 +13,7 @@ export interface PanelToolResult {
 
 interface OpenAiGlobals {
   toolOutput?: unknown;
+  toolResponseMetadata?: Record<string, unknown> | null;
   theme?: string;
   locale?: string;
 }
@@ -31,7 +32,7 @@ export class OccasionsBridge {
     if (event.source !== window.parent || event.data?.jsonrpc !== '2.0') return;
     if (this.targetOrigin !== '*' && event.origin !== this.targetOrigin) return;
     const message = event.data;
-    if (message.method === 'ui/notifications/tool-result') { this.onResult(message.params ?? {}); return; }
+    if (message.method === 'ui/notifications/tool-result') { this.localLinks.setPages(message.params?._meta?.[LOCAL_PAGES_META]); this.onResult(message.params ?? {}); return; }
     if (message.method === 'ui/notifications/host-context-changed') { this.onTheme(message.params?.theme); this.localLinks.set(message.params?.locale); return; }
     const request = this.pending.get(message.id);
     if (!request) return;
@@ -48,6 +49,7 @@ export class OccasionsBridge {
     if (!host) return;
     const changed = event ? (event as CustomEvent<{ globals?: OpenAiGlobals }>).detail?.globals : host;
     if (!changed) return;
+    if (changed.toolResponseMetadata) this.localLinks.setPages(changed.toolResponseMetadata[LOCAL_PAGES_META]);
     if (changed.toolOutput !== undefined) this.onResult({ structuredContent: host.toolOutput });
     if (changed.theme) this.onTheme(changed.theme);
     this.localLinks.set(changed.locale);
