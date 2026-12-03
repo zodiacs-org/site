@@ -11,6 +11,7 @@ import EvidenceDisclosure from './EvidenceDisclosure.astro';
 import PlanetGlyph from './PlanetGlyph';
 import type { DailyReading } from '../lib/daily';
 import { t, type CatalogLocale as Locale } from '../lib/i18n';
+import { sentenceStart } from '../lib/locale-format';
 
 interface Props {
   locale: Locale;
@@ -27,7 +28,7 @@ const { locale, reading, headingId } = Astro.props;
     ))}
   </ul>
   <EvidenceDisclosure label={t(locale, 'whyThisReading')}>
-    <p>{t(locale, 'todaySolarNote')}.</p>
+    <p>{sentenceStart(locale, t(locale, 'todaySolarNote'))}.</p>
     <ul class="evidence-disclosure__list">
       {reading.lines.map((line) => (
         <li class="mono evidence-disclosure__receipt">

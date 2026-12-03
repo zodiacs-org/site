@@ -2,7 +2,7 @@
 
 Reviewer: an AI review pass, reading as a demanding native editor would. It did not write the copy. This is not a review by a native speaker.
 
-**Release status.** Of the three pages read here, only `/fr/full-moon/2026-12-24/` is released in this batch. `/fr/learn/zodiac-dates/` and `/fr/today/` were reviewed and fixed with it, and stay held until the AI tools' list of translated pages (`src/ai-tools/local-pages.json`) can be regenerated after the connector freeze.
+**Release status.** All three pages read here are released. `/fr/full-moon/2026-12-24/` was released on 2026-12-03 in the first batch (#1324, ZOD-390). `/fr/learn/zodiac-dates/` and `/fr/today/` were reviewed and fixed with it and released on 2026-12-03 in the second batch (ZOD-418).
 
 ## What was read
 
@@ -47,10 +47,11 @@ Tutoiement, elision, guillemets, the space before ? and !, "Pleine Lune" (as the
 - The reading confidence note says "Le chiffre dit à quel point les données de la lecture sont spécifiques": "spécifiques" is a calque. Left as it is: how the confidence label is explained is disclaimer wording, which needs Dias's yes.
 - On Today, from shared files outside this job (`src/lib/i18n/daily-reading.ts`, `src/lib/i18n/ui/fr.ts`, `LocalizedToday.astro`):
   - the eighth house line "l’argent partagé, les dettes, l’intimité et ce qui s’entremêle": "ce qui s’entremêle" is vague;
-  - the receipts print "Lune 12.3° Vierge" with a decimal point; French writes "12,3°";
-  - under "Pourquoi cette lecture" the line "lu à partir des maisons solaires de ton signe." starts in lower case, as a fragment;
-  - "Maître: Jupiter" lacks the space before the colon;
-  - the dated line "Mardi 1 décembre 2026" and the chips "1 déc." print "1" for "1er".
+  - the receipts print "Lune 12.3° Vierge" with a decimal point; French writes "12,3°" (fixed in ZOD-418);
+  - under "Pourquoi cette lecture" the line "lu à partir des maisons solaires de ton signe." starts in lower case, as a fragment (fixed in ZOD-418: it starts with a capital);
+  - "Maître: Jupiter" lacks the space before the colon (fixed in ZOD-418, with a narrow no-break space, as the other colons on the page);
+  - the dated line "Mardi 1 décembre 2026" and the chips "1 déc." print "1" for "1er" (fixed in ZOD-418, also in the retrograde table and the sky line);
+  - also fixed in ZOD-418: the provenance note printed the edition date as "2026-12-03"; it now reads "3 décembre 2026".
 - The navigation description of Astrofolio (`src/components/SiteNav.astro`) contains an em dash; owner-approved navigation copy, already live.
 - The zodiac dates table shows only the modern ruler (`LocalizedZodiacDates.astro`).
 - The Moon page is shorter than the English (no supermoon note, Cold Moon name or distances); its structured data says `dateModified` 2026-10-16, the English 2026-11-23.

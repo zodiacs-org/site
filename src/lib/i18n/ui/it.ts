@@ -221,7 +221,7 @@ const it = {
   skyFullMoon: "Luna piena",
   skyNewMoon: "Luna nuova",
   skyMoonOn: "{event} · {date}",
-  skyAsOf: "{date} · 12 UTC",
+  skyAsOf: "{date} · 12:00 UTC",
   skyTickerAria: "Posizioni nel cielo per il {date} alle 12:00 UTC",
   moonDiscAria: "Luna illuminata al {percent}%",
   pairingCta: "Leggi l’abbinamento fra {a} e {b}",
