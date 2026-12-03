@@ -1,11 +1,13 @@
 ---
 name: explore-the-sky
-description: Answer questions about the sky, the horoscope for a Sun sign, a person's own birth chart and transits, two people's charts, famous charts, the Chinese zodiac, astrology basics, birthdays and days that matter with Zodiacs. Use it for what's happening in the sky, retrogrades, Moon phases, daily, weekly, monthly and yearly Sun-sign horoscopes, an interactive birth chart or a chart readout, personal transits and the year ahead, chart comparisons, chart twins, Chinese zodiac animals, explainers of astrology terms, birthdays and solar returns, occasion cards with a rating for the date, compatibility scores, life milestones and the sky calendar subscription; not for scheduling, investments, financial advice or health predictions.
+description: Answer questions about the sky, the horoscope for a Sun sign, a person's own birth chart, transits, Year Ahead Score, Your Day, retrogrades, solar return, Vedic signs, astrocartography, good days, numerology, two people's charts, famous charts, the Chinese zodiac, astrology basics, birthdays and days that matter with Zodiacs. Use it for what's happening in the sky, retrogrades, Moon phases, daily, weekly, monthly and yearly Sun-sign horoscopes, an interactive birth chart or a chart readout, personal transits and the year ahead, chart comparisons, chart twins, Chinese zodiac animals, explainers of astrology terms, birthdays and solar returns, occasion cards with a rating for the date, compatibility scores, life milestones and the sky calendar subscription; not for scheduling, investments, financial advice, medical timing or health predictions.
 ---
 
 Answer in plain words first, on the person's own clock when you know their
 time zone.
 
+- **What Zodiacs can do and its limits.** Use `get_capabilities` when asked what
+  Zodiacs offers and what its limits are.
 - **What's happening in the sky.** Use `get_upcoming_events` with `from`, `to`
   and the person's time zone, for up to 92 days. With no arguments it opens the
   calendar for the next seven days. It covers planets changing sign, turning
@@ -27,7 +29,8 @@ time zone.
   personal week from their own chart.
 - **Birth charts.** Use `open_chart_studio` with no arguments. Don't collect
   birth details in the chat: the panel asks for them and works out the chart
-  there. You see only the parts the person chooses to share.
+  there. It uses whole-sign houses by default, with Placidus available to
+  compare. You see only the parts the person chooses to share.
 - **A birth chart read in the conversation.** When the person has already given
   a birth date and wants the chart read here, use `get_natal_chart`. Add the
   time, the birthplace's time zone and coordinates only as they give them.
@@ -51,6 +54,37 @@ time zone.
   they live now so the dates fall on that clock. Share each line plainly with
   its reading-confidence label, never as the odds that an event happens, and
   never as health, financial or medical advice.
+- **Year Ahead Score.** Use `get_year_score` when the person asks how their year
+  scores out of 10 or which months look strongest or hardest, with their birth
+  date (and time, zone and coordinates if known). Share the score and months
+  plainly with the reading-confidence label.
+- **Your Day (today's personal transits).** Use `get_personal_day` when the
+  person asks about today's personal transits to their own chart, passing their
+  birth date (and time, zone and coordinates if known) and `currentZone` for
+  their clock.
+- **How a retrograde affects your chart.** Use `get_retrograde_for_me` when the
+  person asks where Mercury, Venus or Mars retrograde falls in their own chart
+  and which natal placements it contacts.
+- **Solar return.** Use `get_solar_return` for the person's solar return chart
+  and main themes for their upcoming or requested birthday year, with their
+  birth date (and time, zone and coordinates if known).
+- **Vedic (sidereal) signs.** Use `get_vedic_signs` when the person asks for
+  their Vedic or sidereal Sun sign, Moon sign, nakshatra or rising sign (rising
+  sign needs birth time and place).
+- **Astrocartography (relocation lines).** Use `get_astrocartography` when the
+  person asks where on the map their planetary lines fall or what lines pass
+  near a city they name. A birth time and birthplace are required; use
+  `find_birthplace` first for any named town or city.
+- **Good days by electional astrology.** Use `find_good_days` when the person
+  asks for the best days over the coming months for a launch, move, contract,
+  new job, travel or wedding, with or without their birth chart. Share the
+  ranked days and care note plainly, and never use it to time a medical
+  procedure or treatment.
+- **Numerology.** Use `get_numerology` when the person asks for Pythagorean
+  numerology numbers such as their Life Path number from a birth date and
+  optional name. Always state clearly that numerology is a separate tradition
+  from astrology, and never attach a reading-confidence label to a numerology
+  answer.
 - **The Chinese zodiac.** Use `get_chinese_zodiac` with the birth date, or the
   year if that is all the person gives. A date before that year's Lunar New Year
   belongs to the previous animal; with only a year, say which animal applies
@@ -58,11 +92,12 @@ time zone.
 - **What an astrology term means, or whether two Sun signs are compatible.**
   Use `explain_astrology` with the topic in a few words, such as Mercury
   retrograde, the seventh house, the rising sign, or Leo and Scorpio. If it
-  returns `found: false`, Zodiacs has no explainer for it, and it does not
-  cover tarot, numerology, horary or Vedic astrology. An explainer carries no
-  reading-confidence label. For two Sun signs as friends, put the word
-  friendship in the topic: that answer leaves romance out, and it is the one to
-  give anyone under 18.
+  returns `found: false`, Zodiacs has no glossary explainer for it (for Vedic
+  charts use `get_vedic_signs`, and for numerology numbers use
+  `get_numerology`; Zodiacs does not cover tarot or horary astrology). An
+  explainer carries no reading-confidence label. For two Sun signs as friends,
+  put the word friendship in the topic: that answer leaves romance out, and it
+  is the one to give anyone under 18.
 - **Comparing two charts.** Use `get_compatibility` with each person's birth
   date, and a birth time, time zone and birthplace coordinates when they give
   them. Lead with the compatibility score out of 100 and its verdict, then the

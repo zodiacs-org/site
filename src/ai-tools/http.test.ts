@@ -118,17 +118,18 @@ describe('stateless MCP HTTP boundary', () => {
       }
       expect(tools.tools.find(tool => tool.name === 'check_sky_fact')?.description).toContain('https://zodiacs.org/developers/compute/');
       const calendar = tools.tools.find(tool => tool.name === 'get_upcoming_events')!;
-      expect(calendar._meta?.['openai/ui']).toEqual({ entrypoints: [{ type: 'global' }, { type: 'thread' }] });
+      expect(calendar._meta?.['openai/ui']).toEqual({ entrypoints: [{ type: 'thread' }] });
       expect((calendar._meta?.ui as { resourceUri?: string } | undefined)?.resourceUri).toBe(WIDGET_URI);
       expect(calendar.annotations?.idempotentHint).toBe(false);
       const opened = await client.callTool({ name: 'get_upcoming_events', arguments: {} });
       expect(opened.isError).toBe(false);
       expect(OUTPUT_SCHEMAS.get_upcoming_events.parse(opened.structuredContent).ok).toBe(true);
       const studio = tools.tools.find(tool => tool.name === 'open_chart_studio')!;
-      expect(studio._meta?.['openai/ui']).toEqual({ entrypoints: [{ type: 'global' }, { type: 'thread' }] });
+      expect(studio._meta?.['openai/ui']).toEqual({ entrypoints: [{ type: 'thread' }] });
       const launch = await client.callTool({ name: 'open_chart_studio', arguments: {} });
       expect(launch.isError).toBe(false); expect(OUTPUT_SCHEMAS.open_chart_studio.parse(launch.structuredContent).ok).toBe(true);
       const horoscopes = tools.tools.find(tool => tool.name === 'get_horoscope')!;
+      expect(horoscopes._meta?.['openai/ui']).toEqual({ entrypoints: [{ type: 'global' }, { type: 'thread' }] });
       expect(horoscopes.title).toBe('Horoscopes');
       // Hosts choose a tool from this transport description, before any reading exists.
       // Its limits are stated as facts about the tool (ZOD-58), not as orders to the assistant.

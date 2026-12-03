@@ -22,7 +22,7 @@ import { goodDaysData, goodDaysInput } from './features/good-days';
 import { tarotData, tarotInput } from './features/tarot';
 import { MOMENT_CHART_TOOL, MOMENT_ROUTING, momentChartData, momentChartInput } from './features/moment-chart-contract';
 
-export const AI_VERSION = '0.7.0';
+export const AI_VERSION = '0.7.1';
 export const AI_RESULT_SCHEMA = 'zodiacs.ai-tool-result.v1';
 /** The released tools: what the reviewed plugin offers. */
 export const AI_TOOL_NAMES = ['get_capabilities', 'get_sky', 'get_upcoming_events', 'check_sky_fact', 'get_horoscope', 'open_chart_studio'] as const;
@@ -165,10 +165,10 @@ export const ORIGIN = 'https://zodiacs.org';
 // ChatGPT keeps a panel by its URI, so a changed panel gets a new one. The
 // earlier URIs stay registered and serve the current panel, so conversations
 // and host definitions that still name them keep working.
-export const WIDGET_URI = 'ui://zodiacs/sky-events-v5.html';
-export const LEGACY_WIDGET_URIS = ['ui://zodiacs/sky-events-v4.html', 'ui://zodiacs/sky-events-v3.html', 'ui://zodiacs/sky-events-v2.html', 'ui://zodiacs/sky-events-v1.html'] as const;
-export const STUDIO_URI = 'ui://zodiacs/chart-studio-v6.html';
-export const LEGACY_STUDIO_URIS = ['ui://zodiacs/chart-studio-v5.html', 'ui://zodiacs/chart-studio-v4.html', 'ui://zodiacs/chart-studio-v3.html', 'ui://zodiacs/chart-studio-v2.html', 'ui://zodiacs/chart-studio-v1.html'] as const;
+export const WIDGET_URI = 'ui://zodiacs/sky-events-v6.html';
+export const LEGACY_WIDGET_URIS = ['ui://zodiacs/sky-events-v5.html', 'ui://zodiacs/sky-events-v4.html', 'ui://zodiacs/sky-events-v3.html', 'ui://zodiacs/sky-events-v2.html', 'ui://zodiacs/sky-events-v1.html'] as const;
+export const STUDIO_URI = 'ui://zodiacs/chart-studio-v7.html';
+export const LEGACY_STUDIO_URIS = ['ui://zodiacs/chart-studio-v6.html', 'ui://zodiacs/chart-studio-v5.html', 'ui://zodiacs/chart-studio-v4.html', 'ui://zodiacs/chart-studio-v3.html', 'ui://zodiacs/chart-studio-v2.html', 'ui://zodiacs/chart-studio-v1.html'] as const;
 /** The first Chart Studio URI, kept for existing callers. */
 export const LEGACY_STUDIO_URI = 'ui://zodiacs/chart-studio-v1.html';
 export { HOROSCOPE_URI, LEGACY_HOROSCOPE_URIS };

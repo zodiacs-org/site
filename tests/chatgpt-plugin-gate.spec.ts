@@ -231,13 +231,8 @@ const MODES = [
 ] as const;
 type Mode = typeof MODES[number];
 const TAP_MIN = 44;
-// Links inside sentences use WCAG 2.5.8's inline exception.
-const STUDIO_TARGET_REASON = "Chart Studio is pinned to its published engine; a new address needs the owner's yes for the engine change";
-const KNOWN_SMALL_TARGETS: Record<string, { minimum: number; reason: string }> = {
-  'ui://zodiacs/chart-studio-v6.html a.panel-brand': { minimum: 19, reason: STUDIO_TARGET_REASON },
-  'ui://zodiacs/chart-studio-v6.html a "How we calculate"': { minimum: 14, reason: STUDIO_TARGET_REASON },
-  'ui://zodiacs/chart-studio-v6.html a "Privacy"': { minimum: 14, reason: STUDIO_TARGET_REASON },
-};
+// Links inside sentences use WCAG 2.5.8's inline exception. Chart Studio unpinned at chart-studio-v7 with 44px links.
+const KNOWN_SMALL_TARGETS: Record<string, { minimum: number; reason: string }> = {};
 const smallTargetsSeen: Record<string, number> = {};
 const tapFailures: string[] = [];
 const answerDashes = new Set<string>();

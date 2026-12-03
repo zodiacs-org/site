@@ -25,7 +25,7 @@ return `<!doctype html>
     zone.value = selected && names.includes(selected) ? selected : device;
   }
   setZones(device);
-  let ready = false, busy = false, serial = 0, last = null;
+  let ready = false, busy = false, received = false, submitted = false, autoScheduled = false, serial = 0, last = null;
   const pending = new Map();
   const refreshControls = () => { update.disabled = busy || (!ready && typeof window.openai?.callTool !== 'function'); };
   const refuse = message => render({ tool: 'get_upcoming_events', ok: false, error: { message } });
@@ -34,6 +34,16 @@ return `<!doctype html>
   const when = (at, name) => new Intl.DateTimeFormat('en-GB', { timeZone: name, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(at));
   const day = (at, name) => new Intl.DateTimeFormat('en-GB', { timeZone: name, day: 'numeric', month: 'short' }).format(new Date(at));
   const localDate = (at, name) => { const parts = new Intl.DateTimeFormat('en-CA', { timeZone: name, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(at)); return ['year','month','day'].map(type => parts.find(part => part.type === type).value).join('-'); };
+  // Populate sensible seven-day defaults and explore links immediately so a standalone empty launch is never blank.
+  const initialStart = localDate(new Date().toISOString(), device);
+  from.value = initialStart; to.value = new Date(Date.parse(initialStart + 'T00:00:00Z') + 6 * 86400000).toISOString().slice(0, 10);
+  for (const item of [
+    { title: 'Horoscopes', url: 'https://zodiacs.org/horoscopes/' },
+    { title: 'Birth chart', url: 'https://zodiacs.org/birth-chart/' },
+    { title: 'Sky calendar', url: 'https://zodiacs.org/sky-calendar/' },
+  ]) {
+    const anchor = document.createElement('a'); anchor.href = item.url; anchor.target = '_blank'; anchor.rel = 'noopener noreferrer'; anchor.textContent = item.title; links.append(anchor);
+  }
   // The instant when a local date begins in a zone (two passes settle daylight-saving changes).
   function startOf(date, name) {
     const [y, m, d] = date.split('-').map(Number);
@@ -47,6 +57,7 @@ return `<!doctype html>
   }
   function render(result) {
     if (!result || result.tool !== 'get_upcoming_events') return;
+    received = true;
     list.replaceChildren(); links.replaceChildren(); keep.replaceChildren(); coverage.textContent = '';
     if (!result.ok) { status.textContent = result.error?.message || 'The calendar could not be updated.'; return; }
     last = result;
@@ -70,7 +81,9 @@ return `<!doctype html>
     subscribe.textContent = 'Add new and full Moons, eclipses and retrogrades to your own calendar'; keep.append(subscribe);
     for (const link of result.links || []) {
       let url; try { url = new URL(link.url); } catch { continue; }
-      if (url.origin !== 'https://zodiacs.org' || url.search || url.hash) continue;
+      const keys = [...url.searchParams.keys()];
+      const safeSearch = keys.length === 0 || (keys.length === 1 && keys[0] === 'ref' && (url.searchParams.get('ref') === 'chatgpt' || url.searchParams.get('ref') === 'assistant'));
+      if (url.origin !== 'https://zodiacs.org' || !safeSearch || url.hash) continue;
       const anchor = document.createElement('a'); anchor.href = url.href; anchor.target = '_blank'; anchor.rel = 'noopener noreferrer'; anchor.textContent = link.title; links.append(anchor);
     }
     fit();
@@ -101,6 +114,7 @@ return `<!doctype html>
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (busy) return;
+    submitted = true;
     const name = zone.value || device;
     let start, end;
     try { start = startOf(from.value, name); end = startOf(new Date(Date.parse(to.value + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10), name); } catch { start = end = new Date(NaN); }
@@ -114,6 +128,22 @@ return `<!doctype html>
     } catch { refuse('The calendar could not be updated. Try again from the chat.'); }
     finally { busy = false; refreshControls(); }
   });
+  function maybeAutoLoad() {
+    if (autoScheduled || received || busy || submitted) return;
+    if (!ready && typeof window.openai?.callTool !== 'function') return;
+    autoScheduled = true;
+    setTimeout(async () => {
+      if (received || busy || submitted) return;
+      busy = true; refreshControls(); status.textContent = 'Loading the next seven days…';
+      try {
+        const result = await callCalendar({});
+        const output = result?.structuredContent ?? result;
+        if (!received && output?.tool === 'get_upcoming_events') render(output);
+      } catch {
+        if (!received) status.textContent = 'Ask about a week or month, or choose dates below.';
+      } finally { busy = false; refreshControls(); }
+    }, 600);
+  }
   window.addEventListener('message', event => {
     if (event.source !== window.parent || !event.data || event.data.jsonrpc !== '2.0') return;
     if (event.data.id === 'zodiacs-ui-init' && event.data.result && !ready) {
@@ -126,14 +156,16 @@ return `<!doctype html>
         window.parent.postMessage({ jsonrpc: '2.0', id: 'zodiacs-link-' + ++serial, method: 'ui/open-link', params: { url: link.href } }, '*');
       });
       refreshControls();
+      maybeAutoLoad();
     }
     const request = pending.get(event.data.id);
     if (request) { clearTimeout(request.timer); pending.delete(event.data.id); if (event.data.error) request.reject(new Error('host-failed')); else request.resolve(event.data.result); }
     if (event.data.method === 'ui/notifications/tool-result') render(event.data.params?.structuredContent);
   });
-  window.addEventListener('openai:set_globals', event => { render(event.detail?.globals?.toolOutput); refreshControls(); });
+  window.addEventListener('openai:set_globals', event => { render(event.detail?.globals?.toolOutput); refreshControls(); maybeAutoLoad(); });
   render(window.openai?.toolOutput);
   refreshControls();
+  maybeAutoLoad();
   if (window.parent !== window) window.parent.postMessage({jsonrpc:'2.0',id:'zodiacs-ui-init',method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'Zodiacs sky calendar',version:'0.4.0'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}}}, '*');
 })();
 </script></body></html>`;

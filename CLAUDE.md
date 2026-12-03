@@ -321,13 +321,9 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
 - `integrations/generated/chart-studio.mjs` ← `scripts/build-chart-studio.mjs`
   through `npm run ai:build`; standalone browser bundle with inline fonts/icons.
   Its sources are `src/ai-tools/studio/`; never edit the generated HTML string.
-  While the panel is pinned to its published address (`PUBLISHED` in the
-  script, `ui://zodiacs/chart-studio-v6.html`), `ai:build` keeps the bytes that
-  address was published with, and it and `ai:check` fail when the panel's
-  build differs from `SOURCE_SHA256`: a change to the studio's sources, a
-  shared module it imports, its fonts or icons, or the engine. End the pin
-  with a new address, or record the new build in `SOURCE_SHA256` if the
-  change may wait.
+  Unpinned for 0.7.1 (`ui://zodiacs/chart-studio-v7.html`, approved 2026-12-03)
+  so it builds directly from source on `@zodiacs/engine@3.0.0` with whole-sign
+  houses as the default.
 - `integrations/generated/horoscopes.mjs` ← `scripts/build-horoscope-panel.mjs`
   through `npm run ai:build`; the get_horoscope panel (sources
   `src/ai-tools/horoscope/`). It carries no reading data.
