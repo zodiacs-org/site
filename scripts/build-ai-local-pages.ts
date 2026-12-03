@@ -1,7 +1,7 @@
 /**
- * src/ai-tools/local-pages.json: which site pages the assistant cards may
- * link to in Spanish, Portuguese, French and Italian, so a card opened in an
- * app set to one of those languages links to the translated page
+ * src/data/ai-local-pages.json: which site pages the assistant cards may link
+ * to in Spanish, Portuguese, French and Italian, so a card opened in an app
+ * set to one of those languages links to the translated page
  * (src/ai-tools/local-links.ts). The cards' own words stay English.
  *
  * It is read from the site's own published record, availableLocalesForPath
@@ -16,14 +16,19 @@
  * order: es 1, pt 2, fr 4, it 8). `families` holds a pattern for a family
  * whose every page has the same languages (the twelve sign guides, the daily
  * horoscopes, the rising sign and season pages, the 78 pair pages, the twelve
- * Chinese zodiac animals); the
- * script refuses to write a family whose pages disagree. Rerun it when a
- * language or a translated page is released and the panels are rebuilt anyway;
- * a changed file means the panels that carry it get new addresses. The list may
- * lag the site: src/ai-tools/local-links.test.ts fails only when it names a page
- * the site does not publish in that language, and a page released since stays
- * an English link on the cards until the next rebuild. `--check` reports a
- * stale list.
+ * Chinese zodiac animals); the script refuses to write a family whose pages
+ * disagree.
+ *
+ * The hosted server (api/_ai/handler.ts) reads this file when a tool is called
+ * and sends it to the panels with the result, so rerunning it after a page or
+ * language is released changes only this data file: no panel, runtime or tool
+ * definition moves. `--check` reports a stale list, and the site-check drift
+ * gate runs it.
+ *
+ * src/ai-tools/local-pages.json is a different file: the list the panels were
+ * built with at 0.7.0, which they use only when a result brings none. It is
+ * frozen, since a change to it changes the panels' bytes and their addresses;
+ * this script never writes it.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -73,13 +78,13 @@ export function buildLocalPages() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const file = fileURLToPath(new URL('../src/ai-tools/local-pages.json', import.meta.url));
+  const file = fileURLToPath(new URL('../src/data/ai-local-pages.json', import.meta.url));
   const bytes = JSON.stringify(buildLocalPages(), null, 2) + '\n';
   if (process.argv.includes('--check')) {
-    if (readFileSync(file, 'utf8') !== bytes) { console.error('src/ai-tools/local-pages.json is stale: run npx vite-node --script scripts/build-ai-local-pages.ts'); process.exit(1); }
-    console.log('Verified src/ai-tools/local-pages.json');
+    if (readFileSync(file, 'utf8') !== bytes) { console.error('src/data/ai-local-pages.json is stale: run npx vite-node --script scripts/build-ai-local-pages.ts'); process.exit(1); }
+    console.log('Verified src/data/ai-local-pages.json');
   } else {
     writeFileSync(file, bytes);
-    console.log(`Wrote src/ai-tools/local-pages.json (${bytes.length} bytes)`);
+    console.log(`Wrote src/data/ai-local-pages.json (${bytes.length} bytes)`);
   }
 }

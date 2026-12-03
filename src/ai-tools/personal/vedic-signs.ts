@@ -115,7 +115,6 @@ export async function vedicSigns(args: BirthArgs & { ayanamsa?: VedicAyanamsa | 
     links: [
       ...(pageOn ? [{ title: 'Your Vedic signs on Zodiacs', url: `${origin}/vedic-signs/` }] : []),
       { title: 'Your birth chart on Zodiacs (Western zodiac)', url: `${origin}/birth-chart/` },
-      { title: 'Resolve a town or city (find_birthplace)', url: `${origin}/birth-chart/` },
       { title: 'How we calculate', url: `${origin}/methodology/` },
     ],
   };

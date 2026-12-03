@@ -336,7 +336,6 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
       links: [
         { title: 'Transits on Zodiacs', url: pageUrl },
         { title: 'Your birth chart on Zodiacs', url: `${origin}/birth-chart/` },
-        { title: 'Resolve a town or city (find_birthplace)', url: `${origin}/birth-chart/` },
       ],
     };
   }
@@ -409,7 +408,6 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
     links: [
       { title: 'Transits on Zodiacs', url: pageUrl },
       { title: 'Your birth chart on Zodiacs', url: `${origin}/birth-chart/` },
-      { title: 'Resolve a town or city (find_birthplace)', url: `${origin}/birth-chart/` },
     ],
   };
 }

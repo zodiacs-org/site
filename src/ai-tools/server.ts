@@ -17,6 +17,7 @@ import { saveToZodiacs, type AccountPrincipal } from './accounts/save';
 import { signInChallenge, type AccountsService } from './accounts/service';
 import { MOMENT_CHART_TOOL, MOMENT_ROUTING } from './features/moment-chart-contract';
 import { PERSONAL_TOOL_NAMES, personalTool } from './personal/registry';
+import { LOCAL_PAGES_META, localPageTable } from './local-links';
 
 /**
  * What every assistant reads first: what the server does, what its results hold and its limits, stated as facts
@@ -184,9 +185,11 @@ export function createAiServer(dependencies: AiDependencies, watch?: { service: 
     }, async (args: unknown, ctx?: { mcpReq?: { _meta?: unknown } }) => {
       const context: AiCallContext = { hostZone: hostZoneFrom(ctx?.mcpReq?._meta), ref: refFrom(ctx?.mcpReq?._meta) };
       const result = await executeAiTool(tool, args, { ...dependencies, skyWatch: !!watch }, context);
+      const localPages = panel && LINK_PANELS.has(panel.uri) ? await currentLocalPages(dependencies) : undefined;
+      const meta = { ...(context.horoscopePanel ? { 'zodiacs/horoscope': context.horoscopePanel } : {}), ...(localPages ? { [LOCAL_PAGES_META]: localPages } : {}) };
       return {
         isError: !result.ok, content: [{ type: 'text' as const, text: JSON.stringify(result) }], structuredContent: result,
-        ...(context.horoscopePanel ? { _meta: { 'zodiacs/horoscope': context.horoscopePanel } } : {}),
+        ...(Object.keys(meta).length ? { _meta: meta } : {}),
       };
     });
   }
@@ -194,6 +197,20 @@ export function createAiServer(dependencies: AiDependencies, watch?: { service: 
   if (account && dependencies.occasions) registerSaveTool(server, dependencies, account);
   if (watch) registerSkyWatch(server, watch.service, watch.owner);
   return server;
+}
+
+/** The panels whose page links open translated pages (src/ai-tools/local-links.ts). */
+const LINK_PANELS = new Set<string>([READINGS_URI, READINGS_SKY_EVENTS_URI, OCCASIONS_URI, FEATURES_URI]);
+
+/** The site's current list of translated pages for the panel, or nothing: a list that fails to load or check leaves the panel on its own. */
+async function currentLocalPages(dependencies: AiDependencies): Promise<unknown> {
+  if (!dependencies.localPages) return undefined;
+  try {
+    const pages = await dependencies.localPages();
+    return localPageTable(pages) ? pages : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function registerSaveTool(server: McpServer, dependencies: AiDependencies, account: AccountContext) {

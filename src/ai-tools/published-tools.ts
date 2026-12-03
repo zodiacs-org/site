@@ -292,6 +292,14 @@ const PANEL_URIS_070: Record<string, string> = {
   'ui://zodiacs/occasions-v9.html': 'ui://zodiacs/occasions-v10.html',
 };
 
+// After 0.7.0: the occasion cards take the site's current list of translated pages from each answer's _meta
+// (zodiacs/localPages) instead of only the list they were built with, so the panel moves from occasions-v10 to
+// occasions-v11, the last move a translated page release needs. As at 0.7.0, only the two panel addresses in the _meta
+// of each tool that opens that panel change: no name, description, schema or annotation moves. It waits for Dias's yes.
+const PANEL_URIS_LOCAL_PAGES: Record<string, string> = {
+  'ui://zodiacs/occasions-v10.html': 'ui://zodiacs/occasions-v11.html',
+};
+
 export const PUBLISHED_TOOLS = PUBLISHED_TOOLS_068.map(tool => {
   const released = { ...asContinuousUtc(tool).tool };
   if (RANGE_TOOLS.has(String(tool.name))) {
@@ -299,7 +307,8 @@ export const PUBLISHED_TOOLS = PUBLISHED_TOOLS_068.map(tool => {
   }
   const meta = tool._meta as { ui?: { resourceUri: string }; 'openai/outputTemplate'?: string };
   const uri069 = meta.ui && PANEL_URIS_069[meta.ui.resourceUri];
-  const uri = uri069 && (PANEL_URIS_070[uri069] ?? uri069);
+  const uri070 = uri069 && (PANEL_URIS_070[uri069] ?? uri069);
+  const uri = uri070 && (PANEL_URIS_LOCAL_PAGES[uri070] ?? uri070);
   if (uri) released._meta = { ...meta, ui: { ...meta.ui, resourceUri: uri }, 'openai/outputTemplate': uri };
   return released;
 });

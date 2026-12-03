@@ -14,7 +14,11 @@ const consentPage = async () => import('../../integrations/generated/accounts-co
 // The place index is read the same way, so its city names stay out of the shared runtime.
 const placeTable = async () => (await import('../../src/ai-tools/features/place-table.js')).loadPlaceTable();
 
-const dependencies = { horoscopeWindow, horoscopeMonths, horoscopeProgram, placeTable };
+// The site's current list of translated pages, read the same way and sent to the panels with each answer, so a page
+// translated later reaches the cards' links with no change to the panels or the runtime.
+const localPages = async () => (await import('../../src/data/ai-local-pages.json', { with: { type: 'json' } })).default;
+
+const dependencies = { horoscopeWindow, horoscopeMonths, horoscopeProgram, placeTable, localPages };
 
 /**
  * /mcp, the address the directories list: the current runtime on JPL DE440 (api/_ai/runtime.mjs), which names itself

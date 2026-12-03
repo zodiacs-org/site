@@ -110,7 +110,11 @@ Developer 0.3.58 is rebuilt from the source of 30 November 2026 in which get_ret
 
 Developer 0.3.59 is rebuilt from the source of 1 December 2026 (Zodiacs 0.7.0), in which the hosted connector's answer cards take new pictures and link to translated pages. Its tools are unchanged, and 0.3.58 keeps its bytes.
 
-Current candidates are **Zodiacs 0.6.8** and **Zodiacs Developer 0.3.59**;
+Developer 0.3.60 is rebuilt from the source of 3 December 2026, in which the hosted connector's answer cards take the site's current list of translated pages from each answer and move to new addresses. Its own server sends no list, so its cards keep the list they were built with. Its tools are unchanged, and 0.3.59 keeps its bytes.
+
+Developer 0.3.61 is rebuilt from the source of 3 December 2026 (still Zodiacs 0.7.0), in which the hosted connector removes internal tool names and assistant instructions from consumer-visible disclosures, link titles, notes and explainer copy while keeping every published tool definition, panel address and consumer ZIP unchanged. Its tools are unchanged, and 0.3.60 keeps its bytes.
+
+Current candidates are **Zodiacs 0.7.0** and **Zodiacs Developer 0.3.61**;
 `manifest.json` identifies their archive and member hashes. Earlier ZIPs are
 historical artifacts. The consumer ZIP includes portable, Codex and Claude
 manifest files; its shared `.mcp.json` declares HTTP transport. The production

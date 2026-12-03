@@ -406,15 +406,22 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   output, so not in the drift job. The sign panels and the Chinese zodiac
   animals are unchanged. `docs/platform/zodiacs-ai/CARD-ART.md` has the
   sources; DESIGN.md has the rules, including the frame on the light theme)
-- `src/ai-tools/local-pages.json` ← `npx vite-node --script
+- `src/data/ai-local-pages.json` ← `npx vite-node --script
   scripts/build-ai-local-pages.ts` (which site pages a card may link to in
   Spanish, Portuguese, French and Italian, read from the site's own record,
   `availableLocalesForPath`; a card's plain page links open the translated
   page when the host app reports one of those languages
-  (`src/ai-tools/local-links.ts`), and its words stay English. `--check` and
-  `src/ai-tools/local-links.test.ts` catch drift. Rerun it when a language or
-  a translated page is released; a changed file changes the three panels
-  that carry it, so they need new addresses)
+  (`src/ai-tools/local-links.ts`), and its words stay English. The hosted
+  server (`api/_ai/handler.ts`) reads it when a tool is called and sends it
+  to the panels in the result's `_meta` as `zodiacs/localPages`, so a rerun
+  changes only this data file: no panel, runtime or tool definition moves.
+  Rerun it when a language or a translated page is released; `--check`, which
+  the site-check drift gate runs, fails until you do.
+  `src/ai-tools/local-pages.json` is the list the panels were built with at
+  0.7.0, used only when a result brings none (the developer plugin's own
+  server sends none). It is frozen: a change to it changes the panels' bytes
+  and their addresses, and the script never writes it.
+  `src/ai-tools/local-links.test.ts` holds both lists to the site)
 - `public/assets/og/registry/v4/` (twelve lot cards, `hub.png` and the
   manifest) ← `npm run data:og -- --only-registry` (Chromium draws each
   lot's text plate and the hub card with the brand lockup;

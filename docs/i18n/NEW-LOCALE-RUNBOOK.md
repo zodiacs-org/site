@@ -55,8 +55,9 @@ chooses.
    with `PUBLIC_LOCALE_EXPANSION_PREVIEW=<code>`.
 6. **Native review** of the generated sample sheet
    (`scripts/locale-expansion/sample-sheet.ts`).
-7. **R2 release** in batches within the weekly limit for translated pages
-   that `docs/visibility/RELEASE-PLAN.md` sets (40 since 2026-12-01).
+7. **R2 release** in small batches as `docs/visibility/RELEASE-PLAN.md`
+   sets them (no weekly ceiling since 3 December 2026; each batch has AI
+   review notes and an independent review before merging).
 
 ## The choice rule (decided 2026-11-09, delegated by Dias)
 

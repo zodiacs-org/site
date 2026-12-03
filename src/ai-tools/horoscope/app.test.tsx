@@ -78,11 +78,11 @@ it('keeps the minor reading disclosure when the host sends another sign without 
     window.dispatchEvent(new CustomEvent('openai:set_globals', { detail: { globals: host } }));
   }
 
-  const disclosure = `${HOROSCOPE_DISCLOSURE} Reading confidence 40%. For a month, a year or a career week, use get_horoscope_period.`;
+  const disclosure = `${HOROSCOPE_DISCLOSURE} Reading confidence 40%. General and career readings only.`;
   deliver(softenMinorPanel(panel), disclosure);
   expect(markup()).toContain(`<p class="fine">${disclosure}</p>`);
 
-  const nextDisclosure = `${HOROSCOPE_DISCLOSURE} Reading confidence 40%. For a month, a year, or a love or career week, use get_horoscope_period.`;
+  const nextDisclosure = `${HOROSCOPE_DISCLOSURE} Reading confidence 40%.`;
   deliver({ ...panel, sign: 'virgo', signName: 'Virgo' }, nextDisclosure);
   const updated = markup();
   expect(updated).toContain('>Virgo</h1>');

@@ -173,33 +173,41 @@ export const LEGACY_STUDIO_URIS = ['ui://zodiacs/chart-studio-v5.html', 'ui://zo
 export const LEGACY_STUDIO_URI = 'ui://zodiacs/chart-studio-v1.html';
 export { HOROSCOPE_URI, LEGACY_HOROSCOPE_URIS };
 /** The occasion tools' panel, offered only while ZODIACS_OCCASIONS_ENABLED=1. */
-export const OCCASIONS_URI = 'ui://zodiacs/occasions-v10.html';
+export const OCCASIONS_URI = 'ui://zodiacs/occasions-v11.html';
 /**
  * The five coverage tools' panel, registered only while those tools are offered. readings-v1 and readings-v2
  * were built for staging drives and are retired: panel-fingerprints.json keeps their hashes so neither name
  * can be reused for other bytes.
  */
-export const READINGS_URI = 'ui://zodiacs/readings-v7.html';
+export const READINGS_URI = 'ui://zodiacs/readings-v9.html';
 export const LEGACY_READINGS_URI = 'ui://zodiacs/readings-v3.html';
-/** Every earlier address of the readings panel, newest first. 0.7.0 moved it from readings-v5 for the cards' new pictures and translated page links. */
-export const LEGACY_READINGS_URIS = ['ui://zodiacs/readings-v5.html', LEGACY_READINGS_URI] as const;
+/**
+ * Every earlier address of the readings panel, newest first. 0.7.0 moved it from readings-v5 for the cards' new pictures
+ * and translated page links; it moved from readings-v7 when the cards began taking the list of translated pages from each
+ * answer (zodiacs/localPages).
+ */
+export const LEGACY_READINGS_URIS = ['ui://zodiacs/readings-v7.html', 'ui://zodiacs/readings-v5.html', LEGACY_READINGS_URI] as const;
 /**
  * The readings panel while ZODIACS_SKY_EVENTS_ENABLED=1, for get_natal_chart alone: the same cards, with the lunar
  * nodes and Chiron listed in the birth chart (src/ai-tools/readings-panel/views-sky-events.tsx). Switched off, nothing names it.
  */
-export const READINGS_SKY_EVENTS_URI = 'ui://zodiacs/readings-v8.html';
+export const READINGS_SKY_EVENTS_URI = 'ui://zodiacs/readings-v10.html';
 export const LEGACY_READINGS_SKY_EVENTS_URI = 'ui://zodiacs/readings-v4.html';
-/** Every earlier address of that panel, newest first. 0.7.0 moved it from readings-v6 with the readings panel. */
-export const LEGACY_READINGS_SKY_EVENTS_URIS = ['ui://zodiacs/readings-v6.html', LEGACY_READINGS_SKY_EVENTS_URI] as const;
+/** Every earlier address of that panel, newest first. It moves with the readings panel (0.7.0 from readings-v6, then from readings-v8). */
+export const LEGACY_READINGS_SKY_EVENTS_URIS = ['ui://zodiacs/readings-v8.html', 'ui://zodiacs/readings-v6.html', LEGACY_READINGS_SKY_EVENTS_URI] as const;
 /**
  * The branded inline card panel for the seven feature funnels (eight tools: astrocartography, Vedic signs, Year Ahead
  * Score, solar return, good days, retrogrades for you, Your Day, and numerology; tarot intentionally excluded).
  * Registered only when at least one of those tools is offered, so flag-off output stays byte-identical.
  */
-export const FEATURES_URI = 'ui://zodiacs/features-v2.html';
-/** The feature cards' earlier addresses. 0.7.0 moved the panel from features-v1 for the cards' new pictures and translated page links. */
-export const LEGACY_FEATURES_URIS = ['ui://zodiacs/features-v1.html'] as const;
-export const LEGACY_OCCASIONS_URIS = ['ui://zodiacs/occasions-v9.html', 'ui://zodiacs/occasions-v8.html', 'ui://zodiacs/occasions-v7.html', 'ui://zodiacs/occasions-v6.html', 'ui://zodiacs/occasions-v5.html', 'ui://zodiacs/occasions-v4.html', 'ui://zodiacs/occasions-v3.html', 'ui://zodiacs/occasions-v2.html', 'ui://zodiacs/occasions-v1.html'] as const;
+export const FEATURES_URI = 'ui://zodiacs/features-v3.html';
+/**
+ * The feature cards' earlier addresses, newest first. 0.7.0 moved the panel from features-v1 for the cards' new pictures
+ * and translated page links; it moved from features-v2 when the cards began taking the list of translated pages from
+ * each answer.
+ */
+export const LEGACY_FEATURES_URIS = ['ui://zodiacs/features-v2.html', 'ui://zodiacs/features-v1.html'] as const;
+export const LEGACY_OCCASIONS_URIS = ['ui://zodiacs/occasions-v10.html', 'ui://zodiacs/occasions-v9.html', 'ui://zodiacs/occasions-v8.html', 'ui://zodiacs/occasions-v7.html', 'ui://zodiacs/occasions-v6.html', 'ui://zodiacs/occasions-v5.html', 'ui://zodiacs/occasions-v4.html', 'ui://zodiacs/occasions-v3.html', 'ui://zodiacs/occasions-v2.html', 'ui://zodiacs/occasions-v1.html'] as const;
 export const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true } as const;
 
 /** What people see on the tool-call line and in the plugin's details. */

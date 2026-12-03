@@ -56,6 +56,10 @@ import { expectedCapabilityReply } from '../../../tests/helpers/de440-capabiliti
  * resubmission.
  * For 0.6.9, the fixture was captured from the rebuilt published runtime. The version, panel addresses
  * and five tools' input descriptions follow the fixes Dias approved on 20 November 2026.
+ * After 0.7.0, still 0.7.0, the answer cards take the site's current list of translated pages from each answer, so
+ * the occasions and readings panels move to occasions-v11 and readings-v9: their addresses change in every tools/list
+ * and bearer answer, and each resources/list gains the new address with the old one kept under a legacy name. The
+ * get_capabilities entries keep their bytes, and nothing else changes.
  */
 const FIXTURE = new URL('./flag-off.fixture.json', import.meta.url);
 const servers: Server[] = [];

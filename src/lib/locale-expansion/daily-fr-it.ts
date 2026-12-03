@@ -30,17 +30,19 @@ import {
 } from '../daily';
 import { signBySlug, signName } from '../signs';
 import { aspectLabel, planetLabel } from '../i18n/astrology';
+import { labelColon, oneDecimal } from '../locale-format';
 
 type LineContext = { date: string; sunSign: string };
 type HouseLine = (body: DailyBody, house: number, context: LineContext) => DailyLine;
 type EventLine = (event: DailyEvent, sunSign: string, date: string) => DailyLine | null;
 
-/** French and Italian write a decimal comma. */
-const degree = (value: number) => value.toFixed(1).replace('.', ',');
+/** French and Italian write a decimal comma (src/lib/locale-format.ts). */
+const degreeFr = (value: number) => oneDecimal('fr', value);
+const degreeIt = (value: number) => oneDecimal('it', value);
 const utcTime = (at: string) => `${at.slice(11, 16)} UTC`;
 const cap = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 /** French puts a narrow no-break space before a colon, as the rest of the French site does. */
-const COLON_FR = ' :';
+const COLON_FR = labelColon('fr');
 
 /** The same receipts the English renderer attaches, so a localized line answers to identical evidence. */
 function solarHouseProvenance(sourceFactId: string, context: LineContext, house: number) {
@@ -96,7 +98,7 @@ const houseLineFr: HouseLine = (body, house, context) => {
   const rx = body.retrograde ? ' ℞' : '';
   return {
     text: `${PLANET_VERB_FR[body.body] ?? `${planet} parcourt`} ta ${ORDINAL_FR[house]} maison${COLON_FR} ${HOUSE_THEME_FR[house]}.`,
-    receipt: `${planet} ${degree(body.degree)}° ${signFr(body.sign)}${rx} · maison ${house}`,
+    receipt: `${planet} ${degreeFr(body.degree)}° ${signFr(body.sign)}${rx} · maison ${house}`,
     house,
     body: body.body,
     hue: signBySlug(body.sign).hue,
@@ -128,7 +130,7 @@ const eventLineFr: EventLine = (event, sunSign, date) => {
     const meaning = event.type === 'new' ? 'ouvre un nouveau chapitre' : 'marque un aboutissement';
     return {
       text: `La ${name} dans ta ${ORDINAL_FR[house]} maison ${meaning}${COLON_FR} ${HOUSE_THEME_FR[house]}.`,
-      receipt: `${name} ${degree(event.degree ?? 0)}° ${signFr(event.sign)} · ${utcTime(event.at)}`,
+      receipt: `${name} ${degreeFr(event.degree ?? 0)}° ${signFr(event.sign)} · ${utcTime(event.at)}`,
       body: 'Moon',
       hue: signBySlug(event.sign).hue,
       house,
@@ -146,7 +148,7 @@ const eventLineFr: EventLine = (event, sunSign, date) => {
     const meaning = retrograde ? 'le moment de revoir' : 'le moment de remettre en mouvement';
     return {
       text: `${planet} ${direction} dans ta ${ORDINAL_FR[house]} maison${COLON_FR} ${meaning} ${HOUSE_THEME_FR[house]}.`,
-      receipt: `${planet}${COLON_FR} station ${retrograde ? 'rétrograde' : 'directe'}, ${degree(event.degree ?? 0)}° ${signFr(event.sign)} · ${utcTime(event.at)}`,
+      receipt: `${planet}${COLON_FR} station ${retrograde ? 'rétrograde' : 'directe'}, ${degreeFr(event.degree ?? 0)}° ${signFr(event.sign)} · ${utcTime(event.at)}`,
       body: event.planet,
       hue: signBySlug(event.sign).hue,
       house,
@@ -216,7 +218,7 @@ const houseLineIt: HouseLine = (body, house, context) => {
   const rx = body.retrograde ? ' ℞' : '';
   return {
     text: `${PLANET_VERB_IT[body.body] ?? `${planet} attraversa`} la tua ${ORDINAL_IT[house]} casa: ${HOUSE_THEME_IT[house]}.`,
-    receipt: `${planet} ${degree(body.degree)}° ${signIt(body.sign)}${rx} · casa ${house}`,
+    receipt: `${planet} ${degreeIt(body.degree)}° ${signIt(body.sign)}${rx} · casa ${house}`,
     house,
     body: body.body,
     hue: signBySlug(body.sign).hue,
@@ -248,7 +250,7 @@ const eventLineIt: EventLine = (event, sunSign, date) => {
     const meaning = event.type === 'new' ? 'apre un nuovo capitolo' : 'segna un compimento';
     return {
       text: `La ${name} nella tua ${ORDINAL_IT[house]} casa ${meaning}: ${HOUSE_THEME_IT[house]}.`,
-      receipt: `${name} ${degree(event.degree ?? 0)}° ${signIt(event.sign)} · ${utcTime(event.at)}`,
+      receipt: `${name} ${degreeIt(event.degree ?? 0)}° ${signIt(event.sign)} · ${utcTime(event.at)}`,
       body: 'Moon',
       hue: signBySlug(event.sign).hue,
       house,
@@ -267,7 +269,7 @@ const eventLineIt: EventLine = (event, sunSign, date) => {
     const meaning = retrograde ? 'porta a rivedere' : 'rimette in movimento';
     return {
       text: `${planet} ${direction} nella tua ${ORDINAL_IT[house]} casa: ${meaning} ${HOUSE_THEME_IT[house]}.`,
-      receipt: `${planet}: stazione ${retrograde ? 'retrograda' : 'diretta'}, ${degree(event.degree ?? 0)}° ${signIt(event.sign)} · ${utcTime(event.at)}`,
+      receipt: `${planet}: stazione ${retrograde ? 'retrograda' : 'diretta'}, ${degreeIt(event.degree ?? 0)}° ${signIt(event.sign)} · ${utcTime(event.at)}`,
       body: event.planet,
       hue: signBySlug(event.sign).hue,
       house,
