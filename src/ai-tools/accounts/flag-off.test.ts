@@ -56,6 +56,9 @@ import { expectedCapabilityReply } from '../../../tests/helpers/de440-capabiliti
  * resubmission.
  * For 0.6.9, the fixture was captured from the rebuilt published runtime. The version, panel addresses
  * and five tools' input descriptions follow the fixes Dias approved on 20 November 2026.
+ * 0.7.0's capabilities answer (ZOD-388 follow-up) no longer counts its tools in the coverage scenario: the sentence
+ * "With them Zodiacs offers 19 tools" became "They join the 13 in the tools field; coverage.tools names every tool
+ * Zodiacs offers.", since production offers 27. Only that scenario's capabilities text changes.
  */
 const FIXTURE = new URL('./flag-off.fixture.json', import.meta.url);
 const servers: Server[] = [];
