@@ -35,8 +35,9 @@ import type { Chart } from '../../lib/engine/types';
 import { settledSignIndex } from '../../lib/profile/settled-signs';
 import { SIGNS, signIndexForLongitude } from '../../lib/signs';
 import { parseCivilDate, parseCivilTime } from '../../lib/time/civil-date';
+import { earliestToday } from '../../lib/birth-date-policy';
 import { NOT_FOUND_NOTE, searchPeople, type IndexPerson } from './people';
-import { isUnder18 } from './reading-guards';
+import { isUnderAge } from './reading-guards';
 
 export const COMPATIBILITY_MIN_YEAR = 1800;
 export const COMPATIBILITY_MAX_YEAR = 2199;
@@ -364,9 +365,9 @@ export async function computeCompatibility(
 ): Promise<{ data: CompatibilityData; links: CompatibilityLink[] }> {
   const a = await personChart(args.a, 'Person A', localTime);
   const b = await personChart(args.b, 'Person B', localTime);
-  // Either birth date under 18, including one child with an adult: no reading at all.
-  const todayDate = today.toISOString().slice(0, 10);
-  if (isUnder18(a.birthDate, todayDate) || isUnder18(b.birthDate, todayDate)) throw new RangeError(MINOR_COMPATIBILITY_REFUSAL);
+  // Either birth date under 18 (using UTC-12 earliestToday so no one passes early in any time zone): no reading at all.
+  const todayDate = earliestToday(today);
+  if (isUnderAge(a.birthDate, todayDate, 18) || isUnderAge(b.birthDate, todayDate, 18)) throw new RangeError(MINOR_COMPATIBILITY_REFUSAL);
   const summary = summarizePair(a.bodies, b.bodies, COMPATIBILITY_TOP_CONTACTS);
 
   const sunA = slugAt(a.sunIndex);
@@ -425,7 +426,7 @@ export async function computeCompatibility(
       score,
       confidence: readingConfidence(detail, tight),
     }),
-    notes: [...notesFor(a, b), label],
+    notes: notesFor(a, b),
     note: COMPATIBILITY_NOTE,
   };
 

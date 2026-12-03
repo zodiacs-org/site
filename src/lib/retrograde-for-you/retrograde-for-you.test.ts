@@ -9,7 +9,7 @@ import { PeriodCard, notCoveredSentence, readingParagraphs } from '../../islands
 import { computeRetrogradeForYou, prepareLocalTime, retrogradeForYouRefusal, type RetrogradeForYouInput } from '../../islands/retrograde-for-you/compute';
 import sky from '../../data/sky.json';
 import { retrogradeForYouCardModel, skyEvents } from '../../server/result-preview-model';
-import { MINOR_NOTE } from '../../ai-tools/features/reading-guards';
+import { SERVER_MINOR_NOTE as MINOR_NOTE } from '../../ai-tools/server-tone';
 import { CONTACT_LINE, POINT_NAMES, RETROGRADE_ASK, RETROGRADE_LINE, dayTurns, natalBasis, retrogradePeriod } from './reading';
 import { bodyLongitude, longitudeSpeed } from '../engine/full';
 import { birthDaySpan } from '../time/birth-day-span';

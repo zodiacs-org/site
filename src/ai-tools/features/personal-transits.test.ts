@@ -143,7 +143,7 @@ describe('get_personal_transits', () => {
   it('leaves romantic wording out when the birth date is under 18, and never reads the sixth house as health', async () => {
     const young = await transits({ birthDate: '2012-02-10', time: '09:15', zone: 'Europe/London', latitude: 51.51, longitude: -0.13, mode: 'year-ahead' });
     expect(young.under18).toBe(true);
-    expect(young.limits).toContain('This birth date is under 18, so romantic and attraction readings are left out.');
+    expect(young.limits).toContain('Written for ages 13 to 17, with romantic and attraction readings left out.');
     const window = await transits({ birthDate: '2012-02-10', from: '2026-11-01', to: '2027-01-31' });
     expect(window.under18).toBe(true);
     const words = JSON.stringify([young.highlights, window.contacts]);

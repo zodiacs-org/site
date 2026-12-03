@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { UNDER_13_REFUSAL } from './contracts';
 import { childBirthDateRefusal, executeAiTool, type AiCallContext } from './tools';
-import { MINOR_LOVE_NOTE, MINOR_NOTE } from './features/reading-guards';
+import { SERVER_MINOR_LOVE_NOTE as MINOR_LOVE_NOTE, SERVER_MINOR_NOTE as MINOR_NOTE } from './server-tone';
 import committedWindow from '../data/horoscope-window.json';
 import type { HoroscopeWindow } from './horoscope/window';
 

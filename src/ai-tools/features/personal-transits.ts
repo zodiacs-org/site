@@ -42,7 +42,9 @@ import { parseCivilDate, parseCivilTime } from '../../lib/time/civil-date';
 import { readingConfidence, readingConfidenceLabel, readingDetail, type ReadingDetail } from '../reading-confidence';
 import { roundCoordinate } from '../plain-text';
 import type { NatalTransitChart, TransitContact } from '../../lib/engine/transit-scan';
-import { MINOR_NOTE, isUnder18, softenHealth, softenMinor } from './reading-guards';
+import { earliestToday } from '../../lib/birth-date-policy';
+import { isUnderAge, softenHealth } from './reading-guards';
+import { SERVER_MINOR_NOTE, softenMinorServer } from '../server-tone';
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -273,16 +275,17 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
   const shownZone = args.currentZone ?? args.zone ?? 'UTC';
   const today = dateIn(now, shownZone);
   const lon = (body: string) => chart.bodies.find((row) => row.body === body)!.lon;
-  // Under 18, romantic and attraction wording is left out of every line; the sixth house never reads as health.
-  const under18 = isUnder18(args.birthDate, today);
-  const guard = (text: string) => (under18 ? softenMinor(softenHealth(text)) : softenHealth(text));
+  // Under 18 (using UTC-12 earliestToday so no one passes early in any time zone),
+  // romantic and attraction wording is left out of every line; the sixth house never reads as health.
+  const under18 = isUnderAge(args.birthDate, earliestToday(now), 18);
+  const guard = (text: string) => (under18 ? softenMinorServer(softenHealth(text)) : softenHealth(text));
   // The zone's history is already prepared for the birth date above.
   const sun = natalSunSign(args, timeKnown, lon('Sun'), longitude, clock);
   const limits: string[] = [];
   // Which clock the dates are on: where the person lives now when known, else the birthplace's, else UTC.
   if (!args.currentZone && args.zone) limits.push(`Dates are on the birthplace clock (${shownZone}) because no current location was given.`);
   if (!args.currentZone && !args.zone) limits.push('Dates assume UTC because no time zone was given.');
-  if (under18) limits.push(MINOR_NOTE);
+  if (under18) limits.push(SERVER_MINOR_NOTE);
   if (!timeKnown) limits.push('No birth time was given, so the Moon, the rising degree and the Midheaven are left out; contacts to the other planets can shift by about a day.');
   else if (!placed) limits.push('No birthplace coordinates were given, so the rising degree and the Midheaven are left out.');
   const points: NatalPoint[] = [...TRANSIT_BODY_ORDER.filter((body) => timeKnown || body !== 'Moon'), ...(angles ? ['ASC', 'MC'] as const : [])];
@@ -313,8 +316,9 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
       .filter((contact) => contact.exactUtc >= fromIso && contact.exactUtc <= toIso)
       .sort((a, b) => a.exactUtc.localeCompare(b.exactUtc));
     if (found.length > TRANSITS_LIMIT) limits.push(`${found.length} contacts were found; the first ${TRANSITS_LIMIT} are listed. Ask for a shorter window for the rest.`);
-    const contacts = found.slice(0, TRANSITS_LIMIT).map((contact) => {
+    const contacts = found.slice(0, TRANSITS_LIMIT).map((contact, index) => {
       const label = readingConfidenceLabel(detail, true);
+      const bodyLine = guard(transitLine(contact.transitBody, contact.aspect, pointName(contact.natalPoint)));
       return {
         date: dayLabel(contact.exactUtc, shownZone),
         exactUtc: contact.exactUtc,
@@ -328,7 +332,7 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
         confidence: readingConfidence(detail, true),
         confidenceLabel: label,
         title: `${contact.transitBody} ${contact.aspect} your ${pointName(contact.natalPoint)}`,
-        line: `${guard(transitLine(contact.transitBody, contact.aspect, pointName(contact.natalPoint)))} ${label}.`,
+        line: index === 0 ? `${bodyLine} ${label}.` : bodyLine,
       };
     });
     return {
@@ -382,17 +386,18 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
     ingresses,
     eclipseEvents(eclipseTable.eclipses as EclipseRecord[], natalBodies, fromUtc, toUtc),
   ]);
-  const highlights = events.map((event) => {
+  const highlights = events.map((event, index) => {
     // A sign change lands in one natal house when the rising sign is known (whole-sign houses).
     const sign = event.kind === 'ingress' ? ingressSign.get(`${event.body}|${event.at}`) : undefined;
     const number = sign && risingSign ? wholeSignHouseFromAsc(sign, risingSign) : null;
     const label = readingConfidenceLabel(detail, event.kind === 'aspect');
+    const bodyLine = guard(event.line);
     return {
       date: dayLabel(event.at, shownZone),
       endDate: event.endAt ? dayLabel(event.endAt, shownZone) : null,
       kind: event.kind,
       planet: event.body,
-      line: `${guard(event.line)} ${label}.`,
+      line: index === 0 ? `${bodyLine} ${label}.` : bodyLine,
       confidence: readingConfidence(detail, event.kind === 'aspect'),
       confidenceLabel: label,
       house: number ? { number, line: guard(`In your chart, ${cap(sign!)} is your ${ORDINAL[number]} house: ${NATAL_HOUSE_THEME[number]}.`) } : null,

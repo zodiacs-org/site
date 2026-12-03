@@ -37,7 +37,8 @@ import { NATAL_BODY_THEME, placementContext } from '../../lib/natal-context';
 import { roundCoordinate } from '../plain-text';
 import { SIGNS, formatLongitude, signIndexForLongitude, type Element, type Modality } from '../../lib/signs';
 import { parseCivilDate, parseCivilTime } from '../../lib/time/civil-date';
-import { MINOR_NOTE, isUnder18, softenHealth, softenMinor } from './reading-guards';
+import { isUnderAge, softenHealth } from './reading-guards';
+import { SERVER_MINOR_NOTE, softenMinorServer } from '../server-tone';
 import { CHIRON_ABOUT, CHIRON_MEANING, CHIRON_OUTSIDE, chironAspectLine, chironAt, chironHouseLine, chironSignLine, chironSignsBetween } from './chiron';
 import { bigThreeShareUrl } from '../share-links';
 
@@ -343,8 +344,8 @@ export async function getNatalChart(args: NatalChartInput | NatalChartInputWithH
   // The page link carries no birth date, time, name or coordinates. The readout stays in the answer.
   const chartUrl = `${origin}/birth-chart/`;
   // Under 18, romantic and attraction wording is left out of every line; the sixth house never reads as health.
-  const under18 = isUnder18(args.birthDate, today);
-  const guard = (text: string) => (under18 ? softenMinor(softenHealth(text)) : softenHealth(text));
+  const under18 = isUnderAge(args.birthDate, today, 18);
+  const guard = (text: string) => (under18 ? softenMinorServer(softenHealth(text)) : softenHealth(text));
   const guardedBig = (kind: 'sun' | 'moon' | 'rising', slug: string | null, options: string[], url: string | null) => {
     const entry = big(kind, slug, options, url);
     return { ...entry, meaning: entry.meaning ? guard(entry.meaning) : null };
@@ -396,7 +397,7 @@ export async function getNatalChart(args: NatalChartInput | NatalChartInputWithH
     : !angles ? 'Placidus houses need the birth time and place, so the chart has no houses.'
       : chart.flags.includes('polar-fallback') ? `Placidus houses cannot be drawn at ${Math.abs(latitude!).toFixed(2)} degrees ${latitude! >= 0 ? 'north' : 'south'}: from about 66.6 degrees latitude some degrees of the zodiac never rise or set, so the chart uses whole-sign houses instead.`
         : null;
-  if (under18) unknown.push(MINOR_NOTE);
+  if (under18) unknown.push(SERVER_MINOR_NOTE);
   const data: NatalChartData = {
     birthDate: args.birthDate,
     time: args.time ?? null,

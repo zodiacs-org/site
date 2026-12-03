@@ -4,7 +4,7 @@ import { computeChart } from '../../lib/engine/full.js';
 import { scanTransitContacts } from '../../lib/engine/transit-scan';
 import { TRANSIT_BODY_ORDER } from '../../lib/engine/transit-scan-shared';
 import { signIndexForLongitude, SIGNS } from '../../lib/signs';
-import { MINOR_NOTE } from '../features/reading-guards';
+import { SERVER_MINOR_NOTE as MINOR_NOTE } from '../server-tone';
 import { readingConfidence, readingConfidenceLabel, readingDetail } from '../reading-confidence';
 import { maxOrb } from '../../lib/personal-day/score';
 import { executeAiTool } from '../tools';
@@ -43,7 +43,7 @@ describe('get_personal_day against known answers', () => {
     expect(contact.exactLocal).toBe(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(solarReturn.exactUtc)));
     expect(contact.orb).toBeLessThan(0.6);
     expect(contact.confidenceLabel).toBe('Reading confidence 75%');
-    expect(contact.line).toBe('Sun sits on your sense of self: a few days of spotlight, and for a while it colors everything there. Reading confidence 75%.');
+    expect(contact.line).toBe('Sun sits on your sense of self: a few days of spotlight, and for a while it colors everything there.');
   });
 
   it('on the birthday, lists the Sun on the natal Sun and shares only the sky date and Sun sign', async () => {
@@ -118,7 +118,8 @@ describe('get_personal_day against known answers', () => {
       expect(contact.rank).toBe(index + 1);
       if (index) expect(contact.score).toBeLessThanOrEqual(first.contacts[index - 1].score);
       expect(contact.score).toBeCloseTo(dayScore(contact.planet, contact.point, contact.aspect, contact.orb, contact.exactAt !== null), 0);
-      expect(contact.line.endsWith(`${contact.confidenceLabel}.`)).toBe(true);
+      expect(contact.line).not.toMatch(/Reading confidence/u);
+      expect(contact.confidenceLabel).toMatch(/^Reading confidence \d+%$/u);
       expect(contact.confidence).toBe(contact.orb < 1 || contact.exactAt ? 75 : 70);
     });
     expect(first.theme).toContain(first.contacts.find((contact) => contact.group === 'today')!.title);

@@ -225,7 +225,7 @@ describe('explain_astrology', () => {
     expect(data.paragraphs[1]).toBe('This is the Sun-sign pattern; the rest of both charts changes how it is lived.');
     // An explainer explains; it does not forecast, so it carries no reading-confidence label.
     expect(JSON.stringify(data)).not.toMatch(/confidence/iu);
-    expect(data.message).toBe('If either person is under 18, give the friendship reading instead: the same two signs with the word friendship in the topic. Do not frame the pair as romance or attraction.');
+    expect(data.message).toBe('Sign-pair compatibility covers adult relationships; for anyone under 18, only the Sun-sign friendship view applies.');
     expect(data.pages[0].url).toBe('https://zodiacs.org/compatibility/leo-scorpio/');
     expect(links.map((link) => link.url).join(' ')).not.toMatch(/birthDate|latitude|#c=/u);
     expect(JSON.stringify(data)).not.toMatch(/[\u2013\u2014]/u);

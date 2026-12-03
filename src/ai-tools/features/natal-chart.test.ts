@@ -133,7 +133,7 @@ describe('get_natal_chart', () => {
   it('leaves romantic wording out when the birth date is under 18, and never reads the sixth house as health', async () => {
     const young = await chart({ birthDate: '2031-06-01', time: '08:30', zone: 'Europe/Madrid', latitude: 40.4168, longitude: -3.7038 });
     expect(young.under18).toBe(true);
-    expect(young.unknown).toContain('This birth date is under 18, so romantic and attraction readings are left out.');
+    expect(young.unknown).toContain('Written for ages 13 to 17, with romantic and attraction readings left out.');
     expect(JSON.stringify({ planets: young.planets, sun: young.sun, moon: young.moon, rising: young.rising, aspects: young.aspects, balance: young.balance })).not.toMatch(/\b(?:romance|romantic|attraction|intimacy|sexual|chemistry)\b/iu);
     const adult = await chart(MADRID);
     expect(adult.under18).toBe(false);

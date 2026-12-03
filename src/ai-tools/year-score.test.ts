@@ -8,7 +8,7 @@ import { getYearScore } from './features/year-score';
 import { rangeWorthShowing } from '../lib/year-score/range';
 import { FIGURE_NOTE } from '../lib/year-score/people';
 import { figureTierSummary, scoreTier } from '../lib/year-score/tier';
-import { MINOR_NOTE } from './features/reading-guards';
+import { SERVER_MINOR_NOTE as MINOR_NOTE } from './server-tone';
 import { REPEATED_BIRTH_TIME } from '../lib/vedic-signs/clock';
 import committedWindow from '../data/horoscope-window.json';
 import committedMonths from '../data/horoscope-months.json';

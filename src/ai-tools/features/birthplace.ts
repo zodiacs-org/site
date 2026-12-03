@@ -174,7 +174,7 @@ export async function findBirthplace(
     source: {
       name: 'GeoNames cities15000',
       licence: 'CC BY 4.0',
-      note: 'Resolved from the place index shipped with Zodiacs. The name is not sent anywhere, and nothing is stored. Pass the latitude, longitude and time zone to a chart tool.',
+      note: "Matched locally from Zodiacs' built-in city index. The name is not sent anywhere, and nothing is stored.",
     },
   };
   return {

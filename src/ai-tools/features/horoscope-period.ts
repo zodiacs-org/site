@@ -252,10 +252,10 @@ export async function getHoroscopePeriod(
   if (focus !== 'general') {
     const rule = FOCUS_RULE[focus];
     sky = sky.filter((event) => rule.planets.includes(event.planet) || rule.houses.includes(event.house));
-    notes.push(`For ${focus}, the sky keeps ${rule.words}.`);
+    notes.push(`For ${focus}, the sky highlights ${rule.words}.`);
   }
   if (args.period !== 'week' && focus !== 'general' && reading) notes.push(`The ${args.period === 'month' ? 'monthly' : 'yearly'} reading itself is written for the whole sign, not only ${focus}.`);
-  if (focus === 'love') notes.push('If the person is under 18, do not frame this as romance or attraction.');
+  if (focus === 'love') notes.push('Love readings apply to adults 18 and over.');
   // Said only when no zone was given or shared: the dates are then UTC's.
   if (zoneSource === 'default') notes.push('Dates assume UTC because no time zone was given.');
 

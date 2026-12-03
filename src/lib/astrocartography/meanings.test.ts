@@ -5,7 +5,7 @@ import { under18 } from '../../islands/AstrocartographyMap';
 import { forbiddenClaim } from '../../ai-tools/personal/shared';
 import { executeAiTool } from '../../ai-tools/tools';
 import { loadPlaceTable } from '../../ai-tools/features/place-table';
-import { MINOR_NOTE } from '../../ai-tools/features/reading-guards';
+import { SERVER_MINOR_NOTE as MINOR_NOTE } from '../../ai-tools/server-tone';
 import { astrocartographyCardModel } from '../../server/result-preview';
 import { ACG_ANGLES, ACG_BODIES, NOTICEABLE_KM, type LineDistance } from './lines';
 import {

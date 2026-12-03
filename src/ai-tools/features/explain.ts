@@ -37,6 +37,7 @@ import { SIGNS, type Sign } from '../../lib/signs';
 import type { BodyName } from '../../lib/engine/types';
 import { MOON_MONTH_NAMES } from '../../lib/events/format';
 import { softenHealth, softenMinor } from './reading-guards';
+import { explainPolicyRefusal } from '../server-tone';
 import { chironHouseLine, chironSignLine } from './chiron';
 import pairPages from './pair-pages.json';
 
@@ -575,8 +576,8 @@ function asFriends(pattern: PairPattern): string {
   return softenMinor(softenHealth(`${FRIENDSHIP_ELEMENTS[pairKey(a.element, b.element)]} ${modality} ${FRIENDSHIP_POLARITY[pairKey(a.polarity, b.polarity)]} ${pattern.rulers}.`));
 }
 
-const PAIR_GUIDANCE = 'If either person is under 18, give the friendship reading instead: the same two signs with the word friendship in the topic. Do not frame the pair as romance or attraction.';
-const FRIENDSHIP_GUIDANCE = 'A friendship reading: the element and modality pattern of the two Sun signs only, with each sign\'s page. The sign-pair essays and their links are left out.';
+const PAIR_GUIDANCE = 'Sign-pair compatibility covers adult relationships; for anyone under 18, only the Sun-sign friendship view applies.';
+const FRIENDSHIP_GUIDANCE = "A friendship reading based on each Sun sign's element and modality. Adult relationship essays are left out here.";
 
 /**
  * A Sun-sign pair from its compatibility page: the pattern, then the page's essay. As friends: the pattern alone,
@@ -631,6 +632,17 @@ function signPairAnswer(query: string, a: string, b: string, friendship: boolean
 
 export function explainAstrology(args: ExplainInput, origin = DEFAULT_ORIGIN, options: ExplainOptions = {}): { data: ExplainData; links: { title: string; url: string }[] } {
   const keys = keysFor(options);
+  const policyRefusal = explainPolicyRefusal(args.topic);
+  if (policyRefusal) {
+    return {
+      data: {
+        found: false, query: args.topic, topic: null, title: null, paragraphs: [], terms: [], pages: [], related: [], topics: [...keys],
+        message: policyRefusal,
+        note: EXPLAIN_NOTE,
+      },
+      links: [{ title: 'Learn astrology on Zodiacs', url: `${origin}/learn/` }, { title: 'Glossary', url: `${origin}/learn/glossary/` }],
+    };
+  }
   // Checked on the words as written, so "sidereal astrology" is seen before "astrology" is dropped.
   const words = clean(args.topic);
   const outside = OUT_OF_SCOPE.find((name) => ` ${words} `.includes(` ${name} `));

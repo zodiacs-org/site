@@ -197,7 +197,7 @@ export function getChineseZodiac(args: ChineseZodiacInput, today: string, zone: 
       lunarNewYear: newYear,
       beforeNewYear: null,
       earlierAnimal: ref(origin, earlier),
-      text: `The ${chineseAnimalForCycleYear(args.year).name} year of ${args.year} began on ${longDate(newYear)}. Anyone born in ${args.year} before that day belongs to the ${earlier.name} year of ${args.year - 1}; ask for the birth date to be sure.`,
+      text: `The ${chineseAnimalForCycleYear(args.year).name} year of ${args.year} began on ${longDate(newYear)}. Births in ${args.year} before that day belong to the ${earlier.name} year of ${args.year - 1}, so a full birth date settles January and early-February birthdays.`,
     };
   }
   let person: ChineseZodiacData['person'] = null;

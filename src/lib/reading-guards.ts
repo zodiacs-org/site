@@ -10,6 +10,8 @@ export {
   isUnder13,
   softenHealth,
   softenMinor,
-  MINOR_NOTE,
-  MINOR_LOVE_NOTE,
 } from '../ai-tools/features/reading-guards';
+export {
+  SERVER_MINOR_NOTE as MINOR_NOTE,
+  SERVER_MINOR_LOVE_NOTE as MINOR_LOVE_NOTE,
+} from '../ai-tools/server-tone';

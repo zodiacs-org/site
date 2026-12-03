@@ -4,7 +4,7 @@ import { createLocalTimeModule } from '../../../api/_compute/local-time.mjs';
 import { personalDay } from '../../ai-tools/personal/personal-day';
 import { birthDayEnds, forbiddenClaim, type PersonalToolContext } from '../../ai-tools/personal/shared';
 import { computeYourDay } from '../../islands/your-day/compute';
-import { MINOR_NOTE } from '../../ai-tools/features/reading-guards';
+import { SERVER_MINOR_NOTE as MINOR_NOTE } from '../../ai-tools/server-tone';
 import { MINOR_LEFT_OUT_HOUSES, UNTIMED_LIMIT, castDayNatal, localDayBounds, minorLeftOut, readPersonalDay, refineCrossingTimeNearBoundary, settledSunSign, type DayClock } from './day';
 import { prepareLocalTime, resolveLocalToUtc } from '../time/localToUtc';
 import { NATAL_HOUSE_THEME } from '../natal';

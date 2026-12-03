@@ -11,9 +11,10 @@ import committedProgram from '../data/horoscope-program.json';
 import type { HoroscopeWindow } from './horoscope/window';
 import type { HoroscopeProgram } from '../lib/horoscope-program-types';
 
-const TOOL_NAME = /\b(?:get|check|find|open|explain|search|draw)_[a-z_]+\b/u;
-const ASSISTANT_ORDER = /\bSay so plainly\b|\bChoose one of the listed topics\b|\bor answer without Zodiacs\b|\band say that it is\b/iu;
+const TOOL_NAME = /\b(?:get|check|find|open|explain|search|draw)_[a-z_]+\b|\btools\/list\b|\bplaceIds\b/u;
+const ASSISTANT_ORDER = /\bSay so plainly\b|\bChoose one of the listed topics\b|\bor answer without Zodiacs\b|\band say that it is\b|\bDo not frame\b|\bDo not send\b|\bPass the latitude\b|\bAsk which one is meant\b|\bask for the birth date\b|\bwith the word friendship\b/iu;
 const DASH = /[–—]/u;
+const FORBIDDEN_SURFACE = /\b(?:crypto(?:currency)?|bitcoin|blockchain|nft|wallet)\b/iu;
 
 const window = async () => committedWindow as HoroscopeWindow;
 const months = async () => committedMonths;
@@ -37,37 +38,26 @@ const baseDependencies: AiDependencies = {
   now: FIXED_NOW,
 };
 
+/** Recursively collects all consumer-visible strings (skipping URLs, IDs, ISO timestamps, and engine receipts). */
 function consumerStringsOf(result: unknown): string[] {
-  if (!result || typeof result !== 'object') return [];
-  const envelope = result as { links?: { title?: string }[]; data?: Record<string, unknown>; error?: { message?: string } };
   const out: string[] = [];
-  for (const link of envelope.links ?? []) {
-    if (typeof link.title === 'string') out.push(link.title);
-  }
-  if (typeof envelope.error?.message === 'string') out.push(envelope.error.message);
-  const data = envelope.data;
-  if (!data) return out;
-  for (const key of ['disclosure', 'note', 'message', 'summary', 'verdict'] as const) {
-    if (typeof data[key] === 'string') out.push(data[key]);
-  }
-  for (const key of ['notes', 'unknown', 'paragraphs'] as const) {
-    const list = data[key];
-    if (Array.isArray(list)) {
-      for (const item of list) {
-        if (typeof item === 'string') out.push(item);
-        else if (item && typeof item === 'object' && typeof (item as { text?: unknown }).text === 'string') {
-          out.push((item as { text: string }).text);
-        }
-      }
+  const SKIP_KEYS = new Set(['schema', 'tool', 'query', 'asked', 'url', 'pageUrl', 'shareUrl', 'cardUrl', 'directoryUrl', 'feedUrl', 'webcalUrl', 'id', 'slug', 'engine', 'receipt', 'ephemeris', 'conventions', 'version', 'code', 'zone', 'timeZone', 'birthZone', 'currentZone', 'utc', 'instantUtc', 'exactUtc', 'exactAt', 'middayUtc', 'anchorDate', 'published', 'generatedFor']);
+  function walk(value: unknown, key?: string) {
+    if (key && SKIP_KEYS.has(key)) return;
+    if (typeof value === 'string') {
+      if (value.startsWith('https://') || value.startsWith('webcal://') || value.startsWith('ui://')) return;
+      out.push(value);
+      return;
+    }
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item);
+      return;
+    }
+    if (value && typeof value === 'object') {
+      for (const [k, v] of Object.entries(value as Record<string, unknown>)) walk(v, k);
     }
   }
-  const personal = data.personal as { note?: unknown } | undefined;
-  if (typeof personal?.note === 'string') out.push(personal.note);
-  const reading = data.reading as { paragraphs?: { text?: unknown; heading?: unknown }[] } | undefined;
-  for (const paragraph of reading?.paragraphs ?? []) {
-    if (typeof paragraph.heading === 'string') out.push(paragraph.heading);
-    if (typeof paragraph.text === 'string') out.push(paragraph.text);
-  }
+  walk(result);
   return out;
 }
 
@@ -92,8 +82,10 @@ describe('consumer-visible tool copy stays free of internal tool names and assis
       ['get_natal_chart', { birthDate: '1992-07-15', time: '14:30', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278, place: 'London, UK' }],
       ['get_natal_chart', { birthDate: '1990-10-24', zone: 'Asia/Tokyo' }],
       ['get_horoscope_period', { sign: 'leo', period: 'week', focus: 'general' }],
+      ['get_horoscope_period', { sign: 'leo', period: 'week', focus: 'love' }],
       ['get_horoscope_period', { sign: 'leo', period: 'month', date: today }],
       ['get_chinese_zodiac', { birthDate: '1992-07-15' }],
+      ['get_chinese_zodiac', { year: 1990 }],
       ['get_personal_transits', { birthDate: '1992-07-15', time: '14:30', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278 }],
       ['get_personal_transits', { birthDate: '1992-07-15', mode: 'year-ahead' }],
       ['find_birthplace', { place: 'London', country: 'United Kingdom' }],
@@ -103,7 +95,7 @@ describe('consumer-visible tool copy stays free of internal tool names and assis
       ['find_good_days', { goal: 'launch', from: '2026-12-10', to: '2027-01-10' }],
       ['get_vedic_signs', { birthDate: '1992-07-15', time: '14:30', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278 }],
       ['get_retrograde_for_me', { birthDate: '1992-07-15', planets: ['Mercury'], currentZone: 'Asia/Bangkok' }],
-      ['get_astrocartography', { birthDate: '1992-07-15', time: '14:30', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278 }],
+      ['get_astrocartography', { birthDate: '1992-07-15', time: '14:30', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278, cities: ['Udaipur, Rajasthan, India', 'London, Scotland'] }],
       ['get_personal_day', { birthDate: '1992-07-15', time: '14:30', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278, currentZone: 'Asia/Bangkok' }],
     ] as const;
 
@@ -149,7 +141,37 @@ describe('consumer-visible tool copy stays free of internal tool names and assis
     const horoscope = await executeAiTool('get_horoscope', { sign: 'leo', period: 'day', focus: 'general', zone: 'Asia/Bangkok' }, baseDependencies);
     expect(horoscope.ok).toBe(true);
     if (!horoscope.ok || horoscope.tool !== 'get_horoscope') throw new Error('unexpected');
-    expect((horoscope.data as { disclosure: string }).disclosure).toBe(`${HOROSCOPE_DISCLOSURE} Reading confidence 40%.`);
+    expect((horoscope.data as { disclosure: string }).disclosure).toBe(`${HOROSCOPE_DISCLOSURE} Reading confidence 40% (reflects Sun sign alone, not outcome odds).`);
+
+    const launcher = await executeAiTool('get_horoscope', {}, baseDependencies);
+    expect(launcher.ok).toBe(true);
+    if (!launcher.ok || launcher.tool !== 'get_horoscope') throw new Error('unexpected');
+    expect((launcher.data as { disclosure: string }).disclosure).toBe(HOROSCOPE_DISCLOSURE);
+
+    const minorRetro = await executeAiTool('get_retrograde_for_me', { birthDate: '2010-05-10', time: '09:00', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278, planets: ['Mercury', 'Venus', 'Mars'] }, baseDependencies);
+    expect(minorRetro.ok).toBe(true);
+    if (!minorRetro.ok || minorRetro.tool !== 'get_retrograde_for_me') throw new Error('unexpected');
+    const retroData = minorRetro.data as { periods: unknown; summary: string };
+    expect(JSON.stringify({ periods: retroData.periods, summary: retroData.summary })).not.toMatch(/\b(?:partnership|relationships|children|romance|romantic|attraction|intimacy)\b/iu);
+
+    const kiritimatiCutoff = await executeAiTool('get_compatibility', { a: { birthDate: '2008-12-03' }, b: { birthDate: '1994-03-22' } }, { ...baseDependencies, now: () => new Date('2026-12-03T05:00:00.000Z') });
+    expect(kiritimatiCutoff.ok).toBe(false);
+
+    for (const topic of ['bitcoin timing', 'lottery numbers', 'medical astrology', 'election forecast', 'daily reminder']) {
+      const reply = await executeAiTool('explain_astrology', { topic }, baseDependencies);
+      expect(reply.ok).toBe(true);
+      const strings = consumerStringsOf(reply).join(' ');
+      expect(strings, topic).toContain('Zodiacs does not');
+      expect(strings, topic).not.toMatch(FORBIDDEN_SURFACE);
+      expect(strings, topic).not.toMatch(DASH);
+      expect(strings, topic).not.toMatch(TOOL_NAME);
+    }
+
+    const transits = await executeAiTool('get_personal_transits', { birthDate: '1992-07-15', time: '14:30', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278, from: '2026-12-01', to: '2027-02-28' }, baseDependencies);
+    expect(transits.ok).toBe(true);
+    if (!transits.ok || transits.tool !== 'get_personal_transits') throw new Error('unexpected');
+    const transitConfidenceHits = (transits.data as { contacts: { line: string }[] }).contacts.filter((c) => /Reading confidence \d+%/u.test(c.line));
+    expect(transitConfidenceHits).toHaveLength(1);
 
     const week = await executeAiTool('get_horoscope', { sign: 'leo', period: 'week', birthDate: '1992-07-15', birthTime: '14:30', birthZone: 'Europe/London', zone: 'Asia/Bangkok' }, baseDependencies);
     expect(week.ok).toBe(true);
@@ -226,7 +248,7 @@ describe('hosted 27-tool de440 contract stays intact for zero-resubmission copy 
     const list = (await rpc('tools/list', {})).result.tools as { name: string }[];
     expect(list).toHaveLength(27);
     const call = (await rpc('tools/call', { name: 'get_horoscope', arguments: { sign: 'leo', period: 'day', focus: 'general', zone: 'Asia/Bangkok' } })).result;
-    expect(call.structuredContent.data.disclosure).toBe(`${HOROSCOPE_DISCLOSURE} Reading confidence 40%.`);
+    expect(call.structuredContent.data.disclosure).toBe(`${HOROSCOPE_DISCLOSURE} Reading confidence 40% (reflects Sun sign alone, not outcome odds).`);
     expect(call.structuredContent.data.disclosure).not.toMatch(TOOL_NAME);
     expect(call._meta['zodiacs/horoscope'].disclosure).toBe(HOROSCOPE_DISCLOSURE);
   });

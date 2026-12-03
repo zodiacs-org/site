@@ -32,7 +32,8 @@ import { SIGNS, signIndexForLongitude } from '../signs';
 import type { ShareSign } from '../share-results';
 import { transitLine } from '../transits';
 import { localDaySpan, readsOnDate, type WallResolution } from '../time/local-day';
-import { MINOR_NOTE, isUnderAge, softenHealth, softenMinor } from '../../ai-tools/features/reading-guards';
+import { isUnderAge, softenHealth } from '../../ai-tools/features/reading-guards';
+import { SERVER_MINOR_NOTE as MINOR_NOTE, softenMinorServer } from '../../ai-tools/server-tone';
 import { earliestToday } from '../birth-date-policy';
 import { isGeographicPole, roundCoordinate } from '../geo/coordinates';
 import { readingConfidence, readingConfidenceLabel, readingDetail, type ReadingDetail } from '../../ai-tools/reading-confidence';
@@ -347,7 +348,7 @@ export async function readPersonalDay(natal: DayNatal, input: { birthDate: strin
   // softenMinor, shared with published tools whose output is frozen, does not reach them. MINOR_NOTE says so.
   // isUnderAge keeps 29 February as the cutoff, so someone born on 1 March is still under 18 on that day.
   const under18 = isUnderAge(input.birthDate, earliestToday(input.now), 18);
-  const guard = (text: string) => softenHealth(under18 ? softenMinor(text) : text);
+  const guard = (text: string) => softenHealth(under18 ? softenMinorServer(text) : text);
   const found: Omit<DayContact, 'rank'>[] = [];
   for (const mover of TRANSIT_BODY_ORDER) {
     const moverLon = sky.get(mover)!;
@@ -403,7 +404,7 @@ export async function readPersonalDay(natal: DayNatal, input: { birthDate: strin
           ...(passEntries.length > 1 ? { exactPasses: passEntries } : {}),
           score: dayScore(mover, point, aspect, orb, exactPass),
           title: `${mover} ${aspect} your ${pointName(point)}`,
-          line: `${guard(transitLine(mover, aspect, pointName(point)))} ${confidenceLabel}.`,
+          line: guard(transitLine(mover, aspect, pointName(point))),
           confidence: readingConfidence(natal.detail, tight),
           confidenceLabel,
         });
