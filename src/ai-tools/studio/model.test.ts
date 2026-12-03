@@ -16,7 +16,8 @@ describe('Chart Studio calculation and disclosure boundary', () => {
     expect(Object.isFrozen(run.envelope)).toBe(true);
   });
   it('compares the same positions while preserving different house assignments', () => {
-    const placidus = calculateStudio(EXAMPLE), whole = calculateStudio({ ...EXAMPLE, houseSystem: 'whole' });
+    const placidus = calculateStudio({ ...EXAMPLE, houseSystem: 'placidus' }), whole = calculateStudio(EXAMPLE);
+    expect(EXAMPLE.houseSystem).toBe('whole');
     expect(placidus.chart.bodies).toEqual(whole.chart.bodies);
     const rows = compareStudio(placidus, whole);
     expect(rows).toHaveLength(12);
@@ -30,7 +31,7 @@ describe('Chart Studio calculation and disclosure boundary', () => {
     expect(JSON.parse(selectionContext(run, { kind: 'body', body: 'Moon' }))).toMatchObject({ timeKnown: false, reference: 'utc-noon', facts: { house: null } });
   });
   it('preserves polar fallback and missing-location receipts', () => {
-    const polar = calculateStudio({ ...EXAMPLE, latitude: '78.2232', longitude: '15.6267' });
+    const polar = calculateStudio({ ...EXAMPLE, houseSystem: 'placidus', latitude: '78.2232', longitude: '15.6267' });
     expect(polar.chart.flags).toContain('polar-fallback');
     expect(polar.envelope.receipt.houses).toMatchObject({ requested: 'placidus', actual: 'whole' });
     const noLocation = calculateStudio({ ...EXAMPLE, latitude: '', longitude: '' });

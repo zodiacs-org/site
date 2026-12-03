@@ -123,6 +123,10 @@ late or failed edition is reported to Dias, not rescued by hand. An old open
   Dias on 2026-11-23 (`src/ai-tools/published-tools.ts`).
   For 0.6.9, Dias approved the new panel addresses and the year-range
   wording in five tools' input descriptions on 2026-11-20.
+  For 0.7.1, Dias approved moving the global Store launcher entrypoint to
+  `get_horoscope` alone, updating `sky-events-v6` and `chart-studio-v7`, and
+  updating the bundled `explore-the-sky` skill on 2026-12-03
+  (`src/ai-tools/published-tools.ts`).
 - The site is dark only. Do not add a light theme or a theme switch.
 - No token, market or crypto language on consumer surfaces. The approved
   exception is the Collect band and the other sanctioned wing links described
