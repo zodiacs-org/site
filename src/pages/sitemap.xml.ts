@@ -1287,6 +1287,20 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_TODAY_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
   }
+  // French and Italian daily horoscopes were released (ZOD-419, 2026-12-03): the season pages' and the released
+  // full Moon pages' horoscope links now go to the translated pages, without the English-only cue. French dates
+  // print the first of a month as "1er" (formatDate, src/lib/i18n/dates.ts), on the eclipse, full Moon calendar
+  // and retrograde pages.
+  const LOCALIZED_HOROSCOPE_RELEASE_PAGES = new Set([
+    ...['fr', 'it'].flatMap((locale) => [
+      `/${locale}/full-moon/2026-12-24/`,
+      ...SIGNS.map((sign) => `/${locale}/seasons/${sign.slug}/`),
+    ]),
+    '/fr/eclipses/', '/fr/full-moon-calendar/', '/fr/mercury-retrograde/', '/fr/retrogrades/',
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_HOROSCOPE_RELEASE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
+  }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.
   // Dated here, after making localized copies, so the guides' own dates (and the English guides' dateModified) stay.
