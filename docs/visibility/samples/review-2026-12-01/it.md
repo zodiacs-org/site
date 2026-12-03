@@ -2,7 +2,7 @@
 
 Reviewer: an AI review pass, reading as a demanding native editor would. It did not write the copy. This is not a review by a native speaker.
 
-**Release status.** Of the three pages read here, only `/it/full-moon/2026-12-24/` is released in this batch. `/it/learn/zodiac-dates/` and `/it/today/` were reviewed and fixed with it, and stay held until the AI tools' list of translated pages (`src/ai-tools/local-pages.json`) can be regenerated after the connector freeze.
+**Release status.** All three pages read here are released. `/it/full-moon/2026-12-24/` was released on 2026-12-03 in the first batch (#1324, ZOD-390). `/it/learn/zodiac-dates/` and `/it/today/` were reviewed and fixed with it and released on 2026-12-03 in the second batch (ZOD-418).
 
 ## What was read
 
@@ -48,8 +48,9 @@ The tu register, articulated prepositions ("dell’Ariete", "all’1 apr"), "1°
 - On Today, from shared files outside this job (`src/lib/i18n/daily-reading.ts`, `src/lib/i18n/ui/it.ts`, `LocalizedToday.astro`):
   - the fourth house line "la tua quarta casa: la casa, la famiglia e le fondamenta private della tua vita" repeats "casa";
   - the eighth house line ends "e ciò che si unisce", which is vague;
-  - the receipts print "Luna 12.3° Vergine" with a decimal point; Italian writes "12,3°";
-  - under "Perché questa lettura" the line "letto dalle case solari del tuo segno." starts in lower case, as a fragment;
+  - the receipts print "Luna 12.3° Vergine" with a decimal point; Italian writes "12,3°" (fixed in ZOD-418);
+  - under "Perché questa lettura" the line "letto dalle case solari del tuo segno." starts in lower case, as a fragment (fixed in ZOD-418: it starts with a capital);
+  - also fixed in ZOD-418: the provenance note printed the edition date as "2026-12-03" (now "3 dicembre 2026"), and the sky line read "12 UTC" (now "12:00 UTC", as the rest of the page);
   - "Saturno: Responsabilità e crescita nel lungo periodo" repeats Giove's "crescita"; it follows the English ("long-term growth"), so it was left.
 - The navigation description of Astrofolio (`src/components/SiteNav.astro`) contains an em dash; owner-approved navigation copy, already live.
 - The zodiac dates table shows only the modern ruler (`LocalizedZodiacDates.astro`).

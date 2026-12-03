@@ -226,6 +226,16 @@
       "permanent": true
     },
     {
+      "source": "/signs/:sign(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)",
+      "destination": "/:sign/",
+      "permanent": true
+    },
+    {
+      "source": "/signs/:sign(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)/",
+      "destination": "/:sign/",
+      "permanent": true
+    },
+    {
       "source": "/:path((?!api(?:/|$)|v1(?:/|$)|mcp(?:/|$)|\\.well-known(?:/|$)|.*\\.[^/]+$).*[^/])",
       "destination": "/:path/",
       "permanent": true

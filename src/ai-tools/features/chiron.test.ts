@@ -336,8 +336,7 @@ describe('explain_astrology\'s Chiron, with the sky events switch', () => {
     const text = data.paragraphs.join(' ');
     expect(text).toContain('between Saturn and Uranus');
     expect(text).toContain('NASA JPL Horizons, for 1800 to 2199');
-    expect(text).toContain('use get_natal_chart');
-    expect(text).toContain('use search_sky_events');
+    expect(text).not.toMatch(/\b(?:get|search)_[a-z_]+\b/u);
     expect(data.pages.length).toBeGreaterThan(0);
     for (const page of data.pages) expect(pageExists(page.url), page.url).toBe(true);
     expect(JSON.stringify(data)).not.toMatch(DASH);

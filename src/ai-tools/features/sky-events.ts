@@ -439,8 +439,8 @@ export async function searchSkyEvents(args: SkyEventsInput, clock: SkyEventsCloc
     ...(eclipseKinds.length ? [{ title: 'Eclipses', url: `${origin}/eclipses/` }] : []),
     ...(kinds.includes('station') ? [{ title: 'Retrogrades', url: `${origin}/retrogrades/` }] : []),
     ...(voids ? [{ title: 'Void-of-course Moon calendar', url: `${origin}/void-of-course-moon/` }] : []),
-    { title: 'What changes in the sky over the next days or weeks (get_upcoming_events)', url: `${origin}/today/` },
-    { title: 'Follow eclipses, retrogrades and Moons in a calendar app (get_sky_calendar)', url: `${origin}/sky-calendar/` },
+    { title: 'The sky today', url: `${origin}/today/` },
+    { title: 'Sky calendar for your calendar app', url: `${origin}/sky-calendar/` },
     { title: 'How we calculate', url: `${origin}/methodology/` },
   ];
   return { data, links };

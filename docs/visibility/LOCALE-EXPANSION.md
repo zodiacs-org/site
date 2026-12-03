@@ -3,9 +3,10 @@
 Part 1 of the visibility program in [FAMILIES.md](FAMILIES.md) (PR #924). It
 completes the five high-volume families in Spanish, Portuguese, French and
 Italian. Every new page is **held**: nothing is published until Dias releases
-it, family by family, within the weekly limit for translated pages
-([RELEASE-PLAN.md](RELEASE-PLAN.md): 40 in any 7 days since 2026-12-01, 10
-before).
+it, family by family, in small reviewed batches
+([RELEASE-PLAN.md](RELEASE-PLAN.md): no weekly ceiling since 3 December 2026,
+by owner decision; each batch has AI review notes and an independent review
+before merging).
 
 ## What is built
 
@@ -45,9 +46,10 @@ the route integration, the sitemap, hreflang and the postbuild checks:
   x-default, and the localized pages link to each other.
 
 To release, flip one entry (12 pages for a horoscope period, 13 for the daily
-family, 1 for today or zodiac dates, 62 for a whole Moon family, so Moon pages go out a few dates at a time through `paths`), keeping the
-rolling 7-day count within the limit in [RELEASE-PLAN.md](RELEASE-PLAN.md)
-(40 since 2026-12-01). `check-dist` and the
+family, 1 for today or zodiac dates, 62 for a whole Moon family, so Moon pages go out a few dates at a time through `paths`), in one small
+pull request with AI review notes and an independent review before merging
+([RELEASE-PLAN.md](RELEASE-PLAN.md): no weekly ceiling since 3 December
+2026). `check-dist` and the
 hreflang policy count released families automatically.
 
 ## How the copy is written
@@ -156,7 +158,7 @@ including three it lacked that es, pt, fr and it already publish:
 
 Russian's release status (#924, decision 1) was delegated to the agent and
 is decided in [RELEASE-PLAN.md](RELEASE-PLAN.md#russian-decided-2026-11-09-delegated-by-dias):
-released through the same weekly batches, after the other four locales'
+released through the same batches, after the other four locales'
 computed batches, sign guides first. Since 2026-12-01 the Russian entries
 are on hold (see that section). This part builds and holds the pages;
 it releases nothing.

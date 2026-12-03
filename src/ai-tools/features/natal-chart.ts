@@ -429,7 +429,6 @@ export async function getNatalChart(args: NatalChartInput | NatalChartInputWithH
   } : null;
   const links = [
     { title: 'Open the birth chart page on Zodiacs', url: chartUrl },
-    { title: 'Resolve a town or city (find_birthplace)', url: `${origin}/birth-chart/` },
     ...(sun.sign ? [{ title: `${signName(sun.sign)} on Zodiacs`, url: `${origin}/${sun.sign}/` }] : []),
     { title: 'How to read a birth chart', url: `${origin}/learn/how-to-read-a-birth-chart/` },
   ];

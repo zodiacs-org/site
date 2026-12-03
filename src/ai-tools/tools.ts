@@ -146,7 +146,7 @@ const PRIVACY = `Public-sky tools and horoscopes need no birth details and save 
 const methodLink = { title: 'How we calculate', url: `${ORIGIN}/methodology/` };
 const moonLink = { title: 'Explore Moon phases', url: `${ORIGIN}/moon-phase/` };
 /** The page get_sky_calendar points to, where the sky calendar is added to a calendar app. */
-const calendarLink = { title: 'New and full Moons, eclipses and retrogrades in your calendar app (get_sky_calendar)', url: `${ORIGIN}/sky-calendar/` };
+const calendarLink = { title: 'New and full Moons, eclipses and retrogrades in your calendar app', url: `${ORIGIN}/sky-calendar/` };
 /** The daily horoscope email's sign-up on the sign's horoscope page (or the horoscopes page, to choose a sign). */
 export function dailyEmailLink(origin: string, sign?: string): { title: string; url: string } {
   return sign
@@ -520,7 +520,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
     } else switch (tool) {
       case 'open_chart_studio': {
         data = { title: 'Chart Studio', calculation: 'browser-local', initialChart: 'birth-details', sharing: 'user-reviewed-selection-only' };
-        links = [{ title: 'Birth chart page. A chat readout from details already given uses get_natal_chart.', url: `${ORIGIN}/birth-chart/` }];
+        links = [{ title: 'Birth chart page on Zodiacs', url: `${ORIGIN}/birth-chart/` }];
         break;
       }
       case 'get_capabilities': {
@@ -627,9 +627,9 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         const calculation = computeEvents(parsedRequest);
         data = { from: calculation.result.from, to: calculation.result.to, zone, // Each time to the minute, inside the window, on the UTC clock and on the zone's; the solved instants stay in calculation, under its receipt.
           events: calculation.result.events.map(event => ({ ...event, ...eventTimes(event.at, zone, calculation.result) })), calculation, completeness: calculation.receipt.search!.completeness };
-        links = [{ title: 'Subscribe to these in your calendar (get_sky_calendar)', url: `${ORIGIN}/sky-calendar/` },
-          // With the sky events switch, the tool for one kind of event further ahead.
-          ...(skyEvents ? [{ title: 'Eclipses, stations, sign changes and Moons months or years ahead (search_sky_events)', url: `${ORIGIN}/events/` }] : []),
+        links = [{ title: 'Subscribe to these in your calendar', url: `${ORIGIN}/sky-calendar/` },
+          // With the sky events switch, link to the site's longer-horizon sky events page.
+          ...(skyEvents ? [{ title: 'Eclipses, stations, sign changes and Moons on Zodiacs', url: `${ORIGIN}/events/` }] : []),
           { title: 'Explore the lunar calendar', url: `${ORIGIN}/full-moon-calendar/` }, { title: 'Explore retrogrades', url: `${ORIGIN}/retrogrades/` }, methodLink];
         break;
       }
@@ -700,7 +700,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         if (loveWithheld) (data as { message?: string }).message = answer.message ? `${answer.message} ${MINOR_LOVE_NOTE}` : MINOR_LOVE_NOTE;
         const horoscope = data as { disclosure: string; reading?: { paragraphs: { text: string; heading?: string }[] }; personal?: { note: string } };
         const signLabel = readingConfidenceLabel('sign');
-        horoscope.disclosure = `${horoscope.disclosure} ${signLabel}. ${minor ? 'For a month, a year or a career week' : 'For a month, a year, or a love or career week'}, use get_horoscope_period.`;
+        horoscope.disclosure = `${horoscope.disclosure} ${signLabel}.`;
         // A personal forecast takes a birth date, so it follows the same switch as the other birth-date tools.
         if (args.birthDate && dependencies.occasions) {
           let birthZone: string | undefined;
@@ -712,7 +712,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
             // Under 18 on the person's own date, no line reads as romance.
             const personal = guardPersonalWeek(await personalWeek({ birthDate: args.birthDate, ...(args.birthTime ? { birthTime: args.birthTime } : {}), ...(birthZone ? { birthZone } : {}) }, dependencies.now?.() ?? new Date(), localTime(), zone), args.birthDate, localDate);
             const personalLabel = readingConfidenceLabel(readingDetail({ hasDate: true, hasTime: args.birthTime !== undefined, hasPlace: false }));
-            personal.note = `${personal.note} ${personalLabel}. For the dates of these contacts, use get_personal_transits.`;
+            personal.note = `${personal.note} ${personalLabel}.`;
             (data as { personal?: unknown }).personal = personal;
           } catch (error) {
             if (error instanceof RangeError) return failure(tool, 'invalid-request', error.message);
@@ -784,8 +784,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         };
         links = [
           ...(printable ? [{ title: 'Open the printable card', url: cardUrl }] : [occasionsLink]),
-          { title: 'The sky at a chosen moment (get_sky)', url: `${ORIGIN}/today/` },
-          { title: 'Resolve a town or city (find_birthplace)', url: `${ORIGIN}/birth-chart/` },
+          { title: 'The sky today', url: `${ORIGIN}/today/` },
           ...(printable ? [occasionsLink] : []),
           methodLink,
         ];
@@ -816,7 +815,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
           // The milestone the card leads with: its kind, ordinal, age and days, never the birth date.
           shareUrl: (() => { const shown = card.next ?? card.milestones[0]; return shown ? milestoneShareUrl(ORIGIN, shown) : null; })(),
         };
-        links = [{ title: 'Life milestones on Zodiacs', url: `${ORIGIN}/occasions/milestones/` }, { title: 'What a Saturn return means (explain_astrology)', url: `${ORIGIN}/saturn-return/` }, methodLink];
+        links = [{ title: 'Life milestones on Zodiacs', url: `${ORIGIN}/occasions/milestones/` }, { title: 'What a Saturn return means', url: `${ORIGIN}/saturn-return/` }, methodLink];
         break;
       }
       case 'get_compatibility': {
@@ -854,8 +853,8 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
       }
       case 'get_sky_calendar': {
         ({ data, links } = getSkyCalendar(INPUT_SCHEMAS.get_sky_calendar.parse(input), dependencies.now?.() ?? new Date()));
-        // With the sky events switch, a list of one kind of event between two dates is search_sky_events'.
-        if (skyEvents) links = [...links, { title: 'A list of eclipses, stations, sign changes or Moons between two dates (search_sky_events)', url: `${ORIGIN}/events/` }];
+        // With the sky events switch, link to the site's sky events list.
+        if (skyEvents) links = [...links, { title: 'Sky events on Zodiacs', url: `${ORIGIN}/events/` }];
         break;
       }
       case 'get_natal_chart': {
