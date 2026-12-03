@@ -1461,11 +1461,6 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of urls) {
     if (url.loc === '/registry/collection/') url.lastmod = laterDate(url.lastmod, '2026-11-20');
   }
-  // The zodiac dates table's glyph column asks for the text form of each sign character, so phones
-  // do not draw it as an emoji (2026-12-03).
-  for (const url of urls) {
-    if (url.loc === '/learn/zodiac-dates/') url.lastmod = laterDate(url.lastmod, '2026-12-03');
-  }
   // Spaces restored where a line break in the template met a link or an expression (2026-12-01,
   // scripts/astro-inline-spacing.mjs): the translated eclipse, full moon and Mercury retrograde pages' status lines,
   // and the MCP page's release status and pin lines. The placements page's count of combinations takes the same day
