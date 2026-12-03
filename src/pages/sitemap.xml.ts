@@ -932,6 +932,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/occasions/', '2026-11-30'] as const,
   // The chart wheel pictures behind the headline on three pages (2026-11-30).
   ...['/compatibility/', '/group-charts/', '/chart-of-the-day/'].map((loc) => [loc, '2026-11-30'] as const),
+  // The chart twins page's two wheels behind the headline (2026-12-03, the day its share card took them).
+  ['/chart-twins/', '2026-12-03'] as const,
   // The retrogrades hub's plate of Mars's 2027 loop (src/components/sky/RetrogradeLoopPlate.astro), on the day of
   // the daily edition it was built with, last so it wins.
   ['/retrogrades/', '2026-11-30'] as const,

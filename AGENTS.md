@@ -142,6 +142,15 @@ late or failed edition is reported to Dias, not rescued by hand. An old open
 - "Done" means CI is green on the pull request (or each failure is shown to
   be unrelated and also fails on `main`), not an agent saying so.
 
+### Offering ideas
+
+Dias asked on 3 December 2026 that every session make a habit of offering
+him good ideas, whatever the task. When you see a clear improvement beyond
+the job in hand (a better picture, a missing page, a confusing step, a
+small feature), tell him at the end of your report in a line or two of
+plain words, with what it would take. Offer it; do not build it until he
+says yes. One or two ideas, the strongest ones, not a list.
+
 ### Working alongside other jobs
 
 - One git worktree per job, branched from `origin/main`. Never edit another
