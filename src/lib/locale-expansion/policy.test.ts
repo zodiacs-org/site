@@ -14,10 +14,12 @@ import {
 const record = (entry: Record<string, unknown>) => ({ updated: '2026-11-08', entries: { es: { 'horoscope-weekly': entry } } }) as never;
 
 describe('locale expansion publication record', () => {
-  it('is committed with exactly the released batches published (ZOD-390, ZOD-418, ZOD-419) and every other family held', () => {
+  it('is committed with exactly the released batches published (ZOD-390, ZOD-418, ZOD-419, ZOD-433) and every other family held', () => {
     // Batch 1: the full Moon of 2026-12-24 in four languages. Batch 2: zodiac dates in four languages
     // and fr/it Today, AI reviewed on 2026-12-01. Batch 3: the fr/it daily horoscopes, AI reviewed on 2026-12-03.
-    const batch3 = ['fr/horoscope-daily', 'it/horoscope-daily'];
+    // Batch 4: the es/pt weekly and monthly horoscopes, AI reviewed on 2026-12-03 (the love family and the other periods stay held).
+    const batch3 = ['fr/horoscope-daily', 'it/horoscope-daily',
+      'es/horoscope-weekly', 'pt/horoscope-weekly', 'es/horoscope-monthly', 'pt/horoscope-monthly'];
     const batch = ['es/full-moon', 'pt/full-moon', 'fr/full-moon', 'it/full-moon',
       'es/zodiac-dates', 'pt/zodiac-dates', 'fr/zodiac-dates', 'it/zodiac-dates', 'fr/today', 'it/today', ...batch3];
     const state = expansionState(publication, {});
@@ -143,10 +145,11 @@ describe('locale expansion publication record', () => {
   it('injects exactly the released batch’s routes, and none while every family is held', () => {
     const injected: unknown[] = [];
     localeExpansionRoutes(expansionState(publication, {})).hooks['astro:config:setup']({ injectRoute: (route: unknown) => injected.push(route) });
-    // The committed record releases the ZOD-390, ZOD-418 and ZOD-419 batches: one route per locale and family
-    // (the daily horoscopes have two, the hub and the sign pages).
+    // The committed record releases the ZOD-390, ZOD-418, ZOD-419 and ZOD-433 batches: one route per locale and family
+    // (the daily horoscopes have two, the hub and the sign pages; the weekly and monthly share the period route,
+    // whose paths list only the released periods).
     const route = (locale: string, pattern: string, file: string) => ({ pattern: `/${locale}${pattern}`, entrypoint: `./src/locale-pages/${locale}/${file}.astro` });
-    expect(injected).toHaveLength(14);
+    expect(injected).toHaveLength(16);
     expect(injected).toEqual(expect.arrayContaining([
       ...['es', 'pt', 'fr', 'it'].flatMap((locale) => [
         route(locale, '/full-moon/[date]/', 'full-moon'),
@@ -158,6 +161,8 @@ describe('locale expansion publication record', () => {
         route(locale, '/horoscopes/', 'horoscope-hub'),
         route(locale, '/horoscopes/[sign]/', 'horoscope-daily'),
       ]),
+      route('es', '/horoscopes/[sign]/[period]/', 'horoscope-period'),
+      route('pt', '/horoscopes/[sign]/[period]/', 'horoscope-period'),
     ]));
     // A record with every family held injects nothing.
     const allHeld = {

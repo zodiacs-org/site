@@ -460,7 +460,8 @@ function weekly(ctx: PeriodContext): LocalizedPassage[] {
       const [start, ...rest] = moons;
       const end = rest.at(-1)!;
       const mid = rest.length > 1 ? rest[0] : undefined;
-      const midText = mid ? `; verso ${weekday(L, mid.at)} si sposta ${prepList('su', FOCUS[mid.house])}` : '';
+      // Posizioni di mezzogiorno UTC, non l’ora del cambio di segno: dicono dove si trova la Luna quel giorno, mai il giorno in cui entra.
+      const midText = mid ? `; entro ${weekday(L, mid.at)} si è già spostata ${prepList('su', FOCUS[mid.house])}` : '';
       return {
         text: `La settimana ${range(ctx.from, ctx.through)} comincia con la Luna in ${sign(start.sign)}, che mette in luce ${THEME[start.house]}${midText}, e si chiude ${prepList('su', FOCUS[end.house])}. ${KEY[s]}`,
       };

@@ -79,7 +79,7 @@ const SHORT: Record<number, string> = {
 /** Un primer paso concreto por casa. */
 const ADVICE: Record<number, string> = {
   1: 'Di qué quieres empezar antes de reaccionar a lo que proponen los demás.',
-  2: 'Escribe tres cosas que de verdad valoras y mira si tu día les deja sitio.',
+  2: 'Escribe tres cosas que de verdad valoras y mira si tu día les deja espacio.',
   3: 'Contesta el mensaje pendiente y deja por escrito lo que se acordó.',
   4: 'Mira qué necesitas en casa y resérvale tiempo antes de aceptar otro plan.',
   5: 'Dedica un rato a algo que hagas solo por gusto, sin pensar en el resultado.',
@@ -113,8 +113,8 @@ const LOVE: Record<number, string> = {
   1: 'Muéstrate como eres; lo que atrae ahora es la naturalidad.',
   2: 'El cariño se nota en lo tangible: un detalle, una ayuda, tiempo dedicado.',
   3: 'Una conversación sencilla vale más que cualquier gesto grande.',
-  4: 'La calma en casa es la base: cuida el espacio que compartís.',
-  5: 'Hay ganas de disfrutar; propón un plan que os haga reír.',
+  4: 'La calma en casa es la base: cuida el espacio que comparten.',
+  5: 'Hay ganas de disfrutar; propón un plan que los haga reír a los dos.',
   6: 'El amor también está en lo cotidiano: repartir tareas sin llevar la cuenta.',
   7: 'La pareja pide trato de igual a igual; escucha antes de responder.',
   8: 'La confianza crece cuando hablas de lo que de verdad te importa.',
@@ -163,7 +163,7 @@ const KEY: Record<string, string> = {
   gemini: 'Para Géminis, la claridad está en elegir una conversación y llevarla hasta el final.',
   cancer: 'Para Cáncer, cuidar no significa cargar con todo: también cuenta lo que necesitas tú.',
   leo: 'Para Leo, la presencia pesa más cuando el fondo importa más que el espectáculo.',
-  virgo: 'A Virgo le basta con mejorar una cosa bien hecha, no con corregirlo todo.',
+  virgo: 'A Virgo le basta con mejorar una cosa y hacerla bien; no hace falta corregirlo todo.',
   libra: 'Para Libra, el equilibrio llega cuando dices lo que prefieres en lugar de adivinar lo que quieren los demás.',
   scorpio: 'Para Escorpio, la fuerza está en saber qué conservar y qué soltar sin dramatismo.',
   sagittarius: 'A Sagitario le sirve más una dirección clara que diez posibilidades abiertas.',
@@ -271,6 +271,14 @@ function eventClause(fact: EventFact): string {
   }
 }
 
+/** El evento como nombre, para la lista del cielo: "Luna nueva en Sagitario". */
+function eventNoun(fact: EventFact): string {
+  const where = fact.sign ? sign(fact.sign) : '';
+  if (fact.eventKind === 'lunation') return fact.eventType === 'full' ? `Luna llena en ${where}` : `Luna nueva en ${where}`;
+  if (fact.eventKind === 'eclipse') return fact.eventType === 'solar' ? `Eclipse de Sol en ${where}` : `Eclipse de Luna en ${where}`;
+  return cap(eventClause(fact));
+}
+
 /** Lo que significa el evento en la casa en la que cae; la variante depende del día, así el texto no se repite. */
 function eventMeaning(fact: EventFact): string {
   const h = fact.houses[0];
@@ -286,7 +294,7 @@ function eventMeaning(fact: EventFact): string {
       return pick([
         `Se abre una etapa larga para ${theme}.`,
         `Empieza un capítulo nuevo para ${theme}.`,
-        `A partir de ahí, ${theme} pide otra forma de hacer las cosas.`,
+        `A partir de ahí, conviene cambiar la forma de llevar ${theme}.`,
       ], day);
     case 'station':
       return fact.eventType === 'retrograde'
@@ -303,7 +311,7 @@ function eventMeaning(fact: EventFact): string {
     case 'lunation':
       return fact.eventType === 'full'
         ? `Algo que venía madurando en ${theme} llega a su punto.`
-        : `Buen momento para empezar algo en ${theme}.`;
+        : `Buen momento para empezar algo nuevo en lo que toca a ${theme}.`;
     case 'eclipse':
       return pick([
         `Marca un giro en ${theme}; conviene no forzar decisiones ese mismo día.`,
@@ -401,9 +409,15 @@ function weekly(ctx: PeriodContext): LocalizedPassage[] {
       const [start, ...rest] = moons;
       const end = rest.at(-1)!;
       const mid = rest.length > 1 ? rest[0] : undefined;
-      const midText = mid ? `; hacia el ${weekday(L, mid.at)} pasa a ${sign(mid.sign)} (${THEME[mid.house]});` : '';
+      // Una frase por tramo: la Luna es el sujeto de cada una, y los paréntesis no se mezclan con punto y coma.
+      const endText = `${sign(end.sign)} (${THEME[end.house]})`;
+      // Las posiciones son fotos del mediodía UTC, no la hora del cambio de signo: dicen dónde está la Luna
+      // ese día ("hacia el jueves ya está en Libra"), nunca el día en que entra ni el día en que llega.
+      const after = mid
+        ? `Hacia el ${weekday(L, mid.at)} ya está en ${sign(mid.sign)} (${THEME[mid.house]}), y la semana termina con la Luna en ${endText}.`
+        : `La semana termina con la Luna en ${endText}.`;
       return {
-        text: `La semana ${range(ctx.from, ctx.through)} empieza con la Luna en ${sign(start.sign)} (${THEME[start.house]})${midText} y termina en ${sign(end.sign)} (${THEME[end.house]}). ${KEY[s]}`,
+        text: `La semana ${range(ctx.from, ctx.through)} empieza con la Luna en ${sign(start.sign)} (${THEME[start.house]}). ${after} ${KEY[s]}`,
       };
     }
     const h = firstHouse(facts);
@@ -583,7 +597,7 @@ function monthlyRaw(ctx: MonthlyContext): LocalizedPassage[] {
   const aspects = ctx.events.filter((fact) => fact.eventKind === 'aspect').slice(0, 4);
   const lead = lunations[0];
   const passages: LocalizedPassage[] = [{
-    text: `${cap(label)} para ${sign(s)}. Como en todo horóscopo mensual, tu signo solar ocupa la casa 1. ${lead ? `El mes gira en torno a ${THEME[lead.houses[0]]}.` : ''} ${KEY[s]}`.replace(/\s+/g, ' ').trim(),
+    text: `${cap(label)} para ${sign(s)}. Las casas se cuentan desde tu signo solar, que ocupa la casa 1. ${lead ? `El mes gira en torno a ${THEME[lead.houses[0]]}.` : ''} ${KEY[s]}`.replace(/\s+/g, ' ').trim(),
   }];
   if (lunations.length) passages.push({ heading: 'Lunas del mes', text: lunations.map((fact) => factSentence(fact, 'dated')).join(' ') });
   if (stations.length) passages.push({ heading: 'Planetas que cambian de marcha', text: stations.map((fact) => factSentence(fact, 'dated')).join(' ') });
@@ -645,7 +659,7 @@ export const es: HoroscopeLocaleModule = {
     skyIntro: 'Cada frase se apoya en estos datos, calculados para el mediodía UTC o al minuto exacto del evento.',
     skyRow: (fact) => (fact.kind === 'position'
       ? `${cap(planet(fact.body))}${fact.retrograde ? ` ${rxWord(fact.body)}` : ''} en ${sign(fact.sign)}, casa ${fact.house} · ${dayMonthYear(L, fact.at)}`
-      : `${cap(eventClause(fact))} · ${dayMonthYear(L, fact.at)}, ${utcClock(fact.at)}`),
+      : `${eventNoun(fact)} · ${dayMonthYear(L, fact.at)}, ${utcClock(fact.at)}`),
     moreHeading: 'Más para tu signo',
     signGuide: (name) => `Guía de ${name}`,
     pairs: (name) => `Compatibilidad de ${name}`,
@@ -653,11 +667,11 @@ export const es: HoroscopeLocaleModule = {
     otherSigns: 'Los otros signos',
     method: 'Las casas se cuentan desde tu signo solar (casas solares de signo entero). Las horas están en UTC.',
     confidence: (value) => `Confianza de lectura ${value}%`,
-    confidenceNote: 'La cifra dice cuán específicos son los datos en los que se apoya la lectura (aquí, solo el signo solar), no la probabilidad de que algo pase.',
+    confidenceNote: 'La cifra dice qué tan detallados son los datos en los que se apoya la lectura (aquí, solo el signo solar), no la probabilidad de que algo pase.',
     faq: (name, surface) => [
       {
         q: `¿De dónde sale el horóscopo de ${name}?`,
-        a: 'De las posiciones calculadas de los planetas y la Luna para estas fechas. Cada frase cita el dato en el que se apoya, y las casas se cuentan desde tu signo solar.',
+        a: 'De las posiciones calculadas de los planetas y la Luna para estas fechas. Cada frase se apoya en un dato del cielo, y la lista que sigue a la lectura los muestra todos; las casas se cuentan desde tu signo solar.',
       },
       {
         q: surface === 'weekly' ? '¿Qué semana cubre?' : surface === 'monthly' ? '¿Qué mes cubre?' : '¿Cuándo se actualiza?',

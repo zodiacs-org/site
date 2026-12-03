@@ -68,7 +68,10 @@ describe('hreflang release policy', () => {
     expect([...expectedHreflangsForPath('/zh-hans/aries/')]).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);
     // The daily horoscopes are released in fr and it (ZOD-419).
     expect([...expectedHreflangsForPath('/horoscopes/aries/')]).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);
-    expect([...expectedHreflangsForPath('/horoscopes/aries/weekly/')]).toEqual([]);
+    // The weekly and monthly horoscopes are released in es and pt (ZOD-433); the other periods are held.
+    expect([...expectedHreflangsForPath('/horoscopes/aries/weekly/')]).toEqual(['en', 'es', 'pt-BR', 'x-default']);
+    expect([...expectedHreflangsForPath('/horoscopes/aries/monthly/')]).toEqual(['en', 'es', 'pt-BR', 'x-default']);
+    expect([...expectedHreflangsForPath('/horoscopes/aries/love/')]).toEqual([]);
     // Rising-sign profiles are translated for es, pt, fr and it; Russian links to the English ones.
     expect([...expectedHreflangsForPath('/rising-sign/aries/')])
       .toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);
