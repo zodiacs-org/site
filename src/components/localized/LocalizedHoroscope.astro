@@ -57,9 +57,9 @@ const daily = dailyData as Daily;
 const sign = signBySlug(signSlug);
 const name = signName(sign, locale);
 const reading = dailyReadingFor(sign.slug, daily, locale);
-// The expansion's French, Italian and Russian readings carry the reading confidence
-// label (AGENTS.md); the live Spanish and Portuguese pages keep their layout unchanged.
-const confidenceChrome = locale === 'fr' || locale === 'it' || locale === 'ru' ? horoscopeModule(locale).chrome : null;
+// Every locale's readings carry the reading confidence label (AGENTS.md) in that
+// locale's horoscope chrome; Spanish and Portuguese since ZOD-442 (owner, 2026-12-03).
+const confidenceChrome = horoscopeModule(locale).chrome;
 const cap = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 const planet = (body: string) => planetLabel(locale, body);
 const named = (body: string) => namedBody(locale, body);
@@ -234,9 +234,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
         <div class="hzl-note__body">
           <DailyLocaleReading locale={locale} reading={reading} />
         </div>
-        {confidenceChrome && (
-          <p class="hzl-confidence" data-reading-confidence><strong>{confidenceChrome.confidence(SUN_SIGN_READING_CONFIDENCE)}</strong>. {confidenceChrome.confidenceNote}</p>
-        )}
+        <p class="hzl-confidence" data-reading-confidence><strong>{confidenceChrome.confidence(SUN_SIGN_READING_CONFIDENCE)}</strong>. {confidenceChrome.confidenceNote}</p>
 
         <p class="hzl-note__foot">
           {c.foot(name)}{' '}

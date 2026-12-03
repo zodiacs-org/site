@@ -1291,6 +1291,29 @@ for (const artifact of ['/llms.txt', '/llms-full.txt', '/registry/zodiacs.regist
     }
   }
 }
+{
+  // The translated daily horoscopes carry the same label (AGENTS.md; Spanish
+  // and Portuguese since ZOD-442): each hub, each sign's daily page and
+  // Today's notes print it once, the Sun-sign 40%, worded by the locale's
+  // horoscope chrome, so every page of a locale prints the same line.
+  for (const locale of ['es', 'pt', 'fr', 'it']) {
+    const pages = [`${locale}/today/index.html`, `${locale}/horoscopes/index.html`,
+      ...ZODIAC_SIGN_SLUGS.map((slug) => `${locale}/horoscopes/${slug}/index.html`)];
+    const texts = new Set();
+    for (const page of pages) {
+      const html = await readFile(resolve(root, page), 'utf8').catch(() => null);
+      if (html === null) { fail(`${page}: missing`); continue; }
+      const labels = [...html.matchAll(/<p\b[^>]*\bdata-reading-confidence\b[^>]*>([\s\S]*?)<\/p>/gu)];
+      if (labels.length !== 1) { fail(`${page}: ${labels.length} reading confidence labels, expected 1`); continue; }
+      const text = labels[0][1].replace(/<[^>]+>/gu, '').trim();
+      if (!/^<strong\b[^>]*>[^<]*\b40[  ]?%<\/strong>\. \S/u.test(labels[0][1].trim())) {
+        fail(`${page}: the reading confidence label reads "${text}"`);
+      }
+      texts.add(text);
+    }
+    if (texts.size > 1) fail(`${locale}: the daily horoscope pages print ${texts.size} different reading confidence labels`);
+  }
+}
 
 function hasNoindex(html) {
   return [...html.matchAll(/<meta\b[^>]*>/gi)].some((match) =>
