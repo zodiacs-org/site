@@ -15,6 +15,8 @@ import { SIGNS, signBySlug } from '../../lib/signs';
 import { signDateRange } from '../../lib/sign-display';
 import { currentSunSeason } from '../../lib/seasons/windows';
 import { artPageCard, artPageCardAlt } from '../../lib/og-art-cards.mjs';
+import { readingConfidenceLabel } from '../../ai-tools/reading-confidence';
+import { READING_CONFIDENCE_NOTE } from '../../lib/reading-confidence-note';
 
 const program = programData as HoroscopeProgram;
 const dateLabel = new Intl.DateTimeFormat('en-US', {
@@ -88,6 +90,8 @@ const jsonLd = [
     </nav>
 
     <h2 class="display horo-preview-title">A look at today’s readings</h2>
+    {/* Every forecast carries its reading confidence (AGENTS.md): a Sun sign alone. */}
+    <p class="horo-confidence" data-reading-confidence><strong>{readingConfidenceLabel('sign')}</strong>. {READING_CONFIDENCE_NOTE}</p>
     <div class="horo-grid">
       {cards.map(({ sign, reading, teaser }) => (
         <a class="tile horo-card" href={`/horoscopes/${sign.slug}/`} style={`--sign:${sign.hue}`}>
@@ -140,6 +144,7 @@ const jsonLd = [
   .horo-hero { max-width: 62ch; margin-bottom: clamp(26px, 5vw, 42px); }
   .horo-jump-label { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
   .horo-preview-title { margin: 28px 0 18px; font-size: 30px; font-weight: 400; }
+  .horo-confidence { max-width: 62ch; margin: 0 0 16px; font-size: 14px; color: var(--ink-2, #b9bfcc); }
   .horo-hero h1 { margin: 14px 0; font-size: var(--text-2xl); line-height: 1.04; }
   .horo-hero p { margin: 0; color: var(--muted); font-size: var(--text-lg); text-wrap: pretty; }
   .horo-hero__stamp {

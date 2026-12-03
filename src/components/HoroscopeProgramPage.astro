@@ -10,6 +10,8 @@ import SignIcon from './SignIcon.astro';
 import Motion from './Motion.astro';
 import UpcomingEventLinks from './events/UpcomingEventLinks.astro';
 import EditionText from './EditionText.astro';
+import { readingConfidenceLabel } from '../ai-tools/reading-confidence';
+import { READING_CONFIDENCE_NOTE } from '../lib/reading-confidence-note';
 import dailyData from '../data/daily.json';
 import programData from '../data/horoscope-program.json';
 import { HOUSE_THEME, type Daily } from '../lib/daily';
@@ -561,6 +563,10 @@ const ctaLede = edgeMoon && moonHouse
           </div>
         )}
 
+        {/* Every forecast carries its reading confidence (AGENTS.md): a Sun sign
+            alone, as on the localized reading pages and the event pages. */}
+        <p class="hz-confidence" data-reading-confidence><strong>{readingConfidenceLabel('sign')}</strong>. {READING_CONFIDENCE_NOTE}</p>
+
         {hasEnhancement && <slot name="enhancement" />}
 
         <p class="hz-note__foot">
@@ -1016,6 +1022,7 @@ const ctaLede = edgeMoon && moonHouse
     line-height: 1.6;
   }
   .hz-note__foot a { color: var(--muted); text-underline-offset: 3px; }
+  .hz-confidence { max-width: 62ch; margin: 16px 0 0; font-size: 14px; color: var(--ink-2, #b9bfcc); }
   .hz-note > :global(.identity-share) { margin-top: 18px; }
   .hz-note > :global(.ask-guide-line) { margin-top: 18px; font-size: 0.9375rem; }
   /* Guide's ready questions stay one quiet row under the line. */
