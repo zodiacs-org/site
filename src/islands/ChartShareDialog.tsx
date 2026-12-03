@@ -21,6 +21,7 @@ import { downloadPreparedChartCard } from '../lib/share-card-save';
 import { ensurePastelZodiacIconEmbedding } from '../lib/share-card-pastel-icons';
 import { shareCardText } from '../lib/share-card-copy';
 import { signBySlug, signForLongitude, signName } from '../lib/signs';
+import { signIcon } from '../lib/sign-icon';
 import { moonIsUncertain, moonLabel } from '../lib/moon-certainty';
 import Wheel from '../lib/wheel/Wheel';
 import { CopyLinkButton, type CopyLinkState } from './CopyLinkButton';
@@ -426,7 +427,7 @@ export default function ChartShareDialog({
             </div>
           ) : settledSign ?? placementSign ? (
             <div class="calc-share-dialog__placement" style={`--sign:${(settledSign ?? placementSign)!.hue}`} aria-hidden="true" data-share-placement-preview>
-              <span class="calc-share-dialog__placement-glyph">{(settledSign ?? placementSign)!.glyph}</span>
+              <img class="calc-share-dialog__placement-disc" src={signIcon(128, (settledSign ?? placementSign)!.slug)} width={150} height={150} alt="" decoding="async" />
               <span>{signName((settledSign ?? placementSign)!, locale)}</span>
             </div>
           ) : null}

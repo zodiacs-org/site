@@ -285,7 +285,7 @@ function HouseMap({ placements, housesKnown, selection, onShow, moonSignCandidat
                   )}
                 >
                   <span class="reading-path__room-title">
-                    <span aria-hidden="true">{sign.glyph}</span>
+                    <img src={signIcon(48, sign.slug)} width={16} height={16} alt="" decoding="async" />
                     {signName(sign)}
                   </span>
                   <span class="reading-path__room-bodies" aria-hidden="true">

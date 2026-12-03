@@ -92,17 +92,17 @@ describe('local-day Moon uncertainty', () => {
     expect(moonLabel(boundary)).toBe('Aquarius / Pisces');
     expect(preview(boundary)).toContain('Needs a birth time');
     expect(preview(boundary)).not.toContain('Aquarius / Pisces');
-    expect(preview(boundary)).not.toContain('calc-share-dialog__placement-glyph');
+    expect(preview(boundary)).not.toContain('calc-share-dialog__placement-disc');
     expect(preview(boundary)).toContain('Share this image');
 
     const stable = unknownTimeChart('1990-01-02');
     expect(moonLabel(stable)).toBe('Pisces');
     expect(preview(stable)).toContain('Needs a birth time');
-    expect(preview(stable)).not.toContain('calc-share-dialog__placement-glyph');
+    expect(preview(stable)).not.toContain('calc-share-dialog__placement-disc');
     expect(preview(stable)).not.toContain('Share my Moon sign');
     delete stable.moonSignCandidates;
     expect(preview(stable, true)).toContain('Needs a birth time');
-    expect(preview(stable, true)).not.toContain('calc-share-dialog__placement-glyph');
+    expect(preview(stable, true)).not.toContain('calc-share-dialog__placement-disc');
   });
 
   it('preserves the Pisces-to-Aries wrap as two alternatives', () => {
