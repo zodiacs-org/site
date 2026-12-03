@@ -29274,7 +29274,9 @@ var EXTRA_MINOR_PHRASES = [
   [/\bto look again at old ties\b/giu, "to look again at old friendships"],
   [/\bfifth, seventh and eighth solar houses \((?:romance|play), partners and (?:intimacy|trust)\)/giu, "fifth, seventh and eighth solar houses (creativity, friendships and trust)"],
   [/\bwhich makes partners both the spark and the sparring ring\b/giu, "which makes close friends both the spark and the sparring ring"],
-  [/\bcommitments to partners\b/giu, "commitments to friends and teammates"]
+  [/\bcommitments to partners\b/giu, "commitments to friends and teammates"],
+  [/\bA partnership year\. One relationship, personal or professional, becomes the plot\./gu, "A year of close ties. One friendship or working tie becomes the plot."],
+  [/\byour values and relationships\b/giu, "your values and friendships"]
 ];
 var SOFT_WORD = "(play|trust|personal|interest|close|private|pull)";
 var DOUBLED = [
@@ -29302,7 +29304,7 @@ function confidenceSentence(values) {
   const unique = [...new Set(values)].sort((a, b) => a - b);
   if (!unique.length) return null;
   const [base, ...higher] = unique;
-  const labels = [`Reading confidence ${base}%`, ...higher.map((value) => `Reading confidence ${value}% for contacts within a degree of exact`)];
+  const labels = [`Reading confidence ${base}%`, ...higher.map((value) => `Reading confidence ${value}% for the closest contacts`)];
   return `${labels.join(", and ")}: ${CONFIDENCE_MEANING}.`;
 }
 var SERVER_MINOR_LOVE_NOTE = "Zodiacs does not give love or romance readings for anyone under 18, so this is the general reading instead.";
@@ -29338,7 +29340,7 @@ var EXPLAIN_INSTEAD = "It can explain a sign, a planet or any part of a birth ch
 var EXPLAIN_FINANCE = / (?:crypto|cryptocurrency|cryptocurrencies|bitcoin|btc|ethereum|stocks?|stock market|investing|investments?|trading|forex|market timing|financial astrology|price predictions?) /u;
 var EXPLAIN_GAMBLING = / (?:gamble|gambling|lottery|lotto|betting|casinos?|sportsbooks?|sports picks?|lucky numbers?) /u;
 var EXPLAIN_MEDICAL = / (?:diagnosis|diagnose|diagnosing|surgery|medical astrology|health predictions?|medical advice) /u;
-var EXPLAIN_ELECTION = / (?:election forecasts?|election predictions?|election results?|election winners?|political forecasts?|presidential elections?|general elections?|who will win) /u;
+var EXPLAIN_ELECTION = / (?:election forecasts?|election predictions?|election results?|election winners?|political forecasts?|presidential elections?|general elections?|who will win|who wins|wins? the election) /u;
 var EXPLAIN_REMINDER = / (?:reminders?|alerts|notifications|remind me|daily alerts?|push notifications?|set a reminder|schedule a|schedule my) /u;
 var EXPLAIN_GUARANTEE = / (?:guarantee|guaranteed|guarantees) /u;
 function explainPolicyRefusal(topic) {
@@ -50242,15 +50244,23 @@ var MILESTONE_MEANING = {
   "saturn-return": "Saturn back where it was at your birth, as it is about every 29 years; astrology reads it as a time to take stock and build what lasts",
   "uranus-opposition": "Uranus opposite its place at your birth, once in a lifetime, in the early forties; astrologers connect it with the midlife wish to do something differently"
 };
-function milestoneName(milestone2, zone10) {
+function milestoneName(milestone2, zone10, withMeaning = true) {
   const day2 = (iso3) => new Intl.DateTimeFormat("en-GB", { timeZone: zone10 ?? "UTC", day: "numeric", month: "long", year: "numeric" }).format(new Date(iso3));
   const which = milestone2.kind === "uranus-opposition" ? "" : `${MILESTONE_ORDINALS[milestone2.index - 1] ?? `Number ${milestone2.index}`} `;
   const title = `${which}${MILESTONE_WORDS[milestone2.kind].name}`;
   const span2 = milestone2.passes.length > 1 ? `from ${day2(milestone2.first)} to ${day2(milestone2.last)}, in ${milestone2.passes.length} passes` : `on ${day2(milestone2.first)}`;
-  return `${title}, at age ${milestone2.age}, ${span2}: ${MILESTONE_MEANING[milestone2.kind]}.`;
+  return withMeaning ? `${title}, at age ${milestone2.age}, ${span2}: ${MILESTONE_MEANING[milestone2.kind]}.` : `${title}, at age ${milestone2.age}, ${span2}.`;
 }
-function milestoneRow(milestone2, zone10 = null) {
-  return { kind: milestone2.kind, name: milestoneName(milestone2, zone10), index: milestone2.index, age: milestone2.age, first: milestone2.first, last: milestone2.last, passes: milestone2.passes };
+function milestoneRow(milestone2, zone10 = null, withMeaning = true) {
+  return { kind: milestone2.kind, name: milestoneName(milestone2, zone10, withMeaning), index: milestone2.index, age: milestone2.age, first: milestone2.first, last: milestone2.last, passes: milestone2.passes };
+}
+function milestoneRows(milestones, zone10) {
+  const said = /* @__PURE__ */ new Set();
+  return milestones.map((milestone2) => {
+    const first2 = !said.has(milestone2.kind);
+    said.add(milestone2.kind);
+    return milestoneRow(milestone2, zone10, first2);
+  });
 }
 var occasionsLink = { title: "Occasion cards on Zodiacs", url: `${ORIGIN}/occasions/` };
 function refUrl(url, ref3, siteOrigin) {
@@ -50666,7 +50676,7 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
           birthDate: args.birthDate,
           timeKnown: card.timeKnown,
           asOf: card.asOf,
-          milestones: card.milestones.map((milestone2) => milestoneRow(milestone2, zone10)),
+          milestones: milestoneRows(card.milestones, zone10),
           next: card.next ? milestoneRow(card.next, zone10) : null,
           numbers: card.numbers,
           // The page's link carries the birth date only, so it reproduces an untimed answer and no other.

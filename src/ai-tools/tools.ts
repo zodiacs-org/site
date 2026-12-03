@@ -450,18 +450,28 @@ const MILESTONE_MEANING: Readonly<Record<Milestone['kind'], string>> = {
  * one) and what it means, so the answer reads without the ISO instants beside it. "Saturn return" stays the
  * milestone's kind; first, last and passes keep their instants for the panel and the card.
  */
-export function milestoneName(milestone: Milestone, zone: string | null): string {
+export function milestoneName(milestone: Milestone, zone: string | null, withMeaning = true): string {
   const day = (iso: string) => new Intl.DateTimeFormat('en-GB', { timeZone: zone ?? 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
   const which = milestone.kind === 'uranus-opposition' ? '' : `${MILESTONE_ORDINALS[milestone.index - 1] ?? `Number ${milestone.index}`} `;
   const title = `${which}${MILESTONE_WORDS[milestone.kind].name}`;
   const span = milestone.passes.length > 1
     ? `from ${day(milestone.first)} to ${day(milestone.last)}, in ${milestone.passes.length} passes`
     : `on ${day(milestone.first)}`;
-  return `${title}, at age ${milestone.age}, ${span}: ${MILESTONE_MEANING[milestone.kind]}.`;
+  return withMeaning ? `${title}, at age ${milestone.age}, ${span}: ${MILESTONE_MEANING[milestone.kind]}.` : `${title}, at age ${milestone.age}, ${span}.`;
 }
 
-function milestoneRow(milestone: Milestone, zone: string | null = null) {
-  return { kind: milestone.kind, name: milestoneName(milestone, zone), index: milestone.index, age: milestone.age, first: milestone.first, last: milestone.last, passes: milestone.passes };
+function milestoneRow(milestone: Milestone, zone: string | null = null, withMeaning = true) {
+  return { kind: milestone.kind, name: milestoneName(milestone, zone, withMeaning), index: milestone.index, age: milestone.age, first: milestone.first, last: milestone.last, passes: milestone.passes };
+}
+
+/** Each milestone's row, with what its kind means said on the first of that kind only. */
+function milestoneRows(milestones: readonly Milestone[], zone: string | null) {
+  const said = new Set<Milestone['kind']>();
+  return milestones.map((milestone) => {
+    const first = !said.has(milestone.kind);
+    said.add(milestone.kind);
+    return milestoneRow(milestone, zone, first);
+  });
 }
 const occasionsLink = { title: 'Occasion cards on Zodiacs', url: `${ORIGIN}/occasions/` };
 
@@ -888,7 +898,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         }
         data = {
           birthDate: args.birthDate, timeKnown: card.timeKnown, asOf: card.asOf,
-          milestones: card.milestones.map((milestone) => milestoneRow(milestone, zone)), next: card.next ? milestoneRow(card.next, zone) : null,
+          milestones: milestoneRows(card.milestones, zone), next: card.next ? milestoneRow(card.next, zone) : null,
           numbers: card.numbers,
           // The page's link carries the birth date only, so it reproduces an untimed answer and no other.
           cardUrl: args.time === undefined && args.zone === undefined && args.longitude === undefined

@@ -3,8 +3,10 @@
  *
  * The local-time resolver reads a skipped wall time at the same moment on the clock after the jump (02:30 on a night
  * the clocks went from 02:00 to 03:00 is read as 03:30) and flags it "dst-gap". Every hosted tool that takes a birth
- * time reads it that way and says so in this one sentence, as get_natal_chart and get_astrocartography always have,
- * so a skipped hour is neither refused by one tool nor moved without a word by another. The sentence names no birth
+ * time reads it that way and says so, in this one sentence, as get_natal_chart always has; get_astrocartography says
+ * it in the /astrocartography/ page's own sentence, which that page's tests pin. So a skipped hour is neither refused
+ * by one tool nor moved without a word by another (get_life_milestones, whose tolerance of a day covers it, has no
+ * field to say it in). The sentence names no birth
  * date, time or place, only how far the reading moved. A date the clock skipped whole has no day to read and is still
  * refused. Server-only: the site's pages keep their own rule. Pure, nothing is stored or logged.
  */

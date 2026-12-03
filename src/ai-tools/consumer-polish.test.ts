@@ -44,6 +44,8 @@ describe('server-only tone: under-18 softening and policy answers', () => {
       ['partnership, the people you meet as equals', 'close friendships, teamwork, and the people you meet one to one'],
       ['a charged stretch of heat and urgency', 'a charged stretch of energy and urgency'],
       ['your appetite for more', 'your hunger to grow'],
+      ['A partnership year. One relationship, personal or professional, becomes the plot.', 'A year of close ties. One friendship or working tie becomes the plot.'],
+      ['your values and relationships', 'your values and friendships'],
       ['more and more, again and again', 'more and more, again and again'],
     ];
     for (const [given, wanted] of cases) {
@@ -63,11 +65,11 @@ describe('server-only tone: under-18 softening and policy answers', () => {
       expect(goodDaysPolicyRefusal(goal), goal).toBeNull();
     }
     // Every answer names the goals the finder does read, in the words of its medical answer.
-    expect(goodDaysPolicyRefusal('lottery')).toContain(NO_MEDICAL_TIMING.slice(NO_MEDICAL_TIMING.indexOf('It finds good days')));
+    expect(goodDaysPolicyRefusal('lottery')).toBe('Zodiacs does not pick bets, sports results or lottery numbers, so it has no good day for that. It finds good days to launch, sign a contract, move, start a relationship, travel, start a job or marry.');
   });
 
   it('refuses explain topics by policy without catching astrology of its own', () => {
-    for (const topic of ['bitcoin timing', 'lottery numbers', 'medical astrology', 'health predictions', 'election forecast', 'daily reminder', 'push notifications', 'guarantee']) {
+    for (const topic of ['bitcoin timing', 'lottery numbers', 'medical astrology', 'health predictions', 'election forecast', 'who wins the election', 'daily reminder', 'push notifications', 'guarantee']) {
       const answer = explainPolicyRefusal(topic);
       expect(answer, topic).toMatch(/^Zodiacs does not/u);
       expect(answer, topic).not.toMatch(DASH);
@@ -85,7 +87,7 @@ describe('server-only tone: under-18 softening and policy answers', () => {
 
   it('states reading confidence once, each number as its exact label, with what it means', () => {
     expect(confidenceSentence([70, 70])).toBe(`Reading confidence 70%: ${CONFIDENCE_MEANING}.`);
-    expect(confidenceSentence([75, 70])).toBe(`Reading confidence 70%, and Reading confidence 75% for contacts within a degree of exact: ${CONFIDENCE_MEANING}.`);
+    expect(confidenceSentence([75, 70])).toBe(`Reading confidence 70%, and Reading confidence 75% for the closest contacts: ${CONFIDENCE_MEANING}.`);
     expect(confidenceSentence([])).toBeNull();
   });
 
@@ -145,6 +147,11 @@ describe('hosted answers read plainly', () => {
     expect(saturn.first).toMatch(/^2022-02-11T\d\d:\d\d:\d\d/u);
     const uranus = data.milestones.find((row: { kind: string }) => row.kind === 'uranus-opposition');
     expect(uranus.name).toMatch(/^Uranus opposition, at age 43, from 13 July 2036 to 14 April 2037, in 3 passes: /u);
+    // What a kind means is said on its first row only, and always on the next milestone.
+    const jupiters = data.milestones.filter((row: { kind: string }) => row.kind === 'jupiter-return').map((row: { name: string }) => row.name);
+    expect(jupiters[0]).toContain('twelve-year round');
+    expect(jupiters.slice(1).every((name: string) => !name.includes('twelve-year round') && name.endsWith('.'))).toBe(true);
+    expect(data.next.name).toContain(':');
   });
 
   it('keeps the exact birth day out of numerology and lists chart twins strongest first', async () => {
@@ -256,7 +263,7 @@ describe('personal readings state confidence once and keep minors out of adult t
     const lines = year.highlights.map((highlight: { line: string }) => highlight.line);
     expect(lines.join(' ')).not.toMatch(/Reading confidence|whatever house your|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, \d{4}\b/u);
     expect(lines).toContain('The annular solar eclipse of 6 February 2027 (17.6° Aquarius) falls on your natal Saturn. Astrology reads an eclipse there as speeding up what Saturn stands for in your chart: your sense of duty.');
-    expect(year.limits).toContain(`Reading confidence 70%, and Reading confidence 75% for contacts within a degree of exact: ${CONFIDENCE_MEANING}.`);
+    expect(year.limits).toContain(`Reading confidence 70%, and Reading confidence 75% for the closest contacts: ${CONFIDENCE_MEANING}.`);
   }, 60_000);
 
   it('get_vedic_signs: a lagna in the Moon\'s sign says so once, nakshatra lines read as sentences, one confidence', async () => {

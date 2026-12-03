@@ -27,6 +27,8 @@ const EXTRA_MINOR_PHRASES: readonly [RegExp, string][] = [
   [/\bfifth, seventh and eighth solar houses \((?:romance|play), partners and (?:intimacy|trust)\)/giu, 'fifth, seventh and eighth solar houses (creativity, friendships and trust)'],
   [/\bwhich makes partners both the spark and the sparring ring\b/giu, 'which makes close friends both the spark and the sparring ring'],
   [/\bcommitments to partners\b/giu, 'commitments to friends and teammates'],
+  [/\bA partnership year\. One relationship, personal or professional, becomes the plot\./gu, 'A year of close ties. One friendship or working tie becomes the plot.'],
+  [/\byour values and relationships\b/giu, 'your values and friendships'],
 ];
 
 /**
@@ -73,14 +75,14 @@ export const CONFIDENCE_MEANING = 'how specific the details were, not the odds t
 
 /**
  * One sentence for the confidence of a list of readings, each number as its exact label: "Reading confidence 70%: ..."
- * or, when contacts within a degree of exact add five points, "Reading confidence 70%, and Reading confidence 75% for
- * contacts within a degree of exact: ...".
+ * or, when the closest contacts (within a degree, or exact that day) add five points, "Reading confidence 70%, and
+ * Reading confidence 75% for the closest contacts: ...".
  */
 export function confidenceSentence(values: readonly number[]): string | null {
   const unique = [...new Set(values)].sort((a, b) => a - b);
   if (!unique.length) return null;
   const [base, ...higher] = unique;
-  const labels = [`Reading confidence ${base}%`, ...higher.map((value) => `Reading confidence ${value}% for contacts within a degree of exact`)];
+  const labels = [`Reading confidence ${base}%`, ...higher.map((value) => `Reading confidence ${value}% for the closest contacts`)];
   return `${labels.join(', and ')}: ${CONFIDENCE_MEANING}.`;
 }
 
@@ -141,7 +143,7 @@ const EXPLAIN_FINANCE = / (?:crypto|cryptocurrency|cryptocurrencies|bitcoin|btc|
 const EXPLAIN_GAMBLING = / (?:gamble|gambling|lottery|lotto|betting|casinos?|sportsbooks?|sports picks?|lucky numbers?) /u;
 const EXPLAIN_MEDICAL = / (?:diagnosis|diagnose|diagnosing|surgery|medical astrology|health predictions?|medical advice) /u;
 /** An election forecast, never "election chart" or electional astrology, which pick a time and are astrology's own. */
-const EXPLAIN_ELECTION = / (?:election forecasts?|election predictions?|election results?|election winners?|political forecasts?|presidential elections?|general elections?|who will win) /u;
+const EXPLAIN_ELECTION = / (?:election forecasts?|election predictions?|election results?|election winners?|political forecasts?|presidential elections?|general elections?|who will win|who wins|wins? the election) /u;
 const EXPLAIN_REMINDER = / (?:reminders?|alerts|notifications|remind me|daily alerts?|push notifications?|set a reminder|schedule a|schedule my) /u;
 const EXPLAIN_GUARANTEE = / (?:guarantee|guaranteed|guarantees) /u;
 
