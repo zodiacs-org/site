@@ -1,10 +1,9 @@
 {
   "version": 1,
-  "id": "locale-release-batch-2-2026-12-03",
-  "baseCommit": "57bce193d5553606277ee462aac31ce825c810ea",
+  "id": "locale-release-batch-3-2026-12-03",
+  "baseCommit": "f7dd8ae2468cb34f08725eae99bb6fd2bd55e16e",
   "protectedPaths": [
-    "src/lib/i18n/daily-reading.ts",
-    "src/lib/i18n/index.test.ts",
-    "src/lib/i18n/ui/it.ts"
+    "src/lib/i18n/dates.ts",
+    "src/lib/i18n/index.test.ts"
   ]
 }

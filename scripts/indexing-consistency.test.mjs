@@ -100,10 +100,10 @@ describe('robots.txt rules', () => {
 
 describe('daily sitemap dates', () => {
   it('names only the pages that change with each daily edition', () => {
-    for (const path of ['/today/', '/es/today/', '/horoscopes/', '/pt/horoscopes/', '/es/horoscopes/leo/', '/horoscopes/leo/', '/horoscopes/leo/tomorrow/', '/horoscopes/leo/career/', '/chart-of-the-day/', '/ru/chart-of-the-day/2026-11-13/']) {
+    for (const path of ['/today/', '/es/today/', '/horoscopes/', '/pt/horoscopes/', '/es/horoscopes/leo/', '/fr/horoscopes/leo/', '/it/today/', '/horoscopes/leo/', '/horoscopes/leo/tomorrow/', '/horoscopes/leo/career/', '/chart-of-the-day/', '/ru/chart-of-the-day/2026-11-13/']) {
       expect(isDailyLastmodPath(path), path).toBe(true);
     }
-    for (const path of ['/birthday/', '/birthday/july-15/', '/horoscopes/leo/weekly/', '/horoscopes/leo/2027/', '/fr/horoscopes/leo/', '/privacy/', '/eclipses/2027/']) {
+    for (const path of ['/birthday/', '/birthday/july-15/', '/horoscopes/leo/weekly/', '/horoscopes/leo/2027/', '/fr/horoscopes/leo/weekly/', '/privacy/', '/eclipses/2027/']) {
       expect(isDailyLastmodPath(path), path).toBe(false);
     }
   });

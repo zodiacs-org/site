@@ -18,7 +18,7 @@
     "/eclipses/": 15,
     "/full-moon-calendar/": 15,
     "/group-charts/": 15,
-    "/horoscopes/": 3,
+    "/horoscopes/": 15,
     "/learn/chinese-zodiac/": 15,
     "/learn/zodiac-dates/": 15,
     "/mercury-retrograde/": 15,
@@ -45,7 +45,7 @@
     ],
     [
       "^/horoscopes/(?:aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)/$",
-      3
+      15
     ],
     [
       "^/rising-sign/(?:aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)/$",

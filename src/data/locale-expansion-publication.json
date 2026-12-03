@@ -122,10 +122,10 @@
     },
     "fr": {
       "horoscope-daily": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-03"
       },
       "today": {
         "released": true,
@@ -193,10 +193,10 @@
     },
     "it": {
       "horoscope-daily": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-03"
       },
       "today": {
         "released": true,
