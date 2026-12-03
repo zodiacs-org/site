@@ -61,7 +61,7 @@ For stage 2 or a later job:
 - The weekly kicker prints the range as "30 de noviembre de 2026 · 6 de diciembre de 2026". Correct, but long; it is the shared kicker of every locale.
 - The Astrofolio navigation description (`src/components/SiteNav.astro`) contains an em dash; owner-approved navigation copy, already live on every Spanish page.
 
-Live pages: none of these changes reaches a released page. `format.ts` changed only for Portuguese, and the released Spanish full Moon and zodiac dates pages were compared byte for byte before and after.
+Live pages: none of these changes reaches a released page. `format.ts` changed only for Portuguese, and the visible text of every built Spanish full Moon, new Moon and zodiac dates page is unchanged before and after.
 
 ## What an AI review cannot catch
 

@@ -57,7 +57,7 @@ For stage 2 or a later job:
 - The weekly opening names only the first Moon sign ("começa com a Lua em Leão, no terreno …; por volta de quinta-feira, passa para …"); the Spanish names all three. Not wrong; the sky list gives the signs.
 - The Astrofolio navigation description (`src/components/SiteNav.astro`) contains an em dash; owner-approved navigation copy, already live.
 
-Live pages: none of these changes reaches a released page. The Portuguese "1º" in `format.ts` is also used by the released `/pt/learn/zodiac-dates/` page, which prints no date on the first of a month; that page and every Portuguese full and new Moon page were compared byte for byte before and after.
+Live pages: none of these changes reaches a released page. The Portuguese "1º" in `format.ts` is also used by the released `/pt/learn/zodiac-dates/` page and by the full and new Moon pages. The visible text of every built Spanish and Portuguese zodiac dates, full Moon and new Moon page was compared before and after: the released ones (`/pt/learn/zodiac-dates/`, `/pt/full-moon/2026-12-24/`) are unchanged; nine held Portuguese Moon previews that print a first of the month (for example `/pt/full-moon/2026-02-01/`, "1 de fevereiro de 2026") now read "1º de", which a later Moon release gets for free.
 
 ## What an AI review cannot catch
 
