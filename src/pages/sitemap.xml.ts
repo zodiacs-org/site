@@ -7,6 +7,7 @@
 import { NATAL_ASPECT_PAIRS, natalAspectsPublished } from '../lib/natal-aspect-pairs';
 import natalAspectsPublication from '../data/natal-aspects-publication.json';
 import { HOROSCOPE_TEMPLATE_LASTMOD, laterDate } from '../lib/horoscope-template-revision.mjs';
+import { personSheetOffered } from '../lib/people-chart-sheet';
 import { READING_CONFIDENCE_UPDATED } from '../lib/reading-confidence-note';
 import type { APIRoute } from 'astro';
 import { ACCURACY_PATH, accuracyPublished } from '../accuracy/publication.mjs';
@@ -25,6 +26,7 @@ import {
   BIRTHDAY_CUSP_OG_MODIFIED_AT,
   BIRTHDAY_FAMOUS_LINE_MODIFIED_AT,
   PEOPLE_TEMPLATE_MODIFIED_AT,
+  PEOPLE_CHART_IMAGE_MODIFIED_AT,
   de440UpdatedDate,
   lastmodDate,
   latestModifiedAt,
@@ -1141,6 +1143,8 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       priority: 0.58,
       lastmod: lastmodDate(latestModifiedAt(
         PEOPLE_TEMPLATE_MODIFIED_AT,
+        // The page began offering the chart as an image (ZOD-420), where it does.
+        ...(personSheetOffered(person) ? [PEOPLE_CHART_IMAGE_MODIFIED_AT] : []),
         person.reviewedAtUtc,
         // The page began rounding its degrees once (src/lib/people-degrees.ts).
         ...(peopleDegreesChanged(person) ? [PEOPLE_DEGREES_MODIFIED_AT] : []),

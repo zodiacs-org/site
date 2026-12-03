@@ -7,6 +7,8 @@ export const BIRTHDAY_CUSP_OG_MODIFIED_AT = '2026-08-23T00:00:00.000Z';
 /** The birthday pages' hero began naming who shares the date ("You share a birthday with …"). */
 export const BIRTHDAY_FAMOUS_LINE_MODIFIED_AT = '2026-10-19T00:00:00.000Z';
 export const PEOPLE_TEMPLATE_MODIFIED_AT = '2026-10-16T00:00:00.000Z';
+/** Each person's page began offering the chart as an image (ZOD-399); the /people/ hub did not change. */
+export const PEOPLE_CHART_IMAGE_MODIFIED_AT = '2026-12-03T00:00:00.000Z';
 export const TERMINAL_RESEARCH_BASE_LASTMOD = '2026-08-13';
 
 // The routes measured to have changed in the DE440 release builds, and those

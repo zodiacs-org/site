@@ -67,11 +67,49 @@ export interface ShareCardOptions {
    */
   title?: string;
   /**
+   * Sheet-only: bodies whose sign is left open because the birth time is not
+   * known and the body changed sign during that day (a People record). Each is
+   * named, with both signs, beside the Moon's note.
+   */
+  openSigns?: readonly ChartSheetOpenSign[];
+  /**
+   * Chart sheet only: bodies whose direction the record leaves open, because
+   * they turned during a civil day with no known birth time (a People
+   * record). None is drawn as retrograde in the table, and each is named
+   * beside the note. The wheel draws the chart as given, so the caller's chart
+   * must not mark them retrograde either (people-chart-sheet.ts does both).
+   */
+  openDirections?: readonly BodyName[];
+  /**
+   * Chart sheet only: false leaves applying and separating off the aspect
+   * grid, for a record whose day does not settle them (People).
+   */
+  aspectMotion?: boolean;
+  /**
+   * Chart sheet only: the grid holds only the aspects that hold for the whole
+   * civil day (a People record), and its legend says so.
+   */
+  aspectsHeldAllDay?: boolean;
+  /**
+   * Chart sheet only: false leaves the Moon's aspects out of the grid, as an
+   * image without a birth time and with details hidden does (People, when
+   * the day leaves the Moon's sign open). The wheel draws the chart's own
+   * aspects, so the caller leaves them out of the chart too.
+   */
+  moonAspects?: boolean;
+  /**
    * The civil birth date (YYYY-MM-DD) of a chart without a birth time. An
    * image of such a chart with its birth details hidden shows the sky at 12:00
    * UTC on it (see imageChart), and cannot be made without it.
    */
   birthDate?: string;
+}
+
+/** A body whose sign changed during a day with no birth time: the signs at its start and end. */
+export interface ChartSheetOpenSign {
+  body: BodyName;
+  from: string;
+  to: string;
 }
 
 export interface ChartSheetBirthDetails {
@@ -318,14 +356,25 @@ async function wheelSvgString(chart: Pick<Chart, 'bodies' | 'angles' | 'houses' 
   svg.querySelectorAll('text').forEach((t) => {
     t.setAttribute('font-family', 'ui-monospace, Menlo, Consolas, monospace');
   });
-  // An SVG rasterized through <img> cannot fetch external subresources. Use
-  // the wheel's canonical sign glyphs and pastel hues in the exported copy;
-  // this keeps eager share-sheet preparation self-contained and network-free.
+  // An SVG rasterized through <img> cannot fetch external subresources, so
+  // each sign is drawn with its pastel disc (the SDK set, the site's own art)
+  // embedded as a data URL. All twelve are fetched in zodiac order, so the
+  // fetches never name the chart's signs. A disc that fails to arrive falls
+  // back to the sign's character in its hue, forced to text presentation so
+  // no platform draws it as a colour emoji.
+  const discs = await discDataUrls();
   Array.from(svg.querySelectorAll('image')).forEach((img) => {
-    const href = img.getAttribute('href') ?? img.getAttribute('xlink:href');
+    const href = img.getAttribute('href') ?? img.getAttribute('xlink:href') ?? img.getAttribute('data-href');
     const slug = href?.match(/\/([^/]+)\.webp$/)?.[1];
     const sign = slug ? signBySlug(slug) : null;
     if (!sign) { img.remove(); return; }
+    const disc = discs.get(sign.slug);
+    if (disc) {
+      img.removeAttribute('data-href');
+      img.removeAttribute('xlink:href');
+      img.setAttribute('href', disc);
+      return;
+    }
     const size = Number(img.getAttribute('width'));
     const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     text.setAttribute('x', String(Number(img.getAttribute('x')) + size / 2));
@@ -334,7 +383,7 @@ async function wheelSvgString(chart: Pick<Chart, 'bodies' | 'angles' | 'houses' 
     text.setAttribute('font-size', String(size * 0.72));
     text.setAttribute('text-anchor', 'middle');
     text.setAttribute('dominant-baseline', 'central');
-    text.textContent = sign.glyph;
+    text.textContent = `${sign.glyph}\uFE0E`;
     img.replaceWith(text);
   });
   const xml = new XMLSerializer().serializeToString(svg);
@@ -375,6 +424,23 @@ function allDiscs(): Promise<Map<string, Blob | null>> {
     batch.then(settle, settle);
   }
   return discBatch;
+}
+
+/** The twelve 128px pastel discs as data URLs, for a wheel drawn into an image. */
+async function discDataUrls(): Promise<Map<string, string>> {
+  const urls = new Map<string, string>();
+  for (const [slug, blob] of await allDiscs()) {
+    if (!blob) continue;
+    try {
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let binary = '';
+      for (const value of bytes) binary += String.fromCharCode(value);
+      urls.set(slug, `data:${blob.type || 'image/webp'};base64,${btoa(binary)}`);
+    } catch {
+      // Left to the text fallback.
+    }
+  }
+  return urls;
 }
 
 /** Shared by every card builder; the 128px discs are the canonical card art. */
@@ -1242,7 +1308,7 @@ export function chartPreviewPlacement(longitude: number): ChartPreviewPlacement 
 }
 
 export function chartSheetSettings(
-  chart: Pick<Chart, 'houses'> & { input?: Pick<Chart['input'], 'timeKnown'> },
+  chart: Pick<Chart, 'houses'> & { input?: Pick<Chart['input'], 'timeKnown'>; bodies?: Chart['bodies'] },
   drawn: { housesLeftOut?: boolean; noonUtc?: boolean } = {},
 ): string {
   const houses = drawn.housesLeftOut ? 'Placidus houses left out'
@@ -1252,13 +1318,19 @@ export function chartSheetSettings(
   const reference = chart.input?.timeKnown === false
     ? drawn.noonUtc ? 'Reference positions at 12:00 UTC · ' : 'Reference positions · '
     : '';
-  return `${reference}Apparent geocentric · Tropical of date · ${houses} · True Node`;
+  // A chart drawn without a lunar node (a People record) names no node.
+  const node = !chart.bodies || chart.bodies.some((body) => body.body === 'North Node') ? ' · True Node' : '';
+  return `${reference}Apparent geocentric · Tropical of date · ${houses}${node}`;
 }
 
 export const CHART_SHEET_ASPECT_SCOPE = 'Major aspects · Sun to Pluto · Nodes & angles excluded';
 /** The scope of an image of a chart without a birth time, which leaves the Moon's aspects out. */
 export const CHART_SHEET_ASPECT_SCOPE_NO_MOON = 'Major aspects · Sun to Pluto · Moon, nodes & angles excluded';
 export const CHART_SHEET_ASPECT_LEGEND = 'Orb · A applying · S separating';
+/** The legend when the grid leaves applying and separating off. */
+export const CHART_SHEET_ASPECT_LEGEND_ORB_ONLY = 'Orb';
+/** The legend of a grid that holds only the aspects that hold all day (People). */
+export const CHART_SHEET_ASPECT_LEGEND_ALL_DAY = 'Orb · only aspects that hold all day';
 /** Said under "Birth details hidden" when the sheet's angles are given to the whole degree. */
 export const CHART_SHEET_HIDDEN_ANGLES_NOTE = 'Angles to the whole degree';
 /** The longest name or title a sheet draws. */
@@ -1339,9 +1411,10 @@ export function chartSheetProvenanceLines(
   ].filter((line): line is string => Boolean(line));
 }
 
-export function chartSheetAspectOrb(orb: number, applying: boolean): string {
+export function chartSheetAspectOrb(orb: number, applying: boolean | null): string {
   const totalMinutes = Math.round(Math.max(0, orb) * 60);
-  return `${Math.floor(totalMinutes / 60)}°${String(totalMinutes % 60).padStart(2, '0')}′${applying ? 'A' : 'S'}`;
+  const motion = applying === null ? '' : applying ? 'A' : 'S';
+  return `${Math.floor(totalMinutes / 60)}°${String(totalMinutes % 60).padStart(2, '0')}′${motion}`;
 }
 
 function sheetPositionText(longitude: number, locale: Locale): string {
@@ -1363,6 +1436,8 @@ export interface ChartSheetContent {
   /** The positions table: each row's position text, house and motion as drawn. */
   rows: { body: SheetLabel; text: string; house: string | null; retrograde: boolean }[];
   aspectScope: string;
+  /** What the grid's numbers are: the orb, and applying or separating where drawn. */
+  legend: string;
   /** The aspect grid's filled cells. */
   cells: { row: BodyName; column: BodyName; glyph: string; orb: string }[];
   moonNote: string | null;
@@ -1383,13 +1458,18 @@ export function chartSheetContent(
   const locale = options.locale ?? 'en';
   const hidden = options.hideBirthDetails !== false;
   // Without a birth time and with details hidden, the Moon's aspects are never drawn.
-  const withoutMoon = hidden && !chart.input.timeKnown;
+  const withoutMoon = (hidden && !chart.input.timeKnown) || options.moonAspects === false;
+  const openDirection = new Set(options.openDirections ?? []);
   const noonUtc = !chart.input.timeKnown && chart.input.utc.toISOString().endsWith('T12:00:00.000Z');
+  // A planet whose sign the day leaves open prints both signs, as the Moon does.
+  const openSign = new Map((options.openSigns ?? []).filter((open) => open.body !== 'Moon').map((open) => [open.body, open]));
   const rows: ChartSheetContent['rows'] = chart.bodies.map((body) => ({
     body: body.body,
-    text: body.body === 'Moon' && moonIsUncertain(chart) ? moonLabel(chart, locale) : sheetPositionText(body.lon, locale),
+    text: body.body === 'Moon' && moonIsUncertain(chart) ? moonLabel(chart, locale)
+      : openSign.has(body.body) ? `${signBySlug(openSign.get(body.body)!.from).name} / ${signBySlug(openSign.get(body.body)!.to).name}`
+        : sheetPositionText(body.lon, locale),
     house: chart.houses ? `H${houseOf(body.lon, chart.houses.cusps)}` : null,
-    retrograde: body.retrograde,
+    retrograde: body.retrograde && !openDirection.has(body.body),
   }));
   if (chart.angles) {
     for (const [body, lon] of [
@@ -1408,7 +1488,7 @@ export function chartSheetContent(
   SHEET_BODIES.forEach((row, rowIndex) => SHEET_BODIES.forEach((column, columnIndex) => {
     if (columnIndex >= rowIndex) return;
     const aspect = withoutMoon && (row === 'Moon' || column === 'Moon') ? undefined : byPair.get([row, column].sort().join('|'));
-    if (aspect) cells.push({ row, column, glyph: ASPECT_GLYPH[aspect.type], orb: chartSheetAspectOrb(aspect.orb, aspect.applying) });
+    if (aspect) cells.push({ row, column, glyph: ASPECT_GLYPH[aspect.type], orb: chartSheetAspectOrb(aspect.orb, options.aspectMotion === false ? null : aspect.applying) });
   }));
   const provenance = chartSheetProvenanceLines(chart, options.birthDetails, hidden);
   return {
@@ -1418,13 +1498,35 @@ export function chartSheetContent(
     provenance: hidden && chart.angles ? [...provenance, CHART_SHEET_HIDDEN_ANGLES_NOTE] : provenance,
     rows,
     aspectScope: withoutMoon ? CHART_SHEET_ASPECT_SCOPE_NO_MOON : CHART_SHEET_ASPECT_SCOPE,
+    legend: options.aspectMotion === false
+      ? options.aspectsHeldAllDay ? CHART_SHEET_ASPECT_LEGEND_ALL_DAY : CHART_SHEET_ASPECT_LEGEND_ORB_ONLY
+      : CHART_SHEET_ASPECT_LEGEND,
     cells,
-    moonNote: options.moonAmbiguous || moonIsUncertain(chart)
-      ? `${shareCardText(locale, 'moon')}: ${moonLabel(chart, locale)} · ${t(locale, 'needsBirthTime')}`
-      : null,
+    moonNote: chartSheetOpenNote(chart, locale, options),
     settings: chartSheetSettings(chart, { housesLeftOut: options.housesLeftOut, noonUtc }),
     engine: `Engine ${chart.engineVersion}`,
   };
+}
+
+/**
+ * The line under the grid that names every sign the sheet cannot settle: the
+ * Moon's, and any body the options say changed sign that day.
+ */
+function chartSheetOpenNote(
+  chart: Chart,
+  locale: Locale,
+  options: Pick<ShareCardOptions, 'moonAmbiguous' | 'openSigns' | 'openDirections'>,
+): string | null {
+  const moonOpen = options.moonAmbiguous || moonIsUncertain(chart);
+  const others = (options.openSigns ?? []).filter((open) => open.body !== 'Moon');
+  const directions = options.openDirections ?? [];
+  if (!moonOpen && others.length === 0 && directions.length === 0) return null;
+  const parts = moonOpen ? [`${shareCardText(locale, 'moon')}: ${moonLabel(chart, locale)}`] : [];
+  for (const open of others) {
+    parts.push(`${open.body}: ${signBySlug(open.from).name} / ${signBySlug(open.to).name}`);
+  }
+  for (const body of directions) parts.push(`${body}: direction open`);
+  return `${parts.join(' · ')} · ${t(locale, 'needsBirthTime')}`;
 }
 
 function drawSheetLabel(
@@ -1561,7 +1663,7 @@ async function drawChartSheet(
   ctx.font = `400 20px ${MONO}`;
   ctx.fillText(content.aspectScope, gridX, 1350);
   ctx.font = `400 17px ${MONO}`;
-  ctx.fillText(CHART_SHEET_ASPECT_LEGEND, gridX, 1382);
+  ctx.fillText(content.legend, gridX, 1382);
   chartSheetOrbLimits().forEach((line, index) => {
     ctx.fillText(line, gridX, 1412 + index * 28);
   });

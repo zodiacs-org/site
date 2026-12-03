@@ -737,6 +737,16 @@ anywhere (Warm Gilt is retired sitewide). Reserve `.shell`/`.core` bezels
 for elevated moments; grids of equal items use the light `.tile`. Kickers are
 sentence-case serif-italic (`.kicker`), not mono-caps eyebrows.
 
+Signs are drawn with the pastel sign discs, the SDK set at zodiacs.org/sdk
+(sources `public/assets/sdk/zodiac-icons/circle/`, served as
+`/assets/zodiac-icons/{48,128,400}/`), by default on every page and in every
+image (owner, 2026-12-03). Never draw a sign as its Unicode character in an
+image or a wheel: phones and browsers turn those into colour emoji. An image
+that rasterizes a wheel embeds the twelve discs as data URLs (`wheelSvgString`
+in `src/lib/share-card.ts`, `lunar-return-card.ts`, the chart PDF); the
+character is only a last resort when a disc fails to load, with U+FE0E so it
+stays text.
+
 The brand signs with one lockup sitewide, the wing included (owner-chosen
 2026-10-19): the tilted twelve-dot ring and ZODIACS · ORG, drawn from
 `src/lib/brand-lockup.mjs` (DESIGN.md, "Brand Lockup"). Phones keep
