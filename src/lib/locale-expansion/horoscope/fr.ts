@@ -504,7 +504,8 @@ function weekly(ctx: PeriodContext): LocalizedPassage[] {
       const [start, ...rest] = moons;
       const end = rest.at(-1)!;
       const mid = rest.length > 1 ? rest[0] : undefined;
-      const midText = mid ? ` Vers ${weekday(L, mid.at)}, elle passe dans le secteur ${deTheme(mid.house)}.` : '';
+      // Positions de midi UTC, pas l’heure du changement de signe : elles disent où est la Lune ce jour-là, jamais le jour où elle entre.
+      const midText = mid ? ` ${cap(weekday(L, mid.at))}, elle est déjà dans le secteur ${deTheme(mid.house)}.` : '';
       return {
         text: `La semaine ${range(ctx.from, ctx.through)} s’ouvre avec la Lune en ${sign(start.sign)}, qui éclaire ${THEME[start.house]}.${midText} La semaine se termine dans le secteur ${deTheme(end.house)}. ${KEY[s]}`,
       };
