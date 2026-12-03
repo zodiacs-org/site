@@ -120,6 +120,12 @@ export interface AiDependencies {
    * function so the shared runtime does not carry the place names as copy.
    */
   placeTable?: () => Promise<PlaceTable>;
+  /**
+   * The site's current list of translated pages (src/data/ai-local-pages.json), read when a tool is called and sent
+   * to the panel in the result's _meta, so the cards link to pages translated after they were built. Never shown to
+   * the model as part of an answer, and never needed for one: without it a panel uses the list it was built with.
+   */
+  localPages?: () => Promise<unknown>;
 }
 
 /** Per-call facts from the host and results meant only for the panel. */

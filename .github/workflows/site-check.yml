@@ -384,6 +384,12 @@ jobs:
       - name: Verify Sun ingress table drift
         run: node scripts/build-sun-ingresses.mjs --check
 
+      # The list of translated pages the hosted server sends to the assistant
+      # cards with each answer. Rerun the generator when a page or language is
+      # released; only this data file changes, never a panel.
+      - name: Verify assistant cards' translated page list drift
+        run: npx vite-node --script scripts/build-ai-local-pages.ts --check
+
       # birthdays.json stays byte for byte as the AI tools bundle it, and the
       # pages' DE440 degrees and cusp tables must be what the generator writes.
       - name: Verify birthday facts drift
