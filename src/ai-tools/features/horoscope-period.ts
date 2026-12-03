@@ -198,7 +198,7 @@ export async function getHoroscopePeriod(
     } else notes.push(`Zodiacs publishes the yearly reading for ${years.join(' and ')}; there is none for ${label}.`);
   } else if (focus === 'general') {
     // The general week is get_horoscope's reading. This tool keeps a week for love and career.
-    notes.push('For this week\'s general horoscope, use get_horoscope. This tool keeps a week for love and career.');
+    notes.push('Weekly love and career horoscopes appear here; ask for this week\'s general horoscope separately.');
     pageUrl = `${origin}/horoscopes/${sign}/`;
   } else {
     const window = await sources.window();

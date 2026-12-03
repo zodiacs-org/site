@@ -434,7 +434,7 @@ export async function computeCompatibility(
     links: [
       ...[a, b].filter((side) => side.famous).map((side) => ({ title: `${side.famous!.name}'s chart on Zodiacs`, url: `${origin}/people/${side.famous!.slug}/` })),
       { title: 'Compatibility on Zodiacs', url: `${origin}/compatibility/` },
-      { title: 'Resolve a town or city (find_birthplace)', url: `${origin}/birth-chart/` },
+      { title: 'Birth chart calculator on Zodiacs', url: `${origin}/birth-chart/` },
       { title: 'How we calculate', url: `${origin}/methodology/` },
       // Two adults (there is no reading otherwise), neither a famous chart: the other person can read the pair from
       // their own chart through the private invite. The link carries the two Sun signs at most, never a birth detail.

@@ -38,13 +38,13 @@ describe('answer links back to zodiacs.org', () => {
     expect(sky).toEqual([
       { title: 'Explore Moon phases', url: 'https://zodiacs.org/moon-phase/' },
       { title: 'How we calculate', url: 'https://zodiacs.org/methodology/' },
-      { title: 'New and full Moons, eclipses and retrogrades in your calendar app (get_sky_calendar)', url: CALENDAR },
+      { title: 'New and full Moons, eclipses and retrogrades in your calendar app', url: CALENDAR },
     ]);
     const fact = await links('check_sky_fact', { kind: 'retrograde', body: 'Mercury', date: window.generatedFor });
     expect(fact.map((link) => link.url)).toEqual(['https://zodiacs.org/methodology/', CALENDAR]);
     // get_upcoming_events already opened with the subscription; it keeps it, once.
     const events = await links('get_upcoming_events', {});
-    expect(events[0]).toEqual({ title: 'Subscribe to these in your calendar (get_sky_calendar)', url: CALENDAR });
+    expect(events[0]).toEqual({ title: 'Subscribe to these in your calendar', url: CALENDAR });
     expect(events.filter((link) => link.url === CALENDAR)).toHaveLength(1);
     // The page get_sky_calendar points to.
     const calendar = await links('get_sky_calendar', {});
@@ -77,7 +77,7 @@ describe('answer links back to zodiacs.org', () => {
       a: { name: 'Ana', birthDate: '1991-02-14', time: '08:30', zone: 'Europe/Madrid', latitude: 40.4168, longitude: -3.7038, place: 'Madrid, Spain' },
       b: { name: 'Ben', birthDate: '1989-11-03', time: '22:15', zone: 'America/New_York', latitude: 40.7128, longitude: -74.006 },
     }, { ref: 'chatgpt' });
-    expect(pair.slice(0, 3).map((link) => link.title)).toEqual(['Compatibility on Zodiacs', 'Resolve a town or city (find_birthplace)', 'How we calculate']);
+    expect(pair.slice(0, 3).map((link) => link.title)).toEqual(['Compatibility on Zodiacs', 'Birth chart calculator on Zodiacs', 'How we calculate']);
     expect(pair.at(-1)).toEqual({ title: 'Invite your partner to compare charts on Zodiacs', url: 'https://zodiacs.org/share/invite/?s=aquarius&p=scorpio&ref=chatgpt' });
     expect(JSON.stringify(pair)).not.toMatch(/Ana|Ben|1991|1989|08:30|22:15|Madrid|Europe|America|40\.|74\.|3\.70/u);
     // A famous chart is no one to invite.

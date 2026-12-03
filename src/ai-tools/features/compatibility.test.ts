@@ -61,7 +61,7 @@ describe('computeCompatibility', () => {
     expect(['55', '60']).toContain(share.searchParams.get('c'));
     expect(links).toEqual([
       { title: 'Compatibility on Zodiacs', url: 'https://zodiacs.org/compatibility/' },
-      { title: 'Resolve a town or city (find_birthplace)', url: 'https://zodiacs.org/birth-chart/' },
+      { title: 'Birth chart calculator on Zodiacs', url: 'https://zodiacs.org/birth-chart/' },
       { title: 'How we calculate', url: 'https://zodiacs.org/methodology/' },
       // The other person can read the pair from their own chart: the invitation carries the two Sun signs only.
       { title: 'Invite your partner to compare charts on Zodiacs', url: 'https://zodiacs.org/share/invite/?s=leo&p=aries' },
