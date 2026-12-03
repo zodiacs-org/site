@@ -75,7 +75,9 @@ export interface ShareCardOptions {
   /**
    * Chart sheet only: bodies whose direction the record leaves open, because
    * they turned during a civil day with no known birth time (a People
-   * record). None is drawn as retrograde, and each is named beside the note.
+   * record). None is drawn as retrograde in the table, and each is named
+   * beside the note. The wheel draws the chart as given, so the caller's chart
+   * must not mark them retrograde either (people-chart-sheet.ts does both).
    */
   openDirections?: readonly BodyName[];
   /**
@@ -84,9 +86,15 @@ export interface ShareCardOptions {
    */
   aspectMotion?: boolean;
   /**
+   * Chart sheet only: the grid holds only the aspects that hold for the whole
+   * civil day (a People record), and its legend says so.
+   */
+  aspectsHeldAllDay?: boolean;
+  /**
    * Chart sheet only: false leaves the Moon's aspects out of the grid, as an
    * image without a birth time and with details hidden does (People, when
-   * the day leaves the Moon's sign open).
+   * the day leaves the Moon's sign open). The wheel draws the chart's own
+   * aspects, so the caller leaves them out of the chart too.
    */
   moonAspects?: boolean;
   /**
@@ -1321,6 +1329,8 @@ export const CHART_SHEET_ASPECT_SCOPE_NO_MOON = 'Major aspects · Sun to Pluto �
 export const CHART_SHEET_ASPECT_LEGEND = 'Orb · A applying · S separating';
 /** The legend when the grid leaves applying and separating off. */
 export const CHART_SHEET_ASPECT_LEGEND_ORB_ONLY = 'Orb';
+/** The legend of a grid that holds only the aspects that hold all day (People). */
+export const CHART_SHEET_ASPECT_LEGEND_ALL_DAY = 'Orb · only aspects that hold all day';
 /** Said under "Birth details hidden" when the sheet's angles are given to the whole degree. */
 export const CHART_SHEET_HIDDEN_ANGLES_NOTE = 'Angles to the whole degree';
 /** The longest name or title a sheet draws. */
@@ -1488,7 +1498,9 @@ export function chartSheetContent(
     provenance: hidden && chart.angles ? [...provenance, CHART_SHEET_HIDDEN_ANGLES_NOTE] : provenance,
     rows,
     aspectScope: withoutMoon ? CHART_SHEET_ASPECT_SCOPE_NO_MOON : CHART_SHEET_ASPECT_SCOPE,
-    legend: options.aspectMotion === false ? CHART_SHEET_ASPECT_LEGEND_ORB_ONLY : CHART_SHEET_ASPECT_LEGEND,
+    legend: options.aspectMotion === false
+      ? options.aspectsHeldAllDay ? CHART_SHEET_ASPECT_LEGEND_ALL_DAY : CHART_SHEET_ASPECT_LEGEND_ORB_ONLY
+      : CHART_SHEET_ASPECT_LEGEND,
     cells,
     moonNote: chartSheetOpenNote(chart, locale, options),
     settings: chartSheetSettings(chart, { housesLeftOut: options.housesLeftOut, noonUtc }),

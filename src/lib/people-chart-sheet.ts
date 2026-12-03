@@ -155,6 +155,9 @@ export function personSheetOptions(person: PersonSheetRecord): ShareCardOptions 
       .map((placement) => placement.body as BodyName),
     // The pages never say whether an aspect applies or separates.
     aspectMotion: false,
+    // The grid is the record's aspects that hold for the whole civil day, as
+    // the page's are ("Every angle named here holds for the whole of that day").
+    aspectsHeldAllDay: true,
     moonAspects: !person.moon.uncertain,
     openSigns: personOpenSigns(person),
   };

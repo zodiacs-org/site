@@ -128,7 +128,7 @@ describe('People chart image (ZOD-399)', () => {
         expect(content.moonNote).toContain(`${placement.body}: direction open`);
       }
       for (const cell of content.cells) expect(cell.orb).toMatch(/^\d+°\d{2}′$/u);
-      expect(content.legend).toBe('Orb');
+      expect(content.legend).toBe('Orb · only aspects that hold all day');
       expect(content.settings).not.toContain('Node');
       if (person.moon.uncertain) {
         expect(content.cells.some((cell) => cell.row === 'Moon' || cell.column === 'Moon')).toBe(false);
@@ -157,7 +157,10 @@ describe('People chart image (ZOD-399)', () => {
   it('is on every person page, which carries the catalog the image needs', () => {
     const page = readFileSync(new URL('../pages/people/[slug].astro', import.meta.url), 'utf8');
     expect(page).toContain('<PersonChartImage');
-    expect(page).toMatch(/\n {2}clientUi\n/u);
+    // Only a page that offers the image carries the catalog its labels read.
+    expect(page).toContain('clientUi={offersChartImage}');
+    // Without JavaScript the button is hidden: plain CSS text, which Astro keeps as written.
+    expect(page).toContain('<noscript><style is:inline>.person-image { display: none; }</style></noscript>');
   });
 
   it('draws chart images with the pastel sign discs, never the sign characters a platform turns into emoji', () => {

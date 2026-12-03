@@ -174,7 +174,7 @@ const jsonLd = [
   jsonLd={jsonLd}
   stableTypography
   preloadMonoFont
-  clientUi
+  clientUi={offersChartImage}
 >
   <article class="person-page" style={`--sign:${sign.hue}`}>
     <div class="person-layout">
@@ -263,7 +263,7 @@ const jsonLd = [
             No houses, rising sign, angles, or sect were computed.
           </p>
           {offersChartImage && (
-            <noscript><style is:inline>{'.person-image { display: none; }'}</style></noscript>
+            <noscript><style is:inline>.person-image { display: none; }</style></noscript>
           )}
           {offersChartImage && (
             <PersonChartImage
