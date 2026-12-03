@@ -390,8 +390,10 @@
   margin-top: 16px;
 }
 /* One size in every state, so a changing label moves nothing: every label
-   fits one line in the narrowest phone's 280px column. */
-.person-image__button {
+   fits one line in the narrowest phone's 280px column, and the label holds
+   the left edge while the orb holds the right. Two classes, so this wins
+   over .btn's centring whichever stylesheet loads last. */
+.person-image .person-image__button {
   min-width: min(100%, 300px);
   justify-content: space-between;
   white-space: nowrap;

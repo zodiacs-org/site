@@ -100,7 +100,7 @@ export async function prepareTwinCard(content: TwinCardContent, locale: CatalogL
     ctx.strokeStyle = sign.hue; ctx.globalAlpha = .55; ctx.lineWidth = 3; ctx.stroke();
     ctx.restore();
     if (disc) { ctx.drawImage(disc, x - size / 2, top, size, size); disc.close(); }
-    else text(signBySlug(sign.slug).glyph, x, top + size / 2, size * .6, sign.hue, serif);
+    else text(`${signBySlug(sign.slug).glyph}\uFE0E`, x, top + size / 2, size * .6, sign.hue, serif);
     text(sign.label, x, top + size + 90, lines.signs.length === 2 ? 50 : 62, sign.hue, serif, lines.signs.length === 2 ? 440 : 900);
   });
   wrapped(lines.caveat, 1330, 30, '#8E96AB', 42);

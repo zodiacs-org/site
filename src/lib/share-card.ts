@@ -1426,9 +1426,13 @@ export function chartSheetContent(
   // Without a birth time and with details hidden, the Moon's aspects are never drawn.
   const withoutMoon = hidden && !chart.input.timeKnown;
   const noonUtc = !chart.input.timeKnown && chart.input.utc.toISOString().endsWith('T12:00:00.000Z');
+  // A planet whose sign the day leaves open prints both signs, as the Moon does.
+  const openSign = new Map((options.openSigns ?? []).filter((open) => open.body !== 'Moon').map((open) => [open.body, open]));
   const rows: ChartSheetContent['rows'] = chart.bodies.map((body) => ({
     body: body.body,
-    text: body.body === 'Moon' && moonIsUncertain(chart) ? moonLabel(chart, locale) : sheetPositionText(body.lon, locale),
+    text: body.body === 'Moon' && moonIsUncertain(chart) ? moonLabel(chart, locale)
+      : openSign.has(body.body) ? `${signBySlug(openSign.get(body.body)!.from).name} / ${signBySlug(openSign.get(body.body)!.to).name}`
+        : sheetPositionText(body.lon, locale),
     house: chart.houses ? `H${houseOf(body.lon, chart.houses.cusps)}` : null,
     retrograde: body.retrograde,
   }));

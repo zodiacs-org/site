@@ -31,6 +31,21 @@ function personLongitude(slug: string, placement: PersonSheetRecord['placements'
   return signIndex * 30 + degree;
 }
 
+/**
+ * Whether the page offers the chart image. Not where the page qualifies a
+ * fact the image would state plainly: an adopted, uncertain birth date; a
+ * place that is only the calculation's reference location; or a published
+ * birth time the record does not use (the image would say the time is
+ * unknown).
+ */
+export function personSheetOffered(
+  person: Pick<PersonRecord, 'sourceReview'>,
+  hasPublishedTimeRecord: boolean,
+): boolean {
+  const status = person.sourceReview?.status;
+  return status !== 'adopted-date' && status !== 'reference-location' && !hasPublishedTimeRecord;
+}
+
 /** The record's own data as a chart the sheet can draw: noon positions, no angles or houses. */
 export function personSheetChart(person: PersonSheetRecord): Chart {
   const bodies: BodyPosition[] = person.placements.map((placement) => ({

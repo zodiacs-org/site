@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PEOPLE } from './people';
 import { fullDegree } from './people-degrees';
 import { SIGNS } from './signs';
-import { personOpenSigns, personSheetChart, personSheetOptions } from './people-chart-sheet';
+import { personOpenSigns, personSheetChart, personSheetOffered, personSheetOptions } from './people-chart-sheet';
 import { chartSheetContent } from './share-card';
 
 const DASHES = /[–—]/u;
@@ -58,6 +58,10 @@ describe('People chart image (ZOD-399)', () => {
       others += open.length - moon.length;
 
       const content = chartSheetContent(personSheetChart(person), personSheetOptions(person));
+      for (const sign of open.filter((candidate) => candidate.body !== 'Moon')) {
+        const row = content.rows.find((candidate) => candidate.body === sign.body);
+        expect(row?.text).toMatch(/^[A-Z][a-z]+ \/ [A-Z][a-z]+$/u);
+      }
       if (open.length === 0) {
         expect(content.moonNote).toBeNull();
       } else {
@@ -82,6 +86,15 @@ describe('People chart image (ZOD-399)', () => {
     expect(content.rows.find((row) => row.body === 'Sun')?.text).toMatch(/04°00′$/u);
   });
 
+  it('is not offered where the page qualifies the date, the place or the time', () => {
+    const withheld = PEOPLE.filter((person) => !personSheetOffered(person, person.slug === 'frida-kahlo'))
+      .map((person) => person.slug).sort();
+    expect(withheld).toEqual(['bessie-smith', 'david-alfaro-siqueiros', 'edith-clarke', 'frida-kahlo', 'rufino-tamayo']);
+    const page = readFileSync(new URL('../pages/people/[slug].astro', import.meta.url), 'utf8');
+    expect(page).toContain('personSheetOffered(person, publishedTimeRecord !== null)');
+    expect(page).toContain("const publishedTimeRecord = person.slug === 'frida-kahlo'");
+  });
+
   it('prints Ada Lovelace as her page does', () => {
     const ada = PEOPLE.find((person) => person.slug === 'ada-lovelace');
     expect(ada).toBeDefined();
@@ -91,6 +104,7 @@ describe('People chart image (ZOD-399)', () => {
     expect(content.provenance.join(' ')).toContain('Birth time unknown');
     expect(content.provenance.join(' ')).toContain('London');
     expect(content.moonNote).toBe('Moon: Pisces / Aries · Mercury: Scorpio / Sagittarius · Needs a birth time');
+    expect(content.rows.find((row) => row.body === 'Mercury')?.text).toBe('Scorpio / Sagittarius');
   });
 
   it('is on every person page, which carries the catalog the image needs', () => {
