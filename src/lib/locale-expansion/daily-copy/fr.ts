@@ -3,8 +3,9 @@
  * jour par signe (LocalizedHoroscope.astro), le ciel du jour
  * (LocalizedToday.astro) et la page des horoscopes (LocalizedHoroscopeHub.astro).
  * Tutoiement, comme la lecture quotidienne (src/lib/i18n/daily-reading.ts).
- * Apostrophe typographique, espace simple avant « : ; ? ! % », comme
- * src/lib/seasons/copy-fr.ts. Aucun tiret long.
+ * Apostrophe typographique, espace simple avant « ; ? ! % », comme
+ * src/lib/seasons/copy-fr.ts. Dans le ciel du jour, espace fine insécable
+ * avant « : », comme le catalogue du site (src/lib/i18n/ui/fr.ts). Aucun tiret long.
  */
 import type { Copy } from '../../../components/localized/horoscope-copy';
 import type { HubCopy } from '../../../components/localized/hub-copy';
@@ -129,7 +130,7 @@ const word = (count: number) => NUMBER_WORDS[count] ?? String(count);
 
 const today: TodayCopy = {
   title: (date) => `Le ciel du jour, ${day1(date)} | Zodiacs.org`,
-  description: (date) => `Le ciel du jour pour les douze signes solaires : jusqu’à quatre notes par signe, calculées à partir des positions réelles du ${day1(date)}.`,
+  description: (date) => `Le ciel du jour pour les douze signes solaires : jusqu’à quatre notes par signe, calculées à partir des positions réelles du ${day1(date)}.`,
   crumbsAria: 'Fil d’Ariane',
   home: 'Accueil',
   todayWord: 'aujourd’hui',
@@ -140,14 +141,14 @@ const today: TodayCopy = {
   cta: 'Compare-le à ton thème',
   yourSign: 'Ton signe',
   reassure: 'Gratuit · Sans inscription · Positions à 12 h UTC',
-  wheelAria: (date) => `Le ciel du ${date} à 12 h UTC : le Soleil, la Lune et les planètes dans leurs signes, avec les aspects à moins de trois degrés de l’exactitude`,
+  wheelAria: (date) => `Le ciel du ${date} à 12 h UTC : le Soleil, la Lune et les planètes dans leurs signes, avec les aspects à moins de trois degrés de l’exactitude`,
   legendRx: 'Rétrograde',
   legendEasy: 'Trigone ou sextile',
   legendTense: 'Carré ou opposition',
   legendJoined: 'Conjonction',
   lightsKicker: 'Là où commence la journée',
   lightsTitle: 'Le Soleil et la Lune',
-  lightsLede: 'Les deux luminaires par lesquels l’astrologie commence : où ils se trouvent, et ce que leurs signes représentent traditionnellement.',
+  lightsLede: 'Les deux luminaires par lesquels l’astrologie commence : où ils se trouvent, et ce que leurs signes représentent traditionnellement.',
   moonLink: 'La Lune de ce soir, en détail',
   sunTag: (degree) => `Soleil · ${degree}`,
   moonTag: (degree, percent) => `Lune · ${degree} · éclairée à ${percent} %`,
@@ -155,7 +156,7 @@ const today: TodayCopy = {
   moonIn: (sign) => `Lune en ${sign}`,
   sunNote: (third, ingress) => `Le Soleil se trouve dans ${['le premier tiers', 'le tiers central', 'le dernier tiers'][third]} du signe${ingress ? ` et entre en ${ingress.sign} le ${ingress.date}` : ''}.`,
   moonNote: (age, single, lastDegree) => `La Nouvelle Lune remonte à ${age} ${single ? 'jour' : 'jours'}${lastDegree ? ', et la Lune est dans le dernier degré du signe' : ''}.`,
-  moonAge: (age, single) => `Âge : ${age} ${single ? 'jour' : 'jours'}`,
+  moonAge: (age, single) => `Âge : ${age} ${single ? 'jour' : 'jours'}`,
   cycleAria: 'Ce cycle lunaire',
   signsKicker: 'Ton signe',
   signsLede: 'Choisis ton signe solaire. Chaque note vient des positions relevées du ciel du jour, lues depuis les maisons solaires de ton signe ; les relevés sous chaque lecture disent exactement d’où elle vient. Ce sont des thèmes à observer, pas des consignes.',
@@ -185,7 +186,7 @@ const today: TodayCopy = {
   retrograde: 'Rétrograde',
   station: (type, clock) => `${type === 'retrograde' ? 'Rétrograde' : 'Direct'} depuis ${clock} UTC`,
   comingTitle: 'Ce qui vient dans le ciel',
-  comingSub: 'Dates en UTC : certaines tombent un jour plus tôt sur le continent américain.',
+  comingSub: 'Dates en UTC : certaines tombent un jour plus tôt sur le continent américain.',
   eclipseTitle: (type, kind, sign) => `Éclipse ${type} ${kind} en ${sign}`,
   eclipseShort: (type, kind) => `éclipse ${type} ${kind}`,
   eclipseType: { solar: 'solaire', lunar: 'lunaire' },
@@ -196,7 +197,7 @@ const today: TodayCopy = {
   // "Reprend un mouvement direct" plutôt que "redevient direct" : Vénus est féminin.
   stationTitle: (planet, type) => `${planet} ${type === 'retrograde' ? 'devient rétrograde' : 'reprend un mouvement direct'}`,
   aspectDetail: (a, b) => `${a} et ${b}`,
-  nextEclipse: (name, date) => `Prochaine éclipse : ${name}, ${date}`,
+  nextEclipse: (name, date) => `Prochaine éclipse : ${name}, ${date}`,
   calendarLink: 'Le calendrier complet du ciel',
   dayEvent: (event) => {
     if (event.kind === 'station' && event.planet) {
@@ -226,7 +227,7 @@ const today: TodayCopy = {
   rxStateUpcoming: 'À venir',
   rxStateEnded: 'Terminé',
   rxMeansKicker: 'Ce que veut dire rétrograde',
-  rxMeans: 'Vue depuis la Terre, une planète semble parfois ralentir, s’arrêter puis reculer devant le fond des étoiles. Son orbite réelle ne change pas. Les astrologues lisent depuis longtemps ces phases comme un temps de révision : on reprend les thèmes de la planète plutôt que d’en commencer de nouveaux.',
+  rxMeans: 'Vue depuis la Terre, une planète semble parfois ralentir, s’arrêter puis reculer devant le fond des étoiles. Son orbite réelle ne change pas. Les astrologues lisent depuis longtemps ces phases comme un temps de révision : on reprend les thèmes de la planète plutôt que d’en commencer de nouveaux.',
   aspectsTitle: 'Les aspects les plus exacts',
   aspectsLede: (all, shown) => {
     if (all > shown) return `Les aspects sont les angles entre les planètes. ${cap(word(all))} sont à moins de trois degrés de l’exactitude à 12 h UTC ; voici les ${word(shown)} plus exacts.`;

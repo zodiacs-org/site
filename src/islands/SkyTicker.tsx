@@ -12,6 +12,7 @@ import daily from '../data/daily.json';
 import { normalizeCatalogLocale, t, tf, type CatalogLocale as Locale } from '../lib/i18n';
 import { planetLabel } from '../lib/i18n/astrology';
 import { formatDate, formatShortDate } from '../lib/i18n/dates';
+import { withFrenchFirstDay } from '../lib/locale-format';
 
 type IconKind = 'sun' | 'moon' | 'retro' | 'direct' | 'newMoon' | 'fullMoon';
 /** `sign` swaps the line glyph for that sign's pastel disc (the Sun and Moon). */
@@ -74,9 +75,9 @@ export default function SkyTicker({
 }: { locale?: Locale; discs?: boolean; reserveLabels?: boolean }) {
   const locale = normalizeCatalogLocale(rawLocale);
   const receiptDate = formatShortDate(locale, `${daily.date}T12:00:00.000Z`);
-  const compactReceiptDate = formatDate(locale, `${daily.date}T12:00:00.000Z`, {
+  const compactReceiptDate = withFrenchFirstDay(locale, formatDate(locale, `${daily.date}T12:00:00.000Z`, {
     weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC',
-  });
+  }));
   const items = useMemo<Item[]>(() => {
     // Use the committed daily receipt for both SSR and hydration. Live-clock
     // math here used to make the server HTML stale before Preact attached.
@@ -127,7 +128,7 @@ export default function SkyTicker({
         : t(locale, 'skyNewMoon');
       const text = tf(locale, 'skyMoonOn', {
         event: label,
-        date: formatDate(locale, nextMoon.at, { month: 'short', day: 'numeric', timeZone: 'UTC' }),
+        date: withFrenchFirstDay(locale, formatDate(locale, nextMoon.at, { month: 'short', day: 'numeric', timeZone: 'UTC' })),
       });
       out.push({ kind: full ? 'fullMoon' : 'newMoon', text });
     }

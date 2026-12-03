@@ -39,6 +39,7 @@ import type { Daily, DailyEvent } from '../../lib/daily';
 import { ASPECT_GLYPH, PLANET_GLYPH } from '../../lib/glyphs/paths';
 import { dailyReadingFor } from '../../lib/locale-expansion/daily-reading';
 import { formatDate, intlLocale } from '../../lib/i18n/dates';
+import { dayOfMonth, labelled, withFrenchFirstDay } from '../../lib/locale-format';
 import { aspectLabel, moonPhaseLabel, planetLabel } from '../../lib/i18n/astrology';
 import { englishOnlyCue } from '../../lib/i18n/english-only';
 import { localizePath, t } from '../../lib/i18n';
@@ -72,18 +73,19 @@ const cue = englishOnlyCue(locale);
 const local = (path: string) => localizePath(locale, path);
 const daily = dailyData as Daily;
 
-// ── Dates, in the page's language ──
+// ── Dates, in the page's language (French writes the first of a month "1er") ──
 const noonOf = (iso: string) => (iso.length === 10 ? `${iso}T12:00:00.000Z` : iso);
-const dateLabel = formatDate(locale, `${daily.date}T12:00:00Z`, {
+const dated = (value: string, options: Intl.DateTimeFormatOptions) => withFrenchFirstDay(locale, formatDate(locale, value, options));
+const dateLabel = dated(`${daily.date}T12:00:00Z`, {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
 });
-const weekdayLabel = cap(formatDate(locale, `${daily.date}T12:00:00Z`, {
+const weekdayLabel = cap(dated(`${daily.date}T12:00:00Z`, {
   weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
 }));
-const shortDate = (iso: string, withYear = false) => formatDate(locale, noonOf(iso), {
+const shortDate = (iso: string, withYear = false) => dated(noonOf(iso), {
   day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC',
 });
-const dayMonth = (iso: string) => formatDate(locale, noonOf(iso), { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const dayMonth = (iso: string) => dated(noonOf(iso), { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const monthShort = (iso: string) => formatDate(locale, noonOf(iso), { month: 'short', timeZone: 'UTC' });
 const editionShort = shortDate(daily.date);
 const number = (value: number) => new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 1 }).format(value);
@@ -327,7 +329,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
           <div class="tdl-light__body">
             <div class="tdl-light__head"><SignIcon sign={sun.sign} size={46} /><h3 class="h-3">{c.sunIn(sign(sun.sign))}</h3></div>
             <p>{signEssence(sunSign, locale)} {sunNote}</p>
-            <p class="kfacts"><span>{signDateRange(sunSign, locale)}</span><span>{elementLabel(sunSign.element, locale)}</span><span>{modalityLabel(sunSign.modality, locale)}</span><span class="tdl-hide-m">{t(locale, 'ruler')}: {planet(sunSign.ruler)}</span></p>
+            <p class="kfacts"><span>{signDateRange(sunSign, locale)}</span><span>{elementLabel(sunSign.element, locale)}</span><span>{modalityLabel(sunSign.modality, locale)}</span><span class="tdl-hide-m">{labelled(locale, t(locale, 'ruler'), planet(sunSign.ruler))}</span></p>
           </div>
         </article>
         <article class="tdl-light" style={`--sign:${moonSign.hue}`}>
@@ -457,7 +459,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
             const tint = event.sign ? signBySlug(event.sign) : null;
             return (
               <li class:list={{ 'is-lunation': event.kind === 'lunation' || event.kind === 'eclipse' }} style={tint ? `--sign:${tint.hue}` : undefined}>
-                <time datetime={event.at}><span>{monthShort(event.at)}</span><b>{new Date(event.at).getUTCDate()}</b></time>
+                <time datetime={event.at}><span>{monthShort(event.at)}</span><b>{dayOfMonth(locale, new Date(event.at).getUTCDate())}</b></time>
                 <div>
                   <b>{event.title}</b>
                   <small>{event.detail}</small>
@@ -611,7 +613,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
           label={c.provenanceLabel}
           description={c.provenanceDescription}
         >
-          <p>{c.provenanceBefore}<time datetime={daily.date}>{daily.date}</time>{c.provenanceAfter}</p>
+          <p>{c.provenanceBefore}<time datetime={daily.date}>{dateLabel}</time>{c.provenanceAfter}</p>
         </EvidenceDisclosure>
         <p class="tdl-method__links">
           <a class="textlink" href={local('/methodology/')} {...englishAttrs(local('/methodology/'))}>{c.methodLink} <span class="arr" aria-hidden="true">→</span></a>

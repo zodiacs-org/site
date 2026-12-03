@@ -942,6 +942,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // phones, on the day of the daily edition they were built with, last so they win.
   ['/eclipses/', '2026-12-01'] as const,
   ['/retrogrades/', '2026-12-01'] as const,
+  // The developer demo compatibility answer reflects the cleaned link title (no internal tool name).
+  ['/developers/demo/', '2026-12-03'] as const,
 ]);
 
 function getLastmod(loc: string): string {
@@ -1276,6 +1278,12 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   ]);
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_HERO_ART_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-30');
+  }
+  // French and Italian Today were released (ZOD-418, 2026-12-03): the Today link on these homes and birth chart
+  // pages now goes to the translated page, with a plain label (src/lib/nav-tools.ts).
+  const LOCALIZED_TODAY_LINK_PAGES = new Set(['/fr/', '/fr/birth-chart/', '/it/', '/it/birth-chart/']);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_TODAY_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
   }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.
