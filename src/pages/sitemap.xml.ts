@@ -1110,8 +1110,10 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     { loc: '/seasons/', priority: 0.75, lastmod: SEASON_PAGES_LASTMOD },
     ...SIGNS.map((sign) => ({ loc: `/seasons/${sign.slug}/`, priority: 0.7, lastmod: READING_CONFIDENCE_UPDATED })),
     // Spanish and Portuguese daily surfaces render the same edition from the
-    // same facts; they date with the edition like /today/ does.
-    ...(['es', 'pt'] as const).flatMap((locale) => [
+    // same facts; they date with the edition like /today/ does. The French and
+    // Italian daily horoscopes join them on release (ZOD-419, 2026-12-03), with
+    // the French and Italian Today pages released the same day (ZOD-418).
+    ...(['es', 'pt', 'fr', 'it'] as const).flatMap((locale) => [
       { loc: `/${locale}/today/`, priority: 0.7, lastmod: daily.date },
       { loc: `/${locale}/horoscopes/`, priority: 0.7, lastmod: daily.date },
       ...SIGNS.map((sign) => ({ loc: `/${locale}/horoscopes/${sign.slug}/`, priority: 0.66, lastmod: daily.date })),
@@ -1284,6 +1286,20 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   const LOCALIZED_TODAY_LINK_PAGES = new Set(['/fr/', '/fr/birth-chart/', '/it/', '/it/birth-chart/']);
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_TODAY_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
+  }
+  // French and Italian daily horoscopes were released (ZOD-419, 2026-12-03): the season pages' and the released
+  // full Moon pages' horoscope links now go to the translated pages, without the English-only cue. French dates
+  // print the first of a month as "1er" (formatDate, src/lib/i18n/dates.ts), on the eclipse, full Moon calendar
+  // and retrograde pages.
+  const LOCALIZED_HOROSCOPE_RELEASE_PAGES = new Set([
+    ...['fr', 'it'].flatMap((locale) => [
+      `/${locale}/full-moon/2026-12-24/`,
+      ...SIGNS.map((sign) => `/${locale}/seasons/${sign.slug}/`),
+    ]),
+    '/fr/eclipses/', '/fr/full-moon-calendar/', '/fr/mercury-retrograde/', '/fr/retrogrades/',
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_HOROSCOPE_RELEASE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
   }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.

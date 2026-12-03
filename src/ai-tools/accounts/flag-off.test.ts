@@ -60,6 +60,10 @@ import { expectedCapabilityReply } from '../../../tests/helpers/de440-capabiliti
  * the occasions and readings panels move to occasions-v11 and readings-v9: their addresses change in every tools/list
  * and bearer answer, and each resources/list gains the new address with the old one kept under a legacy name. The
  * get_capabilities entries keep their bytes, and nothing else changes.
+ * 0.7.1 (approved by Dias on 2026-12-03) reports 0.7.1, makes get_horoscope the sole global Store launcher (every
+ * other panel tool moves to thread-only), and moves sky-events to v6 and chart-studio to v7 (each keeping its old
+ * address under a legacy name). Every tool name, description, input schema, output schema, annotation and icon stays
+ * byte-identical.
  */
 const FIXTURE = new URL('./flag-off.fixture.json', import.meta.url);
 const servers: Server[] = [];

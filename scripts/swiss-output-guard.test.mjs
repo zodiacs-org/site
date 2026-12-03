@@ -60,13 +60,16 @@ const KEPT_POLICIES = new Map([
 ]);
 /**
  * The engine's LICENSING.md, served byte for byte beside its API reference
- * (scripts/check-ai-integrations.mjs holds it to the installed archive's).
+ * (scripts/check-ai-integrations.mjs holds it to the installed archive's) and
+ * bundled verbatim in Chart Studio's third-party notices comment
+ * (scripts/build-chart-studio.mjs).
  * From 3.0.0 it names the Swiss Ephemeris's publisher once, in prose, as a
  * precedent for redistributing data refitted from JPL's ephemerides, and says
  * the engine holds no Swiss code, file, table or output. That sentence is not
  * source code; the file is pinned by digest, so any other change is reviewed.
  * The claims ledger lists the file's sentences verbatim, one record per line,
- * so its records for that file may quote the sentence too.
+ * and Chart Studio's built panel carriers embed that notice comment verbatim,
+ * so both may quote only that exact sentence.
  */
 const KEPT_LICENSING = new Map([
   ['public/developers/engine/reference/release/LICENSING.txt', '683edeab04a404d2a82597939ff9ce5bb9c18714d09026d2a0d292e009829ca9'],
@@ -75,16 +78,55 @@ const KEPT_LICENSING_PUBLISHER = ['Astrodienst', 'AG'].join(' ');
 const KEPT_LICENSING_QUOTE = JSON.stringify(
   `One public precedent is the Swiss Ephemeris of ${KEPT_LICENSING_PUBLISHER}, first released in 1997, whose ephemeris files (the .se1 files its users install) its own page describes as "largely based upon the DExxx ephemerides from NASA's JPL", data "further compressed with sophisticated compression techniques developed by Astrodienst", and which it licenses under the GNU Affero General Public License or its paid Swiss Ephemeris Professional License (https://www.astro.com/swisseph/swephinfo_e.htm, read 2026-11-26).`,
 );
+const KEPT_LICENSING_RAW_QUOTE = [
+  'One public',
+  `precedent is the Swiss Ephemeris of ${KEPT_LICENSING_PUBLISHER}, first released in 1997,`,
+  'whose ephemeris files (the `.se1` files its users install) its own page',
+  'describes as "largely based upon the DExxx ephemerides from NASA\'s JPL",',
+  'data "further compressed with sophisticated compression techniques developed',
+  'by Astrodienst", and which it licenses under the GNU Affero General Public',
+  'License or its paid Swiss Ephemeris Professional License',
+  '(https://www.astro.com/swisseph/swephinfo_e.htm, read 2026-11-26).',
+].join('\n');
+const KEPT_LICENSING_STUDIO_DQ = JSON.stringify(KEPT_LICENSING_RAW_QUOTE).slice(1, -1);
+const KEPT_LICENSING_STUDIO_SQ = KEPT_LICENSING_RAW_QUOTE
+  .replace(/\\/gu, '\\\\')
+  .replace(/'/gu, "\\'")
+  .replace(/\n/gu, '\\n');
+const STUDIO_BUNDLE_FILES = new Set([
+  'integrations/generated/chart-studio.mjs',
+  'api/_ai/runtime.mjs',
+  'integrations/generated/sky-watch.mjs',
+  'plugins/zodiacs-developer/mcp/server.mjs',
+]);
+const isStudioBundle = (where) => STUDIO_BUNDLE_FILES.has(where)
+  || /^integrations\/packages\/zodiacs-developer-[^/]+\.zip!mcp\/server\.mjs$/u.test(where);
 const quotesKeptLicensing = (where, line, match, matchColumn) => {
-  if (where !== 'docs/claims/ledger.json' || match[0] !== KEPT_LICENSING_PUBLISHER) return false;
-  return [...KEPT_LICENSING.keys()].some((path) => {
-    const prefix = `${JSON.stringify({ path }).slice(0, -1)},"text":`;
-    const start = line.indexOf(prefix);
-    if (start < 0 || !line.slice(start + prefix.length).startsWith(`${KEPT_LICENSING_QUOTE},`)) return false;
-    const textStart = start + prefix.length;
-    const textEnd = textStart + KEPT_LICENSING_QUOTE.length;
-    return matchColumn >= textStart && matchColumn + match[0].length <= textEnd;
-  });
+  if (match[0] !== KEPT_LICENSING_PUBLISHER) return false;
+  if (where === 'docs/claims/ledger.json') {
+    return [...KEPT_LICENSING.keys()].some((path) => {
+      const prefix = `${JSON.stringify({ path }).slice(0, -1)},"text":`;
+      const start = line.indexOf(prefix);
+      if (start < 0 || !line.slice(start + prefix.length).startsWith(`${KEPT_LICENSING_QUOTE},`)) return false;
+      const textStart = start + prefix.length;
+      const textEnd = textStart + KEPT_LICENSING_QUOTE.length;
+      return matchColumn >= textStart && matchColumn + match[0].length <= textEnd;
+    });
+  }
+  if (!isStudioBundle(where)) return false;
+  const dq = line.startsWith('export const STUDIO_HTML = "');
+  const sq = line.startsWith("var STUDIO_HTML = '");
+  if (!dq && !sq) return false;
+  const encoded = dq ? KEPT_LICENSING_STUDIO_DQ : KEPT_LICENSING_STUDIO_SQ;
+  const commentStart = line.indexOf('<!-- Bundled third-party notices\\n');
+  if (commentStart < 0) return false;
+  const commentEnd = line.indexOf('\\n-->', commentStart);
+  if (commentEnd < 0 || matchColumn < commentStart || matchColumn + match[0].length > commentEnd) return false;
+  const quoteStart = line.indexOf(encoded, commentStart);
+  return quoteStart >= commentStart
+    && quoteStart + encoded.length <= commentEnd
+    && matchColumn >= quoteStart
+    && matchColumn + match[0].length <= quoteStart + encoded.length;
 };
 /** The conformance suite's summary names the pyswisseph run it measured; that run may carry statistics only. */
 const CONFORMANCE = 'src/data/conformance/summary.json';
@@ -289,6 +331,21 @@ describe('Swiss Ephemeris output stays out of the tree', () => {
     expect(namedPackageProblems(guides, 'Swisseph\nswe.calc_ut(jd)\nSEFLG_SWIEPH'))
       .toEqual([`${guides}:1: Swisseph`, `${guides}:2: swe.calc_ut(jd)`, `${guides}:3: SEFLG_SWIEPH`]);
     expect(namedPackageProblems('src/data/other.json', 'swisseph')).toEqual(['src/data/other.json:1: swisseph']);
+  });
+
+  it('lets Chart Studio bundles quote only the kept LICENSING.md precedent inside their notices comment', () => {
+    const dqLine = `export const STUDIO_HTML = "<!-- Bundled third-party notices\\n${KEPT_LICENSING_STUDIO_DQ}\\n-->";`;
+    const dqIdx = dqLine.indexOf(KEPT_LICENSING_PUBLISHER);
+    expect(quotesKeptLicensing('integrations/generated/chart-studio.mjs', dqLine, [KEPT_LICENSING_PUBLISHER], dqIdx)).toBe(true);
+    const sqLine = `var STUDIO_HTML = '<!-- Bundled third-party notices\\n${KEPT_LICENSING_STUDIO_SQ}\\n-->';`;
+    const sqIdx = sqLine.indexOf(KEPT_LICENSING_PUBLISHER);
+    expect(quotesKeptLicensing('api/_ai/runtime.mjs', sqLine, [KEPT_LICENSING_PUBLISHER], sqIdx)).toBe(true);
+    expect(quotesKeptLicensing('integrations/packages/zodiacs-developer-0.3.62.zip!mcp/server.mjs', sqLine, [KEPT_LICENSING_PUBLISHER], sqIdx)).toBe(true);
+    expect(quotesKeptLicensing('src/other.mjs', sqLine, [KEPT_LICENSING_PUBLISHER], sqIdx)).toBe(false);
+    const outsideComment = `var STUDIO_HTML = '<!-- Bundled third-party notices\\n-->${KEPT_LICENSING_STUDIO_SQ}';`;
+    expect(quotesKeptLicensing('api/_ai/runtime.mjs', outsideComment, [KEPT_LICENSING_PUBLISHER], outsideComment.indexOf(KEPT_LICENSING_PUBLISHER))).toBe(false);
+    const altered = sqLine.replace('1997', '1998');
+    expect(quotesKeptLicensing('api/_ai/runtime.mjs', altered, [KEPT_LICENSING_PUBLISHER], altered.indexOf(KEPT_LICENSING_PUBLISHER))).toBe(false);
   });
 
   it('finds no Swiss Ephemeris source code in the tree, and no patch in a swisseph commit receipt', { timeout: SCAN_TIMEOUT }, async () => {

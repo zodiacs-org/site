@@ -10,6 +10,7 @@ import {
   CHART_TWINS_ART_CARD_COPY,
   CHART_TWINS_ART_CARD_DISCS,
   CHART_TWINS_ART_CARD_LOCALES,
+  REPLACED_CHART_TWINS_ART_CARDS,
   chartTwinsArtCard,
   chartTwinsArtCardCopy,
   HOME_ART_CARD,
@@ -163,7 +164,7 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
       HOME_ART_CARD,
       ...SIGNS.map((sign) => `/assets/og/v8/sign/${sign.slug}.jpg`),
       ...SIGNS.flatMap((sign) => HOROSCOPE_OG_SURFACES.map((surface) => `/assets/og/v8/horoscope/${sign.slug}${surface.suffix ? `-${surface.suffix}` : ''}.jpg`)),
-      '/assets/og/v8/tool/chart-twins.jpg',
+      '/assets/og/v8/tool/chart-twins-20261203.jpg',
       '/assets/og/v8/thesis.jpg',
       ...ART_PAGE_CARD_KEYS.map((key) => `/assets/og/v8/tool/${key}${key === 'learn' ? '-20261130' : REDRAWN_ART_PAGE_CARD_KEYS.includes(key) ? '-20261128' : ''}.jpg`),
     ]);
@@ -199,12 +200,14 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
   });
 });
 
-describe('the chart twins art card (owner-chosen 2026-11-26)', () => {
-  it('draws the page painting in the sign cards\' filter, with the Sun in Leo\'s hue and the Moon in Cancer\'s', () => {
-    expect(CHART_TWINS_ART_CARD).toBe('/assets/og/v8/tool/chart-twins.jpg');
-    expect(CHART_TWINS_ART_CARD_ART.src).toBe('public/assets/card-art/twins-hero-1200.webp');
+describe('the chart twins art card (owner-chosen 2026-11-26, redrawn on two chart wheels 2026-12-03)', () => {
+  it('draws two chart wheels of the same size, unfiltered, with the Sun in Leo\'s hue and the Moon in Cancer\'s', () => {
+    expect(CHART_TWINS_ART_CARD).toBe('/assets/og/v8/tool/chart-twins-20261203.jpg');
+    expect(CHART_TWINS_ART_CARD_ART.src).toBe('public/assets/art/chart-twins-wheels-1200.webp');
     expect(readFileSync(new URL(`../../${CHART_TWINS_ART_CARD_ART.src}`, import.meta.url)).length).toBeGreaterThan(0);
-    expect(CHART_TWINS_ART_CARD_ART.filter).toBe(SIGN_ART_CARD_ART.filter);
+    expect(CHART_TWINS_ART_CARD_ART.filter).toBe('none');
+    const wheels = read('scripts/build-wheel-art.ts');
+    expect(wheels).toContain("output: 'public/assets/art/chart-twins-wheels-1200.webp'");
     expect(CHART_TWINS_ART_CARD_ART.width / CHART_TWINS_ART_CARD_ART.height).toBeCloseTo(1200 / 800, 6);
     expect(CHART_TWINS_ART_CARD_DISCS.sun).toBe(SIGNS.find((sign) => sign.slug === 'leo')?.hue);
     expect(CHART_TWINS_ART_CARD_DISCS.moon).toBe(SIGNS.find((sign) => sign.slug === 'cancer')?.hue);
@@ -230,8 +233,12 @@ describe('the chart twins art card (owner-chosen 2026-11-26)', () => {
     expect(ruOgImageForPath('/ru/chart-twins/')).toBe(chartTwinsArtCard('ru'));
     expect(chartTwinsArtCard()).toBe(CHART_TWINS_ART_CARD);
     expect(chartTwinsArtCardCopy()).toEqual({ ...CHART_TWINS_ART_CARD_COPY, alt: CHART_TWINS_ART_CARD_ALT });
-    // The v2 cards stay published for links already shared.
-    for (const kept of ['public/assets/og/v2/tool/chart-twins.png', 'public/assets/og/v2/ru/tool/chart-twins.png']) {
+    // The v2 cards and the cameo cards of 2026-11-26 stay published for links already shared.
+    expect([...REPLACED_CHART_TWINS_ART_CARDS]).toEqual([
+      '/assets/og/v8/tool/chart-twins.jpg',
+      ...['es', 'fr', 'it', 'pt', 'ru'].map((locale) => `/assets/og/v8/${locale}/tool/chart-twins.jpg`),
+    ]);
+    for (const kept of ['public/assets/og/v2/tool/chart-twins.png', 'public/assets/og/v2/ru/tool/chart-twins.png', ...REPLACED_CHART_TWINS_ART_CARDS.map((card) => `public${card}`)]) {
       expect(readFileSync(new URL(`../../${kept}`, import.meta.url)).length, kept).toBeGreaterThan(0);
     }
     const generator = read('scripts/build-og-void.mjs');
@@ -291,7 +298,7 @@ describe('the chart twins art card in Spanish, French, Italian, Portuguese and R
     expect([...CHART_TWINS_ART_CARD_LOCALES]).toEqual([...CHART_TWINS_COPY_LOCALES]);
     expect([...CHART_TWINS_ART_CARD_LOCALES]).toEqual(['es', 'fr', 'it', 'pt', 'ru']);
     for (const locale of CHART_TWINS_ART_CARD_LOCALES) {
-      expect(chartTwinsArtCard(locale)).toBe(`${ART_CARD_DIR}/${locale}/tool/chart-twins.jpg`);
+      expect(chartTwinsArtCard(locale)).toBe(`${ART_CARD_DIR}/${locale}/tool/chart-twins-20261203.jpg`);
       expect(LOCALIZED_ART_CARDS).toContain(chartTwinsArtCard(locale));
     }
     expect(() => chartTwinsArtCard('ar')).toThrow(/no chart twins card/u);

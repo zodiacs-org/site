@@ -300,15 +300,34 @@ const PANEL_URIS_LOCAL_PAGES: Record<string, string> = {
   'ui://zodiacs/occasions-v10.html': 'ui://zodiacs/occasions-v11.html',
 };
 
+// 0.7.1 (approved by Dias on 2026-12-03): moves the global Store launcher to get_horoscope alone (every other panel
+// tool stays thread-only), updates sky-events to v6 (keeps ?ref=chatgpt/?ref=assistant links and loads seven days on
+// standalone open) and unpins Chart Studio to v7 (engine 3.0.0, whole-sign default, 44px links). Every tool name,
+// description, input schema, output schema, annotation and icon stays byte-identical.
+const PANEL_URIS_071: Record<string, string> = {
+  'ui://zodiacs/sky-events-v5.html': 'ui://zodiacs/sky-events-v6.html',
+  'ui://zodiacs/chart-studio-v6.html': 'ui://zodiacs/chart-studio-v7.html',
+};
+const GLOBAL_ENTRYPOINTS_071 = new Set(['get_horoscope']);
+
 export const PUBLISHED_TOOLS = PUBLISHED_TOOLS_068.map(tool => {
   const released = { ...asContinuousUtc(tool).tool };
   if (RANGE_TOOLS.has(String(tool.name))) {
     released.inputSchema = JSON.parse(JSON.stringify(tool.inputSchema).replaceAll('1800\u20132199', '1800 to 2199'));
   }
-  const meta = tool._meta as { ui?: { resourceUri: string }; 'openai/outputTemplate'?: string };
-  const uri069 = meta.ui && PANEL_URIS_069[meta.ui.resourceUri];
+  const meta = tool._meta as { ui?: { resourceUri: string }; 'openai/outputTemplate'?: string; 'openai/ui'?: { entrypoints?: { type: string }[] } };
+  const uri069 = meta.ui && (PANEL_URIS_069[meta.ui.resourceUri] ?? meta.ui.resourceUri);
   const uri070 = uri069 && (PANEL_URIS_070[uri069] ?? uri069);
-  const uri = uri070 && (PANEL_URIS_LOCAL_PAGES[uri070] ?? uri070);
-  if (uri) released._meta = { ...meta, ui: { ...meta.ui, resourceUri: uri }, 'openai/outputTemplate': uri };
+  const uriLocal = uri070 && (PANEL_URIS_LOCAL_PAGES[uri070] ?? uri070);
+  const uri = uriLocal && (PANEL_URIS_071[uriLocal] ?? uriLocal);
+  if (meta.ui && uri) {
+    const entrypoints = GLOBAL_ENTRYPOINTS_071.has(String(tool.name)) ? [{ type: 'global' }, { type: 'thread' }] : [{ type: 'thread' }];
+    released._meta = {
+      ...meta,
+      ui: { ...meta.ui, resourceUri: uri },
+      'openai/outputTemplate': uri,
+      ...(meta['openai/ui'] ? { 'openai/ui': { ...meta['openai/ui'], entrypoints } } : {}),
+    };
+  }
   return released;
 });
