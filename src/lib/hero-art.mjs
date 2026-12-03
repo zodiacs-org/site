@@ -232,6 +232,17 @@ export const HERO_ART = Object.freeze({
     }),
     band: Object.freeze({ left: 0.45, centerY: 0.45, width: 0.55 }),
   }),
+  'chart-twins-wheels': Object.freeze({
+    alt: Object.freeze({
+      en: 'Two of the site’s chart wheels of the same size, side by side, the second running off the edge.',
+      es: 'Dos ruedas de carta del sitio del mismo tamaño, una al lado de la otra; la segunda se sale del borde.',
+      fr: 'Deux roues de thème du site de même taille, côte à côte, la seconde dépassant du bord.',
+      it: 'Due ruote del tema del sito della stessa grandezza, una accanto all’altra; la seconda esce dal bordo.',
+      pt: 'Duas rodas de mapa do site do mesmo tamanho, lado a lado; a segunda passa da borda.',
+      ru: 'Два одинаковых круга натальных карт с сайта бок о бок; второй уходит за край.',
+    }),
+    band: Object.freeze({ left: 0.5, centerY: 0.42, width: 0.5 }),
+  }),
   'chart-of-the-day-wheel': Object.freeze({
     alt: Object.freeze({
       en: 'One of the site’s chart wheels, large, running off the edge.',

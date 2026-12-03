@@ -141,6 +141,13 @@ const PICTURES: readonly Picture[] = [
       { slug: 'charles-dickens', size: 1250, left: 1000, top: 175 },
       { slug: 'wolfgang-amadeus-mozart', size: 1250, left: 1650, top: 175 },
     ],
+    // The page's headline picture (owner-approved, 2026-12-03): the same two
+    // wheels smaller, clear of the intro at every width (nothing left of x
+    // 1350), the second running off the right edge as on the card.
+    hero: [
+      { slug: 'charles-dickens', size: 900, left: 1360, top: 350 },
+      { slug: 'wolfgang-amadeus-mozart', size: 900, left: 1828, top: 350 },
+    ],
   },
   {
     output: 'public/assets/art/compatibility-wheels-1200.webp',
