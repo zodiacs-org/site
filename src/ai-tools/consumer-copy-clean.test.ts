@@ -44,6 +44,7 @@ function consumerStringsOf(result: unknown): string[] {
   for (const link of envelope.links ?? []) {
     if (typeof link.title === 'string') out.push(link.title);
   }
+  if (typeof envelope.error?.message === 'string') out.push(envelope.error.message);
   const data = envelope.data;
   if (!data) return out;
   for (const key of ['disclosure', 'note', 'message', 'summary', 'verdict'] as const) {
@@ -162,6 +163,17 @@ describe('consumer-visible tool copy stays free of internal tool names and assis
     expect(TAROT_POINTER).toContain('separate practice from astrology');
     expect(TAROT_POINTER).toContain('not astrology');
     expect(TAROT_POINTER).not.toMatch(TOOL_NAME);
+
+    const minorCompat = await executeAiTool(
+      'get_compatibility',
+      { a: { birthDate: '2010-05-10' }, b: { birthDate: '1994-03-22' } },
+      baseDependencies,
+    );
+    expect(minorCompat.ok).toBe(false);
+    if (minorCompat.ok) throw new Error('unexpected');
+    expect(minorCompat.error.message).toContain('for two adults');
+    expect(minorCompat.error.message).not.toMatch(TOOL_NAME);
+    expect(minorCompat.error.message).not.toMatch(DASH);
   });
 });
 

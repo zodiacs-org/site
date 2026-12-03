@@ -210,7 +210,7 @@ describe('get_compatibility when either birth date is under 18', () => {
     const pair = { a: { birthDate: '2012-03-14' }, b: { birthDate: '1990-04-10' } };
     const result = await executeAiTool('get_compatibility', pair, on);
     expect(result).toEqual({ schema: 'zodiacs.ai-tool-result.v1', ok: false, tool: 'get_compatibility', error: { code: 'invalid-request', message: MINOR_COMPATIBILITY_REFUSAL } });
-    expect(MINOR_COMPATIBILITY_REFUSAL).toBe('Compatibility readings are for two adults. For anyone under 18, ask explain_astrology about the two Sun signs for a friendship reading.');
+    expect(MINOR_COMPATIBILITY_REFUSAL).toBe('Compatibility readings are for two adults. For anyone under 18, ask for a friendship reading of the two Sun signs instead.');
     // The frozen output schema takes the refusal as its error branch, so no client sees a broken result.
     expect(OUTPUT_SCHEMAS.get_compatibility.safeParse(result).success).toBe(true);
     expect(JSON.stringify(result)).not.toMatch(/score|verdict|share|2012|1990/u);

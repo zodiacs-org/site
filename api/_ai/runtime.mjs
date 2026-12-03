@@ -18971,7 +18971,7 @@ function compatibilityMissing(args, origin = "https://zodiacs.org") {
   }
   return null;
 }
-var MINOR_COMPATIBILITY_REFUSAL = "Compatibility readings are for two adults. For anyone under 18, ask explain_astrology about the two Sun signs for a friendship reading.";
+var MINOR_COMPATIBILITY_REFUSAL = "Compatibility readings are for two adults. For anyone under 18, ask for a friendship reading of the two Sun signs instead.";
 async function computeCompatibility(args, localTime2, origin = "https://zodiacs.org", today2 = /* @__PURE__ */ new Date()) {
   const a = await personChart(args.a, "Person A", localTime2);
   const b = await personChart(args.b, "Person B", localTime2);

@@ -348,7 +348,7 @@ export function compatibilityMissing(args: CompatibilityInput, origin = 'https:/
  * refuses with this sentence (code invalid-request): no score, verdict or share link. The published panel draws an
  * Attraction tile for every result and its definition is frozen, so no reading is the only safe answer.
  */
-export const MINOR_COMPATIBILITY_REFUSAL = 'Compatibility readings are for two adults. For anyone under 18, ask explain_astrology about the two Sun signs for a friendship reading.';
+export const MINOR_COMPATIBILITY_REFUSAL = 'Compatibility readings are for two adults. For anyone under 18, ask for a friendship reading of the two Sun signs instead.';
 
 /**
  * Compare two birth charts. Throws RangeError with a plain message for a
