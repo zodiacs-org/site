@@ -707,7 +707,7 @@ export const it: HoroscopeLocaleModule = {
     otherSigns: 'Gli altri segni',
     method: 'Le case si contano dal tuo segno solare (case solari a segno intero). Gli orari sono in UTC.',
     confidence: (value) => `Fiducia della lettura ${value}%`,
-    confidenceNote: 'Il numero dice quanto sono specifici i dati su cui poggia la lettura (qui, solo il segno solare), non la probabilità che qualcosa accada.',
+    confidenceNote: 'Il numero dice quanto sono dettagliati i dati su cui poggia la lettura (qui, solo il segno solare), non la probabilità che qualcosa accada.',
     faq: (name, surface) => [
       {
         q: `Da dove nasce l’oroscopo ${prep('di', withArticle(name))}?`,

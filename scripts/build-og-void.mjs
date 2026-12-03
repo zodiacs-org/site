@@ -128,6 +128,7 @@ const {
   ART_PAGE_CARD_QUALITY,
   REPLACED_ART_PAGE_CARDS,
   REPLACED_BIRTHDAY_ART_CARDS,
+  REPLACED_CHART_TWINS_ART_CARD,
   ART_PAGE_CARD_SHADE,
   artPageCardSpec,
   BIRTHDAY_ART_CARD_ART,
@@ -945,8 +946,9 @@ const ART_PAGE_FAMILIES = {
     cards: () => ART_PAGE_CARD_KEYS.map((key) => [artPageCardSpec(key).card, () => artPageCard(key)]),
     paintings: () => ART_PAGE_CARD_KEYS.map((key) => artPageCardSpec(key).art.src),
     quality: ART_PAGE_CARD_QUALITY.page,
-    // The cards the 2026-11-28 redraw replaced stay published in the same folder and count toward its ceiling.
-    ceiling: () => [[...ART_CARDS, ...REPLACED_ART_PAGE_CARDS], ART_CARDS_MAX_TOTAL_BYTES],
+    // The cards the 2026-11-28 redraw replaced, and the chart twins card the
+    // 2026-12-03 redraw replaced, stay published in the same folder and count toward its ceiling.
+    ceiling: () => [[...ART_CARDS, ...REPLACED_ART_PAGE_CARDS, REPLACED_CHART_TWINS_ART_CARD], ART_CARDS_MAX_TOTAL_BYTES],
   },
   pair: {
     flag: '--only-pair-art-cards',

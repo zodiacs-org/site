@@ -106,16 +106,20 @@ export function horoscopeArtCard(slug, surfaceKey) {
 }
 
 /**
- * The English chart twins page's card (owner-chosen 2026-11-26): the page's
- * own painting, the twin cameos (public/assets/card-art/twins-hero-1200.webp),
+ * The English chart twins page's card (owner-chosen 2026-11-26, redrawn
+ * 2026-12-03): two of the site's own chart wheels (CHART_TWINS_ART_CARD_ART)
  * on the right, and on the left a small Sun and Moon disc, the kicker, the
  * headline and a line. `npm run data:og -- --only-chart-twins-card` draws it
  * alone. The Spanish, French, Italian, Portuguese and Russian chart twins
  * pages have the same card in their own words (chartTwinsArtCard), and the v2
  * cards (/assets/og/v2/tool/chart-twins.png and its Russian twin,
  * /assets/og/v2/ru/tool/chart-twins.png) stay published for links already shared.
+ * The redrawn card takes a dated name, as a replaced published card does; the
+ * cameo cards under the plain name (REPLACED_CHART_TWINS_ART_CARDS) stay
+ * published byte for byte for links already shared.
  */
-export const CHART_TWINS_ART_CARD = `${ART_CARD_DIR}/tool/chart-twins.jpg`;
+export const CHART_TWINS_ART_CARD_STAMP = '20261203';
+export const CHART_TWINS_ART_CARD = `${ART_CARD_DIR}/tool/chart-twins-${CHART_TWINS_ART_CARD_STAMP}.jpg`;
 
 /**
  * The locales whose chart twins page has the card in its own words
@@ -132,12 +136,23 @@ function chartTwinsLocale(locale, caller) {
 }
 
 /**
- * A chart twins page's card: CHART_TWINS_ART_CARD in English, `es/tool/chart-twins.jpg` in Spanish.
+ * A chart twins page's card: CHART_TWINS_ART_CARD in English, `es/tool/chart-twins-20261203.jpg` in Spanish.
  * @param {string} [locale]
  */
 export function chartTwinsArtCard(locale = 'en') {
-  return chartTwinsLocale(locale, 'chartTwinsArtCard') === 'en' ? CHART_TWINS_ART_CARD : `${ART_CARD_DIR}/${locale}/tool/chart-twins.jpg`;
+  return chartTwinsLocale(locale, 'chartTwinsArtCard') === 'en' ? CHART_TWINS_ART_CARD : `${ART_CARD_DIR}/${locale}/tool/chart-twins-${CHART_TWINS_ART_CARD_STAMP}.jpg`;
 }
+
+/**
+ * The cameo chart twins cards of 2026-11-26, kept published byte for byte for
+ * links already shared: the English one counts with the English art cards,
+ * the five translated ones with the localized cards.
+ */
+export const REPLACED_CHART_TWINS_ART_CARD = `${ART_CARD_DIR}/tool/chart-twins.jpg`;
+export const REPLACED_LOCALIZED_CHART_TWINS_ART_CARDS = Object.freeze(
+  CHART_TWINS_ART_CARD_LOCALES.map((locale) => `${ART_CARD_DIR}/${locale}/tool/chart-twins.jpg`),
+);
+export const REPLACED_CHART_TWINS_ART_CARDS = Object.freeze([REPLACED_CHART_TWINS_ART_CARD, ...REPLACED_LOCALIZED_CHART_TWINS_ART_CARDS]);
 
 /** The words on the chart twins card. */
 export const CHART_TWINS_ART_CARD_COPY = Object.freeze({
@@ -146,7 +161,7 @@ export const CHART_TWINS_ART_CARD_COPY = Object.freeze({
   line: 'Public figures who share your Sun and Moon signs.',
 });
 
-export const CHART_TWINS_ART_CARD_ALT = 'Your chart twins: public figures who share your Sun and Moon signs, beside a painting of two cameo portraits facing each other.';
+export const CHART_TWINS_ART_CARD_ALT = 'Your chart twins: public figures who share your Sun and Moon signs, beside two birth chart wheels of the same size, side by side.';
 
 /**
  * A chart twins card's words and alt text, in English or in the page's own
@@ -245,18 +260,24 @@ export const SIGN_ART_CARD_SHADE = Object.freeze([
 ]);
 
 /**
- * The chart twins card's painting (1200 × 800, drawn at 810 × 540 from 480 px
- * in, 8 px above the top) in the sign cards' filter, fading in from the left
- * and up from the bottom, and the shade over it, in the sign cards' manner.
+ * The chart twins card's picture (owner-chosen 2026-12-03, in place of the
+ * 2026-11-26 cameo painting): two of the site's own chart wheels of the same
+ * size, side by side (public/assets/art/chart-twins-wheels-1200.webp, from
+ * scripts/build-wheel-art.ts). The picture is drawn on a whole void canvas
+ * with its left part empty, as the compatibility card's wheels are; it is
+ * drawn at 1080 × 720, 150 px in from the left and 95 px above the top, so
+ * the left wheel clears the longest headline (French and Italian) and enough
+ * of the right wheel shows to read as a pair, unfiltered, and fades up
+ * from the bottom into the footer row under the same shade as before.
  */
 export const CHART_TWINS_ART_CARD_ART = Object.freeze({
-  src: 'public/assets/card-art/twins-hero-1200.webp',
-  left: 480,
-  top: -8,
-  width: 810,
-  height: 540,
-  filter: SIGN_ART_CARD_ART.filter,
-  mask: 'linear-gradient(90deg, transparent 0, #000 9%), linear-gradient(0deg, transparent 0, #000 14%)',
+  src: 'public/assets/art/chart-twins-wheels-1200.webp',
+  left: 150,
+  top: -95,
+  width: 1080,
+  height: 720,
+  filter: 'none',
+  mask: 'linear-gradient(90deg, #000 0, #000 100%), linear-gradient(0deg, transparent 0, transparent 120px, #000 230px)',
 });
 export const CHART_TWINS_ART_CARD_SHADE = Object.freeze([
   'linear-gradient(90deg, rgba(6, 7, 9, 0.92) 0%, rgba(6, 7, 9, 0.7) 36%, rgba(6, 7, 9, 0) 50%)',

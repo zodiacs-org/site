@@ -78,6 +78,9 @@ const PANELS: Partial<Record<AiToolName, { uri: string; icon: string }>> = {
   get_personal_day: { uri: FEATURES_URI, icon: 'readings' },
 };
 
+/** Tools that advertise ChatGPT's global Store launcher. Only get_horoscope accepts {} and opens the interactive sign picker. */
+const GLOBAL_ENTRYPOINTS: ReadonlySet<AiToolName> = new Set<AiToolName>(['get_horoscope']);
+
 /** Tools whose answer moves with the server's clock (today, this week, the current year), or is drawn afresh each time (draw_tarot), so a repeat call can differ. */
 const CLOCK_DEPENDENT: ReadonlySet<AiToolName> = new Set<AiToolName>([MOMENT_CHART_TOOL, 'get_sky', 'get_upcoming_events', 'get_horoscope', 'get_life_milestones', 'get_birthday', 'get_sky_calendar', 'get_horoscope_period', 'get_chinese_zodiac', 'get_personal_transits', 'find_birthplace', 'search_sky_events', 'get_year_score', 'get_solar_return', 'find_good_days', 'draw_tarot', ...PERSONAL_TOOL_NAMES.filter((tool) => personalTool(tool).clockDependent)]);
 
@@ -151,7 +154,6 @@ export function createAiServer(dependencies: AiDependencies, watch?: { service: 
   const skyEvents = skyEventsOn(dependencies);
   // With it on, the natal chart's panel is the one that lists the lunar nodes; the other readings keep theirs.
   const panelFor = (tool: AiToolName) => (skyEvents && tool === 'get_natal_chart' ? { uri: READINGS_SKY_EVENTS_URI, icon: 'readings' } : PANELS[tool]);
-  const readingsPanel = (uri: string) => uri === READINGS_URI || uri === READINGS_SKY_EVENTS_URI || uri === FEATURES_URI;
   if (tools.includes('get_horoscope')) for (const { uri, name } of versions('horoscopes', [HOROSCOPE_URI, ...LEGACY_HOROSCOPE_URIS])) server.registerResource(name, uri, {
     title: 'Zodiacs horoscopes', mimeType: 'text/html;profile=mcp-app',
     _meta: { ui: { csp: { connectDomains: [], resourceDomains: artResourceDomains }, prefersBorder: true }, 'openai/widgetDescription': "A Sun-sign horoscope for the person's own day or week, with the sky facts behind it." },
@@ -181,7 +183,7 @@ export function createAiServer(dependencies: AiDependencies, watch?: { service: 
       ...(panel ? { icons: [{ src: `https://zodiacs.org/assets/ai/${panel.icon}.svg`, mimeType: 'image/svg+xml', sizes: ['20x20'] }] } : {}),
       inputSchema: inputSchemaFor(tool, skyEvents, switches), outputSchema: outputSchemaFor(tool, skyEvents),
       annotations: { ...READ_ONLY, title: TOOL_TITLES[tool], idempotentHint: !CLOCK_DEPENDENT.has(tool) },
-      _meta: { ...(!watch ? { securitySchemes: [{ type: 'noauth' }] } : watch.service.oauth ? { securitySchemes: [{ type: 'oauth2', scopes: WATCH_SCOPES }] } : {}), ...(panel ? { ui: { resourceUri: panel.uri, visibility: ['model', 'app'] }, 'openai/outputTemplate': panel.uri, 'openai/ui': { entrypoints: readingsPanel(panel.uri) ? [{ type: 'thread' }] : [{ type: 'global' }, { type: 'thread' }] }, ...(tool === 'get_horoscope' ? { 'openai/widgetAccessible': true } : {}) } : {}) },
+      _meta: { ...(!watch ? { securitySchemes: [{ type: 'noauth' }] } : watch.service.oauth ? { securitySchemes: [{ type: 'oauth2', scopes: WATCH_SCOPES }] } : {}), ...(panel ? { ui: { resourceUri: panel.uri, visibility: ['model', 'app'] }, 'openai/outputTemplate': panel.uri, 'openai/ui': { entrypoints: GLOBAL_ENTRYPOINTS.has(tool) ? [{ type: 'global' }, { type: 'thread' }] : [{ type: 'thread' }] }, ...(tool === 'get_horoscope' ? { 'openai/widgetAccessible': true } : {}) } : {}) },
     }, async (args: unknown, ctx?: { mcpReq?: { _meta?: unknown } }) => {
       const context: AiCallContext = { hostZone: hostZoneFrom(ctx?.mcpReq?._meta), ref: refFrom(ctx?.mcpReq?._meta) };
       const result = await executeAiTool(tool, args, { ...dependencies, skyWatch: !!watch }, context);

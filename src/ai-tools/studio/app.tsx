@@ -149,7 +149,7 @@ function App() {
         <label>UTC time<input type="time" step="0.001" required disabled={!draft.timeKnown} value={draft.time} onInput={e => update('time', e.currentTarget.value)} /></label>
         <label>Latitude<input type="number" step="any" min="-89.999999" max="89.999999" value={draft.latitude} disabled={!draft.timeKnown} onInput={e => update('latitude', e.currentTarget.value)} /></label>
         <label>Longitude<input type="number" step="any" min="-180" max="180" value={draft.longitude} disabled={!draft.timeKnown} onInput={e => update('longitude', e.currentTarget.value)} /></label>
-        <label>House system<select value={draft.houseSystem} onChange={e => update('houseSystem', e.currentTarget.value as StudioInput['houseSystem'])}><option value="placidus">Placidus</option><option value="whole">Whole sign</option></select></label>
+        <label>House system<select value={draft.houseSystem} onChange={e => update('houseSystem', e.currentTarget.value as StudioInput['houseSystem'])}><option value="whole">Whole sign</option><option value="placidus">Placidus</option></select></label>
         <button type="button" onClick={() => apply(draft)}>Update chart</button>
         <label class="check"><input type="checkbox" checked={draft.timeKnown} onChange={e => update('timeKnown', e.currentTarget.checked)} /> Exact time is known</label>
         <p class="form-help">Enter UTC, not local clock time. Coordinates are optional; both are needed for houses. With unknown time, noon UTC is a reference only: no houses or angles are calculated, and positions can change during the day.</p>

@@ -134,9 +134,9 @@ export function robotsGroupBlockFailures({ groups }, paths) {
  */
 const SIGN = '(?:aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)';
 const DAILY_LASTMOD_PATTERNS = [
-  /^\/(?:(?:es|pt)\/)?today\/$/u,
-  /^\/(?:(?:es|pt)\/)?horoscopes\/$/u,
-  new RegExp(`^/(?:es|pt)/horoscopes/${SIGN}/$`, 'u'),
+  /^\/(?:(?:es|pt|fr|it)\/)?today\/$/u,
+  /^\/(?:(?:es|pt|fr|it)\/)?horoscopes\/$/u,
+  new RegExp(`^/(?:es|pt|fr|it)/horoscopes/${SIGN}/$`, 'u'),
   new RegExp(`^/horoscopes/${SIGN}/(?:tomorrow/|love/|career/)?$`, 'u'),
   /^\/(?:(?:es|pt|fr|it|ru)\/)?chart-of-the-day\/(?:\d{4}-\d{2}-\d{2}\/)?$/u,
 ];

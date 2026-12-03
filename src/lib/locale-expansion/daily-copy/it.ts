@@ -43,14 +43,21 @@ function theDate(date: string): string {
   return `il ${day === 1 ? '1°' : day}${match[2]}`;
 }
 
+/** "1° dicembre 2026", "giovedì 1° dicembre": il primo del mese si scrive con l’ordinale. */
+const day1 = (date: string) => date.replace(/(^|\s)1 (?=\p{L})/u, '$11° ');
+
+/** "che cosa significa l’Ariete", "che cosa significano i Gemelli". */
+const signifies = (name: string) => (the(name).startsWith('i ') ? 'significano' : 'significa');
+
 /** Venere è femminile: "Venere retrograda", ma "Mercurio retrogrado". */
 const retro = (planet: string) => (planet === 'Venere' ? 'retrograda' : 'retrogrado');
 
 // ── L'oroscopo di oggi, segno per segno ──
 
 const horoscope: Copy = {
-  title: (name, date) => `Oroscopo ${name} oggi, ${date} | Zodiacs.org`,
-  description: (name, date, notes) => `L’oroscopo di oggi, ${date}, per ${the(name)}: ${notes} dalle sue case solari, con le posizioni reali del cielo e i relativi riferimenti.`,
+  title: (name, date) => `Oroscopo ${name} oggi, ${day1(date)} | Zodiacs.org`,
+  // L’inizio della pagina mostra la parte dopo i due punti da sola: "dalle sue case" non vi avrebbe un referente.
+  description: (name, date, notes) => `L’oroscopo di oggi, ${day1(date)}, per ${the(name)}: ${notes} dalle case solari del segno, con le posizioni reali del cielo e i relativi riferimenti.`,
   notes: (count) => (count === 1 ? '1 nota' : `${count} note`),
   imageAlt: (name) => `${name}, oroscopo di oggi, Zodiacs.org`,
   crumbs: 'Oroscopi',
@@ -66,7 +73,7 @@ const horoscope: Copy = {
   metaLabel: 'Oroscopo del giorno',
   noteCount: (count) => (count === 1 ? '1 nota' : `${count} note`),
   readingTitle: (name) => `Il cielo di oggi visto ${prep('da', the(name))}`,
-  foot: (name) => `Scritto per ${the(name)} come segno solare. Le posizioni del cielo sono calcolate; il loro significato è un’interpretazione astrologica. Usalo per riflettere, non come la previsione di un fatto.`,
+  foot: (name) => `Scritto per ${the(name)} come segno solare. Le posizioni del cielo sono calcolate; il loro significato è un’interpretazione astrologica. Usa questa lettura per riflettere, non come la previsione di un fatto.`,
   methodLink: 'Come calcoliamo',
   share: (name) => `Oroscopo ${name} di oggi`,
   shareLabel: 'Invia questa lettura',
@@ -84,7 +91,8 @@ const horoscope: Copy = {
   skyRow: (planet, sign) => `${planet} in ${sign}`,
   skyHouse: (house, name) => `Casa ${house} contata ${prep('da', the(name))}.`,
   moonLit: (phase, percent) => `${phase}, illuminata al ${percent}%.`,
-  retrograde: 'Retrogrado.',
+  // Vale anche per Venere, che è femminile.
+  retrograde: 'In moto retrogrado.',
   alsoSun: (position) => `Nello stesso cielo: Sole ${position}`,
   fullSky: 'Tutto il cielo di oggi',
   wheelAria: (date, name) => `Il cielo alle 12:00 UTC ${prep('di', theDate(date))}, contato ${prep('da', the(name))} come prima casa`,
@@ -106,12 +114,12 @@ const horoscope: Copy = {
   moreLongerText: (name) => `Le letture più lunghe per ${the(name)}, anche su amore, lavoro e 2027.`,
   moreRising: (name) => `Ascendente ${name}`,
   moreRisingNote: 'Profilo dell’ascendente',
-  moreRisingText: (name) => `${name} come segno ascendente, quello che sorgeva all’orizzonte est al momento della nascita.`,
+  moreRisingText: (name) => `${cap(the(name))} come segno ascendente: quello che sorgeva all’orizzonte est al momento della tua nascita.`,
   moreAll: 'Tutti i segni',
   moreAllText: 'I dodici oroscopi del cielo di oggi in una sola pagina.',
   guideKicker: 'La guida del segno',
   guideTitle: (name) => `${name}, nel dettaglio`,
-  guideCopy: (name) => `Carattere, amore, lavoro e denaro, affinità, e che cosa significa ${the(name)} nel tuo tema natale.`,
+  guideCopy: (name) => `Carattere, amore, lavoro e denaro, affinità, e che cosa ${signifies(name)} ${the(name)} nel tuo tema natale.`,
   guideLink: (name) => `Guida completa ${prep('a', the(name))}`,
   signsTitle: 'Leggi un altro segno',
   signsLede: 'Le note del cielo di oggi per tutti e dodici i segni, dalle stesse posizioni.',
@@ -127,7 +135,7 @@ const horoscope: Copy = {
     },
     {
       q: `Questa lettura vale solo per chi ha ${the(name)} come segno solare?`,
-      a: `Comincia da ${the(name)} come segno solare. Se conosci il tuo ascendente, leggi anche quello; il tema natale completo dà il quadro più personale.`,
+      a: `Comincia ${prep('da', the(name))} come segno solare. Se conosci il tuo ascendente, leggi anche quello; il tema natale completo dà il quadro più personale.`,
     },
     {
       q: `Come può usare questa lettura chi è ${prep('di', the(name))}?`,
@@ -180,7 +188,7 @@ const today: TodayCopy = {
   personalBody: 'Con data, ora e luogo di nascita, il tuo tema natale si calcola qui, nel tuo browser. Il confronto privato di un tema salvato con ogni edizione, per ora, è nell’edizione inglese.',
   personalCompare: 'Vedi il confronto privato',
   planetsTitle: 'Dove sono i pianeti',
-  planetsSub: (date) => `12:00 UTC, ${date}.`,
+  planetsSub: (date) => `12:00 UTC, ${day1(date)}.`,
   planetsSubMore: ' Ogni corpo con ciò che rappresenta per tradizione.',
   topics: {
     Sun: 'identità e direzione',
@@ -209,7 +217,7 @@ const today: TodayCopy = {
   // "Riprende il moto diretto" vale anche per Venere, che è femminile.
   stationTitle: (planet, type) => `${planet} ${type === 'retrograde' ? `diventa ${retro(planet)}` : 'riprende il moto diretto'}`,
   aspectDetail: (a, b) => `${a} e ${b}`,
-  nextEclipse: (name, date) => `Prossima eclissi: ${name}, ${date}`,
+  nextEclipse: (name, date) => `Prossima eclissi: ${name}, ${day1(date)}`,
   calendarLink: 'Il calendario completo del cielo',
   dayEvent: (event) => {
     if (event.kind === 'station' && event.planet) {
@@ -293,13 +301,13 @@ const today: TodayCopy = {
 // ── L'indice degli oroscopi ──
 
 const hub: HubCopy = {
-  title: (date) => `Oroscopo di oggi, ${date} | Zodiacs.org`,
-  description: (date) => `Oroscopo di oggi, ${date}: una nota chiara per ognuno dei dodici segni, calcolata dalle posizioni reali del cielo.`,
+  title: (date) => `Oroscopo di oggi, ${day1(date)} | Zodiacs.org`,
+  description: (date) => `Oroscopo di oggi, ${day1(date)}: una nota chiara per ognuno dei dodici segni, calcolata dalle posizioni reali del cielo.`,
   imageAlt: 'Oroscopo di oggi per i dodici segni, Zodiacs.org',
   h1: 'Oroscopo di oggi',
-  dateline: (date) => `Edizione del giorno · ${date}`,
+  dateline: (date) => `Edizione del giorno · ${day1(date)}`,
   lede: 'Trova il tuo segno e leggi la nota più concreta sul cielo di oggi. Parti dal segno solare e, se lo conosci, leggi anche il tuo ascendente.',
-  stamp: (date) => `Aggiornato ogni giorno · ${date}`,
+  stamp: (date) => `Aggiornato ogni giorno · ${day1(date)}`,
   jumpLabel: 'Vai al tuo segno',
   pickerAria: 'Scegli il segno del tuo oroscopo',
   read: 'Leggi oggi →',

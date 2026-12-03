@@ -127,6 +127,8 @@ const ITALIAN_RULES: readonly EditionRule[] = [
   [/^(\s*)Oggi(\s*)$/gu, '$1Il cielo del {date}$2'],
   [new RegExp(`^(\\s*)(${ITALIAN_SIGNS}) oggi(\\s*)$`, 'gu'), '$1$2, {date}$3'],
   [/^(\s*)La Luna attraversa oggi\b/gu, '$1Il {date} la Luna attraversa'],
+  // "Leggi il 3 dicembre" would read as "read on 3 December".
+  [/\bLeggi oggi →/gu, 'Leggi l’edizione del {date} →'],
   [/\bdi oggi\b/gu, 'del {date}'],
   [/^(\s*)Oggi,/gu, '$1Il {date},'],
   [/\bOggi\b/gu, 'Il {date}'],

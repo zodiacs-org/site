@@ -198,10 +198,10 @@ describe('i18n helpers', () => {
 
   it('keeps the published daily editions reciprocal without publishing other forecast families', () => {
     expect(DAILY_READING_ROUTE_LOCALES).toEqual(['en', 'es', 'pt']);
-    // Today is also released in fr and it (src/data/locale-expansion-publication.json, ZOD-418);
-    // the daily horoscope hub and signs are still es and pt only.
+    // Today (ZOD-418) and the daily horoscope hub and signs (ZOD-419) are also released in fr and it
+    // (src/data/locale-expansion-publication.json).
     for (const path of ['/today/', '/horoscopes/', ...SIGN_SLUGS.map((sign) => `/horoscopes/${sign}/`)]) {
-      const released = path === '/today/' ? (['fr', 'it'] as const) : [];
+      const released = ['fr', 'it'] as const;
       const locales = [...DAILY_READING_ROUTE_LOCALES, ...released];
       const expected = { en: path, es: `/es${path}`, pt: `/pt${path}`, ...Object.fromEntries(released.map((locale) => [locale, `/${locale}${path}`])) };
       for (const [locale, href] of Object.entries(expected)) {

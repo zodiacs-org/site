@@ -185,9 +185,9 @@ describe('horoscopes', () => {
     expect(data.zoneLabel).toBe('London');
   });
   it('reports the release version', async () => {
-    expect(AI_VERSION).toBe('0.7.0');
+    expect(AI_VERSION).toBe('0.7.1');
     const result = await executeAiTool('get_capabilities', {}, dependencies);
-    if (result.ok && result.tool === 'get_capabilities') expect(result.data.version).toBe('0.7.0');
+    if (result.ok && result.tool === 'get_capabilities') expect(result.data.version).toBe('0.7.1');
     else expect.unreachable();
   });
   it('names the missing field in a refusal, with the same code', async () => {
