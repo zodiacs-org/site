@@ -18971,7 +18971,7 @@ function compatibilityMissing(args, origin = "https://zodiacs.org") {
   }
   return null;
 }
-var MINOR_COMPATIBILITY_REFUSAL = "Compatibility readings are for two adults. For anyone under 18, ask explain_astrology about the two Sun signs for a friendship reading.";
+var MINOR_COMPATIBILITY_REFUSAL = "Compatibility readings are for two adults. For anyone under 18, ask for a friendship reading of the two Sun signs instead.";
 async function computeCompatibility(args, localTime2, origin = "https://zodiacs.org", today2 = /* @__PURE__ */ new Date()) {
   const a = await personChart(args.a, "Person A", localTime2);
   const b = await personChart(args.b, "Person B", localTime2);
@@ -19040,7 +19040,7 @@ async function computeCompatibility(args, localTime2, origin = "https://zodiacs.
     links: [
       ...[a, b].filter((side) => side.famous).map((side) => ({ title: `${side.famous.name}'s chart on Zodiacs`, url: `${origin}/people/${side.famous.slug}/` })),
       { title: "Compatibility on Zodiacs", url: `${origin}/compatibility/` },
-      { title: "Resolve a town or city (find_birthplace)", url: `${origin}/birth-chart/` },
+      { title: "Birth chart calculator on Zodiacs", url: `${origin}/birth-chart/` },
       { title: "How we calculate", url: `${origin}/methodology/` },
       // Two adults (there is no reading otherwise), neither a famous chart: the other person can read the pair from
       // their own chart through the private invite. The link carries the two Sun signs at most, never a birth detail.
@@ -28562,7 +28562,7 @@ function getSkyCalendar(input, now, origin = DEFAULT_ORIGIN2) {
       apple: `On an iPhone, iPad or Mac, open ${subscribeUrl}; or in Calendar on a Mac choose File \u2192 New Calendar Subscription and paste ${feedUrl}.`,
       outlook: `In Outlook, choose Add calendar \u2192 Subscribe from web, and paste ${feedUrl}.`
     },
-    note: "A public feed of computed sky events; it takes no personal details. Subscribing keeps it up to date, and times show in your calendar's time zone. For a list between two dates, use get_upcoming_events."
+    note: "A public feed of computed sky events; it takes no personal details. Subscribing keeps it up to date, and times show in your calendar's time zone."
   });
   return { data, links: [{ title: "Sky calendar on Zodiacs", url: pageUrl }] };
 }
@@ -29584,7 +29584,6 @@ async function getNatalChart(args, clock2, origin = DEFAULT_ORIGIN3, today2 = (/
   } : null;
   const links = [
     { title: "Open the birth chart page on Zodiacs", url: chartUrl },
-    { title: "Resolve a town or city (find_birthplace)", url: `${origin}/birth-chart/` },
     ...sun.sign ? [{ title: `${signName4(sun.sign)} on Zodiacs`, url: `${origin}/${sun.sign}/` }] : [],
     { title: "How to read a birth chart", url: `${origin}/learn/how-to-read-a-birth-chart/` }
   ];
@@ -32550,7 +32549,7 @@ async function getHoroscopePeriod(args, today2, zone10, zoneSource, clock2, sour
       pageUrl = `${origin}/horoscopes/${sign4}/${label2}/`;
     } else notes.push(`Zodiacs publishes the yearly reading for ${years2.join(" and ")}; there is none for ${label2}.`);
   } else if (focus === "general") {
-    notes.push("For this week's general horoscope, use get_horoscope. This tool keeps a week for love and career.");
+    notes.push("Weekly love and career horoscopes appear here; ask for this week's general horoscope separately.");
     pageUrl = `${origin}/horoscopes/${sign4}/`;
   } else {
     const window = await sources.window();
@@ -33840,8 +33839,7 @@ async function getPersonalTransits(args, now, clock2, origin) {
       data: { mode, birthDate: args.birthDate, timeKnown, placed, from: fromDate, to: toDate2, zone: shownZone, scanned: { planets, points }, contacts, found: found.length, highlights: [], limits: limits2, sun, under18, pageUrl, note: TRANSITS_NOTE },
       links: [
         { title: "Transits on Zodiacs", url: pageUrl },
-        { title: "Your birth chart on Zodiacs", url: `${origin}/birth-chart/` },
-        { title: "Resolve a town or city (find_birthplace)", url: `${origin}/birth-chart/` }
+        { title: "Your birth chart on Zodiacs", url: `${origin}/birth-chart/` }
       ]
     };
   }
@@ -33908,8 +33906,7 @@ async function getPersonalTransits(args, now, clock2, origin) {
     data: { mode, birthDate: args.birthDate, timeKnown, placed, from: today2, to: toDate, zone: shownZone, scanned: { planets: [...YEAR_AHEAD_PLANETS], points: ["Sun", ...timeKnown ? ["Moon"] : [], ...YEAR_AHEAD_PERSONAL_POINTS, ...angles ? ["ASC"] : []] }, contacts: [], found: 0, highlights, limits: limits2, sun, under18, pageUrl, note: TRANSITS_NOTE },
     links: [
       { title: "Transits on Zodiacs", url: pageUrl },
-      { title: "Your birth chart on Zodiacs", url: `${origin}/birth-chart/` },
-      { title: "Resolve a town or city (find_birthplace)", url: `${origin}/birth-chart/` }
+      { title: "Your birth chart on Zodiacs", url: `${origin}/birth-chart/` }
     ]
   };
 }
@@ -36209,8 +36206,8 @@ var explainData = z8.object({
   message: z8.string().nullable(),
   note: z8.literal(EXPLAIN_NOTE)
 });
-var NUMEROLOGY_POINTER = "Numerology is a separate tradition from astrology, and this tool explains astrology only. For numerology numbers and their meanings from a birth date and a name, use get_numerology, and say that it is numerology, not astrology.";
-var TAROT_POINTER = "Tarot is a separate practice from astrology, and this tool explains astrology only. For a tarot draw with Zodiacs' own card meanings, use draw_tarot, and say that it is tarot, not astrology.";
+var NUMEROLOGY_POINTER = "Numerology is a separate tradition from astrology, and this explainer covers astrology only. Zodiacs can calculate numerology numbers and their meanings from a birth date and a name as a separate tradition, not astrology.";
+var TAROT_POINTER = "Tarot is a separate practice from astrology, and this explainer covers astrology only. Zodiacs can draw tarot cards with its own card meanings as a separate practice, not astrology.";
 var GLOSSARY_BY_SLUG = new Map(GLOSSARY.map((term2) => [term2.slug, term2]));
 var term = (slug2) => {
   const found = GLOSSARY_BY_SLUG.get(slug2);
@@ -36305,7 +36302,7 @@ var TOPICS = [
     title: "The Saturn return",
     aliases: ["saturn returns", "my saturn return"],
     glossary: ["saturn-return", "return", "saturn"],
-    extra: () => ["A Saturn return is when Saturn comes back to the zodiac degree it occupied at birth. Saturn takes about 29.5 years to go around the zodiac, so the first return falls around age 29, the second around 58 and the third around 88. Astrology reads it as a reckoning with responsibility, work and the structures a person has built: a season of sorting what still holds. Retrograde motion can make Saturn cross that degree more than once, and each crossing is kept as its own date. For the dates, use get_life_milestones or get_personal_transits."],
+    extra: () => ["A Saturn return is when Saturn comes back to the zodiac degree it occupied at birth. Saturn takes about 29.5 years to go around the zodiac, so the first return falls around age 29, the second around 58 and the third around 88. Astrology reads it as a reckoning with responsibility, work and the structures a person has built: a season of sorting what still holds. Retrograde motion can make Saturn cross that degree more than once, and each crossing is kept as its own date."],
     pages: [{ title: "Saturn return", path: "/saturn-return/" }],
     related: ["solar-return", "transits", "saturn"]
   },
@@ -36339,7 +36336,7 @@ var TOPICS = [
     title: "The Chinese zodiac",
     aliases: ["chinese astrology", "chinese zodiac basics", "chinese animal", "zodiac animals", "lunar new year", "chinese new year"],
     glossary: [],
-    extra: () => [CHINESE_ZODIAC_COPY.hubIntro, CHINESE_ZODIAC_COPY.separateBody, CHINESE_ZODIAC_COPY.historyBody, CHINESE_ZODIAC_COPY.boundaryBody, "For one person's animal from a birth date, use get_chinese_zodiac."],
+    extra: () => [CHINESE_ZODIAC_COPY.hubIntro, CHINESE_ZODIAC_COPY.separateBody, CHINESE_ZODIAC_COPY.historyBody, CHINESE_ZODIAC_COPY.boundaryBody],
     pages: [{ title: "The Chinese zodiac", path: "/learn/chinese-zodiac/" }],
     related: ["zodiac"]
   }
@@ -36357,7 +36354,7 @@ var SKY_EVENTS_REWRITTEN = {
       "The lunar nodes are the two points where the Moon's path around the sky crosses the Sun's. The North Node is where the Moon crosses going north, and the South Node sits exactly opposite it. The nodes drift backward through the zodiac and go all the way round in about 18.6 years, so they stay about a year and a half in each sign.",
       "Astrology reads the North Node as a direction of growth, what a person is learning to reach for, and the South Node as familiar patterns and existing strengths, what comes easily. It is a symbolic reading, not a fixed destiny.",
       "Eclipses happen when a new or full Moon falls near the nodes, so each year's eclipses fall in or near the signs the nodes are passing through.",
-      "Zodiacs uses the true node, where the Moon's orbit crosses the ecliptic at that moment. Some astrologers use the mean node, an averaged position that can differ from it by up to about two degrees. For a person's own North and South Node, with their signs and houses, use get_natal_chart."
+      "Zodiacs uses the true node, where the Moon's orbit crosses the ecliptic at that moment. Some astrologers use the mean node, an averaged position that can differ from it by up to about two degrees."
     ],
     pages: [{ title: "Eclipses", path: "/eclipses/" }, { title: "How we calculate", path: "/methodology/" }, { title: "Lunar nodes in the glossary", path: "/learn/glossary/#lunar-nodes" }],
     related: ["eclipses", "birth-chart"]
@@ -36371,7 +36368,7 @@ var SKY_EVENTS_REWRITTEN = {
     extra: () => [
       "The Moon is void of course between its last major aspect in a sign and its entry into the next sign. Once it has made that last contact, a conjunction, sextile, square, trine or opposition to the Sun or a planet, it makes no other until it changes sign. These stretches come every two to three days, as the Moon changes sign, and last from a few minutes to a day or two.",
       "Astrology reads a void-of-course Moon as a pause: a poor moment to start something that needs to go somewhere, and a fair one for finishing, resting or routine.",
-      "Which bodies count differs between astrologers: traditional astrologers stop at Saturn, so under their rule some periods begin earlier. Zodiacs counts the Sun and every planet through Pluto, on its void-of-course calendar and in search_sky_events alike, so both give the same times. For the periods in the coming weeks, use search_sky_events."
+      "Which bodies count differs between astrologers: traditional astrologers stop at Saturn, so under their rule some periods begin earlier. Zodiacs counts the Sun and every planet through Pluto, so its void-of-course calendar and sky listings give the same times."
     ],
     pages: [{ title: "Void-of-course Moon calendar", path: "/void-of-course-moon/" }, { title: "The void-of-course rule in the conventions registry", path: "/developers/conventions/#void-of-course-bodies:modern" }],
     related: ["moon-phases", "moon", "new-and-full-moons"]
@@ -36385,8 +36382,7 @@ var SKY_EVENTS_REWRITTEN = {
     extra: () => [
       "An eclipse is a new or full Moon that falls close to the lunar nodes, so the Sun, Earth and Moon line up. At a solar eclipse the new Moon passes in front of the Sun and hides some or all of it from people in its path. At a lunar eclipse the full Moon passes through Earth's shadow and dims, turning red when the eclipse is total.",
       "Eclipses come in seasons about six months apart, usually a solar and a lunar eclipse two weeks from each other, so there are four to seven a year.",
-      "Astrology reads eclipses as stronger new and full Moons: a solar eclipse as a fresh start, a lunar eclipse as something coming to a head, in the area of life where it falls in a chart.",
-      "For the dates, signs and local times of the eclipses from 2026 to 2030, use search_sky_events."
+      "Astrology reads eclipses as stronger new and full Moons: a solar eclipse as a fresh start, a lunar eclipse as something coming to a head, in the area of life where it falls in a chart."
     ],
     pages: [{ title: "Eclipses", path: "/eclipses/" }, { title: "Eclipses in 2027", path: "/eclipses/2027/" }],
     related: ["moon-phases", "lunar-nodes", "new-and-full-moons"]
@@ -36405,7 +36401,7 @@ var SKY_EVENTS_ADDED = {
         "Chiron is a small body, part asteroid and part comet, that orbits the Sun between Saturn and Uranus once about every 50 years. It was found in 1977 and named after the centaur of Greek myth, a teacher and healer who could not cure his own wound.",
         "Astrology reads Chiron as an old hurt or sensitive spot, and the understanding that grows from living with it, which a person can later offer others. Its sign describes the style of that sensitive spot, and its house the area of life where it shows. It is a symbolic reading, not a prediction or a fixed destiny.",
         "Its orbit is long and stretched, so Chiron spends anything from little more than a year in Virgo or Libra to eight or nine years in Aries. It turns retrograde for four to five months each year, and comes back to the degree it held at birth at about age 50, which astrologers call the Chiron return.",
-        "Zodiacs takes Chiron's positions from NASA JPL Horizons, for 1800 to 2199. For a person's own Chiron, with its sign, house and aspects, use get_natal_chart; for the dates Chiron turns retrograde or direct or changes sign, use search_sky_events."
+        "Zodiacs takes Chiron's positions from NASA JPL Horizons, for 1800 to 2199."
       ],
       pages: [{ title: "The planets", path: "/learn/planets/" }, { title: "How to read a birth chart", path: "/learn/how-to-read-a-birth-chart/" }, { title: "Retrogrades", path: "/retrogrades/" }],
       related: ["planets", "saturn", "uranus", "retrogrades", "birth-chart"]
@@ -36423,7 +36419,7 @@ var SKY_EVENTS_ADDED = {
         "A house system decides where each of the twelve houses begins. In whole-sign houses each house is one whole sign: the sign rising at birth is the first house, the next sign the second, and so on round the chart. It is the oldest way of drawing houses and the simplest to read, and Zodiacs uses it unless asked for another.",
         "Placidus divides the sky by time instead: it splits the time each degree takes to travel from the horizon to the top of the sky, and from the bottom of the sky back up to the horizon, into thirds. Its houses come in different sizes and usually begin partway through a sign. It is the most common system in modern Western astrology.",
         "The two can put a planet near the start or end of a sign in different houses, so the same chart can read a little differently. The rising sign and the Midheaven are the same in both; in whole-sign houses the Midheaven need not fall in the tenth house.",
-        "Placidus cannot be drawn far from the equator: from about 66.6 degrees north or south, some degrees of the zodiac never rise or set, so Zodiacs uses whole-sign houses there and says so. For Placidus houses in a chart, give get_natal_chart houseSystem placidus."
+        "Placidus cannot be drawn far from the equator: from about 66.6 degrees north or south, some degrees of the zodiac never rise or set, so Zodiacs uses whole-sign houses there and says so."
       ],
       pages: [{ title: "Compare house systems on the birth chart page", path: "/birth-chart/" }, { title: "The houses", path: "/learn/houses/" }, { title: "How we calculate", path: "/methodology/" }],
       related: ["houses", "rising-sign", "midheaven", "birth-chart"]
@@ -36440,8 +36436,7 @@ var SKY_EVENTS_ADDED = {
       extra: () => [
         "A planet stations when it seems to stand still in the sky before it changes direction. At its retrograde station it starts to move backward through the zodiac; at its direct station, weeks or months later, it moves forward again. The planet's orbit does not change: this is how it looks from a moving Earth.",
         "The path between the two stations is the retrograde loop. The planet crosses the same few degrees three times, forward, back and forward again, so a degree in that stretch can be met three times. Astrologers call that stretch the shadow: the planet enters it before the retrograde station and leaves it after the direct one.",
-        "Astrology treats a station as the turning point of a retrograde and the station degree as its most sensitive point. The days around it, when the planet barely moves, are read as the time its themes are strongest.",
-        "For the dates and degrees of the stations of Mercury through Pluto, months or years ahead, use search_sky_events."
+        "Astrology treats a station as the turning point of a retrograde and the station degree as its most sensitive point. The days around it, when the planet barely moves, are read as the time its themes are strongest."
       ],
       pages: [{ title: "Retrogrades", path: "/retrogrades/" }, { title: "Mercury retrograde", path: "/mercury-retrograde/" }],
       related: ["retrogrades", "mercury-retrograde", "transits"]
@@ -36458,8 +36453,7 @@ var SKY_EVENTS_ADDED = {
       extra: () => [
         "At a new Moon the Moon and the Sun are at the same degree of the same sign, so the Moon's lit side faces away from Earth and it cannot be seen. About two weeks later, at the full Moon, the Moon is opposite the Sun and fully lit. One new Moon to the next takes about 29.5 days, so a year has twelve or thirteen of each.",
         "Astrology reads a new Moon as a time to begin and set intentions, and a full Moon as a time when something comes to a head, is finished or is seen clearly. Each is read through its sign: a full Moon in Taurus touches Taurus themes. When one falls near the lunar nodes it is also an eclipse.",
-        `Full Moons also carry traditional names, one for each month, from the ${MOON_MONTH_NAMES[0]} Moon in January to the ${MOON_MONTH_NAMES[11]} Moon in December; a second full Moon in one calendar month is a blue moon.`,
-        "For the dates, signs and local times of the new and full Moons months or years ahead, use search_sky_events."
+        `Full Moons also carry traditional names, one for each month, from the ${MOON_MONTH_NAMES[0]} Moon in January to the ${MOON_MONTH_NAMES[11]} Moon in December; a second full Moon in one calendar month is a blue moon.`
       ],
       pages: [{ title: "Full Moon calendar", path: "/full-moon-calendar/" }, { title: "Moon phases", path: "/moon-phase/" }],
       related: ["moon-phases", "eclipses", "moon"]
@@ -36475,8 +36469,7 @@ var SKY_EVENTS_ADDED = {
       plainFirst: true,
       extra: () => [
         "An ingress is the moment a planet moves into a new sign. The Sun changes sign about once a month, which is why each sign has its season. The Moon changes sign every two to three days. Mercury, Venus and Mars take weeks to months, Jupiter about a year, Saturn about two and a half years, and Uranus, Neptune and Pluto from seven to more than twenty years.",
-        "Astrology reads an ingress as a change of tone: the planet's themes start to take on the style of the new sign. A planet that turns retrograde can slip back into the sign it just left and enter the new one again, so a slow planet's change of sign often comes in two or three steps.",
-        "For the dates of the sign changes of the Sun through Pluto, months or years ahead, use search_sky_events; the Moon's are in get_upcoming_events."
+        "Astrology reads an ingress as a change of tone: the planet's themes start to take on the style of the new sign. A planet that turns retrograde can slip back into the sign it just left and enter the new one again, so a slow planet's change of sign often comes in two or three steps."
       ],
       pages: [{ title: "Zodiac dates: when the Sun changes sign", path: "/learn/zodiac-dates/" }, { title: "Sky events", path: "/events/" }, { title: "Transits", path: "/transits/" }],
       related: ["transits", "sun-sign", "retrogrades", "stations"]
@@ -36730,7 +36723,7 @@ function explainAstrology(args, origin = DEFAULT_ORIGIN5, options = {}) {
       pages: [],
       related: [],
       topics: [...keys],
-      message: outside === "numerology" && options.numerology ? NUMEROLOGY_POINTER : outside === "tarot" && options.tarot ? TAROT_POINTER : outside ? `Zodiacs explains Western tropical astrology and the Chinese zodiac; it does not cover ${outside}. Say so plainly rather than explaining it from Zodiacs.` : "Zodiacs has no explainer for that topic. Choose one of the listed topics, or answer without Zodiacs.",
+      message: outside === "numerology" && options.numerology ? NUMEROLOGY_POINTER : outside === "tarot" && options.tarot ? TAROT_POINTER : outside ? `Zodiacs explains Western tropical astrology and the Chinese zodiac; it does not cover ${outside}.` : "Zodiacs has no explainer for that topic.",
       note: EXPLAIN_NOTE
     };
     if (outside === "numerology" && options.numerology) return { data: data2, links: [{ title: "Numerology calculator on Zodiacs", url: `${origin}/numerology/` }] };
@@ -36766,7 +36759,7 @@ function explainAstrology(args, origin = DEFAULT_ORIGIN5, options = {}) {
     pages,
     related: [.../* @__PURE__ */ new Set([...placed?.related ?? [], ...topic.related])].filter((key2) => keys.includes(key2)),
     topics: [],
-    message: noSuchHouse ? `Western astrology has twelve houses, numbered 1 to 12; there is no ${noSuchHouseName}. Say so plainly before explaining the twelve.` : null,
+    message: noSuchHouse ? `Western astrology has twelve houses, numbered 1 to 12; there is no ${noSuchHouseName}.` : null,
     note: EXPLAIN_NOTE
   };
   return { data, links: [...pages, { title: "Glossary", url: `${origin}/learn/glossary/` }] };
@@ -41012,8 +41005,8 @@ async function searchSkyEvents(args, clock2, options) {
     ...eclipseKinds.length ? [{ title: "Eclipses", url: `${origin}/eclipses/` }] : [],
     ...kinds.includes("station") ? [{ title: "Retrogrades", url: `${origin}/retrogrades/` }] : [],
     ...voids ? [{ title: "Void-of-course Moon calendar", url: `${origin}/void-of-course-moon/` }] : [],
-    { title: "What changes in the sky over the next days or weeks (get_upcoming_events)", url: `${origin}/today/` },
-    { title: "Follow eclipses, retrogrades and Moons in a calendar app (get_sky_calendar)", url: `${origin}/sky-calendar/` },
+    { title: "The sky today", url: `${origin}/today/` },
+    { title: "Sky calendar for your calendar app", url: `${origin}/sky-calendar/` },
     { title: "How we calculate", url: `${origin}/methodology/` }
   ];
   return { data, links };
@@ -45312,7 +45305,7 @@ async function getAstrocartography(args, context) {
     },
     links: [
       ...pageOn ? [{ title: "Draw your map on Zodiacs (calculated in your browser)", url: `${context.origin}/astrocartography/` }] : [],
-      { title: "Resolve a town or city (find_birthplace)", url: `${context.origin}/birth-chart/` },
+      { title: "Birth chart calculator on Zodiacs", url: `${context.origin}/birth-chart/` },
       { title: "How we calculate", url: `${context.origin}/methodology/` }
     ]
   };
@@ -46398,7 +46391,6 @@ async function vedicSigns(args, clock2, origin, pageOn = false, now = /* @__PURE
     links: [
       ...pageOn ? [{ title: "Your Vedic signs on Zodiacs", url: `${origin}/vedic-signs/` }] : [],
       { title: "Your birth chart on Zodiacs (Western zodiac)", url: `${origin}/birth-chart/` },
-      { title: "Resolve a town or city (find_birthplace)", url: `${origin}/birth-chart/` },
       { title: "How we calculate", url: `${origin}/methodology/` }
     ]
   };
@@ -49491,7 +49483,7 @@ var privacyWithBirthTools = (accounts) => `Public-sky tools and Sun-sign horosco
 var PRIVACY = `Public-sky tools and horoscopes need no birth details and save no request or result. The assistant provider can receive tool arguments and results. Hosted calculations run on Zodiacs infrastructure; the local developer server runs on its own machine. Chart Studio calculates in the browser; only explicitly reviewed selections are sent to the assistant, and downloaded records contain personal chart data. Hosting-layer request metadata has a separate retention policy, set out in the privacy policy: ${PRIVACY_POLICY}. Links to zodiacs.org end in ?ref=chatgpt or ?ref=assistant so the site can count those visits; the page removes it as it opens.`;
 var methodLink = { title: "How we calculate", url: `${ORIGIN}/methodology/` };
 var moonLink = { title: "Explore Moon phases", url: `${ORIGIN}/moon-phase/` };
-var calendarLink = { title: "New and full Moons, eclipses and retrogrades in your calendar app (get_sky_calendar)", url: `${ORIGIN}/sky-calendar/` };
+var calendarLink = { title: "New and full Moons, eclipses and retrogrades in your calendar app", url: `${ORIGIN}/sky-calendar/` };
 function dailyEmailLink(origin, sign4) {
   return sign4 ? { title: `The ${sign4.charAt(0).toUpperCase()}${sign4.slice(1)} horoscope by email each morning`, url: `${origin}/horoscopes/${sign4}/#daily-email` } : { title: "Your horoscope by email each morning", url: `${origin}/horoscopes/#daily-email` };
 }
@@ -49748,7 +49740,7 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
     } else switch (tool) {
       case "open_chart_studio": {
         data = { title: "Chart Studio", calculation: "browser-local", initialChart: "birth-details", sharing: "user-reviewed-selection-only" };
-        links = [{ title: "Birth chart page. A chat readout from details already given uses get_natal_chart.", url: `${ORIGIN}/birth-chart/` }];
+        links = [{ title: "Birth chart page on Zodiacs", url: `${ORIGIN}/birth-chart/` }];
         break;
       }
       case "get_capabilities": {
@@ -49848,9 +49840,9 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
           completeness: calculation.receipt.search.completeness
         };
         links = [
-          { title: "Subscribe to these in your calendar (get_sky_calendar)", url: `${ORIGIN}/sky-calendar/` },
-          // With the sky events switch, the tool for one kind of event further ahead.
-          ...skyEvents2 ? [{ title: "Eclipses, stations, sign changes and Moons months or years ahead (search_sky_events)", url: `${ORIGIN}/events/` }] : [],
+          { title: "Subscribe to these in your calendar", url: `${ORIGIN}/sky-calendar/` },
+          // With the sky events switch, link to the site's longer-horizon sky events page.
+          ...skyEvents2 ? [{ title: "Eclipses, stations, sign changes and Moons on Zodiacs", url: `${ORIGIN}/events/` }] : [],
           { title: "Explore the lunar calendar", url: `${ORIGIN}/full-moon-calendar/` },
           { title: "Explore retrogrades", url: `${ORIGIN}/retrogrades/` },
           methodLink
@@ -49921,7 +49913,7 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
         if (loveWithheld) data.message = answer.message ? `${answer.message} ${MINOR_LOVE_NOTE}` : MINOR_LOVE_NOTE;
         const horoscope2 = data;
         const signLabel = readingConfidenceLabel("sign");
-        horoscope2.disclosure = `${horoscope2.disclosure} ${signLabel}. ${minor ? "For a month, a year or a career week" : "For a month, a year, or a love or career week"}, use get_horoscope_period.`;
+        horoscope2.disclosure = `${horoscope2.disclosure} ${signLabel}.`;
         if (args.birthDate && dependencies.occasions) {
           let birthZone;
           if (args.birthZone) {
@@ -49934,7 +49926,7 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
           try {
             const personal2 = guardPersonalWeek(await personalWeek({ birthDate: args.birthDate, ...args.birthTime ? { birthTime: args.birthTime } : {}, ...birthZone ? { birthZone } : {} }, dependencies.now?.() ?? /* @__PURE__ */ new Date(), localTime2(), zone10), args.birthDate, localDate);
             const personalLabel = readingConfidenceLabel(readingDetail({ hasDate: true, hasTime: args.birthTime !== void 0, hasPlace: false }));
-            personal2.note = `${personal2.note} ${personalLabel}. For the dates of these contacts, use get_personal_transits.`;
+            personal2.note = `${personal2.note} ${personalLabel}.`;
             data.personal = personal2;
           } catch (error) {
             if (error instanceof RangeError) return failure(tool, "invalid-request", error.message);
@@ -50018,8 +50010,7 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
         };
         links = [
           ...printable ? [{ title: "Open the printable card", url: cardUrl }] : [occasionsLink],
-          { title: "The sky at a chosen moment (get_sky)", url: `${ORIGIN}/today/` },
-          { title: "Resolve a town or city (find_birthplace)", url: `${ORIGIN}/birth-chart/` },
+          { title: "The sky today", url: `${ORIGIN}/today/` },
           ...printable ? [occasionsLink] : [],
           methodLink
         ];
@@ -50056,7 +50047,7 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
             return shown ? milestoneShareUrl(ORIGIN, shown) : null;
           })()
         };
-        links = [{ title: "Life milestones on Zodiacs", url: `${ORIGIN}/occasions/milestones/` }, { title: "What a Saturn return means (explain_astrology)", url: `${ORIGIN}/saturn-return/` }, methodLink];
+        links = [{ title: "Life milestones on Zodiacs", url: `${ORIGIN}/occasions/milestones/` }, { title: "What a Saturn return means", url: `${ORIGIN}/saturn-return/` }, methodLink];
         break;
       }
       case "get_compatibility": {
@@ -50092,7 +50083,7 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
       }
       case "get_sky_calendar": {
         ({ data, links } = getSkyCalendar(INPUT_SCHEMAS.get_sky_calendar.parse(input), dependencies.now?.() ?? /* @__PURE__ */ new Date()));
-        if (skyEvents2) links = [...links, { title: "A list of eclipses, stations, sign changes or Moons between two dates (search_sky_events)", url: `${ORIGIN}/events/` }];
+        if (skyEvents2) links = [...links, { title: "Sky events on Zodiacs", url: `${ORIGIN}/events/` }];
         break;
       }
       case "get_natal_chart": {

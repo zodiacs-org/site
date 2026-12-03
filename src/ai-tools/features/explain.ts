@@ -103,11 +103,11 @@ interface Topic {
  */
 export interface ExplainOptions { skyEvents?: boolean; numerology?: boolean; tarot?: boolean; tarotPage?: boolean; tarotOrigin?: string }
 
-/** With get_numerology offered: numerology is still not astrology, so this tool does not explain it, but the other tool answers. */
-export const NUMEROLOGY_POINTER = 'Numerology is a separate tradition from astrology, and this tool explains astrology only. For numerology numbers and their meanings from a birth date and a name, use get_numerology, and say that it is numerology, not astrology.';
+/** With get_numerology offered: numerology is still not astrology, so this tool does not explain it, but Zodiacs offers a separate numerology calculator. */
+export const NUMEROLOGY_POINTER = 'Numerology is a separate tradition from astrology, and this explainer covers astrology only. Zodiacs can calculate numerology numbers and their meanings from a birth date and a name as a separate tradition, not astrology.';
 
-/** With draw_tarot offered: tarot is still not astrology, so this tool does not explain it, but the other tool draws cards. */
-export const TAROT_POINTER = 'Tarot is a separate practice from astrology, and this tool explains astrology only. For a tarot draw with Zodiacs\' own card meanings, use draw_tarot, and say that it is tarot, not astrology.';
+/** With draw_tarot offered: tarot is still not astrology, so this tool does not explain it, but Zodiacs offers a separate tarot draw. */
+export const TAROT_POINTER = 'Tarot is a separate practice from astrology, and this explainer covers astrology only. Zodiacs can draw tarot cards with its own card meanings as a separate practice, not astrology.';
 
 const GLOSSARY_BY_SLUG = new Map(GLOSSARY.map((term) => [term.slug, term] as const));
 const term = (slug: string): GlossaryTerm => {
@@ -175,7 +175,7 @@ const TOPICS: Topic[] = [
   { key: 'cusps', title: 'Cusps', aliases: ['cusp', 'born on the cusp', 'cusp sign', 'decan', 'decans'], glossary: ['cusp', 'decan', 'sun-sign'], pages: [{ title: 'Birthdays', path: '/birthday/' }, { title: 'Zodiac dates', path: '/learn/zodiac-dates/' }], related: ['sun-sign'] },
   {
     key: 'saturn-return', title: 'The Saturn return', aliases: ['saturn returns', 'my saturn return'], glossary: ['saturn-return', 'return', 'saturn'],
-    extra: () => ['A Saturn return is when Saturn comes back to the zodiac degree it occupied at birth. Saturn takes about 29.5 years to go around the zodiac, so the first return falls around age 29, the second around 58 and the third around 88. Astrology reads it as a reckoning with responsibility, work and the structures a person has built: a season of sorting what still holds. Retrograde motion can make Saturn cross that degree more than once, and each crossing is kept as its own date. For the dates, use get_life_milestones or get_personal_transits.'],
+    extra: () => ['A Saturn return is when Saturn comes back to the zodiac degree it occupied at birth. Saturn takes about 29.5 years to go around the zodiac, so the first return falls around age 29, the second around 58 and the third around 88. Astrology reads it as a reckoning with responsibility, work and the structures a person has built: a season of sorting what still holds. Retrograde motion can make Saturn cross that degree more than once, and each crossing is kept as its own date.'],
     pages: [{ title: 'Saturn return', path: '/saturn-return/' }], related: ['solar-return', 'transits', 'saturn'],
   },
   { key: 'solar-return', title: 'The solar return', aliases: ['solar return chart', 'birthday chart'], glossary: ['solar-return', 'return'], pages: [{ title: 'Solar return', path: '/solar-return/' }], related: ['saturn-return'] },
@@ -197,7 +197,7 @@ const TOPICS: Topic[] = [
   { key: 'lunar-nodes', title: 'The lunar nodes', aliases: ['nodes', 'north node', 'south node', 'true node'], glossary: ['lunar-nodes', 'north-node', 'south-node', 'true-node'], pages: [{ title: 'How we calculate', path: '/methodology/' }], related: ['eclipses'] },
   {
     key: 'chinese-zodiac', title: 'The Chinese zodiac', aliases: ['chinese astrology', 'chinese zodiac basics', 'chinese animal', 'zodiac animals', 'lunar new year', 'chinese new year'], glossary: [],
-    extra: () => [CHINESE_ZODIAC_COPY.hubIntro, CHINESE_ZODIAC_COPY.separateBody, CHINESE_ZODIAC_COPY.historyBody, CHINESE_ZODIAC_COPY.boundaryBody, 'For one person\'s animal from a birth date, use get_chinese_zodiac.'],
+    extra: () => [CHINESE_ZODIAC_COPY.hubIntro, CHINESE_ZODIAC_COPY.separateBody, CHINESE_ZODIAC_COPY.historyBody, CHINESE_ZODIAC_COPY.boundaryBody],
     pages: [{ title: 'The Chinese zodiac', path: '/learn/chinese-zodiac/' }], related: ['zodiac'],
   },
 ];
@@ -219,7 +219,7 @@ const SKY_EVENTS_REWRITTEN: Record<string, Topic> = {
       'The lunar nodes are the two points where the Moon\'s path around the sky crosses the Sun\'s. The North Node is where the Moon crosses going north, and the South Node sits exactly opposite it. The nodes drift backward through the zodiac and go all the way round in about 18.6 years, so they stay about a year and a half in each sign.',
       'Astrology reads the North Node as a direction of growth, what a person is learning to reach for, and the South Node as familiar patterns and existing strengths, what comes easily. It is a symbolic reading, not a fixed destiny.',
       'Eclipses happen when a new or full Moon falls near the nodes, so each year\'s eclipses fall in or near the signs the nodes are passing through.',
-      'Zodiacs uses the true node, where the Moon\'s orbit crosses the ecliptic at that moment. Some astrologers use the mean node, an averaged position that can differ from it by up to about two degrees. For a person\'s own North and South Node, with their signs and houses, use get_natal_chart.',
+      'Zodiacs uses the true node, where the Moon\'s orbit crosses the ecliptic at that moment. Some astrologers use the mean node, an averaged position that can differ from it by up to about two degrees.',
     ],
     pages: [{ title: 'Eclipses', path: '/eclipses/' }, { title: 'How we calculate', path: '/methodology/' }, { title: 'Lunar nodes in the glossary', path: '/learn/glossary/#lunar-nodes' }],
     related: ['eclipses', 'birth-chart'],
@@ -230,7 +230,7 @@ const SKY_EVENTS_REWRITTEN: Record<string, Topic> = {
     extra: () => [
       'The Moon is void of course between its last major aspect in a sign and its entry into the next sign. Once it has made that last contact, a conjunction, sextile, square, trine or opposition to the Sun or a planet, it makes no other until it changes sign. These stretches come every two to three days, as the Moon changes sign, and last from a few minutes to a day or two.',
       'Astrology reads a void-of-course Moon as a pause: a poor moment to start something that needs to go somewhere, and a fair one for finishing, resting or routine.',
-      'Which bodies count differs between astrologers: traditional astrologers stop at Saturn, so under their rule some periods begin earlier. Zodiacs counts the Sun and every planet through Pluto, on its void-of-course calendar and in search_sky_events alike, so both give the same times. For the periods in the coming weeks, use search_sky_events.',
+      'Which bodies count differs between astrologers: traditional astrologers stop at Saturn, so under their rule some periods begin earlier. Zodiacs counts the Sun and every planet through Pluto, so its void-of-course calendar and sky listings give the same times.',
     ],
     pages: [{ title: 'Void-of-course Moon calendar', path: '/void-of-course-moon/' }, { title: 'The void-of-course rule in the conventions registry', path: '/developers/conventions/#void-of-course-bodies:modern' }],
     related: ['moon-phases', 'moon', 'new-and-full-moons'],
@@ -242,7 +242,6 @@ const SKY_EVENTS_REWRITTEN: Record<string, Topic> = {
       'An eclipse is a new or full Moon that falls close to the lunar nodes, so the Sun, Earth and Moon line up. At a solar eclipse the new Moon passes in front of the Sun and hides some or all of it from people in its path. At a lunar eclipse the full Moon passes through Earth\'s shadow and dims, turning red when the eclipse is total.',
       'Eclipses come in seasons about six months apart, usually a solar and a lunar eclipse two weeks from each other, so there are four to seven a year.',
       'Astrology reads eclipses as stronger new and full Moons: a solar eclipse as a fresh start, a lunar eclipse as something coming to a head, in the area of life where it falls in a chart.',
-      'For the dates, signs and local times of the eclipses from 2026 to 2030, use search_sky_events.',
     ],
     pages: [{ title: 'Eclipses', path: '/eclipses/' }, { title: 'Eclipses in 2027', path: '/eclipses/2027/' }],
     related: ['moon-phases', 'lunar-nodes', 'new-and-full-moons'],
@@ -260,7 +259,7 @@ const SKY_EVENTS_ADDED: Record<string, { topic: Topic; drop: string[] }> = {
         'Chiron is a small body, part asteroid and part comet, that orbits the Sun between Saturn and Uranus once about every 50 years. It was found in 1977 and named after the centaur of Greek myth, a teacher and healer who could not cure his own wound.',
         'Astrology reads Chiron as an old hurt or sensitive spot, and the understanding that grows from living with it, which a person can later offer others. Its sign describes the style of that sensitive spot, and its house the area of life where it shows. It is a symbolic reading, not a prediction or a fixed destiny.',
         'Its orbit is long and stretched, so Chiron spends anything from little more than a year in Virgo or Libra to eight or nine years in Aries. It turns retrograde for four to five months each year, and comes back to the degree it held at birth at about age 50, which astrologers call the Chiron return.',
-        'Zodiacs takes Chiron\'s positions from NASA JPL Horizons, for 1800 to 2199. For a person\'s own Chiron, with its sign, house and aspects, use get_natal_chart; for the dates Chiron turns retrograde or direct or changes sign, use search_sky_events.',
+        'Zodiacs takes Chiron\'s positions from NASA JPL Horizons, for 1800 to 2199.',
       ],
       pages: [{ title: 'The planets', path: '/learn/planets/' }, { title: 'How to read a birth chart', path: '/learn/how-to-read-a-birth-chart/' }, { title: 'Retrogrades', path: '/retrogrades/' }],
       related: ['planets', 'saturn', 'uranus', 'retrogrades', 'birth-chart'],
@@ -276,7 +275,7 @@ const SKY_EVENTS_ADDED: Record<string, { topic: Topic; drop: string[] }> = {
         'A house system decides where each of the twelve houses begins. In whole-sign houses each house is one whole sign: the sign rising at birth is the first house, the next sign the second, and so on round the chart. It is the oldest way of drawing houses and the simplest to read, and Zodiacs uses it unless asked for another.',
         'Placidus divides the sky by time instead: it splits the time each degree takes to travel from the horizon to the top of the sky, and from the bottom of the sky back up to the horizon, into thirds. Its houses come in different sizes and usually begin partway through a sign. It is the most common system in modern Western astrology.',
         'The two can put a planet near the start or end of a sign in different houses, so the same chart can read a little differently. The rising sign and the Midheaven are the same in both; in whole-sign houses the Midheaven need not fall in the tenth house.',
-        'Placidus cannot be drawn far from the equator: from about 66.6 degrees north or south, some degrees of the zodiac never rise or set, so Zodiacs uses whole-sign houses there and says so. For Placidus houses in a chart, give get_natal_chart houseSystem placidus.',
+        'Placidus cannot be drawn far from the equator: from about 66.6 degrees north or south, some degrees of the zodiac never rise or set, so Zodiacs uses whole-sign houses there and says so.',
       ],
       pages: [{ title: 'Compare house systems on the birth chart page', path: '/birth-chart/' }, { title: 'The houses', path: '/learn/houses/' }, { title: 'How we calculate', path: '/methodology/' }],
       related: ['houses', 'rising-sign', 'midheaven', 'birth-chart'],
@@ -292,7 +291,6 @@ const SKY_EVENTS_ADDED: Record<string, { topic: Topic; drop: string[] }> = {
         'A planet stations when it seems to stand still in the sky before it changes direction. At its retrograde station it starts to move backward through the zodiac; at its direct station, weeks or months later, it moves forward again. The planet\'s orbit does not change: this is how it looks from a moving Earth.',
         'The path between the two stations is the retrograde loop. The planet crosses the same few degrees three times, forward, back and forward again, so a degree in that stretch can be met three times. Astrologers call that stretch the shadow: the planet enters it before the retrograde station and leaves it after the direct one.',
         'Astrology treats a station as the turning point of a retrograde and the station degree as its most sensitive point. The days around it, when the planet barely moves, are read as the time its themes are strongest.',
-        'For the dates and degrees of the stations of Mercury through Pluto, months or years ahead, use search_sky_events.',
       ],
       pages: [{ title: 'Retrogrades', path: '/retrogrades/' }, { title: 'Mercury retrograde', path: '/mercury-retrograde/' }],
       related: ['retrogrades', 'mercury-retrograde', 'transits'],
@@ -308,7 +306,6 @@ const SKY_EVENTS_ADDED: Record<string, { topic: Topic; drop: string[] }> = {
         'At a new Moon the Moon and the Sun are at the same degree of the same sign, so the Moon\'s lit side faces away from Earth and it cannot be seen. About two weeks later, at the full Moon, the Moon is opposite the Sun and fully lit. One new Moon to the next takes about 29.5 days, so a year has twelve or thirteen of each.',
         'Astrology reads a new Moon as a time to begin and set intentions, and a full Moon as a time when something comes to a head, is finished or is seen clearly. Each is read through its sign: a full Moon in Taurus touches Taurus themes. When one falls near the lunar nodes it is also an eclipse.',
         `Full Moons also carry traditional names, one for each month, from the ${MOON_MONTH_NAMES[0]} Moon in January to the ${MOON_MONTH_NAMES[11]} Moon in December; a second full Moon in one calendar month is a blue moon.`,
-        'For the dates, signs and local times of the new and full Moons months or years ahead, use search_sky_events.',
       ],
       pages: [{ title: 'Full Moon calendar', path: '/full-moon-calendar/' }, { title: 'Moon phases', path: '/moon-phase/' }],
       related: ['moon-phases', 'eclipses', 'moon'],
@@ -323,7 +320,6 @@ const SKY_EVENTS_ADDED: Record<string, { topic: Topic; drop: string[] }> = {
       extra: () => [
         'An ingress is the moment a planet moves into a new sign. The Sun changes sign about once a month, which is why each sign has its season. The Moon changes sign every two to three days. Mercury, Venus and Mars take weeks to months, Jupiter about a year, Saturn about two and a half years, and Uranus, Neptune and Pluto from seven to more than twenty years.',
         'Astrology reads an ingress as a change of tone: the planet\'s themes start to take on the style of the new sign. A planet that turns retrograde can slip back into the sign it just left and enter the new one again, so a slow planet\'s change of sign often comes in two or three steps.',
-        'For the dates of the sign changes of the Sun through Pluto, months or years ahead, use search_sky_events; the Moon\'s are in get_upcoming_events.',
       ],
       pages: [{ title: 'Zodiac dates: when the Sun changes sign', path: '/learn/zodiac-dates/' }, { title: 'Sky events', path: '/events/' }, { title: 'Transits', path: '/transits/' }],
       related: ['transits', 'sun-sign', 'retrogrades', 'stations'],
@@ -649,8 +645,8 @@ export function explainAstrology(args: ExplainInput, origin = DEFAULT_ORIGIN, op
         : outside === 'tarot' && options.tarot
         ? TAROT_POINTER
         : outside
-        ? `Zodiacs explains Western tropical astrology and the Chinese zodiac; it does not cover ${outside}. Say so plainly rather than explaining it from Zodiacs.`
-        : 'Zodiacs has no explainer for that topic. Choose one of the listed topics, or answer without Zodiacs.',
+        ? `Zodiacs explains Western tropical astrology and the Chinese zodiac; it does not cover ${outside}.`
+        : 'Zodiacs has no explainer for that topic.',
       note: EXPLAIN_NOTE,
     };
     if (outside === 'numerology' && options.numerology) return { data, links: [{ title: 'Numerology calculator on Zodiacs', url: `${origin}/numerology/` }] };
@@ -692,7 +688,7 @@ export function explainAstrology(args: ExplainInput, origin = DEFAULT_ORIGIN, op
     pages,
     related: [...new Set([...(placed?.related ?? []), ...topic.related])].filter((key) => keys.includes(key)),
     topics: [],
-    message: noSuchHouse ? `Western astrology has twelve houses, numbered 1 to 12; there is no ${noSuchHouseName}. Say so plainly before explaining the twelve.` : null,
+    message: noSuchHouse ? `Western astrology has twelve houses, numbered 1 to 12; there is no ${noSuchHouseName}.` : null,
     note: EXPLAIN_NOTE,
   };
   return { data, links: [...pages, { title: 'Glossary', url: `${origin}/learn/glossary/` }] };
