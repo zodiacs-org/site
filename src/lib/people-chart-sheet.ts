@@ -8,6 +8,7 @@
  */
 import type { Aspect, BodyName, BodyPosition, Chart } from './engine/types';
 import type { PersonRecord } from './people';
+import { ASPECTS, separation } from './engine/aspects';
 import { fullDegree } from './people-degrees';
 import { SIGNS } from './signs';
 import type { ChartSheetBirthDetails, ChartSheetOpenSign, ShareCardOptions } from './share-card';
@@ -32,18 +33,25 @@ function personLongitude(slug: string, placement: PersonSheetRecord['placements'
 }
 
 /**
+ * Pages that disclose a published birth time the record does not use. The
+ * person page shows that record (`publishedTimeRecord` in
+ * src/pages/people/[slug].astro); people-chart-sheet.test.ts holds the two
+ * lists equal.
+ */
+export const PEOPLE_WITH_PUBLISHED_TIME_RECORD: ReadonlySet<string> = new Set(['frida-kahlo']);
+
+/**
  * Whether the page offers the chart image. Not where the page qualifies a
  * fact the image would state plainly: an adopted, uncertain birth date; a
- * place that is only the calculation's reference location; or a published
- * birth time the record does not use (the image would say the time is
- * unknown).
+ * place that is only the calculation's reference location; coordinates taken
+ * from a larger area than the recorded birthplace; or a published birth time
+ * the record does not use (the image would say the time is unknown).
  */
-export function personSheetOffered(
-  person: Pick<PersonRecord, 'sourceReview'>,
-  hasPublishedTimeRecord: boolean,
-): boolean {
+export function personSheetOffered(person: Pick<PersonRecord, 'slug' | 'sourceReview' | 'birthPlace'>): boolean {
   const status = person.sourceReview?.status;
-  return status !== 'adopted-date' && status !== 'reference-location' && !hasPublishedTimeRecord;
+  if (status === 'adopted-date' || status === 'reference-location') return false;
+  if ((person.birthPlace.coordinates?.escalationSteps ?? 0) > 0) return false;
+  return !PEOPLE_WITH_PUBLISHED_TIME_RECORD.has(person.slug);
 }
 
 /** The record's own data as a chart the sheet can draw: noon positions, no angles or houses. */
@@ -55,13 +63,25 @@ export function personSheetChart(person: PersonSheetRecord): Chart {
     speed: placement.speedPerDay,
     retrograde: placement.retrograde,
   }));
-  const aspects: Aspect[] = person.aspectsStableAcrossCivilDay.map((aspect) => ({
-    a: aspect.a as BodyName,
-    b: aspect.b as BodyName,
-    type: aspect.type,
-    orb: aspect.orb,
-    applying: aspect.applying,
-  }));
+  // Each orb is measured between the two full-degree positions the image
+  // prints, so the grid is not rounded twice either; the aspect and whether
+  // it applies are the record's.
+  const longitude = new Map(bodies.map((body) => [body.body, body.lon]));
+  const aspects: Aspect[] = person.aspectsStableAcrossCivilDay.map((aspect) => {
+    const angle = ASPECTS.find((definition) => definition.type === aspect.type)?.angle;
+    const a = longitude.get(aspect.a as BodyName);
+    const b = longitude.get(aspect.b as BodyName);
+    const orb = angle === undefined || a === undefined || b === undefined
+      ? aspect.orb
+      : Math.abs(separation(a, b) - angle);
+    return {
+      a: aspect.a as BodyName,
+      b: aspect.b as BodyName,
+      type: aspect.type,
+      orb,
+      applying: aspect.applying,
+    };
+  });
   return {
     input: {
       utc: new Date(person.computation.utcInstant),

@@ -118,10 +118,11 @@ const identityCardRevision = REFERENCE_INSTANT_CARDS.includes(person.slug)
   ? '?v=identity-2026-09-05'
   : '';
 const image = `/assets/og/v2/people/${person.slug}.png${identityCardRevision}`;
+const offersChartImage = personSheetOffered(person);
 const pageModifiedAt = latestModifiedAt(
   person.reviewedAtUtc,
   PEOPLE_TEMPLATE_MODIFIED_AT,
-  PEOPLE_CHART_IMAGE_MODIFIED_AT,
+  ...(offersChartImage ? [PEOPLE_CHART_IMAGE_MODIFIED_AT] : []),
   ...(peopleDegreesChanged(person) ? [PEOPLE_DEGREES_MODIFIED_AT] : []),
 );
 
@@ -261,7 +262,7 @@ const jsonLd = [
             Positions at 12:00 civil time in {person.birthPlace.entityLabel}, a reference instant, not a birth time.
             No houses, rising sign, angles, or sect were computed.
           </p>
-          {personSheetOffered(person, publishedTimeRecord !== null) && (
+          {offersChartImage && (
             <PersonChartImage
               client:visible
               chart={personSheetChart(person)}

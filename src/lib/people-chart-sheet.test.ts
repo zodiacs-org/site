@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PEOPLE } from './people';
 import { fullDegree } from './people-degrees';
 import { SIGNS } from './signs';
-import { personOpenSigns, personSheetChart, personSheetOffered, personSheetOptions } from './people-chart-sheet';
+import { PEOPLE_WITH_PUBLISHED_TIME_RECORD, personOpenSigns, personSheetChart, personSheetOffered, personSheetOptions } from './people-chart-sheet';
 import { chartSheetContent } from './share-card';
 
 const DASHES = /[–—]/u;
@@ -86,13 +86,31 @@ describe('People chart image (ZOD-399)', () => {
     expect(content.rows.find((row) => row.body === 'Sun')?.text).toMatch(/04°00′$/u);
   });
 
-  it('is not offered where the page qualifies the date, the place or the time', () => {
-    const withheld = PEOPLE.filter((person) => !personSheetOffered(person, person.slug === 'frida-kahlo'))
-      .map((person) => person.slug).sort();
-    expect(withheld).toEqual(['bessie-smith', 'david-alfaro-siqueiros', 'edith-clarke', 'frida-kahlo', 'rufino-tamayo']);
+  it('is not offered where the page qualifies the date, the place, the coordinates or the time', () => {
+    const withheld = PEOPLE.filter((person) => !personSheetOffered(person)).map((person) => person.slug).sort();
+    expect(withheld).toEqual([
+      'ayrton-senna', 'bessie-smith', 'chabuca-granda', 'david-alfaro-siqueiros', 'edith-clarke',
+      'frida-kahlo', 'misuzu-kaneko', 'ranjitsinhji', 'rufino-tamayo', 'sri-aurobindo',
+    ]);
     const page = readFileSync(new URL('../pages/people/[slug].astro', import.meta.url), 'utf8');
-    expect(page).toContain('personSheetOffered(person, publishedTimeRecord !== null)');
-    expect(page).toContain("const publishedTimeRecord = person.slug === 'frida-kahlo'");
+    expect(page).toContain('const offersChartImage = personSheetOffered(person);');
+    expect(page).toContain('{offersChartImage && (');
+    // The page's published-time record and the image's list name the same people.
+    const pageSlugs = [...page.matchAll(/const publishedTimeRecord = person\.slug === '([a-z-]+)'/gu)].map((match) => match[1]);
+    expect(pageSlugs).toEqual([...PEOPLE_WITH_PUBLISHED_TIME_RECORD]);
+  });
+
+  it('measures each orb between the full-degree positions the image prints', () => {
+    for (const person of PEOPLE) {
+      const chart = personSheetChart(person);
+      chart.aspects.forEach((aspect, index) => {
+        expect(Math.abs(aspect.orb - person.aspectsStableAcrossCivilDay[index].orb)).toBeLessThanOrEqual(0.0051);
+      });
+    }
+    const salam = PEOPLE.find((person) => person.slug === 'abdus-salam')!;
+    const content = chartSheetContent(personSheetChart(salam), personSheetOptions(salam));
+    const sunJupiter = content.cells.find((cell) => [cell.row, cell.column].sort().join('|') === 'Jupiter|Sun');
+    expect(sunJupiter?.orb).toMatch(/^3°09′/u);
   });
 
   it('prints Ada Lovelace as her page does', () => {
