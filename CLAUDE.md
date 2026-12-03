@@ -453,11 +453,14 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `og-art-cards.test.ts` holds both. Not in the drift job; `verify-og-cards`
   checks them, under their own 12 MiB ceiling. Each locale's homepage card is
   also that locale's fallback
-- `public/assets/og/v8/tool/chart-twins.jpg` ← `npm run data:og --
+- `public/assets/og/v8/tool/chart-twins-20261203.jpg` ← `npm run data:og --
   --only-chart-twins-card` (the English /chart-twins/ page's art card,
-  owner-chosen 2026-11-26: the page's twin cameos painting
-  `public/assets/card-art/twins-hero-1200.webp` on the right in the v8 sign
-  cards' filter and shade, a Sun disc in Leo's hue and a Moon disc in
+  owner-chosen 2026-11-26 and redrawn 2026-12-03 (owner-chosen from mockups):
+  two birth chart wheels of the same size side by side on the right,
+  `public/assets/art/chart-twins-wheels-1200.webp` from
+  `scripts/build-wheel-art.ts`, two published People charts that share a Sun
+  and a Moon sign, never named on the card, with a faint glow in Pisces' hue
+  and no filter, a Sun disc in Leo's hue and a Moon disc in
   Cancer's, the kicker, headline and line, and the lockup's footer row;
   `--only-art-cards` draws it with the rest. A JPEG under the art cards'
   300 KB budget, counted in the v8 folder's 12 MiB; words, art placement and
@@ -465,8 +468,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   holds to the page. Not in the drift job (Chromium output);
   `verify-og-cards` checks it. The /share/chart-twins/ page shows it when a
   link carries no share (`src/server/result-preview.ts`). The v2
-  `og/v2/tool/chart-twins.png` stays published for links already shared)
-- `public/assets/og/v8/{es,fr,it,pt,ru}/tool/chart-twins.jpg` ← `npm run
+  `og/v2/tool/chart-twins.png` and the 2026-11-26 card on the twin cameos
+  painting, `og/v8/tool/chart-twins.jpg`, stay published byte for byte for
+  links already shared (`REPLACED_CHART_TWINS_ART_CARDS`, counted in the same
+  ceilings))
+- `public/assets/og/v8/{es,fr,it,pt,ru}/tool/chart-twins-20261203.jpg` ← `npm run
   data:og -- --only-localized-chart-twins-cards` (the same card on the
   Spanish, French, Italian, Portuguese and Russian chart twins pages,
   owner-approved 2026-11-26, with the localized route in the footer;
@@ -481,7 +487,8 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   Cyrillic and Golos Text in the Russian frame; `/ru/chart-twins/` reaches it
   through the route's `artCard` in `src/strings/seo.ru.mjs`, and the v2
   `og/v2/ru/tool/chart-twins.png` stays in that family, published for links
-  already shared. Counted in the localized cards' 12 MiB; not in the drift
+  already shared, as do the 2026-11-26 cameo cards under the plain name
+  `chart-twins.jpg`. Counted in the localized cards' 12 MiB; not in the drift
   job; `verify-og-cards` checks them)
 - `public/assets/og/v8/thesis.jpg` ← `npm run data:og -- --only-thesis-art-card`
   (the thesis page's art card, owner-chosen 2026-11-27: the page's own
@@ -547,7 +554,8 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   charts' five, the birth chart card's full wheel and the learn card's
   labelled one: `compatibility-wheels-1200.webp`,
   `chart-of-the-day-wheel-1200.webp`, `group-charts-wheels-1200.webp`,
-  `birth-chart-wheel-1200.webp`, `learn-chart-anatomy-1200.webp`) ←
+  `birth-chart-wheel-1200.webp`, `learn-chart-anatomy-1200.webp`, and the
+  chart twins card's two wheels of the same size, `chart-twins-wheels-1200.webp`) ←
   `npx vite-node --script scripts/build-wheel-art.ts` (the real `Wheel.tsx`
   with published People charts, named in the script, never on the cards;
   the birth chart wheel draws the developer demo's published preset chart

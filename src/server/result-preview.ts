@@ -1966,12 +1966,13 @@ export const SHARE_FALLBACK_ART_CARDS = Object.freeze({
 
 /**
  * The chart twins page's art card and its alt text (CHART_TWINS_ART_CARD and
- * CHART_TWINS_ART_CARD_ALT in src/lib/og-art-cards.mjs, 2026-11-26), written
- * here so the function's graph stays clear of the string catalogues; the
- * test holds them equal. The v2 card stays published for links already shared.
+ * CHART_TWINS_ART_CARD_ALT in src/lib/og-art-cards.mjs, 2026-11-26, redrawn
+ * with two chart wheels on 2026-12-03), written here so the function's graph
+ * stays clear of the string catalogues; the test holds them equal. The cameo
+ * card and the v2 card stay published for links already shared.
  */
-export const CHART_TWINS_PAGE_CARD = '/assets/og/v8/tool/chart-twins.jpg';
-export const CHART_TWINS_PAGE_CARD_ALT = 'Your chart twins: public figures who share your Sun and Moon signs, beside a painting of two cameo portraits facing each other.';
+export const CHART_TWINS_PAGE_CARD = '/assets/og/v8/tool/chart-twins-20261203.jpg';
+export const CHART_TWINS_PAGE_CARD_ALT = 'Your chart twins: public figures who share your Sun and Moon signs, beside two birth chart wheels of the same size, side by side.';
 
 function defaultChartTwinsPage(origin: string): SharePage {
   return {

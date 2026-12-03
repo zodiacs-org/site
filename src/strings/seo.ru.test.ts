@@ -55,7 +55,7 @@ describe('Russian R2 Open Graph catalogue', () => {
     // The chart twins page alone shows an art card (2026-11-26); its v2 card
     // stays in the family, published for links already shared.
     expect(RU_OG_ART_CARDS).toEqual({ '/ru/chart-twins/': chartTwinsArtCard('ru') });
-    expect(chartTwinsArtCard('ru')).toBe('/assets/og/v8/ru/tool/chart-twins.jpg');
+    expect(chartTwinsArtCard('ru')).toBe('/assets/og/v8/ru/tool/chart-twins-20261203.jpg');
     expect(RU_OG_REQUIRED_CARDS).toContain('tool/chart-twins.png');
 
     expect(ruOgMetaForPath('/ru/aries/?ref=test')).toMatchObject({
