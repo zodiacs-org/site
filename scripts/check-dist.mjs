@@ -1306,7 +1306,7 @@ for (const artifact of ['/llms.txt', '/llms-full.txt', '/registry/zodiacs.regist
       const labels = [...html.matchAll(/<p\b[^>]*\bdata-reading-confidence\b[^>]*>([\s\S]*?)<\/p>/gu)];
       if (labels.length !== 1) { fail(`${page}: ${labels.length} reading confidence labels, expected 1`); continue; }
       const text = labels[0][1].replace(/<[^>]+>/gu, '').trim();
-      if (!/^<strong>[^<]*\b40[  ]?%<\/strong>\. \S/u.test(labels[0][1].trim())) {
+      if (!/^<strong\b[^>]*>[^<]*\b40[  ]?%<\/strong>\. \S/u.test(labels[0][1].trim())) {
         fail(`${page}: the reading confidence label reads "${text}"`);
       }
       texts.add(text);
