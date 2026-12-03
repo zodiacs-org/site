@@ -263,6 +263,9 @@ const jsonLd = [
             No houses, rising sign, angles, or sect were computed.
           </p>
           {offersChartImage && (
+            <noscript><style is:inline>{'.person-image { display: none; }'}</style></noscript>
+          )}
+          {offersChartImage && (
             <PersonChartImage
               client:visible
               chart={personSheetChart(person)}

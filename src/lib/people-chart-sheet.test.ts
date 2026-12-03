@@ -25,9 +25,11 @@ describe('People chart image (ZOD-399)', () => {
         expect(Math.floor(body.lon / 30)).toBe(SIGNS.findIndex((sign) => sign.slug === placement.sign));
         expect(body.lon).toBeCloseTo(Math.floor(body.lon / 30) * 30 + degree!, 9);
         expect(Math.abs(body.lon - placement.longitude)).toBeLessThan(0.006);
-        expect(body.retrograde).toBe(person.placements[index].retrograde);
+        expect(body.retrograde).toBe(placement.retrograde && placement.retrogradeStableAcrossDay !== false);
       });
-      expect(chart.aspects).toHaveLength(person.aspectsStableAcrossCivilDay.length);
+      const stable = person.aspectsStableAcrossCivilDay
+        .filter((aspect) => !person.moon.uncertain || (aspect.a !== 'Moon' && aspect.b !== 'Moon'));
+      expect(chart.aspects).toHaveLength(stable.length);
       expect(chart.input.utc.toISOString()).toBe(new Date(person.computation.utcInstant).toISOString());
       expect(chart.input.timeKnown).toBe(false);
       expect(chart.angles).toBeNull();
@@ -62,7 +64,8 @@ describe('People chart image (ZOD-399)', () => {
         const row = content.rows.find((candidate) => candidate.body === sign.body);
         expect(row?.text).toMatch(/^[A-Z][a-z]+ \/ [A-Z][a-z]+$/u);
       }
-      if (open.length === 0) {
+      const directionOpen = person.placements.some((placement) => placement.retrogradeStableAcrossDay === false);
+      if (open.length === 0 && !directionOpen) {
         expect(content.moonNote).toBeNull();
       } else {
         expect(content.moonNote).toMatch(/Needs a birth time$/u);
@@ -90,7 +93,7 @@ describe('People chart image (ZOD-399)', () => {
     const withheld = PEOPLE.filter((person) => !personSheetOffered(person)).map((person) => person.slug).sort();
     expect(withheld).toEqual([
       'ayrton-senna', 'bessie-smith', 'chabuca-granda', 'david-alfaro-siqueiros', 'edith-clarke',
-      'frida-kahlo', 'misuzu-kaneko', 'ranjitsinhji', 'rufino-tamayo', 'sri-aurobindo',
+      'frida-kahlo', 'misuzu-kaneko', 'ranjitsinhji', 'roberto-clemente', 'rufino-tamayo', 'sri-aurobindo',
     ]);
     const page = readFileSync(new URL('../pages/people/[slug].astro', import.meta.url), 'utf8');
     expect(page).toContain('const offersChartImage = personSheetOffered(person);');
@@ -103,14 +106,40 @@ describe('People chart image (ZOD-399)', () => {
   it('measures each orb between the full-degree positions the image prints', () => {
     for (const person of PEOPLE) {
       const chart = personSheetChart(person);
-      chart.aspects.forEach((aspect, index) => {
-        expect(Math.abs(aspect.orb - person.aspectsStableAcrossCivilDay[index].orb)).toBeLessThanOrEqual(0.0051);
-      });
+      for (const aspect of chart.aspects) {
+        const stored = person.aspectsStableAcrossCivilDay.find((candidate) => candidate.a === aspect.a && candidate.b === aspect.b);
+        expect(stored).toBeDefined();
+        expect(Math.abs(aspect.orb - stored!.orb)).toBeLessThanOrEqual(0.0051);
+      }
     }
     const salam = PEOPLE.find((person) => person.slug === 'abdus-salam')!;
     const content = chartSheetContent(personSheetChart(salam), personSheetOptions(salam));
     const sunJupiter = content.cells.find((cell) => [cell.row, cell.column].sort().join('|') === 'Jupiter|Sun');
     expect(sunJupiter?.orb).toMatch(/^3°09′/u);
+  });
+
+  it('states nothing the day leaves open: direction, applying or separating, or the open Moon\'s orbs', () => {
+    let openDirections = 0;
+    for (const person of PEOPLE) {
+      const content = chartSheetContent(personSheetChart(person), personSheetOptions(person));
+      for (const placement of person.placements.filter((candidate) => candidate.retrogradeStableAcrossDay === false)) {
+        openDirections += 1;
+        expect(content.rows.find((row) => row.body === placement.body)?.retrograde).toBe(false);
+        expect(content.moonNote).toContain(`${placement.body}: direction open`);
+      }
+      for (const cell of content.cells) expect(cell.orb).toMatch(/^\d+°\d{2}′$/u);
+      expect(content.legend).toBe('Orb');
+      expect(content.settings).not.toContain('Node');
+      if (person.moon.uncertain) {
+        expect(content.cells.some((cell) => cell.row === 'Moon' || cell.column === 'Moon')).toBe(false);
+        expect(content.aspectScope).toContain('Moon, nodes & angles excluded');
+      }
+    }
+    expect(openDirections).toBeGreaterThan(0);
+    const faraday = PEOPLE.find((person) => person.slug === 'michael-faraday')!;
+    const content = chartSheetContent(personSheetChart(faraday), personSheetOptions(faraday));
+    expect(content.rows.find((row) => row.body === 'Mercury')?.retrograde).toBe(false);
+    expect(content.moonNote).toContain('Mercury: direction open');
   });
 
   it('prints Ada Lovelace as her page does', () => {

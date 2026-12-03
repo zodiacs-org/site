@@ -41,6 +41,13 @@ function personLongitude(slug: string, placement: PersonSheetRecord['placements'
 export const PEOPLE_WITH_PUBLISHED_TIME_RECORD: ReadonlySet<string> = new Set(['frida-kahlo']);
 
 /**
+ * Records with a known error the image would carry under the person's name,
+ * left off until the record is corrected: Roberto Clemente's birthplace is
+ * given as Italy (Q38), where he was born in Carolina, Puerto Rico.
+ */
+export const PEOPLE_RECORDS_UNDER_REVIEW: ReadonlySet<string> = new Set(['roberto-clemente']);
+
+/**
  * Whether the page offers the chart image. Not where the page qualifies a
  * fact the image would state plainly: an adopted, uncertain birth date; a
  * place that is only the calculation's reference location; coordinates taken
@@ -51,6 +58,7 @@ export function personSheetOffered(person: Pick<PersonRecord, 'slug' | 'sourceRe
   const status = person.sourceReview?.status;
   if (status === 'adopted-date' || status === 'reference-location') return false;
   if ((person.birthPlace.coordinates?.escalationSteps ?? 0) > 0) return false;
+  if (PEOPLE_RECORDS_UNDER_REVIEW.has(person.slug)) return false;
   return !PEOPLE_WITH_PUBLISHED_TIME_RECORD.has(person.slug);
 }
 
@@ -61,13 +69,20 @@ export function personSheetChart(person: PersonSheetRecord): Chart {
     lon: personLongitude(person.slug, placement),
     lat: 0,
     speed: placement.speedPerDay,
-    retrograde: placement.retrograde,
+    // A planet that turned during the day is drawn with no direction (no Rx);
+    // the note names it as open, as the page does.
+    retrograde: placement.retrograde && placement.retrogradeStableAcrossDay !== false,
   }));
   // Each orb is measured between the two full-degree positions the image
   // prints, so the grid is not rounded twice either; the aspect and whether
   // it applies are the record's.
   const longitude = new Map(bodies.map((body) => [body.body, body.lon]));
-  const aspects: Aspect[] = person.aspectsStableAcrossCivilDay.map((aspect) => {
+  // Where the day leaves the Moon's sign open the page names no Moon degree,
+  // so the Moon's aspects, whose noon orbs would give one, are left out.
+  const stable = person.moon.uncertain
+    ? person.aspectsStableAcrossCivilDay.filter((aspect) => aspect.a !== 'Moon' && aspect.b !== 'Moon')
+    : person.aspectsStableAcrossCivilDay;
+  const aspects: Aspect[] = stable.map((aspect) => {
     const angle = ASPECTS.find((definition) => definition.type === aspect.type)?.angle;
     const a = longitude.get(aspect.a as BodyName);
     const b = longitude.get(aspect.b as BodyName);
@@ -134,6 +149,13 @@ export function personSheetOptions(person: PersonSheetRecord): ShareCardOptions 
     hideBirthDetails: false,
     birthDetails,
     title: withoutDashes(person.displayName),
+    // Bodies that turned during the day, whose direction the page leaves open.
+    openDirections: person.placements
+      .filter((placement) => placement.retrogradeStableAcrossDay === false)
+      .map((placement) => placement.body as BodyName),
+    // The pages never say whether an aspect applies or separates.
+    aspectMotion: false,
+    moonAspects: !person.moon.uncertain,
     openSigns: personOpenSigns(person),
   };
 }
