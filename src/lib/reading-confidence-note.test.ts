@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { readingConfidence } from '../ai-tools/reading-confidence';
-import { CONTACT_CONFIDENCE_NOTE, READING_CONFIDENCE_NOTE } from './reading-confidence-note';
+import { CONTACT_CONFIDENCE_NOTE, READING_CONFIDENCE_NOTE, SUN_SIGN_READING_CONFIDENCE_LABEL } from './reading-confidence-note';
 
 it('explains the same Sun-sign, date and timed-place percentages the readings use', () => {
   expect(READING_CONFIDENCE_NOTE).toBe(
@@ -10,4 +10,8 @@ it('explains the same Sun-sign, date and timed-place percentages the readings us
   for (const detail of ['date', 'timed-place'] as const) {
     expect(readingConfidence(detail, true) - readingConfidence(detail)).toBe(5);
   }
+});
+
+it('labels a Sun-sign reading by the same rule', () => {
+  expect(SUN_SIGN_READING_CONFIDENCE_LABEL).toBe(`Reading confidence ${readingConfidence('sign')}%`);
 });

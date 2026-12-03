@@ -28,8 +28,7 @@ import { TOOLS_HUB } from '../../lib/nav-tools';
 import { launchFlagOn } from '../../lib/launch-flags';
 import { ART, artSrc, artSrcset } from '../../lib/art';
 import { signBySlug } from '../../lib/signs';
-import { readingConfidenceLabel } from '../../ai-tools/reading-confidence';
-import { READING_CONFIDENCE_NOTE } from '../../lib/reading-confidence-note';
+import { READING_CONFIDENCE_NOTE, SUN_SIGN_READING_CONFIDENCE_LABEL } from '../../lib/reading-confidence-note';
 import { refinePublishedAnchors, refineRetrogradeWindows, refineTransitMonth } from '../../lib/nasa-instants';
 import { signDateRange, signTagline } from '../../lib/sign-display';
 import {
@@ -372,7 +371,7 @@ const monthDay = (iso: string) => ({
           <span class="kicker">Your sign today</span>
           <h2 class="h-2">The Moon, from your sign</h2>
           <p>Each note comes from one fact: which part of life the {moonSign.name} Moon falls in, counted from your Sun sign. Themes to notice, not instructions.</p>
-          <p class="today-confidence" data-reading-confidence><strong>{readingConfidenceLabel('sign')}</strong>. {READING_CONFIDENCE_NOTE}</p>
+          <p class="today-confidence" data-reading-confidence><strong>{SUN_SIGN_READING_CONFIDENCE_LABEL}</strong>. {READING_CONFIDENCE_NOTE}</p>
         </div>
         <div class="today-signs__head today-signs__head--chart">
           <span class="kicker">Only yours</span>
