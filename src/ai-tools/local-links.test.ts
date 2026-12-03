@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { linkLocaliser, localHref, localLocale, type LinkLike } from './local-links';
+import { linkLocaliser, localHref, localLocale, localPageTable, type LinkLike } from './local-links';
 import { availableLocalesForPath, RELEASED_LOCALES } from '../lib/i18n';
 import { LOCAL_PAGE_LOCALES } from '../../scripts/build-ai-local-pages';
 import { SIGN_SLUGS } from '../lib/signs';
 import { pairSlug } from '../lib/pair-slug';
 
-const pages = JSON.parse(readFileSync(new URL('./local-pages.json', import.meta.url), 'utf8')) as { locales: string[]; exact: Record<string, number>; families: [string, number][] };
+type Pages = { locales: string[]; exact: Record<string, number>; families: [string, number][] };
+/** The list the panels were built with (frozen at 0.7.0), and the site's current list the server sends with each answer. */
+const LISTS: Record<string, Pages> = {
+  'built-in': JSON.parse(readFileSync(new URL('./local-pages.json', import.meta.url), 'utf8')),
+  current: JSON.parse(readFileSync(new URL('../data/ai-local-pages.json', import.meta.url), 'utf8')),
+};
+const pages = LISTS['built-in'];
 
 /** The languages the site publishes a page in, as the list's bit set (es 1, pt 2, fr 4, it 8). */
 const siteBits = (path: string) => LOCAL_PAGE_LOCALES.reduce((sum, locale, index) => sum + ((availableLocalesForPath(path) ?? []).includes(locale) ? 1 << index : 0), 0);
@@ -19,25 +25,47 @@ const FAMILY_PAGES = [
 ];
 
 describe('the cards\' links to translated pages', () => {
-  // The list may lag the site: a page released after the panels were built is not in it yet, and its card link
-  // stays English until the next panel rebuild (scripts/build-ai-local-pages.ts). The list must never run ahead:
-  // a card never links to a translated page the site does not publish.
-  it('names only pages the site publishes, in those languages, in released languages only', () => {
-    expect(pages.locales).toEqual([...LOCAL_PAGE_LOCALES]);
-    for (const [path, value] of Object.entries(pages.exact)) expect(value & ~siteBits(path), `${path}`).toBe(0);
-    for (const [pattern, value] of pages.families) {
+  // Both lists may lag the site: the built-in one is frozen, and the current one waits for the generator
+  // (scripts/build-ai-local-pages.ts, whose --check the drift gate runs). Neither may run ahead: a card never links to
+  // a translated page the site does not publish.
+  for (const [name, list] of Object.entries(LISTS)) it(`names only pages the site publishes, in those languages, in released languages only (${name} list)`, () => {
+    expect(localPageTable(list), name).not.toBeNull();
+    expect(list.locales).toEqual([...LOCAL_PAGE_LOCALES]);
+    for (const [path, value] of Object.entries(list.exact)) expect(value & ~siteBits(path), `${path}`).toBe(0);
+    for (const [pattern, value] of list.families) {
       const members = FAMILY_PAGES.filter((path) => new RegExp(pattern, 'u').test(path));
       expect(members.length, pattern).toBeGreaterThan(0);
       for (const path of members) expect(value & ~siteBits(path), `${path} (${pattern})`).toBe(0);
     }
     for (const locale of LOCAL_PAGE_LOCALES) expect(RELEASED_LOCALES).toContain(locale);
-    expect(pages.locales).not.toContain('en');
-    expect(pages.locales).not.toContain('ru');
-    // The legal disclosure, the not-found page and the profile are never card links, so the panels do not name them.
+    expect(list.locales).not.toContain('en');
+    expect(list.locales).not.toContain('ru');
+    // The legal disclosure, the not-found page and the profile are never card links, so neither list names them.
     for (const path of ['/disclosure/', '/404.html', '/profile/']) {
-      expect(pages.exact).not.toHaveProperty(path);
-      expect(localHref(`https://zodiacs.org${path}`, 'es')).toBe(`https://zodiacs.org${path}`);
+      expect(list.exact).not.toHaveProperty(path);
+      expect(localHref(`https://zodiacs.org${path}`, 'es', localPageTable(list)!)).toBe(`https://zodiacs.org${path}`);
     }
+  });
+
+  it('takes a list from a result only when it is one', () => {
+    const good = { locales: ['es', 'pt'], exact: { '/today/': 3 }, families: [['^/(?:leo|virgo)/$', 1]] };
+    expect(localPageTable(good)).not.toBeNull();
+    for (const bad of [
+      null, undefined, 'list', 12, [],
+      { ...good, locales: [] },
+      { ...good, locales: ['ES'] },
+      { ...good, locales: ['es', 7] },
+      { ...good, exact: [] },
+      { ...good, exact: { 'today/': 1 } },
+      { ...good, exact: { '/today/?ref=x': 1 } },
+      { ...good, exact: { '/today/': 4 } },
+      { ...good, exact: { '/today/': -1 } },
+      { ...good, exact: { '/today/': 1.5 } },
+      { ...good, families: {} },
+      { ...good, families: [['^/leo/$']] },
+      { ...good, families: [['(', 1]] },
+      { ...good, families: [['x'.repeat(2001), 1]] },
+    ]) expect(localPageTable(bad), JSON.stringify(bad)?.slice(0, 80)).toBeNull();
   });
 
   it('reads the language from a host locale, and only a language the cards link in', () => {
