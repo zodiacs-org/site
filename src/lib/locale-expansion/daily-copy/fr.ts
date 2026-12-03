@@ -2,9 +2,11 @@
  * Les textes visibles des pages quotidiennes en français : l’horoscope du
  * jour par signe (LocalizedHoroscope.astro), le ciel du jour
  * (LocalizedToday.astro) et la page des horoscopes (LocalizedHoroscopeHub.astro).
- * Tutoiement, comme la lecture quotidienne (src/lib/i18n/daily-reading.ts).
- * Apostrophe typographique, espace simple avant « : ; ? ! % », comme
- * src/lib/seasons/copy-fr.ts. Aucun tiret long.
+ * Tutoiement, comme la lecture quotidienne (../daily-fr.ts).
+ * Apostrophe typographique. Les textes s’écrivent avec une espace simple
+ * avant « : ; ? ! % », et frenchSpacing la rend insécable et fine à l’export,
+ * comme le reste du site en français (src/lib/i18n/ui/fr.ts), pour qu’une
+ * ligne ne commence jamais par un deux-points. Aucun tiret long.
  */
 import type { Copy } from '../../../components/localized/horoscope-copy';
 import type { HubCopy } from '../../../components/localized/hub-copy';
@@ -29,13 +31,15 @@ const of = (name: string) => {
 };
 /** "aux natifs du Bélier" */
 const natives = (name: string) => `aux natifs ${of(name)}`;
-/** "1er décembre 2026" : le premier du mois s’écrit avec son ordinal. */
-const day1 = (date: string) => date.replace(/^1 /u, '1er ');
+/** "1er décembre 2026", "jeudi 1er décembre" : le premier du mois s’écrit avec son ordinal. */
+const day1 = (date: string) => date.replace(/(^|\s)1 (?=\p{L})/u, '$11er ');
+/** "ce que le Bélier signifie", "ce que les Gémeaux signifient". */
+const signifies = (name: string) => (articleOf(name) === 'les' ? 'signifient' : 'signifie');
 
 const horoscope: Copy = {
-  title: (name, date) => `Horoscope ${name} du jour, ${date} | Zodiacs.org`,
-  description: (name, date, notes) => `Horoscope ${name} du jour, ${date} : ${notes} à partir des maisons solaires du signe, avec les positions réelles du ciel et leurs relevés.`,
-  notes: (count) => (count === 1 ? '1 note lue' : `${count} notes lues`),
+  title: (name, date) => `Horoscope ${name} du jour, ${day1(date)} | Zodiacs.org`,
+  description: (name, date, notes) => `Horoscope ${name} du jour, ${day1(date)} : ${notes} des maisons solaires du signe, avec les positions réelles du ciel et leurs relevés.`,
+  notes: (count) => (count === 1 ? '1 note tirée' : `${count} notes tirées`),
   imageAlt: (name) => `${name}, l’horoscope du jour, Zodiacs.org`,
   crumbs: 'Horoscopes',
   crumbsAria: 'Fil d’Ariane',
@@ -71,8 +75,8 @@ const horoscope: Copy = {
   retrograde: 'Rétrograde.',
   alsoSun: (position) => `Aussi dans ce ciel : Soleil ${position}`,
   fullSky: 'Tout le ciel du jour',
-  wheelAria: (date, name) => `Le ciel du ${date} à 12 h UTC, compté depuis ${the(name)} comme première maison`,
-  wheelCaption: (date, name, focus, count) => `Le ciel du ${date} à 12 h UTC, sur la roue ${of(name)}.${count > 0 ? ` En couleur : ${focus}, ${count === 1 ? 'la planète de cette lecture' : 'les planètes de cette lecture'}.` : ''}`,
+  wheelAria: (date, name) => `Le ciel du ${day1(date)} à 12 h UTC, compté depuis ${the(name)} comme première maison`,
+  wheelCaption: (date, name, focus, count) => `Le ciel du ${day1(date)} à 12 h UTC, sur la roue ${of(name)}.${count > 0 ? ` En couleur : ${focus}, ${count === 1 ? 'la planète de cette lecture' : 'les planètes de cette lecture'}.` : ''}`,
   ctaKicker: 'Au-delà de ton signe solaire',
   ctaTitle: 'Vois où tombe ce ciel dans ton propre thème.',
   ctaLede: (name, moonSign, house) => `Cette lecture compte la roue depuis ${the(name)}, si bien que la Lune en ${moonSign} y tombe en maison ${house}. Ton thème astral part de ton propre ascendant : la même Lune peut donc toucher un autre domaine de ta vie.`,
@@ -90,12 +94,13 @@ const horoscope: Copy = {
   moreLongerText: (name) => `Les lectures plus longues ${of(name)}, aussi pour l’amour, le travail et 2027.`,
   moreRising: (name) => `Ascendant ${name}`,
   moreRisingNote: 'Profil de l’ascendant',
-  moreRisingText: (name) => `${cap(the(name))} comme signe ascendant : celui qui se levait à l’horizon est à ta naissance.`,
+  // "à l’horizon est" se lisait aussi comme le verbe être : "oriental" lève l’ambiguïté.
+  moreRisingText: (name) => `${cap(the(name))} comme signe ascendant : le signe qui se levait à l’horizon oriental au moment de ta naissance.`,
   moreAll: 'Tous les signes',
   moreAllText: 'Les douze horoscopes du ciel du jour sur une seule page.',
   guideKicker: 'Le guide du signe',
   guideTitle: (name) => `${name}, en profondeur`,
-  guideCopy: (name) => `Personnalité, amour, travail et argent, compatibilités, et ce que ${the(name)} signifie dans ton thème astral.`,
+  guideCopy: (name) => `Personnalité, amour, travail et argent, compatibilités, et ce que ${the(name)} ${signifies(name)} dans ton thème astral.`,
   guideLink: (name) => `Le guide complet ${of(name)}`,
   signsTitle: 'Lire un autre signe',
   signsLede: 'Les notes du ciel du jour pour les douze signes, à partir des mêmes positions.',
@@ -140,7 +145,7 @@ const today: TodayCopy = {
   cta: 'Compare-le à ton thème',
   yourSign: 'Ton signe',
   reassure: 'Gratuit · Sans inscription · Positions à 12 h UTC',
-  wheelAria: (date) => `Le ciel du ${date} à 12 h UTC : le Soleil, la Lune et les planètes dans leurs signes, avec les aspects à moins de trois degrés de l’exactitude`,
+  wheelAria: (date) => `Le ciel du ${day1(date)} à 12 h UTC : le Soleil, la Lune et les planètes dans leurs signes, avec les aspects à moins de trois degrés de l’exactitude`,
   legendRx: 'Rétrograde',
   legendEasy: 'Trigone ou sextile',
   legendTense: 'Carré ou opposition',
@@ -153,7 +158,7 @@ const today: TodayCopy = {
   moonTag: (degree, percent) => `Lune · ${degree} · éclairée à ${percent} %`,
   sunIn: (sign) => `Soleil en ${sign}`,
   moonIn: (sign) => `Lune en ${sign}`,
-  sunNote: (third, ingress) => `Le Soleil se trouve dans ${['le premier tiers', 'le tiers central', 'le dernier tiers'][third]} du signe${ingress ? ` et entre en ${ingress.sign} le ${ingress.date}` : ''}.`,
+  sunNote: (third, ingress) => `Le Soleil se trouve dans ${['le premier tiers', 'le tiers central', 'le dernier tiers'][third]} du signe${ingress ? ` et entre en ${ingress.sign} le ${day1(ingress.date)}` : ''}.`,
   moonNote: (age, single, lastDegree) => `La Nouvelle Lune remonte à ${age} ${single ? 'jour' : 'jours'}${lastDegree ? ', et la Lune est dans le dernier degré du signe' : ''}.`,
   moonAge: (age, single) => `Âge : ${age} ${single ? 'jour' : 'jours'}`,
   cycleAria: 'Ce cycle lunaire',
@@ -196,7 +201,7 @@ const today: TodayCopy = {
   // "Reprend un mouvement direct" plutôt que "redevient direct" : Vénus est féminin.
   stationTitle: (planet, type) => `${planet} ${type === 'retrograde' ? 'devient rétrograde' : 'reprend un mouvement direct'}`,
   aspectDetail: (a, b) => `${a} et ${b}`,
-  nextEclipse: (name, date) => `Prochaine éclipse : ${name}, ${date}`,
+  nextEclipse: (name, date) => `Prochaine éclipse : ${name}, ${day1(date)}`,
   calendarLink: 'Le calendrier complet du ciel',
   dayEvent: (event) => {
     if (event.kind === 'station' && event.planet) {
@@ -213,9 +218,9 @@ const today: TodayCopy = {
   rxLink: 'Toutes les dates des rétrogrades',
   rxNone: ['Aucune planète n’est rétrograde ', TODAY, '.'],
   rxNow: (list, count) => [`${list} ${count === 1 ? 'est rétrograde' : 'sont rétrogrades'} `, TODAY, '.'],
-  rxNext: (planet, date) => [`${planet} devient rétrograde le ${date}.`],
+  rxNext: (planet, date) => [`${planet} devient rétrograde le ${day1(date)}.`],
   rxEnded: (planet, date) => (date
-    ? [`La phase rétrograde de ${planet} s’est terminée le ${date}.`]
+    ? [`La phase rétrograde de ${planet} s’est terminée le ${day1(date)}.`]
     : [`La phase rétrograde de ${planet} s’est terminée `, TODAY, '.']),
   rxTableAria: (range) => `Phases rétrogrades ${range}`,
   rxPlanet: 'Planète',
@@ -272,13 +277,13 @@ const today: TodayCopy = {
 };
 
 const hub: HubCopy = {
-  title: (date) => `Horoscopes du jour, ${date} | Zodiacs.org`,
-  description: (date) => `Horoscopes du jour, ${date} : une note claire pour chacun des douze signes, calculée à partir des positions réelles du ciel.`,
+  title: (date) => `Horoscopes du jour, ${day1(date)} | Zodiacs.org`,
+  description: (date) => `Horoscopes du jour, ${day1(date)} : une note claire pour chacun des douze signes, calculée à partir des positions réelles du ciel.`,
   imageAlt: 'Horoscopes du jour pour les douze signes, Zodiacs.org',
   h1: 'Horoscopes du jour',
-  dateline: (date) => `Édition quotidienne · ${date}`,
+  dateline: (date) => `Édition quotidienne · ${day1(date)}`,
   lede: 'Trouve ton signe et lis la note la plus concrète sur le ciel du jour. Commence par ton signe solaire puis, si tu le connais, ton ascendant.',
-  stamp: (date) => `Mis à jour chaque jour · ${date}`,
+  stamp: (date) => `Mis à jour chaque jour · ${day1(date)}`,
   jumpLabel: 'Va à ton signe',
   pickerAria: 'Choisis ton signe',
   read: 'Lire aujourd’hui →',
@@ -296,8 +301,26 @@ const hub: HubCopy = {
     'Comment ces horoscopes sont-ils calculés ?',
   ],
   methodSummary: 'Derrière ces lectures',
-  methodBefore: (date) => `Voici l’édition UTC du ${date} ; les positions reprennent le ciel relevé à 12 h UTC. Les horoscopes par signe solaire donnent la vue d’ensemble. Consulte `,
+  methodBefore: (date) => `Voici l’édition UTC du ${day1(date)} ; les positions reprennent le ciel relevé à 12 h UTC. Les horoscopes par signe solaire donnent la vue d’ensemble. Consulte `,
   methodLink: 'notre méthode de calcul',
 };
 
-export const fr: { horoscope: Copy; today: TodayCopy; hub: HubCopy } = { horoscope, today, hub };
+/** Une espace fine insécable (U+202F) avant « : ; ? ! % », dans chaque texte que rend la copie. */
+function frenchSpacing<T>(value: T): T {
+  if (typeof value === 'string') return value.replace(/ ([:;?!%])/gu, '\u202f$1') as T;
+  if (Array.isArray(value)) return value.map((item) => frenchSpacing(item)) as T;
+  if (typeof value === 'function') {
+    const render = value as (...args: unknown[]) => unknown;
+    return ((...args: unknown[]) => frenchSpacing(render(...args))) as T;
+  }
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, frenchSpacing(item)])) as T;
+  }
+  return value;
+}
+
+export const fr: { horoscope: Copy; today: TodayCopy; hub: HubCopy } = {
+  horoscope: frenchSpacing(horoscope),
+  today: frenchSpacing(today),
+  hub: frenchSpacing(hub),
+};
