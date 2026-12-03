@@ -1,6 +1,6 @@
 # French daily horoscopes: AI review, 2026-12-03 (ZOD-419, stage 1)
 
-**Status: held, release pending ZOD-419 stage 2.** This stage fixes the copy only. The release record in `src/data/locale-expansion-publication.json` is not touched here.
+**Status: released on 2026-12-03 (ZOD-419 stage 2), AI reviewed.** Stage 1 fixed the copy; stage 2 released the family in `src/data/locale-expansion-publication.json` (`horoscope-daily`, reviewType `ai`, reviewedAt 2026-12-03) and fixed the items below that stage 1 could only report. Publishing is covered by Dias's delegation (ZOD-390, ZOD-416).
 
 Reviewer: an AI review pass, reading as a demanding native editor would. It did not write the copy. This is not a review by a native speaker.
 
@@ -56,15 +56,15 @@ Tutoiement (as on the rest of the French site), elision, the typographic apostro
 
 For the owner (disclaimer wording, not changed here):
 
-- The reading confidence note says "Le chiffre dit à quel point les données de la lecture sont spécifiques (ici, le signe solaire seul), pas la probabilité que quelque chose arrive." "Spécifiques" is a calque of "specific"; "précises" is barred by the rule against accuracy words, so "détaillées" would read more naturally. Raised in batch 1 as well.
-- "Confiance de lecture 40 %" uses an ordinary space before "%", so the line can wrap between "40" and "%". The same label is written this way in the seasons, year sky and Moon pages; a narrow no-break space would be the typographic fix everywhere at once.
+- The reading confidence note said "… les données de la lecture sont spécifiques …", a calque of "specific". **Stage 2, owner-approved (ZOD-416):** "… sont détaillées …" on the daily horoscope (`horoscope/fr.ts`); nothing else in the note changed. The Moon, seasons and year sky pages keep their own copy of the note.
+- "Confiance de lecture 40 %" used an ordinary space, so the line could wrap before "%". **Stage 2, owner-approved:** a narrow no-break space on the daily horoscope label.
 - The hub cards print each sign's first note without a reading confidence label (the English hub prints its teasers without one too). Whether a teaser of a forecast needs the label is a product decision.
 
 Outside the files this job may change (each renders on these pages):
 
-- "Maître: Mars" in the hero facts lacks the space before the colon (`LocalizedHoroscope.astro`, `{t(locale, 'ruler')}: …`).
-- Under "Pourquoi cette lecture" the line "lu à partir des maisons solaires de ton signe." starts in lower case, as a fragment (`todaySolarNote` in `src/lib/i18n/ui/fr.ts`, printed by `DailyLocaleReading.astro`).
-- On the first of a month the hero kicker prints "Mardi 1 décembre 2026", the period chip "1 déc." and each hub card "1 décembre 2026": these dates come straight from `formatDate` (`src/lib/i18n/dates.ts`), whose first-day ordinal covers Portuguese only.
+- "Maître: Mars" in the hero facts lacked the space before the colon. **Fixed in stage 2:** `LocalizedHoroscope.astro` uses the locale colon (`labelled` in `src/lib/locale-format.ts`): "Maître : Mars".
+- Under "Pourquoi cette lecture" the line "lu à partir des maisons solaires de ton signe." started in lower case. **Fixed by ZOD-418** (`sentenceStart` in `DailyLocaleReading.astro`).
+- On the first of a month the hero kicker, the period chip and each hub card printed "1 décembre". **Fixed in stage 2:** `formatDate` (`src/lib/i18n/dates.ts`) writes "1er" in French, as `withFrenchFirstDay` does.
 - The Astrofolio navigation description (`src/components/SiteNav.astro`) contains an em dash; owner-approved navigation copy, already live.
 
 ## What an AI review cannot catch

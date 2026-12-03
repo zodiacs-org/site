@@ -1,6 +1,6 @@
 # Italian daily horoscopes: AI review, 2026-12-03 (ZOD-419, stage 1)
 
-**Status: held, release pending ZOD-419 stage 2.** This stage fixes the copy only. The release record in `src/data/locale-expansion-publication.json` is not touched here.
+**Status: released on 2026-12-03 (ZOD-419 stage 2), AI reviewed.** Stage 1 fixed the copy; stage 2 released the family in `src/data/locale-expansion-publication.json` (`horoscope-daily`, reviewType `ai`, reviewedAt 2026-12-03) and fixed the items below that stage 1 could only report. Publishing is covered by Dias's delegation (ZOD-390, ZOD-416).
 
 Reviewer: an AI review pass, reading as a demanding native editor would. It did not write the copy. This is not a review by a native speaker.
 
@@ -57,7 +57,7 @@ The tu register (as on the rest of the Italian site), articulated prepositions (
 
 For the owner (disclaimer wording, not changed here):
 
-- The reading confidence note says "Il numero dice quanto sono specifici i dati su cui poggia la lettura (qui, solo il segno solare), non la probabilità che qualcosa accada." "Specifici" is a calque of "specific"; "dettagliati" would read more naturally. Raised in batch 1 as well.
+- The reading confidence note said "Il numero dice quanto sono specifici i dati …", a calque of "specific". **Stage 2, owner-approved (ZOD-416):** "… quanto sono dettagliati i dati …" on the daily horoscope (`horoscope/it.ts`); nothing else in the note changed. The Moon, seasons and year sky pages keep their own copy of the note.
 - The hub cards print each sign's first note without a reading confidence label (the English hub prints its teasers without one too). Whether a teaser of a forecast needs the label is a product decision.
 
 Left as it is:
@@ -67,9 +67,9 @@ Left as it is:
 
 Outside the files this job may change (each renders on these pages):
 
-- Under "Perché questa lettura" the line "letto dalle case solari del tuo segno." starts in lower case, as a fragment (`todaySolarNote` in `src/lib/i18n/ui/it.ts`, printed by `DailyLocaleReading.astro`).
+- Under "Perché questa lettura" the line "letto dalle case solari del tuo segno." started in lower case. **Fixed by ZOD-418** (`sentenceStart` in `DailyLocaleReading.astro`).
 - On the first of a month the hero kicker prints "Martedì 1 dicembre 2026", the period chip "1 dic" and each hub card "1 dicembre 2026": these dates come straight from `formatDate` (`src/lib/i18n/dates.ts`), whose first-day ordinal covers Portuguese only.
-- Once an edition is no longer current, the hub button "Leggi oggi →" is dated to "Leggi il 3 dicembre 2026 →", which reads as "read on 3 December"; French has its own rule ("Lecture du … →"). An Italian rule such as "Leggi la nota del {date} →" belongs in `src/lib/edition-freshness.ts`.
+- Once an edition is no longer current, the hub button "Leggi oggi →" was dated to "Leggi il 3 dicembre 2026 →", which reads as "read on 3 December". **Fixed in stage 2:** `src/lib/edition-freshness.ts` dates it "Leggi l’edizione del 3 dicembre 2026 →" ("dell’8", "dell’11" elided).
 - The Astrofolio navigation description (`src/components/SiteNav.astro`) contains an em dash; owner-approved navigation copy, already live.
 
 ## What an AI review cannot catch

@@ -1110,8 +1110,10 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     { loc: '/seasons/', priority: 0.75, lastmod: SEASON_PAGES_LASTMOD },
     ...SIGNS.map((sign) => ({ loc: `/seasons/${sign.slug}/`, priority: 0.7, lastmod: READING_CONFIDENCE_UPDATED })),
     // Spanish and Portuguese daily surfaces render the same edition from the
-    // same facts; they date with the edition like /today/ does.
-    ...(['es', 'pt'] as const).flatMap((locale) => [
+    // same facts; they date with the edition like /today/ does. The French and
+    // Italian daily horoscopes join them on release (ZOD-419, 2026-12-03), with
+    // the French and Italian Today pages released the same day (ZOD-418).
+    ...(['es', 'pt', 'fr', 'it'] as const).flatMap((locale) => [
       { loc: `/${locale}/today/`, priority: 0.7, lastmod: daily.date },
       { loc: `/${locale}/horoscopes/`, priority: 0.7, lastmod: daily.date },
       ...SIGNS.map((sign) => ({ loc: `/${locale}/horoscopes/${sign.slug}/`, priority: 0.66, lastmod: daily.date })),
