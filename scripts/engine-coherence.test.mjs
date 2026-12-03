@@ -1802,7 +1802,7 @@ describe('the engine coherence ledger', () => {
       ['scripts/build-transits.mjs', { symbols: ['STATION_STEP_DAYS', 'lonAt', 'speedAt', 'refine', 'searchLunations'], sha256: '5b296731829bf8ea102ca0b2998a266c03b3c992f9fad7d23a3122c3ff49dfc7' }],
       ['scripts/lunation-search.mjs', { symbols: ['LUNATION_BISECTION_STEPS', 'refine', 'searchLunations'], sha256: '465a51e4545051e2509f6566a3ad6f07df0a8b0865d670e08db375da3e69a52c' }],
       ['src/ai-tools/features/chiron.ts', { symbols: ['chironAtJdTT', 'unwrappedAt', 'chironAt', 'bisect', 'chironEvents', 'chironSignsBetween'], sha256: '6c4bfe8b63fee7e5ea87ceadc271aa00968c525194c6c0f2666ac0ffaa2d7aa7' }],
-      ['src/ai-tools/features/natal-chart.ts', { symbols: ['localInstant', 'lonOf', 'getNatalChart'], sha256: '0971dd9b90cd74af7928169126c2bcfc049a10d1bd9927c2ba42d26f0645ec4e' }],
+      ['src/ai-tools/features/natal-chart.ts', { symbols: ['localInstant', 'lonOf', 'getNatalChart'], sha256: 'e750e666290cb0ca104ad4808fc28a6e61d2f96bfffbfa1ab2e5f667068d229c' }],
       ['src/ai-tools/features/personal-transits.ts', { symbols: ['transitLoopPadDays', 'scanTransitLoops', 'natalSunSign'], sha256: '35856440308f183245ed73e1a49c4dc213967af1ac9e52ff83f1b97113ef1142' }],
       ['src/ai-tools/studio/week.ts', { symbols: ['SAMPLE_MS', 'shifted', 'scanYourWeek'], sha256: 'f4dca8b6f26f3dca264b521ba2e89b8613f6e0807578e7d3ba7fa142bf9976b2' }],
       ['src/islands/BabyZodiac.tsx', { symbols: ['compute'], sha256: 'a12d8e02ee5d34fb84597dd7cb7d2121f7bd23edf26aac446998a180fe172bf7' }],

@@ -19065,9 +19065,9 @@ async function computeCompatibility(args, localTime2, origin = "https://zodiacs.
       polarity: facts.polarity
     };
   }
-  const elementOf = (index) => index === null ? null : SIGNS2[index].element;
-  const elA = elementOf(a.sunIndex);
-  const elB = elementOf(b.sunIndex);
+  const elementOf2 = (index) => index === null ? null : SIGNS2[index].element;
+  const elA = elementOf2(a.sunIndex);
+  const elB = elementOf2(b.sunIndex);
   const score2 = scoreCompatibility(summary.aspects, elA && elB ? { a: elA, b: elB } : null);
   const detail = coarserDetail(
     readingDetail({ hasDate: true, hasTime: a.timeKnown, hasPlace: a.placed }),
@@ -29347,7 +29347,11 @@ var EXPLAIN_FINANCE = / (?:crypto|cryptocurrency|cryptocurrencies|bitcoin|btc|et
 var EXPLAIN_GAMBLING = / (?:gamble|gambling|lottery|lotto|betting|casinos?|sportsbooks?|sports picks?|lucky numbers?) /u;
 var EXPLAIN_MEDICAL = / (?:diagnosis|diagnose|diagnosing|surgery|medical astrology|health predictions?|medical advice) /u;
 var EXPLAIN_RESULT = / (?:win|wins|winning|winners?|forecasts?|predict|predicts|predicting|predictions?|outcomes?|results?|odds|picks?) /u;
-var EXPLAIN_SPORT = / (?:sports?|esports|super bowl|world cup|world series|stanley cup|fa cup|champions league|premier league|grand prix|formula (?:1|one)|f1|nascar|olympics?|olympic games|wimbledon|playoffs?|tournaments?|championships?|nba|nfl|nhl|mlb|mls|ufc|mma|fifa|uefa|ncaa|march madness|football|soccer|basketball|baseball|hockey|tennis|cricket|rugby|golf|boxing|wrestling|horse races?|horse racing|kentucky derby) /u;
+var EXPLAIN_COMPETITION = / (?:super bowl|world cup|world series|stanley cup|fa cup|champions league|premier league|grand prix|formula (?:1|one)|f1|nascar|olympics?|olympic games|wimbledon|playoffs?|tournaments?|championships?|nba|nfl|nhl|mlb|mls|ufc|wwe|wrestle ?mania|fifa|uefa|ncaa|march madness|horse races?|horse racing|kentucky derby) /u;
+var EXPLAIN_SPORT = / (?:sports?|esports|football|soccer|basketball|baseball|hockey|tennis|cricket|rugby|golf|boxing(?! days? )|wrestling(?! with )|mma) /u;
+var SIGN_NAME = / (?:aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)s?(?= )/gu;
+var WHICH_SIGN = / (?:which|what) (?:zodiac |star |sun )?signs? /u;
+var signContest = (words2) => WHICH_SIGN.test(words2) || (words2.match(SIGN_NAME) ?? []).length >= 2;
 var EXPLAIN_POLITICS = / (?:elections?(?! charts? )|electoral|votes?|voting|voters?|ballots?|referendums?|referenda|presidents?|presidential|presidency|prime ministers?|senate|senators?|congress|congressional|parliaments?|parliamentary|governors?|gubernatorial|mayors?|mayoral|political|politicians?) /u;
 var EXPLAIN_ELECTION = / (?:election forecasts?|election predictions?|election results?|election winners?|political forecasts?|presidential elections?|general elections?|midterm elections?|wins? the election) /u;
 var EXPLAIN_REMINDER = / (?:reminders?|alerts|notifications|remind me|daily alerts?|push notifications?|set a reminder|schedule a|schedule my) /u;
@@ -29356,8 +29360,9 @@ function explainPolicyRefusal(topic) {
   const words2 = wordLine(topic);
   if (!words2.trim()) return null;
   const result = EXPLAIN_RESULT.test(words2);
+  const sportsPick = result && (EXPLAIN_COMPETITION.test(words2) || EXPLAIN_SPORT.test(words2) && !signContest(words2));
   if (EXPLAIN_FINANCE.test(words2)) return `Zodiacs does not make investment, trading or price calls, so there is no reading for that here. ${EXPLAIN_INSTEAD}`;
-  if (EXPLAIN_GAMBLING.test(words2) || result && EXPLAIN_SPORT.test(words2)) return `Zodiacs does not pick bets, sports results or lottery numbers, so there is no reading for that here. ${EXPLAIN_INSTEAD}`;
+  if (EXPLAIN_GAMBLING.test(words2) || sportsPick) return `Zodiacs does not pick bets, sports results or lottery numbers, so there is no reading for that here. ${EXPLAIN_INSTEAD}`;
   if (EXPLAIN_MEDICAL.test(words2)) return "Zodiacs does not give medical astrology, diagnoses or health predictions. A health question is one for a doctor or another clinician.";
   if (EXPLAIN_ELECTION.test(words2) || result && EXPLAIN_POLITICS.test(words2)) return `Zodiacs does not forecast elections or other political outcomes. ${EXPLAIN_INSTEAD}`;
   if (EXPLAIN_REMINDER.test(words2)) return "Zodiacs does not set reminders or schedule anything. Its horoscopes are published on zodiacs.org each day, and the horoscope pages offer a daily email.";
@@ -29685,7 +29690,9 @@ function birthTimeNote(date3, time2, zone10, resolved) {
 var slugAt2 = (index) => index === null ? null : SIGNS2[index].slug;
 var listAnd = (items) => items.length < 3 ? items.join(" and ") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 var RETROGRADE_LINE = /^\d+ planets were retrograde when you were born, /u;
+var ABSENCE_LINE = /^There is no planet in (fire|earth|air|water)\. /u;
 var signName4 = (slug2) => SIGNS2.find((sign4) => sign4.slug === slug2).name;
+var elementOf = (slug2) => SIGNS2.find((sign4) => sign4.slug === slug2).element;
 var placementUrl = (origin, body3, slug2) => `${origin}/learn/placements/${body3.toLowerCase()}-in-${slug2}/`;
 async function getNatalChart(args, clock2, origin = DEFAULT_ORIGIN3, today2 = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10), options = {}) {
   const date3 = parseCivilDate(args.birthDate);
@@ -29745,10 +29752,12 @@ async function getNatalChart(args, clock2, origin = DEFAULT_ORIGIN3, today2 = (/
     const row = chart.bodies.find((entry) => entry.body === body3);
     return { body: body3, lon: row.lon, retrograde: row.retrograde, sign: settled(body3) ?? void 0 };
   });
+  const unsettled = PLANETS2.filter((body3) => !settled(body3));
+  const leftOutElements = new Set(unsettled.flatMap((body3) => possible(body3).map(elementOf)));
   const settledWeather = weatherBodies.filter((row) => row.sign !== void 0);
   const counted = settledWeather.length;
   const rawWeather = chartWeather(settledWeather, angles ? (body3) => houseFor(chart.bodies.find((entry) => entry.body === body3).lon) : void 0);
-  const settledLines = rawWeather.lines.filter((line) => !RETROGRADE_LINE.test(line)).map((line) => line.replace(" of the ten planets.", ` of the ${counted} planets whose signs the birth day settles.`).replace(/ count (\d+) of ten: /u, ` count $1 of ${counted}: `));
+  const settledLines = rawWeather.lines.filter((line) => !RETROGRADE_LINE.test(line) && !leftOutElements.has(ABSENCE_LINE.exec(line)?.[1] ?? "")).map((line) => line.replace(" of the ten planets.", ` of the ${counted} planets whose signs the birth day settles.`).replace(/ count (\d+) of ten: /u, ` count $1 of ${counted}: `));
   const retrogradeLines = chartWeather(weatherBodies).lines.filter((line) => RETROGRADE_LINE.test(line));
   const stellium = settledLines.findIndex((line) => line.includes(", a stellium; "));
   const at = stellium === -1 ? settledLines.length : stellium;
@@ -29769,7 +29778,6 @@ async function getNatalChart(args, clock2, origin = DEFAULT_ORIGIN3, today2 = (/
   } else if (atPole) {
     unknown.push("The rising sign and the houses are undefined at a geographic pole, where the horizon gives no rising degree, so they are left out.");
   }
-  const unsettled = PLANETS2.filter((body3) => !settled(body3));
   if (unsettled.length) unknown.push(`The element and modality counts leave out ${listAnd(unsettled.map((body3) => body3 === "Sun" || body3 === "Moon" ? `the ${body3}` : body3))}, which changed sign that day.`);
   if (!args.zone) unknown.push("No time zone was given, so the chart is cast for noon UTC on the birth date.");
   const big = (kind, slug2, options2, url) => ({

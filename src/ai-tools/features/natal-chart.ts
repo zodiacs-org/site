@@ -241,7 +241,10 @@ const slugAt = (index: number | null) => (index === null ? null : SIGNS[index].s
 const listAnd = (items: readonly string[]) => (items.length < 3 ? items.join(' and ') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 /** chartWeather's retrograde line ("4 planets were retrograde when you were born, ..."). */
 const RETROGRADE_LINE = /^\d+ planets were retrograde when you were born, /u;
+/** chartWeather's line for an element no planet is in ("There is no planet in earth. ..."), with the element. */
+const ABSENCE_LINE = /^There is no planet in (fire|earth|air|water)\. /u;
 const signName = (slug: string) => SIGNS.find((sign) => sign.slug === slug)!.name;
+const elementOf = (slug: string) => SIGNS.find((sign) => sign.slug === slug)!.element;
 const placementUrl = (origin: string, body: string, slug: string) => `${origin}/learn/placements/${body.toLowerCase()}-in-${slug}/`;
 
 /** `today` is the caller's date (YYYY-MM-DD), for the under-18 rule. */
@@ -323,14 +326,17 @@ export async function getNatalChart(args: NatalChartInput | NatalChartInputWithH
     return { body, lon: row.lon, retrograde: row.retrograde, sign: settled(body) ?? undefined };
   });
   // A planet that changed sign on an untimed birth day has no settled sign, so it is left out of the element and
-  // modality counts rather than counted at its midday sign; the lines then count the planets that are in. Its sign
-  // does not change whether it was retrograde, so the retrograde line still counts every planet the list marks
-  // retrograde, from the same chart, in the place chartWeather gives it: before any stellium.
+  // modality counts rather than counted at its midday sign; the lines then count the planets that are in. No line
+  // says an element is empty when a planet left out could have been in it that day. Its sign does not change
+  // whether it was retrograde, so the retrograde line still counts every planet the list marks retrograde, from the
+  // same chart, in the place chartWeather gives it: before any stellium.
+  const unsettled = PLANETS.filter((body) => !settled(body));
+  const leftOutElements = new Set<string>(unsettled.flatMap((body) => possible(body).map(elementOf)));
   const settledWeather = weatherBodies.filter((row) => row.sign !== undefined);
   const counted = settledWeather.length;
   const rawWeather = chartWeather(settledWeather, angles ? (body) => houseFor(chart.bodies.find((entry) => entry.body === body)!.lon) : undefined);
   const settledLines = rawWeather.lines
-    .filter((line) => !RETROGRADE_LINE.test(line))
+    .filter((line) => !RETROGRADE_LINE.test(line) && !leftOutElements.has(ABSENCE_LINE.exec(line)?.[1] ?? ''))
     .map((line) => line
       .replace(' of the ten planets.', ` of the ${counted} planets whose signs the birth day settles.`)
       .replace(/ count (\d+) of ten: /u, ` count $1 of ${counted}: `));
@@ -357,7 +363,6 @@ export async function getNatalChart(args: NatalChartInput | NatalChartInputWithH
   } else if (atPole) {
     unknown.push('The rising sign and the houses are undefined at a geographic pole, where the horizon gives no rising degree, so they are left out.');
   }
-  const unsettled = PLANETS.filter((body) => !settled(body));
   if (unsettled.length) unknown.push(`The element and modality counts leave out ${listAnd(unsettled.map((body) => (body === 'Sun' || body === 'Moon' ? `the ${body}` : body)))}, which changed sign that day.`);
   if (!args.zone) unknown.push('No time zone was given, so the chart is cast for noon UTC on the birth date.');
 

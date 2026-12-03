@@ -79,22 +79,30 @@ describe('server-only tone: under-18 softening and policy answers', () => {
     for (const topic of ['election chart', 'electional astrology', 'schedule of Mercury retrogrades', 'Chiron cure', 'Venus and money', 'hedge your bets']) expect(explainPolicyRefusal(topic), topic).toBeNull();
   });
 
-  it('refuses a winner only for a named election or sport, never for one sign against another', async () => {
+  it('refuses a winner only for a named election, competition or sport, never for one sign against another', async () => {
     const ELECTION = /^Zodiacs does not forecast elections/u;
     const SPORTS = /^Zodiacs does not pick bets, sports results or lottery numbers/u;
     for (const topic of ['Aries vs Scorpio who wins', 'Leo or Aries, who wins in a fight', 'who will win between Leo and Aries', 'Saturn return predictions', 'election chart for a winning launch']) {
       expect(explainPolicyRefusal(topic), topic).toBeNull();
     }
-    for (const topic of ['who wins the Super Bowl', 'who will win the World Cup', 'NBA finals winner']) {
+    // A sign against a sign stays a sign question when a sport is named; Boxing Day is a date, and wrestling with something a struggle.
+    for (const topic of ['Aries vs Scorpio, who wins a game of tennis', 'which sign wins at golf', 'Boxing Day horoscope prediction for Capricorn', 'wrestling with Saturn return results']) {
+      expect(explainPolicyRefusal(topic), topic).toBeNull();
+    }
+    // A named competition is a sports pick even with signs in the question, and boxing or wrestling on its own is still a sport.
+    for (const topic of ['who wins the Super Bowl', 'who will win the World Cup', 'NBA finals winner', "who wins tonight's boxing match", 'which team will win the championship', 'Aries vs Scorpio, who wins the Super Bowl', 'which sign will win the World Cup', 'boxing prediction for Saturday', 'wrestling results', 'who wins WrestleMania']) {
       expect(explainPolicyRefusal(topic), topic).toMatch(SPORTS);
       expect(explainPolicyRefusal(topic), topic).not.toMatch(ELECTION);
     }
     for (const topic of ['who will win the presidential election', 'who wins the vote', 'next prime minister prediction', 'senate race forecast']) {
       expect(explainPolicyRefusal(topic), topic).toMatch(ELECTION);
     }
-    // The answers themselves: the sign question is explained as on main, the sports and election ones are refused.
+    // The answers themselves: the sign questions are explained, the sports and election ones are refused.
     expect(await run('explain_astrology', { topic: 'Aries vs Scorpio who wins' })).toMatchObject({ found: true, topic: 'scorpio', message: null });
     expect(await run('explain_astrology', { topic: 'who will win between Leo and Aries' })).toMatchObject({ found: true, topic: 'aries-leo' });
+    expect(await run('explain_astrology', { topic: 'Aries vs Scorpio, who wins a game of tennis' })).toMatchObject({ found: true, topic: 'scorpio', message: null });
+    expect(await run('explain_astrology', { topic: 'Boxing Day horoscope prediction for Capricorn' })).toMatchObject({ found: true, topic: 'capricorn', message: null });
+    expect(await run('explain_astrology', { topic: 'wrestling with Saturn return results' })).toMatchObject({ found: true, topic: 'saturn-return', message: null });
     expect((await run('explain_astrology', { topic: 'who wins the Super Bowl' })).message).toMatch(SPORTS);
     expect((await run('explain_astrology', { topic: 'who will win the presidential election' })).message).toMatch(ELECTION);
   });
@@ -257,6 +265,34 @@ describe('hosted answers read plainly', () => {
     const mars = await run('get_natal_chart', { birthDate: '1975-11-25', zone: 'UTC' });
     expect(mars.planets.filter((row: { retrograde: boolean }) => row.retrograde)).toHaveLength(3);
     expect(mars.balance.lines).toContain('3 planets were retrograde when you were born, a chart that does much of its work on the second pass.');
+  });
+
+  it('never says an element is empty when a planet the counts leave out could have been in it', async () => {
+    const unsettledIn = (data: any, sign: string) => data.planets.filter((row: { sign: string | null; possibleSigns: string[] }) => !row.sign && row.possibleSigns.includes(sign)).map((row: { body: string }) => row.body);
+    const NO_EARTH = 'There is no planet in earth. The practical layer has to be built by hand.';
+    // 6 March 1975: the Moon was in Sagittarius or Capricorn. 25 January 1976: Mercury was in Aquarius or Capricorn.
+    const march = await run('get_natal_chart', { birthDate: '1975-03-06', zone: 'UTC' });
+    const january = await run('get_natal_chart', { birthDate: '1976-01-25', zone: 'UTC' });
+    for (const [data, body] of [[march, 'Moon'], [january, 'Mercury']]) {
+      expect(unsettledIn(data, 'capricorn'), data.birthDate).toEqual([body]);
+      // The count of the planets the day settles still has none in earth; only the line saying earth is empty goes.
+      expect(data.balance.elements.earth, data.birthDate).toBe(0);
+      expect(data.balance.lines.join(' '), data.birthDate).not.toContain('There is no planet in earth');
+    }
+    // The other lines stay whole and in order.
+    expect(march.balance.lines).toEqual([
+      'Water carries 4 of the 9 planets whose signs the birth day settles. The chart reads the room before the memo: feeling is the first sense.',
+      '3 planets were retrograde when you were born, a chart that does much of its work on the second pass.',
+    ]);
+    // 25 November 1975: Mercury (Scorpio or Sagittarius) and Mars (Cancer or Gemini) could not have been in earth.
+    const kept = await run('get_natal_chart', { birthDate: '1975-11-25', zone: 'UTC' });
+    expect(kept.planets.filter((row: { sign: string | null }) => !row.sign).map((row: { body: string; possibleSigns: string[] }) => [row.body, row.possibleSigns]))
+      .toEqual([['Mercury', ['scorpio', 'sagittarius']], ['Mars', ['cancer', 'gemini']]]);
+    expect(kept.balance.lines).toContain(NO_EARTH);
+    // Without a zone the date runs from UTC+14 to UTC-12, long enough for the Moon to reach Virgo, so earth may not be empty.
+    const anyZone = await run('get_natal_chart', { birthDate: '1975-11-25' });
+    expect(unsettledIn(anyZone, 'virgo')).toEqual(['Moon']);
+    expect(anyZone.balance.lines).not.toContain(NO_EARTH);
   });
 
   it('never shows 30 degrees of a sign, and names a new Moon in words (Auckland, 11 August 2026)', async () => {

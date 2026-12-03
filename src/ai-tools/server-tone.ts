@@ -147,8 +147,23 @@ const EXPLAIN_MEDICAL = / (?:diagnosis|diagnose|diagnosing|surgery|medical astro
  * a sign ("Aries vs Scorpio, who wins", "who wins in a fight") is explained as any other sign question.
  */
 const EXPLAIN_RESULT = / (?:win|wins|winning|winners?|forecasts?|predict|predicts|predicting|predictions?|outcomes?|results?|odds|picks?) /u;
-/** A sport or a competition named outright: with a result asked for, it is a sports pick and gets the betting answer. */
-const EXPLAIN_SPORT = / (?:sports?|esports|super bowl|world cup|world series|stanley cup|fa cup|champions league|premier league|grand prix|formula (?:1|one)|f1|nascar|olympics?|olympic games|wimbledon|playoffs?|tournaments?|championships?|nba|nfl|nhl|mlb|mls|ufc|mma|fifa|uefa|ncaa|march madness|football|soccer|basketball|baseball|hockey|tennis|cricket|rugby|golf|boxing|wrestling|horse races?|horse racing|kentucky derby) /u;
+/**
+ * A competition, a league or a race named outright: with a result asked for, it is a sports pick and gets the betting
+ * answer, even when signs are named ("Aries vs Scorpio, who wins the Super Bowl").
+ */
+const EXPLAIN_COMPETITION = / (?:super bowl|world cup|world series|stanley cup|fa cup|champions league|premier league|grand prix|formula (?:1|one)|f1|nascar|olympics?|olympic games|wimbledon|playoffs?|tournaments?|championships?|nba|nfl|nhl|mlb|mls|ufc|wwe|wrestle ?mania|fifa|uefa|ncaa|march madness|horse races?|horse racing|kentucky derby) /u;
+/**
+ * A sport named on its own: with a result asked for, it is a sports pick too, unless the question is a sign contest.
+ * Boxing Day is a date and wrestling with something is a struggle, so neither names a sport.
+ */
+const EXPLAIN_SPORT = / (?:sports?|esports|football|soccer|basketball|baseball|hockey|tennis|cricket|rugby|golf|boxing(?! days? )|wrestling(?! with )|mma) /u;
+/**
+ * One sign set against another, or a sign asked for as the winner ("Aries vs Scorpio, who wins a game of tennis",
+ * "which sign wins at golf"): a sign question, explained even when it names a sport, though never a competition.
+ */
+const SIGN_NAME = / (?:aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)s?(?= )/gu;
+const WHICH_SIGN = / (?:which|what) (?:zodiac |star |sun )?signs? /u;
+const signContest = (words: string) => WHICH_SIGN.test(words) || (words.match(SIGN_NAME) ?? []).length >= 2;
 /**
  * An election, a vote or a political office named outright: with a result asked for, it is an election forecast. An
  * election chart and electional astrology pick a time and are astrology's own, so "election chart" is not politics.
@@ -162,16 +177,17 @@ const EXPLAIN_GUARANTEE = / (?:guarantee|guaranteed|guarantees) /u;
 /**
  * The plain answer to an explain_astrology topic Zodiacs does not cover by policy: money calls, betting and sports
  * picks, medical questions, election forecasts, reminders and guarantees. Words are matched whole, and a winner is
- * refused only for a named sport or a named election, vote or office, so a real topic (an election chart, a schedule
- * of retrogrades, one sign against another) is still explained. Never repeats the topic's words, never names a tool,
- * no dashes.
+ * refused only for a named competition, a named sport (unless signs are set against each other) or a named election,
+ * vote or office, so a real topic (an election chart, a schedule of retrogrades, one sign against another, a Boxing Day
+ * horoscope) is still explained. Never repeats the topic's words, never names a tool, no dashes.
  */
 export function explainPolicyRefusal(topic: string): string | null {
   const words = wordLine(topic);
   if (!words.trim()) return null;
   const result = EXPLAIN_RESULT.test(words);
+  const sportsPick = result && (EXPLAIN_COMPETITION.test(words) || (EXPLAIN_SPORT.test(words) && !signContest(words)));
   if (EXPLAIN_FINANCE.test(words)) return `Zodiacs does not make investment, trading or price calls, so there is no reading for that here. ${EXPLAIN_INSTEAD}`;
-  if (EXPLAIN_GAMBLING.test(words) || (result && EXPLAIN_SPORT.test(words))) return `Zodiacs does not pick bets, sports results or lottery numbers, so there is no reading for that here. ${EXPLAIN_INSTEAD}`;
+  if (EXPLAIN_GAMBLING.test(words) || sportsPick) return `Zodiacs does not pick bets, sports results or lottery numbers, so there is no reading for that here. ${EXPLAIN_INSTEAD}`;
   if (EXPLAIN_MEDICAL.test(words)) return 'Zodiacs does not give medical astrology, diagnoses or health predictions. A health question is one for a doctor or another clinician.';
   if (EXPLAIN_ELECTION.test(words) || (result && EXPLAIN_POLITICS.test(words))) return `Zodiacs does not forecast elections or other political outcomes. ${EXPLAIN_INSTEAD}`;
   if (EXPLAIN_REMINDER.test(words)) return 'Zodiacs does not set reminders or schedule anything. Its horoscopes are published on zodiacs.org each day, and the horoscope pages offer a daily email.';
