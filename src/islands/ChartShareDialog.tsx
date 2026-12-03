@@ -427,7 +427,7 @@ export default function ChartShareDialog({
             </div>
           ) : settledSign ?? placementSign ? (
             <div class="calc-share-dialog__placement" style={`--sign:${(settledSign ?? placementSign)!.hue}`} aria-hidden="true" data-share-placement-preview>
-              <img class="calc-share-dialog__placement-disc" src={signIcon(128, (settledSign ?? placementSign)!.slug)} width={150} height={150} alt="" decoding="async" />
+              <img class="calc-share-dialog__placement-disc" src={signIcon(400, (settledSign ?? placementSign)!.slug)} width={150} height={150} alt="" decoding="async" />
               <span>{signName((settledSign ?? placementSign)!, locale)}</span>
             </div>
           ) : null}

@@ -12,7 +12,7 @@ describe('signs drawn as pastel discs', () => {
   it('shows the pastel disc in the share preview and on the reading path', () => {
     const dialog = read('islands/ChartShareDialog.tsx');
     expect(dialog).toContain('calc-share-dialog__placement-disc');
-    expect(dialog).toMatch(/signIcon\(128, \(settledSign \?\? placementSign\)!\.slug\)/u);
+    expect(dialog).toMatch(/signIcon\(400, \(settledSign \?\? placementSign\)!\.slug\)/u);
     expect(dialog).not.toMatch(/placementSign\)!\.glyph/u);
 
     const path = read('islands/explorer/ReadingPath.tsx');
