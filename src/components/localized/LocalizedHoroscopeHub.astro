@@ -42,9 +42,9 @@ const dateLabel = formatDate(locale, `${daily.date}T12:00:00Z`, {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
 });
 const edition = { locale, editionDate: daily.date };
-// The card excerpts are readings: the expansion's French, Italian and Russian hubs carry the reading
-// confidence label, as their sign pages and Today do (AGENTS.md); the live Spanish and Portuguese hubs keep their layout.
-const confidenceChrome = locale === 'fr' || locale === 'it' || locale === 'ru' ? horoscopeModule(locale).chrome : null;
+// The card excerpts are readings, so every locale's hub carries the reading confidence label,
+// as its sign pages and Today do (AGENTS.md); Spanish and Portuguese since ZOD-442 (owner, 2026-12-03).
+const confidenceChrome = horoscopeModule(locale).chrome;
 const cards = SIGNS.map((sign) => {
   const reading = dailyReadingFor(sign.slug, daily, locale);
   return { sign, name: signName(sign, locale), teaser: reading.lines.find((line) => line.house !== undefined)?.text ?? reading.headline };
@@ -86,9 +86,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
     </nav>
 
     <h2 class="display hhl-preview-title">{t(locale, 'todayBySignTitle')}</h2>
-    {confidenceChrome && (
-      <p class="hhl-confidence" data-reading-confidence><strong>{confidenceChrome.confidence(SUN_SIGN_READING_CONFIDENCE)}</strong>. {confidenceChrome.confidenceNote}</p>
-    )}
+    <p class="hhl-confidence" data-reading-confidence><strong>{confidenceChrome.confidence(SUN_SIGN_READING_CONFIDENCE)}</strong>. {confidenceChrome.confidenceNote}</p>
     <div class="hhl-grid">
       {cards.map(({ sign, name, teaser }, index) => (
         <a class="tile hhl-card" href={local(`/horoscopes/${sign.slug}/`)} {...englishAttrs(local(`/horoscopes/${sign.slug}/`))} style={`--sign:${sign.hue}`}>
