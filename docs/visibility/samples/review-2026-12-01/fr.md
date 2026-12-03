@@ -2,7 +2,7 @@
 
 Reviewer: an AI review pass, reading as a demanding native editor would. It did not write the copy. This is not a review by a native speaker.
 
-**Release status.** Of the three pages read here, only `/fr/full-moon/2026-12-24/` is released in this batch. `/fr/learn/zodiac-dates/` and `/fr/today/` were reviewed and fixed with it, and stay held until the AI tools' list of translated pages (`src/ai-tools/local-pages.json`) can be regenerated after the connector freeze.
+**Release status.** All three pages read here are released. `/fr/full-moon/2026-12-24/` was released on 2026-12-03 in the first batch (#1324, ZOD-390). `/fr/learn/zodiac-dates/` and `/fr/today/` were reviewed and fixed with it and released on 2026-12-03 in the second batch (ZOD-418).
 
 ## What was read
 
