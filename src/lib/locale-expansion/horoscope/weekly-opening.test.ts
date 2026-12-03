@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { SIGN_SLUGS } from '../../signs';
-import { HOROSCOPE_MODULES } from './modules';
+import { HOROSCOPE_MODULES, horoscopeModule } from './modules';
 import { weekday } from './format';
 import type { ExpansionLocale, PassageFacts, PositionFact } from './types';
 import type { HoroscopeSign } from '../../horoscope-program-types';
@@ -36,7 +36,7 @@ describe('the weekly opening never dates a Moon ingress from a noon snapshot', (
           { index: 0, facts: [moon('leo', reader, '2026-11-30'), moon('libra', reader, '2026-12-03'), moon('scorpio', reader, '2026-12-06')] },
           { index: 1, facts: [moon('leo', reader, '2026-11-30')] },
         ];
-        const [opening] = HOROSCOPE_MODULES[locale].period({
+        const [opening] = horoscopeModule(locale).period({
           sign: reader as HoroscopeSign, surface: 'weekly', from: '2026-11-30', through: '2026-12-06', passages,
         });
         const text = opening.text.toLowerCase();
@@ -46,7 +46,7 @@ describe('the weekly opening never dates a Moon ingress from a noon snapshot', (
           expect(opening.text).toMatch(ALREADY[locale]);
         }
         // Without a middle snapshot, no weekday at all.
-        const [short] = HOROSCOPE_MODULES[locale].period({
+        const [short] = horoscopeModule(locale).period({
           sign: reader as HoroscopeSign, surface: 'weekly', from: '2026-11-30', through: '2026-12-06',
           passages: [{ index: 0, facts: [passages[0].facts[0], passages[0].facts[2]] }, passages[1]],
         });
