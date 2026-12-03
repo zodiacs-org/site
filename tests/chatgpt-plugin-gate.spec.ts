@@ -271,7 +271,7 @@ function cspHeader(csp: Widget['csp']): string {
   ].join('; ');
 }
 
-function hostPage(config: { theme: string; result: unknown; openLinks?: boolean }): string {
+function hostPage(config: { theme: string; result: unknown; openLinks?: boolean; toolCallResult?: unknown }): string {
   const json = JSON.stringify(config).replace(/</g, '\\u003c');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{margin:0;background:${config.theme === 'dark' ? '#212121' : '#ffffff'}}#frame{display:block;width:100%;height:640px;border:0}</style></head>
@@ -302,6 +302,8 @@ window.addEventListener('message', (event) => {
     }
   } else if (message.method === 'ui/notifications/size-changed') {
     if (message.params && Number.isFinite(message.params.height)) frame.style.height = Math.ceil(message.params.height) + 'px';
+  } else if (message.id !== undefined && message.method === 'tools/call' && gate.config.toolCallResult) {
+    frame.contentWindow.postMessage({ jsonrpc: '2.0', id: message.id, result: gate.config.toolCallResult }, '*');
   } else if (message.id !== undefined && message.method) {
     frame.contentWindow.postMessage({ jsonrpc: '2.0', id: message.id, result: {} }, '*');
   }
@@ -310,7 +312,7 @@ window.addEventListener('message', (event) => {
 }
 
 /** Loads one widget in the host page, hands it a tool result (or none) and measures what a person would see. */
-async function render(widget: Widget, mode: Mode, result: unknown, options: { openai?: boolean; omitOpenLinks?: boolean; screenshot?: string; clickLink?: boolean; useHostSizing?: boolean } = {}): Promise<Rendered> {
+async function render(widget: Widget, mode: Mode, result: unknown, options: { openai?: boolean; omitOpenLinks?: boolean; screenshot?: string; clickLink?: boolean; useHostSizing?: boolean; toolCallResult?: unknown } = {}): Promise<Rendered> {
   const context = await browser!.newContext({
     viewport: { width: mode.width, height: 900 }, colorScheme: mode.theme, deviceScaleFactor: 2,
     isMobile: mode.mobile, hasTouch: mode.mobile, reducedMotion: 'reduce', timezoneId: 'Europe/Madrid', locale: 'en-GB',
@@ -330,7 +332,7 @@ async function render(widget: Widget, mode: Mode, result: unknown, options: { op
   try {
     await context.route('**/*', async (route) => {
       const url = new URL(route.request().url());
-      if (url.origin === HOST_ORIGIN) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: hostPage({ theme: mode.theme, result: options.openai ? null : result, openLinks: !options.omitOpenLinks }) });
+      if (url.origin === HOST_ORIGIN) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: hostPage({ theme: mode.theme, result: options.openai ? null : result, openLinks: !options.omitOpenLinks, toolCallResult: options.toolCallResult }) });
       if (url.origin === SANDBOX_ORIGIN) return route.fulfill({ status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': cspHeader(widget.csp) }, body: html });
       requests.push(url.href);
       if (!allowed.has(url.origin)) { blocked.push(url.href); return route.abort('blockedbyclient'); }
@@ -1196,6 +1198,19 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
         }
       }
     }, 180_000);
+
+    it('auto-loads the next seven days in the sky calendar on standalone open when the host answers tools/call', async () => {
+      const widget = widgetFor('get_upcoming_events');
+      const week = resultOf('events-week');
+      const drawn = await render(widget, MODES[2], null, { toolCallResult: week });
+      expectClean(drawn, widget, MODES[2], 'get_upcoming_events/autoload/mobile');
+      expect(
+        drawn.messages.some((message: any) => message?.method === 'tools/call' && message?.params?.name === 'get_upcoming_events'),
+        'standalone sky calendar requests get_upcoming_events from the host',
+      ).toBe(true);
+      expect(drawn.text, 'standalone sky calendar renders the returned seven-day events').toMatch(/times for Mexico City/);
+      expect(drawn.text, 'standalone sky calendar lists Moon events').toMatch(/Moon/);
+    }, 120_000);
 
     it('opens the horoscope panel with no sign chosen, and Chart Studio, on a phone without overflow or errors', async () => {
       for (const tool of ['get_horoscope', 'open_chart_studio']) {

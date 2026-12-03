@@ -107,8 +107,8 @@ describe('Zodiacs 0.7.1 Store launcher, panels, and bundled skill', () => {
   it('ships chart-studio-v7 with whole-sign default, engine 3.0.0, and 44px header/footer links', () => {
     expect(EXAMPLE.houseSystem).toBe('whole');
     expect(STUDIO_HTML).toContain('3.0.0');
-    expect(STUDIO_HTML).toContain('.studio-header a{display:inline-flex;align-items:center;min-height:44px');
-    expect(STUDIO_HTML).toContain('.studio-footer a{display:inline-flex;align-items:center;min-height:44px');
+    expect(STUDIO_HTML).toContain('.studio-header a{display:inline-flex;align-items:center;min-width:44px;min-height:44px');
+    expect(STUDIO_HTML).toContain('.studio-footer a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px');
   });
 
   it('covers all 27 live tools cleanly in the bundled explore-the-sky skill without dashes', async () => {
