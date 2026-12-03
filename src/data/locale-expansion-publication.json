@@ -1,61 +1,64 @@
 {
   "$comment": "Localized pages added by the 2026-11 locale expansion. A family is published only when released is true and reviewer and reviewedAt are set. Held families are not built. PUBLIC_LOCALE_EXPANSION_PREVIEW=1 in the shell builds them as noindex pages outside the sitemaps for review. See docs/visibility/LOCALE-EXPANSION.md.",
-  "updated": "2026-11-09",
+  "updated": "2026-12-01",
   "entries": {
     "es": {
       "horoscope-tomorrow": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-weekly": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-monthly": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-love": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-career": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-2027": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "full-moon": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-01",
+        "paths": [
+          "/full-moon/2026-12-24/"
+        ]
       },
       "new-moon": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "zodiac-dates": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "AI reviewed on 2026-12-01 (docs/visibility/samples/review-2026-12-01/); waits for the AI tools’ page list to be regenerated after the connector freeze."
       }
     },
     "pt": {
@@ -63,55 +66,58 @@
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-weekly": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-monthly": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-love": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-career": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-2027": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "full-moon": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-01",
+        "paths": [
+          "/full-moon/2026-12-24/"
+        ]
       },
       "new-moon": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "zodiac-dates": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "AI reviewed on 2026-12-01 (docs/visibility/samples/review-2026-12-01/); waits for the AI tools’ page list to be regenerated after the connector freeze."
       }
     },
     "fr": {
@@ -119,67 +125,70 @@
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "today": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "AI reviewed on 2026-12-01 (docs/visibility/samples/review-2026-12-01/); waits for the AI tools’ page list to be regenerated after the connector freeze."
       },
       "horoscope-tomorrow": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-weekly": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-monthly": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-love": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-career": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-2027": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "full-moon": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-01",
+        "paths": [
+          "/full-moon/2026-12-24/"
+        ]
       },
       "new-moon": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "zodiac-dates": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "AI reviewed on 2026-12-01 (docs/visibility/samples/review-2026-12-01/); waits for the AI tools’ page list to be regenerated after the connector freeze."
       }
     },
     "it": {
@@ -187,67 +196,70 @@
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "today": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "AI reviewed on 2026-12-01 (docs/visibility/samples/review-2026-12-01/); waits for the AI tools’ page list to be regenerated after the connector freeze."
       },
       "horoscope-tomorrow": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-weekly": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-monthly": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-love": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-career": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "horoscope-2027": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "full-moon": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-01",
+        "paths": [
+          "/full-moon/2026-12-24/"
+        ]
       },
       "new-moon": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "Awaiting an AI review record and a release batch within the weekly limit in docs/visibility/RELEASE-PLAN.md."
       },
       "zodiac-dates": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Awaiting native review and a release batch within the 10 pages per 7 days cap."
+        "holdReason": "AI reviewed on 2026-12-01 (docs/visibility/samples/review-2026-12-01/); waits for the AI tools’ page list to be regenerated after the connector freeze."
       }
     },
     "ru": {
@@ -255,85 +267,85 @@
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Russian is not a released locale; awaiting Dias's decision on Russian and native review."
+        "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       },
       "today": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Russian is not a released locale; awaiting Dias's decision on Russian and native review."
+        "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       },
       "horoscope-tomorrow": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Russian is not a released locale; awaiting Dias's decision on Russian and native review."
+        "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       },
       "horoscope-weekly": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Russian is not a released locale; awaiting Dias's decision on Russian and native review."
+        "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       },
       "horoscope-monthly": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Russian is not a released locale; awaiting Dias's decision on Russian and native review."
+        "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       },
       "horoscope-love": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Russian is not a released locale; awaiting Dias's decision on Russian and native review."
+        "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       },
       "horoscope-career": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Russian is not a released locale; awaiting Dias's decision on Russian and native review."
+        "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       },
       "horoscope-2027": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Russian is not a released locale; awaiting Dias's decision on Russian and native review."
+        "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       },
       "full-moon": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Russian is not a released locale; awaiting Dias's decision on Russian and native review."
+        "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       },
       "new-moon": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Russian is not a released locale; awaiting Dias's decision on Russian and native review."
+        "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       },
       "zodiac-dates": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Russian is not a released locale; awaiting Dias's decision on Russian and native review."
+        "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       },
       "sign-guide": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Russian is not a released locale; awaiting Dias's decision on Russian and native review."
+        "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       },
       "rising-profile": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Russian is not a released locale; awaiting Dias's decision on Russian and native review."
+        "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       },
       "compatibility-pair": {
         "released": false,
         "reviewer": null,
         "reviewedAt": null,
-        "holdReason": "Russian is not a released locale; awaiting Dias's decision on Russian and native review."
+        "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       }
     }
   }

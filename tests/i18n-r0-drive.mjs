@@ -2,6 +2,7 @@ import { chromium } from 'playwright-core';
 import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
 import { withPreview } from './visual/preview-server.mjs';
 import { withFullLevel } from './level-fixture.mjs';
+import { publishedLocalesForPath } from '../src/lib/locale-expansion/policy.mjs';
 
 const CORE_LOCALES = [
   { code: 'en', prefix: '', lang: 'en', hreflang: 'en' },
@@ -147,14 +148,18 @@ await withPreview({ port: 4417 }, async (baseURL) => {
         check(!state.russian && !state.arabic, `${path}: deferred locale leaked into birthday output`);
       }
 
-      // These forecasts have a released EN/ES/PT route family. Verify exact
-      // reciprocal destinations; the remaining deferred routes stay separate.
+      // These forecasts have a released EN/ES/PT route family; any further
+      // locale each route is released in comes from the publication record
+      // (src/data/locale-expansion-publication.json). Verify exact reciprocal
+      // destinations; the remaining deferred routes stay separate.
       for (const route of ['/today/', '/horoscopes/', '/horoscopes/aries/']) {
+        const released = publishedLocalesForPath(route);
+        const routeLocales = CORE_LOCALES.filter((entry) => FORECAST_LOCALES.includes(entry) || released.includes(entry.code));
         const expectedAlternates = [
-          ...FORECAST_LOCALES.map((entry) => [entry.hreflang, `https://zodiacs.org${localizedPath(entry.prefix, route)}`]),
+          ...routeLocales.map((entry) => [entry.hreflang, `https://zodiacs.org${localizedPath(entry.prefix, route)}`]),
           ['x-default', `https://zodiacs.org${route}`],
         ];
-        for (const locale of FORECAST_LOCALES) {
+        for (const locale of routeLocales) {
           const path = localizedPath(locale.prefix, route);
           const response = await page.goto(`${baseURL}${path}`, { waitUntil: 'domcontentloaded' });
           check(response?.status() === 200, `${path}@${viewport.width}: released forecast is unavailable`);
@@ -164,7 +169,7 @@ await withPreview({ port: 4417 }, async (baseURL) => {
           check(state.canonical === `https://zodiacs.org${path}`, `${path}: canonical ${state.canonical}`);
           check(JSON.stringify(state.alternates) === JSON.stringify(expectedAlternates),
             `${path}: forecast alternates ${JSON.stringify(state.alternates)}`);
-          const expectedSelector = FORECAST_LOCALES.map((entry) => ({
+          const expectedSelector = routeLocales.map((entry) => ({
             lang: entry.lang,
             href: entry.code === locale.code ? null : localizedPath(entry.prefix, route),
             current: entry.code === locale.code ? 'page' : null,
@@ -305,4 +310,4 @@ if (failures.length) {
   for (const failure of failures) console.error(`- ${failure}`);
   process.exit(1);
 }
-console.log('i18n-r0-drive: core, programmatic, EN/ES/PT forecast and deferred route boundaries pass; Arabic stays absent');
+console.log('i18n-r0-drive: core, programmatic, released forecast (EN/ES/PT and each released expansion locale) and deferred route boundaries pass; Arabic stays absent');

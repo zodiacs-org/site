@@ -94,7 +94,7 @@ export const fr: LunationCopy = {
       'Note une seule intention et reviens-y à la Pleine Lune suivante, environ deux semaines plus tard.',
     ]),
   signNotesHeading: 'Comment elle touche chaque signe',
-  signNotesIntro: 'Comptée depuis ton signe solaire (maisons solaires en signes entiers), cette Lune tombe dans un domaine différent pour chaque signe.',
+  signNotesIntro: 'Si l’on compte depuis ton signe solaire (maisons solaires en signes entiers), cette Lune tombe dans un domaine différent pour chaque signe.',
   signNote: (sunSign, house) => `${sign(sunSign)} : maison ${house}, ${THEME[house]}.`,
   previous: 'Précédente',
   next: 'Suivante',

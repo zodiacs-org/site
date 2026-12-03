@@ -141,7 +141,7 @@ const horoscope: Copy = {
 const NUMBER_WORDS = ['nessuno', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci'];
 
 const today: TodayCopy = {
-  title: (date) => `Oggi, il cielo ${prep('di', theDate(date))} | Zodiacs.org`,
+  title: (date) => `Il cielo ${prep('di', theDate(date))} | Zodiacs.org`,
   description: (date) => `Il cielo di oggi per i dodici segni solari: fino a quattro note per segno, calcolate dalle posizioni reali ${prep('di', theDate(date))}.`,
   crumbsAria: 'Percorso di navigazione',
   home: 'Home',
@@ -149,7 +149,7 @@ const today: TodayCopy = {
   TodayWord: 'Oggi',
   onDate: (date) => theDate(date),
   h1: 'Il cielo di oggi',
-  lede: 'Dove si trova ogni pianeta, che cosa ha rappresentato per tradizione ogni posizione e che cosa arriva dopo nel calendario.',
+  lede: 'Dove si trova ogni pianeta, che cosa rappresenta per tradizione ogni posizione e che cosa arriva dopo nel calendario.',
   cta: 'Confrontalo con il tuo tema',
   yourSign: 'Il tuo segno',
   reassure: 'Gratis · Senza registrazione · Posizioni alle 12:00 UTC',
@@ -160,7 +160,7 @@ const today: TodayCopy = {
   legendJoined: 'Congiunzione',
   lightsKicker: 'Da dove comincia la giornata',
   lightsTitle: 'Il Sole e la Luna',
-  lightsLede: 'I due luminari da cui parte l’astrologia: dove si trovano e che cosa hanno rappresentato per tradizione i loro segni.',
+  lightsLede: 'I due luminari da cui parte l’astrologia: dove si trovano e che cosa rappresentano per tradizione i loro segni.',
   moonLink: 'La Luna di stanotte, nel dettaglio',
   sunTag: (degree) => `Sole · ${degree}`,
   moonTag: (degree, percent) => `Luna · ${degree} · illuminata al ${percent}%`,
@@ -181,7 +181,7 @@ const today: TodayCopy = {
   personalCompare: 'Vedi il confronto privato',
   planetsTitle: 'Dove sono i pianeti',
   planetsSub: (date) => `12:00 UTC, ${date}.`,
-  planetsSubMore: ' Ogni corpo con ciò che ha rappresentato per tradizione.',
+  planetsSubMore: ' Ogni corpo con ciò che rappresenta per tradizione.',
   topics: {
     Sun: 'identità e direzione',
     Moon: 'bisogni emotivi e istinto',
@@ -206,7 +206,8 @@ const today: TodayCopy = {
   ingressTitle: (subject, sign) => `${subject} entra in ${sign}`,
   ingressDetail: (retrograde, from) => `${retrograde ? 'In moto retrogrado, ' : ''}${retrograde ? prep('da', the(from)) : cap(prep('da', the(from)))}`,
   lunationTitle: (type, sign) => `${type === 'new' ? 'Luna nuova' : 'Luna piena'} in ${sign}`,
-  stationTitle: (planet, type) => `${planet} ${type === 'retrograde' ? `diventa ${retro(planet)}` : 'torna diretto'}`,
+  // "Riprende il moto diretto" vale anche per Venere, che è femminile.
+  stationTitle: (planet, type) => `${planet} ${type === 'retrograde' ? `diventa ${retro(planet)}` : 'riprende il moto diretto'}`,
   aspectDetail: (a, b) => `${a} e ${b}`,
   nextEclipse: (name, date) => `Prossima eclissi: ${name}, ${date}`,
   calendarLink: 'Il calendario completo del cielo',
@@ -238,12 +239,12 @@ const today: TodayCopy = {
   rxPlanet: 'Pianeta',
   rxPeriod: 'Periodo',
   rxNowPrefix: 'Retrogrado · ',
-  rxNowDirect: ', ora diretto',
+  rxNowDirect: ', di nuovo in moto diretto',
   rxStateNow: 'Retrogrado ora',
   rxStateUpcoming: 'In arrivo',
   rxStateEnded: 'Concluso',
   rxMeansKicker: 'Che cosa vuol dire retrogrado',
-  rxMeans: 'Vista dalla Terra, a volte un pianeta sembra rallentare, fermarsi e tornare indietro sullo sfondo delle stelle. La sua orbita reale non cambia. Gli astrologi leggono da sempre questi tratti come un tempo di revisione: i temi del pianeta si riprendono in mano invece di cominciare da capo.',
+  rxMeans: 'Vista dalla Terra, a volte un pianeta sembra rallentare, fermarsi e tornare indietro sullo sfondo delle stelle. La sua orbita reale non cambia. Gli astrologi leggono da sempre questi periodi come un tempo di revisione: i temi del pianeta si riprendono in mano invece di cominciare da capo.',
   aspectsTitle: 'Gli aspetti più esatti',
   aspectsLede: (all, shown) => {
     const word = (count: number) => NUMBER_WORDS[count] ?? String(count);

@@ -12,8 +12,8 @@ batching. The other two decisions are in the PR description and in
   a week" below; the first plan was 10). Fixes to pages already live do not
   count.
 - **One batch is one small pull request** that edits only
-  `src/data/locale-expansion-publication.json`: `released: true`, `reviewer`,
-  `reviewedAt`, and, for part of a family, `paths` (the English paths being
+  `src/data/locale-expansion-publication.json`: `released: true`, `reviewType`,
+  `reviewer`, `reviewedAt`, and, for part of a family, `paths` (the English paths being
   released). `check-dist`, hreflang and the sitemaps follow the record by
   themselves, so the batch PR shows exactly which pages go live. The record
   rejects a `paths` entry from another family.
