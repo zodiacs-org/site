@@ -24,7 +24,7 @@ describe('Chart Inspector', () => {
     expect(readStudioRecord(result.record).receipt.houses).toMatchObject({ requested: 'placidus', actual: 'whole' });
   });
   it('compares house systems and labels reproduced explanations separately', () => {
-    const left = recordText(calculateStudio(EXAMPLE)), right = recordText(calculateStudio({ ...EXAMPLE, houseSystem: 'whole' }));
+    const left = recordText(calculateStudio({ ...EXAMPLE, houseSystem: 'placidus' })), right = recordText(calculateStudio(EXAMPLE));
     const comparison = inspectRecords(left, right);
     expect(comparison.identical).toBe(false);
     expect(comparison.differences.some(row => row.id === 'houses-requested')).toBe(true);

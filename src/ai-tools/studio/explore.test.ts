@@ -33,7 +33,7 @@ describe('Time Explorer', () => {
     expect(() => windowRequest({ ...initialWindow(EXAMPLE), ...change })).toThrow();
   });
   it('window cells agree with independent charts at their interior instants', () => {
-    const request = windowRequest(initialWindow(EXAMPLE)), result = birthWindow(request);
+    const request = windowRequest(initialWindow({ ...EXAMPLE, houseSystem: 'placidus' })), result = birthWindow(request);
     expect(result.cells.length).toBeGreaterThan(1);
     expect(result.cells[0].start).toEqual(request.start);
     expect(result.cells.at(-1)!.end).toEqual(request.end);
@@ -45,7 +45,7 @@ describe('Time Explorer', () => {
     expect(result.verification).toBe('sampled at one-second resolution');
   });
   it('preserves polar fallback in the window output', () => {
-    const result = birthWindow(windowRequest({ ...initialWindow(EXAMPLE), latitude: '78.2232', longitude: '15.6267' }));
+    const result = birthWindow(windowRequest({ ...initialWindow({ ...EXAMPLE, houseSystem: 'placidus' }), latitude: '78.2232', longitude: '15.6267' }));
     expect(result.flags).toContain('polar-fallback');
     expect(result.cells.every(cell => cell.features.houseSystem === 'whole')).toBe(true);
   });

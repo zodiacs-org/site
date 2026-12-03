@@ -32,6 +32,8 @@ import {
   ART_PAGE_CARDS,
   REPLACED_ART_PAGE_CARDS,
   REPLACED_BIRTHDAY_ART_CARDS,
+  REPLACED_CHART_TWINS_ART_CARD,
+  REPLACED_LOCALIZED_CHART_TWINS_ART_CARDS,
   BIRTHDAY_ART_CARD_DIR,
   BIRTHDAY_ART_CARDS,
   BIRTHDAY_ART_CARDS_MAX_TOTAL_BYTES,
@@ -262,12 +264,15 @@ const ART_FAMILIES = [
 // The cards the 2026-11-28 redraw replaced (the thirteen first-round single
 // page cards and the 29 cusp birthday cards on the sundial) stay published,
 // byte for byte, beside their redrawn successors, and count toward the same
-// folders' ceilings.
+// folders' ceilings. So do the cameo chart twins cards the 2026-12-03 redraw
+// replaced: the English one with the English cards, the five translated ones
+// with the localized cards.
 const familyCards = ART_FAMILIES.flatMap((family) => family.cards);
-const replacedPageCards = [...REPLACED_ART_PAGE_CARDS];
+const replacedPageCards = [...REPLACED_ART_PAGE_CARDS, REPLACED_CHART_TWINS_ART_CARD];
+const localizedCards = [...LOCALIZED_ART_CARDS, ...REPLACED_LOCALIZED_CHART_TWINS_ART_CARDS];
 let artBytes = 0;
 let localizedArtBytes = 0;
-for (const path of [...ART_CARDS, ...replacedPageCards, ...LOCALIZED_ART_CARDS, ...familyCards]) {
+for (const path of [...ART_CARDS, ...replacedPageCards, ...localizedCards, ...familyCards]) {
   try {
     const bytes = await readFile(resolve(root, `public${path}`));
     const metadata = await sharp(bytes).metadata();
@@ -277,7 +282,7 @@ for (const path of [...ART_CARDS, ...replacedPageCards, ...LOCALIZED_ART_CARDS, 
     if (bytes.length > ART_CARD_MAX_BYTES) failures.push(`${path}: ${bytes.length} bytes, over the ${ART_CARD_MAX_BYTES}-byte budget`);
     const family = ART_FAMILIES.find((entry) => entry.cards.includes(path));
     if (family) family.bytes += bytes.length;
-    else if (LOCALIZED_ART_CARDS.includes(path)) localizedArtBytes += bytes.length;
+    else if (localizedCards.includes(path)) localizedArtBytes += bytes.length;
     else artBytes += bytes.length;
     const hash = createHash('sha256').update(bytes).digest('hex');
     const duplicate = hashes.get(hash);
@@ -296,7 +301,7 @@ try {
     }
   };
   await walk(resolve(root, `public${ART_CARD_DIR}`), ART_CARD_DIR);
-  const expectedArt = [...ART_CARDS, ...replacedPageCards, ...LOCALIZED_ART_CARDS, ...familyCards];
+  const expectedArt = [...ART_CARDS, ...replacedPageCards, ...localizedCards, ...familyCards];
   if (JSON.stringify(artFiles.sort()) !== JSON.stringify(expectedArt.sort())) {
     failures.push(`${ART_CARD_DIR}: expected exactly the ${expectedArt.length} art cards; found ${artFiles.length} files`);
   }
