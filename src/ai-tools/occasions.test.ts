@@ -119,7 +119,8 @@ describe('occasion tools behind ZODIACS_OCCASIONS_ENABLED', () => {
     expect(result.ok).toBe(true);
     if (!result.ok || result.tool !== 'get_life_milestones') return;
     expect(result.data.timeKnown).toBe(false);
-    expect(result.data.next).toMatchObject({ kind: 'saturn-return', name: 'Saturn return', age: 29 });
+    // The name reads as a sentence: which milestone, the age, its dates in words and what it means.
+    expect(result.data.next).toMatchObject({ kind: 'saturn-return', name: expect.stringMatching(/^First Saturn return, at age 29, (?:on|from) \d{1,2} [A-Z][a-z]+ \d{4}/u), age: 29 });
     expect(result.data.numbers).toEqual({ fullMoons: 366, mercuryRetrogrades: 93, jupiterReturns: 2 });
     expect(result.data.cardUrl).toBe('https://zodiacs.org/occasions/milestones/');
     expect(result.data.cardUrl).not.toContain('1997');

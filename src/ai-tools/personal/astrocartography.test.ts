@@ -244,7 +244,8 @@ describe('get_astrocartography', () => {
     expect(resolvePlace(table, 'London, Canada')).toMatchObject({ place: { name: 'London', region: 'Ontario', country: 'Canada' } });
     expect(resolvePlace(table, 'Springfield, United States')).toMatchObject({ choices: expect.arrayContaining([expect.objectContaining({ region: 'Missouri' })]) });
     const listed = await executeAiTool('find_birthplace', { place: 'Kerman', country: 'Iran' }, ON) as { ok: true; data: any };
-    expect(listed.data.places.map((place: { name: string }) => place.name)).toEqual(['Kermanshah', 'Kerman']);
+    // find_birthplace lists the place with the whole name asked for first, then the longer names, each by population.
+    expect(listed.data.places.map((place: { name: string }) => place.name)).toEqual(['Kerman', 'Kermanshah']);
   });
 
   it('never lets a country read over the region typed: a region no place of the name is in gets suggestions, not another region', async () => {

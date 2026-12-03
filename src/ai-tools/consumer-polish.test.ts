@@ -1,0 +1,269 @@
+import { describe, expect, it } from 'vitest';
+import { executeAiTool, moonPhaseReason, offeredTools, type AiDependencies } from './tools';
+import { CONFIDENCE_MEANING, confidenceSentence, explainPolicyRefusal, goodDaysPolicyRefusal, softenMinorServer } from './server-tone';
+import { longDates, polishTransitLine } from './transit-words';
+import { moonSignWords, periodWords } from './features/good-days';
+import { suggestPeople } from './features/people';
+import { MINOR_NOTE } from './features/reading-guards';
+import { HOROSCOPE_DISCLOSURE } from './horoscope/reading';
+import { loadPlaceTable } from './features/place-table';
+import { NO_MEDICAL_TIMING } from '../lib/good-days/goals';
+import committedWindow from '../data/horoscope-window.json';
+import committedMonths from '../data/horoscope-months.json';
+import committedProgram from '../data/horoscope-program.json';
+import type { HoroscopeWindow } from './horoscope/window';
+import type { HoroscopeProgram } from '../lib/horoscope-program-types';
+
+const NOW = new Date('2026-12-03T12:00:00.000Z');
+const deps: AiDependencies = {
+  occasions: true, coverage: true, yearScore: true, solarReturn: true, numerology: true, goodDays: true, personal: true,
+  horoscopeWindow: async () => committedWindow as HoroscopeWindow,
+  horoscopeMonths: async () => committedMonths,
+  horoscopeProgram: async () => committedProgram as unknown as HoroscopeProgram,
+  placeTable: async () => loadPlaceTable(),
+  now: () => NOW,
+};
+const run = async (tool: string, args: unknown) => {
+  const result = await executeAiTool(tool as never, args, deps);
+  if (!result.ok) throw new Error(`${tool}: ${result.error.message}`);
+  return result.data as any;
+};
+const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
+const DOUBLED = /\b(play|trust|personal|interest|close|private|pull)(?:,? and |, |,? or )\1\b/iu;
+const DASH = /[–—]/u;
+
+describe('server-only tone: under-18 softening and policy answers', () => {
+  it('softens what softenMinor leaves adult, never doubles a word, and is safe to run twice', () => {
+    const cases: [string, string][] = [
+      ['shared finances, debts, intimacy, and trust', 'shared finances, debts, and trust'],
+      ['Give romance, play, or creative work a slot.', 'Give play or creative work a slot.'],
+      ['Approach trust, intimacy, and shared resources with explicit terms.', 'Approach trust and shared resources with explicit terms.'],
+      ['creativity, play and romance', 'creativity and play'],
+      ['(creative, romantic, personal)', '(creative, personal)'],
+      ['partnership, the people you meet as equals', 'close friendships, teamwork, and the people you meet one to one'],
+      ['a charged stretch of heat and urgency', 'a charged stretch of energy and urgency'],
+      ['your appetite for more', 'your hunger to grow'],
+      ['more and more, again and again', 'more and more, again and again'],
+    ];
+    for (const [given, wanted] of cases) {
+      expect(softenMinorServer(given), given).toBe(wanted);
+      expect(softenMinorServer(softenMinorServer(given)), given).toBe(wanted);
+    }
+  });
+
+  it('answers out-of-scope good-day goals by whole word, and leaves ordinary goals to the goal list', () => {
+    for (const goal of ['surgery', 'IVF treatment', 'dentist', 'c-section', 'procedures', 'birth of my baby']) expect(goodDaysPolicyRefusal(goal), goal).toBe(NO_MEDICAL_TIMING);
+    for (const goal of ['buyStocks', 'bitcoin buy', 'investors meeting']) expect(goodDaysPolicyRefusal(goal), goal).toMatch(/^Zodiacs does not time investments or trades/u);
+    expect(goodDaysPolicyRefusal('lottery')).toMatch(/^Zodiacs does not pick bets/u);
+    expect(goodDaysPolicyRefusal('election day')).toMatch(/^Zodiacs does not forecast elections/u);
+    expect(goodDaysPolicyRefusal('set a reminder')).toMatch(/^Zodiacs does not set reminders/u);
+    expect(goodDaysPolicyRefusal('guaranteed success')).toMatch(/^Zodiacs does not guarantee/u);
+    for (const goal of ['buy a house', 'sell my car', 'trade show', 'launch a non-profit', 'marketing campaign', 'cooperation agreement', 'accidental meeting', 'share the news', 'explore options', 'portfolio launch', 'cosmetics launch', 'at odds with my brother', 'business operations']) {
+      expect(goodDaysPolicyRefusal(goal), goal).toBeNull();
+    }
+    // Every answer names the goals the finder does read, in the words of its medical answer.
+    expect(goodDaysPolicyRefusal('lottery')).toContain(NO_MEDICAL_TIMING.slice(NO_MEDICAL_TIMING.indexOf('It finds good days')));
+  });
+
+  it('refuses explain topics by policy without catching astrology of its own', () => {
+    for (const topic of ['bitcoin timing', 'lottery numbers', 'medical astrology', 'health predictions', 'election forecast', 'daily reminder', 'push notifications', 'guarantee']) {
+      const answer = explainPolicyRefusal(topic);
+      expect(answer, topic).toMatch(/^Zodiacs does not/u);
+      expect(answer, topic).not.toMatch(DASH);
+      expect(answer, topic).not.toMatch(/\b(?:crypto|bitcoin|wallet)\b/iu);
+    }
+    for (const topic of ['election chart', 'electional astrology', 'schedule of Mercury retrogrades', 'Chiron cure', 'Venus and money', 'hedge your bets']) expect(explainPolicyRefusal(topic), topic).toBeNull();
+  });
+
+  it('states reading confidence once, each number as its exact label, with what it means', () => {
+    expect(confidenceSentence([70, 70])).toBe(`Reading confidence 70%: ${CONFIDENCE_MEANING}.`);
+    expect(confidenceSentence([75, 70])).toBe(`Reading confidence 70%, and Reading confidence 75% for contacts within a degree of exact: ${CONFIDENCE_MEANING}.`);
+    expect(confidenceSentence([])).toBeNull();
+  });
+
+});
+
+describe('transit, eclipse and good-day wording', () => {
+  it('does not contradict itself on a Jupiter square, and writes dates as the answers do', () => {
+    expect(polishTransitLine('Jupiter pushes against your drive: a generous stretch of confidence, friction that will not resolve on its own.'))
+      .toBe('Jupiter pushes against your drive: a generous stretch that can tip into overreach, friction that eases once you set limits.');
+    expect(longDates('Jupiter enters Virgo on Jul 26, 2027, about a year of growth pointed there.')).toBe('Jupiter enters Virgo on 26 July 2027, about a year of growth pointed there.');
+  });
+
+  it('gives each favoured launch Moon sign its own words and says a retrograde period plainly', () => {
+    expect(moonSignWords('The Moon is in Taurus, a sign tradition reads as bold and lasting for a start.')).toBe('The Moon is in Taurus, a sign tradition reads as steady, for a start meant to last.');
+    expect(moonSignWords('The Moon is in Aries, a sign tradition reads as bold and lasting for a start.')).toBe('The Moon is in Aries, a sign tradition reads as bold, for a quick and decisive start.');
+    expect(moonSignWords('Aries is a sign tradition sets aside for a move')).toBe('Aries is a sign that tradition sets aside for a move');
+    const line = 'Mars is retrograde from 10 January 2027 to 10 January 2027 (it carries on after this window). Mars is retrograde, which tradition reads as a time to hold back on decisive moves.';
+    expect(periodWords({ kind: 'mars-retrograde', from: '2027-01-10', to: '2027-01-10', line }).line)
+      .toBe('Mars turns retrograde on 10 January 2027 and is still retrograde when this window closes. Tradition reads a Mars retrograde as a time to hold back on decisive moves.');
+  });
+
+  it('names a new or full Moon in words, not as growing or shrinking from 0% or 100% full', () => {
+    expect(moonPhaseReason('The Moon is growing (0% full): a lucky sign for new beginnings.')).toBe('The Moon has just turned new and is starting to grow: a lucky sign for new beginnings.');
+    expect(moonPhaseReason('The Moon is shrinking (0% full): better for wrapping things up than starting them.')).toBe('The Moon is in its last dark hours before the new Moon: better for wrapping things up than starting them.');
+    expect(moonPhaseReason('The Moon is growing (43% full): a lucky sign for new beginnings.')).toBe('The Moon is growing (43% full): a lucky sign for new beginnings.');
+  });
+});
+
+describe('hosted answers read plainly', () => {
+  it('finds birthplaces by their English names, after a comma, and past a city\'s numbered districts', async () => {
+    const places = async (place: string) => (await run('find_birthplace', { place })).places.map((row: { name: string; region: string; country: string }) => `${row.name}, ${row.region}, ${row.country}`);
+    expect((await places('Seville'))[0]).toBe('Sevilla, Andalusia, Spain');
+    expect((await places('Cologne'))[0]).toBe('Köln, North Rhine-Westphalia, Germany');
+    expect((await places('Ulaanbaatar'))[0]).toBe('Ulan Bator, Ulaanbaatar, Mongolia');
+    expect(await places('Paris, France')).toEqual(['Paris, Ile-de-France, France']);
+    expect(await places('Springfield, Illinois')).toEqual(['Springfield, Illinois, United States']);
+    expect(await places('Springfield, IL')).toEqual(['Springfield, Illinois, United States']);
+    const paris = await places('Paris');
+    expect(paris).toContain('Paris, Texas, United States');
+    expect(paris.join(' ')).not.toMatch(/Paris \d/u);
+    expect((await run('find_birthplace', { place: 'London', country: 'United Kingdom' })).source.note).not.toMatch(/\bPass\b/u);
+  });
+
+  it('suggests the famous person a one-letter typo means', async () => {
+    expect(suggestPeople('Ada Lovlace').map((person) => person.name)).toEqual(['Ada Lovelace']);
+    const data = await run('get_famous_chart', { name: 'Ada Lovlace' });
+    expect(data).toMatchObject({ found: false, suggestions: [{ name: 'Ada Lovelace' }] });
+    expect(data.note).toBe('Zodiacs has no chart under that spelling in its famous-people directory. Did you mean Ada Lovelace?');
+    const found = await run('get_famous_chart', { name: 'Frida Kahlo' });
+    expect(found.note).not.toMatch(/\bsect\b|[–—]/u);
+  });
+
+  it('dates life milestones in words with what each means, and keeps the instants for the card', async () => {
+    const data = await run('get_life_milestones', { birthDate: '1992-07-15' });
+    const saturn = data.milestones.find((row: { kind: string }) => row.kind === 'saturn-return');
+    expect(saturn.name).toBe('First Saturn return, at age 29, on 11 February 2022: Saturn back where it was at your birth, as it is about every 29 years; astrology reads it as a time to take stock and build what lasts.');
+    expect(saturn.first).toMatch(/^2022-02-11T\d\d:\d\d:\d\d/u);
+    const uranus = data.milestones.find((row: { kind: string }) => row.kind === 'uranus-opposition');
+    expect(uranus.name).toMatch(/^Uranus opposition, at age 43, from 13 July 2036 to 14 April 2037, in 3 passes: /u);
+  });
+
+  it('keeps the exact birth day out of numerology and lists chart twins strongest first', async () => {
+    const numbers = await run('get_numerology', { birthDate: '1992-07-13', name: 'Alex Mercer' });
+    expect(numbers.karmicDebts.flatMap((debt: { carriedBy: string[] }) => debt.carriedBy)).not.toContain('birthday');
+    expect(numbers.karmicDebts.map((debt: { number: number }) => debt.number)).not.toContain(13);
+    const twins = await run('find_chart_twins', { birthDate: '1992-07-15', time: '14:30', zone: 'Europe/London' });
+    const rank = (shares: string) => ['sun-and-moon', 'sun', 'moon'].indexOf(shares);
+    const ranks = twins.twins.map((twin: { shares: string }) => rank(twin.shares));
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+  });
+
+  it('counts every offered tool in get_capabilities', async () => {
+    const data = await run('get_capabilities', {});
+    const line = data.limitations.find((entry: string) => entry.startsWith('Beyond the'));
+    expect(line).toContain(`Zodiacs offers ${offeredTools(deps).length} tools here in all, and coverage.tools names each one.`);
+    expect(data.limitations.join(' ')).not.toMatch(/Version 0\.6\.0/u);
+  });
+
+  it('explains Vedic astrology, the 13th sign, a misspelt retrograde, orbs and sect in plain words', async () => {
+    const vedic = await run('explain_astrology', { topic: 'vedic vs western' });
+    expect(vedic.message).toContain('Vedic Sun, Moon and rising signs');
+    expect((await run('explain_astrology', { topic: 'sidereal' })).message).toContain('tropical zodiac');
+    const thirteenth = await run('explain_astrology', { topic: '13th sign' });
+    expect(thirteenth).toMatchObject({ found: true, title: 'Ophiuchus and the 13th sign' });
+    expect(thirteenth.paragraphs[0]).toMatch(/^Ophiuchus/u);
+    expect(await run('explain_astrology', { topic: 'mercury gatorade' })).toMatchObject({ topic: 'mercury-retrograde', query: 'mercury gatorade' });
+    expect((await run('explain_astrology', { topic: 'orbs' })).paragraphs[0]).toMatch(/^An orb is how far two planets are from an exact aspect/u);
+    expect(await run('explain_astrology', { topic: 'sect' })).toMatchObject({ found: true, title: 'Sect' });
+    expect((await run('explain_astrology', { topic: 'election chart' })).message ?? '').not.toMatch(/elections/u);
+  });
+
+  it('leaves out the rising sign at a geographic pole, and an unsettled Moon from the element counts', async () => {
+    const pole = await run('get_natal_chart', { birthDate: '1990-06-15', time: '12:00', zone: 'UTC', latitude: 90, longitude: 0 });
+    expect(pole).toMatchObject({ rising: { sign: null }, angles: null, houseSystem: null });
+    expect(pole.unknown.join(' ')).toContain('undefined at a geographic pole');
+    // 5 December 2026: the Moon enters Scorpio that day, so an untimed chart cannot count it.
+    const untimed = await run('get_natal_chart', { birthDate: '2001-01-27', zone: 'UTC' });
+    if (untimed.moon.possibleSigns.length > 1) {
+      const counted = Object.values(untimed.balance.elements as Record<string, number>).reduce((sum, count) => sum + count, 0);
+      expect(counted).toBe(9);
+      expect(untimed.unknown.join(' ')).toContain('The element and modality counts leave out the Moon, which changed sign that day.');
+    }
+  });
+
+  it('never shows 30 degrees of a sign, and names a new Moon in words (Auckland, 11 August 2026)', async () => {
+    const data = await run('get_occasion_sky', { occasion: 'gathering', date: '2026-08-11', time: '19:00', zone: 'Pacific/Auckland' });
+    const mars = data.sky.bodies.find((row: { body: string }) => row.body === 'Mars');
+    expect(mars).toMatchObject({ sign: 'gemini', degree: 29.9 });
+    for (const row of data.sky.bodies) expect(row.degree).toBeLessThan(30);
+    const newMoon = await run('get_occasion_sky', { occasion: 'wedding', date: '2027-01-07' });
+    expect(newMoon.rating.reasons.join(' ')).not.toMatch(/\((?:0|100)% full\)/u);
+  });
+});
+
+describe('horoscopes read day after day', () => {
+  it('gives each career day its own Moon and says Venus is still there instead of repeating a love paragraph', async () => {
+    for (const sign of SIGNS) {
+      const career = await run('get_horoscope_period', { sign, period: 'week', focus: 'career' });
+      const days = career.focusReadings.map((day: { paragraphs: { text: string }[] }) => day.paragraphs.map((paragraph) => paragraph.text).join(' '));
+      expect(new Set(days).size, sign).toBe(days.length);
+      for (const day of career.focusReadings) expect(day.paragraphs.at(-1).text, sign).toMatch(/^The Moon, at \d+° [A-Z][a-z]+ in your [a-z]+ solar house, brings .+ into the day's work\.$/u);
+      const love = await run('get_horoscope_period', { sign, period: 'week', focus: 'love' });
+      const firsts = love.focusReadings.map((day: { paragraphs: { text: string }[] }) => day.paragraphs[0].text);
+      for (let index = 1; index < firsts.length; index += 1) expect(firsts[index], sign).not.toBe(firsts[index - 1]);
+    }
+  }, 60_000);
+
+  it('states the Sun-sign and the personal week confidence apart, each with what it means', async () => {
+    const day = await run('get_horoscope', { sign: 'leo', period: 'day', focus: 'general', zone: 'Asia/Bangkok' });
+    expect(day.disclosure).toBe(`${HOROSCOPE_DISCLOSURE} Reading confidence 40%: this reading uses the Sun sign alone, and the number says ${CONFIDENCE_MEANING}.`);
+    const week = await run('get_horoscope', { sign: 'leo', period: 'week', birthDate: '1992-07-15', birthTime: '14:30', birthZone: 'Europe/London' });
+    expect(week.personal.note).toMatch(/With the birth time, the Moon's contacts are included\. Reading confidence 55% for this personal week, read from the birth date and time\.$/u);
+    expect(week.personal.note).not.toMatch(/\babove\b/u);
+  });
+
+  it('never doubles a softened word in a reading for someone under 18', async () => {
+    for (const sign of SIGNS) {
+      for (const args of [{ period: 'day', focus: 'general' }, { period: 'day', focus: 'career' }, { period: 'day', focus: 'love' }, { period: 'week' }]) {
+        const data = await run('get_horoscope', { sign, ...args, birthDate: '2010-05-10' });
+        expect(JSON.stringify(data.reading ?? {}), `${sign} ${JSON.stringify(args)}`).not.toMatch(DOUBLED);
+        expect(JSON.stringify(data.reading ?? {}), `${sign} ${JSON.stringify(args)}`).not.toMatch(/\b(?:romance|romantic|attraction|intimacy)\b/iu);
+      }
+    }
+  }, 60_000);
+});
+
+describe('personal readings state confidence once and keep minors out of adult themes', () => {
+  it('get_personal_day: lines without the label, one sentence saying what it means', async () => {
+    const data = await run('get_personal_day', { birthDate: '1992-07-15', time: '14:30', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278, currentZone: 'Europe/London', date: '2026-12-05' });
+    for (const contact of data.contacts) {
+      expect(contact.line).not.toMatch(/Reading confidence/u);
+      expect(contact.confidenceLabel).toMatch(/^Reading confidence \d+%$/u);
+    }
+    expect(data.limits.filter((line: string) => line.includes(CONFIDENCE_MEANING))).toHaveLength(1);
+  }, 30_000);
+
+  it('get_retrograde_for_me: no partnership, relationship or children wording under 18', async () => {
+    const data = await run('get_retrograde_for_me', { birthDate: '2010-05-10', time: '09:00', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278, planets: ['Mercury', 'Venus', 'Mars'] });
+    expect(data.limits).toContain(MINOR_NOTE);
+    expect(JSON.stringify({ periods: data.periods, summary: data.summary })).not.toMatch(/\b(?:partnership|relationships|children|romance|romantic|attraction|intimacy)\b/iu);
+  }, 30_000);
+
+  it('get_personal_transits: one confidence sentence, an eclipse said plainly, dates in words', async () => {
+    const window = await run('get_personal_transits', { birthDate: '1992-07-15', time: '14:30', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278, from: '2026-12-01', to: '2027-02-28' });
+    expect(window.contacts.filter((contact: { line: string }) => /Reading confidence/u.test(contact.line))).toEqual([]);
+    expect(window.limits.filter((line: string) => line.startsWith('Reading confidence'))).toHaveLength(1);
+    const year = await run('get_personal_transits', { birthDate: '1992-07-15', time: '14:30', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278, mode: 'year-ahead' });
+    const lines = year.highlights.map((highlight: { line: string }) => highlight.line);
+    expect(lines.join(' ')).not.toMatch(/Reading confidence|whatever house your|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, \d{4}\b/u);
+    expect(lines).toContain('The annular solar eclipse of 6 February 2027 (17.6° Aquarius) falls on your natal Saturn. Astrology reads an eclipse there as speeding up what Saturn stands for in your chart: your sense of duty.');
+    expect(year.limits).toContain(`Reading confidence 70%, and Reading confidence 75% for contacts within a degree of exact: ${CONFIDENCE_MEANING}.`);
+  }, 60_000);
+
+  it('get_vedic_signs: a lagna in the Moon\'s sign says so once, nakshatra lines read as sentences, one confidence', async () => {
+    const birth = { birthDate: '1992-07-15', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278 };
+    const data = await run('get_vedic_signs', { ...birth, time: '14:30' });
+    expect(data.summary).toBe([data.moon.line, data.moonNakshatra.line, data.sun.line, data.rising.line, `Reading confidence 70%: ${CONFIDENCE_MEANING}.`].join(' '));
+    expect(data.moonNakshatra.line).toContain('the twenty-first nakshatra, ruled by the Sun, with the Vishvadevas, the universal gods, as its deity');
+    // The hour the sidereal rising sign is the Moon's own (Makara): its line names the Moon's sign instead of repeating it.
+    let same: any = null;
+    for (let hour = 0; hour < 24 && !same; hour += 1) {
+      const reading = await run('get_vedic_signs', { ...birth, time: `${String(hour).padStart(2, '0')}:30` });
+      if (reading.rising?.sign === reading.moon?.sign && !reading.rising.cusp) same = reading;
+    }
+    expect(same).not.toBeNull();
+    expect(same.rising.line).toBe(`Your lagna (rising sign) is also ${same.rising.rashi}, Capricorn, the same sign as your Moon. The lagna is the body and the path through life, and it sets the first house.`);
+    expect(same.summary.split('ruled by Saturn: patient and ambitious').length).toBe(2);
+  }, 60_000);
+});

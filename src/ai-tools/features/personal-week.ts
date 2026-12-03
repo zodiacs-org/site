@@ -9,8 +9,8 @@ import { computeChart } from '../../lib/engine/full.js';
 import { parseCivilDate, parseCivilTime } from '../../lib/time/civil-date';
 import { computeYourWeek } from '../studio/week-local';
 import { weekDates, weekLine, weekTitle } from '../studio/week-words';
-import { isUnderAge } from './reading-guards';
-import { SERVER_MINOR_NOTE, softenMinorServer } from '../server-tone';
+import { MINOR_NOTE, isUnderAge } from './reading-guards';
+import { softenMinorServer } from '../server-tone';
 
 export interface PersonalWeekInput { birthDate: string; birthTime?: string; birthZone?: string }
 export interface PersonalWeek {
@@ -63,6 +63,6 @@ export function guardPersonalWeek(week: PersonalWeek, birthDate: string, today: 
   return {
     ...week,
     items: week.items.map((item) => ({ ...item, title: softenMinorServer(item.title), line: softenMinorServer(item.line) })),
-    note: `${week.note} ${SERVER_MINOR_NOTE}`,
+    note: `${week.note} ${MINOR_NOTE}`,
   };
 }

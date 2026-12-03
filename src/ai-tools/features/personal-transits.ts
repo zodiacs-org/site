@@ -35,16 +35,17 @@ import { yearScan } from '../../lib/engine/year-scan';
 import { wholeSignHouseFromAsc } from '../../lib/daily';
 import { NATAL_HOUSE_THEME } from '../../lib/natal';
 import { transitLine } from '../../lib/transits';
-import type { EclipseRecord } from '../../lib/upcoming';
-import { aspectEvents, assembleYearAhead, eclipseEvents, ingressEvents, saturnSeasonEvents, solarReturnEvents, type IngressWindow, type YearAheadEvent } from '../../lib/year-ahead';
+import { eclipseHits, monthDay, type EclipseRecord } from '../../lib/upcoming';
+import { aspectEvents, assembleYearAhead, ingressEvents, saturnSeasonEvents, solarReturnEvents, type IngressWindow, type YearAheadEvent } from '../../lib/year-ahead';
 import { SIGNS, signIndexForLongitude } from '../../lib/signs';
 import { parseCivilDate, parseCivilTime } from '../../lib/time/civil-date';
 import { readingConfidence, readingConfidenceLabel, readingDetail, type ReadingDetail } from '../reading-confidence';
 import { roundCoordinate } from '../plain-text';
 import type { NatalTransitChart, TransitContact } from '../../lib/engine/transit-scan';
 import { earliestToday } from '../../lib/birth-date-policy';
-import { isUnderAge, softenHealth } from './reading-guards';
-import { SERVER_MINOR_NOTE, softenMinorServer } from '../server-tone';
+import { MINOR_NOTE, isUnderAge, softenHealth } from './reading-guards';
+import { confidenceSentence, softenMinorServer } from '../server-tone';
+import { eclipseHitSentence, longDates, polishTransitLine } from '../transit-words';
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -140,6 +141,22 @@ export function dateIn(at: Date, timeZone: string): string {
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
 /** "Tue 3 Nov 2026" on the given clock. */
+/**
+ * The year ahead's eclipses on or opposite a natal planet, found as src/lib/year-ahead.ts finds them (eclipseHits,
+ * within 3 degrees), each with the hosted answers' own sentence (../transit-words.ts) in place of the site's.
+ */
+function eclipseHighlights(eclipses: EclipseRecord[], natal: { body: string; lon: number }[], from: Date, to: Date): YearAheadEvent[] {
+  return eclipseHits(eclipses, natal, from)
+    .filter((hit) => new Date(hit.eclipse.peak) <= to)
+    .map((hit) => ({
+      at: hit.eclipse.peak,
+      kind: 'eclipse' as const,
+      body: hit.eclipse.type === 'solar' ? 'Sun' : 'Moon',
+      line: eclipseHitSentence(hit),
+      receipt: `${hit.eclipse.type} eclipse · ${monthDay(hit.eclipse.peak)} · orb ${hit.orb.toFixed(1)}°`,
+    }));
+}
+
 function dayLabel(iso: string, timeZone: string): string {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).formatToParts(new Date(iso)).map((part) => [part.type, part.value]));
   return `${parts.weekday} ${parts.day} ${parts.month} ${parts.year}`;
@@ -285,7 +302,7 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
   // Which clock the dates are on: where the person lives now when known, else the birthplace's, else UTC.
   if (!args.currentZone && args.zone) limits.push(`Dates are on the birthplace clock (${shownZone}) because no current location was given.`);
   if (!args.currentZone && !args.zone) limits.push('Dates assume UTC because no time zone was given.');
-  if (under18) limits.push(SERVER_MINOR_NOTE);
+  if (under18) limits.push(MINOR_NOTE);
   if (!timeKnown) limits.push('No birth time was given, so the Moon, the rising degree and the Midheaven are left out; contacts to the other planets can shift by about a day.');
   else if (!placed) limits.push('No birthplace coordinates were given, so the rising degree and the Midheaven are left out.');
   const points: NatalPoint[] = [...TRANSIT_BODY_ORDER.filter((body) => timeKnown || body !== 'Moon'), ...(angles ? ['ASC', 'MC'] as const : [])];
@@ -316,9 +333,8 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
       .filter((contact) => contact.exactUtc >= fromIso && contact.exactUtc <= toIso)
       .sort((a, b) => a.exactUtc.localeCompare(b.exactUtc));
     if (found.length > TRANSITS_LIMIT) limits.push(`${found.length} contacts were found; the first ${TRANSITS_LIMIT} are listed. Ask for a shorter window for the rest.`);
-    const contacts = found.slice(0, TRANSITS_LIMIT).map((contact, index) => {
+    const contacts = found.slice(0, TRANSITS_LIMIT).map((contact) => {
       const label = readingConfidenceLabel(detail, true);
-      const bodyLine = guard(transitLine(contact.transitBody, contact.aspect, pointName(contact.natalPoint)));
       return {
         date: dayLabel(contact.exactUtc, shownZone),
         exactUtc: contact.exactUtc,
@@ -332,9 +348,12 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
         confidence: readingConfidence(detail, true),
         confidenceLabel: label,
         title: `${contact.transitBody} ${contact.aspect} your ${pointName(contact.natalPoint)}`,
-        line: index === 0 ? `${bodyLine} ${label}.` : bodyLine,
+        // Each contact keeps its label in confidenceLabel; the lines say it once, in the limits, with what it means.
+        line: guard(polishTransitLine(transitLine(contact.transitBody, contact.aspect, pointName(contact.natalPoint)))),
       };
     });
+    const confidence = confidenceSentence(contacts.map((contact) => contact.confidence));
+    if (confidence) limits.push(confidence);
     return {
       data: { mode, birthDate: args.birthDate, timeKnown, placed, from: fromDate, to: toDate, zone: shownZone, scanned: { planets, points }, contacts, found: found.length, highlights: [], limits, sun, under18, pageUrl, note: TRANSITS_NOTE },
       links: [
@@ -384,20 +403,20 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
     personalEvents,
     saturnSeasonEvents(scan.saturnSeasons, fromUtc, toUtc),
     ingresses,
-    eclipseEvents(eclipseTable.eclipses as EclipseRecord[], natalBodies, fromUtc, toUtc),
+    eclipseHighlights(eclipseTable.eclipses as EclipseRecord[], natalBodies, fromUtc, toUtc),
   ]);
-  const highlights = events.map((event, index) => {
+  const highlights = events.map((event) => {
     // A sign change lands in one natal house when the rising sign is known (whole-sign houses).
     const sign = event.kind === 'ingress' ? ingressSign.get(`${event.body}|${event.at}`) : undefined;
     const number = sign && risingSign ? wholeSignHouseFromAsc(sign, risingSign) : null;
     const label = readingConfidenceLabel(detail, event.kind === 'aspect');
-    const bodyLine = guard(event.line);
     return {
       date: dayLabel(event.at, shownZone),
       endDate: event.endAt ? dayLabel(event.endAt, shownZone) : null,
       kind: event.kind,
       planet: event.body,
-      line: index === 0 ? `${bodyLine} ${label}.` : bodyLine,
+      // The label stays in confidenceLabel; the limits say it once, with what it means.
+      line: guard(polishTransitLine(longDates(event.line))),
       confidence: readingConfidence(detail, event.kind === 'aspect'),
       confidenceLabel: label,
       house: number ? { number, line: guard(`In your chart, ${cap(sign!)} is your ${ORDINAL[number]} house: ${NATAL_HOUSE_THEME[number]}.`) } : null,
@@ -408,6 +427,8 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
   if (toDate > eclipsesEnd) limits.push(`Eclipses are listed up to ${dayLabel(`${eclipsesEnd}T12:00:00Z`, 'UTC')}, where the eclipse table ends.`);
   if (scan.rangeClipped) limits.push('The scan stops at the end of 2199.');
   if (!risingSign) limits.push('Without a birth time and place, sign changes are not placed in your houses.');
+  const confidence = confidenceSentence(highlights.map((highlight) => highlight.confidence));
+  if (confidence) limits.push(confidence);
   return {
     data: { mode, birthDate: args.birthDate, timeKnown, placed, from: today, to: toDate, zone: shownZone, scanned: { planets: [...YEAR_AHEAD_PLANETS], points: (['Sun', ...(timeKnown ? ['Moon'] : []), ...YEAR_AHEAD_PERSONAL_POINTS, ...(angles ? ['ASC'] : [])] as NatalPoint[]) }, contacts: [], found: 0, highlights, limits, sun, under18, pageUrl, note: TRANSITS_NOTE },
     links: [

@@ -83,6 +83,94 @@ export interface PlaceTable {
   shards: Readonly<Record<string, readonly Row[]>>;
 }
 
+/**
+ * English names, and older ones, for places the index writes another way ("Seville" is Sevilla, "Bombay" is Mumbai),
+ * each with its country, so the name finds that place and not another of the same spelling.
+ */
+const PLACE_ALIASES: Readonly<Record<string, { name: string; country: string }>> = {
+  seville: { name: 'sevilla', country: 'Spain' },
+  cologne: { name: 'koln', country: 'Germany' },
+  ulaanbaatar: { name: 'ulan bator', country: 'Mongolia' },
+  'ulan baatar': { name: 'ulan bator', country: 'Mongolia' },
+  cracow: { name: 'krakow', country: 'Poland' },
+  ghent: { name: 'gent', country: 'Belgium' },
+  bruges: { name: 'brugge', country: 'Belgium' },
+  kiev: { name: 'kyiv', country: 'Ukraine' },
+  lucerne: { name: 'luzern', country: 'Switzerland' },
+  peking: { name: 'beijing', country: 'China' },
+  bombay: { name: 'mumbai', country: 'India' },
+  madras: { name: 'chennai', country: 'India' },
+  calcutta: { name: 'kolkata', country: 'India' },
+  bangalore: { name: 'bengaluru', country: 'India' },
+  benares: { name: 'varanasi', country: 'India' },
+  saigon: { name: 'ho chi minh city', country: 'Vietnam' },
+  rangoon: { name: 'yangon', country: 'Myanmar' },
+  marrakech: { name: 'marrakesh', country: 'Morocco' },
+  mecca: { name: 'makkah', country: 'Saudi Arabia' },
+  lyons: { name: 'lyon', country: 'France' },
+  marseilles: { name: 'marseille', country: 'France' },
+  saragossa: { name: 'zaragoza', country: 'Spain' },
+  corunna: { name: 'a coruna', country: 'Spain' },
+  leghorn: { name: 'livorno', country: 'Italy' },
+  danzig: { name: 'gdansk', country: 'Poland' },
+  breslau: { name: 'wroclaw', country: 'Poland' },
+  constantinople: { name: 'istanbul', country: 'Turkey' },
+  oporto: { name: 'porto', country: 'Portugal' },
+  pusan: { name: 'busan', country: 'South Korea' },
+  'quebec city': { name: 'quebec', country: 'Canada' },
+  'nur sultan': { name: 'astana', country: 'Kazakhstan' },
+};
+
+/** Two-letter abbreviations people write after a United States town ("Springfield, IL"), and D.C. */
+const US_STATES: Readonly<Record<string, string>> = {
+  al: 'alabama', ak: 'alaska', az: 'arizona', ar: 'arkansas', ca: 'california', co: 'colorado', ct: 'connecticut', de: 'delaware',
+  fl: 'florida', ga: 'georgia', hi: 'hawaii', id: 'idaho', il: 'illinois', in: 'indiana', ia: 'iowa', ks: 'kansas', ky: 'kentucky',
+  la: 'louisiana', me: 'maine', md: 'maryland', ma: 'massachusetts', mi: 'michigan', mn: 'minnesota', ms: 'mississippi', mo: 'missouri',
+  mt: 'montana', ne: 'nebraska', nv: 'nevada', nh: 'new hampshire', nj: 'new jersey', nm: 'new mexico', ny: 'new york',
+  nc: 'north carolina', nd: 'north dakota', oh: 'ohio', ok: 'oklahoma', or: 'oregon', pa: 'pennsylvania', ri: 'rhode island',
+  sc: 'south carolina', sd: 'south dakota', tn: 'tennessee', tx: 'texas', ut: 'utah', vt: 'vermont', va: 'virginia', wa: 'washington',
+  wv: 'west virginia', wi: 'wisconsin', wy: 'wyoming', dc: 'district of columbia',
+};
+
+/** A region as typed, folded to the index's words: "IL" and "Illinois" read alike, "D.C." is the District of Columbia. */
+const regionWords = (text: string) => {
+  const words = fold(text).replace(/[^a-z0-9]+/gu, ' ').trim();
+  return US_STATES[words.replace(/ /gu, '')] ?? words;
+};
+
+/** A hint after a comma names the place's region by its whole name (Illinois, not "Ill"), or its country. */
+function hintMatches(city: City, hint: string, last: boolean): boolean {
+  const wanted = regionWords(hint);
+  if (wanted && regionWords(city.admin1) === wanted) return true;
+  return last && countryMatches(city.country, hint);
+}
+
+/**
+ * "Springfield, Illinois", "Paris, France" or "London, Ontario, Canada": the town, then its region or country, or a
+ * region and then the country. Null when the text has no comma, or a part too short to be a name.
+ */
+function splitPlace(text: string): { name: string; hints: string[] } | null {
+  const parts = text.split(',').map((part) => part.trim());
+  if (parts.length < 2 || parts.some((part) => part.length < 2)) return null;
+  const [name, ...hints] = parts;
+  return { name, hints };
+}
+
+/**
+ * Sections of a city the index lists on their own (Paris 15 Vaugirard, Paris 20 Ménilmontant) are left out when the
+ * city itself is listed, so they never crowd out another town of the name (Paris, Texas).
+ */
+function withoutDistricts(cities: readonly City[]): City[] {
+  const near = (a: City, b: City) => Math.abs(a.lat - b.lat) < 0.3 && Math.abs(a.lon - b.lon) < 0.4;
+  // "Paris 15 Vaugirard" is a numbered section of Paris: the city's name, a space, then a number.
+  const sectionOf = (city: City, parent: City) => {
+    const name = fold(city.name);
+    const stem = `${fold(parent.name)} `;
+    return name.startsWith(stem) && /^\d/u.test(name.slice(stem.length));
+  };
+  return cities.filter((city) => !cities.some((parent) => parent !== city && parent.country === city.country && sectionOf(city, parent) && near(parent, city)));
+}
+
 function countryFold(hint: string): string {
   const folded = fold(hint.trim());
   return COUNTRY_ALIAS[folded] ?? folded;
@@ -141,8 +229,20 @@ export async function findBirthplace(
   }
   const year = Number(date.slice(0, 4));
   if (year < 1800 || year > 2199) throw new RangeError('date must be a real date from 1800 to 2199, such as 1994-05-14.');
-  const ranked = rankPlaces(table, queryVariants(args.place));
-  const matched = args.country ? ranked.filter((city) => countryMatches(city.country, args.country!)) : ranked;
+  // The name as typed; else an English or older name the index writes another way; else the name before a comma,
+  // with its region or country after it. A place whose whole name is the one asked for comes first.
+  const search = (name: string) => {
+    const alias = PLACE_ALIASES[fold(name.trim()).replace(/[^a-z0-9]+/gu, ' ').trim()];
+    const ranked = rankPlaces(table, queryVariants(alias?.name ?? name));
+    return alias ? ranked.filter((city) => countryMatches(city.country, alias.country)) : ranked;
+  };
+  let ranked = search(args.place);
+  const split = ranked.length ? null : splitPlace(args.place);
+  if (split) ranked = search(split.name).filter((city) => split.hints.every((hint, index) => hintMatches(city, hint, index === split.hints.length - 1)));
+  const wanted = fold((split?.name ?? args.place).trim());
+  const whole = (city: City) => (fold(city.name) === wanted || fold(PLACE_ALIASES[wanted]?.name ?? '') === fold(city.name) ? 0 : 1);
+  const ordered = withoutDistricts(ranked).map((city, order) => ({ city, order })).sort((a, b) => whole(a.city) - whole(b.city) || a.order - b.order).map((entry) => entry.city);
+  const matched = args.country ? ordered.filter((city) => countryMatches(city.country, args.country!)) : ordered;
   if (!matched.length && HOUSE_NUMBER.test(args.place)) throw new RangeError('Give a town or city name, not a street address.');
   const chosen = matched.slice(0, LIMIT);
   const places = [];

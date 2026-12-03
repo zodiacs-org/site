@@ -34,7 +34,8 @@ import { getSolarReturn } from './features/solar-return';
 import { getNumerology } from './features/numerology';
 import { getGoodDays } from './features/good-days';
 import { drawTarotReading } from './features/tarot';
-import { SERVER_MINOR_LOVE_NOTE, goodDaysPolicyRefusal, softenMinorServer } from './server-tone';
+import { CONFIDENCE_MEANING, SERVER_MINOR_LOVE_NOTE, goodDaysPolicyRefusal, softenMinorServer } from './server-tone';
+import { distinctDailyReading } from './horoscope-variety';
 import type { HoroscopeProgram } from '../lib/horoscope-program-types';
 import type { z } from 'zod';
 import { AI_RESULT_SCHEMA, AI_TOOL_NAMES, AI_VERSION, ALL_AI_TOOL_NAMES, COVERAGE_TOOL_NAMES, INPUT_SCHEMAS, MAX_EVENT_DAYS, OCCASION_NOTE, OCCASION_TOOL_NAMES, ORIGIN, OUTPUT_SCHEMAS, PLACE_TOOL_NAMES, SKY_EVENTS_OUTPUT_SCHEMAS, SKY_EVENTS_TOOL_NAMES, NUMEROLOGY_TOOL_NAMES, TAROT_TOOL_NAMES, UNDER_13_REFUSAL, YEAR_SCORE_TOOL_NAMES, SOLAR_RETURN_TOOL_NAMES, inputSchemaFor, GOOD_DAYS_TOOL_NAMES, type AiToolName, type SolarReturnToolName, type CoverageToolName, type GoodDaysToolName, type NumerologyToolName, type TarotToolName, type PlaceToolName, type SkyEventsToolName, type YearScoreToolName } from './contracts';
@@ -422,8 +423,45 @@ function occasionCardUrl(args: { occasion: string; date: string; time?: string; 
   return `${ORIGIN}/occasions/#${params.toString()}`;
 }
 
-function milestoneRow(milestone: Milestone) {
-  return { kind: milestone.kind, name: MILESTONE_WORDS[milestone.kind].name, index: milestone.index, age: milestone.age, first: milestone.first, last: milestone.last, passes: milestone.passes };
+/**
+ * The Moon's phase reason, when its lit share rounds to 0% or 100%: "growing (0% full)" names a new Moon, and
+ * "shrinking (100% full)" a full one, so the reason says that in words. The points it adds or takes are unchanged.
+ */
+export function moonPhaseReason(reason: string): string {
+  const edge = /^The Moon is (growing|shrinking) \((0|100)% full\): (.+)$/u.exec(reason);
+  if (!edge) return reason;
+  const [, way, lit, meaning] = edge;
+  const phase = lit === '0'
+    ? (way === 'growing' ? 'The Moon has just turned new and is starting to grow' : 'The Moon is in its last dark hours before the new Moon')
+    : (way === 'growing' ? 'The Moon is all but full and still growing' : 'The Moon has just turned full and is starting to wane');
+  return `${phase}: ${meaning}`;
+}
+
+const MILESTONE_ORDINALS = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'];
+/** What each milestone is, in a clause: the answer's own words, with an age span that fits every chart. */
+const MILESTONE_MEANING: Readonly<Record<Milestone['kind'], string>> = {
+  'jupiter-return': 'Jupiter back where it was when you were born, as it is about every twelve years; astrologers read it as the start of a new twelve-year round',
+  'saturn-return': 'Saturn back where it was at your birth, as it is about every 29 years; astrology reads it as a time to take stock and build what lasts',
+  'uranus-opposition': 'Uranus opposite its place at your birth, once in a lifetime, in the early forties; astrologers connect it with the midlife wish to do something differently',
+};
+
+/**
+ * A milestone's name as the answer gives it: which one, the age, its dates in words on the asked clock (UTC without
+ * one) and what it means, so the answer reads without the ISO instants beside it. "Saturn return" stays the
+ * milestone's kind; first, last and passes keep their instants for the panel and the card.
+ */
+export function milestoneName(milestone: Milestone, zone: string | null): string {
+  const day = (iso: string) => new Intl.DateTimeFormat('en-GB', { timeZone: zone ?? 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
+  const which = milestone.kind === 'uranus-opposition' ? '' : `${MILESTONE_ORDINALS[milestone.index - 1] ?? `Number ${milestone.index}`} `;
+  const title = `${which}${MILESTONE_WORDS[milestone.kind].name}`;
+  const span = milestone.passes.length > 1
+    ? `from ${day(milestone.first)} to ${day(milestone.last)}, in ${milestone.passes.length} passes`
+    : `on ${day(milestone.first)}`;
+  return `${title}, at age ${milestone.age}, ${span}: ${MILESTONE_MEANING[milestone.kind]}.`;
+}
+
+function milestoneRow(milestone: Milestone, zone: string | null = null) {
+  return { kind: milestone.kind, name: milestoneName(milestone, zone), index: milestone.index, age: milestone.age, first: milestone.first, last: milestone.last, passes: milestone.passes };
 }
 const occasionsLink = { title: 'Occasion cards on Zodiacs', url: `${ORIGIN}/occasions/` };
 
@@ -560,7 +598,8 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
           // With the sky events switch, search_sky_events follows them in tools/list; it gives calculated dates, not readings.
           const skyTools = offeredTools(dependencies).filter(isSkyEventsTool).map((name) => `${name} (${SKY_EVENTS_TOOL_SUMMARY[name]})`);
           const skyLine = skyTools.length ? ` ${skyTools.join(', ')} ${skyTools.length > 1 ? 'are' : 'is'} also listed there: calculated dates with no reading and no confidence label.` : '';
-          capabilities.limitations.push(`Version 0.6.0 adds tools listed in tools/list: ${added.slice(0, -1).join(', ')}${added.length > 1 ? ' and ' : ''}${added.at(-1)}. They give astrology's reading plainly, with a reading-confidence label on each forecast (how specific the details were, not the odds that an event happens), never a guarantee, and no health, financial or medical advice.${skyLine} They join the ${listed} in the tools field; coverage.tools names every tool Zodiacs offers.`);
+          // The total counts every tool this connection offers (offeredTools), so it stays right as tools are added.
+          capabilities.limitations.push(`Beyond the ${listed} in the tools field, tools/list offers ${added.slice(0, -1).join(', ')}${added.length > 1 ? ' and ' : ''}${added.at(-1)}. They give astrology's reading plainly, with a reading-confidence label on each forecast (how specific the details were, not the odds that an event happens), never a guarantee, and no health, financial or medical advice.${skyLine} Zodiacs offers ${offered.length} tools here in all, and coverage.tools names each one.`);
           capabilities.limitations.push(`Which tool: today, tomorrow or this week's general Sun-sign horoscope, get_horoscope; a month or a year, or the week's love or career readings together, get_horoscope_period; transits to a person's own chart or their year ahead, get_personal_transits; one birthday, get_birthday; lifetime returns, get_life_milestones; a chart read in the chat once a birth date is given, get_natal_chart, or open_chart_studio for the person to fill in;${offered.includes('find_birthplace') ? ' a town or city named instead of coordinates, find_birthplace;' : ''} what changes in the sky over a window, get_upcoming_events; subscribing in a calendar app, get_sky_calendar; a yes or no sky check, check_sky_fact; what a term means, whether two Sun signs are compatible, or two Sun signs as friends, explain_astrology.`);
           if (skyEvents) capabilities.limitations.push('Which tool for sky events: what changes in the sky over the next days or weeks (up to 92 days), get_upcoming_events; one kind of event months or years ahead, such as the next eclipses, a planet\'s next retrograde, when a planet changes sign, every full Moon next year or this week\'s void-of-course Moon periods, search_sky_events; eclipses, retrograde periods and Moons in a calendar app, get_sky_calendar; a yes or no check on one moment or day, check_sky_fact. In a birth chart, get_natal_chart gives the lunar nodes and Chiron, and takes houseSystem placidus for Placidus houses.');
           // Numerology is a separate tradition from astrology, and the line says so.
@@ -659,7 +698,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
           return failure(tool, 'calendar-unknown', 'That date was skipped by a calendar change in that time zone, so the local date is ambiguous. Try checking without a time zone to inspect the full UTC day.');
         }
         if (zoneFlags.includes('host-zone-data-differs')) {
-          return failure(tool, 'host-zone-data-differs', 'Time zone rules near that historical date differ across calendars. Try checking without a time zone to inspect the full UTC day.');
+          return failure(tool, 'host-zone-data-differs', 'This server\'s time zone data and Zodiacs\' own zone history disagree near that date, so the local day is uncertain. Try checking without a time zone to inspect the full UTC day.');
         }
         const publishedLocalFlags = (flags: readonly string[]) => flags.filter((flag) => flag === 'dst-gap' || flag === 'dst-fold' || flag === 'lmt');
         const calculation = rawCalculation.result.zone
@@ -700,7 +739,11 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         const minor = args.birthDate !== undefined && isUnderAge(args.birthDate, ageToday, 18);
         const loveWithheld = minor && args.focus === 'love';
         const request = { period: args.period ?? 'day', focus: loveWithheld ? 'general' : args.focus ?? 'general', ...(args.sign ? { sign: args.sign } : {}), ...(args.date ? { date: args.date } : {}) } as const;
-        const answer = resolveHoroscope(window, request, zone, zoneSource, localDate, ORIGIN);
+        const published = resolveHoroscope(window, request, zone, zoneSource, localDate, ORIGIN);
+        // A day's love or career reading is made distinct from the day before's (./horoscope-variety.ts).
+        const answer = published.status === 'available' && published.reading && request.period === 'day' && published.sign
+          ? { ...published, reading: { ...published.reading, paragraphs: distinctDailyReading(window, published.sign, request.focus, published.date, published.reading.paragraphs) } }
+          : published;
         const softenAnswerServer = (resolved: typeof answer): typeof answer => {
           const base = softenMinorAnswer(resolved);
           if (!base.reading) return base;
@@ -732,8 +775,9 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         if (loveWithheld) (data as { message?: string }).message = answer.message ? `${answer.message} ${SERVER_MINOR_LOVE_NOTE}` : SERVER_MINOR_LOVE_NOTE;
         const horoscope = data as { status: string; disclosure: string; reading?: { paragraphs: { text: string; heading?: string }[] }; personal?: { note: string } };
         const signLabel = readingConfidenceLabel('sign');
+        // The Sun-sign reading's confidence, with what the number means; a personal week below states its own.
         if (horoscope.status !== 'choose-sign') {
-          horoscope.disclosure = `${horoscope.disclosure} ${signLabel} (reflects Sun sign alone, not outcome odds).`;
+          horoscope.disclosure = `${horoscope.disclosure} ${signLabel}: this reading uses the Sun sign alone, and the number says ${CONFIDENCE_MEANING}.`;
         }
         // A personal forecast takes a birth date, so it follows the same switch as the other birth-date tools.
         if (args.birthDate && dependencies.occasions) {
@@ -747,9 +791,10 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
             const personal = guardPersonalWeek(await personalWeek({ birthDate: args.birthDate, ...(args.birthTime ? { birthTime: args.birthTime } : {}), ...(birthZone ? { birthZone } : {}) }, now, localTime(), zone), args.birthDate, ageToday);
             const personalLabel = readingConfidenceLabel(readingDetail({ hasDate: true, hasTime: args.birthTime !== undefined, hasPlace: false }));
             const timingHint = personal.timeKnown
-              ? 'Birth time included, so Moon contacts appear above.'
-              : 'Adding a birth time adds personal Moon contacts.';
-            personal.note = `${personal.note} ${timingHint} ${personalLabel}.`;
+              ? 'With the birth time, the Moon\'s contacts are included.'
+              : 'Without a birth time the Moon\'s contacts are left out; a birth time adds them.';
+            // Its own number, read from the birth date, so it is higher than the Sun-sign reading's and says why.
+            personal.note = `${personal.note} ${timingHint} ${personalLabel} for this personal week, read from the birth date${personal.timeKnown ? ' and time' : ''}.`;
             (data as { personal?: unknown }).personal = personal;
           } catch (error) {
             if (error instanceof RangeError) return failure(tool, 'invalid-request', error.message);
@@ -791,7 +836,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         const cardUrl = occasionCardUrl({ ...args, latitude: hasPlace ? roundCoordinate(args.latitude!) : undefined, longitude: hasPlace ? roundCoordinate(args.longitude!) : undefined, date, ...(zone ? { zone } : {}) });
         const detail = readingDetail({ hasDate: true, hasTime: args.time !== undefined, hasPlace });
         const label = readingConfidenceLabel(detail);
-        const withLabel = <T extends { verdict: string; reasons: string[] }>(rating: T): T => ({ ...rating, verdict: `${rating.verdict}. ${label}.` });
+        const withLabel = <T extends { verdict: string; reasons: string[] }>(rating: T): T => ({ ...rating, verdict: `${rating.verdict}. ${label}.`, reasons: rating.reasons.map(moonPhaseReason) });
         const rating = withLabel(rateOccasionDate(args.occasion, card.sky));
         if (best) best = { ...best, best: best.best.map((day) => withLabel(day)) };
         const signOf = (body: string) => card.sky.bodies.find((row) => row.body === body)?.sign ?? null;
@@ -803,7 +848,8 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
           occasion: args.occasion, date, time: args.time ?? null, zone, place: args.place ?? null, names: args.names ?? null,
           card: card.words,
           instant: clockTime(card.instant, zone), instantIs: args.time ? 'given-time' : zone ? 'local-noon' : 'utc-noon',
-          sky: { bodies: card.sky.bodies, moon: card.sky.moon, retrograde: card.sky.retrograde },
+          // A degree of 29.95 or more rounds to 30.0, which is the next sign's 0; it is shown as 29.9 of its own sign.
+          sky: { bodies: card.sky.bodies.map((row) => (row.degree >= 30 ? { ...row, degree: 29.9 } : row)), moon: card.sky.moon, retrograde: card.sky.retrograde },
           moonSignChange: card.moonSignChange,
           rating,
           bestDays: best,
@@ -842,7 +888,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         }
         data = {
           birthDate: args.birthDate, timeKnown: card.timeKnown, asOf: card.asOf,
-          milestones: card.milestones.map(milestoneRow), next: card.next ? milestoneRow(card.next) : null,
+          milestones: card.milestones.map((milestone) => milestoneRow(milestone, zone)), next: card.next ? milestoneRow(card.next, zone) : null,
           numbers: card.numbers,
           // The page's link carries the birth date only, so it reproduces an untimed answer and no other.
           cardUrl: args.time === undefined && args.zone === undefined && args.longitude === undefined
@@ -950,7 +996,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         break;
       }
       case 'explain_astrology': {
-        ({ data, links } = explainAstrology(INPUT_SCHEMAS.explain_astrology.parse(input), ORIGIN, { skyEvents, ...(numerologyOn(dependencies) ? { numerology: true } : {}), ...(tarotOn(dependencies) ? { tarot: true, ...(dependencies.tarotPage ? { tarotPage: true, tarotOrigin: dependencies.siteOrigin ?? ORIGIN } : {}) } : {}) }));
+        ({ data, links } = explainAstrology(INPUT_SCHEMAS.explain_astrology.parse(input), ORIGIN, { skyEvents, ...(personalOn(dependencies) ? { vedic: true } : {}), ...(numerologyOn(dependencies) ? { numerology: true } : {}), ...(tarotOn(dependencies) ? { tarot: true, ...(dependencies.tarotPage ? { tarotPage: true, tarotOrigin: dependencies.siteOrigin ?? ORIGIN } : {}) } : {}) }));
         break;
       }
       case 'search_sky_events': {

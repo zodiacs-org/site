@@ -43,6 +43,7 @@ import { SkippedBirthTimeError, birthTimeOnClock, withClockLimit } from '../../l
 import { isGeographicPole } from '../../lib/geo/coordinates';
 import { pageChart, pageLongitudes } from './page-ephemeris';
 import { retrogradeBirthDayEnds, birthFields, castNatal, currentClock, definePersonalTool, refineBirth, zoneField, type BirthArgs, type PersonalToolContext } from './shared';
+import { polishRetrogradeForMe } from './answer-polish';
 
 export { RETROGRADE_ASK, RETROGRADE_LINE, RETROGRADE_PLANETS, formatPosition, type RetrogradeLoop, type RetrogradePlanet };
 
@@ -277,5 +278,9 @@ export const retrogradeForMeTool = definePersonalTool({
   clockDependent: true,
   pageFlag: 'PUBLIC_RETROGRADES_FOR_YOU_ENABLED',
   example: { birthDate: '1990-05-03', time: '08:30', zone: 'Europe/Madrid', latitude: 40.42, longitude: -3.7, currentZone: 'Europe/Madrid' },
-  run: (args, context) => retrogradeForMe(args, context),
+  // retrogradeForMe() stays what the /retrogrades/for-you/ page shows; the hosted answer gets the server-only finish.
+  run: async (args, context) => {
+    const result = await retrogradeForMe(args, context);
+    return 'refused' in result ? result : { ...result, data: polishRetrogradeForMe(result.data) };
+  },
 });

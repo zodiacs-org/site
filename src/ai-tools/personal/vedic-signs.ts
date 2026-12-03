@@ -24,6 +24,7 @@ import { untimedInstant } from '../../lib/vedic-signs/untimed';
 import { RASHIS, VEDIC_AYANAMSAS, type VedicAyanamsa } from '../../lib/vedic-signs/wording';
 import { isUnderAge } from '../features/reading-guards';
 import { birthDayEnds, birthFields, definePersonalTool, refineBirth, resolveBirth, withCheckedZone, type BirthArgs } from './shared';
+import { polishVedicSigns } from './answer-polish';
 
 export { NAKSHATRA_LORE, RASHIS, RASHI_LINE, VEDIC_AYANAMSAS, VEDIC_NOTE, type VedicAyanamsa } from '../../lib/vedic-signs/wording';
 
@@ -130,5 +131,9 @@ export const vedicSignsTool = definePersonalTool({
   clockDependent: true,
   pageFlag: 'PUBLIC_VEDIC_SIGNS_ENABLED',
   example: { birthDate: '1990-05-03', time: '08:30', zone: 'Asia/Kolkata', latitude: 28.61, longitude: 77.21 },
-  run: async (args, context) => vedicSigns(await withCheckedZone(args, context), context.localTime, context.origin, context.pageOn === true, context.now),
+  // vedicSigns() stays what the /vedic-signs/ page shows; the hosted answer gets the server-only finish (./answer-polish.ts).
+  run: async (args, context) => {
+    const result = await vedicSigns(await withCheckedZone(args, context), context.localTime, context.origin, context.pageOn === true, context.now);
+    return { ...result, data: polishVedicSigns(result.data) };
+  },
 });

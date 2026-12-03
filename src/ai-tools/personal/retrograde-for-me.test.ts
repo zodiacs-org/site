@@ -5,7 +5,7 @@ import { wholeSignHouseFromAsc } from '../../lib/daily';
 import { SIGNS, signIndexForLongitude } from '../../lib/signs';
 import { UNDER_13_REFUSAL } from '../contracts';
 import { UNDER_13_SENTENCE as UNDER_13_PLAIN } from '../../lib/good-days/find';
-import { SERVER_MINOR_NOTE as MINOR_NOTE } from '../server-tone';
+import { MINOR_NOTE } from '../features/reading-guards';
 import { executeAiTool } from '../tools';
 import { createAiNodeHandler } from '../http';
 import { RETROGRADE_ASK, RETROGRADE_LINE, retrogradeForMe, retrogradeForMeTool, retrogradeLoops } from './retrograde-for-me';

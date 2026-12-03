@@ -17,8 +17,7 @@
 import { wholeSignHouseFromAsc } from '../daily';
 import { NATAL_HOUSE_THEME } from '../natal';
 import { SIGNS, signBySlug, signIndexForLongitude } from '../signs';
-import { isUnder13, isUnderAge, softenHealth } from '../../ai-tools/features/reading-guards';
-import { SERVER_MINOR_NOTE as MINOR_NOTE, softenMinorServer } from '../../ai-tools/server-tone';
+import { MINOR_NOTE, isUnder13, isUnderAge, softenHealth, softenMinor } from '../../ai-tools/features/reading-guards';
 import { readingConfidence, readingConfidenceLabel, readingDetail, type ReadingDetail } from '../../ai-tools/reading-confidence';
 import { earliestToday } from '../birth-date-policy';
 
@@ -301,7 +300,7 @@ export function natalBasis(input: {
 /** One planet's period: status, stations, shadows, houses, natal points and the reading, on the given clock. */
 export function retrogradePeriod(planet: RetrogradePlanet, loops: LoopSet, now: Date, zone: string, basis: NatalBasis): { period: RetrogradePeriod; opening: string } {
   // The sixth house never reads as health beside a dated window; the romance wording goes for someone under 18.
-  const soften = (text: string) => softenHealth(basis.minor ? softenMinorServer(text) : text);
+  const soften = (text: string) => softenHealth(basis.minor ? softenMinor(text) : text);
   const { current: loop, previous, retrogradeNow } = loops;
   const confidence = readingConfidence(basis.detail);
   const confidenceLabel = readingConfidenceLabel(basis.detail);

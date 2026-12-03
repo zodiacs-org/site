@@ -255,7 +255,7 @@ describe('0.6.0 keeps the thirteen published tools as they are', () => {
     const capabilities = (await rpc('tools/call', { name: 'get_capabilities', arguments: {} })).result.structuredContent;
     expect(capabilities.data.version).toBe('0.7.1');
     expect(capabilities.data.tools).toEqual([...ALL_AI_TOOL_NAMES]);
-    expect(capabilities.data.limitations.join(' ')).toContain('Version 0.6.0 adds tools listed in tools/list');
+    expect(capabilities.data.limitations.join(' ')).toContain('Beyond the 13 in the tools field, tools/list offers ');
   });
 });
 
@@ -269,9 +269,10 @@ describe('get_capabilities names every tool offered', () => {
     const named = EVERY_AI_TOOL_NAME.filter((name) => result.data.tools.includes(name as never) || text.includes(`${name} (`));
     expect(named).toEqual([...EVERY_AI_TOOL_NAME]);
     expect(named).toHaveLength(19);
-    expect(text).toContain('Version 0.6.0 adds tools listed in tools/list: get_natal_chart (a birth chart readout), get_horoscope_period (');
+    expect(text).toContain('Beyond the 13 in the tools field, tools/list offers get_natal_chart (a birth chart readout), get_horoscope_period (');
     expect(text).toContain('and find_birthplace (a town or city name, with coordinates and a time zone for the chart tools).');
-    expect(text).toContain('They join the 13 in the tools field; coverage.tools names every tool Zodiacs offers.');
+    // The total is every tool offered, so it stays right as tools are added.
+    expect(text).toContain('Zodiacs offers 19 tools here in all, and coverage.tools names each one.');
     expect(result.data.coverage.eclipses).toContain('get_horoscope_period');
     expect(result.data.coverage.aspects).toContain('get_personal_transits');
     expect(result.data.coverage.tools.split(', ')).toHaveLength(19);

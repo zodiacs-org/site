@@ -35,10 +35,11 @@ import { bigThree } from '../../lib/interpretations';
 import { chartWeather, natalAspectLine, planetInHouseLine } from '../../lib/natal';
 import { NATAL_BODY_THEME, placementContext } from '../../lib/natal-context';
 import { roundCoordinate } from '../plain-text';
+import { isGeographicPole } from '../../lib/geo/coordinates';
 import { SIGNS, formatLongitude, signIndexForLongitude, type Element, type Modality } from '../../lib/signs';
 import { parseCivilDate, parseCivilTime } from '../../lib/time/civil-date';
-import { isUnderAge, softenHealth } from './reading-guards';
-import { SERVER_MINOR_NOTE, softenMinorServer } from '../server-tone';
+import { MINOR_NOTE, isUnderAge, softenHealth } from './reading-guards';
+import { softenMinorServer } from '../server-tone';
 import { CHIRON_ABOUT, CHIRON_MEANING, CHIRON_OUTSIDE, chironAspectLine, chironAt, chironHouseLine, chironSignLine, chironSignsBetween } from './chiron';
 import { bigThreeShareUrl } from '../share-links';
 
@@ -242,6 +243,7 @@ export function birthTimeNote(date: string, time: string, zone: string, resolved
 }
 
 const slugAt = (index: number | null) => (index === null ? null : SIGNS[index].slug);
+const listAnd = (items: readonly string[]) => (items.length < 3 ? items.join(' and ') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 const signName = (slug: string) => SIGNS.find((sign) => sign.slug === slug)!.name;
 const placementUrl = (origin: string, body: string, slug: string) => `${origin}/learn/placements/${body.toLowerCase()}-in-${slug}/`;
 
@@ -260,7 +262,9 @@ export async function getNatalChart(args: NatalChartInput | NatalChartInputWithH
   // Placidus only with the sky events switch, and only when asked for; the engine falls back to whole sign near the poles.
   const placidus = !!options.skyEvents && 'houseSystem' in args && args.houseSystem === 'placidus';
   const chart = computeChart({ utc, ...(placed ? { latitude, longitude } : {}), houseSystem: placidus ? 'placidus' : 'whole', timeKnown });
-  const angles = timeKnown && placed ? chart.angles : null;
+  // At a geographic pole the horizon gives no rising degree: the engine's angle there is an artifact, so it is left out.
+  const atPole = placed && isGeographicPole(latitude!);
+  const angles = timeKnown && placed && !atPole ? chart.angles : null;
 
   // Without a birth time, the signs each body passed through on the birth day: the local day with a zone,
   // else every zone's version of that date (UTC-12 to UTC+14).
@@ -321,7 +325,17 @@ export async function getNatalChart(args: NatalChartInput | NatalChartInputWithH
     const row = chart.bodies.find((entry) => entry.body === body)!;
     return { body, lon: row.lon, retrograde: row.retrograde, sign: settled(body) ?? undefined };
   });
-  const weather = chartWeather(weatherBodies, angles ? (body) => houseFor(chart.bodies.find((entry) => entry.body === body)!.lon) : undefined);
+  // A planet that changed sign on an untimed birth day has no settled sign, so it is left out of the element and
+  // modality counts rather than counted at its midday sign; the lines then count the planets that are in.
+  const settledWeather = weatherBodies.filter((row) => row.sign !== undefined);
+  const counted = settledWeather.length;
+  const rawWeather = chartWeather(settledWeather, angles ? (body) => houseFor(chart.bodies.find((entry) => entry.body === body)!.lon) : undefined);
+  const weather = counted === PLANETS.length ? rawWeather : {
+    ...rawWeather,
+    lines: rawWeather.lines.map((line) => line
+      .replace(' of the ten planets.', ` of the ${counted} planets whose signs the birth day settles.`)
+      .replace(/ count (\d+) of ten: /u, ` count $1 of ${counted}: `)),
+  };
 
   const unknown: string[] = [];
   if (!timeKnown) {
@@ -335,7 +349,11 @@ export async function getNatalChart(args: NatalChartInput | NatalChartInputWithH
     if (!sun.sign) unknown.push(`The Sun changed sign that day, from ${sun.possibleSigns.map(signName).join(' to ')}; the birth time settles the Sun sign.`);
   } else if (!placed) {
     unknown.push('No birthplace coordinates were given, so the rising sign and the houses are unknown.');
+  } else if (atPole) {
+    unknown.push('The rising sign and the houses are undefined at a geographic pole, where the horizon gives no rising degree, so they are left out.');
   }
+  const unsettled = PLANETS.filter((body) => !settled(body));
+  if (unsettled.length) unknown.push(`The element and modality counts leave out ${listAnd(unsettled.map((body) => (body === 'Sun' || body === 'Moon' ? `the ${body}` : body)))}, which changed sign that day.`);
   if (!args.zone) unknown.push('No time zone was given, so the chart is cast for noon UTC on the birth date.');
 
   const big = (kind: 'sun' | 'moon' | 'rising', slug: string | null, options: string[], url: string | null) => ({
@@ -394,10 +412,11 @@ export async function getNatalChart(args: NatalChartInput | NatalChartInputWithH
   };
   const chiron = options.skyEvents ? chironReading() : null;
   const houseNote = !placidus ? null
+    : atPole && timeKnown ? 'Houses are undefined at a geographic pole, so the chart has none.'
     : !angles ? 'Placidus houses need the birth time and place, so the chart has no houses.'
       : chart.flags.includes('polar-fallback') ? `Placidus houses cannot be drawn at ${Math.abs(latitude!).toFixed(2)} degrees ${latitude! >= 0 ? 'north' : 'south'}: from about 66.6 degrees latitude some degrees of the zodiac never rise or set, so the chart uses whole-sign houses instead.`
         : null;
-  if (under18) unknown.push(SERVER_MINOR_NOTE);
+  if (under18) unknown.push(MINOR_NOTE);
   const data: NatalChartData = {
     birthDate: args.birthDate,
     time: args.time ?? null,

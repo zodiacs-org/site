@@ -30,8 +30,8 @@ import { birthDayEnds, birthDayRange, cachedLongitude, untimedScoreNote } from '
 import { dayName, yearReading } from '../../lib/year-score/reading';
 import { figureYearScoreShareUrl, yearScoreShareUrl } from '../../lib/year-score/share';
 import { readingConfidence, readingConfidenceLabel, readingDetail } from '../reading-confidence';
-import { isUnderAge, softenHealth } from './reading-guards';
-import { SERVER_MINOR_NOTE, softenMinorServer } from '../server-tone';
+import { MINOR_NOTE, isUnderAge, softenHealth } from './reading-guards';
+import { softenMinorServer } from '../server-tone';
 
 const DAY = 86_400_000;
 const ZONE_PATTERN = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+){0,3}$/;
@@ -246,7 +246,7 @@ export async function getYearScore(args: YearScoreInput, now: Date, clock: YearS
   const guard = (text: string) => softenHealth(under18 ? softenMinorServer(text) : text);
   const { utc, clockLimit } = await resolveYearScoreBirth(birthDate, time, timeZone, clock, longitude);
   if (clockLimit) limits.push(clockLimit);
-  if (under18) limits.push(SERVER_MINOR_NOTE);
+  if (under18) limits.push(MINOR_NOTE);
   const { natal } = natalPointsAt(utc, timeKnown);
   const sun = settledSun(birthDate, utc, timeKnown, timeZone, clock, longitude);
   const longitudeAt = cachedLongitude((body: SlowPlanet, date: Date) => bodyLongitude(body, date));

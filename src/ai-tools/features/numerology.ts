@@ -112,6 +112,12 @@ export function getNumerology(args: NumerologyInput, context: NumerologyContext)
   }
   const data: NumerologyData = {
     ...reading,
+    // A karmic debt the birthday carries names the day of the month (13, 14, 16 or 19), so the answer leaves the
+    // birthday out of carriedBy, and leaves out a debt only the birthday carries: it never gives away the exact day.
+    karmicDebts: reading.karmicDebts.flatMap((debt) => {
+      const carriedBy = debt.carriedBy.filter((position) => position !== 'birthday');
+      return carriedBy.length ? [{ ...debt, carriedBy }] : [];
+    }),
     personalYear: { ...reading.personalYear, yearFrom: args.year !== undefined ? 'request' : context.currentYearFrom },
     method: NUMEROLOGY_METHOD,
     note: NUMEROLOGY_NOTE,

@@ -14,8 +14,7 @@
  */
 import { NOTICEABLE_KM, type AcgAngle, type AcgBody, type BodyLines, type LineDistance } from './lines.js';
 import { readingConfidence, readingConfidenceText, readingDetail } from '../../ai-tools/reading-confidence.js';
-import { isUnderAge } from '../../ai-tools/features/reading-guards.js';
-import { SERVER_MINOR_NOTE as MINOR_NOTE } from '../../ai-tools/server-tone.js';
+import { MINOR_NOTE, isUnderAge } from '../../ai-tools/features/reading-guards.js';
 import { earliestToday } from '../birth-date-policy.js';
 
 export { MINOR_NOTE };

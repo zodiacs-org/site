@@ -5,7 +5,7 @@ import { createAiNodeHandler } from './http';
 import { EVERY_AI_TOOL_NAME, SOLAR_RETURN_SWITCH_ENV, UNDER_13_REFUSAL } from './contracts';
 import { createLocalTimeModule } from '../../api/_compute/local-time.mjs';
 import { getSolarReturn } from './features/solar-return';
-import { SERVER_MINOR_NOTE as MINOR_NOTE } from './server-tone';
+import { MINOR_NOTE } from './features/reading-guards';
 import { REPEATED_BIRTH_TIME } from '../lib/vedic-signs/clock';
 import { parseSolarReturnShare } from '../lib/solar-return/share';
 import { handleSolarReturnImageRequest, handleSolarReturnLinkRequest, isResultShareRoute } from '../server/result-preview';

@@ -20,7 +20,8 @@ import { queryVariants, type PlaceTable } from '../features/birthplace';
 import { fold, queryRows, shardKey, type Row } from '../../lib/geo/rank';
 import { coordinateText, distinctPlaceLabels, placeId, placeLabelText, rowPoint } from '../../lib/geo/place-label';
 import { roundCoordinate } from '../plain-text';
-import { SERVER_MINOR_NOTE, softenMinorServer } from '../server-tone';
+import { MINOR_NOTE } from '../features/reading-guards';
+import { softenMinorServer } from '../server-tone';
 import { readingConfidence, readingConfidenceText } from '../reading-confidence';
 import { birthFields, castNatal, definePersonalTool, refineBirth, withCheckedZone, type PersonalToolContext } from './shared';
 
@@ -424,7 +425,7 @@ export async function getAstrocartography(args: AstrocartographyInput, context: 
   ];
   const clockChange = clockChangeLimit(natal.flags, natal.jumpMinutes);
   if (clockChange) limits.push(clockChange);
-  if (under18) limits.push(SERVER_MINOR_NOTE);
+  if (under18) limits.push(MINOR_NOTE);
   const asked = args.cities ?? [];
   const ids = args.placeIds ?? [];
   const didYouMean: AstrocartographyData['didYouMean'] = [];

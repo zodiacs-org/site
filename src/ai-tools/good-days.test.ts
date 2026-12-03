@@ -226,11 +226,11 @@ describe('privacy', () => {
     expect(time.isError).toBe(true);
     expect(time.structuredContent.error.message).toBe('A birth time needs its birthplace time zone (birthZone).');
     const lottery = await call(host, 'find_good_days', { goal: 'lottery' });
-    expect(lottery.structuredContent.error.message).toContain('betting tips, sports picks, or lottery timing');
+    expect(lottery.structuredContent.error.message).toContain('Zodiacs does not pick bets, sports results or lottery numbers');
     const medical = await call(host, 'find_good_days', { goal: 'medical checkup' });
     expect(medical.structuredContent.error.message).toContain('medical');
     const invest = await call(host, 'find_good_days', { goal: 'invest in stocks' });
-    expect(invest.structuredContent.error.message).toContain('financial forecasts');
+    expect(invest.structuredContent.error.message).toContain('Zodiacs does not time investments or trades');
     const goal = await call(host, 'find_good_days', { goal: 'picnic' });
     expect(goal.structuredContent.error.message).toBe('goal must be one of: launch, contract, move, relationship, travel, job, wedding.');
     const long = await call(host, 'find_good_days', { goal: 'travel', from: '2027-01-01', to: '2028-06-01' });

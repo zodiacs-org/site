@@ -3,7 +3,7 @@ import { NAKSHATRAS } from '@zodiacs/engine/vedic';
 import { createLocalTimeModule } from '../../../api/_compute/local-time.mjs';
 import { executeAiTool } from '../tools';
 import { vedicSigns, vedicSignsData, vedicSignsTool, NAKSHATRA_LORE, RASHI_LINE } from './vedic-signs';
-import { SERVER_MINOR_NOTE as MINOR_NOTE } from '../server-tone';
+import { MINOR_NOTE } from '../features/reading-guards';
 import { REPEATED_BIRTH_TIME, SKIPPED_BIRTH_TIME, SkippedBirthTimeError } from '../../lib/vedic-signs/clock';
 import { birthDayEnds, forbiddenClaim } from './shared';
 import { localDaySpan } from '../../lib/time/local-day';

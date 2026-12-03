@@ -62,10 +62,19 @@ describe('explain_astrology', () => {
   });
 
   it('declines systems it does not cover and topics it has no explainer for', async () => {
-    for (const topic of ['tarot card meanings', 'numerology life path', 'horary question', 'Vedic astrology', 'sidereal astrology', 'What is sidereal astrology?']) {
+    for (const topic of ['tarot card meanings', 'numerology life path', 'horary question']) {
       const { data } = explainAstrology({ topic });
       expect(data, topic).toMatchObject({ found: false, topic: null, paragraphs: [] });
       expect(data.message).toContain('does not cover');
+      expect(data.topics).toEqual([...EXPLAIN_TOPICS]);
+    }
+    // Vedic and sidereal astrology get the two zodiacs side by side, and the Vedic signs when the personal tools are on.
+    for (const topic of ['Vedic astrology', 'sidereal astrology', 'What is sidereal astrology?', 'vedic vs western']) {
+      const { data } = explainAstrology({ topic });
+      expect(data, topic).toMatchObject({ found: false, topic: null, paragraphs: [] });
+      expect(data.message).toContain('tropical zodiac');
+      expect(data.message).not.toContain('Vedic Sun, Moon and rising signs');
+      expect(explainAstrology({ topic }, undefined, { vedic: true }).data.message).toContain('Vedic Sun, Moon and rising signs');
       expect(data.topics).toEqual([...EXPLAIN_TOPICS]);
     }
     const unknown = explainAstrology({ topic: 'quantum entanglement' }).data;

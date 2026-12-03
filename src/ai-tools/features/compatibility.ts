@@ -310,7 +310,7 @@ export async function computePersonChart(person: CompatibilityPerson, localTime:
 
 /** The note for a famous person's side: their birth time is not on record. */
 export function famousNote(famous: Pick<IndexPerson, 'name' | 'birthplace'>): string {
-  return `${famous.name}'s birth time is not on record, so Zodiacs uses their published chart for 12:00 civil time in ${famous.birthplace}. Their Moon and rising sign are left out, and the other orbs can differ by about a degree.`;
+  return `${famous.name}'s birth time is not on record, so Zodiacs uses their published chart for 12:00 civil time in ${famous.birthplace}. Their Moon and rising sign are left out, and the other contacts can be about a degree closer or wider than at their real birth time.`;
 }
 
 function notesFor(a: PersonChart, b: PersonChart): string[] {
@@ -319,7 +319,7 @@ function notesFor(a: PersonChart, b: PersonChart): string[] {
     if (side.famous) {
       notes.push(famousNote(side.famous));
     } else if (!side.timeKnown) {
-      notes.push(`Without a birth time for ${side.label}, the Moon is left out: it moves about 13° in a day, so its contacts cannot be placed. Positions are for noon on the birth date, and the other orbs can differ by about a degree.`);
+      notes.push(`Without a birth time for ${side.label}, the Moon is left out: it moves about 13° in a day, so its contacts cannot be placed. Positions are for noon on the birth date, so the other contacts can be about a degree closer or wider than at the real birth time.`);
     } else if (!side.placed) {
       notes.push(`Without a birthplace for ${side.label}, the rising sign and houses are left out.`);
     }

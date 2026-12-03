@@ -114,9 +114,9 @@ export async function getGoodDays(args: GoodDaysToolInput, clock: GoodDaysClock,
   const data: GoodDaysData = {
     goal: result.goal, goalLabel: result.goalLabel, from: result.from, to: result.to, days: result.days,
     zone: options.zone, zoneSource: options.zoneSource,
-    best: result.best.map((day) => ({ ...day, confidenceLabel: label })),
-    avoid: result.avoid,
-    periods: result.periods,
+    best: result.best.map((day) => ({ ...day, factors: day.factors.map(moonSignWords), reason: moonSignWords(day.reason), confidenceLabel: label })),
+    avoid: result.avoid.map((day) => ({ ...day, reason: moonSignWords(day.reason) })),
+    periods: result.periods.map(periodWords),
     personal: result.personal,
     confidence: readingConfidence(detail),
     confidenceLabel: label,
@@ -133,6 +133,53 @@ export async function getGoodDays(args: GoodDaysToolInput, clock: GoodDaysClock,
     { title: 'How we calculate', url: `${options.origin}/methodology/` },
   ];
   return { data, links };
+}
+
+/**
+ * What tradition reads in each sign the launch goal favours for the Moon. GOAL_RULES gives the goal one phrase for all
+ * of them ("bold and lasting"), which reads wrong for Taurus or Cancer; the hosted answers name each sign's own. The
+ * site and its panel keep GOAL_RULES as it is.
+ */
+const LAUNCH_MOON: Readonly<Record<string, string>> = {
+  Aries: 'bold, for a quick and decisive start',
+  Taurus: 'steady, for a start meant to last',
+  Cancer: 'protective, for a start that is well looked after',
+  Leo: 'confident, for a start made in plain view',
+  Sagittarius: 'hopeful, for a start that aims wide',
+};
+
+/** A good-day line with each favoured Moon sign's own words, read as a sentence ("Taurus is a sign that tradition reads as"). */
+export function moonSignWords(text: string): string {
+  return text
+    .replace(/\b(Aries|Taurus|Cancer|Leo|Sagittarius)(,| is) a sign tradition reads as bold and lasting for a start/gu, (_match, name: string, joint: string) => `${name}${joint} a sign tradition reads as ${LAUNCH_MOON[name]}`)
+    .replace(/ is a sign tradition (reads|sets)/gu, ' is a sign that tradition $1');
+}
+
+/** What tradition reads in a retrograde during the window, said once and plainly. */
+const RETROGRADE_MEANING: Readonly<Record<string, string>> = {
+  Mercury: 'Tradition reads a Mercury retrograde as a time of delays and second thoughts in plans, messages and paperwork.',
+  Venus: 'Astrology traditionally cautions against new commitments while Venus is retrograde.',
+  Mars: 'Tradition reads a Mars retrograde as a time to hold back on decisive moves.',
+};
+
+/**
+ * A retrograde period's line in plain words: when it turns within the window, or that it runs on past either end,
+ * rather than "from 10 January 2027 to 10 January 2027 (it carries on after this window)". Eclipses are unchanged.
+ */
+export function periodWords<P extends { kind: string; from: string; to: string; line: string }>(period: P): P {
+  const planet = /^(mercury|venus|mars)-retrograde$/u.exec(period.kind)?.[1];
+  if (!planet) return period;
+  const name = planet.charAt(0).toUpperCase() + planet.slice(1);
+  const before = period.line.includes('(it began before this window)');
+  const after = period.line.includes('(it carries on after this window)');
+  const from = longDay(period.from);
+  const to = longDay(period.to);
+  const span = before && after ? `${name} is retrograde for the whole of this window.`
+    : before ? `${name} is already retrograde when this window opens and turns direct on ${to}.`
+      : after ? `${name} turns retrograde on ${from} and is still retrograde when this window closes.`
+        : period.from === period.to ? `${name} is retrograde on ${from}.`
+          : `${name} turns retrograde on ${from} and direct on ${to}.`;
+  return { ...period, line: `${span} ${RETROGRADE_MEANING[name]}` };
 }
 
 /** For the description and get_capabilities: the window the finder covers, in words. */

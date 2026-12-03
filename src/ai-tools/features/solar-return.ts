@@ -24,8 +24,8 @@ import { solarReturnThemes } from '../../lib/solar-return/themes';
 import { solarReturnShareUrl } from '../../lib/solar-return/share';
 import { readingConfidence, readingConfidenceLabel, readingDetail } from '../reading-confidence';
 import { roundCoordinate } from '../plain-text';
-import { isUnderAge, softenHealth } from './reading-guards';
-import { SERVER_MINOR_NOTE, softenMinorServer } from '../server-tone';
+import { MINOR_NOTE, isUnderAge, softenHealth } from './reading-guards';
+import { softenMinorServer } from '../server-tone';
 
 const DAY = 86_400_000;
 const ZONE_PATTERN = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+){0,3}$/;
@@ -156,7 +156,7 @@ export async function getSolarReturn(args: SolarReturnInput, now: Date, clock: S
   const jupiter = placements.find((row) => row.body === 'Jupiter')!.sign;
   const limits: string[] = [];
   if (clockLimit) limits.push(clockLimit);
-  if (under18) limits.push(SERVER_MINOR_NOTE);
+  if (under18) limits.push(MINOR_NOTE);
   if (!timeKnown) limits.push('No birth time was given, so the return instant can shift by up to about a day; the Moon, the rising sign and the houses are left out.');
   else if (!placed) limits.push('No birthplace coordinates were given, so the rising sign and the houses are left out.');
   else if (atPole) limits.push('The rising sign and houses are undefined at a geographic pole, so they are left out.');

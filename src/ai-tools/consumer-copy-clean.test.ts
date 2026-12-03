@@ -4,6 +4,7 @@ import { createAiNodeHandler } from './http';
 import { executeAiTool, type AiDependencies } from './tools';
 import { EXPLAIN_TOPICS, NUMEROLOGY_POINTER, TAROT_POINTER } from './features/explain';
 import { HOROSCOPE_DISCLOSURE } from './horoscope/reading';
+import { CONFIDENCE_MEANING } from './server-tone';
 import { loadPlaceTable } from './features/place-table';
 import committedWindow from '../data/horoscope-window.json';
 import committedMonths from '../data/horoscope-months.json';
@@ -135,13 +136,13 @@ describe('consumer-visible tool copy stays free of internal tool names and assis
         }
       }
     }
-  }, 20_000);
+  }, 60_000);
 
   it('preserves horoscope disclosure, Reading confidence labels, and separate-tradition notices', async () => {
     const horoscope = await executeAiTool('get_horoscope', { sign: 'leo', period: 'day', focus: 'general', zone: 'Asia/Bangkok' }, baseDependencies);
     expect(horoscope.ok).toBe(true);
     if (!horoscope.ok || horoscope.tool !== 'get_horoscope') throw new Error('unexpected');
-    expect((horoscope.data as { disclosure: string }).disclosure).toBe(`${HOROSCOPE_DISCLOSURE} Reading confidence 40% (reflects Sun sign alone, not outcome odds).`);
+    expect((horoscope.data as { disclosure: string }).disclosure).toBe(`${HOROSCOPE_DISCLOSURE} Reading confidence 40%: this reading uses the Sun sign alone, and the number says ${CONFIDENCE_MEANING}.`);
 
     const launcher = await executeAiTool('get_horoscope', {}, baseDependencies);
     expect(launcher.ok).toBe(true);
@@ -170,13 +171,16 @@ describe('consumer-visible tool copy stays free of internal tool names and assis
     const transits = await executeAiTool('get_personal_transits', { birthDate: '1992-07-15', time: '14:30', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278, from: '2026-12-01', to: '2027-02-28' }, baseDependencies);
     expect(transits.ok).toBe(true);
     if (!transits.ok || transits.tool !== 'get_personal_transits') throw new Error('unexpected');
-    const transitConfidenceHits = (transits.data as { contacts: { line: string }[] }).contacts.filter((c) => /Reading confidence \d+%/u.test(c.line));
-    expect(transitConfidenceHits).toHaveLength(1);
+    // Each contact keeps its label in confidenceLabel; the lines leave it out and the limits say it once, with what it means.
+    const transitData = transits.data as { contacts: { line: string; confidenceLabel: string }[]; limits: string[] };
+    expect(transitData.contacts.filter((c) => /Reading confidence \d+%/u.test(c.line))).toEqual([]);
+    expect(transitData.contacts.every((c) => /^Reading confidence \d+%$/u.test(c.confidenceLabel))).toBe(true);
+    expect(transitData.limits.filter((line) => line.endsWith(`${CONFIDENCE_MEANING}.`))).toHaveLength(1);
 
     const week = await executeAiTool('get_horoscope', { sign: 'leo', period: 'week', birthDate: '1992-07-15', birthTime: '14:30', birthZone: 'Europe/London', zone: 'Asia/Bangkok' }, baseDependencies);
     expect(week.ok).toBe(true);
     if (!week.ok || week.tool !== 'get_horoscope') throw new Error('unexpected');
-    expect((week.data as { personal?: { note: string } }).personal?.note).toMatch(/Reading confidence \d+%\.$/u);
+    expect((week.data as { personal?: { note: string } }).personal?.note).toMatch(/Reading confidence \d+% for this personal week, read from the birth date and time\.$/u);
     expect((week.data as { personal?: { note: string } }).personal?.note).not.toMatch(TOOL_NAME);
 
     expect(NUMEROLOGY_POINTER).toContain('separate tradition from astrology');
@@ -196,7 +200,8 @@ describe('consumer-visible tool copy stays free of internal tool names and assis
     expect(minorCompat.error.message).toContain('for two adults');
     expect(minorCompat.error.message).not.toMatch(TOOL_NAME);
     expect(minorCompat.error.message).not.toMatch(DASH);
-  });
+    // Personal transits over three months, retrogrades and a hosted call: well past vitest's 5 s default on a CI runner.
+  }, 60_000);
 });
 
 describe('hosted 27-tool de440 contract stays intact for zero-resubmission copy changes', () => {
@@ -248,7 +253,7 @@ describe('hosted 27-tool de440 contract stays intact for zero-resubmission copy 
     const list = (await rpc('tools/list', {})).result.tools as { name: string }[];
     expect(list).toHaveLength(27);
     const call = (await rpc('tools/call', { name: 'get_horoscope', arguments: { sign: 'leo', period: 'day', focus: 'general', zone: 'Asia/Bangkok' } })).result;
-    expect(call.structuredContent.data.disclosure).toBe(`${HOROSCOPE_DISCLOSURE} Reading confidence 40% (reflects Sun sign alone, not outcome odds).`);
+    expect(call.structuredContent.data.disclosure).toBe(`${HOROSCOPE_DISCLOSURE} Reading confidence 40%: this reading uses the Sun sign alone, and the number says ${CONFIDENCE_MEANING}.`);
     expect(call.structuredContent.data.disclosure).not.toMatch(TOOL_NAME);
     expect(call._meta['zodiacs/horoscope'].disclosure).toBe(HOROSCOPE_DISCLOSURE);
   });

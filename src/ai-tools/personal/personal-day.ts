@@ -20,6 +20,7 @@ import { readsOnDate } from '../../lib/time/local-day';
 import { SkippedBirthDateError, SkippedBirthTimeError, birthTimeOnClock } from '../../lib/vedic-signs/clock';
 import { roundCoordinate } from '../plain-text';
 import { birthFields, castNatal, currentClock, dateOn, definePersonalTool, refineBirth, withCheckedZone, zoneField, type BirthArgs, type PersonalToolContext } from './shared';
+import { polishPersonalDay } from './answer-polish';
 
 export {
   ASPECT_WEIGHT, DAY_ORB, EXACT_BONUS, MOVER_WEIGHT, PERSONAL_DAY_LIMIT, POINT_WEIGHT, SEXTILE_ORB_SHARE, dayScore, maxOrb,
@@ -165,5 +166,9 @@ export const personalDayTool = definePersonalTool({
   clockDependent: true,
   pageFlag: 'PUBLIC_YOUR_DAY_ENABLED',
   example: { birthDate: '1990-05-03', time: '08:30', zone: 'Europe/Madrid', latitude: 40.42, longitude: -3.7, currentZone: 'Europe/Madrid' },
-  run: (args, context) => personalDay(args, context),
+  // personalDay() stays what the /your-day/ page shows; the hosted answer gets the server-only finish (./answer-polish.ts).
+  run: async (args, context) => {
+    const result = await personalDay(args, context);
+    return { ...result, data: polishPersonalDay(result.data) };
+  },
 });

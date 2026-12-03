@@ -5,7 +5,6 @@ import { executeAiTool } from '../tools';
 import { OUTPUT_SCHEMAS } from '../contracts';
 import type { HoroscopeWindow } from '../horoscope/window';
 import { PERSONAL_WEEK_NOTE, guardPersonalWeek, personalWeek } from './personal-week';
-import { SERVER_MINOR_NOTE } from '../server-tone';
 
 const clock = createLocalTimeModule();
 afterAll(() => clock.dispose());
@@ -43,8 +42,9 @@ describe('a personal week for a birth date under 18', () => {
   it('goes through softenMinor, says why, and leaves an adult week as it is', () => {
     const young = guardPersonalWeek(week, '2011-01-10', '2026-11-04');
     expect(young.items[0].line).toBe('Pluto opens a door for your way of caring: a years-long excavation, an opening that rewards you if you take it.');
+    // softenMinorServer's extra phrases: the moving Mars's "heat and urgency" reads as energy for someone under 18.
     expect(young.items[1].line).toBe('Mars pushes against your sense of self: a charged stretch of energy and urgency.');
-    expect(young.note).toBe(`${PERSONAL_WEEK_NOTE} ${SERVER_MINOR_NOTE}`);
+    expect(young.note).toBe(`${PERSONAL_WEEK_NOTE} This birth date is under 18, so romantic and attraction readings are left out.`);
     expect(guardPersonalWeek(week, '2008-11-04', '2026-11-04')).toBe(week);
   });
 
@@ -54,7 +54,7 @@ describe('a personal week for a birth date under 18', () => {
     const result = await executeAiTool('get_horoscope', { sign: 'capricorn', birthDate: '2011-01-10' }, { occasions: true, now: () => now, horoscopeWindow: async () => window });
     if (!result.ok || result.tool !== 'get_horoscope') throw new Error(JSON.stringify(result));
     const personal = result.data.personal!;
-    expect(personal.note).toContain(SERVER_MINOR_NOTE);
+    expect(personal.note).toContain('This birth date is under 18, so romantic and attraction readings are left out.');
     expect(JSON.stringify(personal.items)).not.toMatch(/\b(?:romance|romantic|attraction|intimacy|sexual|chemistry|way of loving)\b/iu);
     expect(OUTPUT_SCHEMAS.get_horoscope.safeParse(result).success).toBe(true);
   });
