@@ -241,7 +241,7 @@ export const HERO_ART = Object.freeze({
       pt: 'Duas rodas de mapa do site do mesmo tamanho, lado a lado; a segunda passa da borda.',
       ru: 'Два одинаковых круга натальных карт с сайта бок о бок; второй уходит за край.',
     }),
-    band: Object.freeze({ left: 0.5, centerY: 0.5, width: 0.5 }),
+    band: Object.freeze({ left: 0.5, centerY: 0.42, width: 0.5 }),
   }),
   'chart-of-the-day-wheel': Object.freeze({
     alt: Object.freeze({

@@ -174,7 +174,8 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   Four show the site's own chart wheels: /compatibility/ `compatibility-wheels`,
   /group-charts/ `group-charts-wheels` and /chart-twins/ `chart-twins-wheels`
   (both through `SharingToolPage`'s `hero-art` slot; the chart twins pair added
-  2026-12-03, owner-approved) and the English /chart-of-the-day/
+  2026-12-03, owner-approved, in every language, in place of the crop of the
+  homepage film halfway down that page) and the English /chart-of-the-day/
   hub `chart-of-the-day-wheel` (not its dated editions). The four wheel pictures'
   originals are the 2400 x 1600 canvases `npx vite-node --script
   scripts/build-wheel-art.ts --masters <dir>` writes, which leaves the published

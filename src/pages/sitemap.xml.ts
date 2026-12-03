@@ -1283,6 +1283,11 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_HERO_ART_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-30');
   }
+  // The chart twins pages' two wheels behind the headline (2026-12-03), in every language, in place of the crop of
+  // the homepage film halfway down.
+  for (const url of [...urls, ...localizedUrls]) {
+    if (/^(\/(es|fr|it|pt|ru))?\/chart-twins\/$/u.test(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
+  }
   // French and Italian Today were released (ZOD-418, 2026-12-03): the Today link on these homes and birth chart
   // pages now goes to the translated page, with a plain label (src/lib/nav-tools.ts).
   const LOCALIZED_TODAY_LINK_PAGES = new Set(['/fr/', '/fr/birth-chart/', '/it/', '/it/birth-chart/']);
