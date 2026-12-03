@@ -1301,6 +1301,13 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_HOROSCOPE_RELEASE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
   }
+  // Spanish and Portuguese weekly and monthly horoscopes were released (ZOD-433, 2026-12-03), with the owner-approved
+  // wording of the reading confidence note ("qué tan detallados", "o quanto são detalhados", ZOD-416), which the
+  // released Spanish and Portuguese full Moon pages share.
+  const LOCALIZED_CONFIDENCE_NOTE_PAGES = new Set(['/es/full-moon/2026-12-24/', '/pt/full-moon/2026-12-24/']);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_CONFIDENCE_NOTE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
+  }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.
   // Dated here, after making localized copies, so the guides' own dates (and the English guides' dateModified) stay.
