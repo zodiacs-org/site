@@ -3,11 +3,13 @@
  * et année. Écrit en français à partir des faits (./types.ts), sans traduire
  * l’anglais ni l’espagnol. Registre : tutoiement, phrases simples, ton posé ;
  * aucune promesse sur la santé, l’argent ou le destin. Aucun tiret long.
- * Typographie : apostrophe typographique, espace simple avant « : ; ? ! % »,
- * comme le reste du français du site (src/lib/seasons/copy-fr.ts).
+ * Typographie : apostrophe typographique ; les gabarits écrivent une espace
+ * simple avant « : ; ? ! % », et frenchSpacing la rend fine et insécable
+ * (U+202F) dans tout ce que le module rend, comme daily-copy/fr.ts.
  */
 import { SIGNS, signBySlug, signName } from '../../signs';
 import { aspectLabel, planetLabel } from '../../i18n/astrology';
+import { aspectMeaning } from './fresh';
 import { cap, dayMonth, dayMonthYear, monthName, monthYear, pick, utcClock, weekday } from './format';
 import type {
   EventFact,
@@ -28,6 +30,9 @@ const sign = (slug: string) => signName(signBySlug(slug), L);
 const planet = (body: string) => planetLabel(L, body);
 /** Le Soleil et la Lune prennent l’article ; les planètes, non. */
 const subject = (body: string) => (body === 'Sun' ? 'le Soleil' : body === 'Moon' ? 'la Lune' : planet(body));
+/** "du Soleil", "de la Lune", "de Mercure", "d’Uranus" */
+const ofBody = (body: string) => (body === 'Sun' ? 'du Soleil' : body === 'Moon' ? 'de la Lune'
+  : /^[AEIOUYÉÈ]/u.test(planet(body)) ? `d’${planet(body)}` : `de ${planet(body)}`);
 
 /** L’article de chaque signe : le Bélier, la Vierge, les Gémeaux. */
 const ARTICLE: Record<string, 'le' | 'la' | 'les'> = {
@@ -102,6 +107,24 @@ export const THEME: Record<number, string> = Object.fromEntries(
 const deTheme = (house: number) => joinAnd(THEME_PARTS[house].map((part) => `de ${part}`));
 /** "au repos, au retrait et à ce qui travaille en silence" */
 const aTheme = (house: number) => joinAnd(THEME_PARTS[house].map((part) => `à ${part}`));
+
+/** Le même domaine en bref, pour l’ouverture de la semaine, qui en nomme trois. */
+const FOCUS_PARTS: Record<number, string[]> = {
+  1: ['ton image'],
+  2: ['tes valeurs'],
+  3: ['les échanges'],
+  4: ['le foyer', 'la famille'],
+  5: ['le plaisir', 'la créativité'],
+  6: ['le quotidien'],
+  7: ['le couple'],
+  8: ['les ressources partagées'],
+  9: ['les études', 'les voyages'],
+  10: ['la carrière'],
+  11: ['les amitiés'],
+  12: ['le repos'],
+};
+/** "du foyer et de la famille" */
+const deFocus = (house: number) => joinAnd(FOCUS_PARTS[house].map((part) => `de ${part}`));
 
 /** Titres courts pour les intertitres de l’année. */
 const SHORT: Record<number, string> = {
@@ -285,22 +308,49 @@ const KIND_WORK: Record<string, string> = {
   pisces: `Au travail, ${the('pisces')} s’engagent quand la tâche a un sens clair.`,
 };
 
-/** Deux maisons différentes reliées par l’aspect. */
-const ASPECT_MEANING: Record<string, string> = {
-  conjunction: 'Les deux domaines se rejoignent : ce que tu fais dans l’un se voit dans l’autre.',
-  sextile: 'C’est une ouverture discrète : saisis-la en faisant un petit pas concret.',
-  square: 'Les deux domaines se frottent : ajuste l’un avant de forcer l’autre.',
-  trine: 'Les choses circulent bien entre les deux : bon moment pour avancer sans forcer.',
-  opposition: 'Les deux domaines tirent chacun de leur côté : cherche le juste milieu.',
-};
-
+/**
+ * Le cadre d’un aspect : les maisons qu’il relie. Chaque tournure ouvre sur
+ * d’autres mots, pour que les aspects d’un même mois ne commencent pas pareil.
+ */
+const ASPECT_FRAMES = (h1: number, h2: number) => [
+  `Deux domaines sont en jeu : d’un côté ${THEME[h1]}, de l’autre ${THEME[h2]}.`,
+  `L’aspect relie ${THEME[h1]} ${aTheme(h2)}.`,
+  `D’une part ${THEME[h1]}, d’autre part ${THEME[h2]} : les deux sont concernés.`,
+  `Le lien se fait entre ${FOCUS_PARTS[h1][0]} et ${FOCUS_PARTS[h2][0]}.`,
+];
 /** Les deux corps dans la même maison. */
-const ASPECT_SAME: Record<string, string> = {
-  conjunction: 'Les deux forces agissent ensemble, au même endroit.',
-  sextile: 'Une ouverture discrète, à saisir en faisant un petit pas concret.',
-  square: 'Un frottement qui demande un ajustement plutôt qu’un passage en force.',
-  trine: 'Cela circule bien : avance sans forcer.',
-  opposition: 'Deux élans contraires : cherche le juste milieu.',
+const ASPECT_FRAMES_ONE = (h: number) => [
+  `Tout se joue autour ${deTheme(h)}.`,
+  `L’aspect reste dans un seul domaine : ${THEME[h]}.`,
+  `Un seul domaine est concerné : ${THEME[h]}.`,
+];
+/** Le ton de chaque type d’aspect, en trois tournures qui se suffisent à elles-mêmes. */
+const ASPECT_TONES: Record<string, string[]> = {
+  conjunction: [
+    'Les deux forces agissent ensemble.',
+    'Leurs effets s’additionnent : un seul geste peut compter double.',
+    'Ce qui bouge à un endroit entraîne le reste.',
+  ],
+  sextile: [
+    'C’est une ouverture discrète : saisis-la en faisant un petit pas concret.',
+    'Une occasion modeste se présente : un pas concret suffit à en profiter.',
+    'Une porte s’entrouvre ; il suffit d’un petit geste pour la franchir.',
+  ],
+  square: [
+    'Ça frotte : ajuste un point avant de forcer le reste.',
+    'Une tension demande un réglage plutôt qu’un passage en force.',
+    'Mieux vaut corriger un détail que pousser plus fort.',
+  ],
+  trine: [
+    'Les choses circulent bien : bon moment pour avancer sans forcer.',
+    'Tout s’enchaîne plus facilement que d’habitude : profites-en pour avancer.',
+    'Le terrain est favorable : un effort modeste porte loin.',
+  ],
+  opposition: [
+    'Deux élans tirent chacun de leur côté : cherche le juste milieu.',
+    'Il faut trouver l’équilibre entre deux demandes contraires.',
+    'Plutôt que de choisir un camp, cherche ce qui peut satisfaire l’un et l’autre.',
+  ],
 };
 
 /** Quatre façons de dire le tournant d’une éclipse, chacune avec sa propre fin. */
@@ -310,7 +360,6 @@ const ECLIPSE_LINES: Array<(theme: string) => string> = [
   (theme) => `Une étape se ferme ou s’ouvre pour ${theme} : observe avant d’agir.`,
   (theme) => `Quelque chose bascule pour ${theme}, sans qu’il faille décider sur-le-champ.`,
 ];
-const ECLIPSE_TAILS = ['mieux vaut ne rien trancher', 'laisse les décisions mûrir', 'observe avant d’agir', 'sans qu’il faille décider'];
 
 const SLOW_YEARS = new Set(['Saturn', 'Uranus', 'Neptune', 'Pluto']);
 
@@ -353,84 +402,112 @@ function eventClause(fact: EventFact): string {
 function eventTitle(fact: EventFact): string {
   const where = fact.sign ? sign(fact.sign) : '';
   switch (fact.eventKind) {
-    case 'ingress': return `${cap(subject(fact.body!))} entre en ${where}`;
-    case 'station': return `${cap(planet(fact.body!))} ${fact.eventType === 'retrograde' ? 'rétrograde' : 'reprend sa marche directe'} en ${where}`;
+    // Des noms, comme le reste de la liste : "Entrée du Soleil en Capricorne", "Station directe de Saturne en Bélier".
+    case 'ingress': return `Entrée ${ofBody(fact.body!)} en ${where}`;
+    case 'station': return `Station ${fact.eventType === 'retrograde' ? 'rétrograde' : 'directe'} ${ofBody(fact.body!)} en ${where}`;
     case 'lunation': return `${fact.eventType === 'full' ? 'Pleine Lune' : 'Nouvelle Lune'} en ${where}`;
     case 'eclipse': return `Éclipse ${fact.eventType === 'solar' ? 'solaire' : 'lunaire'} en ${where}`;
     case 'aspect': return `${cap(planet(fact.a!))} ${aspectLabel(L, fact.eventType ?? 'conjunction')} ${planet(fact.b!)}`;
   }
 }
 
-/** Ce que l’événement veut dire dans la maison où il tombe ; la variante dépend du jour pour éviter les redites. */
-function eventMeaning(fact: EventFact, shift = 0): string {
+/**
+ * Les variantes du sens de l’événement dans la maison où il tombe. La première
+ * lue dépend du jour ; freshMeaning passe à la suivante quand la tournure est
+ * déjà sur la page, pour qu’un même paragraphe ne répète pas une phrase.
+ */
+function meaningVariants(fact: EventFact): string[] {
   const h = fact.houses[0];
-  if (!h) return '';
+  if (!h) return [];
   const theme = THEME[h];
-  const day = Number(fact.at.slice(8, 10)) + Number(fact.at.slice(5, 7)) + shift;
   switch (fact.eventKind) {
     case 'ingress':
       if (fact.body === 'Jupiter') {
-        return pick([
+        return [
           `Pendant un an environ, l’accent se porte sur ${theme}.`,
           `Une année s’ouvre pour ${theme}.`,
-        ], day);
+        ];
       }
       if (fact.body && SLOW_YEARS.has(fact.body)) {
-        return pick([
+        return [
           `Une longue période s’ouvre pour ${theme}.`,
           `Pendant plusieurs années, l’accent revient souvent sur ${theme}.`,
           `C’est le début d’un long chapitre pour ${theme}.`,
-        ], day);
+        ];
       }
-      return pick([
+      return [
         `Pendant les semaines qui suivent, l’attention se porte sur ${theme}.`,
-        `Le projecteur se déplace vers ${theme}.`,
+        `Les projecteurs se tournent vers ${theme}.`,
         `Pendant quelques semaines, tes journées font plus de place ${aTheme(h)}.`,
-      ], day);
+        `Jusqu’au prochain changement de signe, l’accent est mis sur ${theme}.`,
+        `Pour quelques semaines, ${theme} passent au premier plan.`,
+      ];
     case 'station':
       return fact.eventType === 'retrograde'
-        ? pick([
+        ? [
           `C’est le moment de revoir ${theme} avant de t’engager dans du neuf.`,
           `Reviens sans te presser sur ce qui touche ${aTheme(h)}.`,
           `Réexamine ${theme}, et corrige ce qui doit l’être.`,
-        ], day)
-        : pick([
+        ]
+        : [
           `Ce qui était à l’arrêt du côté ${deTheme(h)} se remet en mouvement.`,
           `L’élan revient pour ${theme}.`,
           `Les décisions reportées sur ${theme} peuvent de nouveau avancer.`,
-        ], day);
+        ];
     case 'lunation':
       return fact.eventType === 'full'
-        ? pick([
+        ? [
           `Ce qui mûrissait du côté ${deTheme(h)} arrive à son terme.`,
           `Un aboutissement se dessine pour ${theme}.`,
-        ], day)
-        : pick([
+        ]
+        : [
           `Bon point de départ pour ${theme}.`,
           `Un nouveau cycle commence pour ${theme}.`,
-        ], day);
+        ];
     case 'eclipse':
-      return pick(ECLIPSE_LINES, day)(theme);
-    case 'aspect': {
-      const [h1, h2] = fact.houses;
-      const type = fact.eventType ?? 'conjunction';
-      return h2 && h2 !== h1
-        ? `Deux domaines sont en jeu : d’un côté ${THEME[h1]}, de l’autre ${THEME[h2]}. ${ASPECT_MEANING[type]}`
-        : `Tout se joue autour ${deTheme(h1)}. ${ASPECT_SAME[type]}`;
-    }
+      return ECLIPSE_LINES.map((line) => line(theme));
+    case 'aspect':
+      // Le cadre et le ton se choisissent à part (aspectMeaningFor).
+      return [];
   }
 }
 
-/** Le sens de l’événement, dans une variante pas encore lue sur la page ; sinon rien, le fait daté suffit. */
+/** La tournure d’une variante, sans le domaine : deux événements de même genre ne la répètent pas. */
+const variantKey = (fact: EventFact, index: number) => `${fact.eventKind}:${fact.eventKind === 'ingress'
+  ? (fact.body === 'Jupiter' ? 'jupiter' : SLOW_YEARS.has(fact.body ?? '') ? 'slow' : 'fast')
+  : fact.eventKind === 'eclipse' ? 'any' : fact.eventType}:${index}`;
+
+const daySeed = (fact: EventFact, shift: number) => Number(fact.at.slice(8, 10)) + Number(fact.at.slice(5, 7)) + shift;
+
+/** Un aspect : le cadre (ses maisons) et le ton (son type), chacun dans une tournure pas encore lue sur la page. */
+function aspectMeaningFor(fact: EventFact, used: Set<string> | undefined, shift: number): string {
+  const [h1, h2] = fact.houses;
+  if (!h1) return '';
+  const two = Boolean(h2 && h2 !== h1);
+  const type = fact.eventType ?? 'conjunction';
+  return aspectMeaning(two ? ASPECT_FRAMES(h1, h2) : ASPECT_FRAMES_ONE(h1), ASPECT_TONES[type] ?? [], type, two, daySeed(fact, shift), used);
+}
+
+/** Ce que l’événement veut dire, dans la variante que donne le jour. */
+function eventMeaning(fact: EventFact, shift = 0): string {
+  if (fact.eventKind === 'aspect') return aspectMeaningFor(fact, undefined, shift);
+  const variants = meaningVariants(fact);
+  if (!variants.length) return '';
+  return pick(variants, daySeed(fact, shift));
+}
+
+/** Le sens de l’événement, dans une tournure pas encore lue sur la page ; sinon rien, le fait daté suffit. */
 function freshMeaning(fact: EventFact, used: Set<string> | undefined, shift = 0): string {
   if (!used) return eventMeaning(fact, shift);
-  for (let k = 0; k < 4; k += 1) {
-    const line = eventMeaning(fact, shift + k);
-    // Pour une éclipse, c’est la fin de phrase qui ne doit pas revenir.
-    const key = fact.eventKind === 'eclipse' ? `eclipse:${ECLIPSE_TAILS.find((tail) => line.includes(tail))}` : line;
+  if (fact.eventKind === 'aspect') return aspectMeaningFor(fact, used, shift);
+  const variants = meaningVariants(fact);
+  const day = daySeed(fact, shift);
+  for (let k = 0; k < variants.length; k += 1) {
+    const index = (((day + k) % variants.length) + variants.length) % variants.length;
+    const key = variantKey(fact, index);
     if (!used.has(key)) {
       used.add(key);
-      return line;
+      return variants[index];
     }
   }
   return '';
@@ -505,9 +582,10 @@ function weekly(ctx: PeriodContext): LocalizedPassage[] {
       const end = rest.at(-1)!;
       const mid = rest.length > 1 ? rest[0] : undefined;
       // Positions de midi UTC, pas l’heure du changement de signe : elles disent où est la Lune ce jour-là, jamais le jour où elle entre.
-      const midText = mid ? ` ${cap(weekday(L, mid.at))}, elle est déjà dans le secteur ${deTheme(mid.house)}.` : '';
+      // La Lune reste le sujet de chaque phrase ; les domaines sont dits en bref, les passages suivants les détaillent.
+      const midText = mid ? ` ${cap(weekday(L, mid.at))}, elle est déjà dans le secteur ${deFocus(mid.house)}.` : '';
       return {
-        text: `La semaine ${range(ctx.from, ctx.through)} s’ouvre avec la Lune en ${sign(start.sign)}, qui éclaire ${THEME[start.house]}.${midText} La semaine se termine dans le secteur ${deTheme(end.house)}. ${KEY[s]}`,
+        text: `La semaine ${range(ctx.from, ctx.through)} s’ouvre avec la Lune en ${sign(start.sign)}, dans le secteur ${deFocus(start.house)}.${midText} La semaine s’achève avec la Lune dans le secteur ${deFocus(end.house)}. ${KEY[s]}`,
       };
     }
     const h = firstHouse(facts);
@@ -664,7 +742,7 @@ function monthlyRaw(ctx: MonthlyContext): LocalizedPassage[] {
   const lead = lunations[0];
   const used = new Set<string>();
   const passages: LocalizedPassage[] = [{
-    text: `${cap(label)} pour ${the(s)}. Ton signe solaire est lu comme la première maison, à la manière des horoscopes mensuels. ${lead ? `Le mois tourne autour ${deTheme(lead.houses[0])}.` : ''} ${KEY[s]}`,
+    text: `${cap(label)} pour ${the(s)}. Les maisons sont comptées depuis ton signe solaire, qui occupe la première maison. ${lead ? `Le mois tourne autour ${deTheme(lead.houses[0])}.` : ''} ${KEY[s]}`,
   }];
   if (lunations.length) passages.push({ heading: 'Les lunaisons du mois', text: lunations.map((fact) => factSentence(fact, 'dated', used)).join(' ') });
   if (stations.length) passages.push({ heading: 'Planètes qui changent de sens', text: stations.map((fact) => factSentence(fact, 'dated', used)).join(' ') });
@@ -677,6 +755,20 @@ function monthlyRaw(ctx: MonthlyContext): LocalizedPassage[] {
 
 function monthly(ctx: MonthlyContext): LocalizedPassage[] {
   return monthlyRaw(ctx).map((passage) => ({ ...passage, text: tidy(passage.text) }));
+}
+
+/** Une espace fine insécable (U+202F) avant « : ; ? ! % », dans chaque texte que rend le module. */
+function frenchSpacing<T>(value: T): T {
+  if (typeof value === 'string') return value.replace(/ ([:;?!%])/gu, '\u202f$1') as T;
+  if (Array.isArray(value)) return value.map((item) => frenchSpacing(item)) as T;
+  if (typeof value === 'function') {
+    const render = value as (...args: unknown[]) => unknown;
+    return ((...args: unknown[]) => frenchSpacing(render(...args))) as T;
+  }
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, frenchSpacing(item)])) as T;
+  }
+  return value;
 }
 
 // ── La page ──
@@ -697,9 +789,9 @@ function headline(name: string, ctx: ChromeCtx): string {
 
 export const fr: HoroscopeLocaleModule = {
   locale: L,
-  period,
-  monthly,
-  chrome: {
+  period: frenchSpacing(period),
+  monthly: frenchSpacing(monthly),
+  chrome: frenchSpacing<HoroscopeLocaleModule['chrome']>({
     title: (name, ctx) => {
       switch (ctx.surface) {
         case 'tomorrow': return `Horoscope ${name} de demain, ${date(ctx.from)}`;
@@ -743,7 +835,7 @@ export const fr: HoroscopeLocaleModule = {
     faq: (name, surface) => [
       {
         q: `D’où vient l’horoscope ${of(name)} ?`,
-        a: 'Des positions calculées des planètes et de la Lune pour ces dates. Chaque phrase renvoie à la donnée sur laquelle elle s’appuie, et les maisons sont comptées depuis ton signe solaire.',
+        a: 'Des positions calculées des planètes et de la Lune pour ces dates. Chaque phrase s’appuie sur une donnée du ciel, et la liste qui suit la lecture les donne toutes ; les maisons sont comptées depuis ton signe solaire.',
       },
       {
         q: surface === 'weekly' ? 'Quelle semaine couvre-t-il ?'
@@ -763,5 +855,5 @@ export const fr: HoroscopeLocaleModule = {
         a: 'Oui. Cette lecture n’utilise que le signe solaire. Avec ta date, ton heure et ton lieu de naissance, tu peux calculer ton thème astral complet et connaître ton ascendant.',
       },
     ],
-  },
+  }),
 };

@@ -140,13 +140,15 @@ const jsonLd = [
 ];
 // The month names itself ("Diciembre de 2026"), as the week gives its dates; the
 // breadcrumb already says "Mes", so the kicker does not repeat it.
+// Italian writes the first of a month "1° febbraio", as the rest of the Italian copy does.
+const kickerDate = (at: string) => (locale === 'it' ? dayMonthYear(locale, at).replace(/^1 /u, '1° ') : dayMonthYear(locale, at));
 const kicker = chromeCtx.surface === 'monthly'
   ? cap(monthYear(locale, chromeCtx.month!))
   : chromeCtx.surface.startsWith('yearly')
   ? c.periodLabel[currentKey]
   : chromeCtx.from === chromeCtx.through
-    ? dayMonthYear(locale, chromeCtx.from)
-    : `${dayMonthYear(locale, chromeCtx.from)} · ${dayMonthYear(locale, chromeCtx.through)}`;
+    ? kickerDate(chromeCtx.from)
+    : `${kickerDate(chromeCtx.from)} · ${kickerDate(chromeCtx.through)}`;
 ---
 <Base
   stableTypography
