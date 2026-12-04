@@ -812,6 +812,10 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
       case 'get_horoscope': {
         if (!dependencies.horoscopeWindow) return failure(tool, 'unavailable', 'Horoscopes are not offered here.');
         const args = INPUT_SCHEMAS.get_horoscope.parse(input);
+        // A day the calendar lacks (2026-02-30, or "February 30, 2026" read as it) is refused, never rolled on to March.
+        if (args.date !== undefined && (Number.isNaN(Date.parse(`${args.date}T00:00:00Z`)) || new Date(`${args.date}T00:00:00Z`).toISOString().slice(0, 10) !== args.date)) {
+          return failure(tool, 'invalid-request', 'date must be a real date, such as 2026-12-01.');
+        }
         let zone = 'UTC';
         let zoneSource: ZoneSource = 'default';
         if (args.zone) {

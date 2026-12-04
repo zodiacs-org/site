@@ -4,8 +4,8 @@
 
 Not uploaded. Zodiacs 0.7.2 (`integrations/packages/zodiacs-sky-0.7.2.zip`,
 230,138 bytes, SHA-256 `9672c9a2a123ea7b55ad95d8cfc012567aeae957c9cde435c833adcffc1d5571`)
-and Developer 0.3.66 (`zodiacs-developer-0.3.66.zip`, 11,014,938 bytes, SHA-256
-`e7039934c23b026aed56f2cbb7124443f4404813652d527dd66bb0a25fb6a1ff`) are built from the
+and Developer 0.3.66 (`zodiacs-developer-0.3.66.zip`, 11,015,237 bytes, SHA-256
+`5921097d7d82e6839cf680d5f84f803ce97d79839200523b5c6e86ed832db6a2`) are built from the
 ZOD-441 branch. Against 0.7.1 they change:
 
 - the listing's starter prompts, now "Show today's horoscope for my sign",

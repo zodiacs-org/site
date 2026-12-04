@@ -110,6 +110,11 @@ describe('friendly input on the tools', () => {
       const result = await executeAiTool('get_natal_chart', { birthDate }, dependencies);
       expect(result, birthDate).toMatchObject({ ok: false, error: { message: expect.stringMatching(/birthDate must be a real date/u) } });
     }
+    // A horoscope's date too: never rolled on to 2 March, and never a failed calculation.
+    for (const date of ['2026-02-30', 'February 30, 2026', '2026-12-32']) {
+      const result = await executeAiTool('get_horoscope', { sign: 'leo', date }, dependencies);
+      expect(result, date).toMatchObject({ ok: false, error: { code: 'invalid-request', message: 'date must be a real date, such as 2026-12-01.' } });
+    }
   });
 
   it('puts a child\'s birth date before any request to rewrite a field', async () => {

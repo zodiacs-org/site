@@ -52962,6 +52962,9 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
       case "get_horoscope": {
         if (!dependencies.horoscopeWindow) return failure(tool, "unavailable", "Horoscopes are not offered here.");
         const args = INPUT_SCHEMAS.get_horoscope.parse(input);
+        if (args.date !== void 0 && (Number.isNaN(Date.parse(`${args.date}T00:00:00Z`)) || (/* @__PURE__ */ new Date(`${args.date}T00:00:00Z`)).toISOString().slice(0, 10) !== args.date)) {
+          return failure(tool, "invalid-request", "date must be a real date, such as 2026-12-01.");
+        }
         let zone10 = "UTC";
         let zoneSource = "default";
         if (args.zone) {
