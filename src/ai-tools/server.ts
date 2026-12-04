@@ -211,8 +211,8 @@ export function createAiServer(dependencies: AiDependencies, watch?: { service: 
 }
 
 /**
- * The three starter prompts (0.7.2, ZOD-441) as MCP prompts, so a host that lists prompts (Claude, Cursor, Codex) offers
- * the same one-tap starts as the plugin's listing: each is the plain question a person would type, with no arguments,
+ * The three starter prompts (0.7.2, ZOD-441) as MCP prompts, so a host that lists a server's prompts offers the same
+ * one-tap starts as the plugin's listing: each is the plain question a person would type, with no arguments,
  * and only for what this server offers (./answer-delight.ts, starterPrompts). ChatGPT reads the listing's own.
  */
 function registerStarterPrompts(server: McpServer, offers: { horoscope: boolean; yearScore: boolean }) {

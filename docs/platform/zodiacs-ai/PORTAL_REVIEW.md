@@ -1,5 +1,35 @@
 # OpenAI portal review record
 
+## Zodiacs 0.7.2 prepared, 4 December 2026
+
+Not uploaded. Zodiacs 0.7.2 (`integrations/packages/zodiacs-sky-0.7.2.zip`,
+230,138 bytes, SHA-256 `9672c9a2a123ea7b55ad95d8cfc012567aeae957c9cde435c833adcffc1d5571`)
+and Developer 0.3.66 (`zodiacs-developer-0.3.66.zip`, 11,014,938 bytes, SHA-256
+`e7039934c23b026aed56f2cbb7124443f4404813652d527dd66bb0a25fb6a1ff`) are built from the
+ZOD-441 branch. Against 0.7.1 they change:
+
+- the listing's starter prompts, now "Show today's horoscope for my sign",
+  "What big sky shifts are happening this week?" and "Check my Year Ahead
+  Score out of 10", which the server also lists as MCP prompts;
+- the panels: `horoscopes-v9` (the one global launcher, with three one-tap
+  questions under the sign picker), `sky-events-v7`, `chart-studio-v8` and
+  `occasions-v12` among the thirteen, and `readings-v11`, `readings-v12` and
+  `features-v4` for the later tools, with every earlier address still served;
+- the thirteen published definitions, in four places that
+  `src/ai-tools/published-tools.ts` records: `get_life_milestones`'
+  description ("around midlife"), the four panel addresses above, no
+  launcher on the six occasion tools that need details first, and optional
+  output fields (`skyAlert` and `nextStep` for `get_horoscope`, `headline`
+  and `nextStep` for `get_compatibility`, `nextStep` for `get_famous_chart`);
+- the bundled skill: the under-13 rule, the 13 to 17 friendship floor, the
+  birth date before the birthplace, and `get_solar_return`'s real inputs.
+
+The five positive and three negative review cases are unchanged. The
+pre-submission gate (`CHATGPT_GATE=1 GATE_ALLOW_NO_PAGES=1`) passed with no
+failure; it skips only the listing pages, which need a site build. Nothing in
+the portal was changed. An upload, a submission and the production deploy
+that a rescan would see all wait for Dias's yes.
+
 ## Tool copy checked after R44, 28 October 2026
 
 Dias approved a rescan so that the app's copy of the tools would match

@@ -18,6 +18,19 @@ examples in the tools' field descriptions and two review cases with invented
 details (a reader in Mexico City, and a wedding in Lisbon on 18 September 2027
 at 16:30). No tool, schema or behaviour changes. It has not been submitted.
 
+Note added 4 December 2026: Zodiacs 0.7.2 is prepared locally for the next
+submission (`integrations/packages/zodiacs-sky-0.7.2.zip`, 230,138 bytes,
+SHA-256 `9672c9a2a123ea7b55ad95d8cfc012567aeae957c9cde435c833adcffc1d5571`). Its listing's starter
+prompts are "Show today's horoscope for my sign", "What big sky shifts are
+happening this week?" and "Check my Year Ahead Score out of 10", which the
+server also lists as MCP prompts. `get_horoscope` opens the `horoscopes-v9`
+sign picker as the one global launcher, with three one-tap questions under
+it; the sky calendar panel is `sky-events-v7` and Chart Studio is
+`chart-studio-v8`. The five positive and three negative review cases are
+unchanged, and the real Chrome gate (`CHATGPT_GATE=1`) passes against it.
+It has not been uploaded or submitted: that waits for Dias's yes, and
+`PORTAL_REVIEW.md` records what it changes.
+
 ## Current release packet — 15 October 2026
 
 The consumer listing is **Zodiacs — Birth charts & horoscopes**.
