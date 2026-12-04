@@ -14,6 +14,7 @@ import {
 import {
   clearProfileAccessGrant,
   ACCOUNT_PROFILE_ACCESS_REEVALUATE_EVENT,
+  readProfileAccessGrant,
   setProfileAccessGrant,
   setProfileAccessLeaseActive,
   setRetainedProfileAccessGrant,
@@ -118,10 +119,12 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
   let generation = 0;
   let decidedGeneration = 0;
   let failed = false;
-  // True from a start until it learns the session (its snapshot, or an auth
-  // event). A reevaluation then waits for the start's own evaluation, which
-  // has not begun and reads the state afresh, rather than replacing it with
-  // one for an account not yet known.
+  // True while the session's account is not known: from a start until it
+  // learns the session (its snapshot, or an auth event), and after an auth
+  // event whose session cannot be read until one that can. A reevaluation
+  // then waits rather than deciding for an account not known; at a start it
+  // leaves the start's own evaluation, which has not begun and reads the
+  // state afresh, to decide.
   let awaitingSession = false;
   // The start whose auth subscription is live; 0 when none is. A listener
   // left over from a start that failed and dropped its subscription is then
@@ -132,6 +135,9 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
   let evaluatedAccountId: string | null | undefined;
   let ownTransition = false;
   let lease: AccountProfileReadLease | null = null;
+  // The signed-in account whose own grant the held lease carries; null when
+  // no lease is held or it was granted signed out.
+  let leaseAccountId: string | null = null;
   const browserStorage = getAccountV2BrowserStorage();
 
   /**
@@ -148,6 +154,7 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
     if (browserStorage) clearProfileAccessGrant(browserStorage.session);
     lease?.release();
     lease = null;
+    leaseAccountId = null;
     if (held || changed) announceAccessChange();
   };
 
@@ -225,6 +232,7 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
       return;
     }
     lease = nextLease;
+    leaseAccountId = mode === 'account' ? accountId : null;
     announceAccessChange();
   };
 
@@ -307,6 +315,29 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
     }
   };
 
+  /**
+   * True when an auth event names the signed-in account whose own grant this
+   * tab holds, and the grant still stands, as on a token refresh and on the
+   * session auth-js recovers each time the tab is shown again. Nothing has
+   * changed, so the lease is kept: revoking and granting it again would make
+   * every profile surface drop what it shows, open forms included. Anything
+   * else is evaluated afresh, revoking first: signed out, another account, an
+   * evaluation still deciding, a lease another tab's owner transition
+   * revoked, or a grant, owner or kept-charts record that storage no longer
+   * matches.
+   */
+  const keepsAccountLease = (accountId: string | null): boolean => {
+    if (accountId === null || lease === null || leaseAccountId !== accountId || pending()) return false;
+    const held = readProfileAccessGrant(session);
+    const owner = readLocalAccountOwner(local);
+    return held?.mode === 'account'
+      && held.accountId === accountId
+      && owner.status === 'ready'
+      && owner.accountId === accountId
+      && readRetainedAccountOwner(local).status === 'missing'
+      && readerCanRead();
+  };
+
   // The start is itself in flight until its first evaluation ends, so a save
   // never reads the locked state the tab opens with as a decision.
   //
@@ -330,10 +361,25 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
       // Subscribe before reading the snapshot so a stale async read can never
       // restore the previous account's lease.
       subscribedStart = opened;
-      unsubscribeAuth = api.onSyncAuthChange((next) => {
+      unsubscribeAuth = api.onSyncAuthChange((next, event) => {
         if (!live || subscribedStart !== opened) return;
+        let accountId: string | null;
+        try {
+          accountId = next?.user.id ?? null;
+        } catch {
+          // A session whose account cannot be read names nobody: withdraw at
+          // once, and decide nothing (a reevaluation included) until an auth
+          // event that can be read.
+          authVersion += 1;
+          awaitingSession = true;
+          const withdrawn = begin();
+          revoke(true);
+          end(withdrawn);
+          return;
+        }
+        if (event !== 'SIGNED_OUT' && keepsAccountLease(accountId)) return;
         authVersion += 1;
-        currentAccountId = next?.user.id ?? null;
+        currentAccountId = accountId;
         awaitingSession = false;
         void runEvaluation(currentAccountId, authVersion);
       });

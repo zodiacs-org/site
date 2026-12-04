@@ -7,6 +7,7 @@ import {
 } from '../lib/account-v2/local-state';
 import { hasAccountBoundLocalProfileData } from '../lib/account-v2/profile-boundary';
 import { getAccountV2BrowserStorage } from '../lib/account-v2/browser-storage';
+import { readProfileAccessGrant, type ProfileAccessGrant } from '../lib/account-v2/profile-access';
 import { profileAccessAllowed } from '../lib/account-v2/profile-access-reader';
 import { announceProfileSurface } from '../lib/profile/surface-gate';
 import type { CatalogLocale } from '../lib/i18n';
@@ -22,19 +23,61 @@ type LivingChartTimelineModule = typeof import('./living-chart/LivingChartTimeli
 
 type AccessState = 'checking' | 'visible' | 'withheld';
 
+/** This tab's profile access grant, or null when there is none to read. */
+function profileAccessGrantOfTab(): ProfileAccessGrant | null {
+  const session = getAccountV2BrowserStorage()?.session;
+  return session ? readProfileAccessGrant(session) : null;
+}
+
 export function accountBoundProfileAccess(
   storage: AccountV2Storage,
   authenticatedAccountId: string | null,
   accessAllowed = profileAccessAllowed(),
+  grantMode = profileAccessGrantOfTab()?.mode ?? null,
 ): Exclude<AccessState, 'checking'> {
   if (!accessAllowed) return 'withheld';
-  if (authenticatedAccountId === null) return 'visible';
+  // Signed out, show only what the bootstrap grants signed out: the
+  // account-free profile, or one its owner kept on this device. An account
+  // grant means the bootstrap still holds a signed-in session this gate no
+  // longer sees; it announces again once it has evaluated the same session.
+  if (authenticatedAccountId === null) return grantMode === 'account' ? 'withheld' : 'visible';
   const boundary = inspectLocalAccountBoundary(
     storage,
     authenticatedAccountId,
     hasAccountBoundLocalProfileData(storage),
   );
   return boundary.status === 'ready' ? 'visible' : 'withheld';
+}
+
+/**
+ * The signed-in account an auth event names when this tab already holds that
+ * account's own grant, or null. The bootstrap keeps such a grant through the
+ * same account's later events (a token refresh, and the session auth-js
+ * recovers each time the tab is shown again) and announces nothing, so the
+ * gate decides on it at once. A sign-out, a session that cannot be read,
+ * another account, or any other grant gives null.
+ */
+export function heldGrantAccount(
+  storage: AccountV2Storage,
+  session: { user?: { id?: unknown } | null } | null,
+  event?: string,
+  accessAllowed = profileAccessAllowed(),
+  grant = profileAccessGrantOfTab(),
+): string | null {
+  if (event === 'SIGNED_OUT' || !accessAllowed || grant?.mode !== 'account') return null;
+  try {
+    if (session?.user?.id !== grant.accountId) return null;
+  } catch {
+    return null;
+  }
+  const boundary = inspectLocalAccountBoundary(
+    storage,
+    grant.accountId,
+    hasAccountBoundLocalProfileData(storage),
+  );
+  return boundary.status === 'ready' && boundary.localOwnerAccountId === grant.accountId
+    ? grant.accountId
+    : null;
 }
 
 /**
@@ -65,19 +108,27 @@ export default function AccountBoundProfileSurface({
   useEffect(() => {
     let live = true;
     let unsubscribe = () => {};
+    // Counts auth transitions. A session snapshot taken before the latest
+    // one is stale and decides nothing.
     let authVersion = 0;
+    // False until this gate knows the session's account, or that there is
+    // none. Until then a profile-access event has no account to decide for.
+    let sessionKnown = false;
     let currentAccountId: string | null = null;
     const storage = getAccountV2BrowserStorage()?.local ?? null;
 
     const evaluate = (accountId: string | null) => {
       if (!live) return;
       currentAccountId = accountId;
+      sessionKnown = true;
       setAccess(storage
         ? accountBoundProfileAccess(storage, accountId)
         : 'withheld');
     };
 
-    const onProfileAccess = () => evaluate(currentAccountId);
+    const onProfileAccess = () => {
+      if (sessionKnown) evaluate(currentAccountId);
+    };
     window.addEventListener('zodiacs:profile-access', onProfileAccess);
 
     void import('../lib/profile/sync').then(async (api) => {
@@ -88,18 +139,49 @@ export default function AccountBoundProfileSurface({
       }
       // Install the listener before reading the session snapshot so an auth
       // transition cannot be lost between those two operations.
-      unsubscribe = api.onSyncAuthChange((next) => {
+      unsubscribe = api.onSyncAuthChange((next, event) => {
+        if (!live) return;
+        if (event === 'INITIAL_SESSION') {
+          // Supabase replays the stored session to each new subscriber, to
+          // that subscriber alone. The replay is a snapshot like the read
+          // below, not a transition: the bootstrap never hears it, so
+          // withholding on it would wait for a profile-access event that
+          // never comes (ZOD-422). After a transition it is stale.
+          if (authVersion === 0) evaluate(next?.user?.id ?? null);
+          return;
+        }
         authVersion += 1;
-        // Every auth event invalidates the old account decision first. The
-        // bootstrap's subsequent profile-access event is the only event that
-        // may reveal the surface again after it acquires a fresh shared lease.
-        currentAccountId = next?.user.id ?? null;
+        // The same signed-in account again, while this tab holds that
+        // account's own grant: the bootstrap keeps the grant and announces
+        // nothing, so decide on it at once and the profile stays mounted
+        // with any open form. Should the bootstrap revoke it instead, its
+        // announcement withholds the surface as any revocation does.
+        const held = storage ? heldGrantAccount(storage, next, event) : null;
+        if (held !== null) {
+          evaluate(held);
+          return;
+        }
+        // Every other auth transition invalidates the old account decision
+        // first, before anything that could fail. The bootstrap's subsequent
+        // profile-access event is the only event that may reveal the surface
+        // again after it acquires a fresh shared lease.
+        sessionKnown = false;
         setAccess('withheld');
+        currentAccountId = next?.user?.id ?? null;
+        sessionKnown = true;
       });
       const snapshotVersion = authVersion;
-      const current = await api.getSyncSession();
+      let current: Awaited<ReturnType<typeof api.getSyncSession>>;
+      try {
+        current = await api.getSyncSession();
+      } catch {
+        // A failed read never overrides a replay or transition that already
+        // decided; with neither, this gate stays withheld.
+        if (live && !sessionKnown) setAccess('withheld');
+        return;
+      }
       if (!live || authVersion !== snapshotVersion) return;
-      evaluate(current?.user.id ?? null);
+      evaluate(current?.user?.id ?? null);
     }).catch(() => {
       if (live) setAccess('withheld');
     });
