@@ -21,6 +21,8 @@ import SignIcon from '../SignIcon.astro';
 import dailyData from '../../data/daily.json';
 import type { Daily } from '../../lib/daily';
 import { dailyReadingFor } from '../../lib/locale-expansion/daily-reading';
+import { horoscopeModule } from '../../lib/locale-expansion/horoscope/modules';
+import { SUN_SIGN_READING_CONFIDENCE } from '../../lib/locale-expansion/confidence';
 import { formatDate } from '../../lib/i18n/dates';
 import { englishOnlyCue } from '../../lib/i18n/english-only';
 import { localizePath, t } from '../../lib/i18n';
@@ -40,6 +42,9 @@ const dateLabel = formatDate(locale, `${daily.date}T12:00:00Z`, {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
 });
 const edition = { locale, editionDate: daily.date };
+// The card excerpts are readings, so every locale's hub carries the reading confidence label,
+// as its sign pages and Today do (AGENTS.md); Spanish and Portuguese since ZOD-442 (owner, 2026-12-03).
+const confidenceChrome = horoscopeModule(locale).chrome;
 const cards = SIGNS.map((sign) => {
   const reading = dailyReadingFor(sign.slug, daily, locale);
   return { sign, name: signName(sign, locale), teaser: reading.lines.find((line) => line.house !== undefined)?.text ?? reading.headline };
@@ -81,6 +86,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
     </nav>
 
     <h2 class="display hhl-preview-title">{t(locale, 'todayBySignTitle')}</h2>
+    <p class="hhl-confidence" data-reading-confidence><strong>{confidenceChrome.confidence(SUN_SIGN_READING_CONFIDENCE)}</strong>. {confidenceChrome.confidenceNote}</p>
     <div class="hhl-grid">
       {cards.map(({ sign, name, teaser }, index) => (
         <a class="tile hhl-card" href={local(`/horoscopes/${sign.slug}/`)} {...englishAttrs(local(`/horoscopes/${sign.slug}/`))} style={`--sign:${sign.hue}`}>
@@ -221,4 +227,5 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
     .hhl-grid { grid-template-columns: 1fr; }
     .hhl-card { padding-inline: 18px; }
   }
+  .hhl-confidence { margin: 0 0 16px; font-size: 14px; color: var(--ink-2, #b9bfcc); }
 </style>

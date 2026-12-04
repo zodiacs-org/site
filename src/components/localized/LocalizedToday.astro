@@ -145,9 +145,9 @@ const todayMoonPath = moonPath(daily.moon.illumination, waxing);
 
 // The twelve sign notes, exactly as the localized reading renders them.
 const readings = SIGNS.map((entry) => ({ sign: entry, reading: dailyReadingFor(entry.slug, daily, locale) }));
-// The expansion's French, Italian and Russian readings carry the reading confidence
-// label (AGENTS.md); the live Spanish and Portuguese pages keep their layout unchanged.
-const confidenceChrome = locale === 'fr' || locale === 'it' || locale === 'ru' ? horoscopeModule(locale).chrome : null;
+// Every locale's readings carry the reading confidence label (AGENTS.md) in that
+// locale's horoscope chrome; Spanish and Portuguese since ZOD-442 (owner, 2026-12-03).
+const confidenceChrome = horoscopeModule(locale).chrome;
 
 // The dates ahead, worded from the catalogs' own fields.
 const allIngresses = catalogs.flatMap((catalog) => catalog.ingresses);
@@ -383,9 +383,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
           </a>
         ))}
       </nav>
-      {confidenceChrome && (
-        <p class="tdl-confidence" data-reading-confidence><strong>{confidenceChrome.confidence(SUN_SIGN_READING_CONFIDENCE)}</strong>. {confidenceChrome.confidenceNote}</p>
-      )}
+      <p class="tdl-confidence" data-reading-confidence><strong>{confidenceChrome.confidence(SUN_SIGN_READING_CONFIDENCE)}</strong>. {confidenceChrome.confidenceNote}</p>
       <div class="tdl-readings">
         {readings.map(({ sign: entry, reading }) => (
           <article class="tdl-sign" id={entry.slug} style={`--sign:${entry.hue}`}>

@@ -37,6 +37,7 @@ import { SIGNS, elementLabel, modalityLabel, signBySlug, signName } from '../../
 import { signDateRange } from '../../lib/sign-display';
 import { localizedHoroscopeArtCard, signArtCard as localizedSignArtCard } from '../../lib/og-art-cards.mjs';
 import { degreeMinutes } from '../../lib/today-sky';
+import { labelled } from '../../lib/locale-format';
 import { COPY_FOR_HOROSCOPE } from './today-copy-registry';
 import { horoscopeModule } from '../../lib/locale-expansion/horoscope/modules';
 import { SUN_SIGN_READING_CONFIDENCE } from '../../lib/locale-expansion/confidence';
@@ -56,9 +57,9 @@ const daily = dailyData as Daily;
 const sign = signBySlug(signSlug);
 const name = signName(sign, locale);
 const reading = dailyReadingFor(sign.slug, daily, locale);
-// The expansion's French, Italian and Russian readings carry the reading confidence
-// label (AGENTS.md); the live Spanish and Portuguese pages keep their layout unchanged.
-const confidenceChrome = locale === 'fr' || locale === 'it' || locale === 'ru' ? horoscopeModule(locale).chrome : null;
+// Every locale's readings carry the reading confidence label (AGENTS.md) in that
+// locale's horoscope chrome; Spanish and Portuguese since ZOD-442 (owner, 2026-12-03).
+const confidenceChrome = horoscopeModule(locale).chrome;
 const cap = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 const planet = (body: string) => planetLabel(locale, body);
 const named = (body: string) => namedBody(locale, body);
@@ -179,7 +180,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
           <span><SignIcon sign={sign.slug} size={20} webpOnly class="hzl-hero__disc" />{signDateRange(sign, locale)}</span>
           <span>{elementLabel(sign.element, locale)}</span>
           <span>{modalityLabel(sign.modality, locale)}</span>
-          <span class="hzl-hero__ruler">{t(locale, 'ruler')}: {planet(sign.ruler)}</span>
+          <span class="hzl-hero__ruler">{labelled(locale, t(locale, 'ruler'), planet(sign.ruler))}</span>
         </p>
       </div>
       <span class="hzl-hero__credit" aria-hidden="true">{c.credit(name)}</span>
@@ -233,9 +234,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
         <div class="hzl-note__body">
           <DailyLocaleReading locale={locale} reading={reading} />
         </div>
-        {confidenceChrome && (
-          <p class="hzl-confidence" data-reading-confidence><strong>{confidenceChrome.confidence(SUN_SIGN_READING_CONFIDENCE)}</strong>. {confidenceChrome.confidenceNote}</p>
-        )}
+        <p class="hzl-confidence" data-reading-confidence><strong>{confidenceChrome.confidence(SUN_SIGN_READING_CONFIDENCE)}</strong>. {confidenceChrome.confidenceNote}</p>
 
         <p class="hzl-note__foot">
           {c.foot(name)}{' '}

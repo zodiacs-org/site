@@ -4,8 +4,10 @@ const INTL: Record<ExpansionLocale, string> = { es: 'es-ES', pt: 'pt-BR', fr: 'f
 
 const noon = (day: string) => new Date(day.length === 10 ? `${day}T12:00:00Z` : day);
 
-/** French writes the first of the month as an ordinal: "1er novembre". */
-const firstOrdinal = (locale: ExpansionLocale, text: string) => (locale === 'fr' ? text.replace(/^1 /u, '1er ') : text);
+/** French and Brazilian Portuguese write the first of the month as an ordinal: "1er novembre", "1º de dezembro". */
+const firstOrdinal = (locale: ExpansionLocale, text: string) => (locale === 'fr'
+  ? text.replace(/^1 /u, '1er ')
+  : locale === 'pt' ? text.replace(/^1 de /u, '1º de ') : text);
 
 /** "9 de noviembre", "9 novembre"; always the UTC calendar day. */
 export function dayMonth(locale: ExpansionLocale, at: string): string {

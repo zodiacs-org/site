@@ -504,7 +504,8 @@ function weekly(ctx: PeriodContext): LocalizedPassage[] {
       const [start, ...rest] = moons;
       const end = rest.at(-1)!;
       const mid = rest.length > 1 ? rest[0] : undefined;
-      const midText = mid ? ` Vers ${weekday(L, mid.at)}, elle passe dans le secteur ${deTheme(mid.house)}.` : '';
+      // Positions de midi UTC, pas l’heure du changement de signe : elles disent où est la Lune ce jour-là, jamais le jour où elle entre.
+      const midText = mid ? ` ${cap(weekday(L, mid.at))}, elle est déjà dans le secteur ${deTheme(mid.house)}.` : '';
       return {
         text: `La semaine ${range(ctx.from, ctx.through)} s’ouvre avec la Lune en ${sign(start.sign)}, qui éclaire ${THEME[start.house]}.${midText} La semaine se termine dans le secteur ${deTheme(end.house)}. ${KEY[s]}`,
       };
@@ -736,8 +737,9 @@ export const fr: HoroscopeLocaleModule = {
     calculator: 'Calcule ton thème astral',
     otherSigns: 'Les autres signes',
     method: 'Les maisons sont comptées depuis ton signe solaire (maisons solaires en signes entiers). Les heures sont en UTC.',
-    confidence: (value) => `Confiance de lecture ${value} %`,
-    confidenceNote: 'Le chiffre dit à quel point les données de la lecture sont spécifiques (ici, le signe solaire seul), pas la probabilité que quelque chose arrive.',
+    // A narrow no-break space keeps the number and "%" on one line (owner-approved, ZOD-416).
+    confidence: (value) => `Confiance de lecture ${value} %`,
+    confidenceNote: 'Le chiffre dit à quel point les données de la lecture sont détaillées (ici, le signe solaire seul), pas la probabilité que quelque chose arrive.',
     faq: (name, surface) => [
       {
         q: `D’où vient l’horoscope ${of(name)} ?`,

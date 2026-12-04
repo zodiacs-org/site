@@ -460,7 +460,8 @@ function weekly(ctx: PeriodContext): LocalizedPassage[] {
       const [start, ...rest] = moons;
       const end = rest.at(-1)!;
       const mid = rest.length > 1 ? rest[0] : undefined;
-      const midText = mid ? `; verso ${weekday(L, mid.at)} si sposta ${prepList('su', FOCUS[mid.house])}` : '';
+      // Posizioni di mezzogiorno UTC, non l’ora del cambio di segno: dicono dove si trova la Luna quel giorno, mai il giorno in cui entra.
+      const midText = mid ? `; entro ${weekday(L, mid.at)} si è già spostata ${prepList('su', FOCUS[mid.house])}` : '';
       return {
         text: `La settimana ${range(ctx.from, ctx.through)} comincia con la Luna in ${sign(start.sign)}, che mette in luce ${THEME[start.house]}${midText}, e si chiude ${prepList('su', FOCUS[end.house])}. ${KEY[s]}`,
       };
@@ -707,7 +708,7 @@ export const it: HoroscopeLocaleModule = {
     otherSigns: 'Gli altri segni',
     method: 'Le case si contano dal tuo segno solare (case solari a segno intero). Gli orari sono in UTC.',
     confidence: (value) => `Fiducia della lettura ${value}%`,
-    confidenceNote: 'Il numero dice quanto sono specifici i dati su cui poggia la lettura (qui, solo il segno solare), non la probabilità che qualcosa accada.',
+    confidenceNote: 'Il numero dice quanto sono dettagliati i dati su cui poggia la lettura (qui, solo il segno solare), non la probabilità che qualcosa accada.',
     faq: (name, surface) => [
       {
         q: `Da dove nasce l’oroscopo ${prep('di', withArticle(name))}?`,

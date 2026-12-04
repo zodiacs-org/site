@@ -932,6 +932,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/occasions/', '2026-11-30'] as const,
   // The chart wheel pictures behind the headline on three pages (2026-11-30).
   ...['/compatibility/', '/group-charts/', '/chart-of-the-day/'].map((loc) => [loc, '2026-11-30'] as const),
+  // The chart twins page's two wheels behind the headline (2026-12-03, the day its share card took them).
+  ['/chart-twins/', '2026-12-03'] as const,
   // The retrogrades hub's plate of Mars's 2027 loop (src/components/sky/RetrogradeLoopPlate.astro), on the day of
   // the daily edition it was built with, last so it wins.
   ['/retrogrades/', '2026-11-30'] as const,
@@ -1110,8 +1112,10 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     { loc: '/seasons/', priority: 0.75, lastmod: SEASON_PAGES_LASTMOD },
     ...SIGNS.map((sign) => ({ loc: `/seasons/${sign.slug}/`, priority: 0.7, lastmod: READING_CONFIDENCE_UPDATED })),
     // Spanish and Portuguese daily surfaces render the same edition from the
-    // same facts; they date with the edition like /today/ does.
-    ...(['es', 'pt'] as const).flatMap((locale) => [
+    // same facts; they date with the edition like /today/ does. The French and
+    // Italian daily horoscopes join them on release (ZOD-419, 2026-12-03), with
+    // the French and Italian Today pages released the same day (ZOD-418).
+    ...(['es', 'pt', 'fr', 'it'] as const).flatMap((locale) => [
       { loc: `/${locale}/today/`, priority: 0.7, lastmod: daily.date },
       { loc: `/${locale}/horoscopes/`, priority: 0.7, lastmod: daily.date },
       ...SIGNS.map((sign) => ({ loc: `/${locale}/horoscopes/${sign.slug}/`, priority: 0.66, lastmod: daily.date })),
@@ -1279,11 +1283,37 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_HERO_ART_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-30');
   }
+  // The chart twins pages' two wheels behind the headline (2026-12-03), in every language, in place of the crop of
+  // the homepage film halfway down.
+  for (const url of [...urls, ...localizedUrls]) {
+    if (/^(\/(es|fr|it|pt|ru))?\/chart-twins\/$/u.test(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
+  }
   // French and Italian Today were released (ZOD-418, 2026-12-03): the Today link on these homes and birth chart
   // pages now goes to the translated page, with a plain label (src/lib/nav-tools.ts).
   const LOCALIZED_TODAY_LINK_PAGES = new Set(['/fr/', '/fr/birth-chart/', '/it/', '/it/birth-chart/']);
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_TODAY_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
+  }
+  // French and Italian daily horoscopes were released (ZOD-419, 2026-12-03): the season pages' and the released
+  // full Moon pages' horoscope links now go to the translated pages, without the English-only cue. French dates
+  // print the first of a month as "1er" (formatDate, src/lib/i18n/dates.ts), on the eclipse, full Moon calendar
+  // and retrograde pages.
+  const LOCALIZED_HOROSCOPE_RELEASE_PAGES = new Set([
+    ...['fr', 'it'].flatMap((locale) => [
+      `/${locale}/full-moon/2026-12-24/`,
+      ...SIGNS.map((sign) => `/${locale}/seasons/${sign.slug}/`),
+    ]),
+    '/fr/eclipses/', '/fr/full-moon-calendar/', '/fr/mercury-retrograde/', '/fr/retrogrades/',
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_HOROSCOPE_RELEASE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
+  }
+  // Spanish and Portuguese weekly and monthly horoscopes were released (ZOD-433, 2026-12-03), with the owner-approved
+  // wording of the reading confidence note ("qué tan detallados", "o quanto são detalhados", ZOD-416), which the
+  // released Spanish and Portuguese full Moon pages share.
+  const LOCALIZED_CONFIDENCE_NOTE_PAGES = new Set(['/es/full-moon/2026-12-24/', '/pt/full-moon/2026-12-24/']);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_CONFIDENCE_NOTE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
   }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.

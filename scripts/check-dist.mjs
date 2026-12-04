@@ -1273,6 +1273,47 @@ for (const artifact of ['/llms.txt', '/llms-full.txt', '/registry/zodiacs.regist
     }
   }
 }
+{
+  // Every forecast carries its reading confidence (AGENTS.md, ZOD-431): the
+  // English horoscopes hub, each sign's reading pages and Today's notes from
+  // each sign print the Sun-sign label once, with the note that explains it.
+  const englishForecastPages = ['today/index.html', 'horoscopes/index.html', ...ZODIAC_SIGN_SLUGS.flatMap((slug) =>
+    ['', 'tomorrow/', 'weekly/', 'monthly/', 'love/', 'career/', '2026/', '2027/']
+      .map((surface) => `horoscopes/${slug}/${surface}index.html`))];
+  for (const page of englishForecastPages) {
+    const html = await readFile(resolve(root, page), 'utf8').catch(() => null);
+    if (html === null) { fail(`${page}: missing`); continue; }
+    const labels = [...html.matchAll(/<p\b[^>]*\bdata-reading-confidence\b[^>]*>([\s\S]*?)<\/p>/gu)];
+    if (labels.length !== 1) { fail(`${page}: ${labels.length} reading confidence labels, expected 1`); continue; }
+    const text = labels[0][1].replace(/<[^>]+>/gu, '');
+    if (!text.startsWith('Reading confidence 40%. ') || !text.includes('It is not the chance that anything happens.')) {
+      fail(`${page}: the reading confidence label reads "${text}"`);
+    }
+  }
+}
+{
+  // The translated daily horoscopes carry the same label (AGENTS.md; Spanish
+  // and Portuguese since ZOD-442): each hub, each sign's daily page and
+  // Today's notes print it once, the Sun-sign 40%, worded by the locale's
+  // horoscope chrome, so every page of a locale prints the same line.
+  for (const locale of ['es', 'pt', 'fr', 'it']) {
+    const pages = [`${locale}/today/index.html`, `${locale}/horoscopes/index.html`,
+      ...ZODIAC_SIGN_SLUGS.map((slug) => `${locale}/horoscopes/${slug}/index.html`)];
+    const texts = new Set();
+    for (const page of pages) {
+      const html = await readFile(resolve(root, page), 'utf8').catch(() => null);
+      if (html === null) { fail(`${page}: missing`); continue; }
+      const labels = [...html.matchAll(/<p\b[^>]*\bdata-reading-confidence\b[^>]*>([\s\S]*?)<\/p>/gu)];
+      if (labels.length !== 1) { fail(`${page}: ${labels.length} reading confidence labels, expected 1`); continue; }
+      const text = labels[0][1].replace(/<[^>]+>/gu, '').trim();
+      if (!/^<strong\b[^>]*>[^<]*\b40[  ]?%<\/strong>\. \S/u.test(labels[0][1].trim())) {
+        fail(`${page}: the reading confidence label reads "${text}"`);
+      }
+      texts.add(text);
+    }
+    if (texts.size > 1) fail(`${locale}: the daily horoscope pages print ${texts.size} different reading confidence labels`);
+  }
+}
 
 function hasNoindex(html) {
   return [...html.matchAll(/<meta\b[^>]*>/gi)].some((match) =>

@@ -88,7 +88,7 @@ export const es: LunationCopy = {
   moonPhaseLink: 'La fase lunar de hoy',
   horoscopesLink: 'Horóscopos',
   confidence: (value) => `Confianza de lectura ${value}%`,
-  confidenceNote: 'La cifra dice cuán específicos son los datos de la lectura (aquí, solo el signo solar), no la probabilidad de que algo pase.',
+  confidenceNote: 'La cifra dice qué tan detallados son los datos de la lectura (aquí, solo el signo solar), no la probabilidad de que algo pase.',
   method: 'El momento exacto y la posición se calculan con el motor astronómico del sitio. Las horas están en UTC.',
   faqHeading: 'Preguntas frecuentes',
   faq: (f) => {
