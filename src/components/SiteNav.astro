@@ -11,6 +11,7 @@ import SignIcon from './SignIcon.astro';
 import TiltedRing from './TiltedRing.astro';
 import { availableLocalesForPath, englishOnlyCue, isSectionLocale, localizePath, normalizePageLocale, t, type PageLocale as Locale } from '../lib/i18n';
 import { ALL_TOOLS_LABEL, NAV_MORE, NAV_MORE_LABEL, NAV_TOOLS, navToolLabelHasEnglishCue, type NavTool } from '../lib/nav-tools';
+import { MOBILE_DOCK_COPY, mobileDockTabs } from '../lib/mobile-dock';
 
 interface Props { locale?: Locale }
 const locale = normalizePageLocale(Astro.props.locale);
@@ -99,6 +100,38 @@ const ariaJoin = isSectionLocale(locale) ? '。' : '. ';
 const visibleNavTools = locale === 'ru'
   ? NAV_TOOLS.filter((tool) => tool.href !== '/birthday/')
   : NAV_TOOLS;
+const toolByHref = new Map(visibleNavTools.map((tool) => [tool.href, tool]));
+const primaryToolGroups = [
+  {
+    label: {
+      en: 'Your chart', es: 'Tu carta', pt: 'Seu mapa', fr: 'Ton thème', it: 'Il tuo tema', ru: 'Ваша карта',
+      'zh-hans': '你的星盘', 'zh-hant': '你的星盤',
+    }[locale],
+    tools: ['/birth-chart/', '/rising-sign/'].map((href) => toolByHref.get(href)).filter((tool): tool is NavTool => Boolean(tool)),
+  },
+  {
+    label: {
+      en: 'Heart & people', es: 'Vínculos y emociones', pt: 'Vínculos e emoções', fr: 'Liens et émotions', it: 'Legami ed emozioni', ru: 'Отношения и эмоции',
+      'zh-hans': '情感与关系', 'zh-hant': '情感與關係',
+    }[locale],
+    tools: ['/compatibility/', '/moon-sign/'].map((href) => toolByHref.get(href)).filter((tool): tool is NavTool => Boolean(tool)),
+  },
+  {
+    label: {
+      en: 'Right now', es: 'Ahora mismo', pt: 'Agora', fr: 'En ce moment', it: 'Adesso', ru: 'Сейчас',
+      'zh-hans': '此刻天象', 'zh-hant': '此刻天象',
+    }[locale],
+    tools: ['/transits/', '/moon-phase/'].map((href) => toolByHref.get(href)).filter((tool): tool is NavTool => Boolean(tool)),
+  },
+];
+const primaryToolHrefs = new Set(primaryToolGroups.flatMap((group) => group.tools.map((tool) => tool.href)));
+const secondaryNavTools = visibleNavTools.filter((tool) => !primaryToolHrefs.has(tool.href));
+const moreToolsCount = secondaryNavTools.length + NAV_MORE.length;
+const searchToolsLabel: Record<Locale, string> = {
+  en: 'Search all tools', es: 'Buscar herramientas', pt: 'Pesquisar ferramentas', fr: 'Rechercher un outil',
+  it: 'Cerca strumenti', ru: 'Поиск инструментов', 'zh-hans': '搜索工具', 'zh-hant': '搜尋工具',
+};
+const dockTabs = mobileDockTabs(locale, path);
 /** True when localizePath falls back to the canonical English route. */
 const englishOnlyHref = (href: string): boolean => Boolean(englishOnly) && localizePath(locale, href) === href;
 const toolNeedsEnglishCue = (tool: NavTool): boolean => englishOnlyHref(tool.href)
@@ -198,22 +231,65 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
   </nav>
 
   <div class="nav-menu tools-menu" id="tools-menu" data-tools-menu hidden>
-    <div class="tools-menu__grid">
-      {visibleNavTools.map((tool) => (
-        <a
-          class="tools-menu__item"
-          href={localizePath(locale, tool.href)}
-          hreflang={englishOnlyHref(tool.href) ? 'en' : undefined}
-          title={englishOnlyHref(tool.href) ? englishOnlyAria : undefined}
-        >
-          <span class="tools-menu__name">{t(locale, tool.label)}{toolNeedsEnglishCue(tool) ? englishOnly?.suffix : ''}</span>
-          <span class="tools-menu__desc">{tool.sublabel[locale]}</span>
-        </a>
+    <div class="tools-menu__groups">
+      {primaryToolGroups.map((group) => (
+        <div class="tools-menu__group" role="group" aria-label={group.label}>
+          <span class="tools-menu__group-label" aria-hidden="true">{group.label}</span>
+          {group.tools.map((tool) => (
+            <a
+              class="tools-menu__item"
+              data-menu-item
+              href={localizePath(locale, tool.href)}
+              hreflang={englishOnlyHref(tool.href) ? 'en' : undefined}
+              title={englishOnlyHref(tool.href) ? englishOnlyAria : undefined}
+            >
+              <span class="tools-menu__name">{t(locale, tool.label)}{toolNeedsEnglishCue(tool) ? englishOnly?.suffix : ''}</span>
+              <span class="tools-menu__desc">{tool.sublabel[locale]}</span>
+            </a>
+          ))}
+        </div>
       ))}
+    </div>
+    <details class="tools-menu__more-drawer" data-tools-more>
+      <summary class="tools-menu__more-toggle">
+        <span>{NAV_MORE_LABEL[locale]} ({moreToolsCount})</span>
+        <svg width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </summary>
       <div class="tools-menu__more" role="group" aria-label={NAV_MORE_LABEL[locale]}>
-        <span class="tools-menu__more-label">{NAV_MORE_LABEL[locale]}</span>
-        <ul>{NAV_MORE.map((item) => <li><a href={localizePath(locale, item.href)} hreflang={englishOnlyHref(item.href) ? 'en' : undefined} title={englishOnlyHref(item.href) ? englishOnlyAria : undefined}>{item.label[locale]}{englishOnlyHref(item.href) ? englishOnly?.suffix : ''}</a></li>)}</ul>
+        <ul>
+          {secondaryNavTools.map((tool) => (
+            <li>
+              <a
+                href={localizePath(locale, tool.href)}
+                hreflang={englishOnlyHref(tool.href) ? 'en' : undefined}
+                title={englishOnlyHref(tool.href) ? englishOnlyAria : undefined}
+              >
+                {t(locale, tool.label)}{toolNeedsEnglishCue(tool) ? englishOnly?.suffix : ''}
+              </a>
+            </li>
+          ))}
+          {NAV_MORE.map((item) => (
+            <li>
+              <a
+                href={localizePath(locale, item.href)}
+                hreflang={englishOnlyHref(item.href) ? 'en' : undefined}
+                title={englishOnlyHref(item.href) ? englishOnlyAria : undefined}
+              >
+                {item.label[locale]}{englishOnlyHref(item.href) ? englishOnly?.suffix : ''}
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
+    </details>
+    <div class="tools-menu__foot">
+      {locale === 'en' ? (
+        <button class="tools-menu__search" type="button" data-tools-search>
+          <svg width="13" height="13" viewBox="0 0 15 15" fill="none" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.75" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 10.5L13.5 13.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <span>{searchToolsLabel[locale]}</span>
+          <kbd class="tools-menu__kbd" aria-hidden="true">/</kbd>
+        </button>
+      ) : <span />}
       <a class="tools-menu__all" href={localizePath(locale, '/tools/')} hreflang={englishOnlyHref('/tools/') ? 'en' : undefined} title={englishOnlyHref('/tools/') ? englishOnlyAria : undefined}>
         {ALL_TOOLS_LABEL[locale]}{englishOnlyHref('/tools/') ? englishOnly?.suffix : ''} <span aria-hidden="true">→</span>
       </a>
@@ -223,7 +299,7 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
   <div class="nav-menu signs-menu" id="signs-menu" data-signs-menu hidden>
     <div class="signs-menu__grid">
       {SIGNS.map((s) => (
-        <a class="signs-menu__item" href={localizePath(locale, `/${s.slug}/`)} hreflang={englishOnlyHref(`/${s.slug}/`) ? 'en' : undefined} title={englishOnlyHref(`/${s.slug}/`) ? englishOnlyAria : undefined} style={`--sign:${s.hue}`}>
+        <a class="signs-menu__item" data-menu-item href={localizePath(locale, `/${s.slug}/`)} hreflang={englishOnlyHref(`/${s.slug}/`) ? 'en' : undefined} title={englishOnlyHref(`/${s.slug}/`) ? englishOnlyAria : undefined} style={`--sign:${s.hue}`}>
           <SignIcon sign={s.slug} size={32} deferred />
           <span class="signs-menu__name">{signName(s, locale)}</span>
           <span class="signs-menu__dates">{signDateRange(s, locale)}</span>
@@ -287,6 +363,49 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     </div>
   </nav>
 </div>
+
+{/* The phone tab bar (src/lib/mobile-dock.ts). Each tab is named by the word
+    under its icon; an English-only destination adds the assistive cue after
+    that word, so the accessible name still starts with what is on screen. */}
+<nav class="mobile-dock" aria-label={MOBILE_DOCK_COPY[locale].nav} data-mobile-dock>
+  {dockTabs.map((tab) => (
+    <a
+      class="mobile-dock__item"
+      href={tab.href}
+      hreflang={tab.hreflang}
+      aria-label={tab.ariaLabel}
+      aria-current={tab.current}
+      data-dock-profile={tab.key === 'profile' ? '' : undefined}
+      data-account-entry={tab.key === 'profile' ? '' : undefined}
+    >
+      <svg class="mobile-dock__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        {tab.key === 'today' && (
+          <>
+            <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.45" />
+            <path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.64 5.64l1.55 1.55M16.81 16.81l1.55 1.55M18.36 5.64l-1.55 1.55M7.19 16.81l-1.55 1.55" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
+          </>
+        )}
+        {tab.key === 'chart' && (
+          <>
+            <circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.45" />
+            <circle cx="12" cy="12" r="3.4" stroke="currentColor" stroke-width="1.25" />
+            <path d="M12 3.75v4.85M12 15.4v4.85M3.75 12h4.85M15.4 12h4.85" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+          </>
+        )}
+        {tab.key === 'signs' && (
+          <path d="M12 3.5l2.15 6.35L20.5 12l-6.35 2.15L12 20.5l-2.15-6.35L3.5 12l6.35-2.15L12 3.5Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" />
+        )}
+        {tab.key === 'profile' && (
+          <>
+            <circle cx="12" cy="8.2" r="3.3" stroke="currentColor" stroke-width="1.45" />
+            <path d="M5.5 20v-1.4a6.5 6.5 0 0 1 13 0V20" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
+          </>
+        )}
+      </svg>
+      <span class="mobile-dock__label">{tab.label}</span>
+    </a>
+  ))}
+</nav>
 
 <style>
   .nav-wrap {
@@ -625,17 +744,34 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     transition: opacity var(--dur-1) var(--ease), transform var(--dur-1) var(--ease);
   }
   .nav-menu.is-open { opacity: 1; transform: none; }
-  .tools-menu { width: min(100% - 32px, 720px); }
-  .tools-menu__grid {
+  .tools-menu { width: min(100% - 32px, 780px); padding: 14px; }
+  /* Three groups of two doors. The menu opens only from the desktop row, so
+     the three columns always fit; the arrow keys step down a group and
+     across to the next one (dropdown(..., 2, 1) below). */
+  .tools-menu__groups {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 14px;
+  }
+  .tools-menu__group {
+    display: grid;
+    align-content: start;
     gap: 2px;
+    min-width: 0;
+  }
+  .tools-menu__group-label {
+    padding: 4px 10px 6px;
+    font-family: var(--font-nav-sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--faint);
   }
   .tools-menu__item {
     display: grid;
     gap: 4px;
     min-width: 0;
-    padding: 12px;
+    padding: 10px;
     border-radius: var(--r-md);
     color: var(--text);
     text-decoration: none;
@@ -644,34 +780,44 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
   .tools-menu__item:focus-visible { background: rgba(198, 204, 218, 0.07); }
   .tools-menu__name { font-size: 14px; font-weight: 550; line-height: 1.25; }
   .tools-menu__desc {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    font-family: var(--font-nav-mono);
-    font-size: 9px;
-    line-height: 1.4;
-    letter-spacing: 0.025em;
-    color: var(--faint);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .tools-menu__all {
-    grid-column: 1 / -1;
-    padding: 11px 12px 8px;
-    border-top: 1px solid var(--hair-1);
-    color: var(--text-2);
+    font-family: var(--font-nav-sans);
     font-size: 12px;
-    font-weight: 600;
-    text-decoration: none;
+    line-height: 1.42;
+    color: var(--muted);
   }
-  .tools-menu__all:hover,
-  .tools-menu__all:focus-visible { color: var(--text); }
+  .tools-menu__more-drawer {
+    margin-top: 10px;
+    border-top: 1px solid var(--hair-1);
+    padding-top: 8px;
+  }
+  .tools-menu__more-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: var(--r-sm, 8px);
+    list-style: none;
+    cursor: pointer;
+    font-family: var(--font-nav-sans);
+    font-size: 12px;
+    font-weight: 550;
+    color: var(--text-2);
+  }
+  .tools-menu__more-toggle::-webkit-details-marker { display: none; }
+  .tools-menu__more-toggle:hover,
+  .tools-menu__more-toggle:focus-visible { background: rgba(198, 204, 218, 0.07); color: var(--text); }
+  .tools-menu__more-toggle svg { transition: transform var(--dur-1) var(--ease); }
+  .tools-menu__more-drawer[open] .tools-menu__more-toggle svg { transform: rotate(180deg); }
   .tools-menu__more {
-    grid-column: 1 / -1;
     display: grid;
     gap: 6px;
-    padding: 10px 12px 12px;
-    border-top: 1px solid var(--hair-1);
+    padding: 8px 6px 4px;
   }
-  .tools-menu__more-label { font-size: 11px; color: var(--faint); }
   .tools-menu__more ul { display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 0; padding: 0; list-style: none; }
   .tools-menu__more a {
     display: inline-flex;
@@ -685,6 +831,62 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
   }
   .tools-menu__more a:hover,
   .tools-menu__more a:focus-visible { background: rgba(198, 204, 218, 0.07); color: var(--text); }
+  .tools-menu__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 8px;
+    padding: 10px 6px 2px;
+    border-top: 1px solid var(--hair-1);
+  }
+  .tools-menu__search {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 32px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: var(--r-sm, 8px);
+    background: none;
+    color: var(--muted);
+    font-family: var(--font-nav-sans);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .tools-menu__search:hover,
+  .tools-menu__search:focus-visible { background: rgba(198, 204, 218, 0.07); color: var(--text); }
+  .tools-menu__kbd {
+    font-family: var(--font-nav-mono);
+    font-size: 10px;
+    line-height: 1;
+    padding: 2px 5px;
+    border: 1px solid var(--hair-2);
+    border-radius: 4px;
+    color: var(--faint);
+  }
+  .tools-menu__all {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: var(--r-sm, 8px);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .tools-menu__all:hover,
+  .tools-menu__all:focus-visible { background: rgba(198, 204, 218, 0.07); color: var(--text); }
+  /* A tablet wide enough for the desktop row still gets finger-sized targets. */
+  @media (pointer: coarse) {
+    .tools-menu__more-toggle,
+    .tools-menu__more a,
+    .tools-menu__search,
+    .tools-menu__all { min-height: 44px; }
+  }
   .signs-menu__grid {
     direction: ltr;
     display: grid;
@@ -962,6 +1164,111 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
   @media (min-width: 920px) and (max-width: 1039.5px) and (prefers-reduced-motion: reduce) {
     :global(html:not(:lang(en))) .nav-wrap { transition: none; }
   }
+
+  /* The phone tab bar (ZOD-425): four doors in the thumb zone, in the top
+     bar's void glass. Its height is one token, --mobile-dock-space, set on
+     the root wherever the bar shows (below): the page ends that far above it
+     (body padding), focus and scrollIntoView stop short of it
+     (scroll-padding-bottom), and floating controls stand on it (the Guide
+     launcher here; the push offer, the pair picker and the good-days toast in
+     their own stylesheets). 58px = 1px hairline + 5px + a 46px tab + 6px.
+     Surfaces inside <main> share its stacking context (z-index 10), so no
+     z-index lifts a sheet over the bar: the script below stands it down
+     while a covering surface is open. */
+  .mobile-dock {
+    display: none;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: calc(var(--z-nav) - 2);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 2px;
+    height: var(--mobile-dock-space);
+    padding: 5px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    border-top: 1px solid var(--hair-2);
+    background: rgba(10, 12, 17, 0.94);
+    backdrop-filter: saturate(150%) blur(18px);
+    -webkit-backdrop-filter: saturate(150%) blur(18px);
+    font-family: var(--font-nav-sans);
+  }
+  .mobile-dock[hidden] { display: none !important; }
+  .mobile-dock__item {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 46px;
+    padding: 4px 2px 2px;
+    border-radius: var(--r-md);
+    color: var(--text-2);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .mobile-dock__item:active { transform: scale(0.96); }
+  @media (hover: hover) {
+    .mobile-dock__item:hover { color: var(--text); }
+  }
+  .mobile-dock__item[aria-current] { color: var(--ink-0); }
+  .mobile-dock__item[aria-current]::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    width: 24px;
+    height: 2px;
+    border-radius: 99px;
+    background: var(--ink-0);
+    transform: translateX(-50%);
+  }
+  .mobile-dock__item.has-saves { color: var(--accent); }
+  .mobile-dock__icon { flex: none; }
+  .mobile-dock__label {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: 0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Where the bar shows: every layout below the full desktop row. The root
+     selectors outrank base.css (html, body { padding: 0 }) and the Guide's
+     own stylesheet, which loads after this one at the same specificity, so
+     neither can put the page end or the launcher back under the bar. Body
+     padding matches the scroll padding, so even the last control on the page
+     can scroll clear of the bar. */
+  @media (max-width: 919.5px) {
+    :global(html[lang]) {
+      --mobile-dock-space: calc(58px + env(safe-area-inset-bottom, 0px));
+      scroll-padding-bottom: calc(var(--mobile-dock-space) + 12px);
+    }
+    :global(html[lang] body) { padding-bottom: calc(var(--mobile-dock-space) + 12px); }
+    :global(html[lang] .zguide-launcher) { bottom: calc(var(--mobile-dock-space) + 12px); }
+    .mobile-dock { display: grid; }
+  }
+  @media (min-width: 920px) and (max-width: 1039.5px) {
+    :global(html:not(:lang(en))) {
+      --mobile-dock-space: calc(58px + env(safe-area-inset-bottom, 0px));
+      scroll-padding-bottom: calc(var(--mobile-dock-space) + 12px);
+    }
+    :global(html:not(:lang(en)) body) { padding-bottom: calc(var(--mobile-dock-space) + 12px); }
+    :global(html:not(:lang(en)) .zguide-launcher) { bottom: calc(var(--mobile-dock-space) + 12px); }
+    :global(html:not(:lang(en))) .mobile-dock { display: grid; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tools-menu__more-toggle svg,
+    .mobile-dock__item { transition: none; }
+  }
+  @media print {
+    .mobile-dock { display: none !important; }
+    :global(html[lang] body) { padding-bottom: 0; }
+  }
 </style>
 
 <script>
@@ -986,15 +1293,19 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     }
   }
 
+  // `across` and `down` are the index steps of the arrow keys: Tools runs in
+  // columns of two doors, Signs in rows of three. Only [data-menu-item] links
+  // take part; the More drawer and the footer links keep plain Tab order.
   function dropdown(
     button: HTMLButtonElement | null,
     menu: HTMLElement | null,
-    columns: number,
+    across: number,
+    down: number,
   ) {
     if (!button || !menu) return null;
     const toggle = button;
     const panel = menu;
-    const items = [...panel.querySelectorAll<HTMLAnchorElement>('a')];
+    const items = [...panel.querySelectorAll<HTMLAnchorElement>('[data-menu-item]')];
     let active = 0;
     let hideTimer: number | undefined;
 
@@ -1025,26 +1336,23 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     });
 
     panel.addEventListener('keydown', (event) => {
-      const item = (event.target as HTMLElement).closest<HTMLAnchorElement>('a');
-      if (!item) return;
-      const index = items.indexOf(item);
-      const moves: Record<string, number> = {
-        ArrowRight: 1,
-        ArrowLeft: -1,
-        ArrowDown: columns,
-        ArrowUp: -columns,
-      };
-      if (event.key in moves) {
-        event.preventDefault();
-        setActive(index + moves[event.key], true);
-      } else if (event.key === 'Home' || event.key === 'End') {
-        event.preventDefault();
-        setActive(event.key === 'Home' ? 0 : items.length - 1, true);
-      } else if (event.key === 'Escape') {
+      const index = items.indexOf(event.target as HTMLAnchorElement);
+      const move = ({
+        ArrowRight: across,
+        ArrowLeft: -across,
+        ArrowDown: down,
+        ArrowUp: -down,
+        Home: -index,
+        End: items.length - 1 - index,
+      } as Record<string, number | undefined>)[event.key];
+      if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
         setOpen(false);
         toggle.focus();
+      } else if (index >= 0 && move !== undefined) {
+        event.preventDefault();
+        setActive(index + move, true);
       }
     });
 
@@ -1061,8 +1369,8 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     };
   }
 
-  const toolsDropdown = dropdown(toolsBtn, toolsMenu, 2);
-  const signsDropdown = dropdown(signsBtn, signsMenu, 3);
+  const toolsDropdown = dropdown(toolsBtn, toolsMenu, 2, 1);
+  const signsDropdown = dropdown(signsBtn, signsMenu, 1, 3);
 
   for (const [current, other] of [[toolsDropdown, signsDropdown], [signsDropdown, toolsDropdown]]) {
     if (!current) continue;
@@ -1177,12 +1485,79 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
         && profileAccess?.canRead?.() !== true) return;
       const raw = localStorage.getItem('zodiacs.profile.v1');
       if (raw && JSON.parse(raw)?.charts?.length) glyph?.classList.add('has-saves');
-    } catch { /* private mode etc. — glyph stays empty */ }
+    } catch { /* private mode etc. - glyph stays empty */ }
   };
   syncProfileGlyph();
   window.addEventListener('zodiacs:profile-access', syncProfileGlyph);
   window.addEventListener('zodiacs:profile', syncProfileGlyph);
 
+</script>
+
+<script is:inline>
+  /* The phone tab bar and the Tools menu's helpers. A classic inline script,
+     so the nav module above stays small enough to be inlined and zero-JS
+     pages load no nav chunk.
+     The bar stands down while the full-screen menu or a covering surface is
+     open: the explorer's bottom sheets and tour (.insp--card), modal panels
+     (search, Guide), dialogs, and any other fixed role="dialog" surface. A
+     surface counts while it is laid out and either modal or fixed, so the
+     desktop's sticky inspector does not. Those surfaces sit in <main>'s
+     stacking context, below the bar whatever their own z-index, so the bar
+     leaves rather than covering their controls. One observer, started once
+     the page has parsed and read once a frame, also closes the More drawer
+     with the Tools menu and gives the bar's profile tab the saved-chart tint
+     of the top bar's glyph. */
+  (function () {
+    var dock = document.querySelector('[data-mobile-dock]');
+    var menu = document.querySelector('[data-mobile-menu]');
+    var tools = document.querySelector('[data-tools-menu]');
+    var glyph = document.querySelector('[data-profile-glyph]');
+    var profile = document.querySelector('[data-dock-profile]');
+    var search = tools && tools.querySelector('[data-tools-search]');
+    var frame = 0;
+    function covers(el) {
+      return el.getClientRects().length > 0
+        && (el.matches('[aria-modal="true"],dialog') || getComputedStyle(el).position === 'fixed');
+    }
+    function sync() {
+      frame = 0;
+      if (dock) {
+        var away = Boolean(menu && !menu.hidden) || Array.prototype.some.call(
+          document.querySelectorAll('.insp--card,[role="dialog"],[aria-modal="true"],dialog[open]'), covers);
+        // Writing the same value would queue another mutation, and another frame.
+        if (dock.hidden !== away) dock.hidden = away;
+      }
+      if (profile && glyph) profile.classList.toggle('has-saves', glyph.classList.contains('has-saves'));
+      if (tools && tools.hidden) {
+        Array.prototype.forEach.call(tools.querySelectorAll('details[open]'), function (el) { el.open = false; });
+      }
+    }
+    function queue() {
+      if (!frame) frame = requestAnimationFrame(sync);
+    }
+    function start() {
+      sync();
+      if (window.MutationObserver) {
+        new MutationObserver(queue).observe(document.body, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          attributeFilter: ['class', 'hidden', 'open', 'aria-modal'],
+        });
+      }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+    // "Search all tools" closes the Tools menu and opens site search.
+    if (search) {
+      search.addEventListener('click', function () {
+        var open = document.querySelector('[data-tools-toggle][aria-expanded="true"]');
+        if (open) open.click();
+        var opener = document.querySelector('[data-search-open]');
+        if (opener) opener.click();
+      });
+    }
+  })();
 </script>
 
 <script is:inline set:html={`(${initProfileNavigation.toString()})();`} />
