@@ -4,8 +4,10 @@
  * personalDay(), retrogradeForMe() and vedicSigns() stay word for word what the /your-day/, /retrogrades/for-you/
  * and /vedic-signs/ pages show (their tests compare the two). The answer an assistant reads then gets the
  * server-only polish: the under-18 phrases the shared softenMinor leaves in place, one reading-confidence sentence
- * instead of the label on every line, transit wording that does not contradict itself, and a Vedic summary that
- * does not repeat each line word for word. Pure: nothing is stored or logged.
+ * instead of the label on every line, transit wording that does not contradict itself, a day's theme that says when
+ * its strongest contact peaks and what it is read as, a retrograde's traditional ask said once however many houses
+ * its loop crosses, the Midheaven named in plain words, and a Vedic summary that does not repeat each line word for
+ * word. Pure: nothing is stored or logged.
  */
 import { MINOR_NOTE } from '../features/reading-guards';
 import { CONFIDENCE_MEANING, confidenceSentence, softenMinorServer } from '../server-tone';
@@ -20,13 +22,36 @@ export function withoutLabel(line: string, label: string): string {
   return line.endsWith(tail) ? line.slice(0, -tail.length) : line;
 }
 
-/** get_personal_day's answer: one confidence sentence, transit wording put right, and the under-18 phrases softened. */
-export function polishPersonalDay(data: PersonalDayData): PersonalDayData {
+/** A contact line's meaning, the words after its one colon ("Sun flows through your natal Midheaven: a few days of spotlight."), or null. */
+function lineMeaning(line: string): string | null {
+  const parts = /^[^:]+: ([^:]+)\.$/u.exec(line);
+  return parts && !/Reading confidence/u.test(parts[1]) ? parts[1] : null;
+}
+
+/**
+ * The day's theme as the answer gives it: the Sun or the Moon with its article, whether the strongest contact peaked
+ * before now or peaks later ("which peaked at 09:03", "which peaks at 16:46") in place of "exact at", and what that
+ * contact is read as, from its own line, when the line says it in one clause.
+ */
+function dayTheme(data: PersonalDayData, now: Date): string {
+  const top = data.contacts.find(({ group }) => group === 'today') ?? data.contacts[0];
+  if (!top || !data.theme.includes(top.title)) return data.theme;
+  let theme = data.theme.replace(` ${top.title},`, ` ${top.title.replace(/^(Sun|Moon) /u, 'the $1 ')},`);
+  if (top.exactAt && top.exactLocal) theme = theme.replace(`, exact at ${top.exactLocal} (`, `, which ${Date.parse(top.exactAt) <= now.getTime() ? 'peaked' : 'peaks'} at ${top.exactLocal} (`);
+  const meaning = lineMeaning(polishTransitLine(withoutLabel(top.line, top.confidenceLabel)));
+  return meaning ? `${theme} It reads as ${meaning}.` : theme;
+}
+
+/**
+ * get_personal_day's answer: one confidence sentence, transit wording put right, the theme told with its peak and
+ * meaning, and the under-18 phrases softened. `now` is the moment of the call, which says whether a peak has passed.
+ */
+export function polishPersonalDay(data: PersonalDayData, now: Date = new Date()): PersonalDayData {
   const soft = (text: string) => (data.under18 ? softenMinorServer(text) : text);
   const sentence = confidenceSentence(data.contacts.map((contact) => contact.confidence));
   return {
     ...data,
-    theme: soft(data.theme),
+    theme: soft(dayTheme(data, now)),
     moon: { ...data.moon, line: soft(data.moon.line), house: data.moon.house ? { ...data.moon.house, line: soft(data.moon.house.line) } : null },
     contacts: data.contacts.map((contact) => ({
       ...contact,
@@ -37,12 +62,56 @@ export function polishPersonalDay(data: PersonalDayData): PersonalDayData {
   };
 }
 
-/** get_retrograde_for_me's answer: for someone under 18, no partnership, relationship or children wording. */
+const COUNT_WORD = ['', 'one', 'two', 'three', 'four'];
+/** A house line's closing ask, as src/lib/retrograde-for-you/reading.ts writes it. */
+const HOUSE_ASK = / There it traditionally asks you to ([^.]+)\.$/u;
+/** The natal Midheaven in a reading, and the same words with what it stands for, for a beginner. */
+const MIDHEAVEN = /\bnatal Midheaven\b(?! \()/u;
+const GLOSSED_MIDHEAVEN = 'natal Midheaven (your career and public path)';
+
+type RetrogradePeriodData = RetrogradeForMeData['periods'][number];
+
+/**
+ * One retrograde period with its traditional ask said once. When the loop crosses two signs, and so two houses, each
+ * house line ended on the same "There it traditionally asks you to ..." sentence, and the reading repeated both: the
+ * first house keeps it, a later house says it asks the same there, and the reading names the houses first and the ask
+ * once after them ("In both houses it traditionally asks you to ...").
+ */
+function oneAsk(period: RetrogradePeriodData): RetrogradePeriodData {
+  if (period.houses.length < 2) return period;
+  const asks = period.houses.map((house) => HOUSE_ASK.exec(house.line));
+  const ask = asks[0];
+  if (!ask || asks.some((other) => !other || other[0] !== ask[0])) return period;
+  const bare = period.houses.map((house) => house.line.slice(0, -ask[0].length));
+  const first = period.houses[0];
+  const firstSign = `${first.sign.charAt(0).toUpperCase()}${first.sign.slice(1)}`;
+  const houses = period.houses.map((house, index) => (index === 0 ? house : { ...house, line: `${bare[index]} There it traditionally asks the same as in ${firstSign}.` }));
+  const block = period.houses.map((house) => house.line).join(' ');
+  const count = period.houses.length === 2 ? 'both' : `all ${COUNT_WORD[period.houses.length] ?? period.houses.length}`;
+  const reading = period.reading.includes(block)
+    ? period.reading.replace(block, `${bare.join(' ')} In ${count} houses it traditionally asks you to ${ask[1]}.`)
+    : period.reading;
+  return { ...period, houses, reading };
+}
+
+/**
+ * get_retrograde_for_me's answer, for every reader: each period's ask said once (oneAsk) and the natal Midheaven named
+ * in plain words the first time the answer's readings name it, and only then, however many loops pass over it; for
+ * someone under 18, also no partnership, relationship or children wording. The contact lines keep the page's words.
+ */
 export function polishRetrogradeForMe(data: RetrogradeForMeData): RetrogradeForMeData {
-  if (!data.limits.includes(MINOR_NOTE)) return data;
+  let glossed = data.periods.some((period) => period.reading.includes(GLOSSED_MIDHEAVEN));
+  const periods = data.periods.map((period) => {
+    const once = oneAsk(period);
+    if (glossed || !MIDHEAVEN.test(once.reading)) return once;
+    glossed = true;
+    return { ...once, reading: once.reading.replace(MIDHEAVEN, GLOSSED_MIDHEAVEN) };
+  });
+  const polished = { ...data, periods };
+  if (!data.limits.includes(MINOR_NOTE)) return polished;
   return {
-    ...data,
-    periods: data.periods.map((period) => ({
+    ...polished,
+    periods: periods.map((period) => ({
       ...period,
       houses: period.houses.map((house) => ({ ...house, theme: softenMinorServer(house.theme), line: softenMinorServer(house.line) })),
       reading: softenMinorServer(period.reading),

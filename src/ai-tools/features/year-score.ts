@@ -285,6 +285,11 @@ export async function getYearScore(args: YearScoreInput, now: Date, clock: YearS
   // A named figure gets neutral words (ZOD-12): the figure's tier summary, months as numbers only, and drivers by
   // title and tone with the name in place of "your", never the reader's month and transit sentences.
   const pick = (month: typeof reading.best) => (month && figure ? { ...month, line: `${month.name}: ${month.score.toFixed(1)}/10.` } : month);
+  // A person's own year names its strongest and most demanding months in the summary too, so a balanced year reads as
+  // the shape it has. A named figure keeps the tier summary alone (ZOD-12).
+  const contrast = !figure && reading.best && reading.hardest && reading.best.month !== reading.hardest.month
+    ? ` ${reading.best.name} is the year's strongest month and ${reading.hardest.name} its most demanding, so lean into the first and pace yourself through the second.`
+    : '';
   return {
     data: {
       status: 'found',
@@ -293,7 +298,7 @@ export async function getYearScore(args: YearScoreInput, now: Date, clock: YearS
       to: year.to,
       score: year.score,
       label: reading.tier.label,
-      summary: figure ? figureTierSummary(reading.tier.key) : guard(reading.tier.summary),
+      summary: figure ? figureTierSummary(reading.tier.key) : guard(`${reading.tier.summary}${contrast}`),
       best: pick(reading.best),
       hardest: pick(reading.hardest),
       drivers: reading.drivers.map((driver, index) => ({

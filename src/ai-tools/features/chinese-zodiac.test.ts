@@ -84,10 +84,16 @@ describe('get_chinese_zodiac', () => {
 });
 
 describe('the time zone behind the current year', () => {
-  it('says it assumed UTC only when no zone was given or shared', async () => {
-    expect((await call({ birthDate: '1990-01-20' })).zoneNote).toBe('The current year assumes UTC because no time zone was given.');
-    expect((await call({ birthDate: '1990-01-20', zone: 'Asia/Shanghai' })).zoneNote).toBeNull();
-    const shared = await executeAiTool('get_chinese_zodiac', { birthDate: '1990-01-20' }, on, { hostZone: 'Asia/Bangkok' });
+  it('says it assumed UTC only when no zone was given or shared, and only near a Lunar New Year', async () => {
+    // 5 February 2027 is the day before the Lunar New Year of 6 February: a time zone can change the current animal.
+    const nearNewYear = () => new Date('2027-02-05T05:00:00Z');
+    expect((await call({ birthDate: '1990-01-20' }, nearNewYear)).zoneNote).toBe('The current year assumes UTC because no time zone was given.');
+    expect((await call({ birthDate: '1990-01-20', zone: 'Asia/Shanghai' }, nearNewYear)).zoneNote).toBeNull();
+    // On 2 November 2026 every time zone is in the same Chinese year, so UTC changes nothing and is not mentioned.
+    expect((await call({ birthDate: '1990-01-20' })).zoneNote).toBeNull();
+    expect((await call({ year: 1990 }, () => new Date('2027-02-09T05:00:00Z'))).zoneNote).toBeNull();
+    expect((await call({ year: 1990 }, () => new Date('2027-02-08T05:00:00Z'))).zoneNote).toBe('The current year assumes UTC because no time zone was given.');
+    const shared = await executeAiTool('get_chinese_zodiac', { birthDate: '1990-01-20' }, { ...on, now: nearNewYear }, { hostZone: 'Asia/Bangkok' });
     if (!shared.ok || shared.tool !== 'get_chinese_zodiac') throw new Error(JSON.stringify(shared));
     expect(shared.data.zone).toBe('Asia/Bangkok');
     expect(shared.data.zoneNote).toBeNull();
