@@ -1,6 +1,6 @@
 /**
- * The sitemap must cover BOTH wings (Astro routes and the legacy pages
- * served verbatim from public/), which is why this is a custom endpoint
+ * The sitemap must cover BOTH wings — Astro routes and the legacy pages
+ * served verbatim from public/ — which is why this is a custom endpoint
  * rather than @astrojs/sitemap (which only sees Astro routes and would
  * move the sitemap URL robots.txt points at).
  */
@@ -1182,7 +1182,7 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       priority: 0.75,
       lastmod: p.data.updated.toISOString().slice(0, 10),
     })),
-    // Rising profiles live at /rising-sign/{sign}/, outside /learn/, so
+    // Rising profiles live at /rising-sign/{sign}/, outside /learn/ —
     // an unfiltered loop here would emit URLs that have no files.
     ...learn.flatMap((l) =>
       l.data.kind === 'rising'
