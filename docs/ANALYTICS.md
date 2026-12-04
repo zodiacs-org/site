@@ -92,6 +92,53 @@ Boundary, in the same terms as the Plausible decision above:
 Turning the flag on is a provider-method change under the rule above and is
 recorded in `docs/growth/records/2026/GROWTH-2026-09-01-vercel-web-analytics-flag.md`.
 
+## First-party funnel counts (ZOD-428, flagged off)
+
+Option (b) of Proposal A in
+`docs/growth/records/2026/GROWTH-2026-11-16-eight-tests.md`: the account
+surfaces that load no analytics script count five steps themselves, as one
+aggregate number per UTC day, with no remote script and nothing from the
+visitor's birth details. Off in every build and on the server until
+`PUBLIC_FUNNEL_COUNTERS_ENABLED=1`; with it off the pages load and send
+nothing (the call sites fold away at build time) and the endpoint answers 404.
+
+| Word | Sent from | When |
+|---|---|---|
+| `chart_started` | `/birth-chart/` | first input in the birth chart form, or its submit |
+| `chart_completed` | `/birth-chart/` | a result the form calculated is on screen (not a link, handoff or reopened saved chart) |
+| `chart_saved_local` | `/birth-chart/` | `saveChart` kept the chart in this browser |
+| `profile_opened_with_save` | `/profile/` | the profile dashboard opens with profile access and at least one saved chart |
+| `return_today_d2_d7` | `/today/` | Today opens on the 2nd to the 7th UTC day after this browser's first `chart_saved_local` (day 0); once per browser |
+
+- Browser (`src/lib/funnel/count.ts`, `counter.ts`): each word goes at most
+  once a UTC day from a browser, only from its own English page. The request
+  is a keepalive `fetch` POST to `/api/funnel/count` with the body
+  `{"event": word}` and nothing else, `credentials: 'omit'`,
+  `referrerPolicy: 'no-referrer'`, `cache: 'no-store'`, `redirect: 'error'`.
+  `sendBeacon` is not used because it always sends cookies. The browser keeps
+  `zodiacs.funnel.v1` in local storage (the day, the words sent that day, the
+  day of the first save, whether the return was counted; no identifier) and
+  never sends it; where storage fails nothing is sent.
+- Server (`src/lib/funnel/count-api.ts`, rewritten into
+  `api/compatibility.ts`): reads only the Origin, Sec-Fetch-Site, Host,
+  Content-Type and Content-Length headers, never a cookie, the IP address,
+  the user agent or the Referer; refuses another origin, method, type, query
+  key, a body over 256 bytes, and any body other than exactly one of the five
+  words; caps writes per server instance (no address involved); logs nothing
+  and sets no cookie.
+- Database (`supabase/migrations/20261204090000_funnel_counts_daily.sql`,
+  not applied): `funnel_private.daily_counts (day_utc, scope, event, count)`,
+  RLS on, no browser-role access, written only by `funnel_count_v1` as the
+  service role; the table and the function both refuse any other word. Read
+  the totals in the SQL editor:
+  `select day_utc, event, count from funnel_private.daily_counts where scope = 'production' order by day_utc desc, event;`
+- Switch-on, each step the owner's: apply the migration; set
+  `PUBLIC_FUNNEL_COUNTERS_ENABLED=1` in production and redeploy (the privacy
+  page describes the counts only while it is set); optionally add a Vercel
+  Firewall rate-limit rule on `/api/funnel/count`. `tests/privacy-leak.spec.ts`
+  treats any write to the site's own host as a leak, so run it on a flag-off
+  build, or expect exactly these POSTs on a flag-on one.
+
 ## Directive event taxonomy
 
 | Event | Props | Fired when |
