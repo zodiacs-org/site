@@ -161,7 +161,7 @@ const LOVE: Record<number, string> = {
   4: 'A calma em casa é a base: cuide do espaço que vocês dividem.',
   5: 'Há vontade de aproveitar; proponha um programa que faça vocês rirem.',
   6: 'O amor também mora no cotidiano: dividir as tarefas sem ficar contando quem fez mais.',
-  7: 'A relação pede trato de igual para igual; escute antes de responder.',
+  7: 'Na relação, escutar antes de responder vale mais do que ter razão.',
   8: 'A confiança cresce quando você fala do que realmente importa para você.',
   9: 'Leve a relação para algo novo: um lugar, uma ideia, um assunto diferente.',
   10: 'Cuide para que o trabalho não ocupe todo o espaço que é da outra pessoa.',
@@ -432,7 +432,8 @@ function meaningVariants(fact: EventFact): { pool: string; lines: string[] } {
           lines: [
             `Hora de revisar ${theme(h)} antes de assumir qualquer compromisso novo.`,
             `É tempo de rever ${theme(h)}, sem pressa.`,
-            `Vale olhar de novo para ${theme(h)} e corrigir o que for preciso.`,
+            // Não "… e o que traz estabilidade e corrigir": o tema já termina com "e".
+            `Vale olhar de novo para ${theme(h)}; corrija o que for preciso.`,
           ],
         }
         : {
@@ -505,16 +506,26 @@ const CLOSE_TOMORROW = [
   'Escolha uma única coisa para terminar até a hora do almoço.',
 ];
 
-/** "Com a Lua em Sagitário e Mercúrio retrógrado em Escorpião, ..." */
+/**
+ * "Com a Lua em Sagitário e Mercúrio retrógrado em Escorpião, ...", com os corpos do mesmo
+ * signo juntos: "Com a Lua e Mercúrio em Escorpião", nunca "a Lua em Escorpião e Mercúrio em Escorpião".
+ */
 function recap(facts: Fact[]): string {
   const positions = facts.filter((fact): fact is PositionFact => fact.kind === 'position');
-  const nouns = positions.map((fact) => `${subject(fact.body)}${fact.retrograde ? ` ${retro(fact.body)}` : ''} em ${sign(fact.sign)}`);
-  const joined = nouns.length > 1 ? `${nouns.slice(0, -1).join(', ')} e ${nouns.at(-1)}` : nouns[0] ?? '';
+  const groups: Array<{ sign: string; names: string[] }> = [];
+  for (const fact of positions) {
+    const name = `${subject(fact.body)}${fact.retrograde ? ` ${retro(fact.body)}` : ''}`;
+    const group = groups.find((entry) => entry.sign === fact.sign);
+    if (group) group.names.push(name);
+    else groups.push({ sign: fact.sign, names: [name] });
+  }
+  const and = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} e ${items.at(-1)}` : items[0] ?? '');
+  const joined = and(groups.map((group) => `${and(group.names)} em ${sign(group.sign)}`));
   const houses = [...new Set(positions.map((fact) => fact.house))];
   if (!joined) return '';
   return houses.length > 1
-    ? `Com ${joined}, o dia termina entre dois assuntos: de um lado, ${theme(houses[0])}; do outro, ${theme(houses[1])}.`
-    : `Com ${joined}, o dia termina ${theme(houses[0], 'em')}.`;
+    ? `Com ${joined}, o dia se divide entre dois assuntos: de um lado, ${theme(houses[0])}; do outro, ${theme(houses[1])}.`
+    : `Com ${joined}, o centro do dia continua sendo ${theme(houses[0])}.`;
 }
 
 function tomorrow(ctx: PeriodContext): LocalizedPassage[] {
@@ -605,7 +616,8 @@ function career(ctx: PeriodContext): LocalizedPassage[] {
     const h = firstHouse(facts);
     const sentences = facts.map((fact) => factSentence(fact, page)).join(' ');
     if (index === 0) return { text: `${sentences} ${page.mark(WORK[h])} ${KIND_WORK[s]}` };
-    return { text: `${sentences} O trabalho também olha para ${theme(h)}. ${page.take([WORK2[h], WORK[h]])}` };
+    // Não "O trabalho também olha para o trabalho do dia a dia": o tema da casa 6 já fala de trabalho.
+    return { text: `${sentences} No trabalho, também entram em jogo ${theme(h)}. ${page.take([WORK2[h], WORK[h]])}` };
   });
 }
 
@@ -629,6 +641,21 @@ function datedList(facts: Fact[], page: Page): string {
     // Um evento já explicado na página aparece só com a data, sem repetir o comentário.
     .map((fact) => `Em ${date(fact.at)}, ${eventClause(fact)}. ${eventMeaning(fact, page)}`)
     .join(' ');
+}
+
+/** O evento em poucas palavras, entre parênteses: "eclipse solar em Aquário", "Júpiter entra em Virgem". */
+function eventShort(fact: EventFact): string {
+  if (fact.eventKind === 'lunation' || fact.eventKind === 'eclipse') {
+    const noun = eventNoun(fact);
+    return noun.startsWith('Eclipse') ? `e${noun.slice(1)}` : noun;
+  }
+  return eventClause(fact);
+}
+
+/** "10 de janeiro (…), 26 de julho (…) e 24 de dezembro (…)" */
+function dateRun(events: EventFact[]): string {
+  const dates = events.map((fact) => `${date(fact.at)} (${eventShort(fact)})`);
+  return dates.length > 1 ? `${dates.slice(0, -1).join(', ')} e ${dates.at(-1)}` : dates.join('');
 }
 
 const THEMED_HEADINGS = [
@@ -678,13 +705,15 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
     if (index >= 5 && index <= 8) {
       const k = index - 5;
       const extra = k === 0 ? KIND_LOVE[s] : k === 1 ? KIND_WORK[s] : k === 3 ? KEY[s] : '';
-      return { heading: THEMED_HEADINGS[k], text: `${THEMED_LEADS[k]} ${extra} ${datedList(facts, page)}`.trim() };
+      // Essas datas já apareceram, com o seu sentido, nos trimestres: aqui vão juntas numa frase, sem se repetir.
+      const dates = events.length
+        ? `${events.length > 1 ? 'As datas que contam aqui são' : 'A data que conta aqui é'} ${dateRun(events)}.`
+        : '';
+      return { heading: THEMED_HEADINGS[k], text: `${THEMED_LEADS[k]} ${extra} ${dates}`.trim() };
     }
-    const dates = events.map((fact) => `${date(fact.at)} (${eventClause(fact)})`);
-    const joined = dates.length > 1 ? `${dates.slice(0, -1).join(', ')} e ${dates.at(-1)}` : dates.join('');
     return {
       heading: 'Três datas para revisar o ano',
-      text: `Marque três datas para ver como o ano está indo: ${joined}. Em cada uma, anote o que mudou e o que você quer manter.`,
+      text: `Marque três datas para ver como o ano está indo: ${dateRun(events)}. Em cada uma, anote o que mudou e o que você quer manter.`,
     };
   });
 }
@@ -801,12 +830,14 @@ export const pt: HoroscopeLocaleModule = {
         a: 'Das posições calculadas dos planetas e da Lua para estas datas. Cada frase se apoia num dado do céu, e as casas são contadas a partir do seu signo solar.',
       },
       {
-        q: surface === 'weekly' ? 'Que semana ele cobre?' : surface === 'monthly' ? 'Que mês ele cobre?' : 'Quando ele é atualizado?',
+        q: surface === 'weekly' ? 'Que semana ele cobre?' : surface === 'monthly' ? 'Que mês ele cobre?' : surface === 'yearly-2027' ? 'Que período ele cobre?' : 'Quando ele é atualizado?',
         a: surface === 'weekly'
           ? 'A semana vai de segunda a domingo, no horário UTC, e é renovada toda segunda-feira.'
           : surface === 'monthly'
             ? 'Cobre o mês do calendário em UTC; o do mês seguinte é publicado no dia 1º.'
-            : 'É recalculado todos os dias com o mesmo céu usado na edição diária.',
+            : surface === 'yearly-2027'
+              ? 'Cobre todo o ano de 2027, de 1º de janeiro a 31 de dezembro, com as datas em UTC.'
+              : 'É recalculado todos os dias com o mesmo céu usado na edição diária.',
       },
       {
         q: 'Serve se eu não souber a minha hora de nascimento?',

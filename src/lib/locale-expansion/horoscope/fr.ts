@@ -655,6 +655,12 @@ function datedList(facts: Fact[], used: Set<string>, shift = 0): string {
     .join(' ');
 }
 
+/** "le 10 janvier (Station rétrograde de Mars en Vierge), … et le 24 décembre (…)" */
+function dateRun(events: EventFact[]): string {
+  const dates = events.map((fact) => `le ${date(fact.at)} (${eventTitle(fact)})`);
+  return dates.length > 1 ? `${dates.slice(0, -1).join(', ')} et ${dates.at(-1)}` : dates.join('');
+}
+
 const THEMED_HEADINGS = [
   'Amour, amitié et accords clairs',
   'Travail, argent et autorité qui tient',
@@ -699,10 +705,12 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
     if (index >= 5 && index <= 8) {
       const k = index - 5;
       const extra = k === 0 ? KIND_LOVE[s] : k === 1 ? KIND_WORK[s] : k === 3 ? KEY[s] : '';
-      return { heading: THEMED_HEADINGS[k], text: `${THEMED_LEADS[k]} ${extra} ${datedList(facts, used, 1)}` };
+      // Ces dates ont déjà été données, avec leur sens, dans les trimestres : ici, une seule phrase, sans les répéter (ZOD-448).
+      const run = dateRun(events);
+      const dates = events.length ? `${events.length > 1 ? 'Les dates qui comptent ici' : 'La date qui compte ici'} : ${run}.` : '';
+      return { heading: THEMED_HEADINGS[k], text: `${THEMED_LEADS[k]} ${extra} ${dates}` };
     }
-    const dates = events.map((fact) => `le ${date(fact.at)} (${eventTitle(fact)})`);
-    const joined = dates.length > 1 ? `${dates.slice(0, -1).join(', ')} et ${dates.at(-1)}` : dates.join('');
+    const joined = dateRun(events);
     return {
       heading: 'Trois dates pour faire le point',
       text: `Note trois dates pour voir où en est ton année : ${joined}. À chacune, écris ce qui a changé et ce que tu veux garder.`,

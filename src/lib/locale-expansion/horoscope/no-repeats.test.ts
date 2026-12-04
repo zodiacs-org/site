@@ -6,14 +6,19 @@
  * twice, and no two sentences open with the same frame (their first three
  * words); a dated fact ("Le 4 décembre, …") carries a number and is exempt,
  * since each names its own event. Across a page no sentence comes twice.
+ *
+ * The tomorrow, love, career and 2027 writers are held to the same rule
+ * (ZOD-448): the current English program's passages for every sign, and
+ * synthetic days and years cut from the same catalogs in the English
+ * readings' shapes.
  */
 import { describe, expect, it } from 'vitest';
 import { SIGN_SLUGS } from '../../signs';
 import { solarHouse } from '../../daily';
 import { transitsFor } from '../../horoscopes';
 import { HOROSCOPE_MODULES } from './modules';
-import { monthlyContext } from './engine';
-import type { EventFact, ExpansionLocale, PassageFacts, PositionFact } from './types';
+import { monthlyContext, PERIOD_SURFACES, periodContext } from './engine';
+import type { EventFact, ExpansionLocale, PassageFacts, PeriodSurface, PositionFact } from './types';
 import type { HoroscopeSign } from '../../horoscope-program-types';
 
 const LOCALES = Object.keys(HOROSCOPE_MODULES) as ExpansionLocale[];
@@ -90,6 +95,94 @@ describe('weekly and monthly horoscopes say nothing twice', () => {
             const weekly = mod.period({ sign: reader, surface: 'weekly', ...week });
             for (const problem of repeats(weekly.map((passage) => passage.text))) problems.push(`${week.from} ${reader} weekly: ${problem}`);
           }
+        }
+      }
+      expect(problems.slice(0, 12), `${problems.length} repeats`).toEqual([]);
+    });
+  }
+});
+
+// ── Tomorrow, love, career and the year (ZOD-448) ──
+
+const allIngresses = [...catalogs.values()].flatMap((catalog) => catalog.ingresses)
+  .sort((left, right) => left.at.localeCompare(right.at));
+const allStations = [...catalogs.values()].flatMap((catalog) => catalog.stations)
+  .sort((left, right) => left.at.localeCompare(right.at));
+/** A planet's sign and direction at noon of a day, from the last ingress and station before it; undefined before its first ingress. */
+function planetAt(body: string, day: string, reader: HoroscopeSign): PositionFact | undefined {
+  const at = `${day}T12:00:00.000Z`;
+  if (body === 'Moon') {
+    const sign = moonSignAt(at);
+    return { kind: 'position', body, sign, house: solarHouse(sign, reader), at, retrograde: false };
+  }
+  const ingress = [...allIngresses].reverse().find((entry) => entry.planet === body && entry.at <= at);
+  if (!ingress) return undefined;
+  const station = [...allStations].reverse().find((entry) => entry.planet === body && entry.at <= at);
+  return {
+    kind: 'position', body, sign: ingress.sign, house: solarHouse(ingress.sign, reader), at,
+    retrograde: station?.type === 'retrograde',
+  };
+}
+
+const PLANETS = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'];
+/** Every third day of the five years, in the English daily readings' shapes. */
+function days(month: string, reader: HoroscopeSign): Array<{ surface: PeriodSurface; day: string; passages: PassageFacts[] }> {
+  const out: Array<{ surface: PeriodSurface; day: string; passages: PassageFacts[] }> = [];
+  const events = monthlyContext(reader, catalogs.get(month)! as never).events;
+  for (let d = 1; d <= 28; d += 3) {
+    const day = `${month}-${String(d).padStart(2, '0')}`;
+    const moon = planetAt('Moon', day, reader)!;
+    const planet = planetAt(PLANETS[d % PLANETS.length], day, reader);
+    const venus = planetAt('Venus', day, reader);
+    const sun = planetAt('Sun', day, reader);
+    const event = events.find((fact) => fact.at.slice(0, 10) === day);
+    if (!planet || !venus || !sun) continue;
+    const parts = (lists: Array<Array<PositionFact | EventFact>>) => lists.map((facts, index) => ({ index, facts }));
+    out.push({ surface: 'tomorrow', day, passages: parts([[moon], [planet], [moon, planet]]) });
+    out.push({ surface: 'love', day, passages: parts([[venus], [moon]]) });
+    out.push({ surface: 'career', day, passages: parts([[planet, ...(event ? [event] : [])], [sun]]) });
+  }
+  return out;
+}
+
+/** A year in the English 2027 reading's shape: an opening, four quarters, four themes and three dates. */
+function year(y: number, reader: HoroscopeSign): PassageFacts[] {
+  const events = MONTHS.filter((month) => month.startsWith(`${y}-`))
+    .flatMap((month) => monthlyContext(reader, catalogs.get(month)! as never).events)
+    .filter((fact) => fact.eventKind === 'station' || fact.eventKind === 'eclipse'
+      || (fact.eventKind === 'ingress' && ['Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'].includes(fact.body ?? '')));
+  const quarter = (q: number) => events.filter((fact) => Math.floor((Number(fact.at.slice(5, 7)) - 1) / 3) === q);
+  const at = (n: number) => events[((n % events.length) + events.length) % events.length];
+  const lists: EventFact[][] = [
+    [events[0], at(5), at(-1)],
+    quarter(0), quarter(1), quarter(2), quarter(3),
+    [at(1), at(4)], [at(2), at(7)], [at(3), at(9)], [at(6), at(-1)],
+    [events[0], at(5), at(-1)],
+  ];
+  return lists.map((facts, index) => ({ index, facts }));
+}
+
+const SURFACES = PERIOD_SURFACES.filter((surface) => surface !== 'weekly');
+
+describe('tomorrow, love, career and 2027 horoscopes say nothing twice', () => {
+  for (const locale of LOCALES) {
+    it(`${locale}: the current program, every third day of 2026 to 2030 and the years 2027 to 2030, all twelve signs`, () => {
+      const mod = HOROSCOPE_MODULES[locale]!;
+      const problems: string[] = [];
+      for (const reader of SIGN_SLUGS as unknown as HoroscopeSign[]) {
+        for (const surface of SURFACES) {
+          const ctx = periodContext(reader, surface);
+          for (const problem of repeats(mod.period(ctx).map((passage) => passage.text))) problems.push(`program ${reader} ${surface}: ${problem}`);
+        }
+        for (const month of MONTHS) {
+          for (const { surface, day, passages } of days(month, reader)) {
+            const written = mod.period({ sign: reader, surface, from: day, through: day, passages });
+            for (const problem of repeats(written.map((passage) => passage.text))) problems.push(`${day} ${reader} ${surface}: ${problem}`);
+          }
+        }
+        for (const y of [2027, 2028, 2029, 2030]) {
+          const written = mod.period({ sign: reader, surface: 'yearly-2027', from: `${y}-01-01`, through: `${y}-12-31`, passages: year(y, reader) });
+          for (const problem of repeats(written.map((passage) => passage.text))) problems.push(`${y} ${reader} year: ${problem}`);
         }
       }
       expect(problems.slice(0, 12), `${problems.length} repeats`).toEqual([]);
