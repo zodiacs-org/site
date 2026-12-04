@@ -67,13 +67,14 @@ describe('public legal identity', () => {
     // and on 13 November, when it said the account export includes saved pages and Living Chart moments,
     // and on 20 November, when it named the no-birth-time script and the pages that load Plausible, renamed
     // its assistant section and, with the terms, dropped the Registry wallet and purchase disclosures,
-    // and on 28 November, when the owner accepted Vercel Web Analytics (GROWTH-2026-09-01).
+    // and on 28 November, when the owner accepted Vercel Web Analytics (GROWTH-2026-09-01),
+    // and on 4 December, when it described the five anonymous funnel counts (ZOD-428).
     expect(about).toContain("dateModified: '2026-11-19T00:00:00.000Z'");
     expect(terms).toContain("const updated = '20 November 2026'");
     expect(terms).toContain("const modifiedAt = '2026-11-20T00:00:00.000Z'");
     expect(privacy).toContain('<h2 id="ai-integrations">The Zodiacs app</h2>');
     expect(privacy).not.toContain('AI integration candidates');
-    expect(privacy).toContain("const updated = '28 November 2026'");
-    expect(privacy).toContain("const modifiedAt = '2026-11-28T00:00:00.000Z'");
+    expect(privacy).toContain("const updated = '4 December 2026'");
+    expect(privacy).toContain("const modifiedAt = '2026-12-04T00:00:00.000Z'");
   });
 });

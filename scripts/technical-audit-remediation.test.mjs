@@ -176,14 +176,15 @@ describe('technical audit remediation contracts', () => {
     // it lists with no card link, a birthday alone, on 7 November, and the share page
     // arrival word and what the account export includes, on 13 November, and the no-birth-time script, the
     // analytics sentence and the removed Registry disclosures, on 20 November, and the Vercel Web Analytics
-    // activation (GROWTH-2026-09-01), on 28 November.
-    expect(privacy).toContain("const modifiedAt = '2026-11-28T00:00:00.000Z'");
+    // activation (GROWTH-2026-09-01), on 28 November, and the anonymous funnel counts (ZOD-428), on 4 December.
+    expect(privacy).toContain("const modifiedAt = '2026-12-04T00:00:00.000Z'");
     expect(sitemap).toContain("['/privacy/', '2026-11-11'] as const,");
     expect(sitemap).toContain("['/privacy/', '2026-11-13'] as const,");
     expect(sitemap).toContain("['/privacy/', '2026-11-22'] as const,");
     expect(sitemap).toContain("['/privacy/', '2026-11-24'] as const,");
     expect(sitemap).toContain("['/privacy/', '2026-11-28'] as const,");
-    expect(sitemap.lastIndexOf("['/privacy/', '")).toBe(sitemap.indexOf("['/privacy/', '2026-11-28'] as const,"));
+    expect(sitemap).toContain("['/privacy/', '2026-12-04'] as const,");
+    expect(sitemap.lastIndexOf("['/privacy/', '")).toBe(sitemap.indexOf("['/privacy/', '2026-12-04'] as const,"));
     expect(sitemap).toContain("const ASSISTANT_REF_LASTMOD = '2026-10-14'");
     expect(sitemap).toContain("const MCP_HOST_LOGS_LASTMOD = '2026-10-09'");
     expect(sitemap).toContain("...MCP_HOST_LOGS_ROUTES.map((loc) => [loc, MCP_HOST_LOGS_LASTMOD] as const)");
