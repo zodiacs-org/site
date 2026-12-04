@@ -1,6 +1,6 @@
-# Italian weekly and monthly horoscopes: AI review, 2026-12-04 (ZOD-447, stage 1)
+# Italian weekly and monthly horoscopes: AI review, 2026-12-04 (ZOD-447)
 
-**Status: stage 1 (copy fixed), held until stage 2 releases `horoscope-weekly` and `horoscope-monthly` for `it`.** Publishing is covered by Dias's delegation (ZOD-416).
+**Status: released on 2026-12-04 (ZOD-447 stage 2), AI reviewed.** Stage 1 fixed the copy; stage 2 released `horoscope-weekly` and `horoscope-monthly` for `it` in `src/data/locale-expansion-publication.json` (reviewType `ai`, reviewedAt 2026-12-04). The love family and the other periods stay held. Publishing is covered by Dias's delegation (ZOD-416).
 
 Reviewer: an AI review pass, reading as a demanding native editor would (Italian as the site writes it: tu, articulated prepositions, "1°" for the first of a month). It did not write the copy. This is not a review by a native speaker.
 
