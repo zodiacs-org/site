@@ -56,6 +56,10 @@ const minutes = guideReadingMinutes(guide.body ?? '', [lore.lede, ...lore.paragr
 // The daily card quotes this edition; Base dates its relative words if the
 // deploy outlives the day (see GuideHoroscopeBand).
 const editionDate = (programData as { anchorDate: string }).anchorDate;
+// The Race exists only while the Games are on (src/pages/race/index.astro), so
+// the guide's quiet line to its standings follows the same build flag.
+const gamesEnabled = (import.meta.env.PUBLIC_ZODIAC_GAMES_ENABLED
+  ?? process.env.PUBLIC_ZODIAC_GAMES_ENABLED) === '1';
 
 const factRows: SignGuideFact[] = [
   { label: 'Dates', value: signDateRange(sign), note: 'Edges shift a day in some years.', link: { href: '/birthday/', label: 'Check yours' } },
@@ -167,6 +171,12 @@ const jsonLd = [
       <GuideHoroscopeBand signName={sign.name} slug={sign.slug} />
 
       <SunYearPlate sign={sign.slug} now={new Date(`${editionDate}T12:00:00Z`)} />
+
+      {gamesEnabled && (
+        <p class="guide-race">
+          <a href="/race/">See where {sign.name} stands this season<span class="arr" aria-hidden="true">→</span></a>
+        </p>
+      )}
 
       <div class="guide-read">
         <div class="guide-rail">
@@ -339,6 +349,27 @@ const jsonLd = [
   }
 
   .guide-main { min-width: 0; }
+
+  /* The quiet line into the season's Race standings (ZOD-427): plain text,
+     no script, a 44px target. */
+  .guide-race { margin: 24px 0 0; }
+  .guide-race a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9375rem;
+    color: var(--muted);
+    text-decoration: underline;
+    text-decoration-color: var(--hair-2);
+    text-underline-offset: 4px;
+  }
+  .guide-race .arr { display: inline-block; transition: transform var(--dur-1) var(--ease); }
+  @media (hover: hover) and (pointer: fine) {
+    .guide-race a:hover { color: var(--ink-0); text-decoration-color: var(--ink-1); }
+    .guide-race a:hover .arr { transform: translateX(3px); }
+  }
+  @media (prefers-reduced-motion: reduce) { .guide-race .arr { transition: none; } }
 
   /* The guide's own text, set as a feature. */
   .guide-prose { max-width: none; }

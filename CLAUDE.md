@@ -646,6 +646,12 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
 - `public/registry/index.html` (the hub shell, beyond the Aura marker
   region above) ← `node scripts/build-registry-hub.mjs` (predev/prebuild;
   `--check` for drift)
+- `public/astrofolio/index.html` story-first edition region (between the
+  `astrofolio-edition` comments, ZOD-427) ← `scripts/astrofolio-edition.mjs`
+  (committed on Leo, as the season bag is; `scripts/stamp-astrofolio-season.mjs`
+  re-renders both for the season at postbuild. The hydrated half is
+  `CampaignEdition` in `src/app.jsx`; `scripts/astrofolio-edition.test.mjs`
+  holds the region to the renderer and the two halves to the same words)
 - `BUILD-REPORT.md` (repo root) ← `node scripts/build-build-report.mjs` —
   generated output, and a test fixture for
   `scripts/trust-surface-consistency.test.mjs`; several other root docs

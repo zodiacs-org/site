@@ -536,8 +536,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/terminal/research/', researchLastmod],
   ...LEGACY_URLS.map((url) => [url.path, '2026-07-10'] as const),
   ['/thesis/', THESIS_LASTMOD],
-  // Astrofolio, the Terminal market desk, and the Registry's twelve plain-language token records.
-  ['/astrofolio/', '2026-11-20'],
+  // Astrofolio, the Terminal market desk, and the Registry's twelve plain-language token records. Astrofolio opens
+  // on the story-first sign edition since 2026-12-04 (ZOD-427).
+  ['/astrofolio/', '2026-12-04'],
   ['/terminal/', AUDIT_REMEDIATION_LASTMOD],
   ['/registry/', AUDIT_REMEDIATION_LASTMOD],
   ...[
@@ -1323,6 +1324,14 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   )));
   for (const url of [...urls, ...localizedUrls]) {
     if (SUN_YEAR_PLATE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-26');
+  }
+  // The English sign guides' quiet line to the season's Race standings (ZOD-427), shown only while the Games are on,
+  // as the Race itself is. Dated here, like the plate above, so the guides' own dates and dateModified stay.
+  if (gamesEnabled) {
+    const RACE_LINE_PAGES = new Set(SIGNS.map((sign) => `/${sign.slug}/`));
+    for (const url of urls) {
+      if (RACE_LINE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-04');
+    }
   }
   // The natal planet-pair release links each geometry guide to the same
   // angle on the three pair pages.

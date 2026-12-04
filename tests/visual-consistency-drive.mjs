@@ -29,6 +29,20 @@ const pairs = registry.assets.map((asset, index) => ({
 }));
 await mkdir(out, { recursive: true });
 
+// ZOD-427: the bag rests while the story-first edition holds the first
+// screen, so the purchase bar is measured one step below it, at the
+// collection's opening film, once the application's own bag is mounted.
+async function revealBag(page) {
+  await page.locator('.campaign-bag:not(.campaign-bag--static)').waitFor({ state: 'attached' });
+  await page.evaluate(() => {
+    const opening = document.getElementById('official-twelve');
+    window.scrollTo({ top: opening.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
+  });
+  const bag = page.locator('.campaign-bag:not(.campaign-bag--static):not(.is-hidden)');
+  await bag.waitFor();
+  return bag;
+}
+
 async function settleFooter(page) {
   // content-visibility can replace its intrinsic placeholder after the first
   // scroll. Reposition against the real brand bounds once it has rendered.
@@ -105,8 +119,7 @@ await withPreview({ port: 8787 }, async baseURL => {
           let first;
           for (const asset of registry.assets) {
             await page.goto(`${baseURL}/astrofolio/?sign=${asset.sign}`, { waitUntil: 'domcontentloaded' });
-            const bag = page.locator('.campaign-bag:not(.is-hidden)');
-            await bag.waitFor();
+            const bag = await revealBag(page);
             await page.evaluate(() => document.fonts.ready);
             if (phase === 'partial' && asset.sign === 'sagittarius') await bag.locator('small').filter({ hasText: 'Price not indexed' }).waitFor();
             else if (phase === 'quoted' || phase === 'partial') await bag.locator('.campaign-bag__move').waitFor();
@@ -157,7 +170,11 @@ await withPreview({ port: 8787 }, async baseURL => {
         await context.route('https://api.dexscreener.com/**', route => route.fulfill({ status: 503, body: 'Fixture unavailable' }));
         const page = await context.newPage();
         await page.goto(`${baseURL}/astrofolio/?sign=leo`, { waitUntil: 'load' });
-        await page.locator('.campaign-bag:not(.is-hidden)').waitFor();
+        // The first screen is the edition: no purchase bar, and the Guide
+        // launcher rests in its own corner.
+        await page.locator('#edition-title').waitFor();
+        assert.equal(await page.locator('.campaign-bag').getAttribute('aria-hidden'), 'true', `${engine}: the bag rests under the edition`);
+        await revealBag(page);
         await page.locator('.zguide-launcher').waitFor();
         await page.locator('.campaign-bag small').getByText('Price unavailable', { exact: true }).waitFor();
         // The launcher mounts asynchronously. Begin only when its initial
