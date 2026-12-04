@@ -946,6 +946,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/retrogrades/', '2026-12-01'] as const,
   // The developer demo compatibility answer reflects the cleaned link title (no internal tool name).
   ['/developers/demo/', '2026-12-03'] as const,
+  // Above-the-fold birth chart form layout, post-chart full-width level bar, and PersonalSkyEmblem (ZOD-423, ZOD-426).
+  ['/birth-chart/', '2026-12-04'] as const,
 ]);
 
 function getLastmod(loc: string): string {

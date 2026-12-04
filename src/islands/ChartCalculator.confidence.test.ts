@@ -21,6 +21,7 @@ import { deriveChapters, deriveFirstReading, flattenStops } from '../lib/scene/c
 import ReadingPath, { type ReadingPathPlacement } from './explorer/ReadingPath';
 import Inspector from './explorer/Inspector';
 import ChartTour from './explorer/tour/ChartTour';
+import * as chartMirrorModule from './ChartMirror';
 import { buildChartContext } from '../lib/chart-context';
 import { approachRead } from '../lib/approach';
 import { communicationRead } from '../lib/communication';
@@ -469,6 +470,8 @@ describe('an untimed Moon sign verified across the birth date', () => {
         showsEnglishInterpretation: true, readBigThree: null,
         // The Sun card's lockup ring (RingTurn) is fetched after a calculation starts; not yet here.
         mode, RingTurn: null, ringSign: null, resultCount: 1,
+        // The English full result's opening line (ChartMirror) arrives with the result, with a line under each label.
+        mirror: mode === 'full' ? chartMirrorModule : null, resultSubject: 'self',
       })));
       return markup.split(/(?=<div class="three-card )/u).filter(Boolean);
     }
@@ -484,6 +487,7 @@ describe('an untimed Moon sign verified across the birth date', () => {
       expect(cards.filter((card) => card.includes('data-moon-sign-only'))).toHaveLength(1);
       expect(moonCard).toContain(mode === 'full' ? 'Moon' : 'Your Moon sign');
       expect(moonCard).toContain('Aries');
+      if (mode === 'full') expect(moonCard).toContain('<span class="three-card__mirror">How you feel</span>');
       expect(moonCard).not.toContain('three-card__deg');
       expect(moonCard).not.toContain('°');
       expect(moonCard).not.toContain('data-moon-uncertain');
