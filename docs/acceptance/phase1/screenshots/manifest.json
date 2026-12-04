@@ -6,11 +6,11 @@
     "script": "tests/phase1-acceptance-drive.mjs",
     "contractVersion": 4
   },
-  "capturedAt": "2026-12-04T08:54:56.747Z",
+  "capturedAt": "2026-12-04T13:07:34.039Z",
   "browser": "Chromium 158.0.8127.36",
   "dailyDate": "2026-12-04",
   "publicationCanonicalSha256": "c93033ab97258d90a8466a87341b2d6e3f029e87b5f8419c4ae93b72f458a386",
-  "templateSourceSha256": "9d2b9b07e2fa297b3ab44b512e153ff752d0c1f6d90f7b66892f6f95ac7ce76f",
+  "templateSourceSha256": "962bc6d56097467d07593c1e366a3f32ad6c4185d5c5a631960110adb8c48272",
   "renderPayloadSha256": {
     "daily": "401c354bcbce5ade086ee3952ebbc049724d596ee8b1faecb266c777bc1b8fc7",
     "dailyPublication": "221d1180b6f0decd851b55800ba89fa2323759d3c616819b843ca299f0eba19b",
@@ -19,8 +19,8 @@
   },
   "buildReceipt": {
     "schema": "zodiacs.phase1-build-receipt.v1",
-    "builtAt": "2026-12-04T08:53:50.468Z",
-    "templateSourceSha256": "9d2b9b07e2fa297b3ab44b512e153ff752d0c1f6d90f7b66892f6f95ac7ce76f",
+    "builtAt": "2026-12-04T13:06:21.625Z",
+    "templateSourceSha256": "962bc6d56097467d07593c1e366a3f32ad6c4185d5c5a631960110adb8c48272",
     "dailyDate": "2026-12-04",
     "publicationCanonicalSha256": "c93033ab97258d90a8466a87341b2d6e3f029e87b5f8419c4ae93b72f458a386",
     "renderPayloadSha256": {
@@ -185,14 +185,14 @@
       "screenshot": {
         "file": "tomorrow-360.png",
         "width": 360,
-        "height": 8604,
-        "sha256": "3fa516fb1cbe8d4d44dc2028e3a5090a23ae17e5bfa9c99808a66e6bb4556c92"
+        "height": 8560,
+        "sha256": "8cdb6365a45082b516f08f1a9bfdcaa9d30f2a2c80464d0d103da1cdd9eec9ac"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 8604,
-        "contentLength": 5222,
+        "scrollHeight": 8560,
+        "contentLength": 5204,
         "overlay": false,
         "guideLauncher": true
       },
@@ -210,13 +210,13 @@
         "file": "tomorrow-1280.png",
         "width": 1280,
         "height": 5941,
-        "sha256": "1bbe0cd3808faea039d964c198c5f8044d5f600df7975f95f6bf4398003b9197"
+        "sha256": "3c72d82507b780fa4406a8227f0a14c2fbd4e6b1bed20abeeee37975545af02d"
       },
       "layout": {
         "clientWidth": 1280,
         "scrollWidth": 1280,
         "scrollHeight": 5941,
-        "contentLength": 5909,
+        "contentLength": 5891,
         "overlay": false,
         "guideLauncher": true
       },
@@ -234,7 +234,7 @@
         "file": "weekly-360.png",
         "width": 360,
         "height": 9513,
-        "sha256": "1c0fa45ee9c42930bbaf0376a13543030cf5ae030e3c27630e8d8367e270efa4"
+        "sha256": "769ed54c1ab604ae34428729ffab3d4e4aa11bc55756b796bbcdf2042a654bb7"
       },
       "layout": {
         "clientWidth": 360,
@@ -329,14 +329,14 @@
       "screenshot": {
         "file": "love-360.png",
         "width": 360,
-        "height": 8444,
-        "sha256": "c8c7c34aa82558453236cbd15d4b9c5c169722c10e0d8e7caa4be3d85d696d05"
+        "height": 8400,
+        "sha256": "82981d9ca269dde2f20e2dd411d18b26b4790d9b44d58dbdab21777a542cfb75"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 8444,
-        "contentLength": 5156,
+        "scrollHeight": 8400,
+        "contentLength": 5138,
         "overlay": false,
         "guideLauncher": true
       },
@@ -354,13 +354,13 @@
         "file": "love-1280.png",
         "width": 1280,
         "height": 5773,
-        "sha256": "7252e7c135816f65485d3834194c3c623ede9647265ed7c10b2f6136dd3c9a7d"
+        "sha256": "eb43db62c2fe7bfaa52d0a73869ea4fc31e5bebd178204ec70511ffd14e3ec1d"
       },
       "layout": {
         "clientWidth": 1280,
         "scrollWidth": 1280,
         "scrollHeight": 5773,
-        "contentLength": 5861,
+        "contentLength": 5843,
         "overlay": false,
         "guideLauncher": true
       },
@@ -377,14 +377,14 @@
       "screenshot": {
         "file": "career-360.png",
         "width": 360,
-        "height": 8362,
-        "sha256": "7746459c3b2dd996f3a23be9633c8970800f03235107e14a4d1817fa3400bff3"
+        "height": 8318,
+        "sha256": "6ad50c55c3b56591e9f27efca33ff3e29021401c2d49934b6dffadfadf66bb05"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 8362,
-        "contentLength": 5039,
+        "scrollHeight": 8318,
+        "contentLength": 5021,
         "overlay": false,
         "guideLauncher": true
       },
@@ -402,13 +402,13 @@
         "file": "career-1280.png",
         "width": 1280,
         "height": 5711,
-        "sha256": "17fb6fd7ce5c77123860f29b84d9f66f587e193757bd6a72fbfc6a133e75b20e"
+        "sha256": "e1127779f057b1f7aed0b3b07014916d53d6b688c2c13c904f8f15c052382457"
       },
       "layout": {
         "clientWidth": 1280,
         "scrollWidth": 1280,
         "scrollHeight": 5711,
-        "contentLength": 5738,
+        "contentLength": 5720,
         "overlay": false,
         "guideLauncher": true
       },
@@ -425,14 +425,14 @@
       "screenshot": {
         "file": "yearly-360.png",
         "width": 360,
-        "height": 16713,
-        "sha256": "8b1c5f6ee69d34345e46087ccd4e75f5d16fcace405826371cb76d22f60616f4"
+        "height": 16669,
+        "sha256": "bd7ed95d57eacf8a30076203e0816ecc49cb4b4b5662404efd87177e3ae8d68e"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 16713,
-        "contentLength": 15653,
+        "scrollHeight": 16669,
+        "contentLength": 15635,
         "overlay": false,
         "guideLauncher": true
       },
@@ -450,13 +450,13 @@
         "file": "yearly-1280.png",
         "width": 1280,
         "height": 10948,
-        "sha256": "7b5a2969e1b7e356de0c6497326d0a76a289d252033a6338291b6b919de51ede"
+        "sha256": "47e6f764a1cb47315bb378029f55bd643e33ec1baf30f9133c8c41881ef43b18"
       },
       "layout": {
         "clientWidth": 1280,
         "scrollWidth": 1280,
         "scrollHeight": 10948,
-        "contentLength": 16361,
+        "contentLength": 16343,
         "overlay": false,
         "guideLauncher": true
       },

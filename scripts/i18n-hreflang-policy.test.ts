@@ -71,7 +71,10 @@ describe('hreflang release policy', () => {
     // The weekly and monthly horoscopes are released in es and pt (ZOD-433) and in fr and it (ZOD-447); the other periods are held.
     expect([...expectedHreflangsForPath('/horoscopes/aries/weekly/')]).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);
     expect([...expectedHreflangsForPath('/horoscopes/aries/monthly/')]).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);
-    expect([...expectedHreflangsForPath('/horoscopes/aries/love/')]).toEqual([]);
+    // Tomorrow, love, career and 2027 are released in es and pt (ZOD-448).
+    for (const period of ['tomorrow', 'love', 'career', '2027']) {
+      expect([...expectedHreflangsForPath(`/horoscopes/aries/${period}/`)]).toEqual(['en', 'es', 'pt-BR', 'x-default']);
+    }
     // Rising-sign profiles are translated for es, pt, fr and it; Russian links to the English ones.
     expect([...expectedHreflangsForPath('/rising-sign/aries/')])
       .toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);

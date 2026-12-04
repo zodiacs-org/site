@@ -14,14 +14,17 @@ import {
 const record = (entry: Record<string, unknown>) => ({ updated: '2026-11-08', entries: { es: { 'horoscope-weekly': entry } } }) as never;
 
 describe('locale expansion publication record', () => {
-  it('is committed with exactly the released batches published (ZOD-390, ZOD-418, ZOD-419, ZOD-433, ZOD-447) and every other family held', () => {
+  it('is committed with exactly the released batches published (ZOD-390, ZOD-418, ZOD-419, ZOD-433, ZOD-447, ZOD-448) and every other family held', () => {
     // Batch 1: the full Moon of 2026-12-24 in four languages. Batch 2: zodiac dates in four languages
     // and fr/it Today, AI reviewed on 2026-12-01. Batch 3: the fr/it daily horoscopes, AI reviewed on 2026-12-03.
     // Batch 4: the es/pt weekly and monthly horoscopes, AI reviewed on 2026-12-03 (the love family and the other periods stay held).
     // Batch 5: the fr/it weekly and monthly horoscopes, AI reviewed on 2026-12-04.
+    // Batch 6: the es/pt tomorrow, love, career and 2027 horoscopes, AI reviewed on 2026-12-04.
     const batch3 = ['fr/horoscope-daily', 'it/horoscope-daily',
       'es/horoscope-weekly', 'pt/horoscope-weekly', 'es/horoscope-monthly', 'pt/horoscope-monthly'];
-    const batch5 = ['fr/horoscope-weekly', 'it/horoscope-weekly', 'fr/horoscope-monthly', 'it/horoscope-monthly'];
+    const batch6 = ['es', 'pt'].flatMap((locale) => ['horoscope-tomorrow', 'horoscope-love', 'horoscope-career', 'horoscope-2027']
+      .map((family) => `${locale}/${family}`));
+    const batch5 = ['fr/horoscope-weekly', 'it/horoscope-weekly', 'fr/horoscope-monthly', 'it/horoscope-monthly', ...batch6];
     const batch = ['es/full-moon', 'pt/full-moon', 'fr/full-moon', 'it/full-moon',
       'es/zodiac-dates', 'pt/zodiac-dates', 'fr/zodiac-dates', 'it/zodiac-dates', 'fr/today', 'it/today', ...batch3, ...batch5];
     const state = expansionState(publication, {});
