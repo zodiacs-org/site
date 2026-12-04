@@ -1,5 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
+import { AI_ENGINE_QUICKSTART_SOURCE } from '../../../lib/engine-demo';
 const title = 'Zodiacs AI Integrations | Zodiacs.org';
 const description = 'Connect an AI assistant to the hosted Zodiacs MCP server, with no account, sign-in or API key, or run the local developer plugin: tools, privacy and installation.';
 // The hosted server's tools, in the order it lists them: one plain line each.
@@ -35,18 +36,7 @@ const codexConfig = '[mcp_servers.zodiacs]\nurl = "https://zodiacs.org/mcp"';
 const initializeCheck = `curl -sS https://zodiacs.org/mcp -H 'Content-Type: application/json' \\
   -H 'Accept: application/json, text/event-stream' \\
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"1.0"}}}'`;
-// A made-up moment at a round public place, as in src/lib/engine-demo.ts. On engine 3.0.0 it prints
-// gemini and libra, with or without useDe440(), and it type-checks under strict TypeScript.
-const engineExample = `import { natalChart, signForLongitude } from "@zodiacs/engine";
-
-const chart = natalChart({
-  utc: "1990-06-15T13:30:00Z",
-  latitude: 51.5074,
-  longitude: -0.1278,
-});
-
-console.log(chart.bodies.find((p) => p.body === "Sun")?.sign); // gemini
-console.log(chart.angles && signForLongitude(chart.angles.asc).slug); // libra`;
+// The engine quickstart lives in src/lib/engine-demo.ts, where scripts/engine-demo.test.mjs runs it.
 ---
 <Base title={title} description={description} path="/developers/ai/">
   <section class="section container container--narrow ai-page">
@@ -59,27 +49,35 @@ console.log(chart.angles && signForLongitude(chart.angles.asc).slug); // libra`;
       <p>To use it in Claude, open Customize, then Connectors, add a custom connector and enter <code>https://zodiacs.org/mcp</code>. Other assistants that accept remote MCP connections use the same address. The hosted server needs no account, no sign-in and no API key: the address is all an assistant needs, and every tool only reads. Then ask one of the questions below.</p>
       <h3 id="connect-claude">Claude and ChatGPT</h3>
       <p>Paste this address into a custom connector in Claude, or into any assistant that accepts remote MCP servers over Streamable HTTP. The <a href="/apps/claude/">Claude setup guide</a> walks through it, and the <a href="/apps/chatgpt/">ChatGPT app status</a> page says where the ChatGPT app stands.</p>
-      <pre tabindex="0" role="region" aria-labelledby="connect-claude"><code>https://zodiacs.org/mcp</code></pre>
+      <pre tabindex="0" role="region" aria-labelledby="connect-claude"><code id="server-address">https://zodiacs.org/mcp</code></pre>
+      <button type="button" data-copy="server-address" aria-label="Copy the server address">Copy</button>
       <h3 id="connect-claude-code">Claude Code</h3>
       <p>One command in a terminal adds the server. The <a href="/apps/claude-code/">Claude Code setup guide</a> has the full steps.</p>
-      <pre tabindex="0" role="region" aria-labelledby="connect-claude-code"><code>{claudeCodeCommand}</code></pre>
+      <pre tabindex="0" role="region" aria-labelledby="connect-claude-code"><code id="claude-code-command">{claudeCodeCommand}</code></pre>
+      <button type="button" data-copy="claude-code-command" aria-label="Copy the Claude Code command">Copy</button>
       <h3 id="connect-cursor">Cursor</h3>
       <p>The <a href="/apps/cursor/">Cursor setup guide</a> has an install link. To add the server by hand, merge this entry into <code>.cursor/mcp.json</code> in your project, or into <code>~/.cursor/mcp.json</code> for every project:</p>
-      <pre tabindex="0" role="region" aria-labelledby="connect-cursor"><code>{cursorEntry}</code></pre>
+      <pre tabindex="0" role="region" aria-labelledby="connect-cursor"><code id="cursor-entry">{cursorEntry}</code></pre>
+      <button type="button" data-copy="cursor-entry" aria-label="Copy the mcp.json entry">Copy</button>
       <h3 id="connect-http">Any Streamable HTTP client</h3>
       <p>Any MCP client that speaks Streamable HTTP connects without an API key: it sends JSON-RPC requests by POST to <code>https://zodiacs.org/mcp</code>. <span id="connect-codex">Codex</span> reads its servers from <code>~/.codex/config.toml</code>:</p>
-      <pre tabindex="0" role="region" aria-labelledby="connect-http connect-codex"><code>{codexConfig}</code></pre>
+      <pre tabindex="0" role="region" aria-labelledby="connect-http connect-codex"><code id="codex-config">{codexConfig}</code></pre>
+      <button type="button" data-copy="codex-config" aria-label="Copy the config.toml entry">Copy</button>
       <p><span id="connect-check">To check the connection</span>, send an <code>initialize</code> request from a terminal. Expect HTTP 200, with <code>serverInfo</code> in the result:</p>
-      <pre tabindex="0" role="region" aria-labelledby="connect-http connect-check"><code>{initializeCheck}</code></pre>
+      <pre tabindex="0" role="region" aria-labelledby="connect-http connect-check"><code id="initialize-check">{initializeCheck}</code></pre>
+      <button type="button" data-copy="initialize-check" aria-label="Copy the initialize request">Copy</button>
       <p>To calculate on your own machine instead, over stdio and with no network, use the <a href="/developers/mcp/">local MCP adapter</a>.</p>
       <h3 id="origin">Which browsers and hosts it answers</h3>
       <p>The hosted server checks two request headers. The <code>Origin</code> header names the website a browser request comes from. When a request carries one, the server answers only these five: <code>https://chatgpt.com</code>, <code>https://chat.openai.com</code>, <code>https://claude.ai</code>, <code>https://claude.com</code> and <code>https://zodiacs.org</code>. A browser on any other website gets a 403 with <code>origin-not-allowed</code>, and so does its CORS preflight, so a web page elsewhere cannot call the server from a visitor's browser. That is by design. Server-side programs and MCP clients that send no <code>Origin</code> header skip this check, so a desktop assistant, a command-line client or your own backend connects as usual.</p>
       <p>The <code>Host</code> header is a separate check. It names the address a request was sent to, and the server answers only <code>zodiacs.org</code> and <code>www.zodiacs.org</code>, plus one exact preview hostname when an operator sets it. Any other address gets a 403 with <code>host-not-allowed</code>, with or without an <code>Origin</code> header.</p>
       <h2 id="engine">Use the engine in code</h2>
       <p>The hosted server calculates with the Zodiacs engine, published on npm as <code>@zodiacs/engine</code>. In your own code it runs on your machine, with no API key and no network call. <span id="engine-install">Install version 3.0.0</span>:</p>
-      <pre tabindex="0" role="region" aria-labelledby="engine engine-install"><code>npm i @zodiacs/engine@3.0.0</code></pre>
+      <pre tabindex="0" role="region" aria-labelledby="engine engine-install"><code id="engine-install-command">npm i @zodiacs/engine@3.0.0</code></pre>
+      <button type="button" data-copy="engine-install-command" aria-label="Copy the install command">Copy</button>
       <p><span id="engine-example">A birth chart for a made-up moment</span>, 15 June 1990 at 13:30 UTC in London, printing the Sun's sign and the rising sign:</p>
-      <pre tabindex="0" role="region" aria-labelledby="engine engine-example"><code>{engineExample}</code></pre>
+      <pre tabindex="0" role="region" aria-labelledby="engine engine-example"><code id="engine-quickstart">{AI_ENGINE_QUICKSTART_SOURCE}</code></pre>
+      <button type="button" data-copy="engine-quickstart" aria-label="Copy the engine example">Copy</button>
+      <p class="ai-copy-status sr-only" role="status" aria-live="polite"></p>
       <p>On a server or in Node, call <code>useDe440()</code> from <code>@zodiacs/engine/de440/pack</code> once at startup for the JPL DE440 ephemeris the hosted server uses. It is not for browsers: the pack is about 2.5 MB. The <a href="/developers/engine/">engine page</a> has a longer worked example, and the <a href="/developers/engine/reference/">engine API reference</a> covers its public exports.</p>
       <h2>The hosted server</h2>
       <p>The hosted server lists {toolCount} tools. It calculates the sky at a moment you name, reads birth charts, compares two charts, and serves the dated Sun-sign horoscopes the site publishes. Answers give times on the person's own clock where a time zone is known. Calculated facts are kept apart from what astrology reads into them, and each reading carries a reading-confidence label that says how specific the details were, never the odds that something happens. Answers include UTC, a display timezone, calculation receipts and numerical limits. Event-search completeness is tested, not proven.</p>
@@ -138,6 +136,37 @@ console.log(chart.angles && signForLongitude(chart.angles.asc).slug); // libra`;
     </div>
   </section>
 </Base>
+<script>
+  // The Copy buttons beside the setup and code blocks. Without the script, every block can still be selected and copied.
+  const status = document.querySelector<HTMLElement>('.ai-copy-status');
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.ai-page button[data-copy]');
+  let reset: number | undefined;
+  buttons.forEach((button) => {
+    button.addEventListener('click', async () => {
+      const source = document.getElementById(button.dataset.copy ?? '');
+      if (!source) return;
+      window.clearTimeout(reset);
+      buttons.forEach((other) => { other.textContent = 'Copy'; });
+      if (status) status.textContent = '';
+      try {
+        await navigator.clipboard.writeText(source.textContent?.trim() ?? '');
+        button.textContent = 'Copied';
+        if (status) status.textContent = 'Copied.';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(source);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        if (status) status.textContent = 'Text selected. Use your device’s Copy command.';
+      }
+      reset = window.setTimeout(() => {
+        button.textContent = 'Copy';
+        if (status) status.textContent = '';
+      }, 2000);
+    });
+  });
+</script>
 <style>
   .ai-page h1 { margin: var(--s-3) 0 var(--s-6); }
   .ai-page h2 { margin-top: var(--s-10); font-size: var(--text-lg); }
@@ -145,7 +174,11 @@ console.log(chart.angles && signForLongitude(chart.angles.asc).slug); // libra`;
   .ai-page .ai-tools li { margin-bottom: var(--s-2); }
   .ai-page code { font-family: var(--font-mono); overflow-wrap: anywhere; }
   /* Setup and code blocks: system mono, so no web font swaps in and nothing shifts. */
-  .ai-page pre { margin: 0 0 1.05em; padding: 0.875rem 1rem; overflow-x: auto; border: 1px solid var(--hair-1); border-radius: 8px; background: var(--surface); color: var(--text); font: 0.875rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; tab-size: 2; }
+  .ai-page pre { margin: 0; padding: 0.875rem 1rem; overflow-x: auto; border: 1px solid var(--hair-1); border-radius: 8px; background: var(--surface); color: var(--text); font: 0.875rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; tab-size: 2; }
   .ai-page pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .ai-page pre code { font: inherit; white-space: pre; overflow-wrap: normal; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; }
+  /* Each block's Copy button, a text button as on the /apps/ pages. It keeps a 44px target, and its label change moves nothing. */
+  .ai-page button[data-copy] { display: block; min-width: 44px; min-height: 44px; margin: 0 0 0.75em; padding: 0; color: var(--ink-1); font-size: 0.8125rem; text-align: left; text-decoration: underline; text-underline-offset: 5px; }
+  .ai-page button[data-copy]:hover { color: var(--text); }
+  .ai-page button[data-copy]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>

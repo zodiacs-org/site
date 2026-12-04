@@ -948,6 +948,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/developers/demo/', '2026-12-03'] as const,
   // The AI developer page's setup steps for each client and its engine quickstart, last so this date wins.
   ['/developers/ai/', '2026-12-04'] as const,
+  // The Cursor and Claude Code pages link straight to the AI developer page's engine section, last so this date wins.
+  ['/apps/cursor/', '2026-12-04'] as const,
+  ['/apps/claude-code/', '2026-12-04'] as const,
 ]);
 
 function getLastmod(loc: string): string {
