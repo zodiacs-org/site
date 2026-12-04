@@ -2,8 +2,8 @@
  * The 48-hour sky alert: the one major sky event, if any, in the 48 hours after a reading's own moment, said in one
  * plain sentence ("Coming up in the sky: the full Moon in Cancer peaks in about 14 hours, tomorrow at 01:28 UTC."). It
  * is a line in the answer, not a notification or a reminder, which these tools do not offer. A day's horoscope says an
- * event in its own sign is in "your sign"; an answer that already mentions the new or full Moon gets that Moon's time
- * alone.
+ * event in its own sign is in "your sign"; an answer that already mentions the new or full Moon gets that Moon's sign
+ * and time, with the hours to go when it is under a day away.
  *
  * Nothing here is written by hand. New and full Moons, stations and sign changes come from the compute API's event
  * search (src/lib/compute-api/endpoints.ts, computeEvents), the search get_upcoming_events runs, on the JPL DE440
@@ -22,6 +22,7 @@ import { computeEvents } from '../lib/compute-api/endpoints.js';
 import { parseEventsRequest } from '../lib/compute-api/validate.js';
 import { SIGNS } from '../lib/signs.js';
 import { zoneLabel } from './horoscope/reading.js';
+import { roundToMinute } from './minute.js';
 
 const HOUR = 3_600_000;
 /** How far ahead of a reading's moment an alert looks. */
@@ -51,8 +52,9 @@ export interface SkyAlert extends SkyAlertEvent {
   /** The one sentence an answer carries. */
   sentence: string;
   /**
-   * A new or full Moon's time alone, for an answer that already mentions that Moon ("The new Moon this reading mentions
-   * arrives tomorrow at 07:52 Bangkok time (00:52 UTC)."); null for any other event.
+   * A new or full Moon's sign and time, for an answer that already mentions that Moon, so neither is lost ("The new Moon
+   * in Sagittarius this reading mentions arrives in about 18 hours, tomorrow at 07:52 Bangkok time (00:52 UTC)."; in the
+   * reading's own sign, "The new Moon in your sign arrives ..."); null for any other event.
    */
   timing: string | null;
 }
@@ -169,8 +171,8 @@ const dayAfter = (date: string) => new Date(Date.parse(`${date}T12:00:00Z`) + 24
  * tomorrow and, under a day away and with `countdown`, the hours to go; any other reading names the day.
  */
 function whenSaid(event: SkyAlertEvent, zone: string, now: Date, live: boolean, countdown = true): string {
-  // Shown to the nearest minute, as get_upcoming_events lists its events (./clear-time.ts, shownTime).
-  const at = new Date(Math.round(Date.parse(event.at) / 60_000) * 60_000);
+  // Shown to the nearest minute, as every tool shows a sky event (./minute.ts).
+  const at = roundToMinute(event.at);
   const utc = clockParts(at, 'UTC');
   const local = UTC_NAMES.has(zone) ? utc : clockParts(at, zone);
   const today = clockParts(now, UTC_NAMES.has(zone) ? 'UTC' : zone);
@@ -209,7 +211,7 @@ export function skyAlert(options: SkyAlertOptions): SkyAlert | null {
     ...event,
     title: skyAlertTitle(event),
     sentence: `Coming up in the sky: ${happening(event, own)} ${whenSaid(event, options.zone, options.now, options.live)}${tail}.`,
-    timing: moon ? `The ${moon} ${own ? 'in your sign' : 'this reading mentions'} ${event.kind === 'full-moon' ? 'peaks' : 'arrives'} ${whenSaid(event, options.zone, options.now, options.live, false)}.` : null,
+    timing: moon ? `The ${moon} in ${own ? 'your sign' : `${signName(event.sign)} this reading mentions`} ${event.kind === 'full-moon' ? 'peaks' : 'arrives'} ${whenSaid(event, options.zone, options.now, options.live)}.` : null,
   };
 }
 

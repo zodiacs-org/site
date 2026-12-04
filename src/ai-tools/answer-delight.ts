@@ -3,23 +3,24 @@
  * major sky event of the next 48 hours (./sky-alerts.ts), one real reason to keep talking, and a welcome for someone
  * who opens with "hi" or "what can you do?".
  *
- * Every published tool definition keeps its bytes, output schemas included, so nothing here adds a field: each line
- * goes into a field the answer already has, read first where the answer leads. A birth chart's line leads its Sun
- * reading (or, on a day the Sun changed sign, the list of what the chart cannot say); a comparison's leads its
- * headline; a year's leads its summary; a good day's leads the answer's message. A next step closes the part of the
- * answer it follows from. Each line is built from the answer's own numbers and signs, offers only what this server
- * offers, never offers a romance or compatibility reading for anyone under 18, names no tool and gives the assistant
- * no orders. A named public figure's Year Ahead Score keeps its neutral words (ZOD-12). The calculations, the site's
- * pages and the feature functions' own results are unchanged. Pure: nothing is stored or logged.
+ * Since 0.7.2 (ZOD-441) each has its own optional field, so it is said once and a card can show it in its own place:
+ * headline (a birth chart, a comparison, a person's own year, a good day), skyAlert (a day's horoscope, Your Day,
+ * retrogrades for you, personal transits) and nextStep (a birth chart, a comparison, a year, a famous chart, a
+ * horoscope). The fields they rode in before (a Sun reading, a score's headline, a summary, a message, notes, limits)
+ * are back to the feature's own words. Each line is built from the answer's own numbers and signs, offers only what
+ * this server offers, never offers a romance or compatibility reading for anyone under 18, names no tool and gives the
+ * assistant no orders. A named public figure's Year Ahead Score keeps its neutral words (ZOD-12). The calculations,
+ * the site's pages and the feature functions' own results are unchanged. Pure: nothing is stored or logged.
  */
 import { GOAL_RULES } from '../lib/good-days/goals.js';
 import { SIGNS } from '../lib/signs.js';
 import { EXPLAIN_NOTE, EXPLAIN_TOPICS, EXPLAIN_TOPICS_SKY_EVENTS, type ExplainData } from './features/explain.js';
-import { MINOR_NOTE, softenHealth } from './features/reading-guards.js';
+import { softenHealth } from './features/reading-guards.js';
 import { dateInZone, dayLabel } from './horoscope/reading.js';
 import type { HoroscopeWindow } from './horoscope/window.js';
 import { softenMinorServer } from './server-tone.js';
 import { alertLine, skyAlert, type SkyAlert } from './sky-alerts.js';
+import { yearHeadlineParts } from './year-headline.js';
 import type { CompatibilityData } from './features/compatibility.js';
 import type { FamousChartData } from './features/people.js';
 import type { GoodDaysData } from './features/good-days.js';
@@ -66,13 +67,26 @@ const guarded = (text: string, minor: boolean) => softenHealth(minor ? softenMin
 
 // ── Hi, help and what Zodiacs can do ─────────────────────────────────
 
+/** A starter prompt: what a first-time reader can say, with the name and title an MCP prompt list gives it. */
+export interface StarterPrompt { name: string; title: string; description: string; text: string }
+
+const STARTERS = {
+  horoscope: { name: 'todays-horoscope', title: "Today's horoscope", description: "Today's horoscope for your Sun sign, picked from the twelve.", text: "Show today's horoscope for my sign" },
+  moon: { name: 'moon-right-now', title: 'The Moon right now', description: "Where the Moon is now, its sign and its phase.", text: 'Where is the Moon right now?' },
+  week: { name: 'sky-this-week', title: 'The sky this week', description: 'The sign changes, retrogrades and new or full Moons of the next seven days.', text: 'What big sky shifts are happening this week?' },
+  yearScore: { name: 'year-ahead-score', title: 'Year Ahead Score', description: 'Your next twelve months scored out of 10 from your birth chart, with the months to lean into and to pace.', text: 'Check my Year Ahead Score out of 10' },
+  chart: { name: 'birth-chart', title: 'Your birth chart', description: 'Your birth chart from your birthday, with a birth time and place if you know them.', text: 'Build my birth chart from my birthday' },
+} as const satisfies Record<string, StarterPrompt>;
+
+/** The three starters this server answers, in order (the plugin listing's defaultPrompt with every switch on). */
+export function starterPromptEntries(offers: Pick<DelightOffers, 'horoscope' | 'yearScore'>): [StarterPrompt, StarterPrompt, StarterPrompt] {
+  return [offers.horoscope ? STARTERS.horoscope : STARTERS.moon, STARTERS.week, offers.yearScore ? STARTERS.yearScore : STARTERS.chart];
+}
+
 /** The three things a first-time reader can say, each one this server answers. */
 export function starterPrompts(offers: Pick<DelightOffers, 'horoscope' | 'yearScore'>): [string, string, string] {
-  return [
-    offers.horoscope ? "Show today's horoscope for my sign" : 'Where is the Moon right now?',
-    'What big sky shifts are happening this week?',
-    offers.yearScore ? 'Check my Year Ahead Score out of 10' : 'Build my birth chart from my birthday',
-  ];
+  const [first, second, third] = starterPromptEntries(offers);
+  return [first.text, second.text, third.text];
 }
 
 /** Two lines of welcome: what Zodiacs gives, and how it answers. */
@@ -172,9 +186,10 @@ export function horoscopeNextStep(options: { window: HoroscopeWindow; sign: stri
 }
 
 /**
- * What a day's horoscope adds after its own message: the 48-hour sky alert, in "your sign" when the event is in the
- * reading's sign (none for a day already gone, none the reading already names, and only the time of a new or full Moon
- * the reading already mentions), and one next step. Under 18 both are softened like the reading.
+ * What a day's horoscope adds after its own message, each in its own field: the 48-hour sky alert, in "your sign" when
+ * the event is in the reading's sign (none for a day already gone, none the reading already names, and only the sign and
+ * time of a new or full Moon the reading already mentions), and one next step. Under 18 both are softened like the
+ * reading.
  */
 export async function horoscopeExtras(options: {
   window: HoroscopeWindow;
@@ -182,19 +197,17 @@ export async function horoscopeExtras(options: {
   said: readonly string[];
   minor: boolean;
   birthDateGiven: boolean;
-}, context: DelightContext): Promise<string[]> {
+}, context: DelightContext): Promise<{ skyAlert?: string; nextStep?: string }> {
   const { answer, minor } = options;
-  if (answer.status !== 'available' || !answer.sign) return [];
-  const extras: string[] = [];
+  if (answer.status !== 'available' || !answer.sign) return {};
+  let skyAlert: string | null = null;
   if (answer.period === 'day') {
     const alert = await readingAlert(answer.date, answer.zone, context, answer.sign);
-    const sentence = alertLine(alert, [...(answer.reading?.paragraphs.map((paragraph) => paragraph.text) ?? []), ...(answer.why?.facts.map((fact) => fact.text) ?? []), ...options.said]);
-    if (sentence) extras.push(sentence);
+    skyAlert = alertLine(alert, [...(answer.reading?.paragraphs.map((paragraph) => paragraph.text) ?? []), ...(answer.why?.facts.map((fact) => fact.text) ?? []), ...options.said]);
   }
   const today = dateInZone(context.now, answer.zone) === answer.date;
   const next = horoscopeNextStep({ window: options.window, sign: answer.sign, date: answer.date, today, period: answer.period, focus: answer.focus, minor, birthDateGiven: options.birthDateGiven, offers: context.offers });
-  if (next) extras.push(next);
-  return extras.map((line) => guarded(line, minor));
+  return { ...(skyAlert ? { skyAlert: guarded(skyAlert, minor) } : {}), ...(next ? { nextStep: guarded(next, minor) } : {}) };
 }
 
 // ── Birth chart ──────────────────────────────────────────────────────
@@ -259,14 +272,9 @@ export function natalNextStep(data: Pick<NatalChartData, 'timeKnown' | 'placed' 
   return `A birth chart shows the sky at birth, not the sky now: ${joined}.`;
 }
 
-/** The chart with its first line leading the Sun's reading, or what it cannot say, and its next step last before any under-18 note. */
+/** The chart with its first line and its next step in their own fields; the Sun's reading and what it cannot say are as worked out. */
 export function withNatalDelight<T extends NatalChartData>(data: T, offers: DelightOffers): T {
-  const headline = guarded(natalHeadline(data), data.under18);
-  const step = guarded(natalNextStep(data, offers), data.under18);
-  const unknown = data.sun.meaning ? [...data.unknown] : [headline, ...data.unknown];
-  const minorAt = unknown.lastIndexOf(MINOR_NOTE);
-  if (minorAt === -1) unknown.push(step); else unknown.splice(minorAt, 0, step);
-  return { ...data, sun: data.sun.meaning ? { ...data.sun, meaning: `${headline} ${data.sun.meaning}` } : data.sun, unknown };
+  return { ...data, headline: guarded(natalHeadline(data), data.under18), nextStep: guarded(natalNextStep(data, offers), data.under18) };
 }
 
 // ── Compatibility ────────────────────────────────────────────────────
@@ -312,13 +320,10 @@ export function compatibilityNextStep(data: Pick<CompatibilityData, 'a' | 'b'>, 
   return `From here, Zodiacs can ${days}, or ${more}.`;
 }
 
+/** The comparison with its first line and its next step in their own fields; the score's own headline and the notes are as worked out. */
 export function withCompatibilityDelight<T extends CompatibilityData>(data: T, offers: DelightOffers): T {
   const headline = compatibilityHeadline(data);
-  return {
-    ...data,
-    score: headline ? { ...data.score, headline: `${headline} ${data.score.headline}` } : data.score,
-    notes: [...data.notes, compatibilityNextStep(data, offers)],
-  };
+  return { ...data, ...(headline ? { headline } : {}), nextStep: compatibilityNextStep(data, offers) };
 }
 
 // ── Year Ahead Score ─────────────────────────────────────────────────
@@ -327,13 +332,11 @@ const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 const monthName = (month: string) => `${MONTH_NAMES[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
 const isSelf = (data: YearScoreData) => data.status === 'found' && data.subject?.kind === 'self' && data.score !== null;
 
-/** A person's own year in one line: the score out of 10, the year's label, the month to lean into and the one to pace. */
+/** A person's own year in one line: the score out of 10, the year's label, the month to lean into and the one to pace (./year-headline.ts). */
 export function yearScoreHeadline(data: YearScoreData): string | null {
-  if (!isSelf(data)) return null;
-  const base = `Your year ahead scores ${data.score!.toFixed(1)} out of 10${data.label ? `, ${lowerFirst(data.label)}` : ''}`;
-  return data.best && data.hardest && data.best.month !== data.hardest.month
-    ? `${base}: lean into ${data.best.name} and pace yourself through ${data.hardest.name}.`
-    : `${base}.`;
+  const parts = isSelf(data) ? yearHeadlineParts(data) : null;
+  if (!parts) return null;
+  return parts.months ? `${parts.score}: ${parts.months}.` : `${parts.score}.`;
 }
 
 /** The run of strong months around the best one: each within a point and a half of it and at least 6.5. */
@@ -360,21 +363,22 @@ export function yearScoreNextStep(data: YearScoreData, offers: Pick<DelightOffer
 }
 
 /**
- * A person's own year leads with its headline, which names the month to lean into and the one to pace, so the
- * summary's sentence naming them (src/ai-tools/features/year-score.ts) gives way to it; the next step closes the best
- * month's line. A named figure's answer is returned as it is (ZOD-12).
+ * A person's own year gets its headline, which names the month to lean into and the one to pace, so the summary's
+ * sentence naming them (src/ai-tools/features/year-score.ts) gives way to it and the two are never both said; the next
+ * step has its own field. A named figure's answer is returned as it is (ZOD-12).
  */
 export function withYearScoreDelight<T extends YearScoreData>(data: T, offers: DelightOffers): T {
   const headline = yearScoreHeadline(data);
   if (!headline) return data;
   const step = yearScoreNextStep(data, offers);
   const months = data.best && data.hardest ? ` ${data.best.name} is the year's strongest month and ${data.hardest.name} its most demanding, so lean into the first and pace yourself through the second.` : null;
-  const summary = data.summary ? (months ? data.summary.replace(months, '') : data.summary) : null;
   const minor = data.under18;
+  const summary = data.summary ? (months ? data.summary.replace(months, '') : data.summary) : null;
   return {
     ...data,
-    summary: guarded(summary ? `${headline} ${summary}` : headline, minor),
-    best: data.best && step ? { ...data.best, line: guarded(`${data.best.line} ${step}`, minor) } : data.best,
+    summary: summary === null ? null : guarded(summary, minor),
+    headline: guarded(headline, minor),
+    ...(step ? { nextStep: guarded(step, minor) } : {}),
   };
 }
 
@@ -401,7 +405,7 @@ export function goodDaysHeadline(data: Pick<GoodDaysData, 'best' | 'goal' | 'goa
 
 export function withGoodDaysDelight<T extends GoodDaysData>(data: T, now: Date): T {
   const headline = goodDaysHeadline(data, now);
-  return headline ? { ...data, message: data.message ? `${headline} ${data.message}` : headline } : data;
+  return headline ? { ...data, headline } : data;
 }
 
 // ── A famous chart ───────────────────────────────────────────────────
@@ -412,14 +416,14 @@ export function famousNextStep(name: string): string {
 }
 
 export function withFamousDelight(data: FamousChartData): FamousChartData {
-  return data.found ? { ...data, note: `${data.note} ${famousNextStep(data.person.name)}` } : data;
+  return data.found ? { ...data, nextStep: famousNextStep(data.person.name) } : data;
 }
 
 // ── Personal readings: the sky alert ─────────────────────────────────
 
 export async function withDayAlert(data: PersonalDayData, context: DelightContext): Promise<PersonalDayData> {
   const sentence = alertLine(await readingAlert(data.date, data.zone, context), [data.theme, data.moon.line, ...data.contacts.map((contact) => contact.line)]);
-  return sentence ? { ...data, theme: `${data.theme} ${sentence}` } : data;
+  return sentence ? { ...data, skyAlert: guarded(sentence, data.under18) } : data;
 }
 
 export async function withRetrogradeAlert(data: RetrogradeForMeData, context: DelightContext): Promise<RetrogradeForMeData> {
@@ -428,12 +432,12 @@ export async function withRetrogradeAlert(data: RetrogradeForMeData, context: De
   const followed = alert?.kind === 'station' && data.periods.some((period) => period.planet === alert.body
     && [period.stationRetrograde.utc, period.stationDirect.utc].some((utc) => Math.abs(Date.parse(utc) - Date.parse(alert.at)) < 86_400_000));
   const sentence = followed ? null : alertLine(alert, [data.summary, ...data.periods.map((period) => period.reading)]);
-  return sentence ? { ...data, summary: `${data.summary} ${sentence}` } : data;
+  return sentence ? { ...data, skyAlert: sentence } : data;
 }
 
 export async function withTransitsAlert(data: PersonalTransitsData, context: DelightContext): Promise<PersonalTransitsData> {
   const sentence = alertLine(await readingAlert(data.from, data.zone, context), [...data.contacts.map((contact) => contact.line), ...data.highlights.map((highlight) => highlight.line)]);
-  return sentence ? { ...data, limits: [...data.limits, sentence] } : data;
+  return sentence ? { ...data, skyAlert: guarded(sentence, data.under18) } : data;
 }
 
 // ── One entry for executeAiTool ──────────────────────────────────────

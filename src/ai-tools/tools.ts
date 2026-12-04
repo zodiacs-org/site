@@ -43,6 +43,7 @@ import { AI_RESULT_SCHEMA, AI_TOOL_NAMES, AI_VERSION, ALL_AI_TOOL_NAMES, COVERAG
 import { isUnder13, isUnderAge, softenHealth } from './features/reading-guards';
 import { earliestToday } from '../lib/birth-date-policy';
 import { birthDateAgeGate } from './birth-date-age-gate';
+import { friendlyArguments } from './friendly-input';
 import { UNDER_13_SENTENCE as AGE_FIRST_UNDER_13 } from '../lib/good-days/find';
 import { readingConfidence, readingConfidenceLabel, readingDetail } from './reading-confidence';
 import { roundCoordinate, stripConsumerDashes } from './plain-text';
@@ -540,7 +541,8 @@ async function feature<T>(run: () => Promise<T>): Promise<T | { failure: string 
 
 /**
  * get_horoscope_period takes a sign as written ("Leo", "LEO", " leo "): it is lower-cased before validation, so the
- * published schema keeps its lower-case enum and any other value is refused as before.
+ * published schema keeps its lower-case enum and any other value is refused as before. Since 0.7.2 every tool reads
+ * its arguments this way and more (./friendly-input.ts); this stays for the callers that name it.
  */
 export function normaliseCoverageInput(tool: AiToolName, input: unknown): unknown {
   if (tool !== 'get_horoscope_period' || !input || typeof input !== 'object' || Array.isArray(input)) return input;
@@ -551,27 +553,45 @@ export function normaliseCoverageInput(tool: AiToolName, input: unknown): unknow
 }
 
 /**
- * The same, for a JSON-RPC tools/call message before the MCP SDK checks it against the published schema: a 0.6.0
- * tool's arguments are replaced in place with their normalised form. True when they changed; any other message,
- * including a call to one of the thirteen, is left as it is.
+ * A JSON-RPC tools/call message as each tool reads it, before the MCP SDK checks it against the tool's input schema
+ * (./friendly-input.ts): dates with the month's name or the year first, 12-hour times and a list's values in any case
+ * are put in the form the schema takes, in place. The schema is the tool's in effect (the sky events switch's wider
+ * forms included); without one the published schema is read. Returns whether the arguments changed and, for a value
+ * with no single reading (a date in numbers with the year last, a zone abbreviation), the sentence that refuses it.
+ * Any other message, or a tool this server does not know, is left as it is.
  */
-export function normaliseCoverageCall(message: unknown): boolean {
-  if (!message || typeof message !== 'object' || Array.isArray(message)) return false;
+export function normaliseToolCall(message: unknown, schemaFor: (tool: AiToolName) => z.ZodType | undefined = (tool) => INPUT_SCHEMAS[tool as keyof typeof INPUT_SCHEMAS] as z.ZodType | undefined): { changed: boolean; refusal: string | null } {
+  if (!message || typeof message !== 'object' || Array.isArray(message)) return { changed: false, refusal: null };
   const { method, params } = message as Record<string, unknown>;
-  if (method !== 'tools/call' || !params || typeof params !== 'object' || Array.isArray(params)) return false;
+  if (method !== 'tools/call' || !params || typeof params !== 'object' || Array.isArray(params)) return { changed: false, refusal: null };
   const call = params as Record<string, unknown>;
-  if (typeof call.name !== 'string' || !(COVERAGE_TOOL_NAMES as readonly string[]).includes(call.name)) return false;
-  const input = normaliseCoverageInput(call.name as CoverageToolName, call.arguments);
-  if (input === call.arguments) return false;
-  call.arguments = input;
-  return true;
+  if (typeof call.name !== 'string') return { changed: false, refusal: null };
+  let schema: z.ZodType | undefined;
+  try { schema = schemaFor(call.name as AiToolName); } catch { schema = undefined; }
+  if (!schema) return { changed: false, refusal: null };
+  const friendly = friendlyArguments(call.arguments, schema);
+  if (friendly.args === call.arguments) return { changed: false, refusal: friendly.refusal };
+  call.arguments = friendly.args;
+  return { changed: true, refusal: friendly.refusal };
+}
+
+/** A 0.6.0 tool's call as before 0.7.2, now read as every tool's is (normaliseToolCall). True when the arguments changed. */
+export function normaliseCoverageCall(message: unknown): boolean {
+  return normaliseToolCall(message).changed;
 }
 
 /** One typed operation per call. No network, persistence or logs; the horoscope window is read through its injected loader. */
 export async function executeAiTool(tool: AiToolName, input: unknown, dependencies: AiDependencies, context: AiCallContext = {}) {
-  input = normaliseCoverageInput(tool, input);
   // With the sky events switch on, the natal chart and the explainer take their wider forms (contracts.ts).
   const skyEvents = skyEventsOn(dependencies);
+  // What people write, read in the form the tool's schema takes (./friendly-input.ts): a natural date, a 12-hour time,
+  // a sign in capitals. A value with no single reading is refused below, after a child's birth date.
+  let friendlyRefusal: string | null = null;
+  try {
+    const friendly = friendlyArguments(normaliseCoverageInput(tool, input), inputSchemaFor(tool, skyEvents, { yearScorePeople: yearScorePeopleOn(dependencies) }));
+    input = friendly.args;
+    friendlyRefusal = friendly.refusal;
+  } catch { /* a tool this server does not know is refused below as before */ }
   let ownedLocalTime: ReturnType<typeof createLocalTimeModule> | undefined;
   const localTime = () => dependencies.localTime ?? (ownedLocalTime ??= createLocalTimeModule());
   const resolveZone = (name: string) => localTime().canonicalZoneName(name);
@@ -591,7 +611,9 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
     // get_year_score takes a public figure only with its people switch (contracts.ts, YEAR_SCORE_PEOPLE_INPUT).
     const switches = { yearScorePeople: yearScorePeopleOn(dependencies) };
     // A tool that refuses a child's birth date before naming any missing field (AGE_FIRST_TOOLS).
-    if (AGE_FIRST_TOOLS.has(tool)) { const child = ageFirstRefusal(tool, input, dependencies.now?.() ?? new Date()); if (child) return child; }
+    if (AGE_FIRST_TOOLS.has(tool)) { const child = ageFirstRefusal(tool, input, dependencies.now?.() ?? new Date()); if (child && (!friendlyRefusal || child.error.message === AGE_FIRST_UNDER_13)) return child; }
+    // A date that reads two ways or a zone abbreviation is asked for again, unless the birth date is a child's.
+    if (friendlyRefusal) return childBirthDateRefusal(tool, input, dependencies.now?.() ?? new Date(), context.hostZone) ?? failure(tool, 'invalid-arguments', friendlyRefusal);
     if (isCoverageTool(tool) || isPlaceTool(tool) || isSkyEventsTool(tool) || isYearScoreTool(tool) || isSolarReturnTool(tool) || isNumerologyTool(tool) || isGoodDaysTool(tool) || isTarotTool(tool) || isPersonalTool(tool)) { const refusal = coverageInputRefusal(tool, input, inputSchemaFor(tool, skyEvents, switches)); if (refusal) return refusal; }
     const parsed = inputSchemaFor(tool, skyEvents, switches).safeParse(input);
     if (!parsed.success) {
@@ -848,20 +870,26 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         // Moon from the window's own receipts (./horoscope-variety.ts).
         const choosing = answer.status === 'choose-sign';
         const messages = [answer.message, loveWithheld && !choosing ? SERVER_MINOR_LOVE_NOTE : undefined];
+        // The next day's Moon, which the panel also shows on the day it was asked about (0.7.2).
+        let previewLine: string | undefined;
         if (choosing) {
           messages.push(chooseSignMessage({ period: request.period, today: answer.date === localDate, dated: args.date !== undefined, dateLabel: answer.dateLabel, love: !minor, loveWithheld, personal: !dependencies.occasions ? 'none' : args.birthDate ? 'given' : 'offer' }));
         } else if (answer.status === 'unavailable' && answer.sign) {
           messages.push(openableReadings(window, answer.sign, request.period, request.focus) ?? undefined);
         } else if (answer.status === 'available' && request.period === 'day' && answer.sign) {
           const preview = nextDayPreview(window, answer.sign, request.focus, answer.date, localDate);
-          if (preview) messages.push(minor ? softenMinorServer(softenHealth(preview)) : preview);
+          if (preview) messages.push(previewLine = minor ? softenMinorServer(softenHealth(preview)) : preview);
         }
-        // Then, for a published reading, the 48-hour sky alert and one next step (./answer-delight.ts), softened under 18.
+        // Then, for a published reading, the 48-hour sky alert and one next step (./answer-delight.ts), softened under 18,
+        // each in its own field (0.7.2) so the message never says them twice.
+        let extras: { skyAlert?: string; nextStep?: string } = {};
         try {
-          messages.push(...await horoscopeExtras({ window, answer, said: messages.filter((line): line is string => !!line), minor, birthDateGiven: args.birthDate !== undefined }, delight()));
+          extras = await horoscopeExtras({ window, answer, said: messages.filter((line): line is string => !!line), minor, birthDateGiven: args.birthDate !== undefined }, delight());
         } catch { /* the extras never stand in the way of the reading */ }
         const message = messages.filter((line): line is string => !!line).join(' ');
         if (message) (data as { message?: string }).message = message;
+        if (extras.skyAlert) (data as { skyAlert?: string }).skyAlert = extras.skyAlert;
+        if (extras.nextStep) (data as { nextStep?: string }).nextStep = extras.nextStep;
         const horoscope = data as { status: string; disclosure: string; reading?: { paragraphs: { text: string; heading?: string }[] }; personal?: { note: string } };
         const signLabel = readingConfidenceLabel('sign');
         // The Sun-sign reading's confidence, with what the number means; a personal week below states its own.
@@ -890,7 +918,12 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
             throw error;
           }
         }
-        if (args.sign) context.horoscopePanel = (minor ? softenPanelServer : (panel: HoroscopePanelData) => panel)(horoscopePanel(window, args.sign, { period: request.period, focus: request.focus, ...(args.date ? { date: args.date } : {}), ...(zoneSource === 'default' ? {} : { zone }) }, { origin: ORIGIN, ref: context.ref ?? null }));
+        if (args.sign) {
+          const panel = (minor ? softenPanelServer : (built: HoroscopePanelData) => built)(horoscopePanel(window, args.sign, { period: request.period, focus: request.focus, ...(args.date ? { date: args.date } : {}), ...(zoneSource === 'default' ? {} : { zone }) }, { origin: ORIGIN, ref: context.ref ?? null }));
+          // The panel shows the sky alert and the next day's Moon on the day they were worked out for, each once (0.7.2).
+          const lines = { ...(extras.skyAlert ? { skyAlert: extras.skyAlert } : {}), ...(previewLine ? { preview: previewLine } : {}) };
+          context.horoscopePanel = answer.status === 'available' && request.period === 'day' && Object.keys(lines).length ? { ...panel, extras: { date: answer.date, ...lines } } : panel;
+        }
         links = [...(args.sign ? [{ title: `${args.sign[0].toUpperCase()}${args.sign.slice(1)} on Zodiacs`, url: `${ORIGIN}/horoscopes/${args.sign}/` }] : []), methodLink, dailyEmailLink(ORIGIN, args.sign)];
         break;
       }

@@ -7,10 +7,11 @@ import type { HoroscopeEvidenceReceipt, HoroscopeSign } from '../../lib/horoscop
 import type { ShareRef } from '../../lib/share-results';
 import { softenMinor } from '../features/reading-guards.js';
 import { horoscopeShareUrl } from '../share-links.js';
+import { roundToMinute } from '../minute.js';
 import type { HoroscopeWindow, WindowReading } from './window';
 
-export const HOROSCOPE_URI = 'ui://zodiacs/horoscopes-v8.html';
-export const LEGACY_HOROSCOPE_URIS = ['ui://zodiacs/horoscopes-v7.html', 'ui://zodiacs/horoscopes-v6.html', 'ui://zodiacs/horoscopes-v5.html', 'ui://zodiacs/horoscopes-v4.html', 'ui://zodiacs/horoscopes-v3.html', 'ui://zodiacs/horoscopes-v2.html', 'ui://zodiacs/horoscopes-v1.html'] as const;
+export const HOROSCOPE_URI = 'ui://zodiacs/horoscopes-v9.html';
+export const LEGACY_HOROSCOPE_URIS = ['ui://zodiacs/horoscopes-v8.html', 'ui://zodiacs/horoscopes-v7.html', 'ui://zodiacs/horoscopes-v6.html', 'ui://zodiacs/horoscopes-v5.html', 'ui://zodiacs/horoscopes-v4.html', 'ui://zodiacs/horoscopes-v3.html', 'ui://zodiacs/horoscopes-v2.html', 'ui://zodiacs/horoscopes-v1.html'] as const;
 export const HOROSCOPE_SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'] as const satisfies readonly HoroscopeSign[];
 export const HOROSCOPE_FOCUSES = ['general', 'love', 'career'] as const;
 export const HOROSCOPE_PERIODS = ['day', 'week'] as const;
@@ -72,6 +73,11 @@ export interface HoroscopePanelData {
   disclosure: string;
   /** Set on a panel for a birth date under 18, so a sign picked inside it stays softened and gets no love reading. */
   minor?: true;
+  /**
+   * 0.7.2: what the answer adds for the day it was asked about, shown with that day's reading and nowhere else: the one
+   * major sky event of the next 48 hours (skyAlert) and the next day's Moon (preview).
+   */
+  extras?: { date: string; skyAlert?: string; preview?: string };
 }
 
 export const cap = (value: string) => value[0].toUpperCase() + value.slice(1);
@@ -102,8 +108,9 @@ export function weekLabel(from: string, through: string): string {
     : `Week of ${day(from)} ${fromMonth} – ${day(through)} ${throughMonth}`;
 }
 
-function localWhen(at: string, zone: string): string {
-  return new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(at));
+/** A sky fact's time on the reader's clock, to the nearest minute as every tool shows a sky event (../minute.ts). */
+export function localWhen(at: string, zone: string): string {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).format(roundToMinute(at));
 }
 
 function ordinal(value: number): string {
@@ -289,6 +296,11 @@ export function softenMinorPanel(panel: HoroscopePanelData): HoroscopePanelData 
       },
     })),
     weeks: panel.weeks.map(soften),
+    ...(panel.extras ? { extras: {
+      date: panel.extras.date,
+      ...(panel.extras.skyAlert ? { skyAlert: softenMinor(panel.extras.skyAlert) } : {}),
+      ...(panel.extras.preview ? { preview: softenMinor(panel.extras.preview) } : {}),
+    } } : {}),
     minor: true,
   };
 }

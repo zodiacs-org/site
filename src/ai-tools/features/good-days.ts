@@ -79,6 +79,8 @@ export const goodDaysData = z.object({
   /** The /good-days/ page; null while the website's page is switched off (PUBLIC_GOOD_DAYS_ENABLED). */
   pageUrl: z.url().nullable(),
   note: z.literal(GOOD_DAYS_NOTE),
+  /** 0.7.2: the best day in one line, when it is a clearly good one (../answer-delight.ts, goodDaysHeadline). */
+  headline: z.string().optional(),
 });
 export type GoodDaysData = z.infer<typeof goodDaysData>;
 

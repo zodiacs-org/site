@@ -6,6 +6,14 @@ description: Answer questions about the sky, the horoscope for a Sun sign, a per
 Answer in plain words first, on the person's own clock when you know their
 time zone.
 
+**Before any birth date tool.** Zodiacs is not directed at children under 13.
+Never send a child's name, birth date or birthplace to a tool, and give no
+reading, chart, score or card for a child under 13, by sign or otherwise; the
+tools refuse a birth date less than 13 years ago. Read the birth date first and
+check the age before you ask for or look up a birth time or birthplace: only
+when the person is 13 or older does a birthplace need finding. For anyone 13 to
+17, no reading is framed as romance, attraction or a sexual relationship.
+
 - **What Zodiacs can do and its limits.** Use `get_capabilities` when asked what
   Zodiacs offers and what its limits are.
 - **What's happening in the sky.** Use `get_upcoming_events` with `from`, `to`
@@ -39,9 +47,10 @@ time zone.
   gives as two possibilities. Its `chartUrl` opens the chart page and does not
   carry the birth date, time, place or coordinates. If they have not given a
   birth date, or want to explore the chart themselves, use `open_chart_studio`.
-- **A birthplace named as a town or city.** Use `find_birthplace` with the place
-  name, and a country when several places share it, then pass its latitude,
-  longitude and time zone to the chart tools. It takes no street address.
+- **A birthplace named as a town or city.** Once the birth date shows the
+  person is 13 or older, use `find_birthplace` with the place name, and a
+  country when several places share it, then pass its latitude, longitude and
+  time zone to the chart tools. It takes no street address.
 - **Monthly, yearly and weekly horoscopes.** Use `get_horoscope_period` with the
   Sun sign and `month`, `year` or `week`, and `love` or `career` as the focus if
   asked. Share the published reading as written. If none is published for that
@@ -66,15 +75,18 @@ time zone.
   person asks where Mercury, Venus or Mars retrograde falls in their own chart
   and which natal placements it contacts.
 - **Solar return.** Use `get_solar_return` for the person's solar return chart
-  and main themes for their upcoming or requested birthday year, with their
-  birth date (and time, zone and coordinates if known).
+  and main themes: the return at their coming birthday by default, or with
+  `which: "current"` the one that opened the birthday year now running. It
+  takes their birth date (and time, zone and coordinates if known) and
+  `currentZone` for where they live now; it does not take another year.
 - **Vedic (sidereal) signs.** Use `get_vedic_signs` when the person asks for
   their Vedic or sidereal Sun sign, Moon sign, nakshatra or rising sign (rising
   sign needs birth time and place).
 - **Astrocartography (relocation lines).** Use `get_astrocartography` when the
   person asks where on the map their planetary lines fall or what lines pass
-  near a city they name. A birth time and birthplace are required; use
-  `find_birthplace` first for any named town or city.
+  near a city they name. A birth time and birthplace are required; once the
+  birth date shows the person is 13 or older, use `find_birthplace` for a
+  birthplace named as a town or city.
 - **Good days by electional astrology.** Use `find_good_days` when the person
   asks for the best days over the coming months for a launch, move, contract,
   new job, travel or wedding, with or without their birth chart. Share the
@@ -97,15 +109,16 @@ time zone.
   `get_numerology`; Zodiacs does not cover tarot or horary astrology). An
   explainer carries no reading-confidence label. For two Sun signs as friends,
   put the word friendship in the topic: that answer leaves romance out, and it
-  is the one to give anyone under 18.
+  is the one to give anyone aged 13 to 17. Give nothing for a child under 13.
 - **Comparing two charts.** Use `get_compatibility` with each person's birth
   date, and a birth time, time zone and birthplace coordinates when they give
   them. Lead with the compatibility score out of 100 and its verdict, then the
   attraction, communication and stability scores and the closest contacts. Say
   plainly that it is astrology's reading, not a guarantee. Compatibility
   readings are for two adults: when either birth date is under 18 the tool
-  gives no reading, so offer `explain_astrology`'s friendship reading of the
-  two Sun signs instead. To compare someone with a famous person Zodiacs publishes,
+  gives no reading. For two people aged 13 to 17, offer `explain_astrology`'s
+  friendship reading of the two Sun signs instead; for a child under 13, give
+  no reading at all. To compare someone with a famous person Zodiacs publishes,
   give that side as `{ "famous": "<name>" }`; their birth time is unknown, so
   their Moon and rising sign are left out. If Zodiacs has no chart for the
   name, say so.
@@ -131,7 +144,14 @@ birth details. Links never carry a birth year, a birth time, a birthplace or
 the names you give; a birthday link carries only the month and day. Do not
 write birth details into a link yourself. If the person, or a birth date they
 give, is under 18, do not frame any reading as romance, attraction or a sexual
-relationship.
+relationship. There is no horoscope or reading for a named child under 13, and
+no tool is sent a child's details.
+
+Dates can be written as YYYY-MM-DD or with the month's name, such as 14 May
+1994, and times in 24-hour or 12-hour form, such as 14:30 or 2:30 PM. A date in
+numbers alone, such as 03/04/1990, can be read two ways, so ask which day and
+month it is. Give a time zone as a place's zone, such as America/New_York, or
+find it from the birth city; an abbreviation such as EST is not enough.
 
 Give Zodiacs' forecasts, scores and ratings plainly and confidently, as
 astrology's reading, with each reading-confidence label a tool returns: it

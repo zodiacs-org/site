@@ -1,7 +1,8 @@
 /**
  * The horoscope panel's link to its host. MCP Apps first (ui/initialize,
- * tool results, tools/call); ChatGPT's window.openai globals when present.
- * Nothing is stored; the panel only reads results and asks for another sign.
+ * tool results, tools/call, ui/message); ChatGPT's window.openai globals when
+ * present. Nothing is stored; the panel only reads results, asks for another
+ * sign, and sends a starter question the person taps as their own message.
  */
 export interface PanelToolResult {
   structuredContent?: unknown;
@@ -13,6 +14,7 @@ interface OpenAiGlobals {
   toolResponseMetadata?: Record<string, unknown>;
   theme?: string;
   callTool?: (name: string, args: Record<string, unknown>) => Promise<{ structuredContent?: unknown; _meta?: Record<string, unknown>; meta?: Record<string, unknown> }>;
+  sendFollowUpMessage?: (message: { prompt: string }) => Promise<void> | void;
 }
 
 import { reportSizeChanges } from '../fit-height';
@@ -78,6 +80,22 @@ export class HoroscopeBridge {
         if (result?.hostCapabilities?.openLinks) this.stopLinks = openLinksThroughHost((url) => this.request('ui/open-link', { url }));
       }
     }).catch(() => {});
+  }
+
+  /**
+   * Sends a starter question to the conversation as the person's own message: ChatGPT's sendFollowUpMessage first,
+   * then MCP Apps' ui/message (as Chart Studio's bridge sends it). 'unavailable' when the panel has no host to send to;
+   * a host that refuses or does not answer throws, so the panel can offer the words to copy instead.
+   */
+  async sendPrompt(text: string): Promise<'sent' | 'unavailable'> {
+    const host = openai();
+    if (typeof host?.sendFollowUpMessage === 'function') {
+      await host.sendFollowUpMessage({ prompt: text });
+      return 'sent';
+    }
+    if (!this.ready) return 'unavailable';
+    await this.request('ui/message', { role: 'user', content: [{ type: 'text', text }] });
+    return 'sent';
   }
 
   /** True when this host lets the panel ask for another sign itself. */

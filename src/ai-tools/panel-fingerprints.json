@@ -29,5 +29,12 @@
   "ui://zodiacs/readings-v10.html": "048f702e7c91811aec51193167768daf52c2d6dd5e1b04a72347a380b19c65f3",
   "ui://zodiacs/features-v3.html": "c348a347c7c1bf38e46b8f53f9873e59df04d257136b38775df9da375f45541a",
   "ui://zodiacs/sky-events-v6.html": "92771a8d2d1cbf4a8898ce6069137ef2a7f85fb4ebdc278d96dc8eba253dadfa",
-  "ui://zodiacs/chart-studio-v7.html": "4ec1a2bc2f4b02e17af00e1f907c2b2b2a1cd518b8d461bb7e2e3446b004b4dd"
+  "ui://zodiacs/chart-studio-v7.html": "4ec1a2bc2f4b02e17af00e1f907c2b2b2a1cd518b8d461bb7e2e3446b004b4dd",
+  "ui://zodiacs/sky-events-v7.html": "b75395e0aef44a9c21676e38833961136b52cc6c314b2a143373c592f4887461",
+  "ui://zodiacs/chart-studio-v8.html": "84bae999bfef9a45b887cea6e0be31962f26ce55205064162340abfa32227e44",
+  "ui://zodiacs/horoscopes-v9.html": "bbb32a8b28fce5e19f204cdbda41d4f38772780cb0aa822ccd940296870103e3",
+  "ui://zodiacs/occasions-v12.html": "261fde9f94ecb97bbeccf17a169a3e76f2e89a2f3721736807fa7bdfd76c1941",
+  "ui://zodiacs/readings-v11.html": "4d36e2baa6a68cb0c5bf478d717d8b80f250873be4074394540779ecda45dd2c",
+  "ui://zodiacs/readings-v12.html": "69735b8f84e1027a9d7cb612be7832802cbf7c10303f0588671592e1fb19676e",
+  "ui://zodiacs/features-v4.html": "f9ad2bbb82b2b83fa789e1246967e0af8f63876142279a0b7c491064cf6c8401"
 }

@@ -118,7 +118,6 @@ describe('the numerology switch on', () => {
       securitySchemes: [{ type: 'noauth' }],
       ui: { resourceUri: FEATURES_URI, visibility: ['model', 'app'] },
       'openai/outputTemplate': FEATURES_URI,
-      'openai/ui': { entrypoints: [{ type: 'thread' }] },
     });
     expect(Object.keys(tool.inputSchema.properties)).toEqual(['birthDate', 'name', 'year', 'zone', 'keepParts', 'keepPartIndices']);
     expect(tool.inputSchema.required).toEqual(['birthDate']);

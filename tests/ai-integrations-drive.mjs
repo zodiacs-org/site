@@ -32,7 +32,7 @@ try {
     const result = await client.callTool({ name, arguments: args }); assert.equal(result.isError ?? false, false, `${name}: ${JSON.stringify(result)}`); return result.structuredContent;
   };
   const studio = await call('open_chart_studio'); assert.equal(studio.data.calculation, 'browser-local');
-  const panel = await client.readResource({ uri: 'ui://zodiacs/chart-studio-v7.html' });
+  const panel = await client.readResource({ uri: 'ui://zodiacs/chart-studio-v8.html' });
   assert.equal(panel.contents[0].mimeType, 'text/html;profile=mcp-app');
   assert.ok(panel.contents[0].text.includes('Chart Studio'));
   assert.ok(panel.contents[0].text.length > 100_000);
@@ -51,6 +51,20 @@ try {
   await call('get_upcoming_events', { from: '2026-10-01T00:00:00Z', to: '2026-10-08T00:00:00Z', kinds: ['lunation'] });
   const opened = await call('get_upcoming_events'); assert.equal(opened.data.zone, 'UTC');
   await call('check_sky_fact', { kind: 'retrograde', body: 'Mercury', instant: '2026-10-01T00:00:00Z' });
+  // 0.7.2: the starter prompts for what this server offers, as MCP prompts with no arguments.
+  const prompts = await client.listPrompts();
+  assert.deepEqual(prompts.prompts.map(prompt => prompt.name), ['moon-right-now', 'sky-this-week', 'birth-chart']);
+  assert.equal((await client.getPrompt({ name: 'sky-this-week' })).messages[0].content.text, 'What big sky shifts are happening this week?');
+  // A written sign and body are read as the schema takes them; a date in numbers alone and a zone abbreviation are asked for again.
+  const written = await call('check_sky_fact', { kind: 'Retrograde', body: 'mercury', date: 'October 1, 2026', zone: 'UTC' });
+  assert.equal(written.answer, (await call('check_sky_fact', { kind: 'retrograde', body: 'Mercury', date: '2026-10-01', zone: 'UTC' })).answer);
+  const ambiguous = await client.callTool({ name: 'check_sky_fact', arguments: { kind: 'phase', phase: 'full', date: '03/04/2026' } });
+  assert.equal(ambiguous.isError, true);
+  assert.match(ambiguous.structuredContent.error.message, /^date is written in numbers that can be read day first or month first\./);
+  assert.ok(!JSON.stringify(ambiguous).includes('03/04/2026'));
+  const abbreviation = await client.callTool({ name: 'get_upcoming_events', arguments: { from: '2026-10-01T00:00:00Z', to: '2026-10-08T00:00:00Z', zone: 'EST' } });
+  assert.equal(abbreviation.isError, true);
+  assert.match(abbreviation.structuredContent.error.message, /^zone needs a time zone with a place in its name/);
   const natal = await call('calculate_natal_chart', { utc: '1990-06-15T12:00:00Z', timeKnown: false, reference: 'utc-noon', output: 'record' });
   const comparison = await call('compare_calculation_records', { left: natal.record, right: natal.record }); assert.equal(comparison.identical, true);
   const refusal = await client.callTool({ name: 'get_sky', arguments: { 'private-canary-1985': 'secret' } });

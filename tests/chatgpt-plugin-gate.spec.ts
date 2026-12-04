@@ -41,10 +41,10 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import '../scripts/lib/deltat-install.mjs';
 import { Body, Ecliptic, GeoVector } from 'astronomy-engine';
-import { chromium, type Browser } from 'playwright-core';
+import { chromium, type Browser, type Frame } from 'playwright-core';
 import {
   COVERAGE_TOOL_NAMES, FEATURES_URI, GOOD_DAYS_TOOL_NAMES, HOROSCOPE_URI, LEGACY_HOROSCOPE_URIS, LEGACY_OCCASIONS_URIS,
-  LEGACY_READINGS_SKY_EVENTS_URI, LEGACY_READINGS_URI, LEGACY_STUDIO_URIS, LEGACY_WIDGET_URIS,
+  LEGACY_READINGS_SKY_EVENTS_URIS, LEGACY_READINGS_URIS, LEGACY_STUDIO_URIS, LEGACY_WIDGET_URIS,
   NUMEROLOGY_TOOL_NAMES, OCCASION_TOOL_NAMES, OCCASIONS_URI, PERSONAL_TOOL_NAMES, READINGS_SKY_EVENTS_URI,
   READINGS_URI, SOLAR_RETURN_TOOL_NAMES, STUDIO_URI, WIDGET_URI, YEAR_SCORE_TOOL_NAMES,
 } from '../src/ai-tools/contracts';
@@ -245,8 +245,10 @@ interface Control { tag: string; label: string; width: number; height: number; i
 interface Rendered {
   text: string; labels: string[]; scrollWidth: number; clientWidth: number; overflowing: string[];
   controls: Control[]; theme: string; background: string; brokenImages: string[]; hrefs: string[];
-  messages: any[]; externalOpens: string[]; clickedHref: string | null; errors: string[]; requests: string[]; blocked: string[]; height: number; openHeight: number; frameHeight: number; openFrameHeight: number;
+  messages: any[]; externalOpens: string[]; followUps: string[]; clickedHref: string | null; errors: string[]; requests: string[]; blocked: string[]; height: number; openHeight: number; frameHeight: number; openFrameHeight: number;
 }
+/** How the host page delivers a tool's answer: with or without its structured content, its tool named in the host context, after a delay. */
+interface HostDelivery { toolInfo?: boolean; resultContentOnly?: boolean; resultDelayMs?: number }
 
 let browser: Browser | undefined;
 const widgets = new Map<string, Widget>();
@@ -272,19 +274,23 @@ function cspHeader(csp: Widget['csp']): string {
   ].join('; ');
 }
 
-function hostPage(config: { theme: string; result: unknown; openLinks?: boolean; toolCallResult?: unknown }): string {
+function hostPage(config: { theme: string; result: unknown; openLinks?: boolean; toolCallResult?: unknown } & HostDelivery): string {
   const json = JSON.stringify(config).replace(/</g, '\\u003c');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{margin:0;background:${config.theme === 'dark' ? '#212121' : '#ffffff'}}#frame{display:block;width:100%;height:640px;border:0}</style></head>
 <body><iframe id="frame" title="Zodiacs" sandbox="allow-scripts allow-same-origin allow-forms" src="${SANDBOX_ORIGIN}/widget.html"></iframe>
 <script>
-const gate = window.__gate = { config: ${json}, messages: [], externalOpens: [], delivered: false };
+const gate = window.__gate = { config: ${json}, messages: [], externalOpens: [], followUps: [], delivered: false };
 const frame = document.getElementById('frame');
 window.addEventListener('message', (event) => {
   if (event.source !== frame.contentWindow) return;
   const message = event.data;
   if (message && message.type === 'gate:openExternal' && typeof message.href === 'string') {
     gate.externalOpens.push(message.href);
+    return;
+  }
+  if (message && message.type === 'gate:followUp' && typeof message.prompt === 'string') {
+    gate.followUps.push(message.prompt);
     return;
   }
   gate.messages.push(message);
@@ -294,12 +300,13 @@ window.addEventListener('message', (event) => {
     frame.contentWindow.postMessage({ jsonrpc: '2.0', id: message.id, result: {
       protocolVersion: '2026-01-26', hostInfo: { name: 'chatgpt-gate-host', version: '1' },
       hostCapabilities: capabilities,
-      hostContext: { theme: gate.config.theme, displayMode: 'inline', availableDisplayModes: ['inline', 'fullscreen'] },
+      hostContext: { theme: gate.config.theme, displayMode: 'inline', availableDisplayModes: ['inline', 'fullscreen'], ...(gate.config.toolInfo ? { toolInfo: { id: 1, tool: { name: 'get_upcoming_events' } } } : {}) },
     } }, '*');
   } else if (message.method === 'ui/notifications/initialized') {
     if (gate.config.result && !gate.delivered) {
       gate.delivered = true;
-      frame.contentWindow.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: gate.config.result }, '*');
+      const result = gate.config.resultContentOnly ? { content: [{ type: 'text', text: JSON.stringify(gate.config.result.structuredContent) }] } : gate.config.result;
+      setTimeout(() => frame.contentWindow.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: result }, '*'), gate.config.resultDelayMs || 0);
     }
   } else if (message.method === 'ui/notifications/size-changed') {
     if (message.params && Number.isFinite(message.params.height)) frame.style.height = Math.ceil(message.params.height) + 'px';
@@ -313,7 +320,7 @@ window.addEventListener('message', (event) => {
 }
 
 /** Loads one widget in the host page, hands it a tool result (or none) and measures what a person would see. */
-async function render(widget: Widget, mode: Mode, result: unknown, options: { openai?: boolean; omitOpenLinks?: boolean; screenshot?: string; clickLink?: boolean; useHostSizing?: boolean; toolCallResult?: unknown } = {}): Promise<Rendered> {
+async function render(widget: Widget, mode: Mode, result: unknown, options: { openai?: boolean; omitOpenLinks?: boolean; screenshot?: string; clickLink?: boolean; useHostSizing?: boolean; toolCallResult?: unknown; act?: (frame: Frame) => Promise<void> } & HostDelivery = {}): Promise<Rendered> {
   const context = await browser!.newContext({
     viewport: { width: mode.width, height: 900 }, colorScheme: mode.theme, deviceScaleFactor: 2,
     isMobile: mode.mobile, hasTouch: mode.mobile, reducedMotion: 'reduce', timezoneId: 'Europe/Madrid', locale: 'en-GB',
@@ -327,13 +334,13 @@ async function render(widget: Widget, mode: Mode, result: unknown, options: { op
   const html = options.openai
     ? widget.html.replace(
       '<head>',
-      `<head><script>window.openai = Object.assign(${JSON.stringify({ toolOutput: (result as any)?.structuredContent ?? null, toolResponseMetadata: (result as any)?._meta ?? null, theme: mode.theme, displayMode: 'inline', locale: 'en-US' }).replace(/</g, '\\u003c')}, { openExternal: function (payload) { window.parent.postMessage({ type: 'gate:openExternal', href: payload && payload.href }, '*'); return Promise.resolve(); } });</script>`,
+      `<head><script>window.openai = Object.assign(${JSON.stringify({ toolOutput: (result as any)?.structuredContent ?? null, toolResponseMetadata: (result as any)?._meta ?? null, theme: mode.theme, displayMode: 'inline', locale: 'en-US' }).replace(/</g, '\\u003c')}, { openExternal: function (payload) { window.parent.postMessage({ type: 'gate:openExternal', href: payload && payload.href }, '*'); return Promise.resolve(); }, sendFollowUpMessage: function (payload) { window.parent.postMessage({ type: 'gate:followUp', prompt: payload && payload.prompt }, '*'); return Promise.resolve(); } });</script>`,
     )
     : widget.html;
   try {
     await context.route('**/*', async (route) => {
       const url = new URL(route.request().url());
-      if (url.origin === HOST_ORIGIN) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: hostPage({ theme: mode.theme, result: options.openai ? null : result, openLinks: !options.omitOpenLinks, toolCallResult: options.toolCallResult }) });
+      if (url.origin === HOST_ORIGIN) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: hostPage({ theme: mode.theme, result: options.openai ? null : result, openLinks: !options.omitOpenLinks, toolCallResult: options.toolCallResult, toolInfo: options.toolInfo, resultContentOnly: options.resultContentOnly, resultDelayMs: options.resultDelayMs }) });
       if (url.origin === SANDBOX_ORIGIN) return route.fulfill({ status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': cspHeader(widget.csp) }, body: html });
       requests.push(url.href);
       if (!allowed.has(url.origin)) { blocked.push(url.href); return route.abort('blockedbyclient'); }
@@ -348,8 +355,10 @@ async function render(widget: Widget, mode: Mode, result: unknown, options: { op
     await page.goto(`${HOST_ORIGIN}/`);
     await page.waitForFunction(() => (window as any).__gate.messages.some((message: any) => message?.method === 'ui/notifications/initialized'), undefined, { timeout: 15_000 });
     const frame = page.frames().find(item => item.url().startsWith(SANDBOX_ORIGIN))!;
-    // Past the panels' 1.5 s "working it out" state.
-    await page.waitForTimeout(result ? 600 : 1900);
+    // Past the panels' 1.5 s "working it out" state, and any delayed delivery.
+    await page.waitForTimeout((result ? 600 : 1900) + (options.resultDelayMs ?? 0));
+    // A scripted panel (Chart Studio's inputs, a starter question) is driven before it is measured.
+    if (options.act) { await options.act(frame); await page.waitForTimeout(300); }
     const measureContentHeight = () => frame.evaluate(() => {
       const element = document.documentElement;
       const before = element.style.height;
@@ -449,11 +458,12 @@ async function render(widget: Widget, mode: Mode, result: unknown, options: { op
     }
     const messages = await page.evaluate(() => (window as any).__gate.messages);
     const externalOpens = await page.evaluate(() => (window as any).__gate.externalOpens);
+    const followUps = await page.evaluate(() => (window as any).__gate.followUps);
     const unique = <T,>(items: T[]) => [...new Map(items.map(item => [JSON.stringify(item), item])).values()];
     return {
       ...open, scrollWidth: Math.max(closed.scrollWidth, open.scrollWidth), overflowing: unique([...closed.overflowing, ...open.overflowing]),
       controls: unique([...closed.controls, ...open.controls]), brokenImages: unique([...closed.brokenImages, ...open.brokenImages]), labels: unique([...closed.labels, ...open.labels]), hrefs: unique([...closed.hrefs, ...open.hrefs]),
-      messages, externalOpens, clickedHref, errors, requests, blocked, height, openHeight, frameHeight, openFrameHeight,
+      messages, externalOpens, followUps, clickedHref, errors, requests, blocked, height, openHeight, frameHeight, openFrameHeight,
     };
   } finally {
     await context.close();
@@ -622,12 +632,12 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
         { current: OCCASIONS_URI, legacy: LEGACY_OCCASIONS_URIS, toolNames: OCCASION_TOOL_NAMES },
         {
           current: READINGS_URI,
-          legacy: [LEGACY_READINGS_URI],
+          legacy: LEGACY_READINGS_URIS,
           toolNames: COVERAGE_TOOL_NAMES.filter(name => !skyEvents || name !== 'get_natal_chart'),
         },
         {
           current: READINGS_SKY_EVENTS_URI,
-          legacy: [LEGACY_READINGS_SKY_EVENTS_URI],
+          legacy: LEGACY_READINGS_SKY_EVENTS_URIS,
           toolNames: skyEvents ? ['get_natal_chart'] : [],
         },
       ];
@@ -685,6 +695,32 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
       }
       report.widgetBytes = Object.fromEntries([...widgets].map(([uri, widget]) => [uri, Buffer.byteLength(widget.html)]));
     }, 180_000);
+
+    it('offers its starter prompts as MCP prompts: the listing\'s three where every tool is on, with no arguments', async () => {
+      const listing = JSON.parse(await readFile(join(root, 'plugins/zodiacs-sky/plugin.json'), 'utf8')).extensions['com.openai'].interface.defaultPrompt as string[];
+      expect(listing).toEqual(["Show today's horoscope for my sign", 'What big sky shifts are happening this week?', 'Check my Year Ahead Score out of 10']);
+      expect(initialize.message.result.capabilities.prompts).toEqual({ listChanged: false });
+      const candidate = await postTo('/mcp/de440', { jsonrpc: '2.0', id: ++serial, method: 'prompts/list', params: {} });
+      const offered = [(await rpc('prompts/list')).message.result.prompts, candidate.message.result.prompts] as { name: string; title: string; description: string; arguments?: unknown }[][];
+      // The candidate connector offers every tool, so its prompts are the listing's own; /mcp offers a stand-in for a tool switched off there.
+      const texts: string[][] = [];
+      for (const [index, prompts] of offered.entries()) {
+        expect(prompts).toHaveLength(3);
+        const said: string[] = [];
+        for (const prompt of prompts) {
+          expect(prompt.arguments, prompt.name).toBeUndefined();
+          expect(policyFindings(`prompt ${prompt.name}`, `${prompt.title}\n${prompt.description}`)).toEqual([]);
+          const got = index === 0 ? (await rpc('prompts/get', { name: prompt.name })).message.result : (await postTo('/mcp/de440', { jsonrpc: '2.0', id: ++serial, method: 'prompts/get', params: { name: prompt.name } })).message.result;
+          expect(got.messages).toHaveLength(1);
+          expect(got.messages[0]).toMatchObject({ role: 'user', content: { type: 'text' } });
+          said.push(got.messages[0].content.text);
+        }
+        for (const text of said) { expect(text.length).toBeLessThanOrEqual(128); expect(text).not.toMatch(/[\u2013\u2014]/u); }
+        texts.push(said);
+      }
+      expect(texts[1]).toEqual(listing);
+      report.starterPrompts = { mcp: texts[0], candidate: texts[1] };
+    }, 60_000);
 
     it('declares every tool with a name, a title, a description and all four annotations', () => {
       expect(new Set(tools.map(tool => tool.name)).size).toBe(tools.length);
@@ -848,8 +884,12 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
       expect(data).toMatchObject({ found: true, person: { name: 'Frida Kahlo', slug: 'frida-kahlo', sun: { sign: 'cancer' }, url: 'https://zodiacs.org/people/frida-kahlo/?ref=assistant' } });
       expect(data.person.placements.map((placement: any) => placement.body)).toEqual(['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']);
       for (const placement of data.person.placements) expect(SIGNS, placement.body).toContain(placement.sign);
-      expect(data.note).toMatch(/a reference instant, not a birth time/);
-      expect(data.note).toMatch(/No houses, rising sign, angles/);
+      // The published chart is read at noon, a reference time and not a birth time, with nothing that needs one.
+      expect(data.note).toMatch(/a reference time rather than a birth time/);
+      expect(data.note).toMatch(/the houses, the rising sign and the angles are left out/);
+      // The next step has its own field (0.7.2), offered only for a person Zodiacs publishes.
+      expect(data.nextStep).toBe("With your own birth date, Zodiacs can compare your chart with Frida Kahlo's or find the famous people who share your Sun and Moon signs.");
+      expect(data.note).not.toContain(data.nextStep);
       results.set('famous-chart', result);
       // Someone Zodiacs does not publish gets no chart, not an invented one.
       const nobody = answered(await callTool('get_famous_chart', { name: 'Zxqv Nobodyson' }), 'get_famous_chart').structuredContent.data;
@@ -875,7 +915,9 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
       expect(data).toMatchObject({ occasion: 'wedding', date: '2027-09-18', instant: { utc: '2027-09-18T15:30:00.000Z' }, instantIs: 'given-time' });
       expect(data.rating).toMatchObject({ score: 70, verdict: 'A good day for it. Reading confidence 70%.' });
       expect(data.rating.reasons.length).toBeGreaterThanOrEqual(2);
-      expect(data.rating.reasons.at(-1)).toMatch(/^Reading confidence \d{2}%$/);
+      // The label is said once, in the verdict; no reason repeats it.
+      expect(data.rating.verdict).toMatch(/Reading confidence \d{2}%\.$/);
+      expect(data.rating.reasons.filter((reason: string) => /Reading confidence/.test(reason))).toEqual([]);
       const sign = (body: string) => data.sky.bodies.find((item: any) => item.body === body).sign;
       expect([sign('Sun'), sign('Moon')]).toEqual(['virgo', 'aries']);
       expect(data.evening.sunset.local).toBe('Sat 18 Sept 2027, 19:40');
@@ -1010,7 +1052,9 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
       for (const planet of data.planets) { expect(planet.house, `${planet.body} house`).toBeGreaterThanOrEqual(1); expect(planet.house).toBeLessThanOrEqual(12); }
       // With a birth time and place the chart settles everything; what it cannot say is the sky now, which the hosted
       // answer's next step names (src/ai-tools/answer-delight.ts), offering only the tools this server lists.
-      expect(data.unknown).toEqual([natalNextStep(data, { yearScore: toolsByName.has('get_year_score'), birthTools: toolsByName.has('get_compatibility'), placeLookup: toolsByName.has('find_birthplace') })]);
+      expect(data.unknown).toEqual([]);
+      expect(data.nextStep).toBe(natalNextStep(data, { yearScore: toolsByName.has('get_year_score'), birthTools: toolsByName.has('get_compatibility'), placeLookup: toolsByName.has('find_birthplace') }));
+      expect(data.headline).toBe('Taurus Sun, Leo Moon, Gemini rising: you come across quick, stay the course, and glow when appreciated.');
       // Nothing the result links to carries the birth details.
       for (const url of everyString(result.structuredContent).filter(text => text.startsWith('https://'))) expect(url).not.toMatch(BIRTH_DETAILS_IN_LINK);
       results.set('natal-exact', result);
@@ -1116,10 +1160,12 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
       }
       const extra = refused(await callTool('get_natal_chart', { birthDate: PERSON_A.birthDate, save: true }), 'get_natal_chart');
       expect(extra.message).toBe('Leave out fields this tool does not take.');
-      for (const method of ['resources/subscribe', 'prompts/get', 'sampling/createMessage']) {
+      for (const method of ['resources/subscribe', 'sampling/createMessage']) {
         const reply = await rpc(method, { uri: 'ui://zodiacs/readings-v3.html', name: 'x' });
         expect(reply.message?.error?.code, method).toBe(-32601);
       }
+      // The starter prompts are read, never written (0.7.2): an unknown prompt is a plain error.
+      expect((await rpc('prompts/get', { name: 'x' })).message?.error?.code).toBe(-32602);
       for (const method of ['PUT', 'DELETE', 'PATCH']) {
         await paced();
         const reply = await fetch(`${mcpBase}/mcp`, { method, headers: { 'Content-Type': 'application/json', ...edgeHeaders() }, body: method === 'DELETE' ? undefined : '{}' });
@@ -1146,7 +1192,7 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
     const VIEWS: { key: string; from: string; tool: string; shows: Shows; hides?: RegExp[]; linksOmit?: RegExp; shots: Partial<Record<Mode['name'], string>> }[] = [
       { key: 'events-week', from: 'P1', tool: 'get_upcoming_events', shows: [/\d{1,2} [A-Z][a-z]{2,3} to \d{1,2} [A-Z][a-z]{2,3} · times for Mexico City/, /Moon/], hides: [/\d{4}-\d{2}-\d{2}T/], shots: {} },
       { key: 'horoscope', from: 'P2', tool: 'get_horoscope', shows: data => [/Leo/, literal(`${data.dateLabel}, times for Madrid`), literal(data.reading.paragraphs[0].text.slice(0, 40)), literal(data.disclosure), /These are sky positions we calculate/], shots: {} },
-      { key: 'famous-chart', from: 'P3', tool: 'get_famous_chart', shows: [/Frida Kahlo/, /Cancer/, /not a birth time/], linksOmit: /1907|07-06|Coyoac/i, shots: {} },
+      { key: 'famous-chart', from: 'P3', tool: 'get_famous_chart', shows: [/Frida Kahlo/, /Cancer/, /a reference time rather than a birth time/, /With your own birth date, Zodiacs can compare your chart with Frida Kahlo's/], linksOmit: /1907|07-06|Coyoac/i, shots: {} },
       { key: 'explainer', from: 'P3', tool: 'explain_astrology', shows: [/Saturn return/, /about 29\.5 years/, /around age 29/], shots: {} },
       { key: 'occasion', from: 'P4', tool: 'get_occasion_sky', shows: [/\b70\b/, /A good day for it/, /Reading confidence 70%/, /Virgo/, /Aries/, /19:40/, /Venus/, /not a guarantee/], linksOmit: /[?&#]place=|[?&#]names?=|(?<!Europe(?:%2F|\/))Lisbon/i, shots: { light: '05-wedding-card-light.png' } },
       { key: 'compatibility-famous', from: 'P5', tool: 'get_compatibility', shows: [/\b80\b/, /A strong match/, /\b85\b/, /\b79\b/, /\b75\b/, /Reading confidence 60%/, /Gemini/, /Libra/, /birth time is not on record/, /not a guarantee/], linksOmit: /1926|1915|06-01|10-17|Los(?:%20|\+| )Angeles|Harlem/i, shots: {} },
@@ -1222,6 +1268,75 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
         expectClean(drawn, widget, MODES[2], `${tool}/empty/mobile`);
       }
     }, 120_000);
+
+    it('horoscopes-v9: three one-tap questions under the sign picker, 44px on a phone and on a desktop, sent through the host', async () => {
+      const widget = widgetFor('get_horoscope');
+      const CHIPS = ['What big sky shifts are happening this week?', 'Check my Year Ahead Score out of 10', 'Build my birth chart'];
+      for (const mode of [MODES[2], MODES[1]]) {
+        const drawn = await render(widget, mode, null);
+        expectClean(drawn, widget, mode, `get_horoscope/try-asking/${mode.name}`);
+        expect(drawn.text).toMatch(/Try asking…/u);
+        for (const text of CHIPS) {
+          const chip = drawn.controls.find((control) => control.tag.startsWith('button') && control.label === text);
+          expect(chip, `${mode.name}: ${text}`).toBeDefined();
+          expect(Math.min(chip!.width, chip!.height), `${mode.name}: ${text} is ${chip!.width}x${chip!.height}px`).toBeGreaterThanOrEqual(TAP_MIN);
+        }
+      }
+      // A tap sends the question to the chat as the person's own message: MCP Apps' ui/message.
+      const sent = await render(widget, MODES[2], null, { act: (frame) => frame.getByRole('button', { name: CHIPS[0] }).click() });
+      expectClean(sent, widget, MODES[2], 'get_horoscope/try-asking/sent');
+      expect(sent.messages.filter((message: any) => message?.method === 'ui/message').map((message: any) => message.params)).toEqual([{ role: 'user', content: [{ type: 'text', text: CHIPS[0] }] }]);
+      expect(sent.text).toContain(`Sent to the chat: “${CHIPS[0]}”`);
+      // ChatGPT's own bridge comes first, and then nothing goes through ui/message.
+      const viaChatGpt = await render(widget, MODES[1], null, { openai: true, act: (frame) => frame.getByRole('button', { name: CHIPS[1] }).click() });
+      expect(viaChatGpt.followUps).toEqual([CHIPS[1]]);
+      expect(viaChatGpt.messages.some((message: any) => message?.method === 'ui/message')).toBe(false);
+      expect(viaChatGpt.errors).toEqual([]);
+    }, 180_000);
+
+    it('sky-events-v7: never a second call on top of a host\'s result, and its links kept after a refusal', async () => {
+      const widget = widgetFor('get_upcoming_events');
+      const week = resultOf('events-week');
+      const calls = (drawn: Rendered) => drawn.messages.filter((message: any) => message?.method === 'tools/call').length;
+      // A host that passes only the result's text, with no tool input: the panel draws it and calls nothing.
+      const textOnly = await render(widget, MODES[2], week, { resultContentOnly: true, toolCallResult: week });
+      expectClean(textOnly, widget, MODES[2], 'get_upcoming_events/text-only/mobile');
+      expect(textOnly.text).toMatch(/times for Mexico City/);
+      expect(calls(textOnly), 'calls made beside a text-only result').toBe(0);
+      // A host that names the call it opened the panel for and delivers its result late: still no call of its own.
+      const late = await render(widget, MODES[1], week, { toolInfo: true, resultDelayMs: 1500, toolCallResult: week });
+      expectClean(late, widget, MODES[1], 'get_upcoming_events/late/dark');
+      expect(late.text).toMatch(/times for Mexico City/);
+      expect(calls(late), 'calls made before a late result').toBe(0);
+      // A refusal is one plain sentence, and the ways on to the site stay.
+      const refusal = resultOf('refusal');
+      const refused = await render(widget, MODES[2], { ...refusal, structuredContent: { ...refusal.structuredContent, tool: 'get_upcoming_events' } });
+      expectClean(refused, widget, MODES[2], 'get_upcoming_events/refusal-links/mobile');
+      expect(refused.text).toContain(refusal.structuredContent.error.message);
+      for (const href of ['https://zodiacs.org/horoscopes/', 'https://zodiacs.org/birth-chart/', 'https://zodiacs.org/sky-calendar/']) expect(refused.hrefs, href).toContain(href);
+    }, 180_000);
+
+    it('chart-studio-v8: a plain note in place of a polar house comparison, and no position read as 30°', async () => {
+      const widget = widgetFor('open_chart_studio');
+      // Longyearbyen, ten minutes before the Sun enters Capricorn on 21 December 2026: whole-sign houses, then the comparison asked for.
+      const drawn = await render(widget, MODES[1], null, { act: async (frame) => {
+        await frame.getByRole('button', { name: 'See an example chart (not yours)' }).click();
+        await frame.locator('details.inputs > summary').click();
+        const utc = frame.locator('details.inputs form').last();
+        await utc.getByLabel('UTC date').fill('2026-12-21');
+        await utc.getByLabel('UTC time').fill('20:40');
+        await utc.getByLabel('Latitude').fill('78.22');
+        await utc.getByLabel('Longitude').fill('15.65');
+        await utc.getByRole('button', { name: 'Update chart' }).click();
+        await frame.getByLabel('Compare house systems').check();
+      } });
+      expectClean(drawn, widget, MODES[1], 'open_chart_studio/polar/dark');
+      expect(drawn.text).toContain('Placidus houses cannot be drawn this close to the pole, so this chart keeps whole-sign houses, which work at any latitude, and there is no second house system to compare it with.');
+      expect(drawn.text).not.toMatch(/placements change house/);
+      // The Sun at 29.99° of Sagittarius reads 29°59′, never 30.
+      expect(drawn.text).toMatch(/Sun\s*29°59′ Sagittarius/u);
+      expect(drawn.text).not.toMatch(/\b30(?:\.0)?°/u);
+    }, 180_000);
 
     it('shows a refusal as one plain sentence, with no stale answer and no error in the console', async () => {
       const refusal = resultOf('refusal');

@@ -7,11 +7,11 @@ import { Transform } from 'node:stream';
 import { StdioServerTransport, serveStdio } from '@modelcontextprotocol/server/stdio';
 import { LIMITS } from '../mcp/bounds';
 import { CAPABILITIES_INPUT, COMPARE_INPUT, NATAL_INPUT, PRIVACY, calculateNatalChart, compareCalculationRecords, describeLocalChartCapabilities, type ToolOutcome } from '../mcp/tools';
-import { AI_VERSION, READ_ONLY } from './contracts';
+import { AI_RESULT_SCHEMA, AI_VERSION, READ_ONLY } from './contracts';
 import { describeDe440Tools } from './de440-contract';
 import { loadPlaceTable } from './features/place-table';
 import { createAiServer } from './server';
-import { normaliseCoverageCall } from './tools';
+import { normaliseToolCall } from './tools';
 import { sanitizeProtocolMessage } from './sanitize';
 
 function respond(run: () => ToolOutcome) {
@@ -35,12 +35,27 @@ function build() {
   return server;
 }
 
-// A 0.6.0 tool's sign arrives as written ("Leo"); it is lower-cased before the SDK checks the published enum.
+// What people write is read in the form each tool's schema takes before the SDK checks it (./friendly-input.ts):
+// "June 15, 1990", "2:30 PM", "Leo". A value with no single reading keeps its sentence until the reply comes back.
+const friendlyRefusals = new Map<string | number, { tool: string; message: string }>();
 function normaliseLine(line: Buffer): Buffer {
   try {
-    const message: unknown = JSON.parse(line.toString('utf8'));
-    return normaliseCoverageCall(message) ? Buffer.from(`${JSON.stringify(message)}\n`) : line;
+    const message = JSON.parse(line.toString('utf8')) as { id?: unknown; params?: { name?: unknown } };
+    const friendly = normaliseToolCall(message);
+    if (friendly.refusal && (typeof message.id === 'string' || typeof message.id === 'number') && typeof message.params?.name === 'string') {
+      friendlyRefusals.set(message.id, { tool: message.params.name, message: friendly.refusal });
+    }
+    return friendly.changed ? Buffer.from(`${JSON.stringify(message)}\n`) : line;
   } catch { return line; }
+}
+
+/** The structured refusal for a reply the SDK's schema check refused, when the request held a value with no single reading. */
+function friendlyRefusalFor(message: { id?: unknown; error?: unknown; result?: { isError?: boolean; structuredContent?: unknown } }) {
+  if (typeof message.id !== 'string' && typeof message.id !== 'number') return undefined;
+  const held = friendlyRefusals.get(message.id);
+  friendlyRefusals.delete(message.id);
+  if (!held || !(message.error || (message.result?.isError && !message.result.structuredContent))) return undefined;
+  return { schema: AI_RESULT_SCHEMA, ok: false as const, tool: held.tool, error: { code: 'invalid-arguments', message: held.message } };
 }
 
 // Hold complete lines; discard oversized input and recover at the next newline.
@@ -66,7 +81,9 @@ const safeOutput = new Transform({ transform(chunk, _encoding, done) {
   while ((newline = output.indexOf('\n')) >= 0) {
     const line = output.slice(0, newline); output = output.slice(newline + 1);
     try {
-      const message = sanitizeProtocolMessage(JSON.parse(line)) as { result?: { tools?: unknown } };
+      const parsed = JSON.parse(line);
+      const friendly = friendlyRefusalFor(parsed);
+      const message = (friendly ? { jsonrpc: parsed.jsonrpc, id: parsed.id, result: { isError: true, content: [{ type: 'text', text: JSON.stringify(friendly) }], structuredContent: friendly } } : sanitizeProtocolMessage(parsed)) as { result?: { tools?: unknown } };
       // The local server calculates on JPL DE440, as the hosted one does, so its tool list advertises the same result schema and sign change times.
       describeDe440Tools(message.result);
       this.push(JSON.stringify(message) + '\n');

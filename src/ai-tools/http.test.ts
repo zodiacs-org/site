@@ -317,7 +317,7 @@ describe('stateless MCP HTTP boundary', () => {
   });
   it('lists and reads the readings panel only while coverage is on, inline and without a sidebar launch', async () => {
     const resources = async () => (await readMessage(await post(rpc('resources/list')))).result.resources.map((resource: { uri: string }) => resource.uri);
-    expect(READINGS_URI).toBe('ui://zodiacs/readings-v9.html');
+    expect(READINGS_URI).toBe('ui://zodiacs/readings-v11.html');
     occasionsSwitch = '1';
     try {
       expect(await resources()).not.toContain(READINGS_URI);
@@ -333,7 +333,9 @@ describe('stateless MCP HTTP boundary', () => {
         const meta = tools.find((tool: { name: string }) => tool.name === name)._meta;
         expect(meta['openai/outputTemplate']).toBe(READINGS_URI);
         expect(meta.ui.resourceUri).toBe(READINGS_URI);
-        expect(meta['openai/ui'].entrypoints).toEqual([{ type: 'thread' }]);
+        // A launcher calls a tool with {}: only one that answers an empty call advertises it (0.7.2).
+        if (name === 'get_chinese_zodiac') expect(meta['openai/ui'].entrypoints).toEqual([{ type: 'thread' }]);
+        else expect(meta['openai/ui']).toBeUndefined();
       }
       const read = await post(rpc('resources/read', { uri: READINGS_URI }));
       expect(read.status).toBe(200);

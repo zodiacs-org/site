@@ -3,13 +3,14 @@ import '../lib/engine/server-de440.mjs';
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import { COMPUTE_EVENTS_RATE_LIMIT_ID, COMPUTE_RATE_LIMIT_ID, type RateLimitVerdict } from '../lib/compute-api/constants';
 import { computeApiRateLimit } from '../lib/compute-api/handler';
-import { PERSONAL_SWITCH_ENV, PERSONAL_TOOL_NAMES, AI_TOOL_NAMES, ALL_AI_TOOL_NAMES, COVERAGE_SWITCH_ENV, COVERAGE_TOOL_NAMES, EVERY_AI_TOOL_NAME, OCCASIONS_SWITCH_ENV, HOROSCOPE_URI, PLACE_TOOL_NAMES, SKY_EVENTS_SWITCH_ENV, SKY_EVENTS_TOOL_NAMES, YEAR_SCORE_SWITCH_ENV, YEAR_SCORE_TOOL_NAMES, YEAR_SCORE_PEOPLE_SWITCH_ENV, SOLAR_RETURN_SWITCH_ENV, SOLAR_RETURN_TOOL_NAMES, NUMEROLOGY_SWITCH_ENV, NUMEROLOGY_TOOL_NAMES, GOOD_DAYS_SWITCH_ENV, GOOD_DAYS_TOOL_NAMES, TAROT_SWITCH_ENV, TAROT_TOOL_NAMES, STUDIO_URI, LEGACY_HOROSCOPE_URIS, LEGACY_OCCASIONS_URIS, LEGACY_STUDIO_URIS, OCCASIONS_URI, READINGS_SKY_EVENTS_URI, READINGS_URI, LEGACY_READINGS_SKY_EVENTS_URIS, LEGACY_READINGS_URIS, FEATURES_URI, LEGACY_FEATURES_URIS, AI_ROUTE_PARAM, AI_SWITCH_ENV, AI_VERSION, MAX_HTTP_BYTES, ORIGIN, inputSchemaFor, type AiToolName, type CoverageToolName, type GoodDaysToolName, type NumerologyToolName, type PlaceToolName, type SkyEventsToolName, type TarotToolName, type YearScoreToolName, type SolarReturnToolName, type PersonalToolName } from './contracts';
+import { PERSONAL_SWITCH_ENV, PERSONAL_TOOL_NAMES, AI_TOOL_NAMES, ALL_AI_TOOL_NAMES, COVERAGE_SWITCH_ENV, COVERAGE_TOOL_NAMES, EVERY_AI_TOOL_NAME, OCCASIONS_SWITCH_ENV, HOROSCOPE_URI, PLACE_TOOL_NAMES, SKY_EVENTS_SWITCH_ENV, SKY_EVENTS_TOOL_NAMES, YEAR_SCORE_SWITCH_ENV, YEAR_SCORE_TOOL_NAMES, YEAR_SCORE_PEOPLE_SWITCH_ENV, SOLAR_RETURN_SWITCH_ENV, SOLAR_RETURN_TOOL_NAMES, NUMEROLOGY_SWITCH_ENV, NUMEROLOGY_TOOL_NAMES, GOOD_DAYS_SWITCH_ENV, GOOD_DAYS_TOOL_NAMES, TAROT_SWITCH_ENV, TAROT_TOOL_NAMES, STUDIO_URI, AI_RESULT_SCHEMA, LEGACY_HOROSCOPE_URIS, LEGACY_OCCASIONS_URIS, LEGACY_STUDIO_URIS, OCCASIONS_URI, READINGS_SKY_EVENTS_URI, READINGS_URI, LEGACY_READINGS_SKY_EVENTS_URIS, LEGACY_READINGS_URIS, FEATURES_URI, LEGACY_FEATURES_URIS, AI_ROUTE_PARAM, AI_SWITCH_ENV, AI_VERSION, MAX_HTTP_BYTES, ORIGIN, inputSchemaFor, type AiToolName, type CoverageToolName, type GoodDaysToolName, type NumerologyToolName, type PlaceToolName, type SkyEventsToolName, type TarotToolName, type YearScoreToolName, type SolarReturnToolName, type PersonalToolName } from './contracts';
 import { createAiServer } from './server';
 import { DE440_HEALTH_ROUTE, de440Health, describeDe440Tools } from './de440-contract';
-import { AGE_FIRST_TOOLS, ageFirstRefusal, coverageInputRefusal, isGoodDaysTool, isNumerologyTool, isSkyEventsTool, isTarotTool, isYearScoreTool, isSolarReturnTool, normaliseCoverageCall, type AiDependencies } from './tools';
+import { AGE_FIRST_TOOLS, ageFirstRefusal, coverageInputRefusal, isGoodDaysTool, isNumerologyTool, isSkyEventsTool, isTarotTool, isYearScoreTool, isSolarReturnTool, normaliseToolCall, type AiDependencies } from './tools';
 import { sanitizeProtocolMessage } from './sanitize';
 import { configuredStagingHost } from '../lib/staging-host';
 import { argumentRefusal } from './argument-hints';
+import { UNDER_13_SENTENCE as AGE_FIRST_UNDER_13 } from '../lib/good-days/find';
 import { reserveAiQuota, type QuotaKind } from './quota';
 import { countAiToolCall, usageHostFamily, type UsageHost } from './usage';
 import { configuredSkyWatch, type SkyWatch } from './watch/service';
@@ -262,15 +263,20 @@ export function createAiNodeHandler(options: AiHttpOptions = {}) {
       }
       if (changed) text = JSON.stringify(body);
     }
-    // A 0.6.0 tool's sign arrives as written ("Leo"); it is lower-cased before the SDK checks the published enum.
-    if (calledTool && normaliseCoverageCall(body)) text = JSON.stringify(body);
+    // What people write is read in the form each tool's schema takes before the SDK checks it (./friendly-input.ts):
+    // "June 15, 1990", "2:30 PM", "Leo". A value with no single reading gets a sentence that asks for it again.
+    const friendly = calledTool && calledTool !== SAVE_TOOL_NAME ? normaliseToolCall(body, (tool) => inputSchemaFor(tool, skyEvents, { yearScorePeople })) : { changed: false, refusal: null };
+    if (friendly.changed) text = JSON.stringify(body);
+    const friendlyRefusal = friendly.refusal && calledTool ? { schema: AI_RESULT_SCHEMA, ok: false as const, tool: calledTool, error: { code: 'invalid-arguments', message: friendly.refusal } } : null;
     // A tool in AGE_FIRST_TOOLS reads its age gate before anything else, so whatever the SDK's schema check would say
     // about another field, a child's birth date gets the refusal and an unsettled one the date alone (ageFirstRefusal).
-    const ageFirst = calledTool && AGE_FIRST_TOOLS.has(calledTool) ? ageFirstRefusal(calledTool as AiToolName, (message.params as Record<string, unknown>).arguments, options.dependencies?.now?.() ?? new Date()) : null;
+    // A child's birth date comes first; a date that reads two ways is asked for again before the date's form is.
+    const ageGate = calledTool && AGE_FIRST_TOOLS.has(calledTool) ? ageFirstRefusal(calledTool as AiToolName, (message.params as Record<string, unknown>).arguments, options.dependencies?.now?.() ?? new Date()) : null;
+    const ageFirst = ageGate && (!friendlyRefusal || ageGate.error.message === AGE_FIRST_UNDER_13) ? ageGate : friendlyRefusal;
     const refusal = ageFirst ?? (calledTool ? argumentRefusal(calledTool, (message.params as Record<string, unknown>).arguments, calledTool === SAVE_TOOL_NAME ? undefined : inputSchemaFor(calledTool, skyEvents, { yearScorePeople })) : undefined);
     const watchMethod = ['events/list', 'events/subscribe', 'events/unsubscribe'].includes(String(message.method));
     if (watch && watchMethod && req.headers?.['mcp-protocol-version'] !== '2026-07-28') return send(res, 400, 'event-protocol-required');
-    if (!['initialize', 'notifications/initialized', 'ping', 'server/discover', 'tools/list', 'tools/call', 'resources/list', 'resources/read', 'resources/templates/list', ...(watch ? ['events/list', 'events/subscribe', 'events/unsubscribe'] : [])].includes(String(message.method))) {
+    if (!['initialize', 'notifications/initialized', 'ping', 'server/discover', 'tools/list', 'tools/call', 'resources/list', 'resources/read', 'resources/templates/list', 'prompts/list', 'prompts/get', ...(watch ? ['events/list', 'events/subscribe', 'events/unsubscribe'] : [])].includes(String(message.method))) {
       // A notification (a method and no id) gets no JSON-RPC reply: 202 with no body, as the SDK accepts one.
       const validNotifParams = message.params === undefined || (typeof message.params === 'object' && message.params !== null && !Array.isArray(message.params));
       if (message.jsonrpc === '2.0' && typeof message.method === 'string' && !('id' in message) && validNotifParams) { res.statusCode = 202; res.end(); return; }

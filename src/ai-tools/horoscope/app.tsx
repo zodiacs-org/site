@@ -6,6 +6,7 @@ import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { HoroscopeBridge, type PanelToolResult } from './bridge';
 import { softenMinorPanel, type HoroscopeAnswer, type HoroscopeFocus, type HoroscopePanelData, type PanelReading } from './reading';
+import { roundToMinute } from '../minute';
 import './style.css';
 
 declare const HOROSCOPE_SIGN_TABLE: { slug: string; name: string; dates: string }[];
@@ -14,6 +15,8 @@ declare const HOROSCOPE_ICONS: Record<string, string>;
 const PANEL_KEY = 'zodiacs/horoscope';
 const FOCUS_LABEL: Record<HoroscopeFocus, string> = { general: 'General', love: 'Love', career: 'Career' };
 const FOCUSES: HoroscopeFocus[] = ['general', 'love', 'career'];
+/** One-tap questions under the sign picker (0.7.2): each is sent to the chat as the person's own message. */
+const TRY_ASKING = ['What big sky shifts are happening this week?', 'Check my Year Ahead Score out of 10', 'Build my birth chart'] as const;
 
 type View = { mode: 'day'; date: string; focus: HoroscopeFocus } | { mode: 'week' };
 
@@ -38,7 +41,8 @@ function weekName(from: string, through: string): string {
   const day = (date: string) => utcFormat(date, { day: 'numeric' });
   return fromMonth === throughMonth ? `Week of ${day(from)} to ${day(through)} ${throughMonth}` : `Week of ${day(from)} ${fromMonth} to ${day(through)} ${throughMonth}`;
 }
-const when = (at: string, zone: string) => new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(at));
+// To the nearest minute, as every Zodiacs tool shows a sky event's time (../minute.ts).
+const when = (at: string, zone: string) => new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).format(roundToMinute(at));
 const placeName = (zone: string) => (zone === 'UTC' || zone === 'Etc/UTC' ? 'UTC' : (zone.split('/').pop() ?? zone).replaceAll('_', ' '));
 const signInfo = (slug: string) => HOROSCOPE_SIGN_TABLE.find((sign) => sign.slug === slug);
 
@@ -54,10 +58,14 @@ function startView(panel: HoroscopePanelData, zone: string): View {
   return { mode: 'day', date: panel.requested.date ?? dateIn(zone), focus: panel.requested.focus };
 }
 
-function Reading({ reading, zone, note, heading }: { reading: PanelReading; zone: string; note: string; heading: string }) {
+function Reading({ reading, zone, note, heading, extras }: { reading: PanelReading; zone: string; note: string; heading: string; extras?: HoroscopePanelData['extras'] }) {
   return <>
     <p class="when">{heading}</p>
     <div class="prose">{reading.paragraphs.map((paragraph, index) => <div key={index}>{paragraph.heading && <h3>{paragraph.heading}</h3>}<p>{plain(paragraph.text)}</p></div>)}</div>
+    {extras && (extras.skyAlert || extras.preview) && <div class="day-notes">
+      {extras.skyAlert && <p class="sky-alert">{plain(extras.skyAlert)}</p>}
+      {extras.preview && <p class="preview">{plain(extras.preview)}</p>}
+    </div>}
     {(reading.facts.length > 0 || reading.houses.length > 0) && <details class="why more">
       <summary>Why this reading?</summary>
       <p class="quiet">{note}</p>
@@ -124,6 +132,21 @@ function App() {
   useEffect(() => { document.documentElement.dataset.theme = theme || ''; }, [theme]);
   useEffect(() => { setStatus(''); }, [panel, view]);
 
+  // The "Try asking" chips: what was sent, or the words to type when no host can take them.
+  const [asked, setAsked] = useState('');
+  const [asking, setAsking] = useState(false);
+  async function ask(text: string) {
+    if (asking) return;
+    setAsking(true); setAsked('');
+    try {
+      const sent = bridge.current ? await bridge.current.sendPrompt(text) : 'unavailable';
+      if (sent === 'sent') { setAsked(`Sent to the chat: “${text}”`); return; }
+    } catch { /* the host did not take it: offer the words instead */ }
+    finally { setAsking(false); }
+    try { await navigator.clipboard.writeText(text); setAsked(`Copied. Paste it into the chat: “${text}”`); }
+    catch { setAsked(`Type this in the chat: “${text}”`); }
+  }
+
   async function choose(slug: string) {
     const name = signInfo(slug)?.name ?? slug;
     if (!bridge.current?.canCall()) { setMessage(`Ask in the chat for another sign, for example “Show the ${name} horoscope”.`); return; }
@@ -160,6 +183,11 @@ function App() {
         {busy && <p role="status" class="quiet">Opening the reading…</p>}
         {message && <p role="alert" class="notice">{message}</p>}
         {panel && <button class="text" onClick={() => pick(false)}>Back to {panel.signName}</button>}
+        <section class="try" aria-labelledby="try-asking">
+          <h2 id="try-asking" class="try-head">Try asking…</h2>
+          <div class="try-chips">{TRY_ASKING.map((text) => <button key={text} type="button" class="try-chip" disabled={asking} onClick={() => ask(text)}>{text}</button>)}</div>
+          <p role="status" aria-live="polite" class="try-status quiet">{asked}</p>
+        </section>
       </div>
       <PanelFooter>Your choices stay on this screen. If you ask the assistant about a reading, it sees that reading.</PanelFooter>
     </main>;
@@ -205,7 +233,7 @@ function App() {
       </div>
       <section class="reading" aria-live="polite">
         {reading && reading.status === 'available'
-          ? <Reading reading={reading} zone={zone} note={panel.note} heading={heading}/>
+          ? <Reading reading={reading} zone={zone} note={panel.note} heading={heading} extras={current.mode === 'day' && panel.extras?.date === current.date ? panel.extras : undefined}/>
           : <p class="notice">{missing || `There's no ${current.mode === 'day' && current.focus !== 'general' ? `${current.focus} ` : ''}reading for ${panel.signName} here yet.`}</p>}
       </section>
       {reading && reading.status === 'available' && <>

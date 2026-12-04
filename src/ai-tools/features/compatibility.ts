@@ -149,6 +149,10 @@ export const compatibilityData = z.object({
   shareUrl: z.string().nullable(),
   notes: z.array(z.string()),
   note: z.literal(COMPATIBILITY_NOTE),
+  /** 0.7.2: the two Suns' chemistry and the closest contact, in one line (../answer-delight.ts, compatibilityHeadline). */
+  headline: z.string().optional(),
+  /** 0.7.2: one next step after the comparison (../answer-delight.ts, compatibilityNextStep). */
+  nextStep: z.string().optional(),
 });
 
 export type CompatibilityData = z.infer<typeof compatibilityData>;
