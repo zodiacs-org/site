@@ -19,7 +19,7 @@ import { MINOR_NOTE, softenHealth } from './features/reading-guards.js';
 import { dateInZone, dayLabel } from './horoscope/reading.js';
 import type { HoroscopeWindow } from './horoscope/window.js';
 import { softenMinorServer } from './server-tone.js';
-import { namesEvent, skyAlert, type SkyAlert } from './sky-alerts.js';
+import { alertLine, skyAlert, type SkyAlert } from './sky-alerts.js';
 import type { CompatibilityData } from './features/compatibility.js';
 import type { FamousChartData } from './features/people.js';
 import type { GoodDaysData } from './features/good-days.js';
@@ -58,7 +58,6 @@ export interface DelightContext {
 type Link = { title: string; url: string };
 
 const signName = (slug: string) => SIGNS.find((sign) => sign.slug === slug)?.name ?? slug;
-const withArticle = (slug: string) => `${/^[AEIOU]/u.test(signName(slug)) ? 'an' : 'a'} ${signName(slug)}`;
 const lowerFirst = (text: string) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 const listAnd = (items: readonly string[]) => (items.length < 3 ? items.join(' and ') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 const listOr = (items: readonly string[]) => (items.length < 3 ? items.join(' or ') : `${items.slice(0, -1).join(', ')} or ${items.at(-1)}`);
@@ -79,8 +78,8 @@ export function starterPrompts(offers: Pick<DelightOffers, 'horoscope' | 'yearSc
 /** Two lines of welcome: what Zodiacs gives, and how it answers. */
 export function welcomeLines(offers: Pick<DelightOffers, 'horoscope'>): string {
   const gives = offers.horoscope
-    ? 'the sky worked out for any moment, a horoscope for every sign each day, and readings from your own birth chart'
-    : 'the sky worked out for any moment, and readings from your own birth chart';
+    ? 'the sky worked out for any date from 1800 to 2199, a horoscope for every sign each day, and readings from your own birth chart'
+    : 'the sky worked out for any date from 1800 to 2199, and readings from your own birth chart';
   return `Welcome to Zodiacs: ${gives}. Ask in plain words, and every answer keeps what was calculated apart from what astrology reads into it.`;
 }
 
@@ -92,10 +91,11 @@ export function starterGuide(offers: Pick<DelightOffers, 'horoscope' | 'yearScor
 
 /**
  * A topic that is a greeting or a request for help as a whole ("hi", "Hello!", "what can you do?", "where do I
- * start"), never one that only begins with such a word: "hiatus", "help with my Saturn return" and "start of Aries"
- * are astrology questions and are explained as before.
+ * start", "what's this?"), never one that only begins with such a word: "hiatus", "help with my Saturn return" and
+ * "start of Aries" are astrology questions and are explained as before. The apostrophe is dropped before matching, so
+ * "what's" is matched as "whats" (or "what s", for an apostrophe that becomes a space).
  */
-const GREETING = /^(?:(?:hi|hello|hey|hiya|heya|howdy|greetings|good (?:morning|afternoon|evening|day))(?: there| zodiacs| everyone| all)?|(?:zodiacs )?help(?: me| please| zodiacs)?|i need help|can you help(?: me)?|what can (?:you|zodiacs|i) do|what can i ask(?: you| zodiacs)?|what do you do|what does zodiacs do|what (?:is|s) (?:this|zodiacs)|how does (?:this|zodiacs|it) work|how do i (?:start|begin|use (?:this|zodiacs|it))|where (?:do|should|can) i (?:start|begin)|where to (?:start|begin)|get(?:ting)? started|start(?: here)?|begin|menu)$/u;
+const GREETING = /^(?:(?:hi|hello|hey|hiya|heya|howdy|greetings|good (?:morning|afternoon|evening|day))(?: there| zodiacs| everyone| all)?|(?:zodiacs )?help(?: me| please| zodiacs)?|i need help|can you help(?: me)?|what can (?:you|zodiacs|i) do|what can i ask(?: you| zodiacs)?|what do you do|what does zodiacs do|what(?: is| ?s) (?:this|zodiacs)|how does (?:this|zodiacs|it) work|how do i (?:start|begin|use (?:this|zodiacs|it))|where (?:do|should|can) i (?:start|begin)|where to (?:start|begin)|get(?:ting)? started|start(?: here)?|begin|menu)$/u;
 
 export function isGreeting(topic: string): boolean {
   const words = topic.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/['’]/gu, '').replace(/[^a-z0-9]+/gu, ' ').trim();
@@ -125,22 +125,20 @@ export function withWelcome<T extends object>(coverage: T, offers: DelightOffers
 
 /**
  * The alert for a reading of `date` on a clock (null: the reading is of now). A reading of a day already gone gets
- * none; today's looks 48 hours on from the moment of the call, and a later day's from its own midnight.
+ * none; today's looks 48 hours on from the moment of the call, and a later day's from its own midnight. A Sun-sign
+ * reading passes its `sign`, so an event in that sign is said to be in "your sign".
  */
-export async function readingAlert(date: string | null, zone: string, context: Pick<DelightContext, 'now' | 'startOfDay'>): Promise<SkyAlert | null> {
+export async function readingAlert(date: string | null, zone: string, context: Pick<DelightContext, 'now' | 'startOfDay'>, sign?: string): Promise<SkyAlert | null> {
   const today = dateInZone(context.now, zone);
   if (date !== null && date < today) return null;
   const live = date === null || date === today;
   try {
-    return skyAlert({ from: live ? context.now : await context.startOfDay(date!, zone), now: context.now, zone, live });
+    return skyAlert({ from: live ? context.now : await context.startOfDay(date!, zone), now: context.now, zone, live, sign });
   } catch {
     // The alert is an extra: a clock that cannot place the day leaves the answer as it was.
     return null;
   }
 }
-
-/** The alert's sentence, unless the answer already names its event. */
-const alertUnlessNamed = (alert: SkyAlert | null, texts: readonly string[]) => (alert && !namesEvent(texts, alert) ? alert.sentence : null);
 
 // ── Horoscopes ───────────────────────────────────────────────────────
 
@@ -174,8 +172,9 @@ export function horoscopeNextStep(options: { window: HoroscopeWindow; sign: stri
 }
 
 /**
- * What a day's horoscope adds after its own message: the 48-hour sky alert (none for a day already gone, and none the
- * reading already names) and one next step. Under 18 both are softened like the reading.
+ * What a day's horoscope adds after its own message: the 48-hour sky alert, in "your sign" when the event is in the
+ * reading's sign (none for a day already gone, none the reading already names, and only the time of a new or full Moon
+ * the reading already mentions), and one next step. Under 18 both are softened like the reading.
  */
 export async function horoscopeExtras(options: {
   window: HoroscopeWindow;
@@ -188,8 +187,8 @@ export async function horoscopeExtras(options: {
   if (answer.status !== 'available' || !answer.sign) return [];
   const extras: string[] = [];
   if (answer.period === 'day') {
-    const alert = await readingAlert(answer.date, answer.zone, context);
-    const sentence = alertUnlessNamed(alert, [...(answer.reading?.paragraphs.map((paragraph) => paragraph.text) ?? []), ...(answer.why?.facts.map((fact) => fact.text) ?? []), ...options.said]);
+    const alert = await readingAlert(answer.date, answer.zone, context, answer.sign);
+    const sentence = alertLine(alert, [...(answer.reading?.paragraphs.map((paragraph) => paragraph.text) ?? []), ...(answer.why?.facts.map((fact) => fact.text) ?? []), ...options.said]);
     if (sentence) extras.push(sentence);
   }
   const today = dateInZone(context.now, answer.zone) === answer.date;
@@ -238,7 +237,7 @@ export function natalHeadline(data: Pick<NatalChartData, 'sun' | 'moon' | 'risin
   if (sun) return `${signName(sun)} Sun, Moon in ${listOr(data.moon.possibleSigns.map(signName))}: you ${SUN_WAY[sun]}, and the birth time decides which Moon you have.`;
   const cusp = listAnd(data.sun.possibleSigns.map(signName));
   return moon
-    ? `Born on the ${cusp} cusp, with ${withArticle(moon)} Moon: the birth time decides your Sun sign, and you ${MOON_WAY[moon]} either way.`
+    ? `${cusp} cusp, ${signName(moon)} Moon: the birth time decides your Sun sign, and you ${MOON_WAY[moon]} either way.`
     : `Born on the ${cusp} cusp: the birth time decides both your Sun sign and your Moon sign.`;
 }
 
@@ -252,7 +251,7 @@ export function natalNextStep(data: Pick<NatalChartData, 'timeKnown' | 'placed' 
   if (!data.timeKnown) return `A birth time and a birthplace add ${gives}`;
   if (!data.placed) return `A birthplace${offers.placeLookup ? ' (a town or city name is enough)' : ''} adds ${gives}`;
   const reads = [
-    "this week's transits show which placements the sky is touching now",
+    "this week's transits show which placements the planets are touching",
     ...(offers.yearScore ? ['the Year Ahead Score rates the next twelve months out of 10'] : []),
     ...(data.under18 || !offers.birthTools ? [] : ['a second birth date sets it beside another chart']),
   ];
@@ -296,7 +295,7 @@ export function compatibilityHeadline(data: Pick<CompatibilityData, 'a' | 'b' | 
     : null;
   const line = (withNames: boolean) => {
     const link = contact(withNames);
-    if (pair && chemistry) return link ? `${pair}: ${chemistry}, and the closest link between the two charts is ${link}.` : `${pair}: ${chemistry}.`;
+    if (pair && chemistry) return link ? `${pair}: ${chemistry}, and the closest link between them is ${link}.` : `${pair}: ${chemistry}.`;
     return link ? `The closest link between these two charts is ${link}.` : null;
   };
   const full = line(named);
@@ -355,7 +354,7 @@ export function yearScoreNextStep(data: YearScoreData, offers: Pick<DelightOffer
   const [opens, closes] = [stretch[0], stretch.at(-1)!];
   const span = stretch.length > 1
     ? `Your strongest stretch runs from ${opens.slice(0, 4) === closes.slice(0, 4) ? MONTH_NAMES[Number(opens.slice(5, 7)) - 1] : monthName(opens)} to ${monthName(closes)}`
-    : `${data.best.name} is your high point`;
+    : 'That month is your high point';
   const look = offers.goodDays ? 'your transits for those weeks, and the best days in them to launch, travel or move, show where to aim it' : 'your transits for those weeks show where to aim it';
   return `${span}: ${look}.`;
 }
@@ -419,7 +418,7 @@ export function withFamousDelight(data: FamousChartData): FamousChartData {
 // ── Personal readings: the sky alert ─────────────────────────────────
 
 export async function withDayAlert(data: PersonalDayData, context: DelightContext): Promise<PersonalDayData> {
-  const sentence = alertUnlessNamed(await readingAlert(data.date, data.zone, context), [data.theme, data.moon.line, ...data.contacts.map((contact) => contact.line)]);
+  const sentence = alertLine(await readingAlert(data.date, data.zone, context), [data.theme, data.moon.line, ...data.contacts.map((contact) => contact.line)]);
   return sentence ? { ...data, theme: `${data.theme} ${sentence}` } : data;
 }
 
@@ -428,12 +427,12 @@ export async function withRetrogradeAlert(data: RetrogradeForMeData, context: De
   // A station of a planet this answer follows is already in its loop, with its date and degree.
   const followed = alert?.kind === 'station' && data.periods.some((period) => period.planet === alert.body
     && [period.stationRetrograde.utc, period.stationDirect.utc].some((utc) => Math.abs(Date.parse(utc) - Date.parse(alert.at)) < 86_400_000));
-  const sentence = followed ? null : alertUnlessNamed(alert, [data.summary, ...data.periods.map((period) => period.reading)]);
+  const sentence = followed ? null : alertLine(alert, [data.summary, ...data.periods.map((period) => period.reading)]);
   return sentence ? { ...data, summary: `${data.summary} ${sentence}` } : data;
 }
 
 export async function withTransitsAlert(data: PersonalTransitsData, context: DelightContext): Promise<PersonalTransitsData> {
-  const sentence = alertUnlessNamed(await readingAlert(data.from, data.zone, context), [...data.contacts.map((contact) => contact.line), ...data.highlights.map((highlight) => highlight.line)]);
+  const sentence = alertLine(await readingAlert(data.from, data.zone, context), [...data.contacts.map((contact) => contact.line), ...data.highlights.map((highlight) => highlight.line)]);
   return sentence ? { ...data, limits: [...data.limits, sentence] } : data;
 }
 

@@ -1,6 +1,9 @@
 /**
  * The 48-hour sky alert: the one major sky event, if any, in the 48 hours after a reading's own moment, said in one
- * plain sentence ("Sky alert: the full Moon in Cancer peaks in about 14 hours, tomorrow at 01:28 UTC.").
+ * plain sentence ("Coming up in the sky: the full Moon in Cancer peaks in about 14 hours, tomorrow at 01:28 UTC."). It
+ * is a line in the answer, not a notification or a reminder, which these tools do not offer. A day's horoscope says an
+ * event in its own sign is in "your sign"; an answer that already mentions the new or full Moon gets that Moon's time
+ * alone.
  *
  * Nothing here is written by hand. New and full Moons, stations and sign changes come from the compute API's event
  * search (src/lib/compute-api/endpoints.ts, computeEvents), the search get_upcoming_events runs, on the JPL DE440
@@ -47,6 +50,11 @@ export interface SkyAlert extends SkyAlertEvent {
   title: string;
   /** The one sentence an answer carries. */
   sentence: string;
+  /**
+   * A new or full Moon's time alone, for an answer that already mentions that Moon ("The new Moon this reading mentions
+   * arrives tomorrow at 07:52 Bangkok time (00:52 UTC)."); null for any other event.
+   */
+  timing: string | null;
 }
 
 /** The planets whose stations make an alert. */
@@ -126,9 +134,9 @@ export function skyAlertTitle(event: SkyAlertEvent): string {
   }
 }
 
-/** What happens, as the alert's sentence says it before its time. */
-function happening(event: SkyAlertEvent): string {
-  const sign = signName(event.sign);
+/** What happens, as the alert's sentence says it before its time; in the reader's own sign, "your sign". */
+function happening(event: SkyAlertEvent, own: boolean): string {
+  const sign = own ? 'your sign' : signName(event.sign);
   switch (event.kind) {
     case 'solar-eclipse':
     case 'lunar-eclipse': return `${article(event.type!)} ${event.type} ${event.kind === 'solar-eclipse' ? 'solar' : 'lunar'} eclipse in ${sign} peaks`;
@@ -158,9 +166,9 @@ const dayAfter = (date: string) => new Date(Date.parse(`${date}T12:00:00Z`) + 24
 
 /**
  * When it happens, on the reader's clock with UTC beside it. A live reading (the reader's today) names today or
- * tomorrow and, under a day away, the hours to go; any other reading names the day.
+ * tomorrow and, under a day away and with `countdown`, the hours to go; any other reading names the day.
  */
-function whenSaid(event: SkyAlertEvent, zone: string, now: Date, live: boolean): string {
+function whenSaid(event: SkyAlertEvent, zone: string, now: Date, live: boolean, countdown = true): string {
   // Shown to the nearest minute, as get_upcoming_events lists its events (./clear-time.ts, shownTime).
   const at = new Date(Math.round(Date.parse(event.at) / 60_000) * 60_000);
   const utc = clockParts(at, 'UTC');
@@ -172,7 +180,7 @@ function whenSaid(event: SkyAlertEvent, zone: string, now: Date, live: boolean):
     ? `${local.time} UTC`
     : `${local.time} ${clockName(zone)} (${utc.time} UTC${utc.date === local.date ? '' : ` on ${utc.day} ${utc.month}`})`;
   const hours = (at.getTime() - now.getTime()) / HOUR;
-  const soon = !live || hours >= 24 ? '' : hours < 1 ? 'in under an hour, ' : hours < 1.5 ? 'in about an hour, ' : `in about ${Math.round(hours)} hours, `;
+  const soon = !countdown || !live || hours >= 24 ? '' : hours < 1 ? 'in under an hour, ' : hours < 1.5 ? 'in about an hour, ' : `in about ${Math.round(hours)} hours, `;
   return `${soon}${day} at ${time}`;
 }
 
@@ -185,14 +193,24 @@ export interface SkyAlertOptions {
   zone: string;
   /** Whether the reading is for today on that clock, so the sentence may say today, tomorrow and the hours to go. */
   live: boolean;
+  /** A Sun-sign reading's own sign (a day's horoscope): an event in it is said to be in "your sign". */
+  sign?: string;
 }
 
 /** The alert for a reading: its one major event in the 48 hours after `from`, in a sentence, or null when there is none. */
 export function skyAlert(options: SkyAlertOptions): SkyAlert | null {
   const [event] = skyAlertEvents(options.from, options.now);
   if (!event) return null;
+  const own = options.sign === event.sign;
+  // The season keeps its name, so a Sun entering the reader's own sign still says which sign it is.
   const tail = event.kind === 'ingress' && event.body === 'Sun' && !event.backward ? `, and ${signName(event.sign)} season begins` : '';
-  return { ...event, title: skyAlertTitle(event), sentence: `Sky alert: ${happening(event)} ${whenSaid(event, options.zone, options.now, options.live)}${tail}.` };
+  const moon = event.kind === 'full-moon' ? 'full Moon' : event.kind === 'new-moon' ? 'new Moon' : null;
+  return {
+    ...event,
+    title: skyAlertTitle(event),
+    sentence: `Coming up in the sky: ${happening(event, own)} ${whenSaid(event, options.zone, options.now, options.live)}${tail}.`,
+    timing: moon ? `The ${moon} ${own ? 'in your sign' : 'this reading mentions'} ${event.kind === 'full-moon' ? 'peaks' : 'arrives'} ${whenSaid(event, options.zone, options.now, options.live, false)}.` : null,
+  };
 }
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
@@ -214,4 +232,28 @@ export function namesEvent(texts: readonly string[], event: SkyAlertEvent): bool
         ? new RegExp(`\\b${body}\\b${sentence}(?:\\.\\s+Its?\\b${sentence})?\\b(?:turns|turned|turning|stations?|stationing|goes|went) (?:retrograde|direct)\\b`, 'iu')
         : new RegExp(`\\b${body}\\b${sentence}\\b(?:enters|entered|entering|moves (?:back )?into|moved (?:back )?into|arrives in)\\b${sentence}\\b${sign}\\b`, 'iu');
   return texts.some((text) => pattern.test(text));
+}
+
+const ANY_SIGN = new RegExp(`\\b(?:${SIGNS.map((sign) => sign.name).join('|')})\\b`, 'iu');
+
+/**
+ * Whether any of these texts mentions a new or full Moon of the alert's own kind, in a sentence that names its sign or
+ * no sign at all ("The new moon puts ..."): one that names only another sign is about another Moon.
+ */
+export function mentionsMoon(texts: readonly string[], event: SkyAlertEvent): boolean {
+  if (event.kind !== 'full-moon' && event.kind !== 'new-moon') return false;
+  const phase = event.kind === 'full-moon' ? /\bfull moon\b/iu : /\bnew moon\b/iu;
+  const own = new RegExp(`\\b${escape(signName(event.sign))}\\b`, 'iu');
+  return texts.some((text) => text.split(/[.!?]/u).some((sentence) => phase.test(sentence) && (own.test(sentence) || !ANY_SIGN.test(sentence))));
+}
+
+/**
+ * The line an answer carries for its alert, given what the answer already says: a new or full Moon it already mentions
+ * ("The new moon puts ...") gets that Moon's time alone; any other event it already names gets nothing; anything else
+ * gets the whole alert.
+ */
+export function alertLine(alert: SkyAlert | null, texts: readonly string[]): string | null {
+  if (!alert) return null;
+  if (alert.timing && mentionsMoon(texts, alert)) return alert.timing;
+  return namesEvent(texts, alert) ? null : alert.sentence;
 }

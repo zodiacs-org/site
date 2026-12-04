@@ -50348,8 +50348,8 @@ function skyAlertTitle(event2) {
       return `${event2.body === "Sun" ? "The Sun" : event2.body} ${event2.backward ? "moves back into" : "enters"} ${sign4}`;
   }
 }
-function happening(event2) {
-  const sign4 = signName9(event2.sign);
+function happening(event2, own) {
+  const sign4 = own ? "your sign" : signName9(event2.sign);
   switch (event2.kind) {
     case "solar-eclipse":
     case "lunar-eclipse":
@@ -50376,7 +50376,7 @@ function clockName(zone10) {
   return /^[A-Za-z]+\/[A-Za-z]/u.test(zone10) && !zone10.startsWith("Etc/") ? `${zoneLabel(zone10)} time` : "local time";
 }
 var dayAfter = (date3) => new Date(Date.parse(`${date3}T12:00:00Z`) + 24 * HOUR11).toISOString().slice(0, 10);
-function whenSaid(event2, zone10, now, live) {
+function whenSaid(event2, zone10, now, live, countdown = true) {
   const at = new Date(Math.round(Date.parse(event2.at) / 6e4) * 6e4);
   const utc = clockParts(at, "UTC");
   const local = UTC_NAMES.has(zone10) ? utc : clockParts(at, zone10);
@@ -50385,14 +50385,21 @@ function whenSaid(event2, zone10, now, live) {
   const day2 = live && local.date === today2.date ? "today" : live && local.date === dayAfter(today2.date) ? "tomorrow" : named2;
   const time2 = UTC_NAMES.has(zone10) ? `${local.time} UTC` : `${local.time} ${clockName(zone10)} (${utc.time} UTC${utc.date === local.date ? "" : ` on ${utc.day} ${utc.month}`})`;
   const hours = (at.getTime() - now.getTime()) / HOUR11;
-  const soon = !live || hours >= 24 ? "" : hours < 1 ? "in under an hour, " : hours < 1.5 ? "in about an hour, " : `in about ${Math.round(hours)} hours, `;
+  const soon = !countdown || !live || hours >= 24 ? "" : hours < 1 ? "in under an hour, " : hours < 1.5 ? "in about an hour, " : `in about ${Math.round(hours)} hours, `;
   return `${soon}${day2} at ${time2}`;
 }
 function skyAlert(options) {
   const [event2] = skyAlertEvents(options.from, options.now);
   if (!event2) return null;
+  const own = options.sign === event2.sign;
   const tail = event2.kind === "ingress" && event2.body === "Sun" && !event2.backward ? `, and ${signName9(event2.sign)} season begins` : "";
-  return { ...event2, title: skyAlertTitle(event2), sentence: `Sky alert: ${happening(event2)} ${whenSaid(event2, options.zone, options.now, options.live)}${tail}.` };
+  const moon = event2.kind === "full-moon" ? "full Moon" : event2.kind === "new-moon" ? "new Moon" : null;
+  return {
+    ...event2,
+    title: skyAlertTitle(event2),
+    sentence: `Coming up in the sky: ${happening(event2, own)} ${whenSaid(event2, options.zone, options.now, options.live)}${tail}.`,
+    timing: moon ? `The ${moon} ${own ? "in your sign" : "this reading mentions"} ${event2.kind === "full-moon" ? "peaks" : "arrives"} ${whenSaid(event2, options.zone, options.now, options.live, false)}.` : null
+  };
 }
 var escape = (text2) => text2.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 function namesEvent(texts, event2) {
@@ -50402,10 +50409,21 @@ function namesEvent(texts, event2) {
   const pattern = event2.kind === "solar-eclipse" || event2.kind === "lunar-eclipse" ? /\beclipse/iu : event2.kind === "full-moon" || event2.kind === "new-moon" ? new RegExp(`\\b${event2.kind === "full-moon" ? "full" : "new"} moon\\b${sentence2}\\b${sign4}\\b|\\b${sign4}\\b${sentence2}\\b${event2.kind === "full-moon" ? "full" : "new"} moon\\b`, "iu") : event2.kind === "station" ? new RegExp(`\\b${body3}\\b${sentence2}(?:\\.\\s+Its?\\b${sentence2})?\\b(?:turns|turned|turning|stations?|stationing|goes|went) (?:retrograde|direct)\\b`, "iu") : new RegExp(`\\b${body3}\\b${sentence2}\\b(?:enters|entered|entering|moves (?:back )?into|moved (?:back )?into|arrives in)\\b${sentence2}\\b${sign4}\\b`, "iu");
   return texts.some((text2) => pattern.test(text2));
 }
+var ANY_SIGN = new RegExp(`\\b(?:${SIGNS2.map((sign4) => sign4.name).join("|")})\\b`, "iu");
+function mentionsMoon(texts, event2) {
+  if (event2.kind !== "full-moon" && event2.kind !== "new-moon") return false;
+  const phase = event2.kind === "full-moon" ? /\bfull moon\b/iu : /\bnew moon\b/iu;
+  const own = new RegExp(`\\b${escape(signName9(event2.sign))}\\b`, "iu");
+  return texts.some((text2) => text2.split(/[.!?]/u).some((sentence2) => phase.test(sentence2) && (own.test(sentence2) || !ANY_SIGN.test(sentence2))));
+}
+function alertLine(alert, texts) {
+  if (!alert) return null;
+  if (alert.timing && mentionsMoon(texts, alert)) return alert.timing;
+  return namesEvent(texts, alert) ? null : alert.sentence;
+}
 
 // src/ai-tools/answer-delight.ts
 var signName10 = (slug2) => SIGNS2.find((sign4) => sign4.slug === slug2)?.name ?? slug2;
-var withArticle2 = (slug2) => `${/^[AEIOU]/u.test(signName10(slug2)) ? "an" : "a"} ${signName10(slug2)}`;
 var lowerFirst2 = (text2) => `${text2.charAt(0).toLowerCase()}${text2.slice(1)}`;
 var listAnd2 = (items) => items.length < 3 ? items.join(" and ") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 var listOr4 = (items) => items.length < 3 ? items.join(" or ") : `${items.slice(0, -1).join(", ")} or ${items.at(-1)}`;
@@ -50418,14 +50436,14 @@ function starterPrompts(offers) {
   ];
 }
 function welcomeLines(offers) {
-  const gives = offers.horoscope ? "the sky worked out for any moment, a horoscope for every sign each day, and readings from your own birth chart" : "the sky worked out for any moment, and readings from your own birth chart";
+  const gives = offers.horoscope ? "the sky worked out for any date from 1800 to 2199, a horoscope for every sign each day, and readings from your own birth chart" : "the sky worked out for any date from 1800 to 2199, and readings from your own birth chart";
   return `Welcome to Zodiacs: ${gives}. Ask in plain words, and every answer keeps what was calculated apart from what astrology reads into it.`;
 }
 function starterGuide(offers) {
   const [first2, second, third] = starterPrompts(offers);
   return `Three easy ways to start: "${first2}", "${second}" or "${third}".`;
 }
-var GREETING = /^(?:(?:hi|hello|hey|hiya|heya|howdy|greetings|good (?:morning|afternoon|evening|day))(?: there| zodiacs| everyone| all)?|(?:zodiacs )?help(?: me| please| zodiacs)?|i need help|can you help(?: me)?|what can (?:you|zodiacs|i) do|what can i ask(?: you| zodiacs)?|what do you do|what does zodiacs do|what (?:is|s) (?:this|zodiacs)|how does (?:this|zodiacs|it) work|how do i (?:start|begin|use (?:this|zodiacs|it))|where (?:do|should|can) i (?:start|begin)|where to (?:start|begin)|get(?:ting)? started|start(?: here)?|begin|menu)$/u;
+var GREETING = /^(?:(?:hi|hello|hey|hiya|heya|howdy|greetings|good (?:morning|afternoon|evening|day))(?: there| zodiacs| everyone| all)?|(?:zodiacs )?help(?: me| please| zodiacs)?|i need help|can you help(?: me)?|what can (?:you|zodiacs|i) do|what can i ask(?: you| zodiacs)?|what do you do|what does zodiacs do|what(?: is| ?s) (?:this|zodiacs)|how does (?:this|zodiacs|it) work|how do i (?:start|begin|use (?:this|zodiacs|it))|where (?:do|should|can) i (?:start|begin)|where to (?:start|begin)|get(?:ting)? started|start(?: here)?|begin|menu)$/u;
 function isGreeting(topic) {
   const words2 = topic.normalize("NFKD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase().replace(/['’]/gu, "").replace(/[^a-z0-9]+/gu, " ").trim();
   return GREETING.test(words2);
@@ -50453,17 +50471,16 @@ function welcomeExplainer(query, offers, origin) {
 function withWelcome(coverage, offers) {
   return { welcome: welcomeLines(offers), starterGuide: starterGuide(offers), ...coverage };
 }
-async function readingAlert(date3, zone10, context) {
+async function readingAlert(date3, zone10, context, sign4) {
   const today2 = dateInZone(context.now, zone10);
   if (date3 !== null && date3 < today2) return null;
   const live = date3 === null || date3 === today2;
   try {
-    return skyAlert({ from: live ? context.now : await context.startOfDay(date3, zone10), now: context.now, zone: zone10, live });
+    return skyAlert({ from: live ? context.now : await context.startOfDay(date3, zone10), now: context.now, zone: zone10, live, sign: sign4 });
   } catch {
     return null;
   }
 }
-var alertUnlessNamed = (alert, texts) => alert && !namesEvent(texts, alert) ? alert.sentence : null;
 var SURFACE = { general: "today", love: "love", career: "career" };
 function publishedOn(window, sign4, date3, focus) {
   const readings = window.editions.find((edition) => edition.anchorDate === date3)?.signs[sign4];
@@ -50483,8 +50500,8 @@ async function horoscopeExtras(options, context) {
   if (answer.status !== "available" || !answer.sign) return [];
   const extras = [];
   if (answer.period === "day") {
-    const alert = await readingAlert(answer.date, answer.zone, context);
-    const sentence2 = alertUnlessNamed(alert, [...answer.reading?.paragraphs.map((paragraph2) => paragraph2.text) ?? [], ...answer.why?.facts.map((fact) => fact.text) ?? [], ...options.said]);
+    const alert = await readingAlert(answer.date, answer.zone, context, answer.sign);
+    const sentence2 = alertLine(alert, [...answer.reading?.paragraphs.map((paragraph2) => paragraph2.text) ?? [], ...answer.why?.facts.map((fact) => fact.text) ?? [], ...options.said]);
     if (sentence2) extras.push(sentence2);
   }
   const today2 = dateInZone(context.now, answer.zone) === answer.date;
@@ -50547,14 +50564,14 @@ function natalHeadline(data) {
   }
   if (sun) return `${signName10(sun)} Sun, Moon in ${listOr4(data.moon.possibleSigns.map(signName10))}: you ${SUN_WAY2[sun]}, and the birth time decides which Moon you have.`;
   const cusp = listAnd2(data.sun.possibleSigns.map(signName10));
-  return moon ? `Born on the ${cusp} cusp, with ${withArticle2(moon)} Moon: the birth time decides your Sun sign, and you ${MOON_WAY2[moon]} either way.` : `Born on the ${cusp} cusp: the birth time decides both your Sun sign and your Moon sign.`;
+  return moon ? `${cusp} cusp, ${signName10(moon)} Moon: the birth time decides your Sun sign, and you ${MOON_WAY2[moon]} either way.` : `Born on the ${cusp} cusp: the birth time decides both your Sun sign and your Moon sign.`;
 }
 function natalNextStep(data, offers) {
   const gives = "the rising sign and all twelve houses: how you come across, and where each planet does its work.";
   if (!data.timeKnown) return `A birth time and a birthplace add ${gives}`;
   if (!data.placed) return `A birthplace${offers.placeLookup ? " (a town or city name is enough)" : ""} adds ${gives}`;
   const reads = [
-    "this week's transits show which placements the sky is touching now",
+    "this week's transits show which placements the planets are touching",
     ...offers.yearScore ? ["the Year Ahead Score rates the next twelve months out of 10"] : [],
     ...data.under18 || !offers.birthTools ? [] : ["a second birth date sets it beside another chart"]
   ];
@@ -50583,7 +50600,7 @@ function compatibilityHeadline(data) {
   const contact2 = (withNames) => closest ? `${withNames ? `${data.a.label}'s ` : ""}${closest.aBody} ${ASPECT_WORD2[closest.aspect]} ${withNames ? `${data.b.label}'s ` : ""}${closest.bBody}${closest.orb <= 0.1 ? ", almost exact" : closest.orb < 1 ? ", within a degree" : ""}` : null;
   const line = (withNames) => {
     const link5 = contact2(withNames);
-    if (pair && chemistry) return link5 ? `${pair}: ${chemistry}, and the closest link between the two charts is ${link5}.` : `${pair}: ${chemistry}.`;
+    if (pair && chemistry) return link5 ? `${pair}: ${chemistry}, and the closest link between them is ${link5}.` : `${pair}: ${chemistry}.`;
     return link5 ? `The closest link between these two charts is ${link5}.` : null;
   };
   const full = line(named2);
@@ -50626,7 +50643,7 @@ function yearScoreNextStep(data, offers) {
   if (!isSelf(data) || !data.best) return null;
   const stretch = strongestStretch(data.months, data.best.month);
   const [opens, closes] = [stretch[0], stretch.at(-1)];
-  const span2 = stretch.length > 1 ? `Your strongest stretch runs from ${opens.slice(0, 4) === closes.slice(0, 4) ? MONTH_NAMES2[Number(opens.slice(5, 7)) - 1] : monthName2(opens)} to ${monthName2(closes)}` : `${data.best.name} is your high point`;
+  const span2 = stretch.length > 1 ? `Your strongest stretch runs from ${opens.slice(0, 4) === closes.slice(0, 4) ? MONTH_NAMES2[Number(opens.slice(5, 7)) - 1] : monthName2(opens)} to ${monthName2(closes)}` : "That month is your high point";
   const look = offers.goodDays ? "your transits for those weeks, and the best days in them to launch, travel or move, show where to aim it" : "your transits for those weeks show where to aim it";
   return `${span2}: ${look}.`;
 }
@@ -50667,17 +50684,17 @@ function withFamousDelight(data) {
   return data.found ? { ...data, note: `${data.note} ${famousNextStep(data.person.name)}` } : data;
 }
 async function withDayAlert(data, context) {
-  const sentence2 = alertUnlessNamed(await readingAlert(data.date, data.zone, context), [data.theme, data.moon.line, ...data.contacts.map((contact2) => contact2.line)]);
+  const sentence2 = alertLine(await readingAlert(data.date, data.zone, context), [data.theme, data.moon.line, ...data.contacts.map((contact2) => contact2.line)]);
   return sentence2 ? { ...data, theme: `${data.theme} ${sentence2}` } : data;
 }
 async function withRetrogradeAlert(data, context) {
   const alert = await readingAlert(null, data.timeZone, context);
   const followed = alert?.kind === "station" && data.periods.some((period2) => period2.planet === alert.body && [period2.stationRetrograde.utc, period2.stationDirect.utc].some((utc) => Math.abs(Date.parse(utc) - Date.parse(alert.at)) < 864e5));
-  const sentence2 = followed ? null : alertUnlessNamed(alert, [data.summary, ...data.periods.map((period2) => period2.reading)]);
+  const sentence2 = followed ? null : alertLine(alert, [data.summary, ...data.periods.map((period2) => period2.reading)]);
   return sentence2 ? { ...data, summary: `${data.summary} ${sentence2}` } : data;
 }
 async function withTransitsAlert(data, context) {
-  const sentence2 = alertUnlessNamed(await readingAlert(data.from, data.zone, context), [...data.contacts.map((contact2) => contact2.line), ...data.highlights.map((highlight) => highlight.line)]);
+  const sentence2 = alertLine(await readingAlert(data.from, data.zone, context), [...data.contacts.map((contact2) => contact2.line), ...data.highlights.map((highlight) => highlight.line)]);
   return sentence2 ? { ...data, limits: [...data.limits, sentence2] } : data;
 }
 async function delightAnswer(tool, data, links, context) {
