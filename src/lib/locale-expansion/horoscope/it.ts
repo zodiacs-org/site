@@ -70,10 +70,12 @@ function theDay(at: string, withMonth = true): string {
   const day = Number(at.slice(8, 10));
   const article = day === 8 || day === 11 ? 'l’' : 'il ';
   const number = day === 1 ? '1°' : String(day);
-  const month = withMonth ? ` ${dayMonth(L, at).replace(/^\d+\s+/, '')}` : '';
+  const month = withMonth ? ` ${dayMonth(L, at).replace(/^\d+°?\s+/, '')}` : '';
   return `${article}${number}${month}`;
 }
 const date = (at: string) => dayMonth(L, at).replace(/^1 /, '1° ');
+/** "1° dicembre 2026" il primo del mese, come le altre date della pagina. */
+const dateYear = (at: string) => dayMonthYear(L, at).replace(/^1 /, '1° ');
 /** "dal 2 all’8 novembre", oppure "dal 30 novembre al 6 dicembre". */
 const range = (from: string, through: string) => (from.slice(0, 7) === through.slice(0, 7)
   ? `${prep('da', theDay(from, false))} ${prep('a', theDay(through))}`
@@ -217,7 +219,7 @@ const KEY: Record<string, string> = {
   gemini: 'Per i Gemelli la chiarezza sta nello scegliere una conversazione e portarla fino in fondo.',
   cancer: 'Per il Cancro prendersi cura degli altri non vuol dire caricarsi di tutto: contano anche i propri bisogni.',
   leo: 'Il Leone fa più effetto quando dietro la scena la sostanza è già pronta.',
-  virgo: 'Alla Vergine basta migliorare bene una cosa sola, senza correggere tutto il resto.',
+  virgo: 'Alla Vergine basta fare bene una cosa sola, senza correggere tutto il resto.',
   libra: 'Per la Bilancia l’equilibrio arriva quando dice che cosa preferisce, invece di indovinare che cosa vogliono gli altri.',
   scorpio: 'La forza dello Scorpione sta nel sapere che cosa tenere e che cosa lasciar andare, senza drammi.',
   sagittarius: 'Al Sagittario serve più una direzione chiara che dieci strade aperte.',
@@ -324,70 +326,107 @@ const FAST = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars'];
 /** L'ordine dei corpi, per variare la frase quando due eventi cadono in date vicine. */
 const BODY_ORDER = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
 
-/** Che cosa vuol dire l'evento nella casa in cui cade; la variante dipende dal giorno, così il testo non si ripete. */
-function eventMeaning(fact: EventFact): string {
+/**
+ * Le varianti di ciò che l'evento vuol dire nella casa in cui cade. La prima
+ * dipende dal giorno; eventMeaning passa alla successiva quando la frase è già
+ * sulla pagina, così un paragrafo non ripete la stessa frase per due eventi.
+ */
+function meaningVariants(fact: EventFact): string[] {
   const h = fact.houses[0];
-  if (!h) return '';
+  if (!h) return [];
   const theme = THEME[h];
-  const body = BODY_ORDER.indexOf(fact.body ?? fact.a ?? '');
-  const day = Number(fact.at.slice(8, 10)) + Number(fact.at.slice(5, 7)) + Math.max(body, 0);
   switch (fact.eventKind) {
     case 'ingress':
       return FAST.includes(fact.body ?? '')
-        ? pick([
+        ? [
           `Per le prossime settimane l’attenzione va ${prepList('a', THEME[h])}.`,
           `Fino al prossimo cambio di segno, in primo piano ci sono ${theme}.`,
           `Nel mese che segue conviene guardare ${prepList('a', FOCUS[h])}.`,
-        ], day)
-        : pick([
+          `In queste settimane conviene dare più spazio ${prepList('a', FOCUS[h])}.`,
+          `Per un po’ si parla soprattutto ${prepList('di', FOCUS[h])}.`,
+        ]
+        : [
           `Si apre una fase lunga per ${theme}.`,
           `Comincia un capitolo nuovo che riguarda ${theme}.`,
           `Da quel giorno cambia ritmo tutto ciò che riguarda ${theme}.`,
-        ], day);
+        ];
     case 'station':
       return fact.eventType === 'retrograde'
-        ? pick([
+        ? [
           `È il momento di rivedere ${theme}, prima di impegnarti in qualcosa di nuovo.`,
           `Conviene riprendere in mano con calma ${theme}.`,
           `Rallenta il passo per ${theme}: meglio verificare che accelerare.`,
           `Torna utile fare il punto ${prepList('su', FOCUS[h])} e correggere quello che serve.`,
-        ], day)
-        : pick([
+        ]
+        : [
           `Quello che era rimasto in sospeso torna a muoversi, a cominciare ${prepList('da', FOCUS[h])}.`,
           `Riprende slancio tutto ciò che riguarda ${theme}.`,
           `Si sblocca qualcosa che riguarda ${FOCUS[h]}.`,
           `Le decisioni rimandate ${prepList('su', FOCUS[h])} possono andare avanti.`,
-        ], day);
+        ];
     case 'lunation':
       return fact.eventType === 'full'
-        ? `Giunge a maturazione qualcosa che cresceva da tempo, e riguarda ${theme}.`
-        : `È un buon inizio per ${theme}.`;
+        ? [
+          `Giunge a maturazione ciò che cresceva da tempo intorno ${prepList('a', theme)}.`,
+          `Si chiude un cerchio per ${theme}.`,
+        ]
+        : [
+          `È un buon inizio per ${theme}.`,
+          `Si apre un ciclo nuovo per ${theme}.`,
+        ];
     case 'eclipse':
-      return pick([
+      return [
         `Segna una svolta per ${theme}; meglio non forzare decisioni proprio quel giorno.`,
         `Per tradizione un’eclissi accelera i cambiamenti, e questa tocca ${theme}.`,
         `È un passaggio deciso per ${theme}: lascia passare qualche giorno prima di scegliere.`,
-      ], day);
+      ];
     case 'aspect': {
+      // Una sola frase per aspetto: due aspetti dello stesso tipo nominano ciascuno le proprie case.
       const [h1, h2] = fact.houses;
       const type = fact.eventType ?? 'conjunction';
       if (!h2 || h2 === h1) {
-        return type === 'conjunction'
+        return [type === 'conjunction'
           ? `Le due spinte si sommano nello stesso ambito: ${theme}.`
-          : `L’aspetto cade tutto in un ambito: ${theme}. ${ASPECT_TONE[type]}`;
+          : `L’aspetto resta in un solo ambito: ${theme}. ${ASPECT_TONE[type]}`];
       }
-      return `Mette in relazione due ambiti: da una parte ${FOCUS[h1]}, dall’altra ${FOCUS[h2]}. ${ASPECT_TONE[type]}`;
+      return [`Mette in relazione due ambiti: da una parte ${FOCUS[h1]}, dall’altra ${FOCUS[h2]}. ${ASPECT_TONE[type]}`];
     }
   }
 }
 
-function factSentence(fact: Fact, when: 'tomorrow' | 'dated'): string {
+/** La variante che dà il giorno, spostata dal corpo, così due eventi vicini non partono dalla stessa. */
+const variantSeed = (fact: EventFact) => Number(fact.at.slice(8, 10)) + Number(fact.at.slice(5, 7))
+  + Math.max(BODY_ORDER.indexOf(fact.body ?? fact.a ?? ''), 0);
+
+/** La forma di una variante, senza la casa: due eventi dello stesso genere non la ripetono. */
+const variantKey = (fact: EventFact, index: number, line: string) => (fact.eventKind === 'aspect'
+  ? line
+  : `${fact.eventKind}:${fact.eventKind === 'ingress' ? (FAST.includes(fact.body ?? '') ? 'fast' : 'slow') : fact.eventType}:${index}`);
+
+/** Che cosa vuol dire l'evento; con `used`, in una forma non ancora letta sulla pagina, altrimenti niente: basta il fatto datato. */
+function eventMeaning(fact: EventFact, used?: Set<string>): string {
+  const variants = meaningVariants(fact);
+  if (!variants.length) return '';
+  const seed = variantSeed(fact);
+  if (!used) return pick(variants, seed);
+  for (let k = 0; k < variants.length; k += 1) {
+    const index = (seed + k) % variants.length;
+    const key = variantKey(fact, index, variants[index]);
+    if (!used.has(key)) {
+      used.add(key);
+      return variants[index];
+    }
+  }
+  return '';
+}
+
+function factSentence(fact: Fact, when: 'tomorrow' | 'dated', used?: Set<string>): string {
   if (fact.kind === 'position') {
     const lead = when === 'tomorrow' ? 'domani ' : '';
     return `${cap(`${lead}${positionClause(fact)}`)}.`;
   }
   const clock = fact.eventKind === 'lunation' || fact.eventKind === 'eclipse' || fact.eventKind === 'aspect' ? ` alle ${utcClock(fact.at)}` : '';
-  return `${cap(theDay(fact.at))}${clock} ${eventClause(fact)}. ${eventMeaning(fact)}`.trim();
+  return `${cap(theDay(fact.at))}${clock} ${eventClause(fact)}. ${eventMeaning(fact, used)}`.trim();
 }
 
 const firstHouse = (facts: Fact[]) => facts.find((fact) => fact.kind === 'position')?.house
@@ -453,6 +492,7 @@ const CLOSE_WEEK = [
 function weekly(ctx: PeriodContext): LocalizedPassage[] {
   const s = ctx.sign;
   const used = new Map<number, number>();
+  const stated = new Set<string>();
   const last = ctx.passages.length - 1;
   return ctx.passages.map(({ facts, index }) => {
     const moons = facts.filter((fact): fact is PositionFact => fact.kind === 'position');
@@ -461,9 +501,10 @@ function weekly(ctx: PeriodContext): LocalizedPassage[] {
       const end = rest.at(-1)!;
       const mid = rest.length > 1 ? rest[0] : undefined;
       // Posizioni di mezzogiorno UTC, non l’ora del cambio di segno: dicono dove si trova la Luna quel giorno, mai il giorno in cui entra.
-      const midText = mid ? `; entro ${weekday(L, mid.at)} si è già spostata ${prepList('su', FOCUS[mid.house])}` : '';
+      // Una frase per tratto, con la Luna come soggetto; i temi in breve, i passaggi successivi li sviluppano.
+      const midText = mid ? ` Entro ${weekday(L, mid.at)} è già passata nel settore ${prepList('di', FOCUS[mid.house])}.` : '';
       return {
-        text: `La settimana ${range(ctx.from, ctx.through)} comincia con la Luna in ${sign(start.sign)}, che mette in luce ${THEME[start.house]}${midText}, e si chiude ${prepList('su', FOCUS[end.house])}. ${KEY[s]}`,
+        text: `La settimana ${range(ctx.from, ctx.through)} comincia con la Luna in ${sign(start.sign)}, nel settore ${prepList('di', FOCUS[start.house])}.${midText} A fine settimana la Luna illumina il settore ${prepList('di', FOCUS[end.house])}. ${KEY[s]}`,
       };
     }
     const h = firstHouse(facts);
@@ -471,7 +512,7 @@ function weekly(ctx: PeriodContext): LocalizedPassage[] {
     const advice = seen === 0 ? ADVICE[h] : seen === 1 ? REFINE[h] : '';
     used.set(h, seen + 1);
     const event = facts.find((fact): fact is EventFact => fact.kind === 'event');
-    if (event) return { text: factSentence(event, 'dated') };
+    if (event) return { text: factSentence(event, 'dated', stated) };
     if (index === 1) return { text: `Nei primi giorni contano soprattutto ${THEME[h]}. ${advice}` };
     if (index === last) return { text: `La settimana si chiude con un tema in primo piano: ${THEME[h]}. ${advice} ${pick(CLOSE_WEEK, idx(s))}` };
     return { text: `A metà settimana l’attenzione si sposta ${prepList('su', THEME[h])}. ${advice}` };
@@ -626,13 +667,14 @@ function monthlyRaw(ctx: MonthlyContext): LocalizedPassage[] {
   const ingresses = ctx.events.filter((fact) => fact.eventKind === 'ingress');
   const aspects = ctx.events.filter((fact) => fact.eventKind === 'aspect').slice(0, 4);
   const lead = lunations[0];
+  const used = new Set<string>();
   const passages: LocalizedPassage[] = [{
-    text: `${cap(label)} per ${withArticle(sign(s))}, con le case contate dal tuo segno solare, che fa da prima casa, come negli oroscopi mensili. ${lead ? `Il mese ruota intorno ${prepList('a', THEME[lead.houses[0]])}.` : ''} ${KEY[s]}`,
+    text: `${cap(label)} per ${withArticle(sign(s))}. Le case si contano dal tuo segno solare, che fa da prima casa. ${lead ? `Il mese ruota intorno ${prepList('a', THEME[lead.houses[0]])}.` : ''} ${KEY[s]}`,
   }];
-  if (lunations.length) passages.push({ heading: 'Le lune del mese', text: lunations.map((fact) => factSentence(fact, 'dated')).join(' ') });
-  if (stations.length) passages.push({ heading: 'Pianeti che cambiano passo', text: stations.map((fact) => factSentence(fact, 'dated')).join(' ') });
-  if (ingresses.length) passages.push({ heading: 'Cambi di segno', text: ingresses.map((fact) => factSentence(fact, 'dated')).join(' ') });
-  if (aspects.length) passages.push({ heading: 'Aspetti esatti', text: aspects.map((fact) => factSentence(fact, 'dated')).join(' ') });
+  if (lunations.length) passages.push({ heading: 'Le lunazioni del mese', text: lunations.map((fact) => factSentence(fact, 'dated', used)).join(' ') });
+  if (stations.length) passages.push({ heading: 'Pianeti che cambiano direzione', text: stations.map((fact) => factSentence(fact, 'dated', used)).join(' ') });
+  if (ingresses.length) passages.push({ heading: 'Cambi di segno', text: ingresses.map((fact) => factSentence(fact, 'dated', used)).join(' ') });
+  if (aspects.length) passages.push({ heading: 'Aspetti esatti', text: aspects.map((fact) => factSentence(fact, 'dated', used)).join(' ') });
   const close = lead ? ADVICE[lead.houses[0]] : REFINE[1];
   passages.push({ heading: 'Per chiudere il mese', text: `${close} ${pick(CLOSE_MONTH, idx(s))}` });
   return passages;
@@ -657,6 +699,14 @@ function periodPhrase(ctx: ChromeCtx): string {
   }
 }
 
+/** Una riga dell'elenco del cielo: le lunazioni e le eclissi come nomi, il resto come frase. */
+function skyTitle(fact: EventFact): string {
+  const where = fact.sign ? sign(fact.sign) : '';
+  if (fact.eventKind === 'lunation') return `${fact.eventType === 'full' ? 'Luna piena' : 'Luna nuova'} in ${where}`;
+  if (fact.eventKind === 'eclipse') return `${fact.eventType === 'solar' ? 'Eclissi di Sole' : 'Eclissi di Luna'} in ${where}`;
+  return cap(eventClause(fact));
+}
+
 /** Il titolo intero se resta sotto i 60 caratteri, altrimenti la versione corta. */
 const fit = (full: string, short: string) => (full.length < 60 ? full : short);
 
@@ -671,7 +721,7 @@ export const it: HoroscopeLocaleModule = {
         case 'tomorrow': return `Oroscopo di domani per ${who}, ${date(ctx.from)}`;
         case 'weekly': return fit(
           `Oroscopo settimanale per ${who}, ${range(ctx.from, ctx.through)}`,
-          `Oroscopo settimanale per ${who}, ${prep('da', theDay(ctx.from))}`,
+          `Oroscopo per ${who}, settimana ${prep('di', theDay(ctx.from))}`,
         );
         case 'monthly': return `Oroscopo mensile per ${who}: ${monthYear(L, ctx.month!)}`;
         case 'love': return `Oroscopo dell’amore per ${who}, oggi`;
@@ -699,8 +749,8 @@ export const it: HoroscopeLocaleModule = {
     skyHeading: 'Il cielo dietro questa lettura',
     skyIntro: 'Ogni frase poggia su questi dati, calcolati a mezzogiorno UTC oppure al minuto esatto dell’evento.',
     skyRow: (fact) => (fact.kind === 'position'
-      ? `${cap(planet(fact.body))}${fact.retrograde ? ` ${retro(fact.body)}` : ''} in ${sign(fact.sign)}, casa ${fact.house} · ${dayMonthYear(L, fact.at)}`
-      : `${cap(eventClause(fact))} · ${dayMonthYear(L, fact.at)}, ${utcClock(fact.at)}`),
+      ? `${cap(planet(fact.body))}${fact.retrograde ? ` ${retro(fact.body)}` : ''} in ${sign(fact.sign)}, casa ${fact.house} · ${dateYear(fact.at)}`
+      : `${skyTitle(fact)} · ${dateYear(fact.at)}, ${utcClock(fact.at)}`),
     moreHeading: 'Altro per il tuo segno',
     signGuide: (name) => `Guida ${prep('a', withArticle(name))}`,
     pairs: (name) => `Affinità ${prep('di', withArticle(name))}`,
@@ -712,14 +762,14 @@ export const it: HoroscopeLocaleModule = {
     faq: (name, surface) => [
       {
         q: `Da dove nasce l’oroscopo ${prep('di', withArticle(name))}?`,
-        a: 'Dalle posizioni calcolate dei pianeti e della Luna per queste date. Ogni frase rimanda al dato su cui si basa, e le case si contano dal tuo segno solare.',
+        a: 'Dalle posizioni calcolate dei pianeti e della Luna per queste date. Ogni frase poggia su un dato del cielo, e l’elenco che segue la lettura li riporta tutti; le case si contano dal tuo segno solare.',
       },
       {
         q: surface === 'weekly' ? 'Quale settimana copre?' : surface === 'monthly' ? 'Quale mese copre?' : 'Quando si aggiorna?',
         a: surface === 'weekly'
           ? 'La settimana va dal lunedì alla domenica in orario UTC e si rinnova ogni lunedì.'
           : surface === 'monthly'
-            ? 'Copre il mese di calendario in UTC; quello del mese successivo esce il giorno 1.'
+            ? 'Copre il mese di calendario in UTC; quello del mese successivo esce il primo del mese.'
             : 'Si ricalcola ogni giorno con lo stesso cielo dell’edizione quotidiana.',
       },
       {
