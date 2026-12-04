@@ -317,7 +317,8 @@ const KIND_WORK: Record<string, string> = {
 const ASPECT_FRAMES = (h1: number, h2: number) => [
   `De um lado, ${theme(h1)}; do outro, ${theme(h2)}.`,
   `O aspecto liga ${theme(h1)} ${theme(h2, 'a')}.`,
-  `Ficam ligados ${THEME_ITEMS[h1][0]} e ${THEME_ITEMS[h2][0]}.`,
+  // Sem particípio que concorde com os temas: "pelo prazer e pelas viagens" serve a qualquer gênero (ZOD-447).
+  `A ligação passa ${contract('por', THEME_ITEMS[h1][0])} e ${contract('por', THEME_ITEMS[h2][0])}.`,
   `Entram em jogo ${theme(h1)}, por um lado, e ${theme(h2)}, por outro.`,
 ];
 /** Os dois corpos na mesma casa. */

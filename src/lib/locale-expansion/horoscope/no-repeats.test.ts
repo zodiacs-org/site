@@ -96,3 +96,33 @@ describe('weekly and monthly horoscopes say nothing twice', () => {
     });
   }
 });
+
+/**
+ * An aspect's frame names two house themes, which can be of any gender and
+ * number ("as viagens", "o prazer"). No frame may carry a participle or an
+ * adjective that has to agree with them ("Ficam ligados as viagens …"):
+ * every frame of every locale is rendered for every pair of houses.
+ */
+const AGREEING = /\b(?:(?:ligad|unid|juntad|conectad|relacionad|vinculad)(?:os|as)|(?:collegat|legat|congiunt|unit)[ie]|(?:reli|li|uni|connect)(?:és|ées|is|ies))\b/iu;
+
+describe('aspect frames never agree with the house themes they name', () => {
+  for (const locale of LOCALES) {
+    it(`${locale}: every frame for every pair of houses`, () => {
+      const mod = HOROSCOPE_MODULES[locale]!;
+      const problems: string[] = [];
+      for (let a = 0; a < 12; a += 1) {
+        for (let b = 0; b < 12; b += 1) {
+          // Four aspects of one pair in one month use every frame of the page.
+          const events: EventFact[] = [1, 2, 3, 4].map((day) => ({
+            kind: 'event', eventKind: 'aspect', eventType: 'trine', a: 'Mercury', b: 'Jupiter',
+            aSign: SIGNS[a], bSign: SIGNS[b], houses: [a + 1, b + 1], at: `2027-03-0${day}T10:00:00.000Z`,
+          }));
+          const text = mod.monthly({ sign: 'aries' as HoroscopeSign, month: '2027-03', events }).map((passage) => passage.text).join(' ');
+          const hit = AGREEING.exec(text);
+          if (hit) problems.push(`${a + 1}/${b + 1}: "${hit[0]}" in ${text}`);
+        }
+      }
+      expect(problems.slice(0, 5), `${problems.length} frames`).toEqual([]);
+    });
+  }
+});
