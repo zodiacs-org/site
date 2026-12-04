@@ -16,12 +16,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  AI_ENGINE_QUICKSTART_OUTPUT,
-  AI_ENGINE_QUICKSTART_SOURCE,
-  ENGINE_DEMO_OUTPUT,
-  ENGINE_DEMO_SOURCE,
-} from '../src/lib/engine-demo.ts';
+import { ENGINE_DEMO_SOURCE, ENGINE_DEMO_OUTPUT } from '../src/lib/engine-demo.ts';
+import { AI_ENGINE_QUICKSTART_OUTPUT, AI_ENGINE_QUICKSTART_SOURCE } from '../src/data/ai-engine-quickstart.ts';
 
 const root = process.cwd();
 const page = readFileSync(resolve(root, 'src/pages/developers/engine/index.astro'), 'utf8');
@@ -61,7 +57,7 @@ describe('the engine quickstart on the AI integrations page', () => {
   });
 
   it('is the source the page publishes, not a copy of it', () => {
-    expect(aiPage).toMatch(/import \{[^}]*\bAI_ENGINE_QUICKSTART_SOURCE\b[^}]*\} from '[^']*\/engine-demo'/u);
+    expect(aiPage).toMatch(/import \{[^}]*\bAI_ENGINE_QUICKSTART_SOURCE\b[^}]*\} from '[^']*\/data\/ai-engine-quickstart'/u);
     expect(aiPage).toContain('<code id="engine-quickstart">{AI_ENGINE_QUICKSTART_SOURCE}</code>');
   });
 

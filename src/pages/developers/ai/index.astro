@@ -1,6 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import { AI_ENGINE_QUICKSTART_SOURCE } from '../../../lib/engine-demo';
+import { AI_ENGINE_QUICKSTART_SOURCE } from '../../../data/ai-engine-quickstart';
 const title = 'Zodiacs AI Integrations | Zodiacs.org';
 const description = 'Connect an AI assistant to the hosted Zodiacs MCP server, with no account, sign-in or API key, or run the local developer plugin: tools, privacy and installation.';
 // The hosted server's tools, in the order it lists them: one plain line each.
@@ -36,7 +36,7 @@ const codexConfig = '[mcp_servers.zodiacs]\nurl = "https://zodiacs.org/mcp"';
 const initializeCheck = `curl -sS https://zodiacs.org/mcp -H 'Content-Type: application/json' \\
   -H 'Accept: application/json, text/event-stream' \\
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"1.0"}}}'`;
-// The engine quickstart lives in src/lib/engine-demo.ts, where scripts/engine-demo.test.mjs runs it.
+// The engine quickstart lives in src/data/ai-engine-quickstart.ts, where scripts/engine-demo.test.mjs runs it.
 ---
 <Base title={title} description={description} path="/developers/ai/">
   <section class="section container container--narrow ai-page">
