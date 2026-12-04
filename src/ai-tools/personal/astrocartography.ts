@@ -20,7 +20,8 @@ import { queryVariants, type PlaceTable } from '../features/birthplace';
 import { fold, queryRows, shardKey, type Row } from '../../lib/geo/rank';
 import { coordinateText, distinctPlaceLabels, placeId, placeLabelText, rowPoint } from '../../lib/geo/place-label';
 import { roundCoordinate } from '../plain-text';
-import { softenMinor, MINOR_NOTE } from '../features/reading-guards';
+import { MINOR_NOTE } from '../features/reading-guards';
+import { softenMinorServer } from '../server-tone';
 import { readingConfidence, readingConfidenceText } from '../reading-confidence';
 import { birthFields, castNatal, definePersonalTool, refineBirth, withCheckedZone, type PersonalToolContext } from './shared';
 
@@ -404,8 +405,8 @@ export async function getAstrocartography(args: AstrocartographyInput, context: 
   // The age is read as the /astrocartography/ page reads it: on the calendar date at UTC-12, the earliest anywhere,
   // so nobody gets the love and attraction readings before their 18th birthday has begun everywhere.
   const under18 = under18At(args.birthDate, context.now);
-  // Under 18 the lines read as love or attraction take their own readings (lineMeaning); softenMinor covers the rest.
-  const guard = (text: string) => (under18 ? softenMinor(text) : text);
+  // Under 18 the lines read as love or attraction take their own readings (lineMeaning); softenMinorServer covers the rest.
+  const guard = (text: string) => (under18 ? softenMinorServer(text) : text);
   const lines = bodies.map((entry) => {
     const mc = mcLongitude(entry, gast);
     const at = (which: 'ASC' | 'DSC') => ACG_LIST_LATITUDES.flatMap((latitude) => {
@@ -438,7 +439,7 @@ export async function getAstrocartography(args: AstrocartographyInput, context: 
       return {
         planet: row.body, angle: row.angle, title: `${row.body} ${ANGLE_LABEL[row.angle]}`,
         distanceKm, distanceMiles: Math.round(distanceKm / KM_PER_MILE), side: row.side, strength: strengthOf(row.km),
-        line: far ?? `${guard(lineSentence(row.body, row.angle, under18))} ${confidenceLabel}.`,
+        line: far ?? guard(lineSentence(row.body, row.angle, under18)),
         shareUrl: pageOn && cardMatches ? astrocartographyShareUrl(context.origin, { planet: row.body, angle: row.angle }) : null,
       };
     });
@@ -458,7 +459,7 @@ export async function getAstrocartography(args: AstrocartographyInput, context: 
     // An id names one place exactly; one the index does not have is refused rather than skipped, without repeating it.
     const byIds = ids.map((id) => {
       const place = placeById(table, id);
-      if (!place) throw new RangeError('A place id is not in the index. Use an id from ambiguous or didYouMean, or name the place in cities.');
+      if (!place) throw new RangeError('That place selection is not in the index. Choose one of the listed places or name the city directly.');
       return [id, place] as const;
     });
     for (const text of asked) {
@@ -471,13 +472,13 @@ export async function getAstrocartography(args: AstrocartographyInput, context: 
     for (const [id, place] of byIds) readPlace(id, place);
     for (const entry of ambiguous) {
       const labels = entry.places.map((place) => place.label).join('; ');
-      // Places that share a name, region and country cannot be told apart by name: only the id chooses one.
+      // Places that share a name, region and country cannot be told apart by name alone.
       const shared = entry.places.some((place) => place.label !== placeLabel(place));
       limits.push(shared
-        ? `More than one town or city matches ${entry.asked}: ${labels}. Some share a name, region and country, so choose one by its id in placeIds.`
+        ? `More than one town or city matches ${entry.asked}: ${labels}. Choose one of those listed places to check its lines.`
         : `More than one town or city matches ${entry.asked}: ${labels}. Add the region or country after a comma to choose one, such as ${entry.places[0].label}.`);
     }
-    for (const entry of didYouMean) limits.push(`No town or city in the index matches ${entry.asked}. Did you mean ${entry.places.map((place) => place.label).join('; ')}? Ask which one is meant, then give its id in placeIds.`);
+    for (const entry of didYouMean) limits.push(`No town or city in the index matches ${entry.asked}. Did you mean ${entry.places.map((place) => place.label).join('; ')}? Choose one of those places to check its lines.`);
     if (unmatched.length) limits.push(`Some names matched no town or city of 15,000 people or more in the index: ${unmatched.join(', ')}. Try another spelling, or add the country after a comma.`);
   }
   return {

@@ -42,7 +42,8 @@ describe('a personal week for a birth date under 18', () => {
   it('goes through softenMinor, says why, and leaves an adult week as it is', () => {
     const young = guardPersonalWeek(week, '2011-01-10', '2026-11-04');
     expect(young.items[0].line).toBe('Pluto opens a door for your way of caring: a years-long excavation, an opening that rewards you if you take it.');
-    expect(young.items[1]).toEqual(week.items[1]);
+    // softenMinorServer's extra phrases: the moving Mars's "heat and urgency" reads as energy for someone under 18.
+    expect(young.items[1].line).toBe('Mars pushes against your sense of self: a charged stretch of energy and urgency.');
     expect(young.note).toBe(`${PERSONAL_WEEK_NOTE} This birth date is under 18, so romantic and attraction readings are left out.`);
     expect(guardPersonalWeek(week, '2008-11-04', '2026-11-04')).toBe(week);
   });

@@ -24,6 +24,8 @@ import { untimedInstant } from '../../lib/vedic-signs/untimed';
 import { RASHIS, VEDIC_AYANAMSAS, type VedicAyanamsa } from '../../lib/vedic-signs/wording';
 import { isUnderAge } from '../features/reading-guards';
 import { birthDayEnds, birthFields, definePersonalTool, refineBirth, resolveBirth, withCheckedZone, type BirthArgs } from './shared';
+import { polishVedicSigns } from './answer-polish';
+import { skippedTimeNote } from '../clock-notes';
 
 export { NAKSHATRA_LORE, RASHIS, RASHI_LINE, VEDIC_AYANAMSAS, VEDIC_NOTE, type VedicAyanamsa } from '../../lib/vedic-signs/wording';
 
@@ -92,14 +94,20 @@ export const vedicSignsData = z.object({
 export type VedicSignsData = z.infer<typeof vedicSignsData>;
 
 /** The sidereal signs and Moon nakshatra for one birth. Throws RangeError for details it cannot use. */
-export async function vedicSigns(args: BirthArgs & { ayanamsa?: VedicAyanamsa | undefined }, clock: Parameters<typeof resolveBirth>[1], origin: string, pageOn = false, now: Date = new Date()): Promise<{ data: VedicSignsData; links: { title: string; url: string }[] }> {
+export async function vedicSigns(args: BirthArgs & { ayanamsa?: VedicAyanamsa | undefined }, clock: Parameters<typeof resolveBirth>[1], origin: string, pageOn = false, now: Date = new Date(), options: { readSkippedTime?: boolean } = {}): Promise<{ data: VedicSignsData; links: { title: string; url: string }[] }> {
   const ayanamsa = args.ayanamsa ?? 'lahiri';
   // The instant only: computeVedicSigns casts the one chart at it (and at the day's ends untimed).
   const birth = await resolveBirth(args, clock);
   // A birth time the clock skipped is refused, never read at the time the clock jumped to; a repeated one is read at
   // its first pass, and the limits say so.
   const onClock = birthTimeOnClock(birth.flags, birth.timeKnown);
-  if (onClock.skipped) throw new SkippedBirthTimeError();
+  // The page refuses a skipped time; with readSkippedTime the hosted tool reads it on the new clock and says so first.
+  if (onClock.skipped && !options.readSkippedTime) throw new SkippedBirthTimeError();
+  const skipped = onClock.skipped
+    ? skippedTimeNote(args.birthDate, args.time!, birth.longitude !== undefined
+      ? clock.resolveLocalToUtc(args.birthDate, args.time!, args.zone!, { longitude: birth.longitude })
+      : clock.resolveLocalToUtc(args.birthDate, args.time!, args.zone!))
+    : null;
   const dayEnds = birth.timeKnown ? undefined : await birthDayEnds(args, clock);
   // Untimed on a birthplace clock, local noon only when the clock showed it on the date (not skipped, not moved off it);
   // else the middle of the date,
@@ -108,7 +116,7 @@ export async function vedicSigns(args: BirthArgs & { ayanamsa?: VedicAyanamsa | 
   const minor = isUnderAge(args.birthDate, earliestToday(now), 18);
   const reading = withClockLimit(computeVedicSigns({
     birthUtc, timeKnown: birth.timeKnown, latitude: birth.latitude, longitude: birth.longitude, ayanamsa, dayEnds, minor,
-  }), onClock.limit);
+  }), onClock.limit ?? skipped);
   return {
     // The page and its share card are linked only while the website's page is on: with it off they would be a 404.
     data: { ...reading, pageUrl: pageOn ? `${origin}/vedic-signs/` : null, shareUrl: pageOn ? vedicSignsShareUrl(origin, reading) : null },
@@ -130,5 +138,9 @@ export const vedicSignsTool = definePersonalTool({
   clockDependent: true,
   pageFlag: 'PUBLIC_VEDIC_SIGNS_ENABLED',
   example: { birthDate: '1990-05-03', time: '08:30', zone: 'Asia/Kolkata', latitude: 28.61, longitude: 77.21 },
-  run: async (args, context) => vedicSigns(await withCheckedZone(args, context), context.localTime, context.origin, context.pageOn === true, context.now),
+  // vedicSigns() stays what the /vedic-signs/ page shows; the hosted answer gets the server-only finish (./answer-polish.ts).
+  run: async (args, context) => {
+    const result = await vedicSigns(await withCheckedZone(args, context), context.localTime, context.origin, context.pageOn === true, context.now, { readSkippedTime: true });
+    return { ...result, data: polishVedicSigns(result.data) };
+  },
 });

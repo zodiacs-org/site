@@ -35,8 +35,10 @@ import type { Chart } from '../../lib/engine/types';
 import { settledSignIndex } from '../../lib/profile/settled-signs';
 import { SIGNS, signIndexForLongitude } from '../../lib/signs';
 import { parseCivilDate, parseCivilTime } from '../../lib/time/civil-date';
+import { earliestToday } from '../../lib/birth-date-policy';
 import { NOT_FOUND_NOTE, searchPeople, type IndexPerson } from './people';
-import { isUnder18 } from './reading-guards';
+import { isUnderAge } from './reading-guards';
+import { skippedTimeNoteFor } from '../clock-notes';
 
 export const COMPATIBILITY_MIN_YEAR = 1800;
 export const COMPATIBILITY_MAX_YEAR = 2199;
@@ -183,6 +185,8 @@ interface PersonChart {
   risingIndex: number | null;
   /** The bodies the contacts are found between: the Moon only with a birth time. */
   bodies: MinimalBody[];
+  /** The skipped-time sentence when the birthplace clock skipped the birth time given (../clock-notes.ts). */
+  clockNote: string | null;
 }
 
 function checkPerson(person: CompatibilityPerson & { birthDate: string }, label: string): void {
@@ -197,15 +201,18 @@ function checkPerson(person: CompatibilityPerson & { birthDate: string }, label:
   }
 }
 
-/** The birth instant: the given time, else local noon in the zone, else noon UTC. */
-async function birthInstant(person: CompatibilityPerson & { birthDate: string }, clock: CompatibilityClock): Promise<Date> {
+/**
+ * The birth instant: the given time, else local noon in the zone, else noon UTC. A time the clock skipped is read at
+ * the same moment on the new clock, as every hosted tool reads it, and its sentence comes back to be said.
+ */
+async function birthInstant(person: CompatibilityPerson & { birthDate: string }, clock: CompatibilityClock): Promise<{ utc: Date; note: string | null }> {
   const time = person.time ?? '12:00';
-  if (!person.zone) return new Date(`${person.birthDate}T${time}:00Z`);
+  if (!person.zone) return { utc: new Date(`${person.birthDate}T${time}:00Z`), note: null };
   await clock.prepareLocalTime(person.birthDate, person.zone);
   const resolved = person.longitude !== undefined
     ? clock.resolveLocalToUtc(person.birthDate, time, person.zone, { longitude: person.longitude })
     : clock.resolveLocalToUtc(person.birthDate, time, person.zone);
-  return resolved.utc;
+  return { utc: resolved.utc, note: skippedTimeNoteFor(person.birthDate, person.time, resolved) };
 }
 
 /** The directory person a famous name finds, by get_famous_chart's matcher; null when none. */
@@ -237,6 +244,7 @@ function famousChart(famous: IndexPerson): PersonChart {
     bodies: famous.placements
       .filter((row) => row.body !== 'Moon')
       .map((row) => ({ body: row.body, lon: longitude(row.sign, row.degree) })),
+    clockNote: null,
   };
 }
 
@@ -253,7 +261,7 @@ async function personChart(person: CompatibilityPerson, fallback: string, clock:
   const longitude = person.longitude === undefined ? undefined : roundCoordinate(person.longitude);
   const placed = latitude !== undefined && longitude !== undefined;
   const rounded = { ...person, ...(latitude !== undefined && longitude !== undefined ? { latitude, longitude } : {}) };
-  const utc = await birthInstant({ ...rounded, birthDate: person.birthDate }, clock);
+  const { utc, note: clockNote } = await birthInstant({ ...rounded, birthDate: person.birthDate }, clock);
   const chart = computeChart({
     utc,
     ...(placed ? { latitude, longitude } : {}),
@@ -276,6 +284,7 @@ async function personChart(person: CompatibilityPerson, fallback: string, clock:
     bodies: chart.bodies
       .filter((row) => timeKnown || row.body !== 'Moon')
       .map((row) => ({ body: row.body, lon: row.lon })),
+    clockNote,
   };
 }
 
@@ -309,16 +318,18 @@ export async function computePersonChart(person: CompatibilityPerson, localTime:
 
 /** The note for a famous person's side: their birth time is not on record. */
 export function famousNote(famous: Pick<IndexPerson, 'name' | 'birthplace'>): string {
-  return `${famous.name}'s birth time is not on record, so Zodiacs uses their published chart for 12:00 civil time in ${famous.birthplace}. Their Moon and rising sign are left out, and the other orbs can differ by about a degree.`;
+  return `${famous.name}'s birth time is not on record, so Zodiacs uses their published chart for 12:00 civil time in ${famous.birthplace}. Their Moon and rising sign are left out, and the other contacts can be about a degree closer or wider than at their real birth time.`;
 }
 
 function notesFor(a: PersonChart, b: PersonChart): string[] {
   const notes: string[] = [];
   for (const side of [a, b]) {
+    // Which side's time the clock skipped, said first for that side.
+    if (side.clockNote) notes.push(`For ${side.label}, ${side.clockNote.charAt(0).toLowerCase()}${side.clockNote.slice(1)}`);
     if (side.famous) {
       notes.push(famousNote(side.famous));
     } else if (!side.timeKnown) {
-      notes.push(`Without a birth time for ${side.label}, the Moon is left out: it moves about 13° in a day, so its contacts cannot be placed. Positions are for noon on the birth date, and the other orbs can differ by about a degree.`);
+      notes.push(`Without a birth time for ${side.label}, the Moon is left out: it moves about 13° in a day, so its contacts cannot be placed. Positions are for noon on the birth date, so the other contacts can be about a degree closer or wider than at the real birth time.`);
     } else if (!side.placed) {
       notes.push(`Without a birthplace for ${side.label}, the rising sign and houses are left out.`);
     }
@@ -364,9 +375,9 @@ export async function computeCompatibility(
 ): Promise<{ data: CompatibilityData; links: CompatibilityLink[] }> {
   const a = await personChart(args.a, 'Person A', localTime);
   const b = await personChart(args.b, 'Person B', localTime);
-  // Either birth date under 18, including one child with an adult: no reading at all.
-  const todayDate = today.toISOString().slice(0, 10);
-  if (isUnder18(a.birthDate, todayDate) || isUnder18(b.birthDate, todayDate)) throw new RangeError(MINOR_COMPATIBILITY_REFUSAL);
+  // Either birth date under 18 (using UTC-12 earliestToday so no one passes early in any time zone): no reading at all.
+  const todayDate = earliestToday(today);
+  if (isUnderAge(a.birthDate, todayDate, 18) || isUnderAge(b.birthDate, todayDate, 18)) throw new RangeError(MINOR_COMPATIBILITY_REFUSAL);
   const summary = summarizePair(a.bodies, b.bodies, COMPATIBILITY_TOP_CONTACTS);
 
   const sunA = slugAt(a.sunIndex);
@@ -425,7 +436,7 @@ export async function computeCompatibility(
       score,
       confidence: readingConfidence(detail, tight),
     }),
-    notes: [...notesFor(a, b), label],
+    notes: notesFor(a, b),
     note: COMPATIBILITY_NOTE,
   };
 

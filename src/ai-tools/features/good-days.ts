@@ -16,6 +16,7 @@ import { GOAL_RULES, GOOD_DAYS_NOTE, GOOD_DAY_GOALS } from '../../lib/good-days/
 import { GOOD_DAYS_DEFAULT_COUNT, GOOD_DAYS_DEFAULT_DAYS, GOOD_DAYS_FIRST, GOOD_DAYS_LAST, GOOD_DAYS_MAX_COUNT, GOOD_DAYS_MAX_DAYS, findGoodDays, longDay, type GoodDaysClock } from '../../lib/good-days/find';
 import { SIGNS } from '../../lib/signs';
 import { readingConfidence, readingConfidenceLabel, readingDetail } from '../reading-confidence';
+import { skippedTimeNoteFor, type ResolvedWall } from '../clock-notes';
 
 const ZONE_PATTERN = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+){0,3}$/;
 const DATE = /^(?:18|19|20|21)\d{2}-\d{2}-\d{2}$/;
@@ -95,7 +96,12 @@ export interface GoodDaysOptions {
   allowEvents?: () => Promise<'allowed' | 'limited' | 'unavailable'>;
 }
 
-export async function getGoodDays(args: GoodDaysToolInput, clock: GoodDaysClock, options: GoodDaysOptions): Promise<{ data: GoodDaysData; links: { title: string; url: string }[] } | { refused: 'rate-limited' | 'rate-limit-unavailable' }> {
+/** The site's clock, which also says how it read a wall time (its offset and flags), for the skipped-time note. */
+export interface GoodDaysToolClock extends GoodDaysClock {
+  resolveLocalToUtc(date: string, time: string, timeZone: string): ResolvedWall & { flags: readonly string[] };
+}
+
+export async function getGoodDays(args: GoodDaysToolInput, clock: GoodDaysToolClock, options: GoodDaysOptions): Promise<{ data: GoodDaysData; links: { title: string; url: string }[] } | { refused: 'rate-limited' | 'rate-limit-unavailable' }> {
   if (options.allowEvents) {
     const verdict = await options.allowEvents();
     if (verdict !== 'allowed') return { refused: verdict === 'limited' ? 'rate-limited' : 'rate-limit-unavailable' };
@@ -109,14 +115,20 @@ export async function getGoodDays(args: GoodDaysToolInput, clock: GoodDaysClock,
   const detail = readingDetail({ hasDate: true, hasTime: false, hasPlace: false });
   const label = readingConfidenceLabel(detail);
   const messages = result.messages.filter((line) => !(options.zoneSource !== 'default' && line.startsWith('Days and times are in UTC')));
+  // A birth time the birthplace clock skipped is read at the same moment on the new clock, and said (../clock-notes.ts).
+  if (args.birthDate && args.birthTime && args.birthZone) {
+    await clock.prepareLocalTime(args.birthDate, args.birthZone);
+    const skipped = skippedTimeNoteFor(args.birthDate, args.birthTime, clock.resolveLocalToUtc(args.birthDate, args.birthTime, args.birthZone));
+    if (skipped) messages.unshift(skipped);
+  }
   if (options.zoneSource === 'default' && !messages.some((line) => line.startsWith('Days and times are in UTC'))) messages.push('Days and times are in UTC because no time zone was given.');
   const pageUrl = options.pageOn !== false ? `${options.origin}/good-days/` : null;
   const data: GoodDaysData = {
     goal: result.goal, goalLabel: result.goalLabel, from: result.from, to: result.to, days: result.days,
     zone: options.zone, zoneSource: options.zoneSource,
-    best: result.best.map((day) => ({ ...day, confidenceLabel: label })),
-    avoid: result.avoid,
-    periods: result.periods,
+    best: result.best.map((day) => ({ ...day, factors: day.factors.map(moonSignWords), reason: moonSignWords(day.reason), confidenceLabel: label })),
+    avoid: result.avoid.map((day) => ({ ...day, reason: moonSignWords(day.reason) })),
+    periods: result.periods.map(periodWords),
     personal: result.personal,
     confidence: readingConfidence(detail),
     confidenceLabel: label,
@@ -133,6 +145,53 @@ export async function getGoodDays(args: GoodDaysToolInput, clock: GoodDaysClock,
     { title: 'How we calculate', url: `${options.origin}/methodology/` },
   ];
   return { data, links };
+}
+
+/**
+ * What tradition reads in each sign the launch goal favours for the Moon. GOAL_RULES gives the goal one phrase for all
+ * of them ("bold and lasting"), which reads wrong for Taurus or Cancer; the hosted answers name each sign's own. The
+ * site and its panel keep GOAL_RULES as it is.
+ */
+const LAUNCH_MOON: Readonly<Record<string, string>> = {
+  Aries: 'bold, for a quick and decisive start',
+  Taurus: 'steady, for a start meant to last',
+  Cancer: 'protective, for a start that is well looked after',
+  Leo: 'confident, for a start made in plain view',
+  Sagittarius: 'hopeful, for a start that aims wide',
+};
+
+/** A good-day line with each favoured Moon sign's own words, read as a sentence ("Taurus is a sign that tradition reads as"). */
+export function moonSignWords(text: string): string {
+  return text
+    .replace(/\b(Aries|Taurus|Cancer|Leo|Sagittarius)(,| is) a sign tradition reads as bold and lasting for a start/gu, (_match, name: string, joint: string) => `${name}${joint} a sign tradition reads as ${LAUNCH_MOON[name]}`)
+    .replace(/ is a sign tradition (reads|sets)/gu, ' is a sign that tradition $1');
+}
+
+/** What tradition reads in a retrograde during the window, said once and plainly. */
+const RETROGRADE_MEANING: Readonly<Record<string, string>> = {
+  Mercury: 'Tradition reads a Mercury retrograde as a time of delays and second thoughts in plans, messages and paperwork.',
+  Venus: 'Astrology traditionally cautions against new commitments while Venus is retrograde.',
+  Mars: 'Tradition reads a Mars retrograde as a time to hold back on decisive moves.',
+};
+
+/**
+ * A retrograde period's line in plain words: when it turns within the window, or that it runs on past either end,
+ * rather than "from 10 January 2027 to 10 January 2027 (it carries on after this window)". Eclipses are unchanged.
+ */
+export function periodWords<P extends { kind: string; from: string; to: string; line: string }>(period: P): P {
+  const planet = /^(mercury|venus|mars)-retrograde$/u.exec(period.kind)?.[1];
+  if (!planet) return period;
+  const name = planet.charAt(0).toUpperCase() + planet.slice(1);
+  const before = period.line.includes('(it began before this window)');
+  const after = period.line.includes('(it carries on after this window)');
+  const from = longDay(period.from);
+  const to = longDay(period.to);
+  const span = before && after ? `${name} is retrograde for the whole of this window.`
+    : before ? `${name} is already retrograde when this window opens and turns direct on ${to}.`
+      : after ? `${name} turns retrograde on ${from} and is still retrograde when this window closes.`
+        : period.from === period.to ? `${name} is retrograde on ${from}.`
+          : `${name} turns retrograde on ${from} and direct on ${to}.`;
+  return { ...period, line: `${span} ${RETROGRADE_MEANING[name]}` };
 }
 
 /** For the description and get_capabilities: the window the finder covers, in words. */

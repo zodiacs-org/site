@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { UNDER_13_REFUSAL } from './contracts';
 import { childBirthDateRefusal, executeAiTool, type AiCallContext } from './tools';
-import { MINOR_LOVE_NOTE, MINOR_NOTE } from './features/reading-guards';
+import { MINOR_NOTE } from './features/reading-guards';
+import { SERVER_MINOR_LOVE_NOTE as MINOR_LOVE_NOTE } from './server-tone';
 import committedWindow from '../data/horoscope-window.json';
 import type { HoroscopeWindow } from './horoscope/window';
+import { distinctDailyReading } from './horoscope-variety';
 
 /**
  * ZOD-58. get_horoscope takes a focus and, for the personal week, a birth date. A love reading asked for with a
@@ -80,7 +82,7 @@ describe('a love horoscope and a birth date under 18', () => {
       const context: AiCallContext = {};
       const data = await read({ focus: 'love', ...input }, context);
       expect(data.focus).toBe('love');
-      expect(data.reading!.paragraphs.map(paragraph => paragraph.text)).toEqual(passagesOf('love'));
+      expect(data.reading!.paragraphs.map(paragraph => paragraph.text)).toEqual(distinctDailyReading(window, 'leo', 'love', centre, passagesOf('love').map(text => ({ text }))).map(paragraph => paragraph.text));
       expect(data.message).toBeUndefined();
       expect(context.horoscopePanel!.requested.focus).toBe('love');
       expect(context.horoscopePanel!.days.find(day => day.date === centre)!.focuses.love.status).toBe('available');

@@ -172,7 +172,8 @@ describe('features-panel cards for the seven feature funnels (eight tools)', () 
     expect(numDay13.ok).toBe(true);
     if (!numDay13.ok) throw new Error('numDay13 failed');
     const numDay13Data = numDay13.data as { karmicDebts: { number: number; carriedBy: string[] }[] };
-    expect(numDay13Data.karmicDebts.some((debt) => debt.number === 13 && debt.carriedBy.includes('birthday'))).toBe(true);
+    // The answer itself leaves the birthday out of the karmic debts now, and the card still names none of them.
+    expect(numDay13Data.karmicDebts.some((debt) => debt.carriedBy.includes('birthday'))).toBe(false);
     const numDay13Html = render(h(NumerologyCard, { data: numDay13.data as never, links: numDay13.links as ToolLink[] }));
     assertBrandedCard(numDay13Html, 'NumerologyCard (day 13)', ['1990-05-13', '1990']);
     expect(numDay13Html).not.toContain('Karmic debt 13');

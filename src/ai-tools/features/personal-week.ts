@@ -9,7 +9,9 @@ import { computeChart } from '../../lib/engine/full.js';
 import { parseCivilDate, parseCivilTime } from '../../lib/time/civil-date';
 import { computeYourWeek } from '../studio/week-local';
 import { weekDates, weekLine, weekTitle } from '../studio/week-words';
-import { MINOR_NOTE, isUnder18, softenMinor } from './reading-guards';
+import { MINOR_NOTE, isUnderAge } from './reading-guards';
+import { skippedTimeNoteFor } from '../clock-notes';
+import { softenMinorServer } from '../server-tone';
 
 export interface PersonalWeekInput { birthDate: string; birthTime?: string; birthZone?: string }
 export interface PersonalWeek {
@@ -33,9 +35,13 @@ export async function personalWeek(
   const timeKnown = input.birthTime !== undefined;
   const time = input.birthTime ?? '12:00';
   let utc: Date;
+  // A time the clock skipped is read at the same moment on the new clock, and the note says so (../clock-notes.ts).
+  let skipped: string | null = null;
   if (input.birthZone) {
     await clock.prepareLocalTime(input.birthDate, input.birthZone);
-    utc = clock.resolveLocalToUtc(input.birthDate, time, input.birthZone).utc;
+    const resolved = clock.resolveLocalToUtc(input.birthDate, time, input.birthZone);
+    utc = resolved.utc;
+    skipped = skippedTimeNoteFor(input.birthDate, input.birthTime, resolved);
   } else {
     utc = new Date(`${input.birthDate}T${time}:00Z`);
   }
@@ -48,7 +54,7 @@ export async function personalWeek(
   return {
     timeKnown,
     items: week.items.map((item) => ({ title: weekTitle(item), line: weekLine(item), when: weekDates(item, zone) })),
-    note: PERSONAL_WEEK_NOTE,
+    note: skipped ? `${PERSONAL_WEEK_NOTE} ${skipped}` : PERSONAL_WEEK_NOTE,
   };
 }
 
@@ -58,10 +64,10 @@ export async function personalWeek(
  * returned as it is.
  */
 export function guardPersonalWeek(week: PersonalWeek, birthDate: string, today: string): PersonalWeek {
-  if (!isUnder18(birthDate, today)) return week;
+  if (!isUnderAge(birthDate, today, 18)) return week;
   return {
     ...week,
-    items: week.items.map((item) => ({ ...item, title: softenMinor(item.title), line: softenMinor(item.line) })),
+    items: week.items.map((item) => ({ ...item, title: softenMinorServer(item.title), line: softenMinorServer(item.line) })),
     note: `${week.note} ${MINOR_NOTE}`,
   };
 }

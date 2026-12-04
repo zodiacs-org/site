@@ -225,7 +225,13 @@ describe('privacy', () => {
     const time = await call(host, 'find_good_days', { goal: 'job', birthDate: '1990-01-01', birthTime: '07:00' });
     expect(time.isError).toBe(true);
     expect(time.structuredContent.error.message).toBe('A birth time needs its birthplace time zone (birthZone).');
-    const goal = await call(host, 'find_good_days', { goal: 'lottery' });
+    const lottery = await call(host, 'find_good_days', { goal: 'lottery' });
+    expect(lottery.structuredContent.error.message).toContain('Zodiacs does not pick bets, sports results or lottery numbers');
+    const medical = await call(host, 'find_good_days', { goal: 'medical checkup' });
+    expect(medical.structuredContent.error.message).toContain('medical');
+    const invest = await call(host, 'find_good_days', { goal: 'invest in stocks' });
+    expect(invest.structuredContent.error.message).toContain('Zodiacs does not time investments or trades');
+    const goal = await call(host, 'find_good_days', { goal: 'picnic' });
     expect(goal.structuredContent.error.message).toBe('goal must be one of: launch, contract, move, relationship, travel, job, wedding.');
     const long = await call(host, 'find_good_days', { goal: 'travel', from: '2027-01-01', to: '2028-06-01' });
     expect(long.structuredContent.error.message).toBe('The window is at most 366 days, about twelve months. Search a longer span in parts.');

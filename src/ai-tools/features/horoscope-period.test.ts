@@ -157,7 +157,7 @@ describe('get_horoscope_period', () => {
     expect([...loveDates].sort()).toEqual(loveDates);
     expect(week.sky.every((event) => ['Venus', 'Mars'].includes(event.planet) || [5, 7, 8].includes(event.house))).toBe(true);
     expect(week.message).toContain('love readings by the day');
-    expect(week.message).toContain('If the person is under 18, do not frame this as romance or attraction.');
+    expect(week.message).toContain('Love readings apply to adults 18 and over.');
     const career = await period({ sign: 'leo', period: 'week', focus: 'career' }, atFirst);
     expect(career.focusReadings[0].title).toContain('Career');
     expect(career.message).not.toContain('under 18');

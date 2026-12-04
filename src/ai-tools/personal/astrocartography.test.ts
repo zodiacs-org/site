@@ -185,7 +185,8 @@ describe('get_astrocartography', () => {
     const newYork = result.data.cities[0];
     expect(newYork.closest[0]).toMatchObject({ planet: 'Mars', angle: 'ASC', strength: 'strong' });
     expect(newYork.closest[0].distanceKm).toBeLessThan(100);
-    expect(newYork.closest[0].line).toMatch(/Reading confidence \d+%\.$/u);
+    expect(newYork.closest[0].line).not.toMatch(/Reading confidence/u);
+    expect(result.data.confidenceLabel).toMatch(/^Reading confidence \d+%$/u);
     for (const city of result.data.cities) {
       expect(city.closest.length).toBeGreaterThanOrEqual(3);
       for (const row of city.closest) expect(row.distanceKm % 10).toBe(0);
@@ -243,7 +244,8 @@ describe('get_astrocartography', () => {
     expect(resolvePlace(table, 'London, Canada')).toMatchObject({ place: { name: 'London', region: 'Ontario', country: 'Canada' } });
     expect(resolvePlace(table, 'Springfield, United States')).toMatchObject({ choices: expect.arrayContaining([expect.objectContaining({ region: 'Missouri' })]) });
     const listed = await executeAiTool('find_birthplace', { place: 'Kerman', country: 'Iran' }, ON) as { ok: true; data: any };
-    expect(listed.data.places.map((place: { name: string }) => place.name)).toEqual(['Kermanshah', 'Kerman']);
+    // find_birthplace lists the place with the whole name asked for first, then the longer names, each by population.
+    expect(listed.data.places.map((place: { name: string }) => place.name)).toEqual(['Kerman', 'Kermanshah']);
   });
 
   it('never lets a country read over the region typed: a region no place of the name is in gets suggestions, not another region', async () => {
@@ -262,8 +264,8 @@ describe('get_astrocartography', () => {
     ]);
     expect(result.data.ambiguous).toEqual([]);
     expect(result.data.unmatched).toEqual([]);
-    expect(result.data.limits).toContain('No town or city in the index matches London, Scotland. Did you mean London, England, United Kingdom; London, Ontario, Canada? Ask which one is meant, then give its id in placeIds.');
-    expect(result.data.limits).toContain('No town or city in the index matches Cardiff, England. Did you mean Cardiff, Wales, United Kingdom? Ask which one is meant, then give its id in placeIds.');
+    expect(result.data.limits).toContain('No town or city in the index matches London, Scotland. Did you mean London, England, United Kingdom; London, Ontario, Canada? Choose one of those places to check its lines.');
+    expect(result.data.limits).toContain('No town or city in the index matches Cardiff, England. Did you mean Cardiff, Wales, United Kingdom? Choose one of those places to check its lines.');
     const table = await loadPlaceTable();
     for (const [text, region] of [['London, United Kingdom', 'England'], ['London, UK', 'England'], ['London, England, United Kingdom', 'England'], ['Glasgow, Scotland', 'Scotland'], ['Belfast, Northern Ireland', 'Northern Ireland'], ['Paris, France', 'Ile-de-France'], ['Belmont, California', 'California']] as const) {
       expect(resolvePlace(table, text)).toMatchObject({ place: { region } });
@@ -280,7 +282,7 @@ describe('get_astrocartography', () => {
     // Samoa is part of American Samoa's name, but no Apia is in American Samoa: no reading for Apia, Samoa in its place.
     expect(result.data.cities.map((city: { asked: string; name: string; country: string }) => [city.asked, `${city.name}, ${city.country}`])).toEqual([['Apia, Samoa', 'Apia, Samoa']]);
     expect(result.data.didYouMean).toEqual([{ asked: 'Apia, American Samoa', places: [{ id: expect.stringMatching(/^p[0-9a-z]{11}$/u), name: 'Apia', region: 'Tuamasaga', country: 'Samoa', label: 'Apia, Tuamasaga, Samoa' }] }]);
-    expect(result.data.limits).toContain('No town or city in the index matches Apia, American Samoa. Did you mean Apia, Tuamasaga, Samoa? Ask which one is meant, then give its id in placeIds.');
+    expect(result.data.limits).toContain('No town or city in the index matches Apia, American Samoa. Did you mean Apia, Tuamasaga, Samoa? Choose one of those places to check its lines.');
     const table = await loadPlaceTable();
     const read = (text: string) => {
       const resolved = resolvePlace(table, text);
@@ -382,7 +384,7 @@ describe('get_astrocartography', () => {
     ]);
     const ids = entry.places.map((place: { id: string }) => place.id);
     expect(new Set(ids).size).toBe(2);
-    expect(result.data.limits).toContain('More than one town or city matches Udaipur, Rajasthan, India: Udaipur, Rajasthan, India (24.59° N, 73.71° E); Udaipur, Rajasthan, India (27.72° N, 75.47° E). Some share a name, region and country, so choose one by its id in placeIds.');
+    expect(result.data.limits).toContain('More than one town or city matches Udaipur, Rajasthan, India: Udaipur, Rajasthan, India (24.59° N, 73.71° E); Udaipur, Rajasthan, India (27.72° N, 75.47° E). Choose one of those listed places to check its lines.');
     // The plain label asks again; the label with its coordinates, or the id, reads exactly that place.
     expect(resolvePlace(await loadPlaceTable(), entry.places[1].label)).toMatchObject({ place: { id: ids[1] } });
     const chosen = await executeAiTool('get_astrocartography', { ...base, placeIds: [ids[1]] }, ON) as { ok: true; data: any };
@@ -419,8 +421,8 @@ describe('get_astrocartography', () => {
         { id: 'p1u11oeekylr', name: 'Abadeh', region: 'Fars', country: 'Iran', label: 'Abadeh, Fars, Iran (31.16° N, 52.65° E)' },
       ]);
     }
-    expect(result.data.limits).toContain('More than one town or city matches Abadeh, Fars, Iran: Ābādeh, Fars, Iran (28.83° N, 53.17° E); Abadeh, Fars, Iran (31.16° N, 52.65° E). Some share a name, region and country, so choose one by its id in placeIds.');
-    expect(result.data.limits).toContain('No town or city in the index matches Abadeh, Tehran, Iran. Did you mean Ābādeh, Fars, Iran (28.83° N, 53.17° E); Abadeh, Fars, Iran (31.16° N, 52.65° E)? Ask which one is meant, then give its id in placeIds.');
+    expect(result.data.limits).toContain('More than one town or city matches Abadeh, Fars, Iran: Ābādeh, Fars, Iran (28.83° N, 53.17° E); Abadeh, Fars, Iran (31.16° N, 52.65° E). Choose one of those listed places to check its lines.');
+    expect(result.data.limits).toContain('No town or city in the index matches Abadeh, Tehran, Iran. Did you mean Ābādeh, Fars, Iran (28.83° N, 53.17° E); Abadeh, Fars, Iran (31.16° N, 52.65° E)? Choose one of those places to check its lines.');
     expect(result.data.limits.join(' ')).not.toMatch(/Add the region or country after a comma/u);
     // Each id, and each label as listed, reads exactly its own place.
     for (const place of result.data.ambiguous[0].places) {
@@ -655,11 +657,11 @@ describe('get_astrocartography', () => {
     const CITY = ['Lisbon'];
     const untimed = await executeAiTool('get_astrocartography', { birthDate: '1990-05-03', time: '08:30', zone: 'Europe/London', cities: CITY }, ON) as { ok: true; data: any };
     expect(untimed.data).toMatchObject({ confidence: 55, confidenceLabel: 'Reading confidence 55%' });
-    for (const row of untimed.data.cities[0].closest) if (row.strength !== 'faint') expect(row.line).toMatch(/Reading confidence 55%\.$/u);
+    for (const row of untimed.data.cities[0].closest) if (row.strength !== 'faint') expect(row.line).not.toMatch(/Reading confidence/u);
     expect(JSON.stringify(untimed)).not.toContain('Reading confidence 70%');
     const placed = await executeAiTool('get_astrocartography', { birthDate: '1990-05-03', time: '08:30', zone: 'Europe/London', latitude: 51.51, longitude: -0.13, cities: CITY }, ON) as { ok: true; data: any };
     expect(placed.data).toMatchObject({ confidence: 70, confidenceLabel: 'Reading confidence 70%' });
-    for (const row of placed.data.cities[0].closest) if (row.strength !== 'faint') expect(row.line).toMatch(/Reading confidence 70%\.$/u);
+    for (const row of placed.data.cities[0].closest) if (row.strength !== 'faint') expect(row.line).not.toMatch(/Reading confidence/u);
     expect(JSON.stringify(placed)).not.toContain('Reading confidence 55%');
   });
 

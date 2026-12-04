@@ -36,6 +36,8 @@ import { readingConfidence, readingConfidenceLabel } from '../reading-confidence
 import { horoscopePeriodShareUrl } from '../share-links';
 import type { HoroscopeWindow } from '../horoscope/window';
 import { softenHealth } from './reading-guards';
+import { distinctDailyReading } from '../horoscope-variety';
+import { CONFIDENCE_MEANING } from '../server-tone';
 
 const DAY = 86_400_000;
 const ZONE_PATTERN = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+){0,3}$/;
@@ -210,7 +212,8 @@ export async function getHoroscopePeriod(
     } else notes.push(`The weekly reading for ${label} isn't kept here; Zodiacs keeps the current week's.`);
     for (const edition of window.editions.filter((candidate) => candidate.anchorDate >= from && candidate.anchorDate <= to)) {
       const daily = resolveHoroscope(window, { sign, period: 'day', focus, date: edition.anchorDate }, zone, 'request', today);
-      if (daily.status === 'available' && daily.reading) focusReadings.push({ date: edition.anchorDate, title: daily.reading.title, paragraphs: daily.reading.paragraphs });
+      // Each day is made distinct from the day before (../horoscope-variety.ts): a week's list never repeats a day word for word.
+      if (daily.status === 'available' && daily.reading) focusReadings.push({ date: edition.anchorDate, title: daily.reading.title, paragraphs: distinctDailyReading(window, sign, focus, edition.anchorDate, daily.reading.paragraphs) });
     }
     notes.push(focusReadings.length
       ? `Zodiacs writes ${focus} readings by the day; these are the ones published for days in this week.`
@@ -252,10 +255,10 @@ export async function getHoroscopePeriod(
   if (focus !== 'general') {
     const rule = FOCUS_RULE[focus];
     sky = sky.filter((event) => rule.planets.includes(event.planet) || rule.houses.includes(event.house));
-    notes.push(`For ${focus}, the sky keeps ${rule.words}.`);
+    notes.push(`For ${focus}, the sky highlights ${rule.words}.`);
   }
   if (args.period !== 'week' && focus !== 'general' && reading) notes.push(`The ${args.period === 'month' ? 'monthly' : 'yearly'} reading itself is written for the whole sign, not only ${focus}.`);
-  if (focus === 'love') notes.push('If the person is under 18, do not frame this as romance or attraction.');
+  if (focus === 'love') notes.push('Love readings apply to adults 18 and over.');
   // Said only when no zone was given or shared: the dates are then UTC's.
   if (zoneSource === 'default') notes.push('Dates assume UTC because no time zone was given.');
 
@@ -268,7 +271,7 @@ export async function getHoroscopePeriod(
     pageUrl,
     confidence: readingConfidence('sign'),
     confidenceLabel: readingConfidenceLabel('sign'),
-    disclosure: `${HOROSCOPE_DISCLOSURE} ${readingConfidenceLabel('sign')}.`,
+    disclosure: `${HOROSCOPE_DISCLOSURE} ${readingConfidenceLabel('sign')}: this reading uses the Sun sign alone, and the number says ${CONFIDENCE_MEANING}.`,
   };
   const links = [
     { title: `${signName} horoscopes on Zodiacs`, url: pageUrl },

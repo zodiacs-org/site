@@ -34,11 +34,12 @@ import { getSolarReturn } from './features/solar-return';
 import { getNumerology } from './features/numerology';
 import { getGoodDays } from './features/good-days';
 import { drawTarotReading } from './features/tarot';
-import { NO_MEDICAL_TIMING, isMedicalGoal } from '../lib/good-days/goals';
+import { CONFIDENCE_MEANING, SERVER_MINOR_LOVE_NOTE, goodDaysPolicyRefusal, softenMinorServer } from './server-tone';
+import { distinctDailyReading } from './horoscope-variety';
 import type { HoroscopeProgram } from '../lib/horoscope-program-types';
 import type { z } from 'zod';
 import { AI_RESULT_SCHEMA, AI_TOOL_NAMES, AI_VERSION, ALL_AI_TOOL_NAMES, COVERAGE_TOOL_NAMES, INPUT_SCHEMAS, MAX_EVENT_DAYS, OCCASION_NOTE, OCCASION_TOOL_NAMES, ORIGIN, OUTPUT_SCHEMAS, PLACE_TOOL_NAMES, SKY_EVENTS_OUTPUT_SCHEMAS, SKY_EVENTS_TOOL_NAMES, NUMEROLOGY_TOOL_NAMES, TAROT_TOOL_NAMES, UNDER_13_REFUSAL, YEAR_SCORE_TOOL_NAMES, SOLAR_RETURN_TOOL_NAMES, inputSchemaFor, GOOD_DAYS_TOOL_NAMES, type AiToolName, type SolarReturnToolName, type CoverageToolName, type GoodDaysToolName, type NumerologyToolName, type TarotToolName, type PlaceToolName, type SkyEventsToolName, type YearScoreToolName } from './contracts';
-import { MINOR_LOVE_NOTE, isUnder13, isUnderAge } from './features/reading-guards';
+import { isUnder13, isUnderAge } from './features/reading-guards';
 import { earliestToday } from '../lib/birth-date-policy';
 import { birthDateAgeGate } from './birth-date-age-gate';
 import { UNDER_13_SENTENCE as AGE_FIRST_UNDER_13 } from '../lib/good-days/find';
@@ -288,8 +289,11 @@ export function coverageInputRefusal(tool: CoverageToolName | PlaceToolName | Sk
   const parsed = schema.safeParse(input ?? {});
   if (parsed.success) return null;
   const record = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
-  // A goal asking for medical timing gets its own sentence, so it is not carried over to another goal.
-  if (tool === 'find_good_days' && isMedicalGoal(record.goal)) return failure(tool, 'invalid-request', NO_MEDICAL_TIMING);
+  // Out-of-scope goals (medical, financial, gambling, election) get warm domain boundaries instead of the raw enum list.
+  if (tool === 'find_good_days') {
+    const policy = goodDaysPolicyRefusal(record.goal);
+    if (policy) return failure(tool, 'invalid-request', policy);
+  }
   const sentences = parsed.error.issues.map((issue: z.core.$ZodIssue) => {
     const field = issue.path.map((part) => (typeof part === 'number' ? `[${part}]` : String(part))).join('.').replace(/\.\[/gu, '[');
     if (issue.code === 'unrecognized_keys') return 'Leave out fields this tool does not take.';
@@ -419,8 +423,58 @@ function occasionCardUrl(args: { occasion: string; date: string; time?: string; 
   return `${ORIGIN}/occasions/#${params.toString()}`;
 }
 
-function milestoneRow(milestone: Milestone) {
-  return { kind: milestone.kind, name: MILESTONE_WORDS[milestone.kind].name, index: milestone.index, age: milestone.age, first: milestone.first, last: milestone.last, passes: milestone.passes };
+/**
+ * The Moon's phase reason, when its lit share rounds to 0% or 100%: "growing (0% full)" names a new Moon, and
+ * "shrinking (100% full)" a full one, so the reason says that in words. The points it adds or takes are unchanged.
+ */
+export function moonPhaseReason(reason: string): string {
+  const edge = /^The Moon is (growing|shrinking) \((0|100)% full\): (.+)$/u.exec(reason);
+  if (!edge) return reason;
+  const [, way, lit, meaning] = edge;
+  const phase = lit === '0'
+    ? (way === 'growing' ? 'The Moon has just turned new and is starting to grow' : 'The Moon is in its last dark hours before the new Moon')
+    : (way === 'growing' ? 'The Moon is all but full and still growing' : 'The Moon has just turned full and is starting to wane');
+  return `${phase}: ${meaning}`;
+}
+
+const MILESTONE_ORDINALS = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'];
+/**
+ * What each milestone is, in a clause: the answer's own words. The row states the age just before it, so the clause
+ * names no age of its own: a Uranus opposition falls anywhere from 38 to 44 (births from 1900 to 2012).
+ */
+const MILESTONE_MEANING: Readonly<Record<Milestone['kind'], string>> = {
+  'jupiter-return': 'Jupiter back where it was when you were born, as it is about every twelve years; astrologers read it as the start of a new twelve-year round',
+  'saturn-return': 'Saturn back where it was at your birth, as it is about every 29 years; astrology reads it as a time to take stock and build what lasts',
+  'uranus-opposition': 'Uranus opposite its place at your birth, once in a lifetime, around midlife; astrologers connect it with a wish to do something differently',
+};
+
+/**
+ * A milestone's name as the answer gives it: which one, the age, its dates in words on the asked clock (UTC without
+ * one) and what it means, so the answer reads without the ISO instants beside it. "Saturn return" stays the
+ * milestone's kind; first, last and passes keep their instants for the panel and the card.
+ */
+export function milestoneName(milestone: Milestone, zone: string | null, withMeaning = true): string {
+  const day = (iso: string) => new Intl.DateTimeFormat('en-GB', { timeZone: zone ?? 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
+  const which = milestone.kind === 'uranus-opposition' ? '' : `${MILESTONE_ORDINALS[milestone.index - 1] ?? `Number ${milestone.index}`} `;
+  const title = `${which}${MILESTONE_WORDS[milestone.kind].name}`;
+  const span = milestone.passes.length > 1
+    ? `from ${day(milestone.first)} to ${day(milestone.last)}, in ${milestone.passes.length} passes`
+    : `on ${day(milestone.first)}`;
+  return withMeaning ? `${title}, at age ${milestone.age}, ${span}: ${MILESTONE_MEANING[milestone.kind]}.` : `${title}, at age ${milestone.age}, ${span}.`;
+}
+
+function milestoneRow(milestone: Milestone, zone: string | null = null, withMeaning = true) {
+  return { kind: milestone.kind, name: milestoneName(milestone, zone, withMeaning), index: milestone.index, age: milestone.age, first: milestone.first, last: milestone.last, passes: milestone.passes };
+}
+
+/** Each milestone's row, with what its kind means said on the first of that kind only. */
+function milestoneRows(milestones: readonly Milestone[], zone: string | null) {
+  const said = new Set<Milestone['kind']>();
+  return milestones.map((milestone) => {
+    const first = !said.has(milestone.kind);
+    said.add(milestone.kind);
+    return milestoneRow(milestone, zone, first);
+  });
 }
 const occasionsLink = { title: 'Occasion cards on Zodiacs', url: `${ORIGIN}/occasions/` };
 
@@ -557,7 +611,8 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
           // With the sky events switch, search_sky_events follows them in tools/list; it gives calculated dates, not readings.
           const skyTools = offeredTools(dependencies).filter(isSkyEventsTool).map((name) => `${name} (${SKY_EVENTS_TOOL_SUMMARY[name]})`);
           const skyLine = skyTools.length ? ` ${skyTools.join(', ')} ${skyTools.length > 1 ? 'are' : 'is'} also listed there: calculated dates with no reading and no confidence label.` : '';
-          capabilities.limitations.push(`Version 0.6.0 adds tools listed in tools/list: ${added.slice(0, -1).join(', ')}${added.length > 1 ? ' and ' : ''}${added.at(-1)}. They give astrology's reading plainly, with a reading-confidence label on each forecast (how specific the details were, not the odds that an event happens), never a guarantee, and no health, financial or medical advice.${skyLine} With them Zodiacs offers ${listed + added.length + skyTools.length} tools: the ${listed} in the tools field and these ${added.length + skyTools.length}.`);
+          // The total counts every tool this connection offers (offeredTools), so it stays right as tools are added.
+          capabilities.limitations.push(`Beyond the ${listed} in the tools field, tools/list offers ${added.slice(0, -1).join(', ')}${added.length > 1 ? ' and ' : ''}${added.at(-1)}. They give astrology's reading plainly, with a reading-confidence label on each forecast (how specific the details were, not the odds that an event happens), never a guarantee, and no health, financial or medical advice.${skyLine} Zodiacs offers ${offered.length} tools here in all, and coverage.tools names each one.`);
           capabilities.limitations.push(`Which tool: today, tomorrow or this week's general Sun-sign horoscope, get_horoscope; a month or a year, or the week's love or career readings together, get_horoscope_period; transits to a person's own chart or their year ahead, get_personal_transits; one birthday, get_birthday; lifetime returns, get_life_milestones; a chart read in the chat once a birth date is given, get_natal_chart, or open_chart_studio for the person to fill in;${offered.includes('find_birthplace') ? ' a town or city named instead of coordinates, find_birthplace;' : ''} what changes in the sky over a window, get_upcoming_events; subscribing in a calendar app, get_sky_calendar; a yes or no sky check, check_sky_fact; what a term means, whether two Sun signs are compatible, or two Sun signs as friends, explain_astrology.`);
           if (skyEvents) capabilities.limitations.push('Which tool for sky events: what changes in the sky over the next days or weeks (up to 92 days), get_upcoming_events; one kind of event months or years ahead, such as the next eclipses, a planet\'s next retrograde, when a planet changes sign, every full Moon next year or this week\'s void-of-course Moon periods, search_sky_events; eclipses, retrograde periods and Moons in a calendar app, get_sky_calendar; a yes or no check on one moment or day, check_sky_fact. In a birth chart, get_natal_chart gives the lunar nodes and Chiron, and takes houseSystem placidus for Placidus houses.');
           // Numerology is a separate tradition from astrology, and the line says so.
@@ -653,10 +708,10 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
           ? [...rawCalculation.result.zone.start.flags, ...rawCalculation.result.zone.end.flags]
           : [];
         if (!fixedZone && zoneFlags.includes('calendar-unknown')) {
-          return failure(tool, 'calendar-unknown', 'That date was skipped by a calendar change in the requested time zone, so the civil date is ambiguous without a calendar or country. Omit zone to check across every time zone, or inspect the UTC window with get_upcoming_events.');
+          return failure(tool, 'calendar-unknown', 'That date was skipped by a calendar change in that time zone, so the local date is ambiguous. Try checking without a time zone to inspect the full UTC day.');
         }
         if (zoneFlags.includes('host-zone-data-differs')) {
-          return failure(tool, 'host-zone-data-differs', 'This server\'s time zone rules differ near that date. Omit zone to check across every time zone, or inspect the UTC window with get_upcoming_events.');
+          return failure(tool, 'host-zone-data-differs', 'This server\'s time zone data and Zodiacs\' own zone history disagree near that date, so the local day is uncertain. Try checking without a time zone to inspect the full UTC day.');
         }
         const publishedLocalFlags = (flags: readonly string[]) => flags.filter((flag) => flag === 'dst-gap' || flag === 'dst-fold' || flag === 'lmt');
         const calculation = rawCalculation.result.zone
@@ -688,19 +743,55 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
           try { zone = await zoneAt(context.hostZone, '/zone', resolveZone); zoneSource = 'assistant'; } catch { /* keep UTC */ }
         }
         const window = await dependencies.horoscopeWindow();
-        const localDate = dateInZone(dependencies.now?.() ?? new Date(), zone);
-        // Under 18 on the person's own date, Zodiacs gives no love or romance reading: the general one stands in,
-        // with a note that says so, and no line of any reading reads as romance. The birth date is only compared.
+        const now = dependencies.now?.() ?? new Date();
+        const localDate = dateInZone(now, zone);
+        const ageToday = earliestToday(now);
+        // Under 18 (using UTC-12 earliestToday so nobody passes early in any time zone), Zodiacs gives no love or
+        // romance reading: the general one stands in, with a note that says so, and no line reads as romance.
         // isUnderAge keeps 29 February as 29 February, so someone born on 1 March is still under 18 that day.
-        const minor = args.birthDate !== undefined && isUnderAge(args.birthDate, localDate, 18);
+        const minor = args.birthDate !== undefined && isUnderAge(args.birthDate, ageToday, 18);
         const loveWithheld = minor && args.focus === 'love';
         const request = { period: args.period ?? 'day', focus: loveWithheld ? 'general' : args.focus ?? 'general', ...(args.sign ? { sign: args.sign } : {}), ...(args.date ? { date: args.date } : {}) } as const;
-        const answer = resolveHoroscope(window, request, zone, zoneSource, localDate, ORIGIN);
-        data = minor ? softenMinorAnswer(answer) : answer;
-        if (loveWithheld) (data as { message?: string }).message = answer.message ? `${answer.message} ${MINOR_LOVE_NOTE}` : MINOR_LOVE_NOTE;
-        const horoscope = data as { disclosure: string; reading?: { paragraphs: { text: string; heading?: string }[] }; personal?: { note: string } };
+        const published = resolveHoroscope(window, request, zone, zoneSource, localDate, ORIGIN);
+        // A day's love or career reading is made distinct from the day before's (./horoscope-variety.ts).
+        const answer = published.status === 'available' && published.reading && request.period === 'day' && published.sign
+          ? { ...published, reading: { ...published.reading, paragraphs: distinctDailyReading(window, published.sign, request.focus, published.date, published.reading.paragraphs) } }
+          : published;
+        const softenAnswerServer = (resolved: typeof answer): typeof answer => {
+          const base = softenMinorAnswer(resolved);
+          if (!base.reading) return base;
+          return {
+            ...base,
+            reading: {
+              title: base.reading.title,
+              paragraphs: base.reading.paragraphs.map((p) => (p.heading ? { heading: softenMinorServer(p.heading), text: softenMinorServer(p.text) } : { text: softenMinorServer(p.text) })),
+            },
+          };
+        };
+        const softenPanelServer = (panel: HoroscopePanelData): HoroscopePanelData => {
+          const base = softenMinorPanel(panel);
+          const softenList = (items: { heading?: string; text: string }[]) => items.map((p) => (p.heading ? { heading: softenMinorServer(p.heading), text: softenMinorServer(p.text) } : { text: softenMinorServer(p.text) }));
+          return {
+            ...base,
+            days: base.days.map((day) => ({
+              date: day.date,
+              focuses: {
+                general: { ...day.focuses.general, paragraphs: softenList(day.focuses.general.paragraphs) },
+                love: day.focuses.love,
+                career: { ...day.focuses.career, paragraphs: softenList(day.focuses.career.paragraphs) },
+              },
+            })),
+            weeks: base.weeks.map((week) => ({ ...week, paragraphs: softenList(week.paragraphs) })),
+          };
+        };
+        data = minor ? softenAnswerServer(answer) : answer;
+        if (loveWithheld) (data as { message?: string }).message = answer.message ? `${answer.message} ${SERVER_MINOR_LOVE_NOTE}` : SERVER_MINOR_LOVE_NOTE;
+        const horoscope = data as { status: string; disclosure: string; reading?: { paragraphs: { text: string; heading?: string }[] }; personal?: { note: string } };
         const signLabel = readingConfidenceLabel('sign');
-        horoscope.disclosure = `${horoscope.disclosure} ${signLabel}.`;
+        // The Sun-sign reading's confidence, with what the number means; a personal week below states its own.
+        if (horoscope.status !== 'choose-sign') {
+          horoscope.disclosure = `${horoscope.disclosure} ${signLabel}: this reading uses the Sun sign alone, and the number says ${CONFIDENCE_MEANING}.`;
+        }
         // A personal forecast takes a birth date, so it follows the same switch as the other birth-date tools.
         if (args.birthDate && dependencies.occasions) {
           let birthZone: string | undefined;
@@ -709,17 +800,21 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
             catch { return failure(tool, 'invalid-timezone', "Zodiacs doesn't recognise that birthplace time zone. Use a name such as Europe/London."); }
           }
           try {
-            // Under 18 on the person's own date, no line reads as romance.
-            const personal = guardPersonalWeek(await personalWeek({ birthDate: args.birthDate, ...(args.birthTime ? { birthTime: args.birthTime } : {}), ...(birthZone ? { birthZone } : {}) }, dependencies.now?.() ?? new Date(), localTime(), zone), args.birthDate, localDate);
+            // Under 18 on UTC-12 earliestToday, no line reads as romance.
+            const personal = guardPersonalWeek(await personalWeek({ birthDate: args.birthDate, ...(args.birthTime ? { birthTime: args.birthTime } : {}), ...(birthZone ? { birthZone } : {}) }, now, localTime(), zone), args.birthDate, ageToday);
             const personalLabel = readingConfidenceLabel(readingDetail({ hasDate: true, hasTime: args.birthTime !== undefined, hasPlace: false }));
-            personal.note = `${personal.note} ${personalLabel}.`;
+            const timingHint = personal.timeKnown
+              ? 'With the birth time, the Moon\'s contacts are included.'
+              : 'Without a birth time the Moon\'s contacts are left out; a birth time adds them.';
+            // Its own number, read from the birth date, so it is higher than the Sun-sign reading's and says why.
+            personal.note = `${personal.note} ${timingHint} ${personalLabel} for this personal week, read from the birth date${personal.timeKnown ? ' and time' : ''}.`;
             (data as { personal?: unknown }).personal = personal;
           } catch (error) {
             if (error instanceof RangeError) return failure(tool, 'invalid-request', error.message);
             throw error;
           }
         }
-        if (args.sign) context.horoscopePanel = (minor ? softenMinorPanel : (panel: HoroscopePanelData) => panel)(horoscopePanel(window, args.sign, { period: request.period, focus: request.focus, ...(args.date ? { date: args.date } : {}), ...(zoneSource === 'default' ? {} : { zone }) }, { origin: ORIGIN, ref: context.ref ?? null }));
+        if (args.sign) context.horoscopePanel = (minor ? softenPanelServer : (panel: HoroscopePanelData) => panel)(horoscopePanel(window, args.sign, { period: request.period, focus: request.focus, ...(args.date ? { date: args.date } : {}), ...(zoneSource === 'default' ? {} : { zone }) }, { origin: ORIGIN, ref: context.ref ?? null }));
         links = [...(args.sign ? [{ title: `${args.sign[0].toUpperCase()}${args.sign.slice(1)} on Zodiacs`, url: `${ORIGIN}/horoscopes/${args.sign}/` }] : []), methodLink, dailyEmailLink(ORIGIN, args.sign)];
         break;
       }
@@ -754,7 +849,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         const cardUrl = occasionCardUrl({ ...args, latitude: hasPlace ? roundCoordinate(args.latitude!) : undefined, longitude: hasPlace ? roundCoordinate(args.longitude!) : undefined, date, ...(zone ? { zone } : {}) });
         const detail = readingDetail({ hasDate: true, hasTime: args.time !== undefined, hasPlace });
         const label = readingConfidenceLabel(detail);
-        const withLabel = <T extends { verdict: string; reasons: string[] }>(rating: T): T => ({ ...rating, verdict: `${rating.verdict}. ${label}.`, reasons: [...rating.reasons, label] });
+        const withLabel = <T extends { verdict: string; reasons: string[] }>(rating: T): T => ({ ...rating, verdict: `${rating.verdict}. ${label}.`, reasons: rating.reasons.map(moonPhaseReason) });
         const rating = withLabel(rateOccasionDate(args.occasion, card.sky));
         if (best) best = { ...best, best: best.best.map((day) => withLabel(day)) };
         const signOf = (body: string) => card.sky.bodies.find((row) => row.body === body)?.sign ?? null;
@@ -766,7 +861,8 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
           occasion: args.occasion, date, time: args.time ?? null, zone, place: args.place ?? null, names: args.names ?? null,
           card: card.words,
           instant: clockTime(card.instant, zone), instantIs: args.time ? 'given-time' : zone ? 'local-noon' : 'utc-noon',
-          sky: { bodies: card.sky.bodies, moon: card.sky.moon, retrograde: card.sky.retrograde },
+          // A degree of 29.95 or more rounds to 30.0, which is the next sign's 0; it is shown as 29.9 of its own sign.
+          sky: { bodies: card.sky.bodies.map((row) => (row.degree >= 30 ? { ...row, degree: 29.9 } : row)), moon: card.sky.moon, retrograde: card.sky.retrograde },
           moonSignChange: card.moonSignChange,
           rating,
           bestDays: best,
@@ -805,7 +901,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         }
         data = {
           birthDate: args.birthDate, timeKnown: card.timeKnown, asOf: card.asOf,
-          milestones: card.milestones.map(milestoneRow), next: card.next ? milestoneRow(card.next) : null,
+          milestones: milestoneRows(card.milestones, zone), next: card.next ? milestoneRow(card.next, zone) : null,
           numbers: card.numbers,
           // The page's link carries the birth date only, so it reproduces an untimed answer and no other.
           cardUrl: args.time === undefined && args.zone === undefined && args.longitude === undefined
@@ -860,7 +956,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
       case 'get_natal_chart': {
         const args = (skyEvents ? natalChartInputWithHouses : INPUT_SCHEMAS.get_natal_chart).parse(input);
         const zone = args.zone ? await zoneAt(args.zone, '/zone', resolveZone) : undefined;
-        const today = (dependencies.now?.() ?? new Date()).toISOString().slice(0, 10);
+        const today = earliestToday(dependencies.now?.() ?? new Date());
         const result = await feature(() => getNatalChart({ ...args, ...(zone ? { zone } : {}) }, localTime(), ORIGIN, today, { skyEvents }));
         if ('failure' in result) return failure(tool, 'invalid-request', result.failure);
         ({ data, links } = result);
@@ -913,7 +1009,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         break;
       }
       case 'explain_astrology': {
-        ({ data, links } = explainAstrology(INPUT_SCHEMAS.explain_astrology.parse(input), ORIGIN, { skyEvents, ...(numerologyOn(dependencies) ? { numerology: true } : {}), ...(tarotOn(dependencies) ? { tarot: true, ...(dependencies.tarotPage ? { tarotPage: true, tarotOrigin: dependencies.siteOrigin ?? ORIGIN } : {}) } : {}) }));
+        ({ data, links } = explainAstrology(INPUT_SCHEMAS.explain_astrology.parse(input), ORIGIN, { skyEvents, ...(personalOn(dependencies) ? { vedic: true } : {}), ...(numerologyOn(dependencies) ? { numerology: true } : {}), ...(tarotOn(dependencies) ? { tarot: true, ...(dependencies.tarotPage ? { tarotPage: true, tarotOrigin: dependencies.siteOrigin ?? ORIGIN } : {}) } : {}) }));
         break;
       }
       case 'search_sky_events': {

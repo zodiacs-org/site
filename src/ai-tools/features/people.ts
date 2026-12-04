@@ -20,6 +20,7 @@ import { validOccasionDate } from '../../lib/occasions/card';
 import { matchTwins, twinSigns, type TwinPerson } from '../../lib/sharing/twins';
 import rawIndex from './people-index.json';
 import { chartTwinsShareUrl, famousChartShareUrl } from '../share-links';
+import { skippedTimeNoteFor } from '../clock-notes';
 
 const DEFAULT_ORIGIN = 'https://zodiacs.org';
 const MAX_TWINS = 12;
@@ -121,6 +122,7 @@ export async function findChartTwins(args: ChartTwinsArgs, localTime: LocalTimeM
   const timeKnown = input.time !== undefined;
   let utc: Date;
   let flags: ChartInput['flags'];
+  let skipped: string | null = null;
   if (timeZone) {
     await localTime.prepareLocalTime(input.birthDate, timeZone);
     const resolved = input.longitude !== undefined
@@ -128,6 +130,8 @@ export async function findChartTwins(args: ChartTwinsArgs, localTime: LocalTimeM
       : localTime.resolveLocalToUtc(input.birthDate, input.time ?? '12:00', timeZone);
     utc = resolved.utc;
     flags = resolved.flags;
+    // A time the clock skipped is read at the same moment on the new clock, and the notes say so first.
+    skipped = skippedTimeNoteFor(input.birthDate, input.time, resolved);
   } else {
     const [year, month, day] = input.birthDate.split('-').map(Number);
     utc = new Date(Date.UTC(year, month - 1, day) + DAY / 2);
@@ -140,8 +144,10 @@ export async function findChartTwins(args: ChartTwinsArgs, localTime: LocalTimeM
     ...(flags ? { flags } : {}),
   });
   const signs = twinSigns(chart);
-  const matches = signs.sun === null && signs.moon === null ? [] : matchTwins(signs, TWIN_DIRECTORY);
-  const notes: string[] = [TWINS_NOTES.limit];
+  // Strongest first: both signs shared, then the Sun, then the Moon; names in order within each (matchTwins sorts by name).
+  const strength = (match: { count: number; sun: boolean }) => (match.count === 2 ? 0 : match.sun ? 1 : 2);
+  const matches = signs.sun === null && signs.moon === null ? [] : matchTwins(signs, TWIN_DIRECTORY).sort((a, b) => strength(a) - strength(b));
+  const notes: string[] = [...(skipped ? [skipped] : []), TWINS_NOTES.limit];
   if (signs.moon === null) notes.push(TWINS_NOTES.noMoon);
   if (signs.sun === null) notes.push(TWINS_NOTES.noSun);
   else if (matches.length === 0) notes.push(TWINS_NOTES.none);
@@ -207,9 +213,9 @@ export const famousChartData = z.discriminatedUnion('found', [
 ]);
 export type FamousChartData = z.infer<typeof famousChartData>;
 
-/** The people page's own caption for the noon reference chart. */
+/** The caption for the noon reference chart, in plain words: no dash, and "sect" said as a day or night birth. */
 export function noonChartNote(birthplace: string): string {
-  return `Positions at 12:00 civil time in ${birthplace}—a reference instant, not a birth time. No houses, rising sign, angles, or sect were computed.`;
+  return `Positions are for 12:00 civil time in ${birthplace}, a reference time rather than a birth time, so the houses, the rising sign and the angles are left out, and so is whether it was a day or a night birth.`;
 }
 export const NOT_FOUND_NOTE = 'Zodiacs has no chart for this name in its famous-people directory.';
 
@@ -230,6 +236,43 @@ function score(query: string, queryTokens: string[], entry: typeof NORMALIZED[nu
   // Every word given must start a word of the name, so 'Ada Nobody' is not Ada Lovelace.
   if (queryTokens.every((token) => entry.tokens.some((word) => word.startsWith(token)))) return 1;
   return 0;
+}
+
+const listOr = (names: readonly string[]) => (names.length < 3 ? names.join(' or ') : `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`);
+
+/** The fewest single-letter edits (a letter added, dropped, changed, or two neighbours swapped) from one word to another. */
+function editDistance(a: string, b: string): number {
+  const rows = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= a.length; i += 1) {
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      rows[i][j] = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) rows[i][j] = Math.min(rows[i][j], rows[i - 2][j - 2] + 1);
+    }
+  }
+  return rows[a.length][b.length];
+}
+
+/**
+ * Directory people a misspelt name most likely means ("Ada Lovlace" is Ada Lovelace): each word given is one edit
+ * from a word of the name, or the same, and words of three letters or fewer must match. Closest first; empty when none.
+ */
+export function suggestPeople(name: string): IndexPerson[] {
+  const query = normalizeName(name).split(' ').filter(Boolean);
+  if (!query.length) return [];
+  return NORMALIZED
+    .map((entry) => {
+      let total = 0;
+      for (const token of query) {
+        const best = Math.min(...entry.tokens.map((word) => (token.length <= 3 ? (word === token ? 0 : 9) : editDistance(token, word))));
+        if (best > 1) return null;
+        total += best;
+      }
+      return { entry, total };
+    })
+    .filter((hit): hit is { entry: typeof NORMALIZED[number]; total: number } => hit !== null && hit.total > 0)
+    .sort((a, b) => a.total - b.total || a.entry.person.name.localeCompare(b.entry.person.name, 'en'))
+    .map((hit) => hit.entry.person);
 }
 
 /** Ranked directory matches for a name; empty when none. */
@@ -254,9 +297,14 @@ export function getFamousChart(args: FamousChartArgs, origin: string = DEFAULT_O
   const [best, ...rest] = searchPeople(input.name);
   const directory = { title: 'Famous birth charts on Zodiacs', url: `${origin}/people/` };
   if (!best) {
+    // A name a letter or two out ("Ada Lovlace") gets the people it most likely means, to ask about, never a chart.
+    const suggestions = suggestPeople(input.name).slice(0, MAX_ALSO);
+    const note = suggestions.length
+      ? `Zodiacs has no chart under that spelling in its famous-people directory. Did you mean ${listOr(suggestions.map((person) => person.name))}?`
+      : NOT_FOUND_NOTE;
     return {
-      data: famousChartData.parse({ found: false, query: input.name, suggestions: [], directoryUrl: `${origin}/people/`, note: NOT_FOUND_NOTE }),
-      links: [directory],
+      data: famousChartData.parse({ found: false, query: input.name, suggestions: suggestions.map((person) => ({ name: person.name, slug: person.slug, url: personUrl(origin, person.slug) })), directoryUrl: `${origin}/people/`, note }),
+      links: [directory, ...suggestions.map((person) => ({ title: `${person.name}'s chart on Zodiacs`, url: personUrl(origin, person.slug) }))],
     };
   }
   const url = personUrl(origin, best.slug);

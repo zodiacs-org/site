@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import { AI_RESULT_SCHEMA, INPUT_SCHEMAS, WITHDRAWN_OCCASION_REFUSAL, WITHDRAWN_OCCASIONS } from './contracts';
+import { goodDaysPolicyRefusal } from './server-tone';
 
 /**
  * Builds a structured refusal for tool arguments that fail the input schema, naming
@@ -30,14 +31,19 @@ const folded = (value: unknown) => (typeof value === 'string' ? value.normalize(
 
 function sentence(issue: z.core.$ZodIssue, schema: any, args: unknown): string {
   if (issue.code === 'custom') return issue.message;
-  if (issue.code === 'unrecognized_keys') return 'The arguments include a field this tool does not accept; call tools/list for its fields.';
+  if (issue.code === 'unrecognized_keys') return 'Leave out fields this tool does not take.';
   const located = fieldAt(schema, issue.path);
-  if (!located) return 'The arguments do not match the input schema; call tools/list for its fields.';
+  if (!located) return 'Check the required fields and formats, then try again.';
   const { name, field } = located;
   const inner = unwrap(field); const description: string | undefined = field?.description ?? inner?.description;
   if (issue.code === 'invalid_type' && (issue as any).input === undefined) return `${name} is required.`;
   // A withdrawn occasion gets its own sentence, so the assistant does not carry a child's day over to another occasion.
   if (issue.code === 'invalid_value' && issue.path.at(-1) === 'occasion' && WITHDRAWN_OCCASIONS.includes(folded(valueAt(args, issue.path)))) return WITHDRAWN_OCCASION_REFUSAL;
+  // Out-of-scope goals on find_good_days (medical, financial, gambling, election) get warm domain boundaries instead of the raw enum list.
+  if (issue.code === 'invalid_value' && issue.path.at(-1) === 'goal') {
+    const policy = goodDaysPolicyRefusal(valueAt(args, issue.path));
+    if (policy) return policy;
+  }
   if (issue.code === 'invalid_value' && Array.isArray((issue as any).values)) return `${name} must be one of: ${(issue as any).values.join(', ')}.`;
   const iso = /ISO 8601 time with Z or an offset/.test(description ?? '');
   return `${name} is not in the accepted form.${iso ? ISO_HINT : description ? ` ${description}` : ''}`;
