@@ -1,5 +1,7 @@
 import SignChip from './SignChip';
+import SkyHorizonArc, { meanLunarPhase } from './SkyHorizonArc';
 import { NextActionCard } from '../components/NextActionCard';
+import { signForLongitude } from '../lib/signs';
 import { newestSavedChart } from '../lib/today/state';
 import { useProfile } from '../lib/hooks/useProfile';
 import { explicitSelfChart } from '../lib/profile/read-store';
@@ -52,11 +54,24 @@ export default function WelcomeBack({ locale: rawLocale = 'en' }: { locale?: Loc
           title={!englishHome || handle ? tf(locale, 'todayForName', { name: handle }) : 'Today, for your chart'}
           body={t(locale, 'savedChartTodayBody')}
           meta={(
-            <dl class="wb__three" aria-hidden={!chart || undefined}>
-              {sun && <><dt class="mono--label">{t(locale, 'sun')}</dt><dd><SignChip lon={sun.lon} locale={locale} /></dd></>}
-              {moon && <><dt class="mono--label">{t(locale, 'moon')}</dt><dd><SignChip lon={moon.lon} locale={locale} /></dd></>}
-              {asc != null && Number.isFinite(asc) && <><dt class="mono--label">{t(locale, 'rising')}</dt><dd><SignChip lon={asc} locale={locale} /></dd></>}
-            </dl>
+            <>
+              <dl class="wb__three" aria-hidden={!chart || undefined}>
+                {sun && <><dt class="mono--label">{t(locale, 'sun')}</dt><dd><SignChip lon={sun.lon} locale={locale} /></dd></>}
+                {moon && <><dt class="mono--label">{t(locale, 'moon')}</dt><dd><SignChip lon={moon.lon} locale={locale} /></dd></>}
+                {asc != null && Number.isFinite(asc) && <><dt class="mono--label">{t(locale, 'rising')}</dt><dd><SignChip lon={asc} locale={locale} /></dd></>}
+              </dl>
+              {/* The shell draws the empty sky; the chart's hues and tonight's Moon fill it in place. */}
+              {englishHome && (
+                <div class="wb__horizon" aria-hidden="true">
+                  <SkyHorizonArc
+                    sunHue={sun ? signForLongitude(sun.lon).hue : null}
+                    moonHue={moon ? signForLongitude(moon.lon).hue : null}
+                    risingHue={asc != null && Number.isFinite(asc) ? signForLongitude(asc).hue : null}
+                    moon={chart ? meanLunarPhase(Date.now()) : null}
+                  />
+                </div>
+              )}
+            </>
           )}
           primary={(
             <a class="btn btn--primary" href={localizePath(locale, englishHome ? '/today/' : '/transits/')}>
