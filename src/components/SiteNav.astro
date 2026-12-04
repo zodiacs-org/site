@@ -111,7 +111,7 @@ const primaryToolGroups = [
   },
   {
     label: {
-      en: 'Heart & people', es: 'Vínculos y emociones', pt: 'Vínculos e emoções', fr: 'Liens et émotions', it: 'Legami ed emozioni', ru: 'Отношения и эмоции',
+      en: 'Relationships & emotions', es: 'Vínculos y emociones', pt: 'Vínculos e emoções', fr: 'Liens et émotions', it: 'Legami ed emozioni', ru: 'Отношения и эмоции',
       'zh-hans': '情感与关系', 'zh-hant': '情感與關係',
     }[locale],
     tools: ['/compatibility/', '/moon-sign/'].map((href) => toolByHref.get(href)).filter((tool): tool is NavTool => Boolean(tool)),
@@ -378,31 +378,33 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
       data-dock-profile={tab.key === 'profile' ? '' : undefined}
       data-account-entry={tab.key === 'profile' ? '' : undefined}
     >
-      <svg class="mobile-dock__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        {tab.key === 'today' && (
-          <>
-            <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.45" />
-            <path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.64 5.64l1.55 1.55M16.81 16.81l1.55 1.55M18.36 5.64l-1.55 1.55M7.19 16.81l-1.55 1.55" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
-          </>
-        )}
-        {tab.key === 'chart' && (
-          <>
-            <circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.45" />
-            <circle cx="12" cy="12" r="3.4" stroke="currentColor" stroke-width="1.25" />
-            <path d="M12 3.75v4.85M12 15.4v4.85M3.75 12h4.85M15.4 12h4.85" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
-          </>
-        )}
-        {tab.key === 'signs' && (
-          <path d="M12 3.5l2.15 6.35L20.5 12l-6.35 2.15L12 20.5l-2.15-6.35L3.5 12l6.35-2.15L12 3.5Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" />
-        )}
-        {tab.key === 'profile' && (
-          <>
-            <circle cx="12" cy="8.2" r="3.3" stroke="currentColor" stroke-width="1.45" />
-            <path d="M5.5 20v-1.4a6.5 6.5 0 0 1 13 0V20" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
-          </>
-        )}
-      </svg>
-      <span class="mobile-dock__label">{tab.label}</span>
+      <span class="mobile-dock__face">
+        <svg class="mobile-dock__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          {tab.key === 'today' && (
+            <>
+              <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.45" />
+              <path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.64 5.64l1.55 1.55M16.81 16.81l1.55 1.55M18.36 5.64l-1.55 1.55M7.19 16.81l-1.55 1.55" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
+            </>
+          )}
+          {tab.key === 'chart' && (
+            <>
+              <circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.45" />
+              <circle cx="12" cy="12" r="3.4" stroke="currentColor" stroke-width="1.25" />
+              <path d="M12 3.75v4.85M12 15.4v4.85M3.75 12h4.85M15.4 12h4.85" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+            </>
+          )}
+          {tab.key === 'signs' && (
+            <path d="M12 3.5l2.15 6.35L20.5 12l-6.35 2.15L12 20.5l-2.15-6.35L3.5 12l6.35-2.15L12 3.5Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" />
+          )}
+          {tab.key === 'profile' && (
+            <>
+              <circle cx="12" cy="8.2" r="3.3" stroke="currentColor" stroke-width="1.45" />
+              <path d="M5.5 20v-1.4a6.5 6.5 0 0 1 13 0V20" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
+            </>
+          )}
+        </svg>
+        <span class="mobile-dock__label">{tab.label}</span>
+      </span>
     </a>
   ))}
 </nav>
@@ -809,8 +811,12 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     color: var(--text-2);
   }
   .tools-menu__more-toggle::-webkit-details-marker { display: none; }
-  .tools-menu__more-toggle:hover,
   .tools-menu__more-toggle:focus-visible { background: rgba(198, 204, 218, 0.07); color: var(--text); }
+  /* The one control in the menu that stays on screen after a tap: on a
+     tablet's touch screen, a leftover hover would leave it lit. */
+  @media (hover: hover) and (pointer: fine) {
+    .tools-menu__more-toggle:hover { background: rgba(198, 204, 218, 0.07); color: var(--text); }
+  }
   .tools-menu__more-toggle svg { transition: transform var(--dur-1) var(--ease); }
   .tools-menu__more-drawer[open] .tools-menu__more-toggle svg { transform: rotate(180deg); }
   .tools-menu__more {
@@ -1198,7 +1204,6 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     display: grid;
     justify-items: center;
     align-content: center;
-    gap: 3px;
     min-width: 0;
     min-height: 46px;
     padding: 4px 2px 2px;
@@ -1207,12 +1212,31 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
-    transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+    /* A tab is a control: a long press neither selects its word nor opens
+       the link preview. */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
-  .mobile-dock__item:active { transform: scale(0.96); }
-  @media (hover: hover) {
+  /* The icon and its word take the press together, so the current-tab line
+     on the bar's top edge stays put. They dim and sink slightly the moment a
+     finger lands (Base.astro's touch listener turns :active on in iOS
+     Safari); reduced motion keeps the dim and drops the scale. */
+  .mobile-dock__face {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    min-width: 0;
+    max-width: 100%;
+    transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), opacity 140ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .mobile-dock__item:active .mobile-dock__face { transform: scale(0.94); opacity: 0.72; }
+  /* Touch screens keep a tapped link "hovered"; only a mouse gets hover. */
+  @media (hover: hover) and (pointer: fine) {
     .mobile-dock__item:hover { color: var(--text); }
   }
+  /* The saved-chart tint comes first so the current tab always shows brightest. */
+  .mobile-dock__item.has-saves { color: var(--accent); }
   .mobile-dock__item[aria-current] { color: var(--ink-0); }
   .mobile-dock__item[aria-current]::before {
     content: '';
@@ -1225,7 +1249,6 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     background: var(--ink-0);
     transform: translateX(-50%);
   }
-  .mobile-dock__item.has-saves { color: var(--accent); }
   .mobile-dock__icon { flex: none; }
   .mobile-dock__label {
     max-width: 100%;
@@ -1263,7 +1286,8 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
   }
   @media (prefers-reduced-motion: reduce) {
     .tools-menu__more-toggle svg,
-    .mobile-dock__item { transition: none; }
+    .mobile-dock__face { transition: none; }
+    .mobile-dock__item:active .mobile-dock__face { transform: none; }
   }
   @media print {
     .mobile-dock { display: none !important; }

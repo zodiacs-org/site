@@ -6,11 +6,11 @@
     "script": "tests/phase1-acceptance-drive.mjs",
     "contractVersion": 4
   },
-  "capturedAt": "2026-12-04T03:19:45.056Z",
+  "capturedAt": "2026-12-04T06:10:47.441Z",
   "browser": "Chromium 158.0.8127.108",
   "dailyDate": "2026-12-04",
   "publicationCanonicalSha256": "c93033ab97258d90a8466a87341b2d6e3f029e87b5f8419c4ae93b72f458a386",
-  "templateSourceSha256": "ae1ba5428952572a5e28cda5a1b75cbcc7960321eae9ab73d1310e732fa2d2a8",
+  "templateSourceSha256": "57f33d9c2e11b5ca4d1c466d31d7c308e08596d645dfe57b9f4e6c2a1f2870c3",
   "renderPayloadSha256": {
     "daily": "401c354bcbce5ade086ee3952ebbc049724d596ee8b1faecb266c777bc1b8fc7",
     "dailyPublication": "221d1180b6f0decd851b55800ba89fa2323759d3c616819b843ca299f0eba19b",
@@ -19,8 +19,8 @@
   },
   "buildReceipt": {
     "schema": "zodiacs.phase1-build-receipt.v1",
-    "builtAt": "2026-12-04T03:18:53.874Z",
-    "templateSourceSha256": "ae1ba5428952572a5e28cda5a1b75cbcc7960321eae9ab73d1310e732fa2d2a8",
+    "builtAt": "2026-12-04T06:09:59.158Z",
+    "templateSourceSha256": "57f33d9c2e11b5ca4d1c466d31d7c308e08596d645dfe57b9f4e6c2a1f2870c3",
     "dailyDate": "2026-12-04",
     "publicationCanonicalSha256": "c93033ab97258d90a8466a87341b2d6e3f029e87b5f8419c4ae93b72f458a386",
     "renderPayloadSha256": {
@@ -138,7 +138,7 @@
         "file": "daily-360.png",
         "width": 360,
         "height": 9131,
-        "sha256": "b559a499508b581dd994350199bad55c05c725c4b0e26a27b2a56e6103e6379d"
+        "sha256": "4d5ad3ff1f5b4614cd531fbbfc70c6e0dee3b300989c14c657cb1dcbc295761a"
       },
       "layout": {
         "clientWidth": 360,
@@ -186,7 +186,7 @@
         "file": "tomorrow-360.png",
         "width": 360,
         "height": 8674,
-        "sha256": "c590b5a41d95a023e6ac822d70c3c8932e9250f7b213d47c56f61cd7b01f8b86"
+        "sha256": "38eb6af0b6322e298da9873d4d1681af043fed19e8cf276f1fdb43a34e5bf2d0"
       },
       "layout": {
         "clientWidth": 360,
@@ -330,7 +330,7 @@
         "file": "love-360.png",
         "width": 360,
         "height": 8514,
-        "sha256": "55fbece94fe462e7fb100d77c2b2ce54dbca46b4904cdde296f54d9667f8a47b"
+        "sha256": "629b6b872859d1d399b77ddd46e166804619f6e8fdacd9db7e17f9fc3572ee43"
       },
       "layout": {
         "clientWidth": 360,
@@ -426,7 +426,7 @@
         "file": "yearly-360.png",
         "width": 360,
         "height": 16784,
-        "sha256": "d1ea8b32bcf905c0cfbc31e13e20ed42c51f4484bcd1c32e0e24047386842ded"
+        "sha256": "4d8fcad82abdcd6479432d889db739ebd8e7237bb8f0893fa69e38847a4fdb96"
       },
       "layout": {
         "clientWidth": 360,

@@ -36,15 +36,17 @@ export interface MobileDockTab {
   ariaLabel: string | undefined;
 }
 
-export const MOBILE_DOCK_COPY: Record<PageLocale, { nav: string; home: string; chart: string; me: string }> = {
-  en: { nav: 'Quick navigation', home: 'Home', chart: 'Chart', me: 'Me' },
-  es: { nav: 'Navegación rápida', home: 'Inicio', chart: 'Carta', me: 'Yo' },
-  pt: { nav: 'Navegação rápida', home: 'Início', chart: 'Mapa', me: 'Eu' },
-  fr: { nav: 'Navigation rapide', home: 'Accueil', chart: 'Thème', me: 'Moi' },
-  it: { nav: 'Navigazione rapida', home: 'Home', chart: 'Tema', me: 'Io' },
-  ru: { nav: 'Быстрая навигация', home: 'Главная', chart: 'Карта', me: 'Я' },
-  'zh-hans': { nav: '快捷导航', home: '首页', chart: '星盘', me: '我的' },
-  'zh-hant': { nav: '快捷導覽', home: '首頁', chart: '星盤', me: '我的' },
+// The profile tab uses the word phone apps use there in each language: "Me" in
+// English, 我的 in Chinese, and the word for profile in the others.
+export const MOBILE_DOCK_COPY: Record<PageLocale, { nav: string; home: string; chart: string; profile: string }> = {
+  en: { nav: 'Quick navigation', home: 'Home', chart: 'Chart', profile: 'Me' },
+  es: { nav: 'Navegación rápida', home: 'Inicio', chart: 'Carta', profile: 'Perfil' },
+  pt: { nav: 'Navegação rápida', home: 'Início', chart: 'Mapa', profile: 'Perfil' },
+  fr: { nav: 'Navigation rapide', home: 'Accueil', chart: 'Thème', profile: 'Profil' },
+  it: { nav: 'Navigazione rapida', home: 'Home', chart: 'Tema', profile: 'Profilo' },
+  ru: { nav: 'Быстрая навигация', home: 'Главная', chart: 'Карта', profile: 'Профиль' },
+  'zh-hans': { nav: '快捷导航', home: '首页', chart: '星盘', profile: '我的' },
+  'zh-hant': { nav: '快捷導覽', home: '首頁', chart: '星盤', profile: '我的' },
 };
 
 /** The four tabs for a page in `locale` at `path` (Astro.url.pathname). */
@@ -83,6 +85,6 @@ export function mobileDockTabs(locale: PageLocale, path: string): MobileDockTab[
     tab('chart', '/birth-chart/', copy.chart, (href) => path.startsWith(href)),
     // Signs holds the horoscope pages and the twelve sign guides.
     tab('signs', '/horoscopes/', t(locale, 'navSigns'), (href) => path.startsWith(href) || signGuides.includes(path)),
-    tab('profile', '/profile/', copy.me, (href) => path.startsWith(href)),
+    tab('profile', '/profile/', copy.profile, (href) => path.startsWith(href)),
   ];
 }

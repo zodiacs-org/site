@@ -348,6 +348,11 @@ describe('SiteNav Tools menu: three groups of two doors (ZOD-425)', () => {
     expect(nav).toContain('<span class="tools-menu__group-label" aria-hidden="true">{group.label}</span>');
   });
 
+  it('names the second group in English as the other languages do', () => {
+    expect(frontmatter).toContain("en: 'Relationships & emotions', es: 'Vínculos y emociones', pt: 'Vínculos e emoções', fr: 'Liens et émotions', it: 'Legami ed emozioni', ru: 'Отношения и эмоции',");
+    expect(nav).not.toContain('Heart & people');
+  });
+
   it('marks exactly the grid doors for arrow keys, in Tools and in Signs', () => {
     expect(nav.match(/data-menu-item(?=[\s>])/gu)).toHaveLength(2);
     expect(nav).toContain('class="tools-menu__item"\n              data-menu-item');
@@ -494,18 +499,58 @@ describe('SiteNav phone tab bar: geometry and clearance (ZOD-425)', () => {
   });
 
   it('gives every tab a finger-sized target, a press response and a reduced-motion fallback', () => {
+    const face = declarations(topLevel(css), '.mobile-dock__face');
     expect(px(tab['min-height'])).toBeGreaterThanOrEqual(44);
-    expect(tab.transition).toMatch(/^transform \d+ms/u);
     expect(tab['-webkit-tap-highlight-color']).toBe('transparent');
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.tools-menu__more-toggle svg,\s*\.mobile-dock__item \{ transition: none; \}/u);
+    expect(tab['touch-action']).toBe('manipulation');
+    // The icon and word take the press together; the tab itself never moves,
+    // so the current-tab line on the bar's top edge stays put.
+    expect(nav).toContain('<span class="mobile-dock__face">\n        <svg class="mobile-dock__icon"');
+    expect(nav).toContain('<span class="mobile-dock__label">{tab.label}</span>\n      </span>\n    </a>');
+    expect(tab.transform).toBeUndefined();
+    expect(css).not.toMatch(/\.mobile-dock__item:active\s*\{/u);
+    expect(face.transition).toMatch(/^transform \d+ms cubic-bezier\([^)]*\), opacity \d+ms cubic-bezier\([^)]*\)$/u);
+    expect(declarations(topLevel(css), '.mobile-dock__item:active .mobile-dock__face')).toEqual({ transform: 'scale(0.94)', opacity: '0.72' });
+    // Reduced motion keeps the dim and drops the scale.
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.tools-menu__more-toggle svg,\s*\.mobile-dock__face \{ transition: none; \}\s*\.mobile-dock__item:active \.mobile-dock__face \{ transform: none; \}/u);
     expect(css).toMatch(/@media \(pointer: coarse\) \{[^}]*\.tools-menu__all \{ min-height: 44px; \}/u);
     // Landscape phones keep the tabs clear of the notch.
     expect(dock.padding).toContain('max(8px, env(safe-area-inset-left, 0px))');
   });
 
+  it('keeps the word under each tab to one line that fits a 320px bar', () => {
+    // At 320px a tab holds 71px of its 11px word. Measured in Chrome with the
+    // site's fonts, the widest word, French "Aujourd’hui", takes 60.6px, so
+    // eleven letters is the budget (two to three characters in Chinese).
+    expect(declarations(topLevel(css), '.mobile-dock__label')).toMatchObject({ 'font-size': '11px', 'white-space': 'nowrap', 'text-overflow': 'ellipsis' });
+    for (const locale of PAGE_LOCALES) {
+      for (const { key, label } of mobileDockTabs(locale, '/')) {
+        expect([...label].length, `${locale} ${key}: ${label}`).toBeLessThanOrEqual(/\p{Script=Han}/u.test(label) ? 3 : 11);
+      }
+    }
+  });
+
+  it('treats a tab as a control: a long press selects nothing, and only a mouse gets hover', () => {
+    expect(tab['-webkit-user-select']).toBe('none');
+    expect(tab['user-select']).toBe('none');
+    expect(tab['-webkit-touch-callout']).toBe('none');
+    // A touch screen keeps a tapped control "hovered"; the More drawer's toggle
+    // is the one Tools control still on screen after a tap.
+    for (const selector of ['.mobile-dock__item:hover', '.tools-menu__more-toggle:hover']) {
+      const owners = mediaBlocks(css).filter(({ body }) => body.includes(`${selector} {`));
+      expect(owners.map(({ prelude }) => prelude), selector).toEqual(['(hover: hover) and (pointer: fine)']);
+      expect(topLevel(css), selector).not.toContain(`${selector} {`);
+    }
+  });
+
   it('marks the current tab by aria-current, page or section', () => {
     expect(css).toContain('.mobile-dock__item[aria-current] { color: var(--ink-0); }');
     expect(css).toContain('.mobile-dock__item[aria-current]::before {');
+    // The saved-chart tint has the same weight, so it comes first: the current
+    // profile tab still shows brightest.
+    const tint = css.indexOf('.mobile-dock__item.has-saves { color: var(--accent); }');
+    expect(tint).toBeGreaterThan(-1);
+    expect(tint).toBeLessThan(css.indexOf('.mobile-dock__item[aria-current] { color: var(--ink-0); }'));
   });
 
   it('never prints', () => {
@@ -685,6 +730,13 @@ describe('SiteNav phone tab bar: destinations and current tab', () => {
     expect(mobileDockTabs('ru', '/ru/').find((tab) => tab.key === 'signs')).toMatchObject({ href: '/horoscopes/', hreflang: 'en' });
     expect(mobileDockTabs('zh-hans', '/zh-hans/').every((tab) => tab.hreflang === 'en' && tab.ariaLabel?.includes('。'))).toBe(true);
     expect(mobileDockTabs('es', '/es/').every((tab) => tab.href.startsWith('/es/') && !tab.hreflang)).toBe(true);
+  });
+
+  it('names the profile tab with the word phone apps use in each language', () => {
+    const profile = (locale: PageLocale) => mobileDockTabs(locale, '/').find((tab) => tab.key === 'profile')!.label;
+    expect(Object.fromEntries(PAGE_LOCALES.map((locale) => [locale, profile(locale)]))).toEqual({
+      en: 'Me', es: 'Perfil', pt: 'Perfil', fr: 'Profil', it: 'Profilo', ru: 'Профиль', 'zh-hans': '我的', 'zh-hant': '我的',
+    });
   });
 
   it('keeps the tabs on consumer destinations', () => {
