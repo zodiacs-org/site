@@ -1,6 +1,6 @@
 /**
- * The sitemap must cover BOTH wings — Astro routes and the legacy pages
- * served verbatim from public/ — which is why this is a custom endpoint
+ * The sitemap must cover BOTH wings (Astro routes and the legacy pages
+ * served verbatim from public/), which is why this is a custom endpoint
  * rather than @astrojs/sitemap (which only sees Astro routes and would
  * move the sitemap URL robots.txt points at).
  */
@@ -946,6 +946,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/retrogrades/', '2026-12-01'] as const,
   // The developer demo compatibility answer reflects the cleaned link title (no internal tool name).
   ['/developers/demo/', '2026-12-03'] as const,
+  // The AI developer page's setup steps for each client and its engine quickstart, last so this date wins.
+  ['/developers/ai/', '2026-12-04'] as const,
 ]);
 
 function getLastmod(loc: string): string {
@@ -1180,7 +1182,7 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       priority: 0.75,
       lastmod: p.data.updated.toISOString().slice(0, 10),
     })),
-    // Rising profiles live at /rising-sign/{sign}/, outside /learn/ —
+    // Rising profiles live at /rising-sign/{sign}/, outside /learn/, so
     // an unfiltered loop here would emit URLs that have no files.
     ...learn.flatMap((l) =>
       l.data.kind === 'rising'
