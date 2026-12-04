@@ -156,8 +156,8 @@ const REFINE: Record<number, string> = {
 /** O lado afetivo de cada casa. */
 const LOVE: Record<number, string> = {
   1: 'Mostre-se como você é; o que atrai agora é a naturalidade.',
-  2: 'O carinho aparece no que é concreto: um gesto, uma ajuda, um tempo dedicado.',
-  3: 'Uma conversa simples vale mais que qualquer gesto grandioso.',
+  2: 'O carinho aparece no que é concreto: uma ajuda, um favor, um tempo dedicado.',
+  3: 'Uma conversa simples vale mais que qualquer declaração grandiosa.',
   4: 'A calma em casa é a base: cuide do espaço que vocês dividem.',
   5: 'Há vontade de aproveitar; proponha um programa que faça vocês rirem.',
   6: 'O amor também mora no cotidiano: dividir as tarefas sem ficar contando quem fez mais.',
@@ -616,8 +616,8 @@ function career(ctx: PeriodContext): LocalizedPassage[] {
     const h = firstHouse(facts);
     const sentences = facts.map((fact) => factSentence(fact, page)).join(' ');
     if (index === 0) return { text: `${sentences} ${page.mark(WORK[h])} ${KIND_WORK[s]}` };
-    // Não "O trabalho também olha para o trabalho do dia a dia": o tema da casa 6 já fala de trabalho.
-    return { text: `${sentences} No trabalho, também entram em jogo ${theme(h)}. ${page.take([WORK2[h], WORK[h]])}` };
+    // Sem "trabalho" na abertura: o tema da casa 6 já fala de trabalho, e a primeira passagem abre com "No trabalho, …".
+    return { text: `${sentences} Na vida profissional, também entram em jogo ${theme(h)}. ${page.take([WORK2[h], WORK[h]])}` };
   });
 }
 
@@ -667,7 +667,7 @@ const THEMED_HEADINGS = [
 
 const THEMED_LEADS = [
   'Nos afetos, conta o que dá para ver: um pedido, um acordo revisto, um tempo protegido.',
-  'No trabalho e no dinheiro, meça a sua capacidade, os prazos e o que você entrega, não só a vontade.',
+  'Para o trabalho e o dinheiro, meça a sua capacidade, os prazos e o que você entrega, não só a vontade.',
   'Em casa e no descanso, proteja o básico: sono, espaço e tempo sem obrigações.',
   'No plano pessoal, crescer só vale quando muda uma decisão concreta.',
 ];

@@ -118,7 +118,7 @@ const LOVE: Record<number, string> = {
   5: 'Hay ganas de disfrutar; propón un plan que los haga reír a los dos.',
   6: 'El amor también está en lo cotidiano: repartir tareas sin llevar la cuenta.',
   7: 'En la relación, escuchar antes de responder vale más que tener razón.',
-  8: 'La confianza crece cuando hablas de lo que de verdad te importa.',
+  8: 'La cercanía crece cuando hablas de lo que de verdad te importa.',
   9: 'Abre la relación a algo nuevo: un lugar, una idea, un tema distinto.',
   10: 'Cuida que el trabajo no ocupe todo el espacio que le toca a la otra persona.',
   11: 'La amistad es parte del amor ahora; los planes en grupo ayudan.',
@@ -132,7 +132,7 @@ const WORK: Record<number, string> = {
   3: 'Los correos, las llamadas y los trámites piden orden y respuesta rápida.',
   4: 'Organiza el lugar desde donde trabajas para que no te robe energía.',
   5: 'Un proyecto creativo o una propuesta propia merece tu mejor hora.',
-  6: 'Ordena procesos y plazos; la constancia rinde más que el esfuerzo puntual.',
+  6: 'Ordena procesos y plazos; la constancia cuenta más que el esfuerzo puntual.',
   7: 'Negocia con claridad: socios, clientes y acuerdos firmados.',
   8: 'Mira deudas, recursos compartidos y lo que depende de otros.',
   9: 'Formarte, publicar o llegar a un público nuevo da resultado a largo plazo.',
@@ -640,7 +640,7 @@ const THEMED_HEADINGS = [
 
 const THEMED_LEADS = [
   'En los afectos, cuenta lo que se puede ver: una petición, un acuerdo que se revisa, un tiempo protegido.',
-  'En el trabajo y el dinero, mide la capacidad, los plazos y lo que entregas, no solo las ganas.',
+  'Para el trabajo y el dinero, mide la capacidad, los plazos y lo que entregas, no solo las ganas.',
   'En casa y en el descanso, protege lo básico: sueño, espacio y tiempo sin obligaciones.',
   'En lo personal, el crecimiento sirve cuando cambia una decisión concreta.',
 ];

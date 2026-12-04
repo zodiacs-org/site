@@ -50,6 +50,12 @@ Ten findings, all fixed at the source (`src/lib/locale-expansion/horoscope/es.ts
 
 Also: the tomorrow closer "Prepara esta noche el primer paso, y el día empezará más ligero" lost its comma before "y".
 
+After the independent review of the pull request (head aee63623):
+
+- 2027, "Trabajo, dinero y una autoridad que dure": the lead "En el trabajo y el dinero, mide …" was followed by the sign's line "En el trabajo, Aries rinde …" on all twelve pages. The lead now reads "Para el trabajo y el dinero, mide la capacidad, los plazos y lo que entregas, no solo las ganas." `no-repeats.test.ts` now compares a sentence's first three words without punctuation, so "En el trabajo y" and "En el trabajo," count as one opening, and fails on the old lead.
+- Love, Pisces: "la confianza íntima. La confianza crece cuando …" in adjacent sentences. The eighth house's line now reads "La cercanía crece cuando hablas de lo que de verdad te importa."
+- Career, Cancer: "Cáncer rinde …" and "la constancia rinde más que …" on one page. The sixth house's line now reads "Ordena procesos y plazos; la constancia cuenta más que el esfuerzo puntual."
+
 Register (tú, no vosotros), "Venus retrógrada", "a la 01:…" against "a las …", "Luna llena" and "Luna nueva" capitalized, the contractions "al" and "del", and the dates are right. No dashes and no leftover English in the copy; no money advice, betting, health or guarantee wording (the second and eighth houses name money and debts as life areas, as every locale does). The love copy is written to an adult reader about a partner or "la otra persona" and never addresses a child; the fifth house names romance as a life area, as in English. Every one of the forty-eight pages carries "Confianza de lectura 40%" once, and the approved note "qué tan detallados" unchanged.
 
 `src/lib/locale-expansion/horoscope/no-repeats.test.ts` now also renders the tomorrow, love, career and year writers of all five locales (the current program for every sign, every third day of 2026 to 2030 and the years 2027 to 2030) and fails if a page says a sentence twice or a paragraph opens two undated sentences with the same three words. The French and Italian year writers (held families) failed it in the same way and got the same page memory; no released page in any language changes (the weekly and monthly text of all five locales is identical before and after, checked writer against writer).

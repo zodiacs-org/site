@@ -39,12 +39,23 @@ const moonSignAt = (at: string) => {
 };
 
 const sentences = (text: string) => text.split(/(?<=[.!?])\s+(?=[\p{Lu}«"])/u).map((part) => part.trim()).filter(Boolean);
-const frame = (sentence: string) => sentence.toLowerCase().split(/\s+/u).slice(0, 3).join(' ');
+/** A sentence's first three words, without punctuation (an elision stays one word, "c’est"): "En el trabajo, Aries…" and "En el trabajo y el dinero…" share one. */
+const frame = (sentence: string) => sentence.toLowerCase().replace(/[’']/gu, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/u).filter(Boolean).slice(0, 3).join(' ');
+/** A short opening phrase set off by a comma ("No trabalho, …"), or none. */
+const leadIn = (sentence: string) => {
+  const head = sentence.split(',')[0];
+  return head !== sentence && head.split(/\s+/u).length <= 3 ? head.toLowerCase() : null;
+};
 
-/** The repeats a page holds: a sentence twice anywhere, or two undated sentences of one paragraph with the same frame. */
-function repeats(paragraphs: string[]): string[] {
+/**
+ * The repeats a page holds: a sentence twice anywhere, or two undated sentences of one paragraph with the same frame.
+ * With `leadIns`, two undated sentences anywhere on the page may not open with the same phrase before a comma either
+ * ("No trabalho, Câncer rende…" and, a paragraph later, "No trabalho, também entram em jogo…").
+ */
+function repeats(paragraphs: string[], leadIns = false): string[] {
   const found: string[] = [];
   const page = new Set<string>();
+  const heads = new Set<string>();
   for (const paragraph of paragraphs) {
     const frames = new Set<string>();
     for (const sentence of sentences(paragraph)) {
@@ -54,6 +65,9 @@ function repeats(paragraphs: string[]): string[] {
       const key = frame(sentence);
       if (frames.has(key)) found.push(`frame twice "${key}": ${paragraph}`);
       frames.add(key);
+      const head = leadIns ? leadIn(sentence) : null;
+      if (head && heads.has(head)) found.push(`opening twice "${head}": ${sentence}`);
+      if (head) heads.add(head);
     }
   }
   return found;
@@ -162,6 +176,9 @@ function year(y: number, reader: HoroscopeSign): PassageFacts[] {
   return lists.map((facts, index) => ({ index, facts }));
 }
 
+/** The Spanish and Portuguese career pages (released, ZOD-448) also may not open two sentences with one phrase. */
+const leadIns = (locale: ExpansionLocale, surface: PeriodSurface) => surface === 'career' && (locale === 'es' || locale === 'pt');
+
 const SURFACES = PERIOD_SURFACES.filter((surface) => surface !== 'weekly');
 
 describe('tomorrow, love, career and 2027 horoscopes say nothing twice', () => {
@@ -172,12 +189,12 @@ describe('tomorrow, love, career and 2027 horoscopes say nothing twice', () => {
       for (const reader of SIGN_SLUGS as unknown as HoroscopeSign[]) {
         for (const surface of SURFACES) {
           const ctx = periodContext(reader, surface);
-          for (const problem of repeats(mod.period(ctx).map((passage) => passage.text))) problems.push(`program ${reader} ${surface}: ${problem}`);
+          for (const problem of repeats(mod.period(ctx).map((passage) => passage.text), leadIns(locale, surface))) problems.push(`program ${reader} ${surface}: ${problem}`);
         }
         for (const month of MONTHS) {
           for (const { surface, day, passages } of days(month, reader)) {
             const written = mod.period({ sign: reader, surface, from: day, through: day, passages });
-            for (const problem of repeats(written.map((passage) => passage.text))) problems.push(`${day} ${reader} ${surface}: ${problem}`);
+            for (const problem of repeats(written.map((passage) => passage.text), leadIns(locale, surface))) problems.push(`${day} ${reader} ${surface}: ${problem}`);
           }
         }
         for (const y of [2027, 2028, 2029, 2030]) {
