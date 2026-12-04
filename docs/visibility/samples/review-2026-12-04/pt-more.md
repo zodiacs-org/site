@@ -1,6 +1,6 @@
-# Portuguese tomorrow, love, career and 2027 horoscopes: AI review, 2026-12-04 (ZOD-448, stage 1)
+# Portuguese tomorrow, love, career and 2027 horoscopes: AI review, 2026-12-04 (ZOD-448)
 
-**Status: stage 1, copy reviewed and fixed; the four families stay held until stage 2 releases them.** Publishing is covered by Dias's delegation (ZOD-416).
+**Status: released on 2026-12-04 (ZOD-448 stage 2), AI reviewed.** Stage 1 fixed the copy; stage 2 released `horoscope-tomorrow`, `horoscope-love`, `horoscope-career` and `horoscope-2027` for `pt` in `src/data/locale-expansion-publication.json` (reviewType `ai`, reviewedAt 2026-12-04). Publishing is covered by Dias's delegation (ZOD-416).
 
 Reviewer: an AI review pass, reading as a demanding native editor would (Brazilian Portuguese, você). It did not write the copy. This is not a review by a native speaker.
 
