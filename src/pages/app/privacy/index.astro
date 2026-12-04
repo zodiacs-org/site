@@ -4,7 +4,7 @@ import Base from '../../../layouts/Base.astro';
 const path = '/app/privacy/';
 const title = 'Simastry iPhone app privacy policy';
 const description = 'How Simastry handles your birth details, saved records, calendar events and purchases on iPhone.';
-const modifiedAt = '2026-11-22';
+const modifiedAt = '2026-12-03';
 const jsonLd = [{
   '@type': 'WebPage',
   name: title,
@@ -19,51 +19,93 @@ const jsonLd = [{
     <h1 class="method-title display">iPhone app privacy policy</h1>
 
     <div class="prose">
-      <p class="lede">
-        You can use Simastry without creating an account. The app uses your birth details
-        to calculate your chart on your iPhone. The app does not send those details or your chart to Zodiacs.
-      </p>
-
+      <p class="lede">Simastry is an iPhone app about you, your sky and the people in your life. This page says what the app keeps, what leaves your iPhone and when, and where it goes.</p>
       <h2>What stays on your iPhone</h2>
-      <p>
-        The app keeps your birth details, saved people, readings, notes and Guide conversations on your iPhone.
-        If you choose a contact or photo to add, the app saves only the contact or photo you select on your iPhone.
-        Cloud Guide and live voice conversations are off in this version.
-      </p>
-      <p>
-        The app sends no analytics about how you use it. It has no ads and does not track you across apps or websites.
-      </p>
-
-      <h2>Your calendar</h2>
-      <p>
-        If you give the app access, it reads events from the calendars you choose on your device.
-        The app does not send those events to Zodiacs. You can turn calendar access off in iPhone Settings.
-        If you choose to add an event, the app writes it to your calendar, which may sync according to your calendar settings.
-      </p>
-
-      <h2>Purchases</h2>
-      <p>
-        Apple handles in-app purchases, bills you for subscriptions and lets you restore past purchases. The app checks your purchase status
-        on your device to see whether you have Plus. The app does not receive your card or bank details.
-      </p>
-
-      <h2>Sharing and deleting records</h2>
-      <p>
-        When you choose to share a reading or another record, a copy goes to the destination you select.
-        Saved records do not expire automatically. You can delete individual records on your device.
-        Earlier imports, recovery copies and device backups may still contain a deleted record.
-        Deleting it from the app cannot recall a copy you shared.
-      </p>
-
-      <h2>Who operates the app</h2>
-      <p>
-        Zodiacs LLC, a New Mexico limited liability company, operates Simastry and is responsible for this privacy policy.
-        For privacy questions or deletion requests, email <a href="mailto:admin@zodiacs.org">admin@zodiacs.org</a>.
-        If you email us, we receive your email address and anything you choose to include.
-      </p>
-
+      <p>Everything you put into Simastry is kept on your iPhone, in the app’s own storage: your birth details, the people you save, their photos and your notes about them, your conversations with Guide, your check-ins, reflections, saved readings and memories, which parts of your chart you have opened, and what the app knows about your purchases.</p>
+      <p>Simastry has no account, and Simastry keeps no copy of any of it, except what you send us in a report (below).</p>
+      <p>Your iPhone’s own backups, if you make them, may contain copies.</p>
+      <p>Your chart and the sky are worked out on your iPhone; nothing is looked up online to make them.</p>
+      <h2>What leaves it, and when</h2>
+      <p>By default, nothing you keep in Simastry leaves your iPhone. It leaves only in the ways below, each of which you choose.</p>
+      <h3>When you allow Guide</h3>
+      <p>Guide is off until you allow it. Where the app offers it, outside the sample profile, and the birth date you gave says you are 18 or over (or you gave none), it asks when you send Guide a message, and again at each message until you allow it. You can allow it or turn it off in Profile at any time, with its switch, Allow Guide.</p>
+      <p>Once you allow it, Guide may also write first. When you open Chat on a day with a plan that names someone you saved, after a talk you prepared with them, or in the week before their birthday, Guide may open your chat with one message. The app then sends what a message of yours would carry and, in place of your message, one sentence it writes itself: that you have a plan with that person today, that you prepared for a talk with them, or when their birthday is, with their first name. A plan’s title, time and details are not sent. This happens once for each such card in a day, counts as one of the day’s replies, never concerns someone under 13, and has a switch of its own in Profile, “Guide writes first”. The conversation says above such a message what it was written from.</p>
+      <p>With it allowed, each message you send Guide goes through Simastry’s server to Anthropic, whose Claude writes the reply. With it go:</p>
+      <ul>
+        <li>your message and the recent messages in that conversation, twenty-four at most;</li>
+        <li>the app’s language, and the companion and level of detail you chose for Guide;</li>
+        <li>the context the conversation lists under “Using this context”, in its menu: your name, if you gave one, your Sun, Moon and Rising signs and your chart’s facts, but not your birth date, time or place; what the conversation began from, such as a reading or a moment of your day (each with your iPhone’s time zone), a season or a chapter of your path (with your age), a conversation starter (with the topic and the focus you chose or typed), a calendar event you chose or someone you saved; facts or corrections you type there, and a situation you attached, with its approved lessons; in your own chat with Guide, today’s reading in a line, with its one thing to do, and a short list of the people you saved, at most twelve, with each one’s name, how you know them and their Sun sign, unless you switch either off there; and, unless you switch them off there, your introduction, if you let Guide use it, and the memories you chose to share;</li>
+        <li>in a conversation about someone you saved: their name, how you know them, their age and signs, the lines of their first read (from their Sun sign, Chinese zodiac animal and life path number), your notes about them, and the lines of their chart you marked Fits; where their readings are open (with Plus, or for the one person the free plan keeps open), their chart’s positions and how your chart meets theirs. In Before you talk, also what the talk is about, the words you typed there and the week’s question if you chose it. Their birth date itself is not sent, but their age with their chart, or in Birthday ideas how many days away their birthday is, can reveal it;</li>
+        <li>your purchase proof, if you have Plus, which Simastry’s server checks with Apple;</li>
+        <li>an App Attest key, made on your iPhone for this install of the app, which shows the server that a request comes from the real app. It identifies the install, not you.</li>
+      </ul>
+      <p>As with any connection, your iPhone’s network address reaches the server, which uses it only in a scrambled form, to count requests each minute.</p>
+      <p>When you turn Guide off, nothing more is sent. What was already sent can’t be recalled.</p>
+      <h3>When you connect a Google account</h3>
+      <p>In Profile you can connect a Google account to see its calendars beside Today. Google’s own sign-in then runs in the app: Google receives what it needs to sign you in, and the app asks Google, read only, for your list of calendars and the events of the calendars you choose.</p>
+      <p>Google says its sign-in collects your name, email address, phone number, rough location, a user ID, a device ID, usage data and other data, for signing in and for Google’s analytics. Google’s privacy policy covers what Google keeps.</p>
+      <h3>When you bring a calendar event to Guide</h3>
+      <p>See “Calendars and Google” below.</p>
+      <h3>When you turn on Share anonymous usage</h3>
+      <p>Where the app offers it, Privacy and your data has a switch, Share anonymous usage, off until you turn it on. With it on, the app sends Simastry’s server counts such as “opened today” or “saved a person”, including those it kept on your iPhone from first launch until you chose: each an event from a fixed list, sometimes a detail from a fixed list (such as how many people you’ve saved, in bands, whether you gave a birth time, or which plan of Plus you bought), the number of days since counting began, which of two versions of one invitation you were shown, and the app’s version. No names, messages, birth dates, times or places, and no identifiers.</p>
+      <p>Turning it off deletes the counts still waiting on your iPhone.</p>
+      <h3>When you share</h3>
+      <p>A card, a reading, a conversation, your birth details, a situation or someone’s saved record that you share goes where you send it, through the iPhone’s share sheet. A card or a reading adds no other person’s photo or saved record; someone’s record holds their photo or your notes about them only if you choose.</p>
+      <h3>When you report a reply</h3>
+      <p>Holding a reply from Guide offers “Report this reply…”. It opens a mail to Simastry in your mail app, with the reply’s words, who wrote it and when, and the app’s version, and room for your own. Nothing is sent unless you send it, and like any mail it carries your name and email address, as your mail app sends them. We use it only to look into the reply, and we delete it within a year of receiving it.</p>
+      <h3>Purchases</h3>
+      <p>Plus is bought through Apple’s App Store. Apple handles the payment, and the app asks Apple whether you have Plus.</p>
+      <h2>What Simastry’s server keeps</h2>
+      <p>Simastry’s server does not keep your conversations. It passes your message and its context to Anthropic and the reply back to you, and writes none of their words anywhere.</p>
+      <p>Its request logs are switched off.</p>
+      <p>What it does keep:</p>
+      <ul>
+        <li>how many replies an install or a purchase has had today and this month, and what they cost, filed under a scrambled id (a keyed hash of the install’s App Attest key, or of the purchase), each count starting again as a new day and month begin;</li>
+        <li>counts that stop overuse: the requests in the last hour of each install, filed under its App Attest key’s ID, and of each purchase and free allowance, filed under scrambled IDs, and each scrambled network address’s in the last minute; each keeps only its latest count;</li>
+        <li>for as long as a request needs them: a one-time check made for each request, deleted when it is used or after two minutes, and a marker while a reply is being written, gone within 75 seconds;</li>
+        <li>the App Attest key’s public half, Apple’s receipt for it and a count of its requests, to check later requests, deleted 180 days after the key was last used;</li>
+        <li>for each request to it, numbers only: whether it worked, how long it took, how much text it sent to Anthropic and got back, what it cost, and when it came;</li>
+        <li>the day’s total spending on replies;</li>
+        <li>usage counts, if you turned them on, while Simastry has counting switched on at the server: the event, its detail, the invitation’s version, the app’s version, the day’s number, and when the server received them.</li>
+      </ul>
+      <p>None of these holds a message, a name, a birth date, time or place, or your network address.</p>
+      <h2>What Anthropic does with it</h2>
+      <p>Simastry’s server uses Anthropic’s API: Claude Haiku 5.5 writes free replies and Claude Sonnet 5.5 replies with Plus; if Claude Sonnet 5.5 declines a request, Anthropic may run it again on another of its Claude models. It sends Anthropic the words and context above, and no App Attest key and no purchase proof.</p>
+      <p>It uses no Anthropic service that keeps data longer, such as Anthropic’s Files API, and sends Anthropic no feedback.</p>
+      <p>Anthropic’s own pages, as read on November 22, 2026, say:</p>
+      <ul>
+        <li>“For Anthropic API users, we automatically delete inputs and outputs on our backend within 30 days of receipt or generation, except:” “When you use a service with longer retention under your control (e.g. Files API)”, “When you and we have agreed otherwise (e.g. zero data retention agreement)”, “If we need to retain them for longer to enforce our Usage Policy (UP)” and “In compliance with the law”. And: “We retain inputs and outputs for up to 2 years and trust and safety classification scores for up to 7 years if your chat is flagged by our automated trust and safety systems as violating our Usage Policy.” (<a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" rel="noopener noreferrer">How long do you store my organization’s data?</a>, Anthropic Privacy Center, July 1, 2026)</li>
+        <li>“By default, we will not use your inputs or outputs from our commercial products (e.g. Claude for Work, Anthropic API, Claude Gov, etc.) to train our models.” (<a href="https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training" rel="noopener noreferrer">Is my data used for model training?</a>, Anthropic Privacy Center, August 18, 2026)</li>
+        <li>“Anthropic may not train models on Customer Content from Services.” (<a href="https://www.anthropic.com/legal/commercial-terms" rel="noopener noreferrer">Commercial Terms of Service</a>, effective June 17, 2025)</li>
+      </ul>
+      <h2>Calendars and Google</h2>
+      <p>With your permission, Simastry reads the calendars on your iPhone, on the iPhone: to show your plans beside Today and on your path, to say in your note which plan a moment comes before (by its time, or by its name if you turn on Name my plans in notes), to show a card on Chat for a plan today with someone you saved, which Guide may write first about once you allow it (and to time Chat’s “How did it go?” card after it ends), and to notice a plan that names someone you saved, to offer Before you meet and, once it is on, for its note and for when How did it go? comes.</p>
+      <p>Nothing from your calendars leaves your iPhone unless you bring an event to Guide yourself, with one exception once you allow Guide to write first: on a day with a plan that names someone you saved (above), Claude is told that you have a plan with that person today, and nothing else of the plan. When you bring an event to Guide, its title, start and end, whether it lasts all day and its calendar’s name, unless that name is an email address, go with your message to Guide.</p>
+      <p>Before you meet’s note never shows a plan’s title.</p>
+      <p>Simastry writes to your calendar only when you ask it to add a span from your forecast; it goes to your default calendar, and wherever that calendar syncs.</p>
+      <p>Events from a Google account you connect come straight from Google to your iPhone and stay in its memory while you use the app. They aren’t sent anywhere else, unless you bring one to Guide.</p>
+      <p>Sign out on this iPhone forgets the account here; Disconnect Google also takes back the app’s access at Google.</p>
+      <h2>Notifications</h2>
+      <p>Every note Simastry sends is planned on your iPhone; no server sends them. You turn each kind on where the app offers it (Profile, People or someone’s page, Today, your path, Before you talk), and iOS asks your permission first; starting a free trial of Plus plans one reminder two days before it ends.</p>
+      <p>Notes about someone you saved show their name on your Lock Screen: birthday notes their saved name, Before you meet and How did it go? their first name.</p>
+      <p>A line you type into “How did it go?” is kept as a note on that person’s page; like your other notes about them, it goes to Guide with a conversation about them, if you allowed Guide.</p>
+      <h2>Children</h2>
+      <p>Simastry is not directed at children under 13.</p>
+      <p>Guide is for people 18 and over. If the birth date you gave says you are under 18, the app never offers or uses it, whatever was allowed before.</p>
+      <p>Someone you saved whose birthday, with its year, says they are under 13 is never sent to Guide: nothing saved about them goes, their conversation stays on your iPhone, Guide doesn’t write first about them, and they are never on the list of people your chat is given. A message you type that names them goes as you typed it, like any message.</p>
+      <h2>Your choices</h2>
+      <ul>
+        <li>Turn Guide off in Profile (its switch, Allow Guide), or in Privacy and your data, at any time.</li>
+        <li>In any conversation, “Using this context”, in its menu, shows what Guide uses. Switch off what you don’t want used, or remove a message.</li>
+        <li>Privacy and your data gathers your records: conversations, situations and their approved lessons, reflections, check-ins, saved readings, the people you saved, memories, your introduction, your answers from the start, your photo, your birth details, and any copy the app kept when a record could not be read. Open each to delete what you no longer want. What you’ve met is cleared on its own page in About me, and goes with your birth details if you remove them. Chat’s cards remove themselves after a day.</li>
+        <li>Turn off Share anonymous usage, or Disconnect Google, at any time.</li>
+        <li>What can’t be recalled: what was already sent to Guide or reported to us, and copies in your iPhone’s backups or in anything you exported or shared. Simastry can’t erase copies outside the app or promise deletion at Anthropic.</li>
+      </ul>
+      <h2>Contact</h2>
+      <p>Zodiacs LLC, a New Mexico limited liability company, operates Simastry and is responsible for this privacy policy.</p>
+      <p>Questions about this policy or your data: <a href="mailto:admin@zodiacs.org">admin@zodiacs.org</a>. If you email us, we receive your name and email address, as your mail app sends them, and anything you choose to include.</p>
       <p>The <a href="/privacy/">website privacy policy</a> covers Zodiacs.org.</p>
-      <p class="method-updated mono">Last updated: <time datetime={modifiedAt}>22 November 2026</time></p>
+      <p class="method-updated mono">Last updated: <time datetime={modifiedAt}>3 December 2026</time></p>
     </div>
   </section>
 </Base>
