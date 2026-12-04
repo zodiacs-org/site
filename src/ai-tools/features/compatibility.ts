@@ -29,6 +29,7 @@ import { compatibilityShareUrl } from '../../lib/share-results';
 import { inviteShareUrl } from '../share-links';
 import { coarserDetail, readingConfidence, readingConfidenceLabel, readingDetail } from '../reading-confidence';
 import { roundCoordinate } from '../plain-text';
+import { isGeographicPole } from '../../lib/geo/coordinates.js';
 import { computeChart } from '../../lib/engine/full.js';
 import { isGenerationalContact, summarizePair, type MinimalBody } from '../../lib/engine/synastry';
 import type { Chart } from '../../lib/engine/types';
@@ -187,6 +188,8 @@ interface PersonChart {
   bodies: MinimalBody[];
   /** The skipped-time sentence when the birthplace clock skipped the birth time given (../clock-notes.ts). */
   clockNote: string | null;
+  /** Born at a geographic pole, where the horizon gives no rising degree: the rising sign is left out, as get_natal_chart leaves it. */
+  atPole: boolean;
 }
 
 function checkPerson(person: CompatibilityPerson & { birthDate: string }, label: string): void {
@@ -241,6 +244,7 @@ function famousChart(famous: IndexPerson): PersonChart {
     sunIndex: sun.settled ? SIGN_INDEX.get(sun.sign)! : null,
     moonIndex: null,
     risingIndex: null,
+    atPole: false,
     bodies: famous.placements
       .filter((row) => row.body !== 'Moon')
       .map((row) => ({ body: row.body, lon: longitude(row.sign, row.degree) })),
@@ -269,7 +273,9 @@ async function personChart(person: CompatibilityPerson, fallback: string, clock:
     timeKnown,
   });
   const lonOf = (body: string) => chart.bodies.find((row) => row.body === body)?.lon ?? Number.NaN;
-  const angles = timeKnown && placed ? chart.angles : null;
+  // At a geographic pole the engine's ascendant is an artifact (0° Libra), so no rising sign is given there.
+  const atPole = placed && isGeographicPole(latitude!);
+  const angles = timeKnown && placed && !atPole ? chart.angles : null;
   return {
     person,
     famous: null,
@@ -281,6 +287,7 @@ async function personChart(person: CompatibilityPerson, fallback: string, clock:
     sunIndex: settledSignIndex('Sun', lonOf('Sun'), timeKnown),
     moonIndex: settledSignIndex('Moon', lonOf('Moon'), timeKnown),
     risingIndex: angles ? signIndexForLongitude(angles.asc) : null,
+    atPole,
     bodies: chart.bodies
       .filter((row) => timeKnown || row.body !== 'Moon')
       .map((row) => ({ body: row.body, lon: row.lon })),
@@ -332,6 +339,8 @@ function notesFor(a: PersonChart, b: PersonChart): string[] {
       notes.push(`Without a birth time for ${side.label}, the Moon is left out: it moves about 13° in a day, so its contacts cannot be placed. Positions are for noon on the birth date, so the other contacts can be about a degree closer or wider than at the real birth time.`);
     } else if (!side.placed) {
       notes.push(`Without a birthplace for ${side.label}, the rising sign and houses are left out.`);
+    } else if (side.atPole) {
+      notes.push(`${side.label} was born at a geographic pole, where the horizon gives no rising degree, so the rising sign is left out.`);
     }
     if (side.sunIndex === null) {
       notes.push(`${side.label} was born on a day the Sun changed sign, so the Sun sign depends on the birth time; the sign-to-sign facts are left out.`);

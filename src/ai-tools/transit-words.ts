@@ -11,15 +11,21 @@ import type { EclipseHit } from '../lib/upcoming';
 /**
  * Pairings whose two halves pull against each other, reworded. "Jupiter pushes against your drive: a generous stretch
  * of confidence, friction that will not resolve on its own" reads as two readings at once; the square from Jupiter is
- * read in astrology as too much of a good thing.
+ * read in astrology as too much of a good thing. Natal Jupiter's "appetite for more" reads as greed in a sentence of its
+ * own, so it is said as the growth and reach Jupiter stands for (under 18, softenMinorServer says "hunger to grow").
  */
 const REWORDED: readonly (readonly [string, string])[] = [
   ['a generous stretch of confidence, friction that will not resolve on its own', 'a generous stretch that can tip into overreach, friction that eases once you set limits'],
+  ['appetite for more', 'sense of growth and reach'],
 ];
 
-/** A transit sentence with any self-contradicting pairing reworded. */
+/**
+ * A transit sentence with any self-contradicting pairing reworded, and the Sun or the Moon that opens a sentence
+ * given its article: "Moon sits on your natal rising degree" reads "The Moon sits on your natal rising degree".
+ */
 export function polishTransitLine(text: string): string {
-  return REWORDED.reduce((out, [from, to]) => out.replaceAll(from, to), text);
+  return REWORDED.reduce((out, [from, to]) => out.replaceAll(from, to), text)
+    .replace(/(^|[.!?] )(Sun|Moon) (?!and )/gu, '$1The $2 ');
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

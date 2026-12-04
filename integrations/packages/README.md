@@ -118,7 +118,9 @@ Zodiacs 0.7.1 (owner-approved 3 December 2026) makes `get_horoscope` the sole gl
 
 Developer 0.3.63 is rebuilt from the source of 4 December 2026 (still Zodiacs 0.7.1), in which the hosted connector removes remaining leaked internal tool names and assistant directives, hardens under-18 softening and UTC-12 age cutoffs, adds warm policy refusals, deduplicates Reading confidence labels, and reads a birth time the birthplace clock skipped (the hour lost when clocks go forward) the same way in every tool: as the same moment on the new clock, with one sentence that says so, where some tools refused it and others read it without a word. Every published tool definition, panel address and consumer ZIP is unchanged. Its tools are unchanged, and 0.3.62 and Zodiacs 0.7.1 keep their bytes.
 
-Current candidates are **Zodiacs 0.7.1** and **Zodiacs Developer 0.3.63**;
+Developer 0.3.64 is rebuilt from the source of 4 December 2026 (still Zodiacs 0.7.1), in which the hosted connector's answers end on what to come back for (the next day's Moon after a day's horoscope, when next month's horoscope arrives, the sky calendar's next event), a love horoscope no longer opens the same way on two mornings running, a comparison leaves out the rising sign for a birth at a geographic pole, an occasion under the polar night lists the planets of its dark evening, a window of more than 92 days is refused as a request to correct, the yearly, retrograde, astrocartography, Chinese zodiac and good-day readings read more plainly, and a Personal Year that passes through 11 or 22 adds the master number's undertone. Every published tool definition, panel address and consumer ZIP is unchanged. Its tools are unchanged, and 0.3.63 and Zodiacs 0.7.1 keep their bytes.
+
+Current candidates are **Zodiacs 0.7.1** and **Zodiacs Developer 0.3.64**;
 `manifest.json` identifies their archive and member hashes. Earlier ZIPs are
 historical artifacts. The consumer ZIP includes portable, Codex and Claude
 manifest files; its shared `.mcp.json` declares HTTP transport. The production

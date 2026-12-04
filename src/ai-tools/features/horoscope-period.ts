@@ -36,7 +36,7 @@ import { readingConfidence, readingConfidenceLabel } from '../reading-confidence
 import { horoscopePeriodShareUrl } from '../share-links';
 import type { HoroscopeWindow } from '../horoscope/window';
 import { softenHealth } from './reading-guards';
-import { distinctDailyReading } from '../horoscope-variety';
+import { distinctDailyReading, yearlyGrammar } from '../horoscope-variety';
 import { CONFIDENCE_MEANING } from '../server-tone';
 
 const DAY = 86_400_000;
@@ -195,12 +195,13 @@ export async function getHoroscopePeriod(
   } else if (args.period === 'year') {
     const yearly = program.signs.find((entry) => entry.sign === sign)?.readings[`yearly-${label}` as keyof HoroscopeProgram['signs'][number]['readings']];
     if (yearly && yearly.status === 'publishable') {
-      reading = { title: yearly.title, paragraphs: yearly.passages.map((passage) => (passage.heading ? { heading: passage.heading, text: passage.text } : { text: passage.text })), published: null };
+      // The published year, with its run-on joins said as two sentences (../horoscope-variety.ts, yearlyGrammar).
+      reading = { title: yearly.title, paragraphs: yearly.passages.map((passage) => (passage.heading ? { heading: passage.heading, text: yearlyGrammar(passage.text) } : { text: yearlyGrammar(passage.text) })), published: null };
       pageUrl = `${origin}/horoscopes/${sign}/${label}/`;
     } else notes.push(`Zodiacs publishes the yearly reading for ${years.join(' and ')}; there is none for ${label}.`);
   } else if (focus === 'general') {
     // The general week is get_horoscope's reading. This tool keeps a week for love and career.
-    notes.push('Weekly love and career horoscopes appear here; ask for this week\'s general horoscope separately.');
+    notes.push(`For a week, Zodiacs gives the love and career readings here, day by day. The general weekly horoscope for ${signName} is a separate reading: ask for the ${signName} weekly horoscope to read it.`);
     pageUrl = `${origin}/horoscopes/${sign}/`;
   } else {
     const window = await sources.window();
@@ -259,6 +260,8 @@ export async function getHoroscopePeriod(
   }
   if (args.period !== 'week' && focus !== 'general' && reading) notes.push(`The ${args.period === 'month' ? 'monthly' : 'yearly'} reading itself is written for the whole sign, not only ${focus}.`);
   if (focus === 'love') notes.push('Love readings apply to adults 18 and over.');
+  // This month's reading says when the next one comes, as the monthly page does: on the first of the month.
+  if (args.period === 'month' && reading && from.slice(0, 7) === today.slice(0, 7)) notes.push('Next month\'s horoscope arrives on the 1st.');
   // Said only when no zone was given or shared: the dates are then UTC's.
   if (zoneSource === 'default') notes.push('Dates assume UTC because no time zone was given.');
 

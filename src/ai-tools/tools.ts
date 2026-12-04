@@ -11,7 +11,7 @@ import { BACKEND, engineStatements } from '../lib/compute-api/receipt';
 import { parseEventsRequest, parsePositionsRequest, parseSkyFactRequest, zoneAt } from '../lib/compute-api/validate';
 import type { LocalTimeModule } from '../lib/compute-api/local-time';
 import { isFixedOffsetZone } from '../lib/time/fixed-zones';
-import { occasionCard } from '../lib/occasions/card';
+import { OCCASION_MAX_YEAR, OCCASION_MIN_YEAR, occasionCard, validOccasionDate } from '../lib/occasions/card';
 import { BIRTH_OCCASIONS } from '../lib/occasions/saved-path';
 import { MILESTONE_WORDS, milestoneCard } from '../lib/occasions/milestone-card';
 import type { Milestone } from '../lib/occasions/milestones';
@@ -35,11 +35,11 @@ import { getNumerology } from './features/numerology';
 import { getGoodDays } from './features/good-days';
 import { drawTarotReading } from './features/tarot';
 import { CONFIDENCE_MEANING, SERVER_MINOR_LOVE_NOTE, goodDaysPolicyRefusal, softenMinorServer } from './server-tone';
-import { distinctDailyReading } from './horoscope-variety';
+import { chooseSignMessage, distinctDailyReading, nextDayPreview, openableReadings } from './horoscope-variety';
 import type { HoroscopeProgram } from '../lib/horoscope-program-types';
 import type { z } from 'zod';
 import { AI_RESULT_SCHEMA, AI_TOOL_NAMES, AI_VERSION, ALL_AI_TOOL_NAMES, COVERAGE_TOOL_NAMES, INPUT_SCHEMAS, MAX_EVENT_DAYS, OCCASION_NOTE, OCCASION_TOOL_NAMES, ORIGIN, OUTPUT_SCHEMAS, PLACE_TOOL_NAMES, SKY_EVENTS_OUTPUT_SCHEMAS, SKY_EVENTS_TOOL_NAMES, NUMEROLOGY_TOOL_NAMES, TAROT_TOOL_NAMES, UNDER_13_REFUSAL, YEAR_SCORE_TOOL_NAMES, SOLAR_RETURN_TOOL_NAMES, inputSchemaFor, GOOD_DAYS_TOOL_NAMES, type AiToolName, type SolarReturnToolName, type CoverageToolName, type GoodDaysToolName, type NumerologyToolName, type TarotToolName, type PlaceToolName, type SkyEventsToolName, type YearScoreToolName } from './contracts';
-import { isUnder13, isUnderAge } from './features/reading-guards';
+import { isUnder13, isUnderAge, softenHealth } from './features/reading-guards';
 import { earliestToday } from '../lib/birth-date-policy';
 import { birthDateAgeGate } from './birth-date-age-gate';
 import { UNDER_13_SENTENCE as AGE_FIRST_UNDER_13 } from '../lib/good-days/find';
@@ -437,6 +437,40 @@ export function moonPhaseReason(reason: string): string {
   return `${phase}: ${meaning}`;
 }
 
+/**
+ * A Pisces Moon's mood in the date rating, said as Pisces reads: the shared rating (../lib/occasions/date-score.ts)
+ * gives every gentle Moon sign the same "warm, sociable mood", which fits Leo or Libra but not Pisces. The points it
+ * adds are unchanged.
+ */
+export function moonMoodReason(reason: string): string {
+  return reason === 'The Moon is in Pisces: a warm, sociable mood.' ? 'The Moon is in Pisces: a gentle, dreamy mood.' : reason;
+}
+
+/**
+ * An occasion card's words where the Sun stays up, or down, all day: under the midnight sun the card never reads as
+ * though the day ends in a sunset, and under the polar night never as though it had daylight. The title says which,
+ * and the closing says what the Sun does there on that date.
+ */
+export function polarCardWords<T extends { title: string; closing: string }>(words: T, flags: readonly string[] | undefined): T {
+  if (flags?.includes('sun-never-sets')) return { ...words, title: `${words.title}, under the midnight sun`, closing: `${words.closing} On this date the Sun stays above the horizon all night at this place.` };
+  if (flags?.includes('sun-never-rises')) return { ...words, title: `${words.title}, in the polar night`, closing: `${words.closing} On this date the Sun stays below the horizon all day at this place.` };
+  return words;
+}
+
+/** get_occasion_sky's one sentence for a day outside the engine's years or not on the calendar, whichever field it is in. */
+export const OCCASION_DATE_RANGE = `Dates must be real dates from ${OCCASION_MIN_YEAR} to ${OCCASION_MAX_YEAR}, such as 2027-09-18.`;
+/** The occasion's own refusals of such a day (../lib/occasions/card.ts and best-dates.ts), said as OCCASION_DATE_RANGE. */
+const OCCASION_RANGE_REFUSAL = new RegExp(`real dates? from ${OCCASION_MIN_YEAR} to ${OCCASION_MAX_YEAR}\\.$`, 'u');
+
+/** OCCASION_DATE_RANGE when a get_occasion_sky call's date or window is not a real date from 1800 to 2199, else null. */
+export function occasionDateRefusal(input: unknown): string | null {
+  for (const key of ['date', 'searchFrom', 'searchTo']) {
+    const value = fieldOf(input, key);
+    if (value !== undefined && (typeof value !== 'string' || !validOccasionDate(value))) return OCCASION_DATE_RANGE;
+  }
+  return null;
+}
+
 const MILESTONE_ORDINALS = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'];
 /**
  * What each milestone is, in a clause: the answer's own words. The row states the age just before it, so the clause
@@ -549,7 +583,11 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
     if (AGE_FIRST_TOOLS.has(tool)) { const child = ageFirstRefusal(tool, input, dependencies.now?.() ?? new Date()); if (child) return child; }
     if (isCoverageTool(tool) || isPlaceTool(tool) || isSkyEventsTool(tool) || isYearScoreTool(tool) || isSolarReturnTool(tool) || isNumerologyTool(tool) || isGoodDaysTool(tool) || isTarotTool(tool) || isPersonalTool(tool)) { const refusal = coverageInputRefusal(tool, input, inputSchemaFor(tool, skyEvents, switches)); if (refusal) return refusal; }
     const parsed = inputSchemaFor(tool, skyEvents, switches).safeParse(input);
-    if (!parsed.success) return failure(tool, 'invalid-request', 'Zodiacs could not use those details. Check the sign, date or time zone and try again.');
+    if (!parsed.success) {
+      // An occasion day outside 1800 to 2199, or not on the calendar, is named as such, the same way in every field.
+      const range = tool === 'get_occasion_sky' ? occasionDateRefusal(input) : null;
+      return failure(tool, 'invalid-request', range ?? 'Zodiacs could not use those details. Check the sign, date or time zone and try again.');
+    }
     const child = childBirthDateRefusal(tool, parsed.data, dependencies.now?.() ?? new Date(), context.hostZone);
     if (child) return child;
     let data: unknown;
@@ -673,8 +711,15 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         const now = args.from ? undefined : (dependencies.now?.() ?? new Date());
         const request = now ? { from: now.toISOString(), to: new Date(now.getTime() + 7 * 86_400_000).toISOString() } : explicitRequest;
         const zone = await zoneAt(requestedZone ?? 'UTC', '/zone', resolveZone);
-        const parsedRequest = parseEventsRequest(request);
-        if (parsedRequest.to.getTime() - parsedRequest.from.getTime() > MAX_EVENT_DAYS * 86_400_000) return failure(tool, 'budget-exhausted', `An event window is at most ${MAX_EVENT_DAYS} days long.`);
+        // A window longer than the tool takes is a request to correct, not a search that ran out of room: the compute
+        // API's validator refuses it as over budget, and the tool says it as a plain request error.
+        const tooLong = () => failure(tool, 'invalid-request', `An event window is at most ${MAX_EVENT_DAYS} days long.`);
+        let parsedRequest: ReturnType<typeof parseEventsRequest>;
+        try { parsedRequest = parseEventsRequest(request); } catch (error) {
+          if (error instanceof ComputeApiError && error.detail.code === 'budget-exhausted' && (error.detail as { limit?: string }).limit === 'events.windowDays') return tooLong();
+          throw error;
+        }
+        if (parsedRequest.to.getTime() - parsedRequest.from.getTime() > MAX_EVENT_DAYS * 86_400_000) return tooLong();
         if (dependencies.allowEvents) {
           const verdict = await dependencies.allowEvents();
           if (verdict !== 'allowed') return failure(tool, verdict === 'limited' ? 'rate-limited' : 'rate-limit-unavailable', 'Zodiacs is busy. Try again in a minute.', verdict === 'limited' ? 60 : 300);
@@ -785,7 +830,22 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
           };
         };
         data = minor ? softenAnswerServer(answer) : answer;
-        if (loveWithheld) (data as { message?: string }).message = answer.message ? `${answer.message} ${SERVER_MINOR_LOVE_NOTE}` : SERVER_MINOR_LOVE_NOTE;
+        // The answer's message, in order: the published answer's own, the under-18 love note (with no sign chosen there
+        // is no reading yet, so the welcome says it instead), then what to open next: the signs' readings when none is
+        // chosen, the dates that can be opened when this one cannot, and for a day's reading a look at the next day's
+        // Moon from the window's own receipts (./horoscope-variety.ts).
+        const choosing = answer.status === 'choose-sign';
+        const messages = [answer.message, loveWithheld && !choosing ? SERVER_MINOR_LOVE_NOTE : undefined];
+        if (choosing) {
+          messages.push(chooseSignMessage({ period: request.period, today: answer.date === localDate, dated: args.date !== undefined, dateLabel: answer.dateLabel, love: !minor, loveWithheld, personal: !dependencies.occasions ? 'none' : args.birthDate ? 'given' : 'offer' }));
+        } else if (answer.status === 'unavailable' && answer.sign) {
+          messages.push(openableReadings(window, answer.sign, request.period, request.focus) ?? undefined);
+        } else if (answer.status === 'available' && request.period === 'day' && answer.sign) {
+          const preview = nextDayPreview(window, answer.sign, request.focus, answer.date, localDate);
+          if (preview) messages.push(minor ? softenMinorServer(softenHealth(preview)) : preview);
+        }
+        const message = messages.filter((line): line is string => !!line).join(' ');
+        if (message) (data as { message?: string }).message = message;
         const horoscope = data as { status: string; disclosure: string; reading?: { paragraphs: { text: string; heading?: string }[] }; personal?: { note: string } };
         const signLabel = readingConfidenceLabel('sign');
         // The Sun-sign reading's confidence, with what the number means; a personal week below states its own.
@@ -842,14 +902,14 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
             place: hasPlace ? { name: args.place ?? '', lat: latitude!, lon: longitude! } : null,
           }, localTime());
         } catch (error) {
-          if (error instanceof RangeError) return failure(tool, 'invalid-request', error.message);
+          if (error instanceof RangeError) return failure(tool, 'invalid-request', OCCASION_RANGE_REFUSAL.test(error.message) ? OCCASION_DATE_RANGE : error.message);
           throw error;
         }
         const evening = card.evening;
         const cardUrl = occasionCardUrl({ ...args, latitude: hasPlace ? roundCoordinate(args.latitude!) : undefined, longitude: hasPlace ? roundCoordinate(args.longitude!) : undefined, date, ...(zone ? { zone } : {}) });
         const detail = readingDetail({ hasDate: true, hasTime: args.time !== undefined, hasPlace });
         const label = readingConfidenceLabel(detail);
-        const withLabel = <T extends { verdict: string; reasons: string[] }>(rating: T): T => ({ ...rating, verdict: `${rating.verdict}. ${label}.`, reasons: rating.reasons.map(moonPhaseReason) });
+        const withLabel = <T extends { verdict: string; reasons: string[] }>(rating: T): T => ({ ...rating, verdict: `${rating.verdict}. ${label}.`, reasons: rating.reasons.map((reason) => moonMoodReason(moonPhaseReason(reason))) });
         const rating = withLabel(rateOccasionDate(args.occasion, card.sky));
         if (best) best = { ...best, best: best.best.map((day) => withLabel(day)) };
         const signOf = (body: string) => card.sky.bodies.find((row) => row.body === body)?.sign ?? null;
@@ -859,7 +919,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         const printable = cardUrl !== null;
         data = {
           occasion: args.occasion, date, time: args.time ?? null, zone, place: args.place ?? null, names: args.names ?? null,
-          card: card.words,
+          card: polarCardWords(card.words, evening?.flags),
           instant: clockTime(card.instant, zone), instantIs: args.time ? 'given-time' : zone ? 'local-noon' : 'utc-noon',
           // A degree of 29.95 or more rounds to 30.0, which is the next sign's 0; it is shown as 29.9 of its own sign.
           sky: { bodies: card.sky.bodies.map((row) => (row.degree >= 30 ? { ...row, degree: 29.9 } : row)), moon: card.sky.moon, retrograde: card.sky.retrograde },
