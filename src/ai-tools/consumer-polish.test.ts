@@ -16,6 +16,7 @@ import committedMonths from '../data/horoscope-months.json';
 import committedProgram from '../data/horoscope-program.json';
 import { addDays, type HoroscopeWindow } from './horoscope/window';
 import { distinctDailyReading, nextDayPreview, yearlyGrammar } from './horoscope-variety';
+import { horoscopeExtras } from './answer-delight';
 import { cuspContrast } from './features/natal-chart';
 import { NUMEROLOGY_METHOD } from './features/numerology';
 import type { HoroscopeProgram } from '../lib/horoscope-program-types';
@@ -537,11 +538,15 @@ describe('Wave 2: come-back hooks, the remaining edge cases and warmer readings'
   };
 
   it('ends a day\'s horoscope on the next day\'s Moon from the window\'s own receipts, softened under 18', async () => {
+    // After the look at the next day come the 48-hour sky alert and one next step (./answer-delight.ts), on the same clock.
+    const context = { offers: { horoscope: true, birthTools: true, yearScore: true, goodDays: true, placeLookup: true, skyEvents: false }, now: atCentre, origin: 'https://zodiacs.org', startOfDay: async (day: string) => new Date(`${day}T00:00:00.000Z`) };
+    const extras = (data: any, minor: boolean, said: string) => horoscopeExtras({ window, answer: data, said: [said], minor, birthDateGiven: minor }, context);
     for (const sign of SIGNS) {
       for (const date of dates) {
         const data = await run('get_horoscope', { sign, date }, atCentre);
         expect(data.status, `${sign} ${date}`).toBe('available');
-        expect(data.message, `${sign} ${date}`).toBe(nextDayPreview(window, sign, 'general', date, centre));
+        const preview = nextDayPreview(window, sign, 'general', date, centre)!;
+        expect(data.message, `${sign} ${date}`).toBe([preview, ...await extras(data, false, preview)].join(' '));
         const next = window.evidence[`fact:${addDays(date, 1)}:body:moon:1200z`];
         // The next day's own edition decides it: a Moon receipt that another reading cites is not a published reading.
         if (dates.includes(addDays(date, 1))) {
@@ -550,16 +555,16 @@ describe('Wave 2: come-back hooks, the remaining edge cases and warmer readings'
           expect(data.message, `${sign} ${date}`).toMatch(new RegExp(`^(?:By tomorrow|Tomorrow|By ${dayLabel(addDays(date, 1))}|On ${dayLabel(addDays(date, 1))}) the Moon (?:is still in|has moved into|is in) ${cap(next!.sign!)}, `, 'u'));
           if (date === centre) expect(data.message, sign).toMatch(/^(?:By tomorrow|Tomorrow) /u);
         } else {
-          expect(data.message, `${sign} ${date}`).toBe(`The reading for ${dayLabel(addDays(date, 1))} isn't published yet: each day's reading appears the day before, so check back for it.`);
+          expect(preview, `${sign} ${date}`).toBe(`The reading for ${dayLabel(addDays(date, 1))} isn't published yet: each day's reading appears the day before, so check back for it.`);
         }
         clean(data, `${sign} ${date}`);
         const minor = await run('get_horoscope', { sign, date, birthDate: '2010-05-10' }, atCentre);
-        expect(minor.message, `${sign} ${date} under 18`).toBe(softenMinorServer(softenHealth(nextDayPreview(window, sign, 'general', date, centre)!)));
+        expect(minor.message, `${sign} ${date} under 18`).toBe([softenMinorServer(softenHealth(preview)), ...await extras(minor, true, softenMinorServer(softenHealth(preview)))].join(' '));
         expect(minor.message, `${sign} ${date} under 18`).not.toMatch(ROMANCE);
       }
     }
-    // A week has no next day to look at.
-    expect((await run('get_horoscope', { sign: 'leo', period: 'week' }, atCentre)).message).toBeUndefined();
+    // A week has no next day to look at: only the personal week a birth date gives.
+    expect((await run('get_horoscope', { sign: 'leo', period: 'week' }, atCentre)).message).toBe('A birth date turns this into a personal forecast for your week.');
   }, 120_000);
 
   it('says whether tomorrow\'s Moon has changed sign, in work\'s words for a career reading, and invents none', () => {
