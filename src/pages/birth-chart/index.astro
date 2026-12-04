@@ -184,27 +184,44 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   .bc-disc { flex: none; display: inline-block; vertical-align: middle; border-radius: 50%; background: rgba(198, 204, 218, 0.06); }
 
   /* ── Hero: the form first, the sample wheel beside it ── */
-  .bc-hero { position: relative; padding: clamp(8px, 2vw, 24px) 0 clamp(48px, 5vw, 72px); }
+  .bc-hero { position: relative; padding: clamp(4px, 1.5vw, 18px) 0 clamp(44px, 5vw, 68px); }
   .bc-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
-    grid-template-areas: 'head head' 'main aside';
-    column-gap: clamp(40px, 5.5vw, 80px);
-    row-gap: 36px;
+    grid-template-areas:
+      'head head'
+      'main aside'
+      'level level';
+    column-gap: clamp(36px, 5vw, 72px);
+    row-gap: 24px;
     align-items: start;
+    /* Before a chart the level bar sits below the form but comes before it in
+       the source, where a chart puts it; keyboard order follows the layout. */
+    reading-flow: grid-rows;
   }
   .bc-head { grid-area: head; }
+  .bc-level-slot { grid-area: level; min-width: 0; }
+  .bc-level-slot .level-switch,
+  .bc-level-slot .level-ask { margin-top: 0; }
+  /* Never stack the first-visit question and the level switch at the same time. */
+  html[data-level-ask='open'] .bc-level-slot .level-switch { display: none; }
   .bc-main { grid-area: main; min-width: 0; }
   .bc-aside { grid-area: aside; min-width: 0; }
   /* Once a chart is on the page (or arriving from a shared link), the result
-     takes the full width and the sample steps aside. */
+     takes the full width, the level bar moves above the form, across the
+     page, and the sample steps aside. */
   .bc-grid:has(.calc > :not(form)),
-  html[data-chart-share-receiver] .bc-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'main'; }
+  html[data-chart-share-receiver] .bc-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'head'
+      'level'
+      'main';
+    row-gap: 20px;
+  }
   .bc-grid:has(.calc > :not(form)) .bc-aside,
   html[data-chart-share-receiver] .bc-aside { display: none; }
-  .bc-grid:has(.calc > :not(form)) .calc > .shell,
-  html[data-chart-share-receiver] .calc > .shell { max-width: 640px; }
-  .bc-crumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; font-size: 13px; color: var(--faint); }
+  .bc-crumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; font-size: 13px; color: var(--faint); }
   .bc-crumbs a { color: var(--muted); text-decoration: none; }
   .bc-crumbs a:hover { color: var(--ink-0); }
   .bc-crumbs span[aria-hidden] { opacity: 0.6; }
@@ -212,13 +229,116 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
     margin: 0;
     font-family: var(--font-serif);
     font-weight: 500;
-    font-size: clamp(2.6rem, 1.5rem + 3.6vw, 4.4rem);
-    line-height: 1;
+    font-size: clamp(2.45rem, 1.45rem + 3.2vw, 4rem);
+    line-height: 1.02;
     letter-spacing: -0.01em;
     font-variant-numeric: oldstyle-figures;
     text-wrap: balance;
   }
-  .bc-lede { margin: 14px 0 0; max-width: 64ch; color: var(--text-2); font-size: var(--text-lg); line-height: 1.5; text-wrap: pretty; }
+  .bc-lede { margin: 10px 0 0; max-width: 64ch; color: var(--text-2); font-size: var(--text-lg); line-height: 1.48; text-wrap: pretty; }
+  /* A new result scrolls in below the floating navigation. */
+  .bc-main .calc__result { scroll-margin-top: calc(var(--nav-space, 96px) + 12px); }
+
+  /* The result's opening line and its emblem (ChartMirror), which arrive with
+     the result. The emblem's box has a fixed size, so the drawing scales into
+     it rather than sizing the row. */
+  .bc-mirror-head {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 18px 22px;
+    border: 1px solid var(--hair-2);
+    border-radius: 22px;
+    background: linear-gradient(180deg, rgba(21, 25, 37, 0.72), rgba(10, 12, 17, 0.56));
+  }
+  .bc-mirror-emblem { flex: none; width: 88px; height: 88px; }
+  .bc-mirror-emblem > svg { display: block; width: 100%; height: 100%; }
+  .bc-mirror-copy { min-width: 0; display: grid; gap: 4px; }
+  .bc-mirror-kicker { margin: 0; font-size: 1rem; line-height: 1.3; }
+  .bc-mirror-title {
+    margin: 0;
+    color: var(--ink-0);
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: clamp(1.35rem, 1.1rem + 0.9vw, 1.85rem);
+    line-height: 1.18;
+    text-wrap: balance;
+  }
+  .bc-mirror-sub {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .three-card__mirror {
+    display: block;
+    margin-top: -2px;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+
+  /* With a chart on a wide screen, the form becomes one row of fields across
+     the page, so the result starts higher and nothing sits empty beside it. */
+  @media (min-width: 960px) {
+    .bc-grid:has(.calc > :not(form)) .bc-main .calc .calc__form.shell > .calc__core {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr) auto;
+      column-gap: 14px;
+      row-gap: 8px;
+      align-items: start;
+      padding: 18px 20px 14px;
+      border-radius: 20px;
+    }
+    .bc-grid:has(.calc > :not(form)) .bc-main .calc__fields > .field {
+      grid-column: auto;
+      margin-top: 0;
+    }
+    .bc-grid:has(.calc > :not(form)) .bc-main .field__input {
+      height: 46px;
+      border-radius: 12px;
+    }
+    .bc-grid:has(.calc > :not(form)) .bc-main .field__labelrow .field__toggle {
+      min-height: 36px;
+      padding: 6px 12px;
+      font-size: 0.8125rem;
+    }
+    /* The result's own notice says what a missing birth time leaves out, so
+       the row drops the long note under the switch; the switch keeps its
+       full rounded box. */
+    .bc-grid:has(.calc > :not(form)) .bc-main .field:has(> .field__labelrow .field__toggle) > .field__help { display: none; }
+    .bc-grid:has(.calc > :not(form)) .bc-main .field:has(> .field__labelrow .field__toggle) .field__toggle { border-bottom: 1px solid var(--hair-1); border-radius: 12px; }
+    .bc-grid:has(.calc > :not(form)) .bc-main .calc__submit {
+      grid-column: 4;
+      width: auto;
+      min-height: 46px;
+      margin-top: 25px;
+      padding: 8px 8px 8px 18px;
+      font-size: 0.9375rem;
+      white-space: nowrap;
+    }
+    .bc-grid:has(.calc > :not(form)) .bc-main .calc__submit .orb { width: 32px; height: 32px; }
+    .bc-grid:has(.calc > :not(form)) .bc-main .calc__privacy {
+      grid-column: 1 / 3;
+      justify-content: flex-start;
+      margin-top: 2px;
+      font-size: 12.5px;
+      text-align: left;
+    }
+    .bc-grid:has(.calc > :not(form)) .bc-main .calc__options {
+      grid-column: 3;
+      margin-top: 0;
+      padding-top: 0;
+      border-top: 0;
+    }
+    .bc-grid:has(.calc > :not(form)) .bc-main .calc__options summary { min-height: 36px; }
+    .bc-grid:has(.calc > :not(form)) .bc-main .calc__guide {
+      grid-column: 4;
+      justify-self: end;
+      margin-top: 0;
+      padding-top: 8px;
+      border-top: 0;
+    }
+  }
 
   /* The calculator's form, as the mockup's single-column panel. The island
      keeps its own markup and hooks; this route only arranges and dresses it. */
@@ -500,22 +620,32 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
     .bc-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 960px) {
-    .bc-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'main' 'aside'; row-gap: 0; }
-    .bc-main { margin-top: 24px; }
-    .bc-aside { max-width: 620px; margin-top: 40px; }
+    .bc-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'main' 'level' 'aside'; row-gap: 0; }
+    .bc-main { margin-top: 16px; }
+    .bc-level-slot { margin-top: 18px; }
+    .bc-grid:has(.calc > :not(form)) .bc-level-slot { margin-top: 14px; }
+    .bc-aside { max-width: 620px; margin-top: 36px; }
     .bc-anat { grid-template-columns: minmax(0, 1fr); }
     .bc-anat__wheel { width: 100%; max-width: 520px; margin-inline: auto; }
     .bc-nt { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 760px) {
-    .bc-title { font-size: clamp(2.3rem, 10vw, 2.65rem); }
-    .bc-lede { font-size: 1.06rem; }
-    .bc-main .calc .calc__form.shell > .calc__core { padding: 20px 18px 16px; border-radius: 22px; }
-    .bc-main .calc__fields > .field + .field { margin-top: 20px; }
-    .bc-main .calc__privacy { align-items: flex-start; justify-content: flex-start; font-size: 13px; text-align: left; }
+    .bc-crumbs { margin-bottom: 8px; font-size: 12px; }
+    .bc-title { font-size: clamp(2.05rem, 8.5vw, 2.5rem); }
+    .bc-lede { margin-top: 8px; font-size: 0.98rem; line-height: 1.42; }
+    .bc-main { margin-top: 14px; }
+    .bc-main .calc .calc__form.shell > .calc__core { padding: 16px 16px 14px; border-radius: 20px; }
+    .bc-main .calc__fields > .field + .field { margin-top: 14px; }
+    .bc-main .field__input { height: 46px; border-radius: 12px; }
+    .bc-main .field__labelrow .field__toggle { min-height: 40px; padding: 8px 12px; font-size: 0.875rem; }
+    .bc-main .calc__submit { min-height: 52px; margin-top: 16px; padding: 10px 8px 10px 20px; font-size: 1rem; }
+    .bc-main .calc__submit .orb { width: 34px; height: 34px; }
+    .bc-main .calc__privacy { align-items: flex-start; justify-content: flex-start; margin-top: 10px; font-size: 12.5px; text-align: left; }
     .bc-main .calc__privacy::before { margin-top: 3px; }
-    .bc-main .calc__submit { padding-left: 22px; }
+    .bc-main .calc__options { margin-top: 12px; padding-top: 8px; }
     .bc-main .calc__guide { grid-column: 1 / -1; order: 12; margin-top: 4px; padding-top: 0; border-top: 0; }
+    .bc-mirror-head { align-items: flex-start; gap: 14px; padding: 16px; border-radius: 18px; }
+    .bc-mirror-emblem { width: 64px; height: 64px; }
     .bc-proof__top { padding: 16px 16px 0; }
     .bc-proof__time { display: none; }
     .bc-proof__wheel { padding: 8px 10px 12px; }
@@ -573,6 +703,9 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
         <nav class="bc-crumbs" aria-label="Breadcrumb"><a href="/tools/">Tools</a><span aria-hidden="true">/</span><span aria-current="page">Birth chart</span></nav>
         <h1 class="bc-title">Get your free birth chart.</h1>
         <p class="bc-lede">Your Sun, Moon and rising sign, every planet and house, and what each one means.</p>
+      </div>
+
+      <div class="bc-level-slot">
         <LevelSwitch idPrefix="bc-level" />
       </div>
 
