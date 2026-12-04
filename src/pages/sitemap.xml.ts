@@ -1532,6 +1532,11 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of urls) {
     if (INSTALL_BLOCK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-02');
   }
+  // The AI integrations page's note on MCP Sky-Bench at the end of "Build and verify an integration"
+  // (2026-12-03). After the dates above, so this day wins.
+  for (const url of urls) {
+    if (url.loc === '/developers/ai/') url.lastmod = laterDate(url.lastmod, '2026-12-03');
+  }
   for (const url of [...urls, ...localizedUrls]) {
     const engineUpdated = de440UpdatedDate(url.loc);
     if (engineUpdated) url.lastmod = laterDate(url.lastmod, engineUpdated);
