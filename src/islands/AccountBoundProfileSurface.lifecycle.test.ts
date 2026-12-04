@@ -16,8 +16,9 @@ import {
  *
  * - INITIAL_SESSION goes to each new subscriber alone once the client has
  *   initialized, carrying the stored session, or null when reading it fails;
- * - recovering a stored session during initialization tells every subscriber
- *   registered by then SIGNED_IN, and later changes reach every subscriber;
+ * - recovering a stored session during initialization, and again each time
+ *   the tab is shown, tells every subscriber registered by then SIGNED_IN,
+ *   and later changes (a token refresh, a sign-out) reach every subscriber;
  * - getSession() reads the same storage and rejects when the read fails.
  *
  * Every account id is synthetic.
@@ -110,6 +111,10 @@ const auth = vi.hoisted(() => {
       model.initialized = true;
       for (const resolve of model.initWaiters.splice(0)) resolve();
     },
+    /** `_onVisibilityChanged()`: each time the tab is shown, a stored session is recovered as SIGNED_IN. */
+    showTab() {
+      if (model.stored) model.notify('SIGNED_IN', model.stored);
+    },
     /** `onAuthStateChange()`: registers, then replays INITIAL_SESSION to this subscriber alone. */
     subscribe(listener: AuthListener): () => void {
       const id = model.nextId;
@@ -180,6 +185,8 @@ class MemoryStorage {
 let local: MemoryStorage;
 let session: MemoryStorage;
 let stopBootstrap: (() => void) | null;
+/** Shared (read lease) lock requests this tab made, and how many it holds now. */
+const locks = { shared: 0, held: 0 };
 
 /** Runs the exact pre-hydration reader from Base.astro against these stores. */
 function installBaseReader(win: object) {
@@ -219,6 +226,39 @@ function grant(mode: 'unowned' | 'account' | 'retained', accountId?: string) {
   ));
   reader().activateLease();
   window.dispatchEvent(new Event('zodiacs:profile-access'));
+}
+
+/** Revokes this tab's grant as the bootstrap does when it evaluates afresh. */
+function revokeGrant() {
+  reader().revokeLease();
+  session.removeItem(ACCOUNT_V2_PROFILE_ACCESS_KEY);
+  window.dispatchEvent(new Event('zodiacs:profile-access'));
+}
+
+/**
+ * Opens a form on the shown profile and watches it from now on. The form and
+ * its draft are lost when the gate stops showing the surface, which unmounts
+ * it, or when a revocation reaches the surface's islands, which scrub what
+ * they show (useProfileAccessGeneration, useProfile).
+ */
+function openForm() {
+  expect(access()).toBe('visible');
+  const from = hooks.commits.length;
+  const sharedFrom = locks.shared;
+  const heard: boolean[] = [];
+  const onAccess = () => { heard.push(reader().canRead()); };
+  window.addEventListener('zodiacs:profile-access', onAccess);
+  const commits = () => hooks.commits.slice(from).map((commit) => commit.access);
+  return {
+    commits,
+    /** Whether this tab could read at each access announcement since the form opened. */
+    announcements: () => [...heard],
+    /** Read leases this tab asked for since the form opened. */
+    leaseRequests: () => locks.shared - sharedFrom,
+    intact: () => access() === 'visible'
+      && commits().every((value) => value === 'visible')
+      && heard.every(Boolean),
+  };
 }
 
 function holdNextRead() {
@@ -299,8 +339,21 @@ beforeEach(() => {
       },
     },
   });
+  locks.shared = 0;
+  locks.held = 0;
   vi.stubGlobal('navigator', {
-    locks: { request: async (_name: string, _options: unknown, callback: () => unknown) => callback() },
+    locks: {
+      request: async (_name: string, options: { mode?: string }, callback: () => unknown) => {
+        if (options?.mode !== 'shared') return callback();
+        locks.shared += 1;
+        locks.held += 1;
+        try {
+          return await callback();
+        } finally {
+          locks.held -= 1;
+        }
+      },
+    },
   });
   installBaseReader(win);
 });
@@ -409,7 +462,7 @@ describe('auth transitions with the real bootstrap', () => {
     expect(local.getItem(ACCOUNT_V2_LOCAL_OWNER_KEY)).toBeNull();
   });
 
-  it('withholds on a token refresh until the bootstrap grants the same account again', async () => {
+  it('keeps the account’s charts shown through a token refresh, which the bootstrap keeps the lease for', async () => {
     saveCharts();
     ownBy(A);
     auth.stored = sessionOf(A);
@@ -419,10 +472,12 @@ describe('auth transitions with the real bootstrap', () => {
     await mountSurface();
     expect(access()).toBe('visible');
 
+    hooks.commits = [];
     auth.notify('TOKEN_REFRESHED', sessionOf(A));
-    expect(access()).toBe('withheld');
+    expect(access()).toBe('visible');
     await settle();
     expect(access()).toBe('visible');
+    expect(accessHistory()).not.toContain('withheld');
   });
 
   it('withholds an account’s charts for good when another tab switches to a different account', async () => {
@@ -509,6 +564,210 @@ describe('auth transitions with the real bootstrap', () => {
   });
 });
 
+describe('the same signed-in account again keeps its profile mounted, and nothing else does', () => {
+  /** The signed-in owner's charts, shown by the gate over the real bootstrap. */
+  async function showOwnersCharts({ gateFirst = false } = {}) {
+    saveCharts();
+    ownBy(A);
+    auth.stored = sessionOf(A);
+    if (gateFirst) {
+      // Subscribed first, the gate hears every later event before the bootstrap.
+      auth.initialize();
+      await mountSurface();
+      startBootstrap();
+    } else {
+      startBootstrap();
+      auth.initialize();
+      await settle();
+      await mountSurface();
+    }
+    await settle();
+    expect(access()).toBe('visible');
+    expect(locks.held).toBe(1);
+  }
+
+  const unreadableSession = () => ({
+    user: new Proxy({}, { get() { throw new Error('user not available'); } }),
+  }) as unknown as FakeSession;
+
+  it('keeps it mounted through a token refresh, with a form open, on the same lease', async () => {
+    await showOwnersCharts();
+    const form = openForm();
+    auth.notify('TOKEN_REFRESHED', sessionOf(A));
+    expect(form.intact()).toBe(true);
+    await settle();
+    expect(form.intact()).toBe(true);
+    expect(form.announcements()).toEqual([]);
+    expect(form.leaseRequests()).toBe(0);
+    expect(locks.held).toBe(1);
+    expect(reader().canRead()).toBe(true);
+    expect(grantInSession()).toEqual({ version: 1, mode: 'account', accountId: A });
+  });
+
+  it('keeps it mounted through the session auth-js recovers each time the tab is shown again', async () => {
+    await showOwnersCharts();
+    const form = openForm();
+    for (let round = 0; round < 3; round += 1) {
+      auth.showTab();
+      expect(form.intact()).toBe(true);
+      auth.notify('TOKEN_REFRESHED', sessionOf(A));
+      expect(form.intact()).toBe(true);
+      await settle();
+    }
+    expect(form.intact()).toBe(true);
+    expect(form.announcements()).toEqual([]);
+    expect(form.leaseRequests()).toBe(0);
+    expect(locks.held).toBe(1);
+  });
+
+  it('keeps it mounted when the gate hears the event before the bootstrap', async () => {
+    await showOwnersCharts({ gateFirst: true });
+    const form = openForm();
+    auth.showTab();
+    expect(form.intact()).toBe(true);
+    auth.notify('TOKEN_REFRESHED', sessionOf(A));
+    expect(form.intact()).toBe(true);
+    await settle();
+    expect(form.intact()).toBe(true);
+    expect(form.announcements()).toEqual([]);
+    expect(form.leaseRequests()).toBe(0);
+  });
+
+  it('shows the charts at once when the event reaches a gate still waiting on its replay and read', async () => {
+    saveCharts();
+    ownBy(A);
+    auth.stored = sessionOf(A);
+    startBootstrap();
+    auth.initialize();
+    await settle();
+    expect(reader().canRead()).toBe(true);
+
+    const replay = holdReplays();
+    const read = holdNextRead();
+    await mountSurface();
+    expect(access()).toBe('checking');
+
+    // The bootstrap keeps its lease and announces nothing, so this event is
+    // the only word the gate gets; withholding on it would wait for good.
+    auth.notify('TOKEN_REFRESHED', sessionOf(A));
+    expect(access()).toBe('visible');
+    replay.release();
+    read.resolve(sessionOf(A));
+    await settle();
+    expect(access()).toBe('visible');
+    expect(accessHistory()).toEqual(['visible']);
+  });
+
+  it.each([
+    ['the bootstrap hears it first', false],
+    ['the gate hears it first', true],
+  ])('withholds at once and for good when the tab is shown again signed in as another account (%s)', async (_order, gateFirst) => {
+    await showOwnersCharts({ gateFirst });
+    const form = openForm();
+    // Another tab signed in as B; this tab recovers that session when shown.
+    auth.stored = sessionOf(B);
+    auth.showTab();
+    expect(access()).toBe('withheld');
+    expect(reader().canRead()).toBe(false);
+    expect(grantInSession()).toBeNull();
+    await settle();
+    expect(access()).toBe('withheld');
+    expect(reader().canRead()).toBe(false);
+    expect(form.intact()).toBe(false);
+    expect(form.commits()).not.toContain('visible');
+    expect(locks.held).toBe(0);
+  });
+
+  it.each([
+    ['a sign-out here or in another tab', 'SIGNED_OUT'],
+    ['a token refresh that carries no session', 'TOKEN_REFRESHED'],
+  ] as const)('withholds at once and for good on %s', async (_name, event) => {
+    await showOwnersCharts();
+    const form = openForm();
+    auth.stored = null;
+    auth.notify(event, null);
+    expect(access()).toBe('withheld');
+    expect(reader().canRead()).toBe(false);
+    expect(form.announcements()[0]).toBe(false);
+    await settle();
+    expect(access()).toBe('withheld');
+    expect(form.commits()).not.toContain('visible');
+    expect(locks.held).toBe(0);
+  });
+
+  it('never keeps the charts through a sign-out, even one that still carries the session', async () => {
+    await showOwnersCharts();
+    const form = openForm();
+    auth.notify('SIGNED_OUT', sessionOf(A));
+    expect(access()).toBe('withheld');
+    expect(form.announcements()[0]).toBe(false);
+    expect(form.intact()).toBe(false);
+  });
+
+  it('withholds at once on an event whose session user cannot be read, and stays locked until one can be', async () => {
+    await showOwnersCharts();
+    const form = openForm();
+    auth.notify('TOKEN_REFRESHED', unreadableSession());
+    expect(access()).toBe('withheld');
+    expect(reader().canRead()).toBe(false);
+    expect(grantInSession()).toBeNull();
+    expect(form.announcements()).toEqual([false]);
+
+    // Nothing decides for an account nobody can read: not a reevaluation,
+    // not an access announcement.
+    window.dispatchEvent(new Event('zodiacs:profile-access-reevaluate'));
+    window.dispatchEvent(new Event('zodiacs:profile-access'));
+    await settle();
+    expect(access()).toBe('withheld');
+    expect(reader().canRead()).toBe(false);
+    expect(form.commits()).not.toContain('visible');
+
+    // A readable event for the owner decides again.
+    auth.notify('TOKEN_REFRESHED', sessionOf(A));
+    await settle();
+    expect(access()).toBe('visible');
+    expect(grantInSession()).toEqual({ version: 1, mode: 'account', accountId: A });
+  });
+
+  it('withholds at once and for good on an event whose account id is malformed', async () => {
+    await showOwnersCharts();
+    const form = openForm();
+    auth.notify('TOKEN_REFRESHED', { user: { id: 'not-an-account' } });
+    expect(access()).toBe('withheld');
+    expect(reader().canRead()).toBe(false);
+    await settle();
+    expect(access()).toBe('withheld');
+    expect(reader().canRead()).toBe(false);
+    expect(form.commits()).not.toContain('visible');
+  });
+
+  it('evaluates afresh after another tab’s owner transition revoked the lease, then shows the charts again', async () => {
+    await showOwnersCharts();
+    window.dispatchEvent(new Event('zodiacs:profile-lease-revoke'));
+    expect(access()).toBe('withheld');
+    expect(reader().canRead()).toBe(false);
+    const requested = locks.shared;
+    auth.notify('TOKEN_REFRESHED', sessionOf(A));
+    expect(access()).toBe('withheld');
+    await settle();
+    expect(access()).toBe('visible');
+    expect(locks.shared).toBe(requested + 1);
+  });
+
+  it('evaluates afresh, withholding first, when a record keeping the charts after sign-out has appeared', async () => {
+    await showOwnersCharts();
+    const form = openForm();
+    retainFor(A);
+    auth.notify('TOKEN_REFRESHED', sessionOf(A));
+    expect(access()).toBe('withheld');
+    expect(form.announcements()[0]).toBe(false);
+    await settle();
+    // Signed in, the record is cleared and the owner's charts are shown again.
+    expect(local.getItem(ACCOUNT_V2_RETAINED_OWNER_KEY)).toBeNull();
+    expect(access()).toBe('visible');
+  });
+});
+
 describe('session snapshots, replays and failed reads', () => {
   it('decides on the replay while the session read is still pending', async () => {
     saveCharts();
@@ -570,6 +829,8 @@ describe('session snapshots, replays and failed reads', () => {
     await mountSurface();
     expect(access()).toBe('visible');
 
+    // The bootstrap evaluates this transition afresh: it revokes, then grants.
+    revokeGrant();
     auth.notify('TOKEN_REFRESHED', sessionOf(A));
     expect(access()).toBe('withheld');
     grant('account', A);

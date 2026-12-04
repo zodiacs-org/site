@@ -23,17 +23,17 @@ type LivingChartTimelineModule = typeof import('./living-chart/LivingChartTimeli
 
 type AccessState = 'checking' | 'visible' | 'withheld';
 
-/** The mode of this tab's profile access grant, or null when there is none to read. */
-function profileAccessGrantMode(): ProfileAccessGrant['mode'] | null {
+/** This tab's profile access grant, or null when there is none to read. */
+function profileAccessGrantOfTab(): ProfileAccessGrant | null {
   const session = getAccountV2BrowserStorage()?.session;
-  return session ? readProfileAccessGrant(session)?.mode ?? null : null;
+  return session ? readProfileAccessGrant(session) : null;
 }
 
 export function accountBoundProfileAccess(
   storage: AccountV2Storage,
   authenticatedAccountId: string | null,
   accessAllowed = profileAccessAllowed(),
-  grantMode = profileAccessGrantMode(),
+  grantMode = profileAccessGrantOfTab()?.mode ?? null,
 ): Exclude<AccessState, 'checking'> {
   if (!accessAllowed) return 'withheld';
   // Signed out, show only what the bootstrap grants signed out: the
@@ -47,6 +47,37 @@ export function accountBoundProfileAccess(
     hasAccountBoundLocalProfileData(storage),
   );
   return boundary.status === 'ready' ? 'visible' : 'withheld';
+}
+
+/**
+ * The signed-in account an auth event names when this tab already holds that
+ * account's own grant, or null. The bootstrap keeps such a grant through the
+ * same account's later events (a token refresh, and the session auth-js
+ * recovers each time the tab is shown again) and announces nothing, so the
+ * gate decides on it at once. A sign-out, a session that cannot be read,
+ * another account, or any other grant gives null.
+ */
+export function heldGrantAccount(
+  storage: AccountV2Storage,
+  session: { user?: { id?: unknown } | null } | null,
+  event?: string,
+  accessAllowed = profileAccessAllowed(),
+  grant = profileAccessGrantOfTab(),
+): string | null {
+  if (event === 'SIGNED_OUT' || !accessAllowed || grant?.mode !== 'account') return null;
+  try {
+    if (session?.user?.id !== grant.accountId) return null;
+  } catch {
+    return null;
+  }
+  const boundary = inspectLocalAccountBoundary(
+    storage,
+    grant.accountId,
+    hasAccountBoundLocalProfileData(storage),
+  );
+  return boundary.status === 'ready' && boundary.localOwnerAccountId === grant.accountId
+    ? grant.accountId
+    : null;
 }
 
 /**
@@ -120,8 +151,18 @@ export default function AccountBoundProfileSurface({
           return;
         }
         authVersion += 1;
-        // Every auth transition invalidates the old account decision first,
-        // before anything that could fail. The bootstrap's subsequent
+        // The same signed-in account again, while this tab holds that
+        // account's own grant: the bootstrap keeps the grant and announces
+        // nothing, so decide on it at once and the profile stays mounted
+        // with any open form. Should the bootstrap revoke it instead, its
+        // announcement withholds the surface as any revocation does.
+        const held = storage ? heldGrantAccount(storage, next, event) : null;
+        if (held !== null) {
+          evaluate(held);
+          return;
+        }
+        // Every other auth transition invalidates the old account decision
+        // first, before anything that could fail. The bootstrap's subsequent
         // profile-access event is the only event that may reveal the surface
         // again after it acquires a fresh shared lease.
         sessionKnown = false;

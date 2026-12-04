@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_V2_LOCAL_OWNER_KEY } from '../lib/account-v2/storage-identity';
+import { ACCOUNT_V2_LOCAL_OWNER_KEY, ACCOUNT_V2_RETAINED_OWNER_KEY } from '../lib/account-v2/storage-identity';
 
 /**
  * Drives the real bootstrap effect synchronously: `useEffect` runs at once,
@@ -13,15 +13,16 @@ vi.mock('preact/hooks', () => ({
   useEffect: (effect: () => void | (() => void)) => { effectCleanup = effect() ?? null; },
 }));
 
+type AuthListener = (session: { user: { id: string } } | null, event?: string) => void;
 const sync = {
   configured: true,
   session: null as { user: { id: string } } | null,
-  listeners: [] as ((session: { user: { id: string } } | null) => void)[],
+  listeners: [] as AuthListener[],
 };
 vi.mock('../lib/profile/sync', () => ({
   isSupabaseConfigured: () => sync.configured,
   getSyncSession: async () => sync.session,
-  onSyncAuthChange: (listener: (session: { user: { id: string } } | null) => void) => {
+  onSyncAuthChange: (listener: AuthListener) => {
     sync.listeners.push(listener);
     return () => { sync.listeners.splice(sync.listeners.indexOf(listener), 1); };
   },
@@ -58,6 +59,8 @@ async function settle(rounds = 8) {
 let local: MemoryStorage;
 let session: MemoryStorage;
 let lease: { active: boolean };
+/** Shared (read lease) lock requests, and how many are held now. */
+const locks = { shared: 0, held: 0 };
 
 beforeEach(() => {
   vi.resetModules();
@@ -79,7 +82,14 @@ beforeEach(() => {
       canRead: () => lease.active,
     },
   }));
-  vi.stubGlobal('navigator', { locks: { request: async (_name: string, _options: unknown, callback: () => unknown) => callback() } });
+  locks.shared = 0;
+  locks.held = 0;
+  vi.stubGlobal('navigator', { locks: { request: async (_name: string, options: { mode?: string }, callback: () => unknown) => {
+    if (options?.mode !== 'shared') return callback();
+    locks.shared += 1;
+    locks.held += 1;
+    try { return await callback(); } finally { locks.held -= 1; }
+  } } });
   vi.stubGlobal('crypto', { randomUUID: () => '99999999-9999-4999-8999-999999999999' });
 });
 afterEach(() => { effectCleanup?.(); vi.unstubAllGlobals(); });
@@ -218,5 +228,167 @@ describe('bootstrap access announcements', () => {
     expect(events).toBe(1);
     await settle();
     expect(lease.active).toBe(false);
+  });
+});
+
+describe('bootstrap keeps a signed-in account’s lease through that account’s own later auth events', () => {
+  const B = '22222222-2222-4222-8222-222222222222';
+  const GRANT_KEY = 'zodiacs.account-sync-v2.profile-access.v1';
+  /** Whether this tab could read at each access announcement. */
+  let heard: boolean[] = [];
+  const listen = () => { heard.push(lease.active); };
+  beforeEach(() => {
+    heard = [];
+    window.addEventListener('zodiacs:profile-access', listen);
+  });
+  const emit = (next: unknown, event: string) => {
+    for (const listener of [...sync.listeners]) listener(next as { user: { id: string } } | null, event);
+  };
+  const grantOf = () => JSON.parse(session.getItem(GRANT_KEY) ?? 'null');
+
+  /** An empty browser the signed-in account A is bound to and granted. */
+  async function mountSignedIn() {
+    sync.session = { user: { id: A } };
+    await mount();
+    expect(grantOf()).toEqual({ version: 1, mode: 'account', accountId: A });
+    expect(locks.held).toBe(1);
+    heard = [];
+  }
+
+  it.each(['TOKEN_REFRESHED', 'SIGNED_IN', 'USER_UPDATED', 'INITIAL_SESSION'])(
+    'keeps the lease on %s for the same account, announcing nothing',
+    async (event) => {
+      await mountSignedIn();
+      const requested = locks.shared;
+      emit({ user: { id: A } }, event);
+      emit({ user: { id: A } }, event);
+      await settle();
+      expect(heard).toEqual([]);
+      expect(lease.active).toBe(true);
+      expect(locks.shared).toBe(requested);
+      expect(locks.held).toBe(1);
+      expect(grantOf()).toEqual({ version: 1, mode: 'account', accountId: A });
+    },
+  );
+
+  it.each([
+    ['another account', { user: { id: B } }, 'SIGNED_IN'],
+    ['a sign-out', null, 'SIGNED_OUT'],
+    ['a null session', null, 'TOKEN_REFRESHED'],
+    ['a sign-out that still carries the session', { user: { id: A } }, 'SIGNED_OUT'],
+    ['a malformed account id', { user: { id: 'not-an-account' } }, 'TOKEN_REFRESHED'],
+  ])('revokes at once on %s', async (_name, next, event) => {
+    await mountSignedIn();
+    emit(next, event);
+    expect(lease.active).toBe(false);
+    expect(session.getItem(GRANT_KEY)).toBeNull();
+    expect(heard[0]).toBe(false);
+  });
+
+  it('stays locked for good once another account signs in here', async () => {
+    await mountSignedIn();
+    emit({ user: { id: B } }, 'SIGNED_IN');
+    await settle();
+    expect(lease.active).toBe(false);
+    expect(locks.held).toBe(0);
+    expect(heard).toEqual([false]);
+    emit({ user: { id: B } }, 'TOKEN_REFRESHED');
+    await settle();
+    expect(lease.active).toBe(false);
+    expect(heard.every((readable) => !readable)).toBe(true);
+  });
+
+  it.each([
+    ['its grant names another account', () => session.setItem(GRANT_KEY, JSON.stringify({ version: 1, mode: 'account', accountId: B }))],
+    ['its grant is gone', () => session.removeItem(GRANT_KEY)],
+    ['its grant is the account-free one', () => session.setItem(GRANT_KEY, JSON.stringify({ version: 1, mode: 'unowned' }))],
+    ['another account owns the browser', () => local.setItem(ACCOUNT_V2_LOCAL_OWNER_KEY, JSON.stringify({ version: 1, accountId: B }))],
+    ['a record keeps the charts after sign-out', () => local.setItem(ACCOUNT_V2_RETAINED_OWNER_KEY, JSON.stringify({ version: 1, accountId: A }))],
+    ['the reader no longer allows reading', () => { lease.active = false; }],
+  ])('evaluates afresh, revoking first, when %s', async (_name, change) => {
+    await mountSignedIn();
+    change();
+    emit({ user: { id: A } }, 'TOKEN_REFRESHED');
+    expect(lease.active).toBe(false);
+    expect(heard[0]).toBe(false);
+    await settle();
+  });
+
+  it('evaluates afresh after another tab’s owner transition revoked the lease, and grants again', async () => {
+    await mountSignedIn();
+    window.dispatchEvent(new Event('zodiacs:profile-lease-revoke'));
+    expect(lease.active).toBe(false);
+    heard = [];
+    const requested = locks.shared;
+    emit({ user: { id: A } }, 'TOKEN_REFRESHED');
+    await settle();
+    expect(lease.active).toBe(true);
+    expect(locks.shared).toBe(requested + 1);
+    expect(heard).toEqual([true]);
+  });
+
+  it('never keeps access it holds no lease for, whatever storage says', async () => {
+    await mountSignedIn();
+    // Another tab's owner transition revoked the lease, and something else
+    // then wrote the grant back and switched the reader on.
+    window.dispatchEvent(new Event('zodiacs:profile-lease-revoke'));
+    await settle();
+    expect(locks.held).toBe(0);
+    session.setItem(GRANT_KEY, JSON.stringify({ version: 1, mode: 'account', accountId: A }));
+    lease.active = true;
+    heard = [];
+    const requested = locks.shared;
+    emit({ user: { id: A } }, 'TOKEN_REFRESHED');
+    expect(heard[0]).toBe(false);
+    await settle();
+    expect(locks.shared).toBe(requested + 1);
+    expect(locks.held).toBe(1);
+    expect(lease.active).toBe(true);
+  });
+
+  it('never keeps a grant held signed out: the owner who kept the charts signs in and is evaluated afresh', async () => {
+    local.setItem(ACCOUNT_V2_LOCAL_OWNER_KEY, JSON.stringify({ version: 1, accountId: A }));
+    local.setItem(ACCOUNT_V2_RETAINED_OWNER_KEY, JSON.stringify({ version: 1, accountId: A }));
+    await mount();
+    expect(grantOf()).toEqual({ version: 1, mode: 'retained', accountId: A });
+    heard = [];
+    emit({ user: { id: A } }, 'SIGNED_IN');
+    expect(heard[0]).toBe(false);
+    await settle();
+    expect(grantOf()).toEqual({ version: 1, mode: 'account', accountId: A });
+    expect(local.getItem(ACCOUNT_V2_RETAINED_OWNER_KEY)).toBeNull();
+  });
+
+  it('re-evaluates a signed-out tab on every auth event, as before', async () => {
+    await mount();
+    expect(grantOf()).toEqual({ version: 1, mode: 'unowned' });
+    heard = [];
+    emit(null, 'SIGNED_OUT');
+    expect(heard).toEqual([false]);
+    await settle();
+    expect(heard).toEqual([false, true]);
+  });
+
+  it('withdraws at once on a session whose account cannot be read, and decides nothing until one can be', async () => {
+    await mountSignedIn();
+    const bootstrap = await import('../lib/account-v2/profile-access-bootstrap');
+    const unreadable = { user: new Proxy({}, { get() { throw new Error('user not available'); } }) };
+    expect(() => emit(unreadable, 'TOKEN_REFRESHED')).not.toThrow();
+    expect(lease.active).toBe(false);
+    expect(session.getItem(GRANT_KEY)).toBeNull();
+    expect(heard).toEqual([false]);
+    // The withdrawal is the decision: a waiting save hears it at once.
+    expect(bootstrap.profileAccessSettled()).toBe(true);
+    await expect(bootstrap.profileAccessDecision()).resolves.toBeUndefined();
+    // A reevaluation has no account to decide for.
+    window.dispatchEvent(new Event('zodiacs:profile-access-reevaluate'));
+    await settle();
+    expect(lease.active).toBe(false);
+    expect(heard).toEqual([false]);
+    // A readable event decides again.
+    emit({ user: { id: A } }, 'TOKEN_REFRESHED');
+    await settle();
+    expect(lease.active).toBe(true);
+    expect(grantOf()).toEqual({ version: 1, mode: 'account', accountId: A });
   });
 });
