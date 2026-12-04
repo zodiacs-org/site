@@ -155,10 +155,26 @@ says yes. One or two ideas, the strongest ones, not a list.
 
 - One git worktree per job, branched from `origin/main`. Never edit another
   job's worktree.
-- Before editing, read the shared task board at `/workspace/orchestra/BOARD.md`
-  (`/workspace/orchestra/board.sh overlaps` lists files that other open
-  branches already change). If your files overlap another job's, say so in
-  your `STATUS.md` and keep your change to the smallest hook you can.
-- Keep your own row on the board current
-  (`/workspace/orchestra/board.sh set <job-id> <field> <value>`), and append a
-  timestamped line (ICT) to your worktree's `STATUS.md` at each step.
+- The shared task board is the Linear project "Job board: who is changing
+  what" (team ZOD), because every session can reach it (the old board at
+  `/workspace/orchestra/` lived on one machine, and cloud sessions could not
+  see it). Before editing, give the job a ticket there that names the branch
+  and the files it will change; keep its status current (In Progress, In
+  Review with the pull request linked, Done or Canceled). Open your draft
+  pull request as soon as you know which files the job changes, list those
+  files in its description, and name the ticket (ZOD-NNN) in it.
+- Before editing, run `node scripts/pr-overlaps.mjs --files <paths you plan
+  to change>` (read-only; `node scripts/pr-overlaps.mjs` alone checks your
+  branch, `--hot` lists the files three or more open pull requests change).
+  If it names another pull request, say so in both pull requests and in your
+  `STATUS.md`, keep your change to the smallest hook you can, and agree which
+  merges first.
+- The screenshot evidence under `docs/acceptance/phase1/screenshots/` and
+  `.github/phase1-scope-allowance.json` pin the latest main, so every other
+  open pull request refreshes them after a merge. That conflict is expected;
+  regenerate them, never hand-merge them.
+- Merge one pull request at a time. Just before merging, comment "merging
+  now" on the Merge log issue (#879) and check that no other "merging now"
+  there is still waiting for its log entry.
+- Append a timestamped line (ICT) to your worktree's `STATUS.md` at each
+  step.
