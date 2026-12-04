@@ -6,6 +6,7 @@
  */
 import { signBySlug, signName } from '../../signs';
 import { aspectLabel, planetLabel } from '../../i18n/astrology';
+import { aspectMeaning } from './fresh';
 import { cap, dayMonth, dayMonthYear, monthName, monthYear, pick, utcClock, weekday } from './format';
 import type {
   EventFact,
@@ -274,13 +275,52 @@ const KIND_WORK: Record<string, string> = {
   pisces: 'Sul lavoro i Pesci rendono quando il compito ha un senso chiaro.',
 };
 
-/** Il tono di un aspetto, valido per una casa sola o per due. */
-const ASPECT_TONE: Record<string, string> = {
-  conjunction: 'Le due spinte si sommano: quello che fai in un ambito si sente anche nell’altro.',
-  sextile: 'È un’occasione tranquilla: coglila con un passo piccolo e concreto.',
-  square: 'C’è attrito: aggiusta una cosa prima di forzarne un’altra.',
-  trine: 'Le cose scorrono: buon momento per avanzare senza strappi.',
-  opposition: 'Le due spinte tirano in direzioni opposte: cerca il punto di equilibrio.',
+/** Il primo elemento di un tema breve: "la casa" da "la casa e la famiglia". */
+const firstFocus = (house: number) => FOCUS[house].split(' e ')[0];
+
+/**
+ * La cornice di un aspetto: le case che collega. Ogni forma comincia con
+ * parole diverse, così gli aspetti dello stesso mese non si aprono uguali.
+ */
+const ASPECT_FRAMES = (h1: number, h2: number) => [
+  `Mette in relazione due ambiti: da una parte ${FOCUS[h1]}, dall’altra ${FOCUS[h2]}.`,
+  `L’aspetto collega ${FOCUS[h1]} ${prepList('a', FOCUS[h2])}.`,
+  `In gioco, da un lato, ${FOCUS[h1]}; dall’altro, ${FOCUS[h2]}.`,
+  `Il legame passa tra ${firstFocus(h1)} e ${firstFocus(h2)}.`,
+];
+/** I due corpi nella stessa casa. */
+const ASPECT_FRAMES_ONE = (h: number) => [
+  `L’aspetto resta in un solo ambito: ${THEME[h]}.`,
+  `Tutto si gioca dentro un ambito solo: ${THEME[h]}.`,
+  `È coinvolto un solo ambito: ${THEME[h]}.`,
+];
+/** Il tono di ogni tipo di aspetto, in tre forme che stanno in piedi da sole. */
+const ASPECT_TONES: Record<string, string[]> = {
+  conjunction: [
+    'Le due spinte si sommano.',
+    'Le forze lavorano insieme, nella stessa direzione.',
+    'Un solo gesto può valere doppio.',
+  ],
+  sextile: [
+    'È un’occasione tranquilla: coglila con un passo piccolo e concreto.',
+    'Si apre uno spiraglio: basta un gesto concreto per approfittarne.',
+    'Un’opportunità discreta chiede solo un primo passo.',
+  ],
+  square: [
+    'C’è attrito: aggiusta una cosa prima di forzarne un’altra.',
+    'Una tensione chiede una regolazione, non uno strappo.',
+    'Meglio correggere un dettaglio che spingere più forte.',
+  ],
+  trine: [
+    'Le cose scorrono: buon momento per avanzare senza strappi.',
+    'Tutto procede con meno fatica del solito: approfittane per andare avanti.',
+    'Il terreno è favorevole: uno sforzo piccolo rende molto.',
+  ],
+  opposition: [
+    'Due spinte tirano in direzioni opposte: cerca il punto di equilibrio.',
+    'Serve un equilibrio tra due richieste contrarie.',
+    'Invece di scegliere una parte, cerca ciò che va bene a entrambe.',
+  ],
 };
 
 const ASPECT_ARTICLE: Record<string, string> = { sextile: 'un', square: 'una', trine: 'un' };
@@ -380,17 +420,9 @@ function meaningVariants(fact: EventFact): string[] {
         `Per tradizione un’eclissi accelera i cambiamenti, e questa tocca ${theme}.`,
         `È un passaggio deciso per ${theme}: lascia passare qualche giorno prima di scegliere.`,
       ];
-    case 'aspect': {
-      // Una sola frase per aspetto: due aspetti dello stesso tipo nominano ciascuno le proprie case.
-      const [h1, h2] = fact.houses;
-      const type = fact.eventType ?? 'conjunction';
-      if (!h2 || h2 === h1) {
-        return [type === 'conjunction'
-          ? `Le due spinte si sommano nello stesso ambito: ${theme}.`
-          : `L’aspetto resta in un solo ambito: ${theme}. ${ASPECT_TONE[type]}`];
-      }
-      return [`Mette in relazione due ambiti: da una parte ${FOCUS[h1]}, dall’altra ${FOCUS[h2]}. ${ASPECT_TONE[type]}`];
-    }
+    case 'aspect':
+      // La cornice e il tono si scelgono a parte (aspectMeaningFor).
+      return [];
   }
 }
 
@@ -399,19 +431,29 @@ const variantSeed = (fact: EventFact) => Number(fact.at.slice(8, 10)) + Number(f
   + Math.max(BODY_ORDER.indexOf(fact.body ?? fact.a ?? ''), 0);
 
 /** La forma di una variante, senza la casa: due eventi dello stesso genere non la ripetono. */
-const variantKey = (fact: EventFact, index: number, line: string) => (fact.eventKind === 'aspect'
-  ? line
-  : `${fact.eventKind}:${fact.eventKind === 'ingress' ? (FAST.includes(fact.body ?? '') ? 'fast' : 'slow') : fact.eventType}:${index}`);
+const variantKey = (fact: EventFact, index: number) => `${fact.eventKind}:${fact.eventKind === 'ingress'
+  ? (FAST.includes(fact.body ?? '') ? 'fast' : 'slow')
+  : fact.eventKind === 'eclipse' ? 'any' : fact.eventType}:${index}`;
+
+/** Un aspetto: la cornice (le sue case) e il tono (il suo tipo), ciascuno in una forma non ancora letta sulla pagina. */
+function aspectMeaningFor(fact: EventFact, used?: Set<string>): string {
+  const [h1, h2] = fact.houses;
+  if (!h1) return '';
+  const two = Boolean(h2 && h2 !== h1);
+  const type = fact.eventType ?? 'conjunction';
+  return aspectMeaning(two ? ASPECT_FRAMES(h1, h2) : ASPECT_FRAMES_ONE(h1), ASPECT_TONES[type] ?? [], type, two, variantSeed(fact), used);
+}
 
 /** Che cosa vuol dire l'evento; con `used`, in una forma non ancora letta sulla pagina, altrimenti niente: basta il fatto datato. */
 function eventMeaning(fact: EventFact, used?: Set<string>): string {
+  if (fact.eventKind === 'aspect') return aspectMeaningFor(fact, used);
   const variants = meaningVariants(fact);
   if (!variants.length) return '';
   const seed = variantSeed(fact);
   if (!used) return pick(variants, seed);
   for (let k = 0; k < variants.length; k += 1) {
     const index = (seed + k) % variants.length;
-    const key = variantKey(fact, index, variants[index]);
+    const key = variantKey(fact, index);
     if (!used.has(key)) {
       used.add(key);
       return variants[index];

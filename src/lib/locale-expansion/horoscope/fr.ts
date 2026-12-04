@@ -9,6 +9,7 @@
  */
 import { SIGNS, signBySlug, signName } from '../../signs';
 import { aspectLabel, planetLabel } from '../../i18n/astrology';
+import { aspectMeaning } from './fresh';
 import { cap, dayMonth, dayMonthYear, monthName, monthYear, pick, utcClock, weekday } from './format';
 import type {
   EventFact,
@@ -307,22 +308,49 @@ const KIND_WORK: Record<string, string> = {
   pisces: `Au travail, ${the('pisces')} s’engagent quand la tâche a un sens clair.`,
 };
 
-/** Deux maisons différentes reliées par l’aspect. */
-const ASPECT_MEANING: Record<string, string> = {
-  conjunction: 'Les deux domaines se rejoignent : ce que tu fais dans l’un se voit dans l’autre.',
-  sextile: 'C’est une ouverture discrète : saisis-la en faisant un petit pas concret.',
-  square: 'Les deux domaines se frottent : ajuste l’un avant de forcer l’autre.',
-  trine: 'Les choses circulent bien entre les deux : bon moment pour avancer sans forcer.',
-  opposition: 'Les deux domaines tirent chacun de leur côté : cherche le juste milieu.',
-};
-
+/**
+ * Le cadre d’un aspect : les maisons qu’il relie. Chaque tournure ouvre sur
+ * d’autres mots, pour que les aspects d’un même mois ne commencent pas pareil.
+ */
+const ASPECT_FRAMES = (h1: number, h2: number) => [
+  `Deux domaines sont en jeu : d’un côté ${THEME[h1]}, de l’autre ${THEME[h2]}.`,
+  `L’aspect relie ${THEME[h1]} ${aTheme(h2)}.`,
+  `D’une part ${THEME[h1]}, d’autre part ${THEME[h2]} : les deux sont concernés.`,
+  `Le lien se fait entre ${FOCUS_PARTS[h1][0]} et ${FOCUS_PARTS[h2][0]}.`,
+];
 /** Les deux corps dans la même maison. */
-const ASPECT_SAME: Record<string, string> = {
-  conjunction: 'Les deux forces agissent ensemble, au même endroit.',
-  sextile: 'Une ouverture discrète, à saisir en faisant un petit pas concret.',
-  square: 'Un frottement qui demande un ajustement plutôt qu’un passage en force.',
-  trine: 'Cela circule bien : avance sans forcer.',
-  opposition: 'Deux élans contraires : cherche le juste milieu.',
+const ASPECT_FRAMES_ONE = (h: number) => [
+  `Tout se joue autour ${deTheme(h)}.`,
+  `L’aspect reste dans un seul domaine : ${THEME[h]}.`,
+  `Un seul domaine est concerné : ${THEME[h]}.`,
+];
+/** Le ton de chaque type d’aspect, en trois tournures qui se suffisent à elles-mêmes. */
+const ASPECT_TONES: Record<string, string[]> = {
+  conjunction: [
+    'Les deux forces agissent ensemble.',
+    'Leurs effets s’additionnent : un seul geste peut compter double.',
+    'Ce qui bouge à un endroit entraîne le reste.',
+  ],
+  sextile: [
+    'C’est une ouverture discrète : saisis-la en faisant un petit pas concret.',
+    'Une occasion modeste se présente : un pas concret suffit à en profiter.',
+    'Une porte s’entrouvre ; il suffit d’un petit geste pour la franchir.',
+  ],
+  square: [
+    'Ça frotte : ajuste un point avant de forcer le reste.',
+    'Une tension demande un réglage plutôt qu’un passage en force.',
+    'Mieux vaut corriger un détail que pousser plus fort.',
+  ],
+  trine: [
+    'Les choses circulent bien : bon moment pour avancer sans forcer.',
+    'Tout s’enchaîne plus facilement que d’habitude : profites-en pour avancer.',
+    'Le terrain est favorable : un effort modeste porte loin.',
+  ],
+  opposition: [
+    'Deux élans tirent chacun de leur côté : cherche le juste milieu.',
+    'Il faut trouver l’équilibre entre deux demandes contraires.',
+    'Plutôt que de choisir un camp, cherche ce qui peut satisfaire les deux.',
+  ],
 };
 
 /** Quatre façons de dire le tournant d’une éclipse, chacune avec sa propre fin. */
@@ -438,37 +466,45 @@ function meaningVariants(fact: EventFact): string[] {
         ];
     case 'eclipse':
       return ECLIPSE_LINES.map((line) => line(theme));
-    case 'aspect': {
-      // Une seule tournure par aspect : deux aspects du même type disent chacun leurs propres maisons.
-      const [h1, h2] = fact.houses;
-      const type = fact.eventType ?? 'conjunction';
-      return [h2 && h2 !== h1
-        ? `Deux domaines sont en jeu : d’un côté ${THEME[h1]}, de l’autre ${THEME[h2]}. ${ASPECT_MEANING[type]}`
-        : `Tout se joue autour ${deTheme(h1)}. ${ASPECT_SAME[type]}`];
-    }
+    case 'aspect':
+      // Le cadre et le ton se choisissent à part (aspectMeaningFor).
+      return [];
   }
 }
 
 /** La tournure d’une variante, sans le domaine : deux événements de même genre ne la répètent pas. */
-const variantKey = (fact: EventFact, index: number, line: string) => (fact.eventKind === 'aspect'
-  ? line
-  : `${fact.eventKind}:${fact.eventKind === 'ingress' ? (fact.body === 'Jupiter' ? 'jupiter' : SLOW_YEARS.has(fact.body ?? '') ? 'slow' : 'fast') : fact.eventType}:${index}`);
+const variantKey = (fact: EventFact, index: number) => `${fact.eventKind}:${fact.eventKind === 'ingress'
+  ? (fact.body === 'Jupiter' ? 'jupiter' : SLOW_YEARS.has(fact.body ?? '') ? 'slow' : 'fast')
+  : fact.eventKind === 'eclipse' ? 'any' : fact.eventType}:${index}`;
+
+const daySeed = (fact: EventFact, shift: number) => Number(fact.at.slice(8, 10)) + Number(fact.at.slice(5, 7)) + shift;
+
+/** Un aspect : le cadre (ses maisons) et le ton (son type), chacun dans une tournure pas encore lue sur la page. */
+function aspectMeaningFor(fact: EventFact, used: Set<string> | undefined, shift: number): string {
+  const [h1, h2] = fact.houses;
+  if (!h1) return '';
+  const two = Boolean(h2 && h2 !== h1);
+  const type = fact.eventType ?? 'conjunction';
+  return aspectMeaning(two ? ASPECT_FRAMES(h1, h2) : ASPECT_FRAMES_ONE(h1), ASPECT_TONES[type] ?? [], type, two, daySeed(fact, shift), used);
+}
 
 /** Ce que l’événement veut dire, dans la variante que donne le jour. */
 function eventMeaning(fact: EventFact, shift = 0): string {
+  if (fact.eventKind === 'aspect') return aspectMeaningFor(fact, undefined, shift);
   const variants = meaningVariants(fact);
   if (!variants.length) return '';
-  return pick(variants, Number(fact.at.slice(8, 10)), Number(fact.at.slice(5, 7)), shift);
+  return pick(variants, daySeed(fact, shift));
 }
 
 /** Le sens de l’événement, dans une tournure pas encore lue sur la page ; sinon rien, le fait daté suffit. */
 function freshMeaning(fact: EventFact, used: Set<string> | undefined, shift = 0): string {
   if (!used) return eventMeaning(fact, shift);
+  if (fact.eventKind === 'aspect') return aspectMeaningFor(fact, used, shift);
   const variants = meaningVariants(fact);
-  const day = Number(fact.at.slice(8, 10)) + Number(fact.at.slice(5, 7)) + shift;
+  const day = daySeed(fact, shift);
   for (let k = 0; k < variants.length; k += 1) {
     const index = (((day + k) % variants.length) + variants.length) % variants.length;
-    const key = variantKey(fact, index, variants[index]);
+    const key = variantKey(fact, index);
     if (!used.has(key)) {
       used.add(key);
       return variants[index];
