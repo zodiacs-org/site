@@ -24,6 +24,46 @@ unchanged. These ceilings deliberately bound the initial service; they do not
 promise per-user fairness or a particular number of useful chat completions.
 Shared provider egress and duplicate model calls can exhaust them sooner.
 
+## Leased slots and higher ceilings (ZOD-445, December 2026)
+
+Measured from Bangkok on 4 December 2026, the single-slot call took about 600
+to 670 ms of every tool call: `GET /mcp/health`, which runs no MCP or DE440
+code, took as long as `get_sky`. The database round trip, not the calculation,
+set the hosted MCP's speed.
+
+`zodiacs_mcp_quota_lease_v2(quota_scope, quota_kind, requested)` lets a warm
+server instance take a few slots of the current window in one call (8 request
+slots or 2 event slots; the database refuses a lease larger than 25 or 5). The
+instance spends them on its next tool calls without asking the database again,
+until they run out or the window ends. It locks the same budget row, reads the
+database clock after the lock and never grants more than the window has left,
+so the ceilings hold exactly. The answer is
+`{"granted": n, "expires_in_ms": m}`; the instance times `m` from before it
+sent the call, so it never spends a slot in a later window. A full window
+answers `granted: 0`, and the instance refuses without asking again until that
+window ends. A slot an instance does not spend before its window ends is not
+spent by anyone. The instance keeps only counts and times: no caller, address,
+argument or result. Any failure still refuses, with no retry or refund.
+
+The same migration raises the service-wide ceilings to 240 admitted MCP
+requests and 60 expensive event/date computations per 60-second window (Dias
+delegated the choice on 4 December 2026). The per-address Firewall rules stay
+at 40 and 10, so one address still cannot take the service's capacity.
+`zodiacs_mcp_quota_reserve_v1` is unchanged and keeps its own 40 and 10: an
+older deployment refuses once a window holds that many.
+
+Until the owner says yes and the migration
+(`20261204150800_zodiacs_mcp_quota_lease.sql`) is applied, PostgREST answers
+404 for the lease function, and the server falls back to the single-slot v1
+call, exactly as before (it asks for the lease again every five minutes). So
+the code can ship first and changes nothing until the migration is applied.
+Until then the ceilings described below are still 40 and 10.
+
+Disposable PostgreSQL 17 tests (`supabase/tests/zodiacs_mcp_quota_lease.sql`)
+race 60 backends for 300 request slots and for 120 event slots: exactly 240
+and 60 are granted, with reset, refusal, rollback, scope separation, the
+table's bound and permissions also checked.
+
 ## What is counted (from 5 November 2026)
 
 Every request that reaches the limits is still counted against the per-address
