@@ -36,6 +36,7 @@ import { getGoodDays } from './features/good-days';
 import { drawTarotReading } from './features/tarot';
 import { CONFIDENCE_MEANING, SERVER_MINOR_LOVE_NOTE, goodDaysPolicyRefusal, softenMinorServer } from './server-tone';
 import { chooseSignMessage, distinctDailyReading, nextDayPreview, openableReadings } from './horoscope-variety';
+import { delightAnswer, horoscopeExtras, withWelcome, type DelightContext } from './answer-delight';
 import type { HoroscopeProgram } from '../lib/horoscope-program-types';
 import type { z } from 'zod';
 import { AI_RESULT_SCHEMA, AI_TOOL_NAMES, AI_VERSION, ALL_AI_TOOL_NAMES, COVERAGE_TOOL_NAMES, INPUT_SCHEMAS, MAX_EVENT_DAYS, OCCASION_NOTE, OCCASION_TOOL_NAMES, ORIGIN, OUTPUT_SCHEMAS, PLACE_TOOL_NAMES, SKY_EVENTS_OUTPUT_SCHEMAS, SKY_EVENTS_TOOL_NAMES, NUMEROLOGY_TOOL_NAMES, TAROT_TOOL_NAMES, UNDER_13_REFUSAL, YEAR_SCORE_TOOL_NAMES, SOLAR_RETURN_TOOL_NAMES, inputSchemaFor, GOOD_DAYS_TOOL_NAMES, type AiToolName, type SolarReturnToolName, type CoverageToolName, type GoodDaysToolName, type NumerologyToolName, type TarotToolName, type PlaceToolName, type SkyEventsToolName, type YearScoreToolName } from './contracts';
@@ -574,6 +575,16 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
   let ownedLocalTime: ReturnType<typeof createLocalTimeModule> | undefined;
   const localTime = () => dependencies.localTime ?? (ownedLocalTime ??= createLocalTimeModule());
   const resolveZone = (name: string) => localTime().canonicalZoneName(name);
+  // What an answer adds once calculated (./answer-delight.ts): its first line, the 48-hour sky alert, a next step and the welcome.
+  const delight = (): DelightContext => ({
+    offers: {
+      horoscope: offeredTools(dependencies).includes('get_horoscope'), birthTools: !!dependencies.occasions, yearScore: yearScoreOn(dependencies), goodDays: goodDaysOn(dependencies),
+      placeLookup: offeredTools(dependencies).includes('find_birthplace') && !!dependencies.placeTable, skyEvents,
+    },
+    now: dependencies.now?.() ?? new Date(),
+    origin: ORIGIN,
+    startOfDay: async (date, zone) => { await localTime().prepareLocalTime(date, zone); return localTime().resolveLocalToUtc(date, '00:00', zone).utc; },
+  });
   try {
     if ((OCCASION_TOOL_NAMES as readonly string[]).includes(tool) && !dependencies.occasions) return failure(tool, 'unavailable', 'This tool is not offered here.');
     if (((COVERAGE_TOOL_NAMES as readonly string[]).includes(tool) || isPlaceTool(tool) || isSkyEventsTool(tool) || isYearScoreTool(tool) || isSolarReturnTool(tool) || isNumerologyTool(tool) || isGoodDaysTool(tool) || tool === MOMENT_CHART_TOOL || isTarotTool(tool) || isPersonalTool(tool)) && !offeredTools(dependencies).includes(tool)) return failure(tool, 'unavailable', 'This tool is not offered here.');
@@ -626,7 +637,8 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
             : 'Eclipses are listed by get_sky_calendar. get_upcoming_events lists ingresses, stations and lunations, not eclipses or aspects. No birth-time rectification, reminders or account access.';
         // search_sky_events adds what it covers to the coverage statements, after the keys every other answer has.
         const skyEventsCoverage = skyEvents ? { skyEvents: 'search_sky_events gives eclipses from the eclipse table (2026 to 2030), sign changes of the Sun through Pluto from the ingress table, stations and new and full Moons from the engine for windows of up to two years, and void-of-course Moon periods under the rule of the void-of-course calendar (the last major aspect to the Sun or a planet through Pluto), with its times, up to 31 days at a time. Chiron\'s stations and sign changes, and Chiron in get_natal_chart, come from NASA JPL Horizons positions for 1800 to 2199; outside those years Chiron is left out.' } : {};
-        data = { name: 'Zodiacs', version: AI_VERSION, engine: BACKEND, tools: offered.filter((name) => (ALL_AI_TOOL_NAMES as readonly string[]).includes(name)), limits: LIMITS, conventions: statements.conventions, coverage: { ...statements.coverage, tools: offered.join(', '), eclipses: skyEvents ? 'search_sky_events lists the eclipses from 2026 to 2030; get_sky_calendar, get_horoscope_period and get_personal_transits year-ahead include eclipses. get_upcoming_events lists ingresses, stations and lunations.' : dependencies.coverage ? 'get_sky_calendar, get_horoscope_period and get_personal_transits year-ahead include eclipses. get_upcoming_events lists ingresses, stations and lunations.' : 'get_sky_calendar includes eclipses. get_upcoming_events lists ingresses, stations and lunations.', aspects: dependencies.coverage ? 'get_personal_transits lists exact aspects to a birth chart. get_upcoming_events does not search aspects.' : 'get_upcoming_events does not search aspects.', ...skyEventsCoverage }, privacy: dependencies.occasions ? privacyWithBirthTools(!!dependencies.accounts) : PRIVACY, limitations: ['Tropical geocentric positions; supported reference span is stated in each receipt.', 'Event completeness is tested, not proven. Budget exhaustion refuses the whole search.', eclipseLine, dependencies.occasions ? 'Horoscopes are dated Sun-sign readings for the day before, the day of and the day after the current edition; with a birth date, get_horoscope also gives a personal forecast for the week from the person’s own chart.' : 'Horoscopes are dated Sun-sign readings for the day before, the day of and the day after the current edition; they are not personal birth-chart forecasts.', 'Current means the server instant; daily sky files are separate noon-UTC snapshots.'] };
+        // The welcome and three easy things to ask come first in coverage, for someone who opens with "hi" or "help".
+        data = { name: 'Zodiacs', version: AI_VERSION, engine: BACKEND, tools: offered.filter((name) => (ALL_AI_TOOL_NAMES as readonly string[]).includes(name)), limits: LIMITS, conventions: statements.conventions, coverage: withWelcome({ ...statements.coverage, tools: offered.join(', '), eclipses: skyEvents ? 'search_sky_events lists the eclipses from 2026 to 2030; get_sky_calendar, get_horoscope_period and get_personal_transits year-ahead include eclipses. get_upcoming_events lists ingresses, stations and lunations.' : dependencies.coverage ? 'get_sky_calendar, get_horoscope_period and get_personal_transits year-ahead include eclipses. get_upcoming_events lists ingresses, stations and lunations.' : 'get_sky_calendar includes eclipses. get_upcoming_events lists ingresses, stations and lunations.', aspects: dependencies.coverage ? 'get_personal_transits lists exact aspects to a birth chart. get_upcoming_events does not search aspects.' : 'get_upcoming_events does not search aspects.', ...skyEventsCoverage }, delight().offers), privacy: dependencies.occasions ? privacyWithBirthTools(!!dependencies.accounts) : PRIVACY, limitations: ['Tropical geocentric positions; supported reference span is stated in each receipt.', 'Event completeness is tested, not proven. Budget exhaustion refuses the whole search.', eclipseLine, dependencies.occasions ? 'Horoscopes are dated Sun-sign readings for the day before, the day of and the day after the current edition; with a birth date, get_horoscope also gives a personal forecast for the week from the person’s own chart.' : 'Horoscopes are dated Sun-sign readings for the day before, the day of and the day after the current edition; they are not personal birth-chart forecasts.', 'Current means the server instant; daily sky files are separate noon-UTC snapshots.'] };
         if (dependencies.occasions) {
           const capabilities = data as { privacy: string; limitations: string[] };
           capabilities.privacy += ' The occasion, compatibility, chart-twin and birthday tools take dates, and birth dates with an optional time, time zone, place and first names, for one or two people; they calculate from them for that call and save none of it. The result goes to the assistant. Share links and card links leave out names and raw birth details, and coordinates in a link are rounded to two decimals. A birthday gets no card link and no share link, because that date can be a birth date. The famous-chart and sky-calendar tools need no personal details. Zodiacs is not directed at children under 13: its tools make no card, chart or reading from a birth date less than 13 years ago, or a birthday card for a day in those years.';
@@ -844,6 +856,10 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
           const preview = nextDayPreview(window, answer.sign, request.focus, answer.date, localDate);
           if (preview) messages.push(minor ? softenMinorServer(softenHealth(preview)) : preview);
         }
+        // Then, for a published reading, the 48-hour sky alert and one next step (./answer-delight.ts), softened under 18.
+        try {
+          messages.push(...await horoscopeExtras({ window, answer, said: messages.filter((line): line is string => !!line), minor, birthDateGiven: args.birthDate !== undefined }, delight()));
+        } catch { /* the extras never stand in the way of the reading */ }
         const message = messages.filter((line): line is string => !!line).join(' ');
         if (message) (data as { message?: string }).message = message;
         const horoscope = data as { status: string; disclosure: string; reading?: { paragraphs: { text: string; heading?: string }[] }; personal?: { note: string } };
@@ -1174,6 +1190,8 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         break;
       }
     }
+    // A first line, the 48-hour sky alert, a next step or the welcome, where the tool's answer has room for it (./answer-delight.ts).
+    try { ({ data, links } = await delightAnswer(tool, data, links, delight())); } catch { /* the answer stands as calculated */ }
     if (context.ref) {
       data = withRef(data, context.ref, dependencies.siteOrigin);
       links = links.map((link) => ({ ...link, url: refUrl(link.url, context.ref!, dependencies.siteOrigin) }));

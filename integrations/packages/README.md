@@ -120,7 +120,9 @@ Developer 0.3.63 is rebuilt from the source of 4 December 2026 (still Zodiacs 0.
 
 Developer 0.3.64 is rebuilt from the source of 4 December 2026 (still Zodiacs 0.7.1), in which the hosted connector's answers end on what to come back for (the next day's Moon after a day's horoscope, when next month's horoscope arrives, the sky calendar's next event), a love horoscope no longer opens the same way on two mornings running, a comparison leaves out the rising sign for a birth at a geographic pole, an occasion under the polar night lists the planets of its dark evening, a window of more than 92 days is refused as a request to correct, the yearly, retrograde, astrocartography, Chinese zodiac and good-day readings read more plainly, and a Personal Year that passes through 11 or 22 adds the master number's undertone. Every published tool definition, panel address and consumer ZIP is unchanged. Its tools are unchanged, and 0.3.63 and Zodiacs 0.7.1 keep their bytes.
 
-Current candidates are **Zodiacs 0.7.1** and **Zodiacs Developer 0.3.64**;
+Developer 0.3.65 is rebuilt from the source of 4 December 2026 (still Zodiacs 0.7.1), in which the hosted connector's answers lead with one line worth sending a friend (a birth chart's big three, a comparison's chemistry and closest contact, a Year Ahead Score with the month to lean into and the one to pace, the best day for a goal), name the one major sky event of the next 48 hours from the same DE440 event search as the upcoming sky events list, close on one next step drawn from the answer itself, and welcome someone who opens with hi or help. Every published tool definition, panel address and consumer ZIP is unchanged. Its tools are unchanged, and 0.3.64 and Zodiacs 0.7.1 keep their bytes.
+
+Current candidates are **Zodiacs 0.7.1** and **Zodiacs Developer 0.3.65**;
 `manifest.json` identifies their archive and member hashes. Earlier ZIPs are
 historical artifacts. The consumer ZIP includes portable, Codex and Claude
 manifest files; its shared `.mcp.json` declares HTTP transport. The production

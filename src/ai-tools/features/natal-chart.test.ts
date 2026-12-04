@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { executeAiTool } from '../tools';
+import { natalNextStep } from '../answer-delight';
 import type { NatalChartData } from './natal-chart';
 
 // The time-zone and planet fixtures include 2026, so read them after their thirteenth birthdays.
@@ -28,7 +29,9 @@ describe('get_natal_chart', () => {
     const { elements, modalities } = data.balance;
     expect(elements.fire + elements.earth + elements.air + elements.water).toBe(10);
     expect(modalities.cardinal + modalities.fixed + modalities.mutable).toBe(10);
-    expect(data.unknown).toEqual([]);
+    // With a birth time and place the chart settles everything; what it cannot say is the sky now, which the hosted
+    // answer's next step names (../answer-delight.ts).
+    expect(data.unknown).toEqual([natalNextStep(data, { yearScore: false, birthTools: true, placeLookup: false })]);
     expect(data.chartUrl).toBe('https://zodiacs.org/birth-chart/');
     expect(data.chartUrl).not.toContain('1990');
     expect(data.sun.meaning).toBeTruthy();

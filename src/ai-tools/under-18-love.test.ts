@@ -23,8 +23,11 @@ const yearsAgo = (years: number, days = 0) => {
 const ROMANCE = /\b(?:love|loving|lover|romance|romantic|attraction|intimacy|sexual|chemistry|dating|flirt\w*)\b/iu;
 const passagesOf = (surface: 'today' | 'love' | 'career') =>
   window.editions.find(edition => edition.anchorDate === centre)!.signs.leo[surface].passages.map(passage => passage.text);
-/** A day's answer ends its message on the next day's Moon (./horoscope-variety.ts); under 18 it is softened, with no romance in it. */
-const PREVIEW = /^(?:By tomorrow the Moon has moved into [A-Z][a-z]+, your [a-z]+ solar house, turning attention to [^.]+|Tomorrow the Moon is still in [A-Z][a-z]+, moving on through your [a-z]+ solar house and keeping [^.]+ in view|Tomorrow the Moon is in [A-Z][a-z]+, your [a-z]+ solar house, turning attention to [^.]+)\.$/u;
+/**
+ * A day's answer goes on to the next day's Moon (./horoscope-variety.ts), then the 48-hour sky alert and one next step
+ * (./answer-delight.ts); under 18 all of it is softened, with no romance in it.
+ */
+const PREVIEW = /^(?:By tomorrow the Moon has moved into [A-Z][a-z]+, your [a-z]+ solar house, turning attention to [^.]+|Tomorrow the Moon is still in [A-Z][a-z]+, moving on through your [a-z]+ solar house and keeping [^.]+ in view|Tomorrow the Moon is in [A-Z][a-z]+, your [a-z]+ solar house, turning attention to [^.]+)\.(?= |$)/u;
 const afterLoveNote = (message: string | undefined) => {
   expect(message?.startsWith(`${MINOR_LOVE_NOTE} `)).toBe(true);
   const preview = message!.slice(MINOR_LOVE_NOTE.length + 1);
@@ -79,7 +82,7 @@ describe('a love horoscope and a birth date under 18', () => {
     const context: AiCallContext = {};
     const data = await read({ focus: 'career', birthDate: yearsAgo(15) }, context);
     expect(data.focus).toBe('career');
-    // No love note: the message is the next day's Moon alone, softened.
+    // No love note: the message opens on the next day's Moon, softened.
     expect(data.message).toMatch(PREVIEW);
     expect(data.message).not.toMatch(ROMANCE);
     expect(JSON.stringify(data.reading)).not.toMatch(ROMANCE);
@@ -93,7 +96,7 @@ describe('a love horoscope and a birth date under 18', () => {
       const data = await read({ focus: 'love', ...input }, context);
       expect(data.focus).toBe('love');
       expect(data.reading!.paragraphs.map(paragraph => paragraph.text)).toEqual(distinctDailyReading(window, 'leo', 'love', centre, passagesOf('love').map(text => ({ text }))).map(paragraph => paragraph.text));
-      expect(data.message).toBe(nextDayPreview(window, 'leo', 'love', centre, centre));
+      expect(data.message?.startsWith(nextDayPreview(window, 'leo', 'love', centre, centre)!)).toBe(true);
       expect(context.horoscopePanel!.requested.focus).toBe('love');
       expect(context.horoscopePanel!.days.find(day => day.date === centre)!.focuses.love.status).toBe('available');
       expect(context.horoscopePanel!.minor).toBeUndefined();
@@ -106,6 +109,20 @@ describe('a love horoscope and a birth date under 18', () => {
     expect(result.data.focus).toBe('general');
     expect(result.data.message).toContain(MINOR_LOVE_NOTE);
   });
+  it('keeps every sky alert and next step free of romance under 18, for every sign, focus and period (ZOD-439)', async () => {
+    const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
+    for (const sign of SIGNS) {
+      for (const input of [{ focus: 'love' }, { focus: 'general' }, { focus: 'career' }, { period: 'week' }, { period: 'week', focus: 'love' }]) {
+        for (const switches of [{}, { occasions: true, coverage: true, yearScore: true, goodDays: true }]) {
+          const result = await executeAiTool('get_horoscope', { sign, ...input, birthDate: yearsAgo(15) }, { now: () => NOW, horoscopeWindow: async () => window, ...switches }, {});
+          if (!result.ok || result.tool !== 'get_horoscope') throw new Error(JSON.stringify(result));
+          const message = (result.data.message ?? '').replace(MINOR_LOVE_NOTE, '');
+          expect(message, `${sign} ${JSON.stringify(input)}`).not.toMatch(ROMANCE);
+          expect(message, `${sign} ${JSON.stringify(input)}`).not.toMatch(/\bcompatib/iu);
+        }
+      }
+    }
+  }, 60_000);
   it('still refuses a birth date under 13 before any reading', () => {
     const refusal = childBirthDateRefusal('get_horoscope', { sign: 'leo', focus: 'love', birthDate: yearsAgo(12) }, NOW);
     expect(refusal).toMatchObject({ ok: false, tool: 'get_horoscope', error: { code: 'invalid-request', message: UNDER_13_REFUSAL } });

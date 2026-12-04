@@ -48,6 +48,7 @@ import {
   NUMEROLOGY_TOOL_NAMES, OCCASION_TOOL_NAMES, OCCASIONS_URI, PERSONAL_TOOL_NAMES, READINGS_SKY_EVENTS_URI,
   READINGS_URI, SOLAR_RETURN_TOOL_NAMES, STUDIO_URI, WIDGET_URI, YEAR_SCORE_TOOL_NAMES,
 } from '../src/ai-tools/contracts';
+import { natalNextStep } from '../src/ai-tools/answer-delight';
 import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
 import { startGateServer, type GateServer } from './helpers/chatgpt-gate-server';
 
@@ -1007,7 +1008,9 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
       expect(data.angles.midheaven).toMatch(/Aquarius$/);
       expect(data.planets).toHaveLength(10);
       for (const planet of data.planets) { expect(planet.house, `${planet.body} house`).toBeGreaterThanOrEqual(1); expect(planet.house).toBeLessThanOrEqual(12); }
-      expect(data.unknown).toEqual([]);
+      // With a birth time and place the chart settles everything; what it cannot say is the sky now, which the hosted
+      // answer's next step names (src/ai-tools/answer-delight.ts), offering only the tools this server lists.
+      expect(data.unknown).toEqual([natalNextStep(data, { yearScore: toolsByName.has('get_year_score'), birthTools: toolsByName.has('get_compatibility'), placeLookup: toolsByName.has('find_birthplace') })]);
       // Nothing the result links to carries the birth details.
       for (const url of everyString(result.structuredContent).filter(text => text.startsWith('https://'))) expect(url).not.toMatch(BIRTH_DETAILS_IN_LINK);
       results.set('natal-exact', result);
