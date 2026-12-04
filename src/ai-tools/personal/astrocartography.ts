@@ -25,6 +25,22 @@ import { softenMinorServer } from '../server-tone';
 import { readingConfidence, readingConfidenceText } from '../reading-confidence';
 import { birthFields, castNatal, definePersonalTool, refineBirth, withCheckedZone, type PersonalToolContext } from './shared';
 
+/** "A", "A and B", "A, B, and C". */
+function listWithAnd(items: readonly string[]): string {
+  return items.length < 3 ? items.join(' and ') : `${items.slice(0, -1).join(', ')}, and ${items.at(-1)}`;
+}
+
+/**
+ * A line's reading said with the line's name, for a city that two or more lines run near: "Your Venus Midheaven line
+ * is traditionally good for work in the arts, ...". Null when the line has no reading (some, under 18).
+ */
+function lineReading(title: string, meaning: string | null): string | null {
+  if (!meaning) return null;
+  return meaning.startsWith('Traditionally ')
+    ? `Your ${title} is traditionally ${meaning.slice('Traditionally '.length)}`
+    : `Your ${title}: ${meaning.charAt(0).toLowerCase()}${meaning.slice(1)}`;
+}
+
 export const ACG_MAX_CITIES = 5;
 /** Latitudes the rising and setting lines are listed at in the answer: every 5 degrees from 75 south to 75 north. */
 export const ACG_LIST_LATITUDES = Array.from({ length: 31 }, (_, index) => -75 + index * 5);
@@ -446,9 +462,13 @@ export async function getAstrocartography(args: AstrocartographyInput, context: 
     const strong = closest.filter((row) => row.strength === 'strong');
     const top = closest[0];
     let summary = far;
-    if (!summary && strong.length) {
+    if (!summary && strong.length === 1) {
       const meaning = lineMeaning(top.planet, top.angle, under18);
-      summary = `${place.name} is within ${STRONG_KM} km of your ${strong.map((row) => row.title).join(', ')}.${meaning ? ` ${guard(meaning)}` : ''}`;
+      summary = `${place.name} is within ${STRONG_KM} km of your ${top.title}.${meaning ? ` ${guard(meaning)}` : ''}`;
+    } else if (!summary && strong.length) {
+      // Two lines or more: listed as a sentence lists them, with what the closest two are read as, each by name.
+      const read = strong.slice(0, 2).map((row) => lineReading(row.title, lineMeaning(row.planet, row.angle, under18))).filter((line): line is string => !!line);
+      summary = `${place.name} is within ${STRONG_KM} km of your ${listWithAnd(strong.map((row) => row.title))}.${read.map((line) => ` ${guard(line)}`).join('')}`;
     }
     summary ??= `No line runs within ${STRONG_KM} km of ${place.name}. The nearest is your ${top.title}, about ${top.distanceKm.toLocaleString('en-GB')} km ${top.side ?? 'away'}, so its pull is still noticeable there.`;
     cities.push({ asked: text, id: place.id, name: place.name, region: place.region, country: place.country, latitude: roundCoordinate(place.latitude), longitude: roundCoordinate(place.longitude), closest, summary });

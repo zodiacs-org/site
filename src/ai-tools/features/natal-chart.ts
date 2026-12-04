@@ -247,6 +247,39 @@ const signName = (slug: string) => SIGNS.find((sign) => sign.slug === slug)!.nam
 const elementOf = (slug: string) => SIGNS.find((sign) => sign.slug === slug)!.element;
 const placementUrl = (origin: string, body: string, slug: string) => `${origin}/learn/placements/${body.toLowerCase()}-in-${slug}/`;
 
+/** What each sign traditionally makes of the Moon (feelings) and of the Sun (the self), for a day the birth time settles. */
+const MOON_WAY: Readonly<Record<string, string>> = {
+  aries: 'turn feelings straight into action', taurus: 'settle feelings through comfort and routine', gemini: 'work feelings out by talking them through',
+  cancer: 'feel deeply and look after home and its people', leo: 'want warmth and appreciation given back', virgo: 'calm feelings by putting things in order',
+  libra: 'feel best when things are fair and calm', scorpio: 'feel everything deeply and show little of it', sagittarius: 'need room and a bigger picture when feelings close in',
+  capricorn: 'handle feelings privately and steadily', aquarius: 'watch feelings from a little distance before joining them', pisces: 'pick up the mood of a room before anyone speaks',
+};
+const SUN_WAY: Readonly<Record<string, string>> = {
+  aries: 'start things and lead from the front', taurus: 'build slowly and steadily on what lasts', gemini: 'run on curiosity and conversation',
+  cancer: 'lead with care for your people', leo: 'shine warmly when you are seen', virgo: 'notice what others miss and quietly fix it',
+  libra: 'balance every room and look for what is fair', scorpio: 'go deep, with all-or-nothing focus', sagittarius: 'aim for the horizon and the honest answer',
+  capricorn: 'play the long game with quiet ambition', aquarius: 'think independently and stay loyal to the future', pisces: 'imagine your way into other lives',
+};
+
+/** A sign's name with the article it takes: "an Aries", "an Aquarius", "a Pisces". */
+const withArticle = (slug: string) => `${/^[AEIOU]/u.test(signName(slug)) ? 'an' : 'a'} ${signName(slug)}`;
+
+/**
+ * On an untimed birth day the Sun or the Moon changed sign, a sentence on what each of the two signs would bring, so the
+ * reader learns something before adding the birth time: "A Pisces Moon would pick up the mood of a room before anyone
+ * speaks, while an Aries Moon would turn feelings straight into action." Null unless there are exactly two signs.
+ */
+export function cuspContrast(body: 'Sun' | 'Moon', possible: readonly string[]): string | null {
+  if (possible.length !== 2) return null;
+  const [first, second] = possible;
+  const ways = body === 'Moon' ? MOON_WAY : SUN_WAY;
+  if (!ways[first] || !ways[second]) return null;
+  const lead = withArticle(first);
+  return body === 'Moon'
+    ? `${lead.charAt(0).toUpperCase()}${lead.slice(1)} Moon would ${ways[first]}, while ${withArticle(second)} Moon would ${ways[second]}.`
+    : `With the Sun in ${signName(first)} you would ${ways[first]}; with the Sun in ${signName(second)} you would ${ways[second]}.`;
+}
+
 /** `today` is the caller's date (YYYY-MM-DD), for the under-18 rule. */
 export async function getNatalChart(args: NatalChartInput | NatalChartInputWithHouses, clock: NatalClock, origin = DEFAULT_ORIGIN, today = new Date().toISOString().slice(0, 10), options: NatalChartOptions = {}): Promise<{ data: NatalChartData | NatalChartDataWithNodes; links: { title: string; url: string }[] }> {
   const date = parseCivilDate(args.birthDate);
@@ -354,10 +387,14 @@ export async function getNatalChart(args: NatalChartInput | NatalChartInputWithH
     unknown.push(moon.possibleSigns.length > 1
       ? `The Moon changed sign that day: it was in ${moon.possibleSigns.map(signName).join(' or ')}, depending on the birth time.`
       : `The Moon stayed in ${signName(moon.possibleSigns[0])} all that day, but its exact degree and aspects need the birth time.`);
+    const moonContrast = cuspContrast('Moon', moon.possibleSigns);
+    if (moonContrast) unknown.push(moonContrast);
     for (const row of planets.slice(2)) {
       if (!row.sign) unknown.push(`${row.body} changed sign that day, from ${row.possibleSigns.map(signName).join(' to ')}; the birth time settles it.`);
     }
     if (!sun.sign) unknown.push(`The Sun changed sign that day, from ${sun.possibleSigns.map(signName).join(' to ')}; the birth time settles the Sun sign.`);
+    const sunContrast = sun.sign ? null : cuspContrast('Sun', sun.possibleSigns);
+    if (sunContrast) unknown.push(sunContrast);
   } else if (!placed) {
     unknown.push('No birthplace coordinates were given, so the rising sign and the houses are unknown.');
   } else if (atPole) {

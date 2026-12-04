@@ -183,6 +183,6 @@ export const personalDayTool = definePersonalTool({
   // personalDay() stays what the /your-day/ page shows; the hosted answer gets the server-only finish (./answer-polish.ts).
   run: async (args, context) => {
     const result = await personalDay(args, context, { readSkippedTime: true });
-    return { ...result, data: polishPersonalDay(result.data) };
+    return { ...result, data: polishPersonalDay(result.data, context.now) };
   },
 });

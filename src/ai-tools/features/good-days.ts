@@ -123,11 +123,19 @@ export async function getGoodDays(args: GoodDaysToolInput, clock: GoodDaysToolCl
   }
   if (options.zoneSource === 'default' && !messages.some((line) => line.startsWith('Days and times are in UTC'))) messages.push('Days and times are in UTC because no time zone was given.');
   const pageUrl = options.pageOn !== false ? `${options.origin}/good-days/` : null;
+  // "Tradition" is said once in the best days' factors and once in the days to avoid, in the order they are read.
+  const factors = traditionOnce(result.best.flatMap((day) => day.factors.map(moonSignWords)));
+  const avoidReasons = traditionOnce(result.avoid.map((day) => moonSignWords(day.reason)));
+  let read = 0;
   const data: GoodDaysData = {
     goal: result.goal, goalLabel: result.goalLabel, from: result.from, to: result.to, days: result.days,
     zone: options.zone, zoneSource: options.zoneSource,
-    best: result.best.map((day) => ({ ...day, factors: day.factors.map(moonSignWords), reason: moonSignWords(day.reason), confidenceLabel: label })),
-    avoid: result.avoid.map((day) => ({ ...day, reason: moonSignWords(day.reason) })),
+    best: result.best.map((day) => {
+      const own = factors.slice(read, (read += day.factors.length));
+      const reason = moonSignWords(day.reason);
+      return { ...day, factors: own, reason: result.goal === 'relationship' ? withMercuryRetrograde(reason, day.date, own, result.periods) : reason, confidenceLabel: label };
+    }),
+    avoid: result.avoid.map((day, index) => ({ ...day, reason: avoidReasons[index] })),
     periods: result.periods.map(periodWords),
     personal: result.personal,
     confidence: readingConfidence(detail),
@@ -165,6 +173,50 @@ export function moonSignWords(text: string): string {
   return text
     .replace(/\b(Aries|Taurus|Cancer|Leo|Sagittarius)(,| is) a sign tradition reads as bold and lasting for a start/gu, (_match, name: string, joint: string) => `${name}${joint} a sign tradition reads as ${LAUNCH_MOON[name]}`)
     .replace(/ is a sign tradition (reads|sets)/gu, ' is a sign that tradition $1');
+}
+
+/**
+ * The finder's sentences say "tradition" in nearly every line. Read in a list, the first line that says it keeps it,
+ * and each later one says the same thing without it: "a sign tradition reads as warm" reads "a sign read as warm".
+ */
+const TRADITION_AGAIN: readonly (readonly [RegExp, string])[] = [
+  [/, the phase tradition prefers /gu, ', the phase preferred '],
+  [/, a phase tradition sets aside /gu, ', a phase set aside '],
+  [/: tradition waits for the first crescent before a beginning\./gu, ': a beginning waits for the first crescent.'],
+  [/: tradition saves it for finishing rather than starting\./gu, ': a time for finishing rather than starting.'],
+  [/; tradition prefers a waning Moon /gu, '; a waning Moon is preferred '],
+  [/\ba sign (?:that )?tradition reads as /gu, 'a sign read as '],
+  [/\ba sign (?:that )?tradition sets aside /gu, 'a sign set aside '],
+  [/: tradition keeps important beginnings (away from|clear of) /gu, ': important beginnings are kept $1 '],
+  [/, as tradition prefers /gu, ', as preferred '],
+  [/, when tradition says new beginnings drift\./gu, ', when new beginnings are said to drift.'],
+  [/; tradition would begin outside those hours\./gu, '; better to begin outside those hours.'],
+  [/, a supportive contact tradition welcomes /gu, ', a supportive contact '],
+  [/, a contact tradition reads as /gu, ', a contact read as '],
+  [/, which tradition reads as /gu, ', read as '],
+  [/: a day tradition reads as /gu, ': a day read as '],
+];
+const SAYS_TRADITION = /\btradition\b/u;
+
+/** Lines in the order they are read, with "tradition" kept in the first that says it and reworded out of the rest. */
+export function traditionOnce(lines: readonly string[]): string[] {
+  let said = false;
+  return lines.map((line) => {
+    if (!SAYS_TRADITION.test(line)) return line;
+    if (!said) { said = true; return line; }
+    return TRADITION_AGAIN.reduce((out, [pattern, words]) => out.replace(pattern, words), line);
+  });
+}
+
+/**
+ * A relationship day's one-line reason with Mercury's retrograde named when the day falls in it and the line does not
+ * say so: a first date or a first conversation is where slow replies and second thoughts show.
+ */
+export function withMercuryRetrograde(reason: string, date: string, factors: readonly string[], periods: readonly { kind: string; from: string; to: string }[]): string {
+  if (/\bMercury\b/u.test(reason)) return reason;
+  const retrograde = factors.some((factor) => factor.startsWith('Mercury is retrograde'))
+    || periods.some((period) => period.kind === 'mercury-retrograde' && period.from <= date && date <= period.to);
+  return retrograde ? `${reason} Mercury is retrograde that day, so allow for slow replies and second thoughts.` : reason;
 }
 
 /** What tradition reads in a retrograde during the window, said once and plainly. */

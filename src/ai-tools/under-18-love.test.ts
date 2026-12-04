@@ -5,7 +5,7 @@ import { MINOR_NOTE } from './features/reading-guards';
 import { SERVER_MINOR_LOVE_NOTE as MINOR_LOVE_NOTE } from './server-tone';
 import committedWindow from '../data/horoscope-window.json';
 import type { HoroscopeWindow } from './horoscope/window';
-import { distinctDailyReading } from './horoscope-variety';
+import { distinctDailyReading, nextDayPreview } from './horoscope-variety';
 
 /**
  * ZOD-58. get_horoscope takes a focus and, for the personal week, a birth date. A love reading asked for with a
@@ -23,6 +23,14 @@ const yearsAgo = (years: number, days = 0) => {
 const ROMANCE = /\b(?:love|loving|lover|romance|romantic|attraction|intimacy|sexual|chemistry|dating|flirt\w*)\b/iu;
 const passagesOf = (surface: 'today' | 'love' | 'career') =>
   window.editions.find(edition => edition.anchorDate === centre)!.signs.leo[surface].passages.map(passage => passage.text);
+/** A day's answer ends its message on the next day's Moon (./horoscope-variety.ts); under 18 it is softened, with no romance in it. */
+const PREVIEW = /^(?:By tomorrow the Moon has moved into [A-Z][a-z]+, your [a-z]+ solar house, turning attention to [^.]+|Tomorrow the Moon is still in [A-Z][a-z]+, moving on through your [a-z]+ solar house and keeping [^.]+ in view|Tomorrow the Moon is in [A-Z][a-z]+, your [a-z]+ solar house, turning attention to [^.]+)\.$/u;
+const afterLoveNote = (message: string | undefined) => {
+  expect(message?.startsWith(`${MINOR_LOVE_NOTE} `)).toBe(true);
+  const preview = message!.slice(MINOR_LOVE_NOTE.length + 1);
+  expect(preview).toMatch(PREVIEW);
+  expect(preview).not.toMatch(ROMANCE);
+};
 
 async function read(input: Record<string, unknown>, context: AiCallContext = {}, occasions = false) {
   const result = await executeAiTool('get_horoscope', { sign: 'leo', ...input }, { now: () => NOW, horoscopeWindow: async () => window, ...(occasions ? { occasions: true } : {}) }, context);
@@ -39,7 +47,7 @@ describe('a love horoscope and a birth date under 18', () => {
     expect(data.reading!.title).not.toMatch(/love/iu);
     expect(data.reading!.paragraphs.map(paragraph => paragraph.text)).not.toEqual(passagesOf('love'));
     expect(JSON.stringify({ reading: data.reading, why: data.why })).not.toMatch(ROMANCE);
-    expect(data.message).toBe(MINOR_LOVE_NOTE);
+    afterLoveNote(data.message);
     expect(data.message).toContain('does not give love or romance readings for anyone under 18');
     expect(data.shareUrl ?? '').not.toMatch(/love/iu);
     // The panel opens on the general reading and holds no love reading to switch to.
@@ -54,7 +62,7 @@ describe('a love horoscope and a birth date under 18', () => {
   it('holds on the day before the 18th birthday, and for a week asked for with love', async () => {
     const data = await read({ focus: 'love', birthDate: yearsAgo(18, 1) });
     expect(data.focus).toBe('general');
-    expect(data.message).toBe(MINOR_LOVE_NOTE);
+    afterLoveNote(data.message);
     const week = await read({ period: 'week', focus: 'love', birthDate: yearsAgo(15) });
     expect(week.focus).toBe('general');
     expect(week.message).toBe(MINOR_LOVE_NOTE);
@@ -64,14 +72,16 @@ describe('a love horoscope and a birth date under 18', () => {
     const data = await read({ focus: 'love', birthDate: yearsAgo(15) }, {}, true);
     expect(data.focus).toBe('general');
     expect(data.personal!.note).toContain(MINOR_NOTE);
-    expect(data.message).toBe(MINOR_LOVE_NOTE);
+    afterLoveNote(data.message);
     expect(JSON.stringify({ reading: data.reading, items: data.personal!.items })).not.toMatch(ROMANCE);
   });
   it('softens a general or career reading for a birth date under 18, with no love note', async () => {
     const context: AiCallContext = {};
     const data = await read({ focus: 'career', birthDate: yearsAgo(15) }, context);
     expect(data.focus).toBe('career');
-    expect(data.message).toBeUndefined();
+    // No love note: the message is the next day's Moon alone, softened.
+    expect(data.message).toMatch(PREVIEW);
+    expect(data.message).not.toMatch(ROMANCE);
     expect(JSON.stringify(data.reading)).not.toMatch(ROMANCE);
     expect(context.horoscopePanel!.days.every(day => day.focuses.love.status === 'unavailable')).toBe(true);
     // Marked, so a sign picked inside the panel (which carries no birth date) stays softened (horoscope/app.tsx).
@@ -83,7 +93,7 @@ describe('a love horoscope and a birth date under 18', () => {
       const data = await read({ focus: 'love', ...input }, context);
       expect(data.focus).toBe('love');
       expect(data.reading!.paragraphs.map(paragraph => paragraph.text)).toEqual(distinctDailyReading(window, 'leo', 'love', centre, passagesOf('love').map(text => ({ text }))).map(paragraph => paragraph.text));
-      expect(data.message).toBeUndefined();
+      expect(data.message).toBe(nextDayPreview(window, 'leo', 'love', centre, centre));
       expect(context.horoscopePanel!.requested.focus).toBe('love');
       expect(context.horoscopePanel!.days.find(day => day.date === centre)!.focuses.love.status).toBe('available');
       expect(context.horoscopePanel!.minor).toBeUndefined();
