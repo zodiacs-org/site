@@ -10,6 +10,8 @@ import { CheckOurMath, ResultOpening } from './ChartTrust';
  *   'moon'   — moon-focused result view (same engine)
  *   'rising' — rising-focused result view (time required)
  */
+import type { ComponentChildren } from 'preact';
+import { settledSignIndex } from '../lib/profile/settled-signs';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BirthFields, birthDateForChart, calendarInPlay, loadBirthCalendar, type CalendarChoice } from './BirthFields';
 import AstroTerm from './AstroTerm';
@@ -90,7 +92,7 @@ import '../styles/evidence-disclosure.css';
 
 type Mode = 'full' | 'moon' | 'rising';
 
-interface Props { mode: Mode; locale?: Locale }
+interface Props { mode: Mode; locale?: Locale; levels?: ComponentChildren }
 
 interface RunInput {
   date: string;
@@ -310,7 +312,7 @@ function initialField(selector: string): HTMLInputElement | HTMLSelectElement | 
   return globalThis.document?.querySelector(selector) as HTMLInputElement | HTMLSelectElement | null | undefined;
 }
 
-export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Props) {
+export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels }: Props) {
   const locale = normalizeCatalogLocale(rawLocale);
   const russianCopy = locale === 'ru' ? russianRuntime() : null;
   const releasedLocale: ReleasedLocale | null = locale === 'ru' ? null : locale;
@@ -368,6 +370,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
     ? 'placidus' : 'whole');
   const [chart, setChart] = useState<Chart | null>(null);
   const [engine2Notices, setEngine2Notices] = useState<Engine2NoticeItem[]>([]);
+  const [editingDetails, setEditingDetails] = useState(false);
   const [resultCount, setResultCount] = useState(0);
   const firstResult = resultCount === 1;
   const [Wheel, setWheel] = useState<Awaited<ReturnType<typeof loadWheel>>['default'] | null>(null);
@@ -485,6 +488,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
     clearPostChartContext();
     shareRuntimeRef.current.primary = undefined;
     setChart(null);
+    setEditingDetails(false);
     setEngine2Notices([]);
     setOnMeanTime(false);
     setComputedInput(null);
@@ -1480,6 +1484,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
     openDetails(linked, nextMineHandoff, 'shared_details');
   }, []);
 
+  const formSummary = levels && chart ? computedInput : null;
+  const hasResult = Boolean(chart || positionsOnly);
+  useLayoutEffect(() => {
+    const grid = formRef.current?.closest('.bc-grid');
+    grid?.toggleAttribute('data-chart-result', hasResult);
+    return () => grid?.removeAttribute('data-chart-result');
+  }, [hasResult]);
+
   useLayoutEffect(() => {
     if (busy || !focusAfterComputeRef.current) return;
     if (error) {
@@ -2337,7 +2349,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
         : mode === 'rising'
           ? [{ kind: 'rising', title: t(locale, 'yourRisingSign'), lon: asc }]
           : [
-            { kind: 'sun', title: t(locale, 'sun'), lon: sun.lon },
+            { kind: 'sun', title: t(locale, 'sun'),
+              lon: settledSignIndex('Sun', sun.lon, chart.input.timeKnown) === null ? null : sun.lon },
             { kind: 'moon', title: t(locale, 'moon'), lon: moon.lon },
             { kind: 'rising', title: t(locale, 'rising'), lon: asc },
           ];
@@ -2415,7 +2428,15 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
         onSubmit={compute}
         aria-busy={busy} noValidate
       >
-        <div class="core calc__core">
+        {formSummary && (
+          <button type="button" class="bc-edit" aria-controls="bc-birth-details" aria-expanded={editingDetails}
+            onClick={() => setEditingDetails(!editingDetails)}>
+            <span>Birth details · {formSummary.writtenJulianDate ?? formSummary.date} · {formSummary.timeKnown ? formSummary.time : 'Time unknown'} · {formSummary.city.name}</span>
+            <strong>{editingDetails ? 'Close' : 'Edit'}</strong>
+          </button>
+        )}
+        <div class="core calc__core" id={levels ? 'bc-birth-details' : undefined}
+          data-collapsed={formSummary && !editingDetails ? '' : undefined}>
           <div class="calc__fields">
             <BirthFields
               locale={locale}
@@ -2456,6 +2477,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                 setFieldErrors((current) => current.place ? { ...current, place: false } : current);
               }}
               showUnknownTime={mode !== 'rising'}
+              toggleBelowTime={Boolean(levels)}
               requireKnownTime
               timeHelp={mode === 'rising' ? locale === 'en' ? (
                 <>
@@ -2535,6 +2557,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
           <CalculationReload error={error} locale={locale} />
         </div>
       </form>
+      {levels}
 
       {positionsOnly && PositionsOnlyView && (
         <>
@@ -2613,7 +2636,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
           {/* Big three / hero cards */}
           <div class={`calc__three calc__three--${heroCards.length}`}>
             {heroCards.map(({ kind, title, lon }) => {
-              const cue = mode === 'full' && locale === 'en' && mirror
+              const cue = mode === 'full' && locale === 'en' && mirror && lon !== null
                 ? <span class="three-card__mirror">{mirror.mirrorCue(kind, resultSubject)}</span>
                 : null;
               if (kind === 'moon' && moonIsUncertain(chart)) {

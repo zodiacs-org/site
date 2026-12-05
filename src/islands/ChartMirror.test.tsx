@@ -45,7 +45,7 @@ describe('ChartMirror copy', () => {
     const mirror = chartMirror(noTimeOneMoon, 'self')!;
     expect(mirror.title).toBe(`${signForLongitude(lonOf(noon, 'Sun')).name} Sun\u00a0· ${signForLongitude(lonOf(noon, 'Moon')).name} Moon`);
     expect(mirror.title).not.toMatch(/rising/i);
-    expect(mirror.sub).toBe('Start with the big three below, then tap any planet on the wheel.');
+    expect(mirror.sub).toBe('Start with the signs below, then tap any planet on the wheel.');
     // The Moon's sign is settled, its degree is not: no Moon mark either.
     expect(mirror.emblem).toMatchObject({ moonLon: null, ascLon: null, moonHue: null, risingHue: null });
     const out = render(h(ChartMirror, { chart: noTimeOneMoon, subject: 'self' }));
@@ -55,6 +55,25 @@ describe('ChartMirror copy', () => {
     const [x, y] = personalSkyPoint(lonOf(noon, 'Sun'), 46, 0);
     expect(out).toContain(`<circle cx="${x}" cy="${y}" r="6"`);
   });
+
+  it.each([[29.99, 'Aries'], [30.01, 'Taurus']] as const)(
+    'uses the birth time to settle the Sun at %s degrees', (lon, sign) => {
+      const bodies = noon.bodies.map(body => body.body === 'Sun' ? { ...body, lon } : body);
+      const untimed = { ...noTimeOneMoon, bodies };
+      const result = chartMirror(untimed, 'self')!;
+      expect(result.title).toBe(`${signForLongitude(lonOf(noon, 'Moon')).name} Moon`);
+      expect(result.emblem.sunHue).toBeNull();
+      expect(result.sub).toContain('Start with the signs below');
+      expect(render(h(ChartMirror, { chart: untimed, subject: 'self' }))).not.toContain('data-mark="sun"');
+      const timed = chartMirror({ ...known, bodies }, 'self')!;
+      expect(timed.title).toContain(`${sign} Sun`);
+      expect(timed.emblem.sunHue).toBe(signForLongitude(lon).hue);
+
+      const neither = chartMirror({ ...noTimeTwoMoons, bodies }, 'other')!;
+      expect(neither.title).toBe('Birth time needed to settle the signs');
+      expect(neither.sub).toBe('Tap any planet on the wheel below.');
+    },
+  );
 
   it('leaves out a Moon with two possible signs', () => {
     expect(chartMirror(noTimeTwoMoons, 'self')!.title).toBe(`${signForLongitude(lonOf(noon, 'Sun')).name} Sun`);

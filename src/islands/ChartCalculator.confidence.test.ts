@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { Fragment, h } from 'preact';
+import { Fragment, h, type VNode } from 'preact';
 import { render } from 'preact-render-to-string';
 import ts from 'typescript';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -21,6 +21,8 @@ import { deriveChapters, deriveFirstReading, flattenStops } from '../lib/scene/c
 import ReadingPath, { type ReadingPathPlacement } from './explorer/ReadingPath';
 import Inspector from './explorer/Inspector';
 import ChartTour from './explorer/tour/ChartTour';
+import { settledSignIndex } from '../lib/profile/settled-signs';
+import ChartCalculator from './ChartCalculator';
 import * as chartMirrorModule from './ChartMirror';
 import { buildChartContext } from '../lib/chart-context';
 import { approachRead } from '../lib/approach';
@@ -463,7 +465,7 @@ describe('an untimed Moon sign verified across the birth date', () => {
     function hero(source: Chart, mode: 'full' | 'moon') {
       const sun = source.bodies.find((row) => row.body === 'Sun');
       const moon = source.bodies.find((row) => row.body === 'Moon');
-      const cards = heroCards({ chart: source, mode, sun, moon, asc: source.angles?.asc ?? null, locale: 'en', t });
+      const cards = heroCards({ chart: source, mode, sun, moon, asc: source.angles?.asc ?? null, locale: 'en', t, settledSignIndex });
       const markup = render(h(Fragment, null, heroMarkup({
         h, Fragment, chart: source, heroCards: cards, locale: 'en', t, moonIsUncertain, moonDegreeUnsettled, moonLabel,
         moonCandidates, localizePath, signName, signBySlug, signForLongitude, signIcon, formatLongitude,
@@ -496,6 +498,12 @@ describe('an untimed Moon sign verified across the birth date', () => {
       const timedCards = hero(known, mode);
       expect(timedCards.join('')).not.toContain('data-moon-sign-only');
       expect(timedCards.find((card) => card.includes(noon))).toContain('three-card__deg');
+    }
+    for (const lon of [29.99, 30.01]) {
+      const cusp = { ...chart, bodies: chart.bodies.map(body => body.body === 'Sun' ? { ...body, lon } : body) };
+      const card = hero(cusp, 'full')[0];
+      expect(card).toContain(t('en', 'needsBirthTime'));
+      expect(card).not.toMatch(/Who you are|three-card__sign|three-card__deg/);
     }
     // The Sun's card keeps its reference degree, as before.
     expect(hero(chart, 'full')[0]).toContain('three-card__deg');
@@ -692,5 +700,36 @@ describe('the no-time notice says what the birth date verified', () => {
         expect(t(locale, key), `${locale} ${key}`).not.toBe(key);
       }
     }
+  });
+});
+
+describe('birth chart form and reading level', () => {
+  it('renders the time, unknown-time toggle, submit and level controls in keyboard order', () => {
+    const html = render(h(ChartCalculator, { mode: 'full', levels: h('button', { id: 'test-level' }, 'Beginner') }));
+    const controls = ['id="birth-time"', 'type="checkbox"', 'type="submit"', 'id="test-level"'];
+    const indices = controls.map(control => html.indexOf(control));
+    expect(indices.every(index => index >= 0)).toBe(true);
+    expect(indices).toEqual([...indices].sort((a, b) => a - b));
+    expect(html).not.toContain('data-collapsed');
+    expect(html).not.toContain('class="bc-edit"');
+  });
+
+  it('lets a native button expand and collapse the current result’s birth details', () => {
+    const summary = componentJsx('formSummary &&');
+    let editingDetails = false;
+    const button = () => summary({
+      h, formSummary: input('1990-06-15', 'UTC', false), editingDetails,
+      setEditingDetails: (next: boolean) => { editingDetails = next; },
+    }) as VNode<{ type: string; onClick: () => void }>;
+    expect(render(button())).toContain('aria-controls="bc-birth-details" aria-expanded="false"');
+    expect(render(button())).toContain('Time unknown');
+    expect(render(button())).toContain('<strong>Edit</strong>');
+    expect(button().type).toBe('button');
+    expect(button().props.type).toBe('button');
+    button().props.onClick();
+    expect(render(button())).toContain('aria-expanded="true"');
+    expect(render(button())).toContain('<strong>Close</strong>');
+    button().props.onClick();
+    expect(editingDetails).toBe(false);
   });
 });

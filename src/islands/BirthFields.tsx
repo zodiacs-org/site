@@ -108,6 +108,7 @@ interface BirthFieldsProps {
   onWarm?: () => unknown;
   showUnknownTime?: boolean;
   requireKnownTime?: boolean;
+  toggleBelowTime?: boolean;
   timeHelp?: ComponentChildren;
   placeHelp?: ComponentChildren;
   dateError?: string;
@@ -135,12 +136,20 @@ export function BirthFields({
   onWarm,
   showUnknownTime = true,
   requireKnownTime = false,
+  toggleBelowTime = false,
   timeHelp,
   placeHelp,
   dateError,
   timeError,
   placeError,
 }: BirthFieldsProps) {
+  const unknownTimeToggle = showUnknownTime && (
+    <label class="field__toggle">
+      <input type="checkbox" checked={!timeKnown}
+        onChange={(e) => onTimeKnownChange(!(e.target as HTMLInputElement).checked)} />
+      {t(locale, 'noBirthTime')}
+    </label>
+  );
   // This is the same unkeyed sibling set without a Fragment wrapper; keep the
   // direct array return to protect the calculator host's hard bundle budget.
   return [
@@ -149,18 +158,10 @@ export function BirthFields({
       calendar={calendar} onCalendarChange={onCalendarChange} charted={charted} error={dateError}
     />,
 
-    <div class="field">
+    <div class="field" data-time-field={toggleBelowTime ? '' : undefined} data-time-help={toggleBelowTime && timeHelp !== undefined ? '' : undefined}>
       <div class="field__labelrow">
         <label class="field__label" for={timeId}>{t(locale, 'birthTime')}</label>
-        {showUnknownTime && (
-          <label class="field__toggle">
-            <input
-              type="checkbox" checked={!timeKnown}
-              onChange={(e) => onTimeKnownChange(!(e.target as HTMLInputElement).checked)}
-            />
-            {t(locale, 'noBirthTime')}
-          </label>
-        )}
+        {!toggleBelowTime && unknownTimeToggle}
       </div>
       <input
         id={timeId} class="field__input" type="time"
@@ -174,6 +175,7 @@ export function BirthFields({
         onInput={(e) => onTimeChange((e.target as HTMLInputElement).value)}
       />
       {timeError && <p id={`${timeId}-error`} class="field__error" role="alert">{timeError}</p>}
+      {toggleBelowTime && unknownTimeToggle}
       {timeHelp !== undefined && <p id={`${timeId}-help`} class="field__help">{timeHelp}</p>}
     </div>,
 

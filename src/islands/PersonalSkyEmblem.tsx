@@ -7,8 +7,8 @@
  * longitude runs counter-clockwise, so each mark sits where the wheel draws
  * that body, and the twelve ticks are the sign boundaries.
  *
- * Only what the chart settles is drawn. A Moon whose degree is not settled,
- * and the rising sign without a birth time, keep a dashed ring and no mark.
+ * An unsettled Sun sign, an unsettled Moon degree or a missing Ascendant
+ * keeps its dashed ring without a mark.
  *
  * Decorative: the summary line beside it says the same in words, so it is
  * hidden from assistive technology. No ids (two can share a page), no filters
@@ -22,7 +22,7 @@ export interface PersonalSkyEmblemProps {
   moonLon: number | null;
   /** The Ascendant; null without a birth time. Also the wheel's anchor, as on the chart wheel. */
   ascLon: number | null;
-  sunHue: string;
+  sunHue: string | null;
   moonHue: string | null;
   risingHue: string | null;
   size?: number;
@@ -100,13 +100,15 @@ export default function PersonalSkyEmblem({
       <circle cx={C} cy={C} r={R.bezel} stroke={EDGE} />
       <path d={ticks(anchor)} stroke={TICK} stroke-width=".6" />
       <circle cx={C} cy={C} r=".9" fill={TICK} />
-      <circle cx={C} cy={C} r={R.sun} stroke={HAIR} />
+      <circle cx={C} cy={C} r={R.sun} stroke={HAIR} stroke-dasharray={sunHue ? undefined : UNSETTLED} data-ring="sun" />
       <circle cx={C} cy={C} r={R.moon} stroke={HAIR} stroke-dasharray={moon ? undefined : UNSETTLED} data-ring="moon" />
       <circle cx={C} cy={C} r={R.rising} stroke={HAIR} stroke-dasharray={rising ? undefined : UNSETTLED} data-ring="rising" />
-      <g data-mark="sun">
-        <circle cx={sun[0]} cy={sun[1]} r={SUN_R} fill={sunHue} />
-        <circle cx={sun[0]} cy={sun[1]} r="2.2" stroke="var(--void-0)" stroke-opacity=".5" stroke-width=".8" />
-      </g>
+      {sunHue && (
+        <g data-mark="sun">
+          <circle cx={sun[0]} cy={sun[1]} r={SUN_R} fill={sunHue} />
+          <circle cx={sun[0]} cy={sun[1]} r="2.2" stroke="var(--void-0)" stroke-opacity=".5" stroke-width=".8" />
+        </g>
+      )}
       {moon && moonLon !== null && (
         <g data-mark="moon" transform={`translate(${moon[0]} ${moon[1]}) rotate(${toSun})`}>
           <circle r={MOON_R} fill="var(--void-4)" stroke={moonHue ?? 'var(--ink-0)'} stroke-width=".7" />

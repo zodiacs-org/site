@@ -4,8 +4,8 @@
  * the birth time settles it, and the PersonalSkyEmblem beside them.
  *
  * Only what the chart settles is named. Without a birth time there is no
- * rising sign and no phase, and a Moon with two possible signs stays out of
- * the line (its card below says why).
+ * rising sign or phase. A possible solar ingress or ambiguous Moon sign
+ * leaves that sign out of the line (its card below says why).
  *
  * ChartCalculator downloads this beside the engine and waits for it before it
  * shows the result, as it does for the readings, so the line and its emblem
@@ -16,7 +16,8 @@
 import type { Chart } from '../lib/engine/types';
 import { moonPhaseNameFromAngle } from '../lib/engine/lite';
 import { moonDegreeUnsettled, moonIsUncertain } from '../lib/moon-certainty';
-import { signForLongitude } from '../lib/signs';
+import { settledSignIndex } from '../lib/profile/settled-signs';
+import { SIGNS, signForLongitude } from '../lib/signs';
 import PersonalSkyEmblem, { type PersonalSkyEmblemProps } from './PersonalSkyEmblem';
 
 /** Whose chart it is: the reader's own, or someone else's (ResultOpening's rule). */
@@ -44,7 +45,8 @@ export function chartMirror(chart: MirrorChart, subject: MirrorSubject): ChartMi
   const sun = chart.bodies.find((body) => body.body === 'Sun');
   const moon = chart.bodies.find((body) => body.body === 'Moon');
   if (!sun || !moon) return null;
-  const sunSign = signForLongitude(sun.lon);
+  const sunIndex = settledSignIndex('Sun', sun.lon, chart.input.timeKnown);
+  const sunSign = sunIndex === null ? null : SIGNS[sunIndex];
   const moonSign = moonIsUncertain(chart) ? null : signForLongitude(moon.lon);
   // The Moon's degree, and with it the phase, needs the birth time.
   const moonExact = moonSign !== null && !moonDegreeUnsettled(chart);
@@ -52,21 +54,23 @@ export function chartMirror(chart: MirrorChart, subject: MirrorSubject): ChartMi
   const risingSign = asc === null ? null : signForLongitude(asc);
   // A no-break space keeps each dot at the end of a line, never at the start.
   const title = [
-    `${sunSign.name} Sun`,
+    sunSign && `${sunSign.name} Sun`,
     moonSign && `${moonSign.name} Moon`,
     risingSign && `${risingSign.name} rising`,
   ].filter(Boolean).join(' · ');
   const phase = moonExact ? moonPhaseNameFromAngle((((moon.lon - sun.lon) % 360) + 360) % 360).toLowerCase() : null;
   const born = phase ? `Born under a ${phase.endsWith('moon') ? phase : `${phase} moon`}. ` : '';
+  const start = sunSign && moonSign && risingSign ? 'Start with the big three below'
+    : 'Start with the signs below';
   return {
     kicker: subject === 'other' ? 'Their sky at birth' : 'Your sky at birth',
-    title,
-    sub: `${born}Start with the big three below, then tap any planet on the wheel.`,
+    title: title || 'Birth time needed to settle the signs',
+    sub: !title ? 'Tap any planet on the wheel below.' : `${born}${start}, then tap any planet on the wheel.`,
     emblem: {
       sunLon: sun.lon,
       moonLon: moonExact ? moon.lon : null,
       ascLon: asc,
-      sunHue: sunSign.hue,
+      sunHue: sunSign?.hue ?? null,
       moonHue: moonExact ? moonSign.hue : null,
       risingHue: risingSign?.hue ?? null,
     },
