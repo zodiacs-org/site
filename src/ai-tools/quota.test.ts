@@ -55,6 +55,18 @@ describe('atomic MCP budget boundary', () => {
       expect(await reserveAiQuota('event', env, fetcher, createQuotaLeases())).toBe('unavailable');
     }
   });
+  it('cancels unread response bodies on non-OK v2 and v1 replies so sockets return to the pool', async () => {
+    const v2Reply = new Response('upstream error', { status: 503 });
+    const v2Cancel = vi.spyOn(v2Reply.body!, 'cancel');
+    expect(await reserveAiQuota('event', env, async () => v2Reply, createQuotaLeases())).toBe('unavailable');
+    expect(v2Cancel).toHaveBeenCalledTimes(1);
+
+    const v1Reply = new Response('forbidden', { status: 403 });
+    const v1Cancel = vi.spyOn(v1Reply.body!, 'cancel');
+    const fetcher = vi.fn(async (url: RequestInfo | URL) => String(url) === LEASE_URL ? missingLease() : v1Reply);
+    expect(await reserveAiQuota('request', env, fetcher, createQuotaLeases())).toBe('unavailable');
+    expect(v1Cancel).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('leased MCP budget slots (ZOD-445)', () => {

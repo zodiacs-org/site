@@ -53101,7 +53101,11 @@ async function reserveSingle(kind, rpc, fetcher) {
       signal: AbortSignal.timeout(3e3),
       body: JSON.stringify({ quota_scope: rpc.scope, quota_kind: kind })
     });
-    if (!response.ok) return "unavailable";
+    if (!response.ok) {
+      void response.body?.cancel().catch(() => {
+      });
+      return "unavailable";
+    }
     const result = await response.json();
     return result === true ? "allowed" : result === false ? "limited" : "unavailable";
   } catch {
@@ -53126,7 +53130,11 @@ async function refill(kind, rpc, key2, fetcher, store) {
       store.leaseMissingUntil.set(rpc.url, store.now() + LEASE_MISSING_RECHECK_MS);
       return "single";
     }
-    if (!response.ok) return "unavailable";
+    if (!response.ok) {
+      void response.body?.cancel().catch(() => {
+      });
+      return "unavailable";
+    }
     const result = await response.json();
     if (!result || typeof result !== "object" || Array.isArray(result)) return "unavailable";
     const { granted, expires_in_ms: expiresIn } = result;
