@@ -20,7 +20,7 @@ describe('account-bound profile rendering', () => {
   it('keeps local charts usable without an account', () => {
     const storage = new MemoryStorage();
     storage.setItem(ACCOUNT_BOUNDARY_PROFILE_KEYS[0], JSON.stringify({ version: 1, charts: [{}] }));
-    expect(accountBoundProfileAccess(storage, null)).toBe('visible');
+    expect(accountBoundProfileAccess(storage, null, true, 'unowned')).toBe('visible');
   });
 
   it('shows a profile only to its matching signed-in owner', () => {
@@ -39,6 +39,7 @@ describe('account-bound profile rendering', () => {
     expect(accountBoundProfileAccess(storage, null, true, 'retained')).toBe('visible');
     // The bootstrap still holds a signed-in session this gate no longer sees.
     expect(accountBoundProfileAccess(storage, null, true, 'account')).toBe('withheld');
+    expect(accountBoundProfileAccess(storage, null, true, null)).toBe('withheld');
     expect(accountBoundProfileAccess(storage, null, false, 'unowned')).toBe('withheld');
     // Signed in, the local owner decides whatever the grant says.
     expect(accountBoundProfileAccess(storage, ACCOUNT_A, true, 'account')).toBe('visible');

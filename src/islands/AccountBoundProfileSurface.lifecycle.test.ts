@@ -1,4 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { h } from 'preact';
+import { renderToString } from 'preact-render-to-string';
+import { parseFragment } from 'parse5';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthChangeEvent } from '@supabase/supabase-js';
 import { ACCOUNT_V2_PROFILE_ACCESS_KEY } from '../lib/account-v2/profile-access';
@@ -31,6 +34,8 @@ type AuthListener = (session: FakeSession, event?: AuthChangeEvent) => void;
 
 const hooks = vi.hoisted(() => ({
   states: [] as unknown[],
+  stateIndex: 0,
+  runMountEffect: false,
   cleanups: [] as Array<() => void>,
   instance: 0,
   mounted: false,
@@ -42,25 +47,26 @@ vi.mock('preact/hooks', () => ({
   useState: <T,>(initial: T) => {
     const states = hooks.states;
     const instance = hooks.instance;
-    const index = states.length;
-    states.push(initial);
+    const index = hooks.stateIndex++;
+    if (index === states.length) states.push(initial);
     const set = (next: T) => {
       states[index] = next;
       if (index === 0) hooks.commits.push({ access: next, live: hooks.mounted && hooks.instance === instance });
     };
-    return [initial, set] as const;
+    return [states[index] as T, set] as const;
   },
   useEffect: (effect: () => void | (() => void), deps?: readonly unknown[]) => {
     // Only the mount effect (the auth gate) runs; the others follow `access`.
-    if (Array.isArray(deps) && deps.length === 0) {
+    if (hooks.runMountEffect && Array.isArray(deps) && deps.length === 0) {
+      hooks.runMountEffect = false;
       const cleanup = effect();
       if (typeof cleanup === 'function') hooks.cleanups.push(cleanup);
     }
   },
 }));
 
-vi.mock('./ProfileDashboard', () => ({ default: () => null }));
-vi.mock('./ProfileManager', () => ({ default: () => null }));
+vi.mock('./ProfileDashboard', () => ({ default: () => h('section', { id: 'dashboard' }) }));
+vi.mock('./ProfileManager', () => ({ default: () => h('section', { id: 'manager' }) }));
 vi.mock('../lib/profile/saved-record-flags', () => ({
   savedRecordsEnabled: () => false,
   savedRecordsRetainedOnDevice: async () => false,
@@ -302,8 +308,16 @@ function startBootstrap() {
 function render(Surface: SurfaceModule['default']) {
   hooks.instance += 1;
   hooks.states = [];
+  hooks.stateIndex = 0;
+  hooks.runMountEffect = true;
   hooks.mounted = true;
   Surface({});
+}
+
+/** Render the mounted gate's current state without resubscribing either listener. */
+function profileDOM() {
+  hooks.stateIndex = 0;
+  return parseFragment(renderToString(h(surfaceModule.default, {}))).childNodes;
 }
 
 function unmount() {
@@ -695,13 +709,24 @@ describe('the same signed-in account again keeps its profile mounted, and nothin
     expect(locks.held).toBe(0);
   });
 
-  it('never keeps the charts through a sign-out, even one that still carries the session', async () => {
-    await showOwnersCharts();
+  it.each([
+    ['bootstrap first', false],
+    ['gate first', true],
+  ] as const)('keeps the settled grant and profile DOM empty after SIGNED_OUT carries the old session (%s)', async (_order, gateFirst) => {
+    await showOwnersCharts({ gateFirst });
+    expect(profileDOM()).toHaveLength(2);
     const form = openForm();
+    auth.stored = null;
     auth.notify('SIGNED_OUT', sessionOf(A));
     expect(access()).toBe('withheld');
     expect(form.announcements()[0]).toBe(false);
-    expect(form.intact()).toBe(false);
+    await bootstrapModule.profileAccessDecision();
+    await settle();
+    expect(grantInSession()).toBeNull();
+    expect(reader().canRead()).toBe(false);
+    expect(locks.held).toBe(0);
+    expect(form.commits()).not.toContain('visible');
+    expect(profileDOM()).toHaveLength(0);
   });
 
   it('withholds at once on an event whose session user cannot be read, and stays locked until one can be', async () => {
@@ -769,6 +794,61 @@ describe('the same signed-in account again keeps its profile mounted, and nothin
 });
 
 describe('session snapshots, replays and failed reads', () => {
+  it('ignores the old account in a late initial replay and session read after sign-out', async () => {
+    ownBy(A);
+    saveCharts();
+    auth.stored = sessionOf(A);
+    auth.initialize();
+    const replay = holdReplays();
+    const read = holdNextRead();
+    startBootstrap();
+    await settle();
+    await mountSurface();
+    auth.stored = null;
+    auth.notify('SIGNED_OUT', sessionOf(A));
+    replay.release();
+    read.resolve(sessionOf(A));
+    await settle();
+    expect(grantInSession()).toBeNull();
+    expect(reader().canRead()).toBe(false);
+    expect(accessHistory()).not.toContain('visible');
+    expect(profileDOM()).toHaveLength(0);
+  });
+
+  it('the signed-out gate rejects an old account grant on a later access announcement', async () => {
+    ownBy(A);
+    auth.stored = sessionOf(A);
+    auth.initialize();
+    grant('account', A);
+    await mountSurface();
+    expect(access()).toBe('visible');
+    auth.notify('SIGNED_OUT', sessionOf(A));
+    window.dispatchEvent(new Event('zodiacs:profile-access'));
+    await settle();
+    expect(profileDOM()).toHaveLength(0);
+  });
+
+  it.each(['missing', 'unreadable'])('withholds when the second signed-out grant read is %s', async (failure) => {
+    grant('unowned');
+    auth.initialize();
+    await mountSurface();
+    expect(access()).toBe('visible');
+
+    const getItem = session.getItem.bind(session);
+    let reads = 0;
+    vi.spyOn(session, 'getItem').mockImplementation((key) => {
+      if (key === ACCOUNT_V2_PROFILE_ACCESS_KEY && ++reads === 2) {
+        if (failure === 'unreadable') throw new Error('storage unavailable');
+        return null;
+      }
+      return getItem(key);
+    });
+    window.dispatchEvent(new Event('zodiacs:profile-access'));
+    expect(reads).toBe(2);
+    expect(access()).toBe('withheld');
+    expect(profileDOM()).toHaveLength(0);
+  });
+
   it('decides on the replay while the session read is still pending', async () => {
     saveCharts();
     grant('unowned');
@@ -980,13 +1060,65 @@ describe('mount lifecycle', () => {
     expect(hooks.commits).toEqual([]);
   });
 
-  it('withholds without subscribing when Supabase is not configured', async () => {
+  it('shows strictly unowned saves on a live device-only lease without subscribing', async () => {
     saveCharts();
-    grant('unowned');
     auth.configured = false;
     await mountSurface();
     expect(access()).toBe('withheld');
+    startBootstrap();
+    await bootstrapModule.profileAccessDecision();
+    expect(grantInSession()).toEqual({ version: 1, mode: 'unowned' });
+    expect(locks.held).toBe(1);
+    expect(reader().canRead()).toBe(true);
+    expect(profileDOM()).toHaveLength(2);
     expect(auth.listeners.size).toBe(0);
+
+    // While a replacement lease is being acquired, the browser ceases to
+    // be strictly unowned. Its first owner read is no longer enough.
+    window.dispatchEvent(new Event('zodiacs:profile-access-reevaluate'));
+    retainFor(A);
+    await bootstrapModule.profileAccessDecision();
+    expect(grantInSession()).toBeNull();
+    expect(reader().canRead()).toBe(false);
+    expect(profileDOM()).toHaveLength(0);
+  });
+
+  it.each([
+    ['owned', () => ownBy(A)],
+    ['explicitly retained', () => { ownBy(A); retainFor(A); }],
+    ['orphaned retention', () => retainFor(A)],
+    ['malformed owner', () => local.setItem(ACCOUNT_V2_LOCAL_OWNER_KEY, '{')],
+    ['unreadable ownership', () => {
+      const getItem = local.getItem.bind(local);
+      vi.spyOn(local, 'getItem').mockImplementation((key) => {
+        if (key === ACCOUNT_V2_LOCAL_OWNER_KEY) throw new Error('storage unavailable');
+        return getItem(key);
+      });
+    }],
+  ] as const)('withholds %s storage without Supabase, including on reevaluation', async (_state, arrange) => {
+    auth.configured = false;
+    saveCharts();
+    arrange();
+    startBootstrap();
+    await bootstrapModule.profileAccessDecision();
+    await mountSurface();
+    window.dispatchEvent(new Event('zodiacs:profile-access-reevaluate'));
+    await bootstrapModule.profileAccessDecision();
+    expect(grantInSession()).toBeNull();
+    expect(locks.held).toBe(0);
+    expect(reader().canRead()).toBe(false);
+    expect(accessHistory()).not.toContain('visible');
+    expect(profileDOM()).toHaveLength(0);
+    expect(auth.listeners.size).toBe(0);
+  });
+
+  it('rejects even a readable retained grant when the gate has no auth provider', async () => {
+    auth.configured = false;
+    ownBy(A);
+    retainFor(A);
+    grant('retained', A);
+    expect(reader().canRead()).toBe(true);
+    await mountSurface();
     window.dispatchEvent(new Event('zodiacs:profile-access'));
     expect(access()).toBe('withheld');
   });

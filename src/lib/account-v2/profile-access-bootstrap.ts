@@ -130,6 +130,7 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
   // left over from a start that failed and dropped its subscription is then
   // ignored even if the sync module calls it late.
   let subscribedStart = 0;
+  let deviceOnly = false;
   let currentAccountId: string | null = null;
   // The account the last evaluation was for; undefined before the first.
   let evaluatedAccountId: string | null | undefined;
@@ -215,7 +216,7 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
     }
     const owner = readLocalAccountOwner(local);
     const stateStillValid = mode === 'unowned'
-      ? owner.status === 'missing'
+      ? owner.status === 'missing' && readRetainedAccountOwner(local).status === 'missing'
       : accountId !== null
         && owner.status === 'ready'
         && owner.accountId === accountId
@@ -256,7 +257,7 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
       const owner = readLocalAccountOwner(local);
       if (owner.status === 'missing') {
         await grant('unowned', null, expectedAuthVersion, expectedGeneration);
-      } else if (owner.status === 'ready' && retainedProfileAccessAllowed(local, owner.accountId)) {
+      } else if (!deviceOnly && owner.status === 'ready' && retainedProfileAccessAllowed(local, owner.accountId)) {
         await grant('retained', owner.accountId, expectedAuthVersion, expectedGeneration);
       }
       return;
@@ -353,19 +354,23 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
     const startCurrent = () => live && generation === opened;
     void syncImporter().then(async (api) => {
       if (!startCurrent()) return;
-      if (!api.isSupabaseConfigured()) {
+      deviceOnly = !api.isSupabaseConfigured();
+      if (deviceOnly) {
+        currentAccountId = null;
         awaitingSession = false;
-        revoke();
+        await evaluate(null, authVersion, opened);
         return;
       }
       // Subscribe before reading the snapshot so a stale async read can never
       // restore the previous account's lease.
       subscribedStart = opened;
+      const snapshotVersion = authVersion;
       unsubscribeAuth = api.onSyncAuthChange((next, event) => {
         if (!live || subscribedStart !== opened) return;
+        if (event === 'INITIAL_SESSION' && authVersion !== snapshotVersion) return;
         let accountId: string | null;
         try {
-          accountId = next?.user.id ?? null;
+          accountId = event === 'SIGNED_OUT' ? null : next?.user.id ?? null;
         } catch {
           // A session whose account cannot be read names nobody: withdraw at
           // once, and decide nothing (a reevaluation included) until an auth
@@ -377,13 +382,12 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
           end(withdrawn);
           return;
         }
-        if (event !== 'SIGNED_OUT' && keepsAccountLease(accountId)) return;
+        if (keepsAccountLease(accountId)) return;
         authVersion += 1;
         currentAccountId = accountId;
         awaitingSession = false;
         void runEvaluation(currentAccountId, authVersion);
       });
-      const snapshotVersion = authVersion;
       const current = await api.getSyncSession();
       if (!startCurrent() || authVersion !== snapshotVersion) return;
       currentAccountId = current?.user.id ?? null;

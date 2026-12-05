@@ -40,7 +40,9 @@ export function accountBoundProfileAccess(
   // account-free profile, or one its owner kept on this device. An account
   // grant means the bootstrap still holds a signed-in session this gate no
   // longer sees; it announces again once it has evaluated the same session.
-  if (authenticatedAccountId === null) return grantMode === 'account' ? 'withheld' : 'visible';
+  if (authenticatedAccountId === null) {
+    return grantMode === 'unowned' || grantMode === 'retained' ? 'visible' : 'withheld';
+  }
   const boundary = inspectLocalAccountBoundary(
     storage,
     authenticatedAccountId,
@@ -114,6 +116,7 @@ export default function AccountBoundProfileSurface({
     // False until this gate knows the session's account, or that there is
     // none. Until then a profile-access event has no account to decide for.
     let sessionKnown = false;
+    let deviceOnly = false;
     let currentAccountId: string | null = null;
     const storage = getAccountV2BrowserStorage()?.local ?? null;
 
@@ -121,8 +124,10 @@ export default function AccountBoundProfileSurface({
       if (!live) return;
       currentAccountId = accountId;
       sessionKnown = true;
-      setAccess(storage
-        ? accountBoundProfileAccess(storage, accountId)
+      const allowed = profileAccessAllowed();
+      const mode = profileAccessGrantOfTab()?.mode ?? null;
+      setAccess(storage && (!deviceOnly || mode === 'unowned')
+        ? accountBoundProfileAccess(storage, accountId, allowed, mode)
         : 'withheld');
     };
 
@@ -133,12 +138,14 @@ export default function AccountBoundProfileSurface({
 
     void import('../lib/profile/sync').then(async (api) => {
       if (!live) return;
-      if (!api.isSupabaseConfigured()) {
-        setAccess('withheld');
+      deviceOnly = !api.isSupabaseConfigured();
+      if (deviceOnly) {
+        evaluate(null);
         return;
       }
       // Install the listener before reading the session snapshot so an auth
       // transition cannot be lost between those two operations.
+      const snapshotVersion = authVersion;
       unsubscribe = api.onSyncAuthChange((next, event) => {
         if (!live) return;
         if (event === 'INITIAL_SESSION') {
@@ -167,10 +174,9 @@ export default function AccountBoundProfileSurface({
         // again after it acquires a fresh shared lease.
         sessionKnown = false;
         setAccess('withheld');
-        currentAccountId = next?.user?.id ?? null;
+        currentAccountId = event === 'SIGNED_OUT' ? null : next?.user?.id ?? null;
         sessionKnown = true;
       });
-      const snapshotVersion = authVersion;
       let current: Awaited<ReturnType<typeof api.getSyncSession>>;
       try {
         current = await api.getSyncSession();
