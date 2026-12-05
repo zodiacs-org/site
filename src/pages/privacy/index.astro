@@ -112,7 +112,7 @@ const assistantAccountsEnabled = assistantBirthToolsEnabled && accountSaves && (
       </p>
       {accountSyncV2Enabled ? (
         <p>
-          The birth chart and compatibility calculator pages load no analytics
+          The birth chart and compatibility calculator pages load no third-party analytics
           script and send nothing you type to any other service, except an
           email address if you choose to sign up. Other pages,
           such as the <a href="/about/">about page</a>, load Plausible, the
@@ -642,13 +642,13 @@ const assistantAccountsEnabled = assistantBirthToolsEnabled && accountSaves && (
         later one on this device. For that last one, this browser keeps a count that stops
         at three and is never sent. These events carry no email address, star
         sign, birth date, birth time, birthplace, name or anything you
-        type.{accountSyncV2Enabled ? ' No analytics script runs on your profile page, the sign-in page, or any page that can show a chart saved in your browser or synced to your account, such as the home page, the birth chart, Today, transits and the daily horoscope for your sign.' : ''}
+        type.{accountSyncV2Enabled ? ' No third-party analytics script runs on your profile page, the sign-in page, or any page that can show a chart saved in your browser or synced to your account, such as the home page, the birth chart, Today, transits and the daily horoscope for your sign.' : ''}
       </p>
       {funnelCountsEnabled && (
         <p>
           To see how many people finish a birth chart and come back to it, the
-          birth chart, profile and Today pages count five steps themselves, with
-          no analytics script. When a step happens, the page sends our server
+          birth chart, profile and Today pages use a first-party counter for
+          five steps. The counter sets no cookies. When a step happens, the page sends our server
           one word and nothing else: chart_started when you begin a chart on the
           birth chart page, chart_completed when its result shows,
           chart_saved_local when you save it in this browser,
@@ -661,9 +661,10 @@ const assistantAccountsEnabled = assistantBirthToolsEnabled && accountSaves && (
           visit. Our code neither reads nor stores your IP address or browser
           details for it, though, like every request, it appears in our host's
           routine logs. So that each word is sent at most once a day, and the
-          return only once, this browser keeps in local storage the day, the
-          words it sent that day, the day it first saved a chart and whether the
-          return was counted. That record is never sent.
+          return only once, this browser keeps the UTC day, the steps it tried
+          to send that day, the day it first saved a chart and whether it tried
+          to send the return. That record is never sent. If a request fails,
+          the browser does not retry it, even for the one-time return.
         </p>
       )}
       {webAnalyticsEnabled && (

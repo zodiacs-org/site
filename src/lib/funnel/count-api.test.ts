@@ -37,7 +37,7 @@ const ALLOWED_HEADERS = ['origin', 'sec-fetch-site', 'x-forwarded-host', 'host',
 
 interface Probe { read: Set<string>; touched: Set<string> }
 
-function request(body: unknown, headers: Record<string, string> = {}, method = 'POST', query: Record<string, string> = { [FUNNEL_ROUTE_KEY]: 'count' }) {
+function request(body: unknown, headers: Record<string, string> = {}, method = 'POST', query: Record<string, string | string[]> = { [FUNNEL_ROUTE_KEY]: 'count' }) {
   const text = typeof body === 'string' ? body : JSON.stringify(body);
   const stream = Readable.from([Buffer.from(text)]) as Readable & Record<string, unknown>;
   const probe: Probe = { read: new Set(), touched: new Set() };
@@ -186,6 +186,7 @@ describe('the funnel count endpoint', () => {
       [{ headers: { 'content-type': '' } }, 415, 'unsupported_media_type'],
       [{ query: { [FUNNEL_ROUTE_KEY]: 'count', birth: '1990-06-15' } }, 400, 'invalid_request'],
       [{ query: { [FUNNEL_ROUTE_KEY]: 'count', utm_source: 'x' } }, 400, 'invalid_request'],
+      [{ query: { [FUNNEL_ROUTE_KEY]: 'other' } }, 400, 'invalid_request'],
       [{ headers: { 'content-length': String(FUNNEL_MAX_BYTES + 1) } }, 413, 'too_large'],
     ];
     for (const [options, status, error] of cases) {
@@ -264,11 +265,34 @@ describe('the funnel count endpoint', () => {
 });
 
 describe('the route', () => {
+  it('rejects a second dispatch key before another handler can claim a funnel POST', async () => {
+    const { default: dispatch } = await import('../../../api/compatibility');
+    vi.stubEnv(FUNNEL_COUNTERS_SWITCH, '1');
+    try {
+      for (const [key, value] of Object.entries({
+        __zodiacs_ai: '1', __zodiacs_compute: 'chart', __zodiacs_og_route: 'image',
+        __zodiacs_share: 'compatibility-link', __zodiacs_games_route: '1', __zodiacs_good_days: 'outcome', action: 'registry-news',
+      })) {
+        const { req, probe } = request({}, {}, 'POST', { [FUNNEL_ROUTE_KEY]: 'count', [key]: value });
+        const res = response();
+        await dispatch(req, res);
+        expect([res.statusCode, res.body], key).toEqual([400, '{"error":"invalid_request"}']);
+        expect(probe.read.size).toBe(0);
+      }
+      const { req } = request({}, {}, 'POST', { [FUNNEL_ROUTE_KEY]: ['count', 'count'], __zodiacs_ai: '1' });
+      const res = response();
+      await dispatch(req, res);
+      expect([res.statusCode, res.body]).toEqual([400, '{"error":"invalid_request"}']);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('rewrites /api/funnel/count into the existing compatibility function', () => {
     const vercel = JSON.parse(read('vercel.json')) as { rewrites: { source: string; destination: string }[] };
     expect(vercel.rewrites).toContainEqual({ source: FUNNEL_COUNT_PATH, destination: `/api/compatibility?${FUNNEL_ROUTE_KEY}=count` });
     const handler = read('api/compatibility.ts');
-    expect(handler).toContain(`if (req.query?.${FUNNEL_ROUTE_KEY} === 'count') {`);
+    expect(handler).toContain(`if (req.query?.${FUNNEL_ROUTE_KEY} !== undefined) {`);
     expect(handler).toContain("await import('../src/lib/funnel/count-api.js');");
     expect(handler).toContain('await handleFunnelCount(req, res, { env: process.env });');
   });

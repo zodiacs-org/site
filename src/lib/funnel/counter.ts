@@ -10,16 +10,15 @@
  * - The request is a POST of `{"event": word}` and nothing else: no cookie
  *   (credentials 'omit'), no Referer (referrerPolicy 'no-referrer'), no query
  *   string. sendBeacon is not used because it always sends cookies.
- * - This browser keeps, under FUNNEL_MEMORY_KEY, the UTC day, the words sent
- *   that day, the day of the first save and whether the return was counted.
- *   No identifier, and it is never sent. Where it cannot be read or written,
- *   nothing is sent.
- * - Nothing here throws or waits: a refused, failed or offline request is
+ * - This browser keeps, under FUNNEL_MEMORY_KEY, the UTC day, the words claimed
+ *   that day, the day of the first save and whether the return was attempted.
+ *   The record contains no identifier and stays on this device. Where it
+ *   cannot be read or written, nothing is sent.
+ * - The page never waits: a refused, failed or offline request is
  *   dropped, never retried, and never changes the page.
  */
 import { FUNNEL_COUNT_PATH, FUNNEL_EVENTS, isFunnelEvent, type FunnelEvent } from './events';
-
-export const FUNNEL_MEMORY_KEY = 'zodiacs.funnel.v1';
+import { FUNNEL_MEMORY_KEY, updateFunnelRecord, type UpdateFunnelRecord } from './claim-store';
 
 /** Today counts as a return from the 2nd to the 7th UTC day after the first save, which is day 0. */
 export const RETURN_FIRST_DAY = 2;
@@ -39,16 +38,17 @@ export interface FunnelMemory {
   version: 1;
   /** The UTC day `sent` belongs to. */
   day: string;
-  /** The words already sent on that day. */
+  /** The words already claimed on that day. */
   sent: FunnelEvent[];
   /** The UTC day this browser first saved a chart on the birth chart page: day 0 of the return window. */
   firstSave: string | null;
-  /** True once the return has been counted. */
+  /** True once the one return request has been claimed, even if delivery fails. */
   returned: boolean;
 }
 
 export interface FunnelCounterDeps {
-  storage: Pick<Storage, 'getItem' | 'setItem'> | null;
+  update: UpdateFunnelRecord;
+  locks?: Pick<LockManager, 'request'> | null;
   fetcher: typeof fetch | null;
   /** The page's path, such as '/today/'. */
   path: string;
@@ -73,14 +73,8 @@ export function daysBetween(from: string, to: string): number | null {
   return start === null || end === null ? null : end - start;
 }
 
-/** The kept record for `today`; null when storage cannot be read. A record from another day keeps only its save day. */
-export function readFunnelMemory(storage: Pick<Storage, 'getItem'>, today: string): FunnelMemory | null {
-  let raw: string | null;
-  try {
-    raw = storage.getItem(FUNNEL_MEMORY_KEY);
-  } catch {
-    return null;
-  }
+/** Discard an invalid record or a previous day's event set. */
+export function readFunnelMemory(raw: string | null, today: string): FunnelMemory {
   let stored: Partial<FunnelMemory> = {};
   try {
     const parsed: unknown = raw === null ? null : JSON.parse(raw);
@@ -89,11 +83,13 @@ export function readFunnelMemory(storage: Pick<Storage, 'getItem'>, today: strin
     // An unreadable record starts again.
   }
   const firstSave = typeof stored.firstSave === 'string' && dayNumber(stored.firstSave) !== null ? stored.firstSave : null;
-  const sameDay = stored.version === 1 && stored.day === today && Array.isArray(stored.sent);
+  const storedDay = stored.version === 1 && typeof stored.day === 'string' && dayNumber(stored.day) !== null ? stored.day : null;
+  const day = storedDay && storedDay > today ? storedDay : today;
+  const sent = storedDay === day && Array.isArray(stored.sent) ? stored.sent : [];
   return {
     version: 1,
-    day: today,
-    sent: sameDay ? FUNNEL_EVENTS.filter((event) => (stored.sent as unknown[]).includes(event)) : [],
+    day,
+    sent: FUNNEL_EVENTS.filter((event) => sent.includes(event)),
     firstSave,
     returned: firstSave !== null && stored.returned === true,
   };
@@ -116,48 +112,40 @@ export function funnelRequest(event: FunnelEvent): RequestInit {
 }
 
 function browserDeps(): FunnelCounterDeps {
-  let storage: Storage | null = null;
-  try {
-    storage = globalThis.localStorage ?? null;
-  } catch {
-    storage = null;
-  }
   return {
-    storage,
+    update: updateFunnelRecord,
+    locks: globalThis.navigator?.locks,
     fetcher: typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : null,
     path: globalThis.location?.pathname ?? '',
     now: new Date(),
   };
 }
 
-/** Sends `event` if this page and this browser's record allow it. True when a request was started. */
-export function countFunnelEvent(event: FunnelEvent, deps: FunnelCounterDeps = browserDeps()): boolean {
-  if (!isFunnelEvent(event) || deps.path !== FUNNEL_EVENT_PAGES[event] || !deps.storage || !deps.fetcher) return false;
-  const today = utcDay(deps.now);
-  const memory = readFunnelMemory(deps.storage, today);
-  if (!memory) return false;
-  const firstSaveToday = event === 'chart_saved_local' && memory.firstSave === null;
-  if (firstSaveToday) memory.firstSave = today;
-  let send = !memory.sent.includes(event);
-  if (event === 'return_today_d2_d7') {
-    const elapsed = memory.firstSave === null ? null : daysBetween(memory.firstSave, today);
-    send = send && !memory.returned && elapsed !== null && elapsed >= RETURN_FIRST_DAY && elapsed <= RETURN_LAST_DAY;
-    if (send) memory.returned = true;
-  }
-  if (send) memory.sent.push(event);
-  // Nothing new to keep: no record is written, so a visit that counts nothing leaves storage as it was.
-  if (!send && !firstSaveToday) return false;
+/** Commit the marker before starting the request, so a failed delivery is never retried. */
+export async function countFunnelEvent(event: FunnelEvent, deps?: FunnelCounterDeps): Promise<boolean> {
   try {
-    deps.storage.setItem(FUNNEL_MEMORY_KEY, JSON.stringify(memory));
+    const { update, locks, fetcher, path, now } = deps ?? browserDeps();
+    if (!isFunnelEvent(event) || path !== FUNNEL_EVENT_PAGES[event] || !fetcher) return false;
+    const today = utcDay(now);
+    const claim = () => update((previous) => {
+      const memory = readFunnelMemory(previous, today);
+      // An older tab resuming after midnight must not roll a newer tab's markers back.
+      if (memory.day > today || memory.sent.includes(event)) return null;
+      if (event === 'return_today_d2_d7') {
+        const elapsed = memory.firstSave === null ? null : daysBetween(memory.firstSave, today);
+        if (memory.returned || elapsed === null || elapsed < RETURN_FIRST_DAY || elapsed > RETURN_LAST_DAY) return null;
+        memory.returned = true;
+      }
+      if (event === 'chart_saved_local') memory.firstSave ??= today;
+      memory.sent.push(event);
+      return JSON.stringify(memory);
+    });
+    const claimed = await (locks ? locks.request(FUNNEL_MEMORY_KEY, claim) : claim());
+    if (!claimed) return false;
+    void fetcher(FUNNEL_COUNT_PATH, funnelRequest(event)).catch(() => undefined);
+    return true;
   } catch {
-    // Without a record a refresh could count again, so nothing is sent.
+    // Storage or locks can be denied and fetch can throw synchronously.
     return false;
   }
-  if (!send) return false;
-  try {
-    void deps.fetcher(FUNNEL_COUNT_PATH, funnelRequest(event)).catch(() => undefined);
-  } catch {
-    // A fetch that throws at once is dropped like one that fails later.
-  }
-  return true;
 }

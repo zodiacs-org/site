@@ -74,7 +74,10 @@ describe('the privacy page', () => {
       'The request carries no cookie, referring page, birth detail, sign, name, email address or chart, and no identifier for you, this browser or the visit.',
       'Our code neither reads nor stores your IP address or browser details for it',
       "it appears in our host's routine logs",
-      'this browser keeps in local storage the day, the words it sent that day, the day it first saved a chart and whether the return was counted',
+      'use a first-party counter',
+      'The counter sets no cookies.',
+      'this browser keeps the UTC day, the steps it tried to send that day, the day it first saved a chart and whether it tried to send the return',
+      'If a request fails, the browser does not retry it, even for the one-time return.',
       'That record is never sent.',
     ]) expect(block).toContain(phrase);
     expect(block).not.toMatch(/[–—]/u);

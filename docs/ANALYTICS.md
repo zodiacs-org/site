@@ -96,9 +96,8 @@ recorded in `docs/growth/records/2026/GROWTH-2026-09-01-vercel-web-analytics-fla
 
 Option (b) of Proposal A in
 `docs/growth/records/2026/GROWTH-2026-11-16-eight-tests.md`: the account
-surfaces that load no analytics script count five steps themselves, as one
-aggregate number per UTC day, with no remote script and nothing from the
-visitor's birth details. Off in every build and on the server until
+surfaces can use a first-party counter to total five steps by UTC day.
+The counter uses no third-party analytics script or birth details. Off in every build and on the server until
 `PUBLIC_FUNNEL_COUNTERS_ENABLED=1`; with it off the pages load and send
 nothing (the call sites fold away at build time) and the endpoint answers 404.
 
@@ -116,9 +115,12 @@ nothing (the call sites fold away at build time) and the endpoint answers 404.
   `{"event": word}` and nothing else, `credentials: 'omit'`,
   `referrerPolicy: 'no-referrer'`, `cache: 'no-store'`, `redirect: 'error'`.
   `sendBeacon` is not used because it always sends cookies. The browser keeps
-  `zodiacs.funnel.v1` in local storage (the day, the words sent that day, the
-  day of the first save, whether the return was counted; no identifier) and
-  never sends it; where storage fails nothing is sent.
+  one record in IndexedDB with the UTC day, the steps claimed that day, the
+  first save day and whether the return was claimed. The record stays on
+  the device. Every tab claims a step in a readwrite transaction before
+  fetching, including browsers without Web Locks. If the transaction fails,
+  the request is skipped. A failed request consumes the claim, including the
+  one D2 to D7 return. Only requests the server receives can add to a total.
 - Server (`src/lib/funnel/count-api.ts`, rewritten into
   `api/compatibility.ts`): reads only the Origin, Sec-Fetch-Site, Host,
   Content-Type and Content-Length headers, never a cookie, the IP address,

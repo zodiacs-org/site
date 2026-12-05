@@ -94,7 +94,8 @@ export function isSiteOrigin(req: any, env: Readonly<Record<string, string | und
 function onlyRouteQuery(req: any): boolean {
   const query: unknown = req.query;
   if (query === undefined || query === null) return true;
-  return typeof query === 'object' && Object.keys(query).every((key) => key === FUNNEL_ROUTE_KEY);
+  return typeof query === 'object' && !Array.isArray(query)
+    && Object.entries(query).every(([key, value]) => key === FUNNEL_ROUTE_KEY && value === 'count');
 }
 
 /** The word a body names when it is exactly `{"event": word}` with one of the five words; null otherwise. */

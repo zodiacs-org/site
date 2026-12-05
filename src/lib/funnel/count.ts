@@ -9,5 +9,5 @@ import type { FunnelEvent } from './events';
 
 export function countFunnel(event: FunnelEvent): void {
   if (import.meta.env.PUBLIC_FUNNEL_COUNTERS_ENABLED !== '1') return;
-  void import('./counter').then(({ countFunnelEvent }) => { countFunnelEvent(event); }).catch(() => {});
+  void import('./counter').then(({ countFunnelEvent }) => countFunnelEvent(event)).catch(() => {});
 }
