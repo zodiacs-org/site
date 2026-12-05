@@ -110,8 +110,7 @@ export default function AccountBoundProfileSurface({
   useEffect(() => {
     let live = true;
     let unsubscribe = () => {};
-    // Counts auth transitions. A session snapshot taken before the latest
-    // one is stale and decides nothing.
+    // Only real auth transitions advance this version.
     let authVersion = 0;
     // False until this gate knows the session's account, or that there is
     // none. Until then a profile-access event has no account to decide for.
@@ -146,6 +145,7 @@ export default function AccountBoundProfileSurface({
       // Install the listener before reading the session snapshot so an auth
       // transition cannot be lost between those two operations.
       const snapshotVersion = authVersion;
+      let sessionReadSucceeded = false;
       unsubscribe = api.onSyncAuthChange((next, event) => {
         if (!live) return;
         if (event === 'INITIAL_SESSION') {
@@ -153,8 +153,10 @@ export default function AccountBoundProfileSurface({
           // that subscriber alone. The replay is a snapshot like the read
           // below, not a transition: the bootstrap never hears it, so
           // withholding on it would wait for a profile-access event that
-          // never comes (ZOD-422). After a transition it is stale.
-          if (authVersion === 0) evaluate(next?.user?.id ?? null);
+          // never comes (ZOD-422). A successful explicit read or a real
+          // transition has precedence over this replay.
+          if (sessionReadSucceeded || authVersion !== snapshotVersion) return;
+          evaluate(next?.user?.id ?? null);
           return;
         }
         authVersion += 1;
@@ -187,7 +189,9 @@ export default function AccountBoundProfileSurface({
         return;
       }
       if (!live || authVersion !== snapshotVersion) return;
-      evaluate(current?.user?.id ?? null);
+      const accountId = current?.user?.id ?? null;
+      sessionReadSucceeded = true;
+      evaluate(accountId);
     }).catch(() => {
       if (live) setAccess('withheld');
     });

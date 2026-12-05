@@ -13,10 +13,11 @@ vi.mock('preact/hooks', () => ({
   useEffect: (effect: () => void | (() => void)) => { effectCleanup = effect() ?? null; },
 }));
 
-type AuthListener = (session: { user: { id: string } } | null, event?: string) => void;
+type TestSession = { user: { id: string } } | null;
+type AuthListener = (session: TestSession, event?: string) => void;
 const sync = {
   configured: true,
-  session: null as { user: { id: string } } | null,
+  session: null as TestSession | Promise<TestSession>,
   listeners: [] as AuthListener[],
 };
 vi.mock('../lib/profile/sync', () => ({
@@ -98,6 +99,12 @@ async function mount() {
   const { default: Bootstrap } = await import('./AccountProfileAccessBootstrap');
   Bootstrap();
   await settle();
+}
+
+function holdSessionRead() {
+  let finish!: (value: TestSession) => void;
+  sync.session = new Promise<TestSession>((resolve) => { finish = resolve; });
+  return finish;
 }
 
 describe('bootstrap auto-bind discovers guest calculation records first', () => {
@@ -254,6 +261,48 @@ describe('bootstrap keeps a signed-in account’s lease through that account’s
     expect(locks.held).toBe(1);
     heard = [];
   }
+
+  it.each(['replay first', 'read first'] as const)(
+    'grants the owner after a successful session read and a null initial replay (%s)',
+    async (order) => {
+      local.setItem(ACCOUNT_V2_LOCAL_OWNER_KEY, JSON.stringify({ version: 1, accountId: A }));
+      const finishRead = holdSessionRead();
+      await mount();
+
+      if (order === 'replay first') {
+        emit(null, 'INITIAL_SESSION');
+        await settle();
+        expect(grantOf()).toBeNull();
+        finishRead({ user: { id: A } });
+      } else {
+        finishRead({ user: { id: A } });
+        await settle();
+        expect(lease.active).toBe(true);
+        emit(null, 'INITIAL_SESSION');
+      }
+      await settle();
+      expect(grantOf()).toEqual({ version: 1, mode: 'account', accountId: A });
+      expect(locks.held).toBe(1);
+      expect(locks.shared).toBe(1);
+      if (order === 'read first') expect(heard).toEqual([true]);
+    },
+  );
+
+  it('ignores a stale read after a real transition keeps the lease granted by the replay', async () => {
+    const finishRead = holdSessionRead();
+    await mount();
+    emit({ user: { id: A } }, 'INITIAL_SESSION');
+    await settle();
+    expect(lease.active).toBe(true);
+    heard = [];
+
+    emit({ user: { id: A } }, 'SIGNED_IN');
+    finishRead(null);
+    await settle();
+    expect(grantOf()).toEqual({ version: 1, mode: 'account', accountId: A });
+    expect(locks.held).toBe(1);
+    expect(heard).toEqual([]);
+  });
 
   it.each(['TOKEN_REFRESHED', 'SIGNED_IN', 'USER_UPDATED', 'INITIAL_SESSION'])(
     'keeps the lease on %s for the same account, announcing nothing',

@@ -342,40 +342,42 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
   // The start is itself in flight until its first evaluation ends, so a save
   // never reads the locked state the tab opens with as a decision.
   //
-  // Every step that changes state after an await first checks that this
-  // start's generation is still the current one. An auth event that arrives
-  // while the session read is in flight opens a newer generation, which then
-  // owns the verdict, the subscription and the auth version: a late answer or
-  // a late failure of the superseded read changes none of them.
+  // A subscriber's initial replay can decide while the explicit read is
+  // pending. A successful read supersedes the replay. A real auth transition
+  // supersedes both, including when it keeps the existing lease.
   const start = () => {
     failed = false;
     awaitingSession = true;
-    const opened = begin();
-    const startCurrent = () => live && generation === opened;
+    const startId = begin();
+    let startGeneration = startId;
+    const startCurrent = () => live && generation === startGeneration;
     void syncImporter().then(async (api) => {
       if (!startCurrent()) return;
       deviceOnly = !api.isSupabaseConfigured();
       if (deviceOnly) {
         currentAccountId = null;
         awaitingSession = false;
-        await evaluate(null, authVersion, opened);
+        await evaluate(null, authVersion, startGeneration);
         return;
       }
       // Subscribe before reading the snapshot so a stale async read can never
       // restore the previous account's lease.
-      subscribedStart = opened;
+      subscribedStart = startId;
+      const subscribed = () => live && subscribedStart === startId;
       const snapshotVersion = authVersion;
+      let sessionReadSucceeded = false;
       unsubscribeAuth = api.onSyncAuthChange((next, event) => {
-        if (!live || subscribedStart !== opened) return;
-        if (event === 'INITIAL_SESSION' && authVersion !== snapshotVersion) return;
+        if (!subscribed()) return;
+        if (event === 'INITIAL_SESSION') {
+          if (sessionReadSucceeded || authVersion !== snapshotVersion) return;
+        } else {
+          authVersion += 1;
+        }
         let accountId: string | null;
         try {
           accountId = event === 'SIGNED_OUT' ? null : next?.user.id ?? null;
         } catch {
-          // A session whose account cannot be read names nobody: withdraw at
-          // once, and decide nothing (a reevaluation included) until an auth
-          // event that can be read.
-          authVersion += 1;
+          // Withdraw until an eligible snapshot or transition names the account.
           awaitingSession = true;
           const withdrawn = begin();
           revoke(true);
@@ -383,16 +385,21 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
           return;
         }
         if (keepsAccountLease(accountId)) return;
-        authVersion += 1;
         currentAccountId = accountId;
         awaitingSession = false;
         void runEvaluation(currentAccountId, authVersion);
       });
       const current = await api.getSyncSession();
-      if (!startCurrent() || authVersion !== snapshotVersion) return;
-      currentAccountId = current?.user.id ?? null;
+      if (!subscribed() || authVersion !== snapshotVersion) return;
+      const accountId = current?.user.id ?? null;
+      sessionReadSucceeded = true;
+      // A matching replay already started the right evaluation. Keep its
+      // lease (or its pending request) without announcing a revoke.
+      if (!awaitingSession && currentAccountId === accountId) return;
+      currentAccountId = accountId;
       awaitingSession = false;
-      await evaluate(currentAccountId, snapshotVersion, opened);
+      startGeneration = begin();
+      await evaluate(accountId, authVersion, startGeneration);
     }).catch(() => {
       // A newer evaluation began after this start (an auth event during the
       // session read): its verdict, its subscription and its auth version are
@@ -408,7 +415,7 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
       authVersion += 1;
       revoke();
       failed = true;
-    }).finally(() => end(opened));
+    }).finally(() => end(startGeneration));
   };
   start();
 

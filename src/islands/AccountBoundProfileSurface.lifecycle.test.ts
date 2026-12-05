@@ -317,7 +317,7 @@ function render(Surface: SurfaceModule['default']) {
 /** Render the mounted gate's current state without resubscribing either listener. */
 function profileDOM() {
   hooks.stateIndex = 0;
-  return parseFragment(renderToString(h(surfaceModule.default, {}))).childNodes;
+  return parseFragment(renderToString(h(surfaceModule.default, { locale: 'en' }))).childNodes;
 }
 
 function unmount() {
@@ -794,6 +794,35 @@ describe('the same signed-in account again keeps its profile mounted, and nothin
 });
 
 describe('session snapshots, replays and failed reads', () => {
+  it.each(['replay first', 'read first'] as const)(
+    'shows the owner after a successful session read and a null initial replay (%s)',
+    async (order) => {
+      saveCharts();
+      ownBy(A);
+      grant('account', A);
+      auth.initialize();
+      const replay = holdReplays();
+      const read = holdNextRead();
+      await mountSurface();
+      expect(access()).toBe('checking');
+
+      if (order === 'replay first') {
+        replay.release();
+        await settle();
+        expect(profileDOM()).toHaveLength(0);
+        read.resolve(sessionOf(A));
+      } else {
+        read.resolve(sessionOf(A));
+        await settle();
+        expect(profileDOM()).toHaveLength(2);
+        replay.release();
+      }
+      await settle();
+      expect(profileDOM()).toHaveLength(2);
+      if (order === 'read first') expect(accessHistory()).not.toContain('withheld');
+    },
+  );
+
   it('ignores the old account in a late initial replay and session read after sign-out', async () => {
     ownBy(A);
     saveCharts();
@@ -820,11 +849,13 @@ describe('session snapshots, replays and failed reads', () => {
     auth.stored = sessionOf(A);
     auth.initialize();
     grant('account', A);
+    const read = holdNextRead();
     await mountSurface();
     expect(access()).toBe('visible');
     auth.notify('SIGNED_OUT', sessionOf(A));
-    window.dispatchEvent(new Event('zodiacs:profile-access'));
+    read.resolve(sessionOf(A));
     await settle();
+    window.dispatchEvent(new Event('zodiacs:profile-access'));
     expect(profileDOM()).toHaveLength(0);
   });
 
