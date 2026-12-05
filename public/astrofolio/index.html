@@ -11459,7 +11459,7 @@ body:has(:focus-visible) .campaign-look__shine::after { animation-play-state: pa
         (function () {
           var edition = document.getElementById('edition');
           if (!edition) return;
-          var data = {"ranges":{"aries":[321,419],"taurus":[420,520],"gemini":[521,620],"cancer":[621,722],"leo":[723,822],"virgo":[823,922],"libra":[923,1022],"scorpio":[1023,1121],"sagittarius":[1122,1221],"capricorn":[1222,119],"aquarius":[120,218],"pisces":[219,320]},"hues":{"aries":"#DE8E79","taurus":"#B9D4BE","gemini":"#B29DD0","cancer":"#B6D4E4","leo":"#E0A9B4","virgo":"#B7D9B0","libra":"#D3A9DE","scorpio":"#B9DCE8","sagittarius":"#E0B080","capricorn":"#C0DEA8","aquarius":"#AE8FC9","pisces":"#A9D4C4"},"key":"zodiacs:today-sun-sign:v1","saved":"Your sign","season":"In season now"};
+          var data = {"ranges":{"aries":[321,419],"taurus":[420,520],"gemini":[521,620],"cancer":[621,722],"leo":[723,822],"virgo":[823,922],"libra":[923,1022],"scorpio":[1023,1121],"sagittarius":[1122,1221],"capricorn":[1222,119],"aquarius":[120,218],"pisces":[219,320]},"hues":{"aries":"#DE8E79","taurus":"#B9D4BE","gemini":"#B29DD0","cancer":"#B6D4E4","leo":"#E0A9B4","virgo":"#B7D9B0","libra":"#D3A9DE","scorpio":"#B9DCE8","sagittarius":"#E0B080","capricorn":"#C0DEA8","aquarius":"#AE8FC9","pisces":"#A9D4C4"},"season":"In season now"};
           var signs = Object.keys(data.ranges);
           function valid(value) {
             value = String(value || '').toLowerCase();
@@ -11475,9 +11475,7 @@ body:has(:focus-visible) .campaign-look__shine::after { animation-play-state: pa
             return signs[0];
           }
           var requested = '';
-          var saved = '';
           try { requested = valid(new URLSearchParams(location.search).get('sign')); } catch (error) {}
-          try { saved = valid(localStorage.getItem(data.key)); } catch (error) {}
           var current = season();
           function show(slug) {
             var hue = data.hues[slug];
@@ -11492,7 +11490,7 @@ body:has(:focus-visible) .campaign-look__shine::after { animation-play-state: pa
               if (on) { panel.removeAttribute('aria-hidden'); panel.removeAttribute('inert'); }
               else { panel.setAttribute('aria-hidden', 'true'); panel.setAttribute('inert', ''); }
               var tag = panel.querySelector('[data-edition-tag]');
-              if (tag) tag.textContent = own === saved ? data.saved : own === current ? data.season : '';
+              if (tag) tag.textContent = own === current ? data.season : '';
             }
             var discs = edition.querySelectorAll('[data-edition-sign]');
             for (var item = 0; item < discs.length; item += 1) {
@@ -11513,7 +11511,7 @@ body:has(:focus-visible) .campaign-look__shine::after { animation-play-state: pa
               figure.alt = (name ? name.textContent : slug) + ' Zodiac artwork';
             }
           }
-          show(requested || saved || current);
+          show(requested || current);
           edition.addEventListener('click', function (event) {
             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             var disc = event.target && event.target.closest ? event.target.closest('[data-edition-sign]') : null;

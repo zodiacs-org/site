@@ -14,16 +14,14 @@
  * already names the season's artwork.
  *
  * The shell's inline script runs before the first paint and focuses the sign
- * the application would open with: a ?sign= link, else the Sun sign this
- * device saved (localStorage only), else the season's. It reads; it never
- * writes the address bar, storage or analytics, and it sends nothing.
+ * in a ?sign= link or the current season. Profile access belongs to the
+ * hydrated application. The shell never reads a saved sign.
  */
 import { NAV_SIGNS } from './wing-nav.mjs';
 import { seasonsFromRegistry } from './astrofolio-season.mjs';
 
 export const EDITION_START = '<!-- astrofolio-edition:start -->';
 export const EDITION_END = '<!-- astrofolio-edition:end -->';
-export const SAVED_SUN_SIGN_KEY = 'zodiacs:today-sun-sign:v1';
 export const EDITION_ART_SIZES = '(max-width: 600px) 64vw, (max-width: 900px) 380px, 440px';
 
 // The page's words. src/app.jsx renders the same sentences, and
@@ -117,12 +115,6 @@ export function editionSigns(registry) {
   });
 }
 
-function editionTag(slug, { savedSlug = '', seasonSlug = '' } = {}) {
-  if (slug === savedSlug) return EDITION_COPY.savedTag;
-  if (slug === seasonSlug) return EDITION_COPY.seasonTag;
-  return '';
-}
-
 function artSources(slug) {
   return {
     stars: `/assets/constellations/${slug}.svg`,
@@ -132,13 +124,12 @@ function artSources(slug) {
 }
 
 // Runs before the first paint, right after the section. Mirrors the
-// application's choice (Zodiacs() in src/app.jsx): ?sign=, then the saved Sun
-// sign, then the season by UTC date. A disc tapped before the application
-// loads is kept on data-edition-picked, which the application reads first.
+// application's public choice: ?sign=, then the season by UTC date. A disc
+// tapped before hydration is kept on data-edition-picked.
 function editionScript(signs, seasons) {
   const ranges = Object.fromEntries(seasons.map(({ sign, start, end }) => [sign, [start, end]]));
   const hues = Object.fromEntries(signs.map(({ slug, hue }) => [slug, hue]));
-  const data = JSON.stringify({ ranges, hues, key: SAVED_SUN_SIGN_KEY, saved: EDITION_COPY.savedTag, season: EDITION_COPY.seasonTag })
+  const data = JSON.stringify({ ranges, hues, season: EDITION_COPY.seasonTag })
     .replaceAll('<', '\\u003c');
   return `(function () {
   var edition = document.getElementById('edition');
@@ -159,9 +150,7 @@ function editionScript(signs, seasons) {
     return signs[0];
   }
   var requested = '';
-  var saved = '';
   try { requested = valid(new URLSearchParams(location.search).get('sign')); } catch (error) {}
-  try { saved = valid(localStorage.getItem(data.key)); } catch (error) {}
   var current = season();
   function show(slug) {
     var hue = data.hues[slug];
@@ -176,7 +165,7 @@ function editionScript(signs, seasons) {
       if (on) { panel.removeAttribute('aria-hidden'); panel.removeAttribute('inert'); }
       else { panel.setAttribute('aria-hidden', 'true'); panel.setAttribute('inert', ''); }
       var tag = panel.querySelector('[data-edition-tag]');
-      if (tag) tag.textContent = own === saved ? data.saved : own === current ? data.season : '';
+      if (tag) tag.textContent = own === current ? data.season : '';
     }
     var discs = edition.querySelectorAll('[data-edition-sign]');
     for (var item = 0; item < discs.length; item += 1) {
@@ -197,7 +186,7 @@ function editionScript(signs, seasons) {
       figure.alt = (name ? name.textContent : slug) + ' Zodiac artwork';
     }
   }
-  show(requested || saved || current);
+  show(requested || current);
   edition.addEventListener('click', function (event) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     var disc = event.target && event.target.closest ? event.target.closest('[data-edition-sign]') : null;
@@ -223,7 +212,7 @@ export function renderStaticEdition(registry, activeSlug, { indent = '      ', s
   const art = artSources(active.slug);
   const stories = signs.map((item) => {
     const on = item.slug === active.slug;
-    const tag = editionTag(item.slug, { seasonSlug });
+    const tag = item.slug === seasonSlug ? EDITION_COPY.seasonTag : '';
     return [
       `<div class="edition__story${on ? ' is-active' : ''}" data-edition-story="${item.slug}" style="--sign:${item.hue}"${on ? '' : ' aria-hidden="true" inert'}>`,
       `  <p class="edition__meta"><b>${item.numeral}</b><span>${esc(item.dates)}</span><span class="edition__tag" data-edition-tag>${esc(tag)}</span></p>`,

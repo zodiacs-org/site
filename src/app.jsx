@@ -5072,7 +5072,8 @@
               <p className="edition__kicker">Astrofolio</p>
               <h1 id="edition-title">Every sign has a story.</h1>
             </header>
-            <EditionArt item={sign} />
+            {/* A revoked sign must leave immediately, even during an artwork crossfade. */}
+            <EditionArt key={savedSign} item={sign} />
             <div className="edition__stories">
               {SIGNS.map((item) => {
                 const on = item.ticker === sign.ticker;
@@ -7679,39 +7680,37 @@
       security: 'safety-evidence'
     };
 
+    function openingEditionTicker() {
+      // Keep a disc selected before React mounted, then honour a shared link.
+      const picked = validTerminalSign(document.getElementById('edition')?.dataset.editionPicked);
+      const requested = new URLSearchParams(window.location.search).get('sign');
+      return (picked || validTerminalSign(requested))?.ticker ?? '';
+    }
+
+    function verifiedEditionSign() {
+      // Static wing pages can lack the account coordinator and its root attribute.
+      return readProfileSunSign(
+        () => window.zodiacsProfileAccess?.canRead() === true,
+        (slug) => SIGNS.some((item) => item.asset.sign === slug),
+      );
+    }
+
+    function subscribeEditionSign(refresh) {
+      const events = ['zodiacs:profile-access', 'zodiacs:profile-sun-sign', 'storage', 'pageshow'];
+      events.forEach((event) => window.addEventListener(event, refresh));
+      return () => events.forEach((event) => window.removeEventListener(event, refresh));
+    }
+
     function Zodiacs() {
       const technical = REGISTRY_VIEW === 'technical';
       const pro = REGISTRY_VIEW === 'terminal-pro';
       const [motionPaused, setMotionPaused] = useState(() => { try { return sessionStorage.getItem('zodiacs:motion-paused') === '1'; } catch { return false; } });
-      const [activeTicker, setActiveTicker] = useState(
-        () => {
-          try {
-            // A disc tapped on the shell's edition before the application
-            // loaded stays chosen (scripts/astrofolio-edition.mjs).
-            const picked = validTerminalSign(document.getElementById('edition')?.dataset.editionPicked);
-            if (picked) return picked.ticker;
-            const requested = new URLSearchParams(window.location.search).get('sign') || '';
-            const shared = validTerminalSign(requested);
-            if (shared) return shared.ticker;
-            const saved = window.localStorage.getItem('zodiacs:today-sun-sign:v1');
-            const personal = validTerminalSign(saved);
-            if (personal) return personal.ticker;
-          } catch { /* malformed query: season remains the safe default */ }
-          return currentSeason()?.sign.ticker ?? SIGNS[0].ticker;
-        }
-      );
-      // The runway starts from the sign the visit opened with; later
-      // selections move along it rather than reordering it.
-      const [anchorTicker] = useState(activeTicker);
-      // The Sun sign this device saved (Today and the profile keep it), read
-      // once so the edition can say "Your sign". Never written, never sent.
-      const [savedSign] = useState(() => {
-        try {
-          return validTerminalSign(window.localStorage.getItem('zodiacs:today-sun-sign:v1'))?.asset.sign ?? '';
-        } catch {
-          return '';
-        }
-      });
+      const [openingTicker] = useState(openingEditionTicker);
+      const [pickedTicker, setActiveTicker] = useState('');
+      const savedSign = React.useSyncExternalStore(subscribeEditionSign, verifiedEditionSign);
+      const seasonTicker = useCurrentSeason()?.sign.ticker ?? SIGNS[0].ticker;
+      const anchorTicker = openingTicker || validTerminalSign(savedSign)?.ticker || seasonTicker;
+      const activeTicker = pickedTicker || anchorTicker;
       const sign = useMemo(
         () => SIGNS.find(s => s.ticker === activeTicker) ?? SIGNS[0],
         [activeTicker]

@@ -1,13 +1,14 @@
 // ZOD-427: the story-first first screen of /astrofolio/ and the quiet Race
 // bridge. The edition shows one sign's artwork, its heritage line and three
-// plain answers before any price or purchase control; it focuses the sign the
-// visitor saved on this device without ever writing it anywhere; and the Race
-// says, beside every bridge into the collection, that buying never adds points.
+// plain answers before any price or purchase control. Only verified profile
+// access can personalize the edition. Every Race bridge into the collection
+// explains that buying never adds points.
 import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import React from 'react';
 import {
   EDITION_ART_SIZES,
   EDITION_COPY,
@@ -146,7 +147,7 @@ function runEdition({ saved = null, search = '', now = '2026-12-04T12:00:00Z' } 
   vm.runInNewContext(script, {
     document: { getElementById: (id) => (id === 'edition' ? section : null) },
     localStorage: {
-      getItem: (key) => (key === 'zodiacs:today-sun-sign:v1' ? saved : null),
+      getItem: (key) => { writes.push(`localStorage.getItem(${key})`); return saved; },
       setItem: (key) => { writes.push(`localStorage.setItem(${key})`); },
       removeItem: (key) => { writes.push(`localStorage.removeItem(${key})`); },
     },
@@ -271,38 +272,24 @@ describe('Astrofolio story-first edition (ZOD-427)', () => {
     expect(component).toContain("className={'edition' + (instant ? ' is-instant' : '')}");
   });
 
-  it('focuses the saved Sun sign client-side, after a ?sign= link, before the season, and never writes it', async () => {
-    const source = await read('src/app.jsx');
-    const rootBlock = functionBlock(source, 'Zodiacs');
-    ordered(rootBlock, [
-      "document.getElementById('edition')?.dataset.editionPicked",
-      "new URLSearchParams(window.location.search).get('sign')",
-      "window.localStorage.getItem('zodiacs:today-sun-sign:v1')",
-      'currentSeason()?.sign.ticker',
-      'const [savedSign] = useState(() => {',
-    ]);
-    expect(rootBlock).not.toMatch(/localStorage\.setItem\('zodiacs:today-sun-sign:v1'/u);
-    expect(rootBlock).toContain('<CampaignEdition sign={sign} setActive={setActiveTicker} savedSign={savedSign} />');
-
-    // The shell's pre-paint script makes the same choice, in the same order.
-    const saved = runEdition({ saved: 'scorpio' });
-    expect(saved.active).toEqual(['scorpio']);
-    expect(saved.hidden).toBe(true);
-    expect(saved.current).toEqual(['scorpio']);
-    expect(saved.section.getAttribute('data-edition')).toBe('scorpio');
-    expect(saved.layer.getAttribute('data-edition-layer')).toBe('scorpio');
-    expect(saved.figure.src).toBe('/assets/sculptures/512/scorpio.webp');
-    expect(saved.figure.srcset).toBe('/assets/sculptures/512/scorpio.webp 512w, /assets/sculptures/1024/scorpio.webp 1024w');
-    expect(saved.figure.alt).toBe('Scorpio Zodiac artwork');
-    expect(saved.stars.src).toBe('/assets/constellations/scorpio.svg');
-    expect(saved.tags.scorpio).toBe(EDITION_COPY.savedTag);
-    expect(saved.tags.sagittarius).toBe(EDITION_COPY.seasonTag);
-    expect(Object.values(saved.tags).filter(Boolean)).toHaveLength(2);
-    expect(saved.writes).toEqual([]);
+  it('opens only public artwork in the shell, even when this device has a saved sign', async () => {
+    const seasonal = runEdition({ saved: 'scorpio' });
+    expect(seasonal.active).toEqual(['sagittarius']);
+    expect(seasonal.hidden).toBe(true);
+    expect(seasonal.current).toEqual(['sagittarius']);
+    expect(seasonal.layer.getAttribute('data-edition-layer')).toBe('sagittarius');
+    expect(seasonal.figure.src).toBe('/assets/sculptures/512/sagittarius.webp');
+    expect(seasonal.figure.srcset).not.toContain('scorpio');
+    expect(seasonal.stars.src).toBe('/assets/constellations/sagittarius.svg');
+    expect(seasonal.tags.scorpio).toBe('');
+    expect(seasonal.tags.sagittarius).toBe(EDITION_COPY.seasonTag);
+    expect(Object.values(seasonal.tags).filter(Boolean)).toHaveLength(1);
+    expect(seasonal.writes).toEqual([]);
 
     const shared = runEdition({ saved: 'scorpio', search: '?sign=Gemini' });
     expect(shared.active).toEqual(['gemini']);
-    expect(shared.tags.scorpio).toBe(EDITION_COPY.savedTag);
+    expect(shared.tags.scorpio).toBe('');
+    expect(shared.figure.src).toBe('/assets/sculptures/512/gemini.webp');
     expect(shared.writes).toEqual([]);
 
     // With nothing saved, the season's sign opens; a stale or foreign value
@@ -330,6 +317,75 @@ describe('Astrofolio story-first edition (ZOD-427)', () => {
     // The script itself names no write, no request and no analytics.
     const script = region(await read('public/astrofolio/index.html')).match(/<script>([\s\S]*?)<\/script>/u)[1];
     expect(script).not.toMatch(/setItem|removeItem|replaceState|pushState|location\.(?:href|assign|replace)|fetch\(|sendBeacon|XMLHttpRequest|zodiacsAnalytics|cookie/u);
+  });
+
+  it.each(['', '?sign=gemini'])('rechecks profile access in the hydrated edition (%s)', async (search) => {
+    const win = new EventTarget();
+    win.location = { search };
+    const storage = { getItem: vi.fn(() => 'scorpio') };
+    // Shallow-render the shipped root and its edition. Keep state between
+    // renders, and deliver access and storage events to its real subscription.
+    const state = [];
+    let slot = 0;
+    let root, edition, unsubscribe;
+    function render() {
+      slot = 0;
+      const tree = root();
+      const main = tree.props.children.find((child) => child?.type === 'main');
+      const component = main.props.children[0];
+      edition = component.type(component.props);
+    }
+    const hooks = {
+      ...React,
+      useState(initial) {
+        const index = slot++;
+        if (!(index in state)) state[index] = typeof initial === 'function' ? initial() : initial;
+        return [state[index], (value) => { state[index] = value; }];
+      },
+      useMemo: (fn) => fn(), useCallback: (fn) => fn, useRef: (current) => ({ current }),
+      useEffect() {}, useLayoutEffect() {},
+      useSyncExternalStore(subscribe, snapshot) {
+        unsubscribe ??= subscribe(render);
+        return snapshot();
+      },
+    };
+    vm.runInNewContext(await read('public/assets/app.js'), {
+      React: hooks, ReactDOM: { createRoot: () => ({ render(el) { root = el.type; } }) },
+      window: win, localStorage: storage, URLSearchParams,
+      document: { getElementById: () => null, querySelector: () => null, documentElement: { classList: { contains: () => false } } },
+      Date: class extends Date { constructor(...args) { super(...(args.length ? args : ['2026-12-04T12:00:00Z'])); } },
+    });
+    const active = () => edition.props['data-edition'];
+    const children = () => React.Children.toArray(edition.props.children.props.children);
+    const art = () => children().find((child) => child.type.name === 'EditionArt');
+    const tags = () => children().find((child) => child.props.className === 'edition__stories')
+      .props.children.map((story) => story.props.children[0].props.children[2].props.children);
+
+    const publicSign = search ? 'gemini' : 'sagittarius';
+    render();
+    expect(active()).toBe(publicSign);
+    expect(art().props.item.asset.sign).toBe(publicSign);
+    expect(tags()).not.toContain('Your sign');
+    win.zodiacsProfileAccess = { canRead: () => false };
+    win.dispatchEvent(new Event('zodiacs:profile-access'));
+    expect(storage.getItem).not.toHaveBeenCalled();
+
+    win.zodiacsProfileAccess = { canRead: () => true };
+    win.dispatchEvent(new Event('zodiacs:profile-access'));
+    expect(storage.getItem).toHaveBeenCalledWith('zodiacs:today-sun-sign:v1');
+    expect(active()).toBe(search ? 'gemini' : 'scorpio');
+    expect(tags()).toContain('Your sign');
+    const priorArtKey = art().key;
+
+    storage.getItem.mockClear();
+    win.zodiacsProfileAccess = { canRead: () => false };
+    win.dispatchEvent(new Event('zodiacs:profile-access'));
+    expect(active()).toBe(publicSign);
+    expect(art().props.item.asset.sign).toBe(publicSign);
+    expect(art().key).not.toBe(priorArtKey); // Discard even a pending picture crossfade.
+    expect(tags()).not.toContain('Your sign');
+    expect(storage.getItem).not.toHaveBeenCalled();
+    unsubscribe();
   });
 
   it('renders the committed shell from the shared words and re-renders it for the season', async () => {
@@ -442,7 +498,8 @@ describe('Quiet Race bridge (ZOD-427)', () => {
     expect(guide).toContain("const gamesEnabled = (import.meta.env.PUBLIC_ZODIAC_GAMES_ENABLED\n  ?? process.env.PUBLIC_ZODIAC_GAMES_ENABLED) === '1';");
     const start = guide.indexOf('{gamesEnabled && (');
     const line = guide.slice(start, guide.indexOf(')}', start));
-    expect(line).toContain('<a href="/race/">See where {sign.name} stands this season<span class="arr" aria-hidden="true">→</span></a>');
+    expect(line).toContain('<a href="/race/">See {sign.name} in the seasonal Race<span class="arr" aria-hidden="true">→</span></a>');
+    expect(guide).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.guide-race \.arr, \.guide-race a:hover \.arr\s*\{\s*transition: none; transform: none;/u);
     expect(line).not.toMatch(/token|crypto|market|astrofolio|registry|buy|coin|price|<script/iu);
     expect(findConsumerBoundaryViolations(guide, 'src/pages/[sign]/index.astro')).toEqual([]);
   });

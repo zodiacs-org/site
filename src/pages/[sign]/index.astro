@@ -174,7 +174,7 @@ const jsonLd = [
 
       {gamesEnabled && (
         <p class="guide-race">
-          <a href="/race/">See where {sign.name} stands this season<span class="arr" aria-hidden="true">→</span></a>
+          <a href="/race/">See {sign.name} in the seasonal Race<span class="arr" aria-hidden="true">→</span></a>
         </p>
       )}
 
@@ -369,7 +369,9 @@ const jsonLd = [
     .guide-race a:hover { color: var(--ink-0); text-decoration-color: var(--ink-1); }
     .guide-race a:hover .arr { transform: translateX(3px); }
   }
-  @media (prefers-reduced-motion: reduce) { .guide-race .arr { transition: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .guide-race .arr, .guide-race a:hover .arr { transition: none; transform: none; }
+  }
 
   /* The guide's own text, set as a feature. */
   .guide-prose { max-width: none; }
