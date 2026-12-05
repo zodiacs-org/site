@@ -46,10 +46,15 @@ function topLevel(source: string): string {
   return mediaBlocks(source).reduceRight((out, { start, end }) => out.slice(0, start) + out.slice(end), source);
 }
 
-function declarations(source: string, selector: string): Record<string, string> {
+function ruleBody(source: string, selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
   const body = source.match(new RegExp(`(?:^|[}\\s])${escaped}\\s*\\{([^}]*)\\}`, 'u'))?.[1];
   if (body === undefined) throw new Error(`Missing rule: ${selector}`);
+  return body;
+}
+
+function declarations(source: string, selector: string): Record<string, string> {
+  const body = ruleBody(source, selector);
   return Object.fromEntries([...body.matchAll(/([\w-]+)\s*:\s*([^;]+);/gu)].map(([, prop, value]) => [prop, value.trim()]));
 }
 
@@ -275,7 +280,7 @@ interface FakeEvent {
   stopPropagation(): void;
 }
 
-function navHarness() {
+function navHarness({ width = 1280, localized = false, legacyMedia = false } = {}) {
   const doc = { activeElement: null as El | null };
   const make = (name: string, parent: El | null = null) => {
     const el = new El(doc, name);
@@ -284,22 +289,28 @@ function navHarness() {
   };
   const wrap = make('nav-wrap');
   const bar = make('nav', wrap);
+  if (localized) bar.classes.add('nav--localized');
   const toolsToggle = make('tools-toggle', bar);
   const signsToggle = make('signs-toggle', bar);
   const toolsMenu = make('tools-menu', wrap);
   const signsMenu = make('signs-menu', wrap);
   const toolItems = Array.from({ length: 6 }, (_, i) => make(`tool-${i}`, toolsMenu));
   const signItems = Array.from({ length: 12 }, (_, i) => make(`sign-${i}`, signsMenu));
-  const moreLink = make('more-link', toolsMenu);
-  const summary = make('more-summary', toolsMenu);
+  const moreDrawer = make('more-drawer', toolsMenu);
+  const moreLink = make('more-link', moreDrawer);
+  const summary = make('more-summary', moreDrawer);
   toolsMenu.queries.set('[data-menu-item]', toolItems);
   signsMenu.queries.set('[data-menu-item]', signItems);
   toolsMenu.hidden = true;
   signsMenu.hidden = true;
   const burger = make('burger', bar);
   const mobileMenu = make('mobile-menu');
+  const mobileLink = make('mobile-link', mobileMenu);
+  mobileMenu.queries.set('a[href], button:not([disabled])', [mobileLink]);
   mobileMenu.hidden = true;
   const root = make('html');
+  const pageLink = make('page-link', root);
+  for (const toggle of [toolsToggle, signsToggle, burger]) toggle.setAttribute('aria-expanded', 'false');
   const glyph = make('glyph', bar);
   const documentListeners = new Map<string, ((event: FakeEvent) => void)[]>();
   const document = {
@@ -319,19 +330,39 @@ function navHarness() {
       documentListeners.set(type, [...(documentListeners.get(type) ?? []), fn]);
     },
   };
+  const mediaChanges: ((width: number) => void)[] = [];
+  const frames: (() => void)[] = [];
   const window = {
     setTimeout: () => 0,
     clearTimeout: () => undefined,
     addEventListener: () => undefined,
+    matchMedia(query: string) {
+      const [, bound, value] = /^\((min|max)-width: ([\d.]+)px\)$/u.exec(query)!;
+      const matches = (width: number) => bound === 'min' ? width >= Number(value) : width <= Number(value);
+      const target = new EventTarget();
+      const media = {
+        matches: matches(width),
+        addEventListener: legacyMedia ? undefined : target.addEventListener.bind(target),
+        addListener: (listener: EventListener) => target.addEventListener('change', listener),
+      };
+      mediaChanges.push((nextWidth) => {
+        if (media.matches === matches(nextWidth)) return;
+        media.matches = matches(nextWidth);
+        target.dispatchEvent(Object.assign(new Event('change'), { matches: media.matches }));
+      });
+      return media;
+    },
   };
   const { code } = transformSync(processedScript, { loader: 'ts' });
-  runInNewContext(code, { document, window, requestAnimationFrame: () => 0, innerHeight: 800 });
+  runInNewContext(code, { document, window, requestAnimationFrame: (fn: () => void) => frames.push(fn), innerHeight: 800 });
+  const resize = (nextWidth: number) => { for (const update of mediaChanges) update(nextWidth); };
+  const flushFrames = () => { while (frames.length) frames.shift()!(); };
   const key = (panel: El, target: El, keyName: string) => {
     const event = panel.fire('keydown', { key: keyName, target });
     if (!event.propagationStopped) for (const fn of documentListeners.get('keydown') ?? []) fn(event);
     return event;
   };
-  return { doc, root, burger, mobileMenu, toolsToggle, signsToggle, toolsMenu, signsMenu, toolItems, signItems, moreLink, summary, key };
+  return { doc, root, burger, mobileMenu, mobileLink, pageLink, toolsToggle, signsToggle, toolsMenu, signsMenu, toolItems, signItems, moreLink, summary, key, resize, flushFrames };
 }
 
 // ── Tests ────────────────────────────────────────────────────────────────
@@ -417,6 +448,87 @@ describe('SiteNav Tools menu: three groups of two doors (ZOD-425)', () => {
     expect(escape.defaultPrevented).toBe(true);
     expect(toolsToggle.getAttribute('aria-expanded')).toBe('false');
     expect(doc.activeElement).toBe(toolsToggle);
+  });
+});
+
+describe.each([
+  { layout: 'English', localized: false, breakpoint: 920 },
+  { layout: 'localized', localized: true, breakpoint: 1040 },
+])('SiteNav $layout menu at $breakpoint px', ({ localized, breakpoint }) => {
+  it('releases the mobile scroll lock and hands focus to Tools as the desktop row appears', () => {
+    const h = navHarness({ width: 800, localized });
+    h.burger.fire('click');
+    h.resize(breakpoint - 0.25);
+    expect(h.mobileMenu.hidden).toBe(false);
+    expect(h.doc.activeElement).toBe(h.mobileLink);
+    expect(h.root.classes.has('nav-menu-open')).toBe(true);
+    expect(declarations(css, ':global(html.nav-menu-open)').overflow).toBe('hidden');
+
+    h.resize(breakpoint);
+    expect(h.mobileMenu.hidden).toBe(true);
+    expect(h.mobileMenu.classes.has('is-open')).toBe(false);
+    expect(h.burger.getAttribute('aria-expanded')).toBe('false');
+    expect(h.root.classes.has('nav-menu-open')).toBe(false);
+    expect(h.root.style.overflow).not.toBe('hidden');
+    expect(h.doc.activeElement).toBe(h.toolsToggle);
+
+    h.resize(800);
+    expect(h.mobileMenu.hidden).toBe(true);
+    h.burger.fire('click');
+    expect(h.doc.activeElement).toBe(h.mobileLink);
+    h.key(h.mobileMenu, h.mobileLink, 'Escape');
+    expect(h.doc.activeElement).toBe(h.burger);
+  });
+
+  it.each(['Tools / More', 'Signs'])('closes %s immediately and moves focus to the burger on narrowing', (name) => {
+    const h = navHarness({ width: 1200, localized });
+    const [toggle, panel, link] = name === 'Signs'
+      ? [h.signsToggle, h.signsMenu, h.signItems[0]]
+      : [h.toolsToggle, h.toolsMenu, h.moreLink];
+    toggle.fire('click');
+    link.focus();
+    h.flushFrames();
+    h.resize(breakpoint);
+    expect(panel.hidden).toBe(false);
+    expect(panel.classes.has('is-open')).toBe(true);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(h.doc.activeElement).toBe(link);
+
+    h.resize(breakpoint - 0.25);
+    h.flushFrames();
+    expect(panel.hidden).toBe(true);
+    expect(panel.classes.has('is-open')).toBe(false);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(h.mobileMenu.hidden).toBe(true);
+    expect(h.doc.activeElement).toBe(h.burger);
+
+    h.resize(breakpoint);
+    expect(panel.hidden).toBe(true);
+    toggle.fire('click');
+    h.flushFrames();
+    expect(panel.hidden).toBe(false);
+    expect(panel.classes.has('is-open')).toBe(true);
+  });
+
+  it('preserves focus outside either menu and an independent scroll lock with legacy media listeners', () => {
+    const h = navHarness({ width: breakpoint - 1, localized, legacyMedia: true });
+    h.root.style.overflow = 'hidden';
+    h.burger.fire('click');
+    h.pageLink.focus();
+    h.resize(breakpoint);
+    expect(h.mobileMenu.hidden).toBe(true);
+    expect(h.root.classes.has('nav-menu-open')).toBe(false);
+    expect(h.root.style.overflow).toBe('hidden');
+    expect(h.doc.activeElement).toBe(h.pageLink);
+
+    h.toolsToggle.fire('click');
+    h.resize(breakpoint - 1);
+    // Narrowing before the opening animation frame must also keep the panel closed.
+    h.flushFrames();
+    expect(h.toolsMenu.hidden).toBe(true);
+    expect(h.toolsMenu.classes.has('is-open')).toBe(false);
+    expect(h.root.style.overflow).toBe('hidden');
+    expect(h.doc.activeElement).toBe(h.pageLink);
   });
 });
 
@@ -622,7 +734,8 @@ describe('SiteNav phone tab bar: standing down for covering surfaces', () => {
 
   it('makes the entire expanded Tools menu scroll within a short viewport', () => {
     const panel = declarations(css, '.tools-menu');
-    expect(panel['max-height']).toBe('calc(100dvh - 88px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))');
+    const heightLimit = (unit: string) => `max-height: calc(100${unit} - 88px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));`;
+    expect(ruleBody(css, '.tools-menu').replace(/\s+/gu, ' ')).toContain(`${heightLimit('vh')} ${heightLimit('dvh')}`);
     expect(panel['overflow-y']).toBe('auto');
     expect(panel['box-sizing']).toBe('border-box');
   });
@@ -684,6 +797,12 @@ describe('SiteNav phone tab bar: standing down for covering surfaces', () => {
 
   it('closes the More drawer with the Tools menu, tints the profile tab and hands search over', () => {
     const harness = dockHarness();
+    harness.tools.hidden = false;
+    harness.details.open = true;
+    harness.settle();
+    expect(harness.details.open).toBe(true);
+    harness.tools.hidden = true;
+    harness.settle();
     expect(harness.details.open).toBe(false);
     harness.glyph.classes.add('has-saves');
     harness.settle();

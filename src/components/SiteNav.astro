@@ -750,6 +750,7 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     width: min(100% - 32px, 780px);
     /* 14px top inset, 52px nav, 10px menu gap and 12px below the panel. */
     box-sizing: border-box;
+    max-height: calc(100vh - 88px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     max-height: calc(100dvh - 88px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -930,6 +931,8 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
   }
 
   /* ── Mobile overlay ── */
+  /* Removing the menu's lock leaves any other overlay's inline lock in place. */
+  :global(html.nav-menu-open) { overflow: hidden; }
   :global(html.nav-menu-open .zguide-launcher) {
     visibility: hidden;
     pointer-events: none;
@@ -1304,13 +1307,20 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
 </style>
 
 <script>
-  const navWrap = document.querySelector('[data-nav]')?.parentElement;
-  const toolsBtn = document.querySelector('[data-tools-toggle]') as HTMLButtonElement | null;
-  const toolsMenu = document.querySelector('[data-tools-menu]') as HTMLElement | null;
-  const signsBtn = document.querySelector('[data-signs-toggle]') as HTMLButtonElement | null;
-  const signsMenu = document.querySelector('[data-signs-menu]') as HTMLElement | null;
-  const burger = document.querySelector('[data-menu-toggle]') as HTMLButtonElement | null;
-  const mobileMenu = document.querySelector('[data-mobile-menu]') as HTMLElement | null;
+  function navElement<T extends HTMLElement>(attribute: string) {
+    return document.querySelector<T>(`[data-${attribute}]`);
+  }
+  const nav = navElement('nav');
+  const navWrap = nav?.parentElement;
+  // Match the media rules that show the desktop links and hide the burger.
+  const desktop = window.matchMedia(nav?.classList.contains('nav--localized')
+    ? '(min-width: 1040px)' : '(min-width: 920px)');
+  const toolsBtn = navElement<HTMLButtonElement>('tools-toggle');
+  const toolsMenu = navElement('tools-menu');
+  const signsBtn = navElement<HTMLButtonElement>('signs-toggle');
+  const signsMenu = navElement('signs-menu');
+  const burger = navElement<HTMLButtonElement>('menu-toggle');
+  const mobileMenu = navElement('mobile-menu');
 
   // Menu sign icons ship with data-src/data-srcset (SignIcon `deferred`) so a
   // closed panel fetches nothing at page load; promote them the first time the
@@ -1340,6 +1350,7 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     const items = [...panel.querySelectorAll<HTMLAnchorElement>('[data-menu-item]')];
     let active = 0;
     let hideTimer: number | undefined;
+    const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
 
     function setActive(index: number, focus = false) {
       active = (index + items.length) % items.length;
@@ -1354,10 +1365,11 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
         loadDeferredIcons(panel);
         panel.hidden = false;
         if (focusIndex !== undefined) setActive(focusIndex, true);
-        requestAnimationFrame(() => panel.classList.add('is-open'));
+        requestAnimationFrame(() => { if (isOpen()) panel.classList.add('is-open'); });
       } else {
         panel.classList.remove('is-open');
-        hideTimer = window.setTimeout(() => { panel.hidden = true; }, 190);
+        if (desktop.matches) hideTimer = window.setTimeout(() => { panel.hidden = true; }, 190);
+        else panel.hidden = true;
       }
     }
 
@@ -1396,13 +1408,23 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     return {
       button: toggle,
       menu: panel,
-      isOpen: () => toggle.getAttribute('aria-expanded') === 'true',
+      isOpen,
       setOpen,
     };
   }
 
   const toolsDropdown = dropdown(toolsBtn, toolsMenu, 2, 1);
   const signsDropdown = dropdown(signsBtn, signsMenu, 1, 3);
+  const dropdowns = [toolsDropdown, signsDropdown];
+
+  function closeDropdowns(focusTarget?: HTMLButtonElement | null) {
+    for (const dd of dropdowns) {
+      if (!dd || dd.menu.hidden) continue;
+      const focused = document.activeElement;
+      dd.setOpen(false);
+      if (dd.menu.contains(focused) || focused === dd.button) focusTarget?.focus();
+    }
+  }
 
   for (const [current, other] of [[toolsDropdown, signsDropdown], [signsDropdown, toolsDropdown]]) {
     if (!current) continue;
@@ -1418,7 +1440,7 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
 
   // An open dropdown must not float over content once keyboard focus has
   // moved on (WCAG 1.4.13-adjacent) — close when focus leaves both parts.
-  for (const dd of [toolsDropdown, signsDropdown]) {
+  for (const dd of dropdowns) {
     if (!dd) continue;
     const closeOnFocusout = (event: FocusEvent) => {
       const next = event.relatedTarget as Node | null;
@@ -1442,13 +1464,12 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     mobileMenu!.scrollTop += Math.min(0, top - edge) || Math.max(0, bottom - innerHeight + 8);
   }));
 
-  function setMobile(open: boolean) {
+  function setMobile(open: boolean, returnFocus = burger) {
     if (!burger || !mobileMenu) return;
-    const hadFocusInside = mobileMenu.contains(document.activeElement);
+    const restore = mobileMenu.contains(document.activeElement) || document.activeElement === burger;
     if (open) {
       loadDeferredIcons(mobileMenu);
-      toolsDropdown?.setOpen(false);
-      signsDropdown?.setOpen(false);
+      closeDropdowns();
     }
     burger.setAttribute('aria-expanded', String(open));
     burger.setAttribute('aria-label', open
@@ -1457,13 +1478,16 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     mobileMenu.hidden = !open;
     document.documentElement.classList.toggle('nav-menu-open', open);
     mobileMenu.classList.toggle('is-open', open);
-    document.documentElement.style.overflow = open ? 'hidden' : '';
-    // The overlay covers the page, so focus must travel with it: into the
-    // first menu link on open, back to the burger on close — never dropped
-    // onto <body> behind a full-screen surface.
     if (open) mobileFocusables()[0]?.focus();
-    else if (hadFocusInside) burger.focus();
+    else if (restore) returnFocus?.focus();
   }
+
+  function closeOutgoingMenu() {
+    if (!desktop.matches) closeDropdowns(burger);
+    else if (mobileMenu && !mobileMenu.hidden) setMobile(false, toolsBtn);
+  }
+  if (desktop.addEventListener) desktop.addEventListener('change', closeOutgoingMenu);
+  else desktop.addListener(closeOutgoingMenu);
 
   // While the full-screen menu is open, Tab cycles inside it.
   mobileMenu?.addEventListener('keydown', (event) => {
@@ -1488,28 +1512,18 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
   });
   document.addEventListener('click', (event) => {
     if (navWrap?.contains(event.target as Node)) return;
-    toolsDropdown?.setOpen(false);
-    signsDropdown?.setOpen(false);
+    closeDropdowns();
   });
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    const focused = document.activeElement;
-    const restore = toolsDropdown?.menu.contains(focused)
-      ? toolsDropdown.button
-      : signsDropdown?.menu.contains(focused)
-        ? signsDropdown.button
-        : mobileMenu && mobileMenu.contains(focused)
-          ? burger
-          : null;
-    toolsDropdown?.setOpen(false);
-    signsDropdown?.setOpen(false);
-    setMobile(false);
-    restore?.focus();
+    // Escape inside a dropdown is handled by the panel and stops bubbling.
+    closeDropdowns();
+    if (mobileMenu && !mobileMenu.hidden) setMobile(false);
   });
 
   // Profile glyph fills once anything is saved on this verified browser surface.
   const syncProfileGlyph = () => {
-    const glyph = document.querySelector('[data-profile-glyph]');
+    const glyph = navElement('profile-glyph');
     glyph?.classList.remove('has-saves');
     try {
       const profileAccess = Reflect.get(window, 'zodiacsProfileAccess') as
