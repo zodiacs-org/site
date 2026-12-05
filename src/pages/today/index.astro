@@ -32,6 +32,7 @@ import { READING_CONFIDENCE_NOTE } from '../../lib/reading-confidence-note';
 import { SUN_SIGN_READING_CONFIDENCE_LABEL } from '../../lib/sun-sign-reading-confidence';
 import { refinePublishedAnchors, refineRetrogradeWindows, refineTransitMonth } from '../../lib/nasa-instants';
 import { computeBodies } from '../../lib/engine/full';
+import { skyWeatherSamples } from '../../lib/today/sky-weather-samples';
 import { signDateRange, signTagline } from '../../lib/sign-display';
 import {
   aspectsToday,
@@ -107,13 +108,7 @@ const upcomingDays = [1, 2, 3, 4].map((offset) => {
   return { date, bodies };
 });
 
-// The actual UTC day boundaries distinguish a late crossing from an early
-// one, including either end of the outlook. Only public longitudes travel.
-const midnights = Object.fromEntries(Array.from({ length: upcomingDays.length + 2 }, (_, offset) => {
-  const midnight = new Date(baseNoonMs + (offset - 0.5) * 86_400_000);
-  const positions = computeBodies(midnight).filter(entry => entry.body !== 'Moon' && SKY_WEATHER_BODIES.has(entry.body));
-  return [midnight.toISOString().slice(0, 10), Object.fromEntries(positions.map(entry => [entry.body, entry.lon]))];
-}));
+const weatherSamples = skyWeatherSamples(daily.date, upcomingDays.length + 1, SKY_WEATHER_BODIES);
 
 // What happens on the edition's own date, as one sentence of facts.
 const dayEvents = editionDayEvents(daily).slice(0, 3);
@@ -415,7 +410,7 @@ const monthDay = (iso: string) => ({
         editionDate={daily.date}
         bodies={daily.bodies}
         upcomingDays={upcomingDays}
-        midnights={midnights}
+        weatherSamples={weatherSamples}
         sunSignReadings={sunSignReadings}
         livingChartEnabled={livingChartEnabled}
         livingChartSyncEnabled={livingChartCloudSyncEnabled}

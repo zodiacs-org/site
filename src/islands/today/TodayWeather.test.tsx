@@ -97,9 +97,9 @@ describe('five-day outlook geometry', () => {
   it('loads the strip only with the saved-chart comparison, from positions the page carries', () => {
     expect(brief).toContain("hasWeatherWindow ? import('./TodayWeather').catch(() => null) : null");
     expect(page).toContain('upcomingDays={upcomingDays}');
-    expect(page).toContain('midnights={midnights}');
+    expect(page).toContain('weatherSamples={weatherSamples}');
     expect(brief).not.toMatch(/from '\.\/TodayWeather'/u);
-    expect(brief).not.toMatch(/from '\.\.\/\.\.\/lib\/today\/sky-weather'/u);
+    expect(brief.replace(/^import type .*;$/gmu, '')).not.toMatch(/from '\.\.\/\.\.\/lib\/today\/sky-weather(?:-samples)?'/u);
   });
 
   it('paints the same closed height before and after the comparison resolves', () => {

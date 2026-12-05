@@ -1,8 +1,8 @@
 /**
  * Five days of saved-chart contacts for /today/, and the calendar file for
  * one of them. /today/ loads this with the saved-chart comparison only, never
- * on a first visit or a Sun-sign reading. It reads the noon-UTC positions the
- * page already carries, computes in the browser and makes no request.
+ * on a first visit or a Sun-sign reading. It compares the public positions
+ * sampled at build time with the saved chart in the browser.
  */
 import { ASPECTS } from '../engine/aspects';
 import { rankTodayContacts, type TodayContact, type TodayNatalPoint, type TodaySkyBody } from './contacts';
@@ -41,11 +41,16 @@ export interface PersonalSkyWeather {
   peakDay: SkyWeatherDay | null;
 }
 
-export interface SkyWeatherOptions {
+export interface SkyWeatherSamples {
+  /** UTC midnight samples keyed by date and planet, including the end of the last day. */
+  midnights: Record<string, Record<string, number>>;
+  /** Interior extrema keyed by UTC date and planet, with the instant in epoch milliseconds. */
+  stations: Record<string, Record<string, { at: number; lon: number }>>;
+}
+
+export interface SkyWeatherOptions extends Partial<SkyWeatherSamples> {
   /** The orb, in degrees, a contact must fall within (the reading's TRANSIT_ORB). */
   maxOrb?: number;
-  /** UTC midnight samples keyed by date and planet, including the end of the last day. */
-  midnights?: Record<string, Record<string, number>>;
   /** Whether the birth time settles the chart's Moon and angles. */
   timeKnown?: boolean;
 }
@@ -107,7 +112,7 @@ const slowness = (contact: TodayContact) => {
 export function buildPersonalSkyWeather(
   natal: TodayNatalPoint[],
   daysInput: readonly SkyWeatherDayInput[],
-  { maxOrb = TRANSIT_ORB, timeKnown = true, midnights }: SkyWeatherOptions = {},
+  { maxOrb = TRANSIT_ORB, timeKnown = true, midnights, stations }: SkyWeatherOptions = {},
 ): PersonalSkyWeather {
   const pillars = new Set(timeKnown ? ['Sun', 'Moon', 'Ascendant', 'Midheaven'] : ['Sun']);
   const valid = daysInput.filter((input) => utcNoon(input?.date) !== null && Array.isArray(input.bodies));
@@ -128,23 +133,24 @@ export function buildPersonalSkyWeather(
     const exact = ranked.filter(contact => {
       if (contact.transiting === 'Moon' || !pillars.has(contact.natal)) return false;
       const target = distanceToAspect(contact);
-      if (target === 0) return true;
-
-      // Bracket the target on either side of noon. Midnight belongs to the
-      // day that starts there. For older noon-only inputs, interpolate only
-      // inside consecutive samples and never extrapolate at the window edges.
+      // Older noon-only inputs interpolate halfway to adjacent noons.
       const body = contact.transiting;
       const before = midnights ? midnights[input.date]?.[body] : previous?.bodies.find(b => b?.body === body)?.lon;
       const after = midnights ? midnights[tomorrow]?.[body] : next?.bodies.find(b => b?.body === body)?.lon;
       const limit = midnights ? 1 : 0.5;
-      const crosses = (endpoint: number | undefined, inclusive: boolean) => {
-        if (endpoint === undefined || !Number.isFinite(endpoint)) return false;
-        const travel = arc(contact.transitingLon, endpoint);
-        if (travel === 0) return false;
-        const fraction = target / travel;
-        return fraction > 0 && (inclusive ? fraction <= limit : fraction < limit);
-      };
-      return crosses(before, true) || crosses(after, false);
+      const fromNoon = (lon: number | undefined) => typeof lon === 'number' ? arc(contact.transitingLon, lon) : NaN;
+      const offsets = [fromNoon(before) * limit, 0, fromNoon(after) * limit];
+      const station = stations?.[input.date]?.[body];
+      if (station) offsets.splice(station.at < noon.getTime() ? 1 : 2, 0, fromNoon(station.lon));
+
+      // Each leg is monotonic. Include its start so a touch at the station
+      // counts, while a first touch at the closing midnight belongs to tomorrow.
+      for (let i = 1; i < offsets.length; i++) {
+        const start = offsets[i - 1];
+        const end = offsets[i];
+        if (start === target || (start < target && target < end) || (end < target && target < start)) return true;
+      }
+      return false;
     }).sort((a, b) => slowness(a) - slowness(b));
     const level: SkyWeatherLevel = exact.length ? 'peak' : ranked.length ? 'active' : 'quiet';
     const lead = exact[0] ?? ranked.find((contact) => contact.transiting !== 'Moon') ?? ranked[0] ?? null;

@@ -8,6 +8,8 @@ import {
   type SkyWeatherDayInput,
 } from './sky-weather';
 import { natalPointsForChart, type TodayNatalPoint } from './contacts';
+import { bodyLongitude } from '../engine/full';
+import { skyWeatherSamples } from './sky-weather-samples';
 import type { SavedChart } from '../profile/schema';
 
 const NATAL: TodayNatalPoint[] = [
@@ -54,6 +56,33 @@ describe('five-day outlook levels', () => {
     // The page supplies measured midnight positions on either side of the station.
     const midnights = Object.fromEntries(DATES.slice(0, 4).map((day, index) => [day, { Mercury: [100.46, 100.06, 100.06, 100.46][index] }]));
     expect(buildPersonalSkyWeather(NATAL, snapshots, { midnights }).peakDay).toBeNull();
+  });
+
+  it.each([
+    ['2026-11-13', 215.035, 'peak'],
+    ['2026-11-13', 215.033490, 'peak'], // Crossed at the afternoon minimum, already past it by 16:00 UTC.
+    ['2026-11-13', 215.030, 'active'],
+    ['2026-02-26', 352.565, 'peak'], // Crossed twice around the morning maximum.
+  ] as const)('classifies Mercury on %s against the natal Sun at %s° as %s', (date, lon, level) => {
+    const samples = skyWeatherSamples(date, 1, new Set(['Mercury']));
+    const noon = bodyLongitude('Mercury', new Date(`${date}T12:00:00Z`));
+    const days = window5([date], sweep('Mercury', [noon]));
+    const weather = buildPersonalSkyWeather([{ body: 'Sun', lon }], days, samples);
+    expect(weather.days[0]).toMatchObject({ level, lead: { transiting: 'Mercury', type: 'conjunction' } });
+  });
+
+  it('includes a touch at the morning station and assigns a first touch at closing midnight to tomorrow', () => {
+    const dates = ['2026-02-26', '2026-02-27'];
+    const samples = skyWeatherSamples(dates[0], dates.length, new Set(['Mercury']));
+    const noons = dates.map(date => bodyLongitude('Mercury', new Date(`${date}T12:00:00Z`)));
+    const days = window5(dates, sweep('Mercury', noons));
+    for (const [lon, peak] of [
+      [samples.stations[dates[0]].Mercury.lon, dates[0]],
+      [samples.midnights[dates[1]].Mercury, dates[1]],
+    ] as const) {
+      const weather = buildPersonalSkyWeather([{ body: 'Sun', lon }], days, samples);
+      expect(weather.days.filter(day => day.level === 'peak').map(day => day.date)).toEqual([peak]);
+    }
   });
 
   it.each([

@@ -9,6 +9,7 @@ import {
 } from '../../lib/today/state';
 import SunSignFallback from './SunSignFallback';
 import { datedEditionText } from '../../lib/edition-freshness';
+import type { SkyWeatherSamples } from '../../lib/today/sky-weather';
 
 type PushOptInModule = typeof import('../PushOptIn');
 type TransitsModule = typeof import('../../lib/transits') & typeof import('../../lib/today/contacts');
@@ -79,7 +80,7 @@ interface Props {
   editionDate: string;
   bodies: DailyBody[];
   upcomingDays?: UpcomingSkyDay[];
-  midnights?: Record<string, Record<string, number>>;
+  weatherSamples?: SkyWeatherSamples;
   sunSignReadings: Record<string, { text: string; receipt: string; house?: number }>;
   livingChartEnabled?: boolean;
   livingChartSyncEnabled?: boolean;
@@ -90,7 +91,7 @@ export default function TodayBrief({
   editionDate,
   bodies,
   upcomingDays,
-  midnights,
+  weatherSamples,
   sunSignReadings,
   livingChartEnabled = false,
   livingChartSyncEnabled = false,
@@ -184,7 +185,7 @@ export default function TodayBrief({
         nearest: transitsModule.nearestTodayContact(natal, bodies),
         weather: weatherModule && upcomingDays?.length
           ? weatherModule.buildPersonalSkyWeather(natal, [{ date: editionDate, bodies }, ...upcomingDays], {
-            midnights,
+            ...weatherSamples,
             maxOrb: transitsModule.TRANSIT_ORB,
             timeKnown: chart.birth?.timeKnown === true,
           })
@@ -193,7 +194,7 @@ export default function TodayBrief({
     } catch {
       return null;
     }
-  }, [bodies, chart, editionDate, transitsModule, upcomingDays, midnights, weatherModule]);
+  }, [bodies, chart, editionDate, transitsModule, upcomingDays, weatherSamples, weatherModule]);
   const hasSavedChartHint = typeof document !== 'undefined'
     && document.documentElement.hasAttribute('data-today-saved-chart');
   // Why this chart is read. Rendered identically in the pre-hydration
