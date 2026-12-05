@@ -543,7 +543,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         var note = tile.querySelector('small');
         if (note) note.textContent = 'Your sign';
         var hero = document.querySelector('.hero__ghost');
-        if (hero) hero.setAttribute('href', path);
+        if (hero && hero.getAttribute('href') === '/horoscopes/') hero.setAttribute('href', path);
       })();
     </script>
     <p class="home-today__note">

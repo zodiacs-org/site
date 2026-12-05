@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import postcss from 'postcss';
@@ -132,6 +133,27 @@ describe('homepage first-paint assets', () => {
     expect(page).toContain('Free · No signup · Calculated in your browser');
     expect(page).not.toContain('class="hero__story"');
     expect(page).not.toContain('class="hero__method"');
+  });
+
+  it.each([
+    ['/horoscopes/', '/horoscopes/leo/'],
+    ['/compatibility/', '/compatibility/'],
+    ['/today/', '/today/'],
+  ])('respects the hero destination %s for a returning reader', async (href, expected) => {
+    const page = await readFile(resolve(repositoryRoot, 'src/pages/index.astro'), 'utf8');
+    const script = [...page.matchAll(/<script is:inline>([\s\S]*?)<\/script>/gu)]
+      .find(([, body]) => body.includes("localStorage.getItem('zodiacs.my-sign.v1')"))[1];
+    const hero = {
+      getAttribute: () => href,
+      setAttribute: (_name, value) => { href = value; },
+    };
+    const tile = { getAttribute: () => '/horoscopes/leo/', classList: new Set(), querySelector: () => null };
+    runInNewContext(script, {
+      localStorage: { getItem: () => 'leo' },
+      document: { querySelectorAll: () => [tile], querySelector: () => hero },
+    });
+    expect(href).toBe(expected);
+    expect(tile.classList.has('is-mine')).toBe(true);
   });
 
   it('keeps the deterministic sky receipt server-rendered without a hydration directive', async () => {

@@ -38,9 +38,59 @@ describe('five-day outlook levels', () => {
     expect(weather.peakDay?.date).toBe('2026-12-05');
   });
 
-  it('holds a slow planet to half its own daily motion', () => {
+  it('assigns a slow crossing to its UTC day', () => {
     const weather = buildPersonalSkyWeather(NATAL, window5(DATES, sweep('Saturn', [99.95, 99.98, 100.01, 100.04, 100.07])));
     expect(weather.days.map((day) => day.level)).toEqual(['active', 'active', 'peak', 'active', 'active']);
+  });
+
+  it('keeps Mercury active as it stations 0.01° short of the Sun', () => {
+    const dates = DATES.slice(0, 3);
+    const snapshots = window5(dates, sweep('Mercury', [100.21, 100.01, 100.21]));
+    const weather = buildPersonalSkyWeather(NATAL, snapshots);
+    expect(weather.days.map(day => day.level)).toEqual(['active', 'active', 'active']);
+    expect(weather.days[1].receipt).toBe('Mercury conjunction natal Sun · <0.05° from exact');
+    expect(weather.peakDay).toBeNull();
+
+    // The page supplies measured midnight positions on either side of the station.
+    const midnights = Object.fromEntries(DATES.slice(0, 4).map((day, index) => [day, { Mercury: [100.46, 100.06, 100.06, 100.46][index] }]));
+    expect(buildPersonalSkyWeather(NATAL, snapshots, { midnights }).peakDay).toBeNull();
+  });
+
+  it.each([
+    [100.21, 100.01, 99.81], // retrograde conjunction
+    [99.79, 99.99, 100.19], // direct conjunction
+    [10.21, 10.01, 9.81],   // retrograde square on the other side of the Sun
+  ])('detects the actual crossing on the middle UTC day (%s, %s, %s)', (...lons) => {
+    const days = window5(DATES.slice(0, 3), sweep('Mercury', lons));
+    const weather = buildPersonalSkyWeather(NATAL, days);
+    expect(weather.days.map(day => day.level)).toEqual(['active', 'peak', 'active']);
+    expect(weather.peakDay?.date).toBe(DATES[1]);
+  });
+
+  it('uses the measured midnight through Aries, assigning midnight itself to the new day', () => {
+    const points = [{ body: 'Sun', lon: 0 }];
+    const days = window5(DATES.slice(0, 2), sweep('Mercury', [359.8, 0.05]));
+    for (const [midnight, peak] of [[359.99, 1], [0, 1], [0.01, 0]] as const) {
+      const midnights = { [DATES[0]]: { Mercury: 359.65 }, [DATES[1]]: { Mercury: midnight }, [DATES[2]]: { Mercury: 0.1 } };
+      const weather = buildPersonalSkyWeather(points, days, { midnights });
+      expect(weather.days.filter(day => day.level === 'peak').map(day => day.date)).toEqual([DATES[peak]]);
+    }
+  });
+
+  it('keeps a near miss at either end of the window active, even next to a gap', () => {
+    const weather = buildPersonalSkyWeather(NATAL, window5([DATES[0], DATES[2]], sweep('Mercury', [99.99, 100.01])));
+    expect(weather.peakDay).toBeNull();
+  });
+
+  it('uses the slower exact contact for both the day and window headline even when Mercury is closer at noon', () => {
+    const days = window5(DATES.slice(0, 3), [
+      [{ body: 'Mercury', lon: 99.8 }, { body: 'Saturn', lon: 99.97 }],
+      [{ body: 'Mercury', lon: 100 }, { body: 'Saturn', lon: 100.01 }],
+      [{ body: 'Mercury', lon: 100.2 }, { body: 'Saturn', lon: 100.05 }],
+    ]);
+    const weather = buildPersonalSkyWeather(NATAL, days);
+    expect(weather.days[1].lead?.transiting).toBe('Saturn');
+    expect(weather.peakDay?.headline).toBe('Saturn sits on your sense of self');
   });
 
   it('never lets the Moon make a peak, and leads with a planet when one is in orb', () => {
@@ -80,14 +130,14 @@ describe('five-day outlook levels', () => {
     expect(twice.peakDay?.date).toBe('2026-12-04');
   });
 
-  it('measures motion across a missing day, and from mean motion with no neighbour', () => {
+  it('requires a sample at the target or a crossing between consecutive samples', () => {
     const gap = buildPersonalSkyWeather(NATAL, [
       { date: '2026-12-03', bodies: [{ body: 'Venus', lon: 97.6 }] },
       { date: '2026-12-05', bodies: [{ body: 'Venus', lon: 100 }] },
       { date: '2026-12-06', bodies: [{ body: 'Venus', lon: 101.2 }] },
     ]);
     expect(gap.days.map((day) => day.level)).toEqual(['active', 'peak', 'active']);
-    expect(buildPersonalSkyWeather(NATAL, window5(['2026-12-03'], [[{ body: 'Sun', lon: 100.4 }]])).days[0].level).toBe('peak');
+    expect(buildPersonalSkyWeather(NATAL, window5(['2026-12-03'], [[{ body: 'Sun', lon: 100.4 }]])).days[0].level).toBe('active');
     expect(buildPersonalSkyWeather(NATAL, window5(['2026-12-03'], [[{ body: 'Sun', lon: 100.6 }]])).days[0].level).toBe('active');
   });
 
@@ -185,7 +235,7 @@ describe('five-day outlook dates', () => {
 });
 
 describe('calendar file', () => {
-  const peak = () => buildPersonalSkyWeather(NATAL, window5(['2026-12-31'], [[{ body: 'Venus', lon: 100.2 }]])).days[0];
+  const peak = () => buildPersonalSkyWeather(NATAL, window5(['2026-12-31'], [[{ body: 'Venus', lon: 100 }]])).days[0];
 
   it('writes an RFC 5545 all-day event with a 9:00 reminder that never shows the reader as busy', () => {
     const ics = buildSkyWeatherIcs(peak(), NOW);

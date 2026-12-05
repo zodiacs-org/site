@@ -139,7 +139,10 @@ export function TodayWeather({ weather }: { weather: PersonalSkyWeather }) {
           {` · ${day.label}`}
         </p>
         <p class="today-weather__line">{day.headline}</p>
-        <p class="today-weather__receipt">{day.receipt}</p>
+        <details class="today-weather__details" key={day.date}>
+          <summary>See the calculation</summary>
+          <p class="today-weather__receipt">At noon UTC · {day.receipt}</p>
+        </details>
       </div>
       <p class="sr-only" role="status">{status}</p>
     </section>

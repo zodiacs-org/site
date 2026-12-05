@@ -4,6 +4,7 @@
  * on a first visit or a Sun-sign reading. It reads the noon-UTC positions the
  * page already carries, computes in the browser and makes no request.
  */
+import { ASPECTS } from '../engine/aspects';
 import { rankTodayContacts, type TodayContact, type TodayNatalPoint, type TodaySkyBody } from './contacts';
 import { contactReceipt, TRANSIT_ORB, transitLine } from '../transits';
 
@@ -43,6 +44,8 @@ export interface PersonalSkyWeather {
 export interface SkyWeatherOptions {
   /** The orb, in degrees, a contact must fall within (the reading's TRANSIT_ORB). */
   maxOrb?: number;
+  /** UTC midnight samples keyed by date and planet, including the end of the last day. */
+  midnights?: Record<string, Record<string, number>>;
   /** Whether the birth time settles the chart's Moon and angles. */
   timeKnown?: boolean;
 }
@@ -50,17 +53,9 @@ export interface SkyWeatherOptions {
 // A whole chart has fifteen or more contacts within 3° on most days, so a day
 // is active whenever any contact is in orb (as the reading counts them), and a
 // peak only when a planet becomes exact that UTC day on the chart's Sun or,
-// with a known birth time, its Moon or an angle. "Exact that day" is an orb at
-// noon no wider than half the planet's motion over the day, measured from the
-// window's own positions. The Moon is exact somewhere every few hours, so it
-// never makes a peak. Planets are listed slowest first: a slower planet's exact
-// contact is the rarer one, and names the window's peak.
+// with a known birth time, its Moon or an angle. The Moon never makes a peak.
+// A slower planet's exact contact is rarer and leads both the day and the window.
 const SLOWEST_FIRST = ['Pluto', 'Neptune', 'Uranus', 'Saturn', 'Jupiter', 'Mars', 'Sun', 'Venus', 'Mercury'];
-// Typical direct daily motion in degrees, for a window too short to measure it.
-const MEAN_MOTION: Record<string, number> = {
-  Sun: 0.9856, Mercury: 1.383, Venus: 1.2, Mars: 0.524, Jupiter: 0.083,
-  Saturn: 0.0335, Uranus: 0.0117, Neptune: 0.006, Pluto: 0.004,
-};
 const DAY_MS = 86_400_000;
 const LABEL: Record<SkyWeatherLevel, string> = { quiet: 'Quiet', active: 'Active', peak: 'Peak' };
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
@@ -86,20 +81,17 @@ function contactPhrase(contact: TodayContact): string {
   return transitLine(contact.transiting, contact.type, contact.natal).split(':')[0].replace(/\.$/u, '');
 }
 
-const longitudeOf = (input: SkyWeatherDayInput, body: string) =>
-  input.bodies.find((entry) => entry?.body === body && Number.isFinite(entry.lon))?.lon;
+/** Signed travel along the short arc, including through 0° Aries. */
+function arc(from: number, to: number): number {
+  const delta = (to - from) % 360;
+  return delta > 180 ? delta - 360 : delta < -180 ? delta + 360 : delta;
+}
 
-/** Degrees a body moves per day around one snapshot, from its neighbours in the window. */
-function dailyMotion(inputs: SkyWeatherDayInput[], index: number, body: string): number {
-  const here = longitudeOf(inputs[index], body);
-  const rates = [inputs[index - 1], inputs[index + 1]].flatMap((other) => {
-    const there = other && longitudeOf(other, body);
-    const days = other ? Math.abs(Date.parse(other.date) - Date.parse(inputs[index].date)) / DAY_MS : 0;
-    if (here === undefined || there === undefined || !days) return [];
-    const apart = Math.abs(here - there) % 360;
-    return [Math.min(apart, 360 - apart) / days];
-  });
-  return rates.length ? rates.reduce((sum, rate) => sum + rate, 0) / rates.length : (MEAN_MOTION[body] ?? 0);
+/** The near branch of the aspect (e.g. either square), measured from noon. */
+function distanceToAspect(contact: TodayContact): number {
+  const angle = ASPECTS.find(aspect => aspect.type === contact.type)!.angle;
+  const side = arc(contact.natalLon, contact.transitingLon) < 0 ? -1 : 1;
+  return arc(contact.transitingLon, contact.natalLon + side * angle);
 }
 
 const slowness = (contact: TodayContact) => {
@@ -115,7 +107,7 @@ const slowness = (contact: TodayContact) => {
 export function buildPersonalSkyWeather(
   natal: TodayNatalPoint[],
   daysInput: readonly SkyWeatherDayInput[],
-  { maxOrb = TRANSIT_ORB, timeKnown = true }: SkyWeatherOptions = {},
+  { maxOrb = TRANSIT_ORB, timeKnown = true, midnights }: SkyWeatherOptions = {},
 ): PersonalSkyWeather {
   const pillars = new Set(timeKnown ? ['Sun', 'Moon', 'Ascendant', 'Midheaven'] : ['Sun']);
   const valid = daysInput.filter((input) => utcNoon(input?.date) !== null && Array.isArray(input.bodies));
@@ -126,11 +118,34 @@ export function buildPersonalSkyWeather(
   }
 
   const inputs = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
-  const days = inputs.map((input, index): SkyWeatherDay => {
+  const days = inputs.map((input): SkyWeatherDay => {
     const noon = utcNoon(input.date)!;
     const ranked = rankTodayContacts(natal, input.bodies, maxOrb);
-    const exact = ranked.filter((contact) => contact.transiting !== 'Moon' && pillars.has(contact.natal)
-      && contact.orb <= dailyMotion(inputs, index, contact.transiting) / 2);
+    const adjacentDate = (offset: number) => new Date(noon.getTime() + offset * DAY_MS).toISOString().slice(0, 10);
+    const previous = byDate.get(adjacentDate(-1));
+    const tomorrow = adjacentDate(1);
+    const next = byDate.get(tomorrow);
+    const exact = ranked.filter(contact => {
+      if (contact.transiting === 'Moon' || !pillars.has(contact.natal)) return false;
+      const target = distanceToAspect(contact);
+      if (target === 0) return true;
+
+      // Bracket the target on either side of noon. Midnight belongs to the
+      // day that starts there. For older noon-only inputs, interpolate only
+      // inside consecutive samples and never extrapolate at the window edges.
+      const body = contact.transiting;
+      const before = midnights ? midnights[input.date]?.[body] : previous?.bodies.find(b => b?.body === body)?.lon;
+      const after = midnights ? midnights[tomorrow]?.[body] : next?.bodies.find(b => b?.body === body)?.lon;
+      const limit = midnights ? 1 : 0.5;
+      const crosses = (endpoint: number | undefined, inclusive: boolean) => {
+        if (endpoint === undefined || !Number.isFinite(endpoint)) return false;
+        const travel = arc(contact.transitingLon, endpoint);
+        if (travel === 0) return false;
+        const fraction = target / travel;
+        return fraction > 0 && (inclusive ? fraction <= limit : fraction < limit);
+      };
+      return crosses(before, true) || crosses(after, false);
+    }).sort((a, b) => slowness(a) - slowness(b));
     const level: SkyWeatherLevel = exact.length ? 'peak' : ranked.length ? 'active' : 'quiet';
     const lead = exact[0] ?? ranked.find((contact) => contact.transiting !== 'Moon') ?? ranked[0] ?? null;
     return {

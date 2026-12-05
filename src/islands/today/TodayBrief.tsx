@@ -79,6 +79,7 @@ interface Props {
   editionDate: string;
   bodies: DailyBody[];
   upcomingDays?: UpcomingSkyDay[];
+  midnights?: Record<string, Record<string, number>>;
   sunSignReadings: Record<string, { text: string; receipt: string; house?: number }>;
   livingChartEnabled?: boolean;
   livingChartSyncEnabled?: boolean;
@@ -89,6 +90,7 @@ export default function TodayBrief({
   editionDate,
   bodies,
   upcomingDays,
+  midnights,
   sunSignReadings,
   livingChartEnabled = false,
   livingChartSyncEnabled = false,
@@ -182,6 +184,7 @@ export default function TodayBrief({
         nearest: transitsModule.nearestTodayContact(natal, bodies),
         weather: weatherModule && upcomingDays?.length
           ? weatherModule.buildPersonalSkyWeather(natal, [{ date: editionDate, bodies }, ...upcomingDays], {
+            midnights,
             maxOrb: transitsModule.TRANSIT_ORB,
             timeKnown: chart.birth?.timeKnown === true,
           })
@@ -190,7 +193,7 @@ export default function TodayBrief({
     } catch {
       return null;
     }
-  }, [bodies, chart, editionDate, transitsModule, upcomingDays, weatherModule]);
+  }, [bodies, chart, editionDate, transitsModule, upcomingDays, midnights, weatherModule]);
   const hasSavedChartHint = typeof document !== 'undefined'
     && document.documentElement.hasAttribute('data-today-saved-chart');
   // Why this chart is read. Rendered identically in the pre-hydration

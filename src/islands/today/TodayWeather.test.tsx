@@ -14,7 +14,7 @@ const DATES = ['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-
 function outlook(peakIndex: number) {
   return buildPersonalSkyWeather(NATAL, DATES.map((date, index) => ({
     date,
-    bodies: index === peakIndex ? [{ body: 'Venus', lon: 100.3 }] : index === 1 ? [{ body: 'Mars', lon: 102 }] : [],
+    bodies: index === peakIndex ? [{ body: 'Venus', lon: 100 }] : index === 1 ? [{ body: 'Mars', lon: 102 }] : [],
   })));
 }
 
@@ -67,6 +67,17 @@ describe('five-day outlook', () => {
       .toContain('All quiet');
   });
 
+  it('opens the selected day with its plain reading and a closed native disclosure for the noon contact', () => {
+    const html = markup(0);
+    const receipt = 'Venus conjunction natal Sun · 0.0° from exact';
+    const details = html.match(/<details class="today-weather__details">[\s\S]*?<\/details>/u)?.[0];
+    expect(details).toContain('<summary>See the calculation</summary>');
+    expect(details).toContain(receipt);
+    const visible = html.replace(details!, '');
+    expect(visible).toContain('Venus sits on your sense of self');
+    expect(visible).not.toContain(receipt);
+  });
+
   it('keeps no motion, no long dashes and no request in the strip', () => {
     const source = read('./TodayWeather.tsx');
     for (const forbidden of [['data', 'enter'].join('-'), 'fetch(', 'XMLHttpRequest', 'sendBeacon', 'localStorage', 'animation', 'transition']) {
@@ -86,21 +97,21 @@ describe('five-day outlook geometry', () => {
   it('loads the strip only with the saved-chart comparison, from positions the page carries', () => {
     expect(brief).toContain("hasWeatherWindow ? import('./TodayWeather').catch(() => null) : null");
     expect(page).toContain('upcomingDays={upcomingDays}');
-    expect(page).toContain('lon: Math.round(entry.lon * 10_000) / 10_000,');
+    expect(page).toContain('midnights={midnights}');
     expect(brief).not.toMatch(/from '\.\/TodayWeather'/u);
     expect(brief).not.toMatch(/from '\.\.\/\.\.\/lib\/today\/sky-weather'/u);
   });
 
-  it('paints the same fixed-height box before and after the comparison resolves', () => {
+  it('paints the same closed height before and after the comparison resolves', () => {
     expect(brief).toContain('const weatherPlaceholder = <div class="today-weather today-weather--placeholder" aria-hidden="true" />;');
     expect(brief.match(/\{hasWeatherWindow && weatherPlaceholder\}/gu)).toHaveLength(1);
     expect(brief).toContain(': weatherPlaceholder)}');
     const box = rule('.today-weather');
-    expect(box).toContain('grid-template-rows: 2.75rem 4.125rem 4rem;');
+    expect(box).toContain('grid-template-rows: 2.75rem 4.125rem minmax(5.75rem, auto);');
     expect(box).not.toMatch(/\b(?:min-|max-)?(?:block-size|height)\s*:/u);
     expect(page).toContain('.today-weather--placeholder { visibility: hidden; }');
-    expect(page).toMatch(/@media \(max-width: 640px\) \{\s*\.today-weather \{ grid-template-rows: 2\.75rem 4\.125rem 6\.375rem; \}\s*\.today-weather__panel \{ grid-template-rows: 1\.125rem 2\.75rem 2rem; \}/u);
-    expect(rule('.today-weather__panel')).toContain('grid-template-rows: 1.125rem 1.375rem 1rem;');
+    expect(page).toMatch(/@media \(max-width: 640px\) \{\s*\.today-weather \{ grid-template-rows: 2\.75rem 4\.125rem minmax\(7\.125rem, auto\); \}\s*\.today-weather__panel \{ grid-template-rows: 1\.125rem 2\.75rem auto; \}/u);
+    expect(rule('.today-weather__panel')).toContain('grid-template-rows: 1.125rem 1.375rem auto;');
     // Three rows in flow (head, days, panel); the status line is visually hidden and out of flow.
     const component = read('./TodayWeather.tsx');
     expect(component.match(/^ {6}<(?:div|p) class="[^"]*"/gmu)).toEqual([

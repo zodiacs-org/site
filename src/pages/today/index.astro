@@ -91,8 +91,7 @@ const moonAge = moonAgeDays(daily, skyData.moons);
 const rows = planetRows(daily);
 // The five-day outlook's next four noon-UTC snapshots, computed at build time
 // with the same engine and bodies as the edition's (scripts/daily-snapshot-lib.mjs),
-// so the island needs no ephemeris. Four decimals keep a slow planet's daily
-// motion (Pluto's is about 0.004°) measurable.
+// so the island needs no ephemeris. Keep full precision when checking a crossing.
 const SKY_WEATHER_BODIES = new Set(daily.bodies.map((body) => body.body));
 const baseNoonMs = Date.parse(`${daily.date}T12:00:00.000Z`);
 const upcomingDays = [1, 2, 3, 4].map((offset) => {
@@ -102,11 +101,19 @@ const upcomingDays = [1, 2, 3, 4].map((offset) => {
     .filter((entry) => SKY_WEATHER_BODIES.has(entry.body))
     .map((entry) => ({
       body: entry.body,
-      lon: Math.round(entry.lon * 10_000) / 10_000,
+      lon: entry.lon,
       retrograde: entry.retrograde,
     }));
   return { date, bodies };
 });
+
+// The actual UTC day boundaries distinguish a late crossing from an early
+// one, including either end of the outlook. Only public longitudes travel.
+const midnights = Object.fromEntries(Array.from({ length: upcomingDays.length + 2 }, (_, offset) => {
+  const midnight = new Date(baseNoonMs + (offset - 0.5) * 86_400_000);
+  const positions = computeBodies(midnight).filter(entry => entry.body !== 'Moon' && SKY_WEATHER_BODIES.has(entry.body));
+  return [midnight.toISOString().slice(0, 10), Object.fromEntries(positions.map(entry => [entry.body, entry.lon]))];
+}));
 
 // What happens on the edition's own date, as one sentence of facts.
 const dayEvents = editionDayEvents(daily).slice(0, 3);
@@ -408,6 +415,7 @@ const monthDay = (iso: string) => ({
         editionDate={daily.date}
         bodies={daily.bodies}
         upcomingDays={upcomingDays}
+        midnights={midnights}
         sunSignReadings={sunSignReadings}
         livingChartEnabled={livingChartEnabled}
         livingChartSyncEnabled={livingChartCloudSyncEnabled}
@@ -1246,12 +1254,11 @@ const monthDay = (iso: string) => ({
   .today-quiet__baseline > strong { color: var(--text-2); font-size: var(--text-sm); }
   .today-quiet__baseline > p:not(.kicker) { color: var(--muted); font-size: var(--text-sm); }
   .today-quiet__baseline > a { display: inline-block; margin-top: 10px; color: var(--sign, var(--text-2)); font-size: var(--text-sm); font-weight: 650; }
-  /* The five-day outlook for a saved chart (ZOD-424). Every row is a fixed
-     track in rem, so the empty placeholder the page paints first and the
-     resolved outlook are one height, at any width and text size. */
+  /* Reserve the closed outlook from first paint. Only opening the calculation
+     expands the last row. */
   .today-weather {
     display: grid;
-    grid-template-rows: 2.75rem 4.125rem 4rem;
+    grid-template-rows: 2.75rem 4.125rem minmax(5.75rem, auto);
     row-gap: 0.875rem;
     min-width: 0;
     padding-top: 1.125rem;
@@ -1269,8 +1276,7 @@ const monthDay = (iso: string) => ({
   .today-weather__title,
   .today-weather__range,
   .today-weather__when,
-  .today-weather__line,
-  .today-weather__receipt {
+  .today-weather__line {
     margin: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1353,14 +1359,23 @@ const monthDay = (iso: string) => ({
   }
   .today-weather__panel {
     display: grid;
-    grid-template-rows: 1.125rem 1.375rem 1rem;
+    grid-template-rows: 1.125rem 1.375rem auto;
     row-gap: 0.25rem;
     min-width: 0;
   }
   .today-weather__when { color: var(--muted); font-size: 0.75rem; line-height: 1.125rem; }
   .today-weather__when strong { color: var(--text-2); font-weight: 600; }
   .today-weather__line { color: var(--text); font-size: 0.9375rem; line-height: 1.375rem; }
-  .today-weather__receipt { color: var(--faint); font-family: var(--font-mono); font-size: 0.65625rem; line-height: 1rem; }
+  .today-weather__details summary {
+    width: fit-content;
+    min-height: 2.75rem;
+    align-content: center;
+    color: var(--text-2);
+    font-size: 0.8125rem;
+    cursor: pointer;
+  }
+  .today-weather__details summary:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 2px; }
+  .today-weather__receipt { margin: 0; color: var(--muted); font: 0.75rem/1.4 var(--font-mono); overflow-wrap: anywhere; }
   .today-method-details {
     border-top: 1px solid var(--hair-1);
     padding-top: 16px;
@@ -1603,13 +1618,12 @@ const monthDay = (iso: string) => ({
     .today-tool .kcard__go { display: none; }
     .today-ask { padding: 22px 20px; }
   }
-  /* Phones: the day's line and its receipt may take two lines each, and the
+  /* Phones: reserve two lines for the headline. On smaller screens the
      peak note gives way to the dates (the peak day carries its own label). */
   @media (max-width: 640px) {
-    .today-weather { grid-template-rows: 2.75rem 4.125rem 6.375rem; }
-    .today-weather__panel { grid-template-rows: 1.125rem 2.75rem 2rem; }
-    .today-weather__line,
-    .today-weather__receipt {
+    .today-weather { grid-template-rows: 2.75rem 4.125rem minmax(7.125rem, auto); }
+    .today-weather__panel { grid-template-rows: 1.125rem 2.75rem auto; }
+    .today-weather__line {
       display: -webkit-box;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
