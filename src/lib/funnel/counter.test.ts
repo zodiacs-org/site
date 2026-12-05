@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { countFunnel } from './count';
-import { FUNNEL_MEMORY_KEY, type UpdateFunnelRecord } from './claim-store';
+import { CLAIM_TIMEOUT_MS, FUNNEL_MEMORY_KEY, type UpdateFunnelRecord } from './claim-store';
 import {
   FUNNEL_EVENT_PAGES,
   RETURN_FIRST_DAY,
@@ -106,6 +106,22 @@ function claimDatabase(legacy = memoryStorage(), exists = true) {
   };
 }
 
+// Here the test delivers each native callback itself, including callbacks from
+// an open request that remains queued after the caller has given up.
+function pendingDatabase() {
+  const read = { result: undefined, onsuccess() {} };
+  const store = { get: () => read, put: vi.fn() };
+  const tx = { abort: vi.fn(), objectStore: () => store, oncomplete() {}, onabort() {} };
+  const db = { createObjectStore: vi.fn(() => store), transaction: vi.fn(() => tx), close: vi.fn(), onversionchange() {} };
+  const request = { result: db, transaction: tx, onupgradeneeded() {}, onsuccess() {}, onblocked() {}, onerror() {} };
+  vi.stubGlobal('indexedDB', { open: () => request });
+  vi.stubGlobal('localStorage', memoryStorage());
+  vi.stubGlobal('location', { pathname: '/birth-chart/' });
+  const fetcher = okFetch();
+  vi.stubGlobal('fetch', fetcher);
+  return { db, tx, store, read, request, fetcher };
+}
+
 type FetchMock = ReturnType<typeof okFetch>;
 function okFetch() {
   return vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(null, { status: 204 }));
@@ -113,12 +129,12 @@ function okFetch() {
 
 function deps(event: FunnelEvent, now: string, storage = memoryStorage(), fetcher: FetchMock = okFetch()): FunnelCounterDeps {
   const update: UpdateFunnelRecord = async (edit) => {
-    const next = edit(storage.getItem(FUNNEL_MEMORY_KEY));
+    const next = edit(storage.getItem(FUNNEL_MEMORY_KEY), null);
     if (next === null) return false;
     storage.setItem(FUNNEL_MEMORY_KEY, next);
     return true;
   };
-  return { update, fetcher, path: FUNNEL_EVENT_PAGES[event], now: new Date(now) };
+  return { update, fetcher, path: FUNNEL_EVENT_PAGES[event], now: () => new Date(now) };
 }
 
 const stored = (storage: ReturnType<typeof memoryStorage>) => JSON.parse(storage.values.get(FUNNEL_MEMORY_KEY) ?? 'null');
@@ -168,7 +184,7 @@ describe('the funnel counter in the browser', () => {
     for (const [index, [, init]] of fetcher.mock.calls.entries()) {
       expect(init).toEqual({
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json; version=2' },
         body: JSON.stringify({ event: FUNNEL_EVENTS[index] }),
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
@@ -182,19 +198,14 @@ describe('the funnel counter in the browser', () => {
     expect(new URL(FUNNEL_COUNT_PATH, 'https://zodiacs.org').search).toBe('');
   });
 
-  it.each([true, false])('keeps simultaneous claims from two tabs atomic (Web Locks: %s)', async (withLocks) => {
+  it('keeps simultaneous claims from two tabs atomic without acquiring a Web Lock', async () => {
     const db = claimDatabase();
     db.pause();
     const fetcher = okFetch();
     // Hold tab A inside its transaction. Tab B submits the same word and a
     // different word before A commits. Both tabs share the origin's stores.
-    let tail = Promise.resolve<unknown>(undefined);
-    const request = vi.fn((name: string, claim: () => Promise<unknown>) => {
-      expect(name).toBe(FUNNEL_MEMORY_KEY);
-      tail = tail.then(claim);
-      return tail;
-    });
-    vi.stubGlobal('navigator', { locks: withLocks ? { request } : undefined });
+    const request = vi.fn();
+    vi.stubGlobal('navigator', { locks: { request } });
     vi.stubGlobal('fetch', fetcher);
     vi.stubGlobal('location', { pathname: '/birth-chart/' });
     vi.resetModules();
@@ -203,14 +214,133 @@ describe('the funnel counter in the browser', () => {
     await vi.waitFor(() => expect(db.transactions).toHaveLength(1));
     const duplicate = tabB.countFunnelEvent('chart_started');
     const other = tabB.countFunnelEvent('chart_completed');
-    if (withLocks) expect(request).toHaveBeenCalledTimes(3);
-    else await vi.waitFor(() => expect(db.transactions).toHaveLength(3));
+    await vi.waitFor(() => expect(db.transactions).toHaveLength(3));
+    expect(request).not.toHaveBeenCalled();
     expect(fetcher).not.toHaveBeenCalled();
     db.resume();
     expect(await Promise.all([first, duplicate, other])).toEqual([true, false, true]);
     expect(fetcher.mock.calls.map(([, init]) => JSON.parse(String(init?.body)).event))
       .toEqual(['chart_started', 'chart_completed']);
     expect(JSON.parse(db.committed.get('daily')!).sent).toEqual(['chart_started', 'chart_completed']);
+  });
+
+  it.each(['blocked', 'timeout'] as const)('abandons a %s open, even if it later upgrades and succeeds', async (reason) => {
+    vi.useFakeTimers();
+    const { db, tx, store, request, fetcher } = pendingDatabase();
+    const result = countFunnelEvent('chart_started');
+    if (reason === 'blocked') request.onblocked();
+    else vi.advanceTimersByTime(CLAIM_TIMEOUT_MS);
+    expect(await result).toBe(false);
+    request.onupgradeneeded();
+    request.onsuccess();
+    expect(tx.abort).toHaveBeenCalled();
+    expect(db.createObjectStore).not.toHaveBeenCalled();
+    expect(db.transaction).not.toHaveBeenCalled();
+    expect(db.close).toHaveBeenCalled();
+    expect(store.put).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it.each(['waiting for read', 'waiting for commit', 'upgrading', 'versionchange'] as const)(
+    'aborts a pending transaction and drops late callbacks (%s)', async (phase) => {
+      vi.useFakeTimers();
+      const { db, tx, store, read, request, fetcher } = pendingDatabase();
+      const result = countFunnelEvent('chart_started');
+      if (phase === 'upgrading') request.onupgradeneeded();
+      else request.onsuccess();
+      if (phase === 'waiting for commit') read.onsuccess();
+      const puts = phase === 'waiting for commit' || phase === 'upgrading' ? 1 : 0;
+      expect(store.put).toHaveBeenCalledTimes(puts);
+      if (phase === 'versionchange') db.onversionchange();
+      else vi.advanceTimersByTime(CLAIM_TIMEOUT_MS);
+      expect(await result).toBe(false);
+      expect(tx.abort).toHaveBeenCalled();
+      expect(db.close).toHaveBeenCalled();
+      if (phase === 'upgrading') request.onsuccess();
+      else { read.onsuccess(); tx.oncomplete(); }
+      expect(store.put).toHaveBeenCalledTimes(puts);
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
+
+  it('checks the deadline even when the queued read runs before the timeout callback', async () => {
+    vi.useFakeTimers();
+    const { request, read, store, fetcher } = pendingDatabase();
+    const result = countFunnelEvent('chart_started');
+    request.onsuccess();
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + CLAIM_TIMEOUT_MS);
+    try {
+      read.onsuccess();
+      expect(await result).toBe(false);
+      expect(store.put).not.toHaveBeenCalled();
+      expect(fetcher).not.toHaveBeenCalled();
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it.each(['open denied', 'open failed', 'legacy storage denied'] as const)('fails closed when browser storage fails (%s)', async (failure) => {
+    const { request, read, store, fetcher } = pendingDatabase();
+    const deny = () => { throw new DOMException('denied', 'SecurityError'); };
+    if (failure === 'open denied') vi.stubGlobal('indexedDB', { open: deny });
+    if (failure === 'legacy storage denied') vi.stubGlobal('localStorage', { getItem: deny });
+    const result = countFunnelEvent('chart_started');
+    if (failure === 'open failed') request.onerror();
+    if (failure === 'legacy storage denied') { request.onsuccess(); read.onsuccess(); }
+    expect(await result).toBe(false);
+    expect(store.put).not.toHaveBeenCalled();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it.each(['before the claim', 'after the put'] as const)('sends only the new submission when UTC midnight passes %s', async (when) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-04T23:59:59Z') });
+    const { request, read, tx, store, fetcher } = pendingDatabase();
+    const delayed = countFunnelEvent('chart_started');
+    request.onsuccess();
+    if (when === 'after the put') read.onsuccess();
+    vi.setSystemTime(new Date('2026-12-05T00:00:00Z'));
+    if (when === 'before the claim') read.onsuccess();
+    tx.oncomplete();
+    expect(await delayed).toBe(false);
+    expect(store.put).toHaveBeenCalledTimes(when === 'before the claim' ? 0 : 1);
+
+    const db = claimDatabase();
+    if (store.put.mock.calls.length) db.committed.set('daily', store.put.mock.calls[0][0]);
+    expect(await countFunnelEvent('chart_started')).toBe(true);
+    expect(await countFunnelEvent('chart_started')).toBe(false);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher.mock.calls[0][1]?.body).toBe('{"event":"chart_started"}');
+    expect(JSON.parse(db.committed.get('daily')!).day).toBe('2026-12-05');
+  });
+
+  it('retains the event day while the page loads the counter module', async () => {
+    vi.stubEnv('PUBLIC_FUNNEL_COUNTERS_ENABLED', '1');
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-04T23:59:59Z') });
+    const db = claimDatabase();
+    const fetcher = okFetch();
+    vi.stubGlobal('fetch', fetcher);
+    vi.stubGlobal('location', { pathname: '/birth-chart/' });
+    countFunnel('chart_started');
+    vi.setSystemTime(new Date('2026-12-05T00:00:00Z'));
+    await vi.dynamicImportSettled();
+    expect(db.committed.size).toBe(0);
+    expect(fetcher).not.toHaveBeenCalled();
+    countFunnel('chart_started');
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledOnce());
+  });
+
+  it('drops a dispatch that resumes after the claim deadline', async () => {
+    vi.useFakeTimers();
+    const { request, read, tx, fetcher } = pendingDatabase();
+    const result = countFunnelEvent('chart_started');
+    request.onsuccess();
+    read.onsuccess();
+    tx.oncomplete();
+    vi.advanceTimersByTime(CLAIM_TIMEOUT_MS);
+    expect(await result).toBe(false);
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
   it('sends only after a committed claim, even when a write aborts after its put', async () => {
@@ -353,7 +483,32 @@ describe('the funnel counter in the browser', () => {
     expect(legacy.removeItem).not.toHaveBeenCalled();
     expect(await countFunnelEvent('chart_completed')).toBe(true);
     expect(JSON.parse(db.committed.get('daily')!)).toEqual({ version: 1, day, sent: ['chart_started', 'chart_completed'], firstSave: day, returned: true });
-    expect(legacy.values.size).toBe(0);
+    // An older tab still sees its original claim after the new tab commits.
+    expect(stored(legacy).sent).toEqual(['chart_started']);
+    expect(legacy.removeItem).not.toHaveBeenCalled();
+  });
+
+  it('honors legacy markers alongside a database that another tab already created', async () => {
+    const day = '2026-12-04';
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(day) });
+    const legacy = memoryStorage();
+    const db = claimDatabase(legacy);
+    const fetcher = okFetch();
+    vi.stubGlobal('fetch', fetcher);
+    vi.stubGlobal('location', { pathname: '/birth-chart/' });
+    expect(await countFunnelEvent('chart_completed')).toBe(true);
+    // The localStorage-only tab claims an event after the IDB tab initialized.
+    const oldRecord = JSON.stringify({ version: 1, day, sent: ['chart_started'], firstSave: '2026-12-01', returned: true });
+    legacy.setItem(FUNNEL_MEMORY_KEY, oldRecord);
+    expect(await countFunnelEvent('chart_started')).toBe(false);
+    expect(await countFunnelEvent('chart_saved_local')).toBe(true);
+    expect(legacy.getItem(FUNNEL_MEMORY_KEY)).toBe(oldRecord);
+    expect(JSON.parse(db.committed.get('daily')!)).toEqual({
+      version: 1, day, sent: ['chart_started', 'chart_completed', 'chart_saved_local'], firstSave: '2026-12-01', returned: true,
+    });
+    vi.stubGlobal('location', { pathname: '/today/' });
+    expect(await countFunnelEvent('return_today_d2_d7')).toBe(false);
+    expect(fetcher.mock.calls.map(([, init]) => init?.body)).toEqual(['{"event":"chart_completed"}', '{"event":"chart_saved_local"}']);
   });
 
   it('writes nothing on a visit that counts nothing', async () => {

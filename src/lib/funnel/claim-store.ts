@@ -1,58 +1,86 @@
-/** One fixed, transactional record shared by every tab, including tabs without Web Locks. */
+/** One fixed record. IndexedDB serializes readwrite transactions across tabs. */
 export const FUNNEL_MEMORY_KEY = 'zodiacs.funnel.v1';
-export type UpdateFunnelRecord = (edit: (previous: string | null) => string | null) => Promise<boolean>;
+export const CLAIM_TIMEOUT_MS = 2_000;
+export type UpdateFunnelRecord = (
+  edit: (previous: string | null, legacy: string | null) => string | null,
+  deadline: number,
+) => Promise<boolean>;
 
-export const updateFunnelRecord: UpdateFunnelRecord = (edit) => new Promise((resolve) => {
+export const updateFunnelRecord: UpdateFunnelRecord = (edit, deadline) => new Promise((resolve) => {
   const open = indexedDB.open(FUNNEL_MEMORY_KEY, 1);
-  let created = false;
-  let legacy: string | null = null;
+  let db: IDBDatabase | undefined;
+  let tx: IDBTransaction | null = null;
+  let settled = false;
+  let claimed = false;
+  const timer = setTimeout(abandon, Math.max(0, deadline - performance.now()));
 
-  function writeClaim(store: IDBObjectStore, previous: string | null): boolean {
-    const next = edit(previous);
-    if (next === null) return false;
-    store.put(next, 'daily');
-    return true;
+  function finish(success: boolean) {
+    settled = true;
+    clearTimeout(timer);
+    db?.close();
+    resolve(success);
   }
 
+  function abandon() {
+    try { tx?.abort(); } catch { /* already committed or aborted */ }
+    finish(false);
+  }
+
+  function active() {
+    // A suspended tab can deliver an IDB callback before its overdue timer.
+    if (!settled && performance.now() < deadline) return true;
+    abandon();
+    return false;
+  }
+
+  function writeClaim(store: IDBObjectStore, previous: string | null) {
+    // Older clients still own this marker. It can coexist with a database
+    // created by a previous release, so consult it on every claim.
+    const next = edit(previous, localStorage.getItem(FUNNEL_MEMORY_KEY));
+    if (next !== null && active()) {
+      store.put(next, 'daily');
+      claimed = true;
+    }
+  }
+
+  open.onblocked = abandon;
+  open.onerror = abandon;
   open.onupgradeneeded = () => {
+    db = open.result;
+    db.onversionchange = abandon;
+    tx = open.transaction;
+    if (!active()) return;
     try {
-      legacy = localStorage.getItem(FUNNEL_MEMORY_KEY);
-      created = writeClaim(open.result.createObjectStore('claims'), legacy);
-      // A visit to Today with no eligible return leaves no database behind.
-      if (!created) open.transaction!.abort();
+      writeClaim(db.createObjectStore('claims'), null);
+      // A first visit to Today with no eligible return creates no database.
+      if (!claimed) abandon();
     } catch {
-      open.transaction!.abort();
+      abandon();
     }
   };
-  open.onerror = () => resolve(false);
   open.onsuccess = () => {
-    const db = open.result;
-    if (created) {
-      // The upgrade and its first claim have committed. Retire the old record.
-      db.close();
-      if (legacy !== null) {
-        try { localStorage.removeItem(FUNNEL_MEMORY_KEY); } catch { /* the database owns future claims */ }
-      }
-      resolve(true);
-      return;
-    }
+    db = open.result;
+    db.onversionchange = abandon;
+    tx = null;
+    if (!active()) return;
+    if (claimed) return finish(true); // The upgrade transaction committed.
     try {
-      const tx = db.transaction('claims', 'readwrite');
+      tx = db.transaction('claims', 'readwrite');
+      tx.onabort = () => finish(false);
+      tx.onerror = abandon;
+      tx.oncomplete = () => { if (active()) finish(claimed); };
       const store = tx.objectStore('claims');
-      let claimed = false;
-      tx.onabort = () => { db.close(); resolve(false); };
-      tx.oncomplete = () => { db.close(); resolve(claimed); };
       const read = store.get('daily');
       read.onsuccess = () => {
+        if (!active()) return;
         try {
-          claimed = writeClaim(store, read.result ?? null);
+          writeClaim(store, read.result ?? null);
         } catch {
-          tx.abort();
+          abandon();
         }
       };
     } catch {
-      db.close();
-      resolve(false);
+      abandon();
     }
   };
 });

@@ -12,7 +12,8 @@ import {
   instanceCeiling,
   isSiteOrigin,
 } from './count-api';
-import { FUNNEL_COUNTERS_SWITCH, FUNNEL_COUNT_PATH, FUNNEL_EVENTS } from './events';
+import { funnelRequest } from './counter';
+import { FUNNEL_CONTENT_TYPE, FUNNEL_COUNTERS_SWITCH, FUNNEL_COUNT_PATH, FUNNEL_EVENTS } from './events';
 
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 
@@ -46,7 +47,7 @@ function request(body: unknown, headers: Record<string, string> = {}, method = '
     host: 'zodiacs.org',
     'x-forwarded-host': 'zodiacs.org',
     'sec-fetch-site': 'same-origin',
-    'content-type': 'application/json',
+    'content-type': FUNNEL_CONTENT_TYPE,
     'content-length': String(Buffer.byteLength(text)),
     ...PLANTED,
     ...headers,
@@ -122,6 +123,18 @@ describe('the funnel count endpoint', () => {
     expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({ count_scope: 'production', count_event: 'chart_completed' });
   });
 
+  it('counts only the transactional client when old and new tabs POST the same event', async () => {
+    const fetcher = storeFetch();
+    const current = funnelRequest('chart_started');
+    const body = String(current.body);
+    const [oldTab, newTab] = await Promise.all([
+      call(body, { fetcher, headers: { 'content-type': 'application/json' } }),
+      call(body, { fetcher, headers: { 'content-type': new Headers(current.headers).get('content-type')! } }),
+    ]);
+    expect([oldTab.res.statusCode, newTab.res.statusCode]).toEqual([415, 204]);
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+
   it('reads no cookie, IP address, user agent or referrer, and passes none of them to the store', async () => {
     const { res, fetcher, probe } = await call({ event: 'return_today_d2_d7' });
     expect(res.statusCode).toBe(204);
@@ -181,6 +194,7 @@ describe('the funnel count endpoint', () => {
       [{ method: 'GET' }, 405, 'method_not_allowed'],
       [{ method: 'OPTIONS' }, 405, 'method_not_allowed'],
       [{ method: 'PUT' }, 405, 'method_not_allowed'],
+      [{ headers: { 'content-type': 'application/json' } }, 415, 'unsupported_media_type'],
       [{ headers: { 'content-type': 'text/plain' } }, 415, 'unsupported_media_type'],
       [{ headers: { 'content-type': 'application/x-www-form-urlencoded' } }, 415, 'unsupported_media_type'],
       [{ headers: { 'content-type': '' } }, 415, 'unsupported_media_type'],

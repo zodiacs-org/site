@@ -112,15 +112,19 @@ nothing (the call sites fold away at build time) and the endpoint answers 404.
 - Browser (`src/lib/funnel/count.ts`, `counter.ts`): each word goes at most
   once a UTC day from a browser, only from its own English page. The request
   is a keepalive `fetch` POST to `/api/funnel/count` with the body
-  `{"event": word}` and nothing else, `credentials: 'omit'`,
+  `{"event": word}`, `Content-Type: application/json; version=2`, `credentials: 'omit'`,
   `referrerPolicy: 'no-referrer'`, `cache: 'no-store'`, `redirect: 'error'`.
   `sendBeacon` is not used because it always sends cookies. The browser keeps
   one record in IndexedDB with the UTC day, the steps claimed that day, the
   first save day and whether the return was claimed. The record stays on
-  the device. Every tab claims a step in a readwrite transaction before
-  fetching, including browsers without Web Locks. If the transaction fails,
-  the request is skipped. A failed request consumes the claim, including the
-  one D2 to D7 return. Only requests the server receives can add to a total.
+  the device. Each tab checks the event's UTC day inside the IndexedDB
+  transaction and again before dispatch. Opening the database and committing
+  the claim share a two-second deadline. A blocked open, expired claim or
+  storage failure drops the request. Older tabs keep their local storage
+  markers. The current client honors them, and the endpoint rejects older
+  clients' unversioned JSON before counting. A failed request consumes the
+  claim, including the one D2 to D7 return. Only requests the server receives
+  can add to a total.
 - Server (`src/lib/funnel/count-api.ts`, rewritten into
   `api/compatibility.ts`): reads only the Origin, Sec-Fetch-Site, Host,
   Content-Type and Content-Length headers, never a cookie, the IP address,
@@ -138,8 +142,10 @@ nothing (the call sites fold away at build time) and the endpoint answers 404.
   `PUBLIC_FUNNEL_COUNTERS_ENABLED=1` in production and redeploy (the privacy
   page describes the counts only while it is set); optionally add a Vercel
   Firewall rate-limit rule on `/api/funnel/count`. `tests/privacy-leak.spec.ts`
-  treats any write to the site's own host as a leak, so run it on a flag-off
-  build, or expect exactly these POSTs on a flag-on one.
+  requires zero writes to the site's own host by default. When testing a
+  flag-on build, pass the same flag to the test process. The natal flow then
+  expects one start and one completion POST. The compatibility and invitation
+  flows still require zero writes.
 
 ## Directive event taxonomy
 

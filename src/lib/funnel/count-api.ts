@@ -22,7 +22,7 @@
  *   cookie is ever set.
  */
 import { serviceRpc } from '../../ai-tools/quota.js';
-import { FUNNEL_COUNTERS_SWITCH, isFunnelEvent, type FunnelEvent } from './events.js';
+import { FUNNEL_CONTENT_TYPE, FUNNEL_COUNTERS_SWITCH, isFunnelEvent, type FunnelEvent } from './events.js';
 
 export const FUNNEL_RPC = 'funnel_count_v1';
 /** The rewrite's own query key (vercel.json). A request carrying any other key is refused. */
@@ -153,7 +153,7 @@ export async function handleFunnelCount(req: any, res: any, deps: FunnelCountDep
   }
   if (!onlyRouteQuery(req)) return send(res, 400, 'invalid_request');
   if (!isSiteOrigin(req, deps.env)) return send(res, 403, 'forbidden');
-  if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/iu.test(header(req, 'content-type').trim())) {
+  if (header(req, 'content-type').trim().toLowerCase() !== FUNNEL_CONTENT_TYPE) {
     return send(res, 415, 'unsupported_media_type');
   }
   const declared = Number(header(req, 'content-length') || 0);

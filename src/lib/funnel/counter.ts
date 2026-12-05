@@ -17,8 +17,8 @@
  * - The page never waits: a refused, failed or offline request is
  *   dropped, never retried, and never changes the page.
  */
-import { FUNNEL_COUNT_PATH, FUNNEL_EVENTS, isFunnelEvent, type FunnelEvent } from './events';
-import { FUNNEL_MEMORY_KEY, updateFunnelRecord, type UpdateFunnelRecord } from './claim-store';
+import { FUNNEL_CONTENT_TYPE, FUNNEL_COUNT_PATH, FUNNEL_EVENTS, isFunnelEvent, type FunnelEvent } from './events';
+import { CLAIM_TIMEOUT_MS, updateFunnelRecord, type UpdateFunnelRecord } from './claim-store';
 
 /** Today counts as a return from the 2nd to the 7th UTC day after the first save, which is day 0. */
 export const RETURN_FIRST_DAY = 2;
@@ -48,11 +48,10 @@ export interface FunnelMemory {
 
 export interface FunnelCounterDeps {
   update: UpdateFunnelRecord;
-  locks?: Pick<LockManager, 'request'> | null;
   fetcher: typeof fetch | null;
   /** The page's path, such as '/today/'. */
   path: string;
-  now: Date;
+  now: () => Date;
 }
 
 export function utcDay(date: Date): string {
@@ -99,7 +98,7 @@ export function readFunnelMemory(raw: string | null, today: string): FunnelMemor
 export function funnelRequest(event: FunnelEvent): RequestInit {
   return {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': FUNNEL_CONTENT_TYPE },
     body: JSON.stringify({ event }),
     // The default 'cors' mode keeps the real Origin on this same-origin POST,
     // which the server checks; 'same-origin' with 'no-referrer' would send null.
@@ -114,22 +113,29 @@ export function funnelRequest(event: FunnelEvent): RequestInit {
 function browserDeps(): FunnelCounterDeps {
   return {
     update: updateFunnelRecord,
-    locks: globalThis.navigator?.locks,
     fetcher: typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : null,
     path: globalThis.location?.pathname ?? '',
-    now: new Date(),
+    now: () => new Date(),
   };
 }
 
 /** Commit the marker before starting the request, so a failed delivery is never retried. */
-export async function countFunnelEvent(event: FunnelEvent, deps?: FunnelCounterDeps): Promise<boolean> {
+export async function countFunnelEvent(event: FunnelEvent, deps?: FunnelCounterDeps, occurredAt?: Date): Promise<boolean> {
   try {
-    const { update, locks, fetcher, path, now } = deps ?? browserDeps();
+    const { update, fetcher, path, now } = deps ?? browserDeps();
     if (!isFunnelEvent(event) || path !== FUNNEL_EVENT_PAGES[event] || !fetcher) return false;
-    const today = utcDay(now);
-    const claim = () => update((previous) => {
+    const today = utcDay(occurredAt ?? now());
+    const deadline = performance.now() + CLAIM_TIMEOUT_MS;
+    const claimed = await update((previous, legacy) => {
+      if (utcDay(now()) !== today) return null;
       const memory = readFunnelMemory(previous, today);
-      // An older tab resuming after midnight must not roll a newer tab's markers back.
+      if (legacy !== null) {
+        const old = readFunnelMemory(legacy, today);
+        if (old.day > today) return null;
+        memory.sent = FUNNEL_EVENTS.filter((word) => memory.sent.includes(word) || old.sent.includes(word));
+        if (old.firstSave && (!memory.firstSave || old.firstSave < memory.firstSave)) memory.firstSave = old.firstSave;
+        memory.returned ||= old.returned;
+      }
       if (memory.day > today || memory.sent.includes(event)) return null;
       if (event === 'return_today_d2_d7') {
         const elapsed = memory.firstSave === null ? null : daysBetween(memory.firstSave, today);
@@ -139,13 +145,12 @@ export async function countFunnelEvent(event: FunnelEvent, deps?: FunnelCounterD
       if (event === 'chart_saved_local') memory.firstSave ??= today;
       memory.sent.push(event);
       return JSON.stringify(memory);
-    });
-    const claimed = await (locks ? locks.request(FUNNEL_MEMORY_KEY, claim) : claim());
-    if (!claimed) return false;
+    }, deadline);
+    if (!claimed || utcDay(now()) !== today || performance.now() >= deadline) return false;
     void fetcher(FUNNEL_COUNT_PATH, funnelRequest(event)).catch(() => undefined);
     return true;
   } catch {
-    // Storage or locks can be denied and fetch can throw synchronously.
+    // Storage can be denied and fetch can throw synchronously.
     return false;
   }
 }

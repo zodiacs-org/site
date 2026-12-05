@@ -17,6 +17,8 @@ export type FunnelEvent = typeof FUNNEL_EVENTS[number];
 
 /** Where a page sends a count. vercel.json rewrites it to api/compatibility.ts, so no function is added. */
 export const FUNNEL_COUNT_PATH = '/api/funnel/count';
+/** Only clients using transactional claims may increment totals on this route. */
+export const FUNNEL_CONTENT_TYPE = 'application/json; version=2';
 
 /**
  * Off unless exactly '1'. The pages read it at build time (with it off they
