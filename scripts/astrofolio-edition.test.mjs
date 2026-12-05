@@ -8,7 +8,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
-import React from 'react';
+import { openEdition } from '../tests/helpers/astrofolio-edition.mjs';
+import { PROFILE_SUN_SIGN_KEY } from '../src/lib/profile/sun-sign-reader.mjs';
 import {
   EDITION_ART_SIZES,
   EDITION_COPY,
@@ -319,73 +320,36 @@ describe('Astrofolio story-first edition (ZOD-427)', () => {
     expect(script).not.toMatch(/setItem|removeItem|replaceState|pushState|location\.(?:href|assign|replace)|fetch\(|sendBeacon|XMLHttpRequest|zodiacsAnalytics|cookie/u);
   });
 
-  it.each(['', '?sign=gemini'])('rechecks profile access in the hydrated edition (%s)', async (search) => {
-    const win = new EventTarget();
-    win.location = { search };
-    const storage = { getItem: vi.fn(() => 'scorpio') };
-    // Shallow-render the shipped root and its edition. Keep state between
-    // renders, and deliver access and storage events to its real subscription.
-    const state = [];
-    let slot = 0;
-    let root, edition, unsubscribe;
-    function render() {
-      slot = 0;
-      const tree = root();
-      const main = tree.props.children.find((child) => child?.type === 'main');
-      const component = main.props.children[0];
-      edition = component.type(component.props);
-    }
-    const hooks = {
-      ...React,
-      useState(initial) {
-        const index = slot++;
-        if (!(index in state)) state[index] = typeof initial === 'function' ? initial() : initial;
-        return [state[index], (value) => { state[index] = value; }];
-      },
-      useMemo: (fn) => fn(), useCallback: (fn) => fn, useRef: (current) => ({ current }),
-      useEffect() {}, useLayoutEffect() {},
-      useSyncExternalStore(subscribe, snapshot) {
-        unsubscribe ??= subscribe(render);
-        return snapshot();
-      },
-    };
-    vm.runInNewContext(await read('public/assets/app.js'), {
-      React: hooks, ReactDOM: { createRoot: () => ({ render(el) { root = el.type; } }) },
-      window: win, localStorage: storage, URLSearchParams,
-      document: { getElementById: () => null, querySelector: () => null, documentElement: { classList: { contains: () => false } } },
-      Date: class extends Date { constructor(...args) { super(...(args.length ? args : ['2026-12-04T12:00:00Z'])); } },
-    });
-    const active = () => edition.props['data-edition'];
-    const children = () => React.Children.toArray(edition.props.children.props.children);
-    const art = () => children().find((child) => child.type.name === 'EditionArt');
-    const tags = () => children().find((child) => child.props.className === 'edition__stories')
-      .props.children.map((story) => story.props.children[0].props.children[2].props.children);
+  it('keeps the opening runway across UTC midnight and restores it on lease revocation', async () => {
+    const { page, local, grant, revoke, canRead } = await openEdition();
+    const publicOrder = page.order();
+    expect(publicOrder[0]).toBe('sagittarius');
+    expect(page.active()).toBe('sagittarius');
+    expect(page.tag('scorpio')).toBe('');
+    expect(page.tag('sagittarius')).toBe('In season now');
+    vi.advanceTimersByTime(4000);
+    page.render();
+    expect(page.tag('capricorn')).toBe('In season now');
+    expect(page.order()).toEqual(publicOrder);
+    expect(local.getItem).not.toHaveBeenCalledWith(PROFILE_SUN_SIGN_KEY);
 
-    const publicSign = search ? 'gemini' : 'sagittarius';
-    render();
-    expect(active()).toBe(publicSign);
-    expect(art().props.item.asset.sign).toBe(publicSign);
-    expect(tags()).not.toContain('Your sign');
-    win.zodiacsProfileAccess = { canRead: () => false };
-    win.dispatchEvent(new Event('zodiacs:profile-access'));
-    expect(storage.getItem).not.toHaveBeenCalled();
+    await grant();
+    expect(canRead()).toBe(true);
+    expect(page.active()).toBe('scorpio');
+    expect(page.order()[0]).toBe('scorpio');
+    expect(page.tag('scorpio')).toBe('Your sign');
+    expect(page.art().props.item.asset.sign).toBe('scorpio');
+    const privateArt = page.art().key;
 
-    win.zodiacsProfileAccess = { canRead: () => true };
-    win.dispatchEvent(new Event('zodiacs:profile-access'));
-    expect(storage.getItem).toHaveBeenCalledWith('zodiacs:today-sun-sign:v1');
-    expect(active()).toBe(search ? 'gemini' : 'scorpio');
-    expect(tags()).toContain('Your sign');
-    const priorArtKey = art().key;
-
-    storage.getItem.mockClear();
-    win.zodiacsProfileAccess = { canRead: () => false };
-    win.dispatchEvent(new Event('zodiacs:profile-access'));
-    expect(active()).toBe(publicSign);
-    expect(art().props.item.asset.sign).toBe(publicSign);
-    expect(art().key).not.toBe(priorArtKey); // Discard even a pending picture crossfade.
-    expect(tags()).not.toContain('Your sign');
-    expect(storage.getItem).not.toHaveBeenCalled();
-    unsubscribe();
+    local.getItem.mockClear();
+    revoke();
+    expect(canRead()).toBe(false);
+    expect(page.active()).toBe('sagittarius');
+    expect(page.order()).toEqual(publicOrder);
+    expect(page.tag('scorpio')).toBe('');
+    expect(page.art().props.item.asset.sign).toBe('sagittarius');
+    expect(page.art().key).not.toBe(privateArt);
+    expect(local.getItem).not.toHaveBeenCalledWith(PROFILE_SUN_SIGN_KEY);
   });
 
   it('renders the committed shell from the shared words and re-renders it for the season', async () => {

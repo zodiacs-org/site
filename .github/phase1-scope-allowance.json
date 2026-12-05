@@ -4,6 +4,7 @@
   "baseCommit": "23868deda8b7e167241a17091646c74c64d0d3f3",
   "protectedPaths": [
     "public/assets/app.js",
+    "scripts/build-app.mjs",
     "scripts/registry-consumer-contract.test.mjs",
     "scripts/registry-pastel-polish.test.mjs",
     "src/app.jsx",

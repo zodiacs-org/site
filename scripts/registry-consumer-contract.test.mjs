@@ -2,6 +2,8 @@ import { access, readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { PROFILE_SUN_SIGN_KEY } from '../src/lib/profile/sun-sign-reader.mjs';
+import { openEdition } from '../tests/helpers/astrofolio-edition.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFile(resolve(root, path), 'utf8');
@@ -503,18 +505,49 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     expect(source).not.toContain('function zodiacMarketsPath(');
   });
 
-  it('uses query, saved sign, then current season without saving ordinary selection', async () => {
-    const source = await read('src/app.jsx');
-    const rootBlock = functionBlock(source, 'Zodiacs');
-    ordered(rootBlock, [
-      "new URLSearchParams(window.location.search).get('sign')",
-      "window.localStorage.getItem('zodiacs:today-sun-sign:v1')",
-      'currentSeason()?.sign.ticker',
-    ]);
-    expect(rootBlock).toContain('const [anchorTicker] = useState(activeTicker);');
-    expect(functionBlock(source, 'CampaignRunway')).not.toContain('localStorage.setItem');
-    expect(functionBlock(source, 'CampaignBag')).not.toContain('localStorage.setItem');
-    expect(rootBlock).not.toContain("window.localStorage.setItem('zodiacs:today-sun-sign:v1'");
+  it.each([
+    { picked: 'pisces', search: '?sign=gemini', publicSign: 'pisces', grantedSign: 'pisces' },
+    { picked: '', search: '?sign=gemini', publicSign: 'gemini', grantedSign: 'gemini' },
+    { picked: '', search: '?sign=unknown', publicSign: 'sagittarius', grantedSign: 'scorpio' },
+  ])('keeps the opening priority and follows verified access ($picked, $search)', async ({
+    picked, search, publicSign, grantedSign,
+  }) => {
+    const { page, local, session, grant, revoke, recheck, canRead } = await openEdition({ picked, search });
+    expect(canRead()).toBe(false);
+    expect(page.active()).toBe(publicSign);
+    expect(local.getItem).not.toHaveBeenCalledWith(PROFILE_SUN_SIGN_KEY);
+    await grant();
+    expect(canRead()).toBe(true);
+    expect(local.getItem).toHaveBeenCalledWith(PROFILE_SUN_SIGN_KEY);
+    expect(page.active()).toBe(grantedSign);
+    expect(page.order()[0]).toBe(grantedSign);
+
+    function checkSelections(anchor) {
+      for (const store of [local, session]) {
+        store.setItem.mockClear();
+        store.removeItem.mockClear();
+      }
+      page.selectEdition('aquarius');
+      expect(page.active()).toBe('aquarius');
+      page.selectRunway('taurus');
+      expect(page.active()).toBe('taurus');
+      page.selectBag('aries');
+      expect(page.active()).toBe('aries');
+      expect(page.order()[0]).toBe(anchor);
+      for (const store of [local, session]) {
+        expect(store.setItem).not.toHaveBeenCalled();
+        expect(store.removeItem).not.toHaveBeenCalled();
+      }
+    }
+    revoke();
+    local.getItem.mockClear();
+    checkSelections(publicSign);
+    expect(local.getItem).not.toHaveBeenCalledWith(PROFILE_SUN_SIGN_KEY);
+    await recheck();
+    expect(canRead()).toBe(true);
+    expect(page.active()).toBe('aries');
+    checkSelections(grantedSign);
+    revoke();
   });
 
   it('uses one market read shared by the bag, runway, and leaderboard', async () => {

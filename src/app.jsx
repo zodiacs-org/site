@@ -7708,8 +7708,8 @@
       const [openingTicker] = useState(openingEditionTicker);
       const [pickedTicker, setActiveTicker] = useState('');
       const savedSign = React.useSyncExternalStore(subscribeEditionSign, verifiedEditionSign);
-      const seasonTicker = useCurrentSeason()?.sign.ticker ?? SIGNS[0].ticker;
-      const anchorTicker = openingTicker || validTerminalSign(savedSign)?.ticker || seasonTicker;
+      const [openingSeason] = useState(() => currentSeason()?.sign.ticker ?? SIGNS[0].ticker);
+      const anchorTicker = openingTicker || validTerminalSign(savedSign)?.ticker || openingSeason;
       const activeTicker = pickedTicker || anchorTicker;
       const sign = useMemo(
         () => SIGNS.find(s => s.ticker === activeTicker) ?? SIGNS[0],
