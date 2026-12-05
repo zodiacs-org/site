@@ -145,7 +145,7 @@ export function BirthFields({
 }: BirthFieldsProps) {
   const unknownTimeToggle = showUnknownTime && (
     <label class="field__toggle">
-      <input type="checkbox" checked={!timeKnown}
+      <input class="field__time-switch" type="checkbox" checked={!timeKnown}
         onChange={(e) => onTimeKnownChange(!(e.target as HTMLInputElement).checked)} />
       {t(locale, 'noBirthTime')}
     </label>

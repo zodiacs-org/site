@@ -79,7 +79,7 @@ const jsonLd = [
         document.addEventListener('DOMContentLoaded', function () {
           document.querySelectorAll('a[href="/astrofolio/"],a[href^="/registry/"],a[href^="/sdk/"]').forEach(function (element) {
             if (element.closest('[data-nav], [data-mobile-menu]')) return;
-            var footerWing = element.closest('.footer__col, .zfooter__group');
+            var footerWing = element.closest('[data-footer-registry]');
             (footerWing || element).remove();
           });
         }, { once: true });
@@ -92,8 +92,7 @@ const jsonLd = [
     html[data-chart-share-receiver] a[href^="/sdk/"],
     html[data-chart-share-receiver] .calc__record,
     html[data-chart-share-receiver] [data-registry-aura-chart-link],
-    html[data-chart-share-receiver] .footer__col:has(a[href^="/registry/"]),
-    html[data-chart-share-receiver] .zfooter__group:has(a[href^="/registry/"]) { display: none !important; }
+    html[data-chart-share-receiver] [data-footer-registry] { display: none !important; }
   </style>
   <style slot="head" is:inline data-zdx-birth-chart-route set:html={birthChartCss} />
 

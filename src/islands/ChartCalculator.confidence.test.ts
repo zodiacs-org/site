@@ -705,7 +705,7 @@ describe('the no-time notice says what the birth date verified', () => {
 
 describe('birth chart form and reading level', () => {
   it('renders the time, unknown-time toggle, submit and level controls in keyboard order', () => {
-    const html = render(h(ChartCalculator, { mode: 'full', levels: h('button', { id: 'test-level' }, 'Beginner') }));
+    const html = render(h(ChartCalculator, { mode: 'full', toggleBelowTime: true, levels: h('button', { id: 'test-level' }, 'Beginner') }));
     const controls = ['id="birth-time"', 'type="checkbox"', 'type="submit"', 'id="test-level"'];
     const indices = controls.map(control => html.indexOf(control));
     expect(indices.every(index => index >= 0)).toBe(true);

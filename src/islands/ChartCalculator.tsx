@@ -92,7 +92,12 @@ import '../styles/evidence-disclosure.css';
 
 type Mode = 'full' | 'moon' | 'rising';
 
-interface Props { mode: Mode; locale?: Locale; levels?: ComponentChildren }
+interface Props {
+  mode: Mode;
+  locale?: Locale;
+  levels?: ComponentChildren;
+  toggleBelowTime?: boolean;
+}
 
 interface RunInput {
   date: string;
@@ -312,7 +317,7 @@ function initialField(selector: string): HTMLInputElement | HTMLSelectElement | 
   return globalThis.document?.querySelector(selector) as HTMLInputElement | HTMLSelectElement | null | undefined;
 }
 
-export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels }: Props) {
+export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels, toggleBelowTime }: Props) {
   const locale = normalizeCatalogLocale(rawLocale);
   const russianCopy = locale === 'ru' ? russianRuntime() : null;
   const releasedLocale: ReleasedLocale | null = locale === 'ru' ? null : locale;
@@ -2477,7 +2482,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                 setFieldErrors((current) => current.place ? { ...current, place: false } : current);
               }}
               showUnknownTime={mode !== 'rising'}
-              toggleBelowTime={Boolean(levels)}
+              toggleBelowTime={toggleBelowTime}
               requireKnownTime
               timeHelp={mode === 'rising' ? locale === 'en' ? (
                 <>
