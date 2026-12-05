@@ -746,7 +746,15 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     transition: opacity var(--dur-1) var(--ease), transform var(--dur-1) var(--ease);
   }
   .nav-menu.is-open { opacity: 1; transform: none; }
-  .tools-menu { width: min(100% - 32px, 780px); padding: 14px; }
+  .tools-menu {
+    width: min(100% - 32px, 780px);
+    /* 14px top inset, 52px nav, 10px menu gap and 12px below the panel. */
+    box-sizing: border-box;
+    max-height: calc(100dvh - 88px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 14px;
+  }
   /* Three groups of two doors. The menu opens only from the desktop row, so
      the three columns always fit; the arrow keys step down a group and
      across to the next one (dropdown(..., 2, 1) below). */
@@ -922,7 +930,7 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
   }
 
   /* ── Mobile overlay ── */
-  :global(body:has([data-mobile-menu]:not([hidden])) .zguide-launcher) {
+  :global(html.nav-menu-open .zguide-launcher) {
     visibility: hidden;
     pointer-events: none;
   }
@@ -1447,6 +1455,7 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
       ? (burger.dataset.closeLabel || 'Close menu')
       : (burger.dataset.openLabel || 'Menu'));
     mobileMenu.hidden = !open;
+    document.documentElement.classList.toggle('nav-menu-open', open);
     mobileMenu.classList.toggle('is-open', open);
     document.documentElement.style.overflow = open ? 'hidden' : '';
     // The overlay covers the page, so focus must travel with it: into the
@@ -1561,6 +1570,13 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     }
     function start() {
       sync();
+      if (dock) {
+        // explorer.css switches an open inspector from sticky to fixed at this width.
+        var sheet = window.matchMedia && window.matchMedia('(max-width: 959.5px)');
+        if (sheet && sheet.addEventListener) sheet.addEventListener('change', queue);
+        window.addEventListener('resize', queue);
+        window.addEventListener('orientationchange', queue);
+      }
       if (window.MutationObserver) {
         new MutationObserver(queue).observe(document.body, {
           subtree: true,

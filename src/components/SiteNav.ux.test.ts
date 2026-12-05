@@ -189,8 +189,17 @@ function dockHarness({ readyState = 'complete' }: { readyState?: string } = {}) 
     constructor(private callback: () => void) {}
     observe(target: unknown, options: Record<string, unknown>) { observers.push({ callback: this.callback, target, options }); }
   }
+  const viewport = new EventTarget();
+  const sheetMedia = new EventTarget();
   runInNewContext(dockScript, {
-    window: { MutationObserver },
+    window: {
+      MutationObserver,
+      addEventListener: viewport.addEventListener.bind(viewport),
+      matchMedia: (query: string) => {
+        expect(query).toBe('(max-width: 959.5px)');
+        return sheetMedia;
+      },
+    },
     document,
     MutationObserver,
     requestAnimationFrame: (fn: () => void) => frames.push(fn),
@@ -199,7 +208,7 @@ function dockHarness({ readyState = 'complete' }: { readyState?: string } = {}) 
   const mutate = () => { for (const observer of observers) observer.callback(); };
   const flush = () => { while (frames.length) frames.shift()!(); };
   const settle = () => { mutate(); flush(); };
-  return { dock, menu, tools, details, glyph, profile, overlays, observers, frames, domReady, writes, clicks, toolsToggle, search: searchListeners, settle, mutate, flush };
+  return { viewport, sheetMedia, dock, menu, tools, details, glyph, profile, overlays, observers, frames, domReady, writes, clicks, toolsToggle, search: searchListeners, settle, mutate, flush };
 }
 
 // ── Fake DOM for the processed nav module (keyboard grid) ───────────────
@@ -322,7 +331,7 @@ function navHarness() {
     if (!event.propagationStopped) for (const fn of documentListeners.get('keydown') ?? []) fn(event);
     return event;
   };
-  return { doc, toolsToggle, signsToggle, toolsMenu, signsMenu, toolItems, signItems, moreLink, summary, key };
+  return { doc, root, burger, mobileMenu, toolsToggle, signsToggle, toolsMenu, signsMenu, toolItems, signItems, moreLink, summary, key };
 }
 
 // ── Tests ────────────────────────────────────────────────────────────────
@@ -592,6 +601,32 @@ describe('SiteNav phone tab bar: standing down for covering surfaces', () => {
     expect(read('../islands/explorer/Inspector.tsx')).toContain('class={`insp insp--card insp--${detent}');
   });
 
+  it('updates an already-open inspector on viewport changes without a DOM mutation', () => {
+    const h = dockHarness();
+    const inspector = node({ classes: ['insp--card'], position: 'sticky' });
+    h.overlays.push(inspector);
+    h.settle();
+    expect(h.dock.hidden).toBe(false);
+    for (const [target, type] of [[h.sheetMedia, 'change'], [h.viewport, 'resize'], [h.viewport, 'orientationchange']] as const) {
+      inspector.position = 'fixed';
+      target.dispatchEvent(new Event(type));
+      h.flush();
+      expect(h.dock.hidden, type).toBe(true);
+      inspector.position = 'sticky';
+      target.dispatchEvent(new Event(type));
+      h.flush();
+      expect(h.dock.hidden, type).toBe(false);
+    }
+    expect(read('../styles/explorer.css')).toMatch(/@media \(max-width: 959\.5px\)\s*\{[^@]*?\.insp--card\s*\{\s*position: fixed;/u);
+  });
+
+  it('makes the entire expanded Tools menu scroll within a short viewport', () => {
+    const panel = declarations(css, '.tools-menu');
+    expect(panel['max-height']).toBe('calc(100dvh - 88px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))');
+    expect(panel['overflow-y']).toBe('auto');
+    expect(panel['box-sizing']).toBe('border-box');
+  });
+
   it('stands down for an open modal panel or dialog, and returns when it closes', () => {
     const harness = dockHarness();
     const search = node({ ariaModal: 'true' });
@@ -762,12 +797,21 @@ describe('SiteNav budgets and standing contracts', () => {
     expect(dockScript).not.toMatch(/\bimport\b|\bexport\b/u);
   });
 
-  it('adds no :has() selector, in CSS or in script', () => {
-    // The one sanctioned rule hides the Guide while the native menu is open
-    // (scripts/nav-stability.test.mjs); nothing else may use :has().
-    expect(css.match(/:has\(/gu)).toHaveLength(1);
-    expect(css).toContain(':global(body:has([data-mobile-menu]:not([hidden])) .zguide-launcher) {');
+  it('uses no :has() selector in CSS or script', () => {
+    expect(css).not.toContain(':has(');
     for (const script of [processedScript, ...inlineScripts]) expect(script).not.toContain(':has(');
+  });
+
+  it('hides the Guide launcher only while the mobile menu is open', () => {
+    expect(declarations(css, ':global(html.nav-menu-open .zguide-launcher)')).toEqual({
+      visibility: 'hidden', 'pointer-events': 'none',
+    });
+    const { root, burger, mobileMenu } = navHarness();
+    for (const open of [true, false]) {
+      burger.fire('click');
+      expect(mobileMenu.hidden).toBe(!open);
+      expect(root.classes.has('nav-menu-open')).toBe(open);
+    }
   });
 
   it('keeps ASTROFOLIO in the top bar and only nav font tokens', () => {
