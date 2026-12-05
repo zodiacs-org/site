@@ -53088,7 +53088,7 @@ var SINGLE_RPC = "zodiacs_mcp_quota_reserve_v1";
 var LEASE_MISSING_RECHECK_MS = 5 * 6e4;
 var MAX_WINDOW_MS = 6e4;
 function createQuotaLeases(now = () => performance.now()) {
-  return { leases: /* @__PURE__ */ new Map(), refills: /* @__PURE__ */ new Map(), leaseMissingUntil: Number.NEGATIVE_INFINITY, now };
+  return { leases: /* @__PURE__ */ new Map(), refills: /* @__PURE__ */ new Map(), leaseMissingUntil: /* @__PURE__ */ new Map(), now };
 }
 var instanceLeases = createQuotaLeases();
 async function reserveSingle(kind, rpc, fetcher) {
@@ -53109,7 +53109,6 @@ async function reserveSingle(kind, rpc, fetcher) {
   }
 }
 async function refill(kind, rpc, key2, fetcher, store) {
-  if (store.now() < store.leaseMissingUntil) return "single";
   const requested = QUOTA_LEASE_SIZE[kind];
   const sentAt = store.now();
   try {
@@ -53122,7 +53121,9 @@ async function refill(kind, rpc, key2, fetcher, store) {
       body: JSON.stringify({ quota_scope: rpc.scope, quota_kind: kind, requested })
     });
     if (response.status === 404) {
-      store.leaseMissingUntil = sentAt + LEASE_MISSING_RECHECK_MS;
+      const error = await response.json();
+      if (error?.code !== "PGRST202") return "unavailable";
+      store.leaseMissingUntil.set(rpc.url, store.now() + LEASE_MISSING_RECHECK_MS);
       return "single";
     }
     if (!response.ok) return "unavailable";
@@ -53137,7 +53138,9 @@ async function refill(kind, rpc, key2, fetcher, store) {
       store.leases.set(key2, { remaining: 0, usableUntil: 0, limitedUntil: sentAt + windowLeft });
       return "limited";
     }
-    store.leases.set(key2, { remaining: slots - 1, usableUntil: sentAt + windowLeft, limitedUntil: 0 });
+    const usableUntil = sentAt + windowLeft;
+    if (store.now() >= usableUntil) return "unavailable";
+    store.leases.set(key2, { remaining: slots - 1, usableUntil, limitedUntil: 0 });
     return "allowed";
   } catch {
     return "unavailable";
@@ -53147,8 +53150,10 @@ async function reserveAiQuota(kind, env, fetcher = fetch, store = instanceLeases
   const rpc = serviceRpc(env);
   if (!rpc) return "unavailable";
   const key2 = `${rpc.url}|${rpc.scope}|${kind}`;
-  for (let round3 = 0; round3 < 4; round3 += 1) {
+  for (; ; ) {
     const now = store.now();
+    const missingUntil = store.leaseMissingUntil.get(rpc.url);
+    if (missingUntil !== void 0 && now < missingUntil) return reserveSingle(kind, rpc, fetcher);
     const lease = store.leases.get(key2);
     if (lease && lease.remaining > 0 && now < lease.usableUntil) {
       lease.remaining -= 1;
@@ -53156,21 +53161,12 @@ async function reserveAiQuota(kind, env, fetcher = fetch, store = instanceLeases
     }
     if (lease && now < lease.limitedUntil) return "limited";
     const pending = store.refills.get(key2);
-    if (pending) {
-      await pending;
-      continue;
-    }
-    const call = refill(kind, rpc, key2, fetcher, store);
-    store.refills.set(key2, call);
-    let verdict;
-    try {
-      verdict = await call;
-    } finally {
-      store.refills.delete(key2);
-    }
-    return verdict === "single" ? reserveSingle(kind, rpc, fetcher) : verdict;
+    const call = pending ?? refill(kind, rpc, key2, fetcher, store).finally(() => store.refills.delete(key2));
+    if (!pending) store.refills.set(key2, call);
+    const verdict = await call;
+    if (verdict === "single") return reserveSingle(kind, rpc, fetcher);
+    if (!pending || verdict !== "allowed") return verdict;
   }
-  return "limited";
 }
 
 // src/ai-tools/usage.ts

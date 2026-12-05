@@ -1,10 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { QUOTA_LEASE_SIZE, createQuotaLeases, reserveAiQuota } from './quota';
+import { QUOTA_LEASE_SIZE, createQuotaLeases, reserveAiQuota, type QuotaKind } from './quota';
 
 const env = { PUBLIC_SUPABASE_URL: 'https://synthetic.supabase.co', SUPABASE_SERVICE_ROLE_KEY: `sb_secret_${'x'.repeat(40)}`, VERCEL_ENV: 'preview' };
 const LEASE_URL = 'https://synthetic.supabase.co/rest/v1/rpc/zodiacs_mcp_quota_lease_v2';
 const SINGLE_URL = 'https://synthetic.supabase.co/rest/v1/rpc/zodiacs_mcp_quota_reserve_v1';
 const lease = (granted: number, expiresInMs = 45_000) => new Response(JSON.stringify({ granted, expires_in_ms: expiresInMs }));
+const missingLease = () => Response.json({ code: 'PGRST202' }, { status: 404 });
 const clock = () => { let at = 1_000; return { now: () => at, advance: (ms: number) => { at += ms; } }; };
 type Call = [string, RequestInit];
 
@@ -90,6 +91,30 @@ describe('leased MCP budget slots (ZOD-445)', () => {
     await reserveAiQuota('request', env, fetcher, store);
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
+  it.each([
+    { ttl: 0, elapsed: 0 },
+    { ttl: 20, elapsed: 20 },
+    { ttl: 20, elapsed: 100 },
+  ])('refuses the initiating caller and waiters when a $ttl ms grant takes $elapsed ms to decode', async ({ ttl, elapsed }) => {
+    const time = clock();
+    const store = createQuotaLeases(time.now);
+    const fetcher = vi.fn(async () => {
+      const response = lease(8, ttl);
+      const decode = response.json.bind(response);
+      vi.spyOn(response, 'json').mockImplementation(async () => {
+        const body = await decode();
+        time.advance(elapsed);
+        return body;
+      });
+      return response;
+    });
+    const calls = Array.from({ length: 3 }, () => reserveAiQuota('request', env, fetcher, store));
+    expect(await Promise.all(calls)).toEqual(Array(3).fill('unavailable'));
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    fetcher.mockResolvedValueOnce(lease(8));
+    expect(await reserveAiQuota('request', env, fetcher, store)).toBe('allowed');
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
   it('remembers a full window until it ends instead of asking the database on every call', async () => {
     const time = clock();
     const store = createQuotaLeases(time.now);
@@ -129,12 +154,67 @@ describe('leased MCP budget slots (ZOD-445)', () => {
     expect(verdicts.filter(v => v === 'limited')).toHaveLength(2);
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
-  it('does not hand out a failed lease call: each waiting call asks again and fails closed on its own', async () => {
+  it.each([
+    { kind: 'request', count: 40, slots: 8, refills: 5 },
+    { kind: 'event', count: 12, slots: 2, refills: 6 },
+  ] as const)('admits all $count concurrent $kind callers across $refills refills', async ({ kind, count, slots, refills }) => {
     const store = createQuotaLeases(clock().now);
-    const fetcher = vi.fn(async (_url: RequestInfo | URL, _options?: RequestInit) => new Response('', { status: 503 }));
-    const verdicts = await Promise.all([reserveAiQuota('event', env, fetcher, store), reserveAiQuota('event', env, fetcher, store)]);
-    expect(verdicts).toEqual(['unavailable', 'unavailable']);
+    const fetcher = vi.fn(async () => lease(slots));
+    const calls = Array.from({ length: count }, () => reserveAiQuota(kind, env, fetcher, store));
+    expect(await Promise.all(calls)).toEqual(Array(count).fill('allowed'));
+    expect(fetcher).toHaveBeenCalledTimes(refills);
+  });
+  it.each([
+    ['503', async () => new Response(null, { status: 503 })],
+    ['timeout', async () => { throw new DOMException('Timed out', 'TimeoutError'); }],
+    ['network error', async () => { throw new TypeError('Failed to fetch'); }],
+  ] as const)('shares a refill %s with all ten callers and lets the next call recover', async (_, fail) => {
+    const store = createQuotaLeases(clock().now);
+    const fetcher = vi.fn<() => Promise<Response>>(fail);
+    const calls = Array.from({ length: 10 }, () => reserveAiQuota('request', env, fetcher, store));
+    expect(await Promise.all(calls)).toEqual(Array(10).fill('unavailable'));
+    expect(fetcher).toHaveBeenCalledTimes(1);
     expect(store.leases.size).toBe(0);
+    fetcher.mockResolvedValueOnce(lease(8));
+    expect(await reserveAiQuota('request', env, fetcher, store)).toBe('allowed');
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+  it('enforces one database window across six instances refilling both budgets concurrently', async () => {
+    const time = clock();
+    const instances = Array.from({ length: 6 }, () => createQuotaLeases(time.now));
+    const capacity = { request: 240, event: 60 };
+    const reserved = { request: 0, event: 0 };
+    const fetcher = async (_url: RequestInfo | URL, options?: RequestInit) => {
+      const { quota_kind: kind, requested } = JSON.parse(options!.body as string) as { quota_kind: QuotaKind; requested: number };
+      const granted = Math.min(requested, capacity[kind] - reserved[kind]);
+      reserved[kind] += granted;
+      return lease(granted);
+    };
+    const bursts = (['request', 'event'] as const).map(async kind => {
+      const count = capacity[kind] + 60;
+      const calls = Array.from({ length: count }, (_, i) => reserveAiQuota(kind, env, fetcher, instances[i % instances.length]));
+      const verdicts = await Promise.all(calls);
+      expect(verdicts.filter(v => v === 'allowed')).toHaveLength(capacity[kind]);
+      expect(verdicts.filter(v => v === 'limited')).toHaveLength(60);
+    });
+    await Promise.all(bursts);
+    expect(reserved).toEqual(capacity);
+  });
+  it('leaves a committed grant charged when its reply is lost', async () => {
+    const store = createQuotaLeases(clock().now);
+    let remaining = 2;
+    const fetcher = vi.fn(async () => {
+      if (!remaining) return lease(0);
+      remaining -= 2;
+      throw new TypeError('Connection closed after commit');
+    });
+    const calls = Array.from({ length: 3 }, () => reserveAiQuota('event', env, fetcher, store));
+    expect(await Promise.all(calls)).toEqual(Array(3).fill('unavailable'));
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    const other = createQuotaLeases(clock().now);
+    expect(await reserveAiQuota('event', env, fetcher, other)).toBe('limited');
+    expect(await reserveAiQuota('event', env, fetcher, store)).toBe('limited');
+    expect(fetcher).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -142,7 +222,7 @@ describe('before the lease migration is applied', () => {
   it('falls back to the single-slot call, exactly as before, while the lease function is missing', async () => {
     const time = clock();
     const store = createQuotaLeases(time.now);
-    const fetcher = vi.fn(async (url: RequestInfo | URL, _options?: RequestInit) => String(url) === LEASE_URL ? new Response('{"code":"PGRST202"}', { status: 404 }) : new Response('true'));
+    const fetcher = vi.fn(async (url: RequestInfo | URL, _options?: RequestInit) => String(url) === LEASE_URL ? missingLease() : new Response('true'));
     expect(await reserveAiQuota('event', env, fetcher, store)).toBe('allowed');
     const urls = () => fetcher.mock.calls.map(([url]) => String(url));
     expect(urls()).toEqual([LEASE_URL, SINGLE_URL]);
@@ -154,13 +234,44 @@ describe('before the lease migration is applied', () => {
     await reserveAiQuota('event', env, fetcher, store);
     expect(urls()).toEqual([LEASE_URL, SINGLE_URL, SINGLE_URL, LEASE_URL, SINGLE_URL]);
   });
-  it('keeps the single-slot call failing closed', async () => {
+  it('sends all twelve callers to v1 on discovery and bypasses v2 for the next twelve', async () => {
     const store = createQuotaLeases(clock().now);
-    for (const single of [() => new Response('false'), () => new Response('null'), () => new Response('true', { status: 403 })]) {
-      const fetcher = vi.fn(async (url: RequestInfo | URL, _options?: RequestInit) => String(url) === LEASE_URL ? new Response('', { status: 404 }) : single());
-      expect(['limited', 'unavailable']).toContain(await reserveAiQuota('request', env, fetcher, store));
-    }
-    const refuses = vi.fn(async (url: RequestInfo | URL, _options?: RequestInit) => String(url) === LEASE_URL ? new Response('', { status: 404 }) : new Response('false'));
-    expect(await reserveAiQuota('request', env, refuses, createQuotaLeases())).toBe('limited');
+    const fetcher = vi.fn(async (url: RequestInfo | URL) => String(url) === LEASE_URL ? missingLease() : new Response('true'));
+    const burst = () => Array.from({ length: 12 }, () => reserveAiQuota('request', env, fetcher, store));
+    expect(await Promise.all(burst())).toEqual(Array(12).fill('allowed'));
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([LEASE_URL, ...Array(12).fill(SINGLE_URL)]);
+    fetcher.mockClear();
+    const cached = burst();
+    // All twelve v1 calls start immediately, before any of their replies settle.
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual(Array(12).fill(SINGLE_URL));
+    expect(await Promise.all(cached)).toEqual(Array(12).fill('allowed'));
+  });
+  it('remembers missing functions only on the backend that reported them', async () => {
+    const store = createQuotaLeases(clock().now);
+    const other = { ...env, PUBLIC_SUPABASE_URL: 'https://other.supabase.co' };
+    const fetcher = vi.fn(async (url: RequestInfo | URL) => {
+      if (url === LEASE_URL) return missingLease();
+      return url === SINGLE_URL ? new Response('true') : lease(2);
+    });
+    expect(await reserveAiQuota('request', env, fetcher, store)).toBe('allowed');
+    expect(await reserveAiQuota('event', other, fetcher, store)).toBe('allowed');
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([LEASE_URL, SINGLE_URL, LEASE_URL.replace(env.PUBLIC_SUPABASE_URL, other.PUBLIC_SUPABASE_URL)]);
+  });
+  it.each(['{"code":"PGRST125"}', 'not found', 'null'])('keeps v2 after an unrelated 404 with body %s', async body => {
+    const store = createQuotaLeases(clock().now);
+    const fetcher = vi.fn(async (_url: RequestInfo | URL) => lease(2))
+      .mockResolvedValueOnce(new Response(body, { status: 404 }));
+    expect(await reserveAiQuota('event', env, fetcher, store)).toBe('unavailable');
+    expect(await reserveAiQuota('event', env, fetcher, store)).toBe('allowed');
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([LEASE_URL, LEASE_URL]);
+  });
+  it.each([
+    ['false', 200, 'limited'],
+    ['null', 200, 'unavailable'],
+    ['true', 403, 'unavailable'],
+  ] as const)('preserves the v1 verdict for %s with HTTP %i', async (body, status, expected) => {
+    const fetcher = vi.fn(async (url: RequestInfo | URL) => url === LEASE_URL ? missingLease() : new Response(body, { status }));
+    expect(await reserveAiQuota('request', env, fetcher, createQuotaLeases())).toBe(expected);
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([LEASE_URL, SINGLE_URL]);
   });
 });

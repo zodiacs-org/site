@@ -23,9 +23,8 @@ export function serviceRpc(env: Environment): ServiceRpc | undefined {
 
 /** How many slots one warm instance takes from the service-wide window at a
  * time (ZOD-445). The database bounds each lease too (25 and 5), so a faulty
- * caller cannot take the whole window in one call. Small enough that a few
- * warm instances cannot strand the window: a slot left over when the window
- * ends is simply not used.
+ * caller cannot take the whole window in one call. Unspent slots stay charged
+ * to this window even if the instance exits.
  */
 export const QUOTA_LEASE_SIZE: Readonly<Record<QuotaKind, number>> = { request: 8, event: 2 };
 const LEASE_RPC = 'zodiacs_mcp_quota_lease_v2';
@@ -45,12 +44,12 @@ interface Lease { remaining: number; usableUntil: number; limitedUntil: number }
 export interface QuotaLeases {
   readonly leases: Map<string, Lease>;
   readonly refills: Map<string, Promise<RateLimitVerdict | 'single'>>;
-  leaseMissingUntil: number;
+  readonly leaseMissingUntil: Map<string, number>;
   readonly now: () => number;
 }
 
 export function createQuotaLeases(now: () => number = () => performance.now()): QuotaLeases {
-  return { leases: new Map(), refills: new Map(), leaseMissingUntil: Number.NEGATIVE_INFINITY, now };
+  return { leases: new Map(), refills: new Map(), leaseMissingUntil: new Map(), now };
 }
 
 const instanceLeases = createQuotaLeases();
@@ -72,7 +71,6 @@ async function reserveSingle(kind: QuotaKind, rpc: ServiceRpc, fetcher: typeof f
  * ends. 'single' means the lease function does not exist yet.
  */
 async function refill(kind: QuotaKind, rpc: ServiceRpc, key: string, fetcher: typeof fetch, store: QuotaLeases): Promise<RateLimitVerdict | 'single'> {
-  if (store.now() < store.leaseMissingUntil) return 'single';
   const requested = QUOTA_LEASE_SIZE[kind];
   // Read before the request leaves, so the lease ends no later than the database's window does.
   const sentAt = store.now();
@@ -81,8 +79,12 @@ async function refill(kind: QuotaKind, rpc: ServiceRpc, key: string, fetcher: ty
       method: 'POST', headers: rpc.headers, cache: 'no-store', redirect: 'error',
       signal: AbortSignal.timeout(3000), body: JSON.stringify({ quota_scope: rpc.scope, quota_kind: kind, requested }),
     });
-    // PostgREST answers 404 for a function it does not have: the migration has not been applied.
-    if (response.status === 404) { store.leaseMissingUntil = sentAt + LEASE_MISSING_RECHECK_MS; return 'single'; }
+    if (response.status === 404) {
+      const error = await response.json();
+      if (error?.code !== 'PGRST202') return 'unavailable';
+      store.leaseMissingUntil.set(rpc.url, store.now() + LEASE_MISSING_RECHECK_MS);
+      return 'single';
+    }
     if (!response.ok) return 'unavailable';
     const result: unknown = await response.json();
     if (!result || typeof result !== 'object' || Array.isArray(result)) return 'unavailable';
@@ -95,7 +97,9 @@ async function refill(kind: QuotaKind, rpc: ServiceRpc, key: string, fetcher: ty
       store.leases.set(key, { remaining: 0, usableUntil: 0, limitedUntil: sentAt + windowLeft });
       return 'limited';
     }
-    store.leases.set(key, { remaining: slots - 1, usableUntil: sentAt + windowLeft, limitedUntil: 0 });
+    const usableUntil = sentAt + windowLeft;
+    if (store.now() >= usableUntil) return 'unavailable';
+    store.leases.set(key, { remaining: slots - 1, usableUntil, limitedUntil: 0 });
     return 'allowed';
   } catch { return 'unavailable'; }
 }
@@ -114,20 +118,19 @@ export async function reserveAiQuota(kind: QuotaKind, env: Environment, fetcher:
   const rpc = serviceRpc(env);
   if (!rpc) return 'unavailable';
   const key = `${rpc.url}|${rpc.scope}|${kind}`;
-  // A few rounds at most: a caller that waited on another caller's lease call takes a slot from it, or makes its own.
-  for (let round = 0; round < 4; round += 1) {
+  for (;;) {
     const now = store.now();
+    const missingUntil = store.leaseMissingUntil.get(rpc.url);
+    if (missingUntil !== undefined && now < missingUntil) return reserveSingle(kind, rpc, fetcher);
     const lease = store.leases.get(key);
     if (lease && lease.remaining > 0 && now < lease.usableUntil) { lease.remaining -= 1; return 'allowed'; }
     if (lease && now < lease.limitedUntil) return 'limited';
     const pending = store.refills.get(key);
-    if (pending) { await pending; continue; }
-    const call = refill(kind, rpc, key, fetcher, store);
-    store.refills.set(key, call);
-    let verdict: RateLimitVerdict | 'single';
-    try { verdict = await call; } finally { store.refills.delete(key); }
-    return verdict === 'single' ? reserveSingle(kind, rpc, fetcher) : verdict;
+    const call = pending ?? refill(kind, rpc, key, fetcher, store).finally(() => store.refills.delete(key));
+    if (!pending) store.refills.set(key, call);
+    const verdict = await call;
+    if (verdict === 'single') return reserveSingle(kind, rpc, fetcher);
+    if (!pending || verdict !== 'allowed') return verdict;
+    // The refiller took one slot. Waiters compete for the balance, then for the next refill.
   }
-  // Other callers on this instance took every slot of each lease this caller waited on.
-  return 'limited';
 }

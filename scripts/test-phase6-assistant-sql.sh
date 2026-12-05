@@ -128,9 +128,16 @@ run_phase6_sql_file \
 
 # ZOD-445: leased slots and the 240/60 ceilings. The migration must replay
 # harmlessly, and v1 above keeps its own 40/10.
+run_phase6_sql_file /dev/stdin <<'SQL'
+alter table zodiacs_mcp_private.quota add constraint unrelated_used_check check (used <> -445);
+SQL
 run_phase6_sql_file \
   "${phase6_repo_root}/supabase/migrations/20261204150800_zodiacs_mcp_quota_lease.sql"
 
+# This must still exist after replay.
+run_phase6_sql_file /dev/stdin <<'SQL'
+alter table zodiacs_mcp_private.quota drop constraint unrelated_used_check;
+SQL
 run_phase6_sql_file \
   "${phase6_repo_root}/supabase/tests/zodiacs_mcp_quota_lease.sql"
 

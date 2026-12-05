@@ -36,6 +36,22 @@ end; $$;
 -- A new row opens its first window.
 select pg_temp.assert_lease((public.zodiacs_mcp_quota_lease_v2('production', 'event', 3) ->> 'granted')::integer = 3, 'a new row grants the whole lease');
 select pg_temp.assert_lease((select used = 3 and expires_at > clock_timestamp() + interval '55 seconds' from zodiacs_mcp_private.quota where scope = 'production' and kind = 'event'), 'a new row opens a 60-second window');
+-- Stay in one backend. If preempted across expiry, the RPC correctly opens a
+-- fresh window. Repeat until we observe the final fraction of a millisecond.
+do $$ declare reply jsonb; begin
+  for attempt in 1..50 loop
+    update zodiacs_mcp_private.quota set used = 3, expires_at = clock_timestamp() + interval '950 microseconds'
+      where scope = 'production' and kind = 'event';
+    reply := public.zodiacs_mcp_quota_lease_v2('production', 'event', 2);
+    if (reply ->> 'expires_in_ms')::integer = 0 then
+      perform pg_temp.assert_lease((reply ->> 'granted')::integer = 0, 'a sub-millisecond window cannot grant slots');
+      perform pg_temp.assert_lease((select used = 3 from zodiacs_mcp_private.quota where scope = 'production' and kind = 'event'),
+        'a sub-millisecond window does not charge slots');
+      return;
+    end if;
+  end loop;
+  raise exception 'Did not observe the final fraction of a window';
+end; $$;
 delete from zodiacs_mcp_private.quota;
 
 create temporary table lease_results (kind text, granted integer, expires_in_ms integer);
@@ -77,7 +93,6 @@ do $$ declare i integer; begin
   for i in 1..60 loop
     insert into lease_results select 'event', (r.lease ->> 'granted')::integer, (r.lease ->> 'expires_in_ms')::integer from dblink_get_result('lease_' || i) as r(lease jsonb);
     perform * from dblink_get_result('lease_' || i) as r(lease jsonb);
-    perform dblink_disconnect('lease_' || i);
   end loop;
 end; $$;
 select pg_temp.assert_lease((select sum(granted) = 60 from lease_results where kind = 'event'), 'exactly 60 of 120 concurrently leased event slots granted');
@@ -90,6 +105,30 @@ select pg_temp.assert_lease((select used = 60 from zodiacs_mcp_private.quota whe
 select pg_temp.assert_lease(not public.zodiacs_mcp_quota_reserve_v1('preview', 'request'), 'v1 refuses a window past its own ceiling');
 -- Production has its own rows.
 select pg_temp.assert_lease((public.zodiacs_mcp_quota_lease_v2('production', 'request', 25) ->> 'granted')::integer = 25, 'preview and production scopes independent');
+
+-- Release an expired, previously full row to 30 v1 callers and 30 v2 callers
+-- together. Both generations must charge the same new window after the lock.
+begin;
+update zodiacs_mcp_private.quota set expires_at = clock_timestamp() where scope = 'preview' and kind = 'event';
+do $$ begin
+  for i in 1..60 loop
+    perform dblink_send_query('lease_' || i, case when i % 2 = 0 then
+      'select public.zodiacs_mcp_quota_reserve_v1(''preview'', ''event'')::integer' else
+      'select (public.zodiacs_mcp_quota_lease_v2(''preview'', ''event'', 2) ->> ''granted'')::integer' end);
+  end loop;
+end; $$;
+commit;
+do $$ declare total integer := 0; slots integer; begin
+  for i in 1..60 loop
+    select r.granted into strict slots from dblink_get_result('lease_' || i) as r(granted integer);
+    total := total + slots;
+    perform * from dblink_get_result('lease_' || i) as r(granted integer);
+    perform dblink_disconnect('lease_' || i);
+  end loop;
+  perform pg_temp.assert_lease(total = 60, 'mixed callers share one 60-slot window after rollover');
+  perform pg_temp.assert_lease((select used = total from zodiacs_mcp_private.quota where scope = 'preview' and kind = 'event'),
+    'the new window records every mixed admission exactly once');
+end; $$;
 
 -- After the window ends, the next lease opens a new one by the database clock.
 update zodiacs_mcp_private.quota set expires_at = clock_timestamp() - interval '1 millisecond' where scope = 'preview' and kind = 'event';

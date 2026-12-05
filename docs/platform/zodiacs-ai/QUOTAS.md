@@ -37,13 +37,18 @@ slots or 2 event slots; the database refuses a lease larger than 25 or 5). The
 instance spends them on its next tool calls without asking the database again,
 until they run out or the window ends. It locks the same budget row, reads the
 database clock after the lock and never grants more than the window has left,
-so the ceilings hold exactly. The answer is
-`{"granted": n, "expires_in_ms": m}`; the instance times `m` from before it
-sent the call, so it never spends a slot in a later window. A full window
-answers `granted: 0`, and the instance refuses without asking again until that
-window ends. A slot an instance does not spend before its window ends is not
-spent by anyone. The instance keeps only counts and times: no caller, address,
-argument or result. Any failure still refuses, with no retry or refund.
+so the ceilings hold exactly. The answer is `{"granted": n, "expires_in_ms": m}`.
+The instance measures `m` from the start of the RPC. If that time has elapsed
+when it decodes a positive grant, every caller waiting on it gets
+`unavailable`. Later calls spend a reserved slot only before the same deadline.
+A full window returns zero slots and the instance remembers the refusal until
+the deadline. In the final fraction of a millisecond, the database returns
+zero slots and zero milliseconds without charging the row.
+
+Concurrent callers for the same budget share one refill. Once its slots are
+spent, remaining callers can start the next refill. A failed refill returns
+`unavailable` to everyone waiting for it. A grant committed before a reply is
+lost stays charged. The instance keeps only counts and deadlines.
 
 The same migration raises the service-wide ceilings to 240 admitted MCP
 requests and 60 expensive event/date computations per 60-second window (Dias
@@ -51,18 +56,22 @@ delegated the choice on 4 December 2026). The per-address Firewall rules stay
 at 40 and 10, so one address still cannot take the service's capacity.
 `zodiacs_mcp_quota_reserve_v1` is unchanged and keeps its own 40 and 10: an
 older deployment refuses once a window holds that many.
+Reservations across short-lived instances can exhaust a window even when few
+calls ran. For example, 30 instances taking eight request slots each reserve
+all 240 slots. If each serves just one call, 210 slots expire unused.
 
 Until the owner says yes and the migration
-(`20261204150800_zodiacs_mcp_quota_lease.sql`) is applied, PostgREST answers
-404 for the lease function, and the server falls back to the single-slot v1
-call, exactly as before (it asks for the lease again every five minutes). So
-the code can ship first and changes nothing until the migration is applied.
-Until then the ceilings described below are still 40 and 10.
+(`20261204150800_zodiacs_mcp_quota_lease.sql`) is applied, the first v2
+probe costs one extra round trip. An HTTP 404 with PostgREST code `PGRST202`
+sends each waiting caller to v1. For five minutes, callers on that Supabase
+endpoint go directly to v1 in parallel. The next call then probes v2 again.
+Other 404s return `unavailable`. The pre-migration ceilings are 40 and 10.
 
 Disposable PostgreSQL 17 tests (`supabase/tests/zodiacs_mcp_quota_lease.sql`)
 race 60 backends for 300 request slots and for 120 event slots: exactly 240
-and 60 are granted, with reset, refusal, rollback, scope separation, the
-table's bound and permissions also checked.
+and 60 are granted. The tests also cover mixed v1/v2 contention after
+rollover, sub-millisecond expiry, rollback, scope separation, migration
+replay, table bounds and permissions.
 
 ## What is counted (from 5 November 2026)
 

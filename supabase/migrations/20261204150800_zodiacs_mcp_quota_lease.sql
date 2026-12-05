@@ -13,25 +13,26 @@
 -- requests or 10 event computations. No arguments, IPs or caller identifiers.
 -- Applying this migration needs the owner's yes.
 
--- The table's own bound follows the new ceilings. The old bound was an unnamed
--- column constraint (PostgreSQL names it quota_check), so it is found by what
--- it checks rather than by name.
+-- Match the unnamed check from the v1 migration, including both old ceilings.
+-- Leave independent checks on used and the installed v2 bound alone on replay.
 do $$
 declare old_bound text;
 begin
   for old_bound in
     select c.conname from pg_catalog.pg_constraint as c
     where c.conrelid = 'zodiacs_mcp_private.quota'::regclass and c.contype = 'c'
-      and c.conname <> 'zodiacs_mcp_quota_used_ceiling'
-      and pg_catalog.pg_get_constraintdef(c.oid) like '%used%'
+      and pg_catalog.regexp_replace(pg_catalog.pg_get_expr(c.conbin, c.conrelid), '[[:space:]]+', ' ', 'g')
+        = '((used >= 1) AND (used <= CASE WHEN (kind = ''request''::text) THEN 40 ELSE 10 END))'
   loop
     execute pg_catalog.format('alter table zodiacs_mcp_private.quota drop constraint %I', old_bound);
   end loop;
+  if not exists (select 1 from pg_catalog.pg_constraint
+      where conrelid = 'zodiacs_mcp_private.quota'::regclass and conname = 'zodiacs_mcp_quota_used_ceiling') then
+    alter table zodiacs_mcp_private.quota add constraint zodiacs_mcp_quota_used_ceiling
+      check (used >= 1 and used <= case when kind = 'request' then 240 else 60 end);
+  end if;
 end;
 $$;
-alter table zodiacs_mcp_private.quota drop constraint if exists zodiacs_mcp_quota_used_ceiling;
-alter table zodiacs_mcp_private.quota add constraint zodiacs_mcp_quota_used_ceiling
-  check (used >= 1 and used <= case when kind = 'request' then 240 else 60 end);
 
 create or replace function public.zodiacs_mcp_quota_lease_v2(quota_scope text, quota_kind text, requested integer)
 returns jsonb language plpgsql security invoker set search_path = '' as $$
@@ -41,6 +42,7 @@ declare
   window_used integer;
   window_ends timestamptz;
   locked_at timestamptz;
+  expires_in_ms integer;
   taken integer;
 begin
   ceiling := case quota_kind when 'request' then 240 when 'event' then 60 end;
@@ -64,6 +66,10 @@ begin
     window_used := 0;
     window_ends := locked_at + interval '60 seconds';
   end if;
+  expires_in_ms := pg_catalog.floor(extract(epoch from window_ends - locked_at) * 1000)::integer;
+  if expires_in_ms <= 0 then
+    return pg_catalog.jsonb_build_object('granted', 0, 'expires_in_ms', 0);
+  end if;
   taken := least(requested, greatest(ceiling - window_used, 0));
   if taken > 0 then
     update zodiacs_mcp_private.quota as q
@@ -72,10 +78,7 @@ begin
   end if;
   -- The caller spends its slots only until the window ends, timed from before
   -- it sent the call, so it never spends one in a later window.
-  return pg_catalog.jsonb_build_object(
-    'granted', taken,
-    'expires_in_ms', greatest(0, pg_catalog.floor(extract(epoch from window_ends - locked_at) * 1000))::integer
-  );
+  return pg_catalog.jsonb_build_object('granted', taken, 'expires_in_ms', expires_in_ms);
 end;
 $$;
 revoke all on function public.zodiacs_mcp_quota_lease_v2(text, text, integer) from public, anon, authenticated;
