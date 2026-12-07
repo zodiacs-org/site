@@ -5,12 +5,16 @@
  */
 import type { HoroscopeEvidenceReceipt, HoroscopeSign } from '../../lib/horoscope-program-types';
 import type { ShareRef } from '../../lib/share-results';
-import { softenMinor } from '../features/reading-guards.js';
+import { softenHealth } from '../features/reading-guards.js';
+import { softenMinorServer } from '../minor-wording.js';
 import { horoscopeShareUrl } from '../share-links.js';
+import { roundToMinute } from '../minute.js';
 import type { HoroscopeWindow, WindowReading } from './window';
 
-export const HOROSCOPE_URI = 'ui://zodiacs/horoscopes-v8.html';
-export const LEGACY_HOROSCOPE_URIS = ['ui://zodiacs/horoscopes-v7.html', 'ui://zodiacs/horoscopes-v6.html', 'ui://zodiacs/horoscopes-v5.html', 'ui://zodiacs/horoscopes-v4.html', 'ui://zodiacs/horoscopes-v3.html', 'ui://zodiacs/horoscopes-v2.html', 'ui://zodiacs/horoscopes-v1.html'] as const;
+export const HOROSCOPE_URI = 'ui://zodiacs/horoscopes-v9.html';
+export const HOROSCOPE_PICKER_MINOR = 'zodiacs/horoscopePickerMinor';
+export const HOROSCOPE_PICKER_REQUEST = 'zodiacs/horoscopePickerRequest';
+export const LEGACY_HOROSCOPE_URIS = ['ui://zodiacs/horoscopes-v8.html', 'ui://zodiacs/horoscopes-v7.html', 'ui://zodiacs/horoscopes-v6.html', 'ui://zodiacs/horoscopes-v5.html', 'ui://zodiacs/horoscopes-v4.html', 'ui://zodiacs/horoscopes-v3.html', 'ui://zodiacs/horoscopes-v2.html', 'ui://zodiacs/horoscopes-v1.html'] as const;
 export const HOROSCOPE_SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'] as const satisfies readonly HoroscopeSign[];
 export const HOROSCOPE_FOCUSES = ['general', 'love', 'career'] as const;
 export const HOROSCOPE_PERIODS = ['day', 'week'] as const;
@@ -72,6 +76,11 @@ export interface HoroscopePanelData {
   disclosure: string;
   /** Set on a panel for a birth date under 18, so a sign picked inside it stays softened and gets no love reading. */
   minor?: true;
+  /**
+   * 0.7.2: what the answer adds for the day it was asked about, shown with that day's reading and nowhere else: the one
+   * major sky event of the next 48 hours (skyAlert) and the next day's Moon (preview).
+   */
+  extras?: { date: string; skyAlert?: string; preview?: string };
 }
 
 export const cap = (value: string) => value[0].toUpperCase() + value.slice(1);
@@ -102,8 +111,9 @@ export function weekLabel(from: string, through: string): string {
     : `Week of ${day(from)} ${fromMonth} – ${day(through)} ${throughMonth}`;
 }
 
-function localWhen(at: string, zone: string): string {
-  return new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(at));
+/** A sky fact's time on the reader's clock, to the nearest minute as every tool shows a sky event (../minute.ts). */
+export function localWhen(at: string, zone: string): string {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).format(roundToMinute(at));
 }
 
 function ordinal(value: number): string {
@@ -148,6 +158,15 @@ function why(window: HoroscopeWindow, reading: WindowReading, zone: string): Hor
   return { note: WHY_NOTE, facts, houses };
 }
 
+function weekForDate(window: HoroscopeWindow, sign: HoroscopeSign, date: string) {
+  const matching = window.editions.filter(item => {
+    const { from, through } = item.signs[sign].weekly.period;
+    return from <= date && date <= through;
+  });
+  const edition = matching.find(item => item.anchorDate === date) ?? matching[0];
+  return edition?.signs[sign].weekly;
+}
+
 /**
  * Resolve a request against the window. `zone` must already be a valid IANA
  * name and `localDate` today's date there.
@@ -170,12 +189,7 @@ export function resolveHoroscope(
   const available = dates.map((value) => ({ date: value, label: dayLabel(value) }));
   let reading: WindowReading | undefined;
   if (request.period === 'week') {
-    const edition = window.editions.find((candidate) => candidate.anchorDate === date)
-      ?? window.editions.find((candidate) => {
-        const week = candidate.signs[sign].weekly.period;
-        return week.from <= date && date <= week.through;
-      });
-    reading = edition?.signs[sign].weekly;
+    reading = weekForDate(window, sign, date);
   } else {
     reading = window.editions.find((candidate) => candidate.anchorDate === date)?.signs[sign][focus === 'general' ? 'today' : focus];
   }
@@ -237,8 +251,11 @@ export function horoscopePanel(
 ): HoroscopePanelData {
   const link = (date: string, week: boolean, focus: HoroscopeFocus) => (share ? horoscopeShareUrl(share.origin, { sign, date, week, focus }, share.ref) : null);
   const weeks: PanelReading[] = [];
-  for (const edition of window.editions) {
-    const weekly = edition.signs[sign].weekly;
+  const candidates = requested.period === 'week' && requested.date
+    ? [weekForDate(window, sign, requested.date)]
+    : window.editions.map(edition => edition.signs[sign].weekly);
+  for (const weekly of candidates) {
+    if (!weekly) continue;
     const week = panelReading(window, weekly, link(weekly.period.from, true, 'general'));
     if (!weeks.some((known) => known.from === week.from)) weeks.push(week);
   }
@@ -261,7 +278,7 @@ export function horoscopePanel(
 }
 
 const softenParagraphs = (paragraphs: { heading?: string; text: string }[]) =>
-  paragraphs.map((paragraph) => (paragraph.heading ? { heading: softenMinor(paragraph.heading), text: softenMinor(paragraph.text) } : { text: softenMinor(paragraph.text) }));
+  paragraphs.map((paragraph) => (paragraph.heading ? { heading: softenMinorServer(paragraph.heading), text: softenMinorServer(paragraph.text) } : { text: softenMinorServer(paragraph.text) }));
 
 /**
  * An answer for a birth date under 18: the reading's wording goes through softenMinor, so no line reads as
@@ -289,6 +306,11 @@ export function softenMinorPanel(panel: HoroscopePanelData): HoroscopePanelData 
       },
     })),
     weeks: panel.weeks.map(soften),
+    ...(panel.extras ? { extras: {
+      date: panel.extras.date,
+      ...(panel.extras.skyAlert ? { skyAlert: softenMinorServer(softenHealth(panel.extras.skyAlert)) } : {}),
+      ...(panel.extras.preview ? { preview: softenMinorServer(softenHealth(panel.extras.preview)) } : {}),
+    } } : {}),
     minor: true,
   };
 }

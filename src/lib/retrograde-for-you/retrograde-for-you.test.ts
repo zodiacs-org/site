@@ -16,7 +16,7 @@ import { birthDaySpan } from '../time/birth-day-span';
 import { resolveLocalToUtc } from '../time/localToUtc';
 import { loopsFromSky, skyCoverageStart } from './sky';
 import { parseRetrogradeForYouShare, publishedRetrogradeDate, retrogradeForYouQuery } from './share';
-import { REPEATED_BIRTH_TIME, SKIPPED_BIRTH_DATE, SKIPPED_BIRTH_TIME, SkippedBirthDateError, SkippedBirthTimeError } from '../vedic-signs/clock';
+import { REPEATED_BIRTH_TIME, SKIPPED_BIRTH_DATE, SkippedBirthDateError, SkippedBirthTimeError } from '../vedic-signs/clock';
 import { executeAiTool } from '../../ai-tools/tools';
 
 const clock = createLocalTimeModule();
@@ -393,7 +393,7 @@ describe('the reading guards on Retrogrades for you (ZOD-26)', () => {
     }
   });
 
-  it('refuses a birth time the clocks skipped on the page and in the tool, never reading it an hour on', async () => {
+  it('refuses a birth time the clocks skipped on the page; the hosted tool reads it an hour on and says so', async () => {
     // Madrid, 25 Mar 1990: clocks went from 02:00 straight to 03:00. 02:30 never showed; read forward it is 03:30,
     // which moves the rising sign and every house with no notice.
     const now = new Date('2026-11-09T09:00:00Z');
@@ -403,9 +403,11 @@ describe('the reading guards on Retrogrades for you (ZOD-26)', () => {
       expect(() => computeRetrogradeForYou({ birthDate: '1990-03-25', birthTime: time, place: MADRID, planets: ['Mercury'], now, zone: 'UTC' })).toThrow(SkippedBirthTimeError);
       const args = { birthDate: '1990-03-25', time, zone: MADRID.tz, latitude: MADRID.lat, longitude: MADRID.lon, currentZone: 'UTC' };
       await expect(retrogradeForMe(args, { now, localTime: clock, resolveZone: async (name: string) => name, origin: 'https://zodiacs.org', pageOn: true })).rejects.toThrow(SkippedBirthTimeError);
-      const refused = await executeAiTool('get_retrograde_for_me', args, ON);
-      expect(refused).toMatchObject({ ok: false, error: { code: 'invalid-request', message: SKIPPED_BIRTH_TIME } });
-      expect(JSON.stringify(refused)).not.toMatch(/1990|03-25|02:|Madrid|40\.42|3\.7/u);
+      // The hosted tool reads it on the new clock, as every hosted tool reads a skipped time, and says so first.
+      const read = await executeAiTool('get_retrograde_for_me', args, ON);
+      if (!read.ok) throw new Error(JSON.stringify(read));
+      expect((read.data as { limits: string[] }).limits[0]).toMatch(/^The birth time given did not exist on the birthplace clock, because the clocks jumped forward past it that day\. /u);
+      expect((read.data as { limits: string[] }).limits[0]).not.toMatch(/1990|03-25|02:|Madrid|40\.42|3\.7/u);
     }
     // The minutes either side are read as given, with no clock limit; a date with no birth time reads its day whole.
     for (const birth of [{ birthDate: '1990-03-25', time: '01:59' }, { birthDate: '1990-03-25', time: '03:00' }, { birthDate: '1990-03-25' }]) {

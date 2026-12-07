@@ -157,7 +157,7 @@ describe('get_horoscope_period', () => {
     expect([...loveDates].sort()).toEqual(loveDates);
     expect(week.sky.every((event) => ['Venus', 'Mars'].includes(event.planet) || [5, 7, 8].includes(event.house))).toBe(true);
     expect(week.message).toContain('love readings by the day');
-    expect(week.message).toContain('If the person is under 18, do not frame this as romance or attraction.');
+    expect(week.message).toContain('Love readings apply to adults 18 and over.');
     const career = await period({ sign: 'leo', period: 'week', focus: 'career' }, atFirst);
     expect(career.focusReadings[0].title).toContain('Career');
     expect(career.message).not.toContain('under 18');
@@ -187,7 +187,7 @@ describe('get_horoscope_period', () => {
   it('never writes a reading of its own, and refuses a sign it does not know', async () => {
     const away = await period({ sign: 'pisces', period: 'week', date: '2027-04-07' });
     expect(away.reading).toBeNull();
-    expect(away.message).toContain("ask for this week's general horoscope separately");
+    expect(away.message).toContain('The general weekly horoscope for Pisces is a separate reading: ask for the Pisces weekly horoscope to read it.');
     expect(away.message).not.toMatch(/\bget_horoscope\b/u);
     expect(away.confidenceLabel).toBe('Reading confidence 40%');
     expect(await executeAiTool('get_horoscope_period', { sign: 'ophiuchus', period: 'month' }, dependencies)).toMatchObject({ ok: false, error: { code: 'invalid-request' } });

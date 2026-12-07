@@ -181,16 +181,20 @@ describe('get_vedic_signs without a birth time', () => {
     }
   });
 
-  it('refuses a birth time the clock skipped, never reading it at the time the clock jumped to (St. John\'s, 2 May 1920)', async () => {
+  it('refuses a birth time the clock skipped on the page; the hosted tool reads it on the new clock and says so (St. John\'s, 2 May 1920)', async () => {
     // 23:00 on 2 May became 00:00 on 3 May: 23:59 never showed, and read forward it would be 00:59 on 3 May, in
     // Vishakha, though the Moon stayed in Swati all of 2 May.
     for (const time of ['23:00', '23:30', '23:59']) {
       for (const extra of [{}, { latitude: 47.56, longitude: -52.71 }]) {
         const args = { birthDate: '1920-05-02', time, zone: 'America/St_Johns', ...extra };
         await expect(run(args)).rejects.toThrow(SkippedBirthTimeError);
-        const refused = await executeAiTool('get_vedic_signs', args, ON);
-        expect(refused).toMatchObject({ ok: false, error: { code: 'invalid-request', message: SKIPPED_BIRTH_TIME } });
-        expect(JSON.stringify(refused)).not.toMatch(/1920|05-02|23:|St_Johns|Vishakha|Swati|47\.56|52\.71/u);
+        // The hosted tool reads it at the same moment on the new clock, as every tool reads a skipped time, and says so
+        // first, in a sentence that names no birth detail (../clock-notes.ts).
+        const read = await executeAiTool('get_vedic_signs', args, ON);
+        if (!read.ok) throw new Error(JSON.stringify(read));
+        const [first] = (read.data as { limits: string[] }).limits;
+        expect(first).toBe('The birth time given did not exist on the birthplace clock, because the clocks jumped forward past it that day. Zodiacs reads it as the same moment on the new clock, an hour later, on the next day. Check the birth time if it matters.');
+        expect(first).not.toMatch(SKIPPED_BIRTH_TIME);
       }
     }
     // The minute before the jump is read, with no clock limit.

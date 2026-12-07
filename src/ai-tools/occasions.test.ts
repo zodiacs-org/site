@@ -54,7 +54,7 @@ describe('occasion tools behind ZODIACS_OCCASIONS_ENABLED', () => {
     expect(result.data.rating.verdict).toContain('Reading confidence 70%');
     // The reasons are for people: the pointer to get_sky stays in the answer's links, not among them.
     expect(result.data.rating.reasons.some((reason) => /get_sky/u.test(reason))).toBe(false);
-    expect(result.data.rating.reasons.at(-1)).toBe('Reading confidence 70%');
+    expect(result.data.rating.reasons.some((reason) => /Reading confidence/u.test(reason))).toBe(false);
     expect(result.data.shareUrl).toBe(`https://zodiacs.org/share/occasion/?o=wedding&d=2027-06-12&sun=gemini&moon=libra&score=${result.data.rating.score}&v=${{ 'An excellent day for it': 'excellent', 'A good day for it': 'good', 'A fair day, with a few cautions': 'fair', 'A challenging day for it': 'challenging' }[verdict]}&c=70`);
     expect(result.data.shareUrl).not.toContain('Ana');
     expect(OUTPUT_SCHEMAS.get_occasion_sky.safeParse(result).success).toBe(true);
@@ -119,7 +119,8 @@ describe('occasion tools behind ZODIACS_OCCASIONS_ENABLED', () => {
     expect(result.ok).toBe(true);
     if (!result.ok || result.tool !== 'get_life_milestones') return;
     expect(result.data.timeKnown).toBe(false);
-    expect(result.data.next).toMatchObject({ kind: 'saturn-return', name: 'Saturn return', age: 29 });
+    // The name reads as a sentence: which milestone, the age, its dates in words and what it means.
+    expect(result.data.next).toMatchObject({ kind: 'saturn-return', name: expect.stringMatching(/^First Saturn return, at age 29, (?:on|from) \d{1,2} [A-Z][a-z]+ \d{4}/u), age: 29 });
     expect(result.data.numbers).toEqual({ fullMoons: 366, mercuryRetrogrades: 93, jupiterReturns: 2 });
     expect(result.data.cardUrl).toBe('https://zodiacs.org/occasions/milestones/');
     expect(result.data.cardUrl).not.toContain('1997');

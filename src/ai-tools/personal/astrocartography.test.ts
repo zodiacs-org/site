@@ -12,7 +12,7 @@ import { birthDateAgeGate } from '../birth-date-age-gate';
 import { UNDER_13_SENTENCE as UNDER_13_PLAIN } from '../../lib/good-days/find';
 import { createAiNodeHandler } from '../http';
 import * as bundledRuntime from '../../../api/_ai/runtime.mjs';
-import { INPUT_SCHEMAS } from '../contracts';
+import { INPUT_SCHEMAS, UNDER_13_REFUSAL } from '../contracts';
 import { loadPlaceTable } from '../features/place-table';
 import { coordinateText, placeId, placeLabelText, rowPoint } from '../../lib/geo/place-label';
 import { astrocartographyInput, astrocartographyTool, COUNTRY_ALIASES, countryNameMatches, equatorialBodies, greenwichSiderealDegrees, resolvePlace } from './astrocartography';
@@ -185,7 +185,8 @@ describe('get_astrocartography', () => {
     const newYork = result.data.cities[0];
     expect(newYork.closest[0]).toMatchObject({ planet: 'Mars', angle: 'ASC', strength: 'strong' });
     expect(newYork.closest[0].distanceKm).toBeLessThan(100);
-    expect(newYork.closest[0].line).toMatch(/Reading confidence \d+%\.$/u);
+    expect(newYork.closest[0].line).not.toMatch(/Reading confidence/u);
+    expect(result.data.confidenceLabel).toMatch(/^Reading confidence \d+%$/u);
     for (const city of result.data.cities) {
       expect(city.closest.length).toBeGreaterThanOrEqual(3);
       for (const row of city.closest) expect(row.distanceKm % 10).toBe(0);
@@ -243,7 +244,8 @@ describe('get_astrocartography', () => {
     expect(resolvePlace(table, 'London, Canada')).toMatchObject({ place: { name: 'London', region: 'Ontario', country: 'Canada' } });
     expect(resolvePlace(table, 'Springfield, United States')).toMatchObject({ choices: expect.arrayContaining([expect.objectContaining({ region: 'Missouri' })]) });
     const listed = await executeAiTool('find_birthplace', { place: 'Kerman', country: 'Iran' }, ON) as { ok: true; data: any };
-    expect(listed.data.places.map((place: { name: string }) => place.name)).toEqual(['Kermanshah', 'Kerman']);
+    // find_birthplace lists the place with the whole name asked for first, then the longer names, each by population.
+    expect(listed.data.places.map((place: { name: string }) => place.name)).toEqual(['Kerman', 'Kermanshah']);
   });
 
   it('never lets a country read over the region typed: a region no place of the name is in gets suggestions, not another region', async () => {
@@ -262,8 +264,8 @@ describe('get_astrocartography', () => {
     ]);
     expect(result.data.ambiguous).toEqual([]);
     expect(result.data.unmatched).toEqual([]);
-    expect(result.data.limits).toContain('No town or city in the index matches London, Scotland. Did you mean London, England, United Kingdom; London, Ontario, Canada? Ask which one is meant, then give its id in placeIds.');
-    expect(result.data.limits).toContain('No town or city in the index matches Cardiff, England. Did you mean Cardiff, Wales, United Kingdom? Ask which one is meant, then give its id in placeIds.');
+    expect(result.data.limits).toContain('No town or city in the index matches London, Scotland. Did you mean London, England, United Kingdom; London, Ontario, Canada? Choose one of those places to check its lines.');
+    expect(result.data.limits).toContain('No town or city in the index matches Cardiff, England. Did you mean Cardiff, Wales, United Kingdom? Choose one of those places to check its lines.');
     const table = await loadPlaceTable();
     for (const [text, region] of [['London, United Kingdom', 'England'], ['London, UK', 'England'], ['London, England, United Kingdom', 'England'], ['Glasgow, Scotland', 'Scotland'], ['Belfast, Northern Ireland', 'Northern Ireland'], ['Paris, France', 'Ile-de-France'], ['Belmont, California', 'California']] as const) {
       expect(resolvePlace(table, text)).toMatchObject({ place: { region } });
@@ -280,7 +282,7 @@ describe('get_astrocartography', () => {
     // Samoa is part of American Samoa's name, but no Apia is in American Samoa: no reading for Apia, Samoa in its place.
     expect(result.data.cities.map((city: { asked: string; name: string; country: string }) => [city.asked, `${city.name}, ${city.country}`])).toEqual([['Apia, Samoa', 'Apia, Samoa']]);
     expect(result.data.didYouMean).toEqual([{ asked: 'Apia, American Samoa', places: [{ id: expect.stringMatching(/^p[0-9a-z]{11}$/u), name: 'Apia', region: 'Tuamasaga', country: 'Samoa', label: 'Apia, Tuamasaga, Samoa' }] }]);
-    expect(result.data.limits).toContain('No town or city in the index matches Apia, American Samoa. Did you mean Apia, Tuamasaga, Samoa? Ask which one is meant, then give its id in placeIds.');
+    expect(result.data.limits).toContain('No town or city in the index matches Apia, American Samoa. Did you mean Apia, Tuamasaga, Samoa? Choose one of those places to check its lines.');
     const table = await loadPlaceTable();
     const read = (text: string) => {
       const resolved = resolvePlace(table, text);
@@ -382,7 +384,7 @@ describe('get_astrocartography', () => {
     ]);
     const ids = entry.places.map((place: { id: string }) => place.id);
     expect(new Set(ids).size).toBe(2);
-    expect(result.data.limits).toContain('More than one town or city matches Udaipur, Rajasthan, India: Udaipur, Rajasthan, India (24.59° N, 73.71° E); Udaipur, Rajasthan, India (27.72° N, 75.47° E). Some share a name, region and country, so choose one by its id in placeIds.');
+    expect(result.data.limits).toContain('More than one town or city matches Udaipur, Rajasthan, India: Udaipur, Rajasthan, India (24.59° N, 73.71° E); Udaipur, Rajasthan, India (27.72° N, 75.47° E). Choose one of those listed places to check its lines.');
     // The plain label asks again; the label with its coordinates, or the id, reads exactly that place.
     expect(resolvePlace(await loadPlaceTable(), entry.places[1].label)).toMatchObject({ place: { id: ids[1] } });
     const chosen = await executeAiTool('get_astrocartography', { ...base, placeIds: [ids[1]] }, ON) as { ok: true; data: any };
@@ -419,8 +421,8 @@ describe('get_astrocartography', () => {
         { id: 'p1u11oeekylr', name: 'Abadeh', region: 'Fars', country: 'Iran', label: 'Abadeh, Fars, Iran (31.16° N, 52.65° E)' },
       ]);
     }
-    expect(result.data.limits).toContain('More than one town or city matches Abadeh, Fars, Iran: Ābādeh, Fars, Iran (28.83° N, 53.17° E); Abadeh, Fars, Iran (31.16° N, 52.65° E). Some share a name, region and country, so choose one by its id in placeIds.');
-    expect(result.data.limits).toContain('No town or city in the index matches Abadeh, Tehran, Iran. Did you mean Ābādeh, Fars, Iran (28.83° N, 53.17° E); Abadeh, Fars, Iran (31.16° N, 52.65° E)? Ask which one is meant, then give its id in placeIds.');
+    expect(result.data.limits).toContain('More than one town or city matches Abadeh, Fars, Iran: Ābādeh, Fars, Iran (28.83° N, 53.17° E); Abadeh, Fars, Iran (31.16° N, 52.65° E). Choose one of those listed places to check its lines.');
+    expect(result.data.limits).toContain('No town or city in the index matches Abadeh, Tehran, Iran. Did you mean Ābādeh, Fars, Iran (28.83° N, 53.17° E); Abadeh, Fars, Iran (31.16° N, 52.65° E)? Choose one of those places to check its lines.');
     expect(result.data.limits.join(' ')).not.toMatch(/Add the region or country after a comma/u);
     // Each id, and each label as listed, reads exactly its own place.
     for (const place of result.data.ambiguous[0].places) {
@@ -655,11 +657,11 @@ describe('get_astrocartography', () => {
     const CITY = ['Lisbon'];
     const untimed = await executeAiTool('get_astrocartography', { birthDate: '1990-05-03', time: '08:30', zone: 'Europe/London', cities: CITY }, ON) as { ok: true; data: any };
     expect(untimed.data).toMatchObject({ confidence: 55, confidenceLabel: 'Reading confidence 55%' });
-    for (const row of untimed.data.cities[0].closest) if (row.strength !== 'faint') expect(row.line).toMatch(/Reading confidence 55%\.$/u);
+    for (const row of untimed.data.cities[0].closest) if (row.strength !== 'faint') expect(row.line).not.toMatch(/Reading confidence/u);
     expect(JSON.stringify(untimed)).not.toContain('Reading confidence 70%');
     const placed = await executeAiTool('get_astrocartography', { birthDate: '1990-05-03', time: '08:30', zone: 'Europe/London', latitude: 51.51, longitude: -0.13, cities: CITY }, ON) as { ok: true; data: any };
     expect(placed.data).toMatchObject({ confidence: 70, confidenceLabel: 'Reading confidence 70%' });
-    for (const row of placed.data.cities[0].closest) if (row.strength !== 'faint') expect(row.line).toMatch(/Reading confidence 70%\.$/u);
+    for (const row of placed.data.cities[0].closest) if (row.strength !== 'faint') expect(row.line).not.toMatch(/Reading confidence/u);
     expect(JSON.stringify(placed)).not.toContain('Reading confidence 55%');
   });
 
@@ -714,12 +716,13 @@ describe('get_astrocartography', () => {
         expect(JSON.stringify(answer)).not.toMatch(/is required|must be a date|2020|2015|2013/u);
       }
     }
-    // An adult's date in the same forms gets the replies it got before: the date's form, then the fields still missing.
-    for (const birthDate of ['1990-5-3', '1990/05/03', '1990.5.3', ' 1990/5/3 ', '2013/11/8', '2013.11.08']) {
+    // An adult's date in the same forms is read as YYYY-MM-DD (0.7.2, ../friendly-input.ts): alone it is asked for the
+    // fields still missing, and with them it gets the ISO date's own answer.
+    for (const [birthDate, iso] of [['1990-5-3', '1990-05-03'], ['1990/05/03', '1990-05-03'], ['1990.5.3', '1990-05-03'], [' 1990/5/3 ', '1990-05-03'], ['2013/11/8', '2013-11-08'], ['2013.11.08', '2013-11-08']]) {
       const alone = await executeAiTool('get_astrocartography', { birthDate }, ON) as { ok: false; error: { message: string } };
-      expect(alone.error.message, birthDate).toBe('birthDate must be a date such as 1994-05-14. time is required. zone is required.');
-      const timed = await executeAiTool('get_astrocartography', { birthDate, time: '08:30', zone: 'Europe/London' }, ON) as { ok: false; error: { message: string } };
-      expect(timed.error.message, birthDate).toBe('birthDate must be a date such as 1994-05-14.');
+      expect(alone.error.message, birthDate).toBe('time is required. zone is required.');
+      const timed = await executeAiTool('get_astrocartography', { birthDate, time: '08:30', zone: 'Europe/London' }, ON);
+      expect(JSON.stringify(timed), birthDate).toBe(JSON.stringify(await executeAiTool('get_astrocartography', { birthDate: iso, time: '08:30', zone: 'Europe/London' }, ON)));
     }
     // A value that is not a calendar date keeps the date sentence, never the age refusal, and is asked for nothing else.
     for (const birthDate of ['2020/02/30', '2021.2.29', '32/13/2020', '2020/01', 'soon']) {
@@ -752,12 +755,15 @@ describe('get_astrocartography', () => {
         expect(JSON.stringify(answer)).not.toMatch(/is required|must be a date|2020|2015|2013|2026/u);
       }
     }
-    // Every reading an adult's: the replies it got before, the date's form and the fields still missing.
+    // Every reading an adult's: the date is asked for again, as YYYY-MM-DD or with the month's name, since numbers alone
+    // read day first or month first (0.7.2, ../friendly-input.ts); nothing else is asked for yet.
+    const ORDER = 'birthDate is written in numbers that can be read day first or month first. Give it as YYYY-MM-DD, such as 1994-05-14, or with the month\'s name, such as 14 May 1994.';
     for (const birthDate of ['31/01/1990', '01/31/1990', '31 01 1990', '31.1.1990', '08/11/2013', '11/08/2013', '05/06/1985']) {
-      const alone = await executeAiTool('get_astrocartography', { birthDate }, ON) as { ok: false; error: { message: string } };
-      expect(alone.error.message, birthDate).toBe('birthDate must be a date such as 1994-05-14. time is required. zone is required.');
-      const timed = await executeAiTool('get_astrocartography', { birthDate, time: '08:30', zone: 'Europe/London' }, ON) as { ok: false; error: { message: string } };
-      expect(timed.error.message, birthDate).toBe('birthDate must be a date such as 1994-05-14.');
+      for (const extra of [{}, { time: '08:30', zone: 'Europe/London' }]) {
+        const answer = await executeAiTool('get_astrocartography', { birthDate, ...extra }, ON) as { ok: false; error: { code: string; message: string } };
+        expect(answer.error, birthDate).toMatchObject({ code: 'invalid-arguments', message: ORDER });
+        expect(JSON.stringify(answer)).not.toContain(birthDate.trim());
+      }
     }
     expect(await executeAiTool('get_astrocartography', { birthDate: '1990-01-31' }, ON)).toMatchObject({ ok: false, error: { message: 'time is required. zone is required.' } });
   });
@@ -796,12 +802,12 @@ describe('get_astrocartography', () => {
         expect(JSON.stringify(answer)).not.toMatch(/is required|must be a date|2020|2015|2013|2026|January|Jan|Nov|May/u);
       }
     }
-    // An adult's date with a month name gets the replies it got before.
-    for (const birthDate of ['January 5, 1990', '5 Jan 1990', '1990 January 5', 'November 8, 2013']) {
+    // An adult's date with a month name is read as YYYY-MM-DD (0.7.2, ./friendly-input.ts): the replies are the ISO date's.
+    for (const [birthDate, iso] of [['January 5, 1990', '1990-01-05'], ['5 Jan 1990', '1990-01-05'], ['1990 January 5', '1990-01-05'], ['November 8, 2013', '2013-11-08']]) {
       const alone = await executeAiTool('get_astrocartography', { birthDate }, ON) as { ok: false; error: { message: string } };
-      expect(alone.error.message, birthDate).toBe('birthDate must be a date such as 1994-05-14. time is required. zone is required.');
-      const timed = await executeAiTool('get_astrocartography', { birthDate, time: '08:30', zone: 'Europe/London' }, ON) as { ok: false; error: { message: string } };
-      expect(timed.error.message, birthDate).toBe(DATE_FORM);
+      expect(alone.error.message, birthDate).toBe('time is required. zone is required.');
+      const timed = await executeAiTool('get_astrocartography', { birthDate, time: '08:30', zone: 'Europe/London' }, ON);
+      expect(JSON.stringify(timed), birthDate).toBe(JSON.stringify(await executeAiTool('get_astrocartography', { birthDate: iso, time: '08:30', zone: 'Europe/London' }, ON)));
     }
   });
 
@@ -876,9 +882,10 @@ describe('get_astrocartography on the hosted server', () => {
         expect(JSON.stringify(result)).not.toMatch(/is required|must be a date|2020|2015|2013|birth time|timezone/iu);
       }
     }
+    // An adult's date with the year first is read as YYYY-MM-DD (0.7.2): only the birth time and its zone are asked for.
     for (const birthDate of ['1990-5-3', '1990/05/03', '1990.5.3', ' 1990/5/3 ', '2013/11/8']) {
       const alone = await call(host, 'get_astrocartography', { birthDate });
-      expect(alone.structuredContent, birthDate).toMatchObject({ ok: false, error: { message: 'birthDate must be a date such as 1994-05-14. time is required. zone is required.' } });
+      expect(alone.structuredContent, birthDate).toMatchObject({ ok: false, error: { message: 'time is required. zone is required.' } });
     }
     expect((await call(host, 'get_astrocartography', { birthDate: '2020/02/30' })).structuredContent.error.message).toBe('birthDate must be a date such as 1994-05-14.');
   });
@@ -890,8 +897,11 @@ describe('get_astrocartography on the hosted server', () => {
       expect(result.structuredContent, birthDate).toMatchObject({ ok: false, tool: 'get_astrocartography', error: { code: 'invalid-request', message: UNDER_13_PLAIN } });
       expect(JSON.stringify(result)).not.toMatch(/is required|must be a date|2020|2015|2013|birth time|timezone/iu);
     }
+    // An adult's date in numbers with the year last is asked for again as YYYY-MM-DD or with the month's name (0.7.2).
     for (const birthDate of ['31/01/1990', '01/31/1990']) {
-      expect((await call(host, 'get_astrocartography', { birthDate })).structuredContent, birthDate).toMatchObject({ ok: false, error: { message: 'birthDate must be a date such as 1994-05-14. time is required. zone is required.' } });
+      const result = await call(host, 'get_astrocartography', { birthDate });
+      expect(result.structuredContent, birthDate).toMatchObject({ ok: false, error: { code: 'invalid-arguments', message: 'birthDate is written in numbers that can be read day first or month first. Give it as YYYY-MM-DD, such as 1994-05-14, or with the month\'s name, such as 14 May 1994.' } });
+      expect(JSON.stringify(result)).not.toContain(birthDate);
     }
     expect((await call(host, 'get_astrocartography', { birthDate: '1990-01-31' })).structuredContent).toMatchObject({ ok: false, error: { message: 'time is required. zone is required.' } });
   });
@@ -915,8 +925,10 @@ describe('get_astrocartography on the hosted server', () => {
           expect(JSON.stringify(result)).not.toMatch(/is required|must be a date|2020|Jan|birth time|timezone/iu);
         }
       }
-      expect((await call(host, 'get_astrocartography', { birthDate: 'January 5, 1990' })).structuredContent).toMatchObject({ ok: false, error: { message: 'birthDate must be a date such as 1994-05-14. time is required. zone is required.' } });
-      expect((await call(host, 'get_astrocartography', { birthDate: 'January 5, 1990', time: '08:30', zone: 'Europe/London' })).structuredContent).toMatchObject({ ok: false, error: { message: 'birthDate must be a date such as 1994-05-14.' } });
+      // An adult's date with a month name is read as YYYY-MM-DD (0.7.2): the replies are the ISO date's.
+      expect((await call(host, 'get_astrocartography', { birthDate: 'January 5, 1990' })).structuredContent).toMatchObject({ ok: false, error: { message: 'time is required. zone is required.' } });
+      expect(JSON.stringify((await call(host, 'get_astrocartography', { birthDate: 'January 5, 1990', time: '08:30', zone: 'Europe/London' })).structuredContent))
+        .toBe(JSON.stringify((await call(host, 'get_astrocartography', { birthDate: '1990-01-05', time: '08:30', zone: 'Europe/London' })).structuredContent));
     }
   });
 
@@ -1027,11 +1039,12 @@ describe('get_astrocartography on the hosted server', () => {
     }
   });
 
-  it('leaves every other tool\'s reply to arguments its schema refuses as it was', async () => {
+  it('gives the natal chart its own child refusal and preserves the time hint for an adult', async () => {
     const host = await serve();
-    const args = { birthDate: '2020-01-01', time: '8:30' };
+    const args = { birthDate: '1990-01-01', time: 'half past eight' };
     const expected = coverageInputRefusal('get_natal_chart', args, INPUT_SCHEMAS.get_natal_chart);
-    expect(expected?.error.message).not.toBe(UNDER_13_PLAIN);
     expect((await call(host, 'get_natal_chart', args)).structuredContent).toEqual(expected);
+    const child = await call(host, 'get_natal_chart', { ...args, birthDate: '2020-01-01' });
+    expect(child.structuredContent.error.message).toBe(UNDER_13_REFUSAL);
   });
 });

@@ -21,7 +21,8 @@ import { scanTransitContacts } from '../../lib/engine/transit-scan';
 import { SIGNS } from '../../lib/signs';
 import { birthDayEnvelope, settledSunSign } from '../../lib/sun-settled';
 import { parseCivilDate, parseCivilTime } from '../../lib/time/civil-date';
-import { resolveYearScoreBirth } from '../../lib/year-score/birth-clock';
+import { SkippedBirthTimeError, resolveYearScoreBirth } from '../../lib/year-score/birth-clock';
+import { skippedTimeNote } from '../clock-notes';
 import { earliestToday } from '../../lib/birth-date-policy';
 import { scoreYear, type LongitudeAt, type NatalPoints, type SlowPlanet, type YearScore } from '../../lib/year-score/core';
 import { FIGURE_NOTE, YEAR_PEOPLE, figureDriverTitle, findYearPerson, yearPageStart, yearPersonPath, type YearPerson } from '../../lib/year-score/people';
@@ -30,7 +31,8 @@ import { birthDayEnds, birthDayRange, cachedLongitude, untimedScoreNote } from '
 import { dayName, yearReading } from '../../lib/year-score/reading';
 import { figureYearScoreShareUrl, yearScoreShareUrl } from '../../lib/year-score/share';
 import { readingConfidence, readingConfidenceLabel, readingDetail } from '../reading-confidence';
-import { MINOR_NOTE, isUnderAge, softenMinor } from './reading-guards';
+import { MINOR_NOTE, isUnderAge, softenHealth } from './reading-guards';
+import { softenMinorServer } from '../server-tone';
 
 const DAY = 86_400_000;
 const ZONE_PATTERN = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+){0,3}$/;
@@ -123,6 +125,10 @@ export const yearScoreData = z.object({
   pageUrl: z.url().nullable(),
   /** The share page with its picture: the Sun sign and score only for a person's own score, the slug for a figure. Null when the Sun sign is not settled or the share route is switched off. */
   shareUrl: z.url().nullable(),
+  /** 0.7.2: a person's own year in one line, with the month to lean into and the one to pace (../answer-delight.ts). Never for a named figure. */
+  headline: z.string().optional(),
+  /** 0.7.2: the year's strongest stretch, as one next step (../answer-delight.ts, yearScoreNextStep). */
+  nextStep: z.string().optional(),
 });
 export type YearScoreData = z.infer<typeof yearScoreData>;
 
@@ -133,6 +139,20 @@ export function natalPointsAt(utc: Date, timeKnown: boolean): { natal: NatalPoin
   const chart = computeChart({ utc, houseSystem: 'whole', timeKnown });
   const lon = (body: string) => chart.bodies.find((row) => row.body === body)!.lon;
   return { natal: { Sun: lon('Sun'), Moon: timeKnown ? lon('Moon') : null, Mercury: lon('Mercury'), Venus: lon('Venus'), Mars: lon('Mars') }, sunLon: lon('Sun') };
+}
+
+/**
+ * The birth on its clock as the /year-score/ page resolves it, except that a time the clock skipped is read at the
+ * same moment on the new clock, with the sentence every hosted tool gives (../clock-notes.ts), not refused.
+ */
+async function resolveBirthReadingSkipped(birthDate: string, time: string | null, timeZone: string | null, clock: YearScoreClock, longitude?: number): Promise<{ utc: Date; clockLimit: string | null }> {
+  try {
+    return await resolveYearScoreBirth(birthDate, time, timeZone, clock, longitude);
+  } catch (error) {
+    if (!(error instanceof SkippedBirthTimeError) || time === null || timeZone === null) throw error;
+    const resolved = longitude !== undefined ? clock.resolveLocalToUtc(birthDate, time, timeZone, { longitude }) : clock.resolveLocalToUtc(birthDate, time, timeZone);
+    return { utc: resolved.utc, clockLimit: skippedTimeNote(birthDate, time, resolved) };
+  }
 }
 
 /** The instant of a birth: the given clock time, or noon, on the birthplace clock; noon UTC without a zone. */
@@ -242,8 +262,8 @@ export async function getYearScore(args: YearScoreInput, now: Date, clock: YearS
   if (start < birthDate) throw new RangeError('from is before the birth date; there is no chart to meet yet.');
   const timeKnown = time !== null;
   const under18 = isUnderAge(birthDate, earliestToday(now), 18);
-  const guard = (text: string) => (under18 ? softenMinor(text) : text);
-  const { utc, clockLimit } = await resolveYearScoreBirth(birthDate, time, timeZone, clock, longitude);
+  const guard = (text: string) => softenHealth(under18 ? softenMinorServer(text) : text);
+  const { utc, clockLimit } = await resolveBirthReadingSkipped(birthDate, time, timeZone, clock, longitude);
   if (clockLimit) limits.push(clockLimit);
   if (under18) limits.push(MINOR_NOTE);
   const { natal } = natalPointsAt(utc, timeKnown);
@@ -269,6 +289,11 @@ export async function getYearScore(args: YearScoreInput, now: Date, clock: YearS
   // A named figure gets neutral words (ZOD-12): the figure's tier summary, months as numbers only, and drivers by
   // title and tone with the name in place of "your", never the reader's month and transit sentences.
   const pick = (month: typeof reading.best) => (month && figure ? { ...month, line: `${month.name}: ${month.score.toFixed(1)}/10.` } : month);
+  // A person's own year names its strongest and most demanding months in the summary too, so a balanced year reads as
+  // the shape it has. A named figure keeps the tier summary alone (ZOD-12).
+  const contrast = !figure && reading.best && reading.hardest && reading.best.month !== reading.hardest.month
+    ? ` ${reading.best.name} is the year's strongest month and ${reading.hardest.name} its most demanding, so lean into the first and pace yourself through the second.`
+    : '';
   return {
     data: {
       status: 'found',
@@ -277,7 +302,7 @@ export async function getYearScore(args: YearScoreInput, now: Date, clock: YearS
       to: year.to,
       score: year.score,
       label: reading.tier.label,
-      summary: figure ? figureTierSummary(reading.tier.key) : guard(reading.tier.summary),
+      summary: figure ? figureTierSummary(reading.tier.key) : guard(`${reading.tier.summary}${contrast}`),
       best: pick(reading.best),
       hardest: pick(reading.hardest),
       drivers: reading.drivers.map((driver, index) => ({

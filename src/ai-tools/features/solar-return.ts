@@ -19,12 +19,14 @@ import { birthDayEnvelope, settledSunSign } from '../../lib/sun-settled';
 import { earliestToday } from '../../lib/birth-date-policy';
 import { parseCivilDate, parseCivilTime } from '../../lib/time/civil-date';
 import { readsOnDate } from '../../lib/time/local-day';
-import { SkippedBirthDateError, SkippedBirthTimeError, birthTimeOnClock } from '../../lib/vedic-signs/clock';
+import { SkippedBirthDateError, birthTimeOnClock } from '../../lib/vedic-signs/clock';
 import { solarReturnThemes } from '../../lib/solar-return/themes';
 import { solarReturnShareUrl } from '../../lib/solar-return/share';
 import { readingConfidence, readingConfidenceLabel, readingDetail } from '../reading-confidence';
 import { roundCoordinate } from '../plain-text';
-import { MINOR_NOTE, isUnderAge, softenMinor } from './reading-guards';
+import { MINOR_NOTE, isUnderAge, softenHealth } from './reading-guards';
+import { softenMinorServer } from '../server-tone';
+import { skippedTimeNote } from '../clock-notes';
 
 const DAY = 86_400_000;
 const ZONE_PATTERN = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+){0,3}$/;
@@ -118,8 +120,8 @@ export async function getSolarReturn(args: SolarReturnInput, now: Date, clock: S
   if (args.time !== undefined) {
     const resolved = resolveOnBirthClock(args.time);
     const onClock = birthTimeOnClock(resolved.flags, true);
-    if (onClock.skipped) throw new SkippedBirthTimeError();
-    clockLimit = onClock.limit;
+    // A skipped time is read at the same moment on the new clock, and the limits say so first (../clock-notes.ts).
+    clockLimit = onClock.skipped ? skippedTimeNote(args.birthDate, args.time, resolved) : onClock.limit;
     birthUtc = resolved.utc;
   }
   if (birthUtc.getTime() > now.getTime()) throw new RangeError('The birth date is still to come.');
@@ -138,7 +140,7 @@ export async function getSolarReturn(args: SolarReturnInput, now: Date, clock: S
   // Without a birth time the return is told as its UTC date, as the birthday report and /solar-return/ tell it.
   const shownZone = timeKnown ? args.currentZone ?? args.zone ?? 'UTC' : 'UTC';
   const under18 = isUnderAge(args.birthDate, earliestToday(now), 18);
-  const guard = (text: string) => (under18 ? softenMinor(text.replace('romance, play, children', 'play, creativity, projects')) : text);
+  const guard = (text: string) => softenHealth(under18 ? softenMinorServer(text.replace('romance, play, children', 'play, creativity, projects')) : text);
   const themes = solarReturnThemes({ bodies: chart.bodies, aspects: chart.aspects, asc, cusps, timeKnown }).map((theme) => ({ ...theme, line: guard(theme.line) }));
   const placements = chart.bodies.filter((row) => (BODIES as readonly string[]).includes(row.body)).map((row) => ({
     body: row.body as typeof BODIES[number],

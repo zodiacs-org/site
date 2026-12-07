@@ -21,8 +21,8 @@ const oauthProviders = enabledOAuthProviders({
 });
 const oauthProviderNames = oauthProviders.map((provider) => (provider === 'google' ? 'Google' : 'Apple')).join(' or ');
 const accountSaves = accountSavesEnabled({ PUBLIC_ACCOUNT_SAVES_ENABLED: process.env.PUBLIC_ACCOUNT_SAVES_ENABLED });
-const updated = '28 November 2026';
-const modifiedAt = '2026-11-28T00:00:00.000Z';
+const updated = '7 December 2026';
+const modifiedAt = '2026-12-07T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -39,6 +39,8 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
 const assistantBirthToolsEnabled = (import.meta.env.ZODIACS_OCCASIONS_ENABLED ?? process.env.ZODIACS_OCCASIONS_ENABLED) === '1';
 // The good day finder's "How did your day go?" follow-up: described only while it is switched on.
 const goodDaysOutcomesEnabled = (import.meta.env.PUBLIC_GOOD_DAYS_OUTCOMES_ENABLED ?? process.env.PUBLIC_GOOD_DAYS_OUTCOMES_ENABLED) === '1';
+// The five anonymous funnel counts (src/lib/funnel/, ZOD-428): described only while they are switched on.
+const funnelCountsEnabled = (import.meta.env.PUBLIC_FUNNEL_COUNTERS_ENABLED ?? process.env.PUBLIC_FUNNEL_COUNTERS_ENABLED) === '1';
 // Save to my Zodiacs account (src/ai-tools/accounts, ZODIACS_ACCOUNTS_ENABLED) is offered only with those tools and the profile's saved list; the page says so only while it is.
 // The 0.6.0 birth chart, transit and Chinese zodiac tools (ZODIACS_COVERAGE_ENABLED, with the 0.5.0 tools) take birth dates too; the page names them only while they are offered.
 const assistantCoverageEnabled = assistantBirthToolsEnabled && (import.meta.env.ZODIACS_COVERAGE_ENABLED ?? process.env.ZODIACS_COVERAGE_ENABLED) === '1';
@@ -110,7 +112,7 @@ const assistantAccountsEnabled = assistantBirthToolsEnabled && accountSaves && (
       </p>
       {accountSyncV2Enabled ? (
         <p>
-          The birth chart and compatibility calculator pages load no analytics
+          The birth chart and compatibility calculator pages load no third-party analytics
           script and send nothing you type to any other service, except an
           email address if you choose to sign up. Other pages,
           such as the <a href="/about/">about page</a>, load Plausible, the
@@ -640,8 +642,31 @@ const assistantAccountsEnabled = assistantBirthToolsEnabled && accountSaves && (
         later one on this device. For that last one, this browser keeps a count that stops
         at three and is never sent. These events carry no email address, star
         sign, birth date, birth time, birthplace, name or anything you
-        type.{accountSyncV2Enabled ? ' No analytics script runs on your profile page, the sign-in page, or any page that can show a chart saved in your browser or synced to your account, such as the home page, the birth chart, Today, transits and the daily horoscope for your sign.' : ''}
+        type.{accountSyncV2Enabled ? ' No third-party analytics script runs on your profile page, the sign-in page, or any page that can show a chart saved in your browser or synced to your account, such as the home page, the birth chart, Today, transits and the daily horoscope for your sign.' : ''}
       </p>
+      {funnelCountsEnabled && (
+        <p>
+          To see how many people finish a birth chart and come back to it, the
+          birth chart, profile and Today pages use a first-party counter for
+          five steps. The counter sets no cookies. When a step happens, the page sends our server
+          one word and nothing else: chart_started when you begin a chart on the
+          birth chart page, chart_completed when its result shows,
+          chart_saved_local when you save it in this browser,
+          profile_opened_with_save when you open your profile page with a chart
+          saved, and return_today_d2_d7 when you open Today two to seven days
+          after this browser first saved a chart there. The server adds one to
+          that word's total for the day, in UTC, and keeps only the totals. The
+          request carries no cookie, referring page, birth detail, sign, name,
+          email address or chart, and no identifier for you, this browser or the
+          visit. Our code neither reads nor stores your IP address or browser
+          details for it, though, like every request, it appears in our host's
+          routine logs. So that each word is sent at most once a day, and the
+          return only once, this browser keeps the UTC day, the steps it tried
+          to send that day, the day it first saved a chart and whether it tried
+          to send the return. That record is never sent. If a request fails,
+          the browser does not retry it, even for the one-time return.
+        </p>
+      )}
       {webAnalyticsEnabled && (
         <p>
           We also count page views with Vercel Web Analytics, the cookieless

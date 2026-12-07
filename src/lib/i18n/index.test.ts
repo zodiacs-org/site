@@ -217,14 +217,15 @@ describe('i18n helpers', () => {
         if (!(released as readonly string[]).includes(locale)) expect(localizePath(locale, path)).toBe(path);
       }
     }
-    // The weekly and monthly horoscopes are released in es and pt only (ZOD-433).
+    // The weekly and monthly horoscopes are released in es and pt (ZOD-433) and in fr and it (ZOD-447); not in Russian.
     for (const path of SIGN_SLUGS.flatMap((sign) => [`/horoscopes/${sign}/weekly/`, `/horoscopes/${sign}/monthly/`])) {
-      const expected = { en: path, es: `/es${path}`, pt: `/pt${path}` };
+      const expected = { en: path, es: `/es${path}`, pt: `/pt${path}`, fr: `/fr${path}`, it: `/it${path}` };
       expect(alternatePaths(path)).toEqual(expected);
       expect(alternatePaths(`/es${path}`)).toEqual(expected);
-      expect(localizePath('es', path)).toBe(`/es${path}`);
-      expect(localizePath('pt', path)).toBe(`/pt${path}`);
-      for (const locale of ['fr', 'it', 'ru'] as const) expect(localizePath(locale, path)).toBe(path);
+      expect(alternatePaths(`/fr${path}`)).toEqual(expected);
+      expect(alternatePaths(`/it${path}`)).toEqual(expected);
+      for (const locale of ['es', 'pt', 'fr', 'it'] as const) expect(localizePath(locale, path)).toBe(`/${locale}${path}`);
+      expect(localizePath('ru', path)).toBe(path);
     }
     for (const path of [
       '/horoscopes/not-a-sign/', '/horoscopes/aries/tomorrow/',

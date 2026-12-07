@@ -20,6 +20,7 @@ import LayerChips from './explorer/LayerChips';
 import { moonAspectsUnsettled, moonCandidates, moonDegreeUnsettled, moonIsUncertain, moonLabel, moonNoticeKey } from '../lib/moon-certainty';
 import type { Engine2NoticeItem } from '../lib/chart-notices';
 import { createModuleLoader } from '../lib/module-load';
+import { countFunnel } from '../lib/funnel/count';
 import { downloadCalculationReceipt } from '../lib/receipt-download';
 import { savedRecordsEnabled } from '../lib/profile/saved-record-flags';
 import type { SavedRecordsCopy } from './saved-records-copy';
@@ -763,6 +764,24 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
       zodiacsAnalytics?: { track?: (n: string, p: Record<string, string>) => void };
     }).zodiacsAnalytics?.track?.(name, props);
   }
+
+  // The anonymous funnel counts (ZOD-428) come from the English birth chart
+  // page only; src/lib/funnel/counter.ts also holds each word to its page and
+  // to once a day. With PUBLIC_FUNNEL_COUNTERS_ENABLED off at build time,
+  // countFunnel is empty: nothing is loaded or sent.
+  const countsFunnel = mode === 'full' && locale === 'en';
+  function countChartStart() {
+    if (countsFunnel) countFunnel('chart_started');
+  }
+  // A result the form calculated is on screen. A shared link, a handoff or a
+  // reopened saved chart (fromLink) is not a chart this visit started.
+  useEffect(() => {
+    if (countsFunnel && chart && !fromLink) countFunnel('chart_completed');
+  }, [chart]);
+  // Set only after saveChart kept the chart in this browser's storage.
+  useEffect(() => {
+    if (countsFunnel && saved === 'saved') countFunnel('chart_saved_local');
+  }, [saved]);
 
   function loadPushOptIn(): void {
     if (!WEB_PUSH_ENABLED || locale === 'ru') return;
@@ -2388,6 +2407,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
         ref={formRef}
         class="calc__form shell"
         onFocusCapture={() => { void loadEngine(); }}
+        onInput={countChartStart}
+        onSubmitCapture={countChartStart}
         onSubmit={compute}
         aria-busy={busy} noValidate
       >

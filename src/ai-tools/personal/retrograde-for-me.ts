@@ -43,6 +43,9 @@ import { SkippedBirthTimeError, birthTimeOnClock, withClockLimit } from '../../l
 import { isGeographicPole } from '../../lib/geo/coordinates';
 import { pageChart, pageLongitudes } from './page-ephemeris';
 import { retrogradeBirthDayEnds, birthFields, castNatal, currentClock, definePersonalTool, refineBirth, zoneField, type BirthArgs, type PersonalToolContext } from './shared';
+import { polishRetrogradeForMe } from './answer-polish';
+import { skippedTimeNote } from '../clock-notes';
+import { roundCoordinate } from '../plain-text';
 
 export { RETROGRADE_ASK, RETROGRADE_LINE, RETROGRADE_PLANETS, formatPosition, type RetrogradeLoop, type RetrogradePlanet };
 
@@ -137,6 +140,8 @@ export const retrogradeForMeData = z.object({
   limits: z.array(z.string()),
   /** The /retrogrades/for-you/ page; null while the website's page is switched off (PUBLIC_RETROGRADES_FOR_YOU_ENABLED). */
   pageUrl: z.url().nullable(),
+  /** 0.7.2: the one major sky event of the next 48 hours, when there is one and the loops above do not already give it (../sky-alerts.ts). */
+  skyAlert: z.string().optional(),
 });
 export type RetrogradeForMeData = z.infer<typeof retrogradeForMeData>;
 
@@ -190,8 +195,12 @@ export function toolLoops(planet: RetrogradePlanet, now: Date, rowsAt = position
   return { ...fromSky, current: after };
 }
 
-/** The retrogrades for one person. Throws RangeError for details it cannot use. */
-export async function retrogradeForMe(args: BirthArgs & { planets?: readonly RetrogradePlanet[] | undefined; currentZone?: string | undefined }, context: Pick<PersonalToolContext, 'now' | 'localTime' | 'resolveZone' | 'hostZone' | 'origin' | 'allowEvents' | 'pageOn'>): Promise<{ data: RetrogradeForMeData; links: { title: string; url: string }[] } | { refused: 'rate-limited' | 'rate-limit-unavailable' }> {
+/**
+ * The retrogrades for one person. Throws RangeError for details it cannot use. A birth time the birthplace clock
+ * skipped is refused, as the page refuses it, unless readSkippedTime is set: the hosted tool then reads it at the same
+ * moment on the new clock and says so first (../clock-notes.ts).
+ */
+export async function retrogradeForMe(args: BirthArgs & { planets?: readonly RetrogradePlanet[] | undefined; currentZone?: string | undefined }, context: Pick<PersonalToolContext, 'now' | 'localTime' | 'resolveZone' | 'hostZone' | 'origin' | 'allowEvents' | 'pageOn'>, options: { readSkippedTime?: boolean } = {}): Promise<{ data: RetrogradeForMeData; links: { title: string; url: string }[] } | { refused: 'rate-limited' | 'rate-limit-unavailable' }> {
   // The birth zone goes through the same check as currentZone, whose refusal names the field and never the value given.
   if (args.zone !== undefined) args = { ...args, zone: await context.resolveZone(args.zone, '/zone') };
   // The natal chart, the day's ends and turns, and the published loops' degrees on the page's ephemeris
@@ -201,7 +210,13 @@ export async function retrogradeForMe(args: BirthArgs & { planets?: readonly Ret
   // A birth time the clock skipped is refused, never read at the time the clock jumped to; a repeated one is read at
   // its first pass, and the limits say so (src/lib/vedic-signs/clock.ts, as the page does).
   const onClock = birthTimeOnClock(natal.flags, natal.timeKnown);
-  if (onClock.skipped) throw new SkippedBirthTimeError();
+  if (onClock.skipped && !options.readSkippedTime) throw new SkippedBirthTimeError();
+  const longitude = args.longitude === undefined ? undefined : roundCoordinate(args.longitude);
+  const skipped = onClock.skipped
+    ? skippedTimeNote(args.birthDate, args.time!, longitude !== undefined
+      ? context.localTime.resolveLocalToUtc(args.birthDate, args.time!, args.zone!, { longitude })
+      : context.localTime.resolveLocalToUtc(args.birthDate, args.time!, args.zone!))
+    : null;
   const clock = await currentClock(args.currentZone, args.zone, context as PersonalToolContext);
   const now = context.now;
   const planets = RETROGRADE_PLANETS.filter((planet) => !args.planets || args.planets.includes(planet));
@@ -241,7 +256,7 @@ export async function retrogradeForMe(args: BirthArgs & { planets?: readonly Ret
     // to the second at a station or a shadow's edge; past the data, the engine's own station search.
     loopsFor: (planet) => toolLoops(planet, now, rowsAt, sky as SkySpan, pageLon),
     leadingLimits: clock.note ? [clock.note] : [],
-  }), onClock.limit);
+  }), onClock.limit ?? skipped);
   const sunSign = sunHeld
     ? (SIGNS[signIndexForLongitude(natal.chart.bodies.find((row) => row.body === 'Sun')!.lon)].slug as ShareSign)
     : null;
@@ -277,5 +292,9 @@ export const retrogradeForMeTool = definePersonalTool({
   clockDependent: true,
   pageFlag: 'PUBLIC_RETROGRADES_FOR_YOU_ENABLED',
   example: { birthDate: '1990-05-03', time: '08:30', zone: 'Europe/Madrid', latitude: 40.42, longitude: -3.7, currentZone: 'Europe/Madrid' },
-  run: (args, context) => retrogradeForMe(args, context),
+  // retrogradeForMe() stays what the /retrogrades/for-you/ page shows; the hosted answer gets the server-only finish.
+  run: async (args, context) => {
+    const result = await retrogradeForMe(args, context, { readSkippedTime: true });
+    return 'refused' in result ? result : { ...result, data: polishRetrogradeForMe(result.data) };
+  },
 });

@@ -36,7 +36,9 @@ import { pairSlug } from '../../lib/compat';
 import { SIGNS, type Sign } from '../../lib/signs';
 import type { BodyName } from '../../lib/engine/types';
 import { MOON_MONTH_NAMES } from '../../lib/events/format';
+import { VEDIC_NOTE } from '../../lib/vedic-signs/wording';
 import { softenHealth, softenMinor } from './reading-guards';
+import { explainPolicyRefusal } from '../server-tone';
 import { chironHouseLine, chironSignLine } from './chiron';
 import pairPages from './pair-pages.json';
 
@@ -101,7 +103,46 @@ interface Topic {
  * page is the 404 page, and the pointer links nothing.
  * tarotOrigin: the site that page link goes to (the staging host on staging); unset, the origin passed in.
  */
-export interface ExplainOptions { skyEvents?: boolean; numerology?: boolean; tarot?: boolean; tarotPage?: boolean; tarotOrigin?: string }
+export interface ExplainOptions {
+  skyEvents?: boolean; numerology?: boolean; tarot?: boolean; tarotPage?: boolean; tarotOrigin?: string;
+  /** With the personal tools offered: Zodiacs works out Vedic (sidereal) signs, so a Vedic question is pointed there. */
+  vedic?: boolean;
+}
+
+/**
+ * Vedic and sidereal astrology, which this explainer does not cover but the answer names plainly. Sidereal time and a
+ * sidereal day, month, year or period are astronomy's measures, not a zodiac, so they are not read as Vedic.
+ */
+const VEDIC_WORDS = /\b(?:vedic|jyotish|sidereal(?! (?:times?|days?|months?|years?|periods?|hours?)\b))\b/u;
+/** The Western and the Vedic zodiacs side by side, in the site's own words (src/lib/vedic-signs/wording.ts). */
+const VEDIC_ANSWER = `Zodiacs explains Western astrology here, which uses the tropical zodiac: its signs are fixed to the seasons, counted from the March equinox. ${VEDIC_NOTE}`;
+const VEDIC_TOOL_LINE = ' Zodiacs can also work out someone\'s Vedic Sun, Moon and rising signs and the nakshatra their Moon was in, from a birth date.';
+
+/** "Ophiuchus", "the 13th sign": a question about a thirteenth sign gets its own answer, not the Sun-sign explainer. */
+const THIRTEENTH_SIGN = /\b(?:ophiuchus|13th (?:zodiac )?sign|thirteenth (?:zodiac )?sign|13 (?:zodiac )?signs|thirteen (?:zodiac )?signs)\b/u;
+const THIRTEENTH_SIGN_ANSWER = 'Ophiuchus, sometimes called the 13th sign, is a constellation the Sun passes in front of each year between Scorpius and Sagittarius. Western astrology does not use it: its zodiac is twelve equal signs of 30 degrees, counted from the March equinox and tied to the seasons rather than to the constellations, so it has twelve signs and nobody\'s Sun sign changes because of Ophiuchus.';
+
+/**
+ * Spellings of "retrograde" people type, and the joke one: "Mercury in gatorade" is Mercury retrograde. Matched as
+ * whole words only, so no other word is touched.
+ */
+const RETROGRADE_SPELLINGS = /\b(?:gatorade|retrogade|retograde|retrogarde|retrogrde|retrograd|retro grade)\b/giu;
+const respell = (text: string) => text.replace(RETROGRADE_SPELLINGS, 'retrograde');
+
+/** Plain first lines for two terms of art whose glossary definitions are exact but technical. */
+const PLAIN_LEAD: Readonly<Record<string, { title: string; lead: string; glossary: string }>> = {
+  orb: {
+    title: 'Orbs',
+    lead: 'An orb is how far two planets are from an exact aspect, in degrees: two planets 92 degrees apart make a square with a 2 degree orb. The smaller the orb, the stronger astrology reads the aspect.',
+    glossary: 'orb',
+  },
+  sect: {
+    title: 'Sect',
+    lead: 'Sect is whether someone was born by day or by night: a day chart has the Sun above the horizon at birth, a night chart has it below. Traditional astrology uses it to weigh which planets work most easily in the chart.',
+    glossary: 'sect',
+  },
+};
+const PLAIN_LEAD_WORDS: Readonly<Record<string, string>> = { orb: 'orb', orbs: 'orb', sect: 'sect', 'day chart': 'sect', 'night chart': 'sect' };
 
 /** With get_numerology offered: numerology is still not astrology, so this tool does not explain it, but Zodiacs offers a separate numerology calculator. */
 export const NUMEROLOGY_POINTER = 'Numerology is a separate tradition from astrology, and this explainer covers astrology only. Zodiacs can calculate numerology numbers and their meanings from a birth date and a name as a separate tradition, not astrology.';
@@ -575,8 +616,8 @@ function asFriends(pattern: PairPattern): string {
   return softenMinor(softenHealth(`${FRIENDSHIP_ELEMENTS[pairKey(a.element, b.element)]} ${modality} ${FRIENDSHIP_POLARITY[pairKey(a.polarity, b.polarity)]} ${pattern.rulers}.`));
 }
 
-const PAIR_GUIDANCE = 'If either person is under 18, give the friendship reading instead: the same two signs with the word friendship in the topic. Do not frame the pair as romance or attraction.';
-const FRIENDSHIP_GUIDANCE = 'A friendship reading: the element and modality pattern of the two Sun signs only, with each sign\'s page. The sign-pair essays and their links are left out.';
+const PAIR_GUIDANCE = 'Sign-pair compatibility covers adult relationships; for anyone under 18, only the Sun-sign friendship view applies.';
+const FRIENDSHIP_GUIDANCE = "A friendship reading based on each Sun sign's element and modality. Adult relationship essays are left out here.";
 
 /**
  * A Sun-sign pair from its compatibility page: the pattern, then the page's essay. As friends: the pattern alone,
@@ -629,17 +670,64 @@ function signPairAnswer(query: string, a: string, b: string, friendship: boolean
   return { data, links: [page, { title: 'Compatibility on Zodiacs', url: `${origin}/compatibility/` }] };
 }
 
-export function explainAstrology(args: ExplainInput, origin = DEFAULT_ORIGIN, options: ExplainOptions = {}): { data: ExplainData; links: { title: string; url: string }[] } {
+export function explainAstrology(given: ExplainInput, origin = DEFAULT_ORIGIN, options: ExplainOptions = {}): { data: ExplainData; links: { title: string; url: string }[] } {
   const keys = keysFor(options);
+  // The topic as asked is what the answer repeats; it is matched with "retrograde" spelt right.
+  const args = { ...given, topic: respell(given.topic) };
+  const asked = given.topic;
+  const policyRefusal = explainPolicyRefusal(args.topic);
+  if (policyRefusal) {
+    return {
+      data: {
+        found: false, query: asked, topic: null, title: null, paragraphs: [], terms: [], pages: [], related: [], topics: [...keys],
+        message: policyRefusal,
+        note: EXPLAIN_NOTE,
+      },
+      links: [{ title: 'Learn astrology on Zodiacs', url: `${origin}/learn/` }, { title: 'Glossary', url: `${origin}/learn/glossary/` }],
+    };
+  }
   // Checked on the words as written, so "sidereal astrology" is seen before "astrology" is dropped.
   const words = clean(args.topic);
+  const sunSignTopic = topicsFor(options).find((entry) => entry.key === 'sun-sign')!;
+  if (THIRTEENTH_SIGN.test(words)) {
+    const terms = sunSignTopic.glossary.map(term);
+    const data: ExplainData = {
+      found: true, query: asked, topic: sunSignTopic.key, title: 'Ophiuchus and the 13th sign',
+      paragraphs: [THIRTEENTH_SIGN_ANSWER, terms[0] ? (terms[0].plainDefinition ?? terms[0].definition) : ''].filter(Boolean),
+      terms: terms.slice(1).map((entry) => ({ term: entry.term, definition: entry.plainDefinition ?? entry.definition, url: `${origin}/learn/glossary/#${entry.slug}` })),
+      pages: sunSignTopic.pages.map((page) => ({ title: page.title, url: `${origin}${page.path}` })),
+      related: sunSignTopic.related.filter((key) => keys.includes(key)),
+      topics: [], message: null, note: EXPLAIN_NOTE,
+    };
+    return { data, links: [...data.pages, { title: 'Glossary', url: `${origin}/learn/glossary/` }] };
+  }
+  if (VEDIC_WORDS.test(words)) {
+    const data: ExplainData = {
+      found: false, query: asked, topic: null, title: null, paragraphs: [], terms: [], pages: [], related: [], topics: [...keys],
+      message: `${VEDIC_ANSWER}${options.vedic ? VEDIC_TOOL_LINE : ''}`,
+      note: EXPLAIN_NOTE,
+    };
+    return { data, links: [{ title: 'Zodiac dates on Zodiacs', url: `${origin}/learn/zodiac-dates/` }, { title: 'Glossary', url: `${origin}/learn/glossary/` }] };
+  }
+  const plain = PLAIN_LEAD[PLAIN_LEAD_WORDS[fold(args.topic)] ?? ''];
+  if (plain && plain.glossary === 'sect') {
+    const entry = term('sect');
+    const data: ExplainData = {
+      found: true, query: asked, topic: 'birth-chart', title: plain.title,
+      paragraphs: [plain.lead, entry.definition],
+      terms: [], pages: entry.link ? [{ title: entry.link.label, url: `${origin}${entry.link.href}` }] : [],
+      related: ['rising-sign', 'houses'].filter((key) => keys.includes(key)),
+      topics: [], message: null, note: EXPLAIN_NOTE,
+    };
+    return { data, links: [...data.pages, { title: 'Glossary', url: `${origin}/learn/glossary/#sect` }] };
+  }
   const outside = OUT_OF_SCOPE.find((name) => ` ${words} `.includes(` ${name} `));
   const pair = outside ? null : matchSignPair(args.topic);
   if (pair) return signPairAnswer(args.topic, pair.a, pair.b, pair.friendship, origin);
   const topic = outside ? null : matchTopic(args.topic, options);
   if (!topic) {
     const data: ExplainData = {
-      found: false, query: args.topic, topic: null, title: null, paragraphs: [], terms: [], pages: [], related: [], topics: [...keys],
+      found: false, query: asked, topic: null, title: null, paragraphs: [], terms: [], pages: [], related: [], topics: [...keys],
       message: outside === 'numerology' && options.numerology
         ? NUMEROLOGY_POINTER
         : outside === 'tarot' && options.tarot
@@ -662,7 +750,9 @@ export function explainAstrology(args: ExplainInput, origin = DEFAULT_ORIGIN, op
   const noSuchHouseLine = noSuchHouse
     ? `There is no ${noSuchHouseName}; houses are numbered 1 to 12. A birth chart in Western astrology has exactly twelve houses, and every planet falls in one of them.`
     : null;
-  const glossaryLead = lead ? [lead.plainDefinition ? `${lead.plainDefinition} ${lead.definition}` : lead.definition] : [];
+  // "Orb" or "orbs" on its own: the aspects explainer, led by what an orb is in plain words.
+  const orbLead = plain?.glossary === 'orb' ? [`${plain.lead} ${term('orb').definition}`] : [];
+  const glossaryLead = [...orbLead, ...(lead ? [lead.plainDefinition ? `${lead.plainDefinition} ${lead.definition}` : lead.definition] : [])];
   const extra = topic.extra?.() ?? [];
   // The Saturn return's meaning leads, and so do the plain words of the topics the sky events switch adds. The glossary line follows.
   const body = topic.key === 'saturn-return' || topic.plainFirst ? [...extra, ...glossaryLead] : [...glossaryLead, ...extra];
@@ -680,9 +770,9 @@ export function explainAstrology(args: ExplainInput, origin = DEFAULT_ORIGIN, op
   const pages = [...(placed?.pages ?? []), ...topic.pages].map((page) => ({ title: page.title, url: `${origin}${page.path}` }));
   const data: ExplainData = {
     found: true,
-    query: args.topic,
+    query: asked,
     topic: topic.key,
-    title: placed?.title ?? topic.title,
+    title: placed?.title ?? (plain?.glossary === 'orb' ? plain.title : topic.title),
     paragraphs,
     terms: terms.slice(lead ? 1 : 0).map((entry) => ({ term: entry.term, definition: entry.plainDefinition ?? entry.definition, url: `${origin}/learn/glossary/#${entry.slug}` })),
     pages,

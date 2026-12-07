@@ -144,6 +144,11 @@ p { margin: 0; }
 .card-section { display: grid; gap: 10px; }
 .card-section h2 { margin: 0; font: 500 21px/1.2 var(--serif); }
 .quiet { color: var(--muted); font-size: 14px; line-height: 1.5; }
+/* An answer's own one-liners (0.7.2), each said once in its own place: the headline under the hero, the one major sky
+   event of the next 48 hours, and one next step before the actions. */
+.lead { margin: 0 auto; max-width: 48ch; text-align: center; font: italic 400 18px/1.45 var(--serif); color: var(--ink-2); text-wrap: pretty; }
+.sky-alert { max-width: 62ch; padding-left: 12px; border-left: 2px solid var(--accent); color: var(--ink); font-size: 15px; line-height: 1.5; }
+.next-step { max-width: 62ch; padding: 12px 14px; border-radius: 12px; background: var(--tile); color: var(--ink-2); font-size: 15px; line-height: 1.5; }
 .data { font-family: var(--mono); font-size: .88em; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 
 .reasons { margin: 0; padding: 14px 0; list-style: none; display: grid; gap: 10px; border-block: 1px solid var(--line-soft); }

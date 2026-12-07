@@ -946,6 +946,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/retrogrades/', '2026-12-01'] as const,
   // The developer demo compatibility answer reflects the cleaned link title (no internal tool name).
   ['/developers/demo/', '2026-12-03'] as const,
+  // The privacy page's paragraph on the five anonymous funnel counts (ZOD-428, shown while
+  // PUBLIC_FUNNEL_COUNTERS_ENABLED=1) and its new date, last so it wins.
+  ['/privacy/', '2026-12-07'] as const,
 ]);
 
 function getLastmod(loc: string): string {
@@ -1314,6 +1317,14 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   const LOCALIZED_CONFIDENCE_NOTE_PAGES = new Set(['/es/full-moon/2026-12-24/', '/pt/full-moon/2026-12-24/']);
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_CONFIDENCE_NOTE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
+  }
+  // The Spanish and Portuguese weekly and monthly horoscopes no longer repeat a sentence or a frame within a page
+  // (ZOD-447, 2026-12-04): their event meanings, aspects above all, now vary across the page.
+  const LOCALIZED_PERIOD_REPEAT_PAGES = new Set(['es', 'pt'].flatMap((locale) => SIGNS.flatMap((sign) => [
+    `/${locale}/horoscopes/${sign.slug}/weekly/`, `/${locale}/horoscopes/${sign.slug}/monthly/`,
+  ])));
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_PERIOD_REPEAT_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-04');
   }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.

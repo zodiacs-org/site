@@ -23,7 +23,8 @@ describe('get_personal_transits', () => {
     expect(data.contacts.map((contact) => contact.exactUtc)).toEqual([...data.contacts.map((contact) => contact.exactUtc)].sort());
     for (const contact of data.contacts) {
       expect(contact.exactUtc >= '2026-11-01T23:00:00.000Z' && contact.exactUtc < '2026-12-01T23:00:00.000Z').toBe(true);
-      expect(contact.line.startsWith(contact.planet)).toBe(true);
+      // The Sun and the Moon take their article at the start of a sentence (../transit-words.ts).
+      expect(contact.line.startsWith(['Sun', 'Moon'].includes(contact.planet) ? `The ${contact.planet} ` : contact.planet)).toBe(true);
     }
     expect(data.note).toContain('not a guarantee');
   });

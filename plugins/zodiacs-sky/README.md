@@ -1,7 +1,8 @@
 # Zodiacs plugin
 
-The public Zodiacs plugin: one onboarding skill and a remote MCP connection to
-`https://zodiacs.org/mcp`, which is live.
+The public Zodiacs plugin, version 0.7.2: one onboarding skill and a remote MCP
+connection to `https://zodiacs.org/mcp`, which is live and offers the 27
+read-only tools below.
 
 ## What it offers
 
@@ -26,9 +27,22 @@ The public Zodiacs plugin: one onboarding skill and a remote MCP connection to
 | `get_personal_transits` | Your transits | Readings panel, inline |
 | `explain_astrology` | Astrology explained | Readings panel, inline |
 | `find_birthplace` | Find a birthplace | None |
+| `get_year_score` | Year Ahead Score | Features panel, inline |
+| `get_solar_return` | Your solar return | Features panel, inline |
+| `get_numerology` | Numerology numbers | Features panel, inline |
+| `find_good_days` | Find good days | Features panel, inline |
+| `get_vedic_signs` | Vedic signs | Features panel, inline |
+| `get_retrograde_for_me` | Retrogrades for you | Features panel, inline |
+| `get_astrocartography` | Your map lines | Features panel, inline |
+| `get_personal_day` | Your day | Features panel, inline |
+
+The first six need no switch beyond `ZODIACS_MCP_ENABLED=1`. The sky calendar
+opens `ui://zodiacs/sky-events-v7.html`, the horoscopes
+`ui://zodiacs/horoscopes-v9.html` and Chart Studio
+`ui://zodiacs/chart-studio-v8.html`.
 
 Seven were introduced in 0.5.0. They share the current panel
-`ui://zodiacs/occasions-v8.html` and are offered where
+`ui://zodiacs/occasions-v12.html` and are offered where
 `ZODIACS_OCCASIONS_ENABLED=1`. Production has them enabled. The comparison,
 chart-twin, birthday, occasion and milestone tools
 take the dates, times and places a person gives in the conversation, calculate
@@ -36,14 +50,48 @@ from them for that call and keep none of them; the famous-chart and calendar
 tools take no personal details.
 
 The five after them were introduced in 0.6.0 and are offered where
-`ZODIACS_COVERAGE_ENABLED=1` joins the occasions switch; until the owner sets it,
-production lists the thirteen above. From 0.6.1 they open the inline readings
-panel `ui://zodiacs/readings-v3.html`, with no sidebar launch. The natal chart,
-transit and Chinese zodiac tools take a birth date (and, for the first two, an
-optional time, time zone and coordinates) for that call only and keep none of
-it; the period horoscope and explainer tools take no personal details.
+`ZODIACS_COVERAGE_ENABLED=1` joins the occasions switch. Production has it on.
+They open the inline readings panel `ui://zodiacs/readings-v11.html`. The
+natal chart, transit and Chinese zodiac tools take a birth date (and, for the
+first two, an optional time, time zone and coordinates) for that call only and
+keep none of it; the period horoscope and explainer tools take no personal
+details.
 The `find_birthplace` tool is offered with them: it turns a town or city name
 into coordinates and a time zone from the GeoNames list bundled with Zodiacs.
+
+The last eight open the inline features panel
+`ui://zodiacs/features-v4.html`, and each joins the occasions and coverage
+switches with its own: `ZODIACS_YEAR_SCORE_ENABLED=1`,
+`ZODIACS_SOLAR_RETURN_ENABLED=1`, `ZODIACS_NUMEROLOGY_ENABLED=1`,
+`ZODIACS_GOOD_DAYS_ENABLED=1`, and `ZODIACS_PERSONAL_TOOLS_ENABLED=1` for the
+Vedic signs, retrogrades, map lines and Your Day. Production has them all on,
+and the plugin lists them from 0.7.0. Numerology is a separate tradition from
+astrology, and every numerology answer says so.
+
+Only the five tools that answer a call with no details offer a launcher:
+`get_upcoming_events`, `get_horoscope`, `open_chart_studio`,
+`get_sky_calendar` and `get_chinese_zodiac`. `get_horoscope` is the one
+global launcher; the other four open from a conversation. Every earlier panel
+address is still served, so a conversation that names one keeps working.
+
+## Starter prompts
+
+The listing offers three starter prompts, and the server lists the same three
+as MCP prompts, with no arguments:
+
+- "Is Mercury retrograde right now?"
+- "Which famous people share my Sun or Moon sign?"
+- "Can my friend and I compare our charts and find something to talk about?"
+
+A server without `find_chart_twins` and `get_compatibility` offers "Show
+today's horoscope for my sign" (or "Where is the Moon right now?" without
+horoscopes) and "Build my birth chart from my birthday" in place of the last
+two, so every prompt it lists is one it answers. Under the Horoscopes panel's
+sign picker the same three questions are one tap away; until the host has
+settled that the reading is not for someone under 18, the third asks how two
+Sun signs get along as friends instead.
+
+## Privacy and horoscopes
 
 Zodiacs never stores or logs birth details. Links never carry a birth year,
 a birth time, a birthplace or the names you give; a birthday link carries
@@ -61,6 +109,10 @@ panels, `npm run ai:check` verifies them and `npm run ai:package` creates the
 review ZIP (root `plugin.json`, `mcp.json`, the skill, icon and notices).
 Credentials and domain-verification tokens belong outside the ZIP.
 
-Before submitting a version, test it in ChatGPT developer mode against an
-HTTPS staging deployment, then record the walkthrough the review needs. The
-history of earlier review candidates is in `docs/platform/zodiacs-ai/`.
+Before submitting a version, run the pre-submission gate in Chrome
+(`CHATGPT_GATE=1 npx vitest run tests/chatgpt-plugin-gate.spec.ts`), which
+serves `/mcp` on 127.0.0.1 with production's switches, runs the review cases
+the plugin declares and draws the panels. Then test it in ChatGPT developer
+mode against an HTTPS staging deployment, and record the walkthrough the
+review needs. The history of earlier review candidates is in
+`docs/platform/zodiacs-ai/`.
