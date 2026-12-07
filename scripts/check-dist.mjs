@@ -1542,7 +1542,8 @@ const sitemapPolicy = {
   // +1 for /almanac/sky-this-week-2026-11-23/, the first "Your sky this week" article.
   // +1 for /support/, the support page, linked from /about/.
   // +1 for /app/privacy/, the iPhone app policy linked from /support/.
-  total: 1540 + (dailyPublishedDays.length + (dailyPublishedDays.length ? 1 : 0)) * 6 + Number(registryAuraIndexed) + Number(raceIndexed) + Number(trophyHallIndexed)
+  // +1 for /2027-yearbook/, the English-only 2027 almanac (January free, the rest behind a one-time unlock).
+  total: 1541 + (dailyPublishedDays.length + (dailyPublishedDays.length ? 1 : 0)) * 6 + Number(registryAuraIndexed) + Number(raceIndexed) + Number(trophyHallIndexed)
     + Number(yearScoreIndexed) + Number(birthdayReportIndexed) + Number(vedicSignsIndexed) + Number(retrogradesForYouIndexed) + Number(astrocartographyIndexed) + Number(yourDayIndexed) + Number(goodDaysIndexed) + Number(tarotIndexed)
     + listedEventPaths.size + indexablePeoplePaths.size
     // +3 natal aspect pair pages once their publication record is released.

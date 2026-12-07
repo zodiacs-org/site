@@ -946,6 +946,11 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/retrogrades/', '2026-12-01'] as const,
   // The developer demo compatibility answer reflects the cleaned link title (no internal tool name).
   ['/developers/demo/', '2026-12-03'] as const,
+  // The 2027 almanac (ZOD-429), and the quiet links to it from the English 2027 sky page's "More on 2027" list and
+  // the Year Ahead Score page, last so they win.
+  ['/2027-yearbook/', '2026-12-06'] as const,
+  ['/your-2027-sky/', '2026-12-06'] as const,
+  ...(launchFlagOn('PUBLIC_YEAR_SCORE_ENABLED') ? [['/year-score/', '2026-12-06'] as const] : []),
 ]);
 
 function getLastmod(loc: string): string {
@@ -1023,6 +1028,7 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     { loc: '/eclipses/', priority: 0.85 },
     { loc: '/full-moon-calendar/', priority: 0.85 },
     { loc: '/your-2027-sky/', priority: 0.8 },
+    { loc: '/2027-yearbook/', priority: 0.8 },
     { loc: '/full-moon-calendar/2027/', priority: 0.7 },
     { loc: '/eclipses/2027/', priority: 0.7 },
     { loc: '/mercury-retrograde/2027/', priority: 0.7 },

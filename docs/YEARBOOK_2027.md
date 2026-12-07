@@ -1,0 +1,169 @@
+# The 2027 almanac (ZOD-429 Track A)
+
+`/2027-yearbook/` is a personal timing calendar for 2027: each month's pace,
+the turning points that land on one chart, focus days and reset days, a
+question for the month, a calendar file (.ics) and a print edition. January
+is free and live for everyone. The other eleven months open with a $12
+one-time unlock, for yourself or as a gift, whose checkout is **off** until
+the switch-on below. Track B (Simastry Web and iOS sync) is parked and not
+touched here.
+
+Owner decisions this needs before the switch-on (AGENTS.md, "Anything that
+needs Dias's yes"): the $12 price and its wording, the privacy page and terms
+text for Stripe as payment processor, the environment variables and the
+production switch itself.
+
+## What it is made of
+
+No new astronomy. The almanac composes three calculations the site already
+publishes, for one chart, on the visitor's device:
+
+| Part | Source | Where it runs |
+| --- | --- | --- |
+| Month pace (0 to 10) and the year score | `src/lib/year-score/core.ts` through `src/lib/year-score/browser.ts` (`scoreBirth`, from 1 January 2027) | main thread, lazy (`src/lib/yearbook/compute.ts`) |
+| Turning points (returns, slow transits, eclipse hits, retrograde loops, ingresses) | `src/lib/year-sky/scan.ts` in the existing `src/islands/YearSky.worker.ts`, phrased by `src/lib/year-sky/moments.ts` | the 2027 sky's own worker, then main thread |
+| Focus and reset days | `src/lib/good-days/find.ts` (`findGoodDays`, goal `launch`, three best days and the days to avoid, on the reader's clock, with the reader's own chart) | main thread, lazy, one month at a time |
+| The shared sky (eclipses, stations, ingresses) | `src/lib/year-sky/general.ts` with `src/lib/nasa-instants.ts` | build time, in the page |
+
+`src/lib/yearbook/compose.ts` sorts all of it into a cover and twelve month
+spreads on the reader's clock and phrases each month
+(`src/lib/yearbook/copy.ts`). It is engine-free and pure; the composer never
+receives a birth date, time, place or name.
+
+The engine coherence ledger needs no new row: no new module imports
+`astronomy-engine`, an `@zodiacs/engine` entry point or `src/lib/engine/lite`,
+and none computes the sky by hand. The good day finder runs on the main
+thread, as `/good-days/` runs it, because a worker build inlines every dynamic
+import (`astro.config.mjs`) and would carry the tzdb history shards past the
+60 KB chunk budget.
+
+### Files
+
+- `src/pages/2027-yearbook/index.astro`: the page (English only,
+  `privateSurface`, `clientUi`), the static "twelve chapters" of the shared sky,
+  the method note and the questions.
+- `src/islands/Yearbook2027.tsx`: chooser, almanac, tools, offer.
+- `src/components/yearbook/AlmanacEmblem.tsx`: the inline SVG mark (horizon,
+  meridian, ecliptic at 23.44°, twelve month marks in the season sign hues;
+  each mark grows with the month's pace and the horizon leans with the year).
+- `src/lib/yearbook/`: `edition.ts`, `copy.ts`, `guards.ts`, `compose.ts`,
+  `compute.ts`, `calendar.ts`, `unlock.ts`, `checkout-client.ts`,
+  `checkout-api.ts`, and their tests (`yearbook.test.ts`,
+  `checkout-api.test.ts`).
+- `src/styles/yearbook.css`: screen and print styles.
+- `api/compatibility.ts` and `vercel.json`: the two API rewrites.
+- Quiet links: the English "More on 2027" list on `/your-2027-sky/`
+  (`src/lib/year-sky/copy.ts`) and a short section on `/year-score/`.
+- `src/pages/sitemap.xml.ts` (the page and both re-dated pages, 2026-12-06),
+  `scripts/check-dist.mjs` (sitemap total 1541), `api/_assistant/context.ts`
+  (regenerated), `docs/claims/ledger.json` (claim `priv.yearbook-2027` and
+  three sentences).
+
+## Privacy
+
+- The chart comes from a chart saved in this browser (the single explicit
+  "self" chart by default, read through `useProfile`, which never writes) or
+  birth details typed into the existing `SharingBirthForm`. Birth details stay
+  in the island's memory for the reading and are dropped when it is cleared.
+- A birth date under 13, or still to come, is refused before anything loads
+  (`src/lib/birth-date-policy.ts`); the good day finder refuses it again. A
+  birth date under 18 gets no romantic wording (`src/lib/reading-guards.ts`).
+- No request, link, file name or calendar entry carries a birth detail. The
+  calendar file holds dates, plain readings, "Reading confidence NN%" labels
+  and one link (`https://zodiacs.org/2027-yearbook/`); every UID is a hash of
+  what its event shows; the file names are the same for everyone
+  (`zodiacs-2027-almanac-january.ics`, `zodiacs-2027-almanac.ics`). The print
+  edition shows the reading, the signs it settles and an optional cover line
+  the reader types; it never prints a birth date, time, place or the saved
+  chart's name.
+- The page is a `privateSurface`: no analytics script loads there. The
+  checkout client calls `year_pack_unlocked` (kind) on an unlock, which is a
+  no-op on this page and counts only if a future page that loads analytics
+  uses the same client.
+- The checkout sends only `{ kind }`; the verify call sends only
+  `{ sessionId }` or `{ giftCode }`. Stripe Checkout itself collects the
+  buyer's email and card on stripe.com; the site receives neither.
+
+## The unlock
+
+- `POST /api/yearbook/checkout` and `POST /api/yearbook/verify` are rewritten
+  to `api/compatibility.ts` (`__zodiacs_yearbook=checkout|verify`), so the
+  twelve-function count is unchanged (`tests/api/runtime-imports.test.ts`).
+- Off unless `PUBLIC_YEARBOOK_CHECKOUT_ENABLED` is exactly `1` at run time: the
+  handler answers 404 and reads nothing. The same variable at build time
+  decides whether the island bundles the checkout client at all; with it
+  unset the offer shows the preview notice and the page makes no request.
+- With the switch on, the handler needs `STRIPE_SECRET_KEY` (`sk_` or `rk_`,
+  test or live) and `YEARBOOK_UNLOCK_SECRET` (32 characters or more); while
+  either is missing or malformed it answers 503 and names neither.
+  `YEARBOOK_PRICE_CENTS` is optional (1200 when unset; a malformed value is
+  503, never a silent fallback).
+- Requests must be POST, `application/json`, 256 bytes at most, with an
+  `Origin` naming the host serving the request (zodiacs.org, www, a Vercel
+  deployment, or localhost outside production), https in production, and no
+  `Sec-Fetch-Site` other than `same-origin`. Unknown keys are refused.
+- `checkout` creates a Stripe Checkout Session over the REST API with native
+  `fetch`: mode `payment`, one line item in USD, the metadata
+  `product=almanac-2027`, `edition=2027`, `kind=self|gift`, `success_url`
+  `/2027-yearbook/?session_id={CHECKOUT_SESSION_ID}#unlock` and `cancel_url`
+  `/2027-yearbook/#unlock`. It answers `{ url }` and only ever a
+  `checkout.stripe.com` address.
+- `verify` with a session id reads the session from Stripe and unlocks only a
+  `paid`, `complete` session carrying this product's metadata. With a code it
+  checks the code's signature. It answers
+  `{ unlocked: true, kind, edition: 2027, token, giftCode }`.
+- `token` is an HMAC-SHA256 signed pass (`base64url(payload).base64url(mac)`,
+  payload edition, kind and day issued) that the device keeps under
+  `zodiacs.almanac-2027.v1`. `giftCode` (`Z27S-…` for yourself, `Z27G-…` for a
+  gift) is 80 bits of Crockford base32: a 24-bit nonce from the session id and
+  a 56-bit HMAC tag. The same session always gives the same code; a code opens
+  the almanac on any device, for whoever has it.
+- There is no database. Codes and passes are checked by signature alone, so a
+  code is not single-use, and a pass cannot be revoked except by rotating
+  `YEARBOOK_UNLOCK_SECRET` (which invalidates every code and pass issued).
+- The reading is computed on the device, so the unlock is a gate on the
+  device: the island checks the stored pass's shape and edition; only the
+  server can check its signature (`verifyUnlockToken`). The free tools that
+  feed the almanac stay free on their own pages.
+
+## Switch-on (needs Dias's yes)
+
+1. Decide the price and the wording, and update the privacy page and the
+   terms for Stripe as payment processor (and refunds) in the same change,
+   with their date pins and ledger records (see the privacy page checklist).
+2. In the Stripe dashboard (test mode first): no product setup is needed,
+   since sessions carry their own `price_data`. Optional: a webhook is not
+   used.
+3. In the Vercel project, for **Preview** first: set
+   `PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1`, `STRIPE_SECRET_KEY=sk_test_…` and
+   `YEARBOOK_UNLOCK_SECRET` (`openssl rand -base64 48`). Redeploy, because the
+   public flag is read at build time too.
+4. On the preview: open January, press "Unlock for myself", pay with Stripe's
+   test card `4242 4242 4242 4242`, and check that the page returns with the
+   session id, removes it from the address, unlocks, shows a `Z27S-` code and
+   fills the eleven months in order. Repeat with "Give it as a gift" and
+   redeem the `Z27G-` code in a private window. Check that a tampered code is
+   refused and that the calendar file for the full year imports.
+5. Optional: a Vercel Firewall rate-limit rule on `/api/yearbook/` (the
+   handler does not count requests itself; codes are 56-bit signatures).
+6. For **Production**, only with Dias's yes: the same three variables with a
+   live key, then the post-merge check of the live site.
+
+To switch it off again, unset `PUBLIC_YEARBOOK_CHECKOUT_ENABLED` and
+redeploy: the API answers 404 and the page shows the preview notice. Devices
+already unlocked keep their unlock.
+
+## Verifying
+
+```bash
+node scripts/phase1-scope-guard.mjs
+npx vitest run --exclude '**/._*' src/lib/yearbook/ src/lib/year-sky/ src/lib/year-score/ \
+  tests/api/runtime-imports.test.ts scripts/build-assistant-context.test.mjs \
+  src/lib/motion-contract.test.ts src/lib/phase1-motion-layout-contract.test.ts \
+  scripts/nav-stability.test.mjs scripts/engine-coherence.test.mjs scripts/claims-ledger.test.mjs
+npm run check:consumer-boundary
+```
+
+After a build: `node scripts/report-bundles.mjs` (the page has no budget row
+yet; its island loads the engine, the composer and the checkout client only
+on demand) and `node scripts/check-dist.mjs`.
