@@ -35,9 +35,12 @@ import { bigThree } from '../../lib/interpretations';
 import { chartWeather, natalAspectLine, planetInHouseLine } from '../../lib/natal';
 import { NATAL_BODY_THEME, placementContext } from '../../lib/natal-context';
 import { roundCoordinate } from '../plain-text';
+import { isGeographicPole } from '../../lib/geo/coordinates';
+import { skippedTimeNote } from '../clock-notes';
 import { SIGNS, formatLongitude, signIndexForLongitude, type Element, type Modality } from '../../lib/signs';
 import { parseCivilDate, parseCivilTime } from '../../lib/time/civil-date';
-import { MINOR_NOTE, isUnder18, softenHealth, softenMinor } from './reading-guards';
+import { MINOR_NOTE, isUnderAge, softenHealth } from './reading-guards';
+import { softenMinorServer } from '../server-tone';
 import { CHIRON_ABOUT, CHIRON_MEANING, CHIRON_OUTSIDE, chironAspectLine, chironAt, chironHouseLine, chironSignLine, chironSignsBetween } from './chiron';
 import { bigThreeShareUrl } from '../share-links';
 
@@ -140,6 +143,10 @@ export const natalChartData = z.object({
   /** True when the birth date is under 18 on the day of the call. Romantic and attraction readings are left out. */
   under18: z.boolean(),
   note: z.literal(NATAL_NOTE),
+  /** 0.7.2: the chart in one line, from the signs it settles (../answer-delight.ts, natalHeadline). */
+  headline: z.string().optional(),
+  /** 0.7.2: what the chart cannot say yet, as one next step (../answer-delight.ts, natalNextStep). */
+  nextStep: z.string().optional(),
 });
 export type NatalChartData = z.infer<typeof natalChartData>;
 
@@ -222,27 +229,60 @@ export function birthTimeNote(date: string, time: string, zone: string, resolved
     const [hour, minute] = time.split(':').map(Number);
     const local = new Date(resolved.utc.getTime() + resolved.offsetMinutes * 60_000);
     const shiftMinutes = Math.round((local.getTime() - Date.UTC(year, month - 1, day, hour, minute)) / 60_000);
-    const shown = local.toISOString().slice(11, 16);
-    // A skipped day (Samoa, 30 December 2011) moves the chart to another date; the note names it.
-    const shownDate = local.toISOString().slice(0, 10);
-    const onDate = shownDate === date ? '' : ` on ${shownDate}`;
-    return {
-      kind: 'dst-gap', shiftMinutes, offsetUsed,
-      text: `${time} did not exist on ${date} in ${zone}: the clocks jumped forward past it. The chart is cast for ${shown}${onDate} on the new clock (UTC${offsetUsed}), ${shiftMinutes} minute${shiftMinutes === 1 ? '' : 's'} later. Check the birth time with the person if it matters.`,
-    };
+    // The sentence every hosted tool gives for a skipped time (../clock-notes.ts); shiftMinutes and offsetUsed carry the numbers.
+    return { kind: 'dst-gap', shiftMinutes, offsetUsed, text: skippedTimeNote(date, time, resolved) };
   }
   if (resolved.flags.includes('dst-fold')) {
     return {
       kind: 'dst-fold', shiftMinutes: 0, offsetUsed,
-      text: `${time} happened twice on ${date} in ${zone}, because the clocks went back. The chart uses the first time (UTC${offsetUsed}); a birth in the repeated hour would move the Moon, the rising sign and the houses, so ask which it was if it matters.`,
+      text: `${time} happened twice on ${date} in ${zone}, because the clocks went back. The chart uses the first time (UTC${offsetUsed}); a birth in the repeated hour would move the Moon, the rising sign and the houses, so check which it was if it matters.`,
     };
   }
   return undefined;
 }
 
 const slugAt = (index: number | null) => (index === null ? null : SIGNS[index].slug);
+const listAnd = (items: readonly string[]) => (items.length < 3 ? items.join(' and ') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+/** chartWeather's retrograde line ("4 planets were retrograde when you were born, ..."). */
+const RETROGRADE_LINE = /^\d+ planets were retrograde when you were born, /u;
+/** chartWeather's line for an element no planet is in ("There is no planet in earth. ..."), with the element. */
+const ABSENCE_LINE = /^There is no planet in (fire|earth|air|water)\. /u;
 const signName = (slug: string) => SIGNS.find((sign) => sign.slug === slug)!.name;
+const elementOf = (slug: string) => SIGNS.find((sign) => sign.slug === slug)!.element;
 const placementUrl = (origin: string, body: string, slug: string) => `${origin}/learn/placements/${body.toLowerCase()}-in-${slug}/`;
+
+/** What each sign traditionally makes of the Moon (feelings) and of the Sun (the self), for a day the birth time settles. */
+const MOON_WAY: Readonly<Record<string, string>> = {
+  aries: 'turn feelings straight into action', taurus: 'settle feelings through comfort and routine', gemini: 'work feelings out by talking them through',
+  cancer: 'feel deeply and look after home and its people', leo: 'want warmth and appreciation given back', virgo: 'calm feelings by putting things in order',
+  libra: 'feel best when things are fair and calm', scorpio: 'feel everything deeply and show little of it', sagittarius: 'need room and a bigger picture when feelings close in',
+  capricorn: 'handle feelings privately and steadily', aquarius: 'watch feelings from a little distance before joining them', pisces: 'pick up the mood of a room before anyone speaks',
+};
+const SUN_WAY: Readonly<Record<string, string>> = {
+  aries: 'start things and lead from the front', taurus: 'build slowly and steadily on what lasts', gemini: 'run on curiosity and conversation',
+  cancer: 'lead with care for your people', leo: 'shine warmly when you are seen', virgo: 'notice what others miss and quietly fix it',
+  libra: 'balance every room and look for what is fair', scorpio: 'go deep, with all-or-nothing focus', sagittarius: 'aim for the horizon and the honest answer',
+  capricorn: 'play the long game with quiet ambition', aquarius: 'think independently and stay loyal to the future', pisces: 'imagine your way into other lives',
+};
+
+/** A sign's name with the article it takes: "an Aries", "an Aquarius", "a Pisces". */
+const withArticle = (slug: string) => `${/^[AEIOU]/u.test(signName(slug)) ? 'an' : 'a'} ${signName(slug)}`;
+
+/**
+ * On an untimed birth day the Sun or the Moon changed sign, a sentence on what each of the two signs would bring, so the
+ * reader learns something before adding the birth time: "A Pisces Moon would pick up the mood of a room before anyone
+ * speaks, while an Aries Moon would turn feelings straight into action." Null unless there are exactly two signs.
+ */
+export function cuspContrast(body: 'Sun' | 'Moon', possible: readonly string[]): string | null {
+  if (possible.length !== 2) return null;
+  const [first, second] = possible;
+  const ways = body === 'Moon' ? MOON_WAY : SUN_WAY;
+  if (!ways[first] || !ways[second]) return null;
+  const lead = withArticle(first);
+  return body === 'Moon'
+    ? `${lead.charAt(0).toUpperCase()}${lead.slice(1)} Moon would ${ways[first]}, while ${withArticle(second)} Moon would ${ways[second]}.`
+    : `With the Sun in ${signName(first)} you would ${ways[first]}; with the Sun in ${signName(second)} you would ${ways[second]}.`;
+}
 
 /** `today` is the caller's date (YYYY-MM-DD), for the under-18 rule. */
 export async function getNatalChart(args: NatalChartInput | NatalChartInputWithHouses, clock: NatalClock, origin = DEFAULT_ORIGIN, today = new Date().toISOString().slice(0, 10), options: NatalChartOptions = {}): Promise<{ data: NatalChartData | NatalChartDataWithNodes; links: { title: string; url: string }[] }> {
@@ -259,7 +299,9 @@ export async function getNatalChart(args: NatalChartInput | NatalChartInputWithH
   // Placidus only with the sky events switch, and only when asked for; the engine falls back to whole sign near the poles.
   const placidus = !!options.skyEvents && 'houseSystem' in args && args.houseSystem === 'placidus';
   const chart = computeChart({ utc, ...(placed ? { latitude, longitude } : {}), houseSystem: placidus ? 'placidus' : 'whole', timeKnown });
-  const angles = timeKnown && placed ? chart.angles : null;
+  // At a geographic pole the horizon gives no rising degree: the engine's angle there is an artifact, so it is left out.
+  const atPole = placed && isGeographicPole(latitude!);
+  const angles = timeKnown && placed && !atPole ? chart.angles : null;
 
   // Without a birth time, the signs each body passed through on the birth day: the local day with a zone,
   // else every zone's version of that date (UTC-12 to UTC+14).
@@ -320,7 +362,28 @@ export async function getNatalChart(args: NatalChartInput | NatalChartInputWithH
     const row = chart.bodies.find((entry) => entry.body === body)!;
     return { body, lon: row.lon, retrograde: row.retrograde, sign: settled(body) ?? undefined };
   });
-  const weather = chartWeather(weatherBodies, angles ? (body) => houseFor(chart.bodies.find((entry) => entry.body === body)!.lon) : undefined);
+  // A planet that changed sign on an untimed birth day has no settled sign, so it is left out of the element and
+  // modality counts rather than counted at its midday sign; the lines then count the planets that are in. No line
+  // says an element is empty when a planet left out could have been in it that day. Its sign does not change
+  // whether it was retrograde, so the retrograde line still counts every planet the list marks retrograde, from the
+  // same chart, in the place chartWeather gives it: before any stellium.
+  const unsettled = PLANETS.filter((body) => !settled(body));
+  const leftOutElements = new Set<string>(unsettled.flatMap((body) => possible(body).map(elementOf)));
+  const settledWeather = weatherBodies.filter((row) => row.sign !== undefined);
+  const counted = settledWeather.length;
+  const rawWeather = chartWeather(settledWeather, angles ? (body) => houseFor(chart.bodies.find((entry) => entry.body === body)!.lon) : undefined);
+  const settledLines = rawWeather.lines
+    .filter((line) => !RETROGRADE_LINE.test(line) && !leftOutElements.has(ABSENCE_LINE.exec(line)?.[1] ?? ''))
+    .map((line) => line
+      .replace(' of the ten planets.', ` of the ${counted} planets whose signs the birth day settles.`)
+      .replace(/ count (\d+) of ten: /u, ` count $1 of ${counted}: `));
+  const retrogradeLines = chartWeather(weatherBodies).lines.filter((line) => RETROGRADE_LINE.test(line));
+  const stellium = settledLines.findIndex((line) => line.includes(', a stellium; '));
+  const at = stellium === -1 ? settledLines.length : stellium;
+  const weather = counted === PLANETS.length ? rawWeather : {
+    ...rawWeather,
+    lines: [...settledLines.slice(0, at), ...retrogradeLines, ...settledLines.slice(at)],
+  };
 
   const unknown: string[] = [];
   if (!timeKnown) {
@@ -328,13 +391,20 @@ export async function getNatalChart(args: NatalChartInput | NatalChartInputWithH
     unknown.push(moon.possibleSigns.length > 1
       ? `The Moon changed sign that day: it was in ${moon.possibleSigns.map(signName).join(' or ')}, depending on the birth time.`
       : `The Moon stayed in ${signName(moon.possibleSigns[0])} all that day, but its exact degree and aspects need the birth time.`);
+    const moonContrast = cuspContrast('Moon', moon.possibleSigns);
+    if (moonContrast) unknown.push(moonContrast);
     for (const row of planets.slice(2)) {
       if (!row.sign) unknown.push(`${row.body} changed sign that day, from ${row.possibleSigns.map(signName).join(' to ')}; the birth time settles it.`);
     }
     if (!sun.sign) unknown.push(`The Sun changed sign that day, from ${sun.possibleSigns.map(signName).join(' to ')}; the birth time settles the Sun sign.`);
+    const sunContrast = sun.sign ? null : cuspContrast('Sun', sun.possibleSigns);
+    if (sunContrast) unknown.push(sunContrast);
   } else if (!placed) {
     unknown.push('No birthplace coordinates were given, so the rising sign and the houses are unknown.');
+  } else if (atPole) {
+    unknown.push('The rising sign and the houses are undefined at a geographic pole, where the horizon gives no rising degree, so they are left out.');
   }
+  if (unsettled.length) unknown.push(`The element and modality counts leave out ${listAnd(unsettled.map((body) => (body === 'Sun' || body === 'Moon' ? `the ${body}` : body)))}, which changed sign that day.`);
   if (!args.zone) unknown.push('No time zone was given, so the chart is cast for noon UTC on the birth date.');
 
   const big = (kind: 'sun' | 'moon' | 'rising', slug: string | null, options: string[], url: string | null) => ({
@@ -343,8 +413,8 @@ export async function getNatalChart(args: NatalChartInput | NatalChartInputWithH
   // The page link carries no birth date, time, name or coordinates. The readout stays in the answer.
   const chartUrl = `${origin}/birth-chart/`;
   // Under 18, romantic and attraction wording is left out of every line; the sixth house never reads as health.
-  const under18 = isUnder18(args.birthDate, today);
-  const guard = (text: string) => (under18 ? softenMinor(softenHealth(text)) : softenHealth(text));
+  const under18 = isUnderAge(args.birthDate, today, 18);
+  const guard = (text: string) => (under18 ? softenMinorServer(softenHealth(text)) : softenHealth(text));
   const guardedBig = (kind: 'sun' | 'moon' | 'rising', slug: string | null, options: string[], url: string | null) => {
     const entry = big(kind, slug, options, url);
     return { ...entry, meaning: entry.meaning ? guard(entry.meaning) : null };
@@ -393,6 +463,7 @@ export async function getNatalChart(args: NatalChartInput | NatalChartInputWithH
   };
   const chiron = options.skyEvents ? chironReading() : null;
   const houseNote = !placidus ? null
+    : atPole && timeKnown ? 'Houses are undefined at a geographic pole, so the chart has none.'
     : !angles ? 'Placidus houses need the birth time and place, so the chart has no houses.'
       : chart.flags.includes('polar-fallback') ? `Placidus houses cannot be drawn at ${Math.abs(latitude!).toFixed(2)} degrees ${latitude! >= 0 ? 'north' : 'south'}: from about 66.6 degrees latitude some degrees of the zodiac never rise or set, so the chart uses whole-sign houses instead.`
         : null;

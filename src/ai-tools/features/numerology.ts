@@ -79,7 +79,7 @@ export const numerologyData = z.object({
 });
 export type NumerologyData = z.infer<typeof numerologyData>;
 
-export const NUMEROLOGY_METHOD = 'Pythagorean letter values (A to I are 1 to 9, J to R are 1 to 9, S to Z are 1 to 8). The birth month, day and year are each reduced, then added and reduced again; each part of the name is reduced on its own before the parts are added. 11, 22 and 33 are kept as master numbers in the core numbers. Y is a vowel unless it follows A, E, I, O or U, or opens a name before one. The Personal Year adds the birth month and day to the calendar year and reduces to one digit. The same rules as the calculator at zodiacs.org/numerology/.';
+export const NUMEROLOGY_METHOD = 'Pythagorean letter values (A to I are 1 to 9, J to R are 1 to 9, S to Z are 1 to 8). The birth month, day and year are each reduced, then added and reduced again; each part of the name is reduced on its own before the parts are added. 11, 22 and 33 are kept as master numbers in the core numbers. Y is a vowel unless it follows A, E, I, O or U, or opens a name before one. The Personal Year adds the birth month and day to the calendar year and reduces to one digit. These are the same Pythagorean rules as the calculator at zodiacs.org/numerology/, except that a karmic debt is never traced to the day of birth, and a debt only that day carries is left out, so the answer does not give away the exact day of birth.';
 export const NUMEROLOGY_NOTE = 'The arithmetic is exact and repeatable. The meanings are the ones the numerology tradition gives each number, in Zodiacs\' own words.';
 /** Fixed refusals: the engine's own message can name the letter it could not read, which is part of the name. */
 const REFUSALS: Record<NumerologyInputError['code'], string> = {
@@ -87,6 +87,21 @@ const REFUSALS: Record<NumerologyInputError['code'], string> = {
   'empty-name': 'name must contain at least one letter. Leave it out for the birth date numbers alone.',
   'unsupported-letters': 'name can be read only in the Latin alphabet, A to Z (accents are fine). Leave it out for the birth date numbers alone, or give the name as it is written in Latin letters.',
 };
+
+/**
+ * A Personal Year whose sum passes through a master number on its way to one digit (11/2, 22/4) keeps the year's own
+ * reading and adds the undertone the tradition hears in the master number.
+ */
+const MASTER_UNDERTONE: Readonly<Record<string, string>> = {
+  11: 'On its way to 2 the year passes through 11, a master number, so the tradition hears an intuitive, visionary undertone beneath its quieter work.',
+  22: 'On its way to 4 the year passes through 22, a master number, so the tradition hears a master builder\'s undertone: the steady work can serve a larger plan.',
+};
+
+/** The Personal Year's reading with its master-number undertone, when its chain has one. */
+export function personalYearReading(chain: string, reading: string): string {
+  const master = chain.split('/').slice(0, -1).find((step) => MASTER_UNDERTONE[step]);
+  return master ? `${reading} ${MASTER_UNDERTONE[master]}` : reading;
+}
 
 export interface NumerologyContext {
   /** The current year where the person is, and where that came from, used when the call names no year. */
@@ -112,7 +127,13 @@ export function getNumerology(args: NumerologyInput, context: NumerologyContext)
   }
   const data: NumerologyData = {
     ...reading,
-    personalYear: { ...reading.personalYear, yearFrom: args.year !== undefined ? 'request' : context.currentYearFrom },
+    // A karmic debt the birthday carries names the day of the month (13, 14, 16 or 19), so the answer leaves the
+    // birthday out of carriedBy, and leaves out a debt only the birthday carries: it never gives away the exact day.
+    karmicDebts: reading.karmicDebts.flatMap((debt) => {
+      const carriedBy = debt.carriedBy.filter((position) => position !== 'birthday');
+      return carriedBy.length ? [{ ...debt, carriedBy }] : [];
+    }),
+    personalYear: { ...reading.personalYear, reading: personalYearReading(reading.personalYear.chain, reading.personalYear.reading), yearFrom: args.year !== undefined ? 'request' : context.currentYearFrom },
     method: NUMEROLOGY_METHOD,
     note: NUMEROLOGY_NOTE,
   };

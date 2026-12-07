@@ -39,7 +39,8 @@ describe('get_numerology known answers', () => {
     expect(data.expression?.chain).toBe('12/3');
     expect(data.soulUrge?.chain).toBe('15/6');
     expect(data.personality?.chain).toBe('15/6');
-    expect(data.karmicDebts.map(({ number, carriedBy }) => [number, carriedBy])).toEqual([[14, ['birthday']]]);
+    // The Birthday's 14/5 names the day of the month, so the answer leaves out a debt only the birthday carries.
+    expect(data.karmicDebts.map(({ number, carriedBy }) => [number, carriedBy])).toEqual([]);
   });
 
   it('keeps 22 and 33 as master numbers in the Life Path', () => {

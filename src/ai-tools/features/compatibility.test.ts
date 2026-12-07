@@ -51,11 +51,12 @@ describe('computeCompatibility', () => {
     // The share link carries Person A/B's Sun signs, the scores and the reading's confidence only.
     const share = new URL(data.shareUrl!);
     expect(`${share.origin}${share.pathname}`).toBe('https://zodiacs.org/share/compatibility/');
-    const label = data.notes.at(-1)!;
+    const confidenceMatch = /Reading confidence (\d+)%/u.exec(data.score.headline);
+    expect(confidenceMatch).not.toBeNull();
     expect(Object.fromEntries(share.searchParams)).toEqual({
       as: 'leo', bs: 'aries', score: String(data.score.overall), attraction: String(data.score.areas.attraction),
       communication: String(data.score.areas.communication), stability: String(data.score.areas.stability), v: expect.stringMatching(/^[a-z]+$/u),
-      c: /^Reading confidence (\d+)%$/u.exec(label)![1],
+      c: confidenceMatch![1],
     });
     // Two dates alone: 55, or 60 with a contact under a degree.
     expect(['55', '60']).toContain(share.searchParams.get('c'));
@@ -82,13 +83,13 @@ describe('computeCompatibility', () => {
     expect(data.a.rising).not.toBeNull();
     expect(data.b.rising).not.toBeNull();
     expect(data.a.moon).not.toBeNull();
-    expect(data.notes).toEqual([expect.stringMatching(/^Reading confidence \d+%$/u)]);
+    expect(data.notes).toEqual([]);
     expect(data.score.headline).toContain('Reading confidence');
     expect(data.pageUrl).toBe('https://example.test/compatibility/scorpio-aquarius/');
     // Sun signs and scores go in the share link. Names, birth dates, times, zones and places stay out.
     expect(data.shareUrl).toMatch(/^https:\/\/example\.test\/share\/compatibility\/\?as=aquarius&bs=scorpio&score=\d+&attraction=\d+&communication=\d+&stability=\d+&v=[a-z]+&c=7[05]$/u);
-    // Both timed and placed: 70, or 75 with a contact under a degree, as the note says.
-    expect(data.notes).toEqual([`Reading confidence ${new URL(data.shareUrl!).searchParams.get('c')}%`]);
+    // Both timed and placed: 70, or 75 with a contact under a degree, as the headline says.
+    expect(data.score.headline).toContain(`Reading confidence ${new URL(data.shareUrl!).searchParams.get('c')}%`);
     expect(data.shareUrl).not.toMatch(/Ana|Ben|1991|1989|Madrid|Europe|America|40\.|74/u);
     expect(data.cardUrl).toBeNull();
 
@@ -166,8 +167,8 @@ describe('computeCompatibility with a famous person', () => {
     const { data } = await computeCompatibility(compatibilityInput.parse({ a: { famous: 'Ada Lovelace' }, b: { famous: 'Alan Turing' } }), localTime);
     expect(data.a).toMatchObject({ sun: 'sagittarius', famous: true });
     expect(data.b.famous).toBe(true);
-    expect(data.notes.filter((note) => !note.startsWith('Reading confidence'))).toHaveLength(2);
-    expect(data.notes.at(-1)).toMatch(/^Reading confidence \d+%$/u);
+    expect(data.notes).toHaveLength(2);
+    expect(data.score.headline).toMatch(/Reading confidence \d+%\.$/u);
     expect(stringsOf(data)).not.toMatch(FORBIDDEN);
   });
 
@@ -215,6 +216,11 @@ describe('get_compatibility when either birth date is under 18', () => {
     expect(OUTPUT_SCHEMAS.get_compatibility.safeParse(result).success).toBe(true);
     expect(JSON.stringify(result)).not.toMatch(/score|verdict|share|2012|1990/u);
     await expect(computeCompatibility(compatibilityInput.parse(pair), localTime, 'https://zodiacs.org', today)).rejects.toThrow(MINOR_COMPATIBILITY_REFUSAL);
+  });
+
+  it('checks the supplied date before constructing either chart', async () => {
+    await expect(computeCompatibility({ a: {}, b: { birthDate: '2010-06-15' } }, localTime, undefined, today))
+      .rejects.toThrow(MINOR_COMPATIBILITY_REFUSAL);
   });
 
   it('applies to either side, a timed chart too, and turns at the eighteenth birthday', async () => {

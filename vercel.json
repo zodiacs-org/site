@@ -513,6 +513,10 @@
       "destination": "/api/compatibility?__zodiacs_good_days=outcome"
     },
     {
+      "source": "/api/funnel/count",
+      "destination": "/api/compatibility?__zodiacs_funnel=count"
+    },
+    {
       "source": "/api/email/confirm",
       "destination": "/api/email/subscribe?__zodiacs_email_route=confirm"
     },

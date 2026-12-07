@@ -35,14 +35,18 @@ import { yearScan } from '../../lib/engine/year-scan';
 import { wholeSignHouseFromAsc } from '../../lib/daily';
 import { NATAL_HOUSE_THEME } from '../../lib/natal';
 import { transitLine } from '../../lib/transits';
-import type { EclipseRecord } from '../../lib/upcoming';
-import { aspectEvents, assembleYearAhead, eclipseEvents, ingressEvents, saturnSeasonEvents, solarReturnEvents, type IngressWindow, type YearAheadEvent } from '../../lib/year-ahead';
+import { eclipseHits, monthDay, type EclipseRecord } from '../../lib/upcoming';
+import { aspectEvents, assembleYearAhead, ingressEvents, saturnSeasonEvents, solarReturnEvents, type IngressWindow, type YearAheadEvent } from '../../lib/year-ahead';
 import { SIGNS, signIndexForLongitude } from '../../lib/signs';
 import { parseCivilDate, parseCivilTime } from '../../lib/time/civil-date';
 import { readingConfidence, readingConfidenceLabel, readingDetail, type ReadingDetail } from '../reading-confidence';
 import { roundCoordinate } from '../plain-text';
 import type { NatalTransitChart, TransitContact } from '../../lib/engine/transit-scan';
-import { MINOR_NOTE, isUnder18, softenHealth, softenMinor } from './reading-guards';
+import { earliestToday } from '../../lib/birth-date-policy';
+import { MINOR_NOTE, isUnderAge, softenHealth } from './reading-guards';
+import { confidenceSentence, softenMinorServer } from '../server-tone';
+import { eclipseHitSentence, longDates, polishTransitLine } from '../transit-words';
+import { skippedTimeNoteFor } from '../clock-notes';
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -126,6 +130,8 @@ export const personalTransitsData = z.object({
   under18: z.boolean(),
   pageUrl: z.url(),
   note: z.literal(TRANSITS_NOTE),
+  /** 0.7.2: the one major sky event of the next 48 hours, when there is one (../sky-alerts.ts). */
+  skyAlert: z.string().optional(),
 });
 export type PersonalTransitsData = z.infer<typeof personalTransitsData>;
 
@@ -137,6 +143,22 @@ export function dateIn(at: Date, timeZone: string): string {
   const part = (type: string) => parts.find((entry) => entry.type === type)!.value;
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
+/**
+ * The year ahead's eclipses on or opposite a natal planet, found as src/lib/year-ahead.ts finds them (eclipseHits,
+ * within 3 degrees), each with the hosted answers' own sentence (../transit-words.ts) in place of the site's.
+ */
+function eclipseHighlights(eclipses: EclipseRecord[], natal: { body: string; lon: number }[], from: Date, to: Date): YearAheadEvent[] {
+  return eclipseHits(eclipses, natal, from)
+    .filter((hit) => new Date(hit.eclipse.peak) <= to)
+    .map((hit) => ({
+      at: hit.eclipse.peak,
+      kind: 'eclipse' as const,
+      body: hit.eclipse.type === 'solar' ? 'Sun' : 'Moon',
+      line: eclipseHitSentence(hit),
+      receipt: `${hit.eclipse.type} eclipse · ${monthDay(hit.eclipse.peak)} · orb ${hit.orb.toFixed(1)}°`,
+    }));
+}
+
 /** "Tue 3 Nov 2026" on the given clock. */
 function dayLabel(iso: string, timeZone: string): string {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).formatToParts(new Date(iso)).map((part) => [part.type, part.value]));
@@ -263,22 +285,27 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
   const placed = latitude !== undefined && longitude !== undefined;
   const detail: ReadingDetail = readingDetail({ hasDate: true, hasTime: timeKnown, hasPlace: placed });
   let birthUtc: Date;
+  // A time the clock skipped is read at the same moment on the new clock and said first in the limits (../clock-notes.ts).
+  let skipped: string | null = null;
   if (args.zone) {
     await clock.prepareLocalTime(args.birthDate, args.zone);
     const time = args.time ?? '12:00';
-    birthUtc = (longitude !== undefined ? clock.resolveLocalToUtc(args.birthDate, time, args.zone, { longitude }) : clock.resolveLocalToUtc(args.birthDate, time, args.zone)).utc;
+    const resolved = longitude !== undefined ? clock.resolveLocalToUtc(args.birthDate, time, args.zone, { longitude }) : clock.resolveLocalToUtc(args.birthDate, time, args.zone);
+    birthUtc = resolved.utc;
+    skipped = skippedTimeNoteFor(args.birthDate, args.time, resolved);
   } else birthUtc = new Date(`${args.birthDate}T12:00:00Z`);
   const chart = computeChart({ utc: birthUtc, ...(placed ? { latitude, longitude } : {}), houseSystem: 'whole', timeKnown });
   const angles = timeKnown && placed && chart.angles ? { asc: chart.angles.asc, mc: chart.angles.mc } : null;
   const shownZone = args.currentZone ?? args.zone ?? 'UTC';
   const today = dateIn(now, shownZone);
   const lon = (body: string) => chart.bodies.find((row) => row.body === body)!.lon;
-  // Under 18, romantic and attraction wording is left out of every line; the sixth house never reads as health.
-  const under18 = isUnder18(args.birthDate, today);
-  const guard = (text: string) => (under18 ? softenMinor(softenHealth(text)) : softenHealth(text));
+  // Under 18 (using UTC-12 earliestToday so no one passes early in any time zone),
+  // romantic and attraction wording is left out of every line; the sixth house never reads as health.
+  const under18 = isUnderAge(args.birthDate, earliestToday(now), 18);
+  const guard = (text: string) => (under18 ? softenMinorServer(softenHealth(text)) : softenHealth(text));
   // The zone's history is already prepared for the birth date above.
   const sun = natalSunSign(args, timeKnown, lon('Sun'), longitude, clock);
-  const limits: string[] = [];
+  const limits: string[] = skipped ? [skipped] : [];
   // Which clock the dates are on: where the person lives now when known, else the birthplace's, else UTC.
   if (!args.currentZone && args.zone) limits.push(`Dates are on the birthplace clock (${shownZone}) because no current location was given.`);
   if (!args.currentZone && !args.zone) limits.push('Dates assume UTC because no time zone was given.');
@@ -328,9 +355,12 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
         confidence: readingConfidence(detail, true),
         confidenceLabel: label,
         title: `${contact.transitBody} ${contact.aspect} your ${pointName(contact.natalPoint)}`,
-        line: `${guard(transitLine(contact.transitBody, contact.aspect, pointName(contact.natalPoint)))} ${label}.`,
+        // Each contact keeps its label in confidenceLabel; the lines say it once, in the limits, with what it means.
+        line: guard(polishTransitLine(transitLine(contact.transitBody, contact.aspect, pointName(contact.natalPoint)))),
       };
     });
+    const confidence = confidenceSentence(contacts.map((contact) => contact.confidence));
+    if (confidence) limits.push(confidence);
     return {
       data: { mode, birthDate: args.birthDate, timeKnown, placed, from: fromDate, to: toDate, zone: shownZone, scanned: { planets, points }, contacts, found: found.length, highlights: [], limits, sun, under18, pageUrl, note: TRANSITS_NOTE },
       links: [
@@ -380,7 +410,7 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
     personalEvents,
     saturnSeasonEvents(scan.saturnSeasons, fromUtc, toUtc),
     ingresses,
-    eclipseEvents(eclipseTable.eclipses as EclipseRecord[], natalBodies, fromUtc, toUtc),
+    eclipseHighlights(eclipseTable.eclipses as EclipseRecord[], natalBodies, fromUtc, toUtc),
   ]);
   const highlights = events.map((event) => {
     // A sign change lands in one natal house when the rising sign is known (whole-sign houses).
@@ -392,7 +422,8 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
       endDate: event.endAt ? dayLabel(event.endAt, shownZone) : null,
       kind: event.kind,
       planet: event.body,
-      line: `${guard(event.line)} ${label}.`,
+      // The label stays in confidenceLabel; the limits say it once, with what it means.
+      line: guard(polishTransitLine(longDates(event.line))),
       confidence: readingConfidence(detail, event.kind === 'aspect'),
       confidenceLabel: label,
       house: number ? { number, line: guard(`In your chart, ${cap(sign!)} is your ${ORDINAL[number]} house: ${NATAL_HOUSE_THEME[number]}.`) } : null,
@@ -403,6 +434,8 @@ export async function getPersonalTransits(args: PersonalTransitsInput, now: Date
   if (toDate > eclipsesEnd) limits.push(`Eclipses are listed up to ${dayLabel(`${eclipsesEnd}T12:00:00Z`, 'UTC')}, where the eclipse table ends.`);
   if (scan.rangeClipped) limits.push('The scan stops at the end of 2199.');
   if (!risingSign) limits.push('Without a birth time and place, sign changes are not placed in your houses.');
+  const confidence = confidenceSentence(highlights.map((highlight) => highlight.confidence));
+  if (confidence) limits.push(confidence);
   return {
     data: { mode, birthDate: args.birthDate, timeKnown, placed, from: today, to: toDate, zone: shownZone, scanned: { planets: [...YEAR_AHEAD_PLANETS], points: (['Sun', ...(timeKnown ? ['Moon'] : []), ...YEAR_AHEAD_PERSONAL_POINTS, ...(angles ? ['ASC'] : [])] as NatalPoint[]) }, contacts: [], found: 0, highlights, limits, sun, under18, pageUrl, note: TRANSITS_NOTE },
     links: [

@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { createAiNodeHandler } from './http';
 import { ALL_AI_TOOL_NAMES, COVERAGE_TOOL_NAMES, EVERY_AI_TOOL_NAME, READINGS_URI, TOOL_DESCRIPTIONS, TOOL_TITLES, WITHDRAWN_OCCASION_REFUSAL } from './contracts';
 import { executeAiTool } from './tools';
-import { as065, asContinuousUtc, asInventedExamples, asPanelV7, asPlainDescription, asZod64, descriptionWithoutZod64, INVENTED_EXAMPLES, LIVE_TOOLS, PLAIN_DESCRIPTIONS, PUBLISHED_TOOLS, PUBLISHED_TOOLS_068, withoutZod64, ZOD_64_SENTENCES, CONTINUOUS_UTC_TIME_SCALE, CONTINUOUS_UTC_TOOLS } from './published-tools';
+import { as065, asContinuousUtc, asInventedExamples, asPanelV7, asPlainDescription, asZod64, descriptionWithoutZod441, descriptionWithoutZod64, INVENTED_EXAMPLES, LIVE_TOOLS, PLAIN_DESCRIPTIONS, PUBLISHED_TOOLS, PUBLISHED_TOOLS_068, withoutZod64, ZOD_64_SENTENCES, CONTINUOUS_UTC_TIME_SCALE, CONTINUOUS_UTC_TOOLS } from './published-tools';
 import { EXPLAIN_TOPICS } from './features/explain';
 import { CHINESE_ZODIAC_ANIMALS } from '../data/chinese-zodiac';
 import { SIGNS } from '../lib/signs';
@@ -166,11 +166,13 @@ describe('0.6.0 keeps the thirteen published tools as they are', () => {
       const after = asPlainDescription(before).tool;
       expect(JSON.stringify({ ...after, description: before.description }), String(tool.name)).toBe(JSON.stringify(before));
     }
-    // The server lists exactly the pinned text, with ZOD-64's minute time, and the source of truth it lists from holds the same.
+    // The server lists exactly the pinned text, with ZOD-64's minute time and 0.7.2's milestones wording, and the source
+    // of truth it lists from holds the same.
     const listed = (await rpc('tools/list', {})).result.tools as { name: string; description: string }[];
+    const pinned = (name: string, text: string) => descriptionWithoutZod441(name, descriptionWithoutZod64(name, text));
     for (const [name, description] of Object.entries(PLAIN_DESCRIPTIONS)) {
-      expect(descriptionWithoutZod64(name, listed.find(tool => tool.name === name)!.description), name).toBe(description);
-      expect(descriptionWithoutZod64(name, TOOL_DESCRIPTIONS[name as keyof typeof TOOL_DESCRIPTIONS]), name).toBe(description);
+      expect(pinned(name, listed.find(tool => tool.name === name)!.description), name).toBe(description);
+      expect(pinned(name, TOOL_DESCRIPTIONS[name as keyof typeof TOOL_DESCRIPTIONS]), name).toBe(description);
     }
   });
 
@@ -249,13 +251,13 @@ describe('0.6.0 keeps the thirteen published tools as they are', () => {
     expect(other.structuredContent.error.message).toBe('occasion must be one of: wedding, anniversary, met, birthday, pet, home, job, graduation, retirement, gathering.');
   });
 
-  it('reports 0.7.1 in the handshake and in get_capabilities, whose tool list keeps its published names', async () => {
+  it('reports 0.7.2 in the handshake and in get_capabilities, whose tool list keeps its published names', async () => {
     const init = (await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'release-060', version: '1' } })).result;
-    expect(init.serverInfo).toEqual({ name: 'zodiacs', version: '0.7.1' });
+    expect(init.serverInfo).toEqual({ name: 'zodiacs', version: '0.7.2' });
     const capabilities = (await rpc('tools/call', { name: 'get_capabilities', arguments: {} })).result.structuredContent;
-    expect(capabilities.data.version).toBe('0.7.1');
+    expect(capabilities.data.version).toBe('0.7.2');
     expect(capabilities.data.tools).toEqual([...ALL_AI_TOOL_NAMES]);
-    expect(capabilities.data.limitations.join(' ')).toContain('Version 0.6.0 adds tools listed in tools/list');
+    expect(capabilities.data.limitations.join(' ')).toContain('Beyond the 13 in the tools field, tools/list offers ');
   });
 });
 
@@ -269,9 +271,10 @@ describe('get_capabilities names every tool offered', () => {
     const named = EVERY_AI_TOOL_NAME.filter((name) => result.data.tools.includes(name as never) || text.includes(`${name} (`));
     expect(named).toEqual([...EVERY_AI_TOOL_NAME]);
     expect(named).toHaveLength(19);
-    expect(text).toContain('Version 0.6.0 adds tools listed in tools/list: get_natal_chart (a birth chart readout), get_horoscope_period (');
+    expect(text).toContain('Beyond the 13 in the tools field, tools/list offers get_natal_chart (a birth chart readout), get_horoscope_period (');
     expect(text).toContain('and find_birthplace (a town or city name, with coordinates and a time zone for the chart tools).');
-    expect(text).toContain('With them Zodiacs offers 19 tools: the 13 in the tools field and these 6.');
+    // The total is every tool offered, so it stays right as tools are added.
+    expect(text).toContain('Zodiacs offers 19 tools here in all, and coverage.tools names each one.');
     expect(result.data.coverage.eclipses).toContain('get_horoscope_period');
     expect(result.data.coverage.aspects).toContain('get_personal_transits');
     expect(result.data.coverage.tools.split(', ')).toHaveLength(19);
@@ -301,16 +304,17 @@ describe('get_capabilities names every tool offered', () => {
 describe('the five 0.6.0 tools', () => {
   it('are read-only, closed-world, non-destructive and anonymous, with the readings panel inline and no sidebar launch', async () => {
     const tools = (await rpc('tools/list', {})).result.tools as { name: string; title: string; description: string; annotations: Record<string, unknown>; _meta: Record<string, unknown>; icons?: unknown; inputSchema: { type: string; properties: Record<string, { type?: string }> } }[];
-    expect(READINGS_URI).toBe('ui://zodiacs/readings-v9.html');
+    expect(READINGS_URI).toBe('ui://zodiacs/readings-v11.html');
     for (const name of COVERAGE_TOOL_NAMES) {
       const tool = tools.find(entry => entry.name === name)!;
       expect(tool.title).toBe(TOOL_TITLES[name]);
       expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false, openWorldHint: false, title: TOOL_TITLES[name] });
+      // A launcher calls a tool with {}: only get_chinese_zodiac, which answers for the current year, advertises one (0.7.2).
       expect(tool._meta).toEqual({
         securitySchemes: [{ type: 'noauth' }],
         ui: { resourceUri: READINGS_URI, visibility: ['model', 'app'] },
         'openai/outputTemplate': READINGS_URI,
-        'openai/ui': { entrypoints: [{ type: 'thread' }] },
+        ...(name === 'get_chinese_zodiac' ? { 'openai/ui': { entrypoints: [{ type: 'thread' }] } } : {}),
       });
       expect(tool.icons).toEqual([{ src: 'https://zodiacs.org/assets/ai/readings.svg', mimeType: 'image/svg+xml', sizes: ['20x20'] }]);
       expect(tool.description).toBe(TOOL_DESCRIPTIONS[name]);
@@ -328,7 +332,8 @@ describe('the five 0.6.0 tools', () => {
     expect(JSON.parse(natal.content[0].text)).toEqual(natal.structuredContent);
     expect((await call('get_horoscope_period', { sign: 'leo' })).structuredContent.error.message).toBe('period is required.');
     expect((await call('get_horoscope_period', { sign: 'lion', period: 'month' })).structuredContent.error.message).toBe(`sign must be one of: ${HOROSCOPE_SIGNS.join(', ')}.`);
-    expect((await call('get_personal_transits', { birthDate: '3 May 1990' })).structuredContent.error.message).toBe('birthDate must be a date such as 1994-05-14.');
+    // A date with the month's name is read as YYYY-MM-DD (0.7.2); one with no reading is still refused by name.
+    expect((await call('get_personal_transits', { birthDate: 'the third of May 1990' })).structuredContent.error.message).toBe('birthDate must be a date such as 1994-05-14.');
     expect((await call('get_chinese_zodiac', { year: 1890 })).structuredContent.error.message).toBe('year must be at least 1901.');
     expect((await call('explain_astrology', {})).structuredContent.error.message).toBe('topic is required.');
     const unknown = await call('get_natal_chart', { birthDate: '1990-05-03', secretPassword: 'x' });
@@ -421,14 +426,17 @@ describe('get_horoscope_period over /mcp takes a sign as written', () => {
     }
   });
 
-  it('still refuses a sign that is not one, and leaves the thirteen tools as they were', async () => {
+  it('still refuses a sign that is not one, and since 0.7.2 reads a sign as written for the thirteen too', async () => {
     expect((await call('get_horoscope_period', { sign: 'Lion', period: 'month' })).structuredContent.error.message).toBe(`sign must be one of: ${HOROSCOPE_SIGNS.join(', ')}.`);
-    // get_horoscope's published enum is lower case and its arguments reach the SDK unchanged.
-    const old = await call('get_horoscope', { sign: 'Leo' });
-    expect(old.isError).toBe(true);
-    expect(old.structuredContent?.ok).not.toBe(true);
+    // get_horoscope's published enum stays lower case; what is written ("Leo") is read before the SDK checks it.
     const ok = await call('get_horoscope', { sign: 'leo' });
     expect(ok.isError).toBeFalsy();
     expect(ok.structuredContent.ok).toBe(true);
+    for (const sign of ['Leo', 'LEO', ' leo ']) {
+      const written = await call('get_horoscope', { sign });
+      expect(written.isError, sign).toBeFalsy();
+      expect(written.structuredContent.data.sign, sign).toBe('leo');
+    }
+    expect((await call('get_horoscope', { sign: 'Lion' })).isError).toBe(true);
   });
 });

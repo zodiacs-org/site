@@ -11,7 +11,7 @@
  * (READINGS_URI) is built from unchanged sources and keeps its bytes.
  */
 import type { ComponentChildren } from 'preact';
-import { Actions, artOf, Card, Chips, CopyCard, Data, FinePrint, Fold, Hero, Keepsake, Section, SignDisc } from '../card-kit/parts';
+import { Actions, artOf, Card, Chips, CopyCard, Data, FinePrint, Fold, Hero, Keepsake, NextStep, Section, SignDisc } from '../card-kit/parts';
 import { hueOf } from '../card-kit/hue';
 import { capital, list, plain, signName } from '../card-kit/words';
 import { CHIRON_GLYPH, PLANET_GLYPH } from '../../lib/glyphs/paths';
@@ -61,18 +61,19 @@ export function NatalChart({ data }: { data: NatalChartData | NatalChartDataWith
   const chiron = hasNodes(data) ? data.chiron : null;
   const bodyText = [...nodes, ...(chiron ? [{ body: 'Chiron', ...chiron }] : [])]
     .map((row) => `${row.body}: ${row.sign ? `${signName(row.sign)}${row.position ? ` ${row.position}` : ''}` : row.possibleSigns.map(signName).join(' or ')}`);
-  const text = [title, data.moon.sign ? `${signName(data.moon.sign)} Moon` : '', rising ? `${signName(rising)} rising` : '', ...bodyText, ...data.unknown, ...data.aspects.map((aspect) => plain(aspect.line)), data.note, 'zodiacs.org/birth-chart'].filter(Boolean).join('\n');
+  const text = [title, data.headline ? plain(data.headline) : '', data.moon.sign ? `${signName(data.moon.sign)} Moon` : '', rising ? `${signName(rising)} rising` : '', ...bodyText, ...data.unknown, ...data.aspects.map((aspect) => plain(aspect.line)), data.note, 'zodiacs.org/birth-chart'].filter(Boolean).join('\n');
   return <Card hue={hueOf(sun)} hue2={hueOf(moon)} front={sun}>
     <Keepsake kicker="Birth chart" title={title} art={[{ src: artOf(sun ?? 'chart') }, { src: artOf(moon), flip: true }]}
       signs={[icon(sun), icon(moon), icon(rising)]}
       meta={<>{data.timeKnown ? 'Birth time given' : 'No birth time'}{data.placed ? ', place given' : ''}</>}/>
-    <Hero verdict={rising ? `${signName(rising)} rising` : 'Rising sign unknown'} summary={data.sun.meaning ? plain(data.sun.meaning) : data.unknown[0]}/>
+    <Hero verdict={rising ? `${signName(rising)} rising` : 'Rising sign unknown'} summary={data.headline ? plain(data.headline) : data.sun.meaning ? plain(data.sun.meaning) : data.unknown[0]}/>
     <Fold hint={holds(['the big three', 'the planets', nodes.length > 0 && 'the lunar nodes', !!chiron && 'Chiron', data.aspects.length > 0 && 'the closest aspects', 'the balance'])}>
       <Chips chips={[
         chip(sun, 'Sun', data.planets[0]?.position ?? undefined),
         chip(moon, 'Moon', data.moon.possibleSigns.length > 1 ? data.moon.possibleSigns.map(signName).join(' or ') : data.planets[1]?.position ?? undefined),
         chip(rising, 'rising'),
       ]}/>
+      {data.headline && data.sun.meaning && <p class="insight">{plain(data.sun.meaning)}</p>}
       {data.unknown.length > 0 && data.unknown.map((line) => <p class="quiet" key={line}>{line}</p>)}
       {data.timeNote && <p class="quiet">{data.timeNote.text}</p>}
       <Section title="The planets">
@@ -90,6 +91,7 @@ export function NatalChart({ data }: { data: NatalChartData | NatalChartDataWith
       {data.balance.lines.length > 0 && <Section title="Balance"><ul class="reading-list">{data.balance.lines.map((line) => <li key={line}>{plain(line)}</li>)}</ul></Section>}
       <CopyCard text={text} label="Copy the reading"/>
     </Fold>
+    {data.nextStep && <NextStep>{plain(data.nextStep)}</NextStep>}
     <Actions primary={{ label: 'Open the chart page', href: data.chartUrl }}/>
     <FinePrint>{plain(data.note)}</FinePrint>
   </Card>;

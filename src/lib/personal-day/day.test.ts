@@ -310,9 +310,11 @@ describe('the reading guards on the /your-day/ page and get_personal_day', () =>
       expect(() => castDayNatal({ birthDate: '1990-03-25', time, ...MADRID }, site), time).toThrow(SkippedBirthTimeError);
       const args = { birthDate: '1990-03-25', time, ...MADRID, currentZone: 'Europe/Madrid', date: '2026-11-09' };
       await expect(personalDay(args, context), time).rejects.toThrow(SkippedBirthTimeError);
-      const refused = await executeAiTool('get_personal_day', args, ON);
-      expect(refused, time).toMatchObject({ ok: false, error: { code: 'invalid-request', message: SKIPPED_BIRTH_TIME } });
-      expect(JSON.stringify(refused)).not.toMatch(/1990|03-25|02:|Madrid|40\.42|3\.7|exact/iu);
+      // The hosted tool reads it on the new clock, as every hosted tool reads a skipped time, and says so first.
+      const read = await executeAiTool('get_personal_day', args, ON);
+      if (!read.ok) throw new Error(JSON.stringify(read));
+      expect((read.data as { limits: string[] }).limits[0], time).toMatch(/^The birth time given did not exist on the birthplace clock, because the clocks jumped forward past it that day\. /u);
+      expect((read.data as { limits: string[] }).limits[0]).not.toMatch(/1990|03-25|02:|Madrid|40\.42|3\.7/iu);
     }
     // Madrid, 30 Sep 1990: the clocks went back from 03:00 to 02:00, so 02:30 showed twice: read at the first pass, said first.
     await prepareLocalTime('1990-09-30', MADRID.zone);

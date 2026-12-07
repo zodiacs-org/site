@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { executeAiTool } from '../tools';
+import { natalNextStep } from '../answer-delight';
 import type { NatalChartData } from './natal-chart';
 
 // The time-zone and planet fixtures include 2026, so read them after their thirteenth birthdays.
@@ -28,7 +29,10 @@ describe('get_natal_chart', () => {
     const { elements, modalities } = data.balance;
     expect(elements.fire + elements.earth + elements.air + elements.water).toBe(10);
     expect(modalities.cardinal + modalities.fixed + modalities.mutable).toBe(10);
+    // With a birth time and place the chart settles everything; what it cannot say is the sky now, which the hosted
+    // answer's next step names in its own field (../answer-delight.ts, 0.7.2).
     expect(data.unknown).toEqual([]);
+    expect(data.nextStep).toBe(natalNextStep(data, { yearScore: false, birthTools: true, placeLookup: false }));
     expect(data.chartUrl).toBe('https://zodiacs.org/birth-chart/');
     expect(data.chartUrl).not.toContain('1990');
     expect(data.sun.meaning).toBeTruthy();
@@ -95,7 +99,8 @@ describe('get_natal_chart', () => {
     expect(data.castFor).toEqual({ utc: '2026-03-08T07:30:00.000Z', basis: 'birth-time' });
     expect(data.timeNote).toEqual({
       kind: 'dst-gap', shiftMinutes: 60, offsetUsed: '-04:00',
-      text: '02:30 did not exist on 2026-03-08 in America/New_York: the clocks jumped forward past it. The chart is cast for 03:30 on the new clock (UTC-04:00), 60 minutes later. Check the birth time with the person if it matters.',
+      // The sentence every hosted tool gives for a skipped time (../clock-notes.ts): no birth detail, the shift in words.
+      text: 'The birth time given did not exist on the birthplace clock, because the clocks jumped forward past it that day. Zodiacs reads it as the same moment on the new clock, an hour later. Check the birth time if it matters.',
     });
     expect(JSON.stringify(data)).not.toMatch(/[–—]/u);
   });
@@ -103,7 +108,7 @@ describe('get_natal_chart', () => {
   it('names the new date when the clock skipped a whole day, as Samoa did on 30 December 2011', async () => {
     const data = await chart({ birthDate: '2011-12-30', time: '12:00', zone: 'Pacific/Apia', latitude: -13.83, longitude: -171.76 });
     expect(data.timeNote).toMatchObject({ kind: 'dst-gap', shiftMinutes: 1440, offsetUsed: '+14:00' });
-    expect(data.timeNote!.text).toBe('12:00 did not exist on 2011-12-30 in Pacific/Apia: the clocks jumped forward past it. The chart is cast for 12:00 on 2011-12-31 on the new clock (UTC+14:00), 1440 minutes later. Check the birth time with the person if it matters.');
+    expect(data.timeNote!.text).toBe('The birth time given did not exist on the birthplace clock, because the clocks jumped forward past it that day. Zodiacs reads it as the same moment on the new clock, 24 hours later, on the next day. Check the birth time if it matters.');
   });
 
   it('names the birth years it takes when a date falls outside them', async () => {
@@ -111,7 +116,9 @@ describe('get_natal_chart', () => {
       for (const birthDate of ['1799-05-03', '2200-01-01']) {
         expect(await executeAiTool(tool, { birthDate }, on), `${tool} ${birthDate}`).toMatchObject({ ok: false, error: { code: 'invalid-request', message: 'birthDate must be a date from 1800 to 2199, such as 1994-05-14.' } });
       }
-      expect(await executeAiTool(tool, { birthDate: '3 May 1990' }, on)).toMatchObject({ ok: false, error: { message: 'birthDate must be a date such as 1994-05-14.' } });
+      // A date with the month's name is read as YYYY-MM-DD (0.7.2, ../friendly-input.ts); one with no reading is not.
+      expect(JSON.stringify(await executeAiTool(tool, { birthDate: '3 May 1990' }, on))).toBe(JSON.stringify(await executeAiTool(tool, { birthDate: '1990-05-03' }, on)));
+      expect(await executeAiTool(tool, { birthDate: 'the third of May 1990' }, on)).toMatchObject({ ok: false, error: { message: 'birthDate must be a date such as 1994-05-14.' } });
     }
   });
 

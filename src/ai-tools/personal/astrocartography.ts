@@ -20,9 +20,26 @@ import { queryVariants, type PlaceTable } from '../features/birthplace';
 import { fold, queryRows, shardKey, type Row } from '../../lib/geo/rank';
 import { coordinateText, distinctPlaceLabels, placeId, placeLabelText, rowPoint } from '../../lib/geo/place-label';
 import { roundCoordinate } from '../plain-text';
-import { softenMinor, MINOR_NOTE } from '../features/reading-guards';
+import { MINOR_NOTE } from '../features/reading-guards';
+import { softenMinorServer } from '../server-tone';
 import { readingConfidence, readingConfidenceText } from '../reading-confidence';
 import { birthFields, castNatal, definePersonalTool, refineBirth, withCheckedZone, type PersonalToolContext } from './shared';
+
+/** "A", "A and B", "A, B, and C". */
+function listWithAnd(items: readonly string[]): string {
+  return items.length < 3 ? items.join(' and ') : `${items.slice(0, -1).join(', ')}, and ${items.at(-1)}`;
+}
+
+/**
+ * A line's reading said with the line's name, for a city that two or more lines run near: "Your Venus Midheaven line
+ * is traditionally good for work in the arts, ...". Null when the line has no reading (some, under 18).
+ */
+function lineReading(title: string, meaning: string | null): string | null {
+  if (!meaning) return null;
+  return meaning.startsWith('Traditionally ')
+    ? `Your ${title} is traditionally ${meaning.slice('Traditionally '.length)}`
+    : `Your ${title}: ${meaning.charAt(0).toLowerCase()}${meaning.slice(1)}`;
+}
 
 export const ACG_MAX_CITIES = 5;
 /** Latitudes the rising and setting lines are listed at in the answer: every 5 degrees from 75 south to 75 north. */
@@ -404,8 +421,8 @@ export async function getAstrocartography(args: AstrocartographyInput, context: 
   // The age is read as the /astrocartography/ page reads it: on the calendar date at UTC-12, the earliest anywhere,
   // so nobody gets the love and attraction readings before their 18th birthday has begun everywhere.
   const under18 = under18At(args.birthDate, context.now);
-  // Under 18 the lines read as love or attraction take their own readings (lineMeaning); softenMinor covers the rest.
-  const guard = (text: string) => (under18 ? softenMinor(text) : text);
+  // Under 18 the lines read as love or attraction take their own readings (lineMeaning); softenMinorServer covers the rest.
+  const guard = (text: string) => (under18 ? softenMinorServer(text) : text);
   const lines = bodies.map((entry) => {
     const mc = mcLongitude(entry, gast);
     const at = (which: 'ASC' | 'DSC') => ACG_LIST_LATITUDES.flatMap((latitude) => {
@@ -438,16 +455,20 @@ export async function getAstrocartography(args: AstrocartographyInput, context: 
       return {
         planet: row.body, angle: row.angle, title: `${row.body} ${ANGLE_LABEL[row.angle]}`,
         distanceKm, distanceMiles: Math.round(distanceKm / KM_PER_MILE), side: row.side, strength: strengthOf(row.km),
-        line: far ?? `${guard(lineSentence(row.body, row.angle, under18))} ${confidenceLabel}.`,
+        line: far ?? guard(lineSentence(row.body, row.angle, under18)),
         shareUrl: pageOn && cardMatches ? astrocartographyShareUrl(context.origin, { planet: row.body, angle: row.angle }) : null,
       };
     });
     const strong = closest.filter((row) => row.strength === 'strong');
     const top = closest[0];
     let summary = far;
-    if (!summary && strong.length) {
+    if (!summary && strong.length === 1) {
       const meaning = lineMeaning(top.planet, top.angle, under18);
-      summary = `${place.name} is within ${STRONG_KM} km of your ${strong.map((row) => row.title).join(', ')}.${meaning ? ` ${guard(meaning)}` : ''}`;
+      summary = `${place.name} is within ${STRONG_KM} km of your ${top.title}.${meaning ? ` ${guard(meaning)}` : ''}`;
+    } else if (!summary && strong.length) {
+      // Two lines or more: listed as a sentence lists them, with what the closest two are read as, each by name.
+      const read = strong.slice(0, 2).map((row) => lineReading(row.title, lineMeaning(row.planet, row.angle, under18))).filter((line): line is string => !!line);
+      summary = `${place.name} is within ${STRONG_KM} km of your ${listWithAnd(strong.map((row) => row.title))}.${read.map((line) => ` ${guard(line)}`).join('')}`;
     }
     summary ??= `No line runs within ${STRONG_KM} km of ${place.name}. The nearest is your ${top.title}, about ${top.distanceKm.toLocaleString('en-GB')} km ${top.side ?? 'away'}, so its pull is still noticeable there.`;
     cities.push({ asked: text, id: place.id, name: place.name, region: place.region, country: place.country, latitude: roundCoordinate(place.latitude), longitude: roundCoordinate(place.longitude), closest, summary });
@@ -458,7 +479,7 @@ export async function getAstrocartography(args: AstrocartographyInput, context: 
     // An id names one place exactly; one the index does not have is refused rather than skipped, without repeating it.
     const byIds = ids.map((id) => {
       const place = placeById(table, id);
-      if (!place) throw new RangeError('A place id is not in the index. Use an id from ambiguous or didYouMean, or name the place in cities.');
+      if (!place) throw new RangeError('That place selection is not in the index. Choose one of the listed places or name the city directly.');
       return [id, place] as const;
     });
     for (const text of asked) {
@@ -471,13 +492,13 @@ export async function getAstrocartography(args: AstrocartographyInput, context: 
     for (const [id, place] of byIds) readPlace(id, place);
     for (const entry of ambiguous) {
       const labels = entry.places.map((place) => place.label).join('; ');
-      // Places that share a name, region and country cannot be told apart by name: only the id chooses one.
+      // Places that share a name, region and country cannot be told apart by name alone.
       const shared = entry.places.some((place) => place.label !== placeLabel(place));
       limits.push(shared
-        ? `More than one town or city matches ${entry.asked}: ${labels}. Some share a name, region and country, so choose one by its id in placeIds.`
+        ? `More than one town or city matches ${entry.asked}: ${labels}. Choose one of those listed places to check its lines.`
         : `More than one town or city matches ${entry.asked}: ${labels}. Add the region or country after a comma to choose one, such as ${entry.places[0].label}.`);
     }
-    for (const entry of didYouMean) limits.push(`No town or city in the index matches ${entry.asked}. Did you mean ${entry.places.map((place) => place.label).join('; ')}? Ask which one is meant, then give its id in placeIds.`);
+    for (const entry of didYouMean) limits.push(`No town or city in the index matches ${entry.asked}. Did you mean ${entry.places.map((place) => place.label).join('; ')}? Choose one of those places to check its lines.`);
     if (unmatched.length) limits.push(`Some names matched no town or city of 15,000 people or more in the index: ${unmatched.join(', ')}. Try another spelling, or add the country after a comma.`);
   }
   return {

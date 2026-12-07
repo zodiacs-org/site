@@ -158,9 +158,11 @@ describe('getSolarReturn', () => {
     const { data } = await getSolarReturn({ birthDate: '1990-05-03', which: 'current' }, NOW, clock, 'https://zodiacs.org');
     expect(data.instantUtc.slice(0, 4)).toBe('2026');
   });
-  it('refuses skipped birth dates and DST gap times, and notes repeated DST fold times', async () => {
+  it('refuses skipped birth dates, reads a DST gap time on the new clock and says so, and notes repeated DST fold times', async () => {
     await expect(getSolarReturn({ birthDate: '2011-12-30', zone: 'Pacific/Apia' }, NOW, clock, 'https://zodiacs.org')).rejects.toThrow(RangeError);
-    await expect(getSolarReturn({ birthDate: '1990-03-25', time: '02:30', zone: 'Europe/Madrid' }, NOW, clock, 'https://zodiacs.org')).rejects.toThrow(RangeError);
+    // Madrid, 25 March 1990: 02:30 never showed; it is read as 03:30, as every hosted tool reads it, and said first.
+    const gap = await getSolarReturn({ birthDate: '1990-03-25', time: '02:30', zone: 'Europe/Madrid' }, NOW, clock, 'https://zodiacs.org');
+    expect(gap.data.limits[0]).toBe('The birth time given did not exist on the birthplace clock, because the clocks jumped forward past it that day. Zodiacs reads it as the same moment on the new clock, an hour later. Check the birth time if it matters.');
     const fold = await getSolarReturn({ birthDate: '1990-09-30', time: '02:10', zone: 'Europe/Madrid' }, NOW, clock, 'https://zodiacs.org');
     expect(fold.data.limits).toContain(REPEATED_BIRTH_TIME);
   });
@@ -200,9 +202,10 @@ describe('getSolarReturn', () => {
   it('validates historical LMT clock gaps using the unrounded longitude', async () => {
     // At longitude -0.2149 in Africa/Accra, 1915-11-02 00:00 fell in the local mean time transition gap
     // (rounding to -0.21 would shift LMT by ~1s and wrongly accept the skipped time).
-    await expect(getSolarReturn({
+    const skipped = await getSolarReturn({
       birthDate: '1915-11-02', time: '00:00', zone: 'Africa/Accra', latitude: 5.55, longitude: -0.2149,
-    }, NOW, clock, 'https://zodiacs.org')).rejects.toThrow(RangeError);
+    }, NOW, clock, 'https://zodiacs.org');
+    expect(skipped.data.limits[0]).toMatch(/^The birth time given did not exist on the birthplace clock/u);
   });
 });
 
