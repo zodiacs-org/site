@@ -18,6 +18,26 @@ examples in the tools' field descriptions and two review cases with invented
 details (a reader in Mexico City, and a wedding in Lisbon on 18 September 2027
 at 16:30). No tool, schema or behaviour changes. It has not been submitted.
 
+Note added 4 December 2026 and updated 7 December 2026: Zodiacs 0.7.2 is
+prepared locally for the next submission
+(`integrations/packages/zodiacs-sky-0.7.2.zip`, 228,725 bytes, SHA-256
+`32aba6b0b91a0a55f096595319ee37a11ee08865a6685e7961339b4df515462f`). Its listing (ZOD-449)
+has the subtitle "Check the sky. Compare charts." and the starter prompts
+"Is Mercury retrograde right now?", "Which famous people share my Sun or
+Moon sign?" and "Can my friend and I compare our charts and find something
+to talk about?", which the server also lists as MCP prompts. `get_horoscope`
+opens the `horoscopes-v9` sign picker as the one global launcher, with the
+same three questions one tap away under it; the sky calendar panel is
+`sky-events-v7` and Chart Studio is `chart-studio-v8`. A birth date less
+than 13 years ago is refused first, in the same words on `/mcp` and in a
+direct call. Its README names the 27 tools production lists and each panel's
+current address. The five positive and three negative review cases are
+unchanged, and the real Chrome gate (`CHATGPT_GATE=1`) passes against it,
+with `/mcp` serving production's 27 tools. Dias approved its changes on
+5 December 2026 and the listing's ZOD-449 words and starter prompts on
+7 December 2026. It has not been uploaded or submitted: that waits for his
+yes, and `PORTAL_REVIEW.md` records what it changes.
+
 ## Current release packet — 15 October 2026
 
 The consumer listing is **Zodiacs — Birth charts & horoscopes**.

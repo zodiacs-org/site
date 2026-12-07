@@ -225,6 +225,8 @@ export const famousChartData = z.discriminatedUnion('found', [
     note: z.string(),
     /** The share link, carrying the person's directory slug only. */
     shareUrl: z.url().nullable(),
+    /** 0.7.2: one next step: the reader's own chart beside this one (../answer-delight.ts, famousNextStep). */
+    nextStep: z.string().optional(),
   }),
   z.object({
     found: z.literal(false),

@@ -127,7 +127,6 @@ describe('the personal tools switch on', () => {
         securitySchemes: [{ type: 'noauth' }],
         ui: { resourceUri: FEATURES_URI, visibility: ['model', 'app'] },
         'openai/outputTemplate': FEATURES_URI,
-        'openai/ui': { entrypoints: [{ type: 'thread' }] },
       });
       expect(`${tool.title} ${tool.description} ${tool.summary} ${JSON.stringify(listed.inputSchema)}`).not.toMatch(/[\u2013\u2014]|crypto|token|blockchain|market|invest|stock/iu);
     }

@@ -310,7 +310,8 @@ const PANEL_URIS_071: Record<string, string> = {
 };
 const GLOBAL_ENTRYPOINTS_071 = new Set(['get_horoscope']);
 
-export const PUBLISHED_TOOLS = PUBLISHED_TOOLS_068.map(tool => {
+/** The thirteen as 0.7.1 listed them. */
+export const PUBLISHED_TOOLS_071 = PUBLISHED_TOOLS_068.map(tool => {
   const released = { ...asContinuousUtc(tool).tool };
   if (RANGE_TOOLS.has(String(tool.name))) {
     released.inputSchema = JSON.parse(JSON.stringify(tool.inputSchema).replaceAll('1800\u20132199', '1800 to 2199'));
@@ -331,3 +332,93 @@ export const PUBLISHED_TOOLS = PUBLISHED_TOOLS_068.map(tool => {
   }
   return released;
 });
+
+/**
+ * 0.7.2 (ZOD-441, built on 4 December 2026 at the owner's request and approved by Dias on 5 December 2026), in four
+ * parts and nowhere else in the thirteen. Across all 27 tools the same approval keeps a launcher only on the five that
+ * answer an empty call, so the 18 other panel tools, which refuse one, lose theirs, and lists the starter prompts as MCP
+ * prompts (prompts/list and prompts/get). The listing's ZOD-449 words (subtitle, About and package description) and its
+ * three starter prompts, which Dias approved on 7 December 2026, change none of the thirteen:
+ * 1. get_life_milestones' description says the Uranus opposition comes "around midlife", where it said "early
+ *    forties": the opposition falls between ages 38 and 44 (ZOD_441_SENTENCES).
+ * 2. New panel addresses in the two places of _meta that name a panel: sky-events-v7 (no second hosted call for the
+ *    next seven days, links kept after a refusal), horoscopes-v9 (one-tap questions under the sign picker, the sky
+ *    alert and the next day's Moon), chart-studio-v8 (a plain note in place of a polar house comparison) and
+ *    occasions-v12 (each answer's headline and next step in their own place, degrees that never read 30).
+ * 3. Launchers only where an empty call answers: get_upcoming_events, get_horoscope (still the one global launcher),
+ *    open_chart_studio and get_sky_calendar keep 'openai/ui'; the six occasion tools that need details first (a date,
+ *    a birth date, two people or a name) lose it, so a host never makes an empty call that can only fail.
+ * 4. Optional fields for what the answers add, each said once: get_horoscope's data gains skyAlert and nextStep,
+ *    get_compatibility's comparison headline and nextStep, and get_famous_chart's found chart nextStep. Each is an
+ *    optional string at the end of its object, so every answer valid before is still valid.
+ * No name, title, input schema, annotation or icon moves.
+ */
+export const ZOD_441_SENTENCES: Record<string, [string, string][]> = {
+  get_life_milestones: [['and the Uranus opposition (early forties), with dates', 'and the Uranus opposition (around midlife), with dates']],
+};
+const PANEL_URIS_072: Record<string, string> = {
+  'ui://zodiacs/sky-events-v6.html': 'ui://zodiacs/sky-events-v7.html',
+  'ui://zodiacs/horoscopes-v8.html': 'ui://zodiacs/horoscopes-v9.html',
+  'ui://zodiacs/chart-studio-v7.html': 'ui://zodiacs/chart-studio-v8.html',
+  'ui://zodiacs/occasions-v11.html': 'ui://zodiacs/occasions-v12.html',
+};
+/** The published tools a host may still open from a launcher: each answers an empty call (src/ai-tools/server.ts, EMPTY_CALL_TOOLS). */
+export const LAUNCHER_TOOLS_072 = new Set(['get_upcoming_events', 'get_horoscope', 'open_chart_studio', 'get_sky_calendar']);
+/** The optional fields 0.7.2 adds, by tool, and how to find the object they join: by properties it already has. */
+export const DEDICATED_FIELDS_072: Record<string, { has: string[]; add: string[] }> = {
+  get_horoscope: { has: ['status', 'zoneSource', 'disclosure'], add: ['skyAlert', 'nextStep'] },
+  get_compatibility: { has: ['score', 'contacts', 'notes'], add: ['headline', 'nextStep'] },
+  get_famous_chart: { has: ['person', 'alsoMatched'], add: ['nextStep'] },
+};
+
+/** A 0.7.1 entry as 0.7.2 lists it, and the paths that changed. */
+export function as072(tool: Record<string, unknown>): { tool: Record<string, unknown>; changed: string[] } {
+  const name = String(tool.name);
+  const changed: string[] = [];
+  let next: Record<string, unknown> = { ...tool };
+  for (const [was, now] of ZOD_441_SENTENCES[name] ?? []) {
+    const description = String(next.description);
+    if (description.split(was).length !== 2) throw new Error(`${name} no longer holds: ${was}`);
+    next.description = description.replace(was, now);
+    changed.push(`${name}.description`);
+  }
+  const meta = next._meta as (Record<string, unknown> & { ui?: Record<string, unknown> }) | undefined;
+  if (meta?.ui) {
+    const uri = PANEL_URIS_072[String(meta.ui.resourceUri)];
+    const moved: Record<string, unknown> = { ...meta };
+    if (uri) {
+      moved.ui = { ...meta.ui, resourceUri: uri };
+      moved['openai/outputTemplate'] = uri;
+      changed.push(`${name}._meta.ui.resourceUri`, `${name}._meta.openai/outputTemplate`);
+    }
+    if (!LAUNCHER_TOOLS_072.has(name) && 'openai/ui' in moved) {
+      delete moved['openai/ui'];
+      changed.push(`${name}._meta.openai/ui`);
+    }
+    next._meta = moved;
+  }
+  const fields = DEDICATED_FIELDS_072[name];
+  if (fields) {
+    const walk = (node: unknown, path: string): unknown => {
+      if (Array.isArray(node)) return node.map((item, index) => walk(item, `${path}[${index}]`));
+      if (!node || typeof node !== 'object') return node;
+      const record = node as Record<string, unknown>;
+      const properties = record.properties as Record<string, unknown> | undefined;
+      if (properties && fields.has.every((key) => key in properties)) {
+        changed.push(...fields.add.map((key) => `${path}.properties.${key}`));
+        return { ...record, properties: { ...properties, ...Object.fromEntries(fields.add.map((key) => [key, { type: 'string' }])) } };
+      }
+      return Object.fromEntries(Object.entries(record).map(([key, value]) => [key, walk(value, `${path}.${key}`)]));
+    };
+    next = { ...next, outputSchema: walk(next.outputSchema, `${name}.outputSchema`) };
+  }
+  return { tool: next, changed };
+}
+
+/** The thirteen as 0.7.2 lists them: the current published definitions. */
+export const PUBLISHED_TOOLS = PUBLISHED_TOOLS_071.map((tool) => as072(tool).tool);
+
+/** A description as it read before 0.7.2. */
+export function descriptionWithoutZod441(name: string, description: string): string {
+  return (ZOD_441_SENTENCES[name] ?? []).reduce((text, [was, now]) => text.replace(now, was), description);
+}

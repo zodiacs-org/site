@@ -229,6 +229,13 @@ export function CopyCard({ text, label = 'Copy the card' }: { text: string; labe
 
 export const FinePrint = ({ children }: { children: ComponentChildren }) => <p class="fine">{children}</p>;
 
+/** An answer's one-line headline (0.7.2), said once, in its own place under the hero. */
+export const Lead = ({ children }: { children: ComponentChildren }) => <p class="lead">{children}</p>;
+/** The one major sky event of the next 48 hours (0.7.2), when the answer has one. */
+export const SkyAlertLine = ({ children }: { children: ComponentChildren }) => <p class="sky-alert">{children}</p>;
+/** One next step drawn from the answer (0.7.2), just before the card's actions. */
+export const NextStep = ({ children }: { children: ComponentChildren }) => <p class="next-step">{children}</p>;
+
 export function PanelFooter({ children }: { children: ComponentChildren }) {
   return <footer class="panel-foot"><p>{children}</p><a href="https://zodiacs.org/privacy/" target="_blank" rel="noreferrer">Privacy</a></footer>;
 }

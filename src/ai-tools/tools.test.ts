@@ -135,6 +135,18 @@ describe('horoscopes', () => {
   const answerOf = (date: string, sign: string, surface: 'love' | 'career') =>
     distinctDailyReading(window, sign, surface, date, passagesOf(date, sign, surface).map(text => ({ text }))).map(paragraph => paragraph.text);
 
+  it.each(['2026-12-04', '2028-02-29'])('supplies no unrelated week for an unavailable leap day, even with edition date %s', async (anchorDate) => {
+    const edition = structuredClone(window.editions[0]);
+    edition.anchorDate = anchorDate;
+    Object.assign(edition.signs.leo.weekly.period, { from: '2026-11-30', through: '2026-12-06' });
+    const context: AiCallContext = {};
+    const result = await executeAiTool('get_horoscope', { sign: 'leo', period: 'week', date: '2028-02-29' }, {
+      now: () => new Date('2026-12-04T12:00:00Z'), horoscopeWindow: async () => ({ ...window, editions: [edition] }),
+    }, context);
+    expect(result).toMatchObject({ ok: true, data: { status: 'unavailable', date: '2028-02-29', shareUrl: null } });
+    expect(context.horoscopePanel).toMatchObject({ requested: { period: 'week', date: '2028-02-29' }, weeks: [] });
+  });
+
   it('gives a reader in Bangkok, already in tomorrow, the edition written for that day', async () => {
     const data = await read({ sign: 'leo', zone: 'Asia/Bangkok' }, `${centre}T22:30:00Z`);
     expect(data.status).toBe('available');
@@ -192,9 +204,9 @@ describe('horoscopes', () => {
     expect(data.zoneLabel).toBe('London');
   });
   it('reports the release version', async () => {
-    expect(AI_VERSION).toBe('0.7.1');
+    expect(AI_VERSION).toBe('0.7.2');
     const result = await executeAiTool('get_capabilities', {}, dependencies);
-    if (result.ok && result.tool === 'get_capabilities') expect(result.data.version).toBe('0.7.1');
+    if (result.ok && result.tool === 'get_capabilities') expect(result.data.version).toBe('0.7.2');
     else expect.unreachable();
   });
   it('names the missing field in a refusal, with the same code', async () => {
