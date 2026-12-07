@@ -33,7 +33,13 @@ import { LOCALIZED_ART_CARD_COPY, LOCALIZED_CHART_TWINS_ART_CARD_COPY } from './
 export const ART_CARD_DIR = '/assets/og/v8';
 
 /** The homepage card and the site's global fallback, served immutable under a dated name. */
-export const HOME_ART_CARD = `${ART_CARD_DIR}/home-20261019.jpg`;
+export const HOME_ART_CARD = `${ART_CARD_DIR}/home-20261207.jpg`;
+
+/**
+ * The 2026-10-19 homepage card, with the earlier headline, kept published
+ * byte for byte for links already shared. It counts with the English art cards.
+ */
+export const REPLACED_HOME_ART_CARD = `${ART_CARD_DIR}/home-20261019.jpg`;
 
 /** @param {string} slug @param {string} caller */
 function knownSign(slug, caller) {
@@ -225,11 +231,11 @@ export const ART_CARD_DISC = 144;
 
 /** The homepage hero's own headline, and the first half of its line. */
 export const HOME_ART_CARD_COPY = Object.freeze({
-  title: 'Explore the stars behind your story.',
-  subtitle: 'Free birth charts, moon signs, compatibility, and horoscopes.',
+  title: 'See yourself through your birth chart.',
+  subtitle: 'Explore how you come across to other people and what feels familiar to you.',
 });
 
-export const HOME_ART_CARD_ALT = 'Zodiacs homepage preview: the zodiac band from the hero film, with its pastel sign discs, and the headline “Explore the stars behind your story.”';
+export const HOME_ART_CARD_ALT = 'Zodiacs homepage preview: the zodiac band from the hero film, with its pastel sign discs, and the headline “See yourself through your birth chart.”';
 
 /**
  * The homepage card's cut of the poster (public/assets/hero/zodiacs-hero-poster.jpg,

@@ -125,9 +125,9 @@ describe('homepage first-paint assets', () => {
     expect(css).toMatch(/\.hero__trust\s*\{[^}]*font-family: 'Instrument Sans Hero'/su);
     expect(page).toMatch(/\.hero__title\s*\{[^}]*font-family: 'Instrument Sans Hero'/su);
     expect(page).toMatch(/\.hero__trust\s*\{[^}]*font-family: 'Instrument Sans Hero'/su);
-    // DESIGN.md's approved hero: the sentence-case headline and caption.
-    expect(page).toContain('<h1 class="hero__title">Explore the stars behind your story.</h1>');
-    expect(page).toContain('Free birth charts, moon signs, compatibility, and horoscopes. Precise sky positions, private by default, and readings in plain words.');
+    // The approved cold-visit hero (ZOD-449): the sentence-case headline and caption.
+    expect(page).toContain('<h1 class="hero__title">See yourself through your birth chart.</h1>');
+    expect(page).toContain('<p class="hero__sub">Explore how you come across to other people and what feels familiar to you. Your chart starts with the positions of the planets on the day you were born.</p>');
     expect(page).toContain('Get your free birth chart');
     expect(page).toMatch(/<a\b[^>]*class="btn btn--ghost hero__ghost"[^>]*href="\/horoscopes\/"[^>]*><span>See your horoscope<\/span><\/a>/u);
     expect(page).toContain('Free · No signup · Calculated in your browser');
