@@ -67,7 +67,8 @@ describe('public legal identity', () => {
     // and on 13 November, when it said the account export includes saved pages and Living Chart moments,
     // and on 20 November, when it named the no-birth-time script and the pages that load Plausible, renamed
     // its assistant section and, with the terms, dropped the Registry wallet and purchase disclosures,
-    // and on 28 November, when the owner accepted Vercel Web Analytics (GROWTH-2026-09-01).
+    // and on 28 November, when the owner accepted Vercel Web Analytics (GROWTH-2026-09-01),
+    // and on 7 December, when it described the five anonymous funnel counts (ZOD-428).
     // Both changed on 7 December, when they gained the 2027 almanac's payment wording (Stripe as its
     // payment processor, the one-time price, delivery and refunds), shown only while its checkout is on.
     expect(about).toContain("dateModified: '2026-11-19T00:00:00.000Z'");

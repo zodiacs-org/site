@@ -1,16 +1,19 @@
 /**
- * Network leak proof for the calculators: no request the browser makes while a
- * birth chart, a two-person comparison, a chart without a birth time or an
- * invitation is worked out is a write, and none carries the birth date, the
- * birth time, the birthplace or its coordinates in any of the written forms
- * listed below. Plain `npm test` skips it (it needs Chrome and a server), and
- * no workflow runs it yet: it is run by hand. After `npm run build`:
+ * Network leak proof for the calculators. With funnel counts off, the flows
+ * make zero writes to the site's own host. With them on, only the natal form's
+ * start and completion POSTs may go there, each one exactly the count the
+ * counter sends (tests/privacy-leak-allowlist.ts). Every request is scanned for the
+ * birth date, time, place and coordinates in the written forms listed below. Plain `npm test` runs only the checks of the
+ * write allowance below; the flows need Chrome and a server, so it skips them, and
+ * no workflow runs them yet: they are run by hand. After `npm run build`:
  *
  *   PRIVACY_LEAK=1 npx vitest run tests/privacy-leak.spec.ts --reporter=verbose
  *       the build in dist/, served on 127.0.0.1
  *   PRIVACY_LEAK=1 PRIVACY_LEAK_BASE_URL=https://<preview-host> npx vitest run tests/privacy-leak.spec.ts --reporter=verbose
  *       a deployment
  *
+ *   PUBLIC_FUNNEL_COUNTERS_ENABLED  set to 1 only when testing a flag-on build. Unset, any
+ *                         write to the site's own host fails, an exact count included.
  *   PRIVACY_LEAK_BASE_URL  the deployment to test. (Not BASE_URL: Vitest sets that
  *                         itself inside the test process.)
  *   VERCEL_BYPASS         a protected preview's bypass token. It is sent once, to the
@@ -45,18 +48,17 @@
  *   - The body of a Blob sent by sendBeacon is not readable on either network
  *     channel, and the in-page wrapper reads it too late while a page unloads.
  *     So the checks do not rest on reading bodies: any request to the site's
- *     own host that is not a GET or a HEAD fails, in every phase, from the page
- *     or the service worker; and a write to another host whose body could not
- *     be read fails too. One test plants a real Blob beacon and requires both
+ *     own host that is not a plain download must match an expected counter
+ *     POST exactly. An unreadable body fails on either host. One test plants a real Blob beacon and requires both
  *     checks to flag it.
  *   - A socket opened by the service worker is heard by no listener. The served
  *     /sw.js is therefore read as text and must not contain WebSocket,
  *     EventSource or sendBeacon.
  *
  * What counts as a leak. The structural checks are the proof: after the first
- * keystroke the page only downloads files (GET, no body, no query field
- * beyond the fixed names), nothing is written to the site's own host in any
- * phase, and no other host is addressed before the page is left. The second
+ * keystroke file downloads have no body or query field beyond the fixed names.
+ * Only the exact flag-on counts may be written to the site's own host, and
+ * no other host is addressed before the page is left. The second
  * line is a search: for each person entered, every recorded URL, header and
  * body is searched for the birth date in the common written forms, the birth
  * time (local and UTC, 24 and 12 hour), the instant as an epoch number, the
@@ -86,7 +88,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Browser, BrowserContext, Page, Request } from 'playwright-core';
 import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
 import { startPreview } from './visual/preview-server.mjs';
+import { FUNNEL_CONTENT_TYPE, FUNNEL_COUNT_PATH, type FunnelEvent } from '../src/lib/funnel/events';
+import { countedEvent, funnelCountProblems } from './privacy-leak-allowlist';
 
+const FUNNEL_ENABLED = process.env.PUBLIC_FUNNEL_COUNTERS_ENABLED === '1';
+const NATAL_EVENTS = ['chart_started', 'chart_completed'] as const;
 const ENABLED = process.env.PRIVACY_LEAK === '1';
 const EXTERNAL = (process.env.PRIVACY_LEAK_BASE_URL ?? '').trim().replace(/\/$/, '');
 const BYPASS = (process.env.VERCEL_BYPASS ?? '').trim();
@@ -173,6 +179,7 @@ interface Recorded {
   method: string;
   url: string;
   headers: Record<string, string>;
+  fullHeadersRead?: boolean;
   body: string;
   serviceWorker: boolean;
 }
@@ -231,13 +238,54 @@ function scan(recorded: Recorded[], needles: Needle[]): Leak[] {
 const hostOf = (url: string) => new URL(url).host.toLowerCase();
 const line = (entry: Recorded) => `${entry.phase}: ${entry.method} ${entry.url.slice(0, 160)}${entry.serviceWorker ? ' (service worker)' : ''}`;
 
-/**
- * Requests to the site's own host that are not plain downloads, in any phase, from the page or the service
- * worker. A calculator writes nothing to its own host, so whether a body could be read does not matter here.
- */
-function ownHostWrites(requests: Recorded[], own: string): string[] {
-  return requests.filter((entry) => hostOf(entry.url) === own && (!['GET', 'HEAD'].includes(entry.method) || entry.body)).map(line);
+function ownHostWrite(entry: Recorded, own: string): boolean {
+  return hostOf(entry.url) === own && (!['GET', 'HEAD'].includes(entry.method) || entry.body !== '');
 }
+
+function expectFlowWrites(requests: Recorded[], origin: string, funnel: boolean, events: readonly FunnelEvent[]) {
+  const own = hostOf(origin);
+  const writes = requests.filter((entry) => ownHostWrite(entry, own) || new URL(entry.url).pathname === FUNNEL_COUNT_PATH);
+  // Every write must be an exact funnel count, and with the switch off none is.
+  const refused = writes.map((entry) => [line(entry), funnelCountProblems(entry, origin, funnel)] as const).filter(([, problems]) => problems.length);
+  expect(refused.map(([request, problems]) => `${request}: ${problems.join('; ')}`), 'writes that are not an exact funnel count').toEqual([]);
+  // And they are exactly this flow's counts, made while the visitor is on the page.
+  expect(writes.map((entry) => countedEvent(entry)).sort(), 'one count per expected event').toEqual(funnel ? [...events].sort() : []);
+  for (const entry of writes) expect(['form', 'submit'], line(entry)).toContain(entry.phase);
+}
+
+describe('the funnel write allowance in calculator privacy traces', () => {
+  const origin = 'https://example.test';
+  const counts: Recorded[] = NATAL_EVENTS.map((event) => ({
+    phase: 'submit', channel: 'playwright', method: 'POST', url: origin + FUNNEL_COUNT_PATH,
+    headers: { 'content-type': FUNNEL_CONTENT_TYPE }, fullHeadersRead: true, body: JSON.stringify({ event }), serviceWorker: false,
+  }));
+  it('requires zero writes with the switch off and exactly the exercised steps with it on', () => {
+    expectFlowWrites([], origin, false, NATAL_EVENTS);
+    expectFlowWrites(counts, origin, true, NATAL_EVENTS);
+    expectFlowWrites([], origin, true, []);
+    expect(() => expectFlowWrites(counts, origin, false, NATAL_EVENTS)).toThrow();
+    expect(() => expectFlowWrites(counts, origin, true, [])).toThrow();
+    expect(() => expectFlowWrites(counts.slice(1), origin, true, NATAL_EVENTS)).toThrow();
+    expect(() => expectFlowWrites([...counts, counts[0]!], origin, true, NATAL_EVENTS)).toThrow();
+  });
+
+  it('rejects any other destination, event body, method, cookie or referrer', () => {
+    const changes: Partial<Recorded>[] = [
+      { url: origin + FUNNEL_COUNT_PATH + '?v=1' }, { url: origin + FUNNEL_COUNT_PATH + '?' },
+      { url: origin + '/api/other' }, { url: 'http://example.test' + FUNNEL_COUNT_PATH },
+      { url: 'https://foreign.test' + FUNNEL_COUNT_PATH }, { method: 'PUT' }, { phase: 'leave' },
+      { body: '' }, { body: '{"event":"chart_saved_local"}' }, { body: '{"event":"chart_started","extra":0}' },
+      { headers: { ...counts[0]!.headers, cookie: 'test=1' } }, { headers: { ...counts[0]!.headers, Referer: origin } },
+      { headers: { 'content-type': 'application/json' } }, { fullHeadersRead: false }, { serviceWorker: true },
+      { headers: { ...counts[0]!.headers, 'x-visitor-id': 'v-4f1c' } }, { headers: { ...counts[0]!.headers, origin: 'https://foreign.test' } },
+    ];
+    for (const change of changes) {
+      expect(() => expectFlowWrites([{ ...counts[0]!, ...change }, counts[1]!], origin, true, NATAL_EVENTS)).toThrow();
+    }
+    const withBirthData = { ...counts[0]!, headers: { ...counts[0]!.headers, 'x-extra': PERSON_A.date } };
+    expect(scan([withBirthData], needlesFor(PERSON_A, true)).some((leak) => leak.kind === 'date')).toBe(true);
+  });
+});
 
 /** Requests to any other host before the page is left: a calculator page addresses none. */
 function thirdPartyBeforeLeaving(requests: Recorded[], own: string): string[] {
@@ -348,7 +396,7 @@ class Recorder {
       this.entries.push(entry);
       // The full header set (cookies included) arrives later, and never for a request the browser drops: wait 3 s at most.
       this.pending.push(Promise.race([
-        request.allHeaders().then((headers) => { entry.headers = headers; }).catch(() => {}),
+        request.allHeaders().then((headers) => { entry.headers = headers; entry.fullHeadersRead = true; }).catch(() => {}),
         new Promise((resolve) => setTimeout(resolve, 3_000)),
       ]));
     });
@@ -451,6 +499,7 @@ describe.skipIf(!ENABLED)('zero network leak: birth data never leaves the browse
       schema: 'zodiacs.privacy-leak-report.v2',
       base,
       hooks: 'playwright request events with service workers, DevTools Network domain (per page), in-page fetch/XHR/sendBeacon/WebSocket/EventSource wrappers, zodiacsAnalytics.track wrapper',
+      funnelEnabled: FUNNEL_ENABLED,
       allowedHosts: ALLOWED_HOSTS,
       allowedQueryNames: QUERY_NAMES,
       thirdPartyMode: THIRD_PARTY,
@@ -466,7 +515,7 @@ describe.skipIf(!ENABLED)('zero network leak: birth data never leaves the browse
           serviceWorkers: flow.recorder.serviceWorkers.map(pathOf),
           hosts: [...new Set(requests.map((entry) => new URL(entry.url).host))],
           notGet: requests.filter((entry) => entry.method !== 'GET').map((entry) => `${entry.method} ${pathOf(entry.url)}`),
-          ownHostWrites: ownHostWrites(requests, new URL(base).host.toLowerCase()).length,
+          ownHostWrites: requests.filter((entry) => ownHostWrite(entry, hostOf(origin))).length,
           thirdPartyBeforeLeaving: thirdPartyBeforeLeaving(requests, new URL(base).host.toLowerCase()).length,
           thirdParty: [...new Set(requests.filter((entry) => new URL(entry.url).host !== new URL(base).host).map((entry) => {
             let keys = '';
@@ -572,14 +621,13 @@ describe.skipIf(!ENABLED)('zero network leak: birth data never leaves the browse
   });
 
   /** What every flow must satisfy, whatever was entered. */
-  function expectNoLeak(flow: FlowResult, address = /^\/[a-z-]+\/(?:invite\/)?$/u): void {
+  function expectNoLeak(flow: FlowResult, expectedEvents: readonly FunnelEvent[] = [], address = /^\/[a-z-]+\/(?:invite\/)?$/u): void {
     const requests = flow.recorder.requests;
     const own = new URL(base).host.toLowerCase();
     expect(requests.length, `${flow.name}: requests were recorded`).toBeGreaterThan(20);
     expect(flow.recorder.entries.some((entry) => entry.channel === 'devtools'), `${flow.name}: the DevTools recording ran`).toBe(true);
     expect(flow.recorder.entries.some((entry) => entry.channel === 'page-hook' && entry.method === 'installed'), `${flow.name}: the in-page wrappers were installed`).toBe(true);
-    // Nothing is written to the site's own host: no method but GET or HEAD and no body, in any phase, from the page or the service worker.
-    expect(ownHostWrites(requests, own), `${flow.name}: writes to the site's own host`).toEqual([]);
+    expectFlowWrites(requests, origin, FUNNEL_ENABLED, expectedEvents);
     // No other host is addressed until the page is left, so no analytics script runs beside the form or the result.
     expect(thirdPartyBeforeLeaving(requests, own), `${flow.name}: requests to another host before the page is left`).toEqual([]);
     // After that, requests go to the site's own host or to a named processor, and a write that cannot be read fails.
@@ -616,9 +664,9 @@ describe.skipIf(!ENABLED)('zero network leak: birth data never leaves the browse
     .map((entry) => new URL(entry.url).pathname + new URL(entry.url).search));
   const onlyIn = (a: Set<string>, b: Set<string>) => [...a].filter((file) => !b.has(file)).sort();
 
-  it('natal chart with a birth time: no write, and none of the listed forms in any request', async () => {
+  it('natal chart with a birth time: only expected requests, with no birth data', async () => {
     const flow = await natal('natal', PERSON_A, true);
-    expectNoLeak(flow);
+    expectNoLeak(flow, NATAL_EVENTS);
     expect(flow.extra.risingSignNamed, 'the chart with a time names a rising sign').toBe(true);
     expect(flow.extra.receiptFound, 'the chart has a receipt').toBe(true);
     expect(flow.extra.houseSystemNamed, 'the chart with a time names its house system').toBe(true);
@@ -630,9 +678,9 @@ describe.skipIf(!ENABLED)('zero network leak: birth data never leaves the browse
     expect(flow.recorder.requests.filter((entry) => entry.serviceWorker).length).toBeGreaterThan(0);
   }, 240_000);
 
-  it('natal chart without a birth time: no write, none of the listed forms, no rising sign and no house system', async () => {
+  it('natal chart without a birth time: only expected requests, no birth data, rising sign or house system', async () => {
     const flow = await natal('natal-unknown-time', PERSON_A, false);
-    expectNoLeak(flow);
+    expectNoLeak(flow, NATAL_EVENTS);
     // The page says what it left out, and names no house system (the chart with a time does: the probe is not idle).
     expect(flow.extra.saysNoRisingOrHouses, 'the result says there is no rising sign or houses').toBe(true);
     expect(flow.extra.risingSignNamed, 'no rising sign is named without a birth time').toBe(false);
@@ -641,9 +689,9 @@ describe.skipIf(!ENABLED)('zero network leak: birth data never leaves the browse
     expect(cityFiles(flow).sort()).toEqual(['/data/cities/index.json', '/data/cities/n.json']);
   }, 240_000);
 
-  it('natal chart for a birth before 1970: no write, none of the listed forms, one time zone history file', async () => {
+  it('natal chart for a birth before 1970: only expected requests, no birth data, one time zone history file', async () => {
     const flow = await natal('natal-before-1970', PERSON_C, true);
-    expectNoLeak(flow);
+    expectNoLeak(flow, NATAL_EVENTS);
     expect(cityFiles(flow).sort()).toEqual(['/data/cities/index.json', '/data/cities/m.json']);
     const history = [...filesAfterTyping(flow)].filter((file) => /\/tzdb-/u.test(file));
     expect(history, 'one file of zone history, named for a group of zones').toHaveLength(1);
@@ -707,7 +755,7 @@ describe.skipIf(!ENABLED)('zero network leak: birth data never leaves the browse
       expect(carried.map((entry) => `${entry.channel} ${entry.method} ${entry.url.slice(0, 60)}`), 'requests carrying the chart code').toEqual([]);
       const recipient: FlowResult = { name: 'invite-recipient', recorder, leaks: scan(recorder.entries, needlesFor(PERSON_A, true)), pageUrl, storageKeys, cookies, extra: { requestsCarryingTheCode: carried.length } };
       flows.set(recipient.name, recipient);
-      expectNoLeak(recipient, /^\/compatibility\/(?:#p=2\.[A-Za-z0-9_-]+)?$/u);
+      expectNoLeak(recipient, [], /^\/compatibility\/(?:#p=2\.[A-Za-z0-9_-]+)?$/u);
       flows.get('invite')!.extra = { recipientRequests: recorder.requests.length, recipientRequestsCarryingTheCode: carried.length, linkShape: `${parsed.pathname}#p=2.<${token.length - 2} characters>` };
     } finally {
       await context.close();
@@ -721,7 +769,7 @@ describe.skipIf(!ENABLED)('zero network leak: birth data never leaves the browse
     expect(known && unknown && before1970, 'the natal flows above ran').toBeTruthy();
     // A second person, different in every field, through the same flow.
     const other = await natal('natal-second-person', PERSON_B, true);
-    expectNoLeak(other);
+    expectNoLeak(other, NATAL_EVENTS);
     const strip = (files: Set<string>) => new Set([...files].filter((file) => !file.startsWith('/data/cities/')));
     const [a, b, c, u] = [strip(filesAfterTyping(known)), strip(filesAfterTyping(other)), strip(filesAfterTyping(before1970)), strip(filesAfterTyping(unknown))];
     // Two different births: the same files, apart from the city file's first letter.
@@ -785,7 +833,7 @@ describe.skipIf(!ENABLED)('zero network leak: birth data never leaves the browse
         toAnotherHost: abroad ? { heard: true, phase: abroad.phase, method: abroad.method, bodyReadByPlaywright: abroad.body !== '', dateFoundOnChannels: readBy('planted.invalid') } : { heard: false },
         toOwnHostOnLeaving: home ? { heard: true, phase: home.phase, method: home.method, bodyReadByPlaywright: home.body !== '' } : { heard: false },
         flaggedBy: {
-          ownHostWrites: ownHostWrites(requests, own).length,
+          ownHostWrites: requests.filter((entry) => ownHostWrite(entry, own)).length,
           thirdPartyBeforeLeaving: thirdPartyBeforeLeaving(requests, own).length,
           thirdPartyProblems: thirdPartyProblems(requests, own, origin),
           listedFormsFound: leaks.length,
@@ -798,7 +846,7 @@ describe.skipIf(!ENABLED)('zero network leak: birth data never leaves the browse
       expect(home, 'the beacon to the own host on leaving was heard').toBeTruthy();
       expect(home).toMatchObject({ phase: 'leave', method: 'POST' });
       // The write check flags the one to the own host, whether or not its body could be read.
-      expect(ownHostWrites(requests, own).filter((entry) => entry.includes(path))).toHaveLength(1);
+      expect(requests.filter((entry) => ownHostWrite(entry, own) && entry.url.includes(path))).toHaveLength(1);
       // The other is flagged as a request to another host before leaving, as a host that is not named,
       // and either its unreadable body or the date read from it.
       expect(thirdPartyBeforeLeaving(requests, own).filter((entry) => entry.includes(path))).toHaveLength(1);
@@ -841,9 +889,9 @@ describe.skipIf(!ENABLED)('zero network leak: birth data never leaves the browse
     expect(scan(clean, needles)).toEqual([]);
     // The write checks do not need a body: a POST whose body could not be read is flagged on either side.
     const blind = [plant({ phase: 'leave', method: 'POST', url: 'https://example.test/api/x' }), plant({ phase: 'leave', method: 'POST', url: 'https://plausible.io/api/event' }), plant({ phase: 'leave', method: 'POST', url: 'https://example.test/sw-post', serviceWorker: true })];
-    expect(ownHostWrites(blind, 'example.test')).toHaveLength(2);
+    expect(blind.filter((entry) => ownHostWrite(entry, 'example.test'))).toHaveLength(2);
     expect(thirdPartyProblems(blind, 'example.test', 'https://example.test').join(' ')).toMatch(/plausible\.io\/api\/event: a write with an unreadable body/u);
     expect(thirdPartyBeforeLeaving([plant({ phase: 'form', url: 'https://plausible.io/js/script.js' })], 'example.test')).toHaveLength(1);
-    expect([ownHostWrites(clean, 'example.test'), thirdPartyBeforeLeaving(clean, 'example.test'), thirdPartyProblems(clean, 'example.test', 'https://example.test')]).toEqual([[], [], []]);
+    expect([clean.filter((entry) => ownHostWrite(entry, 'example.test')), thirdPartyBeforeLeaving(clean, 'example.test'), thirdPartyProblems(clean, 'example.test', 'https://example.test')]).toEqual([[], [], []]);
   });
 });

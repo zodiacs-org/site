@@ -1,4 +1,8 @@
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { transform } from '@astrojs/compiler-rs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { describe, expect, it } from 'vitest';
 import { LEGAL_PAGE_RULES, LOCALIZED_PRIVACY_PATHS, VERCEL_WEB_ANALYTICS_REQUIRED, legalPageProblems, mainOf, normalizeLegalHtml } from './legal-pages-copy.mjs';
 
@@ -117,22 +121,46 @@ describe('the 2027 almanac’s payment wording, switched by PUBLIC_YEARBOOK_CHEC
   });
 });
 
+// Render the page's actual calculator and hosting sections, including their
+// Astro conditionals. The surrounding layout has no bearing on these claims.
+async function privacyAnalyticsRenderer(source) {
+  const section = (heading, next) => source.slice(source.indexOf(heading), source.indexOf(next));
+  const sections = section('<h2>What happens when you use a calculator</h2>', '<h2>Guide</h2>')
+    + section('<h2>Hosting, logs, and analytics</h2>', '<h2>Cookies</h2>');
+  const { code } = await transform(
+    '---\nconst { accountSyncV2Enabled, funnelCountsEnabled, webAnalyticsEnabled } = Astro.props;\n---\n' + sections,
+    {
+      filename: 'privacy.astro',
+      internalURL: pathToFileURL(createRequire(import.meta.url).resolve('astro/compiler-runtime')).href,
+      resolvePath: (target) => target,
+    },
+  );
+  const { default: component } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+  const container = await AstroContainer.create();
+  return (props) => container.renderToString(component, { props });
+}
+
 describe('the English legal pages approved on 20 November 2026', () => {
   it('holds the privacy and terms sources to the approved copy', async () => {
     expect(legalPageProblems('/privacy/', await read('src/pages/privacy/index.astro'))).toEqual([]);
     expect(legalPageProblems('/terms/', await read('src/pages/terms/index.astro'))).toEqual([]);
   });
 
-  it('holds the privacy page with account sync v2 on and with it off', async () => {
+  it('renders the calculator wording and first-party disclosure for all four account and funnel settings', async () => {
     const source = await read('src/pages/privacy/index.astro');
-    const on = analyticsBranch(source, true);
-    const off = analyticsBranch(source, false);
-    expect(normalizeLegalHtml(on)).toContain('The birth chart and compatibility calculator pages load no analytics');
-    expect(normalizeLegalHtml(on)).not.toContain('The compatibility calculator page loads no analytics');
-    expect(normalizeLegalHtml(off)).toContain('The compatibility calculator page loads no analytics');
-    expect(normalizeLegalHtml(off)).not.toContain('The birth chart and compatibility calculator pages');
-    expect(legalPageProblems('/privacy/', on), 'flag on').toEqual([]);
-    expect(legalPageProblems('/privacy/', off), 'flag off').toEqual([]);
+    const render = await privacyAnalyticsRenderer(source);
+    const on = 'The birth chart and compatibility calculator pages load no third-party analytics script';
+    const off = 'The compatibility calculator page loads no analytics script';
+    for (const accounts of [true, false]) {
+      expect(legalPageProblems('/privacy/', analyticsBranch(source, accounts))).toEqual([]);
+      for (const funnel of [true, false]) {
+        const html = normalizeLegalHtml(await render({ accountSyncV2Enabled: accounts, funnelCountsEnabled: funnel }));
+        expect(html).toContain(accounts ? on : off);
+        expect(html).not.toContain(accounts ? off : 'The birth chart and compatibility calculator pages');
+        expect(html.includes('use a first-party counter for five steps')).toBe(funnel);
+        expect(html.includes('chart_saved_local')).toBe(funnel);
+      }
+    }
   });
 
   it('keeps the edited legal copy free of long dashes', async () => {
@@ -147,8 +175,9 @@ describe('the English legal pages approved on 20 November 2026', () => {
   });
 
   it('dates both pages to their approval days', async () => {
-    // Both pages are dated 7 December 2026 for the 2027 almanac's payment wording, which they show only while its
-    // checkout is switched on: dated in the change that adds it, so the date is right when the switch is set.
+    // Both pages are dated 7 December 2026 for the 2027 almanac's payment wording, and the privacy page also for the
+    // anonymous funnel counts' paragraph (ZOD-428), each shown only while its switch is on: dated in the change that
+    // adds it, so the date is right when the switch is set.
     const termsSource = await read('src/pages/terms/index.astro');
     expect(termsSource, 'src/pages/terms/index.astro').toContain("const updated = '7 December 2026'");
     expect(termsSource, 'src/pages/terms/index.astro').toContain("const modifiedAt = '2026-12-07T00:00:00.000Z'");
@@ -263,8 +292,9 @@ describe('the translated privacy pages revised on 20 November 2026', () => {
       expect(evergreen.lastIndexOf(`'${loc}'`), loc).toBeGreaterThan(evergreen.indexOf(entry));
     }
     expect(evergreen.lastIndexOf("'/es/privacy/'")).toBe(evergreen.indexOf(entry) + 4);
-    // English /privacy/ 2026-11-28 comes after this block and wins for that
-    // route; the five translated pages also have 2026-11-28 as their last entry.
+    // English /privacy/ 2026-11-28 comes after this block (its 2026-12-07 entry,
+    // later still, wins for that route); the five translated pages also have
+    // 2026-11-28 as their last entry.
     expect(evergreen.lastIndexOf("['/privacy/', '2026-11-28'] as const,")).toBeGreaterThan(evergreen.indexOf(entry) + entry.length);
     for (const loc of LOCALIZED_PRIVACY_PATHS) {
       expect(evergreen.lastIndexOf(`'${loc}'`), loc).toBeLessThan(evergreen.indexOf("['/privacy/', '2026-11-28'] as const,"));

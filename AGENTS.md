@@ -142,6 +142,7 @@ late or failed edition is reported to Dias, not rescued by hand. An old open
   in `CLAUDE.md` ("One design system, two content registers").
 - No em dashes or en dashes in copy. Use commas, colons, full stops or
   parentheses.
+- Consumer words or pictures: read docs/positioning/common.md, then site.md or sky.md. On what a reader is promised they outrank DESIGN.md and STRATEGY.md.
 
 ### Quality gates
 

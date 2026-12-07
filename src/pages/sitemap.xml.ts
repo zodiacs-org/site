@@ -893,8 +893,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ),
   // The engine page's section on drawing the chart with @zodiacs/wheel 1.0.0 (2026-11-30), after the line above so it wins.
   ['/developers/engine/', '2026-11-30'] as const,
-  // The iPhone app privacy policy, linked from /support/ (ZOD-127), last so the support date wins.
-  ['/app/privacy/', '2026-11-22'] as const,
+  // The iPhone app privacy policy, linked from /support/ (ZOD-127), last so the support date wins. Brought
+  // up to the app that ships with Guide on 3 December 2026 (ZOD-406).
+  ['/app/privacy/', '2026-12-07'] as const,
   ['/support/', '2026-11-22'] as const,
   // The compute page's time-scale, browser and release wording and the conformance page's version-aware run
   // headings (siege 3.0.0 remediation): no entry after this one names either page, so these dates win.
@@ -951,9 +952,10 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/2027-yearbook/', '2026-12-07'] as const,
   ['/your-2027-sky/', '2026-12-07'] as const,
   ...(launchFlagOn('PUBLIC_YEAR_SCORE_ENABLED') ? [['/year-score/', '2026-12-07'] as const] : []),
-  // The privacy page and the terms with the 2027 almanac's payment wording, which they show only while its checkout
-  // is switched on (PUBLIC_YEARBOOK_CHECKOUT_ENABLED), dated in the same change so the date is right when it is;
-  // last so these dates win.
+  // The privacy page's paragraph on the five anonymous funnel counts (ZOD-428, shown while
+  // PUBLIC_FUNNEL_COUNTERS_ENABLED=1), and the privacy page and the terms with the 2027 almanac's payment wording,
+  // which they show only while its checkout is switched on (PUBLIC_YEARBOOK_CHECKOUT_ENABLED), each dated in the
+  // change that adds it so the date is right when its switch is set; last so these dates win.
   ['/privacy/', '2026-12-07'] as const,
   ['/terms/', '2026-12-07'] as const,
 ]);

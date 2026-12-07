@@ -179,8 +179,8 @@ describe('technical audit remediation contracts', () => {
     // it lists with no card link, a birthday alone, on 7 November, and the share page
     // arrival word and what the account export includes, on 13 November, and the no-birth-time script, the
     // analytics sentence and the removed Registry disclosures, on 20 November, and the Vercel Web Analytics
-    // activation (GROWTH-2026-09-01), on 28 November, and Stripe as the 2027 almanac's payment processor, shown
-    // only while its checkout is switched on, on 7 December.
+    // activation (GROWTH-2026-09-01), on 28 November, and the anonymous funnel counts (ZOD-428) and Stripe as the
+    // 2027 almanac's payment processor, each shown only while its switch is on, on 7 December.
     expect(privacy).toContain("const modifiedAt = '2026-12-07T00:00:00.000Z'");
     expect(sitemap).toContain("['/privacy/', '2026-11-11'] as const,");
     expect(sitemap).toContain("['/privacy/', '2026-11-13'] as const,");
