@@ -19,13 +19,15 @@ is one dark picture with no daylight twin, in
 | Piece | Picture | Used on | Source |
 |---|---|---|---|
 | `astrocartography` | The Earth, half day and half night | The astrocartography card | Higgsfield job 08d8a7f7-d3bd-4396-8e69-87cffdd4261c |
-| `retrograde` | A looped light painting ending in one bright point | The retrogrades for you card and its share image | Higgsfield job 8ef1a665-603c-4167-9739-b6aed44e490e, with the site's `retrograde-loop` picture as its shape reference |
+| `retrograde` | A looped light painting ending in one bright point | Every retrograde but Mercury's: the retrogrades for you card, share image and story for Venus and Mars, and the sky fact check's card for any other planet | Higgsfield job 8ef1a665-603c-4167-9739-b6aed44e490e, with the site's `retrograde-loop` picture as its shape reference |
+| `mercury-retrograde` | Mercury's cratered horizon under the loop of its retrograde, the Milky Way at the upper right | Mercury's retrograde (0.7.3): the sky fact check's card, the retrogrades for you card when Mercury leads it, and the retrogrades for you share image and story | The owner's own picture, supplied on 8 December 2026 (1024 x 576; to rebuild, name it `mercury-retrograde-source.jpg`). Its loop sat too near the top for the card's top fade, so 62 rows of its own sky go above it (`PHOTO_SKY`) before the 3:2 cut around the centre; the loop then sits between 20% and 28% of the height |
 | `good-days` | An open planner with star stickers on three days | The good days card, with or without a birth date | Higgsfield job 2d5f659f-e654-40db-8aaf-d7d8b35de3bf |
 | `vedic-signs` | A moon lamp with jasmine and star confetti | The Vedic signs card, whichever sign leads | Higgsfield job 2d1b4025-d1cf-4cf4-a5ca-6b3362a02cad |
 | `wedding` | Two photo booth strips of wedding day details: linked hands with rings, a bouquet, confetti, two rings on a palm. No faces | Wedding and anniversary cards and their share images | Higgsfield job 26415831-9fad-4472-9529-e6454fd3805d. The owner's second pick, on 1 December 2026, in place of strips showing a couple (job 35683863-60cc-42cf-8029-931b598c368d), so the card fits any couple |
 | `numerology` | The numbered silver dial | The numerology card | Kept from the site: `numerology-dial`, cut from 30% of its width to the right edge |
 | `milestones` | Saturn and its rings | The life milestones card and its share image | Kept from the site: `saturn-rings`, cut from 34% |
 | `sky-calendar` | A month of Moons | The sky calendar card and its share image, the occasions panel's empty state, share images with no Sun sign | Kept from the site: `moon-month-grid`, cut from 37% |
+| `moon-phase` | The full Moon, close, its limb at the left | The sky fact check's card for a Moon phase (0.7.3) | Kept from the site on 8 December 2026: `full-moon`, the /full-moon-calendar/ photograph (`art/hero/full-moon-wide-1440.webp` is its whole frame), cut from 30% |
 | `chart-twins` | Two linked chart wheels | The chart twins card and its share image | `scripts/build-wheel-art.ts`: two published charts with the same Sun and Moon signs |
 | `chart` | One whole chart wheel | A chart card with no sign to show, and the readings and feature panels' empty states | `scripts/build-wheel-art.ts`: the birth chart card's wheel |
 
@@ -41,14 +43,18 @@ holographic star stickers. People appear only as adults with their faces
 hidden. A piece the site already had is kept only where it was made for the
 same subject; its full-size original is on the storage branch
 `claude/art-masters-20261128`. The generated originals are not in the
-repository: the job ids above find them in the Higgsfield history.
+repository (the job ids above find them in the Higgsfield history), and
+neither is the owner's picture of Mercury.
 
 To rebuild: put each generated original in a folder as `<key>-source.png`
-beside the three site originals (`numerology-dial.webp`, `saturn-rings.webp`,
-`moon-month-grid.webp`), run `node scripts/build-card-art.mjs --photo-masters
+beside the four site originals (`numerology-dial.webp`, `saturn-rings.webp`,
+`moon-month-grid.webp`, `full-moon.webp`) and the owner's picture as
+`mercury-retrograde-source.jpg`, run `node scripts/build-card-art.mjs --photo-masters
 <folder>`, then `npx vite-node --script scripts/build-wheel-art.ts --only
 card-art/photo` for the two wheels, then `node scripts/build-card-art.mjs
---photo-share`, then `npm run ai:build`. A changed picture under the same
+--photo-share`, then `npm run ai:build`. `--only <key>,<key>` after either
+`--photo-masters <folder>` or `--photo-share` writes just those pieces, so a
+new piece needs only its own original. A changed picture under the same
 name does not change a panel's bytes, so decide whether cached copies matter
 before reusing a name.
 

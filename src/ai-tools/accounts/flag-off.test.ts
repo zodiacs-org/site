@@ -64,6 +64,13 @@ import { expectedCapabilityReply } from '../../../tests/helpers/de440-capabiliti
  * other panel tool moves to thread-only), and moves sky-events to v6 and chart-studio to v7 (each keeping its old
  * address under a legacy name). Every tool name, description, input schema, output schema, annotation and icon stays
  * byte-identical.
+ * 0.7.2 (approved by Dias on 2026-12-05) reports 0.7.2, lists the starter prompts as MCP prompts (initialize gains the
+ * prompts capability), keeps a launcher only on the tools that answer an empty call, moves four panels on, and gives
+ * three published tools optional output fields (src/ai-tools/published-tools.ts, as072).
+ * 0.7.3 (built on 7 December 2026 at the owner's request) reports 0.7.3 and gives check_sky_fact the feature cards'
+ * panel (features-v5): its tools/list entry gains the readings icon, the two panel addresses in _meta and three optional
+ * output fields (as073), and every scenario's resources/list now ends with the features panel and its earlier
+ * addresses, since one of the six released tools opens it. Nothing else in any scenario changes.
  */
 const FIXTURE = new URL('./flag-off.fixture.json', import.meta.url);
 const servers: Server[] = [];

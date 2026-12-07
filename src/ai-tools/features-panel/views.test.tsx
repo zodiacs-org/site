@@ -14,6 +14,7 @@ import {
   NumerologyCard,
   PersonalDayCard,
   RetrogradeCard,
+  SkyFactCard,
   SolarReturnCard,
   VedicSignsCard,
   YearScoreCard,
@@ -24,6 +25,7 @@ import {
   zoneRangeLabel,
   type ToolLink,
 } from './views';
+import { ART_PIECES } from '../../../scripts/build-features-panel.mjs';
 
 const NOW = new Date('2026-11-09T09:00:00Z');
 const ALL_ON: AiDependencies = {
@@ -45,7 +47,8 @@ beforeAll(() => {
   (globalThis as unknown as Record<string, unknown>).FEATURES_ICONS = Object.fromEntries(SIGNS.map((slug) => [slug, `data:image/webp;base64,${slug}`]));
   (globalThis as unknown as Record<string, unknown>).CARD_ART = Object.fromEntries([
     ...SIGNS.map((slug) => [slug, `https://zodiacs.org/assets/sign-art/${slug}-1200.avif`]),
-    ...['astrocartography', 'retrograde', 'good-days', 'vedic-signs', 'numerology', 'chart'].map((key) => [key, `https://zodiacs.org/assets/card-art/photo/${key}-1200.webp`]),
+    // The pieces the built panel carries, so a card that asks for one the panel lacks shows no picture here either.
+    ...ART_PIECES.map((key: string) => [key, `https://zodiacs.org/assets/card-art/photo/${key}-1200.webp`]),
   ]);
 });
 
@@ -187,10 +190,15 @@ describe('features-panel cards for the seven feature funnels (eight tools)', () 
   }, 60_000);
 
   it('keeps draw_tarot excluded from the features panel and advertises inline-only display mode', async () => {
-    // Only tarot enabled (no other feature flags): features resource must NOT be registered.
+    // Only tarot enabled (no other feature flags): since 0.7.3 the features panel is registered on every server, because
+    // check_sky_fact opens it; draw_tarot itself still names no panel.
     const tarotOnly = createAiServer({ occasions: true, coverage: true, tarot: true });
     const tarotResources = (tarotOnly as unknown as { _registeredResources?: Record<string, unknown> })._registeredResources ?? {};
-    expect(Object.keys(tarotResources)).not.toContain(FEATURES_URI);
+    expect(Object.keys(tarotResources)).toContain(FEATURES_URI);
+    const tarotTool = (tarotOnly as unknown as { _registeredTools?: Record<string, { _meta?: Record<string, unknown> }> })._registeredTools?.draw_tarot;
+    expect(tarotTool).toBeDefined();
+    expect(tarotTool?._meta?.ui).toBeUndefined();
+    expect((tarotOnly as unknown as { _registeredTools?: Record<string, { _meta?: { ui?: { resourceUri?: string } } }> })._registeredTools?.check_sky_fact?._meta?.ui?.resourceUri).toBe(FEATURES_URI);
 
     // When a feature tool is enabled, the features resource advertises inline-only display mode and clipboardWrite permission in both resource metadata and panel bridge.
     const withPersonal = createAiServer({ occasions: true, coverage: true, personal: true });
@@ -862,5 +870,204 @@ describe('features-panel cards for the seven feature funnels (eight tools)', () 
       if (prevWindow === undefined) delete (globalThis as unknown as { window?: unknown }).window;
       else (globalThis as unknown as { window?: unknown }).window = prevWindow;
     }
+  });
+});
+
+describe('SkyFactCard (0.7.3)', () => {
+  const fact = async (args: Record<string, unknown>, ref: 'chatgpt' | 'assistant' = 'chatgpt') => {
+    const result = await executeAiTool('check_sky_fact', args, ALL_ON, { ref });
+    if (!result.ok || result.tool !== 'check_sky_fact') throw new Error(JSON.stringify(result));
+    return { data: result.data, html: render(h(SkyFactCard, { data: result.data as never, links: result.links as ToolLink[] })) };
+  };
+
+  it('answers "Is Mercury retrograde right now?" on a keepsake with the picture of Mercury, the sign disc and the next turn', async () => {
+    const { data, html } = await fact({ kind: 'retrograde', body: 'Mercury', instant: '2026-12-07T14:00:00Z' });
+    assertBrandedCard(html, 'SkyFactCard (Mercury direct)');
+    expect(html).toContain('>Mercury retrograde<');
+    expect(html).toContain('No, Mercury is moving direct');
+    expect(html).toContain('Monday, 7 December 2026 at 14:00 UTC');
+    expect(html).toContain('https://zodiacs.org/assets/card-art/photo/mercury-retrograde-1200.webp');
+    expect(html).not.toContain('/card-art/photo/retrograde-1200.webp');
+    expect(html).toContain('data:image/webp;base64,sagittarius');
+    expect(html).toContain(data.headline!);
+    expect(html).toContain(data.nextChange!);
+    expect(html).toContain('class="next-step"');
+    expect(html).toContain('More from this check');
+    expect(html).toContain('class="fold-hint">The exact position, the engine receipt and a copy of the check<');
+    expect(html).toContain('Copy the check');
+    expect(html).toContain('>Explore retrogrades<');
+    expect(html).toContain('href="https://zodiacs.org/retrogrades/?ref=chatgpt"');
+    expect(html).toContain('>Explore the sky calendar<');
+    expect(html).toContain('Calculated sky position. Checks an astronomical fact, not an astrological prediction.');
+    // Two actions at most: the pill and one underlined link.
+    expect(html.match(/class="primary"/gu)?.length).toBe(1);
+    expect(html.match(/class="secondary"/gu)?.length).toBe(1);
+    expect(html).not.toContain('T14:00');
+    const retro = await fact({ kind: 'retrograde', body: 'Mercury', instant: '2027-02-20T12:00:00Z' });
+    assertBrandedCard(retro.html, 'SkyFactCard (Mercury retrograde)');
+    expect(retro.html).toContain('Yes, Mercury is retrograde');
+    expect(retro.html).toContain('It turns direct at 12:32 UTC on 3 March 2027, in Aquarius.');
+    expect(retro.html).toContain('<dt>Motion</dt><dd>Retrograde</dd>');
+    expect(retro.html).toContain('https://zodiacs.org/assets/card-art/photo/mercury-retrograde-1200.webp');
+  });
+
+  it('keeps the retrograde loop for every planet but Mercury', async () => {
+    for (const body of ['Venus', 'Mars', 'Saturn']) {
+      const { html } = await fact({ kind: 'retrograde', body, instant: '2026-12-07T14:00:00Z' });
+      assertBrandedCard(html, `SkyFactCard (${body})`);
+      expect(html).toContain(`>${body} retrograde<`);
+      expect(html, body).toContain('https://zodiacs.org/assets/card-art/photo/retrograde-1200.webp');
+      expect(html, body).not.toContain('mercury-retrograde');
+    }
+  });
+
+  it('shows a sign check and a sign change on the sign\'s own art, with its daylight twin', async () => {
+    const { html } = await fact({ kind: 'sign', body: 'Sun', sign: 'sagittarius', instant: '2026-12-07T14:00:00Z' });
+    assertBrandedCard(html, 'SkyFactCard (sign)');
+    expect(html).toContain('>Sign check<');
+    expect(html).toContain('Yes, the Sun is in Sagittarius');
+    expect(html).toContain('https://zodiacs.org/assets/sign-art/sagittarius-1200.avif');
+    expect(html).toContain('The Sun is in Sagittarius, at 15.5°.');
+    expect(html).toContain('>Explore the sky calendar<');
+    expect(html).toContain('>How Zodiacs calculates<');
+    const no = await fact({ kind: 'sign', body: 'Sun', sign: 'scorpio', instant: '2026-12-07T14:00:00Z' });
+    expect(no.html).toContain('No, the Sun is in Sagittarius');
+    const between = await fact({ kind: 'sign', body: 'Moon', sign: 'scorpio', date: '2026-12-10', zone: 'Europe/Madrid' });
+    assertBrandedCard(between.html, 'SkyFactCard (Moon between signs)');
+    expect(between.html).toContain('No, the Moon is not in Scorpio');
+    expect(between.html).not.toContain('keepsake-discs');
+    expect(between.html).toContain('Thursday, 10 December 2026, Madrid time');
+    const ingress = await fact({ kind: 'ingress', body: 'Sun', sign: 'libra', date: '2026-09-23', zone: 'Asia/Bangkok' }, 'assistant');
+    expect(ingress.html).toContain('ref=assistant');
+    expect(ingress.html).toContain('>Sign change<');
+    expect(ingress.html).toContain('Yes, the Sun enters Libra');
+    expect(ingress.html).toContain('https://zodiacs.org/assets/sign-art/libra-1200.avif');
+    expect(ingress.html).toContain('Wednesday, 23 September 2026, Bangkok time');
+    expect(ingress.html).toContain('The Sun enters Libra at 07:05 Bangkok time on 23 September 2026 (00:05 UTC).');
+    // A sign change shows its time, not a position, so the fold promises the time.
+    expect(ingress.html).toContain('class="fold-hint">The exact time, the engine receipt and a copy of the check<');
+    expect(ingress.html).not.toContain('exact position');
+    expect(ingress.html).not.toMatch(/[\u2013\u2014]/u);
+    const noIngress = await fact({ kind: 'ingress', body: 'Sun', sign: 'libra', date: '2026-10-23', zone: 'Asia/Bangkok' });
+    expect(noIngress.html).toContain('No, the Sun does not enter Libra');
+    expect(noIngress.html).toContain('class="fold-hint">The engine receipt and a copy of the check<');
+  });
+
+  it('shows a Moon phase on the full Moon, and says when the answer depends on the time zone', async () => {
+    const { html } = await fact({ kind: 'phase', phase: 'full', date: '2026-12-24', zone: 'Asia/Bangkok' });
+    assertBrandedCard(html, 'SkyFactCard (full Moon)');
+    expect(html).toContain('>Moon phase<');
+    expect(html).toContain('Yes, it is a full Moon');
+    expect(html).toContain('https://zodiacs.org/assets/card-art/photo/moon-phase-1200.webp');
+    expect(html).not.toContain('sky-calendar-1200.webp');
+    expect(html).toContain('data:image/webp;base64,cancer');
+    expect(html).toContain('>Explore the lunar calendar<');
+    expect(html).toContain('href="https://zodiacs.org/full-moon-calendar/?ref=chatgpt"');
+    expect(html).toContain('<dt>Exact phase</dt>');
+    expect(html).toContain('class="fold-hint">The exact time and position, the engine receipt and a copy of the check<');
+    const none = await fact({ kind: 'phase', phase: 'full', date: '2026-12-20', zone: 'Asia/Bangkok' });
+    expect(none.html).toContain('No, not a full Moon');
+    expect(none.html).toContain('https://zodiacs.org/assets/card-art/photo/moon-phase-1200.webp');
+    expect(none.html).not.toContain('keepsake-discs');
+    expect(none.html).toContain('class="fold-hint">The engine receipt and a copy of the check<');
+    // A date with no zone is read in every time zone: the answer depends on the zone.
+    const depends = await fact({ kind: 'phase', phase: 'new', date: '2026-12-09' });
+    assertBrandedCard(depends.html, 'SkyFactCard (depends)');
+    expect(depends.data.calculation.result.basis).toBe('any-zone-day');
+    expect(depends.html).toContain('Depends on your time zone');
+    expect(depends.html).toContain('Wednesday, 9 December 2026, in every time zone');
+    expect(depends.html).toContain('The new Moon falls at 00:52 UTC on 9 December 2026, so whether it falls on this date depends on the time zone.');
+    const anyZoneSign = await fact({ kind: 'sign', body: 'Moon', sign: 'sagittarius', date: '2026-12-07' });
+    expect(anyZoneSign.html).toContain('Depends on your time zone');
+    expect(anyZoneSign.html).toContain('depends on the time zone.');
+    // A date in the person's own zone: Mercury turns inside that day, so the answer depends on the time of day.
+    const station = await fact({ kind: 'retrograde', body: 'Mercury', date: '2027-02-10', zone: 'Asia/Bangkok' });
+    assertBrandedCard(station.html, 'SkyFactCard (station day)');
+    expect(station.data.calculation.result.basis).toBe('local-day');
+    expect(station.html).toContain('Depends on the time of day');
+    expect(station.html).not.toContain('Depends on your time zone');
+    expect(station.html).toContain('so whether it is retrograde on this date depends on the time of day.');
+    expect(station.html).toContain('<dt>Station</dt>');
+    expect(station.html).toContain('It turns direct at 19:32 Bangkok time on 3 March 2027 (12:32 UTC), in Aquarius.');
+    // One turn inside the day: the fold names it.
+    expect(station.html).toContain('class="fold-hint">The exact position, the change inside the day, the engine receipt and a copy of the check<');
+    const moonDay = await fact({ kind: 'sign', body: 'Moon', sign: 'sagittarius', date: '2026-12-07', zone: 'Europe/Madrid' });
+    expect(moonDay.html).toContain('Depends on the time of day');
+    expect(moonDay.html).toContain('so whether it is in Sagittarius on this date depends on the time of day.');
+    expect(moonDay.html).toContain('class="fold-hint">The exact position, the change inside the day, the engine receipt and a copy of the check<');
+    // Two changes inside the day (the same answer with a made-up second crossing): the fold names each.
+    const twice = structuredClone(moonDay.data) as unknown as { calculation: { result: { facts: { changes: { at: string; into: string; retrograde: boolean }[] } } } };
+    twice.calculation.result.facts.changes.push({ at: '2026-12-07T21:30:00Z', into: 'capricorn', retrograde: false });
+    const twiceHtml = render(h(SkyFactCard, { data: twice as never, links: [] }));
+    expect(twiceHtml).toContain('class="fold-hint">The exact position, each change inside the day, the engine receipt and a copy of the check<');
+  });
+
+  it('names a fixed-offset zone the same way on the date line as in every line of the answer', async () => {
+    const { data, html } = await fact({ kind: 'retrograde', body: 'Mercury', date: '2027-02-10', zone: 'Etc/GMT-7' });
+    assertBrandedCard(html, 'SkyFactCard (Etc/GMT-7)');
+    expect(html).toContain('Wednesday, 10 February 2027, UTC+07:00');
+    expect(data.headline).toBe('Mercury turns retrograde at 00:36 UTC+07:00 on 10 February 2027 (17:36 UTC on 9 February), so whether it is retrograde on this date depends on the time of day.');
+    expect(html).toContain(data.headline!);
+    expect(html).toContain('It turns direct at 19:32 UTC+07:00 on 3 March 2027 (12:32 UTC), in Aquarius.');
+    expect(html).toContain('Mercury turns retrograde <span class="data">at 00:36 UTC+07:00 on 10 February 2027 (17:36 UTC on 9 February)</span>');
+    expect(html).not.toContain('local time');
+    // UTC under another name reads as UTC everywhere.
+    const utc = await fact({ kind: 'retrograde', body: 'Mercury', date: '2027-02-10', zone: 'Etc/GMT+0' });
+    expect(utc.html).toContain('Wednesday, 10 February 2027, UTC');
+    expect(utc.html).not.toContain('local time');
+  });
+
+  it('copies the check as plain text, with the title, the moment, the lines and the page, and nothing in ISO', async () => {
+    const { data } = await fact({ kind: 'retrograde', body: 'Mercury', instant: '2026-12-07T14:00:00Z' });
+    const copyText = extractCopyText(SkyFactCard({ data: data as never, links: [{ title: 'Explore retrogrades', url: 'https://zodiacs.org/retrogrades/?ref=chatgpt' }, { title: 'Calendar', url: 'https://zodiacs.org/sky-calendar/?ref=chatgpt' }] }));
+    expect(copyText).not.toBeNull();
+    const lines = copyText!.split('\n');
+    expect(lines[0]).toBe('No, Mercury is moving direct');
+    expect(lines[1]).toBe('Monday, 7 December 2026 at 14:00 UTC');
+    expect(lines).toContain(data.headline!);
+    expect(lines).toContain(data.nextChange!);
+    expect(lines).toContain('Position: 1.9° Sagittarius');
+    expect(lines).toContain('Motion: Direct');
+    expect(lines.at(-1)).toBe('zodiacs.org/retrogrades');
+    expect(copyText).not.toMatch(/[\u2013\u2014]|\b\d{4}-\d{2}-\d{2}\b|ref=/u);
+  });
+});
+
+describe('RetrogradeCard art (0.7.3)', () => {
+  const pictures = (html: string) => [...html.matchAll(/card-art\/photo\/([a-z-]+)-1200\.webp/gu)].map((match) => match[1]);
+  const card = async (args: Record<string, unknown>, now: string) => {
+    const result = await executeAiTool('get_retrograde_for_me', { birthDate: '1990-05-03', currentZone: 'UTC', ...args }, { ...ALL_ON, now: () => new Date(now) }, { ref: 'chatgpt' });
+    if (!result.ok || result.tool !== 'get_retrograde_for_me') throw new Error(JSON.stringify(result));
+    return { data: result.data, html: render(h(RetrogradeCard, { data: result.data as never, links: result.links as ToolLink[] })) };
+  };
+
+  it('shows the owner\'s picture of Mercury when Mercury leads, as the sky fact card does', async () => {
+    const alone = await card({ planets: ['Mercury'] }, '2026-11-18T12:00:00Z');
+    assertBrandedCard(alone.html, 'RetrogradeCard (Mercury)');
+    expect(alone.html).toContain('Mercury post-shadow');
+    expect(pictures(alone.html)).toEqual(['mercury-retrograde']);
+    // Mercury retrograde, with Venus and Mars moving direct: Mercury leads the three.
+    const first = await card({}, '2026-07-10T12:00:00Z');
+    assertBrandedCard(first.html, 'RetrogradeCard (Mercury first)');
+    expect(first.html).toContain('Mercury is retrograde');
+    expect(pictures(first.html)).toEqual(['mercury-retrograde']);
+  });
+
+  it('keeps the retrograde loop when Venus or Mars leads, and when no planet does', async () => {
+    for (const planet of ['Venus', 'Mars']) {
+      const { html } = await card({ planets: [planet] }, '2026-11-18T12:00:00Z');
+      assertBrandedCard(html, `RetrogradeCard (${planet})`);
+      expect(html, planet).toContain(`${planet} `);
+      expect(html, planet).not.toContain('Mercury');
+      expect(pictures(html), planet).toEqual(['retrograde']);
+    }
+    // Venus leads the three (its station on 3 October 2026 comes before Mercury's), so Mercury's period alone does not bring its picture.
+    const venusFirst = await card({}, '2026-08-20T12:00:00Z');
+    expect(venusFirst.html).toContain('Next: Venus retrograde');
+    expect(venusFirst.html).toContain('Mercury');
+    expect(pictures(venusFirst.html)).toEqual(['retrograde']);
+    const none = render(h(RetrogradeCard, { data: { ...(venusFirst.data as Record<string, unknown>), periods: [] } as never }));
+    expect(none).toContain('Retrograde tracker');
+    expect(pictures(none)).toEqual(['retrograde']);
   });
 });

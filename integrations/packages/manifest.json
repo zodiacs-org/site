@@ -4,20 +4,20 @@
   "packages": [
     {
       "name": "zodiacs-sky",
-      "version": "0.7.2",
-      "file": "zodiacs-sky-0.7.2.zip",
-      "bytes": 228725,
-      "sha256": "32aba6b0b91a0a55f096595319ee37a11ee08865a6685e7961339b4df515462f",
+      "version": "0.7.3",
+      "file": "zodiacs-sky-0.7.3.zip",
+      "bytes": 229415,
+      "sha256": "828711709bb8663998afc7490f5177629bd0cc2918a59a2d75bb5bce5971a031",
       "members": [
         {
           "path": ".claude-plugin/plugin.json",
           "bytes": 910,
-          "sha256": "59d8864236620e348007076bc7c932ac9f17485548764ac87ea746bcbb4d0acc"
+          "sha256": "f4d5f6044f64481be5a178a01bce8d2d44b311a0a20d86c80c5604c19dbde218"
         },
         {
           "path": ".codex-plugin/plugin.json",
-          "bytes": 11973,
-          "sha256": "a2aecd4ed1d71e65385764b0020ce49fea4fccf838cdeebb8b26730af99e32aa"
+          "bytes": 12266,
+          "sha256": "120793e3aa9780a10e6754b01f2d648dd0590461cfb7bbe595989dfb1501ee98"
         },
         {
           "path": ".mcp.json",
@@ -36,8 +36,8 @@
         },
         {
           "path": "README.md",
-          "bytes": 6233,
-          "sha256": "b2ecb13f7ef4e8ea8b9edd68221682338df265a34fad1cca4238c92ea0f5e093"
+          "bytes": 6337,
+          "sha256": "59a93ff14cf04cc07838cc847a188300bb64292485dbb63b9982239e55ae3f98"
         },
         {
           "path": "assets/icon-v2.png",
@@ -61,8 +61,8 @@
         },
         {
           "path": "plugin.json",
-          "bytes": 12152,
-          "sha256": "fa3414c2f2ec47d07b5b78cf3ab31a8664b961668f4a0445a78a121a349b588a"
+          "bytes": 12445,
+          "sha256": "9fafdba3929ed9aaa0372be1188c1c592789e37e191777a043efb0b043d360de"
         },
         {
           "path": "skills/explore-the-sky/SKILL.md",
@@ -73,15 +73,15 @@
     },
     {
       "name": "zodiacs-developer",
-      "version": "0.3.66",
-      "file": "zodiacs-developer-0.3.66.zip",
-      "bytes": 11024096,
-      "sha256": "36868aee7998c8fb6fce5cd5fd279e727f3b6c6e2744d0a9efc9c35188c34d46",
+      "version": "0.3.67",
+      "file": "zodiacs-developer-0.3.67.zip",
+      "bytes": 11043745,
+      "sha256": "a6f463603c5fbc5ed41ab9c422b2b38aa5b6f0ee4671718c3d3a75c016d6deb6",
       "members": [
         {
           "path": ".codex-plugin/plugin.json",
-          "bytes": 18882,
-          "sha256": "bb3ec90d5fc401615831098a17a71f96790052812fd4e7d29000a176b5695d1c"
+          "bytes": 19258,
+          "sha256": "69ed64e1bb5a3622c79eb6c02d6f2cefa4c7373ec9171997b84d6a7320da1ad1"
         },
         {
           "path": ".mcp.json",
@@ -116,7 +116,7 @@
         {
           "path": "README.md",
           "bytes": 6065,
-          "sha256": "71fc943b633eaea29314f1bcd379c4a9916cb12d5e3a0df0dab651c3abb06ae9"
+          "sha256": "9b30d20fd81ccc6e2fa9251e0fbb007cb25c02248d9b88527748fb617e0c87f6"
         },
         {
           "path": "assets/icon.png",
@@ -145,23 +145,23 @@
         },
         {
           "path": "mcp/server.mjs",
-          "bytes": 10855987,
-          "sha256": "c5cf76632f108545c2f4b32d0e384fa933b4dd6fa24f88a4119770fd9a78a61d"
+          "bytes": 10874884,
+          "sha256": "6643c069c2d7656f57eb743b89b0dbf6b364d5fdfba27c51c8ba53427679f27e"
         },
         {
           "path": "package-lock.json",
           "bytes": 2446,
-          "sha256": "5d98d3ed0a142db5335a9f15dfd4aeca783f23286d38fef0e7715ba0fb6a6b29"
+          "sha256": "a36c287fdcdaa1e74b0ca2af92bc291d5a007f398c7e3b13dfa350fcfcd74ea0"
         },
         {
           "path": "package.json",
           "bytes": 425,
-          "sha256": "e92816389c330015decfc312c3bf38779f99903f28ed02048825226a50c72ea9"
+          "sha256": "6c2650f4b1bcbf05f5164b57cfc855cec66dd29157774fc7ea74c5f453c1949a"
         },
         {
           "path": "plugin.json",
-          "bytes": 18993,
-          "sha256": "9abb1afdc09e24f77a823877e4082701e7a7a33cb1eb8d31ee42a8bb09febf8b"
+          "bytes": 19369,
+          "sha256": "faf371a4ff5c86686234f2418cb39407ece16aa635b80c8d849e00c47d91ca06"
         },
         {
           "path": "skills/build-with-zodiacs/SKILL.md",
