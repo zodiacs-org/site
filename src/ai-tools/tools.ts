@@ -38,6 +38,8 @@ import { drawTarotReading } from './features/tarot';
 import { CONFIDENCE_MEANING, SERVER_MINOR_LOVE_NOTE, goodDaysPolicyRefusal, softenMinorServer } from './server-tone';
 import { chooseSignMessage, distinctDailyReading, nextDayPreview, openableReadings } from './horoscope-variety';
 import { delightAnswer, horoscopeExtras, withWelcome, type DelightContext } from './answer-delight';
+import { skyFactExtras, skyFactLinks, type SkyFactResult } from './features/sky-fact';
+import { nextStation } from './features/sky-fact-station';
 import type { HoroscopeProgram } from '../lib/horoscope-program-types';
 import type { z } from 'zod';
 import { AI_RESULT_SCHEMA, AI_TOOL_NAMES, AI_VERSION, ALL_AI_TOOL_NAMES, COVERAGE_TOOL_NAMES, INPUT_SCHEMAS, MAX_EVENT_DAYS, OCCASION_NOTE, OCCASION_TOOL_NAMES, ORIGIN, OUTPUT_SCHEMAS, PLACE_TOOL_NAMES, SKY_EVENTS_OUTPUT_SCHEMAS, SKY_EVENTS_TOOL_NAMES, NUMEROLOGY_TOOL_NAMES, TAROT_TOOL_NAMES, UNDER_13_REFUSAL, YEAR_SCORE_TOOL_NAMES, SOLAR_RETURN_TOOL_NAMES, inputSchemaFor, GOOD_DAYS_TOOL_NAMES, type AiToolName, type SolarReturnToolName, type CoverageToolName, type GoodDaysToolName, type NumerologyToolName, type TarotToolName, type PlaceToolName, type SkyEventsToolName, type YearScoreToolName } from './contracts';
@@ -643,6 +645,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
     offers: {
       horoscope: offeredTools(dependencies).includes('get_horoscope'), birthTools: !!dependencies.occasions, yearScore: yearScoreOn(dependencies), goodDays: goodDaysOn(dependencies),
       placeLookup: offeredTools(dependencies).includes('find_birthplace') && !!dependencies.placeTable, skyEvents,
+      retrogradesForYou: offeredTools(dependencies).includes('get_retrograde_for_me'),
     },
     now: dependencies.now?.() ?? new Date(),
     origin: ORIGIN,
@@ -849,7 +852,12 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
           }
           : rawCalculation;
         data = { answer: calculation.result.answer, calculation, interpretation: 'The verdict checks an astronomical proposition, not an astrological prediction.' };
-        links = [methodLink, calendarLink];
+        // 0.7.3: the fact in one line, a retrograde check's next turn and one next step, each in its own optional field
+        // (./features/sky-fact.ts); the lines never stand in the way of the verdict.
+        try {
+          Object.assign(data as Record<string, unknown>, skyFactExtras(calculation.result as unknown as SkyFactResult, { offers: delight().offers, nextStation }));
+        } catch { /* the verdict stands as calculated */ }
+        links = skyFactLinks(request.kind as 'sign' | 'retrograde' | 'ingress' | 'phase', ORIGIN, calendarLink, methodLink);
         break;
       }
       case 'get_horoscope': {

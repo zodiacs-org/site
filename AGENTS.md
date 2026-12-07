@@ -136,6 +136,11 @@ late or failed edition is reported to Dias, not rescued by hand. An old open
   the starter prompts as MCP prompts (`prompts/list`), and on 2026-12-07 the
   ZOD-449 listing copy and its three starter prompts
   (`src/ai-tools/published-tools.ts`).
+  For 0.7.3, Dias asked on 2026-12-07 for a Zodiacs card on `check_sky_fact`,
+  the first starter prompt's tool: its definition gains the feature cards'
+  panel address and icon (`features-v5`, no launcher) and the optional
+  `headline`, `nextChange` and `nextStep` answer fields
+  (`src/ai-tools/published-tools.ts`).
 - The site is dark only. Do not add a light theme or a theme switch.
 - No token, market or crypto language on consumer surfaces. The approved
   exception is the Collect band and the other sanctioned wing links described

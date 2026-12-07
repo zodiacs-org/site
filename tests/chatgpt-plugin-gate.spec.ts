@@ -63,7 +63,7 @@ const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', '
 interface DeclaredCase { description: string; prompt: string; tools_triggered?: string; expected_behavior: string }
 /** The review cases the package submits. The gate's five and three are these, prompt for prompt. */
 const DECLARED = JSON.parse(readFileSync(join(root, 'plugins/zodiacs-sky/plugin.json'), 'utf8')).extensions['com.openai'].review.test_cases as { positive: DeclaredCase[]; negative: DeclaredCase[] };
-/** The eight feature tools, which share the features panel. Production lists them on /mcp with the other nineteen. */
+/** The eight feature tools, which share the features panel (with check_sky_fact since 0.7.3). Production lists them on /mcp with the other nineteen. */
 const FEATURE_TOOL_NAMES: readonly string[] = [...YEAR_SCORE_TOOL_NAMES, ...SOLAR_RETURN_TOOL_NAMES, ...NUMEROLOGY_TOOL_NAMES, ...GOOD_DAYS_TOOL_NAMES, ...PERSONAL_TOOL_NAMES];
 
 // Invented people, used nowhere else: person A in Madrid, person B in Chicago.
@@ -642,7 +642,8 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
           legacy: LEGACY_READINGS_SKY_EVENTS_URIS,
           toolNames: skyEvents ? ['get_natal_chart'] : [],
         },
-        { current: FEATURES_URI, legacy: LEGACY_FEATURES_URIS, toolNames: FEATURE_TOOL_NAMES },
+        // Since 0.7.3 check_sky_fact, one of the six released tools, opens the features panel, so every server lists it.
+        { current: FEATURES_URI, legacy: LEGACY_FEATURES_URIS, toolNames: ['check_sky_fact', ...FEATURE_TOOL_NAMES], alwaysListed: true },
       ];
       const expectedUris = panels
         .filter(panel => panel.alwaysListed || panel.toolNames.some(name => toolsByName.has(name)))

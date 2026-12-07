@@ -1,7 +1,8 @@
 /**
- * Branded inline cards for the seven Zodiacs feature funnels (eight tools:
- * astrocartography, Vedic signs, Year Ahead Score, solar return, good days,
- * retrogrades for you, Your Day, and Pythagorean numerology).
+ * Branded inline cards for the sky fact check (0.7.3) and the seven Zodiacs
+ * feature funnels (eight tools: astrocartography, Vedic signs, Year Ahead
+ * Score, solar return, good days, retrogrades for you, Your Day, and
+ * Pythagorean numerology).
  *
  * Every card uses the shared Cosmic Void card kit (../card-kit/parts) and
  * carries the Zodiacs · org nameplate. No birth date, birth time, birthplace,
@@ -30,6 +31,10 @@ import type { GoodDaysData } from '../features/good-days';
 import type { RetrogradeForMeData } from '../personal/retrograde-for-me';
 import type { PersonalDayData } from '../personal/personal-day';
 import type { NumerologyData } from '../features/numerology';
+import {
+  bodyName, isIngressFacts, isInstantFacts, isPhaseFacts, isRetrogradeDayFacts, isSignDayFacts, phaseName, placeOf, settledSign, whenOn,
+  type SkyFactData, type SkyFactResult,
+} from '../features/sky-fact';
 import './style.css';
 
 export interface ToolLink { title: string; url: string }
@@ -237,6 +242,139 @@ export function zoneRangeLabel(startUtc: string, endUtc: string, timeZone: strin
   } catch {
     return `${format(startUtc, 'UTC')} to ${format(endUtc, 'UTC')} (UTC)`;
   }
+}
+
+// ── 0. Sky fact check (0.7.3) ────────────────────────────────────────
+
+/** "Monday, 7 December 2026 at 14:00 UTC" for an instant checked; the day read with its clock otherwise. */
+function skyFactMoment(result: SkyFactResult): string {
+  if (result.instant) {
+    const at = new Date(result.instant);
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(at).map((part) => [part.type, part.value]));
+    return `${parts.weekday}, ${parts.day} ${parts.month} ${parts.year} at ${parts.hour}:${parts.minute} UTC`;
+  }
+  const date = result.fact.date ?? result.window?.from.slice(0, 10);
+  if (!date) return '';
+  if (result.basis === 'any-zone-day' || !result.fact.zone) return `${longDate(date)}, in every time zone`;
+  return `${longDate(date)}, ${clockLabelFor(result.fact.zone)}`;
+}
+
+/** The head's words: a kicker for the kind of check and a title that answers at once. */
+function skyFactHead(result: SkyFactResult): { kicker: string; title: string } {
+  const { fact, facts, answer } = result;
+  const depends = 'Depends on your time zone';
+  switch (fact.kind) {
+    case 'retrograde': {
+      const body = fact.body ?? 'the planet';
+      const subject = bodyName(body);
+      // "Mercury retrograde"; the Sun and the Moon never turn, so their kicker names the check.
+      const kicker = body === 'Sun' || body === 'Moon' ? 'Retrograde check' : `${subject} retrograde`;
+      return { kicker, title: answer === 'depends' ? depends : answer === 'true' ? `Yes, ${subject} is retrograde` : `No, ${subject} is moving direct` };
+    }
+    case 'sign': {
+      const subject = bodyName(fact.body ?? 'the body');
+      // A day the body spends in two signs, neither the one asked, settles on no sign to name.
+      const actual = isInstantFacts(facts) ? facts.sign : isSignDayFacts(facts) && facts.atStart.sign === facts.atEnd.sign ? facts.atStart.sign : null;
+      const no = actual ? `No, ${subject} is in ${signName(actual)}` : `No, ${subject} is not in ${signName(fact.sign ?? '')}`;
+      return { kicker: 'Sign check', title: answer === 'depends' ? depends : answer === 'true' ? `Yes, ${subject} is in ${signName(fact.sign ?? '')}` : no };
+    }
+    case 'ingress': {
+      const subject = bodyName(fact.body ?? 'the body');
+      const sign = signName(fact.sign ?? '');
+      const backward = isIngressFacts(facts) && facts.ingresses[0]?.retrograde;
+      return { kicker: 'Sign change', title: answer === 'depends' ? depends : answer === 'true' ? `Yes, ${subject} ${backward ? 'moves back into' : 'enters'} ${sign}` : `No, ${subject} does not enter ${sign}` };
+    }
+    default: {
+      const phase = phaseName(fact.phase ?? 'full');
+      return { kicker: 'Moon phase', title: answer === 'depends' ? depends : answer === 'true' ? `Yes, it is a ${phase}` : `No, not a ${phase}` };
+    }
+  }
+}
+
+/** The calculated details behind the verdict, as label and value rows. */
+function skyFactRows(result: SkyFactResult): Fact[] {
+  const { fact, facts } = result;
+  const zone = fact.zone;
+  const rows: Fact[] = [['Checked', skyFactMoment(result)]];
+  const subject = capital(bodyName(fact.body ?? ''));
+  if (isInstantFacts(facts)) {
+    rows.push(['Position', <Data>{placeOf(facts)}</Data>], ['Motion', facts.retrograde ? 'Retrograde' : 'Direct'], ['Speed', <Data>{`${Math.abs(facts.speed).toFixed(2)}° a day`}</Data>]);
+  } else if (isSignDayFacts(facts) || isRetrogradeDayFacts(facts)) {
+    const state = (body: { degree: number; sign: string; retrograde: boolean }) => <><Data>{placeOf(body)}</Data>{body.retrograde ? ', retrograde' : ', direct'}</>;
+    rows.push(["At the day's start", state(facts.atStart)], ["At the day's end", state(facts.atEnd)]);
+    if (isSignDayFacts(facts)) for (const change of facts.changes) rows.push(['Sign change', <>{subject} {change.retrograde ? 'moves back into' : 'enters'} {signName(change.into)} <Data>{whenOn(change.at, zone)}</Data></>]);
+    if (isRetrogradeDayFacts(facts)) for (const station of facts.stations) rows.push(['Station', <>{subject} turns {station.type} <Data>{whenOn(station.at, zone)}</Data></>]);
+  } else if (isIngressFacts(facts)) {
+    for (const ingress of facts.ingresses) rows.push(['Sign change', <>{subject} {ingress.retrograde ? 'moves back into' : 'enters'} {signName(fact.sign ?? '')} <Data>{whenOn(ingress.at, zone)}</Data></>]);
+  } else if (isPhaseFacts(facts)) {
+    for (const lunation of facts.lunations) rows.push(['Exact phase', <><Data>{whenOn(lunation.at, zone)}</Data>, at <Data>{placeOf(lunation)}</Data></>]);
+  }
+  return rows;
+}
+
+/** The text of a fact row, for the copied card. */
+const rowText = (value: Fact[1]): string => {
+  const read = (node: unknown): string => {
+    if (node === null || node === undefined || typeof node === 'boolean') return '';
+    if (typeof node === 'string' || typeof node === 'number') return String(node);
+    if (Array.isArray(node)) return node.map(read).join('');
+    const props = (node as { props?: { children?: unknown } }).props;
+    return props ? read(props.children) : '';
+  };
+  return read(value);
+};
+
+export function SkyFactCard({ data, links = [] }: { data: SkyFactData; links?: readonly ToolLink[] }) {
+  const result = data.calculation.result;
+  const kind = result.fact.kind;
+  const sign = settledSign(result);
+  const artKey = kind === 'retrograde' ? 'retrograde' : kind === 'phase' ? 'sky-calendar' : (sign ?? result.fact.sign ?? null);
+  const { kicker, title } = skyFactHead(result);
+  const headline = data.headline ?? `${title}.`;
+  const rows = skyFactRows(result);
+  const engine = data.calculation.receipt?.engine;
+  const pick = (fragment: string, label: string): Action | null => {
+    const link = linkMatching(links, fragment);
+    return link ? { label, href: link.url } : null;
+  };
+  const primary = (kind === 'retrograde' ? pick('/retrogrades/', 'Explore retrogrades')
+    : kind === 'phase' ? pick('/full-moon-calendar/', 'Explore the lunar calendar')
+      : pick('/sky-calendar/', 'Explore the sky calendar')) ?? firstAction(null, '', links);
+  const secondary = kind === 'retrograde' || kind === 'phase' ? pick('/sky-calendar/', 'Explore the sky calendar') : pick('/methodology/', 'How Zodiacs calculates');
+  const interpretation = 'Calculated sky position. Checks an astronomical fact, not an astrological prediction.';
+  const copyText = [
+    title,
+    skyFactMoment(result),
+    cardWords(headline),
+    data.nextChange ? cardWords(data.nextChange) : '',
+    data.nextStep ? cardWords(data.nextStep) : '',
+    ...rows.slice(1).map(([label, value]) => `${label}: ${rowText(value)}`),
+    engine ? `Engine: ${engine.name} ${engine.version}` : '',
+    interpretation,
+    bareUrl(primary?.href),
+  ].filter(Boolean).join('\n');
+
+  return <Card hue={hueOf(sign)}>
+    <Keepsake
+      kicker={kicker}
+      title={title}
+      art={[{ src: artOf(artKey) }]}
+      signs={[icon(sign)]}
+      meta={skyFactMoment(result)}
+    />
+    <Hero verdict={cardWords(headline)} summary={data.nextChange ? cardWords(data.nextChange) : undefined}/>
+    {data.nextStep && <NextStep>{cardWords(data.nextStep)}</NextStep>}
+    <Fold label="More from this check" hint={holds(['the exact position', rows.length > 4 && 'each change inside the day', 'the engine receipt', 'a copy of the check'])}>
+      <Facts rows={[
+        ...rows,
+        ...(engine ? [['Engine', <Data>{`${engine.name} ${engine.version}`}</Data>] as Fact, ['Ephemeris', <Data>{engine.ephemeris?.name ?? ''}</Data>] as Fact] : []),
+        ...(data.calculation.cite?.receipt ? [['Receipt', <Data>{data.calculation.cite.receipt.slice(0, 16)}</Data>] as Fact] : []),
+      ]}/>
+      <FeatureCopyCard text={copyText} label="Copy the check"/>
+    </Fold>
+    <Actions primary={primary} secondary={secondary}/>
+    <FinePrint>{interpretation}</FinePrint>
+  </Card>;
 }
 
 // ── 1. Astrocartography ──────────────────────────────────────────────
