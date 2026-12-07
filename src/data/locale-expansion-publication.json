@@ -10,16 +10,16 @@
         "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
       },
       "horoscope-weekly": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-03"
       },
       "horoscope-monthly": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-03"
       },
       "horoscope-love": {
         "released": false,
@@ -69,16 +69,16 @@
         "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
       },
       "horoscope-weekly": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-03"
       },
       "horoscope-monthly": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-03"
       },
       "horoscope-love": {
         "released": false,
@@ -122,10 +122,10 @@
     },
     "fr": {
       "horoscope-daily": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-03"
       },
       "today": {
         "released": true,
@@ -140,16 +140,16 @@
         "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
       },
       "horoscope-weekly": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-04"
       },
       "horoscope-monthly": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-04"
       },
       "horoscope-love": {
         "released": false,
@@ -193,10 +193,10 @@
     },
     "it": {
       "horoscope-daily": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-03"
       },
       "today": {
         "released": true,
@@ -211,16 +211,16 @@
         "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
       },
       "horoscope-weekly": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-04"
       },
       "horoscope-monthly": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-04"
       },
       "horoscope-love": {
         "released": false,

@@ -8,6 +8,7 @@ import { moonPhaseNameFromAngle } from '../lib/engine/lite';
 import { AI_TOOL_NAMES, AI_VERSION } from './contracts';
 import committedWindow from '../data/horoscope-window.json';
 import { addDays, type HoroscopeWindow } from './horoscope/window';
+import { distinctDailyReading } from './horoscope-variety';
 const dependencies = { now: () => new Date('2026-10-01T06:00:00Z') };
 
 describe('public AI tools', () => {
@@ -130,6 +131,21 @@ describe('horoscopes', () => {
   }
   const passagesOf = (date: string, sign: string, surface: 'today' | 'love' | 'career') =>
     window.editions.find(edition => edition.anchorDate === date)!.signs[sign as 'leo'][surface].passages.map(passage => passage.text);
+  // A love or career day as the answer gives it: the published passages, made distinct from the day before's.
+  const answerOf = (date: string, sign: string, surface: 'love' | 'career') =>
+    distinctDailyReading(window, sign, surface, date, passagesOf(date, sign, surface).map(text => ({ text }))).map(paragraph => paragraph.text);
+
+  it.each(['2026-12-04', '2028-02-29'])('supplies no unrelated week for an unavailable leap day, even with edition date %s', async (anchorDate) => {
+    const edition = structuredClone(window.editions[0]);
+    edition.anchorDate = anchorDate;
+    Object.assign(edition.signs.leo.weekly.period, { from: '2026-11-30', through: '2026-12-06' });
+    const context: AiCallContext = {};
+    const result = await executeAiTool('get_horoscope', { sign: 'leo', period: 'week', date: '2028-02-29' }, {
+      now: () => new Date('2026-12-04T12:00:00Z'), horoscopeWindow: async () => ({ ...window, editions: [edition] }),
+    }, context);
+    expect(result).toMatchObject({ ok: true, data: { status: 'unavailable', date: '2028-02-29', shareUrl: null } });
+    expect(context.horoscopePanel).toMatchObject({ requested: { period: 'week', date: '2028-02-29' }, weeks: [] });
+  });
 
   it('gives a reader in Bangkok, already in tomorrow, the edition written for that day', async () => {
     const data = await read({ sign: 'leo', zone: 'Asia/Bangkok' }, `${centre}T22:30:00Z`);
@@ -138,12 +154,15 @@ describe('horoscopes', () => {
     expect(data.reading!.paragraphs.map(paragraph => paragraph.text)).toEqual(passagesOf(addDays(centre, 1), 'leo', 'today'));
     const love = await read({ sign: 'leo', zone: 'Asia/Bangkok', focus: 'love' }, `${centre}T22:30:00Z`);
     expect(love.status).toBe('available');
-    expect(love.reading!.paragraphs.map(paragraph => paragraph.text)).toEqual(passagesOf(addDays(centre, 1), 'leo', 'love'));
+    expect(love.reading!.paragraphs.map(paragraph => paragraph.text)).toEqual(answerOf(addDays(centre, 1), 'leo', 'love'));
   });
   it('gives readers in the Americas, still in yesterday, the edition for their own date', async () => {
     const newYork = await read({ sign: 'virgo', zone: 'America/New_York', focus: 'career' }, `${addDays(centre, 1)}T01:30:00Z`);
     expect(newYork.date).toBe(centre);
-    expect(newYork.reading!.paragraphs.map(paragraph => paragraph.text)).toEqual(passagesOf(centre, 'virgo', 'career'));
+    expect(newYork.reading!.paragraphs.map(paragraph => paragraph.text)).toEqual(answerOf(centre, 'virgo', 'career'));
+    // The published career passages come first, then the day's Moon from the edition's own noon position.
+    expect(newYork.reading!.paragraphs.slice(0, -1).map(paragraph => paragraph.text)).toEqual(passagesOf(centre, 'virgo', 'career'));
+    expect(newYork.reading!.paragraphs.at(-1)!.text).toMatch(/^The Moon, at \d+° [A-Z][a-z]+ in your [a-z]+ solar house, brings /u);
     const losAngeles = await read({ sign: 'virgo', zone: 'America/Los_Angeles' }, `${centre}T03:00:00Z`);
     expect(losAngeles.date).toBe(addDays(centre, -1));
     expect(losAngeles.status).toBe('available');
@@ -185,9 +204,9 @@ describe('horoscopes', () => {
     expect(data.zoneLabel).toBe('London');
   });
   it('reports the release version', async () => {
-    expect(AI_VERSION).toBe('0.7.1');
+    expect(AI_VERSION).toBe('0.7.2');
     const result = await executeAiTool('get_capabilities', {}, dependencies);
-    if (result.ok && result.tool === 'get_capabilities') expect(result.data.version).toBe('0.7.1');
+    if (result.ok && result.tool === 'get_capabilities') expect(result.data.version).toBe('0.7.2');
     else expect.unreachable();
   });
   it('names the missing field in a refusal, with the same code', async () => {

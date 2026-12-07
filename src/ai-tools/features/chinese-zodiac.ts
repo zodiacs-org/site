@@ -164,8 +164,33 @@ function pairings(animal: ChineseZodiacAnimal, origin: string) {
     harmony: harmony.map((entry) => ref(origin, entry)),
     partner: ref(origin, partner),
     opposite: ref(origin, opposite),
-    text: `Tradition groups the ${animal.name} with the ${harmony[0].name} and the ${harmony[1].name} as a harmonious three (三合), pairs it with the ${partner.name} (六合), and sets it opposite the ${opposite.name} (六冲), a pairing read as a clash.`,
+    text: `The ${animal.name} gets along most easily with the ${harmony[0].name} and the ${harmony[1].name}, its harmonious three (三合), and finds a natural ally in the ${partner.name} (六合). Its opposite is the ${opposite.name} (六冲), a pairing tradition reads as a clash, where things take more patience.`,
   };
+}
+
+/** What each of the five elements is traditionally read as giving the year's animal. */
+const ELEMENT_GIFT: Readonly<Record<ChineseElement, string>> = {
+  wood: 'growth, generosity and fresh plans',
+  fire: 'warmth, passion and a wish to be seen',
+  earth: 'steadiness, patience and practical care',
+  metal: 'resolve, clarity and self-discipline',
+  water: 'insight, adaptability and quiet persuasion',
+};
+
+/** The animal's context with what its year's element and its yin or yang traditionally add. */
+function yearContext(animal: ChineseZodiacAnimal, year: number): string {
+  const { element, yinYang } = chineseElement(year);
+  const turn = yinYang === 'yang' ? 'outgoing and active' : 'receptive and reflective';
+  return `${animal.context} In ${element === 'earth' ? 'an' : 'a'} ${cap(element)} year, tradition reads the element as giving the ${animal.name} ${ELEMENT_GIFT[element]}, and a ${yinYang} year as more ${turn}.`;
+}
+
+/**
+ * Whether today's date may differ by time zone across the Lunar New Year: within two days of it, a date in UTC and the
+ * person's own can fall in different animal years. Further from it, every time zone is in the same Chinese year.
+ */
+function nearLunarNewYear(today: string): boolean {
+  const newYear = lunarNewYearOf(Number(today.slice(0, 4)));
+  return Math.abs(Date.parse(`${today}T00:00:00Z`) - Date.parse(`${newYear}T00:00:00Z`)) <= 2 * 86_400_000;
 }
 
 /** The answer for one call. `today` is the person's own date (YYYY-MM-DD) in `zone`. */
@@ -197,13 +222,13 @@ export function getChineseZodiac(args: ChineseZodiacInput, today: string, zone: 
       lunarNewYear: newYear,
       beforeNewYear: null,
       earlierAnimal: ref(origin, earlier),
-      text: `The ${chineseAnimalForCycleYear(args.year).name} year of ${args.year} began on ${longDate(newYear)}. Anyone born in ${args.year} before that day belongs to the ${earlier.name} year of ${args.year - 1}; ask for the birth date to be sure.`,
+      text: `The ${chineseAnimalForCycleYear(args.year).name} year of ${args.year} began on ${longDate(newYear)}. Births in ${args.year} before that day belong to the ${earlier.name} year of ${args.year - 1}, so for a January or February birthday the full birth date settles which animal it is.`,
     };
   }
   let person: ChineseZodiacData['person'] = null;
   if (personYear !== null) {
     const animal = chineseAnimalForCycleYear(personYear);
-    person = { ...yearFacts(personYear, origin), association: animal.association, context: animal.context, pairings: pairings(animal, origin) };
+    person = { ...yearFacts(personYear, origin), association: animal.association, context: yearContext(animal, personYear), pairings: pairings(animal, origin) };
   }
   const data: ChineseZodiacData = {
     from: args.birthDate !== undefined ? 'birth-date' : args.year !== undefined ? 'year' : 'today',
@@ -213,7 +238,8 @@ export function getChineseZodiac(args: ChineseZodiacInput, today: string, zone: 
     current: yearFacts(currentYear, origin),
     today,
     zone,
-    zoneNote: zoneAssumed ? 'The current year assumes UTC because no time zone was given.' : null,
+    // Said only when it could matter: no zone given or shared, and today within two days of a Lunar New Year.
+    zoneNote: zoneAssumed && nearLunarNewYear(today) ? 'The current year assumes UTC because no time zone was given.' : null,
     guideUrl: `${origin}/learn/chinese-zodiac/`,
     note: CHINESE_ZODIAC_NOTE,
   };

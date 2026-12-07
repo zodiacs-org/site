@@ -25,7 +25,9 @@ return `<!doctype html>
     zone.value = selected && names.includes(selected) ? selected : device;
   }
   setZones(device);
-  let ready = false, busy = false, received = false, submitted = false, hostInputPending = window.openai?.toolInput != null, autoScheduled = false, serial = 0, last = null;
+  // A standalone launcher needs its own week. A host can identify a pending tool call at initialization or
+  // by sending input. If that signal arrives after the standalone timer, its result takes precedence.
+  let ready = false, busy = false, received = false, submitted = false, hostDriven = window.openai?.toolInput != null || window.openai?.toolOutput != null, autoScheduled = false, serial = 0, last = null;
   const pending = new Map();
   const refreshControls = () => { update.disabled = busy || (!ready && typeof window.openai?.callTool !== 'function'); };
   const refuse = message => render({ tool: 'get_upcoming_events', ok: false, error: { message } });
@@ -37,13 +39,21 @@ return `<!doctype html>
   // Populate sensible seven-day defaults and explore links immediately so a standalone empty launch is never blank.
   const initialStart = localDate(new Date().toISOString(), device);
   from.value = initialStart; to.value = new Date(Date.parse(initialStart + 'T00:00:00Z') + 6 * 86400000).toISOString().slice(0, 10);
-  for (const item of [
+  const anchorFor = item => { const anchor = document.createElement('a'); anchor.href = item.url; anchor.target = '_blank'; anchor.rel = 'noopener noreferrer'; anchor.textContent = item.title; return anchor; };
+  // The way on to the site, kept on screen until an answer brings its own links, and after a refusal too.
+  const exploreLinks = () => links.replaceChildren(...[
     { title: 'Horoscopes', url: 'https://zodiacs.org/horoscopes/' },
     { title: 'Birth chart', url: 'https://zodiacs.org/birth-chart/' },
     { title: 'Sky calendar', url: 'https://zodiacs.org/sky-calendar/' },
-  ]) {
-    const anchor = document.createElement('a'); anchor.href = item.url; anchor.target = '_blank'; anchor.rel = 'noopener noreferrer'; anchor.textContent = item.title; links.append(anchor);
-  }
+  ].map(anchorFor));
+  exploreLinks();
+  // The answer in a tool result: its structured content, or the same JSON in its text when a host passes only that.
+  const resultFrom = params => {
+    if (params?.structuredContent) return params.structuredContent;
+    if (params?.tool === 'get_upcoming_events') return params;
+    const text = Array.isArray(params?.content) ? params.content.find(item => item?.type === 'text')?.text : null;
+    try { return typeof text === 'string' ? JSON.parse(text) : null; } catch { return null; }
+  };
   // The instant when a local date begins in a zone (two passes settle daylight-saving changes).
   function startOf(date, name) {
     const [y, m, d] = date.split('-').map(Number);
@@ -58,8 +68,9 @@ return `<!doctype html>
   function render(result) {
     if (!result || result.tool !== 'get_upcoming_events') return;
     received = true;
-    list.replaceChildren(); links.replaceChildren(); keep.replaceChildren(); coverage.textContent = '';
-    if (!result.ok) { status.textContent = result.error?.message || 'The calendar could not be updated.'; return; }
+    list.replaceChildren(); keep.replaceChildren(); coverage.textContent = '';
+    if (!result.ok) { last = null; status.textContent = result.error?.message || 'The calendar could not be updated.'; exploreLinks(); fit(); return; }
+    links.replaceChildren();
     last = result;
     const data = result.data;
     const shown = data.zone && data.zone !== 'UTC' ? data.zone : zone.value || device;
@@ -130,33 +141,36 @@ return `<!doctype html>
     busy = true; refreshControls(); status.textContent = 'Working out the sky…';
     try {
       const result = await callCalendar({ from: start.toISOString(), to: end.toISOString(), zone: name });
-      const output = result?.structuredContent ?? result;
+      const output = resultFrom(result);
       if (output?.tool !== 'get_upcoming_events') throw new Error('invalid-output');
       render(output);
     } catch { refuse('The calendar could not be updated. Try again from the chat.'); }
     finally { busy = false; refreshControls(); }
   });
   function maybeAutoLoad() {
-    if (autoScheduled || received || busy || submitted || hostInputPending) return;
+    if (autoScheduled || received || busy || submitted || hostDriven) return;
     if (!ready && typeof window.openai?.callTool !== 'function') return;
     autoScheduled = true;
     setTimeout(async () => {
-      if (received || busy || submitted || hostInputPending) return;
+      if (received || busy || submitted || hostDriven) return;
       busy = true; refreshControls(); status.textContent = 'Loading the next seven days…';
       try {
         const result = await callCalendar({});
-        const output = result?.structuredContent ?? result;
-        if (!received && output?.tool === 'get_upcoming_events') render(output);
-        else if (!received) status.textContent = 'Ask about a week or month, or choose dates below.';
+        const output = resultFrom(result);
+        if (!hostDriven && !received && output?.tool === 'get_upcoming_events') render(output);
+        else if (!hostDriven && !received) status.textContent = 'Ask about a week or month, or choose dates below.';
       } catch {
-        if (!received) status.textContent = 'Ask about a week or month, or choose dates below.';
+        if (!hostDriven && !received) status.textContent = 'Ask about a week or month, or choose dates below.';
       } finally { busy = false; refreshControls(); }
     }, 600);
   }
   window.addEventListener('message', event => {
     if (event.source !== window.parent || !event.data || event.data.jsonrpc !== '2.0') return;
     if (event.data.id === 'zodiacs-ui-init' && event.data.result && !ready) {
-      ready = true; window.parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized'}, '*');
+      ready = true;
+      // The host names the tool call it opened the panel for: that call's result is on its way.
+      if (event.data.result.hostContext?.toolInfo) hostDriven = true;
+      window.parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized'}, '*');
       // A sandboxed frame may not open tabs itself; when the host offers to, links go through it.
       if (!window.openai && event.data.result.hostCapabilities?.openLinks) document.addEventListener('click', click => {
         const link = click.target instanceof Element ? click.target.closest('a[href]') : null;
@@ -169,11 +183,11 @@ return `<!doctype html>
     }
     const request = pending.get(event.data.id);
     if (request) { clearTimeout(request.timer); pending.delete(event.data.id); if (event.data.error) request.reject(new Error('host-failed')); else request.resolve(event.data.result); }
-    if (event.data.method === 'ui/notifications/tool-input') hostInputPending = true;
-    if (event.data.method === 'ui/notifications/tool-result') { hostInputPending = false; render(event.data.params?.structuredContent); }
+    if (event.data.method === 'ui/notifications/tool-input' || event.data.method === 'ui/notifications/tool-input-partial') hostDriven = true;
+    if (event.data.method === 'ui/notifications/tool-result') { hostDriven = true; render(resultFrom(event.data.params)); }
   });
-  window.addEventListener('openai:set_globals', event => { if (event.detail?.globals?.toolInput != null) hostInputPending = true; render(event.detail?.globals?.toolOutput); refreshControls(); maybeAutoLoad(); });
-  render(window.openai?.toolOutput);
+  window.addEventListener('openai:set_globals', event => { const globals = event.detail?.globals; if (globals?.toolInput != null || globals?.toolOutput != null) hostDriven = true; render(resultFrom(globals?.toolOutput)); refreshControls(); maybeAutoLoad(); });
+  render(resultFrom(window.openai?.toolOutput));
   refreshControls();
   maybeAutoLoad();
   if (window.parent !== window) window.parent.postMessage({jsonrpc:'2.0',id:'zodiacs-ui-init',method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'Zodiacs sky calendar',version:'0.4.0'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}}}, '*');

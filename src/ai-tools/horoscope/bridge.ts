@@ -1,24 +1,28 @@
 /**
  * The horoscope panel's link to its host. MCP Apps first (ui/initialize,
- * tool results, tools/call); ChatGPT's window.openai globals when present.
- * Nothing is stored; the panel only reads results and asks for another sign.
+ * tool results, tools/call, ui/message); ChatGPT's window.openai globals when
+ * present. Nothing is stored; the panel only reads results, asks for another
+ * sign, and sends a starter question the person taps as their own message.
  */
 export interface PanelToolResult {
   structuredContent?: unknown;
   _meta?: Record<string, unknown>;
+  content?: { type: string; text?: string }[];
 }
 
 interface OpenAiGlobals {
   toolOutput?: unknown;
   toolResponseMetadata?: Record<string, unknown>;
   theme?: string;
-  callTool?: (name: string, args: Record<string, unknown>) => Promise<{ structuredContent?: unknown; _meta?: Record<string, unknown>; meta?: Record<string, unknown> }>;
+  callTool?: (name: string, args: Record<string, unknown>) => Promise<PanelToolResult & { meta?: Record<string, unknown> }>;
+  sendFollowUpMessage?: (message: { prompt: string }) => Promise<void> | void;
 }
 
 import { reportSizeChanges } from '../fit-height';
 import { openLinksThroughHost } from '../open-links';
 
 const openai = () => (window as unknown as { openai?: OpenAiGlobals }).openai;
+const HOST_TIMEOUT_MS = 10_000;
 
 export class HoroscopeBridge {
   private pending = new Map<string, { resolve: (value: any) => void; reject: (reason: Error) => void; timer: ReturnType<typeof setTimeout> }>();
@@ -51,7 +55,7 @@ export class HoroscopeBridge {
     const changed = event ? (event as CustomEvent<{ globals?: OpenAiGlobals }>).detail?.globals : host;
     if (!changed) return;
     if (changed.toolOutput !== undefined || changed.toolResponseMetadata !== undefined) {
-      this.onResult({ structuredContent: host.toolOutput, _meta: host.toolResponseMetadata });
+      this.onResult({ structuredContent: changed.toolOutput, _meta: changed.toolResponseMetadata });
     }
     if (changed.theme) this.onTheme(changed.theme);
   };
@@ -80,6 +84,27 @@ export class HoroscopeBridge {
     }).catch(() => {});
   }
 
+  /**
+   * Sends a starter question to the conversation as the person's own message: ChatGPT's sendFollowUpMessage first,
+   * then MCP Apps' ui/message. A refusal or timeout lets the panel offer the words to copy.
+   */
+  async sendPrompt(text: string): Promise<'sent' | 'unavailable'> {
+    const host = openai();
+    if (typeof host?.sendFollowUpMessage === 'function') {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          host.sendFollowUpMessage({ prompt: text }),
+          new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('The assistant did not respond.')), HOST_TIMEOUT_MS); }),
+        ]);
+        return 'sent';
+      } finally { clearTimeout(timer); }
+    }
+    if (!this.ready) return 'unavailable';
+    const result = await this.request('ui/message', { role: 'user', content: [{ type: 'text', text }] });
+    return result && !result.isError ? 'sent' : 'unavailable';
+  }
+
   /** True when this host lets the panel ask for another sign itself. */
   canCall(): boolean {
     return typeof openai()?.callTool === 'function' || (this.ready && this.serverTools);
@@ -89,7 +114,7 @@ export class HoroscopeBridge {
     const host = openai();
     if (typeof host?.callTool === 'function') {
       const result = await host.callTool('get_horoscope', args);
-      return { structuredContent: result?.structuredContent, _meta: result?._meta ?? result?.meta };
+      return { ...result, _meta: result?._meta ?? result?.meta };
     }
     if (!this.ready) throw new Error('This panel is not connected to an assistant.');
     return this.request('tools/call', { name: 'get_horoscope', arguments: args });
@@ -98,7 +123,7 @@ export class HoroscopeBridge {
   private request(method: string, params: unknown): Promise<any> {
     const id = `zodiacs-horoscopes-${++this.serial}`;
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('The assistant did not respond. Try again.')); }, 10000);
+      const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('The assistant did not respond. Try again.')); }, HOST_TIMEOUT_MS);
       this.pending.set(id, { resolve, reject, timer });
       window.parent.postMessage({ jsonrpc: '2.0', id, method, params }, this.targetOrigin);
     });

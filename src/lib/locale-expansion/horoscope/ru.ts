@@ -12,6 +12,7 @@
  */
 import { SIGNS, signBySlug, signName } from '../../signs';
 import { planetLabel } from '../../i18n/astrology';
+import { aspectMeaning } from './fresh';
 import { cap, dayMonth, dayMonthYear, pick, utcClock } from './format';
 import type {
   EventFact,
@@ -361,22 +362,49 @@ const KIND_WORK: Record<string, string> = {
   pisces: 'В работе Рыбы вовлекаются, когда у задачи есть ясный смысл.',
 };
 
-/** Аспект связывает два разных дома. */
-const ASPECT_MEANING: Record<string, string> = {
-  conjunction: 'Две сферы сходятся: то, что вы делаете в одной, отражается в другой.',
-  sextile: 'Это неброская возможность: воспользуйтесь ею, сделав небольшой конкретный шаг.',
-  square: 'Две сферы задевают друг друга: подстройте одну, прежде чем давить на другую.',
-  trine: 'Между ними всё идёт легко: хорошее время, чтобы двигаться без нажима.',
-  opposition: 'Две сферы тянут в разные стороны: ищите золотую середину.',
-};
-
+/**
+ * Рамка аспекта: какие сферы он связывает. Каждая форма начинается своими
+ * словами, чтобы аспекты одного месяца не открывались одинаково (ZOD-447).
+ */
+const ASPECT_FRAMES = (h1: number, h2: number) => [
+  `С одной стороны, это ${THEME[h1]}. С другой стороны, ${THEME[h2]}.`,
+  `Аспект связывает две сферы. Первая: ${THEME[h1]}. Вторая: ${THEME[h2]}.`,
+  `Здесь затронуты темы ${THEME_GEN[h1]}. Им отвечают темы ${THEME_GEN[h2]}.`,
+  `Аспект соединяет сферу ${THEME_GEN[h1]} со сферой ${THEME_GEN[h2]}.`,
+];
 /** Обе планеты в одном доме. */
-const ASPECT_SAME: Record<string, string> = {
-  conjunction: 'Обе силы действуют вместе, в одной и той же сфере.',
-  sextile: 'Неброская возможность: воспользуйтесь ею с помощью небольшого шага.',
-  square: 'Трение, которое требует подстройки, а не напора.',
-  trine: 'Всё идёт легко: двигайтесь без нажима.',
-  opposition: 'Два противоположных стремления: ищите середину.',
+const ASPECT_FRAMES_ONE = (h: number) => [
+  `Всё происходит в сфере ${THEME_GEN[h]}.`,
+  `Аспект целиком приходится на сферу ${THEME_GEN[h]}.`,
+  `Задета только одна сфера: ${THEME[h]}.`,
+];
+/** Тон каждого типа аспекта, в трёх формах, понятных без рамки. */
+const ASPECT_TONES: Record<string, string[]> = {
+  conjunction: [
+    'Обе силы действуют вместе.',
+    'Их действие складывается: один шаг может засчитаться дважды.',
+    'То, что сдвигается в одном месте, тянет за собой остальное.',
+  ],
+  sextile: [
+    'Это неброская возможность: воспользуйтесь ею, сделав небольшой конкретный шаг.',
+    'Приоткрывается дверь: достаточно одного конкретного действия, чтобы ею воспользоваться.',
+    'Скромный шанс требует лишь первого шага.',
+  ],
+  square: [
+    'Есть трение: подстройте одно, прежде чем давить на другое.',
+    'Напряжение требует настройки, а не напора.',
+    'Лучше поправить деталь, чем давить сильнее.',
+  ],
+  trine: [
+    'Всё идёт легко: хорошее время, чтобы двигаться без нажима.',
+    'Дела складываются проще обычного: воспользуйтесь этим, чтобы продвинуться.',
+    'Почва благоприятна: небольшое усилие даёт заметный результат.',
+  ],
+  opposition: [
+    'Два стремления тянут в разные стороны: ищите золотую середину.',
+    'Нужен баланс между двумя противоположными запросами.',
+    'Вместо того чтобы выбирать сторону, ищите то, что устроит обе.',
+  ],
 };
 
 /** Четыре способа сказать о повороте затмения, у каждого свой конец. */
@@ -508,36 +536,28 @@ function meaningVariants(fact: EventFact): string[] {
       const day = Number(fact.at.slice(8, 10)) + Number(fact.at.slice(5, 7));
       return ECLIPSE_LINES.map((_, k) => ECLIPSE_LINES[(day + k) % ECLIPSE_LINES.length](gen));
     }
-    case 'aspect': {
-      const [h1, h2] = fact.houses;
-      const type = fact.eventType ?? 'conjunction';
-      return h2 && h2 !== h1
-        ? [
-          `С одной стороны, это ${THEME[h1]}. С другой стороны, ${THEME[h2]}.`,
-          `Аспект связывает две сферы. Первая: ${THEME[h1]}. Вторая: ${THEME[h2]}.`,
-          `Здесь затронуты темы ${THEME_GEN[h1]}. Им отвечают темы ${THEME_GEN[h2]}.`,
-        ]
-        : [
-          `Всё происходит в сфере ${THEME_GEN[h1]}.`,
-          `Аспект целиком приходится на сферу ${THEME_GEN[h1]}.`,
-        ];
-    }
+    case 'aspect':
+      // Рамка и тон выбираются отдельно (aspectMeaningFor).
+      return [];
   }
 }
 
-/** Что аспект значит сам по себе, после фразы о сферах. */
-function aspectTail(fact: EventFact): string {
-  if (fact.eventKind !== 'aspect') return '';
+/** Аспект: рамка (его сферы) и тон (его тип), каждая в форме, которой ещё нет на странице. */
+function aspectMeaningFor(fact: EventFact, used: Set<string> | undefined, shift: number): string {
   const [h1, h2] = fact.houses;
+  if (!h1) return '';
+  const two = Boolean(h2 && h2 !== h1);
   const type = fact.eventType ?? 'conjunction';
-  return ` ${(h2 && h2 !== h1 ? ASPECT_MEANING : ASPECT_SAME)[type] ?? ''}`.trimEnd();
+  const seed = Number(fact.at.slice(8, 10)) + Number(fact.at.slice(5, 7)) + shift;
+  return aspectMeaning(two ? ASPECT_FRAMES(h1, h2) : ASPECT_FRAMES_ONE(h1), ASPECT_TONES[type] ?? [], type, two, seed, used);
 }
 
 /** Вариант по умолчанию; сдвиг зависит от дня, чтобы соседние события звучали по-разному. */
 function eventMeaning(fact: EventFact, shift = 0): string {
+  if (fact.eventKind === 'aspect') return aspectMeaningFor(fact, undefined, shift);
   const variants = meaningVariants(fact);
   if (!variants.length) return '';
-  return `${pick(variants, Number(fact.at.slice(8, 10)) + Number(fact.at.slice(5, 7)) + shift)}${aspectTail(fact)}`;
+  return pick(variants, Number(fact.at.slice(8, 10)) + Number(fact.at.slice(5, 7)) + shift);
 }
 
 const sentencesOf = (line: string) => line.split(/(?<=\.)\s+/u).filter((sentence) => sentence.length > 25);
@@ -545,6 +565,7 @@ const sentencesOf = (line: string) => line.split(/(?<=\.)\s+/u).filter((sentence
 /** Смысл события в варианте, которого ещё нет на странице; у каждого события он есть всегда. */
 function freshMeaning(fact: EventFact, used: Set<string> | undefined, shift = 0): string {
   if (!used) return eventMeaning(fact, shift);
+  if (fact.eventKind === 'aspect') return aspectMeaningFor(fact, used, shift);
   const variants = meaningVariants(fact);
   if (!variants.length) return '';
   const start = Number(fact.at.slice(8, 10)) + Number(fact.at.slice(5, 7)) + shift;
@@ -556,13 +577,13 @@ function freshMeaning(fact: EventFact, used: Set<string> | undefined, shift = 0)
     if (!used.has(keyOf(line)) && !sentencesOf(line).some((sentence) => used.has(`s:${sentence}`))) {
       used.add(keyOf(line));
       for (const sentence of sentencesOf(line)) used.add(`s:${sentence}`);
-      return `${line}${aspectTail(fact)}`;
+      return line;
     }
   }
   // Все варианты уже прозвучали: смысл не пропадает, а связывается с уже сказанным.
   const fallback = `Эта дата продолжает то, что уже сказано выше о темах ${closed(THEME_GEN[fact.houses[0]])}.`;
   used.add(fallback);
-  return `${fallback}${aspectTail(fact)}`;
+  return fallback;
 }
 
 const timed = (fact: EventFact) => fact.eventKind === 'lunation' || fact.eventKind === 'eclipse' || fact.eventKind === 'aspect';
@@ -635,9 +656,10 @@ function weekly(ctx: PeriodContext): LocalizedPassage[] {
       const [start, ...rest] = moons;
       const end = rest.at(-1)!;
       const mid = rest.length > 1 ? rest[0] : undefined;
-      const midText = mid ? ` Ближе ${towardDay(mid.at)} Луна переходит ${intoSign(mid.sign)} и выводит на первый план темы ${THEME_GEN[mid.house]}.` : '';
+      // Положения на полдень UTC, а не время смены знака: они говорят, где Луна в этот день, но не день, когда она входит в знак.
+      const midText = mid ? ` ${cap(towardDay(mid.at))} Луна уже ${inSign(mid.sign)} и выводит на первый план темы ${THEME_GEN[mid.house]}.` : '';
       return {
-        text: `Неделя ${range(ctx.from, ctx.through)} начинается с Луны ${inSign(start.sign)}, и в центре внимания оказываются ${THEME[start.house]}.${midText} К концу недели Луна приходит в сферу ${THEME_GEN[end.house]}. ${KEY[s]}`,
+        text: `Неделя ${range(ctx.from, ctx.through)} начинается с Луны ${inSign(start.sign)}, и в центре внимания оказываются ${THEME[start.house]}.${midText} К концу недели Луна находится в сфере ${THEME_GEN[end.house]}. ${KEY[s]}`,
       };
     }
     const h = firstHouse(facts);

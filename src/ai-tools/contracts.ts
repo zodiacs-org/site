@@ -22,7 +22,7 @@ import { goodDaysData, goodDaysInput } from './features/good-days';
 import { tarotData, tarotInput } from './features/tarot';
 import { MOMENT_CHART_TOOL, MOMENT_ROUTING, momentChartData, momentChartInput } from './features/moment-chart-contract';
 
-export const AI_VERSION = '0.7.1';
+export const AI_VERSION = '0.7.2';
 export const AI_RESULT_SCHEMA = 'zodiacs.ai-tool-result.v1';
 /** The released tools: what the reviewed plugin offers. */
 export const AI_TOOL_NAMES = ['get_capabilities', 'get_sky', 'get_upcoming_events', 'check_sky_fact', 'get_horoscope', 'open_chart_studio'] as const;
@@ -42,14 +42,8 @@ export const ASSISTANT_OCCASION_KINDS = ['wedding', 'anniversary', 'met', 'birth
  * spaces or punctuation. Asked for one, the hosted server answers this fixed sentence, not the list of the others.
  */
 export const WITHDRAWN_OCCASIONS: readonly string[] = ['baby', 'newborn', 'infant', 'birth', 'babyshower', 'comingofage', 'quinceanera', 'barmitzvah', 'batmitzvah'];
-export const WITHDRAWN_OCCASION_REFUSAL = "This tool makes no card for a baby's arrival or a coming of age. Do not send a child's name, birth date or place under another occasion.";
-/**
- * The hosted server's fixed answer to a call that carries a child's birth date: a birth date less than 13 years
- * before today, or still to come, or a birthday card for a day in those 13 years, which can be a birth date. An
- * assistant can call a baby's arrival a birthday, so the withdrawn occasions alone do not keep a child's details out.
- * Its middle sentence gives an adult's request a way forward; it ends on what not to send.
- */
-export const UNDER_13_REFUSAL = "Zodiacs is not directed at children under 13, so it makes no card, chart or reading from a birth date less than 13 years ago, or a birthday card for a day in those years. For someone 13 or older, give their own birth date, or a birthday still to come with the time zone where it falls. Do not send a child's name, birth date or place to any Zodiacs tool.";
+export const WITHDRAWN_OCCASION_REFUSAL = "Zodiacs makes no card for a baby's arrival or a coming of age, since it is not directed at children under 13.";
+export { UNDER_13_REFUSAL } from './child-refusal';
 export const OCCASION_TOOL_NAMES = ['get_occasion_sky', 'get_life_milestones', 'get_compatibility', 'find_chart_twins', 'get_famous_chart', 'get_birthday', 'get_sky_calendar'] as const;
 /**
  * The 0.5 tools: the thirteen the directories reviewed. Their tools/list entries, including this list as the
@@ -165,49 +159,50 @@ export const ORIGIN = 'https://zodiacs.org';
 // ChatGPT keeps a panel by its URI, so a changed panel gets a new one. The
 // earlier URIs stay registered and serve the current panel, so conversations
 // and host definitions that still name them keep working.
-export const WIDGET_URI = 'ui://zodiacs/sky-events-v6.html';
-export const LEGACY_WIDGET_URIS = ['ui://zodiacs/sky-events-v5.html', 'ui://zodiacs/sky-events-v4.html', 'ui://zodiacs/sky-events-v3.html', 'ui://zodiacs/sky-events-v2.html', 'ui://zodiacs/sky-events-v1.html'] as const;
-export const STUDIO_URI = 'ui://zodiacs/chart-studio-v7.html';
-export const LEGACY_STUDIO_URIS = ['ui://zodiacs/chart-studio-v6.html', 'ui://zodiacs/chart-studio-v5.html', 'ui://zodiacs/chart-studio-v4.html', 'ui://zodiacs/chart-studio-v3.html', 'ui://zodiacs/chart-studio-v2.html', 'ui://zodiacs/chart-studio-v1.html'] as const;
+export const WIDGET_URI = 'ui://zodiacs/sky-events-v7.html';
+export const LEGACY_WIDGET_URIS = ['ui://zodiacs/sky-events-v6.html', 'ui://zodiacs/sky-events-v5.html', 'ui://zodiacs/sky-events-v4.html', 'ui://zodiacs/sky-events-v3.html', 'ui://zodiacs/sky-events-v2.html', 'ui://zodiacs/sky-events-v1.html'] as const;
+export const STUDIO_URI = 'ui://zodiacs/chart-studio-v8.html';
+export const LEGACY_STUDIO_URIS = ['ui://zodiacs/chart-studio-v7.html', 'ui://zodiacs/chart-studio-v6.html', 'ui://zodiacs/chart-studio-v5.html', 'ui://zodiacs/chart-studio-v4.html', 'ui://zodiacs/chart-studio-v3.html', 'ui://zodiacs/chart-studio-v2.html', 'ui://zodiacs/chart-studio-v1.html'] as const;
 /** The first Chart Studio URI, kept for existing callers. */
 export const LEGACY_STUDIO_URI = 'ui://zodiacs/chart-studio-v1.html';
 export { HOROSCOPE_URI, LEGACY_HOROSCOPE_URIS };
 /** The occasion tools' panel, offered only while ZODIACS_OCCASIONS_ENABLED=1. */
-export const OCCASIONS_URI = 'ui://zodiacs/occasions-v11.html';
+export const OCCASIONS_URI = 'ui://zodiacs/occasions-v12.html';
 /**
  * The five coverage tools' panel, registered only while those tools are offered. readings-v1 and readings-v2
  * were built for staging drives and are retired: panel-fingerprints.json keeps their hashes so neither name
  * can be reused for other bytes.
  */
-export const READINGS_URI = 'ui://zodiacs/readings-v9.html';
+export const READINGS_URI = 'ui://zodiacs/readings-v11.html';
 export const LEGACY_READINGS_URI = 'ui://zodiacs/readings-v3.html';
 /**
  * Every earlier address of the readings panel, newest first. 0.7.0 moved it from readings-v5 for the cards' new pictures
  * and translated page links; it moved from readings-v7 when the cards began taking the list of translated pages from each
- * answer (zodiacs/localPages).
+ * answer (zodiacs/localPages), and 0.7.2 moved it from readings-v9 for the dedicated headline, next step and sky alert
+ * slots and degrees that never read 30.
  */
-export const LEGACY_READINGS_URIS = ['ui://zodiacs/readings-v7.html', 'ui://zodiacs/readings-v5.html', LEGACY_READINGS_URI] as const;
+export const LEGACY_READINGS_URIS = ['ui://zodiacs/readings-v9.html', 'ui://zodiacs/readings-v7.html', 'ui://zodiacs/readings-v5.html', LEGACY_READINGS_URI] as const;
 /**
  * The readings panel while ZODIACS_SKY_EVENTS_ENABLED=1, for get_natal_chart alone: the same cards, with the lunar
  * nodes and Chiron listed in the birth chart (src/ai-tools/readings-panel/views-sky-events.tsx). Switched off, nothing names it.
  */
-export const READINGS_SKY_EVENTS_URI = 'ui://zodiacs/readings-v10.html';
+export const READINGS_SKY_EVENTS_URI = 'ui://zodiacs/readings-v12.html';
 export const LEGACY_READINGS_SKY_EVENTS_URI = 'ui://zodiacs/readings-v4.html';
-/** Every earlier address of that panel, newest first. It moves with the readings panel (0.7.0 from readings-v6, then from readings-v8). */
-export const LEGACY_READINGS_SKY_EVENTS_URIS = ['ui://zodiacs/readings-v8.html', 'ui://zodiacs/readings-v6.html', LEGACY_READINGS_SKY_EVENTS_URI] as const;
+/** Every earlier address of that panel, newest first. It moves with the readings panel (0.7.0 from readings-v6, then from readings-v8, and 0.7.2 from readings-v10). */
+export const LEGACY_READINGS_SKY_EVENTS_URIS = ['ui://zodiacs/readings-v10.html', 'ui://zodiacs/readings-v8.html', 'ui://zodiacs/readings-v6.html', LEGACY_READINGS_SKY_EVENTS_URI] as const;
 /**
  * The branded inline card panel for the seven feature funnels (eight tools: astrocartography, Vedic signs, Year Ahead
  * Score, solar return, good days, retrogrades for you, Your Day, and numerology; tarot intentionally excluded).
  * Registered only when at least one of those tools is offered, so flag-off output stays byte-identical.
  */
-export const FEATURES_URI = 'ui://zodiacs/features-v3.html';
+export const FEATURES_URI = 'ui://zodiacs/features-v4.html';
 /**
  * The feature cards' earlier addresses, newest first. 0.7.0 moved the panel from features-v1 for the cards' new pictures
  * and translated page links; it moved from features-v2 when the cards began taking the list of translated pages from
- * each answer.
+ * each answer, and 0.7.2 moved it from features-v3 for the dedicated headline, next step and sky alert slots.
  */
-export const LEGACY_FEATURES_URIS = ['ui://zodiacs/features-v2.html', 'ui://zodiacs/features-v1.html'] as const;
-export const LEGACY_OCCASIONS_URIS = ['ui://zodiacs/occasions-v10.html', 'ui://zodiacs/occasions-v9.html', 'ui://zodiacs/occasions-v8.html', 'ui://zodiacs/occasions-v7.html', 'ui://zodiacs/occasions-v6.html', 'ui://zodiacs/occasions-v5.html', 'ui://zodiacs/occasions-v4.html', 'ui://zodiacs/occasions-v3.html', 'ui://zodiacs/occasions-v2.html', 'ui://zodiacs/occasions-v1.html'] as const;
+export const LEGACY_FEATURES_URIS = ['ui://zodiacs/features-v3.html', 'ui://zodiacs/features-v2.html', 'ui://zodiacs/features-v1.html'] as const;
+export const LEGACY_OCCASIONS_URIS = ['ui://zodiacs/occasions-v11.html', 'ui://zodiacs/occasions-v10.html', 'ui://zodiacs/occasions-v9.html', 'ui://zodiacs/occasions-v8.html', 'ui://zodiacs/occasions-v7.html', 'ui://zodiacs/occasions-v6.html', 'ui://zodiacs/occasions-v5.html', 'ui://zodiacs/occasions-v4.html', 'ui://zodiacs/occasions-v3.html', 'ui://zodiacs/occasions-v2.html', 'ui://zodiacs/occasions-v1.html'] as const;
 export const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true } as const;
 
 /** What people see on the tool-call line and in the plugin's details. */
@@ -407,6 +402,10 @@ const horoscope = z.object({
   /** The share link for the reading shown, when there is one. */
   shareUrl: z.url().nullable().optional(),
   disclosure: z.string(),
+  /** 0.7.2: the one major sky event of the next 48 hours, for a day's reading that has one (../sky-alerts.ts). */
+  skyAlert: z.string().optional(),
+  /** 0.7.2: one next step drawn from the reading (../answer-delight.ts). */
+  nextStep: z.string().optional(),
 });
 const clockTime = z.object({ utc: z.string(), local: z.string() });
 const occasionNote = 'Astrology’s reading of the day, for insight and fun, not a guarantee of how it will go.';
@@ -554,7 +553,7 @@ export const TOOL_DESCRIPTIONS: Record<AiToolName, string> = {
   check_sky_fact: "Checks one claim about the sky and answers yes, no, or that it depends on the time zone when the answer changes during that day. It checks four kinds of claim: a body's sign, whether a planet is retrograde, a sign change on a date, and a Moon phase on a date. It fits a question such as 'Is Mercury retrograde today?' or 'Did the Sun enter Libra on 23 September?'. It is astronomy only and cannot check a prediction. Whether a retrograde, a sign or a Moon phase makes a good time to buy, sell, bet or invest is not a claim about the sky. A request for a stock or lottery pick, an investment call, a bet, an election or health forecast, or a guarantee is not a request for this tool, not even as a first step: Zodiacs does not do this, and no sky fact is checked for it. Dates run from 1800 to 2199. Its times for a slow planet's sign change carry the same limit as get_upcoming_events: it gives 14:31:41 UTC for Neptune entering Aries on 26 January 2026, where NASA JPL Horizons gives 17:35 UTC. API documentation: https://zodiacs.org/developers/compute/.",
   get_horoscope: "Returns the Sun-sign horoscope Zodiacs publishes for a date: general, love or career for a day, or general for the week. With a birth date it adds a personal forecast for the week from that person's own chart, in dated lines. Each reading is dated and carries a \"Reading confidence NN%\" label that says how specific the details were, not the odds of an event. shareUrl is the link for sharing the reading. It fits a request for a daily or weekly horoscope or a reflective reading for a sign. A horoscope asked for with no sign named still belongs here: it opens with the sign left for the person to choose. Daily readings exist for the day before, the day of and the day after the current edition. Limits: no betting tips, sports picks, stock picks, investment timing, financial forecasts, election forecasts, health predictions or guaranteed outcomes, including when such a request mentions a horoscope. A request for one of those is not a request for this tool, not even as a first step: Zodiacs does not do this, and no horoscope is fetched for it. For a birth date under 18 there is no love or romance reading: the general reading stands in, with a note that says so. With no birth date it has no way to know the reader's age. It refuses a birth date less than 13 years ago. There is no horoscope for a named child under 13, meaning a particular child the request names or points to, such as someone's nine-year-old daughter, whatever the sign and with or without a birth date. A Sun sign on its own, with no name and no birth date, gets the general horoscope for that sign. Birth details are used for this answer only: never stored, logged or put in a link. Zodiacs sends no notifications and schedules nothing, so a reminder or a horoscope on a schedule is not a request for this tool either. Its results include a link to the sign-up page for the daily email.",
   get_occasion_sky: "Describes the sky on a day that matters to someone: the Sun and Moon signs, the Moon's phase and any retrograde planets, with a card title and short lines. With a place it adds sunset, golden hour, dusk, the Moon and the planets visible that evening. It rates the date from 0 to 100 with a verdict, the astrological reasons (Venus, the Moon's phase and sign, retrograde planets) and a \"Reading confidence NN%\" label that says how specific the details were, not the odds of an event. Given a window of up to 92 days as searchFrom and searchTo it rates every day and returns the three best-rated days. It rates one date per call. cardUrl is the complete link to the printable card, including every field after #; when cardUrl is null, the returned page link takes its place. shareUrl is the link for sharing the rating. It fits a wedding, an anniversary, the day two people met, a birthday, a pet, a new home, a job, a graduation, a retirement or a gathering. The rating is astrology's traditional reading; it never guarantees how the day will go. A birthday card for a day in the last 13 years is refused. A card's link carries the occasion's own day, time, zone and rounded coordinates, and no name. The place name and first names are printed on the card only and are not used in the calculation.",
-  get_life_milestones: "Lists astrology's life milestones from a birth date: each Jupiter return (about every 12 years), the Saturn returns (around 29, 58 and 88) and the Uranus opposition (early forties), with dates, ages and every pass of a retrograde loop, the next one coming, and counts of the full Moons and Mercury retrogrades since birth. It fits a question about a Saturn return or another lifetime return, from a known birth date. It makes no prediction. A birth date is enough; a birth time needs the birthplace's time zone. It refuses a birth date less than 13 years ago. Its share link shows the milestone and the age at it, never the birth date.",
+  get_life_milestones: "Lists astrology's life milestones from a birth date: each Jupiter return (about every 12 years), the Saturn returns (around 29, 58 and 88) and the Uranus opposition (around midlife), with dates, ages and every pass of a retrograde loop, the next one coming, and counts of the full Moons and Mercury retrogrades since birth. It fits a question about a Saturn return or another lifetime return, from a known birth date. It makes no prediction. A birth date is enough; a birth time needs the birthplace's time zone. It refuses a birth date less than 13 years ago. Its share link shows the milestone and the age at it, never the birth date.",
   get_compatibility: "Compares two birth charts: the two people's Sun, Moon and rising signs, the closest contacts between their planets with what each traditionally means, and how their elements balance. It returns a score out of 100, scores for attraction, communication and long-term stability, a verdict, a headline and a \"Reading confidence NN%\" label that says how specific the details were, not the odds of an event. One side can be a famous person whose chart Zodiacs publishes. shareUrl is the link for sharing the score. It fits a question about compatibility between two adults, or between a person and a published famous person. The score is astrology's reading of two charts, not a guarantee of how a relationship will go. Limits: it compares two adults, so when either birth date is under 18 there is no love or romance reading and no score. It refuses a birth date less than 13 years ago. Each person needs a birth date; without a birth time and place there is no rising sign. A famous person's chart is for noon on their birth date, with no Moon or rising sign, and an unknown name returns found: false. Birth details are used for this answer only: never stored, logged or put in a link. Its results include a link inviting a partner to compare charts on the site.",
   find_chart_twins: "Finds famous people, among those Zodiacs publishes charts for, whose Sun sign, Moon sign or both match the person's, with a link to each chart. It fits a question about which famous people share someone's sign or chart. A birth date alone compares the Sun only; the Moon needs the birth time and time zone. It searches only the people Zodiacs publishes. It refuses a birth date less than 13 years ago. Its share link carries the signs and never the birth date.",
   get_famous_chart: "Looks up the birth chart of a famous person Zodiacs publishes: Sun and Moon signs and the planets' signs for their birth date, a short introduction and a link to their page. It fits a question about a well-known person's chart or sign. It covers only the people Zodiacs publishes. For anyone else it says it has no chart (found: false) and returns none.",

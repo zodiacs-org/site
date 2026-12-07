@@ -1,5 +1,80 @@
 # OpenAI portal review record
 
+## Zodiacs 0.7.2 prepared, 4 December 2026, and rebuilt, 7 December 2026
+
+Not uploaded. Zodiacs 0.7.2 (`integrations/packages/zodiacs-sky-0.7.2.zip`,
+228,725 bytes, SHA-256 `32aba6b0b91a0a55f096595319ee37a11ee08865a6685e7961339b4df515462f`)
+and Developer 0.3.66 (`zodiacs-developer-0.3.66.zip`, 11,024,096 bytes, SHA-256
+`36868aee7998c8fb6fce5cd5fd279e727f3b6c6e2744d0a9efc9c35188c34d46`) are built from the
+ZOD-441 branch. Against 0.7.1 they change:
+
+- the listing's words (ZOD-449): the subtitle "Check the sky. Compare charts.",
+  and an About and package description that lead with checking the sky,
+  finding famous people who share your signs and comparing two charts; the
+  About ends on the age rules (no reading for a named child under 13, and
+  teen readings free of adult themes);
+- the listing's starter prompts, now "Is Mercury retrograde right now?",
+  "Which famous people share my Sun or Moon sign?" and "Can my friend and I
+  compare our charts and find something to talk about?", which the server
+  also lists as MCP prompts wherever it offers chart twins and compatibility,
+  and which the welcome for "hi" or "help" leads with (the years it covers
+  now follow in their own coverage statement);
+- the panels: `horoscopes-v9` (the one global launcher, with the same three
+  questions one tap away under the sign picker; until the host settles that
+  the reading is not for someone under 18, the third asks how two Sun signs
+  get along as friends), `sky-events-v7`, `chart-studio-v8` and
+  `occasions-v12` among the thirteen, and `readings-v11`, `readings-v12` and
+  `features-v4` for the later tools, with every earlier address still served;
+- the answers about children and teens: a birth date less than 13 years ago
+  is refused before any question about a sign, a zone or another field, in
+  the same words on `/mcp` and in a direct call; the horoscope panel then
+  shows that refusal alone, with no sign picker; a reading for someone 13 to
+  17 stays softened when another sign is picked in the panel, in whichever
+  order the host delivers the answer and its panel; and a comparison with
+  someone under 18 is refused before the other chart is asked for;
+- the hosted server's other input checks: an argument named `__proto__` is
+  refused, and a request for an unsupported protocol version keeps the SDK's
+  own error;
+- the thirteen published definitions, in four places that
+  `src/ai-tools/published-tools.ts` records: `get_life_milestones`'
+  description ("around midlife"), the four panel addresses above, no
+  launcher on the six occasion tools that need details first, and optional
+  output fields (`skyAlert` and `nextStep` for `get_horoscope`, `headline`
+  and `nextStep` for `get_compatibility`, `nextStep` for `get_famous_chart`);
+- the bundled skill: a description that leads with the questions people ask,
+  the under-13 rule (also in its closing privacy paragraph), the 13 to 17
+  friendship floor, the birth date before the birthplace, tarot named only
+  where the server lists a tarot tool, and `get_solar_return`'s real inputs;
+- the bundled README, which now names the 27 tools production lists, each
+  panel's current address, the five launchers and the starter prompts.
+
+Dias approved these changes on 5 December 2026, and the listing's ZOD-449
+words and starter prompts on 7 December 2026. Both ZIPs were rebuilt on
+7 December for them; none of the earlier 0.7.2 builds was uploaded (Sky:
+230,138 bytes, SHA-256 `9672c9a2a123ea7b55ad95d8cfc012567aeae957c9cde435c833adcffc1d5571`, and
+232,428 bytes, SHA-256 `fa36b437c863808a5287283ce6624fd95a614d61ff51aabf92de28187662e297`;
+Developer: 11,015,237 bytes, SHA-256
+`5921097d7d82e6839cf680d5f84f803ce97d79839200523b5c6e86ed832db6a2`, and
+11,023,803 bytes, SHA-256
+`e8bc995691ddacb43dff8b655d3641eeb16f175f8eab12f5934c900120c44e5a`). The last
+Developer build reads what people write only for the tools its local server
+offers: a call to any other tool gets the SDK's unknown-tool error, as in
+0.3.65, with no format hint and no refusal for a tool it does not have.
+
+The five positive and three negative review cases are unchanged. The
+pre-submission gate (`CHATGPT_GATE=1 GATE_ALLOW_NO_PAGES=1`) serves `/mcp`
+with production's switches for its 27 tools, so the eight feature tools, their
+panel and the starter prompts are checked there as well as on `/mcp/de440`. Its
+scan of each panel's strings sets aside the patterns a panel rewrites out of
+its own copy (the features panel turns "trade" into "exchange"), and still reads
+what replaces them. On 7 December it passed with no failure against this
+build (71 tests, and one skipped: the listing pages, which need a site build),
+checking the starter prompts on both routes, the three questions under the
+sign picker for an adult and the friendship question in place of the third
+when the reader's age is not settled, each at least 44px on a 375px phone.
+Nothing in the portal was changed. An upload, a submission and the production
+deploy that a rescan would see all wait for Dias's yes.
+
 ## Tool copy checked after R44, 28 October 2026
 
 Dias approved a rescan so that the app's copy of the tools would match

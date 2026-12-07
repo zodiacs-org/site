@@ -21,6 +21,8 @@ import { SUN } from '../../lib/interpretations';
 import { skyCalendarEvents } from '../../lib/return-visits/sky-calendar';
 import { formatLongitude, signBySlug, signForLongitude, type Sign } from '../../lib/signs';
 import { birthdayShareUrl, skyCalendarShareUrl } from '../share-links';
+import { skippedTimeNoteFor } from '../clock-notes';
+import { roundToMinute } from '../minute';
 import { peopleBornOn, personUrl } from './people';
 
 const HOUR = 3_600_000;
@@ -125,6 +127,19 @@ export type BirthdayData = z.infer<typeof birthdayData>;
 
 export interface ToolLink { title: string; url: string }
 
+/** What a decan's traditional ruler is read as adding to its sign: one plain clause each, for the seven classical rulers. */
+const DECAN_RULER_GIFT: Readonly<Record<string, string>> = {
+  Mars: 'drive and courage',
+  Sun: 'warmth and confidence',
+  Jupiter: 'generosity and a wider view',
+  Venus: 'grace and an eye for what pleases',
+  Mercury: 'a quick, curious mind',
+  Saturn: 'patience and staying power',
+  Moon: 'feeling and care',
+};
+/** The Sun and the Moon take their article in a sentence; the planets do not. */
+const rulerName = (ruler: string) => (ruler === 'Sun' || ruler === 'Moon' ? `the ${ruler}` : ruler);
+
 /** A computed instant as UTC and as the place's clock reads it (as src/ai-tools/tools.ts writes it). */
 function clock(at: Date, timeZone: string | null): z.infer<typeof clockTime> {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
@@ -172,6 +187,17 @@ async function birthInstant(
   return new Date(utc.getTime() + DAY / 2);
 }
 
+/**
+ * For a birth time the birthplace clock skipped, which birthInstant reads at the same moment on the new clock: the
+ * sentence every hosted tool says that in (../clock-notes.ts). Null for a time the clock showed, or no time.
+ */
+async function skippedBirthTime(
+  birthDate: string, time: string | null, timeZone: string | null, longitude: number | null, localTime: LocalTimeModule,
+): Promise<string | null> {
+  if (!time || !timeZone) return null;
+  return skippedTimeNoteFor(birthDate, time, await resolveLocal(localTime, { date: birthDate, time, zone: timeZone }, longitude));
+}
+
 export async function getBirthday(
   input: BirthdayInput,
   localTime: LocalTimeModule,
@@ -204,10 +230,12 @@ export async function getBirthday(
   let birthUtc: Date | null = null;
   let timeZone: string | null = null;
   let sunAtBirth: BirthdayData['sunAtBirth'] = null;
+  let clockNote: string | null = null;
   const timeKnown = args.time !== undefined;
   if (args.birthDate) {
     timeZone = args.zone ? await canonicalZone(args.zone, localTime) : null;
     birthUtc = await birthInstant(args.birthDate, args.time ?? null, timeZone, args.longitude ?? null, localTime);
+    clockNote = await skippedBirthTime(args.birthDate, args.time ?? null, timeZone, args.longitude ?? null, localTime);
     const lon = bodyLongitude('Sun', birthUtc);
     sunAtBirth = { longitude: Math.round(lon * 1e4) / 1e4, position: formatLongitude(lon), timeKnown };
   }
@@ -241,8 +269,8 @@ export async function getBirthday(
       first: span.lo, last: span.hi,
       rulers: span.hiRuler ? [span.ruler, span.hiRuler] : [span.ruler],
       text: span.lo === span.hi
-        ? `The ${decanOrdinal(span.lo)} decan of ${sign.name} (${(span.lo - 1) * 10}°–${span.lo * 10}°), whose traditional ruler is ${span.ruler}.`
-        : `The date straddles the ${span.lo * 10}° line: depending on the birth year and hour, the Sun falls in the ${decanOrdinal(span.lo)} or ${decanOrdinal(span.hi)} decan of ${sign.name} (traditional rulers ${span.ruler} and ${span.hiRuler}).`,
+        ? `The ${decanOrdinal(span.lo)} decan of ${sign.name} (${(span.lo - 1) * 10}° to ${span.lo * 10}°), whose traditional ruler is ${rulerName(span.ruler)}: tradition reads it as adding ${DECAN_RULER_GIFT[span.ruler] ?? 'its own colour'} to ${sign.name}.`
+        : `The date straddles the ${span.lo * 10}° line: depending on the birth year and hour, the Sun falls in the ${decanOrdinal(span.lo)} or ${decanOrdinal(span.hi)} decan of ${sign.name} (traditional rulers ${rulerName(span.ruler)} and ${rulerName(span.hiRuler!)}), read as adding ${DECAN_RULER_GIFT[span.ruler] ?? 'its own colour'} or ${DECAN_RULER_GIFT[span.hiRuler!] ?? 'its own colour'}.`,
     };
   } else if (entry.cusp) {
     const summary = cuspSummary(entry.cusp);
@@ -292,7 +320,8 @@ export async function getBirthday(
     let range: NonNullable<BirthdayData['solarReturn']>['range'] = null;
     let note: string;
     if (timeKnown) {
-      note = `Computed from the birth time given${timeZone ? ` in ${timeZone}` : ''}. Times read on the birthplace's clock.`;
+      // A skipped birth time is said first, as the other tools say it.
+      note = `${clockNote ? `${clockNote} ` : ''}Computed from the birth time given${timeZone ? ` in ${timeZone}` : ''}. Times read on the birthplace's clock.`;
     } else {
       // The first and last minute of the birth date: on the zone's clock, or anywhere on Earth without one.
       const [first, last] = timeZone
@@ -381,6 +410,21 @@ function feedContents(): { contains: string[]; covers: { from: string; to: strin
   return { contains, covers: { from: starts[0], to: ends[ends.length - 1] } };
 }
 
+/**
+ * "Next up: the new moon on 9 December 2026 at 00:51 UTC." or, for a retrograde window, "Next up: Jupiter retrograde,
+ * from 13 December 2026 at 00:56 UTC to 13 April 2027 at 02:11 UTC."
+ */
+function nextEventLine(id: string, start: string, end: string | null): string | null {
+  const title = skyCalendarEvents('en').find((event) => event.id === id)?.summary;
+  if (!title) return null;
+  // To the nearest minute, as every tool shows a sky event (../minute.ts): the feed's 00:51:51 new Moon reads 00:52.
+  const when = (instant: string) => {
+    const shown = roundToMinute(instant);
+    return `${new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(shown)} at ${shown.toISOString().slice(11, 16)} UTC`;
+  };
+  return end ? `Next up: ${title}, from ${when(start)} to ${when(end)}.` : `Next up: the ${title.charAt(0).toLowerCase()}${title.slice(1)} on ${when(start)}.`;
+}
+
 export function getSkyCalendar(
   input: SkyCalendarInput,
   now: Date,
@@ -399,6 +443,8 @@ export function getSkyCalendar(
     .slice(0, 3);
   const next = upcoming.map(({ title, start, end }) => ({ title, start, end }));
   const shareUrl = upcoming[0] ? skyCalendarShareUrl(origin, upcoming[0]) : null;
+  // The note ends on the feed's next event, in English as the note is, whatever the titles' language.
+  const nextUp = upcoming[0] ? nextEventLine(upcoming[0].id, upcoming[0].start, upcoming[0].end) : null;
   const data = skyCalendarData.parse({
     language, feedUrl, subscribeUrl, pageUrl, shareUrl, ...feedContents(), next,
     howTo: {
@@ -406,7 +452,7 @@ export function getSkyCalendar(
       apple: `On an iPhone, iPad or Mac, open ${subscribeUrl}; or in Calendar on a Mac choose File → New Calendar Subscription and paste ${feedUrl}.`,
       outlook: `In Outlook, choose Add calendar → Subscribe from web, and paste ${feedUrl}.`,
     },
-    note: 'A public feed of computed sky events; it takes no personal details. Subscribing keeps it up to date, and times show in your calendar\'s time zone.',
+    note: `A public feed of computed sky events; it takes no personal details. Subscribing keeps it up to date, and times show in your calendar's time zone.${nextUp ? ` ${nextUp}` : ''}`,
   });
   return { data, links: [{ title: 'Sky calendar on Zodiacs', url: pageUrl }] };
 }

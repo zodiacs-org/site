@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { TOOL_DESCRIPTIONS } from './contracts';
 import { ASK_FIRST, CHILD_HOROSCOPE, OUTSIDE_ZODIACS, WHICH_TOOL } from './server';
 import { executeAiTool } from './tools';
-import { asInventedExamples, descriptionWithoutZod64, INVENTED_EXAMPLES, PLAIN_DESCRIPTIONS, PUBLISHED_TOOLS_068, withoutZod64, ZOD_207_SENTENCES } from './published-tools';
+import { asInventedExamples, descriptionWithoutZod441, descriptionWithoutZod64, INVENTED_EXAMPLES, PLAIN_DESCRIPTIONS, PUBLISHED_TOOLS_068, withoutZod64, ZOD_207_SENTENCES } from './published-tools';
 
 /**
  * ZOD-207 (a draft on top of ZOD-58): the wording added after 200 questions were tried on two assistants
@@ -39,8 +39,8 @@ describe('the routing wording from the assistant tryouts', () => {
   it('is the saved tools/list and instructions of the fix round, and of the join with main', () => {
     for (const folder of ['fix-round', 'join']) {
       const listed = saved(folder, 'tools-list.json').tools as Listed[];
-      // Saved before ZOD-64, so compared with today's descriptions as they read before its minute time.
-      for (const { name, description } of listed) expect(description, `${folder} ${name}`).toBe(descriptionWithoutZod64(name, TOOL_DESCRIPTIONS[name as keyof typeof TOOL_DESCRIPTIONS]));
+      // Saved before ZOD-64 and 0.7.2, so compared with today's descriptions as they read before its minute time and the milestones wording.
+      for (const { name, description } of listed) expect(description, `${folder} ${name}`).toBe(descriptionWithoutZod441(name, descriptionWithoutZod64(name, TOOL_DESCRIPTIONS[name as keyof typeof TOOL_DESCRIPTIONS])));
       const instructions = saved(folder, 'initialize.json').instructions as string;
       expect(instructions).toContain(ASK_FIRST);
       expect(instructions).toContain(OUTSIDE_ZODIACS);

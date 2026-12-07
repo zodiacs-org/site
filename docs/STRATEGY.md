@@ -1,5 +1,7 @@
 # zodiacs.org — Product, UX, SEO & Technical Strategy
 
+Sections 1 to 5 are the plan of August 2026, kept as a record. Operating decisions are in `AGENTS.md`; what a reader is promised is in `docs/positioning/`. Where this file and those disagree, this file is stale.
+
 **The plan: make zodiacs.org one of the most-visited free astrology destinations by giving people genuinely useful tools, guides, and visual experiences, with saved charts as an optional local-first profile layer, Astrofolio as the consumer collection experience, and the token Registry as one dignified wing of the house rather than the house itself.**
 
 This document is the operating strategy for the Learn / Explore / Collect restructure. The companion implementation record lives in the repo history; the design contract lives in `src/styles/tokens.css` and the component library.

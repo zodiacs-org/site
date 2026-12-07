@@ -7,6 +7,7 @@
  */
 import { signBySlug, signName } from '../../signs';
 import { aspectLabel, planetLabel } from '../../i18n/astrology';
+import { aspectMeaning, freshVariant } from './fresh';
 import { cap, monthName, monthYear, pick, weekday } from './format';
 import type {
   EventFact,
@@ -126,7 +127,7 @@ const ADVICE: Record<number, string> = {
   2: 'Anote o que de fato importa para você e o que dá firmeza ao seu dia a dia.',
   3: 'Responda à mensagem pendente e deixe por escrito o que foi combinado.',
   4: 'Veja do que a casa precisa e reserve tempo para isso antes de aceitar outro compromisso.',
-  5: 'Separe um tempo para algo que você faz só por gosto, sem pensar no resultado.',
+  5: 'Separe um tempo para algo que você faça só por gosto, sem pensar no resultado.',
   6: 'Organize a lista do dia e tire dela uma tarefa que não é sua.',
   7: 'Fale com clareza com a outra pessoa e pergunte em vez de supor.',
   8: 'Separe o que é seu, o que é dividido com alguém e o que ainda falta acertar.',
@@ -236,6 +237,15 @@ class Page {
     this.used.add(line);
     return line;
   }
+  /** Uma forma que a página ainda não disse, contada sem a casa (ZOD-447); vazia quando todas já foram. */
+  fresh(lines: readonly string[], pool: string, seed: number): string {
+    return freshVariant(lines, pool, seed, this.used);
+  }
+  /** O sentido de um aspecto: moldura e tom escolhidos à parte, sem repetir nenhum dos dois na página. */
+  aspect(frames: readonly string[], tones: readonly string[], type: string, two: boolean): string {
+    // O primeiro aspecto da página mantém a moldura e o tom de antes.
+    return aspectMeaning(frames, tones, type, two, 0, this.used);
+  }
 }
 
 /** Como cada signo funciona melhor, numa frase. */
@@ -244,7 +254,7 @@ const KEY: Record<string, string> = {
   taurus: 'Touro se sai melhor no próprio ritmo, sem abrir mão do que de fato traz segurança.',
   gemini: 'Para Gêmeos, a clareza vem de escolher uma conversa e levá-la até o fim.',
   cancer: 'Para Câncer, cuidar não significa carregar tudo sozinho: o que você precisa também conta.',
-  leo: 'Leão brilha mais quando o conteúdo está pronto antes de subir ao palco.',
+  leo: 'Leão brilha mais quando sobe ao palco com o conteúdo já pronto.',
   virgo: 'Para Virgem, basta melhorar uma coisa e fazê-la bem; não é preciso corrigir tudo.',
   libra: 'Para Libra, o equilíbrio chega quando você diz o que prefere em vez de adivinhar o que os outros querem.',
   scorpio: 'A força de Escorpião está em saber o que guardar e o que soltar, sem drama.',
@@ -300,20 +310,50 @@ const KIND_WORK: Record<string, string> = {
   pisces: 'Peixes rende quando a tarefa tem um sentido claro.',
 };
 
-const ASPECT_MEANING: Record<string, string> = {
-  conjunction: 'As duas áreas se juntam: o que você fizer numa aparece na outra.',
-  sextile: 'É uma oportunidade tranquila; aproveite com um passo pequeno e concreto.',
-  square: 'Há atrito entre as duas áreas; ajuste uma antes de forçar a outra.',
-  trine: 'As coisas fluem entre as duas áreas; bom momento para avançar sem forçar.',
-  opposition: 'As duas áreas puxam para lados opostos; procure o meio-termo.',
-};
-
-const ASPECT_SAME_HOUSE: Record<string, string> = {
-  conjunction: 'O efeito se concentra nesse setor.',
-  sextile: 'É uma oportunidade tranquila; aproveite com um passo pequeno e concreto.',
-  square: 'Há atrito dentro do mesmo assunto; ajuste uma parte antes de forçar a outra.',
-  trine: 'As coisas fluem; bom momento para avançar sem forçar.',
-  opposition: 'O mesmo assunto puxa para dois lados; procure o meio-termo.',
+/**
+ * A moldura de um aspecto: as casas que ele liga. Cada forma começa com
+ * palavras diferentes, para os aspectos de um mesmo mês não abrirem igual.
+ */
+const ASPECT_FRAMES = (h1: number, h2: number) => [
+  `De um lado, ${theme(h1)}; do outro, ${theme(h2)}.`,
+  `O aspecto liga ${theme(h1)} ${theme(h2, 'a')}.`,
+  // Sem particípio que concorde com os temas: "pelo prazer e pelas viagens" serve a qualquer gênero (ZOD-447).
+  `A ligação passa ${contract('por', THEME_ITEMS[h1][0])} e ${contract('por', THEME_ITEMS[h2][0])}.`,
+  `Entram em jogo ${theme(h1)}, por um lado, e ${theme(h2)}, por outro.`,
+];
+/** Os dois corpos na mesma casa. */
+const ASPECT_FRAMES_ONE = (h: number) => [
+  `Os dois atuam ${theme(h, 'em')}.`,
+  `O aspecto fica num só setor: ${theme(h)}.`,
+  `Um único setor está em jogo: ${theme(h)}.`,
+];
+/** O tom de cada tipo de aspecto, em três formas que se sustentam sozinhas. */
+const ASPECT_TONES: Record<string, string[]> = {
+  conjunction: [
+    'As duas forças agem juntas.',
+    'Os efeitos se somam: um só gesto pode valer em dobro.',
+    'O que se move num ponto puxa o resto.',
+  ],
+  sextile: [
+    'É uma oportunidade tranquila; aproveite com um passo pequeno e concreto.',
+    'Abre-se uma porta discreta: basta um gesto concreto para atravessá-la.',
+    'Uma chance modesta pede só um primeiro passo.',
+  ],
+  square: [
+    'Há atrito; ajuste uma coisa antes de forçar outra.',
+    'Uma tensão pede um ajuste, não um empurrão.',
+    'Melhor corrigir um detalhe do que empurrar com mais força.',
+  ],
+  trine: [
+    'As coisas fluem; bom momento para avançar sem forçar.',
+    'Tudo anda com menos esforço do que de costume: aproveite para seguir em frente.',
+    'O terreno é favorável: um esforço pequeno rende muito.',
+  ],
+  opposition: [
+    'Há dois puxões em sentidos opostos; procure o meio-termo.',
+    'É preciso equilíbrio entre duas demandas contrárias.',
+    'Em vez de escolher um lado, procure o que sirva aos dois.',
+  ],
 };
 
 const SLOW = new Set(['Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']);
@@ -361,67 +401,95 @@ function eventNoun(fact: EventFact): string {
   return cap(eventClause(fact));
 }
 
-/** O que o evento significa na casa onde cai: as variantes, a partir da do dia, para o texto não se repetir. */
-function meaningVariants(fact: EventFact): string[] {
+/** As formas do que o evento significa na casa onde cai (os aspectos à parte), com o grupo que as conta. */
+function meaningVariants(fact: EventFact): { pool: string; lines: string[] } {
   const h = fact.houses[0];
-  if (!h) return [];
-  const day = Number(fact.at.slice(8, 10)) + Number(fact.at.slice(5, 7));
-  const rotate = (lines: string[]) => lines.map((_, i) => lines[(i + day) % lines.length]);
   switch (fact.eventKind) {
     case 'ingress':
       return SLOW.has(fact.body ?? '')
-        ? rotate([
-          `Começa uma fase longa para ${theme(h)}.`,
-          `Abre-se um capítulo de anos para ${theme(h)}.`,
-          `Daqui em diante, vale rever o jeito de lidar com ${theme(h)}.`,
-        ])
-        : rotate([
-          `Nas próximas semanas, o foco vai para ${theme(h)}.`,
-          `Por algumas semanas, a atenção se volta para ${theme(h)}.`,
-          `O assunto das próximas semanas passa a ser ${theme(h)}.`,
-        ]);
+        ? {
+          pool: 'ingress:slow',
+          lines: [
+            `Começa uma fase longa para ${theme(h)}.`,
+            `Abre-se um capítulo de anos para ${theme(h)}.`,
+            `Daqui em diante, vale rever o jeito de lidar com ${theme(h)}.`,
+          ],
+        }
+        : {
+          pool: 'ingress:fast',
+          lines: [
+            `Nas próximas semanas, o foco vai para ${theme(h)}.`,
+            `Por algumas semanas, a atenção se volta para ${theme(h)}.`,
+            `O assunto das próximas semanas passa a ser ${theme(h)}.`,
+            `Até a próxima mudança de signo, ganham espaço ${theme(h)}.`,
+            `Neste trecho do mês, vale dar mais tempo ${theme(h, 'a')}.`,
+          ],
+        };
     case 'station':
       return fact.eventType === 'retrograde'
-        ? rotate([
-          `Hora de revisar ${theme(h)} antes de assumir qualquer compromisso novo.`,
-          `É tempo de rever ${theme(h)}, sem pressa.`,
-          `Vale olhar de novo para ${theme(h)} e corrigir o que for preciso.`,
-        ])
-        : rotate([
-          `O que estava parado ${theme(h, 'em')} volta a andar.`,
-          `O impulso volta para ${theme(h)}.`,
-          `As decisões adiadas sobre ${theme(h)} podem avançar.`,
-        ]);
+        ? {
+          pool: 'station:retrograde',
+          lines: [
+            `Hora de revisar ${theme(h)} antes de assumir qualquer compromisso novo.`,
+            `É tempo de rever ${theme(h)}, sem pressa.`,
+            `Vale olhar de novo para ${theme(h)} e corrigir o que for preciso.`,
+          ],
+        }
+        : {
+          pool: 'station:direct',
+          lines: [
+            `O que estava parado ${theme(h, 'em')} volta a andar.`,
+            `O impulso volta para ${theme(h)}.`,
+            `As decisões adiadas sobre ${theme(h)} podem avançar.`,
+          ],
+        };
     case 'lunation':
       return fact.eventType === 'full'
-        ? rotate([
-          `Algo que vinha amadurecendo ${theme(h, 'em')} chega ao ponto.`,
-          `O que você vem cultivando ${theme(h, 'em')} fica à vista.`,
-        ])
-        : rotate([
-          `É um bom começo para ${theme(h)}.`,
-          `Bom momento para plantar algo novo ${theme(h, 'em')}.`,
-        ]);
+        ? {
+          pool: 'lunation:full',
+          lines: [
+            `Algo que vinha amadurecendo ${theme(h, 'em')} chega ao auge.`,
+            `O que você vem cultivando ${theme(h, 'em')} fica à vista.`,
+          ],
+        }
+        : {
+          pool: 'lunation:new',
+          lines: [
+            `Bom momento para começar algo novo no que diz respeito ${theme(h, 'a')}.`,
+            `Boa data para dar o primeiro passo em relação ${theme(h, 'a')}.`,
+          ],
+        };
     case 'eclipse':
-      return rotate([
-        `Marca uma virada ${theme(h, 'em')}; melhor não forçar decisões nesse mesmo dia.`,
-        `Traz uma mudança de rumo ${theme(h, 'em')}; dê alguns dias antes de decidir.`,
-      ]);
-    case 'aspect': {
-      const [h1, h2] = fact.houses;
-      const type = fact.eventType ?? 'conjunction';
-      return h2 && h2 !== h1
-        ? [`De um lado, ${theme(h1)}; do outro, ${theme(h2)}. ${ASPECT_MEANING[type]}`]
-        : [`Os dois atuam ${theme(h1, 'em')}. ${ASPECT_SAME_HOUSE[type]}`];
-    }
+      return {
+        pool: 'eclipse',
+        lines: [
+          `Marca uma virada ${theme(h, 'em')}; melhor não forçar decisões nesse mesmo dia.`,
+          `Traz uma mudança de rumo ${theme(h, 'em')}; dê alguns dias antes de decidir.`,
+        ],
+      };
+    case 'aspect':
+      return { pool: 'aspect', lines: [] };
   }
+}
+
+/** O que o evento significa, numa forma que a página ainda não disse; sem nenhuma, basta a frase com a data. */
+function eventMeaning(fact: EventFact, page: Page): string {
+  const [h1, h2] = fact.houses;
+  if (!h1) return '';
+  if (fact.eventKind === 'aspect') {
+    const two = Boolean(h2 && h2 !== h1);
+    const type = fact.eventType ?? 'conjunction';
+    return page.aspect(two ? ASPECT_FRAMES(h1, h2) : ASPECT_FRAMES_ONE(h1), ASPECT_TONES[type] ?? [], type, two);
+  }
+  const { pool, lines } = meaningVariants(fact);
+  return page.fresh(lines, pool, Number(fact.at.slice(8, 10)) + Number(fact.at.slice(5, 7)));
 }
 
 function factSentence(fact: Fact, page: Page, lead = ''): string {
   if (fact.kind === 'position') return `${cap(`${lead}${positionClause(fact)}`)}.`;
   const timed = fact.eventKind === 'lunation' || fact.eventKind === 'eclipse' || fact.eventKind === 'aspect';
   const at = `No dia ${date(fact.at)}${timed ? `, ${clock(fact.at)},` : ','}`;
-  return `${at} ${eventClause(fact)}. ${page.vary(meaningVariants(fact))}`.trim();
+  return `${at} ${eventClause(fact)}. ${eventMeaning(fact, page)}`.trim();
 }
 
 const firstHouse = (facts: Fact[]) => facts.find((fact) => fact.kind === 'position')?.house
@@ -492,9 +560,12 @@ function weekly(ctx: PeriodContext): LocalizedPassage[] {
       const [start, ...rest] = moons;
       const end = rest.at(-1)!;
       const mid = rest.length > 1 ? rest[0] : undefined;
-      const midText = mid ? `; por volta de ${weekday(L, mid.at)}, passa para ${theme(mid.house)}` : '';
+      // As posições são retratos do meio-dia UTC, não a hora da mudança de signo: dizem onde a Lua está
+      // naquele dia ("na quinta-feira, ela já está em Libra"), nunca o dia em que ela entra ou chega.
+      const day = mid ? weekday(L, mid.at) : '';
+      const midText = mid ? ` ${/feira$/u.test(day) ? 'Na' : 'No'} ${day}, ela já está em ${sign(mid.sign)}, no terreno ${theme(mid.house, 'de')}, e a` : ' A';
       return {
-        text: `A semana ${range(ctx.from, ctx.through)} começa com a Lua em ${sign(start.sign)}, no terreno ${theme(start.house, 'de')}${midText}; no fim da semana, chega ${theme(end.house, 'a')}. ${page.mark(KEY[s])}`,
+        text: `A semana ${range(ctx.from, ctx.through)} começa com a Lua em ${sign(start.sign)}, no terreno ${theme(start.house, 'de')}.${midText} semana termina com a Lua em ${sign(end.sign)}, no terreno ${theme(end.house, 'de')}. ${page.mark(KEY[s])}`,
       };
     }
     const h = firstHouse(facts);
@@ -556,7 +627,7 @@ function datedList(facts: Fact[], page: Page): string {
   return facts
     .filter((fact): fact is EventFact => fact.kind === 'event')
     // Um evento já explicado na página aparece só com a data, sem repetir o comentário.
-    .map((fact) => `Em ${date(fact.at)}, ${eventClause(fact)}. ${page.take(meaningVariants(fact))}`)
+    .map((fact) => `Em ${date(fact.at)}, ${eventClause(fact)}. ${eventMeaning(fact, page)}`)
     .join(' ');
 }
 
@@ -583,7 +654,7 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
     const events = facts.filter((fact): fact is EventFact => fact.kind === 'event');
     if (index === 0) {
       const first = events[0];
-      const firstText = first ? ` A primeira data para marcar é ${date(first.at)}: ${eventClause(first)}. ${page.vary(meaningVariants(first))}` : '';
+      const firstText = first ? ` A primeira data para marcar é ${date(first.at)}: ${eventClause(first)}. ${eventMeaning(first, page)}` : '';
       return { heading: `${name} em ${year}`, text: `${YEAR[s]}${firstText}` };
     }
     if (index >= 1 && index <= 4) {
@@ -650,7 +721,7 @@ function monthlyRaw(ctx: MonthlyContext): LocalizedPassage[] {
   const lead = lunations[0];
   const page = new Page();
   const passages: LocalizedPassage[] = [{
-    text: `Nos horóscopos mensais, o seu signo solar vale como casa 1; ${lead ? `por essa conta, ${label} gira em torno ${theme(lead.houses[0], 'de')}` : `as datas abaixo mostram onde cai cada movimento do céu em ${label}`}. ${KEY[s]}`,
+    text: `${cap(label)} para ${sign(s)}. As casas são contadas a partir do seu signo solar, que vale como casa 1. ${lead ? `Por essa contagem, o mês gira em torno ${theme(lead.houses[0], 'de')}.` : `As datas abaixo mostram em que casa cai cada movimento do céu.`} ${KEY[s]}`,
   }];
   if (lunations.length) passages.push({ heading: 'Fases da Lua', text: lunations.map((fact) => factSentence(fact, page)).join(' ') });
   if (stations.length) passages.push({ heading: 'Planetas que mudam de direção', text: stations.map((fact) => factSentence(fact, page)).join(' ') });
@@ -723,7 +794,7 @@ export const pt: HoroscopeLocaleModule = {
     otherSigns: 'Os outros signos',
     method: 'As casas são contadas a partir do seu signo solar (casas solares de signo inteiro). Os horários estão em UTC.',
     confidence: (value) => `Confiança da leitura ${value}%`,
-    confidenceNote: 'O número diz o quanto são específicos os dados em que a leitura se apoia (aqui, só o signo solar), e não a chance de algo acontecer.',
+    confidenceNote: 'O número diz o quanto são detalhados os dados em que a leitura se apoia (aqui, só o signo solar), e não a chance de algo acontecer.',
     faq: (name, surface) => [
       {
         q: `De onde vem o horóscopo de ${name}?`,
@@ -738,7 +809,7 @@ export const pt: HoroscopeLocaleModule = {
             : 'É recalculado todos os dias com o mesmo céu usado na edição diária.',
       },
       {
-        q: 'Serve se eu não sei a minha hora de nascimento?',
+        q: 'Serve se eu não souber a minha hora de nascimento?',
         a: 'Serve. Este horóscopo usa só o signo solar. Com data, hora e local de nascimento, você pode calcular o seu mapa astral completo e ver o seu ascendente.',
       },
     ],

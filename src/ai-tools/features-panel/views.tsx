@@ -13,10 +13,11 @@
 import type { CSSProperties } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import {
-  Actions, artOf, Card, Chips, Data, Facts, FinePrint, Fold, Head, Hero, Keepsake, More, NumberRing, ScoreRing, Section, SignDisc, Tiles, type Action, type Fact,
+  Actions, artOf, Card, Chips, Data, Facts, FinePrint, Fold, Head, Hero, Keepsake, Lead, More, NextStep, NumberRing, ScoreRing, Section, SignDisc, SkyAlertLine, Tiles, type Action, type Fact,
 } from '../card-kit/parts';
 import { hueOf } from '../card-kit/hue';
-import { capital, dateRange, list, longDate, plain, signName } from '../card-kit/words';
+import { capital, dateRange, list, longDate, plain, signDegree, signName } from '../card-kit/words';
+import { yearHeadlineParts } from '../year-headline';
 import { clockTime } from '../../lib/personal-day/clock';
 import { GOAL_RULES } from '../../lib/good-days/goals';
 import { rangeWorthShowing } from '../../lib/year-score/range';
@@ -451,20 +452,20 @@ export function VedicSignsCard({ data, links = [] }: { data: VedicSignsData; lin
       icon: icon(data.moon?.sign),
       name: data.moon ? `${data.moon.rashi} Moon` : 'Moon sign',
       detail: data.moon
-        ? <>{signName(data.moon.sign)}{data.moon.degree !== null ? <> <Data>{data.moon.degree.toFixed(2)}°</Data></> : null}{data.moon.cusp ? ' (on boundary)' : ''}</>
+        ? <>{signName(data.moon.sign)}{data.moon.degree !== null ? <> <Data>{signDegree(data.moon.degree, 2)}°</Data></> : null}{data.moon.cusp ? ' (on boundary)' : ''}</>
         : data.moonCandidates.join(' or ') || 'Unsettled without birth time',
     },
     {
       icon: icon(data.sun?.sign),
       name: data.sun ? `${data.sun.rashi} Sun` : 'Sun sign',
       detail: data.sun
-        ? <>{signName(data.sun.sign)}{data.sun.degree !== null ? <> <Data>{data.sun.degree.toFixed(2)}°</Data></> : null}{data.sun.cusp ? ' (on boundary)' : ''}</>
+        ? <>{signName(data.sun.sign)}{data.sun.degree !== null ? <> <Data>{signDegree(data.sun.degree, 2)}°</Data></> : null}{data.sun.cusp ? ' (on boundary)' : ''}</>
         : data.sunCandidates.join(' or ') || 'Unsettled without birth time',
     },
     ...(data.rising ? [{
       icon: icon(data.rising.sign),
       name: `${data.rising.rashi} rising`,
-      detail: <>{signName(data.rising.sign)}{data.rising.degree !== null ? <> <Data>{data.rising.degree.toFixed(2)}°</Data></> : null}{data.rising.cusp ? (risingFlip ? ' (time-sensitive)' : ' (on boundary)') : ''}</>,
+      detail: <>{signName(data.rising.sign)}{data.rising.degree !== null ? <> <Data>{signDegree(data.rising.degree, 2)}°</Data></> : null}{data.rising.cusp ? (risingFlip ? ' (time-sensitive)' : ' (on boundary)') : ''}</>,
     }] : []),
   ];
   const pageAction = firstAction(data.pageUrl, 'Open Vedic signs', links, 'Open Western birth chart');
@@ -564,8 +565,11 @@ export function YearScoreCard({ data, links = [] }: { data: YearScoreData; links
       ? 'Sources disagree on the birthplace, though both share the same clock so the chart is unchanged.'
       : cardWords(line)
   ));
+  // The headline's months, under the ring that already shows the score (./year-headline.ts): never the score twice.
+  const months = data.headline ? yearHeadlineParts(data)?.months ?? null : null;
   const copyText = [
     `Year Ahead Score: ${data.score.toFixed(1)}/10 (${data.label ?? ''})`,
+    months ? `${capital(months)}.` : '',
     data.from && data.to ? capital(dateRange(data.from, data.to)) : '',
     rangeWorthShowing(data.scoreRange) ? `Birth-day range: ${data.scoreRange.low.toFixed(1)} to ${data.scoreRange.high.toFixed(1)}` : '',
     data.confidenceLabel ?? '',
@@ -587,6 +591,7 @@ export function YearScoreCard({ data, links = [] }: { data: YearScoreData; links
       meta={<>{data.from && data.to ? dateRange(data.from, data.to) : ''}{data.confidenceLabel ? <><br/><strong>{data.confidenceLabel}</strong></> : null}</>}
     />
     <Hero figure={<NumberRing value={data.score.toFixed(1)} caption="out of 10"/>} verdict={data.label ?? 'Year ahead'} summary={cardWords(data.summary ?? '')}/>
+    {months && <Lead>{capital(months)}.</Lead>}
     <Fold hint={holds([tiles.length > 0 && 'best and hardest months', data.months.length > 0 && 'monthly scores', data.drivers.length > 0 && 'main transits', yearLimits.length > 0 && 'notes', 'a copy of the card'])}>
       {tiles.length > 0 && <Tiles label="Year highlights" tiles={tiles}/>}
       {data.months.length > 0 && <Section title="Monthly scores">
@@ -603,6 +608,7 @@ export function YearScoreCard({ data, links = [] }: { data: YearScoreData; links
       {yearLimits.map((line) => <p class="quiet" key={line}>{line}</p>)}
       <FeatureCopyCard text={copyText} label="Copy the reading"/>
     </Fold>
+    {data.nextStep && <NextStep>{cardWords(data.nextStep)}</NextStep>}
     <Actions primary={actions.primary} secondary={actions.secondary}/>
     <FinePrint>Astrology's traditional reading of slow-planet transits across these twelve months.</FinePrint>
   </Card>;
@@ -657,7 +663,7 @@ export function SolarReturnCard({ data }: { data: SolarReturnData; links?: reado
       {placements.length > 0 && <Section title="Key return placements">
         <Facts rows={placements.map((row) => [
           row.body,
-          <span class="sign-value"><SignDisc src={icon(row.sign)} size="row"/>{signName(row.sign)} <Data>{row.degree.toFixed(1)}°</Data>{row.house ? `, house ${row.house}` : ''}{row.body === 'Sun' && approximateSunUncertain ? ' (12:00 UTC estimate)' : ''}</span>,
+          <span class="sign-value"><SignDisc src={icon(row.sign)} size="row"/>{signName(row.sign)} <Data>{signDegree(row.degree)}°</Data>{row.house ? `, house ${row.house}` : ''}{row.body === 'Sun' && approximateSunUncertain ? ' (12:00 UTC estimate)' : ''}</span>,
         ] as Fact)}/>
       </Section>}
       {clock.limits.map((line) => <p class="quiet" key={line}>{cardWords(line)}</p>)}
@@ -835,6 +841,7 @@ export function RetrogradeCard({ data, links = [] }: { data: RetrogradeForMeData
       meta={<>{clock.zoneLabel}{lead ? <><br/><strong>{lead.confidenceLabel}</strong></> : null}</>}
     />
     <Hero verdict={verdict} summary={cardWords(data.summary)}/>
+    {data.skyAlert && <SkyAlertLine>{cardWords(data.skyAlert)}</SkyAlertLine>}
     <Fold hint={holds(['each planet loop', 'natal houses and contacts', clock.limits.length > 0 && 'notes', 'a copy of the card'])}>
       <Section title="Planetary loops">
         <ul class="reading-list">
@@ -887,6 +894,7 @@ export function PersonalDayCard({ data, links = [] }: { data: PersonalDayData; l
       meta={<>{clock.zoneLabel}<br/><strong>{confidenceLabel}</strong></>}
     />
     <Hero verdict={lead ? lead.title : `${signName(data.moon.sign)} Moon`} summary={cardWords(data.theme)}/>
+    {data.skyAlert && <SkyAlertLine>{cardWords(data.skyAlert)}</SkyAlertLine>}
     <Fold hint={holds(['the Moon', dailyContacts.length > 0 && 'daily contacts', backgroundContacts.length > 0 && 'background transits', clock.limits.length > 0 && 'notes', 'a copy of the card'])}>
       <Section title={`The Moon on ${data.dayLabel}`}>
         <p class="insight">{cardWords(data.moon.line)}</p>

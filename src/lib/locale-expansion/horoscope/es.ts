@@ -6,6 +6,7 @@
  */
 import { signBySlug, signName } from '../../signs';
 import { aspectLabel, planetLabel } from '../../i18n/astrology';
+import { aspectMeaning, freshVariant } from './fresh';
 import { cap, dayMonth, dayMonthYear, monthName, monthYear, pick, utcClock, weekday } from './format';
 import type {
   EventFact,
@@ -79,7 +80,7 @@ const SHORT: Record<number, string> = {
 /** Un primer paso concreto por casa. */
 const ADVICE: Record<number, string> = {
   1: 'Di qué quieres empezar antes de reaccionar a lo que proponen los demás.',
-  2: 'Escribe tres cosas que de verdad valoras y mira si tu día les deja sitio.',
+  2: 'Escribe tres cosas que de verdad valoras y mira si tu día les deja espacio.',
   3: 'Contesta el mensaje pendiente y deja por escrito lo que se acordó.',
   4: 'Mira qué necesitas en casa y resérvale tiempo antes de aceptar otro plan.',
   5: 'Dedica un rato a algo que hagas solo por gusto, sin pensar en el resultado.',
@@ -113,8 +114,8 @@ const LOVE: Record<number, string> = {
   1: 'Muéstrate como eres; lo que atrae ahora es la naturalidad.',
   2: 'El cariño se nota en lo tangible: un detalle, una ayuda, tiempo dedicado.',
   3: 'Una conversación sencilla vale más que cualquier gesto grande.',
-  4: 'La calma en casa es la base: cuida el espacio que compartís.',
-  5: 'Hay ganas de disfrutar; propón un plan que os haga reír.',
+  4: 'La calma en casa es la base: cuida el espacio que comparten.',
+  5: 'Hay ganas de disfrutar; propón un plan que los haga reír a los dos.',
   6: 'El amor también está en lo cotidiano: repartir tareas sin llevar la cuenta.',
   7: 'La pareja pide trato de igual a igual; escucha antes de responder.',
   8: 'La confianza crece cuando hablas de lo que de verdad te importa.',
@@ -163,7 +164,7 @@ const KEY: Record<string, string> = {
   gemini: 'Para Géminis, la claridad está en elegir una conversación y llevarla hasta el final.',
   cancer: 'Para Cáncer, cuidar no significa cargar con todo: también cuenta lo que necesitas tú.',
   leo: 'Para Leo, la presencia pesa más cuando el fondo importa más que el espectáculo.',
-  virgo: 'A Virgo le basta con mejorar una cosa bien hecha, no con corregirlo todo.',
+  virgo: 'A Virgo le basta con mejorar una cosa y hacerla bien; no hace falta corregirlo todo.',
   libra: 'Para Libra, el equilibrio llega cuando dices lo que prefieres en lugar de adivinar lo que quieren los demás.',
   scorpio: 'Para Escorpio, la fuerza está en saber qué conservar y qué soltar sin dramatismo.',
   sagittarius: 'A Sagitario le sirve más una dirección clara que diez posibilidades abiertas.',
@@ -218,21 +219,52 @@ const KIND_WORK: Record<string, string> = {
   pisces: 'En el trabajo, Piscis rinde cuando la tarea tiene un sentido claro.',
 };
 
-/** Cuando el aspecto cae entero en una sola casa. */
-const ASPECT_ONE_HOUSE: Record<string, (theme: string) => string> = {
-  conjunction: (theme) => `El efecto se concentra en ${theme}: lo que hagas ahí merece más atención.`,
-  sextile: (theme) => `Es una oportunidad tranquila para ${theme}; aprovéchala con un paso pequeño y concreto.`,
-  square: (theme) => `Hay fricción dentro de ${theme}; ajusta una cosa antes de forzar otra.`,
-  trine: (theme) => `Las cosas fluyen en ${theme}; buen momento para avanzar sin forzar.`,
-  opposition: (theme) => `Dentro de ${theme} hay dos tirones contrarios; busca el punto medio.`,
-};
+/** El primer elemento de un tema: "la carrera" de "la carrera, la reputación y …". */
+const firstTheme = (house: number) => THEME[house].split(/, | y /u)[0];
 
-const ASPECT_MEANING: Record<string, string> = {
-  conjunction: 'Las dos áreas se juntan: lo que hagas en una se nota en la otra.',
-  sextile: 'Es una oportunidad tranquila; aprovéchala con un paso pequeño y concreto.',
-  square: 'Hay fricción entre las dos áreas; ajusta una antes de forzar la otra.',
-  trine: 'Las cosas fluyen entre las dos áreas; buen momento para avanzar sin forzar.',
-  opposition: 'Las dos áreas tiran en sentidos contrarios; busca el punto medio.',
+/**
+ * El marco de un aspecto: las casas que une. Cada forma empieza con palabras
+ * distintas, para que los aspectos de un mismo mes no arranquen igual (ZOD-447).
+ */
+const ASPECT_FRAMES = (h1: number, h2: number) => [
+  `Conecta ${THEME[h1]} con ${THEME[h2]}.`,
+  `De un lado están ${THEME[h1]}; del otro, ${THEME[h2]}.`,
+  `El vínculo pasa por ${firstTheme(h1)} y ${firstTheme(h2)}.`,
+  `Entran en juego ${THEME[h1]}, por un lado, y ${THEME[h2]}, por otro.`,
+];
+/** Cuando el aspecto cae entero en una sola casa. */
+const ASPECT_FRAMES_ONE = (h: number) => [
+  `Todo pasa por ${THEME[h]}.`,
+  `El aspecto se queda en un solo ámbito: ${THEME[h]}.`,
+  `Un solo ámbito está en juego: ${THEME[h]}.`,
+];
+/** El tono de cada tipo de aspecto, en tres formas que se sostienen solas. */
+const ASPECT_TONES: Record<string, string[]> = {
+  conjunction: [
+    'Las dos fuerzas actúan juntas.',
+    'Sus efectos se suman: un solo gesto puede contar doble.',
+    'Lo que se mueve en un punto arrastra al resto.',
+  ],
+  sextile: [
+    'Es una oportunidad tranquila; aprovéchala con un paso pequeño y concreto.',
+    'Se abre una puerta discreta: basta un gesto concreto para cruzarla.',
+    'Una ocasión modesta pide solo un primer paso.',
+  ],
+  square: [
+    'Hay fricción; ajusta una cosa antes de forzar otra.',
+    'Una tensión pide un ajuste, no un empujón.',
+    'Mejor corregir un detalle que empujar más fuerte.',
+  ],
+  trine: [
+    'Las cosas fluyen; buen momento para avanzar sin forzar.',
+    'Todo avanza con menos esfuerzo de lo habitual: aprovecha para seguir adelante.',
+    'El terreno es favorable: un esfuerzo pequeño rinde mucho.',
+  ],
+  opposition: [
+    'Hay dos tirones contrarios; busca el punto medio.',
+    'Hace falta equilibrio entre dos demandas opuestas.',
+    'En vez de elegir un bando, busca lo que sirva a los dos lados.',
+  ],
 };
 
 function houseIn(house: number): string {
@@ -271,63 +303,108 @@ function eventClause(fact: EventFact): string {
   }
 }
 
-/** Lo que significa el evento en la casa en la que cae; la variante depende del día, así el texto no se repite. */
-function eventMeaning(fact: EventFact): string {
+/** El evento como nombre, para la lista del cielo: "Luna nueva en Sagitario". */
+function eventNoun(fact: EventFact): string {
+  const where = fact.sign ? sign(fact.sign) : '';
+  if (fact.eventKind === 'lunation') return fact.eventType === 'full' ? `Luna llena en ${where}` : `Luna nueva en ${where}`;
+  if (fact.eventKind === 'eclipse') return fact.eventType === 'solar' ? `Eclipse de Sol en ${where}` : `Eclipse de Luna en ${where}`;
+  return cap(eventClause(fact));
+}
+
+const FAST = ['Sun', 'Mercury', 'Venus', 'Mars'];
+
+/** Las formas de lo que significa el evento en la casa en la que cae (los aspectos, aparte). */
+function meaningVariants(fact: EventFact): { pool: string; lines: string[] } {
   const h = fact.houses[0];
-  if (!h) return '';
   const theme = THEME[h];
-  const day = Number(fact.at.slice(8, 10)) + Number(fact.at.slice(5, 7));
   switch (fact.eventKind) {
     case 'ingress':
       // The Sun and the fast planets stay weeks, not years: no "long stage" for them.
-      if (['Sun', 'Mercury', 'Venus', 'Mars'].includes(fact.body ?? '')) {
-        return `Durante las próximas semanas, el foco está en ${theme}.`;
-      }
-      return pick([
-        `Se abre una etapa larga para ${theme}.`,
-        `Empieza un capítulo nuevo para ${theme}.`,
-        `A partir de ahí, ${theme} pide otra forma de hacer las cosas.`,
-      ], day);
+      return FAST.includes(fact.body ?? '')
+        ? {
+          pool: 'ingress:fast',
+          lines: [
+            `Durante las próximas semanas, el foco está en ${theme}.`,
+            `Hasta su próximo cambio de signo, pasan a primer plano ${theme}.`,
+            `Por unas semanas, ${theme} piden más espacio en tus días.`,
+            `En este tramo, ${theme} merecen más tiempo.`,
+            `El centro de las próximas semanas: ${theme}.`,
+          ],
+        }
+        : {
+          pool: 'ingress:slow',
+          lines: [
+            `Se abre una etapa larga para ${theme}.`,
+            `Empieza un capítulo nuevo para ${theme}.`,
+            `A partir de ahí, conviene cambiar la forma de llevar ${theme}.`,
+          ],
+        };
     case 'station':
       return fact.eventType === 'retrograde'
-        ? pick([
-          `Toca revisar ${theme} antes de comprometerte con nada nuevo.`,
-          `Es tiempo de repasar sin prisa ${theme}.`,
-          `Conviene volver sobre ${theme} para corregir lo que haga falta.`,
-        ], day)
-        : pick([
-          `Lo que estaba en pausa en ${theme} vuelve a moverse.`,
-          `${cap(theme)} recuperan el impulso.`,
-          `Las decisiones aplazadas sobre ${theme} pueden avanzar de nuevo.`,
-        ], day);
+        ? {
+          pool: 'station:retrograde',
+          lines: [
+            `Toca revisar ${theme} antes de comprometerte con nada nuevo.`,
+            `Es tiempo de repasar sin prisa ${theme}.`,
+            `Conviene volver sobre ${theme} para corregir lo que haga falta.`,
+          ],
+        }
+        : {
+          pool: 'station:direct',
+          lines: [
+            `Lo que estaba en pausa en ${theme} vuelve a moverse.`,
+            `${cap(theme)} recuperan el impulso.`,
+            `Las decisiones aplazadas sobre ${theme} pueden avanzar de nuevo.`,
+          ],
+        };
     case 'lunation':
       return fact.eventType === 'full'
-        ? `Algo que venía madurando en ${theme} llega a su punto.`
-        : `Buen momento para empezar algo en ${theme}.`;
+        ? { pool: 'lunation:full', lines: [`Algo que venía madurando en ${theme} llega a su punto.`, `Se cierra un ciclo en ${theme}.`] }
+        : { pool: 'lunation:new', lines: [`Buen momento para empezar algo nuevo en lo que toca a ${theme}.`, `Empieza un ciclo nuevo para ${theme}.`] };
     case 'eclipse':
-      return pick([
-        `Marca un giro en ${theme}; conviene no forzar decisiones ese mismo día.`,
-        `Señala un cambio de rumbo en ${theme}; deja que las cosas se asienten antes de decidir.`,
-        `Algo da un giro en ${theme}; mejor observar unos días que reaccionar en caliente.`,
-      ], day, fact.eventType === 'solar' ? 0 : 1);
-    case 'aspect': {
-      const [h1, h2] = fact.houses;
-      const type = fact.eventType ?? 'conjunction';
-      return h2 && h2 !== h1
-        ? `Conecta ${THEME[h1]} con ${THEME[h2]}. ${ASPECT_MEANING[type]}`
-        : ASPECT_ONE_HOUSE[type](THEME[h1]);
-    }
+      return {
+        pool: 'eclipse',
+        lines: [
+          `Marca un giro en ${theme}; conviene no forzar decisiones ese mismo día.`,
+          `Señala un cambio de rumbo en ${theme}; deja que las cosas se asienten antes de decidir.`,
+          `Algo da un giro en ${theme}; mejor observar unos días que reaccionar en caliente.`,
+        ],
+      };
+    case 'aspect':
+      return { pool: 'aspect', lines: [] };
   }
 }
 
-function factSentence(fact: Fact, when: 'today' | 'tomorrow' | 'dated'): string {
+/**
+ * Lo que significa el evento. Con `used` (la página), en una forma que la
+ * página todavía no ha dicho, o nada: la frase con la fecha basta. La forma
+ * cuenta sin la casa, así el mismo molde no se repite con otro tema (ZOD-447).
+ */
+function eventMeaning(fact: EventFact, used?: Set<string>): string {
+  const [h1, h2] = fact.houses;
+  if (!h1) return '';
+  const day = Number(fact.at.slice(8, 10)) + Number(fact.at.slice(5, 7));
+  if (fact.eventKind === 'aspect') {
+    const two = Boolean(h2 && h2 !== h1);
+    const type = fact.eventType ?? 'conjunction';
+    // The first aspect on a page keeps the frame and tone it had before ZOD-447.
+    return aspectMeaning(two ? ASPECT_FRAMES(h1, h2) : ASPECT_FRAMES_ONE(h1), ASPECT_TONES[type] ?? [], type, two, 0, used);
+  }
+  const { pool, lines } = meaningVariants(fact);
+  // Lunations and fast ingresses had one form before ZOD-447: the first on a page keeps it.
+  const seed = pool.startsWith('lunation') || pool === 'ingress:fast' ? 0
+    : day + (fact.eventKind === 'eclipse' && fact.eventType !== 'solar' ? 1 : 0);
+  return freshVariant(lines, pool, seed, used);
+}
+
+function factSentence(fact: Fact, when: 'today' | 'tomorrow' | 'dated', used?: Set<string>): string {
   if (fact.kind === 'position') {
     const lead = when === 'tomorrow' ? 'Mañana ' : '';
     return `${cap(`${lead}${positionClause(fact)}`)}.`;
   }
   // Sin coma tras una fecha corta ("El 17 de febrero hay..."); la hora va entre comas.
   const at = `El ${date(fact.at)}${fact.eventKind === 'lunation' || fact.eventKind === 'eclipse' || fact.eventKind === 'aspect' ? `, ${atClock(fact.at)},` : ''}`;
-  return `${at} ${eventClause(fact)}. ${eventMeaning(fact)}`.trim();
+  return `${at} ${eventClause(fact)}. ${eventMeaning(fact, used)}`.trim();
 }
 
 /** First mention of a house gets its first step, the second its refinement, and later ones nothing more. */
@@ -394,6 +471,7 @@ const CLOSE_TOMORROW = [
 function weekly(ctx: PeriodContext): LocalizedPassage[] {
   const s = ctx.sign;
   const advise = adviser();
+  const used = new Set<string>();
   const last = ctx.passages.length - 1;
   return ctx.passages.map(({ facts, index }) => {
     const moons = facts.filter((fact): fact is PositionFact => fact.kind === 'position');
@@ -401,14 +479,20 @@ function weekly(ctx: PeriodContext): LocalizedPassage[] {
       const [start, ...rest] = moons;
       const end = rest.at(-1)!;
       const mid = rest.length > 1 ? rest[0] : undefined;
-      const midText = mid ? `; hacia el ${weekday(L, mid.at)} pasa a ${sign(mid.sign)} (${THEME[mid.house]});` : '';
+      // Una frase por tramo: la Luna es el sujeto de cada una, y los paréntesis no se mezclan con punto y coma.
+      const endText = `${sign(end.sign)} (${THEME[end.house]})`;
+      // Las posiciones son fotos del mediodía UTC, no la hora del cambio de signo: dicen dónde está la Luna
+      // ese día ("hacia el jueves ya está en Libra"), nunca el día en que entra ni el día en que llega.
+      const after = mid
+        ? `Hacia el ${weekday(L, mid.at)} ya está en ${sign(mid.sign)} (${THEME[mid.house]}), y la semana termina con la Luna en ${endText}.`
+        : `La semana termina con la Luna en ${endText}.`;
       return {
-        text: `La semana ${range(ctx.from, ctx.through)} empieza con la Luna en ${sign(start.sign)} (${THEME[start.house]})${midText} y termina en ${sign(end.sign)} (${THEME[end.house]}). ${KEY[s]}`,
+        text: `La semana ${range(ctx.from, ctx.through)} empieza con la Luna en ${sign(start.sign)} (${THEME[start.house]}). ${after} ${KEY[s]}`,
       };
     }
     const h = firstHouse(facts);
     const event = facts.find((fact): fact is EventFact => fact.kind === 'event');
-    if (event) return { text: factSentence(event, 'dated') };
+    if (event) return { text: factSentence(event, 'dated', used) };
     const advice = advise(h);
     if (index === 1) return { text: `Los primeros días piden atención a ${THEME[h]}. ${advice}` };
     if (index === last) return { text: `La semana cierra con ${THEME[h]}. ${advice} ${pick(CLOSE_WEEK, idx(s))}` };
@@ -582,13 +666,14 @@ function monthlyRaw(ctx: MonthlyContext): LocalizedPassage[] {
   const ingresses = ctx.events.filter((fact) => fact.eventKind === 'ingress');
   const aspects = ctx.events.filter((fact) => fact.eventKind === 'aspect').slice(0, 4);
   const lead = lunations[0];
+  const used = new Set<string>();
   const passages: LocalizedPassage[] = [{
-    text: `${cap(label)} para ${sign(s)}. Como en todo horóscopo mensual, tu signo solar ocupa la casa 1. ${lead ? `El mes gira en torno a ${THEME[lead.houses[0]]}.` : ''} ${KEY[s]}`.replace(/\s+/g, ' ').trim(),
+    text: `${cap(label)} para ${sign(s)}. Las casas se cuentan desde tu signo solar, que ocupa la casa 1. ${lead ? `El mes gira en torno a ${THEME[lead.houses[0]]}.` : ''} ${KEY[s]}`.replace(/\s+/g, ' ').trim(),
   }];
-  if (lunations.length) passages.push({ heading: 'Lunas del mes', text: lunations.map((fact) => factSentence(fact, 'dated')).join(' ') });
-  if (stations.length) passages.push({ heading: 'Planetas que cambian de marcha', text: stations.map((fact) => factSentence(fact, 'dated')).join(' ') });
-  if (ingresses.length) passages.push({ heading: 'Cambios de signo', text: ingresses.map((fact) => factSentence(fact, 'dated')).join(' ') });
-  if (aspects.length) passages.push({ heading: 'Aspectos exactos', text: aspects.map((fact) => factSentence(fact, 'dated')).join(' ') });
+  if (lunations.length) passages.push({ heading: 'Lunas del mes', text: lunations.map((fact) => factSentence(fact, 'dated', used)).join(' ') });
+  if (stations.length) passages.push({ heading: 'Planetas que cambian de marcha', text: stations.map((fact) => factSentence(fact, 'dated', used)).join(' ') });
+  if (ingresses.length) passages.push({ heading: 'Cambios de signo', text: ingresses.map((fact) => factSentence(fact, 'dated', used)).join(' ') });
+  if (aspects.length) passages.push({ heading: 'Aspectos exactos', text: aspects.map((fact) => factSentence(fact, 'dated', used)).join(' ') });
   const close = lead ? ADVICE[lead.houses[0]] : REFINE[1];
   passages.push({ heading: 'Para cerrar el mes', text: `${close} ${pick(CLOSE_MONTH, idx(s))}` });
   return passages;
@@ -645,7 +730,7 @@ export const es: HoroscopeLocaleModule = {
     skyIntro: 'Cada frase se apoya en estos datos, calculados para el mediodía UTC o al minuto exacto del evento.',
     skyRow: (fact) => (fact.kind === 'position'
       ? `${cap(planet(fact.body))}${fact.retrograde ? ` ${rxWord(fact.body)}` : ''} en ${sign(fact.sign)}, casa ${fact.house} · ${dayMonthYear(L, fact.at)}`
-      : `${cap(eventClause(fact))} · ${dayMonthYear(L, fact.at)}, ${utcClock(fact.at)}`),
+      : `${eventNoun(fact)} · ${dayMonthYear(L, fact.at)}, ${utcClock(fact.at)}`),
     moreHeading: 'Más para tu signo',
     signGuide: (name) => `Guía de ${name}`,
     pairs: (name) => `Compatibilidad de ${name}`,
@@ -653,11 +738,11 @@ export const es: HoroscopeLocaleModule = {
     otherSigns: 'Los otros signos',
     method: 'Las casas se cuentan desde tu signo solar (casas solares de signo entero). Las horas están en UTC.',
     confidence: (value) => `Confianza de lectura ${value}%`,
-    confidenceNote: 'La cifra dice cuán específicos son los datos en los que se apoya la lectura (aquí, solo el signo solar), no la probabilidad de que algo pase.',
+    confidenceNote: 'La cifra dice qué tan detallados son los datos en los que se apoya la lectura (aquí, solo el signo solar), no la probabilidad de que algo pase.',
     faq: (name, surface) => [
       {
         q: `¿De dónde sale el horóscopo de ${name}?`,
-        a: 'De las posiciones calculadas de los planetas y la Luna para estas fechas. Cada frase cita el dato en el que se apoya, y las casas se cuentan desde tu signo solar.',
+        a: 'De las posiciones calculadas de los planetas y la Luna para estas fechas. Cada frase se apoya en un dato del cielo, y la lista que sigue a la lectura los muestra todos; las casas se cuentan desde tu signo solar.',
       },
       {
         q: surface === 'weekly' ? '¿Qué semana cubre?' : surface === 'monthly' ? '¿Qué mes cubre?' : '¿Cuándo se actualiza?',

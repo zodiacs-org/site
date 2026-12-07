@@ -127,12 +127,22 @@ late or failed edition is reported to Dias, not rescued by hand. An old open
   `get_horoscope` alone, updating `sky-events-v6` and `chart-studio-v7`, and
   updating the bundled `explore-the-sky` skill on 2026-12-03
   (`src/ai-tools/published-tools.ts`).
+  For 0.7.2, Dias approved on 2026-12-05 the optional `headline`, `skyAlert`
+  and `nextStep` answer fields, launchers kept only on the five tools that
+  answer an empty call (the 18 other panel tools refuse one and lose theirs),
+  the new panel addresses (`sky-events-v7`, `horoscopes-v9`,
+  `chart-studio-v8`, `occasions-v12`, `readings-v11`, `readings-v12` and
+  `features-v4`), "(around midlife)" in `get_life_milestones`' description and
+  the starter prompts as MCP prompts (`prompts/list`), and on 2026-12-07 the
+  ZOD-449 listing copy and its three starter prompts
+  (`src/ai-tools/published-tools.ts`).
 - The site is dark only. Do not add a light theme or a theme switch.
 - No token, market or crypto language on consumer surfaces. The approved
   exception is the Collect band and the other sanctioned wing links described
   in `CLAUDE.md` ("One design system, two content registers").
 - No em dashes or en dashes in copy. Use commas, colons, full stops or
   parentheses.
+- Consumer words or pictures: read docs/positioning/common.md, then site.md or sky.md. On what a reader is promised they outrank DESIGN.md and STRATEGY.md.
 
 ### Quality gates
 
@@ -141,6 +151,15 @@ late or failed edition is reported to Dias, not rescued by hand. An old open
   failure is real and must be fixed.
 - "Done" means CI is green on the pull request (or each failure is shown to
   be unrelated and also fails on `main`), not an agent saying so.
+
+### Offering ideas
+
+Dias asked on 3 December 2026 that every session make a habit of offering
+him good ideas, whatever the task. When you see a clear improvement beyond
+the job in hand (a better picture, a missing page, a confusing step, a
+small feature), tell him at the end of your report in a line or two of
+plain words, with what it would take. Offer it; do not build it until he
+says yes. One or two ideas, the strongest ones, not a list.
 
 ### Working alongside other jobs
 
