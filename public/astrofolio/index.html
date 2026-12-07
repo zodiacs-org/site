@@ -11345,7 +11345,7 @@ body:has(:focus-visible) .campaign-look__shine::after { animation-play-state: pa
           <figure class="edition__art">
             <div class="edition__layer is-shown" data-edition-layer="leo" style="--sign:#E0A9B4">
               <img class="edition__stars" src="/assets/constellations/leo.svg" width="720" height="460" alt="" decoding="async">
-              <img class="edition__figure" src="/assets/sculptures/512/leo.webp" srcset="/assets/sculptures/512/leo.webp 512w, /assets/sculptures/1024/leo.webp 1024w" sizes="(max-width: 600px) 64vw, (max-width: 900px) 380px, 440px" width="512" height="512" alt="Leo Zodiac artwork" fetchpriority="high" decoding="async">
+              <img class="edition__figure" src="/assets/sculptures/512/leo.webp" srcset="/assets/sculptures/512/leo.webp 512w, /assets/sculptures/768/leo.webp 768w, /assets/sculptures/1024/leo.webp 1024w" sizes="(max-width: 492px) calc(61vw - 21px), (max-width: 600px) 280px, (max-width: 900px) 380px, 440px" width="512" height="512" alt="Leo Zodiac artwork" fetchpriority="high" decoding="async">
             </div>
             <figcaption class="edition__credit">Star positions: HYG Database v4.0, CC BY-SA 4.0.</figcaption>
           </figure>
@@ -11508,7 +11508,7 @@ body:has(:focus-visible) .campaign-look__shine::after { animation-play-state: pa
             layer.style.setProperty('--sign', hue);
             if (stars) stars.src = '/assets/constellations/' + slug + '.svg';
             if (figure) {
-              figure.srcset = '/assets/sculptures/512/' + slug + '.webp 512w, /assets/sculptures/1024/' + slug + '.webp 1024w';
+              figure.srcset = '/assets/sculptures/512/' + slug + '.webp 512w, /assets/sculptures/768/' + slug + '.webp 768w, /assets/sculptures/1024/' + slug + '.webp 1024w';
               figure.src = '/assets/sculptures/512/' + slug + '.webp';
               figure.alt = (name ? name.textContent : slug) + ' Zodiac artwork';
             }

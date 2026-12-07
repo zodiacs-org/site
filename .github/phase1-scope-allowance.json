@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "zod-427-astrofolio-story-first-2026-12-04",
-  "baseCommit": "23868deda8b7e167241a17091646c74c64d0d3f3",
+  "baseCommit": "95f14cd91886903510194bf61ba8a5c13c4c81a1",
   "protectedPaths": [
     "public/assets/app.js",
     "scripts/build-app.mjs",

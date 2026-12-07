@@ -4908,13 +4908,15 @@
     // plain answers before any price or purchase control; the bag, the
     // runway's prices and the leaderboard sit one step below. The sign is the
     // visit's own (Zodiacs() chooses it: a ?sign= link, else the Sun sign this
-    // device saved, else the season's). Choosing another here changes the
-    // shared choice and nothing else: it never writes the address bar or
-    // storage, and only a sign someone picks is counted, never the one the
-    // visit opened with. The no-JavaScript shell renders the same
-    // markup (scripts/astrofolio-edition.mjs), so the first screen holds still
-    // when the application takes over.
-    const EDITION_ART_SIZES = '(max-width: 600px) 64vw, (max-width: 900px) 380px, 440px';
+    // device saved once profile access is verified, else the season's).
+    // Choosing another here changes the shared choice and nothing else: it
+    // never writes the address bar or storage, and only a sign someone picks
+    // is counted, never the one the visit opened with. The no-JavaScript shell
+    // renders the same markup (scripts/astrofolio-edition.mjs), so the first
+    // screen holds still when the application takes over. The sizes name what
+    // the figure paints, so a 3x phone takes the 768 artwork and a 2x desktop
+    // the 1024 (the derivation is beside the shell's copy).
+    const EDITION_ART_SIZES = '(max-width: 492px) calc(61vw - 21px), (max-width: 600px) 280px, (max-width: 900px) 380px, 440px';
     const EDITION_EXPLAIN = Object.freeze([
       { term: 'What it is', text: 'One of twelve official Zodiac tokens, one for each sign, with its own artwork and a public record you can check.' },
       { term: 'What it is not', text: 'Not a reading, a forecast or financial advice. Prices can swing sharply and may fall to zero.' },
@@ -4932,6 +4934,12 @@
       return '';
     }
 
+    // The three artwork tiers (scripts/build-figure-assets.mjs), as the shell
+    // offers them. The browser takes the lightest that covers what is painted.
+    function artworkSrcset(slug) {
+      return `/assets/sculptures/512/${slug}.webp 512w, /assets/sculptures/768/${slug}.webp 768w, /assets/sculptures/1024/${slug}.webp 1024w`;
+    }
+
     // The artwork starts downloading as a pointer settles on its disc (a
     // short hover, or a press), so the frame usually has it by the time the
     // choice lands. A pointer sweeping across the row fetches nothing, and
@@ -4943,7 +4951,7 @@
       const image = new Image();
       image.decoding = 'async';
       image.sizes = EDITION_ART_SIZES;
-      image.srcset = `/assets/sculptures/512/${slug}.webp 512w, /assets/sculptures/1024/${slug}.webp 1024w`;
+      image.srcset = artworkSrcset(slug);
       image.src = `/assets/sculptures/512/${slug}.webp`;
     }
 
@@ -4972,7 +4980,7 @@
               ref={figureRef}
               className="edition__figure"
               src={`/assets/sculptures/512/${slug}.webp`}
-              srcSet={`/assets/sculptures/512/${slug}.webp 512w, /assets/sculptures/1024/${slug}.webp 1024w`}
+              srcSet={artworkSrcset(slug)}
               sizes={EDITION_ART_SIZES}
               width="512"
               height="512"
@@ -5353,7 +5361,7 @@
             <img
               className="campaign-look__figure"
               src={`/assets/sculptures/512/${slug}.webp`}
-              srcSet={`/assets/sculptures/512/${slug}.webp 512w, /assets/sculptures/1024/${slug}.webp 1024w`}
+              srcSet={artworkSrcset(slug)}
               sizes="(max-width: 900px) 72vw, 380px"
               width="512"
               height="512"

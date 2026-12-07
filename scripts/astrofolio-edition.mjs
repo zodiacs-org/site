@@ -22,7 +22,18 @@ import { seasonsFromRegistry } from './astrofolio-season.mjs';
 
 export const EDITION_START = '<!-- astrofolio-edition:start -->';
 export const EDITION_END = '<!-- astrofolio-edition:end -->';
-export const EDITION_ART_SIZES = '(max-width: 600px) 64vw, (max-width: 900px) 380px, 440px';
+// The artwork tiers that scripts/build-figure-assets.mjs bakes. src/app.jsx
+// offers the same three (artworkSrcset).
+export const EDITION_ART_TIERS = Object.freeze([512, 768, 1024]);
+// What the figure paints, not its box: it is contained in 76% of the frame's
+// inner height. Up to 600px the frame is 5:4 and min(100vw - 32px, 460px)
+// wide, so up to 492px the figure paints 60.8vw - 21px. A 3x phone up to
+// 454px wide therefore takes the 768 tier, and a 2x desktop the 1024.
+export const EDITION_ART_SIZES = '(max-width: 492px) calc(61vw - 21px), (max-width: 600px) 280px, (max-width: 900px) 380px, 440px';
+
+export function editionArtSrcset(slug) {
+  return EDITION_ART_TIERS.map((size) => `/assets/sculptures/${size}/${slug}.webp ${size}w`).join(', ');
+}
 
 // The page's words. src/app.jsx renders the same sentences, and
 // scripts/astrofolio-edition.test.mjs holds the two halves together.
@@ -119,7 +130,7 @@ function artSources(slug) {
   return {
     stars: `/assets/constellations/${slug}.svg`,
     src: `/assets/sculptures/512/${slug}.webp`,
-    srcset: `/assets/sculptures/512/${slug}.webp 512w, /assets/sculptures/1024/${slug}.webp 1024w`,
+    srcset: editionArtSrcset(slug),
   };
 }
 
@@ -181,7 +192,7 @@ function editionScript(signs, seasons) {
     layer.style.setProperty('--sign', hue);
     if (stars) stars.src = '/assets/constellations/' + slug + '.svg';
     if (figure) {
-      figure.srcset = '/assets/sculptures/512/' + slug + '.webp 512w, /assets/sculptures/1024/' + slug + '.webp 1024w';
+      figure.srcset = '/assets/sculptures/512/' + slug + '.webp 512w, /assets/sculptures/768/' + slug + '.webp 768w, /assets/sculptures/1024/' + slug + '.webp 1024w';
       figure.src = '/assets/sculptures/512/' + slug + '.webp';
       figure.alt = (name ? name.textContent : slug) + ' Zodiac artwork';
     }

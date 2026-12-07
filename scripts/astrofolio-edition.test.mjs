@@ -12,10 +12,12 @@ import { openEdition } from '../tests/helpers/astrofolio-edition.mjs';
 import { PROFILE_SUN_SIGN_KEY } from '../src/lib/profile/sun-sign-reader.mjs';
 import {
   EDITION_ART_SIZES,
+  EDITION_ART_TIERS,
   EDITION_COPY,
   EDITION_END,
   EDITION_START,
   EDITION_STORIES,
+  editionArtSrcset,
   editionSigns,
   renderStaticEdition,
 } from './astrofolio-edition.mjs';
@@ -127,6 +129,20 @@ function buildShell(markup) {
   }
   for (const [tag] of markup.matchAll(/<a class="edition__sign"[^>]*>/gu)) section.children.push(new FakeElement(attributesOf(tag)));
   return section;
+}
+
+// The slot EDITION_ART_SIZES gives a viewport width, for the forms it uses.
+function editionSlot(width) {
+  for (const entry of EDITION_ART_SIZES.split(', ')) {
+    const [, max, value] = /^(?:\(max-width: (\d+)px\) )?(.+)$/u.exec(entry);
+    if (max && width > Number(max)) continue;
+    const px = /^(\d+)px$/u.exec(value);
+    if (px) return Number(px[1]);
+    const calc = /^calc\((\d+)vw - (\d+)px\)$/u.exec(value);
+    if (!calc) throw new Error(`unexpected size ${value}`);
+    return (Number(calc[1]) * width) / 100 - Number(calc[2]);
+  }
+  throw new Error(`no size for ${width}px`);
 }
 
 function runEdition({ saved = null, search = '', now = '2026-12-04T12:00:00Z' } = {}) {
@@ -397,6 +413,37 @@ describe('Astrofolio story-first edition (ZOD-427)', () => {
     expect(component).toContain('<p className="edition__nature">{editionNature(item)}</p>');
     expect(component).toContain('<p className="edition__bio">{item.shortBio}</p>');
     expect(functionBlock(source, 'editionNature')).toContain('return `${item.modality} ${item.element.toLowerCase()} sign`;');
+  });
+
+  it('offers a 3x phone the 768 artwork and keeps a 2x desktop on the 1024, in the shell and the application alike', async () => {
+    const [source, manifest] = await Promise.all([
+      read('src/app.jsx'),
+      read('public/assets/sculptures/manifest.json').then(JSON.parse),
+    ]);
+    // Every tier named here is baked for every sign (scripts/build-figure-assets.mjs).
+    expect(EDITION_ART_TIERS).toEqual(manifest.sizes);
+    // The shell's markup and pre-paint script, and the application's layer,
+    // warm-up and runway, offer the same three tiers.
+    expect(renderStaticEdition(registry, 'leo', { indent: '' }))
+      .toContain(`srcset="${editionArtSrcset('leo')}" sizes="${EDITION_ART_SIZES}"`);
+    expect(runEdition().figure.srcset).toBe(editionArtSrcset('sagittarius'));
+    expect(functionBlock(source, 'artworkSrcset')).toContain('return `' + editionArtSrcset('${slug}') + '`;');
+    expect(functionBlock(source, 'EditionLayer')).toContain('srcSet={artworkSrcset(slug)}');
+    expect(functionBlock(source, 'warmEditionArt')).toContain('image.srcset = artworkSrcset(slug);');
+    expect(functionBlock(source, 'CampaignLook')).toContain('srcSet={artworkSrcset(slug)}');
+    // What the figure paints at each viewport width (Chrome, 2026-12-07, on
+    // the committed split-styles.css). The slot never undershoots it, so no
+    // screen gets a softer picture than it can show.
+    const painted = { 360: 197.9, 390: 216.1, 402: 223.4, 430: 240.5, 440: 246.5, 492: 278.2, 600: 278.2, 744: 348.1, 1024: 294.2, 1440: 393.7 };
+    for (const [width, paints] of Object.entries(painted)) expect(editionSlot(Number(width)), width).toBeGreaterThanOrEqual(paints);
+    // Browsers take the lightest tier that covers the slot at the pixel ratio.
+    const pick = (width, ratio) => EDITION_ART_TIERS.find((tier) => tier >= editionSlot(width) * ratio) ?? EDITION_ART_TIERS.at(-1);
+    for (const width of [360, 375, 390, 393, 402, 414, 430, 440]) expect(pick(width, 3), `${width}px at 3x`).toBe(768);
+    expect(pick(744, 2)).toBe(768);
+    for (const width of [1280, 1440, 1920, 2560]) {
+      expect(pick(width, 2), `${width}px at 2x`).toBe(1024);
+      expect(pick(width, 1), `${width}px at 1x`).toBe(512);
+    }
   });
 
   it('writes no em or en dash in the edition, the Race line or the bridge note', async () => {

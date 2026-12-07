@@ -110,14 +110,16 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   JSON — addresses are fetched live by the card, never baked in. The
   standalone `/registry/gallery/` page is retired; `vercel.json` 308s it
   to `/astrofolio/`)
-- `src/shelf/figures.geometry.json` + `public/assets/sculptures/{512,1024}/`
+- `src/shelf/figures.geometry.json` + `public/assets/sculptures/{512,768,1024}/`
   ← `node scripts/build-figure-assets.mjs` (silhouettes traced from
   `public/assets/nuggets/` and extruded by the gallery; the nuggets
   themselves are never touched). Deliberately NOT in the drift job: the
   traced geometry re-derives identically anywhere and is re-checked by
   `scripts/shelf-figures.test.mjs`, but the webp encodes are libvips output
   and are not byte-stable across platforms — same rule as the cabinet
-  materials.
+  materials. The 768 tier is the phone size of /astrofolio/'s artwork (the
+  gallery never loads it); `scripts/build-figure-assets.test.mjs` holds
+  every tier to its size, its alpha and the hero's layout.
 - `public/assets/app.js` ← `node scripts/build-app.mjs` (source `src/app.jsx`)
 - `src/lib/email/inline-images.ts` ← `node scripts/build-email-inline-images.mjs`
   (the brand ring and the twelve 128px sign discs as base64, attached inline

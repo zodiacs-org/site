@@ -38,7 +38,8 @@ describe('registry pastel polish', () => {
     const bag = source.slice(source.indexOf('    function CampaignBag('), source.indexOf('\n    const ASTROFOLIO_SHOP_PRODUCTS'));
     expect(runway).toContain('src={`/assets/zodiac-icons/48/${item.asset.sign}.webp`}');
     expect(look).toContain('src={`/assets/sculptures/512/${slug}.webp`}');
-    expect(look).toContain('srcSet={`/assets/sculptures/512/${slug}.webp 512w, /assets/sculptures/1024/${slug}.webp 1024w`}');
+    expect(look).toContain('srcSet={artworkSrcset(slug)}');
+    expect(source).toContain('return `/assets/sculptures/512/${slug}.webp 512w, /assets/sculptures/768/${slug}.webp 768w, /assets/sculptures/1024/${slug}.webp 1024w`;');
     expect(look).toContain('alt={`${item.name} Zodiac artwork`}');
     expect(look).toContain('src={`/assets/constellations/${slug}.svg`}');
     expect(bag).toContain('src={`/assets/zodiac-icons/128/${sign.asset.sign}.webp`}');
