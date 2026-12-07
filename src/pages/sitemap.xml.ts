@@ -1318,6 +1318,14 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_CONFIDENCE_NOTE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
   }
+  // The Spanish and Portuguese weekly and monthly horoscopes no longer repeat a sentence or a frame within a page
+  // (ZOD-447, 2026-12-04): their event meanings, aspects above all, now vary across the page.
+  const LOCALIZED_PERIOD_REPEAT_PAGES = new Set(['es', 'pt'].flatMap((locale) => SIGNS.flatMap((sign) => [
+    `/${locale}/horoscopes/${sign.slug}/weekly/`, `/${locale}/horoscopes/${sign.slug}/monthly/`,
+  ])));
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_PERIOD_REPEAT_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-04');
+  }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.
   // Dated here, after making localized copies, so the guides' own dates (and the English guides' dateModified) stay.
