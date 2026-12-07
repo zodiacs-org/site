@@ -20,6 +20,103 @@ function analyticsBranch(source, flagOn) {
   return (source.slice(0, start) + branch + source.slice(end + 2)).replaceAll("{' '}", ' ');
 }
 
+/**
+ * A page's template with every `{yearbookCheckoutEnabled …}` expression
+ * reduced as a build prints it with PUBLIC_YEARBOOK_CHECKOUT_ENABLED on or
+ * off: `&& (…)` and `&& '…'` keep their content or drop it, `? '…' : '…'`
+ * keeps one string. The frontmatter is left out, so only what the page
+ * prints is read; what the switch prints is collected in printedParts.
+ */
+function yearbookBranch(source, on, printedParts = []) {
+  const open = '{yearbookCheckoutEnabled';
+  let template = source.slice(source.indexOf('---', 3) + 3);
+  for (let start = template.indexOf(open); start >= 0; start = template.indexOf(open)) {
+    let depth = 0;
+    let end = start;
+    for (; end < template.length; end += 1) {
+      if (template[end] === '{') depth += 1;
+      else if (template[end] === '}' && --depth === 0) break;
+    }
+    const body = template.slice(start + open.length, end).trim();
+    let printed;
+    if (body.startsWith('&& (')) printed = on ? body.slice(4, body.lastIndexOf(')')) : '';
+    else if (/^&& '[^']*'$/u.test(body)) printed = on ? body.slice(4, -1) : '';
+    else {
+      const ternary = /^\?\s*'([^']*)'\s*:\s*'([^']*)'$/u.exec(body);
+      if (!ternary) throw new Error(`yearbookBranch: an expression of a shape it does not read: ${body.slice(0, 60)}`);
+      printed = on ? ternary[1] : ternary[2];
+    }
+    printedParts.push(printed);
+    template = template.slice(0, start) + printed + template.slice(end + 1);
+  }
+  return template.replaceAll("{' '}", ' ');
+}
+
+describe('the 2027 almanac’s payment wording, switched by PUBLIC_YEARBOOK_CHECKOUT_ENABLED', () => {
+  const PAGES = [['/privacy/', 'src/pages/privacy/index.astro'], ['/terms/', 'src/pages/terms/index.astro']];
+
+  it('describes Stripe and the almanac payment only while PUBLIC_YEARBOOK_CHECKOUT_ENABLED is 1', async () => {
+    for (const [route, path] of PAGES) {
+      const source = await read(path);
+      expect(source, path).toContain("const yearbookCheckoutEnabled = import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1';");
+      const off = normalizeLegalHtml(yearbookBranch(source, false));
+      const gated = [];
+      const on = normalizeLegalHtml(yearbookBranch(source, true, gated));
+      expect(gated.length, path).toBeGreaterThan(0);
+      // Switched off, as every build is unless the switch is set, neither page names a payment, Stripe or the paid almanac.
+      expect(off, `${path} off`).not.toMatch(/Stripe|\$12|almanac|refund|card number|checkout/iu);
+      expect(on, `${path} on`).toMatch(/Stripe/u);
+      expect(on, `${path} on`).toContain('$12');
+      // Both branches keep the approved copy, carry no forbidden phrase and no long dash.
+      expect(legalPageProblems(route, off), `${path} off`).toEqual([]);
+      expect(legalPageProblems(route, on), `${path} on`).toEqual([]);
+      for (const part of gated) expect(part, `${path} on`).not.toMatch(/[–—]/u);
+    }
+  });
+
+  it('tells a payer on the privacy page what Stripe and the site each receive, and that birth details stay in the browser', async () => {
+    const on = normalizeLegalHtml(yearbookBranch(await read('src/pages/privacy/index.astro'), true));
+    for (const phrase of [
+      '<h2 id="almanac-payments">Paying for the 2027 almanac</h2>',
+      'pay $12 once for the full Personal 2027 Timing and Calendar Almanac, for yourself or as a gift, the payment is processed by',
+      'on its own checkout page at stripe.com',
+      'Stripe collects your card details and the email address for your receipt',
+      'href="https://stripe.com/privacy"',
+      'We never see your card number.',
+      'nothing about you',
+      'uses only its payment status and which almanac it was for',
+      'a signed unlock reference and a code that opens the almanac',
+      'It stores no record of the payment, your email address or your card.',
+      'Paying never sends your birth date, time or place to our server or to Stripe.',
+      'every almanac calculation still run in your browser',
+    ]) expect(on).toContain(phrase);
+    // The signed reference is never called by any other name in the almanac's section.
+    const section = on.slice(on.indexOf('<h2 id="almanac-payments">'), on.indexOf('<h2>Public People pages</h2>'));
+    expect(section.length).toBeGreaterThan(500);
+    expect(section).not.toMatch(/\btokens?\b/iu);
+  });
+
+  it('sets out the one-time payment, the gift code, delivery and refunds in the terms', async () => {
+    const terms = await read('src/pages/terms/index.astro');
+    const on = normalizeLegalHtml(yearbookBranch(terms, true));
+    const off = normalizeLegalHtml(yearbookBranch(terms, false));
+    for (const phrase of [
+      '<h2 id="almanac">The 2027 almanac</h2>',
+      'an optional one-time payment of $12 (US dollars), for yourself or as a gift',
+      'It is not a subscription: nothing renews and you are not charged again.',
+      'A gift comes with one gift code to pass on.',
+      'Payments are processed by Stripe on its own checkout page',
+      'a print edition you can print or save as a PDF, and a calendar file (.ics)',
+      'href="mailto:admin@zodiacs.org"',
+      'Nothing in these terms limits a refund right that the law where you live gives you.',
+      'The full 2027 almanac is the one part you pay for',
+      'Because the service is interpretive, and free apart from the optional almanac, you use it at your own discretion.',
+    ]) expect(on).toContain(phrase);
+    expect(on).not.toContain('Because the service is free and interpretive');
+    expect(off).toContain('Because the service is free and interpretive, you use it at your own discretion.');
+  });
+});
+
 describe('the English legal pages approved on 20 November 2026', () => {
   it('holds the privacy and terms sources to the approved copy', async () => {
     expect(legalPageProblems('/privacy/', await read('src/pages/privacy/index.astro'))).toEqual([]);
@@ -50,19 +147,22 @@ describe('the English legal pages approved on 20 November 2026', () => {
   });
 
   it('dates both pages to their approval days', async () => {
+    // Both pages are dated 7 December 2026 for the 2027 almanac's payment wording, which they show only while its
+    // checkout is switched on: dated in the change that adds it, so the date is right when the switch is set.
     const termsSource = await read('src/pages/terms/index.astro');
-    expect(termsSource, 'src/pages/terms/index.astro').toContain("const updated = '20 November 2026'");
-    expect(termsSource, 'src/pages/terms/index.astro').toContain("const modifiedAt = '2026-11-20T00:00:00.000Z'");
+    expect(termsSource, 'src/pages/terms/index.astro').toContain("const updated = '7 December 2026'");
+    expect(termsSource, 'src/pages/terms/index.astro').toContain("const modifiedAt = '2026-12-07T00:00:00.000Z'");
     const privacySource = await read('src/pages/privacy/index.astro');
-    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const updated = '28 November 2026'");
-    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const modifiedAt = '2026-11-28T00:00:00.000Z'");
-    // The sitemap's later entries win. /terms/ last entry is 20 November 2026.
-    // /privacy/ last entry is 2026-11-28 for the owner-approved Vercel Web Analytics activation.
+    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const updated = '7 December 2026'");
+    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const modifiedAt = '2026-12-07T00:00:00.000Z'");
+    // The sitemap's later entries win: each page's last entry is 7 December 2026, and the earlier ones stay.
     const sitemap = await read('src/pages/sitemap.xml.ts');
-    const terms = "['/terms/', '2026-11-20'] as const,";
+    expect(sitemap, '/terms/').toContain("['/terms/', '2026-11-20'] as const,");
+    const terms = "['/terms/', '2026-12-07'] as const,";
     expect(sitemap, '/terms/').toContain(terms);
     expect(sitemap.lastIndexOf("['/terms/', '"), '/terms/').toBe(sitemap.indexOf(terms));
-    const privacy = "['/privacy/', '2026-11-28'] as const,";
+    expect(sitemap, '/privacy/').toContain("['/privacy/', '2026-11-28'] as const,");
+    const privacy = "['/privacy/', '2026-12-07'] as const,";
     expect(sitemap, '/privacy/').toContain(privacy);
     expect(sitemap.lastIndexOf("['/privacy/', '"), '/privacy/').toBe(sitemap.indexOf(privacy));
   });

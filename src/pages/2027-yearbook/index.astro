@@ -27,6 +27,7 @@ import { launchFlagOn } from '../../lib/launch-flags';
 import { sharedByMonth } from '../../lib/yearbook/compose';
 import { ALMANAC_PATH, ALMANAC_YEAR, FREE_MONTH, MONTH_NAMES } from '../../lib/yearbook/edition';
 import { ALMANAC_WORDS as W } from '../../lib/yearbook/copy';
+import { OG_EN } from '../../strings/seo.en.mjs';
 import '../../styles/calculator.css';
 import '../../styles/sharing-tools.css';
 import '../../styles/return-visits.css';
@@ -90,7 +91,7 @@ const jsonLd = [
   { '@type': 'FAQPage', mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
 ];
 ---
-<Base privateSurface clientUi path={ALMANAC_PATH} title={`${W.pageTitle} | Zodiacs.org`} description={description} jsonLd={jsonLd}>
+<Base privateSurface clientUi path={ALMANAC_PATH} title={`${W.pageTitle} | Zodiacs.org`} description={description} image={OG_EN.yearbook.image} imageAlt={OG_EN.yearbook.alt} jsonLd={jsonLd}>
   <section class="section--tight container yb-page">
     <header class="yb-hero">
       <div class="yb-hero__text">

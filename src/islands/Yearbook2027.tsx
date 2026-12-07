@@ -13,6 +13,13 @@
  * PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1) sends the kind, the payment session's
  * id or a code, and nothing else.
  *
+ * The gift card (src/lib/yearbook/gift-card.ts) is drawn here and printed on
+ * its own. Its QR code (src/lib/yearbook/qr.ts, loaded when the card opens)
+ * holds the page's address with the gift code in the fragment, or #redeem on
+ * the sample card; the names and the note a giver adds are printed and kept
+ * nowhere else. A scanned card's #gift= code leaves the address as the page
+ * opens, and fills the code box where codes can be used.
+ *
  * Layout stability: the chooser keeps one reserved height from the server
  * render through hydration and the profile read; the offer's two states share
  * one grid cell, so reading the unlock moves nothing; the almanac appears
@@ -49,6 +56,16 @@ import {
 import { ALMANAC_WORDS as W } from '../lib/yearbook/copy';
 import { almanacMinor, almanacRefusal } from '../lib/yearbook/guards';
 import { deviceStorage, readUnlock, writeUnlock, type AlmanacUnlock } from '../lib/yearbook/unlock';
+import {
+  GIFT_LINE_LIMITS,
+  GIFT_PRINT_ATTRIBUTE,
+  GIFT_PRINT_MODE,
+  SAMPLE_GIFT_CODE,
+  giftCardUrl,
+  giftLine,
+  printGiftCard,
+  takeGiftHash,
+} from '../lib/yearbook/gift-card';
 import PlanetGlyph from '../components/PlanetGlyph';
 import AlmanacEmblem from '../components/yearbook/AlmanacEmblem';
 import SharingBirthForm from './SharingBirthForm';
@@ -59,6 +76,7 @@ const loadComposer = createModuleLoader(() => import('../lib/yearbook/compose'))
 const loadCompute = createModuleLoader(() => import('../lib/yearbook/compute'));
 const loadCalendar = createModuleLoader(() => import('../lib/yearbook/calendar'));
 const loadDownload = createModuleLoader(() => import('../lib/ical-download'));
+const loadQr = createModuleLoader(() => import('../lib/yearbook/qr'));
 
 /** Built in only when the build sets the switch; otherwise the checkout code is never bundled. */
 const CHECKOUT_ENABLED = import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1';
@@ -180,6 +198,13 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   const [code, setCode] = useState('');
   const [copied, setCopied] = useState(false);
   const [dedication, setDedication] = useState('');
+  const [giftOpen, setGiftOpen] = useState(false);
+  const [giftTo, setGiftTo] = useState('');
+  const [giftFrom, setGiftFrom] = useState('');
+  const [giftNote, setGiftNote] = useState('');
+  const [giftQr, setGiftQr] = useState<{ url: string; extent: number; path: string } | 'failed' | null>(null);
+  const giftRef = useRef<HTMLElement>(null);
+  const clearGiftPrint = useRef<(() => void) | null>(null);
   const worker = useRef<Worker | null>(null);
   const generation = useRef(0);
   const pendingReject = useRef<((reason: Error) => void) | null>(null);
@@ -190,11 +215,22 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
 
   const chosen = charts.find((chart) => chart.id === selected) ?? explicitSelfChart(charts) ?? charts[0] ?? null;
   const unlocked = unlock !== null;
+  // The card carries a real code only for a gift unlocked here; otherwise it is the sample.
+  const giftCode = unlock?.kind === 'gift' ? unlock.code : null;
+  const giftUrl = giftCardUrl(giftCode);
 
   useEffect(() => {
     setMounted(true);
-    setUnlock(readUnlock(deviceStorage()));
+    const kept = readUnlock(deviceStorage());
+    setUnlock(kept);
+    // A scanned gift card's code leaves the address at once, whatever the build; it fills the code box only where codes can be used.
+    const scanned = takeGiftHash(location, history);
     if (!CHECKOUT_ENABLED) return;
+    if (scanned && !kept) {
+      setCode(scanned);
+      setOfferStatus(W.giftCodeReady);
+      requestAnimationFrame(() => document.getElementById('unlock')?.scrollIntoView({ block: 'start', behavior: 'auto' }));
+    }
     const params = new URLSearchParams(location.search);
     const sessionId = params.get('session_id');
     if (!sessionId) return;
@@ -205,18 +241,27 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     void confirmSession(sessionId);
   }, []);
 
-  useEffect(() => () => { generation.current += 1; worker.current?.terminate(); pendingReject.current?.(new Error('cancelled')); }, []);
+  useEffect(() => () => {
+    generation.current += 1;
+    worker.current?.terminate();
+    pendingReject.current?.(new Error('cancelled'));
+    clearGiftPrint.current?.();
+  }, []);
 
   // The print edition opens every "sky behind the month" note and names the file plainly; both are put back afterwards.
+  // The gift card, printed alone, only names the file.
   useEffect(() => {
     const opened: HTMLDetailsElement[] = [];
     let title = '';
     const before = () => {
-      for (const details of document.querySelectorAll<HTMLDetailsElement>('details[data-yb-print-open]')) {
-        if (!details.open) { details.open = true; opened.push(details); }
+      const giftCard = document.documentElement.getAttribute(GIFT_PRINT_ATTRIBUTE) === GIFT_PRINT_MODE;
+      if (!giftCard) {
+        for (const details of document.querySelectorAll<HTMLDetailsElement>('details[data-yb-print-open]')) {
+          if (!details.open) { details.open = true; opened.push(details); }
+        }
       }
       title = document.title;
-      document.title = 'Zodiacs.org 2027 Almanac';
+      document.title = giftCard ? 'Zodiacs.org 2027 Almanac gift card' : 'Zodiacs.org 2027 Almanac';
     };
     const after = () => {
       for (const details of opened.splice(0)) details.open = false;
@@ -247,6 +292,20 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     const missing = MONTH_INDEXES.filter((month) => !days.has(month));
     if (missing.length) void fillMonths(missing, reading.zone);
   }, [reading, unlocked, days]);
+
+  // The card's QR code is drawn once the card is open, and again when a gift code takes the sample's place.
+  useEffect(() => {
+    if (!giftOpen) return;
+    let live = true;
+    loadQr().then((qr) => {
+      if (!live) return;
+      const symbol = qr.encodeQr(giftUrl, { level: 'M' });
+      setGiftQr({ url: giftUrl, extent: symbol.size + qr.QR_QUIET_ZONE * 2, path: qr.qrPath(symbol) });
+    }).catch(() => {
+      if (live) setGiftQr('failed');
+    });
+    return () => { live = false; };
+  }, [giftOpen, giftUrl]);
 
   function clear() {
     generation.current += 1;
@@ -433,6 +492,27 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     }
   }
 
+  function toggleGift() {
+    const next = !giftOpen;
+    setGiftOpen(next);
+    if (!next) return;
+    requestAnimationFrame(() => {
+      giftRef.current?.focus({ preventScroll: true });
+      giftRef.current?.scrollIntoView({ block: 'start', behavior: 'auto' });
+    });
+  }
+
+  function closeGift() {
+    setGiftOpen(false);
+    // Focus goes back to the button that opened the card, in whichever panel is showing.
+    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.yb-offer__panel[data-active] .yb-offer__card-toggle')?.focus());
+  }
+
+  function printCard() {
+    clearGiftPrint.current?.();
+    clearGiftPrint.current = printGiftCard(document.documentElement, window);
+  }
+
   const shownMonths = edition ? edition.months.filter((month) => month.open && month.spread && month.spread.days !== 'pending') : [];
   const pendingMonth = edition?.months.find((month) => month.open && month.spread?.days === 'pending') ?? null;
   const paces = edition
@@ -440,6 +520,12 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     : undefined;
   const signsLine = edition ? W.coverSigns(edition.signs) : '';
   const confidenceNote = CONTACT_CONFIDENCE_NOTE;
+  const card = {
+    to: giftLine(giftTo, GIFT_LINE_LIMITS.to),
+    from: giftLine(giftFrom, GIFT_LINE_LIMITS.from),
+    note: giftLine(giftNote, GIFT_LINE_LIMITS.note),
+    qr: giftQr && giftQr !== 'failed' && giftQr.url === giftUrl ? giftQr : null,
+  };
 
   return <div class="yb">
     <form class="yb-chooser" onSubmit={open} aria-busy={busy} data-yearbook-chooser>
@@ -554,10 +640,11 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
           <div class="yb-offer__choice">
             <button type="button" class="btn btn--ghost" disabled={!CHECKOUT_ENABLED || offerBusy !== null || unlocked} onClick={() => { void checkout('gift'); }} data-yearbook-checkout="gift"><span>{W.offerGift}</span></button>
             <p class="sharing-note">{W.offerGiftNote}</p>
+            <button type="button" class="yb-offer__card-toggle" aria-expanded={giftOpen} aria-controls="yb-gift" disabled={unlocked} onClick={toggleGift} data-yearbook-gift-preview>{W.giftPreview}</button>
           </div>
         </div>
         {CHECKOUT_ENABLED
-          ? <form class="yb-offer__code" onSubmit={redeem}>
+          ? <form id="redeem" class="yb-offer__code" onSubmit={redeem}>
             <label class="field__label" for="yb-code">{W.codeLabel}</label>
             <div class="yb-offer__code-row">
               <input id="yb-code" class="field__input" value={code} maxLength={40} autoComplete="off" autoCapitalize="characters" spellcheck={false} placeholder={W.codePlaceholder} disabled={unlocked} onInput={(event) => setCode(event.currentTarget.value)} />
@@ -565,7 +652,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
             </div>
             <p class="sharing-note">{W.offerPaymentNote}</p>
           </form>
-          : <p class="notice yb-offer__notice">{W.offerPreviewNotice}</p>}
+          : <p id="redeem" class="notice yb-offer__notice">{W.offerPreviewNotice}</p>}
       </div>
       <div class="yb-offer__panel" aria-hidden={unlocked ? undefined : 'true'} data-active={unlocked ? '' : undefined}>
         <h2 class="yb-offer__title">{W.unlockedTitle}</h2>
@@ -575,8 +662,64 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
           <button type="button" class="btn btn--ghost" disabled={!unlocked} onClick={() => { void copyCode(); }}><span>{copied ? W.copied : W.copyCode}</span></button>
           <a class="btn btn--primary" href="#almanac" tabIndex={unlocked ? undefined : -1}><span>{W.openUnlocked}</span><span class="orb" aria-hidden="true">↑</span></a>
         </div>
+        <button type="button" class="yb-offer__card-toggle" aria-expanded={giftOpen} aria-controls="yb-gift" disabled={!unlocked} onClick={toggleGift}>{giftCode ? W.giftMake : W.giftPreview}</button>
       </div>
       <p class="yb-offer__status" role="status">{offerStatus}</p>
+
+      <section id="yb-gift" class="yb-gift" ref={giftRef} tabIndex={-1} hidden={!giftOpen} aria-labelledby="yb-gift-title" data-yearbook-gift>
+        <div class="yb-gift__head">
+          <h3 id="yb-gift-title" class="yb-gift__title">{giftCode ? W.giftTitleReal : W.giftTitleSample}</h3>
+          <p class="yb-gift__intro">{giftCode ? W.giftRealNote : W.giftSampleNote}</p>
+        </div>
+        <div class="yb-gift__fields">
+          <div class="field">
+            <label class="field__label" for="yb-gift-to">{W.giftToLabel} <span class="field__optional">{t('en', 'optional')}</span></label>
+            <input id="yb-gift-to" class="field__input" value={giftTo} maxLength={GIFT_LINE_LIMITS.to} autoComplete="off" placeholder={W.giftToPlaceholder} onInput={(event) => setGiftTo(event.currentTarget.value)} />
+          </div>
+          <div class="field">
+            <label class="field__label" for="yb-gift-from">{W.giftFromLabel} <span class="field__optional">{t('en', 'optional')}</span></label>
+            <input id="yb-gift-from" class="field__input" value={giftFrom} maxLength={GIFT_LINE_LIMITS.from} autoComplete="off" placeholder={W.giftFromPlaceholder} onInput={(event) => setGiftFrom(event.currentTarget.value)} />
+          </div>
+          <div class="field yb-gift__note-field">
+            <label class="field__label" for="yb-gift-note">{W.giftNoteLabel} <span class="field__optional">{t('en', 'optional')}</span></label>
+            <textarea id="yb-gift-note" class="field__input yb-gift__note-input" rows={3} value={giftNote} maxLength={GIFT_LINE_LIMITS.note} autoComplete="off" placeholder={W.giftNotePlaceholder} onInput={(event) => setGiftNote(event.currentTarget.value)} />
+          </div>
+          <p class="field__help yb-gift__help">{W.giftFieldsHelp}</p>
+        </div>
+
+        <div class="yb-gift__card" data-sample={giftCode ? undefined : ''}>
+          <AlmanacEmblem class="yb-gift__emblem" size={112} />
+          <p class="yb-gift__kicker">{W.giftKicker}</p>
+          {card.to && <p class="yb-gift__to">{W.giftTo(card.to)}</p>}
+          <p class="yb-gift__name">{W.giftCardTitle}</p>
+          <p class="yb-gift__lede">{W.giftCardLede}</p>
+          {card.note && <p class="yb-gift__note">{card.note}</p>}
+          {card.from && <p class="yb-gift__from">{W.giftFrom(card.from)}</p>}
+          <div class="yb-gift__redeem">
+            <div class="yb-gift__qr-box">
+              {card.qr
+                ? <svg class="yb-gift__qr" viewBox={`0 0 ${card.qr.extent} ${card.qr.extent}`} role="img" aria-label={W.giftQrLabel(!giftCode)}>
+                  <rect class="yb-gift__qr-paper" width={card.qr.extent} height={card.qr.extent} />
+                  <path class="yb-gift__qr-ink" d={card.qr.path} />
+                </svg>
+                : giftQr === 'failed' && <p class="yb-gift__qr-failed">{W.giftQrFailed}</p>}
+            </div>
+            <div class="yb-gift__how">
+              <p class="yb-gift__step">{giftCode ? W.giftScan : W.giftSampleScan}</p>
+              <p class="yb-gift__code">{giftCode ?? SAMPLE_GIFT_CODE}</p>
+              <p class="yb-gift__url">zodiacs.org{ALMANAC_PATH}</p>
+            </div>
+          </div>
+          <p class="yb-gift__fine">{giftCode ? W.giftFine : W.giftSampleFine}</p>
+          {!giftCode && <p class="yb-gift__stamp">{W.giftSampleStamp}</p>}
+        </div>
+
+        <div class="yb-gift__actions">
+          <button type="button" class="btn btn--primary" disabled={!card.qr && giftQr !== 'failed'} onClick={printCard} data-yearbook-gift-print><span>{W.giftPrint}</span></button>
+          <button type="button" class="btn btn--ghost" aria-controls="yb-gift" onClick={closeGift}><span>{W.giftClose}</span></button>
+        </div>
+        <p class="sharing-note">{W.giftPrintNote}</p>
+      </section>
     </aside>
   </div>;
 }

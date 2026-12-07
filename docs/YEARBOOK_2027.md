@@ -5,13 +5,15 @@ the turning points that land on one chart, focus days and reset days, a
 question for the month, a calendar file (.ics) and a print edition. January
 is free and live for everyone. The other eleven months open with a $12
 one-time unlock, for yourself or as a gift, whose checkout is **off** until
-the switch-on below. Track B (Simastry Web and iOS sync) is parked and not
-touched here.
+the switch-on below. A gift prints as a one-page card with a QR code; anyone
+can preview the card with a sample code before buying, or while checkout is
+off. Track B (Simastry Web and iOS sync) is parked and not touched here.
 
 Owner decisions this needs before the switch-on (AGENTS.md, "Anything that
 needs Dias's yes"): the $12 price and its wording, the privacy page and terms
-text for Stripe as payment processor, the environment variables and the
-production switch itself.
+text for Stripe as payment processor (drafted on 2026-12-07 and shown only
+while the switch is on; see "The privacy page and the terms" below), the
+environment variables and the production switch itself.
 
 ## What it is made of
 
@@ -42,22 +44,29 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
 - `src/pages/2027-yearbook/index.astro`: the page (English only,
   `privateSurface`, `clientUi`), the static "twelve chapters" of the shared sky,
   the method note and the questions.
-- `src/islands/Yearbook2027.tsx`: chooser, almanac, tools, offer.
+- `src/islands/Yearbook2027.tsx`: chooser, almanac, tools, offer, gift card.
 - `src/components/yearbook/AlmanacEmblem.tsx`: the inline SVG mark (horizon,
   meridian, ecliptic at 23.44°, twelve month marks in the season sign hues;
   each mark grows with the month's pace and the horizon leans with the year).
 - `src/lib/yearbook/`: `edition.ts`, `copy.ts`, `guards.ts`, `compose.ts`,
   `compute.ts`, `calendar.ts`, `unlock.ts`, `checkout-client.ts`,
-  `checkout-api.ts`, and their tests (`yearbook.test.ts`,
-  `checkout-api.test.ts`).
-- `src/styles/yearbook.css`: screen and print styles.
+  `checkout-api.ts`, `gift-card.ts`, `qr.ts`, and their tests
+  (`yearbook.test.ts`, `checkout-api.test.ts`, `qr.test.ts`).
+- `src/styles/yearbook.css`: screen and print styles, the gift card's
+  included.
+- The share card `public/assets/og/yearbook/v1/2027.jpg` (`OG_EN.yearbook` in
+  `src/strings/seo.en.mjs`, drawn by `npm run data:og -- --only-yearbook-card`,
+  checked by `scripts/verify-og-cards.mjs`, `src/lib/og-art-cards.test.ts`
+  and `src/strings/seo.test.ts`).
+- `src/pages/privacy/index.astro` and `src/pages/terms/index.astro`: the
+  payment wording, behind the same switch, with `scripts/legal-pages-copy.test.mjs`.
 - `api/compatibility.ts` and `vercel.json`: the two API rewrites.
 - Quiet links: the English "More on 2027" list on `/your-2027-sky/`
   (`src/lib/year-sky/copy.ts`) and a short section on `/year-score/`.
-- `src/pages/sitemap.xml.ts` (the page and both re-dated pages, 2026-12-06),
-  `scripts/check-dist.mjs` (sitemap total 1541), `api/_assistant/context.ts`
-  (regenerated), `docs/claims/ledger.json` (claim `priv.yearbook-2027` and
-  three sentences).
+- `src/pages/sitemap.xml.ts` (the page, both re-dated pages, the privacy page
+  and the terms, 2026-12-07), `scripts/check-dist.mjs` (sitemap total 1541),
+  `api/_assistant/context.ts` (regenerated), `docs/claims/ledger.json` (claims
+  `priv.yearbook-2027` and `priv.yearbook-2027-payment`, and their sentences).
 
 ## Privacy
 
@@ -83,6 +92,15 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
 - The checkout sends only `{ kind }`; the verify call sends only
   `{ sessionId }` or `{ giftCode }`. Stripe Checkout itself collects the
   buyer's email and card on stripe.com; the site receives neither.
+- The gift card's QR code holds one of two addresses and nothing else
+  (`src/lib/yearbook/gift-card.ts`, `giftCardUrl`): the page with a real gift
+  code after `#gift=` in the fragment, which browsers never send to a server,
+  or the page's `#redeem` on the sample card. The For, From and note lines
+  are printed on the paper only: never stored, sent or put in the code.
+- A scanned card's `#gift=` fragment leaves the address as the page opens
+  (`takeGiftHash`, `history.replaceState`), in every build, so the code is kept
+  neither in the address bar nor in history; with checkout on, a valid code
+  fills the code box.
 
 ## The unlock
 
@@ -126,11 +144,47 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   server can check its signature (`verifyUnlockToken`). The free tools that
   feed the almanac stay free on their own pages.
 
+## The gift card
+
+- In the offer, "Preview the gift card" opens the card with the sample code
+  `Z27G-SAMPLE-2027`, which is not a code's shape and opens nothing, marked as
+  a sample on screen and on paper, and a QR code to the page's `#redeem`. Once
+  a gift is unlocked on this device, "Make the gift card" opens the same card
+  with the real `Z27G-` code and a QR code to `#gift=<code>`.
+- The QR code comes from `src/lib/yearbook/qr.ts`, loaded when the card opens:
+  an ISO/IEC 18004 encoder (byte mode, level M, Reed-Solomon, all eight masks
+  with the penalty rules, the four-module quiet zone, one SVG path), tested
+  against the standard's published vectors and read back by an independent
+  reader in `qr.test.ts`.
+- "Print gift card" sets `data-yb-print="gift-card"` on the root, prints, and
+  clears it on `afterprint` (or at the next touch or key press where a browser
+  never says printing ended). With it, `@media print` shows the card alone,
+  on one page, in dark ink on white; without it, printing leaves the card
+  out and the almanac prints as before.
+
+## The privacy page and the terms
+
+Both pages carry the payment wording only while
+`PUBLIC_YEARBOOK_CHECKOUT_ENABLED` is `1` (the same switch, read at build
+time), and are dated 7 December 2026 so the date is right when it is set.
+The privacy page says Stripe processes the $12 payment on its own checkout
+page and handles the card and the receipt email under its own policy; that
+the server opens the checkout with nothing about the visitor, uses only the
+payment's status and the almanac it was for, answers with a signed unlock
+reference and a code, and stores no record of the payment; that the return
+address carries a checkout reference, which the host's request logs record
+like any address and the page removes at once; and that no birth detail
+reaches the server or Stripe. The terms set out the one-time payment, the
+gift code, digital delivery and refunds by email to admin@zodiacs.org, and
+their limitation of liability no longer calls the whole service free.
+`scripts/legal-pages-copy.test.mjs` holds both branches of both pages.
+
 ## Switch-on (needs Dias's yes)
 
-1. Decide the price and the wording, and update the privacy page and the
-   terms for Stripe as payment processor (and refunds) in the same change,
-   with their date pins and ledger records (see the privacy page checklist).
+1. Decide the price and the wording, and approve the privacy page and terms
+   text for Stripe as payment processor and refunds, already in place behind
+   the switch (re-date both pages, with their date pins and ledger records,
+   if the wording changes).
 2. In the Stripe dashboard (test mode first): no product setup is needed,
    since sessions carry their own `price_data`. Optional: a webhook is not
    used.
@@ -160,8 +214,11 @@ node scripts/phase1-scope-guard.mjs
 npx vitest run --exclude '**/._*' src/lib/yearbook/ src/lib/year-sky/ src/lib/year-score/ \
   tests/api/runtime-imports.test.ts scripts/build-assistant-context.test.mjs \
   src/lib/motion-contract.test.ts src/lib/phase1-motion-layout-contract.test.ts \
-  scripts/nav-stability.test.mjs scripts/engine-coherence.test.mjs scripts/claims-ledger.test.mjs
+  scripts/nav-stability.test.mjs scripts/engine-coherence.test.mjs scripts/claims-ledger.test.mjs \
+  scripts/legal-pages-copy.test.mjs scripts/technical-audit-remediation.test.mjs tests/legal-identity.test.ts \
+  src/lib/og-art-cards.test.ts src/strings/seo.test.ts
 npm run check:consumer-boundary
+npm run data:og:verify
 ```
 
 After a build: `node scripts/report-bundles.mjs` (the page has no budget row

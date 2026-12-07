@@ -226,6 +226,26 @@ try {
 } catch {
   failures.push(`${OG_EN.goodDays.image}: missing`);
 }
+// The 2027 almanac's own card (npm run data:og -- --only-yearbook-card),
+// checked like Your 2027 sky's: in its own folder, outside the v8 family.
+try {
+  const yearbookCard = OG_EN.yearbook.image;
+  if (!/^\/assets\/og\/yearbook\/v\d+\/\d{4}\.jpg$/u.test(yearbookCard)) {
+    failures.push(`2027 almanac image: expected a yearbook JPEG, received ${yearbookCard}`);
+  }
+  const bytes = await readFile(resolve(root, `public${yearbookCard}`));
+  const metadata = await sharp(bytes).metadata();
+  if (metadata.format !== 'jpeg' || metadata.width !== 1200 || metadata.height !== 630) {
+    failures.push(`${yearbookCard}: expected 1200x630 JPEG, received ${metadata.width ?? '?'}x${metadata.height ?? '?'} ${metadata.format ?? 'unknown'}`);
+  }
+  if (bytes.length > ART_CARD_MAX_BYTES) failures.push(`${yearbookCard}: ${bytes.length} bytes, over the ${ART_CARD_MAX_BYTES}-byte budget`);
+  const hash = createHash('sha256').update(bytes).digest('hex');
+  const duplicate = hashes.get(hash);
+  if (duplicate) failures.push(`${yearbookCard}: byte-identical to ${duplicate}`);
+  else hashes.set(hash, yearbookCard);
+} catch {
+  failures.push(`${OG_EN.yearbook.image}: missing`);
+}
 if (OG_EN.terminal.image !== expectedTerminalPath) {
   failures.push(`Terminal image: expected ${expectedTerminalPath}, received ${OG_EN.terminal.image}`);
 }

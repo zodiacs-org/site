@@ -946,11 +946,16 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/retrogrades/', '2026-12-01'] as const,
   // The developer demo compatibility answer reflects the cleaned link title (no internal tool name).
   ['/developers/demo/', '2026-12-03'] as const,
-  // The 2027 almanac (ZOD-429), and the quiet links to it from the English 2027 sky page's "More on 2027" list and
-  // the Year Ahead Score page, last so they win.
-  ['/2027-yearbook/', '2026-12-06'] as const,
-  ['/your-2027-sky/', '2026-12-06'] as const,
-  ...(launchFlagOn('PUBLIC_YEAR_SCORE_ENABLED') ? [['/year-score/', '2026-12-06'] as const] : []),
+  // The 2027 almanac (ZOD-429) with its gift card and share card, and the quiet links to it from the English 2027 sky
+  // page's "More on 2027" list and the Year Ahead Score page, last so they win.
+  ['/2027-yearbook/', '2026-12-07'] as const,
+  ['/your-2027-sky/', '2026-12-07'] as const,
+  ...(launchFlagOn('PUBLIC_YEAR_SCORE_ENABLED') ? [['/year-score/', '2026-12-07'] as const] : []),
+  // The privacy page and the terms with the 2027 almanac's payment wording, which they show only while its checkout
+  // is switched on (PUBLIC_YEARBOOK_CHECKOUT_ENABLED), dated in the same change so the date is right when it is;
+  // last so these dates win.
+  ['/privacy/', '2026-12-07'] as const,
+  ['/terms/', '2026-12-07'] as const,
 ]);
 
 function getLastmod(loc: string): string {

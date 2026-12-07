@@ -97,6 +97,8 @@ import { OG_EN, ogImageForPath } from '../strings/seo.en.mjs';
 import { CHINESE_ZODIAC_ANIMALS, CHINESE_ZODIAC_COPY, chineseZodiacText } from '../data/chinese-zodiac';
 import { RETURN_EN } from './return-visits/copy';
 import birthdays from '../data/birthdays.json';
+import { ALMANAC_WORDS } from './yearbook/copy';
+import { ALMANAC_PATH, MONTH_SEASON_SIGNS } from './yearbook/edition';
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const DASHES = /[‒-―−]/u;
@@ -764,5 +766,48 @@ describe('the art page cards (owner-delegated decisions, 2026-11-27)', () => {
     }
     expect(generator).toContain('for (const name of Object.keys(ART_PAGE_FAMILIES)) pageCards += (await renderArtPageFamily(name)).count;');
     expect(Object.values(ART_PAGE_CARD_QUALITY).every((quality) => quality >= 78 && quality <= 90)).toBe(true);
+  });
+});
+
+describe('the 2027 almanac’s own card (2026-12-07)', () => {
+  /** A JPEG's size from its start-of-frame segment. */
+  function jpegSize(bytes: Buffer): { width: number; height: number } {
+    expect([bytes[0], bytes[1]]).toEqual([0xff, 0xd8]);
+    for (let at = 2; at + 9 < bytes.length;) {
+      expect(bytes[at]).toBe(0xff);
+      const marker = bytes[at + 1];
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+        return { height: bytes.readUInt16BE(at + 5), width: bytes.readUInt16BE(at + 7) };
+      }
+      at += 2 + bytes.readUInt16BE(at + 2);
+    }
+    throw new Error('no frame header');
+  }
+
+  it('sits in a folder of its own, so the v8 family and its ceiling stay as published', () => {
+    const card = OG_EN.yearbook;
+    expect(card.path).toBe(ALMANAC_PATH);
+    expect(card.image).toBe('/assets/og/yearbook/v1/2027.jpg');
+    expect(card.image.startsWith(`${ART_CARD_DIR}/`)).toBe(false);
+    expect(ART_CARDS).not.toContain(card.image);
+    const bytes = readFileSync(new URL(`../../public${card.image}`, import.meta.url));
+    expect(jpegSize(bytes)).toEqual({ width: 1200, height: 630 });
+    expect(bytes.length).toBeLessThan(ART_CARD_MAX_BYTES);
+    expect(read('scripts/verify-og-cards.mjs')).toContain('const yearbookCard = OG_EN.yearbook.image;');
+  });
+
+  it('carries the page’s headline, and draws the page’s mark with the months in their sign hues', () => {
+    expect(OG_EN.yearbook.title).toBe(ALMANAC_WORDS.heroTitle);
+    expect(`${OG_EN.yearbook.line} ${OG_EN.yearbook.alt}`).not.toMatch(DASHES);
+    const generator = read('scripts/build-og-void.mjs');
+    expect(generator).toContain("if (process.argv.includes('--only-yearbook-card')) {");
+    expect(generator).toContain(`const YEARBOOK_SEASON_SIGNS = [${MONTH_SEASON_SIGNS.map((sign) => `'${sign}'`).join(', ')}];`);
+    // The ecliptic at the obliquity the page's mark uses.
+    expect(read('src/components/yearbook/AlmanacEmblem.tsx')).toContain('const OBLIQUITY = 23.44;');
+    expect(generator).toContain('transform="rotate(-23.44 ${centre} ${centre})"');
+  });
+
+  it('is what the almanac page shares', () => {
+    expect(read('src/pages/2027-yearbook/index.astro')).toContain('image={OG_EN.yearbook.image} imageAlt={OG_EN.yearbook.alt}');
   });
 });

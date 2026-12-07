@@ -20,6 +20,20 @@ import { almanacCalendar, almanacCalendarEvents, almanacCalendarFilename } from 
 import { almanacMinor, almanacRefusal, minorGuard } from './guards';
 import { ALMANAC_WORDS, characterSentence, dayList, daysSentence, leadSentence, monthCharacter, reflection } from './copy';
 import { ALMANAC_CALENDAR_FILENAME, ALMANAC_PATH, ALMANAC_PREVIEW_CALENDAR_FILENAME, MONTH_INDEXES, monthKey, monthWindow } from './edition';
+import {
+  GIFT_CODE,
+  GIFT_LINE_LIMITS,
+  GIFT_PRINT_ATTRIBUTE,
+  GIFT_PRINT_MODE,
+  GIFT_REDEEM_URL,
+  SAMPLE_GIFT_CODE,
+  giftCardUrl,
+  giftCodeFromHash,
+  giftLine,
+  isGiftHash,
+  printGiftCard,
+  takeGiftHash,
+} from './gift-card';
 
 const ECLIPSES = (eclipsesData as { eclipses: EclipseRecord[] }).eclipses;
 const INGRESSES = (ingressesData as { windows: IngressWindowRecord[] }).windows;
@@ -119,6 +133,7 @@ function copyStrings(): string[] {
     ALMANAC_WORDS.coverSigns({ sun: 'pisces', moon: 'leo', rising: 'libra' }),
     ...(['focus', 'balanced', 'reset'] as const).map((character) => characterSentence('May', character)), characterSentence('May', 'balanced', true),
     leadSentence(null), daysSentence(['2027-05-03'], ['2027-05-20']),
+    ALMANAC_WORDS.giftTo('Sam'), ALMANAC_WORDS.giftFrom('Alex'), ALMANAC_WORDS.giftQrLabel(true), ALMANAC_WORDS.giftQrLabel(false),
   );
   return out;
 }
@@ -308,5 +323,137 @@ describe('the almanac’s words', () => {
     expect(island).not.toMatch(/ai-tools\//u);
     expect(island).toMatch(/if \(import\.meta\.env\.PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1'\) return null;\s*return import\('\.\.\/lib\/yearbook\/checkout-client'\);/u);
     expect(island.match(/checkout-client/gu)).toHaveLength(1);
+  });
+});
+
+describe('the gift card', () => {
+  const CODE = 'Z27G-ABCD-EFGH-JKMN-PQRS';
+  const read = (path: string) => readFileSync(resolve(path), 'utf8');
+  const strip = (text: string) => text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gmu, '');
+
+  it('reads a scanned card’s #gift= code, in any case, and nothing that is not exactly a gift code', () => {
+    expect(isGiftHash('#gift=x')).toBe(true);
+    expect(isGiftHash('#GIFT=x')).toBe(true);
+    expect(isGiftHash('#gifts')).toBe(false);
+    expect(isGiftHash('#redeem')).toBe(false);
+    expect(giftCodeFromHash(`#gift=${CODE}`)).toBe(CODE);
+    expect(giftCodeFromHash(`#gift=${CODE.toLowerCase()}`)).toBe(CODE);
+    expect(giftCodeFromHash(`#gift=${encodeURIComponent(` ${CODE} `)}`)).toBe(CODE);
+    for (const hash of ['', '#unlock', '#redeem', '#gift=', `#gift=${SAMPLE_GIFT_CODE}`, '#gift=Z27S-ABCD-EFGH-JKMN-PQRS', `#gift=${CODE}&born=1998-03-20`, '#gift=%E0%A4%A', '#gift=1998-03-20']) {
+      expect(giftCodeFromHash(hash), hash).toBeNull();
+    }
+    // The sample card's code can never pass for a real one.
+    expect(GIFT_CODE.test(SAMPLE_GIFT_CODE)).toBe(false);
+    expect(giftCardUrl(SAMPLE_GIFT_CODE)).toBe(GIFT_REDEEM_URL);
+    expect(giftCardUrl(CODE)).toBe(`${PAGE_URL}#gift=${CODE}`);
+  });
+
+  it('takes the code out of the address at once, keeping the rest of it, and leaves other addresses alone', () => {
+    const calls: unknown[][] = [];
+    const history = { state: { kept: true }, replaceState: (...args: unknown[]) => { calls.push(args); } };
+    expect(takeGiftHash({ hash: `#gift=${CODE}`, pathname: ALMANAC_PATH, search: '' }, history)).toBe(CODE);
+    expect(calls).toEqual([[{ kept: true }, '', ALMANAC_PATH]]);
+    // A code that is not one leaves the address too, and fills nothing.
+    expect(takeGiftHash({ hash: '#gift=1998-03-20', pathname: ALMANAC_PATH, search: '?session_id=cs_test_abcdefgh' }, history)).toBeNull();
+    expect(calls[1]).toEqual([{ kept: true }, '', `${ALMANAC_PATH}?session_id=cs_test_abcdefgh`]);
+    for (const hash of ['', '#unlock', '#redeem', '#almanac']) {
+      expect(takeGiftHash({ hash, pathname: ALMANAC_PATH, search: '' }, history)).toBeNull();
+    }
+    expect(calls).toHaveLength(2);
+    for (const [, , url] of calls) expect(String(url)).not.toMatch(/#|Z27G|1998/u);
+  });
+
+  it('prints the giver’s lines tidied and cut to their lengths', () => {
+    expect(GIFT_LINE_LIMITS).toEqual({ to: 40, from: 40, note: 160 });
+    expect(giftLine('  Sam \n\t Rivera  ', GIFT_LINE_LIMITS.to)).toBe('Sam Rivera');
+    expect(giftLine(`a${String.fromCharCode(0)}b${String.fromCharCode(7)}c`, 10)).toBe('a b c');
+    expect(giftLine('x'.repeat(50), GIFT_LINE_LIMITS.to)).toHaveLength(40);
+    // Cut by characters, so a character outside the basic plane is never split.
+    expect(giftLine('🌙'.repeat(45), GIFT_LINE_LIMITS.from)).toBe('🌙'.repeat(40));
+    expect(giftLine('   ', GIFT_LINE_LIMITS.note)).toBe('');
+  });
+
+  it('prints the card alone: the page is marked before the dialog opens and unmarked after it', () => {
+    const attributes = new Map<string, string>();
+    const root = {
+      setAttribute: (name: string, value: string) => { attributes.set(name, value); },
+      removeAttribute: (name: string) => { attributes.delete(name); },
+    };
+    const listeners = new Map<string, Set<() => void>>();
+    const fire = (type: string) => { for (const listener of [...(listeners.get(type) ?? [])]) listener(); };
+    const seen: (string | undefined)[] = [];
+    let saysWhenDone = true;
+    const view = {
+      print: () => { seen.push(attributes.get(GIFT_PRINT_ATTRIBUTE)); if (saysWhenDone) fire('afterprint'); },
+      addEventListener: (type: string, listener: () => void) => { if (!listeners.has(type)) listeners.set(type, new Set()); listeners.get(type)!.add(listener); },
+      removeEventListener: (type: string, listener: () => void) => { listeners.get(type)?.delete(listener); },
+    };
+    const waiting = () => [...listeners.values()].reduce((sum, set) => sum + set.size, 0);
+
+    printGiftCard(root, view as never);
+    expect(seen).toEqual([GIFT_PRINT_MODE]);
+    expect(GIFT_PRINT_MODE).toBe('gift-card');
+    expect(attributes.has(GIFT_PRINT_ATTRIBUTE)).toBe(false);
+    expect(waiting()).toBe(0);
+
+    // A browser that never says printing ended: the next touch or key press clears the mark.
+    saysWhenDone = false;
+    printGiftCard(root, view as never);
+    expect(attributes.get(GIFT_PRINT_ATTRIBUTE)).toBe('gift-card');
+    fire('pointerdown');
+    expect(attributes.has(GIFT_PRINT_ATTRIBUTE)).toBe(false);
+    expect(waiting()).toBe(0);
+    printGiftCard(root, view as never);
+    fire('keydown');
+    expect(attributes.has(GIFT_PRINT_ATTRIBUTE)).toBe(false);
+
+    // A page that closes first clears it, and a dialog that cannot open leaves nothing behind.
+    printGiftCard(root, view as never)();
+    expect(attributes.has(GIFT_PRINT_ATTRIBUTE)).toBe(false);
+    printGiftCard(root, { ...view, print: () => { throw new Error('blocked'); } } as never);
+    expect(attributes.has(GIFT_PRINT_ATTRIBUTE)).toBe(false);
+    expect(waiting()).toBe(0);
+  });
+
+  it('is wired so only the card’s address reaches its QR code, and a scanned code fills the code box', () => {
+    const island = read('src/islands/Yearbook2027.tsx');
+    // The fragment is taken before anything else reads the address, in every build; the box is filled only where codes work.
+    const mount = island.slice(island.indexOf('setMounted(true);'), island.indexOf('void confirmSession(sessionId);'));
+    const take = mount.indexOf('const scanned = takeGiftHash(location, history);');
+    expect(take).toBeGreaterThan(-1);
+    expect(take).toBeLessThan(mount.indexOf('if (!CHECKOUT_ENABLED) return;'));
+    expect(mount.indexOf('setCode(scanned);')).toBeGreaterThan(mount.indexOf('if (!CHECKOUT_ENABLED) return;'));
+    // The QR code encodes the card's address alone: a gift code unlocked on this device, else the sample's #redeem.
+    expect(island).toContain("const giftCode = unlock?.kind === 'gift' ? unlock.code : null;");
+    expect(island).toContain('const giftUrl = giftCardUrl(giftCode);');
+    expect(island.match(/encodeQr\(/gu)).toHaveLength(1);
+    expect(island).toContain("qr.encodeQr(giftUrl, { level: 'M' })");
+    expect(island).toContain("const loadQr = createModuleLoader(() => import('../lib/yearbook/qr'));");
+    // The giver's lines are printed and kept nowhere else.
+    expect(island).not.toMatch(/(?:localStorage|sessionStorage|fetch\(|replaceState\(|writeUnlock\()[^\n]*gift(?:To|From|Note)/u);
+    expect(island).toContain('printGiftCard(document.documentElement, window)');
+    expect(island).toContain('{giftCode ?? SAMPLE_GIFT_CODE}');
+    // The sample card's #redeem lands on the code box, or on the notice while checkout is off.
+    expect(island).toContain('<form id="redeem" class="yb-offer__code"');
+    expect(island).toContain('<p id="redeem" class="notice yb-offer__notice">');
+    for (const file of ['src/lib/yearbook/gift-card.ts', 'src/lib/yearbook/qr.ts']) expect(strip(read(file)), file).not.toMatch(DASHES);
+  });
+
+  it('prints on its own, never with the almanac, and wears dark ink on white paper only in print', () => {
+    const css = read('src/styles/yearbook.css');
+    const start = css.indexOf('@media print {');
+    const print = css.slice(start);
+    const screen = strip(css.slice(0, start));
+    expect(print).toContain(':root:not([data-yb-print="gift-card"]) .yb-gift { display: none !important; }');
+    for (const level of ['body > :not(main)', 'main > :not(.yb-page)', '.yb-page > :not(.yb-anchor)', '.yb > :not(.yb-offer)', '.yb-offer > :not(.yb-gift)', '.yb-gift > :not(.yb-gift__card)']) {
+      expect(print).toContain(`:root[data-yb-print="gift-card"] ${level}`);
+    }
+    // The almanac's own print rules stand aside while the card prints, and only then.
+    expect(print).toContain(':root[data-yearbook-print]:not([data-yb-print]) .yb > :not(.yb-book)');
+    expect(print).toMatch(/\.yb-gift__card \{[^}]*break-inside: avoid;/u);
+    // Dark only on screen: white paper and black ink appear in the print rules alone.
+    expect(screen).not.toMatch(/#fff\b|#ffffff\b|#000\b|#111\b|\bwhite\b/iu);
+    expect(screen).toContain('.yb-gift__qr-paper { fill: var(--ink-0); }');
+    expect(css).not.toContain(':has(');
   });
 });
