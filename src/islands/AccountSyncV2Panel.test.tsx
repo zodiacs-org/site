@@ -2,7 +2,7 @@ import { h, type VNode } from 'preact';
 import render from 'preact-render-to-string';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Session } from '@supabase/supabase-js';
 import AccountSyncV2Panel, {
   accountDeletionCompletionMessage,
@@ -57,7 +57,8 @@ type AuthListener = (session: unknown, event?: string) => void;
  * initialized, carrying the stored session, or null when reading it fails;
  * initialization and each return to the tab tell every subscriber registered
  * by then SIGNED_IN with a stored session; later changes reach every
- * subscriber, synchronously and in the order they subscribed.
+ * subscriber, synchronously and in the order they subscribed. A test waits
+ * for a subscription with `nextSubscription()`.
  */
 const auth = vi.hoisted(() => {
   const model = {
@@ -71,6 +72,7 @@ const auth = vi.hoisted(() => {
     listeners: new Map<number, AuthListener>(),
     nextId: 1,
     listenerErrors: [] as unknown[],
+    subscriptionWaiters: [] as Array<() => void>,
     reset() {
       model.configured = true;
       model.stored = null;
@@ -82,6 +84,11 @@ const auth = vi.hoisted(() => {
       model.listeners = new Map();
       model.nextId = 1;
       model.listenerErrors = [];
+      model.subscriptionWaiters = [];
+    },
+    /** Resolves when the next listener subscribes. */
+    nextSubscription(): Promise<void> {
+      return new Promise<void>((resolve) => { model.subscriptionWaiters.push(resolve); });
     },
     ready(): Promise<void> {
       return model.initialized
@@ -100,6 +107,7 @@ const auth = vi.hoisted(() => {
       const id = model.nextId;
       model.nextId += 1;
       model.listeners.set(id, listener);
+      for (const resolve of model.subscriptionWaiters.splice(0)) resolve();
       void (async () => {
         await model.ready();
         await Promise.resolve();
@@ -569,19 +577,38 @@ describe('AccountSyncV2Panel auth lifecycle (ZOD-422)', () => {
     return nodes(tree);
   }
 
+  /**
+   * Lets work already under way in this process run to its end: before each
+   * turn of the event loop, Node runs every microtask queued, however busy
+   * the machine is. It never stands in for a dynamic import, which can wait
+   * on vitest's main process; wait for what the import leads to instead.
+   */
   async function settle(rounds = 30) {
     for (let index = 0; index < rounds; index += 1) {
       await new Promise((resolve) => setImmediate(resolve));
     }
   }
 
+  /**
+   * Waits until `count` listeners are subscribed, then lets the session read
+   * (and, once auth-js has initialized, the replay) that follows each one
+   * run. The bootstrap and the panel each subscribe only when their dynamic
+   * import of the sync module resolves, however long that takes.
+   */
+  async function subscribed(count: number) {
+    while (auth.listeners.size < count) await auth.nextSubscription();
+    expect(auth.listeners.size).toBe(count);
+    await settle();
+  }
+
   async function mountPanel() {
+    const subscribers = auth.listeners.size;
     renderPanel();
     viewSlot = panel.slots.indexOf('loading');
     expect(panel.slots.slice(viewSlot, viewSlot + 14)).toEqual([
       'loading', null, null, null, null, '', '', false, null, false, '', true, [], null,
     ]);
-    await settle();
+    await subscribed(subscribers + 1);
   }
 
   function startBootstrap() {
@@ -610,12 +637,12 @@ describe('AccountSyncV2Panel auth lifecycle (ZOD-422)', () => {
     auth.stored = sessionOf(A, 'token-a-1');
     if (order === 'bootstrap first') {
       startBootstrap();
-      await settle();
+      await subscribed(1);
       await mountPanel();
     } else {
       await mountPanel();
       startBootstrap();
-      await settle();
+      await subscribed(2);
     }
     expect(auth.listeners.size).toBe(2);
     auth.initialize();
@@ -641,6 +668,17 @@ describe('AccountSyncV2Panel auth lifecycle (ZOD-422)', () => {
     auth.replayGate = new Promise<void>((open) => { release = open; });
     return { release };
   }
+
+  // The records tests above end with vi.doUnmock and vi.resetModules. Vitest
+  // applies a doUnmock inside the next import(), after a round trip to its
+  // main process, and a reset module loads again on its next import. Pay for
+  // both here rather than inside a scenario: the bootstrap and the panel
+  // import the sync module, and the panel imports the records module when
+  // saved records are on. A worker waits up to 60 s for the main process.
+  beforeAll(async () => {
+    await import('../lib/profile/sync');
+    await import('../lib/profile/saved-record-access');
+  }, 60_000);
 
   beforeEach(() => {
     panel.active = true;
@@ -750,7 +788,7 @@ describe('AccountSyncV2Panel auth lifecycle (ZOD-422)', () => {
       ownBy(A);
       auth.stored = sessionOf(B, 'token-b-1');
       startBootstrap();
-      await settle();
+      await subscribed(1);
       await mountPanel();
       auth.initialize();
       await settle();
@@ -796,7 +834,7 @@ describe('AccountSyncV2Panel auth lifecycle (ZOD-422)', () => {
       auth.stored = sessionOf(A, 'token-a-1');
       startBootstrap();
       auth.initialize();
-      await settle();
+      await subscribed(1);
       let answer!: (value: unknown) => void;
       network.bootstrap.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
       await mountPanel();
@@ -891,7 +929,7 @@ describe('AccountSyncV2Panel auth lifecycle (ZOD-422)', () => {
       auth.stored = sessionOf(A, 'token-a-1');
       startBootstrap();
       auth.initialize();
-      await settle();
+      await subscribed(1);
       expect(grantInTab()).toEqual({ version: 1, mode: 'account', accountId: A });
     }
 
