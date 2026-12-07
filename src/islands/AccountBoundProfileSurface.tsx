@@ -7,10 +7,12 @@ import {
 } from '../lib/account-v2/local-state';
 import { hasAccountBoundLocalProfileData } from '../lib/account-v2/profile-boundary';
 import { getAccountV2BrowserStorage } from '../lib/account-v2/browser-storage';
-import { readProfileAccessGrant, type ProfileAccessGrant } from '../lib/account-v2/profile-access';
+import { heldGrantAccount, profileAccessGrantOfTab } from '../lib/account-v2/held-grant';
 import { profileAccessAllowed } from '../lib/account-v2/profile-access-reader';
 import { announceProfileSurface } from '../lib/profile/surface-gate';
 import type { CatalogLocale } from '../lib/i18n';
+
+export { heldGrantAccount };
 
 interface Props {
   dailyEmailEnabled?: boolean;
@@ -22,12 +24,6 @@ interface Props {
 type LivingChartTimelineModule = typeof import('./living-chart/LivingChartTimeline');
 
 type AccessState = 'checking' | 'visible' | 'withheld';
-
-/** This tab's profile access grant, or null when there is none to read. */
-function profileAccessGrantOfTab(): ProfileAccessGrant | null {
-  const session = getAccountV2BrowserStorage()?.session;
-  return session ? readProfileAccessGrant(session) : null;
-}
 
 export function accountBoundProfileAccess(
   storage: AccountV2Storage,
@@ -49,37 +45,6 @@ export function accountBoundProfileAccess(
     hasAccountBoundLocalProfileData(storage),
   );
   return boundary.status === 'ready' ? 'visible' : 'withheld';
-}
-
-/**
- * The signed-in account an auth event names when this tab already holds that
- * account's own grant, or null. The bootstrap keeps such a grant through the
- * same account's later events (a token refresh, and the session auth-js
- * recovers each time the tab is shown again) and announces nothing, so the
- * gate decides on it at once. A sign-out, a session that cannot be read,
- * another account, or any other grant gives null.
- */
-export function heldGrantAccount(
-  storage: AccountV2Storage,
-  session: { user?: { id?: unknown } | null } | null,
-  event?: string,
-  accessAllowed = profileAccessAllowed(),
-  grant = profileAccessGrantOfTab(),
-): string | null {
-  if (event === 'SIGNED_OUT' || !accessAllowed || grant?.mode !== 'account') return null;
-  try {
-    if (session?.user?.id !== grant.accountId) return null;
-  } catch {
-    return null;
-  }
-  const boundary = inspectLocalAccountBoundary(
-    storage,
-    grant.accountId,
-    hasAccountBoundLocalProfileData(storage),
-  );
-  return boundary.status === 'ready' && boundary.localOwnerAccountId === grant.accountId
-    ? grant.accountId
-    : null;
 }
 
 /**
