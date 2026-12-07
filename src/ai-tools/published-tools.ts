@@ -415,8 +415,61 @@ export function as072(tool: Record<string, unknown>): { tool: Record<string, unk
   return { tool: next, changed };
 }
 
-/** The thirteen as 0.7.2 lists them: the current published definitions. */
-export const PUBLISHED_TOOLS = PUBLISHED_TOOLS_071.map((tool) => as072(tool).tool);
+/** The thirteen as 0.7.2 listed them. */
+export const PUBLISHED_TOOLS_072 = PUBLISHED_TOOLS_071.map((tool) => as072(tool).tool);
+
+/**
+ * 0.7.3 (built on 7 December 2026 at the owner's request, for the first starter prompt, "Is Mercury retrograde right
+ * now?", whose answer showed no Zodiacs card): check_sky_fact gets the feature cards' panel, and nothing else in the
+ * thirteen moves. That changes check_sky_fact in three places:
+ * 1. An icons entry, the readings icon the other panel tools carry, between annotations and _meta, where the SDK lists it.
+ * 2. The two places of _meta that name a panel, ui.resourceUri (with the panel tools' visibility) and
+ *    openai/outputTemplate, both features-v5. No 'openai/ui': a sky fact check needs a claim to check, so it answers
+ *    no empty call and advertises no launcher (src/ai-tools/server.ts, EMPTY_CALL_TOOLS).
+ * 3. Three optional strings at the end of its data: headline (the fact in one line), nextChange (for a retrograde
+ *    check, when the planet next turns and in which sign) and nextStep. Each is optional, so every answer valid before
+ *    is still valid.
+ * No name, title, description, input schema or annotation moves, and no other tool changes.
+ */
+export const FEATURES_URI_073 = 'ui://zodiacs/features-v5.html';
+export const DEDICATED_FIELDS_073: Record<string, { has: string[]; add: string[] }> = {
+  check_sky_fact: { has: ['answer', 'calculation', 'interpretation'], add: ['headline', 'nextChange', 'nextStep'] },
+};
+
+/** A 0.7.2 entry as 0.7.3 lists it, and the paths that changed. */
+export function as073(tool: Record<string, unknown>): { tool: Record<string, unknown>; changed: string[] } {
+  const name = String(tool.name);
+  const fields = DEDICATED_FIELDS_073[name];
+  if (!fields) return { tool, changed: [] };
+  const changed: string[] = [];
+  const next: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(tool)) {
+    if (key === '_meta') {
+      const meta = value as Record<string, unknown>;
+      if ('ui' in meta || 'icons' in tool) throw new Error(`${name} already opens a panel`);
+      next.icons = [{ src: 'https://zodiacs.org/assets/ai/readings.svg', mimeType: 'image/svg+xml', sizes: ['20x20'] }];
+      next._meta = { ...meta, ui: { resourceUri: FEATURES_URI_073, visibility: ['model', 'app'] }, 'openai/outputTemplate': FEATURES_URI_073 };
+      changed.push(`${name}.icons`, `${name}._meta.ui`, `${name}._meta.openai/outputTemplate`);
+    } else {
+      next[key] = value;
+    }
+  }
+  const walk = (node: unknown, path: string): unknown => {
+    if (Array.isArray(node)) return node.map((item, index) => walk(item, `${path}[${index}]`));
+    if (!node || typeof node !== 'object') return node;
+    const record = node as Record<string, unknown>;
+    const properties = record.properties as Record<string, unknown> | undefined;
+    if (properties && fields.has.every((key) => key in properties)) {
+      changed.push(...fields.add.map((key) => `${path}.properties.${key}`));
+      return { ...record, properties: { ...properties, ...Object.fromEntries(fields.add.map((key) => [key, { type: 'string' }])) } };
+    }
+    return Object.fromEntries(Object.entries(record).map(([key, item]) => [key, walk(item, `${path}.${key}`)]));
+  };
+  return { tool: { ...next, outputSchema: walk(next.outputSchema, `${name}.outputSchema`) }, changed };
+}
+
+/** The thirteen as 0.7.3 lists them: the current published definitions. */
+export const PUBLISHED_TOOLS = PUBLISHED_TOOLS_072.map((tool) => as073(tool).tool);
 
 /** A description as it read before 0.7.2. */
 export function descriptionWithoutZod441(name: string, description: string): string {

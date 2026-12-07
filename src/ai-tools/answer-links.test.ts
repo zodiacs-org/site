@@ -40,8 +40,12 @@ describe('answer links back to zodiacs.org', () => {
       { title: 'How we calculate', url: 'https://zodiacs.org/methodology/' },
       { title: 'New and full Moons, eclipses and retrogrades in your calendar app', url: CALENDAR },
     ]);
+    // 0.7.3: the links fit the kind of check (src/ai-tools/features/sky-fact.ts): a retrograde check leads with the
+    // retrogrades guide, a Moon phase with the lunar calendar, a sign or a sign change with the sky calendar's page.
     const fact = await links('check_sky_fact', { kind: 'retrograde', body: 'Mercury', date: window.generatedFor });
-    expect(fact.map((link) => link.url)).toEqual(['https://zodiacs.org/methodology/', CALENDAR]);
+    expect(fact.map((link) => link.url)).toEqual(['https://zodiacs.org/retrogrades/', CALENDAR, 'https://zodiacs.org/methodology/']);
+    expect((await links('check_sky_fact', { kind: 'phase', phase: 'full', date: window.generatedFor })).map((link) => link.url)).toEqual(['https://zodiacs.org/full-moon-calendar/', CALENDAR, 'https://zodiacs.org/methodology/']);
+    expect((await links('check_sky_fact', { kind: 'sign', body: 'Sun', sign: 'leo', date: window.generatedFor })).map((link) => link.url)).toEqual([CALENDAR, 'https://zodiacs.org/methodology/']);
     // get_upcoming_events already opened with the subscription; it keeps it, once.
     const events = await links('get_upcoming_events', {});
     expect(events[0]).toEqual({ title: 'Subscribe to these in your calendar', url: CALENDAR });

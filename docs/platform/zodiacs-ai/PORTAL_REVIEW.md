@@ -1,5 +1,49 @@
 # OpenAI portal review record
 
+## Zodiacs 0.7.3 prepared, 7 December 2026
+
+Not uploaded. Zodiacs 0.7.3 (`integrations/packages/zodiacs-sky-0.7.3.zip`,
+229,415 bytes, SHA-256 `828711709bb8663998afc7490f5177629bd0cc2918a59a2d75bb5bce5971a031`)
+and Developer 0.3.67 (`zodiacs-developer-0.3.67.zip`, 11,043,745 bytes, SHA-256
+`a6f463603c5fbc5ed41ab9c422b2b38aa5b6f0ee4671718c3d3a75c016d6deb6`) are built at the owner's
+request of 7 December 2026, for the first starter prompt, "Is Mercury
+retrograde right now?": its tool, `check_sky_fact`, was one of the four with
+no Zodiacs card, so the answer showed as a plain box. Against 0.7.2 they
+change:
+
+- the sky fact check's card, in the feature cards' panel, now `features-v5`
+  (`features-v4` and every earlier address still served): the owner's
+  picture of Mercury for Mercury's retrograde, the retrograde photograph for
+  any other planet's, the sign's own panel, or the site's full Moon for a
+  Moon phase behind the answer (the two new pictures were the owner's
+  choice on 8 December 2026), the planet's disc, a title that answers at
+  once ("No, Mercury is moving direct"), the fact in one italic line, when
+  the planet next turns and in which sign, one next step, the exact
+  position and the engine receipt behind "More from this check", and at
+  most two actions (the retrogrades guide, the lunar calendar or the sky
+  calendar, then the sky calendar or the method page). Every other picture
+  is a published zodiacs.org asset, and nothing new was generated;
+- the retrogrades for you card, in the same panel: the owner's picture of
+  Mercury when Mercury leads it, with the retrograde photograph kept for
+  Venus and Mars (the owner's request of 8 December 2026). The site's share
+  image and story for a Mercury retrograde show the same picture;
+- the answer itself: optional `headline`, `nextChange` (a retrograde check's
+  next station, from a bounded search that stops at the engine's span) and
+  `nextStep` fields, and links that fit the kind of check;
+- the thirteen published definitions, in `check_sky_fact` only, as
+  `src/ai-tools/published-tools.ts` records (`as073`): the readings icon, the
+  two panel addresses in `_meta` (no launcher: the tool needs a claim to
+  check, so it answers no empty call) and the three optional output fields.
+  No name, title, description, input schema or annotation moves;
+- the features panel's `resources/list` entry, now on every server, since
+  one of the six released tools opens it; the flag-off fixture is recaptured
+  for it.
+
+The five positive and three negative review cases are unchanged. Nothing in
+the portal was changed. Uploading the 0.7.3 bundle to OpenAI and submitting
+it wait for Dias's yes. A merge under the strict merge rule in `AGENTS.md`
+includes the automatic production deploy that follows it.
+
 ## Zodiacs 0.7.2 prepared, 4 December 2026, and rebuilt, 7 December 2026
 
 Not uploaded. Zodiacs 0.7.2 (`integrations/packages/zodiacs-sky-0.7.2.zip`,

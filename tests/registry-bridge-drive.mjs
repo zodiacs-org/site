@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
 import { withPreview } from './visual/preview-server.mjs';
+import { openBirthDetails } from './birth-details-disclosure.mjs';
 
 const TIMEOUT = 45_000;
 
@@ -72,11 +73,13 @@ try {
 
     // An ingress day (the March 2013 equinox) more than 13 years ago, so the
     // birth date policy reads it.
+    await openBirthDetails(page);
     await page.locator('#birth-date').fill('2013-03-20');
     await submitAndWait(page, 2);
     assert.equal(await bridge.count(), 0, 'unknown-time ingress date must not promote the collection');
     assert.equal(await receipt.getAttribute('data-instant-basis'), 'reference');
 
+    await openBirthDetails(page);
     await page.locator('.field__toggle input[type="checkbox"]').uncheck();
     await page.locator('#birth-time').fill('22:15');
     await submitAndWait(page, 3);

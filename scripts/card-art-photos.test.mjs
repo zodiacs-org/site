@@ -14,7 +14,7 @@ const PIECES = [...CARD_ART_PHOTOS, ...CARD_ART_WHEELS];
 const PANELS = ['features', 'occasions', 'readings', 'readings-sky-events'];
 
 it('keeps every piece at 1200 x 800, within its weight, with a share copy', async () => {
-  expect(PIECES).toHaveLength(10);
+  expect(PIECES).toHaveLength(12);
   for (const key of PIECES) {
     const file = new URL(`public/assets/card-art/photo/${key}-1200.webp`, root);
     const { width, height, format } = await sharp(file.pathname).metadata();
@@ -44,5 +44,5 @@ it('names only pieces that exist in the panels, with no daylight twin and no bra
 it('draws the share images from the same pieces', async () => {
   const source = await readFile(new URL('src/server/result-preview.ts', root), 'utf8');
   expect(source).not.toMatch(/(?:wedding|sky-calendar|milestones|twins)-hero/u);
-  for (const key of ['wedding', 'sky-calendar', 'chart-twins', 'milestones', 'retrograde']) expect(source).toContain(`public/assets/card-art/share/photo-${key}-1200.jpg`);
+  for (const key of ['wedding', 'sky-calendar', 'chart-twins', 'milestones', 'retrograde', 'mercury-retrograde']) expect(source).toContain(`public/assets/card-art/share/photo-${key}-1200.jpg`);
 });

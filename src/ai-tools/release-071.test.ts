@@ -64,8 +64,8 @@ describe('Zodiacs 0.7.1 Store launcher, panels, and bundled skill', () => {
   }
 
   it('makes get_horoscope the sole global Store launcher across all 27 DE440 tools', async () => {
-    // Still true in 0.7.2 (./release-072.test.ts), which moves the panels on and keeps v6 and v7 served.
-    expect(AI_VERSION).toBe('0.7.2');
+    // Still true in 0.7.3 (./release-073.test.ts), which gives check_sky_fact the feature cards' panel and keeps every earlier address served.
+    expect(AI_VERSION).toBe('0.7.3');
     expect(LEGACY_WIDGET_URIS).toContain('ui://zodiacs/sky-events-v6.html');
     expect(LEGACY_STUDIO_URIS).toContain('ui://zodiacs/chart-studio-v7.html');
 

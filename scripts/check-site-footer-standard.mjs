@@ -91,7 +91,8 @@ await requireMarkers('src/components/SiteFooter.astro', [
   'class="zfooter__colophon"',
   'data-footer-guide',
   '.webp?surface=site-footer',
-  '<nav class="zfooter__group zfooter__group--wide" aria-label={t(locale, \'footerRegistry\')}>',
+  // Shared-chart receivers on the birth chart pages hide this group by its data hook.
+  '<nav class="zfooter__group zfooter__group--wide" data-footer-registry aria-label={t(locale, \'footerRegistry\')}>',
   '<span class="zfooter__label">{t(locale, \'footerRegistry\')}</span>',
   '<a href="/astrofolio/" hreflang={englishHreflang} title={englishOnlyAria}>{t(locale, \'navCollect\')}{englishSuffix}</a>',
   // The thesis is reachable from the consumer footer, not only from the wing.
