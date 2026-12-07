@@ -1,7 +1,7 @@
 import { PROFILE_ACCESS_HEAD_SCRIPT } from './profile-access-page';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACCOUNT_PROFILE_ACCESS_REEVALUATE_EVENT, ACCOUNT_V2_PROFILE_ACCESS_KEY } from './profile-access';
-import { ACCOUNT_V2_LOCAL_OWNER_KEY } from './storage-identity';
+import { ACCOUNT_V2_LOCAL_OWNER_KEY, ACCOUNT_V2_RETAINED_OWNER_KEY } from './storage-identity';
 
 /**
  * The save-path loader, alone and over the real chain: the pre-hydration
