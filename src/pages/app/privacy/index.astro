@@ -4,7 +4,11 @@ import Base from '../../../layouts/Base.astro';
 const path = '/app/privacy/';
 const title = 'Simastry iPhone app privacy policy';
 const description = 'How Simastry handles your birth details, saved records, calendar events and purchases on iPhone.';
-const modifiedAt = '2026-12-03';
+// The day this revision goes up, by the owner's rule for this policy (Simastry's
+// docs/app-store/privacy-policy.md at af5e5653 still carries the planned 3 December).
+// If it goes up on another day, re-date this, its sitemap entry and tests/app-privacy.test.ts.
+// The address itself has been published since 26 November 2026 (#1186), so no datePublished.
+const modifiedAt = '2026-12-07';
 const jsonLd = [{
   '@type': 'WebPage',
   name: title,
@@ -29,7 +33,7 @@ const jsonLd = [{
       <p>By default, nothing you keep in Simastry leaves your iPhone. It leaves only in the ways below, each of which you choose.</p>
       <h3>When you allow Guide</h3>
       <p>Guide is off until you allow it. Where the app offers it, outside the sample profile, and the birth date you gave says you are 18 or over (or you gave none), it asks when you send Guide a message, and again at each message until you allow it. You can allow it or turn it off in Profile at any time, with its switch, Allow Guide.</p>
-      <p>Once you allow it, Guide may also write first. When you open Chat on a day with a plan that names someone you saved, after a talk you prepared with them, or in the week before their birthday, Guide may open your chat with one message. The app then sends what a message of yours would carry and, in place of your message, one sentence it writes itself: that you have a plan with that person today, that you prepared for a talk with them, or when their birthday is, with their first name. A plan’s title, time and details are not sent. This happens once for each such card in a day, counts as one of the day’s replies, never concerns someone under 13, and has a switch of its own in Profile, “Guide writes first”. The conversation says above such a message what it was written from.</p>
+      <p>Once you allow it, Guide may also write first. When you open Chat on a day with a plan that names someone you saved, or that they are invited to or set up; after a talk you prepared with them; or in the week before their birthday, Guide may open your chat with one message. The app then sends what a message of yours would carry and, in place of your message, one sentence it writes itself: that you have a plan with that person today, that you prepared for a talk with them, or when their birthday is, with their first name. A plan’s title, time and details are not sent. This happens once for each such card in a day, counts as one of the day’s replies, never concerns someone under 13, and has a switch of its own in Profile, “Guide writes first”. The conversation says above such a message what it was written from.</p>
       <p>With it allowed, each message you send Guide goes through Simastry’s server to Anthropic, whose Claude writes the reply. With it go:</p>
       <ul>
         <li>your message and the recent messages in that conversation, twenty-four at most;</li>
@@ -79,8 +83,10 @@ const jsonLd = [{
         <li>“Anthropic may not train models on Customer Content from Services.” (<a href="https://www.anthropic.com/legal/commercial-terms" rel="noopener noreferrer">Commercial Terms of Service</a>, effective June 17, 2025)</li>
       </ul>
       <h2>Calendars and Google</h2>
-      <p>With your permission, Simastry reads the calendars on your iPhone, on the iPhone: to show your plans beside Today and on your path, to say in your note which plan a moment comes before (by its time, or by its name if you turn on Name my plans in notes), to show a card on Chat for a plan today with someone you saved, which Guide may write first about once you allow it (and to time Chat’s “How did it go?” card after it ends), and to notice a plan that names someone you saved, to offer Before you meet and, once it is on, for its note and for when How did it go? comes.</p>
-      <p>Nothing from your calendars leaves your iPhone unless you bring an event to Guide yourself, with one exception once you allow Guide to write first: on a day with a plan that names someone you saved (above), Claude is told that you have a plan with that person today, and nothing else of the plan. When you bring an event to Guide, its title, start and end, whether it lasts all day and its calendar’s name, unless that name is an email address, go with your message to Guide.</p>
+      <p>With your permission, Simastry reads the calendars on your iPhone, on the iPhone: to show your plans beside Today and on your path, to say in your note which plan a moment comes before (by its time, or by its name if you turn on Name my plans in notes), to show a card on Chat for a plan today with someone you saved, which Guide may write first about once you allow it (and to time Chat’s “How did it go?” card after it ends), and to notice a plan that names someone you saved, or that they are invited to or set up, to offer Before you meet and, once it is on, for its note and for when How did it go? comes.</p>
+      <p>To notice such a plan, the app reads the names of the people invited to it and of whoever set it up, who has declined, you included, and whether the plan is cancelled. A name is used only to find the person you saved, and no one’s address is kept or used. The names stay in your iPhone’s memory while you use the app: they are never saved, shown, put in a note or sent anywhere, to Guide included.</p>
+      <p>On a chapter of your path, when you ask, the app also reads the plans your calendar holds from the last time the sky stood that way, and shows up to five of them there; they are not kept, and are not given to Guide.</p>
+      <p>Nothing from your calendars leaves your iPhone unless you bring an event to Guide yourself, with one exception once you allow Guide to write first: on a day with a plan that names someone you saved, or that they are invited to or set up (above), Claude is told that you have a plan with that person today, and nothing else of the plan. When you bring an event to Guide, its title, start and end, whether it lasts all day and its calendar’s name, unless that name is an email address, go with your message to Guide.</p>
       <p>Before you meet’s note never shows a plan’s title.</p>
       <p>Simastry writes to your calendar only when you ask it to add a span from your forecast; it goes to your default calendar, and wherever that calendar syncs.</p>
       <p>Events from a Google account you connect come straight from Google to your iPhone and stay in its memory while you use the app. They aren’t sent anywhere else, unless you bring one to Guide.</p>
@@ -105,7 +111,7 @@ const jsonLd = [{
       <p>Zodiacs LLC, a New Mexico limited liability company, operates Simastry and is responsible for this privacy policy.</p>
       <p>Questions about this policy or your data: <a href="mailto:admin@zodiacs.org">admin@zodiacs.org</a>. If you email us, we receive your name and email address, as your mail app sends them, and anything you choose to include.</p>
       <p>The <a href="/privacy/">website privacy policy</a> covers Zodiacs.org.</p>
-      <p class="method-updated mono">Last updated: <time datetime={modifiedAt}>3 December 2026</time></p>
+      <p class="method-updated mono">Last updated: <time datetime={modifiedAt}>7 December 2026</time></p>
     </div>
   </section>
 </Base>
