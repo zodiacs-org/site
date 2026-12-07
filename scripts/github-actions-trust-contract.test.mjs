@@ -393,6 +393,8 @@ describe('GitHub Actions trust boundaries', () => {
     expect(fetchStep).toContain('cp "$dir/AGENTS.md" AGENTS.md');
     expect(fetchStep).toContain('cp "$dir/docs/positioning/common.md" docs/positioning/common.md');
     expect(body).toContain('repos/$REPO/compare/$BASE_SHA...$HEAD_SHA');
+    expect(body).toContain('gh api "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA?per_page=1" \\\n            --jq \'.files[]?.filename\' > "$dir/files.txt"');
+    expect(body).not.toContain('gh api --paginate "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA" \\\n            --jq \'.files');
     expect(body).toContain('5. Promises:');
     expect(body).toContain('taste never blocks');
     expect(body).toContain('if [ -n "$current_head" ] && [ "$current_head" != "$SHA" ]; then');

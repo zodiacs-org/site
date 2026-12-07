@@ -239,7 +239,7 @@ jobs:
           # checkout paths from base without following symlinks (the PR's own
           # files were already copied into $REVIEW_ROOT/pr/ in the step above).
           rm -f AGENTS.md
-          [ -L docs ] && rm -f docs
+          if [ -L docs ]; then rm -f docs; fi
           rm -rf docs/positioning
           mkdir -p docs/positioning
           cp "$dir/AGENTS.md" AGENTS.md
@@ -264,8 +264,8 @@ jobs:
           mkdir "$dir"
           gh api -H "Accept: application/vnd.github.v3.diff" \
             "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA" > "$dir/diff.patch"
-          gh api --paginate "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA" \
-            --jq '.files[].filename' > "$dir/files.txt"
+          gh api "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA?per_page=1" \
+            --jq '.files[]?.filename' > "$dir/files.txt"
           gh pr view "$PR" --repo "$REPO" > "$dir/description.txt"
           gh api --paginate "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA" \
             --jq '.commits[] | "commit \(.sha)\nAuthor: \(.commit.author.name) <\(.commit.author.email)>\nDate:   \(.commit.author.date)\n\n\(.commit.message)\n"' \
