@@ -100,6 +100,8 @@ export const personalDayData = z.object({
    * the Sun sign is unsettled on an untimed cusp day, or while the website's page is switched off.
    */
   shareUrl: z.url().nullable(),
+  /** 0.7.2: the one major sky event of the next 48 hours, when there is one (../sky-alerts.ts). */
+  skyAlert: z.string().optional(),
 });
 export type PersonalDayData = z.infer<typeof personalDayData>;
 
@@ -183,6 +185,6 @@ export const personalDayTool = definePersonalTool({
   // personalDay() stays what the /your-day/ page shows; the hosted answer gets the server-only finish (./answer-polish.ts).
   run: async (args, context) => {
     const result = await personalDay(args, context, { readSkippedTime: true });
-    return { ...result, data: polishPersonalDay(result.data) };
+    return { ...result, data: polishPersonalDay(result.data, context.now) };
   },
 });

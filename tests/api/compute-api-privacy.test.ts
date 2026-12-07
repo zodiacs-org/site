@@ -536,6 +536,9 @@ describe('the site and the compute API', () => {
       'src/ai-tools/personal/retrograde-for-me.ts',
       // The new and full Moons either side of a moment come from the same lunation search, server-side (ZOD-64).
       'src/ai-tools/clear-time.ts', 'src/ai-tools/clear-time.test.ts',
+      // The hosted answers' 48-hour sky alert (ZOD-439) finds new and full Moons, stations and sign changes with the
+      // event search get_upcoming_events runs, server-side; its test holds the alert to that search's own times.
+      'src/ai-tools/sky-alerts.ts', 'src/ai-tools/answer-delight.test.ts',
     ]);
     // The local MCP adapter bundles the compute API's own parsers and
     // calculations into examples/mcp-server/server.mjs and runs them on the

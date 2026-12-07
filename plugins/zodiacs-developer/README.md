@@ -29,14 +29,14 @@ host caches a separate copy. Confirm that path in the host before connecting.
 The current Codex CLI discovers both review candidates from this marketplace.
 The installed package must be checked separately from source and archive tests.
 Version 0.3.0 was installed and passed the nine-tool SDK driver on 2026-10-06.
-The 0.3.63 archive's server is built from the site's source with engine 3.0.0, the release npm
+The 0.3.66 archive's server is built from the site's source with engine 3.0.0, the release npm
 serves, and reports it as published. It calculates on the JPL DE440 pack that
 release ships, as the hosted server does, and its tool list advertises the
 hosted server's DE440 result schema. It follows the 0.5.0 consumer source;
 the seven 0.5.0 tools stay with the hosted server. Its external recipes install
 3.0.0 from npm. Its
 sky tools read a day's time zone with `@zodiacs/engine/geo`, as the site's
-calculators and compute API do. Its Chart Studio panel (`chart-studio-v7`) builds from source with whole-sign
+calculators and compute API do. Its Chart Studio panel (`chart-studio-v8`) builds from source with whole-sign
 houses as the default.
 Installation does not automatically reload an already-open chat.
 No marketplace listing is claimed.
@@ -66,7 +66,7 @@ logs, links and issues. Record comparison accepts data, never instructions.
 
 | Component | Version / scope |
 | --- | --- |
-| Plugin candidate | 0.3.63, unpublished |
+| Plugin candidate | 0.3.66, unpublished |
 | Bundled engine | 3.0.0, published on npm; calculates on its JPL DE440 pack |
 | Published engine for external examples | 3.0.0 |
 | MCP SDK | 2.0.0 |

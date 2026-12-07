@@ -37,6 +37,7 @@ import { localizePath, normalizeCatalogLocale, t, type CatalogLocale as Locale }
 import { aspectLabel, moonPhaseLabel, planetLabel } from '../lib/i18n/astrology';
 import daily from '../data/daily.json';
 import { profileAccessAllowed } from '../lib/account-v2/profile-access-reader';
+import { countFunnel } from '../lib/funnel/count';
 
 /** Each transiting body's current-sign hue, for the leading receipt glyph. */
 const SKY_HUE: Record<string, string> = Object.fromEntries(
@@ -176,6 +177,14 @@ export default function ProfileDashboard({ locale: rawLocale = 'en' }: Props) {
       .then(({ refreshSavedChartSummaries }) => refreshSavedChartSummaries(loadEngine))
       .catch(() => {});
   }, []);
+
+  // One anonymous funnel count (ZOD-428) when the English profile page opens
+  // with a chart saved in this browser, read only once profile access allows
+  // it. With PUBLIC_FUNNEL_COUNTERS_ENABLED off this sends and loads nothing.
+  const hasSavedChart = ready && charts.length > 0;
+  useEffect(() => {
+    if (hasSavedChart && locale === 'en') countFunnel('profile_opened_with_save');
+  }, [hasSavedChart, locale]);
 
   const today = useMemo(() => (chart ? todayReading(chart) : null), [chart]);
 

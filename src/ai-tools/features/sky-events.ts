@@ -32,6 +32,7 @@ import { publishedEventById } from '../../lib/events/publication';
 import { SIGNS, formatLongitude, signIndexForLongitude } from '../../lib/signs';
 import { SITE_VOID_CONVENTION_IDS, siteVoidOfCourseWindows } from '../../data/void-of-course';
 import { chironEvents } from './chiron';
+import { shownTime, shownUtc } from '../clear-time';
 
 const DAY = 86_400_000;
 const ZONE_PATTERN = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+){0,3}$/;
@@ -150,12 +151,19 @@ const yearsLater = (date: string, years: number) => {
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const longDay = (date: string) => `${Number(date.slice(8, 10))} ${MONTHS[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`;
 
-/** An instant in UTC and on the zone's clock, built from parts as the other tools build it. */
-function momentOf(at: Date, zone: string, zoneSource: SkyEventsData['zoneSource']): z.infer<typeof moment> {
+/**
+ * An instant in UTC and on the zone's clock, built from parts as the other tools build it. With `window`, an event is
+ * shown to the minute as get_upcoming_events shows it (../clear-time.ts, shownTime: the nearest minute, never outside
+ * the window searched), so the same new Moon reads the same minute in every tool; without, the instant is kept whole
+ * (a void-of-course period gives the void-of-course calendar's own times).
+ */
+function momentOf(at: Date, zone: string, zoneSource: SkyEventsData['zoneSource'], window?: { from: Date; to: Date }): z.infer<typeof moment> {
+  const shown = window ? shownTime(at, window) : null;
+  const instant = shown?.at ?? at;
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-    .formatToParts(at).map((part) => [part.type, part.value]));
+    .formatToParts(instant).map((part) => [part.type, part.value]));
   const local = `${parts.weekday} ${parts.day} ${parts.month} ${parts.year}, ${parts.hour}:${parts.minute}`;
-  return { utc: at.toISOString(), local: zoneSource === 'default' ? `${local} UTC` : local };
+  return { utc: shown ? shownUtc(shown) : at.toISOString(), local: zoneSource === 'default' ? `${local} UTC` : local };
 }
 
 /** The sign a planet enters at a boundary, read from the engine a minute after the crossing. */
@@ -404,8 +412,10 @@ export async function searchSkyEvents(args: SkyEventsInput, clock: SkyEventsCloc
   // A new Moon near a solar eclipse, or a full Moon near a lunar one, is that eclipse: say so on the Moon's line.
   const eclipses = raw.filter((event) => event.kind === 'solar-eclipse' || event.kind === 'lunar-eclipse');
   const eclipseOn = (event: Raw) => eclipses.find((eclipse) => eclipse.kind === (event.kind === 'new-moon' ? 'solar-eclipse' : 'lunar-eclipse') && Math.abs(eclipse.at.getTime() - event.at.getTime()) <= 6 * 3_600_000);
+  // The window's last instant: an event shown to the minute stays on the days searched.
+  const shownWindow = { from: start, to: new Date(end.getTime() - 1) };
   const events: SkyEvent[] = wanted.slice(0, limit).map((event) => {
-    const at = momentOf(event.at, zone, zoneSource);
+    const at = momentOf(event.at, zone, zoneSource, event.kind === 'void-of-course' ? undefined : shownWindow);
     const until = event.until ? momentOf(event.until, zone, zoneSource) : null;
     return {
       kind: event.kind,

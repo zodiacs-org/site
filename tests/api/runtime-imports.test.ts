@@ -229,6 +229,18 @@ describe('Vercel API runtime packaging', () => {
     });
   });
 
+  it('routes the anonymous funnel counts through the existing compatibility function', () => {
+    const vercel = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'));
+    expect(vercel.rewrites).toContainEqual({
+      source: '/api/funnel/count',
+      destination: '/api/compatibility?__zodiacs_funnel=count',
+    });
+    expect(runtimeImports(join(ROOT, 'api/compatibility.ts'))).toContainEqual({
+      specifier: '../src/lib/funnel/count-api.js',
+      hasJsonAttribute: false,
+    });
+  });
+
   it('routes both chart-preview surfaces through the existing compatibility function', () => {
     const vercel = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'));
     expect(vercel.rewrites).toContainEqual({

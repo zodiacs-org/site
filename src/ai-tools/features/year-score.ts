@@ -125,6 +125,10 @@ export const yearScoreData = z.object({
   pageUrl: z.url().nullable(),
   /** The share page with its picture: the Sun sign and score only for a person's own score, the slug for a figure. Null when the Sun sign is not settled or the share route is switched off. */
   shareUrl: z.url().nullable(),
+  /** 0.7.2: a person's own year in one line, with the month to lean into and the one to pace (../answer-delight.ts). Never for a named figure. */
+  headline: z.string().optional(),
+  /** 0.7.2: the year's strongest stretch, as one next step (../answer-delight.ts, yearScoreNextStep). */
+  nextStep: z.string().optional(),
 });
 export type YearScoreData = z.infer<typeof yearScoreData>;
 
@@ -285,6 +289,11 @@ export async function getYearScore(args: YearScoreInput, now: Date, clock: YearS
   // A named figure gets neutral words (ZOD-12): the figure's tier summary, months as numbers only, and drivers by
   // title and tone with the name in place of "your", never the reader's month and transit sentences.
   const pick = (month: typeof reading.best) => (month && figure ? { ...month, line: `${month.name}: ${month.score.toFixed(1)}/10.` } : month);
+  // A person's own year names its strongest and most demanding months in the summary too, so a balanced year reads as
+  // the shape it has. A named figure keeps the tier summary alone (ZOD-12).
+  const contrast = !figure && reading.best && reading.hardest && reading.best.month !== reading.hardest.month
+    ? ` ${reading.best.name} is the year's strongest month and ${reading.hardest.name} its most demanding, so lean into the first and pace yourself through the second.`
+    : '';
   return {
     data: {
       status: 'found',
@@ -293,7 +302,7 @@ export async function getYearScore(args: YearScoreInput, now: Date, clock: YearS
       to: year.to,
       score: year.score,
       label: reading.tier.label,
-      summary: figure ? figureTierSummary(reading.tier.key) : guard(reading.tier.summary),
+      summary: figure ? figureTierSummary(reading.tier.key) : guard(`${reading.tier.summary}${contrast}`),
       best: pick(reading.best),
       hardest: pick(reading.hardest),
       drivers: reading.drivers.map((driver, index) => ({

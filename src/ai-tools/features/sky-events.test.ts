@@ -46,7 +46,7 @@ describe('search_sky_events', () => {
     const year = await search({ kinds: ['full-moon'], zone: 'Asia/Bangkok' });
     expect(year.data).toMatchObject({ from: '2026-11-04', to: '2027-11-03', zone: 'Asia/Bangkok', zoneSource: 'request', kinds: ['full-moon'], planets: null });
     expect(year.data.events).toHaveLength(12);
-    expect(year.data.events[0]).toMatchObject({ kind: 'full-moon', title: 'Full Moon in Gemini', sign: 'gemini', at: { utc: expect.stringMatching(/^2026-11-24T14:5/u), local: 'Tue 24 Nov 2026, 21:53' }, until: null, planet: null, nextSign: null, type: null });
+    expect(year.data.events[0]).toMatchObject({ kind: 'full-moon', title: 'Full Moon in Gemini', sign: 'gemini', at: { utc: expect.stringMatching(/^2026-11-24T14:5\d:00Z$/u), local: 'Tue 24 Nov 2026, 21:54' }, until: null, planet: null, nextSign: null, type: null });
     const week = await search({ kinds: ['void-of-course'] });
     expect(week.data).toMatchObject({ from: '2026-11-04', to: '2026-11-10', zone: 'UTC', zoneSource: 'default' });
     expect(week.data.message).toContain('Days and times are in UTC because no time zone was given.');
@@ -85,7 +85,7 @@ describe('search_sky_events', () => {
     const result = await search({ kinds: ['solar-eclipse', 'new-moon'], from: '2026-08-01', to: '2026-08-31', zone: 'Europe/Madrid' });
     const eclipse = result.data.events.find((event) => event.kind === 'solar-eclipse')!;
     const moon = result.data.events.find((event) => event.kind === 'new-moon')!;
-    expect(eclipse).toMatchObject({ kind: 'solar-eclipse', title: 'Total solar eclipse in Leo', type: 'total', position: '20°02′ Leo', at: { utc: '2026-08-12T17:45:53.037Z', local: 'Wed 12 Aug 2026, 19:45' }, pageUrl: 'https://zodiacs.org/eclipses/2026-08-12/' });
+    expect(eclipse).toMatchObject({ kind: 'solar-eclipse', title: 'Total solar eclipse in Leo', type: 'total', position: '20°02′ Leo', at: { utc: '2026-08-12T17:46:00Z', local: 'Wed 12 Aug 2026, 19:46' }, pageUrl: 'https://zodiacs.org/eclipses/2026-08-12/' });
     expect(eclipse.line).toBe('Total solar eclipse at 20°02′ Leo: the new Moon covers the Sun completely along a narrow path on Earth, and partly on either side of it.');
     expect(moon.line).toMatch(/^New Moon at 20°\d{2}′ Leo: the Moon and the Sun meet in Leo\. It is also a total solar eclipse\.$/u);
     const lunar = await search({ kinds: ['lunar-eclipse'], from: '2026-03-01', to: '2026-03-31' });
@@ -164,7 +164,9 @@ describe('search_sky_events', () => {
     expect((await refusal({ kinds: ['eclipse'] }))).toEqual({ code: 'invalid-request', message: 'kinds[0] must be one of: solar-eclipse, lunar-eclipse, station, ingress, new-moon, full-moon, void-of-course.' });
     expect((await refusal({ planets: ['Moon'] })).message).toBe('planets[0] must be one of: Sun, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto, Chiron.');
     expect((await refusal({ limit: 101 })).message).toBe('limit must be at most 100.');
-    expect((await refusal({ from: '4 November 2026' })).message).toBe('from must be a date such as 2026-11-01.');
+    // A date with the month's name is read as YYYY-MM-DD (0.7.2, ../friendly-input.ts); words that are no date are not.
+    expect(JSON.stringify((await search({ kinds: ['full-moon'], from: '4 November 2026' })).data)).toBe(JSON.stringify((await search({ kinds: ['full-moon'], from: '2026-11-04' })).data));
+    expect((await refusal({ from: 'next Tuesday' })).message).toBe('from must be a date such as 2026-11-01.');
     const unknown = await executeAiTool('search_sky_events', { kinds: ['full-moon'], birthDate: 'private-canary-1985' }, on);
     expect(unknown).toMatchObject({ ok: false, error: { message: 'Leave out fields this tool does not take.' } });
     expect(JSON.stringify(unknown)).not.toContain('private-canary');

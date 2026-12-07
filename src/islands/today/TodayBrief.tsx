@@ -9,6 +9,7 @@ import {
 } from '../../lib/today/state';
 import SunSignFallback from './SunSignFallback';
 import { datedEditionText } from '../../lib/edition-freshness';
+import { countFunnel } from '../../lib/funnel/count';
 
 type PushOptInModule = typeof import('../PushOptIn');
 type TransitsModule = typeof import('../../lib/transits') & typeof import('../../lib/today/contacts');
@@ -109,6 +110,10 @@ export default function TodayBrief({
     (window as Window & {
       zodiacsAnalytics?: { track?: (name: string, properties: Record<string, never>) => void };
     }).zodiacsAnalytics?.track?.('today_view', {});
+    // One anonymous funnel count (ZOD-428) only on a return 2 to 7 UTC days
+    // after this browser first saved a chart; the counter decides from its own
+    // dated record. With PUBLIC_FUNNEL_COUNTERS_ENABLED off this sends and loads nothing.
+    countFunnel('return_today_d2_d7');
   }, []);
 
   const chart = useMemo(
