@@ -22,6 +22,7 @@ import { skyCalendarEvents } from '../../lib/return-visits/sky-calendar';
 import { formatLongitude, signBySlug, signForLongitude, type Sign } from '../../lib/signs';
 import { birthdayShareUrl, skyCalendarShareUrl } from '../share-links';
 import { skippedTimeNoteFor } from '../clock-notes';
+import { roundToMinute } from '../minute';
 import { peopleBornOn, personUrl } from './people';
 
 const HOUR = 3_600_000;
@@ -416,7 +417,11 @@ function feedContents(): { contains: string[]; covers: { from: string; to: strin
 function nextEventLine(id: string, start: string, end: string | null): string | null {
   const title = skyCalendarEvents('en').find((event) => event.id === id)?.summary;
   if (!title) return null;
-  const when = (instant: string) => `${new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(instant))} at ${instant.slice(11, 16)} UTC`;
+  // To the nearest minute, as every tool shows a sky event (../minute.ts): the feed's 00:51:51 new Moon reads 00:52.
+  const when = (instant: string) => {
+    const shown = roundToMinute(instant);
+    return `${new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(shown)} at ${shown.toISOString().slice(11, 16)} UTC`;
+  };
   return end ? `Next up: ${title}, from ${when(start)} to ${when(end)}.` : `Next up: the ${title.charAt(0).toLowerCase()}${title.slice(1)} on ${when(start)}.`;
 }
 

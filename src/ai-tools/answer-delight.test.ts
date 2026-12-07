@@ -21,8 +21,9 @@ import type { HoroscopeProgram } from '../lib/horoscope-program-types';
 
 /**
  * ZOD-439. The hosted answers add a first line worth sending a friend, the one major sky event of the next 48 hours,
- * one real reason to keep talking, and a welcome for "hi" and "help", in fields the answers already have, so every
- * published tool definition keeps its bytes. Every alert here is checked against get_upcoming_events' own search.
+ * one real reason to keep talking, and a welcome for "hi" and "help". Since 0.7.2 (ZOD-441) each has its own optional
+ * field (headline, skyAlert, nextStep), so it is said once. Every alert here is checked against get_upcoming_events'
+ * own search.
  */
 const DASH = /[\u2013\u2014]/u;
 const TOOL_NAME = /\b(?:get|check|find|open|explain|search|draw|save)_[a-z_]+\b|\btools\/list\b/u;
@@ -150,7 +151,8 @@ describe('the 48-hour sky alert, from the event search get_upcoming_events runs 
     expect(mentionsMoon(['The new moon puts home on the day’s agenda.'], full)).toBe(false);
     expect(mentionsMoon(['Venus enters Scorpio'], venus)).toBe(false);
     const alert = skyAlert({ from: new Date('2026-12-23T11:28:00Z'), now: new Date('2026-12-23T11:28:00Z'), zone: 'UTC', live: true })!;
-    expect(alertLine(alert, ['The full moon puts home on the day’s agenda.'])).toBe('The full Moon this reading mentions peaks tomorrow at 01:28 UTC.');
+    // The Moon's sign and the hours to go stay in the line, so neither is lost (0.7.2).
+    expect(alertLine(alert, ['The full moon puts home on the day’s agenda.'])).toBe('The full Moon in Cancer this reading mentions peaks in about 14 hours, tomorrow at 01:28 UTC.');
     expect(alertLine(alert, ['Last week\'s full Moon in Gemini is behind you.'])).toBe(alert.sentence);
     expect(alertLine(alert, ['Finish one thing before you start the next.'])).toBe(alert.sentence);
     expect(alertLine(null, ['The full moon puts home on the day’s agenda.'])).toBeNull();
@@ -171,7 +173,7 @@ describe('the 48-hour sky alert, from the event search get_upcoming_events runs 
           expect(line, line).not.toMatch(ROMANCE);
         }
         expect(alert.sentence, alert.sentence).toMatch(/^Coming up in the sky: [^.]+(?:\.\d+[^.]*)?\.$/u);
-        expect(alert.timing ?? '', alert.sentence).toMatch(alert.kind === 'full-moon' || alert.kind === 'new-moon' ? /^The (?:new|full) Moon this reading mentions (?:arrives|peaks) (?:today|tomorrow|on [A-Z][a-z]+ \d+ [A-Z][a-z]+) at [^.]+\.$/u : /^$/u);
+        expect(alert.timing ?? '', alert.sentence).toMatch(alert.kind === 'full-moon' || alert.kind === 'new-moon' ? /^The (?:new|full) Moon in [A-Z][a-z]+ this reading mentions (?:arrives|peaks) (?:in (?:under an hour|about an hour|about \d+ hours), )?(?:today|tomorrow|on [A-Z][a-z]+ \d+ [A-Z][a-z]+) at [^.]+\.$/u : /^$/u);
         // A reading in the event's own sign says "your sign" once, and names the sign at most once more (its season).
         for (const sign of SIGNS) {
           const read = skyAlert({ from: now, now, zone, live: true, sign })!;
@@ -215,32 +217,33 @@ describe('the sky alert in the readings that use the live sky', () => {
   const window = syntheticWindow('2026-12-23');
   const horoscopes: AiDependencies = { ...ALL_ON, horoscopeWindow: async () => window };
 
-  it('get_horoscope: today\'s reading carries the alert, then one next step; another day\'s is held to its own date', async () => {
+  it('get_horoscope: today\'s reading carries the alert and one next step, each in its own field; another day\'s is held to its own date', async () => {
+    const STEP = 'Today also has a love reading and a career reading, and a birth date turns this into a personal forecast for your week.';
     const today = await call('get_horoscope', { sign: 'leo', zone: 'UTC' }, NOW, horoscopes);
-    expect(today.message).toBe(`${ALERT} Today also has a love reading and a career reading, and a birth date turns this into a personal forecast for your week.`);
+    expect({ skyAlert: today.skyAlert, nextStep: today.nextStep, message: today.message }).toEqual({ skyAlert: ALERT, nextStep: STEP, message: undefined });
     // Tomorrow's reading looks from its own midnight, and names the day.
     const tomorrow = await call('get_horoscope', { sign: 'leo', zone: 'UTC', date: '2026-12-24' }, NOW, horoscopes);
-    expect(tomorrow.message).toContain('Coming up in the sky: the full Moon in Cancer peaks on Thursday 24 December at 01:28 UTC.');
+    expect(tomorrow.skyAlert).toBe('Coming up in the sky: the full Moon in Cancer peaks on Thursday 24 December at 01:28 UTC.');
     // Yesterday's reading gets no alert at all.
     const yesterday = await call('get_horoscope', { sign: 'leo', zone: 'UTC', date: '2026-12-22' }, NOW, horoscopes);
-    expect(yesterday.message ?? '').not.toMatch(/Coming up in the sky|this reading mentions|your sign/u);
+    expect(yesterday.skyAlert).toBeUndefined();
+    expect(JSON.stringify(yesterday)).not.toMatch(/Coming up in the sky|this reading mentions/u);
     // A reading that already mentions the full Moon, with its sign or without it, is not told about it again: it gets
-    // that Moon's time alone.
-    const STEP = 'Today also has a love reading and a career reading, and a birth date turns this into a personal forecast for your week.';
+    // that Moon's sign and time, with the hours to go.
     for (const text of ['The full Moon in Cancer lights up home tonight.', 'The full moon puts home, family, and your private life on the day’s agenda.']) {
       const said = await call('get_horoscope', { sign: 'leo', zone: 'UTC' }, NOW, { ...ALL_ON, horoscopeWindow: async () => syntheticWindow('2026-12-23', text) });
-      expect(said.message, text).toBe(`The full Moon this reading mentions peaks tomorrow at 01:28 UTC. ${STEP}`);
+      expect([said.skyAlert, said.nextStep], text).toEqual(['The full Moon in Cancer this reading mentions peaks in about 14 hours, tomorrow at 01:28 UTC.', STEP]);
     }
     // The reading's own sign is "your sign", in the alert and in the Moon's time alike.
-    expect((await call('get_horoscope', { sign: 'cancer', zone: 'UTC' }, NOW, horoscopes)).message).toBe(`Coming up in the sky: the full Moon in your sign peaks in about 14 hours, tomorrow at 01:28 UTC. ${STEP}`);
+    expect((await call('get_horoscope', { sign: 'cancer', zone: 'UTC' }, NOW, horoscopes)).skyAlert).toBe('Coming up in the sky: the full Moon in your sign peaks in about 14 hours, tomorrow at 01:28 UTC.');
     const mentioned = syntheticWindow('2026-12-23', 'The full moon puts your identity and how you present yourself on the day’s agenda.');
-    expect((await call('get_horoscope', { sign: 'cancer', zone: 'UTC' }, NOW, { ...ALL_ON, horoscopeWindow: async () => mentioned })).message).toBe(`The full Moon in your sign peaks tomorrow at 01:28 UTC. ${STEP}`);
+    expect((await call('get_horoscope', { sign: 'cancer', zone: 'UTC' }, NOW, { ...ALL_ON, horoscopeWindow: async () => mentioned })).skyAlert).toBe('The full Moon in your sign peaks in about 14 hours, tomorrow at 01:28 UTC.');
     // The case found in review: Aries in Bangkok, the day before the new Moon of 9 December 2026, whose reading says
-    // "The new moon puts ..." with no sign in that sentence.
+    // "The new moon puts ..." with no sign in that sentence. The line keeps the Moon's sign and the hours to go (0.7.2).
     const newMoon = syntheticWindow('2026-12-08', 'The new moon puts travel, learning, beliefs, and long-term plans on the day’s agenda.');
     const bangkok = { ...ALL_ON, horoscopeWindow: async () => newMoon };
-    expect((await call('get_horoscope', { sign: 'aries', zone: 'Asia/Bangkok' }, '2026-12-08T10:00:00Z', bangkok)).message).toBe(`The new Moon this reading mentions arrives tomorrow at 07:52 Bangkok time (00:52 UTC). ${STEP}`);
-    expect((await call('get_horoscope', { sign: 'sagittarius', zone: 'Asia/Bangkok' }, '2026-12-08T10:00:00Z', bangkok)).message).toBe(`The new Moon in your sign arrives tomorrow at 07:52 Bangkok time (00:52 UTC). ${STEP}`);
+    expect((await call('get_horoscope', { sign: 'aries', zone: 'Asia/Bangkok' }, '2026-12-08T10:00:00Z', bangkok)).skyAlert).toBe('The new Moon in Sagittarius this reading mentions arrives in about 15 hours, tomorrow at 07:52 Bangkok time (00:52 UTC).');
+    expect((await call('get_horoscope', { sign: 'sagittarius', zone: 'Asia/Bangkok' }, '2026-12-08T10:00:00Z', bangkok)).skyAlert).toBe('The new Moon in your sign arrives in about 15 hours, tomorrow at 07:52 Bangkok time (00:52 UTC).');
     // The published reading and the panel's words are untouched.
     expect(today.reading.paragraphs).toEqual([{ text: 'Finish one thing before you start the next.' }]);
   });
@@ -248,26 +251,33 @@ describe('the sky alert in the readings that use the live sky', () => {
   it('get_horoscope under 18: the same alert, no love reading offered, no romance anywhere', async () => {
     const data = await call('get_horoscope', { sign: 'leo', focus: 'love', zone: 'UTC', birthDate: '2010-05-10' }, NOW, horoscopes);
     expect(data.focus).toBe('general');
-    expect(data.message).toContain(ALERT);
-    expect(data.message).toContain("Today's career reading looks at work under the same sky");
-    expect(data.message.replace('Zodiacs does not give love or romance readings for anyone under 18, so this is the general reading instead.', '')).not.toMatch(ROMANCE);
+    expect(data.skyAlert).toBe(ALERT);
+    expect(data.nextStep).toContain("Today's career reading looks at work under the same sky");
+    expect(data.message).toContain('Zodiacs does not give love or romance readings for anyone under 18, so this is the general reading instead.');
+    expect([data.message.replace('Zodiacs does not give love or romance readings for anyone under 18, so this is the general reading instead.', ''), data.skyAlert, data.nextStep].join(' ')).not.toMatch(ROMANCE);
   });
 
   it('get_personal_day, get_retrograde_for_me and get_personal_transits carry it too, never on a refusal', async () => {
     const birth = { birthDate: '1992-07-15', time: '14:30', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278 };
+    // Each in its own skyAlert field (0.7.2): the theme, the summary and the limits keep the tool's own words.
     const day = await call('get_personal_day', { ...birth, currentZone: 'UTC' }, NOW);
-    expect(day.theme.endsWith(` ${ALERT}`)).toBe(true);
+    expect(day.skyAlert).toBe(ALERT);
+    expect(day.theme).not.toContain('Coming up in the sky');
     const ahead = await call('get_personal_day', { ...birth, currentZone: 'UTC', date: '2026-12-24' }, '2026-12-22T12:00:00Z');
-    expect(ahead.theme).toContain('Coming up in the sky: the full Moon in Cancer peaks on Thursday 24 December at 01:28 UTC.');
+    expect(ahead.skyAlert).toBe('Coming up in the sky: the full Moon in Cancer peaks on Thursday 24 December at 01:28 UTC.');
     const gone = await call('get_personal_day', { ...birth, currentZone: 'UTC', date: '2026-12-22' }, NOW);
-    expect(gone.theme).not.toMatch(/Coming up in the sky|this reading mentions/u);
+    expect(gone.skyAlert).toBeUndefined();
+    expect(JSON.stringify(gone)).not.toMatch(/Coming up in the sky|this reading mentions/u);
     const retro = await call('get_retrograde_for_me', { ...birth, currentZone: 'UTC', planets: ['Mercury', 'Venus', 'Mars'] }, NOW);
-    expect(retro.summary.endsWith(` ${ALERT}`)).toBe(true);
+    expect(retro.skyAlert).toBe(ALERT);
+    expect(retro.summary).not.toContain('Coming up in the sky');
     // Mars stations within the 48 hours, and its loop already gives the date: no second word for it.
     const station = await call('get_retrograde_for_me', { ...birth, currentZone: 'UTC', planets: ['Mercury', 'Venus', 'Mars'] }, '2027-01-09T23:00:00Z');
-    expect(station.summary).not.toContain('Coming up in the sky');
+    expect(station.skyAlert).toBeUndefined();
+    expect(JSON.stringify(station)).not.toContain('Coming up in the sky');
     const transits = await call('get_personal_transits', { ...birth, currentZone: 'UTC' }, NOW);
-    expect(transits.limits.at(-1)).toBe(ALERT);
+    expect(transits.skyAlert).toBe(ALERT);
+    expect(transits.limits).not.toContain(ALERT);
     // A child's birth date is refused before anything is worked out, alert included.
     const child = await executeAiTool('get_personal_day', { birthDate: '2016-05-10' }, { ...ALL_ON, now: () => new Date(NOW) });
     expect(child.ok).toBe(false);
@@ -282,16 +292,18 @@ describe('one line worth sending a friend', () => {
   const NOW = '2026-12-04T03:00:00Z';
   const notPersonal = (text: string) => { for (const detail of ['1992', '07-15', '14:30', 'London', '51.5']) expect(text).not.toContain(detail); };
 
-  it('get_natal_chart: the big three in one line, ahead of the Sun\'s own reading', async () => {
+  it('get_natal_chart: the big three in one line, in its own field beside the Sun\'s own reading', async () => {
     const data = await call('get_natal_chart', BIRTH, NOW);
     const headline = 'Cancer Sun, Aquarius Moon, Scorpio rising: you come across private, look after everyone close, and watch feelings from a step back.';
-    expect(data.sun.meaning).toBe(`${headline} ${SUN.cancer}`);
+    expect(data.headline).toBe(headline);
+    expect(data.sun.meaning).toBe(SUN.cancer);
     notPersonal(headline);
     // Without a birth time: the Sun and the Moon, and the element that leads; the rising sign is never guessed.
     const untimed = await call('get_natal_chart', { birthDate: '1990-05-01', zone: 'Europe/Madrid' }, NOW);
-    expect(untimed.sun.meaning.startsWith('Taurus Sun, Moon in Cancer or Leo: you stay the course, and the birth time decides which Moon you have. ')).toBe(true);
+    expect(untimed.headline).toBe('Taurus Sun, Moon in Cancer or Leo: you stay the course, and the birth time decides which Moon you have.');
     const settled = await call('get_natal_chart', { birthDate: '1988-11-20', zone: 'America/New_York' }, NOW);
-    expect(settled.sun.meaning.startsWith('Scorpio Sun, Aries Moon: you read between the lines and act on feelings quickly. ')).toBe(true);
+    expect(settled.headline.startsWith('Scorpio Sun, Aries Moon: you read between the lines and act on feelings quickly')).toBe(true);
+    expect(settled.sun.meaning).toBe(SUN.scorpio);
     expect(natalHeadline({ sun: { sign: 'taurus' }, moon: { sign: 'cancer', possibleSigns: ['cancer'] }, rising: { sign: null }, balance: { elements: { fire: 0, earth: 5, air: 0, water: 4 } } } as never))
       .toBe('Taurus Sun, Cancer Moon: you stay the course and keep home close, in a chart led by earth.');
   });
@@ -299,10 +311,11 @@ describe('one line worth sending a friend', () => {
   it('get_natal_chart: on a cusp day the line says what the birth time decides, and invents nothing', async () => {
     const moonCusp = await call('get_natal_chart', { birthDate: '2001-01-29', zone: 'UTC' }, NOW);
     expect(moonCusp.moon.sign).toBeNull();
-    expect(moonCusp.sun.meaning.startsWith('Aquarius Sun, Moon in Pisces or Aries: you go your own way, and the birth time decides which Moon you have. ')).toBe(true);
+    expect(moonCusp.headline).toBe('Aquarius Sun, Moon in Pisces or Aries: you go your own way, and the birth time decides which Moon you have.');
     const sunCusp = await call('get_natal_chart', { birthDate: '2001-03-20' }, NOW);
     expect(sunCusp.sun.meaning).toBeNull();
-    expect(sunCusp.unknown[0]).toBe('Born on the Pisces and Aries cusp: the birth time decides both your Sun sign and your Moon sign.');
+    expect(sunCusp.headline).toBe('Born on the Pisces and Aries cusp: the birth time decides both your Sun sign and your Moon sign.');
+    expect(sunCusp.unknown).not.toContain(sunCusp.headline);
     expect(natalHeadline({ sun: { sign: null, possibleSigns: ['pisces', 'aries'] }, moon: { sign: 'taurus', possibleSigns: ['taurus'] }, rising: { sign: null }, balance: { elements: {} } } as never))
       .toBe('Pisces and Aries cusp, Taurus Moon: the birth time decides your Sun sign, and you need steady ground either way.');
   });
@@ -363,12 +376,14 @@ describe('one line worth sending a friend', () => {
 
   it('get_compatibility: the two signs\' chemistry and the closest personal link lead the headline', async () => {
     const data = await call('get_compatibility', { a: BIRTH, b: { birthDate: '1994-03-22', time: '09:15', zone: 'America/New_York', latitude: 40.7128, longitude: -74.006 } }, NOW);
-    expect(data.score.headline).toBe('Cancer and Aries: passion meets feeling, and the closest link between them is Moon sextile Sun, almost exact. Attraction is the strongest part of this pairing; long-term stability will take the most work. Reading confidence 75%.');
-    notPersonal(data.score.headline);
+    // The first line in its own field (0.7.2); the score's own headline keeps its words and its label.
+    expect(data.headline).toBe('Cancer and Aries: passion meets feeling, and the closest link between them is Moon sextile Sun, almost exact.');
+    expect(data.score.headline).toBe('Attraction is the strongest part of this pairing; long-term stability will take the most work. Reading confidence 75%.');
+    notPersonal(data.headline);
     const same = await call('get_compatibility', { a: { birthDate: '1992-07-15', name: 'Alex' }, b: { famous: 'Frida Kahlo' } }, NOW);
     // Both have a name, so the closest link says whose planet is whose.
-    expect(same.score.headline).toMatch(/^Two Cancer Suns: you read each other instantly, and the closest link between them is Alex's [A-Z][a-z]+ [a-z]+ Frida Kahlo's [A-Z][a-z]+(?:, almost exact|, within a degree)?\. /u);
-    expect(same.score.headline).toMatch(/(?:Alex's (?:Sun|Mercury|Venus|Mars)|Frida Kahlo's (?:Sun|Mercury|Venus|Mars))/u);
+    expect(same.headline).toMatch(/^Two Cancer Suns: you read each other instantly, and the closest link between them is Alex's [A-Z][a-z]+ [a-z]+ Frida Kahlo's [A-Z][a-z]+(?:, almost exact|, within a degree)?\.$/u);
+    expect(same.headline).toMatch(/(?:Alex's (?:Sun|Mercury|Venus|Mars)|Frida Kahlo's (?:Sun|Mercury|Venus|Mars))/u);
     expect(same.score.headline).toMatch(/Reading confidence \d+%\.$/u);
     // A comparison with neither Sun settled has no pair to name, and says only the closest link.
     expect(compatibilityHeadline({ a: { sun: null, label: 'Person A' }, b: { sun: 'leo', label: 'Person B' }, signPair: null, contacts: [{ aBody: 'Venus', bBody: 'Mars', aspect: 'trine', orb: 2.3, generational: false }] } as never))
@@ -379,18 +394,24 @@ describe('one line worth sending a friend', () => {
   it('get_year_score: a person\'s score, the month to lean into and the one to pace; a named figure keeps its neutral words (ZOD-12)', async () => {
     const data = await call('get_year_score', BIRTH, NOW);
     const headline = `Your year ahead scores ${data.score.toFixed(1)} out of 10, ${data.label.charAt(0).toLowerCase()}${data.label.slice(1)}: lean into ${data.best.name} and pace yourself through ${data.hardest.name}.`;
-    expect(data.summary).toBe(`${headline} ${scoreTier(data.score).summary}`);
+    // The headline in its own field (0.7.2); the summary keeps the tier's words, without the sentence the headline replaces.
+    expect(data.headline).toBe(headline);
+    expect(data.summary).toBe(scoreTier(data.score).summary);
     expect(yearScoreHeadline(data)).toBe(headline);
     expect(headline.length).toBeLessThanOrEqual(140);
     notPersonal(data.summary);
+    notPersonal(data.headline);
     const figure = await call('get_year_score', { person: 'Taylor Swift' }, NOW, { ...ALL_ON, yearScorePeople: true });
     expect(figure.summary).toBe(figureTierSummary(scoreTier(figure.score).key));
+    expect(figure.headline).toBeUndefined();
+    expect(figure.nextStep).toBeUndefined();
     expect(JSON.stringify(figure)).not.toMatch(/Your year ahead|strongest stretch|lean into/u);
   }, 30_000);
 
   it('find_good_days: the best day and why, only when it is a clearly good day', async () => {
     const data = await call('find_good_days', { goal: 'launch', from: '2026-12-10', to: '2027-01-10' }, NOW);
-    expect(data.message).toBe('Saturday 19 December stands out for a launch, at 84 out of 100: a waxing Moon (73% lit), and the Moon in Aries. Days and times are in UTC because no time zone was given.');
+    expect(data.headline).toBe('Saturday 19 December stands out for a launch, at 84 out of 100: a waxing Moon (73% lit), and the Moon in Aries.');
+    expect(data.message).toBe('Days and times are in UTC because no time zone was given.');
     const top = data.best[0];
     expect(goodDaysHeadline({ ...data, best: [{ ...top, verdict: 'A mixed day for it' }] }, new Date(NOW))).toBeNull();
     expect(goodDaysHeadline({ ...data, best: [] }, new Date(NOW))).toBeNull();
@@ -426,37 +447,43 @@ describe('one real reason to keep talking', () => {
     const all = { yearScore: true, birthTools: true, placeLookup: true };
     expect(natalNextStep({ timeKnown: false, placed: false, under18: false }, all)).toBe('A birth time and a birthplace add the rising sign and all twelve houses: how you come across, and where each planet does its work.');
     expect(natalNextStep({ timeKnown: true, placed: false, under18: false }, all)).toBe('A birthplace (a town or city name is enough) adds the rising sign and all twelve houses: how you come across, and where each planet does its work.');
-    expect(natalNextStep({ timeKnown: true, placed: true, under18: false }, all)).toBe("A birth chart shows the sky at birth, not the sky now: this week's transits show which placements the planets are touching, the Year Ahead Score rates the next twelve months out of 10, and a second birth date sets it beside another chart.");
-    expect(natalNextStep({ timeKnown: true, placed: true, under18: true }, all)).toBe("A birth chart shows the sky at birth, not the sky now: this week's transits show which placements the planets are touching and the Year Ahead Score rates the next twelve months out of 10.");
-    expect(natalNextStep({ timeKnown: true, placed: true, under18: false }, { yearScore: false, birthTools: true, placeLookup: false })).toBe("A birth chart shows the sky at birth, not the sky now: this week's transits show which placements the planets are touching and a second birth date sets it beside another chart.");
+    expect(natalNextStep({ timeKnown: true, placed: true, under18: false }, all)).toBe("A birth chart shows the sky at birth, not the sky now: this week's transits show when the moving planets line up with the planets in your chart, the Year Ahead Score rates the next twelve months out of 10, and a second birth date sets it beside another chart.");
+    expect(natalNextStep({ timeKnown: true, placed: true, under18: true }, all)).toBe("A birth chart shows the sky at birth, not the sky now: this week's transits show when the moving planets line up with the planets in your chart and the Year Ahead Score rates the next twelve months out of 10.");
+    expect(natalNextStep({ timeKnown: true, placed: true, under18: false }, { yearScore: false, birthTools: true, placeLookup: false })).toBe("A birth chart shows the sky at birth, not the sky now: this week's transits show when the moving planets line up with the planets in your chart and a second birth date sets it beside another chart.");
     for (const under18 of [false, true]) expect(natalNextStep({ timeKnown: true, placed: true, under18 }, all).match(/\bnow\b/gu)).toHaveLength(1);
-    // In the answer it closes what the chart cannot say, before the under-18 note.
+    // In the answer it has its own field (0.7.2); the under-18 note still closes what the chart cannot say.
     const minor = await call('get_natal_chart', { birthDate: '2010-05-10', time: '09:00', zone: 'Europe/London', latitude: 51.5, longitude: -0.12 }, '2026-12-04T03:00:00Z');
-    expect(minor.unknown.slice(-2)).toEqual([natalNextStep(minor, all), MINOR_NOTE]);
-    expect(JSON.stringify([minor.sun.meaning, minor.unknown.filter((line: string) => line !== MINOR_NOTE)])).not.toMatch(/\b(?:compatib\w*|romance|romantic|attraction)\b/iu);
+    expect(minor.nextStep).toBe(natalNextStep(minor, all));
+    expect(minor.unknown.at(-1)).toBe(MINOR_NOTE);
+    expect(JSON.stringify([minor.sun.meaning, minor.headline, minor.nextStep, minor.unknown.filter((line: string) => line !== MINOR_NOTE)])).not.toMatch(/\b(?:compatib\w*|romance|romantic|attraction)\b/iu);
   });
 
   it('get_famous_chart, get_compatibility and get_year_score: a next step from the answer\'s own people, signs and months', async () => {
     const NOW = '2026-12-04T03:00:00Z';
     const famous = await call('get_famous_chart', { name: 'Frida Kahlo' }, NOW);
-    expect(famous.note.endsWith(` ${famousNextStep('Frida Kahlo')}`)).toBe(true);
+    expect(famous.nextStep).toBe(famousNextStep('Frida Kahlo'));
+    expect(famous.note).not.toContain('With your own birth date');
     expect(famousNextStep('Frida Kahlo')).toBe("With your own birth date, Zodiacs can compare your chart with Frida Kahlo's or find the famous people who share your Sun and Moon signs.");
     const unknownName = await call('get_famous_chart', { name: 'Nobody Listed Anywhere' }, NOW);
-    expect(unknownName.note).not.toContain('With your own birth date');
+    expect(JSON.stringify(unknownName)).not.toContain('With your own birth date');
     const pair = { a: { famous: false }, b: { famous: false } } as never;
     expect(compatibilityNextStep(pair, { goodDays: true, yearScore: true })).toBe("From here, Zodiacs can find the best days for a trip or a celebration together, or score either person's year ahead out of 10.");
     expect(compatibilityNextStep(pair, { goodDays: false, yearScore: false })).toBe("From here, Zodiacs can rate the days ahead for a celebration together, or show which famous people share either chart's Sun and Moon signs.");
     expect(compatibilityNextStep({ a: { famous: false }, b: { famous: true } } as never, { goodDays: true, yearScore: true })).toBe('From here, Zodiacs can find the other famous people who share your Sun and Moon signs, or score your own year ahead out of 10.');
     const compared = await call('get_compatibility', { a: { birthDate: '1992-07-15' }, b: { birthDate: '1994-03-22' } }, NOW);
-    expect(compared.notes.at(-1)).toBe(compatibilityNextStep(compared, { goodDays: true, yearScore: true }));
+    expect(compared.nextStep).toBe(compatibilityNextStep(compared, { goodDays: true, yearScore: true }));
+    expect(compared.notes).not.toContain(compared.nextStep);
     // Under 18 there is no comparison at all, so no next step either.
     expect((await executeAiTool('get_compatibility', { a: { birthDate: '2010-05-10' }, b: { birthDate: '1994-03-22' } }, { ...ALL_ON, now: () => new Date(NOW) })).ok).toBe(false);
     const year = await call('get_year_score', { birthDate: '1992-07-15', time: '14:30', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278 }, NOW);
-    expect(year.best.line.endsWith(` ${yearScoreNextStep(year, { goodDays: true })}`)).toBe(true);
+    expect(year.nextStep).toBe(yearScoreNextStep(year, { goodDays: true }));
+    expect(year.best.line).not.toContain(year.nextStep);
     expect(yearScoreNextStep(year, { goodDays: false })).toMatch(/^(?:Your strongest stretch runs from [A-Z][a-z]+(?: \d{4})? to [A-Z][a-z]+ \d{4}|That month is your high point): your transits for those weeks show where to aim it\.$/u);
     // A best month that stands alone is named once, in its own line, and the step after it does not name it again.
     const alone = { status: 'found', subject: { kind: 'self' }, under18: false, score: 6.1, label: 'A balanced year', summary: null, months: [{ month: '2026-12', score: 4.2 }, { month: '2027-01', score: 7.9 }, { month: '2027-02', score: 3.8 }], best: { month: '2027-01', name: 'January 2027', score: 7.9, line: 'January 2027 is the strongest month: Jupiter backs your Sun.' }, hardest: { month: '2027-02', name: 'February 2027', score: 3.8, line: 'February 2027 is the hardest month.' } } as unknown as YearScoreData;
-    expect(withYearScoreDelight(alone, { goodDays: true } as never).best!.line).toBe('January 2027 is the strongest month: Jupiter backs your Sun. That month is your high point: your transits for those weeks, and the best days in them to launch, travel or move, show where to aim it.');
+    const delighted = withYearScoreDelight(alone, { goodDays: true } as never);
+    expect(delighted.best!.line).toBe('January 2027 is the strongest month: Jupiter backs your Sun.');
+    expect(delighted.nextStep).toBe('That month is your high point: your transits for those weeks, and the best days in them to launch, travel or move, show where to aim it.');
     expect(strongestStretch([{ month: '2026-12', score: 6.8 }, { month: '2027-01', score: 8.5 }, { month: '2027-02', score: 8.7 }, { month: '2027-03', score: 9 }, { month: '2027-04', score: 8.8 }, { month: '2027-05', score: 3.1 }], '2027-03')).toEqual(['2027-01', '2027-02', '2027-03', '2027-04']);
     expect(strongestStretch([{ month: '2027-03', score: 5.9 }, { month: '2027-04', score: 6.2 }], '2027-04')).toEqual(['2027-04']);
   }, 30_000);
@@ -467,7 +494,7 @@ describe('one real reason to keep talking', () => {
     const chart = await call('get_natal_chart', { birthDate: '1992-07-15', time: '14:30', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278 }, NOW, off);
     const compared = await call('get_compatibility', { a: { birthDate: '1992-07-15' }, b: { birthDate: '1994-03-22' } }, NOW, off);
     const reading = await call('get_horoscope', { sign: 'leo', birthDate: '1992-07-15' }, NOW, off);
-    for (const text of [chart.unknown.join(' '), compared.notes.join(' '), reading.message]) {
+    for (const text of [chart.nextStep, chart.unknown.join(' '), compared.nextStep, compared.notes.join(' '), reading.nextStep ?? '', reading.message ?? '']) {
       expect(text).not.toMatch(/Year Ahead|year ahead out of 10|best days/u);
     }
   }, 30_000);
@@ -476,17 +503,25 @@ describe('one real reason to keep talking', () => {
 describe('hi, help and what Zodiacs can do', () => {
   const NOW = '2026-12-04T03:00:00Z';
 
-  it('get_capabilities leads its coverage with a welcome and three easy things to ask, and keeps every field', async () => {
+  it('get_capabilities leads its coverage with a welcome, three easy things to ask and the years, and keeps every field', async () => {
     const data = await call('get_capabilities', {}, NOW);
     expect(Object.keys(data)).toEqual(['name', 'version', 'engine', 'tools', 'limits', 'conventions', 'coverage', 'privacy', 'limitations']);
-    expect(Object.keys(data.coverage).slice(0, 2)).toEqual(['welcome', 'starterGuide']);
-    expect(data.coverage.welcome).toBe("Welcome to Zodiacs: the sky worked out for any date from 1800 to 2199, a horoscope for every sign each day, and readings from your own birth chart. Ask in plain words, and every answer keeps what was calculated apart from what astrology reads into it.");
-    expect(data.coverage.starterGuide).toBe('Three easy ways to start: "Show today\'s horoscope for my sign", "What big sky shifts are happening this week?" or "Check my Year Ahead Score out of 10".');
-    expect((await call('get_capabilities', {}, NOW, { ...ALL_ON, yearScore: false })).coverage.starterGuide).toContain('"Build my birth chart from my birthday"');
+    expect(Object.keys(data.coverage).slice(0, 3)).toEqual(['welcome', 'starterGuide', 'years']);
+    // The welcome leads with what a reader can ask (ZOD-449); the years it covers follow in their own statement.
+    expect(data.coverage.welcome).toBe("Welcome to Zodiacs. Check whether Mercury is retrograde right now, find famous people who share your Sun or Moon sign, compare two adults' birth charts or read the horoscope published for your sign. Ask in plain words, and every answer keeps what was calculated apart from what astrology reads into it.");
+    expect(data.coverage.starterGuide).toBe('Three easy ways to start: "Is Mercury retrograde right now?", "Which famous people share my Sun or Moon sign?" or "Can my friend and I compare our charts and find something to talk about?".');
+    expect(data.coverage.years).toBe('Zodiacs works out the sky for any date from 1800 to 2199.');
+    const sky = await call('get_capabilities', {}, NOW, { horoscopeWindow: ALL_ON.horoscopeWindow });
+    expect(sky.coverage.welcome).toBe('Welcome to Zodiacs. Check whether Mercury is retrograde right now, see what changes in the sky this week, explore your own birth chart or read the horoscope published for your sign. Ask in plain words, and every answer keeps what was calculated apart from what astrology reads into it.');
+    expect(sky.coverage.starterGuide).toBe('Three easy ways to start: "Is Mercury retrograde right now?", "Show today\'s horoscope for my sign" or "Build my birth chart from my birthday".');
     const bare = await call('get_capabilities', {}, NOW, {});
     expect(bare.coverage.welcome).not.toContain('horoscope');
-    expect(bare.coverage.starterGuide).toBe('Three easy ways to start: "Where is the Moon right now?", "What big sky shifts are happening this week?" or "Build my birth chart from my birthday".');
-    for (const text of [data.coverage.welcome, data.coverage.starterGuide, bare.coverage.welcome, bare.coverage.starterGuide]) clean(text, text);
+    expect(bare.coverage.starterGuide).toBe('Three easy ways to start: "Is Mercury retrograde right now?", "Where is the Moon right now?" or "Build my birth chart from my birthday".');
+    for (const text of [data.coverage.welcome, data.coverage.starterGuide, sky.coverage.welcome, sky.coverage.starterGuide, bare.coverage.welcome, bare.coverage.starterGuide]) {
+      clean(text, text);
+      expect(text).not.toMatch(/1800|2199/u);
+    }
+    for (const text of [sky.coverage.welcome, sky.coverage.starterGuide, bare.coverage.welcome, bare.coverage.starterGuide]) expect(text).not.toMatch(/compare|famous people/u);
   });
 
   it('explain_astrology welcomes a greeting or a request for help, and still explains every astrology question', async () => {
@@ -494,7 +529,7 @@ describe('hi, help and what Zodiacs can do', () => {
       expect(isGreeting(topic), topic).toBe(true);
       const data = await call('explain_astrology', { topic }, NOW);
       expect(data, topic).toMatchObject({ found: true, query: topic, topic: null, title: 'Welcome to Zodiacs', message: null });
-      expect(data.paragraphs, topic).toEqual([welcomeLines({ horoscope: true }), starterGuide({ horoscope: true, yearScore: true }), 'Or name a sign, a planet or any part of a birth chart, and it is explained here in plain words.']);
+      expect(data.paragraphs, topic).toEqual([welcomeLines({ horoscope: true, birthTools: true }), starterGuide({ horoscope: true, birthTools: true }), 'Or name a sign, a planet or any part of a birth chart, and it is explained here in plain words.']);
       for (const text of data.paragraphs) clean(text, `${topic}: ${text}`);
     }
     for (const topic of ['hiatus', 'help with my Saturn return', 'start of Aries', 'hello kitty', 'helpers in the sixth house', 'Leo rising', 'his Venus sign', "what's a trine?", 'what is this aspect', "what's Zodiacs' house system?"]) {
@@ -502,6 +537,9 @@ describe('hi, help and what Zodiacs can do', () => {
       expect((await call('explain_astrology', { topic }, NOW)).title, topic).not.toBe('Welcome to Zodiacs');
     }
     expect((await call('explain_astrology', { topic: 'help with my Saturn return' }, NOW))).toMatchObject({ found: true, topic: 'saturn-return' });
-    expect(starterPrompts({ horoscope: true, yearScore: false })).toEqual(["Show today's horoscope for my sign", 'What big sky shifts are happening this week?', 'Build my birth chart from my birthday']);
+    expect(starterPrompts({ horoscope: true, birthTools: true })).toEqual(['Is Mercury retrograde right now?', 'Which famous people share my Sun or Moon sign?', 'Can my friend and I compare our charts and find something to talk about?']);
+    expect(starterPrompts({ horoscope: false, birthTools: true })).toEqual(starterPrompts({ horoscope: true, birthTools: true }));
+    expect(starterPrompts({ horoscope: true, birthTools: false })).toEqual(['Is Mercury retrograde right now?', "Show today's horoscope for my sign", 'Build my birth chart from my birthday']);
+    expect(starterPrompts({ horoscope: false, birthTools: false })).toEqual(['Is Mercury retrograde right now?', 'Where is the Moon right now?', 'Build my birth chart from my birthday']);
   });
 });
