@@ -4,8 +4,8 @@
 
 Not uploaded. Zodiacs 0.7.3 (`integrations/packages/zodiacs-sky-0.7.3.zip`,
 229,415 bytes, SHA-256 `828711709bb8663998afc7490f5177629bd0cc2918a59a2d75bb5bce5971a031`)
-and Developer 0.3.67 (`zodiacs-developer-0.3.67.zip`, 11,043,308 bytes, SHA-256
-`bccb592f3adc22de22d6e89717343ce675ceef0138de15b423025109be860993`) are built at the owner's
+and Developer 0.3.67 (`zodiacs-developer-0.3.67.zip`, 11,043,745 bytes, SHA-256
+`a6f463603c5fbc5ed41ab9c422b2b38aa5b6f0ee4671718c3d3a75c016d6deb6`) are built at the owner's
 request of 7 December 2026, for the first starter prompt, "Is Mercury
 retrograde right now?": its tool, `check_sky_fact`, was one of the four with
 no Zodiacs card, so the answer showed as a plain box. Against 0.7.2 they

@@ -120,6 +120,10 @@ export const placeOf = (state: { degree: number; sign: string }) => `${signDegre
 
 const NEVER_RETROGRADE = new Set(['Sun', 'Moon']);
 
+/** Whether the answer looks for when the planet next turns: a retrograde check of a planet, never of the Sun or the Moon. The hosted tool counts that search before it runs. */
+export const searchesNextTurn = (fact: SkyFactResult['fact']): fact is SkyFactResult['fact'] & { body: string } =>
+  fact.kind === 'retrograde' && !!fact.body && !NEVER_RETROGRADE.has(fact.body);
+
 /**
  * What a "depends" leaves open: a day read on the person's own clock, only the time of day; a day read in every time
  * zone, the zone. Only a sign or a retrograde check can depend on a day read on one clock: a sign change or a Moon
@@ -259,10 +263,10 @@ export function skyFactExtras(result: SkyFactResult, options: { offers: SkyFactO
   const headline = skyFactHeadline(result);
   let nextChange: string | undefined;
   const body = result.fact.body;
-  if (result.fact.kind === 'retrograde' && body && !NEVER_RETROGRADE.has(body) && options.nextStation) {
+  if (searchesNextTurn(result.fact) && options.nextStation) {
     const from = nextChangeFrom(result);
     try {
-      const station = from ? options.nextStation(body, from) : null;
+      const station = from ? options.nextStation(result.fact.body, from) : null;
       if (station) nextChange = nextChangeSentence(result, station);
     } catch { /* the answer stands without it */ }
   }

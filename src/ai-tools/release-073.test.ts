@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { h } from 'preact';
 import { render } from 'preact-render-to-string';
 import { createServer, type Server } from 'node:http';
@@ -40,13 +40,16 @@ const ALL_ON = { occasions: true, coverage: true, personal: true, placeTable };
 
 let server: Server;
 let endpoint: string;
+// The hosted event quota, as the tests set it: every count it is asked for, and its verdict.
+let eventVerdict: 'allowed' | 'limited' | 'unavailable' = 'allowed';
+const eventCounts: string[] = [];
 beforeAll(async () => {
   const allowedHosts: string[] = [];
   // As production lists the 27 tools: every switch the live connector has on.
   const handle = createAiNodeHandler({
     de440: true,
     env: { ZODIACS_MCP_ENABLED: '1', ZODIACS_OCCASIONS_ENABLED: '1', ZODIACS_COVERAGE_ENABLED: '1', ZODIACS_YEAR_SCORE_ENABLED: '1', ZODIACS_SOLAR_RETURN_ENABLED: '1', ZODIACS_NUMEROLOGY_ENABLED: '1', ZODIACS_GOOD_DAYS_ENABLED: '1', ZODIACS_PERSONAL_TOOLS_ENABLED: '1' },
-    allowedHosts, rateLimit: async () => 'allowed', atomicQuota: async () => 'allowed', countUsage: async () => undefined,
+    allowedHosts, rateLimit: async () => 'allowed', atomicQuota: async (kind) => { if (kind !== 'event') return 'allowed'; eventCounts.push(kind); return eventVerdict; }, countUsage: async () => undefined,
     dependencies: { horoscopeWindow: window, horoscopeMonths: months, horoscopeProgram: program, placeTable },
   });
   server = createServer((req, res) => { void handle(req, res); });
@@ -248,6 +251,70 @@ describe('Zodiacs 0.7.3', () => {
     expect(whenOn('2027-02-09T17:36:20Z', 'Asia/Bangkok')).toBe('at 00:36 Bangkok time on 10 February 2027 (17:36 UTC on 9 February)');
     expect(whenOn('2027-02-09T17:36:20Z', null)).toBe('at 17:36 UTC on 9 February 2027');
     expect(skyFactNextStep('phase', { horoscope: true }, undefined, 'true')).toBe('From here, Zodiacs can put every new and full Moon in your calendar app, or list what else changes in the sky this week.');
+  });
+
+  it('counts the search for the next turn once, and answers without it when the count is busy or unavailable', async () => {
+    const instant = { kind: 'retrograde', body: 'Mercury', instant: '2026-12-07T14:00:00Z' };
+    const headline = 'Mercury is moving direct in Sagittarius, at 1.9°.';
+    const nextStep = 'From here, Zodiacs can show what its next retrograde touches in your own birth chart, from your birth date, or list what else changes in the sky this week.';
+    // An instant check runs no search before the next turn's, so that search is counted, once. A busy or unavailable
+    // count, or one that fails, leaves the next turn out; the check still answers, with its line and its next step.
+    for (const verdict of ['limited', 'unavailable', 'fails'] as const) {
+      const allowEvents = vi.fn(async () => { if (verdict === 'fails') throw new Error('the count is unreachable'); return verdict; });
+      const result = await executeAiTool('check_sky_fact', instant, { ...ALL_ON, allowEvents });
+      if (!result.ok || result.tool !== 'check_sky_fact') throw new Error(JSON.stringify(result));
+      expect(allowEvents, verdict).toHaveBeenCalledTimes(1);
+      expect(result.data.answer, verdict).toBe('false');
+      expect(result.data.headline, verdict).toBe(headline);
+      expect(result.data.nextStep, verdict).toBe(nextStep);
+      expect(result.data, verdict).not.toHaveProperty('nextChange');
+    }
+    const allowed = vi.fn(async () => 'allowed' as const);
+    const counted = await executeAiTool('check_sky_fact', instant, { ...ALL_ON, allowEvents: allowed });
+    if (!counted.ok || counted.tool !== 'check_sky_fact') throw new Error(JSON.stringify(counted));
+    expect(allowed).toHaveBeenCalledTimes(1);
+    expect(counted.data.headline).toBe(headline);
+    expect(counted.data.nextChange).toBe('Its next retrograde begins at 17:36 UTC on 9 February 2027, in Pisces.');
+    // A date check is counted once, before its own searches, and that count covers the next turn: never a second.
+    const daily = vi.fn(async () => 'allowed' as const);
+    const day = await executeAiTool('check_sky_fact', { kind: 'retrograde', body: 'Mercury', date: '2027-02-10', zone: 'Asia/Bangkok' }, { ...ALL_ON, allowEvents: daily });
+    if (!day.ok || day.tool !== 'check_sky_fact') throw new Error(JSON.stringify(day));
+    expect(daily).toHaveBeenCalledTimes(1);
+    expect(day.data.nextChange).toBe('It turns direct at 19:32 Bangkok time on 3 March 2027 (12:32 UTC), in Aquarius.');
+    // The Sun and the Moon never turn, and a sign check looks for no turn: nothing is searched, so nothing is counted.
+    const never = vi.fn(async () => 'limited' as const);
+    for (const body of ['Sun', 'Moon']) {
+      const result = await executeAiTool('check_sky_fact', { kind: 'retrograde', body, instant: '2026-12-07T14:00:00Z' }, { ...ALL_ON, allowEvents: never });
+      if (!result.ok || result.tool !== 'check_sky_fact') throw new Error(JSON.stringify(result));
+      expect(result.data.headline, body).toMatch(/ is never retrograde: it always moves forward through the signs\.$/u);
+      expect(result.data, body).not.toHaveProperty('nextChange');
+    }
+    const sign = await executeAiTool('check_sky_fact', { kind: 'sign', body: 'Mercury', sign: 'sagittarius', instant: '2026-12-07T14:00:00Z' }, { ...ALL_ON, allowEvents: never });
+    expect(sign.ok).toBe(true);
+    expect(never).not.toHaveBeenCalled();
+  });
+
+  it('counts an instant check\'s next turn against the hosted event quota, and answers without the line when the quota is spent', async () => {
+    const check = async (args: Record<string, unknown>) => (await rpc('tools/call', { name: 'check_sky_fact', arguments: args })).result;
+    try {
+      eventVerdict = 'limited'; eventCounts.length = 0;
+      const spent = await check({ kind: 'retrograde', body: 'Mercury', instant: '2026-12-07T14:00:00Z' });
+      expect(spent.isError).not.toBe(true);
+      expect(spent.structuredContent.ok).toBe(true);
+      expect(spent.structuredContent.data.headline).toBe('Mercury is moving direct in Sagittarius, at 1.9°.');
+      expect(spent.structuredContent.data.nextStep).toMatch(/^From here, Zodiacs can /u);
+      expect(spent.structuredContent.data).not.toHaveProperty('nextChange');
+      expect(eventCounts).toEqual(['event']);
+      eventVerdict = 'allowed'; eventCounts.length = 0;
+      const open = await check({ kind: 'retrograde', body: 'Mercury', instant: '2026-12-07T14:00:00Z' });
+      expect(open.structuredContent.data.nextChange).toBe('Its next retrograde begins at 17:36 UTC on 9 February 2027, in Pisces.');
+      expect(eventCounts).toEqual(['event']);
+      // The Sun searches nothing, so it spends nothing.
+      eventCounts.length = 0;
+      const sun = await check({ kind: 'retrograde', body: 'Sun', instant: '2026-12-07T14:00:00Z' });
+      expect(sun.structuredContent.ok).toBe(true);
+      expect(eventCounts).toEqual([]);
+    } finally { eventVerdict = 'allowed'; eventCounts.length = 0; }
   });
 
   it('says the fact in one line for a sign, a sign change and a Moon phase, with links that fit each', async () => {

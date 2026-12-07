@@ -38,7 +38,7 @@ import { drawTarotReading } from './features/tarot';
 import { CONFIDENCE_MEANING, SERVER_MINOR_LOVE_NOTE, goodDaysPolicyRefusal, softenMinorServer } from './server-tone';
 import { chooseSignMessage, distinctDailyReading, nextDayPreview, openableReadings } from './horoscope-variety';
 import { delightAnswer, horoscopeExtras, withWelcome, type DelightContext } from './answer-delight';
-import { skyFactExtras, skyFactLinks, type SkyFactResult } from './features/sky-fact';
+import { searchesNextTurn, skyFactExtras, skyFactLinks, type SkyFactResult } from './features/sky-fact';
 import { nextStation } from './features/sky-fact-station';
 import type { HoroscopeProgram } from '../lib/horoscope-program-types';
 import type { z } from 'zod';
@@ -852,10 +852,18 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
           }
           : rawCalculation;
         data = { answer: calculation.result.answer, calculation, interpretation: 'The verdict checks an astronomical proposition, not an astrological prediction.' };
+        const checked = calculation.result as unknown as SkyFactResult;
+        // The next turn is a station search of up to 820 days (./features/sky-fact-station.ts), so it is counted as an
+        // event search too: a date check was counted above, once, and an instant check is counted here, only when the
+        // search would run (the Sun and the Moon never turn). A busy or unavailable count leaves out the next turn, never the verdict.
+        let searchNextTurn = true;
+        if (!args.date && dependencies.allowEvents && searchesNextTurn(checked.fact)) {
+          try { searchNextTurn = (await dependencies.allowEvents()) === 'allowed'; } catch { searchNextTurn = false; }
+        }
         // 0.7.3: the fact in one line, a retrograde check's next turn and one next step, each in its own optional field
         // (./features/sky-fact.ts); the lines never stand in the way of the verdict.
         try {
-          Object.assign(data as Record<string, unknown>, skyFactExtras(calculation.result as unknown as SkyFactResult, { offers: delight().offers, nextStation }));
+          Object.assign(data as Record<string, unknown>, skyFactExtras(checked, { offers: delight().offers, ...(searchNextTurn ? { nextStation } : {}) }));
         } catch { /* the verdict stands as calculated */ }
         links = skyFactLinks(request.kind as 'sign' | 'retrograde' | 'ingress' | 'phase', ORIGIN, calendarLink, methodLink);
         break;

@@ -50946,6 +50946,7 @@ function whenOn(at, zone10) {
 }
 var placeOf2 = (state) => `${signDegree(state.degree)}\xB0 ${signName11(state.sign)}`;
 var NEVER_RETROGRADE = /* @__PURE__ */ new Set(["Sun", "Moon"]);
+var searchesNextTurn = (fact) => fact.kind === "retrograde" && !!fact.body && !NEVER_RETROGRADE.has(fact.body);
 var leftOpen = (result) => result.basis === "local-day" ? "the time of day" : "the time zone";
 function skyFactHeadline(result) {
   const { fact, facts, answer } = result;
@@ -51043,10 +51044,10 @@ function skyFactExtras(result, options) {
   const headline = skyFactHeadline(result);
   let nextChange;
   const body3 = result.fact.body;
-  if (result.fact.kind === "retrograde" && body3 && !NEVER_RETROGRADE.has(body3) && options.nextStation) {
+  if (searchesNextTurn(result.fact) && options.nextStation) {
     const from = nextChangeFrom(result);
     try {
-      const station2 = from ? options.nextStation(body3, from) : null;
+      const station2 = from ? options.nextStation(result.fact.body, from) : null;
       if (station2) nextChange = nextChangeSentence(result, station2);
     } catch {
     }
@@ -51867,8 +51868,17 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
           }
         } : rawCalculation;
         data = { answer: calculation.result.answer, calculation, interpretation: "The verdict checks an astronomical proposition, not an astrological prediction." };
+        const checked3 = calculation.result;
+        let searchNextTurn = true;
+        if (!args.date && dependencies.allowEvents && searchesNextTurn(checked3.fact)) {
+          try {
+            searchNextTurn = await dependencies.allowEvents() === "allowed";
+          } catch {
+            searchNextTurn = false;
+          }
+        }
         try {
-          Object.assign(data, skyFactExtras(calculation.result, { offers: delight().offers, nextStation }));
+          Object.assign(data, skyFactExtras(checked3, { offers: delight().offers, ...searchNextTurn ? { nextStation } : {} }));
         } catch {
         }
         links = skyFactLinks(request2.kind, ORIGIN, calendarLink, methodLink);
