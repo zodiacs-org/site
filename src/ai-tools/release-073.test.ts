@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { h } from 'preact';
+import { render } from 'preact-render-to-string';
 import { createServer, type Server } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createAiNodeHandler } from './http';
@@ -10,6 +12,8 @@ import { nextStation } from './features/sky-fact-station';
 import { clockName, readsRetrogradeForYou, skyFactHeadline, skyFactNextStep, whenOn } from './features/sky-fact';
 import { RETROGRADE_PLANETS } from '../lib/retrograde-for-you/reading';
 import { FEATURES_HTML } from '../../integrations/generated/features.mjs';
+import { ART_PIECES } from '../../scripts/build-features-panel.mjs';
+import { SkyFactCard } from './features-panel/views';
 import { loadPlaceTable } from './features/place-table';
 import committedWindow from '../data/horoscope-window.json';
 import committedMonths from '../data/horoscope-months.json';
@@ -23,8 +27,9 @@ import type { HoroscopeProgram } from '../lib/horoscope-program-types';
  * showed as a plain box. check_sky_fact now opens the feature cards' panel (features-v5, with features-v4 and every
  * earlier address still served), its answer carries the fact in one line, a retrograde check's next turn and one next
  * step, and its links fit the kind of check. It still needs a claim to check, so it advertises no launcher. The
- * published definition changes in three places that src/ai-tools/published-tools.ts records (as073). Uploading and
- * submitting the release wait for Dias's yes.
+ * published definition changes in three places that src/ai-tools/published-tools.ts records (as073). On 8 December
+ * 2026 the owner gave the card two pictures of its own: the owner's picture of Mercury for Mercury's retrograde and
+ * the site's full Moon for a Moon phase. Uploading and submitting the release wait for Dias's yes.
  */
 const DASH = /[–—]/u;
 const placeTable = async () => loadPlaceTable();
@@ -288,9 +293,32 @@ describe('Zodiacs 0.7.3', () => {
     expect(manifest.packages.map((entry) => [entry.name, entry.version])).toEqual([['zodiacs-sky', '0.7.3'], ['zodiacs-developer', '0.3.67']]);
     for (const entry of manifest.packages) expect(statSync(new URL(entry.file, packages)).size, entry.file).toBe(entry.bytes);
     for (const earlier of ['zodiacs-sky-0.7.2.zip', 'zodiacs-developer-0.3.66.zip', 'zodiacs-sky-0.7.1.zip']) expect(existsSync(new URL(earlier, packages)), earlier).toBe(true);
-    expect(FEATURES_HTML).toContain('https://zodiacs.org/assets/card-art/photo/sky-calendar-1200.webp');
-    expect(FEATURES_HTML).toContain('https://zodiacs.org/assets/card-art/photo/retrograde-1200.webp');
+    for (const piece of ['mercury-retrograde', 'retrograde', 'moon-phase']) expect(FEATURES_HTML).toContain(`https://zodiacs.org/assets/card-art/photo/${piece}-1200.webp`);
+    expect(FEATURES_HTML).not.toContain('https://zodiacs.org/assets/card-art/photo/sky-calendar-1200.webp');
     expect(FEATURES_HTML).toContain('Copy the check');
     expect(Buffer.byteLength(JSON.stringify(FEATURES_HTML))).toBeLessThan(600_000);
+  });
+
+  it('shows Mercury\'s retrograde on the picture of Mercury, every other planet\'s on the retrograde loop and a Moon phase on the full Moon', async () => {
+    const globals = globalThis as unknown as Record<string, unknown>;
+    // The pictures the built panel carries, as scripts/build-features-panel.mjs inlines them.
+    globals.FEATURES_ICONS = {};
+    globals.CARD_ART = Object.fromEntries(ART_PIECES.map((key: string) => [key, `https://zodiacs.org/assets/card-art/photo/${key}-1200.webp`]));
+    const pictureFor = async (args: Record<string, unknown>) => {
+      const result = await executeAiTool('check_sky_fact', args, ALL_ON, { ref: 'assistant' });
+      if (!result.ok || result.tool !== 'check_sky_fact') throw new Error(JSON.stringify(result));
+      const html = render(h(SkyFactCard, { data: result.data as never, links: result.links }));
+      return [...html.matchAll(/card-art\/photo\/([a-z-]+)-1200\.webp/gu)].map((match) => match[1]);
+    };
+    try {
+      expect(await pictureFor({ kind: 'retrograde', body: 'Mercury', instant: '2026-12-07T14:00:00Z' })).toEqual(['mercury-retrograde']);
+      expect(await pictureFor({ kind: 'retrograde', body: 'Mercury', instant: '2027-02-20T12:00:00Z' })).toEqual(['mercury-retrograde']);
+      for (const body of ['Venus', 'Mars', 'Saturn']) expect(await pictureFor({ kind: 'retrograde', body, instant: '2026-12-07T14:00:00Z' }), body).toEqual(['retrograde']);
+      expect(await pictureFor({ kind: 'phase', phase: 'full', date: '2026-12-24', zone: 'Asia/Bangkok' })).toEqual(['moon-phase']);
+      expect(await pictureFor({ kind: 'phase', phase: 'new', date: '2026-12-09' })).toEqual(['moon-phase']);
+    } finally {
+      delete globals.FEATURES_ICONS;
+      delete globals.CARD_ART;
+    }
   });
 });

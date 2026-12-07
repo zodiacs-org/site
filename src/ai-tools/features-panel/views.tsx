@@ -339,7 +339,9 @@ export function SkyFactCard({ data, links = [] }: { data: SkyFactData; links?: r
   const result = data.calculation.result;
   const kind = result.fact.kind;
   const sign = settledSign(result);
-  const artKey = kind === 'retrograde' ? 'retrograde' : kind === 'phase' ? 'sky-calendar' : (sign ?? result.fact.sign ?? null);
+  // Mercury's retrograde, the first starter prompt, has its own picture; every other planet's keeps the retrograde loop.
+  const artKey = kind === 'retrograde' ? (result.fact.body === 'Mercury' ? 'mercury-retrograde' : 'retrograde')
+    : kind === 'phase' ? 'moon-phase' : (sign ?? result.fact.sign ?? null);
   const { kicker, title } = skyFactHead(result);
   const headline = data.headline ?? `${title}.`;
   const rows = skyFactRows(result);

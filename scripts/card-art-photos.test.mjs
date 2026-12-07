@@ -14,7 +14,7 @@ const PIECES = [...CARD_ART_PHOTOS, ...CARD_ART_WHEELS];
 const PANELS = ['features', 'occasions', 'readings', 'readings-sky-events'];
 
 it('keeps every piece at 1200 x 800, within its weight, with a share copy', async () => {
-  expect(PIECES).toHaveLength(10);
+  expect(PIECES).toHaveLength(12);
   for (const key of PIECES) {
     const file = new URL(`public/assets/card-art/photo/${key}-1200.webp`, root);
     const { width, height, format } = await sharp(file.pathname).metadata();

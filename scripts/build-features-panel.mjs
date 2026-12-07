@@ -5,8 +5,8 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
 const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
-// 0.7.3 adds the month of Moons (sky-calendar) for a Moon phase check; every piece is a published zodiacs.org photograph.
-const ART_PIECES = ['astrocartography', 'retrograde', 'good-days', 'vedic-signs', 'numerology', 'chart', 'sky-calendar'];
+// 0.7.3 adds Mercury's retrograde (the owner's picture) and the full Moon for the sky fact check; every piece is a published zodiacs.org picture.
+export const ART_PIECES = ['astrocartography', 'retrograde', 'good-days', 'vedic-signs', 'numerology', 'chart', 'mercury-retrograde', 'moon-phase'];
 
 async function panelHtml() {
   const inline = async (path) => 'data:image/webp;base64,' + (await readFile(new URL(path, root))).toString('base64');

@@ -4,23 +4,25 @@
 
 Not uploaded. Zodiacs 0.7.3 (`integrations/packages/zodiacs-sky-0.7.3.zip`,
 229,415 bytes, SHA-256 `828711709bb8663998afc7490f5177629bd0cc2918a59a2d75bb5bce5971a031`)
-and Developer 0.3.67 (`zodiacs-developer-0.3.67.zip`, 11,043,128 bytes, SHA-256
-`898decbb99d4285aff6dd1ace7ac8860198f0d1f44cdb957eac8498909f1ef4d`) are built at the owner's
+and Developer 0.3.67 (`zodiacs-developer-0.3.67.zip`, 11,043,261 bytes, SHA-256
+`c470519a908a2fd5f01a6974ef8f01a744763721cb406907510ded4135253872`) are built at the owner's
 request of 7 December 2026, for the first starter prompt, "Is Mercury
 retrograde right now?": its tool, `check_sky_fact`, was one of the four with
 no Zodiacs card, so the answer showed as a plain box. Against 0.7.2 they
 change:
 
 - the sky fact check's card, in the feature cards' panel, now `features-v5`
-  (`features-v4` and every earlier address still served): the retrograde
-  photograph, the sign's own panel or the month of Moons behind the answer,
-  the planet's disc, a title that answers at once ("No, Mercury is moving
-  direct"), the fact in one italic line, when the planet next turns and in
-  which sign, one next step, the exact position and the engine receipt
-  behind "More from this check", and at most two actions (the retrogrades
-  guide, the lunar calendar or the sky calendar, then the sky calendar or
-  the method page). Every picture is a published zodiacs.org asset; nothing
-  new was generated;
+  (`features-v4` and every earlier address still served): the owner's
+  picture of Mercury for Mercury's retrograde, the retrograde photograph for
+  any other planet's, the sign's own panel, or the site's full Moon for a
+  Moon phase behind the answer (the two new pictures were the owner's
+  choice on 8 December 2026), the planet's disc, a title that answers at
+  once ("No, Mercury is moving direct"), the fact in one italic line, when
+  the planet next turns and in which sign, one next step, the exact
+  position and the engine receipt behind "More from this check", and at
+  most two actions (the retrogrades guide, the lunar calendar or the sky
+  calendar, then the sky calendar or the method page). Every other picture
+  is a published zodiacs.org asset, and nothing new was generated;
 - the answer itself: optional `headline`, `nextChange` (a retrograde check's
   next station, from a bounded search that stops at the engine's span) and
   `nextStep` fields, and links that fit the kind of check;

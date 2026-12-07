@@ -290,16 +290,23 @@ Artwork:
   own wheel) and `wedding` (photo booth strips of wedding day details, with
   no faces, so the card fits any couple),
   and `chart` (one whole chart wheel) for a chart card with no sign to show.
+  The sky fact check (0.7.3; the owner's picks of 8 December 2026) shows
+  `mercury-retrograde` (the owner's own picture: Mercury's cratered horizon
+  under the loop of its retrograde) for Mercury's retrograde, `retrograde`
+  for any other planet's, and `moon-phase` (the site's full Moon, cut close)
+  for a Moon phase.
   Good days and Vedic signs always show their own piece, with or without a
   birth date. A piece the site already had is kept only where it was made
-  for the same subject (numerology, Saturn, the month of Moons); the rest
-  are new, in two registers: quiet sky and object photographs, and direct
-  flash still lifes with star stickers for the everyday answers. No gold or
-  brass, a near-black ground, the subject centred, 3:2, no text, and people
-  only as adults with their faces hidden. The brass pieces they replaced
-  (`wedding-hero`, `sky-calendar-hero`, `milestones-hero`, `twins-hero`)
-  stay published for panels already cached and are no longer used. Sources
-  and job ids are in `docs/platform/zodiacs-ai/CARD-ART.md`.
+  for the same subject (numerology, Saturn, the month of Moons, the full
+  Moon); the rest are new, in two registers: quiet sky and object
+  photographs, and direct flash still lifes with star stickers for the
+  everyday answers. No gold or brass, a near-black ground, the subject
+  centred, 3:2, no text, and people only as adults with their faces hidden;
+  the owner's picture of Mercury keeps its own warm colours. The brass
+  pieces they replaced (`wedding-hero`, `sky-calendar-hero`,
+  `milestones-hero`, `twins-hero`) stay published for panels already cached
+  and are no longer used. Sources and job ids are in
+  `docs/platform/zodiacs-ai/CARD-ART.md`.
 - A photograph has no daylight twin. On the dark host theme it fades into
   the card on every side, as the paintings do. On the light theme a dark
   picture cannot fade into a light card, so it sits whole in a rounded frame
