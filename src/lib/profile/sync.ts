@@ -1,4 +1,4 @@
-import { isAuthSessionMissingError, type Session } from '@supabase/supabase-js';
+import { isAuthSessionMissingError, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
 import { getSupabaseClient, isSupabaseConfigured } from '../supabase/client';
 import { loadChartDeletions, recordChartDeletion, replaceChartDeletions } from './deletions';
 import { mergeSyncState } from './merge';
@@ -64,12 +64,20 @@ export async function getSyncSession(): Promise<Session | null> {
   return data.session ?? null;
 }
 
-export function onSyncAuthChange(callback: (session: Session | null) => void): () => void {
+/**
+ * `event` is Supabase's name for the change. Once the client is ready, each
+ * new subscriber also hears INITIAL_SESSION: the stored session replayed to
+ * that subscriber alone, or null when it could not be read. It is a snapshot,
+ * not a change, and no other subscriber hears it.
+ */
+export function onSyncAuthChange(
+  callback: (session: Session | null, event?: AuthChangeEvent) => void,
+): () => void {
   const client = getSupabaseClient();
   if (!client) return () => {};
-  const { data } = client.auth.onAuthStateChange((_event, session) => {
+  const { data } = client.auth.onAuthStateChange((event, session) => {
     if (!session) accountChartIds = null;
-    callback(session);
+    callback(session, event);
     if (session && !ACCOUNT_SYNC_V2_ENABLED) scheduleCloudSync(0);
   });
   return () => data.subscription.unsubscribe();

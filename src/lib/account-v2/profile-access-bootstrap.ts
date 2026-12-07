@@ -14,6 +14,7 @@ import {
 import {
   clearProfileAccessGrant,
   ACCOUNT_PROFILE_ACCESS_REEVALUATE_EVENT,
+  readProfileAccessGrant,
   setProfileAccessGrant,
   setProfileAccessLeaseActive,
   setRetainedProfileAccessGrant,
@@ -118,20 +119,26 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
   let generation = 0;
   let decidedGeneration = 0;
   let failed = false;
-  // True from a start until it learns the session (its snapshot, or an auth
-  // event). A reevaluation then waits for the start's own evaluation, which
-  // has not begun and reads the state afresh, rather than replacing it with
-  // one for an account not yet known.
+  // True while the session's account is not known: from a start until it
+  // learns the session (its snapshot, or an auth event), and after an auth
+  // event whose session cannot be read until one that can. A reevaluation
+  // then waits rather than deciding for an account not known; at a start it
+  // leaves the start's own evaluation, which has not begun and reads the
+  // state afresh, to decide.
   let awaitingSession = false;
   // The start whose auth subscription is live; 0 when none is. A listener
   // left over from a start that failed and dropped its subscription is then
   // ignored even if the sync module calls it late.
   let subscribedStart = 0;
+  let deviceOnly = false;
   let currentAccountId: string | null = null;
   // The account the last evaluation was for; undefined before the first.
   let evaluatedAccountId: string | null | undefined;
   let ownTransition = false;
   let lease: AccountProfileReadLease | null = null;
+  // The signed-in account whose own grant the held lease carries; null when
+  // no lease is held or it was granted signed out.
+  let leaseAccountId: string | null = null;
   const browserStorage = getAccountV2BrowserStorage();
 
   /**
@@ -148,6 +155,7 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
     if (browserStorage) clearProfileAccessGrant(browserStorage.session);
     lease?.release();
     lease = null;
+    leaseAccountId = null;
     if (held || changed) announceAccessChange();
   };
 
@@ -208,7 +216,7 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
     }
     const owner = readLocalAccountOwner(local);
     const stateStillValid = mode === 'unowned'
-      ? owner.status === 'missing'
+      ? owner.status === 'missing' && readRetainedAccountOwner(local).status === 'missing'
       : accountId !== null
         && owner.status === 'ready'
         && owner.accountId === accountId
@@ -225,6 +233,7 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
       return;
     }
     lease = nextLease;
+    leaseAccountId = mode === 'account' ? accountId : null;
     announceAccessChange();
   };
 
@@ -248,7 +257,7 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
       const owner = readLocalAccountOwner(local);
       if (owner.status === 'missing') {
         await grant('unowned', null, expectedAuthVersion, expectedGeneration);
-      } else if (owner.status === 'ready' && retainedProfileAccessAllowed(local, owner.accountId)) {
+      } else if (!deviceOnly && owner.status === 'ready' && retainedProfileAccessAllowed(local, owner.accountId)) {
         await grant('retained', owner.accountId, expectedAuthVersion, expectedGeneration);
       }
       return;
@@ -307,42 +316,90 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
     }
   };
 
+  /**
+   * True when an auth event names the signed-in account whose own grant this
+   * tab holds, and the grant still stands, as on a token refresh and on the
+   * session auth-js recovers each time the tab is shown again. Nothing has
+   * changed, so the lease is kept: revoking and granting it again would make
+   * every profile surface drop what it shows, open forms included. Anything
+   * else is evaluated afresh, revoking first: signed out, another account, an
+   * evaluation still deciding, a lease another tab's owner transition
+   * revoked, or a grant, owner or kept-charts record that storage no longer
+   * matches.
+   */
+  const keepsAccountLease = (accountId: string | null): boolean => {
+    if (accountId === null || lease === null || leaseAccountId !== accountId || pending()) return false;
+    const held = readProfileAccessGrant(session);
+    const owner = readLocalAccountOwner(local);
+    return held?.mode === 'account'
+      && held.accountId === accountId
+      && owner.status === 'ready'
+      && owner.accountId === accountId
+      && readRetainedAccountOwner(local).status === 'missing'
+      && readerCanRead();
+  };
+
   // The start is itself in flight until its first evaluation ends, so a save
   // never reads the locked state the tab opens with as a decision.
   //
-  // Every step that changes state after an await first checks that this
-  // start's generation is still the current one. An auth event that arrives
-  // while the session read is in flight opens a newer generation, which then
-  // owns the verdict, the subscription and the auth version: a late answer or
-  // a late failure of the superseded read changes none of them.
+  // A subscriber's initial replay can decide while the explicit read is
+  // pending. A successful read supersedes the replay. A real auth transition
+  // supersedes both, including when it keeps the existing lease.
   const start = () => {
     failed = false;
     awaitingSession = true;
-    const opened = begin();
-    const startCurrent = () => live && generation === opened;
+    const startId = begin();
+    let startGeneration = startId;
+    const startCurrent = () => live && generation === startGeneration;
     void syncImporter().then(async (api) => {
       if (!startCurrent()) return;
-      if (!api.isSupabaseConfigured()) {
+      deviceOnly = !api.isSupabaseConfigured();
+      if (deviceOnly) {
+        currentAccountId = null;
         awaitingSession = false;
-        revoke();
+        await evaluate(null, authVersion, startGeneration);
         return;
       }
       // Subscribe before reading the snapshot so a stale async read can never
       // restore the previous account's lease.
-      subscribedStart = opened;
-      unsubscribeAuth = api.onSyncAuthChange((next) => {
-        if (!live || subscribedStart !== opened) return;
-        authVersion += 1;
-        currentAccountId = next?.user.id ?? null;
+      subscribedStart = startId;
+      const subscribed = () => live && subscribedStart === startId;
+      const snapshotVersion = authVersion;
+      let sessionReadSucceeded = false;
+      unsubscribeAuth = api.onSyncAuthChange((next, event) => {
+        if (!subscribed()) return;
+        if (event === 'INITIAL_SESSION') {
+          if (sessionReadSucceeded || authVersion !== snapshotVersion) return;
+        } else {
+          authVersion += 1;
+        }
+        let accountId: string | null;
+        try {
+          accountId = event === 'SIGNED_OUT' ? null : next?.user.id ?? null;
+        } catch {
+          // Withdraw until an eligible snapshot or transition names the account.
+          awaitingSession = true;
+          const withdrawn = begin();
+          revoke(true);
+          end(withdrawn);
+          return;
+        }
+        if (keepsAccountLease(accountId)) return;
+        currentAccountId = accountId;
         awaitingSession = false;
         void runEvaluation(currentAccountId, authVersion);
       });
-      const snapshotVersion = authVersion;
       const current = await api.getSyncSession();
-      if (!startCurrent() || authVersion !== snapshotVersion) return;
-      currentAccountId = current?.user.id ?? null;
+      if (!subscribed() || authVersion !== snapshotVersion) return;
+      const accountId = current?.user.id ?? null;
+      sessionReadSucceeded = true;
+      // A matching replay already started the right evaluation. Keep its
+      // lease (or its pending request) without announcing a revoke.
+      if (!awaitingSession && currentAccountId === accountId) return;
+      currentAccountId = accountId;
       awaitingSession = false;
-      await evaluate(currentAccountId, snapshotVersion, opened);
+      startGeneration = begin();
+      await evaluate(accountId, authVersion, startGeneration);
     }).catch(() => {
       // A newer evaluation began after this start (an auth event during the
       // session read): its verdict, its subscription and its auth version are
@@ -358,7 +415,7 @@ function runProfileAccessBootstrap(onSettled: () => void): BootstrapControl {
       authVersion += 1;
       revoke();
       failed = true;
-    }).finally(() => end(opened));
+    }).finally(() => end(startGeneration));
   };
   start();
 
