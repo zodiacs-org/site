@@ -6,8 +6,8 @@
       "name": "zodiacs-sky",
       "version": "0.7.2",
       "file": "zodiacs-sky-0.7.2.zip",
-      "bytes": 230138,
-      "sha256": "9672c9a2a123ea7b55ad95d8cfc012567aeae957c9cde435c833adcffc1d5571",
+      "bytes": 232428,
+      "sha256": "fa36b437c863808a5287283ce6624fd95a614d61ff51aabf92de28187662e297",
       "members": [
         {
           "path": ".claude-plugin/plugin.json",
@@ -36,8 +36,8 @@
         },
         {
           "path": "README.md",
-          "bytes": 3561,
-          "sha256": "d49fa75b04a9c7aa018963ed25d23fc3a59e69ecb10e46e3547dd0add39fedc1"
+          "bytes": 5851,
+          "sha256": "86da9c1e69d302fa402b1c1afa5812e2d92e5409313fe1d2220665853d95999f"
         },
         {
           "path": "assets/icon-v2.png",

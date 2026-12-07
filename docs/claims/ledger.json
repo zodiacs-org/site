@@ -734,6 +734,7 @@
     {"path":"plugins/zodiacs-sky/README.md","text":"Horoscopes come from src/data/horoscope-window.json, which the daily publication rebuilds each night with the editions for the day before, the day of and the day after, so every time zone has its own \"today\".","claim":"time.ai-horoscope-window"},
     {"path":"plugins/zodiacs-sky/README.md","text":"Links never carry a birth year, a birth time, a birthplace or the names you give; a birthday link carries only the month and day.","claim":"priv.ai-links"},
     {"path":"plugins/zodiacs-sky/README.md","text":"No account is needed.","claim":"product.ai-candidate"},
+    {"path":"plugins/zodiacs-sky/README.md","text":"Privacy and horoscopes","exempt":"navigation"},
     {"path":"plugins/zodiacs-sky/README.md","text":"The find_birthplace tool is offered with them: it turns a town or city name into coordinates and a time zone from the GeoNames list bundled with Zodiacs.","claim":"time.cities"},
     {"path":"plugins/zodiacs-sky/README.md","text":"The natal chart, transit and Chinese zodiac tools take a birth date (and, for the first two, an optional time, time zone and coordinates) for that call only and keep none of it; the period horoscope and explainer tools take no personal details.","claim":"priv.ai-coverage-tools"},
     {"path":"plugins/zodiacs-sky/README.md","text":"Zodiacs never stores or logs birth details.","claim":"priv.ai-links"},

@@ -1,9 +1,9 @@
 # OpenAI portal review record
 
-## Zodiacs 0.7.2 prepared, 4 December 2026
+## Zodiacs 0.7.2 prepared, 4 December 2026, and rebuilt, 7 December 2026
 
 Not uploaded. Zodiacs 0.7.2 (`integrations/packages/zodiacs-sky-0.7.2.zip`,
-230,138 bytes, SHA-256 `9672c9a2a123ea7b55ad95d8cfc012567aeae957c9cde435c833adcffc1d5571`)
+232,428 bytes, SHA-256 `fa36b437c863808a5287283ce6624fd95a614d61ff51aabf92de28187662e297`)
 and Developer 0.3.66 (`zodiacs-developer-0.3.66.zip`, 11,015,237 bytes, SHA-256
 `5921097d7d82e6839cf680d5f84f803ce97d79839200523b5c6e86ed832db6a2`) are built from the
 ZOD-441 branch. Against 0.7.1 they change:
@@ -22,13 +22,25 @@ ZOD-441 branch. Against 0.7.1 they change:
   output fields (`skyAlert` and `nextStep` for `get_horoscope`, `headline`
   and `nextStep` for `get_compatibility`, `nextStep` for `get_famous_chart`);
 - the bundled skill: the under-13 rule, the 13 to 17 friendship floor, the
-  birth date before the birthplace, and `get_solar_return`'s real inputs.
+  birth date before the birthplace, and `get_solar_return`'s real inputs;
+- the bundled README, which now names the 27 tools production lists, each
+  panel's current address, the five launchers and the starter prompts.
+
+Dias approved these changes on 5 December 2026. On 7 December the Sky ZIP was
+rebuilt for its README alone; the ZIP of 4 December (230,138 bytes, SHA-256
+`9672c9a2a123ea7b55ad95d8cfc012567aeae957c9cde435c833adcffc1d5571`) was never uploaded. Developer
+0.3.66 rebuilt to the same bytes.
 
 The five positive and three negative review cases are unchanged. The
-pre-submission gate (`CHATGPT_GATE=1 GATE_ALLOW_NO_PAGES=1`) passed with no
-failure; it skips only the listing pages, which need a site build. Nothing in
-the portal was changed. An upload, a submission and the production deploy
-that a rescan would see all wait for Dias's yes.
+pre-submission gate (`CHATGPT_GATE=1 GATE_ALLOW_NO_PAGES=1`) now serves `/mcp`
+with production's switches for its 27 tools, so the eight feature tools, their
+panel and the starter prompts are checked there as well as on `/mcp/de440`. Its
+scan of each panel's strings now sets aside the patterns a panel rewrites out of
+its own copy (the features panel turns "trade" into "exchange"), and still reads
+what replaces them. It passed with no failure (71 tests, and one skipped: the
+listing pages, which need a site build). Nothing in the portal was changed. An
+upload, a submission and the production deploy that a rescan would see all wait
+for Dias's yes.
 
 ## Tool copy checked after R44, 28 October 2026
 

@@ -24,7 +24,8 @@ import type { HoroscopeProgram } from '../lib/horoscope-program-types';
  * Zodiacs 0.7.2 (ZOD-441): the starter prompts in the listing and as MCP prompts, launchers only where an empty call
  * answers, one optional field each for an answer's headline, sky alert and next step, a sky event at the same minute in
  * every tool, and the panels that show them (horoscopes-v9, sky-events-v7, chart-studio-v8, occasions-v12, readings-v11
- * and v12, features-v4). The release waits for Dias's yes.
+ * and v12, features-v4). Dias approved these changes on 5 December 2026; uploading and submitting the release wait for his
+ * yes.
  */
 const OWNER_PROMPTS = ["Show today's horoscope for my sign", 'What big sky shifts are happening this week?', 'Check my Year Ahead Score out of 10'];
 const window = async () => committedWindow as HoroscopeWindow;

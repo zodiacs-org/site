@@ -43,7 +43,7 @@ import '../scripts/lib/deltat-install.mjs';
 import { Body, Ecliptic, GeoVector } from 'astronomy-engine';
 import { chromium, type Browser, type Frame } from 'playwright-core';
 import {
-  COVERAGE_TOOL_NAMES, FEATURES_URI, GOOD_DAYS_TOOL_NAMES, HOROSCOPE_URI, LEGACY_HOROSCOPE_URIS, LEGACY_OCCASIONS_URIS,
+  COVERAGE_TOOL_NAMES, FEATURES_URI, GOOD_DAYS_TOOL_NAMES, HOROSCOPE_URI, LEGACY_FEATURES_URIS, LEGACY_HOROSCOPE_URIS, LEGACY_OCCASIONS_URIS,
   LEGACY_READINGS_SKY_EVENTS_URIS, LEGACY_READINGS_URIS, LEGACY_STUDIO_URIS, LEGACY_WIDGET_URIS,
   NUMEROLOGY_TOOL_NAMES, OCCASION_TOOL_NAMES, OCCASIONS_URI, PERSONAL_TOOL_NAMES, READINGS_SKY_EVENTS_URI,
   READINGS_URI, SOLAR_RETURN_TOOL_NAMES, STUDIO_URI, WIDGET_URI, YEAR_SCORE_TOOL_NAMES,
@@ -63,6 +63,8 @@ const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', '
 interface DeclaredCase { description: string; prompt: string; tools_triggered?: string; expected_behavior: string }
 /** The review cases the package submits. The gate's five and three are these, prompt for prompt. */
 const DECLARED = JSON.parse(readFileSync(join(root, 'plugins/zodiacs-sky/plugin.json'), 'utf8')).extensions['com.openai'].review.test_cases as { positive: DeclaredCase[]; negative: DeclaredCase[] };
+/** The eight feature tools, which share the features panel. Production lists them on /mcp with the other nineteen. */
+const FEATURE_TOOL_NAMES: readonly string[] = [...YEAR_SCORE_TOOL_NAMES, ...SOLAR_RETURN_TOOL_NAMES, ...NUMEROLOGY_TOOL_NAMES, ...GOOD_DAYS_TOOL_NAMES, ...PERSONAL_TOOL_NAMES];
 
 // Invented people, used nowhere else: person A in Madrid, person B in Chicago.
 const PERSON_A = { birthDate: '1990-05-03', time: '08:30', zone: 'Europe/Madrid', latitude: 40.42, longitude: -3.7 };
@@ -640,6 +642,7 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
           legacy: LEGACY_READINGS_SKY_EVENTS_URIS,
           toolNames: skyEvents ? ['get_natal_chart'] : [],
         },
+        { current: FEATURES_URI, legacy: LEGACY_FEATURES_URIS, toolNames: FEATURE_TOOL_NAMES },
       ];
       const expectedUris = panels
         .filter(panel => panel.alwaysListed || panel.toolNames.some(name => toolsByName.has(name)))
@@ -685,8 +688,10 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
         expect(JSON.stringify(meta), uri).not.toMatch(/frame_?domains/i);
         // The page itself embeds nothing and calls nothing outside those domains.
         expect(content.text, uri).not.toMatch(/<iframe\b/i);
-        // Nor does any string in it, shown yet or not, name the collection, a purchase or a promotion (pictures and fonts set aside).
-        const strings = content.text.replace(/data:[a-z0-9/+.-]+;base64,[A-Za-z0-9+/=]+/g, '');
+        // Nor does any string in it, shown yet or not, name the collection, a purchase or a promotion (pictures and fonts set aside,
+        // and the patterns a panel rewrites out of its own copy, such as the features panel's cardWords, which turns "trade" into
+        // "exchange": a pattern is never shown, and what replaces it is still read).
+        const strings = content.text.replace(/data:[a-z0-9/+.-]+;base64,[A-Za-z0-9+/=]+/g, '').replace(/\.replace(All)?\(\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[a-z]*,/g, '.replace$1(');
         expect(strings.match(/\b(?:astrofolio|wallets?|memecoin|solana|airdrop|crypto\w*|blockchain|nfts?|tokens?|coins?|trad(?:e[sd]?|ing)|market cap|invest\w*|buy now|free trial|coupon|sponsor\w*)\b/gi) ?? [], uri).toEqual([]);
         // And the words in its markup (scripts, styles and tags set aside) keep the whole listing policy.
         const words = strings.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '\n').replace(/<!--[\s\S]*?-->/g, '\n').replace(/<[^>]+>/g, '\n');
@@ -702,7 +707,8 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
       expect(initialize.message.result.capabilities.prompts).toEqual({ listChanged: false });
       const candidate = await postTo('/mcp/de440', { jsonrpc: '2.0', id: ++serial, method: 'prompts/list', params: {} });
       const offered = [(await rpc('prompts/list')).message.result.prompts, candidate.message.result.prompts] as { name: string; title: string; description: string; arguments?: unknown }[][];
-      // The candidate connector offers every tool, so its prompts are the listing's own; /mcp offers a stand-in for a tool switched off there.
+      // The candidate connector offers every tool, so its prompts are the listing's own. So are /mcp's wherever get_year_score is
+      // on, as production and the local fixture have it; without it /mcp offers a stand-in for the third.
       const texts: string[][] = [];
       for (const [index, prompts] of offered.entries()) {
         expect(prompts).toHaveLength(3);
@@ -718,6 +724,7 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
         for (const text of said) { expect(text.length).toBeLessThanOrEqual(128); expect(text).not.toMatch(/[\u2013\u2014]/u); }
         texts.push(said);
       }
+      expect(texts[0]).toEqual(toolsByName.has('get_year_score') ? listing : [...listing.slice(0, 2), 'Build my birth chart from my birthday']);
       expect(texts[1]).toEqual(listing);
       report.starterPrompts = { mcp: texts[0], candidate: texts[1] };
     }, 60_000);
@@ -727,6 +734,11 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
       // The review cases need the tools production lists today (ZODIACS_OCCASIONS_ENABLED=1 and ZODIACS_COVERAGE_ENABLED=1).
       const declared = DECLARED.positive.flatMap(item => (item.tools_triggered ?? '').split(', '));
       for (const name of [...declared, 'get_natal_chart', 'get_sky', 'get_personal_transits', 'get_horoscope_period', 'get_capabilities']) expect(toolsByName.has(name), `the server offers ${name}`).toBe(true);
+      if (local && mcpBase === local.baseUrl) {
+        // The local /mcp runs production's switches: the 27 tools it lists today, the eight feature tools among them.
+        expect(tools, 'tools on the local /mcp').toHaveLength(27);
+        for (const name of FEATURE_TOOL_NAMES) expect(toolsByName.has(name), `the local /mcp offers ${name}`).toBe(true);
+      }
       for (const tool of tools) {
         expect(tool.name, tool.name).toMatch(/^[a-z]+(?:_[a-z0-9]+)+$/);
         expect(tool.name, tool.name).not.toMatch(/best|official|pick_me|top|pro$/);
@@ -1364,16 +1376,9 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
       const listedTools = await candidateRpc('tools/list');
       expect(listedTools.status).toBe(200);
       const candidateTools = (listedTools.message.result?.tools ?? []) as { name: string; _meta?: any }[];
-      const featureToolNames: readonly string[] = [
-        ...YEAR_SCORE_TOOL_NAMES,
-        ...SOLAR_RETURN_TOOL_NAMES,
-        ...NUMEROLOGY_TOOL_NAMES,
-        ...GOOD_DAYS_TOOL_NAMES,
-        ...PERSONAL_TOOL_NAMES,
-      ];
-      const enabledFeatures = candidateTools.filter((tool) => featureToolNames.includes(tool.name));
+      const enabledFeatures = candidateTools.filter((tool) => FEATURE_TOOL_NAMES.includes(tool.name));
       if (local) {
-        for (const name of featureToolNames) {
+        for (const name of FEATURE_TOOL_NAMES) {
           expect(enabledFeatures.some((tool) => tool.name === name), `local candidate tool ${name}`).toBe(true);
         }
         expect(candidateTools.some((tool) => tool.name === 'draw_tarot'), 'draw_tarot stays off in local fixture').toBe(false);
