@@ -125,6 +125,10 @@ export const yearScoreData = z.object({
   pageUrl: z.url().nullable(),
   /** The share page with its picture: the Sun sign and score only for a person's own score, the slug for a figure. Null when the Sun sign is not settled or the share route is switched off. */
   shareUrl: z.url().nullable(),
+  /** 0.7.2: a person's own year in one line, with the month to lean into and the one to pace (../answer-delight.ts). Never for a named figure. */
+  headline: z.string().optional(),
+  /** 0.7.2: the year's strongest stretch, as one next step (../answer-delight.ts, yearScoreNextStep). */
+  nextStep: z.string().optional(),
 });
 export type YearScoreData = z.infer<typeof yearScoreData>;
 

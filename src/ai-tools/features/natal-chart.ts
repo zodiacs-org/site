@@ -143,6 +143,10 @@ export const natalChartData = z.object({
   /** True when the birth date is under 18 on the day of the call. Romantic and attraction readings are left out. */
   under18: z.boolean(),
   note: z.literal(NATAL_NOTE),
+  /** 0.7.2: the chart in one line, from the signs it settles (../answer-delight.ts, natalHeadline). */
+  headline: z.string().optional(),
+  /** 0.7.2: what the chart cannot say yet, as one next step (../answer-delight.ts, natalNextStep). */
+  nextStep: z.string().optional(),
 });
 export type NatalChartData = z.infer<typeof natalChartData>;
 

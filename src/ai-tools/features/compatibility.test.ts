@@ -218,6 +218,11 @@ describe('get_compatibility when either birth date is under 18', () => {
     await expect(computeCompatibility(compatibilityInput.parse(pair), localTime, 'https://zodiacs.org', today)).rejects.toThrow(MINOR_COMPATIBILITY_REFUSAL);
   });
 
+  it('checks the supplied date before constructing either chart', async () => {
+    await expect(computeCompatibility({ a: {}, b: { birthDate: '2010-06-15' } }, localTime, undefined, today))
+      .rejects.toThrow(MINOR_COMPATIBILITY_REFUSAL);
+  });
+
   it('applies to either side, a timed chart too, and turns at the eighteenth birthday', async () => {
     const pair = (a: Record<string, unknown>, b: Record<string, unknown>) => executeAiTool('get_compatibility', { a, b }, on);
     expect(await pair({ birthDate: '1990-04-10' }, { birthDate: '2009-11-05' })).toMatchObject({ ok: false, error: { code: 'invalid-request', message: MINOR_COMPATIBILITY_REFUSAL } });

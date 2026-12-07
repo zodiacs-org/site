@@ -613,6 +613,7 @@
         "src/ai-tools/de440-contract.ts",
         "src/ai-tools/personal/page-ephemeris.ts",
         "src/ai-tools/personal/retrograde-for-me.ts",
+        "src/ai-tools/sky-alerts.ts",
         "src/ai-tools/studio/inspect.ts",
         "src/ai-tools/studio/model.ts",
         "src/ai-tools/tools.ts",

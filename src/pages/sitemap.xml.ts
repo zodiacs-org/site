@@ -894,8 +894,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ),
   // The engine page's section on drawing the chart with @zodiacs/wheel 1.0.0 (2026-11-30), after the line above so it wins.
   ['/developers/engine/', '2026-11-30'] as const,
-  // The iPhone app privacy policy, linked from /support/ (ZOD-127), last so the support date wins.
-  ['/app/privacy/', '2026-11-22'] as const,
+  // The iPhone app privacy policy, linked from /support/ (ZOD-127), last so the support date wins. Brought
+  // up to the app that ships with Guide on 3 December 2026 (ZOD-406).
+  ['/app/privacy/', '2026-12-07'] as const,
   ['/support/', '2026-11-22'] as const,
   // The compute page's time-scale, browser and release wording and the conformance page's version-aware run
   // headings (siege 3.0.0 remediation): no entry after this one names either page, so these dates win.
@@ -947,6 +948,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/retrogrades/', '2026-12-01'] as const,
   // The developer demo compatibility answer reflects the cleaned link title (no internal tool name).
   ['/developers/demo/', '2026-12-03'] as const,
+  // The privacy page's paragraph on the five anonymous funnel counts (ZOD-428, shown while
+  // PUBLIC_FUNNEL_COUNTERS_ENABLED=1) and its new date, last so it wins.
+  ['/privacy/', '2026-12-07'] as const,
 ]);
 
 function getLastmod(loc: string): string {

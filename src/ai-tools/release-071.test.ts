@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { createAiNodeHandler } from './http';
-import { AI_VERSION, STUDIO_URI, WIDGET_URI } from './contracts';
+import { AI_VERSION, LEGACY_STUDIO_URIS, LEGACY_WIDGET_URIS, STUDIO_URI, WIDGET_URI } from './contracts';
 import { EXAMPLE } from './studio/model';
 import { loadPlaceTable } from './features/place-table';
 import { WIDGET_HTML } from '../../integrations/generated/sky-calendar.mjs';
@@ -64,9 +64,10 @@ describe('Zodiacs 0.7.1 Store launcher, panels, and bundled skill', () => {
   }
 
   it('makes get_horoscope the sole global Store launcher across all 27 DE440 tools', async () => {
-    expect(AI_VERSION).toBe('0.7.1');
-    expect(WIDGET_URI).toBe('ui://zodiacs/sky-events-v6.html');
-    expect(STUDIO_URI).toBe('ui://zodiacs/chart-studio-v7.html');
+    // Still true in 0.7.2 (./release-072.test.ts), which moves the panels on and keeps v6 and v7 served.
+    expect(AI_VERSION).toBe('0.7.2');
+    expect(LEGACY_WIDGET_URIS).toContain('ui://zodiacs/sky-events-v6.html');
+    expect(LEGACY_STUDIO_URIS).toContain('ui://zodiacs/chart-studio-v7.html');
 
     const tools = (await rpc('tools/list', {})).result.tools as {
       name: string;
@@ -78,6 +79,7 @@ describe('Zodiacs 0.7.1 Store launcher, panels, and bundled skill', () => {
     const globalTools = tools.filter((tool) => tool._meta?.['openai/ui']?.entrypoints?.some((entry) => entry.type === 'global'));
     expect(globalTools.map((tool) => tool.name)).toEqual(['get_horoscope']);
 
+    // Every other launcher is thread-only; since 0.7.2 a tool that needs details has none.
     for (const tool of tools) {
       if (tool._meta?.['openai/ui']?.entrypoints && tool.name !== 'get_horoscope') {
         expect(tool._meta['openai/ui'].entrypoints, tool.name).toEqual([{ type: 'thread' }]);
@@ -89,14 +91,17 @@ describe('Zodiacs 0.7.1 Store launcher, panels, and bundled skill', () => {
     expect(launch.isError).toBe(false);
     expect(launch.structuredContent).toMatchObject({ ok: true, tool: 'get_horoscope', data: { status: 'choose-sign' } });
 
-    // Chart Studio keeps its zero-PII empty-only input schema and uses chart-studio-v7.
+    // Chart Studio keeps its zero-PII empty-only input schema, now on chart-studio-v8 (0.7.2).
     const studio = tools.find((tool) => tool.name === 'open_chart_studio')!;
     expect(studio.inputSchema?.properties).toEqual({});
     expect(studio.inputSchema?.additionalProperties).toBe(false);
-    expect(studio._meta?.ui?.resourceUri).toBe('ui://zodiacs/chart-studio-v7.html');
+    expect(studio._meta?.ui?.resourceUri).toBe(STUDIO_URI);
+    expect(STUDIO_URI).toBe('ui://zodiacs/chart-studio-v8.html');
   });
 
   it('ships sky-events-v6 with ?ref=chatgpt/?ref=assistant link support and standalone defaults', () => {
+    // sky-events-v7 (0.7.2) keeps all of it; v6 is still served for hosts that name it.
+    expect(WIDGET_URI).toBe('ui://zodiacs/sky-events-v7.html');
     expect(WIDGET_HTML).toContain("url.searchParams.get('ref') === 'chatgpt'");
     expect(WIDGET_HTML).toContain("url.searchParams.get('ref') === 'assistant'");
     expect(WIDGET_HTML).toContain('https://zodiacs.org/horoscopes/');

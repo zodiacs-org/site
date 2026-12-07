@@ -5,7 +5,7 @@
  * A forecast shows the tool's own "Reading confidence NN%" label
  * (src/ai-tools/reading-confidence.ts); an explainer shows none.
  */
-import { Actions, artOf, Card, Chips, CopyCard, Data, Facts, FinePrint, Fold, Head, Hero, Keepsake, Section, SignDisc, type Fact } from '../card-kit/parts';
+import { Actions, artOf, Card, Chips, CopyCard, Data, Facts, FinePrint, Fold, Head, Hero, Keepsake, NextStep, Section, SignDisc, SkyAlertLine, type Fact } from '../card-kit/parts';
 import { hueOf } from '../card-kit/hue';
 import { capital, list, plain, signName } from '../card-kit/words';
 import type { NatalChartData } from '../features/natal-chart';
@@ -29,18 +29,19 @@ export function NatalChart({ data }: { data: NatalChartData }) {
   const rising = data.rising.sign;
   const title = sun ? `${signName(sun)} Sun` : 'Birth chart';
   const planets = data.planets.filter((row) => row.body !== 'Sun' && row.body !== 'Moon');
-  const text = [title, data.moon.sign ? `${signName(data.moon.sign)} Moon` : '', rising ? `${signName(rising)} rising` : '', ...data.unknown, ...data.aspects.map((aspect) => plain(aspect.line)), data.note, 'zodiacs.org/birth-chart'].filter(Boolean).join('\n');
+  const text = [title, data.headline ? plain(data.headline) : '', data.moon.sign ? `${signName(data.moon.sign)} Moon` : '', rising ? `${signName(rising)} rising` : '', ...data.unknown, ...data.aspects.map((aspect) => plain(aspect.line)), data.note, 'zodiacs.org/birth-chart'].filter(Boolean).join('\n');
   return <Card hue={hueOf(sun)} hue2={hueOf(moon)} front={sun}>
     <Keepsake kicker="Birth chart" title={title} art={[{ src: artOf(sun ?? 'chart') }, { src: artOf(moon), flip: true }]}
       signs={[icon(sun), icon(moon), icon(rising)]}
       meta={<>{data.timeKnown ? 'Birth time given' : 'No birth time'}{data.placed ? ', place given' : ''}</>}/>
-    <Hero verdict={rising ? `${signName(rising)} rising` : 'Rising sign unknown'} summary={data.sun.meaning ? plain(data.sun.meaning) : data.unknown[0]}/>
+    <Hero verdict={rising ? `${signName(rising)} rising` : 'Rising sign unknown'} summary={data.headline ? plain(data.headline) : data.sun.meaning ? plain(data.sun.meaning) : data.unknown[0]}/>
     <Fold hint={holds(['the big three', 'the planets', data.aspects.length > 0 && 'the closest aspects', 'the balance'])}>
       <Chips chips={[
         chip(sun, 'Sun', data.planets[0]?.position ?? undefined),
         chip(moon, 'Moon', data.moon.possibleSigns.length > 1 ? data.moon.possibleSigns.map(signName).join(' or ') : data.planets[1]?.position ?? undefined),
         chip(rising, 'rising'),
       ]}/>
+      {data.headline && data.sun.meaning && <p class="insight">{plain(data.sun.meaning)}</p>}
       {data.unknown.length > 0 && data.unknown.map((line) => <p class="quiet" key={line}>{line}</p>)}
       {data.timeNote && <p class="quiet">{data.timeNote.text}</p>}
       <Section title="The planets">
@@ -50,6 +51,7 @@ export function NatalChart({ data }: { data: NatalChartData }) {
       {data.balance.lines.length > 0 && <Section title="Balance"><ul class="reading-list">{data.balance.lines.map((line) => <li key={line}>{plain(line)}</li>)}</ul></Section>}
       <CopyCard text={text} label="Copy the reading"/>
     </Fold>
+    {data.nextStep && <NextStep>{plain(data.nextStep)}</NextStep>}
     <Actions primary={{ label: 'Open the chart page', href: data.chartUrl }}/>
     <FinePrint>{plain(data.note)}</FinePrint>
   </Card>;
@@ -102,6 +104,7 @@ export function PersonalTransits({ data }: { data: PersonalTransitsData }) {
     <Keepsake kicker={data.mode === 'year-ahead' ? 'Year ahead' : 'Transits'} title={data.sun ? `${signName(data.sun)} Sun` : 'Your transits'} art={[{ src: artOf(data.sun ?? 'chart') }]} signs={[icon(data.sun)]}
       meta={<>{data.from} to {data.to}, {data.zone}</>}/>
     <Hero verdict={rows[0] ? rows[0].heading : 'Nothing in this window'} summary={rows[0] ? plain(rows[0].line) : 'No exact contacts fall in these dates.'}/>
+    {data.skyAlert && <SkyAlertLine>{plain(data.skyAlert)}</SkyAlertLine>}
     <Fold hint={holds([rows.length > 0 && 'the dates', 'what was left out'])}>
       {rows.length > 0 && <ul class="reading-list">{rows.map((row) => <li key={row.key}><strong>{row.date}</strong> {plain(row.line)}</li>)}</ul>}
       {data.limits.map((line) => <p class="quiet" key={line}>{line}</p>)}

@@ -15,6 +15,10 @@ The approved homepage opening now follows the Ploy-style pattern:
 one rounded cinematic video surface, a very large headline over the footage, a
 short caption, and two clear buttons.
 
+What plays in the frame and what the headline says follow
+docs/positioning/site.md: the frame shows a result being made, and the
+headline names what the visitor gets. This file decides how it looks.
+
 ## Visual System
 
 - Background: cool near-black void, not blue-slate, purple, beige, brown, or
@@ -132,7 +136,7 @@ Plain, calm, warm, and specific.
 
 Use:
 - "Get your free birth chart"
-- "See your forecasts"
+- "See your horoscope"
 - "private in your browser"
 - "birth date, time, and place"
 - "what it means"
@@ -151,15 +155,20 @@ Avoid:
 Preserve the approved top hero structure:
 
 1. Fixed nav pill above the hero.
-2. Large rounded video frame using `/assets/hero/zodiacs-hero.mp4`.
-3. Poster fallback at `/assets/hero/zodiacs-hero-poster.jpg`.
-4. H1: "Explore the stars behind your story."
-5. Caption: "Free birth charts, moon signs, compatibility, and horoscopes.
-   Precise sky positions, private by default, and readings in plain words."
+2. Large rounded video frame. The footage shows a chart being drawn or a
+   dated sky, not an abstract dial; the current file is named in
+   `src/pages/index.astro`.
+3. Poster fallback, a frame of the same film.
+4. H1: one promise about the result the visitor gets. The words live in
+   `src/pages/index.astro` and are pinned by
+   `scripts/home-first-paint.test.mjs`; docs/positioning/site.md says
+   what they must do.
+5. Caption: what is free, what is private, what is in plain words.
    Precision describes the calculated positions only, never the readings.
 6. Primary button to `/birth-chart/`.
 7. Secondary button to `/horoscopes/`.
-8. The sky ticker remains visible immediately after the hero.
+8. A zero-input example, a drawn chart or the sky ticker, visible within
+   the first scroll on phones.
 
 Polish may refine spacing, type scale, contrast, crop, responsive rhythm,
 button treatment, and section-to-section flow. Do not replace the hero concept

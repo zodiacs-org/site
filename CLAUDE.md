@@ -5,6 +5,7 @@ only, product rules, quality gates and the shared task board) live in
 `AGENTS.md`. Read it first; it is imported here:
 
 @AGENTS.md
+@docs/positioning/common.md
 
 Free astrology platform (Learn / Tools / Collect) built with Astro, with the
 original token registry preserved as the "Collect" wing. Strategy:
