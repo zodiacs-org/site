@@ -214,6 +214,8 @@ main :is(.tools-grid, .learn-grid) > a.shell > .core {
   border: 1px solid var(--hair-2);
   color: var(--text);
   background: rgba(198, 204, 218, 0.05);
+  /* The press below is the tap feedback; no grey box from the browser over it. */
+  -webkit-tap-highlight-color: transparent;
   transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .btn:has(.orb) { padding-inline-end: 10px; }
@@ -223,9 +225,9 @@ main :is(.tools-grid, .learn-grid) > a.shell > .core {
 
 /* Tap feedback on touch screens. Rows, tabs, chips and disclosures dim while
    pressed, so a tap is felt before the next page or panel arrives; buttons
-   keep their own scale press above. Opacity only, so it is the same with
-   reduced motion and never moves layout. No grey flash, no double-tap zoom
-   delay. */
+   keep their own scale press above, or dim with reduced motion (below).
+   Opacity only, so it is the same with reduced motion and never moves
+   layout. No grey flash, no double-tap zoom delay. */
 :is(.seg > a, .seg > button, .hz-signrail a, a.shell, a.tile, .guide-prompts__chip, .program__more > a,
   summary, .rx-table a, .mysign button) {
   -webkit-tap-highlight-color: transparent;
@@ -341,6 +343,11 @@ main :is(.tools-grid, .learn-grid) > a.shell > .core {
   .btn .orb { transition: none; }
   .btn:active,
   .btn:hover .orb { transform: none; }
+}
+/* Without the scale press or the browser's grey box, a tapped button would
+   show nothing, so it dims as the rows above do. */
+@media (prefers-reduced-motion: reduce) and (hover: none) {
+  .btn:active:not(:disabled, [aria-disabled='true']) { opacity: 0.72; }
 }
 
 /* ── Sign chip (SignChip island) ────────────────────────────────── */
