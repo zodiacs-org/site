@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const auth = vi.hoisted(() => ({
   getSession: vi.fn(),
   signOut: vi.fn(),
+  onAuthStateChange: vi.fn(),
 }));
 const fake = vi.hoisted(() => ({ client: null as unknown }));
 const device = vi.hoisted(() => ({
@@ -33,6 +34,7 @@ import {
   chartFoundInAccount,
   getChartSaveStatus,
   getSyncSession,
+  onSyncAuthChange,
   signOutOfSync,
   signOutOfSyncLocal,
   syncNow,
@@ -184,5 +186,61 @@ describe('profile sync auth outcomes', () => {
     auth.signOut.mockResolvedValue({ error: null });
     await expect(signOutOfSync()).resolves.toBeUndefined();
     await expect(signOutOfSyncLocal()).resolves.toBeUndefined();
+  });
+
+  it('forwards both session and auth event name from onAuthStateChange', () => {
+    const callbacks: Array<(event: string, session: unknown) => void> = [];
+    const unsubscribe = vi.fn();
+    auth.onAuthStateChange.mockImplementationOnce((cb: (event: string, session: unknown) => void) => {
+      callbacks.push(cb);
+      return { data: { subscription: { unsubscribe } } };
+    });
+
+    const received: Array<[unknown, string | undefined]> = [];
+    const stop = onSyncAuthChange((session, event) => {
+      received.push([session, event]);
+    });
+
+    expect(callbacks).toHaveLength(1);
+    callbacks[0]('INITIAL_SESSION', null);
+    callbacks[0]('SIGNED_OUT', null);
+    expect(received).toEqual([
+      [null, 'INITIAL_SESSION'],
+      [null, 'SIGNED_OUT'],
+    ]);
+
+    stop();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it('forgets the chart ids found in the account on any signed-out event, the INITIAL_SESSION replay included', async () => {
+    const kept = '11111111-1111-4111-8111-111111111111';
+    const db = fakeSupabase({
+      profiles: [],
+      charts: [{ id: kept, payload: savedChart(kept, '2026-10-01T00:00:00Z'), updated_at: '2026-10-01T00:00:00Z' }],
+      chart_deletions: [],
+    });
+    let emit: (event: string, session: unknown) => void = () => {};
+    const client = db.client as { auth: Record<string, unknown> };
+    fake.client = {
+      ...client,
+      auth: {
+        ...client.auth,
+        onAuthStateChange: (callback: typeof emit) => {
+          emit = callback;
+          return { data: { subscription: { unsubscribe() {} } } };
+        },
+      },
+    };
+    await expect(syncNow()).resolves.toBe(true);
+    expect(chartFoundInAccount(kept)).toBe(true);
+
+    const stop = onSyncAuthChange(() => {});
+    emit('TOKEN_REFRESHED', { user: { id: '22222222-2222-4222-8222-222222222222' } });
+    expect(chartFoundInAccount(kept)).toBe(true);
+    emit('INITIAL_SESSION', null);
+    expect(chartFoundInAccount(kept)).toBe(false);
+    expect(accountChartIdsFromLastRead()).toEqual([]);
+    stop();
   });
 });

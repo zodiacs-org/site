@@ -224,7 +224,8 @@ describe('ensureProfileWriteAccess', () => {
 });
 
 describe('first saves over the real bootstrap', () => {
-  it('lets a signed-out guest with an empty browser save a chart and a comparison', async () => {
+  it.each([true, false])('lets a guest with an empty browser save a chart and a comparison (Supabase configured: %s)', async (configured) => {
+    sync.configured = configured;
     const request = await import('./profile-access-request');
     const store = await import('../profile/store');
     const pairs = await import('../profile/pairs');
@@ -535,11 +536,16 @@ describe('first saves over the real bootstrap', () => {
     expect(sync.listeners).toHaveLength(1);
   });
 
-  it('stays locked rather than granting when Supabase is not configured', async () => {
+  it('denies a write to an owned profile even with matching retention when Supabase is unconfigured', async () => {
     sync.configured = false;
+    const owner = JSON.stringify({ version: 1, accountId: A });
+    local.setItem(ACCOUNT_V2_LOCAL_OWNER_KEY, owner);
+    local.setItem(ACCOUNT_V2_RETAINED_OWNER_KEY, owner);
     const request = await import('./profile-access-request');
     const store = await import('../profile/store');
     await expect(request.ensureProfileWriteAccess()).resolves.toBe('denied');
     expect(store.saveChart(syntheticChart())).toBe('error');
+    expect(local.getItem('zodiacs.profile.v1')).toBeNull();
+    expect(session.getItem(ACCOUNT_V2_PROFILE_ACCESS_KEY)).toBeNull();
   });
 });
