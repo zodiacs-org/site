@@ -84,11 +84,11 @@ describe('the privacy page', () => {
     expect(block).not.toMatch(/\b(?:token|crypto|wallet|market)\b/iu);
   });
 
-  it('is dated 4 December 2026, in its schema and in the sitemap', () => {
-    expect(page).toContain("const updated = '4 December 2026';");
-    expect(page).toContain("const modifiedAt = '2026-12-04T00:00:00.000Z';");
+  it('is dated 7 December 2026, in its schema and in the sitemap', () => {
+    expect(page).toContain("const updated = '7 December 2026';");
+    expect(page).toContain("const modifiedAt = '2026-12-07T00:00:00.000Z';");
     const sitemap = read('src/pages/sitemap.xml.ts');
     const evergreen = sitemap.slice(0, sitemap.indexOf('function getLastmod('));
-    expect(evergreen.lastIndexOf("['/privacy/', '")).toBe(evergreen.indexOf("['/privacy/', '2026-12-04'] as const,"));
+    expect(evergreen.lastIndexOf("['/privacy/', '")).toBe(evergreen.indexOf("['/privacy/', '2026-12-07'] as const,"));
   });
 });

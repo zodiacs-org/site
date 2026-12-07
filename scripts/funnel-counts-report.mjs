@@ -6,11 +6,13 @@
  * to the next. Read only: one GET of public.funnel_counts_report_v1 through
  * the Supabase REST API with the service role, the only role that may call
  * it. The database's own UTC date ends the window, so the last day is today
- * and still counting.
+ * and still counting. With --complete-day the script asks for one more day
+ * and leaves out the last one, today, so the window ends on yesterday, the
+ * last complete UTC day, by the database's clock rather than this machine's.
  *
  *   PUBLIC_SUPABASE_URL=https://<project>.supabase.co \
  *   SUPABASE_SERVICE_ROLE_KEY=... \
- *   node scripts/funnel-counts-report.mjs [--days 1-90] [--scope production|preview] [--json]
+ *   node scripts/funnel-counts-report.mjs [--days 1-90] [--complete-day] [--scope production|preview] [--json]
  *
  * The key is read from the environment and only ever sent to that URL; it is
  * never printed, and neither is the URL.
@@ -30,27 +32,34 @@ export const REPORT_RPC = 'funnel_counts_report_v1';
 export const REPORT_SCOPES = Object.freeze(['production', 'preview']);
 /** The database refuses more: 90 days of five steps is 450 rows, under the REST API's 1,000-row default. */
 export const MAX_REPORT_DAYS = 90;
+/** --complete-day asks for one more day than it shows, today, so it shows one day fewer than the database allows. */
+export const MAX_COMPLETE_DAYS = MAX_REPORT_DAYS - 1;
 const REQUEST_TIMEOUT_MS = 20_000;
 const DAY_MS = 86_400_000;
 
 export const USAGE = [
-  'Usage: node scripts/funnel-counts-report.mjs [--days N] [--scope production|preview] [--json]',
+  'Usage: node scripts/funnel-counts-report.mjs [--days N] [--complete-day] [--scope production|preview] [--json]',
   '',
-  `  --days N     UTC days to show, ending today: 1 to ${MAX_REPORT_DAYS} (default 7)`,
-  '  --scope S    production (default) or preview',
-  '  --json       print the report as JSON',
+  `  --days N        UTC days to show, ending today: 1 to ${MAX_REPORT_DAYS} (default 7)`,
+  '  --complete-day  end on yesterday, the last complete UTC day, and leave out',
+  `                  today, whose counts are still coming in (--days 1 to ${MAX_COMPLETE_DAYS})`,
+  '  --scope S       production (default) or preview',
+  '  --json          print the report as JSON',
   '',
+  "Today is the database's UTC date, not this machine's.",
   'Reads PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY from the environment.',
 ].join('\n');
 
 /** An error whose message is ours alone, so it is safe to print. */
 export class ReportError extends Error {}
 
-const OPTIONS = ['--days', '--scope', '--json'];
+const OPTIONS = ['--days', '--complete-day', '--scope', '--json'];
+/** The options that take no value, and the setting each turns on. */
+const SWITCHES = Object.freeze({ '--complete-day': 'completeDay', '--json': 'json' });
 
 /** The options, refusing anything else. A value that is not an option name is never repeated in a message. */
 export function parseArgs(argv) {
-  const options = { days: 7, scope: 'production', json: false, help: false };
+  const options = { days: 7, completeDay: false, scope: 'production', json: false, help: false };
   const seen = new Set();
   for (let index = 0; index < argv.length; index += 1) {
     const argument = String(argv[index]);
@@ -65,20 +74,23 @@ export function parseArgs(argv) {
     }
     if (seen.has(flag)) throw new ReportError(`${flag} is given twice`);
     seen.add(flag);
-    if (flag === '--json') {
-      if (equals > 0) throw new ReportError('--json takes no value');
-      options.json = true;
+    if (Object.hasOwn(SWITCHES, flag)) {
+      if (equals > 0) throw new ReportError(`${flag} takes no value`);
+      options[SWITCHES[flag]] = true;
       continue;
     }
     const value = equals > 0 ? argument.slice(equals + 1) : argv[(index += 1)];
     if (flag === '--days') {
-      const days = typeof value === 'string' && /^\d{1,2}$/u.test(value) ? Number(value) : 0;
-      if (days < 1 || days > MAX_REPORT_DAYS) throw new ReportError(`--days takes a whole number from 1 to ${MAX_REPORT_DAYS}`);
-      options.days = days;
+      // Checked once every option is read, since --complete-day lowers the most it may be.
+      options.days = typeof value === 'string' && /^\d{1,2}$/u.test(value) ? Number(value) : 0;
     } else {
       if (!REPORT_SCOPES.includes(value)) throw new ReportError('--scope takes production or preview');
       options.scope = value;
     }
+  }
+  const most = options.completeDay ? MAX_COMPLETE_DAYS : MAX_REPORT_DAYS;
+  if (options.days < 1 || options.days > most) {
+    throw new ReportError(`--days takes a whole number from 1 to ${most}${options.completeDay ? ' with --complete-day' : ''}`);
   }
   return options;
 }
@@ -158,8 +170,14 @@ export async function fetchReport({ env, fetcher = fetch, scope = 'production', 
   return dailyCounts(rows, days);
 }
 
-/** Daily rows, weeks of seven days ending on the last day (the oldest can be shorter), totals and step to step rates. */
-export function buildReport(table, { scope }) {
+/**
+ * Daily rows, weeks of seven days ending on the last day shown (the oldest can be shorter), totals and step to step
+ * rates. The table ends on the database's UTC date, today, which is still counting; with completeDay that day is
+ * left out, so the report ends on yesterday, the last complete UTC day.
+ */
+export function buildReport(fetched, { scope, completeDay = false }) {
+  const today = fetched.at(-1).day;
+  const table = completeDay ? fetched.slice(0, -1) : fetched;
   const sum = (entries) => Object.fromEntries(FUNNEL_STEPS.map(({ event }) => [event, entries.reduce((total, entry) => total + entry.counts[event], 0)]));
   const weeks = [];
   for (let end = table.length; end > 0; end -= 7) {
@@ -178,6 +196,8 @@ export function buildReport(table, { scope }) {
     days: table.length,
     from: table[0].day,
     to: table.at(-1).day,
+    completeDay,
+    today,
     steps: FUNNEL_STEPS.map(({ event }) => event),
     daily: table.map(({ day, counts }) => ({ day, ...counts })),
     weeks,
@@ -200,7 +220,7 @@ export function formatReport(report) {
   const rateWidth = Math.max(...rateNames.map((name) => name.length));
 
   const lines = [
-    `Funnel counts, ${report.scope}, ${plural(report.days, 'UTC day')}: ${report.from === report.to ? report.from : `${report.from} to ${report.to}`}`,
+    `Funnel counts, ${report.scope}, ${plural(report.days, report.completeDay ? 'complete UTC day' : 'UTC day')}: ${report.from === report.to ? report.from : `${report.from} to ${report.to}`}`,
     '',
     header('Day', 10),
     ...report.daily.map((entry) => line(entry.day, 10, entry)),
@@ -215,7 +235,9 @@ export function formatReport(report) {
     `Steps: ${FUNNEL_STEPS.map((step) => `${step.label} is ${step.event}`).join(', ')}.`,
     'A browser counts each step at most once a UTC day, so these are daily totals, not people.',
     'Returned counts a browser back on Today 2 to 7 days after its first save, so it trails the saves.',
-    `${report.to} is today in UTC and still counting.`,
+    report.completeDay
+      ? `${report.to} is the last complete UTC day; ${report.today}, today in UTC, is still counting and is left out.`
+      : `${report.today} is today in UTC and still counting.`,
   ];
   return lines.join('\n');
 }
@@ -224,7 +246,9 @@ export function formatReport(report) {
 export async function runReport({ argv = [], env = {}, fetcher = fetch } = {}) {
   const options = parseArgs(argv);
   if (options.help) return USAGE;
-  const table = await fetchReport({ env, fetcher, scope: options.scope, days: options.days });
+  // --complete-day asks for one more day, the database's today, which buildReport then leaves out.
+  const days = options.completeDay ? options.days + 1 : options.days;
+  const table = await fetchReport({ env, fetcher, scope: options.scope, days });
   const report = buildReport(table, options);
   return options.json ? JSON.stringify(report, null, 2) : formatReport(report);
 }

@@ -6,9 +6,10 @@
  *   and reads nothing.
  * - Only from a page of this site: the Origin must name the host serving the
  *   request (zodiacs.org, a Vercel deployment, or localhost outside
- *   production), and Sec-Fetch-Site, when sent, must be same-origin. Those, the
- *   host and the body's type and length are the only headers read: never a
- *   cookie, the IP address, the user agent or the Referer.
+ *   production), and Sec-Fetch-Site, when sent, must be same-origin. Those,
+ *   the host (X-Forwarded-Host, else Host) and the body's type and length are
+ *   the only headers read: never a cookie, the IP address, the user agent or
+ *   the Referer.
  * - The query may hold only the rewrite's own key, and the body at most
  *   FUNNEL_MAX_BYTES of JSON holding exactly `{"event": word}` with one of the
  *   five words. Anything else, an extra field included, is refused without

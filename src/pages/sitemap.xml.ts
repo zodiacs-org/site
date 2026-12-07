@@ -948,7 +948,7 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/developers/demo/', '2026-12-03'] as const,
   // The privacy page's paragraph on the five anonymous funnel counts (ZOD-428, shown while
   // PUBLIC_FUNNEL_COUNTERS_ENABLED=1) and its new date, last so it wins.
-  ['/privacy/', '2026-12-04'] as const,
+  ['/privacy/', '2026-12-07'] as const,
 ]);
 
 function getLastmod(loc: string): string {

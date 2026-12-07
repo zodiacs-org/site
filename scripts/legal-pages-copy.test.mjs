@@ -82,15 +82,15 @@ describe('the English legal pages approved on 20 November 2026', () => {
     expect(termsSource, 'src/pages/terms/index.astro').toContain("const updated = '20 November 2026'");
     expect(termsSource, 'src/pages/terms/index.astro').toContain("const modifiedAt = '2026-11-20T00:00:00.000Z'");
     const privacySource = await read('src/pages/privacy/index.astro');
-    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const updated = '4 December 2026'");
-    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const modifiedAt = '2026-12-04T00:00:00.000Z'");
+    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const updated = '7 December 2026'");
+    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const modifiedAt = '2026-12-07T00:00:00.000Z'");
     // The sitemap's later entries win. /terms/ last entry is 20 November 2026.
-    // /privacy/ last entry is 2026-12-04 for the anonymous funnel counts' paragraph (ZOD-428).
+    // /privacy/ last entry is 2026-12-07 for the anonymous funnel counts' paragraph (ZOD-428).
     const sitemap = await read('src/pages/sitemap.xml.ts');
     const terms = "['/terms/', '2026-11-20'] as const,";
     expect(sitemap, '/terms/').toContain(terms);
     expect(sitemap.lastIndexOf("['/terms/', '"), '/terms/').toBe(sitemap.indexOf(terms));
-    const privacy = "['/privacy/', '2026-12-04'] as const,";
+    const privacy = "['/privacy/', '2026-12-07'] as const,";
     expect(sitemap, '/privacy/').toContain(privacy);
     expect(sitemap.lastIndexOf("['/privacy/', '"), '/privacy/').toBe(sitemap.indexOf(privacy));
   });
@@ -191,7 +191,7 @@ describe('the translated privacy pages revised on 20 November 2026', () => {
       expect(evergreen.lastIndexOf(`'${loc}'`), loc).toBeGreaterThan(evergreen.indexOf(entry));
     }
     expect(evergreen.lastIndexOf("'/es/privacy/'")).toBe(evergreen.indexOf(entry) + 4);
-    // English /privacy/ 2026-11-28 comes after this block (its 2026-12-04 entry,
+    // English /privacy/ 2026-11-28 comes after this block (its 2026-12-07 entry,
     // later still, wins for that route); the five translated pages also have
     // 2026-11-28 as their last entry.
     expect(evergreen.lastIndexOf("['/privacy/', '2026-11-28'] as const,")).toBeGreaterThan(evergreen.indexOf(entry) + entry.length);

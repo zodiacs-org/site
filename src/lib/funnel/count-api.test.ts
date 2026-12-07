@@ -148,6 +148,22 @@ describe('the funnel count endpoint', () => {
     }
   });
 
+  it('reads the Origin, Sec-Fetch-Site, Host, X-Forwarded-Host, Content-Type and Content-Length headers and no other, as the ledger and ANALYTICS.md name them', async () => {
+    // X-Forwarded-Host names the host serving the request when the platform sets it; Host is read only without it.
+    const forwarded = await call({ event: 'chart_started' });
+    expect(forwarded.res.statusCode).toBe(204);
+    expect(forwarded.probe.read.has('host')).toBe(false);
+    const direct = await call({ event: 'chart_started' }, { headers: { 'x-forwarded-host': '' } });
+    expect(direct.res.statusCode).toBe(204);
+    expect([...new Set([...forwarded.probe.read, ...direct.probe.read])].sort()).toEqual([...ALLOWED_HEADERS].sort());
+    const names = ['Origin', 'Sec-Fetch-Site', 'Host', 'X-Forwarded-Host', 'Content-Type', 'Content-Length'];
+    expect(names.map((name) => name.toLowerCase()).sort()).toEqual([...ALLOWED_HEADERS].sort());
+    const named = `reads only the ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} headers`;
+    const ledger = JSON.parse(read('docs/claims/ledger.json')) as { claims: { id: string; statement: string }[] };
+    expect(ledger.claims.find((claim) => claim.id === 'priv.funnel-counts')?.statement).toContain(`the server ${named} (never a cookie, IP address, user agent or Referer)`);
+    expect(read('docs/ANALYTICS.md').replace(/\s+/gu, ' ')).toContain(`${named}, never a cookie, the IP address, the user agent or the Referer`);
+  });
+
   it('refuses an unknown word, an extra field or anything but one object, without repeating it', async () => {
     const bodies: unknown[] = [
       { event: 'chart_viewed' },

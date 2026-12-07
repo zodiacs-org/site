@@ -127,11 +127,13 @@ nothing (the call sites fold away at build time) and the endpoint answers 404.
   can add to a total.
 - Server (`src/lib/funnel/count-api.ts`, rewritten into
   `api/compatibility.ts`): reads only the Origin, Sec-Fetch-Site, Host,
-  Content-Type and Content-Length headers, never a cookie, the IP address,
-  the user agent or the Referer; refuses another origin, method, type, query
-  key, a body over 256 bytes, and any body other than exactly one of the five
-  words; caps writes per server instance (no address involved); logs nothing
-  and sets no cookie.
+  X-Forwarded-Host, Content-Type and Content-Length headers, never a cookie,
+  the IP address, the user agent or the Referer (the Origin must name the
+  host serving the request: the first X-Forwarded-Host value when the
+  platform sets one, otherwise Host); refuses another origin, method, type,
+  query key, a body over 256 bytes, and any body other than exactly one of
+  the five words; caps writes per server instance (no address involved);
+  logs nothing and sets no cookie.
 - Database (`supabase/migrations/20261204090000_funnel_counts_daily.sql`,
   not applied): `funnel_private.daily_counts (day_utc, scope, event, count)`,
   RLS on, no browser-role access, written only by `funnel_count_v1` as the
@@ -141,17 +143,34 @@ nothing (the call sites fold away at build time) and the endpoint answers 404.
   and step, oldest first, 0 where nothing was counted. It is stable and
   security invoker, writes nothing, and only the service role may call it.
 - Weekly scoreboard, with no SQL editor:
-  `node scripts/funnel-counts-report.mjs [--days 1-90] [--scope production|preview] [--json]`,
+  `node scripts/funnel-counts-report.mjs [--days 1-90] [--complete-day] [--scope production|preview] [--json]`,
   with `PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in the
   environment (the same pair `scripts/guide-feedback-report.mjs` reads). It
   makes one read-only GET of the report function and prints each day, each
-  week (seven days ending today, the oldest possibly shorter) and the rate
-  from each step to the next (started to completed, completed to saved,
-  saved to profile, profile to returned), or all of it as JSON. Defaults: 7
-  days, production. A browser counts a step at most once a UTC day, so these
-  are daily totals, not people, and the return trails the saves by 2 to 7
-  days. It never prints the key or the URL. In the SQL editor the same
-  totals are `select * from public.funnel_counts_report_v1('production', 7);`.
+  week (seven days ending on the last day shown, the oldest possibly
+  shorter) and the rate from each step to the next (started to completed,
+  completed to saved, saved to profile, profile to returned), or all of it
+  as JSON. Defaults: 7 days, production. A browser counts a step at most
+  once a UTC day, so these are daily totals, not people, and the return
+  trails the saves by 2 to 7 days. It never prints the key or the URL. In
+  the SQL editor the same totals are
+  `select * from public.funnel_counts_report_v1('production', 7);`.
+- Complete days only: by default the window ends today, the database's UTC
+  date, whose counts are still coming in. `--complete-day` ends it on
+  yesterday, the last complete UTC day, so a weekly scoreboard
+  (`--complete-day --days 7`) has no half-counted last day: run on
+  2026-12-07, it covers 2026-11-30 to 2026-12-06. The script asks the report
+  function for one more day than it shows and leaves out the last one, the
+  database's today, so the cut follows the database's clock, not the clock
+  of the machine running the script. The function's window is at most 90
+  days including today, so `--days` takes 1 to 89 with `--complete-day`.
+  The text names the window as complete UTC days and says which day was
+  left out. In the JSON, `completeDay` says whether the option was given and
+  `today` is the database's UTC date: the last day shown without the
+  option, the day left out with it. The function takes no end date, so
+  there is no `--until`; the script refuses it as an unknown option, with
+  or without `--complete-day`. In the SQL editor the same complete days are
+  `select * from public.funnel_counts_report_v1('production', 8) where day_utc < (now() at time zone 'UTC')::date;`.
 - Switch-on, each step the owner's: apply the migration; set
   `PUBLIC_FUNNEL_COUNTERS_ENABLED=1` in production and redeploy (the privacy
   page describes the counts only while it is set); optionally add a Vercel

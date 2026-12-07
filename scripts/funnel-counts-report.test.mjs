@@ -1,8 +1,11 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { FUNNEL_EVENTS } from '../src/lib/funnel/events';
 import {
   FUNNEL_STEPS,
+  MAX_COMPLETE_DAYS,
   MAX_REPORT_DAYS,
   REPORT_RPC,
   ReportError,
@@ -17,6 +20,8 @@ import {
 
 const ENV = { PUBLIC_SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_service-role-test-value-0123' };
 const migration = readFileSync(new URL('../supabase/migrations/20261204090000_funnel_counts_daily.sql', import.meta.url), 'utf8').replace(/--.*$/gmu, '');
+const sqlSuite = readFileSync(new URL('../supabase/tests/funnel_counts_daily.sql', import.meta.url), 'utf8');
+const SCRIPT = fileURLToPath(new URL('./funnel-counts-report.mjs', import.meta.url));
 
 /** What the database answers: every day of the window, oldest first, each step in order, 0 where nothing was counted. */
 function rows(lastDay, days, cells = {}) {
@@ -29,6 +34,15 @@ function rows(lastDay, days, cells = {}) {
 }
 
 const answer = (body, status = 200) => vi.fn(async (_url, _init) => new Response(JSON.stringify(body), { status }));
+
+/** The report function at one instant: the days asked for, ending on that instant's UTC date, as the SQL answers. */
+function databaseAt(instant) {
+  return vi.fn(async (url, _init) => {
+    const days = Number(new URL(url).searchParams.get('report_days'));
+    if (!Number.isInteger(days) || days < 1 || days > MAX_REPORT_DAYS) return new Response(JSON.stringify({ code: '22023' }), { status: 400 });
+    return new Response(JSON.stringify(rows(new Date(instant).toISOString().slice(0, 10), days)), { status: 200 });
+  });
+}
 
 const WEEK = {
   '2026-12-01 chart_started': 12, '2026-12-01 chart_completed': 9, '2026-12-01 chart_saved_local': 4,
@@ -50,9 +64,9 @@ describe('the funnel counts report', () => {
     expect(report).not.toMatch(/\b(?:insert|update|delete|truncate|merge)\b/iu);
   });
 
-  it('reads --days from 1 to 90, --scope production or preview, and --json, and nothing else', () => {
-    expect(parseArgs([])).toEqual({ days: 7, scope: 'production', json: false, help: false });
-    expect(parseArgs(['--days', '30', '--scope', 'preview', '--json'])).toEqual({ days: 30, scope: 'preview', json: true, help: false });
+  it('reads --days from 1 to 90, --scope production or preview, --json and --complete-day, and nothing else', () => {
+    expect(parseArgs([])).toEqual({ days: 7, completeDay: false, scope: 'production', json: false, help: false });
+    expect(parseArgs(['--days', '30', '--scope', 'preview', '--json'])).toEqual({ days: 30, completeDay: false, scope: 'preview', json: true, help: false });
     expect(parseArgs(['--days=1', '--scope=production'])).toMatchObject({ days: 1, scope: 'production' });
     expect(parseArgs(['--days', '90']).days).toBe(90);
     expect(parseArgs(['--help']).help).toBe(true);
@@ -183,7 +197,7 @@ describe('the funnel counts report', () => {
   it('prints JSON with the exact step names when --json is given', async () => {
     const text = await runReport({ argv: ['--json', '--days', '8'], env: ENV, fetcher: answer(rows('2026-12-07', 8, WEEK)) });
     const report = JSON.parse(text);
-    expect(report).toMatchObject({ scope: 'production', days: 8, from: '2026-11-30', to: '2026-12-07', steps: [...FUNNEL_EVENTS] });
+    expect(report).toMatchObject({ scope: 'production', days: 8, from: '2026-11-30', to: '2026-12-07', completeDay: false, today: '2026-12-07', steps: [...FUNNEL_EVENTS] });
     expect(report.daily).toHaveLength(8);
     expect(report.daily[1]).toEqual({ day: '2026-12-01', chart_started: 12, chart_completed: 9, chart_saved_local: 4, profile_opened_with_save: 0, return_today_d2_d7: 0 });
     expect(report.weeks).toEqual([
@@ -206,5 +220,138 @@ describe('the funnel counts report', () => {
     expect(await runReport({ argv: ['--help'], env: {}, fetcher })).toBe(USAGE);
     expect(fetcher).not.toHaveBeenCalled();
     expect(formatReport(buildReport(dailyCounts(rows('2026-12-07', 7), 7), { scope: 'production' }))).toContain('  Started to completed   n/a  0 of 0');
+  });
+});
+
+describe('the funnel counts report with --complete-day', () => {
+  const COMPLETE_WEEK = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'];
+
+  it('reads --complete-day as a switch and takes --days from 1 to 89 with it, one fewer than the database allows', () => {
+    expect(MAX_COMPLETE_DAYS).toBe(MAX_REPORT_DAYS - 1);
+    expect(parseArgs(['--complete-day'])).toEqual({ days: 7, completeDay: true, scope: 'production', json: false, help: false });
+    expect(parseArgs(['--days', '30', '--complete-day', '--scope', 'preview', '--json'])).toEqual({ days: 30, completeDay: true, scope: 'preview', json: true, help: false });
+    expect(parseArgs(['--complete-day', '--days=1']).days).toBe(1);
+    expect(parseArgs(['--complete-day', '--days', '89']).days).toBe(89);
+    expect(parseArgs(['--days', '90']).days).toBe(90);
+    // Checked once every option is read, so the order does not matter.
+    for (const argv of [['--complete-day', '--days', '90'], ['--days=90', '--complete-day'], ['--days', '0', '--complete-day'], ['--complete-day', '--days', '7.5'], ['--complete-day', '--days']]) {
+      expect(() => parseArgs(argv), argv.join(' ')).toThrow(/^--days takes a whole number from 1 to 89 with --complete-day$/u);
+    }
+    expect(() => parseArgs(['--complete-day=yes'])).toThrow(/^--complete-day takes no value$/u);
+    expect(() => parseArgs(['--complete-day', '--complete-day'])).toThrow(/^--complete-day is given twice$/u);
+  });
+
+  it('refuses --until with or without --complete-day, since the database ends every window on its own UTC date', async () => {
+    for (const argv of [['--until', '2026-12-06'], ['--until=2026-12-06'], ['--complete-day', '--until', '2026-12-06'], ['--until=2026-12-06', '--complete-day', '--days', '7']]) {
+      expect(() => parseArgs(argv), argv.join(' ')).toThrow(/^unknown option --until$/u);
+      const fetcher = vi.fn();
+      await expect(runReport({ argv, env: ENV, fetcher }), argv.join(' ')).rejects.toThrow(/^unknown option --until$/u);
+      expect(fetcher).not.toHaveBeenCalled();
+    }
+    // The function takes a scope and a number of days, and ends on the database's own UTC date: no end date passes through.
+    expect(migration).toContain(`function public.${REPORT_RPC}(report_scope text, report_days integer)`);
+    expect(migration).toContain("last_day constant date := (pg_catalog.now() at time zone 'UTC')::date;");
+    expect(USAGE).not.toContain('--until');
+  });
+
+  it('asks for one more day and leaves out the database today, naming the exact complete window', async () => {
+    const fetcher = answer(rows('2026-12-07', 8, WEEK));
+    const text = await runReport({ argv: ['--complete-day'], env: ENV, fetcher });
+    expect(fetcher).toHaveBeenCalledOnce();
+    const [url, init] = fetcher.mock.calls[0];
+    expect(url).toBe('https://example.supabase.co/rest/v1/rpc/funnel_counts_report_v1?report_scope=production&report_days=8');
+    expect(init.method).toBe('GET');
+    const lines = text.split('\n');
+    expect(lines[0]).toBe('Funnel counts, production, 7 complete UTC days: 2026-11-30 to 2026-12-06');
+    expect(lines.filter((line) => /^\d{4}-\d{2}-\d{2} {2,}\d/u.test(line)).map((line) => line.slice(0, 10))).toEqual(COMPLETE_WEEK);
+    // Today's 8 starts are still coming in, so no row, week, total or rate holds them.
+    expect(text).not.toMatch(/^2026-12-07/mu);
+    expect(text).toContain('2026-11-30 to 2026-12-06       52         40     15        6         3');
+    expect(text).not.toContain('Total');
+    expect(text).toContain('Step to step, over all 7 days');
+    expect(text).toContain('  Started to completed   77%  40 of 52');
+    expect(lines.at(-1)).toBe('2026-12-06 is the last complete UTC day; 2026-12-07, today in UTC, is still counting and is left out.');
+    expect(text).not.toContain('is today in UTC and still counting');
+    expect(text).not.toMatch(/[–—]/u);
+  });
+
+  it('combines with --days and --scope, up to the 90 days the database answers', async () => {
+    const ten = answer(rows('2026-12-07', 11, { ...WEEK, '2026-11-27 chart_started': 2 }));
+    const text = await runReport({ argv: ['--days', '10', '--scope', 'preview', '--complete-day'], env: ENV, fetcher: ten });
+    expect(ten.mock.calls[0][0]).toMatch(/\?report_scope=preview&report_days=11$/u);
+    expect(text.split('\n')[0]).toBe('Funnel counts, preview, 10 complete UTC days: 2026-11-27 to 2026-12-06');
+    expect(text).toContain('2026-11-27 to 2026-11-29 (3 days)        2          0      0        0         0');
+    expect(text).toContain('2026-11-30 to 2026-12-06                52         40     15        6         3');
+    expect(text).toContain('Total                                   54         40     15        6         3');
+    const one = answer(rows('2026-12-07', 2, { '2026-12-06 chart_started': 4, '2026-12-07 chart_started': 9 }));
+    const single = await runReport({ argv: ['--complete-day', '--days=1'], env: ENV, fetcher: one });
+    expect(one.mock.calls[0][0]).toMatch(/&report_days=2$/u);
+    expect(single).toContain('Funnel counts, production, 1 complete UTC day: 2026-12-06');
+    expect(single).toContain('2026-12-06 (1 day)        4          0      0        0         0');
+    expect(single).toContain('Step to step, over the day');
+    expect(single).toContain('  Started to completed    0%  0 of 4');
+    const most = answer(rows('2026-12-07', MAX_REPORT_DAYS));
+    const longest = JSON.parse(await runReport({ argv: ['--complete-day', '--days', String(MAX_COMPLETE_DAYS), '--json'], env: ENV, fetcher: most }));
+    expect(most.mock.calls[0][0]).toMatch(new RegExp(`&report_days=${MAX_REPORT_DAYS}$`, 'u'));
+    expect(longest).toMatchObject({ days: MAX_COMPLETE_DAYS, from: '2026-09-09', to: '2026-12-06', completeDay: true, today: '2026-12-07' });
+    // The longest window it asks for, 90 days with today, is one the SQL suite runs against the function.
+    expect(sqlSuite).toContain(`select pg_temp.assert_funnel_report('production', ${MAX_REPORT_DAYS}, array[`);
+    // An answer without the extra day is refused, never shown as complete days.
+    const short = await runReport({ argv: ['--complete-day'], env: ENV, fetcher: answer(rows('2026-12-07', 7)) }).catch((error) => error);
+    expect(short).toBeInstanceOf(ReportError);
+    expect(short.message).toBe('Unexpected response from Supabase.');
+  });
+
+  it('prints JSON that marks the days complete and names the day left out', async () => {
+    const text = await runReport({ argv: ['--json', '--complete-day', '--days', '7'], env: ENV, fetcher: answer(rows('2026-12-07', 8, WEEK)) });
+    const report = JSON.parse(text);
+    expect(report).toMatchObject({ scope: 'production', days: 7, from: '2026-11-30', to: '2026-12-06', completeDay: true, today: '2026-12-07', steps: [...FUNNEL_EVENTS] });
+    expect(report.daily.map(({ day }) => day)).toEqual(COMPLETE_WEEK);
+    expect(report.weeks).toEqual([
+      { from: '2026-11-30', to: '2026-12-06', days: 7, chart_started: 52, chart_completed: 40, chart_saved_local: 15, profile_opened_with_save: 6, return_today_d2_d7: 3 },
+    ]);
+    expect(report.totals).toEqual({ chart_started: 52, chart_completed: 40, chart_saved_local: 15, profile_opened_with_save: 6, return_today_d2_d7: 3 });
+    expect(report.rates[0]).toEqual({ from: 'chart_started', to: 'chart_completed', numerator: 40, denominator: 52, percent: 77 });
+    expect(text).not.toContain(ENV.SUPABASE_SERVICE_ROLE_KEY);
+    expect(text).not.toContain('example.supabase.co');
+  });
+
+  it('ends on the day before the database UTC date on either side of midnight, whatever the clock of this machine says', async () => {
+    // A machine clock months away: the window follows the database alone.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-03-01T12:00:00.000Z') });
+    try {
+      const window = async (instant, argv = ['--complete-day']) => JSON.parse(await runReport({ argv: [...argv, '--json'], env: ENV, fetcher: databaseAt(instant) }));
+      expect(await window('2026-12-06T23:59:59.999Z')).toMatchObject({ days: 7, from: '2026-11-29', to: '2026-12-05', completeDay: true, today: '2026-12-06' });
+      expect(await window('2026-12-07T00:00:00.000Z')).toMatchObject({ days: 7, from: '2026-11-30', to: '2026-12-06', completeDay: true, today: '2026-12-07' });
+      expect(await window('2026-12-07T23:59:59.999Z')).toMatchObject({ days: 7, from: '2026-11-30', to: '2026-12-06', completeDay: true, today: '2026-12-07' });
+      // Without it the same instants end on the database's today, still counting.
+      expect(await window('2026-12-06T23:59:59.999Z', [])).toMatchObject({ days: 7, from: '2026-11-30', to: '2026-12-06', completeDay: false, today: '2026-12-06' });
+      expect(await window('2026-12-07T00:00:00.000Z', [])).toMatchObject({ days: 7, from: '2026-12-01', to: '2026-12-07', completeDay: false, today: '2026-12-07' });
+      // Across a new year and a leap day.
+      expect(await window('2027-01-01T00:00:00.000Z', ['--complete-day', '--days', '1'])).toMatchObject({ days: 1, from: '2026-12-31', to: '2026-12-31', today: '2027-01-01' });
+      expect(await window('2028-03-01T00:00:00.000Z', ['--complete-day', '--days', '2'])).toMatchObject({ days: 2, from: '2028-02-28', to: '2028-02-29', today: '2028-03-01' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('is described by --help and runs from the command line', () => {
+    expect(USAGE).toContain('  --complete-day  end on yesterday, the last complete UTC day, and leave out');
+    expect(USAGE).toContain(`today, whose counts are still coming in (--days 1 to ${MAX_COMPLETE_DAYS})`);
+    expect(USAGE).toContain("Today is the database's UTC date, not this machine's.");
+    expect(USAGE).not.toMatch(/[–—]/u);
+    // The real command, with no Supabase settings in its environment, so it can reach nothing.
+    const run = (...argv) => spawnSync(process.execPath, [SCRIPT, ...argv], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '' }, timeout: 30_000 });
+    const help = run('--complete-day', '--help');
+    expect([help.status, help.stdout, help.stderr]).toEqual([0, `${USAGE}\n`, '']);
+    for (const [argv, message] of [
+      [['--complete-day', '--days', '90'], '--days takes a whole number from 1 to 89 with --complete-day'],
+      [['--complete-day', '--until', '2026-12-06'], 'unknown option --until'],
+      [['--complete-day', '--complete-day'], '--complete-day is given twice'],
+      [['--complete-day', '--days', '7'], 'Set PUBLIC_SUPABASE_URL to the project URL (https://<project>.supabase.co).'],
+    ]) {
+      const result = run(...argv);
+      expect([result.status, result.stdout, result.stderr], argv.join(' ')).toEqual([1, '', `funnel-counts-report: ${message}\n`]);
+    }
   });
 });
