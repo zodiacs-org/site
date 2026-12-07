@@ -33,7 +33,7 @@ import { useProfile } from '../lib/hooks/useProfile';
 import { explicitSelfChart, loadProfile } from '../lib/profile/read-store';
 import type { SavedChart } from '../lib/profile/schema';
 import { calculateEntry, emptyEntry, entryRefusalMessage } from '../lib/sharing/chart-entry';
-import { birthDateRefusalLang, birthDateRefusalText, earliestToday } from '../lib/birth-date-policy';
+import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText, earliestToday } from '../lib/birth-date-policy';
 import { createModuleLoader } from '../lib/module-load';
 import { CONTACT_CONFIDENCE_NOTE } from '../lib/reading-confidence-note';
 import type { EclipseRecord } from '../lib/upcoming';
@@ -54,7 +54,7 @@ import {
   MONTH_SEASON_SIGNS,
 } from '../lib/yearbook/edition';
 import { ALMANAC_WORDS as W } from '../lib/yearbook/copy';
-import { almanacMinor, almanacRefusal } from '../lib/yearbook/guards';
+import { almanacMinor } from '../lib/yearbook/guards';
 import { deviceStorage, readUnlock, writeUnlock, type AlmanacUnlock } from '../lib/yearbook/unlock';
 import {
   GIFT_LINE_LIMITS,
@@ -372,7 +372,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     const run = generation.current;
     const fromSaved = !entering && chosen ? chosen : null;
     // A typed date or a saved chart is refused before the engine loads or the worker starts; the saved chart is left as it is.
-    const refusal = almanacRefusal(fromSaved ? fromSaved.birth.date : entry.date);
+    const refusal = birthDateRefusal(fromSaved ? fromSaved.birth.date : entry.date);
     if (refusal) { setError(birthDateRefusalText(refusal)); return; }
     setBusy(true);
     try {
