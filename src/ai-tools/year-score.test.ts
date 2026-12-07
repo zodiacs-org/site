@@ -291,9 +291,11 @@ describe('get_year_score for a named figure (ZOD-12)', () => {
       for (const driver of data.drivers) expect(driver.title).toContain(`${person}'s`);
     }
   });
-  it('keeps a person’s own reading in the reader’s words', async () => {
+  it('keeps a person’s own reading in the reader’s words, with its strongest and most demanding months', async () => {
     const { data } = await getYearScore({ birthDate: '1990-05-03', time: '08:30', zone: 'Europe/Madrid' }, NOW, clock, 'https://zodiacs.org');
-    expect(data.summary).toBe(scoreTier(data.score!).summary);
+    expect(data.best!.month).not.toBe(data.hardest!.month);
+    expect(data.summary).toBe(`${scoreTier(data.score!).summary} ${data.best!.name} is the year's strongest month and ${data.hardest!.name} its most demanding, so lean into the first and pace yourself through the second.`);
+    expect(data.summary).not.toMatch(/[\u2013\u2014]/u);
     expect(data.limits).not.toContain(FIGURE_NOTE);
   });
 });

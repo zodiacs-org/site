@@ -22,6 +22,19 @@
 .houses li { color: var(--muted); }
 .why .method { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; font-size: 14.5px; text-decoration-color: var(--accent); text-underline-offset: 4px; }
 
+.day-notes { display: grid; gap: 8px; max-width: 62ch; }
+.preview { color: var(--muted); font-size: 15px; line-height: 1.5; }
+
+/* "Try asking": one-tap starter questions under the sign picker, sent to the chat as the person's own message. */
+.try { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+.try-head { margin: 0; font: italic 400 19px/1.3 var(--serif); color: var(--ink-2); }
+.try-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.try-chip { min-width: 44px; min-height: 44px; max-width: 100%; padding: 10px 16px; border: 1px solid var(--line); border-radius: 22px; background: var(--tile); color: var(--ink); font: 500 14.5px/1.35 var(--sans); text-align: left; overflow-wrap: anywhere; transition: border-color .15s ease; }
+.try-chip:hover { border-color: var(--accent); }
+.try-chip:focus-visible { border-radius: 22px; }
+.try-chip:disabled { opacity: .6; cursor: default; }
+.try-status { min-height: 1.4em; font-size: 14px; }
+
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
 .grid button { display: grid; justify-items: center; gap: 3px; padding: 12px 6px 10px; background: var(--tile); border: 1px solid transparent; border-radius: 14px; transition: border-color .15s ease; }
 .grid button:hover { border-color: var(--line); }

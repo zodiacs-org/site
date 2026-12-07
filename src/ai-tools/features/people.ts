@@ -89,6 +89,26 @@ export const TWINS_NOTES = {
   none: 'No one in the directory shares these signs yet.',
 } as const;
 
+/**
+ * The directory's occupation labels, which come from Wikidata, as people say them: "Association football player" is a
+ * footballer. Applied to the answers only, at the start of a description, where the occupation is; the people index
+ * and the site's pages keep the published descriptions.
+ */
+const OCCUPATION_WORDS: readonly (readonly [RegExp, string])[] = [
+  [/^Association football player\b/u, 'Footballer'],
+  [/^Aircraft pilot\b/u, 'Aviator'],
+  [/^Politician and political activist\b/u, 'Politician and activist'],
+  [/^Film actor and film (director|producer)\b/u, 'Film actor and $1'],
+];
+
+/** A year range in a description, which the directory writes with an en dash and the answers say as "1815 to 1852". */
+const YEAR_RANGE = /(\d)\s*[\u2013\u2014]\s*(\d)/gu;
+
+/** A person's short description with its occupation in plain words (OCCUPATION_WORDS) and its years joined by "to". */
+export function plainDescription(text: string): string {
+  return OCCUPATION_WORDS.reduce((out, [pattern, words]) => out.replace(pattern, words), text).replace(YEAR_RANGE, '$1 to $2');
+}
+
 export const chartTwinsData = z.object({
   birthDate: z.string(),
   timeKnown: z.boolean(),
@@ -148,9 +168,12 @@ export async function findChartTwins(args: ChartTwinsArgs, localTime: LocalTimeM
   const strength = (match: { count: number; sun: boolean }) => (match.count === 2 ? 0 : match.sun ? 1 : 2);
   const matches = signs.sun === null && signs.moon === null ? [] : matchTwins(signs, TWIN_DIRECTORY).sort((a, b) => strength(a) - strength(b));
   const notes: string[] = [...(skipped ? [skipped] : []), TWINS_NOTES.limit];
-  if (signs.moon === null) notes.push(TWINS_NOTES.noMoon);
+  // A Sun on a sign boundary means nothing is compared, so the note that only the Sun is compared is left out.
   if (signs.sun === null) notes.push(TWINS_NOTES.noSun);
-  else if (matches.length === 0) notes.push(TWINS_NOTES.none);
+  else {
+    if (signs.moon === null) notes.push(TWINS_NOTES.noMoon);
+    if (matches.length === 0) notes.push(TWINS_NOTES.none);
+  }
   const data: ChartTwinsData = {
     birthDate: input.birthDate,
     timeKnown,
@@ -158,7 +181,7 @@ export async function findChartTwins(args: ChartTwinsArgs, localTime: LocalTimeM
     twins: matches.slice(0, MAX_TWINS).map((match) => {
       const person = BY_SLUG.get(match.person.slug)!;
       return {
-        name: person.name, slug: person.slug, shortDescription: person.shortDescription, born: person.born,
+        name: person.name, slug: person.slug, shortDescription: plainDescription(person.shortDescription), born: person.born,
         shares: match.count === 2 ? 'sun-and-moon' : match.sun ? 'sun' : 'moon',
         url: personUrl(origin, person.slug),
       };
@@ -202,6 +225,8 @@ export const famousChartData = z.discriminatedUnion('found', [
     note: z.string(),
     /** The share link, carrying the person's directory slug only. */
     shareUrl: z.url().nullable(),
+    /** 0.7.2: one next step: the reader's own chart beside this one (../answer-delight.ts, famousNextStep). */
+    nextStep: z.string().optional(),
   }),
   z.object({
     found: z.literal(false),
@@ -311,7 +336,7 @@ export function getFamousChart(args: FamousChartArgs, origin: string = DEFAULT_O
   const data: FamousChartData = {
     found: true,
     person: {
-      name: best.name, slug: best.slug, shortDescription: best.shortDescription, born: best.born, birthplace: best.birthplace,
+      name: best.name, slug: best.slug, shortDescription: plainDescription(best.shortDescription), born: best.born, birthplace: best.birthplace,
       sun: best.sun, moon: best.moon, placements: best.placements, lede: best.lede,
       url, birthdayUrl: `${origin}${best.birthdayRoute}`,
     },

@@ -60,6 +60,16 @@ describe('evening sky', () => {
     expect(evening).toMatchObject({ sunset: null, goldenHour: null, civilDusk: null, planetsAfterDusk: [] });
   });
 
+  it('reads the evening planets from 20:00 local time under the polar night', () => {
+    // Tromsø, 20 December 2026: the Sun never rises, so there is no sunset or dusk to start from, but the sky is dark.
+    const evening = eveningSky(TROMSO, '2026-12-20', 60);
+    expect(evening.flags).toEqual(['sun-never-rises']);
+    expect(evening).toMatchObject({ sunrise: null, sunset: null, goldenHour: null, civilDusk: null });
+    expect(evening.planetsAfterDusk.length).toBeGreaterThan(0);
+    // The same rule the engine applies after dusk, from 20:00 on the place's clock (19:00 UTC).
+    expect(evening.planetsAfterDusk).toEqual(['Mars', 'Jupiter', 'Saturn']);
+  });
+
   it('has a sunset but no civil dusk on a white night', () => {
     // At 69.6° N in late July the Sun sets but stays within 6° of the horizon.
     const evening = eveningSky(TROMSO, '2027-07-27', 120);

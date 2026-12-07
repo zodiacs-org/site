@@ -8,9 +8,9 @@
 import type { ComponentChildren, CSSProperties } from 'preact';
 import { OCCASION_LABELS, type OccasionKind } from '../../lib/occasions/kinds';
 import { MILESTONE_WORDS } from '../../lib/occasions/milestone-words';
-import { Actions, artOf, Card, Chips, CopyCard, Data, Facts, FinePrint, Fold, Head, Hero, Keepsake, Links, More, NumberRing, Reasons, ScoreRing, Section, SignDisc, Tiles, type Fact } from '../card-kit/parts';
+import { Actions, artOf, Card, Chips, CopyCard, Data, Facts, FinePrint, Fold, Head, Hero, Keepsake, Lead, Links, More, NextStep, NumberRing, Reasons, ScoreRing, Section, SignDisc, Tiles, type Fact } from '../card-kit/parts';
 import { hueOf } from '../card-kit/hue';
-import { capital, dateRange, fullDate, list, longDate, plain, shortDate, signName } from '../card-kit/words';
+import { capital, dateRange, fullDate, list, longDate, plain, shortDate, signDegree, signName } from '../card-kit/words';
 import type { CompatibilityData, CompatibilityNotFound } from '../features/compatibility';
 import type { ChartTwinsData, FamousChartData } from '../features/people';
 import type { BirthdayData, SkyCalendarData } from '../features/birthday';
@@ -93,7 +93,7 @@ export function Occasion({ data }: { data: OccasionSky }) {
     <Hero figure={<ScoreRing score={data.rating.score}/>} verdict={data.rating.verdict} summary={plain(data.card.interpretation)}/>
     <Fold hint={holds([sun && moon && 'the Sun and Moon', data.rating.reasons.length > 0 && 'why the day rates so', rows.length > 0 && (evening ? 'the evening sky' : 'the rest of the sky'), 'a copy of the card'])}>
       {sun && moon && <Chips chips={[
-        { icon: icon(sun.sign), name: `${signName(sun.sign)} Sun`, detail: <Data>{sun.degree.toFixed(1)}°</Data> },
+        { icon: icon(sun.sign), name: `${signName(sun.sign)} Sun`, detail: <Data>{signDegree(sun.degree)}°</Data> },
         { icon: icon(moon.sign), name: moonLine, detail: `${data.sky.moon.phase.toLowerCase()}, ${data.sky.moon.illuminationPercent}% lit` },
       ]}/>}
       {data.rating.reasons.length > 0 && <Reasons items={data.rating.reasons.map(plain)}/>}
@@ -180,7 +180,7 @@ export function Compatibility({ data: result }: { data: CompatibilityData | Comp
     <span class="reason-head">{item.aBody} {item.aspect} {item.bBody} <Data>{item.orb}°</Data></span>
     <span>{plain(item.line)}</span>
   </>;
-  const text = [title, `${data.score.overall}/100: ${data.score.verdict}`, data.score.headline, `Attraction ${data.score.areas.attraction}, communication ${data.score.areas.communication}, long-term stability ${data.score.areas.stability}`,
+  const text = [title, `${data.score.overall}/100: ${data.score.verdict}`, data.headline ? plain(data.headline) : '', data.score.headline, `Attraction ${data.score.areas.attraction}, communication ${data.score.areas.communication}, long-term stability ${data.score.areas.stability}`,
     `${data.a.label}: ${placementLine(data.a)}`, `${data.b.label}: ${placementLine(data.b)}`,
     data.signPair ? `${data.signPair.element.label}. ${data.signPair.modality.label}.` : '',
     ...data.contacts.map((item) => `${item.aBody} ${item.aspect} ${item.bBody} (${item.orb}°): ${plain(item.line)}`),
@@ -190,6 +190,7 @@ export function Compatibility({ data: result }: { data: CompatibilityData | Comp
   return <Card hue={hueOf(data.a.sun)} hue2={hueOf(data.b.sun)} front={data.a.sun}>
     <Keepsake kicker="Two charts compared" title={title} meta={meta} art={[{ src: artOf(data.a.sun), flip: true }, { src: artOf(data.b.sun) }]} signs={[icon(data.a.sun), icon(data.b.sun)]}/>
     <Hero figure={<ScoreRing score={data.score.overall}/>} verdict={data.score.verdict} summary={plain(data.score.headline)}/>
+    {data.headline && <Lead>{plain(data.headline)}</Lead>}
     <Fold hint={holds(['both charts', 'the score in three parts', contacts > 0 && (contacts === 1 ? 'the closest contact' : `the ${contacts} closest contacts`), 'a copy of the card'])}>
       <Chips chips={[data.a, data.b].map((who) => ({ icon: icon(who.sun), name: who.label, detail: placementLine(who) }))}/>
       <Tiles label="The score's three parts" tiles={[['Attraction', data.score.areas.attraction], ['Communication', data.score.areas.communication], ['Long-term stability', data.score.areas.stability]]}/>
@@ -204,6 +205,7 @@ export function Compatibility({ data: result }: { data: CompatibilityData | Comp
       <Links links={famous.map((who) => ({ label: `${who.label}’s chart`, href: who.url! }))}/>
       <CopyCard text={text}/>
     </Fold>
+    {data.nextStep && <NextStep>{plain(data.nextStep)}</NextStep>}
     <Actions primary={data.shareUrl ? { label: 'Share the reading', href: data.shareUrl } : open} secondary={data.shareUrl && open}/>
     <FinePrint>{plain(data.note)}</FinePrint>
   </Card>;
@@ -258,21 +260,22 @@ export function FamousChart({ data }: { data: FamousChartData }) {
   </Card>;
   const person = data.person;
   const others = person.placements.filter((placement) => placement.body !== 'Sun' && placement.body !== 'Moon');
-  const moonLine = person.moon.sign ? `${signName(person.moon.sign)} Moon at ${person.moon.degree!.toFixed(1)}°` : 'The Moon changes sign that day, so its sign is uncertain.';
+  const moonLine = person.moon.sign ? `${signName(person.moon.sign)} Moon at ${signDegree(person.moon.degree!)}°` : 'The Moon changes sign that day, so its sign is uncertain.';
   const text = [person.name, plain(person.shortDescription), `Born ${fullDate(person.born)} in ${person.birthplace}`, `${signName(person.sun.sign)} Sun${person.moon.sign ? `, ${signName(person.moon.sign)} Moon` : ''}`,
-    ...person.placements.map((placement) => `${placement.body}: ${signName(placement.sign)} ${placement.degree.toFixed(1)}°`), plain(person.lede), plain(data.note), bare(person.url)].join('\n');
+    ...person.placements.map((placement) => `${placement.body}: ${signName(placement.sign)} ${signDegree(placement.degree)}°`), plain(person.lede), plain(data.note), bare(person.url)].join('\n');
   return <Card hue={hueOf(person.sun.sign)} hue2={hueOf(person.moon.sign)} front={person.sun.sign}>
     <Keepsake kicker="A famous birth chart" title={person.name} art={[{ src: artOf(person.sun.sign) }]} signs={[icon(person.sun.sign)]}
       meta={<>{plain(person.shortDescription)}<br/>Born {fullDate(person.born)} in <strong>{person.birthplace}</strong></>}/>
-    <Hero verdict={`${signName(person.sun.sign)} Sun at ${person.sun.degree.toFixed(1)}°`} summary={moonLine}/>
+    <Hero verdict={`${signName(person.sun.sign)} Sun at ${signDegree(person.sun.degree)}°`} summary={moonLine}/>
     <Fold hint={holds(['the reading', 'the other planets', data.alsoMatched.length > 0 && 'other people with that name', 'a copy of the card'])}>
       <p class="insight">{plain(person.lede)}</p>
       <Section title="The other planets">
-        <Facts rows={others.map((placement) => [placement.body, <span class="sign-value"><SignDisc src={icon(placement.sign)} size="row"/>{signName(placement.sign)} <Data>{placement.degree.toFixed(1)}°</Data>{placement.settled ? '' : ' (sign changes that day)'}</span>] as Fact)}/>
+        <Facts rows={others.map((placement) => [placement.body, <span class="sign-value"><SignDisc src={icon(placement.sign)} size="row"/>{signName(placement.sign)} <Data>{signDegree(placement.degree)}°</Data>{placement.settled ? '' : ' (sign changes that day)'}</span>] as Fact)}/>
       </Section>
       {data.alsoMatched.length > 0 && <p class="quiet">Also: {data.alsoMatched.map((other, index) => <>{index > 0 && ', '}<a href={other.url} target="_blank" rel="noreferrer">{other.name}</a></>)}</p>}
       <CopyCard text={text}/>
     </Fold>
+    {data.nextStep && <NextStep>{plain(data.nextStep)}</NextStep>}
     <Actions primary={data.shareUrl ? { label: 'Share this chart', href: data.shareUrl } : { label: `Open ${person.name}’s chart`, href: person.url }}
       secondary={data.shareUrl && { label: `Open ${person.name}’s chart`, href: person.url }}/>
     <FinePrint>{plain(data.note)}</FinePrint>

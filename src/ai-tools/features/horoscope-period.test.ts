@@ -187,7 +187,7 @@ describe('get_horoscope_period', () => {
   it('never writes a reading of its own, and refuses a sign it does not know', async () => {
     const away = await period({ sign: 'pisces', period: 'week', date: '2027-04-07' });
     expect(away.reading).toBeNull();
-    expect(away.message).toContain("ask for this week's general horoscope separately");
+    expect(away.message).toContain('The general weekly horoscope for Pisces is a separate reading: ask for the Pisces weekly horoscope to read it.');
     expect(away.message).not.toMatch(/\bget_horoscope\b/u);
     expect(away.confidenceLabel).toBe('Reading confidence 40%');
     expect(await executeAiTool('get_horoscope_period', { sign: 'ophiuchus', period: 'month' }, dependencies)).toMatchObject({ ok: false, error: { code: 'invalid-request' } });

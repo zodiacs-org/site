@@ -205,10 +205,12 @@ describe('what can be saved', () => {
         // The page address, with a random row id after the #; the database tells two such saves apart by what was stored.
         expect(record.href).toMatch(/^\/occasions\/#saved=[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u);
         expect(record.links).toEqual([{ title: 'Occasion cards on Zodiacs', url: 'https://zodiacs.org/occasions/' }]);
-        const linked = JSON.stringify([record.href, record.links, (record.data as { cardUrl: unknown }).cardUrl]);
+        // The random row id is set aside first: its hex can hold a month and day ("09-30" in "248ed809-3017-...").
+        const withoutId = (text: string) => text.replace(/#saved=[0-9a-f-]{36}/gu, '#saved=');
+        const linked = withoutId(JSON.stringify([record.href, record.links, (record.data as { cardUrl: unknown }).cardUrl]));
         for (const detail of [date, date.slice(5), '08:15', '08%3A15', '51.5', '-0.1', 'London', 'Mia']) expect(linked, detail).not.toContain(detail);
         // Nothing stored dates it either: no date, time, zone, best days, card words, names or place.
-        for (const detail of [date, date.slice(5), '08:15', '51.5', '-0.1', 'London', 'Mia']) expect(JSON.stringify(record), detail).not.toContain(detail);
+        for (const detail of [date, date.slice(5), '08:15', '51.5', '-0.1', 'London', 'Mia']) expect(withoutId(JSON.stringify(record)), detail).not.toContain(detail);
         expect(Object.keys(record.data).sort()).toEqual(['cardUrl', 'note', 'occasion', 'rating', 'sky']);
         expect(record.title).toMatch(/^Birthday: \d+ out of 100$/u);
         hrefs.add(record.href);

@@ -14,6 +14,16 @@ export function plain(text: string): string {
     .replace(/\s+·\s+/gu, ', ');
 }
 
+/**
+ * A degree within a sign (0 up to 30) to `digits` decimals, never shown as 30: 29.95 to one decimal is 29.9, as the
+ * occasion card's sky shows it, because 30.0 would be the next sign's 0. Everything below rounds as usual.
+ */
+export function signDegree(degree: number, digits = 1): string {
+  const step = 10 ** -digits;
+  const shown = Math.round(degree / step) * step;
+  return (shown >= 30 ? 30 - step : shown).toFixed(digits);
+}
+
 /** "a", "a and b", "a, b and c". */
 export function list(items: string[]): string {
   if (items.length <= 1) return items.join('');

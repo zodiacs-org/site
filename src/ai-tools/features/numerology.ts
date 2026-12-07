@@ -88,6 +88,21 @@ const REFUSALS: Record<NumerologyInputError['code'], string> = {
   'unsupported-letters': 'name can be read only in the Latin alphabet, A to Z (accents are fine). Leave it out for the birth date numbers alone, or give the name as it is written in Latin letters.',
 };
 
+/**
+ * A Personal Year whose sum passes through a master number on its way to one digit (11/2, 22/4) keeps the year's own
+ * reading and adds the undertone the tradition hears in the master number.
+ */
+const MASTER_UNDERTONE: Readonly<Record<string, string>> = {
+  11: 'On its way to 2 the year passes through 11, a master number, so the tradition hears an intuitive, visionary undertone beneath its quieter work.',
+  22: 'On its way to 4 the year passes through 22, a master number, so the tradition hears a master builder\'s undertone: the steady work can serve a larger plan.',
+};
+
+/** The Personal Year's reading with its master-number undertone, when its chain has one. */
+export function personalYearReading(chain: string, reading: string): string {
+  const master = chain.split('/').slice(0, -1).find((step) => MASTER_UNDERTONE[step]);
+  return master ? `${reading} ${MASTER_UNDERTONE[master]}` : reading;
+}
+
 export interface NumerologyContext {
   /** The current year where the person is, and where that came from, used when the call names no year. */
   currentYear: number;
@@ -118,7 +133,7 @@ export function getNumerology(args: NumerologyInput, context: NumerologyContext)
       const carriedBy = debt.carriedBy.filter((position) => position !== 'birthday');
       return carriedBy.length ? [{ ...debt, carriedBy }] : [];
     }),
-    personalYear: { ...reading.personalYear, yearFrom: args.year !== undefined ? 'request' : context.currentYearFrom },
+    personalYear: { ...reading.personalYear, reading: personalYearReading(reading.personalYear.chain, reading.personalYear.reading), yearFrom: args.year !== undefined ? 'request' : context.currentYearFrom },
     method: NUMEROLOGY_METHOD,
     note: NUMEROLOGY_NOTE,
   };

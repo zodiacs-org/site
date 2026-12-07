@@ -98,8 +98,8 @@ export async function startGateServer(port = 0): Promise<GateServer> {
   const host = `127.0.0.1:${(server.address() as { port: number }).port}`;
   const allowed = async () => 'allowed' as const;
   handle = await routes.publishedConnector({
-    // Production's switches for the tools it lists today (19): the server, the occasion tools and the 0.6.0 tools.
-    env: { ZODIACS_MCP_ENABLED: '1', ZODIACS_OCCASIONS_ENABLED: '1', ZODIACS_COVERAGE_ENABLED: '1' },
+    // Production's switches for the tools it lists today (27): the server, the occasion tools, the 0.6.0 tools and the eight feature tools.
+    env: { ZODIACS_MCP_ENABLED: '1', ZODIACS_OCCASIONS_ENABLED: '1', ZODIACS_COVERAGE_ENABLED: '1', ZODIACS_YEAR_SCORE_ENABLED: '1', ZODIACS_SOLAR_RETURN_ENABLED: '1', ZODIACS_NUMEROLOGY_ENABLED: '1', ZODIACS_GOOD_DAYS_ENABLED: '1', ZODIACS_PERSONAL_TOOLS_ENABLED: '1' },
     allowedHosts: [host],
     rateLimit: allowed,
     atomicQuota: allowed,

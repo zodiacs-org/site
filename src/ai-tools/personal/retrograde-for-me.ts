@@ -140,6 +140,8 @@ export const retrogradeForMeData = z.object({
   limits: z.array(z.string()),
   /** The /retrogrades/for-you/ page; null while the website's page is switched off (PUBLIC_RETROGRADES_FOR_YOU_ENABLED). */
   pageUrl: z.url().nullable(),
+  /** 0.7.2: the one major sky event of the next 48 hours, when there is one and the loops above do not already give it (../sky-alerts.ts). */
+  skyAlert: z.string().optional(),
 });
 export type RetrogradeForMeData = z.infer<typeof retrogradeForMeData>;
 

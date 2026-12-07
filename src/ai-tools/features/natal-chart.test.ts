@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { executeAiTool } from '../tools';
+import { natalNextStep } from '../answer-delight';
 import type { NatalChartData } from './natal-chart';
 
 // The time-zone and planet fixtures include 2026, so read them after their thirteenth birthdays.
@@ -28,7 +29,10 @@ describe('get_natal_chart', () => {
     const { elements, modalities } = data.balance;
     expect(elements.fire + elements.earth + elements.air + elements.water).toBe(10);
     expect(modalities.cardinal + modalities.fixed + modalities.mutable).toBe(10);
+    // With a birth time and place the chart settles everything; what it cannot say is the sky now, which the hosted
+    // answer's next step names in its own field (../answer-delight.ts, 0.7.2).
     expect(data.unknown).toEqual([]);
+    expect(data.nextStep).toBe(natalNextStep(data, { yearScore: false, birthTools: true, placeLookup: false }));
     expect(data.chartUrl).toBe('https://zodiacs.org/birth-chart/');
     expect(data.chartUrl).not.toContain('1990');
     expect(data.sun.meaning).toBeTruthy();
@@ -112,7 +116,9 @@ describe('get_natal_chart', () => {
       for (const birthDate of ['1799-05-03', '2200-01-01']) {
         expect(await executeAiTool(tool, { birthDate }, on), `${tool} ${birthDate}`).toMatchObject({ ok: false, error: { code: 'invalid-request', message: 'birthDate must be a date from 1800 to 2199, such as 1994-05-14.' } });
       }
-      expect(await executeAiTool(tool, { birthDate: '3 May 1990' }, on)).toMatchObject({ ok: false, error: { message: 'birthDate must be a date such as 1994-05-14.' } });
+      // A date with the month's name is read as YYYY-MM-DD (0.7.2, ../friendly-input.ts); one with no reading is not.
+      expect(JSON.stringify(await executeAiTool(tool, { birthDate: '3 May 1990' }, on))).toBe(JSON.stringify(await executeAiTool(tool, { birthDate: '1990-05-03' }, on)));
+      expect(await executeAiTool(tool, { birthDate: 'the third of May 1990' }, on)).toMatchObject({ ok: false, error: { message: 'birthDate must be a date such as 1994-05-14.' } });
     }
   });
 

@@ -29,12 +29,15 @@ import { compatibilityShareUrl } from '../../lib/share-results';
 import { inviteShareUrl } from '../share-links';
 import { coarserDetail, readingConfidence, readingConfidenceLabel, readingDetail } from '../reading-confidence';
 import { roundCoordinate } from '../plain-text';
+import { isGeographicPole } from '../../lib/geo/coordinates.js';
 import { computeChart } from '../../lib/engine/full.js';
 import { isGenerationalContact, summarizePair, type MinimalBody } from '../../lib/engine/synastry';
 import type { Chart } from '../../lib/engine/types';
 import { settledSignIndex } from '../../lib/profile/settled-signs';
 import { SIGNS, signIndexForLongitude } from '../../lib/signs';
 import { parseCivilDate, parseCivilTime } from '../../lib/time/civil-date';
+import { calendarDateCandidates } from '../birth-date-age-gate';
+import { UNDER_13_REFUSAL } from '../child-refusal';
 import { earliestToday } from '../../lib/birth-date-policy';
 import { NOT_FOUND_NOTE, searchPeople, type IndexPerson } from './people';
 import { isUnderAge } from './reading-guards';
@@ -148,6 +151,10 @@ export const compatibilityData = z.object({
   shareUrl: z.string().nullable(),
   notes: z.array(z.string()),
   note: z.literal(COMPATIBILITY_NOTE),
+  /** 0.7.2: the two Suns' chemistry and the closest contact, in one line (../answer-delight.ts, compatibilityHeadline). */
+  headline: z.string().optional(),
+  /** 0.7.2: one next step after the comparison (../answer-delight.ts, compatibilityNextStep). */
+  nextStep: z.string().optional(),
 });
 
 export type CompatibilityData = z.infer<typeof compatibilityData>;
@@ -187,6 +194,8 @@ interface PersonChart {
   bodies: MinimalBody[];
   /** The skipped-time sentence when the birthplace clock skipped the birth time given (../clock-notes.ts). */
   clockNote: string | null;
+  /** Born at a geographic pole, where the horizon gives no rising degree: the rising sign is left out, as get_natal_chart leaves it. */
+  atPole: boolean;
 }
 
 function checkPerson(person: CompatibilityPerson & { birthDate: string }, label: string): void {
@@ -241,6 +250,7 @@ function famousChart(famous: IndexPerson): PersonChart {
     sunIndex: sun.settled ? SIGN_INDEX.get(sun.sign)! : null,
     moonIndex: null,
     risingIndex: null,
+    atPole: false,
     bodies: famous.placements
       .filter((row) => row.body !== 'Moon')
       .map((row) => ({ body: row.body, lon: longitude(row.sign, row.degree) })),
@@ -269,7 +279,9 @@ async function personChart(person: CompatibilityPerson, fallback: string, clock:
     timeKnown,
   });
   const lonOf = (body: string) => chart.bodies.find((row) => row.body === body)?.lon ?? Number.NaN;
-  const angles = timeKnown && placed ? chart.angles : null;
+  // At a geographic pole the engine's ascendant is an artifact (0° Libra), so no rising sign is given there.
+  const atPole = placed && isGeographicPole(latitude!);
+  const angles = timeKnown && placed && !atPole ? chart.angles : null;
   return {
     person,
     famous: null,
@@ -281,6 +293,7 @@ async function personChart(person: CompatibilityPerson, fallback: string, clock:
     sunIndex: settledSignIndex('Sun', lonOf('Sun'), timeKnown),
     moonIndex: settledSignIndex('Moon', lonOf('Moon'), timeKnown),
     risingIndex: angles ? signIndexForLongitude(angles.asc) : null,
+    atPole,
     bodies: chart.bodies
       .filter((row) => timeKnown || row.body !== 'Moon')
       .map((row) => ({ body: row.body, lon: row.lon })),
@@ -332,6 +345,8 @@ function notesFor(a: PersonChart, b: PersonChart): string[] {
       notes.push(`Without a birth time for ${side.label}, the Moon is left out: it moves about 13° in a day, so its contacts cannot be placed. Positions are for noon on the birth date, so the other contacts can be about a degree closer or wider than at the real birth time.`);
     } else if (!side.placed) {
       notes.push(`Without a birthplace for ${side.label}, the rising sign and houses are left out.`);
+    } else if (side.atPole) {
+      notes.push(`${side.label} was born at a geographic pole, where the horizon gives no rising degree, so the rising sign is left out.`);
     }
     if (side.sunIndex === null) {
       notes.push(`${side.label} was born on a day the Sun changed sign, so the Sun sign depends on the birth time; the sign-to-sign facts are left out.`);
@@ -361,6 +376,14 @@ export function compatibilityMissing(args: CompatibilityInput, origin = 'https:/
  */
 export const MINOR_COMPATIBILITY_REFUSAL = 'Compatibility readings are for two adults. For anyone under 18, ask for a friendship reading of the two Sun signs instead.';
 
+/** Decide from either supplied date before asking for, or calculating, the other chart. */
+export function compatibilityAgeRefusal(dates: readonly unknown[], today: string): string | null {
+  const candidates = dates.map(calendarDateCandidates);
+  if (candidates.some(days => days.some(day => Number(day.slice(0, 4)) <= COMPATIBILITY_MAX_YEAR && isUnderAge(day, today, 13)))) return UNDER_13_REFUSAL;
+  if (candidates.some(days => days.length && days.every(day => isUnderAge(day, today, 18) && !isUnderAge(day, today, 13)))) return MINOR_COMPATIBILITY_REFUSAL;
+  return null;
+}
+
 /**
  * Compare two birth charts. Throws RangeError with a plain message for a
  * date, time or zone the calculation cannot take, or a famous name the
@@ -373,10 +396,12 @@ export async function computeCompatibility(
   origin = 'https://zodiacs.org',
   today = new Date(),
 ): Promise<{ data: CompatibilityData; links: CompatibilityLink[] }> {
+  const todayDate = earliestToday(today);
+  const refusal = compatibilityAgeRefusal([args.a?.birthDate, args.b?.birthDate], todayDate);
+  if (refusal) throw new RangeError(refusal);
   const a = await personChart(args.a, 'Person A', localTime);
   const b = await personChart(args.b, 'Person B', localTime);
-  // Either birth date under 18 (using UTC-12 earliestToday so no one passes early in any time zone): no reading at all.
-  const todayDate = earliestToday(today);
+  // Famous charts supply their dates from the directory.
   if (isUnderAge(a.birthDate, todayDate, 18) || isUnderAge(b.birthDate, todayDate, 18)) throw new RangeError(MINOR_COMPATIBILITY_REFUSAL);
   const summary = summarizePair(a.bodies, b.bodies, COMPATIBILITY_TOP_CONTACTS);
 

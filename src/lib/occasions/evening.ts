@@ -5,7 +5,9 @@
  *
  * Rise, set and transit times come from @zodiacs/engine/sky; golden hour and
  * civil dusk from ./sun-altitude.ts, between the Sun's upper and lower
- * transits, where its altitude only falls.
+ * transits, where its altitude only falls. Under the polar night there is no
+ * sunset or dusk, but the sky is dark, so the evening planets are read from
+ * 20:00 on the place's clock; under the midnight sun there are none to see.
  */
 import { skyEvents, skyEventsOn, type Observer, type SkyBody, type SkyEvent } from '@zodiacs/engine/sky';
 import { sunDescendsThrough } from './sun-altitude';
@@ -18,6 +20,8 @@ export const CIVIL_DUSK_SUN_ALTITUDE = -6;
 export const EVENING_PLANETS = ['Venus', 'Mars', 'Jupiter', 'Saturn'] as const satisfies readonly SkyBody[];
 /** How long after dusk a planet may rise and still count as up for the evening. */
 const EVENING_HOURS = 4;
+/** Where the Sun never rises, the evening the planets are read from starts at this local clock time. */
+export const POLAR_NIGHT_EVENING = '20:00';
 const HOUR = 3_600_000;
 
 export interface EveningSky {
@@ -34,7 +38,7 @@ export interface EveningSky {
     /** The Moon's highest point that day, with its geometric altitude in whole degrees. */
     highest: { at: string; altitude: number } | null;
   };
-  /** Bright planets above the horizon at dusk, or rising within four hours of it. */
+  /** Bright planets above the horizon at dusk, or rising within four hours of it; under the polar night, from 20:00 local time. */
   planetsAfterDusk: (typeof EVENING_PLANETS)[number][];
   /** Polar day or night: the Sun neither rises nor sets that day. */
   flags: ('sun-never-rises' | 'sun-never-sets')[];
@@ -86,7 +90,11 @@ export function eveningSky(observer: Observer, date: string, utcOffsetMinutes: n
     : null;
 
   const moonHigh = first(moon.events, 'upper-transit');
-  const evening = dusk ?? sunset;
+  // The polar night has no dusk to start from, and is dark all day: the evening starts at 20:00 on the place's clock.
+  const polarEvening = flags.includes('sun-never-rises')
+    ? new Date(Date.parse(`${date}T${POLAR_NIGHT_EVENING}:00Z`) - utcOffsetMinutes * 60_000)
+    : null;
+  const evening = dusk ?? sunset ?? polarEvening;
   const planetsAfterDusk = evening
     ? EVENING_PLANETS.filter((body) => upInWindow(body, observer, evening, new Date(evening.getTime() + EVENING_HOURS * HOUR)))
     : [];
