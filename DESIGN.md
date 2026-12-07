@@ -294,7 +294,9 @@ Artwork:
   `mercury-retrograde` (the owner's own picture: Mercury's cratered horizon
   under the loop of its retrograde) for Mercury's retrograde, `retrograde`
   for any other planet's, and `moon-phase` (the site's full Moon, cut close)
-  for a Moon phase.
+  for a Moon phase. The same picture of Mercury goes on the retrogrades for
+  you card when Mercury leads it, and on a Mercury retrograde's share image
+  and story; Venus and Mars keep `retrograde` there.
   Good days and Vedic signs always show their own piece, with or without a
   birth date. A piece the site already had is kept only where it was made
   for the same subject (numerology, Saturn, the month of Moons, the full

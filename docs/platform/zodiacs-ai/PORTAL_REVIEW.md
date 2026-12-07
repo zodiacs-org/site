@@ -4,8 +4,8 @@
 
 Not uploaded. Zodiacs 0.7.3 (`integrations/packages/zodiacs-sky-0.7.3.zip`,
 229,415 bytes, SHA-256 `828711709bb8663998afc7490f5177629bd0cc2918a59a2d75bb5bce5971a031`)
-and Developer 0.3.67 (`zodiacs-developer-0.3.67.zip`, 11,043,261 bytes, SHA-256
-`c470519a908a2fd5f01a6974ef8f01a744763721cb406907510ded4135253872`) are built at the owner's
+and Developer 0.3.67 (`zodiacs-developer-0.3.67.zip`, 11,043,308 bytes, SHA-256
+`bccb592f3adc22de22d6e89717343ce675ceef0138de15b423025109be860993`) are built at the owner's
 request of 7 December 2026, for the first starter prompt, "Is Mercury
 retrograde right now?": its tool, `check_sky_fact`, was one of the four with
 no Zodiacs card, so the answer showed as a plain box. Against 0.7.2 they
@@ -23,6 +23,10 @@ change:
   most two actions (the retrogrades guide, the lunar calendar or the sky
   calendar, then the sky calendar or the method page). Every other picture
   is a published zodiacs.org asset, and nothing new was generated;
+- the retrogrades for you card, in the same panel: the owner's picture of
+  Mercury when Mercury leads it, with the retrograde photograph kept for
+  Venus and Mars (the owner's request of 8 December 2026). The site's share
+  image and story for a Mercury retrograde show the same picture;
 - the answer itself: optional `headline`, `nextChange` (a retrograde check's
   next station, from a bounded search that stops at the engine's span) and
   `nextStep` fields, and links that fit the kind of check;

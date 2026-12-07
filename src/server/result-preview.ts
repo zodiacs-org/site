@@ -168,6 +168,7 @@ import {
   parseRetrogradeForYouShare,
   retrogradeForYouCleanQuery,
   retrogradeForYouQuery,
+  type RetrogradeForYouShare,
 } from '../lib/retrograde-for-you/share.js';
 import { HOROSCOPE_DISCLOSURE } from '../ai-tools/horoscope/reading.js';
 import type { HoroscopeWindow } from '../ai-tools/horoscope/window.js';
@@ -353,7 +354,7 @@ async function discImages(signs: readonly PreviewSign[]): Promise<Map<ShareSign,
 // One literal address per piece, so the deployment's file tracing packs them all.
 export type ChineseArt = `chinese-${'rat' | 'ox' | 'tiger' | 'rabbit' | 'dragon' | 'snake' | 'horse' | 'goat' | 'monkey' | 'rooster' | 'dog' | 'pig'}`;
 /** The cards' own pieces: photographs and chart wheels since 0.7.0 (scripts/build-card-art.mjs --photo-share). */
-export type ShareArt = ShareSign | 'photo-wedding' | 'photo-sky-calendar' | 'photo-chart-twins' | 'photo-milestones' | 'photo-retrograde' | ChineseArt;
+export type ShareArt = ShareSign | 'photo-wedding' | 'photo-sky-calendar' | 'photo-chart-twins' | 'photo-milestones' | 'photo-retrograde' | 'photo-mercury-retrograde' | ChineseArt;
 const ART_FILES: Readonly<Record<ShareArt, URL>> = {
   aries: new URL('../../public/assets/card-art/share/aries-1200.jpg', import.meta.url),
   taurus: new URL('../../public/assets/card-art/share/taurus-1200.jpg', import.meta.url),
@@ -372,6 +373,7 @@ const ART_FILES: Readonly<Record<ShareArt, URL>> = {
   'photo-chart-twins': new URL('../../public/assets/card-art/share/photo-chart-twins-1200.jpg', import.meta.url),
   'photo-milestones': new URL('../../public/assets/card-art/share/photo-milestones-1200.jpg', import.meta.url),
   'photo-retrograde': new URL('../../public/assets/card-art/share/photo-retrograde-1200.jpg', import.meta.url),
+  'photo-mercury-retrograde': new URL('../../public/assets/card-art/share/photo-mercury-retrograde-1200.jpg', import.meta.url),
   'chinese-rat': new URL('../../public/assets/card-art/share/chinese-rat-1600.jpg', import.meta.url),
   'chinese-ox': new URL('../../public/assets/card-art/share/chinese-ox-1600.jpg', import.meta.url),
   'chinese-tiger': new URL('../../public/assets/card-art/share/chinese-tiger-1600.jpg', import.meta.url),
@@ -481,6 +483,10 @@ export function compatibilityArt(share: { aSun: ShareSign | null; bSun: ShareSig
 }
 export function occasionArt(share: { occasion: string; sun: ShareSign | null }): ShareArt[] {
   return [share.occasion === 'wedding' || share.occasion === 'anniversary' ? 'photo-wedding' : share.sun ?? 'photo-sky-calendar'];
+}
+/** Mercury's retrograde shows the owner's picture of Mercury, as the assistant cards do; Venus's and Mars's keep the retrograde loop. */
+export function retrogradeForYouArt(share: Pick<RetrogradeForYouShare, 'planet'>): ShareArt[] {
+  return [share.planet === 'mercury' ? 'photo-mercury-retrograde' : 'photo-retrograde'];
 }
 
 // ── Cards ────────────────────────────────────────────────────────────
@@ -1129,7 +1135,7 @@ export async function handleRetrogradeForYouImageRequest(request: Request): Prom
   if (!data) return errorResponse(503);
   const model = retrogradeForYouCardModel(share, data.skyEvents);
   if (!model) return errorResponse(400);
-  return imageFor([], ['photo-retrograde'], (_images, art) => retrogradeForYouCard(model, art));
+  return imageFor([], retrogradeForYouArt(share), (_images, art) => retrogradeForYouCard(model, art));
 }
 
 /** The big three's art: the Sun's panel facing the Moon's when the Moon is settled, else the Sun's alone. */
@@ -1644,7 +1650,7 @@ export async function handleRetrogradeForYouStoryRequest(request: Request): Prom
   const model = retrogradeForYouCardModel(share, data.skyEvents);
   if (!model) return errorResponse(400);
   const address = retrogradeForYouStoryAddress(request.url);
-  return storyFor([], ['photo-retrograde'], (_images, art) => retrogradeForYouStory(model, art, address));
+  return storyFor([], retrogradeForYouArt(share), (_images, art) => retrogradeForYouStory(model, art, address));
 }
 
 export async function handleChineseZodiacStoryRequest(request: Request): Promise<Response> {

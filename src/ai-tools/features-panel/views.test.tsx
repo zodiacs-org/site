@@ -1032,3 +1032,42 @@ describe('SkyFactCard (0.7.3)', () => {
     expect(copyText).not.toMatch(/[\u2013\u2014]|\b\d{4}-\d{2}-\d{2}\b|ref=/u);
   });
 });
+
+describe('RetrogradeCard art (0.7.3)', () => {
+  const pictures = (html: string) => [...html.matchAll(/card-art\/photo\/([a-z-]+)-1200\.webp/gu)].map((match) => match[1]);
+  const card = async (args: Record<string, unknown>, now: string) => {
+    const result = await executeAiTool('get_retrograde_for_me', { birthDate: '1990-05-03', currentZone: 'UTC', ...args }, { ...ALL_ON, now: () => new Date(now) }, { ref: 'chatgpt' });
+    if (!result.ok || result.tool !== 'get_retrograde_for_me') throw new Error(JSON.stringify(result));
+    return { data: result.data, html: render(h(RetrogradeCard, { data: result.data as never, links: result.links as ToolLink[] })) };
+  };
+
+  it('shows the owner\'s picture of Mercury when Mercury leads, as the sky fact card does', async () => {
+    const alone = await card({ planets: ['Mercury'] }, '2026-11-18T12:00:00Z');
+    assertBrandedCard(alone.html, 'RetrogradeCard (Mercury)');
+    expect(alone.html).toContain('Mercury post-shadow');
+    expect(pictures(alone.html)).toEqual(['mercury-retrograde']);
+    // Mercury retrograde, with Venus and Mars moving direct: Mercury leads the three.
+    const first = await card({}, '2026-07-10T12:00:00Z');
+    assertBrandedCard(first.html, 'RetrogradeCard (Mercury first)');
+    expect(first.html).toContain('Mercury is retrograde');
+    expect(pictures(first.html)).toEqual(['mercury-retrograde']);
+  });
+
+  it('keeps the retrograde loop when Venus or Mars leads, and when no planet does', async () => {
+    for (const planet of ['Venus', 'Mars']) {
+      const { html } = await card({ planets: [planet] }, '2026-11-18T12:00:00Z');
+      assertBrandedCard(html, `RetrogradeCard (${planet})`);
+      expect(html, planet).toContain(`${planet} `);
+      expect(html, planet).not.toContain('Mercury');
+      expect(pictures(html), planet).toEqual(['retrograde']);
+    }
+    // Venus leads the three (its station on 3 October 2026 comes before Mercury's), so Mercury's period alone does not bring its picture.
+    const venusFirst = await card({}, '2026-08-20T12:00:00Z');
+    expect(venusFirst.html).toContain('Next: Venus retrograde');
+    expect(venusFirst.html).toContain('Mercury');
+    expect(pictures(venusFirst.html)).toEqual(['retrograde']);
+    const none = render(h(RetrogradeCard, { data: { ...(venusFirst.data as Record<string, unknown>), periods: [] } as never }));
+    expect(none).toContain('Retrograde tracker');
+    expect(pictures(none)).toEqual(['retrograde']);
+  });
+});

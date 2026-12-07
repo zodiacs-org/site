@@ -983,11 +983,14 @@ export function RetrogradeCard({ data, links = [] }: { data: RetrogradeForMeData
     bareUrl(pageAction?.href),
   ].filter(Boolean).join('\n');
 
+  // Mercury's retrograde shows the owner's picture of Mercury, as on the sky fact card; Venus and Mars keep the retrograde loop.
+  const artKey = lead?.planet === 'Mercury' ? 'mercury-retrograde' : 'retrograde';
+
   return <Card hue={hueOf(leadSign)}>
     <Keepsake
       kicker="Retrogrades for you"
       title={title}
-      art={[{ src: artOf('retrograde') }]}
+      art={[{ src: artOf(artKey) }]}
       signs={[icon(leadSign)]}
       meta={<>{clock.zoneLabel}{lead ? <><br/><strong>{lead.confidenceLabel}</strong></> : null}</>}
     />
