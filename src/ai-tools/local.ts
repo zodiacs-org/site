@@ -11,7 +11,7 @@ import { AI_RESULT_SCHEMA, AI_VERSION, READ_ONLY } from './contracts';
 import { describeDe440Tools } from './de440-contract';
 import { loadPlaceTable } from './features/place-table';
 import { createAiServer } from './server';
-import { normaliseToolCall } from './tools';
+import { normaliseToolCall, offeredTools, type AiDependencies } from './tools';
 import { sanitizeProtocolMessage } from './sanitize';
 
 function respond(run: () => ToolOutcome) {
@@ -24,8 +24,13 @@ function respond(run: () => ToolOutcome) {
   }
 }
 
+// What this server registers: the public-sky tools createAiServer offers on these dependencies (no horoscope window and
+// no switches) and the three local chart tools below. A call to any other tool name is not read (normaliseLine).
+const DEPENDENCIES: AiDependencies = { placeTable: async () => loadPlaceTable() };
+const OFFERED: ReadonlySet<string> = new Set([...offeredTools(DEPENDENCIES), 'get_local_chart_capabilities', 'calculate_natal_chart', 'compare_calculation_records']);
+
 function build() {
-  const server = createAiServer({ placeTable: async () => loadPlaceTable() });
+  const server = createAiServer(DEPENDENCIES);
   server.registerTool('get_local_chart_capabilities', { description: `Local natal and comparison conventions, bounds and privacy. ${PRIVACY.assistant}`, inputSchema: CAPABILITIES_INPUT, annotations: READ_ONLY }, () => respond(() => {
     const outcome = describeLocalChartCapabilities();
     return outcome.ok ? { ok: true, value: { ...outcome.value, adapter: { name: 'zodiacs-developer', version: AI_VERSION, releaseStatus: 'unpublished-candidate', transport: 'stdio' } } } : outcome;
@@ -41,6 +46,9 @@ const friendlyRefusals = new Map<string | number, { tool: string; message: strin
 function normaliseLine(line: Buffer): Buffer {
   try {
     const message = JSON.parse(line.toString('utf8')) as { jsonrpc?: unknown; method?: unknown; id?: unknown; params?: { name?: unknown; arguments?: unknown } };
+    // Only a call to a tool this server offers is read. Any other name reaches the SDK as sent and gets its unknown-tool
+    // error, as before 0.7.2, never a format hint or a refusal for a tool this server does not have.
+    if (typeof message.params?.name !== 'string' || !OFFERED.has(message.params.name)) return line;
     // The SDK's arguments record drops an own __proto__ before a local tool's strict schema runs.
     // All local tools reject this extra field. Refuse it at the stdio boundary without echoing it.
     const args = message.params?.arguments;

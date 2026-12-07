@@ -4,8 +4,8 @@
 
 Not uploaded. Zodiacs 0.7.2 (`integrations/packages/zodiacs-sky-0.7.2.zip`,
 228,725 bytes, SHA-256 `32aba6b0b91a0a55f096595319ee37a11ee08865a6685e7961339b4df515462f`)
-and Developer 0.3.66 (`zodiacs-developer-0.3.66.zip`, 11,023,803 bytes, SHA-256
-`e8bc995691ddacb43dff8b655d3641eeb16f175f8eab12f5934c900120c44e5a`) are built from the
+and Developer 0.3.66 (`zodiacs-developer-0.3.66.zip`, 11,024,096 bytes, SHA-256
+`36868aee7998c8fb6fce5cd5fd279e727f3b6c6e2744d0a9efc9c35188c34d46`) are built from the
 ZOD-441 branch. Against 0.7.1 they change:
 
 - the listing's words (ZOD-449): the subtitle "Check the sky. Compare charts.",
@@ -54,7 +54,12 @@ words and starter prompts on 7 December 2026. Both ZIPs were rebuilt on
 230,138 bytes, SHA-256 `9672c9a2a123ea7b55ad95d8cfc012567aeae957c9cde435c833adcffc1d5571`, and
 232,428 bytes, SHA-256 `fa36b437c863808a5287283ce6624fd95a614d61ff51aabf92de28187662e297`;
 Developer: 11,015,237 bytes, SHA-256
-`5921097d7d82e6839cf680d5f84f803ce97d79839200523b5c6e86ed832db6a2`).
+`5921097d7d82e6839cf680d5f84f803ce97d79839200523b5c6e86ed832db6a2`, and
+11,023,803 bytes, SHA-256
+`e8bc995691ddacb43dff8b655d3641eeb16f175f8eab12f5934c900120c44e5a`). The last
+Developer build reads what people write only for the tools its local server
+offers: a call to any other tool gets the SDK's unknown-tool error, as in
+0.3.65, with no format hint and no refusal for a tool it does not have.
 
 The five positive and three negative review cases are unchanged. The
 pre-submission gate (`CHATGPT_GATE=1 GATE_ALLOW_NO_PAGES=1`) serves `/mcp`

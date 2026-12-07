@@ -54439,8 +54439,10 @@ function respondWithoutLifetimeBoundary(run2) {
     return { isError: true, content: [{ type: "text", text: "The local calculation could not complete. No partial result is returned." }] };
   }
 }
+var DEPENDENCIES = { placeTable: async () => loadPlaceTable() };
+var OFFERED = /* @__PURE__ */ new Set([...offeredTools(DEPENDENCIES), "get_local_chart_capabilities", "calculate_natal_chart", "compare_calculation_records"]);
 function build() {
-  const server = createAiServer({ placeTable: async () => loadPlaceTable() });
+  const server = createAiServer(DEPENDENCIES);
   server.registerTool("get_local_chart_capabilities", { description: `Local natal and comparison conventions, bounds and privacy. ${PRIVACY.assistant}`, inputSchema: CAPABILITIES_INPUT, annotations: READ_ONLY }, () => respond(() => {
     const outcome = describeLocalChartCapabilities();
     return outcome.ok ? { ok: true, value: { ...outcome.value, adapter: { name: "zodiacs-developer", version: AI_VERSION, releaseStatus: "unpublished-candidate", transport: "stdio" } } } : outcome;
@@ -54453,6 +54455,7 @@ var friendlyRefusals = /* @__PURE__ */ new Map();
 function normaliseLine(line) {
   try {
     const message = JSON.parse(line.toString("utf8"));
+    if (typeof message.params?.name !== "string" || !OFFERED.has(message.params.name)) return line;
     const args = message.params?.arguments;
     if (message.jsonrpc === "2.0" && message.method === "tools/call" && (typeof message.id === "string" || typeof message.id === "number") && args && typeof args === "object" && Object.hasOwn(args, "__proto__")) {
       safeOutput.write(JSON.stringify({ jsonrpc: "2.0", id: message.id, error: { code: -32602, message: "Invalid tool arguments." } }) + "\n");

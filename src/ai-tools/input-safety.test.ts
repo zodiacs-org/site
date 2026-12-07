@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createAiNodeHandler } from '../../api/_ai/runtime.mjs';
-import { UNDER_13_REFUSAL, type AiToolName } from './contracts';
+import { INPUT_SCHEMAS, UNDER_13_REFUSAL, type AiToolName } from './contracts';
 import { MINOR_COMPATIBILITY_REFUSAL } from './features/compatibility';
 import { softenMinorPanel, HOROSCOPE_SIGNS } from './horoscope/reading';
 import { nextDayPreview } from './horoscope-variety';
@@ -150,4 +150,73 @@ it('preserves strict validation at the developer stdio boundary too', () => {
   expect(refused.error.code).toBe(-32602);
   expect(JSON.stringify(refused)).not.toContain('__proto__');
   expect(replies.find(reply => reply.id === 3).result.structuredContent.ok).toBe(true);
+});
+
+/** The tools the developer stdio server lists, and its reply to each call, all sent in one session. */
+function stdioSession(calls: { name: string; arguments: Record<string, unknown> }[]) {
+  const lines = [
+    { jsonrpc: '2.0', id: 'initialize', method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'fixture', version: '1' } } },
+    { jsonrpc: '2.0', method: 'notifications/initialized' },
+    { jsonrpc: '2.0', id: 'list', method: 'tools/list' },
+    ...calls.map((params, id) => ({ jsonrpc: '2.0', id, method: 'tools/call', params })),
+  ];
+  const entry = fileURLToPath(new URL('../../plugins/zodiacs-developer/mcp/server.mjs', import.meta.url));
+  const run = spawnSync(process.execPath, [entry], { input: lines.map(line => JSON.stringify(line)).join('\n') + '\n', encoding: 'utf8', timeout: 120_000 });
+  expect(run.status).toBe(0);
+  const replies = run.stdout.trim().split('\n').map(line => JSON.parse(line));
+  return {
+    tools: replies.find(reply => reply.id === 'list').result.tools.map((tool: { name: string }) => tool.name) as string[],
+    replies: calls.map((_, id) => replies.find(reply => reply.id === id)),
+  };
+}
+
+// The developer server offers the public-sky tools and its three local chart tools. Friendly input, the format hints
+// and the refusals belong to those; a call to any other tool gets the SDK's unknown-tool error, as before 0.7.2.
+describe('the developer stdio server', () => {
+  it('answers a tool it does not offer with the unknown-tool error, whatever its arguments hold', () => {
+    const fields = { birthDate: '2020-04-17', date: '04/05/2020', zone: 'EST', sign: 'LEO' };
+    const calls = [
+      { name: 'no_such_tool', arguments: fields },
+      { name: 'get_natal_chart', arguments: { birthDate: '2020-04-17', zone: 'EST' } },
+      { name: 'get_natal_chart', arguments: JSON.parse('{"birthDate":"April 17, 2020","zone":"EST","__proto__":null}') },
+      { name: 'get_horoscope', arguments: { sign: 'LEO', birthDate: '04/05/2020', zone: 'EST' } },
+      { name: 'get_compatibility', arguments: { a: { birthDate: '2010-06-15', zone: 'EST' }, b: { birthDate: '2020-04-17' } } },
+      { name: 'get_occasion_sky', arguments: { occasion: 'birthday', date: '04/05/2020', zone: 'EST' } },
+      // Every tool with an input schema, given fields that a friendly reading or a child's refusal would act on.
+      ...Object.keys(INPUT_SCHEMAS).map(name => ({ name, arguments: fields })),
+    ];
+    const { tools, replies } = stdioSession(calls);
+    const [unknownTool] = replies;
+    expect(unknownTool).toEqual({ jsonrpc: '2.0', id: 0, error: { code: -32602, message: expect.any(String) } });
+    const unoffered = calls.map((call, id) => ({ name: call.name, id, reply: replies[id] })).filter(({ name }) => !tools.includes(name));
+    expect(unoffered.map(({ name }) => name)).toEqual(expect.arrayContaining(['get_natal_chart', 'get_horoscope', 'get_compatibility', 'get_occasion_sky', 'get_birthday', 'get_year_score']));
+    for (const { name, id, reply } of unoffered) expect(reply, name).toEqual({ ...unknownTool, id });
+  }, 180_000);
+
+  it('reads friendly input and refuses an extra __proto__ for each tool it offers, as the tools themselves do', async () => {
+    const calls = [
+      { name: 'check_sky_fact', arguments: { kind: 'PHASE', phase: 'full', date: 'October 1, 2026' } },
+      { name: 'check_sky_fact', arguments: { kind: 'phase', phase: 'full', date: '2026-10-01' } },
+      { name: 'check_sky_fact', arguments: { kind: 'phase', phase: 'full', date: '04/05/2026' } },
+      { name: 'get_upcoming_events', arguments: { zone: 'EST' } },
+      { name: 'get_sky', arguments: { zone: 'GMT+2' } },
+      ...['get_capabilities', 'get_local_chart_capabilities', 'calculate_natal_chart', 'compare_calculation_records'].map(name => ({ name, arguments: JSON.parse('{"__proto__":null}') })),
+      { name: 'get_local_chart_capabilities', arguments: {} },
+    ];
+    const { tools, replies } = stdioSession(calls);
+    expect(tools).toEqual(expect.arrayContaining(calls.map(call => call.name)));
+    const [friendly, canonical] = replies;
+    expect(friendly.result.structuredContent).toMatchObject({ ok: true, tool: 'check_sky_fact' });
+    expect(friendly.result.structuredContent).toEqual(canonical.result.structuredContent);
+    for (const id of [2, 3, 4]) {
+      const direct = await executeAiTool(calls[id].name as AiToolName, calls[id].arguments, {});
+      expect(direct).toMatchObject({ ok: false, error: { code: 'invalid-arguments' } });
+      expect(replies[id].result).toEqual({ isError: true, content: [{ type: 'text', text: JSON.stringify(direct) }], structuredContent: direct });
+    }
+    for (const reply of replies.slice(5, 9)) {
+      expect(reply.error.code).toBe(-32602);
+      expect(JSON.stringify(reply)).not.toContain('__proto__');
+    }
+    expect(replies[9].result.isError).not.toBe(true);
+  }, 180_000);
 });
