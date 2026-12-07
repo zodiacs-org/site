@@ -950,6 +950,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The privacy page's paragraph on the five anonymous funnel counts (ZOD-428, shown while
   // PUBLIC_FUNNEL_COUNTERS_ENABLED=1) and its new date, last so it wins.
   ['/privacy/', '2026-12-07'] as const,
+  // Above-the-fold birth chart form layout, post-chart full-width level bar, and PersonalSkyEmblem (ZOD-423, ZOD-426).
+  ['/birth-chart/', '2026-12-07'] as const,
 ]);
 
 function getLastmod(loc: string): string {

@@ -10,6 +10,8 @@ import { CheckOurMath, ResultOpening } from './ChartTrust';
  *   'moon'   — moon-focused result view (same engine)
  *   'rising' — rising-focused result view (time required)
  */
+import type { ComponentChildren } from 'preact';
+import { settledSignIndex } from '../lib/profile/settled-signs';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BirthFields, birthDateForChart, calendarInPlay, loadBirthCalendar, type CalendarChoice } from './BirthFields';
 import AstroTerm from './AstroTerm';
@@ -91,7 +93,12 @@ import '../styles/evidence-disclosure.css';
 
 type Mode = 'full' | 'moon' | 'rising';
 
-interface Props { mode: Mode; locale?: Locale }
+interface Props {
+  mode: Mode;
+  locale?: Locale;
+  levels?: ComponentChildren;
+  toggleBelowTime?: boolean;
+}
 
 interface RunInput {
   date: string;
@@ -132,6 +139,9 @@ const loadWheel = createModuleLoader(() => import('../lib/wheel/Wheel'));
 // The Sun card's lockup ring and the sign it turns to (ring-front.ts): small
 // and optional, so a failed download only leaves the card without its ring.
 const loadRingTurn = createModuleLoader(() => import('./RingTurn'));
+// The English full result's opening line and its sky emblem: fetched beside the
+// engine and waited for, like the readings, so it arrives with the result.
+const loadChartMirror = createModuleLoader(() => import('./ChartMirror'));
 const loadChartControls = createModuleLoader(() => import('./ChartActionDock'));
 const loadCalculatorReceipt = createModuleLoader(() => import('../lib/engine/calculator-receipt'));
 const loadNotices = createModuleLoader(() => import('../lib/chart-notices'));
@@ -308,7 +318,7 @@ function initialField(selector: string): HTMLInputElement | HTMLSelectElement | 
   return globalThis.document?.querySelector(selector) as HTMLInputElement | HTMLSelectElement | null | undefined;
 }
 
-export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Props) {
+export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels, toggleBelowTime }: Props) {
   const locale = normalizeCatalogLocale(rawLocale);
   const russianCopy = locale === 'ru' ? russianRuntime() : null;
   const releasedLocale: ReleasedLocale | null = locale === 'ru' ? null : locale;
@@ -366,10 +376,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
     ? 'placidus' : 'whole');
   const [chart, setChart] = useState<Chart | null>(null);
   const [engine2Notices, setEngine2Notices] = useState<Engine2NoticeItem[]>([]);
+  const [editingDetails, setEditingDetails] = useState(false);
   const [resultCount, setResultCount] = useState(0);
   const firstResult = resultCount === 1;
   const [Wheel, setWheel] = useState<Awaited<ReturnType<typeof loadWheel>>['default'] | null>(null);
   const [RingTurn, setRingTurn] = useState<Awaited<ReturnType<typeof loadRingTurn>> | null>(null);
+  const [mirror, setMirror] = useState<Awaited<ReturnType<typeof loadChartMirror>> | null>(null);
   // Read on the birthplace's own local mean time. Since engine rc.15 the
   // `lmt` flag says so too, whole minutes included; before, it marked only an
   // offset with seconds, which a whole-minute mean time lacked.
@@ -482,6 +494,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
     clearPostChartContext();
     shareRuntimeRef.current.primary = undefined;
     setChart(null);
+    setEditingDetails(false);
     setEngine2Notices([]);
     setOnMeanTime(false);
     setComputedInput(null);
@@ -1495,6 +1508,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
     openDetails(linked, nextMineHandoff, 'shared_details');
   }, []);
 
+  const formSummary = levels && chart ? computedInput : null;
+  const hasResult = Boolean(chart || positionsOnly);
+  useLayoutEffect(() => {
+    const grid = formRef.current?.closest('.bc-grid');
+    grid?.toggleAttribute('data-chart-result', hasResult);
+    return () => grid?.removeAttribute('data-chart-result');
+  }, [hasResult]);
+
   useLayoutEffect(() => {
     if (busy || !focusAfterComputeRef.current) return;
     if (error) {
@@ -1572,6 +1593,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
       const readingsReady = showsEnglishInterpretation
         ? loadInterpretations().then((module) => module.bigThree, () => null)
         : null;
+      // Optional too: a failed download leaves the result without its opening line.
+      const mirrorReady = mode === 'full' && showsEnglishInterpretation
+        ? loadChartMirror().catch(() => null)
+        : null;
       const engine = await loadEngine();
       if (!runIsCurrent()) return;
       await localTimeReady;
@@ -1582,6 +1607,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
         const read = await readingsReady;
         if (!runIsCurrent()) return;
         if (read) setReadBigThree(() => read);
+      }
+      if (mirrorReady) {
+        const module = await mirrorReady;
+        if (!runIsCurrent()) return;
+        if (module) setMirror(module);
       }
       let receiptModule: Awaited<ReturnType<typeof loadCalculatorReceipt>> | null = null;
       if (mode === 'full') {
@@ -2343,7 +2373,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
         : mode === 'rising'
           ? [{ kind: 'rising', title: t(locale, 'yourRisingSign'), lon: asc }]
           : [
-            { kind: 'sun', title: t(locale, 'sun'), lon: sun.lon },
+            { kind: 'sun', title: t(locale, 'sun'),
+              lon: settledSignIndex('Sun', sun.lon, chart.input.timeKnown) === null ? null : sun.lon },
             { kind: 'moon', title: t(locale, 'moon'), lon: moon.lon },
             { kind: 'rising', title: t(locale, 'rising'), lon: asc },
           ];
@@ -2368,11 +2399,22 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
   const CommunicationRead = communicationSurface?.default;
   const PushOptIn = pushOptIn?.default;
   const PwaInstallPrompt = pwaInstallModule?.default;
+  // Whose chart the result reads as: the reader's own, or someone else's.
+  const resultSubject = subjectMode === 'other' || personName ? 'other' : 'self';
+  // The aspect lines the wheel draws. The inspector's hint names them only
+  // when there are some, as it names houses only when the wheel draws them.
+  const wheelAspects = mode === 'full' && chart && lens === 'natal'
+    ? chart.aspects.filter((a) => (
+        a.orb < 6
+        && aspectTypes.includes(a.type)
+        && (!tourVisual || (!moonAmbiguous && !moonAspectsUnsettled(chart)) || (a.a !== 'Moon' && a.b !== 'Moon'))
+      ))
+    : [];
   // The opening line, the math receipt and the birth-time window. They follow
   // the answer (the big three and, in full mode, the wheel), not precede it.
   const resultContext = chart && (
     <>
-      <ResultOpening locale={locale} kind={subjectMode === 'other' || personName ? 'other' : 'self'} />
+      <ResultOpening locale={locale} kind={resultSubject} />
       <CheckOurMath locale={locale} utc={chart.input.utc} basis={chart.input.timeKnown ? 'birth' : 'reference'} />
       {locale === 'en' && mode === 'full' && chart.input.timeKnown
         && !chart.flags.includes('no-time') && computedInput && (
@@ -2412,7 +2454,15 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
         onSubmit={compute}
         aria-busy={busy} noValidate
       >
-        <div class="core calc__core">
+        {formSummary && (
+          <button type="button" class="bc-edit" aria-controls="bc-birth-details" aria-expanded={editingDetails}
+            onClick={() => setEditingDetails(!editingDetails)}>
+            <span>Birth details · {formSummary.writtenJulianDate ?? formSummary.date} · {formSummary.timeKnown ? formSummary.time : 'Time unknown'} · {formSummary.city.name}</span>
+            <strong>{editingDetails ? 'Close' : 'Edit'}</strong>
+          </button>
+        )}
+        <div class="core calc__core" id={levels ? 'bc-birth-details' : undefined}
+          data-collapsed={formSummary && !editingDetails ? '' : undefined}>
           <div class="calc__fields">
             <BirthFields
               locale={locale}
@@ -2453,6 +2503,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                 setFieldErrors((current) => current.place ? { ...current, place: false } : current);
               }}
               showUnknownTime={mode !== 'rising'}
+              toggleBelowTime={toggleBelowTime}
               requireKnownTime
               timeHelp={mode === 'rising' ? locale === 'en' ? (
                 <>
@@ -2532,6 +2583,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
           <CalculationReload error={error} locale={locale} />
         </div>
       </form>
+      {levels}
 
       {positionsOnly && PositionsOnlyView && (
         <>
@@ -2605,14 +2657,20 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
             </p>
           )}
 
+          {mode === 'full' && locale === 'en' && mirror && <mirror.default chart={chart} subject={resultSubject} />}
+
           {/* Big three / hero cards */}
           <div class={`calc__three calc__three--${heroCards.length}`}>
             {heroCards.map(({ kind, title, lon }) => {
+              const cue = mode === 'full' && locale === 'en' && mirror && lon !== null
+                ? <span class="three-card__mirror">{mirror.mirrorCue(kind, resultSubject)}</span>
+                : null;
               if (kind === 'moon' && moonIsUncertain(chart)) {
                 return (
                   <div class="three-card shell" key={kind} data-moon-uncertain>
                     <div class="core three-card__core">
                       <span class="mono--label">{title}</span>
+                      {cue}
                       <span class="three-card__sign">{moonLabel(chart, locale)}</span>
                       <p class="three-card__read">{t(locale, 'needsBirthTime')}</p>
                       {moonCandidates(chart).map((slug) => (
@@ -2629,6 +2687,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                   <div class="three-card shell" key={kind}>
                     <div class="core three-card__core">
                       <span class="mono--label">{title}</span>
+                      {cue}
                       <p class="three-card__missing">{t(locale, 'needsBirthTime')}</p>
                     </div>
                   </div>
@@ -2643,6 +2702,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                   {/* The Sun card holds the lockup ring at its foot, out of the flow (RingTurn). */}
                   <div class="core tinted three-card__core" style={kind === 'sun' && mode === 'full' ? 'position:relative' : undefined}>
                     <span class="mono--label">{title}</span>
+                    {cue}
                     <span class="three-card__sign">
                       <picture class="three-card__icon">
                         <img src={signIcon(128, s.slug)} width="44" height="44" alt="" decoding="async" />
@@ -2732,13 +2792,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                           asc={asc}
                           mc={chart.angles?.mc ?? null}
                           cusps={viewCusps}
-                          aspects={lens === 'natal'
-                            ? chart.aspects.filter((a) => (
-                                a.orb < 6
-                                && aspectTypes.includes(a.type)
-                                && (!tourVisual || (!moonAmbiguous && !moonAspectsUnsettled(chart)) || (a.a !== 'Moon' && a.b !== 'Moon'))
-                              ))
-                            : []}
+                          aspects={wheelAspects}
                           renderOverlay={lensRing ?? undefined}
                           animate={firstResult || 'fade'}
                           interactive={{
@@ -2880,6 +2934,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                             onSelect={applySelect}
                             locale={locale}
                             banner={banner}
+                            housesVisible={viewCusps !== null}
+                            aspectsVisible={wheelAspects.length > 0}
                           />
                         )}
                         onSelect={applySelect}
@@ -2921,6 +2977,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                           selection={selection}
                           onSelect={applySelect}
                           locale={locale}
+                          housesVisible={viewCusps !== null}
+                          aspectsVisible={wheelAspects.length > 0}
                         />
                       )}
                       {shareInput && ChartActionDock && (
