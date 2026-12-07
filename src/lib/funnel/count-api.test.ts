@@ -317,11 +317,13 @@ describe('the migration', () => {
   const code = sql.replace(/--.*$/gmu, '');
   const words = (list: string) => list.split(',').map((word) => word.trim().slice(1, -1));
 
-  it('names exactly the five words, in the table and in the function', () => {
+  it('names exactly the five words, in the table and in both functions', () => {
     const table = code.match(/event text not null check \(event in \(([^)]*)\)\)/u)?.[1];
     const fn = code.match(/count_event not in \(([^)]*)\)/u)?.[1];
+    const report = code.match(/pg_catalog\.unnest\(array\[([^\]]*)\]\)/u)?.[1];
     expect(words(table ?? '')).toEqual([...FUNNEL_EVENTS]);
     expect(words(fn ?? '')).toEqual([...FUNNEL_EVENTS]);
+    expect(words(report ?? '')).toEqual([...FUNNEL_EVENTS]);
   });
 
   it('takes the arguments the endpoint sends', () => {
@@ -342,6 +344,10 @@ describe('the migration', () => {
     expect(code).toContain('grant select, insert, update on table funnel_private.daily_counts to service_role;');
     expect(code).toContain('revoke all on function public.funnel_count_v1(text, text) from public, anon, authenticated;');
     expect(code).toContain('grant execute on function public.funnel_count_v1(text, text) to service_role;');
+    // The report reads the same totals, and only the service role may call it.
+    expect(code).toContain('revoke all on function public.funnel_counts_report_v1(text, integer) from public, anon, authenticated;');
+    expect(code).toContain('grant execute on function public.funnel_counts_report_v1(text, integer) to service_role;');
+    expect(code).not.toMatch(/grant[^;]*\bto\b[^;]*\b(?:anon|authenticated|public)\b/iu);
     expect(code).toContain('security invoker');
     expect(code).not.toMatch(/security definer|\bdelete\b|\btruncate\b/iu);
     expect(code).toContain("(pg_catalog.clock_timestamp() at time zone 'UTC')::date");

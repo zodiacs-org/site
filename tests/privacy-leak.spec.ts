@@ -1,16 +1,19 @@
 /**
  * Network leak proof for the calculators. With funnel counts off, the flows
  * make zero writes to the site's own host. With them on, only the natal form's
- * start and completion POSTs may go there. Every request is scanned for the
- * birth date, time, place and coordinates in the written forms listed below. Plain `npm test` skips it (it needs Chrome and a server), and
- * no workflow runs it yet: it is run by hand. After `npm run build`:
+ * start and completion POSTs may go there, each one exactly the count the
+ * counter sends (tests/privacy-leak-allowlist.ts). Every request is scanned for the
+ * birth date, time, place and coordinates in the written forms listed below. Plain `npm test` runs only the checks of the
+ * write allowance below; the flows need Chrome and a server, so it skips them, and
+ * no workflow runs them yet: they are run by hand. After `npm run build`:
  *
  *   PRIVACY_LEAK=1 npx vitest run tests/privacy-leak.spec.ts --reporter=verbose
  *       the build in dist/, served on 127.0.0.1
  *   PRIVACY_LEAK=1 PRIVACY_LEAK_BASE_URL=https://<preview-host> npx vitest run tests/privacy-leak.spec.ts --reporter=verbose
  *       a deployment
  *
- *   PUBLIC_FUNNEL_COUNTERS_ENABLED  set to 1 only when testing a flag-on build.
+ *   PUBLIC_FUNNEL_COUNTERS_ENABLED  set to 1 only when testing a flag-on build. Unset, any
+ *                         write to the site's own host fails, an exact count included.
  *   PRIVACY_LEAK_BASE_URL  the deployment to test. (Not BASE_URL: Vitest sets that
  *                         itself inside the test process.)
  *   VERCEL_BYPASS         a protected preview's bypass token. It is sent once, to the
@@ -86,6 +89,7 @@ import type { Browser, BrowserContext, Page, Request } from 'playwright-core';
 import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
 import { startPreview } from './visual/preview-server.mjs';
 import { FUNNEL_CONTENT_TYPE, FUNNEL_COUNT_PATH, type FunnelEvent } from '../src/lib/funnel/events';
+import { countedEvent, funnelCountProblems } from './privacy-leak-allowlist';
 
 const FUNNEL_ENABLED = process.env.PUBLIC_FUNNEL_COUNTERS_ENABLED === '1';
 const NATAL_EVENTS = ['chart_started', 'chart_completed'] as const;
@@ -241,22 +245,12 @@ function ownHostWrite(entry: Recorded, own: string): boolean {
 function expectFlowWrites(requests: Recorded[], origin: string, funnel: boolean, events: readonly FunnelEvent[]) {
   const own = hostOf(origin);
   const writes = requests.filter((entry) => ownHostWrite(entry, own) || new URL(entry.url).pathname === FUNNEL_COUNT_PATH);
-  if (!funnel || !events.length) {
-    expect(writes.map(line), 'unexpected writes or counter requests').toEqual([]);
-    return;
-  }
-  expect(writes.map((entry) => entry.body).sort(), 'one exact body per expected event')
-    .toEqual(events.map((event) => JSON.stringify({ event })).sort());
-  for (const entry of writes) {
-    expect(entry.method).toBe('POST');
-    expect(entry.url).toBe(origin + FUNNEL_COUNT_PATH);
-    expect(['form', 'submit']).toContain(entry.phase);
-    expect(entry.fullHeadersRead, 'full network headers, including cookies, were available').toBe(true);
-    const headers = new Headers(entry.headers);
-    expect(headers.get('content-type')).toBe(FUNNEL_CONTENT_TYPE);
-    expect(headers.has('cookie')).toBe(false);
-    expect(headers.has('referer')).toBe(false);
-  }
+  // Every write must be an exact funnel count, and with the switch off none is.
+  const refused = writes.map((entry) => [line(entry), funnelCountProblems(entry, origin, funnel)] as const).filter(([, problems]) => problems.length);
+  expect(refused.map(([request, problems]) => `${request}: ${problems.join('; ')}`), 'writes that are not an exact funnel count').toEqual([]);
+  // And they are exactly this flow's counts, made while the visitor is on the page.
+  expect(writes.map((entry) => countedEvent(entry)).sort(), 'one count per expected event').toEqual(funnel ? [...events].sort() : []);
+  for (const entry of writes) expect(['form', 'submit'], line(entry)).toContain(entry.phase);
 }
 
 describe('the funnel write allowance in calculator privacy traces', () => {
@@ -282,7 +276,8 @@ describe('the funnel write allowance in calculator privacy traces', () => {
       { url: 'https://foreign.test' + FUNNEL_COUNT_PATH }, { method: 'PUT' }, { phase: 'leave' },
       { body: '' }, { body: '{"event":"chart_saved_local"}' }, { body: '{"event":"chart_started","extra":0}' },
       { headers: { ...counts[0]!.headers, cookie: 'test=1' } }, { headers: { ...counts[0]!.headers, Referer: origin } },
-      { headers: { 'content-type': 'application/json' } }, { fullHeadersRead: false },
+      { headers: { 'content-type': 'application/json' } }, { fullHeadersRead: false }, { serviceWorker: true },
+      { headers: { ...counts[0]!.headers, 'x-visitor-id': 'v-4f1c' } }, { headers: { ...counts[0]!.headers, origin: 'https://foreign.test' } },
     ];
     for (const change of changes) {
       expect(() => expectFlowWrites([{ ...counts[0]!, ...change }, counts[1]!], origin, true, NATAL_EVENTS)).toThrow();

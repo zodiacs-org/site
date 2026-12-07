@@ -132,4 +132,127 @@ do $$ begin
 end; $$;
 rollback;
 select pg_temp.assert_funnel((select count(*) = 2 from funnel_private.daily_counts), 'aborted count rolls back');
-select 'Funnel counts SQL passed: permissions, five steps and nothing else, 24 concurrent backends without lost counts, UTC day, rollover and rollback' as result;
+
+-- The report (scripts/funnel-counts-report.mjs): one scope's totals by UTC day,
+-- read only, and for the service role alone.
+select pg_temp.assert_funnel(not has_function_privilege('public', 'public.funnel_counts_report_v1(text,integer)', 'execute'), 'PUBLIC report denied');
+select pg_temp.assert_funnel(not has_function_privilege('anon', 'public.funnel_counts_report_v1(text,integer)', 'execute'), 'anonymous report denied');
+select pg_temp.assert_funnel(not has_function_privilege('authenticated', 'public.funnel_counts_report_v1(text,integer)', 'execute'), 'authenticated report denied');
+select pg_temp.assert_funnel(has_function_privilege('service_role', 'public.funnel_counts_report_v1(text,integer)', 'execute'), 'service role may read the report');
+select pg_temp.assert_funnel((select not prosecdef and provolatile = 's' and 'search_path=""' = any(proconfig) from pg_proc where oid = 'public.funnel_counts_report_v1(text,integer)'::regprocedure), 'report is stable, security invoker, with an empty search path');
+select pg_temp.assert_funnel((select count(*) = 1 from pg_proc where proname = 'funnel_counts_report_v1'), 'one report function and no other signature');
+select pg_temp.assert_funnel((select relrowsecurity from pg_class where oid = 'funnel_private.daily_counts'::regclass), 'RLS still enabled beside the report');
+
+-- Browser roles cannot read the totals, and a stray execute grant would not
+-- open them either: the report reads with the caller's own rights.
+begin;
+set local role anon;
+do $$ begin
+  begin perform public.funnel_counts_report_v1('production', 7); raise exception 'anonymous report read';
+  exception when insufficient_privilege then null; end;
+end; $$;
+rollback;
+begin;
+set local role authenticated;
+do $$ begin
+  begin perform public.funnel_counts_report_v1('preview', 7); raise exception 'authenticated report read';
+  exception when insufficient_privilege then null; end;
+end; $$;
+rollback;
+begin;
+grant execute on function public.funnel_counts_report_v1(text, integer) to anon, authenticated;
+set local role anon;
+do $$ begin
+  begin perform public.funnel_counts_report_v1('production', 7); raise exception 'a stray grant opened the totals to anon';
+  exception when insufficient_privilege then null; end;
+end; $$;
+reset role;
+set local role authenticated;
+do $$ begin
+  begin perform public.funnel_counts_report_v1('production', 7); raise exception 'a stray grant opened the totals to authenticated';
+  exception when insufficient_privilege then null; end;
+end; $$;
+rollback;
+select pg_temp.assert_funnel(not has_function_privilege('anon', 'public.funnel_counts_report_v1(text,integer)', 'execute'), 'the stray grant rolled back');
+
+-- Only the two scopes and 1 to 90 days, even for the service role.
+begin;
+set local role service_role;
+do $$ declare report_scope text; report_days integer; begin
+  foreach report_scope in array array[null, '', 'Production', ' production', 'staging', 'all', 'production, preview'] loop
+    begin perform public.funnel_counts_report_v1(report_scope, 7);
+      raise exception 'Funnel counts assertion: report took scope %', coalesce(report_scope, 'null');
+    exception when invalid_parameter_value then null; end;
+  end loop;
+  foreach report_days in array array[null, 0, -1, 91, 365, 2147483647, -2147483648] loop
+    begin perform public.funnel_counts_report_v1('production', report_days);
+      raise exception 'Funnel counts assertion: report took % days', coalesce(report_days::text, 'null');
+    exception when invalid_parameter_value then null; end;
+  end loop;
+end; $$;
+rollback;
+
+-- Exact totals: every day of the window, oldest first, each step in order, 0
+-- where nothing was counted, and nothing from the other scope or outside the
+-- window. A cell is written as 'days before today, step, count'.
+create function pg_temp.assert_funnel_report(report_scope text, report_days integer, counted text[], total bigint) returns void language plpgsql as $$
+declare
+  today constant date := (now() at time zone 'UTC')::date;
+  steps constant text[] := array['chart_started', 'chart_completed', 'chart_saved_local', 'profile_opened_with_save', 'return_today_d2_d7'];
+  found_rows bigint;
+  found_total bigint;
+  in_order boolean;
+  cells text[];
+begin
+  select count(*), coalesce(sum(r.count), 0),
+      coalesce(bool_and(r.day_utc = today - (report_days - 1) + ((r.n - 1) / 5)::integer and r.event = steps[((r.n - 1) % 5)::integer + 1]), false),
+      coalesce(array_agg((today - r.day_utc) || ' ' || r.event || ' ' || r.count order by r.n) filter (where r.count <> 0), '{}')
+    into found_rows, found_total, in_order, cells
+    from public.funnel_counts_report_v1(report_scope, report_days) with ordinality as r(day_utc, event, count, n);
+  if found_rows <> report_days * 5 or not in_order then
+    raise exception 'Funnel counts assertion: % report for % days has % rows, in order: %', report_scope, report_days, found_rows, in_order;
+  end if;
+  if cells is distinct from counted or found_total <> total then
+    raise exception 'Funnel counts assertion: % report for % days holds % (total %)', report_scope, report_days, cells, found_total;
+  end if;
+end; $$;
+
+-- One transaction, so the fixture and every report share the same UTC date.
+begin;
+delete from funnel_private.daily_counts;
+insert into funnel_private.daily_counts (day_utc, scope, event, count)
+  select (now() at time zone 'UTC')::date - fixture.back, fixture.scope, fixture.event, fixture.count
+  from (values
+    (0, 'production', 'chart_started', 40), (0, 'production', 'chart_completed', 30), (0, 'production', 'chart_saved_local', 12),
+    (0, 'production', 'profile_opened_with_save', 5), (0, 'production', 'return_today_d2_d7', 2),
+    (3, 'production', 'chart_started', 7), (6, 'production', 'return_today_d2_d7', 1),
+    (7, 'production', 'chart_started', 1000), (89, 'production', 'chart_completed', 9), (90, 'production', 'chart_completed', 500),
+    (-1, 'production', 'chart_started', 777),
+    (0, 'preview', 'chart_started', 3), (0, 'preview', 'chart_completed', 99), (3, 'preview', 'chart_started', 1)
+  ) as fixture(back, scope, event, count);
+set local role service_role;
+select pg_temp.assert_funnel_report('production', 7, array['6 return_today_d2_d7 1', '3 chart_started 7', '0 chart_started 40', '0 chart_completed 30',
+  '0 chart_saved_local 12', '0 profile_opened_with_save 5', '0 return_today_d2_d7 2'], 97);
+select pg_temp.assert_funnel_report('preview', 7, array['3 chart_started 1', '0 chart_started 3', '0 chart_completed 99'], 103);
+select pg_temp.assert_funnel_report('production', 1, array['0 chart_started 40', '0 chart_completed 30', '0 chart_saved_local 12',
+  '0 profile_opened_with_save 5', '0 return_today_d2_d7 2'], 89);
+select pg_temp.assert_funnel_report('preview', 1, array['0 chart_started 3', '0 chart_completed 99'], 102);
+select pg_temp.assert_funnel_report('production', 8, array['7 chart_started 1000', '6 return_today_d2_d7 1', '3 chart_started 7', '0 chart_started 40',
+  '0 chart_completed 30', '0 chart_saved_local 12', '0 profile_opened_with_save 5', '0 return_today_d2_d7 2'], 1097);
+select pg_temp.assert_funnel_report('production', 90, array['89 chart_completed 9', '7 chart_started 1000', '6 return_today_d2_d7 1', '3 chart_started 7',
+  '0 chart_started 40', '0 chart_completed 30', '0 chart_saved_local 12', '0 profile_opened_with_save 5', '0 return_today_d2_d7 2'], 1106);
+select pg_temp.assert_funnel_report('preview', 90, array['3 chart_started 1', '0 chart_started 3', '0 chart_completed 99'], 103);
+rollback;
+
+-- The report writes nothing: it answers inside a read-only transaction, and
+-- the totals are as they were.
+begin read only;
+set local role service_role;
+do $$ begin
+  if (select count(*) from public.funnel_counts_report_v1('production', 7)) <> 35 then
+    raise exception 'Funnel counts assertion: the report answers in a read-only transaction';
+  end if;
+end; $$;
+commit;
+select pg_temp.assert_funnel((select count(*) = 2 and sum(count) = 3 from funnel_private.daily_counts), 'the report leaves the totals as they were');
+select 'Funnel counts SQL passed: permissions, five steps and nothing else, 24 concurrent backends without lost counts, UTC day, rollover and rollback, and a read-only report for the service role alone' as result;

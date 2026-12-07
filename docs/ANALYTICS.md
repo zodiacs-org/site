@@ -135,17 +135,42 @@ nothing (the call sites fold away at build time) and the endpoint answers 404.
 - Database (`supabase/migrations/20261204090000_funnel_counts_daily.sql`,
   not applied): `funnel_private.daily_counts (day_utc, scope, event, count)`,
   RLS on, no browser-role access, written only by `funnel_count_v1` as the
-  service role; the table and the function both refuse any other word. Read
-  the totals in the SQL editor:
-  `select day_utc, event, count from funnel_private.daily_counts where scope = 'production' order by day_utc desc, event;`
+  service role; the table and the function both refuse any other word.
+  `funnel_counts_report_v1(report_scope, report_days)` reads one scope's
+  totals for 1 to 90 UTC days ending on the database's UTC date: every day
+  and step, oldest first, 0 where nothing was counted. It is stable and
+  security invoker, writes nothing, and only the service role may call it.
+- Weekly scoreboard, with no SQL editor:
+  `node scripts/funnel-counts-report.mjs [--days 1-90] [--scope production|preview] [--json]`,
+  with `PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in the
+  environment (the same pair `scripts/guide-feedback-report.mjs` reads). It
+  makes one read-only GET of the report function and prints each day, each
+  week (seven days ending today, the oldest possibly shorter) and the rate
+  from each step to the next (started to completed, completed to saved,
+  saved to profile, profile to returned), or all of it as JSON. Defaults: 7
+  days, production. A browser counts a step at most once a UTC day, so these
+  are daily totals, not people, and the return trails the saves by 2 to 7
+  days. It never prints the key or the URL. In the SQL editor the same
+  totals are `select * from public.funnel_counts_report_v1('production', 7);`.
 - Switch-on, each step the owner's: apply the migration; set
   `PUBLIC_FUNNEL_COUNTERS_ENABLED=1` in production and redeploy (the privacy
   page describes the counts only while it is set); optionally add a Vercel
-  Firewall rate-limit rule on `/api/funnel/count`. `tests/privacy-leak.spec.ts`
-  requires zero writes to the site's own host by default. When testing a
-  flag-on build, pass the same flag to the test process. The natal flow then
-  expects one start and one completion POST. The compatibility and invitation
-  flows still require zero writes.
+  Firewall rate-limit rule on `/api/funnel/count`.
+- Privacy leak test (`tests/privacy-leak.spec.ts`, run by hand): by default
+  it requires zero writes to the site's own host. When testing a flag-on
+  build, pass the same flag to the test process. Every write must then be an
+  exact count (`tests/privacy-leak-allowlist.ts`): a POST from the page, not
+  its service worker, to `/api/funnel/count` on the page's own origin with
+  no query or fragment; a body that is byte for byte `{"event":"<word>"}`
+  for one of the five words; `Content-Type: application/json; version=2`;
+  no cookie and no Referer in the full network headers; an Origin, when
+  sent, that is the page's own and a `Sec-Fetch-Site`, when sent, of
+  `same-origin`; and no header a browser does not add by itself. The natal
+  flow then expects one start and one completion count, and the
+  compatibility and invitation flows still require zero writes. Any other
+  write, extra field, unknown word, query, cookie or added header fails, and
+  with the flag off so does an exact count. `npm test` runs the allowance's
+  own checks (`tests/privacy-leak-allowlist.test.ts`).
 
 ## Directive event taxonomy
 
