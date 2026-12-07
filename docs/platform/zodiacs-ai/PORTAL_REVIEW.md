@@ -4,8 +4,8 @@
 
 Not uploaded. Zodiacs 0.7.3 (`integrations/packages/zodiacs-sky-0.7.3.zip`,
 229,415 bytes, SHA-256 `828711709bb8663998afc7490f5177629bd0cc2918a59a2d75bb5bce5971a031`)
-and Developer 0.3.67 (`zodiacs-developer-0.3.67.zip`, 11,043,928 bytes, SHA-256
-`58764ef3f709d97cb550664b3a0494923c3feb843e278eb135afce106a7b5e8d`) are built at the owner's
+and Developer 0.3.67 (`zodiacs-developer-0.3.67.zip`, 11,043,128 bytes, SHA-256
+`898decbb99d4285aff6dd1ace7ac8860198f0d1f44cdb957eac8498909f1ef4d`) are built at the owner's
 request of 7 December 2026, for the first starter prompt, "Is Mercury
 retrograde right now?": its tool, `check_sky_fact`, was one of the four with
 no Zodiacs card, so the answer showed as a plain box. Against 0.7.2 they
@@ -34,8 +34,9 @@ change:
   for it.
 
 The five positive and three negative review cases are unchanged. Nothing in
-the portal was changed. An upload, a submission and the production deploy
-wait for Dias's yes.
+the portal was changed. Uploading the 0.7.3 bundle to OpenAI and submitting
+it wait for Dias's yes. A merge under the strict merge rule in `AGENTS.md`
+includes the automatic production deploy that follows it.
 
 ## Zodiacs 0.7.2 prepared, 4 December 2026, and rebuilt, 7 December 2026
 

@@ -32,7 +32,7 @@ import type { RetrogradeForMeData } from '../personal/retrograde-for-me';
 import type { PersonalDayData } from '../personal/personal-day';
 import type { NumerologyData } from '../features/numerology';
 import {
-  bodyName, isIngressFacts, isInstantFacts, isPhaseFacts, isRetrogradeDayFacts, isSignDayFacts, phaseName, placeOf, settledSign, whenOn,
+  bodyName, clockName, isIngressFacts, isInstantFacts, isPhaseFacts, isRetrogradeDayFacts, isSignDayFacts, phaseName, placeOf, settledSign, whenOn,
   type SkyFactData, type SkyFactResult,
 } from '../features/sky-fact';
 import './style.css';
@@ -246,7 +246,7 @@ export function zoneRangeLabel(startUtc: string, endUtc: string, timeZone: strin
 
 // ── 0. Sky fact check (0.7.3) ────────────────────────────────────────
 
-/** "Monday, 7 December 2026 at 14:00 UTC" for an instant checked; the day read with its clock otherwise. */
+/** "Monday, 7 December 2026 at 14:00 UTC" for an instant checked; the day read with its clock otherwise, named as the answer's lines name it. */
 function skyFactMoment(result: SkyFactResult): string {
   if (result.instant) {
     const at = new Date(result.instant);
@@ -256,13 +256,14 @@ function skyFactMoment(result: SkyFactResult): string {
   const date = result.fact.date ?? result.window?.from.slice(0, 10);
   if (!date) return '';
   if (result.basis === 'any-zone-day' || !result.fact.zone) return `${longDate(date)}, in every time zone`;
-  return `${longDate(date)}, ${clockLabelFor(result.fact.zone)}`;
+  return `${longDate(date)}, ${clockName(result.fact.zone)}`;
 }
 
 /** The head's words: a kicker for the kind of check and a title that answers at once. */
 function skyFactHead(result: SkyFactResult): { kicker: string; title: string } {
   const { fact, facts, answer } = result;
-  const depends = 'Depends on your time zone';
+  // A day read on the person's own clock leaves only the time of day open; a day read in every time zone, the zone.
+  const depends = result.basis === 'local-day' ? 'Depends on the time of day' : 'Depends on your time zone';
   switch (fact.kind) {
     case 'retrograde': {
       const body = fact.body ?? 'the planet';
@@ -310,6 +311,16 @@ function skyFactRows(result: SkyFactResult): Fact[] {
     for (const lunation of facts.lunations) rows.push(['Exact phase', <><Data>{whenOn(lunation.at, zone)}</Data>, at <Data>{placeOf(lunation)}</Data></>]);
   }
   return rows;
+}
+
+/** What "More from this check" holds, as the rows below it show it: a sign change carries its time, not a position. */
+function skyFactHint(result: SkyFactResult): string {
+  const { facts } = result;
+  const exact = isIngressFacts(facts) ? facts.ingresses.length > 0 && 'the exact time'
+    : isPhaseFacts(facts) ? facts.lunations.length > 0 && 'the exact time and position'
+      : 'the exact position';
+  const changes = isSignDayFacts(facts) ? facts.changes.length : isRetrogradeDayFacts(facts) ? facts.stations.length : 0;
+  return holds([exact, changes === 1 && 'the change inside the day', changes > 1 && 'each change inside the day', 'the engine receipt', 'a copy of the check']);
 }
 
 /** The text of a fact row, for the copied card. */
@@ -364,7 +375,7 @@ export function SkyFactCard({ data, links = [] }: { data: SkyFactData; links?: r
     />
     <Hero verdict={cardWords(headline)} summary={data.nextChange ? cardWords(data.nextChange) : undefined}/>
     {data.nextStep && <NextStep>{cardWords(data.nextStep)}</NextStep>}
-    <Fold label="More from this check" hint={holds(['the exact position', rows.length > 4 && 'each change inside the day', 'the engine receipt', 'a copy of the check'])}>
+    <Fold label="More from this check" hint={skyFactHint(result)}>
       <Facts rows={[
         ...rows,
         ...(engine ? [['Engine', <Data>{`${engine.name} ${engine.version}`}</Data>] as Fact, ['Ephemeris', <Data>{engine.ephemeris?.name ?? ''}</Data>] as Fact] : []),

@@ -890,6 +890,7 @@ describe('SkyFactCard (0.7.3)', () => {
     expect(html).toContain(data.nextChange!);
     expect(html).toContain('class="next-step"');
     expect(html).toContain('More from this check');
+    expect(html).toContain('class="fold-hint">The exact position, the engine receipt and a copy of the check<');
     expect(html).toContain('Copy the check');
     expect(html).toContain('>Explore retrogrades<');
     expect(html).toContain('href="https://zodiacs.org/retrogrades/?ref=chatgpt"');
@@ -929,7 +930,13 @@ describe('SkyFactCard (0.7.3)', () => {
     expect(ingress.html).toContain('https://zodiacs.org/assets/sign-art/libra-1200.avif');
     expect(ingress.html).toContain('Wednesday, 23 September 2026, Bangkok time');
     expect(ingress.html).toContain('The Sun enters Libra at 07:05 Bangkok time on 23 September 2026 (00:05 UTC).');
+    // A sign change shows its time, not a position, so the fold promises the time.
+    expect(ingress.html).toContain('class="fold-hint">The exact time, the engine receipt and a copy of the check<');
+    expect(ingress.html).not.toContain('exact position');
     expect(ingress.html).not.toMatch(/[\u2013\u2014]/u);
+    const noIngress = await fact({ kind: 'ingress', body: 'Sun', sign: 'libra', date: '2026-10-23', zone: 'Asia/Bangkok' });
+    expect(noIngress.html).toContain('No, the Sun does not enter Libra');
+    expect(noIngress.html).toContain('class="fold-hint">The engine receipt and a copy of the check<');
   });
 
   it('shows a Moon phase on the month of Moons, and says when the answer depends on the time zone', async () => {
@@ -942,19 +949,56 @@ describe('SkyFactCard (0.7.3)', () => {
     expect(html).toContain('>Explore the lunar calendar<');
     expect(html).toContain('href="https://zodiacs.org/full-moon-calendar/?ref=chatgpt"');
     expect(html).toContain('<dt>Exact phase</dt>');
+    expect(html).toContain('class="fold-hint">The exact time and position, the engine receipt and a copy of the check<');
     const none = await fact({ kind: 'phase', phase: 'full', date: '2026-12-20', zone: 'Asia/Bangkok' });
     expect(none.html).toContain('No, not a full Moon');
     expect(none.html).not.toContain('keepsake-discs');
+    expect(none.html).toContain('class="fold-hint">The engine receipt and a copy of the check<');
+    // A date with no zone is read in every time zone: the answer depends on the zone.
     const depends = await fact({ kind: 'phase', phase: 'new', date: '2026-12-09' });
     assertBrandedCard(depends.html, 'SkyFactCard (depends)');
+    expect(depends.data.calculation.result.basis).toBe('any-zone-day');
     expect(depends.html).toContain('Depends on your time zone');
     expect(depends.html).toContain('Wednesday, 9 December 2026, in every time zone');
     expect(depends.html).toContain('The new Moon falls at 00:52 UTC on 9 December 2026, so whether it falls on this date depends on the time zone.');
+    const anyZoneSign = await fact({ kind: 'sign', body: 'Moon', sign: 'sagittarius', date: '2026-12-07' });
+    expect(anyZoneSign.html).toContain('Depends on your time zone');
+    expect(anyZoneSign.html).toContain('depends on the time zone.');
+    // A date in the person's own zone: Mercury turns inside that day, so the answer depends on the time of day.
     const station = await fact({ kind: 'retrograde', body: 'Mercury', date: '2027-02-10', zone: 'Asia/Bangkok' });
     assertBrandedCard(station.html, 'SkyFactCard (station day)');
-    expect(station.html).toContain('Depends on your time zone');
+    expect(station.data.calculation.result.basis).toBe('local-day');
+    expect(station.html).toContain('Depends on the time of day');
+    expect(station.html).not.toContain('Depends on your time zone');
+    expect(station.html).toContain('so whether it is retrograde on this date depends on the time of day.');
     expect(station.html).toContain('<dt>Station</dt>');
     expect(station.html).toContain('It turns direct at 19:32 Bangkok time on 3 March 2027 (12:32 UTC), in Aquarius.');
+    // One turn inside the day: the fold names it.
+    expect(station.html).toContain('class="fold-hint">The exact position, the change inside the day, the engine receipt and a copy of the check<');
+    const moonDay = await fact({ kind: 'sign', body: 'Moon', sign: 'sagittarius', date: '2026-12-07', zone: 'Europe/Madrid' });
+    expect(moonDay.html).toContain('Depends on the time of day');
+    expect(moonDay.html).toContain('so whether it is in Sagittarius on this date depends on the time of day.');
+    expect(moonDay.html).toContain('class="fold-hint">The exact position, the change inside the day, the engine receipt and a copy of the check<');
+    // Two changes inside the day (the same answer with a made-up second crossing): the fold names each.
+    const twice = structuredClone(moonDay.data) as unknown as { calculation: { result: { facts: { changes: { at: string; into: string; retrograde: boolean }[] } } } };
+    twice.calculation.result.facts.changes.push({ at: '2026-12-07T21:30:00Z', into: 'capricorn', retrograde: false });
+    const twiceHtml = render(h(SkyFactCard, { data: twice as never, links: [] }));
+    expect(twiceHtml).toContain('class="fold-hint">The exact position, each change inside the day, the engine receipt and a copy of the check<');
+  });
+
+  it('names a fixed-offset zone the same way on the date line as in every line of the answer', async () => {
+    const { data, html } = await fact({ kind: 'retrograde', body: 'Mercury', date: '2027-02-10', zone: 'Etc/GMT-7' });
+    assertBrandedCard(html, 'SkyFactCard (Etc/GMT-7)');
+    expect(html).toContain('Wednesday, 10 February 2027, UTC+07:00');
+    expect(data.headline).toBe('Mercury turns retrograde at 00:36 UTC+07:00 on 10 February 2027 (17:36 UTC on 9 February), so whether it is retrograde on this date depends on the time of day.');
+    expect(html).toContain(data.headline!);
+    expect(html).toContain('It turns direct at 19:32 UTC+07:00 on 3 March 2027 (12:32 UTC), in Aquarius.');
+    expect(html).toContain('Mercury turns retrograde <span class="data">at 00:36 UTC+07:00 on 10 February 2027 (17:36 UTC on 9 February)</span>');
+    expect(html).not.toContain('local time');
+    // UTC under another name reads as UTC everywhere.
+    const utc = await fact({ kind: 'retrograde', body: 'Mercury', date: '2027-02-10', zone: 'Etc/GMT+0' });
+    expect(utc.html).toContain('Wednesday, 10 February 2027, UTC');
+    expect(utc.html).not.toContain('local time');
   });
 
   it('copies the check as plain text, with the title, the moment, the lines and the page, and nothing in ISO', async () => {

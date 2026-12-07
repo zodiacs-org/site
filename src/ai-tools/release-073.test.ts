@@ -7,7 +7,8 @@ import { EMPTY_CALL_TOOLS } from './server';
 import { executeAiTool } from './tools';
 import { DEDICATED_FIELDS_073, FEATURES_URI_073, PUBLISHED_TOOLS, PUBLISHED_TOOLS_072, as073 } from './published-tools';
 import { nextStation } from './features/sky-fact-station';
-import { skyFactHeadline, skyFactNextStep, whenOn } from './features/sky-fact';
+import { clockName, readsRetrogradeForYou, skyFactHeadline, skyFactNextStep, whenOn } from './features/sky-fact';
+import { RETROGRADE_PLANETS } from '../lib/retrograde-for-you/reading';
 import { FEATURES_HTML } from '../../integrations/generated/features.mjs';
 import { loadPlaceTable } from './features/place-table';
 import committedWindow from '../data/horoscope-window.json';
@@ -138,7 +139,8 @@ describe('Zodiacs 0.7.3', () => {
     expect(result.data.answer).toBe('false');
     expect(result.data.headline).toBe('Mercury is moving direct in Sagittarius, at 1.9°.');
     expect(result.data.nextChange).toBe('Its next retrograde begins at 17:36 UTC on 9 February 2027, in Pisces.');
-    expect(result.data.nextStep).toBe('From here, Zodiacs can show what this retrograde touches in your own birth chart, from your birth date, or list what else changes in the sky this week.');
+    // Mercury moves direct, so the personal step reads its next retrograde, not one under way.
+    expect(result.data.nextStep).toBe('From here, Zodiacs can show what its next retrograde touches in your own birth chart, from your birth date, or list what else changes in the sky this week.');
     expect(result.links.map((link) => link.url)).toEqual(['https://zodiacs.org/retrogrades/?ref=chatgpt', 'https://zodiacs.org/sky-calendar/?ref=chatgpt', 'https://zodiacs.org/methodology/?ref=chatgpt']);
     for (const text of [result.data.headline, result.data.nextChange, result.data.nextStep]) {
       expect(text).not.toMatch(DASH);
@@ -157,17 +159,74 @@ describe('Zodiacs 0.7.3', () => {
     expect(retro.data.answer).toBe('true');
     expect(retro.data.headline).toMatch(/^Mercury is retrograde in (?:Pisces|Aquarius), at \d{1,2}\.\d°\.$/u);
     expect(retro.data.nextChange).toBe('It turns direct at 12:32 UTC on 3 March 2027, in Aquarius.');
+    expect(retro.data.nextStep).toBe('From here, Zodiacs can show what this retrograde touches in your own birth chart, from your birth date, or list what else changes in the sky this week.');
+    // A day on the person's own clock: the turn falls inside it, so the answer depends on the time of day, not the zone.
     const day = await executeAiTool('check_sky_fact', { kind: 'retrograde', body: 'Mercury', date: '2027-02-10', zone: 'Asia/Bangkok' }, ALL_ON);
     if (!day.ok || day.tool !== 'check_sky_fact') throw new Error(JSON.stringify(day));
     expect(day.data.answer).toBe('depends');
-    expect(day.data.headline).toBe('Mercury turns retrograde at 00:36 Bangkok time on 10 February 2027 (17:36 UTC on 9 February), so whether it is retrograde on this date depends on the time zone.');
+    expect(day.data.calculation.result.basis).toBe('local-day');
+    expect(day.data.headline).toBe('Mercury turns retrograde at 00:36 Bangkok time on 10 February 2027 (17:36 UTC on 9 February), so whether it is retrograde on this date depends on the time of day.');
     expect(day.data.nextChange).toBe('It turns direct at 19:32 Bangkok time on 3 March 2027 (12:32 UTC), in Aquarius.');
+    expect(day.data.nextStep).toBe('From here, Zodiacs can show what its retrograde touches in your own birth chart, from your birth date, or list what else changes in the sky this week.');
+    // The same turn on a date given with no zone: read in every time zone, the answer depends on the zone.
+    const anyZone = await executeAiTool('check_sky_fact', { kind: 'retrograde', body: 'Mercury', date: '2027-02-09' }, ALL_ON);
+    if (!anyZone.ok || anyZone.tool !== 'check_sky_fact') throw new Error(JSON.stringify(anyZone));
+    expect(anyZone.data.answer).toBe('depends');
+    expect(anyZone.data.calculation.result.basis).toBe('any-zone-day');
+    expect(anyZone.data.headline).toBe('Mercury turns retrograde at 17:36 UTC on 9 February 2027, so whether it is retrograde on this date depends on the time zone.');
     // The Sun and the Moon never turn: the line says so, and the next step is a sign check's.
     const sun = await executeAiTool('check_sky_fact', { kind: 'retrograde', body: 'Sun', instant: '2026-12-07T14:00:00Z' }, ALL_ON);
     if (!sun.ok || sun.tool !== 'check_sky_fact') throw new Error(JSON.stringify(sun));
     expect(sun.data.headline).toBe('The Sun is never retrograde: it always moves forward through the signs.');
     expect(sun.data.nextChange).toBeUndefined();
     expect(sun.data.nextStep).toBe('From here, Zodiacs can list what changes in the sky this week, or show where every planet is right now.');
+  });
+
+  it('offers the reading of a retrograde in your own chart only for Mercury, Venus and Mars, worded by the answer', async () => {
+    const offers = { horoscope: true, retrogradesForYou: true };
+    const elsewhere = 'From here, Zodiacs can list what else changes in the sky this week, or put every retrograde in your calendar app.';
+    expect(skyFactNextStep('retrograde', offers, 'Mercury', 'true')).toBe('From here, Zodiacs can show what this retrograde touches in your own birth chart, from your birth date, or list what else changes in the sky this week.');
+    expect(skyFactNextStep('retrograde', offers, 'Mercury', 'false')).toBe('From here, Zodiacs can show what its next retrograde touches in your own birth chart, from your birth date, or list what else changes in the sky this week.');
+    expect(skyFactNextStep('retrograde', offers, 'Mercury', 'depends')).toBe('From here, Zodiacs can show what its retrograde touches in your own birth chart, from your birth date, or list what else changes in the sky this week.');
+    // The planets offered are the ones retrogrades for you reads, and no other.
+    const planets = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+    expect(planets.filter(readsRetrogradeForYou)).toEqual([...RETROGRADE_PLANETS]);
+    for (const body of planets) {
+      for (const answer of ['true', 'false', 'depends'] as const) {
+        const step = skyFactNextStep('retrograde', offers, body, answer);
+        if ((RETROGRADE_PLANETS as readonly string[]).includes(body)) expect(step, `${body} ${answer}`).toContain('in your own birth chart, from your birth date');
+        else expect(step, `${body} ${answer}`).toBe(elsewhere);
+      }
+    }
+    // Where retrogrades for you is not offered, no planet offers it.
+    expect(skyFactNextStep('retrograde', { horoscope: true }, 'Mercury', 'true')).toBe(elsewhere);
+    // Saturn retrograde, end to end: the step goes on to the week's sky and the calendar.
+    const saturn = await executeAiTool('check_sky_fact', { kind: 'retrograde', body: 'Saturn', instant: '2026-12-07T14:00:00Z' }, ALL_ON);
+    if (!saturn.ok || saturn.tool !== 'check_sky_fact') throw new Error(JSON.stringify(saturn));
+    expect(saturn.data.answer).toBe('true');
+    expect(saturn.data.headline).toBe('Saturn is retrograde in Aries, at 7.9°.');
+    expect(saturn.data.nextChange).toBe('It turns direct at 23:31 UTC on 10 December 2026, in Aries.');
+    expect(saturn.data.nextStep).toBe(elsewhere);
+    const venus = await executeAiTool('check_sky_fact', { kind: 'retrograde', body: 'Venus', instant: '2026-12-07T14:00:00Z' }, ALL_ON);
+    if (!venus.ok || venus.tool !== 'check_sky_fact') throw new Error(JSON.stringify(venus));
+    expect(venus.data.answer).toBe('false');
+    expect(venus.data.nextStep).toBe('From here, Zodiacs can show what its next retrograde touches in your own birth chart, from your birth date, or list what else changes in the sky this week.');
+  });
+
+  it('names a fixed-offset clock as UTC with its offset, in the line, the next turn and the card alike', async () => {
+    expect(clockName('Etc/GMT-7')).toBe('UTC+07:00');
+    expect(clockName('Etc/GMT+5')).toBe('UTC-05:00');
+    expect(clockName('Etc/GMT-14')).toBe('UTC+14:00');
+    for (const zone of ['Etc/GMT+0', 'Etc/GMT-0', 'Etc/GMT0', 'GMT0', 'Etc/GMT', 'Etc/UTC', 'UTC', 'Etc/Zulu', 'Universal']) expect(clockName(zone), zone).toBe('UTC');
+    expect(clockName('Asia/Bangkok')).toBe('Bangkok time');
+    expect(clockName('America/Argentina/Buenos_Aires')).toBe('Buenos Aires time');
+    expect(clockName('EST5EDT')).toBe('local time');
+    expect(whenOn('2027-02-09T17:36:20Z', 'Etc/GMT-7')).toBe('at 00:36 UTC+07:00 on 10 February 2027 (17:36 UTC on 9 February)');
+    expect(whenOn('2027-02-09T17:36:20Z', 'Etc/GMT+0')).toBe('at 17:36 UTC on 9 February 2027');
+    const fixed = await executeAiTool('check_sky_fact', { kind: 'retrograde', body: 'Mercury', date: '2027-02-10', zone: 'Etc/GMT-7' }, ALL_ON);
+    if (!fixed.ok || fixed.tool !== 'check_sky_fact') throw new Error(JSON.stringify(fixed));
+    expect(fixed.data.headline).toBe('Mercury turns retrograde at 00:36 UTC+07:00 on 10 February 2027 (17:36 UTC on 9 February), so whether it is retrograde on this date depends on the time of day.');
+    expect(fixed.data.nextChange).toBe('It turns direct at 19:32 UTC+07:00 on 3 March 2027 (12:32 UTC), in Aquarius.');
   });
 
   it('finds the next station in a bounded search, and leaves the line out beyond the span the engine reads', () => {
@@ -183,7 +242,7 @@ describe('Zodiacs 0.7.3', () => {
     expect(nextStation('Mars', new Date('2199-11-01T00:00:00Z'))).toBeNull();
     expect(whenOn('2027-02-09T17:36:20Z', 'Asia/Bangkok')).toBe('at 00:36 Bangkok time on 10 February 2027 (17:36 UTC on 9 February)');
     expect(whenOn('2027-02-09T17:36:20Z', null)).toBe('at 17:36 UTC on 9 February 2027');
-    expect(skyFactNextStep('phase', { horoscope: true })).toBe('From here, Zodiacs can put every new and full Moon in your calendar app, or list what else changes in the sky this week.');
+    expect(skyFactNextStep('phase', { horoscope: true }, undefined, 'true')).toBe('From here, Zodiacs can put every new and full Moon in your calendar app, or list what else changes in the sky this week.');
   });
 
   it('says the fact in one line for a sign, a sign change and a Moon phase, with links that fit each', async () => {
@@ -196,7 +255,10 @@ describe('Zodiacs 0.7.3', () => {
     const moon = await executeAiTool('check_sky_fact', { kind: 'sign', body: 'Moon', sign: 'sagittarius', date: '2026-12-07', zone: 'Europe/Madrid' }, ALL_ON);
     if (!moon.ok || moon.tool !== 'check_sky_fact') throw new Error(JSON.stringify(moon));
     expect(moon.data.answer).toBe('depends');
-    expect(moon.data.headline).toBe('The Moon enters Sagittarius at 16:07 Madrid time on 7 December 2026 (15:07 UTC), so whether it is in Sagittarius on this date depends on the time zone.');
+    expect(moon.data.headline).toBe('The Moon enters Sagittarius at 16:07 Madrid time on 7 December 2026 (15:07 UTC), so whether it is in Sagittarius on this date depends on the time of day.');
+    const moonAnyZone = await executeAiTool('check_sky_fact', { kind: 'sign', body: 'Moon', sign: 'sagittarius', date: '2026-12-07' }, ALL_ON);
+    if (!moonAnyZone.ok || moonAnyZone.tool !== 'check_sky_fact') throw new Error(JSON.stringify(moonAnyZone));
+    expect(moonAnyZone.data.headline).toBe('The Moon enters Sagittarius at 15:07 UTC on 7 December 2026, so whether it is in Sagittarius on this date depends on the time zone.');
     const between = await executeAiTool('check_sky_fact', { kind: 'sign', body: 'Moon', sign: 'scorpio', date: '2026-12-10', zone: 'Europe/Madrid' }, ALL_ON);
     if (!between.ok || between.tool !== 'check_sky_fact') throw new Error(JSON.stringify(between));
     expect(between.data.headline).toBe('The Moon is not in Scorpio on this date: it moves from Sagittarius into Capricorn.');

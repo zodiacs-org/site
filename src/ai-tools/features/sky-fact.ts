@@ -7,6 +7,7 @@
  */
 import { roundToMinute } from '../minute';
 import { signDegree } from '../card-kit/words';
+import type { RetrogradePlanet } from '../../lib/retrograde-for-you/reading';
 
 export type SkyFactKind = 'sign' | 'retrograde' | 'ingress' | 'phase';
 export type SkyFactAnswer = 'true' | 'false' | 'depends';
@@ -74,12 +75,20 @@ const capital = (text: string) => text.replace(/^./u, (c) => c.toUpperCase());
 /** "full Moon", "first quarter Moon". */
 export const phaseName = (phase: string) => `${phase.replace('-', ' ')} Moon`;
 
-const UTC_NAMES = new Set(['UTC', 'Etc/UTC', 'Etc/UCT', 'Etc/GMT', 'Etc/Zulu', 'GMT', 'UCT', 'Zulu', 'Universal', 'Etc/Universal', 'Etc/Greenwich', 'Greenwich']);
-export const isUtcZone = (zone: string | null | undefined): boolean => !zone || UTC_NAMES.has(zone);
+/** UTC under any of its names, Etc/GMT+0 and GMT0 among them. */
+const UTC_ZONE = /^(?:etc\/)?(?:utc|uct|gmt|gmt0|gmt[+-]0|greenwich|universal|zulu)$/iu;
+/** The tzdb's fixed offsets, signed the POSIX way round: Etc/GMT-7 is seven hours ahead of UTC. */
+const FIXED_OFFSET_ZONE = /^etc\/gmt([+-])(\d{1,2})$/iu;
+export const isUtcZone = (zone: string | null | undefined): boolean => !zone || UTC_ZONE.test(zone);
 
-/** How a clock is named after a time: "Bangkok time", or "local time" for a zone with no place in its name. */
+/**
+ * How a clock is named after a time: "Bangkok time", "UTC+07:00" for Etc/GMT-7, or "local time" for a zone with no
+ * place in its name. The card's date line (../features-panel/views.tsx) names the clock with this too, so the two never differ.
+ */
 export function clockName(zone: string): string {
   if (isUtcZone(zone)) return 'UTC';
+  const fixed = FIXED_OFFSET_ZONE.exec(zone);
+  if (fixed) return Number(fixed[2]) === 0 ? 'UTC' : `UTC${fixed[1] === '+' ? '-' : '+'}${fixed[2].padStart(2, '0')}:00`;
   return /^[A-Za-z]+\/[A-Za-z]/u.test(zone) && !zone.startsWith('Etc/') ? `${(zone.split('/').pop() ?? zone).replaceAll('_', ' ')} time` : 'local time';
 }
 
@@ -111,10 +120,18 @@ export const placeOf = (state: { degree: number; sign: string }) => `${signDegre
 
 const NEVER_RETROGRADE = new Set(['Sun', 'Moon']);
 
+/**
+ * What a "depends" leaves open: a day read on the person's own clock, only the time of day; a day read in every time
+ * zone, the zone. Only a sign or a retrograde check can depend on a day read on one clock: a sign change or a Moon
+ * phase either falls inside that day or does not.
+ */
+const leftOpen = (result: Pick<SkyFactResult, 'basis'>) => (result.basis === 'local-day' ? 'the time of day' : 'the time zone');
+
 /** The fact in one plain line, from the answer's own numbers; the card's verdict and the assistant's first line. */
 export function skyFactHeadline(result: SkyFactResult): string {
   const { fact, facts, answer } = result;
   const zone = result.fact.zone;
+  const open = leftOpen(result);
   switch (fact.kind) {
     case 'retrograde': {
       const body = fact.body ?? 'The planet';
@@ -127,7 +144,7 @@ export function skyFactHeadline(result: SkyFactResult): string {
       if (isRetrogradeDayFacts(facts)) {
         if (facts.stations.length > 0) {
           const station = facts.stations[0];
-          return `${body} turns ${station.type} ${whenOn(station.at, zone)}, so whether it is retrograde on this date depends on the time zone.`;
+          return `${body} turns ${station.type} ${whenOn(station.at, zone)}, so whether it is retrograde on this date depends on ${open}.`;
         }
         const where = facts.atStart.sign === facts.atEnd.sign ? `, in ${signName(facts.atStart.sign)}` : `, moving from ${signName(facts.atStart.sign)} into ${signName(facts.atEnd.sign)}`;
         return facts.atStart.retrograde ? `${body} is retrograde through the whole day${where}.` : `${body} is moving direct through the whole day${where}.`;
@@ -147,7 +164,7 @@ export function skyFactHeadline(result: SkyFactResult): string {
           const into = facts.changes.find((change) => change.into === fact.sign);
           const change = into ?? facts.changes[0];
           const moves = into ? `${change.retrograde ? 'moves back into' : 'enters'} ${asked}` : `leaves ${asked} for ${signName(change.into)}`;
-          return `${body} ${moves} ${whenOn(change.at, zone)}, so whether it is in ${asked} on this date depends on the time zone.`;
+          return `${body} ${moves} ${whenOn(change.at, zone)}, so whether it is in ${asked} on this date depends on ${open}.`;
         }
         if (facts.atStart.sign === fact.sign) return `${body} is in ${asked} all day.`;
         return facts.atStart.sign === facts.atEnd.sign
@@ -162,14 +179,14 @@ export function skyFactHeadline(result: SkyFactResult): string {
       const first = isIngressFacts(facts) ? facts.ingresses[0] : undefined;
       if (!first) return `${body} does not enter ${asked} on this date.`;
       const moves = `${body} ${first.retrograde ? 'moves back into' : 'enters'} ${asked} ${whenOn(first.at, zone)}`;
-      return answer === 'depends' ? `${moves}, so whether that falls on this date depends on the time zone.` : `${moves}.`;
+      return answer === 'depends' ? `${moves}, so whether that falls on this date depends on ${open}.` : `${moves}.`;
     }
     case 'phase': {
       const phase = phaseName(fact.phase ?? 'full');
       const first = isPhaseFacts(facts) ? facts.lunations[0] : undefined;
       if (!first) return `There is no ${phase} on this date.`;
       const falls = `The ${phase} falls ${whenOn(first.at, zone)}`;
-      return answer === 'depends' ? `${falls}, so whether it falls on this date depends on the time zone.` : `${falls}, at ${placeOf(first)}.`;
+      return answer === 'depends' ? `${falls}, so whether it falls on this date depends on ${open}.` : `${falls}, at ${placeOf(first)}.`;
     }
   }
 }
@@ -192,12 +209,30 @@ export function nextChangeSentence(result: SkyFactResult, station: SkyFactStatio
 /** What this server offers, for the next step: only what it can do is offered. */
 export interface SkyFactOffers { horoscope: boolean; retrogradesForYou?: boolean }
 
-/** One next step drawn from the kind of check, naming no tool and giving the assistant no orders. A retrograde check of the Sun or the Moon, which never turn, takes a sign check's. */
-export function skyFactNextStep(kind: SkyFactKind, offers: SkyFactOffers, body?: string): string {
+/**
+ * The planets retrogrades for you reads, RETROGRADE_PLANETS in ../../lib/retrograde-for-you/reading.ts: the type holds
+ * this list to that one, and a type import leaves the card's bundle without that module.
+ */
+const READ_FOR_YOU: Readonly<Record<RetrogradePlanet, true>> = { Mercury: true, Venus: true, Mars: true };
+export const readsRetrogradeForYou = (body: string | undefined): boolean => !!body && Object.hasOwn(READ_FOR_YOU, body);
+
+/** The personal step by the answer: the retrograde under way, the next one while the planet moves direct, or the one it turns into or out of on the day read. */
+const FOR_YOU_STEP: Readonly<Record<SkyFactAnswer, string>> = {
+  true: 'show what this retrograde touches in your own birth chart, from your birth date',
+  false: 'show what its next retrograde touches in your own birth chart, from your birth date',
+  depends: 'show what its retrograde touches in your own birth chart, from your birth date',
+};
+
+/**
+ * One next step drawn from the kind of check and its answer, naming no tool and giving the assistant no orders. A
+ * retrograde check of the Sun or the Moon, which never turn, takes a sign check's; one of Mercury, Venus or Mars can
+ * offer the person's own chart where retrogrades for you is offered, and any other planet goes on to the sky's calendar.
+ */
+export function skyFactNextStep(kind: SkyFactKind, offers: SkyFactOffers, body?: string, answer: SkyFactAnswer = 'depends'): string {
   const options: Record<SkyFactKind, (string | false)[]> = {
     retrograde: body && NEVER_RETROGRADE.has(body)
       ? ['list what changes in the sky this week', 'show where every planet is right now']
-      : [!!offers.retrogradesForYou && 'show what this retrograde touches in your own birth chart, from your birth date', 'list what else changes in the sky this week', 'put every retrograde in your calendar app'],
+      : [!!offers.retrogradesForYou && readsRetrogradeForYou(body) && FOR_YOU_STEP[answer], 'list what else changes in the sky this week', 'put every retrograde in your calendar app'],
     sign: [offers.horoscope && 'read the horoscope published for your sign', 'list what changes in the sky this week', 'show where every planet is right now'],
     ingress: ['list what else changes in the sky over the next weeks', offers.horoscope && 'read the horoscope published for your sign', 'show where every planet is right now'],
     phase: ['put every new and full Moon in your calendar app', 'list what else changes in the sky this week'],
@@ -231,5 +266,5 @@ export function skyFactExtras(result: SkyFactResult, options: { offers: SkyFactO
       if (station) nextChange = nextChangeSentence(result, station);
     } catch { /* the answer stands without it */ }
   }
-  return { headline, ...(nextChange ? { nextChange } : {}), nextStep: skyFactNextStep(result.fact.kind, options.offers, body) };
+  return { headline, ...(nextChange ? { nextChange } : {}), nextStep: skyFactNextStep(result.fact.kind, options.offers, body, result.answer) };
 }
