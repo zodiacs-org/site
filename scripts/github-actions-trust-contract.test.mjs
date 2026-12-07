@@ -373,6 +373,32 @@ describe('GitHub Actions trust boundaries', () => {
     }
   });
 
+  it('fetches the base positioning constitution fatally and binds the review verdict to the exact PR head SHA', async () => {
+    const body = (await workflows()).find(({ name }) => name === 'pr-review.yml')?.body ?? '';
+    expect(body).toContain('ref: ${{ github.event.pull_request.head.sha }}');
+    const fetchStep = body.match(/\n {6}- name: Fetch the house rules from the base branch\n[\s\S]*?\n {8}run: \|\n([\s\S]*?)\n\n {6}- name:/u)?.[1] ?? '';
+    for (const file of [
+      'AGENTS.md',
+      'CLAUDE.md',
+      'docs/positioning/common.md',
+      'docs/positioning/sky.md',
+      'docs/positioning/site.md',
+      'docs/positioning/simastry.md',
+    ]) {
+      expect(fetchStep, file).toContain(file);
+    }
+    expect(fetchStep).not.toMatch(/\|\|\s*rm\b/u);
+    expect(fetchStep).toContain('rm -f AGENTS.md');
+    expect(fetchStep).toContain('rm -rf docs/positioning');
+    expect(fetchStep).toContain('cp "$dir/AGENTS.md" AGENTS.md');
+    expect(fetchStep).toContain('cp "$dir/docs/positioning/common.md" docs/positioning/common.md');
+    expect(body).toContain('repos/$REPO/compare/$BASE_SHA...$HEAD_SHA');
+    expect(body).toContain('5. Promises:');
+    expect(body).toContain('taste never blocks');
+    expect(body).toContain('if [ -n "$current_head" ] && [ "$current_head" != "$SHA" ]; then');
+    expect(body).toContain('printf \'**Independent review** of %s (verdict: %s)\\n\\n\' "$SHA" "$verdict"');
+  });
+
   it('pins preview probes to the configured project and team hostname family', async () => {
     const smoke = await readFile(resolve(root, 'scripts/smoke-preview-functions.mjs'), 'utf8');
     expect(smoke).toContain('deploymentProjectId !== expectedProjectId');
