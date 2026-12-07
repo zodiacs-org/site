@@ -25,9 +25,8 @@ return `<!doctype html>
     zone.value = selected && names.includes(selected) ? selected : device;
   }
   setZones(device);
-  // A host that opened the panel for a tool call delivers that call's result itself, so the panel never asks for the
-  // next seven days on top of it: any sign of a call (its input, its result, the tool named in the host context, or
-  // ChatGPT's toolInput or toolOutput) settles that for the life of the panel. Only a panel opened with no call loads.
+  // A standalone launcher needs its own week. A host can identify a pending tool call at initialization or
+  // by sending input. If that signal arrives after the standalone timer, its result takes precedence.
   let ready = false, busy = false, received = false, submitted = false, hostDriven = window.openai?.toolInput != null || window.openai?.toolOutput != null, autoScheduled = false, serial = 0, last = null;
   const pending = new Map();
   const refreshControls = () => { update.disabled = busy || (!ready && typeof window.openai?.callTool !== 'function'); };
@@ -51,6 +50,7 @@ return `<!doctype html>
   // The answer in a tool result: its structured content, or the same JSON in its text when a host passes only that.
   const resultFrom = params => {
     if (params?.structuredContent) return params.structuredContent;
+    if (params?.tool === 'get_upcoming_events') return params;
     const text = Array.isArray(params?.content) ? params.content.find(item => item?.type === 'text')?.text : null;
     try { return typeof text === 'string' ? JSON.parse(text) : null; } catch { return null; }
   };
@@ -69,7 +69,7 @@ return `<!doctype html>
     if (!result || result.tool !== 'get_upcoming_events') return;
     received = true;
     list.replaceChildren(); keep.replaceChildren(); coverage.textContent = '';
-    if (!result.ok) { status.textContent = result.error?.message || 'The calendar could not be updated.'; exploreLinks(); fit(); return; }
+    if (!result.ok) { last = null; status.textContent = result.error?.message || 'The calendar could not be updated.'; exploreLinks(); fit(); return; }
     links.replaceChildren();
     last = result;
     const data = result.data;
@@ -141,7 +141,7 @@ return `<!doctype html>
     busy = true; refreshControls(); status.textContent = 'Working out the sky…';
     try {
       const result = await callCalendar({ from: start.toISOString(), to: end.toISOString(), zone: name });
-      const output = result?.structuredContent ?? result;
+      const output = resultFrom(result);
       if (output?.tool !== 'get_upcoming_events') throw new Error('invalid-output');
       render(output);
     } catch { refuse('The calendar could not be updated. Try again from the chat.'); }
@@ -156,11 +156,11 @@ return `<!doctype html>
       busy = true; refreshControls(); status.textContent = 'Loading the next seven days…';
       try {
         const result = await callCalendar({});
-        const output = result?.structuredContent ?? result;
-        if (!received && output?.tool === 'get_upcoming_events') render(output);
-        else if (!received) status.textContent = 'Ask about a week or month, or choose dates below.';
+        const output = resultFrom(result);
+        if (!hostDriven && !received && output?.tool === 'get_upcoming_events') render(output);
+        else if (!hostDriven && !received) status.textContent = 'Ask about a week or month, or choose dates below.';
       } catch {
-        if (!received) status.textContent = 'Ask about a week or month, or choose dates below.';
+        if (!hostDriven && !received) status.textContent = 'Ask about a week or month, or choose dates below.';
       } finally { busy = false; refreshControls(); }
     }, 600);
   }
@@ -186,8 +186,8 @@ return `<!doctype html>
     if (event.data.method === 'ui/notifications/tool-input' || event.data.method === 'ui/notifications/tool-input-partial') hostDriven = true;
     if (event.data.method === 'ui/notifications/tool-result') { hostDriven = true; render(resultFrom(event.data.params)); }
   });
-  window.addEventListener('openai:set_globals', event => { const globals = event.detail?.globals; if (globals?.toolInput != null || globals?.toolOutput != null) hostDriven = true; render(globals?.toolOutput); refreshControls(); maybeAutoLoad(); });
-  render(window.openai?.toolOutput);
+  window.addEventListener('openai:set_globals', event => { const globals = event.detail?.globals; if (globals?.toolInput != null || globals?.toolOutput != null) hostDriven = true; render(resultFrom(globals?.toolOutput)); refreshControls(); maybeAutoLoad(); });
+  render(resultFrom(window.openai?.toolOutput));
   refreshControls();
   maybeAutoLoad();
   if (window.parent !== window) window.parent.postMessage({jsonrpc:'2.0',id:'zodiacs-ui-init',method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'Zodiacs sky calendar',version:'0.4.0'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}}}, '*');

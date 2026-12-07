@@ -69,6 +69,19 @@ describe('friendly input', () => {
     }
   });
 
+  it('preserves every own key at each normalized level for the strict schema', () => {
+    const schema = INPUT_SCHEMAS.get_compatibility;
+    const input = JSON.parse('{"a":{"birthDate":"May 3, 1990","__proto__":null},"b":{"birthDate":"1990-05-14"},"__proto__":{"marker":1}}');
+    const normalized = friendlyArguments(input, schema).args as typeof input;
+    expect(normalized.a.birthDate).toBe('1990-05-03');
+    for (const [before, after] of [[input, normalized], [input.a, normalized.a]]) {
+      expect(Object.keys(after)).toEqual(Object.keys(before));
+      expect(Object.getOwnPropertyDescriptor(after, '__proto__')?.value).toEqual(before.__proto__);
+    }
+    const checked = schema.safeParse(normalized);
+    expect(checked.error?.issues.filter(i => i.code === 'unrecognized_keys').map(i => i.path)).toEqual([['a'], []]);
+  });
+
   it('finds a field kind for every date, clock, zone and list field of every tool', () => {
     // A field whose form these rules cannot read would silently go unread; each pattern in use is one they know.
     for (const tool of EVERY_TOOL_NAME) {
@@ -115,6 +128,15 @@ describe('friendly input on the tools', () => {
       const result = await executeAiTool('get_horoscope', { sign: 'leo', date }, dependencies);
       expect(result, date).toMatchObject({ ok: false, error: { code: 'invalid-request', message: 'date must be a real date, such as 2026-12-01.' } });
     }
+  });
+
+  it.each([true, false])('validates the horoscope birth date with occasions set to %s', async occasions => {
+    for (const birthDate of ['February 30, 1990', '2026-02-30']) {
+      const result = await executeAiTool('get_horoscope', { sign: 'leo', birthDate }, { ...dependencies, occasions });
+      expect(result).toMatchObject({ ok: false, error: { code: 'invalid-request', message: 'The birth date must be a real date from 1800 to 2199.' } });
+    }
+    const valid = await executeAiTool('get_horoscope', { sign: 'leo', birthDate: 'February 29, 1992' }, { ...dependencies, occasions });
+    expect(valid.ok).toBe(true);
   });
 
   it('puts a child\'s birth date before any request to rewrite a field', async () => {

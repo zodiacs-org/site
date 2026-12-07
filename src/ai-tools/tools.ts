@@ -11,11 +11,12 @@ import { BACKEND, engineStatements } from '../lib/compute-api/receipt';
 import { parseEventsRequest, parsePositionsRequest, parseSkyFactRequest, zoneAt } from '../lib/compute-api/validate';
 import type { LocalTimeModule } from '../lib/compute-api/local-time';
 import { isFixedOffsetZone } from '../lib/time/fixed-zones';
+import { parseCivilDate } from '../lib/time/civil-date';
 import { OCCASION_MAX_YEAR, OCCASION_MIN_YEAR, occasionCard, validOccasionDate } from '../lib/occasions/card';
 import { BIRTH_OCCASIONS } from '../lib/occasions/saved-path';
 import { MILESTONE_WORDS, milestoneCard } from '../lib/occasions/milestone-card';
 import type { Milestone } from '../lib/occasions/milestones';
-import { compatibilityMissing, computeCompatibility } from './features/compatibility';
+import { compatibilityAgeRefusal, compatibilityMissing, computeCompatibility } from './features/compatibility';
 import { findChartTwins, getFamousChart } from './features/people';
 import { getBirthday, getSkyCalendar } from './features/birthday';
 import { rateOccasionDate } from '../lib/occasions/date-score';
@@ -42,7 +43,7 @@ import type { z } from 'zod';
 import { AI_RESULT_SCHEMA, AI_TOOL_NAMES, AI_VERSION, ALL_AI_TOOL_NAMES, COVERAGE_TOOL_NAMES, INPUT_SCHEMAS, MAX_EVENT_DAYS, OCCASION_NOTE, OCCASION_TOOL_NAMES, ORIGIN, OUTPUT_SCHEMAS, PLACE_TOOL_NAMES, SKY_EVENTS_OUTPUT_SCHEMAS, SKY_EVENTS_TOOL_NAMES, NUMEROLOGY_TOOL_NAMES, TAROT_TOOL_NAMES, UNDER_13_REFUSAL, YEAR_SCORE_TOOL_NAMES, SOLAR_RETURN_TOOL_NAMES, inputSchemaFor, GOOD_DAYS_TOOL_NAMES, type AiToolName, type SolarReturnToolName, type CoverageToolName, type GoodDaysToolName, type NumerologyToolName, type TarotToolName, type PlaceToolName, type SkyEventsToolName, type YearScoreToolName } from './contracts';
 import { isUnder13, isUnderAge, softenHealth } from './features/reading-guards';
 import { earliestToday } from '../lib/birth-date-policy';
-import { birthDateAgeGate } from './birth-date-age-gate';
+import { birthDateAgeGate, calendarDateCandidates } from './birth-date-age-gate';
 import { friendlyArguments } from './friendly-input';
 import { UNDER_13_SENTENCE as AGE_FIRST_UNDER_13 } from '../lib/good-days/find';
 import { readingConfidence, readingConfidenceLabel, readingDetail } from './reading-confidence';
@@ -139,6 +140,8 @@ export interface AiCallContext {
   ref?: 'chatgpt' | 'assistant';
   /** Set by get_horoscope: the selected sign's readings for the panel, never shown to the model. */
   horoscopePanel?: HoroscopePanelData;
+  /** The opening's eligibility and public reading choices. No birth details go to a sign switch. */
+  horoscopePicker?: { minor: boolean; requested: HoroscopePanelData['requested'] };
 }
 
 const PRIVACY_POLICY = 'https://zodiacs.org/privacy/';
@@ -358,10 +361,23 @@ export function birthDatesIn(tool: AiToolName, args: unknown, now: Date, hostZon
     // A place named without a zone may lie far from the person, so their shared zone is not the card's clock then.
     const today = cardToday(now, [fieldOf(args, 'zone'), fieldOf(args, 'place') === undefined ? hostZone : undefined]);
     const [date, from, to] = [fieldOf(args, 'date'), fieldOf(args, 'searchFrom'), fieldOf(args, 'searchTo')];
-    const windowDay = typeof from === 'string' && typeof to === 'string' && from <= today ? (to < today ? to : today) : undefined;
-    dates = [date, windowDay].filter((day) => typeof day === 'string' && day <= today);
+    // Use the oldest possible birthday only if every interpretation has already happened.
+    // A window that has started can supply a birthday up to its end or the card's today.
+    const pastDay = (days: string[]) => days.length && days.every(day => day <= today) ? days.sort()[0] : undefined;
+    const starts = calendarDateCandidates(from);
+    const ends = calendarDateCandidates(to);
+    const windowDays: string[] = [];
+    if (from === undefined) windowDays.push(...ends);
+    else if (to === undefined) windowDays.push(...starts);
+    else for (const start of starts) {
+      for (const end of ends) {
+        if (end < start) continue;
+        windowDays.push(start > today ? start : end < today ? end : today);
+      }
+    }
+    dates = [pastDay(calendarDateCandidates(date)), pastDay(windowDays)];
   }
-  return dates.filter((date): date is string => typeof date === 'string' && CIVIL_DATE.test(date));
+  return dates.filter((date): date is string => typeof date === 'string');
 }
 
 /**
@@ -376,7 +392,12 @@ export function birthDatesIn(tool: AiToolName, args: unknown, now: Date, hostZon
  */
 export function childBirthDateRefusal(tool: AiToolName, args: unknown, now: Date, hostZone?: string) {
   const today = earliestToday(now);
-  return birthDatesIn(tool, args, now, hostZone).some((date) => isUnder13(date, today)) ? failure(tool, 'invalid-request', UNDER_13_REFUSAL) : null;
+  const child = birthDatesIn(tool, args, now, hostZone).some(date => {
+    if (!CIVIL_DATE.test(date)) return birthDateAgeGate(date, now) === 'UNDER_13';
+    // Leave an unsupported year to the tool's date-range refusal.
+    return Number(date.slice(0, 4)) <= NATAL_MAX_YEAR && isUnder13(date, today);
+  });
+  return child ? failure(tool, 'invalid-request', UNDER_13_REFUSAL) : null;
 }
 
 /**
@@ -404,6 +425,28 @@ export function ageFirstRefusal(tool: AiToolName, args: unknown, now: Date) {
   if (gate === 'UNDER_13') return failure(tool, 'invalid-request', AGE_FIRST_UNDER_13);
   if (gate === 'NEEDS_DATE') return failure(tool, 'invalid-request', birthDate === undefined ? 'birthDate is required.' : `birthDate must be ${FIELD_FORMAT.birthDate}.`);
   return null;
+}
+
+/** The same decision before direct validation and when the hosted SDK rejects a call. */
+export function priorityInputRefusal(tool: AiToolName, args: unknown, now: Date, hostZone: string | undefined, friendly: string | null, schema?: z.ZodType) {
+  const birthDate = fieldOf(args, 'birthDate');
+  if (tool === 'get_horoscope' && typeof birthDate === 'string' && CIVIL_DATE.test(birthDate) && !parseCivilDate(birthDate)) {
+    return failure(tool, 'invalid-request', 'The birth date must be a real date from 1800 to 2199.');
+  }
+  const age = AGE_FIRST_TOOLS.has(tool) ? ageFirstRefusal(tool, args, now) : childBirthDateRefusal(tool, args, now, hostZone);
+  if (age) return age;
+  if (tool === 'get_compatibility') {
+    const refusal = compatibilityAgeRefusal(birthDatesIn(tool, args, now), earliestToday(now));
+    if (refusal) return failure(tool, 'invalid-request', refusal);
+  }
+  if (!friendly) return null;
+  if (birthDate === undefined && schema) {
+    const parsed = schema.safeParse(args);
+    if (!parsed.success && parsed.error.issues.some(issue => issue.code === 'invalid_type' && issue.path.length === 1 && issue.path[0] === 'birthDate')) {
+      return failure(tool, 'invalid-request', 'birthDate is required.');
+    }
+  }
+  return failure(tool, 'invalid-arguments', friendly);
 }
 
 /**
@@ -610,27 +653,27 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
     if (((COVERAGE_TOOL_NAMES as readonly string[]).includes(tool) || isPlaceTool(tool) || isSkyEventsTool(tool) || isYearScoreTool(tool) || isSolarReturnTool(tool) || isNumerologyTool(tool) || isGoodDaysTool(tool) || tool === MOMENT_CHART_TOOL || isTarotTool(tool) || isPersonalTool(tool)) && !offeredTools(dependencies).includes(tool)) return failure(tool, 'unavailable', 'This tool is not offered here.');
     // get_year_score takes a public figure only with its people switch (contracts.ts, YEAR_SCORE_PEOPLE_INPUT).
     const switches = { yearScorePeople: yearScorePeopleOn(dependencies) };
-    // A tool that refuses a child's birth date before naming any missing field (AGE_FIRST_TOOLS).
-    if (AGE_FIRST_TOOLS.has(tool)) { const child = ageFirstRefusal(tool, input, dependencies.now?.() ?? new Date()); if (child && (!friendlyRefusal || child.error.message === AGE_FIRST_UNDER_13)) return child; }
-    // A date that reads two ways or a zone abbreviation is asked for again, unless the birth date is a child's.
-    if (friendlyRefusal) return childBirthDateRefusal(tool, input, dependencies.now?.() ?? new Date(), context.hostZone) ?? failure(tool, 'invalid-arguments', friendlyRefusal);
-    if (isCoverageTool(tool) || isPlaceTool(tool) || isSkyEventsTool(tool) || isYearScoreTool(tool) || isSolarReturnTool(tool) || isNumerologyTool(tool) || isGoodDaysTool(tool) || isTarotTool(tool) || isPersonalTool(tool)) { const refusal = coverageInputRefusal(tool, input, inputSchemaFor(tool, skyEvents, switches)); if (refusal) return refusal; }
-    const parsed = inputSchemaFor(tool, skyEvents, switches).safeParse(input);
+    const inputSchema = inputSchemaFor(tool, skyEvents, switches);
+    const validationTime = dependencies.now?.() ?? new Date();
+    const priority = priorityInputRefusal(tool, input, validationTime, context.hostZone, friendlyRefusal, inputSchema);
+    if (priority) return priority;
+    if (isCoverageTool(tool) || isPlaceTool(tool) || isSkyEventsTool(tool) || isYearScoreTool(tool) || isSolarReturnTool(tool) || isNumerologyTool(tool) || isGoodDaysTool(tool) || isTarotTool(tool) || isPersonalTool(tool)) { const refusal = coverageInputRefusal(tool, input, inputSchema); if (refusal) return refusal; }
+    const parsed = inputSchema.safeParse(input);
     if (!parsed.success) {
       // An occasion day outside 1800 to 2199, or not on the calendar, is named as such, the same way in every field.
       const range = tool === 'get_occasion_sky' ? occasionDateRefusal(input) : null;
       return failure(tool, 'invalid-request', range ?? 'Zodiacs could not use those details. Check the sign, date or time zone and try again.');
     }
-    const child = childBirthDateRefusal(tool, parsed.data, dependencies.now?.() ?? new Date(), context.hostZone);
-    if (child) return child;
+    // A schema can rewrite a birth date. Check that reading on the same clock as the input.
+    const child = childBirthDateRefusal(tool, parsed.data, validationTime, context.hostZone);
+    if (child) return AGE_FIRST_TOOLS.has(tool) ? failure(tool, 'invalid-request', AGE_FIRST_UNDER_13) : child;
     let data: unknown;
     let links: { title: string; url: string }[] = [methodLink];
     if (isPersonalTool(tool)) {
       // A personal tool: computed by its own module from the engine and pre-written wording, for this call only.
-      const now = dependencies.now?.() ?? new Date();
-      // The age is read on the birth date as given and as the tool will read it, so a date its schema rewrites is checked too.
+      const now = validationTime;
+      // Personal tools also guard both representations immediately before running their calculation.
       const child = childBirthDateRefusal(tool, input, now, context.hostZone) ?? childBirthDateRefusal(tool, parsed.data, now, context.hostZone);
-      // A tool in AGE_FIRST_TOOLS refuses with its own plain sentence, the same as its age gate's.
       if (child) return AGE_FIRST_TOOLS.has(tool) ? failure(tool, 'invalid-request', AGE_FIRST_UNDER_13) : child;
       const definition = personalTool(tool);
       const result = await feature(() => definition.run(definition.input.parse(input) as never, {
@@ -813,7 +856,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         if (!dependencies.horoscopeWindow) return failure(tool, 'unavailable', 'Horoscopes are not offered here.');
         const args = INPUT_SCHEMAS.get_horoscope.parse(input);
         // A day the calendar lacks (2026-02-30, or "February 30, 2026" read as it) is refused, never rolled on to March.
-        if (args.date !== undefined && (Number.isNaN(Date.parse(`${args.date}T00:00:00Z`)) || new Date(`${args.date}T00:00:00Z`).toISOString().slice(0, 10) !== args.date)) {
+        if (args.date !== undefined && !parseCivilDate(args.date)) {
           return failure(tool, 'invalid-request', 'date must be a real date, such as 2026-12-01.');
         }
         let zone = 'UTC';
@@ -840,34 +883,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         const answer = published.status === 'available' && published.reading && request.period === 'day' && published.sign
           ? { ...published, reading: { ...published.reading, paragraphs: distinctDailyReading(window, published.sign, request.focus, published.date, published.reading.paragraphs) } }
           : published;
-        const softenAnswerServer = (resolved: typeof answer): typeof answer => {
-          const base = softenMinorAnswer(resolved);
-          if (!base.reading) return base;
-          return {
-            ...base,
-            reading: {
-              title: base.reading.title,
-              paragraphs: base.reading.paragraphs.map((p) => (p.heading ? { heading: softenMinorServer(p.heading), text: softenMinorServer(p.text) } : { text: softenMinorServer(p.text) })),
-            },
-          };
-        };
-        const softenPanelServer = (panel: HoroscopePanelData): HoroscopePanelData => {
-          const base = softenMinorPanel(panel);
-          const softenList = (items: { heading?: string; text: string }[]) => items.map((p) => (p.heading ? { heading: softenMinorServer(p.heading), text: softenMinorServer(p.text) } : { text: softenMinorServer(p.text) }));
-          return {
-            ...base,
-            days: base.days.map((day) => ({
-              date: day.date,
-              focuses: {
-                general: { ...day.focuses.general, paragraphs: softenList(day.focuses.general.paragraphs) },
-                love: day.focuses.love,
-                career: { ...day.focuses.career, paragraphs: softenList(day.focuses.career.paragraphs) },
-              },
-            })),
-            weeks: base.weeks.map((week) => ({ ...week, paragraphs: softenList(week.paragraphs) })),
-          };
-        };
-        data = minor ? softenAnswerServer(answer) : answer;
+        data = minor ? softenMinorAnswer(answer) : answer;
         // The answer's message, in order: the published answer's own, the under-18 love note (with no sign chosen there
         // is no reading yet, so the welcome says it instead), then what to open next: the signs' readings when none is
         // chosen, the dates that can be opened when this one cannot, and for a day's reading a look at the next day's
@@ -922,12 +938,14 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
             throw error;
           }
         }
+        const panelDate = request.period === 'week' ? answer.date : args.date;
+        const requested = { period: request.period, focus: request.focus, ...(panelDate ? { date: panelDate } : {}), ...(zoneSource === 'default' ? {} : { zone }) };
         if (args.sign) {
-          const panel = (minor ? softenPanelServer : (built: HoroscopePanelData) => built)(horoscopePanel(window, args.sign, { period: request.period, focus: request.focus, ...(args.date ? { date: args.date } : {}), ...(zoneSource === 'default' ? {} : { zone }) }, { origin: ORIGIN, ref: context.ref ?? null }));
-          // The panel shows the sky alert and the next day's Moon on the day they were worked out for, each once (0.7.2).
+          const panel = horoscopePanel(window, args.sign, requested, { origin: ORIGIN, ref: context.ref ?? null });
           const lines = { ...(extras.skyAlert ? { skyAlert: extras.skyAlert } : {}), ...(previewLine ? { preview: previewLine } : {}) };
-          context.horoscopePanel = answer.status === 'available' && request.period === 'day' && Object.keys(lines).length ? { ...panel, extras: { date: answer.date, ...lines } } : panel;
-        }
+          if (answer.status === 'available' && request.period === 'day' && Object.keys(lines).length) panel.extras = { date: answer.date, ...lines };
+          context.horoscopePanel = minor ? softenMinorPanel(panel) : panel;
+        } else context.horoscopePicker = { minor, requested };
         links = [...(args.sign ? [{ title: `${args.sign[0].toUpperCase()}${args.sign.slice(1)} on Zodiacs`, url: `${ORIGIN}/horoscopes/${args.sign}/` }] : []), methodLink, dailyEmailLink(ORIGIN, args.sign)];
         break;
       }

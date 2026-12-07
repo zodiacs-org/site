@@ -53,8 +53,8 @@ try {
   await call('check_sky_fact', { kind: 'retrograde', body: 'Mercury', instant: '2026-10-01T00:00:00Z' });
   // 0.7.2: the starter prompts for what this server offers, as MCP prompts with no arguments.
   const prompts = await client.listPrompts();
-  assert.deepEqual(prompts.prompts.map(prompt => prompt.name), ['moon-right-now', 'sky-this-week', 'birth-chart']);
-  assert.equal((await client.getPrompt({ name: 'sky-this-week' })).messages[0].content.text, 'What big sky shifts are happening this week?');
+  assert.deepEqual(prompts.prompts.map(prompt => prompt.name), ['mercury-retrograde', 'moon-right-now', 'birth-chart']);
+  assert.equal((await client.getPrompt({ name: 'mercury-retrograde' })).messages[0].content.text, 'Is Mercury retrograde right now?');
   // A written sign and body are read as the schema takes them; a date in numbers alone and a zone abbreviation are asked for again.
   const written = await call('check_sky_fact', { kind: 'Retrograde', body: 'mercury', date: 'October 1, 2026', zone: 'UTC' });
   assert.equal(written.answer, (await call('check_sky_fact', { kind: 'retrograde', body: 'Mercury', date: '2026-10-01', zone: 'UTC' })).answer);

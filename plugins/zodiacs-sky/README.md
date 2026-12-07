@@ -79,12 +79,17 @@ address is still served, so a conversation that names one keeps working.
 The listing offers three starter prompts, and the server lists the same three
 as MCP prompts, with no arguments:
 
-- "Show today's horoscope for my sign"
-- "What big sky shifts are happening this week?"
-- "Check my Year Ahead Score out of 10"
+- "Is Mercury retrograde right now?"
+- "Which famous people share my Sun or Moon sign?"
+- "Can my friend and I compare our charts and find something to talk about?"
 
-A server without `get_year_score` offers "Build my birth chart from my
-birthday" in place of the third, so every prompt it lists is one it answers.
+A server without `find_chart_twins` and `get_compatibility` offers "Show
+today's horoscope for my sign" (or "Where is the Moon right now?" without
+horoscopes) and "Build my birth chart from my birthday" in place of the last
+two, so every prompt it lists is one it answers. Under the Horoscopes panel's
+sign picker the same three questions are one tap away; until the host has
+settled that the reading is not for someone under 18, the third asks how two
+Sun signs get along as friends instead.
 
 ## Privacy and horoscopes
 

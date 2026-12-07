@@ -71,34 +71,47 @@ const guarded = (text: string, minor: boolean) => softenHealth(minor ? softenMin
 export interface StarterPrompt { name: string; title: string; description: string; text: string }
 
 const STARTERS = {
+  mercury: { name: 'mercury-retrograde', title: 'Is Mercury retrograde?', description: 'A yes or no on whether Mercury is retrograde at this moment.', text: 'Is Mercury retrograde right now?' },
+  twins: { name: 'famous-sign-twins', title: 'Famous people with your signs', description: 'The famous people Zodiacs publishes whose Sun or Moon sign matches yours, from your birth date.', text: 'Which famous people share my Sun or Moon sign?' },
+  compare: { name: 'compare-two-charts', title: 'Compare two charts', description: "Two adults' birth charts compared: a score out of 100 and the closest contacts between them, with what each means.", text: 'Can my friend and I compare our charts and find something to talk about?' },
   horoscope: { name: 'todays-horoscope', title: "Today's horoscope", description: "Today's horoscope for your Sun sign, picked from the twelve.", text: "Show today's horoscope for my sign" },
   moon: { name: 'moon-right-now', title: 'The Moon right now', description: "Where the Moon is now, its sign and its phase.", text: 'Where is the Moon right now?' },
-  week: { name: 'sky-this-week', title: 'The sky this week', description: 'The sign changes, retrogrades and new or full Moons of the next seven days.', text: 'What big sky shifts are happening this week?' },
-  yearScore: { name: 'year-ahead-score', title: 'Year Ahead Score', description: 'Your next twelve months scored out of 10 from your birth chart, with the months to lean into and to pace.', text: 'Check my Year Ahead Score out of 10' },
   chart: { name: 'birth-chart', title: 'Your birth chart', description: 'Your birth chart from your birthday, with a birth time and place if you know them.', text: 'Build my birth chart from my birthday' },
 } as const satisfies Record<string, StarterPrompt>;
 
-/** The three starters this server answers, in order (the plugin listing's defaultPrompt with every switch on). */
-export function starterPromptEntries(offers: Pick<DelightOffers, 'horoscope' | 'yearScore'>): [StarterPrompt, StarterPrompt, StarterPrompt] {
-  return [offers.horoscope ? STARTERS.horoscope : STARTERS.moon, STARTERS.week, offers.yearScore ? STARTERS.yearScore : STARTERS.chart];
+/**
+ * The three starters this server answers, in order. With the birth date tools offered they are the plugin listing's
+ * defaultPrompt (ZOD-449): a sky fact, famous people who share a sign, and two adults' charts compared. Without them,
+ * the sky fact, today's horoscope (or the Moon, with no horoscopes) and a birth chart, all of which this server answers.
+ */
+export function starterPromptEntries(offers: Pick<DelightOffers, 'horoscope' | 'birthTools'>): [StarterPrompt, StarterPrompt, StarterPrompt] {
+  return offers.birthTools
+    ? [STARTERS.mercury, STARTERS.twins, STARTERS.compare]
+    : [STARTERS.mercury, offers.horoscope ? STARTERS.horoscope : STARTERS.moon, STARTERS.chart];
 }
 
 /** The three things a first-time reader can say, each one this server answers. */
-export function starterPrompts(offers: Pick<DelightOffers, 'horoscope' | 'yearScore'>): [string, string, string] {
+export function starterPrompts(offers: Pick<DelightOffers, 'horoscope' | 'birthTools'>): [string, string, string] {
   const [first, second, third] = starterPromptEntries(offers);
   return [first.text, second.text, third.text];
 }
 
-/** Two lines of welcome: what Zodiacs gives, and how it answers. */
-export function welcomeLines(offers: Pick<DelightOffers, 'horoscope'>): string {
-  const gives = offers.horoscope
-    ? 'the sky worked out for any date from 1800 to 2199, a horoscope for every sign each day, and readings from your own birth chart'
-    : 'the sky worked out for any date from 1800 to 2199, and readings from your own birth chart';
-  return `Welcome to Zodiacs: ${gives}. Ask in plain words, and every answer keeps what was calculated apart from what astrology reads into it.`;
+/** Two lines of welcome: what a reader can ask first, each one this server answers, and how it answers. */
+export function welcomeLines(offers: Pick<DelightOffers, 'horoscope' | 'birthTools'>): string {
+  const asks = [
+    'check whether Mercury is retrograde right now',
+    ...(offers.birthTools ? ['find famous people who share your Sun or Moon sign', "compare two adults' birth charts"] : ['see what changes in the sky this week', 'explore your own birth chart']),
+    ...(offers.horoscope ? ['read the horoscope published for your sign'] : []),
+  ];
+  const first = listOr(asks);
+  return `Welcome to Zodiacs. ${first.charAt(0).toUpperCase()}${first.slice(1)}. Ask in plain words, and every answer keeps what was calculated apart from what astrology reads into it.`;
 }
 
+/** The years the sky is worked out for, in get_capabilities' coverage after the welcome rather than in its first sentence. */
+export const WELCOME_YEARS = 'Zodiacs works out the sky for any date from 1800 to 2199.';
+
 /** The starter prompts as a sentence a reader can copy from. */
-export function starterGuide(offers: Pick<DelightOffers, 'horoscope' | 'yearScore'>): string {
+export function starterGuide(offers: Pick<DelightOffers, 'horoscope' | 'birthTools'>): string {
   const [first, second, third] = starterPrompts(offers);
   return `Three easy ways to start: "${first}", "${second}" or "${third}".`;
 }
@@ -130,9 +143,9 @@ export function welcomeExplainer(query: string, offers: DelightOffers, origin: s
   };
 }
 
-/** get_capabilities' coverage with the welcome and the starter prompts first, every statement after them unchanged. */
-export function withWelcome<T extends object>(coverage: T, offers: DelightOffers): T & { welcome: string; starterGuide: string } {
-  return { welcome: welcomeLines(offers), starterGuide: starterGuide(offers), ...coverage };
+/** get_capabilities' coverage with the welcome, the starter prompts and the years first, every statement after them unchanged. */
+export function withWelcome<T extends object>(coverage: T, offers: DelightOffers): T & { welcome: string; starterGuide: string; years: string } {
+  return { welcome: welcomeLines(offers), starterGuide: starterGuide(offers), years: WELCOME_YEARS, ...coverage };
 }
 
 // ── The 48-hour sky alert ────────────────────────────────────────────
@@ -264,7 +277,7 @@ export function natalNextStep(data: Pick<NatalChartData, 'timeKnown' | 'placed' 
   if (!data.timeKnown) return `A birth time and a birthplace add ${gives}`;
   if (!data.placed) return `A birthplace${offers.placeLookup ? ' (a town or city name is enough)' : ''} adds ${gives}`;
   const reads = [
-    "this week's transits show which placements the planets are touching",
+    "this week's transits show when the moving planets line up with the planets in your chart",
     ...(offers.yearScore ? ['the Year Ahead Score rates the next twelve months out of 10'] : []),
     ...(data.under18 || !offers.birthTools ? [] : ['a second birth date sets it beside another chart']),
   ];

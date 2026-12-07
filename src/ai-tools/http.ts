@@ -3,14 +3,13 @@ import '../lib/engine/server-de440.mjs';
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import { COMPUTE_EVENTS_RATE_LIMIT_ID, COMPUTE_RATE_LIMIT_ID, type RateLimitVerdict } from '../lib/compute-api/constants';
 import { computeApiRateLimit } from '../lib/compute-api/handler';
-import { PERSONAL_SWITCH_ENV, PERSONAL_TOOL_NAMES, AI_TOOL_NAMES, ALL_AI_TOOL_NAMES, COVERAGE_SWITCH_ENV, COVERAGE_TOOL_NAMES, EVERY_AI_TOOL_NAME, OCCASIONS_SWITCH_ENV, HOROSCOPE_URI, PLACE_TOOL_NAMES, SKY_EVENTS_SWITCH_ENV, SKY_EVENTS_TOOL_NAMES, YEAR_SCORE_SWITCH_ENV, YEAR_SCORE_TOOL_NAMES, YEAR_SCORE_PEOPLE_SWITCH_ENV, SOLAR_RETURN_SWITCH_ENV, SOLAR_RETURN_TOOL_NAMES, NUMEROLOGY_SWITCH_ENV, NUMEROLOGY_TOOL_NAMES, GOOD_DAYS_SWITCH_ENV, GOOD_DAYS_TOOL_NAMES, TAROT_SWITCH_ENV, TAROT_TOOL_NAMES, STUDIO_URI, AI_RESULT_SCHEMA, LEGACY_HOROSCOPE_URIS, LEGACY_OCCASIONS_URIS, LEGACY_STUDIO_URIS, OCCASIONS_URI, READINGS_SKY_EVENTS_URI, READINGS_URI, LEGACY_READINGS_SKY_EVENTS_URIS, LEGACY_READINGS_URIS, FEATURES_URI, LEGACY_FEATURES_URIS, AI_ROUTE_PARAM, AI_SWITCH_ENV, AI_VERSION, MAX_HTTP_BYTES, ORIGIN, inputSchemaFor, type AiToolName, type CoverageToolName, type GoodDaysToolName, type NumerologyToolName, type PlaceToolName, type SkyEventsToolName, type TarotToolName, type YearScoreToolName, type SolarReturnToolName, type PersonalToolName } from './contracts';
-import { createAiServer } from './server';
+import { PERSONAL_SWITCH_ENV, PERSONAL_TOOL_NAMES, AI_TOOL_NAMES, ALL_AI_TOOL_NAMES, COVERAGE_SWITCH_ENV, COVERAGE_TOOL_NAMES, EVERY_AI_TOOL_NAME, OCCASIONS_SWITCH_ENV, HOROSCOPE_URI, PLACE_TOOL_NAMES, SKY_EVENTS_SWITCH_ENV, SKY_EVENTS_TOOL_NAMES, YEAR_SCORE_SWITCH_ENV, YEAR_SCORE_TOOL_NAMES, YEAR_SCORE_PEOPLE_SWITCH_ENV, SOLAR_RETURN_SWITCH_ENV, SOLAR_RETURN_TOOL_NAMES, NUMEROLOGY_SWITCH_ENV, NUMEROLOGY_TOOL_NAMES, GOOD_DAYS_SWITCH_ENV, GOOD_DAYS_TOOL_NAMES, TAROT_SWITCH_ENV, TAROT_TOOL_NAMES, STUDIO_URI, LEGACY_HOROSCOPE_URIS, LEGACY_OCCASIONS_URIS, LEGACY_STUDIO_URIS, OCCASIONS_URI, READINGS_SKY_EVENTS_URI, READINGS_URI, LEGACY_READINGS_SKY_EVENTS_URIS, LEGACY_READINGS_URIS, FEATURES_URI, LEGACY_FEATURES_URIS, AI_ROUTE_PARAM, AI_SWITCH_ENV, AI_VERSION, MAX_HTTP_BYTES, ORIGIN, inputSchemaFor, type AiToolName, type CoverageToolName, type GoodDaysToolName, type NumerologyToolName, type PlaceToolName, type SkyEventsToolName, type TarotToolName, type YearScoreToolName, type SolarReturnToolName, type PersonalToolName } from './contracts';
+import { createAiServer, hostZoneFrom } from './server';
 import { DE440_HEALTH_ROUTE, de440Health, describeDe440Tools } from './de440-contract';
-import { AGE_FIRST_TOOLS, ageFirstRefusal, coverageInputRefusal, isGoodDaysTool, isNumerologyTool, isSkyEventsTool, isTarotTool, isYearScoreTool, isSolarReturnTool, normaliseToolCall, type AiDependencies } from './tools';
+import { priorityInputRefusal, coverageInputRefusal, isGoodDaysTool, isNumerologyTool, isSkyEventsTool, isTarotTool, isYearScoreTool, isSolarReturnTool, normaliseToolCall, type AiDependencies } from './tools';
 import { sanitizeProtocolMessage } from './sanitize';
 import { configuredStagingHost } from '../lib/staging-host';
 import { argumentRefusal } from './argument-hints';
-import { UNDER_13_SENTENCE as AGE_FIRST_UNDER_13 } from '../lib/good-days/find';
 import { reserveAiQuota, type QuotaKind } from './quota';
 import { countAiToolCall, usageHostFamily, type UsageHost } from './usage';
 import { configuredSkyWatch, type SkyWatch } from './watch/service';
@@ -267,13 +266,11 @@ export function createAiNodeHandler(options: AiHttpOptions = {}) {
     // "June 15, 1990", "2:30 PM", "Leo". A value with no single reading gets a sentence that asks for it again.
     const friendly = calledTool && calledTool !== SAVE_TOOL_NAME ? normaliseToolCall(body, (tool) => inputSchemaFor(tool, skyEvents, { yearScorePeople })) : { changed: false, refusal: null };
     if (friendly.changed) text = JSON.stringify(body);
-    const friendlyRefusal = friendly.refusal && calledTool ? { schema: AI_RESULT_SCHEMA, ok: false as const, tool: calledTool, error: { code: 'invalid-arguments', message: friendly.refusal } } : null;
-    // A tool in AGE_FIRST_TOOLS reads its age gate before anything else, so whatever the SDK's schema check would say
-    // about another field, a child's birth date gets the refusal and an unsettled one the date alone (ageFirstRefusal).
-    // A child's birth date comes first; a date that reads two ways is asked for again before the date's form is.
-    const ageGate = calledTool && AGE_FIRST_TOOLS.has(calledTool) ? ageFirstRefusal(calledTool as AiToolName, (message.params as Record<string, unknown>).arguments, options.dependencies?.now?.() ?? new Date()) : null;
-    const ageFirst = ageGate && (!friendlyRefusal || ageGate.error.message === AGE_FIRST_UNDER_13) ? ageGate : friendlyRefusal;
-    const refusal = ageFirst ?? (calledTool ? argumentRefusal(calledTool, (message.params as Record<string, unknown>).arguments, calledTool === SAVE_TOOL_NAME ? undefined : inputSchemaFor(calledTool, skyEvents, { yearScorePeople })) : undefined);
+    const params = message.params as { arguments?: unknown; _meta?: unknown } | undefined;
+    const schema = calledTool && calledTool !== SAVE_TOOL_NAME ? inputSchemaFor(calledTool, skyEvents, { yearScorePeople }) : undefined;
+    const priority = calledTool && calledTool !== SAVE_TOOL_NAME
+      ? priorityInputRefusal(calledTool, params?.arguments, options.dependencies?.now?.() ?? new Date(), hostZoneFrom(params?._meta), friendly.refusal, schema) : null;
+    const refusal = priority ?? (calledTool ? argumentRefusal(calledTool, params?.arguments, schema) : undefined);
     const watchMethod = ['events/list', 'events/subscribe', 'events/unsubscribe'].includes(String(message.method));
     if (watch && watchMethod && req.headers?.['mcp-protocol-version'] !== '2026-07-28') return send(res, 400, 'event-protocol-required');
     if (!['initialize', 'notifications/initialized', 'ping', 'server/discover', 'tools/list', 'tools/call', 'resources/list', 'resources/read', 'resources/templates/list', 'prompts/list', 'prompts/get', ...(watch ? ['events/list', 'events/subscribe', 'events/unsubscribe'] : [])].includes(String(message.method))) {
@@ -294,7 +291,7 @@ export function createAiNodeHandler(options: AiHttpOptions = {}) {
     // Those switches, and the tarot page's, are this deployment's, so on the staging host the links go to the staging
     // site, never to zodiacs.org, whose own switch may be off.
     if ((personal || tarot || yearScore || solarReturn || goodDays) && validStagingHost && host.toLowerCase() === stagingHost) dependencies.siteOrigin = `https://${stagingHost}`;
-    const sdk = createMcpHandler(() => createAiServer(dependencies, watch, account, { de440: Boolean(options.de440Route) }), { legacy: 'stateless', responseMode: 'auto', onerror: () => {} });
+    const sdk = createMcpHandler(() => createAiServer(dependencies, watch, account, { de440: Boolean(options.de440Route), inputRefusal: refusal }), { legacy: 'stateless', responseMode: 'auto', onerror: () => {} });
     try {
       const headers = new Headers();
       for (const key of ['content-type', 'accept', 'mcp-protocol-version', 'mcp-session-id', 'mcp-method', 'mcp-name']) {
@@ -317,18 +314,18 @@ export function createAiNodeHandler(options: AiHttpOptions = {}) {
           if (options.de440 && (message.method === 'tools/list' || message.method === 'server/discover')) {
             describeDe440Tools(parsed.result);
           }
-          // A tool in AGE_FIRST_TOOLS whose arguments the SDK's schema check refused gets its age gate reply instead
-          // (ageFirst, read before the SDK ran), so no birth time, zone or place is asked for until the birth date
-          // reads as an adult's in every way it can be read.
-          if (ageFirst && (parsed.error || (parsed.result?.isError && !parsed.result?.structuredContent))) {
-            const { error: _refused, ...rest } = parsed;
-            return JSON.stringify({ ...rest, result: { isError: true, content: [{ type: 'text', text: JSON.stringify(ageFirst) }], structuredContent: ageFirst } });
+          // Only a schema failure from the registered tool can become a tool refusal.
+          // Protocol, transport and output-validation errors keep their SDK envelopes.
+          if (!calledTool || parsed.error || parsed.result?.isError !== true || parsed.result.structuredContent
+            || !parsed.result.content?.some((item: { type?: string; text?: string }) =>
+              item.type === 'text' && item.text?.startsWith(`Input validation error: Invalid arguments for tool ${calledTool}:`))) {
+            return JSON.stringify(sanitizeProtocolMessage(parsed));
           }
-          // A 0.6.0 tool's or search_sky_events' arguments refused by the SDK's schema check get the tool's own field-named refusal.
-          const named = calledTool && ((COVERAGE_TOOL_NAMES as readonly string[]).includes(calledTool) || (PLACE_TOOL_NAMES as readonly string[]).includes(calledTool) || isSkyEventsTool(calledTool) || isYearScoreTool(calledTool) || isSolarReturnTool(calledTool) || isNumerologyTool(calledTool) || isGoodDaysTool(calledTool) || isTarotTool(calledTool) || (PERSONAL_TOOL_NAMES as readonly string[]).includes(calledTool)) && parsed.result?.isError && !parsed.result?.structuredContent
-            ? coverageInputRefusal(calledTool as CoverageToolName | PlaceToolName | SkyEventsToolName | YearScoreToolName | SolarReturnToolName | NumerologyToolName | GoodDaysToolName | TarotToolName | PersonalToolName, (message.params as { arguments?: unknown }).arguments, inputSchemaFor(calledTool as AiToolName, skyEvents, { yearScorePeople })) : null;
-          if (named) return JSON.stringify({ ...parsed, result: { isError: true, content: [{ type: 'text', text: JSON.stringify(named) }], structuredContent: named } });
-          return JSON.stringify(sanitizeProtocolMessage(parsed, refusal));
+          if (priority) return JSON.stringify(sanitizeProtocolMessage(parsed, priority));
+          // Coverage tools use field-specific guidance for their input schema.
+          const named = ((COVERAGE_TOOL_NAMES as readonly string[]).includes(calledTool) || (PLACE_TOOL_NAMES as readonly string[]).includes(calledTool) || isSkyEventsTool(calledTool) || isYearScoreTool(calledTool) || isSolarReturnTool(calledTool) || isNumerologyTool(calledTool) || isGoodDaysTool(calledTool) || isTarotTool(calledTool) || (PERSONAL_TOOL_NAMES as readonly string[]).includes(calledTool))
+            ? coverageInputRefusal(calledTool as CoverageToolName | PlaceToolName | SkyEventsToolName | YearScoreToolName | SolarReturnToolName | NumerologyToolName | GoodDaysToolName | TarotToolName | PersonalToolName, params?.arguments, schema) : null;
+          return JSON.stringify(sanitizeProtocolMessage(parsed, named ?? refusal));
         }
         let safeReply = reply;
         if (response.headers.get('content-type')?.includes('text/event-stream')) {

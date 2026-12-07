@@ -703,12 +703,13 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
 
     it('offers its starter prompts as MCP prompts: the listing\'s three where every tool is on, with no arguments', async () => {
       const listing = JSON.parse(await readFile(join(root, 'plugins/zodiacs-sky/plugin.json'), 'utf8')).extensions['com.openai'].interface.defaultPrompt as string[];
-      expect(listing).toEqual(["Show today's horoscope for my sign", 'What big sky shifts are happening this week?', 'Check my Year Ahead Score out of 10']);
+      expect(listing).toEqual(['Is Mercury retrograde right now?', 'Which famous people share my Sun or Moon sign?', 'Can my friend and I compare our charts and find something to talk about?']);
       expect(initialize.message.result.capabilities.prompts).toEqual({ listChanged: false });
       const candidate = await postTo('/mcp/de440', { jsonrpc: '2.0', id: ++serial, method: 'prompts/list', params: {} });
       const offered = [(await rpc('prompts/list')).message.result.prompts, candidate.message.result.prompts] as { name: string; title: string; description: string; arguments?: unknown }[][];
-      // The candidate connector offers every tool, so its prompts are the listing's own. So are /mcp's wherever get_year_score is
-      // on, as production and the local fixture have it; without it /mcp offers a stand-in for the third.
+      // The candidate connector offers every tool, so its prompts are the listing's own. So are /mcp's wherever find_chart_twins
+      // and get_compatibility are on, as production and the local fixture have them; without them /mcp offers stand-ins for the
+      // last two that it answers.
       const texts: string[][] = [];
       for (const [index, prompts] of offered.entries()) {
         expect(prompts).toHaveLength(3);
@@ -724,7 +725,8 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
         for (const text of said) { expect(text.length).toBeLessThanOrEqual(128); expect(text).not.toMatch(/[\u2013\u2014]/u); }
         texts.push(said);
       }
-      expect(texts[0]).toEqual(toolsByName.has('get_year_score') ? listing : [...listing.slice(0, 2), 'Build my birth chart from my birthday']);
+      const birthTools = toolsByName.has('find_chart_twins') && toolsByName.has('get_compatibility');
+      expect(texts[0]).toEqual(birthTools ? listing : [listing[0], toolsByName.has('get_horoscope') ? "Show today's horoscope for my sign" : 'Where is the Moon right now?', 'Build my birth chart from my birthday']);
       expect(texts[1]).toEqual(listing);
       report.starterPrompts = { mcp: texts[0], candidate: texts[1] };
     }, 60_000);
@@ -1283,24 +1285,36 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
 
     it('horoscopes-v9: three one-tap questions under the sign picker, 44px on a phone and on a desktop, sent through the host', async () => {
       const widget = widgetFor('get_horoscope');
-      const CHIPS = ['What big sky shifts are happening this week?', 'Check my Year Ahead Score out of 10', 'Build my birth chart'];
+      // The listing's three (ZOD-449) once the launcher's own answer settles that the reading is not for someone under 18.
+      const CHIPS = ['Is Mercury retrograde right now?', 'Which famous people share my Sun or Moon sign?', 'Can my friend and I compare our charts and find something to talk about?'];
+      const FRIENDSHIP = "How do my Sun sign and my friend's get along as friends?";
+      const launcher = (await rpc('tools/call', { name: 'get_horoscope', arguments: {} })).message.result;
+      expect(launcher._meta?.['zodiacs/horoscopePickerMinor']).toBe(false);
       for (const mode of [MODES[2], MODES[1]]) {
-        const drawn = await render(widget, mode, null);
+        const drawn = await render(widget, mode, launcher);
         expectClean(drawn, widget, mode, `get_horoscope/try-asking/${mode.name}`);
         expect(drawn.text).toMatch(/Try asking…/u);
         for (const text of CHIPS) {
-          const chip = drawn.controls.find((control) => control.tag.startsWith('button') && control.label === text);
+          // Control labels are measured to their first 60 characters.
+          const chip = drawn.controls.find((control) => control.tag.startsWith('button') && control.label === text.slice(0, 60));
           expect(chip, `${mode.name}: ${text}`).toBeDefined();
           expect(Math.min(chip!.width, chip!.height), `${mode.name}: ${text} is ${chip!.width}x${chip!.height}px`).toBeGreaterThanOrEqual(TAP_MIN);
         }
+        expect(drawn.controls.some((control) => control.label === FRIENDSHIP), `${mode.name}: no friendship stand-in for an adult`).toBe(false);
       }
+      // Opened with no call, the panel cannot tell that the reading is not for someone under 18, so comparing two charts
+      // (for two adults) gives way to the Sun-sign friendship question.
+      const unsettled = await render(widget, MODES[2], null);
+      expectClean(unsettled, widget, MODES[2], 'get_horoscope/try-asking/unsettled');
+      const unsettledChips = unsettled.controls.filter((control) => control.tag.startsWith('button.try-chip')).map((control) => control.label);
+      expect(unsettledChips).toEqual([...CHIPS.slice(0, 2), FRIENDSHIP].map((text) => text.slice(0, 60)));
       // A tap sends the question to the chat as the person's own message: MCP Apps' ui/message.
-      const sent = await render(widget, MODES[2], null, { act: (frame) => frame.getByRole('button', { name: CHIPS[0] }).click() });
+      const sent = await render(widget, MODES[2], launcher, { act: (frame) => frame.getByRole('button', { name: CHIPS[0] }).click() });
       expectClean(sent, widget, MODES[2], 'get_horoscope/try-asking/sent');
       expect(sent.messages.filter((message: any) => message?.method === 'ui/message').map((message: any) => message.params)).toEqual([{ role: 'user', content: [{ type: 'text', text: CHIPS[0] }] }]);
       expect(sent.text).toContain(`Sent to the chat: “${CHIPS[0]}”`);
       // ChatGPT's own bridge comes first, and then nothing goes through ui/message.
-      const viaChatGpt = await render(widget, MODES[1], null, { openai: true, act: (frame) => frame.getByRole('button', { name: CHIPS[1] }).click() });
+      const viaChatGpt = await render(widget, MODES[1], launcher, { openai: true, act: (frame) => frame.getByRole('button', { name: CHIPS[1] }).click() });
       expect(viaChatGpt.followUps).toEqual([CHIPS[1]]);
       expect(viaChatGpt.messages.some((message: any) => message?.method === 'ui/message')).toBe(false);
       expect(viaChatGpt.errors).toEqual([]);

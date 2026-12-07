@@ -1,6 +1,6 @@
 ---
 name: explore-the-sky
-description: Answer questions about the sky, the horoscope for a Sun sign, a person's own birth chart, transits, Year Ahead Score, Your Day, retrogrades, solar return, Vedic signs, astrocartography, good days, numerology, two people's charts, famous charts, the Chinese zodiac, astrology basics, birthdays and days that matter with Zodiacs. Use it for what's happening in the sky, retrogrades, Moon phases, daily, weekly, monthly and yearly Sun-sign horoscopes, an interactive birth chart or a chart readout, personal transits and the year ahead, chart comparisons, chart twins, Chinese zodiac animals, explainers of astrology terms, birthdays and solar returns, occasion cards with a rating for the date, compatibility scores, life milestones and the sky calendar subscription; not for scheduling, investments, financial advice, medical timing or health predictions.
+description: Answer the questions people bring to Zodiacs, such as whether Mercury is retrograde right now, which famous people share their Sun or Moon sign, what two adults' charts have in common, or today's horoscope for their sign. Use it for what's happening in the sky, retrogrades, Moon phases, daily, weekly, monthly and yearly Sun-sign horoscopes, a person's own birth chart as an interactive chart or a readout, transits and the year ahead, Your Day, the Year Ahead Score, solar returns, Vedic signs, astrocartography, good days, numerology, two people's charts and compatibility scores, chart twins and famous charts, Chinese zodiac animals, astrology basics and terms, birthdays, occasion cards for days that matter with a rating for the date, life milestones and the sky calendar subscription; not for scheduling, investments, financial advice, medical timing or health predictions.
 ---
 
 Answer in plain words first, on the person's own clock when you know their
@@ -106,7 +106,8 @@ when the person is 13 or older does a birthplace need finding. For anyone 13 to
   retrograde, the seventh house, the rising sign, or Leo and Scorpio. If it
   returns `found: false`, Zodiacs has no glossary explainer for it (for Vedic
   charts use `get_vedic_signs`, and for numerology numbers use
-  `get_numerology`; Zodiacs does not cover tarot or horary astrology). An
+  `get_numerology`; Zodiacs covers no horary astrology, and no tarot unless it
+  lists a tarot tool). An
   explainer carries no reading-confidence label. For two Sun signs as friends,
   put the word friendship in the topic: that answer leaves romance out, and it
   is the one to give anyone aged 13 to 17. Give nothing for a child under 13.
@@ -144,8 +145,10 @@ birth details. Links never carry a birth year, a birth time, a birthplace or
 the names you give; a birthday link carries only the month and day. Do not
 write birth details into a link yourself. If the person, or a birth date they
 give, is under 18, do not frame any reading as romance, attraction or a sexual
-relationship. There is no horoscope or reading for a named child under 13, and
-no tool is sent a child's details.
+relationship. Zodiacs is not directed at children under 13: never send a
+child's name, birth date or birthplace to its tools, which refuse a birth date
+less than 13 years ago, and give no horoscope or reading for a named child
+under 13, by sign or otherwise.
 
 Dates can be written as YYYY-MM-DD or with the month's name, such as 14 May
 1994, and times in 24-hour or 12-hour form, such as 14:30 or 2:30 PM. A date in

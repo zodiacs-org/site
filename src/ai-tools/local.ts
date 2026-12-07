@@ -40,7 +40,15 @@ function build() {
 const friendlyRefusals = new Map<string | number, { tool: string; message: string }>();
 function normaliseLine(line: Buffer): Buffer {
   try {
-    const message = JSON.parse(line.toString('utf8')) as { id?: unknown; params?: { name?: unknown } };
+    const message = JSON.parse(line.toString('utf8')) as { jsonrpc?: unknown; method?: unknown; id?: unknown; params?: { name?: unknown; arguments?: unknown } };
+    // The SDK's arguments record drops an own __proto__ before a local tool's strict schema runs.
+    // All local tools reject this extra field. Refuse it at the stdio boundary without echoing it.
+    const args = message.params?.arguments;
+    if (message.jsonrpc === '2.0' && message.method === 'tools/call' && (typeof message.id === 'string' || typeof message.id === 'number')
+      && args && typeof args === 'object' && Object.hasOwn(args, '__proto__')) {
+      safeOutput.write(JSON.stringify({ jsonrpc: '2.0', id: message.id, error: { code: -32602, message: 'Invalid tool arguments.' } }) + '\n');
+      return Buffer.alloc(0);
+    }
     const friendly = normaliseToolCall(message);
     if (friendly.refusal && (typeof message.id === 'string' || typeof message.id === 'number') && typeof message.params?.name === 'string') {
       friendlyRefusals.set(message.id, { tool: message.params.name, message: friendly.refusal });

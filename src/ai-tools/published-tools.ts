@@ -335,7 +335,10 @@ export const PUBLISHED_TOOLS_071 = PUBLISHED_TOOLS_068.map(tool => {
 
 /**
  * 0.7.2 (ZOD-441, built on 4 December 2026 at the owner's request and approved by Dias on 5 December 2026), in four
- * parts and nowhere else in the thirteen:
+ * parts and nowhere else in the thirteen. Across all 27 tools the same approval keeps a launcher only on the five that
+ * answer an empty call, so the 18 other panel tools, which refuse one, lose theirs, and lists the starter prompts as MCP
+ * prompts (prompts/list and prompts/get). The listing's ZOD-449 words (subtitle, About and package description) and its
+ * three starter prompts, which Dias approved on 7 December 2026, change none of the thirteen:
  * 1. get_life_milestones' description says the Uranus opposition comes "around midlife", where it said "early
  *    forties": the opposition falls between ages 38 and 44 (ZOD_441_SENTENCES).
  * 2. New panel addresses in the two places of _meta that name a panel: sky-events-v7 (no second hosted call for the

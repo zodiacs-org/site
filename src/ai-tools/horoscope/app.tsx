@@ -3,9 +3,10 @@ import { Actions, artOf, Keepsake, Nameplate, PanelFooter } from '../card-kit/pa
 import { hueVars, hueOf } from '../card-kit/hue';
 import { plain } from '../card-kit/words';
 import { render } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { HoroscopeBridge, type PanelToolResult } from './bridge';
-import { softenMinorPanel, type HoroscopeAnswer, type HoroscopeFocus, type HoroscopePanelData, type PanelReading } from './reading';
+import { HOROSCOPE_PICKER_MINOR, HOROSCOPE_PICKER_REQUEST, softenMinorPanel, type HoroscopeAnswer, type HoroscopeFocus, type HoroscopePanelData, type PanelReading } from './reading';
+import { UNDER_13_REFUSAL } from '../child-refusal';
 import { roundToMinute } from '../minute';
 import './style.css';
 
@@ -15,8 +16,13 @@ declare const HOROSCOPE_ICONS: Record<string, string>;
 const PANEL_KEY = 'zodiacs/horoscope';
 const FOCUS_LABEL: Record<HoroscopeFocus, string> = { general: 'General', love: 'Love', career: 'Career' };
 const FOCUSES: HoroscopeFocus[] = ['general', 'love', 'career'];
-/** One-tap questions under the sign picker (0.7.2): each is sent to the chat as the person's own message. */
-const TRY_ASKING = ['What big sky shifts are happening this week?', 'Check my Year Ahead Score out of 10', 'Build my birth chart'] as const;
+/**
+ * One-tap questions under the sign picker (0.7.2, in the listing's words from ZOD-449): each is sent to the chat as the
+ * person's own message. Comparing two charts is for two adults, so until the host has settled that the reading is not
+ * for someone under 18, the third asks for the Sun-sign friendship reading instead.
+ */
+const TRY_ASKING = ['Is Mercury retrograde right now?', 'Which famous people share my Sun or Moon sign?', 'Can my friend and I compare our charts and find something to talk about?'] as const;
+const TRY_ASKING_UNDER_18 = ['Is Mercury retrograde right now?', 'Which famous people share my Sun or Moon sign?', "How do my Sun sign and my friend's get along as friends?"] as const;
 
 type View = { mode: 'day'; date: string; focus: HoroscopeFocus } | { mode: 'week' };
 
@@ -46,7 +52,13 @@ const when = (at: string, zone: string) => new Intl.DateTimeFormat('en-GB', { ti
 const placeName = (zone: string) => (zone === 'UTC' || zone === 'Etc/UTC' ? 'UTC' : (zone.split('/').pop() ?? zone).replaceAll('_', ' '));
 const signInfo = (slug: string) => HOROSCOPE_SIGN_TABLE.find((sign) => sign.slug === slug);
 
-function toolAnswer(content: unknown): { answer?: HoroscopeAnswer; error?: string } {
+function toolAnswer(reply: PanelToolResult): { answer?: HoroscopeAnswer; error?: string } {
+  let content = reply.structuredContent;
+  if (!content) {
+    const text = reply.content?.find(item => item.type === 'text')?.text;
+    if (!text) return {};
+    try { content = JSON.parse(text); } catch { return {}; }
+  }
   const result = content as { ok?: boolean; tool?: string; data?: HoroscopeAnswer; error?: { message?: string } } | undefined;
   if (!result || result.tool !== 'get_horoscope') return {};
   if (result.ok) return { answer: result.data };
@@ -78,7 +90,7 @@ function Reading({ reading, zone, note, heading, extras }: { reading: PanelReadi
 
 function App() {
   const bridge = useRef<HoroscopeBridge | null>(null);
-  const [panel, setPanel] = useState<HoroscopePanelData | null>(null);
+  const [receivedPanel, setPanel] = useState<HoroscopePanelData | null>(null);
   const [picking, setPicking] = useState(false);
   const [view, setView] = useState<View | null>(null);
   const [message, setMessage] = useState('');
@@ -95,26 +107,69 @@ function App() {
 
   // A panel opened for a birth date under 18 stays that way: another sign picked here asks for no love reading,
   // and the panel that comes back is softened the same way, since the sign switch carries no birth date.
-  const minor = useRef(false);
+  const [minor, setMinor] = useState<boolean | undefined>(undefined);
+  const childRefused = useRef(false);
+  const minorDisclosure = useRef<string>();
+  const pendingDisclosure = useRef<{ sign: string; text: string }>();
+  const pickerRequest = useRef<HoroscopePanelData['requested']>();
+  // A sign-only follow-up cannot establish the opening's eligibility. Until the host
+  // settles it, even a standalone picker can show only the restricted rendering.
+  const panel = useMemo(() => receivedPanel && minor !== false && !receivedPanel.minor
+    ? softenMinorPanel(receivedPanel) : receivedPanel, [receivedPanel, minor]);
 
-  function accept(result: PanelToolResult) {
-    const data = result._meta?.[PANEL_KEY] as HoroscopePanelData | undefined;
-    const { answer, error } = toolAnswer(result.structuredContent);
+  function accept(result: PanelToolResult, fromHost = false) {
+    if (childRefused.current) return;
+    const { answer, error } = toolAnswer(result);
+    if (error === UNDER_13_REFUSAL) {
+      childRefused.current = true;
+      pickerRequest.current = undefined;
+      setPanel(null);
+      setView(null);
+      setPicking(false);
+      setBusy(false);
+      setMessage(error);
+      return;
+    }
+    const data = answer?.status === 'choose-sign' ? undefined : result._meta?.[PANEL_KEY] as HoroscopePanelData | undefined;
+    const marker = result._meta?.[HOROSCOPE_PICKER_MINOR];
+    if (marker === true || data?.minor) setMinor(true);
+    else if (fromHost && (marker === false || (data && !touched.current))) setMinor(previous => previous ?? false);
+    if (fromHost && touched.current) return;
     if (data) {
-      const keepMinorDisclosure = minor.current && !data.minor;
-      if (data.minor) minor.current = true;
-      const nextPanel = keepMinorDisclosure ? softenMinorPanel(data) : data;
-      setPanel((previous) => ({
-        ...nextPanel,
-        disclosure: (keepMinorDisclosure ? previous?.disclosure : answer?.disclosure) ?? nextPanel.disclosure,
-      }));
+      pickerRequest.current = undefined;
+      const pending = pendingDisclosure.current;
+      pendingDisclosure.current = undefined;
+      const disclosure = answer?.disclosure ?? (pending?.sign === data.sign ? pending.text : data.disclosure);
+      if (data.minor) minorDisclosure.current = disclosure;
+      setPanel({ ...data, disclosure: minorDisclosure.current ?? disclosure });
       setView(startView(data, data.requested.zone ?? deviceZone()));
       setPicking(false);
       setMessage('');
       setWaiting(false);
-    } else if (answer?.status === 'choose-sign') {
+    } else if (answer?.status === 'choose-sign' || typeof marker === 'boolean') {
+      const requested = result._meta?.[HOROSCOPE_PICKER_REQUEST] as HoroscopePanelData['requested'] | undefined;
+      if (answer?.status === 'choose-sign' && typeof marker !== 'boolean' && !pickerRequest.current) {
+        setMinor(previous => previous === true ? true : undefined);
+      }
+      if (requested) pickerRequest.current = requested;
+      else if (answer && !pickerRequest.current) pickerRequest.current = {
+        period: answer.period, focus: answer.focus,
+        ...(answer.date ? { date: answer.date } : {}),
+        ...(answer.zoneSource === 'default' ? {} : { zone: answer.zone }),
+      };
+      setView(null);
+      setPanel(null);
       setPicking(true);
       setWaiting(false);
+    } else if (answer?.sign && answer.disclosure) {
+      // ChatGPT can deliver the signed answer before or after its panel metadata.
+      const { sign, disclosure } = answer;
+      pendingDisclosure.current = { sign, text: disclosure };
+      setPanel(previous => {
+        if (previous?.sign !== sign) return previous;
+        if (previous.minor) minorDisclosure.current = disclosure;
+        return { ...previous, disclosure: minorDisclosure.current ?? disclosure };
+      });
     } else if (error) {
       setMessage(error);
       setWaiting(false);
@@ -122,7 +177,7 @@ function App() {
   }
 
   useEffect(() => {
-    const link = new HoroscopeBridge((result) => { if (!touched.current) accept(result); }, (value) => setTheme(value === 'dark' || value === 'light' ? value : ''));
+    const link = new HoroscopeBridge((result) => accept(result, true), (value) => setTheme(value === 'dark' || value === 'light' ? value : ''));
     bridge.current = link;
     link.connect();
     return () => link.dispose();
@@ -136,35 +191,46 @@ function App() {
   const [asked, setAsked] = useState('');
   const [asking, setAsking] = useState(false);
   async function ask(text: string) {
-    if (asking) return;
+    if (asking || childRefused.current) return;
     setAsking(true); setAsked('');
     try {
       const sent = bridge.current ? await bridge.current.sendPrompt(text) : 'unavailable';
       if (sent === 'sent') { setAsked(`Sent to the chat: “${text}”`); return; }
     } catch { /* the host did not take it: offer the words instead */ }
     finally { setAsking(false); }
+    if (childRefused.current) return;
     try { await navigator.clipboard.writeText(text); setAsked(`Copied. Paste it into the chat: “${text}”`); }
     catch { setAsked(`Type this in the chat: “${text}”`); }
   }
 
+  const awaitingPicker = picking && !receivedPanel && minor === undefined;
   async function choose(slug: string) {
+    if (childRefused.current || awaitingPicker) return;
     const name = signInfo(slug)?.name ?? slug;
     if (!bridge.current?.canCall()) { setMessage(`Ask in the chat for another sign, for example “Show the ${name} horoscope”.`); return; }
     touched.current = true;
     setBusy(true); setMessage('');
     try {
-      const period = panel?.requested.period ?? 'day';
-      const chosen = view?.mode === 'day' ? view.focus : 'general';
-      const focus = minor.current && chosen === 'love' ? 'general' : chosen;
-      accept(await bridge.current.callTool({ sign: slug, period, focus, zone: panel?.requested.zone ?? deviceZone() }));
+      const requested = pickerRequest.current ?? panel?.requested;
+      const period = view?.mode ?? requested?.period ?? 'day';
+      const chosen = view?.mode === 'day' ? view.focus : requested?.focus ?? 'general';
+      const focus = period === 'week' || (minor !== false && chosen === 'love') ? 'general' : chosen;
+      const date = view?.mode === 'day' ? view.date : view?.mode === 'week' ? weekDate : requested?.date;
+      accept(await bridge.current.callTool({
+        sign: slug, period, focus, zone: requested?.zone ?? deviceZone(), ...(date ? { date } : {}),
+      }));
     } catch {
+      if (childRefused.current) return;
       setMessage(`That reading could not be opened here. Ask in the chat: “Show the ${name} horoscope”.`);
     } finally { setBusy(false); }
   }
 
   const zone = panel?.requested.zone ?? deviceZone();
   const today = dateIn(zone);
+  const weekDate = panel?.requested.period === 'week' ? panel.requested.date ?? today : today;
   const showGrid = picking || !panel;
+
+  if (childRefused.current) return <main><p role="alert" class="notice">{UNDER_13_REFUSAL}</p></main>;
 
   if (waiting && !panel && !picking && !message) {
     return <main>
@@ -177,7 +243,7 @@ function App() {
       <div class="shell">
         <Nameplate href="https://zodiacs.org/horoscopes/"/>
         <header class="card-head"><div class="card-head-text"><p class="kicker">Horoscopes</p><h1>Your horoscope</h1><p class="meta">Choose your sign. Not sure? It follows your birthday.</p></div></header>
-        <nav class="grid" aria-label="Choose your Sun sign">{HOROSCOPE_SIGN_TABLE.map((sign) => <button key={sign.slug} disabled={busy} aria-pressed={panel?.sign === sign.slug} onClick={() => choose(sign.slug)}>
+        <nav class="grid" aria-label="Choose your Sun sign">{HOROSCOPE_SIGN_TABLE.map((sign) => <button key={sign.slug} disabled={busy || awaitingPicker} aria-pressed={panel?.sign === sign.slug} onClick={() => choose(sign.slug)}>
           <img src={HOROSCOPE_ICONS[sign.slug]} alt="" width="44" height="44"/><span class="name">{sign.name}</span><span class="quiet">{plain(sign.dates)}</span>
         </button>)}</nav>
         {busy && <p role="status" class="quiet">Opening the reading…</p>}
@@ -185,7 +251,7 @@ function App() {
         {panel && <button class="text" onClick={() => pick(false)}>Back to {panel.signName}</button>}
         <section class="try" aria-labelledby="try-asking">
           <h2 id="try-asking" class="try-head">Try asking…</h2>
-          <div class="try-chips">{TRY_ASKING.map((text) => <button key={text} type="button" class="try-chip" disabled={asking} onClick={() => ask(text)}>{text}</button>)}</div>
+          <div class="try-chips">{(minor === false ? TRY_ASKING : TRY_ASKING_UNDER_18).map((text) => <button key={text} type="button" class="try-chip" disabled={asking} onClick={() => ask(text)}>{text}</button>)}</div>
           <p role="status" aria-live="polite" class="try-status quiet">{asked}</p>
         </section>
       </div>
@@ -198,20 +264,22 @@ function App() {
   const dayChoices = [today, addDays(today, 1)].filter((date) => days.includes(date));
   if (current.mode === 'day' && !dayChoices.includes(current.date)) dayChoices.push(current.date);
   const dayLabel = (date: string) => (date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow' : dayName(date));
-  const week = panel.weeks.find((item) => item.from <= today && today <= item.through) ?? panel.weeks[0];
+  const week = panel.weeks.find((item) => item.from <= weekDate && weekDate <= item.through);
+  const weekTitle = week ? weekName(week.from, week.through) : dayName(weekDate);
+  const weekTab = weekDate === today || (week && week.from <= today && today <= week.through) ? 'This week' : weekTitle;
   const reading = current.mode === 'week' ? week : panel.days.find((day) => day.date === current.date)?.focuses[current.focus];
   const heading = current.mode === 'week'
-    ? `${weekName(week.from, week.through)}, times for ${placeName(zone)}`
+    ? `${weekTitle}, times for ${placeName(zone)}`
     : `${dayName(current.date)}, times for ${placeName(zone)}`;
   const missing = current.mode === 'day' && !reading
     ? (current.date > days[days.length - 1] ? `The reading for ${dayName(current.date)} isn't published yet. Each day's reading appears the day before.` : `The reading for ${dayName(current.date)} is no longer kept here. Recent readings are on zodiacs.org.`)
-    : '';
+    : current.mode === 'week' ? `There's no weekly reading for ${panel.signName} for ${dayName(weekDate)}.` : '';
 
   const more = { label: 'More on zodiacs.org', href: `https://zodiacs.org/horoscopes/${panel.sign}/` };
 
   async function copy() {
-    if (!reading || reading.status !== 'available') return;
-    const label = current.mode === 'week' ? weekName(week.from, week.through) : `${dayName(current.date)}${current.focus === 'general' ? '' : `, ${FOCUS_LABEL[current.focus]}`}`;
+    if (childRefused.current || minor === undefined || !reading || reading.status !== 'available') return;
+    const label = current.mode === 'week' ? weekTitle : `${dayName(current.date)}${current.focus === 'general' ? '' : `, ${FOCUS_LABEL[current.focus]}`}`;
     const text = `${panel!.signName}: ${label}\n\n${reading.paragraphs.map((paragraph) => plain(paragraph.text)).join('\n\n')}\n\n${panel!.disclosure}\nhttps://zodiacs.org/horoscopes/${panel!.sign}/`;
     try { await navigator.clipboard.writeText(text); setStatus('Reading copied.'); }
     catch { setStatus('Copying isn’t allowed here. Select the text to copy it.'); }
@@ -225,7 +293,7 @@ function App() {
       <div class="controls">
         <div class="pills" role="group" aria-label="Day or week">
           {dayChoices.map((date) => <button key={date} aria-pressed={current.mode === 'day' && current.date === date} onClick={() => show({ mode: 'day', date, focus: current.mode === 'day' ? current.focus : 'general' })}>{dayLabel(date)}</button>)}
-          <button aria-pressed={current.mode === 'week'} onClick={() => show({ mode: 'week' })}>This week</button>
+          <button aria-pressed={current.mode === 'week'} onClick={() => show({ mode: 'week' })}>{weekTab}</button>
         </div>
         {current.mode === 'day' && <div class="pills focus" role="group" aria-label="Focus">
           {FOCUSES.map((focus) => <button key={focus} aria-pressed={current.focus === focus} onClick={() => show({ ...current, focus })}>{FOCUS_LABEL[focus]}</button>)}
@@ -236,7 +304,7 @@ function App() {
           ? <Reading reading={reading} zone={zone} note={panel.note} heading={heading} extras={current.mode === 'day' && panel.extras?.date === current.date ? panel.extras : undefined}/>
           : <p class="notice">{missing || `There's no ${current.mode === 'day' && current.focus !== 'general' ? `${current.focus} ` : ''}reading for ${panel.signName} here yet.`}</p>}
       </section>
-      {reading && reading.status === 'available' && <>
+      {minor !== undefined && reading && reading.status === 'available' && <>
         <div class="copy-block">
           <button type="button" class="copy" onClick={copy}>Copy reading</button>
           <p role="status" class="status">{status}</p>

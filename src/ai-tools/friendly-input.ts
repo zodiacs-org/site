@@ -218,7 +218,7 @@ export function friendlyArguments(args: unknown, schema: z.ZodType): FriendlyArg
     }
     if (value && typeof value === 'object') {
       let changed = false;
-      const next: Record<string, unknown> = {};
+      const next: Record<string, unknown> = Object.create(null);
       for (const [key, item] of Object.entries(value)) {
         const read = walk(item, schemas.flatMap((parent) => propertySchemas(parent, key)), path ? `${path}.${key}` : key);
         if (read !== item) changed = true;

@@ -12,7 +12,7 @@ import { birthDateAgeGate } from '../birth-date-age-gate';
 import { UNDER_13_SENTENCE as UNDER_13_PLAIN } from '../../lib/good-days/find';
 import { createAiNodeHandler } from '../http';
 import * as bundledRuntime from '../../../api/_ai/runtime.mjs';
-import { INPUT_SCHEMAS } from '../contracts';
+import { INPUT_SCHEMAS, UNDER_13_REFUSAL } from '../contracts';
 import { loadPlaceTable } from '../features/place-table';
 import { coordinateText, placeId, placeLabelText, rowPoint } from '../../lib/geo/place-label';
 import { astrocartographyInput, astrocartographyTool, COUNTRY_ALIASES, countryNameMatches, equatorialBodies, greenwichSiderealDegrees, resolvePlace } from './astrocartography';
@@ -1039,12 +1039,12 @@ describe('get_astrocartography on the hosted server', () => {
     }
   });
 
-  it('leaves every other tool\'s reply to arguments its schema refuses as it was', async () => {
+  it('gives the natal chart its own child refusal and preserves the time hint for an adult', async () => {
     const host = await serve();
-    // A time no rule reads (0.7.2 reads "8:30" as 08:30), so the schema still refuses it.
-    const args = { birthDate: '2020-01-01', time: 'half past eight' };
+    const args = { birthDate: '1990-01-01', time: 'half past eight' };
     const expected = coverageInputRefusal('get_natal_chart', args, INPUT_SCHEMAS.get_natal_chart);
-    expect(expected?.error.message).not.toBe(UNDER_13_PLAIN);
     expect((await call(host, 'get_natal_chart', args)).structuredContent).toEqual(expected);
+    const child = await call(host, 'get_natal_chart', { ...args, birthDate: '2020-01-01' });
+    expect(child.structuredContent.error.message).toBe(UNDER_13_REFUSAL);
   });
 });

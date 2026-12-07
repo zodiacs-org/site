@@ -447,9 +447,9 @@ describe('one real reason to keep talking', () => {
     const all = { yearScore: true, birthTools: true, placeLookup: true };
     expect(natalNextStep({ timeKnown: false, placed: false, under18: false }, all)).toBe('A birth time and a birthplace add the rising sign and all twelve houses: how you come across, and where each planet does its work.');
     expect(natalNextStep({ timeKnown: true, placed: false, under18: false }, all)).toBe('A birthplace (a town or city name is enough) adds the rising sign and all twelve houses: how you come across, and where each planet does its work.');
-    expect(natalNextStep({ timeKnown: true, placed: true, under18: false }, all)).toBe("A birth chart shows the sky at birth, not the sky now: this week's transits show which placements the planets are touching, the Year Ahead Score rates the next twelve months out of 10, and a second birth date sets it beside another chart.");
-    expect(natalNextStep({ timeKnown: true, placed: true, under18: true }, all)).toBe("A birth chart shows the sky at birth, not the sky now: this week's transits show which placements the planets are touching and the Year Ahead Score rates the next twelve months out of 10.");
-    expect(natalNextStep({ timeKnown: true, placed: true, under18: false }, { yearScore: false, birthTools: true, placeLookup: false })).toBe("A birth chart shows the sky at birth, not the sky now: this week's transits show which placements the planets are touching and a second birth date sets it beside another chart.");
+    expect(natalNextStep({ timeKnown: true, placed: true, under18: false }, all)).toBe("A birth chart shows the sky at birth, not the sky now: this week's transits show when the moving planets line up with the planets in your chart, the Year Ahead Score rates the next twelve months out of 10, and a second birth date sets it beside another chart.");
+    expect(natalNextStep({ timeKnown: true, placed: true, under18: true }, all)).toBe("A birth chart shows the sky at birth, not the sky now: this week's transits show when the moving planets line up with the planets in your chart and the Year Ahead Score rates the next twelve months out of 10.");
+    expect(natalNextStep({ timeKnown: true, placed: true, under18: false }, { yearScore: false, birthTools: true, placeLookup: false })).toBe("A birth chart shows the sky at birth, not the sky now: this week's transits show when the moving planets line up with the planets in your chart and a second birth date sets it beside another chart.");
     for (const under18 of [false, true]) expect(natalNextStep({ timeKnown: true, placed: true, under18 }, all).match(/\bnow\b/gu)).toHaveLength(1);
     // In the answer it has its own field (0.7.2); the under-18 note still closes what the chart cannot say.
     const minor = await call('get_natal_chart', { birthDate: '2010-05-10', time: '09:00', zone: 'Europe/London', latitude: 51.5, longitude: -0.12 }, '2026-12-04T03:00:00Z');
@@ -503,17 +503,25 @@ describe('one real reason to keep talking', () => {
 describe('hi, help and what Zodiacs can do', () => {
   const NOW = '2026-12-04T03:00:00Z';
 
-  it('get_capabilities leads its coverage with a welcome and three easy things to ask, and keeps every field', async () => {
+  it('get_capabilities leads its coverage with a welcome, three easy things to ask and the years, and keeps every field', async () => {
     const data = await call('get_capabilities', {}, NOW);
     expect(Object.keys(data)).toEqual(['name', 'version', 'engine', 'tools', 'limits', 'conventions', 'coverage', 'privacy', 'limitations']);
-    expect(Object.keys(data.coverage).slice(0, 2)).toEqual(['welcome', 'starterGuide']);
-    expect(data.coverage.welcome).toBe("Welcome to Zodiacs: the sky worked out for any date from 1800 to 2199, a horoscope for every sign each day, and readings from your own birth chart. Ask in plain words, and every answer keeps what was calculated apart from what astrology reads into it.");
-    expect(data.coverage.starterGuide).toBe('Three easy ways to start: "Show today\'s horoscope for my sign", "What big sky shifts are happening this week?" or "Check my Year Ahead Score out of 10".');
-    expect((await call('get_capabilities', {}, NOW, { ...ALL_ON, yearScore: false })).coverage.starterGuide).toContain('"Build my birth chart from my birthday"');
+    expect(Object.keys(data.coverage).slice(0, 3)).toEqual(['welcome', 'starterGuide', 'years']);
+    // The welcome leads with what a reader can ask (ZOD-449); the years it covers follow in their own statement.
+    expect(data.coverage.welcome).toBe("Welcome to Zodiacs. Check whether Mercury is retrograde right now, find famous people who share your Sun or Moon sign, compare two adults' birth charts or read the horoscope published for your sign. Ask in plain words, and every answer keeps what was calculated apart from what astrology reads into it.");
+    expect(data.coverage.starterGuide).toBe('Three easy ways to start: "Is Mercury retrograde right now?", "Which famous people share my Sun or Moon sign?" or "Can my friend and I compare our charts and find something to talk about?".');
+    expect(data.coverage.years).toBe('Zodiacs works out the sky for any date from 1800 to 2199.');
+    const sky = await call('get_capabilities', {}, NOW, { horoscopeWindow: ALL_ON.horoscopeWindow });
+    expect(sky.coverage.welcome).toBe('Welcome to Zodiacs. Check whether Mercury is retrograde right now, see what changes in the sky this week, explore your own birth chart or read the horoscope published for your sign. Ask in plain words, and every answer keeps what was calculated apart from what astrology reads into it.');
+    expect(sky.coverage.starterGuide).toBe('Three easy ways to start: "Is Mercury retrograde right now?", "Show today\'s horoscope for my sign" or "Build my birth chart from my birthday".');
     const bare = await call('get_capabilities', {}, NOW, {});
     expect(bare.coverage.welcome).not.toContain('horoscope');
-    expect(bare.coverage.starterGuide).toBe('Three easy ways to start: "Where is the Moon right now?", "What big sky shifts are happening this week?" or "Build my birth chart from my birthday".');
-    for (const text of [data.coverage.welcome, data.coverage.starterGuide, bare.coverage.welcome, bare.coverage.starterGuide]) clean(text, text);
+    expect(bare.coverage.starterGuide).toBe('Three easy ways to start: "Is Mercury retrograde right now?", "Where is the Moon right now?" or "Build my birth chart from my birthday".');
+    for (const text of [data.coverage.welcome, data.coverage.starterGuide, sky.coverage.welcome, sky.coverage.starterGuide, bare.coverage.welcome, bare.coverage.starterGuide]) {
+      clean(text, text);
+      expect(text).not.toMatch(/1800|2199/u);
+    }
+    for (const text of [sky.coverage.welcome, sky.coverage.starterGuide, bare.coverage.welcome, bare.coverage.starterGuide]) expect(text).not.toMatch(/compare|famous people/u);
   });
 
   it('explain_astrology welcomes a greeting or a request for help, and still explains every astrology question', async () => {
@@ -521,7 +529,7 @@ describe('hi, help and what Zodiacs can do', () => {
       expect(isGreeting(topic), topic).toBe(true);
       const data = await call('explain_astrology', { topic }, NOW);
       expect(data, topic).toMatchObject({ found: true, query: topic, topic: null, title: 'Welcome to Zodiacs', message: null });
-      expect(data.paragraphs, topic).toEqual([welcomeLines({ horoscope: true }), starterGuide({ horoscope: true, yearScore: true }), 'Or name a sign, a planet or any part of a birth chart, and it is explained here in plain words.']);
+      expect(data.paragraphs, topic).toEqual([welcomeLines({ horoscope: true, birthTools: true }), starterGuide({ horoscope: true, birthTools: true }), 'Or name a sign, a planet or any part of a birth chart, and it is explained here in plain words.']);
       for (const text of data.paragraphs) clean(text, `${topic}: ${text}`);
     }
     for (const topic of ['hiatus', 'help with my Saturn return', 'start of Aries', 'hello kitty', 'helpers in the sixth house', 'Leo rising', 'his Venus sign', "what's a trine?", 'what is this aspect', "what's Zodiacs' house system?"]) {
@@ -529,6 +537,9 @@ describe('hi, help and what Zodiacs can do', () => {
       expect((await call('explain_astrology', { topic }, NOW)).title, topic).not.toBe('Welcome to Zodiacs');
     }
     expect((await call('explain_astrology', { topic: 'help with my Saturn return' }, NOW))).toMatchObject({ found: true, topic: 'saturn-return' });
-    expect(starterPrompts({ horoscope: true, yearScore: false })).toEqual(["Show today's horoscope for my sign", 'What big sky shifts are happening this week?', 'Build my birth chart from my birthday']);
+    expect(starterPrompts({ horoscope: true, birthTools: true })).toEqual(['Is Mercury retrograde right now?', 'Which famous people share my Sun or Moon sign?', 'Can my friend and I compare our charts and find something to talk about?']);
+    expect(starterPrompts({ horoscope: false, birthTools: true })).toEqual(starterPrompts({ horoscope: true, birthTools: true }));
+    expect(starterPrompts({ horoscope: true, birthTools: false })).toEqual(['Is Mercury retrograde right now?', "Show today's horoscope for my sign", 'Build my birth chart from my birthday']);
+    expect(starterPrompts({ horoscope: false, birthTools: false })).toEqual(['Is Mercury retrograde right now?', 'Where is the Moon right now?', 'Build my birth chart from my birthday']);
   });
 });

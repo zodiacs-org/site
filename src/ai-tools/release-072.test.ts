@@ -24,10 +24,10 @@ import type { HoroscopeProgram } from '../lib/horoscope-program-types';
  * Zodiacs 0.7.2 (ZOD-441): the starter prompts in the listing and as MCP prompts, launchers only where an empty call
  * answers, one optional field each for an answer's headline, sky alert and next step, a sky event at the same minute in
  * every tool, and the panels that show them (horoscopes-v9, sky-events-v7, chart-studio-v8, occasions-v12, readings-v11
- * and v12, features-v4). Dias approved these changes on 5 December 2026; uploading and submitting the release wait for his
- * yes.
+ * and v12, features-v4). Dias approved these changes on 5 December 2026, and the listing's words and starter prompts from
+ * ZOD-449 on 7 December 2026; uploading and submitting the release wait for his yes.
  */
-const OWNER_PROMPTS = ["Show today's horoscope for my sign", 'What big sky shifts are happening this week?', 'Check my Year Ahead Score out of 10'];
+const OWNER_PROMPTS = ['Is Mercury retrograde right now?', 'Which famous people share my Sun or Moon sign?', 'Can my friend and I compare our charts and find something to talk about?'];
 const window = async () => committedWindow as HoroscopeWindow;
 const months = async () => committedMonths;
 const program = async () => committedProgram as unknown as HoroscopeProgram;
@@ -65,7 +65,7 @@ describe('Zodiacs 0.7.2', () => {
     const listing = JSON.parse(readFileSync(new URL('../../plugins/zodiacs-sky/plugin.json', import.meta.url), 'utf8'));
     expect(listing.version).toBe('0.7.2');
     expect(listing.extensions['com.openai'].interface.defaultPrompt).toEqual(OWNER_PROMPTS);
-    expect(starterPrompts({ horoscope: true, yearScore: true })).toEqual(OWNER_PROMPTS);
+    expect(starterPrompts({ horoscope: true, birthTools: true })).toEqual(OWNER_PROMPTS);
     for (const prompt of OWNER_PROMPTS) {
       expect(prompt.length).toBeLessThanOrEqual(128);
       expect(prompt).not.toMatch(/[\u2013\u2014]/u);
@@ -73,7 +73,7 @@ describe('Zodiacs 0.7.2', () => {
     const init = (await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'release-072', version: '1' } })).result;
     expect(init.capabilities.prompts).toEqual({ listChanged: false });
     const prompts = (await rpc('prompts/list', {})).result.prompts as { name: string; title: string; description: string; arguments?: unknown }[];
-    expect(prompts.map((prompt) => prompt.name)).toEqual(['todays-horoscope', 'sky-this-week', 'year-ahead-score']);
+    expect(prompts.map((prompt) => prompt.name)).toEqual(['mercury-retrograde', 'famous-sign-twins', 'compare-two-charts']);
     for (const [index, prompt] of prompts.entries()) {
       expect(prompt.arguments).toBeUndefined();
       expect(`${prompt.title} ${prompt.description}`).not.toMatch(/[\u2013\u2014]|\b(?:get|find|check|open|explain|search)_[a-z_]+\b/u);
@@ -213,7 +213,7 @@ describe('Zodiacs 0.7.2', () => {
   });
 
   it('ships horoscopes-v9 with one-tap questions, sky-events-v7 without a second load, and chart-studio-v8 with the polar note', () => {
-    for (const text of ['Try asking', 'What big sky shifts are happening this week?', 'Check my Year Ahead Score out of 10', 'Build my birth chart', 'sendFollowUpMessage', 'ui/message', 'try-chip', 'sky-alert']) expect(HOROSCOPES_HTML, text).toContain(text);
+    for (const text of ['Try asking', ...OWNER_PROMPTS, "How do my Sun sign and my friend's get along as friends?", 'sendFollowUpMessage', 'ui/message', 'try-chip', 'sky-alert']) expect(HOROSCOPES_HTML, text).toContain(text);
     expect(HOROSCOPES_HTML).toMatch(/\.try-chip\{min-width:44px;min-height:44px/u);
     for (const text of ['hostDriven', 'toolInfo', 'ui/notifications/tool-input-partial', 'exploreLinks']) expect(WIDGET_HTML, text).toContain(text);
     expect(WIDGET_HTML).not.toContain('hostInputPending');

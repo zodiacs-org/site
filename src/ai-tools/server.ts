@@ -19,6 +19,8 @@ import { MOMENT_CHART_TOOL, MOMENT_ROUTING } from './features/moment-chart-contr
 import { PERSONAL_TOOL_NAMES, personalTool } from './personal/registry';
 import { LOCAL_PAGES_META, localPageTable } from './local-links';
 import { starterPromptEntries } from './answer-delight';
+import { HOROSCOPE_PICKER_MINOR, HOROSCOPE_PICKER_REQUEST } from './horoscope/reading';
+import type { argumentRefusal } from './argument-hints';
 
 /**
  * What every assistant reads first: what the server does, what its results hold and its limits, stated as facts
@@ -135,7 +137,11 @@ export function refFrom(meta: unknown): 'chatgpt' | 'assistant' {
 export interface AccountContext { service: AccountsService; principal: AccountPrincipal | null }
 
 /** The route a server answers on: /mcp/de440 names itself apart in initialize (./de440-contract.ts). */
-export interface AiServerRoute { de440?: boolean }
+export interface AiServerRoute {
+  de440?: boolean;
+  /** A stateless HTTP call validated with all caller keys, before SDK argument decoding. */
+  inputRefusal?: ReturnType<typeof argumentRefusal>;
+}
 
 /** A fresh SDK server per HTTP request or local stdio connection. */
 export function createAiServer(dependencies: AiDependencies, watch?: { service: SkyWatch; owner: Principal }, account?: AccountContext, route: AiServerRoute = {}) {
@@ -194,16 +200,20 @@ export function createAiServer(dependencies: AiDependencies, watch?: { service: 
       _meta: { ...(!watch ? { securitySchemes: [{ type: 'noauth' }] } : watch.service.oauth ? { securitySchemes: [{ type: 'oauth2', scopes: WATCH_SCOPES }] } : {}), ...(panel ? { ui: { resourceUri: panel.uri, visibility: ['model', 'app'] }, 'openai/outputTemplate': panel.uri, ...(EMPTY_CALL_TOOLS.has(tool) ? { 'openai/ui': { entrypoints: GLOBAL_ENTRYPOINTS.has(tool) ? [{ type: 'global' }, { type: 'thread' }] : [{ type: 'thread' }] } } : {}), ...(tool === 'get_horoscope' ? { 'openai/widgetAccessible': true } : {}) } : {}) },
     }, async (args: unknown, ctx?: { mcpReq?: { _meta?: unknown } }) => {
       const context: AiCallContext = { hostZone: hostZoneFrom(ctx?.mcpReq?._meta), ref: refFrom(ctx?.mcpReq?._meta) };
-      const result = await executeAiTool(tool, args, { ...dependencies, skyWatch: !!watch }, context);
+      const result = route.inputRefusal ?? await executeAiTool(tool, args, { ...dependencies, skyWatch: !!watch }, context);
       const localPages = panel && LINK_PANELS.has(panel.uri) ? await currentLocalPages(dependencies) : undefined;
-      const meta = { ...(context.horoscopePanel ? { 'zodiacs/horoscope': context.horoscopePanel } : {}), ...(localPages ? { [LOCAL_PAGES_META]: localPages } : {}) };
+      const meta = {
+        ...(context.horoscopePanel ? { 'zodiacs/horoscope': context.horoscopePanel } : {}),
+        ...(context.horoscopePicker ? { [HOROSCOPE_PICKER_MINOR]: context.horoscopePicker.minor, [HOROSCOPE_PICKER_REQUEST]: context.horoscopePicker.requested } : {}),
+        ...(localPages ? { [LOCAL_PAGES_META]: localPages } : {}),
+      };
       return {
         isError: !result.ok, content: [{ type: 'text' as const, text: JSON.stringify(result) }], structuredContent: result,
         ...(Object.keys(meta).length ? { _meta: meta } : {}),
       };
     });
   }
-  registerStarterPrompts(server, { horoscope: tools.includes('get_horoscope'), yearScore: tools.includes('get_year_score') });
+  registerStarterPrompts(server, { horoscope: tools.includes('get_horoscope'), birthTools: tools.includes('find_chart_twins') && tools.includes('get_compatibility') });
   // Mixed authentication: every tool above stays anonymous; saving needs the person's own account.
   if (account && dependencies.occasions) registerSaveTool(server, dependencies, account);
   if (watch) registerSkyWatch(server, watch.service, watch.owner);
@@ -211,11 +221,11 @@ export function createAiServer(dependencies: AiDependencies, watch?: { service: 
 }
 
 /**
- * The three starter prompts (0.7.2, ZOD-441) as MCP prompts, so a host that lists a server's prompts offers the same
- * one-tap starts as the plugin's listing: each is the plain question a person would type, with no arguments,
- * and only for what this server offers (./answer-delight.ts, starterPrompts). ChatGPT reads the listing's own.
+ * The three starter prompts (0.7.2, ZOD-441, in the words of ZOD-449) as MCP prompts, so a host that lists a server's
+ * prompts offers the same one-tap starts as the plugin's listing: each is the plain question a person would type, with
+ * no arguments, and only for what this server offers (./answer-delight.ts, starterPrompts). ChatGPT reads the listing's own.
  */
-function registerStarterPrompts(server: McpServer, offers: { horoscope: boolean; yearScore: boolean }) {
+function registerStarterPrompts(server: McpServer, offers: { horoscope: boolean; birthTools: boolean }) {
   for (const prompt of starterPromptEntries(offers)) {
     server.registerPrompt(prompt.name, { title: prompt.title, description: prompt.description }, () => ({
       description: prompt.description,

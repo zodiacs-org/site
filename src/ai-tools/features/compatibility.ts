@@ -36,6 +36,8 @@ import type { Chart } from '../../lib/engine/types';
 import { settledSignIndex } from '../../lib/profile/settled-signs';
 import { SIGNS, signIndexForLongitude } from '../../lib/signs';
 import { parseCivilDate, parseCivilTime } from '../../lib/time/civil-date';
+import { calendarDateCandidates } from '../birth-date-age-gate';
+import { UNDER_13_REFUSAL } from '../child-refusal';
 import { earliestToday } from '../../lib/birth-date-policy';
 import { NOT_FOUND_NOTE, searchPeople, type IndexPerson } from './people';
 import { isUnderAge } from './reading-guards';
@@ -374,6 +376,14 @@ export function compatibilityMissing(args: CompatibilityInput, origin = 'https:/
  */
 export const MINOR_COMPATIBILITY_REFUSAL = 'Compatibility readings are for two adults. For anyone under 18, ask for a friendship reading of the two Sun signs instead.';
 
+/** Decide from either supplied date before asking for, or calculating, the other chart. */
+export function compatibilityAgeRefusal(dates: readonly unknown[], today: string): string | null {
+  const candidates = dates.map(calendarDateCandidates);
+  if (candidates.some(days => days.some(day => Number(day.slice(0, 4)) <= COMPATIBILITY_MAX_YEAR && isUnderAge(day, today, 13)))) return UNDER_13_REFUSAL;
+  if (candidates.some(days => days.length && days.every(day => isUnderAge(day, today, 18) && !isUnderAge(day, today, 13)))) return MINOR_COMPATIBILITY_REFUSAL;
+  return null;
+}
+
 /**
  * Compare two birth charts. Throws RangeError with a plain message for a
  * date, time or zone the calculation cannot take, or a famous name the
@@ -386,10 +396,12 @@ export async function computeCompatibility(
   origin = 'https://zodiacs.org',
   today = new Date(),
 ): Promise<{ data: CompatibilityData; links: CompatibilityLink[] }> {
+  const todayDate = earliestToday(today);
+  const refusal = compatibilityAgeRefusal([args.a?.birthDate, args.b?.birthDate], todayDate);
+  if (refusal) throw new RangeError(refusal);
   const a = await personChart(args.a, 'Person A', localTime);
   const b = await personChart(args.b, 'Person B', localTime);
-  // Either birth date under 18 (using UTC-12 earliestToday so no one passes early in any time zone): no reading at all.
-  const todayDate = earliestToday(today);
+  // Famous charts supply their dates from the directory.
   if (isUnderAge(a.birthDate, todayDate, 18) || isUnderAge(b.birthDate, todayDate, 18)) throw new RangeError(MINOR_COMPATIBILITY_REFUSAL);
   const summary = summarizePair(a.bodies, b.bodies, COMPATIBILITY_TOP_CONTACTS);
 

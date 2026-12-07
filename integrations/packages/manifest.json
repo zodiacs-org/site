@@ -6,18 +6,18 @@
       "name": "zodiacs-sky",
       "version": "0.7.2",
       "file": "zodiacs-sky-0.7.2.zip",
-      "bytes": 232428,
-      "sha256": "fa36b437c863808a5287283ce6624fd95a614d61ff51aabf92de28187662e297",
+      "bytes": 228725,
+      "sha256": "32aba6b0b91a0a55f096595319ee37a11ee08865a6685e7961339b4df515462f",
       "members": [
         {
           "path": ".claude-plugin/plugin.json",
-          "bytes": 942,
-          "sha256": "2a6c43763e67802f39ab579c9fbcc457c176ea2fea6652bfde0f9a55ec7f05b6"
+          "bytes": 910,
+          "sha256": "59d8864236620e348007076bc7c932ac9f17485548764ac87ea746bcbb4d0acc"
         },
         {
           "path": ".codex-plugin/plugin.json",
-          "bytes": 14101,
-          "sha256": "33eed6dc0f5c26dfe7e60a55960a293bb9e1a186976d64ba3f706ed636e88dbb"
+          "bytes": 11973,
+          "sha256": "a2aecd4ed1d71e65385764b0020ce49fea4fccf838cdeebb8b26730af99e32aa"
         },
         {
           "path": ".mcp.json",
@@ -36,8 +36,8 @@
         },
         {
           "path": "README.md",
-          "bytes": 5851,
-          "sha256": "86da9c1e69d302fa402b1c1afa5812e2d92e5409313fe1d2220665853d95999f"
+          "bytes": 6233,
+          "sha256": "b2ecb13f7ef4e8ea8b9edd68221682338df265a34fad1cca4238c92ea0f5e093"
         },
         {
           "path": "assets/icon-v2.png",
@@ -61,13 +61,13 @@
         },
         {
           "path": "plugin.json",
-          "bytes": 14280,
-          "sha256": "bfd47b4286d5fc92de03143bc4cc5a8d46590bac54c4d316531fc82f2ce5c78d"
+          "bytes": 12152,
+          "sha256": "fa3414c2f2ec47d07b5b78cf3ab31a8664b961668f4a0445a78a121a349b588a"
         },
         {
           "path": "skills/explore-the-sky/SKILL.md",
-          "bytes": 11888,
-          "sha256": "be04de57076dcbfd64d0aff2ed41b2a20a1cdd664552b2c98a5e9d13ddc77faa"
+          "bytes": 12091,
+          "sha256": "e1f04cc61919c8f48ebb529c504e9eee11d139acf671b7eb535bc287b4798987"
         }
       ]
     },
@@ -75,13 +75,13 @@
       "name": "zodiacs-developer",
       "version": "0.3.66",
       "file": "zodiacs-developer-0.3.66.zip",
-      "bytes": 11015237,
-      "sha256": "5921097d7d82e6839cf680d5f84f803ce97d79839200523b5c6e86ed832db6a2",
+      "bytes": 11023803,
+      "sha256": "e8bc995691ddacb43dff8b655d3641eeb16f175f8eab12f5934c900120c44e5a",
       "members": [
         {
           "path": ".codex-plugin/plugin.json",
           "bytes": 18882,
-          "sha256": "3878409ee484bef7611b7340912928a6cc679cf2e0201af5bd7b7fee5f9496a1"
+          "sha256": "bb3ec90d5fc401615831098a17a71f96790052812fd4e7d29000a176b5695d1c"
         },
         {
           "path": ".mcp.json",
@@ -145,8 +145,8 @@
         },
         {
           "path": "mcp/server.mjs",
-          "bytes": 10847128,
-          "sha256": "b49661ef16780ea1e7dbc3da96ef21efb3322d9b57f514fe62330f8974fcec76"
+          "bytes": 10855694,
+          "sha256": "098e910c14d3a2a111e8963dc729429ed134a92f8f5139d1b3757c74c638dcf5"
         },
         {
           "path": "package-lock.json",
@@ -161,7 +161,7 @@
         {
           "path": "plugin.json",
           "bytes": 18993,
-          "sha256": "5386a149de7446d9fafc1cf8574e22ad0ba956badbb2b6a4b7d27d27a4763cbb"
+          "sha256": "9abb1afdc09e24f77a823877e4082701e7a7a33cb1eb8d31ee42a8bb09febf8b"
         },
         {
           "path": "skills/build-with-zodiacs/SKILL.md",
