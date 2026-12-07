@@ -32992,7 +32992,7 @@ async function getHoroscopePeriod(args, today2, zone10, zoneSource, clock2, sour
   const date3 = args.date ?? today2;
   if (Number.isNaN(Date.parse(`${date3}T00:00:00Z`)) || (/* @__PURE__ */ new Date(`${date3}T00:00:00Z`)).toISOString().slice(0, 10) !== date3) throw new RangeError("date must be a real date, such as 2026-12-01.");
   const sign4 = args.sign;
-  const signName10 = cap3(sign4);
+  const signName12 = cap3(sign4);
   const months = await sources.months();
   const servedMonths = Object.keys(months.months).filter((month) => month <= today2.slice(0, 7)).sort();
   const program = await sources.program();
@@ -33028,9 +33028,9 @@ async function getHoroscopePeriod(args, today2, zone10, zoneSource, clock2, sour
     const month = from.slice(0, 7);
     const entry = servedMonths.includes(month) ? months.months[month][sign4] : void 0;
     if (entry) {
-      reading = { title: `${signName10} \xB7 ${label2}`, paragraphs: entry.paragraphs.map((text2) => ({ text: text2 })), published: entry.published };
+      reading = { title: `${signName12} \xB7 ${label2}`, paragraphs: entry.paragraphs.map((text2) => ({ text: text2 })), published: entry.published };
       if (month === servedMonths.at(-1)) pageUrl = `${origin}/horoscopes/${sign4}/monthly/`;
-    } else notes.push(month > today2.slice(0, 7) ? `The ${label2} reading for ${signName10} isn't published yet; monthly readings appear on the first of the month.` : `The ${label2} reading for ${signName10} is outside the range this tool serves${servedMonths.length ? `: Zodiacs serves the monthly readings from ${monthLabel(servedMonths[0])} to ${monthLabel(servedMonths.at(-1))} only` : ""}. The ${signName10} horoscope pages on Zodiacs are linked.`);
+    } else notes.push(month > today2.slice(0, 7) ? `The ${label2} reading for ${signName12} isn't published yet; monthly readings appear on the first of the month.` : `The ${label2} reading for ${signName12} is outside the range this tool serves${servedMonths.length ? `: Zodiacs serves the monthly readings from ${monthLabel(servedMonths[0])} to ${monthLabel(servedMonths.at(-1))} only` : ""}. The ${signName12} horoscope pages on Zodiacs are linked.`);
   } else if (args.period === "year") {
     const yearly = program.signs.find((entry) => entry.sign === sign4)?.readings[`yearly-${label2}`];
     if (yearly && yearly.status === "publishable") {
@@ -33038,13 +33038,13 @@ async function getHoroscopePeriod(args, today2, zone10, zoneSource, clock2, sour
       pageUrl = `${origin}/horoscopes/${sign4}/${label2}/`;
     } else notes.push(`Zodiacs publishes the yearly reading for ${years2.join(" and ")}; there is none for ${label2}.`);
   } else if (focus === "general") {
-    notes.push(`For a week, Zodiacs gives the love and career readings here, day by day. The general weekly horoscope for ${signName10} is a separate reading: ask for the ${signName10} weekly horoscope to read it.`);
+    notes.push(`For a week, Zodiacs gives the love and career readings here, day by day. The general weekly horoscope for ${signName12} is a separate reading: ask for the ${signName12} weekly horoscope to read it.`);
     pageUrl = `${origin}/horoscopes/${sign4}/`;
   } else {
     const window = await sources.window();
     const weekly = resolveHoroscope(window, { sign: sign4, period: "week", focus: "general", date: date3 }, zone10, "request", today2);
     if (weekly.status === "available" && weekly.reading) {
-      reading = { title: `${signName10} \xB7 ${label2}`, paragraphs: weekly.reading.paragraphs, published: null };
+      reading = { title: `${signName12} \xB7 ${label2}`, paragraphs: weekly.reading.paragraphs, published: null };
       pageUrl = `${origin}/horoscopes/${sign4}/weekly/`;
     } else notes.push(`The weekly reading for ${label2} isn't kept here; Zodiacs keeps the current week's.`);
     for (const edition of window.editions.filter((candidate) => candidate.anchorDate >= from && candidate.anchorDate <= to)) {
@@ -33093,7 +33093,7 @@ async function getHoroscopePeriod(args, today2, zone10, zoneSource, clock2, sour
   const data = {
     status: reading || focusReadings.length ? "available" : "sky-only",
     sign: sign4,
-    signName: signName10,
+    signName: signName12,
     period: args.period,
     focus,
     from,
@@ -33112,10 +33112,10 @@ async function getHoroscopePeriod(args, today2, zone10, zoneSource, clock2, sour
     disclosure: `${HOROSCOPE_DISCLOSURE} ${readingConfidenceLabel("sign")}: this reading uses the Sun sign alone, and the number says ${CONFIDENCE_MEANING}.`
   };
   const links = [
-    { title: `${signName10} horoscopes on Zodiacs`, url: pageUrl },
+    { title: `${signName12} horoscopes on Zodiacs`, url: pageUrl },
     { title: "Transits this month", url: `${origin}/transits/` },
     // The daily email's sign-up, on the sign's own horoscope page.
-    { title: `The ${signName10} horoscope by email each morning`, url: `${origin}/horoscopes/${sign4}/#daily-email` }
+    { title: `The ${signName12} horoscope by email each morning`, url: `${origin}/horoscopes/${sign4}/#daily-email` }
   ];
   if (!options.skyEvents) return { data, links };
   const shareUrl = reading && args.period !== "week" ? horoscopePeriodShareUrl(origin, { sign: sign4, period: args.period, date: from }) : null;
@@ -50277,6 +50277,453 @@ function guardPersonalWeek(week, birthDate, today2) {
   };
 }
 
+// src/ai-tools/sky-alerts.ts
+var HOUR11 = 36e5;
+var SKY_ALERT_HOURS = 48;
+var STATION_PLANETS = /* @__PURE__ */ new Set(["Mercury", "Venus", "Mars", "Jupiter", "Saturn"]);
+var INGRESS_RANK = { Jupiter: 3, Saturn: 3, Uranus: 3, Neptune: 3, Pluto: 3, Sun: 4, Venus: 4, Mars: 4 };
+var SEARCHED_BODIES = ["Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"];
+function searchDay(day2) {
+  const from = /* @__PURE__ */ new Date(`${day2}T00:00:00.000Z`);
+  const to = new Date(from.getTime() + (24 + SKY_ALERT_HOURS) * HOUR11);
+  const found = [];
+  const events = computeEvents(parseEventsRequest({ from: from.toISOString(), to: to.toISOString(), bodies: SEARCHED_BODIES })).result.events;
+  for (const event2 of events) {
+    if (event2.kind === "lunation" && (event2.type === "full" || event2.type === "new")) {
+      found.push({ kind: event2.type === "full" ? "full-moon" : "new-moon", at: event2.at, sign: event2.sign, body: null, type: null, backward: false, rank: 1 });
+    } else if (event2.kind === "station" && event2.body && STATION_PLANETS.has(event2.body)) {
+      found.push({ kind: "station", at: event2.at, sign: event2.sign, body: event2.body, type: event2.type ?? null, backward: false, rank: 2 });
+    } else if (event2.kind === "ingress" && event2.body && INGRESS_RANK[event2.body] !== void 0) {
+      found.push({ kind: "ingress", at: event2.at, sign: event2.sign, body: event2.body, type: null, backward: event2.retrograde === true, rank: INGRESS_RANK[event2.body] });
+    }
+  }
+  for (const eclipse of eclipses_default.eclipses) {
+    const at = Date.parse(eclipse.peak);
+    if (at >= from.getTime() && at < to.getTime()) {
+      found.push({ kind: eclipse.type === "solar" ? "solar-eclipse" : "lunar-eclipse", at: new Date(at).toISOString(), sign: eclipse.sign, body: null, type: eclipse.kind, backward: false, rank: 0 });
+    }
+  }
+  return found;
+}
+var SEARCHED_DAYS = /* @__PURE__ */ new Map();
+var SEARCHED_DAYS_KEPT = 40;
+function eventsFrom(day2) {
+  const kept2 = SEARCHED_DAYS.get(day2);
+  if (kept2) return kept2;
+  const events = searchDay(day2);
+  SEARCHED_DAYS.set(day2, events);
+  if (SEARCHED_DAYS.size > SEARCHED_DAYS_KEPT) SEARCHED_DAYS.delete(SEARCHED_DAYS.keys().next().value);
+  return events;
+}
+function skyAlertEvents(from, now) {
+  const start = Math.max(from.getTime(), now.getTime());
+  const end = from.getTime() + SKY_ALERT_HOURS * HOUR11;
+  let events;
+  try {
+    events = eventsFrom(from.toISOString().slice(0, 10));
+  } catch {
+    return [];
+  }
+  return events.filter((event2) => {
+    const at = Date.parse(event2.at);
+    return at >= start && at < end;
+  }).sort((a, b) => a.rank - b.rank || Date.parse(a.at) - Date.parse(b.at));
+}
+var signName9 = (slug2) => SIGNS2.find((sign4) => sign4.slug === slug2)?.name ?? slug2;
+var article2 = (word) => /^[aeiou]/iu.test(word) ? "an" : "a";
+function skyAlertTitle(event2) {
+  const sign4 = signName9(event2.sign);
+  switch (event2.kind) {
+    case "solar-eclipse":
+      return `${event2.type.charAt(0).toUpperCase()}${event2.type.slice(1)} solar eclipse in ${sign4}`;
+    case "lunar-eclipse":
+      return `${event2.type.charAt(0).toUpperCase()}${event2.type.slice(1)} lunar eclipse in ${sign4}`;
+    case "full-moon":
+      return `Full Moon in ${sign4}`;
+    case "new-moon":
+      return `New Moon in ${sign4}`;
+    case "station":
+      return `${event2.body} turns ${event2.type} in ${sign4}`;
+    case "ingress":
+      return `${event2.body === "Sun" ? "The Sun" : event2.body} ${event2.backward ? "moves back into" : "enters"} ${sign4}`;
+  }
+}
+function happening(event2, own) {
+  const sign4 = own ? "your sign" : signName9(event2.sign);
+  switch (event2.kind) {
+    case "solar-eclipse":
+    case "lunar-eclipse":
+      return `${article2(event2.type)} ${event2.type} ${event2.kind === "solar-eclipse" ? "solar" : "lunar"} eclipse in ${sign4} peaks`;
+    case "full-moon":
+      return `the full Moon in ${sign4} peaks`;
+    case "new-moon":
+      return `the new Moon in ${sign4} arrives`;
+    case "station":
+      return `${event2.body} turns ${event2.type} in ${sign4}`;
+    case "ingress":
+      return `${event2.body === "Sun" ? "the Sun" : event2.body} ${event2.backward ? "moves back into" : "enters"} ${sign4}`;
+  }
+}
+function clockParts(at, zone10) {
+  const part = (options) => Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: zone10, ...options }).formatToParts(at).map((entry) => [entry.type, entry.value]));
+  const date3 = part({ year: "numeric", month: "2-digit", day: "2-digit" });
+  const words2 = part({ weekday: "long", day: "numeric", month: "long" });
+  const time2 = part({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  return { date: `${date3.year}-${date3.month}-${date3.day}`, year: date3.year, weekday: words2.weekday, day: words2.day, month: words2.month, time: `${time2.hour}:${time2.minute}` };
+}
+var UTC_NAMES = /* @__PURE__ */ new Set(["UTC", "Etc/UTC", "Etc/UCT", "Etc/GMT", "Etc/Zulu", "GMT", "UCT", "Zulu", "Universal", "Etc/Universal", "Etc/Greenwich", "Greenwich"]);
+function clockName(zone10) {
+  return /^[A-Za-z]+\/[A-Za-z]/u.test(zone10) && !zone10.startsWith("Etc/") ? `${zoneLabel(zone10)} time` : "local time";
+}
+var dayAfter = (date3) => new Date(Date.parse(`${date3}T12:00:00Z`) + 24 * HOUR11).toISOString().slice(0, 10);
+function whenSaid(event2, zone10, now, live, countdown = true) {
+  const at = new Date(Math.round(Date.parse(event2.at) / 6e4) * 6e4);
+  const utc = clockParts(at, "UTC");
+  const local = UTC_NAMES.has(zone10) ? utc : clockParts(at, zone10);
+  const today2 = clockParts(now, UTC_NAMES.has(zone10) ? "UTC" : zone10);
+  const named2 = `on ${local.weekday} ${local.day} ${local.month}${local.year === today2.year ? "" : ` ${local.year}`}`;
+  const day2 = live && local.date === today2.date ? "today" : live && local.date === dayAfter(today2.date) ? "tomorrow" : named2;
+  const time2 = UTC_NAMES.has(zone10) ? `${local.time} UTC` : `${local.time} ${clockName(zone10)} (${utc.time} UTC${utc.date === local.date ? "" : ` on ${utc.day} ${utc.month}`})`;
+  const hours = (at.getTime() - now.getTime()) / HOUR11;
+  const soon = !countdown || !live || hours >= 24 ? "" : hours < 1 ? "in under an hour, " : hours < 1.5 ? "in about an hour, " : `in about ${Math.round(hours)} hours, `;
+  return `${soon}${day2} at ${time2}`;
+}
+function skyAlert(options) {
+  const [event2] = skyAlertEvents(options.from, options.now);
+  if (!event2) return null;
+  const own = options.sign === event2.sign;
+  const tail = event2.kind === "ingress" && event2.body === "Sun" && !event2.backward ? `, and ${signName9(event2.sign)} season begins` : "";
+  const moon = event2.kind === "full-moon" ? "full Moon" : event2.kind === "new-moon" ? "new Moon" : null;
+  return {
+    ...event2,
+    title: skyAlertTitle(event2),
+    sentence: `Coming up in the sky: ${happening(event2, own)} ${whenSaid(event2, options.zone, options.now, options.live)}${tail}.`,
+    timing: moon ? `The ${moon} ${own ? "in your sign" : "this reading mentions"} ${event2.kind === "full-moon" ? "peaks" : "arrives"} ${whenSaid(event2, options.zone, options.now, options.live, false)}.` : null
+  };
+}
+var escape = (text2) => text2.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+function namesEvent(texts, event2) {
+  const sign4 = escape(signName9(event2.sign));
+  const body3 = event2.body ? escape(event2.body) : "";
+  const sentence2 = "[^.]*";
+  const pattern = event2.kind === "solar-eclipse" || event2.kind === "lunar-eclipse" ? /\beclipse/iu : event2.kind === "full-moon" || event2.kind === "new-moon" ? new RegExp(`\\b${event2.kind === "full-moon" ? "full" : "new"} moon\\b${sentence2}\\b${sign4}\\b|\\b${sign4}\\b${sentence2}\\b${event2.kind === "full-moon" ? "full" : "new"} moon\\b`, "iu") : event2.kind === "station" ? new RegExp(`\\b${body3}\\b${sentence2}(?:\\.\\s+Its?\\b${sentence2})?\\b(?:turns|turned|turning|stations?|stationing|goes|went) (?:retrograde|direct)\\b`, "iu") : new RegExp(`\\b${body3}\\b${sentence2}\\b(?:enters|entered|entering|moves (?:back )?into|moved (?:back )?into|arrives in)\\b${sentence2}\\b${sign4}\\b`, "iu");
+  return texts.some((text2) => pattern.test(text2));
+}
+var ANY_SIGN = new RegExp(`\\b(?:${SIGNS2.map((sign4) => sign4.name).join("|")})\\b`, "iu");
+function mentionsMoon(texts, event2) {
+  if (event2.kind !== "full-moon" && event2.kind !== "new-moon") return false;
+  const phase = event2.kind === "full-moon" ? /\bfull moon\b/iu : /\bnew moon\b/iu;
+  const own = new RegExp(`\\b${escape(signName9(event2.sign))}\\b`, "iu");
+  return texts.some((text2) => text2.split(/[.!?]/u).some((sentence2) => phase.test(sentence2) && (own.test(sentence2) || !ANY_SIGN.test(sentence2))));
+}
+function alertLine(alert, texts) {
+  if (!alert) return null;
+  if (alert.timing && mentionsMoon(texts, alert)) return alert.timing;
+  return namesEvent(texts, alert) ? null : alert.sentence;
+}
+
+// src/ai-tools/answer-delight.ts
+var signName10 = (slug2) => SIGNS2.find((sign4) => sign4.slug === slug2)?.name ?? slug2;
+var lowerFirst2 = (text2) => `${text2.charAt(0).toLowerCase()}${text2.slice(1)}`;
+var listAnd2 = (items) => items.length < 3 ? items.join(" and ") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+var listOr4 = (items) => items.length < 3 ? items.join(" or ") : `${items.slice(0, -1).join(", ")} or ${items.at(-1)}`;
+var guarded2 = (text2, minor) => softenHealth(minor ? softenMinorServer(text2) : text2);
+function starterPrompts(offers) {
+  return [
+    offers.horoscope ? "Show today's horoscope for my sign" : "Where is the Moon right now?",
+    "What big sky shifts are happening this week?",
+    offers.yearScore ? "Check my Year Ahead Score out of 10" : "Build my birth chart from my birthday"
+  ];
+}
+function welcomeLines(offers) {
+  const gives = offers.horoscope ? "the sky worked out for any date from 1800 to 2199, a horoscope for every sign each day, and readings from your own birth chart" : "the sky worked out for any date from 1800 to 2199, and readings from your own birth chart";
+  return `Welcome to Zodiacs: ${gives}. Ask in plain words, and every answer keeps what was calculated apart from what astrology reads into it.`;
+}
+function starterGuide(offers) {
+  const [first2, second, third] = starterPrompts(offers);
+  return `Three easy ways to start: "${first2}", "${second}" or "${third}".`;
+}
+var GREETING = /^(?:(?:hi|hello|hey|hiya|heya|howdy|greetings|good (?:morning|afternoon|evening|day))(?: there| zodiacs| everyone| all)?|(?:zodiacs )?help(?: me| please| zodiacs)?|i need help|can you help(?: me)?|what can (?:you|zodiacs|i) do|what can i ask(?: you| zodiacs)?|what do you do|what does zodiacs do|what(?: is| ?s) (?:this|zodiacs)|how does (?:this|zodiacs|it) work|how do i (?:start|begin|use (?:this|zodiacs|it))|where (?:do|should|can) i (?:start|begin)|where to (?:start|begin)|get(?:ting)? started|start(?: here)?|begin|menu)$/u;
+function isGreeting(topic) {
+  const words2 = topic.normalize("NFKD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase().replace(/['’]/gu, "").replace(/[^a-z0-9]+/gu, " ").trim();
+  return GREETING.test(words2);
+}
+function welcomeExplainer(query, offers, origin) {
+  const keys = offers.skyEvents ? EXPLAIN_TOPICS_SKY_EVENTS : EXPLAIN_TOPICS;
+  const learn = { title: "Learn astrology on Zodiacs", url: `${origin}/learn/` };
+  return {
+    data: {
+      found: true,
+      query,
+      topic: null,
+      title: "Welcome to Zodiacs",
+      paragraphs: [welcomeLines(offers), starterGuide(offers), "Or name a sign, a planet or any part of a birth chart, and it is explained here in plain words."],
+      terms: [],
+      pages: [learn],
+      related: ["big-three", "rising-sign", "retrogrades"].filter((key2) => keys.includes(key2)),
+      topics: [],
+      message: null,
+      note: EXPLAIN_NOTE
+    },
+    links: [learn, ...offers.horoscope ? [{ title: "Horoscopes on Zodiacs", url: `${origin}/horoscopes/` }] : []]
+  };
+}
+function withWelcome(coverage, offers) {
+  return { welcome: welcomeLines(offers), starterGuide: starterGuide(offers), ...coverage };
+}
+async function readingAlert(date3, zone10, context, sign4) {
+  const today2 = dateInZone(context.now, zone10);
+  if (date3 !== null && date3 < today2) return null;
+  const live = date3 === null || date3 === today2;
+  try {
+    return skyAlert({ from: live ? context.now : await context.startOfDay(date3, zone10), now: context.now, zone: zone10, live, sign: sign4 });
+  } catch {
+    return null;
+  }
+}
+var SURFACE = { general: "today", love: "love", career: "career" };
+function publishedOn(window, sign4, date3, focus) {
+  const readings = window.editions.find((edition) => edition.anchorDate === date3)?.signs[sign4];
+  return readings?.[SURFACE[focus]]?.status === "publishable";
+}
+function horoscopeNextStep(options) {
+  const { window, sign: sign4, date: date3, focus, minor, offers } = options;
+  const tail = offers.birthTools && !options.birthDateGiven ? "a birth date turns this into a personal forecast for your week" : offers.birthTools && offers.yearScore ? "the same birth date can also score your year ahead out of 10" : null;
+  const others = options.period === "week" ? [] : (minor ? ["career"] : ["love", "career"]).filter((other) => other !== focus && publishedOn(window, sign4, date3, other));
+  const day2 = options.today ? "Today" : "The same day";
+  const lead = others.length === 2 ? `${day2} also has a love reading and a career reading` : others.length === 1 ? `${day2}'s ${others[0]} reading looks at ${others[0] === "love" ? "relationships" : "work"} under the same sky` : minor && options.period === "day" ? "The week's reading shows the bigger picture" : null;
+  if (!lead) return tail ? `${tail.charAt(0).toUpperCase()}${tail.slice(1)}.` : null;
+  return `${lead}${tail ? `, and ${tail}` : ""}.`;
+}
+async function horoscopeExtras(options, context) {
+  const { answer, minor } = options;
+  if (answer.status !== "available" || !answer.sign) return [];
+  const extras = [];
+  if (answer.period === "day") {
+    const alert = await readingAlert(answer.date, answer.zone, context, answer.sign);
+    const sentence2 = alertLine(alert, [...answer.reading?.paragraphs.map((paragraph2) => paragraph2.text) ?? [], ...answer.why?.facts.map((fact) => fact.text) ?? [], ...options.said]);
+    if (sentence2) extras.push(sentence2);
+  }
+  const today2 = dateInZone(context.now, answer.zone) === answer.date;
+  const next = horoscopeNextStep({ window: options.window, sign: answer.sign, date: answer.date, today: today2, period: answer.period, focus: answer.focus, minor, birthDateGiven: options.birthDateGiven, offers: context.offers });
+  if (next) extras.push(next);
+  return extras.map((line) => guarded2(line, minor));
+}
+var RISING_WAY = {
+  aries: "come across bold",
+  taurus: "come across calm",
+  gemini: "come across quick",
+  cancer: "come across approachable",
+  leo: "come across bright",
+  virgo: "come across composed",
+  libra: "come across easygoing",
+  scorpio: "come across private",
+  sagittarius: "come across open",
+  capricorn: "come across capable",
+  aquarius: "come across original",
+  pisces: "come across gentle"
+};
+var SUN_WAY2 = {
+  aries: "move first",
+  taurus: "stay the course",
+  gemini: "chase new ideas",
+  cancer: "look after everyone close",
+  leo: "light up a room",
+  virgo: "make things work better",
+  libra: "weigh every side",
+  scorpio: "read between the lines",
+  sagittarius: "go looking for adventure",
+  capricorn: "climb steadily",
+  aquarius: "go your own way",
+  pisces: "follow your intuition"
+};
+var MOON_WAY2 = {
+  aries: "act on feelings quickly",
+  taurus: "need steady ground",
+  gemini: "name feelings to settle them",
+  cancer: "keep home close",
+  leo: "glow when appreciated",
+  virgo: "calm yourself with order",
+  libra: "need things to be fair",
+  scorpio: "feel more than you show",
+  sagittarius: "need room to roam",
+  capricorn: "keep feelings private",
+  aquarius: "watch feelings from a step back",
+  pisces: "need quiet to recharge"
+};
+function leadingElement(elements) {
+  const ranked = Object.entries(elements).sort((a, b) => b[1] - a[1]);
+  return ranked[0] && ranked[0][1] >= 4 && (!ranked[1] || ranked[1][1] < ranked[0][1]) ? ranked[0][0] : null;
+}
+function natalHeadline(data) {
+  const [sun, moon, rising] = [data.sun.sign, data.moon.sign, data.rising.sign];
+  if (sun && moon && rising) return `${signName10(sun)} Sun, ${signName10(moon)} Moon, ${signName10(rising)} rising: you ${RISING_WAY[rising]}, ${SUN_WAY2[sun]}, and ${MOON_WAY2[moon]}.`;
+  if (sun && moon) {
+    const element = leadingElement(data.balance.elements);
+    return `${signName10(sun)} Sun, ${signName10(moon)} Moon: you ${SUN_WAY2[sun]} and ${MOON_WAY2[moon]}${element ? `, in a chart led by ${element}` : ""}.`;
+  }
+  if (sun) return `${signName10(sun)} Sun, Moon in ${listOr4(data.moon.possibleSigns.map(signName10))}: you ${SUN_WAY2[sun]}, and the birth time decides which Moon you have.`;
+  const cusp = listAnd2(data.sun.possibleSigns.map(signName10));
+  return moon ? `${cusp} cusp, ${signName10(moon)} Moon: the birth time decides your Sun sign, and you ${MOON_WAY2[moon]} either way.` : `Born on the ${cusp} cusp: the birth time decides both your Sun sign and your Moon sign.`;
+}
+function natalNextStep(data, offers) {
+  const gives = "the rising sign and all twelve houses: how you come across, and where each planet does its work.";
+  if (!data.timeKnown) return `A birth time and a birthplace add ${gives}`;
+  if (!data.placed) return `A birthplace${offers.placeLookup ? " (a town or city name is enough)" : ""} adds ${gives}`;
+  const reads = [
+    "this week's transits show which placements the planets are touching",
+    ...offers.yearScore ? ["the Year Ahead Score rates the next twelve months out of 10"] : [],
+    ...data.under18 || !offers.birthTools ? [] : ["a second birth date sets it beside another chart"]
+  ];
+  const joined = reads.length < 3 ? reads.join(" and ") : `${reads.slice(0, -1).join(", ")}, and ${reads.at(-1)}`;
+  return `A birth chart shows the sky at birth, not the sky now: ${joined}.`;
+}
+function withNatalDelight(data, offers) {
+  const headline = guarded2(natalHeadline(data), data.under18);
+  const step = guarded2(natalNextStep(data, offers), data.under18);
+  const unknown = data.sun.meaning ? [...data.unknown] : [headline, ...data.unknown];
+  const minorAt = unknown.lastIndexOf(MINOR_NOTE);
+  if (minorAt === -1) unknown.push(step);
+  else unknown.splice(minorAt, 0, step);
+  return { ...data, sun: data.sun.meaning ? { ...data.sun, meaning: `${headline} ${data.sun.meaning}` } : data.sun, unknown };
+}
+var ASPECT_WORD2 = { conjunction: "conjunct", sextile: "sextile", square: "square", trine: "trine", opposition: "opposite" };
+var DEFAULT_LABEL = /^Person [AB]$/u;
+var PERSONAL2 = /* @__PURE__ */ new Set(["Sun", "Moon", "Mercury", "Venus", "Mars"]);
+var HEADLINE_MAX = 140;
+function compatibilityHeadline(data) {
+  const pair = data.a.sun && data.b.sun && data.signPair ? data.a.sun === data.b.sun ? `Two ${signName10(data.a.sun)} Suns` : `${signName10(data.a.sun)} and ${signName10(data.b.sun)}` : null;
+  const chemistry = pair && data.signPair ? lowerFirst2(data.signPair.element.note.split(":")[0].trim()) : null;
+  const byOrb = [...data.contacts].sort((a, b) => a.orb - b.orb);
+  const closest = byOrb.find((contact3) => PERSONAL2.has(contact3.aBody) || PERSONAL2.has(contact3.bBody)) ?? byOrb.find((contact3) => !contact3.generational) ?? byOrb[0];
+  const named2 = !DEFAULT_LABEL.test(data.a.label) && !DEFAULT_LABEL.test(data.b.label) && data.a.label !== data.b.label;
+  const contact2 = (withNames) => closest ? `${withNames ? `${data.a.label}'s ` : ""}${closest.aBody} ${ASPECT_WORD2[closest.aspect]} ${withNames ? `${data.b.label}'s ` : ""}${closest.bBody}${closest.orb <= 0.1 ? ", almost exact" : closest.orb < 1 ? ", within a degree" : ""}` : null;
+  const line = (withNames) => {
+    const link5 = contact2(withNames);
+    if (pair && chemistry) return link5 ? `${pair}: ${chemistry}, and the closest link between them is ${link5}.` : `${pair}: ${chemistry}.`;
+    return link5 ? `The closest link between these two charts is ${link5}.` : null;
+  };
+  const full = line(named2);
+  return full && full.length > HEADLINE_MAX && named2 ? line(false) : full;
+}
+function compatibilityNextStep(data, offers) {
+  const famous = [data.a, data.b].filter((person2) => person2.famous).length;
+  if (famous === 2) return "From here, either chart can be opened in full, planet by planet.";
+  if (famous === 1) return `From here, Zodiacs can find the other famous people who share your Sun and Moon signs${offers.yearScore ? ", or score your own year ahead out of 10" : ""}.`;
+  const days = offers.goodDays ? "find the best days for a trip or a celebration together" : "rate the days ahead for a celebration together";
+  const more = offers.yearScore ? "score either person's year ahead out of 10" : "show which famous people share either chart's Sun and Moon signs";
+  return `From here, Zodiacs can ${days}, or ${more}.`;
+}
+function withCompatibilityDelight(data, offers) {
+  const headline = compatibilityHeadline(data);
+  return {
+    ...data,
+    score: headline ? { ...data.score, headline: `${headline} ${data.score.headline}` } : data.score,
+    notes: [...data.notes, compatibilityNextStep(data, offers)]
+  };
+}
+var MONTH_NAMES2 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+var monthName2 = (month) => `${MONTH_NAMES2[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
+var isSelf = (data) => data.status === "found" && data.subject?.kind === "self" && data.score !== null;
+function yearScoreHeadline(data) {
+  if (!isSelf(data)) return null;
+  const base = `Your year ahead scores ${data.score.toFixed(1)} out of 10${data.label ? `, ${lowerFirst2(data.label)}` : ""}`;
+  return data.best && data.hardest && data.best.month !== data.hardest.month ? `${base}: lean into ${data.best.name} and pace yourself through ${data.hardest.name}.` : `${base}.`;
+}
+function strongestStretch(months, best) {
+  const at = months.findIndex((row) => row.month === best);
+  if (at === -1) return [best];
+  const floor = Math.max(6.5, months[at].score - 1.5);
+  let [start, end] = [at, at];
+  while (start > 0 && months[start - 1].score >= floor) start -= 1;
+  while (end < months.length - 1 && months[end + 1].score >= floor) end += 1;
+  return months.slice(start, end + 1).map((row) => row.month);
+}
+function yearScoreNextStep(data, offers) {
+  if (!isSelf(data) || !data.best) return null;
+  const stretch = strongestStretch(data.months, data.best.month);
+  const [opens, closes] = [stretch[0], stretch.at(-1)];
+  const span2 = stretch.length > 1 ? `Your strongest stretch runs from ${opens.slice(0, 4) === closes.slice(0, 4) ? MONTH_NAMES2[Number(opens.slice(5, 7)) - 1] : monthName2(opens)} to ${monthName2(closes)}` : "That month is your high point";
+  const look = offers.goodDays ? "your transits for those weeks, and the best days in them to launch, travel or move, show where to aim it" : "your transits for those weeks show where to aim it";
+  return `${span2}: ${look}.`;
+}
+function withYearScoreDelight(data, offers) {
+  const headline = yearScoreHeadline(data);
+  if (!headline) return data;
+  const step = yearScoreNextStep(data, offers);
+  const months = data.best && data.hardest ? ` ${data.best.name} is the year's strongest month and ${data.hardest.name} its most demanding, so lean into the first and pace yourself through the second.` : null;
+  const summary = data.summary ? months ? data.summary.replace(months, "") : data.summary : null;
+  const minor = data.under18;
+  return {
+    ...data,
+    summary: guarded2(summary ? `${headline} ${summary}` : headline, minor),
+    best: data.best && step ? { ...data.best, line: guarded2(`${data.best.line} ${step}`, minor) } : data.best
+  };
+}
+var CLEAR_GOOD = /* @__PURE__ */ new Set(["A strong day for it", "A good day for it"]);
+var ARTICLE_LEAD = /^(?:A|An|The) /u;
+function goodDaysHeadline(data, now) {
+  const top = data.best[0];
+  if (!top || !CLEAR_GOOD.has(top.verdict)) return null;
+  const year = top.date.slice(0, 4) === dateInZone(now, data.zone).slice(0, 4) ? "" : ` ${top.date.slice(0, 4)}`;
+  const day2 = `${dayLabel(top.date)}${year}`;
+  const forWhat = GOAL_RULES[data.goal]?.forWhat ?? `for ${data.goalLabel.toLowerCase()}`;
+  const first2 = top.reason.split(/\.\s/u)[0].replace(/\.$/u, "");
+  const reason = ARTICLE_LEAD.test(first2) ? lowerFirst2(first2) : first2;
+  const whole = `${day2} stands out ${forWhat}, at ${top.score} out of 100: ${reason}.`;
+  return whole.length <= HEADLINE_MAX ? whole : `${day2} stands out ${forWhat}, at ${top.score} out of 100.`;
+}
+function withGoodDaysDelight(data, now) {
+  const headline = goodDaysHeadline(data, now);
+  return headline ? { ...data, message: data.message ? `${headline} ${data.message}` : headline } : data;
+}
+function famousNextStep(name) {
+  return `With your own birth date, Zodiacs can compare your chart with ${name}'s or find the famous people who share your Sun and Moon signs.`;
+}
+function withFamousDelight(data) {
+  return data.found ? { ...data, note: `${data.note} ${famousNextStep(data.person.name)}` } : data;
+}
+async function withDayAlert(data, context) {
+  const sentence2 = alertLine(await readingAlert(data.date, data.zone, context), [data.theme, data.moon.line, ...data.contacts.map((contact2) => contact2.line)]);
+  return sentence2 ? { ...data, theme: `${data.theme} ${sentence2}` } : data;
+}
+async function withRetrogradeAlert(data, context) {
+  const alert = await readingAlert(null, data.timeZone, context);
+  const followed = alert?.kind === "station" && data.periods.some((period2) => period2.planet === alert.body && [period2.stationRetrograde.utc, period2.stationDirect.utc].some((utc) => Math.abs(Date.parse(utc) - Date.parse(alert.at)) < 864e5));
+  const sentence2 = followed ? null : alertLine(alert, [data.summary, ...data.periods.map((period2) => period2.reading)]);
+  return sentence2 ? { ...data, summary: `${data.summary} ${sentence2}` } : data;
+}
+async function withTransitsAlert(data, context) {
+  const sentence2 = alertLine(await readingAlert(data.from, data.zone, context), [...data.contacts.map((contact2) => contact2.line), ...data.highlights.map((highlight) => highlight.line)]);
+  return sentence2 ? { ...data, limits: [...data.limits, sentence2] } : data;
+}
+async function delightAnswer(tool, data, links, context) {
+  switch (tool) {
+    case "get_natal_chart":
+      return { data: withNatalDelight(data, context.offers), links };
+    case "get_compatibility":
+      return { data: "score" in data ? withCompatibilityDelight(data, context.offers) : data, links };
+    case "get_year_score":
+      return { data: withYearScoreDelight(data, context.offers), links };
+    case "find_good_days":
+      return { data: withGoodDaysDelight(data, context.now), links };
+    case "get_famous_chart":
+      return { data: withFamousDelight(data), links };
+    case "get_personal_day":
+      return { data: await withDayAlert(data, context), links };
+    case "get_retrograde_for_me":
+      return { data: await withRetrogradeAlert(data, context), links };
+    case "get_personal_transits":
+      return { data: await withTransitsAlert(data, context), links };
+    case "explain_astrology": {
+      const explained = data;
+      return isGreeting(explained.query) ? welcomeExplainer(explained.query, context.offers, context.origin) : { data, links };
+    }
+    default:
+      return { data, links };
+  }
+}
+
 // src/ai-tools/birth-date-age-gate.ts
 var MONTH_NUMBERS = new Map(
   ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"].flatMap((name, index) => [[name, index + 1], [name.slice(0, 3), index + 1], ...name === "september" ? [["sept", index + 1]] : []])
@@ -50623,6 +51070,22 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
   let ownedLocalTime;
   const localTime2 = () => dependencies.localTime ?? (ownedLocalTime ??= createLocalTimeModule());
   const resolveZone = (name) => localTime2().canonicalZoneName(name);
+  const delight = () => ({
+    offers: {
+      horoscope: offeredTools(dependencies).includes("get_horoscope"),
+      birthTools: !!dependencies.occasions,
+      yearScore: yearScoreOn(dependencies),
+      goodDays: goodDaysOn(dependencies),
+      placeLookup: offeredTools(dependencies).includes("find_birthplace") && !!dependencies.placeTable,
+      skyEvents: skyEvents2
+    },
+    now: dependencies.now?.() ?? /* @__PURE__ */ new Date(),
+    origin: ORIGIN,
+    startOfDay: async (date3, zone10) => {
+      await localTime2().prepareLocalTime(date3, zone10);
+      return localTime2().resolveLocalToUtc(date3, "00:00", zone10).utc;
+    }
+  });
   try {
     if (OCCASION_TOOL_NAMES.includes(tool) && !dependencies.occasions) return failure(tool, "unavailable", "This tool is not offered here.");
     if ((COVERAGE_TOOL_NAMES.includes(tool) || isPlaceTool(tool) || isSkyEventsTool(tool) || isYearScoreTool(tool) || isSolarReturnTool(tool) || isNumerologyTool(tool) || isGoodDaysTool(tool) || tool === MOMENT_CHART_TOOL || isTarotTool(tool) || isPersonalTool(tool)) && !offeredTools(dependencies).includes(tool)) return failure(tool, "unavailable", "This tool is not offered here.");
@@ -50673,7 +51136,7 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
         const offered = offeredTools(dependencies);
         const eclipseLine = skyEvents2 ? "Eclipses are listed by search_sky_events, get_sky_calendar, get_horoscope_period and get_personal_transits (year-ahead). Exact aspects to a birth chart are listed by get_personal_transits. get_upcoming_events lists ingresses, stations and lunations over the next days or weeks; search_sky_events finds eclipses, stations, sign changes, new and full Moons and void-of-course Moon periods months or years ahead. No birth-time rectification, reminders or account access." : dependencies.coverage ? "Eclipses are listed by get_sky_calendar, get_horoscope_period and get_personal_transits (year-ahead). Exact aspects to a birth chart are listed by get_personal_transits. get_upcoming_events lists ingresses, stations and lunations. No birth-time rectification, reminders or account access." : "Eclipses are listed by get_sky_calendar. get_upcoming_events lists ingresses, stations and lunations, not eclipses or aspects. No birth-time rectification, reminders or account access.";
         const skyEventsCoverage = skyEvents2 ? { skyEvents: "search_sky_events gives eclipses from the eclipse table (2026 to 2030), sign changes of the Sun through Pluto from the ingress table, stations and new and full Moons from the engine for windows of up to two years, and void-of-course Moon periods under the rule of the void-of-course calendar (the last major aspect to the Sun or a planet through Pluto), with its times, up to 31 days at a time. Chiron's stations and sign changes, and Chiron in get_natal_chart, come from NASA JPL Horizons positions for 1800 to 2199; outside those years Chiron is left out." } : {};
-        data = { name: "Zodiacs", version: AI_VERSION, engine: BACKEND, tools: offered.filter((name) => ALL_AI_TOOL_NAMES.includes(name)), limits: LIMITS2, conventions: statements3.conventions, coverage: { ...statements3.coverage, tools: offered.join(", "), eclipses: skyEvents2 ? "search_sky_events lists the eclipses from 2026 to 2030; get_sky_calendar, get_horoscope_period and get_personal_transits year-ahead include eclipses. get_upcoming_events lists ingresses, stations and lunations." : dependencies.coverage ? "get_sky_calendar, get_horoscope_period and get_personal_transits year-ahead include eclipses. get_upcoming_events lists ingresses, stations and lunations." : "get_sky_calendar includes eclipses. get_upcoming_events lists ingresses, stations and lunations.", aspects: dependencies.coverage ? "get_personal_transits lists exact aspects to a birth chart. get_upcoming_events does not search aspects." : "get_upcoming_events does not search aspects.", ...skyEventsCoverage }, privacy: dependencies.occasions ? privacyWithBirthTools(!!dependencies.accounts) : PRIVACY, limitations: ["Tropical geocentric positions; supported reference span is stated in each receipt.", "Event completeness is tested, not proven. Budget exhaustion refuses the whole search.", eclipseLine, dependencies.occasions ? "Horoscopes are dated Sun-sign readings for the day before, the day of and the day after the current edition; with a birth date, get_horoscope also gives a personal forecast for the week from the person\u2019s own chart." : "Horoscopes are dated Sun-sign readings for the day before, the day of and the day after the current edition; they are not personal birth-chart forecasts.", "Current means the server instant; daily sky files are separate noon-UTC snapshots."] };
+        data = { name: "Zodiacs", version: AI_VERSION, engine: BACKEND, tools: offered.filter((name) => ALL_AI_TOOL_NAMES.includes(name)), limits: LIMITS2, conventions: statements3.conventions, coverage: withWelcome({ ...statements3.coverage, tools: offered.join(", "), eclipses: skyEvents2 ? "search_sky_events lists the eclipses from 2026 to 2030; get_sky_calendar, get_horoscope_period and get_personal_transits year-ahead include eclipses. get_upcoming_events lists ingresses, stations and lunations." : dependencies.coverage ? "get_sky_calendar, get_horoscope_period and get_personal_transits year-ahead include eclipses. get_upcoming_events lists ingresses, stations and lunations." : "get_sky_calendar includes eclipses. get_upcoming_events lists ingresses, stations and lunations.", aspects: dependencies.coverage ? "get_personal_transits lists exact aspects to a birth chart. get_upcoming_events does not search aspects." : "get_upcoming_events does not search aspects.", ...skyEventsCoverage }, delight().offers), privacy: dependencies.occasions ? privacyWithBirthTools(!!dependencies.accounts) : PRIVACY, limitations: ["Tropical geocentric positions; supported reference span is stated in each receipt.", "Event completeness is tested, not proven. Budget exhaustion refuses the whole search.", eclipseLine, dependencies.occasions ? "Horoscopes are dated Sun-sign readings for the day before, the day of and the day after the current edition; with a birth date, get_horoscope also gives a personal forecast for the week from the person\u2019s own chart." : "Horoscopes are dated Sun-sign readings for the day before, the day of and the day after the current edition; they are not personal birth-chart forecasts.", "Current means the server instant; daily sky files are separate noon-UTC snapshots."] };
         if (dependencies.occasions) {
           const capabilities = data;
           capabilities.privacy += " The occasion, compatibility, chart-twin and birthday tools take dates, and birth dates with an optional time, time zone, place and first names, for one or two people; they calculate from them for that call and save none of it. The result goes to the assistant. Share links and card links leave out names and raw birth details, and coordinates in a link are rounded to two decimals. A birthday gets no card link and no share link, because that date can be a birth date. The famous-chart and sky-calendar tools need no personal details. Zodiacs is not directed at children under 13: its tools make no card, chart or reading from a birth date less than 13 years ago, or a birthday card for a day in those years.";
@@ -50881,6 +51344,10 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
         } else if (answer.status === "available" && request2.period === "day" && answer.sign) {
           const preview = nextDayPreview(window, answer.sign, request2.focus, answer.date, localDate);
           if (preview) messages.push(minor ? softenMinorServer(softenHealth(preview)) : preview);
+        }
+        try {
+          messages.push(...await horoscopeExtras({ window, answer, said: messages.filter((line) => !!line), minor, birthDateGiven: args.birthDate !== void 0 }, delight()));
+        } catch {
         }
         const message = messages.filter((line) => !!line).join(" ");
         if (message) data.message = message;
@@ -51281,6 +51748,10 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
         ({ data, links } = result2);
         break;
       }
+    }
+    try {
+      ({ data, links } = await delightAnswer(tool, data, links, delight()));
+    } catch {
     }
     if (context.ref) {
       data = withRef(data, context.ref, dependencies.siteOrigin);
@@ -51845,7 +52316,7 @@ function configuredSkyWatch(env) {
 }
 function registerSkyWatch(server, watch, owner) {
   const meta = { _meta: z24.record(z24.string(), z24.unknown()).optional() };
-  const guarded2 = (run2) => run2().catch((error) => {
+  const guarded3 = (run2) => run2().catch((error) => {
     if (error instanceof ProtocolError) throw error;
     throw new ProtocolError(-32602, "The event request could not be completed under its schema or availability requirements.");
   });
@@ -51857,12 +52328,12 @@ function registerSkyWatch(server, watch, owner) {
   server.server.setRequestHandler(
     "events/subscribe",
     { params: subscriptionParams.extend(meta) },
-    async ({ _meta, ...params }) => guarded2(() => watch.subscribe(owner, params))
+    async ({ _meta, ...params }) => guarded3(() => watch.subscribe(owner, params))
   );
   server.server.setRequestHandler(
     "events/unsubscribe",
     { params: unsubscribeParams.extend(meta) },
-    async ({ _meta, ...params }) => guarded2(() => watch.unsubscribe(owner, params))
+    async ({ _meta, ...params }) => guarded3(() => watch.unsubscribe(owner, params))
   );
 }
 
@@ -51938,7 +52409,7 @@ var PAGE_PATHS = {
   week: /^\/horoscopes\//u
 };
 var sitePath = (url) => url.startsWith(`${ORIGIN}/`) ? url.slice(ORIGIN.length) : url;
-var signName9 = (slug2) => slug2 ? SIGNS2.find((sign4) => sign4.slug === slug2)?.name ?? null : null;
+var signName11 = (slug2) => slug2 ? SIGNS2.find((sign4) => sign4.slug === slug2)?.name ?? null : null;
 var OCCASION_NAMES = {
   wedding: "Wedding",
   anniversary: "Anniversary",
@@ -51971,7 +52442,7 @@ function withoutDisplayDetails(person2) {
   return rest;
 }
 function chartLine(row) {
-  const parts = [signName9(row.sun) && `Sun in ${signName9(row.sun)}`, signName9(row.moon) && `Moon in ${signName9(row.moon)}`, signName9(row.rising) && `${signName9(row.rising)} rising`].filter(Boolean);
+  const parts = [signName11(row.sun) && `Sun in ${signName11(row.sun)}`, signName11(row.moon) && `Moon in ${signName11(row.moon)}`, signName11(row.rising) && `${signName11(row.rising)} rising`].filter(Boolean);
   return parts.length ? parts.join(", ") : "The Sun changed sign that day, so the sign depends on the birth time.";
 }
 function recordProblem(record2) {
@@ -52027,7 +52498,7 @@ async function buildSavedRecord(input, dependencies = {}) {
         if (!result.ok) return { failure: result.error.message };
         if (result.tool !== "get_compatibility" || "found" in result.data) return { failure: "Zodiacs has no chart for that name in its famous-people directory." };
         const data = result.data;
-        const sunOr = (row, fallback2) => signName9(row.sun) ?? fallback2;
+        const sunOr = (row, fallback2) => signName11(row.sun) ?? fallback2;
         return linked({
           schema: SAVED_RECORD_SCHEMA,
           kind: "comparison",

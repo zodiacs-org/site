@@ -50,6 +50,14 @@ The Portuguese weekly opening read "…; por volta de quinta-feira, passa para o
 
 The same review also changed the fifth house's first step from "Separe um tempo para algo que você faz só por gosto" to "… algo que você faça só por gosto": an indefinite "algo" takes the subjunctive.
 
+## Correction after release (ZOD-447, 2026-12-04)
+
+The independent review of #1358 found the same repeats on the live Portuguese monthly pages: "Há atrito entre as duas áreas; ajuste uma antes de forçar a outra." twice under "Aspectos exatos" (two squares), and the frame "De um lado, …; do outro, …" on every aspect. The meaning of an event was chosen with no memory of the page (the page remembered finished sentences, so the same mold with another house passed, and when a set ran out it fell back to its first line). The Portuguese writer now keeps track of what a page has said, by wording rather than house (`src/lib/locale-expansion/horoscope/fresh.ts`), with more wordings for fast ingresses, lunations, aspect frames and aspect tones; the first event of each kind keeps the wording it had, and the dated fact always stays. `horoscope/no-repeats.test.ts` now renders every catalog month from 2026 to 2030 for all twelve signs in es, pt, fr, it and ru, with the monthly writer and with weeks cut from the same catalog for the weekly writer, and fails if a page says a sentence twice or a paragraph opens two undated sentences with the same three words.
+
+Leo, December 2026, "Aspectos exatos", as built: "No dia 4 de dezembro, às 07:02 UTC, Mercúrio faz quadratura com Júpiter. De um lado, o lar, a família e a sua vida privada; do outro, a sua imagem, os seus começos e a impressão que você causa. Há atrito; ajuste uma coisa antes de forçar outra. No dia 4 de dezembro, às 19:28 UTC, Marte faz quadratura com Urano. O aspecto liga os seus recursos, o que você valoriza e o que traz estabilidade às amizades, aos grupos e aos planos para o futuro. Uma tensão pede um ajuste, não um empurrão. No dia 7 de dezembro, às 10:15 UTC, Mercúrio faz trígono com Netuno. A ligação passa pelo prazer e pelas viagens. As coisas fluem; bom momento para avançar sem forçar. No dia 8 de dezembro, às 10:29 UTC, Mercúrio faz oposição a Urano. Entram em jogo o prazer, o romance e o que você cria por gosto, por um lado, e as amizades, os grupos e os planos para o futuro, por outro. Há dois puxões em sentidos opostos; procure o meio-termo."
+
+A second independent review (B3) found that a first draft of the third frame, "Ficam ligados …", put a masculine participle before two feminine themes ("Ficam ligados as viagens e a sua imagem", 107 times over 2026 to 2030). The frame now reads "A ligação passa pelo …, pelas …", which agrees with nothing, and `no-repeats.test.ts` renders every frame of every locale for every pair of houses and fails on a participle that would have to agree with them.
+
 ## Found and not changed
 
 For the owner (disclaimer wording, not changed here):

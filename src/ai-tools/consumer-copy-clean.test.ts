@@ -204,6 +204,44 @@ describe('consumer-visible tool copy stays free of internal tool names and assis
   }, 60_000);
 });
 
+describe('the first lines, sky alerts, next steps and welcome stay clean (ZOD-439)', () => {
+  it('name no tool, give the assistant no orders, carry no dash, and stay off every forbidden surface', async () => {
+    const birth = { birthDate: '1992-07-15', time: '14:30', zone: 'Europe/London', latitude: 51.5074, longitude: -0.1278 };
+    const texts: [string, string][] = [];
+    const run = async (tool: string, args: unknown, pick: (data: any) => (string | null | undefined)[], deps: AiDependencies = { ...baseDependencies, skyEvents: true }) => {
+      const result = await executeAiTool(tool as never, args, deps);
+      expect(result.ok, `${tool} ${JSON.stringify(args)}`).toBe(true);
+      for (const text of pick((result as { data: unknown }).data)) if (text) texts.push([`${tool} ${JSON.stringify(args)}`, text]);
+    };
+    await run('get_capabilities', {}, (data) => [data.coverage.welcome, data.coverage.starterGuide]);
+    await run('get_capabilities', {}, (data) => [data.coverage.welcome, data.coverage.starterGuide], { horoscopeWindow: window, now: FIXED_NOW });
+    for (const topic of ['hi', 'Hello!', 'help', 'what can you do?', 'where do I start']) await run('explain_astrology', { topic }, (data) => data.paragraphs);
+    for (const args of [birth, { birthDate: '1990-10-24', zone: 'Asia/Tokyo' }, { birthDate: '2001-03-20' }, { birthDate: '2001-01-29', zone: 'UTC' }, { birthDate: '1988-11-20', zone: 'America/New_York' }, { birthDate: '2010-05-10', time: '09:00', zone: 'Europe/London', latitude: 51.5, longitude: -0.12 }]) {
+      await run('get_natal_chart', args, (data) => [data.sun.meaning, ...data.unknown]);
+    }
+    await run('get_compatibility', { a: birth, b: { birthDate: '1994-03-22', time: '09:15', zone: 'America/New_York', latitude: 40.7128, longitude: -74.006 } }, (data) => [data.score.headline, ...data.notes]);
+    await run('get_compatibility', { a: { birthDate: '1992-07-15', name: 'Alex' }, b: { famous: 'Frida Kahlo' } }, (data) => [data.score.headline, ...data.notes]);
+    await run('get_year_score', birth, (data) => [data.summary, data.best?.line]);
+    await run('get_year_score', { birthDate: '2010-05-10' }, (data) => [data.summary, data.best?.line]);
+    await run('find_good_days', { goal: 'launch', from: '2026-12-10', to: '2027-01-10' }, (data) => [data.message]);
+    await run('get_famous_chart', { name: 'Frida Kahlo' }, (data) => [data.note]);
+    for (const focus of ['general', 'love', 'career']) {
+      await run('get_horoscope', { sign: 'leo', focus, zone: 'Asia/Bangkok' }, (data) => [data.message]);
+      await run('get_horoscope', { sign: 'leo', focus, birthDate: '2010-05-10' }, (data) => [data.message]);
+    }
+    await run('get_personal_day', { ...birth, currentZone: 'Asia/Bangkok' }, (data) => [data.theme]);
+    await run('get_retrograde_for_me', { birthDate: '1992-07-15', planets: ['Mercury', 'Venus', 'Mars'], currentZone: 'Asia/Bangkok' }, (data) => [data.summary]);
+    await run('get_personal_transits', birth, (data) => data.limits);
+    expect(texts.length).toBeGreaterThan(40);
+    for (const [label, text] of texts) {
+      expect(text, `${label}: ${text}`).not.toMatch(TOOL_NAME);
+      expect(text, `${label}: ${text}`).not.toMatch(ASSISTANT_ORDER);
+      expect(text, `${label}: ${text}`).not.toMatch(DASH);
+      expect(text, `${label}: ${text}`).not.toMatch(FORBIDDEN_SURFACE);
+    }
+  }, 60_000);
+});
+
 describe('hosted 27-tool de440 contract stays intact for zero-resubmission copy changes', () => {
   let server: Server;
   let endpoint: string;
