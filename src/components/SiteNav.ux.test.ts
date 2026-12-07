@@ -142,13 +142,67 @@ function node(init: NodeInit = {}): FakeNode {
   return self;
 }
 
-function dockHarness({ readyState = 'complete' }: { readyState?: string } = {}) {
+interface DockClick {
+  target: unknown;
+  button: number;
+  detail: number;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+  defaultPrevented: boolean;
+  preventDefault(): void;
+}
+
+/** A tab in the bar: the anchor (URL parts resolved from its href) and the icon and word inside it. */
+function dockTab(current: 'page' | 'true' | undefined, href = '/today/') {
+  const url = new URL(href, 'https://zodiacs.org');
+  const anchor = {
+    pathname: url.pathname,
+    search: url.search,
+    closest: (selector: string) => (selector === 'a[aria-current="page"]' && current === 'page' ? anchor : null),
+  };
+  const face = { closest: (selector: string) => anchor.closest(selector) };
+  return { anchor, face };
+}
+
+interface DockHarnessOptions {
+  readyState?: string;
+  /** The primary pointer is a finger: (pointer: coarse). */
+  coarse?: boolean;
+  reducedMotion?: boolean;
+  /** The browser has window.visualViewport. */
+  visualViewport?: boolean;
+}
+
+function dockHarness({ readyState = 'complete', coarse = true, reducedMotion = false, visualViewport = true }: DockHarnessOptions = {}) {
   const writes: boolean[] = [];
   let hiddenValue = false;
   const dock = node();
   Object.defineProperty(dock, 'hidden', {
     get: () => hiddenValue,
     set: (value: boolean) => { writes.push(value); hiddenValue = value; },
+  });
+  // The attributes the keyboard tuck writes, every write recorded, and the bar's own listeners.
+  const attributes = new Map<string, string>();
+  const attributeWrites: string[] = [];
+  const dockListeners = new Map<string, ((event: DockClick) => void)[]>();
+  Object.assign(dock, {
+    hasAttribute: (name: string) => attributes.has(name),
+    getAttribute: (name: string) => attributes.get(name) ?? null,
+    setAttribute: (name: string, value: string) => { attributeWrites.push(`${name}=${value}`); attributes.set(name, String(value)); },
+    removeAttribute: (name: string) => { attributeWrites.push(`-${name}`); attributes.delete(name); },
+    toggleAttribute: (name: string, force: boolean) => {
+      // As in the DOM, a toggle that changes nothing writes nothing.
+      if (force !== attributes.has(name)) {
+        attributeWrites.push(force ? name : `-${name}`);
+        if (force) attributes.set(name, ''); else attributes.delete(name);
+      }
+      return force;
+    },
+    addEventListener: (type: string, fn: (event: DockClick) => void) => {
+      dockListeners.set(type, [...(dockListeners.get(type) ?? []), fn]);
+    },
   });
   const menu = node({ hidden: true });
   const details = node({ tag: 'DETAILS', open: true });
@@ -172,10 +226,15 @@ function dockHarness({ readyState = 'complete' }: { readyState?: string } = {}) 
   const matchesCover = (el: FakeNode) => el.classes.has('insp--card') || el.role === 'dialog'
     || el.ariaModal === 'true' || (el.tag === 'DIALOG' && el.open === true);
 
+  const documentListeners = new Map<string, (() => void)[]>();
   const document = {
     readyState,
     body,
-    addEventListener: (type: string, fn: () => void) => { if (type === 'DOMContentLoaded') domReady.push(fn); },
+    activeElement: body as FakeNode,
+    addEventListener: (type: string, fn: () => void) => {
+      if (type === 'DOMContentLoaded') domReady.push(fn);
+      else documentListeners.set(type, [...(documentListeners.get(type) ?? []), fn]);
+    },
     querySelector: (selector: string) => ({
       '[data-mobile-dock]': dock,
       '[data-mobile-menu]': menu,
@@ -194,17 +253,34 @@ function dockHarness({ readyState = 'complete' }: { readyState?: string } = {}) 
     constructor(private callback: () => void) {}
     observe(target: unknown, options: Record<string, unknown>) { observers.push({ callback: this.callback, target, options }); }
   }
+  // `viewport` takes the window's own events; `visual` is window.visualViewport.
   const viewport = new EventTarget();
   const sheetMedia = new EventTarget();
-  runInNewContext(dockScript, {
-    window: {
-      MutationObserver,
-      addEventListener: viewport.addEventListener.bind(viewport),
-      matchMedia: (query: string) => {
-        expect(query).toBe('(max-width: 959.5px)');
-        return sheetMedia;
-      },
+  const pointer = { matches: coarse };
+  const motion = { matches: reducedMotion };
+  const visual = Object.assign(new EventTarget(), { height: 800, scale: 1 });
+  const scrolls: unknown[] = [];
+  const media: Record<string, unknown> = {
+    '(max-width: 959.5px)': sheetMedia,
+    '(pointer: coarse)': pointer,
+    '(prefers-reduced-motion: reduce)': motion,
+  };
+  const window = {
+    MutationObserver,
+    addEventListener: viewport.addEventListener.bind(viewport),
+    matchMedia: (query: string) => {
+      if (!(query in media)) throw new Error(`Unexpected media query: ${query}`);
+      return media[query];
     },
+    visualViewport: visualViewport ? visual : undefined,
+    innerWidth: 390,
+    innerHeight: 800,
+    scrollY: 0,
+    location: { pathname: '/today/', search: '', hash: '' },
+    scrollTo: (options: unknown) => { scrolls.push(options); },
+  };
+  runInNewContext(dockScript, {
+    window,
     document,
     MutationObserver,
     requestAnimationFrame: (fn: () => void) => frames.push(fn),
@@ -213,7 +289,31 @@ function dockHarness({ readyState = 'complete' }: { readyState?: string } = {}) 
   const mutate = () => { for (const observer of observers) observer.callback(); };
   const flush = () => { while (frames.length) frames.shift()!(); };
   const settle = () => { mutate(); flush(); };
-  return { viewport, sheetMedia, dock, menu, tools, details, glyph, profile, overlays, observers, frames, domReady, writes, clicks, toolsToggle, search: searchListeners, settle, mutate, flush };
+  const fireDocument = (type: string) => { for (const fn of documentListeners.get(type) ?? []) fn(); };
+  const focus = (el: FakeNode) => { document.activeElement = el; fireDocument('focusin'); flush(); };
+  const blur = () => { document.activeElement = body; fireDocument('focusout'); flush(); };
+  /** The visual viewport loses `inset` px to a keyboard (0 closes it), zoom aside. */
+  const keyboard = (inset: number, scale = 1) => {
+    visual.scale = scale;
+    visual.height = (window.innerHeight - inset) / scale;
+    visual.dispatchEvent(new Event('resize'));
+    flush();
+  };
+  const click = (target: unknown, init: Partial<DockClick> = {}): DockClick => {
+    const event: DockClick = {
+      target, button: 0, detail: 1, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, defaultPrevented: false,
+      preventDefault() { this.defaultPrevented = true; },
+      ...init,
+    };
+    for (const fn of dockListeners.get('click') ?? []) fn(event);
+    return event;
+  };
+  const tucked = () => attributes.has('inert');
+  return {
+    viewport, visual, sheetMedia, pointer, motion, window, document, dock, menu, tools, details, glyph, profile, overlays, observers, frames, domReady,
+    writes, attributes, attributeWrites, dockListeners, documentListeners, scrolls, clicks, toolsToggle, search: searchListeners,
+    settle, mutate, flush, fireDocument, focus, blur, keyboard, click, tucked,
+  };
 }
 
 // ── Fake DOM for the processed nav module (keyboard grid) ───────────────
@@ -632,8 +732,8 @@ describe('SiteNav phone tab bar: geometry and clearance (ZOD-425)', () => {
     expect(css).not.toMatch(/\.mobile-dock__item:active\s*\{/u);
     expect(face.transition).toMatch(/^transform \d+ms cubic-bezier\([^)]*\), opacity \d+ms cubic-bezier\([^)]*\)$/u);
     expect(declarations(topLevel(css), '.mobile-dock__item:active .mobile-dock__face')).toEqual({ transform: 'scale(0.94)', opacity: '0.72' });
-    // Reduced motion keeps the dim and drops the scale.
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.tools-menu__more-toggle svg,\s*\.mobile-dock__face \{ transition: none; \}\s*\.mobile-dock__item:active \.mobile-dock__face \{ transform: none; \}/u);
+    // Reduced motion keeps the dim and drops the scale (and the bar's keyboard tuck slides no more).
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.tools-menu__more-toggle svg,\s*\.mobile-dock,\s*\.mobile-dock__face \{ transition: none; \}\s*\.mobile-dock__item:active \.mobile-dock__face \{ transform: none; \}/u);
     expect(css).toMatch(/@media \(pointer: coarse\) \{[^}]*\.tools-menu__all \{ min-height: 44px; \}/u);
     // Landscape phones keep the tabs clear of the notch.
     expect(dock.padding).toContain('max(8px, env(safe-area-inset-left, 0px))');
@@ -816,6 +916,345 @@ describe('SiteNav phone tab bar: standing down for covering surfaces', () => {
   });
 });
 
+describe('SiteNav phone tab bar: the open page’s tab goes back to the top (ZOD-425)', () => {
+  it('scrolls back to the top smoothly instead of loading the page again', () => {
+    const h = dockHarness();
+    h.window.scrollY = 1400;
+    const event = h.click(dockTab('page').face);
+    expect(event.defaultPrevented).toBe(true);
+    expect(h.scrolls).toEqual([{ top: 0, behavior: 'smooth' }]);
+  });
+
+  it('jumps straight to the top under reduced motion', () => {
+    const h = dockHarness({ reducedMotion: true });
+    h.window.scrollY = 1400;
+    expect(h.click(dockTab('page').anchor).defaultPrevented).toBe(true);
+    // 'auto' follows the root's scroll-behavior, which base.css stills for reduced motion.
+    expect(h.scrolls).toEqual([{ top: 0, behavior: 'auto' }]);
+    expect(read('../styles/base.css')).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*html \{ scroll-behavior: auto; \}/u);
+  });
+
+  it('already at the top, only stops the reload', () => {
+    // -24: iOS rubber-banding past the top.
+    for (const y of [0, -24]) {
+      const h = dockHarness();
+      h.window.scrollY = y;
+      expect(h.click(dockTab('page').anchor).defaultPrevented, String(y)).toBe(true);
+      expect(h.scrolls, String(y)).toEqual([]);
+    }
+  });
+
+  it('treats Enter as a tap: a focused link turns it into the same click', () => {
+    const h = dockHarness();
+    h.window.scrollY = 600;
+    expect(h.click(dockTab('page').anchor, { detail: 0 }).defaultPrevented).toBe(true);
+    expect(h.scrolls).toEqual([{ top: 0, behavior: 'smooth' }]);
+    // Click is the one activation path, for touch, mouse and keyboard alike.
+    expect([...h.dockListeners.keys()]).toEqual(['click']);
+  });
+
+  it.each([
+    ['Command', { metaKey: true }],
+    ['Control', { ctrlKey: true }],
+    ['Shift', { shiftKey: true }],
+    ['Alt', { altKey: true }],
+    ['a middle-button press', { button: 1 }],
+  ] as const)('leaves %s to the browser', (_label, init) => {
+    const h = dockHarness();
+    h.window.scrollY = 900;
+    expect(h.click(dockTab('page').anchor, init).defaultPrevented).toBe(false);
+    expect(h.scrolls).toEqual([]);
+  });
+
+  it('lets every other tab navigate, the section tab included', () => {
+    const h = dockHarness();
+    h.window.scrollY = 900;
+    h.window.location = { pathname: '/horoscopes/leo/', search: '', hash: '' };
+    for (const tab of [dockTab('true', '/horoscopes/'), dockTab(undefined, '/birth-chart/')]) {
+      expect(h.click(tab.face).defaultPrevented).toBe(false);
+    }
+    // A press on the bar between two tabs belongs to neither.
+    expect(h.click({ closest: () => null }).defaultPrevented).toBe(false);
+    expect(h.scrolls).toEqual([]);
+  });
+
+  it('stays out of a click another handler has already taken', () => {
+    const h = dockHarness();
+    h.window.scrollY = 900;
+    h.click(dockTab('page').anchor, { defaultPrevented: true });
+    expect(h.scrolls).toEqual([]);
+  });
+
+  it('matches this page however its address is written, and still loads another query', () => {
+    const cases: [pathname: string, search: string, hash: string, stays: boolean][] = [
+      ['/today/', '', '', true],
+      ['/today', '', '', true],
+      ['/today/index.html', '', '', true],
+      ['/today/', '', '#later', true],
+      // The birth chart keeps its selection in ?sel=, so that address is another state.
+      ['/today/', '?sel=sun', '', false],
+      ['/es/today/', '', '', false],
+    ];
+    for (const [pathname, search, hash, stays] of cases) {
+      const h = dockHarness();
+      h.window.scrollY = 300;
+      h.window.location = { pathname, search, hash };
+      const label = `${pathname}${search}${hash}`;
+      expect(h.click(dockTab('page', '/today/').anchor).defaultPrevented, label).toBe(stays);
+      expect(h.scrolls, label).toHaveLength(stays ? 1 : 0);
+    }
+  });
+
+  it('listens from the start, before the page has finished parsing', () => {
+    const waiting = dockHarness({ readyState: 'loading' });
+    expect([...waiting.dockListeners.keys()]).toEqual(['click']);
+  });
+});
+
+describe('SiteNav phone tab bar: tucked away while a keyboard is up (ZOD-425)', () => {
+  const field = (init: NodeInit = {}) => node({ tag: 'INPUT', type: 'text', ...init });
+
+  it('tucks away, inert and hidden from assistive technology, once a keyboard takes the viewport', () => {
+    const h = dockHarness();
+    h.focus(field());
+    // Focus alone opens no keyboard (a hardware keyboard never does).
+    expect(h.tucked()).toBe(false);
+    h.keyboard(320);
+    expect(h.tucked()).toBe(true);
+    expect(h.attributes.get('aria-hidden')).toBe('true');
+    // The covering-surface stand-down is untouched: the bar stays laid out and the CSS tucks it.
+    expect(h.dock.hidden).toBe(false);
+    expect(h.writes).toEqual([]);
+  });
+
+  it('comes back as soon as the keyboard closes, with the field still focused', () => {
+    const h = dockHarness();
+    h.focus(field());
+    h.keyboard(320);
+    // Android's back button closes the keyboard and leaves the field focused.
+    h.keyboard(0);
+    expect(h.tucked()).toBe(false);
+    expect(h.attributes.has('aria-hidden')).toBe(false);
+  });
+
+  it('comes back as soon as the field loses focus, before the keyboard has gone', () => {
+    const h = dockHarness();
+    h.focus(field());
+    h.keyboard(320);
+    h.blur();
+    expect(h.tucked()).toBe(false);
+    expect(h.attributes.has('aria-hidden')).toBe(false);
+  });
+
+  it('stays tucked while focus steps from one field to the next', () => {
+    const h = dockHarness();
+    h.focus(field());
+    h.keyboard(320);
+    const before = [...h.attributeWrites];
+    // iOS's arrows and Android's Next leave one field and enter the next in one task.
+    h.document.activeElement = h.document.body;
+    h.fireDocument('focusout');
+    h.document.activeElement = field({ type: 'search' });
+    h.fireDocument('focusin');
+    expect(h.frames).toHaveLength(1);
+    h.flush();
+    expect(h.tucked()).toBe(true);
+    expect(h.attributeWrites).toEqual(before);
+  });
+
+  it.each([
+    ['text', { type: 'text' }],
+    ['search', { type: 'search' }],
+    ['email', { type: 'email' }],
+    ['url', { type: 'url' }],
+    ['tel', { type: 'tel' }],
+    ['password', { type: 'password' }],
+    ['number', { type: 'number' }],
+    ['textarea', { tag: 'TEXTAREA', type: 'textarea' }],
+    ['contenteditable', { tag: 'DIV', isContentEditable: true }],
+  ] as const)('tucks for a %s field', (_label, init) => {
+    const h = dockHarness();
+    h.focus(node(init));
+    h.keyboard(300);
+    expect(h.tucked()).toBe(true);
+  });
+
+  it.each([
+    ['a button', { tag: 'BUTTON', type: 'submit' }],
+    ['a link', { tag: 'A' }],
+    ['a checkbox', { type: 'checkbox' }],
+    ['a radio button', { type: 'radio' }],
+    ['a range slider', { type: 'range' }],
+    ['a date picker', { type: 'date' }],
+    ['a time picker', { type: 'time' }],
+    ['a select', { tag: 'SELECT', type: 'select-one' }],
+    ['a read-only field', { type: 'text', readOnly: true }],
+    ['a field that asks for no keyboard', { type: 'text', inputMode: 'none' }],
+    ['the page itself', null],
+  ] as const)('never tucks for %s, whatever the viewport does', (_label, init) => {
+    const h = dockHarness();
+    if (init) h.focus(node({ tag: 'INPUT', ...init }));
+    h.keyboard(300);
+    expect(h.tucked()).toBe(false);
+    expect(h.attributeWrites).toEqual([]);
+  });
+
+  it('ignores pinch zoom, the address bar and a hardware keyboard’s shortcut bar', () => {
+    const h = dockHarness();
+    h.focus(field());
+    // Zoomed in 2x, the visual viewport is half as tall in CSS pixels.
+    h.keyboard(0, 2);
+    expect(h.tucked()).toBe(false);
+    h.keyboard(149);
+    expect(h.tucked()).toBe(false);
+    h.keyboard(150);
+    expect(h.tucked()).toBe(true);
+    // Zoomed onto the field with the keyboard up.
+    h.keyboard(320, 1.25);
+    expect(h.tucked()).toBe(true);
+  });
+
+  it('measures browsers that shrink the window for the keyboard from the tallest window at this width', () => {
+    const h = dockHarness();
+    h.focus(field());
+    h.window.innerHeight = 480;
+    h.keyboard(0);
+    expect(h.tucked()).toBe(true);
+    h.window.innerHeight = 800;
+    h.keyboard(0);
+    expect(h.tucked()).toBe(false);
+    // Turning the phone starts a new measure: a short landscape window is no keyboard.
+    h.window.innerWidth = 844;
+    h.window.innerHeight = 390;
+    h.keyboard(0);
+    expect(h.tucked()).toBe(false);
+    h.window.innerHeight = 200;
+    h.keyboard(0);
+    expect(h.tucked()).toBe(true);
+  });
+
+  it('never tucks on a desktop window made shorter by hand, or zoomed with a trackpad', () => {
+    const h = dockHarness({ coarse: false });
+    h.focus(field());
+    h.window.innerHeight = 420;
+    h.keyboard(0);
+    expect(h.tucked()).toBe(false);
+    h.window.innerHeight = 800;
+    h.keyboard(0, 2);
+    expect(h.tucked()).toBe(false);
+  });
+
+  it('leaves the bar alone in a browser without a visual viewport', () => {
+    const h = dockHarness({ visualViewport: false });
+    h.focus(field());
+    h.window.innerHeight = 400;
+    h.viewport.dispatchEvent(new Event('resize'));
+    h.flush();
+    expect(h.tucked()).toBe(false);
+  });
+
+  it('works alongside the stand-down for a covering surface and for the full-screen menu', () => {
+    const h = dockHarness();
+    const search = node({ ariaModal: 'true' });
+    h.overlays.push(search);
+    h.settle();
+    h.focus(field());
+    h.keyboard(320);
+    expect([h.dock.hidden, h.tucked()]).toEqual([true, true]);
+    // Search closes and focus goes back to its button as the keyboard goes down.
+    search.rendered = false;
+    h.mutate();
+    h.blur();
+    h.keyboard(0);
+    expect([h.dock.hidden, h.tucked()]).toEqual([false, false]);
+    // Neither undoes the other.
+    h.focus(field());
+    h.keyboard(320);
+    h.menu.hidden = false;
+    h.settle();
+    expect([h.dock.hidden, h.tucked()]).toEqual([true, true]);
+    h.keyboard(0);
+    expect([h.dock.hidden, h.tucked()]).toEqual([true, false]);
+    h.menu.hidden = true;
+    h.settle();
+    expect([h.dock.hidden, h.tucked()]).toEqual([false, false]);
+  });
+
+  it('keeps the inspector’s width switch and the keyboard apart', () => {
+    const h = dockHarness();
+    const inspector = node({ classes: ['insp--card'], position: 'fixed' });
+    h.overlays.push(inspector);
+    h.settle();
+    h.focus(field());
+    h.keyboard(320);
+    expect([h.dock.hidden, h.tucked()]).toEqual([true, true]);
+    // From 960px the inspector is a sticky side panel: only the keyboard keeps the bar away.
+    inspector.position = 'sticky';
+    h.sheetMedia.dispatchEvent(new Event('change'));
+    h.flush();
+    expect([h.dock.hidden, h.tucked()]).toEqual([false, true]);
+    h.blur();
+    expect([h.dock.hidden, h.tucked()]).toEqual([false, false]);
+  });
+
+  it('writes its attributes only on a change, and none the observer watches', () => {
+    const h = dockHarness();
+    h.focus(field());
+    for (let i = 0; i < 3; i += 1) h.keyboard(320);
+    h.settle();
+    expect(h.attributeWrites).toEqual(['inert', 'aria-hidden=true']);
+    h.blur();
+    h.settle();
+    expect(h.attributeWrites).toEqual(['inert', 'aria-hidden=true', '-inert', '-aria-hidden']);
+    const watched = h.observers[0].options.attributeFilter as string[];
+    expect(watched).not.toContain('inert');
+    expect(watched).not.toContain('aria-hidden');
+  });
+
+  it('listens for focus, the visual viewport and a page back from the back-forward cache, a frame at a time', () => {
+    const h = dockHarness();
+    expect([...h.documentListeners.keys()].sort()).toEqual(['focusin', 'focusout']);
+    for (const [target, type] of [[h.visual, 'resize'], [h.viewport, 'pageshow']] as const) {
+      target.dispatchEvent(new Event(type));
+      target.dispatchEvent(new Event(type));
+      expect(h.frames, type).toHaveLength(1);
+      h.flush();
+    }
+    // A page left with the keyboard up comes back with none.
+    h.focus(field());
+    h.keyboard(320);
+    h.document.activeElement = h.document.body;
+    h.visual.height = 800;
+    h.viewport.dispatchEvent(new Event('pageshow'));
+    h.flush();
+    expect(h.tucked()).toBe(false);
+
+    const waiting = dockHarness({ readyState: 'loading' });
+    expect(waiting.documentListeners.size).toBe(0);
+    waiting.domReady[0]();
+    expect([...waiting.documentListeners.keys()].sort()).toEqual(['focusin', 'focusout']);
+  });
+
+  it('slides with the top bar’s own motion, opacity and transform only, and stills for reduced motion', () => {
+    const topBar = mediaBlocks(css).map(({ body }) => body).find((body) => body.includes(':global(html[lang]) .nav-wrap {'))!;
+    const motion = declarations(topLevel(css), '.mobile-dock').transition;
+    expect(motion).toBe('transform 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease');
+    expect(motion).toBe(declarations(topBar, ':global(html[lang]) .nav-wrap').transition);
+    const still = mediaBlocks(css).filter(({ prelude }) => prelude === '(prefers-reduced-motion: reduce)').map(({ body }) => body).join('\n');
+    expect(still).toMatch(/\.mobile-dock,\s*\.mobile-dock__face \{ transition: none; \}/u);
+  });
+
+  it('takes no taps while tucked and moves nothing in the page', () => {
+    // Paint only, on a fixed bar: no display, size or inset change, and the body keeps its padding.
+    expect(declarations(topLevel(css), '.mobile-dock[inert]')).toEqual({
+      transform: 'translateY(100%)', opacity: '0', 'pointer-events': 'none',
+    });
+    expect(declarations(topLevel(css), '.mobile-dock').position).toBe('fixed');
+    expect(css.match(/\[inert\]/gu)).toHaveLength(1);
+    for (const { body } of dockTiers) expect(body).not.toContain('inert');
+  });
+});
+
 describe('SiteNav phone tab bar: destinations and current tab', () => {
   const current = (tabs: MobileDockTab[]) => Object.fromEntries(tabs.filter((tab) => tab.current).map((tab) => [tab.key, tab.current]));
 
@@ -911,8 +1350,9 @@ describe('SiteNav budgets and standing contracts', () => {
   });
 
   it('keeps the dock helper a small classic script with no imports', () => {
+    // It holds the stand-down, the keyboard tuck and the tap back to the top.
     const { code } = transformSync(dockScript, { loader: 'js', minify: true });
-    expect(Buffer.byteLength(code)).toBeLessThan(1600);
+    expect(Buffer.byteLength(code)).toBeLessThan(2800);
     expect(dockScript).not.toMatch(/\bimport\b|\bexport\b/u);
   });
 

@@ -1208,8 +1208,13 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     backdrop-filter: saturate(150%) blur(18px);
     -webkit-backdrop-filter: saturate(150%) blur(18px);
     font-family: var(--font-nav-sans);
+    transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease;
   }
   .mobile-dock[hidden] { display: none !important; }
+  /* While a phone keyboard is up, the script below makes the bar inert and it
+     slides under the bottom edge with the top bar's motion. Nothing moves in
+     the page: the body keeps its padding. */
+  .mobile-dock[inert] { transform: translateY(100%); opacity: 0; pointer-events: none; }
   .mobile-dock__item {
     position: relative;
     display: grid;
@@ -1297,6 +1302,7 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
   }
   @media (prefers-reduced-motion: reduce) {
     .tools-menu__more-toggle svg,
+    .mobile-dock,
     .mobile-dock__face { transition: none; }
     .mobile-dock__item:active .mobile-dock__face { transform: none; }
   }
@@ -1553,7 +1559,8 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
      leaves rather than covering their controls. One observer, started once
      the page has parsed and read once a frame, also closes the More drawer
      with the Tools menu and gives the bar's profile tab the saved-chart tint
-     of the top bar's glyph. */
+     of the top bar's glyph. While a phone keyboard is up the bar tucks away,
+     inert; the tab for the page already open scrolls to its top, no reload. */
   (function () {
     var dock = document.querySelector('[data-mobile-dock]');
     var menu = document.querySelector('[data-mobile-menu]');
@@ -1561,10 +1568,28 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     var glyph = document.querySelector('[data-profile-glyph]');
     var profile = document.querySelector('[data-dock-profile]');
     var search = tools && tools.querySelector('[data-tools-search]');
+    var view = window.visualViewport;
+    var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)');
     var frame = 0;
+    var tall = 0;
+    var wide = 0;
     function covers(el) {
       return el.getClientRects().length > 0
         && (el.matches('[aria-modal="true"],dialog') || getComputedStyle(el).position === 'fixed');
+    }
+    // A keyboard is up: a text field has focus and the visual viewport, zoom
+    // aside, is 150px or more shorter than the window (on touch screens, the
+    // tallest window at this width, as some browsers shrink the window too).
+    function keyboard() {
+      var el = document.activeElement;
+      var full = window.innerHeight;
+      if (wide !== window.innerWidth) tall = 0;
+      wide = window.innerWidth;
+      tall = Math.max(tall, full);
+      if (coarse && coarse.matches) full = tall;
+      return Boolean(view && el && !el.readOnly && el.inputMode !== 'none'
+        && (el.isContentEditable || /^(?:text|search|email|url|tel|password|number|textarea)$/.test(el.type))
+        && full - view.height * view.scale >= 150);
     }
     function sync() {
       frame = 0;
@@ -1573,6 +1598,12 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
           document.querySelectorAll('.insp--card,[role="dialog"],[aria-modal="true"],dialog[open]'), covers);
         // Writing the same value would queue another mutation, and another frame.
         if (dock.hidden !== away) dock.hidden = away;
+        var typing = keyboard();
+        if (dock.hasAttribute('inert') !== typing) {
+          dock.toggleAttribute('inert', typing);
+          if (typing) dock.setAttribute('aria-hidden', 'true');
+          else dock.removeAttribute('aria-hidden');
+        }
       }
       if (profile && glyph) profile.classList.toggle('has-saves', glyph.classList.contains('has-saves'));
       if (tools && tools.hidden) {
@@ -1590,6 +1621,11 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
         if (sheet && sheet.addEventListener) sheet.addEventListener('change', queue);
         window.addEventListener('resize', queue);
         window.addEventListener('orientationchange', queue);
+        // The keyboard comes and goes with focus and the visual viewport.
+        if (view) view.addEventListener('resize', queue);
+        document.addEventListener('focusin', queue);
+        document.addEventListener('focusout', queue);
+        window.addEventListener('pageshow', queue); // back from the back-forward cache
       }
       if (window.MutationObserver) {
         new MutationObserver(queue).observe(document.body, {
@@ -1602,6 +1638,23 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();
+    // A tap, plain click or Enter on this page's own tab. A query is another
+    // state of the page, so that address still loads.
+    function place(url) {
+      return url.pathname.replace(/(?:\/index\.html|\/)?$/, '/') + url.search;
+    }
+    if (dock) {
+      dock.addEventListener('click', function (event) {
+        var tab = event.target.closest('a[aria-current="page"]');
+        if (!tab || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey
+          || event.shiftKey || event.altKey || place(tab) !== place(window.location)) return;
+        event.preventDefault();
+        if (window.scrollY > 0) {
+          var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
+        }
+      });
+    }
     // "Search all tools" closes the Tools menu and opens site search.
     if (search) {
       search.addEventListener('click', function () {
