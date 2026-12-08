@@ -1,0 +1,89 @@
+{
+  "capturedAt": "2026-12-08T05:11:33.477Z",
+  "clock": "2026-12-08T14:00:00.000Z",
+  "syntheticExamples": true,
+  "source": "https://zodiacs.org/mcp",
+  "version": "0.7.3",
+  "images": [
+    {
+      "name": "sky-fact-mercury",
+      "file": "sky-fact-mercury.webp",
+      "width": 750,
+      "height": 2352,
+      "bytes": 88650,
+      "sha256": "f7584b96c7f33b9b8bc56ca6b5dae9e350e1da6f1e6675398e587448635a4dda",
+      "resourceUri": "ui://zodiacs/features-v5.html",
+      "htmlSha256": "0117b7a2db1dc54e3994d2d144932e9b2a749dd55ce13b985a790595294cc3a9",
+      "synthetic": true,
+      "noBrowserErrors": true,
+      "noOverflow": true,
+      "hero": {
+        "file": "sky-fact-mercury-hero.webp",
+        "width": 1100,
+        "height": 1374,
+        "bytes": 53314,
+        "sha256": "cc476de3793840caea356ae6681e16b9e1f388078ce4964c78f95f27e4996633"
+      }
+    },
+    {
+      "name": "chart-twins",
+      "file": "chart-twins.webp",
+      "width": 750,
+      "height": 1878,
+      "bytes": 63606,
+      "sha256": "80906992dd9d2ae5e38610684eebe03062075cd4d293106c287ce6ad3924ef8e",
+      "resourceUri": "ui://zodiacs/occasions-v12.html",
+      "htmlSha256": "261fde9f94ecb97bbeccf17a169a3e76f2e89a2f3721736807fa7bdfd76c1941",
+      "synthetic": true,
+      "noBrowserErrors": true,
+      "noOverflow": true,
+      "preview": {
+        "file": "chart-twins-preview.webp",
+        "width": 1100,
+        "height": 1375,
+        "bytes": 51532,
+        "sha256": "5db2f712ab5d17af5ecf27022230c453e309ffdedbbb3dbbacdba06532b77fee"
+      }
+    },
+    {
+      "name": "comparison",
+      "file": "comparison.webp",
+      "width": 750,
+      "height": 2526,
+      "bytes": 117622,
+      "sha256": "86966700ab38c2eedd5f58407b53273117804dba04fedbaa8860b102a5f46c93",
+      "resourceUri": "ui://zodiacs/occasions-v12.html",
+      "htmlSha256": "261fde9f94ecb97bbeccf17a169a3e76f2e89a2f3721736807fa7bdfd76c1941",
+      "synthetic": true,
+      "noBrowserErrors": true,
+      "noOverflow": true,
+      "preview": {
+        "file": "comparison-preview.webp",
+        "width": 1100,
+        "height": 1375,
+        "bytes": 62452,
+        "sha256": "71caa17040f29efb664bcf0b1f8a482bcf5c58aff5a96b95619bcba40893a2ec"
+      }
+    },
+    {
+      "name": "year-score",
+      "file": "year-score.webp",
+      "width": 750,
+      "height": 2496,
+      "bytes": 101256,
+      "sha256": "bddf48079d967b51b6cf750a4f192c537f3ef3f5984468b2e9129256437895e3",
+      "resourceUri": "ui://zodiacs/features-v5.html",
+      "htmlSha256": "0117b7a2db1dc54e3994d2d144932e9b2a749dd55ce13b985a790595294cc3a9",
+      "synthetic": true,
+      "noBrowserErrors": true,
+      "noOverflow": true,
+      "preview": {
+        "file": "year-score-preview.webp",
+        "width": 1100,
+        "height": 1375,
+        "bytes": 53930,
+        "sha256": "34180050465cb31408c1eac771940412cfdcfd1902f8b8385b18f90adce9090a"
+      }
+    }
+  ]
+}

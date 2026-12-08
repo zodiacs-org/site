@@ -505,7 +505,17 @@ export const ART_PAGE_PAINTINGS = Object.freeze({
   starNursery: Object.freeze({ src: 'public/assets/art/star-nursery-1200.webp', width: 1200, height: 805 }),
   mercuryCratered: Object.freeze({ src: 'public/assets/art/mercury-cratered-1200.webp', width: 1200, height: 805 }),
   jupiterMoonShadow: Object.freeze({ src: 'public/assets/art/jupiter-moon-shadow-1200.webp', width: 1200, height: 805 }),
+  // The sky fact card's photograph since 0.7.3 (docs/platform/zodiacs-ai/CARD-ART.md):
+  // Mercury's sunlit horizon under the loop of its retrograde, for the Zodiacs in ChatGPT card.
+  mercuryRetrograde: Object.freeze({ src: 'public/assets/card-art/photo/mercury-retrograde-1200.webp', width: 1200, height: 800 }),
 });
+
+/**
+ * The Zodiacs plugin's picture (DESIGN.md, "Brand Lockup"): the twelve sign
+ * glyphs in pastel circles on the void, as ChatGPT's directory shows the app.
+ * The Zodiacs in ChatGPT card draws it above its kicker, `size` px square.
+ */
+export const ART_PAGE_CARD_PLUGIN_LOGO = Object.freeze({ src: 'plugins/zodiacs-sky/assets/icon-v3.png', size: 112 });
 
 /** The sign art panels' filter, as on the sign cards; the poster is drawn brighter, as the pages' hero crops show it. */
 const PAINTING_FILTER = SIGN_ART_CARD_ART.filter;
@@ -564,8 +574,9 @@ const PAGE_CARD = (name) => {
  * size in px and `fit` the widest its longest line may run before it steps
  * down. `accent` names the mark above the kicker: a wheel of the twelve sign
  * hues, two wheels, the Moon's phases, a Sun, Moon, rising or Saturn disc, a
- * planet's retrograde loop, or the twelve canonical sign discs (the thesis
- * card's row, THESIS_ART_CARD_DISCS).
+ * planet's retrograde loop, the twelve canonical sign discs (the thesis
+ * card's row, THESIS_ART_CARD_DISCS) or the plugin's picture
+ * (ART_PAGE_CARD_PLUGIN_LOGO).
  */
 const ART_PAGE_CARD_SPECS = Object.freeze([
   {
@@ -747,6 +758,17 @@ const ART_PAGE_CARD_SPECS = Object.freeze([
     art: framed('instantPhotos'), accent: { kind: 'signDiscs' },
     kicker: 'People', title: ['Sourced', 'birth charts'], size: 96, line: 'Charts for people whose birth dates are a matter of public record.',
     alt: 'Sourced birth charts: charts for people whose birth dates are a matter of public record. The twelve sign discs in a row beside four instant photographs of anonymous people with their faces hidden, scattered with star stickers.',
+  },
+  // Zodiacs in ChatGPT (owner-directed, 2026-12-08): the sky fact card's
+  // Mercury at full size, the centre of its retrograde loop (630, 192) at the
+  // upper right and its horizon fading in clear of the headline, and in place
+  // of the sign discs the plugin's own picture, as the listing shows it.
+  {
+    key: 'chatgpt', routes: ['/apps/chatgpt/'],
+    art: placed('mercuryRetrograde', 630, 192, 1, { cx: 940, cy: 160, fade: [630, 850], filter: 'none' }), accent: { kind: 'pluginLogo' },
+    kicker: 'Live in ChatGPT', title: ['What’s really in', 'your birth sky?'], size: 80, fit: 540, lineCh: 28,
+    line: 'Check Mercury retrograde, find famous chart twins, or compare two charts. Calculated live, no account.',
+    alt: 'Live in ChatGPT: what’s really in your birth sky? Check Mercury retrograde, find famous chart twins, or compare two charts. Calculated live, no account. The Zodiacs app’s logo, the twelve zodiac signs in pastel circles, beside Mercury’s cratered, sunlit horizon under the golden loop of its retrograde path.',
   },
 ].map((spec) => Object.freeze({ ...spec, card: PAGE_CARD(spec.key), size: spec.size ?? 104, fit: spec.fit ?? 500, lineCh: spec.lineCh ?? 23 })));
 
