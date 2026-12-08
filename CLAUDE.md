@@ -523,9 +523,10 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `og/v2/thesis.png` stays published, in the v2 family, for links already
   shared)
 - `public/assets/og/v8/tool/{key}.jpg` and, for the thirteen first-round
-  cards redrawn on 2026-11-28, `tool/{key}-20261128.jpg` (29 single page
+  cards redrawn on 2026-11-28, `tool/{key}-20261128.jpg` (30 single page
   cards in use) ← `npm run
-  data:og -- --only-art-page-cards` (owner-delegated decisions, 2026-11-27:
+  data:og -- --only-art-page-cards`, or `--only-art-page-cards=<key>` for
+  named cards alone, so the published ones keep their bytes (owner-delegated decisions, 2026-11-27:
   /birth-chart/ with its someone-else and three-dimensions pages, /today/,
   /rising-sign/, /big-three/, the /birthday/ hub, /tools/, the /learn/ hub
   only, /sky-calendar/, /saturn-return/, /c/ (`compatibility-invite`),
@@ -539,7 +540,12 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   and /eclipses/ (each with its 2027 page), /retrogrades/, /solar-return/,
   /lunar-return/, /your-sky-wrapped/, /learn/how-to-read-a-birth-chart/,
   /occasions/, /chart-of-the-day/ (its dated editions too), /group-charts/
-  and the /people/ hub (each person's page keeps its own card).
+  and the /people/ hub (each person's page keeps its own card); and,
+  owner-directed 2026-12-08, /apps/chatgpt/ (`chatgpt`): the sky fact card's
+  photograph of Mercury under its retrograde loop
+  (`public/assets/card-art/photo/mercury-retrograde-1200.webp`) with the
+  plugin's own picture (`plugins/zodiacs-sky/assets/icon-v3.png`) above the
+  kicker in place of the row of discs.
   The thirteen first-round cards were redrawn (owner-approved, 2026-11-28)
   with the same words and type sizes, the row of discs on each, and new art:
   eleven generated photographs (Higgsfield: the Sun over the Earth's limb, a
