@@ -58,6 +58,7 @@ import { registryResearchWithheldProblems } from './registry-research-withheld.m
 import { loadEnv } from 'vite';
 import { ACCURACY_PATH, accuracyPublished } from '../src/accuracy/publication.mjs';
 import { webAnalyticsEnabled } from '../src/lib/web-analytics.mjs';
+import { CHATGPT_APP_URL, CHATGPT_LINK_PAGES } from '../src/lib/chatgpt-app.mjs';
 import { LEGAL_PAGE_RULES, VERCEL_WEB_ANALYTICS_REQUIRED, legalPageProblems, mainOf, normalizeLegalHtml } from './legal-pages-copy.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -2230,6 +2231,30 @@ if (loadEnv('production', repo, 'PUBLIC_').PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== 
 // island prop may carry them.
 for (const file of await chunksWithPublicationRecord(root)) {
   fail(`browser bundle: ${file} contains "${PUBLICATION_RECORD_MARKER}", so a publication record reached the browser`);
+}
+
+// ---- The Zodiacs app in ChatGPT -------------------------------------------------
+// Each page that links to the app (CHATGPT_LINK_PAGES in src/lib/chatgpt-app.mjs, drawn by
+// src/components/ChatGptLink.astro) links a ChatGPT listing once: the live one, with the page's own words, in a new
+// tab and with no referrer. src/lib/chatgpt-app.test.ts holds the sources and the share pages.
+for (const [path, label] of Object.entries(CHATGPT_LINK_PAGES)) {
+  const target = targetPath(path);
+  if (!target || !(await exists(target))) {
+    fail(`ChatGPT link: ${path} was not built`);
+    continue;
+  }
+  const html = await readFile(target, 'utf8');
+  const links = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gu)].filter(([, attrs]) => /chatgpt\.com\/plugins\//u.test(attrs));
+  if (links.length !== 1) {
+    fail(`ChatGPT link: ${path} links ${links.length} ChatGPT listings, not 1`);
+    continue;
+  }
+  const [tag, attrs, inner] = links[0];
+  const open = `<a${attrs}>`;
+  if (attr(open, 'href') !== CHATGPT_APP_URL) fail(`ChatGPT link: ${path} links ${attr(open, 'href')}, not the live listing`);
+  if (attr(open, 'target') !== '_blank') fail(`ChatGPT link: ${path} does not open the listing in a new tab`);
+  if (attr(open, 'rel') !== 'noopener noreferrer') fail(`ChatGPT link: ${path} has rel="${attr(open, 'rel')}", not "noopener noreferrer"`);
+  if (!inner.replace(/<[^>]*>/gu, '').trim().startsWith(label)) fail(`ChatGPT link: ${path} does not read "${label}" (${tag})`);
 }
 
 // ---- Report ------------------------------------------------------------------

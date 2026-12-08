@@ -974,6 +974,10 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // same day through MERCURY_RETROGRADE_2027_UPDATED, which it prints.
   ...['/mercury-retrograde/', '/es/mercury-retrograde/', '/fr/mercury-retrograde/', '/it/mercury-retrograde/', '/pt/mercury-retrograde/']
     .map((loc) => [loc, '2026-12-08'] as const),
+  // One quiet link below the page's own answer to the Zodiacs app in ChatGPT (src/components/ChatGptLink.astro),
+  // 2026-12-08: on the birth chart, compatibility and full moon pages here, on the Mercury retrograde hubs above
+  // (already dated that day), and on the horoscopes hub, which takes its edition's date.
+  ...['/birth-chart/', '/compatibility/', '/full-moon-calendar/'].map((loc) => [loc, '2026-12-08'] as const),
 ]);
 
 function getLastmod(loc: string): string {

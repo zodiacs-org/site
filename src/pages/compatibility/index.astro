@@ -9,6 +9,7 @@ import SignIcon from '../../components/SignIcon.astro';
 import AstroTerm from '../../components/AstroTerm.astro';
 import ToolEmblem from '../../components/ToolEmblem.astro';
 import Motion from '../../components/Motion.astro';
+import ChatGptLink from '../../components/ChatGptLink.astro';
 import SynastryCalculator from '../../islands/SynastryCalculator';
 import { SIGNS } from '../../lib/signs';
 import { pairSlug } from '../../lib/compat';
@@ -143,6 +144,7 @@ const inviteUiEnabled = import.meta.env.PUBLIC_COMPAT_INVITES_ENABLED === '1';
         ))}
       </div>
     </details>
+    <ChatGptLink label="Compare two charts in ChatGPT" />
     {/* A Sun sign remembered on this device leads the library, before paint. */}
     <script is:inline set:html={COMPAT_MY_SIGN_SCRIPT} />
   </section>

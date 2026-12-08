@@ -10,6 +10,7 @@ import SkyTicker from '../../islands/SkyTicker';
 import { PostChartDailyBrief } from '../../islands/PostChartDailyBrief';
 import EmailCapture from '../../components/EmailCapture.astro';
 import Motion from '../../components/Motion.astro';
+import ChatGptLink from '../../components/ChatGptLink.astro';
 import Wheel from '../../lib/wheel/Wheel';
 import WheelExplain from '../../components/WheelExplain.astro';
 import { wheelExplainCopy } from '../../lib/wheel-explain/copy';
@@ -875,6 +876,7 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
         <span class="kcard__go" aria-hidden="true">→</span>
       </a>
     </div>
+    <ChatGptLink label="Explore your chart in ChatGPT" />
   </section>
 
   <!-- 06 · Questions, plain answers. -->
