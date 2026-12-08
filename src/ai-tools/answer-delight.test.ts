@@ -3,7 +3,7 @@ import { executeAiTool, type AiDependencies } from './tools';
 import { alertLine, mentionsMoon, namesEvent, skyAlert, skyAlertEvents, type SkyAlertEvent } from './sky-alerts';
 import {
   MOON_WAY, RISING_WAY, SUN_WAY, compatibilityHeadline, compatibilityNextStep, famousNextStep, friendQuestion, goodDaysHeadline, horoscopeNextStep, isGreeting,
-  natalHeadline, natalNextStep, starterGuide, starterPrompts, strongestStretch, welcomeLines, withYearScoreDelight, yearScoreHeadline, yearScoreNextStep,
+  natalHeadline, natalNextStep, starterGuide, starterPrompts, strongestStretch, welcomeLines, withCompatibilityDelight, withYearScoreDelight, yearScoreHeadline, yearScoreNextStep,
 } from './answer-delight';
 import { UNDER_13_REFUSAL } from './contracts';
 import { MINOR_NOTE } from './features/reading-guards';
@@ -17,6 +17,7 @@ import committedProgram from '../data/horoscope-program.json';
 import { loadPlaceTable } from './features/place-table';
 import type { HoroscopeWindow } from './horoscope/window';
 import type { YearScoreData } from './features/year-score';
+import type { CompatibilityData } from './features/compatibility';
 import type { HoroscopeProgram } from '../lib/horoscope-program-types';
 
 /**
@@ -584,5 +585,38 @@ describe('a question for two friends, family members or colleagues (0.7.4)', () 
       if (!result.ok) throw new Error(JSON.stringify(result));
       expect(result.data).not.toHaveProperty('question');
     }
+  });
+
+  it('asks nothing of a famous person: a comparison with one, as friends, family or colleagues, carries no question', async () => {
+    const dependencies: AiDependencies = { occasions: true, now: () => new Date('2026-12-08T12:00:00Z') };
+    for (const pair of [{ a: { name: 'Ana', birthDate: '1990-05-03' }, b: { famous: 'Frida Kahlo' } }, { a: { famous: 'Frida Kahlo' }, b: { name: 'Sam', birthDate: '1994-02-01' } }, { a: { famous: 'Frida Kahlo' }, b: { famous: 'Albert Einstein' } }]) {
+      for (const relationship of ['friends', 'family', 'colleagues']) {
+        const result = await executeAiTool('get_compatibility', { ...pair, relationship }, dependencies);
+        if (!result.ok) throw new Error(JSON.stringify(result));
+        const data = result.data as CompatibilityData;
+        expect(data.relationship, relationship).toBe(relationship);
+        expect(data, `${JSON.stringify(pair)} ${relationship}`).not.toHaveProperty('question');
+        // The next step is a famous comparison's own, which offers nothing to do together.
+        expect(data.nextStep).not.toMatch(/together/u);
+      }
+    }
+    // The rule itself, on a comparison as calculated: a famous side on either end, or both, and no question.
+    const sun = (slug: string, famous: boolean) => ({ sun: slug, famous }) as never;
+    const base = { signPair: null, contacts: [], relationship: 'family' } as unknown as CompatibilityData;
+    const offers = { goodDays: true, yearScore: true } as never;
+    expect(withCompatibilityDelight({ ...base, a: sun('taurus', false), b: sun('leo', false) }, offers).question).toBe('When one of you wants to move fast, what does the other need first?');
+    for (const [a, b] of [[true, false], [false, true], [true, true]]) {
+      expect(withCompatibilityDelight({ ...base, a: sun('taurus', a), b: sun('leo', b) }, offers), `${a} ${b}`).not.toHaveProperty('question');
+    }
+  });
+
+  it('opens a comparison of friends, family or colleagues on the friendship line, and partners on the pair page\'s words', () => {
+    const facts = (note: string, relationship?: string) => ({
+      a: { sun: 'taurus', label: 'Ana' }, b: { sun: 'leo', label: 'Luis' }, contacts: [],
+      signPair: { element: { label: 'Spark and soil', note }, modality: { label: '', note: '' } }, ...(relationship ? { relationship } : {}),
+    }) as never;
+    expect(compatibilityHeadline(facts('Fire starts, earth finishes: you’ll get a lot done together, but expect clashes over pace.'))).toBe('Taurus and Leo: fire starts, earth finishes.');
+    expect(compatibilityHeadline(facts('Fire starts, earth finishes: you’ll get a lot done together, but expect clashes over pace.', 'partners'))).toBe('Taurus and Leo: fire starts, earth finishes.');
+    expect(compatibilityHeadline(facts('Quick and careful. One rushes ahead and the other checks the plan: together you get a lot done, though you may disagree about pace.', 'colleagues'))).toBe('Taurus and Leo: quick and careful.');
   });
 });

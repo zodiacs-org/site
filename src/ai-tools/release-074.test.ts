@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { h } from 'preact';
+import { h, options } from 'preact';
 import { render } from 'preact-render-to-string';
 import { createServer, type Server } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -15,6 +15,12 @@ import {
 } from './published-tools';
 import { skyFactAlertLine, type SkyFactResult } from './features/sky-fact';
 import { friendQuestion } from './answer-delight';
+import { friendshipScoreLine, type CompatibilityData } from './features/compatibility';
+import { FRIENDSHIP_ELEMENTS, friendshipContactLine } from './features/friendship-words';
+import { contactLine } from '../lib/contact-line';
+import { COMPAT_VERDICTS } from '../lib/compat-score';
+import { CopyCard } from './card-kit/parts';
+import { Compatibility } from './occasions-panel/views';
 import { RetrogradeCard } from './features-panel/views';
 import { Explainer, explainerArt } from './readings-panel/views';
 import { loadPlaceTable } from './features/place-table';
@@ -161,6 +167,9 @@ describe('Zodiacs 0.7.4', () => {
     expect(TITLES_074).toEqual({ get_upcoming_events: ['Sky calendar', 'Coming up in the sky'] });
     expect(WIDGET_ACCESSIBLE_074).toEqual(['get_upcoming_events']);
     const touched = new Set(CHANGED_074.map((path) => path.split('.')[0]));
+    // Eleven of the thirteen: every one but get_capabilities and get_sky.
+    expect(touched.size).toBe(11);
+    expect(PUBLISHED_TOOLS_073.map((tool) => String(tool.name)).filter((name) => !touched.has(name)).sort()).toEqual(['get_capabilities', 'get_sky']);
     for (const [index, before] of PUBLISHED_TOOLS_073.entries()) {
       const after = PUBLISHED_TOOLS[index];
       const name = String(before.name);
@@ -243,14 +252,30 @@ describe('Zodiacs 0.7.4', () => {
     const [p, f, pa] = [plain.data, friends.data, partners.data] as Record<string, unknown>[];
     // No relationship: no new key at all, so the answer is the one 0.7.3 gave.
     expect('relationship' in p || 'question' in p).toBe(false);
-    // Friends: the relationship and one question by the two Suns' elements (Taurus, earth, and Leo, fire), the score kept.
+    // Friends: the relationship and one question by the two Suns' elements (Taurus, earth, and Leo, fire). The score's
+    // numbers are as calculated, but its own line names communication alone, the Suns meet in the friendship line's
+    // words, and there is no share card of the score, no pair page written about couples and no partner's invitation.
     expect(f.relationship).toBe('friends');
     expect(f.question).toBe('When one of you wants to move fast, what does the other need first?');
-    for (const key of ['score', 'headline', 'nextStep', 'contacts']) expect(JSON.stringify(f[key]), key).toBe(JSON.stringify(p[key]));
+    const [fs, ps] = [f.score, p.score] as CompatibilityData['score'][];
+    expect({ ...fs, headline: '' }).toEqual({ ...ps, headline: '' });
+    expect(fs.headline).toBe(`${friendshipScoreLine(ps.areas.communication)} Reading confidence 60%.`);
+    expect(ps.headline.endsWith(' Reading confidence 60%.')).toBe(true);
+    expect(ps.headline).toMatch(/^(?:Attraction|Communication|Long-term stability) is the strongest part of this pairing|^Attraction, communication and stability are evenly matched/u);
+    expect(f.headline).toBe("Taurus and Leo: quick and careful, and the closest link between them is Ana's Mars square Luis's Mars, within a degree.");
+    expect(p.headline).toBe("Taurus and Leo: fire starts, earth finishes, and the closest link between them is Ana's Mars square Luis's Mars, within a degree.");
+    expect(f.nextStep).toBe(p.nextStep);
+    const [fc, pc] = [f.contacts, p.contacts] as CompatibilityData['contacts'][];
+    expect(fc.map(({ line: _, ...rest }) => rest)).toEqual(pc.map(({ line: _, ...rest }) => rest));
+    expect([f.shareUrl, f.pageUrl]).toEqual([null, null]);
+    expect([typeof p.shareUrl, p.pageUrl]).toEqual(['string', 'https://zodiacs.org/compatibility/taurus-leo/']);
+    expect(friends.ok && friends.links.map((link) => link.title)).not.toContain('Invite your partner to compare charts on Zodiacs');
+    expect(plain.ok && plain.links.map((link) => link.title)).toContain('Invite your partner to compare charts on Zodiacs');
     expect(Object.keys(f).slice(-2)).toEqual(['relationship', 'question']);
-    // Partners, named: the reading as it has always been, with no question.
+    // Partners, named: the reading as it has always been, with no question, byte for byte past the relationship.
     expect(pa.relationship).toBe('partners');
     expect(pa).not.toHaveProperty('question');
+    expect(JSON.stringify({ ...pa, relationship: undefined })).toBe(JSON.stringify(p));
     for (const relationship of ['family', 'colleagues']) {
       const other = await call({ relationship });
       if (!other.ok) throw new Error(JSON.stringify(other));
@@ -267,6 +292,87 @@ describe('Zodiacs 0.7.4', () => {
     expect(friendQuestion({ a: sun('pisces'), b: sun('gemini') })).toBe('Do you want advice right now, or company?');
     expect(friendQuestion({ a: sun('virgo'), b: sun('capricorn') })).toBe('Which routine would you never give up, and which would you trade?');
     expect(friendQuestion({ a: sun(null), b: sun('leo') })).toBe('What first made you friends?');
+  });
+
+  it('shows friends, family or colleagues no attraction, long-term stability or overall score, on the card, in its fold or in its copy', async () => {
+    const globals = globalThis as unknown as Record<string, unknown>;
+    globals.CARD_ART = new Proxy({}, { get: (_target, key) => (typeof key === 'string' ? `https://zodiacs.org/assets/card-art/photo/${key}-1200.webp` : undefined) });
+    globals.OCCASIONS_ICONS = new Proxy({}, { get: (_target, key) => (typeof key === 'string' ? `data:image/webp;base64,${key}` : undefined) });
+    // What each card hands its Copy button, as the card builds it: the copy is the card's too.
+    let copied: string[] = [];
+    const previous = options.vnode;
+    options.vnode = (vnode) => { if (vnode.type === CopyCard) copied.push((vnode.props as unknown as { text: string }).text); previous?.(vnode); };
+    const ROMANCE = /attraction|long-term stability|way of loving|romance|romantic|passion|chemistry/iu;
+    // Two people of each element (Aries and Leo, Taurus and Capricorn, Libra and Gemini, Cancer and Pisces), so every
+    // pair of elements is met, with and without birth times, and a famous person.
+    const people = [
+      { name: 'Ana', birthDate: '1990-05-03', time: '08:30', zone: 'Europe/Madrid', latitude: 40.4168, longitude: -3.7038 },
+      { name: 'Luis', birthDate: '1992-08-10', time: '21:15', zone: 'America/Mexico_City', latitude: 19.4326, longitude: -99.1332 },
+      { name: 'Mia', birthDate: '1985-03-25' }, { name: 'Kai', birthDate: '1979-01-05' }, { name: 'Zoe', birthDate: '1988-10-10' },
+      { name: 'Ian', birthDate: '1970-06-05' }, { name: 'Eve', birthDate: '1983-07-06' }, { birthDate: '1999-03-05' },
+      { famous: 'Frida Kahlo' },
+    ];
+    const elementLines = new Set<string>();
+    let rendered = 0;
+    try {
+      for (let i = 0; i < people.length; i++) for (let j = i + 1; j < people.length; j++) {
+        const pair = { a: people[i], b: people[j] };
+        for (const relationship of ['friends', 'family', 'colleagues', 'partners']) {
+          const result = await executeAiTool('get_compatibility', { ...pair, relationship }, at('2026-12-08T12:00:00Z'));
+          if (!result.ok || result.tool !== 'get_compatibility') throw new Error(JSON.stringify(result));
+          const data = result.data as CompatibilityData;
+          copied = [];
+          const html = render(h(Compatibility, { data }));
+          expect(copied, relationship).toHaveLength(1);
+          const label = `${JSON.stringify(pair)} as ${relationship}`;
+          if (relationship === 'partners') {
+            // Two adults who asked for it: the score ring leads, and the score's three parts are in the fold and the copy.
+            expect(html, label).toContain('class="ring"');
+            expect(html, label).toContain('Attraction');
+            expect(copied[0], label).toContain('long-term stability');
+            continue;
+          }
+          rendered++;
+          if (data.signPair) elementLines.add(data.signPair.element.note);
+          // The whole card, its fold included (a closed fold is in the markup), and its copy.
+          expect(html, label).not.toMatch(ROMANCE);
+          expect(copied[0], label).not.toMatch(ROMANCE);
+          expect(html, label).not.toContain('class="ring"');
+          expect(html, label).not.toContain('/100');
+          expect(copied[0], label).not.toContain('/100');
+          for (const verdict of Object.values(COMPAT_VERDICTS)) expect(html + copied[0], label).not.toContain(verdict);
+          // Communication is its one score, in the meta line, and in the copy as the score's own line.
+          expect(html, label).toContain(`Communication ${data.score.areas.communication} out of 100.`);
+          expect(copied[0], label).toContain(friendshipScoreLine(data.score.areas.communication));
+          expect(JSON.stringify(data), label).not.toMatch(/way of loving|between attraction and tension/iu);
+          // No share card of the score and no pair page: the card offers neither.
+          expect(html, label).not.toContain('Share the reading');
+          expect(html, label).not.toContain('Read this pair');
+          // A famous person is asked nothing, and nothing is celebrated with them: their next step's own offers.
+          const famous = data.a.famous || data.b.famous;
+          expect(data.question === undefined, label).toBe(famous);
+          expect(html.includes('Ask each other:'), label).toBe(!famous);
+          expect(html.includes('Rate the days ahead for a celebration together'), label).toBe(!famous);
+        }
+      }
+    } finally {
+      options.vnode = previous;
+      delete globals.CARD_ART;
+      delete globals.OCCASIONS_ICONS;
+    }
+    expect(rendered).toBe(108);
+    // All ten pairs of elements were met, each in its friendship line.
+    expect([...elementLines].sort()).toEqual(Object.values(FRIENDSHIP_ELEMENTS).sort());
+    // Every contact line two charts can have, and every element pair, in the words friends read.
+    const BODIES = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+    for (const a of BODIES) for (const b of BODIES) for (const aspect of ['conjunction', 'sextile', 'square', 'trine', 'opposition']) {
+      const line = friendshipContactLine(contactLine('Ana', a, 'Luis', b, aspect));
+      expect(line, `${a} ${aspect} ${b}`).not.toMatch(ROMANCE);
+      expect(line, `${a} ${aspect} ${b}`).not.toMatch(DASH);
+    }
+    expect(friendshipContactLine(contactLine('Ana', 'Venus', 'Luis', 'Mars', 'opposition'))).toBe('Ana’s warmth pulls against Luis’s drive. A strong pull that swings between rapport and tension.');
+    expect(Object.keys(FRIENDSHIP_ELEMENTS)).toHaveLength(10);
+    for (const line of Object.values(FRIENDSHIP_ELEMENTS)) expect(line).not.toMatch(ROMANCE);
   });
 
   it('leads a retrogrades card with the planet asked for, on the picture of Mercury for Mercury', async () => {
@@ -338,7 +444,7 @@ describe('Zodiacs 0.7.4', () => {
 
   it('says what a card shows only for hosts that show panels, and that a friends comparison carries its question', async () => {
     expect(CARD_FACTS.startsWith('In a host that shows panels, a tool whose definition names a panel shows its answer as a Zodiacs card')).toBe(true);
-    expect(CARD_FACTS).toContain('A comparison of two friends, family members or colleagues carries one question for the two to ask each other, in question, and keeps its score in the card\'s fold.');
+    expect(CARD_FACTS).toContain('A comparison of two friends, family members or colleagues carries one question for the two to ask each other, in question, when neither is a famous person, and its card shows no overall score, attraction or long-term stability.');
     expect(CARD_FACTS).not.toMatch(DASH);
     const init = (await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'release-074', version: '1' } })).result;
     expect(init.instructions).toContain(CARD_FACTS);

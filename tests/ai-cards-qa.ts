@@ -22,6 +22,9 @@
  * each first-screen line said once (no title repeated as the verdict, no two
  * blocks alike), and each one-tap next step at least 44px tall, inside the
  * card, three at most and one to a row on a phone: the 0.7.4 card budgets.
+ * Two friends or two relatives compared never read attraction or long-term
+ * stability anywhere: not on the card, not in its open folds and not in the
+ * text its Copy button gives (docs/positioning/sky.md).
  *
  *   npx vite-node --script tests/ai-cards-qa.ts [-- --out <report.json>] [--strict-074]
  */
@@ -67,8 +70,10 @@ const CARDS: [string, string, () => Promise<{ structuredContent: unknown; _meta:
   // Long names step the title down so the main action stays on the card's first screen.
   ['chart-comparison-long-names', OCCASIONS_HTML, () => result('get_compatibility', { a: { ...ana, name: 'Maximilien Robespierre' }, b: { name: 'Wilhelmina Featherstonehaugh', birthDate: '1992-08-10' } })],
   ['chart-comparison-famous', OCCASIONS_HTML, () => result('get_compatibility', { a: { name: 'Sam', birthDate: '1994-02-01' }, b: { famous: 'Frida Kahlo' } })],
-  // 0.7.4: two friends compared lead with how they interact and one question to ask each other, the score in the fold.
+  // 0.7.4: two friends compared lead with how they interact and one question to ask each other, with no overall score.
   ['chart-comparison-friends', OCCASIONS_HTML, () => result('get_compatibility', { a: ana, b: { name: 'Luis', birthDate: '1992-08-10', time: '21:15', zone: 'America/Mexico_City', latitude: 19.4326, longitude: -99.1332 }, relationship: 'friends' })],
+  // A relative who is a famous person: how the two tend to interact, and no question, since a famous person is asked nothing.
+  ['chart-comparison-family', OCCASIONS_HTML, () => result('get_compatibility', { a: ana, b: { famous: 'Frida Kahlo' }, relationship: 'family' })],
   ['wedding', OCCASIONS_HTML, () => result('get_occasion_sky', { occasion: 'wedding', date: '2027-06-12', time: '17:00', zone: 'Europe/Rome', latitude: 43.7696, longitude: 11.2558, place: 'Florence, Italy', names: 'Ana & Luis' })],
   ['wedding-best-days', OCCASIONS_HTML, () => result('get_occasion_sky', { occasion: 'wedding', searchFrom: '2027-06-01', searchTo: '2027-06-30', zone: 'Europe/Rome', latitude: 43.7696, longitude: 11.2558, place: 'Florence, Italy' })],
   ['birthday', OCCASIONS_HTML, () => result('get_birthday', { birthDate: '1990-05-03', time: '08:30', zone: 'Europe/Madrid' })],
@@ -102,6 +107,10 @@ async function deliver(page: Page, value: { structuredContent: unknown; _meta: u
     window.dispatchEvent(new CustomEvent('openai:set_globals', { detail: { globals: { toolOutput: content.structuredContent, toolResponseMetadata: content._meta, theme } } }));
   }, [value, theme] as const);
 }
+
+/** Cards compared as friends or family: attraction and long-term stability are read for partners alone. */
+const NOT_PARTNERS = ['chart-comparison-friends', 'chart-comparison-family'];
+const PARTNERS_ONLY = /attraction|long-term stability/iu;
 
 /** The first-screen budget at 760px wide: the daily horoscope keeps its three paragraphs readable at once (0.7.4). */
 const FIRST_SCREEN = (card: string) => (card === 'horoscope' ? 1160 : 760);
@@ -281,6 +290,24 @@ try {
           });
           if (!focused) continue;
           if (!reached.includes(focused.key)) { reached.push(focused.key); if (!focused.ring) unringed++; }
+        }
+        // Friends or family: the whole card with every fold open, its labels, and what its Copy button gives. The clipboard
+        // is the page's own stand-in, so nothing leaves the page.
+        if (NOT_PARTNERS.includes(card)) {
+          const words = await page.evaluate(async () => {
+            const card = document.querySelector('.card')!;
+            const labels = [...card.querySelectorAll('[aria-label], [title], [alt]')].map((element) => ['aria-label', 'title', 'alt'].map((name) => element.getAttribute(name) ?? '').join(' '));
+            const copies: string[] = [];
+            Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text: string) => { copies.push(text); } } });
+            for (const button of card.querySelectorAll<HTMLButtonElement>('button.copy')) button.click();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            return { text: card.textContent ?? '', labels: labels.join(' '), copies, rings: card.querySelectorAll('.ring').length };
+          });
+          assert.ok(words.copies.length > 0, `${card} ${width} ${theme}: the card's Copy button gives its text`);
+          for (const [where, text] of [['card', words.text], ['labels', words.labels], ['copy', words.copies.join('\n')]] as const) {
+            assert.doesNotMatch(text, PARTNERS_ONLY, `${card} ${width} ${theme}: attraction or long-term stability in its ${where}`);
+          }
+          assert.equal(words.rings, 0, `${card} ${width} ${theme}: no score ring`);
         }
         // Reduced motion: hovering the nameplate starts nothing, and nothing transitions.
         await page.locator('.nameplate').first().hover();

@@ -302,12 +302,15 @@ const HEADLINE_MAX = 140;
 /**
  * A comparison's first line: the two Sun signs and how their elements meet, in the pair page's own words, and the
  * closest contact between the two charts, with how near exact it is. Names are used only when both people have one.
+ * For friends, family or colleagues (0.7.4) the elements meet in the friendship line's own words, its opening
+ * ("Quick and careful"), as the comparison gives it (./features/friendship-words.ts).
  */
-export function compatibilityHeadline(data: Pick<CompatibilityData, 'a' | 'b' | 'signPair' | 'contacts'>): string | null {
+export function compatibilityHeadline(data: Pick<CompatibilityData, 'a' | 'b' | 'signPair' | 'contacts' | 'relationship'>): string | null {
   const pair = data.a.sun && data.b.sun && data.signPair
     ? (data.a.sun === data.b.sun ? `Two ${signName(data.a.sun)} Suns` : `${signName(data.a.sun)} and ${signName(data.b.sun)}`)
     : null;
-  const chemistry = pair && data.signPair ? lowerFirst(data.signPair.element.note.split(':')[0].trim()) : null;
+  const friendship = !!data.relationship && data.relationship !== 'partners';
+  const chemistry = pair && data.signPair ? lowerFirst(data.signPair.element.note.split(friendship ? '.' : ':')[0].trim()) : null;
   // The closest contact that touches the Sun, the Moon or a personal planet in either chart; a link between two slow
   // planets says more about when two people were born than about the two of them.
   const byOrb = [...data.contacts].sort((a, b) => a.orb - b.orb);
@@ -364,11 +367,12 @@ export function friendQuestion(data: Pick<CompatibilityData, 'a' | 'b'>): string
 
 /**
  * The comparison with its first line and its next step in their own fields, and, for friends, family or colleagues,
- * one question for the two to ask each other; the score's own headline and the notes are as worked out.
+ * one question for the two to ask each other; the score's own headline and the notes are as worked out. A comparison
+ * with a famous person carries no question, since the two cannot ask each other anything (0.7.4).
  */
 export function withCompatibilityDelight<T extends CompatibilityData>(data: T, offers: DelightOffers): T {
   const headline = compatibilityHeadline(data);
-  const question = data.relationship && data.relationship !== 'partners' ? friendQuestion(data) : null;
+  const question = data.relationship && data.relationship !== 'partners' && !data.a.famous && !data.b.famous ? friendQuestion(data) : null;
   return { ...data, ...(headline ? { headline } : {}), nextStep: compatibilityNextStep(data, offers), ...(question ? { question } : {}) };
 }
 

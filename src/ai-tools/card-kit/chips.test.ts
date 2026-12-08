@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHIP_MAX, FRIEND_CHIPS, chipsFromNextStep, firstPerson, horoscopeChips, natalChips, yearScoreChips } from './chips';
+import { compatibilityChips } from './compatibility-chips';
 import { skyFactNextStep } from '../features/sky-fact';
 import { compatibilityNextStep, famousNextStep, natalNextStep } from '../answer-delight';
 
@@ -58,6 +59,28 @@ describe('one-tap next steps', () => {
     // A reading the host says is for someone under 18 offers no personal week, which asks for a birth date.
     expect(horoscopeChips('A birth date turns this into a personal forecast for your week.', true)).toEqual(['Is Mercury retrograde right now?']);
     expect(horoscopeChips(undefined, undefined)).toEqual(['Is Mercury retrograde right now?']);
+  });
+
+  it('offers two friends, family members or colleagues their own chips, and a comparison with a famous person its next step\'s', () => {
+    const person = (famous: boolean) => ({ famous });
+    const offers = { goodDays: false, yearScore: true };
+    const together = compatibilityNextStep({ a: person(false), b: person(false) } as never, offers);
+    for (const relationship of ['friends', 'family', 'colleagues']) {
+      expect(compatibilityChips({ relationship, a: person(false), b: person(false), nextStep: together }), relationship).toEqual(FRIEND_CHIPS);
+      // Frida Kahlo as a friend or a relative: nothing to celebrate together and nothing to ask each other.
+      for (const [a, b] of [[true, false], [false, true]]) {
+        const nextStep = compatibilityNextStep({ a: person(a), b: person(b) } as never, offers);
+        const chips = compatibilityChips({ relationship, a: person(a), b: person(b), nextStep });
+        expect(chips, `${relationship} ${a} ${b}`).toEqual(['Find the other famous people who share my Sun and Moon signs', 'Score my year ahead out of 10']);
+        expect(chips.join(' '), relationship).not.toMatch(/together|each other/u);
+      }
+      // Two famous people: their next step offers nothing, so neither does a chip.
+      expect(compatibilityChips({ relationship, a: person(true), b: person(true), nextStep: compatibilityNextStep({ a: person(true), b: person(true) } as never, offers) })).toEqual([]);
+    }
+    // Partners, named or not: the next step's offers, as every comparison had before 0.7.4.
+    for (const relationship of [undefined, 'partners']) {
+      expect(compatibilityChips({ relationship, a: person(false), b: person(false), nextStep: together })).toEqual(chipsFromNextStep(together));
+    }
   });
 
   it('keeps every chip a card can show short, first person and free of dashes, tool names and dates', () => {

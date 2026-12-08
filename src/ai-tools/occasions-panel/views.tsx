@@ -6,14 +6,15 @@
  * the title and the verdict with one action; the rest is in its fold. Since
  * 0.7.4 a card's next step is one or two taps under the hero, and two
  * friends, family members or colleagues compared get how they tend to
- * interact first, with the score in the fold.
+ * interact, with no attraction, long-term stability or overall score.
  */
 import type { ComponentChildren, CSSProperties } from 'preact';
 import { OCCASION_LABELS, type OccasionKind } from '../../lib/occasions/kinds';
 import { MILESTONE_WORDS } from '../../lib/occasions/milestone-words';
 import { Actions, artOf, Card, Chips, CopyCard, Data, Facts, FinePrint, Fold, Head, Hero, Keepsake, Links, More, NextStep, NextSteps, NumberRing, Reasons, ScoreRing, Section, SignDisc, Tiles, type Fact } from '../card-kit/parts';
 import { hueOf } from '../card-kit/hue';
-import { chipsFromNextStep, FRIEND_CHIPS } from '../card-kit/chips';
+import { chipsFromNextStep } from '../card-kit/chips';
+import { compatibilityChips } from '../card-kit/compatibility-chips';
 import { capital, dateRange, firstSentence, fullDate, list, longDate, plain, shortDate, signDegree, signName, splitConfidence } from '../card-kit/words';
 import type { CompatibilityData, CompatibilityNotFound } from '../features/compatibility';
 import type { ChartTwinsData, FamousChartData } from '../features/people';
@@ -186,7 +187,9 @@ export function Compatibility({ data: result }: { data: CompatibilityData | Comp
   </Card>;
   const data = result;
   const title = `${data.a.label} and ${data.b.label}`;
-  // 0.7.4: two friends, family members or colleagues lead with how they tend to interact and one question to ask each other; the score waits in the fold.
+  // 0.7.4: two friends, family members or colleagues lead with how they tend to interact and, neither of them famous, one
+  // question to ask each other. Attraction, long-term stability and the score out of 100 are read for partners alone
+  // (docs/positioning/sky.md), so their card says none of them, in the fold or in its copy: communication is its score.
   const friends = !!data.relationship && data.relationship !== 'partners';
   const famous = [data.a, data.b].filter((who) => who.famous && who.url);
   const born = famous.map((who) => <span key={who.label}>{who.label}, born {fullDate(who.birthDate)}{who.place && <> in {who.place}</>}. </span>);
@@ -196,11 +199,14 @@ export function Compatibility({ data: result }: { data: CompatibilityData | Comp
     ? <>Communication {data.score.areas.communication} out of 100.{confidence && <> <strong>{confidence}</strong></>}</>
     : <>{data.score.verdict}.{confidence && <> <strong>{confidence}</strong></>}</>;
   const verdict = data.headline ? plain(data.headline) : plain(scoreLine);
+  // With a famous person there is no question: the friendship line past its opening, which the verdict already says.
+  const pattern = friends && data.signPair ? plain(data.signPair.element.note.replace(/^[^.]*\.\s*/u, '')) : undefined;
   const contact = (item: CompatibilityData['contacts'][number]) => <>
     <span class="reason-head">{item.aBody} {item.aspect} {item.bBody} <Data>{item.orb}°</Data></span>
     <span>{plain(item.line)}</span>
   </>;
-  const text = [title, friends ? `As ${data.relationship}` : '', data.question ? `Ask each other: ${data.question}` : '', `${data.score.overall}/100: ${data.score.verdict}`, data.headline ? plain(data.headline) : '', data.score.headline, `Attraction ${data.score.areas.attraction}, communication ${data.score.areas.communication}, long-term stability ${data.score.areas.stability}`,
+  const text = [title, friends ? `As ${data.relationship}` : '', data.question ? `Ask each other: ${data.question}` : '', friends ? '' : `${data.score.overall}/100: ${data.score.verdict}`, data.headline ? plain(data.headline) : '', data.score.headline,
+    friends ? '' : `Attraction ${data.score.areas.attraction}, communication ${data.score.areas.communication}, long-term stability ${data.score.areas.stability}`,
     `${data.a.label}: ${placementLine(data.a)}`, `${data.b.label}: ${placementLine(data.b)}`,
     data.signPair ? `${data.signPair.element.label}. ${data.signPair.modality.label}.` : '',
     ...data.contacts.map((item) => `${item.aBody} ${item.aspect} ${item.bBody} (${item.orb}°): ${plain(item.line)}`),
@@ -210,16 +216,15 @@ export function Compatibility({ data: result }: { data: CompatibilityData | Comp
   return <Card hue={hueOf(data.a.sun)} hue2={hueOf(data.b.sun)} front={data.a.sun}>
     <Keepsake kicker="Two charts compared" title={title} meta={meta} art={[{ src: artOf(data.a.sun), flip: true }, { src: artOf(data.b.sun) }]} signs={[icon(data.a.sun), icon(data.b.sun)]}/>
     {friends
-      ? <Hero verdict={verdict} summary={data.question ? `Ask each other: ${data.question}` : data.signPair ? plain(firstSentence(data.signPair.element.note)) : undefined}/>
+      ? <Hero verdict={verdict} summary={data.question ? `Ask each other: ${data.question}` : pattern}/>
       : <Hero figure={<ScoreRing score={data.score.overall}/>} verdict={verdict}/>}
-    <NextSteps chips={friends ? FRIEND_CHIPS : chipsFromNextStep(data.nextStep)}/>
-    <Fold hint={holds([friends && 'the score', 'both charts', 'the score in three parts', contacts > 0 && (contacts === 1 ? 'the closest contact' : `the ${contacts} closest contacts`), 'a copy of the card'])}>
+    <NextSteps chips={compatibilityChips(data)}/>
+    <Fold hint={holds(['both charts', !friends && 'the score in three parts', contacts > 0 && (contacts === 1 ? 'the closest contact' : `the ${contacts} closest contacts`), 'a copy of the card'])}>
       {data.nextStep && <NextStep>{plain(data.nextStep)}</NextStep>}
-      {friends && <div class="fold-score"><ScoreRing score={data.score.overall}/><p class="quiet">{data.score.verdict}. {plain(scoreLine)}</p></div>}
       {!friends && <p class="insight">{plain(scoreLine)}</p>}
       <p class="quiet">{famous.length > 0 ? born : basisLine}</p>
       <Chips chips={[data.a, data.b].map((who) => ({ icon: icon(who.sun), name: who.label, detail: placementLine(who) }))}/>
-      <Tiles label="The score's three parts" tiles={[['Attraction', data.score.areas.attraction], ['Communication', data.score.areas.communication], ['Long-term stability', data.score.areas.stability]]}/>
+      {!friends && <Tiles label="The score's three parts" tiles={[['Attraction', data.score.areas.attraction], ['Communication', data.score.areas.communication], ['Long-term stability', data.score.areas.stability]]}/>}
       {data.signPair && <p class="insight">{plain(`${data.signPair.element.note} ${data.signPair.modality.note}`)}</p>}
       {contacts > 0 && <Section title="The closest contacts">
         <Reasons items={data.contacts.slice(0, SHOWN_CONTACTS).map(contact)}/>

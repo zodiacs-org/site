@@ -19,8 +19,8 @@ details (a reader in Mexico City, and a wedding in Lisbon on 18 September 2027
 at 16:30). No tool, schema or behaviour changes. It has not been submitted.
 
 Note added 8 December 2026: Zodiacs 0.7.4 is prepared locally for the next
-submission (`integrations/packages/zodiacs-sky-0.7.4.zip`, 230,786 bytes, SHA-256
-`5fcaa4f67af3b91cb6acdcd64acab41847a418314ae940d8a811d6ac11b78fb4`). Every card opens on a
+submission (`integrations/packages/zodiacs-sky-0.7.4.zip`, 230,730 bytes, SHA-256
+`bb38b2e1052be5c2730cbfc4b5528110c8e39d1f2b6dfaae5b9be2a42f8cc3b5`). Every card opens on a
 shorter first screen with one-tap next steps, the panels load their fonts from
 zodiacs.org, and the sky fact check, the sky calendar's title and the chart
 comparison gain what `PORTAL_REVIEW.md` records. Its listing words and review

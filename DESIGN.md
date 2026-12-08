@@ -227,9 +227,11 @@ Anatomy, top to bottom (use only the parts a card needs, in this order):
    (82) and Friday 18 June (79)."), with every best day first in the fold.
    The good day finder keeps its ranked days above the hero row, in compact
    44px rings, because they are its answer. Two friends, family members or
-   colleagues compared lead with how the two tend to interact and one
-   question to ask each other ("Ask each other: ..."), and the score ring
-   with its verdict opens the fold.
+   colleagues compared lead with how the two tend to interact and, when
+   neither is a famous person, one question to ask each other ("Ask each
+   other: ..."). Their card names communication as its one score, in the
+   meta line, and shows no score ring, verdict, attraction or long-term
+   stability, in the fold or its copy: those are read for partners.
    Next steps, between the hero and the fold: the answer's next step as one
    or two one-tap questions in the person's own words (`card-kit/chips.ts`),
    each at least 44px tall and at most 60 characters, two to a row on a wide

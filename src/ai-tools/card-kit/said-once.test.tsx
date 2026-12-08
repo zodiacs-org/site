@@ -30,6 +30,7 @@ const FIXTURES: Fixture[] = [
   ['chart-comparison-long-names', Compatibility, 'get_compatibility', { a: { ...ana, name: 'Maximilien Robespierre' }, b: { name: 'Wilhelmina Featherstonehaugh', birthDate: '1992-08-10' } }, OCCASIONS],
   ['chart-comparison-famous', Compatibility, 'get_compatibility', { a: { name: 'Sam', birthDate: '1994-02-01' }, b: { famous: 'Frida Kahlo' } }, OCCASIONS],
   ['chart-comparison-friends', Compatibility, 'get_compatibility', { a: ana, b: luis, relationship: 'friends' }, OCCASIONS],
+  ['chart-comparison-family', Compatibility, 'get_compatibility', { a: ana, b: { famous: 'Frida Kahlo' }, relationship: 'family' }, OCCASIONS],
   ['wedding', Occasion, 'get_occasion_sky', { occasion: 'wedding', date: '2027-06-12', time: '17:00', zone: 'Europe/Rome', latitude: 43.7696, longitude: 11.2558, place: 'Florence, Italy', names: 'Ana & Luis' }, OCCASIONS],
   ['wedding-best-days', Occasion, 'get_occasion_sky', { occasion: 'wedding', searchFrom: '2027-06-01', searchTo: '2027-06-30', zone: 'Europe/Rome', latitude: 43.7696, longitude: 11.2558, place: 'Florence, Italy' }, OCCASIONS],
   ['birthday', Birthday, 'get_birthday', { birthDate: '1990-05-03', time: '08:30', zone: 'Europe/Madrid' }, OCCASIONS],

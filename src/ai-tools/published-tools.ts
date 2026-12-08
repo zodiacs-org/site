@@ -473,7 +473,8 @@ export const PUBLISHED_TOOLS_073 = PUBLISHED_TOOLS_072.map((tool) => as073(tool)
 
 /**
  * 0.7.4 (built on 8 December 2026 at the owner's request, after the 0.7.3 card audit; it waits for Dias's yes before
- * anything is uploaded or submitted), in 30 places across ten of the thirteen and nowhere else:
+ * anything is uploaded or submitted), in 30 places across eleven of the thirteen (all but get_capabilities and get_sky)
+ * and nowhere else:
  * 1. New panel addresses in the two places of _meta that name a panel, for the compact first screen, one-tap next
  *    steps and fonts that load from zodiacs.org first: features-v6, horoscopes-v10, occasions-v13 and, for its fonts,
  *    chart-studio-v9. sky-events stays v7: its HTML does not change.
@@ -505,7 +506,7 @@ export const ZOD_074_SENTENCES: Record<string, [string, string][]> = {
   ]],
   get_compatibility: [[
     'It fits a question about compatibility between two adults, or between a person and a published famous person.',
-    'It fits a question about compatibility between two adults, or between a person and a published famous person. relationship says how the two know each other: partners (the default), friends, family or colleagues. For friends, family or colleagues the answer opens with how the two tend to interact and carries one question for them to ask each other, in question, with the score and its three parts after; attraction and long-term stability are read for partners.',
+    'It fits a question about compatibility between two adults, or between a person and a published famous person. relationship says how the two know each other: partners (the default), friends, family or colleagues. For friends, family or colleagues the answer opens with how the two tend to interact, with the score and its three parts after, and carries one question for them to ask each other, in question, when neither is a famous person; attraction and long-term stability are read for partners.',
   ]],
 };
 export const DEDICATED_FIELDS_074: Record<string, { has: string[]; add: Record<string, unknown> }> = {
@@ -513,7 +514,7 @@ export const DEDICATED_FIELDS_074: Record<string, { has: string[]; add: Record<s
   get_compatibility: { has: ['score', 'contacts', 'notes'], add: { relationship: { type: 'string', enum: ['partners', 'friends', 'family', 'colleagues'] }, question: { type: 'string' } } },
 };
 export const INPUT_FIELDS_074: Record<string, Record<string, unknown>> = {
-  get_compatibility: { relationship: { description: 'Optional: how the two know each other: partners (the default), friends, family or colleagues. For friends, family or colleagues the answer carries one question for the two to ask each other, and attraction and long-term stability are read for partners.', type: 'string', enum: ['partners', 'friends', 'family', 'colleagues'] } },
+  get_compatibility: { relationship: { description: 'Optional: how the two know each other: partners (the default), friends, family or colleagues. For friends, family or colleagues the answer carries one question for the two to ask each other when neither is a famous person, and attraction and long-term stability are read for partners.', type: 'string', enum: ['partners', 'friends', 'family', 'colleagues'] } },
 };
 
 /** A 0.7.3 entry as 0.7.4 lists it, and the paths that changed. */

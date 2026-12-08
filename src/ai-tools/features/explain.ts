@@ -38,6 +38,7 @@ import type { BodyName } from '../../lib/engine/types';
 import { MOON_MONTH_NAMES } from '../../lib/events/format';
 import { VEDIC_NOTE } from '../../lib/vedic-signs/wording';
 import { softenHealth, softenMinor } from './reading-guards';
+import { FRIENDSHIP_ELEMENTS } from './friendship-words';
 import { explainPolicyRefusal } from '../server-tone';
 import { chironHouseLine, chironSignLine } from './chiron';
 import pairPages from './pair-pages.json';
@@ -582,25 +583,7 @@ export function matchSignPair(query: string): { a: string; b: string; friendship
   return null;
 }
 
-/**
- * How two Sun signs' elements get along as friends, by element pair. The pair pages' taglines (compat.ts) are
- * written about couples, and a friendship reading is also the one given for anyone under 18, so it never uses
- * them: these lines are about energy, pace, plans and how the two talk.
- */
-const FRIENDSHIP_ELEMENTS: Record<string, string> = {
-  'fire+fire': 'Full speed. You both bring lots of energy and bold plans, and your quick quarrels are soon forgotten.',
-  'earth+fire': 'Quick and careful. One rushes ahead and the other checks the plan: together you get a lot done, though you may disagree about pace.',
-  'air+fire': 'Big plans. Lively talk and big ideas: one asks the questions, the other gets things moving, and there is rarely a dull day.',
-  'fire+water': 'Bold and gentle. One acts fast and the other feels deeply: you can learn a lot from each other if you are patient with each other’s moods.',
-  'earth+earth': 'Steady friends. Reliable and loyal: you can count on each other, though your plans can settle into a routine.',
-  'air+earth': 'Dreamer and planner. One brings the ideas and the other makes them practical: you balance each other, though one may find the other too dreamy or too careful.',
-  'earth+water': 'Trusted friends. One listens closely and the other keeps things steady, and your trust in each other grows over time.',
-  'air+air': 'Endless talk. The conversation never runs out and you both give each other space, though deeper worries can go unsaid.',
-  'air+water': 'Head and heart. One wants to talk things through and the other wants to feel them out: with patience, you understand each other well.',
-  'water+water': 'Kindred spirits. You understand each other quickly and notice each other’s moods, so small kindnesses go a long way.',
-};
-
-/** The same for outgoing (day) and private (night) signs. */
+/** How outgoing (day) and private (night) signs get along as friends, as FRIENDSHIP_ELEMENTS says it for elements (./friendship-words.ts). */
 const FRIENDSHIP_POLARITY: Record<string, string> = {
   'day+day': 'Both outgoing: active, sociable friends who are rarely still.',
   'night+night': 'Both private: a quiet, loyal friendship that grows with time.',
@@ -609,7 +592,7 @@ const FRIENDSHIP_POLARITY: Record<string, string> = {
 
 const pairKey = (a: string, b: string) => [a, b].sort().join('+');
 
-/** The Sun-sign pattern in a friendship's words: the lines above, and the modality line with a friendship in it. */
+/** The Sun-sign pattern in a friendship's words: the element and polarity lines, and the modality line with a friendship in it. */
 function asFriends(pattern: PairPattern): string {
   const { a, b } = pattern.facts;
   const modality = pattern.modalityNote.replace(/\bpartnership\b/gu, 'friendship');

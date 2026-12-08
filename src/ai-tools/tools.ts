@@ -1090,7 +1090,8 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         const args = INPUT_SCHEMAS.get_compatibility.parse(input);
         // Each zone is spelt as tzdb spells it first, as the other tools do.
         const person = async (who: typeof args.a, path: string) => (who.zone ? { ...who, zone: await zoneAt(who.zone, path, resolveZone) } : who);
-        const pair = { a: await person(args.a, '/a/zone'), b: await person(args.b, '/b/zone') };
+        // 0.7.4: how the two know each other goes in only when the call names it, so every earlier call keeps its bytes.
+        const pair = { a: await person(args.a, '/a/zone'), b: await person(args.b, '/b/zone'), ...(args.relationship ? { relationship: args.relationship } : {}) };
         // A famous name the directory does not have is answered as get_famous_chart answers it: plainly, with no chart.
         const missing = compatibilityMissing(pair);
         if (missing) {
@@ -1101,8 +1102,6 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         const result = await feature(() => computeCompatibility(pair, localTime(), ORIGIN, dependencies.now?.() ?? new Date()));
         if ('failure' in result) return failure(tool, 'invalid-request', result.failure);
         ({ data, links } = result);
-        // 0.7.4: how the two know each other, only when the call names it, so every earlier call keeps its bytes.
-        if (args.relationship) data = { ...(data as object), relationship: args.relationship } as typeof data;
         break;
       }
       case 'find_chart_twins': {

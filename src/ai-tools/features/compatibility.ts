@@ -42,6 +42,7 @@ import { earliestToday } from '../../lib/birth-date-policy';
 import { NOT_FOUND_NOTE, searchPeople, type IndexPerson } from './people';
 import { isUnderAge } from './reading-guards';
 import { skippedTimeNoteFor } from '../clock-notes';
+import { friendshipContactLine, friendshipElementLine } from './friendship-words';
 
 export const COMPATIBILITY_MIN_YEAR = 1800;
 export const COMPATIBILITY_MAX_YEAR = 2199;
@@ -81,11 +82,15 @@ export const compatibilityPerson = z.strictObject({
 /** How the two people know each other (0.7.4). Partners is the default and the reading the comparison has always given. */
 export const RELATIONSHIPS = ['partners', 'friends', 'family', 'colleagues'] as const;
 export type Relationship = typeof RELATIONSHIPS[number];
+/** Friends, family or colleagues: two people the comparison reads without attraction, long-term stability or the overall score. */
+const notPartners = (relationship: Relationship | undefined): boolean => relationship !== undefined && relationship !== 'partners';
+/** The score's own line for friends, family or colleagues (0.7.4): communication, the one part of the score read for them. */
+export const friendshipScoreLine = (communication: number): string => `The two charts score ${communication} out of 100 for communication.`;
 
 export const compatibilityInput = z.strictObject({
   a: compatibilityPerson.describe('The first person.'),
   b: compatibilityPerson.describe('The second person, or { famous: "<name>" } for a famous person Zodiacs publishes.'),
-  relationship: z.enum(RELATIONSHIPS).optional().describe('Optional: how the two know each other: partners (the default), friends, family or colleagues. For friends, family or colleagues the answer carries one question for the two to ask each other, and attraction and long-term stability are read for partners.'),
+  relationship: z.enum(RELATIONSHIPS).optional().describe('Optional: how the two know each other: partners (the default), friends, family or colleagues. For friends, family or colleagues the answer carries one question for the two to ask each other when neither is a famous person, and attraction and long-term stability are read for partners.'),
 });
 
 export type CompatibilityPerson = z.infer<typeof compatibilityPerson>;
@@ -439,7 +444,12 @@ export async function computeCompatibility(
   );
   const tight = summary.top.some((contact) => contact.orb < 1);
   const label = readingConfidenceLabel(detail, tight);
-  score.headline = `${score.headline} ${label}.`;
+  // 0.7.4: friends, family or colleagues read communication alone, and the Sun signs as friends read them; partners,
+  // and a call that names no relationship, keep the comparison as it has always been.
+  const friendship = notPartners(args.relationship);
+  score.headline = `${friendship ? friendshipScoreLine(score.areas.communication) : score.headline} ${label}.`;
+  if (friendship && signPair && elA && elB) signPair.element = { ...signPair.element, note: friendshipElementLine(elA, elB) };
+  const said = friendship ? friendshipContactLine : (line: string) => line;
 
   const data: CompatibilityData = {
     a: personRow(a, origin),
@@ -452,7 +462,7 @@ export async function computeCompatibility(
       aspect: contact.type,
       orb: roundOrb(contact.orb),
       generational: isGenerationalContact(contact),
-      line: contactLine(a.label, contact.a, b.label, contact.b, contact.type),
+      line: said(contactLine(a.label, contact.a, b.label, contact.b, contact.type)),
     })),
     counts: {
       easeful: summary.easeful,
@@ -462,9 +472,12 @@ export async function computeCompatibility(
     },
     elements: { a: { ...summary.elements.a }, b: { ...summary.elements.b } },
     modalities: { a: { ...summary.modalities.a }, b: { ...summary.modalities.b } },
-    pageUrl: sunA && sunB ? `${origin}/compatibility/${pairSlug(sunA, sunB)}/` : null,
+    // The pair page is written about couples and the share card shows the score out of 100 with attraction and
+    // long-term stability, so friends, family or colleagues get neither (0.7.4), as explain_astrology's friendship
+    // answer links no pair page.
+    pageUrl: sunA && sunB && !friendship ? `${origin}/compatibility/${pairSlug(sunA, sunB)}/` : null,
     cardUrl: null,
-    shareUrl: compatibilityShareUrl(origin, {
+    shareUrl: friendship ? null : compatibilityShareUrl(origin, {
       a: { name: null, sun: sunA },
       b: { name: null, sun: sunB },
       score,
@@ -472,6 +485,8 @@ export async function computeCompatibility(
     }),
     notes: notesFor(a, b),
     note: COMPATIBILITY_NOTE,
+    // 0.7.4: how the two know each other, only when the call names it, so every earlier call keeps its bytes.
+    ...(args.relationship ? { relationship: args.relationship } : {}),
   };
 
   return {
@@ -483,7 +498,8 @@ export async function computeCompatibility(
       { title: 'How we calculate', url: `${origin}/methodology/` },
       // Two adults (there is no reading otherwise), neither a famous chart: the other person can read the pair from
       // their own chart through the private invite. The link carries the two Sun signs at most, never a birth detail.
-      ...(a.famous || b.famous ? [] : [{ title: 'Invite your partner to compare charts on Zodiacs', url: inviteShareUrl(origin, { sun: sunA, partner: sunB }) }]),
+      // The invite is to a partner, so friends, family or colleagues are not offered it (0.7.4).
+      ...(a.famous || b.famous || friendship ? [] : [{ title: 'Invite your partner to compare charts on Zodiacs', url: inviteShareUrl(origin, { sun: sunA, partner: sunB }) }]),
     ],
   };
 }

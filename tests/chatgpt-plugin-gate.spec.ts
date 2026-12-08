@@ -783,8 +783,14 @@ describe.skipIf(!ENABLED)('ChatGPT plugin gate', () => {
       for (const tool of tools) walk(tool.inputSchema);
       report.inputFields = [...fields].sort();
       for (const field of fields) expect(field).not.toMatch(/address|street|postal|zip|phone|e-?mail|passport|ssn|password|secret|device|gps|currentLat|currentLon|userLocation/i);
-      // An IP address field: ip, clientIp or userIP. A word that merely ends in "ip", such as get_compatibility's relationship (0.7.4), is not one.
-      for (const field of fields) expect(field).not.toMatch(/^ip$|Ip$|IP$|^ip_|_ip$/u);
+      // An IP address field: any name that ends in "ip", in any case and spelling (ip, clientIp, userip, remote-ip), as
+      // before 0.7.4. A field that only ends in those letters is let through by its exact name, one at a time, so any
+      // new one is looked at first: get_compatibility's relationship (0.7.4).
+      const ALLOWED_IP_SUFFIX_KEYS = new Set(['relationship']);
+      const ipField = (field: string) => /ip$/i.test(field) && !ALLOWED_IP_SUFFIX_KEYS.has(field);
+      for (const name of ['ip', 'IP', 'clientIp', 'clientip', 'userip', 'userIP', 'remoteip', 'remote-ip', 'remote_ip', 'client-ip', 'friendship', 'Relationship']) expect(ipField(name), name).toBe(true);
+      expect(ipField('relationship')).toBe(false);
+      for (const field of fields) expect(ipField(field), field).toBe(false);
       // find_birthplace hands the chart tools coordinates rounded to two decimals: a town, not a doorstep.
       expect(toolsByName.get('find_birthplace')?.description ?? '').toMatch(/rounded to two decimals/);
       expect(toolsByName.get('find_birthplace')?.description ?? '').toMatch(/does not take a street address/);
