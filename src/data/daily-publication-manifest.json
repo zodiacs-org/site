@@ -37,7 +37,7 @@
   },
   "verification": {
     "verifierId": "zodiacs.daily-verifier.v4",
-    "verifierSha256": "01aace267fca6622c6e52306dbaf6ed6624bc8efa16f9297206db19115b4737a",
+    "verifierSha256": "7c734d44e72539f2999c7dd2fbef320cb3bf890ab7ec05af2de9cf8e060df65c",
     "copyVerifierIndependentFromGenerator": true,
     "astronomyAudit": {
       "implementation": "zodiacs.daily-fact-audit.v2",

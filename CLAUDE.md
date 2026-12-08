@@ -363,7 +363,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   scripts/build-horoscope-window.ts` (the daily workflow rebuilds it after the
   day's program; `verify-horoscope-window.ts --replay` checks it). It holds the
   editions for the day before, the day of and the day after the committed daily
-  date; `api/_ai/handler.ts` reads it when a horoscope is asked for.
+  date; `api/_ai/handler.ts` reads it when a horoscope is asked for. Dated
+  readings from 2026-12-10 name each house theme once (`HOUSE_THEME_ONCE_FROM`);
+  earlier editions keep their words. `npx vite-node --script
+  scripts/verify-horoscope-range.ts -- --from <date> --through <date>` replays
+  and checks any span of editions.
 - `api/_ai/runtime.mjs`, `plugins/zodiacs-developer/mcp/server.mjs` and the
   developer's portable `plugin.json`/`mcp.json` ← `npm run ai:build` (sources
   `src/ai-tools/` and the compatibility manifest). `integrations/packages/`
