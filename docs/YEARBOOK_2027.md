@@ -79,9 +79,10 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
 - `src/lib/yearbook/`: `edition.ts`, `copy.ts`, `copy-checkout.ts`, `page.ts`,
   `guards.ts`, `compose.ts`, `compute.ts`, `calendar.ts`, `unlock.ts`,
   `checkout-client.ts`, `checkout-api.ts`, `gift-card.ts`, `qr.ts`,
-  `sky-marks.ts`, `specimen.ts`, and their tests (`yearbook.test.ts`,
-  `checkout-api.test.ts`, `qr.test.ts`, `sky-marks.test.ts`,
-  `specimen.test.ts`). `yearbook.test.ts` renders the island built both ways
+  `sky-marks.ts`, `specimen.ts`, `share.ts`, `emblem.ts`, `cover-card.ts`,
+  and their tests (`yearbook.test.ts`, `checkout-api.test.ts`, `qr.test.ts`,
+  `sky-marks.test.ts`, `specimen.test.ts`, `share.test.ts`,
+  `cover-card.test.ts`). `yearbook.test.ts` renders the island built both ways
   (`vi.stubEnv`) and holds each build's page words, questions and structured
   data.
 - `src/styles/yearbook.css`: the page, the chooser, the almanac's text, the
@@ -95,7 +96,8 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   payment wording, behind the same switch, with `scripts/legal-pages-copy.test.mjs`;
   and on the privacy page, in every build, one paragraph on the almanac's
   January edition and its calendar file.
-- `api/compatibility.ts` and `vercel.json`: the two API rewrites.
+- `api/compatibility.ts` and `vercel.json`: the two API rewrites, and the
+  cover card's two share rewrites (below).
 - Quiet links: the English "More on 2027" list on `/your-2027-sky/`
   (`src/lib/year-sky/copy.ts`) and a short section on `/year-score/`
   (`almanacYearScoreSection`), which names January alone while checkout is off.
@@ -160,6 +162,58 @@ each month on its own page with a running head, its crest and its strip in
 the season's deeper ink; the ribbon's line in ink without its wash; and the
 gift card alone in its double rule with the brand lockup at its foot.
 
+## The shareable cover card
+
+Under the tools, "Share your 2027 cover" (`AlmanacShare` in the island, on
+the site's `StoryCardShare`) gives every reader a cover to post or send on
+1 January, with no name, cover line or birth detail on it or in its link:
+
+- The story image, 1080 × 1920, is drawn on the reader's device only when
+  they ask for it (`src/lib/yearbook/cover-card.ts`, loaded on the click, so
+  the page's first load carries none of it): the void in a double hairline
+  rule, the plate at 440 px in the cover's own geometry
+  (`src/lib/yearbook/emblem.ts`, held to `AlmanacEmblemPrint` coordinate for
+  coordinate by `cover-card.test.ts`), "The 2027 almanac", "Your 2027", the
+  signs in mono, the year score and its tier, the cadence of the months the
+  edition holds against the year's eclipses and Mercury's retrogrades, under
+  it the basis "Slow planets across 2027 · Reading confidence NN%", the
+  address, and the lockup with its ring turned to the Sun sign. Signs on two
+  lines (Sagittarius three times) make their room above them, so the strip,
+  the basis and the address keep their places. It is saved as
+  `zodiacs-2027-almanac-cover.png`, the same name for everyone. Until it is
+  made, the preview box holds the reader's own plate.
+- The link, `/share/2027-almanac/` (`src/lib/yearbook/share.ts`), carries
+  `s` the Sun sign, `m` the Moon sign only when the chart settles it, `r` the
+  rising sign only with the Moon (the big three's rule), `v` the year score as
+  the cover prints it, `p` each pace the edition holds as a whole number
+  from 0 to 10: January's alone (`p=7`), or all twelve, comma separated, and
+  `c` the reading's confidence as the cover's basis prints it: `55` for a
+  birth date, `70` with a birth time and place (`DAY_CONFIDENCES`,
+  `src/ai-tools/reading-confidence.ts`). A rising sign takes a birth time and
+  place, so `r` comes only with `c=70`. The page and both pictures print it
+  as "Reading confidence NN%" beside the reading's basis, never beside the
+  score or the tier (docs/positioning/site.md). A listed `ref` word is read
+  and never passed on. Any other key, a repeated key, a missing `c` or a
+  value off its pattern is not a cover: the page sends the browser to its
+  clean address, or to its plain page, and the picture answers 400. A chart
+  that does not settle its Sun sign still gets the card; its link is then
+  the almanac's own page.
+- The page and its picture are `yearbook-cover-link` and
+  `yearbook-cover-image` in `src/server/result-preview.ts`, reached through
+  `api/compatibility.ts` by two rewrites, so no function is added. The page's
+  closing note is the reading's basis with its "Reading confidence NN%", and
+  it explains what reading confidence means, as the horoscope and
+  compatibility share pages do. The picture, `/api/og/almanac-cover`, is a
+  1200 × 630 PNG drawn from the link and the committed eclipse and
+  retrograde tables alone: the plate at the left, "2027 ALMANAC", "My 2027",
+  the signs, the year score and its tier, and at the foot the basis "Slow
+  planets across 2027 · Reading confidence NN%" over the lockup turned to
+  the Sun sign. It has no launch switch, since the page is live in every
+  build, and neither the card, the page nor the picture says anything about
+  a price or the checkout. A query that is not a cover opens the plain page
+  with the almanac page's own card.
+- The print edition leaves the card out (`src/styles/yearbook.css`).
+
 ## Privacy
 
 - The chart comes from a chart saved in this browser (the single explicit
@@ -198,6 +252,10 @@ gift card alone in its double rule with the brand lockup at its foot.
 - The calendar file and the print edition carry no birth detail, but their
   dates come from the chart, so whoever has them may be able to work out the
   birthday; the privacy page says so in every build (dated 8 December 2026).
+- The cover card and its link carry the signs the chart settles, the year
+  score and the paces as whole numbers, which the reader chooses to post;
+  never a date, a time, a place, a name or the cover line. The share page
+  has no script and is kept out of search, as every share page is.
 
 ## The unlock
 
@@ -325,7 +383,10 @@ npx vitest run --exclude '**/._*' src/lib/yearbook/ src/lib/year-sky/ src/lib/ye
   src/lib/motion-contract.test.ts src/lib/phase1-motion-layout-contract.test.ts \
   scripts/nav-stability.test.mjs scripts/engine-coherence.test.mjs scripts/claims-ledger.test.mjs \
   scripts/legal-pages-copy.test.mjs scripts/technical-audit-remediation.test.mjs tests/legal-identity.test.ts \
-  src/lib/og-art-cards.test.ts src/strings/seo.test.ts
+  src/lib/og-art-cards.test.ts src/strings/seo.test.ts \
+  src/server/result-preview.test.ts src/server/result-preview.share-ref.test.ts \
+  src/server/result-preview.launch-flags.test.ts src/components/StoryCardShare.test.tsx \
+  tests/api/compute-api-vercel.test.ts
 npm run check:consumer-boundary
 npm run data:og:verify
 ```

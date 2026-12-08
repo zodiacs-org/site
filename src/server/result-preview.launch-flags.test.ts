@@ -123,6 +123,22 @@ describe('share routes behind a launch switch', () => {
     });
   });
 
+  it.each(['yearbook-cover-link', 'yearbook-cover-image'] as const)('%s follows no launch switch: the 2027 almanac is live, so its cover answers with every switch off, the checkout\'s too', async (route) => {
+    const cover = { s: 'leo', m: 'scorpio', r: 'libra', v: '6.6', p: '7,8,6,5,6,7,8,9,7,3,6,7', c: '70' };
+    const saved = process.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED;
+    try {
+      for (const checkout of [undefined, '1']) {
+        if (checkout === undefined) delete process.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED;
+        else process.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED = checkout;
+        expect(await statusOf(route, cover)).toBe(200);
+        expect(await statusOf(route, {})).toBe(route.endsWith('-link') ? 200 : 400);
+      }
+    } finally {
+      if (saved === undefined) delete process.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED;
+      else process.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED = saved;
+    }
+  }, 30_000);
+
   it('links the solar return share page to the Year Ahead Score only while that switch is on', async () => {
     process.env.PUBLIC_SOLAR_RETURN_SHARE_ENABLED = '1';
     const html = async () => {

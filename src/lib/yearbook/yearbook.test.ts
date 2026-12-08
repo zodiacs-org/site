@@ -27,6 +27,8 @@ import CoverPlate from '../../components/yearbook/CoverPlate';
 import CadenceRibbon from '../../components/yearbook/CadenceRibbon';
 import { ALMANAC_CALENDAR_FILENAME, ALMANAC_PATH, ALMANAC_PREVIEW_CALENDAR_FILENAME, MONTH_INDEXES, monthKey, monthWindow } from './edition';
 import { almanacPage, almanacYearScoreSection } from './page';
+import { yearbookCover, yearbookCoverQuery, yearbookCoverShare, yearbookCoverShareText, yearbookCoverShareUrl } from './share';
+import type { StoryCardShareProps } from '../../components/StoryCardShare';
 import { confirmReturnedSession } from './checkout-client';
 import { CONTACT_CONFIDENCE_FAQ } from '../reading-confidence-note';
 import { yearSkyWords } from '../year-sky/copy';
@@ -902,6 +904,68 @@ describe('the checkout switch', () => {
       expect(html.match(/yb-day__chip--reset/gu)?.length ?? 0).toBe(days.reset.length);
       expect(html).not.toMatch(DASHES);
     }
+  });
+
+  it('offers the cover card under the tools in either build: the reader’s plate in its preview, and nothing sold or held back', () => {
+    const marks = { eclipses: eclipseMarks(ECLIPSES), loops: retrogradeLoops(general.retrogrades) };
+    for (const edition of [compose(timed, false), compose(timed, true), compose(untimed, false)]) {
+      const paces = MONTH_INDEXES.map((index) => (edition.unlocked || index === 0 ? edition.months[index].spread?.score ?? null : null));
+      for (const island of [off, on]) {
+        const html = renderHtml(h(island.AlmanacShare, { edition, paces, marks, origin: 'https://zodiacs.org' }));
+        expect(html).toMatch(/^<div class="yb-share" data-yearbook-share="true"><section class="story-share tile" aria-label="Share your 2027 cover">/u);
+        expect(html).toContain(`<h3 class="story-share__title">${ALMANAC_WORDS.shareTitle}</h3>`);
+        expect(html).toContain(`<p class="story-share__lede">${ALMANAC_WORDS.shareLede}</p>`);
+        // The preview box holds the reader's own plate, the same marks the cover draws, until the card is made.
+        const preview = html.slice(html.indexOf('story-share__preview'), html.indexOf('story-share__body'));
+        expect(preview).toContain('yb-emblem yb-emblem--plate yb-share__emblem');
+        expect(preview.match(/class="yb-emblem__month"/gu)).toHaveLength(12);
+        expect(preview.match(/data-shown/gu)).toHaveLength(edition.unlocked ? 12 : 1);
+        expect(preview).not.toContain('<img');
+        expect(html.match(/<button/gu)).toHaveLength(3);
+        expect(html).not.toMatch(SELLING);
+        for (const teaser of TEASERS) expect(html).not.toContain(teaser);
+        expect(html).not.toMatch(DASHES);
+        // The plate's coordinates are decimals, so the birthplace's coordinates are looked for in the link below instead.
+        for (const word of FORBIDDEN.filter((entry) => !/^-?\d+\.\d+$/u.test(entry))) expect(html, word).not.toContain(word);
+      }
+      // The link and the words shared with it: the signs, the score, the paces the edition holds and the reading's confidence, nothing else.
+      const card = (off.AlmanacShare({ edition, paces, marks, origin: 'https://zodiacs.org' }) as { props: { children: { props: StoryCardShareProps } } }).props.children.props;
+      const cover = yearbookCover({ signs: edition.signs, score: edition.score, confidence: edition.confidence, paces })!;
+      expect(cover.confidence).toBe(edition.confidence);
+      expect(card.pageUrl).toBe(yearbookCoverShareUrl('https://zodiacs.org', cover));
+      expect(card.pageUrl).toMatch(edition.unlocked ? /\?s=[a-z]+(?:&m=[a-z]+)?(?:&r=[a-z]+)?&v=\d{1,2}\.\d&p=\d{1,2}(?:,\d{1,2}){11}&c=(?:55|70)$/u : /\?s=[a-z]+(?:&m=[a-z]+)?(?:&r=[a-z]+)?&v=\d{1,2}\.\d&p=\d{1,2}&c=(?:55|70)$/u);
+      expect(card.pageUrl).toContain(`s=${edition.signs.sun}`);
+      expect(card.pageUrl.includes('&m=')).toBe(edition.timeKnown);
+      // A birth time and place read at 70, a birth date alone at 55, as the cover's basis prints it.
+      expect(card.pageUrl.endsWith(`&c=${edition.timeKnown ? 70 : 55}`)).toBe(true);
+      expect(card.shareText).toBe(yearbookCoverShareText(cover));
+      expect(card.shareText).not.toContain('Reading confidence');
+      expect(card.cardKey).toBe(yearbookCoverQuery(yearbookCoverShare(cover)!));
+      expect(card.cardKey.endsWith(`&c=${edition.confidence}`)).toBe(true);
+      expect(typeof card.prepare).toBe('function');
+      for (const word of FORBIDDEN) expect(`${card.pageUrl} ${card.shareText}`, word).not.toContain(word);
+    }
+    // A chart that does not settle its Sun sign still gets the card; its link is the almanac's own page, and its card is kept by its score, paces and confidence.
+    const unsettled = { ...compose(untimed, false), signs: { sun: null, moon: null, rising: null } };
+    const unsettledPaces = [unsettled.months[0].spread!.score, ...Array(11).fill(null)];
+    const card = (off.AlmanacShare({ edition: unsettled, paces: unsettledPaces, marks, origin: 'https://zodiacs.org' }) as { props: { children: { props: StoryCardShareProps } } }).props.children.props;
+    expect(card.pageUrl).toBe(PAGE_URL);
+    const cover = yearbookCover({ signs: unsettled.signs, score: unsettled.score, confidence: unsettled.confidence, paces: unsettledPaces })!;
+    expect(unsettled.confidence).toBe(55);
+    expect(card.cardKey).toBe(`${cover.score.toFixed(1)}|${cover.paces.join(',')}|55`);
+  });
+
+  it('places the cover card right after the tools, loads its drawing only on request and leaves it out of print', () => {
+    const island = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
+    const share = island.indexOf('<AlmanacShare edition={edition} paces={paces} marks={sky} origin={location.origin} />');
+    expect(share).toBeGreaterThan(island.indexOf('data-yearbook-tools'));
+    expect(share).toBeLessThan(island.indexOf('{shownMonths.map((month) => <MonthSpreadView'));
+    expect(island).not.toMatch(/^import[^;]*cover-card/mu);
+    expect(island).toContain("const loadCoverCard = createModuleLoader(() => import('../lib/yearbook/cover-card'));");
+    expect(island).toContain('prepare={async () => (await loadCoverCard()).prepareYearbookCoverCard(cover, marks)}');
+    const css = strip(readFileSync(resolve('src/styles/yearbook.css'), 'utf8'));
+    const print = css.slice(css.indexOf('@media print {'));
+    expect(print).toContain('.yb-tools, .yb-share, .yb-filling { display: none !important; }');
   });
 });
 

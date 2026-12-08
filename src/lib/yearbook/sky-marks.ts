@@ -8,11 +8,13 @@
  * src/data/eclipses.json, the retrograde loops from the page's retrograde
  * table (src/data/sky.json, NASA-refined on the page) and the slow planets'
  * paths from a longitude function the caller supplies (the engine, at build
- * time), so nothing here computes the sky.
+ * time), so nothing here computes the sky. Every value import names its
+ * file, so the share function (the cover card's preview image) loads it as
+ * it is.
  */
 import type { EclipseRecord } from '../upcoming';
 import type { SkyRetrograde } from '../year-sky/general';
-import { ALMANAC_YEAR } from './edition';
+import { ALMANAC_YEAR } from './edition.js';
 
 const DAY_MS = 86_400_000;
 const TAU = Math.PI * 2;

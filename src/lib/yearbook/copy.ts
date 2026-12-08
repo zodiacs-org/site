@@ -208,6 +208,17 @@ export const ALMANAC_WORDS = {
     : 'The print edition is set for white paper: the cover, then January on a page of its own, then the dates the rest of the year shares.'),
   fileNote: 'Neither the calendar file nor the print edition carries a birth date, time or place, and the cover line is printed only if you write one.',
 
+  // ── The cover card to share (./share.ts, ./cover-card.ts) ────────────
+  shareTitle: 'Share your 2027 cover',
+  shareLede: 'A cover card of your 2027 score, sky emblem and signs, ready to post or send. It shows no name, dedication or birth details.',
+  /** The words shared with the link: "My 2027 almanac: 6.6 of 10, a supportive year". */
+  shareText: (score: string, tier: string) => `My 2027 almanac: ${score} of 10, ${tier}`,
+  /** The link preview's running head, drawn in capitals, and its title: the sender's own year. */
+  shareImageKicker: '2027 almanac',
+  shareImageTitle: 'My 2027',
+  /** The card's basis, with the reading's confidence label beside it and apart from the score and the tier: "Slow planets across 2027 · Reading confidence 70%". */
+  shareBasis: (confidence: string) => `Slow planets across 2027 · ${confidence}`,
+
   // ── A month ──────────────────────────────────────────────────────────
   monthTitle: (name: string) => `${name} 2027`,
   character: { focus: 'A focus month', balanced: 'An even month', reset: 'A reset month' } as Record<MonthCharacter, string>,
