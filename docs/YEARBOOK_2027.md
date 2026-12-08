@@ -175,30 +175,43 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
   (`src/lib/yearbook/emblem.ts`, held to `AlmanacEmblemPrint` coordinate for
   coordinate by `cover-card.test.ts`), "The 2027 almanac", "Your 2027", the
   signs in mono, the year score and its tier, the cadence of the months the
-  edition holds against the year's eclipses and Mercury's retrogrades, the
-  address, and the lockup with its ring turned to the Sun sign. It is saved
-  as `zodiacs-2027-almanac-cover.png`, the same name for everyone. Until it
-  is made, the preview box holds the reader's own plate.
+  edition holds against the year's eclipses and Mercury's retrogrades, under
+  it the basis "Slow planets across 2027 · Reading confidence NN%", the
+  address, and the lockup with its ring turned to the Sun sign. Signs on two
+  lines (Sagittarius three times) make their room above them, so the strip,
+  the basis and the address keep their places. It is saved as
+  `zodiacs-2027-almanac-cover.png`, the same name for everyone. Until it is
+  made, the preview box holds the reader's own plate.
 - The link, `/share/2027-almanac/` (`src/lib/yearbook/share.ts`), carries
   `s` the Sun sign, `m` the Moon sign only when the chart settles it, `r` the
   rising sign only with the Moon (the big three's rule), `v` the year score as
-  the cover prints it and `p` each pace the edition holds as a whole number
-  from 0 to 10: January's alone (`p=7`), or all twelve, comma separated. A
-  listed `ref` word is read and never passed on. Any other key, a repeated
-  key or a value off its pattern is not a cover: the page sends the browser
-  to its clean address, or to its plain page, and the picture answers 400. A
-  chart that does not settle its Sun sign still gets the card; its link is
-  then the almanac's own page.
+  the cover prints it, `p` each pace the edition holds as a whole number
+  from 0 to 10: January's alone (`p=7`), or all twelve, comma separated, and
+  `c` the reading's confidence as the cover's basis prints it: `55` for a
+  birth date, `70` with a birth time and place (`DAY_CONFIDENCES`,
+  `src/ai-tools/reading-confidence.ts`). A rising sign takes a birth time and
+  place, so `r` comes only with `c=70`. The page and both pictures print it
+  as "Reading confidence NN%" beside the reading's basis, never beside the
+  score or the tier (docs/positioning/site.md). A listed `ref` word is read
+  and never passed on. Any other key, a repeated key, a missing `c` or a
+  value off its pattern is not a cover: the page sends the browser to its
+  clean address, or to its plain page, and the picture answers 400. A chart
+  that does not settle its Sun sign still gets the card; its link is then
+  the almanac's own page.
 - The page and its picture are `yearbook-cover-link` and
   `yearbook-cover-image` in `src/server/result-preview.ts`, reached through
-  `api/compatibility.ts` by two rewrites, so no function is added. The
-  picture, `/api/og/almanac-cover`, is a 1200 × 630 PNG drawn from the link
-  and the committed eclipse and retrograde tables alone: the plate at the
-  left, "2027 ALMANAC", "My 2027", the signs, the year score and its tier,
-  and the lockup turned to the Sun sign. It has no launch switch, since the
-  page is live in every build, and neither the card, the page nor the
-  picture says anything about a price or the checkout. A query that is not a
-  cover opens the plain page with the almanac page's own card.
+  `api/compatibility.ts` by two rewrites, so no function is added. The page's
+  closing note is the reading's basis with its "Reading confidence NN%", and
+  it explains what reading confidence means, as the horoscope and
+  compatibility share pages do. The picture, `/api/og/almanac-cover`, is a
+  1200 × 630 PNG drawn from the link and the committed eclipse and
+  retrograde tables alone: the plate at the left, "2027 ALMANAC", "My 2027",
+  the signs, the year score and its tier, and at the foot the basis "Slow
+  planets across 2027 · Reading confidence NN%" over the lockup turned to
+  the Sun sign. It has no launch switch, since the page is live in every
+  build, and neither the card, the page nor the picture says anything about
+  a price or the checkout. A query that is not a cover opens the plain page
+  with the almanac page's own card.
 - The print edition leaves the card out (`src/styles/yearbook.css`).
 
 ## Privacy

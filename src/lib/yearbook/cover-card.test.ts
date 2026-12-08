@@ -11,18 +11,20 @@ import { refineIngressWindows, refineRetrogradeWindows } from '../nasa-instants'
 import { generalSky, type IngressWindowRecord, type SkyRetrograde } from '../year-sky/general';
 import type { EclipseRecord } from '../upcoming';
 import { TILTED_RING_DOTS, tiltedRingDots } from '../brand-lockup.mjs';
-import { STORY_MONO } from '../story-card';
+import { STORY_INK_2, STORY_LOCKUP, STORY_MONO, STORY_SAFE } from '../story-card';
 import { eclipseMarks, retrogradeLoops } from './sky-marks';
 import { PLATE, horizonLean, plateEclipses, plateLoops, platePaces, plateRays, plateSkyMarks, rayLength } from './emblem';
-import { COVER_STRIP, UNSHOWN_RAY_ALPHA, YEARBOOK_COVER_FILENAME, prepareYearbookCoverCard, yearbookCoverCardModel } from './cover-card';
-import type { YearbookCover } from './share';
+import { COVER_LINES, COVER_STRIP, UNSHOWN_RAY_ALPHA, YEARBOOK_COVER_FILENAME, prepareYearbookCoverCard, yearbookCoverCardModel } from './cover-card';
+import { yearbookCoverBasis, type YearbookCover } from './share';
 
 const ECLIPSES = (eclipsesData as { eclipses: EclipseRecord[] }).eclipses;
 const RETROGRADES = skyData.retrogrades as SkyRetrograde[];
 /** The 2027 sky everyone shares, as the cover card's preview image reads it from the committed tables. */
 const MARKS = plateSkyMarks(ECLIPSES, RETROGRADES);
-const YEAR: YearbookCover = { sun: 'leo', moon: 'scorpio', rising: 'libra', score: 6.6, paces: [7, 8, 6, 5, 6, 7, 8, 9, 7, 3, 6, 7] };
-const JANUARY: YearbookCover = { sun: 'capricorn', moon: null, rising: null, score: 4.2, paces: [7] };
+const YEAR: YearbookCover = { sun: 'leo', moon: 'scorpio', rising: 'libra', score: 6.6, paces: [7, 8, 6, 5, 6, 7, 8, 9, 7, 3, 6, 7], confidence: 70 };
+const JANUARY: YearbookCover = { sun: 'capricorn', moon: null, rising: null, score: 4.2, paces: [7], confidence: 55 };
+/** The longest signs line, which takes two lines on the card. */
+const LONG: YearbookCover = { sun: 'sagittarius', moon: 'sagittarius', rising: 'sagittarius', score: 10, paces: Array(12).fill(10), confidence: 70 };
 /** What a reader typed, saved or wrote on the printed cover: none of it may reach the card. */
 const SECRETS = { name: 'Test Person', dedication: 'For Sam', birthDate: '1998-03-20', birthTime: '06:00', birthplace: 'London', zone: 'Europe/London', latitude: 51.5, longitude: -0.12, giftCode: 'Z27G-ABCD-EFGH-JKMN-PQRS' };
 const FORBIDDEN = ['Test Person', 'For Sam', '1998', '03-20', '06:00', 'London', 'Europe', '51.5', '-0.12', 'Z27G'];
@@ -98,6 +100,7 @@ describe('the cover card’s model', () => {
       score: '6.6',
       outOf: 'of 10',
       tier: 'A supportive year',
+      basis: 'Slow planets across 2027 · Reading confidence 70%',
       address: 'zodiacs.org/2027-yearbook/',
       filename: 'zodiacs-2027-almanac-cover.png',
       front: 'leo',
@@ -123,6 +126,7 @@ describe('the cover card’s model', () => {
     expect(model.rays.map((ray) => ray.shown)).toEqual([true, ...Array(11).fill(false)]);
     expect(model.signs).toEqual(['Sun in Capricorn']);
     expect(model.tier).toBe('A balanced year');
+    expect(model.basis).toBe('Slow planets across 2027 · Reading confidence 55%');
     const january = COVER_STRIP.bottom - 0.7 * (COVER_STRIP.bottom - COVER_STRIP.top);
     expect(model.strip.months.map((month) => month.pace)).toEqual([7, ...Array(11).fill(null)]);
     expect(model.strip.path).toBe(`M${COVER_STRIP.left + 8} ${january}L${COVER_STRIP.left + COVER_STRIP.width / 12 - 8} ${january}`);
@@ -132,14 +136,14 @@ describe('the cover card’s model', () => {
   });
 
   it('keeps the brand’s own ring and leaves the signs out when the chart does not settle the Sun', () => {
-    const model = yearbookCoverCardModel({ sun: null, moon: 'scorpio', rising: 'libra', score: 5, paces: [5] }, null);
+    const model = yearbookCoverCardModel({ sun: null, moon: 'scorpio', rising: 'libra', score: 5, paces: [5], confidence: 55 }, null);
     expect(model.front).toBeNull();
     expect(model.signs).toEqual([]);
     expect(model.eclipses).toEqual([]);
     expect(model.strip.loops).toEqual([]);
   });
 
-  it('reads only the signs, the score and the paces: never a name, the cover line or a birth detail', () => {
+  it('reads only the signs, the score, the paces and the reading’s confidence: never a name, the cover line or a birth detail', () => {
     for (const cover of [YEAR, JANUARY]) {
       const model = yearbookCoverCardModel({ ...cover, ...SECRETS } as YearbookCover, MARKS);
       const text = JSON.stringify(model);
@@ -168,17 +172,23 @@ describe('the cover card’s model', () => {
 
 /** A 2D context that records what is painted, and a canvas that hands it out. */
 function recordingCanvas() {
-  const painted: { text: string; font: string; fill: unknown }[] = [];
+  const painted: { text: string; font: string; fill: unknown; y: number }[] = [];
   const arcs: { fill: unknown; r: number }[] = [];
   const paths: string[] = [];
   const state: Record<string, unknown> = {
     font: '', fillStyle: '', strokeStyle: '', globalAlpha: 1, lineWidth: 1, lineCap: 'butt', lineJoin: 'miter',
     textAlign: 'start', textBaseline: 'alphabetic', letterSpacing: '0px',
   };
+  // The vertical offset of translate() calls, so a painted line's y is where it lands on the card.
+  let dy = 0;
+  const saved: number[] = [];
   const context = new Proxy(state, {
     get(target, key: string) {
       if (key in target) return target[key];
-      if (key === 'fillText') return (text: string) => painted.push({ text, font: String(target.font), fill: target.fillStyle });
+      if (key === 'fillText') return (text: string, _x: number, y: number) => painted.push({ text, font: String(target.font), fill: target.fillStyle, y: y + dy });
+      if (key === 'save') return () => { saved.push(dy); };
+      if (key === 'restore') return () => { dy = saved.pop() ?? 0; };
+      if (key === 'translate') return (_x: number, y: number) => { dy += y; };
       // Every face measures as a monospace one would: 0.6 of the size a letter.
       if (key === 'measureText') return (text: string) => ({ width: [...text].length * Number(/(\d+)px/u.exec(String(target.font))?.[1] ?? 10) * 0.6 });
       if (key === 'arc') return (_x: number, _y: number, r: number) => arcs.push({ fill: target.fillStyle, r });
@@ -242,8 +252,47 @@ describe('drawing the cover card', () => {
   });
 
   it('breaks a long signs line between its parts, never inside one', async () => {
-    const { painted } = await draw({ sun: 'sagittarius', moon: 'sagittarius', rising: 'sagittarius', score: 10, paces: Array(12).fill(10) });
+    const { painted } = await draw(LONG);
     const lines = painted.filter((entry) => entry.font.includes(STORY_MONO) && entry.text.includes('Sagittarius')).map((entry) => entry.text);
     expect(lines).toEqual(['Sun in Sagittarius · Moon in Sagittarius', 'Sagittarius rising']);
+  });
+
+  it('prints the reading’s confidence once, in the basis at the foot under the cadence, apart from the score and the tier, on one signs line or two', async () => {
+    const at = (painted: { text: string; y: number }[], text: string) => {
+      const found = painted.filter((entry) => entry.text === text);
+      expect(found, text).toHaveLength(1);
+      return found[0].y;
+    };
+    const feet: number[][] = [];
+    for (const cover of [YEAR, JANUARY, LONG]) {
+      const { painted } = await draw(cover);
+      const model = yearbookCoverCardModel(cover, MARKS);
+      const basis = yearbookCoverBasis(cover.confidence);
+      expect(model.basis).toBe(basis);
+      expect(basis).toBe(`Slow planets across 2027 · Reading confidence ${cover.confidence}%`);
+      // Once, in the basis, in the strip's mono and muted ink: never beside the score or the tier.
+      const labels = painted.filter((entry) => entry.text.includes('Reading confidence'));
+      expect(labels.map((entry) => entry.text)).toEqual([basis]);
+      expect(labels[0].font).toBe(`400 22px ${STORY_MONO}`);
+      expect(labels[0].fill).toBe(STORY_INK_2);
+      const score = at(painted, model.score);
+      const tier = at(painted, model.tier);
+      const initials = [...new Set(painted.filter((entry) => /^[JFMASOND]$/u.test(entry.text)).map((entry) => entry.y))];
+      expect(initials).toHaveLength(1);
+      const line = at(painted, basis);
+      const address = at(painted, model.address);
+      // From the top: the score, the tier, the strip and its initials, the basis, the address and the lockup, each clear of the next.
+      expect(tier - score).toBeGreaterThanOrEqual(60);
+      expect(initials[0] - tier).toBeGreaterThanOrEqual(200);
+      expect(line - initials[0]).toBeGreaterThanOrEqual(40);
+      expect(address - line).toBeGreaterThanOrEqual(60);
+      expect(STORY_LOCKUP.centerY - address).toBeGreaterThanOrEqual(40);
+      // A second signs line makes its room above the signs: the kicker stays in the safe area, and nothing under the signs moves.
+      expect(at(painted, model.kicker) - 44 * 0.75).toBeGreaterThanOrEqual(STORY_SAFE.top);
+      expect(address).toBeLessThanOrEqual(STORY_SAFE.bottom);
+      feet.push([score, tier, initials[0], line, address]);
+    }
+    expect(feet[0]).toEqual([COVER_LINES.score, COVER_LINES.tier, COVER_LINES.initials, COVER_LINES.basis, COVER_LINES.address]);
+    expect(feet[2]).toEqual(feet[0]);
   });
 });

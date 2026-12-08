@@ -928,22 +928,31 @@ describe('the checkout switch', () => {
         // The plate's coordinates are decimals, so the birthplace's coordinates are looked for in the link below instead.
         for (const word of FORBIDDEN.filter((entry) => !/^-?\d+\.\d+$/u.test(entry))) expect(html, word).not.toContain(word);
       }
-      // The link and the words shared with it: the signs, the score and the paces the edition holds, nothing else.
+      // The link and the words shared with it: the signs, the score, the paces the edition holds and the reading's confidence, nothing else.
       const card = (off.AlmanacShare({ edition, paces, marks, origin: 'https://zodiacs.org' }) as { props: { children: { props: StoryCardShareProps } } }).props.children.props;
-      const cover = yearbookCover({ signs: edition.signs, score: edition.score, paces })!;
+      const cover = yearbookCover({ signs: edition.signs, score: edition.score, confidence: edition.confidence, paces })!;
+      expect(cover.confidence).toBe(edition.confidence);
       expect(card.pageUrl).toBe(yearbookCoverShareUrl('https://zodiacs.org', cover));
-      expect(card.pageUrl).toMatch(edition.unlocked ? /\?s=[a-z]+(?:&m=[a-z]+)?(?:&r=[a-z]+)?&v=\d{1,2}\.\d&p=\d{1,2}(?:,\d{1,2}){11}$/u : /\?s=[a-z]+(?:&m=[a-z]+)?(?:&r=[a-z]+)?&v=\d{1,2}\.\d&p=\d{1,2}$/u);
+      expect(card.pageUrl).toMatch(edition.unlocked ? /\?s=[a-z]+(?:&m=[a-z]+)?(?:&r=[a-z]+)?&v=\d{1,2}\.\d&p=\d{1,2}(?:,\d{1,2}){11}&c=(?:55|70)$/u : /\?s=[a-z]+(?:&m=[a-z]+)?(?:&r=[a-z]+)?&v=\d{1,2}\.\d&p=\d{1,2}&c=(?:55|70)$/u);
       expect(card.pageUrl).toContain(`s=${edition.signs.sun}`);
       expect(card.pageUrl.includes('&m=')).toBe(edition.timeKnown);
+      // A birth time and place read at 70, a birth date alone at 55, as the cover's basis prints it.
+      expect(card.pageUrl.endsWith(`&c=${edition.timeKnown ? 70 : 55}`)).toBe(true);
       expect(card.shareText).toBe(yearbookCoverShareText(cover));
+      expect(card.shareText).not.toContain('Reading confidence');
       expect(card.cardKey).toBe(yearbookCoverQuery(yearbookCoverShare(cover)!));
+      expect(card.cardKey.endsWith(`&c=${edition.confidence}`)).toBe(true);
       expect(typeof card.prepare).toBe('function');
       for (const word of FORBIDDEN) expect(`${card.pageUrl} ${card.shareText}`, word).not.toContain(word);
     }
-    // A chart that does not settle its Sun sign still gets the card; its link is the almanac's own page.
+    // A chart that does not settle its Sun sign still gets the card; its link is the almanac's own page, and its card is kept by its score, paces and confidence.
     const unsettled = { ...compose(untimed, false), signs: { sun: null, moon: null, rising: null } };
-    const card = (off.AlmanacShare({ edition: unsettled, paces: [unsettled.months[0].spread!.score, ...Array(11).fill(null)], marks, origin: 'https://zodiacs.org' }) as { props: { children: { props: StoryCardShareProps } } }).props.children.props;
+    const unsettledPaces = [unsettled.months[0].spread!.score, ...Array(11).fill(null)];
+    const card = (off.AlmanacShare({ edition: unsettled, paces: unsettledPaces, marks, origin: 'https://zodiacs.org' }) as { props: { children: { props: StoryCardShareProps } } }).props.children.props;
     expect(card.pageUrl).toBe(PAGE_URL);
+    const cover = yearbookCover({ signs: unsettled.signs, score: unsettled.score, confidence: unsettled.confidence, paces: unsettledPaces })!;
+    expect(unsettled.confidence).toBe(55);
+    expect(card.cardKey).toBe(`${cover.score.toFixed(1)}|${cover.paces.join(',')}|55`);
   });
 
   it('places the cover card right after the tools, loads its drawing only on request and leaves it out of print', () => {

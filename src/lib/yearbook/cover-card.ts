@@ -6,17 +6,18 @@
  *
  * It shows what the cover card's link carries (./share.ts) and nothing else:
  * the signs as far as the chart settles them, the year score and its tier,
- * the plate with each month's pace the edition holds, and the cadence of
- * those months against the dates everyone shares. Never a name, the printed
- * cover's line, a birth date, time or place; its file name is the same for
- * everyone. The lockup's ring turns to the Sun sign when the chart settles
- * it (DESIGN.md, "Brand Lockup").
+ * the plate with each month's pace the edition holds, the cadence of those
+ * months against the dates everyone shares, and under it the reading's basis
+ * with its "Reading confidence NN%", apart from the score and the tier. Never
+ * a name, the printed cover's line, a birth date, time or place; its file
+ * name is the same for everyone. The lockup's ring turns to the Sun sign when
+ * the chart settles it (DESIGN.md, "Brand Lockup").
  */
 import { ALMANAC_PATH, MONTH_NAMES, MONTH_SEASON_SIGNS } from './edition';
 import { ALMANAC_WORDS as W } from './copy';
 import { PLATE, horizonLean, plateEclipses, plateLoops, platePaces, plateRays, type PlateEclipse, type PlateLoop, type PlateRay, type PlateSkyMarks } from './emblem';
 import { splinePath } from './sky-marks';
-import { yearbookCoverSignsLine, type YearbookCover } from './share';
+import { yearbookCoverBasis, yearbookCoverSignsLine, type YearbookCover } from './share';
 import { scoreTier } from '../year-score/tier';
 import { SHARE_SIGNS, type ShareSign } from '../share-results';
 import { signBySlug } from '../signs';
@@ -42,14 +43,38 @@ import {
 export const YEARBOOK_COVER_FILENAME = 'zodiacs-2027-almanac-cover.png';
 
 /** Where the plate sits: 440 px square, centred under the kicker. */
-export const COVER_PLATE = Object.freeze({ size: 440, left: (STORY_W - 440) / 2, top: 360 });
+export const COVER_PLATE = Object.freeze({ size: 440, left: (STORY_W - 440) / 2, top: 348 });
 
 /** The cadence strip: twelve columns, pace 10 at its top and 0 at its foot, an ordinary month (5) on its middle line. */
-export const COVER_STRIP = Object.freeze({ left: 150, width: 780, top: 1318, bottom: 1438 });
+export const COVER_STRIP = Object.freeze({ left: 150, width: 780, top: 1306, bottom: 1426 });
 const COLUMN = COVER_STRIP.width / 12;
 
-/** A second signs line moves everything under it down by this much. */
+/**
+ * The baselines of the words, for signs on one line: the month initials sit
+ * under the strip, the basis under them, and the address over the lockup
+ * (STORY_LOCKUP), with more room above the address than above the basis, so
+ * the basis reads with the cadence and stays well clear of the score.
+ */
+export const COVER_LINES = Object.freeze({
+  kicker: 306,
+  title: 918,
+  signs: 988,
+  score: 1158,
+  tier: 1233,
+  initials: COVER_STRIP.bottom + 58,
+  basis: COVER_STRIP.bottom + 102,
+  address: 1594,
+});
+
+/**
+ * A second signs line takes SIGNS_LEADING. The room is made above it: the
+ * title and the signs rise by all of it, the plate by three quarters and the
+ * kicker by half, so the gaps around the plate close a little and the kicker
+ * stays inside the story's safe area, while the score, the tier, the strip,
+ * the basis and the address keep their places.
+ */
 const SIGNS_LEADING = 40;
+const SIGNS_LIFT = 40;
 
 /** The plate's own inks (the page's --hair-2, --hair-3, --ink-1 to --ink-3 and --void-0). */
 const HAIR_2 = 'rgba(198, 204, 218, 0.16)';
@@ -79,6 +104,8 @@ export interface CoverCardModel {
   score: string;
   outOf: string;
   tier: string;
+  /** "Slow planets across 2027 · Reading confidence 70%", under the cadence and apart from the score and the tier. */
+  basis: string;
   address: string;
   filename: string;
   /** The Sun sign the lockup's ring brings to the front, or null for the brand's own ring. */
@@ -106,7 +133,8 @@ const stripAt = (position: number) => COVER_STRIP.left + Math.min(Math.max(posit
 
 /**
  * What the card draws, worked out apart from the drawing so a test can read
- * it. It reads the cover's signs, score and paces, and nothing else from it.
+ * it. It reads the cover's signs, score, paces and reading confidence, and
+ * nothing else from it.
  */
 export function yearbookCoverCardModel(cover: YearbookCover, marks: PlateSkyMarks | null): CoverCardModel {
   const sun = isSign(cover.sun) ? cover.sun : null;
@@ -132,6 +160,7 @@ export function yearbookCoverCardModel(cover: YearbookCover, marks: PlateSkyMark
     score: score.toFixed(1),
     outOf: W.outOfTen,
     tier: scoreTier(score).label,
+    basis: yearbookCoverBasis(cover.confidence),
     address: `zodiacs.org${ALMANAC_PATH}`,
     filename: YEARBOOK_COVER_FILENAME,
     front: sun,
@@ -164,11 +193,11 @@ function drawInnerRule(ctx: CanvasRenderingContext2D): void {
   ctx.restore();
 }
 
-/** The plate, as the cover draws it, at 440 px. */
-function drawPlate(ctx: CanvasRenderingContext2D, model: CoverCardModel): void {
+/** The plate, as the cover draws it, at 440 px, `lift` px above its place. */
+function drawPlate(ctx: CanvasRenderingContext2D, model: CoverCardModel, lift: number): void {
   const { center, ring, loop } = PLATE;
   ctx.save();
-  ctx.translate(COVER_PLATE.left, COVER_PLATE.top);
+  ctx.translate(COVER_PLATE.left, COVER_PLATE.top - lift);
   ctx.scale(COVER_PLATE.size / PLATE.box, COVER_PLATE.size / PLATE.box);
   const ellipse = (rx: number, ry: number, degrees: number, stroke: string, width: number) => {
     ctx.strokeStyle = stroke;
@@ -328,7 +357,7 @@ function drawStrip(ctx: CanvasRenderingContext2D, model: CoverCardModel, shift: 
   ctx.font = `400 22px ${STORY_MONO}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  for (const month of strip.months) ctx.fillText(month.initial, month.x, COVER_STRIP.bottom + 58);
+  for (const month of strip.months) ctx.fillText(month.initial, month.x, COVER_LINES.initials);
   ctx.restore();
 }
 
@@ -343,27 +372,33 @@ export async function prepareYearbookCoverCard(cover: YearbookCover, marks: Plat
   drawStoryGround(ctx, model.seed);
   drawInnerRule(ctx);
 
+  // The signs are measured first, so a second line can make its room above them.
+  const signsFont = `400 28px ${STORY_MONO}`;
+  ctx.font = signsFont;
+  const lines = signLines(ctx, model.signs, 900);
+  const room = Math.max(0, lines.length - 1) * SIGNS_LEADING;
+  const lift = Math.min(room, SIGNS_LIFT);
+  const shift = room - lift;
+
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = STORY_INK_2;
   ctx.font = `italic 400 44px ${STORY_SERIF}`;
-  ctx.fillText(model.kicker, STORY_W / 2, 318);
+  ctx.fillText(model.kicker, STORY_W / 2, COVER_LINES.kicker - lift / 2);
 
-  drawPlate(ctx, model);
+  drawPlate(ctx, model, (lift * 3) / 4);
 
   ctx.textAlign = 'center';
   ctx.fillStyle = STORY_INK_0;
   fitStoryLine(ctx, model.title, 900, 132, 96, (px) => `500 ${px}px ${STORY_SERIF}`);
-  ctx.fillText(model.title, STORY_W / 2, 930);
+  ctx.fillText(model.title, STORY_W / 2, COVER_LINES.title - lift);
 
-  ctx.font = `400 28px ${STORY_MONO}`;
-  const lines = signLines(ctx, model.signs, 900);
+  ctx.font = signsFont;
   ctx.fillStyle = STORY_INK_1;
-  lines.forEach((line, index) => ctx.fillText(line, STORY_W / 2, 1000 + index * SIGNS_LEADING));
-  const shift = Math.max(0, lines.length - 1) * SIGNS_LEADING;
+  lines.forEach((line, index) => ctx.fillText(line, STORY_W / 2, COVER_LINES.signs - lift + index * SIGNS_LEADING));
 
   // The year score on one baseline, centred: its label, the number large, then "of 10".
-  const baseline = 1170 + shift;
+  const baseline = COVER_LINES.score + shift;
   const runs = [
     { text: model.scoreLabel, font: `italic 400 36px ${STORY_SERIF}`, color: STORY_INK_2, gap: 22 },
     { text: model.score, font: `500 168px ${STORY_SERIF}`, color: STORY_INK_0, gap: 18 },
@@ -382,14 +417,18 @@ export async function prepareYearbookCoverCard(cover: YearbookCover, marks: Plat
   ctx.textAlign = 'center';
   ctx.fillStyle = STORY_INK_0;
   fitStoryLine(ctx, model.tier, 900, 56, 40, (px) => `400 ${px}px ${STORY_SERIF}`);
-  ctx.fillText(model.tier, STORY_W / 2, 1245 + shift);
+  ctx.fillText(model.tier, STORY_W / 2, COVER_LINES.tier + shift);
 
   drawStrip(ctx, model, shift);
 
+  // The reading's basis and its confidence, under the cadence it reads: never beside the score or the tier.
   ctx.fillStyle = STORY_INK_2;
-  ctx.font = `400 24px ${STORY_MONO}`;
+  ctx.font = `400 22px ${STORY_MONO}`;
   ctx.textAlign = 'center';
-  ctx.fillText(model.address, STORY_W / 2, 1586);
+  ctx.fillText(model.basis, STORY_W / 2, COVER_LINES.basis + shift);
+
+  ctx.font = `400 24px ${STORY_MONO}`;
+  ctx.fillText(model.address, STORY_W / 2, COVER_LINES.address);
 
   await drawStoryLockup(ctx, model.front);
   return { blob: await storyPng(canvas), filename: model.filename };

@@ -69,7 +69,7 @@ import { PNG } from 'pngjs';
 import { render as renderMarkup } from 'preact-render-to-string';
 import { TILTED_RING_DOTS, tiltedRingDots } from '../lib/brand-lockup.mjs';
 import { plateSkyMarks } from '../lib/yearbook/emblem';
-import { parseYearbookCoverShare } from '../lib/yearbook/share';
+import { parseYearbookCoverShare, yearbookCoverBasis } from '../lib/yearbook/share';
 import { ALMANAC_WORDS } from '../lib/yearbook/copy';
 import { OG_EN } from '../strings/seo.en.mjs';
 import {
@@ -1241,8 +1241,8 @@ describe('the Your day share page clears every key it does not use from the addr
 });
 
 describe('the 2027 almanac’s cover card', () => {
-  const YEAR = 's=leo&m=scorpio&r=libra&v=6.6&p=7,8,6,5,6,7,8,9,7,3,6,7';
-  const JANUARY = 's=capricorn&v=4.2&p=7';
+  const YEAR = 's=leo&m=scorpio&r=libra&v=6.6&p=7,8,6,5,6,7,8,9,7,3,6,7&c=70';
+  const JANUARY = 's=capricorn&v=4.2&p=7&c=55';
   const IMAGE = 'content="https://zodiacs.org/api/og/almanac-cover?';
   /** Nothing sold, held back or locked: the almanac's checkout words never reach a cover. */
   const SELLING = /\$\s?\d|\bcheckout\b|\bstripe\b|\bunlock\w*|\bpreview\b|\bfull (?:almanac|year)\b|\bgift codes?\b|\bbuy\b|\bpurchase\w*|\bteaser\b|In the full almanac/iu;
@@ -1278,12 +1278,21 @@ describe('the 2027 almanac’s cover card', () => {
     expect(html).toContain('<title>My 2027 almanac: 6.6 out of 10</title>');
     expect(html).toContain('<h1>My 2027 almanac: 6.6 out of 10</h1>');
     expect(html).toContain('<meta property="og:description" content="A supportive year. Sun in Leo, Moon in Scorpio, Libra rising.">');
-    expect(html).toContain(`${IMAGE}s=leo&amp;m=scorpio&amp;r=libra&amp;v=6.6&amp;p=7,8,6,5,6,7,8,9,7,3,6,7">`);
+    expect(html).toContain(`${IMAGE}s=leo&amp;m=scorpio&amp;r=libra&amp;v=6.6&amp;p=7,8,6,5,6,7,8,9,7,3,6,7&amp;c=70">`);
     expect(html).toContain('<meta property="og:image:type" content="image/png">');
+    expect(html).toContain('<meta property="og:image:alt" content="The cover of my 2027 almanac: a year score of 6.6 out of 10, a supportive year. Sun in Leo, Moon in Scorpio, Libra rising. Reading confidence 70%.">');
     expect(html).toContain('<p class="lede">A supportive year. More of the slow-planet weather helps than presses.</p>');
     expect(html).toContain('<a class="cta" href="/2027-yearbook/">Open your own 2027 almanac</a>');
-    expect(html).toContain(`<p class="note">${YEARBOOK_COVER_SHARE_NOTE}</p>`);
     expect(html).toContain('<meta name="robots" content="noindex,nofollow,noarchive">');
+    // The reading's confidence sits with its basis, the closing note, and the page says what the number means.
+    expect(html).toContain(`<p class="note">${YEARBOOK_COVER_SHARE_NOTE} Reading confidence 70%.</p>`);
+    expect(html).toContain(`<small>${READING_CONFIDENCE_NOTE}</small>`);
+    expect(html).toContain(`<details class="note"><summary>${READING_CONFIDENCE_FAQ.q}</summary><p>${READING_CONFIDENCE_NOTE}</p></details>`);
+    // Never beside the verdict: not in the heading, the title, the description or the tier's lede.
+    expect(words(html).match(/Reading confidence 70%/gu)).toHaveLength(4);
+    for (const verdict of [/<title>[^<]*<\/title>/u, /<h1>[^<]*<\/h1>/u, /<p class="lede">[^<]*<\/p>/u, /<meta property="og:description" content="[^"]*">/u, /<meta name="twitter:description" content="[^"]*">/u]) {
+      expect(html.match(verdict)![0], String(verdict)).not.toContain('Reading confidence');
+    }
     expect(html).not.toMatch(/[–—]/u);
     expect(words(html)).not.toMatch(SELLING);
     expect(html).not.toMatch(BIRTH);
@@ -1294,15 +1303,23 @@ describe('the 2027 almanac’s cover card', () => {
   it('opens a January edition’s cover with January’s pace alone, and a chart without a Moon without one', async () => {
     const html = await (await link(JANUARY)).text();
     expect(html).toContain('<h1>My 2027 almanac: 4.2 out of 10</h1>');
-    expect(html).toContain(`${IMAGE}s=capricorn&amp;v=4.2&amp;p=7">`);
+    expect(html).toContain(`${IMAGE}s=capricorn&amp;v=4.2&amp;p=7&amp;c=55">`);
     expect(html).toContain('content="A balanced year. Sun in Capricorn."');
+    expect(html).toContain('<meta property="og:image:alt" content="The cover of my 2027 almanac: a year score of 4.2 out of 10, a balanced year. Sun in Capricorn. Reading confidence 55%.">');
+    expect(html).toContain(`<p class="note">${YEARBOOK_COVER_SHARE_NOTE} Reading confidence 55%.</p>`);
+    expect(html).toContain(`<small>${READING_CONFIDENCE_NOTE}</small>`);
+    expect(html).not.toContain('Reading confidence 70%');
     expect(html).not.toMatch(/Moon in|rising/u);
     expect(words(html)).not.toMatch(SELLING);
   });
 
   it('opens the almanac’s plain page, with the almanac page’s own card, for a query that is not a cover', async () => {
     expect(YEARBOOK_PAGE_CARD).toEqual({ path: OG_EN.yearbook.image, alt: OG_EN.yearbook.alt });
-    for (const query of ['', 's=leo', 's=leo&v=11.0&p=7', 's=leo&r=libra&v=6.6&p=7', 's=leo&v=6.6&p=7,8', 's=ophiuchus&v=6.6&p=7']) {
+    for (const query of [
+      '', 's=leo', 's=leo&v=11.0&p=7&c=70', 's=leo&r=libra&v=6.6&p=7&c=70', 's=leo&v=6.6&p=7,8&c=70', 's=ophiuchus&v=6.6&p=7&c=70',
+      // A reading without its confidence, or with one no reading of a dated chart has, or a rising sign read without the place.
+      's=leo&v=6.6&p=7', 's=leo&v=6.6&p=7&c=40', 's=leo&v=6.6&p=7&c=75', 's=leo&v=6.6&p=7&c=99', 's=leo&m=scorpio&r=libra&v=6.6&p=7&c=55',
+    ]) {
       const res = await link(query);
       // A query with nothing of a cover's in it opens the plain page; anything else goes to it first.
       const html = res.status === 303 ? await (await link(new URL(res.headers.get('location')!).search.slice(1))).text() : await res.text();
@@ -1318,12 +1335,16 @@ describe('the 2027 almanac’s cover card', () => {
 
   it('sends a link carrying a birth detail, a name or an app’s key to its own clean address, and a repeated key to the plain page', async () => {
     const cases: [Record<string, string | string[]>, string][] = [
-      [{ s: 'leo', v: '6.6', p: '7', d: '1998-03-20' }, 'https://zodiacs.org/share/2027-almanac/?s=leo&v=6.6&p=7'],
-      [{ s: 'leo', name: 'Test Person', dedication: 'For Sam', v: '6.6', p: '7', lat: '51.5', lon: '-0.12', place: 'London', t: '06:00' }, 'https://zodiacs.org/share/2027-almanac/?s=leo&v=6.6&p=7'],
-      [{ fbclid: 'IwAR0', s: 'leo', m: 'scorpio', r: 'libra', v: '6.6', p: '7,8,6,5,6,7,8,9,7,3,6,7', ref: 'card', utm_source: 'share' }, `https://zodiacs.org/share/2027-almanac/?${YEAR}&ref=card`],
-      [{ v: '6.6', p: '7', s: 'leo' }, 'https://zodiacs.org/share/2027-almanac/?s=leo&v=6.6&p=7'],
-      [{ s: ['leo', 'virgo'], v: '6.6', p: '7' }, 'https://zodiacs.org/share/2027-almanac/'],
-      [{ s: 'leo', v: '6.6', p: '7', ref: 'tiktok' }, 'https://zodiacs.org/share/2027-almanac/'],
+      [{ s: 'leo', v: '6.6', p: '7', c: '55', d: '1998-03-20' }, 'https://zodiacs.org/share/2027-almanac/?s=leo&v=6.6&p=7&c=55'],
+      [{ s: 'leo', name: 'Test Person', dedication: 'For Sam', v: '6.6', p: '7', c: '55', lat: '51.5', lon: '-0.12', place: 'London', t: '06:00' }, 'https://zodiacs.org/share/2027-almanac/?s=leo&v=6.6&p=7&c=55'],
+      [{ fbclid: 'IwAR0', s: 'leo', m: 'scorpio', r: 'libra', v: '6.6', p: '7,8,6,5,6,7,8,9,7,3,6,7', c: '70', ref: 'card', utm_source: 'share' }, `https://zodiacs.org/share/2027-almanac/?${YEAR}&ref=card`],
+      [{ c: '70', v: '6.6', p: '7', s: 'leo' }, 'https://zodiacs.org/share/2027-almanac/?s=leo&v=6.6&p=7&c=70'],
+      [{ s: ['leo', 'virgo'], v: '6.6', p: '7', c: '70' }, 'https://zodiacs.org/share/2027-almanac/'],
+      [{ s: 'leo', v: '6.6', p: '7', c: ['70', '55'] }, 'https://zodiacs.org/share/2027-almanac/'],
+      [{ s: 'leo', v: '6.6', p: '7', c: '70', ref: 'tiktok' }, 'https://zodiacs.org/share/2027-almanac/'],
+      // A reading without its confidence, or a rising sign read at 55, is not a cover.
+      [{ s: 'leo', v: '6.6', p: '7', d: '1998-03-20' }, 'https://zodiacs.org/share/2027-almanac/'],
+      [{ s: 'leo', m: 'scorpio', r: 'libra', v: '6.6', p: '7', c: '55' }, 'https://zodiacs.org/share/2027-almanac/'],
       [{ d: '1998-03-20' }, 'https://zodiacs.org/share/2027-almanac/'],
     ];
     for (const [query, location] of cases) {
@@ -1344,7 +1365,7 @@ describe('the 2027 almanac’s cover card', () => {
     for (const query of [YEAR, YEAR.replaceAll(',', '%2C'), `${YEAR}&ref=card`]) {
       const res = await link(query);
       expect(res.status, query).toBe(200);
-      expect(await res.text()).toContain(`${IMAGE}s=leo&amp;m=scorpio&amp;r=libra&amp;v=6.6&amp;p=7,8,6,5,6,7,8,9,7,3,6,7">`);
+      expect(await res.text()).toContain(`${IMAGE}s=leo&amp;m=scorpio&amp;r=libra&amp;v=6.6&amp;p=7,8,6,5,6,7,8,9,7,3,6,7&amp;c=70">`);
     }
     const res = await node('yearbook-cover-link', Object.fromEntries(new URLSearchParams(YEAR)));
     expect(res.statusCode).toBe(200);
@@ -1354,7 +1375,7 @@ describe('the 2027 almanac’s cover card', () => {
   it('draws the cover as a sharp 1200 × 630 PNG from the link and the committed tables alone', async () => {
     const fetchSpy = vi.fn(() => { throw new Error('The cover card must not fetch anything.'); });
     vi.stubGlobal('fetch', fetchSpy);
-    for (const query of [YEAR, JANUARY, 's=sagittarius&m=sagittarius&r=sagittarius&v=10.0&p=10,10,10,10,10,10,10,10,10,10,10,10', 's=aries&m=cancer&v=0.0&p=0', `${JANUARY}&ref=card`]) {
+    for (const query of [YEAR, JANUARY, 's=sagittarius&m=sagittarius&r=sagittarius&v=10.0&p=10,10,10,10,10,10,10,10,10,10,10,10&c=70', 's=aries&m=cancer&v=0.0&p=0&c=55', `${JANUARY}&ref=card`]) {
       const response = await image(query);
       const png = Buffer.from(await response.arrayBuffer());
       expect(response.status, query).toBe(200);
@@ -1376,7 +1397,13 @@ describe('the 2027 almanac’s cover card', () => {
   }, 60_000);
 
   it('refuses a picture for anything that is not a cover: a birth detail, a name, an unknown or repeated key, or another method', async () => {
-    for (const query of ['', 's=leo&v=6.6', 's=leo&p=7', `${YEAR}&d=1998-03-20`, `${JANUARY}&name=Test+Person`, `${JANUARY}&dedication=For+Sam`, `${JANUARY}&lat=51.5`, 's=leo&r=libra&v=6.6&p=7', 's=leo&v=6.66&p=7', 's=leo&v=6.6&p=11', 's=leo&v=6.6&p=7,8', `${JANUARY}&ref=tiktok`, `${JANUARY}&s=leo`]) {
+    for (const query of [
+      '', 's=leo&v=6.6&c=70', 's=leo&p=7&c=70', `${YEAR}&d=1998-03-20`, `${JANUARY}&name=Test+Person`, `${JANUARY}&dedication=For+Sam`, `${JANUARY}&lat=51.5`,
+      's=leo&r=libra&v=6.6&p=7&c=70', 's=leo&v=6.66&p=7&c=70', 's=leo&v=6.6&p=11&c=70', 's=leo&v=6.6&p=7,8&c=70', `${JANUARY}&ref=tiktok`, `${JANUARY}&s=leo`,
+      // Without the reading's confidence, with one off the rule, given twice, or a rising sign read at 55.
+      's=leo&v=6.6&p=7', 's=leo&v=6.6&p=7&c=', 's=leo&v=6.6&p=7&c=40', 's=leo&v=6.6&p=7&c=75', 's=leo&v=6.6&p=7&c=99', 's=leo&v=6.6&p=7&c=070', `${JANUARY}&c=70`,
+      's=leo&m=scorpio&r=libra&v=6.6&p=7&c=55',
+    ]) {
       const response = await image(query);
       expect(response.status, query).toBe(400);
       expect(response.headers.get('x-robots-tag')).toContain('noindex');
@@ -1385,15 +1412,22 @@ describe('the 2027 almanac’s cover card', () => {
     expect((await handleYearbookCoverLinkRequest(new Request(`https://zodiacs.org/share/2027-almanac/?${JANUARY}`, { method: 'POST' }))).status).toBe(405);
     // The deployed entry passes the picture its own keys alone, each once.
     expect((await node('yearbook-cover-image', { ...Object.fromEntries(new URLSearchParams(JANUARY)), fbclid: 'IwAR0' })).statusCode).toBe(400);
-    expect((await node('yearbook-cover-image', { s: 'capricorn', v: ['4.2', '4.3'], p: '7' })).statusCode).toBe(400);
+    expect((await node('yearbook-cover-image', { s: 'capricorn', v: ['4.2', '4.3'], p: '7', c: '55' })).statusCode).toBe(400);
+    expect((await node('yearbook-cover-image', { s: 'capricorn', v: '4.2', p: '7', c: ['55', '55'] })).statusCode).toBe(400);
   });
 
   it('draws the cover’s words: the running head, the title, the signs, the score and its tier, with the ring turned to the Sun sign', () => {
     const share = parseYearbookCoverShare(new URLSearchParams(YEAR))!;
     const markup = renderMarkup(yearbookCoverCard(share, MARKS));
-    for (const words of [ALMANAC_WORDS.shareImageKicker, ALMANAC_WORDS.shareImageTitle, almanacSignsLine(share), ALMANAC_WORDS.yearScoreLabel, '6.6', ALMANAC_WORDS.outOfTen, 'A supportive year', 'ZODIACS']) {
+    for (const words of [ALMANAC_WORDS.shareImageKicker, ALMANAC_WORDS.shareImageTitle, almanacSignsLine(share), ALMANAC_WORDS.yearScoreLabel, '6.6', ALMANAC_WORDS.outOfTen, 'A supportive year', yearbookCoverBasis(70), 'ZODIACS']) {
       expect(markup, words).toContain(words);
     }
+    // The reading's confidence once, in the basis at the foot: after the tier, before the lockup, never beside the score or the tier.
+    expect(markup.match(/Reading confidence/gu)).toHaveLength(1);
+    expect(markup.indexOf(yearbookCoverBasis(70))).toBeGreaterThan(markup.indexOf('>A supportive year<'));
+    expect(markup.indexOf(yearbookCoverBasis(70))).toBeLessThan(markup.indexOf('ZODIACS'));
+    expect(markup).toMatch(new RegExp(`>${yearbookCoverBasis(70)}</div>`, 'u'));
+    expect(renderMarkup(yearbookCoverCard(parseYearbookCoverShare(new URLSearchParams(JANUARY))!, MARKS))).toContain(yearbookCoverBasis(55));
     expect(almanacSignsLine(share)).toBe('Sun in Leo · Moon in Scorpio · Libra rising');
     expect(markup).toContain('text-transform:uppercase');
     expect(markup).not.toMatch(/[–—]/u);

@@ -88,11 +88,13 @@ import {
   YEARBOOK_COVER_SHARE_KEYS,
   YEARBOOK_COVER_SHARE_PATH,
   parseYearbookCoverShare,
+  yearbookCoverBasis,
   yearbookCoverCleanQuery,
   yearbookCoverQuery,
   yearbookCoverSignsLine,
   type YearbookCoverShare,
 } from '../lib/yearbook/share.js';
+import { readingConfidenceText } from '../ai-tools/reading-confidence.js';
 import { PLATE, horizonLean, plateEclipses, plateLoops, platePaces, plateRays, plateSkyMarks, type PlateSkyMarks } from '../lib/yearbook/emblem.js';
 import { ALMANAC_PATH } from '../lib/yearbook/edition.js';
 import { ALMANAC_WORDS } from '../lib/yearbook/copy.js';
@@ -992,7 +994,7 @@ export function inviteCard(model: InviteCardModel, images: Map<ShareSign, string
 // (docs/YEARBOOK_2027.md): the void inside a double hairline rule, the plate
 // at the left in the cover's own geometry (src/lib/yearbook/emblem.ts), and
 // at the right the running head, the title, the signs, the year score and
-// its tier, with the lockup at the foot.
+// its tier, with the reading's basis and confidence and the lockup at the foot.
 
 /** The plate's inks: the ring a step brighter than the meridian, the dashed ecliptic in --ink-3. */
 const PLATE_RING = 'rgba(198,204,218,0.28)';
@@ -1053,30 +1055,44 @@ export const almanacTierLead = (score: number) => {
 };
 
 /**
+ * The right column runs from 40px under the top edge to the lockup, 60px above
+ * the foot, with the basis line just over the lockup. The words are centred
+ * in the room above the basis, so signs on two lines (Sagittarius three times)
+ * still leave more space between the tier and the basis than between the
+ * basis and the lockup.
+ */
+const ALMANAC_COLUMN = Object.freeze({ left: 600, top: 40, bottom: 60, width: 536 });
+
+/**
  * The cover card a reader shares from their almanac, at 1200 × 630: their
  * signs, the year score and its tier, and the plate with each month's pace
- * the link holds; the lockup's ring brings their Sun sign to the front. It
- * carries no name, cover line or birth detail, and no price or offer.
+ * the link holds; at the foot, the reading's basis with its "Reading
+ * confidence NN%", apart from the score and the tier, over the lockup, whose
+ * ring brings their Sun sign to the front. It carries no name, cover line or
+ * birth detail, and no price or offer.
  */
 export function yearbookCoverCard(share: YearbookCoverShare, marks: PlateSkyMarks) {
   const tier = scoreTier(share.score);
   const text = (size: number, extra: Record<string, unknown> = {}) => ({ display: 'flex', fontFamily: SERIF, fontWeight: 500, fontSize: size, lineHeight: 1, color: INK, ...extra });
+  const column = ALMANAC_COLUMN;
   return h('div', { style: { width: `${WIDTH}px`, height: `${HEIGHT}px`, display: 'flex', position: 'relative', background: VOID, color: INK, fontFamily: 'Noto' } },
     h('div', { style: { display: 'flex', position: 'absolute', left: '22px', top: '22px', width: `${WIDTH - 44}px`, height: `${HEIGHT - 44}px`, border: '1.5px solid #1C2130', borderRadius: '26px' } }),
     h('div', { style: { display: 'flex', position: 'absolute', left: '32px', top: '32px', width: `${WIDTH - 64}px`, height: `${HEIGHT - 64}px`, border: `1px solid ${PLATE_RING}`, borderRadius: '18px' } }),
     h('div', { style: { display: 'flex', position: 'absolute', left: '72px', top: '85px' } }, almanacPlate(share, marks, 460)),
-    h('div', { style: { display: 'flex', flexDirection: 'column', justifyContent: 'center', position: 'absolute', left: '600px', top: '40px', width: '536px', height: '470px' } },
-      h('div', { style: { display: 'flex', fontFamily: SERIF, fontWeight: 400, fontSize: 20, lineHeight: 1, letterSpacing: '4px', textTransform: 'uppercase', color: MUTED } }, ALMANAC_WORDS.shareImageKicker),
-      h('div', { style: text(84, { marginTop: '16px' }) }, ALMANAC_WORDS.shareImageTitle),
-      h('div', { style: { display: 'flex', fontSize: 22, lineHeight: 1.45, letterSpacing: '0.4px', color: INK_SOFT, marginTop: '18px', maxWidth: '536px' } }, almanacSignsLine(share)),
-      h('div', { style: { display: 'flex', width: '72px', height: '1.5px', marginTop: '26px', background: HUES[share.sun] } }),
-      h('div', { style: { display: 'flex', alignItems: 'flex-end', marginTop: '14px' } },
-        h('div', { style: { display: 'flex', fontSize: 22, lineHeight: 1, color: MUTED, marginRight: '16px', marginBottom: `${scoreFoot(22, NOTO_FOOT)}px` } }, ALMANAC_WORDS.yearScoreLabel),
-        h('div', { style: text(SCORE_SIZE) }, share.score.toFixed(1)),
-        h('div', { style: text(34, { fontWeight: 400, color: MUTED, marginLeft: '14px', marginBottom: `${scoreFoot(34, GARAMOND_FOOT)}px` }) }, ALMANAC_WORDS.outOfTen)),
-      h('div', { style: text(38, { fontWeight: 400, lineHeight: 1.2, marginTop: '8px' }) }, tier.label)),
-    h('div', { style: { display: 'flex', position: 'absolute', left: '600px', bottom: '66px' } },
-      lockupImage(LOCKUP_SIZE.image, { name: INK, dot: CARD_MUTED, tld: INK_SOFT }, share.sun)));
+    h('div', { style: { display: 'flex', flexDirection: 'column', position: 'absolute', left: `${column.left}px`, top: `${column.top}px`, width: `${column.width}px`, height: `${HEIGHT - column.top - column.bottom}px` } },
+      h('div', { style: { display: 'flex', flexDirection: 'column', justifyContent: 'center', flexGrow: 1 } },
+        h('div', { style: { display: 'flex', fontFamily: SERIF, fontWeight: 400, fontSize: 20, lineHeight: 1, letterSpacing: '4px', textTransform: 'uppercase', color: MUTED } }, ALMANAC_WORDS.shareImageKicker),
+        h('div', { style: text(84, { marginTop: '16px' }) }, ALMANAC_WORDS.shareImageTitle),
+        h('div', { style: { display: 'flex', fontSize: 22, lineHeight: 1.45, letterSpacing: '0.4px', color: INK_SOFT, marginTop: '18px', maxWidth: `${column.width}px` } }, almanacSignsLine(share)),
+        h('div', { style: { display: 'flex', width: '72px', height: '1.5px', marginTop: '26px', background: HUES[share.sun] } }),
+        h('div', { style: { display: 'flex', alignItems: 'flex-end', marginTop: '14px' } },
+          h('div', { style: { display: 'flex', fontSize: 22, lineHeight: 1, color: MUTED, marginRight: '16px', marginBottom: `${scoreFoot(22, NOTO_FOOT)}px` } }, ALMANAC_WORDS.yearScoreLabel),
+          h('div', { style: text(SCORE_SIZE) }, share.score.toFixed(1)),
+          h('div', { style: text(34, { fontWeight: 400, color: MUTED, marginLeft: '14px', marginBottom: `${scoreFoot(34, GARAMOND_FOOT)}px` }) }, ALMANAC_WORDS.outOfTen)),
+        h('div', { style: text(38, { fontWeight: 400, lineHeight: 1.2, marginTop: '8px' }) }, tier.label)),
+      h('div', { style: { display: 'flex', fontSize: 16, lineHeight: '20px', letterSpacing: '0.3px', color: MUTED, marginBottom: '12px' } }, yearbookCoverBasis(share.confidence)),
+      h('div', { style: { display: 'flex' } },
+        lockupImage(LOCKUP_SIZE.image, { name: INK, dot: CARD_MUTED, tld: INK_SOFT }, share.sun))));
 }
 
 // ── Responses ────────────────────────────────────────────────────────
@@ -2266,7 +2282,7 @@ export const YEARBOOK_PAGE_CARD = Object.freeze({
   alt: 'Your 2027 almanac: focus days, turning points and reset weeks, read from your own birth chart, beside the almanac’s mark, a horizon, a meridian and the ecliptic ringed by twelve month marks in the sign colours.',
 });
 
-/** The cover's share page's closing line: what the number is, as the Year Ahead Score's share page says it. */
+/** The cover's share page's closing line: what the number is, as the Year Ahead Score's share page says it. The page adds the reading's confidence after it. */
 export const YEARBOOK_COVER_SHARE_NOTE = 'Scored by Zodiacs from the slow planets’ transits to a birth chart across 2027. 5 is an ordinary year.';
 const YEARBOOK_COVER_ACTION = Object.freeze({ label: 'Open your own 2027 almanac', href: ALMANAC_PATH });
 
@@ -2302,16 +2318,19 @@ export async function handleYearbookCoverLinkRequest(request: Request): Promise<
   const tier = scoreTier(share.score);
   const score = share.score.toFixed(1);
   const signs = yearbookCoverSignsLine(share).split(' · ').join(', ');
+  const confidence = readingConfidenceText(share.confidence);
   return htmlResponse(sharePageHtml({
     title: `My 2027 almanac: ${score} out of 10`,
     description: `${tier.label}. ${signs}.`,
     heading: `My 2027 almanac: ${score} out of 10`,
     imageUrl: `${url.origin}${YEARBOOK_COVER_SHARE_IMAGE_PATH}?${yearbookCoverQuery(share)}`,
     imageType: 'image/png',
-    imageAlt: `The cover of my 2027 almanac: a year score of ${score} out of 10, ${tier.label.charAt(0).toLowerCase()}${tier.label.slice(1)}. ${signs}.`,
+    imageAlt: `The cover of my 2027 almanac: a year score of ${score} out of 10, ${tier.label.charAt(0).toLowerCase()}${tier.label.slice(1)}. ${signs}. ${confidence}.`,
     explanation: `${tier.label}. ${almanacTierLead(share.score)}`,
+    confidenceNote: READING_CONFIDENCE_NOTE,
     action: { ...YEARBOOK_COVER_ACTION },
-    note: YEARBOOK_COVER_SHARE_NOTE,
+    // The reading's confidence sits with its basis, never beside the score or the tier.
+    note: `${YEARBOOK_COVER_SHARE_NOTE} ${confidence}.`,
   }));
 }
 

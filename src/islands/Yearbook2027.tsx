@@ -32,9 +32,9 @@
  * The cover card (AlmanacShare) is a story image of the cover, drawn on this
  * device only when asked for (src/lib/yearbook/cover-card.ts, loaded then),
  * and a link to its share page (/share/2027-almanac/). Both carry the signs
- * the chart settles, the year score and the paces the edition holds
- * (src/lib/yearbook/share.ts), never a name, the cover line or a birth detail;
- * the print edition leaves the card out.
+ * the chart settles, the year score, the paces the edition holds and the
+ * reading's confidence (src/lib/yearbook/share.ts), never a name, the cover
+ * line or a birth detail; the print edition leaves the card out.
  *
  * The gift card (src/lib/yearbook/gift-card.ts) is drawn here and printed on
  * its own. Its QR code (src/lib/yearbook/qr.ts, loaded when the card opens)
@@ -354,25 +354,26 @@ export function AlmanacExports({ edition, onCalendar, onPrint }: { edition: Alma
 
 /**
  * The cover card to share, under the tools: the story image is drawn on this
- * device only when the reader asks for it, from the same signs, score and
- * paces its link carries. A chart that does not settle its Sun sign still
- * gets the card; its link is then the almanac's own page. The preview box
- * holds the reader's own plate until the card is made; StoryCardShare keeps
- * every box its size in every state, so making the card moves nothing.
+ * device only when the reader asks for it, from the same signs, score, paces
+ * and reading confidence its link carries. A chart that does not settle its
+ * Sun sign still gets the card; its link is then the almanac's own page. The
+ * preview box holds the reader's own plate until the card is made;
+ * StoryCardShare keeps every box its size in every state, so making the card
+ * moves nothing.
  */
 export function AlmanacShare({ edition, paces, marks, origin }: {
-  edition: Pick<AlmanacEdition, 'signs' | 'score'>;
+  edition: Pick<AlmanacEdition, 'signs' | 'score' | 'confidence'>;
   /** Each month's pace when the edition holds it, else null, as the cover takes them. */
   paces: readonly (number | null)[];
   marks: EmblemMarks;
   origin: string;
 }) {
-  const cover = yearbookCover({ signs: edition.signs, score: edition.score, paces });
+  const cover = yearbookCover({ signs: edition.signs, score: edition.score, confidence: edition.confidence, paces });
   if (!cover) return null;
   const share = yearbookCoverShare(cover);
   return <div class="yb-share" data-yearbook-share>
     <StoryCardShare
-      cardKey={share ? yearbookCoverQuery(share) : `${cover.score.toFixed(1)}|${cover.paces.join(',')}`}
+      cardKey={share ? yearbookCoverQuery(share) : `${cover.score.toFixed(1)}|${cover.paces.join(',')}|${cover.confidence}`}
       prepare={async () => (await loadCoverCard()).prepareYearbookCoverCard(cover, marks)}
       pageUrl={yearbookCoverShareUrl(origin, cover) ?? PAGE_URL}
       shareText={yearbookCoverShareText(cover)}

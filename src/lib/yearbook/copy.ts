@@ -216,6 +216,8 @@ export const ALMANAC_WORDS = {
   /** The link preview's running head, drawn in capitals, and its title: the sender's own year. */
   shareImageKicker: '2027 almanac',
   shareImageTitle: 'My 2027',
+  /** The card's basis, with the reading's confidence label beside it and apart from the score and the tier: "Slow planets across 2027 · Reading confidence 70%". */
+  shareBasis: (confidence: string) => `Slow planets across 2027 · ${confidence}`,
 
   // ── A month ──────────────────────────────────────────────────────────
   monthTitle: (name: string) => `${name} 2027`,
