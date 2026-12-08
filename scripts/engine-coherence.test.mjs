@@ -462,6 +462,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ["src/layouts/Base.astro", {
     exprs: [
+      "<script is:inline set:html={PROFILE_ACCESS_HEAD_SCRIPT} />",
       "<script is:inline data-profile-access-loader set:html={accountAccessLoader} />",
       "import('/assets/webmcp-register.js?v=calculators-1')",
       "document.createElement('script')",
@@ -469,7 +470,8 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "navigator.serviceWorker.register('/sw.js', { scope: '/' })",
     ],
     bindings: [
-      { name: 'accountAccessLoader', exact: ["const accountAccessLoader = accountSyncV2Enabled && !accountAccessEager\n  ? profileAccessLoaderScript({\n    notifyHome: props.path === '/',\n    src: import.meta.env.DEV ? PROFILE_ACCESS_DEV_ENTRY : PROFILE_ACCESS_CHUNK_PLACEHOLDER,\n    keys: profileAccessMarkerKeys({\n      supabaseAuthKey: supabaseAuthStorageKeyName(import.meta.env.PUBLIC_SUPABASE_URL),\n      ownerKey: ACCOUNT_V2_LOCAL_OWNER_KEY,\n      retainedOwnerKey: ACCOUNT_V2_RETAINED_OWNER_KEY,\n      profileKeys: [...ACCOUNT_BOUNDARY_PROFILE_KEYS, PROFILE_SUN_SIGN_KEY],\n    }),\n  })\n  : null"] },
+      { name: 'PROFILE_ACCESS_HEAD_SCRIPT', exact: ["import PROFILE_ACCESS_HEAD_SCRIPT from '../lib/account-v2/profile-access-page'"] },
+      { name: 'accountAccessLoader', exact: ["const accountAccessLoader = accountSyncV2Enabled && !accountAccessEager\n  ? pageProfileAccessLoader(import.meta.env.DEV, import.meta.env.PUBLIC_SUPABASE_URL, props.path === '/')\n  : null"] },
     ],
     reason: 'loads built /assets/webmcp-register.js (from src/lib/webmcp/register.ts), reviewed Plausible analytics, hardened /_vercel/insights/script.js web analytics, account-sync presence loader, and /sw.js service worker',
   }],

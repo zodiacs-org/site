@@ -10,11 +10,12 @@ import { accountSyncV2Enabled } from '../account-v2/feature-flags';
 import { profileAccessAllowed } from '../account-v2/profile-access-reader';
 import { loadProfile } from './read-store';
 import { SIGN_SLUGS } from '../signs';
+import { PROFILE_SUN_SIGN_KEY, readProfileSunSign } from './sun-sign-reader.mjs';
 
 export { loadProfile } from './read-store';
+export { PROFILE_SUN_SIGN_KEY } from './sun-sign-reader.mjs';
 
 const YEAR_AHEAD_CACHE_KEY = 'zodiacs.yearahead.v1';
-export const PROFILE_SUN_SIGN_KEY = 'zodiacs:today-sun-sign:v1';
 const ACCOUNT_SYNC_V2_ENABLED = accountSyncV2Enabled();
 
 interface PersistOptions {
@@ -31,13 +32,7 @@ function isSunSign(value: string | null): value is string {
 
 /** Read the lightweight Sun-sign preference shared by guides and Today. */
 export function loadProfileSunSign(): string | null {
-  if (!profileAccessAllowed()) return null;
-  try {
-    const value = localStorage.getItem(PROFILE_SUN_SIGN_KEY);
-    return isSunSign(value) ? value : null;
-  } catch {
-    return null;
-  }
+  return readProfileSunSign(profileAccessAllowed, isSunSign);
 }
 
 /** Store a Sun-sign preference without fabricating a saved birth chart. */

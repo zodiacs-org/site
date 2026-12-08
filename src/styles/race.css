@@ -171,6 +171,12 @@
   text-underline-offset: 4px;
 }
 
+.race-board__module .race-board__bridge-note {
+  margin-block-start: 8px;
+  font-size: 0.9rem;
+  color: var(--ink-3);
+}
+
 .race-explainer {
   max-width: 60ch;
 }

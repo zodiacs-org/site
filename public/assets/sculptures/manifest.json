@@ -3,6 +3,7 @@
   "source": "public/assets/nuggets",
   "sizes": [
     512,
+    768,
     1024
   ],
   "signs": [
