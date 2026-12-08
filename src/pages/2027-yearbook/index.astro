@@ -1,0 +1,122 @@
+---
+/**
+ * Your 2027 almanac (ZOD-429 Track A): a personal timing calendar for 2027,
+ * read from one chart in the browser (src/islands/Yearbook2027.tsx). English
+ * only. With checkout off, as every build is unless
+ * PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1, the page is the January edition,
+ * complete on its own, and names no price or payment; with it on, the other
+ * eleven months open with a one-time unlock (docs/YEARBOOK_2027.md). Every
+ * word that turns on the switch comes from almanacPage (src/lib/yearbook/page.ts).
+ *
+ * The sky everyone shares is rendered here at build time from the committed
+ * eclipse, retrograde and ingress tables, exactly as /your-2027-sky/ renders
+ * it, and handed to the island, which carries nothing else from the server.
+ */
+import Base from '../../layouts/Base.astro';
+import Yearbook2027 from '../../islands/Yearbook2027';
+import AlmanacEmblem from '../../components/yearbook/AlmanacEmblem';
+import PlanetGlyph from '../../components/PlanetGlyph';
+import Faq from '../../components/Faq.astro';
+import { generalSky, SLOW_PLANETS, type IngressWindowRecord } from '../../lib/year-sky/general';
+import { yearWindow } from '../../lib/year-sky/edition';
+import type { EclipseRecord } from '../../lib/upcoming';
+import eclipsesData from '../../data/eclipses.json';
+import skyData from '../../data/sky.json';
+import ingressesData from '../../data/ingresses.json';
+import { refineIngressWindows, refineRetrogradeWindows } from '../../lib/nasa-instants';
+import { launchFlagOn } from '../../lib/launch-flags';
+import { sharedByMonth } from '../../lib/yearbook/compose';
+import { ALMANAC_PATH, ALMANAC_YEAR, FREE_MONTH, MONTH_NAMES } from '../../lib/yearbook/edition';
+import { ALMANAC_WORDS as W } from '../../lib/yearbook/copy';
+import { almanacPage } from '../../lib/yearbook/page';
+import { OG_EN } from '../../strings/seo.en.mjs';
+import '../../styles/calculator.css';
+import '../../styles/sharing-tools.css';
+import '../../styles/return-visits.css';
+import '../../styles/yearbook.css';
+
+const page = almanacPage(import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1');
+const year = ALMANAC_YEAR;
+const { from, to } = yearWindow(year);
+const eclipses = (eclipsesData as { eclipses: EclipseRecord[] }).eclipses;
+// Planet ingress and station times from NASA (src/lib/nasa-instants.ts), as on /your-2027-sky/.
+const ingresses = refineIngressWindows((ingressesData as { windows: IngressWindowRecord[] }).windows);
+const sky = generalSky({ eclipses, retrogrades: refineRetrogradeWindows(skyData.retrogrades), ingresses }, 'en', year);
+const yearEclipses = eclipses.filter((e) => Date.parse(e.peak) >= from.getTime() && Date.parse(e.peak) < to.getTime());
+const slowWindows = ingresses.filter((window) => (SLOW_PLANETS as readonly string[]).includes(window.planet)
+  && Date.parse(window.to) >= from.getTime() && Date.parse(window.from) < to.getTime());
+const chapters = sharedByMonth(sky.moments, 'UTC');
+const island = { eclipses: yearEclipses, ingresses: slowWindows, retrogrades: sky.retrogrades, general: sky.moments };
+const yearScoreLive = launchFlagOn('PUBLIC_YEAR_SCORE_ENABLED');
+const goodDaysLive = launchFlagOn('PUBLIC_GOOD_DAYS_ENABLED');
+const moreLinks = [
+  { path: '/your-2027-sky/', label: 'Your 2027 sky: the big moments of the year for your chart' },
+  ...(yearScoreLive ? [{ path: '/year-score/', label: 'Year Ahead Score for the next twelve months' }] : []),
+  ...(goodDaysLive ? [{ path: '/good-days/', label: 'The good day finder' }] : []),
+  { path: '/eclipses/2027/', label: 'The eclipses of 2027' },
+  { path: '/mercury-retrograde/2027/', label: 'Mercury retrograde in 2027' },
+  { path: '/transits/', label: 'Transit tracker, day by day' },
+];
+---
+<Base privateSurface clientUi path={ALMANAC_PATH} title={`${W.pageTitle} | Zodiacs.org`} description={page.description} image={OG_EN.yearbook.image} imageAlt={OG_EN.yearbook.alt} jsonLd={page.jsonLd}>
+  <section class="section--tight container yb-page">
+    <header class="yb-hero">
+      <div class="yb-hero__text">
+        <p class="kicker">{W.kicker}</p>
+        <h1 class="display yb-hero__title">{W.heroTitle}</h1>
+        <p class="yb-hero__lede">{page.heroLede}</p>
+        <ul class="yb-hero__links">
+          {page.links.map((link) => <li><a class={link.quiet ? 'yb-pill yb-pill--quiet' : 'yb-pill'} href={link.href}>{link.label}</a></li>)}
+        </ul>
+      </div>
+      <AlmanacEmblem class="yb-hero__emblem" size={200} />
+    </header>
+
+    <div id="almanac" class="yb-anchor">
+      <Yearbook2027 client:load {...island} />
+      <noscript><p class="notice">{W.noscript}</p></noscript>
+    </div>
+
+    <section id="chapters" class="yb-chapters" aria-labelledby="yb-chapters-title">
+      <h2 id="yb-chapters-title" class="display">The twelve chapters</h2>
+      <p class="yb-chapters__lede">{page.chaptersLede}</p>
+      <ol class="yb-chapters__grid">
+        {chapters.map((lines, index) => (
+          <li class="yb-chapter" data-open={index === FREE_MONTH ? '' : undefined}>
+            <p class="yb-chapter__head"><span class="yb-chapter__name">{MONTH_NAMES[index]}</span>{page.chapterTags[index] && <span class="yb-chapter__tag">{page.chapterTags[index]}</span>}</p>
+            {lines.length === 0
+              ? <p class="yb-chapter__quiet">{W.chapterQuiet}</p>
+              : <ul class="yb-chapter__lines">
+                {lines.map((line) => (
+                  <li><PlanetGlyph body={line.body} size={14} class="yb-glyph" /> <span class="yb-chapter__when">{line.date ? <time datetime={line.date}>{line.when}</time> : line.when}</span> {line.title}</li>
+                ))}
+              </ul>}
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="yb-method" aria-labelledby="yb-method-title">
+      <h2 id="yb-method-title" class="display">How the almanac is made</h2>
+      <p>The almanac reads three calculations the site already publishes against one chart: {yearScoreLive ? <a href="/year-score/">the Year Ahead Score</a> : 'the Year Ahead Score'} for each month’s pace, <a href="/your-2027-sky/">Your 2027 sky</a> for the turning points, and {goodDaysLive ? <a href="/good-days/">the good day finder</a> : 'the good day finder'} for the focus and reset days.</p>
+      <p>Each month opens with a plain takeaway. The planets behind it sit one tap further in, under “The sky behind the month”, for anyone who wants to check the working.</p>
+      <details class="yb-method__more">
+        <summary>Where the dates come from</summary>
+        <p>Sign changes and retrograde stations in the shared sky are NASA JPL Horizons times, the same ones the site’s event pages print.</p>
+        <p>Your own dates, scores and days are worked out on this device by the site’s chart engine, from the planet positions of your chart.</p>
+        <p>A month’s pace comes from the slow planets, Jupiter to Pluto, meeting your Sun, Moon, Mercury, Venus and Mars; focus and reset days come from the Moon’s phase and sign, the void-of-course Moon, retrogrades, eclipses and the Moon’s contacts that day, with your own chart added.</p>
+      </details>
+    </section>
+
+    <section class="yb-faq">
+      <Faq items={page.faq} />
+    </section>
+
+    <nav class="return-discovery" aria-label="More on 2027">
+      <h2>More on 2027</h2>
+      <ul>{moreLinks.map((link) => (
+        <li><a href={link.path}><span class="return-discovery__name"><span>{link.label}</span></span><span class="return-discovery__arrow" aria-hidden="true">→</span></a></li>
+      ))}</ul>
+    </nav>
+  </section>
+</Base>

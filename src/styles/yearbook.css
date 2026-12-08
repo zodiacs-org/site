@@ -1,0 +1,381 @@
+/* Your 2027 almanac (src/pages/2027-yearbook/, src/islands/Yearbook2027.tsx).
+   Cosmic Void: void surfaces, EB Garamond headings, Instrument Sans body,
+   JetBrains Mono for dates and scores; the twelve sign hues are the only
+   chroma, one per month (the Sun's sign for most of it). Motion is opacity and
+   transform only, once, and off for reduced motion and for print. The print
+   edition sets the book on white paper in dark ink and prints nothing else. */
+
+.yb-page { max-width: 880px; }
+.yb-anchor { scroll-margin-top: 90px; }
+.yb-glyph { flex: 0 0 auto; color: var(--text-2); vertical-align: -3px; }
+.yb-confidence { margin: 0; color: var(--muted); font-size: var(--text-xs); }
+
+/* ── Hero ─────────────────────────────────────────────────────────── */
+.yb-hero { display: grid; gap: 20px; align-items: center; padding-block: 8px 28px; }
+.yb-hero__text { display: grid; gap: 14px; min-width: 0; }
+.yb-hero__text .kicker { margin: 0; }
+.yb-hero__title { margin: 0; font-size: clamp(42px, 8vw, 72px); }
+.yb-hero__lede { margin: 0; max-width: 60ch; color: var(--text-2); font-size: var(--text-lg); line-height: 1.6; }
+.yb-hero__links { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.yb-hero__emblem { order: -1; width: 120px; height: 120px; }
+.yb-pill {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 8px 16px;
+  border: 1px solid var(--hair-2); border-radius: var(--r-full);
+  color: var(--text); font-size: var(--text-sm); line-height: 1.35; text-decoration: none;
+  background: rgba(198, 204, 218, 0.05);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.yb-pill--quiet { color: var(--text-2); background: transparent; }
+.yb-pill:active { transform: scale(0.98); }
+@media (hover: hover) and (pointer: fine) {
+  .yb-pill:hover { border-color: var(--hair-3); color: var(--text); }
+}
+@media (min-width: 720px) {
+  .yb-hero { grid-template-columns: minmax(0, 1fr) 200px; gap: 32px; }
+  .yb-hero__emblem { order: 0; width: 200px; height: 200px; }
+}
+
+/* ── The mark ─────────────────────────────────────────────────────── */
+.yb-emblem { display: block; overflow: visible; }
+.yb-emblem__ring { fill: none; stroke: var(--hair-3); stroke-width: 1; }
+.yb-emblem__meridian { fill: none; stroke: var(--hair-2); stroke-width: 1; }
+.yb-emblem__ecliptic { fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.7; }
+.yb-emblem__horizon { fill: none; stroke: var(--ink-2); stroke-width: 1.2; }
+.yb-emblem__observer { fill: var(--ink-1); }
+.yb-emblem__month { stroke-width: 3; stroke-linecap: round; opacity: 0.42; }
+.yb-emblem__month[data-shown] { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .yb-emblem[data-settle] .yb-emblem__month[data-shown] {
+    transform-box: view-box;
+    transform-origin: 120px 120px;
+    animation: yb-settle 420ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation-delay: calc(var(--i, 0) * 28ms);
+  }
+}
+@keyframes yb-settle {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ── Whose year: one reserved height from the server render through
+   hydration and the profile read. Every state it shows before the reader
+   acts fits inside this room. ─────────────────────────────────────── */
+.yb-chooser {
+  display: flex; flex-direction: column; align-items: stretch; gap: 18px;
+  min-height: 400px;
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid var(--hair-1); border-radius: var(--r-md); background: var(--void-1);
+}
+@media (min-width: 380px) { .yb-chooser { min-height: 372px; } }
+@media (min-width: 640px) { .yb-chooser { min-height: 316px; } }
+.yb-chooser:focus-within { border-color: var(--hair-3); }
+.yb-chooser__title { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(26px, 4vw, 32px); }
+.yb-chooser__lede { margin: 0; color: var(--text-2); max-width: 62ch; }
+.yb-chooser__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.yb-chooser__select { flex: 1 1 220px; min-width: 0; max-width: 360px; }
+.yb-chooser__switch { padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.yb-chooser .field { margin: 0; }
+.yb-chooser select { width: 100%; }
+.yb-chooser .sharing-note { margin: 0; }
+/* The privacy note sits at the foot of the reserved room, so it never moves
+   while the chooser fills in above it. */
+.yb-chooser .yb-chooser__privacy { margin-top: auto; }
+.yb-chooser .btn { align-self: flex-start; }
+.yb-chooser__actions .btn { align-self: auto; }
+.yb-pending { min-height: 100svh; }
+
+/* ── The book ─────────────────────────────────────────────────────── */
+.yb-book { display: grid; gap: 28px; margin-top: 40px; outline: none; scroll-margin-top: 90px; }
+.yb-cover {
+  display: grid; gap: 8px; justify-items: start;
+  padding: clamp(22px, 5vw, 40px);
+  border: 1px solid var(--hair-1); border-radius: var(--r-lg); background: var(--void-1);
+}
+.yb-cover__emblem { width: 168px; height: 168px; margin-bottom: 4px; }
+.yb-cover__kicker { margin: 0; }
+.yb-cover__title { margin: 0; font-size: clamp(40px, 8vw, 64px); }
+.yb-cover__signs { margin: 0; color: var(--text-2); font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.02em; }
+.yb-cover__dedication { margin: 6px 0 0; font: italic 400 var(--text-xl) / 1.3 var(--font-serif); color: var(--text); overflow-wrap: anywhere; }
+.yb-cover__score { margin: 14px 0 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
+.yb-cover__label { color: var(--muted); font-size: var(--text-sm); }
+.yb-cover__number { font: 500 clamp(52px, 11vw, 84px) / 1 var(--font-serif); font-variant-numeric: lining-nums tabular-nums; }
+.yb-cover__outof { color: var(--muted); font-size: var(--text-lg); }
+.yb-cover__tier { margin: 0; font: 400 var(--text-xl) / 1.3 var(--font-serif); }
+.yb-cover__summary { margin: 0; max-width: 66ch; color: var(--text-2); }
+.yb-cover .notice { margin: 6px 0 0; }
+
+.yb-overview { display: grid; gap: 24px; }
+.yb-overview__block h3, .yb-month__block h3, .yb-appendix__month h3 {
+  margin: 0 0 10px; font-family: var(--font-serif); font-weight: 400; font-size: 24px; line-height: 1.2;
+}
+.yb-brief, .yb-allyear { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.yb-brief li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; align-items: baseline; }
+.yb-brief__when { color: var(--muted); font-family: var(--font-mono); font-size: var(--text-xs); }
+.yb-allyear li { color: var(--text-2); line-height: 1.55; }
+
+/* Pace by month: a bar's height is the month's pace, in its own hue. */
+.yb-pace { list-style: none; margin: 0; padding: 14px 0 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(3px, 0.8vw, 8px); align-items: end; }
+.yb-pace__month { display: grid; text-align: center; }
+.yb-pace__value { padding-bottom: 5px; font-family: var(--font-mono); font-size: clamp(9px, 2.4vw, 12px); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.yb-pace__bar { display: block; height: max(4px, calc(var(--s) * 11px)); border-radius: 4px 4px 0 0; background: var(--hue, var(--ink-3)); opacity: 0.85; }
+.yb-pace__name { padding-top: 6px; border-top: 1px solid var(--hair-2); font-family: var(--font-mono); font-size: clamp(9px, 2.3vw, 11px); color: var(--muted); }
+
+/* Tools: the calendar file, the print edition and the cover line. */
+.yb-tools { display: grid; gap: 12px; padding: clamp(18px, 4vw, 28px); border: 1px solid var(--hair-1); border-radius: var(--r-md); }
+.yb-tools__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.yb-tools .sharing-note { margin: 0; max-width: 70ch; }
+/* The calendar note and the waiting note share one cell, so the year finishing moves nothing. */
+.yb-tools__notes { display: grid; }
+.yb-tools__notes > * { grid-area: 1 / 1; }
+.yb-tools__notes > :not([data-active]) { visibility: hidden; }
+.yb-tools__dedication { margin: 4px 0 0; max-width: 420px; }
+.yb-status { margin: 0; min-height: 1.6em; color: var(--text-2); font-size: var(--text-sm); }
+@media (max-width: 559.98px) { .yb-tools__actions .btn { width: 100%; justify-content: space-between; } }
+
+/* ── A month ──────────────────────────────────────────────────────── */
+.yb-month { display: grid; gap: 22px; padding-top: 32px; border-top: 1px solid var(--hair-2); }
+.yb-month__head { display: grid; gap: 6px; }
+.yb-month__title { margin: 0; font-size: clamp(34px, 6vw, 48px); }
+.yb-month__character { margin: 0; font: italic 400 var(--text-lg) / 1.3 var(--font-serif); color: var(--text-2); }
+.yb-month__pace { margin: 0; font-family: var(--font-mono); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.yb-month__bar { display: block; width: calc(var(--s) * 10%); max-width: 100%; height: 3px; margin-top: 6px; border-radius: 2px; background: var(--hue, var(--ink-2)); }
+.yb-month__takeaway { margin: 0; max-width: 66ch; font-size: var(--text-lg); line-height: 1.6; color: var(--text); text-wrap: pretty; }
+.yb-month__lede { margin: 0 0 10px; max-width: 62ch; color: var(--muted); font-size: var(--text-sm); }
+.yb-month__pair { display: grid; gap: 22px; }
+@media (min-width: 720px) { .yb-month__pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; } }
+.yb-month__reflection p { margin: 0; font: italic 400 var(--text-xl) / 1.4 var(--font-serif); color: var(--text); max-width: 46ch; }
+
+.yb-turns, .yb-days__list { list-style: none; margin: 0; padding: 0; }
+.yb-turn { display: grid; gap: 4px; padding-block: 14px; border-bottom: 1px solid var(--hair-1); }
+.yb-turn:first-child { padding-top: 4px; }
+.yb-turn p { margin: 0; max-width: 66ch; }
+.yb-turn__when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+.yb-turn__tag { padding: 1px 8px; border: 1px solid var(--hair-2); border-radius: var(--r-full); font-family: var(--font-sans); font-size: 11px; }
+.yb-turn__title { margin: 0; display: flex; align-items: center; gap: 8px; font-family: var(--font-serif); font-weight: 400; font-size: 20px; line-height: 1.3; }
+.yb-turn__line { color: var(--text); }
+.yb-turn__detail { color: var(--text-2); font-size: var(--text-sm); }
+.yb-day { display: grid; gap: 4px; padding-block: 12px; border-bottom: 1px solid var(--hair-1); }
+.yb-day p { margin: 0; }
+.yb-day__when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-weight: 550; }
+.yb-day__verdict { color: var(--muted); font-size: var(--text-xs); font-weight: 400; }
+.yb-day__reason { color: var(--text-2); font-size: var(--text-sm); line-height: 1.55; }
+.yb-days__empty { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
+
+.yb-mechanics { border: 1px solid var(--hair-1); border-radius: var(--r-md); background: var(--void-1); padding: 2px 18px; }
+.yb-mechanics summary { cursor: pointer; padding: 12px 0; font-weight: 550; color: var(--text); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+/* The month's reading confidence sits beside its basis, the sky behind the month, never beside its pace. */
+.yb-mechanics summary .yb-confidence { display: inline-block; margin-inline-start: 6px; font-weight: 400; }
+.yb-mechanics ul { margin: 2px 0 14px; padding-left: 18px; display: grid; gap: 8px; color: var(--text-2); font-size: var(--text-sm); line-height: 1.6; }
+.yb-filling { margin: 0; min-height: 1.6em; color: var(--muted); font-size: var(--text-sm); }
+
+/* The rest of the year: printed with the January edition, never shown on
+   screen (the page's chapters show the same dates). */
+.yb-appendix { display: none; }
+.yb-appendix__month ul { margin: 0 0 14px; padding-left: 18px; }
+.yb-appendix__when { font-family: var(--font-mono); font-size: var(--text-xs); }
+
+/* ── The full year, only while checkout is switched on: both states share
+   one grid cell, so reading the unlock after hydration moves nothing. ── */
+.yb-offer {
+  display: grid; margin-top: 32px; scroll-margin-top: 90px;
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid var(--hair-2); border-radius: var(--r-lg); background: var(--void-1);
+}
+.yb-offer__panel { grid-area: 1 / 1; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.yb-offer__panel:not([data-active]) { visibility: hidden; }
+.yb-offer__title { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(26px, 4vw, 32px); }
+.yb-offer__price { margin: 0; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text); }
+.yb-offer__body { margin: 0; max-width: 62ch; color: var(--text-2); }
+.yb-offer__choices { display: grid; gap: 16px; align-items: start; }
+.yb-offer__choice { display: grid; gap: 8px; justify-items: start; }
+.yb-offer__choice .sharing-note { margin: 0; max-width: 46ch; }
+@media (min-width: 640px) { .yb-offer__choices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.yb-offer__code { display: grid; gap: 8px; padding-top: 6px; border-top: 1px solid var(--hair-1); }
+.yb-offer__code-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.yb-offer__code-row .field__input { flex: 1 1 240px; min-width: 0; max-width: 360px; font-family: var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.yb-offer__code .sharing-note { margin: 0; }
+.yb-offer__code-line { margin: 0; font-family: var(--font-mono); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.yb-offer__status { grid-area: 2 / 1; margin: 12px 0 0; min-height: 1.6em; color: var(--text-2); font-size: var(--text-sm); }
+.yb-offer__retry { justify-self: start; margin-top: 10px; }
+.yb-offer__code { scroll-margin-top: 90px; }
+.yb-offer__card-toggle {
+  justify-self: start; min-height: 40px; padding: 0; border: 0; background: none;
+  color: var(--text); font: inherit; font-size: var(--text-sm);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.yb-offer__card-toggle:disabled { cursor: default; }
+
+/* ── The gift card: the giver's lines and the card itself, which prints
+   alone on one page (data-yb-print="gift-card", below). On screen it is a
+   plate in the void; the QR code sits on a light tile so a phone reads it
+   straight off the screen too. ─────────────────────────────────────── */
+.yb-gift {
+  grid-area: 3 / 1; display: grid; gap: 22px; min-width: 0;
+  margin-top: 16px; padding-top: 24px; border-top: 1px solid var(--hair-1);
+  outline: none; scroll-margin-top: 90px;
+}
+.yb-gift[hidden] { display: none; }
+.yb-gift__head { display: grid; gap: 8px; }
+.yb-gift__title { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: 26px; line-height: 1.2; }
+.yb-gift__intro { margin: 0; max-width: 62ch; color: var(--text-2); }
+.yb-gift__fields { display: grid; gap: 14px; }
+.yb-gift__fields .field { margin: 0; min-width: 0; }
+.yb-gift__note-input { height: auto; min-height: 92px; padding: 12px 14px; line-height: 1.5; resize: vertical; }
+.yb-gift__help { max-width: 62ch; }
+@media (min-width: 640px) {
+  .yb-gift__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .yb-gift__note-field, .yb-gift__help { grid-column: 1 / -1; }
+}
+
+.yb-gift__card {
+  position: relative; display: grid; justify-items: center; gap: 10px; min-width: 0;
+  padding: clamp(28px, 6vw, 48px) clamp(18px, 5vw, 44px);
+  border: 1px solid var(--hair-2); border-radius: var(--r-lg);
+  background: var(--void-0); box-shadow: inset 0 0 0 7px var(--void-1), inset 0 0 0 8px var(--hair-1);
+  text-align: center;
+}
+.yb-gift__emblem { width: 112px; height: 112px; margin-bottom: 4px; }
+.yb-gift__emblem .yb-emblem__month { opacity: 0.9; }
+.yb-gift__card p { margin: 0; max-width: 46ch; overflow-wrap: anywhere; }
+.yb-gift__kicker { font: italic 400 var(--text-lg) / 1.3 var(--font-serif); color: var(--text-2); }
+.yb-gift__to { font: 400 var(--text-xl) / 1.25 var(--font-serif); }
+.yb-gift__name { font: 500 clamp(36px, 7vw, 54px) / 1.04 var(--font-serif); letter-spacing: -0.005em; }
+.yb-gift__lede { color: var(--text-2); line-height: 1.6; }
+.yb-gift__note { margin-top: 6px !important; font: italic 400 var(--text-xl) / 1.4 var(--font-serif); }
+.yb-gift__from { font: 400 var(--text-lg) / 1.3 var(--font-serif); color: var(--text-2); }
+.yb-gift__redeem {
+  display: grid; gap: 16px; justify-items: center; align-items: center; width: 100%; max-width: 520px;
+  margin-top: 14px; padding-top: 20px; border-top: 1px solid var(--hair-1);
+}
+@media (min-width: 560px) {
+  .yb-gift__redeem { grid-template-columns: 144px minmax(0, 1fr); justify-items: start; text-align: left; }
+}
+.yb-gift__qr-box { display: grid; place-items: center; width: 144px; aspect-ratio: 1; }
+.yb-gift__qr { display: block; width: 100%; height: 100%; border-radius: 6px; shape-rendering: crispEdges; }
+.yb-gift__qr-paper { fill: var(--ink-0); }
+.yb-gift__qr-ink { fill: var(--void-0); }
+.yb-gift__qr-failed { color: var(--muted); font-size: var(--text-xs); }
+.yb-gift__how { display: grid; gap: 6px; min-width: 0; }
+.yb-gift__step { color: var(--text-2); font-size: var(--text-sm); line-height: 1.5; }
+.yb-gift__code { font-family: var(--font-mono); font-size: clamp(15px, 3.6vw, 19px); letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+.yb-gift__url { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); }
+.yb-gift__fine { margin-top: 6px !important; color: var(--muted); font-size: var(--text-xs); line-height: 1.5; }
+.yb-gift__stamp {
+  position: absolute; top: 16px; right: 16px;
+  padding: 2px 10px; border: 1px solid var(--hair-3); border-radius: var(--r-full);
+  color: var(--text-2); font-size: var(--text-xs); letter-spacing: 0.02em;
+}
+.yb-gift__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.yb-gift > .sharing-note { margin: 0; }
+@media (max-width: 559.98px) {
+  .yb-gift__actions .btn { width: 100%; justify-content: space-between; }
+  .yb-gift__stamp { position: static; justify-self: center; }
+}
+
+/* ── The twelve chapters ──────────────────────────────────────────── */
+.yb-chapters { margin-top: 56px; padding-top: 32px; border-top: 1px solid var(--hair-1); }
+.yb-chapters > h2 { margin: 0 0 12px; }
+.yb-chapters__lede { margin: 0 0 22px; max-width: 66ch; color: var(--text-2); }
+.yb-chapters__grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+@media (min-width: 640px) { .yb-chapters__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.yb-chapter { display: grid; gap: 10px; align-content: start; padding: 16px 18px; border: 1px solid var(--hair-1); border-radius: var(--r-md); background: var(--void-1); }
+.yb-chapter[data-open] { border-color: var(--hair-3); }
+.yb-chapter__head { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.yb-chapter__name { font-family: var(--font-serif); font-size: 22px; }
+.yb-chapter__tag { color: var(--muted); font-size: var(--text-xs); }
+.yb-chapter__lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; color: var(--text-2); font-size: var(--text-sm); line-height: 1.5; }
+.yb-chapter__when { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); }
+.yb-chapter__quiet { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+
+.yb-method { margin-top: 48px; display: grid; gap: 14px; }
+.yb-method > h2 { margin: 0; }
+.yb-method p { margin: 0; max-width: 66ch; color: var(--text-2); }
+.yb-method__more { border: 1px solid var(--hair-1); border-radius: var(--r-md); background: var(--void-1); padding: 2px 18px; }
+.yb-method__more summary { cursor: pointer; padding: 12px 0; font-weight: 550; color: var(--text); }
+.yb-method__more p { margin: 0 0 12px; font-size: var(--text-sm); line-height: 1.65; }
+.yb-faq { margin-top: 40px; }
+
+/* ── The print edition: only while the page holds an almanac (the island sets
+   data-yearbook-print on the root); without one the page prints as any. The
+   gift card prints alone, on one page, only while its own button has set
+   data-yb-print="gift-card"; any other printing leaves it out. ── */
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root:not([data-yb-print="gift-card"]) .yb-gift { display: none !important; }
+  :root[data-yearbook-print], :root[data-yearbook-print] body { background: #fff !important; color: #111 !important; }
+  :root[data-yearbook-print] body > :not(main) { display: none !important; }
+  :root[data-yearbook-print] main { margin: 0 !important; padding: 0 !important; }
+  :root[data-yearbook-print] main > :not(.yb-page) { display: none !important; }
+  :root[data-yearbook-print] .yb-page { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  :root[data-yearbook-print] .yb-page > :not(.yb-anchor) { display: none !important; }
+  :root[data-yearbook-print]:not([data-yb-print]) .yb > :not(.yb-book), .yb-tools, .yb-filling { display: none !important; }
+
+  /* The gift card alone: everything around it is left out, level by level. */
+  :root[data-yb-print="gift-card"], :root[data-yb-print="gift-card"] body { background: #fff !important; color: #111 !important; }
+  :root[data-yb-print="gift-card"] body > :not(main),
+  :root[data-yb-print="gift-card"] main > :not(.yb-page),
+  :root[data-yb-print="gift-card"] .yb-page > :not(.yb-anchor),
+  :root[data-yb-print="gift-card"] .yb > :not(.yb-offer),
+  :root[data-yb-print="gift-card"] .yb-offer > :not(.yb-gift),
+  :root[data-yb-print="gift-card"] .yb-gift > :not(.yb-gift__card) { display: none !important; }
+  :root[data-yb-print="gift-card"] main,
+  :root[data-yb-print="gift-card"] .yb-page,
+  :root[data-yb-print="gift-card"] .yb-offer,
+  :root[data-yb-print="gift-card"] .yb-gift {
+    max-width: none !important; margin: 0 !important; padding: 0 !important;
+    border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
+  }
+  :root[data-yb-print="gift-card"] .yb-gift__card {
+    --text: #111; --text-2: #333; --muted: #555;
+    --ink-0: #111; --ink-1: #222; --ink-2: #555; --ink-3: #777;
+    --hair-1: #ddd; --hair-2: #bbb; --hair-3: #888;
+    --void-0: #fff; --void-1: #fff; --void-2: #fff;
+    width: 150mm; max-width: 100%; margin: 4mm auto 0; padding: 13mm 12mm 11mm; gap: 2.6mm;
+    color: #111; background: #fff; border: 0.8mm double #222; border-radius: 0; box-shadow: none;
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  :root[data-yb-print="gift-card"] .yb-gift__emblem { width: 30mm; height: 30mm; }
+  :root[data-yb-print="gift-card"] .yb-gift__emblem .yb-emblem__month { opacity: 1; stroke-width: 4.5; }
+  :root[data-yb-print="gift-card"] .yb-gift__kicker { font-size: 13pt; }
+  :root[data-yb-print="gift-card"] .yb-gift__to { font-size: 18pt; }
+  :root[data-yb-print="gift-card"] .yb-gift__name { font-size: 32pt; }
+  :root[data-yb-print="gift-card"] .yb-gift__lede { max-width: 112mm; font-size: 10.5pt; }
+  :root[data-yb-print="gift-card"] .yb-gift__note { max-width: 112mm; font-size: 14pt; }
+  :root[data-yb-print="gift-card"] .yb-gift__from { font-size: 12pt; }
+  :root[data-yb-print="gift-card"] .yb-gift__redeem {
+    grid-template-columns: 38mm minmax(0, 1fr); justify-items: start; text-align: left;
+    max-width: 122mm; gap: 6mm; margin-top: 3mm; padding-top: 5mm; border-top: 0.25mm solid #bbb;
+  }
+  :root[data-yb-print="gift-card"] .yb-gift__qr-box { width: 38mm; }
+  :root[data-yb-print="gift-card"] .yb-gift__qr { border-radius: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  :root[data-yb-print="gift-card"] .yb-gift__qr-paper { fill: #fff; }
+  :root[data-yb-print="gift-card"] .yb-gift__qr-ink { fill: #000; }
+  :root[data-yb-print="gift-card"] .yb-gift__step { font-size: 9.5pt; }
+  :root[data-yb-print="gift-card"] .yb-gift__code { font-size: 12.5pt; letter-spacing: 0.06em; white-space: nowrap; }
+  :root[data-yb-print="gift-card"] .yb-gift__url { font-size: 9pt; }
+  :root[data-yb-print="gift-card"] .yb-gift__fine { max-width: 122mm; font-size: 8.5pt; }
+  :root[data-yb-print="gift-card"] .yb-gift__stamp { position: static; justify-self: center; margin-top: 1mm; font-size: 8.5pt; }
+  .yb-book {
+    --text: #111; --text-2: #333; --muted: #555;
+    --ink-0: #111; --ink-1: #222; --ink-2: #555; --ink-3: #777;
+    --hair-1: #ddd; --hair-2: #ccc; --hair-3: #999;
+    --void-0: #fff; --void-1: #fff; --void-2: #fff;
+    margin: 0; gap: 0; color: #111;
+  }
+  .yb-cover { break-after: page; min-height: 240mm; align-content: center; justify-items: center; text-align: center; border: 0; background: none; }
+  .yb-cover__score { justify-content: center; }
+  .yb-overview { break-after: page; }
+  .yb-month { break-before: page; border-top: 0; padding-top: 0; }
+  .yb-appendix { display: block; break-before: page; }
+  .yb-turn, .yb-day, .yb-chapter, .yb-mechanics li, .yb-month__reflection, .yb-appendix__month { break-inside: avoid; }
+  h2, h3, h4 { break-after: avoid; }
+  .yb-mechanics { border: 0; padding: 0; background: none; }
+  .yb-mechanics summary { list-style: none; padding: 0 0 6px; }
+  .yb-mechanics summary::-webkit-details-marker { display: none; }
+  .yb-emblem__month { animation: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .yb-pace__bar, .yb-month__bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .yb-book .notice { background: none; border-color: #ccc; }
+  .yb-book a { color: inherit; text-decoration: none; }
+}

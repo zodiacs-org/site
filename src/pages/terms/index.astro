@@ -5,8 +5,10 @@ import { accountSyncV2Enabled as isAccountSyncV2Enabled } from '../../lib/accoun
 const accountSyncV2Enabled = isAccountSyncV2Enabled({
   PUBLIC_ACCOUNT_SYNC_V2_ENABLED: process.env.PUBLIC_ACCOUNT_SYNC_V2_ENABLED,
 });
-const updated = '20 November 2026';
-const modifiedAt = '2026-11-20T00:00:00.000Z';
+// The 2027 almanac's one-time payment (docs/YEARBOOK_2027.md): its terms are shown only while its checkout is switched on.
+const yearbookCheckoutEnabled = import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1';
+const updated = '7 December 2026';
+const modifiedAt = '2026-12-07T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -57,8 +59,40 @@ const jsonLd = [
         The calculators, guides, and reading tools are free to use for your own
         personal, non-commercial purposes. You may share links to pages freely.
         The embeddable sky widget may be used under the short terms stated on
-        the <a href="/widgets/">widgets page</a>.
+        the <a href="/widgets/">widgets page</a>.{yearbookCheckoutEnabled && ' The full 2027 almanac is the one part you pay for, as set out under “The 2027 almanac” below.'}
       </p>
+
+      {yearbookCheckoutEnabled && (
+        <>
+          <h2 id="almanac">The 2027 almanac</h2>
+          <p>
+            January of the 2027 almanac is free. The full Personal 2027 Timing
+            and Calendar Almanac is an optional one-time payment of $12 (US
+            dollars), for yourself or as a gift. It is not a subscription:
+            nothing renews and you are not charged again. A gift comes with one
+            gift code to pass on. Anyone who has the code can open the full
+            almanac with it, so share it only with the person it is for.
+          </p>
+          <p>
+            Payments are processed by Stripe on its own checkout page, under
+            Stripe’s terms. What you pay for is digital and ready as soon as the
+            payment goes through: the twelve month spreads on screen, a print
+            edition you can print or save as a PDF, and a calendar file (.ics)
+            for your calendar app. The almanac reads the year from the chart you
+            choose. Like the rest of the site, it is astrology’s reading, for
+            reflection and entertainment, as described under “What this site
+            is”.
+          </p>
+          <p>
+            If a payment goes wrong, or the almanac does not open after you pay,
+            or you would like a refund, email{' '}
+            <a href="mailto:admin@zodiacs.org">admin@zodiacs.org</a> with the
+            day you paid and the email address you gave at checkout, and we will
+            put it right or refund you. Nothing in these terms limits a refund
+            right that the law where you live gives you.
+          </p>
+        </>
+      )}
 
       <h2>Accounts</h2>
       {accountSyncV2Enabled ? (
@@ -123,8 +157,9 @@ const jsonLd = [
         Zodiacs.org are not liable for any indirect, incidental, or consequential
         loss arising from your use of the site, third-party services, wallet
         software, or decisions made in reliance on site content. This includes
-        loss of digital assets, value, access, data, or opportunity. Because the
-        service is free and interpretive, you use it at your own discretion.
+        loss of digital assets, value, access, data, or opportunity. {yearbookCheckoutEnabled
+          ? 'Because the service is interpretive, and free apart from the optional almanac, you use it at your own discretion.'
+          : 'Because the service is free and interpretive, you use it at your own discretion.'}
       </p>
 
       <h2>Content and intellectual property</h2>

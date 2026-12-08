@@ -123,6 +123,14 @@ export default async function handler(req: any, res: any): Promise<void> {
     await handleOutcomeRequest(req, res, { env: process.env });
     return;
   }
+  // /api/yearbook/checkout and /api/yearbook/verify rewrite here (vercel.json) so the
+  // 2027 almanac's one-time checkout does not add a deployed function. Its handler
+  // answers 404 and reads nothing unless PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1.
+  if (req.query?.__zodiacs_yearbook !== undefined) {
+    const { handleYearbookRequest } = await import('../src/lib/yearbook/checkout-api.js');
+    await handleYearbookRequest(req, res, { env: process.env });
+    return;
+  }
   if (req.query?.action === 'registry-news') {
     await handleRegistryNews(req, res);
     return;
