@@ -6,27 +6,27 @@
     "script": "tests/phase1-acceptance-drive.mjs",
     "contractVersion": 4
   },
-  "capturedAt": "2026-12-08T12:11:25.184Z",
+  "capturedAt": "2026-12-08T14:00:10.549Z",
   "browser": "Chromium 149.0.7827.55",
   "dailyDate": "2026-12-08",
   "publicationCanonicalSha256": "e4fb16298aeed39b804091b224eb97a38b27a715a3b6db7427e44b9ff167759f",
-  "templateSourceSha256": "fd4567ff53d7e836eddf10d6a8a01a47a9d76509f2629909818a58ba7a452808",
+  "templateSourceSha256": "5dbfa5ebd3c46671a7e1827fcbe8fdbc065595b1bd499eddf382d519a1ce062e",
   "renderPayloadSha256": {
     "daily": "943e5098a61936d11d7dc9e883210c8cdef922c553173e058306e0ce88bebb06",
     "dailyPublication": "2aa881e7d20266af1a630802920519413591b521a77b9b18a9ae7ee9a2d52d04",
-    "dailyPublicationManifest": "17748ead492e616e318a3ce53de14888ad83baa3923527b12288842888e5fb36",
+    "dailyPublicationManifest": "62bd92d5ee041646fc2036818b83bb12efceccdb364e0fbe530909524d70330b",
     "horoscopeProgram": "ccea60ce616256c32dc7a6f22a3aab18aa62f6e0967ef4229b366ccc45f66c97"
   },
   "buildReceipt": {
     "schema": "zodiacs.phase1-build-receipt.v1",
-    "builtAt": "2026-12-08T12:10:44.047Z",
-    "templateSourceSha256": "fd4567ff53d7e836eddf10d6a8a01a47a9d76509f2629909818a58ba7a452808",
+    "builtAt": "2026-12-08T13:59:33.009Z",
+    "templateSourceSha256": "5dbfa5ebd3c46671a7e1827fcbe8fdbc065595b1bd499eddf382d519a1ce062e",
     "dailyDate": "2026-12-08",
     "publicationCanonicalSha256": "e4fb16298aeed39b804091b224eb97a38b27a715a3b6db7427e44b9ff167759f",
     "renderPayloadSha256": {
       "daily": "943e5098a61936d11d7dc9e883210c8cdef922c553173e058306e0ce88bebb06",
       "dailyPublication": "2aa881e7d20266af1a630802920519413591b521a77b9b18a9ae7ee9a2d52d04",
-      "dailyPublicationManifest": "17748ead492e616e318a3ce53de14888ad83baa3923527b12288842888e5fb36",
+      "dailyPublicationManifest": "62bd92d5ee041646fc2036818b83bb12efceccdb364e0fbe530909524d70330b",
       "horoscopeProgram": "ccea60ce616256c32dc7a6f22a3aab18aa62f6e0967ef4229b366ccc45f66c97"
     }
   },
@@ -426,7 +426,7 @@
         "file": "yearly-360.png",
         "width": 360,
         "height": 16761,
-        "sha256": "7621075abde0c479e26d38ec048dc094d06406643c28f74a1d83af470d84f0b1"
+        "sha256": "b37217498700d5df54f433d09baf3b26dd9f2520b12b1f34c665e42b5a9cf112"
       },
       "layout": {
         "clientWidth": 360,
