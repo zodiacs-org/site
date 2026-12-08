@@ -175,9 +175,11 @@ describe('account sync v2 cutover guards', () => {
     expect(vercelBlock).toContain('url.search = \'\';');
     expect(base).toContain("sessionStorage.getItem(guidePrivateSessionKey) === '1'");
     expect(guide).toContain('privateSurface');
-    expect(base).toContain('Object.keys(value).length === expectedLength');
-    expect(base).toContain("profileAccountId.test(grant.accountId)");
-    expect(base).toContain("profileAccountId.test(owner.accountId)");
+    expect(base).toContain('accountSyncV2Enabled && <script is:inline set:html={PROFILE_ACCESS_HEAD_SCRIPT}');
+    const { PROFILE_ACCESS_HEAD_SCRIPT } = await import('./profile-access-page');
+    expect(PROFILE_ACCESS_HEAD_SCRIPT).toContain('Object.keys(value).length === expectedLength');
+    expect(PROFILE_ACCESS_HEAD_SCRIPT).toContain("profileAccountId.test(grant.accountId)");
+    expect(PROFILE_ACCESS_HEAD_SCRIPT).toContain("profileAccountId.test(owner.accountId)");
   });
 });
 
