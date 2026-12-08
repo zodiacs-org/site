@@ -88,7 +88,9 @@ tilted twelve-dot ring and ZODIACS · ORG. Its numbers live in
   website favicon, install icons and bio emblem keep their existing flat
   ring. The 512 × 512 picture is `plugins/zodiacs-sky/assets/icon-v3.png`,
   and `scripts/build-plugin-avatar.mjs` copies it to a fresh versioned public
-  address, `/assets/ai/brand/zodiacs-avatar-v3.png`.
+  address, `/assets/ai/brand/zodiacs-avatar-v3.png`. The `/apps/chatgpt/`
+  share card shows it above its kicker, unchanged, as the listing does
+  (owner-directed, 2026-12-08).
 - In motion: the end card for short videos (`npm run data:end-card`), two
   seconds at 1080 × 1920 in which the ring spins, slows to the brand's own
   front and settles beside the words, a little above the middle of the

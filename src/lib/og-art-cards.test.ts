@@ -62,6 +62,7 @@ import {
   ART_CARDS_MAX_TOTAL_BYTES,
   ART_CARD_MAX_BYTES,
   ART_PAGE_CARD_KEYS,
+  ART_PAGE_CARD_PLUGIN_LOGO,
   ART_PAGE_CARD_QUALITY,
   ART_PAGE_CARDS,
   ART_PAGE_PAINTINGS,
@@ -175,7 +176,7 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
       '/assets/og/v8/thesis.jpg',
       ...ART_PAGE_CARD_KEYS.map((key) => `/assets/og/v8/tool/${key}${key === 'learn' ? '-20261130' : REDRAWN_ART_PAGE_CARD_KEYS.includes(key) ? '-20261128' : ''}.jpg`),
     ]);
-    expect(ART_CARDS).toHaveLength(99 + 29);
+    expect(ART_CARDS).toHaveLength(99 + 30);
     // The sign's disc is drawn large, from the 400px tier of the canonical icons (owner's call, 2026-10-19).
     expect(ART_CARD_DISC).toBeGreaterThanOrEqual(128);
     expect(read('scripts/build-og-void.mjs')).toContain('public/assets/zodiac-icons/400/${s.slug}.webp');
@@ -430,8 +431,8 @@ describe('the art page cards (owner-delegated decisions, 2026-11-27)', () => {
   };
   const deDash = (value: string) => value.replace(' — ', ', ');
 
-  it('draws the twenty-nine single page cards in the English folder, each from its page\'s own painting', () => {
-    expect([...ART_PAGE_CARD_KEYS]).toEqual(['birth-chart', 'today', 'rising-sign', 'big-three', 'birthday', 'tools', 'learn', 'sky-calendar', 'saturn-return', 'compatibility-invite', 'baby-zodiac', 'mercury-retrograde', 'transits', 'moon-sign', 'compatibility', 'horoscopes', 'numerology', 'moon-phase', 'full-moon-calendar', 'retrogrades', 'eclipses', 'solar-return', 'lunar-return', 'your-sky-wrapped', 'how-to-read-a-birth-chart', 'occasions', 'chart-of-the-day', 'group-charts', 'people']);
+  it('draws the thirty single page cards in the English folder, each from its page\'s own painting', () => {
+    expect([...ART_PAGE_CARD_KEYS]).toEqual(['birth-chart', 'today', 'rising-sign', 'big-three', 'birthday', 'tools', 'learn', 'sky-calendar', 'saturn-return', 'compatibility-invite', 'baby-zodiac', 'mercury-retrograde', 'transits', 'moon-sign', 'compatibility', 'horoscopes', 'numerology', 'moon-phase', 'full-moon-calendar', 'retrogrades', 'eclipses', 'solar-return', 'lunar-return', 'your-sky-wrapped', 'how-to-read-a-birth-chart', 'occasions', 'chart-of-the-day', 'group-charts', 'people', 'chatgpt']);
     expect([...ART_PAGE_CARDS]).toEqual(ART_PAGE_CARD_KEYS.map((key) => `${ART_CARD_DIR}/tool/${key}${key === 'learn' ? '-20261130' : REDRAWN_ART_PAGE_CARD_KEYS.includes(key) ? '-20261128' : ''}.jpg`));
     for (const card of ART_PAGE_CARDS) expect(ART_CARDS).toContain(card);
     for (const painting of Object.values(ART_PAGE_PAINTINGS)) expect(readFileSync(new URL(`../../${painting.src}`, import.meta.url)).length, painting.src).toBeGreaterThan(0);
@@ -563,6 +564,38 @@ describe('the art page cards (owner-delegated decisions, 2026-11-27)', () => {
     for (const key of ['chart-of-the-day', 'group-charts', 'people']) {
       expect(spec(key).alt, key).not.toMatch(/Kahlo|Curie|Lennon|Woolf|Einstein|Eames/u);
     }
+    // Zodiacs in ChatGPT (owner-directed, 2026-12-08): the page's status as the kicker, and a line
+    // naming what the listing's three starters ask, read as plain words.
+    const chatgpt = page('src/pages/apps/chatgpt/index.astro');
+    expect(chatgpt).toContain(`<div><dt>Status</dt><dd>${spec('chatgpt').kicker}</dd></div>`);
+    expect(spec('chatgpt').title).toEqual(['What’s really in', 'your birth sky?']);
+    expect(spec('chatgpt').line).toBe('Check Mercury retrograde, find famous chart twins, or compare two charts. Calculated live, no account.');
+    for (const starter of ['Is Mercury retrograde right now?', 'Which famous people share my Sun or Moon sign?', 'Can my friend and I compare our charts and find something to talk about?']) expect(chatgpt, starter).toContain(`'${starter}'`);
+    expect(spec('chatgpt').alt.startsWith(`${spec('chatgpt').kicker}: what’s really in your birth sky? ${spec('chatgpt').line} `)).toBe(true);
+  });
+
+  it('draws the Zodiacs in ChatGPT card on the sky fact card\'s Mercury, with the plugin\'s own picture above the kicker (owner, 2026-12-08)', () => {
+    const spec = artPageCardSpec('chatgpt');
+    expect(spec.card).toBe('/assets/og/v8/tool/chatgpt.jpg');
+    expect(spec.routes).toEqual(['/apps/chatgpt/']);
+    expect(spec.accent).toEqual({ kind: 'pluginLogo' });
+    expect(spec.art.src).toBe('public/assets/card-art/photo/mercury-retrograde-1200.webp');
+    expect(spec.art.filter).toBe('none');
+    // The loop's centre lands at the upper right, and the horizon fades in clear of the headline's measure.
+    expect(spec.art.cx).toBeGreaterThan(spec.fit + 88 + 200);
+    expect(spec.art.fade[0]).toBeGreaterThanOrEqual(spec.fit + 88);
+    // The listing's logo, byte for byte: what plugin.json declares and what the plugin avatar publishes.
+    const plugin = JSON.parse(read('plugins/zodiacs-sky/plugin.json')) as { extensions: { 'com.openai': { interface: { logo: string } } } };
+    expect(ART_PAGE_CARD_PLUGIN_LOGO.src).toBe(`plugins/zodiacs-sky/${plugin.extensions['com.openai'].interface.logo.replace(/^\.\//u, '')}`);
+    expect(readFileSync(new URL(`../../${ART_PAGE_CARD_PLUGIN_LOGO.src}`, import.meta.url)).equals(readFileSync(new URL('../../public/assets/ai/brand/zodiacs-avatar-v3.png', import.meta.url)))).toBe(true);
+    expect(ART_PAGE_CARD_PLUGIN_LOGO.size).toBeGreaterThanOrEqual(96);
+    expect(spec.alt).toContain('the twelve zodiac signs in pastel circles');
+    expect(spec.alt).toContain('Mercury’s cratered, sunlit horizon under the golden loop of its retrograde path');
+    const generator = read('scripts/build-og-void.mjs');
+    expect(generator).toContain("case 'pluginLogo': return `<img src=\"${PLUGIN_LOGO}\"");
+    expect(generator).toContain("const PLUGIN_LOGO = await b64(ART_PAGE_CARD_PLUGIN_LOGO.src, 'image/png');");
+    // Drawn alone, so every published card keeps its bytes.
+    expect(generator).toContain("process.argv.find((arg) => arg.startsWith('--only-art-page-cards='))");
   });
 
   it('redraws the thirteen first-round cards on new art under new dated names, keeping the cards they replace (owner, 2026-11-28)', () => {
@@ -657,6 +690,7 @@ describe('the art page cards (owner-delegated decisions, 2026-11-27)', () => {
       ['src/pages/learn/how-to-read-a-birth-chart.astro', 'how-to-read-a-birth-chart'],
       ['src/pages/occasions/index.astro', 'occasions'],
       ['src/pages/people/index.astro', 'people'],
+      ['src/pages/apps/chatgpt/index.astro', 'chatgpt'],
     ] as const) {
       const source = read(file);
       expect(source, file).toContain(`image={artPageCard('${key}')}`);
