@@ -17,7 +17,7 @@ const headline=()=>{const column=document.querySelector('.cg-hero__copy').getBou
 const outside=()=>[...document.querySelectorAll('.cg-page *')].filter(element=>{const box=element.getBoundingClientRect();return box.width>0&&(box.right>innerWidth+0.5||box.left<-0.5);}).map(element=>element.tagName.toLowerCase()+'.'+element.className+' '+Math.round(element.getBoundingClientRect().left)+' to '+Math.round(element.getBoundingClientRect().right));
 const fitsColumn=(lines,label)=>{for(const line of lines){assert.ok(line.right<=line.columnRight+0.5&&line.left>=0,label+' "'+line.text+'" ends at '+line.right.toFixed(1)+', inside its column ('+line.columnRight.toFixed(1)+')');assert.equal(line.lines,1,label+' "'+line.text+'" stays on one line');}};
 try{
- for(const [width,height,motion,slowFonts] of [[320,568,'reduce',false],[390,844,'reduce',false],[430,932,'reduce',false],[768,1024,'reduce',false],[1280,720,'reduce',false],[1440,900,'reduce',false],[390,844,'no-preference',true]]){
+ for(const [width,height,motion,slowFonts] of [[320,568,'reduce',false],[390,844,'reduce',false],[430,932,'reduce',false],[768,1024,'reduce',false],[1280,720,'reduce',false],[1440,900,'reduce',false],[1920,1080,'reduce',false],[390,844,'no-preference',true]]){
   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:motion,colorScheme:'dark',permissions:['clipboard-read','clipboard-write']});
   await context.addInitScript(()=>{window.__appsCLS=0;window.__appsShifts=[];new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput){window.__appsCLS+=e.value;window.__appsShifts.push({value:e.value,time:e.startTime,sources:e.sources?.map(s=>({node:s.node?.outerHTML?.slice(0,250),from:s.previousRect,to:s.currentRect}))});}}).observe({type:'layout-shift',buffered:true});});
   const page=await context.newPage(),errors=[],offsite=[];if(slowFonts)await page.route('**/*.woff2',async route=>{await new Promise(r=>setTimeout(r,300));await route.continue();});page.on('pageerror',e=>errors.push(e.message));
@@ -82,9 +82,9 @@ try{
  const context=await browser.newContext({viewport:{width:1280,height:800},deviceScaleFactor:1,reducedMotion:'reduce',colorScheme:'dark'});
  const page=await context.newPage();await page.goto(base+'/apps/chatgpt/',{waitUntil:'networkidle'});await page.evaluate(()=>document.fonts.ready);
  await page.screenshot({path:out+'/chatgpt-1280x800-fold.png'});
- // The headline across every width from the narrowest phone up: three lines, each inside its column, and nothing past the screen.
- for(const width of [320,333,352,360,375,390,414,430,480,540,600,640,641,700,768,800,900,1024,1280,1440]){
-  await page.setViewportSize({width,height:800});await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ // The headline across every width from the narrowest phone to wide desktop (tall enough that the short-screen cap is off).
+ for(const width of [320,333,352,360,375,390,414,430,480,540,600,640,641,700,768,800,900,1024,1280,1440,1536,1680,1920]){
+  await page.setViewportSize({width,height:1080});await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const lines=await page.evaluate(headline);fitsColumn(lines,width+'px');
   assert.deepEqual(await page.evaluate(outside),[],width+'px nothing runs past the screen');
   sweep.push({width,headlineRight:Math.max(...lines.map(line=>Math.round(line.right))),columnRight:Math.round(lines[0].columnRight)});

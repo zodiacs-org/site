@@ -32,8 +32,8 @@ const examples = [
 const starters = ['Is Mercury retrograde right now?', 'Which famous people share my Sun or Moon sign?', 'Can my friend and I compare our charts and find something to talk about?'];
 const contrast = [
   { question: 'Is Mercury retrograde right now?', general: 'May summarize recent articles or give a rough date range.', zodiacs: 'Exact yes or no for the minute you ask, Mercury’s sign and degree, and the exact minute its next retrograde begins. The fold names the engine, ephemeris, and a receipt.' },
-  { question: 'What is my Moon sign? I don’t know my birth time.', general: 'Often picks one sign without checking whether the Moon changed signs that day.', zodiacs: 'Checks the full calendar day. If the Moon changed signs, it names both signs, says birth time decides, and reads only what the date supports.' },
-  { question: 'Are we compatible?', general: 'General sign-to-sign advice.', zodiacs: 'For two adults, a score out of 100 from the exact contacts between both charts, what astrology reads into each, and a Reading confidence label showing how specific the details were.' },
+  { question: 'What is my Moon sign? I don’t know my birth time.', general: 'Can give one sign without checking whether the Moon changed signs that day.', zodiacs: 'Checks the full calendar day. If the Moon changed signs, it names both signs, says birth time decides, and reads only what the date supports.' },
+  { question: 'Are we compatible?', general: 'General sign-to-sign advice.', zodiacs: 'For two adults, a score out of 100 from the closest contacts between both charts, what astrology reads into each, and a Reading confidence label showing how specific the details were.' },
 ];
 const faq = [
   { q: 'Is Zodiacs in ChatGPT now?', a: 'Yes. OpenAI approved the Zodiacs app and it is published in ChatGPT’s directory, by Zodiacs LLC. Open the listing from this page and add it.' },
@@ -66,7 +66,7 @@ const jsonLd = [
       <div class="cg-hero__copy">
         <p class="kicker">Zodiacs in ChatGPT</p>
         <h1><span>Ask in ChatGPT.</span> <span>Get the sky</span> <em>calculated.</em></h1>
-        <p class="cg-lede">Ask about today’s sky, your birth chart, or two charts side by side. Zodiacs calculates exact planetary positions for the moment you ask, turns them into a card you can check, and stores none of your birth details. No account needed.</p>
+        <p class="cg-lede">Ask about today’s sky, your birth chart, or two charts side by side. Zodiacs calculates planetary positions for the moment you ask, returns a reading or card you can check, and stores none of your birth details. No account needed.</p>
         <div class="cg-actions">
           <a class="btn btn--primary btn--lg" href={listing} target="_blank" rel="noopener" aria-label="Open Zodiacs in ChatGPT, opens chatgpt.com in a new tab">Open Zodiacs in ChatGPT <span class="orb" aria-hidden="true">↗</span></a>
           <a class="textlink" href="#ask">See what to ask <span class="arr" aria-hidden="true">→</span></a>
@@ -188,7 +188,7 @@ const jsonLd = [
   .cg-hero { display: grid; grid-template-columns: 1.12fr 1fr; gap: clamp(36px, 6vw, 88px); align-items: center; padding-block: clamp(42px, 6vw, 88px) 76px; }
   .cg-hero__copy, .cg-hero__visual { min-width: 0; }
   /* Each line keeps to its column: "Ask in ChatGPT." runs about 6em, so the size follows the viewport down to the narrowest phones. */
-  .cg-hero h1 { font-family: var(--font-serif); font-size: clamp(2.75rem, 6.6vw, 6.8rem); font-weight: 400; letter-spacing: -.045em; line-height: .96; margin: 20px 0 26px; }
+  .cg-hero h1 { font-family: var(--font-serif); font-size: clamp(2.75rem, 6.6vw, 6rem); font-weight: 400; letter-spacing: -.045em; line-height: .96; margin: 20px 0 26px; }
   .cg-hero h1 > * { display: block; white-space: nowrap; }
   .cg-hero h1 em { color: var(--cg-lilac); font-weight: 400; }
   .cg-lede { color: var(--ink-2); font-size: 1.125rem; line-height: 1.7; max-width: 46ch; }
@@ -274,7 +274,7 @@ const jsonLd = [
   /* A short laptop screen keeps the button that opens the listing on the first screen. */
   @media (min-width: 641px) and (max-height: 860px) {
     .cg-hero { padding-block: 24px 60px; }
-    .cg-hero h1 { font-size: clamp(2.75rem, 5.6vw, 6.8rem); margin-block: 14px 20px; }
+    .cg-hero h1 { font-size: clamp(2.75rem, 5.6vw, 6rem); margin-block: 14px 20px; }
     .cg-lede { max-width: 50ch; }
     .cg-actions { margin-top: 22px; }
   }

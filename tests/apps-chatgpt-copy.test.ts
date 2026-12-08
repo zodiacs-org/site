@@ -59,13 +59,13 @@ describe('/apps/chatgpt/ copy', () => {
   });
 
   it('says what Zodiacs adds to a general chat reply, with no claim about what ChatGPT lacks', () => {
-    expect(page).toContain('<p class="cg-lede">Ask about today’s sky, your birth chart, or two charts side by side. Zodiacs calculates exact planetary positions for the moment you ask, turns them into a card you can check, and stores none of your birth details. No account needed.</p>');
+    expect(page).toContain('<p class="cg-lede">Ask about today’s sky, your birth chart, or two charts side by side. Zodiacs calculates planetary positions for the moment you ask, returns a reading or card you can check, and stores none of your birth details. No account needed.</p>');
     expect(page).toContain('<p class="kicker">Why add it</p><h2 id="contrast-title">Calculated on demand,<br /> not summarized.</h2><p>ChatGPT writes the conversation; Zodiacs supplies the astronomical calculation behind it, with the exact numbers and method one tap away.</p>');
     expect(page).toContain('<span>You ask</span><span>A general chat reply</span><span>With Zodiacs</span>');
     const rows = [
       ['Is Mercury retrograde right now?', 'May summarize recent articles or give a rough date range.', 'Exact yes or no for the minute you ask, Mercury’s sign and degree, and the exact minute its next retrograde begins. The fold names the engine, ephemeris, and a receipt.'],
-      ['What is my Moon sign? I don’t know my birth time.', 'Often picks one sign without checking whether the Moon changed signs that day.', 'Checks the full calendar day. If the Moon changed signs, it names both signs, says birth time decides, and reads only what the date supports.'],
-      ['Are we compatible?', 'General sign-to-sign advice.', 'For two adults, a score out of 100 from the exact contacts between both charts, what astrology reads into each, and a Reading confidence label showing how specific the details were.'],
+      ['What is my Moon sign? I don’t know my birth time.', 'Can give one sign without checking whether the Moon changed signs that day.', 'Checks the full calendar day. If the Moon changed signs, it names both signs, says birth time decides, and reads only what the date supports.'],
+      ['Are we compatible?', 'General sign-to-sign advice.', 'For two adults, a score out of 100 from the closest contacts between both charts, what astrology reads into each, and a Reading confidence label showing how specific the details were.'],
     ];
     for (const [question, general, zodiacs] of rows) expect(page).toContain(`{ question: '${question}', general: '${general}', zodiacs: '${zodiacs}' }`);
     expect(page).toContain('<dt>How was that calculated?</dt><dd><p class="cg-contrast__who">A general chat reply</p><p>No calculation record to verify.</p></dd><dd><p class="cg-contrast__who">With Zodiacs</p><p>Positions come from JPL’s DE440 ephemeris through @zodiacs/engine, with the <a href="/methodology/">methodology page</a> one tap away and a receipt in the sky fact card’s fold.</p></dd>');
