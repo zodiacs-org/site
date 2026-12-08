@@ -5,6 +5,9 @@
  * attraction, romance or a way of loving, so either person could read it, whoever the two are.
  */
 
+/** How two people who are not partners know each other (0.7.4). */
+export type NotPartners = 'friends' | 'family' | 'colleagues';
+
 /**
  * How two Sun signs' elements get along as friends, by element pair. The pair pages' taglines (compat.ts) are
  * written about couples, and a friendship reading is also the one given for anyone under 18, so it never uses
@@ -23,8 +26,45 @@ export const FRIENDSHIP_ELEMENTS: Record<string, string> = {
   'water+water': 'Kindred spirits. You understand each other quickly and notice each other’s moods, so small kindnesses go a long way.',
 };
 
-/** The friendship line for two elements, in either order. */
-export const friendshipElementLine = (a: string, b: string): string => FRIENDSHIP_ELEMENTS[[a, b].sort().join('+')];
+/** How outgoing (day) and private (night) signs get along as friends, as FRIENDSHIP_ELEMENTS says it for elements. */
+export const FRIENDSHIP_POLARITY: Record<string, string> = {
+  'day+day': 'Both outgoing: active, sociable friends who are rarely still.',
+  'night+night': 'Both private: a quiet, loyal friendship that grows with time.',
+  'day+night': 'One outgoing, one private: you balance each other, as one talks it out and the other thinks it through.',
+};
+
+/**
+ * The friendship lines that call the two friends, as family or colleagues read them (0.7.4), so a mother or a manager
+ * is never a trusted friend. Every other line is the friendship line, word for word.
+ */
+export const FAMILY_OR_COLLEAGUES_LINES: Record<string, string> = {
+  'earth+earth': 'Solid ground. Reliable and loyal: you can count on each other, though your plans can settle into a routine.',
+  'earth+water': 'Listener and anchor. One listens closely and the other keeps things steady, and your trust in each other grows over time.',
+  'day+day': 'Both outgoing: active, sociable and rarely still.',
+  'night+night': 'Both private: quiet and loyal, and closer with time.',
+};
+
+/**
+ * The Sun-sign pattern of a comparison of two people who are not partners (0.7.4), in place of the pair page's words
+ * about couples: the element line, whose opening ("Quick and careful") is its label, the polarity line, and the
+ * modality line, whose partnership is a friendship for friends and a team for family or colleagues. Friends read
+ * explain_astrology's friendship words; family or colleagues read the same words without being called friends.
+ */
+export function notPartnersPattern(
+  facts: { a: { element: string; polarity: string }; b: { element: string; polarity: string }; modality: { label: string; note: string } },
+  relationship: NotPartners,
+): { element: { label: string; note: string }; modality: { label: string; note: string }; polarity: string } {
+  const key = (a: string, b: string) => [a, b].sort().join('+');
+  const words = (line: string, pair: string) => (relationship === 'friends' ? line : FAMILY_OR_COLLEAGUES_LINES[pair] ?? line);
+  const elements = key(facts.a.element, facts.b.element);
+  const polarities = key(facts.a.polarity, facts.b.polarity);
+  const note = words(FRIENDSHIP_ELEMENTS[elements], elements);
+  return {
+    element: { label: note.slice(0, note.indexOf('.')), note },
+    modality: { ...facts.modality, note: facts.modality.note.replace(/\bpartnership\b/gu, relationship === 'friends' ? 'friendship' : 'team') },
+    polarity: words(FRIENDSHIP_POLARITY[polarities], polarities),
+  };
+}
 
 /**
  * A contact line between two charts (src/lib/contact-line.ts) as friends, family or colleagues read it (0.7.4): Venus

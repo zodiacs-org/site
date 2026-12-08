@@ -42,7 +42,7 @@ import { earliestToday } from '../../lib/birth-date-policy';
 import { NOT_FOUND_NOTE, searchPeople, type IndexPerson } from './people';
 import { isUnderAge } from './reading-guards';
 import { skippedTimeNoteFor } from '../clock-notes';
-import { friendshipContactLine, friendshipElementLine } from './friendship-words';
+import { friendshipContactLine, notPartnersPattern, type NotPartners } from './friendship-words';
 
 export const COMPATIBILITY_MIN_YEAR = 1800;
 export const COMPATIBILITY_MAX_YEAR = 2199;
@@ -90,7 +90,7 @@ export const friendshipScoreLine = (communication: number): string => `The two c
 export const compatibilityInput = z.strictObject({
   a: compatibilityPerson.describe('The first person.'),
   b: compatibilityPerson.describe('The second person, or { famous: "<name>" } for a famous person Zodiacs publishes.'),
-  relationship: z.enum(RELATIONSHIPS).optional().describe('Optional: how the two know each other: partners (the default), friends, family or colleagues. For friends, family or colleagues the answer carries one question for the two to ask each other when neither is a famous person, and attraction and long-term stability are read for partners.'),
+  relationship: z.enum(RELATIONSHIPS).optional().describe('Optional: how the two know each other: partners, friends, family or colleagues; partners is the default when it is left out. For partners the answer opens with the score out of 100 and its verdict, then attraction, communication and long-term stability, with shareUrl and a link inviting a partner. For friends, family or colleagues it opens with how the two tend to interact, its one score is communication, in score.headline, and it carries one question for the two to ask each other when neither is a famous person; a reply about them leaves out the overall score, its verdict, attraction and long-term stability, and their answer has no shareUrl, pair page link or partner invitation.'),
 });
 
 export type CompatibilityPerson = z.infer<typeof compatibilityPerson>;
@@ -419,6 +419,10 @@ export async function computeCompatibility(
   if (isUnderAge(a.birthDate, todayDate, 18) || isUnderAge(b.birthDate, todayDate, 18)) throw new RangeError(MINOR_COMPATIBILITY_REFUSAL);
   const summary = summarizePair(a.bodies, b.bodies, COMPATIBILITY_TOP_CONTACTS);
 
+  // 0.7.4: friends, family or colleagues read communication alone, and the Sun signs in words for two people who are
+  // not a couple (./friendship-words.ts); partners, and a call that names no relationship, keep the comparison as it
+  // has always been.
+  const friendship = notPartners(args.relationship);
   const sunA = slugAt(a.sunIndex);
   const sunB = slugAt(b.sunIndex);
   let signPair: CompatibilityData['signPair'] = null;
@@ -431,6 +435,7 @@ export async function computeCompatibility(
       element: { ...facts.element },
       modality: { ...facts.modality },
       polarity: facts.polarity,
+      ...(friendship ? notPartnersPattern(facts, args.relationship as NotPartners) : {}),
     };
   }
 
@@ -444,11 +449,7 @@ export async function computeCompatibility(
   );
   const tight = summary.top.some((contact) => contact.orb < 1);
   const label = readingConfidenceLabel(detail, tight);
-  // 0.7.4: friends, family or colleagues read communication alone, and the Sun signs as friends read them; partners,
-  // and a call that names no relationship, keep the comparison as it has always been.
-  const friendship = notPartners(args.relationship);
   score.headline = `${friendship ? friendshipScoreLine(score.areas.communication) : score.headline} ${label}.`;
-  if (friendship && signPair && elA && elB) signPair.element = { ...signPair.element, note: friendshipElementLine(elA, elB) };
   const said = friendship ? friendshipContactLine : (line: string) => line;
 
   const data: CompatibilityData = {

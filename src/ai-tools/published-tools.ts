@@ -484,7 +484,8 @@ export const PUBLISHED_TOOLS_073 = PUBLISHED_TOOLS_072.map((tool) => as073(tool)
  * 3. check_sky_fact's description adds that a retrograde check says when the planet next turns (nextChange) and names
  *    a major sky event of the next 48 hours (skyAlert), and its data gains skyAlert, an optional string at the end.
  * 4. get_compatibility takes an optional relationship (partners, friends, family or colleagues) and says so in one
- *    added passage; its comparison gains the optional relationship and question at the end.
+ *    passage, which now also holds the sentence about shareUrl, and says the partner invitation is for partners. Its
+ *    comparison gains the optional relationship and question at the end.
  * No name, annotation hint, icon, launcher or other schema moves.
  */
 export const PANEL_URIS_074: Record<string, string> = {
@@ -505,8 +506,11 @@ export const ZOD_074_SENTENCES: Record<string, [string, string][]> = {
     "It fits a question about what is coming up in the sky over the next days or weeks. A yes or no about one body, or when one planet next turns retrograde or direct, is check_sky_fact's question; this tool lists every change in the window.",
   ]],
   get_compatibility: [[
-    'It fits a question about compatibility between two adults, or between a person and a published famous person.',
-    'It fits a question about compatibility between two adults, or between a person and a published famous person. relationship says how the two know each other: partners (the default), friends, family or colleagues. For friends, family or colleagues the answer opens with how the two tend to interact, with the score and its three parts after, and carries one question for them to ask each other, in question, when neither is a famous person; attraction and long-term stability are read for partners.',
+    'shareUrl is the link for sharing the score. It fits a question about compatibility between two adults, or between a person and a published famous person.',
+    "It fits a question about compatibility between two adults, or between a person and a published famous person. relationship says how the two know each other: partners, friends, family or colleagues; partners is the default when it is left out. For partners the answer opens with the score out of 100 and its verdict, then attraction, communication and long-term stability, and shareUrl is the link for sharing the score. For friends, family or colleagues the answer opens with how the two tend to interact, its one score is communication, in score.headline, and it carries one question for the two to ask each other, in question, when neither is a famous person. A reply about friends, family or colleagues leaves out the overall score, its verdict, attraction and long-term stability, which are read for partners alone, and their answer has no shareUrl, no link to the pair's page and no invitation to a partner.",
+  ], [
+    'Its results include a link inviting a partner to compare charts on the site.',
+    'For partners its results include a link inviting a partner to compare charts on the site.',
   ]],
 };
 export const DEDICATED_FIELDS_074: Record<string, { has: string[]; add: Record<string, unknown> }> = {
@@ -514,7 +518,7 @@ export const DEDICATED_FIELDS_074: Record<string, { has: string[]; add: Record<s
   get_compatibility: { has: ['score', 'contacts', 'notes'], add: { relationship: { type: 'string', enum: ['partners', 'friends', 'family', 'colleagues'] }, question: { type: 'string' } } },
 };
 export const INPUT_FIELDS_074: Record<string, Record<string, unknown>> = {
-  get_compatibility: { relationship: { description: 'Optional: how the two know each other: partners (the default), friends, family or colleagues. For friends, family or colleagues the answer carries one question for the two to ask each other when neither is a famous person, and attraction and long-term stability are read for partners.', type: 'string', enum: ['partners', 'friends', 'family', 'colleagues'] } },
+  get_compatibility: { relationship: { description: 'Optional: how the two know each other: partners, friends, family or colleagues; partners is the default when it is left out. For partners the answer opens with the score out of 100 and its verdict, then attraction, communication and long-term stability, with shareUrl and a link inviting a partner. For friends, family or colleagues it opens with how the two tend to interact, its one score is communication, in score.headline, and it carries one question for the two to ask each other when neither is a famous person; a reply about them leaves out the overall score, its verdict, attraction and long-term stability, and their answer has no shareUrl, pair page link or partner invitation.', type: 'string', enum: ['partners', 'friends', 'family', 'colleagues'] } },
 };
 
 /** A 0.7.3 entry as 0.7.4 lists it, and the paths that changed. */
@@ -526,7 +530,8 @@ export function as074(tool: Record<string, unknown>): { tool: Record<string, unk
     const description = String(next.description);
     if (description.split(was).length !== 2) throw new Error(`${name} no longer holds: ${was}`);
     next.description = description.replace(was, now);
-    changed.push(`${name}.description`);
+    // One path, however many of its passages change.
+    if (!changed.includes(`${name}.description`)) changed.push(`${name}.description`);
   }
   const title = TITLES_074[name];
   if (title) {

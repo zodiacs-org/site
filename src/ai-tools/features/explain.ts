@@ -38,7 +38,7 @@ import type { BodyName } from '../../lib/engine/types';
 import { MOON_MONTH_NAMES } from '../../lib/events/format';
 import { VEDIC_NOTE } from '../../lib/vedic-signs/wording';
 import { softenHealth, softenMinor } from './reading-guards';
-import { FRIENDSHIP_ELEMENTS } from './friendship-words';
+import { FRIENDSHIP_ELEMENTS, FRIENDSHIP_POLARITY } from './friendship-words';
 import { explainPolicyRefusal } from '../server-tone';
 import { chironHouseLine, chironSignLine } from './chiron';
 import pairPages from './pair-pages.json';
@@ -582,13 +582,6 @@ export function matchSignPair(query: string): { a: string; b: string; friendship
   if (unique.length === 2 && (compatibility || friendship || bare)) return { a: unique[0], b: unique[1], friendship };
   return null;
 }
-
-/** How outgoing (day) and private (night) signs get along as friends, as FRIENDSHIP_ELEMENTS says it for elements (./friendship-words.ts). */
-const FRIENDSHIP_POLARITY: Record<string, string> = {
-  'day+day': 'Both outgoing: active, sociable friends who are rarely still.',
-  'night+night': 'Both private: a quiet, loyal friendship that grows with time.',
-  'day+night': 'One outgoing, one private: you balance each other, as one talks it out and the other thinks it through.',
-};
 
 const pairKey = (a: string, b: string) => [a, b].sort().join('+');
 

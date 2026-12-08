@@ -356,13 +356,16 @@ const FRIEND_QUESTIONS: Readonly<Record<string, string>> = {
   'water+water': 'Which small kindness from the other do you remember best?',
 };
 const FRIEND_QUESTION_UNSETTLED = 'What first made you friends?';
+/** The same for family or colleagues, who are not asked what made them friends. */
+const FAMILY_OR_COLLEAGUES_QUESTION_UNSETTLED = 'What does the other do well that you have never told them?';
 const elementOf = (slug: string | null) => (slug ? SIGNS.find((sign) => sign.slug === slug)?.element ?? null : null);
 
 /** The question for two people who are not partners, from their two Suns' elements. */
-export function friendQuestion(data: Pick<CompatibilityData, 'a' | 'b'>): string {
+export function friendQuestion(data: Pick<CompatibilityData, 'a' | 'b' | 'relationship'>): string {
   const a = elementOf(data.a.sun);
   const b = elementOf(data.b.sun);
-  return (a && b && FRIEND_QUESTIONS[[a, b].sort().join('+')]) || FRIEND_QUESTION_UNSETTLED;
+  const unsettled = data.relationship === 'family' || data.relationship === 'colleagues' ? FAMILY_OR_COLLEAGUES_QUESTION_UNSETTLED : FRIEND_QUESTION_UNSETTLED;
+  return (a && b && FRIEND_QUESTIONS[[a, b].sort().join('+')]) || unsettled;
 }
 
 /**

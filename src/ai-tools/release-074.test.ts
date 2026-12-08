@@ -16,8 +16,10 @@ import {
 import { skyFactAlertLine, type SkyFactResult } from './features/sky-fact';
 import { friendQuestion } from './answer-delight';
 import { friendshipScoreLine, type CompatibilityData } from './features/compatibility';
-import { FRIENDSHIP_ELEMENTS, friendshipContactLine } from './features/friendship-words';
+import { FAMILY_OR_COLLEAGUES_LINES, FRIENDSHIP_ELEMENTS, FRIENDSHIP_POLARITY, friendshipContactLine } from './features/friendship-words';
 import { contactLine } from '../lib/contact-line';
+import { elementInteraction, modalityInteraction, polarityNote } from '../lib/compat';
+import { SIGNS } from '../lib/signs';
 import { COMPAT_VERDICTS } from '../lib/compat-score';
 import { CopyCard } from './card-kit/parts';
 import { Compatibility } from './occasions-panel/views';
@@ -292,6 +294,12 @@ describe('Zodiacs 0.7.4', () => {
     expect(friendQuestion({ a: sun('pisces'), b: sun('gemini') })).toBe('Do you want advice right now, or company?');
     expect(friendQuestion({ a: sun('virgo'), b: sun('capricorn') })).toBe('Which routine would you never give up, and which would you trade?');
     expect(friendQuestion({ a: sun(null), b: sun('leo') })).toBe('What first made you friends?');
+    expect(friendQuestion({ a: sun(null), b: sun('leo'), relationship: 'friends' } as never)).toBe('What first made you friends?');
+    // Family or colleagues are not asked what made them friends.
+    for (const relationship of ['family', 'colleagues']) {
+      expect(friendQuestion({ a: sun('leo'), b: sun(null), relationship } as never), relationship).toBe('What does the other do well that you have never told them?');
+      expect(friendQuestion({ a: sun('aries'), b: sun('leo'), relationship } as never), relationship).toBe('Who starts the plan, and who finishes it?');
+    }
   });
 
   it('shows friends, family or colleagues no attraction, long-term stability or overall score, on the card, in its fold or in its copy', async () => {
@@ -312,7 +320,19 @@ describe('Zodiacs 0.7.4', () => {
       { name: 'Ian', birthDate: '1970-06-05' }, { name: 'Eve', birthDate: '1983-07-06' }, { birthDate: '1999-03-05' },
       { famous: 'Frida Kahlo' },
     ];
-    const elementLines = new Set<string>();
+    const elementLines = { friends: new Set<string>(), others: new Set<string>() };
+    const patternLines = new Set<string>();
+    // The pair page's words about couples: every element label, the polarity lines that differ from the friends', and
+    // the modality's partnership.
+    const ELEMENTS = ['fire', 'earth', 'air', 'water'] as const;
+    const COUPLES = [
+      ...new Set(ELEMENTS.flatMap((x) => ELEMENTS.map((y) => elementInteraction(x, y).label))),
+      ...[...new Set(SIGNS.flatMap((x) => SIGNS.map((y) => polarityNote(x, y))))].filter((line) => !Object.values(FRIENDSHIP_POLARITY).includes(line)),
+      'partnership',
+    ];
+    expect(COUPLES).toContain('Steam');
+    expect(COUPLES).toContain('Shared heat');
+    expect(COUPLES).toContain('Both private: a quiet, deeply felt bond that needs time alone together.');
     let rendered = 0;
     try {
       for (let i = 0; i < people.length; i++) for (let j = i + 1; j < people.length; j++) {
@@ -330,10 +350,41 @@ describe('Zodiacs 0.7.4', () => {
             expect(html, label).toContain('class="ring"');
             expect(html, label).toContain('Attraction');
             expect(copied[0], label).toContain('long-term stability');
+            // And the pair page's own words, as they have always been: its element label in the copy, its polarity line
+            // and its modality note.
+            if (data.signPair) {
+              const [x, y] = data.signPair.signs.map((slug) => SIGNS.find((sign) => sign.slug === slug)!);
+              expect(data.signPair.element, label).toEqual(elementInteraction(x.element, y.element));
+              expect(data.signPair.modality, label).toEqual(modalityInteraction(x.modality, y.modality));
+              expect(data.signPair.polarity, label).toBe(polarityNote(x, y));
+              expect(copied[0], label).toContain(`${data.signPair.element.label}. ${data.signPair.modality.label}.`);
+            }
             continue;
           }
           rendered++;
-          if (data.signPair) elementLines.add(data.signPair.element.note);
+          if (data.signPair) elementLines[relationship === 'friends' ? 'friends' : 'others'].add(data.signPair.element.note);
+          // None of the pair page's words about couples, in the answer or in the copy: no "Steam", no "Shared heat", no
+          // "time alone together", no "an easy partnership".
+          for (const couples of COUPLES) {
+            expect(JSON.stringify(data), `${label}: ${couples}`).not.toContain(couples);
+            expect(copied[0], `${label}: ${couples}`).not.toContain(couples);
+          }
+          if (data.signPair) {
+            const [x, y] = data.signPair.signs.map((slug) => SIGNS.find((sign) => sign.slug === slug)!);
+            const friendsOnly = relationship === 'friends';
+            const words = (line: string, key: string) => (friendsOnly ? line : FAMILY_OR_COLLEAGUES_LINES[key] ?? line);
+            const elements = [x.element, y.element].sort().join('+');
+            const polarities = [x.polarity, y.polarity].sort().join('+');
+            expect(data.signPair.element.note, label).toBe(words(FRIENDSHIP_ELEMENTS[elements], elements));
+            expect(`${data.signPair.element.label}.`, label).toBe(data.signPair.element.note.slice(0, data.signPair.element.note.indexOf('.') + 1));
+            expect(data.signPair.polarity, label).toBe(words(FRIENDSHIP_POLARITY[polarities], polarities));
+            expect(data.signPair.modality, label).toEqual({ ...modalityInteraction(x.modality, y.modality), note: modalityInteraction(x.modality, y.modality).note.replace('partnership', friendsOnly ? 'friendship' : 'team') });
+            // The copy names the modality alone, since the element line opens the card's fold.
+            expect(copied[0], label).toContain(`\n${data.signPair.modality.label}.\n`);
+            patternLines.add(data.signPair.modality.note).add(data.signPair.polarity);
+          }
+          // Family or colleagues are never called friends: not in the answer, on the card or in its copy.
+          if (relationship !== 'friends') expect(JSON.stringify(data) + html + copied[0], label).not.toMatch(/\bfriends?\b|\bfriendship\b/iu);
           // The whole card, its fold included (a closed fold is in the markup), and its copy.
           expect(html, label).not.toMatch(ROMANCE);
           expect(copied[0], label).not.toMatch(ROMANCE);
@@ -361,8 +412,25 @@ describe('Zodiacs 0.7.4', () => {
       delete globals.OCCASIONS_ICONS;
     }
     expect(rendered).toBe(108);
-    // All ten pairs of elements were met, each in its friendship line.
-    expect([...elementLines].sort()).toEqual(Object.values(FRIENDSHIP_ELEMENTS).sort());
+    // All ten pairs of elements were met, each in its friendship line, and for family or colleagues in the same line
+    // unless it calls the two friends.
+    expect([...elementLines.friends].sort()).toEqual(Object.values(FRIENDSHIP_ELEMENTS).sort());
+    expect([...elementLines.others].sort()).toEqual(Object.entries(FRIENDSHIP_ELEMENTS).map(([key, line]) => FAMILY_OR_COLLEAGUES_LINES[key] ?? line).sort());
+    for (const line of Object.values(FAMILY_OR_COLLEAGUES_LINES)) {
+      expect(line).not.toMatch(/\bfriends?\b|\bfriendship\b/iu);
+      expect(line).not.toMatch(ROMANCE);
+      expect(line).not.toMatch(DASH);
+    }
+    // The cardinal and mutable pairs met: partners keep their easy partnership, friends read a friendship, and family
+    // or colleagues a team; two private signs are a quiet friendship for friends, and quiet and loyal for the others.
+    expect(modalityInteraction('cardinal', 'mutable').note).toBe('One leads, one adapts: an easy partnership with few power struggles.');
+    for (const line of [
+      'One leads, one adapts: an easy friendship with few power struggles.',
+      'One leads, one adapts: an easy team with few power struggles.',
+      'Both private: a quiet, loyal friendship that grows with time.',
+      'Both private: quiet and loyal, and closer with time.',
+      'Both outgoing: active, sociable and rarely still.',
+    ]) expect(patternLines, line).toContain(line);
     // Every contact line two charts can have, and every element pair, in the words friends read.
     const BODIES = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
     for (const a of BODIES) for (const b of BODIES) for (const aspect of ['conjunction', 'sextile', 'square', 'trine', 'opposition']) {
@@ -444,10 +512,57 @@ describe('Zodiacs 0.7.4', () => {
 
   it('says what a card shows only for hosts that show panels, and that a friends comparison carries its question', async () => {
     expect(CARD_FACTS.startsWith('In a host that shows panels, a tool whose definition names a panel shows its answer as a Zodiacs card')).toBe(true);
-    expect(CARD_FACTS).toContain('A comparison of two friends, family members or colleagues carries one question for the two to ask each other, in question, when neither is a famous person, and its card shows no overall score, attraction or long-term stability.');
+    expect(CARD_FACTS).toContain('A comparison of two friends, family members or colleagues shows on its card how the two tend to interact, communication as its one score and, when neither is a famous person, one question for the two to ask each other, in question; a reply about them leaves out the overall score, its verdict, attraction and long-term stability, which are read for partners alone.');
     expect(CARD_FACTS).not.toMatch(DASH);
     const init = (await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'release-074', version: '1' } })).result;
     expect(init.instructions).toContain(CARD_FACTS);
+  });
+
+  it('says in the description, its relationship input, the card facts and the bundled skill that a reply about friends, family or colleagues leads with how they interact and communication alone', async () => {
+    type Listed = { name: string; description: string; inputSchema: { properties: Record<string, { description?: string }> } };
+    const published = PUBLISHED_TOOLS.find((tool) => tool.name === 'get_compatibility') as unknown as Listed;
+    const live = ((await rpc('tools/list', {})).result.tools as Listed[]).find((tool) => tool.name === 'get_compatibility')!;
+    const input = published.inputSchema.properties.relationship.description!;
+    expect(live.inputSchema.properties.relationship.description).toBe(input);
+    const skill = readFileSync(new URL('../../plugins/zodiacs-sky/skills/explore-the-sky/SKILL.md', import.meta.url), 'utf8').replace(/\s+/gu, ' ');
+    const texts = { description: published.description, live: live.description, input, cardFacts: CARD_FACTS, skill };
+    // The passage that put the score and its three parts after how the two interact is gone from every one of them.
+    for (const [where, text] of Object.entries(texts)) {
+      expect(text, where).not.toContain('with the score and its three parts after');
+      expect(text, where).not.toMatch(DASH);
+    }
+    // Partners, the default: the score out of 100 and its verdict first, then its three parts, the share link and the
+    // invitation. Friends, family or colleagues: how the two interact, communication alone, the question when neither
+    // is famous, and the score, its verdict, attraction and long-term stability left out, with no share link, pair page
+    // or invitation.
+    for (const where of ['description', 'live'] as const) {
+      const text = texts[where];
+      expect(text, where).toContain('partners, friends, family or colleagues; partners is the default when it is left out.');
+      expect(text, where).toContain('For partners the answer opens with the score out of 100 and its verdict, then attraction, communication and long-term stability, and shareUrl is the link for sharing the score.');
+      expect(text, where).toContain('For friends, family or colleagues the answer opens with how the two tend to interact, its one score is communication, in score.headline, and it carries one question for the two to ask each other, in question, when neither is a famous person.');
+      expect(text, where).toContain("A reply about friends, family or colleagues leaves out the overall score, its verdict, attraction and long-term stability, which are read for partners alone, and their answer has no shareUrl, no link to the pair's page and no invitation to a partner.");
+      expect(text, where).toContain('For partners its results include a link inviting a partner to compare charts on the site.');
+      expect(text.split('shareUrl is the link for sharing the score').length - 1, where).toBe(1);
+    }
+    expect(input).toContain('For partners the answer opens with the score out of 100 and its verdict, then attraction, communication and long-term stability, with shareUrl and a link inviting a partner.');
+    expect(input).toContain('For friends, family or colleagues it opens with how the two tend to interact, its one score is communication, in score.headline');
+    expect(input).toContain('a reply about them leaves out the overall score, its verdict, attraction and long-term stability, and their answer has no shareUrl, pair page link or partner invitation.');
+    expect(CARD_FACTS).toContain('shows on its card how the two tend to interact, communication as its one score');
+    expect(CARD_FACTS).toContain('a reply about them leaves out the overall score, its verdict, attraction and long-term stability');
+    expect(skill).toContain('Give `relationship` when they say how the two know each other: partners, friends, family or colleagues.');
+    expect(skill).toContain('For partners, or when no relationship is given, lead with the compatibility score out of 100 and its verdict, then the attraction, communication and stability scores and the closest contacts.');
+    expect(skill).toContain('For friends, family or colleagues, lead with how the two tend to interact and the communication score (`score.headline`) alone, then the closest contacts; never quote the overall score, its verdict, attraction or long-term stability, and give the question to ask each other only when neither is a famous person.');
+    // What the answer holds agrees: friends, family or colleagues get no share link, no pair page and no invitation, and
+    // their score's own line names communication alone; partners and a call with no relationship get all three.
+    const pair = { a: { name: 'Ana', birthDate: '1990-05-03' }, b: { name: 'Luis', birthDate: '1992-08-10' } };
+    for (const relationship of [undefined, 'partners', 'friends', 'family', 'colleagues']) {
+      const result = await executeAiTool('get_compatibility', { ...pair, ...(relationship ? { relationship } : {}) }, at('2026-12-08T12:00:00Z'));
+      if (!result.ok || result.tool !== 'get_compatibility') throw new Error(JSON.stringify(result));
+      const data = result.data as CompatibilityData;
+      const partners = !relationship || relationship === 'partners';
+      expect([data.shareUrl !== null, data.pageUrl !== null, result.links.some((link) => link.title.startsWith('Invite your partner'))], String(relationship)).toEqual([partners, partners, partners]);
+      expect(data.score.headline.startsWith(friendshipScoreLine(data.score.areas.communication)), String(relationship)).toBe(!partners);
+    }
   });
 
   it('ships the 0.7.4 packages beside every earlier one, byte for byte', () => {

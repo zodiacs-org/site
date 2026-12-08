@@ -75,7 +75,8 @@ import { expectedCapabilityReply } from '../../../tests/helpers/de440-capabiliti
  * src/ai-tools/server.ts): what a Zodiacs card already shows, and the answer fields that each hold one line. Only the
  * initialize text changes; every tools/list and resources/list answer, and every other answer here, keeps its bytes.
  * 0.7.4 (built on 8 December 2026 at the owner's request; uploading waits for Dias's yes) reports 0.7.4 and opens the
- * card facts in the server instructions on hosts that show panels, with one fact about a friends comparison's question.
+ * card facts in the server instructions on hosts that show panels, with one fact about what a comparison of friends,
+ * family or colleagues shows and what a reply about them leaves out.
  * The features, horoscopes, occasions, readings and Chart Studio panels move to their 0.7.4 addresses in every
  * tools/list and resources/list (each earlier address kept under a legacy name), Chart Studio names zodiacs.org as a
  * resource domain, and the thirteen change where as074 records it (src/ai-tools/published-tools.ts): get_upcoming_events'

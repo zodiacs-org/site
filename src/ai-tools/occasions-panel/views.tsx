@@ -208,7 +208,8 @@ export function Compatibility({ data: result }: { data: CompatibilityData | Comp
   const text = [title, friends ? `As ${data.relationship}` : '', data.question ? `Ask each other: ${data.question}` : '', friends ? '' : `${data.score.overall}/100: ${data.score.verdict}`, data.headline ? plain(data.headline) : '', data.score.headline,
     friends ? '' : `Attraction ${data.score.areas.attraction}, communication ${data.score.areas.communication}, long-term stability ${data.score.areas.stability}`,
     `${data.a.label}: ${placementLine(data.a)}`, `${data.b.label}: ${placementLine(data.b)}`,
-    data.signPair ? `${data.signPair.element.label}. ${data.signPair.modality.label}.` : '',
+    // The pair page's element label ("Steam") is written about couples: friends, family or colleagues copy the modality's alone.
+    data.signPair ? (friends ? `${data.signPair.modality.label}.` : `${data.signPair.element.label}. ${data.signPair.modality.label}.`) : '',
     ...data.contacts.map((item) => `${item.aBody} ${item.aspect} ${item.bBody} (${item.orb}°): ${plain(item.line)}`),
     plain(data.note), data.pageUrl ? bare(data.pageUrl) : 'zodiacs.org/compatibility'].filter(Boolean).join('\n');
   const open = (data.cardUrl ?? data.pageUrl) ? { label: data.cardUrl ? 'Open both charts' : 'Read this pair', href: (data.cardUrl ?? data.pageUrl)! } : null;

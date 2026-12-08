@@ -3,9 +3,9 @@
 ## Zodiacs 0.7.4 prepared, 8 December 2026
 
 Not uploaded. Zodiacs 0.7.4 (`integrations/packages/zodiacs-sky-0.7.4.zip`,
-230,730 bytes, SHA-256 `bb38b2e1052be5c2730cbfc4b5528110c8e39d1f2b6dfaae5b9be2a42f8cc3b5`)
-and Developer 0.3.69 (`zodiacs-developer-0.3.69.zip`, 11,087,852 bytes, SHA-256
-`b128f5d9e24eb1e6e437430b89f20e0c316ec6c11d9e6673cf84ea4b42669405`) are built at the owner's
+231,206 bytes, SHA-256 `f177b79a106c77cbf4b8b0302c15bbc8ad89244faf1e8ba87c639209f9dffa40`)
+and Developer 0.3.69 (`zodiacs-developer-0.3.69.zip`, 11,090,063 bytes, SHA-256
+`460aa7228ef4f7b0bc09fe21c5d165049542b7debe1df3261dccaab91a8ad988`) are built at the owner's
 request of 8 December 2026, after the 0.7.3 card audit found cards taller than
 a first screen, fonts that a host sandbox refused and a sign picker that could
 stay locked. Against 0.7.3 they change:
@@ -30,6 +30,21 @@ stay locked. Against 0.7.3 they change:
   `get_compatibility` an optional `relationship` input and `relationship`
   and `question` output fields, and `get_retrograde_for_me` an optional
   `asked` field, so a card for Mercury alone leads with Mercury on its picture;
+- a comparison of friends, family or colleagues: `get_compatibility`'s
+  description and its `relationship` input say that partners, the default,
+  get the score out of 100 and its verdict first, then attraction,
+  communication and long-term stability, the share link and the partner
+  invitation, and that for friends, family or colleagues the answer opens with
+  how the two tend to interact, communication is its one score, a reply about
+  them leaves out the overall score, its verdict, attraction and long-term
+  stability, and there is no share link, pair page or invitation. Their Sun
+  signs read in the explainer's friendship words, with no pair page label
+  ("Steam"), no couples' line about time alone together and no "partnership";
+  family or colleagues are never called friends;
+- the bundled `explore-the-sky` skill, whose "Comparing two charts" passes
+  `relationship` and, for friends, family or colleagues, leads with how the two
+  tend to interact and communication alone and never quotes the overall score,
+  its verdict, attraction or long-term stability;
 - the thirteen published definitions, in 30 places across eleven tools (all
   but `get_capabilities` and `get_sky`), as
   `src/ai-tools/published-tools.ts` records (`as074`): the four panel
@@ -37,9 +52,11 @@ stay locked. Against 0.7.3 they change:
   `openai/widgetAccessible`, and the descriptions and fields above. No name,
   annotation hint, icon or launcher moves;
 - the server instructions' card facts, which open "In a host that shows
-  panels," and say that a friends comparison carries its question when
-  neither is a famous person, and that its card shows no overall score,
-  attraction or long-term stability.
+  panels," and say that a comparison of friends, family or colleagues shows
+  on its card how the two tend to interact, communication as its one score
+  and, when neither is a famous person, its question, and that a reply about
+  them leaves out the overall score, its verdict, attraction and long-term
+  stability.
 
 The five positive and three negative review cases are unchanged. Nothing in
 the portal was changed. Uploading the 0.7.4 bundle to OpenAI and submitting
