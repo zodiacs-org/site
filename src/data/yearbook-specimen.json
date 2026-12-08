@@ -1,0 +1,72 @@
+{
+  "schema": "zodiacs.yearbook-specimen.v1",
+  "ephemeris": "astronomy-engine",
+  "zone": "UTC",
+  "month": 0,
+  "signs": "Sun in Leo",
+  "confidence": 55,
+  "timeKnown": false,
+  "score": 7.9,
+  "character": "focus",
+  "takeaway": "January leans supportive: more of the slow planets’ weather helps than presses. Uranus supports your sense of direction: openings for changes you choose. Your clearest days to start things are January 9, 15 and 20; keep January 8, 29 and 30 for review and rest.",
+  "focus": [
+    {
+      "date": "2027-01-09",
+      "verdict": "A good day for it"
+    },
+    {
+      "date": "2027-01-15",
+      "verdict": "A good day for it"
+    },
+    {
+      "date": "2027-01-20",
+      "verdict": "A good day for it"
+    }
+  ],
+  "reset": [
+    {
+      "date": "2027-01-08"
+    },
+    {
+      "date": "2027-01-29"
+    },
+    {
+      "date": "2027-01-30"
+    }
+  ],
+  "turns": [
+    {
+      "date": null,
+      "when": "Under way as the year opens",
+      "body": "Jupiter",
+      "title": "Jupiter retrograde",
+      "detail": "December 13, 2026 to April 13, in Leo. The shadow runs September 17, 2026 to July 11.",
+      "personal": false
+    },
+    {
+      "date": null,
+      "when": "Under way as the year opens",
+      "body": "Uranus",
+      "title": "Uranus retrograde",
+      "detail": "September 10, 2026 to February 8, in Gemini. The shadow runs May 25, 2026 to May 26.",
+      "personal": false
+    },
+    {
+      "date": "2027-01-10",
+      "when": "January 10, turns retrograde",
+      "body": "Mars",
+      "title": "Mars retrograde goes back over your Mars",
+      "detail": "January 10 to April 1, in Virgo. The shadow runs November 5, 2026 to June 8.",
+      "personal": true
+    },
+    {
+      "date": "2027-01-19",
+      "when": "January 19, pass 3 of 3",
+      "body": "Neptune",
+      "title": "Neptune trines your Sun",
+      "detail": "Exact on January 19. The loop began in 2026. A slow planet stays near this point for weeks on either side of the exact date.",
+      "personal": true
+    }
+  ],
+  "lead": 3
+}

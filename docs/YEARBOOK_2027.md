@@ -17,7 +17,9 @@ touched here.
 
 Every word that turns on the switch lives in one place:
 `src/lib/yearbook/copy.ts` keeps `ALMANAC_WORDS`, which any build may show,
-apart from `CHECKOUT_WORDS`, which only a build with checkout on shows, and
+apart from `CHECKOUT_WORDS` in `src/lib/yearbook/copy-checkout.ts`, which only
+a build with checkout on shows (the island fetches that module behind the
+switch, so a build with checkout off neither fetches nor bundles it), and
 `src/lib/yearbook/page.ts` (`almanacPage`, `almanacYearScoreSection`) picks
 the page's words, questions and structured data from the switch alone. With
 checkout off the structured data marks the page `isAccessibleForFree` and
@@ -71,15 +73,20 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   beside the reading's basis, not beside its pace.
 - `src/components/yearbook/AlmanacEmblem.tsx`: the inline SVG mark (horizon,
   meridian, ecliptic at 23.44°, twelve month marks in the season sign hues;
-  each mark grows with the month's pace and the horizon leans with the year).
-- `src/lib/yearbook/`: `edition.ts`, `copy.ts`, `page.ts`, `guards.ts`,
-  `compose.ts`, `compute.ts`, `calendar.ts`, `unlock.ts`, `checkout-client.ts`,
-  `checkout-api.ts`, `gift-card.ts`, `qr.ts`, and their tests
-  (`yearbook.test.ts`, `checkout-api.test.ts`, `qr.test.ts`).
-  `yearbook.test.ts` renders the island built both ways (`vi.stubEnv`) and
-  holds each build's page words, questions and structured data.
-- `src/styles/yearbook.css`: screen and print styles, the gift card's
-  included.
+  each mark grows with the month's pace and the horizon leans with the year),
+  kept for the share card's generator. The page's own instruments are in
+  "What it looks like" below.
+- `src/lib/yearbook/`: `edition.ts`, `copy.ts`, `copy-checkout.ts`, `page.ts`,
+  `guards.ts`, `compose.ts`, `compute.ts`, `calendar.ts`, `unlock.ts`,
+  `checkout-client.ts`, `checkout-api.ts`, `gift-card.ts`, `qr.ts`,
+  `sky-marks.ts`, `specimen.ts`, and their tests (`yearbook.test.ts`,
+  `checkout-api.test.ts`, `qr.test.ts`, `sky-marks.test.ts`,
+  `specimen.test.ts`). `yearbook.test.ts` renders the island built both ways
+  (`vi.stubEnv`) and holds each build's page words, questions and structured
+  data.
+- `src/styles/yearbook.css`: the page, the chooser, the almanac's text, the
+  offer, the gift card and the print edition; `src/styles/yearbook-plate.css`:
+  the instruments and their motion.
 - The share card `public/assets/og/yearbook/v1/2027.jpg` (`OG_EN.yearbook` in
   `src/strings/seo.en.mjs`, drawn by `npm run data:og -- --only-yearbook-card`,
   checked by `scripts/verify-og-cards.mjs`, `src/lib/og-art-cards.test.ts`
@@ -99,6 +106,59 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   `api/_assistant/context.ts` (regenerated from the checkout-off description),
   `docs/claims/ledger.json` (claims `priv.yearbook-2027` and
   `priv.yearbook-2027-payment`, and their sentences).
+
+## What it looks like
+
+"The Observatory Folio" (design approved 2026-12-08): the almanac is an
+instrument and a book at once. Every graphic is drawn from one geometry, the
+horizon, the meridian, the ecliptic at 23.44° and the twelve seasons round a
+ring with January at twelve o'clock, in the Cosmic Void palette with the
+twelve sign hues as the only colour. No pictures: everything is canvas or
+inline SVG drawn from the page's own data, so it reacts to the reader's
+year, stays sharp in print and is held to the data by tests.
+
+| Instrument | Where | File |
+| --- | --- | --- |
+| The Meridian Plate: stars, an engraved bezel, the seasons, Jupiter, Saturn and Uranus on their true 2027 paths, Neptune and Pluto still, the five eclipses and Mercury's three retrogrades, and a year cursor that turns once in 90 s, each eclipse glinting as it passes. Pointing at a season or using its twelve month links shows that month's shared dates and goes to its page or chapter | Hero | `src/components/yearbook/MeridianPlate.tsx`, `scenes/meridian-plate.ts` |
+| The example folio: one true January 2027 for an example chart, marked "An example" | Hero | `src/components/yearbook/SpecimenFolio.astro` |
+| The cover plate, centred in a double rule, with the reader's own plate (the horizon leaning with the year, each open month's ray grown with its pace) | The almanac's first page | `src/components/yearbook/CoverPlate.tsx`, `AlmanacEmblemPrint.tsx` |
+| The cadence ribbon: pace by month as one line over the ordinary month, washed in each season's hue, with the eclipses above and Mercury's retrogrades below | "Pace by month" | `src/components/yearbook/CadenceRibbon.tsx` |
+| Each month's crest and rhythm strip (focus days as filled discs, reset days as rings, a planet over each turning point), and a track under each turning point for the window it spans | Each month's page; the crest on each chapter | `ChapterCrest.tsx`, `RhythmStrip.tsx`, `TurnTrack` in the island |
+
+The shared sky on the instruments comes from `src/lib/yearbook/sky-marks.ts`:
+each eclipse (from `eclipses.json`) and each retrograde loop (from the page's
+NASA-refined table) by its month and how far through it, and the slow
+planets' paths read from the engine at build time. With checkout off the
+ribbon draws January's number and line and, for the other months, only the
+dates everyone shares; nothing says why.
+
+The example folio's words are the composer's own: `src/lib/yearbook/specimen.ts`
+runs the island's steps for a published People chart (birth time unknown,
+cast for noon at the birthplace, as the island casts a date alone), on the
+browser's ephemeris and the UTC clock, and
+`node scripts/build-yearbook-specimen.mjs` commits the answer as
+`src/data/yearbook-specimen.json` (`--check` fails when the composer's
+answer moves; `src/lib/yearbook/specimen.test.ts` makes the same comparison
+in CI). The folio and the file never name the person and hold no birth date,
+time or place. Rerun the script whenever the composer, the copy or the
+engine's answer changes.
+
+Motion (transform, opacity and stroke-dashoffset only; on screen and without
+a reduced-motion preference; never the entrance runtime's marks, since the
+almanac is a result): the plate turns while it is on screen and the tab is
+visible, and draws one still frame under reduced motion; the cover arrives
+in five beats inside 700 ms ("locking your 2027 sky": the rule draws, the
+horizon leans, the rays settle, the words arrive, a band of light crosses
+once); each month's crest, strip and tracks settle as the month arrives; the
+ribbon tells its story once as it comes into view, ending by 2.5 s
+(`docs/MOTION.md`, "Stories"); and the gift card's light crosses its double
+rule every 8 s, the one loop, which reduced motion turns off. These extend
+the 200 ms arrival a result otherwise keeps, by the approved design.
+
+Print: the cover centred in a double rule with its plate in one ink at 60 mm;
+each month on its own page with a running head, its crest and its strip in
+the season's deeper ink; the ribbon's line in ink without its wash; and the
+gift card alone in its double rule with the brand lockup at its foot.
 
 ## Privacy
 
