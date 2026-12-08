@@ -34,6 +34,7 @@
  *   npm run data:og -- --only-chart-twins-card # the chart twins art card alone (v8, JPEG)
  *   npm run data:og -- --only-thesis-art-card # the thesis art card alone (v8, JPEG)
  *   npm run data:og -- --only-art-page-cards # the single page art cards alone (v8/tool, JPEG)
+ *   npm run data:og -- --only-art-page-cards=chatgpt # named single page art cards alone, so the published ones keep their bytes
  *   npm run data:og -- --only-pair-art-cards # the 78 sign pair art cards alone (v8/pair, JPEG)
  *   npm run data:og -- --only-birthday-art-cards # the 29 cusp birthday art cards alone (v8/birthday, JPEG)
  *   npm run data:og -- --only-chinese-zodiac-art-cards # the 12 Chinese zodiac animal art cards alone (v8/learn/chinese-zodiac, JPEG)
@@ -126,6 +127,7 @@ const {
   ART_CARDS_MAX_TOTAL_BYTES,
   ART_PAGE_CARD_ACCENT,
   ART_PAGE_CARD_KEYS,
+  ART_PAGE_CARD_PLUGIN_LOGO,
   ART_PAGE_CARD_QUALITY,
   REPLACED_ART_PAGE_CARDS,
   REPLACED_BIRTHDAY_ART_CARDS,
@@ -231,6 +233,10 @@ for (const s of SIGNS) {
   // with a glyph, emoji, hue-only dot, or SDK packaging asset.
   DISCS[s.slug] = await b64(`public/assets/zodiac-icons/128/${s.slug}.webp`, 'image/webp');
 }
+
+// The Zodiacs plugin's picture, as published (DESIGN.md, "Brand Lockup"); the
+// Zodiacs in ChatGPT card shows it as the listing does, never redrawn.
+const PLUGIN_LOGO = await b64(ART_PAGE_CARD_PLUGIN_LOGO.src, 'image/png');
 
 // Fomo's own app icon, as published (docs/VENUE-MARKS.md); it identifies the
 // app the /fomo/ card is about and is never redrawn or recoloured.
@@ -868,6 +874,7 @@ function accentMark(accent) {
     case 'retrograde': return retroLoop(HUE[accent.sign]);
     case 'signDiscs': return signDiscRow(SIGNS.map((s) => s.slug), THESIS_ART_CARD_DISCS.size, THESIS_ART_CARD_DISCS.gap);
     case 'pair': return signDiscRow(accent.signs, ART_PAGE_CARD_ACCENT, 14);
+    case 'pluginLogo': return `<img src="${PLUGIN_LOGO}" width="${ART_PAGE_CARD_PLUGIN_LOGO.size}" height="${ART_PAGE_CARD_PLUGIN_LOGO.size}" alt="" style="display: block; width: ${ART_PAGE_CARD_PLUGIN_LOGO.size}px; height: ${ART_PAGE_CARD_PLUGIN_LOGO.size}px;" />`;
     default: throw new Error(`accentMark: unknown accent ${accent.kind}`);
   }
 }
@@ -979,12 +986,15 @@ const ART_PAGE_FAMILIES = {
   },
 };
 
-/** Draws one art page card family and holds it to the per-card budget and its family's ceiling. */
-async function renderArtPageFamily(name) {
+/**
+ * Draws one art page card family, or only the cards named in `only` (their
+ * paths), and holds it to the per-card budget and its family's ceiling.
+ */
+async function renderArtPageFamily(name, only = null) {
   const family = ART_PAGE_FAMILIES[name];
   await loadPaintings(family.paintings());
   let written = 0;
-  const cards = family.cards();
+  const cards = family.cards().filter(([path]) => !only || only.has(path));
   for (const [path, html] of cards) {
     const raw = await capture(html(), fitArtPageCard);
     const bytes = await sharp(raw).jpeg({ quality: family.quality, mozjpeg: true }).toBuffer();
@@ -1821,6 +1831,19 @@ if (process.argv.includes('--only-thesis-art-card')) {
   await mkdir(dirname(output), { recursive: true });
   await writeFile(output, bytes);
   console.log(`Done: ${THESIS_ART_CARD}, ${(bytes.length / 1024).toFixed(0)}KB.`);
+  process.exit(0);
+}
+
+// Named single page cards alone (--only-art-page-cards=chatgpt), so a new card
+// is drawn without redrawing the published ones, which keep their bytes.
+const onlyArtPageCardsArg = process.argv.find((arg) => arg.startsWith('--only-art-page-cards='));
+if (onlyArtPageCardsArg) {
+  const keys = onlyArtPageCardsArg.slice('--only-art-page-cards='.length).split(',').filter(Boolean);
+  if (!keys.length) throw new Error(`No art page card named in ${onlyArtPageCardsArg}`);
+  console.log(`Rendering the ${keys.join(', ')} art page card${keys.length === 1 ? '' : 's'}…`);
+  const { count } = await renderArtPageFamily('page', new Set(keys.map((key) => artPageCardSpec(key).card)));
+  await browser.close();
+  console.log(`Done: ${count} art page card${count === 1 ? '' : 's'}.`);
   process.exit(0);
 }
 

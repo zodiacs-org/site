@@ -3,6 +3,7 @@
 // (tests/apps-chatgpt-showcase-capture.ts); the words beside each are read off its card.
 import Base from '../../../layouts/Base.astro';
 import captures from '../../../data/apps-chatgpt-showcase-images.json';
+import { artPageCard, artPageCardAlt } from '../../../lib/og-art-cards.mjs';
 
 const listing = 'https://chatgpt.com/plugins/plugin_asdk_app_6ad073182c5c8191ac05ef000b65058c';
 const server = 'https://zodiacs.org/mcp';
@@ -17,7 +18,7 @@ const image = (name: string, variant?: 'preview' | 'hero') => {
   return { src: assetRoot + picture.file, width: picture.width, height: picture.height };
 };
 const hero = image('sky-fact-mercury', 'hero');
-const heroCaption = 'A real Zodiacs card, checked at 14:00 UTC on 8 December 2026.';
+const heroCaption = 'A real Zodiacs card, as ChatGPT shows it. Checked at 14:00 UTC on 8 December 2026.';
 const heroLinkLabel = 'View the full card';
 const heroAlt = 'A Zodiacs sky fact card answering “Is Mercury retrograde right now?”: Mercury’s cratered horizon under the loop of its retrograde, a Sagittarius disc, the answer “No, Mercury is moving direct” for Tuesday, 8 December 2026 at 14:00 UTC, the line “Mercury is moving direct in Sagittarius, at 3.4°.” and when its next retrograde begins.';
 // Each card's hue is a sign it pictures; the Year Ahead Score takes Saturn's sign, as its slow planets drive it.
@@ -30,9 +31,9 @@ const examples = [
 // The listing's three starter prompts, as plugins/zodiacs-sky/plugin.json declares them.
 const starters = ['Is Mercury retrograde right now?', 'Which famous people share my Sun or Moon sign?', 'Can my friend and I compare our charts and find something to talk about?'];
 const contrast = [
-  { question: 'Is Mercury retrograde right now?', memory: 'A yes or no with no time attached, and no way to tell which moment it describes.', zodiacs: 'Yes or no for the minute you ask, Mercury’s sign and degree, and the date and time it next turns.' },
-  { question: 'What is my Moon sign? I don’t know my birth time.', memory: 'Usually one sign, stated as certain.', zodiacs: 'If the Moon changed sign on your birth day, the answer names both signs it was in, says the birth time decides which, and reads each one.' },
-  { question: 'Are we compatible?', memory: 'A verdict.', zodiacs: 'For two adults, a score out of 100 with the contacts behind it, each with what astrology traditionally reads into it, and a Reading confidence label. The label describes how specific the details were, never the odds of anything.' },
+  { question: 'Is Mercury retrograde right now?', general: 'May summarize recent articles or give a rough date range.', zodiacs: 'Exact yes or no for the minute you ask, Mercury’s sign and degree, and the exact minute its next retrograde begins. The fold names the engine, ephemeris, and a receipt.' },
+  { question: 'What is my Moon sign? I don’t know my birth time.', general: 'Often picks one sign without checking whether the Moon changed signs that day.', zodiacs: 'Checks the full calendar day. If the Moon changed signs, it names both signs, says birth time decides, and reads only what the date supports.' },
+  { question: 'Are we compatible?', general: 'General sign-to-sign advice.', zodiacs: 'For two adults, a score out of 100 from the exact contacts between both charts, what astrology reads into each, and a Reading confidence label showing how specific the details were.' },
 ];
 const faq = [
   { q: 'Is Zodiacs in ChatGPT now?', a: 'Yes. OpenAI approved the Zodiacs app and it is published in ChatGPT’s directory, by Zodiacs LLC. Open the listing from this page and add it.' },
@@ -43,7 +44,7 @@ const faq = [
   { q: 'What about Claude?', a: 'The Claude directory listing is awaiting Anthropic’s review. If your Claude account offers custom connectors, you can add the public server now; the steps are on the Claude page.' },
 ];
 const title = 'Zodiacs for ChatGPT: Astrology, Calculated | Zodiacs.org';
-const description = 'Zodiacs is live in ChatGPT. Ask if Mercury is retrograde, who shares your signs or how two charts compare. Calculated for the moment, not recalled. No account.';
+const description = 'Zodiacs is live in ChatGPT. Ask if Mercury is retrograde, who shares your signs or how two charts compare. Calculated on demand, no account needed.';
 const url = 'https://zodiacs.org/apps/chatgpt/';
 const jsonLd = [
   { '@type': 'WebPage', '@id': `${url}#webpage`, url, name: 'Zodiacs for ChatGPT', description, isPartOf: { '@id': 'https://zodiacs.org/#site' }, inLanguage: 'en' },
@@ -59,13 +60,13 @@ const jsonLd = [
   { '@type': 'FAQPage', mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
 ];
 ---
-<Base title={title} description={description} path="/apps/chatgpt/" jsonLd={jsonLd} stableTypography minimalNavFontPreloads>
+<Base title={title} description={description} path="/apps/chatgpt/" image={artPageCard('chatgpt')} imageAlt={artPageCardAlt('chatgpt')} jsonLd={jsonLd} stableTypography minimalNavFontPreloads>
   <div class="cg-page">
     <header class="cg-hero kwrap">
       <div class="cg-hero__copy">
         <p class="kicker">Zodiacs in ChatGPT</p>
         <h1><span>Ask in ChatGPT.</span> <span>Get the sky</span> <em>calculated.</em></h1>
-        <p class="cg-lede">On its own, ChatGPT answers a sky question from what it remembers, and a planet’s position is not something to remember. With Zodiacs added, it calculates the position for the moment you ask about and gives an answer you can check, often on a card like this one. No account. No birth details stored.</p>
+        <p class="cg-lede">Ask about today’s sky, your birth chart, or two charts side by side. Zodiacs calculates exact planetary positions for the moment you ask, turns them into a card you can check, and stores none of your birth details. No account needed.</p>
         <div class="cg-actions">
           <a class="btn btn--primary btn--lg" href={listing} target="_blank" rel="noopener" aria-label="Open Zodiacs in ChatGPT, opens chatgpt.com in a new tab">Open Zodiacs in ChatGPT <span class="orb" aria-hidden="true">↗</span></a>
           <a class="textlink" href="#ask">See what to ask <span class="arr" aria-hidden="true">→</span></a>
@@ -89,7 +90,7 @@ const jsonLd = [
     </section>
 
     <section class="cg-examples kwrap ksection" id="ask" aria-labelledby="ask-title">
-      <div class="cg-section-head"><div><p class="kicker">Ask it something you can check</p><h2 id="ask-title">Four cards,<br />and the words that made them.</h2></div><p>These are captures of the real Zodiacs panels at version 0.7.3. Names and birth details are made up, and the sky is the sky of the day each was captured. Your card uses the details and the moment you give.</p></div>
+      <div class="cg-section-head"><div><p class="kicker">Ask it something you can check</p><h2 id="ask-title">Four cards,<br /> and the words that made them.</h2></div><p>These are captures of the real Zodiacs panels at version 0.7.3. Names and birth details are made up, and the sky is the sky of the day each was captured. Your card uses the details and the moment you give.</p></div>
       <div class="cg-examples__grid">
         {examples.map((example) => (
           <article class="cg-example" data-hue={example.hue} aria-labelledby={`${example.id}-title`}>
@@ -117,13 +118,13 @@ const jsonLd = [
 
     <section class="cg-contrast ksection" aria-labelledby="contrast-title">
       <div class="kwrap">
-        <div class="cg-contrast__head"><p class="kicker">Why add it</p><h2 id="contrast-title">Calculated for the moment, <br />not recalled.</h2><p>A chat model is very good with words and has no clock and no tables of the sky. Zodiacs gives it both, so the answer is a calculation you can check, with the method one tap away.</p></div>
-        <div class="cg-contrast__heads" aria-hidden="true"><span>You ask</span><span>An answer from memory</span><span>With Zodiacs</span></div>
+        <div class="cg-contrast__head"><p class="kicker">Why add it</p><h2 id="contrast-title">Calculated on demand,<br /> not summarized.</h2><p>ChatGPT writes the conversation; Zodiacs supplies the astronomical calculation behind it, with the exact numbers and method one tap away.</p></div>
+        <div class="cg-contrast__heads" aria-hidden="true"><span>You ask</span><span>A general chat reply</span><span>With Zodiacs</span></div>
         <dl class="cg-contrast__rows">
           {contrast.map((row) => (
-            <div><dt>{row.question}</dt><dd><p class="cg-contrast__who">An answer from memory</p><p>{row.memory}</p></dd><dd><p class="cg-contrast__who">With Zodiacs</p><p>{row.zodiacs}</p></dd></div>
+            <div><dt>{row.question}</dt><dd><p class="cg-contrast__who">A general chat reply</p><p>{row.general}</p></dd><dd><p class="cg-contrast__who">With Zodiacs</p><p>{row.zodiacs}</p></dd></div>
           ))}
-          <div><dt>How was that calculated?</dt><dd><p class="cg-contrast__who">An answer from memory</p><p>There is no position to point to.</p></dd><dd><p class="cg-contrast__who">With Zodiacs</p><p>The fold of a sky fact card names its engine, its ephemeris and a receipt, and the <a href="/methodology/">methodology page</a> sets out the method. Positions come from JPL’s DE440 ephemeris through @zodiacs/engine.</p></dd></div>
+          <div><dt>How was that calculated?</dt><dd><p class="cg-contrast__who">A general chat reply</p><p>No calculation record to verify.</p></dd><dd><p class="cg-contrast__who">With Zodiacs</p><p>Positions come from JPL’s DE440 ephemeris through @zodiacs/engine, with the <a href="/methodology/">methodology page</a> one tap away and a receipt in the sky fact card’s fold.</p></dd></div>
         </dl>
         <p class="cg-contrast__close">Zodiacs is astronomy where it measures and astrology where it reads. It gives no betting tips, investment timing, election or health forecasts, and guarantees no outcome.</p>
       </div>
@@ -186,7 +187,8 @@ const jsonLd = [
   .cg-page { --cg-lilac: var(--sign-libra); }
   .cg-hero { display: grid; grid-template-columns: 1.12fr 1fr; gap: clamp(36px, 6vw, 88px); align-items: center; padding-block: clamp(42px, 6vw, 88px) 76px; }
   .cg-hero__copy, .cg-hero__visual { min-width: 0; }
-  .cg-hero h1 { font-family: var(--font-serif); font-size: clamp(3.25rem, 6.6vw, 6.8rem); font-weight: 400; letter-spacing: -.045em; line-height: .96; margin: 20px 0 26px; }
+  /* Each line keeps to its column: "Ask in ChatGPT." runs about 6em, so the size follows the viewport down to the narrowest phones. */
+  .cg-hero h1 { font-family: var(--font-serif); font-size: clamp(2.75rem, 6.6vw, 6.8rem); font-weight: 400; letter-spacing: -.045em; line-height: .96; margin: 20px 0 26px; }
   .cg-hero h1 > * { display: block; white-space: nowrap; }
   .cg-hero h1 em { color: var(--cg-lilac); font-weight: 400; }
   .cg-lede { color: var(--ink-2); font-size: 1.125rem; line-height: 1.7; max-width: 46ch; }
@@ -272,7 +274,7 @@ const jsonLd = [
   /* A short laptop screen keeps the button that opens the listing on the first screen. */
   @media (min-width: 641px) and (max-height: 860px) {
     .cg-hero { padding-block: 24px 60px; }
-    .cg-hero h1 { font-size: clamp(3.25rem, 5.6vw, 6.8rem); margin-block: 14px 20px; }
+    .cg-hero h1 { font-size: clamp(2.75rem, 5.6vw, 6.8rem); margin-block: 14px 20px; }
     .cg-lede { max-width: 50ch; }
     .cg-actions { margin-top: 22px; }
   }
@@ -288,7 +290,8 @@ const jsonLd = [
   }
   @media (max-width: 640px) {
     .cg-hero { grid-template-columns: 1fr; padding-block: 36px 42px; gap: 38px; }
-    .cg-hero h1 { font-size: clamp(3.25rem, 14vw, 5.5rem); margin-block: 15px 22px; }
+    .cg-hero h1 { font-size: clamp(2.4rem, 11.5vw, 4.75rem); margin-block: 15px 22px; }
+    .cg-hero h1 > * { white-space: normal; }
     .cg-lede { font-size: 1rem; }
     .cg-actions { flex-direction: column; align-items: stretch; gap: 22px; margin-top: 24px; }
     .cg-actions .btn { width: 100%; }

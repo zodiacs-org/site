@@ -11,9 +11,13 @@ const sizes=new Map(captures.images.flatMap(image=>[image,image.preview,image.he
 const DASHES=new RegExp(`[${String.fromCharCode(0x2013)}${String.fromCharCode(0x2014)}]`,'u');
 const out=process.env.APPS_QA_OUT??'/tmp/zodiacs-apps-chatgpt-qa';await mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:await findChromium(),args:STABLE_CHROMIUM_ARGS,headless:true});
-const checks=[];
+const checks=[],sweep=[];
+// The body clips horizontal overflow, so scrollWidth cannot see a line that runs past the screen: measure the words themselves.
+const headline=()=>{const column=document.querySelector('.cg-hero__copy').getBoundingClientRect();return [...document.querySelectorAll('.cg-hero h1 > *')].map(line=>{const range=document.createRange();range.selectNodeContents(line);const box=range.getBoundingClientRect();return {text:line.textContent,left:box.left,right:box.right,lines:range.getClientRects().length,columnRight:column.right,viewport:innerWidth};});};
+const outside=()=>[...document.querySelectorAll('.cg-page *')].filter(element=>{const box=element.getBoundingClientRect();return box.width>0&&(box.right>innerWidth+0.5||box.left<-0.5);}).map(element=>element.tagName.toLowerCase()+'.'+element.className+' '+Math.round(element.getBoundingClientRect().left)+' to '+Math.round(element.getBoundingClientRect().right));
+const fitsColumn=(lines,label)=>{for(const line of lines){assert.ok(line.right<=line.columnRight+0.5&&line.left>=0,label+' "'+line.text+'" ends at '+line.right.toFixed(1)+', inside its column ('+line.columnRight.toFixed(1)+')');assert.equal(line.lines,1,label+' "'+line.text+'" stays on one line');}};
 try{
- for(const [width,height,motion,slowFonts] of [[390,844,'reduce',false],[430,932,'reduce',false],[768,1024,'reduce',false],[1280,720,'reduce',false],[1440,900,'reduce',false],[390,844,'no-preference',true]]){
+ for(const [width,height,motion,slowFonts] of [[320,568,'reduce',false],[390,844,'reduce',false],[430,932,'reduce',false],[768,1024,'reduce',false],[1280,720,'reduce',false],[1440,900,'reduce',false],[390,844,'no-preference',true]]){
   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:motion,colorScheme:'dark',permissions:['clipboard-read','clipboard-write']});
   await context.addInitScript(()=>{window.__appsCLS=0;window.__appsShifts=[];new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput){window.__appsCLS+=e.value;window.__appsShifts.push({value:e.value,time:e.startTime,sources:e.sources?.map(s=>({node:s.node?.outerHTML?.slice(0,250),from:s.previousRect,to:s.currentRect}))});}}).observe({type:'layout-shift',buffered:true});});
   const page=await context.newPage(),errors=[],offsite=[];if(slowFonts)await page.route('**/*.woff2',async route=>{await new Promise(r=>setTimeout(r,300));await route.continue();});page.on('pageerror',e=>errors.push(e.message));
@@ -66,15 +70,25 @@ try{
   const links=await page.locator('.cg-page a[href^="/"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')));
   for(const href of [...new Set(links)])assert.equal((await page.request.get(base+href)).status(),200,href);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,label+' no horizontal overflow');
+  assert.deepEqual(await page.evaluate(outside),[],label+' nothing runs past the screen');
+  const lines=await page.evaluate(headline);fitsColumn(lines,label);
   const cls=await page.evaluate(()=>window.__appsCLS);await writeFile(out+'/shifts-'+width+'x'+height+(slowFonts?'-slow-fonts':'')+'.json',JSON.stringify(await page.evaluate(()=>window.__appsShifts),null,2));assert.equal(cls,0,label+' CLS exactly zero');
   await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:out+'/chatgpt-'+width+'x'+height+(slowFonts?'-slow-fonts':'')+'.png',fullPage:true});
   assert.deepEqual(errors,[],label+' no browser errors');
-  checks.push({width,height,cls,overflow:false,imagesDecoded:true,copyPrompts:7,copyEndpoint:true,listingLinks:2,ownedLinks200:links.length,reducedMotion:motion==='reduce',slowFonts,errors});
+  checks.push({width,height,cls,overflow:false,headlineRight:Math.max(...lines.map(line=>Math.round(line.right))),imagesDecoded:true,copyPrompts:7,copyEndpoint:true,listingLinks:2,ownedLinks200:links.length,reducedMotion:motion==='reduce',slowFonts,errors});
   await context.close();
  }
  // The first screen at 1280 x 800, as a reviewer sees it before scrolling.
  const context=await browser.newContext({viewport:{width:1280,height:800},deviceScaleFactor:1,reducedMotion:'reduce',colorScheme:'dark'});
  const page=await context.newPage();await page.goto(base+'/apps/chatgpt/',{waitUntil:'networkidle'});await page.evaluate(()=>document.fonts.ready);
- await page.screenshot({path:out+'/chatgpt-1280x800-fold.png'});await context.close();
+ await page.screenshot({path:out+'/chatgpt-1280x800-fold.png'});
+ // The headline across every width from the narrowest phone up: three lines, each inside its column, and nothing past the screen.
+ for(const width of [320,333,352,360,375,390,414,430,480,540,600,640,641,700,768,800,900,1024,1280,1440]){
+  await page.setViewportSize({width,height:800});await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const lines=await page.evaluate(headline);fitsColumn(lines,width+'px');
+  assert.deepEqual(await page.evaluate(outside),[],width+'px nothing runs past the screen');
+  sweep.push({width,headlineRight:Math.max(...lines.map(line=>Math.round(line.right))),columnRight:Math.round(lines[0].columnRight)});
+ }
+ await context.close();
 }finally{await browser.close();}
-await writeFile(out+'/checks.json',JSON.stringify({checkedAt:new Date().toISOString(),base,checks},null,2)+'\n');console.log(JSON.stringify(checks));
+await writeFile(out+'/checks.json',JSON.stringify({checkedAt:new Date().toISOString(),base,checks,sweep},null,2)+'\n');console.log(JSON.stringify(checks));
