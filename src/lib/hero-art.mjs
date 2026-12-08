@@ -12,6 +12,12 @@
  *   {name}-band-{780,1170}.{avif,webp}  a 2:1 cut around the subject, for
  *     the short band above the headline on phones and tablets.
  *
+ * A picture that asks for the banner layout (`layout: 'banner'`) ships the
+ * banner cut in place of the wide one:
+ *
+ *   {name}-banner-{1440,1920}.{avif,webp}  a 3:1 cut across the whole
+ *     original, for the banner across the top of the window from 920px.
+ *
  * `mercury-retrograde`'s original is derived from the owner's 1024 x 576
  * picture by scripts/build-mercury-retrograde-master.mjs.
  *
@@ -19,8 +25,14 @@
  * left edge, the vertical centre and the width. `wide`, where a picture
  * needs it, changes how the wide layout sets it: `scale` is its height as a
  * share of the frame's (1.04 otherwise), `right` its distance from the
- * frame's right edge, `centerY` where its middle sits. scripts/build-hero-art.mjs
- * writes the files; src/lib/hero-art.test.ts checks they are all there.
+ * frame's right edge, `centerY` where its middle sits. `banner` says where
+ * the banner cut is taken and what it shows, as fractions: `centerY` is the
+ * cut's vertical centre in the original (as the band's is), `top` the height
+ * in the cut where its subject begins and `horizon` the height where the
+ * page's void may begin to cover it (HeroArt.astro sets the first just under
+ * the navigation and starts its dissolve just above the second).
+ * scripts/build-hero-art.mjs writes the files; src/lib/hero-art.test.ts
+ * checks they are all there.
  *
  * `alt` describes the picture in each language the site prints (en, es, fr,
  * it, pt, ru), written in that language rather than word for word, for the
@@ -32,8 +44,10 @@ export const HERO_ART_LOCALES = Object.freeze(['en', 'es', 'fr', 'it', 'pt', 'ru
 
 export const HERO_ART_WIDE_WIDTHS = Object.freeze([960, 1440]);
 export const HERO_ART_BAND_WIDTHS = Object.freeze([780, 1170]);
+export const HERO_ART_BANNER_WIDTHS = Object.freeze([1440, 1920]);
 export const HERO_ART_WIDE_RATIO = 2528 / 1696;
 export const HERO_ART_BAND_RATIO = 2;
+export const HERO_ART_BANNER_RATIO = 3;
 
 export const HERO_ART = Object.freeze({
   'solar-eclipse': Object.freeze({
@@ -179,13 +193,18 @@ export const HERO_ART = Object.freeze({
       ru: 'Освещённый Солнцем горизонт Меркурия, весь в кратерах, под петлёй его ретроградного движения: цепочка ярких точек, которая поворачивает назад, и Млечный Путь в правом верхнем углу.',
     }),
     band: Object.freeze({ left: 0.13, centerY: 0.33, width: 0.78 }),
-    /* The owner's picture (1024 x 576) with its own sky continued above it
-       (scripts/build-mercury-retrograde-master.mjs). Drawn a little smaller
-       than the frame, so its top edge fades, and set low and to the right:
-       the loop level with the headline, the sunlit limb below the intro and
-       clear of the translations' longer lines, dissolving behind the status
-       card. */
-    wide: Object.freeze({ scale: 0.98, right: '-120px', centerY: '71%' }),
+    /* From 920px the picture runs across the whole window behind the
+       navigation (HeroArt.astro, banner layout; owner-chosen 2026-12-08 in
+       place of the side frame). The 3:1 cut is the original's full width,
+       centred on 38% of its height: the loop's crown at 26% of the cut and
+       the sunlit limb's crest at 64.3%, measured on the owner's file (rows
+       68 and 199 of 576, with 111 rows of sky added above). The cut is 843
+       rows of the original's 1696, from row 223: the crown at row 442 and
+       the crest at row 765. The layout sets the crown 14px under the
+       navigation and starts the dissolve into the page just above the
+       crest. */
+    layout: 'banner',
+    banner: Object.freeze({ centerY: 0.38, top: 0.26, horizon: 0.643 }),
   }),
   'full-moon': Object.freeze({
     alt: Object.freeze({
@@ -281,8 +300,19 @@ export function heroArtAlt(name, locale = 'en') {
 }
 
 /**
+ * The cuts a picture ships: the band for phones and, above it, the wide
+ * frame or the banner.
+ * @param {keyof typeof HERO_ART} name
+ * @returns {readonly ('wide' | 'band' | 'banner')[]}
+ */
+export function heroArtCuts(name) {
+  const art = HERO_ART[name];
+  return 'layout' in art && art.layout === 'banner' ? ['banner', 'band'] : ['wide', 'band'];
+}
+
+/**
  * @param {string} name
- * @param {'wide' | 'band'} cut
+ * @param {'wide' | 'band' | 'banner'} cut
  * @param {number} width
  * @param {'avif' | 'webp'} format
  */
@@ -292,15 +322,16 @@ export function heroArtSrc(name, cut, width, format) {
 
 /**
  * @param {string} name
- * @param {'wide' | 'band'} cut
+ * @param {'wide' | 'band' | 'banner'} cut
  * @param {'avif' | 'webp'} format
  */
 export function heroArtSrcset(name, cut, format) {
-  const widths = cut === 'wide' ? HERO_ART_WIDE_WIDTHS : HERO_ART_BAND_WIDTHS;
+  const widths = cut === 'wide' ? HERO_ART_WIDE_WIDTHS : cut === 'banner' ? HERO_ART_BANNER_WIDTHS : HERO_ART_BAND_WIDTHS;
   return widths.map((width) => `${heroArtSrc(name, cut, width, format)} ${width}w`).join(', ');
 }
 
-/** @param {'wide' | 'band'} cut @param {number} width */
+/** @param {'wide' | 'band' | 'banner'} cut @param {number} width */
 export function heroArtHeight(cut, width) {
-  return Math.round(width / (cut === 'wide' ? HERO_ART_WIDE_RATIO : HERO_ART_BAND_RATIO));
+  const ratio = cut === 'wide' ? HERO_ART_WIDE_RATIO : cut === 'banner' ? HERO_ART_BANNER_RATIO : HERO_ART_BAND_RATIO;
+  return Math.round(width / ratio);
 }

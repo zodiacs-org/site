@@ -174,7 +174,16 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   published and stay on the other pages that use them. A picture can ask the
   wide layout for its own size and place (`wide` in the list; the People
   photographs do, to stay clear of the navigation), and one set smaller than
-  its frame fades at its own edges.
+  its frame fades at its own edges. One picture asks for the banner layout
+  instead (`layout: 'banner'`; `mercury-retrograde`, owner-chosen 2026-12-08
+  in place of the side frame): from 920px it runs across the whole window
+  behind the navigation as a 3:1 cut of the original's full width,
+  `{name}-banner-{1440,1920}.{avif,webp}` in place of the wide cut, its box
+  as tall as the first screen can spare so the headline, the intro and the
+  status card follow below it in every language; below 920px it keeps the
+  band, covering it. Its rules are in `src/components/art/hero-art-banner.css`,
+  which HeroArt inlines only before a banner picture, so the other hero pages
+  keep their bytes.
   Four show the site's own chart wheels: /compatibility/ `compatibility-wheels`,
   /group-charts/ `group-charts-wheels` and /chart-twins/ `chart-twins-wheels`
   (both through `SharingToolPage`'s `hero-art` slot; the chart twins pair added
