@@ -1,6 +1,6 @@
 # Zodiacs plugin
 
-The public Zodiacs plugin, version 0.7.2: one onboarding skill and a remote MCP
+The public Zodiacs plugin, version 0.7.3: one onboarding skill and a remote MCP
 connection to `https://zodiacs.org/mcp`, which is live and offers the 27
 read-only tools below.
 
@@ -10,7 +10,7 @@ read-only tools below.
 |---|---|---|
 | `get_upcoming_events` | Sky calendar | Sky calendar, up to 92 days |
 | `get_sky` | Sky right now | None |
-| `check_sky_fact` | Check a sky fact | None |
+| `check_sky_fact` | Check a sky fact | Features panel, inline |
 | `get_horoscope` | Horoscopes | Horoscopes for the reader's own day or week |
 | `open_chart_studio` | Chart Studio | An interactive birth chart the person fills in |
 | `get_capabilities` | What Zodiacs can do | None |
@@ -59,9 +59,9 @@ details.
 The `find_birthplace` tool is offered with them: it turns a town or city name
 into coordinates and a time zone from the GeoNames list bundled with Zodiacs.
 
-The last eight open the inline features panel
-`ui://zodiacs/features-v4.html`, and each joins the occasions and coverage
-switches with its own: `ZODIACS_YEAR_SCORE_ENABLED=1`,
+The sky fact check (since 0.7.3) and the last eight open the inline features
+panel `ui://zodiacs/features-v5.html`; the sky fact check needs no switch, and
+each of the eight joins the occasions and coverage switches with its own: `ZODIACS_YEAR_SCORE_ENABLED=1`,
 `ZODIACS_SOLAR_RETURN_ENABLED=1`, `ZODIACS_NUMEROLOGY_ENABLED=1`,
 `ZODIACS_GOOD_DAYS_ENABLED=1`, and `ZODIACS_PERSONAL_TOOLS_ENABLED=1` for the
 Vedic signs, retrogrades, map lines and Your Day. Production has them all on,

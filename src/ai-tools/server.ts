@@ -57,6 +57,9 @@ function instructions(accounts: boolean, occasions: boolean, coverage: boolean, 
 
 const PANELS: Partial<Record<AiToolName, { uri: string; icon: string }>> = {
   get_upcoming_events: { uri: WIDGET_URI, icon: 'sky-calendar' },
+  // 0.7.3: the sky fact check, the first starter prompt's tool, gets its keepsake card in the features panel. It needs a
+  // claim to check, so it stays out of EMPTY_CALL_TOOLS and advertises no launcher.
+  check_sky_fact: { uri: FEATURES_URI, icon: 'readings' },
   open_chart_studio: { uri: STUDIO_URI, icon: 'chart-studio' },
   get_horoscope: { uri: HOROSCOPE_URI, icon: 'horoscopes' },
   get_occasion_sky: { uri: OCCASIONS_URI, icon: 'occasions' },
@@ -185,10 +188,11 @@ export function createAiServer(dependencies: AiDependencies, watch?: { service: 
     title: 'Zodiacs occasions', mimeType: 'text/html;profile=mcp-app',
     _meta: { ui: { csp: { connectDomains: [], resourceDomains: artResourceDomains }, prefersBorder: true }, 'openai/widgetDescription': 'A card from what the assistant worked out: a day that matters, life milestones, two charts compared, chart twins, a famous chart, a birthday or the sky calendar.' },
   }, () => ({ contents: [{ uri, mimeType: 'text/html;profile=mcp-app', text: OCCASIONS_HTML, _meta: panelMeta('inline', true) }] }));
-  // Appended last so every existing resource keeps its exact position in resources/list.
+  // Appended last so every existing resource keeps its exact position in resources/list. Since 0.7.3 check_sky_fact,
+  // one of the six released tools, opens this panel, so every server registers it.
   if (tools.some((tool) => panelFor(tool)?.uri === FEATURES_URI)) for (const { uri, name } of versions('features', [FEATURES_URI, ...LEGACY_FEATURES_URIS])) server.registerResource(name, uri, {
     title: 'Zodiacs feature cards', mimeType: 'text/html;profile=mcp-app',
-    _meta: { ui: { csp: { connectDomains: [], resourceDomains: artResourceDomains }, prefersBorder: true, permissions: { clipboardWrite: {} } }, 'openai/widgetDescription': 'A branded Zodiacs card for astrocartography, Vedic signs, Year Ahead Score, solar return, good days, retrogrades, Your Day, or numerology. Inline only.' },
+    _meta: { ui: { csp: { connectDomains: [], resourceDomains: artResourceDomains }, prefersBorder: true, permissions: { clipboardWrite: {} } }, 'openai/widgetDescription': 'A branded Zodiacs card for a sky fact check, astrocartography, Vedic signs, Year Ahead Score, solar return, good days, retrogrades, Your Day, or numerology. Inline only.' },
   }, () => ({ contents: [{ uri, mimeType: 'text/html;profile=mcp-app', text: FEATURES_HTML, _meta: panelMeta('inline', true, ['inline'], true) }] }));
   for (const tool of tools) {
     const panel = panelFor(tool);

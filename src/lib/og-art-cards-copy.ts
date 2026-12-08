@@ -52,7 +52,7 @@ export function firstSentence(line: string): string {
   return (match ? match[0] : line).trim();
 }
 
-/** The caption up to its colon, as the English card shows "Free birth charts, moon signs, compatibility, and horoscopes." */
+/** The caption up to its colon, as the English card showed "Free birth charts, moon signs, compatibility, and horoscopes." until 2026-12-07. */
 export function captionLead(sub: string): string {
   const lead = sub.split(':')[0].trim();
   return /[.!?]$/u.test(lead) ? lead : `${lead}.`;

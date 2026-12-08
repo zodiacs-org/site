@@ -150,7 +150,7 @@ const thesisLabel = sectionLocale ? 'Thesis' : t(locale, 'footerThesis');
       </details></nav>
 
       {showCollection && (
-      <nav class="zfooter__group zfooter__group--wide" aria-label={t(locale, 'footerRegistry')}>
+      <nav class="zfooter__group zfooter__group--wide" data-footer-registry aria-label={t(locale, 'footerRegistry')}>
         <details class="zfooter__fold" open><summary class="zfooter__fold-label"><span class="zfooter__label">{t(locale, 'footerRegistry')}</span></summary>
         <div class="zfooter__links">
           <a href="/astrofolio/" hreflang={englishHreflang} title={englishOnlyAria}>{t(locale, 'navCollect')}{englishSuffix}</a>

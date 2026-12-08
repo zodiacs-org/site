@@ -27,17 +27,17 @@
       "neptuneUtc": "2026-01-26T17:35:00Z",
       "ephemeris": "jpl-de440",
       "description": "Sign change times use DE440.",
-      "serverVersion": "0.7.2"
+      "serverVersion": "0.7.3"
     },
     "/mcp/de440": {
       "neptuneUtc": "2026-01-26T17:35:00Z",
       "ephemeris": "jpl-de440",
       "description": "Sign change times use DE440.",
-      "serverVersion": "0.7.2"
+      "serverVersion": "0.7.3"
     }
   },
   "developer": {
-    "packageVersion": "0.3.66",
+    "packageVersion": "0.3.67",
     "engineVersion": "3.0.0",
     "ephemeris": "jpl-de440"
   }

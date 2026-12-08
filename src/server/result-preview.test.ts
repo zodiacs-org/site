@@ -49,6 +49,7 @@ import {
   handleRetrogradeForYouImageRequest,
   handleRetrogradeForYouLinkRequest,
   handleRetrogradeForYouStoryRequest,
+  retrogradeForYouArt,
   retrogradeForYouStory,
   retrogradeForYouStoryAddress,
   RESULT_SHARE_ROUTE_KEY,
@@ -1022,6 +1023,7 @@ describe('story pictures', () => {
     ['invitation', () => handleInviteStoryRequest(new Request('https://zodiacs.org/api/og/invite-story?s=taurus&p=scorpio'))],
     ['Vedic signs', () => handleVedicSignsStoryRequest(new Request('https://zodiacs.org/api/og/vedic-signs-story?s=sagittarius&a=lahiri'))],
     ['retrograde for Sun sign', () => handleRetrogradeForYouStoryRequest(new Request('https://zodiacs.org/api/og/retrograde-for-you-story?p=venus&s=2026-10-03&sun=taurus'))],
+    ['Mercury retrograde', () => handleRetrogradeForYouStoryRequest(new Request('https://zodiacs.org/api/og/retrograde-for-you-story?p=mercury&s=2026-10-24&sun=taurus'))],
     ['personal day', () => handleYourDayStoryRequest(new Request('https://zodiacs.org/api/og/your-day-story?day=2026-11-09&s=taurus'))],
   ])('draw the %s story as a local-asset-only 1080×1920 JPEG', async (_label, render) => {
     const fetchSpy = vi.fn(() => {
@@ -1067,6 +1069,14 @@ describe('a retrograde in one person’s chart', () => {
     });
     expect(retrogradeForYouCardModel(parseRetrogradeForYouShare(new URLSearchParams('p=mars&s=2027-01-10'))!, events)!.title).toBe('Mars retrograde');
     expect(retrogradeForYouCardModel(parseRetrogradeForYouShare(new URLSearchParams('p=mars&s=2026-10-24'))!, events)).toBeNull();
+  });
+
+  it('draws Mercury’s retrograde on the owner’s picture of Mercury, and Venus’s and Mars’s on the retrograde loop', () => {
+    const art = (query: string) => retrogradeForYouArt(parseRetrogradeForYouShare(new URLSearchParams(query))!);
+    expect(art('p=mercury&s=2026-10-24&sun=taurus')).toEqual(['photo-mercury-retrograde']);
+    expect(art('p=mercury&s=2026-10-24')).toEqual(['photo-mercury-retrograde']);
+    expect(art('p=venus&s=2026-10-03&sun=taurus')).toEqual(['photo-retrograde']);
+    expect(art('p=mars&s=2027-01-10')).toEqual(['photo-retrograde']);
   });
 
   it('prints on the story the site the share was opened from, as the share page links, never production from staging', () => {
