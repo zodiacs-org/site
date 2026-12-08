@@ -65,6 +65,12 @@ export interface AlmanacTurn {
   body: string;
   personal: boolean;
   confidence: number | null;
+  /**
+   * The window the moment spans on the reader's clock, first to last local
+   * date (a retrograde's two stations, a slow planet's first and last exact
+   * pass of the year), or null for a moment of one day.
+   */
+  span: { from: string; to: string } | null;
 }
 
 export interface AlmanacDay {
@@ -176,6 +182,7 @@ function turnsByMonth(personal: readonly YearMoment[], general: readonly YearMom
       body: moment.body,
       personal: isPersonal,
       confidence: moment.confidence,
+      span: moment.endAt ? { from: localDate(moment.at, zone), to: localDate(moment.endAt, zone) } : null,
     };
     const dated = moment.dates
       .map((date) => ({ date, local: localMonth(date.at, zone) }))
