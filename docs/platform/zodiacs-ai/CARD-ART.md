@@ -44,7 +44,9 @@ hidden. A piece the site already had is kept only where it was made for the
 same subject; its full-size original is on the storage branch
 `claude/art-masters-20261128`. The generated originals are not in the
 repository (the job ids above find them in the Higgsfield history), and
-neither is the owner's picture of Mercury.
+neither is the owner's picture of Mercury. The website's Mercury retrograde
+pages show the same picture: `scripts/build-mercury-retrograde-master.mjs`
+derives their hero's original and their share card's picture from it.
 
 To rebuild: put each generated original in a folder as `<key>-source.png`
 beside the four site originals (`numerology-dial.webp`, `saturn-rings.webp`,

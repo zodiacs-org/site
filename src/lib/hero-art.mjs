@@ -12,6 +12,9 @@
  *   {name}-band-{780,1170}.{avif,webp}  a 2:1 cut around the subject, for
  *     the short band above the headline on phones and tablets.
  *
+ * `mercury-retrograde`'s original is derived from the owner's 1024 x 576
+ * picture by scripts/build-mercury-retrograde-master.mjs.
+ *
  * `band` says where that cut is taken, as fractions of the original: the
  * left edge, the vertical centre and the width. `wide`, where a picture
  * needs it, changes how the wide layout sets it: `scale` is its height as a
@@ -166,16 +169,23 @@ export const HERO_ART = Object.freeze({
     }),
     band: Object.freeze({ left: 0.2, centerY: 0.5, width: 0.8 }),
   }),
-  'mercury-cratered': Object.freeze({
+  'mercury-retrograde': Object.freeze({
     alt: Object.freeze({
-      en: 'Mercury, grey and heavily cratered, lit from one side.',
-      es: 'Mercurio, gris y lleno de cráteres, iluminado desde un lado.',
-      fr: 'La planète Mercure, grise et criblée de cratères, éclairée d’un côté.',
-      it: 'Mercurio, grigio e fitto di crateri, illuminato da un lato.',
-      pt: 'Mercúrio, cinzento e coberto de crateras, iluminado de um lado.',
-      ru: 'Меркурий, серый и весь в кратерах, освещённый с одной стороны.',
+      en: 'Mercury’s sunlit, cratered horizon under the looping path of its retrograde: a string of bright points that doubles back on itself, with the Milky Way at the upper right.',
+      es: 'El horizonte de Mercurio, lleno de cráteres e iluminado por el Sol, bajo el bucle de su retrogradación: una hilera de puntos brillantes que vuelve sobre sí misma, con la Vía Láctea arriba a la derecha.',
+      fr: 'L’horizon de Mercure, criblé de cratères et éclairé par le Soleil, sous la boucle de sa rétrogradation : une suite de points brillants qui revient sur elle-même, avec la Voie lactée en haut à droite.',
+      it: 'L’orizzonte di Mercurio, fitto di crateri e illuminato dal Sole, sotto l’anello della sua retrogradazione: una fila di punti luminosi che torna su se stessa, con la Via Lattea in alto a destra.',
+      pt: 'O horizonte de Mercúrio, coberto de crateras e iluminado pelo Sol, sob o laço de sua retrogradação: uma fileira de pontos brilhantes que volta sobre si mesma, com a Via Láctea no alto à direita.',
+      ru: 'Освещённый Солнцем горизонт Меркурия, весь в кратерах, под петлёй его ретроградного движения: цепочка ярких точек, которая поворачивает назад, и Млечный Путь в правом верхнем углу.',
     }),
-    band: Object.freeze({ left: 0.15, centerY: 0.5, width: 0.85 }),
+    band: Object.freeze({ left: 0.13, centerY: 0.33, width: 0.78 }),
+    /* The owner's picture (1024 x 576) with its own sky continued above it
+       (scripts/build-mercury-retrograde-master.mjs). Drawn a little smaller
+       than the frame, so its top edge fades, and set low and to the right:
+       the loop level with the headline, the sunlit limb below the intro and
+       clear of the translations' longer lines, dissolving behind the status
+       card. */
+    wide: Object.freeze({ scale: 0.98, right: '-120px', centerY: '71%' }),
   }),
   'full-moon': Object.freeze({
     alt: Object.freeze({

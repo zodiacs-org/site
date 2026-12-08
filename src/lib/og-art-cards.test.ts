@@ -101,6 +101,9 @@ import birthdays from '../data/birthdays.json';
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const DASHES = /[‒-―−]/u;
+/** A single page card's date in its name: a later redraw's, the 2026-11-28 redraw's, or none. */
+const pageCardStamp = (key: string) =>
+  (RESTAMPED_ART_PAGE_CARDS as Readonly<Record<string, string>>)[key] ?? (REDRAWN_ART_PAGE_CARD_KEYS.includes(key) ? '20261128' : '');
 
 describe('the art share cards (owner-chosen 2026-10-19)', () => {
   it('prints on each sign card what its guide prints at the top of the page', () => {
@@ -171,7 +174,7 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
       ...SIGNS.flatMap((sign) => HOROSCOPE_OG_SURFACES.map((surface) => `/assets/og/v8/horoscope/${sign.slug}${surface.suffix ? `-${surface.suffix}` : ''}.jpg`)),
       '/assets/og/v8/tool/chart-twins-20261203.jpg',
       '/assets/og/v8/thesis.jpg',
-      ...ART_PAGE_CARD_KEYS.map((key) => `/assets/og/v8/tool/${key}${key === 'learn' ? '-20261130' : REDRAWN_ART_PAGE_CARD_KEYS.includes(key) ? '-20261128' : ''}.jpg`),
+      ...ART_PAGE_CARD_KEYS.map((key) => `/assets/og/v8/tool/${key}${pageCardStamp(key) ? `-${pageCardStamp(key)}` : ''}.jpg`),
     ]);
     expect(ART_CARDS).toHaveLength(99 + 29);
     // The sign's disc is drawn large, from the 400px tier of the canonical icons (owner's call, 2026-10-19).
@@ -430,7 +433,7 @@ describe('the art page cards (owner-delegated decisions, 2026-11-27)', () => {
 
   it('draws the twenty-nine single page cards in the English folder, each from its page\'s own painting', () => {
     expect([...ART_PAGE_CARD_KEYS]).toEqual(['birth-chart', 'today', 'rising-sign', 'big-three', 'birthday', 'tools', 'learn', 'sky-calendar', 'saturn-return', 'compatibility-invite', 'baby-zodiac', 'mercury-retrograde', 'transits', 'moon-sign', 'compatibility', 'horoscopes', 'numerology', 'moon-phase', 'full-moon-calendar', 'retrogrades', 'eclipses', 'solar-return', 'lunar-return', 'your-sky-wrapped', 'how-to-read-a-birth-chart', 'occasions', 'chart-of-the-day', 'group-charts', 'people']);
-    expect([...ART_PAGE_CARDS]).toEqual(ART_PAGE_CARD_KEYS.map((key) => `${ART_CARD_DIR}/tool/${key}${key === 'learn' ? '-20261130' : REDRAWN_ART_PAGE_CARD_KEYS.includes(key) ? '-20261128' : ''}.jpg`));
+    expect([...ART_PAGE_CARDS]).toEqual(ART_PAGE_CARD_KEYS.map((key) => `${ART_CARD_DIR}/tool/${key}${pageCardStamp(key) ? `-${pageCardStamp(key)}` : ''}.jpg`));
     for (const card of ART_PAGE_CARDS) expect(ART_CARDS).toContain(card);
     for (const painting of Object.values(ART_PAGE_PAINTINGS)) expect(readFileSync(new URL(`../../${painting.src}`, import.meta.url)).length, painting.src).toBeGreaterThan(0);
     for (const key of ART_PAGE_CARD_KEYS) {
@@ -567,17 +570,20 @@ describe('the art page cards (owner-delegated decisions, 2026-11-27)', () => {
     expect([...REDRAWN_ART_PAGE_CARD_KEYS]).toEqual(['birth-chart', 'today', 'rising-sign', 'big-three', 'birthday', 'tools', 'learn', 'sky-calendar', 'saturn-return', 'compatibility-invite', 'baby-zodiac', 'mercury-retrograde', 'transits']);
     expect(REDRAWN_ART_CARD_STAMP).toBe('20261128');
     for (const key of REDRAWN_ART_PAGE_CARD_KEYS) {
-      expect(artPageCard(key), key).toBe(`/assets/og/v8/tool/${key}-${key === 'learn' ? '20261130' : '20261128'}.jpg`);
+      expect(artPageCard(key), key).toBe(`/assets/og/v8/tool/${key}-${pageCardStamp(key)}.jpg`);
       expect(artPageCardSpec(key).accent, key).toEqual({ kind: 'signDiscs' });
       expect(artPageCardSpec(key).art.filter, key).toBe('none');
       expect(artPageCardSpec(key).alt, key).toMatch(/ The twelve sign discs in a row beside [^.]+\.$/u);
       expect(artPageCardSpec(key).alt, key).not.toMatch(/painting|brass|gilded/u);
     }
-    // The learn card was redrawn again on 2026-11-30; its 2026-11-28 card stays published too.
-    expect(RESTAMPED_ART_PAGE_CARDS).toEqual({ learn: '20261130' });
+    // The learn card was redrawn again on 2026-11-30, and the Mercury retrograde card on the owner's picture on
+    // 2026-12-08; the 2026-11-28 cards of both stay published too.
+    expect(RESTAMPED_ART_PAGE_CARDS).toEqual({ learn: '20261130', 'mercury-retrograde': '20261208' });
+    expect(artPageCard('mercury-retrograde')).toBe('/assets/og/v8/tool/mercury-retrograde-20261208.jpg');
     expect(REPLACED_ART_PAGE_CARDS).toEqual([
       ...REDRAWN_ART_PAGE_CARD_KEYS.map((key) => `/assets/og/v8/tool/${key}.jpg`),
       '/assets/og/v8/tool/learn-20261128.jpg',
+      '/assets/og/v8/tool/mercury-retrograde-20261128.jpg',
     ]);
     for (const kept of REPLACED_ART_PAGE_CARDS) {
       expect(readFileSync(new URL(`../../public${kept}`, import.meta.url)).length, kept).toBeGreaterThan(0);
@@ -596,6 +602,10 @@ describe('the art page cards (owner-delegated decisions, 2026-11-27)', () => {
     expect(wheels).toContain("output: 'public/assets/art/learn-chart-anatomy-1200.webp'");
     for (const word of ['signs', 'planets', 'houses', 'aspects']) expect(wheels).toContain(`{ word: '${word}', target: `);
     expect(read('src/pages/developers/demo/index.astro').length).toBeGreaterThan(0);
+    // The Mercury retrograde card's picture: the owner's, with its own sky continued above it, as the page's hero shows it.
+    expect(artPageCardSpec('mercury-retrograde').art.src).toBe('public/assets/art/mercury-retrograde-1200.webp');
+    expect(readFileSync(new URL('../../public/assets/art/mercury-retrograde-1200.webp', import.meta.url)).length).toBeGreaterThan(0);
+    expect(read('scripts/build-mercury-retrograde-master.mjs')).toContain("output: 'public/assets/art/mercury-retrograde-1200.webp'");
   });
 
   it('carries the thesis card\'s row of the twelve sign discs on the 2026-11-28 cards, over their own art', () => {

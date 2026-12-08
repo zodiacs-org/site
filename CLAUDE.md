@@ -163,7 +163,8 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   the /people/ hub `people-instant-photos`, the /birthday/ hub
   `birthday-candles`, /saturn-return/ `saturn-rings`, /moon-phase/
   `moon-phases`, /big-three/ `three-worlds`, /moon-sign/ `moon-crescent`,
-  /mercury-retrograde/ `mercury-cratered`, /full-moon-calendar/ `full-moon`,
+  /mercury-retrograde/ `mercury-retrograde` (the owner's own picture, since
+  2026-12-08), /full-moon-calendar/ `full-moon`,
   /transits/ `jupiter-moon-shadow`, /baby-zodiac/ `star-nursery`. Those pages
   no longer show the tool's small mark, numerology no longer shows its number
   emblem, and the last eight no longer show the crop of the homepage film
@@ -186,7 +187,14 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   photographs the 2528 x 1696 originals, which live on the
   storage branch `claude/art-masters-20261128`, never on `main`: always cut
   from them, never enlarge the 1200px share-card copies in
-  `public/assets/art/`. libvips and libaom output, so not in the drift job;
+  `public/assets/art/`. `mercury-retrograde` is the owner's picture of
+  Mercury under its retrograde loop, 1024 x 576, which is not in the
+  repository; its original is derived from it by `node
+  scripts/build-mercury-retrograde-master.mjs --source <the owner's jpg> --out
+  <dir>`, which continues the picture's own sky above it, enlarges the result
+  to 2528 x 1696 in `<dir>` (never committed) and writes the share card's
+  copy, `public/assets/art/mercury-retrograde-1200.webp`. libvips and libaom
+  output, so not in the drift job;
   `src/lib/hero-art.test.ts` checks the set, its sizes and that each picture
   has a page. The localized pages do not show these pictures yet)
 - `public/assets/art/{today-sunrise,rising-star,half-moon,tools-armillary,birthday-form-candles}-{720,1200}.webp`
@@ -547,7 +555,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   its folder's ceiling. A card redrawn again takes a later date the same way
   (`RESTAMPED_ART_PAGE_CARDS`): the learn card is `tool/learn-20261130.jpg`,
   its "aspects" dot on an aspect line inside the house ring, and
-  `tool/learn-20261128.jpg` stays published beside it.
+  `tool/learn-20261128.jpg` stays published beside it; the Mercury
+  retrograde card is `tool/mercury-retrograde-20261208.jpg` (2026-12-08), on
+  the owner's picture of Mercury under its retrograde loop, the page's hero
+  picture (`public/assets/art/mercury-retrograde-1200.webp`), and
+  `tool/mercury-retrograde-20261128.jpg` stays published beside it.
   Their art: thirteen generated photographs (Higgsfield; a crescent Moon, the
   Venice clocktower's zodiac dial, a silver dial with a dark numbered ring,
   and for the third round the Moon's phases along an arc, a full Moon, a
