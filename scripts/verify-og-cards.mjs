@@ -33,6 +33,7 @@ import {
   REPLACED_ART_PAGE_CARDS,
   REPLACED_BIRTHDAY_ART_CARDS,
   REPLACED_CHART_TWINS_ART_CARD,
+  REPLACED_HOME_ART_CARD,
   REPLACED_LOCALIZED_CHART_TWINS_ART_CARDS,
   BIRTHDAY_ART_CARD_DIR,
   BIRTHDAY_ART_CARDS,
@@ -266,9 +267,10 @@ const ART_FAMILIES = [
 // byte for byte, beside their redrawn successors, and count toward the same
 // folders' ceilings. So do the cameo chart twins cards the 2026-12-03 redraw
 // replaced: the English one with the English cards, the five translated ones
-// with the localized cards.
+// with the localized cards. The 2026-10-19 homepage card, replaced by a new
+// headline, counts with the English cards.
 const familyCards = ART_FAMILIES.flatMap((family) => family.cards);
-const replacedPageCards = [...REPLACED_ART_PAGE_CARDS, REPLACED_CHART_TWINS_ART_CARD];
+const replacedPageCards = [...REPLACED_ART_PAGE_CARDS, REPLACED_CHART_TWINS_ART_CARD, REPLACED_HOME_ART_CARD];
 const localizedCards = [...LOCALIZED_ART_CARDS, ...REPLACED_LOCALIZED_CHART_TWINS_ART_CARDS];
 let artBytes = 0;
 let localizedArtBytes = 0;
