@@ -30,8 +30,11 @@
  *
  * 30 November 2026: the birthday hub opens with a month and day picker and a
  * month bar, and its UTC lookup notes move below the calendar.
+ *
+ * 8 December 2026: the Mercury retrograde year page shares the hub's redrawn
+ * share card, on the owner's picture of Mercury.
  */
-export const MERCURY_RETROGRADE_2027_UPDATED = '2026-11-18';
+export const MERCURY_RETROGRADE_2027_UPDATED = '2026-12-08';
 export const FULL_MOON_CALENDAR_2027_UPDATED = '2026-11-26';
 export const ECLIPSES_2027_UPDATED = '2026-11-14';
 export const BIRTHDAY_HUB_UPDATED = '2026-11-30';
