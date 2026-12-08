@@ -517,6 +517,14 @@
       "destination": "/api/compatibility?__zodiacs_funnel=count"
     },
     {
+      "source": "/api/yearbook/checkout",
+      "destination": "/api/compatibility?__zodiacs_yearbook=checkout"
+    },
+    {
+      "source": "/api/yearbook/verify",
+      "destination": "/api/compatibility?__zodiacs_yearbook=verify"
+    },
+    {
       "source": "/api/email/confirm",
       "destination": "/api/email/subscribe?__zodiacs_email_route=confirm"
     },

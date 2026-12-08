@@ -113,12 +113,13 @@ describe('assistant site context', () => {
       // The Fortune 500 CEO sign study at /studies/fortune-500-ceo-signs/ adds one more.
       // The support page at /support/ adds one more, and one static page.
       // The iPhone app privacy policy adds one static page.
-      consumerRoutes: 722 + pagesOn,
+      // The 2027 almanac at /2027-yearbook/ adds one more, and one static page.
+      consumerRoutes: 723 + pagesOn,
       glossary: 145,
       guides: 12,
       learn: 159,
       pairs: 78,
-      staticPages: 83 + pagesOn,
+      staticPages: 84 + pagesOn,
       tools: 27,
     });
     expect(context).toContain('- /app/privacy/: How Simastry handles');
