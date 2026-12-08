@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import postcss, { type AtRule } from 'postcss';
 import { describe, expect, it } from 'vitest';
 
 const root = new URL('../', import.meta.url);
@@ -75,6 +76,39 @@ describe('Phase 1 layout and motion contract', () => {
           .toContain('prefers-reduced-motion: reduce');
       }
     }
+  });
+
+  it('presses shared buttons without the tap flash, keeping the focus ring and the reduced-motion press', async () => {
+    const css = postcss.parse(await source('styles/base.css'));
+    // The declarations of the rules listing this exact selector, at the top
+    // level or inside the @media with these params; later ones win.
+    const declarations = (selector: string, media?: string) => {
+      const style: Record<string, string> = {};
+      css.walkRules((rule) => {
+        const inMedia = rule.parent?.type === 'atrule' ? (rule.parent as AtRule).params : undefined;
+        if (inMedia !== media || !rule.selectors.includes(selector)) return;
+        rule.walkDecls((decl) => { style[decl.prop] = decl.value; });
+      });
+      return style;
+    };
+
+    expect(declarations('.btn')['-webkit-tap-highlight-color']).toBe('transparent');
+    expect(declarations('.btn:active').transform).toBe('scale(0.97)');
+    expect(declarations('.btn', '(prefers-reduced-motion: reduce)').transition).toBe('none');
+    expect(declarations('.btn:active', '(prefers-reduced-motion: reduce)').transform).toBe('none');
+    expect(declarations(
+      ".btn:active:not(:disabled, [aria-disabled='true'])",
+      '(prefers-reduced-motion: reduce) and (hover: none)',
+    )).toEqual({ opacity: '0.72' });
+    expect(declarations(':focus-visible')).toMatchObject({ outline: '1.5px solid var(--accent)', 'outline-offset': '3px' });
+    // No button rule touches the keyboard focus ring or brings a tap colour back.
+    css.walkRules((rule) => {
+      if (!rule.selectors.some((selector) => /\.btn\b/u.test(selector))) return;
+      rule.walkDecls((decl) => {
+        expect(decl.prop, rule.selector).not.toMatch(/^outline/u);
+        if (decl.prop === '-webkit-tap-highlight-color') expect(decl.value, rule.selector).toBe('transparent');
+      });
+    });
   });
 
   it('keeps hydration-only Today copy and streak geometry in the server layout', async () => {

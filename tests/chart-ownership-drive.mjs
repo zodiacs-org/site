@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { withFullLevel } from './level-fixture.mjs';
+import { birthDetailsFolded, openBirthDetails } from './birth-details-disclosure.mjs';
 
 const root = process.env.ZODIACS_OWNERSHIP_ROOT ?? process.cwd();
 const evidence = process.env.OUT_DIR ?? process.env.ZODIACS_OWNERSHIP_EVIDENCE
@@ -215,6 +216,7 @@ try {
     await hydrated(subject); await subject.page.locator('.calc__result').waitFor(); await settled(subject);
     assert.match(await subject.page.locator('[data-result-opening]').innerText(), /this person’s needs/);
     assert.equal(await subject.page.locator('[data-check-our-math] time[datetime]').count(), 1);
+    assert.equal(await openBirthDetails(subject.page), true);
     await subject.page.locator('#birth-time').fill('15:30');
     const state = await assertEmpty(subject); assert.equal(state.computed.length, 1); assert.equal(state.busy, 'false');
     return { oldResultAndActionsCleared: true };
@@ -222,6 +224,7 @@ try {
   await check('failed-new-run-clears-result-and-recovers', async (subject) => {
     subject.expectedNatal = 3;
     await hydrated(subject); await subject.page.locator('.calc__result').waitFor(); await settled(subject);
+    assert.equal(await openBirthDetails(subject.page), true);
     await subject.page.locator('#birth-date').fill('1991-06-15');
     await subject.page.evaluate(() => { window.__ownership.failReceipt = true; });
     await subject.page.locator('.calc__submit').click(); await subject.page.locator('.calc__error').waitFor(); await settled(subject);
@@ -230,6 +233,7 @@ try {
     await subject.page.evaluate(() => { window.__ownership.failReceipt = false; });
     await subject.page.locator('.calc__submit').click(); await subject.page.locator('.calc__result').waitFor(); await settled(subject);
     assert.equal((await observed(subject)).computed.length, 2);
+    assert.equal(await birthDetailsFolded(subject.page), true, 'The new result folds the birth form again');
     await subject.page.screenshot({ path: resolve(run, 'recovered-result.png'), fullPage: true });
     return { failed, successfulRetry: true };
   });
@@ -256,6 +260,7 @@ try {
   await check('delayed-share-surface-after-edit', async (subject) => {
     const pending = await gate(subject, '**/PositionsShareSurface.*.js');
     await hydrated(subject); await pending.started; await subject.page.locator('.calc__result').waitFor();
+    await openBirthDetails(subject.page);
     await subject.page.locator('#birth-date').fill('1991-06-15'); pending.release();
     await subject.page.waitForTimeout(250); await assertEmpty(subject);
     return { lateSharePreparationCannotRestoreResult: true };
@@ -263,6 +268,7 @@ try {
   await check('delayed-share-dialog-after-edit', async (subject) => {
     const pending = await gate(subject, '**/ChartShareDialog.*.js');
     await hydrated(subject); await subject.page.locator('.calc__result').waitFor(); await settled(subject);
+    await openBirthDetails(subject.page);
     await subject.page.locator('[data-chart-more]>summary').click();
     await subject.page.locator('[data-share-options]').click(); await pending.started;
     await subject.page.locator('#birth-date').fill('1991-06-15'); pending.release();

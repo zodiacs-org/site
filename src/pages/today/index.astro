@@ -31,6 +31,8 @@ import { signBySlug } from '../../lib/signs';
 import { READING_CONFIDENCE_NOTE } from '../../lib/reading-confidence-note';
 import { SUN_SIGN_READING_CONFIDENCE_LABEL } from '../../lib/sun-sign-reading-confidence';
 import { refinePublishedAnchors, refineRetrogradeWindows, refineTransitMonth } from '../../lib/nasa-instants';
+import { computeBodies } from '../../lib/engine/full';
+import { skyWeatherSamples } from '../../lib/today/sky-weather-samples';
 import { signDateRange, signTagline } from '../../lib/sign-display';
 import {
   aspectsToday,
@@ -88,6 +90,25 @@ const illumination = Math.round(daily.moon.illumination * 100);
 const phase = phaseLabel(daily.moon.phase);
 const moonAge = moonAgeDays(daily, skyData.moons);
 const rows = planetRows(daily);
+// The five-day outlook's next four noon-UTC snapshots, computed at build time
+// with the same engine and bodies as the edition's (scripts/daily-snapshot-lib.mjs),
+// so the island needs no ephemeris. Keep full precision when checking a crossing.
+const SKY_WEATHER_BODIES = new Set(daily.bodies.map((body) => body.body));
+const baseNoonMs = Date.parse(`${daily.date}T12:00:00.000Z`);
+const upcomingDays = [1, 2, 3, 4].map((offset) => {
+  const instant = new Date(baseNoonMs + offset * 86_400_000);
+  const date = instant.toISOString().slice(0, 10);
+  const bodies = computeBodies(instant)
+    .filter((entry) => SKY_WEATHER_BODIES.has(entry.body))
+    .map((entry) => ({
+      body: entry.body,
+      lon: entry.lon,
+      retrograde: entry.retrograde,
+    }));
+  return { date, bodies };
+});
+
+const weatherSamples = skyWeatherSamples(daily.date, upcomingDays.length + 1, SKY_WEATHER_BODIES);
 
 // What happens on the edition's own date, as one sentence of facts.
 const dayEvents = editionDayEvents(daily).slice(0, 3);
@@ -388,6 +409,8 @@ const monthDay = (iso: string) => ({
         client:idle
         editionDate={daily.date}
         bodies={daily.bodies}
+        upcomingDays={upcomingDays}
+        weatherSamples={weatherSamples}
         sunSignReadings={sunSignReadings}
         livingChartEnabled={livingChartEnabled}
         livingChartSyncEnabled={livingChartCloudSyncEnabled}
@@ -1226,6 +1249,128 @@ const monthDay = (iso: string) => ({
   .today-quiet__baseline > strong { color: var(--text-2); font-size: var(--text-sm); }
   .today-quiet__baseline > p:not(.kicker) { color: var(--muted); font-size: var(--text-sm); }
   .today-quiet__baseline > a { display: inline-block; margin-top: 10px; color: var(--sign, var(--text-2)); font-size: var(--text-sm); font-weight: 650; }
+  /* Reserve the closed outlook from first paint. Only opening the calculation
+     expands the last row. */
+  .today-weather {
+    display: grid;
+    grid-template-rows: 2.75rem 4.125rem minmax(5.75rem, auto);
+    row-gap: 0.875rem;
+    min-width: 0;
+    padding-top: 1.125rem;
+    border-top: 1px solid var(--hair-1);
+  }
+  .today-weather--placeholder { visibility: hidden; }
+  .today-weather__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.75rem;
+    min-width: 0;
+  }
+  .today-weather__heading { display: grid; min-width: 0; }
+  .today-weather__title,
+  .today-weather__range,
+  .today-weather__when,
+  .today-weather__line {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .today-weather__title { color: var(--text); font-size: 0.875rem; font-weight: 600; line-height: 1.25rem; }
+  .today-weather__range { color: var(--muted); font-size: 0.75rem; line-height: 1.125rem; }
+  .today-weather__ics {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-inline-size: 8rem;
+    min-block-size: 2.25rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--hair-2);
+    border-radius: var(--r-full);
+    background: rgba(198, 204, 218, 0.04);
+    color: var(--text-2);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  /* A 44px touch target around the 36px pill. */
+  .today-weather__ics::after { content: ''; position: absolute; inset: -0.25rem 0; }
+  .today-weather__ics svg { flex: none; }
+  .today-weather__days {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.375rem;
+    min-width: 0;
+  }
+  .today-weather__day {
+    display: grid;
+    grid-template-rows: 0.875rem 1.25rem 0.5rem 0.8125rem;
+    align-content: center;
+    justify-items: center;
+    row-gap: 0.125rem;
+    min-width: 0;
+    padding: 0 0.125rem;
+    border: 1px solid var(--hair-1);
+    border-radius: var(--r-md);
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+    transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .today-weather__day > span { max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+  .today-weather__day[aria-selected='true'] {
+    border-color: color-mix(in oklab, var(--sign-cancer) 55%, var(--hair-2));
+    background: color-mix(in oklab, var(--sign-cancer) 9%, var(--void-1));
+    color: var(--text);
+  }
+  .today-weather__wk { font-size: 0.6875rem; font-weight: 600; line-height: 0.875rem; }
+  .today-weather__dn { color: var(--text-2); font-size: 1rem; font-variant-numeric: tabular-nums; line-height: 1.25rem; }
+  .today-weather__day[aria-selected='true'] .today-weather__dn { color: var(--text); }
+  .today-weather__meter { display: inline-flex; align-items: center; gap: 3px; }
+  .today-weather__meter i { display: block; inline-size: 5px; block-size: 5px; border-radius: 50%; background: rgba(198, 204, 218, 0.16); }
+  .today-weather__day--quiet .today-weather__meter i:first-child { background: var(--faint); }
+  .today-weather__day--active .today-weather__meter i:nth-child(-n + 2) { background: var(--sign-cancer); }
+  .today-weather__day--peak .today-weather__meter i { background: var(--sign-sagittarius); }
+  .today-weather__lvl { color: var(--faint); font-size: 0.6875rem; line-height: 0.8125rem; }
+  .today-weather__day--peak .today-weather__lvl { color: var(--sign-sagittarius); }
+  .today-weather :is(.today-weather__ics, .today-weather__day, .today-weather__panel):focus-visible {
+    outline: 2px solid var(--ink-0);
+    outline-offset: 2px;
+  }
+  .today-weather__ics:focus-visible { border-radius: var(--r-full); }
+  .today-weather__day:focus-visible { border-radius: var(--r-md); }
+  .today-weather__panel:focus-visible { border-radius: 6px; }
+  .today-weather :is(.today-weather__ics, .today-weather__day):active { transform: scale(0.97); }
+  @media (hover: hover) and (pointer: fine) {
+    .today-weather__ics:hover,
+    .today-weather__day[aria-selected='false']:hover { border-color: var(--hair-3); color: var(--text); }
+  }
+  .today-weather__panel {
+    display: grid;
+    grid-template-rows: 1.125rem 1.375rem auto;
+    row-gap: 0.25rem;
+    min-width: 0;
+  }
+  .today-weather__when { color: var(--muted); font-size: 0.75rem; line-height: 1.125rem; }
+  .today-weather__when strong { color: var(--text-2); font-weight: 600; }
+  .today-weather__line { color: var(--text); font-size: 0.9375rem; line-height: 1.375rem; }
+  .today-weather__details summary {
+    width: fit-content;
+    min-height: 2.75rem;
+    align-content: center;
+    color: var(--text-2);
+    font-size: 0.8125rem;
+    cursor: pointer;
+  }
+  .today-weather__details summary:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 2px; }
+  .today-weather__receipt { margin: 0; color: var(--muted); font: 0.75rem/1.4 var(--font-mono); overflow-wrap: anywhere; }
   .today-method-details {
     border-top: 1px solid var(--hair-1);
     padding-top: 16px;
@@ -1468,6 +1613,28 @@ const monthDay = (iso: string) => ({
     .today-tool .kcard__go { display: none; }
     .today-ask { padding: 22px 20px; }
   }
+  /* Phones: reserve two lines for the headline. On smaller screens the
+     peak note gives way to the dates (the peak day carries its own label). */
+  @media (max-width: 640px) {
+    .today-weather { grid-template-rows: 2.75rem 4.125rem minmax(7.125rem, auto); }
+    .today-weather__panel { grid-template-rows: 1.125rem 2.75rem auto; }
+    .today-weather__line {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+  }
+  @media (max-width: 479px) {
+    .today-weather__peak { display: none; }
+  }
+  /* At 320px five 44px days still fit side by side, and the title keeps its words. */
+  @media (max-width: 359px) {
+    .today-weather__head { column-gap: 0.5rem; }
+    .today-weather__ics { min-inline-size: 7.0625rem; padding-inline: 0.625rem; }
+    .today-weather__days { gap: 0.1875rem; }
+  }
   @media (max-width: 480px) {
     .today-reading__body { min-height: 488px; }
     .today-page[data-living-chart-enabled] .today-reading__body { min-height: 570px; }
@@ -1482,7 +1649,10 @@ const monthDay = (iso: string) => ({
   }
   @media (prefers-reduced-motion: reduce) {
     .today-streak__count { animation: none; }
-    .today-sign { transition: none; }
+    .today-sign,
+    .today-weather__day,
+    .today-weather__ics { transition: none; }
+    .today-weather :is(.today-weather__ics, .today-weather__day):active { transform: none; }
     .today-sign-reading__arrow { transition: none; }
     .today-sign-reading:not(.today-sign-reading--compact) { transition: opacity 160ms ease; }
     @starting-style {

@@ -9,7 +9,7 @@ import { starterPrompts } from './answer-delight';
 import { skyAlert, skyAlertEvents } from './sky-alerts';
 import { localWhen } from './horoscope/reading';
 import { signDegree } from './card-kit/words';
-import { DEDICATED_FIELDS_072, PUBLISHED_TOOLS, PUBLISHED_TOOLS_071, ZOD_441_SENTENCES, as072, descriptionWithoutZod441 } from './published-tools';
+import { DEDICATED_FIELDS_072, PUBLISHED_TOOLS_071, PUBLISHED_TOOLS_072, ZOD_441_SENTENCES, as072, descriptionWithoutZod441 } from './published-tools';
 import { WIDGET_HTML } from '../../integrations/generated/sky-calendar.mjs';
 import { STUDIO_HTML } from '../../integrations/generated/chart-studio.mjs';
 import { HOROSCOPES_HTML } from '../../integrations/generated/horoscopes.mjs';
@@ -25,7 +25,9 @@ import type { HoroscopeProgram } from '../lib/horoscope-program-types';
  * answers, one optional field each for an answer's headline, sky alert and next step, a sky event at the same minute in
  * every tool, and the panels that show them (horoscopes-v9, sky-events-v7, chart-studio-v8, occasions-v12, readings-v11
  * and v12, features-v4). Dias approved these changes on 5 December 2026, and the listing's words and starter prompts from
- * ZOD-449 on 7 December 2026; uploading and submitting the release wait for his yes.
+ * ZOD-449 on 7 December 2026; uploading and submitting the release wait for his yes. 0.7.3 (./release-073.test.ts) keeps
+ * all of it: the version moves on, the features panel moves to features-v5 for the sky fact check's card, and the 0.7.2
+ * definitions are PUBLISHED_TOOLS_072, one step before the current ones.
  */
 const OWNER_PROMPTS = ['Is Mercury retrograde right now?', 'Which famous people share my Sun or Moon sign?', 'Can my friend and I compare our charts and find something to talk about?'];
 const window = async () => committedWindow as HoroscopeWindow;
@@ -61,9 +63,9 @@ async function rpc(method: string, params: unknown) {
 
 describe('Zodiacs 0.7.2', () => {
   it('offers the three owner prompts in the listing and as MCP prompts, with no arguments and no list changes', async () => {
-    expect(AI_VERSION).toBe('0.7.2');
+    expect(AI_VERSION).toBe('0.7.3');
     const listing = JSON.parse(readFileSync(new URL('../../plugins/zodiacs-sky/plugin.json', import.meta.url), 'utf8'));
-    expect(listing.version).toBe('0.7.2');
+    expect(listing.version).toBe('0.7.3');
     expect(listing.extensions['com.openai'].interface.defaultPrompt).toEqual(OWNER_PROMPTS);
     expect(starterPrompts({ horoscope: true, birthTools: true })).toEqual(OWNER_PROMPTS);
     for (const prompt of OWNER_PROMPTS) {
@@ -114,7 +116,7 @@ describe('Zodiacs 0.7.2', () => {
     // The milestones description changes three words, and back again gives 0.7.1's.
     const [[was, now]] = ZOD_441_SENTENCES.get_life_milestones;
     expect(was.replace('early forties', 'around midlife')).toBe(now);
-    const milestones = PUBLISHED_TOOLS.find((tool) => tool.name === 'get_life_milestones')!;
+    const milestones = PUBLISHED_TOOLS_072.find((tool) => tool.name === 'get_life_milestones')!;
     expect(descriptionWithoutZod441('get_life_milestones', String(milestones.description))).toBe(PUBLISHED_TOOLS_071.find((tool) => tool.name === 'get_life_milestones')!.description);
     // Every new field is an optional string: no answer valid before is invalid now.
     const holders = (node: unknown, field: string, into: Record<string, unknown>[] = []): Record<string, unknown>[] => {
@@ -126,14 +128,14 @@ describe('Zodiacs 0.7.2', () => {
       for (const value of Object.values(record)) holders(value, field, into);
       return into;
     };
-    for (const tool of PUBLISHED_TOOLS.filter((entry) => DEDICATED_FIELDS_072[String(entry.name)])) {
+    for (const tool of PUBLISHED_TOOLS_072.filter((entry) => DEDICATED_FIELDS_072[String(entry.name)])) {
       for (const field of DEDICATED_FIELDS_072[String(tool.name)].add) {
         const found = holders(tool.outputSchema, field).filter((record) => DEDICATED_FIELDS_072[String(tool.name)].has.every((key) => key in (record.properties as object)));
         expect(found, `${tool.name}.${field}`).toHaveLength(1);
         expect((found[0].required as string[] | undefined) ?? [], `${tool.name}.${field}`).not.toContain(field);
       }
     }
-    // The server lists exactly these (src/ai-tools/release-060.test.ts compares them byte for byte).
+    // 0.7.3 lists these with one more step, as073 (src/ai-tools/release-060.test.ts compares the current ones byte for byte).
   });
 
   it('shows a sky event at the same minute in every tool: the new Moon and total solar eclipse of 12 August 2026', async () => {
@@ -195,7 +197,8 @@ describe('Zodiacs 0.7.2', () => {
   });
 
   it('serves each panel at its new address, and every earlier address still', async () => {
-    expect([WIDGET_URI, HOROSCOPE_URI, STUDIO_URI, OCCASIONS_URI, READINGS_URI, READINGS_SKY_EVENTS_URI, FEATURES_URI]).toEqual([
+    // 0.7.3 moves only the features panel on, to features-v5, and keeps features-v4 served (./release-073.test.ts).
+    expect([WIDGET_URI, HOROSCOPE_URI, STUDIO_URI, OCCASIONS_URI, READINGS_URI, READINGS_SKY_EVENTS_URI, LEGACY_FEATURES_URIS[0]]).toEqual([
       'ui://zodiacs/sky-events-v7.html', 'ui://zodiacs/horoscopes-v9.html', 'ui://zodiacs/chart-studio-v8.html', 'ui://zodiacs/occasions-v12.html',
       'ui://zodiacs/readings-v11.html', 'ui://zodiacs/readings-v12.html', 'ui://zodiacs/features-v4.html',
     ]);
@@ -205,7 +208,7 @@ describe('Zodiacs 0.7.2', () => {
     expect(LEGACY_OCCASIONS_URIS[0]).toBe('ui://zodiacs/occasions-v11.html');
     expect(LEGACY_READINGS_URIS[0]).toBe('ui://zodiacs/readings-v9.html');
     expect(LEGACY_READINGS_SKY_EVENTS_URIS[0]).toBe('ui://zodiacs/readings-v10.html');
-    expect(LEGACY_FEATURES_URIS[0]).toBe('ui://zodiacs/features-v3.html');
+    expect(LEGACY_FEATURES_URIS[1]).toBe('ui://zodiacs/features-v3.html');
     const resources = new Set(((await rpc('resources/list', {})).result.resources as { uri: string }[]).map((resource) => resource.uri));
     for (const uri of [WIDGET_URI, ...LEGACY_WIDGET_URIS, HOROSCOPE_URI, ...LEGACY_HOROSCOPE_URIS, STUDIO_URI, ...LEGACY_STUDIO_URIS, OCCASIONS_URI, ...LEGACY_OCCASIONS_URIS, READINGS_URI, ...LEGACY_READINGS_URIS, FEATURES_URI, ...LEGACY_FEATURES_URIS]) {
       expect(resources.has(uri), uri).toBe(true);

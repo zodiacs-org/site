@@ -958,6 +958,10 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // change that adds it so the date is right when its switch is set; last so these dates win.
   ['/privacy/', '2026-12-07'] as const,
   ['/terms/', '2026-12-07'] as const,
+  // Above-the-fold birth chart form layout, post-chart full-width level bar, and PersonalSkyEmblem (ZOD-423, ZOD-426).
+  ['/birth-chart/', '2026-12-07'] as const,
+  // Returning Home SkyHorizonArc and ZOD-449 cold hero (ZOD-424 / ZOD-426 / ZOD-449).
+  ['/', '2026-12-07'] as const,
 ]);
 
 function getLastmod(loc: string): string {

@@ -129,11 +129,13 @@ describe('the numerology switch on', () => {
     expect(tool.description).not.toMatch(/reflection/u);
     expect(tool.description).toContain('not returned, stored or put in a link');
     expect(`${tool.title} ${tool.description} ${JSON.stringify(tool.inputSchema)}`).not.toMatch(/[–—]|crypto|token|blockchain|market/iu);
-    // initialize is as main answers it; resources/list appends only the inline features panel.
+    // initialize is as main answers it; resources/list is as main answers it too: since 0.7.3 check_sky_fact opens the
+    // inline features panel, so every server lists it last, with its earlier addresses, whatever the switches.
     expect((await post(host, REQUESTS.initialize[0])).text).toBe(FIXTURE.coverage.initialize.text);
     const resources = message((await post(host, REQUESTS.resourcesList[0])).text).result.resources as { uri: string }[];
     const beforeResources = message(FIXTURE.coverage.resourcesList.text).result.resources as { uri: string }[];
-    expect(resources.map((entry) => entry.uri)).toEqual([...beforeResources.map((entry) => entry.uri), FEATURES_URI, ...LEGACY_FEATURES_URIS]);
+    expect(resources.map((entry) => entry.uri)).toEqual(beforeResources.map((entry) => entry.uri));
+    expect(resources.map((entry) => entry.uri).slice(-1 - LEGACY_FEATURES_URIS.length)).toEqual([FEATURES_URI, ...LEGACY_FEATURES_URIS]);
     const readPanel = message((await post(host, rpc('resources/read', { uri: FEATURES_URI }))).text);
     expect(readPanel.result.contents[0].uri).toBe(FEATURES_URI);
     expect(readPanel.result.contents[0].text).toContain('<!doctype html>');

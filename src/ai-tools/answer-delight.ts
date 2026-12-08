@@ -44,6 +44,8 @@ export interface DelightOffers {
   placeLookup: boolean;
   /** The sky events switch: the explainer takes its wider list of topics. */
   skyEvents: boolean;
+  /** Retrogrades for you is offered (0.7.3): a retrograde check's next step can offer the person's own chart. */
+  retrogradesForYou?: boolean;
 }
 
 export interface DelightContext {
