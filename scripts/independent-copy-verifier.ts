@@ -41,7 +41,7 @@ const MOON_PHASE_SET = new Set<string>(MOON_PHASES);
 // Independent copy of the public whole-sign interpretation vocabulary. This
 // is intentionally not imported from the renderer: drift between the two is
 // supposed to stop publication until both roles agree.
-const HOUSE_THEMES: Record<number, string> = {
+export const HOUSE_THEMES: Readonly<Record<number, string>> = {
   1: 'your identity and how you present yourself',
   2: 'your money, possessions, and priorities',
   3: 'messages, errands, siblings, and your local community',
@@ -69,10 +69,40 @@ const HOUSE_ACTIONS: Record<number, string> = {
   11: 'ask which friendship, group, or future plan still has momentum',
   12: 'leave room for rest, closure, and work that happens offstage',
 };
+// Independent copy of the renderer's short house names. Accepted only as a second mention,
+// after the canonical theme or action for that house was named in an earlier passage of the
+// same dated reading. Drift from the renderer stops publication, as HOUSE_THEMES does.
+export const HOUSE_SHORT_NAMES: Readonly<Record<number, string>> = {
+  1: 'identity and first moves',
+  2: 'money and self-worth',
+  3: 'messages and learning',
+  4: 'home and family',
+  5: 'creativity, pleasure, and romance',
+  6: 'routines and workload',
+  7: 'partnerships and agreements',
+  8: 'shared commitments and intimacy',
+  9: 'study and wider horizons',
+  10: 'career and visibility',
+  11: 'friends and future plans',
+  12: 'rest and closure',
+};
+// A later passage may point back to a house named earlier with exactly these words.
+// "both areas" needs two houses already named.
+const HOUSE_BACK_REFERENCES = ['the same area', 'that one area'] as const;
 const PROGRAM_SURFACES = [
   'today', 'tomorrow', 'weekly', 'love', 'career', 'yearly-2026', 'yearly-2027',
 ] as const;
 type ProgramSurface = (typeof PROGRAM_SURFACES)[number];
+// The single-day readings, which name each house theme once and may then refer back to it.
+// Weekly and yearly readings still express every cited house through its theme or action.
+const DATED_SURFACES = new Set<ProgramSurface>(['today', 'tomorrow', 'love', 'career']);
+
+function refersBack(normalized: string, house: number, introduced: ReadonlySet<number>): boolean {
+  if (!introduced.has(house)) return false;
+  if (normalized.includes(HOUSE_SHORT_NAMES[house])) return true;
+  if (HOUSE_BACK_REFERENCES.some((phrase) => normalized.includes(phrase))) return true;
+  return introduced.size >= 2 && normalized.includes('both areas');
+}
 
 const PROGRAM_WORD_BOUNDS: Record<ProgramSurface, { min: number; max: number }> = {
   today: { min: 90, max: 140 },
@@ -688,6 +718,7 @@ function programSemanticViolations(
   surface: ProgramSurface,
   passageIndex: number,
   passageCount: number,
+  introduced: ReadonlySet<number>,
 ): IndependentCopyViolation[] {
   const failures: IndependentCopyViolation[] = [];
   let recognizedClaims = 0;
@@ -766,13 +797,20 @@ function programSemanticViolations(
       // The yearly overview identifies its bookend events without interpreting
       // their houses; every other derived claim must name its canonical theme.
       if (surface.startsWith('yearly-') && (passageIndex === 0 || passageIndex === passageCount - 1)) continue;
-      const theme = HOUSE_THEMES[Number(receipt.house)];
-      const action = HOUSE_ACTIONS[Number(receipt.house)];
+      // A dated reading names each house once; a later passage of the same reading may then
+      // refer back to that house by its short name or one of the closed back-references.
+      const house = Number(receipt.house);
       const normalized = text.toLocaleLowerCase('en');
-      if (!normalized.includes(theme) && !normalized.includes(action)) {
-        failures.push(failure('COPY-EVIDENCE-THEME', path, `solar house ${receipt.house} must be expressed through its canonical theme or action`));
-      } else {
+      if (normalized.includes(HOUSE_THEMES[house]) || normalized.includes(HOUSE_ACTIONS[house])) {
         recognizedClaims += 1;
+      } else if (DATED_SURFACES.has(surface) && refersBack(normalized, house, introduced)) {
+        recognizedClaims += 1;
+      } else {
+        failures.push(failure(
+          'COPY-EVIDENCE-THEME',
+          path,
+          `solar house ${receipt.house} must be expressed through its canonical theme or action, or refer back to it after an earlier passage of the reading named it`,
+        ));
       }
     }
     if (receipt.kind === 'sky-event') {
@@ -971,6 +1009,9 @@ export function verifyHoroscopeProgramCopy(programValue: unknown): IndependentCo
       const passages = reading.passages as JsonRecord[];
       if (!passages.length) failures.push(failure('COPY-STRUCT-PASSAGES', `${readingPath}.passages`, 'reading must contain at least one passage'));
       const joined = passages.map((passage) => typeof passage.text === 'string' ? passage.text : '').join('\n\n');
+      // Houses this reading has named canonically so far, for the back-references a later
+      // passage of a dated reading may use. Each passage sees the set as it stood before it.
+      const introduced = new Set<number>();
       if (typeof reading.text !== 'string' || reading.text !== joined
         || !Number.isInteger(reading.wordCount) || reading.wordCount !== independentWordCount(joined)) {
         failures.push(failure('COPY-LENGTH-DECLARATION', readingPath, 'text and wordCount must exactly match the passage text'));
@@ -1022,7 +1063,16 @@ export function verifyHoroscopeProgramCopy(programValue: unknown): IndependentCo
             surface,
             passageIndex,
             passages.length,
+            introduced,
           ));
+          const normalizedPassage = passage.text.toLocaleLowerCase('en');
+          for (const receipt of derived) {
+            const house = Number(receipt.house);
+            if (receipt.sunSign !== sign || !isHouse(house)) continue;
+            if (normalizedPassage.includes(HOUSE_THEMES[house]) || normalizedPassage.includes(HOUSE_ACTIONS[house])) {
+              introduced.add(house);
+            }
+          }
           const firstSentence = passage.text.split(/(?<=[.!?])\s/u, 1)[0] ?? passage.text;
           if (BACKSTAGE_COPY.test(passage.text)) failures.push(failure('COPY-VOICE-BACKSTAGE', `${passagePath}.text`, 'reader copy exposes publishing or verification plumbing'));
           if (KITCHEN_FIRST_OPENING.test(firstSentence)) failures.push(failure('COPY-VOICE-KITCHEN-FIRST', `${passagePath}.text`, 'passage must open with meaning or action before astrological mechanics'));
