@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { PROFILE_ACCESS_HEAD_SCRIPT } from './profile-access-page';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACCOUNT_PROFILE_ACCESS_REEVALUATE_EVENT, ACCOUNT_V2_PROFILE_ACCESS_KEY } from './profile-access';
 import { ACCOUNT_V2_LOCAL_OWNER_KEY, ACCOUNT_V2_RETAINED_OWNER_KEY } from './storage-identity';
@@ -52,14 +52,7 @@ class MemoryStorage {
 
 /** Runs the exact pre-hydration reader from Base.astro against these stores. */
 function installBaseReader(win: object, local: MemoryStorage, session: MemoryStorage) {
-  const base = readFileSync(new URL('../../layouts/Base.astro', import.meta.url), 'utf8');
-  const start = base.indexOf('profileRetainedOwnerKey: ACCOUNT_V2_RETAINED_OWNER_KEY,');
-  const open = base.indexOf('}}>', start) + 3;
-  const body = base.slice(open, base.indexOf('</script>', open));
-  expect(body).toContain('window.zodiacsProfileAccess = Object.freeze');
-  new Function('window', 'localStorage', 'sessionStorage', 'profileAccessKey', 'profileOwnerKey', 'profileRetainedOwnerKey', body)(
-    win, local, session, ACCOUNT_V2_PROFILE_ACCESS_KEY, ACCOUNT_V2_LOCAL_OWNER_KEY, ACCOUNT_V2_RETAINED_OWNER_KEY,
-  );
+  new Function('window', 'localStorage', 'sessionStorage', PROFILE_ACCESS_HEAD_SCRIPT)(win, local, session);
 }
 
 let local: MemoryStorage;

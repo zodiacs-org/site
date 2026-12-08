@@ -422,6 +422,8 @@ export default function RaceBoard({
           >
             Meet {bridgeSign.name} →
           </a>
+          {/* ZOD-427: the Race never sells; this sits beside every bridge. */}
+          <p class="race-board__bridge-note">Buying never adds Race points.</p>
         </div>
       )}
     </div>
