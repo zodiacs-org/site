@@ -6,11 +6,15 @@ import FeatureHero from '../../components/FeatureHero.astro';
 import Motion from '../../components/Motion.astro';
 import { ASPECT_ORB, PLANET_WEIGHT, POINT_WEIGHT } from '../../lib/year-score/core';
 import { launchFlagOn } from '../../lib/launch-flags';
+import { almanacYearScoreSection } from '../../lib/yearbook/page';
 import '../../styles/calculator.css';
 
 if (!launchFlagOn('PUBLIC_YEAR_SCORE_ENABLED')) {
   return Astro.redirect('/404.html');
 }
+
+// The 2027 almanac's section: its January alone, with no price or teaser, unless its checkout is switched on.
+const almanac = almanacYearScoreSection(import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1');
 
 const faq = [
   READING_CONFIDENCE_FAQ,
@@ -98,11 +102,8 @@ const jsonLd = [
 
   <section class="section--tight container container--narrow">
     <div class="prose">
-      <h2>Your 2027, month by month</h2>
-      <p>
-        The <a href="/2027-yearbook/">2027 almanac</a> reads each month of 2027 with this score and adds the turning
-        points that land on your chart, your focus and reset days, and a calendar file. January is free.
-      </p>
+      <h2>{almanac.title}</h2>
+      <p>The <a href="/2027-yearbook/">2027 almanac</a> {almanac.text}</p>
     </div>
   </section>
 

@@ -2,12 +2,29 @@
 
 `/2027-yearbook/` is a personal timing calendar for 2027: each month's pace,
 the turning points that land on one chart, focus days and reset days, a
-question for the month, a calendar file (.ics) and a print edition. January
-is free and live for everyone. The other eleven months open with a $12
-one-time unlock, for yourself or as a gift, whose checkout is **off** until
-the switch-on below. A gift prints as a one-page card with a QR code; anyone
-can preview the card with a sample code before buying, or while checkout is
-off. Track B (Simastry Web and iOS sync) is parked and not touched here.
+question for the month, a calendar file (.ics) and a print edition. The
+checkout is **off** until the switch-on below, and while it is off the page
+is the January edition, complete on its own and free: no price, offer, code
+box, gift card or locked month appears in the page, its questions, its
+structured data, the Year Ahead Score page's link or the assistant's site
+guide (`docs/positioning/site.md`: "With checkout off, no price appears
+anywhere a visitor or a search engine reads. A free month is a gift, not a
+teaser."). With it on, January stays free and the other eleven months open
+with a $12 one-time unlock, for yourself or as a gift; a gift prints as a
+one-page card with a QR code, and anyone can preview the card with a sample
+code before buying. Track B (Simastry Web and iOS sync) is parked and not
+touched here.
+
+Every word that turns on the switch lives in one place:
+`src/lib/yearbook/copy.ts` keeps `ALMANAC_WORDS`, which any build may show,
+apart from `CHECKOUT_WORDS`, which only a build with checkout on shows, and
+`src/lib/yearbook/page.ts` (`almanacPage`, `almanacYearScoreSection`) picks
+the page's words, questions and structured data from the switch alone. With
+checkout off the structured data marks the page `isAccessibleForFree` and
+adds no Offer of its own, as `/astrocartography/` does; the built page
+carries only the zero-price Offer `SEO.astro` gives every free application.
+`scripts/check-dist.mjs` fails a checkout-off build whose page or JSON-LD
+says $12 or checkout, or offers any price but 0.
 
 Owner decisions this needs before the switch-on (AGENTS.md, "Anything that
 needs Dias's yes"): the $12 price and its wording, the privacy page and terms
@@ -43,15 +60,24 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
 
 - `src/pages/2027-yearbook/index.astro`: the page (English only,
   `privateSurface`, `clientUi`), the static "twelve chapters" of the shared sky,
-  the method note and the questions.
-- `src/islands/Yearbook2027.tsx`: chooser, almanac, tools, offer, gift card.
+  the method note and the questions, with its switched words from
+  `src/lib/yearbook/page.ts`.
+- `src/islands/Yearbook2027.tsx`: chooser, almanac and tools in every build;
+  the offer, the code box and the gift card only with checkout on. Print and
+  the calendar file wait, disabled and saying why, until every open month has
+  its days (`AlmanacExports`, `printAlmanac`), so neither holds part of the
+  year. A month's
+  "Reading confidence" sits in the summary of "The sky behind" that month,
+  beside the reading's basis, not beside its pace.
 - `src/components/yearbook/AlmanacEmblem.tsx`: the inline SVG mark (horizon,
   meridian, ecliptic at 23.44°, twelve month marks in the season sign hues;
   each mark grows with the month's pace and the horizon leans with the year).
-- `src/lib/yearbook/`: `edition.ts`, `copy.ts`, `guards.ts`, `compose.ts`,
-  `compute.ts`, `calendar.ts`, `unlock.ts`, `checkout-client.ts`,
+- `src/lib/yearbook/`: `edition.ts`, `copy.ts`, `page.ts`, `guards.ts`,
+  `compose.ts`, `compute.ts`, `calendar.ts`, `unlock.ts`, `checkout-client.ts`,
   `checkout-api.ts`, `gift-card.ts`, `qr.ts`, and their tests
   (`yearbook.test.ts`, `checkout-api.test.ts`, `qr.test.ts`).
+  `yearbook.test.ts` renders the island built both ways (`vi.stubEnv`) and
+  holds each build's page words, questions and structured data.
 - `src/styles/yearbook.css`: screen and print styles, the gift card's
   included.
 - The share card `public/assets/og/yearbook/v1/2027.jpg` (`OG_EN.yearbook` in
@@ -59,14 +85,20 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   checked by `scripts/verify-og-cards.mjs`, `src/lib/og-art-cards.test.ts`
   and `src/strings/seo.test.ts`).
 - `src/pages/privacy/index.astro` and `src/pages/terms/index.astro`: the
-  payment wording, behind the same switch, with `scripts/legal-pages-copy.test.mjs`.
+  payment wording, behind the same switch, with `scripts/legal-pages-copy.test.mjs`;
+  and on the privacy page, in every build, one paragraph on the almanac's
+  January edition and its calendar file.
 - `api/compatibility.ts` and `vercel.json`: the two API rewrites.
 - Quiet links: the English "More on 2027" list on `/your-2027-sky/`
-  (`src/lib/year-sky/copy.ts`) and a short section on `/year-score/`.
-- `src/pages/sitemap.xml.ts` (the page, both re-dated pages, the privacy page
-  and the terms, 2026-12-07), `scripts/check-dist.mjs` (sitemap total 1541),
-  `api/_assistant/context.ts` (regenerated), `docs/claims/ledger.json` (claims
-  `priv.yearbook-2027` and `priv.yearbook-2027-payment`, and their sentences).
+  (`src/lib/year-sky/copy.ts`) and a short section on `/year-score/`
+  (`almanacYearScoreSection`), which names January alone while checkout is off.
+- `src/pages/sitemap.xml.ts` (the page and both pages that link to it,
+  2026-12-08; the terms 2026-12-07; the privacy page 2026-12-07 and
+  2026-12-08), `scripts/check-dist.mjs` (sitemap total 1541, and the
+  checkout-off guard on the built page),
+  `api/_assistant/context.ts` (regenerated from the checkout-off description),
+  `docs/claims/ledger.json` (claims `priv.yearbook-2027` and
+  `priv.yearbook-2027-payment`, and their sentences).
 
 ## Privacy
 
@@ -78,8 +110,10 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   (`src/lib/birth-date-policy.ts`); the good day finder refuses it again. A
   birth date under 18 gets no romantic wording (`src/lib/reading-guards.ts`).
 - No request, link, file name or calendar entry carries a birth detail. The
-  calendar file holds dates, plain readings, "Reading confidence NN%" labels
-  and one link (`https://zodiacs.org/2027-yearbook/`); every UID is a hash of
+  calendar file holds dates, plain readings, "Reading confidence NN%" labels,
+  a reminder the day before on each focus day, reset day and turning point
+  (none on the month notes on the 1st, as the page's note says) and one link
+  (`https://zodiacs.org/2027-yearbook/`); every UID is a hash of
   what its event shows; the file names are the same for everyone
   (`zodiacs-2027-almanac-january.ics`, `zodiacs-2027-almanac.ics`). The print
   edition shows the reading, the signs it settles and an optional cover line
@@ -100,7 +134,10 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
 - A scanned card's `#gift=` fragment leaves the address as the page opens
   (`takeGiftHash`, `history.replaceState`), in every build, so the code is kept
   neither in the address bar nor in history; with checkout on, a valid code
-  fills the code box.
+  fills the code box, and with it off nothing is said.
+- The calendar file and the print edition carry no birth detail, but their
+  dates come from the chart, so whoever has them may be able to work out the
+  birthday; the privacy page says so in every build (dated 8 December 2026).
 
 ## The unlock
 
@@ -110,7 +147,7 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
 - Off unless `PUBLIC_YEARBOOK_CHECKOUT_ENABLED` is exactly `1` at run time: the
   handler answers 404 and reads nothing. The same variable at build time
   decides whether the island bundles the checkout client at all; with it
-  unset the offer shows the preview notice and the page makes no request.
+  unset the island renders no offer and the page makes no request.
 - With the switch on, the handler needs `STRIPE_SECRET_KEY` (`sk_` or `rk_`,
   test or live) and `YEARBOOK_UNLOCK_SECRET` (32 characters or more); while
   either is missing or malformed it answers 503 and names neither.
@@ -130,6 +167,14 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   `paid`, `complete` session carrying this product's metadata. With a code it
   checks the code's signature. It answers
   `{ unlocked: true, kind, edition: 2027, token, giftCode }`.
+- Back from Stripe, the page asks `verify` with the session id and takes
+  `?session_id=` out of the address (keeping `#unlock`) only once the answer
+  is final: an unlock, or a 400, 402 or 403 refusal, which tells a payer to
+  email admin@zodiacs.org with the day they paid and their checkout email, as
+  the terms do. While the answer cannot be had (offline, 429, 5xx, an answer
+  the device cannot read) the id stays in the address, so a reload asks
+  again, and the page offers Try again (`confirmReturnedSession` in
+  `src/lib/yearbook/checkout-client.ts`).
 - `token` is an HMAC-SHA256 signed pass (`base64url(payload).base64url(mac)`,
   payload edition, kind and day issued) that the device keeps under
   `zodiacs.almanac-2027.v1`. `giftCode` (`Z27S-…` for yourself, `Z27G-…` for a
@@ -195,7 +240,10 @@ their limitation of liability no longer calls the whole service free.
 4. On the preview: open January, press "Unlock for myself", pay with Stripe's
    test card `4242 4242 4242 4242`, and check that the page returns with the
    session id, removes it from the address, unlocks, shows a `Z27S-` code and
-   fills the eleven months in order. Repeat with "Give it as a gift" and
+   fills the eleven months in order, with Print and the calendar file
+   disabled until the twelfth is in. Cut the network before the return once:
+   the id must stay in the address and Try again must confirm it once the
+   network is back. Repeat with "Give it as a gift" and
    redeem the `Z27G-` code in a private window. Check that a tampered code is
    refused and that the calendar file for the full year imports.
 5. Optional: a Vercel Firewall rate-limit rule on `/api/yearbook/` (the
@@ -204,8 +252,9 @@ their limitation of liability no longer calls the whole service free.
    live key, then the post-merge check of the live site.
 
 To switch it off again, unset `PUBLIC_YEARBOOK_CHECKOUT_ENABLED` and
-redeploy: the API answers 404 and the page shows the preview notice. Devices
-already unlocked keep their unlock.
+redeploy: the API answers 404 and the page is the January edition again, with
+no price anywhere. Devices already unlocked keep their unlock and their twelve
+months, with no offer panel.
 
 ## Verifying
 

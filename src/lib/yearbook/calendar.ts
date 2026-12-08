@@ -5,11 +5,13 @@
  * URL, because a URL would have to carry the birth details.
  *
  * What the file holds, for each open month: an all-day note on the 1st with
- * the month's pace and takeaway; each focus day and reset day, all-day on the
- * reader's own date, with a reminder the day before; and the month's turning
- * points exactly as Your 2027 sky's calendar writes them (src/lib/year-sky/
- * calendar.ts), so importing both files updates events rather than doubling
- * them. No name, birth date, birth time, birthplace or coordinates enter it;
+ * the month's pace and takeaway, with no reminder; each focus day and reset
+ * day, all-day on the reader's own date, with a reminder the day before; and
+ * the month's turning points exactly as Your 2027 sky's calendar writes them
+ * (src/lib/year-sky/calendar.ts), each with its reminder the day before, so
+ * importing both files updates events rather than doubling them. The page's
+ * note says the same (ALMANAC_WORDS.calendarNote). No name, birth date, birth
+ * time, birthplace or coordinates enter it;
  * each UID is a hash of what its event shows; the file name is the same for
  * everyone.
  */

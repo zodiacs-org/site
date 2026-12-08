@@ -23,8 +23,8 @@ const oauthProviderNames = oauthProviders.map((provider) => (provider === 'googl
 const accountSaves = accountSavesEnabled({ PUBLIC_ACCOUNT_SAVES_ENABLED: process.env.PUBLIC_ACCOUNT_SAVES_ENABLED });
 // Stripe as the 2027 almanac's payment processor (docs/YEARBOOK_2027.md): described only while its checkout is switched on.
 const yearbookCheckoutEnabled = import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1';
-const updated = '7 December 2026';
-const modifiedAt = '2026-12-07T00:00:00.000Z';
+const updated = '8 December 2026';
+const modifiedAt = '2026-12-08T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -543,6 +543,7 @@ const assistantAccountsEnabled = assistantBirthToolsEnabled && accountSaves && (
         longitude.
       </p>
       <p>A calendar file you make on the Sky calendar page, with your solar returns, life milestones and slow-planet contacts, is also built in your browser; the birth details you enter there are not sent to us or stored. Its times come from your chart, so anyone you share it with, or any online calendar you import it into, can work out from them your birth date and, with a birth time, the time; without one the chart is calculated for noon at your birthplace, so they give its time zone or, before standard time, its longitude. The file has no contacts to the ascendant or midheaven.</p>
+      <p>The 2027 almanac is also worked out in your browser, from a chart saved there or the birth details you type, which are not sent to us or stored. Its calendar file and print edition carry no birth date, time or place, but their dates come from your chart, so anyone you share them with, or any online calendar you import the file into, may be able to work out your birthday from them.</p>
       {webPushEnabled && (
         <p>
           If you turn on daily notifications, we store your browser's push

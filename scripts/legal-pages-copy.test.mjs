@@ -67,8 +67,10 @@ describe('the 2027 almanac’s payment wording, switched by PUBLIC_YEARBOOK_CHEC
       const gated = [];
       const on = normalizeLegalHtml(yearbookBranch(source, true, gated));
       expect(gated.length, path).toBeGreaterThan(0);
-      // Switched off, as every build is unless the switch is set, neither page names a payment, Stripe or the paid almanac.
-      expect(off, `${path} off`).not.toMatch(/Stripe|\$12|almanac|refund|card number|checkout/iu);
+      // Switched off, as every build is unless the switch is set, neither page names a payment, Stripe or the paid almanac;
+      // the privacy page names the almanac only as the January edition every build shows.
+      expect(off, `${path} off`).not.toMatch(/Stripe|\$12|refund|card number|checkout|\bpa(?:y|id|ying|yments?)\b|full (?:2027 )?almanac|Timing and Calendar Almanac/iu);
+      if (route === '/terms/') expect(off, `${path} off`).not.toMatch(/almanac/iu);
       expect(on, `${path} on`).toMatch(/Stripe/u);
       expect(on, `${path} on`).toContain('$12');
       // Both branches keep the approved copy, carry no forbidden phrase and no long dash.
@@ -98,6 +100,23 @@ describe('the 2027 almanac’s payment wording, switched by PUBLIC_YEARBOOK_CHEC
     const section = on.slice(on.indexOf('<h2 id="almanac-payments">'), on.indexOf('<h2>Public People pages</h2>'));
     expect(section.length).toBeGreaterThan(500);
     expect(section).not.toMatch(/\btokens?\b/iu);
+  });
+
+  it('describes the almanac’s January edition and its calendar file on the privacy page in every build', async () => {
+    const source = await read('src/pages/privacy/index.astro');
+    for (const on of [false, true]) {
+      const html = normalizeLegalHtml(yearbookBranch(source, on));
+      const calendars = html.slice(html.indexOf('<h2>Daily brief, calendar, and notifications</h2>'), html.indexOf('<h2>Public People pages</h2>'));
+      for (const phrase of [
+        'The 2027 almanac is also worked out in your browser, from a chart saved there or the birth details you type, which are not sent to us or stored.',
+        'Its calendar file and print edition carry no birth date, time or place, but their dates come from your chart',
+        'may be able to work out your birthday from them.',
+      ]) expect(calendars, `on: ${on}`).toContain(phrase);
+      const start = calendars.indexOf('The 2027 almanac is also');
+      const sentence = calendars.slice(start, calendars.indexOf('from them.', start) + 'from them.'.length);
+      expect(sentence.length).toBeGreaterThan(200);
+      expect(sentence).not.toMatch(/Stripe|\$|checkout|\bpa(?:y|id|ying|yments?)\b|unlock|full almanac|[–—]/iu);
+    }
   });
 
   it('sets out the one-time payment, the gift code, delivery and refunds in the terms', async () => {
@@ -177,21 +196,23 @@ describe('the English legal pages approved on 20 November 2026', () => {
   it('dates both pages to their approval days', async () => {
     // Both pages are dated 7 December 2026 for the 2027 almanac's payment wording, and the privacy page also for the
     // anonymous funnel counts' paragraph (ZOD-428), each shown only while its switch is on: dated in the change that
-    // adds it, so the date is right when the switch is set.
+    // adds it, so the date is right when the switch is set. The privacy page is dated 8 December 2026 for its sentence
+    // on the almanac's January edition and calendar file, shown in every build.
     const termsSource = await read('src/pages/terms/index.astro');
     expect(termsSource, 'src/pages/terms/index.astro').toContain("const updated = '7 December 2026'");
     expect(termsSource, 'src/pages/terms/index.astro').toContain("const modifiedAt = '2026-12-07T00:00:00.000Z'");
     const privacySource = await read('src/pages/privacy/index.astro');
-    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const updated = '7 December 2026'");
-    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const modifiedAt = '2026-12-07T00:00:00.000Z'");
-    // The sitemap's later entries win: each page's last entry is 7 December 2026, and the earlier ones stay.
+    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const updated = '8 December 2026'");
+    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const modifiedAt = '2026-12-08T00:00:00.000Z'");
+    // The sitemap's later entries win: each page's last entry is its date, and the earlier ones stay.
     const sitemap = await read('src/pages/sitemap.xml.ts');
     expect(sitemap, '/terms/').toContain("['/terms/', '2026-11-20'] as const,");
     const terms = "['/terms/', '2026-12-07'] as const,";
     expect(sitemap, '/terms/').toContain(terms);
     expect(sitemap.lastIndexOf("['/terms/', '"), '/terms/').toBe(sitemap.indexOf(terms));
     expect(sitemap, '/privacy/').toContain("['/privacy/', '2026-11-28'] as const,");
-    const privacy = "['/privacy/', '2026-12-07'] as const,";
+    expect(sitemap, '/privacy/').toContain("['/privacy/', '2026-12-07'] as const,");
+    const privacy = "['/privacy/', '2026-12-08'] as const,";
     expect(sitemap, '/privacy/').toContain(privacy);
     expect(sitemap.lastIndexOf("['/privacy/', '"), '/privacy/').toBe(sitemap.indexOf(privacy));
   });

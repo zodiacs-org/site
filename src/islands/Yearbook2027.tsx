@@ -1,7 +1,11 @@
 /**
- * The 2027 almanac: the year read against one chart as a cover and twelve
- * month spreads, January open to everyone and the other months behind a
- * one-time unlock, with a calendar file and a print edition.
+ * The 2027 almanac: the year read against one chart as a cover and month
+ * spreads, with a calendar file and a print edition. Built with checkout off,
+ * as every build is unless PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1, it is the
+ * January edition, complete on its own: no offer, price, code box or gift
+ * card is rendered, and nothing is framed as locked (docs/positioning/site.md).
+ * Built with it on, the other eleven months open with a one-time unlock. A
+ * device that holds an unlock keeps it in either build.
  *
  * Privacy: the chart comes from a chart saved in this browser or birth
  * details typed here, and stays here. The year's dates are found by Your 2027
@@ -11,7 +15,9 @@
  * src/lib/yearbook/compose.ts. No request, link, file name or calendar entry
  * carries a birth detail. The checkout (built in only with
  * PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1) sends the kind, the payment session's
- * id or a code, and nothing else.
+ * id or a code, and nothing else. Back from Stripe, the session's id stays in
+ * the address until the payment is confirmed or refused, so a reload or Try
+ * again can ask again (confirmReturnedSession, in the checkout client).
  *
  * The gift card (src/lib/yearbook/gift-card.ts) is drawn here and printed on
  * its own. Its QR code (src/lib/yearbook/qr.ts, loaded when the card opens)
@@ -21,10 +27,13 @@
  * opens, and fills the code box where codes can be used.
  *
  * Layout stability: the chooser keeps one reserved height from the server
- * render through hydration and the profile read; the offer's two states share
- * one grid cell, so reading the unlock moves nothing; the almanac appears
- * only after the reader asks, into a slot that holds a screen of height from
- * the click; and later months are added after the open ones.
+ * render through hydration and the profile read; with checkout on, the
+ * offer's two states share one grid cell, so reading the unlock moves
+ * nothing; the almanac appears only after the reader asks, into a slot that
+ * holds a screen of height from the click; later months are added after the
+ * open ones; and the calendar and print notes share one grid cell, so the
+ * year finishing moves nothing. Neither the calendar file nor the print
+ * edition can be made until every open month has its days.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { localizePath, t } from '../lib/i18n';
@@ -53,7 +62,7 @@ import {
   MONTH_INDEXES,
   MONTH_SEASON_SIGNS,
 } from '../lib/yearbook/edition';
-import { ALMANAC_WORDS as W } from '../lib/yearbook/copy';
+import { ALMANAC_WORDS as W, CHECKOUT_WORDS as C } from '../lib/yearbook/copy';
 import { almanacMinor } from '../lib/yearbook/guards';
 import { deviceStorage, readUnlock, writeUnlock, type AlmanacUnlock } from '../lib/yearbook/unlock';
 import {
@@ -129,14 +138,15 @@ function DayList({ days, empty }: { days: { date: string; when: string; verdict:
   </li>)}</ol>;
 }
 
-function MonthSpreadView({ month }: { month: AlmanacMonth }) {
+/** One open month. Its reading confidence sits beside the reading's basis, the sky behind the month, not beside its pace. */
+export function MonthSpreadView({ month }: { month: AlmanacMonth }) {
   const spread = month.spread!;
   const days = typeof spread.days === 'object' ? spread.days : null;
   return <section class="yb-month" aria-labelledby={`yb-month-${month.key}`} data-character={spread.character} style={`--hue:var(--sign-${MONTH_SEASON_SIGNS[month.index]})`}>
     <header class="yb-month__head">
       <h2 id={`yb-month-${month.key}`} class="display yb-month__title">{W.monthTitle(month.name)}</h2>
       <p class="yb-month__character">{W.character[spread.character]}</p>
-      <p class="yb-month__pace"><span>{W.pace(spread.score.toFixed(1))}</span><span class="yb-confidence">{`Reading confidence ${spread.confidence}%`}</span></p>
+      <p class="yb-month__pace">{W.pace(spread.score.toFixed(1))}</p>
       <span class="yb-month__bar" style={`--s:${spread.score}`} aria-hidden="true" />
     </header>
     <p class="yb-month__takeaway">{spread.takeaway}</p>
@@ -171,10 +181,48 @@ function MonthSpreadView({ month }: { month: AlmanacMonth }) {
     </div>
 
     <details class="yb-mechanics" data-yb-print-open>
-      <summary>{W.mechanicsTitle(month.name)}</summary>
+      <summary>{W.mechanicsTitle(month.name)} <span class="yb-confidence">{`Reading confidence ${spread.confidence}%`}</span></summary>
       <ul>{spread.mechanics.map((line, index) => <li key={index}>{line}</li>)}</ul>
     </details>
   </section>;
+}
+
+/** The months a January edition leaves closed, as the dates everyone shares; printed after January, never shown on screen. */
+export function RestOfYear({ months }: { months: readonly AlmanacMonth[] }) {
+  return <section class="yb-appendix" aria-labelledby="yb-appendix-title">
+    <h2 id="yb-appendix-title" class="display yb-appendix__title">{W.appendixTitle}</h2>
+    <p class="yb-month__lede">{CHECKOUT_ENABLED ? C.appendixLede : W.appendixLede}</p>
+    {months.filter((month) => !month.open).map((month) => <div class="yb-appendix__month" key={month.key}>
+      <h3>{month.name}</h3>
+      {month.shared.length === 0 ? <p class="yb-days__empty">{W.chapterQuiet}</p> : <ul>{month.shared.map((line) => <li key={line.key}><span class="yb-appendix__when">{line.when}</span> {line.title}</li>)}</ul>}
+    </div>)}
+  </section>;
+}
+
+/** Prints the almanac only once every open month has its days, so a print never holds part of the year. */
+export function printAlmanac(edition: Pick<AlmanacEdition, 'complete'> | null, view: Pick<Window, 'print'>): boolean {
+  if (!edition?.complete) return false;
+  view.print();
+  return true;
+}
+
+/**
+ * The calendar file and print buttons. Until every open month has its days
+ * both wait, disabled, and the note under them says why; the two notes share
+ * one grid cell, so the year finishing moves nothing.
+ */
+export function AlmanacExports({ edition, onCalendar, onPrint }: { edition: AlmanacEdition; onCalendar: () => void; onPrint: () => void }) {
+  const waiting = edition.complete ? undefined : 'yb-tools-waiting';
+  return <>
+    <div class="yb-tools__actions">
+      <button type="button" class="btn btn--primary" disabled={!edition.complete} aria-describedby={waiting} onClick={onCalendar} data-yearbook-calendar><span>{W.calendarButton(edition.unlocked)}</span><span class="orb" aria-hidden="true">↓</span></button>
+      <button type="button" class="btn btn--ghost" disabled={!edition.complete} aria-describedby={waiting} onClick={onPrint} data-yearbook-print><span>{W.printButton}</span></button>
+    </div>
+    <div class="yb-tools__notes">
+      <p class="sharing-note" data-active={edition.complete ? '' : undefined} aria-hidden={edition.complete ? undefined : 'true'}>{W.calendarNote(edition.unlocked ? ALMANAC_CALENDAR_FILENAME : ALMANAC_PREVIEW_CALENDAR_FILENAME)}</p>
+      <p id="yb-tools-waiting" class="sharing-note" data-active={edition.complete ? undefined : ''} aria-hidden={edition.complete ? 'true' : undefined}>{W.toolsWaiting}</p>
+    </div>
+  </>;
 }
 
 export default function Yearbook2027({ eclipses, ingresses, retrogrades, general }: Props) {
@@ -193,8 +241,10 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   const [reading, setReading] = useState<Reading | null>(null);
   const [days, setDays] = useState<ReadonlyMap<number, MonthDays>>(new Map());
   const [unlock, setUnlock] = useState<AlmanacUnlock | null>(null);
-  const [offerBusy, setOfferBusy] = useState<'self' | 'gift' | 'code' | null>(null);
+  const [offerBusy, setOfferBusy] = useState<'self' | 'gift' | 'code' | 'verify' | null>(null);
   const [offerStatus, setOfferStatus] = useState('');
+  /** A payment session that could not be confirmed yet, kept for Try again. */
+  const [retrySession, setRetrySession] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [copied, setCopied] = useState(false);
   const [dedication, setDedication] = useState('');
@@ -223,21 +273,17 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     setMounted(true);
     const kept = readUnlock(deviceStorage());
     setUnlock(kept);
-    // A scanned gift card's code leaves the address at once, whatever the build; it fills the code box only where codes can be used.
+    // A scanned gift card's code leaves the address at once, whatever the build, with no notice; it fills the code box only where codes can be used.
     const scanned = takeGiftHash(location, history);
     if (!CHECKOUT_ENABLED) return;
     if (scanned && !kept) {
       setCode(scanned);
-      setOfferStatus(W.giftCodeReady);
+      setOfferStatus(C.giftCodeReady);
       requestAnimationFrame(() => document.getElementById('unlock')?.scrollIntoView({ block: 'start', behavior: 'auto' }));
     }
-    const params = new URLSearchParams(location.search);
-    const sessionId = params.get('session_id');
+    const sessionId = new URLSearchParams(location.search).get('session_id');
     if (!sessionId) return;
-    // The id leaves the address at once, so it is not kept in history or carried by a copied link.
-    params.delete('session_id');
-    const rest = params.toString();
-    history.replaceState(history.state, '', `${location.pathname}${rest ? `?${rest}` : ''}${location.hash}`);
+    // The id stays in the address until the payment is confirmed or refused (confirmReturnedSession), so a reload can ask again.
     void confirmSession(sessionId);
   }, []);
 
@@ -442,12 +488,18 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   }
 
   async function confirmSession(sessionId: string) {
-    setOfferStatus(W.verifyWorking);
-    const client = await checkoutClient().catch(() => null);
-    if (!client) { setOfferStatus(W.verifyError); return; }
-    const outcome = await client.verifySession(sessionId);
-    if ('unlock' in outcome) keep(outcome.unlock);
-    else setOfferStatus(W.verifyError);
+    setOfferBusy('verify');
+    setOfferStatus(C.verifyWorking);
+    try {
+      const client = await checkoutClient().catch(() => null);
+      const outcome = client ? await client.confirmReturnedSession(sessionId, { location, history }) : { unavailable: true as const };
+      // Only a final answer lets the session go; while the server cannot be reached it is kept for Try again.
+      setRetrySession('unavailable' in outcome ? sessionId : null);
+      if ('unlock' in outcome) keep(outcome.unlock);
+      else setOfferStatus('refused' in outcome ? C.verifyRefused : C.verifyError);
+    } finally {
+      setOfferBusy(null);
+    }
   }
 
   async function checkout(kind: 'self' | 'gift') {
@@ -459,7 +511,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
       if (!client) { setOfferBusy(null); return; }
       await client.startCheckout(kind);
     } catch {
-      setOfferStatus(W.checkoutError);
+      setOfferStatus(C.checkoutError);
       setOfferBusy(null);
     }
   }
@@ -474,9 +526,9 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
       if (!client) return;
       const outcome = await client.redeemCode(code.trim());
       if ('unlock' in outcome) { keep(outcome.unlock); setCode(''); }
-      else setOfferStatus('refused' in outcome ? W.codeInvalid : W.codeUnavailable);
+      else setOfferStatus('refused' in outcome ? C.codeInvalid : C.codeUnavailable);
     } catch {
-      setOfferStatus(W.codeUnavailable);
+      setOfferStatus(C.codeUnavailable);
     } finally {
       setOfferBusy(null);
     }
@@ -562,7 +614,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     {edition && <article class="yb-book" tabIndex={-1} ref={bookRef} aria-labelledby="yb-cover-title" data-yearbook-book data-unlocked={edition.unlocked ? '' : undefined}>
       <header class="yb-cover">
         <AlmanacEmblem class="yb-cover__emblem" paces={paces} year={edition.score} size={168} settle />
-        <p class="kicker yb-cover__kicker">{edition.unlocked ? W.fullLabel : W.previewLabel}</p>
+        <p class="kicker yb-cover__kicker">{edition.unlocked ? W.fullLabel : W.januaryLabel}</p>
         <h2 id="yb-cover-title" class="display yb-cover__title">{W.coverTitle}</h2>
         {signsLine && <p class="yb-cover__signs">{signsLine}</p>}
         {dedication.trim() && <p class="yb-cover__dedication">{dedication.trim()}</p>}
@@ -600,11 +652,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
       </div>}
 
       <div class="yb-tools" data-yearbook-tools>
-        <div class="yb-tools__actions">
-          <button type="button" class="btn btn--primary" disabled={!edition.complete} onClick={() => { void downloadCalendar(); }} data-yearbook-calendar><span>{W.calendarButton(edition.unlocked)}</span><span class="orb" aria-hidden="true">↓</span></button>
-          <button type="button" class="btn btn--ghost" onClick={() => window.print()} data-yearbook-print><span>{W.printButton}</span></button>
-        </div>
-        <p class="sharing-note">{edition.complete ? W.calendarNote(edition.unlocked ? ALMANAC_CALENDAR_FILENAME : ALMANAC_PREVIEW_CALENDAR_FILENAME) : W.calendarWaiting}</p>
+        <AlmanacExports edition={edition} onCalendar={() => { void downloadCalendar(); }} onPrint={() => { printAlmanac(edition, window); }} />
         <p class="sharing-note">{W.printNote} {W.fileNote}</p>
         <div class="field yb-tools__dedication">
           <label class="field__label" for="yb-dedication">{W.dedicationLabel} <span class="field__optional">{t('en', 'optional')}</span></label>
@@ -618,108 +666,100 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
 
       <p class="yb-filling" role="status">{edition.unlocked && pendingMonth ? W.fillingMonth(pendingMonth.name, shownMonths.length) : ''}</p>
 
-      {!edition.unlocked && <section class="yb-appendix" aria-labelledby="yb-appendix-title">
-        <h2 id="yb-appendix-title" class="display yb-appendix__title">{W.appendixTitle}</h2>
-        <p class="yb-month__lede">{W.appendixLede}</p>
-        {edition.months.filter((month) => !month.open).map((month) => <div class="yb-appendix__month" key={month.key}>
-          <h3>{month.name}</h3>
-          {month.shared.length === 0 ? <p class="yb-days__empty">{W.chapterQuiet}</p> : <ul>{month.shared.map((line) => <li key={line.key}><span class="yb-appendix__when">{line.when}</span> {line.title}</li>)}</ul>}
-        </div>)}
-      </section>}
+      {!edition.unlocked && <RestOfYear months={edition.months} />}
     </article>}
 
-    <aside id="unlock" class="yb-offer" aria-label={unlocked ? W.unlockedTitle : W.offerTitle} data-yearbook-offer>
+    {CHECKOUT_ENABLED && <aside id="unlock" class="yb-offer" aria-label={unlocked ? C.unlockedTitle : C.offerTitle} data-yearbook-offer>
       <div class="yb-offer__panel" aria-hidden={unlocked ? 'true' : undefined} data-active={unlocked ? undefined : ''}>
-        <h2 class="yb-offer__title">{W.offerTitle}</h2>
-        <p class="yb-offer__price">{W.offerPrice}</p>
-        <p class="yb-offer__body">{W.offerBody}</p>
+        <h2 class="yb-offer__title">{C.offerTitle}</h2>
+        <p class="yb-offer__price">{C.offerPrice}</p>
+        <p class="yb-offer__body">{C.offerBody}</p>
         <div class="yb-offer__choices">
           <div class="yb-offer__choice">
-            <button type="button" class="btn btn--primary" disabled={!CHECKOUT_ENABLED || offerBusy !== null || unlocked} onClick={() => { void checkout('self'); }} data-yearbook-checkout="self"><span>{W.offerSelf}</span><span class="orb" aria-hidden="true">↗</span></button>
+            <button type="button" class="btn btn--primary" disabled={offerBusy !== null || unlocked} onClick={() => { void checkout('self'); }} data-yearbook-checkout="self"><span>{C.offerSelf}</span><span class="orb" aria-hidden="true">↗</span></button>
           </div>
           <div class="yb-offer__choice">
-            <button type="button" class="btn btn--ghost" disabled={!CHECKOUT_ENABLED || offerBusy !== null || unlocked} onClick={() => { void checkout('gift'); }} data-yearbook-checkout="gift"><span>{W.offerGift}</span></button>
-            <p class="sharing-note">{W.offerGiftNote}</p>
-            <button type="button" class="yb-offer__card-toggle" aria-expanded={giftOpen} aria-controls="yb-gift" disabled={unlocked} onClick={toggleGift} data-yearbook-gift-preview>{W.giftPreview}</button>
+            <button type="button" class="btn btn--ghost" disabled={offerBusy !== null || unlocked} onClick={() => { void checkout('gift'); }} data-yearbook-checkout="gift"><span>{C.offerGift}</span></button>
+            <p class="sharing-note">{C.offerGiftNote}</p>
+            <button type="button" class="yb-offer__card-toggle" aria-expanded={giftOpen} aria-controls="yb-gift" disabled={unlocked} onClick={toggleGift} data-yearbook-gift-preview>{C.giftPreview}</button>
           </div>
         </div>
-        {CHECKOUT_ENABLED
-          ? <form id="redeem" class="yb-offer__code" onSubmit={redeem}>
-            <label class="field__label" for="yb-code">{W.codeLabel}</label>
-            <div class="yb-offer__code-row">
-              <input id="yb-code" class="field__input" value={code} maxLength={40} autoComplete="off" autoCapitalize="characters" spellcheck={false} placeholder={W.codePlaceholder} disabled={unlocked} onInput={(event) => setCode(event.currentTarget.value)} />
-              <button type="submit" class="btn btn--ghost" disabled={offerBusy !== null || unlocked || !code.trim()}><span>{W.codeButton}</span></button>
-            </div>
-            <p class="sharing-note">{W.offerPaymentNote}</p>
-          </form>
-          : <p id="redeem" class="notice yb-offer__notice">{W.offerPreviewNotice}</p>}
+        <form id="redeem" class="yb-offer__code" onSubmit={redeem}>
+          <label class="field__label" for="yb-code">{C.codeLabel}</label>
+          <div class="yb-offer__code-row">
+            <input id="yb-code" class="field__input" value={code} maxLength={40} autoComplete="off" autoCapitalize="characters" spellcheck={false} placeholder={C.codePlaceholder} disabled={unlocked} onInput={(event) => setCode(event.currentTarget.value)} />
+            <button type="submit" class="btn btn--ghost" disabled={offerBusy !== null || unlocked || !code.trim()}><span>{C.codeButton}</span></button>
+          </div>
+          <p class="sharing-note">{C.offerPaymentNote}</p>
+        </form>
       </div>
       <div class="yb-offer__panel" aria-hidden={unlocked ? undefined : 'true'} data-active={unlocked ? '' : undefined}>
-        <h2 class="yb-offer__title">{W.unlockedTitle}</h2>
-        <p class="yb-offer__body">{W.unlockedBody}</p>
-        <p class="yb-offer__code-line">{unlock ? (unlock.kind === 'gift' ? W.codeGift(unlock.code) : W.codeSelf(unlock.code)) : W.codeSelf('Z27S-0000-0000-0000-0000')}</p>
+        <h2 class="yb-offer__title">{C.unlockedTitle}</h2>
+        <p class="yb-offer__body">{C.unlockedBody}</p>
+        <p class="yb-offer__code-line">{unlock ? (unlock.kind === 'gift' ? C.codeGift(unlock.code) : C.codeSelf(unlock.code)) : C.codeSelf('Z27S-0000-0000-0000-0000')}</p>
         <div class="yb-offer__choices">
-          <button type="button" class="btn btn--ghost" disabled={!unlocked} onClick={() => { void copyCode(); }}><span>{copied ? W.copied : W.copyCode}</span></button>
-          <a class="btn btn--primary" href="#almanac" tabIndex={unlocked ? undefined : -1}><span>{W.openUnlocked}</span><span class="orb" aria-hidden="true">↑</span></a>
+          <button type="button" class="btn btn--ghost" disabled={!unlocked} onClick={() => { void copyCode(); }}><span>{copied ? C.copied : C.copyCode}</span></button>
+          <a class="btn btn--primary" href="#almanac" tabIndex={unlocked ? undefined : -1}><span>{C.openUnlocked}</span><span class="orb" aria-hidden="true">↑</span></a>
         </div>
-        <button type="button" class="yb-offer__card-toggle" aria-expanded={giftOpen} aria-controls="yb-gift" disabled={!unlocked} onClick={toggleGift}>{giftCode ? W.giftMake : W.giftPreview}</button>
+        <button type="button" class="yb-offer__card-toggle" aria-expanded={giftOpen} aria-controls="yb-gift" disabled={!unlocked} onClick={toggleGift}>{giftCode ? C.giftMake : C.giftPreview}</button>
       </div>
       <p class="yb-offer__status" role="status">{offerStatus}</p>
+      {retrySession && <button type="button" class="btn btn--ghost yb-offer__retry" disabled={offerBusy !== null} onClick={() => { void confirmSession(retrySession); }} data-yearbook-verify-retry><span>{C.verifyRetry}</span></button>}
 
       <section id="yb-gift" class="yb-gift" ref={giftRef} tabIndex={-1} hidden={!giftOpen} aria-labelledby="yb-gift-title" data-yearbook-gift>
         <div class="yb-gift__head">
-          <h3 id="yb-gift-title" class="yb-gift__title">{giftCode ? W.giftTitleReal : W.giftTitleSample}</h3>
-          <p class="yb-gift__intro">{giftCode ? W.giftRealNote : W.giftSampleNote}</p>
+          <h3 id="yb-gift-title" class="yb-gift__title">{giftCode ? C.giftTitleReal : C.giftTitleSample}</h3>
+          <p class="yb-gift__intro">{giftCode ? C.giftRealNote : C.giftSampleNote}</p>
         </div>
         <div class="yb-gift__fields">
           <div class="field">
-            <label class="field__label" for="yb-gift-to">{W.giftToLabel} <span class="field__optional">{t('en', 'optional')}</span></label>
-            <input id="yb-gift-to" class="field__input" value={giftTo} maxLength={GIFT_LINE_LIMITS.to} autoComplete="off" placeholder={W.giftToPlaceholder} onInput={(event) => setGiftTo(event.currentTarget.value)} />
+            <label class="field__label" for="yb-gift-to">{C.giftToLabel} <span class="field__optional">{t('en', 'optional')}</span></label>
+            <input id="yb-gift-to" class="field__input" value={giftTo} maxLength={GIFT_LINE_LIMITS.to} autoComplete="off" placeholder={C.giftToPlaceholder} onInput={(event) => setGiftTo(event.currentTarget.value)} />
           </div>
           <div class="field">
-            <label class="field__label" for="yb-gift-from">{W.giftFromLabel} <span class="field__optional">{t('en', 'optional')}</span></label>
-            <input id="yb-gift-from" class="field__input" value={giftFrom} maxLength={GIFT_LINE_LIMITS.from} autoComplete="off" placeholder={W.giftFromPlaceholder} onInput={(event) => setGiftFrom(event.currentTarget.value)} />
+            <label class="field__label" for="yb-gift-from">{C.giftFromLabel} <span class="field__optional">{t('en', 'optional')}</span></label>
+            <input id="yb-gift-from" class="field__input" value={giftFrom} maxLength={GIFT_LINE_LIMITS.from} autoComplete="off" placeholder={C.giftFromPlaceholder} onInput={(event) => setGiftFrom(event.currentTarget.value)} />
           </div>
           <div class="field yb-gift__note-field">
-            <label class="field__label" for="yb-gift-note">{W.giftNoteLabel} <span class="field__optional">{t('en', 'optional')}</span></label>
-            <textarea id="yb-gift-note" class="field__input yb-gift__note-input" rows={3} value={giftNote} maxLength={GIFT_LINE_LIMITS.note} autoComplete="off" placeholder={W.giftNotePlaceholder} onInput={(event) => setGiftNote(event.currentTarget.value)} />
+            <label class="field__label" for="yb-gift-note">{C.giftNoteLabel} <span class="field__optional">{t('en', 'optional')}</span></label>
+            <textarea id="yb-gift-note" class="field__input yb-gift__note-input" rows={3} value={giftNote} maxLength={GIFT_LINE_LIMITS.note} autoComplete="off" placeholder={C.giftNotePlaceholder} onInput={(event) => setGiftNote(event.currentTarget.value)} />
           </div>
-          <p class="field__help yb-gift__help">{W.giftFieldsHelp}</p>
+          <p class="field__help yb-gift__help">{C.giftFieldsHelp}</p>
         </div>
 
         <div class="yb-gift__card" data-sample={giftCode ? undefined : ''}>
           <AlmanacEmblem class="yb-gift__emblem" size={112} />
-          <p class="yb-gift__kicker">{W.giftKicker}</p>
-          {card.to && <p class="yb-gift__to">{W.giftTo(card.to)}</p>}
-          <p class="yb-gift__name">{W.giftCardTitle}</p>
-          <p class="yb-gift__lede">{W.giftCardLede}</p>
+          <p class="yb-gift__kicker">{C.giftKicker}</p>
+          {card.to && <p class="yb-gift__to">{C.giftTo(card.to)}</p>}
+          <p class="yb-gift__name">{C.giftCardTitle}</p>
+          <p class="yb-gift__lede">{C.giftCardLede}</p>
           {card.note && <p class="yb-gift__note">{card.note}</p>}
-          {card.from && <p class="yb-gift__from">{W.giftFrom(card.from)}</p>}
+          {card.from && <p class="yb-gift__from">{C.giftFrom(card.from)}</p>}
           <div class="yb-gift__redeem">
             <div class="yb-gift__qr-box">
               {card.qr
-                ? <svg class="yb-gift__qr" viewBox={`0 0 ${card.qr.extent} ${card.qr.extent}`} role="img" aria-label={W.giftQrLabel(!giftCode)}>
+                ? <svg class="yb-gift__qr" viewBox={`0 0 ${card.qr.extent} ${card.qr.extent}`} role="img" aria-label={C.giftQrLabel(!giftCode)}>
                   <rect class="yb-gift__qr-paper" width={card.qr.extent} height={card.qr.extent} />
                   <path class="yb-gift__qr-ink" d={card.qr.path} />
                 </svg>
-                : giftQr === 'failed' && <p class="yb-gift__qr-failed">{W.giftQrFailed}</p>}
+                : giftQr === 'failed' && <p class="yb-gift__qr-failed">{C.giftQrFailed}</p>}
             </div>
             <div class="yb-gift__how">
-              <p class="yb-gift__step">{giftCode ? W.giftScan : W.giftSampleScan}</p>
+              <p class="yb-gift__step">{giftCode ? C.giftScan : C.giftSampleScan}</p>
               <p class="yb-gift__code">{giftCode ?? SAMPLE_GIFT_CODE}</p>
               <p class="yb-gift__url">zodiacs.org{ALMANAC_PATH}</p>
             </div>
           </div>
-          <p class="yb-gift__fine">{giftCode ? W.giftFine : W.giftSampleFine}</p>
-          {!giftCode && <p class="yb-gift__stamp">{W.giftSampleStamp}</p>}
+          <p class="yb-gift__fine">{giftCode ? C.giftFine : C.giftSampleFine}</p>
+          {!giftCode && <p class="yb-gift__stamp">{C.giftSampleStamp}</p>}
         </div>
 
         <div class="yb-gift__actions">
-          <button type="button" class="btn btn--primary" disabled={!card.qr && giftQr !== 'failed'} onClick={printCard} data-yearbook-gift-print><span>{W.giftPrint}</span></button>
-          <button type="button" class="btn btn--ghost" aria-controls="yb-gift" onClick={closeGift}><span>{W.giftClose}</span></button>
+          <button type="button" class="btn btn--primary" disabled={!card.qr && giftQr !== 'failed'} onClick={printCard} data-yearbook-gift-print><span>{C.giftPrint}</span></button>
+          <button type="button" class="btn btn--ghost" aria-controls="yb-gift" onClick={closeGift}><span>{C.giftClose}</span></button>
         </div>
-        <p class="sharing-note">{W.giftPrintNote}</p>
+        <p class="sharing-note">{C.giftPrintNote}</p>
       </section>
-    </aside>
+    </aside>}
   </div>;
 }

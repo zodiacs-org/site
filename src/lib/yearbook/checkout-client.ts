@@ -51,6 +51,31 @@ export function verifySession(sessionId: string): Promise<VerifyOutcome> {
   return verify({ sessionId });
 }
 
+type Address = { location: Pick<Location, 'pathname' | 'search' | 'hash'>; history: Pick<History, 'state' | 'replaceState'> };
+
+/** Takes ?session_id= out of the address, keeping the rest of the query and the fragment. */
+function dropSessionId({ location, history }: Address): void {
+  const params = new URLSearchParams(location.search);
+  if (!params.has('session_id')) return;
+  params.delete('session_id');
+  const rest = params.toString();
+  history.replaceState(history.state, '', `${location.pathname}${rest ? `?${rest}` : ''}${location.hash}`);
+}
+
+/**
+ * Confirms the payment Stripe sent the visitor back with. The id leaves the
+ * address only once the answer is final: an unlock, or a refusal (400, 402 or
+ * 403) that asking again cannot change, after which neither the page's
+ * history entry nor a copied link carries it. While the answer cannot be had
+ * the id stays, so a reload or the page's Try again button asks again with it.
+ */
+export async function confirmReturnedSession(sessionId: string, address: Address): Promise<VerifyOutcome> {
+  const outcome = await verifySession(sessionId);
+  if ('unavailable' in outcome) return outcome;
+  try { dropSessionId(address); } catch { /* the answer stands even if the address cannot be tidied */ }
+  return outcome;
+}
+
 /** Opens the almanac with a code: a gift, or a buyer's own on another device. */
 export function redeemCode(code: string): Promise<VerifyOutcome> {
   return verify({ giftCode: code });

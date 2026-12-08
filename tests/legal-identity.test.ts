@@ -71,12 +71,14 @@ describe('public legal identity', () => {
     // and on 7 December, when it described the five anonymous funnel counts (ZOD-428).
     // Both changed on 7 December, when they gained the 2027 almanac's payment wording (Stripe as its
     // payment processor, the one-time price, delivery and refunds), shown only while its checkout is on.
+    // The privacy page changed again on 8 December, when it described the almanac's January edition and its
+    // calendar file, shown in every build.
     expect(about).toContain("dateModified: '2026-11-19T00:00:00.000Z'");
     expect(terms).toContain("const updated = '7 December 2026'");
     expect(terms).toContain("const modifiedAt = '2026-12-07T00:00:00.000Z'");
     expect(privacy).toContain('<h2 id="ai-integrations">The Zodiacs app</h2>');
     expect(privacy).not.toContain('AI integration candidates');
-    expect(privacy).toContain("const updated = '7 December 2026'");
-    expect(privacy).toContain("const modifiedAt = '2026-12-07T00:00:00.000Z'");
+    expect(privacy).toContain("const updated = '8 December 2026'");
+    expect(privacy).toContain("const modifiedAt = '2026-12-08T00:00:00.000Z'");
   });
 });

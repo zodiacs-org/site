@@ -2182,6 +2182,36 @@ for (const path of Object.keys(LEGAL_PAGE_RULES)) {
   }
 }
 
+// ---- The 2027 almanac with its checkout off ------------------------------------
+// Built without PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1, as every build is until the
+// owner switches it on, /2027-yearbook/ is the January edition, complete on its
+// own (docs/positioning/site.md): no $12 and no checkout in anything a visitor
+// or a search engine reads there, its JSON-LD included, and no Offer but the
+// zero-price one SEO.astro gives every free application. The privacy page and
+// the terms are held to the same switch by scripts/legal-pages-copy.test.mjs.
+if (loadEnv('production', repo, 'PUBLIC_').PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1') {
+  const html = await readFile(resolve(root, '2027-yearbook/index.html'), 'utf8').catch(() => null);
+  if (html === null) fail('yearbook: dist/2027-yearbook/index.html is missing');
+  else {
+    const jsonLd = [...html.matchAll(/<script\b[^>]*\btype=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/giu)].map((match) => match[1]);
+    const readable = html.replace(/<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>/giu, ' ');
+    for (const [where, text] of [['page', readable], ...jsonLd.map((block) => ['JSON-LD', block])]) {
+      const leaks = new Set([...text.matchAll(/\$\s?12\b|\bcheckout\b/giu)].map(([leak]) => leak));
+      for (const leak of leaks) fail(`yearbook: /2027-yearbook/ ${where} says "${leak}" while PUBLIC_YEARBOOK_CHECKOUT_ENABLED is off`);
+    }
+    const prices = (value) => (Array.isArray(value) ? value.flatMap(prices)
+      : value && typeof value === 'object' ? Object.entries(value).flatMap(([key, item]) => (key === 'price' ? [item] : prices(item))) : []);
+    if (!jsonLd.length) fail('yearbook: /2027-yearbook/ has no JSON-LD');
+    for (const block of jsonLd) {
+      let graph;
+      try { graph = JSON.parse(block); } catch { fail('yearbook: /2027-yearbook/ JSON-LD does not parse'); continue; }
+      for (const price of prices(graph)) {
+        if (Number(price) !== 0) fail(`yearbook: /2027-yearbook/ JSON-LD offers a price of ${price} while PUBLIC_YEARBOOK_CHECKOUT_ENABLED is off`);
+      }
+    }
+  }
+}
+
 // ---- Profile access loader ---------------------------------------------------
 // With account sync v2, pages outside the profile and the two main calculators
 // import the access bootstrap through an inline loader whose chunk URL is

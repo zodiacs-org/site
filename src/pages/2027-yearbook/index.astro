@@ -1,10 +1,12 @@
 ---
 /**
  * Your 2027 almanac (ZOD-429 Track A): a personal timing calendar for 2027,
- * read from one chart in the browser (src/islands/Yearbook2027.tsx). January
- * is open to everyone; the other eleven months open with a one-time unlock
- * whose checkout stays off unless PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1
- * (docs/YEARBOOK_2027.md). English only.
+ * read from one chart in the browser (src/islands/Yearbook2027.tsx). English
+ * only. With checkout off, as every build is unless
+ * PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1, the page is the January edition,
+ * complete on its own, and names no price or payment; with it on, the other
+ * eleven months open with a one-time unlock (docs/YEARBOOK_2027.md). Every
+ * word that turns on the switch comes from almanacPage (src/lib/yearbook/page.ts).
  *
  * The sky everyone shares is rendered here at build time from the committed
  * eclipse, retrograde and ingress tables, exactly as /your-2027-sky/ renders
@@ -15,7 +17,6 @@ import Yearbook2027 from '../../islands/Yearbook2027';
 import AlmanacEmblem from '../../components/yearbook/AlmanacEmblem';
 import PlanetGlyph from '../../components/PlanetGlyph';
 import Faq from '../../components/Faq.astro';
-import { CONTACT_CONFIDENCE_FAQ } from '../../lib/reading-confidence-note';
 import { generalSky, SLOW_PLANETS, type IngressWindowRecord } from '../../lib/year-sky/general';
 import { yearWindow } from '../../lib/year-sky/edition';
 import type { EclipseRecord } from '../../lib/upcoming';
@@ -27,13 +28,14 @@ import { launchFlagOn } from '../../lib/launch-flags';
 import { sharedByMonth } from '../../lib/yearbook/compose';
 import { ALMANAC_PATH, ALMANAC_YEAR, FREE_MONTH, MONTH_NAMES } from '../../lib/yearbook/edition';
 import { ALMANAC_WORDS as W } from '../../lib/yearbook/copy';
+import { almanacPage } from '../../lib/yearbook/page';
 import { OG_EN } from '../../strings/seo.en.mjs';
 import '../../styles/calculator.css';
 import '../../styles/sharing-tools.css';
 import '../../styles/return-visits.css';
 import '../../styles/yearbook.css';
 
-const description = 'A personal timing almanac for 2027: focus days, turning points and reset weeks from your own birth chart, as a calendar file and a print edition. January is free.';
+const page = almanacPage(import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1');
 const year = ALMANAC_YEAR;
 const { from, to } = yearWindow(year);
 const eclipses = (eclipsesData as { eclipses: EclipseRecord[] }).eclipses;
@@ -47,26 +49,6 @@ const chapters = sharedByMonth(sky.moments, 'UTC');
 const island = { eclipses: yearEclipses, ingresses: slowWindows, retrogrades: sky.retrogrades, general: sky.moments };
 const yearScoreLive = launchFlagOn('PUBLIC_YEAR_SCORE_ENABLED');
 const goodDaysLive = launchFlagOn('PUBLIC_GOOD_DAYS_ENABLED');
-const checkoutLive = import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1';
-const faq = [
-  {
-    q: 'What is in the free January?',
-    a: 'Your January in full: the month’s pace, the turning points that land on your chart, three focus days, the reset days, a question for the month, a calendar file and a print edition.',
-  },
-  {
-    q: 'What does the full almanac add?',
-    a: 'The other eleven months, each with the same spread, the complete print edition and the whole year in one calendar file. It is $12 once, with no subscription and no account.',
-  },
-  {
-    q: 'How does the gift work?',
-    a: 'Choose Give it as a gift at checkout and you get a code to pass on. Whoever has the code opens the full almanac from their own chart, on their own phone or computer, so you never need their birth details. The code also opens it for you, if you want to read a chart you know.',
-  },
-  {
-    q: 'Is this a forecast of events?',
-    a: 'No. It reads the year the way astrology reads timing: which days the tradition counts as good for starting things, and which weeks it reads as better for slowing down. It never names a diagnosis, a price or a single event, and practical things come first.',
-  },
-  CONTACT_CONFIDENCE_FAQ,
-];
 const moreLinks = [
   { path: '/your-2027-sky/', label: 'Your 2027 sky: the big moments of the year for your chart' },
   ...(yearScoreLive ? [{ path: '/year-score/', label: 'Year Ahead Score for the next twelve months' }] : []),
@@ -75,32 +57,16 @@ const moreLinks = [
   { path: '/mercury-retrograde/2027/', label: 'Mercury retrograde in 2027' },
   { path: '/transits/', label: 'Transit tracker, day by day' },
 ];
-const jsonLd = [
-  {
-    '@type': 'WebApplication',
-    name: W.heroTitle,
-    url: `https://zodiacs.org${ALMANAC_PATH}`,
-    description,
-    applicationCategory: 'LifestyleApplication',
-    operatingSystem: 'Web',
-    offers: [
-      { '@type': 'Offer', name: 'January 2027', price: '0', priceCurrency: 'USD' },
-      ...(checkoutLive ? [{ '@type': 'Offer', name: 'The full 2027 almanac', price: '12.00', priceCurrency: 'USD' }] : []),
-    ],
-  },
-  { '@type': 'FAQPage', mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
-];
 ---
-<Base privateSurface clientUi path={ALMANAC_PATH} title={`${W.pageTitle} | Zodiacs.org`} description={description} image={OG_EN.yearbook.image} imageAlt={OG_EN.yearbook.alt} jsonLd={jsonLd}>
+<Base privateSurface clientUi path={ALMANAC_PATH} title={`${W.pageTitle} | Zodiacs.org`} description={page.description} image={OG_EN.yearbook.image} imageAlt={OG_EN.yearbook.alt} jsonLd={page.jsonLd}>
   <section class="section--tight container yb-page">
     <header class="yb-hero">
       <div class="yb-hero__text">
         <p class="kicker">{W.kicker}</p>
         <h1 class="display yb-hero__title">{W.heroTitle}</h1>
-        <p class="yb-hero__lede">{W.heroLede}</p>
-        <ul class="yb-hero__offers">
-          <li><a class="yb-pill" href="#almanac">{W.offerFree}</a></li>
-          <li><a class="yb-pill yb-pill--quiet" href="#unlock">{W.offerFull}</a></li>
+        <p class="yb-hero__lede">{page.heroLede}</p>
+        <ul class="yb-hero__links">
+          {page.links.map((link) => <li><a class={link.quiet ? 'yb-pill yb-pill--quiet' : 'yb-pill'} href={link.href}>{link.label}</a></li>)}
         </ul>
       </div>
       <AlmanacEmblem class="yb-hero__emblem" size={200} />
@@ -113,11 +79,11 @@ const jsonLd = [
 
     <section id="chapters" class="yb-chapters" aria-labelledby="yb-chapters-title">
       <h2 id="yb-chapters-title" class="display">The twelve chapters</h2>
-      <p class="yb-chapters__lede">Each month of the almanac holds your pace, the turning points that land on your chart, your focus and reset days and a question for the month. Under each month are the dates everyone shares, by UTC day; inside your almanac they move to your own clock.</p>
+      <p class="yb-chapters__lede">{page.chaptersLede}</p>
       <ol class="yb-chapters__grid">
         {chapters.map((lines, index) => (
-          <li class="yb-chapter" data-free={index === FREE_MONTH ? '' : undefined}>
-            <p class="yb-chapter__head"><span class="yb-chapter__name">{MONTH_NAMES[index]}</span><span class="yb-chapter__tag">{index === FREE_MONTH ? W.chapterFree : W.chapterLocked}</span></p>
+          <li class="yb-chapter" data-open={index === FREE_MONTH ? '' : undefined}>
+            <p class="yb-chapter__head"><span class="yb-chapter__name">{MONTH_NAMES[index]}</span>{page.chapterTags[index] && <span class="yb-chapter__tag">{page.chapterTags[index]}</span>}</p>
             {lines.length === 0
               ? <p class="yb-chapter__quiet">{W.chapterQuiet}</p>
               : <ul class="yb-chapter__lines">
@@ -143,7 +109,7 @@ const jsonLd = [
     </section>
 
     <section class="yb-faq">
-      <Faq items={faq} />
+      <Faq items={page.faq} />
     </section>
 
     <nav class="return-discovery" aria-label="More on 2027">

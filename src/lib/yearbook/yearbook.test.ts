@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { h } from 'preact';
+import { render as renderHtml } from 'preact-render-to-string';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createLocalTimeModule } from '../../../api/_compute/local-time.mjs';
 import { computeChart } from '../engine/full';
 import type { EclipseRecord } from '../upcoming';
@@ -18,8 +20,13 @@ import { almanacMonthDays, almanacYearScore, FOCUS_DAY_COUNT } from './compute';
 import { composeAlmanac, RESET_DAY_COUNT, sharedByMonth, type AlmanacEdition, type MonthDays } from './compose';
 import { almanacCalendar, almanacCalendarEvents, almanacCalendarFilename } from './calendar';
 import { almanacMinor, almanacRefusal, minorGuard } from './guards';
-import { ALMANAC_WORDS, characterSentence, dayList, daysSentence, leadSentence, monthCharacter, reflection } from './copy';
+import { ALMANAC_WORDS, CHECKOUT_WORDS, characterSentence, dayList, daysSentence, leadSentence, monthCharacter, reflection } from './copy';
 import { ALMANAC_CALENDAR_FILENAME, ALMANAC_PATH, ALMANAC_PREVIEW_CALENDAR_FILENAME, MONTH_INDEXES, monthKey, monthWindow } from './edition';
+import { almanacPage, almanacYearScoreSection } from './page';
+import { confirmReturnedSession } from './checkout-client';
+import { CONTACT_CONFIDENCE_FAQ } from '../reading-confidence-note';
+import { yearSkyWords } from '../year-sky/copy';
+import { OG_EN } from '../../strings/seo.en.mjs';
 import {
   GIFT_CODE,
   GIFT_LINE_LIMITS,
@@ -118,25 +125,39 @@ function editionText(edition: AlmanacEdition): string[] {
   ];
 }
 
-function copyStrings(): string[] {
-  const out: string[] = [];
-  for (const value of Object.values(ALMANAC_WORDS)) {
-    if (typeof value === 'string') out.push(value);
-    else if (typeof value === 'object') out.push(...Object.values(value as Record<string, string>));
-  }
-  out.push(
+/** Every string in a words object, its lists and nested objects included; functions are sampled by the callers. */
+function stringsIn(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value.flatMap(stringsIn);
+  if (value && typeof value === 'object') return Object.values(value).flatMap(stringsIn);
+  return [];
+}
+
+/** Every string ALMANAC_WORDS can show, in any build. */
+function almanacStrings(): string[] {
+  return [
+    ...stringsIn(ALMANAC_WORDS),
     ALMANAC_WORDS.savedLede(null), ALMANAC_WORDS.savedLede('Ana'), ALMANAC_WORDS.monthTitle('May'), ALMANAC_WORDS.pace('6.4'),
     ALMANAC_WORDS.calendarButton(true), ALMANAC_WORDS.calendarButton(false), ALMANAC_WORDS.calendarNote('x.ics'),
-    ALMANAC_WORDS.mechanicsTitle('May'), ALMANAC_WORDS.codeSelf('Z27S-0000-0000-0000-0000'), ALMANAC_WORDS.codeGift('Z27G-0000-0000-0000-0000'),
+    ALMANAC_WORDS.mechanicsTitle('May'),
     ALMANAC_WORDS.monthEvent('May', '6.4'), ALMANAC_WORDS.calendarMore(PAGE_URL), ALMANAC_WORDS.mechanicsPace('6.4', '0.10', '0.05'),
     ALMANAC_WORDS.mechanicsLead('Saturn square your Sun', null), ALMANAC_WORDS.mechanicsZone(READER_ZONE), ALMANAC_WORDS.fillingMonth('May', 4),
     ALMANAC_WORDS.coverSigns({ sun: 'pisces', moon: 'leo', rising: 'libra' }),
     ...(['focus', 'balanced', 'reset'] as const).map((character) => characterSentence('May', character)), characterSentence('May', 'balanced', true),
     leadSentence(null), daysSentence(['2027-05-03'], ['2027-05-20']),
-    ALMANAC_WORDS.giftTo('Sam'), ALMANAC_WORDS.giftFrom('Alex'), ALMANAC_WORDS.giftQrLabel(true), ALMANAC_WORDS.giftQrLabel(false),
-  );
-  return out;
+  ];
 }
+
+/** Every string CHECKOUT_WORDS can show, only in a build with checkout on. */
+function checkoutStrings(): string[] {
+  return [
+    ...stringsIn(CHECKOUT_WORDS),
+    CHECKOUT_WORDS.codeSelf('Z27S-0000-0000-0000-0000'), CHECKOUT_WORDS.codeGift('Z27G-0000-0000-0000-0000'),
+    CHECKOUT_WORDS.giftTo('Sam'), CHECKOUT_WORDS.giftFrom('Alex'), CHECKOUT_WORDS.giftQrLabel(true), CHECKOUT_WORDS.giftQrLabel(false),
+  ];
+}
+
+const copyStrings = () => [...almanacStrings(), ...checkoutStrings()];
 
 describe('the 2027 almanac, composed', () => {
   it('opens January alone in the preview, with the other months as chapters of the shared sky', () => {
@@ -282,6 +303,23 @@ describe('the calendar file', () => {
       }
     }
   });
+
+  it('gives each focus day, reset day and turning point a reminder the day before, and the month notes none, as the page says', () => {
+    const ics = unfold(almanacCalendar(compose(timed, true), { generatedAt: '2026-12-07T00:00:00Z', pageUrl: PAGE_URL })!);
+    const events = ics.split('BEGIN:VEVENT\r\n').slice(1).map((block) => block.slice(0, block.indexOf('END:VEVENT')));
+    const summary = (event: string) => /^SUMMARY:([^\r\n]*)/mu.exec(event)![1];
+    const notes = events.filter((event) => /^[A-Za-z]+: pace \d/u.test(summary(event)));
+    expect(notes).toHaveLength(12);
+    for (const note of notes) expect(note, summary(note)).not.toContain('BEGIN:VALARM');
+    const dated = events.filter((event) => !notes.includes(event));
+    const kinds = new Set(dated.map((event) => (['Focus day', 'Reset day'].includes(summary(event)) ? summary(event) : 'turning point')));
+    expect([...kinds].sort()).toEqual(['Focus day', 'Reset day', 'turning point']);
+    // All-day events start at midnight, so 15 hours before is the morning before; a timed one is a day before to the minute.
+    for (const event of dated) expect(event, summary(event)).toMatch(/BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-(?:PT15H|P1D)\r\n/u);
+    const note = ALMANAC_WORDS.calendarNote(ALMANAC_CALENDAR_FILENAME);
+    expect(note).toContain('Focus days, reset days and turning points each have a reminder the day before.');
+    expect(note).not.toMatch(/\b(?:each|every|all) events?\b/iu);
+  });
 });
 
 describe('the almanac’s words', () => {
@@ -423,6 +461,8 @@ describe('the gift card', () => {
     expect(take).toBeGreaterThan(-1);
     expect(take).toBeLessThan(mount.indexOf('if (!CHECKOUT_ENABLED) return;'));
     expect(mount.indexOf('setCode(scanned);')).toBeGreaterThan(mount.indexOf('if (!CHECKOUT_ENABLED) return;'));
+    // With checkout off the code leaves the address with no notice at all.
+    expect(mount.indexOf('setOfferStatus(C.giftCodeReady);')).toBeGreaterThan(mount.indexOf('if (!CHECKOUT_ENABLED) return;'));
     // The QR code encodes the card's address alone: a gift code unlocked on this device, else the sample's #redeem.
     expect(island).toContain("const giftCode = unlock?.kind === 'gift' ? unlock.code : null;");
     expect(island).toContain('const giftUrl = giftCardUrl(giftCode);');
@@ -433,9 +473,11 @@ describe('the gift card', () => {
     expect(island).not.toMatch(/(?:localStorage|sessionStorage|fetch\(|replaceState\(|writeUnlock\()[^\n]*gift(?:To|From|Note)/u);
     expect(island).toContain('printGiftCard(document.documentElement, window)');
     expect(island).toContain('{giftCode ?? SAMPLE_GIFT_CODE}');
-    // The sample card's #redeem lands on the code box, or on the notice while checkout is off.
+    // The card, the offer and the code box its #redeem lands on exist only while checkout is on.
+    expect(island).toContain('{CHECKOUT_ENABLED && <aside id="unlock" class="yb-offer"');
     expect(island).toContain('<form id="redeem" class="yb-offer__code"');
-    expect(island).toContain('<p id="redeem" class="notice yb-offer__notice">');
+    expect(island.match(/id="redeem"/gu)).toHaveLength(1);
+    expect(island).not.toContain('yb-offer__notice');
     for (const file of ['src/lib/yearbook/gift-card.ts', 'src/lib/yearbook/qr.ts']) expect(strip(read(file)), file).not.toMatch(DASHES);
   });
 
@@ -455,5 +497,303 @@ describe('the gift card', () => {
     expect(screen).not.toMatch(/#fff\b|#ffffff\b|#000\b|#111\b|\bwhite\b/iu);
     expect(screen).toContain('.yb-gift__qr-paper { fill: var(--ink-0); }');
     expect(css).not.toContain(':has(');
+  });
+});
+
+/**
+ * docs/positioning/site.md: "With checkout off, no price appears anywhere a
+ * visitor or a search engine reads. A free month is a gift, not a teaser."
+ * Every build has checkout off until PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1.
+ */
+const SELLING = /\$\s?\d|\b12\.00\b|\bUSD\b|\bdollars?\b|\bcheckout\b|\bpa(?:y|id|ying|yments?)\b|\bstripe\b|\bsubscription\b|\bunlock\w*|\bfull (?:almanac|year)\b|\bpreview\b|\blocked\b|\bgift codes?\b|\bgive it as a gift\b|\bbuy\b|\bpurchase\w*|\bteaser\b/iu;
+/** What the reviewer saw in the default build, word for word. */
+const TEASERS = ['$12', 'Unlock for myself', 'Give it as a gift', 'Checkout opens once it is enabled.', 'In the full almanac', 'January is free', 'January preview'];
+const ISLAND_PROPS = { eclipses: [], ingresses: [], retrogrades: [], general: [] };
+type IslandModule = typeof import('../../islands/Yearbook2027');
+
+/** The island as a build with the switch at this value bundles it: the switch is read once, as the module loads. */
+async function islandBuiltWith(value: string): Promise<IslandModule> {
+  vi.stubEnv('PUBLIC_YEARBOOK_CHECKOUT_ENABLED', value);
+  vi.resetModules();
+  try {
+    return await import('../../islands/Yearbook2027');
+  } finally {
+    vi.unstubAllEnvs();
+  }
+}
+
+function pageStrings(page: ReturnType<typeof almanacPage>): string[] {
+  return [
+    page.description, page.heroLede, page.chaptersLede,
+    ...page.links.flatMap((link) => [link.label, link.href]),
+    ...page.chapterTags.filter((tag): tag is string => tag !== null),
+    ...page.faq.flatMap(({ q, a }) => [q, a]),
+    JSON.stringify(page.jsonLd),
+  ];
+}
+
+describe('the checkout switch', () => {
+  const strip = (text: string) => text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gmu, '');
+  let off: IslandModule;
+  let on: IslandModule;
+
+  beforeAll(async () => {
+    off = await islandBuiltWith('');
+    on = await islandBuiltWith('1');
+  }, 120_000);
+
+  describe('off, as every build is until the owner switches it on', () => {
+    it('leaves every price, payment and locked month out of the words any build may show', () => {
+      for (const text of almanacStrings()) expect(text, text).not.toMatch(SELLING);
+      for (const text of almanacStrings()) for (const teaser of TEASERS) expect(text, text).not.toContain(teaser);
+    });
+
+    it('prints the page as the January edition, with no price in its words, its questions or its structured data', () => {
+      const page = almanacPage(false);
+      for (const text of pageStrings(page)) {
+        expect(text, text).not.toMatch(SELLING);
+        for (const teaser of TEASERS) expect(text, text).not.toContain(teaser);
+      }
+      expect(page.description).toBe(ALMANAC_WORDS.pageDescription);
+      expect(page.heroLede).toMatch(/^A personal timing calendar for January 2027: /u);
+      expect(page.heroLede).toContain('calculated in your browser');
+      expect(page.links).toEqual([{ href: '#almanac', label: ALMANAC_WORDS.heroLink, quiet: false }]);
+      expect(page.chapterTags).toEqual([ALMANAC_WORDS.chapterOpen, ...Array(11).fill(null)]);
+      // The questions are January's, the reader's privacy, a missing birth time and the exports, then the two every build asks.
+      expect(page.faq.map(({ q }) => q)).toEqual([
+        'What is in your January 2027?',
+        'Do my birth details leave this device?',
+        'What if I do not know my birth time?',
+        'Can I print it or add it to my calendar?',
+        'Is this a forecast of events?',
+        CONTACT_CONFIDENCE_FAQ.q,
+      ]);
+      // Structured data: free to use, with no Offer, price or currency, and the FAQ exactly as the page prints it.
+      const [application, faqPage] = page.jsonLd as [Record<string, unknown>, { mainEntity: { name: string; acceptedAnswer: { text: string } }[] }];
+      expect(application).toMatchObject({ '@type': 'WebApplication', url: `https://zodiacs.org${ALMANAC_PATH}`, description: page.description, isAccessibleForFree: true });
+      expect(application).not.toHaveProperty('offers');
+      expect(JSON.stringify(page.jsonLd)).not.toMatch(/"Offer"|"price|priceCurrency|checkout|\$/u);
+      expect(faqPage.mainEntity.map((item) => [item.name, item.acceptedAnswer.text])).toEqual(page.faq.map(({ q, a }) => [q, a]));
+    });
+
+    it('renders the island with the chooser alone: no offer, price, code box, gift card or disabled buy button', () => {
+      const html = renderHtml(h(off.default, ISLAND_PROPS));
+      expect(html).toContain('data-yearbook-chooser');
+      expect(html).toContain(ALMANAC_WORDS.privacy);
+      for (const absent of ['data-yearbook-offer', 'id="unlock"', 'id="redeem"', 'data-yearbook-checkout', 'data-yearbook-gift', 'yb-offer']) expect(html).not.toContain(absent);
+      expect(html).not.toMatch(/<button\b[^>]*\bdisabled\b/u);
+      expect(html).not.toMatch(SELLING);
+      for (const teaser of TEASERS) expect(html).not.toContain(teaser);
+      for (const words of [CHECKOUT_WORDS.offerTitle, CHECKOUT_WORDS.offerPrice, CHECKOUT_WORDS.offerBody, CHECKOUT_WORDS.codeLabel, CHECKOUT_WORDS.giftPreview, CHECKOUT_WORDS.offerPaymentNote]) {
+        expect(html).not.toContain(words);
+      }
+    });
+
+    it('prints the rest of the year as the dates everyone shares, with nothing said to be held back', () => {
+      const months = compose(timed, false).months;
+      const html = renderHtml(h(off.RestOfYear, { months }));
+      expect(html).toContain(ALMANAC_WORDS.appendixLede);
+      expect(html).not.toContain(CHECKOUT_WORDS.appendixLede);
+      expect(html).not.toMatch(SELLING);
+      expect(html.match(/class="yb-appendix__month"/gu)).toHaveLength(11);
+    });
+
+    it('keeps the Year Ahead Score page, the 2027 sky link and the share card free of price and teaser words', () => {
+      const section = almanacYearScoreSection(false);
+      const yearSkyLink = yearSkyWords('en').moreLinks.find((link) => link.path === ALMANAC_PATH)!;
+      for (const text of [section.title, section.text, yearSkyLink.label, OG_EN.yearbook.title, OG_EN.yearbook.line, OG_EN.yearbook.alt]) {
+        expect(text, text).not.toMatch(SELLING);
+        for (const teaser of TEASERS) expect(text, text).not.toContain(teaser);
+      }
+      expect(section.text).toContain('calculated in your browser');
+      const seo = strip(readFileSync(resolve('src/strings/seo.en.mjs'), 'utf8'));
+      expect(seo).not.toMatch(/\$12|checkout|full almanac|January is free/iu);
+    });
+
+    it('reads every switched word on both pages from the switch, never from the page itself', () => {
+      const page = readFileSync(resolve('src/pages/2027-yearbook/index.astro'), 'utf8');
+      expect(page).toContain("const page = almanacPage(import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1');");
+      for (const use of ['description={page.description}', 'jsonLd={page.jsonLd}', '{page.heroLede}', 'page.links.map(', '{page.chaptersLede}', 'page.chapterTags[index]', '<Faq items={page.faq} />']) {
+        expect(page).toContain(use);
+      }
+      const yearScore = readFileSync(resolve('src/pages/year-score/index.astro'), 'utf8');
+      expect(yearScore).toContain("const almanac = almanacYearScoreSection(import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1');");
+      expect(yearScore).toContain('<h2>{almanac.title}</h2>');
+      expect(yearScore).toContain('<p>The <a href="/2027-yearbook/">2027 almanac</a> {almanac.text}</p>');
+      // Outside its comments and the switch's own name, neither page holds a price or a switched word of its own.
+      const code = (source: string) => strip(source).replaceAll('PUBLIC_YEARBOOK_CHECKOUT_ENABLED', '');
+      expect(code(page)).not.toMatch(/\$12|12\.00|price|'Offer'|checkout|full almanac|January is free|Free: open it above|In the full/iu);
+      // The Year Ahead Score keeps its own free Offer in its structured data.
+      expect(code(yearScore)).not.toMatch(/\$12|12\.00|checkout|full almanac|January is free/iu);
+    });
+  });
+
+  describe('on (PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1)', () => {
+    it('offers the full year at $12 on the page, in its questions and in its structured data', () => {
+      const page = almanacPage(true);
+      expect(page.description).toBe(CHECKOUT_WORDS.pageDescription);
+      expect(page.links).toEqual([
+        { href: '#almanac', label: CHECKOUT_WORDS.offerFree, quiet: false },
+        { href: '#unlock', label: 'The full year is $12, once: for you, or as a gift for a partner or friend', quiet: true },
+      ]);
+      expect(page.chapterTags).toEqual([CHECKOUT_WORDS.chapterFree, ...Array(11).fill(CHECKOUT_WORDS.chapterLocked)]);
+      expect(page.faq.map(({ q }) => q)).toEqual(['What is in the free January?', 'What does the full almanac add?', 'How does the gift work?', 'Is this a forecast of events?', CONTACT_CONFIDENCE_FAQ.q]);
+      expect(page.faq[1].a).toContain('It is $12 once, with no subscription and no account.');
+      expect(page.faq[2].a).toContain('Choose Give it as a gift at checkout');
+      const [application] = page.jsonLd as [{ offers: { name: string; price: string; priceCurrency: string }[] }];
+      expect(application.offers.map(({ name, price, priceCurrency }) => [name, price, priceCurrency])).toEqual([['January 2027', '0', 'USD'], ['The full 2027 almanac', '12.00', 'USD']]);
+      expect(almanacYearScoreSection(true).text).toMatch(/January is free\.$/u);
+    });
+
+    it('renders the offer, its two enabled checkout buttons, the code box and the gift card in the island', () => {
+      const html = renderHtml(h(on.default, ISLAND_PROPS));
+      expect(html).toContain('<aside id="unlock" class="yb-offer"');
+      expect(html).toContain(`<p class="yb-offer__price">${CHECKOUT_WORDS.offerPrice}</p>`);
+      expect(CHECKOUT_WORDS.offerPrice).toBe('$12, once, for yourself or as a gift');
+      // Both buttons can be pressed: nothing is unlocked and no checkout is under way.
+      expect(html).toContain('<button type="button" class="btn btn--primary" data-yearbook-checkout="self"><span>Unlock for myself</span>');
+      expect(html).toContain('<button type="button" class="btn btn--ghost" data-yearbook-checkout="gift"><span>Give it as a gift</span>');
+      expect(html).toContain('<form id="redeem" class="yb-offer__code">');
+      expect(html).toContain(CHECKOUT_WORDS.codeLabel);
+      expect(html).toContain(CHECKOUT_WORDS.offerPaymentNote);
+      expect(html).toContain('data-yearbook-gift-preview');
+      expect(html).toContain('id="yb-gift"');
+      // The chooser is the same in both builds.
+      const chooser = (markup: string) => markup.slice(markup.indexOf('<form class="yb-chooser"'), markup.indexOf('</form>') + '</form>'.length);
+      expect(chooser(html)).toBe(chooser(renderHtml(h(off.default, ISLAND_PROPS))));
+    });
+
+    it('says what the full almanac adds in the printed rest of the year', () => {
+      const html = renderHtml(h(on.RestOfYear, { months: compose(timed, false).months }));
+      expect(html).toContain(CHECKOUT_WORDS.appendixLede);
+      expect(html).not.toContain(ALMANAC_WORDS.appendixLede);
+    });
+  });
+
+  it('puts a month’s reading confidence beside the sky behind it, not beside its pace, in either build', () => {
+    const month = compose(timed, false).months[0];
+    for (const island of [off, on]) {
+      const html = renderHtml(h(island.MonthSpreadView, { month }));
+      const head = html.slice(html.indexOf('<header class="yb-month__head">'), html.indexOf('</header>'));
+      expect(head).toContain(`<p class="yb-month__pace">Pace ${month.spread!.score.toFixed(1)} of 10</p>`);
+      expect(head).not.toContain('Reading confidence');
+      expect(html).toContain(`<summary>The sky behind January <span class="yb-confidence">Reading confidence ${month.spread!.confidence}%</span></summary>`);
+      expect(html.indexOf('Reading confidence', html.indexOf('</header>'))).toBeGreaterThan(-1);
+    }
+  });
+
+  it('holds Print and the calendar file, disabled and saying why, until every open month has its days, in either build', () => {
+    const filling = compose(timed, true, { days: new Map([[0, timed.days.get(0)!], [1, 'failed']]) });
+    const full = compose(timed, true);
+    expect(filling.complete).toBe(false);
+    const ignore = () => {};
+    for (const island of [off, on]) {
+      const waiting = renderHtml(h(island.AlmanacExports, { edition: filling, onCalendar: ignore, onPrint: ignore }));
+      for (const button of ['data-yearbook-calendar', 'data-yearbook-print']) {
+        const tag = waiting.match(new RegExp(`<button\\b[^>]*\\b${button}\\b[^>]*>`, 'u'))![0];
+        expect(tag, button).toMatch(/\bdisabled\b/u);
+        expect(tag, button).toContain('aria-describedby="yb-tools-waiting"');
+      }
+      expect(waiting).toContain(`<p class="sharing-note" aria-hidden="true">${ALMANAC_WORDS.calendarNote(ALMANAC_CALENDAR_FILENAME)}</p>`);
+      expect(waiting).toContain(`<p id="yb-tools-waiting" class="sharing-note" data-active>${ALMANAC_WORDS.toolsWaiting}</p>`);
+      expect(ALMANAC_WORDS.toolsWaiting).toContain('the print edition are ready once every month’s days are worked out');
+      const ready = renderHtml(h(island.AlmanacExports, { edition: full, onCalendar: ignore, onPrint: ignore }));
+      expect(ready).not.toMatch(/<button\b[^>]*\bdisabled\b/u);
+      expect(ready).not.toContain('aria-describedby');
+      expect(ready).toContain(`<p class="sharing-note" data-active>${ALMANAC_WORDS.calendarNote(ALMANAC_CALENDAR_FILENAME)}</p>`);
+      expect(ready).toContain(`<p id="yb-tools-waiting" class="sharing-note" aria-hidden="true">${ALMANAC_WORDS.toolsWaiting}</p>`);
+      // Printing itself refuses a year still being worked out, whatever reaches it.
+      let printed = 0;
+      const view = { print: () => { printed += 1; } };
+      expect(island.printAlmanac(filling, view)).toBe(false);
+      expect(island.printAlmanac(null, view)).toBe(false);
+      expect(printed).toBe(0);
+      expect(island.printAlmanac(full, view)).toBe(true);
+      expect(printed).toBe(1);
+    }
+    // The island's Print button reaches the browser's print only through that guard.
+    const source = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
+    expect(source).not.toContain('window.print()');
+    expect(source).toContain('onPrint={() => { printAlmanac(edition, window); }}');
+  });
+});
+
+describe('the return from Stripe', () => {
+  const SESSION = 'cs_test_a1B2c3D4e5F6g7H8';
+  const CODE = 'Z27S-ABCD-EFGH-JKMN-PQRS';
+  const TOKEN = `${Buffer.from(JSON.stringify({ e: 2027, k: 'self', d: '2026-12-08' })).toString('base64url')}.${'A'.repeat(43)}`;
+  const PAID = { unlocked: true, kind: 'self', edition: 2027, token: TOKEN, giftCode: CODE };
+  const strip = (text: string) => text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gmu, '');
+
+  /** The page's address bar as the client reads and tidies it; each change is recorded. */
+  function addressBar(search: string) {
+    const calls: unknown[][] = [];
+    const location = { pathname: ALMANAC_PATH, search, hash: '#unlock' };
+    const history = {
+      state: { kept: true },
+      replaceState(state: unknown, unused: string, url?: string | URL | null) {
+        calls.push([state, unused, url]);
+        location.search = new URL(String(url), 'https://zodiacs.org').search;
+      },
+    };
+    return { location, history, calls };
+  }
+
+  /** Answers the verify requests in turn, recording what each one sent. */
+  function answering(...replies: (() => Promise<Response>)[]) {
+    const sent: unknown[] = [];
+    vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+      sent.push([path, JSON.parse(String(init.body))]);
+      return replies.shift()!();
+    });
+    return sent;
+  }
+  const reply = (status: number, body: unknown) => () => Promise.resolve(new Response(JSON.stringify(body), { status }));
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('keeps the session id in the address while the payment cannot be confirmed, and lets it go once it is', async () => {
+    const sent = answering(() => Promise.reject(new TypeError('offline')), reply(503, { error: 'unavailable' }), reply(429, {}), reply(200, PAID));
+    const page = addressBar(`?session_id=${SESSION}`);
+    // Offline, the server or Stripe down, or too many requests: asking again can help, so the id stays for Try again or a reload.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      expect(await confirmReturnedSession(SESSION, page)).toEqual({ unavailable: true });
+      expect(page.calls).toEqual([]);
+      expect(page.location.search).toBe(`?session_id=${SESSION}`);
+    }
+    expect(await confirmReturnedSession(SESSION, page)).toEqual({ unlock: { edition: 2027, kind: 'self', token: TOKEN, code: CODE } });
+    expect(page.calls).toEqual([[{ kept: true }, '', `${ALMANAC_PATH}#unlock`]]);
+    // Each try sent the same id, and nothing else.
+    expect(sent).toEqual(Array(4).fill(['/api/yearbook/verify', { sessionId: SESSION }]));
+  });
+
+  it('lets the id go after a refusal that asking again cannot change, keeping the rest of the address', async () => {
+    for (const status of [400, 402, 403]) {
+      answering(reply(status, { error: 'refused' }));
+      const page = addressBar(`?ref=card&session_id=${SESSION}`);
+      expect(await confirmReturnedSession(SESSION, page), String(status)).toEqual({ refused: true });
+      expect(page.calls, String(status)).toEqual([[{ kept: true }, '', `${ALMANAC_PATH}?ref=card#unlock`]]);
+    }
+    // An answer the device cannot read is not final: the id stays.
+    answering(reply(200, { unlocked: true, kind: 'self', edition: 2027 }));
+    const page = addressBar(`?session_id=${SESSION}`);
+    expect(await confirmReturnedSession(SESSION, page)).toEqual({ unavailable: true });
+    expect(page.calls).toEqual([]);
+  });
+
+  it('is wired so the island keeps an unconfirmed session for Try again and says what to do after a refusal', () => {
+    const island = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
+    const mount = island.slice(island.indexOf('setMounted(true);'), island.indexOf('void confirmSession(sessionId);'));
+    expect(mount).toContain("const sessionId = new URLSearchParams(location.search).get('session_id');");
+    // The island never edits the address itself: the gift fragment leaves through takeGiftHash, the session through the client.
+    expect(island).not.toContain('replaceState(');
+    expect(island).not.toContain("delete('session_id')");
+    expect(island).toContain('client.confirmReturnedSession(sessionId, { location, history })');
+    expect(island).toContain("setRetrySession('unavailable' in outcome ? sessionId : null);");
+    expect(island).toContain("else setOfferStatus('refused' in outcome ? C.verifyRefused : C.verifyError);");
+    expect(island).toContain('{retrySession && <button type="button" class="btn btn--ghost yb-offer__retry" disabled={offerBusy !== null} onClick={() => { void confirmSession(retrySession); }} data-yearbook-verify-retry><span>{C.verifyRetry}</span></button>}');
+    // The refusal points to the same address and details as the terms' paragraph on payments that go wrong.
+    const terms = readFileSync(resolve('src/pages/terms/index.astro'), 'utf8').replace(/\{' '\}/gu, ' ').replace(/<[^>]+>/gu, '').replace(/\s+/gu, ' ');
+    expect(terms).toContain('email admin@zodiacs.org with the day you paid and the email address you gave at checkout');
+    expect(CHECKOUT_WORDS.verifyRefused).toContain('If you paid, email admin@zodiacs.org with the day you paid and the email address you gave at checkout.');
   });
 });
