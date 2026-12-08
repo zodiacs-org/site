@@ -38,7 +38,8 @@ describe('registry pastel polish', () => {
     const bag = source.slice(source.indexOf('    function CampaignBag('), source.indexOf('\n    const ASTROFOLIO_SHOP_PRODUCTS'));
     expect(runway).toContain('src={`/assets/zodiac-icons/48/${item.asset.sign}.webp`}');
     expect(look).toContain('src={`/assets/sculptures/512/${slug}.webp`}');
-    expect(look).toContain('srcSet={`/assets/sculptures/512/${slug}.webp 512w, /assets/sculptures/1024/${slug}.webp 1024w`}');
+    expect(look).toContain('srcSet={artworkSrcset(slug)}');
+    expect(source).toContain('return `/assets/sculptures/512/${slug}.webp 512w, /assets/sculptures/768/${slug}.webp 768w, /assets/sculptures/1024/${slug}.webp 1024w`;');
     expect(look).toContain('alt={`${item.name} Zodiac artwork`}');
     expect(look).toContain('src={`/assets/constellations/${slug}.svg`}');
     expect(bag).toContain('src={`/assets/zodiac-icons/128/${sign.asset.sign}.webp`}');
@@ -147,7 +148,13 @@ describe('registry pastel polish', () => {
     const campaign = css.slice(css.indexOf('/* Astrofolio · Campaign'));
     expect(cssRule(css, '.consumer-registry .terminal-consumer-hero__kicker {')).toContain('font: italic 500');
     expect(cssRule(campaign, '.campaign-hero__word {')).toContain('var(--serif)');
-    expect(cssRule(campaign, '.campaign-hero__caption h1 {')).toContain('var(--serif)');
+    // The film's headline is the collection's h2 since the story-first
+    // edition took the page's h1 (ZOD-427).
+    expect(cssRule(campaign, '.campaign-hero__caption h2 {')).toContain('var(--serif)');
+    expect(campaign).not.toContain('.campaign-hero__caption h1');
+    expect(cssRule(campaign, '.edition h1 {')).toContain('var(--edition-serif)');
+    expect(cssRule(campaign, '.edition__name {')).toContain('var(--edition-serif)');
+    expect(cssRule(campaign, '.edition__kicker {')).toContain('italic 400');
     expect(cssRule(campaign, '.campaign-runway__head h2 {')).toContain('var(--serif)');
     expect(cssRule(campaign, '.campaign-look h3 {')).toContain('var(--serif)');
     expect(cssRule(css, '.consumer-registry .consumer-section-head h2,')).toContain('var(--serif)');
@@ -156,8 +163,8 @@ describe('registry pastel polish', () => {
     expect(cssRule(campaign, '.campaign-button {')).toContain('var(--sans)');
     // Phones: the headline becomes a tracked sans line above the serif name.
     const phoneCaption = campaign.slice(campaign.indexOf('/* The phone opening ends like a campaign page'));
-    expect(cssRule(phoneCaption, '.campaign-hero__caption h1 {')).toContain('text-transform: uppercase;');
-    expect(cssRule(phoneCaption, '.campaign-hero__caption h1 {')).toContain('var(--sans)');
+    expect(cssRule(phoneCaption, '.campaign-hero__caption h2 {')).toContain('text-transform: uppercase;');
+    expect(cssRule(phoneCaption, '.campaign-hero__caption h2 {')).toContain('var(--sans)');
     expect(cssRule(phoneCaption, '.campaign-hero__caption > .campaign-hero__name {')).toContain('var(--serif)');
     expect(cssRule(phoneCaption, '.campaign-discover__pill {')).toContain('min-height: 44px;');
     expect(campaign).toContain('.campaign-hero__caption > .campaign-hero__name,\n    .campaign-discover { display: none; }');
@@ -223,16 +230,21 @@ describe('registry pastel polish', () => {
     expect(stack).toContain('.campaign-stack > .campaign-runway[data-mode="carousel"] .campaign-runway__track { overflow-y: hidden; }');
     // Every beat is a scroll-driven animation on the page's own scroll, set
     // only where the browser runs them and motion is welcome. Everywhere else
-    // the opening scrolls away before the runway as a plain column.
-    const beats = stack.slice(stack.indexOf('@supports (animation-timeline: scroll()) and (animation-range: 0% 100%) {'), stack.indexOf('@media (max-width: 900px) and (prefers-reduced-motion: reduce) {'));
-    expect(beats).toContain('@supports (animation-timeline: scroll()) and (animation-range: 0% 100%) {\n      @media (max-width: 900px) and (prefers-reduced-motion: no-preference) {\n        .campaign-stack > .campaign-hero { position: sticky; top: 0; z-index: 0; }');
-    expect(stack.slice(0, stack.indexOf('@supports (animation-timeline: scroll()) and (animation-range: 0% 100%) {'))).not.toContain('position: sticky');
-    expect(beats).toContain('animation: campaign-film-dim linear both;\n          animation-timeline: scroll(root);\n          animation-range: 0 calc(var(--stack-span) * .56);');
-    expect(beats).toContain('animation: campaign-caption-fade linear both, campaign-caption-lift linear both;\n          animation-timeline: scroll(root), scroll(root);\n          animation-range: 0 calc(var(--stack-span) * .38), 0 var(--stack-span);');
+    // the opening scrolls away before the runway as a plain column. Since the
+    // story-first edition comes first (ZOD-427), the beats run on the stack's
+    // own view timeline: its contain range begins as the stack's top meets
+    // the top of the screen, where the page's scroll began before.
+    const supports = '@supports (view-timeline: --campaign-stack block) and (animation-range: 0% 100%) {';
+    const beats = stack.slice(stack.indexOf(supports), stack.indexOf('@media (max-width: 900px) and (prefers-reduced-motion: reduce) {'));
+    expect(beats).toContain(`${supports}\n      @media (max-width: 900px) and (prefers-reduced-motion: no-preference) {\n        .campaign-stack { view-timeline: --campaign-stack block; }\n        .campaign-stack > .campaign-hero { position: sticky; top: 0; z-index: 0; }`);
+    expect(stack.slice(0, stack.indexOf(supports))).not.toContain('position: sticky');
+    expect(beats).not.toContain('scroll(root)');
+    expect(beats).toContain('animation: campaign-film-dim linear both;\n          animation-timeline: --campaign-stack;\n          animation-range: contain 0% contain calc(var(--stack-span) * .56);');
+    expect(beats).toContain('animation: campaign-caption-fade linear both, campaign-caption-lift linear both;\n          animation-timeline: --campaign-stack, --campaign-stack;\n          animation-range: contain 0% contain calc(var(--stack-span) * .38), contain 0% contain var(--stack-span);');
     // The looks rise as one track, easing out, so they arrive fast and
     // settle; the disc row follows them in.
-    expect(beats).toContain('.campaign-stack > .campaign-runway[data-mode="carousel"] .campaign-runway__track {\n          animation: campaign-runway-rise cubic-bezier(.215, .61, .355, 1) both;\n          animation-timeline: scroll(root);\n          animation-range: calc(var(--stack-span) * .3) calc(var(--stack-span) * .8);');
-    expect(beats).toContain('.campaign-stack > .campaign-runway[data-mode="carousel"] .campaign-runway__dots {\n          animation: campaign-dots-in linear both;\n          animation-timeline: scroll(root);\n          animation-range: calc(var(--stack-span) * .55) calc(var(--stack-span) * .85);');
+    expect(beats).toContain('.campaign-stack > .campaign-runway[data-mode="carousel"] .campaign-runway__track {\n          animation: campaign-runway-rise cubic-bezier(.215, .61, .355, 1) both;\n          animation-timeline: --campaign-stack;\n          animation-range: contain calc(var(--stack-span) * .3) contain calc(var(--stack-span) * .8);');
+    expect(beats).toContain('.campaign-stack > .campaign-runway[data-mode="carousel"] .campaign-runway__dots {\n          animation: campaign-dots-in linear both;\n          animation-timeline: --campaign-stack;\n          animation-range: contain calc(var(--stack-span) * .55) contain calc(var(--stack-span) * .85);');
     expect(beats).not.toContain('.campaign-look');
     expect(stack).toContain('@keyframes campaign-film-dim { from { opacity: 0; } to { opacity: .9; } }');
     expect(stack).toContain('@keyframes campaign-caption-fade { from { opacity: 1; } to { opacity: 0; } }');

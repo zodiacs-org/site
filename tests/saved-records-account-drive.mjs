@@ -197,6 +197,41 @@ try {
     base = baseURL;
     ({ computeKnownTime, waitKeepState, keep, downloadBytes, waitRecordsSettled, recordCount, durableRows } = recordHelpers(base));
 
+    await check('Astrofolio opens public, follows the verified saved sign and restores the opening runway on revocation', async () => {
+      const { context } = await newContext();
+      const page = await context.newPage();
+      let resume;
+      const held = new Promise((resolve) => { resume = resolve; });
+      try {
+        await signIn(page, SESSION_A);
+        await page.evaluate(({ owner, id }) => {
+          localStorage.setItem(owner, JSON.stringify({ version: 1, accountId: id }));
+          localStorage.setItem('zodiacs:today-sun-sign:v1', 'scorpio');
+        }, { owner: OWNER_KEY, id: A });
+        await page.clock.setFixedTime(new Date('2026-12-04T12:00:00Z'));
+        await page.route('**/_astro/profile-access-autostart.*.js', async (route) => {
+          await held;
+          await route.continue();
+        });
+        await page.goto(`${base}/astrofolio/`, { waitUntil: 'commit' });
+        const edition = page.locator('#edition');
+        await edition.locator('button[aria-pressed="true"]').waitFor();
+        assert.equal(await page.evaluate(() => window.zodiacsProfileAccess.canRead()), false);
+        assert.equal(await edition.getAttribute('data-edition'), 'sagittarius');
+        resume();
+        await waitGrant(page, 'account');
+        await page.waitForSelector('#edition[data-edition="scorpio"] button[aria-pressed="true"]');
+        assert.equal(await page.locator('#campaign-runway-title').textContent(), 'All twelve, starting with Scorpio.');
+        await page.evaluate(() => window.dispatchEvent(new Event('zodiacs:profile-lease-revoke')));
+        await page.waitForSelector('#edition[data-edition="sagittarius"] button[aria-pressed="true"]');
+        assert.equal(await page.locator('#campaign-runway-title').textContent(), 'All twelve, starting with Sagittarius.');
+        assert.equal(await edition.locator('[data-edition-story="scorpio"] [data-edition-tag]').textContent(), '');
+      } finally {
+        resume();
+        await context.close();
+      }
+    });
+
     await check('real coordinator: bind an empty browser, keep for the account, sign out keeping this device: retained read-only with the exact bytes', async () => {
       const { context, blocked, calls, errors } = await newContext();
       const page = await context.newPage();

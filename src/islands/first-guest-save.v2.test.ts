@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_PROFILE_ACCESS_REEVALUATE_EVENT, ACCOUNT_V2_PROFILE_ACCESS_KEY } from '../lib/account-v2/profile-access';
+import { ACCOUNT_PROFILE_ACCESS_REEVALUATE_EVENT } from '../lib/account-v2/profile-access';
 import { ACCOUNT_V2_PROFILE_REVOKE_EVENT } from '../lib/account-v2/profile-lease';
-import { ACCOUNT_V2_LOCAL_OWNER_KEY, ACCOUNT_V2_RETAINED_OWNER_KEY } from '../lib/account-v2/storage-identity';
+import { PROFILE_ACCESS_HEAD_SCRIPT } from '../lib/account-v2/profile-access-page';
+import { ACCOUNT_V2_LOCAL_OWNER_KEY } from '../lib/account-v2/storage-identity';
 
 /**
  * A first-time guest with encrypted account sync on: empty storage, not
@@ -69,13 +70,7 @@ beforeEach(async () => {
   vi.stubEnv('PUBLIC_ACCOUNT_SYNC_V2_ENABLED', '1');
   vi.stubEnv('PUBLIC_SUPABASE_URL', '');
   // The exact inline reader Base.astro puts in every v2 page head.
-  const base = readFileSync(new URL('../layouts/Base.astro', import.meta.url), 'utf8');
-  const start = base.indexOf('profileRetainedOwnerKey: ACCOUNT_V2_RETAINED_OWNER_KEY,');
-  const open = base.indexOf('}}>', start) + 3;
-  new Function('window', 'localStorage', 'sessionStorage', 'profileAccessKey', 'profileOwnerKey', 'profileRetainedOwnerKey',
-    base.slice(open, base.indexOf('</script>', open)))(
-    win, local, session, ACCOUNT_V2_PROFILE_ACCESS_KEY, ACCOUNT_V2_LOCAL_OWNER_KEY, ACCOUNT_V2_RETAINED_OWNER_KEY,
-  );
+  new Function('window', 'localStorage', 'sessionStorage', PROFILE_ACCESS_HEAD_SCRIPT)(win, local, session);
   // Count the on-demand loads while keeping the real bootstrap.
   const request = await import('../lib/account-v2/profile-access-request');
   importBootstrap = vi.fn(() => import('../lib/account-v2/profile-access-autostart'));

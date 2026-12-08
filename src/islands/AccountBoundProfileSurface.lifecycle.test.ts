@@ -1,10 +1,10 @@
-import { readFileSync } from 'node:fs';
 import { h } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import { parseFragment } from 'parse5';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthChangeEvent } from '@supabase/supabase-js';
 import { ACCOUNT_V2_PROFILE_ACCESS_KEY } from '../lib/account-v2/profile-access';
+import { PROFILE_ACCESS_HEAD_SCRIPT } from '../lib/account-v2/profile-access-page';
 import { ACCOUNT_BOUNDARY_PROFILE_KEYS } from '../lib/account-v2/profile-boundary';
 import {
   ACCOUNT_V2_LOCAL_OWNER_KEY,
@@ -196,14 +196,7 @@ const locks = { shared: 0, held: 0 };
 
 /** Runs the exact pre-hydration reader from Base.astro against these stores. */
 function installBaseReader(win: object) {
-  const base = readFileSync(new URL('../layouts/Base.astro', import.meta.url), 'utf8');
-  const start = base.indexOf('profileRetainedOwnerKey: ACCOUNT_V2_RETAINED_OWNER_KEY,');
-  const open = base.indexOf('}}>', start) + 3;
-  const body = base.slice(open, base.indexOf('</script>', open));
-  expect(body).toContain('window.zodiacsProfileAccess = Object.freeze');
-  new Function('window', 'localStorage', 'sessionStorage', 'profileAccessKey', 'profileOwnerKey', 'profileRetainedOwnerKey', body)(
-    win, local, session, ACCOUNT_V2_PROFILE_ACCESS_KEY, ACCOUNT_V2_LOCAL_OWNER_KEY, ACCOUNT_V2_RETAINED_OWNER_KEY,
-  );
+  new Function('window', 'localStorage', 'sessionStorage', PROFILE_ACCESS_HEAD_SCRIPT)(win, local, session);
 }
 
 const reader = () => (window as unknown as {
