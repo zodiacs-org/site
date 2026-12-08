@@ -435,7 +435,7 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
 - `public/assets/og/v7/terminal.png` ← `npm run data:og -- --only-terminal-card`
   (Terminal's card: v6's desk from `build-astrofolio-identity.mjs` with the
   lockup's footer row; v6 stays published)
-- `public/assets/og/v8/` (`home-20261019.jpg`, `sign/{slug}.jpg` and
+- `public/assets/og/v8/` (`home-20261207.jpg`, `sign/{slug}.jpg` and
   `horoscope/{slug}[-{surface}].jpg`) ← `npm run data:og -- --only-art-cards`
   (the art share cards, owner-chosen 2026-10-19: the homepage card, which is
   also the site's fallback, cut from the hero poster; the twelve sign guide
@@ -447,7 +447,10 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   heroes. Not in the drift job (Chromium and libvips output);
   `verify-og-cards` checks them. The v2 homepage, sign and horoscope cards
   stay published for links already shared, and the run rewrites only the v2
-  manifest's fallback line)
+  manifest's fallback line. The homepage card carries the hero's headline
+  (ZOD-449, 2026-12-07) and redraws alone with `--only-home-art-card`; the
+  2026-10-19 card `home-20261019.jpg` (`REPLACED_HOME_ART_CARD`) stays
+  published byte for byte, in the same folder's ceiling)
 - `public/assets/og/v8/{es,fr,it,pt}/` (`home.jpg`, `sign/{slug}.jpg`, and
   for Spanish and Portuguese `horoscope/{slug}.jpg`) ← `npm run data:og --
   --only-localized-art-cards` (the same art cards in each locale's own

@@ -1,12 +1,13 @@
 {
   "version": 1,
-  "id": "zod-427-astrofolio-story-first-2026-12-07",
-  "baseCommit": "aa42748255294fc6b21c96f31318a05ae5203acf",
+  "id": "zod-427-astrofolio-story-first-2026-12-08",
+  "baseCommit": "b7b324097660f2e0af10c355dee47c4362691fa4",
   "protectedPaths": [
     "public/assets/app.js",
     "scripts/build-app.mjs",
     "scripts/registry-consumer-contract.test.mjs",
     "scripts/registry-pastel-polish.test.mjs",
-    "src/app.jsx"
+    "src/app.jsx",
+    "src/pages/[sign]/index.astro"
   ]
 }

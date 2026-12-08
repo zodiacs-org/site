@@ -18,6 +18,15 @@ examples in the tools' field descriptions and two review cases with invented
 details (a reader in Mexico City, and a wedding in Lisbon on 18 September 2027
 at 16:30). No tool, schema or behaviour changes. It has not been submitted.
 
+Note added 7 December 2026: Zodiacs 0.7.3 is prepared locally for the next
+submission (`integrations/packages/zodiacs-sky-0.7.3.zip`, 229,415 bytes, SHA-256
+`828711709bb8663998afc7490f5177629bd0cc2918a59a2d75bb5bce5971a031`). It gives the sky fact
+check, the first starter prompt's tool, a Zodiacs card in the feature cards'
+panel (`features-v5`), with the fact in one line, a retrograde check's next
+turn and one next step in its answer. Its listing words and review cases are
+0.7.2's. It has not been uploaded or submitted: that waits for Dias's yes, and
+`PORTAL_REVIEW.md` records what it changes.
+
 Note added 4 December 2026 and updated 7 December 2026: Zodiacs 0.7.2 is
 prepared locally for the next submission
 (`integrations/packages/zodiacs-sky-0.7.2.zip`, 228,725 bytes, SHA-256

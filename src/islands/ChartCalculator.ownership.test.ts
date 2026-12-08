@@ -93,6 +93,7 @@ function harness() {
   context.loadCalculatorReceipt = () => Promise.resolve({ computeCalculatorReceipt: (calculation: any) => { calls.push('portable-natal'); return { chart: chart(calculation), envelopeJson: 'synthetic exact envelope' }; } });
   context.loadNotices = () => Promise.resolve({ resolveEngine2Notices: () => [] });
   context.loadInterpretations = () => Promise.resolve({ bigThree: () => 'Synthetic reading' });
+  context.loadChartMirror = () => Promise.resolve({ default: () => null, mirrorCue: () => 'Synthetic cue' });
   context.importModule = (path: string) => modules.get(path) ?? Promise.resolve(
     path === '../lib/chart-signature' ? { chartSignature: () => ({ title: 'Synthetic signature' }) }
       : path === './PositionsShareSurface' ? { preparePrimaryShareArtifact: async () => ({ synthetic: true }), sharePrimaryArtifact: async () => 'saved' }

@@ -1813,7 +1813,7 @@ describe('the engine coherence ledger', () => {
       ['src/lib/compute-api/elections.ts', { symbols: ['signChange', 'lastAspectBefore', 'voidSpans', 'moonIngressInstants', 'houseSampleAt', 'angularSpans'], sha256: '06a04000c54284a84183eba7a7aba179c1d73b0f5bcb89eed4c9d6083025f905' }],
       ['src/lib/engine/lite.ts', { symbols: ['daysSinceJ2000', 'sunLongitude', 'moonLongitude', 'moonPhaseAngle', 'moonIllumination', 'moonPhaseName'], sha256: '3917e337ff068a0a7121eea11cea8dd982378310b60d55088fe3805d5dedf1bd' }],
       ['src/lib/engine/obliquity.ts', { symbols: ['ARGUMENTS', 'MULTIPLIERS', 'DE_COEFF_TEXT', 'DE_OFFSET', 'deCoeffs', 'trueObliquity'], sha256: 'b54d6ed492cde042bcf91ba85b909947c547965af765681a08898e3542af1db6' }],
-      ['src/lib/engine/transit-scan-core.ts', { symbols: ['refineLongitudeExtremum', 'stationBreakpoints', 'scanTransitContactsWith'], sha256: 'c664d9b7540e73250b03548598f93446918f69a96c020a386d83e330678c4a32' }],
+      ['src/lib/engine/transit-scan-core.ts', { symbols: ['refineLongitudeExtremum', 'stationBreakpoints', 'scanTransitContactsWith'], sha256: '3ad1530c83545170b9bc261bdc04c8f1a4dae3a43cfcec2c1e1a1ab74e0fe837' }],
       ['src/lib/engine/transit-window-core.ts', { symbols: ['makeTrajectory', 'createTransitWindowScanner'], sha256: 'c8b79fbb598ca9e6bdc788542c3a071d705f90eb2a74d72339e65db7c4460744' }],
       ['src/lib/events/watch.ts', { symbols: ['equationOfTimeMinutes', 'antisolarLongitude', 'angularGap'], sha256: '48a6726095269e0a80fdc665cbf7709801c16c40d6699f4ae85e47672e7ef0bc' }],
       ['src/lib/good-days/find.ts', { symbols: ['retroFlags', 'daySkies', 'retrogradePeriods'], sha256: '7f63fd55f2e31328a21474c24dae7b832a226858623a0c783eb85191656e3011' }],

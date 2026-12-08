@@ -22,7 +22,7 @@ import { goodDaysData, goodDaysInput } from './features/good-days';
 import { tarotData, tarotInput } from './features/tarot';
 import { MOMENT_CHART_TOOL, MOMENT_ROUTING, momentChartData, momentChartInput } from './features/moment-chart-contract';
 
-export const AI_VERSION = '0.7.2';
+export const AI_VERSION = '0.7.3';
 export const AI_RESULT_SCHEMA = 'zodiacs.ai-tool-result.v1';
 /** The released tools: what the reviewed plugin offers. */
 export const AI_TOOL_NAMES = ['get_capabilities', 'get_sky', 'get_upcoming_events', 'check_sky_fact', 'get_horoscope', 'open_chart_studio'] as const;
@@ -191,17 +191,19 @@ export const LEGACY_READINGS_SKY_EVENTS_URI = 'ui://zodiacs/readings-v4.html';
 /** Every earlier address of that panel, newest first. It moves with the readings panel (0.7.0 from readings-v6, then from readings-v8, and 0.7.2 from readings-v10). */
 export const LEGACY_READINGS_SKY_EVENTS_URIS = ['ui://zodiacs/readings-v10.html', 'ui://zodiacs/readings-v8.html', 'ui://zodiacs/readings-v6.html', LEGACY_READINGS_SKY_EVENTS_URI] as const;
 /**
- * The branded inline card panel for the seven feature funnels (eight tools: astrocartography, Vedic signs, Year Ahead
- * Score, solar return, good days, retrogrades for you, Your Day, and numerology; tarot intentionally excluded).
- * Registered only when at least one of those tools is offered, so flag-off output stays byte-identical.
+ * The branded inline card panel for the sky fact check and the seven feature funnels (nine tools: check_sky_fact,
+ * astrocartography, Vedic signs, Year Ahead Score, solar return, good days, retrogrades for you, Your Day, and
+ * numerology; tarot intentionally excluded). Since 0.7.3 check_sky_fact, one of the six released tools, opens it, so
+ * the panel is registered on every server, appended after every other resource.
  */
-export const FEATURES_URI = 'ui://zodiacs/features-v4.html';
+export const FEATURES_URI = 'ui://zodiacs/features-v5.html';
 /**
  * The feature cards' earlier addresses, newest first. 0.7.0 moved the panel from features-v1 for the cards' new pictures
  * and translated page links; it moved from features-v2 when the cards began taking the list of translated pages from
- * each answer, and 0.7.2 moved it from features-v3 for the dedicated headline, next step and sky alert slots.
+ * each answer, 0.7.2 moved it from features-v3 for the dedicated headline, next step and sky alert slots, and 0.7.3
+ * moved it from features-v4 for the sky fact check's card.
  */
-export const LEGACY_FEATURES_URIS = ['ui://zodiacs/features-v3.html', 'ui://zodiacs/features-v2.html', 'ui://zodiacs/features-v1.html'] as const;
+export const LEGACY_FEATURES_URIS = ['ui://zodiacs/features-v4.html', 'ui://zodiacs/features-v3.html', 'ui://zodiacs/features-v2.html', 'ui://zodiacs/features-v1.html'] as const;
 export const LEGACY_OCCASIONS_URIS = ['ui://zodiacs/occasions-v11.html', 'ui://zodiacs/occasions-v10.html', 'ui://zodiacs/occasions-v9.html', 'ui://zodiacs/occasions-v8.html', 'ui://zodiacs/occasions-v7.html', 'ui://zodiacs/occasions-v6.html', 'ui://zodiacs/occasions-v5.html', 'ui://zodiacs/occasions-v4.html', 'ui://zodiacs/occasions-v3.html', 'ui://zodiacs/occasions-v2.html', 'ui://zodiacs/occasions-v1.html'] as const;
 export const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true } as const;
 
@@ -457,7 +459,15 @@ const dataSchemas = {
   get_moment_chart: momentChartData,
   get_sky: z.object({ mode: z.enum(['current-instant', 'requested-instant']), time: localTime, calculation: calculationOf(positionResult), moonPhase: z.object({ name: z.string(), angle: z.number(), illumination: z.number() }), interpretation: z.literal('Astronomical calculations; no personal prediction is supplied.') }),
   get_upcoming_events: z.object({ from: z.string(), to: z.string(), zone: z.string(), events: z.array(event), calculation: calculationOf(computeValue('EventsResult')), completeness: z.literal('tested-not-proven') }),
-  check_sky_fact: z.object({ answer: z.enum(['true', 'false', 'depends']), calculation: calculationOf(computeValue('SkyFactResult')), interpretation: z.literal('The verdict checks an astronomical proposition, not an astrological prediction.') }),
+  check_sky_fact: z.object({
+    answer: z.enum(['true', 'false', 'depends']), calculation: calculationOf(computeValue('SkyFactResult')), interpretation: z.literal('The verdict checks an astronomical proposition, not an astrological prediction.'),
+    /** 0.7.3: the fact in one plain line, from the answer's own numbers (./features/sky-fact.ts). */
+    headline: z.string().optional(),
+    /** 0.7.3: for a retrograde check, when the planet next turns and in which sign, when the search finds it inside the engine's span. */
+    nextChange: z.string().optional(),
+    /** 0.7.3: one next step drawn from the kind of check. */
+    nextStep: z.string().optional(),
+  }),
   get_horoscope: horoscope,
   get_occasion_sky: occasionSky,
   get_life_milestones: lifeMilestones,

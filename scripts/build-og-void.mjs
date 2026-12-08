@@ -30,6 +30,7 @@
  *   npm run data:og -- --only-registry    # the Registry's v4 lot and hub cards (build-registry-og.mjs)
  *   npm run data:og -- --only-terminal-card # Terminal's v7 card
  *   npm run data:og -- --only-art-cards   # every English art card (v8, JPEG): homepage, signs, horoscopes, twins, thesis and the art page families
+ *   npm run data:og -- --only-home-art-card # the homepage art card alone (v8, JPEG), and the manifest's fallback line
  *   npm run data:og -- --only-chart-twins-card # the chart twins art card alone (v8, JPEG)
  *   npm run data:og -- --only-thesis-art-card # the thesis art card alone (v8, JPEG)
  *   npm run data:og -- --only-art-page-cards # the single page art cards alone (v8/tool, JPEG)
@@ -129,6 +130,7 @@ const {
   REPLACED_ART_PAGE_CARDS,
   REPLACED_BIRTHDAY_ART_CARDS,
   REPLACED_CHART_TWINS_ART_CARD,
+  REPLACED_HOME_ART_CARD,
   ART_PAGE_CARD_SHADE,
   artPageCardSpec,
   BIRTHDAY_ART_CARD_ART,
@@ -946,9 +948,10 @@ const ART_PAGE_FAMILIES = {
     cards: () => ART_PAGE_CARD_KEYS.map((key) => [artPageCardSpec(key).card, () => artPageCard(key)]),
     paintings: () => ART_PAGE_CARD_KEYS.map((key) => artPageCardSpec(key).art.src),
     quality: ART_PAGE_CARD_QUALITY.page,
-    // The cards the 2026-11-28 redraw replaced, and the chart twins card the
-    // 2026-12-03 redraw replaced, stay published in the same folder and count toward its ceiling.
-    ceiling: () => [[...ART_CARDS, ...REPLACED_ART_PAGE_CARDS, REPLACED_CHART_TWINS_ART_CARD], ART_CARDS_MAX_TOTAL_BYTES],
+    // The cards the 2026-11-28 redraw replaced, the chart twins card the
+    // 2026-12-03 redraw replaced and the 2026-10-19 homepage card stay
+    // published in the same folder and count toward its ceiling.
+    ceiling: () => [[...ART_CARDS, ...REPLACED_ART_PAGE_CARDS, REPLACED_CHART_TWINS_ART_CARD, REPLACED_HOME_ART_CARD], ART_CARDS_MAX_TOTAL_BYTES],
   },
   pair: {
     flag: '--only-pair-art-cards',
@@ -1783,6 +1786,25 @@ if (process.argv.includes('--only-chart-twins-card')) {
   await mkdir(dirname(output), { recursive: true });
   await writeFile(output, bytes);
   console.log(`Done: ${CHART_TWINS_ART_CARD}, ${(bytes.length / 1024).toFixed(0)}KB.`);
+  process.exit(0);
+}
+
+// The homepage's art card, alone, so the published v8 cards keep their
+// bytes, with the English manifest's fallback line. A new headline takes a
+// new dated name (HOME_ART_CARD); the card it replaces stays published.
+// --only-art-cards draws it with the rest.
+if (process.argv.includes('--only-home-art-card')) {
+  console.log('Rendering the homepage art card…');
+  ART.poster = await b64('public/assets/hero/zodiacs-hero-poster.jpg', 'image/jpeg');
+  const raw = await capture(artHomeCard(), fitArtNames);
+  await browser.close();
+  const bytes = await sharp(raw).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+  if (bytes.length > ART_CARD_MAX_BYTES) throw new Error(`${HOME_ART_CARD}: ${bytes.length} bytes, over the ${ART_CARD_MAX_BYTES}-byte budget`);
+  const output = resolve(root, `public${HOME_ART_CARD}`);
+  await mkdir(dirname(output), { recursive: true });
+  await writeFile(output, bytes);
+  await writeEnglishManifest();
+  console.log(`Done: ${HOME_ART_CARD}, ${(bytes.length / 1024).toFixed(0)}KB.`);
   process.exit(0);
 }
 

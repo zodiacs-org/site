@@ -18,6 +18,7 @@ import {
   HOME_ART_CARD_COPY,
   HOME_ART_CARD_CROP,
   HOME_ART_CARD_SCRIM,
+  REPLACED_HOME_ART_CARD,
   SIGN_ART_CARD_ART,
   SIGN_ART_CARD_SHADE,
   THESIS_ART_CARD,
@@ -154,7 +155,11 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
 
   it('names its JPEGs in a folder of their own, the homepage card dated for its immutable cache', () => {
     expect(ART_CARD_DIR).toBe('/assets/og/v8');
-    expect(HOME_ART_CARD).toBe('/assets/og/v8/home-20261019.jpg');
+    expect(HOME_ART_CARD).toBe('/assets/og/v8/home-20261207.jpg');
+    // The 2026-10-19 card, with the earlier headline, stays published for links already shared.
+    expect(REPLACED_HOME_ART_CARD).toBe('/assets/og/v8/home-20261019.jpg');
+    expect(readFileSync(new URL(`../../public${REPLACED_HOME_ART_CARD}`, import.meta.url)).length).toBeGreaterThan(0);
+    expect(ART_CARDS).not.toContain(REPLACED_HOME_ART_CARD);
     expect(signArtCard('aries')).toBe('/assets/og/v8/sign/aries.jpg');
     expect(() => signArtCard('ophiuchus')).toThrow(/unknown sign/u);
     expect(horoscopeArtCard('aries', 'today')).toBe('/assets/og/v8/horoscope/aries.jpg');
@@ -173,8 +178,11 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
     expect(ART_CARD_DISC).toBeGreaterThanOrEqual(128);
     expect(read('scripts/build-og-void.mjs')).toContain('public/assets/zodiac-icons/400/${s.slug}.webp');
     const config = JSON.parse(read('vercel.json')) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
-    const rule = config.headers.find((entry) => entry.source === HOME_ART_CARD);
-    expect(rule?.headers.find((header) => header.key === 'Cache-Control')?.value).toBe('public, max-age=31536000, immutable');
+    for (const card of [HOME_ART_CARD, REPLACED_HOME_ART_CARD]) {
+      const rule = config.headers.find((entry) => entry.source === card);
+      expect(rule?.headers.find((header) => header.key === 'Cache-Control')?.value, card).toBe('public, max-age=31536000, immutable');
+    }
+    expect(read('scripts/build-og-void.mjs')).toContain("process.argv.includes('--only-home-art-card')");
   });
 
   it('is what the homepage, the fallback and every page with a sign or horoscope card link', () => {

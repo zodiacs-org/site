@@ -189,9 +189,9 @@ function selectedAspects(options: TransitScanOptions): AspectType[] {
   return MAJOR_ASPECT_ORDER.filter((aspect) => selected.has(aspect));
 }
 
-function refineLongitudeExtremum(
-  ephemeris: TransitEphemeris,
-  body: TransitBody,
+export function refineLongitudeExtremum(
+  ephemeris: Pick<TransitEphemeris, 'bodyLongitude'>,
+  body: BodyName,
   fromMs: number,
   toMs: number,
   maximize: boolean,
