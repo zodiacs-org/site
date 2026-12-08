@@ -71,6 +71,9 @@ import { expectedCapabilityReply } from '../../../tests/helpers/de440-capabiliti
  * panel (features-v5): its tools/list entry gains the readings icon, the two panel addresses in _meta and three optional
  * output fields (as073), and every scenario's resources/list now ends with the features panel and its earlier
  * addresses, since one of the six released tools opens it. Nothing else in any scenario changes.
+ * Wave 1 (still 0.7.3) appends one fact to the server instructions in every scenario (CARD_FACTS in
+ * src/ai-tools/server.ts): what a Zodiacs card already shows, and the answer fields that each hold one line. Only the
+ * initialize text changes; every tools/list and resources/list answer, and every other answer here, keeps its bytes.
  */
 const FIXTURE = new URL('./flag-off.fixture.json', import.meta.url);
 const servers: Server[] = [];

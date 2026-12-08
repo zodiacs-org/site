@@ -48951,6 +48951,13 @@ var ZONE_PATTERN13 = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+){0,3}$/;
 var zone7 = z22.string().min(1).max(64).regex(ZONE_PATTERN13).describe("The person's time zone, such as America/Mexico_City or America/New_York. Without it, times are in UTC.");
 var date = z22.string().regex(/^(?:18|19|20|21)\d{2}-\d{2}-\d{2}$/);
 var wallClock = z22.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
+var SKY_FACT_FIELDS = {
+  sign: ["body", "sign"],
+  retrograde: ["body"],
+  ingress: ["body", "sign"],
+  phase: ["phase"]
+};
+var SKY_FACT_CHECK = { sign: "A sign check", retrograde: "A retrograde check", ingress: "An ingress check", phase: "A Moon phase check" };
 var INPUT_SCHEMAS = {
   get_capabilities: z22.strictObject({}),
   open_chart_studio: z22.strictObject({}),
@@ -48959,7 +48966,14 @@ var INPUT_SCHEMAS = {
   get_upcoming_events: z22.strictObject({ from: instant3.optional(), to: instant3.optional(), zone: zone7.optional(), bodies: z22.array(z22.enum(EVENT_BODIES)).min(1).max(10).optional(), kinds: z22.array(z22.enum(EVENT_KINDS)).min(1).max(3).optional() }).superRefine((args, context) => {
     if ((!args.from || !args.to) && Object.keys(args).length !== 0) context.addIssue({ code: "custom", message: "Supply both from and to, or an empty object for the next seven days in UTC." });
   }),
-  check_sky_fact: z22.strictObject({ kind: z22.enum(["sign", "retrograde", "ingress", "phase"]), body: z22.enum(EVENT_BODIES).optional(), sign: z22.enum(SIGN_SLUGS2).optional(), phase: z22.enum(PHASE_NAMES).optional(), instant: instant3.optional(), date: date.optional(), zone: zone7.optional() }),
+  check_sky_fact: z22.strictObject({ kind: z22.enum(["sign", "retrograde", "ingress", "phase"]), body: z22.enum(EVENT_BODIES).optional(), sign: z22.enum(SIGN_SLUGS2).optional(), phase: z22.enum(PHASE_NAMES).optional(), instant: instant3.optional(), date: date.optional(), zone: zone7.optional() }).superRefine((args, context) => {
+    if (!Object.hasOwn(SKY_FACT_FIELDS, args.kind)) return;
+    const takes = SKY_FACT_FIELDS[args.kind];
+    for (const field of ["body", "sign", "phase"]) {
+      if (takes.includes(field) && args[field] === void 0) context.addIssue({ code: "custom", path: [field], message: `${field} is required.` });
+      else if (!takes.includes(field) && args[field] !== void 0) context.addIssue({ code: "custom", path: [field], message: `${SKY_FACT_CHECK[args.kind]} takes no ${field}.` });
+    }
+  }),
   get_occasion_sky: z22.strictObject({
     occasion: z22.enum(ASSISTANT_OCCASION_KINDS).describe("What the day is: wedding, anniversary, met (the day they met), birthday, pet, home, job, graduation, retirement or gathering."),
     date: date.optional().describe("The day, such as 2027-09-18 (years 1800 to 2199). Needed unless searchFrom and searchTo are given."),
@@ -50945,9 +50959,9 @@ var placeOf2 = (state) => `${signDegree(state.degree)}\xB0 ${signName11(state.si
 var NEVER_RETROGRADE = /* @__PURE__ */ new Set(["Sun", "Moon"]);
 var searchesNextTurn = (fact) => fact.kind === "retrograde" && !!fact.body && !NEVER_RETROGRADE.has(fact.body);
 var leftOpen = (result) => result.basis === "local-day" ? "the time of day" : "the time zone";
-function skyFactHeadline(result) {
+function skyFactHeadline(result, displayZone) {
   const { fact, facts, answer } = result;
-  const zone10 = result.fact.zone;
+  const zone10 = result.fact.zone ?? displayZone ?? null;
   const open = leftOpen(result);
   switch (fact.kind) {
     case "retrograde": {
@@ -51006,8 +51020,8 @@ function nextChangeFrom(result) {
   if (result.window) return new Date(result.window.to);
   return null;
 }
-function nextChangeSentence(result, station2) {
-  const when = whenOn(station2.at, result.fact.zone);
+function nextChangeSentence(result, station2, displayZone) {
+  const when = whenOn(station2.at, result.fact.zone ?? displayZone ?? null);
   return station2.type === "retrograde" ? `Its next retrograde begins ${when}, in ${signName11(station2.sign)}.` : `It turns direct ${when}, in ${signName11(station2.sign)}.`;
 }
 var READ_FOR_YOU = { Mercury: true, Venus: true, Mars: true };
@@ -51038,14 +51052,14 @@ function skyFactLinks(kind, origin, calendarLink2, methodLink2) {
   }
 }
 function skyFactExtras(result, options) {
-  const headline = skyFactHeadline(result);
+  const headline = skyFactHeadline(result, options.displayZone);
   let nextChange;
   const body3 = result.fact.body;
   if (searchesNextTurn(result.fact) && options.nextStation) {
     const from = nextChangeFrom(result);
     try {
       const station2 = from ? options.nextStation(result.fact.body, from) : null;
-      if (station2) nextChange = nextChangeSentence(result, station2);
+      if (station2) nextChange = nextChangeSentence(result, station2, options.displayZone);
     } catch {
     }
   }
@@ -51690,7 +51704,8 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
     const parsed2 = inputSchema.safeParse(input);
     if (!parsed2.success) {
       const range = tool === "get_occasion_sky" ? occasionDateRefusal(input) : null;
-      return failure(tool, "invalid-request", range ?? "Zodiacs could not use those details. Check the sign, date or time zone and try again.");
+      const fields2 = tool === "check_sky_fact" && parsed2.error.issues.every((issue) => issue.code === "custom") ? [...new Set(parsed2.error.issues.map((issue) => issue.message))].join(" ") : null;
+      return failure(tool, "invalid-request", range ?? fields2 ?? "Zodiacs could not use those details. Check the sign, date or time zone and try again.");
     }
     const child2 = childBirthDateRefusal(tool, parsed2.data, validationTime, context.hostZone);
     if (child2) return AGE_FIRST_TOOLS.has(tool) ? failure(tool, "invalid-request", UNDER_13_SENTENCE) : child2;
@@ -51874,8 +51889,15 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
             searchNextTurn = false;
           }
         }
+        let displayZone;
+        if (checked3.fact.zone === null && context.hostZone) {
+          try {
+            displayZone = await zoneAt(context.hostZone, "/zone", resolveZone);
+          } catch {
+          }
+        }
         try {
-          Object.assign(data, skyFactExtras(checked3, { offers: delight().offers, ...searchNextTurn ? { nextStation } : {} }));
+          Object.assign(data, skyFactExtras(checked3, { offers: delight().offers, ...searchNextTurn ? { nextStation } : {}, ...displayZone ? { displayZone } : {} }));
         } catch {
         }
         links = skyFactLinks(request2.kind, ORIGIN, calendarLink, methodLink);
@@ -53426,8 +53448,9 @@ var OUTSIDE_ZODIACS = "A request for one of those is outside Zodiacs even when i
 var WHICH_TOOL = "Which tool: a horoscope goes to get_horoscope even with no sign given, since the person picks the sign in its panel; a birth chart, rising sign or Moon sign asked for with no birth date in the conversation goes to open_chart_studio, which opens with no details and takes them from the person there, and to get_natal_chart once a birth date is given; two people with birth dates go to get_compatibility, as partners, friends, family or colleagues, and two Sun signs alone go to explain_astrology; the sign, decan or cusp of a calendar date goes to get_birthday; what Zodiacs can do, what can be asked of it and how it handles privacy goes to get_capabilities. Signs, dates and positions come from the tools, the well-known ones too, not from memory.";
 var ASK_FIRST = "Ask before using someone else's birth details.";
 var CHILD_HOROSCOPE = "There is no horoscope for a named child under 13, meaning a particular child the request names or points to, such as someone's nine-year-old daughter: not by sign, and not for a day, a week, a month or a year. A Sun sign on its own, with no name and no birth date, gets the general horoscope for that sign.";
+var CARD_FACTS = "A tool whose definition names a panel shows its answer as a Zodiacs card beside the reply, with the answer's first line, its scores or dates, the next step and the links; a line the card already shows reads twice when the reply repeats it. In a result, headline is the one line that stands on its own, skyAlert names the one major sky event of the next 48 hours, and nextStep says what Zodiacs can do from there. A planet's retrograde check also says when it next turns, in nextChange.";
 function instructions(accounts, occasions, coverage, goodDays = false) {
-  return "Zodiacs calculates the sky and publishes dated Sun-sign horoscopes. Its results keep calculated facts separate from what they mean in astrology, and say when an answer depends on the time zone. Calculation details such as versions, receipts and UTC are there for questions about how something was calculated. A URL in a result is complete as returned, including the query and the whole fragment after #, and a card link works only unchanged; where no card URL is returned, the returned page link takes its place. No Zodiacs link holds a birth date, birth time, birthplace or place name" + (occasions ? "; an occasion card link can hold coordinates rounded to two decimals." : ", or coordinates.") + " A birth time and a sign are taken as the person gives them, never guessed. " + ASK_FIRST + " Zodiacs never stores or logs birth details. Links never carry a birth year, a birth time, a birthplace or the names you give; a birthday link carries only the month and day." + (accounts ? ` ${SAVED_PAGE_EXCEPTION}` : "") + (occasions ? ` ${UNDER_13_INSTRUCTION}` : "") + ` ${CHILD_HOROSCOPE} If a person or a birth date is under 18, Zodiacs gives no reading framed as romance, attraction or a sexual relationship. Scores, ratings and astrological forecasts are astrology's reading, and each comes with a "Reading confidence NN%" label: it says how specific the details were, never the odds that an event happens. Zodiacs gives no betting tips, sports picks, investment timing, election forecasts or health predictions, and guarantees no outcome. It does not schedule anything, pick investments or give financial or medical advice. ` + OUTSIDE_ZODIACS + (occasions && coverage ? ` ${WHICH_TOOL}` : "") + (goodDays ? GOOD_DAYS_INSTRUCTION : "");
+  return "Zodiacs calculates the sky and publishes dated Sun-sign horoscopes. Its results keep calculated facts separate from what they mean in astrology, and say when an answer depends on the time zone. Calculation details such as versions, receipts and UTC are there for questions about how something was calculated. A URL in a result is complete as returned, including the query and the whole fragment after #, and a card link works only unchanged; where no card URL is returned, the returned page link takes its place. No Zodiacs link holds a birth date, birth time, birthplace or place name" + (occasions ? "; an occasion card link can hold coordinates rounded to two decimals." : ", or coordinates.") + " A birth time and a sign are taken as the person gives them, never guessed. " + ASK_FIRST + " Zodiacs never stores or logs birth details. Links never carry a birth year, a birth time, a birthplace or the names you give; a birthday link carries only the month and day." + (accounts ? ` ${SAVED_PAGE_EXCEPTION}` : "") + (occasions ? ` ${UNDER_13_INSTRUCTION}` : "") + ` ${CHILD_HOROSCOPE} If a person or a birth date is under 18, Zodiacs gives no reading framed as romance, attraction or a sexual relationship. Scores, ratings and astrological forecasts are astrology's reading, and each comes with a "Reading confidence NN%" label: it says how specific the details were, never the odds that an event happens. Zodiacs gives no betting tips, sports picks, investment timing, election forecasts or health predictions, and guarantees no outcome. It does not schedule anything, pick investments or give financial or medical advice. ` + OUTSIDE_ZODIACS + (occasions && coverage ? ` ${WHICH_TOOL}` : "") + ` ${CARD_FACTS}` + (goodDays ? GOOD_DAYS_INSTRUCTION : "");
 }
 var PANELS = {
   get_upcoming_events: { uri: WIDGET_URI, icon: "sky-calendar" },
@@ -53502,7 +53525,7 @@ function createAiServer(dependencies, watch, account, route = {}) {
     title: "Zodiacs Chart Studio",
     mimeType: "text/html;profile=mcp-app",
     _meta: { ui: { csp: { connectDomains: [], resourceDomains: [] }, prefersBorder: true }, "openai/widgetDescription": "An interactive birth chart the person fills in themselves, calculated inside the panel. Only parts they choose to share reach the conversation." }
-  }, () => ({ contents: [{ uri, mimeType: "text/html;profile=mcp-app", text: STUDIO_HTML, _meta: panelMeta("fullscreen") }] }));
+  }, () => ({ contents: [{ uri, mimeType: "text/html;profile=mcp-app", text: STUDIO_HTML, _meta: panelMeta("fullscreen", false, void 0, true) }] }));
   const tools = offeredTools(dependencies);
   const switches = { yearScorePeople: yearScorePeopleOn(dependencies) };
   const skyEvents2 = skyEventsOn2(dependencies);
@@ -53511,22 +53534,22 @@ function createAiServer(dependencies, watch, account, route = {}) {
     title: "Zodiacs horoscopes",
     mimeType: "text/html;profile=mcp-app",
     _meta: { ui: { csp: { connectDomains: [], resourceDomains: artResourceDomains }, prefersBorder: true }, "openai/widgetDescription": "A Sun-sign horoscope for the person's own day or week, with the sky facts behind it." }
-  }, () => ({ contents: [{ uri, mimeType: "text/html;profile=mcp-app", text: HOROSCOPES_HTML, _meta: panelMeta("inline", true) }] }));
+  }, () => ({ contents: [{ uri, mimeType: "text/html;profile=mcp-app", text: HOROSCOPES_HTML, _meta: panelMeta("inline", true, void 0, true) }] }));
   if (tools.some((tool) => panelFor(tool)?.uri === READINGS_URI)) for (const { uri, name } of versions("readings", [READINGS_URI, ...LEGACY_READINGS_URIS])) server.registerResource(name, uri, {
     title: "Zodiacs readings",
     mimeType: "text/html;profile=mcp-app",
     _meta: { ui: { csp: { connectDomains: [], resourceDomains: artResourceDomains }, prefersBorder: true }, "openai/widgetDescription": "A birth chart, a monthly, yearly or weekly horoscope, the Chinese zodiac, personal transits, or a short explainer. Inline only." }
-  }, () => ({ contents: [{ uri, mimeType: "text/html;profile=mcp-app", text: READINGS_HTML, _meta: panelMeta("inline", true) }] }));
+  }, () => ({ contents: [{ uri, mimeType: "text/html;profile=mcp-app", text: READINGS_HTML, _meta: panelMeta("inline", true, void 0, true) }] }));
   if (tools.some((tool) => panelFor(tool)?.uri === READINGS_SKY_EVENTS_URI)) for (const { uri, name } of versions("readings-sky-events", [READINGS_SKY_EVENTS_URI, ...LEGACY_READINGS_SKY_EVENTS_URIS])) server.registerResource(name, uri, {
     title: "Zodiacs readings",
     mimeType: "text/html;profile=mcp-app",
     _meta: { ui: { csp: { connectDomains: [], resourceDomains: artResourceDomains }, prefersBorder: true }, "openai/widgetDescription": "A birth chart with its lunar nodes, a monthly, yearly or weekly horoscope, the Chinese zodiac, personal transits, or a short explainer. Inline only." }
-  }, () => ({ contents: [{ uri, mimeType: "text/html;profile=mcp-app", text: READINGS_SKY_EVENTS_HTML, _meta: panelMeta("inline", true) }] }));
+  }, () => ({ contents: [{ uri, mimeType: "text/html;profile=mcp-app", text: READINGS_SKY_EVENTS_HTML, _meta: panelMeta("inline", true, void 0, true) }] }));
   if (tools.some((tool) => PANELS[tool]?.uri === OCCASIONS_URI)) for (const { uri, name } of versions("occasions", [OCCASIONS_URI, ...LEGACY_OCCASIONS_URIS])) server.registerResource(name, uri, {
     title: "Zodiacs occasions",
     mimeType: "text/html;profile=mcp-app",
     _meta: { ui: { csp: { connectDomains: [], resourceDomains: artResourceDomains }, prefersBorder: true }, "openai/widgetDescription": "A card from what the assistant worked out: a day that matters, life milestones, two charts compared, chart twins, a famous chart, a birthday or the sky calendar." }
-  }, () => ({ contents: [{ uri, mimeType: "text/html;profile=mcp-app", text: OCCASIONS_HTML, _meta: panelMeta("inline", true) }] }));
+  }, () => ({ contents: [{ uri, mimeType: "text/html;profile=mcp-app", text: OCCASIONS_HTML, _meta: panelMeta("inline", true, void 0, true) }] }));
   if (tools.some((tool) => panelFor(tool)?.uri === FEATURES_URI)) for (const { uri, name } of versions("features", [FEATURES_URI, ...LEGACY_FEATURES_URIS])) server.registerResource(name, uri, {
     title: "Zodiacs feature cards",
     mimeType: "text/html;profile=mcp-app",

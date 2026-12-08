@@ -2,14 +2,25 @@
  * Accessibility and layout checks for every assistant card, at 760px and
  * 390px in the light and dark host themes: rendered text contrast (every
  * text element against the surface it sits on, WCAG AA), hero art that is
- * decorative with no text over it, shows the twin for the host theme and
- * fades into the card on every side with no frame, no sideways overflow, every link and
+ * decorative with no text over it, shows the twin for the host theme (or its
+ * one picture, for a piece with no daylight twin) and fades into the card on
+ * every side with no frame, no sideways overflow, every link and
  * button reachable by Tab with a visible focus ring, and no motion when the
- * system asks for reduced motion.
+ * system asks for reduced motion. The occasion, horoscope, feature and reading
+ * panels are each covered.
  * Real Chromium, synthetic host bridge; static art requests are served from
  * the checkout so the test does not depend on the live site.
  *
- *   npx vite-node --script tests/ai-cards-qa.ts [-- --out <report.json>]
+ * Each render also records, for the report, the card's first screen (its height
+ * with every fold closed) and how long the visible hero art took to arrive after
+ * the answer was delivered; and each card is rendered once more under a
+ * Content-Security-Policy that allows only zodiacs.org for images and fonts, as a
+ * host sandbox may, recording the fonts that failed and the console errors.
+ * --strict-074 also requires a first screen of at most 760px at 760px wide, art
+ * within 800ms, and every font loading with no console error under that policy:
+ * the 0.7.4 card budgets, which today's panels do not meet yet.
+ *
+ *   npx vite-node --script tests/ai-cards-qa.ts [-- --out <report.json>] [--strict-074]
  */
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -17,15 +28,30 @@ import { chromium, type Page } from 'playwright-core';
 import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
 import { OCCASIONS_HTML } from '../integrations/generated/occasions.mjs';
 import { HOROSCOPES_HTML } from '../integrations/generated/horoscopes.mjs';
+import { FEATURES_HTML } from '../integrations/generated/features.mjs';
+import { READINGS_HTML } from '../integrations/generated/readings.mjs';
 import { executeAiTool, type AiCallContext } from '../src/ai-tools/tools';
+import { loadPlaceTable } from '../src/ai-tools/features/place-table';
 import type { AiToolName } from '../src/ai-tools/contracts';
 import type { HoroscopeWindow } from '../src/ai-tools/horoscope/window';
 
 const argv = process.argv.slice(2);
 const out = argv.includes('--out') ? argv[argv.indexOf('--out') + 1] : undefined;
 const previewDir = argv.includes('--preview-dir') ? argv[argv.indexOf('--preview-dir') + 1] : undefined;
+const strict074 = argv.includes('--strict-074');
 const NOW = new Date('2026-10-17T12:00:00Z');
 const result = async (tool: AiToolName, args: Record<string, unknown>) => ({ structuredContent: await executeAiTool(tool, args, { occasions: true, now: () => NOW }), _meta: undefined as unknown });
+// The feature and reading cards, with every switch they need on, as src/ai-tools/release-073.test.ts calls them, and
+// the published horoscopes the month's reading is read from.
+const readJson = async (path: string) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
+const [months, program] = await Promise.all([readJson('../src/data/horoscope-months.json'), readJson('../src/data/horoscope-program.json')]);
+const ALL_ON = { occasions: true, coverage: true, personal: true, yearScore: true, numerology: true, placeTable: async () => loadPlaceTable(), now: () => NOW,
+  horoscopeWindow: async () => window, horoscopeMonths: async () => months, horoscopeProgram: async () => program };
+const card = async (tool: AiToolName, args: Record<string, unknown>) => {
+  const answer = await executeAiTool(tool, args, ALL_ON);
+  assert.ok(answer.ok, `${tool}: ${JSON.stringify(answer)}`);
+  return { structuredContent: answer, _meta: undefined as unknown };
+};
 const window = JSON.parse(await readFile(new URL('../src/data/horoscope-window.json', import.meta.url), 'utf8')) as HoroscopeWindow;
 async function horoscope(args: Record<string, unknown>) {
   const context: AiCallContext = {};
@@ -48,6 +74,21 @@ const CARDS: [string, string, () => Promise<{ structuredContent: unknown; _meta:
   ['sky-calendar', OCCASIONS_HTML, () => result('get_sky_calendar', {})],
   ['horoscope', HOROSCOPES_HTML, () => horoscope({ sign: 'leo', zone: 'Asia/Bangkok' })],
   ['horoscope-picker', HOROSCOPES_HTML, () => horoscope({})],
+  // The feature cards: the sky fact check (the first starter prompt), retrogrades for you, the Year Ahead Score and numerology.
+  ['sky-fact-mercury', FEATURES_HTML, () => card('check_sky_fact', { kind: 'retrograde', body: 'Mercury', instant: '2026-12-07T14:00:00Z' })],
+  ['sky-fact-venus', FEATURES_HTML, () => card('check_sky_fact', { kind: 'retrograde', body: 'Venus', instant: '2026-12-07T14:00:00Z' })],
+  ['sky-fact-full-moon', FEATURES_HTML, () => card('check_sky_fact', { kind: 'phase', phase: 'full', date: '2026-12-24', zone: 'Asia/Bangkok' })],
+  ['sky-fact-sign', FEATURES_HTML, () => card('check_sky_fact', { kind: 'sign', body: 'Sun', sign: 'sagittarius', instant: '2026-12-07T14:00:00Z' })],
+  ['retrogrades', FEATURES_HTML, () => card('get_retrograde_for_me', { birthDate: '1990-05-03' })],
+  ['retrogrades-mercury', FEATURES_HTML, () => card('get_retrograde_for_me', { birthDate: '1990-05-03', planets: ['Mercury'] })],
+  ['year-score', FEATURES_HTML, () => card('get_year_score', { birthDate: '1990-05-03' })],
+  ['numerology', FEATURES_HTML, () => card('get_numerology', { birthDate: '1990-05-03' })],
+  // The reading cards: a birth chart, a month's horoscope, the Chinese zodiac, an explainer and personal transits.
+  ['natal', READINGS_HTML, () => card('get_natal_chart', { birthDate: '1990-05-03', time: '08:30', zone: 'Europe/Madrid', latitude: 40.4168, longitude: -3.7038 })],
+  ['horoscope-period', READINGS_HTML, () => card('get_horoscope_period', { sign: 'leo', period: 'month' })],
+  ['chinese-zodiac', READINGS_HTML, () => card('get_chinese_zodiac', { birthDate: '1990-05-03' })],
+  ['explainer', READINGS_HTML, () => card('explain_astrology', { topic: 'mercury retrograde' })],
+  ['personal-transits', READINGS_HTML, () => card('get_personal_transits', { birthDate: '1990-05-03' })],
 ];
 
 async function deliver(page: Page, value: { structuredContent: unknown; _meta: unknown }, theme: string) {
@@ -92,6 +133,7 @@ const lowestContrast = (page: Page) => page.evaluate(() => {
 
 const browser = await chromium.launch({ executablePath: await findChromium(), args: STABLE_CHROMIUM_ARGS, headless: true });
 const report: Record<string, unknown>[] = [];
+const cspReport: Record<string, unknown>[] = [];
 try {
   for (const [card, html, make] of CARDS) {
     const value = await make();
@@ -104,12 +146,17 @@ try {
         const network: string[] = [];
         page.on('request', (request) => { if (!request.url().startsWith('data:')) network.push(request.url()); });
         await page.setContent(html);
+        const delivered = Date.now();
         await deliver(page, value, theme);
         await page.locator('h1').first().waitFor();
         await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.art-frame img')]
           .filter((img) => getComputedStyle(img).display !== 'none')
           .every((img) => img.complete && img.naturalWidth > 0));
+        // How long the visible hero art took to arrive, with every art request answered at once from the checkout.
+        const artMs = Date.now() - delivered;
         await page.evaluate(() => document.fonts.ready);
+        // The card's first screen: its height as delivered, every fold closed.
+        const firstScreenHeight = await page.evaluate(() => Math.ceil(Math.max(0, ...[...document.body.children].map((element) => element.getBoundingClientRect().bottom + scrollY))));
         // Open every disclosure so folded rows are checked too.
         await page.locator('details').evaluateAll((items) => items.forEach((item) => { (item as HTMLDetailsElement).open = true; }));
         const contrast = await lowestContrast(page);
@@ -127,14 +174,22 @@ try {
             return boxes.some((frame) => box.left < frame.right && box.right > frame.left && box.top < frame.bottom && box.bottom > frame.top);
           }).length;
           const decorative = frames.every((frame) => frame.closest('[aria-hidden="true"]') && [...frame.querySelectorAll('img')].every((img) => img.getAttribute('alt') === '' && img.getAttribute('width')));
+          // A piece with a daylight twin shows the twin for the theme; a dark-only piece (no art-twins) shows its one picture in both.
           const twin = frames.every((frame) => {
             const shown = [...frame.querySelectorAll('img')].filter((img) => getComputedStyle(img).display !== 'none');
-            return shown.length === 1 && frame.classList.contains('art-twins') && shown[0].classList.contains(theme === 'light' ? 'art-light' : 'art-dark');
+            if (!frame.classList.contains('art-twins')) return shown.length === 1 && shown[0].classList.contains('art-dark');
+            return shown.length === 1 && shown[0].classList.contains(theme === 'light' ? 'art-light' : 'art-dark');
           });
           const faded = frames.every((frame) => {
             const style = getComputedStyle(frame);
             const mask = style.maskImage || style.getPropertyValue('-webkit-mask-image');
-            return (mask.match(/linear-gradient/g) ?? []).length === 2 && style.borderTopWidth === '0px' && style.boxShadow === 'none' && style.backgroundImage === 'none' && parseFloat(style.borderTopLeftRadius) === 0;
+            const plain = style.borderTopWidth === '0px' && style.boxShadow === 'none' && style.backgroundImage === 'none';
+            // Since 0.7.0 a dark-only photograph alone in its frame sits whole in a rounded frame on the light theme, since a
+            // dark picture cannot fade into a light card (src/ai-tools/card-kit/photo-art.css); on the dark theme it fades.
+            const photo = !frame.classList.contains('art-twins') && frame.parentElement?.classList.contains('art-1')
+              && [...frame.querySelectorAll('img')].some((img) => img.getAttribute('src')?.includes('/card-art/photo/'));
+            if (photo && theme === 'light') return plain && !/linear-gradient/u.test(mask) && parseFloat(style.borderTopLeftRadius) > 0;
+            return (mask.match(/linear-gradient/g) ?? []).length === 2 && plain && parseFloat(style.borderTopLeftRadius) === 0;
           });
           const visible = [...document.querySelectorAll<HTMLImageElement>('.art-frame img')].filter((img) => getComputedStyle(img).display !== 'none');
           const minPixelsPerCssPixel = Math.min(...visible.map((img) => img.naturalWidth / img.getBoundingClientRect().width));
@@ -161,14 +216,14 @@ try {
           animations: document.getAnimations().filter((animation) => animation.playState === 'running').length,
           transitions: [...document.querySelectorAll('*')].filter((element) => getComputedStyle(element).transitionDuration.split(',').some((value) => parseFloat(value) > 0)).length,
         }));
-        const row = { card, width, theme, lowestContrast: contrast, overflow, artFrames: art.frames, artPixelsPerCssPixel: art.minPixelsPerCssPixel, textOverArt: art.textOver, focusable, reachedByTab: reached.length, focusWithoutRing: unringed, runningAnimations: motion.animations, transitions: motion.transitions, network: network.length };
+        const row = { card, width, theme, firstScreenHeight, artMs, lowestContrast: contrast, overflow, artFrames: art.frames, artPixelsPerCssPixel: art.minPixelsPerCssPixel, textOverArt: art.textOver, focusable, reachedByTab: reached.length, focusWithoutRing: unringed, runningAnimations: motion.animations, transitions: motion.transitions, network: network.length };
         report.push(row);
         assert.ok(contrast.ratio >= 4.5, `${card} ${width} ${theme}: text contrast ${contrast.ratio}:1 for "${contrast.text}" (${contrast.color} on ${contrast.on})`);
         assert.equal(overflow, false, `${card} ${width} ${theme}: nothing runs off the side`);
         assert.equal(art.textOver, 0, `${card} ${width} ${theme}: no text over the hero art`);
         assert.ok(art.decorative, `${card} ${width} ${theme}: hero art is decorative, with its size set`);
-        assert.ok(art.twin, `${card} ${width} ${theme}: hero art shows its ${theme} twin, and only that one`);
-        assert.ok(art.faded, `${card} ${width} ${theme}: hero art fades into the card on every side, with no frame`);
+        assert.ok(art.twin, `${card} ${width} ${theme}: hero art shows its ${theme} twin, or its one picture, and only that one`);
+        assert.ok(art.faded, `${card} ${width} ${theme}: hero art fades into the card on every side with no frame, or, a dark photograph on the light theme, sits whole in its rounded frame`);
         if (!['horoscope-picker'].includes(card)) assert.ok(art.frames > 0, `${card} ${width} ${theme}: the card has its hero art`);
         if (art.frames > 0) assert.ok(art.minPixelsPerCssPixel >= 1.3, `${card} ${width} ${theme}: hero art has enough source pixels`);
         if (['chart-twins', 'milestones', 'sky-calendar'].includes(card)) {
@@ -178,6 +233,10 @@ try {
         assert.equal(unringed, 0, `${card} ${width} ${theme}: every focused control shows a ring`);
         assert.equal(motion.animations + motion.transitions, 0, `${card} ${width} ${theme}: no motion under reduced motion`);
         assert.ok(network.every((url) => url.startsWith('https://zodiacs.org/assets/')), `${card} ${width} ${theme}: only Zodiacs static art is requested`);
+        if (strict074) {
+          if (width === 760) assert.ok(firstScreenHeight <= 760, `${card} ${width} ${theme}: the first screen is ${firstScreenHeight}px with every fold closed, over the 760px budget`);
+          if (art.frames > 0) assert.ok(artMs <= 800, `${card} ${width} ${theme}: the hero art took ${artMs}ms after delivery, over 800ms`);
+        }
         if (previewDir && width === 760 && theme === 'light' && ['wedding', 'horoscope'].includes(card)) {
           await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
           await page.screenshot({ path: `${previewDir}/${card}-after.png`, fullPage: true });
@@ -189,6 +248,34 @@ try {
         await context.close();
       }
     }
+  }
+  // Each card once more under a sandbox policy that allows only zodiacs.org for images and fonts: the fonts that fail and
+  // the console errors are recorded, and --strict-074 requires none.
+  const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://zodiacs.org; font-src https://zodiacs.org; style-src 'unsafe-inline'; script-src 'unsafe-inline'">`;
+  for (const [card, html, make] of CARDS) {
+    const context = await browser.newContext({ viewport: { width: 760, height: 900 }, colorScheme: 'dark', timezoneId: 'Asia/Bangkok', reducedMotion: 'reduce' });
+    await context.clock.setFixedTime(new Date(`${window.generatedFor}T05:00:00Z`));
+    const page = await context.newPage();
+    await serveArt(page);
+    const errors: string[] = [];
+    page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text().slice(0, 160)); });
+    page.on('pageerror', (error) => errors.push(error.message.slice(0, 160)));
+    await page.setContent(html.replace(/<head>/iu, `<head>${policy}`));
+    await deliver(page, await make(), 'dark');
+    await page.locator('h1').first().waitFor();
+    const fonts = await page.evaluate(async () => {
+      await Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, 3000))]);
+      const faces = [...document.fonts];
+      return { faces: faces.length, failed: faces.filter((face) => face.status === 'error').map((face) => face.family.replace(/["']/gu, '')), display: document.fonts.check('16px "EB Garamond"') };
+    });
+    const fontErrors = errors.filter((text) => /font/iu.test(text)).length;
+    cspReport.push({ card, fontFaces: fonts.faces, fontsFailed: fonts.failed.length, failedFamilies: [...new Set(fonts.failed)], displayFontLoaded: fonts.display, consoleErrors: errors.length, fontConsoleErrors: fontErrors, firstError: errors[0] ?? null });
+    if (strict074) {
+      assert.equal(fonts.failed.length, 0, `${card}: ${fonts.failed.length} fonts fail under the sandbox policy`);
+      assert.ok(fonts.display, `${card}: EB Garamond loads under the sandbox policy`);
+      assert.equal(errors.length, 0, `${card}: no console error under the sandbox policy (${errors[0] ?? ''})`);
+    }
+    await context.close();
   }
   // The cards' tilted mark (owner-chosen 2026-10-18) is still: even with motion allowed, hovering the nameplate starts nothing.
   const context = await browser.newContext({ viewport: { width: 760, height: 900 } });
@@ -203,5 +290,12 @@ try {
   await context.close();
 } finally { await browser.close(); }
 const lowest = report.reduce((min, row: any) => Math.min(min, row.lowestContrast.ratio), 99);
-if (out) await writeFile(out, JSON.stringify({ checked: report.length, lowestTextContrast: lowest, rows: report }, null, 2) + '\n');
-console.log(`Assistant card QA passed: ${report.length} renders, lowest text contrast ${lowest}:1, hero art on every card in its theme's twin, faded on every side with no text over it, no overflow, every control reachable by Tab with a focus ring, no motion under reduced motion.`);
+// The 0.7.4 budgets, as measured: the tallest first screen at 760px wide and the slowest hero art.
+const wide = report.filter((row: any) => row.width === 760) as { card: string; firstScreenHeight: number; artMs: number }[];
+const tallest = wide.reduce((max, row) => (row.firstScreenHeight > max.firstScreenHeight ? row : max), wide[0]);
+const slowest = report.reduce((max: any, row: any) => (row.artMs > max.artMs ? row : max), report[0]) as { card: string; artMs: number };
+const overBudget = [...new Set(wide.filter((row) => row.firstScreenHeight > 760).map((row) => row.card))];
+const fontsFailing = cspReport.filter((row: any) => row.fontsFailed > 0).map((row: any) => row.card);
+if (out) await writeFile(out, JSON.stringify({ checked: report.length, strict074, lowestTextContrast: lowest, firstScreenOver760: overBudget, tallestFirstScreen: { card: tallest.card, px: tallest.firstScreenHeight }, slowestArt: { card: slowest.card, ms: slowest.artMs }, sandboxFontsFailing: fontsFailing, rows: report, sandbox: cspReport }, null, 2) + '\n');
+console.log(`Assistant card QA passed: ${report.length} renders, lowest text contrast ${lowest}:1, hero art on every card in its theme's twin or its one picture, faded on every side with no text over it, no overflow, every control reachable by Tab with a focus ring, no motion under reduced motion.`);
+console.log(`${strict074 ? 'Held to' : 'Measured against'} the 0.7.4 budgets: ${overBudget.length} of ${CARDS.length} cards over 760px at 760px wide (tallest ${tallest.card}, ${tallest.firstScreenHeight}px), slowest hero art ${slowest.artMs}ms (${slowest.card}), fonts failing under the sandbox policy on ${fontsFailing.length} of ${CARDS.length} cards.`);
