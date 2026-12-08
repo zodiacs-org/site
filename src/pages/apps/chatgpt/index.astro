@@ -1,47 +1,307 @@
 ---
-import AppLanding from '../_AppLanding.astro';
+// Zodiacs in ChatGPT (ZOD-446): the live app's own landing page. Its pictures are captures of the real panels
+// (tests/apps-chatgpt-showcase-capture.ts); the words beside each are read off its card.
+import Base from '../../../layouts/Base.astro';
+import captures from '../../../data/apps-chatgpt-showcase-images.json';
 
-const title = 'Astrology App for ChatGPT: Zodiacs | Zodiacs.org';
-const description = 'Zodiacs is a ChatGPT app for birth charts, compatibility, occasion cards and horoscopes. It is in review, so here is where it stands and what to use today.';
+const listing = 'https://chatgpt.com/plugins/plugin_asdk_app_6ad073182c5c8191ac05ef000b65058c';
+const server = 'https://zodiacs.org/mcp';
+const assetRoot = '/assets/ai/showcase/20261208/';
+type Picture = { file: string; width: number; height: number };
+type Capture = Picture & { name: string; preview?: Picture; hero?: Picture };
+// The full card, or its crop for the page: the art, discs, title and answer, shown whole.
+const image = (name: string, variant?: 'preview' | 'hero') => {
+  const result = (captures.images as Capture[]).find((entry) => entry.name === name);
+  const picture = variant ? result?.[variant] : result;
+  if (!picture) throw new Error(`Missing showcase image: ${name}${variant ? ` ${variant}` : ''}`);
+  return { src: assetRoot + picture.file, width: picture.width, height: picture.height };
+};
+const hero = image('sky-fact-mercury', 'hero');
+const heroCaption = 'A real Zodiacs card, checked at 14:00 UTC on 8 December 2026.';
+const heroLinkLabel = 'View the full card';
+const heroAlt = 'A Zodiacs sky fact card answering “Is Mercury retrograde right now?”: Mercury’s cratered horizon under the loop of its retrograde, a Sagittarius disc, the answer “No, Mercury is moving direct” for Tuesday, 8 December 2026 at 14:00 UTC, the line “Mercury is moving direct in Sagittarius, at 3.4°.” and when its next retrograde begins.';
+// Each card's hue is a sign it pictures; the Year Ahead Score takes Saturn's sign, as its slow planets drive it.
+const examples = [
+  { id: 'sky-fact', hue: 'sagittarius', category: 'Sky fact check', title: 'Is Mercury retrograde? A yes or no with a time on it.', description: 'One line for the minute you ask, with the planet’s sign and degree, and the date it next turns. The card’s fold names the engine, the ephemeris and a receipt.', prompt: 'Is Mercury retrograde right now? I’m in New York.', promptId: 'prompt-mercury', copyLabel: 'Copy the sky fact prompt', alt: 'The Zodiacs sky fact card for Mercury, checked at 14:00 UTC on 8 December 2026: Mercury is moving direct in Sagittarius, at 3.4°, and its next retrograde begins at 17:36 UTC on 9 February 2027, in Pisces.', image: hero, full: image('sky-fact-mercury') },
+  { id: 'twins', hue: 'taurus', category: 'Chart twins', title: 'Famous people who share your Sun or Moon.', description: 'A birth date finds the Sun twins among the people Zodiacs publishes. A birth time and time zone add the Moon. Each one on the card links to that person’s chart.', prompt: 'Use Zodiacs to find famous people who share my Sun or Moon sign. I was born 3 May 1990 at 8:30 in Madrid, Spain.', promptId: 'prompt-twins', copyLabel: 'Copy the chart twins prompt', alt: 'A Zodiacs chart twins card for a made-up birth on 3 May 1990: two linked chart wheels, Taurus and Leo discs, “Taurus Sun, Leo Moon” and “14 famous people share your Sun or Moon”, with Audrey Hepburn sharing the Sun.', image: image('chart-twins', 'preview'), full: image('chart-twins') },
+  { id: 'compare', hue: 'leo', category: 'Two charts compared', title: 'Two charts, read together.', description: 'For two adults: the closest contacts between the charts, what astrology reads into each, a score out of 100 and a Reading confidence label that says how specific the details were.', prompt: 'Use Zodiacs to compare our charts, with our first names on the card. I’m Lucía, born 14 May 1994 at 9:15 in Seville, Spain. Mateo was born 4 August 1991, time unknown.', promptId: 'prompt-compare', copyLabel: 'Copy the two charts prompt', alt: 'A Zodiacs comparison card for Lucía and Mateo, a made-up example: Taurus and Leo artwork facing each other, their two discs, 59 out of 100 in the score ring, “A good match, with some work to do” and Reading confidence 60%.', image: image('comparison', 'preview'), full: image('comparison') },
+  { id: 'year', hue: 'capricorn', category: 'Year Ahead Score', title: 'Your year ahead, out of 10.', description: 'A number for the twelve months from today, the best and the hardest months, and the slow transits that move it, each dated. Astrology’s reading of a year, not a forecast of events.', prompt: 'Use Zodiacs for my Year Ahead Score out of 10. I was born 3 May 1990 at 8:30 in Madrid, Spain.', promptId: 'prompt-year', copyLabel: 'Copy the year ahead prompt', alt: 'A Zodiacs Year Ahead Score card, a made-up example: a Taurus year ahead from 8 December 2026 to 7 December 2027, 5.1 out of 10 in a ring, “A balanced year”, Reading confidence 70% and the line “Lean into September 2027 and pace yourself through November 2027.”', image: image('year-score', 'preview'), full: image('year-score') },
+];
+// The listing's three starter prompts, as plugins/zodiacs-sky/plugin.json declares them.
+const starters = ['Is Mercury retrograde right now?', 'Which famous people share my Sun or Moon sign?', 'Can my friend and I compare our charts and find something to talk about?'];
+const contrast = [
+  { question: 'Is Mercury retrograde right now?', memory: 'A yes or no with no time attached, and no way to tell which moment it describes.', zodiacs: 'Yes or no for the minute you ask, Mercury’s sign and degree, and the date and time it next turns.' },
+  { question: 'What is my Moon sign? I don’t know my birth time.', memory: 'Usually one sign, stated as certain.', zodiacs: 'If the Moon changed sign on your birth day, the answer names both signs it was in, says the birth time decides which, and reads each one.' },
+  { question: 'Are we compatible?', memory: 'A verdict.', zodiacs: 'For two adults, a score out of 100 with the contacts behind it, each with what astrology traditionally reads into it, and a Reading confidence label. The label describes how specific the details were, never the odds of anything.' },
+];
 const faq = [
-  { q: 'Can I install the Zodiacs app in ChatGPT today?', a: 'Not yet. The submitted app is awaiting OpenAI’s review. An installation link will appear here after approval.' },
-  { q: 'What can I use in the meantime?', a: 'The same tools work in Claude as a custom connector and in Cursor, and the calculators on zodiacs.org need no account.' },
-  { q: 'Do I need a Zodiacs account?', a: 'No. Zodiacs’ public tools need no Zodiacs account. Your assistant’s plan, connection options and regional availability still apply.' },
-  { q: 'What will the app do in ChatGPT?', a: 'It uses the same public server as the Claude connector: birth charts through Chart Studio, compatibility between two people, occasion cards, Sun-sign horoscopes and questions about the sky.' },
+  { q: 'Is Zodiacs in ChatGPT now?', a: 'Yes. OpenAI approved the Zodiacs app and it is published in ChatGPT’s directory, by Zodiacs LLC. Open the listing from this page and add it.' },
+  { q: 'Do I need a Zodiacs account?', a: 'No. Zodiacs’ public tools need no Zodiacs account. Your ChatGPT plan, connection options and regional availability still apply.' },
+  { q: 'Will I see the cards?', a: 'Interactive card support depends on the ChatGPT version and device you use. Where a card is not shown, the answer comes as text, usually with a link to a page on zodiacs.org.' },
+  { q: 'What happens to my birth details?', a: 'Zodiacs uses them for the answer you asked for and does not store or log them. Links it gives never carry a birth year, a birth time, a birthplace or the names you give. ChatGPT handles your conversation under its own privacy policy.' },
+  { q: 'Can it predict what will happen?', a: 'No. Astrology offers interpretation and reflection, not predictions. A score or a rating is astrology’s reading, not a guarantee, and the Reading confidence label describes how specific the details were, never the odds.' },
+  { q: 'What about Claude?', a: 'The Claude directory listing is awaiting Anthropic’s review. If your Claude account offers custom connectors, you can add the public server now; the steps are on the Claude page.' },
+];
+const title = 'Zodiacs for ChatGPT: Astrology, Calculated | Zodiacs.org';
+const description = 'Zodiacs is live in ChatGPT. Ask if Mercury is retrograde, who shares your signs or how two charts compare. Calculated for the moment, not recalled. No account.';
+const url = 'https://zodiacs.org/apps/chatgpt/';
+const jsonLd = [
+  { '@type': 'WebPage', '@id': `${url}#webpage`, url, name: 'Zodiacs for ChatGPT', description, isPartOf: { '@id': 'https://zodiacs.org/#site' }, inLanguage: 'en' },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Zodiacs.org', item: 'https://zodiacs.org/' },
+      { '@type': 'ListItem', position: 2, name: 'Apps', item: 'https://zodiacs.org/apps/' },
+      { '@type': 'ListItem', position: 3, name: 'ChatGPT', item: url },
+    ],
+  },
+  { '@type': 'SoftwareApplication', '@id': `${url}#app`, name: 'Zodiacs', applicationCategory: 'EntertainmentApplication', operatingSystem: 'ChatGPT', installUrl: listing, publisher: { '@type': 'Organization', name: 'Zodiacs LLC', url: 'https://zodiacs.org/' }, description: 'Check the sky. Compare charts.' },
+  { '@type': 'FAQPage', mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
 ];
 ---
-<AppLanding
-  app="ChatGPT"
-  path="/apps/chatgpt/"
-  pageName="Astrology for ChatGPT"
-  title={title}
-  description={description}
-  kicker="Zodiacs for ChatGPT"
-  heading="Astrology for ChatGPT."
-  lede="Zodiacs is built as a ChatGPT app: your birth chart, compatibility between two people, the sky on a day that matters, and your sign’s horoscope, as cards you can explore in the conversation. It is waiting for review, so it cannot be installed yet."
-  facts={[
-    { term: 'Status', detail: 'Directory listing in review' },
-    { term: 'Installation link', detail: 'Not available yet' },
-    { term: 'Zodiacs account', detail: 'Not needed' },
-  ]}
-  faq={faq}
->
-  <div slot="actions" class="app-actions">
-    <a class="btn btn--lg" href="/tools/">Explore the tools on the site <span class="orb" aria-hidden="true">→</span></a>
-    <a class="textlink" href="/apps/claude/">Use Zodiacs in Claude now <span class="arr" aria-hidden="true">→</span></a>
+<Base title={title} description={description} path="/apps/chatgpt/" jsonLd={jsonLd} stableTypography minimalNavFontPreloads>
+  <div class="cg-page">
+    <header class="cg-hero kwrap">
+      <div class="cg-hero__copy">
+        <p class="kicker">Zodiacs in ChatGPT</p>
+        <h1><span>Ask in ChatGPT.</span> <span>Get the sky</span> <em>calculated.</em></h1>
+        <p class="cg-lede">On its own, ChatGPT answers a sky question from what it remembers, and a planet’s position is not something to remember. With Zodiacs added, it calculates the position for the moment you ask about and gives an answer you can check, often on a card like this one. No account. No birth details stored.</p>
+        <div class="cg-actions">
+          <a class="btn btn--primary btn--lg" href={listing} target="_blank" rel="noopener" aria-label="Open Zodiacs in ChatGPT, opens chatgpt.com in a new tab">Open Zodiacs in ChatGPT <span class="orb" aria-hidden="true">↗</span></a>
+          <a class="textlink" href="#ask">See what to ask <span class="arr" aria-hidden="true">→</span></a>
+        </div>
+        <p class="cg-hero__note">Opens the Zodiacs listing on chatgpt.com, published by Zodiacs LLC. What ChatGPT shows depends on your plan and region.</p>
+      </div>
+      <figure class="cg-hero__visual">
+        <div class="cg-hero__caption cg-hero__measure" aria-hidden="true" data-copy={heroCaption} data-label={`${heroLinkLabel} ↗`}></div>
+        <div class="cg-hero__image"><img {...hero} alt={heroAlt} loading="eager" fetchpriority="high" decoding="async" /></div>
+        <figcaption class="cg-hero__caption"><span>{heroCaption}</span><a href={assetRoot + 'sky-fact-mercury.webp'} target="_blank" rel="noopener">{heroLinkLabel} <span aria-hidden="true">↗</span></a></figcaption>
+      </figure>
+    </header>
+
+    <section class="cg-facts kwrap" aria-label="Zodiacs in ChatGPT at a glance">
+      <dl>
+        <div><dt>Status</dt><dd>Live in ChatGPT</dd></div>
+        <div><dt>Server</dt><dd><code>{server}</code></dd></div>
+        <div><dt>Zodiacs account</dt><dd>Not needed</dd></div>
+        <div><dt>Birth details</dt><dd>Used for the answer only, not stored</dd></div>
+      </dl>
+    </section>
+
+    <section class="cg-examples kwrap ksection" id="ask" aria-labelledby="ask-title">
+      <div class="cg-section-head"><div><p class="kicker">Ask it something you can check</p><h2 id="ask-title">Four cards,<br />and the words that made them.</h2></div><p>These are captures of the real Zodiacs panels at version 0.7.3. Names and birth details are made up, and the sky is the sky of the day each was captured. Your card uses the details and the moment you give.</p></div>
+      <div class="cg-examples__grid">
+        {examples.map((example) => (
+          <article class="cg-example" data-hue={example.hue} aria-labelledby={`${example.id}-title`}>
+            <a class="cg-example__picture" href={example.full.src} target="_blank" rel="noopener" aria-label={`View the full ${example.category.toLowerCase()} card`}>
+              <img {...example.image} alt={example.alt} loading="lazy" decoding="async" />
+              <span class="cg-example__expand" aria-hidden="true">View full card ↗</span>
+            </a>
+            <div class="cg-example__copy"><p class="cg-category">{example.category}</p><h3 id={`${example.id}-title`}>{example.title}</h3><p>{example.description}</p>
+              <div class="cg-prompt"><blockquote id={example.promptId}>{example.prompt}</blockquote><button type="button" data-copy-prompt={example.promptId} aria-label={example.copyLabel}>Copy prompt <span aria-hidden="true">↗</span></button></div>
+            </div>
+          </article>
+        ))}
+      </div>
+      <p class="cg-copy-status" role="status" aria-live="polite"></p>
+      <div class="cg-starters">
+        <div class="cg-starters__intro"><p class="kicker">The three starters on the listing</p><p>Tap one of these on the Zodiacs listing, or copy it here. The first needs no details at all. The other two ask for birth dates in the conversation.</p></div>
+        <ol>
+          {starters.map((starter, index) => (
+            <li><blockquote id={`starter-${index + 1}`}>{starter}</blockquote><button type="button" data-copy-prompt={`starter-${index + 1}`} aria-label={`Copy starter ${index + 1}`}>Copy prompt <span aria-hidden="true">↗</span></button></li>
+          ))}
+        </ol>
+      </div>
+      <p class="cg-smallprint">Astrology offers interpretation and reflection. A compatibility score, a Year Ahead Score or a date rating does not guarantee an outcome. Each forecast carries a Reading confidence label, which says how specific the details were, never the odds.</p>
+    </section>
+
+    <section class="cg-contrast ksection" aria-labelledby="contrast-title">
+      <div class="kwrap">
+        <div class="cg-contrast__head"><p class="kicker">Why add it</p><h2 id="contrast-title">Calculated for the moment, <br />not recalled.</h2><p>A chat model is very good with words and has no clock and no tables of the sky. Zodiacs gives it both, so the answer is a calculation you can check, with the method one tap away.</p></div>
+        <div class="cg-contrast__heads" aria-hidden="true"><span>You ask</span><span>An answer from memory</span><span>With Zodiacs</span></div>
+        <dl class="cg-contrast__rows">
+          {contrast.map((row) => (
+            <div><dt>{row.question}</dt><dd><p class="cg-contrast__who">An answer from memory</p><p>{row.memory}</p></dd><dd><p class="cg-contrast__who">With Zodiacs</p><p>{row.zodiacs}</p></dd></div>
+          ))}
+          <div><dt>How was that calculated?</dt><dd><p class="cg-contrast__who">An answer from memory</p><p>There is no position to point to.</p></dd><dd><p class="cg-contrast__who">With Zodiacs</p><p>The fold of a sky fact card names its engine, its ephemeris and a receipt, and the <a href="/methodology/">methodology page</a> sets out the method. Positions come from JPL’s DE440 ephemeris through @zodiacs/engine.</p></dd></div>
+        </dl>
+        <p class="cg-contrast__close">Zodiacs is astronomy where it measures and astrology where it reads. It gives no betting tips, investment timing, election or health forecasts, and guarantees no outcome.</p>
+      </div>
+    </section>
+
+    <section class="cg-section kwrap" id="connect" aria-labelledby="connect-title">
+      <h2 id="connect-title">Add Zodiacs to ChatGPT</h2>
+      <p>Three short steps, once.</p>
+      <ol class="cg-steps">
+        <li>Open the Zodiacs listing on chatgpt.com: <a class="textlink" href={listing} target="_blank" rel="noopener">Zodiacs on chatgpt.com <span class="arr" aria-hidden="true">↗</span></a><br />Or search for Zodiacs in ChatGPT.</li>
+        <li>Add it to your account.</li>
+        <li>Start a conversation, pick one of the three starters on the listing or paste a prompt from this page, and ask in your own words.</li>
+      </ol>
+      <p>Prefer another assistant? The same public server address works in Claude, Cursor and Claude Code:</p>
+      <div class="cg-endpoint"><code id="chatgpt-server-address">{server}</code><button type="button" data-copy-prompt="chatgpt-server-address" aria-label="Copy Zodiacs server address">Copy</button></div>
+      <h3>What happens when you ask</h3>
+      <p>ChatGPT decides when to call Zodiacs. A sky question needs nothing from you. Ask for a birth chart without giving a date and Chart Studio opens, so you type your details into the panel yourself and choose what to share back. Ask about two people, a wedding date or your sign, and Zodiacs calculates the sky for those dates and returns a dated reading, often as a card you can explore and share.</p>
+    </section>
+
+    <section class="cg-section kwrap" aria-labelledby="context-title">
+      <h2 id="context-title">A little context before you connect.</h2>
+      <p>Public sky questions and Sun-sign horoscopes need no birth details. Chart Studio calculates inside its panel and shares only selections you review. Other tools use the dates and optional details you give for the answer; those details pass through your assistant provider.</p>
+      <p>Zodiacs does not store or log birth details. Ask before using someone else’s birth details. Zodiacs gives no reading for a named child under 13 and keeps teen readings (ages 13 to 17) free of adult themes.</p>
+      <p><a class="textlink" href="/privacy/#ai-integrations">Read about privacy <span class="arr" aria-hidden="true">→</span></a></p>
+    </section>
+
+    <section class="cg-section kwrap" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions</h2>
+      <dl class="cg-faq">
+        {faq.map(({ q, a }) => <div><dt>{q}</dt><dd>{a}</dd></div>)}
+      </dl>
+    </section>
+
+    <nav class="cg-section cg-more kwrap" aria-label="More ways to use Zodiacs">
+      <p>Zodiacs in other assistants: <a href="/apps/claude/">Claude</a>, <a href="/apps/cursor/">Cursor</a> and <a href="/apps/claude-code/">Claude Code</a>. All of them, with real card examples and a short tour, are on the <a href="/apps/">apps page</a>. You can also use every calculator <a href="/tools/">on the site</a>, with no install.</p>
+    </nav>
   </div>
-  <Fragment slot="connect">
-    <h2 id="connect-title">Where the ChatGPT app stands</h2>
-    <p>The submitted app is awaiting OpenAI’s review. An installation link will appear here after approval.</p>
-    <h3>What to use until then</h3>
-    <ol>
-      <li><strong>Claude.</strong> Add the public server as a custom connector. The <a href="/apps/claude/">Claude steps</a> take four short moves.</li>
-      <li><strong>Cursor.</strong> Add the same server to Cursor’s MCP settings. See <a href="/apps/cursor/">Zodiacs for Cursor</a>.</li>
-      <li><strong>Claude Code.</strong> One terminal command adds the same server. See <a href="/apps/claude-code/">Zodiacs for Claude Code</a>.</li>
-      <li><strong>Grok.</strong> Zodiacs Astrologer is a ready-made template for Grok Bot, listed on the <a href="/apps/">apps page</a>.</li>
-      <li><strong>The site itself.</strong> The <a href="/birth-chart/">birth chart calculator</a>, <a href="/compatibility/">compatibility</a>, <a href="/occasions/">occasion cards</a> and <a href="/horoscopes/">daily horoscopes</a> need no account.</li>
-    </ol>
-    <h3>What the app does</h3>
-    <p>The ChatGPT app uses the same public server as the Claude connector. Ask for a birth chart and Chart Studio opens for you to fill in. Ask about two people, a wedding date or your sign, and Zodiacs calculates the sky for those dates and returns a dated reading, often with a card you can explore.</p>
-  </Fragment>
-</AppLanding>
+</Base>
+<script>
+  const status = document.querySelector<HTMLElement>('.cg-copy-status');
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-prompt]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const source = document.getElementById(button.dataset.copyPrompt ?? '');
+      if (!source) return;
+      try {
+        await navigator.clipboard.writeText(source.textContent?.trim() ?? '');
+        if (status) status.textContent = button.dataset.copyPrompt === 'chatgpt-server-address' ? 'Server address copied.' : 'Prompt copied. Paste it into a conversation with Zodiacs enabled.';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(source);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        if (status) status.textContent = 'Text selected. Use your device’s Copy command.';
+      }
+    });
+  });
+</script>
+<style>
+  .cg-page { --cg-lilac: var(--sign-libra); }
+  .cg-hero { display: grid; grid-template-columns: 1.12fr 1fr; gap: clamp(36px, 6vw, 88px); align-items: center; padding-block: clamp(42px, 6vw, 88px) 76px; }
+  .cg-hero__copy, .cg-hero__visual { min-width: 0; }
+  .cg-hero h1 { font-family: var(--font-serif); font-size: clamp(3.25rem, 6.6vw, 6.8rem); font-weight: 400; letter-spacing: -.045em; line-height: .96; margin: 20px 0 26px; }
+  .cg-hero h1 > * { display: block; white-space: nowrap; }
+  .cg-hero h1 em { color: var(--cg-lilac); font-weight: 400; }
+  .cg-lede { color: var(--ink-2); font-size: 1.125rem; line-height: 1.7; max-width: 46ch; }
+  .cg-actions { display: flex; flex-wrap: wrap; gap: 26px; align-items: center; margin-top: 30px; }
+  .cg-actions .btn { width: 300px; height: 64px; flex: none; white-space: nowrap; justify-content: space-between; }
+  .cg-actions .btn .orb { flex: 0 0 38px; }
+  .cg-actions > .textlink { width: 11rem; justify-content: space-between; flex: none; }
+  .cg-hero__note { margin-top: 24px; max-width: 44ch; color: var(--ink-3); font-size: .8125rem; line-height: 1.6; }
+  .cg-hero__visual { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; }
+  .cg-hero__image { grid-area: 1 / 1; overflow: hidden; border-radius: 24px; border: 1px solid var(--hair-2); background: #0d0f13; }
+  .cg-hero__image img { width: 100%; height: auto; display: block; }
+  .cg-hero__caption { grid-area: 2 / 1; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 17px 2px 0; font-size: .75rem; color: var(--ink-3); line-height: 1.5; }
+  /* Reserve the wrapped caption before the image can paint in the centered hero. */
+  .cg-hero__measure { visibility: hidden; }
+  .cg-hero__measure::before { content: attr(data-copy); }
+  .cg-hero__measure::after { content: attr(data-label); }
+  .cg-hero__visual figcaption a { color: var(--ink-2); text-underline-offset: 4px; }
+  .cg-facts { border-top: 1px solid var(--hair-2); border-bottom: 1px solid var(--hair-2); padding-block: 26px; }
+  .cg-facts dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin: 0; }
+  .cg-facts dt { font-size: 1rem; font-weight: 500; }
+  .cg-facts dd { color: var(--ink-3); font-size: .875rem; line-height: 1.55; margin: 6px 0 0; overflow-wrap: anywhere; }
+  .cg-facts code, .cg-endpoint code { font-family: var(--font-mono); font-size: .8125rem; overflow-wrap: anywhere; }
+  .cg-section-head { display: flex; justify-content: space-between; gap: 40px; align-items: flex-end; margin-bottom: 42px; }
+  .cg-section-head h2, .cg-contrast__head h2 { font-family: var(--font-serif); font-size: clamp(2.5rem, 4.2vw, 4rem); line-height: 1.04; font-weight: 400; letter-spacing: -.025em; margin: 10px 0 0; }
+  .cg-section-head > p { color: var(--ink-2); max-width: 38ch; font-size: .9375rem; line-height: 1.75; margin: 0 0 4px; }
+  .cg-examples__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 64px 40px; }
+  .cg-example { min-width: 0; --cg-hue: var(--cg-lilac); }
+  .cg-example[data-hue='sagittarius'] { --cg-hue: var(--sign-sagittarius); }
+  .cg-example[data-hue='taurus'] { --cg-hue: var(--sign-taurus); }
+  .cg-example[data-hue='leo'] { --cg-hue: var(--sign-leo); }
+  .cg-example[data-hue='capricorn'] { --cg-hue: var(--sign-capricorn); }
+  .cg-example:nth-child(even) { padding-top: 80px; }
+  .cg-example__picture { position: relative; display: block; overflow: hidden; background: #0d0f13; border: 1px solid var(--hair-2); border-radius: 18px; }
+  .cg-example__picture img { display: block; width: 100%; height: auto; }
+  .cg-example__expand { position: absolute; bottom: 18px; right: 18px; background: var(--ink-1); color: var(--bg); border-radius: 100px; padding: 10px 15px; font-size: .75rem; font-weight: 500; }
+  .cg-example__copy { padding-top: 25px; }
+  .cg-category { color: var(--cg-hue); font-size: .8125rem; margin: 0 0 10px; }
+  .cg-example h3 { font-family: var(--font-serif); font-size: clamp(1.9rem, 3vw, 2.5rem); font-weight: 400; line-height: 1.1; letter-spacing: -.015em; margin: 0 0 12px; }
+  .cg-example__copy > p:not(.cg-category) { color: var(--ink-2); max-width: 46ch; font-size: .9375rem; line-height: 1.7; margin-bottom: 22px; }
+  .cg-prompt { border-top: 1px solid var(--hair-2); padding-top: 19px; }
+  .cg-prompt blockquote, .cg-starters blockquote { font-family: var(--font-serif); font-size: 1.25rem; font-style: italic; line-height: 1.5; color: var(--ink-2); margin: 0 0 15px; overflow-wrap: anywhere; }
+  .cg-page [data-copy-prompt] { background: none; color: var(--ink-1); font: inherit; font-size: .8125rem; border: 0; cursor: pointer; padding: 9px 0; min-height: 44px; text-decoration: underline; text-underline-offset: 5px; }
+  .cg-page [data-copy-prompt] span { display: inline-block; margin-left: 5px; transition: transform 180ms cubic-bezier(.2,.8,.2,1); }
+  @media (hover: hover) and (pointer: fine) { .cg-page [data-copy-prompt]:hover span { transform: translate(2px,-2px); } }
+  .cg-copy-status { min-height: 24px; font-size: .875rem; margin: 24px 0 0; color: var(--cg-lilac); }
+  .cg-starters { margin-top: 40px; }
+  .cg-starters__intro > p:not(.kicker) { color: var(--ink-2); max-width: 62ch; font-size: .9375rem; line-height: 1.75; margin: 8px 0 0; }
+  .cg-starters ol { list-style: none; padding: 0; margin: 26px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 40px; }
+  .cg-starters li { border-top: 1px solid var(--hair-2); padding-top: 19px; min-width: 0; }
+  .cg-smallprint { font-size: .8125rem; color: var(--ink-3); line-height: 1.7; max-width: 86ch; margin: 30px 0 0; }
+  .cg-contrast { background: var(--surface); border-block: 1px solid var(--hair-2); }
+  .cg-contrast__head { max-width: 64ch; margin-bottom: 40px; }
+  .cg-contrast__head > p:not(.kicker) { color: var(--ink-2); font-size: .9375rem; line-height: 1.75; margin: 22px 0 0; max-width: 60ch; }
+  .cg-contrast__heads, .cg-contrast__rows > div { display: grid; grid-template-columns: 1.1fr 1fr 1.4fr; column-gap: 40px; }
+  .cg-contrast__heads { color: var(--ink-3); font-size: .8125rem; font-weight: 500; padding-bottom: 14px; }
+  .cg-contrast__rows { margin: 0; }
+  .cg-contrast__rows > div { border-top: 1px solid var(--hair-2); padding-block: 22px; }
+  .cg-contrast__rows dt { font-family: var(--font-serif); font-style: italic; font-size: 1.125rem; line-height: 1.5; color: var(--ink-1); }
+  .cg-contrast__rows dd { margin: 0; min-width: 0; }
+  .cg-contrast__rows dd p { margin: 0; color: var(--ink-2); font-size: .9375rem; line-height: 1.7; }
+  .cg-contrast__rows a { color: var(--ink-1); text-underline-offset: 4px; }
+  /* Each answer's column head, for screen readers; shown in place of the heads once the rows stack. */
+  .cg-contrast__rows .cg-contrast__who { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .cg-contrast__close { color: var(--ink-3); font-size: .8125rem; line-height: 1.7; margin: 0; padding-top: 22px; border-top: 1px solid var(--hair-2); max-width: none; }
+  .cg-section { padding-block: 56px 8px; max-width: 60rem; }
+  .cg-section h2 { font-family: var(--font-serif); font-weight: 400; font-size: clamp(2rem, 3.6vw, 3rem); line-height: 1.08; letter-spacing: -.02em; margin: 0 0 18px; }
+  .cg-section h3 { font-family: var(--font-serif); font-weight: 400; font-size: 1.5rem; margin: 32px 0 10px; }
+  .cg-section p, .cg-section li { color: var(--ink-2); font-size: .9375rem; line-height: 1.75; }
+  .cg-steps { padding-left: 22px; }
+  .cg-steps li { padding: 6px 0; }
+  .cg-endpoint { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; margin-top: 10px; padding: 10px 16px; background: var(--surface); border-radius: 9px; }
+  .cg-faq { margin: 0; }
+  .cg-faq > div { border-top: 1px solid var(--hair-2); padding: 20px 0; }
+  .cg-faq dt { font-size: 1.0625rem; font-weight: 500; }
+  .cg-faq dd { margin: 8px 0 0; color: var(--ink-2); font-size: .9375rem; line-height: 1.75; max-width: 70ch; }
+  .cg-more { padding-bottom: 72px; }
+  .cg-more a { color: var(--ink-1); text-underline-offset: 4px; }
+  #ask, #connect { scroll-margin-top: 110px; }
+  .cg-page :is(a, button):focus-visible { outline: 2px solid var(--cg-lilac); outline-offset: 5px; }
+  /* A text link answers a 44px tap without moving its underline away from the words. */
+  .cg-page .textlink { position: relative; }
+  .cg-page .textlink::after { content: ''; position: absolute; inset: -10px -4px; }
+  /* A short laptop screen keeps the button that opens the listing on the first screen. */
+  @media (min-width: 641px) and (max-height: 860px) {
+    .cg-hero { padding-block: 24px 60px; }
+    .cg-hero h1 { font-size: clamp(3.25rem, 5.6vw, 6.8rem); margin-block: 14px 20px; }
+    .cg-lede { max-width: 50ch; }
+    .cg-actions { margin-top: 22px; }
+  }
+  @media (max-width: 900px) {
+    .cg-hero { gap: 32px; }
+    .cg-section-head { align-items: flex-start; flex-direction: column; gap: 22px; }
+    .cg-section-head > p { max-width: 62ch; }
+  }
+  @media (max-width: 760px) {
+    .cg-contrast__heads { display: none; }
+    .cg-contrast__rows > div { grid-template-columns: 1fr; row-gap: 14px; }
+    .cg-contrast__rows .cg-contrast__who { position: static; width: auto; height: auto; margin: 0 0 4px; overflow: visible; clip: auto; white-space: normal; color: var(--ink-3); font-size: .8125rem; font-weight: 500; }
+  }
+  @media (max-width: 640px) {
+    .cg-hero { grid-template-columns: 1fr; padding-block: 36px 42px; gap: 38px; }
+    .cg-hero h1 { font-size: clamp(3.25rem, 14vw, 5.5rem); margin-block: 15px 22px; }
+    .cg-lede { font-size: 1rem; }
+    .cg-actions { flex-direction: column; align-items: stretch; gap: 22px; margin-top: 24px; }
+    .cg-actions .btn { width: 100%; }
+    .cg-actions > .textlink { align-self: flex-start; }
+    .cg-hero__image, .cg-hero__caption { max-width: 430px; }
+    .cg-facts dl { grid-template-columns: 1fr 1fr; gap: 18px 24px; }
+    .cg-examples__grid { grid-template-columns: 1fr; gap: 46px; }
+    .cg-example:nth-child(even) { padding-top: 0; }
+    .cg-section-head { margin-bottom: 30px; }
+    .cg-contrast__head h2 { text-wrap: balance; }
+    .cg-contrast__head h2 br { display: none; }
+    .cg-starters ol { grid-template-columns: 1fr; }
+    .cg-section { padding-top: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .cg-page *, .cg-page *::before, .cg-page *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+</style>

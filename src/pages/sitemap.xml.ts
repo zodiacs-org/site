@@ -683,6 +683,10 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // One landing page per assistant: Claude, ChatGPT and Cursor first published on 16 November, Claude Code on
   // 17 November, when each page started linking the other three.
   ...['/apps/claude/', '/apps/chatgpt/', '/apps/cursor/', '/apps/claude-code/'].map((loc) => [loc, '2026-11-17'] as const),
+  // ChatGPT went live on the hub, after the entries above so these dates win.
+  ['/apps/', '2026-12-08'] as const,
+  // The live landing page, with the 0.7.3 card captures.
+  ['/apps/chatgpt/', '2026-12-08'] as const,
   // The showcase's entry links, first published with the showcase.
   ['/tools/', '2026-10-28'] as const,
   ['/developers/ai/', '2026-10-28'] as const,
