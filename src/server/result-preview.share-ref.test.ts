@@ -14,9 +14,11 @@ const TODAY = (JSON.parse(readFileSync(new URL('../data/horoscope-window.json', 
 
 /**
  * Each family, a query its handler accepts, whether it has a story picture, and what its page answers today for a
- * query that is not a share: the plain page (200), or for a famous chart's slug a 404, as for an unknown person.
+ * query that is not a share: the plain page (200), for a famous chart's slug a 404, as for an unknown person, or for
+ * the almanac's cover, which clears what it does not use from the address, a 303 to its plain page. A family whose
+ * picture is not at /api/og/<family>-image names its own.
  */
-const FAMILIES: readonly { family: string; query: string; story: boolean; plain?: 200 | 404 }[] = [
+const FAMILIES: readonly { family: string; query: string; story: boolean; plain?: 200 | 303 | 404; image?: string }[] = [
   { family: 'compatibility', query: 'as=leo&bs=libra&score=78&attraction=82&communication=71&stability=80&v=strong', story: true },
   { family: 'occasion', query: 'o=wedding&d=2027-06-12&sun=gemini&moon=libra&score=84&v=excellent', story: true },
   { family: 'birthday', query: 'd=05-03', story: true },
@@ -31,6 +33,7 @@ const FAMILIES: readonly { family: string; query: string; story: boolean; plain?
   { family: 'year-score', query: 's=taurus&v=6.4', story: false },
   { family: 'birthday-report', query: 's=leo&v=6.4&t=17', story: false },
   { family: 'solar-return', query: 's=taurus&y=2027&r=leo&j=leo', story: false },
+  { family: 'yearbook-cover', query: 's=leo&m=scorpio&r=libra&v=6.6&p=7,8,6,5,6,7,8,9,7,3,6,7', story: false, plain: 303, image: '/api/og/almanac-cover' },
 ];
 
 const FLAGS = ['PUBLIC_YEAR_SCORE_ENABLED', 'PUBLIC_BIRTHDAY_REPORT_ENABLED', 'PUBLIC_SOLAR_RETURN_SHARE_ENABLED'] as const;
@@ -70,7 +73,7 @@ async function send(route: string, query: string) {
   return res;
 }
 
-const ownImage = (family: string) => `content="https://zodiacs.org/api/og/${family}-image?`;
+const ownImage = (family: string, image = `/api/og/${family}-image`) => `content="https://zodiacs.org${image}?`;
 
 describe('the ref words a share link may carry', () => {
   it('are the arrival words, less any default such as direct, in one list', () => {
@@ -82,13 +85,13 @@ describe('the ref words a share link may carry', () => {
   });
 });
 
-describe.each(FAMILIES)('the $family share family', ({ family, query, story, plain = 200 }) => {
+describe.each(FAMILIES)('the $family share family', ({ family, query, story, plain = 200, image }) => {
   it('opens its own result for every listed ref word, and never passes the word on', async () => {
     for (const ref of SHARE_REFS) {
       const res = await send(`${family}-link`, `${query}&ref=${ref}`);
       expect(res.statusCode, ref).toBe(200);
       const html = res.body.toString();
-      expect(html, ref).toContain(ownImage(family));
+      expect(html, ref).toContain(ownImage(family, image));
       expect(html, ref).not.toMatch(/[?&;]ref=/u);
     }
   });
@@ -107,7 +110,8 @@ describe.each(FAMILIES)('the $family share family', ({ family, query, story, pla
   it('keeps treating a word off the list as no share: the plain page, and a 400 for the pictures', async () => {
     const page = await send(`${family}-link`, `${query}&ref=tiktok`);
     expect(page.statusCode).toBe(plain);
-    expect(page.body.toString()).not.toContain(ownImage(family));
+    expect(page.body.toString()).not.toContain(ownImage(family, image));
+    expect(page.headers.get('location') ?? '').not.toContain('tiktok');
     expect(page.body.toString()).not.toContain('tiktok');
     expect((await send(`${family}-image`, `${query}&ref=tiktok`)).statusCode).toBe(400);
     if (story) expect((await send(`${family}-story`, `${query}&ref=tiktok`)).statusCode).toBe(400);

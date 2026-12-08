@@ -393,6 +393,14 @@
       "destination": "/api/compatibility?__zodiacs_share=year-score-image"
     },
     {
+      "source": "/share/2027-almanac/",
+      "destination": "/api/compatibility?__zodiacs_share=yearbook-cover-link"
+    },
+    {
+      "source": "/api/og/almanac-cover",
+      "destination": "/api/compatibility?__zodiacs_share=yearbook-cover-image"
+    },
+    {
       "source": "/share/birthday-report/",
       "destination": "/api/compatibility?__zodiacs_share=birthday-report-link"
     },

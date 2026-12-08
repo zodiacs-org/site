@@ -29,6 +29,13 @@
  * the address until the payment is confirmed or refused, so a reload or Try
  * again can ask again (confirmReturnedSession, in the checkout client).
  *
+ * The cover card (AlmanacShare) is a story image of the cover, drawn on this
+ * device only when asked for (src/lib/yearbook/cover-card.ts, loaded then),
+ * and a link to its share page (/share/2027-almanac/). Both carry the signs
+ * the chart settles, the year score and the paces the edition holds
+ * (src/lib/yearbook/share.ts), never a name, the cover line or a birth detail;
+ * the print edition leaves the card out.
+ *
  * The gift card (src/lib/yearbook/gift-card.ts) is drawn here and printed on
  * its own. Its QR code (src/lib/yearbook/qr.ts, loaded when the card opens)
  * holds the page's address with the gift code in the fragment, or #redeem on
@@ -78,6 +85,7 @@ import type { CheckoutWords } from '../lib/yearbook/copy-checkout';
 import { eclipseMarks, PLANET_SIGN, retrogradeLoops } from '../lib/yearbook/sky-marks';
 import { almanacMinor } from '../lib/yearbook/guards';
 import { deviceStorage, readUnlock, writeUnlock, type AlmanacUnlock } from '../lib/yearbook/unlock';
+import { yearbookCover, yearbookCoverQuery, yearbookCoverShare, yearbookCoverShareText, yearbookCoverShareUrl } from '../lib/yearbook/share';
 import {
   GIFT_LINE_LIMITS,
   GIFT_PRINT_ATTRIBUTE,
@@ -89,7 +97,8 @@ import {
   takeGiftHash,
 } from '../lib/yearbook/gift-card';
 import PlanetGlyph from '../components/PlanetGlyph';
-import AlmanacEmblemPrint from '../components/yearbook/AlmanacEmblemPrint';
+import StoryCardShare from '../components/StoryCardShare';
+import AlmanacEmblemPrint, { type EmblemMarks } from '../components/yearbook/AlmanacEmblemPrint';
 import CadenceRibbon, { type RibbonMonth } from '../components/yearbook/CadenceRibbon';
 import ChapterCrest from '../components/yearbook/ChapterCrest';
 import CoverPlate from '../components/yearbook/CoverPlate';
@@ -103,6 +112,8 @@ const loadCompute = createModuleLoader(() => import('../lib/yearbook/compute'));
 const loadCalendar = createModuleLoader(() => import('../lib/yearbook/calendar'));
 const loadDownload = createModuleLoader(() => import('../lib/ical-download'));
 const loadQr = createModuleLoader(() => import('../lib/yearbook/qr'));
+/** The cover card's drawing, loaded only when a reader asks for the card. */
+const loadCoverCard = createModuleLoader(() => import('../lib/yearbook/cover-card'));
 
 /** Built in only when the build sets the switch; otherwise the checkout code is never bundled. */
 const CHECKOUT_ENABLED = import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1';
@@ -339,6 +350,37 @@ export function AlmanacExports({ edition, onCalendar, onPrint }: { edition: Alma
       <p id="yb-tools-waiting" class="sharing-note" data-active={edition.complete ? undefined : ''} aria-hidden={edition.complete ? 'true' : undefined}>{W.toolsWaiting(edition.unlocked)}</p>
     </div>
   </>;
+}
+
+/**
+ * The cover card to share, under the tools: the story image is drawn on this
+ * device only when the reader asks for it, from the same signs, score and
+ * paces its link carries. A chart that does not settle its Sun sign still
+ * gets the card; its link is then the almanac's own page. The preview box
+ * holds the reader's own plate until the card is made; StoryCardShare keeps
+ * every box its size in every state, so making the card moves nothing.
+ */
+export function AlmanacShare({ edition, paces, marks, origin }: {
+  edition: Pick<AlmanacEdition, 'signs' | 'score'>;
+  /** Each month's pace when the edition holds it, else null, as the cover takes them. */
+  paces: readonly (number | null)[];
+  marks: EmblemMarks;
+  origin: string;
+}) {
+  const cover = yearbookCover({ signs: edition.signs, score: edition.score, paces });
+  if (!cover) return null;
+  const share = yearbookCoverShare(cover);
+  return <div class="yb-share" data-yearbook-share>
+    <StoryCardShare
+      cardKey={share ? yearbookCoverQuery(share) : `${cover.score.toFixed(1)}|${cover.paces.join(',')}`}
+      prepare={async () => (await loadCoverCard()).prepareYearbookCoverCard(cover, marks)}
+      pageUrl={yearbookCoverShareUrl(origin, cover) ?? PAGE_URL}
+      shareText={yearbookCoverShareText(cover)}
+      heading={W.shareTitle}
+      lede={W.shareLede}
+      placeholder={<AlmanacEmblemPrint class="yb-share__emblem" paces={paces} year={cover.score} marks={marks} size={140} />}
+    />
+  </div>;
 }
 
 export default function Yearbook2027({ eclipses, ingresses, retrogrades, general }: Props) {
@@ -776,6 +818,8 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
         </div>
         <p role="status" class="yb-status">{status}</p>
       </div>
+
+      <AlmanacShare edition={edition} paces={paces} marks={sky} origin={location.origin} />
 
       {shownMonths.map((month) => <MonthSpreadView key={month.key} month={month} />)}
 

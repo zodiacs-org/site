@@ -3,7 +3,8 @@
  * rating, a birthday, the sky calendar's next event, a horoscope (a day, a
  * week, a month or a year), chart twins, a famous chart, a life milestone,
  * the big three, the Chinese zodiac, an invitation to compare charts, Vedic signs
- * (src/lib/vedic-signs/share.ts), retrogrades, astrocartography and the personal day. Each has
+ * (src/lib/vedic-signs/share.ts), retrogrades, astrocartography and the personal day, and the
+ * 2027 almanac's cover (src/lib/yearbook/share.ts). Each has
  * a page with the result's picture and a way to try it, the 1200×630
  * preview image link previews show, and a 1080×1920 picture to post as a story. They read only the link's checked query
  * string (src/lib/share-results.ts, src/ai-tools/share-links.ts) and the
@@ -82,6 +83,21 @@ import {
 import { HUES } from './chart-preview-model.js';
 import { YEAR_SCORE_SHARE_IMAGE_PATH, YEAR_SCORE_SHARE_KEYS, YEAR_SCORE_SHARE_PATH, parseYearScoreShare, yearScoreQuery, type YearScoreShare } from '../lib/year-score/share.js';
 import { figureTierSummary, scoreTier } from '../lib/year-score/tier.js';
+import {
+  YEARBOOK_COVER_SHARE_IMAGE_PATH,
+  YEARBOOK_COVER_SHARE_KEYS,
+  YEARBOOK_COVER_SHARE_PATH,
+  parseYearbookCoverShare,
+  yearbookCoverCleanQuery,
+  yearbookCoverQuery,
+  yearbookCoverSignsLine,
+  type YearbookCoverShare,
+} from '../lib/yearbook/share.js';
+import { PLATE, horizonLean, plateEclipses, plateLoops, platePaces, plateRays, plateSkyMarks, type PlateSkyMarks } from '../lib/yearbook/emblem.js';
+import { ALMANAC_PATH } from '../lib/yearbook/edition.js';
+import { ALMANAC_WORDS } from '../lib/yearbook/copy.js';
+import type { EclipseRecord } from '../lib/upcoming.js';
+import type { SkyRetrograde } from '../lib/year-sky/general.js';
 import { FIGURE_NOTE } from '../lib/year-score/people.js';
 import { figureYearScore } from './year-score-figure.js';
 import { BIRTHDAY_TRADITIONS_NOTE, BIRTHDAY_REPORT_SHARE_IMAGE_PATH, BIRTHDAY_REPORT_SHARE_KEYS, BIRTHDAY_REPORT_SHARE_PATH, birthdayReportQuery, parseBirthdayReportShare, type BirthdayReportShare } from '../lib/birthday-report/share.js';
@@ -259,6 +275,7 @@ export const RESULT_SHARE_ROUTES = [
   'vedic-signs-link', 'vedic-signs-image', 'vedic-signs-story',
   'retrograde-for-you-link', 'retrograde-for-you-image', 'retrograde-for-you-story',
   'your-day-link', 'your-day-image', 'your-day-story',
+  'yearbook-cover-link', 'yearbook-cover-image',
 ] as const;
 export type ResultShareRoute = typeof RESULT_SHARE_ROUTES[number];
 
@@ -463,6 +480,25 @@ function loadPeriodData(): Promise<PeriodData> {
   }));
   periodData = pending;
   void pending.catch(() => { if (periodData === pending) periodData = null; });
+  return pending;
+}
+
+/**
+ * The 2027 sky everyone shares, as the almanac's plate marks it: the year's
+ * eclipses and Mercury's retrogrades, from the committed tables, read only when
+ * a cover card is drawn. The page moves each station to NASA's instant, a few
+ * minutes at most, which the plate cannot show.
+ */
+let almanacMarks: Promise<PlateSkyMarks> | null = null;
+
+function loadAlmanacMarks(): Promise<PlateSkyMarks> {
+  if (almanacMarks) return almanacMarks;
+  const pending = Promise.all([
+    readJson<{ eclipses: EclipseRecord[] }>(new URL('../data/eclipses.json', import.meta.url)),
+    readJson<{ retrogrades: SkyRetrograde[] }>(new URL('../data/sky.json', import.meta.url)),
+  ]).then(([eclipses, sky]) => plateSkyMarks(eclipses.eclipses, sky.retrogrades));
+  almanacMarks = pending;
+  void pending.catch(() => { if (almanacMarks === pending) almanacMarks = null; });
   return pending;
 }
 
@@ -950,6 +986,99 @@ export function inviteCard(model: InviteCardModel, images: Map<ShareSign, string
   return frame(art, words({ discs: discRow(model.signs, images), kicker: 'An invitation', hue: model.hue, title: [titleBlock('Compare our charts')], line: model.line }), model.front);
 }
 
+// ── The 2027 almanac's cover ─────────────────────────────────────────
+//
+// Not a keepsake on art but the almanac's own cover, the Observatory Folio
+// (docs/YEARBOOK_2027.md): the void inside a double hairline rule, the plate
+// at the left in the cover's own geometry (src/lib/yearbook/emblem.ts), and
+// at the right the running head, the title, the signs, the year score and
+// its tier, with the lockup at the foot.
+
+/** The plate's inks: the ring a step brighter than the meridian, the dashed ecliptic in --ink-3. */
+const PLATE_RING = 'rgba(198,204,218,0.28)';
+const PLATE_ECLIPTIC = '#7A8397';
+/** A month the link does not hold keeps its ray, faint. */
+const UNSHOWN_RAY = 0.35;
+const two = (value: number) => Math.round(value * 100) / 100;
+
+/**
+ * The renderer does not align a row on its text's baselines, so the score's
+ * row aligns its boxes' feet and lifts each smaller run by the difference
+ * between the gaps under their baselines: at line height 1, (1 + descent -
+ * ascent) / 2 of the size, 0.1455 for EB Garamond and 0.112 for Noto Sans.
+ */
+const SCORE_SIZE = 124;
+const GARAMOND_FOOT = 0.1455;
+const NOTO_FOOT = 0.112;
+const scoreFoot = (size: number, foot: number) => Math.round((SCORE_SIZE * GARAMOND_FOOT - size * foot) * 10) / 10;
+
+/** The plate at `size` px: a ray grown with each month's pace the link holds, the horizon leaning with the year score. */
+function almanacPlate(share: YearbookCoverShare, marks: PlateSkyMarks, size: number) {
+  const { center, ring } = PLATE;
+  const lean = two(horizonLean(share.score));
+  const round = { cx: center, cy: center, fill: 'none' };
+  return h('svg', { width: size, height: size, viewBox: `0 0 ${PLATE.box} ${PLATE.box}` },
+    h('circle', { ...round, r: ring, stroke: PLATE_RING, 'stroke-width': 1 }),
+    h('ellipse', { ...round, rx: PLATE.meridian, ry: ring, stroke: HAIRLINE, 'stroke-width': 1 }),
+    h('ellipse', { ...round, rx: ring, ry: PLATE.ecliptic, stroke: PLATE_ECLIPTIC, 'stroke-width': 1, 'stroke-dasharray': '2 4', opacity: 0.7, transform: `rotate(${-PLATE.obliquity} ${center} ${center})` }),
+    h('ellipse', { ...round, rx: ring, ry: PLATE.horizon, stroke: MUTED, 'stroke-width': 1.2, transform: `rotate(${lean} ${center} ${center})` }),
+    ...plateLoops(marks).map((loop) => h('path', {
+      d: `M${two(loop.x1)} ${two(loop.y1)}A${PLATE.loop} ${PLATE.loop} 0 0 1 ${two(loop.x2)} ${two(loop.y2)}`,
+      fill: 'none', stroke: HUES.gemini, 'stroke-width': 1.4, opacity: 0.8,
+    })),
+    ...plateEclipses(marks).flatMap((eclipse): VNode<any>[] => (eclipse.type === 'solar'
+      ? [
+        h('circle', { cx: two(eclipse.cx), cy: two(eclipse.cy), r: PLATE.solar, fill: HUES[eclipse.sign] ?? INK_SOFT }),
+        h('circle', { cx: two(eclipse.cx), cy: two(eclipse.cy), r: PLATE.core, fill: VOID }),
+      ]
+      : [h('circle', { cx: two(eclipse.cx), cy: two(eclipse.cy), r: PLATE.lunar, fill: 'none', stroke: HUES[eclipse.sign] ?? INK_SOFT, 'stroke-width': 1 })])),
+    h('circle', { cx: center, cy: center, r: PLATE.observer, fill: INK_SOFT }),
+    ...plateRays(platePaces(share.paces)).map((ray) => h('line', {
+      x1: two(ray.x1), y1: two(ray.y1), x2: two(ray.x2), y2: two(ray.y2),
+      stroke: HUES[ray.sign], 'stroke-width': 3, 'stroke-linecap': 'round', opacity: ray.shown ? 1 : UNSHOWN_RAY,
+    })));
+}
+
+/** The signs line, broken only after a middle dot: "Sun in Leo · Moon in Scorpio · Libra rising". */
+export const almanacSignsLine = (share: YearbookCoverShare) => yearbookCoverSignsLine(share)
+  .split(' · ')
+  .map((part) => part.replaceAll(' ', ' '))
+  .join(' · ');
+
+/** The first sentence of the year score's tier summary: what the number means, without the calculator's advice or its months. */
+export const almanacTierLead = (score: number) => {
+  const { summary } = scoreTier(score);
+  const end = summary.indexOf('. ');
+  return end < 0 ? summary : summary.slice(0, end + 1);
+};
+
+/**
+ * The cover card a reader shares from their almanac, at 1200 × 630: their
+ * signs, the year score and its tier, and the plate with each month's pace
+ * the link holds; the lockup's ring brings their Sun sign to the front. It
+ * carries no name, cover line or birth detail, and no price or offer.
+ */
+export function yearbookCoverCard(share: YearbookCoverShare, marks: PlateSkyMarks) {
+  const tier = scoreTier(share.score);
+  const text = (size: number, extra: Record<string, unknown> = {}) => ({ display: 'flex', fontFamily: SERIF, fontWeight: 500, fontSize: size, lineHeight: 1, color: INK, ...extra });
+  return h('div', { style: { width: `${WIDTH}px`, height: `${HEIGHT}px`, display: 'flex', position: 'relative', background: VOID, color: INK, fontFamily: 'Noto' } },
+    h('div', { style: { display: 'flex', position: 'absolute', left: '22px', top: '22px', width: `${WIDTH - 44}px`, height: `${HEIGHT - 44}px`, border: '1.5px solid #1C2130', borderRadius: '26px' } }),
+    h('div', { style: { display: 'flex', position: 'absolute', left: '32px', top: '32px', width: `${WIDTH - 64}px`, height: `${HEIGHT - 64}px`, border: `1px solid ${PLATE_RING}`, borderRadius: '18px' } }),
+    h('div', { style: { display: 'flex', position: 'absolute', left: '72px', top: '85px' } }, almanacPlate(share, marks, 460)),
+    h('div', { style: { display: 'flex', flexDirection: 'column', justifyContent: 'center', position: 'absolute', left: '600px', top: '40px', width: '536px', height: '470px' } },
+      h('div', { style: { display: 'flex', fontFamily: SERIF, fontWeight: 400, fontSize: 20, lineHeight: 1, letterSpacing: '4px', textTransform: 'uppercase', color: MUTED } }, ALMANAC_WORDS.shareImageKicker),
+      h('div', { style: text(84, { marginTop: '16px' }) }, ALMANAC_WORDS.shareImageTitle),
+      h('div', { style: { display: 'flex', fontSize: 22, lineHeight: 1.45, letterSpacing: '0.4px', color: INK_SOFT, marginTop: '18px', maxWidth: '536px' } }, almanacSignsLine(share)),
+      h('div', { style: { display: 'flex', width: '72px', height: '1.5px', marginTop: '26px', background: HUES[share.sun] } }),
+      h('div', { style: { display: 'flex', alignItems: 'flex-end', marginTop: '14px' } },
+        h('div', { style: { display: 'flex', fontSize: 22, lineHeight: 1, color: MUTED, marginRight: '16px', marginBottom: `${scoreFoot(22, NOTO_FOOT)}px` } }, ALMANAC_WORDS.yearScoreLabel),
+        h('div', { style: text(SCORE_SIZE) }, share.score.toFixed(1)),
+        h('div', { style: text(34, { fontWeight: 400, color: MUTED, marginLeft: '14px', marginBottom: `${scoreFoot(34, GARAMOND_FOOT)}px` }) }, ALMANAC_WORDS.outOfTen)),
+      h('div', { style: text(38, { fontWeight: 400, lineHeight: 1.2, marginTop: '8px' }) }, tier.label)),
+    h('div', { style: { display: 'flex', position: 'absolute', left: '600px', bottom: '66px' } },
+      lockupImage(LOCKUP_SIZE.image, { name: INK, dot: CARD_MUTED, tld: INK_SOFT }, share.sun)));
+}
+
 // ── Responses ────────────────────────────────────────────────────────
 
 function errorResponse(status: number): Response {
@@ -968,7 +1097,12 @@ function errorResponse(status: number): Response {
  */
 const JPEG_QUALITY = 90;
 
-async function renderImage(element: VNode<any>, size: { width: number; height: number } = { width: WIDTH, height: HEIGHT }): Promise<Response> {
+/**
+ * Draws a picture. Pictures on art are sent as JPEG (JPEG_QUALITY); the
+ * almanac's cover, hairlines and pastel rays on the void with no art, is sent
+ * as the renderer's own PNG, which keeps its lines sharp and is smaller.
+ */
+async function renderImage(element: VNode<any>, size: { width: number; height: number } = { width: WIDTH, height: HEIGHT }, format: 'jpeg' | 'png' = 'jpeg'): Promise<Response> {
   try {
     const { ImageResponse } = await import('@vercel/og');
     const [noto, serif, serifExt, italic, serifRegular, serifCyrillic] = await prepareFonts();
@@ -986,7 +1120,9 @@ async function renderImage(element: VNode<any>, size: { width: number; height: n
       ],
     });
     // Buffer the renderer stream so a failure never commits a partial 200 to a crawler.
-    const { width, height, data } = PNG.sync.read(Buffer.from(await rendered.arrayBuffer()));
+    const png = Buffer.from(await rendered.arrayBuffer());
+    const { width, height, data } = PNG.sync.read(png);
+    if (format === 'png') return new Response(new Uint8Array(png), { headers: { ...PRIVACY_HEADERS, 'Content-Type': 'image/png' } });
     const jpeg = encodeJpeg({ width, height, data }, JPEG_QUALITY).data;
     return new Response(new Uint8Array(jpeg), { headers: { ...PRIVACY_HEADERS, 'Content-Type': 'image/jpeg' } });
   } catch {
@@ -1099,6 +1235,16 @@ export async function handleYearScoreImageRequest(request: Request): Promise<Res
   if (model === undefined) return errorResponse(503);
   if (!model) return errorResponse(400);
   return imageFor([model.sign], artOfSigns([model.sign]), (images, art) => yearScoreCard(model, images, art));
+}
+
+/** The almanac's cover card: drawn from the link alone and the sky everyone shares, as a PNG. */
+export async function handleYearbookCoverImageRequest(request: Request): Promise<Response> {
+  if (request.method !== 'GET') return errorResponse(405);
+  const share = parseYearbookCoverShare(new URL(request.url).searchParams);
+  if (!share) return errorResponse(400);
+  const marks = await loadAlmanacMarks().catch(() => null);
+  if (!marks) return errorResponse(503);
+  return renderImage(yearbookCoverCard(share, marks), { width: WIDTH, height: HEIGHT }, 'png');
 }
 
 export async function handleBirthdayReportImageRequest(request: Request): Promise<Response> {
@@ -2114,6 +2260,61 @@ export async function handleYearScoreLinkRequest(request: Request): Promise<Resp
   }));
 }
 
+/** The almanac page's own share card, which the cover's share page shows when a link holds no cover; held to OG_EN.yearbook by its test. */
+export const YEARBOOK_PAGE_CARD = Object.freeze({
+  path: '/assets/og/yearbook/v1/2027.jpg',
+  alt: 'Your 2027 almanac: focus days, turning points and reset weeks, read from your own birth chart, beside the almanac’s mark, a horizon, a meridian and the ecliptic ringed by twelve month marks in the sign colours.',
+});
+
+/** The cover's share page's closing line: what the number is, as the Year Ahead Score's share page says it. */
+export const YEARBOOK_COVER_SHARE_NOTE = 'Scored by Zodiacs from the slow planets’ transits to a birth chart across 2027. 5 is an ordinary year.';
+const YEARBOOK_COVER_ACTION = Object.freeze({ label: 'Open your own 2027 almanac', href: ALMANAC_PATH });
+
+function defaultYearbookCoverPage(origin: string): SharePage {
+  return {
+    title: 'The 2027 almanac on Zodiacs',
+    description: ALMANAC_WORDS.pageDescription,
+    heading: ALMANAC_WORDS.heroTitle,
+    imageUrl: `${origin}${YEARBOOK_PAGE_CARD.path}`,
+    imageType: 'image/jpeg',
+    imageAlt: YEARBOOK_PAGE_CARD.alt,
+    explanation: ALMANAC_WORDS.pageDescription,
+    action: { ...YEARBOOK_COVER_ACTION },
+    note: SHARE_NOTE,
+  };
+}
+
+/**
+ * The page a cover card's link opens. A key the share does not use (a birth
+ * date, a place, a name, an app's tracking key), or a repeated one, is cleared
+ * from the address before the page opens: the page has no script to do it, so
+ * the browser is sent to the share's own address, or to the plain page. The
+ * comparison reads both queries the same way, so the paces' commas never send
+ * a link round in a loop.
+ */
+export async function handleYearbookCoverLinkRequest(request: Request): Promise<Response> {
+  if (request.method !== 'GET') return errorResponse(405);
+  const url = new URL(request.url);
+  const clean = yearbookCoverCleanQuery(url.searchParams);
+  if (url.searchParams.toString() !== new URLSearchParams(clean).toString()) return seeOther(`${url.origin}${YEARBOOK_COVER_SHARE_PATH}${clean ? `?${clean}` : ''}`);
+  const share = parseYearbookCoverShare(url.searchParams);
+  if (!share) return htmlResponse(sharePageHtml(defaultYearbookCoverPage(url.origin)));
+  const tier = scoreTier(share.score);
+  const score = share.score.toFixed(1);
+  const signs = yearbookCoverSignsLine(share).split(' · ').join(', ');
+  return htmlResponse(sharePageHtml({
+    title: `My 2027 almanac: ${score} out of 10`,
+    description: `${tier.label}. ${signs}.`,
+    heading: `My 2027 almanac: ${score} out of 10`,
+    imageUrl: `${url.origin}${YEARBOOK_COVER_SHARE_IMAGE_PATH}?${yearbookCoverQuery(share)}`,
+    imageType: 'image/png',
+    imageAlt: `The cover of my 2027 almanac: a year score of ${score} out of 10, ${tier.label.charAt(0).toLowerCase()}${tier.label.slice(1)}. ${signs}.`,
+    explanation: `${tier.label}. ${almanacTierLead(share.score)}`,
+    action: { ...YEARBOOK_COVER_ACTION },
+    note: YEARBOOK_COVER_SHARE_NOTE,
+  }));
+}
+
 export async function handleBirthdayReportLinkRequest(request: Request): Promise<Response> {
   if (request.method !== 'GET') return errorResponse(405);
   const url = new URL(request.url);
@@ -2641,6 +2842,9 @@ const ROUTES: Readonly<Record<ResultShareRoute, { path: string; keys: readonly s
   'your-day-link': { path: YOUR_DAY_SHARE_PATH, keys: YOUR_DAY_SHARE_KEYS, handle: handleYourDayLinkRequest, flag: 'PUBLIC_YOUR_DAY_ENABLED', wholeQuery: true },
   'your-day-image': { path: YOUR_DAY_SHARE_IMAGE_PATH, keys: YOUR_DAY_SHARE_KEYS, handle: handleYourDayImageRequest, flag: 'PUBLIC_YOUR_DAY_ENABLED' },
   'your-day-story': { path: YOUR_DAY_SHARE_STORY_PATH, keys: YOUR_DAY_SHARE_KEYS, handle: handleYourDayStoryRequest, flag: 'PUBLIC_YOUR_DAY_ENABLED' },
+  // The 2027 almanac's page is live in every build (only its checkout has a switch), so its cover card has none.
+  'yearbook-cover-link': { path: YEARBOOK_COVER_SHARE_PATH, keys: YEARBOOK_COVER_SHARE_KEYS, handle: handleYearbookCoverLinkRequest, wholeQuery: true },
+  'yearbook-cover-image': { path: YEARBOOK_COVER_SHARE_IMAGE_PATH, keys: YEARBOOK_COVER_SHARE_KEYS, handle: handleYearbookCoverImageRequest },
 };
 
 export const isResultShareRoute = (value: unknown): value is ResultShareRoute => typeof value === 'string' && (RESULT_SHARE_ROUTES as readonly string[]).includes(value);

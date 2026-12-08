@@ -121,6 +121,8 @@ main > section.yb-page.section--tight.container { width: min(100% - 40px, 1120px
 .yb-tools__dedication { margin: 4px 0 0; max-width: 420px; }
 .yb-status { margin: 0; min-height: 1.6em; color: var(--text-2); font-size: var(--text-sm); }
 @media (max-width: 559.98px) { .yb-tools__actions .btn { width: 100%; justify-content: space-between; } }
+/* The cover card to share (src/components/StoryCardShare.tsx keeps every box its size): its preview holds the reader's plate at full strength. Left out of print. */
+.yb-share .story-share__placeholder { opacity: 1; }
 
 /* ── A month: a page of the almanac (its crest and strip in yearbook-plate.css) ── */
 .yb-month { display: grid; gap: 22px; padding-top: 32px; border-top: 1px solid var(--hair-2); scroll-margin-top: 90px; }
@@ -318,7 +320,7 @@ main > section.yb-page.section--tight.container { width: min(100% - 40px, 1120px
   :root[data-yearbook-print] main > :not(.yb-page) { display: none !important; }
   :root[data-yearbook-print] .yb-page { max-width: none !important; margin: 0 !important; padding: 0 !important; }
   :root[data-yearbook-print] .yb-page > :not(.yb-anchor) { display: none !important; }
-  :root[data-yearbook-print]:not([data-yb-print]) .yb > :not(.yb-book), .yb-tools, .yb-filling { display: none !important; }
+  :root[data-yearbook-print]:not([data-yb-print]) .yb > :not(.yb-book), .yb-tools, .yb-share, .yb-filling { display: none !important; }
 
   /* The gift card alone: everything around it is left out, level by level. */
   :root[data-yb-print="gift-card"], :root[data-yb-print="gift-card"] body { background: #fff !important; color: #111 !important; }
