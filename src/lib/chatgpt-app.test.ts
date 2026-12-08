@@ -15,9 +15,9 @@ import {
 
 /**
  * The links into the Zodiacs app in ChatGPT (2026-12-08): one quiet link on five tool and sky pages, the four
- * translated Mercury retrograde hubs included, and one line under every share page's buttons. Each goes to the live
- * listing and nowhere else, opens it in a new tab and sends no referrer. scripts/check-dist.mjs holds the built
- * pages to the same address and words.
+ * translated Mercury retrograde hubs and the Spanish and Portuguese birth chart, compatibility and horoscopes hubs
+ * included, and one line under every share page's buttons. Each goes to the live listing and nowhere else, opens it
+ * in a new tab and sends no referrer. scripts/check-dist.mjs holds the built pages to the same address and words.
  */
 
 const repo = fileURLToPath(new URL('../../', import.meta.url));
@@ -37,6 +37,10 @@ const PAGE_SOURCES: Record<string, { file: string; after: string }> = {
 };
 const LOCALIZED_MERCURY = 'src/components/sky/LocalizedMercuryRetrogradePage.astro';
 const LOCALES = ['es', 'pt', 'fr', 'it'] as const;
+/** The Spanish and Portuguese hubs that carry the link, beside the translated Mercury retrograde hubs. */
+const HUB_LOCALES = ['es', 'pt'] as const;
+const HUB_PATHS = ['birth-chart', 'compatibility', 'horoscopes'] as const;
+const label = (path: string) => CHATGPT_LINK_PAGES[path as keyof typeof CHATGPT_LINK_PAGES];
 
 const SHARE_ANCHOR = `<a href="${LIVE}" target="_blank" rel="noopener noreferrer">Try Zodiacs in ChatGPT<span class="vh">, opens in a new tab</span> <span aria-hidden="true">↗</span></a>`;
 
@@ -54,7 +58,7 @@ describe('the Zodiacs app link address', () => {
     const search = spawnSync('git', ['grep', '--untracked', '-l', '-F', RETIRED_ID, '--', '.', ':(exclude)docs/'], { cwd: repo, encoding: 'utf8' });
     expect(search.status, search.stderr).toBe(1);
     expect(search.stdout).toBe('');
-  });
+  }, 30_000); // A search of the whole tree can take seconds on a cold checkout.
 });
 
 describe('the link on the tool and sky pages', () => {
@@ -91,6 +95,51 @@ describe('the link on the tool and sky pages', () => {
     for (const locale of LOCALES) {
       const page = await read(`src/pages/${locale}/mercury-retrograde/index.astro`);
       expect(page, locale).toContain(`<LocalizedMercuryRetrogradePage locale="${locale}" />`);
+    }
+  });
+
+  it('sits on the Spanish and Portuguese birth chart, compatibility and horoscopes hubs, and on no other translation of them', async () => {
+    expect(Object.keys(CHATGPT_LINK_PAGES).filter((path) => /^\/(?:es|pt|fr|it)\//u.test(path)).sort()).toEqual([
+      ...LOCALES.map((locale) => `/${locale}/mercury-retrograde/`),
+      ...HUB_LOCALES.flatMap((locale) => HUB_PATHS.map((hub) => `/${locale}/${hub}/`)),
+    ].sort());
+
+    // The birth chart pages render LocalizedBirthChart, which places the link under its next-step cards for the
+    // locales whose copy has words for it: Spanish and Portuguese, not French, Italian or Russian.
+    const chart = await read('src/components/localized/LocalizedBirthChart.astro');
+    const chartTag = "{c.chatgpt && locale !== 'ru' && <ChatGptLink label={c.chatgpt} locale={locale} />}";
+    expect(chart.split(chartTag).length - 1).toBe(1);
+    expect(chart.indexOf(chartTag)).toBeGreaterThan(chart.indexOf('<div class="grid-4 bc-nextgrid">'));
+    expect(chart.match(/^ {4}chatgpt: '/gmu)?.length).toBe(HUB_LOCALES.length);
+    for (const locale of HUB_LOCALES) {
+      expect(chart, locale).toContain(`    chatgpt: '${label(`/${locale}/birth-chart/`)}',`);
+      expect(await read(`src/pages/${locale}/birth-chart/index.astro`), locale).toContain(`<LocalizedBirthChart locale="${locale}" `);
+    }
+
+    // The horoscopes hubs render LocalizedHoroscopeHub, which places it under the Guide prompts; its Spanish and
+    // Portuguese words live in hub-copy.ts, and the French, Italian and Russian daily copy has none.
+    const hub = await read('src/components/localized/LocalizedHoroscopeHub.astro');
+    const hubTag = "{c.chatgpt && locale !== 'ru' && <ChatGptLink label={c.chatgpt} locale={locale} />}";
+    expect(hub.split(hubTag).length - 1).toBe(1);
+    expect(hub.indexOf(hubTag)).toBeGreaterThan(hub.indexOf('<div class="hhl-ask">'));
+    const hubCopy = await read('src/components/localized/hub-copy.ts');
+    expect(hubCopy.match(/^ {4}chatgpt: '/gmu)?.length).toBe(HUB_LOCALES.length);
+    for (const locale of HUB_LOCALES) {
+      expect(hubCopy, locale).toContain(`    chatgpt: '${label(`/${locale}/horoscopes/`)}',`);
+      expect(await read(`src/pages/${locale}/horoscopes/index.astro`), locale).toContain(`<LocalizedHoroscopeHub locale="${locale}" />`);
+    }
+    for (const locale of ['fr', 'it', 'ru']) {
+      expect(await read(`src/lib/locale-expansion/daily-copy/${locale}.ts`), locale).not.toMatch(/\bchatgpt\s*:/u);
+    }
+
+    // The compatibility pages hold their own markup: the link follows the 78 pairings, as on the English page.
+    for (const locale of HUB_LOCALES) {
+      const source = await read(`src/pages/${locale}/compatibility/index.astro`);
+      const tag = `<ChatGptLink label="${label(`/${locale}/compatibility/`)}" locale="${locale}" />`;
+      expect(source.split(tag).length - 1, locale).toBe(1);
+      expect(source.match(/<ChatGptLink\b/gu)?.length, locale).toBe(1);
+      expect(source.indexOf('<div class="compat-index">'), locale).toBeGreaterThan(source.indexOf('<h1'));
+      expect(source.indexOf(tag), locale).toBeGreaterThan(source.indexOf('<div class="compat-index">'));
     }
   });
 

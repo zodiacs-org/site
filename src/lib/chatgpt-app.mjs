@@ -33,6 +33,12 @@ export const CHATGPT_LINK_PAGES = Object.freeze({
   '/it/mercury-retrograde/': 'Controlla Mercurio retrogrado su ChatGPT',
   '/full-moon-calendar/': 'Ask about the next full moon in ChatGPT',
   '/birth-chart/': 'Explore your chart in ChatGPT',
+  '/es/birth-chart/': 'Explora tu carta en ChatGPT',
+  '/pt/birth-chart/': 'Explore seu mapa no ChatGPT',
   '/compatibility/': 'Compare two charts in ChatGPT',
+  '/es/compatibility/': 'Compara dos cartas en ChatGPT',
+  '/pt/compatibility/': 'Compare dois mapas no ChatGPT',
   '/horoscopes/': 'Read your horoscope in ChatGPT',
+  '/es/horoscopes/': 'Lee tu horóscopo en ChatGPT',
+  '/pt/horoscopes/': 'Leia seu horóscopo no ChatGPT',
 });
