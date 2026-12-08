@@ -504,6 +504,9 @@ export const ART_PAGE_PAINTINGS = Object.freeze({
   twoCrescents: Object.freeze({ src: 'public/assets/art/two-crescents-1200.webp', width: 1200, height: 805 }),
   starNursery: Object.freeze({ src: 'public/assets/art/star-nursery-1200.webp', width: 1200, height: 805 }),
   mercuryCratered: Object.freeze({ src: 'public/assets/art/mercury-cratered-1200.webp', width: 1200, height: 805 }),
+  // The owner's picture of Mercury under its retrograde loop (2026-12-08), with its own sky continued above it
+  // (scripts/build-mercury-retrograde-master.mjs).
+  mercuryRetrogradeLoop: Object.freeze({ src: 'public/assets/art/mercury-retrograde-1200.webp', width: 1200, height: 805 }),
   jupiterMoonShadow: Object.freeze({ src: 'public/assets/art/jupiter-moon-shadow-1200.webp', width: 1200, height: 805 }),
   // The sky fact card's photograph since 0.7.3 (docs/platform/zodiacs-ai/CARD-ART.md):
   // Mercury's sunlit horizon under the loop of its retrograde, for the Zodiacs in ChatGPT card.
@@ -561,9 +564,11 @@ export const REDRAWN_ART_PAGE_CARD_KEYS = Object.freeze(['birth-chart', 'today',
 /**
  * Cards redrawn again since, each under its own later date: the learn card,
  * whose "aspects" dot now lands on an aspect line inside the house ring
- * (2026-11-30). Its 2026-11-28 card stays published beside it, byte for byte.
+ * (2026-11-30), and the Mercury retrograde card, redrawn on the owner's
+ * picture of Mercury under its retrograde loop (2026-12-08). Each one's
+ * 2026-11-28 card stays published beside it, byte for byte.
  */
-export const RESTAMPED_ART_PAGE_CARDS = Object.freeze({ learn: '20261130' });
+export const RESTAMPED_ART_PAGE_CARDS = Object.freeze({ learn: '20261130', 'mercury-retrograde': '20261208' });
 const PAGE_CARD = (name) => {
   const stamp = RESTAMPED_ART_PAGE_CARDS[name] ?? (REDRAWN_ART_PAGE_CARD_KEYS.includes(name) ? REDRAWN_ART_CARD_STAMP : null);
   return `${ART_CARD_DIR}/tool/${name}${stamp ? `-${stamp}` : ''}.jpg`;
@@ -647,9 +652,12 @@ const ART_PAGE_CARD_SPECS = Object.freeze([
   },
   {
     key: 'mercury-retrograde', routes: ['/mercury-retrograde/', '/mercury-retrograde/2027/'],
-    art: framed('mercuryCratered'), accent: { kind: 'signDiscs' },
+    // The owner's picture (2026-12-08): the dome's apex at (880, 335), the S-curve of the loop at
+    // about x 820..965, y 210..260, the Milky Way in the top right corner; it fades in from 560 px so
+    // the sunlit planet stays clear of the headline, which ends near 505 px.
+    art: placed('mercuryRetrogradeLoop', 600, 359, 0.82, { cx: 880, cy: 335, fade: [560, 780], filter: 'none' }), accent: { kind: 'signDiscs' },
     kicker: 'The calendar', title: ['Mercury', 'retrograde'], line: 'Every window through 2030, with station dates.',
-    alt: 'Mercury retrograde: every window through 2030, with station dates. The twelve sign discs in a row beside Mercury, cratered and lit from the side.',
+    alt: 'Mercury retrograde: every window through 2030, with station dates. The twelve sign discs in a row beside Mercury’s sunlit, cratered horizon under the looping path of its retrograde, with the Milky Way at the upper right.',
   },
   {
     key: 'transits', routes: ['/transits/'],

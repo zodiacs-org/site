@@ -5,9 +5,9 @@
  *
  * Put it as the first child of the page's first section: the one that is
  * main's first child, holds the h1 and is a `.container` (a positioned,
- * centred box that starts where main's content starts). It is out of the
- * text flow at every width and measures itself from that box out to the
- * window's edges.
+ * centred box that starts where main's content starts). Unless it asks for
+ * the banner (below), it is out of the text flow at every width and
+ * measures itself from that box out to the window's edges.
  *
  *   From 1200px: a rounded frame across the top of the page, rising behind
  *   the fixed navigation as the Today hero does. The picture stands at the
@@ -18,12 +18,30 @@
  *   grows by the band's height in this stylesheet, so the space is there
  *   before the picture loads and nothing moves when it does.
  *
+ *   A picture may instead ask for the banner layout (`layout: 'banner'` in
+ *   hero-art.mjs). From 920px it is then the section's first block in the
+ *   flow, across the whole window and up behind the navigation, its 3:1 cut
+ *   set so that its subject sits 14px under the navigation pill and
+ *   dissolves into the page below its horizon; the headline follows 24px
+ *   under the box. The box's height is the first screen's spare room,
+ *   between a floor that keeps the horizon clear and the whole cut's height,
+ *   never above 520px. Below 920px it keeps the band, the picture covering
+ *   it. One picture uses it: the Mercury retrograde pages'. Its rules are in
+ *   hero-art-banner.css, inlined just before such a picture and nowhere
+ *   else, because the stylesheet below is inlined in every page with a hero
+ *   picture and a banner rule in it would change them all.
+ *
  * The picture is the page's largest first-screen element, so it is fetched
  * early (fetchpriority) in AVIF with a WebP fallback, a cut for each layout.
  * It has no entrance animation: it is there from the first frame.
  */
 import { HERO_ART, heroArtAlt, heroArtHeight, heroArtSrc, heroArtSrcset } from '../../lib/hero-art.mjs';
 import type { CatalogLocale } from '../../lib/i18n/core';
+// Inlined, not bundled, and only for a banner picture: the stylesheet below
+// is inlined in every page with a hero picture, so the banner's rules live
+// apart and the other pages keep their bytes. It comes before the picture,
+// so the box has its height from the first frame.
+import bannerCss from './hero-art-banner.css?raw';
 
 interface Props {
   name: keyof typeof HERO_ART;
@@ -33,31 +51,43 @@ interface Props {
 
 const { name, locale = 'en' } = Astro.props;
 const art = HERO_ART[name];
+const bannerCut = 'layout' in art && art.layout === 'banner' ? art.banner : undefined;
+const banner = Boolean(bannerCut);
 const wide: { scale?: number; right?: string; centerY?: string } = 'wide' in art ? art.wide : {};
 const wideStyle = [
   wide.scale ? `--hero-art-img-height:${wide.scale * 100}%` : '',
   wide.right ? `--hero-art-img-right:${wide.right}` : '',
   wide.centerY ? `--hero-art-img-top:${wide.centerY}` : '',
 ].filter(Boolean).join(';') || undefined;
+const bannerStyle = bannerCut
+  ? `--hero-art-banner-top:${bannerCut.top};--hero-art-banner-horizon:${bannerCut.horizon}`
+  : '';
+const style = [wideStyle, bannerStyle].filter(Boolean).join(';') || undefined;
 /* A picture drawn smaller than the frame has its own edges inside it. */
 const inset = Boolean(wide.scale && wide.scale < 1);
-const BAND = '(max-width: 1199px)';
+/* The band serves phones; above it the wide frame, or the banner from 920px. */
+const BAND = banner ? '(max-width: 919px)' : '(max-width: 1199px)';
+const upper = banner ? 'banner' : 'wide';
 /* The wide picture is drawn 104% of the 520px frame, about 541px tall, so
    about 806px wide (541 x 2528 / 1696), whatever the window's width. */
 const WIDE_SIZES = '810px';
+/* The banner is as wide as the window. */
+const UPPER_SIZES = banner ? '100vw' : WIDE_SIZES;
+const upperFallbackWidth = banner ? 1440 : 960;
 /* The band's picture is twice as wide as the band is tall (190px to 300px). */
 const BAND_SIZES = '(max-width: 431px) 380px, (max-width: 681px) 88vw, 600px';
 ---
-<picture class:list={['hero-art', { 'hero-art--inset': inset }]} style={wideStyle}>
+{banner && <style is:inline set:html={bannerCss}></style>}
+<picture class:list={['hero-art', { 'hero-art--inset': inset, 'hero-art--banner': banner }]} style={style}>
   <source media={BAND} type="image/avif" srcset={heroArtSrcset(name, 'band', 'avif')} sizes={BAND_SIZES} width="780" height={heroArtHeight('band', 780)} />
   <source media={BAND} type="image/webp" srcset={heroArtSrcset(name, 'band', 'webp')} sizes={BAND_SIZES} width="780" height={heroArtHeight('band', 780)} />
-  <source type="image/avif" srcset={heroArtSrcset(name, 'wide', 'avif')} sizes={WIDE_SIZES} />
+  <source type="image/avif" srcset={heroArtSrcset(name, upper, 'avif')} sizes={UPPER_SIZES} />
   <img
-    src={heroArtSrc(name, 'wide', 960, 'webp')}
-    srcset={heroArtSrcset(name, 'wide', 'webp')}
-    sizes={WIDE_SIZES}
-    width="960"
-    height={heroArtHeight('wide', 960)}
+    src={heroArtSrc(name, upper, upperFallbackWidth, 'webp')}
+    srcset={heroArtSrcset(name, upper, 'webp')}
+    sizes={UPPER_SIZES}
+    width={upperFallbackWidth}
+    height={heroArtHeight(upper, upperFallbackWidth)}
     alt={heroArtAlt(name, locale)}
     fetchpriority="high"
     decoding="async"

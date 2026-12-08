@@ -969,6 +969,11 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/birth-chart/', '2026-12-07'] as const,
   // Returning Home SkyHorizonArc and ZOD-449 cold hero (ZOD-424 / ZOD-426 / ZOD-449).
   ['/', '2026-12-07'] as const,
+  // The owner's picture of Mercury under its retrograde loop behind the headline (src/components/art/HeroArt.astro)
+  // and on the share card, on the English and translated Mercury retrograde hubs (2026-12-08). The 2027 page takes the
+  // same day through MERCURY_RETROGRADE_2027_UPDATED, which it prints.
+  ...['/mercury-retrograde/', '/es/mercury-retrograde/', '/fr/mercury-retrograde/', '/it/mercury-retrograde/', '/pt/mercury-retrograde/']
+    .map((loc) => [loc, '2026-12-08'] as const),
 ]);
 
 function getLastmod(loc: string): string {
