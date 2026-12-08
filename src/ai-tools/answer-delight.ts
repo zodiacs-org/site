@@ -335,10 +335,41 @@ export function compatibilityNextStep(data: Pick<CompatibilityData, 'a' | 'b'>, 
   return `From here, Zodiacs can ${days}, or ${more}.`;
 }
 
-/** The comparison with its first line and its next step in their own fields; the score's own headline and the notes are as worked out. */
+/**
+ * One question for two friends, family members or colleagues to ask each other (0.7.4), by how the elements of their
+ * two Suns meet, keyed as the Sun-sign friendship lines are (./features/explain.ts). Plain and kind, nothing about
+ * romance, so it reads the same whoever the two are. A Sun that changes sign on the birth date gets the general one.
+ */
+const FRIEND_QUESTIONS: Readonly<Record<string, string>> = {
+  'fire+fire': 'Who starts the plan, and who finishes it?',
+  'earth+fire': 'When one of you wants to move fast, what does the other need first?',
+  'air+fire': 'Which idea of yours would the other turn into an adventure?',
+  'fire+water': 'What does each of you need after a hard day?',
+  'earth+earth': 'Which routine would you never give up, and which would you trade?',
+  'air+earth': 'What plan have you talked about for years and never started?',
+  'earth+water': 'What do you count on each other for without saying so?',
+  'air+air': 'What is the one thing you have never said to each other?',
+  'air+water': 'Do you want advice right now, or company?',
+  'water+water': 'Which small kindness from the other do you remember best?',
+};
+const FRIEND_QUESTION_UNSETTLED = 'What first made you friends?';
+const elementOf = (slug: string | null) => (slug ? SIGNS.find((sign) => sign.slug === slug)?.element ?? null : null);
+
+/** The question for two people who are not partners, from their two Suns' elements. */
+export function friendQuestion(data: Pick<CompatibilityData, 'a' | 'b'>): string {
+  const a = elementOf(data.a.sun);
+  const b = elementOf(data.b.sun);
+  return (a && b && FRIEND_QUESTIONS[[a, b].sort().join('+')]) || FRIEND_QUESTION_UNSETTLED;
+}
+
+/**
+ * The comparison with its first line and its next step in their own fields, and, for friends, family or colleagues,
+ * one question for the two to ask each other; the score's own headline and the notes are as worked out.
+ */
 export function withCompatibilityDelight<T extends CompatibilityData>(data: T, offers: DelightOffers): T {
   const headline = compatibilityHeadline(data);
-  return { ...data, ...(headline ? { headline } : {}), nextStep: compatibilityNextStep(data, offers) };
+  const question = data.relationship && data.relationship !== 'partners' ? friendQuestion(data) : null;
+  return { ...data, ...(headline ? { headline } : {}), nextStep: compatibilityNextStep(data, offers), ...(question ? { question } : {}) };
 }
 
 // ── Year Ahead Score ─────────────────────────────────────────────────

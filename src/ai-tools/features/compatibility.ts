@@ -78,9 +78,14 @@ export const compatibilityPerson = z.strictObject({
   if ((args.time !== undefined || args.latitude !== undefined) && !args.zone) context.addIssue({ code: 'custom', message: 'A birth time or a place needs its time zone.' });
 });
 
+/** How the two people know each other (0.7.4). Partners is the default and the reading the comparison has always given. */
+export const RELATIONSHIPS = ['partners', 'friends', 'family', 'colleagues'] as const;
+export type Relationship = typeof RELATIONSHIPS[number];
+
 export const compatibilityInput = z.strictObject({
   a: compatibilityPerson.describe('The first person.'),
   b: compatibilityPerson.describe('The second person, or { famous: "<name>" } for a famous person Zodiacs publishes.'),
+  relationship: z.enum(RELATIONSHIPS).optional().describe('Optional: how the two know each other: partners (the default), friends, family or colleagues. For friends, family or colleagues the answer carries one question for the two to ask each other, and attraction and long-term stability are read for partners.'),
 });
 
 export type CompatibilityPerson = z.infer<typeof compatibilityPerson>;
@@ -155,6 +160,10 @@ export const compatibilityData = z.object({
   headline: z.string().optional(),
   /** 0.7.2: one next step after the comparison (../answer-delight.ts, compatibilityNextStep). */
   nextStep: z.string().optional(),
+  /** 0.7.4: how the two know each other, when the call names it. */
+  relationship: z.enum(RELATIONSHIPS).optional(),
+  /** 0.7.4: for friends, family or colleagues, one question for the two to ask each other (../answer-delight.ts, friendQuestion). */
+  question: z.string().optional(),
 });
 
 export type CompatibilityData = z.infer<typeof compatibilityData>;

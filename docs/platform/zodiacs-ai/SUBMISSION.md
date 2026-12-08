@@ -18,6 +18,15 @@ examples in the tools' field descriptions and two review cases with invented
 details (a reader in Mexico City, and a wedding in Lisbon on 18 September 2027
 at 16:30). No tool, schema or behaviour changes. It has not been submitted.
 
+Note added 8 December 2026: Zodiacs 0.7.4 is prepared locally for the next
+submission (`integrations/packages/zodiacs-sky-0.7.4.zip`, 230,786 bytes, SHA-256
+`5fcaa4f67af3b91cb6acdcd64acab41847a418314ae940d8a811d6ac11b78fb4`). Every card opens on a
+shorter first screen with one-tap next steps, the panels load their fonts from
+zodiacs.org, and the sky fact check, the sky calendar's title and the chart
+comparison gain what `PORTAL_REVIEW.md` records. Its listing words and review
+cases are 0.7.3's. It has not been uploaded or submitted: that waits for
+Dias's yes.
+
 Note added 7 December 2026: Zodiacs 0.7.3 is prepared locally for the next
 submission (`integrations/packages/zodiacs-sky-0.7.3.zip`, 229,415 bytes, SHA-256
 `828711709bb8663998afc7490f5177629bd0cc2918a59a2d75bb5bce5971a031`). It gives the sky fact

@@ -1,0 +1,354 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { h } from 'preact';
+import { render } from 'preact-render-to-string';
+import { createServer, type Server } from 'node:http';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { createAiNodeHandler } from './http';
+import {
+  AI_VERSION, FEATURES_URI, HOROSCOPE_URI, LEGACY_FEATURES_URIS, LEGACY_HOROSCOPE_URIS, LEGACY_OCCASIONS_URIS, LEGACY_READINGS_SKY_EVENTS_URIS,
+  LEGACY_READINGS_URIS, LEGACY_STUDIO_URIS, LEGACY_WIDGET_URIS, OCCASIONS_URI, READINGS_SKY_EVENTS_URI, READINGS_URI, STUDIO_URI, TOOL_DESCRIPTIONS, TOOL_TITLES, WIDGET_URI,
+} from './contracts';
+import { CARD_FACTS } from './server';
+import { executeAiTool } from './tools';
+import {
+  DEDICATED_FIELDS_074, INPUT_FIELDS_074, PANEL_URIS_074, PUBLISHED_TOOLS, PUBLISHED_TOOLS_073, TITLES_074, WIDGET_ACCESSIBLE_074, ZOD_074_SENTENCES, as074, descriptionWithoutZod074,
+} from './published-tools';
+import { skyFactAlertLine, type SkyFactResult } from './features/sky-fact';
+import { friendQuestion } from './answer-delight';
+import { RetrogradeCard } from './features-panel/views';
+import { Explainer, explainerArt } from './readings-panel/views';
+import { loadPlaceTable } from './features/place-table';
+import { FEATURES_HTML } from '../../integrations/generated/features.mjs';
+import { HOROSCOPES_HTML } from '../../integrations/generated/horoscopes.mjs';
+import { OCCASIONS_HTML } from '../../integrations/generated/occasions.mjs';
+import { READINGS_HTML } from '../../integrations/generated/readings.mjs';
+import { READINGS_SKY_EVENTS_HTML } from '../../integrations/generated/readings-sky-events.mjs';
+import { STUDIO_HTML } from '../../integrations/generated/chart-studio.mjs';
+import { WIDGET_HTML } from '../../integrations/generated/sky-calendar.mjs';
+import { ART_PIECES as FEATURE_ART } from '../../scripts/build-features-panel.mjs';
+import committedWindow from '../data/horoscope-window.json';
+import committedMonths from '../data/horoscope-months.json';
+import committedProgram from '../data/horoscope-program.json';
+import type { HoroscopeWindow } from './horoscope/window';
+import type { HoroscopeProgram } from '../lib/horoscope-program-types';
+import type { SkyAlert } from './sky-alert-words';
+import type { RetrogradeForMeData } from './personal/retrograde-for-me';
+
+/**
+ * Zodiacs 0.7.4 (built on 8 December 2026 at the owner's request, after the 0.7.3 card audit). Every card opens on a
+ * short first screen (the picture as a band, the answer, one or two one-tap next steps and a fold), the panels' fonts
+ * load from zodiacs.org with the inline copy as the fallback, and five panels move to new addresses: features-v6,
+ * horoscopes-v10, occasions-v13, readings-v13 (readings-v14 with the lunar nodes) and chart-studio-v9; sky-events stays
+ * v7. check_sky_fact names a major sky event of the 48 hours after the moment checked, get_compatibility takes how two
+ * people know each other, and get_upcoming_events is titled "Coming up in the sky". The published definitions change
+ * in 30 places that src/ai-tools/published-tools.ts records (as074). Uploading and submitting wait for Dias's yes.
+ */
+const DASH = /[–—]/u;
+const placeTable = async () => loadPlaceTable();
+const window = async () => committedWindow as HoroscopeWindow;
+const months = async () => committedMonths;
+const program = async () => committedProgram as unknown as HoroscopeProgram;
+const ALL_ON = { occasions: true, coverage: true, personal: true, placeTable };
+const at = (iso: string) => ({ ...ALL_ON, now: () => new Date(iso) });
+
+let server: Server;
+let endpoint: string;
+beforeAll(async () => {
+  const allowedHosts: string[] = [];
+  // As production lists the 27 tools: every switch the live connector has on.
+  const handle = createAiNodeHandler({
+    de440: true,
+    env: { ZODIACS_MCP_ENABLED: '1', ZODIACS_OCCASIONS_ENABLED: '1', ZODIACS_COVERAGE_ENABLED: '1', ZODIACS_YEAR_SCORE_ENABLED: '1', ZODIACS_SOLAR_RETURN_ENABLED: '1', ZODIACS_NUMEROLOGY_ENABLED: '1', ZODIACS_GOOD_DAYS_ENABLED: '1', ZODIACS_PERSONAL_TOOLS_ENABLED: '1' },
+    allowedHosts, rateLimit: async () => 'allowed', atomicQuota: async () => 'allowed', countUsage: async () => undefined,
+    dependencies: { horoscopeWindow: window, horoscopeMonths: months, horoscopeProgram: program, placeTable },
+  });
+  server = createServer((req, res) => { void handle(req, res); });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const host = `127.0.0.1:${(server.address() as { port: number }).port}`;
+  allowedHosts.push(host);
+  endpoint = `http://${host}/mcp`;
+});
+afterAll(async () => { await new Promise<void>((resolve) => server.close(() => resolve())); });
+
+async function rpc(method: string, params: unknown) {
+  const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': '2025-06-18' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+  const text = await response.text();
+  return JSON.parse(response.headers.get('content-type')?.includes('text/event-stream') ? text.split('\n').find((line) => line.startsWith('data: '))!.slice(6) : text);
+}
+
+/** The 30 places of the thirteen that 0.7.4 changes, sorted. */
+const CHANGED_074 = [
+  'check_sky_fact._meta.openai/outputTemplate',
+  'check_sky_fact._meta.ui.resourceUri',
+  'check_sky_fact.description',
+  'check_sky_fact.outputSchema.anyOf[0].properties.data.properties.skyAlert',
+  'find_chart_twins._meta.openai/outputTemplate',
+  'find_chart_twins._meta.ui.resourceUri',
+  'get_birthday._meta.openai/outputTemplate',
+  'get_birthday._meta.ui.resourceUri',
+  'get_compatibility._meta.openai/outputTemplate',
+  'get_compatibility._meta.ui.resourceUri',
+  'get_compatibility.description',
+  'get_compatibility.inputSchema.properties.relationship',
+  'get_compatibility.outputSchema.anyOf[0].properties.data.anyOf[0].properties.question',
+  'get_compatibility.outputSchema.anyOf[0].properties.data.anyOf[0].properties.relationship',
+  'get_famous_chart._meta.openai/outputTemplate',
+  'get_famous_chart._meta.ui.resourceUri',
+  'get_horoscope._meta.openai/outputTemplate',
+  'get_horoscope._meta.ui.resourceUri',
+  'get_life_milestones._meta.openai/outputTemplate',
+  'get_life_milestones._meta.ui.resourceUri',
+  'get_occasion_sky._meta.openai/outputTemplate',
+  'get_occasion_sky._meta.ui.resourceUri',
+  'get_sky_calendar._meta.openai/outputTemplate',
+  'get_sky_calendar._meta.ui.resourceUri',
+  'get_upcoming_events._meta.openai/widgetAccessible',
+  'get_upcoming_events.annotations.title',
+  'get_upcoming_events.description',
+  'get_upcoming_events.title',
+  'open_chart_studio._meta.openai/outputTemplate',
+  'open_chart_studio._meta.ui.resourceUri',
+];
+
+describe('Zodiacs 0.7.4', () => {
+  it('reports 0.7.4 and developer 0.3.69 everywhere they are named', async () => {
+    expect(AI_VERSION).toBe('0.7.4');
+    for (const path of ['../../plugins/zodiacs-sky/plugin.json', '../../plugins/zodiacs-sky/.claude-plugin/plugin.json', '../../plugins/zodiacs-sky/.codex-plugin/plugin.json', '../../integrations/mcp-registry/server.json']) {
+      expect(JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).version, path).toBe('0.7.4');
+    }
+    for (const path of ['../../plugins/zodiacs-developer/package.json', '../../plugins/zodiacs-developer/plugin.json', '../../plugins/zodiacs-developer/.codex-plugin/plugin.json']) {
+      expect(JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).version, path).toBe('0.3.69');
+    }
+    const notes = JSON.parse(readFileSync(new URL('../../plugins/zodiacs-sky/plugin.json', import.meta.url), 'utf8')).extensions['com.openai'].publication.release_notes as string;
+    expect(notes.startsWith('0.7.4: ')).toBe(true);
+    expect(notes).toContain(' 0.7.3: ');
+    expect(notes).not.toMatch(DASH);
+    expect((await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'release-074', version: '1' } })).result.serverInfo).toEqual({ name: 'zodiacs', version: '0.7.4' });
+  });
+
+  it('moves five panels to their 0.7.4 addresses, keeps sky-events at v7, and serves every earlier address with the current panel', async () => {
+    expect([FEATURES_URI, HOROSCOPE_URI, OCCASIONS_URI, READINGS_URI, READINGS_SKY_EVENTS_URI, STUDIO_URI, WIDGET_URI]).toEqual([
+      'ui://zodiacs/features-v6.html', 'ui://zodiacs/horoscopes-v10.html', 'ui://zodiacs/occasions-v13.html', 'ui://zodiacs/readings-v13.html',
+      'ui://zodiacs/readings-v14.html', 'ui://zodiacs/chart-studio-v9.html', 'ui://zodiacs/sky-events-v7.html',
+    ]);
+    expect([LEGACY_FEATURES_URIS[0], LEGACY_HOROSCOPE_URIS[0], LEGACY_OCCASIONS_URIS[0], LEGACY_READINGS_URIS[0], LEGACY_READINGS_SKY_EVENTS_URIS[0], LEGACY_STUDIO_URIS[0], LEGACY_WIDGET_URIS[0]]).toEqual([
+      'ui://zodiacs/features-v5.html', 'ui://zodiacs/horoscopes-v9.html', 'ui://zodiacs/occasions-v12.html', 'ui://zodiacs/readings-v11.html',
+      'ui://zodiacs/readings-v12.html', 'ui://zodiacs/chart-studio-v8.html', 'ui://zodiacs/sky-events-v6.html',
+    ]);
+    // The four addresses as074 moves the thirteen to are the four of these the thirteen name.
+    expect(Object.values(PANEL_URIS_074)).toEqual([FEATURES_URI, HOROSCOPE_URI, OCCASIONS_URI, STUDIO_URI]);
+    const resources = (await rpc('resources/list', {})).result.resources as { uri: string; name: string }[];
+    for (const [current, html] of [[FEATURES_URI, FEATURES_HTML], [HOROSCOPE_URI, HOROSCOPES_HTML], [OCCASIONS_URI, OCCASIONS_HTML], [READINGS_URI, READINGS_HTML], [STUDIO_URI, STUDIO_HTML]] as const) {
+      const legacy = { [FEATURES_URI]: LEGACY_FEATURES_URIS, [HOROSCOPE_URI]: LEGACY_HOROSCOPE_URIS, [OCCASIONS_URI]: LEGACY_OCCASIONS_URIS, [READINGS_URI]: LEGACY_READINGS_URIS, [STUDIO_URI]: LEGACY_STUDIO_URIS }[current]!;
+      for (const uri of [current, legacy[0]]) {
+        expect(resources.some((resource) => resource.uri === uri), uri).toBe(true);
+        expect((await rpc('resources/read', { uri })).result.contents[0].text, uri).toBe(html);
+      }
+    }
+    // Chart Studio's fonts load from zodiacs.org, so its panel names zodiacs.org as a resource domain, as the card panels do.
+    const studio = (await rpc('resources/read', { uri: STUDIO_URI })).result.contents[0];
+    expect(studio._meta.ui.csp).toEqual({ connectDomains: [], resourceDomains: ['https://zodiacs.org'] });
+    expect(studio._meta['openai/widgetCSP']).toEqual({ connect_domains: [], resource_domains: ['https://zodiacs.org'] });
+    // The sky calendar has no fonts of its own and keeps no resource domain.
+    expect((await rpc('resources/read', { uri: WIDGET_URI })).result.contents[0]._meta.ui.csp).toEqual({ connectDomains: [], resourceDomains: [] });
+  });
+
+  it('changes the thirteen published definitions only where as074 records it, and lists exactly them', async () => {
+    expect(PUBLISHED_TOOLS_073.flatMap((tool) => as074(tool).changed).sort()).toEqual(CHANGED_074);
+    expect(Object.keys(ZOD_074_SENTENCES)).toEqual(['check_sky_fact', 'get_upcoming_events', 'get_compatibility']);
+    expect(Object.keys(DEDICATED_FIELDS_074)).toEqual(['check_sky_fact', 'get_compatibility']);
+    expect(Object.keys(INPUT_FIELDS_074)).toEqual(['get_compatibility']);
+    expect(TITLES_074).toEqual({ get_upcoming_events: ['Sky calendar', 'Coming up in the sky'] });
+    expect(WIDGET_ACCESSIBLE_074).toEqual(['get_upcoming_events']);
+    const touched = new Set(CHANGED_074.map((path) => path.split('.')[0]));
+    for (const [index, before] of PUBLISHED_TOOLS_073.entries()) {
+      const after = PUBLISHED_TOOLS[index];
+      const name = String(before.name);
+      expect(after.name).toBe(before.name);
+      if (!touched.has(name)) { expect(JSON.stringify(after), name).toBe(JSON.stringify(before)); continue; }
+      // No icon, annotation hint, launcher or key order moves, and only the three descriptions named change.
+      expect(Object.keys(after), name).toEqual(Object.keys(before));
+      expect(JSON.stringify(after.icons), name).toBe(JSON.stringify(before.icons));
+      expect({ ...(after.annotations as object), title: undefined }, name).toEqual({ ...(before.annotations as object), title: undefined });
+      expect((after._meta as Record<string, unknown>)['openai/ui'], name).toEqual((before._meta as Record<string, unknown>)['openai/ui']);
+      expect(descriptionWithoutZod074(name, String(after.description)), name).toBe(before.description);
+      if (name !== 'get_compatibility') expect(JSON.stringify(after.inputSchema), name).toBe(JSON.stringify(before.inputSchema));
+    }
+    // Each new passage is a fact about the tool: no dash, no curly quote, no order to the assistant.
+    for (const [, now] of Object.values(ZOD_074_SENTENCES).flat()) {
+      expect(now).not.toMatch(DASH);
+      expect(now).not.toMatch(/[‘’“”]/u);
+      expect(now).not.toMatch(/\b(?:always|never|must|should|do not|don't|call|use)\b/iu);
+    }
+    // The source of truth the server lists from holds the same three descriptions.
+    for (const name of Object.keys(ZOD_074_SENTENCES)) {
+      expect(TOOL_DESCRIPTIONS[name as keyof typeof TOOL_DESCRIPTIONS], name).toBe(PUBLISHED_TOOLS.find((tool) => tool.name === name)!.description);
+    }
+    // The live list names the thirteen first; this DE440 route names its ephemeris in each description and output
+    // schema, and src/ai-tools/release-060.test.ts compares the published route byte for byte.
+    const listed = (await rpc('tools/list', {})).result.tools as Record<string, unknown>[];
+    expect(listed).toHaveLength(27);
+    expect(listed.slice(0, 13).map((tool) => tool.name)).toEqual(PUBLISHED_TOOLS.map((tool) => tool.name));
+    for (const [index, published] of PUBLISHED_TOOLS.entries()) {
+      const { description: _d, outputSchema: _o, ...rest } = listed[index];
+      const { description: _pd, outputSchema: _po, ...publishedRest } = published;
+      expect(JSON.stringify(rest), String(published.name)).toBe(JSON.stringify(publishedRest));
+    }
+  });
+
+  it('titles get_upcoming_events "Coming up in the sky", lets its panel call the tool, and keeps the five 0.7.2 launchers', async () => {
+    expect(TOOL_TITLES.get_upcoming_events).toBe('Coming up in the sky');
+    expect(TOOL_TITLES.get_sky_calendar).toBe('Sky calendar for your calendar app');
+    const tools = (await rpc('tools/list', {})).result.tools as { name: string; title: string; annotations: { title: string }; _meta?: Record<string, any> }[];
+    const events = tools.find((tool) => tool.name === 'get_upcoming_events')!;
+    expect([events.title, events.annotations.title]).toEqual(['Coming up in the sky', 'Coming up in the sky']);
+    expect(events._meta?.['openai/widgetAccessible']).toBe(true);
+    expect(Object.keys(events._meta!)).toEqual(['securitySchemes', 'ui', 'openai/outputTemplate', 'openai/ui', 'openai/widgetAccessible']);
+    expect(tools.filter((tool) => tool._meta?.['openai/widgetAccessible']).map((tool) => tool.name)).toEqual(['get_upcoming_events', 'get_horoscope']);
+    expect(tools.filter((tool) => tool._meta?.['openai/ui']).map((tool) => tool.name)).toEqual(['get_upcoming_events', 'get_horoscope', 'open_chart_studio', 'get_sky_calendar', 'get_chinese_zodiac']);
+  });
+
+  it('names the one major sky event of the 48 hours after the moment checked, once, and none for a past moment', async () => {
+    const alert = async (args: Record<string, unknown>, now: string, context = {}) => {
+      const result = await executeAiTool('check_sky_fact', args, at(now), context);
+      if (!result.ok || result.tool !== 'check_sky_fact') throw new Error(JSON.stringify(result));
+      return result.data.skyAlert;
+    };
+    const mercury = { kind: 'retrograde', body: 'Mercury', instant: '2026-12-07T14:00:00Z' };
+    expect(await alert(mercury, '2026-12-08T12:00:00Z')).toBe('Coming up in the sky: the new Moon in Sagittarius arrives on Wednesday 9 December at 00:52 UTC.');
+    // A check of now, on the clock the assistant shares: the same Moon on the Bangkok clock, with UTC beside it.
+    expect(await alert(mercury, '2026-12-07T13:00:00Z', { hostZone: 'Asia/Bangkok' })).toBe('Coming up in the sky: the new Moon in Sagittarius arrives on Wednesday 9 December at 07:52 Bangkok time (00:52 UTC).');
+    // Saturn's own station on 10 December is already its nextChange, and a full Moon checked is the answer itself.
+    expect(await alert({ kind: 'retrograde', body: 'Saturn', instant: '2026-12-09T12:00:00Z' }, '2026-12-08T12:00:00Z')).toBeUndefined();
+    expect(await alert({ kind: 'phase', phase: 'full', date: '2026-12-24', zone: 'Asia/Bangkok' }, '2026-12-08T12:00:00Z')).toBeUndefined();
+    expect(await alert({ kind: 'phase', phase: 'new', date: '2026-12-09' }, '2026-12-08T12:00:00Z')).toBeUndefined();
+    // A moment long past gets no alert at all.
+    expect(await alert({ kind: 'retrograde', body: 'Mercury', instant: '2026-09-23T12:00:00Z' }, '2026-12-08T12:00:00Z')).toBeUndefined();
+    // The line is always the whole sentence, never the timing form, and never said twice.
+    const result = { fact: { kind: 'retrograde', body: 'Mercury', zone: null }, facts: { lon: 0, sign: 'sagittarius', degree: 1, speed: 1, retrograde: false, flags: [] } } as unknown as SkyFactResult;
+    const moon = { kind: 'new-moon', at: '2026-12-09T00:51:51Z', sign: 'sagittarius', body: null, type: null, backward: false, rank: 1, title: 'New Moon in Sagittarius', sentence: 'Coming up in the sky: the new Moon in Sagittarius arrives.', timing: 'The new Moon in Sagittarius this reading mentions arrives.' } as SkyAlert;
+    expect(skyFactAlertLine(result, moon, ['Mercury is moving direct in Sagittarius, at 1.9°.'])).toBe(moon.sentence);
+    expect(skyFactAlertLine(result, moon, ['The new Moon in Sagittarius falls tonight.'])).toBeNull();
+    expect(skyFactAlertLine(result, { ...moon, kind: 'station', body: 'Mercury', type: 'direct' }, [])).toBeNull();
+    expect(skyFactAlertLine(result, null, [])).toBeNull();
+  });
+
+  it('takes how two people know each other: for friends, family or colleagues one question to ask each other, and every earlier call as it was', async () => {
+    const pair = { a: { name: 'Ana', birthDate: '1990-05-03' }, b: { name: 'Luis', birthDate: '1992-08-10' } };
+    const call = async (extra: Record<string, unknown>) => executeAiTool('get_compatibility', { ...pair, ...extra }, at('2026-12-08T12:00:00Z'));
+    const plain = await call({});
+    const friends = await call({ relationship: 'friends' });
+    const partners = await call({ relationship: 'partners' });
+    if (!plain.ok || !friends.ok || !partners.ok) throw new Error(JSON.stringify([plain, friends, partners]));
+    const [p, f, pa] = [plain.data, friends.data, partners.data] as Record<string, unknown>[];
+    // No relationship: no new key at all, so the answer is the one 0.7.3 gave.
+    expect('relationship' in p || 'question' in p).toBe(false);
+    // Friends: the relationship and one question by the two Suns' elements (Taurus, earth, and Leo, fire), the score kept.
+    expect(f.relationship).toBe('friends');
+    expect(f.question).toBe('When one of you wants to move fast, what does the other need first?');
+    for (const key of ['score', 'headline', 'nextStep', 'contacts']) expect(JSON.stringify(f[key]), key).toBe(JSON.stringify(p[key]));
+    expect(Object.keys(f).slice(-2)).toEqual(['relationship', 'question']);
+    // Partners, named: the reading as it has always been, with no question.
+    expect(pa.relationship).toBe('partners');
+    expect(pa).not.toHaveProperty('question');
+    for (const relationship of ['family', 'colleagues']) {
+      const other = await call({ relationship });
+      if (!other.ok) throw new Error(JSON.stringify(other));
+      expect((other.data as { question?: string }).question, relationship).toBe(f.question);
+    }
+    expect(JSON.stringify(f)).not.toMatch(DASH);
+    // A word the list does not hold is refused, naming the field and the words it takes, with nothing calculated.
+    const refused = (await rpc('tools/call', { name: 'get_compatibility', arguments: { ...pair, relationship: 'spouses' } })).result;
+    expect(refused.isError).toBe(true);
+    expect(refused.structuredContent.error.message).toBe('relationship must be one of: partners, friends, family, colleagues.');
+    // The eleven questions: one per pair of elements and one for a Sun that changes sign that day.
+    const sun = (slug: string | null) => ({ sun: slug }) as never;
+    expect(friendQuestion({ a: sun('aries'), b: sun('leo') })).toBe('Who starts the plan, and who finishes it?');
+    expect(friendQuestion({ a: sun('pisces'), b: sun('gemini') })).toBe('Do you want advice right now, or company?');
+    expect(friendQuestion({ a: sun('virgo'), b: sun('capricorn') })).toBe('Which routine would you never give up, and which would you trade?');
+    expect(friendQuestion({ a: sun(null), b: sun('leo') })).toBe('What first made you friends?');
+  });
+
+  it('leads a retrogrades card with the planet asked for, on the picture of Mercury for Mercury', async () => {
+    const globals = globalThis as unknown as Record<string, unknown>;
+    globals.FEATURES_ICONS = {};
+    globals.CARD_ART = Object.fromEntries(FEATURE_ART.map((key: string) => [key, `https://zodiacs.org/assets/card-art/photo/${key}-1200.webp`]));
+    try {
+      const asked = await executeAiTool('get_retrograde_for_me', { birthDate: '1990-05-03', planets: ['Mercury'], currentZone: 'UTC' }, at('2026-12-08T12:00:00Z'));
+      const all = await executeAiTool('get_retrograde_for_me', { birthDate: '1990-05-03', currentZone: 'UTC' }, at('2026-12-08T12:00:00Z'));
+      if (!asked.ok || !all.ok || asked.tool !== 'get_retrograde_for_me' || all.tool !== 'get_retrograde_for_me') throw new Error(JSON.stringify([asked, all]));
+      const data = asked.data as RetrogradeForMeData;
+      expect(data.asked).toEqual(['Mercury']);
+      expect(all.data).not.toHaveProperty('asked');
+      const html = render(h(RetrogradeCard, { data, links: asked.links }));
+      expect([...html.matchAll(/card-art\/photo\/([a-z-]+)-1200\.webp/gu)].map((match) => match[1])).toEqual(['mercury-retrograde']);
+      expect(html).toContain('Retrogrades for you');
+      // The description says how to ask for one planet.
+      const listed = ((await rpc('tools/list', {})).result.tools as { name: string; description: string }[]).find((tool) => tool.name === 'get_retrograde_for_me')!;
+      expect(listed.description).toContain('planets names which of Mercury, Venus and Mars to read, such as Mercury alone for a question about Mercury retrograde; without it all three are read.');
+    } finally { delete globals.FEATURES_ICONS; delete globals.CARD_ART; }
+  });
+
+  it("shows an explainer about retrogrades on the retrograde pictures, Mercury's for Mercury", async () => {
+    expect(explainerArt('mercury-retrograde', 'mercury retrograde')).toBe('mercury-retrograde');
+    expect(explainerArt('retrogrades', 'retrogrades')).toBe('retrograde');
+    expect(explainerArt('retrogrades', 'why does mercury go retrograde')).toBe('mercury-retrograde');
+    expect(explainerArt('stations', 'stations')).toBe('retrograde');
+    expect(explainerArt('leo', 'leo')).toBeNull();
+    const globals = globalThis as unknown as Record<string, unknown>;
+    globals.READINGS_ICONS = {};
+    globals.CARD_ART = Object.fromEntries(['chart', 'mercury-retrograde', 'retrograde', 'leo'].map((key) => [key, `https://zodiacs.org/assets/card-art/photo/${key}-1200.webp`]));
+    const picture = async (topic: string) => {
+      const result = await executeAiTool('explain_astrology', { topic }, { ...at('2026-12-08T12:00:00Z'), skyEvents: true });
+      if (!result.ok || result.tool !== 'explain_astrology') throw new Error(JSON.stringify(result));
+      const html = render(h(Explainer, { data: result.data }));
+      expect(html.match(/<h1[^>]*>([^<]*)</u)?.[1], topic).not.toBe(html.match(/<p class="verdict">([^<]*)</u)?.[1]);
+      return [...html.matchAll(/card-art\/photo\/([a-z-]+)-1200\.webp/gu)].map((match) => match[1]);
+    };
+    try {
+      expect(await picture('mercury retrograde')).toEqual(['mercury-retrograde']);
+      expect(await picture('retrogrades')).toEqual(['retrograde']);
+      expect(await picture('stations')).toEqual(['retrograde']);
+      expect(await picture('leo')).toEqual(['leo']);
+      expect(await picture('big three')).toEqual(['chart']);
+    } finally { delete globals.READINGS_ICONS; delete globals.CARD_ART; }
+  });
+
+  it('loads every panel font from zodiacs.org, keeps the inline copy as a fallback, and gives the cards one-tap next steps', () => {
+    for (const [name, html, faces] of [['features', FEATURES_HTML, 5], ['occasions', OCCASIONS_HTML, 5], ['readings', READINGS_HTML, 5], ['readings with nodes', READINGS_SKY_EVENTS_HTML, 5], ['horoscopes', HOROSCOPES_HTML, 5], ['chart studio', STUDIO_HTML, 3]] as const) {
+      expect(html.match(/@font-face\{/gu)?.length, name).toBe(faces);
+      expect(html.match(/src:url\(https:\/\/zodiacs\.org\/fonts\/[a-z0-9-]+\.woff2\) format\('woff2'\);/gu)?.length, name).toBe(faces);
+      // No face names a data: URL, which a sandbox whose font-src allows only zodiacs.org reports; the fallback adds the
+      // inline copy from its bytes, only for a face that fails.
+      expect(html, name).not.toContain('url(data:font');
+      expect(html, name).toContain('loadingerror');
+      expect(html, name).toContain('new FontFace(');
+    }
+    for (const [name, html] of [['features', FEATURES_HTML], ['occasions', OCCASIONS_HTML], ['readings', READINGS_HTML], ['horoscopes', HOROSCOPES_HTML]] as const) {
+      for (const text of ['next-chip', 'sendFollowUpMessage', 'ui/message']) expect(html, `${name} ${text}`).toContain(text);
+    }
+    // The horoscope picker's starter chips are as 0.7.2 made them; the sky calendar sets no font of its own.
+    expect(HOROSCOPES_HTML).toMatch(/\.try-chip\{min-width:44px;min-height:44px/u);
+    expect(WIDGET_HTML).not.toContain('@font-face');
+    for (const piece of ['mercury-retrograde', 'retrograde', 'chart']) expect(READINGS_HTML).toContain(`https://zodiacs.org/assets/card-art/photo/${piece}-1200.webp`);
+    // vercel.json gives the fonts the header a sandboxed panel needs to load them.
+    const vercel = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8')) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
+    expect(vercel.headers.find((rule) => rule.source === '/fonts/(.*)')!.headers).toContainEqual({ key: 'Access-Control-Allow-Origin', value: '*' });
+  });
+
+  it('says what a card shows only for hosts that show panels, and that a friends comparison carries its question', async () => {
+    expect(CARD_FACTS.startsWith('In a host that shows panels, a tool whose definition names a panel shows its answer as a Zodiacs card')).toBe(true);
+    expect(CARD_FACTS).toContain('A comparison of two friends, family members or colleagues carries one question for the two to ask each other, in question, and keeps its score in the card\'s fold.');
+    expect(CARD_FACTS).not.toMatch(DASH);
+    const init = (await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'release-074', version: '1' } })).result;
+    expect(init.instructions).toContain(CARD_FACTS);
+  });
+
+  it('ships the 0.7.4 packages beside every earlier one, byte for byte', () => {
+    const packages = new URL('../../integrations/packages/', import.meta.url);
+    const manifest = JSON.parse(readFileSync(new URL('manifest.json', packages), 'utf8')) as { packages: { name: string; version: string; file: string; bytes: number }[] };
+    expect(manifest.packages.map((entry) => [entry.name, entry.version])).toEqual([['zodiacs-sky', '0.7.4'], ['zodiacs-developer', '0.3.69']]);
+    for (const entry of manifest.packages) expect(statSync(new URL(entry.file, packages)).size, entry.file).toBe(entry.bytes);
+    for (const earlier of ['zodiacs-sky-0.7.3.zip', 'zodiacs-developer-0.3.68.zip', 'zodiacs-sky-0.7.2.zip', 'zodiacs-developer-0.3.67.zip']) expect(existsSync(new URL(earlier, packages)), earlier).toBe(true);
+  });
+});

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { executeAiTool, type AiDependencies } from './tools';
 import { alertLine, mentionsMoon, namesEvent, skyAlert, skyAlertEvents, type SkyAlertEvent } from './sky-alerts';
 import {
-  MOON_WAY, RISING_WAY, SUN_WAY, compatibilityHeadline, compatibilityNextStep, famousNextStep, goodDaysHeadline, horoscopeNextStep, isGreeting,
+  MOON_WAY, RISING_WAY, SUN_WAY, compatibilityHeadline, compatibilityNextStep, famousNextStep, friendQuestion, goodDaysHeadline, horoscopeNextStep, isGreeting,
   natalHeadline, natalNextStep, starterGuide, starterPrompts, strongestStretch, welcomeLines, withYearScoreDelight, yearScoreHeadline, yearScoreNextStep,
 } from './answer-delight';
 import { UNDER_13_REFUSAL } from './contracts';
@@ -541,5 +541,48 @@ describe('hi, help and what Zodiacs can do', () => {
     expect(starterPrompts({ horoscope: false, birthTools: true })).toEqual(starterPrompts({ horoscope: true, birthTools: true }));
     expect(starterPrompts({ horoscope: true, birthTools: false })).toEqual(['Is Mercury retrograde right now?', "Show today's horoscope for my sign", 'Build my birth chart from my birthday']);
     expect(starterPrompts({ horoscope: false, birthTools: false })).toEqual(['Is Mercury retrograde right now?', 'Where is the Moon right now?', 'Build my birth chart from my birthday']);
+  });
+});
+
+describe('a question for two friends, family members or colleagues (0.7.4)', () => {
+  const pair = (a: string | null, b: string | null) => ({ a: { sun: a }, b: { sun: b } }) as never;
+  it('asks one question by how the two Suns\' elements meet, the same whichever comes first', () => {
+    const asked: [string, string, string][] = [
+      ['aries', 'leo', 'Who starts the plan, and who finishes it?'],
+      ['aries', 'taurus', 'When one of you wants to move fast, what does the other need first?'],
+      ['sagittarius', 'gemini', 'Which idea of yours would the other turn into an adventure?'],
+      ['leo', 'cancer', 'What does each of you need after a hard day?'],
+      ['taurus', 'virgo', 'Which routine would you never give up, and which would you trade?'],
+      ['capricorn', 'aquarius', 'What plan have you talked about for years and never started?'],
+      ['virgo', 'scorpio', 'What do you count on each other for without saying so?'],
+      ['libra', 'gemini', 'What is the one thing you have never said to each other?'],
+      ['aquarius', 'pisces', 'Do you want advice right now, or company?'],
+      ['cancer', 'pisces', 'Which small kindness from the other do you remember best?'],
+    ];
+    for (const [a, b, question] of asked) {
+      expect(friendQuestion(pair(a, b)), `${a} ${b}`).toBe(question);
+      expect(friendQuestion(pair(b, a)), `${b} ${a}`).toBe(question);
+      expect(question).not.toMatch(/[–—]/u);
+      expect(question).not.toMatch(/\b(?:love|romance|romantic|attraction|date|partner|kiss)\b/iu);
+    }
+    expect(new Set(asked.map(([, , question]) => question)).size).toBe(10);
+    // A Sun that changes sign on the birth date settles no element: the general question.
+    expect(friendQuestion(pair(null, 'leo'))).toBe('What first made you friends?');
+    expect(friendQuestion(pair('leo', null))).toBe('What first made you friends?');
+  });
+
+  it('adds the question only for friends, family or colleagues, at the end of the answer', async () => {
+    const dependencies: AiDependencies = { occasions: true, now: () => new Date('2026-12-08T12:00:00Z') };
+    const pairArgs = { a: { name: 'Ana', birthDate: '1990-05-03' }, b: { name: 'Luis', birthDate: '1992-08-10' } };
+    for (const relationship of ['friends', 'family', 'colleagues']) {
+      const result = await executeAiTool('get_compatibility', { ...pairArgs, relationship }, dependencies);
+      if (!result.ok) throw new Error(JSON.stringify(result));
+      expect(Object.entries(result.data as Record<string, unknown>).slice(-2), relationship).toEqual([['relationship', relationship], ['question', 'When one of you wants to move fast, what does the other need first?']]);
+    }
+    for (const extra of [{}, { relationship: 'partners' }]) {
+      const result = await executeAiTool('get_compatibility', { ...pairArgs, ...extra }, dependencies);
+      if (!result.ok) throw new Error(JSON.stringify(result));
+      expect(result.data).not.toHaveProperty('question');
+    }
   });
 });

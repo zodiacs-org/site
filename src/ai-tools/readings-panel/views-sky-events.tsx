@@ -11,7 +11,8 @@
  * (READINGS_URI) is built from unchanged sources and keeps its bytes.
  */
 import type { ComponentChildren } from 'preact';
-import { Actions, artOf, Card, Chips, CopyCard, Data, FinePrint, Fold, Hero, Keepsake, NextStep, Section, SignDisc } from '../card-kit/parts';
+import { Actions, artOf, Card, Chips, CopyCard, Data, FinePrint, Fold, Hero, Keepsake, NextStep, NextSteps, Section, SignDisc } from '../card-kit/parts';
+import { natalChips } from '../card-kit/chips';
 import { hueOf } from '../card-kit/hue';
 import { capital, list, plain, signName } from '../card-kit/words';
 import { CHIRON_GLYPH, PLANET_GLYPH } from '../../lib/glyphs/paths';
@@ -67,7 +68,9 @@ export function NatalChart({ data }: { data: NatalChartData | NatalChartDataWith
       signs={[icon(sun), icon(moon), icon(rising)]}
       meta={<>{data.timeKnown ? 'Birth time given' : 'No birth time'}{data.placed ? ', place given' : ''}</>}/>
     <Hero verdict={rising ? `${signName(rising)} rising` : 'Rising sign unknown'} summary={data.headline ? plain(data.headline) : data.sun.meaning ? plain(data.sun.meaning) : data.unknown[0]}/>
+    <NextSteps chips={natalChips(data)}/>
     <Fold hint={holds(['the big three', 'the planets', nodes.length > 0 && 'the lunar nodes', !!chiron && 'Chiron', data.aspects.length > 0 && 'the closest aspects', 'the balance'])}>
+      {data.nextStep && <NextStep>{plain(data.nextStep)}</NextStep>}
       <Chips chips={[
         chip(sun, 'Sun', data.planets[0]?.position ?? undefined),
         chip(moon, 'Moon', data.moon.possibleSigns.length > 1 ? data.moon.possibleSigns.map(signName).join(' or ') : data.planets[1]?.position ?? undefined),
@@ -91,7 +94,6 @@ export function NatalChart({ data }: { data: NatalChartData | NatalChartDataWith
       {data.balance.lines.length > 0 && <Section title="Balance"><ul class="reading-list">{data.balance.lines.map((line) => <li key={line}>{plain(line)}</li>)}</ul></Section>}
       <CopyCard text={text} label="Copy the reading"/>
     </Fold>
-    {data.nextStep && <NextStep>{plain(data.nextStep)}</NextStep>}
     <Actions primary={{ label: 'Open the chart page', href: data.chartUrl }}/>
     <FinePrint>{plain(data.note)}</FinePrint>
   </Card>;

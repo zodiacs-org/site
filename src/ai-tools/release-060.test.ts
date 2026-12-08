@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { createAiNodeHandler } from './http';
 import { ALL_AI_TOOL_NAMES, COVERAGE_TOOL_NAMES, EVERY_AI_TOOL_NAME, READINGS_URI, TOOL_DESCRIPTIONS, TOOL_TITLES, WITHDRAWN_OCCASION_REFUSAL } from './contracts';
 import { executeAiTool } from './tools';
-import { as065, asContinuousUtc, asInventedExamples, asPanelV7, asPlainDescription, asZod64, descriptionWithoutZod441, descriptionWithoutZod64, INVENTED_EXAMPLES, LIVE_TOOLS, PLAIN_DESCRIPTIONS, PUBLISHED_TOOLS, PUBLISHED_TOOLS_068, withoutZod64, ZOD_64_SENTENCES, CONTINUOUS_UTC_TIME_SCALE, CONTINUOUS_UTC_TOOLS } from './published-tools';
+import { as065, asContinuousUtc, asInventedExamples, asPanelV7, asPlainDescription, asZod64, descriptionWithoutZod074, descriptionWithoutZod441, descriptionWithoutZod64, INVENTED_EXAMPLES, LIVE_TOOLS, PLAIN_DESCRIPTIONS, PUBLISHED_TOOLS, PUBLISHED_TOOLS_068, withoutZod64, ZOD_64_SENTENCES, CONTINUOUS_UTC_TIME_SCALE, CONTINUOUS_UTC_TOOLS } from './published-tools';
 import { EXPLAIN_TOPICS } from './features/explain';
 import { CHINESE_ZODIAC_ANIMALS } from '../data/chinese-zodiac';
 import { SIGNS } from '../lib/signs';
@@ -166,10 +166,10 @@ describe('0.6.0 keeps the thirteen published tools as they are', () => {
       const after = asPlainDescription(before).tool;
       expect(JSON.stringify({ ...after, description: before.description }), String(tool.name)).toBe(JSON.stringify(before));
     }
-    // The server lists exactly the pinned text, with ZOD-64's minute time and 0.7.2's milestones wording, and the source
-    // of truth it lists from holds the same.
+    // The server lists exactly the pinned text, with ZOD-64's minute time, 0.7.2's milestones wording and 0.7.4's three
+    // added passages, and the source of truth it lists from holds the same.
     const listed = (await rpc('tools/list', {})).result.tools as { name: string; description: string }[];
-    const pinned = (name: string, text: string) => descriptionWithoutZod441(name, descriptionWithoutZod64(name, text));
+    const pinned = (name: string, text: string) => descriptionWithoutZod441(name, descriptionWithoutZod64(name, descriptionWithoutZod074(name, text)));
     for (const [name, description] of Object.entries(PLAIN_DESCRIPTIONS)) {
       expect(pinned(name, listed.find(tool => tool.name === name)!.description), name).toBe(description);
       expect(pinned(name, TOOL_DESCRIPTIONS[name as keyof typeof TOOL_DESCRIPTIONS]), name).toBe(description);
@@ -192,7 +192,8 @@ describe('0.6.0 keeps the thirteen published tools as they are', () => {
     const [[was, now]] = ZOD_64_SENTENCES.get_upcoming_events;
     expect(now).toBe(was.replace('14:31:41 UTC', '14:32 UTC'));
     const events = PUBLISHED_TOOLS.find(tool => tool.name === 'get_upcoming_events')!.description as string;
-    expect(events).toBe((before.find(tool => tool.name === 'get_upcoming_events')!.description as string).replace(was, now));
+    // 0.7.4 adds one sentence after "what is coming up in the sky" (as074), which descriptionWithoutZod074 takes back out.
+    expect(descriptionWithoutZod074('get_upcoming_events', events)).toBe((before.find(tool => tool.name === 'get_upcoming_events')!.description as string).replace(was, now));
     expect(events).toContain('it gives 14:32 UTC, where Horizons gives 17:35 UTC.');
     expect(events).not.toContain('14:31:41');
     expect(PUBLISHED_TOOLS.find(tool => tool.name === 'check_sky_fact')!.description).toContain('it gives 14:31:41 UTC for Neptune entering Aries on 26 January 2026');
@@ -251,11 +252,11 @@ describe('0.6.0 keeps the thirteen published tools as they are', () => {
     expect(other.structuredContent.error.message).toBe('occasion must be one of: wedding, anniversary, met, birthday, pet, home, job, graduation, retirement, gathering.');
   });
 
-  it('reports 0.7.3 in the handshake and in get_capabilities, whose tool list keeps its published names', async () => {
+  it('reports 0.7.4 in the handshake and in get_capabilities, whose tool list keeps its published names', async () => {
     const init = (await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'release-060', version: '1' } })).result;
-    expect(init.serverInfo).toEqual({ name: 'zodiacs', version: '0.7.3' });
+    expect(init.serverInfo).toEqual({ name: 'zodiacs', version: '0.7.4' });
     const capabilities = (await rpc('tools/call', { name: 'get_capabilities', arguments: {} })).result.structuredContent;
-    expect(capabilities.data.version).toBe('0.7.3');
+    expect(capabilities.data.version).toBe('0.7.4');
     expect(capabilities.data.tools).toEqual([...ALL_AI_TOOL_NAMES]);
     expect(capabilities.data.limitations.join(' ')).toContain('Beyond the 13 in the tools field, tools/list offers ');
   });
@@ -304,7 +305,7 @@ describe('get_capabilities names every tool offered', () => {
 describe('the five 0.6.0 tools', () => {
   it('are read-only, closed-world, non-destructive and anonymous, with the readings panel inline and no sidebar launch', async () => {
     const tools = (await rpc('tools/list', {})).result.tools as { name: string; title: string; description: string; annotations: Record<string, unknown>; _meta: Record<string, unknown>; icons?: unknown; inputSchema: { type: string; properties: Record<string, { type?: string }> } }[];
-    expect(READINGS_URI).toBe('ui://zodiacs/readings-v11.html');
+    expect(READINGS_URI).toBe('ui://zodiacs/readings-v13.html');
     for (const name of COVERAGE_TOOL_NAMES) {
       const tool = tools.find(entry => entry.name === name)!;
       expect(tool.title).toBe(TOOL_TITLES[name]);

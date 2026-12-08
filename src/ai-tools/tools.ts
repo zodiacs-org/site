@@ -38,8 +38,9 @@ import { drawTarotReading } from './features/tarot';
 import { CONFIDENCE_MEANING, SERVER_MINOR_LOVE_NOTE, goodDaysPolicyRefusal, softenMinorServer } from './server-tone';
 import { chooseSignMessage, distinctDailyReading, nextDayPreview, openableReadings } from './horoscope-variety';
 import { delightAnswer, horoscopeExtras, withWelcome, type DelightContext } from './answer-delight';
-import { searchesNextTurn, skyFactExtras, skyFactLinks, type SkyFactResult } from './features/sky-fact';
+import { searchesNextTurn, skyFactAlertLine, skyFactExtras, skyFactLinks, type SkyFactResult } from './features/sky-fact';
 import { nextStation } from './features/sky-fact-station';
+import { skyAlert } from './sky-alerts';
 import type { HoroscopeProgram } from '../lib/horoscope-program-types';
 import type { z } from 'zod';
 import { AI_RESULT_SCHEMA, AI_TOOL_NAMES, AI_VERSION, ALL_AI_TOOL_NAMES, COVERAGE_TOOL_NAMES, INPUT_SCHEMAS, MAX_EVENT_DAYS, OCCASION_NOTE, OCCASION_TOOL_NAMES, ORIGIN, OUTPUT_SCHEMAS, PLACE_TOOL_NAMES, SKY_EVENTS_OUTPUT_SCHEMAS, SKY_EVENTS_TOOL_NAMES, NUMEROLOGY_TOOL_NAMES, TAROT_TOOL_NAMES, UNDER_13_REFUSAL, YEAR_SCORE_TOOL_NAMES, SOLAR_RETURN_TOOL_NAMES, inputSchemaFor, GOOD_DAYS_TOOL_NAMES, type AiToolName, type SolarReturnToolName, type CoverageToolName, type GoodDaysToolName, type NumerologyToolName, type TarotToolName, type PlaceToolName, type SkyEventsToolName, type YearScoreToolName } from './contracts';
@@ -875,6 +876,20 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         try {
           Object.assign(data as Record<string, unknown>, skyFactExtras(checked, { offers: delight().offers, ...(searchNextTurn ? { nextStation } : {}), ...(displayZone ? { displayZone } : {}) }));
         } catch { /* the verdict stands as calculated */ }
+        // 0.7.4: the one major sky event of the 48 hours after the moment checked, for a check of now or later; never for
+        // a past moment. Public-sky events, searched once per UTC day (./sky-alerts.ts), so it is not counted as an event search.
+        const alertZone = displayZone ?? checked.fact.zone ?? 'UTC';
+        const alertFrom = checked.instant ? new Date(checked.instant) : checked.window ? new Date(checked.window.from) : null;
+        const alertNow = dependencies.now?.() ?? new Date();
+        if (alertFrom && alertFrom.getTime() >= alertNow.getTime() - 86_400_000) {
+          try {
+            const live = dateInZone(alertNow, alertZone) === dateInZone(alertFrom, alertZone);
+            const alert = skyAlert({ from: live ? alertNow : alertFrom, now: alertNow, zone: alertZone, live });
+            const said = data as { headline?: string; nextChange?: string };
+            const line = skyFactAlertLine(checked, alert, [said.headline, said.nextChange]);
+            if (line) (data as Record<string, unknown>).skyAlert = line;
+          } catch { /* the answer stands without it */ }
+        }
         links = skyFactLinks(request.kind as 'sign' | 'retrograde' | 'ingress' | 'phase', ORIGIN, calendarLink, methodLink);
         break;
       }
@@ -1086,6 +1101,8 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         const result = await feature(() => computeCompatibility(pair, localTime(), ORIGIN, dependencies.now?.() ?? new Date()));
         if ('failure' in result) return failure(tool, 'invalid-request', result.failure);
         ({ data, links } = result);
+        // 0.7.4: how the two know each other, only when the call names it, so every earlier call keeps its bytes.
+        if (args.relationship) data = { ...(data as object), relationship: args.relationship } as typeof data;
         break;
       }
       case 'find_chart_twins': {
