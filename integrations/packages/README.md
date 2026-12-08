@@ -126,7 +126,9 @@ Zodiacs 0.7.2 (ZOD-441, prepared on 4 December 2026 and approved by Dias on 5 De
 
 Zodiacs 0.7.3 (built on 7 December 2026 at the owner's request; it is uploaded and submitted only with his yes) gives the sky fact check, the tool behind the first starter prompt, a Zodiacs card in the feature cards' panel, now `features-v5` with every earlier address still served: the answer in one line, the planet's position, when it next turns retrograde or direct and in which sign, one next step, and links that fit the check. The published definitions change in `check_sky_fact` only (its icon, two panel addresses and three optional output fields), as `src/ai-tools/published-tools.ts` records. Developer 0.3.67 is rebuilt from that source with unchanged local tools. Zodiacs 0.7.2 and Developer 0.3.66 keep their bytes.
 
-Current candidates are **Zodiacs 0.7.3** and **Zodiacs Developer 0.3.67**;
+Developer 0.3.68 is rebuilt from the source of 8 December 2026 (still Zodiacs 0.7.3), in which the hosted server's instructions describe what a Zodiacs card already shows beside the reply, panel reads declare `clipboardWrite` on every panel with a Copy control (Chart Studio, horoscopes, occasions, readings and feature cards), untimed sky fact checks show the host's local clock beside UTC when shared, and sky fact checks check body, sign and phase per kind before running. Every published tool definition, panel address and consumer ZIP is unchanged. Its tools are unchanged, and Developer 0.3.67 and Zodiacs 0.7.3 keep their bytes.
+
+Current candidates are **Zodiacs 0.7.3** and **Zodiacs Developer 0.3.68**;
 `manifest.json` identifies their archive and member hashes. Earlier ZIPs are
 historical artifacts. The consumer ZIP includes portable, Codex and Claude
 manifest files; its shared `.mcp.json` declares HTTP transport. The production

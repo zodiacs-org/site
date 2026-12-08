@@ -665,7 +665,11 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
     if (!parsed.success) {
       // An occasion day outside 1800 to 2199, or not on the calendar, is named as such, the same way in every field.
       const range = tool === 'get_occasion_sky' ? occasionDateRefusal(input) : null;
-      return failure(tool, 'invalid-request', range ?? 'Zodiacs could not use those details. Check the sign, date or time zone and try again.');
+      // check_sky_fact's refinement (contracts.ts) names the field a kind needs or does not take, in the words the compute
+      // API's refusal used before it ("sign is required."), so a call that fails only that check is told which field.
+      const fields = tool === 'check_sky_fact' && parsed.error.issues.every((issue) => issue.code === 'custom')
+        ? [...new Set(parsed.error.issues.map((issue) => issue.message))].join(' ') : null;
+      return failure(tool, 'invalid-request', range ?? fields ?? 'Zodiacs could not use those details. Check the sign, date or time zone and try again.');
     }
     // A schema can rewrite a birth date. Check that reading on the same clock as the input.
     const child = childBirthDateRefusal(tool, parsed.data, validationTime, context.hostZone);
@@ -860,10 +864,16 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         if (!args.date && dependencies.allowEvents && searchesNextTurn(checked.fact)) {
           try { searchNextTurn = (await dependencies.allowEvents()) === 'allowed'; } catch { searchNextTurn = false; }
         }
+        // A check read with no zone of its own states its times on the clock the assistant shares, with UTC beside them:
+        // for these lines only, never stored, and the calculation keeps its UTC instants. An unknown name leaves UTC.
+        let displayZone: string | undefined;
+        if (checked.fact.zone === null && context.hostZone) {
+          try { displayZone = await zoneAt(context.hostZone, '/zone', resolveZone); } catch { /* UTC stays */ }
+        }
         // 0.7.3: the fact in one line, a retrograde check's next turn and one next step, each in its own optional field
         // (./features/sky-fact.ts); the lines never stand in the way of the verdict.
         try {
-          Object.assign(data as Record<string, unknown>, skyFactExtras(checked, { offers: delight().offers, ...(searchNextTurn ? { nextStation } : {}) }));
+          Object.assign(data as Record<string, unknown>, skyFactExtras(checked, { offers: delight().offers, ...(searchNextTurn ? { nextStation } : {}), ...(displayZone ? { displayZone } : {}) }));
         } catch { /* the verdict stands as calculated */ }
         links = skyFactLinks(request.kind as 'sign' | 'retrograde' | 'ingress' | 'phase', ORIGIN, calendarLink, methodLink);
         break;

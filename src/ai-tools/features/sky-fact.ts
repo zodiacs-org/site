@@ -131,10 +131,13 @@ export const searchesNextTurn = (fact: SkyFactResult['fact']): fact is SkyFactRe
  */
 const leftOpen = (result: Pick<SkyFactResult, 'basis'>) => (result.basis === 'local-day' ? 'the time of day' : 'the time zone');
 
-/** The fact in one plain line, from the answer's own numbers; the card's verdict and the assistant's first line. */
-export function skyFactHeadline(result: SkyFactResult): string {
+/**
+ * The fact in one plain line, from the answer's own numbers; the card's verdict and the assistant's first line. A
+ * check read with no zone names its times on `displayZone`, the clock the assistant shares, with UTC beside them.
+ */
+export function skyFactHeadline(result: SkyFactResult, displayZone?: string): string {
   const { fact, facts, answer } = result;
-  const zone = result.fact.zone;
+  const zone = result.fact.zone ?? displayZone ?? null;
   const open = leftOpen(result);
   switch (fact.kind) {
     case 'retrograde': {
@@ -203,8 +206,8 @@ export function nextChangeFrom(result: SkyFactResult): Date | null {
 }
 
 /** When the planet next turns, and in which sign: "Its next retrograde begins at 03:40 UTC on 9 February 2027, in Pisces." */
-export function nextChangeSentence(result: SkyFactResult, station: SkyFactStation): string {
-  const when = whenOn(station.at, result.fact.zone);
+export function nextChangeSentence(result: SkyFactResult, station: SkyFactStation, displayZone?: string): string {
+  const when = whenOn(station.at, result.fact.zone ?? displayZone ?? null);
   return station.type === 'retrograde'
     ? `Its next retrograde begins ${when}, in ${signName(station.sign)}.`
     : `It turns direct ${when}, in ${signName(station.sign)}.`;
@@ -258,16 +261,18 @@ export function skyFactLinks(kind: SkyFactKind, origin: string, calendarLink: Sk
 /**
  * The lines the answer adds: the headline for every kind, the next turn for a retrograde check when the search
  * finds one inside the engine's span, and the next step. The search is handed in so the card's bundle never carries it.
+ * `displayZone` is the clock the assistant shares with the call: a check read with no zone of its own states its times
+ * there, with UTC beside them. It changes these lines only; the calculation keeps its UTC instants, and nothing is stored.
  */
-export function skyFactExtras(result: SkyFactResult, options: { offers: SkyFactOffers; nextStation?: (body: string, after: Date) => SkyFactStation | null }): { headline: string; nextChange?: string; nextStep: string } {
-  const headline = skyFactHeadline(result);
+export function skyFactExtras(result: SkyFactResult, options: { offers: SkyFactOffers; nextStation?: (body: string, after: Date) => SkyFactStation | null; displayZone?: string }): { headline: string; nextChange?: string; nextStep: string } {
+  const headline = skyFactHeadline(result, options.displayZone);
   let nextChange: string | undefined;
   const body = result.fact.body;
   if (searchesNextTurn(result.fact) && options.nextStation) {
     const from = nextChangeFrom(result);
     try {
       const station = from ? options.nextStation(result.fact.body, from) : null;
-      if (station) nextChange = nextChangeSentence(result, station);
+      if (station) nextChange = nextChangeSentence(result, station, options.displayZone);
     } catch { /* the answer stands without it */ }
   }
   return { headline, ...(nextChange ? { nextChange } : {}), nextStep: skyFactNextStep(result.fact.kind, options.offers, body, result.answer) };

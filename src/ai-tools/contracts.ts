@@ -243,6 +243,11 @@ export const ZONE_PATTERN = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+){0,3}$
 const zone = z.string().min(1).max(64).regex(ZONE_PATTERN).describe("The person's time zone, such as America/Mexico_City or America/New_York. Without it, times are in UTC.");
 const date = z.string().regex(/^(?:18|19|20|21)\d{2}-\d{2}-\d{2}$/);
 const wallClock = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
+/** The fields each kind of sky fact check takes besides its moment: a body and a sign, a body, or a Moon phase. */
+export const SKY_FACT_FIELDS: Readonly<Record<'sign' | 'retrograde' | 'ingress' | 'phase', readonly ('body' | 'sign' | 'phase')[]>> = {
+  sign: ['body', 'sign'], retrograde: ['body'], ingress: ['body', 'sign'], phase: ['phase'],
+};
+const SKY_FACT_CHECK: Readonly<Record<keyof typeof SKY_FACT_FIELDS, string>> = { sign: 'A sign check', retrograde: 'A retrograde check', ingress: 'An ingress check', phase: 'A Moon phase check' };
 
 export const INPUT_SCHEMAS = {
   get_capabilities: z.strictObject({}),
@@ -254,7 +259,17 @@ export const INPUT_SCHEMAS = {
     // Every explicit search must still supply both bounds.
     if ((!args.from || !args.to) && Object.keys(args).length !== 0) context.addIssue({ code: 'custom', message: 'Supply both from and to, or an empty object for the next seven days in UTC.' });
   }),
-  check_sky_fact: z.strictObject({ kind: z.enum(['sign', 'retrograde', 'ingress', 'phase']), body: z.enum(EVENT_BODIES).optional(), sign: z.enum(SIGN_SLUGS).optional(), phase: z.enum(PHASE_NAMES).optional(), instant: instant.optional(), date: date.optional(), zone: zone.optional() }),
+  check_sky_fact: z.strictObject({ kind: z.enum(['sign', 'retrograde', 'ingress', 'phase']), body: z.enum(EVENT_BODIES).optional(), sign: z.enum(SIGN_SLUGS).optional(), phase: z.enum(PHASE_NAMES).optional(), instant: instant.optional(), date: date.optional(), zone: zone.optional() }).superRefine((args, context) => {
+    // Which of body, sign and phase each kind takes, as the compute API reads them (parseSkyFactRequest), named
+    // before anything is calculated. A refinement adds nothing to the published JSON schema, so tools/list keeps its bytes.
+    // Only a kind the schema knows is read, so a sentence never carries a word from the request.
+    if (!Object.hasOwn(SKY_FACT_FIELDS, args.kind)) return;
+    const takes: readonly string[] = SKY_FACT_FIELDS[args.kind];
+    for (const field of ['body', 'sign', 'phase'] as const) {
+      if (takes.includes(field) && args[field] === undefined) context.addIssue({ code: 'custom', path: [field], message: `${field} is required.` });
+      else if (!takes.includes(field) && args[field] !== undefined) context.addIssue({ code: 'custom', path: [field], message: `${SKY_FACT_CHECK[args.kind]} takes no ${field}.` });
+    }
+  }),
   get_occasion_sky: z.strictObject({
     occasion: z.enum(ASSISTANT_OCCASION_KINDS).describe('What the day is: wedding, anniversary, met (the day they met), birthday, pet, home, job, graduation, retirement or gathering.'),
     date: date.optional().describe('The day, such as 2027-09-18 (years 1800 to 2199). Needed unless searchFrom and searchTo are given.'),

@@ -4,7 +4,7 @@ import { render } from 'preact-render-to-string';
 import { createServer, type Server } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createAiNodeHandler } from './http';
-import { AI_VERSION, FEATURES_URI, LEGACY_FEATURES_URIS } from './contracts';
+import { AI_VERSION, FEATURES_URI, INPUT_SCHEMAS, LEGACY_FEATURES_URIS } from './contracts';
 import { EMPTY_CALL_TOOLS } from './server';
 import { executeAiTool } from './tools';
 import { DEDICATED_FIELDS_073, FEATURES_URI_073, PUBLISHED_TOOLS, PUBLISHED_TOOLS_072, as073 } from './published-tools';
@@ -30,6 +30,8 @@ import type { HoroscopeProgram } from '../lib/horoscope-program-types';
  * published definition changes in three places that src/ai-tools/published-tools.ts records (as073). On 8 December
  * 2026 the owner gave the card two pictures of its own: the owner's picture of Mercury for Mercury's retrograde and
  * the site's full Moon for a Moon phase. Uploading and submitting the release wait for Dias's yes.
+ * Wave 1 (still 0.7.3, no definition or panel changes) states the times of a check read with no zone on the clock the
+ * assistant shares, and names the field a kind of check needs or does not take before anything is calculated.
  */
 const DASH = /[–—]/u;
 const placeTable = async () => loadPlaceTable();
@@ -357,9 +359,9 @@ describe('Zodiacs 0.7.3', () => {
   it('ships the 0.7.3 packages beside every earlier one, byte for byte', () => {
     const packages = new URL('../../integrations/packages/', import.meta.url);
     const manifest = JSON.parse(readFileSync(new URL('manifest.json', packages), 'utf8')) as { packages: { name: string; version: string; file: string; bytes: number }[] };
-    expect(manifest.packages.map((entry) => [entry.name, entry.version])).toEqual([['zodiacs-sky', '0.7.3'], ['zodiacs-developer', '0.3.67']]);
+    expect(manifest.packages.map((entry) => [entry.name, entry.version])).toEqual([['zodiacs-sky', '0.7.3'], ['zodiacs-developer', '0.3.68']]);
     for (const entry of manifest.packages) expect(statSync(new URL(entry.file, packages)).size, entry.file).toBe(entry.bytes);
-    for (const earlier of ['zodiacs-sky-0.7.2.zip', 'zodiacs-developer-0.3.66.zip', 'zodiacs-sky-0.7.1.zip']) expect(existsSync(new URL(earlier, packages)), earlier).toBe(true);
+    for (const earlier of ['zodiacs-sky-0.7.2.zip', 'zodiacs-developer-0.3.67.zip', 'zodiacs-developer-0.3.66.zip', 'zodiacs-sky-0.7.1.zip']) expect(existsSync(new URL(earlier, packages)), earlier).toBe(true);
     for (const piece of ['mercury-retrograde', 'retrograde', 'moon-phase']) expect(FEATURES_HTML).toContain(`https://zodiacs.org/assets/card-art/photo/${piece}-1200.webp`);
     expect(FEATURES_HTML).not.toContain('https://zodiacs.org/assets/card-art/photo/sky-calendar-1200.webp');
     expect(FEATURES_HTML).toContain('Copy the check');
@@ -387,5 +389,80 @@ describe('Zodiacs 0.7.3', () => {
       delete globals.FEATURES_ICONS;
       delete globals.CARD_ART;
     }
+  });
+
+  it('states a check read with no zone on the clock the assistant shares, with UTC beside it, and keeps the calculation in UTC (Wave 1)', async () => {
+    const check = async (args: Record<string, unknown>, hostZone?: string) => {
+      const result = await executeAiTool('check_sky_fact', args, ALL_ON, hostZone ? { hostZone } : {});
+      if (!result.ok || result.tool !== 'check_sky_fact') throw new Error(JSON.stringify(result));
+      return result.data;
+    };
+    const instant = { kind: 'retrograde', body: 'Mercury', instant: '2026-12-07T14:00:00Z' };
+    // "Is Mercury retrograde right now?" from Bangkok: the next turn on the Bangkok clock, UTC beside it.
+    const bangkok = await check(instant, 'Asia/Bangkok');
+    const plain = await check(instant);
+    expect(bangkok.headline).toBe('Mercury is moving direct in Sagittarius, at 1.9°.');
+    expect(bangkok.nextChange).toBe('Its next retrograde begins at 00:36 Bangkok time on 10 February 2027 (17:36 UTC on 9 February), in Pisces.');
+    expect(bangkok.nextStep).toBe(plain.nextStep);
+    // Display only: the verdict, the calculation, its UTC instants and its receipt are what they are without the clock.
+    expect(bangkok.answer).toBe(plain.answer);
+    expect(JSON.stringify(bangkok.calculation)).toBe(JSON.stringify(plain.calculation));
+    expect((bangkok.calculation.result as { fact: { zone: string | null } }).fact.zone).toBeNull();
+    expect(JSON.stringify(bangkok)).not.toContain('Asia/Bangkok');
+    // A date with no zone is still read in every time zone; the turn is stated on the person's clock.
+    const anyZone = await check({ kind: 'retrograde', body: 'Mercury', date: '2027-02-09' }, 'Asia/Bangkok');
+    expect(anyZone.calculation.result.basis).toBe('any-zone-day');
+    expect(anyZone.headline).toBe('Mercury turns retrograde at 00:36 Bangkok time on 10 February 2027 (17:36 UTC on 9 February), so whether it is retrograde on this date depends on the time zone.');
+    expect(anyZone.nextChange).toBe('It turns direct at 19:32 Bangkok time on 3 March 2027 (12:32 UTC), in Aquarius.');
+    expect((await check({ kind: 'phase', phase: 'new', date: '2026-12-09' }, 'Asia/Bangkok')).headline).toBe('The new Moon falls at 07:52 Bangkok time on 9 December 2026 (00:52 UTC), so whether it falls on this date depends on the time zone.');
+    expect((await check({ kind: 'sign', body: 'Moon', sign: 'sagittarius', date: '2026-12-07' }, 'America/New_York')).headline).toBe('The Moon enters Sagittarius at 10:07 New York time on 7 December 2026 (15:07 UTC), so whether it is in Sagittarius on this date depends on the time zone.');
+    // A zone the person gives wins over the assistant's.
+    const madrid = { kind: 'retrograde', body: 'Mercury', date: '2027-02-10', zone: 'Europe/Madrid' };
+    expect(JSON.stringify(await check(madrid, 'Asia/Bangkok'))).toBe(JSON.stringify(await check(madrid)));
+    // A name the zone list does not know, or a UTC clock, leaves the lines exactly as without one; a name is read in any case.
+    for (const hostZone of ['Not/AZone', 'Etc/UTC', 'UTC']) expect(JSON.stringify(await check(instant, hostZone)), hostZone).toBe(JSON.stringify(plain));
+    expect((await check(instant, 'asia/bangkok')).nextChange).toBe(bangkok.nextChange);
+    // Through the server: ChatGPT's userLocation time zone reaches the lines the card and the reply read.
+    const shared = (await rpc('tools/call', { name: 'check_sky_fact', arguments: instant, _meta: { 'openai/userLocation': { timezone: 'Asia/Bangkok' } } })).result;
+    expect(shared.structuredContent.data.nextChange).toBe(bangkok.nextChange);
+    expect(shared.content[0].text).toBe(JSON.stringify(shared.structuredContent));
+    for (const text of [bangkok.headline, bangkok.nextChange, anyZone.headline, anyZone.nextChange]) expect(text).not.toMatch(DASH);
+  });
+
+  it('names the field a kind of check needs or does not take before calculating, with the published input schema unchanged (Wave 1)', async () => {
+    const issues = (args: Record<string, unknown>) => {
+      const parsed = INPUT_SCHEMAS.check_sky_fact.safeParse(args);
+      return parsed.success ? [] : parsed.error.issues.map((issue) => [issue.code, issue.path.join('.'), issue.message]);
+    };
+    // Every combination the compute API takes passes.
+    for (const args of [
+      { kind: 'sign', body: 'Moon', sign: 'leo', instant: '2026-12-07T14:00:00Z' }, { kind: 'retrograde', body: 'Mercury', date: '2027-02-10', zone: 'Asia/Bangkok' },
+      { kind: 'ingress', body: 'Sun', sign: 'libra', date: '2026-09-23' }, { kind: 'phase', phase: 'full', date: '2026-12-24' },
+      // An instant with a zone is still taken: the tool drops the zone, as before.
+      { kind: 'retrograde', body: 'Mercury', instant: '2026-12-07T14:00:00Z', zone: 'Asia/Bangkok' },
+    ]) expect(issues(args), JSON.stringify(args)).toEqual([]);
+    // Each kind names what it needs, and what it does not take.
+    expect(issues({ kind: 'sign', body: 'Moon', instant: '2026-12-07T14:00:00Z' })).toEqual([['custom', 'sign', 'sign is required.']]);
+    expect(issues({ kind: 'sign', sign: 'leo', instant: '2026-12-07T14:00:00Z' })).toEqual([['custom', 'body', 'body is required.']]);
+    expect(issues({ kind: 'retrograde', instant: '2026-12-07T14:00:00Z' })).toEqual([['custom', 'body', 'body is required.']]);
+    expect(issues({ kind: 'retrograde', body: 'Mercury', sign: 'leo', instant: '2026-12-07T14:00:00Z' })).toEqual([['custom', 'sign', 'A retrograde check takes no sign.']]);
+    expect(issues({ kind: 'ingress', body: 'Sun', phase: 'full', date: '2026-09-23' })).toEqual([['custom', 'sign', 'sign is required.'], ['custom', 'phase', 'An ingress check takes no phase.']]);
+    expect(issues({ kind: 'phase', body: 'Moon', sign: 'leo', date: '2026-12-24' })).toEqual([['custom', 'body', 'A Moon phase check takes no body.'], ['custom', 'sign', 'A Moon phase check takes no sign.'], ['custom', 'phase', 'phase is required.']]);
+    // A kind the schema does not know is refused by its enum alone, and nothing from the request is repeated.
+    expect(issues({ kind: 'private-canary', body: 'Moon', date: '2026-12-24' }).map(([code, path]) => [code, path])).toEqual([['invalid_value', 'kind']]);
+    // Called directly, the refusal keeps its code and names every field at once.
+    expect(await executeAiTool('check_sky_fact', { kind: 'phase', phase: 'full', body: 'Moon', date: '2026-12-24' }, ALL_ON)).toMatchObject({ ok: false, error: { code: 'invalid-request', message: 'A Moon phase check takes no body.' } });
+    expect(await executeAiTool('check_sky_fact', { kind: 'ingress', date: '2026-09-23' }, ALL_ON)).toMatchObject({ ok: false, error: { code: 'invalid-request', message: 'body is required. sign is required.' } });
+    // Through the hosted server: the schema refusal names the field, echoes no value and calculates nothing.
+    eventCounts.length = 0;
+    const hosted = (await rpc('tools/call', { name: 'check_sky_fact', arguments: { kind: 'retrograde', body: 'Mercury', sign: 'leo', date: '2027-02-10' } })).result;
+    expect(hosted.isError).toBe(true);
+    expect(hosted.structuredContent).toMatchObject({ ok: false, tool: 'check_sky_fact', error: { code: 'invalid-arguments', message: 'A retrograde check takes no sign.' } });
+    expect(eventCounts).toEqual([]);
+    const canary = (await rpc('tools/call', { name: 'check_sky_fact', arguments: { kind: 'phase', phase: 'full', body: 'Moon', date: '2026-12-24', zone: 'Private/Canary' } })).result;
+    expect(JSON.stringify(canary)).not.toMatch(/Private\/Canary|private-canary/iu);
+    // The refinement adds nothing to the published input schema: the live listing is the recorded one, byte for byte.
+    const listed = ((await rpc('tools/list', {})).result.tools as { name: string; inputSchema: unknown }[]).find((tool) => tool.name === 'check_sky_fact')!;
+    expect(JSON.stringify(listed.inputSchema)).toBe(JSON.stringify(PUBLISHED_TOOLS.find((tool) => tool.name === 'check_sky_fact')!.inputSchema));
   });
 });
