@@ -435,7 +435,7 @@ export async function computeCompatibility(
       element: { ...facts.element },
       modality: { ...facts.modality },
       polarity: facts.polarity,
-      ...(friendship ? notPartnersPattern(facts, args.relationship as NotPartners) : {}),
+      ...(friendship ? notPartnersPattern(facts, args.relationship as NotPartners, a.famous !== null || b.famous !== null) : {}),
     };
   }
 

@@ -355,17 +355,34 @@ const FRIEND_QUESTIONS: Readonly<Record<string, string>> = {
   'air+water': 'Do you want advice right now, or company?',
   'water+water': 'Which small kindness from the other do you remember best?',
 };
+/**
+ * The same for colleagues, by the same pairs of elements, about the work the two share: two people who work together
+ * are not asked what they have never said to each other, or what they need after a hard day.
+ */
+export const COLLEAGUE_QUESTIONS: Readonly<Record<string, string>> = {
+  'fire+fire': 'On a shared project, who gets it started and who gets it finished?',
+  'earth+fire': 'Before a deadline, who speeds up and who double-checks?',
+  'air+fire': 'Which idea from the other would you most like to try first?',
+  'fire+water': 'When plans change, do you want a quick heads-up or time to think it over?',
+  'earth+earth': 'Which work habit would you never give up, and which would you happily drop?',
+  'air+earth': 'Which idea has sat on the list for ages, and what would it take to start it?',
+  'earth+water': 'What do you count on the other to handle without asking?',
+  'air+air': 'Which meeting could have been a two-line message?',
+  'air+water': 'When a problem comes up, do you want a fix right away or a minute to think?',
+  'water+water': 'Which small kindness from the other made your week easier?',
+};
 const FRIEND_QUESTION_UNSETTLED = 'What first made you friends?';
 /** The same for family or colleagues, who are not asked what made them friends. */
 const FAMILY_OR_COLLEAGUES_QUESTION_UNSETTLED = 'What does the other do well that you have never told them?';
 const elementOf = (slug: string | null) => (slug ? SIGNS.find((sign) => sign.slug === slug)?.element ?? null : null);
 
-/** The question for two people who are not partners, from their two Suns' elements. */
+/** The question for two people who are not partners, from their two Suns' elements: colleagues get their own. */
 export function friendQuestion(data: Pick<CompatibilityData, 'a' | 'b' | 'relationship'>): string {
   const a = elementOf(data.a.sun);
   const b = elementOf(data.b.sun);
   const unsettled = data.relationship === 'family' || data.relationship === 'colleagues' ? FAMILY_OR_COLLEAGUES_QUESTION_UNSETTLED : FRIEND_QUESTION_UNSETTLED;
-  return (a && b && FRIEND_QUESTIONS[[a, b].sort().join('+')]) || unsettled;
+  const questions = data.relationship === 'colleagues' ? COLLEAGUE_QUESTIONS : FRIEND_QUESTIONS;
+  return (a && b && questions[[a, b].sort().join('+')]) || unsettled;
 }
 
 /**

@@ -20062,15 +20062,35 @@ var FAMILY_OR_COLLEAGUES_LINES = {
   "day+day": "Both outgoing: active, sociable and rarely still.",
   "night+night": "Both private: quiet and loyal, and closer with time."
 };
-function notPartnersPattern(facts, relationship) {
+var FAMOUS_PAIR_LINES = {
+  "fire+fire": "Full speed. Bold plans and high energy, with disagreements that pass quickly.",
+  "earth+fire": "Quick and careful. One rushes ahead and the other checks the plan.",
+  "air+fire": "Big plans. Lively talk and big ideas: one asks the questions and the other gets things moving.",
+  "fire+water": "Bold and gentle. One acts fast and the other feels deeply, and each has what the other lacks.",
+  "earth+earth": "Solid ground. Reliable and loyal, with plans that can settle into a routine.",
+  "air+earth": "Dreamer and planner. One brings the ideas and the other makes them practical.",
+  "earth+water": "Listener and anchor. One listens closely and the other keeps things steady.",
+  "air+air": "Endless talk. The conversation never runs out and both give space, though deeper worries can go unsaid.",
+  "air+water": "Head and heart. One wants to talk things through and the other wants to feel them out.",
+  "water+water": "Kindred spirits. Both pick up on moods quickly, so small kindnesses go a long way.",
+  "day+day": "Both outgoing: active, sociable energy that is rarely still.",
+  "night+night": "Both private: quiet, steady energy.",
+  "day+night": "One outgoing, one private: one talks it out and the other thinks it through.",
+  // The two modality lines that say "you"; the others read as they are.
+  "cardinal+fixed": "One starts, one sustains: a productive team once the direction is agreed.",
+  "fixed+mutable": "Stability meets flexibility: a good balance."
+};
+function notPartnersPattern(facts, relationship, famous = false) {
   const key2 = (a, b) => [a, b].sort().join("+");
-  const words2 = (line, pair) => relationship === "friends" ? line : FAMILY_OR_COLLEAGUES_LINES[pair] ?? line;
+  const words2 = (line, pair) => famous ? FAMOUS_PAIR_LINES[pair] ?? line : relationship === "friends" ? line : FAMILY_OR_COLLEAGUES_LINES[pair] ?? line;
   const elements = key2(facts.a.element, facts.b.element);
   const polarities = key2(facts.a.polarity, facts.b.polarity);
+  const modalities = key2(facts.a.modality, facts.b.modality);
   const note = words2(FRIENDSHIP_ELEMENTS[elements], elements);
+  const modality = famous ? FAMOUS_PAIR_LINES[modalities] ?? facts.modality.note : facts.modality.note;
   return {
     element: { label: note.slice(0, note.indexOf(".")), note },
-    modality: { ...facts.modality, note: facts.modality.note.replace(/\bpartnership\b/gu, relationship === "friends" ? "friendship" : "team") },
+    modality: { ...facts.modality, note: modality.replace(/\bpartnership\b/gu, relationship === "friends" ? "friendship" : "team") },
     polarity: words2(FRIENDSHIP_POLARITY[polarities], polarities)
   };
 }
@@ -20351,7 +20371,7 @@ async function computeCompatibility(args, localTime2, origin = "https://zodiacs.
       element: { ...facts.element },
       modality: { ...facts.modality },
       polarity: facts.polarity,
-      ...friendship ? notPartnersPattern(facts, args.relationship) : {}
+      ...friendship ? notPartnersPattern(facts, args.relationship, a.famous !== null || b.famous !== null) : {}
     };
   }
   const elementOf3 = (index) => index === null ? null : SIGNS2[index].element;
@@ -50863,6 +50883,18 @@ var FRIEND_QUESTIONS = {
   "air+water": "Do you want advice right now, or company?",
   "water+water": "Which small kindness from the other do you remember best?"
 };
+var COLLEAGUE_QUESTIONS = {
+  "fire+fire": "On a shared project, who gets it started and who gets it finished?",
+  "earth+fire": "Before a deadline, who speeds up and who double-checks?",
+  "air+fire": "Which idea from the other would you most like to try first?",
+  "fire+water": "When plans change, do you want a quick heads-up or time to think it over?",
+  "earth+earth": "Which work habit would you never give up, and which would you happily drop?",
+  "air+earth": "Which idea has sat on the list for ages, and what would it take to start it?",
+  "earth+water": "What do you count on the other to handle without asking?",
+  "air+air": "Which meeting could have been a two-line message?",
+  "air+water": "When a problem comes up, do you want a fix right away or a minute to think?",
+  "water+water": "Which small kindness from the other made your week easier?"
+};
 var FRIEND_QUESTION_UNSETTLED = "What first made you friends?";
 var FAMILY_OR_COLLEAGUES_QUESTION_UNSETTLED = "What does the other do well that you have never told them?";
 var elementOf2 = (slug2) => slug2 ? SIGNS2.find((sign4) => sign4.slug === slug2)?.element ?? null : null;
@@ -50870,7 +50902,8 @@ function friendQuestion(data) {
   const a = elementOf2(data.a.sun);
   const b = elementOf2(data.b.sun);
   const unsettled = data.relationship === "family" || data.relationship === "colleagues" ? FAMILY_OR_COLLEAGUES_QUESTION_UNSETTLED : FRIEND_QUESTION_UNSETTLED;
-  return a && b && FRIEND_QUESTIONS[[a, b].sort().join("+")] || unsettled;
+  const questions = data.relationship === "colleagues" ? COLLEAGUE_QUESTIONS : FRIEND_QUESTIONS;
+  return a && b && questions[[a, b].sort().join("+")] || unsettled;
 }
 function withCompatibilityDelight(data, offers) {
   const headline = compatibilityHeadline(data);

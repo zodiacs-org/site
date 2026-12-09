@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { h, options } from 'preact';
 import { render } from 'preact-render-to-string';
 import { createServer, type Server } from 'node:http';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createAiNodeHandler } from './http';
 import {
@@ -14,11 +15,11 @@ import {
   DEDICATED_FIELDS_074, INPUT_FIELDS_074, PANEL_URIS_074, PUBLISHED_TOOLS, PUBLISHED_TOOLS_073, TITLES_074, WIDGET_ACCESSIBLE_074, ZOD_074_SENTENCES, as074, descriptionWithoutZod074,
 } from './published-tools';
 import { skyFactAlertLine, type SkyFactResult } from './features/sky-fact';
-import { friendQuestion } from './answer-delight';
+import { COLLEAGUE_QUESTIONS, friendQuestion } from './answer-delight';
 import { friendshipScoreLine, type CompatibilityData } from './features/compatibility';
-import { FAMILY_OR_COLLEAGUES_LINES, FRIENDSHIP_ELEMENTS, FRIENDSHIP_POLARITY, friendshipContactLine } from './features/friendship-words';
+import { FAMILY_OR_COLLEAGUES_LINES, FAMOUS_PAIR_LINES, FRIENDSHIP_ELEMENTS, FRIENDSHIP_POLARITY, friendshipContactLine, notPartnersPattern } from './features/friendship-words';
 import { contactLine } from '../lib/contact-line';
-import { elementInteraction, modalityInteraction, polarityNote } from '../lib/compat';
+import { elementInteraction, modalityInteraction, pairFacts, polarityNote } from '../lib/compat';
 import { SIGNS } from '../lib/signs';
 import { COMPAT_VERDICTS } from '../lib/compat-score';
 import { CopyCard } from './card-kit/parts';
@@ -278,10 +279,11 @@ describe('Zodiacs 0.7.4', () => {
     expect(pa.relationship).toBe('partners');
     expect(pa).not.toHaveProperty('question');
     expect(JSON.stringify({ ...pa, relationship: undefined })).toBe(JSON.stringify(p));
-    for (const relationship of ['family', 'colleagues']) {
+    // Family are asked what friends are; colleagues are asked about the work they share.
+    for (const [relationship, question] of [['family', f.question as string], ['colleagues', 'Before a deadline, who speeds up and who double-checks?']]) {
       const other = await call({ relationship });
       if (!other.ok) throw new Error(JSON.stringify(other));
-      expect((other.data as { question?: string }).question, relationship).toBe(f.question);
+      expect((other.data as { question?: string }).question, relationship).toBe(question);
     }
     expect(JSON.stringify(f)).not.toMatch(DASH);
     // A word the list does not hold is refused, naming the field and the words it takes, with nothing calculated.
@@ -298,8 +300,9 @@ describe('Zodiacs 0.7.4', () => {
     // Family or colleagues are not asked what made them friends.
     for (const relationship of ['family', 'colleagues']) {
       expect(friendQuestion({ a: sun('leo'), b: sun(null), relationship } as never), relationship).toBe('What does the other do well that you have never told them?');
-      expect(friendQuestion({ a: sun('aries'), b: sun('leo'), relationship } as never), relationship).toBe('Who starts the plan, and who finishes it?');
     }
+    expect(friendQuestion({ a: sun('aries'), b: sun('leo'), relationship: 'family' } as never)).toBe('Who starts the plan, and who finishes it?');
+    expect(friendQuestion({ a: sun('aries'), b: sun('leo'), relationship: 'colleagues' } as never)).toBe('On a shared project, who gets it started and who gets it finished?');
   });
 
   it('shows friends, family or colleagues no attraction, long-term stability or overall score, on the card, in its fold or in its copy', async () => {
@@ -320,7 +323,7 @@ describe('Zodiacs 0.7.4', () => {
       { name: 'Ian', birthDate: '1970-06-05' }, { name: 'Eve', birthDate: '1983-07-06' }, { birthDate: '1999-03-05' },
       { famous: 'Frida Kahlo' },
     ];
-    const elementLines = { friends: new Set<string>(), others: new Set<string>() };
+    const elementLines = { friends: new Set<string>(), others: new Set<string>(), famous: new Set<string>() };
     const patternLines = new Set<string>();
     // The pair page's words about couples: every element label, the polarity lines that differ from the friends', and
     // the modality's partnership.
@@ -362,7 +365,8 @@ describe('Zodiacs 0.7.4', () => {
             continue;
           }
           rendered++;
-          if (data.signPair) elementLines[relationship === 'friends' ? 'friends' : 'others'].add(data.signPair.element.note);
+          const famous = data.a.famous || data.b.famous;
+          if (data.signPair) (famous ? elementLines.famous : elementLines[relationship === 'friends' ? 'friends' : 'others']).add(data.signPair.element.note);
           // None of the pair page's words about couples, in the answer or in the copy: no "Steam", no "Shared heat", no
           // "time alone together", no "an easy partnership".
           for (const couples of COUPLES) {
@@ -372,13 +376,17 @@ describe('Zodiacs 0.7.4', () => {
           if (data.signPair) {
             const [x, y] = data.signPair.signs.map((slug) => SIGNS.find((sign) => sign.slug === slug)!);
             const friendsOnly = relationship === 'friends';
-            const words = (line: string, key: string) => (friendsOnly ? line : FAMILY_OR_COLLEAGUES_LINES[key] ?? line);
+            // With a famous person the lines speak about the two from outside, for friends, family or colleagues alike.
+            const words = (line: string, key: string) => (famous ? FAMOUS_PAIR_LINES[key] ?? line : friendsOnly ? line : FAMILY_OR_COLLEAGUES_LINES[key] ?? line);
             const elements = [x.element, y.element].sort().join('+');
             const polarities = [x.polarity, y.polarity].sort().join('+');
+            const modalities = [x.modality, y.modality].sort().join('+');
             expect(data.signPair.element.note, label).toBe(words(FRIENDSHIP_ELEMENTS[elements], elements));
             expect(`${data.signPair.element.label}.`, label).toBe(data.signPair.element.note.slice(0, data.signPair.element.note.indexOf('.') + 1));
             expect(data.signPair.polarity, label).toBe(words(FRIENDSHIP_POLARITY[polarities], polarities));
-            expect(data.signPair.modality, label).toEqual({ ...modalityInteraction(x.modality, y.modality), note: modalityInteraction(x.modality, y.modality).note.replace('partnership', friendsOnly ? 'friendship' : 'team') });
+            const modality = modalityInteraction(x.modality, y.modality);
+            expect(data.signPair.modality, label).toEqual({ ...modality, note: (famous ? FAMOUS_PAIR_LINES[modalities] ?? modality.note : modality.note).replace('partnership', friendsOnly ? 'friendship' : 'team') });
+            if (famous) for (const line of [data.signPair.element.note, data.signPair.modality.note, data.signPair.polarity]) expect(line, label).not.toMatch(/\byou\b|\byour\b|each other|\btogether\b/iu);
             // The copy names the modality alone, since the element line opens the card's fold.
             expect(copied[0], label).toContain(`\n${data.signPair.modality.label}.\n`);
             patternLines.add(data.signPair.modality.note).add(data.signPair.polarity);
@@ -400,7 +408,6 @@ describe('Zodiacs 0.7.4', () => {
           expect(html, label).not.toContain('Share the reading');
           expect(html, label).not.toContain('Read this pair');
           // A famous person is asked nothing, and nothing is celebrated with them: their next step's own offers.
-          const famous = data.a.famous || data.b.famous;
           expect(data.question === undefined, label).toBe(famous);
           expect(html.includes('Ask each other:'), label).toBe(!famous);
           expect(html.includes('Rate the days ahead for a celebration together'), label).toBe(!famous);
@@ -416,6 +423,8 @@ describe('Zodiacs 0.7.4', () => {
     // unless it calls the two friends.
     expect([...elementLines.friends].sort()).toEqual(Object.values(FRIENDSHIP_ELEMENTS).sort());
     expect([...elementLines.others].sort()).toEqual(Object.entries(FRIENDSHIP_ELEMENTS).map(([key, line]) => FAMILY_OR_COLLEAGUES_LINES[key] ?? line).sort());
+    // Frida Kahlo, a Cancer, met every element: water's four pairs in the words about a famous person.
+    expect([...elementLines.famous].sort()).toEqual(['earth+water', 'fire+water', 'air+water', 'water+water'].map((key) => FAMOUS_PAIR_LINES[key]).sort());
     for (const line of Object.values(FAMILY_OR_COLLEAGUES_LINES)) {
       expect(line).not.toMatch(/\bfriends?\b|\bfriendship\b/iu);
       expect(line).not.toMatch(ROMANCE);
@@ -563,6 +572,169 @@ describe('Zodiacs 0.7.4', () => {
       expect([data.shareUrl !== null, data.pageUrl !== null, result.links.some((link) => link.title.startsWith('Invite your partner'))], String(relationship)).toEqual([partners, partners, partners]);
       expect(data.score.headline.startsWith(friendshipScoreLine(data.score.areas.communication)), String(relationship)).toBe(!partners);
     }
+  });
+
+  it('speaks about a famous person from outside, never in "you", "your" or "each other", as friends, family or colleagues', async () => {
+    const RECIPROCAL = /\byou\b|\byour\b|each other|\btogether\b/iu;
+    const ROMANCE = /attraction|long-term stability|way of loving|romance|romantic|passion|chemistry/iu;
+    // Every pair of Sun signs, as the comparison works it out: the element, polarity and modality lines with a famous
+    // person, and the same lines without one, as they were.
+    for (const x of SIGNS) for (const y of SIGNS) {
+      const facts = pairFacts(x.slug, y.slug);
+      for (const relationship of ['friends', 'family', 'colleagues'] as const) {
+        const label = `${x.slug} ${y.slug} as ${relationship}`;
+        const pattern = notPartnersPattern(facts, relationship, true);
+        for (const line of [pattern.element.note, pattern.polarity, pattern.modality.note]) {
+          expect(line, label).not.toMatch(RECIPROCAL);
+          expect(line, label).not.toMatch(ROMANCE);
+          expect(line, label).not.toMatch(DASH);
+        }
+        // The element and polarity lines are one set for all three: none calls the two friends.
+        expect(`${pattern.element.note} ${pattern.polarity}`, label).not.toMatch(/\bfriends?\b|\bfriendship\b/iu);
+        expect(pattern.element.label, label).toBe(pattern.element.note.slice(0, pattern.element.note.indexOf('.')));
+        expect(pattern.modality.label, label).toBe(facts.modality.label);
+        const colleagues = notPartnersPattern(facts, 'colleagues', true);
+        expect([pattern.element, pattern.polarity], label).toEqual([colleagues.element, colleagues.polarity]);
+        // Without a famous person: the lines as they were.
+        const elements = [x.element, y.element].sort().join('+');
+        const polarities = [x.polarity, y.polarity].sort().join('+');
+        const was = (line: string, key: string) => (relationship === 'friends' ? line : FAMILY_OR_COLLEAGUES_LINES[key] ?? line);
+        expect(notPartnersPattern(facts, relationship), label).toEqual({
+          element: { label: was(FRIENDSHIP_ELEMENTS[elements], elements).split('.')[0], note: was(FRIENDSHIP_ELEMENTS[elements], elements) },
+          modality: { ...facts.modality, note: facts.modality.note.replace('partnership', relationship === 'friends' ? 'friendship' : 'team') },
+          polarity: was(FRIENDSHIP_POLARITY[polarities], polarities),
+        });
+      }
+    }
+    expect(Object.keys(FAMOUS_PAIR_LINES).sort()).toEqual([...Object.keys(FRIENDSHIP_ELEMENTS), ...Object.keys(FRIENDSHIP_POLARITY), 'cardinal+fixed', 'fixed+mutable'].sort());
+    expect(FAMOUS_PAIR_LINES['earth+water']).toBe('Listener and anchor. One listens closely and the other keeps things steady.');
+    expect(FAMOUS_PAIR_LINES['earth+fire']).toBe('Quick and careful. One rushes ahead and the other checks the plan.');
+    expect(FAMOUS_PAIR_LINES['fire+fire']).toBe('Full speed. Bold plans and high energy, with disagreements that pass quickly.');
+    expect([FAMOUS_PAIR_LINES['day+day'], FAMOUS_PAIR_LINES['night+night'], FAMOUS_PAIR_LINES['day+night']]).toEqual([
+      'Both outgoing: active, sociable energy that is rarely still.',
+      'Both private: quiet, steady energy.',
+      'One outgoing, one private: one talks it out and the other thinks it through.',
+    ]);
+    // Through the tool, a famous person on either side or both: the signs' lines from outside, and no question.
+    const sides = [{ name: 'Ana', birthDate: '1990-05-03' }, { name: 'Mia', birthDate: '1985-04-05' }, { name: 'Ian', birthDate: '1970-06-05' }, { name: 'Eve', birthDate: '1983-07-06' }, { famous: 'Albert Einstein' }];
+    for (const other of sides) for (const [a, b] of [[other, { famous: 'Frida Kahlo' }], [{ famous: 'Frida Kahlo' }, other]]) {
+      for (const relationship of ['friends', 'family', 'colleagues']) {
+        const result = await executeAiTool('get_compatibility', { a, b, relationship }, at('2026-12-08T12:00:00Z'));
+        if (!result.ok) throw new Error(JSON.stringify(result));
+        const data = result.data as CompatibilityData;
+        const label = `${JSON.stringify([a, b])} as ${relationship}`;
+        expect(data.signPair, label).not.toBeNull();
+        for (const line of [data.signPair!.element.note, data.signPair!.polarity, data.signPair!.modality.note]) expect(line, label).not.toMatch(RECIPROCAL);
+        expect(Object.values(FAMOUS_PAIR_LINES), label).toContain(data.signPair!.element.note);
+        expect(Object.values(FAMOUS_PAIR_LINES), label).toContain(data.signPair!.polarity);
+        expect(data, label).not.toHaveProperty('question');
+      }
+    }
+  });
+
+  it('asks colleagues about the work they share, for every pair of elements, and friends or family what it always asked', async () => {
+    // A Sun in each element twice over (Aries and Leo, Taurus and Capricorn, Gemini and Libra, Cancer and Pisces).
+    const BY_ELEMENT: Record<string, { birthDate: string }[]> = {
+      fire: [{ birthDate: '1985-04-05' }, { birthDate: '1992-08-10' }],
+      earth: [{ birthDate: '1990-05-03' }, { birthDate: '1979-01-05' }],
+      air: [{ birthDate: '1970-06-05' }, { birthDate: '1988-10-10' }],
+      water: [{ birthDate: '1983-07-06' }, { birthDate: '1999-03-05' }],
+    };
+    const FRIEND_QUESTIONS: Record<string, string> = {
+      'fire+fire': 'Who starts the plan, and who finishes it?',
+      'earth+fire': 'When one of you wants to move fast, what does the other need first?',
+      'air+fire': 'Which idea of yours would the other turn into an adventure?',
+      'fire+water': 'What does each of you need after a hard day?',
+      'earth+earth': 'Which routine would you never give up, and which would you trade?',
+      'air+earth': 'What plan have you talked about for years and never started?',
+      'earth+water': 'What do you count on each other for without saying so?',
+      'air+air': 'What is the one thing you have never said to each other?',
+      'air+water': 'Do you want advice right now, or company?',
+      'water+water': 'Which small kindness from the other do you remember best?',
+    };
+    const ELEMENTS = Object.keys(BY_ELEMENT);
+    let pairs = 0;
+    for (let i = 0; i < ELEMENTS.length; i++) for (let j = i; j < ELEMENTS.length; j++) {
+      const key = [ELEMENTS[i], ELEMENTS[j]].sort().join('+');
+      const pair = { a: BY_ELEMENT[ELEMENTS[i]][0], b: BY_ELEMENT[ELEMENTS[j]][1] };
+      pairs++;
+      for (const relationship of ['friends', 'family', 'colleagues']) {
+        const result = await executeAiTool('get_compatibility', { ...pair, relationship }, at('2026-12-08T12:00:00Z'));
+        if (!result.ok) throw new Error(JSON.stringify(result));
+        const question = (result.data as { question?: string }).question!;
+        expect(question, `${key} as ${relationship}`).toBe(relationship === 'colleagues' ? COLLEAGUE_QUESTIONS[key] : FRIEND_QUESTIONS[key]);
+        if (relationship !== 'colleagues') continue;
+        expect(question, key).not.toBe('What is the one thing you have never said to each other?');
+        expect(question, key).not.toMatch(/after a hard day|each other|never said|\bfriends?\b|\bfriendship\b/iu);
+        expect(question, key).not.toMatch(/\b(?:love|romance|romantic|attraction|date|partner|kiss)\b/iu);
+        expect(question, key).not.toMatch(DASH);
+        expect(Object.values(FRIEND_QUESTIONS), key).not.toContain(question);
+      }
+    }
+    expect(pairs).toBe(10);
+    expect(Object.keys(COLLEAGUE_QUESTIONS).sort()).toEqual(Object.keys(FRIEND_QUESTIONS).sort());
+    expect(new Set(Object.values(COLLEAGUE_QUESTIONS)).size).toBe(10);
+    expect(COLLEAGUE_QUESTIONS).toEqual({
+      'fire+fire': 'On a shared project, who gets it started and who gets it finished?',
+      'earth+fire': 'Before a deadline, who speeds up and who double-checks?',
+      'air+fire': 'Which idea from the other would you most like to try first?',
+      'fire+water': 'When plans change, do you want a quick heads-up or time to think it over?',
+      'earth+earth': 'Which work habit would you never give up, and which would you happily drop?',
+      'air+earth': 'Which idea has sat on the list for ages, and what would it take to start it?',
+      'earth+water': 'What do you count on the other to handle without asking?',
+      'air+air': 'Which meeting could have been a two-line message?',
+      'air+water': 'When a problem comes up, do you want a fix right away or a minute to think?',
+      'water+water': 'Which small kindness from the other made your week easier?',
+    });
+  });
+
+  it('keeps explain_astrology, partners, a call with no relationship and friends or family without a famous person byte for byte', async () => {
+    // Digests of the answers as they were before the famous-person wording and the colleagues' questions (checked on
+    // the commit before them). Colleagues are held past their question, which is theirs now.
+    const digest = (answers: unknown[]) => createHash('sha256').update(JSON.stringify(answers)).digest('hex');
+    const explained: unknown[] = [];
+    for (let i = 0; i < SIGNS.length; i++) for (let j = i; j < SIGNS.length; j++) {
+      for (const topic of [`${SIGNS[i].slug} and ${SIGNS[j].slug} friendship`, `${SIGNS[i].slug} and ${SIGNS[j].slug} compatibility`]) {
+        explained.push(await executeAiTool('explain_astrology', { topic }, at('2026-12-08T12:00:00Z')));
+      }
+    }
+    const people = [{ name: 'Ana', birthDate: '1990-05-03' }, { name: 'Luis', birthDate: '1992-08-10' }, { name: 'Zoe', birthDate: '1988-10-10' }, { birthDate: '1999-03-05' }, { famous: 'Frida Kahlo' }];
+    const groups: Record<string, unknown[]> = { partners: [], others: [] };
+    for (const a of people) for (const b of people) {
+      if (a === b) continue;
+      const famous = 'famous' in a || 'famous' in b;
+      for (const relationship of [undefined, 'partners', ...(famous ? [] : ['friends', 'family', 'colleagues'])]) {
+        const result = await executeAiTool('get_compatibility', { a, b, ...(relationship ? { relationship } : {}) }, at('2026-12-08T12:00:00Z'));
+        const kept = relationship === 'colleagues' && result.ok ? { ...result, data: { ...(result.data as object), question: undefined } } : result;
+        groups[!relationship || relationship === 'partners' ? 'partners' : 'others'].push(kept);
+      }
+    }
+    expect([explained.length, groups.partners.length, groups.others.length]).toEqual([156, 40, 36]);
+    expect({ explained: digest(explained), partners: digest(groups.partners), others: digest(groups.others) }).toEqual({
+      explained: '26b4fed6bd468aac43b12b7090d71aa1a57da6df6343b26771f4fd460ae1908c',
+      partners: '0e1269bf203844c426684207c7d7c7e071a43e5f44b48a0c3c11112f198b5e60',
+      others: '1dbaf4f8592ae641c0588a08ccf84a870864ff4bef28a96a1a356b2b2e544905',
+    });
+  });
+
+  it('records the 0.7.4 exception in AGENTS.md, after 0.7.3 and in its words', () => {
+    const agents = readFileSync(new URL('../../AGENTS.md', import.meta.url), 'utf8');
+    const record = agents.match(/For 0\.7\.4, Dias approved on 2026-12-09, by delegation, [\s\S]*?\(`src\/ai-tools\/published-tools\.ts`\)\./u)?.[0].replace(/\s+/gu, ' ');
+    expect(record).toBeDefined();
+    expect(agents.indexOf('For 0.7.3, ')).toBeGreaterThan(0);
+    expect(agents.indexOf('For 0.7.4, ')).toBeGreaterThan(agents.indexOf('For 0.7.3, '));
+    expect(record).toContain(`the ${CHANGED_074.length} changes \`as074\` records in eleven of the thirteen tools`);
+    expect(new Set(CHANGED_074.map((path) => path.split('.')[0])).size).toBe(11);
+    for (const uri of [FEATURES_URI, HOROSCOPE_URI, OCCASIONS_URI, READINGS_URI, READINGS_SKY_EVENTS_URI, STUDIO_URI]) {
+      expect(record, uri).toContain(`\`${uri.replace(/^ui:\/\/zodiacs\/|\.html$/gu, '')}\``);
+    }
+    for (const words of ["`check_sky_fact`'s `nextChange` and `skyAlert` description", "`get_upcoming_events`' title, description and `openai/widgetAccessible`",
+      "`get_compatibility`'s optional `relationship` input and `question` output", "`get_retrograde_for_me`'s `planets` guidance and optional `asked` field", 'bundled `explore-the-sky` skill']) {
+      expect(record, words).toContain(words);
+    }
+    expect(record).not.toMatch(DASH);
+    // No email address in the record.
+    expect(record).not.toContain('@');
   });
 
   it('ships the 0.7.4 packages beside every earlier one, byte for byte', () => {

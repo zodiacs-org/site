@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { executeAiTool, type AiDependencies } from './tools';
 import { alertLine, mentionsMoon, namesEvent, skyAlert, skyAlertEvents, type SkyAlertEvent } from './sky-alerts';
 import {
-  MOON_WAY, RISING_WAY, SUN_WAY, compatibilityHeadline, compatibilityNextStep, famousNextStep, friendQuestion, goodDaysHeadline, horoscopeNextStep, isGreeting,
+  COLLEAGUE_QUESTIONS, MOON_WAY, RISING_WAY, SUN_WAY, compatibilityHeadline, compatibilityNextStep, famousNextStep, friendQuestion, goodDaysHeadline, horoscopeNextStep, isGreeting,
   natalHeadline, natalNextStep, starterGuide, starterPrompts, strongestStretch, welcomeLines, withCompatibilityDelight, withYearScoreDelight, yearScoreHeadline, yearScoreNextStep,
 } from './answer-delight';
 import { UNDER_13_REFUSAL } from './contracts';
@@ -10,6 +10,7 @@ import { MINOR_NOTE } from './features/reading-guards';
 import { figureTierSummary, scoreTier } from '../lib/year-score/tier';
 import { GOAL_RULES } from '../lib/good-days/goals';
 import { pairFacts } from '../lib/compat';
+import { SIGNS as SIGN_TABLE } from '../lib/signs';
 import { SUN } from '../lib/interpretations';
 import committedWindow from '../data/horoscope-window.json';
 import committedMonths from '../data/horoscope-months.json';
@@ -567,18 +568,45 @@ describe('a question for two friends, family members or colleagues (0.7.4)', () 
       expect(question).not.toMatch(/\b(?:love|romance|romantic|attraction|date|partner|kiss)\b/iu);
     }
     expect(new Set(asked.map(([, , question]) => question)).size).toBe(10);
+    // Friends and family are asked the same; colleagues are asked about the work they share, by the same pairs.
+    for (const [a, b, question] of asked) {
+      const as = (x: string, y: string, relationship: string) => ({ a: { sun: x }, b: { sun: y }, relationship }) as never;
+      expect(friendQuestion(as(a, b, 'friends')), `${a} ${b}`).toBe(question);
+      expect(friendQuestion(as(a, b, 'family')), `${a} ${b}`).toBe(question);
+      const key = [a, b].map((slug) => SIGN_TABLE.find((sign) => sign.slug === slug)!.element).sort().join('+');
+      for (const [x, y] of [[a, b], [b, a]]) expect(friendQuestion(as(x, y, 'colleagues')), `${x} ${y}`).toBe(COLLEAGUE_QUESTIONS[key]);
+    }
     // A Sun that changes sign on the birth date settles no element: the general question.
     expect(friendQuestion(pair(null, 'leo'))).toBe('What first made you friends?');
     expect(friendQuestion(pair('leo', null))).toBe('What first made you friends?');
   });
 
+  it('asks colleagues nothing a coworker would not ask: no secrets, no hard days, and never what friends are asked', () => {
+    const colleagues = Object.values(COLLEAGUE_QUESTIONS);
+    expect(colleagues).toHaveLength(10);
+    expect(new Set(colleagues).size).toBe(10);
+    for (const question of colleagues) {
+      expect(question).not.toBe('What is the one thing you have never said to each other?');
+      expect(question).not.toMatch(/after a hard day|never said|each other|\bfriends?\b|\bfriendship\b/iu);
+      expect(question).not.toMatch(ROMANCE);
+      expect(question.endsWith('?')).toBe(true);
+      clean(question, question);
+    }
+    // The question for a Sun that changes sign that day stays the one family or colleagues are asked.
+    expect(friendQuestion({ a: { sun: null }, b: { sun: 'leo' }, relationship: 'colleagues' } as never)).toBe('What does the other do well that you have never told them?');
+  });
+
   it('adds the question only for friends, family or colleagues, at the end of the answer', async () => {
     const dependencies: AiDependencies = { occasions: true, now: () => new Date('2026-12-08T12:00:00Z') };
     const pairArgs = { a: { name: 'Ana', birthDate: '1990-05-03' }, b: { name: 'Luis', birthDate: '1992-08-10' } };
-    for (const relationship of ['friends', 'family', 'colleagues']) {
+    for (const [relationship, question] of [
+      ['friends', 'When one of you wants to move fast, what does the other need first?'],
+      ['family', 'When one of you wants to move fast, what does the other need first?'],
+      ['colleagues', 'Before a deadline, who speeds up and who double-checks?'],
+    ]) {
       const result = await executeAiTool('get_compatibility', { ...pairArgs, relationship }, dependencies);
       if (!result.ok) throw new Error(JSON.stringify(result));
-      expect(Object.entries(result.data as Record<string, unknown>).slice(-2), relationship).toEqual([['relationship', relationship], ['question', 'When one of you wants to move fast, what does the other need first?']]);
+      expect(Object.entries(result.data as Record<string, unknown>).slice(-2), relationship).toEqual([['relationship', relationship], ['question', question]]);
     }
     for (const extra of [{}, { relationship: 'partners' }]) {
       const result = await executeAiTool('get_compatibility', { ...pairArgs, ...extra }, dependencies);
@@ -596,6 +624,8 @@ describe('a question for two friends, family members or colleagues (0.7.4)', () 
         const data = result.data as CompatibilityData;
         expect(data.relationship, relationship).toBe(relationship);
         expect(data, `${JSON.stringify(pair)} ${relationship}`).not.toHaveProperty('question');
+        // And the signs' lines speak about the two from outside, never to them.
+        for (const line of [data.signPair!.element.note, data.signPair!.polarity]) expect(line, `${JSON.stringify(pair)} ${relationship}`).not.toMatch(/\byou\b|\byour\b|each other/iu);
         // The next step is a famous comparison's own, which offers nothing to do together.
         expect(data.nextStep).not.toMatch(/together/u);
       }
