@@ -826,7 +826,13 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         // An instant already fixes the moment, so a time zone sent with it ("right now, I'm in Bangkok")
         // changes nothing; drop it rather than refuse a request an assistant naturally makes.
         const { zone: _zone, ...withoutZone } = parsedArgs;
-        const args = parsedArgs.instant ? withoutZone : parsedArgs;
+        // Ingress and phase are calendar-day questions. Sign and retrograde also accept an instant.
+        const nowInstant = parsedArgs.instant === undefined && parsedArgs.date === undefined
+          && (parsedArgs.kind === 'sign' || parsedArgs.kind === 'retrograde')
+          ? dependencies.now?.() ?? new Date()
+          : undefined;
+        const args = nowInstant ? { ...withoutZone, instant: nowInstant.toISOString() }
+          : parsedArgs.instant ? withoutZone : parsedArgs;
         const request = await parseSkyFactRequest(args, resolveZone);
         // Date-based facts also run bounded searches; count them as events at the hosted boundary.
         if (args.date && dependencies.allowEvents) {
@@ -888,7 +894,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         // instant up to LIVE_CLOCK_GRACE_MS before now is read as now and searched from now; anything earlier is past.
         try {
           const alertZone = displayZone ?? checked.fact.zone ?? 'UTC';
-          const alertNow = dependencies.now?.() ?? new Date();
+          const alertNow = nowInstant ?? dependencies.now?.() ?? new Date();
           const today = dateInZone(alertNow, alertZone);
           let alertFrom: Date | null = null;
           let live = false;

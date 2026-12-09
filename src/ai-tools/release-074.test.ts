@@ -12,7 +12,7 @@ import {
 import { CARD_FACTS } from './server';
 import { executeAiTool } from './tools';
 import {
-  DEDICATED_FIELDS_074, INPUT_FIELDS_074, PANEL_URIS_074, PUBLISHED_TOOLS, PUBLISHED_TOOLS_073, TITLES_074, WIDGET_ACCESSIBLE_074, ZOD_074_SENTENCES, as074, descriptionWithoutZod074,
+  DEDICATED_FIELDS_074, INPUT_FIELDS_074, PANEL_URIS_074, PUBLISHED_TOOLS, PUBLISHED_TOOLS_073, PUBLISHED_TOOLS_074, TITLES_074, WIDGET_ACCESSIBLE_074, ZOD_074_SENTENCES, as074, descriptionWithoutZod074,
 } from './published-tools';
 import { skyFactAlertLine, type SkyFactResult } from './features/sky-fact';
 import { COLLEAGUE_QUESTIONS, friendQuestion } from './answer-delight';
@@ -120,19 +120,19 @@ const CHANGED_074 = [
 ];
 
 describe('Zodiacs 0.7.4', () => {
-  it('reports 0.7.4 and developer 0.3.69 everywhere they are named', async () => {
-    expect(AI_VERSION).toBe('0.7.4');
+  it('reports 0.7.5 and developer 0.3.70 everywhere they are named', async () => {
+    expect(AI_VERSION).toBe('0.7.5');
     for (const path of ['../../plugins/zodiacs-sky/plugin.json', '../../plugins/zodiacs-sky/.claude-plugin/plugin.json', '../../plugins/zodiacs-sky/.codex-plugin/plugin.json', '../../integrations/mcp-registry/server.json']) {
-      expect(JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).version, path).toBe('0.7.4');
+      expect(JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).version, path).toBe('0.7.5');
     }
     for (const path of ['../../plugins/zodiacs-developer/package.json', '../../plugins/zodiacs-developer/plugin.json', '../../plugins/zodiacs-developer/.codex-plugin/plugin.json']) {
-      expect(JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).version, path).toBe('0.3.69');
+      expect(JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).version, path).toBe('0.3.70');
     }
     const notes = JSON.parse(readFileSync(new URL('../../plugins/zodiacs-sky/plugin.json', import.meta.url), 'utf8')).extensions['com.openai'].publication.release_notes as string;
-    expect(notes.startsWith('0.7.4: ')).toBe(true);
+    expect(notes.startsWith('0.7.5: ')).toBe(true);
     expect(notes).toContain(' 0.7.3: ');
     expect(notes).not.toMatch(DASH);
-    expect((await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'release-074', version: '1' } })).result.serverInfo).toEqual({ name: 'zodiacs', version: '0.7.4' });
+    expect((await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'release-074', version: '1' } })).result.serverInfo).toEqual({ name: 'zodiacs', version: '0.7.5' });
   });
 
   it('moves five panels to their 0.7.4 addresses, keeps sky-events at v7, and serves every earlier address with the current panel', async () => {
@@ -174,7 +174,7 @@ describe('Zodiacs 0.7.4', () => {
     expect(touched.size).toBe(11);
     expect(PUBLISHED_TOOLS_073.map((tool) => String(tool.name)).filter((name) => !touched.has(name)).sort()).toEqual(['get_capabilities', 'get_sky']);
     for (const [index, before] of PUBLISHED_TOOLS_073.entries()) {
-      const after = PUBLISHED_TOOLS[index];
+      const after = PUBLISHED_TOOLS_074[index];
       const name = String(before.name);
       expect(after.name).toBe(before.name);
       if (!touched.has(name)) { expect(JSON.stringify(after), name).toBe(JSON.stringify(before)); continue; }
@@ -292,8 +292,8 @@ describe('Zodiacs 0.7.4', () => {
       return result.data as { skyAlert?: string };
     };
     const saturnTomorrow = 'Coming up in the sky: Saturn turns direct in Aries tomorrow at 23:31 UTC.';
-    // A call with neither instant nor date is refused, so "right now" always arrives as an instant the caller stamped.
-    expect((await executeAiTool('check_sky_fact', { kind: 'retrograde', body: 'Mercury' }, at('2026-12-09T12:00:00Z'))).ok).toBe(false);
+    // 0.7.5 also accepts a server-stamped check of right now.
+    expect((await executeAiTool('check_sky_fact', { kind: 'retrograde', body: 'Mercury' }, at('2026-12-09T12:00:00Z'))).ok).toBe(true);
     // The caller stamps the instant from a clock that runs on 50 ms each time it is read, so the server reads a later now.
     let tick = Date.parse('2026-12-09T12:00:00Z');
     const clock = () => new Date(tick += 50);
@@ -318,12 +318,12 @@ describe('Zodiacs 0.7.4', () => {
     // No relationship: no new key at all, so the answer is the one 0.7.3 gave.
     expect('relationship' in p || 'question' in p).toBe(false);
     // Friends: the relationship and one question by the two Suns' elements (Taurus, earth, and Leo, fire). The score's
-    // numbers are as calculated, but its own line names communication alone, the Suns meet in the friendship line's
+    // communication is as calculated and its own line names it alone, the Suns meet in the friendship line's
     // words, and there is no share card of the score, no pair page written about couples and no partner's invitation.
     expect(f.relationship).toBe('friends');
     expect(f.question).toBe('When one of you wants to move fast, what does the other need first?');
     const [fs, ps] = [f.score, p.score] as CompatibilityData['score'][];
-    expect({ ...fs, headline: '' }).toEqual({ ...ps, headline: '' });
+    expect(fs.areas).toEqual({ communication: ps.areas.communication });
     expect(fs.headline).toBe(`${friendshipScoreLine(ps.areas.communication)} Reading confidence 60%.`);
     expect(ps.headline.endsWith(' Reading confidence 60%.')).toBe(true);
     expect(ps.headline).toMatch(/^(?:Attraction|Communication|Long-term stability) is the strongest part of this pairing|^Attraction, communication and stability are evenly matched/u);
@@ -583,7 +583,7 @@ describe('Zodiacs 0.7.4', () => {
 
   it('says what a card shows only for hosts that show panels, and that a friends comparison carries its question', async () => {
     expect(CARD_FACTS.startsWith('In a host that shows panels, a tool whose definition names a panel shows its answer as a Zodiacs card')).toBe(true);
-    expect(CARD_FACTS).toContain('A comparison of two friends, family members or colleagues shows on its card how the two tend to interact, communication as its one score and, when neither is a famous person, one question for the two to ask each other, in question; a reply about them leaves out the overall score, its verdict, attraction and long-term stability, which are read for partners alone.');
+    expect(CARD_FACTS).toContain('A comparison of two friends, family members or colleagues shows on its card how the two tend to interact, communication as its one score and, when neither is a famous person, one question for the two to ask each other, in question; their score contains only the communication score and its headline.');
     expect(CARD_FACTS).not.toMatch(DASH);
     const init = (await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'release-074', version: '1' } })).result;
     expect(init.instructions).toContain(CARD_FACTS);
@@ -611,7 +611,7 @@ describe('Zodiacs 0.7.4', () => {
       expect(text, where).toContain('partners, friends, family or colleagues; partners is the default when it is left out.');
       expect(text, where).toContain('For partners the answer opens with the score out of 100 and its verdict, then attraction, communication and long-term stability, and shareUrl is the link for sharing the score.');
       expect(text, where).toContain('For friends, family or colleagues the answer opens with how the two tend to interact, its one score is communication, in score.headline, and it carries one question for the two to ask each other, in question, when neither is a famous person.');
-      expect(text, where).toContain("A reply about friends, family or colleagues leaves out the overall score, its verdict, attraction and long-term stability, which are read for partners alone, and their answer has no shareUrl, no link to the pair's page and no invitation to a partner.");
+      expect(text, where).toContain("For friends, family or colleagues the tool returns only headline and communication in the score, with no overall score, verdict, attraction or long-term stability, and their answer has no shareUrl, no link to the pair's page and no invitation to a partner.");
       expect(text, where).toContain('For partners its results include a link inviting a partner to compare charts on the site.');
       expect(text.split('shareUrl is the link for sharing the score').length - 1, where).toBe(1);
     }
@@ -619,10 +619,10 @@ describe('Zodiacs 0.7.4', () => {
     expect(input).toContain('For friends, family or colleagues it opens with how the two tend to interact, its one score is communication, in score.headline');
     expect(input).toContain('a reply about them leaves out the overall score, its verdict, attraction and long-term stability, and their answer has no shareUrl, pair page link or partner invitation.');
     expect(CARD_FACTS).toContain('shows on its card how the two tend to interact, communication as its one score');
-    expect(CARD_FACTS).toContain('a reply about them leaves out the overall score, its verdict, attraction and long-term stability');
+    expect(CARD_FACTS).toContain('their score contains only the communication score and its headline');
     expect(skill).toContain('Give `relationship` when they say how the two know each other: partners, friends, family or colleagues.');
     expect(skill).toContain('For partners, or when no relationship is given, lead with the compatibility score out of 100 and its verdict, then the attraction, communication and stability scores and the closest contacts.');
-    expect(skill).toContain('For friends, family or colleagues, lead with how the two tend to interact and the communication score (`score.headline`) alone, then the closest contacts; never quote the overall score, its verdict, attraction or long-term stability, and give the question to ask each other only when neither is a famous person.');
+    expect(skill).toContain('For friends, family or colleagues, lead with how the two tend to interact and the communication score (`score.headline`) alone, then the closest contacts. The tool returns only communication and its headline in the score. Give the question to ask each other only when neither is a famous person.');
     // What the answer holds agrees: friends, family or colleagues get no share link, no pair page and no invitation, and
     // their score's own line names communication alone; partners and a call with no relationship get all three.
     const pair = { a: { name: 'Ana', birthDate: '1990-05-03' }, b: { name: 'Luis', birthDate: '1992-08-10' } };
@@ -775,7 +775,8 @@ describe('Zodiacs 0.7.4', () => {
     expect({ explained: digest(explained), partners: digest(groups.partners), others: digest(groups.others) }).toEqual({
       explained: '26b4fed6bd468aac43b12b7090d71aa1a57da6df6343b26771f4fd460ae1908c',
       partners: '0e1269bf203844c426684207c7d7c7e071a43e5f44b48a0c3c11112f198b5e60',
-      others: '1dbaf4f8592ae641c0588a08ccf84a870864ff4bef28a96a1a356b2b2e544905',
+      // 0.7.4 baseline with only the four partner-only score fields removed.
+      others: '9d50e2b82382a2a5c0e4e91c75d98328bdce44738be7c967e047b27f5efd021a',
     });
   });
 
@@ -799,11 +800,11 @@ describe('Zodiacs 0.7.4', () => {
     expect(record).not.toContain('@');
   });
 
-  it('ships the 0.7.4 packages beside every earlier one, byte for byte', () => {
+  it('ships the current packages beside every earlier one, byte for byte', () => {
     const packages = new URL('../../integrations/packages/', import.meta.url);
     const manifest = JSON.parse(readFileSync(new URL('manifest.json', packages), 'utf8')) as { packages: { name: string; version: string; file: string; bytes: number }[] };
-    expect(manifest.packages.map((entry) => [entry.name, entry.version])).toEqual([['zodiacs-sky', '0.7.4'], ['zodiacs-developer', '0.3.69']]);
+    expect(manifest.packages.map((entry) => [entry.name, entry.version])).toEqual([['zodiacs-sky', '0.7.5'], ['zodiacs-developer', '0.3.70']]);
     for (const entry of manifest.packages) expect(statSync(new URL(entry.file, packages)).size, entry.file).toBe(entry.bytes);
-    for (const earlier of ['zodiacs-sky-0.7.3.zip', 'zodiacs-developer-0.3.68.zip', 'zodiacs-sky-0.7.2.zip', 'zodiacs-developer-0.3.67.zip']) expect(existsSync(new URL(earlier, packages)), earlier).toBe(true);
+    for (const earlier of ['zodiacs-sky-0.7.4.zip', 'zodiacs-developer-0.3.69.zip', 'zodiacs-sky-0.7.3.zip', 'zodiacs-developer-0.3.68.zip', 'zodiacs-sky-0.7.2.zip', 'zodiacs-developer-0.3.67.zip']) expect(existsSync(new URL(earlier, packages)), earlier).toBe(true);
   });
 });

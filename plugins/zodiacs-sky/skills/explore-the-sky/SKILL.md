@@ -119,9 +119,9 @@ when the person is 13 or older does a birthplace need finding. For anyone 13 to
   verdict, then the attraction, communication and stability scores and the
   closest contacts. For friends, family or colleagues, lead with how the two
   tend to interact and the communication score (`score.headline`) alone, then
-  the closest contacts; never quote the overall score, its verdict, attraction
-  or long-term stability, and give the question to ask each other only when
-  neither is a famous person. Say plainly that it is astrology's reading, not a
+  the closest contacts. The tool returns only communication and its headline
+  in the score. Give the question to ask each other only when neither is a
+  famous person. Say plainly that it is astrology's reading, not a
   guarantee. Compatibility readings are for two adults: when either birth date
   is under 18 the tool gives no reading. For two people aged 13 to 17, offer
   `explain_astrology`'s friendship reading of the two Sun signs instead; for a

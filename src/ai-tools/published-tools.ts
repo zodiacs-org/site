@@ -583,8 +583,8 @@ export function as074(tool: Record<string, unknown>): { tool: Record<string, unk
   return { tool: next, changed };
 }
 
-/** The thirteen as 0.7.4 lists them: the current published definitions. */
-export const PUBLISHED_TOOLS = PUBLISHED_TOOLS_073.map((tool) => as074(tool).tool);
+/** The thirteen as 0.7.4 listed them. */
+export const PUBLISHED_TOOLS_074 = PUBLISHED_TOOLS_073.map((tool) => as074(tool).tool);
 
 /** A description as it read before 0.7.2. */
 export function descriptionWithoutZod441(name: string, description: string): string {
@@ -594,4 +594,40 @@ export function descriptionWithoutZod441(name: string, description: string): str
 /** A description as it read before 0.7.4. */
 export function descriptionWithoutZod074(name: string, description: string): string {
   return (ZOD_074_SENTENCES[name] ?? []).reduce((text, [was, now]) => text.replace(now, was), description);
+}
+
+/** The candidate changes two descriptions and two required-field lists in the published definitions. */
+const DESCRIPTION_EDITS_075: Record<string, readonly [string, string]> = {
+  check_sky_fact: ['It is astronomy only', 'Omitting both instant and date checks a sign or retrograde right now. It is astronomy only'],
+  get_compatibility: ['A reply about friends, family or colleagues leaves out the overall score, its verdict, attraction and long-term stability, which are read for partners alone', 'For friends, family or colleagues the tool returns only headline and communication in the score, with no overall score, verdict, attraction or long-term stability'],
+};
+
+export function as075(tool: Record<string, unknown>): { tool: Record<string, unknown>; changed: string[] } {
+  const name = String(tool.name);
+  const edit = DESCRIPTION_EDITS_075[name];
+  if (!edit) return { tool, changed: [] };
+  const [before, after] = edit;
+  const description = String(tool.description);
+  if (description.split(before).length !== 2) throw new Error(`Unexpected ${name} description`);
+  const next = { ...tool, description: description.replace(before, after) };
+  const changed = [`${name}.description`];
+  if (name === 'get_compatibility') {
+    type Schema = { anyOf: Schema[]; properties: Record<string, Schema>; required: string[] };
+    const output = structuredClone(tool.outputSchema) as Schema;
+    const score = output.anyOf[0].properties.data.anyOf[0].properties.score;
+    score.required = score.required.filter(key => key !== 'overall' && key !== 'verdict');
+    score.properties.areas.required = ['communication'];
+    const path = `${name}.outputSchema.anyOf[0].properties.data.anyOf[0].properties.score`;
+    changed.push(`${path}.required`, `${path}.properties.areas.required`);
+    return { tool: { ...next, outputSchema: output }, changed };
+  }
+  return { tool: next, changed };
+}
+
+export const PUBLISHED_TOOLS = PUBLISHED_TOOLS_074.map(tool => as075(tool).tool);
+
+/** Undo the candidate wording when comparing archived tools/list responses. */
+export function descriptionWithoutZod075(name: string, description: string): string {
+  const edit = DESCRIPTION_EDITS_075[name];
+  return edit ? description.replace(edit[1], edit[0]) : description;
 }
