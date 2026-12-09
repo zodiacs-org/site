@@ -160,9 +160,13 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   generated originals, which are not in the repository;
   `docs/platform/zodiacs-ai/CARD-ART.md` names each one's source. libvips
   output, so not in the drift job. Rerun `scripts/build-sign-art-avif.mjs`
-  after it. The share cards, the daily shorts and the assistant cards'
-  daylight twins were drawn from the earlier paintings and keep them until
-  they are redrawn)
+  after it. The daily shorts read these paintings when they run, the
+  assistant cards' daylight twins and the Spanish, French, Italian and
+  Portuguese sign share cards were redrawn from them on 2026-12-09, and the
+  English sign and horoscope share cards, the Spanish and Portuguese
+  horoscope cards and the pair cards keep the earlier paintings until their
+  folders have room (`SIGN_PAINTING_REDRAWN` in `src/lib/og-art-cards.mjs`;
+  `docs/platform/zodiacs-ai/CARD-ART.md` has the sizes))
 - `public/assets/sign-art/{sign}-{720,960,1200}.avif` ← `node
   scripts/build-sign-art-avif.mjs` (AVIF copies of each sign's published
   1200px WebP painting, which stays untouched; the compatibility pair pages
