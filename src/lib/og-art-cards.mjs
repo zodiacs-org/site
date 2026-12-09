@@ -62,36 +62,46 @@ function cardLocale(locale, caller) {
 }
 
 /**
- * The sign paintings (public/assets/sign-art/) were redrawn on 2026-12-09. A
- * card family redrawn on them takes this stamp in its names, beside the cards
- * on the earlier paintings, which stay published byte for byte for links
- * already shared and count toward the same folder's ceiling.
+ * The sign paintings (public/assets/sign-art/) were redrawn on 2026-12-09, and
+ * the cards drawn on them were drawn again (SIGN_PAINTING_REDRAWN). The cards
+ * on the earlier paintings stay published byte for byte for links already
+ * shared and count toward their folder's ceiling, so each redrawn family went
+ * where there was room: the Spanish, French, Italian and Portuguese sign guide
+ * cards into this folder beside them, under names with this stamp, and the
+ * English sign guide and horoscope cards and the Spanish and Portuguese
+ * horoscope cards into a folder of their own (SIGN_PAINTING_ART_CARD_DIR,
+ * owner-approved 2026-12-09), under their plain names and their own ceiling.
  */
 export const SIGN_PAINTING_CARD_STAMP = '20261209';
+export const SIGN_PAINTING_ART_CARD_DIR = '/assets/og/v9';
 
 /**
- * The families redrawn on the 2026-12-09 paintings: the Spanish, French,
- * Italian and Portuguese sign guide cards. The others keep the earlier
- * paintings for now, because drawn again beside their published cards they
- * would not fit their folder's ceiling: the English sign and horoscope cards
- * (12 MiB), the Spanish and Portuguese horoscope cards with the localized sign
- * cards (12 MiB) and the pair cards (10 MiB). The owner decides how they go
+ * The families drawn again on the 2026-12-09 paintings. The pair cards keep
+ * the earlier paintings: their layout mirrors one painting to face the other,
+ * which turns the new band's glyphs backwards and sets the two figures on top
+ * of each other, so they wait for a layout of their own
  * (docs/platform/zodiacs-ai/CARD-ART.md).
  */
-export const SIGN_PAINTING_REDRAWN = Object.freeze({ sign: false, horoscope: false, localizedSign: true, localizedHoroscope: false, pair: false });
+export const SIGN_PAINTING_REDRAWN = Object.freeze({ sign: true, horoscope: true, localizedSign: true, localizedHoroscope: true, pair: false });
 
 /** @param {keyof typeof SIGN_PAINTING_REDRAWN} family */
 const paintingStamp = (family) => (SIGN_PAINTING_REDRAWN[family] ? `-${SIGN_PAINTING_CARD_STAMP}` : '');
 
 /**
- * A sign guide's card: `sign/aries-20261209.jpg`, or `es/sign/aries-20261209.jpg` for the Spanish guide.
+ * The folder of a family that went to its own folder when it was drawn again.
+ * @param {'sign' | 'horoscope' | 'localizedHoroscope'} family
+ */
+const paintingDir = (family) => (SIGN_PAINTING_REDRAWN[family] ? SIGN_PAINTING_ART_CARD_DIR : ART_CARD_DIR);
+
+/**
+ * A sign guide's card: `/assets/og/v9/sign/aries.jpg`, or `/assets/og/v8/es/sign/aries-20261209.jpg` for the Spanish guide.
  * @param {string} slug
  * @param {string} [locale]
  */
 export function signArtCard(slug, locale = 'en') {
   const sign = knownSign(slug, 'signArtCard');
   return cardLocale(locale, 'signArtCard') === 'en'
-    ? `${ART_CARD_DIR}/sign/${sign}${paintingStamp('sign')}.jpg`
+    ? `${paintingDir('sign')}/sign/${sign}.jpg`
     : `${ART_CARD_DIR}/${locale}/sign/${sign}${paintingStamp('localizedSign')}.jpg`;
 }
 
@@ -109,28 +119,28 @@ export const HOROSCOPE_ART_CARD_LOCALES = Object.freeze(
 );
 
 /**
- * A localized daily horoscope's card: `es/horoscope/aries-20261209.jpg`.
+ * A localized daily horoscope's card: `/assets/og/v9/es/horoscope/aries.jpg`.
  * @param {string} slug
  * @param {string} locale
  */
 export function localizedHoroscopeArtCard(slug, locale) {
   const sign = knownSign(slug, 'localizedHoroscopeArtCard');
   if (!HOROSCOPE_ART_CARD_LOCALES.includes(locale)) throw new Error(`localizedHoroscopeArtCard: no horoscope cards in ${locale}`);
-  return `${ART_CARD_DIR}/${locale}/horoscope/${sign}${paintingStamp('localizedHoroscope')}.jpg`;
+  return `${paintingDir('localizedHoroscope')}/${locale}/horoscope/${sign}.jpg`;
 }
 
 /** The horoscope surfaces, keyed as HoroscopeProgramPage names them ('today', 'weekly', 'year'…). */
 const SURFACES = new Map(HOROSCOPE_OG_SURFACES.map((surface) => [surface.key, surface]));
 
 /**
- * A sign's horoscope page card: `horoscope/aries-20261209.jpg` for today, `horoscope/aries-2027-20261209.jpg` for the year.
+ * A sign's horoscope page card: `/assets/og/v9/horoscope/aries.jpg` for today, `/assets/og/v9/horoscope/aries-2027.jpg` for the year.
  * @param {string} slug
  * @param {string} surfaceKey
  */
 export function horoscopeArtCard(slug, surfaceKey) {
   const surface = SURFACES.get(surfaceKey);
   if (!surface) throw new Error(`horoscopeArtCard: unknown horoscope ${surfaceKey}`);
-  return `${ART_CARD_DIR}/horoscope/${knownSign(slug, 'horoscopeArtCard')}${surface.suffix ? `-${surface.suffix}` : ''}${paintingStamp('horoscope')}.jpg`;
+  return `${paintingDir('horoscope')}/horoscope/${knownSign(slug, 'horoscopeArtCard')}${surface.suffix ? `-${surface.suffix}` : ''}.jpg`;
 }
 
 /**
@@ -226,9 +236,13 @@ export const THESIS_ART_CARD_COPY = Object.freeze({
 export const THESIS_ART_CARD_ALT = 'Why Zodiacs Matter: the twelve signs are about 2,400 years old and outlived every medium that carried them. The twelve sign discs in a row beside a painting of an old astronomical clock with the zodiac on its dial.';
 
 
+/** @param {string} path */
+const inArtCardDir = (path) => path.startsWith(`${ART_CARD_DIR}/`);
+
 /**
- * Every localized card: each locale's homepage, its twelve sign guides, its
- * daily horoscopes and its chart twins card, then the Russian chart twins card.
+ * Every localized card in this folder: each locale's homepage, its twelve
+ * sign guides, its daily horoscopes while they are here and its chart twins
+ * card, then the Russian chart twins card.
  */
 export const LOCALIZED_ART_CARDS = Object.freeze([
   ...ART_CARD_LOCALES.flatMap((locale) => [
@@ -238,13 +252,32 @@ export const LOCALIZED_ART_CARDS = Object.freeze([
     chartTwinsArtCard(locale),
   ]),
   ...CHART_TWINS_ART_CARD_LOCALES.filter((locale) => !ART_CARD_LOCALES.includes(locale)).map((locale) => chartTwinsArtCard(locale)),
-]);
+].filter(inArtCardDir));
+
+/**
+ * The cards in SIGN_PAINTING_ART_CARD_DIR, on the 2026-12-09 paintings: the
+ * English sign guides in zodiac order, each sign's seven horoscopes, then the
+ * Spanish and Portuguese daily horoscopes, under a ceiling of their own.
+ * `npm run data:og -- --only-v9-art-cards` draws them alone.
+ */
+export const SIGN_PAINTING_ART_CARDS = Object.freeze([
+  ...OG_SIGNS.map((sign) => signArtCard(sign.slug)),
+  ...OG_SIGNS.flatMap((sign) => HOROSCOPE_OG_SURFACES.map((surface) => horoscopeArtCard(sign.slug, surface.key))),
+  ...HOROSCOPE_ART_CARD_LOCALES.flatMap((locale) => OG_SIGNS.map((sign) => localizedHoroscopeArtCard(sign.slug, locale))),
+].filter((path) => path.startsWith(`${SIGN_PAINTING_ART_CARD_DIR}/`)));
+
+/**
+ * The 120 cards came to 10.16 MiB when they were first drawn; the ceiling is
+ * that, rounded up to the next 2 MiB.
+ */
+export const SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES = 12 * 1024 * 1024;
 
 /**
  * The cards on the earlier sign paintings that the 2026-12-09 redraw replaced
  * (SIGN_PAINTING_REDRAWN), kept published byte for byte for links already
- * shared: the English sign and horoscope cards count with the English art
- * cards, the localized ones with the localized cards.
+ * shared, in this folder under their plain names: the English sign and
+ * horoscope cards count with the English art cards, the localized ones with
+ * the localized cards.
  */
 export const REPLACED_SIGN_PAINTING_ART_CARDS = Object.freeze([
   ...(SIGN_PAINTING_REDRAWN.sign ? OG_SIGNS.map((sign) => `${ART_CARD_DIR}/sign/${sign.slug}.jpg`) : []),
@@ -1088,9 +1121,11 @@ export function chineseZodiacArtCardCopy(slug) {
 export const ART_PAGE_CARD_QUALITY = Object.freeze({ page: 86, pair: 80, birthday: 80, chineseZodiac: 86 });
 
 /**
- * Every English art card under the English ceiling: the homepage, the signs in
- * zodiac order, each sign's horoscopes, the chart twins card, the thesis card,
- * then the single page cards (2026-11-27). The pair, cusp birthday and
+ * Every English art card in use in this folder, under the English ceiling:
+ * the homepage, the signs in zodiac order and each sign's horoscopes while
+ * they are here, the chart twins card, the thesis card, then the single page
+ * cards (2026-11-27). The sign guide and horoscope cards on the 2026-12-09
+ * paintings are in SIGN_PAINTING_ART_CARDS, and the pair, cusp birthday and
  * Chinese zodiac cards are counted in folders of their own.
  */
 export const ART_CARDS = Object.freeze([
@@ -1100,4 +1135,4 @@ export const ART_CARDS = Object.freeze([
   CHART_TWINS_ART_CARD,
   THESIS_ART_CARD,
   ...ART_PAGE_CARDS,
-]);
+].filter(inArtCardDir));

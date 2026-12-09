@@ -143,37 +143,45 @@ figure stands where the earlier figures stood and the sign's own disc on
 the band passes above the top edge, clear of the lockup. The assistant
 cards show them too: the dark panels load the paintings themselves, and the
 sign panels' daylight twins were put together from the same pieces on
-2026-12-09 (below). Of the share cards, only the Spanish, French, Italian
-and Portuguese sign guide cards show these paintings so far (next section).
+2026-12-09 (below). Of the share cards, the sign guide and horoscope cards
+in English, Spanish, French, Italian and Portuguese show these paintings;
+the pair cards do not yet (next section).
 
 ### The share cards on these paintings
 
-A redrawn share card takes a new dated name beside the published one, and
-the published card stays byte for byte for links already shared, counted
-in its folder's ceiling. On 2026-12-09 every card family drawn on the sign
-paintings was drawn again (`npm run data:og -- --only-sign-painting-cards`,
-which draws the families `SIGN_PAINTING_REDRAWN` in
-`src/lib/og-art-cards.mjs` names, under `-20261209` names) and measured.
-The new cards are about 10% heavier than the ones they replace, because the
-band of discs adds detail. Only one family fits beside its published cards:
+A redrawn share card never replaces a published one under the same name:
+the published card stays byte for byte for links already shared, counted in
+its folder's ceiling. On 2026-12-09 every card family drawn on the sign
+paintings was drawn again and measured. The new cards are about 10% heavier
+than the ones they replace, because the band of discs adds detail. Only the
+localized sign guides fitted beside their published cards, so they took
+dated names in the same folder; for the English sign guides and horoscopes
+and the Spanish and Portuguese horoscopes the owner approved, the same day,
+a folder of their own, `og/v9/`, with its own ceiling:
 
-| Family | Cards | Published | Drawn again | Ceiling, in use before | Both together | Done |
+| Family | Cards | Published (v8) | Drawn again | Where | Ceiling | Done |
 | --- | --- | --- | --- | --- | --- | --- |
-| es, fr, it, pt sign guides | 48 | 3.70 MiB | 4.06 MiB | 12 MiB, 6.60 MiB | 10.66 MiB | yes |
-| es, pt daily horoscopes | 24 | 1.67 MiB | 1.86 MiB | the same 12 MiB | 12.52 MiB with the sign guides | no |
-| English sign guides | 12 | 0.94 MiB | 1.04 MiB | 12 MiB, 11.19 MiB | 12.23 MiB | no |
-| English horoscopes | 84 | 6.63 MiB | 7.27 MiB | the same 12 MiB | 19.50 MiB with the sign guides | no |
-| Sign pairs | 78 | 5.43 MiB | 5.79 MiB | 10 MiB, 5.43 MiB | 11.23 MiB | no |
+| es, fr, it, pt sign guides | 48 | 3.70 MiB | 4.06 MiB | `og/v8/{locale}/sign/{slug}-20261209.jpg` | v8 localized, 10.66 of 12 MiB | yes |
+| English sign guides | 12 | 0.94 MiB | 1.04 MiB | `og/v9/sign/{slug}.jpg` | v9, 10.16 of 12 MiB | yes |
+| English horoscopes | 84 | 6.63 MiB | 7.27 MiB | `og/v9/horoscope/{slug}[-{surface}].jpg` | the same | yes |
+| es, pt daily horoscopes | 24 | 1.67 MiB | 1.86 MiB | `og/v9/{locale}/horoscope/{slug}.jpg` | the same | yes |
+| Sign pairs | 78 | 5.43 MiB | 5.79 MiB | not drawn again | v8 pairs, 5.43 of 10 MiB | no |
+
+`npm run data:og -- --only-v9-art-cards` draws the v9 folder alone, and
+`--only-art-cards` and `--only-localized-art-cards` draw it with the rest.
+The v9 ceiling, `SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES`, is what the 120
+cards weighed rounded up to the next 2 MiB. The v8 cards they replaced stay
+in v8 under their plain names (`REPLACED_SIGN_PAINTING_ART_CARDS`,
+`REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS`), so v8's English cards still
+weigh 11.19 of 12 MiB and its localized cards 10.66 of 12 MiB.
 
 Every card drawn again stayed under the 300 KB a card may weigh (the
-largest was 97 KB). The sign and horoscope layout needs no change for these
-paintings: each figure shows whole. The pair layout does:
-it mirrors the first painting, so the band's glyphs read backwards, and the
-two figures now meet or overlap in the middle (Cancer with Cancer, Taurus
-with Cancer). The families that do not fit keep the earlier paintings until
-the owner chooses one of these: a folder of their own with its own ceiling
-(as a new design takes a new folder, `og-art-cards.mjs`), higher ceilings
-for the folders they are in, or leaving them as they are.
+largest was 97 KB), at the same JPEG quality as before. The sign and
+horoscope layout needs no change for these paintings: each figure shows
+whole. The pair layout does: it mirrors the first painting, so the band's
+glyphs read backwards, and the two figures now meet or overlap in the
+middle (Cancer with Cancer, Taurus with Cancer). The pair cards keep the
+earlier paintings until they have a layout that suits the new ones.
 
 ## Homepage hero film (2026-12-09)
 

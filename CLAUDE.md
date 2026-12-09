@@ -176,12 +176,12 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   under 33,000 bytes, stepping its quality down from 80 until it fits (at 46 KB
   the Aries horoscope pages missed the Lighthouse gate's 2.50 s);
   `scripts/build-sign-art.test.mjs` checks the ceiling. Rerun `scripts/build-sign-art-avif.mjs`
-  after it. The daily shorts read these paintings when they run, the
-  assistant cards' daylight twins and the Spanish, French, Italian and
-  Portuguese sign share cards were redrawn from them on 2026-12-09, and the
-  English sign and horoscope share cards, the Spanish and Portuguese
-  horoscope cards and the pair cards keep the earlier paintings until their
-  folders have room (`SIGN_PAINTING_REDRAWN` in `src/lib/og-art-cards.mjs`;
+  after it. The daily shorts read these paintings when they run, and the
+  assistant cards' daylight twins and the sign guide and horoscope share
+  cards were redrawn from them on 2026-12-09 (`og/v9/` and the dated
+  localized sign cards in `og/v8/`, below); the pair cards keep the earlier
+  paintings until they have a layout that suits the new ones
+  (`SIGN_PAINTING_REDRAWN` in `src/lib/og-art-cards.mjs`;
   `docs/platform/zodiacs-ai/CARD-ART.md` has the sizes))
 - `public/assets/sign-art/{sign}-{720,960,1200}.avif` ← `node
   scripts/build-sign-art-avif.mjs` (AVIF copies of each sign's published
@@ -531,10 +531,14 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   manifest's fallback line. The homepage card carries the hero's headline
   (ZOD-449, 2026-12-07) and redraws alone with `--only-home-art-card`; the
   2026-10-19 card `home-20261019.jpg` (`REPLACED_HOME_ART_CARD`) stays
-  published byte for byte, in the same folder's ceiling)
-- `public/assets/og/v8/{es,fr,it,pt}/` (`home.jpg`, `sign/{slug}-20261209.jpg`,
-  and for Spanish and Portuguese `horoscope/{slug}.jpg`) ← `npm run data:og --
-  --only-localized-art-cards` (the same art cards in each locale's own
+  published byte for byte, in the same folder's ceiling. Since 2026-12-09 the
+  pages show the sign guide and horoscope cards drawn again on the new sign
+  paintings, in `og/v9/` (below); the cards here on the earlier paintings,
+  `sign/{slug}.jpg` and `horoscope/{slug}[-{surface}].jpg`, stay published
+  byte for byte for links already shared (`REPLACED_SIGN_PAINTING_ART_CARDS`),
+  counted in the same ceiling)
+- `public/assets/og/v8/{es,fr,it,pt}/` (`home.jpg` and `sign/{slug}-20261209.jpg`)
+  ← `npm run data:og -- --only-localized-art-cards` (the same art cards in each locale's own
   words; it never redraws the English ones). Their words come from
   `src/lib/og-art-cards.locales.mjs` ← `npx vite-node --script
   scripts/build-og-art-card-copy.ts` (`--check` for drift), which reads what
@@ -542,19 +546,31 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `og-art-cards.test.ts` holds both. Not in the drift job; `verify-og-cards`
   checks them, under their own 12 MiB ceiling. Each locale's homepage card is
   also that locale's fallback. The 48 sign guide cards show the sign
-  paintings of 2026-12-09, under dated names (`SIGN_PAINTING_CARD_STAMP`);
-  `--only-sign-painting-cards` draws them alone. The cards on the earlier
-  paintings, `sign/{slug}.jpg`, stay published byte for byte for links
-  already shared (`REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS`), counted in
-  the same ceiling. The Spanish and Portuguese horoscope cards, the English
-  sign and horoscope cards and the pair cards still show the earlier
-  paintings: drawn again beside their published cards they would not fit
-  their ceilings (`SIGN_PAINTING_REDRAWN`; CARD-ART.md has the numbers). No
-  run draws a family that is still on the earlier paintings: `sign-art/` now
-  holds the new ones, so a redraw would put new art under a published name.
-  `--only-art-cards`, `--only-localized-art-cards` and the pair family skip
-  such a family and say so (`onNewPaintings` in `build-og-void.mjs`;
-  `scripts/build-og-void-kept-cards.test.mjs`)
+  paintings of 2026-12-09, under dated names (`SIGN_PAINTING_CARD_STAMP`), and
+  stay here as published; the Spanish and Portuguese horoscope cards drawn on
+  them are in `og/v9/` (below). The cards on the earlier paintings,
+  `sign/{slug}.jpg` and the Spanish and Portuguese `horoscope/{slug}.jpg`, stay
+  published byte for byte for links already shared
+  (`REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS`), counted in the same ceiling.
+  No run draws a family that is still on the earlier paintings, which is now
+  the pair cards alone: `sign-art/` holds the new paintings, so a redraw would
+  put new art under a published name. Every run that reaches such a family
+  skips it and says so (`onNewPaintings` in `build-og-void.mjs`;
+  `scripts/build-og-void-kept-cards.test.mjs`))
+- `public/assets/og/v9/` (`sign/{slug}.jpg`, `horoscope/{slug}[-{surface}].jpg`
+  and `{es,pt}/horoscope/{slug}.jpg`, 120 cards) ← `npm run data:og --
+  --only-v9-art-cards` (the English sign guide and horoscope cards and the
+  Spanish and Portuguese daily horoscope cards drawn again on the sign
+  paintings of 2026-12-09, owner-approved that day, in the same layout, words
+  and JPEG quality as the v8 cards they replace; `--only-art-cards` and
+  `--only-localized-art-cards` draw them with the rest. A folder of its own
+  because the v8 cards they replace stay published byte for byte, counted in
+  v8's ceilings, which would not hold both. Its ceiling is 12 MiB
+  (`SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES`): the 10.16 MiB they weighed,
+  rounded up to the next 2 MiB; each card stays under the art cards' 300 KB.
+  Paths live in `src/lib/og-art-cards.mjs` (`SIGN_PAINTING_ART_CARDS`), which
+  `og-art-cards.test.ts` holds. Not in the drift job (Chromium output);
+  `verify-og-cards` checks them, the folder and its ceiling)
 - `public/assets/og/v8/tool/chart-twins-20261203.jpg` ← `npm run data:og --
   --only-chart-twins-card` (the English /chart-twins/ page's art card,
   owner-chosen 2026-11-26 and redrawn 2026-12-03 (owner-chosen from mockups):
