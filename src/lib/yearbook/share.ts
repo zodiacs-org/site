@@ -1,8 +1,9 @@
 /**
  * The 2027 almanac's cover card link (ZOD-429): the island makes it
- * (src/islands/Yearbook2027.tsx), the share page and its preview image read it
- * (src/server/result-preview.ts), and the story card a visitor draws on their
- * own device (./cover-card.ts) is drawn from the same values. As with the
+ * (src/islands/Yearbook2027.tsx), the share page, its preview image and its
+ * story picture read it (src/server/result-preview.ts), and the story card a
+ * visitor draws on their own device (./cover-card.ts) is drawn from the same
+ * values. As with the
  * site's other share links (src/lib/share-results.ts), the query carries only
  * what the picture shows:
  *
@@ -18,7 +19,7 @@
  *   numbers keep the link short and say no more than the plate's rays show;
  * - c: the reading's confidence, as the cover's basis prints it: 55 for a
  *   birth date, 70 for a date with a birth time and place
- *   (src/ai-tools/reading-confidence.ts). The share page and both pictures
+ *   (src/ai-tools/reading-confidence.ts). The share page and every picture
  *   print it as "Reading confidence NN%" beside the reading's basis, never
  *   beside the score or the tier. A rising sign takes a birth time and place,
  *   so it comes only with 70;
@@ -37,6 +38,8 @@ import { ALMANAC_WORDS as W } from './copy.js';
 
 export const YEARBOOK_COVER_SHARE_PATH = '/share/2027-almanac/';
 export const YEARBOOK_COVER_SHARE_IMAGE_PATH = '/api/og/almanac-cover';
+/** The same cover as a 1080 x 1920 picture to save for a story, drawn on the server from the same query. */
+export const YEARBOOK_COVER_SHARE_STORY_PATH = '/api/og/almanac-cover-story';
 export const YEARBOOK_COVER_SHARE_KEYS: readonly string[] = Object.freeze(['s', 'm', 'r', 'v', 'p', 'c', 'ref']);
 
 /** How many paces a link carries: January's alone, or the whole year's. */

@@ -401,6 +401,10 @@
       "destination": "/api/compatibility?__zodiacs_share=yearbook-cover-image"
     },
     {
+      "source": "/api/og/almanac-cover-story",
+      "destination": "/api/compatibility?__zodiacs_share=yearbook-cover-story"
+    },
+    {
       "source": "/share/birthday-report/",
       "destination": "/api/compatibility?__zodiacs_share=birthday-report-link"
     },
