@@ -83,7 +83,7 @@ export const compatibilityPerson = z.strictObject({
 export const RELATIONSHIPS = ['partners', 'friends', 'family', 'colleagues'] as const;
 export type Relationship = typeof RELATIONSHIPS[number];
 /** Friends, family or colleagues: two people the comparison reads without attraction, long-term stability or the overall score. */
-const notPartners = (relationship: Relationship | undefined): boolean => relationship !== undefined && relationship !== 'partners';
+const notPartners = (relationship: Relationship | undefined): relationship is NotPartners => relationship !== undefined && relationship !== 'partners';
 /** The score's own line for friends, family or colleagues (0.7.4): communication, the one part of the score read for them. */
 export const friendshipScoreLine = (communication: number): string => `The two charts score ${communication} out of 100 for communication.`;
 
@@ -126,9 +126,9 @@ export const compatibilityData = z.object({
   a: personResult,
   b: personResult,
   score: z.object({
-    overall: z.number().int().min(0).max(100),
-    areas: z.object({ attraction: z.number().int(), communication: z.number().int(), stability: z.number().int() }),
-    verdict: z.string(),
+    overall: z.number().int().min(0).max(100).optional(),
+    areas: z.object({ attraction: z.number().int().optional(), communication: z.number().int(), stability: z.number().int().optional() }),
+    verdict: z.string().optional(),
     headline: z.string(),
   }),
   signPair: z.object({
@@ -171,7 +171,11 @@ export const compatibilityData = z.object({
   question: z.string().optional(),
 });
 
-export type CompatibilityData = z.infer<typeof compatibilityData>;
+// The wire schema accepts both shapes. The relationship narrows the score for card rendering.
+export type CompatibilityData = z.infer<typeof compatibilityData> & (
+  | { relationship?: 'partners'; score: ReturnType<typeof scoreCompatibility> }
+  | { relationship: NotPartners }
+);
 
 /** A famous name the directory does not have: said plainly, with no chart. */
 export const compatibilityNotFound = z.object({
@@ -422,7 +426,8 @@ export async function computeCompatibility(
   // 0.7.4: friends, family or colleagues read communication alone, and the Sun signs in words for two people who are
   // not a couple (./friendship-words.ts); partners, and a call that names no relationship, keep the comparison as it
   // has always been.
-  const friendship = notPartners(args.relationship);
+  const { relationship } = args;
+  const friendship = notPartners(relationship);
   const sunA = slugAt(a.sunIndex);
   const sunB = slugAt(b.sunIndex);
   let signPair: CompatibilityData['signPair'] = null;
@@ -435,7 +440,7 @@ export async function computeCompatibility(
       element: { ...facts.element },
       modality: { ...facts.modality },
       polarity: facts.polarity,
-      ...(friendship ? notPartnersPattern(facts, args.relationship as NotPartners, a.famous !== null || b.famous !== null) : {}),
+      ...(friendship ? notPartnersPattern(facts, relationship, a.famous !== null || b.famous !== null) : {}),
     };
   }
 
@@ -452,7 +457,7 @@ export async function computeCompatibility(
   score.headline = `${friendship ? friendshipScoreLine(score.areas.communication) : score.headline} ${label}.`;
   const said = friendship ? friendshipContactLine : (line: string) => line;
 
-  const data: CompatibilityData = {
+  const data = {
     a: personRow(a, origin),
     b: personRow(b, origin),
     score,
@@ -486,12 +491,12 @@ export async function computeCompatibility(
     }),
     notes: notesFor(a, b),
     note: COMPATIBILITY_NOTE,
-    // 0.7.4: how the two know each other, only when the call names it, so every earlier call keeps its bytes.
-    ...(args.relationship ? { relationship: args.relationship } : {}),
-  };
+  } satisfies Omit<CompatibilityData, 'relationship'>;
 
   return {
-    data,
+    data: friendship
+      ? { ...data, score: { areas: { communication: score.areas.communication }, headline: score.headline }, relationship }
+      : { ...data, ...(relationship ? { relationship } : {}) },
     links: [
       ...[a, b].filter((side) => side.famous).map((side) => ({ title: `${side.famous!.name}'s chart on Zodiacs`, url: `${origin}/people/${side.famous!.slug}/` })),
       { title: 'Compatibility on Zodiacs', url: `${origin}/compatibility/` },
