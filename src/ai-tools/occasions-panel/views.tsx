@@ -3,14 +3,19 @@
  * a day that matters, life milestones, two charts compared, chart twins, a
  * famous chart, a birthday and the sky calendar. Every card is a keepsake
  * (DESIGN.md, "Assistant cards"): its first screen is the art, the signs,
- * the title and the verdict with one action; the rest is in its fold.
+ * the title and the verdict with one action; the rest is in its fold. Since
+ * 0.7.4 a card's next step is one or two taps under the hero, and two
+ * friends, family members or colleagues compared get how they tend to
+ * interact, with no attraction, long-term stability or overall score.
  */
 import type { ComponentChildren, CSSProperties } from 'preact';
 import { OCCASION_LABELS, type OccasionKind } from '../../lib/occasions/kinds';
 import { MILESTONE_WORDS } from '../../lib/occasions/milestone-words';
-import { Actions, artOf, Card, Chips, CopyCard, Data, Facts, FinePrint, Fold, Head, Hero, Keepsake, Lead, Links, More, NextStep, NumberRing, Reasons, ScoreRing, Section, SignDisc, Tiles, type Fact } from '../card-kit/parts';
+import { Actions, artOf, Card, Chips, CopyCard, Data, Facts, FinePrint, Fold, Head, Hero, Keepsake, Links, More, NextStep, NextSteps, NumberRing, Reasons, ScoreRing, Section, SignDisc, Tiles, type Fact } from '../card-kit/parts';
 import { hueOf } from '../card-kit/hue';
-import { capital, dateRange, fullDate, list, longDate, plain, shortDate, signDegree, signName } from '../card-kit/words';
+import { chipsFromNextStep } from '../card-kit/chips';
+import { compatibilityChips } from '../card-kit/compatibility-chips';
+import { capital, dateRange, firstSentence, fullDate, list, longDate, plain, shortDate, signDegree, signName, splitConfidence } from '../card-kit/words';
 import type { CompatibilityData, CompatibilityNotFound } from '../features/compatibility';
 import type { ChartTwinsData, FamousChartData } from '../features/people';
 import type { BirthdayData, SkyCalendarData } from '../features/birthday';
@@ -79,19 +84,28 @@ export function Occasion({ data }: { data: OccasionSky }) {
     plain(`${data.card.interpretation} ${data.card.closing}`), plain(data.note), 'zodiacs.org/occasions']
     .filter(Boolean).join('\n');
   const primary = data.shareUrl ? { label: 'Share the reading', href: data.shareUrl } : data.cardUrl ? { label: 'Open printable card', href: data.cardUrl } : null;
+  // The rating's own words, with its "Reading confidence NN%" label shown apart, bold in the meta line (0.7.4).
+  const [verdict, confidence] = splitConfidence(data.rating.verdict);
+  // A date search leads with the best day's rating, the next two days in one line under it, and the full list in the fold.
+  const runnersUp = best ? best.best.filter((row) => row.date !== data.date).slice(0, 2) : [];
+  const dayName = (day: string) => new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`));
+  const summary = runnersUp.length > 0
+    ? `Then ${list(runnersUp.map((row) => `${dayName(row.date)} (${row.score})`))}.`
+    : plain(firstSentence(data.card.interpretation));
   return <Card hue={hueOf(sun?.sign)} hue2={hueOf(moon?.sign)}>
     <Keepsake kicker={names ? data.card.title : label} title={names ?? data.card.title} art={[{ src: artOf(WEDDING_ART.includes(data.occasion) ? 'wedding' : sun?.sign) }]}
       signs={[icon(sun?.sign), icon(data.moonSignChange ? null : moon?.sign)]}
-      meta={<><span class="when">{date}{at && <> at <strong>{at}</strong></>}{data.place && <> in <strong>{data.place}</strong></>}</span>{noonLine && <><br/>{noonLine}</>}</>}/>
-    {best && <Section title={bestTitle}>
-      <ol class="best-days">{best.best.map((row) => <li key={row.date}>
-        <div class="ring ring-small" role="img" aria-label={`${row.score} out of 100`} style={{ '--score': String(row.score) } as CSSProperties}><span class="ring-number" aria-hidden="true">{row.score}</span></div>
-        <span class="best-day-words"><strong>{longDate(row.date)}</strong><span class="quiet">{row.verdict}. {telling(row.reasons, best.best)}</span></span>
-      </li>)}</ol>
-      <p class="quiet">Every day was rated at {data.time ?? (data.zone ? 'noon' : 'noon UTC')}. The card below is for {data.date === best.best[0]?.date ? 'the best day' : longDate(data.date)}.</p>
-    </Section>}
-    <Hero figure={<ScoreRing score={data.rating.score}/>} verdict={data.rating.verdict} summary={plain(data.card.interpretation)}/>
-    <Fold hint={holds([sun && moon && 'the Sun and Moon', data.rating.reasons.length > 0 && 'why the day rates so', rows.length > 0 && (evening ? 'the evening sky' : 'the rest of the sky'), 'a copy of the card'])}>
+      meta={<><span class="when">{date}{at && <> at <strong>{at}</strong></>}{data.place && <> in <strong>{data.place}</strong></>}</span>{confidence && <>. <strong>{confidence}</strong></>}{noonLine && !at && <><br/>{noonLine}</>}</>}/>
+    <Hero figure={<ScoreRing score={data.rating.score}/>} verdict={verdict} summary={summary}/>
+    <Fold hint={holds([best && 'every best day', sun && moon && 'the Sun and Moon', data.rating.reasons.length > 0 && 'why the day rates so', rows.length > 0 && (evening ? 'the evening sky' : 'the rest of the sky'), 'a copy of the card'])}>
+      {best && <Section title={bestTitle}>
+        <ol class="best-days">{best.best.map((row) => <li key={row.date}>
+          <div class="ring ring-small" role="img" aria-label={`${row.score} out of 100`} style={{ '--score': String(row.score) } as CSSProperties}><span class="ring-number" aria-hidden="true">{row.score}</span></div>
+          <span class="best-day-words"><strong>{longDate(row.date)}</strong><span class="quiet">{row.verdict}. {telling(row.reasons, best.best)}</span></span>
+        </li>)}</ol>
+        <p class="quiet">Every day was rated at {data.time ?? (data.zone ? 'noon' : 'noon UTC')}. The card is for {data.date === best.best[0]?.date ? 'the best day' : longDate(data.date)}.</p>
+      </Section>}
+      {runnersUp.length > 0 && <p class="insight">{plain(data.card.interpretation)}</p>}
       {sun && moon && <Chips chips={[
         { icon: icon(sun.sign), name: `${signName(sun.sign)} Sun`, detail: <Data>{signDegree(sun.degree)}°</Data> },
         { icon: icon(moon.sign), name: moonLine, detail: `${data.sky.moon.phase.toLowerCase()}, ${data.sky.moon.illuminationPercent}% lit` },
@@ -139,8 +153,9 @@ export function Milestones({ data }: { data: LifeMilestones }) {
     .filter(Boolean).join('\n');
   return <Card hue={hueOf(MILESTONE_SIGN[(next ?? data.milestones[0])?.kind ?? 'saturn-return'])}>
     <Keepsake kicker="Life milestones" title="Your sky milestones" meta={<>{born}{data.timeKnown ? '' : ', no birth time given'}</>} art={[{ src: artOf('milestones') }]}/>
-    {next && <Hero figure={<NumberRing value={next.age} caption="your age"/>} verdict={lead} summary={MILESTONE_WORDS[next.kind].about}/>}
+    {next && <Hero figure={<NumberRing value={next.age} caption="your age"/>} verdict={lead} summary={firstSentence(MILESTONE_WORDS[next.kind].about)}/>}
     <Fold hint={holds([next && 'each pass', 'the numbers you have lived through', 'every milestone', 'a copy of the card'])}>
+      {next && firstSentence(MILESTONE_WORDS[next.kind].about) !== MILESTONE_WORDS[next.kind].about.trim() && <p class="insight">{MILESTONE_WORDS[next.kind].about}</p>}
       {next && <Facts rows={next.passes.map((pass, index) => [passLabel(next, index, pass), <strong>{shortDate(pass.at)}</strong>] as Fact)}/>}
       <Tiles label="Lived through so far" tiles={tiles}/>
       <Section title="Every milestone">
@@ -172,28 +187,45 @@ export function Compatibility({ data: result }: { data: CompatibilityData | Comp
   </Card>;
   const data = result;
   const title = `${data.a.label} and ${data.b.label}`;
+  // 0.7.4: two friends, family members or colleagues lead with how they tend to interact and, neither of them famous, one
+  // question to ask each other. Attraction, long-term stability and the score out of 100 are read for partners alone
+  // (docs/positioning/sky.md), so their card says none of them, in the fold or in its copy: communication is its score.
+  const friends = !!data.relationship && data.relationship !== 'partners';
   const famous = [data.a, data.b].filter((who) => who.famous && who.url);
-  const meta = famous.length > 0
-    ? famous.map((who) => <span key={who.label}>{who.label}, born {fullDate(who.birthDate)}{who.place && <> in <strong>{who.place}</strong></>}. </span>)
-    : basis(data.a) === basis(data.b) ? `Both charts from ${basis(data.a)}.` : `${data.a.label} from ${basis(data.a)}, ${data.b.label} from ${basis(data.b)}.`;
+  const born = famous.map((who) => <span key={who.label}>{who.label}, born {fullDate(who.birthDate)}{who.place && <> in {who.place}</>}. </span>);
+  const basisLine = basis(data.a) === basis(data.b) ? `Both charts from ${basis(data.a)}.` : `${data.a.label} from ${basis(data.a)}, ${data.b.label} from ${basis(data.b)}.`;
+  const [scoreLine, confidence] = splitConfidence(data.score.headline);
+  const meta = friends
+    ? <>Communication {data.score.areas.communication} out of 100.{confidence && <> <strong>{confidence}</strong></>}</>
+    : <>{data.score.verdict}.{confidence && <> <strong>{confidence}</strong></>}</>;
+  const verdict = data.headline ? plain(data.headline) : plain(scoreLine);
+  // With a famous person there is no question: the friendship line past its opening, which the verdict already says.
+  const pattern = friends && data.signPair ? plain(data.signPair.element.note.replace(/^[^.]*\.\s*/u, '')) : undefined;
   const contact = (item: CompatibilityData['contacts'][number]) => <>
     <span class="reason-head">{item.aBody} {item.aspect} {item.bBody} <Data>{item.orb}°</Data></span>
     <span>{plain(item.line)}</span>
   </>;
-  const text = [title, `${data.score.overall}/100: ${data.score.verdict}`, data.headline ? plain(data.headline) : '', data.score.headline, `Attraction ${data.score.areas.attraction}, communication ${data.score.areas.communication}, long-term stability ${data.score.areas.stability}`,
+  const text = [title, friends ? `As ${data.relationship}` : '', data.question ? `Ask each other: ${data.question}` : '', friends ? '' : `${data.score.overall}/100: ${data.score.verdict}`, data.headline ? plain(data.headline) : '', data.score.headline,
+    friends ? '' : `Attraction ${data.score.areas.attraction}, communication ${data.score.areas.communication}, long-term stability ${data.score.areas.stability}`,
     `${data.a.label}: ${placementLine(data.a)}`, `${data.b.label}: ${placementLine(data.b)}`,
-    data.signPair ? `${data.signPair.element.label}. ${data.signPair.modality.label}.` : '',
+    // The pair page's element label ("Steam") is written about couples: friends, family or colleagues copy the modality's alone.
+    data.signPair ? (friends ? `${data.signPair.modality.label}.` : `${data.signPair.element.label}. ${data.signPair.modality.label}.`) : '',
     ...data.contacts.map((item) => `${item.aBody} ${item.aspect} ${item.bBody} (${item.orb}°): ${plain(item.line)}`),
     plain(data.note), data.pageUrl ? bare(data.pageUrl) : 'zodiacs.org/compatibility'].filter(Boolean).join('\n');
   const open = (data.cardUrl ?? data.pageUrl) ? { label: data.cardUrl ? 'Open both charts' : 'Read this pair', href: (data.cardUrl ?? data.pageUrl)! } : null;
   const contacts = data.contacts.length;
   return <Card hue={hueOf(data.a.sun)} hue2={hueOf(data.b.sun)} front={data.a.sun}>
     <Keepsake kicker="Two charts compared" title={title} meta={meta} art={[{ src: artOf(data.a.sun), flip: true }, { src: artOf(data.b.sun) }]} signs={[icon(data.a.sun), icon(data.b.sun)]}/>
-    <Hero figure={<ScoreRing score={data.score.overall}/>} verdict={data.score.verdict} summary={plain(data.score.headline)}/>
-    {data.headline && <Lead>{plain(data.headline)}</Lead>}
-    <Fold hint={holds(['both charts', 'the score in three parts', contacts > 0 && (contacts === 1 ? 'the closest contact' : `the ${contacts} closest contacts`), 'a copy of the card'])}>
+    {friends
+      ? <Hero verdict={verdict} summary={data.question ? `Ask each other: ${data.question}` : pattern}/>
+      : <Hero figure={<ScoreRing score={data.score.overall}/>} verdict={verdict}/>}
+    <NextSteps chips={compatibilityChips(data)}/>
+    <Fold hint={holds(['both charts', !friends && 'the score in three parts', contacts > 0 && (contacts === 1 ? 'the closest contact' : `the ${contacts} closest contacts`), 'a copy of the card'])}>
+      {data.nextStep && <NextStep>{plain(data.nextStep)}</NextStep>}
+      {!friends && <p class="insight">{plain(scoreLine)}</p>}
+      <p class="quiet">{famous.length > 0 ? born : basisLine}</p>
       <Chips chips={[data.a, data.b].map((who) => ({ icon: icon(who.sun), name: who.label, detail: placementLine(who) }))}/>
-      <Tiles label="The score's three parts" tiles={[['Attraction', data.score.areas.attraction], ['Communication', data.score.areas.communication], ['Long-term stability', data.score.areas.stability]]}/>
+      {!friends && <Tiles label="The score's three parts" tiles={[['Attraction', data.score.areas.attraction], ['Communication', data.score.areas.communication], ['Long-term stability', data.score.areas.stability]]}/>}
       {data.signPair && <p class="insight">{plain(`${data.signPair.element.note} ${data.signPair.modality.note}`)}</p>}
       {contacts > 0 && <Section title="The closest contacts">
         <Reasons items={data.contacts.slice(0, SHOWN_CONTACTS).map(contact)}/>
@@ -205,7 +237,6 @@ export function Compatibility({ data: result }: { data: CompatibilityData | Comp
       <Links links={famous.map((who) => ({ label: `${who.label}’s chart`, href: who.url! }))}/>
       <CopyCard text={text}/>
     </Fold>
-    {data.nextStep && <NextStep>{plain(data.nextStep)}</NextStep>}
     <Actions primary={data.shareUrl ? { label: 'Share the reading', href: data.shareUrl } : open} secondary={data.shareUrl && open}/>
     <FinePrint>{plain(data.note)}</FinePrint>
   </Card>;
@@ -267,7 +298,9 @@ export function FamousChart({ data }: { data: FamousChartData }) {
     <Keepsake kicker="A famous birth chart" title={person.name} art={[{ src: artOf(person.sun.sign) }]} signs={[icon(person.sun.sign)]}
       meta={<>{plain(person.shortDescription)}<br/>Born {fullDate(person.born)} in <strong>{person.birthplace}</strong></>}/>
     <Hero verdict={`${signName(person.sun.sign)} Sun at ${signDegree(person.sun.degree)}°`} summary={moonLine}/>
+    <NextSteps chips={chipsFromNextStep(data.nextStep)}/>
     <Fold hint={holds(['the reading', 'the other planets', data.alsoMatched.length > 0 && 'other people with that name', 'a copy of the card'])}>
+      {data.nextStep && <NextStep>{plain(data.nextStep)}</NextStep>}
       <p class="insight">{plain(person.lede)}</p>
       <Section title="The other planets">
         <Facts rows={others.map((placement) => [placement.body, <span class="sign-value"><SignDisc src={icon(placement.sign)} size="row"/>{signName(placement.sign)} <Data>{signDegree(placement.degree)}°</Data>{placement.settled ? '' : ' (sign changes that day)'}</span>] as Fact)}/>
@@ -275,7 +308,6 @@ export function FamousChart({ data }: { data: FamousChartData }) {
       {data.alsoMatched.length > 0 && <p class="quiet">Also: {data.alsoMatched.map((other, index) => <>{index > 0 && ', '}<a href={other.url} target="_blank" rel="noreferrer">{other.name}</a></>)}</p>}
       <CopyCard text={text}/>
     </Fold>
-    {data.nextStep && <NextStep>{plain(data.nextStep)}</NextStep>}
     <Actions primary={data.shareUrl ? { label: 'Share this chart', href: data.shareUrl } : { label: `Open ${person.name}’s chart`, href: person.url }}
       secondary={data.shareUrl && { label: `Open ${person.name}’s chart`, href: person.url }}/>
     <FinePrint>{plain(data.note)}</FinePrint>
@@ -306,7 +338,7 @@ export function Birthday({ data }: { data: BirthdayData }) {
     <Keepsake kicker="Your birthday" title={`${data.label} birthdays`} meta={plain(data.sunSpan.text)}
       art={sign ? [{ src: artOf(sign.slug) }] : data.cusp ? [{ src: artOf(data.cusp.signs[0]), flip: true }, { src: artOf(data.cusp.signs[1]) }] : undefined}
       signs={sign ? [icon(sign.slug)] : data.cusp ? data.cusp.signs.map((slug) => icon(slug)) : []}/>
-    <Hero verdict={sign ? `${sign.name} Sun` : 'On the cusp'} summary={about ?? (data.cusp ? plain(data.cusp.summary) : undefined)}/>
+    <Hero verdict={sign ? `${sign.name} Sun` : 'On the cusp'} summary={about ?? (data.cusp ? plain(firstSentence(data.cusp.summary)) : undefined)}/>
     {famous.length > 0 && <p class="famous">You share a birthday with {famous.map((item, index) => <>{join(index)}<a href={item.href} target="_blank" rel="noreferrer">{item.label}</a></>)}.</p>}
     <Fold hint={holds([data.cusp && 'the reading for a cusp day', data.decan && 'your decan', data.solarReturn && 'your solar return', sign && 'what the sign is like', 'a copy of the card'])}>
       {data.cusp && <p class="insight">{plain(data.cusp.reading?.text ?? data.cusp.summary)}</p>}
@@ -335,7 +367,7 @@ export function SkyCalendar({ data }: { data: SkyCalendarData }) {
       </Section>}
       <Section title="Add it by hand">
         <Facts stacked rows={[['Google Calendar', data.howTo.google], ['Apple Calendar', data.howTo.apple], ['Outlook', data.howTo.outlook]]}/>
-        <p class="quiet">Feed address: <code>{data.feedUrl}</code></p>
+        <p class="quiet">Feed address: <a class="feed" href={data.feedUrl} target="_blank" rel="noreferrer"><code>{data.feedUrl}</code></a></p>
       </Section>
       {data.shareUrl && <Links links={[{ label: 'Open the sky calendar page', href: data.pageUrl }]}/>}
       <CopyCard text={`Zodiacs sky calendar: ${data.feedUrl}`} label="Copy the feed address"/>

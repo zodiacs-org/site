@@ -18,6 +18,21 @@ examples in the tools' field descriptions and two review cases with invented
 details (a reader in Mexico City, and a wedding in Lisbon on 18 September 2027
 at 16:30). No tool, schema or behaviour changes. It has not been submitted.
 
+Note added 8 December 2026 and updated 9 December 2026: Zodiacs 0.7.4 is
+prepared locally for the next submission
+(`integrations/packages/zodiacs-sky-0.7.4.zip`, 231,206 bytes, SHA-256
+`f177b79a106c77cbf4b8b0302c15bbc8ad89244faf1e8ba87c639209f9dffa40`; Developer 0.3.69,
+`zodiacs-developer-0.3.69.zip`, 11,093,471 bytes, SHA-256
+`f4a6b1ff1785e40e1910ccf9d96ae378f23e5d74d2a546fcefc9d349842e3a42`). Every card opens on a
+shorter first screen with one-tap next steps, the panels load their fonts from
+zodiacs.org, and the sky fact check, the sky calendar's title and the chart
+comparison gain what `PORTAL_REVIEW.md` records. Its listing words and review
+cases are 0.7.3's. On 9 December 2026 Dias delegated its final approval,
+covering the 30 `as074` changes, the update to the bundled `explore-the-sky`
+skill and the 0.7.4 copy, so it is ready to merge and go live at
+`https://zodiacs.org/mcp`. It has not been uploaded to the OpenAI portal, and
+nothing has been attested or submitted there.
+
 Note added 7 December 2026: Zodiacs 0.7.3 is prepared locally for the next
 submission (`integrations/packages/zodiacs-sky-0.7.3.zip`, 229,415 bytes, SHA-256
 `828711709bb8663998afc7490f5177629bd0cc2918a59a2d75bb5bce5971a031`). It gives the sky fact

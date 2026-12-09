@@ -39,25 +39,25 @@ async function rpc(method: string, params: unknown) {
 }
 
 describe('published release version', () => {
-  it('keeps the portable and directory manifests on release 0.7.3', () => {
-    expect(skyManifest.version).toBe('0.7.3');
+  it('keeps the portable and directory manifests on release 0.7.4', () => {
+    expect(skyManifest.version).toBe('0.7.4');
     expect(directoryManifest.version).toBe(skyManifest.version);
   });
 
-  it('reports server version 0.7.3 in the public status response', async () => {
+  it('reports server version 0.7.4 in the public status response', async () => {
     const response = await fetch(`${endpoint}?__zodiacs_ai=health`);
     expect(response.status).toBe(200);
-    expect((await response.json()).version).toBe('0.7.3');
+    expect((await response.json()).version).toBe('0.7.4');
   });
 
-  it('reports server version 0.7.3 during the MCP handshake', async () => {
+  it('reports server version 0.7.4 during the MCP handshake', async () => {
     const result = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'release-version-test', version: '1' } });
-    expect(result.serverInfo.version).toBe('0.7.3');
+    expect(result.serverInfo.version).toBe('0.7.4');
   });
 
-  it('reports server version 0.7.3 in get_capabilities', async () => {
+  it('reports server version 0.7.4 in get_capabilities', async () => {
     const result = await rpc('tools/call', { name: 'get_capabilities', arguments: {} });
     expect(result.isError).toBe(false);
-    expect(result.structuredContent.data.version).toBe('0.7.3');
+    expect(result.structuredContent.data.version).toBe('0.7.4');
   });
 });

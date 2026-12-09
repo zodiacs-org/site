@@ -1,17 +1,21 @@
 /**
  * The parts every assistant card is made of, so the eight cards read as one
  * family. Since the owner's 2026-10-18 picks every card is a keepsake: the
- * nameplate, the hero art large across the top with the sign discs on its
- * lower edge, the kicker, title and meta line centred under it, a compact
- * hero row (a score ring beside the verdict), then one disclosure, "More
- * from this reading", that holds the rest (sign chips, number tiles,
- * reasons, facts and a copy of the card), the card's two actions and the
- * fine print.
+ * nameplate, the hero art across the top with the sign discs on its lower
+ * edge, the kicker, title and meta line centred under it, a compact hero row
+ * (a score ring beside the verdict), then one disclosure, "More from this
+ * reading", that holds the rest (sign chips, number tiles, reasons, facts and
+ * a copy of the card), the card's two actions and the fine print. Since 0.7.4
+ * the first screen is compact: the art is a band, the next step is one or two
+ * taps between the hero and the fold (NextSteps), and the hero art the host
+ * theme shows loads at once.
  */
 import type { ComponentChildren, CSSProperties } from 'preact';
 import { useState } from 'preact/hooks';
 import { TiltedRing } from './mark';
 import { hueVars } from './hue';
+import { ThemeContext } from './theme';
+import { FollowUpContext, type FollowUp } from './follow-up';
 import './card.css';
 
 /**
@@ -59,14 +63,27 @@ export interface ArtPanel { src: ArtSource | undefined; flip?: boolean; focus?: 
  * nothing swaps after paint; the other is never decoded. The panel fades into
  * the card on every side, with no frame. Decorative, so hidden from assistive
  * technology; the words around it say what it shows. No text is set over it.
+ * Since 0.7.4 the picture the card shows loads at once: a piece with no twin
+ * always, and of two twins the one the host theme shows, once the host has
+ * said; the hidden twin is never fetched. Before the host says, both wait.
  */
 export function Art({ panels }: { panels: ArtPanel[] }) {
   const shown = panels.filter((panel) => panel.src);
   if (shown.length === 0) return null;
-  return <div class={`art art-${shown.length}`} aria-hidden="true">{shown.map((panel, index) => <figure key={index} class={`art-frame${panel.flip ? ' art-flip' : ''}${panel.src!.light ? ' art-twins' : ''}`} style={panel.focus ? { '--focus': panel.focus } as CSSProperties : undefined}>
-    <img class="art-dark" src={panel.src!.dark} alt="" width="480" height="320" decoding="async" loading="lazy"/>
-    {panel.src!.light && <img class="art-light" src={panel.src!.light} alt="" width="480" height="320" decoding="async" loading="lazy"/>}
-  </figure>)}</div>;
+  // Read through the context's consumer, not a hook, so the cards render the same in every harness.
+  return <ThemeContext.Consumer>{(theme) => {
+    const load = (twin: 'dark' | 'light', twins: boolean) => {
+      const eager = twins ? theme === twin : twin === 'dark';
+      return eager ? { loading: 'eager' as const, fetchpriority: 'high' as const } : { loading: 'lazy' as const };
+    };
+    return <div class={`art art-${shown.length}`} aria-hidden="true">{shown.map((panel, index) => {
+      const twins = !!panel.src!.light;
+      return <figure key={index} class={`art-frame${panel.flip ? ' art-flip' : ''}${twins ? ' art-twins' : ''}`} style={panel.focus ? { '--focus': panel.focus } as CSSProperties : undefined}>
+        <img class="art-dark" src={panel.src!.dark} alt="" width="480" height="320" decoding="async" {...load('dark', twins)}/>
+        {twins && <img class="art-light" src={panel.src!.light} alt="" width="480" height="320" decoding="async" {...load('light', twins)}/>}
+      </figure>;
+    })}</div>;
+  }}</ThemeContext.Consumer>;
 }
 
 /** A head without art, for the panel's own states (a name Zodiacs does not publish, the sign picker). */
@@ -233,8 +250,34 @@ export const FinePrint = ({ children }: { children: ComponentChildren }) => <p c
 export const Lead = ({ children }: { children: ComponentChildren }) => <p class="lead">{children}</p>;
 /** The one major sky event of the next 48 hours (0.7.2), when the answer has one. */
 export const SkyAlertLine = ({ children }: { children: ComponentChildren }) => <p class="sky-alert">{children}</p>;
-/** One next step drawn from the answer (0.7.2), just before the card's actions. */
+/** One next step drawn from the answer (0.7.2): since 0.7.4 the sentence opens the card's fold, and NextSteps puts it one tap away. */
 export const NextStep = ({ children }: { children: ComponentChildren }) => <p class="next-step">{children}</p>;
+
+/**
+ * A card's next step as one or two taps (0.7.4, ./chips.ts), between the hero and the fold: each sends its question
+ * to the chat as the person's own message through the panel's host (./follow-up.ts). Where the host takes no message
+ * the words are copied, or shown to type. Nothing for an empty list.
+ */
+export function NextSteps({ chips }: { chips: readonly string[] }) {
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (chips.length === 0) return null;
+  async function ask(send: FollowUp | null, text: string) {
+    if (busy) return;
+    setBusy(true); setStatus('');
+    try {
+      const sent = send ? await send(text) : 'unavailable';
+      if (sent === 'sent') { setStatus(`Sent to the chat: “${text}”`); return; }
+    } catch { /* the host did not take it: offer the words instead */ }
+    finally { setBusy(false); }
+    try { await navigator.clipboard.writeText(text); setStatus(`Copied. Paste it into the chat: “${text}”`); }
+    catch { setStatus(`Type this in the chat: “${text}”`); }
+  }
+  return <FollowUpContext.Consumer>{(send) => <div class="next-steps-block">
+    <div class="next-steps">{chips.map((chip) => <button key={chip} type="button" class="next-chip" disabled={busy} onClick={() => ask(send, chip)}>{chip}</button>)}</div>
+    <p class="next-status" role="status" aria-live="polite">{status}</p>
+  </div>}</FollowUpContext.Consumer>;
+}
 
 export function PanelFooter({ children }: { children: ComponentChildren }) {
   return <footer class="panel-foot"><p>{children}</p><a href="https://zodiacs.org/privacy/" target="_blank" rel="noreferrer">Privacy</a></footer>;

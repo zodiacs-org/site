@@ -20,6 +20,7 @@ interface OpenAiGlobals {
 
 import { reportSizeChanges } from '../fit-height';
 import { openLinksThroughHost } from '../open-links';
+import { sendFollowUp } from '../card-kit/follow-up';
 
 const openai = () => (window as unknown as { openai?: OpenAiGlobals }).openai;
 const HOST_TIMEOUT_MS = 10_000;
@@ -89,20 +90,7 @@ export class HoroscopeBridge {
    * then MCP Apps' ui/message. A refusal or timeout lets the panel offer the words to copy.
    */
   async sendPrompt(text: string): Promise<'sent' | 'unavailable'> {
-    const host = openai();
-    if (typeof host?.sendFollowUpMessage === 'function') {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      try {
-        await Promise.race([
-          host.sendFollowUpMessage({ prompt: text }),
-          new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('The assistant did not respond.')), HOST_TIMEOUT_MS); }),
-        ]);
-        return 'sent';
-      } finally { clearTimeout(timer); }
-    }
-    if (!this.ready) return 'unavailable';
-    const result = await this.request('ui/message', { role: 'user', content: [{ type: 'text', text }] });
-    return result && !result.isError ? 'sent' : 'unavailable';
+    return sendFollowUp(openai(), (method, params) => this.request(method, params), this.ready, text);
   }
 
   /** True when this host lets the panel ask for another sign itself. */

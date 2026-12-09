@@ -154,7 +154,8 @@ describe('stateless MCP HTTP boundary', () => {
       const refused = await client.callTool({ name: 'open_chart_studio', arguments: { birth: 'private-canary' } });
       expect(refused.isError).toBe(true); expect(JSON.stringify(refused)).not.toContain('private-canary');
       const panel = await client.readResource({ uri: STUDIO_URI });
-      expect(panel.contents[0]._meta?.ui).toMatchObject({ csp: { connectDomains: [], resourceDomains: [] } });
+      // 0.7.4: Chart Studio's fonts load from zodiacs.org first, so its panel names zodiacs.org as a resource domain.
+      expect(panel.contents[0]._meta?.ui).toMatchObject({ csp: { connectDomains: [], resourceDomains: ['https://zodiacs.org'] } });
       expect(panel.contents[0]._meta?.['openai/ui']).toMatchObject({ preferredDisplayMode: 'fullscreen' });
       expect(panel.contents[0]).toHaveProperty('text', expect.stringContaining('Chart Studio'));
       expect(studio._meta?.['openai/outputTemplate']).toBe(STUDIO_URI);
@@ -317,7 +318,7 @@ describe('stateless MCP HTTP boundary', () => {
   });
   it('lists and reads the readings panel only while coverage is on, inline and without a sidebar launch', async () => {
     const resources = async () => (await readMessage(await post(rpc('resources/list')))).result.resources.map((resource: { uri: string }) => resource.uri);
-    expect(READINGS_URI).toBe('ui://zodiacs/readings-v11.html');
+    expect(READINGS_URI).toBe('ui://zodiacs/readings-v13.html');
     occasionsSwitch = '1';
     try {
       expect(await resources()).not.toContain(READINGS_URI);
