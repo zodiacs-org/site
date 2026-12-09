@@ -104,3 +104,29 @@ export function ingressIsoMinute(iso: string): string {
 export function ingressDisplayMinute(iso: string): string {
   return `${iso.slice(0, 10)} · ${iso.slice(11, 16)} UTC`;
 }
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** 'Aries, March 21 to April 19': the sign table's usual dates, as the sign guides print them. */
+export function signUsualDates(sign: Sign): string {
+  return `${sign.name}, ${MONTH_NAMES[sign.start[0] - 1]} ${sign.start[1]} to ${MONTH_NAMES[sign.end[0] - 1]} ${sign.end[1]}`;
+}
+
+/**
+ * The page's questions, in the words people search with. The visible list
+ * and the FAQPage structured data both print these strings, so they match.
+ */
+export const ZODIAC_DATES_FAQ: readonly { q: string; a: string }[] = [
+  {
+    q: 'What are the dates for each zodiac sign?',
+    a: `Each zodiac sign covers about 30 days, starting around the March equinox. The usual dates are: ${SIGNS.map(signUsualDates).join('; ')}. The exact change moment moves a little each year, so people born on a boundary day should check their birth chart.`,
+  },
+  {
+    q: 'Why do zodiac dates change each year?',
+    a: 'The Sun enters each sign at a slightly different moment every year, because the calendar year and the Sun’s yearly cycle do not line up exactly. The Sun’s cycle runs about six hours longer than 365 days, so each entry slips later until a leap year pulls it back. The table above lists the exact minutes in UTC.',
+  },
+  {
+    q: 'What sign am I if I was born on the cusp?',
+    a: 'You have one Sun sign. It depends on the exact moment you were born and the year, not only the date, because the Sun changes sign at a different time each year. Enter your birth date, time and place in the birth chart calculator and it shows the sign the Sun was in.',
+  },
+];

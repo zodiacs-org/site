@@ -123,7 +123,7 @@ PAGE INVENTORY — THE TWELVE SIGN GUIDES
 - /aries/ — Aries (Mar 21 to Apr 19).
 - /cancer/ — Cancer (Jun 21 to Jul 22).
 - /capricorn/ — Capricorn (Dec 22 to Jan 19).
-- /gemini/ — Gemini (May 21 to Jun 20).
+- /gemini/ — Gemini birth dates (May 21 to June 20).
 - /leo/ — Leo (Jul 23 to Aug 22).
 - /libra/ — Libra (Sep 23 to Oct 22).
 - /pisces/ — Pisces (Feb 19 to Mar 20).
