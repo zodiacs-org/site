@@ -104,3 +104,22 @@ export function ingressIsoMinute(iso: string): string {
 export function ingressDisplayMinute(iso: string): string {
   return `${iso.slice(0, 10)} · ${iso.slice(11, 16)} UTC`;
 }
+
+/**
+ * The page's questions, in the words people search with. The visible list
+ * and the FAQPage structured data both print these strings, so they match.
+ */
+export const ZODIAC_DATES_FAQ: readonly { q: string; a: string }[] = [
+  {
+    q: 'What are the dates for each zodiac sign?',
+    a: 'Each zodiac sign covers about 30 days, starting around the March equinox. Aries runs about March 21 to April 19 and Pisces about February 19 to March 20. The exact change moment moves a little each year, so people born on a boundary day should check their birth chart.',
+  },
+  {
+    q: 'Why do zodiac dates change each year?',
+    a: 'The Sun enters each sign at a slightly different moment every year, because the calendar year and the Sun’s yearly cycle do not line up exactly. The Sun’s cycle runs about six hours longer than 365 days, so each entry slips later until a leap year pulls it back. The table above lists the exact minutes in UTC.',
+  },
+  {
+    q: 'What sign am I if I was born on the cusp?',
+    a: 'You have one Sun sign. It depends on the exact moment you were born and the year, not only the date, because the Sun changes sign at a different time each year. Enter your birth date, time and place in the birth chart calculator and it shows the sign the Sun was in.',
+  },
+];
