@@ -66,7 +66,7 @@ rejected by the owner and is not used anywhere.
 ## The twelve sign paintings (2026-12-09)
 
 The site's sign paintings (`public/assets/sign-art/`) and the closer cut the
-phone cards show (`public/assets/sign-card/`) are put together by
+phone cards show (`public/assets/sign-card/`, still and in two layers) are put together by
 `node scripts/build-sign-art.mjs --masters <dir>` from pieces generated on
 Higgsfield (model `nano_banana_3`, PNG, thinking level high). The originals
 are not in the repository. Each can be downloaded again from its job and
@@ -109,6 +109,20 @@ What the script does with them:
   painted this way every run of signs along the band is exact.
 - Sets the figure under the band, over its cast shadow. The clock hand is
   the photograph's own and stays where it was photographed.
+- Writes the phone card a second time as two layers: the clock face alone
+  with spare picture round the card's cut (`<sign>-dial-900.webp`), and the
+  figure with its shadows on a clear ground (`<sign>-figure-720.webp`). Laid
+  one on the other they make the still card. On Today and the Signs tab, in
+  browsers with scroll-driven animations and for readers who have not asked
+  for reduced motion, the clock face turns 3.2 degrees clockwise under the
+  still figure over the first 240px of scrolling, about the centre of the
+  circle its band of discs lies on; on a 390px phone the discs travel about
+  37px in the first 170px. The figure's shadow stays with the figure. Every
+  other browser and reader gets the still card, and only it is fetched. The
+  script refuses to write the layers if the turn would show an edge of the
+  picture on any card shape or bring a disc under a figure;
+  `src/lib/sign-card-glide.mjs` holds the numbers and the CSS
+  (owner request, 2026-12-09).
 
 Three more pieces were generated for a Today card whose hand moved to the
 reader's disc with a Moon on the band, built and taken out again at the

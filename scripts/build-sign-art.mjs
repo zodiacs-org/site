@@ -14,11 +14,20 @@
 // It writes
 //   public/assets/sign-art/<sign>-{720,1200}.webp   the painting
 //   public/assets/sign-card/<sign>-720.webp         a closer cut of the same scene, for the phone cards
+//   public/assets/sign-card/<sign>-dial-900.webp    that card's clock face alone, with spare picture round it
+//   public/assets/sign-card/<sign>-figure-720.webp  that card's figure and shadows on a clear ground
 //
 // The discs are not the photograph's own: each keeps its photographed light
 // (gloss, edge shading, focus) and is repainted with the brand hue and the
 // canonical glyph of the sign that sits there, so twelve backgrounds come from
 // one picture, each with its own sign on the middle disc.
+//
+// The last two are the phone card in two layers, for the pages where the
+// clock face turns under the figure as the page scrolls
+// (src/lib/sign-card-glide.mjs has the numbers and the CSS). Laid one on the
+// other they make the still card. Before writing them the script checks that
+// the turn shows no edge of the picture on any card shape, and that no disc
+// passes under a figure at any point of the turn.
 //
 // libvips output, so the pictures are not in the drift job. Run
 // scripts/build-sign-art-avif.mjs afterwards for the AVIF copies. --cache keeps
@@ -28,6 +37,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { SIGN_ART_SIZE, SIGN_CARD_CROP, SIGN_CARD_DIAL, SIGN_CARD_WINDOW } from '../src/lib/sign-card-glide.mjs';
 
 sharp.cache(false);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,7 +53,7 @@ const ART_OUT = path.join(ROOT, 'public/assets/sign-art');
 const CARD_OUT = path.join(ROOT, 'public/assets/sign-card');
 mkdirSync(CARD_OUT, { recursive: true });
 
-const W = 4992, H = 3328; // the working size of the background
+const { w: W, h: H } = SIGN_ART_SIZE; // the working size of the background
 const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
 const HUE = { aries: '#DE8E79', taurus: '#B9D4BE', gemini: '#B29DD0', cancer: '#B6D4E4', leo: '#E0A9B4', virgo: '#B7D9B0', libra: '#D3A9DE', scorpio: '#B9DCE8', sagittarius: '#E0B080', capricorn: '#C0DEA8', aquarius: '#AE8FC9', pisces: '#A9D4C4' };
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -62,7 +72,8 @@ const FLAT_FIG = { area: 2500 * 1700, cx: 2500, cy: 2130, clear: 1.08 };
 const FLAT_FIG_BY_SIGN = {};
 // The phone cards show a closer cut of the background, 3:2, with the figure
 // tucked up under the band so a short, wide card still holds both.
-const CARD = { x0: 499, y0: 133, w: 3994, h: 2662 };
+const CARD = SIGN_CARD_CROP;
+const DIAL = SIGN_CARD_DIAL;
 const CARD_FIG = { area: 2150 * 1460, cx: 2650, minTop: 930, clear: 1.08 };
 const CARD_FIG_BY_SIGN = {};
 // The photographed hand's arrowhead, which the card's figures keep out of:
@@ -347,6 +358,46 @@ function tuckUnder(pts, left, S, clear, minTop, blocked) {
   throw new Error('no room for the figure under the band');
 }
 
+// ---- the turning dial -----------------------------------------------------
+// The circle the discs' middles lie on (a least-squares fit): the dial turns
+// about its centre, so every disc keeps to the band as it moves.
+function bandCircle(S) {
+  const M = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+  for (const s of S) {
+    const row = [s.cx, s.cy, 1], z = -(s.cx * s.cx + s.cy * s.cy);
+    for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) M[i][j] += row[i] * row[j]; M[i][3] += row[i] * z; }
+  }
+  for (let i = 0; i < 3; i++) { let p = i; for (let r = i + 1; r < 3; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r; [M[i], M[p]] = [M[p], M[i]]; for (let r = 0; r < 3; r++) if (r !== i) { const f = M[r][i] / M[i][i]; for (let c = i; c < 4; c++) M[r][c] -= f * M[i][c]; } }
+  const [d, e, f] = [0, 1, 2].map((i) => M[i][3] / M[i][i]);
+  const cx = -d / 2, cy = -e / 2;
+  return { cx, cy, r: Math.sqrt(cx * cx + cy * cy - f) };
+}
+// A point of the background turned `deg` degrees clockwise about the dial's centre.
+function turned([x, y], deg) {
+  const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), [ox, oy] = DIAL.centre;
+  return [ox + (x - ox) * c - (y - oy) * s, oy + (x - ox) * s + (y - oy) * c];
+}
+const turnSteps = () => Array.from({ length: Math.round(DIAL.turn / 0.05) + 1 }, (_, i) => Math.min(DIAL.turn, i * 0.05));
+// Every card shape shows only picture while the dial turns. The card's art is
+// the still's cut at `cover` and 30% down (src/lib/sign-card-glide.mjs); its
+// top corners must find the dial under them at every point of the turn, and
+// its bottom corners, where the picture has already faded, must still be over
+// the dial's width.
+function checkDialMargins() {
+  const SAFE = 16;
+  for (let ratio = SIGN_CARD_WINDOW.minRatio; ratio <= SIGN_CARD_WINDOW.maxRatio + 1e-9; ratio += 0.01) {
+    const h = ratio * CARD.w, top = CARD.y0 + 0.3 * (CARD.h - h), bottom = top + h;
+    if (top < DIAL.y0 || bottom > DIAL.y0 + DIAL.h) throw new Error(`the dial does not cover a card of ratio ${ratio.toFixed(2)} at rest`);
+    for (const deg of turnSteps()) {
+      for (const [x, y] of [[CARD.x0, top], [CARD.x0 + CARD.w, top], [CARD.x0, bottom], [CARD.x0 + CARD.w, bottom]]) {
+        const [u, v] = turned([x, y], -deg);
+        const inside = u >= DIAL.x0 + SAFE && u <= DIAL.x0 + DIAL.w - SAFE && (y === bottom || (v >= Math.max(top, DIAL.y0) - 0.5 && v <= bottom));
+        if (!inside) throw new Error(`a turn of ${deg.toFixed(2)} degrees shows the dial's edge on a card of ratio ${ratio.toFixed(2)} (${Math.round(u)}, ${Math.round(v)})`);
+      }
+    }
+  }
+}
+
 // ---- run ------------------------------------------------------------------
 (async () => {
   const master = (name) => { const f = path.join(MASTERS, name); if (!existsSync(f)) throw new Error(`missing ${f}`); return f; };
@@ -364,6 +415,15 @@ function tuckUnder(pts, left, S, clear, minTop, blocked) {
   console.log('discs', S.map((s) => `${s.slot}:${Math.round(s.cx)},${Math.round(s.cy)}`).join(' '));
   console.log('white balance', k.map((v) => v.toFixed(3)).join(' '), 'exposure', exposure.map((v) => v.toFixed(2)).join(' '));
 
+  // The dial turns about the band's centre as src/lib/sign-card-glide.mjs has
+  // it; the photograph must still agree, and the turn must stay in the picture.
+  const band = bandCircle(S);
+  console.log('band circle', Math.round(band.cx), Math.round(band.cy), 'radius', Math.round(band.r));
+  if (Math.hypot(band.cx - DIAL.centre[0], band.cy - DIAL.centre[1]) > 25) {
+    throw new Error(`the band's centre is now ${Math.round(band.cx)}, ${Math.round(band.cy)}; update SIGN_CARD_DIAL.centre in src/lib/sign-card-glide.mjs`);
+  }
+  checkDialMargins();
+
   // 3. the twelve backgrounds, each with its own sign on the middle disc
   let patches = null, icons = null;
   const plate = (sign) => cached(`plate-${sign}.png`, async () => {
@@ -377,14 +437,22 @@ function tuckUnder(pts, left, S, clear, minTop, blocked) {
   for (const sign of SIGNS) cut[sign] = await cached(`cut-${sign}.png`, () => cutout(master(`fig-${sign}.png`)));
 
   const figSize = (png, area, kx = 1) => sharp(png).metadata().then((m) => { const w = Math.sqrt(area * m.width / m.height) * kx; return { w, h: w * m.height / m.width }; });
-  // background, then the figure over its two cast shadows (k scales the shadows with the figure)
-  const compose = async (base, fig, fx, top, k) => {
+  // the figure over its two cast shadows, as overlays placed on the background (k scales the shadows with the figure)
+  const figureLayers = async (fig, fx, top, k) => {
     const far = await shadowOf(fig, 46 * k, 34 * k, 52 * k, 0.62), near = await shadowOf(fig, 12 * k, 10 * k, 16 * k, 0.7);
-    return sharp(base).composite(await fitted([
+    return [
       { input: far.input, left: fx + far.left, top: top + far.top }, { input: near.input, left: fx + near.left, top: top + near.top },
       { input: fig, left: fx, top },
-    ], W, H)).png({ compressionLevel: 2 }).toBuffer();
+    ];
   };
+  const compose = async (base, fig, fx, top, k) => sharp(base).composite(await fitted(await figureLayers(fig, fx, top, k), W, H)).png({ compressionLevel: 2 }).toBuffer();
+  // the same overlays on a clear ground, cut to the phone card
+  const figureOnly = async (fig, fx, top, k) => {
+    const layers = (await figureLayers(fig, fx, top, k)).map((l) => ({ ...l, left: l.left - CARD.x0, top: l.top - CARD.y0 }));
+    return sharp({ create: { width: CARD.w, height: CARD.h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite(await fitted(layers, CARD.w, CARD.h)).png({ compressionLevel: 2 }).toBuffer();
+  };
+  const DIAL_PX = { w: Math.round(720 * DIAL.w / CARD.w), h: Math.round(720 * DIAL.h / CARD.w) };
   const arrowhead = (x, y) => {
     const dx = x - ARROWHEAD.tip[0], dy = y - ARROWHEAD.tip[1];
     const along = dx * ARROWHEAD.along[0] + dy * ARROWHEAD.along[1], across = Math.abs(-dx * ARROWHEAD.along[1] + dy * ARROWHEAD.along[0]);
@@ -408,11 +476,36 @@ function tuckUnder(pts, left, S, clear, minTop, blocked) {
     // 6. the phone cards' closer cut
     const c = { ...CARD_FIG, ...(CARD_FIG_BY_SIGN[sign] || {}) }, csize = await figSize(cut[sign], c.area, c.k);
     const cfig = await sharp(cut[sign]).resize(Math.round(csize.w), Math.round(csize.h), { kernel: 'lanczos3' }).png().toBuffer();
-    const cx = c.cx - csize.w / 2, ctop = tuckUnder(await outlineOf(cfig, csize.w), cx, S, c.clear, c.minTop, arrowhead);
+    const cpts = await outlineOf(cfig, csize.w);
+    const cx = c.cx - csize.w / 2, ctop = tuckUnder(cpts, cx, S, c.clear, c.minTop, arrowhead);
     const card = await sharp(await compose(base, cfig, cx, ctop, 0.86)).extract({ left: CARD.x0, top: CARD.y0, width: CARD.w, height: CARD.h }).toBuffer();
-    await sharp(card).resize(720, 480).webp({ quality: 80, effort: 6 }).toFile(path.join(CARD_OUT, `${sign}-720.webp`));
+    const still = await sharp(card).resize(720, 480).webp({ quality: 80, effort: 6 }).toBuffer();
+    writeFileSync(path.join(CARD_OUT, `${sign}-720.webp`), still);
     if (CHECK) cardSheet.push(await sharp(card).resize(900, 600).toBuffer());
-    console.log(sign, 'painting top', Math.round(top), 'card top', ctop);
+
+    // 7. the same card in two layers, for the dial that turns under the
+    //    figure: no disc may pass under the figure at any point of the turn
+    for (const deg of turnSteps()) {
+      const moved = S.map((s) => { const [x, y] = turned([s.cx, s.cy], deg); return { ...s, cx: x, cy: y, theta: s.theta + deg * Math.PI / 180 }; });
+      if (!clears(cpts, cx, ctop, moved, c.clear)) throw new Error(`${sign}: a disc reaches the figure ${deg.toFixed(2)} degrees into the turn`);
+    }
+    const dial = await sharp(base).extract({ left: DIAL.x0, top: DIAL.y0, width: DIAL.w, height: DIAL.h })
+      .resize(DIAL_PX.w, DIAL_PX.h, { kernel: 'lanczos3' }).webp({ quality: 78, effort: 6 }).toBuffer();
+    const figure = await sharp(await figureOnly(cfig, cx, ctop, 0.86)).resize(720, 480)
+      .webp({ quality: 80, alphaQuality: 80, effort: 6 }).toBuffer();
+    writeFileSync(path.join(CARD_OUT, `${sign}-dial-900.webp`), dial);
+    writeFileSync(path.join(CARD_OUT, `${sign}-figure-720.webp`), figure);
+    // laid together at rest, the two files make the still card
+    const pad = Math.ceil(Math.max(0, DIAL.y0 - CARD.y0) * DIAL_PX.w / DIAL.w) + 1;
+    const restLeft = Math.round((CARD.x0 - DIAL.x0) * DIAL_PX.w / DIAL.w), restTop = Math.round((CARD.y0 - DIAL.y0) * DIAL_PX.w / DIAL.w) + pad;
+    const rest = await sharp(await sharp(dial).extend({ top: pad, extendWith: 'copy' }).toBuffer()).extract({ left: restLeft, top: restTop, width: 720, height: 480 })
+      .composite([{ input: figure }]).removeAlpha().raw().toBuffer();
+    const ref = await sharp(still).removeAlpha().raw().toBuffer();
+    let diff = 0, n = 0;
+    for (let i = 720 * 3 * pad; i < ref.length; i++) { diff += Math.abs(rest[i] - ref[i]); n++; }
+    const meanDiff = diff / n;
+    if (meanDiff > 4) throw new Error(`${sign}: the two layers do not make the still card (mean difference ${meanDiff.toFixed(2)})`);
+    console.log(sign, 'painting top', Math.round(top), 'card top', ctop, `layers ${Math.round(dial.length / 1024)} + ${Math.round(figure.length / 1024)} KB, still ${Math.round(still.length / 1024)} KB, layers vs still ${meanDiff.toFixed(2)}`);
   }
 
   if (CHECK) {
