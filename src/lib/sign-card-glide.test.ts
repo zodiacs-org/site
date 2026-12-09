@@ -25,7 +25,8 @@ const css = signCardGlideCss({
 
 // Resolves the CSS's lengths the way a browser does for one card: B is the
 // card's padding-box width (100cqw plus both paddings), `of` what a % means.
-function length(expression: string, cqw: number, of = 0): number {
+function length(expression: string | undefined, cqw: number, of = 0): number {
+  if (expression === undefined) throw new Error('missing length');
   const inner = expression.startsWith('calc(') ? expression.slice(5, -1) : expression;
   // split at the top level's " + " and " - ", keeping each term's sign
   const terms: string[] = [];
