@@ -1,0 +1,110 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import sharp from 'sharp';
+import { describe, expect, it } from 'vitest';
+
+// The homepage hero film of 2026-12-09 and its posters, written by
+// scripts/build-hero-film.mjs (see CLAUDE.md, "Generated vs source").
+const root = resolve(import.meta.dirname, '..');
+const dir = resolve(root, 'public/assets/hero');
+const read = (path) => readFileSync(resolve(root, path), 'utf8');
+
+/** Each poster with its size and a byte budget near the poster it replaces. */
+const POSTERS = [
+  ['zodiacs-hero-poster-v5.avif', 1600, 900, 'av1', 60 * 1024],
+  ['zodiacs-hero-poster-mobile-v5.avif', 1440, 1080, 'av1', 68 * 1024],
+  ['zodiacs-hero-poster-mobile-narrow-v5.avif', 970, 1080, 'av1', 50 * 1024],
+  // The Russian pair keeps the budgets scripts/check-i18n-r2-ru.mjs holds it to.
+  ['zodiacs-hero-poster-ru-v5.avif', 1440, 810, 'av1', 48 * 1024],
+  ['zodiacs-hero-poster-ru-mobile-v5.avif', 420, 810, 'av1', 33 * 1024],
+  ['zodiacs-hero-poster-v5.jpg', 1600, 900, null, 220 * 1024],
+];
+
+/** The two films: the sample entry they carry and a byte budget near the earlier film's. */
+const FILMS = [
+  ['zodiacs-hero-v5.mp4', 'avc1', 2.6 * 1024 * 1024],
+  ['zodiacs-hero-v5-av1.mp4', 'av01', 1.7 * 1024 * 1024],
+];
+
+/** The earlier hero files stay published, byte for byte, for every page and card that still uses them. */
+const EARLIER = {
+  'zodiacs-hero.mp4': '5abe5b532d6d2100b75ad37c98215a96a8f3f62e996dcf9303103d6e4fcc2d9b',
+  'zodiacs-hero-av1.mp4': 'dac070bf870b3e20e3a76997b5a3c41e3745f532bb98f730267e776cb6454389',
+  'zodiacs-hero-poster.avif': '7b21f94cafdc7ef1eda0b0603cd2c2e8562eb729caa48f95ac8ddd0b32b45d7b',
+  'zodiacs-hero-poster.jpg': '36135527b0dc5aea8d123e8e6901dd30830b11e7236701c7ab8db9bcceafb802',
+  'zodiacs-hero-poster-mobile-v4.avif': '62cefe2cff03f5b6e5060947e0c98db707cf1252db0ed472b41bf30ced5e0012',
+  'zodiacs-hero-poster-mobile-narrow-v4.avif': '1805acd217f10570baacf0b772cd8ee606cdd88c2571cef4171cf7f4cd0608e1',
+  'zodiacs-hero-poster-ru.avif': 'a87435ce7a1390500b5a61c5246ddc061c9960e6f7d859ca1d8023347ada4c7d',
+  'zodiacs-hero-poster-ru-mobile.avif': '609a5902ddd0f525c0d968b402c67fbb778a92107430cc53b3bfb7e8d6d12381',
+};
+
+/** Top-level MP4 boxes, in order. */
+function boxes(bytes) {
+  const out = [];
+  for (let at = 0; at + 8 <= bytes.length;) {
+    const size = bytes.readUInt32BE(at);
+    out.push(bytes.toString('latin1', at + 4, at + 8));
+    if (size < 8) break;
+    at += size;
+  }
+  return out;
+}
+
+describe('homepage hero film v5', () => {
+  it('publishes every poster at its size, within its budget', async () => {
+    for (const [name, width, height, compression, budget] of POSTERS) {
+      const file = resolve(dir, name);
+      const meta = await sharp(file).metadata();
+      expect([meta.width, meta.height], name).toEqual([width, height]);
+      if (compression) expect(meta.compression, name).toBe(compression);
+      expect(readFileSync(file).length, name).toBeLessThanOrEqual(budget);
+    }
+  });
+
+  it('cuts the phone posters from the middle of the same frame', async () => {
+    // The narrow cut is the middle 970 pixels of the 4:3 cut, both 1080 tall.
+    const narrow = await sharp(resolve(dir, 'zodiacs-hero-poster-mobile-narrow-v5.avif')).removeAlpha().raw().toBuffer();
+    const middle = await sharp(resolve(dir, 'zodiacs-hero-poster-mobile-v5.avif'))
+      .extract({ left: 235, top: 0, width: 970, height: 1080 }).removeAlpha().raw().toBuffer();
+    let sum = 0;
+    for (let i = 0; i < narrow.length; i++) sum += Math.abs(narrow[i] - middle[i]);
+    expect(sum / narrow.length).toBeLessThan(4);
+  });
+
+  it('publishes both films, 1920 x 1080, 10 s, ready to stream, within budget', () => {
+    for (const [name, entry, budget] of FILMS) {
+      const bytes = readFileSync(resolve(dir, name));
+      expect(bytes.length, name).toBeLessThanOrEqual(budget);
+      const top = boxes(bytes);
+      expect(top.indexOf('moov'), `${name} moov before mdat`).toBeLessThan(top.indexOf('mdat'));
+      // The sample entry in stsd; 'avc1' also appears among ftyp's brands.
+      const sample = bytes.indexOf(entry, bytes.indexOf('stsd', 0, 'latin1'), 'latin1');
+      expect(sample, `${name} ${entry}`).toBeGreaterThan(0);
+      expect([bytes.readUInt16BE(sample + 28), bytes.readUInt16BE(sample + 30)], name).toEqual([1920, 1080]);
+      const mvhd = bytes.indexOf('mvhd', 0, 'latin1');
+      const seconds = bytes.readUInt32BE(mvhd + 20) / bytes.readUInt32BE(mvhd + 16);
+      expect(seconds, name).toBeCloseTo(10, 1);
+    }
+  });
+
+  it('is the hero of every homepage', () => {
+    for (const path of ['src/pages/index.astro', 'src/components/localized/LocalizedHome.astro', 'src/components/localized/RuHomeHero.astro']) {
+      const source = read(path);
+      expect(source, path).toContain('data-src="/assets/hero/zodiacs-hero-v5-av1.mp4"');
+      expect(source, path).toContain('data-src="/assets/hero/zodiacs-hero-v5.mp4"');
+      expect(source, path).not.toMatch(/\/assets\/hero\/zodiacs-hero(?:-av1)?\.mp4/u);
+      expect(source, path).not.toMatch(/\/assets\/hero\/zodiacs-hero-poster(?:-mobile(?:-narrow)?-v4|-ru(?:-mobile)?)?\.avif/u);
+    }
+    const head = read('src/components/localized/LocalizedHomeHead.astro');
+    for (const name of ['zodiacs-hero-poster-v5', 'zodiacs-hero-poster-mobile-v5', 'zodiacs-hero-poster-mobile-narrow-v5', 'zodiacs-hero-poster-ru-v5', 'zodiacs-hero-poster-ru-mobile-v5']) {
+      expect(head).toContain(`/assets/hero/${name}.avif`);
+    }
+  });
+
+  it('leaves the earlier hero files published', () => {
+    for (const [name, sha256] of Object.entries(EARLIER)) {
+      expect(createHash('sha256').update(readFileSync(resolve(dir, name))).digest('hex'), name).toBe(sha256);
+    }
+  });
+});
