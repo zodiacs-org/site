@@ -403,6 +403,7 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
             </>
           )}
         </svg>
+        {tab.key === 'profile' && <span class="nav__avatar mobile-dock__avatar" data-profile-avatar aria-hidden="true" hidden></span>}
         <span class="mobile-dock__label">{tab.label}</span>
       </span>
     </a>
@@ -1061,13 +1062,16 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
       border-width: 0 0 1px;
       border-radius: 0;
       box-shadow: none;
-      grid-template-areas: 'menu . mark chip . profile search';
-      grid-template-columns: 44px minmax(0, 1fr) calc(var(--nav-lockup) * 5.7 + 13px) calc(var(--nav-lockup) * 8.27 + 13px) minmax(0, 1fr) 44px 44px;
+      grid-template-areas: 'menu . mark chip . search';
+      grid-template-columns: 44px minmax(0, 1fr) calc(var(--nav-lockup) * 5.7 + 13px) calc(var(--nav-lockup) * 8.27 + 13px) minmax(0, 1fr) 44px;
     }
     :global(html[lang]) .nav-wrap .nav--without-search {
-      grid-template-areas: 'menu . mark chip . profile .';
+      grid-template-areas: 'menu . mark chip . .';
     }
-    :global(html[lang]) .nav__profile-shortcut { display: inline-grid; }
+    /* The tab bar below owns the profile door on this layout (its Me tab
+       carries the photo, the initial and the saved-chart tint), so the top
+       bar keeps to the menu, the lockup and search. */
+    :global(html[lang]) .nav__profile-shortcut { display: none; }
     /* Both words share one size and tracking. The mark leads with the same
        0.2em that trails the last letter, and the hairline gets 13px of room
        on either side. */
@@ -1134,13 +1138,13 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
       border-width: 0 0 1px;
       border-radius: 0;
       box-shadow: none;
-      grid-template-areas: 'menu . mark chip . profile search';
-      grid-template-columns: 44px minmax(0, 1fr) calc(var(--nav-lockup) * 5.7 + 13px) calc(var(--nav-lockup) * 8.27 + 13px) minmax(0, 1fr) 44px 44px;
+      grid-template-areas: 'menu . mark chip . search';
+      grid-template-columns: 44px minmax(0, 1fr) calc(var(--nav-lockup) * 5.7 + 13px) calc(var(--nav-lockup) * 8.27 + 13px) minmax(0, 1fr) 44px;
     }
     :global(html:not(:lang(en))) .nav-wrap .nav--without-search {
-      grid-template-areas: 'menu . mark chip . profile .';
+      grid-template-areas: 'menu . mark chip . .';
     }
-    :global(html:not(:lang(en))) .nav__profile-shortcut { display: inline-grid; }
+    :global(html:not(:lang(en))) .nav__profile-shortcut { display: none; }
     /* Both words share one size and tracking. The mark leads with the same
        0.2em that trails the last letter, and the hairline gets 13px of room
        on either side. */
@@ -1266,6 +1270,11 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     transform: translateX(-50%);
   }
   .mobile-dock__icon { flex: none; }
+  /* The Me tab shows the visitor's own photo or initial in the icon's exact
+     20px box, so the tab never changes size when it arrives. */
+  .mobile-dock__avatar { width: 20px; height: 20px; font-size: 12px; }
+  .mobile-dock__face.has-avatar > .mobile-dock__icon { display: none; }
+  .mobile-dock__item[aria-current] .mobile-dock__avatar { box-shadow: 0 0 0 1.5px var(--void-0), 0 0 0 3px var(--ink-0); }
   .mobile-dock__label {
     max-width: 100%;
     overflow: hidden;

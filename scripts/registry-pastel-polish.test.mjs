@@ -384,9 +384,13 @@ describe('registry pastel polish', () => {
     expect(header).toContain("wrap.classList.toggle('is-away', next);");
     expect(header).toContain("|| root.classList.contains('has-campaign-sheet')");
     expect(siteNav).toContain(":global(html[lang]) .nav-wrap.is-away { transform: translateY(-100%); opacity: 0; }");
-    expect(siteNav).toContain("grid-template-areas: 'menu . mark chip . profile search';");
-    expect(siteNav).toContain("grid-template-areas: 'menu . mark chip . profile .';");
-    expect(siteNav).toContain('grid-template-columns: 44px minmax(0, 1fr) calc(var(--nav-lockup) * 5.7 + 13px) calc(var(--nav-lockup) * 8.27 + 13px) minmax(0, 1fr) 44px 44px;');
+    // Site pages carry the phone tab bar, whose Me tab is the profile door, so
+    // their top bar has no profile track: menu, the centred lockup, search.
+    // Wing pages have no tab bar and keep the glyph beside search.
+    expect(siteNav).toContain("grid-template-areas: 'menu . mark chip . search';");
+    expect(siteNav).toContain("grid-template-areas: 'menu . mark chip . .';");
+    expect(siteNav).toContain('grid-template-columns: 44px minmax(0, 1fr) calc(var(--nav-lockup) * 5.7 + 13px) calc(var(--nav-lockup) * 8.27 + 13px) minmax(0, 1fr) 44px;');
+    expect(siteNav).not.toContain("'menu . mark chip . profile");
     expect(siteNav).toContain(":global(html[lang]) .nav__chip::before {");
     expect(siteNav).toContain(":global(html[lang]) .nav__burger:not([aria-expanded='true']) .nav__burger-line:nth-child(2) { opacity: 0; }");
     expect(siteNav).toContain("? '(max-width: 1039.5px)' : '(max-width: 919.5px)');");

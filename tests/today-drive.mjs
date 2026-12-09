@@ -547,10 +547,13 @@ async function drive(BASE, browser) {
         cardHeights: cardRects.map((rect) => rect.height),
         iconSizes: iconRects.map((rect) => [rect.width, rect.height]),
         iconInsets: iconRects.map((rect, index) => rect.top - cardRects[index].top),
-        // One scrolling row on a phone: every card shares the row's top and
-        // the same column pitch.
+        // A new visitor's twelve signs on a phone: three rows of four, one
+        // column pitch and one row pitch, all on the first screen above the
+        // tab bar.
         rowTops: cardRects.map((rect) => rect.top - cardRects[0].top),
-        columnPitches: cardRects.slice(1).map((rect, index) => rect.left - cardRects[index].left),
+        columnLefts: cardRects.map((rect) => rect.left - cardRects[0].left),
+        lastCardBottom: cardRects.at(-1).bottom + scrollY,
+        firstScreenBottom: document.querySelector('[data-mobile-dock]')?.getBoundingClientRect().top ?? innerHeight,
       });
     }));
   }));
@@ -570,9 +573,16 @@ async function drive(BASE, browser) {
       && fallbackEvidence.cardHeights.every((height) => height === 82)
       && fallbackEvidence.iconSizes.every(([width, height]) => width === 30 && height === 30)
       && fallbackEvidence.iconInsets.every((inset) => inset === 10)
-      && fallbackEvidence.rowTops.every((top) => top === 0)
-      && fallbackEvidence.columnPitches.every((pitch) => pitch === fallbackEvidence.columnPitches[0] && pitch > 0),
+      && fallbackEvidence.rowTops.every((top, index) => top === Math.floor(index / 4) * fallbackEvidence.rowTops[4])
+      && fallbackEvidence.rowTops[4] > 82
+      && fallbackEvidence.columnLefts.every((left, index) => left === (index % 4) * fallbackEvidence.columnLefts[1])
+      && fallbackEvidence.columnLefts[1] > 0,
     JSON.stringify(fallbackEvidence),
+  );
+  check(
+    '412px new visitor sees all twelve signs on the first screen, above the tab bar',
+    fallbackEvidence.lastCardBottom <= fallbackEvidence.firstScreenBottom,
+    `${fallbackEvidence.lastCardBottom}/${fallbackEvidence.firstScreenBottom}`,
   );
   await fallbackMobile.setViewportSize({ width: 375, height: 812 });
   const fallbackNarrowWidth = await fallbackMobile.evaluate(() => ({
@@ -586,6 +596,59 @@ async function drive(BASE, browser) {
   );
   if (OUT) await fallbackMobile.screenshot({ path: `${OUT}/today-empty-375.png`, fullPage: true });
   await fallbackMobile.close();
+
+  // A phone that remembers a sign opens on that sign's reading: the whole
+  // card, on its painting, on the first screen above the tab bar, and nothing
+  // moves while the page loads.
+  const returningPhone = await newTodayPage(browser, {
+    viewport: { width: 390, height: 664 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+  });
+  await observeLayoutShifts(returningPhone);
+  await returningPhone.addInitScript(() => {
+    localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+  });
+  await returningPhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  await returningPhone.waitForFunction(() => (
+    document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') === '#today-sun-sign-leo'
+  ));
+  const returningPhoneCls = await measuredCls(returningPhone);
+  const returningPhoneState = await returningPhone.evaluate(() => {
+    const card = document.querySelector('#today-sun-sign-reading [data-today-sun-sign="leo"]');
+    const rect = card.getBoundingClientRect();
+    return {
+      scrollY,
+      top: rect.top,
+      bottom: rect.bottom,
+      firstScreenBottom: document.querySelector('[data-mobile-dock]')?.getBoundingClientRect().top ?? innerHeight,
+      art: getComputedStyle(card, '::before').backgroundImage,
+      line: card.querySelector('.today-sign-reading__line')?.textContent?.trim().length ?? 0,
+      page: document.documentElement.scrollWidth,
+      viewport: innerWidth,
+    };
+  });
+  check('390px stored Sun sign loads with exactly zero CLS', returningPhoneCls === 0, String(returningPhoneCls));
+  check(
+    '390px stored Sun sign reading is whole on the first screen, above the tab bar',
+    returningPhoneState.scrollY === 0
+      && returningPhoneState.top > 0
+      && returningPhoneState.bottom <= returningPhoneState.firstScreenBottom
+      && returningPhoneState.line > 20,
+    JSON.stringify(returningPhoneState),
+  );
+  check(
+    '390px stored Sun sign reading sits on its own sign painting',
+    returningPhoneState.art.includes('/assets/sign-art/leo-720.webp'),
+    returningPhoneState.art,
+  );
+  check(
+    '390px stored Sun sign has no horizontal overflow',
+    returningPhoneState.page <= returningPhoneState.viewport,
+    `${returningPhoneState.page}/${returningPhoneState.viewport}`,
+  );
+  if (OUT) await returningPhone.screenshot({ path: `${OUT}/today-stored-sign-390.png` });
+  await returningPhone.close();
 
   const reduced = await newTodayPage(browser, {
     viewport: { width: 900, height: 800 },

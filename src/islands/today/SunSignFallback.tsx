@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { SIGNS, type Sign } from '../../lib/signs';
 import { signDateRange } from '../../lib/sign-display';
@@ -15,6 +16,8 @@ interface Props {
   /** The house the edition's Moon falls in, counted from each Sun sign. */
   sunSignHouses?: Record<string, number>;
   editionDate: string;
+  /** How the notes are made, with the reading confidence: the page's static HTML, placed after the picker. */
+  about?: ComponentChildren;
 }
 
 interface PastelSignIconProps {
@@ -91,6 +94,7 @@ export default function SunSignFallback({
   sunSignLines,
   sunSignHouses = {},
   editionDate,
+  about,
 }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -134,7 +138,7 @@ export default function SunSignFallback({
   };
 
   return (
-    <div class="today-fallback">
+    <div class={`today-fallback${active && dailyLine && hasInteracted ? ' today-fallback--picked' : ''}`}>
       <div class="today-fallback__intro">
         <h3>Start with your Sun sign</h3>
         <p>{introCopy}</p>
@@ -165,9 +169,11 @@ export default function SunSignFallback({
                 if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
                   return;
                 }
-                // Let the native fragment jump finish before the result grid
-                // narrows to the selected sign. Modified clicks stay native.
-                window.setTimeout(() => chooseSign(sign.slug), 0);
+                // Narrow to the chosen sign now: the render lands before the
+                // native fragment jump, which then goes straight to the note
+                // itself, not to where its row stood among the twelve.
+                // Modified clicks stay native.
+                chooseSign(sign.slug);
               }}
             >
               <PastelSignIcon sign={sign} size={30} className="today-sign__icon" />
@@ -177,6 +183,10 @@ export default function SunSignFallback({
           ))}
         </div>
       </nav>
+
+      {/* The answer leads on a phone (the page's stylesheet lays the stored
+          sign's note first); the reason and its confidence follow here. */}
+      {about}
 
       <div
         id="today-sun-sign-reading"
