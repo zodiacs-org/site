@@ -15,12 +15,6 @@ interface Props {
   sunSignLines: Record<string, string>;
   /** The house the edition's Moon falls in, counted from each Sun sign. */
   sunSignHouses?: Record<string, number>;
-  /**
-   * Each sign's card picture, drawn by the page (src/lib/sign-dial.ts): the
-   * clock face, its hand on that sign's disc, the sign's figure and the Moon
-   * on the disc of the sign it is in. Decoration: the title says the same.
-   */
-  sunSignDials?: Record<string, string>;
   editionDate: string;
   /** How the notes are made, with the reading confidence: the page's static HTML, placed after the picker. */
   about?: ComponentChildren;
@@ -117,7 +111,6 @@ export default function SunSignFallback({
   comparisonUnavailable = false,
   sunSignLines,
   sunSignHouses = {},
-  sunSignDials = {},
   editionDate,
   about,
 }: Props) {
@@ -225,7 +218,6 @@ export default function SunSignFallback({
             style={`--sign:${active.hue}`}
             data-today-sun-sign={active.slug}
           >
-            {sunSignDials[active.slug] && <span class="today-dial" aria-hidden="true" dangerouslySetInnerHTML={{ __html: sunSignDials[active.slug] }} />}
             <PastelSignIcon sign={active} size={46} tier={128} className="today-sign-reading__icon" />
             <p class="kicker">Your quick read</p>
             <h3 class="today-sign-reading__title">
@@ -252,7 +244,6 @@ export default function SunSignFallback({
                 style={`--sign:${sign.hue}`}
                 data-today-sun-sign={sign.slug}
               >
-                {sunSignDials[sign.slug] && <span class="today-dial" aria-hidden="true" dangerouslySetInnerHTML={{ __html: sunSignDials[sign.slug] }} />}
                 <PastelSignIcon sign={sign} size={38} tier={128} className="today-sign-reading__icon" />
                 <h3 class="today-sign-reading__title">
                   <span>{sign.name}</span>

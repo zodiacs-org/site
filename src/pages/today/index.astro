@@ -20,7 +20,6 @@ import { eventsPublication as eventsData } from '../../lib/events/site-publicati
 import { CONTEXT_TERMS } from '../../data/context-help';
 import type { Daily } from '../../lib/daily';
 import type { DailyPublication } from '../../lib/daily-publication';
-import { signDialHtml } from '../../lib/sign-dial';
 import { editionDateLabel } from '../../lib/edition-freshness';
 import { ASPECT_GLYPH, PLANET_GLYPH } from '../../lib/glyphs/paths';
 import { livingChartCaptureEnabled, livingChartSyncEnabled } from '../../lib/living-chart/feature-flags';
@@ -60,8 +59,6 @@ const sunSignReadings = Object.fromEntries(
     text: entry.todayLine.text,
     receipt: entry.todayLine.receipt,
     house: entry.todayLine.house,
-    // The card's picture, drawn here so its layout numbers stay out of the page's script.
-    dial: signDialHtml(entry.sign, entry.todayLine.house),
   }]),
 );
 const livingChartEnabled = livingChartCaptureEnabled({
@@ -1156,8 +1153,6 @@ const monthDay = (iso: string) => ({
     padding: 16px 0;
     border-bottom: 1px solid var(--hair-1);
   }
-  /* The card's picture is drawn only where the note is a card (phones, below). */
-  .today-dial { display: none; }
   .today-sign-reading__icon {
     display: block;
     grid-area: icon;
@@ -1741,8 +1736,7 @@ const monthDay = (iso: string) => ({
       -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent);
       mask-image: linear-gradient(90deg, #000 86%, transparent);
     }
-    /* The streak sits top left, over the scrollwork: the band of discs rises to the right. */
-    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-card__head { top: 12px; right: auto; left: 12px; z-index: 2; }
+    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-card__head { top: 12px; right: 12px; z-index: 2; }
     :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-streak {
       grid-template-columns: max-content max-content;
       padding: 5px 11px;
@@ -1752,10 +1746,22 @@ const monthDay = (iso: string) => ({
     }
     :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-streak__count { font-size: 17px; }
 
-    /* The note as a card: the sign's picture, its disc and name, the line,
-       and the whole card a link to the full horoscope. The picture takes
+    /* The note as a card: the sign's painting, its disc and name, the line,
+       and the whole card a link to the full horoscope. The painting takes
        whatever height the reserved row has left, so a shorter line never
        leaves a gap. */
+    .today-sign-reading[data-today-sun-sign="aries"] { --today-art: url('/assets/sign-card/aries-720.webp'); }
+    .today-sign-reading[data-today-sun-sign="taurus"] { --today-art: url('/assets/sign-card/taurus-720.webp'); }
+    .today-sign-reading[data-today-sun-sign="gemini"] { --today-art: url('/assets/sign-card/gemini-720.webp'); }
+    .today-sign-reading[data-today-sun-sign="cancer"] { --today-art: url('/assets/sign-card/cancer-720.webp'); }
+    .today-sign-reading[data-today-sun-sign="leo"] { --today-art: url('/assets/sign-card/leo-720.webp'); }
+    .today-sign-reading[data-today-sun-sign="virgo"] { --today-art: url('/assets/sign-card/virgo-720.webp'); }
+    .today-sign-reading[data-today-sun-sign="libra"] { --today-art: url('/assets/sign-card/libra-720.webp'); }
+    .today-sign-reading[data-today-sun-sign="scorpio"] { --today-art: url('/assets/sign-card/scorpio-720.webp'); }
+    .today-sign-reading[data-today-sun-sign="sagittarius"] { --today-art: url('/assets/sign-card/sagittarius-720.webp'); }
+    .today-sign-reading[data-today-sun-sign="capricorn"] { --today-art: url('/assets/sign-card/capricorn-720.webp'); }
+    .today-sign-reading[data-today-sun-sign="aquarius"] { --today-art: url('/assets/sign-card/aquarius-720.webp'); }
+    .today-sign-reading[data-today-sun-sign="pisces"] { --today-art: url('/assets/sign-card/pisces-720.webp'); }
     :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-reading--compact,
     .today-sign-reading:not(.today-sign-reading--compact) {
       grid-template-columns: 44px minmax(0, 1fr);
@@ -1769,49 +1775,17 @@ const monthDay = (iso: string) => ({
       border-radius: 22px;
       background: color-mix(in oklab, var(--sign) 6%, var(--void-1));
     }
-    /* The picture is a dial in layers (src/lib/sign-dial.ts places them):
-       the clock face, its hand, the sign's figure and the Moon. The hand
-       swings in and settles on the reader's own disc; the Moon sits on the
-       disc of the sign it is in today. The scene keeps 16:9 and covers the
-       row whatever height the row has. */
-    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-reading--compact .today-dial,
-    .today-sign-reading:not(.today-sign-reading--compact) .today-dial {
-      display: block;
-      position: relative;
+    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-reading--compact::before,
+    .today-sign-reading:not(.today-sign-reading--compact)::before {
+      content: '';
       grid-area: art;
       align-self: stretch;
       margin: 0 -18px -22px;
-      overflow: hidden;
-      container-type: size;
-      background: var(--void-2);
-      -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent);
-      mask-image: linear-gradient(180deg, #000 60%, transparent);
+      background: var(--void-2) var(--today-art) 50% 30% / cover no-repeat;
+      -webkit-mask-image: linear-gradient(180deg, #000 52%, transparent);
+      mask-image: linear-gradient(180deg, #000 52%, transparent);
       transform-origin: 50% 30%;
       animation: today-art-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-    .today-dial__scene {
-      position: absolute;
-      top: 0;
-      left: 50%;
-      width: 100%;
-      width: max(100cqw, 177.78cqh);
-      aspect-ratio: 16 / 9;
-      transform: translateX(-50%);
-    }
-    .today-dial__scene span { position: absolute; background: 0 0 / 100% 100% no-repeat; }
-    .today-dial__plate { inset: 0; }
-    .today-dial__hand { filter: drop-shadow(1px 3px 2px rgba(0, 0, 0, 0.62)); }
-    .today-dial__hand > span {
-      inset: 0;
-      background-image: url('/assets/sign-dial/hand.webp');
-      transform: rotate(var(--dial-turn));
-      animation: today-dial-hand 1500ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
-    }
-    .today-dial__scene .today-dial__moon {
-      border-radius: 50%;
-      background-image: url('/assets/sign-dial/moon.webp');
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
-      animation: today-dial-moon 500ms var(--ease-soft) 1100ms both;
     }
     :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-reading--compact .today-sign-reading__icon,
     .today-sign-reading:not(.today-sign-reading--compact) .today-sign-reading__icon {
@@ -1892,14 +1866,6 @@ const monthDay = (iso: string) => ({
     from { opacity: 0; transform: scale(1.04); }
     to { opacity: 1; transform: scale(1); }
   }
-  @keyframes today-dial-hand {
-    from { transform: rotate(calc(var(--dial-turn) + 24deg)); }
-    to { transform: rotate(var(--dial-turn)); }
-  }
-  @keyframes today-dial-moon {
-    from { opacity: 0; transform: scale(0.6); }
-    to { opacity: 1; transform: scale(1); }
-  }
   /* Phones: reserve two lines for the headline. On smaller screens the
      peak note gives way to the dates (the peak day carries its own label). */
   @media (max-width: 640px) {
@@ -1946,9 +1912,7 @@ const monthDay = (iso: string) => ({
       .today-sign-reading:not(.today-sign-reading--compact) { transform: none; }
     }
     .today-hero__wheel,
-    .today-dial,
-    .today-dial__hand > span,
-    .today-dial__moon { animation: none; }
+    .today-sign-reading::before { animation: none; }
   }
 </style>
 

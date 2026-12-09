@@ -83,7 +83,7 @@ interface Props {
   bodies: DailyBody[];
   upcomingDays?: UpcomingSkyDay[];
   weatherSamples?: SkyWeatherSamples;
-  sunSignReadings: Record<string, { text: string; receipt: string; house?: number; dial?: string }>;
+  sunSignReadings: Record<string, { text: string; receipt: string; house?: number }>;
   livingChartEnabled?: boolean;
   livingChartSyncEnabled?: boolean;
   generatorVersion: string;
@@ -271,10 +271,6 @@ export default function TodayBrief({
     ))),
     [sunSignReadings],
   );
-  const sunSignDials = useMemo(
-    () => Object.fromEntries(Object.entries(sunSignReadings).map(([sign, reading]) => [sign, reading.dial ?? ''])),
-    [sunSignReadings],
-  );
   const snapshotCapturedAt = useMemo(
     () => new Date().toISOString(),
     [chart?.id],
@@ -426,7 +422,6 @@ export default function TodayBrief({
               comparisonUnavailable={comparisonUnavailable}
               sunSignLines={publishedSunSignLines}
               sunSignHouses={sunSignHouses}
-              sunSignDials={sunSignDials}
               editionDate={editionDate}
               about={about}
             />

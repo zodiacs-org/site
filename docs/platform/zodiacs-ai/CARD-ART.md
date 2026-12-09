@@ -65,19 +65,16 @@ rejected by the owner and is not used anywhere.
 
 ## The twelve sign paintings (2026-12-09)
 
-The site's sign paintings (`public/assets/sign-art/`) and the layers of the
-Today card's dial (`public/assets/sign-dial/`) are put together by
-`node scripts/build-sign-dial.mjs --masters <dir>` from pieces generated on
+The site's sign paintings (`public/assets/sign-art/`) and the closer cut the
+phone cards show (`public/assets/sign-card/`) are put together by
+`node scripts/build-sign-art.mjs --masters <dir>` from pieces generated on
 Higgsfield (model `nano_banana_3`, PNG, thinking level high). The originals
 are not in the repository. Each can be downloaded again from its job and
 saved in `<dir>` under the name below.
 
 | File in `<dir>` | What it is | Job |
 | --- | --- | --- |
-| `plate.png` | The clock face with its band of ten discs, 8k | `590ba50e-80ec-4815-9a03-386e895b9a10` |
-| `plate-nohand.png` | The same picture with its hand taken out, 8k | `b1d235db-fec1-41a6-ba93-6346fd1ac0b3` |
-| `hand.png` | The clock hand alone on black, 4k | `b23c91d8-d343-44f3-853a-e1e5ad8d2c5d` |
-| `moon.png` | The Moon alone on black, 4k | `ce49bced-9fe9-46c1-a793-40ce5a4e9ebf` |
+| `plate.png` | The clock face with its band of ten discs and its hand, 8k | `590ba50e-80ec-4815-9a03-386e895b9a10` |
 | `fig-aries.png` | Ram | `1c587991-80a2-439d-9a4a-bc173aebc3ad` |
 | `fig-taurus.png` | Bull | `78db2dab-712b-4cc3-9726-9d458632bc60` |
 | `fig-gemini.png` | Twins | `219664ae-c2e5-4cc1-8fc3-9d51a900674f` |
@@ -110,8 +107,15 @@ What the script does with them:
   the canonical glyph (`public/assets/sdk/zodiac-icons/circle/`) of the sign
   that sits there. The generated discs had wrong hues and uneven glyphs;
   painted this way every run of signs along the band is exact.
-- Lays the hand to rest on the sign's own disc and sets the figure under the
-  band, over its cast shadow.
+- Sets the figure under the band, over its cast shadow. The clock hand is
+  the photograph's own and stays where it was photographed.
+
+Three more pieces were generated for a Today card whose hand moved to the
+reader's disc with a Moon on the band, built and taken out again at the
+owner's request on 2026-12-09. The script does not use them: the clock face
+without its hand (`b1d235db-fec1-41a6-ba93-6346fd1ac0b3`), the hand alone
+(`b23c91d8-d343-44f3-853a-e1e5ad8d2c5d`) and the Moon alone
+(`ce49bced-9fe9-46c1-a793-40ce5a4e9ebf`).
 
 Rules the pictures follow, from the owner's review of the samples: dark, in
 the manner of the earlier paintings; flat discs with no raised rims, each

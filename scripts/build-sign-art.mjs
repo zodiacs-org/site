@@ -1,31 +1,24 @@
 #!/usr/bin/env node
-// The sign paintings, and the layers of the Today card's moving dial.
+// The twelve sign paintings.
 //
-//   node scripts/build-sign-dial.mjs --masters <dir> [--cache <dir>] [--check <dir>]
+//   node scripts/build-sign-art.mjs --masters <dir> [--cache <dir>] [--check <dir>]
 //
-// Every sign's picture is put together here from four photographed pieces: one
-// clock-face background, that sign's sculpted figure, the clock hand and, on the
-// Today card only, the Moon. <dir> holds the generated originals (never
-// committed; docs/platform/zodiacs-ai/CARD-ART.md names each one's source):
+// Every sign's picture is put together here from two photographed pieces: one
+// clock-face background, with its own clock hand, and that sign's sculpted
+// figure. <dir> holds the generated originals (never committed;
+// docs/platform/zodiacs-ai/CARD-ART.md names each one's source):
 //
-//   plate.png          the clock face with its band of ten discs
-//   plate-nohand.png   the same picture with its hand taken out
+//   plate.png          the clock face with its band of ten discs and its hand
 //   fig-<sign>.png     each figure, alone on black (twelve)
-//   hand.png           the clock hand, alone on black, pointing left
-//   moon.png           the Moon, alone on black
 //
 // It writes
-//   public/assets/sign-art/<sign>-{720,1200}.webp   the flat painting, hand on the sign's own disc
-//   public/assets/sign-dial/plate-<sign>.webp       the card's background with that sign on the middle disc
-//   public/assets/sign-dial/fig-<sign>.webp         the figure with its cast shadow
-//   public/assets/sign-dial/card-<sign>-720.webp    background, hand and figure as one picture (the Signs tab)
-//   public/assets/sign-dial/{hand,moon}.webp
-//   src/data/sign-dial.json                         where each layer sits, read by src/lib/sign-dial.ts
+//   public/assets/sign-art/<sign>-{720,1200}.webp   the painting
+//   public/assets/sign-card/<sign>-720.webp         a closer cut of the same scene, for the phone cards
 //
 // The discs are not the photograph's own: each keeps its photographed light
 // (gloss, edge shading, focus) and is repainted with the brand hue and the
 // canonical glyph of the sign that sits there, so twelve backgrounds come from
-// one picture and every possible run of signs along the band is exact.
+// one picture, each with its own sign on the middle disc.
 //
 // libvips output, so the pictures are not in the drift job. Run
 // scripts/build-sign-art-avif.mjs afterwards for the AVIF copies. --cache keeps
@@ -42,14 +35,13 @@ const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? pro
 const MASTERS = arg('--masters');
 const CACHE = arg('--cache');
 const CHECK = arg('--check');
-if (!MASTERS) { console.error('usage: node scripts/build-sign-dial.mjs --masters <dir> [--cache <dir>] [--check <dir>]'); process.exit(1); }
+if (!MASTERS) { console.error('usage: node scripts/build-sign-art.mjs --masters <dir> [--cache <dir>] [--check <dir>]'); process.exit(1); }
 for (const dir of [CACHE, CHECK]) if (dir) mkdirSync(dir, { recursive: true });
 
 const ICONS = path.join(ROOT, 'public/assets/sdk/zodiac-icons/circle');
 const ART_OUT = path.join(ROOT, 'public/assets/sign-art');
-const DIAL_OUT = path.join(ROOT, 'public/assets/sign-dial');
-const DATA_OUT = path.join(ROOT, 'src/data/sign-dial.json');
-mkdirSync(DIAL_OUT, { recursive: true });
+const CARD_OUT = path.join(ROOT, 'public/assets/sign-card');
+mkdirSync(CARD_OUT, { recursive: true });
 
 const W = 4992, H = 3328; // the working size of the background
 const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
@@ -64,37 +56,18 @@ const signAt = (slot, middle) => SIGNS[(SIGNS.indexOf(middle) + slot - MIDDLE + 
 
 // ---- layout ---------------------------------------------------------------
 // All in pixels of the 4992 x 3328 background.
-const HAND = {
-  pivot: [4900, 1100], // the hand turns about a point off the right edge of the card
-  scale: 1.3, // background pixels per pixel of the 2000-wide hand
-  gap: 1.4, // the tip stops this many disc radii short of the disc's centre
-  length: 4000, // the hand's picture, lengthened along its plain shaft, in its own pixels
-};
-// The Today card shows this window of the background across its width, 16:9.
-const WINDOW = { x0: 400, y0: 0, w: 4000, h: 2250 };
-// Figures: the area each takes, and where its middle sits. The top is found
-// from the figure's own outline, as high as it goes without touching a disc.
-const DIAL_FIG = { area: 1750 * 1200, cx: 2600, minTop: 620, clear: 1.1 };
-const DIAL_FIG_BY_SIGN = {
-  leo: { cx: 2700 },
-  cancer: { cx: 2650, k: 0.92 },
-  gemini: { cx: 2650 },
-  scorpio: { cx: 2700 },
-  sagittarius: { cx: 2700 },
-  capricorn: { cx: 2700 },
-};
+// Figures: the area each takes, and where its middle sits. A figure never
+// touches a disc: it is lowered until its own outline is clear of the band.
 const FLAT_FIG = { area: 2500 * 1700, cx: 2500, cy: 2130, clear: 1.08 };
 const FLAT_FIG_BY_SIGN = {};
-// The Moon sits on the outer edge of its sign's disc.
-const MOON = { size: 1.15, offset: 0.8 };
-// Which discs hold the reader's sign and the Moon, by how many signs the Moon
-// is ahead of the reader's. Slots 1 to 7 are in view; the reader's sign keeps
-// the middle whenever the Moon's disc is still in view from there.
-function dialPlan(ahead) {
-  if (ahead <= 6) { const own = Math.min(MIDDLE, 7 - ahead); return { own, moon: own + ahead }; }
-  const behind = 12 - ahead, own = Math.max(MIDDLE, 1 + behind);
-  return { own, moon: own - behind };
-}
+// The phone cards show a closer cut of the background, 3:2, with the figure
+// tucked up under the band so a short, wide card still holds both.
+const CARD = { x0: 499, y0: 133, w: 3994, h: 2662 };
+const CARD_FIG = { area: 2150 * 1460, cx: 2650, minTop: 930, clear: 1.08 };
+const CARD_FIG_BY_SIGN = {};
+// The photographed hand's arrowhead, which the card's figures keep out of:
+// its tip, the way it runs, and how far along and across it reaches.
+const ARROWHEAD = { tip: [3619, 707], along: [0.74, 0.673], length: 520, half: 200 };
 
 // ---- small tools ----------------------------------------------------------
 const raw1 = (buf, w, h) => sharp(buf, { raw: { width: w, height: h, channels: 1 } });
@@ -375,26 +348,14 @@ function tuckUnder(pts, left, S, clear, minTop, blocked) {
 }
 
 // ---- run ------------------------------------------------------------------
-const pct = (v) => Math.round(v * 10000) / 100;
 (async () => {
   const master = (name) => { const f = path.join(MASTERS, name); if (!existsSync(f)) throw new Error(`missing ${f}`); return f; };
 
-  // 1. the background, with and without its hand, at the working size
-  const withHand = await sharp(master('plate.png')).resize(W, H, { kernel: 'lanczos3' }).removeAlpha().raw().toBuffer();
-  const bare = await (async () => {
-    // only the hand's own region comes from the hand-free picture; the rest stays the approved photograph
-    const x0 = Math.round(0.68 * W), y0 = Math.round(0.17 * H), y1 = Math.round(0.82 * H);
-    const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect x="${x0}" y="${y0}" width="${W - x0 + 200}" height="${y1 - y0}" fill="#fff"/></svg>`);
-    const soft = await sharp({ create: { width: W, height: H, channels: 3, background: '#000' } }).composite([{ input: svg }]).png({ compressionLevel: 1 }).toBuffer()
-      .then((b) => sharp(b).blur(35).extractChannel(0).raw().toBuffer());
-    const patch = await sharp(master('plate-nohand.png')).resize(W, H, { kernel: 'lanczos3' }).removeAlpha().raw().toBuffer();
-    const out = Buffer.alloc(W * H * 3);
-    for (let i = 0; i < W * H; i++) { const t = soft[i] / 255; for (let c = 0; c < 3; c++) out[i * 3 + c] = Math.round(withHand[i * 3 + c] * (1 - t) + patch[i * 3 + c] * t); }
-    return out;
-  })();
+  // 1. the background at the working size
+  const photo = await sharp(master('plate.png')).resize(W, H, { kernel: 'lanczos3' }).removeAlpha().raw().toBuffer();
 
   // 2. the discs, and how the photograph renders the brand hues
-  const S = findSlots(withHand);
+  const S = findSlots(photo);
   const known = S.filter((s) => s.slot >= 1 && s.slot <= 7);
   const k = [0, 1, 2].map((c) => known.map((s) => { const h = rgb(HUE[signAt(s.slot, PHOTOGRAPHED_MIDDLE)]); return (s.M[c] / h[c]) / (lum(s.M) / lum(h)); }).sort((p, q) => p - q)[3]);
   const meanHueLum = SIGNS.reduce((t, s) => t + lum(rgb(HUE[s]).map((v, c) => v * k[c])), 0) / 12;
@@ -403,77 +364,38 @@ const pct = (v) => Math.round(v * 10000) / 100;
   console.log('discs', S.map((s) => `${s.slot}:${Math.round(s.cx)},${Math.round(s.cy)}`).join(' '));
   console.log('white balance', k.map((v) => v.toFixed(3)).join(' '), 'exposure', exposure.map((v) => v.toFixed(2)).join(' '));
 
-  // 3. the twelve backgrounds
+  // 3. the twelve backgrounds, each with its own sign on the middle disc
   let patches = null, icons = null;
-  const plate = (sign) => cached(`bare-${sign}.png`, async () => {
-    if (!patches) { patches = await discLight(bare, S); icons = {}; for (const s of SIGNS) icons[s] = await iconGlyph(s); }
+  const plate = (sign) => cached(`plate-${sign}.png`, async () => {
+    if (!patches) { patches = await discLight(photo, S); icons = {}; for (const s of SIGNS) icons[s] = await iconGlyph(s); }
     console.log('painting the background for', sign);
-    return paintRun(bare, patches, tone, icons, sign);
+    return paintRun(photo, patches, tone, icons, sign);
   });
 
-  // 4. the cut-outs
+  // 4. the figures' cut-outs
   const cut = {};
-  for (const name of [...SIGNS, 'hand', 'moon']) cut[name] = await cached(`cut-${name}.png`, () => cutout(master(SIGNS.includes(name) ? `fig-${name}.png` : `${name}.png`)));
+  for (const sign of SIGNS) cut[sign] = await cached(`cut-${sign}.png`, () => cutout(master(`fig-${sign}.png`)));
 
-  // 5. the hand, 2000 wide, lengthened along its plain shaft so its far end never shows
-  const hand2000 = await sharp(cut.hand).resize(2000).png().toBuffer();
-  const hm = await sharp(hand2000).metadata();
-  const handLong = await sharp({ create: { width: HAND.length, height: hm.height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([
-    { input: await sharp(hand2000).extract({ left: 0, top: 0, width: 1700, height: hm.height }).toBuffer(), left: 0, top: 0 },
-    { input: await sharp(hand2000).extract({ left: 1700, top: 0, width: 290, height: hm.height }).resize(HAND.length - 1700, hm.height, { fit: 'fill' }).toBuffer(), left: 1700, top: 0 },
-  ]).png().toBuffer();
-  const ha = await sharp(handLong).extractChannel(3).raw().toBuffer();
-  let tipX = HAND.length; let axisSum = 0, axisN = 0;
-  for (let y = 0; y < hm.height; y++) for (let x = 0; x < 1000; x++) if (ha[y * HAND.length + x] > 40) { if (x < tipX) tipX = x; if (x >= 400) { axisSum += y; axisN++; } }
-  const axisY = axisSum / axisN;
-  const HS = HAND.scale, handW = HAND.length * HS, handH = hm.height * HS;
-  // where the hand rests for a disc: the distance from the pivot to its tip, and its turn (clockwise, from pointing left)
-  const rest = (s) => {
-    const dx = s.cx - HAND.pivot[0], dy = s.cy - HAND.pivot[1];
-    return { reach: Math.hypot(dx, dy) - HAND.gap * s.a, turn: Math.atan2(dy, dx) * 180 / Math.PI + 180 };
-  };
-
-  // The hand at rest on a disc, as a region the dial's figures keep out of:
-  // wide around the arrowhead and, where asked, narrow along the shaft.
-  const restingHand = (slot, shaft) => {
-    const r = rest(S[slot]), t = r.turn * Math.PI / 180, ux = Math.cos(t), uy = Math.sin(t); // from the tip towards the pivot
-    const tip = [HAND.pivot[0] - ux * r.reach, HAND.pivot[1] - uy * r.reach];
-    return (x, y) => {
-      const along = (x - tip[0]) * ux + (y - tip[1]) * uy, across = Math.abs(-(x - tip[0]) * uy + (y - tip[1]) * ux);
-      if (along < -60 * HS) return false;
-      if (along < 330 * HS) return across < 165 * HS;
-      return shaft && across < 55 * HS;
-    };
-  };
-
-  // 6. the flat paintings
-  const flatSheet = [];
   const figSize = (png, area, kx = 1) => sharp(png).metadata().then((m) => { const w = Math.sqrt(area * m.width / m.height) * kx; return { w, h: w * m.height / m.width }; });
-  // the hand at rest on the middle disc, turned about the pivot: the same in every flat picture
-  const restingHandLayers = await (async () => {
-    const r = rest(S[MIDDLE]);
-    const side = Math.ceil(r.reach + tipX * HS + 40), canvas = 2 * side;
-    const scaled = await sharp(handLong).resize(Math.round(handW), Math.round(handH)).png().toBuffer();
-    const cutW = Math.min(Math.round(handW), Math.round(r.reach + tipX * HS) + side);
-    const laid = await sharp({ create: { width: canvas, height: canvas, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-      .composite([{ input: await sharp(scaled).extract({ left: 0, top: 0, width: cutW, height: Math.round(handH) }).toBuffer(), left: Math.round(side - r.reach - tipX * HS), top: Math.round(side - axisY * HS) }]).png().toBuffer();
-    const turned = await sharp(laid).rotate(r.turn, { background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
-    const tm = await sharp(turned).metadata(), left = HAND.pivot[0] - tm.width / 2, top = HAND.pivot[1] - tm.height / 2;
-    const shadow = await shadowOf(turned, 14, 12, 22, 0.7);
-    return [{ input: shadow.input, left: left + shadow.left, top: top + shadow.top }, { input: turned, left, top }];
-  })();
-  // background, hand, then the figure over its two cast shadows (k scales the shadows with the figure)
+  // background, then the figure over its two cast shadows (k scales the shadows with the figure)
   const compose = async (base, fig, fx, top, k) => {
     const far = await shadowOf(fig, 46 * k, 34 * k, 52 * k, 0.62), near = await shadowOf(fig, 12 * k, 10 * k, 16 * k, 0.7);
     return sharp(base).composite(await fitted([
-      ...restingHandLayers,
       { input: far.input, left: fx + far.left, top: top + far.top }, { input: near.input, left: fx + near.left, top: top + near.top },
       { input: fig, left: fx, top },
     ], W, H)).png({ compressionLevel: 2 }).toBuffer();
   };
+  const arrowhead = (x, y) => {
+    const dx = x - ARROWHEAD.tip[0], dy = y - ARROWHEAD.tip[1];
+    const along = dx * ARROWHEAD.along[0] + dy * ARROWHEAD.along[1], across = Math.abs(-dx * ARROWHEAD.along[1] + dy * ARROWHEAD.along[0]);
+    return along > -80 && along < ARROWHEAD.length && across < ARROWHEAD.half;
+  };
+
+  const flatSheet = [], cardSheet = [];
   for (const sign of SIGNS) {
     const base = await plate(sign);
-    // the figure
+
+    // 5. the painting
     const f = { ...FLAT_FIG, ...(FLAT_FIG_BY_SIGN[sign] || {}) }, size = await figSize(cut[sign], f.area, f.k);
     const fig = await sharp(cut[sign]).resize(Math.round(size.w), Math.round(size.h), { kernel: 'lanczos3' }).png().toBuffer();
     const fx = f.cx - size.w / 2;
@@ -482,58 +404,21 @@ const pct = (v) => Math.round(v * 10000) / 100;
     await sharp(full).resize(1200, 800).webp({ quality: 84, effort: 6 }).toFile(path.join(ART_OUT, `${sign}-1200.webp`));
     await sharp(full).resize(720, 480).webp({ quality: 80, effort: 6 }).toFile(path.join(ART_OUT, `${sign}-720.webp`));
     if (CHECK) flatSheet.push(await sharp(full).resize(900, 600).toBuffer());
-    console.log('flat', sign);
-  }
 
-  // 7. the dial's layers
-  const wx = (x) => pct((x - WINDOW.x0) / WINDOW.w), wy = (y) => pct((y - WINDOW.y0) / WINDOW.h);
-  const ww = (v) => pct(v / WINDOW.w), wh = (v) => pct(v / WINDOW.h);
-  const data = { signs: SIGNS, middle: MIDDLE, plan: [], hand: { width: ww(handW), height: wh(handH), top: wy(HAND.pivot[1] - axisY * HS), originY: pct(axisY / hm.height), rest: {} }, moon: {}, figures: {} };
-  for (let ahead = 0; ahead < 12; ahead++) { const p = dialPlan(ahead); data.plan.push([p.own, p.moon]); }
-  for (const s of S.filter((q) => q.slot >= 1 && q.slot <= 7)) {
-    const r = rest(s), tipAt = r.reach + tipX * HS; // pivot to the picture's left edge
-    data.hand.rest[s.slot] = { left: wx(HAND.pivot[0] - tipAt), originX: pct(tipAt / handW), turn: Math.round(r.turn * 100) / 100 };
-    // the Moon: on the disc's outer edge; on the last disc, which touches the top of the picture, on its left edge
-    const last = s.slot === 7, dir = s.theta + (last ? -Math.PI / 2 : 0), away = (last ? s.a : s.b) * MOON.offset, size = s.b * MOON.size;
-    const mx = s.cx + Math.sin(dir) * away, my = s.cy - Math.cos(dir) * away;
-    data.moon[s.slot] = { left: wx(mx - size / 2), top: wy(my - size / 2), width: ww(size), height: wh(size) };
+    // 6. the phone cards' closer cut
+    const c = { ...CARD_FIG, ...(CARD_FIG_BY_SIGN[sign] || {}) }, csize = await figSize(cut[sign], c.area, c.k);
+    const cfig = await sharp(cut[sign]).resize(Math.round(csize.w), Math.round(csize.h), { kernel: 'lanczos3' }).png().toBuffer();
+    const cx = c.cx - csize.w / 2, ctop = tuckUnder(await outlineOf(cfig, csize.w), cx, S, c.clear, c.minTop, arrowhead);
+    const card = await sharp(await compose(base, cfig, cx, ctop, 0.86)).extract({ left: CARD.x0, top: CARD.y0, width: CARD.w, height: CARD.h }).toBuffer();
+    await sharp(card).resize(720, 480).webp({ quality: 80, effort: 6 }).toFile(path.join(CARD_OUT, `${sign}-720.webp`));
+    if (CHECK) cardSheet.push(await sharp(card).resize(900, 600).toBuffer());
+    console.log(sign, 'painting top', Math.round(top), 'card top', ctop);
   }
-  for (const sign of SIGNS) {
-    const bg = await plate(sign);
-    await sharp(bg).extract({ left: WINDOW.x0, top: WINDOW.y0, width: WINDOW.w, height: WINDOW.h }).resize(1200, 675).webp({ quality: 80, effort: 6 }).toFile(path.join(DIAL_OUT, `plate-${sign}.webp`));
-    const f = { ...DIAL_FIG, ...(DIAL_FIG_BY_SIGN[sign] || {}) }, size = await figSize(cut[sign], f.area, f.k);
-    const fig = await sharp(cut[sign]).resize(Math.round(size.w), Math.round(size.h), { kernel: 'lanczos3' }).png().toBuffer();
-    // Under the band, clear of the hand when it rests on the middle disc. When the Moon is far enough
-    // ahead that the reader's sign sits left of the middle, the figure steps right, out of the arrowhead's way.
-    const pts = await outlineOf(fig, size.w), left0 = f.cx - size.w / 2;
-    const top = tuckUnder(pts, left0, S, f.clear, f.minTop, restingHand(MIDDLE, true));
-    const shift = {};
-    for (const slot of [1, 2, 3]) {
-      const head = restingHand(slot, false), most = WINDOW.x0 + WINDOW.w + 120 - size.w - left0;
-      let by = 0;
-      while (by < most && !clears(pts, left0 + by, top, S, f.clear, head)) by += 40;
-      if (by > 0 && by < most) shift[slot] = ww(by);
-    }
-    // figure and its cast shadow in one picture, with room for the shadow
-    const pad = { l: 40, t: 30, r: 170, b: 190 }, fw = Math.round(size.w) + pad.l + pad.r, fh = Math.round(size.h) + pad.t + pad.b;
-    const far = await shadowOf(fig, 32, 24, 36, 0.62), near = await shadowOf(fig, 9, 7, 11, 0.7);
-    const withShadow = await sharp({ create: { width: fw, height: fh, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(await fitted([
-      { input: far.input, left: pad.l + far.left, top: pad.t + far.top }, { input: near.input, left: pad.l + near.left, top: pad.t + near.top }, { input: fig, left: pad.l, top: pad.t },
-    ], fw, fh)).png().toBuffer();
-    // the same scene as one picture, hand on the middle disc, for cards that do not move
-    await sharp(await compose(bg, fig, left0, top, 0.7)).extract({ left: WINDOW.x0, top: WINDOW.y0, width: WINDOW.w, height: WINDOW.h }).resize(720, 405).webp({ quality: 80, effort: 6 }).toFile(path.join(DIAL_OUT, `card-${sign}-720.webp`));
-    const outW = Math.round(fw * 1200 / WINDOW.w);
-    await sharp(withShadow).resize(outW).webp({ quality: 84, alphaQuality: 90, effort: 6 }).toFile(path.join(DIAL_OUT, `fig-${sign}.webp`));
-    data.figures[sign] = { left: wx(left0 - pad.l), top: wy(top - pad.t), width: ww(fw), height: wh(fh), shift };
-    console.log('dial', sign, 'figure top', top);
-  }
-  await sharp(handLong).resize(Math.round(handW * 1200 / WINDOW.w)).webp({ quality: 86, alphaQuality: 92, effort: 6 }).toFile(path.join(DIAL_OUT, 'hand.webp'));
-  await sharp(cut.moon).resize(132, 132, { fit: 'fill' }).webp({ quality: 88, alphaQuality: 100, effort: 6 }).toFile(path.join(DIAL_OUT, 'moon.webp'));
-  writeFileSync(DATA_OUT, JSON.stringify(data, null, 2) + '\n');
 
   if (CHECK) {
-    await sharp({ create: { width: 3600, height: 1800, channels: 3, background: '#000' } })
-      .composite(flatSheet.map((input, i) => ({ input, left: (i % 4) * 900, top: Math.floor(i / 4) * 600 }))).jpeg({ quality: 84 }).toFile(path.join(CHECK, 'flat.jpg'));
+    for (const [name, sheet] of [['flat.jpg', flatSheet], ['card.jpg', cardSheet]]) {
+      await sharp({ create: { width: 3600, height: 1800, channels: 3, background: '#000' } })
+        .composite(sheet.map((input, i) => ({ input, left: (i % 4) * 900, top: Math.floor(i / 4) * 600 }))).jpeg({ quality: 84 }).toFile(path.join(CHECK, name));
+    }
   }
-  console.log('wrote', path.relative(ROOT, DATA_OUT));
 })().catch((error) => { console.error(error); process.exit(1); });
