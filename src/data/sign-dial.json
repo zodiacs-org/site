@@ -1,0 +1,268 @@
+{
+  "signs": [
+    "aries",
+    "taurus",
+    "gemini",
+    "cancer",
+    "leo",
+    "virgo",
+    "libra",
+    "scorpio",
+    "sagittarius",
+    "capricorn",
+    "aquarius",
+    "pisces"
+  ],
+  "middle": 4,
+  "plan": [
+    [
+      4,
+      4
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      3,
+      7
+    ],
+    [
+      2,
+      7
+    ],
+    [
+      1,
+      7
+    ],
+    [
+      6,
+      1
+    ],
+    [
+      5,
+      1
+    ],
+    [
+      4,
+      1
+    ],
+    [
+      4,
+      2
+    ],
+    [
+      4,
+      3
+    ]
+  ],
+  "hand": {
+    "width": 130,
+    "height": 15.54,
+    "top": 41.21,
+    "originY": 49.38,
+    "rest": {
+      "1": {
+        "left": 13.01,
+        "originX": 76.53,
+        "turn": 357.86
+      },
+      "2": {
+        "left": 27.13,
+        "originX": 65.67,
+        "turn": 2.33
+      },
+      "3": {
+        "left": 40.97,
+        "originX": 55.02,
+        "turn": 7.35
+      },
+      "4": {
+        "left": 53.7,
+        "originX": 45.23,
+        "turn": 12.96
+      },
+      "5": {
+        "left": 65.71,
+        "originX": 35.99,
+        "turn": 20.02
+      },
+      "6": {
+        "left": 77.01,
+        "originX": 27.3,
+        "turn": 29.63
+      },
+      "7": {
+        "left": 87.28,
+        "originX": 19.4,
+        "turn": 45.17
+      }
+    }
+  },
+  "moon": {
+    "1": {
+      "left": -0.6,
+      "top": 43.34,
+      "width": 6.29,
+      "height": 11.19
+    },
+    "2": {
+      "left": 14.69,
+      "top": 29.41,
+      "width": 6.12,
+      "height": 10.87
+    },
+    "3": {
+      "left": 30.18,
+      "top": 18.02,
+      "width": 6,
+      "height": 10.67
+    },
+    "4": {
+      "left": 44.89,
+      "top": 10.4,
+      "width": 5.64,
+      "height": 10.03
+    },
+    "5": {
+      "left": 59.24,
+      "top": 4.46,
+      "width": 5.41,
+      "height": 9.62
+    },
+    "6": {
+      "left": 73.51,
+      "top": 0.51,
+      "width": 5.17,
+      "height": 9.19
+    },
+    "7": {
+      "left": 82.95,
+      "top": 1.71,
+      "width": 4.99,
+      "height": 8.88
+    }
+  },
+  "figures": {
+    "aries": {
+      "left": 33.74,
+      "top": 29.33,
+      "width": 45.78,
+      "height": 67.38,
+      "shift": {
+        "2": 3,
+        "3": 16
+      }
+    },
+    "taurus": {
+      "left": 30.29,
+      "top": 36.44,
+      "width": 52.68,
+      "height": 58.98,
+      "shift": {
+        "2": 7,
+        "3": 16
+      }
+    },
+    "gemini": {
+      "left": 35.26,
+      "top": 32.89,
+      "width": 45.23,
+      "height": 68.13,
+      "shift": {
+        "3": 13
+      }
+    },
+    "cancer": {
+      "left": 33.76,
+      "top": 34.67,
+      "width": 48.23,
+      "height": 55.73,
+      "shift": {
+        "2": 4,
+        "3": 17
+      }
+    },
+    "leo": {
+      "left": 34.64,
+      "top": 29.33,
+      "width": 48.95,
+      "height": 63.16,
+      "shift": {
+        "2": 6,
+        "3": 16
+      }
+    },
+    "virgo": {
+      "left": 34.72,
+      "top": 29.78,
+      "width": 43.83,
+      "height": 70.27,
+      "shift": {
+        "2": 2,
+        "3": 13
+      }
+    },
+    "libra": {
+      "left": 33.54,
+      "top": 33.78,
+      "width": 46.18,
+      "height": 66.8,
+      "shift": {}
+    },
+    "scorpio": {
+      "left": 35.43,
+      "top": 33.33,
+      "width": 47.38,
+      "height": 65.16,
+      "shift": {}
+    },
+    "sagittarius": {
+      "left": 35.24,
+      "top": 30.67,
+      "width": 47.78,
+      "height": 64.67,
+      "shift": {
+        "2": 2,
+        "3": 15
+      }
+    },
+    "capricorn": {
+      "left": 35.59,
+      "top": 33.33,
+      "width": 47.08,
+      "height": 65.56,
+      "shift": {
+        "2": 2,
+        "3": 11
+      }
+    },
+    "aquarius": {
+      "left": 33.72,
+      "top": 29.78,
+      "width": 45.83,
+      "height": 67.29,
+      "shift": {
+        "3": 6
+      }
+    },
+    "pisces": {
+      "left": 34.35,
+      "top": 32,
+      "width": 44.55,
+      "height": 69.16,
+      "shift": {
+        "2": 3,
+        "3": 13
+      }
+    }
+  }
+}

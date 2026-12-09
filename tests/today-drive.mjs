@@ -622,7 +622,10 @@ async function drive(BASE, browser) {
       top: rect.top,
       bottom: rect.bottom,
       firstScreenBottom: document.querySelector('[data-mobile-dock]')?.getBoundingClientRect().top ?? innerHeight,
-      art: getComputedStyle(card, '::before').backgroundImage,
+      art: getComputedStyle(card.querySelector('.today-dial__figure')).backgroundImage,
+      plate: getComputedStyle(card.querySelector('.today-dial__plate')).backgroundImage,
+      hand: getComputedStyle(card.querySelector('.today-dial__hand > span')).transform,
+      dial: card.querySelector('.today-dial')?.getBoundingClientRect().height ?? 0,
       line: card.querySelector('.today-sign-reading__line')?.textContent?.trim().length ?? 0,
       page: document.documentElement.scrollWidth,
       viewport: innerWidth,
@@ -638,9 +641,12 @@ async function drive(BASE, browser) {
     JSON.stringify(returningPhoneState),
   );
   check(
-    '390px stored Sun sign reading sits on its own sign painting',
-    returningPhoneState.art.includes('/assets/sign-art/leo-720.webp'),
-    returningPhoneState.art,
+    '390px stored Sun sign reading sits on its own sign figure, on the dial, with the hand turned to its disc',
+    returningPhoneState.art.includes('/assets/sign-dial/fig-leo.webp')
+      && returningPhoneState.plate.includes('/assets/sign-dial/plate-')
+      && returningPhoneState.hand.startsWith('matrix(')
+      && returningPhoneState.dial >= 108,
+    JSON.stringify({ art: returningPhoneState.art, plate: returningPhoneState.plate, hand: returningPhoneState.hand, dial: returningPhoneState.dial }),
   );
   check(
     '390px stored Sun sign has no horizontal overflow',

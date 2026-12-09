@@ -145,6 +145,26 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
 - `public/assets/zodiac-icons/{48,128,400}/` ← `node scripts/build-icons.mjs`
   (sources in `public/assets/sdk/zodiac-icons/circle/` are SDK-public —
   keep byte-identical)
+- `public/assets/sign-art/{sign}-{720,1200}.webp`, `public/assets/sign-dial/`
+  and `src/data/sign-dial.json` ← `node scripts/build-sign-dial.mjs --masters
+  <dir>` (the twelve sign paintings since 2026-12-09, owner-approved from
+  samples: one photographed clock face, each sign's sculpted figure, and the
+  clock hand resting on that sign's own disc, put together in code. The discs
+  keep their photographed light and are repainted with the brand hue and the
+  canonical glyph of the sign that sits there, so twelve backgrounds come
+  from one picture. The same pieces, as separate layers, draw the Today
+  card's dial on phones: the hand swings in and settles on the reader's
+  disc, and the Moon sits on the disc of the sign it is in that day.
+  `src/lib/sign-dial.ts` places the layers while the page is built, from the
+  house each reading already carries, so nothing of it ships as script;
+  `card-{sign}-720.webp` is the same scene as one picture, for the Signs
+  tab. `<dir>` holds the generated originals, which are not in the
+  repository; `docs/platform/zodiacs-ai/CARD-ART.md` names each one's
+  source. libvips output, so not in the drift job;
+  `src/lib/sign-dial.test.ts` checks the layout and the set of files. Rerun
+  `scripts/build-sign-art-avif.mjs` after it. The share cards, the daily
+  shorts and the assistant cards' daylight twins were drawn from the earlier
+  paintings and keep them until they are redrawn)
 - `public/assets/sign-art/{sign}-{720,960,1200}.avif` ← `node
   scripts/build-sign-art-avif.mjs` (AVIF copies of each sign's published
   1200px WebP painting, which stays untouched; the compatibility pair pages

@@ -63,6 +63,64 @@ before reusing a name.
 The first round of options for these cards, fifteen brass paintings, was
 rejected by the owner and is not used anywhere.
 
+## The twelve sign paintings (2026-12-09)
+
+The site's sign paintings (`public/assets/sign-art/`) and the layers of the
+Today card's dial (`public/assets/sign-dial/`) are put together by
+`node scripts/build-sign-dial.mjs --masters <dir>` from pieces generated on
+Higgsfield (model `nano_banana_3`, PNG, thinking level high). The originals
+are not in the repository. Each can be downloaded again from its job and
+saved in `<dir>` under the name below.
+
+| File in `<dir>` | What it is | Job |
+| --- | --- | --- |
+| `plate.png` | The clock face with its band of ten discs, 8k | `590ba50e-80ec-4815-9a03-386e895b9a10` |
+| `plate-nohand.png` | The same picture with its hand taken out, 8k | `b1d235db-fec1-41a6-ba93-6346fd1ac0b3` |
+| `hand.png` | The clock hand alone on black, 4k | `b23c91d8-d343-44f3-853a-e1e5ad8d2c5d` |
+| `moon.png` | The Moon alone on black, 4k | `ce49bced-9fe9-46c1-a793-40ce5a4e9ebf` |
+| `fig-aries.png` | Ram | `1c587991-80a2-439d-9a4a-bc173aebc3ad` |
+| `fig-taurus.png` | Bull | `78db2dab-712b-4cc3-9726-9d458632bc60` |
+| `fig-gemini.png` | Twins | `219664ae-c2e5-4cc1-8fc3-9d51a900674f` |
+| `fig-cancer.png` | Crab | `e9a23979-7dc1-4bae-9208-3f26204bbc3a` |
+| `fig-leo.png` | Lion | `6159d065-1e4b-46da-a1b1-ea6ca0ddfa5b` |
+| `fig-virgo.png` | Maiden with wheat | `cb01273e-33ee-41a9-8d11-eb443f4e5fec` |
+| `fig-libra.png` | Scales alone, no figure | `d56a6b70-5515-4927-b2e7-6d29fdda2130` |
+| `fig-scorpio.png` | Scorpion | `946df1af-1a9f-4a1b-b985-5146924eed20` |
+| `fig-sagittarius.png` | Centaur archer | `647c79e8-7669-448d-abae-a9704011358e` |
+| `fig-capricorn.png` | Sea-goat | `74d4a46b-2570-4955-9d0c-e939b4b6ea4c` |
+| `fig-aquarius.png` | Water bearer | `a0b0a79b-ddfc-4e61-8e85-6a8d5724a726` |
+| `fig-pisces.png` | Two fish | `e5c6d796-f453-4ebc-9bc8-ca037cc68a4f` |
+
+Each figure was generated at 4k from that sign's earlier painting as the
+reference image, with this prompt (the bracketed parts per sign):
+
+> The same sculpted bas-relief [figure] as in the reference image ([colours
+> and parts], [facing]), isolated: lifted off its plate and photographed
+> alone against a pure, flat, featureless black background, hex 000000. Same
+> three-quarter view as the reference. The whole figure is in frame with a
+> clear black margin on every side, nothing cropped. Soft museum raking light
+> from the upper left, crisp fine detail. No plate, no stars, no ring, no
+> lines, no scrollwork, no shadow or glow on the background, no text.
+
+What the script does with them:
+
+- Cuts each piece out of its black background.
+- Finds the ten discs on the clock face, keeps each disc's photographed
+  light (gloss, edge shading, focus) and repaints it with the brand hue and
+  the canonical glyph (`public/assets/sdk/zodiac-icons/circle/`) of the sign
+  that sits there. The generated discs had wrong hues and uneven glyphs;
+  painted this way every run of signs along the band is exact.
+- Lays the hand to rest on the sign's own disc and sets the figure under the
+  band, over its cast shadow.
+
+Rules the pictures follow, from the owner's review of the samples: dark, in
+the manner of the earlier paintings; flat discs with no raised rims, each
+carrying its sign; an arrow hand, as on the homepage; aged bronze, never
+gold accents; Libra is the scales alone.
+
+The share cards, the daily shorts and the daylight twins below were drawn
+from the earlier paintings and keep them until they are redrawn.
+
 ## The brass pieces (until 0.6.9), published and no longer used
 
 | Piece | Used on |

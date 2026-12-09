@@ -42,7 +42,7 @@ const cards = SIGNS.map((sign) => {
 // The preference never leaves the device.
 const yours = `:is(${SIGNS.map((sign) => `:root[data-your-sign="${sign.slug}"] .horo-card[data-sign="${sign.slug}"]`).join(',')})`;
 const yourSignCss = [
-  ...SIGNS.map((sign) => `.horo-card[data-sign="${sign.slug}"]{--horo-art:url('/assets/sign-art/${sign.slug}-720.webp')}`),
+  ...SIGNS.map((sign) => `.horo-card[data-sign="${sign.slug}"]{--horo-art:url('/assets/sign-dial/card-${sign.slug}-720.webp')}`),
   `@media (max-width:640px){`,
   // Row one is held for the remembered sign from the first byte: the empty
   // box keeps the other eleven out of it while the list is still arriving.
@@ -50,7 +50,7 @@ const yourSignCss = [
   `:root[data-your-sign] .horo-hero p:not(.dateline){display:none}`,
   `:root[data-your-sign] .horo-grid::before{content:'';grid-area:1/1}`,
   `${yours}{grid-area:1/1;grid-template-columns:44px minmax(0,1fr) auto;grid-template-rows:minmax(96px,1fr) auto auto auto;grid-template-areas:'art art art' 'icon name yours' 'today today today' 'go go go';row-gap:10px;margin-bottom:14px;padding:0 18px 18px;overflow:hidden;border:1px solid color-mix(in oklab,var(--sign) 35%,var(--hair-1));border-radius:22px;background:color-mix(in oklab,var(--sign) 6%,var(--void-1))}`,
-  `${yours}::before{content:'';grid-area:art;place-self:stretch;margin:0 -18px -22px;background:var(--void-2) var(--horo-art) 50% 30%/cover no-repeat;-webkit-mask-image:linear-gradient(180deg,#000 52%,transparent);mask-image:linear-gradient(180deg,#000 52%,transparent)}`,
+  `${yours}::before{content:'';grid-area:art;place-self:stretch;margin:0 -18px -22px;background:var(--void-2) var(--horo-art) 50% 0/cover no-repeat;-webkit-mask-image:linear-gradient(180deg,#000 60%,transparent);mask-image:linear-gradient(180deg,#000 60%,transparent)}`,
   `${yours} .horo-card__icon{position:relative;align-self:center;border-radius:50%;box-shadow:0 0 0 3px var(--void-1)}`,
   `${yours} .horo-card__name{align-self:center}`,
   `${yours} .horo-card__name{position:relative;font-family:var(--font-serif);font-size:1.6rem;font-weight:500;line-height:1.1}`,
