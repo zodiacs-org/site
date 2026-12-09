@@ -20,7 +20,8 @@ bounces, shakes, parallax and infinite loops.
 
 Marks always arrive. Cards, tiles and rows may rise once on pages people
 visit occasionally, and on the horoscope pages. Words, controls, heroes and
-results never wait, and Today never moves.
+results never wait, and Today never moves, except the sign card's clock face
+on a phone, which turns with the scroll by the owner's request (see The dial turn).
 
 | Thing | Motion |
 | --- | --- |
@@ -68,7 +69,7 @@ and the checks for marked tags, daily pages and result blocks.
 ## Not moving, on purpose
 
 - Home hero, sign page mastheads, pair page heroes, horoscope heroes: the picture or heading is the LCP element.
-- Today: opened daily, a reader comes for a line of text. Nothing on it is marked, not even cards or discs.
+- Today: opened daily, a reader comes for a line of text. Nothing on it is marked, not even cards or discs. (The sign card's clock face turns with the scroll on a phone; see The dial turn. It is tied to the scroll, never an entrance.)
 - Horoscope readings, heroes and period controls: the reading crossfades in place when the period changes, so it never also rises.
 - Paragraphs, headings, question rows' text, "On this page" lists: words people read.
 - Forms, buttons, place autocomplete, tabs, sign pickers, aspect chips, `details` / `summary`: controls people act on, often many times per visit.
@@ -279,6 +280,21 @@ person it was made for.
 | Reduced motion | The ring is drawn already turned. |
 | Read aloud | Nothing: the ring is `aria-hidden`, since the Sun sign is named in the card beside it. It shows a sign and nothing about the birth. |
 | Code | `src/lib/ring-turn.ts` (the geometry, held to `TILTED_RING_DOTS` by `ring-turn.test.ts`), `src/islands/RingTurn.tsx`, fetched when a full chart starts calculating, beside the engine, so the page's first load carries none of it. |
+
+## The dial turn
+
+By the site owner's request (9 December 2026), the phone sign card on Today
+and on the Signs tab gives its picture depth: as the page scrolls, the clock
+face turns under the sign's figure, which stays still, so the figure reads as
+a carved piece standing above the dial.
+
+| Part | Rule |
+| --- | --- |
+| Where | The stored or chosen sign's card on Today (up to 760px wide) and the "Your sign" card on the Signs tab (up to 640px). Nowhere else. |
+| How | The clock face turns 3.2 degrees clockwise about the centre of the circle its band of discs lies on, so the discs travel along the band and never come nearer the figure. The turn follows the card's place on the screen: at rest where the card first stands (240px from the top on Today, 230px on the Signs tab), turned fully once the card has risen 240px, slowing to a stop (`cubic-bezier(.333, .667, .667, 1)`). Scrolling back turns it back. On a 390px phone the discs travel about 37px in the first 170px of scrolling. The figure and its cast shadow do not move. |
+| What changes | The `rotate` of the card's `::before` only, on the compositor, driven by a CSS view timeline on the card. No script, no layout change. |
+| Reduced motion, and browsers without scroll-driven animations | The still card, the only picture they fetch. |
+| Code | `src/lib/sign-card-glide.mjs` (numbers and CSS, held to the still's placement by `sign-card-glide.test.ts`); the two picture layers come from `scripts/build-sign-art.mjs`. |
 
 ## Files
 

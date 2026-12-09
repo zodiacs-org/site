@@ -145,18 +145,30 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
 - `public/assets/zodiac-icons/{48,128,400}/` ← `node scripts/build-icons.mjs`
   (sources in `public/assets/sdk/zodiac-icons/circle/` are SDK-public —
   keep byte-identical)
-- `public/assets/sign-art/{sign}-{720,1200}.webp` and
-  `public/assets/sign-card/{sign}-720.webp` ← `node scripts/build-sign-art.mjs
-  --masters <dir>` (the twelve sign paintings since 2026-12-09, owner-approved
+- `public/assets/sign-art/{sign}-{720,1200}.webp`,
+  `public/assets/sign-card/{sign}-720.webp` and
+  `public/assets/sign-card/{sign}-{dial-900,figure-720}.webp` ← `node
+  scripts/build-sign-art.mjs --masters <dir>` (the twelve sign paintings since 2026-12-09, owner-approved
   from samples: one photographed clock face with its own clock hand, and each
   sign's sculpted figure, put together in code. The discs keep their
   photographed light and are repainted with the brand hue and the canonical
   glyph of the sign that sits there, so twelve backgrounds come from one
   picture, each with its own sign on the middle disc. `sign-card` is a closer
   cut of the same scene, the figure tucked up under the band, for the phone
-  cards on /today/ and the Signs tab. The pictures are still: a clock hand
+  cards on /today/ and the Signs tab. The paintings are still: a clock hand
   that moved to the reader's disc and a Moon on the band were built and
-  taken out again at the owner's request on 2026-12-09. `<dir>` holds the
+  taken out again at the owner's request on 2026-12-09. On those two phone
+  cards the clock face turns 3.2 degrees under the still figure over the
+  first 240px of scrolling (CSS scroll-driven animation, no script), from
+  the same card cut as two layers, `dial-900` (the clock face with spare
+  picture round it) and `figure-720` (the figure and its shadows on a clear
+  ground), which laid together make the still. Browsers without scroll-driven
+  animations, and readers who ask for reduced motion, get and fetch only the
+  still. The numbers and the CSS are in `src/lib/sign-card-glide.mjs`; the
+  script refuses to write the layers if the turn would show the picture's
+  edge on any card shape or bring a disc under a figure, and
+  `src/lib/sign-card-glide.test.ts` holds the CSS to the still's placement.
+  `<dir>` holds the
   generated originals, which are not in the repository;
   `docs/platform/zodiacs-ai/CARD-ART.md` names each one's source. libvips
   output, so not in the drift job. Rerun `scripts/build-sign-art-avif.mjs`

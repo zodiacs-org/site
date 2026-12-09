@@ -623,6 +623,7 @@ async function drive(BASE, browser) {
       bottom: rect.bottom,
       firstScreenBottom: document.querySelector('[data-mobile-dock]')?.getBoundingClientRect().top ?? innerHeight,
       art: getComputedStyle(card, '::before').backgroundImage,
+      figure: getComputedStyle(card, '::after').backgroundImage,
       line: card.querySelector('.today-sign-reading__line')?.textContent?.trim().length ?? 0,
       page: document.documentElement.scrollWidth,
       viewport: innerWidth,
@@ -637,10 +638,13 @@ async function drive(BASE, browser) {
       && returningPhoneState.line > 20,
     JSON.stringify(returningPhoneState),
   );
+  // Where scroll-driven animations run, the painting is two layers: the
+  // clock face, which turns as the page scrolls, under the still figure.
   check(
-    '390px stored Sun sign reading sits on its own sign painting',
-    returningPhoneState.art.includes('/assets/sign-card/leo-720.webp'),
-    returningPhoneState.art,
+    '390px stored Sun sign reading sits on its own sign painting, dial under figure',
+    returningPhoneState.art.includes('/assets/sign-card/leo-dial-900.webp')
+      && returningPhoneState.figure.includes('/assets/sign-card/leo-figure-720.webp'),
+    `${returningPhoneState.art} / ${returningPhoneState.figure}`,
   );
   check(
     '390px stored Sun sign has no horizontal overflow',
@@ -648,6 +652,36 @@ async function drive(BASE, browser) {
     `${returningPhoneState.page}/${returningPhoneState.viewport}`,
   );
   if (OUT) await returningPhone.screenshot({ path: `${OUT}/today-stored-sign-390.png` });
+  // The dial is at rest at the top of the page and has turned well round
+  // after the first 170px of scrolling; with reduced motion the card keeps
+  // its one still painting.
+  const dialTurn = async (y) => {
+    await returningPhone.evaluate((top) => window.scrollTo(0, top), y);
+    await returningPhone.waitForTimeout(150);
+    return returningPhone.evaluate(() => {
+      const card = document.querySelector('#today-sun-sign-reading [data-today-sun-sign="leo"]');
+      const rotate = getComputedStyle(card, '::before').rotate;
+      return rotate === 'none' ? 0 : Number.parseFloat(rotate);
+    });
+  };
+  const dialAtRest = await dialTurn(0);
+  const dialScrolled = await dialTurn(170);
+  await dialTurn(0);
+  check(
+    '390px stored Sun sign dial rests at the top and turns as the page scrolls',
+    dialAtRest < 0.2 && dialScrolled > 2.5 && dialScrolled <= 3.2,
+    `${dialAtRest}deg at 0px, ${dialScrolled}deg at 170px`,
+  );
+  await returningPhone.emulateMedia({ reducedMotion: 'reduce' });
+  const stillArt = await returningPhone.evaluate(() => {
+    const card = document.querySelector('#today-sun-sign-reading [data-today-sun-sign="leo"]');
+    return { art: getComputedStyle(card, '::before').backgroundImage, figure: getComputedStyle(card, '::after').backgroundImage };
+  });
+  check(
+    '390px stored Sun sign keeps its still painting with reduced motion',
+    stillArt.art.includes('/assets/sign-card/leo-720.webp') && stillArt.figure === 'none',
+    JSON.stringify(stillArt),
+  );
   await returningPhone.close();
 
   // Sign guide hand-off: a visitor who has only read a sign's guide finds

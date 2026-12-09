@@ -27,7 +27,8 @@ import { NATAL_BODY_THEME } from '../../lib/natal-context';
 import { TOOLS_HUB } from '../../lib/nav-tools';
 import { launchFlagOn } from '../../lib/launch-flags';
 import { ART, artSrc, artSrcset } from '../../lib/art';
-import { signBySlug } from '../../lib/signs';
+import { SIGNS, signBySlug } from '../../lib/signs';
+import { signCardGlideCss } from '../../lib/sign-card-glide.mjs';
 import { READING_CONFIDENCE_NOTE } from '../../lib/reading-confidence-note';
 import { SUN_SIGN_READING_CONFIDENCE_LABEL } from '../../lib/sun-sign-reading-confidence';
 import { refinePublishedAnchors, refineRetrogradeWindows, refineTransitMonth } from '../../lib/nasa-instants';
@@ -61,6 +62,17 @@ const sunSignReadings = Object.fromEntries(
     house: entry.todayLine.house,
   }]),
 );
+// On a phone the stored sign's card turns its clock face under the figure as
+// the page scrolls (src/lib/sign-card-glide.mjs). CSS only, written here at
+// build time; it follows the page's own rules, so it is placed after them.
+const signCardGlide = signCardGlideCss({
+  slugs: SIGNS.map((sign) => sign.slug),
+  signCard: (slug) => `.today-sign-reading[data-today-sun-sign="${slug}"]`,
+  card: ':is(:root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-reading--compact, .today-sign-reading:not(.today-sign-reading--compact))',
+  maxWidth: 760,
+  restTop: 240,
+  enter: 'today-art-in',
+});
 const livingChartEnabled = livingChartCaptureEnabled({
   PUBLIC_LIVING_CHART_CAPTURE_ENABLED: process.env.PUBLIC_LIVING_CHART_CAPTURE_ENABLED,
 });
@@ -374,6 +386,7 @@ const monthDay = (iso: string) => ({
           <p class="today-confidence" data-reading-confidence><strong>{SUN_SIGN_READING_CONFIDENCE_LABEL}</strong>. {READING_CONFIDENCE_NOTE}</p>
         </div>
       </TodayBrief>
+      <style is:inline set:html={signCardGlide}></style>
     </section>
 
     <!-- 3. The sky in one line, the same line the home page shows: it opens
