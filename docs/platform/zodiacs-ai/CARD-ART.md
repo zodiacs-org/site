@@ -125,6 +125,93 @@ gold accents; Libra is the scales alone.
 The share cards, the daily shorts and the daylight twins below were drawn
 from the earlier paintings and keep them until they are redrawn.
 
+## Homepage hero film (2026-12-09)
+
+The homepage hero in every language (English, the translated homes and the
+Russian home) shows the picture Dias approved on 2026-12-09, as a poster
+with a short film that fades in over it, the way the earlier film did. None
+of the originals are in the repository; each can be downloaded again from
+its job.
+
+| Step | What it is | Job or script |
+| --- | --- | --- |
+| Picture | The clock face, 10880 x 6120 PNG: Higgsfield `nano_banana_3`, 8k, 16:9, thinking level high, three reference images (the earlier clock face, the sign figures, the disc order) | `7a70eecb-a9ee-44df-ab2e-c9cd409bf5ca` ("hero13") |
+| Ornament | One bronze star with a scroll on each side, 5440 x 3060 PNG, same model at 4k | `66f87eb5-1cd6-4eb2-8f85-1babd58ee653` |
+| Approved picture | The ornament laid into each of the six gaps between the circles (screen blend), every other pixel untouched | `node scripts/build-hero-picture.mjs --picture <hero13.png> --ornament <ornament.png> --out <hero.png> --start-frame <start.jpg>`; it reproduces the approved file pixel for pixel |
+| Start frame | The approved picture at 3840 x 2160, JPEG quality 95 with no chroma subsampling, uploaded to Higgsfield | written by `--start-frame` above |
+| Clip | Kling 3.0 (`kling3_0`), image to video from the start frame, mode `4k`, 5 s, 16:9, sound off, cfg 0.5, no prompt enhancement: 3840 x 2160, 121 frames at 24 fps | `e50a3bc1-8ced-4f28-9d43-e2ab47698965` |
+| Film and posters | The clip forward and back, 240 frames, 10 s, H.264 and AV1 at 1920 x 1080; posters cut from the clip's first frame | `node scripts/build-hero-film.mjs --source <clip.mp4>` |
+
+The picture's prompt:
+
+> A real photograph of a monumental antique astronomical clock face: the same
+> object as reference image 1, with the same deep black enamel, aged dark
+> bronze, low warm museum lighting, rich blacks and crisp photographic
+> sharpness. Closer and looser framing than reference 1: the camera is
+> nearer, so the zodiac ring sweeps through the frame as one broad arc from
+> the lower left to the upper right and only seven signs are in view; the
+> rest of the ring runs out of frame. Inner band: seven flat pastel enamel
+> discs set flush into the black band, with no raised rims, collars or frames
+> around them, each carrying its black zodiac glyph, in true order exactly as
+> in reference image 3: Taurus, Gemini, Cancer, Leo, Virgo, Libra, Scorpio.
+> Middle band: one large sculpted bas-relief figure above each disc, in cream
+> and soft pastel enamel with aged bronze details, exactly the figures of
+> reference image 2: bull, twins, crab, lion, maiden holding wheat, a plain
+> pair of balance scales with no ribbons and no person, scorpion. Outer band,
+> upper left: four large planets as polished pastel enamel spheres set into
+> the band, each as large as a zodiac disc: a crescent Moon, Venus, banded
+> Jupiter, ringed Saturn, leading up to the bronze Sun face at the top. Lower
+> right: the inner dial, with two long slender bronze clock hands tipped with
+> arrowheads sweeping out from the centre, one of them crossing the ring and
+> pointing at the Leo disc. The far left of the frame is calmer and darker.
+> Deep rich blacks, strong contrast, fine crisp detail, gentle depth of field
+> at the far edges. A photograph, not a painting. No text, no lettering, no
+> numerals.
+
+The ornament's prompt:
+
+> A single small flat ornament photographed straight on against a pure,
+> flat, featureless black background, hex 000000: one aged dark bronze
+> eight-pointed star in the centre, flanked on the left and right by a fine
+> slim symmetrical engraved bronze scroll flourish, like a filigree inlay
+> from an antique astronomical clock. Wide and low: the whole ornament is
+> about four times wider than tall and fills most of the frame width. Dim
+> warm museum light, aged dark bronze with soft worn highlights, not shiny,
+> not yellow gold. Flat inlay, almost no relief. Nothing else in the frame,
+> no shadow or glow on the background, no text.
+
+The clip's prompt:
+
+> Slow, smooth cinematic camera move over an antique astronomical clock in a
+> dark room. The camera glides gently and steadily along the curved zodiac
+> band in a slight arc, as if the great dial turns a few degrees. A soft warm
+> glint of light travels slowly across the aged bronze and along the flat
+> pastel sign circles. The clock itself stays exactly as in the image: every
+> circle keeps the same zodiac symbol, crisp and unchanged; the relief
+> figures, the planets in the outer ring, the sun face and the two arrow
+> hands keep their exact shapes. Calm, quiet, slow. No new objects, no text,
+> no people, no camera shake, no flicker.
+
+How it moves, like the earlier film: the camera turns slowly along the band
+in a slight arc while a soft glint of light passes from circle to circle,
+then the film plays back to its first frame (the earlier film was made the
+same way, 5 s forward and 5 s back). Every circle's symbol was checked frame
+by frame and stays crisp and unchanged. The same prompt on Kling 4.0 at 4k
+(job `9a51b86f-3b7b-418e-8974-6c78b3bacd9c`) was not used: it moved twice as
+fast and the picture darkened to half its brightness over the clip. The two
+clips cost 75 credits.
+
+Rules the picture follows, from the owner's review: dark; flat sign circles
+with no raised rims, each carrying its symbol; planets in the outer ring;
+arrow hands like the earlier hero; aged bronze, never gold. The film must not
+change the picture.
+
+The homepage's share card, /today/'s backdrop, /learn/'s closing panel, the
+crops of the earlier poster (`src/lib/hero-crops.ts`, also the homepage's
+three pillar pictures) and the cards drawn by `scripts/build-og-void.mjs`
+still use the earlier poster, `public/assets/hero/zodiacs-hero-poster.jpg`,
+which stays published with the earlier film and every earlier poster.
+
 ## The brass pieces (until 0.6.9), published and no longer used
 
 | Piece | Used on |
