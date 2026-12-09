@@ -549,7 +549,12 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   the same ceiling. The Spanish and Portuguese horoscope cards, the English
   sign and horoscope cards and the pair cards still show the earlier
   paintings: drawn again beside their published cards they would not fit
-  their ceilings (`SIGN_PAINTING_REDRAWN`; CARD-ART.md has the numbers)
+  their ceilings (`SIGN_PAINTING_REDRAWN`; CARD-ART.md has the numbers). No
+  run draws a family that is still on the earlier paintings: `sign-art/` now
+  holds the new ones, so a redraw would put new art under a published name.
+  `--only-art-cards`, `--only-localized-art-cards` and the pair family skip
+  such a family and say so (`onNewPaintings` in `build-og-void.mjs`;
+  `scripts/build-og-void-kept-cards.test.mjs`)
 - `public/assets/og/v8/tool/chart-twins-20261203.jpg` ← `npm run data:og --
   --only-chart-twins-card` (the English /chart-twins/ page's art card,
   owner-chosen 2026-11-26 and redrawn 2026-12-03 (owner-chosen from mockups):

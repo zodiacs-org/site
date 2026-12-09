@@ -1009,10 +1009,27 @@ const ART_PAGE_FAMILIES = {
 };
 
 /**
+ * Whether a family of cards is drawn on the sign paintings of 2026-12-09
+ * (SIGN_PAINTING_REDRAWN). A family that is not is still published on the
+ * earlier paintings, under its plain names, and cannot be drawn again:
+ * public/assets/sign-art/ now holds the new paintings, so a redraw would put
+ * new art under the published names. Every run that could draw such a family
+ * leaves its files alone and says so.
+ * @param {keyof typeof SIGN_PAINTING_REDRAWN} family
+ * @param {string} label
+ */
+function onNewPaintings(family, label) {
+  if (SIGN_PAINTING_REDRAWN[family]) return true;
+  console.log(`  ${label}: kept as published (on the earlier sign paintings; a redraw would replace their art)`);
+  return false;
+}
+
+/**
  * Draws one art page card family, or only the cards named in `only` (their
  * paths), and holds it to the per-card budget and its family's ceiling.
  */
 async function renderArtPageFamily(name, only = null) {
+  if (name === 'pair' && !onNewPaintings('pair', 'sign pair art cards')) return { count: 0, written: 0 };
   const family = ART_PAGE_FAMILIES[name];
   await loadPaintings(family.paintings());
   let written = 0;
@@ -1795,10 +1812,12 @@ if (process.argv.includes('--only-localized-art-cards')) {
     ART.signs[s.slug] = await b64(`public/assets/sign-art/${s.slug}-1200.webp`, 'image/webp');
     ART.icons[s.slug] = await b64(`public/assets/zodiac-icons/400/${s.slug}.webp`, 'image/webp');
   }
+  const localizedSigns = onNewPaintings('localizedSign', 'localized sign guide art cards');
+  const localizedHoroscopes = onNewPaintings('localizedHoroscope', 'Spanish and Portuguese horoscope art cards');
   const cards = ART_CARD_LOCALES.flatMap((locale) => [
     [homeArtCard(locale), artHomeCard(localizedHomeArtCardCopy(locale), `zodiacs.org/${locale}/`, { localized: true })],
-    ...SIGNS.map((s) => [signArtCard(s.slug, locale), localizedSignCard(s, locale)]),
-    ...(HOROSCOPE_ART_CARD_LOCALES.includes(locale) ? SIGNS.map((s) => [localizedHoroscopeArtCard(s.slug, locale), localizedHoroscopeCard(s, locale)]) : []),
+    ...(localizedSigns ? SIGNS.map((s) => [signArtCard(s.slug, locale), localizedSignCard(s, locale)]) : []),
+    ...(localizedHoroscopes && HOROSCOPE_ART_CARD_LOCALES.includes(locale) ? SIGNS.map((s) => [localizedHoroscopeArtCard(s.slug, locale), localizedHoroscopeCard(s, locale)]) : []),
   ]);
   ART.twins = await b64(CHART_TWINS_ART_CARD_ART.src, 'image/webp');
   for (const locale of CHART_TWINS_ART_CARD_LOCALES) cards.push([chartTwinsArtCard(locale), localizedChartTwinsCard(locale)]);
@@ -2017,8 +2036,10 @@ if (process.argv.includes('--only-art-cards')) {
   ART.clock = await b64(THESIS_ART_CARD_ART.src, 'image/jpeg');
   const cards = [
     [HOME_ART_CARD, artHomeCard()],
-    ...SIGNS.map((s) => [signArtCard(s.slug), artSignCard(s)]),
-    ...SIGNS.flatMap((s) => HOROSCOPE_OG_SURFACES.map((surface) => [horoscopeArtCard(s.slug, surface.key), artHoroscopeCard(s, surface)])),
+    ...(onNewPaintings('sign', 'English sign guide art cards') ? SIGNS.map((s) => [signArtCard(s.slug), artSignCard(s)]) : []),
+    ...(onNewPaintings('horoscope', 'English horoscope art cards')
+      ? SIGNS.flatMap((s) => HOROSCOPE_OG_SURFACES.map((surface) => [horoscopeArtCard(s.slug, surface.key), artHoroscopeCard(s, surface)]))
+      : []),
     [CHART_TWINS_ART_CARD, artChartTwinsCard()],
     [THESIS_ART_CARD, artThesisCard()],
   ];
