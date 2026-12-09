@@ -974,13 +974,16 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // same day through MERCURY_RETROGRADE_2027_UPDATED, which it prints.
   ...['/mercury-retrograde/', '/es/mercury-retrograde/', '/fr/mercury-retrograde/', '/it/mercury-retrograde/', '/pt/mercury-retrograde/']
     .map((loc) => [loc, '2026-12-08'] as const),
-  // Question-style answers for searches (seo/gsc-question-answers): the zodiac dates page's heading above the table
-  // and its questions, and one new question each on the Mercury retrograde, rising sign and void-of-course Moon
-  // pages, English only, on the day of the daily edition they were built with, last so they win. The Gemini guide
-  // dates itself from its own `updated` field.
-  ...['/learn/zodiac-dates/', '/mercury-retrograde/', '/rising-sign/', '/void-of-course-moon/']
-    .map((loc) => [loc, '2026-12-09'] as const),
 ]);
+
+// Question-style answers for searches (2026-12-09, the daily edition they were built with), English pages only: the
+// zodiac dates page's heading above the table and its questions, and one new question each on the Mercury
+// retrograde, rising sign and void-of-course Moon pages. Dated after making localized copies, so the translations
+// keep their own dates. The Gemini guide dates itself from its `updated` field; its translations take the date that
+// field held before (QUESTION_ANSWERS_PREVIOUS_LASTMOD), since only the English guide changed.
+const QUESTION_ANSWERS_LASTMOD = '2026-12-09';
+const QUESTION_ANSWERS_ROUTES = new Set(['/learn/zodiac-dates/', '/mercury-retrograde/', '/rising-sign/', '/void-of-course-moon/']);
+const QUESTION_ANSWERS_PREVIOUS_LASTMOD = new Map<string, string>([['/gemini/', '2026-10-16']]);
 
 function getLastmod(loc: string): string {
   const date = EDITORIAL_METADATA[loc]?.modified ?? EVERGREEN_LASTMOD.get(loc);
@@ -1268,10 +1271,15 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       return [{
         ...url,
         loc,
-        lastmod: EVERGREEN_LASTMOD.has(loc) || EDITORIAL_METADATA[loc] ? getLastmod(loc) : url.lastmod,
+        lastmod: EVERGREEN_LASTMOD.has(loc) || EDITORIAL_METADATA[loc]
+          ? getLastmod(loc)
+          : QUESTION_ANSWERS_PREVIOUS_LASTMOD.get(url.loc) ?? url.lastmod,
       }];
     });
   });
+  for (const url of urls) {
+    if (QUESTION_ANSWERS_ROUTES.has(url.loc)) url.lastmod = laterDate(url.lastmod, QUESTION_ANSWERS_LASTMOD);
+  }
   // The placement pages whose sign windows now print NASA JPL Horizons' dates
   // (src/lib/nasa-instants.ts), one day off before on at least one edge.
   for (const slug of NASA_WINDOW_PLACEMENTS) {

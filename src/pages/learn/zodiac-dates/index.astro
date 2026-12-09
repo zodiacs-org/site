@@ -16,6 +16,9 @@ import {
 const PAGE_URL = 'https://zodiacs.org/learn/zodiac-dates/';
 const CSV_URL = PAGE_URL + 'zodiac-dates.csv';
 const PAGE_DATE = '2026-10-16';
+// The Article's dateModified: the questions and the heading above the table (2026-12-09), the page's sitemap
+// date. The dataset keeps PAGE_DATE, since the table's data did not change.
+const ARTICLE_MODIFIED = '2026-12-09';
 const [currentYear, nextYear] = INGRESS_YEARS;
 const headline = 'The living correspondence chart';
 const description =
@@ -79,7 +82,7 @@ const jsonLd = [
     description,
     url: PAGE_URL,
     datePublished: PAGE_DATE,
-    dateModified: PAGE_DATE,
+    dateModified: ARTICLE_MODIFIED,
     author: EDITOR_AUTHOR,
     publisher: { '@id': 'https://zodiacs.org/#org' },
     mainEntityOfPage: { '@type': 'WebPage', '@id': PAGE_URL },

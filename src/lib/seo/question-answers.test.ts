@@ -22,7 +22,7 @@ const frontmatter = (source: string, field: string) =>
 /** Markdown prose as a reader meets it: links as their words, lines joined. */
 const prose = (text: string) => text.replace(/\[([^\]]*)\]\([^)]*\)/gu, '$1').replace(/\s+/gu, ' ').trim();
 
-const GEMINI_ANSWER = 'Gemini birthdays fall from about May 21 to June 20. If you were born in that window, your Sun is usually in Gemini. The edges shift by a day or so each year, so if you were born on May 20, 21 or 22, or June 20 or 21, run your birth chart to see your exact Sun sign.';
+const GEMINI_ANSWER = 'Gemini birthdays fall from about May 21 to June 21 each year. If you were born close to May 21 or June 21, check your birth chart, because the exact change time depends on the year and your time zone.';
 
 describe('Gemini guide answers the birth date question', () => {
   it('names the birth dates in the title and description', async () => {
@@ -117,7 +117,7 @@ const ADDED = [
   {
     page: 'pages/mercury-retrograde/index.astro',
     q: 'Is Mercury in retrograde right now?',
-    a: '`${status} Mercury looks like it moves backward about three or four times a year, for roughly three weeks each time, because of how Earth passes it. The table lists every retrograde through ${lastYear} with its start and end dates, in universal time.`',
+    a: "'The status card at the top of this page gives Mercury’s state on the date it shows, and the dates table lists every window. Mercury is the faster, inner planet: when it overtakes Earth on the inside, it looks from Earth like it moves backward, about three or four times a year for roughly three weeks.'",
   },
   {
     page: 'pages/rising-sign/index.astro',
@@ -144,18 +144,19 @@ describe('tool pages answer the right-now questions', () => {
     expect(source).toContain('the Moon is not void of course. The next void begins');
   });
 
-  it('opens the Mercury answer with the status the page computes, at 40 to 60 words in each state', async () => {
+  it('points the Mercury answer at the dated status card, never at a build-time "right now"', async () => {
     const source = await read('pages/mercury-retrograde/index.astro');
-    expect(source).toContain('const status = active\n');
-    const rest = 'Mercury looks like it moves backward about three or four times a year, for roughly three weeks each time, because of how Earth passes it. The table lists every retrograde through 2030 with its start and end dates, in universal time.';
-    for (const status of [
-      'Mercury is retrograde right now. It stations direct on September 15.',
-      'Mercury is direct right now. The next retrograde runs September 15 to October 10, 2027.',
-      'Mercury is direct right now.',
-    ]) {
-      expect(words(`${status} ${rest}`)).toBeGreaterThanOrEqual(40);
-      expect(words(`${status} ${rest}`)).toBeLessThanOrEqual(60);
-    }
+    const answer = ADDED[1].a.slice(1, -1);
+    expect(answer).not.toContain('${status}');
+    expect(words(answer)).toBeGreaterThanOrEqual(40);
+    expect(words(answer)).toBeLessThanOrEqual(60);
+    // The card sits at the top, above the table and the FAQ, and prints the date it was computed for.
+    const card = source.indexOf('<span class="mono--label">As of {asOf}</span>');
+    expect(card).toBeGreaterThan(0);
+    expect(card).toBeLessThan(source.indexOf('<table'));
+    // Same direction as the neighbouring answer: Mercury overtakes Earth on the inside.
+    expect(answer).toContain('overtakes Earth on the inside');
+    expect(source).toContain('three or four times a year it overtakes us on the inside');
   });
 
   it('keeps the Mercury count the page already states', async () => {
@@ -164,6 +165,30 @@ describe('tool pages answer the right-now questions', () => {
     // The answer's year is the table's last year: 2030 with the committed sky data.
     const sky = JSON.parse(await read('data/sky.json')) as { to: string };
     expect(new Date(Date.parse(sky.to) - 1).getUTCFullYear()).toBe(2030);
+  });
+
+  it('dates the changed English pages 2026-12-09 and leaves their translations alone', async () => {
+    const sitemap = await read('pages/sitemap.xml.ts');
+    expect(sitemap).toContain("const QUESTION_ANSWERS_LASTMOD = '2026-12-09';");
+    expect(sitemap).toContain("const QUESTION_ANSWERS_ROUTES = new Set(['/learn/zodiac-dates/', '/mercury-retrograde/', '/rising-sign/', '/void-of-course-moon/']);");
+    // The Gemini guide's translations take the date its `updated` field held before this change.
+    expect(sitemap).toContain("const QUESTION_ANSWERS_PREVIOUS_LASTMOD = new Map<string, string>([['/gemini/', '2026-10-16']]);");
+    // The English bump runs on `urls` only, after the localized copies are made.
+    const copies = sitemap.indexOf('const localizedUrls = urls.flatMap(');
+    const bump = sitemap.indexOf('if (QUESTION_ANSWERS_ROUTES.has(url.loc)) url.lastmod = laterDate(url.lastmod, QUESTION_ANSWERS_LASTMOD);');
+    expect(copies).toBeGreaterThan(0);
+    expect(bump).toBeGreaterThan(copies);
+    expect(sitemap.slice(bump - 40, bump)).toContain('for (const url of urls) {');
+    const guide = await read('content/guides/gemini.mdx');
+    expect(guide).toMatch(/^updated: 2026-12-09$/mu);
+  });
+
+  it('moves the zodiac dates Article’s dateModified, not its datePublished or the dataset’s dates', async () => {
+    const page = await read('pages/learn/zodiac-dates/index.astro');
+    expect(page).toContain("const PAGE_DATE = '2026-10-16';");
+    expect(page).toContain("const ARTICLE_MODIFIED = '2026-12-09';");
+    expect(page).toContain('    datePublished: PAGE_DATE,\n    dateModified: ARTICLE_MODIFIED,\n    author: EDITOR_AUTHOR,');
+    expect(page).toContain('  datePublished: PAGE_DATE,\n  dateModified: PAGE_DATE,\n  temporalCoverage:');
   });
 
   it('writes no dash in any new answer', () => {
