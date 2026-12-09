@@ -97,7 +97,7 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   and on the privacy page, in every build, one paragraph on the almanac's
   January edition and its calendar file.
 - `api/compatibility.ts` and `vercel.json`: the two API rewrites, and the
-  cover card's two share rewrites (below).
+  cover card's three share rewrites (below).
 - Quiet links: the English "More on 2027" list on `/your-2027-sky/`
   (`src/lib/year-sky/copy.ts`) and a short section on `/year-score/`
   (`almanacYearScoreSection`), which names January alone while checkout is off.
@@ -198,20 +198,40 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
   clean address, or to its plain page, and the picture answers 400. A chart
   that does not settle its Sun sign still gets the card; its link is then
   the almanac's own page.
-- The page and its picture are `yearbook-cover-link` and
-  `yearbook-cover-image` in `src/server/result-preview.ts`, reached through
-  `api/compatibility.ts` by two rewrites, so no function is added. The page's
-  closing note is the reading's basis with its "Reading confidence NN%", and
-  it explains what reading confidence means, as the horoscope and
-  compatibility share pages do. The picture, `/api/og/almanac-cover`, is a
-  1200 × 630 PNG drawn from the link and the committed eclipse and
+- The page and its two pictures are `yearbook-cover-link`,
+  `yearbook-cover-image` and `yearbook-cover-story` in
+  `src/server/result-preview.ts`, reached through `api/compatibility.ts` by
+  three rewrites, so no function is added. The page's closing note is the
+  reading's basis with its "Reading confidence NN%", and it explains what
+  reading confidence means, as the horoscope and compatibility share pages
+  do; the picture's alt text ends on the same basis, "Slow planets across
+  2027. Reading confidence NN%." The preview picture, `/api/og/almanac-cover`,
+  is a 1200 × 630 PNG drawn from the link and the committed eclipse and
   retrograde tables alone: the plate at the left, "2027 ALMANAC", "My 2027",
   the signs, the year score and its tier, and at the foot the basis "Slow
   planets across 2027 · Reading confidence NN%" over the lockup turned to
   the Sun sign. It has no launch switch, since the page is live in every
-  build, and neither the card, the page nor the picture says anything about
+  build, and neither the card, the page nor the pictures say anything about
   a price or the checkout. A query that is not a cover opens the plain page
-  with the almanac page's own card.
+  with the almanac page's own card, which offers no story picture.
+- The share page also offers "Save the picture for your story", as the
+  big three's and the personal day's share pages do, so the people a link
+  reaches can post the cover too: `/api/og/almanac-cover-story`, from the
+  cover's own query (a `ref` word is never carried on), saved as
+  `zodiacs-2027-almanac-cover.png`, the device card's name. It is the
+  device card drawn on the server, a 1080 × 1920 PNG from the link and the
+  same tables: the same geometry and baselines (`ALMANAC_STORY_*`, held to
+  `cover-card.ts` by `result-preview.test.ts`), "The 2027 almanac", the
+  plate at 440 px, "My 2027" as the preview picture says it, the signs broken
+  where the device card breaks them (between parts, at most two lines), the
+  year score and its tier, the cadence with its month initials, under them
+  the basis with its "Reading confidence NN%", the address and the lockup
+  (28 px, as on the other stories) turned to the Sun sign. Its words and
+  marks stay between 250 px and 1670 px, inside the stories' safe area, and
+  its data lines are set in Noto Sans, as the preview picture's are, since
+  the renderer has no mono face. It answers what the preview picture
+  answers: 405 for any method but GET, 400 for a query that is not a cover,
+  503 if the tables or the renderer fail.
 - The print edition leaves the card out (`src/styles/yearbook.css`).
 
 ## Privacy
