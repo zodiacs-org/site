@@ -122,7 +122,11 @@ the manner of the earlier paintings; flat discs with no raised rims, each
 carrying its sign; an arrow hand, as on the homepage; aged bronze, never
 gold accents; Libra is the scales alone.
 
-The share cards, the daily shorts and the daylight twins below were drawn
+The daily shorts (`scripts/build-daily-shorts.mjs`, which the event shorts
+share) read the 1200px painting each time they run, so they show these
+paintings; since 2026-12-09 they draw it from 160 px above the frame, so the
+figure stands where the earlier figures stood and the sign's own disc on
+the band passes above the top edge, clear of the lockup. The share cards and the daylight twins below were drawn
 from the earlier paintings and keep them until they are redrawn.
 
 ## The brass pieces (until 0.6.9), published and no longer used
