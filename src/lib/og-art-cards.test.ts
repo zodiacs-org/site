@@ -41,6 +41,11 @@ import {
   localizedHoroscopeArtCard,
   localizedHoroscopeArtCardCopy,
   localizedSignArtCardCopy,
+  REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS,
+  REPLACED_PAIR_ART_CARDS,
+  REPLACED_SIGN_PAINTING_ART_CARDS,
+  SIGN_PAINTING_CARD_STAMP,
+  SIGN_PAINTING_REDRAWN,
 } from './og-art-cards.mjs';
 import { ART_CARD_COPY_LOCALES, CHART_TWINS_COPY_LOCALES, captionLead, renderLocalizedArtCardCopyModule } from './og-art-cards-copy';
 import { additionText } from '../strings/additions';
@@ -401,10 +406,31 @@ describe('the Spanish, French, Italian and Portuguese art cards', () => {
     expect(new Set(LOCALIZED_ART_CARDS).size).toBe(LOCALIZED_ART_CARDS.length);
     expect(homeArtCard('en')).toBe(HOME_ART_CARD);
     expect(homeArtCard('es')).toBe(`${ART_CARD_DIR}/es/home.jpg`);
-    expect(signArtCard('aries', 'fr')).toBe(`${ART_CARD_DIR}/fr/sign/aries.jpg`);
+    expect(signArtCard('aries', 'fr')).toBe(`${ART_CARD_DIR}/fr/sign/aries-20261209.jpg`);
     expect(localizedHoroscopeArtCard('leo', 'pt')).toBe(`${ART_CARD_DIR}/pt/horoscope/leo.jpg`);
     for (const path of LOCALIZED_ART_CARDS) expect(ART_CARDS, path).not.toContain(path);
     expect(LOCALIZED_ART_CARDS_MAX_TOTAL_BYTES).toBeLessThanOrEqual(12 * 1024 * 1024);
+  });
+
+  it('draws the localized sign cards again on the 2026-12-09 paintings, beside the cards on the earlier ones', () => {
+    expect(SIGN_PAINTING_CARD_STAMP).toBe('20261209');
+    // The other families would not fit their ceilings beside their published cards; the owner decides how they go.
+    expect(SIGN_PAINTING_REDRAWN).toEqual({ sign: false, horoscope: false, localizedSign: true, localizedHoroscope: false, pair: false });
+    expect(ART_CARD_LOCALES.flatMap((locale) => SIGNS.map((sign) => signArtCard(sign.slug, locale)))).toEqual(
+      ART_CARD_LOCALES.flatMap((locale) => SIGNS.map((sign) => `${ART_CARD_DIR}/${locale}/sign/${sign.slug}-20261209.jpg`)),
+    );
+    // The cards on the earlier paintings stay published byte for byte for links already shared, under the localized ceiling.
+    expect(REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS).toEqual(ART_CARD_LOCALES.flatMap((locale) => SIGNS.map((sign) => `${ART_CARD_DIR}/${locale}/sign/${sign.slug}.jpg`)));
+    for (const path of REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS) {
+      expect(LOCALIZED_ART_CARDS, path).not.toContain(path);
+      expect(readFileSync(new URL(`../../public${path}`, import.meta.url)).subarray(0, 2).toString('hex'), path).toBe('ffd8');
+    }
+    expect(REPLACED_SIGN_PAINTING_ART_CARDS).toEqual([]);
+    expect(REPLACED_PAIR_ART_CARDS).toEqual([]);
+    expect(read('scripts/build-og-void.mjs')).toContain("process.argv.includes('--only-sign-painting-cards')");
+    // The season pages take the sign card in every language through signArtCard.
+    expect(read('src/components/seasons/SeasonPage.astro')).toContain('image={signArtCard(slug, locale)}');
+    expect(read('src/components/seasons/SeasonsHubPage.astro')).toContain('const image = current ? signArtCard(current.sign, locale) : undefined;');
   });
 
   it('is what the localized guides, birthdays, horoscopes and the localized fallback link', () => {

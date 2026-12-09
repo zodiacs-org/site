@@ -122,8 +122,44 @@ the manner of the earlier paintings; flat discs with no raised rims, each
 carrying its sign; an arrow hand, as on the homepage; aged bronze, never
 gold accents; Libra is the scales alone.
 
-The share cards, the daily shorts and the daylight twins below were drawn
-from the earlier paintings and keep them until they are redrawn.
+The daily shorts (`scripts/build-daily-shorts.mjs`, which the event shorts
+share) read the 1200px painting each time they run, so they show these
+paintings; since 2026-12-09 they draw it from 160 px above the frame, so the
+figure stands where the earlier figures stood and the sign's own disc on
+the band passes above the top edge, clear of the lockup. The assistant
+cards show them too: the dark panels load the paintings themselves, and the
+sign panels' daylight twins were put together from the same pieces on
+2026-12-09 (below). Of the share cards, only the Spanish, French, Italian
+and Portuguese sign guide cards show these paintings so far (next section).
+
+### The share cards on these paintings
+
+A redrawn share card takes a new dated name beside the published one, and
+the published card stays byte for byte for links already shared, counted
+in its folder's ceiling. On 2026-12-09 every card family drawn on the sign
+paintings was drawn again (`npm run data:og -- --only-sign-painting-cards`,
+which draws the families `SIGN_PAINTING_REDRAWN` in
+`src/lib/og-art-cards.mjs` names, under `-20261209` names) and measured.
+The new cards are about 10% heavier than the ones they replace, because the
+band of discs adds detail. Only one family fits beside its published cards:
+
+| Family | Cards | Published | Drawn again | Ceiling, in use before | Both together | Done |
+| --- | --- | --- | --- | --- | --- | --- |
+| es, fr, it, pt sign guides | 48 | 3.70 MiB | 4.06 MiB | 12 MiB, 6.60 MiB | 10.66 MiB | yes |
+| es, pt daily horoscopes | 24 | 1.67 MiB | 1.86 MiB | the same 12 MiB | 12.52 MiB with the sign guides | no |
+| English sign guides | 12 | 0.94 MiB | 1.04 MiB | 12 MiB, 11.19 MiB | 12.23 MiB | no |
+| English horoscopes | 84 | 6.63 MiB | 7.27 MiB | the same 12 MiB | 19.50 MiB with the sign guides | no |
+| Sign pairs | 78 | 5.43 MiB | 5.79 MiB | 10 MiB, 5.43 MiB | 11.23 MiB | no |
+
+Every card drawn again stayed under the 300 KB a card may weigh (the
+largest was 97 KB). The sign and horoscope layout needs no change for these
+paintings: each figure shows whole. The pair layout does:
+it mirrors the first painting, so the band's glyphs read backwards, and the
+two figures now meet or overlap in the middle (Cancer with Cancer, Taurus
+with Cancer). The families that do not fit keep the earlier paintings until
+the owner chooses one of these: a folder of their own with its own ceiling
+(as a new design takes a new folder, `og-art-cards.mjs`), higher ceilings
+for the folders they are in, or leaving them as they are.
 
 ## The brass pieces (until 0.6.9), published and no longer used
 
@@ -182,3 +218,41 @@ The Libra twin was made a second time with "Keep the woman figure holding
 the scales exactly as in the reference" added, to keep its sign's figure.
 `node scripts/build-card-art.mjs --masters <dir>` turns the source PNGs into
 the 720px masters.
+
+That was how the twelve sign twins were made until 2026-12-09. Since then
+they are put together the way the paintings are, so each matches its new
+painting: one daylight clock face with each sign's band of discs and its
+figure laid on it. The clock face was generated once on Higgsfield (model
+`nano_banana_3`, 4k, PNG, thinking level high, job
+`d96e36ce-82bd-4648-b7ca-aea69dea0c20`, 4992x3328) from build-sign-art's
+painted background with Libra on its middle disc as the reference, with this
+prompt:
+
+> Repaint the attached reference image as its daylight twin. Keep exactly the
+> same composition, framing, camera angle and scale: the curved band across
+> the top with its row of round discs, the small stars between them, the
+> engraved star grid with its lines, the scrollwork ornaments and the long
+> arrow clock hand at the upper right, every element in the same place and
+> the same size. Change only the palette and lighting: a bright daylight
+> scene, a warm parchment and cream clock face lit by soft daylight with
+> gentle warm shadows, instead of the black night. Engraved lines, stars,
+> scrollwork and the clock hand in pale aged bronze and soft warm pewter,
+> never gold, no yellow gilding, no shine. Keep the round discs, their
+> colours and their sign glyphs exactly as they are. Painterly, refined,
+> soft. No people, no text, no letters, no border, no frame. The edges of the
+> image should be calm and low detail so it can fade into a cream card.
+
+It cost 2 credits. A first try with a mask over the discs failed on
+Higgsfield's side and was not charged. The generated face keeps the
+background's geometry to the pixel, so the code lays each sign's discs on
+it: each disc takes the brand hue and canonical glyph build-sign-art painted
+there, at the daylight disc's brightness and with its light and rim, and
+the figure's cut-out stands where the painting has it, lifted a little,
+over two soft warm shadows. To rebuild, save the job's PNG as
+`clockface-daylight.png` beside build-sign-art's `--cache` output
+(`plate-<sign>.png` and `cut-<sign>.png`), run `node
+scripts/build-card-art.mjs --sign-twins <dir>`, then `node
+scripts/build-card-art.mjs` for the panel AVIFs and the share JPEGs. The
+twins keep their names, so the panels' bytes do not change; the files carry
+no long cache rule, so a cached copy is checked again on its next load, the
+same as the dark paintings they pair with.
