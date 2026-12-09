@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "phone-own-sign-85794ee628d9",
-  "baseCommit": "85794ee628d96e730838b66afa3e67a696b45146",
+  "id": "phone-own-sign-285cfe783d18",
+  "baseCommit": "285cfe783d18a29544d7d52e1d5c842f03765099",
   "protectedPaths": [
     "scripts/registry-pastel-polish.test.mjs",
     "src/pages/[sign]/index.astro"
