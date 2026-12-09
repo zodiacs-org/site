@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { SIGNS, type Sign } from '../../lib/signs';
 import { signDateRange } from '../../lib/sign-display';
 import { editionDateLabel } from '../../lib/edition-freshness';
+import { profileAccessAllowed } from '../../lib/account-v2/profile-access-reader';
 
 export const TODAY_SUN_SIGN_STORAGE_KEY = 'zodiacs:today-sun-sign:v1';
 
@@ -78,12 +79,17 @@ const PROFILE_STORAGE_KEY = 'zodiacs.profile.v1';
 const isSign = (value: string | null): value is string => SIGNS.some((sign) => sign.slug === value);
 
 /** The sign Today opens on: the one chosen here, else, for a visitor with no
- *  saved chart, the sign whose guide they read last. The page's head script
- *  applies the same rule before first paint. */
-export function readOpeningSign(storage: Pick<Storage, 'getItem'>): string | null {
+ *  saved chart, the sign whose guide they read last. The saved charts are
+ *  looked for only when the profile access guard allows it; until it does,
+ *  the hint stands. The page's head script applies the same rule before
+ *  first paint. */
+export function readOpeningSign(
+  storage: Pick<Storage, 'getItem'>,
+  profileReadable: boolean = profileAccessAllowed(),
+): string | null {
   const saved = storage.getItem(TODAY_SUN_SIGN_STORAGE_KEY);
   if (isSign(saved)) return saved;
-  if (storage.getItem(PROFILE_STORAGE_KEY)) return null;
+  if (profileReadable && storage.getItem(PROFILE_STORAGE_KEY)) return null;
   const guide = storage.getItem(LAST_SIGN_GUIDE_STORAGE_KEY);
   return isSign(guide) ? guide : null;
 }
