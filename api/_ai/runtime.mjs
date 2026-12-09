@@ -51593,6 +51593,7 @@ var optionalClock = (utc, zone10) => utc ? clockTime4(utc, zone10) : null;
 var CIVIL_DATE2 = /^\d{4}-\d{2}-\d{2}$/u;
 var fieldOf = (value, key2) => value && typeof value === "object" && !Array.isArray(value) ? value[key2] : void 0;
 var LATEST_CLOCK_MS = 14 * 36e5;
+var LIVE_CLOCK_GRACE_MS = 5 * 6e4;
 function cardToday(now, zones) {
   for (const zone10 of zones) if (typeof zone10 === "string") {
     try {
@@ -52020,9 +52021,9 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
           let live = false;
           if (checked3.instant) {
             const instant4 = new Date(checked3.instant);
-            if (instant4.getTime() >= alertNow.getTime()) {
-              alertFrom = instant4;
-              live = dateInZone(instant4, alertZone) === today2;
+            if (instant4.getTime() >= alertNow.getTime() - LIVE_CLOCK_GRACE_MS) {
+              alertFrom = instant4.getTime() < alertNow.getTime() ? alertNow : instant4;
+              live = dateInZone(alertFrom, alertZone) === today2;
             }
           } else if (checked3.window && checked3.fact.date) {
             if (checked3.fact.date > today2) alertFrom = new Date(checked3.window.from);

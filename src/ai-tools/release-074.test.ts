@@ -285,6 +285,28 @@ describe('Zodiacs 0.7.4', () => {
     expect(busy.skyAlert).toBe(saturnThursday);
   }, 60_000);
 
+  it('reads an instant stamped a moment before the server clock as a check of right now, and searches from now', async () => {
+    const check = async (args: Record<string, unknown>, now: () => Date) => {
+      const result = await executeAiTool('check_sky_fact', args, { ...ALL_ON, now });
+      if (!result.ok || result.tool !== 'check_sky_fact') throw new Error(JSON.stringify(result));
+      return result.data as { skyAlert?: string };
+    };
+    const saturnTomorrow = 'Coming up in the sky: Saturn turns direct in Aries tomorrow at 23:31 UTC.';
+    // A call with neither instant nor date is refused, so "right now" always arrives as an instant the caller stamped.
+    expect((await executeAiTool('check_sky_fact', { kind: 'retrograde', body: 'Mercury' }, at('2026-12-09T12:00:00Z'))).ok).toBe(false);
+    // The caller stamps the instant from a clock that runs on 50 ms each time it is read, so the server reads a later now.
+    let tick = Date.parse('2026-12-09T12:00:00Z');
+    const clock = () => new Date(tick += 50);
+    expect((await check({ kind: 'retrograde', body: 'Mercury', instant: clock().toISOString() }, clock)).skyAlert).toBe(saturnTomorrow);
+    // The assistant's "right now" 30 seconds behind: searched from now, so the new Moon at 00:51:51, between the
+    // instant and now, is not named, and Saturn's station is.
+    const lag = await check({ kind: 'retrograde', body: 'Mercury', instant: '2026-12-09T00:51:40Z' }, () => new Date('2026-12-09T00:52:10Z'));
+    expect(lag.skyAlert).toBe(saturnTomorrow);
+    // Ten minutes behind, or earlier the same day, is a moment past: no alert.
+    expect((await check({ kind: 'retrograde', body: 'Mercury', instant: '2026-12-09T11:50:00Z' }, () => new Date('2026-12-09T12:00:00Z'))).skyAlert).toBeUndefined();
+    expect((await check({ kind: 'retrograde', body: 'Mercury', instant: '2026-12-09T06:00:00Z' }, () => new Date('2026-12-09T18:00:00Z'))).skyAlert).toBeUndefined();
+  }, 60_000);
+
   it('takes how two people know each other: for friends, family or colleagues one question to ask each other, and every earlier call as it was', async () => {
     const pair = { a: { name: 'Ana', birthDate: '1990-05-03' }, b: { name: 'Luis', birthDate: '1992-08-10' } };
     const call = async (extra: Record<string, unknown>) => executeAiTool('get_compatibility', { ...pair, ...extra }, at('2026-12-08T12:00:00Z'));

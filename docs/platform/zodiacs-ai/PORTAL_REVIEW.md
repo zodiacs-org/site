@@ -4,8 +4,8 @@
 
 Approved, not uploaded. Zodiacs 0.7.4 (`integrations/packages/zodiacs-sky-0.7.4.zip`,
 231,206 bytes, SHA-256 `f177b79a106c77cbf4b8b0302c15bbc8ad89244faf1e8ba87c639209f9dffa40`)
-and Developer 0.3.69 (`zodiacs-developer-0.3.69.zip`, 11,093,360 bytes, SHA-256
-`edac781ddf1a9e60de3a124fd4dfde7086148e49a212ba4507735146ce961899`) are built at the owner's
+and Developer 0.3.69 (`zodiacs-developer-0.3.69.zip`, 11,093,471 bytes, SHA-256
+`f4a6b1ff1785e40e1910ccf9d96ae378f23e5d74d2a546fcefc9d349842e3a42`) are built at the owner's
 request of 8 December 2026, after the 0.7.3 card audit found cards taller than
 a first screen, fonts that a host sandbox refused and a sign picker that could
 stay locked, and rebuilt on 9 December 2026 with the final polish. The Sky

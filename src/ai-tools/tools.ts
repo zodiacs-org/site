@@ -337,6 +337,9 @@ const fieldOf = (value: unknown, key: string): unknown => (value && typeof value
 /** The furthest any clock runs ahead of UTC (UTC+14), so no place has reached a later date. */
 const LATEST_CLOCK_MS = 14 * 3_600_000;
 
+/** How far behind this server's clock an instant may be and still be read as a check of right now (for skyAlert). */
+const LIVE_CLOCK_GRACE_MS = 5 * 60_000;
+
 /**
  * Today's date where a card's day is kept: in the time zone the call gives, else the one the assistant shares
  * (ChatGPT's user location), else the latest date anywhere. An unknown zone falls through to the next.
@@ -881,6 +884,8 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         // An instant from now on is searched from itself, so nothing before the moment checked is named; a day checked
         // is searched from its start when it is still to come, and from now when it is today on the alert's clock. An
         // instant already past, or a day already over, gets none. live only lets the sentence say today, tomorrow and the hours to go.
+        // A check of right now arrives as an instant the caller stamped, milliseconds to minutes behind this clock, so an
+        // instant up to LIVE_CLOCK_GRACE_MS before now is read as now and searched from now; anything earlier is past.
         try {
           const alertZone = displayZone ?? checked.fact.zone ?? 'UTC';
           const alertNow = dependencies.now?.() ?? new Date();
@@ -889,7 +894,10 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
           let live = false;
           if (checked.instant) {
             const instant = new Date(checked.instant);
-            if (instant.getTime() >= alertNow.getTime()) { alertFrom = instant; live = dateInZone(instant, alertZone) === today; }
+            if (instant.getTime() >= alertNow.getTime() - LIVE_CLOCK_GRACE_MS) {
+              alertFrom = instant.getTime() < alertNow.getTime() ? alertNow : instant;
+              live = dateInZone(alertFrom, alertZone) === today;
+            }
           } else if (checked.window && checked.fact.date) {
             // The date asked about, not the window's start: a day with no zone starts 14 hours before its UTC midnight.
             if (checked.fact.date > today) alertFrom = new Date(checked.window.from);
