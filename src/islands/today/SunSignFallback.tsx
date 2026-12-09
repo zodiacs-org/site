@@ -69,11 +69,29 @@ function trackNextAction(state: 'no-chart' | 'sun-sign', action: NextAction): vo
   }).zodiacsAnalytics?.track?.('next_action_clicked', { state, action });
 }
 
+/** The sign of the guide read last on this device, written by
+ *  `SignGuideHint.astro`. A hint for where Today opens, never a chosen sign:
+ *  the profile and the Signs tab read only the key above. */
+export const LAST_SIGN_GUIDE_STORAGE_KEY = 'zodiacs:last-sign-guide:v1';
+const PROFILE_STORAGE_KEY = 'zodiacs.profile.v1';
+
+const isSign = (value: string | null): value is string => SIGNS.some((sign) => sign.slug === value);
+
+/** The sign Today opens on: the one chosen here, else, for a visitor with no
+ *  saved chart, the sign whose guide they read last. The page's head script
+ *  applies the same rule before first paint. */
+export function readOpeningSign(storage: Pick<Storage, 'getItem'>): string | null {
+  const saved = storage.getItem(TODAY_SUN_SIGN_STORAGE_KEY);
+  if (isSign(saved)) return saved;
+  if (storage.getItem(PROFILE_STORAGE_KEY)) return null;
+  const guide = storage.getItem(LAST_SIGN_GUIDE_STORAGE_KEY);
+  return isSign(guide) ? guide : null;
+}
+
 function readSavedSign(): string | null {
   if (typeof window === 'undefined') return null;
   try {
-    const saved = window.localStorage.getItem(TODAY_SUN_SIGN_STORAGE_KEY);
-    return SIGNS.some((sign) => sign.slug === saved) ? saved : null;
+    return readOpeningSign(window.localStorage);
   } catch {
     return null;
   }

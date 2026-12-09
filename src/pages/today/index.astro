@@ -203,9 +203,17 @@ const monthDay = (iso: string) => ({
        before the idle island reads storage. */
     (function () {
       try {
+        var signPattern = /^(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)$/;
         var sign = localStorage.getItem('zodiacs:today-sun-sign:v1');
-        var preferredSign = /^(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)$/.test(sign || '') ? sign : null;
-        if (preferredSign) {
+        var preferredSign = signPattern.test(sign || '') ? sign : null;
+        /* No sign chosen and no saved chart: open on the sign whose guide
+           was read last on this device. A hint only: it is never the
+           visitor's chosen sign, so nothing else reads it as one. */
+        if (!preferredSign && !localStorage.getItem('zodiacs.profile.v1')) {
+          var guideSign = localStorage.getItem('zodiacs:last-sign-guide:v1');
+          if (signPattern.test(guideSign || '')) sign = guideSign;
+        }
+        if (signPattern.test(sign || '')) {
           document.documentElement.setAttribute('data-today-sun-sign', sign);
           document.documentElement.setAttribute('data-today-stream-pending', '');
           document.addEventListener('DOMContentLoaded', function () {

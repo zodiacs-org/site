@@ -650,6 +650,62 @@ async function drive(BASE, browser) {
   if (OUT) await returningPhone.screenshot({ path: `${OUT}/today-stored-sign-390.png` });
   await returningPhone.close();
 
+  // Sign guide hand-off: a visitor who has only read a sign's guide finds
+  // Today open on that sign, with nothing moving, and the guide never becomes
+  // their chosen sign: the Signs tab labels no card "Your sign".
+  const guideReader = await newTodayPage(browser, {
+    viewport: { width: 390, height: 664 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+  });
+  await guideReader.goto(`${BASE}/virgo/`, { waitUntil: 'networkidle' });
+  await observeLayoutShifts(guideReader);
+  await guideReader.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  await guideReader.waitForFunction(() => (
+    document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') === '#today-sun-sign-virgo'
+  ));
+  const guideReaderCls = await measuredCls(guideReader);
+  const guideReaderState = await guideReader.evaluate(() => {
+    const card = document.querySelector('#today-sun-sign-reading [data-today-sun-sign="virgo"]');
+    const rect = card.getBoundingClientRect();
+    return {
+      top: rect.top,
+      bottom: rect.bottom,
+      firstScreenBottom: document.querySelector('[data-mobile-dock]')?.getBoundingClientRect().top ?? innerHeight,
+      hint: localStorage.getItem('zodiacs:last-sign-guide:v1'),
+      chosen: localStorage.getItem('zodiacs:today-sun-sign:v1'),
+    };
+  });
+  check('390px guide reader: Today loads with exactly zero CLS', guideReaderCls === 0, String(guideReaderCls));
+  check(
+    '390px guide reader: Today opens on the guide\'s sign, whole on the first screen',
+    guideReaderState.top > 0 && guideReaderState.bottom <= guideReaderState.firstScreenBottom,
+    JSON.stringify(guideReaderState),
+  );
+  check(
+    'reading a guide leaves the chosen sign unset',
+    guideReaderState.hint === 'virgo' && guideReaderState.chosen === null,
+    JSON.stringify(guideReaderState),
+  );
+  await guideReader.goto(`${BASE}/horoscopes/`, { waitUntil: 'networkidle' });
+  const guideReaderSigns = await guideReader.evaluate(() => ({
+    attribute: document.documentElement.getAttribute('data-your-sign'),
+    labels: [...document.querySelectorAll('.horo-card__yours')].filter((node) => getComputedStyle(node).display !== 'none').length,
+  }));
+  check(
+    'reading a guide marks no card "Your sign" on the Signs tab',
+    guideReaderSigns.attribute === null && guideReaderSigns.labels === 0,
+    JSON.stringify(guideReaderSigns),
+  );
+  await guideReader.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  await guideReader.locator('.today-sign[href="#today-sun-sign-leo"]').click();
+  await guideReader.goto(`${BASE}/libra/`, { waitUntil: 'networkidle' });
+  await guideReader.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  await guideReader.waitForFunction(() => document.querySelector('.today-sign[aria-current="true"]'));
+  const afterChoice = await guideReader.evaluate(() => document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href'));
+  check('a chosen sign outranks a guide read later', afterChoice === '#today-sun-sign-leo', String(afterChoice));
+  await guideReader.close();
+
   const reduced = await newTodayPage(browser, {
     viewport: { width: 900, height: 800 },
     reducedMotion: 'reduce',
