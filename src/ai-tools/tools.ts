@@ -40,7 +40,7 @@ import { chooseSignMessage, distinctDailyReading, nextDayPreview, openableReadin
 import { delightAnswer, horoscopeExtras, withWelcome, type DelightContext } from './answer-delight';
 import { searchesNextTurn, skyFactAlertLine, skyFactExtras, skyFactLinks, type SkyFactResult } from './features/sky-fact';
 import { nextStation } from './features/sky-fact-station';
-import { skyAlert } from './sky-alerts';
+import { alertLine, skyAlert } from './sky-alerts';
 import type { HoroscopeProgram } from '../lib/horoscope-program-types';
 import type { z } from 'zod';
 import { AI_RESULT_SCHEMA, AI_TOOL_NAMES, AI_VERSION, ALL_AI_TOOL_NAMES, COVERAGE_TOOL_NAMES, INPUT_SCHEMAS, MAX_EVENT_DAYS, OCCASION_NOTE, OCCASION_TOOL_NAMES, ORIGIN, OUTPUT_SCHEMAS, PLACE_TOOL_NAMES, SKY_EVENTS_OUTPUT_SCHEMAS, SKY_EVENTS_TOOL_NAMES, NUMEROLOGY_TOOL_NAMES, TAROT_TOOL_NAMES, UNDER_13_REFUSAL, YEAR_SCORE_TOOL_NAMES, SOLAR_RETURN_TOOL_NAMES, inputSchemaFor, GOOD_DAYS_TOOL_NAMES, type AiToolName, type SolarReturnToolName, type CoverageToolName, type GoodDaysToolName, type NumerologyToolName, type TarotToolName, type PlaceToolName, type SkyEventsToolName, type YearScoreToolName } from './contracts';
@@ -878,18 +878,33 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         } catch { /* the verdict stands as calculated */ }
         // 0.7.4: the one major sky event of the 48 hours after the moment checked, for a check of now or later; never for
         // a past moment. Public-sky events, searched once per UTC day (./sky-alerts.ts), so it is not counted as an event search.
-        const alertZone = displayZone ?? checked.fact.zone ?? 'UTC';
-        const alertFrom = checked.instant ? new Date(checked.instant) : checked.window ? new Date(checked.window.from) : null;
-        const alertNow = dependencies.now?.() ?? new Date();
-        if (alertFrom && alertFrom.getTime() >= alertNow.getTime() - 86_400_000) {
-          try {
-            const live = dateInZone(alertNow, alertZone) === dateInZone(alertFrom, alertZone);
-            const alert = skyAlert({ from: live ? alertNow : alertFrom, now: alertNow, zone: alertZone, live });
+        // An instant from now on is searched from itself, so nothing before the moment checked is named; a day checked
+        // is searched from its start when it is still to come, and from now when it is today on the alert's clock. An
+        // instant already past, or a day already over, gets none. live only lets the sentence say today, tomorrow and the hours to go.
+        try {
+          const alertZone = displayZone ?? checked.fact.zone ?? 'UTC';
+          const alertNow = dependencies.now?.() ?? new Date();
+          const today = dateInZone(alertNow, alertZone);
+          let alertFrom: Date | null = null;
+          let live = false;
+          if (checked.instant) {
+            const instant = new Date(checked.instant);
+            if (instant.getTime() >= alertNow.getTime()) { alertFrom = instant; live = dateInZone(instant, alertZone) === today; }
+          } else if (checked.window && checked.fact.date) {
+            // The date asked about, not the window's start: a day with no zone starts 14 hours before its UTC midnight.
+            if (checked.fact.date > today) alertFrom = new Date(checked.window.from);
+            else if (checked.fact.date === today) { alertFrom = alertNow; live = true; }
+          }
+          if (alertFrom) {
+            const alert = skyAlert({ from: alertFrom, now: alertNow, zone: alertZone, live });
             const said = data as { headline?: string; nextChange?: string };
-            const line = skyFactAlertLine(checked, alert, [said.headline, said.nextChange]);
+            // A station of the planet checked is left out by skyFactAlertLine as nextChange's; with no nextChange (a sign
+            // check, or a turn search that did not run) the answer has not said it, so it is named unless the headline does.
+            const unsaidTurn = alert?.kind === 'station' && alert.body === checked.fact.body && !said.nextChange;
+            const line = unsaidTurn ? alertLine(alert, said.headline ? [said.headline] : []) : skyFactAlertLine(checked, alert, [said.headline, said.nextChange]);
             if (line) (data as Record<string, unknown>).skyAlert = line;
-          } catch { /* the answer stands without it */ }
-        }
+          }
+        } catch { /* the answer stands without it */ }
         links = skyFactLinks(request.kind as 'sign' | 'retrograde' | 'ingress' | 'phase', ORIGIN, calendarLink, methodLink);
         break;
       }

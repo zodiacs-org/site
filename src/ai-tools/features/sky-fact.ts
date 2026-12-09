@@ -283,9 +283,12 @@ export function skyFactExtras(result: SkyFactResult, options: { offers: SkyFactO
 
 /**
  * The sky alert a check carries (0.7.4): the one major sky event of the 48 hours after the moment checked, unless the
- * answer already says it. A station of the planet checked is already in nextChange, a new or full Moon that is the
- * phase checked is the answer itself, and an event its own lines name is not said twice. Always the whole sentence,
- * never the timing form a horoscope gives a Moon it mentions.
+ * answer already says it. A station of the planet checked is left out here as already said in nextChange; an answer
+ * with no nextChange (a sign check, or a turn search that did not run) has not said it, and check_sky_fact (../tools.ts)
+ * names that station itself. A new or full Moon that is the phase checked is the answer itself, and an event its own
+ * lines name is not said twice. Always the whole sentence, never the timing form a horoscope gives a Moon it mentions.
+ * The feature cards' panel bundles this file, and a change to its code renames the panel's minified names, so the
+ * nextChange rule sits in the caller.
  */
 export function skyFactAlertLine(result: SkyFactResult, alert: SkyAlert | null, said: (string | undefined)[]): string | null {
   if (!alert) return null;

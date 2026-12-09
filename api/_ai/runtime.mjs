@@ -52012,18 +52012,33 @@ async function executeAiToolWithoutLifetimeBoundary(tool, input, dependencies, c
           Object.assign(data, skyFactExtras(checked3, { offers: delight().offers, ...searchNextTurn ? { nextStation } : {}, ...displayZone ? { displayZone } : {} }));
         } catch {
         }
-        const alertZone = displayZone ?? checked3.fact.zone ?? "UTC";
-        const alertFrom = checked3.instant ? new Date(checked3.instant) : checked3.window ? new Date(checked3.window.from) : null;
-        const alertNow = dependencies.now?.() ?? /* @__PURE__ */ new Date();
-        if (alertFrom && alertFrom.getTime() >= alertNow.getTime() - 864e5) {
-          try {
-            const live = dateInZone(alertNow, alertZone) === dateInZone(alertFrom, alertZone);
-            const alert = skyAlert({ from: live ? alertNow : alertFrom, now: alertNow, zone: alertZone, live });
-            const said = data;
-            const line = skyFactAlertLine(checked3, alert, [said.headline, said.nextChange]);
-            if (line) data.skyAlert = line;
-          } catch {
+        try {
+          const alertZone = displayZone ?? checked3.fact.zone ?? "UTC";
+          const alertNow = dependencies.now?.() ?? /* @__PURE__ */ new Date();
+          const today2 = dateInZone(alertNow, alertZone);
+          let alertFrom = null;
+          let live = false;
+          if (checked3.instant) {
+            const instant4 = new Date(checked3.instant);
+            if (instant4.getTime() >= alertNow.getTime()) {
+              alertFrom = instant4;
+              live = dateInZone(instant4, alertZone) === today2;
+            }
+          } else if (checked3.window && checked3.fact.date) {
+            if (checked3.fact.date > today2) alertFrom = new Date(checked3.window.from);
+            else if (checked3.fact.date === today2) {
+              alertFrom = alertNow;
+              live = true;
+            }
           }
+          if (alertFrom) {
+            const alert = skyAlert({ from: alertFrom, now: alertNow, zone: alertZone, live });
+            const said = data;
+            const unsaidTurn = alert?.kind === "station" && alert.body === checked3.fact.body && !said.nextChange;
+            const line = unsaidTurn ? alertLine(alert, said.headline ? [said.headline] : []) : skyFactAlertLine(checked3, alert, [said.headline, said.nextChange]);
+            if (line) data.skyAlert = line;
+          }
+        } catch {
         }
         links = skyFactLinks(request2.kind, ORIGIN, calendarLink, methodLink);
         break;

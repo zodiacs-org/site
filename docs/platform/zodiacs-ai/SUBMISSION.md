@@ -22,8 +22,8 @@ Note added 8 December 2026 and updated 9 December 2026: Zodiacs 0.7.4 is
 prepared locally for the next submission
 (`integrations/packages/zodiacs-sky-0.7.4.zip`, 231,206 bytes, SHA-256
 `f177b79a106c77cbf4b8b0302c15bbc8ad89244faf1e8ba87c639209f9dffa40`; Developer 0.3.69,
-`zodiacs-developer-0.3.69.zip`, 11,092,792 bytes, SHA-256
-`cd0a83da9eaab3cd4f8d51ad2791e9ca9a494329262e0d72f75fcd9ba03efc0c`). Every card opens on a
+`zodiacs-developer-0.3.69.zip`, 11,093,360 bytes, SHA-256
+`edac781ddf1a9e60de3a124fd4dfde7086148e49a212ba4507735146ce961899`). Every card opens on a
 shorter first screen with one-tap next steps, the panels load their fonts from
 zodiacs.org, and the sky fact check, the sky calendar's title and the chart
 comparison gain what `PORTAL_REVIEW.md` records. Its listing words and review

@@ -227,15 +227,16 @@ describe('Zodiacs 0.7.4', () => {
       return result.data.skyAlert;
     };
     const mercury = { kind: 'retrograde', body: 'Mercury', instant: '2026-12-07T14:00:00Z' };
-    expect(await alert(mercury, '2026-12-08T12:00:00Z')).toBe('Coming up in the sky: the new Moon in Sagittarius arrives on Wednesday 9 December at 00:52 UTC.');
+    expect(await alert(mercury, '2026-12-07T12:00:00Z')).toBe('Coming up in the sky: the new Moon in Sagittarius arrives on Wednesday 9 December at 00:52 UTC.');
     // A check of now, on the clock the assistant shares: the same Moon on the Bangkok clock, with UTC beside it.
     expect(await alert(mercury, '2026-12-07T13:00:00Z', { hostZone: 'Asia/Bangkok' })).toBe('Coming up in the sky: the new Moon in Sagittarius arrives on Wednesday 9 December at 07:52 Bangkok time (00:52 UTC).');
     // Saturn's own station on 10 December is already its nextChange, and a full Moon checked is the answer itself.
     expect(await alert({ kind: 'retrograde', body: 'Saturn', instant: '2026-12-09T12:00:00Z' }, '2026-12-08T12:00:00Z')).toBeUndefined();
     expect(await alert({ kind: 'phase', phase: 'full', date: '2026-12-24', zone: 'Asia/Bangkok' }, '2026-12-08T12:00:00Z')).toBeUndefined();
     expect(await alert({ kind: 'phase', phase: 'new', date: '2026-12-09' }, '2026-12-08T12:00:00Z')).toBeUndefined();
-    // A moment long past gets no alert at all.
+    // A moment past gets no alert at all: long past, or earlier than the call by under a day.
     expect(await alert({ kind: 'retrograde', body: 'Mercury', instant: '2026-09-23T12:00:00Z' }, '2026-12-08T12:00:00Z')).toBeUndefined();
+    expect(await alert(mercury, '2026-12-08T12:00:00Z')).toBeUndefined();
     // The line is always the whole sentence, never the timing form, and never said twice.
     const result = { fact: { kind: 'retrograde', body: 'Mercury', zone: null }, facts: { lon: 0, sign: 'sagittarius', degree: 1, speed: 1, retrograde: false, flags: [] } } as unknown as SkyFactResult;
     const moon = { kind: 'new-moon', at: '2026-12-09T00:51:51Z', sign: 'sagittarius', body: null, type: null, backward: false, rank: 1, title: 'New Moon in Sagittarius', sentence: 'Coming up in the sky: the new Moon in Sagittarius arrives.', timing: 'The new Moon in Sagittarius this reading mentions arrives.' } as SkyAlert;
@@ -244,6 +245,45 @@ describe('Zodiacs 0.7.4', () => {
     expect(skyFactAlertLine(result, { ...moon, kind: 'station', body: 'Mercury', type: 'direct' }, [])).toBeNull();
     expect(skyFactAlertLine(result, null, [])).toBeNull();
   });
+
+  it('searches from the moment checked when it is later than now, and names a station of the planet checked unless nextChange gives it', async () => {
+    const check = async (args: Record<string, unknown>, now: string, dependencies = {}) => {
+      const result = await executeAiTool('check_sky_fact', args, { ...at(now), ...dependencies });
+      if (!result.ok || result.tool !== 'check_sky_fact') throw new Error(JSON.stringify(result));
+      return result.data as { nextChange?: string; skyAlert?: string };
+    };
+    const saturnTomorrow = 'Coming up in the sky: Saturn turns direct in Aries tomorrow at 23:31 UTC.';
+    const saturnThursday = 'Coming up in the sky: Saturn turns direct in Aries on Thursday 10 December at 23:31 UTC.';
+    // Review r4851952069: at midnight, a check of noon the same day never names the new Moon at 00:52, eleven hours
+    // before the moment checked, and does name Saturn's station inside the 48 hours after it, as a check made at noon does.
+    const noon = { kind: 'retrograde', body: 'Mercury', instant: '2026-12-09T12:00:00Z' };
+    const early = await check(noon, '2026-12-09T00:00:00Z');
+    expect(early.skyAlert).toBe(saturnTomorrow);
+    expect(early.skyAlert).not.toContain('00:52');
+    expect((await check(noon, '2026-12-09T12:00:00Z')).skyAlert).toBe(saturnTomorrow);
+    // An instant earlier today is past: no alert.
+    expect((await check({ kind: 'retrograde', body: 'Mercury', instant: '2026-12-09T06:00:00Z' }, '2026-12-09T18:00:00Z')).skyAlert).toBeUndefined();
+    // A day checked: today is searched from now, so 00:52 is never named; a day to come from its start; a day over gets none.
+    for (const zone of [{}, { zone: 'UTC' }]) {
+      const today = await check({ kind: 'retrograde', body: 'Mercury', date: '2026-12-09', ...zone }, '2026-12-09T12:00:00Z');
+      expect(today.skyAlert).toBe(saturnTomorrow);
+      expect((await check({ kind: 'retrograde', body: 'Mercury', date: '2026-12-10', ...zone }, '2026-12-09T12:00:00Z')).skyAlert).toBe(saturnThursday);
+      expect((await check({ kind: 'retrograde', body: 'Mercury', date: '2026-12-08', ...zone }, '2026-12-09T12:00:00Z')).skyAlert).toBeUndefined();
+    }
+    // Review r4851952076: a sign check of Saturn has no nextChange, so Saturn's own station is named, as for Jupiter;
+    // a retrograde check of Saturn gives that station in nextChange, so it is not said twice.
+    const signCheck = await check({ kind: 'sign', body: 'Saturn', sign: 'aries', instant: '2026-12-09T12:00:00Z' }, '2026-12-08T12:00:00Z');
+    expect(signCheck.nextChange).toBeUndefined();
+    expect(signCheck.skyAlert).toBe(saturnThursday);
+    expect((await check({ kind: 'sign', body: 'Jupiter', sign: 'cancer', instant: '2026-12-09T12:00:00Z' }, '2026-12-08T12:00:00Z')).skyAlert).toBe(saturnThursday);
+    const turnCheck = await check({ kind: 'retrograde', body: 'Saturn', instant: '2026-12-09T12:00:00Z' }, '2026-12-08T12:00:00Z');
+    expect(turnCheck.nextChange).toBe('It turns direct at 23:31 UTC on 10 December 2026, in Aries.');
+    expect(turnCheck.skyAlert).toBeUndefined();
+    // When a busy count leaves the turn search out, there is no nextChange, so the station is named after all.
+    const busy = await check({ kind: 'retrograde', body: 'Saturn', instant: '2026-12-09T12:00:00Z' }, '2026-12-08T12:00:00Z', { allowEvents: async () => 'limited' });
+    expect(busy.nextChange).toBeUndefined();
+    expect(busy.skyAlert).toBe(saturnThursday);
+  }, 60_000);
 
   it('takes how two people know each other: for friends, family or colleagues one question to ask each other, and every earlier call as it was', async () => {
     const pair = { a: { name: 'Ana', birthDate: '1990-05-03' }, b: { name: 'Luis', birthDate: '1992-08-10' } };

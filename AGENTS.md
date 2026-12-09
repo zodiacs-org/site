@@ -143,16 +143,17 @@ late or failed edition is reported to Dias, not rescued by hand. An old open
   (`src/ai-tools/published-tools.ts`).
   For 0.7.4, Dias approved on 2026-12-09, by delegation, the 30 changes
   `as074` records in eleven of the thirteen tools: the new panel addresses
-  (`features-v6`, `horoscopes-v10`, `occasions-v13`, `readings-v13`,
-  `readings-v14` and `chart-studio-v9`), `check_sky_fact`'s `nextChange` and
-  `skyAlert` description, `get_upcoming_events`' title, description and
-  `openai/widgetAccessible`, and `get_compatibility`'s optional
-  `relationship` input and `question` output (friends, family or colleagues
-  read communication alone, with no overall score, verdict, attraction,
-  long-term stability, share link or partner invitation); with them,
-  `get_retrograde_for_me`'s `planets` guidance and optional `asked` field,
-  outside the thirteen, and the matching compatibility update in the
-  bundled `explore-the-sky` skill (`src/ai-tools/published-tools.ts`).
+  (`features-v6`, `horoscopes-v10`, `occasions-v13` and `chart-studio-v9`),
+  `check_sky_fact`'s `nextChange` and `skyAlert` description,
+  `get_upcoming_events`' title, description and `openai/widgetAccessible`,
+  and `get_compatibility`'s optional `relationship` input and `question`
+  output (friends, family or colleagues read communication alone, with no
+  overall score, verdict, attraction, long-term stability, share link or
+  partner invitation); with them, outside the thirteen, the readings
+  panels' new addresses (`readings-v13`, and `readings-v14` with the lunar
+  nodes), `get_retrograde_for_me`'s `planets` guidance and optional `asked`
+  field, and the matching compatibility update in the bundled
+  `explore-the-sky` skill (`src/ai-tools/published-tools.ts`).
 - The site is dark only. Do not add a light theme or a theme switch.
 - No token, market or crypto language on consumer surfaces. The approved
   exception is the Collect band and the other sanctioned wing links described
