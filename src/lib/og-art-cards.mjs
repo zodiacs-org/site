@@ -62,15 +62,37 @@ function cardLocale(locale, caller) {
 }
 
 /**
- * A sign guide's card: `sign/aries.jpg`, or `es/sign/aries.jpg` for the Spanish guide.
+ * The sign paintings (public/assets/sign-art/) were redrawn on 2026-12-09. A
+ * card family redrawn on them takes this stamp in its names, beside the cards
+ * on the earlier paintings, which stay published byte for byte for links
+ * already shared and count toward the same folder's ceiling.
+ */
+export const SIGN_PAINTING_CARD_STAMP = '20261209';
+
+/**
+ * The families redrawn on the 2026-12-09 paintings: the Spanish, French,
+ * Italian and Portuguese sign guide cards. The others keep the earlier
+ * paintings for now, because drawn again beside their published cards they
+ * would not fit their folder's ceiling: the English sign and horoscope cards
+ * (12 MiB), the Spanish and Portuguese horoscope cards with the localized sign
+ * cards (12 MiB) and the pair cards (10 MiB). The owner decides how they go
+ * (docs/platform/zodiacs-ai/CARD-ART.md).
+ */
+export const SIGN_PAINTING_REDRAWN = Object.freeze({ sign: false, horoscope: false, localizedSign: true, localizedHoroscope: false, pair: false });
+
+/** @param {keyof typeof SIGN_PAINTING_REDRAWN} family */
+const paintingStamp = (family) => (SIGN_PAINTING_REDRAWN[family] ? `-${SIGN_PAINTING_CARD_STAMP}` : '');
+
+/**
+ * A sign guide's card: `sign/aries-20261209.jpg`, or `es/sign/aries-20261209.jpg` for the Spanish guide.
  * @param {string} slug
  * @param {string} [locale]
  */
 export function signArtCard(slug, locale = 'en') {
   const sign = knownSign(slug, 'signArtCard');
   return cardLocale(locale, 'signArtCard') === 'en'
-    ? `${ART_CARD_DIR}/sign/${sign}.jpg`
-    : `${ART_CARD_DIR}/${locale}/sign/${sign}.jpg`;
+    ? `${ART_CARD_DIR}/sign/${sign}${paintingStamp('sign')}.jpg`
+    : `${ART_CARD_DIR}/${locale}/sign/${sign}${paintingStamp('localizedSign')}.jpg`;
 }
 
 /**
@@ -87,28 +109,28 @@ export const HOROSCOPE_ART_CARD_LOCALES = Object.freeze(
 );
 
 /**
- * A localized daily horoscope's card: `es/horoscope/aries.jpg`.
+ * A localized daily horoscope's card: `es/horoscope/aries-20261209.jpg`.
  * @param {string} slug
  * @param {string} locale
  */
 export function localizedHoroscopeArtCard(slug, locale) {
   const sign = knownSign(slug, 'localizedHoroscopeArtCard');
   if (!HOROSCOPE_ART_CARD_LOCALES.includes(locale)) throw new Error(`localizedHoroscopeArtCard: no horoscope cards in ${locale}`);
-  return `${ART_CARD_DIR}/${locale}/horoscope/${sign}.jpg`;
+  return `${ART_CARD_DIR}/${locale}/horoscope/${sign}${paintingStamp('localizedHoroscope')}.jpg`;
 }
 
 /** The horoscope surfaces, keyed as HoroscopeProgramPage names them ('today', 'weekly', 'year'…). */
 const SURFACES = new Map(HOROSCOPE_OG_SURFACES.map((surface) => [surface.key, surface]));
 
 /**
- * A sign's horoscope page card: `horoscope/aries.jpg` for today, `horoscope/aries-2027.jpg` for the year.
+ * A sign's horoscope page card: `horoscope/aries-20261209.jpg` for today, `horoscope/aries-2027-20261209.jpg` for the year.
  * @param {string} slug
  * @param {string} surfaceKey
  */
 export function horoscopeArtCard(slug, surfaceKey) {
   const surface = SURFACES.get(surfaceKey);
   if (!surface) throw new Error(`horoscopeArtCard: unknown horoscope ${surfaceKey}`);
-  return `${ART_CARD_DIR}/horoscope/${knownSign(slug, 'horoscopeArtCard')}${surface.suffix ? `-${surface.suffix}` : ''}.jpg`;
+  return `${ART_CARD_DIR}/horoscope/${knownSign(slug, 'horoscopeArtCard')}${surface.suffix ? `-${surface.suffix}` : ''}${paintingStamp('horoscope')}.jpg`;
 }
 
 /**
@@ -217,6 +239,25 @@ export const LOCALIZED_ART_CARDS = Object.freeze([
   ]),
   ...CHART_TWINS_ART_CARD_LOCALES.filter((locale) => !ART_CARD_LOCALES.includes(locale)).map((locale) => chartTwinsArtCard(locale)),
 ]);
+
+/**
+ * The cards on the earlier sign paintings that the 2026-12-09 redraw replaced
+ * (SIGN_PAINTING_REDRAWN), kept published byte for byte for links already
+ * shared: the English sign and horoscope cards count with the English art
+ * cards, the localized ones with the localized cards.
+ */
+export const REPLACED_SIGN_PAINTING_ART_CARDS = Object.freeze([
+  ...(SIGN_PAINTING_REDRAWN.sign ? OG_SIGNS.map((sign) => `${ART_CARD_DIR}/sign/${sign.slug}.jpg`) : []),
+  ...(SIGN_PAINTING_REDRAWN.horoscope
+    ? OG_SIGNS.flatMap((sign) => HOROSCOPE_OG_SURFACES.map((surface) => `${ART_CARD_DIR}/horoscope/${sign.slug}${surface.suffix ? `-${surface.suffix}` : ''}.jpg`))
+    : []),
+]);
+export const REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS = Object.freeze(ART_CARD_LOCALES.flatMap((locale) => [
+  ...(SIGN_PAINTING_REDRAWN.localizedSign ? OG_SIGNS.map((sign) => `${ART_CARD_DIR}/${locale}/sign/${sign.slug}.jpg`) : []),
+  ...(SIGN_PAINTING_REDRAWN.localizedHoroscope && HOROSCOPE_ART_CARD_LOCALES.includes(locale)
+    ? OG_SIGNS.map((sign) => `${ART_CARD_DIR}/${locale}/horoscope/${sign.slug}.jpg`)
+    : []),
+]));
 
 /**
  * Each card stays well under WhatsApp's 600 KB link-preview limit, the
@@ -829,13 +870,16 @@ function pairSigns(slug) {
   return /** @type {[typeof OG_SIGNS[number], typeof OG_SIGNS[number]]} */ ([a, b]);
 }
 
-/** A sign pair page's card: `pair/aries-leo.jpg`. @param {string} slug */
+/** A sign pair page's card: `pair/aries-leo-20261209.jpg`. @param {string} slug */
 export function pairArtCard(slug) {
   pairSigns(slug);
-  return `${PAIR_ART_CARD_DIR}/${slug}.jpg`;
+  return `${PAIR_ART_CARD_DIR}/${slug}${paintingStamp('pair')}.jpg`;
 }
 
 export const PAIR_ART_CARDS = Object.freeze(PAIR_SLUGS.map((slug) => pairArtCard(slug)));
+
+/** The pair cards on the earlier sign paintings, kept published byte for byte in the same folder and ceiling. */
+export const REPLACED_PAIR_ART_CARDS = Object.freeze(SIGN_PAINTING_REDRAWN.pair ? PAIR_SLUGS.map((slug) => `${PAIR_ART_CARD_DIR}/${slug}.jpg`) : []);
 
 /** The line on every pair card. */
 export const PAIR_ART_CARD_LINE = 'What works, what strains, what makes it last.';

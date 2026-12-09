@@ -494,8 +494,8 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   (ZOD-449, 2026-12-07) and redraws alone with `--only-home-art-card`; the
   2026-10-19 card `home-20261019.jpg` (`REPLACED_HOME_ART_CARD`) stays
   published byte for byte, in the same folder's ceiling)
-- `public/assets/og/v8/{es,fr,it,pt}/` (`home.jpg`, `sign/{slug}.jpg`, and
-  for Spanish and Portuguese `horoscope/{slug}.jpg`) ← `npm run data:og --
+- `public/assets/og/v8/{es,fr,it,pt}/` (`home.jpg`, `sign/{slug}-20261209.jpg`,
+  and for Spanish and Portuguese `horoscope/{slug}.jpg`) ← `npm run data:og --
   --only-localized-art-cards` (the same art cards in each locale's own
   words; it never redraws the English ones). Their words come from
   `src/lib/og-art-cards.locales.mjs` ← `npx vite-node --script
@@ -503,7 +503,15 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   the localized pages print (`src/lib/og-art-cards-copy.ts`);
   `og-art-cards.test.ts` holds both. Not in the drift job; `verify-og-cards`
   checks them, under their own 12 MiB ceiling. Each locale's homepage card is
-  also that locale's fallback
+  also that locale's fallback. The 48 sign guide cards show the sign
+  paintings of 2026-12-09, under dated names (`SIGN_PAINTING_CARD_STAMP`);
+  `--only-sign-painting-cards` draws them alone. The cards on the earlier
+  paintings, `sign/{slug}.jpg`, stay published byte for byte for links
+  already shared (`REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS`), counted in
+  the same ceiling. The Spanish and Portuguese horoscope cards, the English
+  sign and horoscope cards and the pair cards still show the earlier
+  paintings: drawn again beside their published cards they would not fit
+  their ceilings (`SIGN_PAINTING_REDRAWN`; CARD-ART.md has the numbers)
 - `public/assets/og/v8/tool/chart-twins-20261203.jpg` ← `npm run data:og --
   --only-chart-twins-card` (the English /chart-twins/ page's art card,
   owner-chosen 2026-11-26 and redrawn 2026-12-03 (owner-chosen from mockups):
