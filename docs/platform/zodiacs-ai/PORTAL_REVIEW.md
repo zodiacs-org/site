@@ -1,16 +1,20 @@
 # OpenAI portal review record
 
-## Unreleased candidates, 9 December 2026
+## Zodiacs 0.7.5 approved, 9 December 2026
+
+Approved, not uploaded. Dias approved Zodiacs 0.7.5, with the local Developer
+0.3.70, on 9 December 2026. Neither archive has been uploaded, attested or
+submitted in the OpenAI portal.
 
 Zodiacs 0.7.5 returns only the communication score and its headline for
-friends, family and colleagues. Sign and retrograde checks default to the
-server clock when both the instant and date are omitted. Ingress and Moon
-phase checks still require a date. All panel addresses are retained.
+friends, family and colleagues, and a reply about them gives no overall score,
+verdict, attraction or long-term stability. Sign and retrograde checks default
+to the server clock when both the instant and date are omitted, with their
+times in the zone given, or else the assistant's. Ingress and Moon phase
+checks still require a date. All panel addresses are retained.
 
-- `zodiacs-sky-0.7.5.zip`, 231,528 bytes, SHA-256 `55ae3ea2b47a93b57c4ee937b958a24d6996c3a7b1321822a1b2095fc4b81737`
-- `zodiacs-developer-0.3.70.zip`, 11,094,079 bytes, SHA-256 `9f0ec292c612e6a0c4e70901cb92b1b0390a0fb445455884200f5d46330a5d32`
-
-The hosted and local Developer candidates await owner review. Neither archive has been uploaded.
+- `zodiacs-sky-0.7.5.zip`, 231,638 bytes, SHA-256 `1c902a57ad3c0508a9a679a2c1ca2fff70513014cf9a5c1ee824f479edfea2fd`
+- `zodiacs-developer-0.3.70.zip`, 11,094,347 bytes, SHA-256 `b343f2bc94ad6a53937ec24ef6b64a49489cf5b2fcb4315613c2a824b03e7072`
 
 ## Zodiacs 0.7.4 prepared, 8 December 2026, and approved, 9 December 2026
 

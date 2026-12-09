@@ -583,7 +583,7 @@ describe('Zodiacs 0.7.4', () => {
 
   it('says what a card shows only for hosts that show panels, and that a friends comparison carries its question', async () => {
     expect(CARD_FACTS.startsWith('In a host that shows panels, a tool whose definition names a panel shows its answer as a Zodiacs card')).toBe(true);
-    expect(CARD_FACTS).toContain('A comparison of two friends, family members or colleagues shows on its card how the two tend to interact, communication as its one score and, when neither is a famous person, one question for the two to ask each other, in question; their score contains only the communication score and its headline.');
+    expect(CARD_FACTS).toContain('A comparison of two friends, family members or colleagues shows on its card how the two tend to interact, communication as its one score and, when neither is a famous person, one question for the two to ask each other, in question; their score contains only the communication score and its headline, so a reply about them gives no overall score, verdict, attraction or long-term stability: none is read for them.');
     expect(CARD_FACTS).not.toMatch(DASH);
     const init = (await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'release-074', version: '1' } })).result;
     expect(init.instructions).toContain(CARD_FACTS);
@@ -622,7 +622,7 @@ describe('Zodiacs 0.7.4', () => {
     expect(CARD_FACTS).toContain('their score contains only the communication score and its headline');
     expect(skill).toContain('Give `relationship` when they say how the two know each other: partners, friends, family or colleagues.');
     expect(skill).toContain('For partners, or when no relationship is given, lead with the compatibility score out of 100 and its verdict, then the attraction, communication and stability scores and the closest contacts.');
-    expect(skill).toContain('For friends, family or colleagues, lead with how the two tend to interact and the communication score (`score.headline`) alone, then the closest contacts. The tool returns only communication and its headline in the score. Give the question to ask each other only when neither is a famous person.');
+    expect(skill).toContain('For friends, family or colleagues, lead with how the two tend to interact and the communication score (`score.headline`) alone, then the closest contacts. The tool returns only communication and its headline in the score, so never invent or give an overall score, verdict, attraction or long-term stability for them in the reply. Give the question to ask each other only when neither is a famous person.');
     // What the answer holds agrees: friends, family or colleagues get no share link, no pair page and no invitation, and
     // their score's own line names communication alone; partners and a call with no relationship get all three.
     const pair = { a: { name: 'Ana', birthDate: '1990-05-03' }, b: { name: 'Luis', birthDate: '1992-08-10' } };

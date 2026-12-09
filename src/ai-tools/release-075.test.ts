@@ -60,6 +60,22 @@ it.each([undefined, 'Asia/Bangkok'])('checks right now with the server clock (%s
   expect(await call(sign)).toEqual(await call({ ...sign, instant: now().toISOString() }));
 });
 
+it('states a check of right now on the zone the person gives, ahead of the assistant\'s', async () => {
+  const call = (args: object, hostZone?: string) => executeAiTool('check_sky_fact', args, { now }, hostZone ? { hostZone } : {});
+  const zoned = await call({ ...mercury, zone: 'Asia/Bangkok' });
+  if (!zoned.ok || zoned.tool !== 'check_sky_fact') throw new Error('Expected a sky fact');
+  expect(zoned.data.nextChange).toBe('Its next retrograde begins at 00:36 Bangkok time on 10 February 2027 (17:36 UTC on 9 February), in Pisces.');
+  expect(zoned.data.skyAlert).toBe('Coming up in the sky: Saturn turns direct in Aries on Friday 11 December at 06:31 Bangkok time (23:31 UTC on 10 December).');
+  expect(zoned).toEqual(await call(mercury, 'Asia/Bangkok'));
+  expect(JSON.stringify(zoned)).not.toContain('Asia/Bangkok');
+  expect(await call({ ...mercury, zone: 'UTC' }, 'Asia/Bangkok')).toEqual(await call(mercury));
+  // An explicit instant still drops the zone, and an unknown zone is refused as on a dated check.
+  const instant = { ...mercury, instant: now().toISOString() };
+  expect(await call({ ...instant, zone: 'Asia/Bangkok' })).toEqual(await call(instant));
+  expect(await call({ ...mercury, zone: 'Not/AZone' })).toEqual(await call({ ...mercury, date: '2026-12-09', zone: 'Not/AZone' }));
+  expect((await call({ ...mercury, zone: 'Not/AZone' })).ok).toBe(false);
+});
+
 it('keeps explicit past and future instants and refuses conflicting, empty or invalid fields', async () => {
   const call = (args: object) => executeAiTool('check_sky_fact', args, { now: () => new Date('2026-12-08T12:00:00Z') });
   for (const args of [
