@@ -7,6 +7,7 @@ import {
   YEARBOOK_COVER_SHARE_IMAGE_PATH,
   YEARBOOK_COVER_SHARE_KEYS,
   YEARBOOK_COVER_SHARE_PATH,
+  YEARBOOK_COVER_SHARE_STORY_PATH,
   parseYearbookCoverShare,
   wholePace,
   yearbookCover,
@@ -33,9 +34,11 @@ const UNTIMED = { sun: 'capricorn', moon: null, rising: null };
 const FORBIDDEN = ['1998', '03-20', '06:00', 'London', 'Europe', '51.5', '-0.12', 'Test Person', 'For Sam', 'Z27G', 'dedication', 'name='];
 
 describe('the cover card link’s shape', () => {
-  it('is a share page, a picture and seven keys, none of them a birth detail', () => {
+  it('is a share page, two pictures and seven keys, none of them a birth detail', () => {
     expect(YEARBOOK_COVER_SHARE_PATH).toBe('/share/2027-almanac/');
     expect(YEARBOOK_COVER_SHARE_IMAGE_PATH).toBe('/api/og/almanac-cover');
+    // The same cover as a story picture, from the same query.
+    expect(YEARBOOK_COVER_SHARE_STORY_PATH).toBe('/api/og/almanac-cover-story');
     expect(YEARBOOK_COVER_SHARE_KEYS).toEqual(['s', 'm', 'r', 'v', 'p', 'c', 'ref']);
     expect(Object.isFrozen(YEARBOOK_COVER_SHARE_KEYS)).toBe(true);
     expect(YEARBOOK_COVER_PACE_COUNTS).toEqual([1, 12]);

@@ -123,7 +123,7 @@ describe('share routes behind a launch switch', () => {
     });
   });
 
-  it.each(['yearbook-cover-link', 'yearbook-cover-image'] as const)('%s follows no launch switch: the 2027 almanac is live, so its cover answers with every switch off, the checkout\'s too', async (route) => {
+  it.each(['yearbook-cover-link', 'yearbook-cover-image', 'yearbook-cover-story'] as const)('%s follows no launch switch: the 2027 almanac is live, so its cover answers with every switch off, the checkout\'s too', async (route) => {
     const cover = { s: 'leo', m: 'scorpio', r: 'libra', v: '6.6', p: '7,8,6,5,6,7,8,9,7,3,6,7', c: '70' };
     const saved = process.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED;
     try {

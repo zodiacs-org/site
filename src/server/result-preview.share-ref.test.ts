@@ -33,7 +33,7 @@ const FAMILIES: readonly { family: string; query: string; story: boolean; plain?
   { family: 'year-score', query: 's=taurus&v=6.4', story: false },
   { family: 'birthday-report', query: 's=leo&v=6.4&t=17', story: false },
   { family: 'solar-return', query: 's=taurus&y=2027&r=leo&j=leo', story: false },
-  { family: 'yearbook-cover', query: 's=leo&m=scorpio&r=libra&v=6.6&p=7,8,6,5,6,7,8,9,7,3,6,7&c=70', story: false, plain: 303, image: '/api/og/almanac-cover' },
+  { family: 'yearbook-cover', query: 's=leo&m=scorpio&r=libra&v=6.6&p=7,8,6,5,6,7,8,9,7,3,6,7&c=70', story: true, plain: 303, image: '/api/og/almanac-cover' },
 ];
 
 const FLAGS = ['PUBLIC_YEAR_SCORE_ENABLED', 'PUBLIC_BIRTHDAY_REPORT_ENABLED', 'PUBLIC_SOLAR_RETURN_SHARE_ENABLED'] as const;
