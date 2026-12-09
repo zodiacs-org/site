@@ -145,6 +145,44 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
 - `public/assets/zodiac-icons/{48,128,400}/` ← `node scripts/build-icons.mjs`
   (sources in `public/assets/sdk/zodiac-icons/circle/` are SDK-public —
   keep byte-identical)
+- `public/assets/sign-art/{sign}-{720,1200}.webp`,
+  `public/assets/sign-card/{sign}-720.webp` and
+  `public/assets/sign-card/{sign}-{dial-900,figure-720}.webp` ← `node
+  scripts/build-sign-art.mjs --masters <dir>` (the twelve sign paintings since 2026-12-09, owner-approved
+  from samples: one photographed clock face with its own clock hand, and each
+  sign's sculpted figure, put together in code. The discs keep their
+  photographed light and are repainted with the brand hue and the canonical
+  glyph of the sign that sits there, so twelve backgrounds come from one
+  picture, each with its own sign on the middle disc. `sign-card` is a closer
+  cut of the same scene, the figure tucked up under the band, for the phone
+  cards on /today/ and the Signs tab. The paintings are still: a clock hand
+  that moved to the reader's disc and a Moon on the band were built and
+  taken out again at the owner's request on 2026-12-09. On those two phone
+  cards the clock face turns 3.2 degrees under the still figure over the
+  first 240px of scrolling (CSS scroll-driven animation, no script), from
+  the same card cut as two layers, `dial-900` (the clock face with spare
+  picture round it) and `figure-720` (the figure and its shadows on a clear
+  ground), which laid together make the still. Browsers without scroll-driven
+  animations, and readers who ask for reduced motion, get and fetch only the
+  still. The numbers and the CSS are in `src/lib/sign-card-glide.mjs`; the
+  script refuses to write the layers if the turn would show the picture's
+  edge on any card shape or bring a disc under a figure, and
+  `src/lib/sign-card-glide.test.ts` holds the CSS to the still's placement.
+  `<dir>` holds the
+  generated originals, which are not in the repository;
+  `docs/platform/zodiacs-ai/CARD-ART.md` names each one's source. libvips
+  output, so not in the drift job. The 720px painting is the first picture a
+  phone paints on a sign's guide and horoscope pages, so the script holds it
+  under 33,000 bytes, stepping its quality down from 80 until it fits (at 46 KB
+  the Aries horoscope pages missed the Lighthouse gate's 2.50 s);
+  `scripts/build-sign-art.test.mjs` checks the ceiling. Rerun `scripts/build-sign-art-avif.mjs`
+  after it. The daily shorts read these paintings when they run, the
+  assistant cards' daylight twins and the Spanish, French, Italian and
+  Portuguese sign share cards were redrawn from them on 2026-12-09, and the
+  English sign and horoscope share cards, the Spanish and Portuguese
+  horoscope cards and the pair cards keep the earlier paintings until their
+  folders have room (`SIGN_PAINTING_REDRAWN` in `src/lib/og-art-cards.mjs`;
+  `docs/platform/zodiacs-ai/CARD-ART.md` has the sizes))
 - `public/assets/sign-art/{sign}-{720,960,1200}.avif` ← `node
   scripts/build-sign-art-avif.mjs` (AVIF copies of each sign's published
   1200px WebP painting, which stays untouched; the compatibility pair pages
@@ -208,6 +246,24 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   output, so not in the drift job;
   `src/lib/hero-art.test.ts` checks the set, its sizes and that each picture
   has a page. The localized pages do not show these pictures yet)
+- `public/assets/hero/zodiacs-hero-v5.mp4`, `zodiacs-hero-v5-av1.mp4` and
+  `zodiacs-hero-poster{,-mobile,-mobile-narrow,-ru,-ru-mobile}-v5.avif` with
+  `zodiacs-hero-poster-v5.jpg` ← `node scripts/build-hero-film.mjs --source
+  <clip.mp4>` (the homepage hero in every language since 2026-12-09, the
+  picture the owner approved that day: the film plays the generated clip
+  forward and back, 10 s, as the earlier film did, and every poster is the
+  clip's own first frame, so the film fades in without a change; the phone
+  cuts are the middle of the frame. The picture itself ← `node
+  scripts/build-hero-picture.mjs`, the generated clock with a bronze ornament
+  laid between the circles, which also writes the clip's start frame. The
+  originals and the clip are not in the repository;
+  `docs/platform/zodiacs-ai/CARD-ART.md` ("Homepage hero film") names their
+  jobs, model and prompts. ffmpeg, libaom and libvips output, so not in the
+  drift job; `scripts/build-hero-film.test.mjs` checks the set, its sizes and
+  that the homes use it. The earlier film and posters stay published byte for
+  byte, and the homepage share card, /today/'s backdrop, /learn/'s closing
+  picture, the hero crops (`src/lib/hero-crops.ts`) and the cards of
+  `build-og-void.mjs` keep the earlier poster until the owner decides)
 - `public/assets/art/{today-sunrise,rising-star,half-moon,tools-armillary,birthday-form-candles}-{720,1200}.webp`
   ← `node scripts/build-page-art.mjs --masters <dir>` (five photographs that
   took the place of five of the 2026-11-07 brass paintings, owner-approved
@@ -409,7 +465,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   current chat panels use the larger published art files directly. Sources are the sign panels, the
   cards' own pieces `public/assets/card-art/<name>-720.webp` and the daylight
   twins `public/assets/card-art/<key>-light-720.webp`, which `--masters <dir>`
-  writes from 1536px source PNGs, and, for the Chinese zodiac share card,
+  writes from 1536px source PNGs (the twelve sign twins since 2026-12-09:
+  `--sign-twins <dir>`, which lays each sign's discs and figure from
+  `build-sign-art.mjs --cache <dir>` on one generated daylight clock face,
+  `clockface-daylight.png`, so they match the new paintings; CARD-ART.md has
+  its job), and, for the Chinese zodiac share card,
   `share/chinese-<animal>-1600.jpg` from the animals' 1920px pieces in
   `public/assets/art/chinese-zodiac/` (`--chinese-zodiac` writes only those).
   libvips output, so not in the drift job;
@@ -472,8 +532,8 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   (ZOD-449, 2026-12-07) and redraws alone with `--only-home-art-card`; the
   2026-10-19 card `home-20261019.jpg` (`REPLACED_HOME_ART_CARD`) stays
   published byte for byte, in the same folder's ceiling)
-- `public/assets/og/v8/{es,fr,it,pt}/` (`home.jpg`, `sign/{slug}.jpg`, and
-  for Spanish and Portuguese `horoscope/{slug}.jpg`) ← `npm run data:og --
+- `public/assets/og/v8/{es,fr,it,pt}/` (`home.jpg`, `sign/{slug}-20261209.jpg`,
+  and for Spanish and Portuguese `horoscope/{slug}.jpg`) ← `npm run data:og --
   --only-localized-art-cards` (the same art cards in each locale's own
   words; it never redraws the English ones). Their words come from
   `src/lib/og-art-cards.locales.mjs` ← `npx vite-node --script
@@ -481,7 +541,20 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   the localized pages print (`src/lib/og-art-cards-copy.ts`);
   `og-art-cards.test.ts` holds both. Not in the drift job; `verify-og-cards`
   checks them, under their own 12 MiB ceiling. Each locale's homepage card is
-  also that locale's fallback
+  also that locale's fallback. The 48 sign guide cards show the sign
+  paintings of 2026-12-09, under dated names (`SIGN_PAINTING_CARD_STAMP`);
+  `--only-sign-painting-cards` draws them alone. The cards on the earlier
+  paintings, `sign/{slug}.jpg`, stay published byte for byte for links
+  already shared (`REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS`), counted in
+  the same ceiling. The Spanish and Portuguese horoscope cards, the English
+  sign and horoscope cards and the pair cards still show the earlier
+  paintings: drawn again beside their published cards they would not fit
+  their ceilings (`SIGN_PAINTING_REDRAWN`; CARD-ART.md has the numbers). No
+  run draws a family that is still on the earlier paintings: `sign-art/` now
+  holds the new ones, so a redraw would put new art under a published name.
+  `--only-art-cards`, `--only-localized-art-cards` and the pair family skip
+  such a family and say so (`onNewPaintings` in `build-og-void.mjs`;
+  `scripts/build-og-void-kept-cards.test.mjs`)
 - `public/assets/og/v8/tool/chart-twins-20261203.jpg` ← `npm run data:og --
   --only-chart-twins-card` (the English /chart-twins/ page's art card,
   owner-chosen 2026-11-26 and redrawn 2026-12-03 (owner-chosen from mockups):

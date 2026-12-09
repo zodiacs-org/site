@@ -1,7 +1,9 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { SIGNS, type Sign } from '../../lib/signs';
 import { signDateRange } from '../../lib/sign-display';
 import { editionDateLabel } from '../../lib/edition-freshness';
+import { profileAccessAllowed } from '../../lib/account-v2/profile-access-reader';
 
 export const TODAY_SUN_SIGN_STORAGE_KEY = 'zodiacs:today-sun-sign:v1';
 
@@ -15,6 +17,8 @@ interface Props {
   /** The house the edition's Moon falls in, counted from each Sun sign. */
   sunSignHouses?: Record<string, number>;
   editionDate: string;
+  /** How the notes are made, with the reading confidence: the page's static HTML, placed after the picker. */
+  about?: ComponentChildren;
 }
 
 interface PastelSignIconProps {
@@ -66,11 +70,34 @@ function trackNextAction(state: 'no-chart' | 'sun-sign', action: NextAction): vo
   }).zodiacsAnalytics?.track?.('next_action_clicked', { state, action });
 }
 
+/** The sign of the guide read last on this device, written by
+ *  `SignGuideHint.astro`. A hint for where Today opens, never a chosen sign:
+ *  the profile and the Signs tab read only the key above. */
+export const LAST_SIGN_GUIDE_STORAGE_KEY = 'zodiacs:last-sign-guide:v1';
+const PROFILE_STORAGE_KEY = 'zodiacs.profile.v1';
+
+const isSign = (value: string | null): value is string => SIGNS.some((sign) => sign.slug === value);
+
+/** The sign Today opens on: the one chosen here, else, for a visitor with no
+ *  saved chart, the sign whose guide they read last. The saved charts are
+ *  looked for only when the profile access guard allows it; until it does,
+ *  the hint stands. The page's head script applies the same rule before
+ *  first paint. */
+export function readOpeningSign(
+  storage: Pick<Storage, 'getItem'>,
+  profileReadable: boolean = profileAccessAllowed(),
+): string | null {
+  const saved = storage.getItem(TODAY_SUN_SIGN_STORAGE_KEY);
+  if (isSign(saved)) return saved;
+  if (profileReadable && storage.getItem(PROFILE_STORAGE_KEY)) return null;
+  const guide = storage.getItem(LAST_SIGN_GUIDE_STORAGE_KEY);
+  return isSign(guide) ? guide : null;
+}
+
 function readSavedSign(): string | null {
   if (typeof window === 'undefined') return null;
   try {
-    const saved = window.localStorage.getItem(TODAY_SUN_SIGN_STORAGE_KEY);
-    return SIGNS.some((sign) => sign.slug === saved) ? saved : null;
+    return readOpeningSign(window.localStorage);
   } catch {
     return null;
   }
@@ -91,6 +118,7 @@ export default function SunSignFallback({
   sunSignLines,
   sunSignHouses = {},
   editionDate,
+  about,
 }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -134,7 +162,7 @@ export default function SunSignFallback({
   };
 
   return (
-    <div class="today-fallback">
+    <div class={`today-fallback${active && dailyLine && hasInteracted ? ' today-fallback--picked' : ''}`}>
       <div class="today-fallback__intro">
         <h3>Start with your Sun sign</h3>
         <p>{introCopy}</p>
@@ -165,9 +193,11 @@ export default function SunSignFallback({
                 if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
                   return;
                 }
-                // Let the native fragment jump finish before the result grid
-                // narrows to the selected sign. Modified clicks stay native.
-                window.setTimeout(() => chooseSign(sign.slug), 0);
+                // Narrow to the chosen sign now: the render lands before the
+                // native fragment jump, which then goes straight to the note
+                // itself, not to where its row stood among the twelve.
+                // Modified clicks stay native.
+                chooseSign(sign.slug);
               }}
             >
               <PastelSignIcon sign={sign} size={30} className="today-sign__icon" />
@@ -177,6 +207,10 @@ export default function SunSignFallback({
           ))}
         </div>
       </nav>
+
+      {/* The answer leads on a phone (the page's stylesheet lays the stored
+          sign's note first); the reason and its confidence follow here. */}
+      {about}
 
       <div
         id="today-sun-sign-reading"

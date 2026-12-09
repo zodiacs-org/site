@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useProfile } from '../../lib/hooks/useProfile';
 import { explicitSelfChart } from '../../lib/profile/read-store';
@@ -86,6 +87,12 @@ interface Props {
   livingChartEnabled?: boolean;
   livingChartSyncEnabled?: boolean;
   generatorVersion: string;
+  /**
+   * The page's own words on how the notes are made, with the reading
+   * confidence (Astro's `about` slot): static HTML the Sun-sign brief places
+   * after its picker, so the answer leads and the reason follows.
+   */
+  about?: ComponentChildren;
 }
 
 export default function TodayBrief({
@@ -97,6 +104,7 @@ export default function TodayBrief({
   livingChartEnabled = false,
   livingChartSyncEnabled = false,
   generatorVersion,
+  about,
 }: Props) {
   const { profile, ready } = useProfile();
   const editionLabel = useMemo(() => dateLabel(editionDate), [editionDate]);
@@ -415,6 +423,7 @@ export default function TodayBrief({
               sunSignLines={publishedSunSignLines}
               sunSignHouses={sunSignHouses}
               editionDate={editionDate}
+              about={about}
             />
 
           </>
