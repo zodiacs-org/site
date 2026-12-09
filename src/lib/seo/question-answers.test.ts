@@ -22,7 +22,7 @@ const frontmatter = (source: string, field: string) =>
 /** Markdown prose as a reader meets it: links as their words, lines joined. */
 const prose = (text: string) => text.replace(/\[([^\]]*)\]\([^)]*\)/gu, '$1').replace(/\s+/gu, ' ').trim();
 
-const GEMINI_ANSWER = 'Gemini birthdays fall from about May 21 to June 21 each year. If you were born close to May 21 or June 21, check your birth chart, because the exact change time depends on the year and your time zone.';
+const GEMINI_ANSWER = 'Gemini birthdays usually fall from May 21 to June 20 each year. The exact cutoff depends on the year and the time zone of birth, so if you were born close to either date, your birth chart shows your exact Sun sign.';
 
 describe('Gemini guide answers the birth date question', () => {
   it('names the birth dates in the title and description', async () => {
@@ -117,14 +117,28 @@ const ADDED = [
   {
     page: 'pages/mercury-retrograde/index.astro',
     q: 'Is Mercury in retrograde right now?',
-    a: "'The status card at the top of this page gives Mercury’s state on the date it shows, and the dates table lists every window. Mercury is the faster, inner planet: when it overtakes Earth on the inside, it looks from Earth like it moves backward, about three or four times a year for roughly three weeks.'",
+    a: "'To see whether Mercury is retrograde, check the dates table: Mercury is retrograde between each listed start and end date. Mercury is the faster, inner planet: when it overtakes Earth on the inside, it looks from Earth like it moves backward, about three or four times a year for roughly three weeks.'",
   },
   {
     page: 'pages/rising-sign/index.astro',
     q: 'How do I find my rising sign without my birth time?',
-    a: "'Your rising sign is the zodiac sign that was rising on the eastern horizon at the moment you were born. Without a birth time it cannot be calculated exactly, because it changes about every two hours. Enter your birth time and place in the calculator and it works it out in seconds.'",
+    a: "'An exact rising sign needs a birth time, because the rising sign changes about every two hours. Look for the time on a birth certificate first, then hospital records or family memory. If you only know it roughly, enter your best guess in the birth chart and use “Check a time window” on the result.'",
   },
 ];
+
+describe('the rising sign answer without a birth time', () => {
+  it('names the record sources the page already lists and a check the birth chart really offers', async () => {
+    const answer = ADDED[2].a.slice(1, -1);
+    expect(words(answer)).toBeGreaterThanOrEqual(40);
+    expect(words(answer)).toBeLessThanOrEqual(60);
+    const page = await read('pages/rising-sign/index.astro');
+    expect(page).toContain('A birth certificate is the best source; hospital records and family memory come next.');
+    const birthChart = await read('pages/birth-chart/index.astro');
+    expect(birthChart).toContain('On the result, <em>Check a time window</em> shows');
+    const entry = await read('islands/BirthTimeWindowEntry.tsx');
+    expect(entry).toContain("'Check a time window'");
+  });
+});
 
 describe('tool pages answer the right-now questions', () => {
   it.each(ADDED)('$page: one faq list feeds both the visible answers and the FAQPage', async ({ page, q, a }) => {
@@ -144,16 +158,16 @@ describe('tool pages answer the right-now questions', () => {
     expect(source).toContain('the Moon is not void of course. The next void begins');
   });
 
-  it('points the Mercury answer at the dated status card, never at a build-time "right now"', async () => {
+  it('points the Mercury answer at the dates table, never at a build-time "right now"', async () => {
     const source = await read('pages/mercury-retrograde/index.astro');
     const answer = ADDED[1].a.slice(1, -1);
     expect(answer).not.toContain('${status}');
+    expect(answer).not.toMatch(/right now|today/u);
     expect(words(answer)).toBeGreaterThanOrEqual(40);
     expect(words(answer)).toBeLessThanOrEqual(60);
-    // The card sits at the top, above the table and the FAQ, and prints the date it was computed for.
-    const card = source.indexOf('<span class="mono--label">As of {asOf}</span>');
-    expect(card).toBeGreaterThan(0);
-    expect(card).toBeLessThan(source.indexOf('<table'));
+    // The table it points to lists each window's start and end dates, above the FAQ.
+    expect(source).toContain('<td data-label="Window">{w.label}</td>');
+    expect(source.indexOf('<table')).toBeLessThan(source.indexOf('<summary>{q}</summary>'));
     // Same direction as the neighbouring answer: Mercury overtakes Earth on the inside.
     expect(answer).toContain('overtakes Earth on the inside');
     expect(source).toContain('three or four times a year it overtakes us on the inside');
