@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { SIGNS } from '../signs';
 import { guideFacts } from '../guide-facts';
 import { heritage } from '../legacy/sign-lore';
-import { ZODIAC_DATES_FAQ } from '../zodiac-dates';
+import { ZODIAC_DATES_FAQ, signUsualDates } from '../zodiac-dates';
 
 const read = (path: string) => readFile(new URL(`../../${path}`, import.meta.url), 'utf8');
 const words = (text: string) => text.trim().split(/\s+/u).length;
@@ -22,7 +22,7 @@ const frontmatter = (source: string, field: string) =>
 /** Markdown prose as a reader meets it: links as their words, lines joined. */
 const prose = (text: string) => text.replace(/\[([^\]]*)\]\([^)]*\)/gu, '$1').replace(/\s+/gu, ' ').trim();
 
-const GEMINI_ANSWER = 'Gemini birthdays fall from about May 21 to June 20 each year. Anyone born in that window has the Sun in Gemini. The edges shift by a day from year to year, so if you were born on May 21 or June 20 or 21, run your birth chart to see your exact Sun sign.';
+const GEMINI_ANSWER = 'Gemini birthdays fall from about May 21 to June 20. If you were born in that window, your Sun is usually in Gemini. The edges shift by a day or so each year, so if you were born on May 20, 21 or 22, or June 20 or 21, run your birth chart to see your exact Sun sign.';
 
 describe('Gemini guide answers the birth date question', () => {
   it('names the birth dates in the title and description', async () => {
@@ -44,7 +44,9 @@ describe('Gemini guide answers the birth date question', () => {
     const section = body.match(/\n## When is a Gemini birthday\?\n\n([\s\S]+?)\n\n## Personality\n/u);
     expect(section, 'the heading sits before Personality').not.toBeNull();
     expect(prose(section![1])).toBe(GEMINI_ANSWER);
-    expect(section![1]).toContain('[birth\nchart](/birth-chart/)');
+    expect(section![1]).toMatch(/\[birth\s+chart\]\(\/birth-chart\/\)/u);
+    expect(words(GEMINI_ANSWER)).toBeGreaterThanOrEqual(40);
+    expect(words(GEMINI_ANSWER)).toBeLessThanOrEqual(60);
   });
 
   it('prints the visible FAQ and the FAQPage from the same frontmatter', async () => {
@@ -75,21 +77,24 @@ describe('zodiac dates page answers its questions', () => {
       'Why do zodiac dates change each year?',
       'What sign am I if I was born on the cusp?',
     ]);
-    expect(ZODIAC_DATES_FAQ[0].a).toBe('Each zodiac sign covers about 30 days, starting around the March equinox. Aries runs about March 21 to April 19 and Pisces about February 19 to March 20. The exact change moment moves a little each year, so people born on a boundary day should check their birth chart.');
+    expect(ZODIAC_DATES_FAQ[0].a).toBe('Each zodiac sign covers about 30 days, starting around the March equinox. The usual dates are: Aries, March 21 to April 19; Taurus, April 20 to May 20; Gemini, May 21 to June 20; Cancer, June 21 to July 22; Leo, July 23 to August 22; Virgo, August 23 to September 22; Libra, September 23 to October 22; Scorpio, October 23 to November 21; Sagittarius, November 22 to December 21; Capricorn, December 22 to January 19; Aquarius, January 20 to February 18; Pisces, February 19 to March 20. The exact change moment moves a little each year, so people born on a boundary day should check their birth chart.');
     for (const { a } of ZODIAC_DATES_FAQ.slice(1)) {
       expect(words(a)).toBeGreaterThanOrEqual(40);
       expect(words(a)).toBeLessThanOrEqual(60);
     }
   });
 
-  it('quotes the same ranges the sign guides print', () => {
-    const longRange = (index: number) => guideFacts(SIGNS[index], heritage(SIGNS[index].slug).principalStar).longRange;
-    const aries = longRange(0);
-    const pisces = longRange(11);
-    expect(aries).toBe('March 21 to April 19');
+  it('lists all twelve ranges, each as the sign guides print it', () => {
     expect(guideFacts(SIGNS[2], heritage('gemini').principalStar).longRange).toBe('May 21 to June 20');
-    expect(ZODIAC_DATES_FAQ[0].a).toContain(`Aries runs about ${aries}`);
-    expect(ZODIAC_DATES_FAQ[0].a).toContain(`Pisces about ${pisces}`);
+    const answer = ZODIAC_DATES_FAQ[0].a;
+    let from = 0;
+    for (const sign of SIGNS) {
+      const range = `${sign.name}, ${guideFacts(sign, heritage(sign.slug).principalStar).longRange}`;
+      expect(signUsualDates(sign)).toBe(range);
+      const at = answer.indexOf(range, from);
+      expect(at, `${sign.name} in zodiac order`).toBeGreaterThan(from);
+      from = at;
+    }
   });
 
   it('puts the heading above the table and prints the FAQ and FAQPage from one list', async () => {
@@ -107,12 +112,12 @@ const ADDED = [
   {
     page: 'pages/void-of-course-moon/index.astro',
     q: 'Is the Moon void of course right now?',
-    a: "'The Moon is void of course from its last major aspect to a planet until it enters the next sign. The table above lists each void to the minute, in your time zone. Check the current row to see whether one is running now. This is a timing fact, not a prediction.'",
+    a: "'The “Right now” card near the top of this page says whether the Moon is void of course and, if not, when the next void begins. A void runs from the Moon’s last exact major aspect to the Sun or a planet until it enters the next sign. This is a timing fact, not a prediction.'",
   },
   {
     page: 'pages/mercury-retrograde/index.astro',
     q: 'Is Mercury in retrograde right now?',
-    a: '`Mercury looks like it moves backward about three or four times a year, for roughly three weeks each time, because of how Earth passes it. Our table lists every retrograde through ${lastYear} with exact start and end dates, so you can see at a glance whether one is running now.`',
+    a: '`${status} Mercury looks like it moves backward about three or four times a year, for roughly three weeks each time, because of how Earth passes it. The table lists every retrograde through ${lastYear} with its start and end dates, in universal time.`',
   },
   {
     page: 'pages/rising-sign/index.astro',
@@ -127,8 +132,30 @@ describe('tool pages answer the right-now questions', () => {
     expect(source).toContain(`    q: '${q}',\n    a: ${a},\n`);
     expect(source).toContain("'@type': 'FAQPage',\n    mainEntity: faq.map(({ q, a }) => ({");
     expect(source).toMatch(/\{faq\.map\(\(\{ q, a(?:, link)? \}(?:, index)?\) => \(/u);
-    // "The table above" holds: the FAQ is printed after the table.
-    if (a.includes('table above')) expect(source.indexOf('<summary>{q}</summary>')).toBeGreaterThan(source.indexOf('</table>'));
+  });
+
+  it('points the void-of-course answer at the "Right now" card the page prints above its FAQ', async () => {
+    const source = await read('pages/void-of-course-moon/index.astro');
+    const card = source.indexOf('<span class="mono--label">Right now</span>');
+    expect(card).toBeGreaterThan(0);
+    expect(card).toBeLessThan(source.indexOf('<summary>{q}</summary>'));
+    // The card states both answers: void now, or not void and when the next one begins.
+    expect(source).toContain('the Moon is void of course in ${signName(status.current.sign)}');
+    expect(source).toContain('the Moon is not void of course. The next void begins');
+  });
+
+  it('opens the Mercury answer with the status the page computes, at 40 to 60 words in each state', async () => {
+    const source = await read('pages/mercury-retrograde/index.astro');
+    expect(source).toContain('const status = active\n');
+    const rest = 'Mercury looks like it moves backward about three or four times a year, for roughly three weeks each time, because of how Earth passes it. The table lists every retrograde through 2030 with its start and end dates, in universal time.';
+    for (const status of [
+      'Mercury is retrograde right now. It stations direct on September 15.',
+      'Mercury is direct right now. The next retrograde runs September 15 to October 10, 2027.',
+      'Mercury is direct right now.',
+    ]) {
+      expect(words(`${status} ${rest}`)).toBeGreaterThanOrEqual(40);
+      expect(words(`${status} ${rest}`)).toBeLessThanOrEqual(60);
+    }
   });
 
   it('keeps the Mercury count the page already states', async () => {

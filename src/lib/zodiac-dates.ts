@@ -105,6 +105,13 @@ export function ingressDisplayMinute(iso: string): string {
   return `${iso.slice(0, 10)} · ${iso.slice(11, 16)} UTC`;
 }
 
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** 'Aries, March 21 to April 19': the sign table's usual dates, as the sign guides print them. */
+export function signUsualDates(sign: Sign): string {
+  return `${sign.name}, ${MONTH_NAMES[sign.start[0] - 1]} ${sign.start[1]} to ${MONTH_NAMES[sign.end[0] - 1]} ${sign.end[1]}`;
+}
+
 /**
  * The page's questions, in the words people search with. The visible list
  * and the FAQPage structured data both print these strings, so they match.
@@ -112,7 +119,7 @@ export function ingressDisplayMinute(iso: string): string {
 export const ZODIAC_DATES_FAQ: readonly { q: string; a: string }[] = [
   {
     q: 'What are the dates for each zodiac sign?',
-    a: 'Each zodiac sign covers about 30 days, starting around the March equinox. Aries runs about March 21 to April 19 and Pisces about February 19 to March 20. The exact change moment moves a little each year, so people born on a boundary day should check their birth chart.',
+    a: `Each zodiac sign covers about 30 days, starting around the March equinox. The usual dates are: ${SIGNS.map(signUsualDates).join('; ')}. The exact change moment moves a little each year, so people born on a boundary day should check their birth chart.`,
   },
   {
     q: 'Why do zodiac dates change each year?',

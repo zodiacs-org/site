@@ -3616,7 +3616,6 @@
     {"path":"src/pages/vedic-signs/index.astro","text":"Enable it and reload to work out your Vedic signs in your browser.","claim":"priv.on-device"},
     {"path":"src/pages/vedic-signs/index.astro","text":"Nothing is uploaded or stored, and the share link carries only the sidereal Sun sign and the ayanamsa.","claim":"priv.vedic-signs-share"},
     {"path":"src/pages/void-of-course-moon/index.astro","text":"Most are shorter than a day; the table above gives each one to the minute.","claim":"acc.voc-times"},
-    {"path":"src/pages/void-of-course-moon/index.astro","text":"The table above lists each void to the minute, in your time zone.","claim":"acc.voc-times"},
     {"path":"src/pages/void-of-course-moon/index.astro","text":"Void-of-course Moon times for this month and the next two, to the minute: when each void begins, the last aspect that starts it, and the sign the Moon enters.","claim":"acc.voc-times"},
     {"path":"src/pages/void-of-course-moon/index.astro","text":"We checked all 481 published Moon ingresses from 2026 through 2028 against live NASA JPL Horizons.","claim":"acc.voc-times"},
     {"path":"src/pages/year-score/index.astro","text":"Calculated on your device.","claim":"priv.on-device"},

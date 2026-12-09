@@ -974,6 +974,12 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // same day through MERCURY_RETROGRADE_2027_UPDATED, which it prints.
   ...['/mercury-retrograde/', '/es/mercury-retrograde/', '/fr/mercury-retrograde/', '/it/mercury-retrograde/', '/pt/mercury-retrograde/']
     .map((loc) => [loc, '2026-12-08'] as const),
+  // Question-style answers for searches (seo/gsc-question-answers): the zodiac dates page's heading above the table
+  // and its questions, and one new question each on the Mercury retrograde, rising sign and void-of-course Moon
+  // pages, English only, on the day of the daily edition they were built with, last so they win. The Gemini guide
+  // dates itself from its own `updated` field.
+  ...['/learn/zodiac-dates/', '/mercury-retrograde/', '/rising-sign/', '/void-of-course-moon/']
+    .map((loc) => [loc, '2026-12-09'] as const),
 ]);
 
 function getLastmod(loc: string): string {
