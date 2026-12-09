@@ -58,8 +58,15 @@ await withPreview({ port: 8794 }, async (baseURL) => {
           if (!compact) assert.equal(geometry.width, test.desktop === 920 ? 884 : 992);
           if (!compact && test.desktop === 920) {
             // Cross-page geometry: older wing pages must use the same tracks,
-            // not merely fit inside a similarly sized pill.
-            for (const [suffix, offset] of [['__mark', 21], ['__links', 155], ['__profile-shortcut', 611], ['__search', 673], ['__chip', 753]]) {
+            // not merely fit inside a similarly sized pill. The offsets follow
+            // from the pinned desktop tracks (scripts/nav-stability.test.mjs,
+            // scripts/registry-pastel-polish.test.mjs): an 884px border-box
+            // pill with a 1px border and 20px/10px inline padding holds
+            // 168px | 1fr | 44px | 62px | 120px at an 18px gap. The mark starts
+            // at 1 + 20 = 21 and the links at 21 + 168 + 18 = 207; from the
+            // right edge the chip starts at 884 - 11 - 120 = 753, search at
+            // 753 - 18 - 62 = 673 and the profile at 673 - 18 - 44 = 611.
+            for (const [suffix, offset] of [['__mark', 21], ['__links', 207], ['__profile-shortcut', 611], ['__search', 673], ['__chip', 753]]) {
               const control = geometry.controls.find(item => item.className.includes(suffix));
               assert(control && Math.abs(control.left - geometry.left - offset) < 0.5, `${test.path}: ${suffix} position differs`);
             }
@@ -97,6 +104,12 @@ await withPreview({ port: 8794 }, async (baseURL) => {
               // Return to pointer browsing before checking scroll-away motion.
               await page.mouse.click(10, 200);
               assert(await nav.evaluate(node => !node.parentElement.contains(document.activeElement)));
+              // Scroll down in two steps, as a reader does. The site bar only
+              // records where the page stands on its first scroll frame (it no
+              // longer reads scrollY while the page parses), so one jump alone
+              // tells it nothing about direction.
+              await page.evaluate(() => scrollTo(0, 300));
+              await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
               await page.evaluate(() => scrollTo(0, 600));
               await page.waitForFunction(selector => document.querySelector(selector).parentElement.classList.contains('is-away'), test.wing ? '[data-wnav]' : '[data-nav]');
               await page.evaluate(() => scrollTo(0, 0));
