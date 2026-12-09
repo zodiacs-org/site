@@ -74,6 +74,7 @@ const CARDS: [string, string, () => Promise<{ structuredContent: unknown; _meta:
   ['chart-comparison-friends', OCCASIONS_HTML, () => result('get_compatibility', { a: ana, b: { name: 'Luis', birthDate: '1992-08-10', time: '21:15', zone: 'America/Mexico_City', latitude: 19.4326, longitude: -99.1332 }, relationship: 'friends' })],
   // A relative who is a famous person: how the two tend to interact, and no question, since a famous person is asked nothing.
   ['chart-comparison-family', OCCASIONS_HTML, () => result('get_compatibility', { a: ana, b: { famous: 'Frida Kahlo' }, relationship: 'family' })],
+  ['chart-comparison-colleagues', OCCASIONS_HTML, () => result('get_compatibility', { a: ana, b: { birthDate: '1992-08-10' }, relationship: 'colleagues' })],
   ['wedding', OCCASIONS_HTML, () => result('get_occasion_sky', { occasion: 'wedding', date: '2027-06-12', time: '17:00', zone: 'Europe/Rome', latitude: 43.7696, longitude: 11.2558, place: 'Florence, Italy', names: 'Ana & Luis' })],
   ['wedding-best-days', OCCASIONS_HTML, () => result('get_occasion_sky', { occasion: 'wedding', searchFrom: '2027-06-01', searchTo: '2027-06-30', zone: 'Europe/Rome', latitude: 43.7696, longitude: 11.2558, place: 'Florence, Italy' })],
   ['birthday', OCCASIONS_HTML, () => result('get_birthday', { birthDate: '1990-05-03', time: '08:30', zone: 'Europe/Madrid' })],
@@ -109,7 +110,7 @@ async function deliver(page: Page, value: { structuredContent: unknown; _meta: u
 }
 
 /** Cards compared as friends or family: attraction and long-term stability are read for partners alone. */
-const NOT_PARTNERS = ['chart-comparison-friends', 'chart-comparison-family'];
+const NOT_PARTNERS = ['chart-comparison-friends', 'chart-comparison-family', 'chart-comparison-colleagues'];
 const PARTNERS_ONLY = /attraction|long-term stability/iu;
 
 /** The first-screen budget at 760px wide: the daily horoscope keeps its three paragraphs readable at once (0.7.4). */
@@ -305,6 +306,7 @@ try {
           });
           assert.ok(words.copies.length > 0, `${card} ${width} ${theme}: the card's Copy button gives its text`);
           for (const [where, text] of [['card', words.text], ['labels', words.labels], ['copy', words.copies.join('\n')]] as const) {
+            assert.doesNotMatch(text, /\b(?:undefined|NaN)\b/, `${card}: missing value in ${where}`);
             assert.doesNotMatch(text, PARTNERS_ONLY, `${card} ${width} ${theme}: attraction or long-term stability in its ${where}`);
           }
           assert.equal(words.rings, 0, `${card} ${width} ${theme}: no score ring`);

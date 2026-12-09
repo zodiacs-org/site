@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { createAiNodeHandler } from './http';
 import { ALL_AI_TOOL_NAMES, COVERAGE_TOOL_NAMES, EVERY_AI_TOOL_NAME, READINGS_URI, TOOL_DESCRIPTIONS, TOOL_TITLES, WITHDRAWN_OCCASION_REFUSAL } from './contracts';
 import { executeAiTool } from './tools';
-import { as065, asContinuousUtc, asInventedExamples, asPanelV7, asPlainDescription, asZod64, descriptionWithoutZod074, descriptionWithoutZod441, descriptionWithoutZod64, INVENTED_EXAMPLES, LIVE_TOOLS, PLAIN_DESCRIPTIONS, PUBLISHED_TOOLS, PUBLISHED_TOOLS_068, withoutZod64, ZOD_64_SENTENCES, CONTINUOUS_UTC_TIME_SCALE, CONTINUOUS_UTC_TOOLS } from './published-tools';
+import { descriptionWithoutZod075, as065, asContinuousUtc, asInventedExamples, asPanelV7, asPlainDescription, asZod64, descriptionWithoutZod074, descriptionWithoutZod441, descriptionWithoutZod64, INVENTED_EXAMPLES, LIVE_TOOLS, PLAIN_DESCRIPTIONS, PUBLISHED_TOOLS, PUBLISHED_TOOLS_068, withoutZod64, ZOD_64_SENTENCES, CONTINUOUS_UTC_TIME_SCALE, CONTINUOUS_UTC_TOOLS } from './published-tools';
 import { EXPLAIN_TOPICS } from './features/explain';
 import { CHINESE_ZODIAC_ANIMALS } from '../data/chinese-zodiac';
 import { SIGNS } from '../lib/signs';
@@ -169,7 +169,10 @@ describe('0.6.0 keeps the thirteen published tools as they are', () => {
     // The server lists exactly the pinned text, with ZOD-64's minute time, 0.7.2's milestones wording and 0.7.4's three
     // added passages, and the source of truth it lists from holds the same.
     const listed = (await rpc('tools/list', {})).result.tools as { name: string; description: string }[];
-    const pinned = (name: string, text: string) => descriptionWithoutZod441(name, descriptionWithoutZod64(name, descriptionWithoutZod074(name, text)));
+    const pinned = (name: string, text: string) => {
+      const prior = descriptionWithoutZod075(name, text);
+      return descriptionWithoutZod441(name, descriptionWithoutZod64(name, descriptionWithoutZod074(name, prior)));
+    };
     for (const [name, description] of Object.entries(PLAIN_DESCRIPTIONS)) {
       expect(pinned(name, listed.find(tool => tool.name === name)!.description), name).toBe(description);
       expect(pinned(name, TOOL_DESCRIPTIONS[name as keyof typeof TOOL_DESCRIPTIONS]), name).toBe(description);
@@ -252,11 +255,11 @@ describe('0.6.0 keeps the thirteen published tools as they are', () => {
     expect(other.structuredContent.error.message).toBe('occasion must be one of: wedding, anniversary, met, birthday, pet, home, job, graduation, retirement, gathering.');
   });
 
-  it('reports 0.7.4 in the handshake and in get_capabilities, whose tool list keeps its published names', async () => {
+  it('reports 0.7.5 in the handshake and in get_capabilities, whose tool list keeps its published names', async () => {
     const init = (await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'release-060', version: '1' } })).result;
-    expect(init.serverInfo).toEqual({ name: 'zodiacs', version: '0.7.4' });
+    expect(init.serverInfo).toEqual({ name: 'zodiacs', version: '0.7.5' });
     const capabilities = (await rpc('tools/call', { name: 'get_capabilities', arguments: {} })).result.structuredContent;
-    expect(capabilities.data.version).toBe('0.7.4');
+    expect(capabilities.data.version).toBe('0.7.5');
     expect(capabilities.data.tools).toEqual([...ALL_AI_TOOL_NAMES]);
     expect(capabilities.data.limitations.join(' ')).toContain('Beyond the 13 in the tools field, tools/list offers ');
   });

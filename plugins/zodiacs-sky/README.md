@@ -1,6 +1,6 @@
 # Zodiacs plugin
 
-The public Zodiacs plugin, version 0.7.4: one onboarding skill and a remote MCP
+The public Zodiacs plugin, version 0.7.5: one onboarding skill and a remote MCP
 connection to `https://zodiacs.org/mcp`, which is live and offers the 27
 read-only tools below.
 

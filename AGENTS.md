@@ -154,6 +154,16 @@ late or failed edition is reported to Dias, not rescued by hand. An old open
   nodes), `get_retrograde_for_me`'s `planets` guidance and optional `asked`
   field, and the matching compatibility update in the bundled
   `explore-the-sky` skill (`src/ai-tools/published-tools.ts`).
+  For 0.7.5, Dias approved on 2026-12-09 the four changes `as075` records in
+  two of the thirteen tools: `check_sky_fact`'s description (a sign or
+  retrograde check with neither `instant` nor `date` reads the server's
+  clock), `get_compatibility`'s description, and `score.overall`,
+  `score.verdict`, `score.areas.attraction` and `score.areas.stability` made
+  optional in `get_compatibility`'s output schema (`score.required` and
+  `score.properties.areas.required`; friends, family and colleagues get none
+  of the four); with them, the matching update in the bundled
+  `explore-the-sky` skill. No panel address changes
+  (`src/ai-tools/published-tools.ts`).
 - The site is dark only. Do not add a light theme or a theme switch.
 - No token, market or crypto language on consumer surfaces. The approved
   exception is the Collect band and the other sanctioned wing links described

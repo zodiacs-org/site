@@ -63,9 +63,9 @@ async function rpc(method: string, params: unknown) {
 
 describe('Zodiacs 0.7.2', () => {
   it('offers the three owner prompts in the listing and as MCP prompts, with no arguments and no list changes', async () => {
-    expect(AI_VERSION).toBe('0.7.4');
+    expect(AI_VERSION).toBe('0.7.5');
     const listing = JSON.parse(readFileSync(new URL('../../plugins/zodiacs-sky/plugin.json', import.meta.url), 'utf8'));
-    expect(listing.version).toBe('0.7.4');
+    expect(listing.version).toBe('0.7.5');
     expect(listing.extensions['com.openai'].interface.defaultPrompt).toEqual(OWNER_PROMPTS);
     expect(starterPrompts({ horoscope: true, birthTools: true })).toEqual(OWNER_PROMPTS);
     for (const prompt of OWNER_PROMPTS) {

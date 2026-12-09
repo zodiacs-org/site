@@ -1,5 +1,8 @@
 # Review packages
 
+The unreleased candidates are `zodiacs-sky-0.7.5.zip` and
+`zodiacs-developer-0.3.70.zip`. Their sizes and digests are in `manifest.json`.
+
 `npm run ai:build && npm run ai:package` regenerates both ZIPs and their SHA-256
 manifest. `npm run ai:check` verifies byte-for-byte drift. Archive entries use
 fixed dates, paths and permissions. The packager includes only plugin manifests,

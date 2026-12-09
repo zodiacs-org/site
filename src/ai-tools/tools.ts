@@ -826,7 +826,16 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         // An instant already fixes the moment, so a time zone sent with it ("right now, I'm in Bangkok")
         // changes nothing; drop it rather than refuse a request an assistant naturally makes.
         const { zone: _zone, ...withoutZone } = parsedArgs;
-        const args = parsedArgs.instant ? withoutZone : parsedArgs;
+        // Ingress and phase are calendar-day questions. Sign and retrograde also accept an instant.
+        const nowInstant = parsedArgs.instant === undefined && parsedArgs.date === undefined
+          && (parsedArgs.kind === 'sign' || parsedArgs.kind === 'retrograde')
+          ? dependencies.now?.() ?? new Date()
+          : undefined;
+        const args = nowInstant ? { ...withoutZone, instant: nowInstant.toISOString() }
+          : parsedArgs.instant ? withoutZone : parsedArgs;
+        // A check of right now is stamped here, so a zone sent with it is the clock its lines are stated on, ahead of
+        // the assistant's; a name the zone list does not know is refused, as on a dated check.
+        const nowZone = nowInstant && parsedArgs.zone !== undefined ? await zoneAt(parsedArgs.zone, '/zone', resolveZone) : undefined;
         const request = await parseSkyFactRequest(args, resolveZone);
         // Date-based facts also run bounded searches; count them as events at the hosted boundary.
         if (args.date && dependencies.allowEvents) {
@@ -870,8 +879,8 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         }
         // A check read with no zone of its own states its times on the clock the assistant shares, with UTC beside them:
         // for these lines only, never stored, and the calculation keeps its UTC instants. An unknown name leaves UTC.
-        let displayZone: string | undefined;
-        if (checked.fact.zone === null && context.hostZone) {
+        let displayZone: string | undefined = nowZone;
+        if (!displayZone && checked.fact.zone === null && context.hostZone) {
           try { displayZone = await zoneAt(context.hostZone, '/zone', resolveZone); } catch { /* UTC stays */ }
         }
         // 0.7.3: the fact in one line, a retrograde check's next turn and one next step, each in its own optional field
@@ -888,7 +897,7 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         // instant up to LIVE_CLOCK_GRACE_MS before now is read as now and searched from now; anything earlier is past.
         try {
           const alertZone = displayZone ?? checked.fact.zone ?? 'UTC';
-          const alertNow = dependencies.now?.() ?? new Date();
+          const alertNow = nowInstant ?? dependencies.now?.() ?? new Date();
           const today = dateInZone(alertNow, alertZone);
           let alertFrom: Date | null = null;
           let live = false;
