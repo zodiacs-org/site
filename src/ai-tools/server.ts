@@ -52,11 +52,12 @@ export const WHICH_TOOL = 'Which tool: a horoscope goes to get_horoscope even wi
 export const ASK_FIRST = 'Ask before using someone else\'s birth details.';
 export const CHILD_HOROSCOPE = 'There is no horoscope for a named child under 13, meaning a particular child the request names or points to, such as someone\'s nine-year-old daughter: not by sign, and not for a day, a week, a month or a year. A Sun sign on its own, with no name and no birth date, gets the general horoscope for that sign.';
 /**
- * What a Zodiacs card already shows, and the answer fields 0.7.2 and 0.7.3 gave their own place (headline, skyAlert,
- * nextStep, and a retrograde check's nextChange), so a reply beside a card need not say the same line twice. Facts
- * about Zodiacs, not orders (ZOD-58); a host that shows no panel reads them as facts about the result.
+ * What a Zodiacs card already shows, and the answer fields 0.7.2 to 0.7.4 gave their own place (headline, skyAlert,
+ * nextStep, a retrograde check's nextChange and a friends comparison's question), so a reply beside a card need not
+ * say the same line twice. Facts about Zodiacs, not orders (ZOD-58). Since 0.7.4 it opens on hosts that show panels,
+ * so a host that shows none, such as a command-line client, never leaves a line out for a card it does not draw.
  */
-export const CARD_FACTS = 'A tool whose definition names a panel shows its answer as a Zodiacs card beside the reply, with the answer\'s first line, its scores or dates, the next step and the links; a line the card already shows reads twice when the reply repeats it. In a result, headline is the one line that stands on its own, skyAlert names the one major sky event of the next 48 hours, and nextStep says what Zodiacs can do from there. A planet\'s retrograde check also says when it next turns, in nextChange.';
+export const CARD_FACTS = 'In a host that shows panels, a tool whose definition names a panel shows its answer as a Zodiacs card beside the reply, with the answer\'s first line, its scores or dates, the next step and the links; a line the card already shows reads twice when the reply repeats it. In a result, headline is the one line that stands on its own, skyAlert names the one major sky event of the next 48 hours, and nextStep says what Zodiacs can do from there. A planet\'s retrograde check also says when it next turns, in nextChange. A comparison of two friends, family members or colleagues shows on its card how the two tend to interact, communication as its one score and, when neither is a famous person, one question for the two to ask each other, in question; a reply about them leaves out the overall score, its verdict, attraction and long-term stability, which are read for partners alone.';
 function instructions(accounts: boolean, occasions: boolean, coverage: boolean, goodDays = false): string {
   return 'Zodiacs calculates the sky and publishes dated Sun-sign horoscopes. Its results keep calculated facts separate from what they mean in astrology, and say when an answer depends on the time zone. Calculation details such as versions, receipts and UTC are there for questions about how something was calculated. A URL in a result is complete as returned, including the query and the whole fragment after #, and a card link works only unchanged; where no card URL is returned, the returned page link takes its place. No Zodiacs link holds a birth date, birth time, birthplace or place name' + (occasions ? '; an occasion card link can hold coordinates rounded to two decimals.' : ', or coordinates.') + ' A birth time and a sign are taken as the person gives them, never guessed. ' + ASK_FIRST + ' Zodiacs never stores or logs birth details. Links never carry a birth year, a birth time, a birthplace or the names you give; a birthday link carries only the month and day.' + (accounts ? ` ${SAVED_PAGE_EXCEPTION}` : '') + (occasions ? ` ${UNDER_13_INSTRUCTION}` : '') + ` ${CHILD_HOROSCOPE}` + ' If a person or a birth date is under 18, Zodiacs gives no reading framed as romance, attraction or a sexual relationship. Scores, ratings and astrological forecasts are astrology\'s reading, and each comes with a "Reading confidence NN%" label: it says how specific the details were, never the odds that an event happens. Zodiacs gives no betting tips, sports picks, investment timing, election forecasts or health predictions, and guarantees no outcome. It does not schedule anything, pick investments or give financial or medical advice. ' + OUTSIDE_ZODIACS + (occasions && coverage ? ` ${WHICH_TOOL}` : '') + ` ${CARD_FACTS}` + (goodDays ? GOOD_DAYS_INSTRUCTION : '');
 }
@@ -89,6 +90,12 @@ const PANELS: Partial<Record<AiToolName, { uri: string; icon: string }>> = {
   get_retrograde_for_me: { uri: FEATURES_URI, icon: 'readings' },
   get_personal_day: { uri: FEATURES_URI, icon: 'readings' },
 };
+
+/**
+ * The panel tools whose panel may call a tool itself: the horoscope's sign picker, and since 0.7.4 the sky calendar,
+ * which asks for the next seven days when it opens on its own (./widget.ts).
+ */
+const WIDGET_ACCESSIBLE: ReadonlySet<AiToolName> = new Set<AiToolName>(['get_horoscope', 'get_upcoming_events']);
 
 /** Tools that advertise ChatGPT's global Store launcher. Only get_horoscope accepts {} and opens the interactive sign picker. */
 const GLOBAL_ENTRYPOINTS: ReadonlySet<AiToolName> = new Set<AiToolName>(['get_horoscope']);
@@ -171,10 +178,11 @@ export function createAiServer(dependencies: AiDependencies, watch?: { service: 
     title: 'Zodiacs sky calendar', mimeType: 'text/html;profile=mcp-app',
     _meta: { ui: { csp: { connectDomains: [], resourceDomains: [] }, prefersBorder: true }, 'openai/widgetDescription': 'A list of what changes in the sky, with times on your clock.' },
   }, () => ({ contents: [{ uri, mimeType: 'text/html;profile=mcp-app', text: WIDGET_HTML, _meta: panelMeta('inline') }] }));
+  // 0.7.4: Chart Studio's fonts load from zodiacs.org first, so its panel names zodiacs.org as a resource domain.
   for (const { uri, name } of versions('chart-studio', [STUDIO_URI, ...LEGACY_STUDIO_URIS])) server.registerResource(name, uri, {
     title: 'Zodiacs Chart Studio', mimeType: 'text/html;profile=mcp-app',
-    _meta: { ui: { csp: { connectDomains: [], resourceDomains: [] }, prefersBorder: true }, 'openai/widgetDescription': 'An interactive birth chart the person fills in themselves, calculated inside the panel. Only parts they choose to share reach the conversation.' },
-  }, () => ({ contents: [{ uri, mimeType: 'text/html;profile=mcp-app', text: STUDIO_HTML, _meta: panelMeta('fullscreen', false, undefined, true) }] }));
+    _meta: { ui: { csp: { connectDomains: [], resourceDomains: artResourceDomains }, prefersBorder: true }, 'openai/widgetDescription': 'An interactive birth chart the person fills in themselves, calculated inside the panel. Only parts they choose to share reach the conversation.' },
+  }, () => ({ contents: [{ uri, mimeType: 'text/html;profile=mcp-app', text: STUDIO_HTML, _meta: panelMeta('fullscreen', true, undefined, true) }] }));
   const tools = offeredTools(dependencies);
   // get_year_score's definition takes a public figure only with its people switch.
   const switches = { yearScorePeople: yearScorePeopleOn(dependencies) };
@@ -212,7 +220,7 @@ export function createAiServer(dependencies: AiDependencies, watch?: { service: 
       ...(panel ? { icons: [{ src: `https://zodiacs.org/assets/ai/${panel.icon}.svg`, mimeType: 'image/svg+xml', sizes: ['20x20'] }] } : {}),
       inputSchema: inputSchemaFor(tool, skyEvents, switches), outputSchema: outputSchemaFor(tool, skyEvents),
       annotations: { ...READ_ONLY, title: TOOL_TITLES[tool], idempotentHint: !CLOCK_DEPENDENT.has(tool) },
-      _meta: { ...(!watch ? { securitySchemes: [{ type: 'noauth' }] } : watch.service.oauth ? { securitySchemes: [{ type: 'oauth2', scopes: WATCH_SCOPES }] } : {}), ...(panel ? { ui: { resourceUri: panel.uri, visibility: ['model', 'app'] }, 'openai/outputTemplate': panel.uri, ...(EMPTY_CALL_TOOLS.has(tool) ? { 'openai/ui': { entrypoints: GLOBAL_ENTRYPOINTS.has(tool) ? [{ type: 'global' }, { type: 'thread' }] : [{ type: 'thread' }] } } : {}), ...(tool === 'get_horoscope' ? { 'openai/widgetAccessible': true } : {}) } : {}) },
+      _meta: { ...(!watch ? { securitySchemes: [{ type: 'noauth' }] } : watch.service.oauth ? { securitySchemes: [{ type: 'oauth2', scopes: WATCH_SCOPES }] } : {}), ...(panel ? { ui: { resourceUri: panel.uri, visibility: ['model', 'app'] }, 'openai/outputTemplate': panel.uri, ...(EMPTY_CALL_TOOLS.has(tool) ? { 'openai/ui': { entrypoints: GLOBAL_ENTRYPOINTS.has(tool) ? [{ type: 'global' }, { type: 'thread' }] : [{ type: 'thread' }] } } : {}), ...(WIDGET_ACCESSIBLE.has(tool) ? { 'openai/widgetAccessible': true } : {}) } : {}) },
     }, async (args: unknown, ctx?: { mcpReq?: { _meta?: unknown } }) => {
       const context: AiCallContext = { hostZone: hostZoneFrom(ctx?.mcpReq?._meta), ref: refFrom(ctx?.mcpReq?._meta) };
       const result = route.inputRefusal ?? await executeAiTool(tool, args, { ...dependencies, skyWatch: !!watch }, context);

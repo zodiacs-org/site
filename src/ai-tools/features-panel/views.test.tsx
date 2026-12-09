@@ -19,6 +19,7 @@ import {
   VedicSignsCard,
   YearScoreCard,
   cardWords,
+  retrogradeLead,
   clockLabelFor,
   repeatedClockOffset,
   tryClipboardWrite,
@@ -1069,5 +1070,27 @@ describe('RetrogradeCard art (0.7.3)', () => {
     const none = render(h(RetrogradeCard, { data: { ...(venusFirst.data as Record<string, unknown>), periods: [] } as never }));
     expect(none).toContain('Retrograde tracker');
     expect(pictures(none)).toEqual(['retrograde']);
+  });
+
+  it('leads with the one planet asked for (0.7.4), whatever the others are doing, and says its loop in one line from its own stations', async () => {
+    // Venus leads the three by its sooner station; the same answer with Mercury asked for leads with Mercury, on its picture.
+    const venusFirst = await card({}, '2026-08-20T12:00:00Z');
+    expect(retrogradeLead(venusFirst.data as never)?.planet).toBe('Venus');
+    const asked = { ...(venusFirst.data as Record<string, unknown>), asked: ['Mercury'] } as never;
+    expect(retrogradeLead(asked)?.planet).toBe('Mercury');
+    const html = render(h(RetrogradeCard, { data: asked }));
+    expect(html).toContain('Next: Mercury retrograde');
+    expect(pictures(html)).toEqual(['mercury-retrograde']);
+    const mercury = (venusFirst.data as { periods: { planet: string; stationRetrograde: { label: string; position: string } }[] }).periods.find((period) => period.planet === 'Mercury')!;
+    expect(html).toContain(`<p class="verdict">Next turns retrograde on ${mercury.stationRetrograde.label} at ${mercury.stationRetrograde.position}</p>`);
+    // Two planets asked for, or one the answer does not hold, rank as before.
+    expect(retrogradeLead({ ...(venusFirst.data as Record<string, unknown>), asked: ['Mercury', 'Venus'] } as never)?.planet).toBe('Venus');
+    // Retrograde now leads, and its verdict says since when and when it turns direct.
+    const retro = await card({}, '2026-07-10T12:00:00Z');
+    const lead = retrogradeLead(retro.data as never)!;
+    expect(lead.status).toBe('retrograde');
+    expect(retro.html).toContain(`<p class="verdict">Retrograde since ${lead.stationRetrograde.label}, direct again on ${lead.stationDirect.label} at ${lead.stationDirect.position}</p>`);
+    // The confidence label sits bold in the meta line, never inside the verdict.
+    expect(retro.html).toMatch(/<p class="meta">[^<]*, <strong>Reading confidence \d+%<\/strong><\/p>/u);
   });
 });

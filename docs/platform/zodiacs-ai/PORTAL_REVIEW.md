@@ -1,5 +1,84 @@
 # OpenAI portal review record
 
+## Zodiacs 0.7.4 prepared, 8 December 2026, and approved, 9 December 2026
+
+Approved, not uploaded. Zodiacs 0.7.4 (`integrations/packages/zodiacs-sky-0.7.4.zip`,
+231,206 bytes, SHA-256 `f177b79a106c77cbf4b8b0302c15bbc8ad89244faf1e8ba87c639209f9dffa40`)
+and Developer 0.3.69 (`zodiacs-developer-0.3.69.zip`, 11,093,471 bytes, SHA-256
+`f4a6b1ff1785e40e1910ccf9d96ae378f23e5d74d2a546fcefc9d349842e3a42`) are built at the owner's
+request of 8 December 2026, after the 0.7.3 card audit found cards taller than
+a first screen, fonts that a host sandbox refused and a sign picker that could
+stay locked, and rebuilt on 9 December 2026 with the final polish. The Sky
+bundle's bytes are the 8 December build's; the Developer bundle, which carries
+the tools' own words, was 11,090,063 bytes. Against 0.7.3 they change:
+
+- every card's first screen: the picture as a 21:9 band (at most 420px wide)
+  with the sign discs inside its faded foot, the answer first with its
+  "Reading confidence NN%" label bold in the meta line where it has one, one
+  or two one-tap next steps that send a question to the chat as the person's
+  own message, and the rest in the fold. At 760px wide with every fold closed
+  each card fits 760px and the daily horoscope 1160px, and no line is said
+  twice (`tests/ai-cards-qa.ts --strict-074`);
+- the panels' fonts: each face loads from `zodiacs.org/fonts/`, with its inline
+  copy added from script only for a face that fails, so no face names a data:
+  URL; `vercel.json` sends `Access-Control-Allow-Origin: *` on `/fonts/`;
+- five panel addresses: `features-v6`, `horoscopes-v10`, `occasions-v13`,
+  `readings-v13` (`readings-v14` with the lunar nodes) and `chart-studio-v9`,
+  with every earlier address still served; `sky-events-v7` is unchanged;
+- the sign picker: its twelve signs open 1.2 seconds after a sign-less result
+  even when the host never says whether the reader is under 18, and the
+  reading that comes back stays softened;
+- the answers: `check_sky_fact` gains an optional `skyAlert`,
+  `get_compatibility` an optional `relationship` input and `relationship`
+  and `question` output fields, and `get_retrograde_for_me` an optional
+  `asked` field, so a card for Mercury alone leads with Mercury on its picture;
+- a comparison of friends, family or colleagues: `get_compatibility`'s
+  description and its `relationship` input say that partners, the default,
+  get the score out of 100 and its verdict first, then attraction,
+  communication and long-term stability, the share link and the partner
+  invitation, and that for friends, family or colleagues the answer opens with
+  how the two tend to interact, communication is its one score, a reply about
+  them leaves out the overall score, its verdict, attraction and long-term
+  stability, and there is no share link, pair page or invitation. Their Sun
+  signs read in the explainer's friendship words, with no pair page label
+  ("Steam"), no couples' line about time alone together and no "partnership";
+  family or colleagues are never called friends;
+- a comparison with a famous person as friends, family or colleagues: its Sun
+  signs' element, polarity and modality lines speak about the two from
+  outside, never in "you", "your" or "each other" ("Listener and anchor. One
+  listens closely and the other keeps things steady."), and it carries no
+  question;
+- the question for colleagues: two people who work together are asked about
+  the work they share, one question for each pair of elements ("Before a
+  deadline, who speeds up and who double-checks?"), never what they have never
+  said to each other or what they need after a hard day; friends and family
+  keep their questions;
+- the bundled `explore-the-sky` skill, whose "Comparing two charts" passes
+  `relationship` and, for friends, family or colleagues, leads with how the two
+  tend to interact and communication alone and never quotes the overall score,
+  its verdict, attraction or long-term stability;
+- the thirteen published definitions, in 30 places across eleven tools (all
+  but `get_capabilities` and `get_sky`), as
+  `src/ai-tools/published-tools.ts` records (`as074`): the four panel
+  addresses in `_meta`, `get_upcoming_events`' title, description and
+  `openai/widgetAccessible`, and the descriptions and fields above. No name,
+  annotation hint, icon or launcher moves;
+- the server instructions' card facts, which open "In a host that shows
+  panels," and say that a comparison of friends, family or colleagues shows
+  on its card how the two tend to interact, communication as its one score
+  and, when neither is a famous person, its question, and that a reply about
+  them leaves out the overall score, its verdict, attraction and long-term
+  stability.
+
+The five positive and three negative review cases are unchanged. On 9
+December 2026 Dias delegated the final approval of Zodiacs 0.7.4: the 30
+`as074` changes, the update to the bundled `explore-the-sky` skill and the
+0.7.4 copy are approved, as `AGENTS.md` records, and the release is ready to
+merge under the strict merge rule, which puts it live at
+`https://zodiacs.org/mcp`. Nothing in the portal was changed: the 0.7.4 bundle
+has not been uploaded to OpenAI, and nothing has been attested or submitted
+there.
+
 ## Zodiacs 0.7.3 prepared, 7 December 2026
 
 Not uploaded. Zodiacs 0.7.3 (`integrations/packages/zodiacs-sky-0.7.3.zip`,

@@ -38,8 +38,9 @@ import { drawTarotReading } from './features/tarot';
 import { CONFIDENCE_MEANING, SERVER_MINOR_LOVE_NOTE, goodDaysPolicyRefusal, softenMinorServer } from './server-tone';
 import { chooseSignMessage, distinctDailyReading, nextDayPreview, openableReadings } from './horoscope-variety';
 import { delightAnswer, horoscopeExtras, withWelcome, type DelightContext } from './answer-delight';
-import { searchesNextTurn, skyFactExtras, skyFactLinks, type SkyFactResult } from './features/sky-fact';
+import { searchesNextTurn, skyFactAlertLine, skyFactExtras, skyFactLinks, type SkyFactResult } from './features/sky-fact';
 import { nextStation } from './features/sky-fact-station';
+import { alertLine, skyAlert } from './sky-alerts';
 import type { HoroscopeProgram } from '../lib/horoscope-program-types';
 import type { z } from 'zod';
 import { AI_RESULT_SCHEMA, AI_TOOL_NAMES, AI_VERSION, ALL_AI_TOOL_NAMES, COVERAGE_TOOL_NAMES, INPUT_SCHEMAS, MAX_EVENT_DAYS, OCCASION_NOTE, OCCASION_TOOL_NAMES, ORIGIN, OUTPUT_SCHEMAS, PLACE_TOOL_NAMES, SKY_EVENTS_OUTPUT_SCHEMAS, SKY_EVENTS_TOOL_NAMES, NUMEROLOGY_TOOL_NAMES, TAROT_TOOL_NAMES, UNDER_13_REFUSAL, YEAR_SCORE_TOOL_NAMES, SOLAR_RETURN_TOOL_NAMES, inputSchemaFor, GOOD_DAYS_TOOL_NAMES, type AiToolName, type SolarReturnToolName, type CoverageToolName, type GoodDaysToolName, type NumerologyToolName, type TarotToolName, type PlaceToolName, type SkyEventsToolName, type YearScoreToolName } from './contracts';
@@ -335,6 +336,9 @@ const fieldOf = (value: unknown, key: string): unknown => (value && typeof value
 
 /** The furthest any clock runs ahead of UTC (UTC+14), so no place has reached a later date. */
 const LATEST_CLOCK_MS = 14 * 3_600_000;
+
+/** How far behind this server's clock an instant may be and still be read as a check of right now (for skyAlert). */
+const LIVE_CLOCK_GRACE_MS = 5 * 60_000;
 
 /**
  * Today's date where a card's day is kept: in the time zone the call gives, else the one the assistant shares
@@ -875,6 +879,40 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         try {
           Object.assign(data as Record<string, unknown>, skyFactExtras(checked, { offers: delight().offers, ...(searchNextTurn ? { nextStation } : {}), ...(displayZone ? { displayZone } : {}) }));
         } catch { /* the verdict stands as calculated */ }
+        // 0.7.4: the one major sky event of the 48 hours after the moment checked, for a check of now or later; never for
+        // a past moment. Public-sky events, searched once per UTC day (./sky-alerts.ts), so it is not counted as an event search.
+        // An instant from now on is searched from itself, so nothing before the moment checked is named; a day checked
+        // is searched from its start when it is still to come, and from now when it is today on the alert's clock. An
+        // instant already past, or a day already over, gets none. live only lets the sentence say today, tomorrow and the hours to go.
+        // A check of right now arrives as an instant the caller stamped, milliseconds to minutes behind this clock, so an
+        // instant up to LIVE_CLOCK_GRACE_MS before now is read as now and searched from now; anything earlier is past.
+        try {
+          const alertZone = displayZone ?? checked.fact.zone ?? 'UTC';
+          const alertNow = dependencies.now?.() ?? new Date();
+          const today = dateInZone(alertNow, alertZone);
+          let alertFrom: Date | null = null;
+          let live = false;
+          if (checked.instant) {
+            const instant = new Date(checked.instant);
+            if (instant.getTime() >= alertNow.getTime() - LIVE_CLOCK_GRACE_MS) {
+              alertFrom = instant.getTime() < alertNow.getTime() ? alertNow : instant;
+              live = dateInZone(alertFrom, alertZone) === today;
+            }
+          } else if (checked.window && checked.fact.date) {
+            // The date asked about, not the window's start: a day with no zone starts 14 hours before its UTC midnight.
+            if (checked.fact.date > today) alertFrom = new Date(checked.window.from);
+            else if (checked.fact.date === today) { alertFrom = alertNow; live = true; }
+          }
+          if (alertFrom) {
+            const alert = skyAlert({ from: alertFrom, now: alertNow, zone: alertZone, live });
+            const said = data as { headline?: string; nextChange?: string };
+            // A station of the planet checked is left out by skyFactAlertLine as nextChange's; with no nextChange (a sign
+            // check, or a turn search that did not run) the answer has not said it, so it is named unless the headline does.
+            const unsaidTurn = alert?.kind === 'station' && alert.body === checked.fact.body && !said.nextChange;
+            const line = unsaidTurn ? alertLine(alert, said.headline ? [said.headline] : []) : skyFactAlertLine(checked, alert, [said.headline, said.nextChange]);
+            if (line) (data as Record<string, unknown>).skyAlert = line;
+          }
+        } catch { /* the answer stands without it */ }
         links = skyFactLinks(request.kind as 'sign' | 'retrograde' | 'ingress' | 'phase', ORIGIN, calendarLink, methodLink);
         break;
       }
@@ -1075,7 +1113,8 @@ export async function executeAiTool(tool: AiToolName, input: unknown, dependenci
         const args = INPUT_SCHEMAS.get_compatibility.parse(input);
         // Each zone is spelt as tzdb spells it first, as the other tools do.
         const person = async (who: typeof args.a, path: string) => (who.zone ? { ...who, zone: await zoneAt(who.zone, path, resolveZone) } : who);
-        const pair = { a: await person(args.a, '/a/zone'), b: await person(args.b, '/b/zone') };
+        // 0.7.4: how the two know each other goes in only when the call names it, so every earlier call keeps its bytes.
+        const pair = { a: await person(args.a, '/a/zone'), b: await person(args.b, '/b/zone'), ...(args.relationship ? { relationship: args.relationship } : {}) };
         // A famous name the directory does not have is answered as get_famous_chart answers it: plainly, with no chart.
         const missing = compatibilityMissing(pair);
         if (missing) {

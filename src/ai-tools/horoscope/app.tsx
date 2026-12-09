@@ -1,7 +1,10 @@
-import type { CSSProperties } from 'preact';
-import { Actions, artOf, Keepsake, Nameplate, PanelFooter } from '../card-kit/parts';
+import type { ComponentChildren, CSSProperties } from 'preact';
+import { Actions, artOf, Fold, Keepsake, Nameplate, NextSteps, PanelFooter } from '../card-kit/parts';
 import { hueVars, hueOf } from '../card-kit/hue';
-import { plain } from '../card-kit/words';
+import { capital, list, plain } from '../card-kit/words';
+import { horoscopeChips } from '../card-kit/chips';
+import { ThemeContext, type HostTheme } from '../card-kit/theme';
+import { FollowUpContext, type FollowUp } from '../card-kit/follow-up';
 import { render } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { HoroscopeBridge, type PanelToolResult } from './bridge';
@@ -25,6 +28,13 @@ const TRY_ASKING = ['Is Mercury retrograde right now?', 'Which famous people sha
 const TRY_ASKING_UNDER_18 = ['Is Mercury retrograde right now?', 'Which famous people share my Sun or Moon sign?', "How do my Sun sign and my friend's get along as friends?"] as const;
 
 type View = { mode: 'day'; date: string; focus: HoroscopeFocus } | { mode: 'week' };
+
+/**
+ * How long the sign picker waits for the host to say whether the reading is for someone under 18 (0.7.4). A host that
+ * sends a sign-less result and never says leaves the twelve signs locked; after this they open, and the reading still
+ * comes back softened (no love reading, no copy), since nothing has settled that it is not for someone under 18.
+ */
+export const PICKER_GRACE_MS = 1200;
 
 function deviceZone(): string {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; }
@@ -70,7 +80,7 @@ function startView(panel: HoroscopePanelData, zone: string): View {
   return { mode: 'day', date: panel.requested.date ?? dateIn(zone), focus: panel.requested.focus };
 }
 
-function Reading({ reading, zone, note, heading, extras }: { reading: PanelReading; zone: string; note: string; heading: string; extras?: HoroscopePanelData['extras'] }) {
+function Reading({ reading, heading, extras }: { reading: PanelReading; heading: string; extras?: HoroscopePanelData['extras'] }) {
   return <>
     <p class="when">{heading}</p>
     <div class="prose">{reading.paragraphs.map((paragraph, index) => <div key={index}>{paragraph.heading && <h3>{paragraph.heading}</h3>}<p>{plain(paragraph.text)}</p></div>)}</div>
@@ -78,13 +88,16 @@ function Reading({ reading, zone, note, heading, extras }: { reading: PanelReadi
       {extras.skyAlert && <p class="sky-alert">{plain(extras.skyAlert)}</p>}
       {extras.preview && <p class="preview">{plain(extras.preview)}</p>}
     </div>}
-    {(reading.facts.length > 0 || reading.houses.length > 0) && <details class="why more">
-      <summary>Why this reading?</summary>
-      <p class="quiet">{note}</p>
-      {reading.facts.length > 0 && <ul class="facts-list">{reading.facts.map((fact) => <li key={fact.text + fact.at}><span>{plain(fact.text)}</span><span class="quiet">{when(fact.at, zone)}</span></li>)}</ul>}
-      {reading.houses.length > 0 && <ul class="houses">{reading.houses.map((house) => <li key={house}>{plain(house)}</li>)}</ul>}
-      <a class="method" href="https://zodiacs.org/methodology/" target="_blank" rel="noreferrer">How we write horoscopes</a>
-    </details>}
+  </>;
+}
+
+/** The sky behind a reading, in the card's fold since 0.7.4: the note, the dated facts, the houses and how Zodiacs writes horoscopes. */
+function Why({ reading, zone, note }: { reading: PanelReading; zone: string; note: string }) {
+  return <>
+    <p class="quiet">{note}</p>
+    {reading.facts.length > 0 && <ul class="facts-list">{reading.facts.map((fact) => <li key={fact.text + fact.at}><span>{plain(fact.text)}</span><span class="quiet">{when(fact.at, zone)}</span></li>)}</ul>}
+    {reading.houses.length > 0 && <ul class="houses">{reading.houses.map((house) => <li key={house}>{plain(house)}</li>)}</ul>}
+    <a class="method" href="https://zodiacs.org/methodology/" target="_blank" rel="noreferrer">How we write horoscopes</a>
   </>;
 }
 
@@ -97,6 +110,16 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [theme, setTheme] = useState('');
+  // The latest answer's next step, for the one-tap questions under the reading (0.7.4).
+  const [nextStep, setNextStep] = useState<string | undefined>(undefined);
+  // The picker's grace period (PICKER_GRACE_MS): started when a sign-less result arrives with the minor question unsettled.
+  const [graceOver, setGraceOver] = useState(false);
+  const graceTimer = useRef<ReturnType<typeof setTimeout>>();
+  function startGrace() {
+    clearTimeout(graceTimer.current);
+    setGraceOver(false);
+    graceTimer.current = setTimeout(() => setGraceOver(true), PICKER_GRACE_MS);
+  }
   // A reading is usually on its way when the panel opens. Show a quiet line until it
   // arrives, and the sign picker only if nothing comes (the panel can open without a call).
   const [waiting, setWaiting] = useState(true);
@@ -137,6 +160,7 @@ function App() {
     if (fromHost && touched.current) return;
     if (data) {
       pickerRequest.current = undefined;
+      if (answer) setNextStep((answer as { nextStep?: string }).nextStep);
       const pending = pendingDisclosure.current;
       pendingDisclosure.current = undefined;
       const disclosure = answer?.disclosure ?? (pending?.sign === data.sign ? pending.text : data.disclosure);
@@ -161,10 +185,12 @@ function App() {
       setPanel(null);
       setPicking(true);
       setWaiting(false);
+      if (typeof marker !== 'boolean') startGrace();
     } else if (answer?.sign && answer.disclosure) {
       // ChatGPT can deliver the signed answer before or after its panel metadata.
       const { sign, disclosure } = answer;
       pendingDisclosure.current = { sign, text: disclosure };
+      setNextStep((answer as { nextStep?: string }).nextStep);
       setPanel(previous => {
         if (previous?.sign !== sign) return previous;
         if (previous.minor) minorDisclosure.current = disclosure;
@@ -180,7 +206,7 @@ function App() {
     const link = new HoroscopeBridge((result) => accept(result, true), (value) => setTheme(value === 'dark' || value === 'light' ? value : ''));
     bridge.current = link;
     link.connect();
-    return () => link.dispose();
+    return () => { link.dispose(); clearTimeout(graceTimer.current); };
   }, []);
 
   useEffect(() => { const timer = setTimeout(() => setWaiting(false), 1500); return () => clearTimeout(timer); }, []);
@@ -204,8 +230,10 @@ function App() {
   }
 
   const awaitingPicker = picking && !receivedPanel && minor === undefined;
+  // Locked only for the grace period: a host that never says opens the signs after it, in the softened rendering.
+  const locked = awaitingPicker && !graceOver;
   async function choose(slug: string) {
-    if (childRefused.current || awaitingPicker) return;
+    if (childRefused.current || locked) return;
     const name = signInfo(slug)?.name ?? slug;
     if (!bridge.current?.canCall()) { setMessage(`Ask in the chat for another sign, for example “Show the ${name} horoscope”.`); return; }
     touched.current = true;
@@ -229,21 +257,24 @@ function App() {
   const today = dateIn(zone);
   const weekDate = panel?.requested.period === 'week' ? panel.requested.date ?? today : today;
   const showGrid = picking || !panel;
+  // The host theme picks which twin of the hero art loads at once, and a one-tap question goes through this panel's host (0.7.4).
+  const followUp = useRef<FollowUp>((text) => (childRefused.current || !bridge.current ? Promise.resolve('unavailable') : bridge.current.sendPrompt(text))).current;
+  const provide = (children: ComponentChildren) => <ThemeContext.Provider value={theme as HostTheme}><FollowUpContext.Provider value={followUp}>{children}</FollowUpContext.Provider></ThemeContext.Provider>;
 
-  if (childRefused.current) return <main><p role="alert" class="notice">{UNDER_13_REFUSAL}</p></main>;
+  if (childRefused.current) return provide(<main><p role="alert" class="notice">{UNDER_13_REFUSAL}</p></main>);
 
   if (waiting && !panel && !picking && !message) {
-    return <main>
+    return provide(<main>
       <div class="shell"><Nameplate href="https://zodiacs.org/horoscopes/"/><p role="status" class="quiet">Opening your horoscope…</p></div>
-    </main>;
+    </main>);
   }
 
   if (showGrid) {
-    return <main>
+    return provide(<main>
       <div class="shell">
         <Nameplate href="https://zodiacs.org/horoscopes/"/>
         <header class="card-head"><div class="card-head-text"><p class="kicker">Horoscopes</p><h1>Your horoscope</h1><p class="meta">Choose your sign. Not sure? It follows your birthday.</p></div></header>
-        <nav class="grid" aria-label="Choose your Sun sign">{HOROSCOPE_SIGN_TABLE.map((sign) => <button key={sign.slug} disabled={busy || awaitingPicker} aria-pressed={panel?.sign === sign.slug} onClick={() => choose(sign.slug)}>
+        <nav class="grid" aria-label="Choose your Sun sign">{HOROSCOPE_SIGN_TABLE.map((sign) => <button key={sign.slug} disabled={busy || locked} aria-pressed={panel?.sign === sign.slug} onClick={() => choose(sign.slug)}>
           <img src={HOROSCOPE_ICONS[sign.slug]} alt="" width="44" height="44"/><span class="name">{sign.name}</span><span class="quiet">{plain(sign.dates)}</span>
         </button>)}</nav>
         {busy && <p role="status" class="quiet">Opening the reading…</p>}
@@ -256,7 +287,7 @@ function App() {
         </section>
       </div>
       <PanelFooter>Your choices stay on this screen. If you ask the assistant about a reading, it sees that reading.</PanelFooter>
-    </main>;
+    </main>);
   }
 
   const current = view ?? { mode: 'day', date: today, focus: 'general' as HoroscopeFocus };
@@ -285,11 +316,18 @@ function App() {
     catch { setStatus('Copying isn’t allowed here. Select the text to copy it.'); }
   }
 
-  return <main>
+  // The reading's "Reading confidence NN%" label, from its own disclosure, bold in the meta line as on every forecast card (0.7.4).
+  const confidence = /Reading confidence \d+%/u.exec(panel.disclosure)?.[0] ?? null;
+  const available = !!reading && reading.status === 'available';
+  const hasWhy = available && (reading!.facts.length > 0 || reading!.houses.length > 0);
+  // Copying waits until the host has said whether the reading is for someone under 18, as before.
+  const canCopy = available && minor !== undefined;
+
+  return provide(<main>
     <article class="card horoscope" style={hueVars(hueOf(panel.sign)) as CSSProperties}>
       <Nameplate href="https://zodiacs.org/horoscopes/" front={panel.sign}/>
       <Keepsake kicker="Your horoscope" title={panel.signName} art={[{ src: artOf(panel.sign) }]} signs={[HOROSCOPE_ICONS[panel.sign]]}
-        meta={<>{plain(signInfo(panel.sign)?.dates ?? '')} <button class="text" onClick={() => pick(true)}>Change sign</button></>}/>
+        meta={<>{plain(signInfo(panel.sign)?.dates ?? '')}{confidence && <>. <strong>{confidence}</strong></>} <button class="text" onClick={() => pick(true)}>Change sign</button></>}/>
       <div class="controls">
         <div class="pills" role="group" aria-label="Day or week">
           {dayChoices.map((date) => <button key={date} aria-pressed={current.mode === 'day' && current.date === date} onClick={() => show({ mode: 'day', date, focus: current.mode === 'day' ? current.focus : 'general' })}>{dayLabel(date)}</button>)}
@@ -300,22 +338,24 @@ function App() {
         </div>}
       </div>
       <section class="reading" aria-live="polite">
-        {reading && reading.status === 'available'
-          ? <Reading reading={reading} zone={zone} note={panel.note} heading={heading} extras={current.mode === 'day' && panel.extras?.date === current.date ? panel.extras : undefined}/>
+        {available
+          ? <Reading reading={reading!} heading={heading} extras={current.mode === 'day' && panel.extras?.date === current.date ? panel.extras : undefined}/>
           : <p class="notice">{missing || `There's no ${current.mode === 'day' && current.focus !== 'general' ? `${current.focus} ` : ''}reading for ${panel.signName} here yet.`}</p>}
       </section>
-      {minor !== undefined && reading && reading.status === 'available' && <>
-        <div class="copy-block">
+      {available && <NextSteps chips={horoscopeChips(nextStep, minor)}/>}
+      {(hasWhy || canCopy) && <Fold label="Why this reading?" hint={capital(list([hasWhy && 'the sky behind it', canCopy && 'a copy of the reading'].filter((part): part is string => !!part)))}>
+        {hasWhy && <Why reading={reading!} zone={zone} note={panel.note}/>}
+        {canCopy && <div class="copy-block">
           <button type="button" class="copy" onClick={copy}>Copy reading</button>
           <p role="status" class="status">{status}</p>
-        </div>
-        <Actions primary={reading.shareUrl ? { label: 'Share the reading', href: reading.shareUrl } : more} secondary={reading.shareUrl && more}/>
-      </>}
+        </div>}
+      </Fold>}
+      {canCopy && <Actions primary={reading!.shareUrl ? { label: 'Share the reading', href: reading!.shareUrl } : more} secondary={reading!.shareUrl && more}/>}
       <p class="fine">{panel.disclosure}</p>
     </article>
     {message && <p role="alert" class="notice">{message}</p>}
     <PanelFooter>Your choices stay on this screen. If you ask the assistant about a reading, it sees that reading.</PanelFooter>
-  </main>;
+  </main>);
 }
 
 render(<App/>, document.getElementById('horoscopes')!);
