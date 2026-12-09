@@ -60,6 +60,8 @@ const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 // The background as photographed shows ten discs, slots 0 to 9 from the left;
 // slot 4 is the middle one, and the photograph has Libra there.
+// The ceiling of the 720px painting, in bytes (see phonePainting below).
+const PHONE_PAINTING_MAX_BYTES = 33_000;
 const MIDDLE = 4;
 const PHOTOGRAPHED_MIDDLE = 'libra';
 const signAt = (slot, middle) => SIGNS[(SIGNS.indexOf(middle) + slot - MIDDLE + 120) % 12];
@@ -459,6 +461,26 @@ function checkDialMargins() {
     return along > -80 && along < ARROWHEAD.length && across < ARROWHEAD.half;
   };
 
+  // The 720px painting is the first picture a phone paints on the sign's guide
+  // and on its horoscope pages, so its weight is those pages' loading time. On
+  // the slow connection the Lighthouse gate measures, /horoscopes/aries/ paints
+  // it as fast as it did the earlier painting (25 KB) up to 33 KB, and from 34
+  // KB the picture costs a further round trip (2.11 s became 2.55 s at 46 KB,
+  // past the 2.50 s gate). So the file is held under PHONE_PAINTING_MAX_BYTES:
+  // the quality steps down from 80 until it fits, and the script stops rather
+  // than go below 46.
+  async function phonePainting(full, sign) {
+    const small = await sharp(full).resize(720, 480).png().toBuffer();
+    for (let quality = 80; quality >= 46; quality -= 2) {
+      const file = await sharp(small).webp({ quality, effort: 6 }).toBuffer();
+      if (file.length <= PHONE_PAINTING_MAX_BYTES) {
+        console.log(`  ${sign}-720.webp: quality ${quality}, ${file.length} bytes`);
+        return file;
+      }
+    }
+    throw new Error(`${sign}-720.webp does not fit ${PHONE_PAINTING_MAX_BYTES} bytes at quality 46`);
+  }
+
   const flatSheet = [], cardSheet = [];
   for (const sign of SIGNS) {
     const base = await plate(sign);
@@ -470,7 +492,7 @@ function checkDialMargins() {
     const top = Math.max(f.cy - size.h / 2, tuckUnder(await outlineOf(fig, size.w), fx, S, f.clear, 600));
     const full = await compose(base, fig, fx, top, 1);
     await sharp(full).resize(1200, 800).webp({ quality: 84, effort: 6 }).toFile(path.join(ART_OUT, `${sign}-1200.webp`));
-    await sharp(full).resize(720, 480).webp({ quality: 80, effort: 6 }).toFile(path.join(ART_OUT, `${sign}-720.webp`));
+    writeFileSync(path.join(ART_OUT, `${sign}-720.webp`), await phonePainting(full, sign));
     if (CHECK) flatSheet.push(await sharp(full).resize(900, 600).toBuffer());
 
     // 6. the phone cards' closer cut

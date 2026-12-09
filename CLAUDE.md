@@ -171,7 +171,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `<dir>` holds the
   generated originals, which are not in the repository;
   `docs/platform/zodiacs-ai/CARD-ART.md` names each one's source. libvips
-  output, so not in the drift job. Rerun `scripts/build-sign-art-avif.mjs`
+  output, so not in the drift job. The 720px painting is the first picture a
+  phone paints on a sign's guide and horoscope pages, so the script holds it
+  under 33,000 bytes, stepping its quality down from 80 until it fits (at 46 KB
+  the Aries horoscope pages missed the Lighthouse gate's 2.50 s);
+  `scripts/build-sign-art.test.mjs` checks the ceiling. Rerun `scripts/build-sign-art-avif.mjs`
   after it. The daily shorts read these paintings when they run, the
   assistant cards' daylight twins and the Spanish, French, Italian and
   Portuguese sign share cards were redrawn from them on 2026-12-09, and the
