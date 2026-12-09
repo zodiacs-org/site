@@ -20,9 +20,15 @@ import { almanacMonthDays, almanacYearScore, FOCUS_DAY_COUNT } from './compute';
 import { composeAlmanac, RESET_DAY_COUNT, sharedByMonth, type AlmanacEdition, type MonthDays } from './compose';
 import { almanacCalendar, almanacCalendarEvents, almanacCalendarFilename } from './calendar';
 import { almanacMinor, almanacRefusal, minorGuard } from './guards';
-import { ALMANAC_WORDS, CHECKOUT_WORDS, characterSentence, dayList, daysSentence, leadSentence, monthCharacter, reflection } from './copy';
+import { ALMANAC_WORDS, characterSentence, dayList, daysSentence, leadSentence, monthCharacter, reflection } from './copy';
+import { CHECKOUT_WORDS } from './copy-checkout';
+import { eclipseMarks, retrogradeLoops } from './sky-marks';
+import CoverPlate from '../../components/yearbook/CoverPlate';
+import CadenceRibbon from '../../components/yearbook/CadenceRibbon';
 import { ALMANAC_CALENDAR_FILENAME, ALMANAC_PATH, ALMANAC_PREVIEW_CALENDAR_FILENAME, MONTH_INDEXES, monthKey, monthWindow } from './edition';
 import { almanacPage, almanacYearScoreSection } from './page';
+import { yearbookCover, yearbookCoverQuery, yearbookCoverShare, yearbookCoverShareText, yearbookCoverShareUrl } from './share';
+import type { StoryCardShareProps } from '../../components/StoryCardShare';
 import { confirmReturnedSession } from './checkout-client';
 import { CONTACT_CONFIDENCE_FAQ } from '../reading-confidence-note';
 import { yearSkyWords } from '../year-sky/copy';
@@ -46,6 +52,18 @@ const ECLIPSES = (eclipsesData as { eclipses: EclipseRecord[] }).eclipses;
 const INGRESSES = (ingressesData as { windows: IngressWindowRecord[] }).windows;
 const TABLES = { eclipses: ECLIPSES, ingresses: INGRESSES };
 const DASHES = /[‒–—―]/u;
+/** The Observatory Folio's instruments, held to the same house rules as the page and the island. */
+const INSTRUMENTS = [
+  'src/styles/yearbook-plate.css',
+  'src/components/yearbook/AlmanacEmblemPrint.tsx',
+  'src/components/yearbook/CadenceRibbon.tsx',
+  'src/components/yearbook/ChapterCrest.tsx',
+  'src/components/yearbook/CoverPlate.tsx',
+  'src/components/yearbook/MeridianPlate.tsx',
+  'src/components/yearbook/RhythmStrip.tsx',
+  'src/components/yearbook/SpecimenFolio.astro',
+  'src/components/yearbook/scenes/meridian-plate.ts',
+];
 const general = generalSky({ eclipses: ECLIPSES, retrogrades: skyData.retrogrades, ingresses: INGRESSES });
 /** The reader reads in Bangkok; the charts were born in London and New York, so no clock in the files is the birthplace's. */
 const READER_ZONE = 'Asia/Bangkok';
@@ -143,6 +161,10 @@ function almanacStrings(): string[] {
     ALMANAC_WORDS.monthEvent('May', '6.4'), ALMANAC_WORDS.calendarMore(PAGE_URL), ALMANAC_WORDS.mechanicsPace('6.4', '0.10', '0.05'),
     ALMANAC_WORDS.mechanicsLead('Saturn square your Sun', null), ALMANAC_WORDS.mechanicsZone(READER_ZONE), ALMANAC_WORDS.fillingMonth('May', 4),
     ALMANAC_WORDS.coverSigns({ sun: 'pisces', moon: 'leo', rising: 'libra' }),
+    ALMANAC_WORDS.printNote(true), ALMANAC_WORDS.printNote(false), ALMANAC_WORDS.toolsWaiting(true), ALMANAC_WORDS.toolsWaiting(false),
+    ALMANAC_WORDS.coverBasis(70, true), ALMANAC_WORDS.coverBasis(55, false), ALMANAC_WORDS.ribbonLabel(true), ALMANAC_WORDS.ribbonLabel(false),
+    ALMANAC_WORDS.ribbonMonth('May', '6.4', 'a focus month'), ALMANAC_WORDS.ribbonShared('May'), ALMANAC_WORDS.season('capricorn'),
+    ALMANAC_WORDS.plateRest(5, 3), ALMANAC_WORDS.specimenBasis('Sun in Leo', 55),
     ...(['focus', 'balanced', 'reset'] as const).map((character) => characterSentence('May', character)), characterSentence('May', 'balanced', true),
     leadSentence(null), daysSentence(['2027-05-03'], ['2027-05-20']),
   ];
@@ -339,12 +361,12 @@ describe('the almanac’s words', () => {
     const island = readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8');
     const emblem = readFileSync(resolve('src/components/yearbook/AlmanacEmblem.tsx'), 'utf8');
     const css = readFileSync(resolve('src/styles/yearbook.css'), 'utf8');
-    for (const source of [page, island, emblem, css]) expect(strip(source)).not.toMatch(DASHES);
+    for (const source of [page, island, emblem, css, ...INSTRUMENTS.map((file) => readFileSync(resolve(file), 'utf8'))]) expect(strip(source)).not.toMatch(DASHES);
     expect(page.match(/<h1\b/gu)).toHaveLength(1);
     expect(page).toContain('<Base privateSurface clientUi');
     // No :has(), no entrance marks, motion only on opacity and transform, and still for reduced motion and print.
     expect(css).not.toContain(':has(');
-    for (const source of [page, island, emblem]) expect(source).not.toMatch(/data-enter/u);
+    for (const source of [page, island, emblem, ...INSTRUMENTS.map((file) => readFileSync(resolve(file), 'utf8'))]) expect(source).not.toMatch(/data-enter/u);
     expect(css).not.toContain('infinite');
     // As src/lib/motion-contract.test.ts reads a transition: each comma part's leading property name.
     for (const [, value] of css.matchAll(/\btransition\s*:\s*([^;{}]+);/gu)) {
@@ -361,6 +383,57 @@ describe('the almanac’s words', () => {
     expect(island).not.toMatch(/ai-tools\//u);
     expect(island).toMatch(/if \(import\.meta\.env\.PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1'\) return null;\s*return import\('\.\.\/lib\/yearbook\/checkout-client'\);/u);
     expect(island.match(/checkout-client/gu)).toHaveLength(1);
+  });
+});
+
+describe('the Observatory Folio’s stylesheet', () => {
+  const strip = (text: string) => text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gmu, '');
+  const css = strip(readFileSync(resolve('src/styles/yearbook-plate.css'), 'utf8'));
+
+  /** The body of the first block opened by `opening`, braces balanced. */
+  function blockAfter(text: string, opening: string): string {
+    const start = text.indexOf(opening);
+    expect(start, opening).toBeGreaterThan(-1);
+    let depth = 0;
+    for (let index = start + opening.length - 1; index < text.length; index += 1) {
+      if (text[index] === '{') depth += 1;
+      else if (text[index] === '}' && --depth === 0) return text.slice(start + opening.length, index);
+    }
+    throw new Error(`unclosed ${opening}`);
+  }
+
+  it('moves only transform, opacity and stroke-dashoffset, and animates only on screen without a reduced-motion preference', () => {
+    for (const [, value] of css.matchAll(/\btransition\s*:\s*([^;{}]+);/gu)) {
+      const properties = value.split(',').map((part) => part.trim().match(/^([a-z-]+)/iu)?.[1]).filter(Boolean);
+      expect(properties.length).toBeGreaterThan(0);
+      for (const property of properties) expect(['opacity', 'transform', 'stroke-dashoffset', 'none']).toContain(property);
+    }
+    for (const block of css.matchAll(/@keyframes[^{]+\{([\s\S]*?\})\s*\}/gu)) {
+      for (const [, property] of block[1].matchAll(/([a-z-]+)\s*:/gu)) expect(['opacity', 'transform', 'stroke-dashoffset']).toContain(property);
+    }
+    const motion = blockAfter(css, '@media screen and (prefers-reduced-motion: no-preference) {');
+    const outside = css.replace(motion, '');
+    expect(outside).not.toMatch(/\banimation\s*:/u);
+    expect(css).not.toContain(':has(');
+    // The one loop: the gift card's light across its rule, every 8 s, and nowhere under reduced motion.
+    expect(css.match(/\binfinite\b/gu)).toHaveLength(1);
+    expect(motion).toContain('.yb-gift__card .yb-sheen { animation: yb-sheen-cycle 8s linear infinite; }');
+    expect(blockAfter(css, '@media (prefers-reduced-motion: reduce) {')).toContain('.yb-sheen { display: none; }');
+    // The ribbon's story waits and plays only through its own mark's state, inside the same block.
+    expect(motion).toContain('.yb-ribbon-go[data-story="wait"] ~ .yb-ribbon__plot .yb-ribbon__spline { stroke-dashoffset: 1; }');
+    expect(outside).not.toContain('data-story');
+  });
+
+  it('prints the instruments finished: the cover in a double rule with its plate in one ink, each month with a running head', () => {
+    const print = blockAfter(css, '@media print {');
+    expect(print).toContain('.yb-book .yb-cover { overflow: visible; padding: 16mm 12mm 12mm; border: 0.8mm double #222;');
+    expect(print).toContain('.yb-emblem--plate .yb-emblem__month { stroke: #222; opacity: 1; }');
+    expect(print).toContain('.yb-book .yb-month__running { display: flex;');
+    expect(print).toMatch(/\.yb-sheen, \.yb-plate__canvas[^{]*\{ display: none !important; \}/u);
+    expect(print).toContain('print-color-adjust: exact;');
+    // Dark only on screen: white paper and black ink appear in print alone (a mask's black is not paint).
+    const screen = css.replace(print, '').replace(/mask-image:[^;]+;/gu, '');
+    expect(screen).not.toMatch(/#fff\b|#ffffff\b|#000\b|#111\b|#222\b|\bwhite\b(?!-space)/iu);
   });
 });
 
@@ -536,6 +609,7 @@ describe('the checkout switch', () => {
   const strip = (text: string) => text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gmu, '');
   let off: IslandModule;
   let on: IslandModule;
+  const islandOff = () => off;
 
   beforeAll(async () => {
     off = await islandBuiltWith('');
@@ -645,9 +719,24 @@ describe('the checkout switch', () => {
       expect(almanacYearScoreSection(true).text).toMatch(/January is free\.$/u);
     });
 
-    it('renders the offer, its two enabled checkout buttons, the code box and the gift card in the island', () => {
+    it('renders the offer, its two enabled checkout buttons, the code box and the gift card in the island, once its words arrive', async () => {
+      // Before they arrive the offer is an empty frame: no price yet, and nothing of the checkout's words.
+      const frame = renderHtml(h(on.default, ISLAND_PROPS));
+      expect(frame).toContain('<aside id="unlock" class="yb-offer" data-yearbook-offer="true"></aside>');
+      expect(frame).not.toContain(CHECKOUT_WORDS.offerPrice);
+      vi.stubEnv('PUBLIC_YEARBOOK_CHECKOUT_ENABLED', '1');
+      try {
+        // The build's own module instance: its words, with the functions of that instance.
+        expect(stringsIn(await on.checkoutWordsReady())).toEqual(stringsIn(CHECKOUT_WORDS));
+      } finally {
+        vi.unstubAllEnvs();
+      }
       const html = renderHtml(h(on.default, ISLAND_PROPS));
-      expect(html).toContain('<aside id="unlock" class="yb-offer"');
+      expect(html).toContain('<aside id="unlock" class="yb-offer" aria-label="The full 12-month almanac" data-yearbook-offer="true" data-ready>');
+      // The gift card wears the plate's mark, a sheen across its double rule and the brand lockup at its foot.
+      expect(html).toContain('<span class="yb-sheen" aria-hidden="true"></span>');
+      expect(html).toContain('class="yb-emblem yb-emblem--plate yb-gift__emblem"');
+      expect(html).toContain('<p class="yb-gift__foot yb-lockup" aria-hidden="true"><img class="yb-lockup__ring" src="/assets/brand/tilted-ring.svg"');
       expect(html).toContain(`<p class="yb-offer__price">${CHECKOUT_WORDS.offerPrice}</p>`);
       expect(CHECKOUT_WORDS.offerPrice).toBe('$12, once, for yourself or as a gift');
       // Both buttons can be pressed: nothing is unlocked and no checkout is under way.
@@ -664,9 +753,13 @@ describe('the checkout switch', () => {
     });
 
     it('says what the full almanac adds in the printed rest of the year', () => {
-      const html = renderHtml(h(on.RestOfYear, { months: compose(timed, false).months }));
+      const html = renderHtml(h(on.RestOfYear, { months: compose(timed, false).months, checkout: CHECKOUT_WORDS }));
       expect(html).toContain(CHECKOUT_WORDS.appendixLede);
       expect(html).not.toContain(ALMANAC_WORDS.appendixLede);
+      // The switch decides: a build with it off never prints the checkout's lede, whatever reaches it.
+      const off = renderHtml(h(islandOff().RestOfYear, { months: compose(timed, false).months, checkout: CHECKOUT_WORDS }));
+      expect(off).toContain(ALMANAC_WORDS.appendixLede);
+      expect(off).not.toContain(CHECKOUT_WORDS.appendixLede);
     });
   });
 
@@ -695,13 +788,13 @@ describe('the checkout switch', () => {
         expect(tag, button).toContain('aria-describedby="yb-tools-waiting"');
       }
       expect(waiting).toContain(`<p class="sharing-note" aria-hidden="true">${ALMANAC_WORDS.calendarNote(ALMANAC_CALENDAR_FILENAME)}</p>`);
-      expect(waiting).toContain(`<p id="yb-tools-waiting" class="sharing-note" data-active>${ALMANAC_WORDS.toolsWaiting}</p>`);
-      expect(ALMANAC_WORDS.toolsWaiting).toContain('the print edition are ready once every month’s days are worked out');
+      expect(waiting).toContain(`<p id="yb-tools-waiting" class="sharing-note" data-active>${ALMANAC_WORDS.toolsWaiting(true)}</p>`);
+      expect(ALMANAC_WORDS.toolsWaiting(true)).toContain('the print edition are ready once every month’s days are worked out');
       const ready = renderHtml(h(island.AlmanacExports, { edition: full, onCalendar: ignore, onPrint: ignore }));
       expect(ready).not.toMatch(/<button\b[^>]*\bdisabled\b/u);
       expect(ready).not.toContain('aria-describedby');
       expect(ready).toContain(`<p class="sharing-note" data-active>${ALMANAC_WORDS.calendarNote(ALMANAC_CALENDAR_FILENAME)}</p>`);
-      expect(ready).toContain(`<p id="yb-tools-waiting" class="sharing-note" aria-hidden="true">${ALMANAC_WORDS.toolsWaiting}</p>`);
+      expect(ready).toContain(`<p id="yb-tools-waiting" class="sharing-note" aria-hidden="true">${ALMANAC_WORDS.toolsWaiting(true)}</p>`);
       // Printing itself refuses a year still being worked out, whatever reaches it.
       let printed = 0;
       const view = { print: () => { printed += 1; } };
@@ -715,6 +808,164 @@ describe('the checkout switch', () => {
     const source = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
     expect(source).not.toContain('window.print()');
     expect(source).toContain('onPrint={() => { printAlmanac(edition, window); }}');
+  });
+
+  it('says what the edition in hand holds in its print and tools notes, so January never promises the whole year', () => {
+    expect(ALMANAC_WORDS.printNote(false)).toBe('The print edition is set for white paper: the cover, then January on a page of its own, then the dates the rest of the year shares.');
+    expect(ALMANAC_WORDS.printNote(true)).toBe('The print edition is set for white paper: the cover, then each month on a page of its own.');
+    expect(ALMANAC_WORDS.toolsWaiting(false)).toBe('The calendar file and the print edition are ready once January’s days are worked out.');
+    for (const text of [ALMANAC_WORDS.printNote(false), ALMANAC_WORDS.toolsWaiting(false)]) expect(text).not.toMatch(/\b(?:each|every) month/u);
+    const january = compose(timed, false, { days: new Map() });
+    expect(january.complete).toBe(false);
+    for (const island of [off, on]) {
+      const waiting = renderHtml(h(island.AlmanacExports, { edition: january, onCalendar: () => {}, onPrint: () => {} }));
+      expect(waiting).toContain(`<p id="yb-tools-waiting" class="sharing-note" data-active>${ALMANAC_WORDS.toolsWaiting(false)}</p>`);
+      expect(waiting).not.toContain(ALMANAC_WORDS.toolsWaiting(true));
+    }
+    const source = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
+    expect(source).toContain('{W.printNote(edition.unlocked)} {W.fileNote}');
+    expect(source).toContain('{W.toolsWaiting(edition.unlocked)}');
+  });
+
+  it('keeps the checkout’s words out of the island but for one import behind the switch, fetched only in that build', async () => {
+    const island = readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8');
+    const code = strip(island);
+    // A type import is erased in the build; no other import of the checkout's words, static or re-exported, reaches the island.
+    expect(code).not.toMatch(/^import\s+(?!type\b)[^;]*['"][^'"]*copy-checkout['"]/mu);
+    expect(code).not.toMatch(/^export\s[^;]*from\s+['"][^'"]*copy-checkout['"]/mu);
+    expect(code.match(/copy-checkout/gu)).toHaveLength(2);
+    expect(code).toMatch(/async function importCheckoutWords\(\) \{\s*if \(import\.meta\.env\.PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1'\) return null;\s*return import\('\.\.\/lib\/yearbook\/copy-checkout'\);\s*\}/u);
+    expect(code).toContain('const loadCheckoutWords = createModuleLoader(importCheckoutWords);');
+    expect(code).not.toMatch(/\$12|Z27G|In the full almanac/u);
+    // Nor do the words any build may show re-export them.
+    for (const file of ['src/lib/yearbook/copy.ts', 'src/lib/yearbook/compose.ts', ...INSTRUMENTS]) {
+      const text = strip(readFileSync(resolve(file), 'utf8'));
+      expect(text, file).not.toMatch(/copy-checkout|CHECKOUT_WORDS|\$12|Z27G|In the full almanac/u);
+    }
+    // With the switch off, asking for them gives nothing; with it on, the words themselves.
+    expect(await off.checkoutWordsReady()).toBeNull();
+    const html = renderHtml(h(off.default, ISLAND_PROPS));
+    for (const word of stringsIn(CHECKOUT_WORDS)) expect(html, word).not.toContain(word);
+  });
+
+  it('draws January on the ribbon with its number, and the other months as the dates everyone shares, with no word held back', () => {
+    const sky = { eclipses: eclipseMarks(ECLIPSES), loops: retrogradeLoops(general.retrogrades) };
+    for (const island of [off, on]) {
+      const months = island.ribbonMonths(compose(timed, false));
+      expect(months.filter((month) => month.score !== null).map((month) => month.index)).toEqual([0]);
+      const html = renderHtml(h(CadenceRibbon, { months, eclipses: sky.eclipses, loops: sky.loops, onPick: () => {} }));
+      const values = [...html.matchAll(/<li style="--t:\d+ms">([^<]*)<\/li>/gu)].map((match) => match[1]);
+      expect(values).toEqual([timed.score.months[0].score.toFixed(1), ...Array(11).fill('')]);
+      expect(html.match(/class="yb-ribbon__pt"/gu)).toHaveLength(1);
+      expect(html.match(/class="yb-ribbon__disc"/gu)).toHaveLength(12);
+      expect(html.match(/class="yb-ribbon__stub"/gu)).toHaveLength(11);
+      expect(html.match(/class="yb-ribbon__tick"/gu)).toHaveLength(sky.eclipses.length + sky.loops.length);
+      expect(html).not.toMatch(SELLING);
+      for (const teaser of TEASERS) expect(html).not.toContain(teaser);
+      const year = renderHtml(h(CadenceRibbon, { months: island.ribbonMonths(compose(timed, true)), eclipses: sky.eclipses, loops: sky.loops, onPick: () => {} }));
+      const all = [...year.matchAll(/<li style="--t:\d+ms">([^<]*)<\/li>/gu)].map((match) => match[1]);
+      expect(all).toEqual(timed.score.months.map((month) => (month.score >= 9.95 ? '10' : month.score.toFixed(1))));
+      expect(year.match(/class="yb-ribbon__pt"/gu)).toHaveLength(12);
+      expect(year).not.toContain('yb-ribbon__stub');
+    }
+  });
+
+  it('puts the cover’s reading confidence in its basis line, never beside the score or the tier', () => {
+    const marks = { eclipses: eclipseMarks(ECLIPSES), loops: retrogradeLoops(general.retrogrades) };
+    for (const edition of [compose(timed, false), compose(timed, true), compose(untimed, false)]) {
+      const paces = edition.months.map((month) => (month.open ? month.spread!.score : null));
+      const html = renderHtml(h(CoverPlate, { edition, paces, dedication: '', marks }));
+      const block = (name: string) => html.match(new RegExp(`<p class="${name}[^"]*"[^>]*>[\\s\\S]*?</p>`, 'u'))![0];
+      const basis = block('yb-cover__basis');
+      expect(basis).toContain(`Reading confidence ${edition.confidence}%.`);
+      // Every mention of reading confidence on the cover is in its basis line.
+      expect(html.split('Reading confidence').length).toBe(basis.split('Reading confidence').length);
+      for (const verdict of ['yb-cover__score', 'yb-cover__tier', 'yb-cover__summary']) expect(block(verdict), verdict).not.toContain('Reading confidence');
+      expect(html.indexOf('yb-cover__basis')).toBeGreaterThan(html.indexOf('yb-cover__summary'));
+      expect(basis.includes('Moon,')).toBe(edition.timeKnown);
+      expect(html).toContain(edition.unlocked ? ALMANAC_WORDS.fullLabel : ALMANAC_WORDS.januaryLabel);
+      expect(html).not.toMatch(DASHES);
+    }
+  });
+
+  it('sets each open month as a page: its crest as the heading, its strip, and a card and a track for each turning point', () => {
+    const month = compose(timed, false).months[0];
+    const spread = month.spread!;
+    const days = spread.days as { focus: unknown[]; reset: unknown[] };
+    for (const island of [off, on]) {
+      const html = renderHtml(h(island.MonthSpreadView, { month }));
+      expect(html).toContain(`<h2 id="yb-month-${month.key}" class="display yb-crest__name yb-month__title">January 2027</h2>`);
+      expect(html).toContain('Capricorn season');
+      expect(html.match(/<svg class="yb-strip"/gu)).toHaveLength(1);
+      expect(html.match(/class="yb-turn"/gu)).toHaveLength(spread.turns.length);
+      expect(html.match(/<svg class="yb-track"/gu)).toHaveLength(spread.turns.length);
+      expect(html.match(/class="yb-strip__focus"/gu)?.length ?? 0).toBe(days.focus.length);
+      expect(html.match(/yb-day__chip--focus/gu)?.length ?? 0).toBe(days.focus.length);
+      expect(html.match(/yb-day__chip--reset/gu)?.length ?? 0).toBe(days.reset.length);
+      expect(html).not.toMatch(DASHES);
+    }
+  });
+
+  it('offers the cover card under the tools in either build: the reader’s plate in its preview, and nothing sold or held back', () => {
+    const marks = { eclipses: eclipseMarks(ECLIPSES), loops: retrogradeLoops(general.retrogrades) };
+    for (const edition of [compose(timed, false), compose(timed, true), compose(untimed, false)]) {
+      const paces = MONTH_INDEXES.map((index) => (edition.unlocked || index === 0 ? edition.months[index].spread?.score ?? null : null));
+      for (const island of [off, on]) {
+        const html = renderHtml(h(island.AlmanacShare, { edition, paces, marks, origin: 'https://zodiacs.org' }));
+        expect(html).toMatch(/^<div class="yb-share" data-yearbook-share="true"><section class="story-share tile" aria-label="Share your 2027 cover">/u);
+        expect(html).toContain(`<h3 class="story-share__title">${ALMANAC_WORDS.shareTitle}</h3>`);
+        expect(html).toContain(`<p class="story-share__lede">${ALMANAC_WORDS.shareLede}</p>`);
+        // The preview box holds the reader's own plate, the same marks the cover draws, until the card is made.
+        const preview = html.slice(html.indexOf('story-share__preview'), html.indexOf('story-share__body'));
+        expect(preview).toContain('yb-emblem yb-emblem--plate yb-share__emblem');
+        expect(preview.match(/class="yb-emblem__month"/gu)).toHaveLength(12);
+        expect(preview.match(/data-shown/gu)).toHaveLength(edition.unlocked ? 12 : 1);
+        expect(preview).not.toContain('<img');
+        expect(html.match(/<button/gu)).toHaveLength(3);
+        expect(html).not.toMatch(SELLING);
+        for (const teaser of TEASERS) expect(html).not.toContain(teaser);
+        expect(html).not.toMatch(DASHES);
+        // The plate's coordinates are decimals, so the birthplace's coordinates are looked for in the link below instead.
+        for (const word of FORBIDDEN.filter((entry) => !/^-?\d+\.\d+$/u.test(entry))) expect(html, word).not.toContain(word);
+      }
+      // The link and the words shared with it: the signs, the score, the paces the edition holds and the reading's confidence, nothing else.
+      const card = (off.AlmanacShare({ edition, paces, marks, origin: 'https://zodiacs.org' }) as { props: { children: { props: StoryCardShareProps } } }).props.children.props;
+      const cover = yearbookCover({ signs: edition.signs, score: edition.score, confidence: edition.confidence, paces })!;
+      expect(cover.confidence).toBe(edition.confidence);
+      expect(card.pageUrl).toBe(yearbookCoverShareUrl('https://zodiacs.org', cover));
+      expect(card.pageUrl).toMatch(edition.unlocked ? /\?s=[a-z]+(?:&m=[a-z]+)?(?:&r=[a-z]+)?&v=\d{1,2}\.\d&p=\d{1,2}(?:,\d{1,2}){11}&c=(?:55|70)$/u : /\?s=[a-z]+(?:&m=[a-z]+)?(?:&r=[a-z]+)?&v=\d{1,2}\.\d&p=\d{1,2}&c=(?:55|70)$/u);
+      expect(card.pageUrl).toContain(`s=${edition.signs.sun}`);
+      expect(card.pageUrl.includes('&m=')).toBe(edition.timeKnown);
+      // A birth time and place read at 70, a birth date alone at 55, as the cover's basis prints it.
+      expect(card.pageUrl.endsWith(`&c=${edition.timeKnown ? 70 : 55}`)).toBe(true);
+      expect(card.shareText).toBe(yearbookCoverShareText(cover));
+      expect(card.shareText).not.toContain('Reading confidence');
+      expect(card.cardKey).toBe(yearbookCoverQuery(yearbookCoverShare(cover)!));
+      expect(card.cardKey.endsWith(`&c=${edition.confidence}`)).toBe(true);
+      expect(typeof card.prepare).toBe('function');
+      for (const word of FORBIDDEN) expect(`${card.pageUrl} ${card.shareText}`, word).not.toContain(word);
+    }
+    // A chart that does not settle its Sun sign still gets the card; its link is the almanac's own page, and its card is kept by its score, paces and confidence.
+    const unsettled = { ...compose(untimed, false), signs: { sun: null, moon: null, rising: null } };
+    const unsettledPaces = [unsettled.months[0].spread!.score, ...Array(11).fill(null)];
+    const card = (off.AlmanacShare({ edition: unsettled, paces: unsettledPaces, marks, origin: 'https://zodiacs.org' }) as { props: { children: { props: StoryCardShareProps } } }).props.children.props;
+    expect(card.pageUrl).toBe(PAGE_URL);
+    const cover = yearbookCover({ signs: unsettled.signs, score: unsettled.score, confidence: unsettled.confidence, paces: unsettledPaces })!;
+    expect(unsettled.confidence).toBe(55);
+    expect(card.cardKey).toBe(`${cover.score.toFixed(1)}|${cover.paces.join(',')}|55`);
+  });
+
+  it('places the cover card right after the tools, loads its drawing only on request and leaves it out of print', () => {
+    const island = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
+    const share = island.indexOf('<AlmanacShare edition={edition} paces={paces} marks={sky} origin={location.origin} />');
+    expect(share).toBeGreaterThan(island.indexOf('data-yearbook-tools'));
+    expect(share).toBeLessThan(island.indexOf('{shownMonths.map((month) => <MonthSpreadView'));
+    expect(island).not.toMatch(/^import[^;]*cover-card/mu);
+    expect(island).toContain("const loadCoverCard = createModuleLoader(() => import('../lib/yearbook/cover-card'));");
+    expect(island).toContain('prepare={async () => (await loadCoverCard()).prepareYearbookCoverCard(cover, marks)}');
+    const css = strip(readFileSync(resolve('src/styles/yearbook.css'), 'utf8'));
+    const print = css.slice(css.indexOf('@media print {'));
+    expect(print).toContain('.yb-tools, .yb-share, .yb-filling { display: none !important; }');
   });
 });
 

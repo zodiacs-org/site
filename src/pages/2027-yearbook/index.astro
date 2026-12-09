@@ -11,10 +11,19 @@
  * The sky everyone shares is rendered here at build time from the committed
  * eclipse, retrograde and ingress tables, exactly as /your-2027-sky/ renders
  * it, and handed to the island, which carries nothing else from the server.
+ *
+ * The hero shows a result before anyone types a birth date: an example
+ * January from the almanac (SpecimenFolio, from src/data/yearbook-specimen.json)
+ * and the Meridian Plate, the year's sky on one turning plate (MeridianPlate),
+ * whose slow planets' paths are read from the engine here, at build time
+ * (src/lib/yearbook/sky-marks.ts). Each of the twelve chapters wears its
+ * season's crest and the shared sky's marks.
  */
 import Base from '../../layouts/Base.astro';
 import Yearbook2027 from '../../islands/Yearbook2027';
-import AlmanacEmblem from '../../components/yearbook/AlmanacEmblem';
+import MeridianPlate from '../../components/yearbook/MeridianPlate';
+import SpecimenFolio from '../../components/yearbook/SpecimenFolio.astro';
+import ChapterCrest from '../../components/yearbook/ChapterCrest';
 import PlanetGlyph from '../../components/PlanetGlyph';
 import Faq from '../../components/Faq.astro';
 import { generalSky, SLOW_PLANETS, type IngressWindowRecord } from '../../lib/year-sky/general';
@@ -24,9 +33,12 @@ import eclipsesData from '../../data/eclipses.json';
 import skyData from '../../data/sky.json';
 import ingressesData from '../../data/ingresses.json';
 import { refineIngressWindows, refineRetrogradeWindows } from '../../lib/nasa-instants';
+import { bodyLongitude } from '../../lib/engine/full';
+import type { BodyName } from '../../lib/engine/types';
 import { launchFlagOn } from '../../lib/launch-flags';
 import { sharedByMonth } from '../../lib/yearbook/compose';
-import { ALMANAC_PATH, ALMANAC_YEAR, FREE_MONTH, MONTH_NAMES } from '../../lib/yearbook/edition';
+import { ALMANAC_PATH, ALMANAC_YEAR, FREE_MONTH, MONTH_NAMES, monthKey } from '../../lib/yearbook/edition';
+import { eclipseMarks, orbitPaths, plateMarks, retrogradeLoops, stillMarks } from '../../lib/yearbook/sky-marks';
 import { ALMANAC_WORDS as W } from '../../lib/yearbook/copy';
 import { almanacPage } from '../../lib/yearbook/page';
 import { OG_EN } from '../../strings/seo.en.mjs';
@@ -34,6 +46,7 @@ import '../../styles/calculator.css';
 import '../../styles/sharing-tools.css';
 import '../../styles/return-visits.css';
 import '../../styles/yearbook.css';
+import '../../styles/yearbook-plate.css';
 
 const page = almanacPage(import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1');
 const year = ALMANAC_YEAR;
@@ -47,6 +60,20 @@ const slowWindows = ingresses.filter((window) => (SLOW_PLANETS as readonly strin
   && Date.parse(window.to) >= from.getTime() && Date.parse(window.from) < to.getTime());
 const chapters = sharedByMonth(sky.moments, 'UTC');
 const island = { eclipses: yearEclipses, ingresses: slowWindows, retrogrades: sky.retrogrades, general: sky.moments };
+// The shared sky on the instruments: eclipses and Mercury's loops by month, the slow planets' 2027 paths from the engine.
+const eclipseTicks = eclipseMarks(yearEclipses, year);
+const mercuryLoops = retrogradeLoops(sky.retrogrades, 'Mercury', year);
+const longitudeAt = (planet: string, at: Date) => bodyLongitude(planet as BodyName, at);
+const plate = plateMarks(eclipseTicks, mercuryLoops, orbitPaths(longitudeAt, year), stillMarks(longitudeAt, year));
+const plateMonths = chapters.map((lines, index) => ({
+  key: monthKey(index),
+  name: MONTH_NAMES[index],
+  events: lines.filter((line) => line.date !== null).map((line) => `${MONTH_NAMES[index].slice(0, 3)} ${Number(line.date!.slice(8, 10))} ${line.title}`),
+}));
+const chapterMarks = MONTH_NAMES.map((_, index) => ({
+  eclipses: eclipseTicks.filter((eclipse) => eclipse.month === index),
+  mercury: mercuryLoops.some((loop) => loop.months.includes(index)),
+}));
 const yearScoreLive = launchFlagOn('PUBLIC_YEAR_SCORE_ENABLED');
 const goodDaysLive = launchFlagOn('PUBLIC_GOOD_DAYS_ENABLED');
 const moreLinks = [
@@ -69,7 +96,10 @@ const moreLinks = [
           {page.links.map((link) => <li><a class={link.quiet ? 'yb-pill yb-pill--quiet' : 'yb-pill'} href={link.href}>{link.label}</a></li>)}
         </ul>
       </div>
-      <AlmanacEmblem class="yb-hero__emblem" size={200} />
+      <SpecimenFolio />
+      <div class="yb-hero__stage">
+        <MeridianPlate client:visible marks={plate} months={plateMonths} />
+      </div>
     </header>
 
     <div id="almanac" class="yb-anchor">
@@ -82,8 +112,14 @@ const moreLinks = [
       <p class="yb-chapters__lede">{page.chaptersLede}</p>
       <ol class="yb-chapters__grid">
         {chapters.map((lines, index) => (
-          <li class="yb-chapter" data-open={index === FREE_MONTH ? '' : undefined}>
-            <p class="yb-chapter__head"><span class="yb-chapter__name">{MONTH_NAMES[index]}</span>{page.chapterTags[index] && <span class="yb-chapter__tag">{page.chapterTags[index]}</span>}</p>
+          <li id={`yb-chapter-${monthKey(index)}`} class="yb-chapter" data-open={index === FREE_MONTH ? '' : undefined}>
+            <div class="yb-chapter__head"><ChapterCrest index={index} title={MONTH_NAMES[index]} compact />{page.chapterTags[index] && <span class="yb-chapter__tag">{page.chapterTags[index]}</span>}</div>
+            {(chapterMarks[index].eclipses.length > 0 || chapterMarks[index].mercury) && <p class="yb-chapter__marks" aria-hidden="true">
+              {chapterMarks[index].eclipses.map((eclipse) => eclipse.type === 'solar'
+                ? <svg viewBox="0 0 12 12"><circle class="yb-chapter__solar" cx="6" cy="6" r="4" /><circle class="yb-chapter__core" cx="6" cy="6" r="1.8" /></svg>
+                : <svg viewBox="0 0 12 12"><circle class="yb-chapter__lunar" cx="6" cy="6" r="3.4" /></svg>)}
+              {chapterMarks[index].mercury && <svg viewBox="0 0 12 12"><line class="yb-chapter__retro" x1="1" y1="4.5" x2="11" y2="4.5" /><line class="yb-chapter__retro" x1="1" y1="7.5" x2="11" y2="7.5" /></svg>}
+            </p>}
             {lines.length === 0
               ? <p class="yb-chapter__quiet">{W.chapterQuiet}</p>
               : <ul class="yb-chapter__lines">

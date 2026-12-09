@@ -11,7 +11,9 @@
  */
 import { CONTACT_CONFIDENCE_FAQ } from '../reading-confidence-note';
 import { ALMANAC_PATH, FREE_MONTH } from './edition';
-import { ALMANAC_WORDS as W, CHECKOUT_WORDS as C } from './copy';
+import { ALMANAC_WORDS as W } from './copy';
+// Build time only: the page and the assistant's site guide run this, never the browser.
+import { CHECKOUT_WORDS as C } from './copy-checkout';
 
 export interface AlmanacPageLink {
   href: string;

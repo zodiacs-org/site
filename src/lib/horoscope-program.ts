@@ -48,6 +48,17 @@ export type {
 export const HOROSCOPE_PROGRAM_SCHEMA = 'zodiacs.horoscope-program.v1' as const;
 export const HOROSCOPE_PROGRAM_RENDERER = 'zodiacs.horoscope-program-renderer.v9' as const;
 
+/**
+ * From this reading date (UTC) on, a dated reading (today, tomorrow, love, career) names each
+ * solar-house theme once. A later sentence about the same house refers back to it: "the same
+ * area" when the previous paragraph named it, the house's short name (HOUSE_SECTION) marked as
+ * already in play, or "both areas" / "that one area" when the closing paragraph gathers them.
+ * Readings dated earlier keep the words they were published with, so the committed program and
+ * window regenerate byte for byte and the policy and renderer versions stay as they are.
+ */
+export const HOUSE_THEME_ONCE_FROM = '2026-12-10';
+const namesThemesOnce = (daily: Daily): boolean => daily.date >= HOUSE_THEME_ONCE_FROM;
+
 export const HOROSCOPE_WORD_BOUNDS: Record<HoroscopeSurface, { min: number; max: number }> = {
   today: { min: 90, max: 140 },
   tomorrow: { min: 90, max: 140 },
@@ -896,6 +907,53 @@ function alternateEventSentence(event: HoroscopeProgramEvent, sign: HoroscopeSig
   return `${cap(eventName(event))} gives ${HOUSE_THEME[houses[0]]} extra weight.`;
 }
 
+/**
+ * The exact event's sentence once a reading names each theme once. `named` holds the houses the
+ * earlier paragraphs already named (the Moon's and the second body's). A house among them is
+ * called by its short name and marked as already in play; a house not yet named keeps its full
+ * theme. When every house is fresh the ungated sentence is used unchanged.
+ */
+function eventSentenceOnce(
+  event: HoroscopeProgramEvent,
+  sign: HoroscopeSign,
+  named: ReadonlySet<number>,
+  alternate: boolean,
+): string {
+  const houses = eventHouses(event, sign);
+  const known = houses.filter((house) => named.has(house));
+  if (!known.length) return alternate ? alternateEventSentence(event, sign) : eventSentence(event, sign);
+  const name = cap(eventName(event));
+  if (houses.length === 1) {
+    return alternate
+      ? `${name} gives ${HOUSE_SECTION[houses[0]]} further weight rather than adding a new area.`
+      : `${name} keeps ${HOUSE_SECTION[houses[0]]} in play rather than adding a new area.`;
+  }
+  const fresh = houses.filter((house) => !named.has(house));
+  if (fresh.length === 1) {
+    return alternate
+      ? `${name} ties ${HOUSE_THEME[fresh[0]]} to the ${HOUSE_SECTION[known[0]]} already in play.`
+      : `${name} connects ${HOUSE_THEME[fresh[0]]} with the ${HOUSE_SECTION[known[0]]} already in play.`;
+  }
+  return alternate
+    ? `${name} ties ${HOUSE_SECTION[houses[0]]} to ${HOUSE_SECTION[houses[1]]}, both already in play, rather than adding a new area.`
+    : `${name} connects ${HOUSE_SECTION[houses[0]]} with ${HOUSE_SECTION[houses[1]]}, both already in play, rather than adding a new area.`;
+}
+
+/**
+ * When the exact event opens only areas the reading has not named, its paragraph closes with the
+ * step that follows the checkpoint it opened with (that checkpoint is always the event house's
+ * own, since the house is not the second body's). The ungated reading of such a day ran short and
+ * took generic filler; this sentence is specific to the house, so it is unique to the sign.
+ */
+function eventFollowUp(
+  event: HoroscopeProgramEvent,
+  sign: HoroscopeSign,
+  named: ReadonlySet<number>,
+): string {
+  const houses = eventHouses(event, sign);
+  return houses.some((house) => named.has(house)) ? '' : ` ${DAILY_SAME_HOUSE_FOLLOW_UP[houses[0]]}.`;
+}
+
 /** "new moon", "full moon", or "waxing crescent Moon", without "new moon Moon". */
 function moonPhaseLabel(phase: string): string {
   const lower = phase.toLocaleLowerCase('en');
@@ -1015,9 +1073,13 @@ function dailySurface(
       surface, sign, daily, catalog, { moon, secondary, moonHouse, secondaryHouse, exact },
     ));
   }
+  const once = namesThemesOnce(daily);
+  const sameArea = secondaryHouse === moonHouse;
+  const named = new Set([moonHouse, secondaryHouse]);
   const tomorrowOpening = exact
     ? `${TOMORROW_MOON_ACTION[moonHouse]}. Use the lead time to ${profile.test}.`
     : `${TOMORROW_MOON_ACTION[moonHouse]}, using the lead time to prepare the conditions around the decision before tomorrow begins.`;
+  const secondaryPlacement = `${secondary.body}${secondary.retrograde ? ' retrograde' : ''} in ${cap(secondary.sign)}`;
   const passages = surface === 'today'
     ? [
         passage(
@@ -1025,7 +1087,9 @@ function dailySurface(
           catalog.position(daily, moon, sign),
         ),
         passage(
-          `${HOUSE_DECISION[secondaryHouse]} In this reading, ${secondary.body}${secondary.retrograde ? ' retrograde' : ''} in ${cap(secondary.sign)} brings attention to ${HOUSE_THEME[secondaryHouse]}.`,
+          once && sameArea
+            ? `${HOUSE_DECISION[secondaryHouse]} In this reading, ${secondaryPlacement} brings attention to the same area, which gives the day one clear center.`
+            : `${HOUSE_DECISION[secondaryHouse]} In this reading, ${secondaryPlacement} brings attention to ${HOUSE_THEME[secondaryHouse]}.`,
           catalog.position(daily, secondary, sign),
         ),
       ]
@@ -1035,7 +1099,9 @@ function dailySurface(
           catalog.position(daily, moon, sign),
         ),
         passage(
-          `${TOMORROW_DECISION[secondaryHouse]}; ${secondary.body}${secondary.retrograde ? ' retrograde' : ''} in ${cap(secondary.sign)} is one of the conditions shaping ${HOUSE_THEME[secondaryHouse]}.`,
+          once && sameArea
+            ? `${TOMORROW_DECISION[secondaryHouse]}; ${secondaryPlacement} is one of the conditions shaping the same area, so tomorrow has one clear center.`
+            : `${TOMORROW_DECISION[secondaryHouse]}; ${secondaryPlacement} is one of the conditions shaping ${HOUSE_THEME[secondaryHouse]}.`,
           catalog.position(daily, secondary, sign),
         ),
       ];
@@ -1045,8 +1111,20 @@ function dailySurface(
       ? DAILY_SAME_HOUSE_FOLLOW_UP[exactHouse]
       : DAILY_CHECKPOINT[exactHouse][surface];
     passages.push(passage(
-      `${checkpoint}. ${eventSentence(exact, sign)}`,
+      once
+        ? `${checkpoint}. ${eventSentenceOnce(exact, sign, named, false)}${eventFollowUp(exact, sign, named)}`
+        : `${checkpoint}. ${eventSentence(exact, sign)}`,
       catalog.event(exact, sign, { date: daily.date, sourceId: daily.eventsSource ?? `daily-snapshot:${daily.date}` }),
+    ));
+  } else if (once) {
+    // The quiet close gathers the areas the first two paragraphs named, and adds the Moon's
+    // practical step, so the reading keeps its length without restating either theme.
+    const quietClose = sameArea
+      ? `Keep that one area at the center of the choice: ${uncap(DAILY_SAME_HOUSE_FOLLOW_UP[moonHouse])}. ${cap(profile.test)}.`
+      : `Keep both areas in one plan, starting with ${HOUSE_SECTION[moonHouse]}: ${uncap(DAILY_CHECKPOINT[moonHouse][surface])}. ${cap(profile.test)}.`;
+    passages.push(passage(
+      quietClose,
+      [...catalog.position(daily, moon, sign), ...catalog.position(daily, secondary, sign)],
     ));
   } else {
     const quietFocus = moonHouse === secondaryHouse
@@ -1077,6 +1155,9 @@ function alternateDailyPassages(
   const profile = SIGN_REGISTER[sign];
   const phase = moonPhaseLabel(daily.moon.phase);
   const placement = `${secondary.body}${secondary.retrograde ? ' retrograde' : ''} in ${cap(secondary.sign)}`;
+  const once = namesThemesOnce(daily);
+  const sameArea = secondaryHouse === moonHouse;
+  const named = new Set([moonHouse, secondaryHouse]);
   const tomorrowOpening = exact
     ? `${TOMORROW_MOON_ACTION[moonHouse]}. As part of that preparation, ${profile.test}.`
     : `${TOMORROW_MOON_ACTION[moonHouse]}; preparing ahead keeps the decision from being made in a rush.`;
@@ -1087,7 +1168,9 @@ function alternateDailyPassages(
           catalog.position(daily, moon, sign),
         ),
         passage(
-          `${HOUSE_DECISION[secondaryHouse]} ${placement} keeps ${HOUSE_THEME[secondaryHouse]} in view through the day.`,
+          once && sameArea
+            ? `${HOUSE_DECISION[secondaryHouse]} ${placement} keeps the same area in view, so there is one place to look.`
+            : `${HOUSE_DECISION[secondaryHouse]} ${placement} keeps ${HOUSE_THEME[secondaryHouse]} in view through the day.`,
           catalog.position(daily, secondary, sign),
         ),
       ]
@@ -1097,7 +1180,9 @@ function alternateDailyPassages(
           catalog.position(daily, moon, sign),
         ),
         passage(
-          `${TOMORROW_DECISION[secondaryHouse]}. ${placement} adds ${HOUSE_THEME[secondaryHouse]} to the conditions around that choice.`,
+          once && sameArea
+            ? `${TOMORROW_DECISION[secondaryHouse]}. ${placement} points to the same area, so there is one clear place to look tomorrow.`
+            : `${TOMORROW_DECISION[secondaryHouse]}. ${placement} adds ${HOUSE_THEME[secondaryHouse]} to the conditions around that choice.`,
           catalog.position(daily, secondary, sign),
         ),
       ];
@@ -1107,8 +1192,17 @@ function alternateDailyPassages(
       ? DAILY_SAME_HOUSE_FOLLOW_UP[exactHouse]
       : DAILY_CHECKPOINT[exactHouse][surface];
     passages.push(passage(
-      `${checkpoint}. ${alternateEventSentence(exact, sign)}`,
+      once
+        ? `${checkpoint}. ${eventSentenceOnce(exact, sign, named, true)}${eventFollowUp(exact, sign, named)}`
+        : `${checkpoint}. ${alternateEventSentence(exact, sign)}`,
       catalog.event(exact, sign, { date: daily.date, sourceId: daily.eventsSource ?? `daily-snapshot:${daily.date}` }),
+    ));
+  } else if (once) {
+    passages.push(passage(
+      sameArea
+        ? `Let that one area set the terms of the choice: ${uncap(DAILY_SAME_HOUSE_FOLLOW_UP[moonHouse])}. ${cap(profile.test)}.`
+        : `Hold both areas in the same plan, beginning with ${HOUSE_SECTION[moonHouse]}: ${uncap(DAILY_CHECKPOINT[moonHouse][surface])}. ${cap(profile.test)}.`,
+      [...catalog.position(daily, moon, sign), ...catalog.position(daily, secondary, sign)],
     ));
   } else {
     const quietFocus = moonHouse === secondaryHouse
@@ -1154,8 +1248,12 @@ function loveSurface(sign: HoroscopeSign, daily: Daily, catalog: EvidenceCatalog
   const moon = body(daily, 'Moon');
   const venusHouse = solarHouse(venus.sign, sign);
   const moonHouse = solarHouse(moon.sign, sign);
+  // Venus and the Moon share a house for every sign at once when they share a sign, so the
+  // back-reference carries each sign's own short name rather than one fixed phrase.
   const moonPassage = moonHouse === venusHouse
-    ? `In the same relationship area, ${uncap(LOVE_RESPONSE[moonHouse])}. The Moon keeps ${HOUSE_THEME[moonHouse]} active in the emotional weather.`
+    ? namesThemesOnce(daily)
+      ? `In the same relationship area, ${uncap(LOVE_RESPONSE[moonHouse])}. The Moon keeps ${HOUSE_SECTION[moonHouse]} active in the emotional weather as well, so the day holds one question rather than two.`
+      : `In the same relationship area, ${uncap(LOVE_RESPONSE[moonHouse])}. The Moon keeps ${HOUSE_THEME[moonHouse]} active in the emotional weather.`
     : `${cap(LOVE_ACTION[moonHouse])}. ${LOVE_RESPONSE[moonHouse]}. The Moon shifts the emotional weather toward ${HOUSE_THEME[moonHouse]}.`;
   return reading('love', sign, { from: daily.date, through: daily.date }, `${cap(sign)} love horoscope for ${dateLabel(daily.date)}`, [
     passage(
@@ -1175,16 +1273,25 @@ function careerSurface(sign: HoroscopeSign, daily: Daily, catalog: EvidenceCatal
   const sun = body(daily, 'Sun');
   const primaryHouse = solarHouse(primary.sign, sign);
   const sunHouse = solarHouse(sun.sign, sign);
-  const sunLead = sunHouse === primaryHouse
-    ? `Keep ${HOUSE_SECTION[sunHouse]} anchored to one observable result.`
-    : `${cap(CAREER_ACTION[sunHouse])}.`;
+  // Once themes are named once, the Sun's action never stands alone as a sentence: it shares one
+  // with the Sun's sign and theme, so it is unique to the sign. A bare CAREER_ACTION sentence then
+  // appears only in the primary paragraph, at most once per primary body, so on no day can four
+  // signs share it (on 2027-05-09 to 05-14 the Sun's house matched three primary houses).
+  const once = namesThemesOnce(daily);
+  const sunPassage = sunHouse === primaryHouse
+    ? once
+      ? `Keep ${HOUSE_SECTION[sunHouse]} anchored to one observable result. ${CAREER_REVIEW[sunHouse]}. The Sun shares that area with ${primary.body}, so judge the result by ${HOUSE_SECTION[sunHouse]} alone.`
+      : `Keep ${HOUSE_SECTION[sunHouse]} anchored to one observable result. ${CAREER_REVIEW[sunHouse]}. The Sun widens the frame to ${HOUSE_THEME[sunHouse]}.`
+    : once
+      ? `${cap(CAREER_ACTION[sunHouse])}; the Sun in ${cap(sun.sign)} widens the frame to ${HOUSE_THEME[sunHouse]}. ${CAREER_REVIEW[sunHouse]}.`
+      : `${cap(CAREER_ACTION[sunHouse])}. ${CAREER_REVIEW[sunHouse]}. The Sun widens the frame to ${HOUSE_THEME[sunHouse]}.`;
   return reading('career', sign, { from: daily.date, through: daily.date }, `${cap(sign)} career horoscope for ${dateLabel(daily.date)}`, [
     passage(
       `${cap(CAREER_ACTION[primaryHouse])}. For ${cap(sign)}, ${SIGN_REGISTER[sign].career}. ${primary.body}${primary.retrograde ? ' retrograde' : ''} brings ${HOUSE_THEME[primaryHouse]} into the work picture.`,
       catalog.position(daily, primary, sign),
     ),
     passage(
-      `${sunLead} ${CAREER_REVIEW[sunHouse]}. The Sun widens the frame to ${HOUSE_THEME[sunHouse]}.`,
+      sunPassage,
       catalog.position(daily, sun, sign),
     ),
   ]);

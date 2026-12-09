@@ -3,21 +3,31 @@
    JetBrains Mono for dates and scores; the twelve sign hues are the only
    chroma, one per month (the Sun's sign for most of it). Motion is opacity and
    transform only, once, and off for reduced motion and for print. The print
-   edition sets the book on white paper in dark ink and prints nothing else. */
+   edition sets the book on white paper in dark ink and prints nothing else.
+   The instruments (the plate, the folio, the cover, the ribbon, the crests and
+   strips) and their choreography live in src/styles/yearbook-plate.css. */
 
-.yb-page { max-width: 880px; }
+/* The page ends with its "More on 2027" list, which narrows a page to the
+   780px reading column (return-visits.css). The hero and the twelve chapters
+   take the whole container instead; the almanac, its method, its questions
+   and that list keep the 780px column they had. */
+main > section.yb-page.section--tight.container { width: min(100% - 40px, 1120px); }
+.yb-page > .yb-anchor, .yb-page > .yb-method, .yb-page > .yb-faq, .yb-page > .return-discovery { max-width: 780px; margin-inline: auto; }
 .yb-anchor { scroll-margin-top: 90px; }
 .yb-glyph { flex: 0 0 auto; color: var(--text-2); vertical-align: -3px; }
 .yb-confidence { margin: 0; color: var(--muted); font-size: var(--text-xs); }
 
-/* ── Hero ─────────────────────────────────────────────────────────── */
-.yb-hero { display: grid; gap: 20px; align-items: center; padding-block: 8px 28px; }
-.yb-hero__text { display: grid; gap: 14px; min-width: 0; }
+/* ── Hero: the words, the example folio and the Meridian Plate. Phones
+   stack them; from 760px the words run across the top over the folio and
+   the plate; from 1100px the three stand side by side. ─────────────── */
+.yb-hero { display: grid; gap: 28px; grid-template-areas: "text" "plate" "folio"; align-items: start; padding-block: 8px 28px; }
+.yb-hero__text { grid-area: text; display: grid; gap: 14px; min-width: 0; }
+.yb-hero__stage { grid-area: plate; min-width: 0; }
+.yb-hero > .yb-folio { grid-area: folio; }
 .yb-hero__text .kicker { margin: 0; }
 .yb-hero__title { margin: 0; font-size: clamp(42px, 8vw, 72px); }
 .yb-hero__lede { margin: 0; max-width: 60ch; color: var(--text-2); font-size: var(--text-lg); line-height: 1.6; }
 .yb-hero__links { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
-.yb-hero__emblem { order: -1; width: 120px; height: 120px; }
 .yb-pill {
   display: inline-flex; align-items: center; min-height: 40px; padding: 8px 16px;
   border: 1px solid var(--hair-2); border-radius: var(--r-full);
@@ -31,9 +41,11 @@
 @media (hover: hover) and (pointer: fine) {
   .yb-pill:hover { border-color: var(--hair-3); color: var(--text); }
 }
-@media (min-width: 720px) {
-  .yb-hero { grid-template-columns: minmax(0, 1fr) 200px; gap: 32px; }
-  .yb-hero__emblem { order: 0; width: 200px; height: 200px; }
+@media (min-width: 760px) {
+  .yb-hero { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "text text" "folio plate"; column-gap: 32px; }
+}
+@media (min-width: 1100px) {
+  .yb-hero { grid-template-columns: minmax(0, 1fr) 320px 420px; grid-template-areas: "text folio plate"; column-gap: 36px; }
 }
 
 /* ── The mark ─────────────────────────────────────────────────────── */
@@ -87,23 +99,6 @@
 
 /* ── The book ─────────────────────────────────────────────────────── */
 .yb-book { display: grid; gap: 28px; margin-top: 40px; outline: none; scroll-margin-top: 90px; }
-.yb-cover {
-  display: grid; gap: 8px; justify-items: start;
-  padding: clamp(22px, 5vw, 40px);
-  border: 1px solid var(--hair-1); border-radius: var(--r-lg); background: var(--void-1);
-}
-.yb-cover__emblem { width: 168px; height: 168px; margin-bottom: 4px; }
-.yb-cover__kicker { margin: 0; }
-.yb-cover__title { margin: 0; font-size: clamp(40px, 8vw, 64px); }
-.yb-cover__signs { margin: 0; color: var(--text-2); font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.02em; }
-.yb-cover__dedication { margin: 6px 0 0; font: italic 400 var(--text-xl) / 1.3 var(--font-serif); color: var(--text); overflow-wrap: anywhere; }
-.yb-cover__score { margin: 14px 0 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
-.yb-cover__label { color: var(--muted); font-size: var(--text-sm); }
-.yb-cover__number { font: 500 clamp(52px, 11vw, 84px) / 1 var(--font-serif); font-variant-numeric: lining-nums tabular-nums; }
-.yb-cover__outof { color: var(--muted); font-size: var(--text-lg); }
-.yb-cover__tier { margin: 0; font: 400 var(--text-xl) / 1.3 var(--font-serif); }
-.yb-cover__summary { margin: 0; max-width: 66ch; color: var(--text-2); }
-.yb-cover .notice { margin: 6px 0 0; }
 
 .yb-overview { display: grid; gap: 24px; }
 .yb-overview__block h3, .yb-month__block h3, .yb-appendix__month h3 {
@@ -114,12 +109,6 @@
 .yb-brief__when { color: var(--muted); font-family: var(--font-mono); font-size: var(--text-xs); }
 .yb-allyear li { color: var(--text-2); line-height: 1.55; }
 
-/* Pace by month: a bar's height is the month's pace, in its own hue. */
-.yb-pace { list-style: none; margin: 0; padding: 14px 0 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(3px, 0.8vw, 8px); align-items: end; }
-.yb-pace__month { display: grid; text-align: center; }
-.yb-pace__value { padding-bottom: 5px; font-family: var(--font-mono); font-size: clamp(9px, 2.4vw, 12px); color: var(--text-2); font-variant-numeric: tabular-nums; }
-.yb-pace__bar { display: block; height: max(4px, calc(var(--s) * 11px)); border-radius: 4px 4px 0 0; background: var(--hue, var(--ink-3)); opacity: 0.85; }
-.yb-pace__name { padding-top: 6px; border-top: 1px solid var(--hair-2); font-family: var(--font-mono); font-size: clamp(9px, 2.3vw, 11px); color: var(--muted); }
 
 /* Tools: the calendar file, the print edition and the cover line. */
 .yb-tools { display: grid; gap: 12px; padding: clamp(18px, 4vw, 28px); border: 1px solid var(--hair-1); border-radius: var(--r-md); }
@@ -132,14 +121,16 @@
 .yb-tools__dedication { margin: 4px 0 0; max-width: 420px; }
 .yb-status { margin: 0; min-height: 1.6em; color: var(--text-2); font-size: var(--text-sm); }
 @media (max-width: 559.98px) { .yb-tools__actions .btn { width: 100%; justify-content: space-between; } }
+/* The cover card to share (src/components/StoryCardShare.tsx keeps every box its size): its preview holds the reader's plate at full strength. Left out of print. */
+.yb-share .story-share__placeholder { opacity: 1; }
 
-/* ── A month ──────────────────────────────────────────────────────── */
-.yb-month { display: grid; gap: 22px; padding-top: 32px; border-top: 1px solid var(--hair-2); }
-.yb-month__head { display: grid; gap: 6px; }
-.yb-month__title { margin: 0; font-size: clamp(34px, 6vw, 48px); }
+/* ── A month: a page of the almanac (its crest and strip in yearbook-plate.css) ── */
+.yb-month { display: grid; gap: 22px; padding-top: 32px; border-top: 1px solid var(--hair-2); scroll-margin-top: 90px; }
+.yb-month__head { display: grid; gap: 8px; }
+.yb-month__running { display: none; }
+.yb-month__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .yb-month__character { margin: 0; font: italic 400 var(--text-lg) / 1.3 var(--font-serif); color: var(--text-2); }
 .yb-month__pace { margin: 0; font-family: var(--font-mono); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
-.yb-month__bar { display: block; width: calc(var(--s) * 10%); max-width: 100%; height: 3px; margin-top: 6px; border-radius: 2px; background: var(--hue, var(--ink-2)); }
 .yb-month__takeaway { margin: 0; max-width: 66ch; font-size: var(--text-lg); line-height: 1.6; color: var(--text); text-wrap: pretty; }
 .yb-month__lede { margin: 0 0 10px; max-width: 62ch; color: var(--muted); font-size: var(--text-sm); }
 .yb-month__pair { display: grid; gap: 22px; }
@@ -147,16 +138,18 @@
 .yb-month__reflection p { margin: 0; font: italic 400 var(--text-xl) / 1.4 var(--font-serif); color: var(--text); max-width: 46ch; }
 
 .yb-turns, .yb-days__list { list-style: none; margin: 0; padding: 0; }
-.yb-turn { display: grid; gap: 4px; padding-block: 14px; border-bottom: 1px solid var(--hair-1); }
-.yb-turn:first-child { padding-top: 4px; }
+/* A turning point is a card: its planet in a ringed disc, then its day, title, reading, evidence and track. */
+.yb-turns { display: grid; gap: 10px; }
+.yb-turn { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; padding: 14px 16px; border: 1px solid var(--hair-1); border-radius: var(--r-md); background: var(--void-1); }
+.yb-turn__body { display: grid; gap: 4px; min-width: 0; }
 .yb-turn p { margin: 0; max-width: 66ch; }
 .yb-turn__when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
 .yb-turn__tag { padding: 1px 8px; border: 1px solid var(--hair-2); border-radius: var(--r-full); font-family: var(--font-sans); font-size: 11px; }
-.yb-turn__title { margin: 0; display: flex; align-items: center; gap: 8px; font-family: var(--font-serif); font-weight: 400; font-size: 20px; line-height: 1.3; }
+.yb-turn__title { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: 20px; line-height: 1.3; }
 .yb-turn__line { color: var(--text); }
 .yb-turn__detail { color: var(--text-2); font-size: var(--text-sm); }
-.yb-day { display: grid; gap: 4px; padding-block: 12px; border-bottom: 1px solid var(--hair-1); }
-.yb-day p { margin: 0; }
+.yb-day { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 10px; padding-block: 12px; border-bottom: 1px solid var(--hair-1); }
+.yb-day p { margin: 0; grid-column: 2; }
 .yb-day__when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-weight: 550; }
 .yb-day__verdict { color: var(--muted); font-size: var(--text-xs); font-weight: 400; }
 .yb-day__reason { color: var(--text-2); font-size: var(--text-sm); line-height: 1.55; }
@@ -183,6 +176,12 @@
   border: 1px solid var(--hair-2); border-radius: var(--r-lg); background: var(--void-1);
 }
 .yb-offer__panel { grid-area: 1 / 1; display: grid; gap: 14px; align-content: start; min-width: 0; }
+/* The offer's words are fetched behind the switch as the page wakes; its room
+   is held meanwhile, a little under the height they take at each width, so
+   their arriving moves nothing below. */
+.yb-offer { min-height: 740px; }
+@media (min-width: 380px) { .yb-offer { min-height: 600px; } }
+@media (min-width: 640px) { .yb-offer { min-height: 580px; } }
 .yb-offer__panel:not([data-active]) { visibility: hidden; }
 .yb-offer__title { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(26px, 4vw, 32px); }
 .yb-offer__price { margin: 0; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text); }
@@ -230,10 +229,12 @@
 }
 
 .yb-gift__card {
-  position: relative; display: grid; justify-items: center; gap: 10px; min-width: 0;
-  padding: clamp(28px, 6vw, 48px) clamp(18px, 5vw, 44px);
+  position: relative; overflow: hidden; display: grid; justify-items: center; gap: 10px; min-width: 0;
+  padding: clamp(28px, 6vw, 48px) clamp(18px, 5vw, 44px) 26px;
   border: 1px solid var(--hair-2); border-radius: var(--r-lg);
-  background: var(--void-0); box-shadow: inset 0 0 0 7px var(--void-1), inset 0 0 0 8px var(--hair-1);
+  background: var(--void-0);
+  /* A double rule inside the edge, which prints as the card's 0.8 mm double line. */
+  box-shadow: inset 0 0 0 7px var(--void-1), inset 0 0 0 8px var(--hair-3), inset 0 0 0 11px var(--void-1), inset 0 0 0 12px var(--hair-1);
   text-align: center;
 }
 .yb-gift__emblem { width: 112px; height: 112px; margin-bottom: 4px; }
@@ -262,6 +263,8 @@
 .yb-gift__code { font-family: var(--font-mono); font-size: clamp(15px, 3.6vw, 19px); letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
 .yb-gift__url { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); }
 .yb-gift__fine { margin-top: 6px !important; color: var(--muted); font-size: var(--text-xs); line-height: 1.5; }
+.yb-gift__card .yb-gift__foot { width: 100%; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--hair-1); display: flex; justify-content: center; }
+.yb-gift__card .yb-sheen { width: 34%; background: linear-gradient(100deg, rgba(238, 241, 247, 0) 0%, rgba(238, 241, 247, 0.1) 48%, rgba(238, 241, 247, 0) 100%); }
 .yb-gift__stamp {
   position: absolute; top: 16px; right: 16px;
   padding: 2px 10px; border: 1px solid var(--hair-3); border-radius: var(--r-full);
@@ -280,10 +283,17 @@
 .yb-chapters__lede { margin: 0 0 22px; max-width: 66ch; color: var(--text-2); }
 .yb-chapters__grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 @media (min-width: 640px) { .yb-chapters__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.yb-chapter { display: grid; gap: 10px; align-content: start; padding: 16px 18px; border: 1px solid var(--hair-1); border-radius: var(--r-md); background: var(--void-1); }
-.yb-chapter[data-open] { border-color: var(--hair-3); }
-.yb-chapter__head { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
-.yb-chapter__name { font-family: var(--font-serif); font-size: 22px; }
+@media (min-width: 1000px) { .yb-chapters__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.yb-chapter { display: grid; gap: 10px; align-content: start; padding: 16px 18px 18px; border: 1px solid var(--hair-1); border-radius: var(--r-md); background: var(--void-1); scroll-margin-top: 90px; }
+.yb-chapter[data-open], .yb-chapter:target { border-color: var(--hair-3); }
+.yb-chapter__head { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+/* The shared sky's marks for the month: a solar eclipse's disc, a lunar eclipse's ring, Mercury's double line. */
+.yb-chapter__marks { display: flex; gap: 6px; align-items: center; height: 14px; }
+.yb-chapter__marks svg { width: 12px; height: 12px; }
+.yb-chapter__solar { fill: var(--ink-0); }
+.yb-chapter__core { fill: var(--void-0); }
+.yb-chapter__lunar { fill: none; stroke: var(--ink-1); stroke-width: 1.2; }
+.yb-chapter__retro { stroke: var(--sign-gemini); stroke-width: 1.4; }
 .yb-chapter__tag { color: var(--muted); font-size: var(--text-xs); }
 .yb-chapter__lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; color: var(--text-2); font-size: var(--text-sm); line-height: 1.5; }
 .yb-chapter__when { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); }
@@ -310,7 +320,7 @@
   :root[data-yearbook-print] main > :not(.yb-page) { display: none !important; }
   :root[data-yearbook-print] .yb-page { max-width: none !important; margin: 0 !important; padding: 0 !important; }
   :root[data-yearbook-print] .yb-page > :not(.yb-anchor) { display: none !important; }
-  :root[data-yearbook-print]:not([data-yb-print]) .yb > :not(.yb-book), .yb-tools, .yb-filling { display: none !important; }
+  :root[data-yearbook-print]:not([data-yb-print]) .yb > :not(.yb-book), .yb-tools, .yb-share, .yb-filling { display: none !important; }
 
   /* The gift card alone: everything around it is left out, level by level. */
   :root[data-yb-print="gift-card"], :root[data-yb-print="gift-card"] body { background: #fff !important; color: #111 !important; }
@@ -324,7 +334,7 @@
   :root[data-yb-print="gift-card"] .yb-page,
   :root[data-yb-print="gift-card"] .yb-offer,
   :root[data-yb-print="gift-card"] .yb-gift {
-    max-width: none !important; margin: 0 !important; padding: 0 !important;
+    max-width: none !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important;
     border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
   }
   :root[data-yb-print="gift-card"] .yb-gift__card {
@@ -364,7 +374,7 @@
     --void-0: #fff; --void-1: #fff; --void-2: #fff;
     margin: 0; gap: 0; color: #111;
   }
-  .yb-cover { break-after: page; min-height: 240mm; align-content: center; justify-items: center; text-align: center; border: 0; background: none; }
+  .yb-cover { break-after: page; min-height: 240mm; align-content: center; justify-items: center; text-align: center; background: none; }
   .yb-cover__score { justify-content: center; }
   .yb-overview { break-after: page; }
   .yb-month { break-before: page; border-top: 0; padding-top: 0; }
@@ -375,7 +385,6 @@
   .yb-mechanics summary { list-style: none; padding: 0 0 6px; }
   .yb-mechanics summary::-webkit-details-marker { display: none; }
   .yb-emblem__month { animation: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .yb-pace__bar, .yb-month__bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .yb-book .notice { background: none; border-color: #ccc; }
   .yb-book a { color: inherit; text-decoration: none; }
 }

@@ -1,6 +1,6 @@
 {
   "schema": "zodiacs.daily-publication.v1",
-  "date": "2026-12-08",
+  "date": "2026-12-09",
   "locale": "en",
   "policy": {
     "id": "org.zodiacs.daily.en",
@@ -14,1118 +14,1364 @@
   },
   "facts": [
     {
-      "id": "derived:2026-12-08:solar-house:aquarius:h10:fact-2026-12-08-body-venus-1200z",
+      "id": "derived:2026-12-09:solar-house:aquarius:h10:fact-2026-12-09-body-venus-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-09:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "aquarius",
       "house": 10
     },
     {
-      "id": "derived:2026-12-08:solar-house:aquarius:h11:fact-2026-12-08-body-moon-1200z",
+      "id": "derived:2026-12-09:solar-house:aquarius:h11:fact-2026-12-09-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-09:body:moon:1200z",
       "body": "Moon",
       "sign": "sagittarius",
       "sunSign": "aquarius",
       "house": 11
     },
     {
-      "id": "derived:2026-12-08:solar-house:aries:h8:fact-2026-12-08-body-venus-1200z",
+      "id": "derived:2026-12-09:solar-house:aquarius:h11:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+      "body": "Moon",
+      "sign": "sagittarius",
+      "sunSign": "aquarius",
+      "house": 11
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:aquarius:h8:fact-2026-12-09-body-mars-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:mars:1200z",
+      "body": "Mars",
+      "sign": "virgo",
+      "sunSign": "aquarius",
+      "house": 8
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:aries:h6:fact-2026-12-09-body-mars-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:mars:1200z",
+      "body": "Mars",
+      "sign": "virgo",
+      "sunSign": "aries",
+      "house": 6
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:aries:h8:fact-2026-12-09-body-venus-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "aries",
       "house": 8
     },
     {
-      "id": "derived:2026-12-08:solar-house:aries:h9:fact-2026-12-08-body-moon-1200z",
+      "id": "derived:2026-12-09:solar-house:aries:h9:fact-2026-12-09-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-09:body:moon:1200z",
       "body": "Moon",
       "sign": "sagittarius",
       "sunSign": "aries",
       "house": 9
     },
     {
-      "id": "derived:2026-12-08:solar-house:cancer:h5:fact-2026-12-08-body-venus-1200z",
+      "id": "derived:2026-12-09:solar-house:aries:h9:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+      "body": "Moon",
+      "sign": "sagittarius",
+      "sunSign": "aries",
+      "house": 9
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:cancer:h3:fact-2026-12-09-body-mars-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:mars:1200z",
+      "body": "Mars",
+      "sign": "virgo",
+      "sunSign": "cancer",
+      "house": 3
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:cancer:h5:fact-2026-12-09-body-venus-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "cancer",
       "house": 5
     },
     {
-      "id": "derived:2026-12-08:solar-house:cancer:h6:fact-2026-12-08-body-moon-1200z",
+      "id": "derived:2026-12-09:solar-house:cancer:h6:fact-2026-12-09-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-09:body:moon:1200z",
       "body": "Moon",
       "sign": "sagittarius",
       "sunSign": "cancer",
       "house": 6
     },
     {
-      "id": "derived:2026-12-08:solar-house:capricorn:h11:fact-2026-12-08-body-venus-1200z",
+      "id": "derived:2026-12-09:solar-house:cancer:h6:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+      "body": "Moon",
+      "sign": "sagittarius",
+      "sunSign": "cancer",
+      "house": 6
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:capricorn:h11:fact-2026-12-09-body-venus-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "capricorn",
       "house": 11
     },
     {
-      "id": "derived:2026-12-08:solar-house:capricorn:h12:fact-2026-12-08-body-moon-1200z",
+      "id": "derived:2026-12-09:solar-house:capricorn:h12:fact-2026-12-09-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-09:body:moon:1200z",
       "body": "Moon",
       "sign": "sagittarius",
       "sunSign": "capricorn",
       "house": 12
     },
     {
-      "id": "derived:2026-12-08:solar-house:gemini:h6:fact-2026-12-08-body-venus-1200z",
+      "id": "derived:2026-12-09:solar-house:capricorn:h12:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+      "body": "Moon",
+      "sign": "sagittarius",
+      "sunSign": "capricorn",
+      "house": 12
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:capricorn:h9:fact-2026-12-09-body-mars-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:mars:1200z",
+      "body": "Mars",
+      "sign": "virgo",
+      "sunSign": "capricorn",
+      "house": 9
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:gemini:h4:fact-2026-12-09-body-mars-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:mars:1200z",
+      "body": "Mars",
+      "sign": "virgo",
+      "sunSign": "gemini",
+      "house": 4
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:gemini:h6:fact-2026-12-09-body-venus-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "gemini",
       "house": 6
     },
     {
-      "id": "derived:2026-12-08:solar-house:gemini:h7:fact-2026-12-08-body-moon-1200z",
+      "id": "derived:2026-12-09:solar-house:gemini:h7:fact-2026-12-09-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-09:body:moon:1200z",
       "body": "Moon",
       "sign": "sagittarius",
       "sunSign": "gemini",
       "house": 7
     },
     {
-      "id": "derived:2026-12-08:solar-house:leo:h4:fact-2026-12-08-body-venus-1200z",
+      "id": "derived:2026-12-09:solar-house:gemini:h7:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+      "body": "Moon",
+      "sign": "sagittarius",
+      "sunSign": "gemini",
+      "house": 7
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:leo:h2:fact-2026-12-09-body-mars-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:mars:1200z",
+      "body": "Mars",
+      "sign": "virgo",
+      "sunSign": "leo",
+      "house": 2
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:leo:h4:fact-2026-12-09-body-venus-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "leo",
       "house": 4
     },
     {
-      "id": "derived:2026-12-08:solar-house:leo:h5:fact-2026-12-08-body-moon-1200z",
+      "id": "derived:2026-12-09:solar-house:leo:h5:fact-2026-12-09-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-09:body:moon:1200z",
       "body": "Moon",
       "sign": "sagittarius",
       "sunSign": "leo",
       "house": 5
     },
     {
-      "id": "derived:2026-12-08:solar-house:libra:h2:fact-2026-12-08-body-venus-1200z",
+      "id": "derived:2026-12-09:solar-house:leo:h5:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+      "body": "Moon",
+      "sign": "sagittarius",
+      "sunSign": "leo",
+      "house": 5
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:libra:h12:fact-2026-12-09-body-mars-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:mars:1200z",
+      "body": "Mars",
+      "sign": "virgo",
+      "sunSign": "libra",
+      "house": 12
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:libra:h2:fact-2026-12-09-body-venus-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "libra",
       "house": 2
     },
     {
-      "id": "derived:2026-12-08:solar-house:libra:h3:fact-2026-12-08-body-moon-1200z",
+      "id": "derived:2026-12-09:solar-house:libra:h3:fact-2026-12-09-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-09:body:moon:1200z",
       "body": "Moon",
       "sign": "sagittarius",
       "sunSign": "libra",
       "house": 3
     },
     {
-      "id": "derived:2026-12-08:solar-house:pisces:h10:fact-2026-12-08-body-moon-1200z",
+      "id": "derived:2026-12-09:solar-house:libra:h3:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+      "body": "Moon",
+      "sign": "sagittarius",
+      "sunSign": "libra",
+      "house": 3
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:pisces:h10:fact-2026-12-09-body-moon-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:moon:1200z",
       "body": "Moon",
       "sign": "sagittarius",
       "sunSign": "pisces",
       "house": 10
     },
     {
-      "id": "derived:2026-12-08:solar-house:pisces:h9:fact-2026-12-08-body-venus-1200z",
+      "id": "derived:2026-12-09:solar-house:pisces:h10:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+      "body": "Moon",
+      "sign": "sagittarius",
+      "sunSign": "pisces",
+      "house": 10
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:pisces:h7:fact-2026-12-09-body-mars-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:mars:1200z",
+      "body": "Mars",
+      "sign": "virgo",
+      "sunSign": "pisces",
+      "house": 7
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:pisces:h9:fact-2026-12-09-body-venus-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "pisces",
       "house": 9
     },
     {
-      "id": "derived:2026-12-08:solar-house:sagittarius:h1:fact-2026-12-08-body-moon-1200z",
+      "id": "derived:2026-12-09:solar-house:sagittarius:h1:fact-2026-12-09-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-09:body:moon:1200z",
       "body": "Moon",
       "sign": "sagittarius",
       "sunSign": "sagittarius",
       "house": 1
     },
     {
-      "id": "derived:2026-12-08:solar-house:sagittarius:h12:fact-2026-12-08-body-venus-1200z",
+      "id": "derived:2026-12-09:solar-house:sagittarius:h1:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+      "body": "Moon",
+      "sign": "sagittarius",
+      "sunSign": "sagittarius",
+      "house": 1
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:sagittarius:h10:fact-2026-12-09-body-mars-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:mars:1200z",
+      "body": "Mars",
+      "sign": "virgo",
+      "sunSign": "sagittarius",
+      "house": 10
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:sagittarius:h12:fact-2026-12-09-body-venus-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "sagittarius",
       "house": 12
     },
     {
-      "id": "derived:2026-12-08:solar-house:scorpio:h1:fact-2026-12-08-body-venus-1200z",
+      "id": "derived:2026-12-09:solar-house:scorpio:h1:fact-2026-12-09-body-venus-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-09:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "scorpio",
       "house": 1
     },
     {
-      "id": "derived:2026-12-08:solar-house:scorpio:h2:fact-2026-12-08-body-moon-1200z",
+      "id": "derived:2026-12-09:solar-house:scorpio:h11:fact-2026-12-09-body-mars-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-09:body:mars:1200z",
+      "body": "Mars",
+      "sign": "virgo",
+      "sunSign": "scorpio",
+      "house": 11
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:scorpio:h2:fact-2026-12-09-body-moon-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:moon:1200z",
       "body": "Moon",
       "sign": "sagittarius",
       "sunSign": "scorpio",
       "house": 2
     },
     {
-      "id": "derived:2026-12-08:solar-house:taurus:h7:fact-2026-12-08-body-venus-1200z",
+      "id": "derived:2026-12-09:solar-house:scorpio:h2:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+      "body": "Moon",
+      "sign": "sagittarius",
+      "sunSign": "scorpio",
+      "house": 2
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:taurus:h5:fact-2026-12-09-body-mars-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:mars:1200z",
+      "body": "Mars",
+      "sign": "virgo",
+      "sunSign": "taurus",
+      "house": 5
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:taurus:h7:fact-2026-12-09-body-venus-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "taurus",
       "house": 7
     },
     {
-      "id": "derived:2026-12-08:solar-house:taurus:h8:fact-2026-12-08-body-moon-1200z",
+      "id": "derived:2026-12-09:solar-house:taurus:h8:fact-2026-12-09-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-09:body:moon:1200z",
       "body": "Moon",
       "sign": "sagittarius",
       "sunSign": "taurus",
       "house": 8
     },
     {
-      "id": "derived:2026-12-08:solar-house:virgo:h3:fact-2026-12-08-body-venus-1200z",
+      "id": "derived:2026-12-09:solar-house:taurus:h8:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+      "body": "Moon",
+      "sign": "sagittarius",
+      "sunSign": "taurus",
+      "house": 8
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:virgo:h1:fact-2026-12-09-body-mars-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:mars:1200z",
+      "body": "Mars",
+      "sign": "virgo",
+      "sunSign": "virgo",
+      "house": 1
+    },
+    {
+      "id": "derived:2026-12-09:solar-house:virgo:h3:fact-2026-12-09-body-venus-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "virgo",
       "house": 3
     },
     {
-      "id": "derived:2026-12-08:solar-house:virgo:h4:fact-2026-12-08-body-moon-1200z",
+      "id": "derived:2026-12-09:solar-house:virgo:h4:fact-2026-12-09-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-08:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-09:body:moon:1200z",
       "body": "Moon",
       "sign": "sagittarius",
       "sunSign": "virgo",
       "house": 4
     },
     {
-      "id": "fact:2026-12-08:body:jupiter:1200z",
+      "id": "derived:2026-12-09:solar-house:virgo:h4:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+      "body": "Moon",
+      "sign": "sagittarius",
+      "sunSign": "virgo",
+      "house": 4
+    },
+    {
+      "id": "fact:2026-12-09:body:jupiter:1200z",
       "kind": "body-position",
       "body": "Jupiter",
       "sign": "leo",
-      "at": "2026-12-08T12:00:00.000Z",
-      "longitude": 146.99079721515898,
-      "degree": 26.990797215158977,
+      "at": "2026-12-09T12:00:00.000Z",
+      "longitude": 147.00403644706807,
+      "degree": 27.004036447068074,
       "retrograde": false
     },
     {
-      "id": "fact:2026-12-08:body:mars:1200z",
+      "id": "fact:2026-12-09:body:mars:1200z",
       "kind": "body-position",
       "body": "Mars",
       "sign": "virgo",
-      "at": "2026-12-08T12:00:00.000Z",
-      "longitude": 154.54289674231563,
-      "degree": 4.542896742315634,
+      "at": "2026-12-09T12:00:00.000Z",
+      "longitude": 154.86244995143508,
+      "degree": 4.86244995143511,
       "retrograde": false
     },
     {
-      "id": "fact:2026-12-08:body:mercury:1200z",
+      "id": "fact:2026-12-09:body:mercury:1200z",
       "kind": "body-position",
       "body": "Mercury",
       "sign": "sagittarius",
-      "at": "2026-12-08T12:00:00.000Z",
-      "longitude": 243.2524372059117,
-      "degree": 3.252437205911747,
+      "at": "2026-12-09T12:00:00.000Z",
+      "longitude": 244.7778248851551,
+      "degree": 4.777824885155042,
       "retrograde": false
     },
     {
-      "id": "fact:2026-12-08:body:moon:1200z",
+      "id": "fact:2026-12-09:body:moon:1200z",
       "kind": "body-position",
       "body": "Moon",
       "sign": "sagittarius",
-      "at": "2026-12-08T12:00:00.000Z",
-      "longitude": 250.51437478822294,
-      "degree": 10.514374788222995,
+      "at": "2026-12-09T12:00:00.000Z",
+      "longitude": 262.49099880990633,
+      "degree": 22.490998809906387,
       "retrograde": false
     },
     {
-      "id": "fact:2026-12-08:body:neptune:1200z",
+      "id": "fact:2026-12-09:body:neptune:1200z",
       "kind": "body-position",
       "body": "Neptune",
       "sign": "aries",
-      "at": "2026-12-08T12:00:00.000Z",
-      "longitude": 1.6185512598815197,
-      "degree": 1.6185512598815421,
+      "at": "2026-12-09T12:00:00.000Z",
+      "longitude": 1.6162924014638493,
+      "degree": 1.616292401463852,
       "retrograde": true
     },
     {
-      "id": "fact:2026-12-08:body:pluto:1200z",
+      "id": "fact:2026-12-09:body:pluto:1200z",
       "kind": "body-position",
       "body": "Pluto",
       "sign": "aquarius",
-      "at": "2026-12-08T12:00:00.000Z",
-      "longitude": 303.7232757643358,
-      "degree": 3.7232757643357672,
+      "at": "2026-12-09T12:00:00.000Z",
+      "longitude": 303.74679440842397,
+      "degree": 3.746794408423966,
       "retrograde": false
     },
     {
-      "id": "fact:2026-12-08:body:saturn:1200z",
+      "id": "fact:2026-12-09:body:saturn:1200z",
       "kind": "body-position",
       "body": "Saturn",
       "sign": "aries",
-      "at": "2026-12-08T12:00:00.000Z",
-      "longitude": 7.936672490855227,
-      "degree": 7.936672490855244,
+      "at": "2026-12-09T12:00:00.000Z",
+      "longitude": 7.93304399842057,
+      "degree": 7.933043998420544,
       "retrograde": true
     },
     {
-      "id": "fact:2026-12-08:body:sun:1200z",
+      "id": "fact:2026-12-09:body:sun:1200z",
       "kind": "body-position",
       "body": "Sun",
       "sign": "sagittarius",
-      "at": "2026-12-08T12:00:00.000Z",
-      "longitude": 256.401959171778,
-      "degree": 16.401959171778003,
+      "at": "2026-12-09T12:00:00.000Z",
+      "longitude": 257.4180721492684,
+      "degree": 17.418072149268482,
       "retrograde": false
     },
     {
-      "id": "fact:2026-12-08:body:uranus:1200z",
+      "id": "fact:2026-12-09:body:uranus:1200z",
       "kind": "body-position",
       "body": "Uranus",
       "sign": "gemini",
-      "at": "2026-12-08T12:00:00.000Z",
-      "longitude": 63.153817342186024,
-      "degree": 3.1538173421860165,
+      "at": "2026-12-09T12:00:00.000Z",
+      "longitude": 63.1133688804448,
+      "degree": 3.1133688804447956,
       "retrograde": true
     },
     {
-      "id": "fact:2026-12-08:body:venus:1200z",
+      "id": "fact:2026-12-09:body:venus:1200z",
       "kind": "body-position",
       "body": "Venus",
       "sign": "scorpio",
-      "at": "2026-12-08T12:00:00.000Z",
-      "longitude": 212.82169898479248,
-      "degree": 2.8216989847924197,
+      "at": "2026-12-09T12:00:00.000Z",
+      "longitude": 213.54929749926308,
+      "degree": 3.549297499263048,
       "retrograde": false
     },
     {
-      "id": "fact:2026-12-08:event:aspect:2026-12-08T10:29:10.395Z:mercury-opposition-uranus",
+      "id": "fact:2026-12-09:event:aspect:2026-12-09T18:37:42.056Z:venus-square-pluto",
       "kind": "sky-event",
       "eventKind": "aspect",
-      "body": "Mercury",
-      "at": "2026-12-08T10:29:10.395Z",
-      "eventType": "opposition",
-      "a": "Mercury",
-      "b": "Uranus",
-      "aSign": "sagittarius",
-      "aDegree": 3.1563773682549936,
-      "bSign": "gemini",
-      "bDegree": 3.156376758862848,
+      "body": "Venus",
+      "at": "2026-12-09T18:37:42.056Z",
+      "eventType": "square",
+      "a": "Venus",
+      "b": "Pluto",
+      "aSign": "scorpio",
+      "aDegree": 3.753350105155164,
+      "bSign": "aquarius",
+      "bDegree": 3.7533495438387945,
       "orb": 0
     },
     {
-      "id": "fact:2026-12-08:event:aspect:2026-12-08T19:31:52.141Z:mercury-sextile-pluto",
+      "id": "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
       "kind": "sky-event",
-      "eventKind": "aspect",
-      "body": "Mercury",
-      "at": "2026-12-08T19:31:52.141Z",
-      "eventType": "sextile",
-      "a": "Mercury",
-      "b": "Pluto",
-      "aSign": "sagittarius",
-      "aDegree": 3.7306201741016594,
-      "bSign": "aquarius",
-      "bDegree": 3.730619012550733,
-      "orb": 0
+      "eventKind": "lunation",
+      "sign": "sagittarius",
+      "at": "2026-12-09T00:51:51.163Z",
+      "degree": 16.946577884997055,
+      "eventType": "new"
     }
   ],
   "signs": [
     {
       "sign": "aries",
-      "headline": "The Moon spends today in your ninth house, which covers travel, learning, beliefs, and long-term plans.",
+      "headline": "New Moon in your ninth house, a clean line to start something in travel, learning, beliefs, and long-term plans.",
       "lines": [
         {
-          "text": "Mercury opposition Uranus is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury opposition Uranus · exact 10:29 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T10:29:10.395Z:mercury-opposition-uranus"
-          ]
-        },
-        {
-          "text": "Mercury sextile Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury sextile Pluto · exact 19:31 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T19:31:52.141Z:mercury-sextile-pluto"
-          ]
-        },
-        {
-          "text": "The Moon spends today in your ninth house, which covers travel, learning, beliefs, and long-term plans.",
-          "receipt": "Moon 10.5° Sagittarius · house 9",
+          "text": "New Moon in your ninth house, a clean line to start something in travel, learning, beliefs, and long-term plans.",
+          "receipt": "New Moon 16.9° Sagittarius · 00:51 UTC",
           "house": 9,
           "body": "Moon",
           "hue": "#E0B080",
-          "templateId": "body-house.v1",
+          "templateId": "lunation-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:moon:1200z",
-            "derived:2026-12-08:solar-house:aries:h9:fact-2026-12-08-body-moon-1200z"
+            "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+            "derived:2026-12-09:solar-house:aries:h9:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new"
+          ]
+        },
+        {
+          "text": "Venus square Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
+          "receipt": "Venus square Pluto · exact 18:37 UTC",
+          "body": "Venus",
+          "templateId": "aspect-collective.v1",
+          "scope": "collective",
+          "evidenceRefs": [
+            "fact:2026-12-09:event:aspect:2026-12-09T18:37:42.056Z:venus-square-pluto"
           ]
         },
         {
           "text": "Venus is warming your eighth house, which covers shared finances, debts, intimacy, and trust.",
-          "receipt": "Venus 2.8° Scorpio · house 8",
+          "receipt": "Venus 3.5° Scorpio · house 8",
           "house": 8,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:venus:1200z",
-            "derived:2026-12-08:solar-house:aries:h8:fact-2026-12-08-body-venus-1200z"
+            "fact:2026-12-09:body:venus:1200z",
+            "derived:2026-12-09:solar-house:aries:h8:fact-2026-12-09-body-venus-1200z"
+          ]
+        },
+        {
+          "text": "Mars is pushing on your sixth house, which covers daily work, health routines, and responsibilities.",
+          "receipt": "Mars 4.9° Virgo · house 6",
+          "house": 6,
+          "body": "Mars",
+          "hue": "#B7D9B0",
+          "templateId": "body-house.v1",
+          "scope": "solar-house",
+          "evidenceRefs": [
+            "fact:2026-12-09:body:mars:1200z",
+            "derived:2026-12-09:solar-house:aries:h6:fact-2026-12-09-body-mars-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to travel, learning, beliefs, and long-term plans.",
-        "receipt": "Moon 10.5° sagittarius · solar house 9",
+        "receipt": "Moon 22.5° sagittarius · solar house 9",
         "house": 9,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-08:body:moon:1200z",
-          "derived:2026-12-08:solar-house:aries:h9:fact-2026-12-08-body-moon-1200z"
+          "fact:2026-12-09:body:moon:1200z",
+          "derived:2026-12-09:solar-house:aries:h9:fact-2026-12-09-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "taurus",
-      "headline": "The Moon spends today in your eighth house, which covers shared finances, debts, intimacy, and trust.",
+      "headline": "New Moon in your eighth house, a clean line to start something in shared finances, debts, intimacy, and trust.",
       "lines": [
         {
-          "text": "Mercury opposition Uranus is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury opposition Uranus · exact 10:29 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T10:29:10.395Z:mercury-opposition-uranus"
-          ]
-        },
-        {
-          "text": "Mercury sextile Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury sextile Pluto · exact 19:31 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T19:31:52.141Z:mercury-sextile-pluto"
-          ]
-        },
-        {
-          "text": "The Moon spends today in your eighth house, which covers shared finances, debts, intimacy, and trust.",
-          "receipt": "Moon 10.5° Sagittarius · house 8",
+          "text": "New Moon in your eighth house, a clean line to start something in shared finances, debts, intimacy, and trust.",
+          "receipt": "New Moon 16.9° Sagittarius · 00:51 UTC",
           "house": 8,
           "body": "Moon",
           "hue": "#E0B080",
-          "templateId": "body-house.v1",
+          "templateId": "lunation-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:moon:1200z",
-            "derived:2026-12-08:solar-house:taurus:h8:fact-2026-12-08-body-moon-1200z"
+            "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+            "derived:2026-12-09:solar-house:taurus:h8:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new"
+          ]
+        },
+        {
+          "text": "Venus square Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
+          "receipt": "Venus square Pluto · exact 18:37 UTC",
+          "body": "Venus",
+          "templateId": "aspect-collective.v1",
+          "scope": "collective",
+          "evidenceRefs": [
+            "fact:2026-12-09:event:aspect:2026-12-09T18:37:42.056Z:venus-square-pluto"
           ]
         },
         {
           "text": "Venus is warming your seventh house, which covers partners and one-to-one relationships.",
-          "receipt": "Venus 2.8° Scorpio · house 7",
+          "receipt": "Venus 3.5° Scorpio · house 7",
           "house": 7,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:venus:1200z",
-            "derived:2026-12-08:solar-house:taurus:h7:fact-2026-12-08-body-venus-1200z"
+            "fact:2026-12-09:body:venus:1200z",
+            "derived:2026-12-09:solar-house:taurus:h7:fact-2026-12-09-body-venus-1200z"
+          ]
+        },
+        {
+          "text": "Mars is pushing on your fifth house, which covers creativity, romance, children, and enjoyment.",
+          "receipt": "Mars 4.9° Virgo · house 5",
+          "house": 5,
+          "body": "Mars",
+          "hue": "#B7D9B0",
+          "templateId": "body-house.v1",
+          "scope": "solar-house",
+          "evidenceRefs": [
+            "fact:2026-12-09:body:mars:1200z",
+            "derived:2026-12-09:solar-house:taurus:h5:fact-2026-12-09-body-mars-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to shared finances, debts, intimacy, and trust.",
-        "receipt": "Moon 10.5° sagittarius · solar house 8",
+        "receipt": "Moon 22.5° sagittarius · solar house 8",
         "house": 8,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-08:body:moon:1200z",
-          "derived:2026-12-08:solar-house:taurus:h8:fact-2026-12-08-body-moon-1200z"
+          "fact:2026-12-09:body:moon:1200z",
+          "derived:2026-12-09:solar-house:taurus:h8:fact-2026-12-09-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "gemini",
-      "headline": "The Moon spends today in your seventh house, which covers partners and one-to-one relationships.",
+      "headline": "New Moon in your seventh house, a clean line to start something in partners and one-to-one relationships.",
       "lines": [
         {
-          "text": "Mercury opposition Uranus is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury opposition Uranus · exact 10:29 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T10:29:10.395Z:mercury-opposition-uranus"
-          ]
-        },
-        {
-          "text": "Mercury sextile Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury sextile Pluto · exact 19:31 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T19:31:52.141Z:mercury-sextile-pluto"
-          ]
-        },
-        {
-          "text": "The Moon spends today in your seventh house, which covers partners and one-to-one relationships.",
-          "receipt": "Moon 10.5° Sagittarius · house 7",
+          "text": "New Moon in your seventh house, a clean line to start something in partners and one-to-one relationships.",
+          "receipt": "New Moon 16.9° Sagittarius · 00:51 UTC",
           "house": 7,
           "body": "Moon",
           "hue": "#E0B080",
-          "templateId": "body-house.v1",
+          "templateId": "lunation-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:moon:1200z",
-            "derived:2026-12-08:solar-house:gemini:h7:fact-2026-12-08-body-moon-1200z"
+            "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+            "derived:2026-12-09:solar-house:gemini:h7:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new"
+          ]
+        },
+        {
+          "text": "Venus square Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
+          "receipt": "Venus square Pluto · exact 18:37 UTC",
+          "body": "Venus",
+          "templateId": "aspect-collective.v1",
+          "scope": "collective",
+          "evidenceRefs": [
+            "fact:2026-12-09:event:aspect:2026-12-09T18:37:42.056Z:venus-square-pluto"
           ]
         },
         {
           "text": "Venus is warming your sixth house, which covers daily work, health routines, and responsibilities.",
-          "receipt": "Venus 2.8° Scorpio · house 6",
+          "receipt": "Venus 3.5° Scorpio · house 6",
           "house": 6,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:venus:1200z",
-            "derived:2026-12-08:solar-house:gemini:h6:fact-2026-12-08-body-venus-1200z"
+            "fact:2026-12-09:body:venus:1200z",
+            "derived:2026-12-09:solar-house:gemini:h6:fact-2026-12-09-body-venus-1200z"
+          ]
+        },
+        {
+          "text": "Mars is pushing on your fourth house, which covers home, family, and your private life.",
+          "receipt": "Mars 4.9° Virgo · house 4",
+          "house": 4,
+          "body": "Mars",
+          "hue": "#B7D9B0",
+          "templateId": "body-house.v1",
+          "scope": "solar-house",
+          "evidenceRefs": [
+            "fact:2026-12-09:body:mars:1200z",
+            "derived:2026-12-09:solar-house:gemini:h4:fact-2026-12-09-body-mars-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to partners and one-to-one relationships.",
-        "receipt": "Moon 10.5° sagittarius · solar house 7",
+        "receipt": "Moon 22.5° sagittarius · solar house 7",
         "house": 7,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-08:body:moon:1200z",
-          "derived:2026-12-08:solar-house:gemini:h7:fact-2026-12-08-body-moon-1200z"
+          "fact:2026-12-09:body:moon:1200z",
+          "derived:2026-12-09:solar-house:gemini:h7:fact-2026-12-09-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "cancer",
-      "headline": "The Moon spends today in your sixth house, which covers daily work, health routines, and responsibilities.",
+      "headline": "New Moon in your sixth house, a clean line to start something in daily work, health routines, and responsibilities.",
       "lines": [
         {
-          "text": "Mercury opposition Uranus is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury opposition Uranus · exact 10:29 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T10:29:10.395Z:mercury-opposition-uranus"
-          ]
-        },
-        {
-          "text": "Mercury sextile Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury sextile Pluto · exact 19:31 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T19:31:52.141Z:mercury-sextile-pluto"
-          ]
-        },
-        {
-          "text": "The Moon spends today in your sixth house, which covers daily work, health routines, and responsibilities.",
-          "receipt": "Moon 10.5° Sagittarius · house 6",
+          "text": "New Moon in your sixth house, a clean line to start something in daily work, health routines, and responsibilities.",
+          "receipt": "New Moon 16.9° Sagittarius · 00:51 UTC",
           "house": 6,
           "body": "Moon",
           "hue": "#E0B080",
-          "templateId": "body-house.v1",
+          "templateId": "lunation-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:moon:1200z",
-            "derived:2026-12-08:solar-house:cancer:h6:fact-2026-12-08-body-moon-1200z"
+            "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+            "derived:2026-12-09:solar-house:cancer:h6:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new"
+          ]
+        },
+        {
+          "text": "Venus square Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
+          "receipt": "Venus square Pluto · exact 18:37 UTC",
+          "body": "Venus",
+          "templateId": "aspect-collective.v1",
+          "scope": "collective",
+          "evidenceRefs": [
+            "fact:2026-12-09:event:aspect:2026-12-09T18:37:42.056Z:venus-square-pluto"
           ]
         },
         {
           "text": "Venus is warming your fifth house, which covers creativity, romance, children, and enjoyment.",
-          "receipt": "Venus 2.8° Scorpio · house 5",
+          "receipt": "Venus 3.5° Scorpio · house 5",
           "house": 5,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:venus:1200z",
-            "derived:2026-12-08:solar-house:cancer:h5:fact-2026-12-08-body-venus-1200z"
+            "fact:2026-12-09:body:venus:1200z",
+            "derived:2026-12-09:solar-house:cancer:h5:fact-2026-12-09-body-venus-1200z"
+          ]
+        },
+        {
+          "text": "Mars is pushing on your third house, which covers messages, errands, siblings, and your local community.",
+          "receipt": "Mars 4.9° Virgo · house 3",
+          "house": 3,
+          "body": "Mars",
+          "hue": "#B7D9B0",
+          "templateId": "body-house.v1",
+          "scope": "solar-house",
+          "evidenceRefs": [
+            "fact:2026-12-09:body:mars:1200z",
+            "derived:2026-12-09:solar-house:cancer:h3:fact-2026-12-09-body-mars-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to daily work, health routines, and responsibilities.",
-        "receipt": "Moon 10.5° sagittarius · solar house 6",
+        "receipt": "Moon 22.5° sagittarius · solar house 6",
         "house": 6,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-08:body:moon:1200z",
-          "derived:2026-12-08:solar-house:cancer:h6:fact-2026-12-08-body-moon-1200z"
+          "fact:2026-12-09:body:moon:1200z",
+          "derived:2026-12-09:solar-house:cancer:h6:fact-2026-12-09-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "leo",
-      "headline": "The Moon spends today in your fifth house, which covers creativity, romance, children, and enjoyment.",
+      "headline": "New Moon in your fifth house, a clean line to start something in creativity, romance, children, and enjoyment.",
       "lines": [
         {
-          "text": "Mercury opposition Uranus is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury opposition Uranus · exact 10:29 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T10:29:10.395Z:mercury-opposition-uranus"
-          ]
-        },
-        {
-          "text": "Mercury sextile Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury sextile Pluto · exact 19:31 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T19:31:52.141Z:mercury-sextile-pluto"
-          ]
-        },
-        {
-          "text": "The Moon spends today in your fifth house, which covers creativity, romance, children, and enjoyment.",
-          "receipt": "Moon 10.5° Sagittarius · house 5",
+          "text": "New Moon in your fifth house, a clean line to start something in creativity, romance, children, and enjoyment.",
+          "receipt": "New Moon 16.9° Sagittarius · 00:51 UTC",
           "house": 5,
           "body": "Moon",
           "hue": "#E0B080",
-          "templateId": "body-house.v1",
+          "templateId": "lunation-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:moon:1200z",
-            "derived:2026-12-08:solar-house:leo:h5:fact-2026-12-08-body-moon-1200z"
+            "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+            "derived:2026-12-09:solar-house:leo:h5:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new"
+          ]
+        },
+        {
+          "text": "Venus square Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
+          "receipt": "Venus square Pluto · exact 18:37 UTC",
+          "body": "Venus",
+          "templateId": "aspect-collective.v1",
+          "scope": "collective",
+          "evidenceRefs": [
+            "fact:2026-12-09:event:aspect:2026-12-09T18:37:42.056Z:venus-square-pluto"
           ]
         },
         {
           "text": "Venus is warming your fourth house, which covers home, family, and your private life.",
-          "receipt": "Venus 2.8° Scorpio · house 4",
+          "receipt": "Venus 3.5° Scorpio · house 4",
           "house": 4,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:venus:1200z",
-            "derived:2026-12-08:solar-house:leo:h4:fact-2026-12-08-body-venus-1200z"
+            "fact:2026-12-09:body:venus:1200z",
+            "derived:2026-12-09:solar-house:leo:h4:fact-2026-12-09-body-venus-1200z"
+          ]
+        },
+        {
+          "text": "Mars is pushing on your second house, which covers your money, possessions, and priorities.",
+          "receipt": "Mars 4.9° Virgo · house 2",
+          "house": 2,
+          "body": "Mars",
+          "hue": "#B7D9B0",
+          "templateId": "body-house.v1",
+          "scope": "solar-house",
+          "evidenceRefs": [
+            "fact:2026-12-09:body:mars:1200z",
+            "derived:2026-12-09:solar-house:leo:h2:fact-2026-12-09-body-mars-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to creativity, romance, children, and enjoyment.",
-        "receipt": "Moon 10.5° sagittarius · solar house 5",
+        "receipt": "Moon 22.5° sagittarius · solar house 5",
         "house": 5,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-08:body:moon:1200z",
-          "derived:2026-12-08:solar-house:leo:h5:fact-2026-12-08-body-moon-1200z"
+          "fact:2026-12-09:body:moon:1200z",
+          "derived:2026-12-09:solar-house:leo:h5:fact-2026-12-09-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "virgo",
-      "headline": "The Moon spends today in your fourth house, which covers home, family, and your private life.",
+      "headline": "New Moon in your fourth house, a clean line to start something in home, family, and your private life.",
       "lines": [
         {
-          "text": "Mercury opposition Uranus is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury opposition Uranus · exact 10:29 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T10:29:10.395Z:mercury-opposition-uranus"
-          ]
-        },
-        {
-          "text": "Mercury sextile Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury sextile Pluto · exact 19:31 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T19:31:52.141Z:mercury-sextile-pluto"
-          ]
-        },
-        {
-          "text": "The Moon spends today in your fourth house, which covers home, family, and your private life.",
-          "receipt": "Moon 10.5° Sagittarius · house 4",
+          "text": "New Moon in your fourth house, a clean line to start something in home, family, and your private life.",
+          "receipt": "New Moon 16.9° Sagittarius · 00:51 UTC",
           "house": 4,
           "body": "Moon",
           "hue": "#E0B080",
-          "templateId": "body-house.v1",
+          "templateId": "lunation-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:moon:1200z",
-            "derived:2026-12-08:solar-house:virgo:h4:fact-2026-12-08-body-moon-1200z"
+            "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+            "derived:2026-12-09:solar-house:virgo:h4:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new"
+          ]
+        },
+        {
+          "text": "Venus square Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
+          "receipt": "Venus square Pluto · exact 18:37 UTC",
+          "body": "Venus",
+          "templateId": "aspect-collective.v1",
+          "scope": "collective",
+          "evidenceRefs": [
+            "fact:2026-12-09:event:aspect:2026-12-09T18:37:42.056Z:venus-square-pluto"
           ]
         },
         {
           "text": "Venus is warming your third house, which covers messages, errands, siblings, and your local community.",
-          "receipt": "Venus 2.8° Scorpio · house 3",
+          "receipt": "Venus 3.5° Scorpio · house 3",
           "house": 3,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:venus:1200z",
-            "derived:2026-12-08:solar-house:virgo:h3:fact-2026-12-08-body-venus-1200z"
+            "fact:2026-12-09:body:venus:1200z",
+            "derived:2026-12-09:solar-house:virgo:h3:fact-2026-12-09-body-venus-1200z"
+          ]
+        },
+        {
+          "text": "Mars is pushing on your first house, which covers your identity and how you present yourself.",
+          "receipt": "Mars 4.9° Virgo · house 1",
+          "house": 1,
+          "body": "Mars",
+          "hue": "#B7D9B0",
+          "templateId": "body-house.v1",
+          "scope": "solar-house",
+          "evidenceRefs": [
+            "fact:2026-12-09:body:mars:1200z",
+            "derived:2026-12-09:solar-house:virgo:h1:fact-2026-12-09-body-mars-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to home, family, and your private life.",
-        "receipt": "Moon 10.5° sagittarius · solar house 4",
+        "receipt": "Moon 22.5° sagittarius · solar house 4",
         "house": 4,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-08:body:moon:1200z",
-          "derived:2026-12-08:solar-house:virgo:h4:fact-2026-12-08-body-moon-1200z"
+          "fact:2026-12-09:body:moon:1200z",
+          "derived:2026-12-09:solar-house:virgo:h4:fact-2026-12-09-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "libra",
-      "headline": "The Moon spends today in your third house, which covers messages, errands, siblings, and your local community.",
+      "headline": "New Moon in your third house, a clean line to start something in messages, errands, siblings, and your local community.",
       "lines": [
         {
-          "text": "Mercury opposition Uranus is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury opposition Uranus · exact 10:29 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T10:29:10.395Z:mercury-opposition-uranus"
-          ]
-        },
-        {
-          "text": "Mercury sextile Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury sextile Pluto · exact 19:31 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T19:31:52.141Z:mercury-sextile-pluto"
-          ]
-        },
-        {
-          "text": "The Moon spends today in your third house, which covers messages, errands, siblings, and your local community.",
-          "receipt": "Moon 10.5° Sagittarius · house 3",
+          "text": "New Moon in your third house, a clean line to start something in messages, errands, siblings, and your local community.",
+          "receipt": "New Moon 16.9° Sagittarius · 00:51 UTC",
           "house": 3,
           "body": "Moon",
           "hue": "#E0B080",
-          "templateId": "body-house.v1",
+          "templateId": "lunation-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:moon:1200z",
-            "derived:2026-12-08:solar-house:libra:h3:fact-2026-12-08-body-moon-1200z"
+            "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+            "derived:2026-12-09:solar-house:libra:h3:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new"
+          ]
+        },
+        {
+          "text": "Venus square Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
+          "receipt": "Venus square Pluto · exact 18:37 UTC",
+          "body": "Venus",
+          "templateId": "aspect-collective.v1",
+          "scope": "collective",
+          "evidenceRefs": [
+            "fact:2026-12-09:event:aspect:2026-12-09T18:37:42.056Z:venus-square-pluto"
           ]
         },
         {
           "text": "Venus is warming your second house, which covers your money, possessions, and priorities.",
-          "receipt": "Venus 2.8° Scorpio · house 2",
+          "receipt": "Venus 3.5° Scorpio · house 2",
           "house": 2,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:venus:1200z",
-            "derived:2026-12-08:solar-house:libra:h2:fact-2026-12-08-body-venus-1200z"
+            "fact:2026-12-09:body:venus:1200z",
+            "derived:2026-12-09:solar-house:libra:h2:fact-2026-12-09-body-venus-1200z"
+          ]
+        },
+        {
+          "text": "Mars is pushing on your twelfth house, which covers rest, privacy, and unfinished matters.",
+          "receipt": "Mars 4.9° Virgo · house 12",
+          "house": 12,
+          "body": "Mars",
+          "hue": "#B7D9B0",
+          "templateId": "body-house.v1",
+          "scope": "solar-house",
+          "evidenceRefs": [
+            "fact:2026-12-09:body:mars:1200z",
+            "derived:2026-12-09:solar-house:libra:h12:fact-2026-12-09-body-mars-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to messages, errands, siblings, and your local community.",
-        "receipt": "Moon 10.5° sagittarius · solar house 3",
+        "receipt": "Moon 22.5° sagittarius · solar house 3",
         "house": 3,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-08:body:moon:1200z",
-          "derived:2026-12-08:solar-house:libra:h3:fact-2026-12-08-body-moon-1200z"
+          "fact:2026-12-09:body:moon:1200z",
+          "derived:2026-12-09:solar-house:libra:h3:fact-2026-12-09-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "scorpio",
-      "headline": "The Moon spends today in your second house, which covers your money, possessions, and priorities.",
+      "headline": "New Moon in your second house, a clean line to start something in your money, possessions, and priorities.",
       "lines": [
         {
-          "text": "Mercury opposition Uranus is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury opposition Uranus · exact 10:29 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T10:29:10.395Z:mercury-opposition-uranus"
-          ]
-        },
-        {
-          "text": "Mercury sextile Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury sextile Pluto · exact 19:31 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T19:31:52.141Z:mercury-sextile-pluto"
-          ]
-        },
-        {
-          "text": "The Moon spends today in your second house, which covers your money, possessions, and priorities.",
-          "receipt": "Moon 10.5° Sagittarius · house 2",
+          "text": "New Moon in your second house, a clean line to start something in your money, possessions, and priorities.",
+          "receipt": "New Moon 16.9° Sagittarius · 00:51 UTC",
           "house": 2,
           "body": "Moon",
           "hue": "#E0B080",
-          "templateId": "body-house.v1",
+          "templateId": "lunation-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:moon:1200z",
-            "derived:2026-12-08:solar-house:scorpio:h2:fact-2026-12-08-body-moon-1200z"
+            "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+            "derived:2026-12-09:solar-house:scorpio:h2:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new"
+          ]
+        },
+        {
+          "text": "Venus square Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
+          "receipt": "Venus square Pluto · exact 18:37 UTC",
+          "body": "Venus",
+          "templateId": "aspect-collective.v1",
+          "scope": "collective",
+          "evidenceRefs": [
+            "fact:2026-12-09:event:aspect:2026-12-09T18:37:42.056Z:venus-square-pluto"
           ]
         },
         {
           "text": "Venus is warming your first house, which covers your identity and how you present yourself.",
-          "receipt": "Venus 2.8° Scorpio · house 1",
+          "receipt": "Venus 3.5° Scorpio · house 1",
           "house": 1,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:venus:1200z",
-            "derived:2026-12-08:solar-house:scorpio:h1:fact-2026-12-08-body-venus-1200z"
+            "fact:2026-12-09:body:venus:1200z",
+            "derived:2026-12-09:solar-house:scorpio:h1:fact-2026-12-09-body-venus-1200z"
+          ]
+        },
+        {
+          "text": "Mars is pushing on your eleventh house, which covers friends, groups, and plans for the future.",
+          "receipt": "Mars 4.9° Virgo · house 11",
+          "house": 11,
+          "body": "Mars",
+          "hue": "#B7D9B0",
+          "templateId": "body-house.v1",
+          "scope": "solar-house",
+          "evidenceRefs": [
+            "fact:2026-12-09:body:mars:1200z",
+            "derived:2026-12-09:solar-house:scorpio:h11:fact-2026-12-09-body-mars-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to your money, possessions, and priorities.",
-        "receipt": "Moon 10.5° sagittarius · solar house 2",
+        "receipt": "Moon 22.5° sagittarius · solar house 2",
         "house": 2,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-08:body:moon:1200z",
-          "derived:2026-12-08:solar-house:scorpio:h2:fact-2026-12-08-body-moon-1200z"
+          "fact:2026-12-09:body:moon:1200z",
+          "derived:2026-12-09:solar-house:scorpio:h2:fact-2026-12-09-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "sagittarius",
-      "headline": "The Moon spends today in your first house, which covers your identity and how you present yourself.",
+      "headline": "New Moon in your first house, a clean line to start something in your identity and how you present yourself.",
       "lines": [
         {
-          "text": "Mercury opposition Uranus is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury opposition Uranus · exact 10:29 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T10:29:10.395Z:mercury-opposition-uranus"
-          ]
-        },
-        {
-          "text": "Mercury sextile Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury sextile Pluto · exact 19:31 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T19:31:52.141Z:mercury-sextile-pluto"
-          ]
-        },
-        {
-          "text": "The Moon spends today in your first house, which covers your identity and how you present yourself.",
-          "receipt": "Moon 10.5° Sagittarius · house 1",
+          "text": "New Moon in your first house, a clean line to start something in your identity and how you present yourself.",
+          "receipt": "New Moon 16.9° Sagittarius · 00:51 UTC",
           "house": 1,
           "body": "Moon",
           "hue": "#E0B080",
-          "templateId": "body-house.v1",
+          "templateId": "lunation-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:moon:1200z",
-            "derived:2026-12-08:solar-house:sagittarius:h1:fact-2026-12-08-body-moon-1200z"
+            "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+            "derived:2026-12-09:solar-house:sagittarius:h1:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new"
+          ]
+        },
+        {
+          "text": "Venus square Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
+          "receipt": "Venus square Pluto · exact 18:37 UTC",
+          "body": "Venus",
+          "templateId": "aspect-collective.v1",
+          "scope": "collective",
+          "evidenceRefs": [
+            "fact:2026-12-09:event:aspect:2026-12-09T18:37:42.056Z:venus-square-pluto"
           ]
         },
         {
           "text": "Venus is warming your twelfth house, which covers rest, privacy, and unfinished matters.",
-          "receipt": "Venus 2.8° Scorpio · house 12",
+          "receipt": "Venus 3.5° Scorpio · house 12",
           "house": 12,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:venus:1200z",
-            "derived:2026-12-08:solar-house:sagittarius:h12:fact-2026-12-08-body-venus-1200z"
+            "fact:2026-12-09:body:venus:1200z",
+            "derived:2026-12-09:solar-house:sagittarius:h12:fact-2026-12-09-body-venus-1200z"
+          ]
+        },
+        {
+          "text": "Mars is pushing on your tenth house, which covers career, reputation, and public responsibilities.",
+          "receipt": "Mars 4.9° Virgo · house 10",
+          "house": 10,
+          "body": "Mars",
+          "hue": "#B7D9B0",
+          "templateId": "body-house.v1",
+          "scope": "solar-house",
+          "evidenceRefs": [
+            "fact:2026-12-09:body:mars:1200z",
+            "derived:2026-12-09:solar-house:sagittarius:h10:fact-2026-12-09-body-mars-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to your identity and how you present yourself.",
-        "receipt": "Moon 10.5° sagittarius · solar house 1",
+        "receipt": "Moon 22.5° sagittarius · solar house 1",
         "house": 1,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-08:body:moon:1200z",
-          "derived:2026-12-08:solar-house:sagittarius:h1:fact-2026-12-08-body-moon-1200z"
+          "fact:2026-12-09:body:moon:1200z",
+          "derived:2026-12-09:solar-house:sagittarius:h1:fact-2026-12-09-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "capricorn",
-      "headline": "The Moon spends today in your twelfth house, which covers rest, privacy, and unfinished matters.",
+      "headline": "New Moon in your twelfth house, a clean line to start something in rest, privacy, and unfinished matters.",
       "lines": [
         {
-          "text": "Mercury opposition Uranus is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury opposition Uranus · exact 10:29 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T10:29:10.395Z:mercury-opposition-uranus"
-          ]
-        },
-        {
-          "text": "Mercury sextile Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury sextile Pluto · exact 19:31 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T19:31:52.141Z:mercury-sextile-pluto"
-          ]
-        },
-        {
-          "text": "The Moon spends today in your twelfth house, which covers rest, privacy, and unfinished matters.",
-          "receipt": "Moon 10.5° Sagittarius · house 12",
+          "text": "New Moon in your twelfth house, a clean line to start something in rest, privacy, and unfinished matters.",
+          "receipt": "New Moon 16.9° Sagittarius · 00:51 UTC",
           "house": 12,
           "body": "Moon",
           "hue": "#E0B080",
-          "templateId": "body-house.v1",
+          "templateId": "lunation-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:moon:1200z",
-            "derived:2026-12-08:solar-house:capricorn:h12:fact-2026-12-08-body-moon-1200z"
+            "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+            "derived:2026-12-09:solar-house:capricorn:h12:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new"
+          ]
+        },
+        {
+          "text": "Venus square Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
+          "receipt": "Venus square Pluto · exact 18:37 UTC",
+          "body": "Venus",
+          "templateId": "aspect-collective.v1",
+          "scope": "collective",
+          "evidenceRefs": [
+            "fact:2026-12-09:event:aspect:2026-12-09T18:37:42.056Z:venus-square-pluto"
           ]
         },
         {
           "text": "Venus is warming your eleventh house, which covers friends, groups, and plans for the future.",
-          "receipt": "Venus 2.8° Scorpio · house 11",
+          "receipt": "Venus 3.5° Scorpio · house 11",
           "house": 11,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:venus:1200z",
-            "derived:2026-12-08:solar-house:capricorn:h11:fact-2026-12-08-body-venus-1200z"
+            "fact:2026-12-09:body:venus:1200z",
+            "derived:2026-12-09:solar-house:capricorn:h11:fact-2026-12-09-body-venus-1200z"
+          ]
+        },
+        {
+          "text": "Mars is pushing on your ninth house, which covers travel, learning, beliefs, and long-term plans.",
+          "receipt": "Mars 4.9° Virgo · house 9",
+          "house": 9,
+          "body": "Mars",
+          "hue": "#B7D9B0",
+          "templateId": "body-house.v1",
+          "scope": "solar-house",
+          "evidenceRefs": [
+            "fact:2026-12-09:body:mars:1200z",
+            "derived:2026-12-09:solar-house:capricorn:h9:fact-2026-12-09-body-mars-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to rest, privacy, and unfinished matters.",
-        "receipt": "Moon 10.5° sagittarius · solar house 12",
+        "receipt": "Moon 22.5° sagittarius · solar house 12",
         "house": 12,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-08:body:moon:1200z",
-          "derived:2026-12-08:solar-house:capricorn:h12:fact-2026-12-08-body-moon-1200z"
+          "fact:2026-12-09:body:moon:1200z",
+          "derived:2026-12-09:solar-house:capricorn:h12:fact-2026-12-09-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "aquarius",
-      "headline": "The Moon spends today in your eleventh house, which covers friends, groups, and plans for the future.",
+      "headline": "New Moon in your eleventh house, a clean line to start something in friends, groups, and plans for the future.",
       "lines": [
         {
-          "text": "Mercury opposition Uranus is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury opposition Uranus · exact 10:29 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T10:29:10.395Z:mercury-opposition-uranus"
-          ]
-        },
-        {
-          "text": "Mercury sextile Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury sextile Pluto · exact 19:31 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T19:31:52.141Z:mercury-sextile-pluto"
-          ]
-        },
-        {
-          "text": "The Moon spends today in your eleventh house, which covers friends, groups, and plans for the future.",
-          "receipt": "Moon 10.5° Sagittarius · house 11",
+          "text": "New Moon in your eleventh house, a clean line to start something in friends, groups, and plans for the future.",
+          "receipt": "New Moon 16.9° Sagittarius · 00:51 UTC",
           "house": 11,
           "body": "Moon",
           "hue": "#E0B080",
-          "templateId": "body-house.v1",
+          "templateId": "lunation-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:moon:1200z",
-            "derived:2026-12-08:solar-house:aquarius:h11:fact-2026-12-08-body-moon-1200z"
+            "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+            "derived:2026-12-09:solar-house:aquarius:h11:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new"
+          ]
+        },
+        {
+          "text": "Venus square Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
+          "receipt": "Venus square Pluto · exact 18:37 UTC",
+          "body": "Venus",
+          "templateId": "aspect-collective.v1",
+          "scope": "collective",
+          "evidenceRefs": [
+            "fact:2026-12-09:event:aspect:2026-12-09T18:37:42.056Z:venus-square-pluto"
           ]
         },
         {
           "text": "Venus is warming your tenth house, which covers career, reputation, and public responsibilities.",
-          "receipt": "Venus 2.8° Scorpio · house 10",
+          "receipt": "Venus 3.5° Scorpio · house 10",
           "house": 10,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:venus:1200z",
-            "derived:2026-12-08:solar-house:aquarius:h10:fact-2026-12-08-body-venus-1200z"
+            "fact:2026-12-09:body:venus:1200z",
+            "derived:2026-12-09:solar-house:aquarius:h10:fact-2026-12-09-body-venus-1200z"
+          ]
+        },
+        {
+          "text": "Mars is pushing on your eighth house, which covers shared finances, debts, intimacy, and trust.",
+          "receipt": "Mars 4.9° Virgo · house 8",
+          "house": 8,
+          "body": "Mars",
+          "hue": "#B7D9B0",
+          "templateId": "body-house.v1",
+          "scope": "solar-house",
+          "evidenceRefs": [
+            "fact:2026-12-09:body:mars:1200z",
+            "derived:2026-12-09:solar-house:aquarius:h8:fact-2026-12-09-body-mars-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to friends, groups, and plans for the future.",
-        "receipt": "Moon 10.5° sagittarius · solar house 11",
+        "receipt": "Moon 22.5° sagittarius · solar house 11",
         "house": 11,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-08:body:moon:1200z",
-          "derived:2026-12-08:solar-house:aquarius:h11:fact-2026-12-08-body-moon-1200z"
+          "fact:2026-12-09:body:moon:1200z",
+          "derived:2026-12-09:solar-house:aquarius:h11:fact-2026-12-09-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "pisces",
-      "headline": "The Moon spends today in your tenth house, which covers career, reputation, and public responsibilities.",
+      "headline": "New Moon in your tenth house, a clean line to start something in career, reputation, and public responsibilities.",
       "lines": [
         {
-          "text": "Mercury opposition Uranus is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury opposition Uranus · exact 10:29 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T10:29:10.395Z:mercury-opposition-uranus"
-          ]
-        },
-        {
-          "text": "Mercury sextile Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury sextile Pluto · exact 19:31 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
-          "evidenceRefs": [
-            "fact:2026-12-08:event:aspect:2026-12-08T19:31:52.141Z:mercury-sextile-pluto"
-          ]
-        },
-        {
-          "text": "The Moon spends today in your tenth house, which covers career, reputation, and public responsibilities.",
-          "receipt": "Moon 10.5° Sagittarius · house 10",
+          "text": "New Moon in your tenth house, a clean line to start something in career, reputation, and public responsibilities.",
+          "receipt": "New Moon 16.9° Sagittarius · 00:51 UTC",
           "house": 10,
           "body": "Moon",
           "hue": "#E0B080",
-          "templateId": "body-house.v1",
+          "templateId": "lunation-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:moon:1200z",
-            "derived:2026-12-08:solar-house:pisces:h10:fact-2026-12-08-body-moon-1200z"
+            "fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new",
+            "derived:2026-12-09:solar-house:pisces:h10:fact-2026-12-09-event-lunation-2026-12-09t00-51-51-163z-moon-new"
+          ]
+        },
+        {
+          "text": "Venus square Pluto is exact today. This is sky-wide weather, and the hour is worth knowing.",
+          "receipt": "Venus square Pluto · exact 18:37 UTC",
+          "body": "Venus",
+          "templateId": "aspect-collective.v1",
+          "scope": "collective",
+          "evidenceRefs": [
+            "fact:2026-12-09:event:aspect:2026-12-09T18:37:42.056Z:venus-square-pluto"
           ]
         },
         {
           "text": "Venus is warming your ninth house, which covers travel, learning, beliefs, and long-term plans.",
-          "receipt": "Venus 2.8° Scorpio · house 9",
+          "receipt": "Venus 3.5° Scorpio · house 9",
           "house": 9,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-08:body:venus:1200z",
-            "derived:2026-12-08:solar-house:pisces:h9:fact-2026-12-08-body-venus-1200z"
+            "fact:2026-12-09:body:venus:1200z",
+            "derived:2026-12-09:solar-house:pisces:h9:fact-2026-12-09-body-venus-1200z"
+          ]
+        },
+        {
+          "text": "Mars is pushing on your seventh house, which covers partners and one-to-one relationships.",
+          "receipt": "Mars 4.9° Virgo · house 7",
+          "house": 7,
+          "body": "Mars",
+          "hue": "#B7D9B0",
+          "templateId": "body-house.v1",
+          "scope": "solar-house",
+          "evidenceRefs": [
+            "fact:2026-12-09:body:mars:1200z",
+            "derived:2026-12-09:solar-house:pisces:h7:fact-2026-12-09-body-mars-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to career, reputation, and public responsibilities.",
-        "receipt": "Moon 10.5° sagittarius · solar house 10",
+        "receipt": "Moon 22.5° sagittarius · solar house 10",
         "house": 10,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-08:body:moon:1200z",
-          "derived:2026-12-08:solar-house:pisces:h10:fact-2026-12-08-body-moon-1200z"
+          "fact:2026-12-09:body:moon:1200z",
+          "derived:2026-12-09:solar-house:pisces:h10:fact-2026-12-09-body-moon-1200z"
         ]
       }
     }

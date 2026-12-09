@@ -7,11 +7,12 @@
  * or guarantees; nothing about tokens or markets. The technical workings sit
  * one tap behind each plain takeaway ("The sky behind January").
  *
- * Two sets: ALMANAC_WORDS may appear in any build; CHECKOUT_WORDS appear
- * only while the checkout is switched on (PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1).
- * With it off, as every build is until the owner switches it on, the page is
- * the January edition, complete on its own: no price, no payment and nothing
- * framed as locked or as a preview (docs/positioning/site.md).
+ * Two sets: ALMANAC_WORDS may appear in any build; CHECKOUT_WORDS
+ * (./copy-checkout.ts) appear only while the checkout is switched on
+ * (PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1). With it off, as every build is until
+ * the owner switches it on, the page is the January edition, complete on its
+ * own: no price, no payment and nothing framed as locked or as a preview
+ * (docs/positioning/site.md).
  */
 import type { DriverTone } from '../year-score/reading';
 import type { ScorePoint, SlowPlanet } from '../year-score/core';
@@ -19,6 +20,12 @@ import type { ScorePoint, SlowPlanet } from '../year-score/core';
 export type MonthCharacter = 'focus' | 'balanced' | 'reset';
 
 const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+/** "five" for 5, as a sentence counts things; digits from 13 on. */
+export function numberWord(count: number): string {
+  return NUMBER_WORDS[count] ?? String(count);
+}
 
 /** "a", "a and b", "a, b and c". */
 export function list(items: readonly string[]): string {
@@ -113,7 +120,8 @@ const CHARACTER_TONE: Record<MonthCharacter, DriverTone> = { focus: 'support', b
 /** As Your 2027 sky says it (src/lib/year-sky/copy.ts, unknownTime), kept here so the island does not load that copy up front. */
 const UNKNOWN_TIME = 'Without a birth time the chart is set for noon on the birth date, so dates can be a day out, and the Moon, rising degree and houses are left out.';
 
-const FORECAST_FAQ = {
+/** The one question both builds ask the same way (./copy-checkout.ts asks it too). */
+export const FORECAST_FAQ = {
   q: 'Is this a forecast of events?',
   a: 'No. It reads the year the way astrology reads timing: which days the tradition counts as good for starting things, and which weeks it reads as better for slowing down. It never names a diagnosis, a price or a single event, and practical things come first.',
 };
@@ -157,11 +165,28 @@ export const ALMANAC_WORDS = {
   yearScoreLabel: 'Year score',
   outOfTen: 'of 10',
   yearScoreNote: 'How the slow planets meet your chart across 2027. Five is an ordinary year.',
+  /** The cover's basis, with the reading's confidence beside it rather than beside the score or the tier. */
+  coverBasis: (confidence: number, timeKnown: boolean) => `Read from the slow planets’ contacts to your Sun, ${timeKnown ? 'Moon, ' : ''}Mercury, Venus and Mars across 2027. Reading confidence ${confidence}%.`,
   unknownTime: UNKNOWN_TIME,
   briefTitle: 'The year in brief',
   allYearTitle: 'All year long',
   paceTitle: 'Pace by month',
   paceLede: 'Each month from 0 to 10. Above 6.5 more of the sky helps than presses; under 3.5 more presses than helps.',
+  /** The January edition's ribbon: January's number, and the dates every month shares. */
+  paceLedeJanuary: 'January from 0 to 10, where 5 is an ordinary month. Across the year are the dates everyone shares: the eclipses and Mercury’s retrogrades, in the hue of each month’s season.',
+  ribbonLabel: (full: boolean) => (full ? 'Pace by month across 2027, with the year’s eclipses and Mercury’s retrogrades' : 'January’s pace, with the eclipses and Mercury’s retrogrades of 2027'),
+  ribbonMonths: 'The months of 2027',
+  ribbonMonth: (name: string, score: string, character: string) => `${name}: pace ${score} of 10, ${character}`,
+  ribbonShared: (name: string) => `${name}: the dates everyone shares`,
+  ribbonKey: {
+    solar: 'Solar eclipse',
+    lunar: 'Lunar eclipse',
+    mercury: 'Mercury retrograde',
+    focus: 'Focus month',
+    reset: 'Reset month',
+  },
+  /** "Capricorn season": the sign the Sun holds for most of the month. */
+  season: (sign: string) => `${cap(sign)} season`,
   dedicationLabel: 'A line for the printed cover',
   dedicationHelp: 'Optional, for a printed gift. It goes on the cover only.',
   dedicationPlaceholder: 'For Sam',
@@ -174,9 +199,25 @@ export const ALMANAC_WORDS = {
   /** As the file is written (src/lib/yearbook/calendar.ts): the month notes on the 1st carry no reminder. */
   calendarNote: (filename: string) => `The file is called ${filename}. Most calendar apps import it with a double tap or from their import menu. Focus days, reset days and turning points each have a reminder the day before.`,
   calendarDone: 'Calendar file saved. Open it to add the events to your calendar app.',
-  toolsWaiting: 'The calendar file and the print edition are ready once every month’s days are worked out.',
-  printNote: 'The print edition is set for white paper: the cover, then each month on a page of its own.',
+  /** Both follow the edition in hand: the January edition holds January alone. */
+  toolsWaiting: (full: boolean) => (full
+    ? 'The calendar file and the print edition are ready once every month’s days are worked out.'
+    : 'The calendar file and the print edition are ready once January’s days are worked out.'),
+  printNote: (full: boolean) => (full
+    ? 'The print edition is set for white paper: the cover, then each month on a page of its own.'
+    : 'The print edition is set for white paper: the cover, then January on a page of its own, then the dates the rest of the year shares.'),
   fileNote: 'Neither the calendar file nor the print edition carries a birth date, time or place, and the cover line is printed only if you write one.',
+
+  // ── The cover card to share (./share.ts, ./cover-card.ts) ────────────
+  shareTitle: 'Share your 2027 cover',
+  shareLede: 'A cover card of your 2027 score, sky emblem and signs, ready to post or send. It shows no name, dedication or birth details.',
+  /** The words shared with the link: "My 2027 almanac: 6.6 of 10, a supportive year". */
+  shareText: (score: string, tier: string) => `My 2027 almanac: ${score} of 10, ${tier}`,
+  /** The link preview's running head, drawn in capitals, and its title: the sender's own year. */
+  shareImageKicker: '2027 almanac',
+  shareImageTitle: 'My 2027',
+  /** The card's basis, with the reading's confidence label beside it and apart from the score and the tier: "Slow planets across 2027 · Reading confidence 70%". */
+  shareBasis: (confidence: string) => `Slow planets across 2027 · ${confidence}`,
 
   // ── A month ──────────────────────────────────────────────────────────
   monthTitle: (name: string) => `${name} 2027`,
@@ -197,6 +238,19 @@ export const ALMANAC_WORDS = {
   reflectionTitle: 'A question for the month',
   mechanicsTitle: (name: string) => `The sky behind ${name}`,
   underWay: 'Under way as the year opens',
+  /** The print edition's running head, over each month's page. */
+  runningHead: 'Your 2027 almanac',
+
+  // ── The Meridian Plate (the hero's instrument) ───────────────────────
+  plateMonths: 'The twelve months of 2027',
+  plateRest: (eclipses: number, loops: number) => `2027 on one plate: the twelve seasons, the ${numberWord(eclipses)} eclipses, Mercury’s ${numberWord(loops)} retrogrades and the slow planets. Choose a month.`,
+
+  // ── The example January in the hero ──────────────────────────────────
+  specimenChip: 'An example',
+  specimenKicker: 'From the almanac',
+  specimenLabel: 'An example January 2027 from the almanac',
+  /** The example's basis: its chart, then how much birth detail its reading used. */
+  specimenBasis: (signs: string, confidence: number) => `${signs}. Reading confidence ${confidence}%.`,
 
   // ── The rest of the year ─────────────────────────────────────────────
   appendixTitle: 'The rest of 2027',
@@ -244,99 +298,6 @@ export const ALMANAC_WORDS = {
   mechanicsPersonal: 'Your chart adds the Moon’s sign against your Sun sign, and the exact contacts of Venus, Mars, Jupiter and Saturn to your Sun and Venus, and to your Moon when the birth time is known.',
   mechanicsZone: (zone: string) => `Days are counted on your own clock, in the ${zone} time zone.`,
   mechanicsTurns: 'Slow planets stay close for weeks on either side of an exact date, so read each turning point as a season with a peak.',
-};
-
-/**
- * Words only a build with the checkout switched on shows: the full year's
- * price and offer, the page's words for it, codes and the gift card. The
- * island reaches them only behind CHECKOUT_ENABLED, the page only through
- * almanacPage(true) (src/lib/yearbook/page.ts).
- */
-export const CHECKOUT_WORDS = {
-  pageDescription: 'A personal timing almanac for 2027: focus days, turning points and reset weeks from your own birth chart, as a calendar file and a print edition. January is free.',
-  heroLede: 'A personal timing calendar for 2027: the days to start things, the turning points that land on your chart, and the weeks to slow down and reset. Read from your own birth chart, month by month, for your calendar app or for paper.',
-  offerFree: 'January 2027 is free and ready now',
-  offerFull: 'The full year is $12, once: for you, or as a gift for a partner or friend',
-  chaptersLede: 'Each month of the almanac holds your pace, the turning points that land on your chart, your focus and reset days and a question for the month. Under each month are the dates everyone shares, by UTC day; inside your almanac they move to your own clock.',
-  chapterFree: 'Free: open it above',
-  chapterLocked: 'In the full almanac',
-  appendixLede: 'The full almanac opens a spread like January’s for each of these months. These are the dates everyone shares.',
-  faq: [
-    {
-      q: 'What is in the free January?',
-      a: 'Your January in full: the month’s pace, the turning points that land on your chart, three focus days, the reset days, a question for the month, a calendar file and a print edition.',
-    },
-    {
-      q: 'What does the full almanac add?',
-      a: 'The other eleven months, each with the same spread, the complete print edition and the whole year in one calendar file. It is $12 once, with no subscription and no account.',
-    },
-    {
-      q: 'How does the gift work?',
-      a: 'Choose Give it as a gift at checkout and you get a code to pass on. Whoever has the code opens the full almanac from their own chart, on their own phone or computer, so you never need their birth details. The code also opens it for you, if you want to read a chart you know.',
-    },
-    FORECAST_FAQ,
-  ],
-  yearScoreSection: {
-    title: 'Your 2027, month by month',
-    text: 'reads each month of 2027 with this score and adds the turning points that land on your chart, your focus and reset days, and a calendar file. January is free.',
-  },
-
-  // ── The full year ────────────────────────────────────────────────────
-  openUnlocked: 'Open the full almanac',
-  offerTitle: 'The full 12-month almanac',
-  offerPrice: '$12, once, for yourself or as a gift',
-  offerBody: 'All twelve month spreads, the complete print edition and the whole year in one calendar file: focus days, turning points and reset days from January to December.',
-  offerSelf: 'Unlock for myself',
-  offerGift: 'Give it as a gift',
-  offerGiftNote: 'A gift comes with a code to pass on. Whoever has it opens the full almanac from their own chart, on their own phone or computer, so you never need their birth details.',
-  offerPaymentNote: 'Payment is taken on Stripe’s checkout page. There is no subscription and no account.',
-  codeLabel: 'Have a code?',
-  codeButton: 'Open with code',
-  codePlaceholder: 'Z27G-XXXX-XXXX-XXXX-XXXX',
-  codeInvalid: 'That code does not open the almanac. Check it and try again.',
-  codeUnavailable: 'The code could not be checked just now. Try again in a minute.',
-  checkoutError: 'Checkout could not open just now. Try again in a minute.',
-  verifyWorking: 'Confirming your payment…',
-  verifyError: 'The payment could not be confirmed just now. Try again in a minute.',
-  verifyRetry: 'Try again',
-  verifyRefused: 'No completed payment was found for this checkout. If you paid, email admin@zodiacs.org with the day you paid and the email address you gave at checkout.',
-  unlockedTitle: 'The full year is open',
-  unlockedBody: 'All twelve months are unlocked here. Open your almanac above to read them, print them or add them to your calendar.',
-  codeSelf: (code: string) => `Your code is ${code}. Keep it to open the almanac on another phone or computer.`,
-  codeGift: (code: string) => `The gift code is ${code}. Pass it on with a link to this page: it opens the full almanac for whoever has it.`,
-  copyCode: 'Copy the code',
-  copied: 'Copied.',
-
-  // ── The gift card ────────────────────────────────────────────────────
-  giftPreview: 'Preview the gift card',
-  giftMake: 'Make the gift card',
-  giftTitleSample: 'The gift card, as a sample',
-  giftTitleReal: 'Your gift card',
-  giftSampleNote: 'This is how the printed card looks. The real card carries the gift code you get at checkout, and its QR code opens this page with that code filled in.',
-  giftRealNote: 'Add a line or two if you like, then print the card or save it as a PDF to send.',
-  giftToLabel: 'For',
-  giftFromLabel: 'From',
-  giftNoteLabel: 'A short note',
-  giftToPlaceholder: 'Sam',
-  giftFromPlaceholder: 'Alex',
-  giftNotePlaceholder: 'For the year ahead.',
-  giftFieldsHelp: 'Printed on the card only. Your words are not saved, not sent and not put in the QR code.',
-  giftKicker: 'A gift for 2027',
-  giftCardTitle: 'Your 2027 almanac',
-  giftCardLede: 'A personal timing calendar for the year, read from your own birth chart: focus days, turning points and reset weeks, month by month.',
-  giftTo: (name: string) => `For ${name}`,
-  giftFrom: (name: string) => `From ${name}`,
-  giftScan: 'Scan the QR code with your phone’s camera, or go to the page below and enter this gift code:',
-  giftSampleScan: 'On a real card the QR code opens the almanac with its gift code filled in. This one opens the page.',
-  giftFine: 'The code opens all twelve months for whoever holds it. Your birth details stay on the phone or computer you type them into.',
-  giftSampleFine: 'A sample: its code opens nothing. A real gift code opens all twelve months for whoever holds it.',
-  giftSampleStamp: 'Sample card',
-  giftQrLabel: (sample: boolean) => (sample ? 'QR code that opens the almanac’s page' : 'QR code that opens the almanac with this gift code'),
-  giftQrFailed: 'The QR code could not be drawn just now. The code and the address on the card still work.',
-  giftPrint: 'Print gift card',
-  giftClose: 'Close',
-  giftPrintNote: 'The card prints alone, on one page, in dark ink on white paper.',
-  giftCodeReady: 'The gift code from your card is filled in below. Choose Open with code to open the full almanac.',
 };
 
 /**

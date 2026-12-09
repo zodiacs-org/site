@@ -1,7 +1,7 @@
 {
   "schema": "zodiacs.daily-publication-manifest.v2",
-  "date": "2026-12-08",
-  "snapshotAt": "2026-12-08T12:00:00.000Z",
+  "date": "2026-12-09",
+  "snapshotAt": "2026-12-09T12:00:00.000Z",
   "status": "verified",
   "policy": {
     "id": "org.zodiacs.daily.en",
@@ -10,9 +10,9 @@
   },
   "facts": {
     "path": "src/data/daily.json",
-    "fileSha256": "943e5098a61936d11d7dc9e883210c8cdef922c553173e058306e0ce88bebb06",
-    "canonicalSha256": "f38e283a9084ee4d7293de7507698eb86809825f90a6119133a4ceab5d2ef720",
-    "factCount": 36,
+    "fileSha256": "8e4efd6b05d0ea33d5fd9b421f4a04095737f988aeeb589a8435e803fdc62718",
+    "canonicalSha256": "aaf5807a1a018aaeef79f54e1688e6d18e9f29466653e82739b41c6bc1295a1d",
+    "factCount": 60,
     "eventsCoverage": "complete",
     "eventsSource": "src/data/transits-2026-12.json",
     "eventsSourceSha256": "ebc9b93c56b616919f8a8f3b62ccf87a3bf45879cde17432873360c035b94599",
@@ -24,7 +24,7 @@
   },
   "publication": {
     "path": "src/data/daily-publication.json",
-    "canonicalSha256": "e4fb16298aeed39b804091b224eb97a38b27a715a3b6db7427e44b9ff167759f",
+    "canonicalSha256": "39233c64ed50ae76535bf70ab3b25357c1957288317508bd27614f84a8c05368",
     "signCount": 12,
     "outputCount": 72
   },
@@ -37,7 +37,7 @@
   },
   "verification": {
     "verifierId": "zodiacs.daily-verifier.v4",
-    "verifierSha256": "01aace267fca6622c6e52306dbaf6ed6624bc8efa16f9297206db19115b4737a",
+    "verifierSha256": "7c734d44e72539f2999c7dd2fbef320cb3bf890ab7ec05af2de9cf8e060df65c",
     "copyVerifierIndependentFromGenerator": true,
     "astronomyAudit": {
       "implementation": "zodiacs.daily-fact-audit.v2",
