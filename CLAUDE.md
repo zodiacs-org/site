@@ -427,7 +427,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   current chat panels use the larger published art files directly. Sources are the sign panels, the
   cards' own pieces `public/assets/card-art/<name>-720.webp` and the daylight
   twins `public/assets/card-art/<key>-light-720.webp`, which `--masters <dir>`
-  writes from 1536px source PNGs, and, for the Chinese zodiac share card,
+  writes from 1536px source PNGs (the twelve sign twins since 2026-12-09:
+  `--sign-twins <dir>`, which lays each sign's discs and figure from
+  `build-sign-art.mjs --cache <dir>` on one generated daylight clock face,
+  `clockface-daylight.png`, so they match the new paintings; CARD-ART.md has
+  its job), and, for the Chinese zodiac share card,
   `share/chinese-<animal>-1600.jpg` from the animals' 1920px pieces in
   `public/assets/art/chinese-zodiac/` (`--chinese-zodiac` writes only those).
   libvips output, so not in the drift job;
