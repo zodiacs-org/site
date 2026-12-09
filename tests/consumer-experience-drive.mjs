@@ -160,7 +160,8 @@ try { await withPreview({ port: 8784 }, async baseURL => {
       await journey('quick-horoscope', async page => {
         await page.goto(baseURL);
         await page.getByRole('link', { name: 'See your horoscope', exact: true }).click();
-        await page.locator('main a[href="/horoscopes/cancer/"]').first().click();
+        // A phone lists the twelve signs once; the chip picker is for wider screens.
+        await page.locator('main a[href="/horoscopes/cancer/"]:visible').first().click();
         await page.getByRole('heading', { level: 1 }).waitFor();
         check(`${engine}: sign reading requires no chart`, /Cancer/.test(await page.locator('h1').textContent()));
         await fits(page, 'Sign reading');

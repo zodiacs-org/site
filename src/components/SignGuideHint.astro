@@ -1,0 +1,22 @@
+---
+/**
+ * Sign guide hand-off. Reading a sign's guide notes that sign on this device,
+ * so Today opens on it for a visitor who has not chosen a sign and has no
+ * saved chart (`readOpeningSign`, `src/islands/today/SunSignFallback.tsx`).
+ *
+ * It is a hint, kept apart from the chosen sign on purpose: the chosen sign
+ * (`zodiacs:today-sun-sign:v1`) is also the profile's Sun sign, and reading a
+ * guide about Virgo does not make someone a Virgo. It holds a sign's name and
+ * nothing else, never leaves the device, and "clear this browser" removes it
+ * with every other `zodiacs:` key. English guides only: the translated Today
+ * pages have no sign picker to open.
+ */
+import { SIGN_SLUGS } from '../lib/signs';
+
+interface Props { sign: string }
+const { sign } = Astro.props;
+if (!SIGN_SLUGS.includes(sign)) throw new Error(`SignGuideHint: unknown sign "${sign}"`);
+---
+<script is:inline define:vars={{ sign }}>
+  try { localStorage.setItem('zodiacs:last-sign-guide:v1', sign); } catch (error) {}
+</script>

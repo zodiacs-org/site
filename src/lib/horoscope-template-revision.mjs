@@ -7,10 +7,33 @@
  * NASA JPL's, src/lib/nasa-instants.ts; 2026-11-02: the 2026 yearly reading
  * joined each page's "More for" list; before it, 2026-10-16: labels set in the sans, the kicker moved
  * under the headline as a dateline, and dash punctuation). A reading page last changed
- * on the later of its own reading date and this one; the sitemap and
+ * on the later of its own reading date, this one and its sign's painting's
+ * (SIGN_PAINTING_LASTMOD below); the sitemap and
  * scripts/check-dist.mjs both read it from here.
  */
 export const HOROSCOPE_TEMPLATE_LASTMOD = '2026-12-03';
+
+/**
+ * The last day a sign's painting (src/lib/sign-art.ts) changed what the pages
+ * that show it say, by sign (2026-12-09: the Libra painting shows scales
+ * alone, and its alt text says so in every language). A page that shows a
+ * sign's painting last changed no earlier than its sign's day here: the
+ * sign's guide, season page and reading pages, its pairs and its birthday
+ * dates, and for Libra the rising sign pages, whose worked example is Libra
+ * rising. The sitemap, the birthday pages and scripts/check-dist.mjs read it
+ * from here.
+ * @type {Readonly<Record<string, string>>}
+ */
+export const SIGN_PAINTING_LASTMOD = Object.freeze({ libra: '2026-12-09' });
+
+/**
+ * The later of a page's own date and the day its sign's painting last changed.
+ * @param {string} sign
+ * @param {string} date
+ */
+export function withSignPainting(sign, date) {
+  return laterDate(date, SIGN_PAINTING_LASTMOD[sign] ?? date);
+}
 
 /** The later of two YYYY-MM-DD dates. */
 export function laterDate(left, right) {

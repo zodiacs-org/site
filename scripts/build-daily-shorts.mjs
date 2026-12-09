@@ -88,9 +88,13 @@ let S = null;
 // Layout, in px on the 1080 x 1920 frame. Everything that matters sits
 // between 90 and 960 across and above about 1600 down, clear of the apps'
 // side buttons and caption band.
+// The sign paintings of 2026-12-09 set the figure lower, under a band of sign
+// discs across the top, so the painting is drawn from 160 px above the frame
+// (40 px before them): the figure stands where the earlier figures stood, and
+// the sign's own disc on the band passes above the top edge, clear of the lockup.
 const L = {
   lockupY: 118, lockupSize: 26,
-  artBottom: 860,
+  artTop: -160, artBottom: 860,
   discY: 650, disc: 188,
   kickerY: 826, nameY: 960, ruleY: 1030,
   textTop: 1112, textCenter: 528,
@@ -183,7 +187,7 @@ function frame(t) {
   const artH = L.artBottom * 1.12 * zoom;
   const artW = artH * (S.art.width / S.art.height);
   const artX = (W - artW) / 2 + lerp(26, -26, easeInOut(progress));
-  const artY = -40 - (artH - L.artBottom * 1.12) * 0.4;
+  const artY = L.artTop - (artH - L.artBottom * 1.12) * 0.4;
   c.globalAlpha = easeOut(span(t, 0, 1.1)) * close;
   c.filter = 'saturate(0.94) brightness(0.86)';
   c.drawImage(S.art, artX, artY, artW, artH);

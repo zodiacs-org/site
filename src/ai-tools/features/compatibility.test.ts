@@ -27,7 +27,7 @@ function stringsOf(data: CompatibilityData): string {
   const { note, ...rest } = data;
   expect(note).toBe(COMPATIBILITY_NOTE);
   for (const value of [rest.score.overall, ...Object.values(rest.score.areas)]) {
-    expect(Number.isInteger(value) && value >= 0 && value <= 100).toBe(true);
+    expect(typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100).toBe(true);
   }
   expect(rest.score.verdict).toMatch(/match\b/u);
   return JSON.stringify(rest);

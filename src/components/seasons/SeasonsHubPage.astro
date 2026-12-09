@@ -38,7 +38,7 @@ const order = SIGNS.map((_, offset) => SIGNS[(currentIndex + offset) % 12]).map(
 const featured = [current, upcoming].filter((window): window is NonNullable<typeof window> => Boolean(window));
 const description = ui.hubDescription(current ? ui.title(signName(current.sign, locale)) : null, current ? day(current.end, true) : '');
 const path = localizePath(locale, '/seasons/');
-const image = current ? (locale === 'en' ? `/assets/og/v8/sign/${current.sign}.jpg` : signArtCard(current.sign, locale)) : undefined;
+const image = current ? signArtCard(current.sign, locale) : undefined;
 ---
 <Base
   title={`${ui.hubMetaTitle} | Zodiacs.org`}

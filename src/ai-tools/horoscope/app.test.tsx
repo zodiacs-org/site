@@ -307,3 +307,40 @@ it.each(['answer first', 'panel first'])('keeps the signed reading disclosure wi
   for (const part of order === 'answer first' ? [output, metadata] : [metadata, output]) update(window, part);
   expect(markup()).toContain(`<p class="fine">${disclosure}</p>`);
 });
+
+it('enables the twelve signs 1.2 s after a sign-less result arrives with no picker metadata, in the softened rendering', async () => {
+  // 0.7.4: a host that sends the picker's result and never says whether it is for someone under 18 no longer leaves
+  // the signs locked; after PICKER_GRACE_MS they open, and the reading that comes back stays softened, with no copy.
+  vi.useFakeTimers();
+  const callTool = vi.fn(async () => ({ _meta: { 'zodiacs/horoscope': unrestricted } }));
+  const window = await mount({ callTool });
+  update(window, { toolOutput: pickerOutput });
+  await vi.advanceTimersByTimeAsync(1199);
+  expect(chooseLeo().props.disabled).toBe(true);
+  await chooseLeo().props.onClick();
+  expect(callTool).not.toHaveBeenCalled();
+  // Unsettled, the starter questions are the ones for someone under 18.
+  expect(chipTexts()).toEqual(UNDER_18_CHIPS);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(chooseLeo().props.disabled).toBe(false);
+  await chooseLeo().props.onClick();
+  expect(callTool.mock.calls).toEqual([['get_horoscope', { sign: 'leo', date, period: 'day', focus: 'general', zone: 'UTC' }]]);
+  expect(markup()).toContain('Close friends and one-to-one connections.');
+  expect(markup()).not.toMatch(/Adult Love fixture|Copy reading/);
+  await buttons().find(button => button.html.includes('>Love<'))!.props.onClick();
+  expect(markup()).not.toMatch(/Adult Love fixture|Copy reading/);
+});
+
+it('offers one-tap questions under the reading and keeps the reading\'s confidence label in the meta line', async () => {
+  const sendFollowUpMessage = vi.fn(async () => {});
+  const window = await mount({ sendFollowUpMessage });
+  update(window, {
+    toolOutput: { ok: true, tool: 'get_horoscope', data: { status: 'available', sign: 'leo', disclosure: `${HOROSCOPE_DISCLOSURE} Reading confidence 40%.`, nextStep: 'Today also has a love reading and a career reading, and a birth date turns this into a personal forecast for your week.' } },
+    toolResponseMetadata: { 'zodiacs/horoscope': panel, 'zodiacs/horoscopePickerMinor': false },
+  });
+  const html = markup();
+  expect(html).toContain('<strong>Reading confidence 40%</strong>');
+  expect(html).toContain('Why this reading?');
+  const chips = buttons().filter(button => button.html.includes('next-chip'));
+  expect(chips.map(chip => (chip.props as { children?: unknown }).children)).toEqual(['Make this a personal forecast for my week', 'Is Mercury retrograde right now?']);
+});

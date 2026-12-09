@@ -33,6 +33,10 @@
  * A new piece starts as a 1536x1024 PNG named <key>-source.png (dark) or
  * <key>-light-source.png (daylight twin); `node scripts/build-card-art.mjs
  * --masters <dir>` writes the 720px masters from every such PNG in <dir>.
+ * The twelve sign panels' daylight twins since 2026-12-09 are put together
+ * instead, as the paintings are: `--sign-twins <dir>` lays each sign's band of
+ * discs and its figure on one generated daylight clock face
+ * (buildSignDaylightTwins); run the plain build after it.
  * The three October 18 portrait pieces also have original 1536x2736 PNGs;
  * `--hires-masters <dir>` crops them to the existing composition and writes
  * 1200x800 WebP masters. See CARD-ART.md for their source job IDs.
@@ -170,6 +174,129 @@ export async function buildCardArtMasters(dir) {
   console.log(`Wrote ${names.length} card art masters`);
 }
 
+/**
+ * The twelve sign panels' daylight twins since 2026-12-09, put together the way the paintings are
+ * (scripts/build-sign-art.mjs). <dir> holds:
+ *
+ *   clockface-daylight.png   the clock face repainted in daylight, 4992 x 3328, generated from the
+ *                            painted background with Libra on its middle disc (CARD-ART.md has the job);
+ *   plate-<sign>.png         build-sign-art's painted backgrounds, each with its own sign on the middle
+ *                            disc, and cut-<sign>.png, each figure's cut-out (its --cache output).
+ *
+ * Each twin is the daylight clock face with that sign's band of discs laid on it, lit to the daylight
+ * discs' brightness slot by slot, and the sign's figure where the painting has it, over two soft warm
+ * shadows. The discs keep the brand hues and canonical glyphs build-sign-art painted.
+ */
+const TWIN = { width: 1440, height: 960, source: [4992, 3328], reference: 'libra' };
+/** build-sign-art's FLAT_FIG: the area each figure takes and where its middle sits, in its 4992 x 3328 pixels. */
+const TWIN_FIGURE = { area: 2500 * 1700, cx: 2500, cy: 2130 };
+const lum = (r, g, b) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+
+/** The painting's figure top: the place, among those build-sign-art tries, where the painting differs from its background by the figure. */
+async function paintedFigureTop(sign, cut, w, h, plate) {
+  const [W0] = TWIN.source, pw = 600, ph = 400, k = pw / W0;
+  const painting = await sharp(new URL(`public/assets/sign-art/${sign}-1200.webp`, root).pathname).resize(pw, ph).removeAlpha().raw().toBuffer();
+  const ground = await sharp(plate).resize(pw, ph).removeAlpha().raw().toBuffer();
+  const diff = new Float32Array(pw * ph);
+  for (let i = 0; i < pw * ph; i++) diff[i] = Math.max(0, lum(painting[i * 3], painting[i * 3 + 1], painting[i * 3 + 2]) - lum(ground[i * 3], ground[i * 3 + 1], ground[i * 3 + 2]));
+  const aw = Math.round(w * k), ah = Math.round(h * k), alpha = await sharp(cut).extractChannel(3).resize(aw, ah).raw().toBuffer();
+  const ox = Math.round((TWIN_FIGURE.cx - w / 2) * k), candidates = [TWIN_FIGURE.cy - h / 2];
+  for (let top = 600; top < TWIN.source[1]; top += 10) if (top > TWIN_FIGURE.cy - h / 2) candidates.push(top);
+  let best = { top: candidates[0], score: -1 };
+  for (const top of candidates) {
+    const oy = Math.round(top * k); let sum = 0, weight = 0;
+    for (let y = 0; y < ah; y++) {
+      if (oy + y < 0 || oy + y >= ph) continue;
+      for (let x = 0; x < aw; x++) { if (ox + x < 0 || ox + x >= pw) continue; const a = alpha[y * aw + x] / 255; sum += a * diff[(oy + y) * pw + ox + x]; weight += a; }
+    }
+    if (sum / Math.max(1, weight) > best.score) best = { top, score: sum / Math.max(1, weight) };
+  }
+  return best.top;
+}
+
+/** A soft warm shadow of an RGBA picture, as an overlay with its offset. */
+async function warmShadow(png, sigma, dx, dy, opacity, colour) {
+  const pad = Math.ceil(sigma * 3);
+  const { data, info: { width, height } } = await sharp(png).extractChannel(3).extend({ top: pad, bottom: pad, left: pad, right: pad, background: { r: 0, g: 0, b: 0 } })
+    .blur(sigma).linear(opacity, 0).extractChannel(0).raw().toBuffer({ resolveWithObject: true });
+  const rgba = Buffer.alloc(width * height * 4);
+  for (let i = 0; i < width * height; i++) { rgba.set(colour, i * 4); rgba[i * 4 + 3] = data[i]; }
+  return { input: await sharp(rgba, { raw: { width, height, channels: 4 } }).png().toBuffer(), left: dx - pad, top: dy - pad };
+}
+
+export async function buildSignDaylightTwins(dir) {
+  const { width: W, height: H } = TWIN, s = W / TWIN.source[0], n = W * H;
+  const day = await sharp(join(dir, 'clockface-daylight.png')).resize(W, H, { kernel: 'lanczos3' }).removeAlpha().raw().toBuffer();
+  const plates = {};
+  for (const sign of CARD_ART_SIGNS) plates[sign] = await sharp(join(dir, `plate-${sign}.png`)).resize(W, H, { kernel: 'lanczos3' }).removeAlpha().raw().toBuffer();
+  // The discs: wherever the twelve backgrounds differ, as each has its own sign on the middle disc.
+  const ref = plates[TWIN.reference], region = Buffer.alloc(n);
+  for (const sign of CARD_ART_SIGNS) {
+    const p = plates[sign];
+    for (let i = 0; i < n; i++) if (Math.abs(p[i * 3] - ref[i * 3]) + Math.abs(p[i * 3 + 1] - ref[i * 3 + 1]) + Math.abs(p[i * 3 + 2] - ref[i * 3 + 2]) > 6) region[i] = 255;
+  }
+  const mono = (buf) => sharp(buf, { raw: { width: W, height: H, channels: 1 } });
+  // Where each disc's face shows (feathered into the daylight disc's own rim), and its middle,
+  // away from the rim, where the glyph is and the painted disc's dark edge is not.
+  const face = await mono(region).blur(1).extractChannel(0).raw().toBuffer();
+  const middle = await mono(await mono(region).erode(4).extractChannel(0).raw().toBuffer()).blur(1.5).extractChannel(0).raw().toBuffer();
+  // The slots: the discs one by one, each reaching a little past its face for the feathered rim.
+  let slot = new Int32Array(n).fill(-1), slots = 0;
+  for (let start = 0, stack = []; start < n; start++) {
+    if (!region[start] || slot[start] >= 0) continue;
+    slot[start] = slots; stack.push(start);
+    while (stack.length) {
+      const p = stack.pop(), x = p % W;
+      for (const q of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) if (q >= 0 && q < n && region[q] && slot[q] < 0) { slot[q] = slots; stack.push(q); }
+    }
+    slots++;
+  }
+  for (let step = 0; step < 3; step++) {
+    const next = slot.slice();
+    for (let i = 0; i < n; i++) if (slot[i] < 0) { const x = i % W; for (const q of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (q >= 0 && q < n && slot[q] >= 0) { next[i] = slot[q]; break; } }
+    slot = next;
+  }
+  const medianOf = (values) => { values.sort((a, b) => a - b); return values[Math.floor(values.length / 2)] ?? 0; };
+  const inMiddle = Array.from({ length: slots }, () => []);
+  for (let i = 0; i < n; i++) if (slot[i] >= 0 && middle[i] > 250) inMiddle[slot[i]].push(i);
+  // Each slot's daylight: the daylight disc's brightness, and how much brighter it is than the painted disc it was made from.
+  const dayLight = inMiddle.map((px) => medianOf(px.map((i) => lum(day[i * 3], day[i * 3 + 1], day[i * 3 + 2]))));
+  const gain = inMiddle.map((px, k) => Math.min(2.6, Math.max(1, dayLight[k] / Math.max(0.05, medianOf(px.map((i) => lum(ref[i * 3], ref[i * 3 + 1], ref[i * 3 + 2])))))));
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (const sign of CARD_ART_SIGNS) {
+    const p = plates[sign], out = Buffer.from(day);
+    // The disc's colour: the painted disc's (the brand hue), at the daylight disc's brightness.
+    const fill = inMiddle.map((px, k) => [0, 1, 2].map((c) => medianOf(px.map((i) => p[i * 3 + c])) * gain[k]));
+    for (let i = 0; i < n; i++) {
+      const a = face[i] / 255, k = slot[i];
+      if (a === 0 || k < 0 || !inMiddle[k].length) continue;
+      const m = middle[i] / 255, F = fill[k], fl = lum(F[0], F[1], F[2]);
+      // The daylight disc's own light (its gloss and rim), but not its glyph, which only the middle holds.
+      const shade = Math.min(1.12, Math.max(0.7 + 0.28 * m, lum(day[i * 3], day[i * 3 + 1], day[i * 3 + 2]) / Math.max(0.05, dayLight[k])));
+      // The painted glyph, in the middle alone: wherever the painted disc is much darker than its colour.
+      const glyph = m * smooth(0.2, 0.45, 1 - lum(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]) * gain[k] / Math.max(0.05, fl));
+      for (let c = 0; c < 3; c++) {
+        const v = F[c] * shade * (1 - glyph) + p[i * 3 + c] * Math.min(gain[k], 1.2) * glyph;
+        out[i * 3 + c] = Math.round(day[i * 3 + c] * (1 - a) + Math.min(255, v) * a);
+      }
+    }
+    // The figure, where the painting has it, lifted a little for daylight, over two soft warm shadows.
+    const cutPath = join(dir, `cut-${sign}.png`), meta = await sharp(cutPath).metadata();
+    const w = Math.sqrt(TWIN_FIGURE.area * meta.width / meta.height), h = w * meta.height / meta.width;
+    const top = await paintedFigureTop(sign, cutPath, w, h, join(dir, `plate-${sign}.png`));
+    const fw = Math.round(w * s), fh = Math.round(h * s), left = Math.round((TWIN_FIGURE.cx - w / 2) * s), y = Math.round(top * s);
+    const fig = await sharp(cutPath).resize(fw, fh, { kernel: 'lanczos3' }).ensureAlpha().raw().toBuffer();
+    for (let i = 0; i < fw * fh; i++) for (let c = 0; c < 3; c++) fig[i * 4 + c] = Math.round(255 * Math.pow(fig[i * 4 + c] / 255, 0.86));
+    const figure = await sharp(fig, { raw: { width: fw, height: fh, channels: 4 } }).png().toBuffer();
+    const far = await warmShadow(figure, 46 * s, 34 * s, 52 * s, 0.34, [96, 74, 52]);
+    const close = await warmShadow(figure, 12 * s, 10 * s, 16 * s, 0.42, [80, 60, 42]);
+    const layers = [far, close, { input: figure, left: 0, top: 0 }].map((l) => ({ input: l.input, left: Math.round(left + l.left), top: Math.round(y + l.top) }));
+    const twin = await sharp(out, { raw: { width: W, height: H, channels: 3 } }).composite(layers).png().toBuffer();
+    await writeFile(new URL(`public/assets/card-art/${sign}-light-720.webp`, root), await sharp(twin).resize(720, 480).webp({ quality: 80, effort: 6 }).toBuffer());
+    console.log(`${sign}-light-720.webp, figure top ${top}`);
+  }
+}
+
 /** An original with rows of its own sky added above it (PHOTO_SKY). */
 async function withSkyAbove(input, { rows, shift, feather }) {
   const { data, info: { width, height, channels } } = await sharp(input).removeAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -238,9 +365,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const at = process.argv.indexOf('--masters');
   const hiresAt = process.argv.indexOf('--hires-masters');
   const photoAt = process.argv.indexOf('--photo-masters');
+  const twinsAt = process.argv.indexOf('--sign-twins');
   const onlyAt = process.argv.indexOf('--only');
   const only = onlyAt > 0 ? process.argv[onlyAt + 1].split(',') : undefined;
-  if (photoAt > 0) await buildCardArtPhotoMasters(process.argv[photoAt + 1], only);
+  if (twinsAt > 0) await buildSignDaylightTwins(process.argv[twinsAt + 1]);
+  else if (photoAt > 0) await buildCardArtPhotoMasters(process.argv[photoAt + 1], only);
   else if (process.argv.includes('--photo-share')) await buildPhotoShareArt(only);
   else if (hiresAt > 0) await buildCardArtHiresMasters(process.argv[hiresAt + 1]);
   else if (at > 0) await buildCardArtMasters(process.argv[at + 1]);

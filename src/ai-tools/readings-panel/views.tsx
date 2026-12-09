@@ -5,9 +5,10 @@
  * A forecast shows the tool's own "Reading confidence NN%" label
  * (src/ai-tools/reading-confidence.ts); an explainer shows none.
  */
-import { Actions, artOf, Card, Chips, CopyCard, Data, Facts, FinePrint, Fold, Head, Hero, Keepsake, NextStep, Section, SignDisc, SkyAlertLine, type Fact } from '../card-kit/parts';
+import { Actions, artOf, Card, Chips, CopyCard, Data, Facts, FinePrint, Fold, Head, Hero, Keepsake, NextStep, NextSteps, Section, SignDisc, type Fact } from '../card-kit/parts';
 import { hueOf } from '../card-kit/hue';
-import { capital, list, plain, signName } from '../card-kit/words';
+import { natalChips } from '../card-kit/chips';
+import { capital, clockLabelFor, dateRange, firstSentence, fullDate, list, plain, signName, splitConfidence } from '../card-kit/words';
 import type { NatalChartData } from '../features/natal-chart';
 import type { HoroscopePeriodData } from '../features/horoscope-period';
 import type { ChineseZodiacData } from '../features/chinese-zodiac';
@@ -35,7 +36,9 @@ export function NatalChart({ data }: { data: NatalChartData }) {
       signs={[icon(sun), icon(moon), icon(rising)]}
       meta={<>{data.timeKnown ? 'Birth time given' : 'No birth time'}{data.placed ? ', place given' : ''}</>}/>
     <Hero verdict={rising ? `${signName(rising)} rising` : 'Rising sign unknown'} summary={data.headline ? plain(data.headline) : data.sun.meaning ? plain(data.sun.meaning) : data.unknown[0]}/>
+    <NextSteps chips={natalChips(data)}/>
     <Fold hint={holds(['the big three', 'the planets', data.aspects.length > 0 && 'the closest aspects', 'the balance'])}>
+      {data.nextStep && <NextStep>{plain(data.nextStep)}</NextStep>}
       <Chips chips={[
         chip(sun, 'Sun', data.planets[0]?.position ?? undefined),
         chip(moon, 'Moon', data.moon.possibleSigns.length > 1 ? data.moon.possibleSigns.map(signName).join(' or ') : data.planets[1]?.position ?? undefined),
@@ -51,7 +54,6 @@ export function NatalChart({ data }: { data: NatalChartData }) {
       {data.balance.lines.length > 0 && <Section title="Balance"><ul class="reading-list">{data.balance.lines.map((line) => <li key={line}>{plain(line)}</li>)}</ul></Section>}
       <CopyCard text={text} label="Copy the reading"/>
     </Fold>
-    {data.nextStep && <NextStep>{plain(data.nextStep)}</NextStep>}
     <Actions primary={{ label: 'Open the chart page', href: data.chartUrl }}/>
     <FinePrint>{plain(data.note)}</FinePrint>
   </Card>;
@@ -62,8 +64,8 @@ export function HoroscopePeriod({ data }: { data: HoroscopePeriodData }) {
   const text = [data.signName, data.label, data.confidenceLabel, reading, ...data.sky.map((event) => plain(event.line)), data.pageUrl].join('\n');
   return <Card hue={hueOf(data.sign)} front={data.sign}>
     <Keepsake kicker={capital(data.period)} title={`${data.signName}`} art={[{ src: artOf(data.sign) }]} signs={[icon(data.sign)]}
-      meta={<>{data.label}<br/><strong>{data.confidenceLabel}</strong></>}/>
-    <Hero verdict={data.status === 'available' ? 'Published reading' : 'Sky only'} summary={plain(data.reading?.paragraphs[0]?.text ?? data.message ?? '')}/>
+      meta={<>{data.label}, <strong>{data.confidenceLabel}</strong></>}/>
+    <Hero verdict={data.reading?.paragraphs[0] ? plain(firstSentence(data.reading.paragraphs[0].text)) : 'Sky only'} summary={data.reading ? undefined : data.message ? plain(firstSentence(data.message)) : undefined}/>
     <Fold hint={holds([data.reading && 'the reading', data.sky.length > 0 && 'the sky', 'the page'])}>
       {data.reading?.paragraphs.map((paragraph, index) => <p class="insight" key={index}>{paragraph.heading ? <strong>{paragraph.heading}. </strong> : null}{plain(paragraph.text)}</p>)}
       {data.message && <p class="quiet">{data.message}</p>}
@@ -81,8 +83,8 @@ export function ChineseZodiac({ data }: { data: ChineseZodiacData }) {
   const year = data.person ?? data.current;
   return <Card hue={null}>
     <Keepsake kicker="Chinese zodiac" title={year.label} art={[{ src: artOf(`chinese-${animal.slug}`) }]}
-      meta={<>{year.starts} to {year.ends}</>}/>
-    <Hero verdict={animal.name} summary={data.boundary?.text ?? data.person?.association}/>
+      meta={<>{fullDate(year.starts)} to {fullDate(year.ends)}</>}/>
+    <Hero verdict={firstSentence(data.person?.association ?? data.current.label)} summary={data.boundary?.text}/>
     <Fold hint={holds(['the pairings', 'this year', 'the guide'])}>
       {data.person && <p class="insight">{data.person.association} {data.person.context}</p>}
       {data.person && <p class="quiet">{data.person.pairings.text}</p>}
@@ -96,15 +98,17 @@ export function ChineseZodiac({ data }: { data: ChineseZodiacData }) {
 }
 
 export function PersonalTransits({ data }: { data: PersonalTransitsData }) {
-  // Each line already ends with its "Reading confidence NN%" label.
+  // Each row keeps its "Reading confidence NN%" label in its own field; the lead row's shows bold in the meta line.
   const rows = data.mode === 'year-ahead'
-    ? data.highlights.map((item) => ({ key: `${item.kind}-${item.date}-${item.planet}`, date: item.endDate ? `${item.date} to ${item.endDate}` : item.date, heading: item.date, line: item.line }))
-    : data.contacts.map((item) => ({ key: `${item.exactUtc}-${item.planet}-${item.point}`, date: item.date, heading: item.title, line: item.line }));
+    ? data.highlights.map((item) => ({ key: `${item.kind}-${item.date}-${item.planet}`, date: item.endDate ? `${item.date} to ${item.endDate}` : item.date, heading: item.date, line: item.line, confidenceLabel: item.confidenceLabel }))
+    : data.contacts.map((item) => ({ key: `${item.exactUtc}-${item.planet}-${item.point}`, date: item.date, heading: item.title, line: item.line, confidenceLabel: item.confidenceLabel }));
+  // The lead row's "Reading confidence NN%" label shows bold in the meta line, apart from its sentence (0.7.4).
+  const [leadLine, ownLabel] = rows[0] ? splitConfidence(rows[0].line) : ['', null];
+  const leadConfidence = rows[0]?.confidenceLabel ?? ownLabel;
   return <Card hue={hueOf(data.sun)} front={data.sun}>
     <Keepsake kicker={data.mode === 'year-ahead' ? 'Year ahead' : 'Transits'} title={data.sun ? `${signName(data.sun)} Sun` : 'Your transits'} art={[{ src: artOf(data.sun ?? 'chart') }]} signs={[icon(data.sun)]}
-      meta={<>{data.from} to {data.to}, {data.zone}</>}/>
-    <Hero verdict={rows[0] ? rows[0].heading : 'Nothing in this window'} summary={rows[0] ? plain(rows[0].line) : 'No exact contacts fall in these dates.'}/>
-    {data.skyAlert && <SkyAlertLine>{plain(data.skyAlert)}</SkyAlertLine>}
+      meta={<>{capital(dateRange(data.from, data.to))}, {clockLabelFor(data.zone)}{leadConfidence && <><br/><strong>{leadConfidence}</strong></>}</>}/>
+    <Hero verdict={rows[0] ? rows[0].heading : 'Nothing in this window'} summary={data.skyAlert ? plain(data.skyAlert) : rows[0] ? plain(firstSentence(leadLine)) : 'No exact contacts fall in these dates.'}/>
     <Fold hint={holds([rows.length > 0 && 'the dates', 'what was left out'])}>
       {rows.length > 0 && <ul class="reading-list">{rows.map((row) => <li key={row.key}><strong>{row.date}</strong> {plain(row.line)}</li>)}</ul>}
       {data.limits.map((line) => <p class="quiet" key={line}>{line}</p>)}
@@ -113,6 +117,13 @@ export function PersonalTransits({ data }: { data: PersonalTransitsData }) {
     <Actions primary={{ label: 'Open transits', href: data.pageUrl }}/>
     <FinePrint>{plain(data.note)}</FinePrint>
   </Card>;
+}
+
+/** The picture an explainer about retrogrades shows: Mercury's for Mercury's retrograde, the retrograde loop for any other; null for every other topic. */
+export function explainerArt(topic: string | null | undefined, query: string | null | undefined): string | null {
+  if (topic === 'mercury-retrograde') return 'mercury-retrograde';
+  if (topic === 'retrogrades' || topic === 'stations') return /\bmercury\b/iu.test(query ?? '') ? 'mercury-retrograde' : 'retrograde';
+  return null;
 }
 
 export function Explainer({ data }: { data: ExplainData }) {
@@ -129,10 +140,15 @@ export function Explainer({ data }: { data: ExplainData }) {
   // A Sun-sign pair (leo-scorpio) faces its two signs, as the pair page does.
   const pair = data.topic?.match(/^([a-z]+)-([a-z]+)$/u);
   const signs = pair && hueOf(pair[1]) && hueOf(pair[2]) ? [pair[1], pair[2]] : sign ? [sign] : [];
-  const art = signs.length === 2 ? [{ src: artOf(signs[0]) }, { src: artOf(signs[1]), flip: true }] : [{ src: artOf(sign ?? 'chart') }];
+  // A retrograde explainer shows the retrograde pictures the feature cards show: Mercury's own for Mercury (0.7.4).
+  const artKey = explainerArt(data.topic, data.query);
+  const art = signs.length === 2 ? [{ src: artOf(signs[0]) }, { src: artOf(signs[1]), flip: true }] : [{ src: artOf(artKey ?? sign ?? 'chart') }];
+  // The first sentence leads; the rest of the first paragraph sits under it, and every later one in the fold.
+  const opening = plain(data.paragraphs[0] ?? '');
+  const lead = firstSentence(opening);
   return <Card hue={hueOf(signs[0])} hue2={hueOf(signs[1])} front={sign}>
     <Keepsake kicker="Astrology explained" title={data.title ?? 'Explained'} art={art} signs={signs.map(icon)}/>
-    <Hero verdict={data.title ?? ''} summary={plain(data.paragraphs[0] ?? '')}/>
+    <Hero verdict={lead} summary={opening.slice(lead.length).trim() || undefined}/>
     <Fold hint={holds(['the rest', data.terms.length > 0 && 'terms', page && 'the page'])}>
       {data.paragraphs.slice(1).map((paragraph, index) => <p class="insight" key={index}>{plain(paragraph)}</p>)}
       {data.message && <p class="quiet">{data.message}</p>}

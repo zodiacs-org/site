@@ -11,10 +11,11 @@ import { horoscopeShareUrl } from '../share-links.js';
 import { roundToMinute } from '../minute.js';
 import type { HoroscopeWindow, WindowReading } from './window';
 
-export const HOROSCOPE_URI = 'ui://zodiacs/horoscopes-v9.html';
+/** 0.7.4 moves the horoscope panel from horoscopes-v9 for the compact card, one-tap next steps under the reading, the picker's grace period and fonts that load from zodiacs.org first. */
+export const HOROSCOPE_URI = 'ui://zodiacs/horoscopes-v10.html';
 export const HOROSCOPE_PICKER_MINOR = 'zodiacs/horoscopePickerMinor';
 export const HOROSCOPE_PICKER_REQUEST = 'zodiacs/horoscopePickerRequest';
-export const LEGACY_HOROSCOPE_URIS = ['ui://zodiacs/horoscopes-v8.html', 'ui://zodiacs/horoscopes-v7.html', 'ui://zodiacs/horoscopes-v6.html', 'ui://zodiacs/horoscopes-v5.html', 'ui://zodiacs/horoscopes-v4.html', 'ui://zodiacs/horoscopes-v3.html', 'ui://zodiacs/horoscopes-v2.html', 'ui://zodiacs/horoscopes-v1.html'] as const;
+export const LEGACY_HOROSCOPE_URIS = ['ui://zodiacs/horoscopes-v9.html', 'ui://zodiacs/horoscopes-v8.html', 'ui://zodiacs/horoscopes-v7.html', 'ui://zodiacs/horoscopes-v6.html', 'ui://zodiacs/horoscopes-v5.html', 'ui://zodiacs/horoscopes-v4.html', 'ui://zodiacs/horoscopes-v3.html', 'ui://zodiacs/horoscopes-v2.html', 'ui://zodiacs/horoscopes-v1.html'] as const;
 export const HOROSCOPE_SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'] as const satisfies readonly HoroscopeSign[];
 export const HOROSCOPE_FOCUSES = ['general', 'love', 'career'] as const;
 export const HOROSCOPE_PERIODS = ['day', 'week'] as const;

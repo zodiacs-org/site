@@ -7,7 +7,7 @@ import { createAiNodeHandler } from './http';
 import { AI_VERSION, FEATURES_URI, INPUT_SCHEMAS, LEGACY_FEATURES_URIS } from './contracts';
 import { EMPTY_CALL_TOOLS } from './server';
 import { executeAiTool } from './tools';
-import { DEDICATED_FIELDS_073, FEATURES_URI_073, PUBLISHED_TOOLS, PUBLISHED_TOOLS_072, as073 } from './published-tools';
+import { DEDICATED_FIELDS_073, FEATURES_URI_073, PUBLISHED_TOOLS, PUBLISHED_TOOLS_072, PUBLISHED_TOOLS_073, as073 } from './published-tools';
 import { nextStation } from './features/sky-fact-station';
 import { clockName, readsRetrogradeForYou, skyFactHeadline, skyFactNextStep, whenOn } from './features/sky-fact';
 import { RETROGRADE_PLANETS } from '../lib/retrograde-for-you/reading';
@@ -32,6 +32,8 @@ import type { HoroscopeProgram } from '../lib/horoscope-program-types';
  * the site's full Moon for a Moon phase. Uploading and submitting the release wait for Dias's yes.
  * Wave 1 (still 0.7.3, no definition or panel changes) states the times of a check read with no zone on the clock the
  * assistant shares, and names the field a kind of check needs or does not take before anything is calculated.
+ * 0.7.4 (./release-074.test.ts) moves the feature cards on to features-v6 and keeps features-v5 served, and records its
+ * own changes to the thirteen in as074; what 0.7.3 recorded is checked here against PUBLISHED_TOOLS_073.
  */
 const DASH = /[–—]/u;
 const placeTable = async () => loadPlaceTable();
@@ -69,24 +71,26 @@ async function rpc(method: string, params: unknown) {
 }
 
 describe('Zodiacs 0.7.3', () => {
-  it('reports 0.7.3 and moves the feature cards to features-v5, with features-v4 and every earlier address still served', async () => {
-    expect(AI_VERSION).toBe('0.7.3');
-    expect(FEATURES_URI).toBe('ui://zodiacs/features-v5.html');
-    expect(FEATURES_URI_073).toBe(FEATURES_URI);
-    expect(LEGACY_FEATURES_URIS).toEqual(['ui://zodiacs/features-v4.html', 'ui://zodiacs/features-v3.html', 'ui://zodiacs/features-v2.html', 'ui://zodiacs/features-v1.html']);
+  it('keeps the 0.7.3 feature cards address, features-v5, served after 0.7.4 moves the panel on, with every earlier address', async () => {
+    // The candidate keeps the panel at features-v6 (./release-074.test.ts); features-v5 is the first earlier address.
+    expect(AI_VERSION).toBe('0.7.5');
+    expect(FEATURES_URI_073).toBe('ui://zodiacs/features-v5.html');
+    expect(LEGACY_FEATURES_URIS[0]).toBe(FEATURES_URI_073);
+    expect(LEGACY_FEATURES_URIS).toEqual(['ui://zodiacs/features-v5.html', 'ui://zodiacs/features-v4.html', 'ui://zodiacs/features-v3.html', 'ui://zodiacs/features-v2.html', 'ui://zodiacs/features-v1.html']);
     for (const path of ['../../plugins/zodiacs-sky/plugin.json', '../../plugins/zodiacs-sky/.claude-plugin/plugin.json', '../../plugins/zodiacs-sky/.codex-plugin/plugin.json', '../../integrations/mcp-registry/server.json']) {
-      expect(JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).version, path).toBe('0.7.3');
+      expect(JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).version, path).toBe('0.7.5');
     }
     const init = (await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'release-073', version: '1' } })).result;
-    expect(init.serverInfo).toEqual({ name: 'zodiacs', version: '0.7.3' });
+    expect(init.serverInfo).toEqual({ name: 'zodiacs', version: '0.7.5' });
     const resources = ((await rpc('resources/list', {})).result.resources as { uri: string; name: string }[]);
     const uris = resources.map((resource) => resource.uri);
     expect(uris.slice(-1 - LEGACY_FEATURES_URIS.length)).toEqual([FEATURES_URI, ...LEGACY_FEATURES_URIS]);
     expect(resources.find((resource) => resource.uri === FEATURES_URI)?.name).toBe('features');
+    expect(resources.find((resource) => resource.uri === 'ui://zodiacs/features-v5.html')?.name).toBe('features-legacy-5');
     expect(resources.find((resource) => resource.uri === 'ui://zodiacs/features-v4.html')?.name).toBe('features-legacy-4');
     const read = (await rpc('resources/read', { uri: FEATURES_URI })).result.contents[0];
     expect(read.text).toBe(FEATURES_HTML);
-    expect((await rpc('resources/read', { uri: 'ui://zodiacs/features-v4.html' })).result.contents[0].text).toBe(FEATURES_HTML);
+    for (const earlier of ['ui://zodiacs/features-v5.html', 'ui://zodiacs/features-v4.html']) expect((await rpc('resources/read', { uri: earlier })).result.contents[0].text, earlier).toBe(FEATURES_HTML);
     expect(read._meta['openai/ui']).toEqual({ availableDisplayModes: ['inline'], preferredDisplayMode: 'inline' });
     expect(read._meta.ui.permissions).toEqual({ clipboardWrite: {} });
   });
@@ -117,14 +121,14 @@ describe('Zodiacs 0.7.3', () => {
       'check_sky_fact.outputSchema.anyOf[0].properties.data.properties.nextStep',
     ].sort());
     expect(Object.keys(DEDICATED_FIELDS_073)).toEqual(['check_sky_fact']);
-    // Every other published entry is byte for byte as 0.7.2 listed it.
+    // Every other entry 0.7.3 listed is byte for byte as 0.7.2 listed it (0.7.4's own changes are as074's).
     for (const [index, tool] of PUBLISHED_TOOLS_072.entries()) {
       if (tool.name === 'check_sky_fact') continue;
-      expect(JSON.stringify(PUBLISHED_TOOLS[index]), String(tool.name)).toBe(JSON.stringify(tool));
+      expect(JSON.stringify(PUBLISHED_TOOLS_073[index]), String(tool.name)).toBe(JSON.stringify(tool));
     }
     // check_sky_fact keeps its name, title, description, input schema and annotations, and its keys stay in the order the SDK lists a tool with a panel.
     const before = PUBLISHED_TOOLS_072.find((tool) => tool.name === 'check_sky_fact')!;
-    const after = PUBLISHED_TOOLS.find((tool) => tool.name === 'check_sky_fact')!;
+    const after = PUBLISHED_TOOLS_073.find((tool) => tool.name === 'check_sky_fact')!;
     for (const field of ['name', 'title', 'description', 'inputSchema', 'annotations']) expect(JSON.stringify(after[field]), field).toBe(JSON.stringify(before[field]));
     expect(Object.keys(after)).toEqual(['name', 'title', 'description', 'inputSchema', 'annotations', 'icons', '_meta', 'outputSchema']);
     expect(Object.keys(after._meta as object)).toEqual(['securitySchemes', 'ui', 'openai/outputTemplate']);
@@ -139,7 +143,7 @@ describe('Zodiacs 0.7.3', () => {
     const listed = (await rpc('tools/list', {})).result.tools as Record<string, unknown>[];
     expect(listed.slice(0, 13).map((tool) => tool.name)).toEqual(PUBLISHED_TOOLS.map((tool) => tool.name));
     const { outputSchema: _listedSchema, description: _listedDescription, ...listedFact } = listed.find((tool) => tool.name === 'check_sky_fact')!;
-    const { outputSchema: _publishedSchema, description: _publishedDescription, ...publishedFact } = after;
+    const { outputSchema: _publishedSchema, description: _publishedDescription, ...publishedFact } = PUBLISHED_TOOLS.find((tool) => tool.name === 'check_sky_fact')!;
     expect(JSON.stringify(listedFact)).toBe(JSON.stringify(publishedFact));
   });
 
@@ -356,12 +360,13 @@ describe('Zodiacs 0.7.3', () => {
     expect(skyFactHeadline(depends.data.calculation.result as never)).toBe(depends.data.headline);
   });
 
-  it('ships the 0.7.3 packages beside every earlier one, byte for byte', () => {
+  it('keeps the 0.7.3 packages beside every later and earlier one, byte for byte', () => {
     const packages = new URL('../../integrations/packages/', import.meta.url);
     const manifest = JSON.parse(readFileSync(new URL('manifest.json', packages), 'utf8')) as { packages: { name: string; version: string; file: string; bytes: number }[] };
-    expect(manifest.packages.map((entry) => [entry.name, entry.version])).toEqual([['zodiacs-sky', '0.7.3'], ['zodiacs-developer', '0.3.68']]);
+    // The current candidates keep the earlier package pairs beside them.
+    expect(manifest.packages.map((entry) => [entry.name, entry.version])).toEqual([['zodiacs-sky', '0.7.5'], ['zodiacs-developer', '0.3.70']]);
     for (const entry of manifest.packages) expect(statSync(new URL(entry.file, packages)).size, entry.file).toBe(entry.bytes);
-    for (const earlier of ['zodiacs-sky-0.7.2.zip', 'zodiacs-developer-0.3.67.zip', 'zodiacs-developer-0.3.66.zip', 'zodiacs-sky-0.7.1.zip']) expect(existsSync(new URL(earlier, packages)), earlier).toBe(true);
+    for (const earlier of ['zodiacs-sky-0.7.4.zip', 'zodiacs-developer-0.3.69.zip', 'zodiacs-sky-0.7.3.zip', 'zodiacs-developer-0.3.68.zip', 'zodiacs-sky-0.7.2.zip', 'zodiacs-developer-0.3.67.zip', 'zodiacs-developer-0.3.66.zip', 'zodiacs-sky-0.7.1.zip']) expect(existsSync(new URL(earlier, packages)), earlier).toBe(true);
     for (const piece of ['mercury-retrograde', 'retrograde', 'moon-phase']) expect(FEATURES_HTML).toContain(`https://zodiacs.org/assets/card-art/photo/${piece}-1200.webp`);
     expect(FEATURES_HTML).not.toContain('https://zodiacs.org/assets/card-art/photo/sky-calendar-1200.webp');
     expect(FEATURES_HTML).toContain('Copy the check');

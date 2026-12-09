@@ -73,8 +73,8 @@ async function rpc(path: string, method: string, params: unknown) {
 
 const initialize = (path: string) => rpc(path, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'de440-server-info', version: '1' } });
 
-const PUBLISHED_HEALTH = { service: 'zodiacs-mcp', version: '0.7.3', transport: 'stateless-streamable-http', ready: true };
-const DE440_HEALTH = { service: 'zodiacs-mcp-de440', version: '0.7.3', engine: '3.0.0', transport: 'stateless-streamable-http', ready: true };
+const PUBLISHED_HEALTH = { service: 'zodiacs-mcp', version: '0.7.5', transport: 'stateless-streamable-http', ready: true };
+const DE440_HEALTH = { service: 'zodiacs-mcp-de440', version: '0.7.5', engine: '3.0.0', transport: 'stateless-streamable-http', ready: true };
 
 describe('the MCP addresses in vercel.json', () => {
   it('give each its route value, and only the DE440 ones reach the DE440 connector', () => {
@@ -90,15 +90,15 @@ describe('the MCP addresses in vercel.json', () => {
 
 describe('serverInfo on the two routes', () => {
   it('keeps /mcp as published', async () => {
-    expect(AI_VERSION).toBe('0.7.3');
-    expect((await initialize('/mcp')).serverInfo).toStrictEqual({ name: 'zodiacs', version: '0.7.3' });
+    expect(AI_VERSION).toBe('0.7.5');
+    expect((await initialize('/mcp')).serverInfo).toStrictEqual({ name: 'zodiacs', version: '0.7.5' });
   });
 
   it('names DE440 and engine 3.0.0 on /mcp/de440', async () => {
     expect((await initialize('/mcp/de440')).serverInfo).toStrictEqual({
       name: 'zodiacs',
       title: 'Zodiacs (JPL DE440, engine 3.0.0)',
-      version: '0.7.3+de440.3.0.0',
+      version: '0.7.5+de440.3.0.0',
     });
   });
 });

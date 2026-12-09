@@ -2,14 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { executeAiTool, type AiDependencies } from './tools';
 import { alertLine, mentionsMoon, namesEvent, skyAlert, skyAlertEvents, type SkyAlertEvent } from './sky-alerts';
 import {
-  MOON_WAY, RISING_WAY, SUN_WAY, compatibilityHeadline, compatibilityNextStep, famousNextStep, goodDaysHeadline, horoscopeNextStep, isGreeting,
-  natalHeadline, natalNextStep, starterGuide, starterPrompts, strongestStretch, welcomeLines, withYearScoreDelight, yearScoreHeadline, yearScoreNextStep,
+  COLLEAGUE_QUESTIONS, MOON_WAY, RISING_WAY, SUN_WAY, compatibilityHeadline, compatibilityNextStep, famousNextStep, friendQuestion, goodDaysHeadline, horoscopeNextStep, isGreeting,
+  natalHeadline, natalNextStep, starterGuide, starterPrompts, strongestStretch, welcomeLines, withCompatibilityDelight, withYearScoreDelight, yearScoreHeadline, yearScoreNextStep,
 } from './answer-delight';
 import { UNDER_13_REFUSAL } from './contracts';
 import { MINOR_NOTE } from './features/reading-guards';
 import { figureTierSummary, scoreTier } from '../lib/year-score/tier';
 import { GOAL_RULES } from '../lib/good-days/goals';
 import { pairFacts } from '../lib/compat';
+import { SIGNS as SIGN_TABLE } from '../lib/signs';
 import { SUN } from '../lib/interpretations';
 import committedWindow from '../data/horoscope-window.json';
 import committedMonths from '../data/horoscope-months.json';
@@ -17,6 +18,7 @@ import committedProgram from '../data/horoscope-program.json';
 import { loadPlaceTable } from './features/place-table';
 import type { HoroscopeWindow } from './horoscope/window';
 import type { YearScoreData } from './features/year-score';
+import type { CompatibilityData } from './features/compatibility';
 import type { HoroscopeProgram } from '../lib/horoscope-program-types';
 
 /**
@@ -541,5 +543,110 @@ describe('hi, help and what Zodiacs can do', () => {
     expect(starterPrompts({ horoscope: false, birthTools: true })).toEqual(starterPrompts({ horoscope: true, birthTools: true }));
     expect(starterPrompts({ horoscope: true, birthTools: false })).toEqual(['Is Mercury retrograde right now?', "Show today's horoscope for my sign", 'Build my birth chart from my birthday']);
     expect(starterPrompts({ horoscope: false, birthTools: false })).toEqual(['Is Mercury retrograde right now?', 'Where is the Moon right now?', 'Build my birth chart from my birthday']);
+  });
+});
+
+describe('a question for two friends, family members or colleagues (0.7.4)', () => {
+  const pair = (a: string | null, b: string | null) => ({ a: { sun: a }, b: { sun: b } }) as never;
+  it('asks one question by how the two Suns\' elements meet, the same whichever comes first', () => {
+    const asked: [string, string, string][] = [
+      ['aries', 'leo', 'Who starts the plan, and who finishes it?'],
+      ['aries', 'taurus', 'When one of you wants to move fast, what does the other need first?'],
+      ['sagittarius', 'gemini', 'Which idea of yours would the other turn into an adventure?'],
+      ['leo', 'cancer', 'What does each of you need after a hard day?'],
+      ['taurus', 'virgo', 'Which routine would you never give up, and which would you trade?'],
+      ['capricorn', 'aquarius', 'What plan have you talked about for years and never started?'],
+      ['virgo', 'scorpio', 'What do you count on each other for without saying so?'],
+      ['libra', 'gemini', 'What is the one thing you have never said to each other?'],
+      ['aquarius', 'pisces', 'Do you want advice right now, or company?'],
+      ['cancer', 'pisces', 'Which small kindness from the other do you remember best?'],
+    ];
+    for (const [a, b, question] of asked) {
+      expect(friendQuestion(pair(a, b)), `${a} ${b}`).toBe(question);
+      expect(friendQuestion(pair(b, a)), `${b} ${a}`).toBe(question);
+      expect(question).not.toMatch(/[–—]/u);
+      expect(question).not.toMatch(/\b(?:love|romance|romantic|attraction|date|partner|kiss)\b/iu);
+    }
+    expect(new Set(asked.map(([, , question]) => question)).size).toBe(10);
+    // Friends and family are asked the same; colleagues are asked about the work they share, by the same pairs.
+    for (const [a, b, question] of asked) {
+      const as = (x: string, y: string, relationship: string) => ({ a: { sun: x }, b: { sun: y }, relationship }) as never;
+      expect(friendQuestion(as(a, b, 'friends')), `${a} ${b}`).toBe(question);
+      expect(friendQuestion(as(a, b, 'family')), `${a} ${b}`).toBe(question);
+      const key = [a, b].map((slug) => SIGN_TABLE.find((sign) => sign.slug === slug)!.element).sort().join('+');
+      for (const [x, y] of [[a, b], [b, a]]) expect(friendQuestion(as(x, y, 'colleagues')), `${x} ${y}`).toBe(COLLEAGUE_QUESTIONS[key]);
+    }
+    // A Sun that changes sign on the birth date settles no element: the general question.
+    expect(friendQuestion(pair(null, 'leo'))).toBe('What first made you friends?');
+    expect(friendQuestion(pair('leo', null))).toBe('What first made you friends?');
+  });
+
+  it('asks colleagues nothing a coworker would not ask: no secrets, no hard days, and never what friends are asked', () => {
+    const colleagues = Object.values(COLLEAGUE_QUESTIONS);
+    expect(colleagues).toHaveLength(10);
+    expect(new Set(colleagues).size).toBe(10);
+    for (const question of colleagues) {
+      expect(question).not.toBe('What is the one thing you have never said to each other?');
+      expect(question).not.toMatch(/after a hard day|never said|each other|\bfriends?\b|\bfriendship\b/iu);
+      expect(question).not.toMatch(ROMANCE);
+      expect(question.endsWith('?')).toBe(true);
+      clean(question, question);
+    }
+    // The question for a Sun that changes sign that day stays the one family or colleagues are asked.
+    expect(friendQuestion({ a: { sun: null }, b: { sun: 'leo' }, relationship: 'colleagues' } as never)).toBe('What does the other do well that you have never told them?');
+  });
+
+  it('adds the question only for friends, family or colleagues, at the end of the answer', async () => {
+    const dependencies: AiDependencies = { occasions: true, now: () => new Date('2026-12-08T12:00:00Z') };
+    const pairArgs = { a: { name: 'Ana', birthDate: '1990-05-03' }, b: { name: 'Luis', birthDate: '1992-08-10' } };
+    for (const [relationship, question] of [
+      ['friends', 'When one of you wants to move fast, what does the other need first?'],
+      ['family', 'When one of you wants to move fast, what does the other need first?'],
+      ['colleagues', 'Before a deadline, who speeds up and who double-checks?'],
+    ]) {
+      const result = await executeAiTool('get_compatibility', { ...pairArgs, relationship }, dependencies);
+      if (!result.ok) throw new Error(JSON.stringify(result));
+      expect(Object.entries(result.data as Record<string, unknown>).slice(-2), relationship).toEqual([['relationship', relationship], ['question', question]]);
+    }
+    for (const extra of [{}, { relationship: 'partners' }]) {
+      const result = await executeAiTool('get_compatibility', { ...pairArgs, ...extra }, dependencies);
+      if (!result.ok) throw new Error(JSON.stringify(result));
+      expect(result.data).not.toHaveProperty('question');
+    }
+  });
+
+  it('asks nothing of a famous person: a comparison with one, as friends, family or colleagues, carries no question', async () => {
+    const dependencies: AiDependencies = { occasions: true, now: () => new Date('2026-12-08T12:00:00Z') };
+    for (const pair of [{ a: { name: 'Ana', birthDate: '1990-05-03' }, b: { famous: 'Frida Kahlo' } }, { a: { famous: 'Frida Kahlo' }, b: { name: 'Sam', birthDate: '1994-02-01' } }, { a: { famous: 'Frida Kahlo' }, b: { famous: 'Albert Einstein' } }]) {
+      for (const relationship of ['friends', 'family', 'colleagues']) {
+        const result = await executeAiTool('get_compatibility', { ...pair, relationship }, dependencies);
+        if (!result.ok) throw new Error(JSON.stringify(result));
+        const data = result.data as CompatibilityData;
+        expect(data.relationship, relationship).toBe(relationship);
+        expect(data, `${JSON.stringify(pair)} ${relationship}`).not.toHaveProperty('question');
+        // And the signs' lines speak about the two from outside, never to them.
+        for (const line of [data.signPair!.element.note, data.signPair!.polarity]) expect(line, `${JSON.stringify(pair)} ${relationship}`).not.toMatch(/\byou\b|\byour\b|each other/iu);
+        // The next step is a famous comparison's own, which offers nothing to do together.
+        expect(data.nextStep).not.toMatch(/together/u);
+      }
+    }
+    // The rule itself, on a comparison as calculated: a famous side on either end, or both, and no question.
+    const sun = (slug: string, famous: boolean) => ({ sun: slug, famous }) as never;
+    const base = { signPair: null, contacts: [], relationship: 'family' } as unknown as CompatibilityData;
+    const offers = { goodDays: true, yearScore: true } as never;
+    expect(withCompatibilityDelight({ ...base, a: sun('taurus', false), b: sun('leo', false) }, offers).question).toBe('When one of you wants to move fast, what does the other need first?');
+    for (const [a, b] of [[true, false], [false, true], [true, true]]) {
+      expect(withCompatibilityDelight({ ...base, a: sun('taurus', a), b: sun('leo', b) }, offers), `${a} ${b}`).not.toHaveProperty('question');
+    }
+  });
+
+  it('opens a comparison of friends, family or colleagues on the friendship line, and partners on the pair page\'s words', () => {
+    const facts = (note: string, relationship?: string) => ({
+      a: { sun: 'taurus', label: 'Ana' }, b: { sun: 'leo', label: 'Luis' }, contacts: [],
+      signPair: { element: { label: 'Spark and soil', note }, modality: { label: '', note: '' } }, ...(relationship ? { relationship } : {}),
+    }) as never;
+    expect(compatibilityHeadline(facts('Fire starts, earth finishes: you’ll get a lot done together, but expect clashes over pace.'))).toBe('Taurus and Leo: fire starts, earth finishes.');
+    expect(compatibilityHeadline(facts('Fire starts, earth finishes: you’ll get a lot done together, but expect clashes over pace.', 'partners'))).toBe('Taurus and Leo: fire starts, earth finishes.');
+    expect(compatibilityHeadline(facts('Quick and careful. One rushes ahead and the other checks the plan: together you get a lot done, though you may disagree about pace.', 'colleagues'))).toBe('Taurus and Leo: quick and careful.');
   });
 });
