@@ -24,7 +24,7 @@
  *  10. The inline profile access loader names the built bootstrap chunk.
  *  11. No script or page in dist carries a publication record.
  */
-import { HOROSCOPE_TEMPLATE_LASTMOD, laterDate } from '../src/lib/horoscope-template-revision.mjs';
+import { HOROSCOPE_TEMPLATE_LASTMOD, SIGN_PAINTING_LASTMOD, laterDate, withSignPainting } from '../src/lib/horoscope-template-revision.mjs';
 import { attr, canonicalHref, renderedLinks, crawlDepths, isDailyLastmodPath, robotsBlocks, robotsGroupBlockFailures, robotsRules, sitemapCanonicalErrors } from './indexing-consistency.mjs';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -1264,12 +1264,13 @@ for (const artifact of ['/llms.txt', '/llms-full.txt', '/registry/zodiacs.regist
     const block = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)]
       .find((match) => match[1].includes(`<loc>${loc}</loc>`))?.[1];
     const lastmod = block?.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
-    // The page last changed when its week began or when the shared reading
-    // template last changed, whichever is later.
+    // The page last changed when its week began, when the shared reading
+    // template last changed or when its sign's painting last changed its
+    // words, whichever is latest.
     const period = sign.readings?.weekly?.period?.from;
-    const expected = period ? laterDate(period, HOROSCOPE_TEMPLATE_LASTMOD) : undefined;
+    const expected = period ? withSignPainting(sign.sign, laterDate(period, HOROSCOPE_TEMPLATE_LASTMOD)) : undefined;
     if (lastmod !== expected) {
-      fail(`sitemap.xml: /horoscopes/${sign.sign}/weekly/ lastmod ${lastmod ?? 'missing'} does not match weekly period ${period ?? 'missing'} or template revision ${HOROSCOPE_TEMPLATE_LASTMOD}`);
+      fail(`sitemap.xml: /horoscopes/${sign.sign}/weekly/ lastmod ${lastmod ?? 'missing'} does not match weekly period ${period ?? 'missing'}, template revision ${HOROSCOPE_TEMPLATE_LASTMOD} or sign painting ${SIGN_PAINTING_LASTMOD[sign.sign] ?? 'unchanged'}`);
     }
   }
 }
