@@ -21,8 +21,8 @@ async function post(path: string, body: Record<string, string>): Promise<{ statu
   return { status: response.status, data };
 }
 
-/** Opens Stripe's checkout for the almanac, for yourself or as a gift. */
-export async function startCheckout(kind: 'self' | 'gift'): Promise<void> {
+/** Opens Stripe's checkout page for the almanac, for yourself or as a gift. */
+export async function startPayment(kind: 'self' | 'gift'): Promise<void> {
   const { status, data } = await post('/api/yearbook/checkout', { kind });
   const url = (data as { url?: unknown } | null)?.url;
   if (status !== 200 || typeof url !== 'string' || !url.startsWith('https://checkout.stripe.com/')) throw new Error('checkout unavailable');
@@ -76,7 +76,12 @@ export async function confirmReturnedSession(sessionId: string, address: Address
   return outcome;
 }
 
-/** Opens the almanac with a code: a gift, or a buyer's own on another device. */
-export function redeemCode(code: string): Promise<VerifyOutcome> {
-  return verify({ giftCode: code });
+/**
+ * Opens the almanac with a code: a gift, or a buyer's own on another device.
+ * The unlock it gives is marked redeemed, so this device, after a reload too,
+ * never offers to send the gift on: that is for the device it was bought on.
+ */
+export async function redeemCode(code: string): Promise<VerifyOutcome> {
+  const outcome = await verify({ giftCode: code });
+  return 'unlock' in outcome ? { unlock: { ...outcome.unlock, redeemed: true } } : outcome;
 }
