@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { chmod, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -489,6 +489,109 @@ describe('GitHub Actions trust boundaries', () => {
       expect(await step({ state: 'clean', issues: open }))
         .toEqual(['issue close 7 --comment The audit of main is clean again at abc123. Run: https://github.com/o/r/actions/runs/9']);
       expect(await step({ state: 'clean' })).toEqual([]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("holds the merge gate to main's edition, read-only, and out of publishing's way", async () => {
+    const body = await readFile(resolve(workflowsRoot, 'edition-merge-gate.yml'), 'utf8');
+    // Pull requests only: never a push, a dispatch, a schedule or a privileged trigger.
+    expect(body).toMatch(/^on:\n {2}pull_request:\n {4}types: \[opened, synchronize, reopened, ready_for_review\]\n\n/mu);
+    expect(body).not.toMatch(/^\s*(?:push|pull_request_target|workflow_dispatch|schedule|repository_dispatch|workflow_run|workflow_call|merge_group|deployment_status)\s*:/mu);
+    // One job, under the name a pull request shows, for pull requests into
+    // main only, and skipped on a publication pull request.
+    expect(body.match(/^ {4}name: /gmu)).toEqual(["    name: "]);
+    expect(body).toContain("\n    name: Today's edition is on main (merge gate)\n");
+    expect(body).toContain("\n    if: github.base_ref == 'main' && !startsWith(github.head_ref, 'publish/')\n");
+    // Read-only: no write scope, no secret, no token in use, nothing installed.
+    expect(body).toContain('\npermissions:\n  contents: read\n\n');
+    expect(body.match(/^\s*permissions:/gmu)).toHaveLength(1);
+    expect(body).not.toMatch(/: write\b|secrets\.|environment:|github\.token|GH_TOKEN/u);
+    expect(body).not.toMatch(/\b(?:gh|npm|npx|git) /u);
+    // main as it is when the job runs, without keeping credentials, and only
+    // the gate and what it reads: the script's own import closure and data.
+    expect(body).toContain('          ref: main\n          persist-credentials: false\n');
+    const sparse = body.match(/\n {10}sparse-checkout: \|\n((?: {12}\S+\n)+) {10}sparse-checkout-cone-mode: false\n/u)?.[1]
+      .trim().split(/\s+/u) ?? [];
+    const closure = new Set();
+    const visit = async (path) => {
+      if (closure.has(path)) return;
+      closure.add(path);
+      if (!path.endsWith('.mjs')) return;
+      const source = await readFile(resolve(root, path), 'utf8');
+      for (const [, spec] of source.matchAll(/from '(\.{1,2}\/[^']+)'/gu)) await visit(relative(root, resolve(root, dirname(path), spec)));
+      for (const [, spec] of source.matchAll(/new URL\('(\.{1,2}\/[^']+)', import\.meta\.url\)/gu)) await visit(relative(root, resolve(root, dirname(path), spec)));
+    };
+    await visit('scripts/verify-daily-freshness.mjs');
+    expect([...sparse].sort()).toEqual([...closure].sort());
+    // It runs the daily gate strictly, so the pull request grace never applies.
+    const runStep = body.match(/\n {6}- name: Today's edition is on main\n {8}run: \|\n((?: {10}.*\n)+)/u)?.[1] ?? '';
+    expect(runStep).toContain('          if node scripts/verify-daily-freshness.mjs --max-age 0 --strict; then\n');
+    expect(runStep).not.toContain('${{');
+    expect(runStep).not.toMatch(/[\u2013\u2014]/u);
+
+    // Publishing never reads it: publish-through-pr.sh waits only for the base
+    // branch's required checks, matched by name, and dispatches no workflow
+    // but these three. A change to that, or to this job's name, comes back here.
+    const publish = await readFile(resolve(root, 'scripts/publish-through-pr.sh'), 'utf8');
+    expect(publish).toContain(".protection.required_status_checks.contexts[]?");
+    expect(publish).toContain('copies=$(jq -c --arg name "$context" \'[.[] | select(.name == $name)]\' <<<"$runs")');
+    expect([...new Set([...publish.matchAll(/gh workflow run (\S+)/gu)].map((match) => match[1]))].sort())
+      .toEqual(['site-check.yml', 'site-publish.yml', 'sitemap-dates.yml']);
+    expect(publish).not.toMatch(/edition-merge-gate|merge gate/u);
+    for (const name of ['site-check.yml', 'sitemap-dates.yml', 'site-publish.yml', 'daily-horoscopes.yml']) {
+      expect(await readFile(resolve(workflowsRoot, name), 'utf8'), name).not.toMatch(/edition-merge-gate|merge gate/u);
+    }
+
+    // Run the step on a copy of exactly those files, as the sparse checkout leaves them.
+    const script = runStep.replace(/^ {10}/gmu, '');
+    const dir = await mkdtemp(resolve(tmpdir(), 'edition-merge-gate-'));
+    try {
+      for (const path of closure) {
+        await mkdir(dirname(resolve(dir, path)), { recursive: true });
+        if (!path.endsWith('.json')) await writeFile(resolve(dir, path), await readFile(resolve(root, path)));
+      }
+      const gate = async (edition, at) => {
+        await writeFile(resolve(dir, 'src/data/daily.json'), JSON.stringify({ date: edition }));
+        return spawnSync('bash', ['-e', '-c', script], {
+          cwd: dir,
+          encoding: 'utf8',
+          // An ordinary pull request, where every other check takes the grace.
+          env: {
+            PATH: process.env.PATH,
+            GITHUB_ACTIONS: 'true',
+            GITHUB_EVENT_NAME: 'pull_request',
+            GITHUB_HEAD_REF: 'claude/some-fix',
+            GITHUB_BASE_REF: 'main',
+            ZODIACS_FROZEN_CLOCK: at,
+            NODE_OPTIONS: `--import=${resolve(root, 'scripts/frozen-clock.mjs')}`,
+          },
+        });
+      };
+      const today = await gate('2026-08-01', '2026-08-01T23:59:00.000Z');
+      expect(today.status, today.stderr).toBe(0);
+      expect(today.stdout).toContain("Main carries today's UTC edition as of ");
+      expect(today.stdout).toContain("after 00:00 UTC, read main's edition again before merging.");
+      const late = await gate('2026-08-01', '2026-08-02T00:40:00.000Z');
+      expect(late.status).toBe(1);
+      expect(late.stdout).toContain(
+        "::error title=Today's edition is not on main yet::The daily edition for today, 2026-08-02 UTC, has not landed on main yet: main carries 2026-08-01."
+        + " This pull request's other checks are real results. Do not merge until the edition lands."
+        + ' Nothing in this pull request needs fixing. Once the edition is on main, merge main into the branch or re-run this one job to clear this check.'
+        + ' It reflects main at the moment it ran.\n',
+      );
+      expect((await gate('2026-07-31', '2026-08-02T00:40:00.000Z')).stdout).toContain('main carries 2026-07-31.');
+      // A failure on a current edition is not reported as a late one.
+      await rm(resolve(dir, 'src/lib/horoscope-month.mjs'));
+      const broken = await gate('2026-08-02', '2026-08-02T00:40:00.000Z');
+      expect(broken.status).toBe(1);
+      expect(broken.stdout).toContain("::error title=The merge gate could not read main::The gate failed on main's edition, 2026-08-02, for a reason other than a late edition (today is 2026-08-02 UTC); see the log above.");
+      expect(broken.stdout).not.toContain('has not landed');
+      // Nor is an edition ahead of the date, which main never carries.
+      const ahead = await gate('2026-08-03', '2026-08-02T00:40:00.000Z');
+      expect(ahead.status).toBe(1);
+      expect(ahead.stdout).toContain("::error title=The merge gate could not read main::The gate failed on main's edition, 2026-08-03,");
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

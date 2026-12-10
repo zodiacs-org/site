@@ -929,15 +929,26 @@ Every build holds the daily edition to today's UTC date
 `prebuild`, `scripts/horoscope-freshness-lib.mjs`). From 00:00 UTC until the
 day's edition lands, main still carries yesterday's. In that window an
 ordinary pull request's own GitHub Actions checks accept an edition exactly one
-day old and say so in a warning (`pullRequestEditionGraceDays`); nothing else
-does: not the production build on Vercel, a push to main, a dispatched or
-scheduled run, a local build, or a publishing run's own `publish/` pull
-request. A pull request that is green in that window is still not safe to
-merge. Main's own checks and the production build keep failing until the
-edition lands, so the live site stays on its previous deploy, and the merge
-moves main under a publishing run in flight, which then closes its pull
-request unmerged (`refuse_moved_base` in `scripts/publish-through-pr.sh`) and
-leaves the day's edition to Dias. Merge after the edition has landed.
+day old and say so in a warning (`pullRequestEditionGraceDays`), so their
+results are real; nothing else does: not the production build on Vercel, a
+push to main, a dispatched or scheduled run, a local build, or a publishing
+run's own `publish/` pull request. One check keeps the merge blocked
+meanwhile: "Today's edition is on main (merge gate)"
+(`.github/workflows/edition-merge-gate.yml`) runs the daily gate with
+`--strict` on main's edition, as main is when the job runs, and stays red
+while that edition is a day old. Do not merge past it. A merge then leaves
+main's checks and the production build red, so the live site stays on its
+previous deploy, and moves main under the publishing run in flight, which
+closes its pull request unmerged (`refuse_moved_base` in
+`scripts/publish-through-pr.sh`) and leaves the day's edition to Dias. Nothing
+in the pull request needs fixing: once the edition is on main, merge main into
+the branch or re-run that one job. What the gate does not cover: it reflects
+the moment it ran, so a check that went green before 00:00 UTC stays green
+after it (read main's edition again before merging after midnight); it is not
+a required check, so GitHub itself does not refuse the merge (it cannot be one
+as it stands: a publication pull request opened with the workflow token starts
+no pull_request workflow, so a required check from it would hold every
+publication); and it runs only on pull requests into main.
 
 `.github/workflows/dependency-advisories.yml` runs Build & Check's dependency
 audit on main at 12:41 and 19:41 UTC, ahead of the Daily Sky run, and keeps one

@@ -45,12 +45,15 @@ export function prestagedEditionDate(env = process.env) {
 // branch (publish/...), whose checks run exactly as before, the pre-staged
 // clock above included. Two days old fails everywhere.
 //
-// A green pull request in that window is not a safe merge. Main's own checks
-// and the production build stay strict, so a merge then leaves main red and
-// the live site on its previous deploy until the edition lands, and it moves
-// main under a publishing run that is already in flight, which closes its
-// pull request unmerged (refuse_moved_base in scripts/publish-through-pr.sh)
-// and leaves the day's edition to Dias. Wait for the edition before merging.
+// A pull request in that window is not a safe merge. Main's own checks and
+// the production build stay strict, so a merge then leaves main red and the
+// live site on its previous deploy until the edition lands, and it moves main
+// under a publishing run that is already in flight, which closes its pull
+// request unmerged (refuse_moved_base in scripts/publish-through-pr.sh) and
+// leaves the day's edition to Dias. So one check stays red on the pull
+// request meanwhile: the merge gate runs this gate on main's own edition with
+// --strict (allowedEditionAge below), and the grace gives every other check
+// its real result.
 const PUBLICATION_BRANCH_PREFIX = 'publish/';
 
 export function pullRequestEditionGraceDays(env = process.env) {
@@ -61,9 +64,14 @@ export function pullRequestEditionGraceDays(env = process.env) {
   return 1;
 }
 
-/** The largest edition age a gate accepts here: its own maximum, or a pull request's one day. */
-export function allowedEditionAge(maxAge = 0, env = process.env) {
-  return Math.max(maxAge, pullRequestEditionGraceDays(env));
+/**
+ * The largest edition age a gate accepts here: its own maximum, or a pull
+ * request's one day. `strict` refuses the grace wherever the gate runs: the
+ * pull request merge gate (.github/workflows/edition-merge-gate.yml) asks it,
+ * so that one check stays red while main's edition is a day old.
+ */
+export function allowedEditionAge(maxAge = 0, env = process.env, { strict = false } = {}) {
+  return strict ? maxAge : Math.max(maxAge, pullRequestEditionGraceDays(env));
 }
 
 export function publicationClock(editionDate, now = new Date(), env = process.env) {

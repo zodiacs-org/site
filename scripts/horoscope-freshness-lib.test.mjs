@@ -177,6 +177,18 @@ describe("a pull request's day of grace while the edition is late", () => {
     expect(allowedEditionAge(3, strict['the production deploy'])).toBe(3);
   });
 
+  it('gives no grace to a strict gate, even on an ordinary pull request (the merge gate)', () => {
+    for (const [name, env] of Object.entries({ ...graced, ...strict })) {
+      expect(allowedEditionAge(0, env, { strict: true }), name).toBe(0);
+      expect(allowedEditionAge(3, env, { strict: true }), name).toBe(3);
+    }
+    const now = publicationClock('2026-08-01', afterMidnight, pullRequest);
+    expect(() => assertEditionAge('2026-08-01', now, allowedEditionAge(0, pullRequest, { strict: true }))).toThrow(
+      'daily edition 2026-08-01 has age 1; allowed deployment range is 0-0 UTC days',
+    );
+    expect(assertEditionAge('2026-08-02', now, allowedEditionAge(0, pullRequest, { strict: true }))).toBe(0);
+  });
+
   it('accepts a one-day-old edition only there, and never one two days old', () => {
     for (const [name, env] of Object.entries(graced)) {
       const now = publicationClock('2026-08-01', afterMidnight, env);
@@ -282,7 +294,7 @@ describe("a pull request's day of grace while the edition is late", () => {
     const frozenClock = script('frozen-clock.mjs');
     const { date } = JSON.parse(await readFile(new URL('../src/data/daily.json', import.meta.url), 'utf8'));
     const dayAfter = (days) => new Date(Date.parse(`${date}T00:40:00.000Z`) + days * 86_400_000).toISOString();
-    const run = (name, env, at) => spawnSync(process.execPath, ['--import', frozenClock, script(name), '--max-age', '0'], {
+    const run = (name, env, at, ...flags) => spawnSync(process.execPath, ['--import', frozenClock, script(name), '--max-age', '0', ...flags], {
       encoding: 'utf8',
       // Only what each case names: never the variables of the job running this test.
       env: { PATH: process.env.PATH, ZODIACS_FROZEN_CLOCK: at, ...env },
@@ -294,10 +306,21 @@ describe("a pull request's day of grace while the edition is late", () => {
     expect(daily.status, daily.stderr).toBe(0);
     expect(daily.stdout).toContain(`verify-daily-freshness: PASS (pull request grace): ${date} is 1 UTC day(s) old.`);
     expect(daily.stdout).toContain('::warning title=Daily edition is a day old::');
-    expect(daily.stdout).toContain('Do not merge until the day\'s edition has landed on main');
+    expect(daily.stdout).toContain('Do not merge into main until the day\'s edition has landed there: the check "Today\'s edition is on main (merge gate)" stays red until then.');
     const twoDays = run('verify-daily-freshness.mjs', pullRequest, dayAfter(2));
     expect(twoDays.status).toBe(1);
     expect(twoDays.stderr).toContain(`daily edition ${date} has age 2; allowed deployment range is 0-1 UTC days`);
+    // --strict, as the merge gate runs it on an ordinary pull request: red
+    // while the edition is a day old, green on the day.
+    for (const [name, env] of Object.entries(graced)) {
+      const gate = run('verify-daily-freshness.mjs', env, next, '--strict');
+      expect(gate.status, name).toBe(1);
+      expect(gate.stderr, name).toContain(`daily edition ${date} has age 1; allowed deployment range is 0-0 UTC days`);
+      expect(gate.stdout, name).not.toContain('::warning');
+      const onTheDay = run('verify-daily-freshness.mjs', env, dayAfter(0), '--strict');
+      expect(onTheDay.status, name).toBe(0);
+      expect(onTheDay.stdout.trim(), name).toBe(`verify-daily-freshness: PASS — ${date} is 0 UTC day(s) old`);
+    }
     const sameDay = run('verify-daily-freshness.mjs', strict['the production deploy'], dayAfter(0));
     expect(sameDay.status, sameDay.stderr).toBe(0);
     expect(sameDay.stdout.trim()).toBe(`verify-daily-freshness: PASS — ${date} is 0 UTC day(s) old`);
