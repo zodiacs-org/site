@@ -1068,6 +1068,13 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     :global(html[lang]) .nav-wrap .nav--without-search {
       grid-template-areas: 'menu . mark chip . .';
     }
+    /* A translated bar marks Astrofolio as English with a tag after the
+       word. The tag gets room of its own in the chip's track (a 6px gap and
+       its fixed 24px), so it stays inside the chip and never reaches the
+       search control; the lockup and its tag centre together. */
+    :global(html[lang]) .nav-wrap .nav--localized {
+      grid-template-columns: 44px minmax(0, 1fr) calc(var(--nav-lockup) * 5.7 + 13px) calc(var(--nav-lockup) * 8.27 + 43px) minmax(0, 1fr) 44px;
+    }
     /* The tab bar below owns the profile door on this layout (its Me tab
        carries the photo, the initial and the saved-chart tint), so the top
        bar keeps to the menu, the lockup and search. */
@@ -1100,8 +1107,9 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
       background: var(--hair-3);
       transform: translateY(-50%);
     }
-    /* The English-only tag sits inline after the word, in the bar's own line. */
-    :global(html[lang]) .nav__chip--deferred .nav__deferred { letter-spacing: 0.02em; }
+    /* The English-only tag sits inline after the word, in the bar's own line,
+       at one fixed width whatever face has loaded. */
+    :global(html[lang]) .nav__chip--deferred .nav__deferred { box-sizing: border-box; inline-size: 24px; padding-inline: 0; letter-spacing: 0.02em; }
     /* A bare two-line menu mark that still folds into the X. */
     :global(html[lang]) .nav__burger { border-color: transparent; }
     :global(html[lang]) .nav__burger-line { width: 20px; }
@@ -1139,7 +1147,8 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
       border-radius: 0;
       box-shadow: none;
       grid-template-areas: 'menu . mark chip . search';
-      grid-template-columns: 44px minmax(0, 1fr) calc(var(--nav-lockup) * 5.7 + 13px) calc(var(--nav-lockup) * 8.27 + 13px) minmax(0, 1fr) 44px;
+      /* The chip's track holds the word, a 6px gap and the 24px English tag. */
+      grid-template-columns: 44px minmax(0, 1fr) calc(var(--nav-lockup) * 5.7 + 13px) calc(var(--nav-lockup) * 8.27 + 43px) minmax(0, 1fr) 44px;
     }
     :global(html:not(:lang(en))) .nav-wrap .nav--without-search {
       grid-template-areas: 'menu . mark chip . .';
@@ -1173,8 +1182,9 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
       background: var(--hair-3);
       transform: translateY(-50%);
     }
-    /* The English-only tag sits inline after the word, in the bar's own line. */
-    :global(html:not(:lang(en))) .nav__chip--deferred .nav__deferred { letter-spacing: 0.02em; }
+    /* The English-only tag sits inline after the word, in the bar's own line,
+       at one fixed width whatever face has loaded. */
+    :global(html:not(:lang(en))) .nav__chip--deferred .nav__deferred { box-sizing: border-box; inline-size: 24px; padding-inline: 0; letter-spacing: 0.02em; }
     /* A bare two-line menu mark that still folds into the X. */
     :global(html:not(:lang(en))) .nav__burger { border-color: transparent; }
     :global(html:not(:lang(en))) .nav__burger-line { width: 20px; }
