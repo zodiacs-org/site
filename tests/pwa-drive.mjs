@@ -29,7 +29,8 @@ const expectedManifest = {
   name: 'Zodiacs | birth charts and daily astrology',
   short_name: 'Zodiacs',
   description: 'Birth charts, daily horoscopes, compatibility, and sign guides, free and private on your device.',
-  start_url: '/',
+  id: '/',
+  start_url: '/today/',
   scope: '/',
   display: 'standalone',
   background_color: '#060709',
@@ -52,8 +53,9 @@ const chartWire = {
 };
 const chartFragment = `#c=1.${Buffer.from(JSON.stringify(chartWire)).toString('base64url')}`;
 
+// The installed app's start URL comes first: an offline launch must still open.
 const offlineRoutes = [
-  { path: '/today/', heading: 'The sky today' },
+  { path: expectedManifest.start_url, heading: 'The sky today' },
   { path: '/birth-chart/', heading: 'Get your free birth chart.' },
   { path: '/tools/', heading: 'Free astrology tools' },
 ];
@@ -151,7 +153,7 @@ try {
       });
 
       let page = context.pages()[0] ?? await context.newPage();
-      const response = await page.goto(`${baseURL}/`, { waitUntil: 'domcontentloaded' });
+      const response = await page.goto(`${baseURL}${expectedManifest.start_url}`, { waitUntil: 'domcontentloaded' });
       check('preview start URL responds successfully', response?.status() === 200, `status=${response?.status() ?? 'none'}`);
 
       await waitForWorkerControl(page);
@@ -192,6 +194,20 @@ try {
       check('manifest declares the exact any-purpose and maskable icon set',
         JSON.stringify(manifest.icons) === JSON.stringify(expectedManifest.icons),
         JSON.stringify(manifest.icons));
+      // Until 2026-12-10 the manifest had no id and start_url '/', so Chromium
+      // took the app's identity from the start URL: the origin's root. Its own
+      // parse of the current manifest must land on that same identity, or the
+      // apps already installed would not take this manifest as their update.
+      const parsedManifest = browserManifest.manifest ?? null;
+      check('Chromium computes the identity earlier installs have, with the new start URL',
+        parsedManifest?.id === `${baseURL}/`
+          && parsedManifest?.startUrl === `${baseURL}${expectedManifest.start_url}`
+          && parsedManifest?.scope === `${baseURL}/`,
+        JSON.stringify({
+          id: parsedManifest?.id ?? null,
+          startUrl: parsedManifest?.startUrl ?? null,
+          scope: parsedManifest?.scope ?? null,
+        }));
       await session.detach();
 
       const iconReceipts = await Promise.all(expectedManifest.icons.map(async (icon) => {
@@ -331,6 +347,42 @@ try {
       check('browser-sheet dismissal survives a full navigation and prevents re-offer',
         await page.locator('[data-pwa-install]').count() === 0
           && await page.evaluate((key) => localStorage.getItem(key), DISMISSED_KEY) === '1');
+
+      // Inside the installed app the browser reports display-mode standalone.
+      // Headless Chromium cannot emulate that media feature (CDP ignores it),
+      // so this one page answers that query the way the installed app does.
+      // The offer must never appear there, however many charts are computed.
+      const installedPage = await context.newPage();
+      await installedPage.addInitScript(() => {
+        const browserMatchMedia = window.matchMedia.bind(window);
+        window.matchMedia = (query) => (/\(\s*display-mode\s*:\s*standalone\s*\)/u.test(query)
+          ? browserMatchMedia('all')
+          : browserMatchMedia(query));
+      });
+      const installedLaunch = await installedPage.goto(`${baseURL}${expectedManifest.start_url}`, { waitUntil: 'domcontentloaded' });
+      await installedPage.evaluate(({ computeKey, dismissedKey }) => {
+        localStorage.removeItem(computeKey);
+        localStorage.removeItem(dismissedKey);
+      }, {
+        computeKey: COMPUTE_COUNT_KEY,
+        dismissedKey: DISMISSED_KEY,
+      });
+      const installedMode = await installedPage.evaluate(() => window.matchMedia('(display-mode: standalone)').matches);
+      await installedPage.goto(`${baseURL}/birth-chart/${chartFragment}`, { waitUntil: 'domcontentloaded' });
+      await installedPage.locator('.calc__result').waitFor({ state: 'visible', timeout: TIMEOUT });
+      await installedPage.waitForFunction(() => performance.getEntriesByType('resource')
+        .some((entry) => entry.name.includes('/_astro/PwaInstallPrompt.')), null, { timeout: TIMEOUT });
+      await computeAgain(installedPage);
+      await computeAgain(installedPage);
+      await installedPage.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      check('inside the installed app the start URL opens and no install offer appears after three charts',
+        installedLaunch?.status() === 200
+          && installedMode
+          && await installedPage.locator('[data-pwa-install]').count() === 0
+          && await installedPage.locator('.calc__a2hs').count() === 0
+          && await installedPage.evaluate((key) => localStorage.getItem(key), COMPUTE_COUNT_KEY) === null,
+        JSON.stringify({ status: installedLaunch?.status() ?? null, installedMode }));
+      await installedPage.close();
 
       const onlineRegistry = await page.evaluate(async (path) => {
         const registryResponse = await fetch(path, { cache: 'no-store' });

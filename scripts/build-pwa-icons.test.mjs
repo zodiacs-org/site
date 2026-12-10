@@ -11,7 +11,7 @@ import {
   composeWheelIcon,
 } from './build-pwa-icons.mjs';
 import { SIGN_ORDER } from './sign-data.mjs';
-import { PWA_MANIFEST_EN } from '../src/strings/pwa.en.mjs';
+import { PWA_MANIFEST_EN, PWA_SHORTCUTS_EN } from '../src/strings/pwa.en.mjs';
 import { BRAND_ICON_PATHS, BRAND_ICON_VERSION } from '../src/lib/brand-icons.mjs';
 
 async function visibleMask(image) {
@@ -249,6 +249,11 @@ describe('PWA icon compositor', () => {
       const manifest = JSON.parse(await readFile(resolve(rootDirectory, 'public/site.webmanifest'), 'utf8'));
       expect(manifest.name).toBe(PWA_MANIFEST_EN.name);
       expect(manifest.description).toBe(PWA_MANIFEST_EN.description);
+      expect(manifest.id).toBe('/');
+      expect(manifest.start_url).toBe('/today/');
+      expect(manifest.scope).toBe('/');
+      expect(manifest.shortcuts.map((shortcut) => [shortcut.short_name, shortcut.url]))
+        .toEqual(PWA_SHORTCUTS_EN.map((shortcut) => [shortcut.shortName, shortcut.url]));
       expect(manifest.icons).toHaveLength(3);
       expect(manifest.icons.at(-1)?.purpose).toBe('maskable');
       expect(manifest.icons.map((icon) => icon.src)).toEqual([
@@ -311,6 +316,29 @@ describe('PWA icon compositor', () => {
       }
     } finally {
       await rm(rootDirectory, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps the app identity that installs made before the id was pinned', async () => {
+    // Until 2026-12-10 the manifest had no id and start_url '/', so browsers
+    // took the identity from the start URL: the origin's root. The manifest
+    // spec and MDN resolve a relative id against the start URL's origin and
+    // drop any fragment. Equal identities make the new manifest an update to
+    // those installs rather than another app.
+    const manifest = JSON.parse(await readFile(resolve('public/site.webmanifest'), 'utf8'));
+    const manifestUrl = new URL('https://zodiacs.org/site.webmanifest');
+    const startUrl = new URL(manifest.start_url, manifestUrl);
+    const identity = new URL(manifest.id, startUrl.origin);
+    identity.hash = '';
+    const earlierIdentity = new URL('/', manifestUrl);
+
+    expect(identity.href).toBe(earlierIdentity.href);
+    expect(startUrl.href).toBe('https://zodiacs.org/today/');
+    expect(startUrl.pathname.startsWith(new URL(manifest.scope, manifestUrl).pathname)).toBe(true);
+    for (const shortcut of manifest.shortcuts) {
+      const target = new URL(shortcut.url, manifestUrl);
+      expect(target.origin, shortcut.url).toBe(manifestUrl.origin);
+      expect(target.pathname.startsWith(new URL(manifest.scope, manifestUrl).pathname), shortcut.url).toBe(true);
     }
   });
 
