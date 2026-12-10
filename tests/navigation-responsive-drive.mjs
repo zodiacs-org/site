@@ -44,10 +44,30 @@ await withPreview({ port: 8794 }, async (baseURL) => {
           if (test.receiver) await page.locator('.calc__result').waitFor({ state: 'visible' });
           const geometry = await nav.evaluate(node => {
             const box = node.getBoundingClientRect(), style = getComputedStyle(node);
+            // What a control paints: its visible descendants and its text,
+            // either of which can spill past the control's own box.
+            const shown = element => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+            const paint = control => {
+              const ink = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+              const add = r => {
+                if (!r.width || !r.height) return;
+                ink.left = Math.min(ink.left, r.left); ink.right = Math.max(ink.right, r.right);
+                ink.top = Math.min(ink.top, r.top); ink.bottom = Math.max(ink.bottom, r.bottom);
+              };
+              const walker = document.createTreeWalker(control, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+              for (let item = walker.nextNode(); item; item = walker.nextNode()) {
+                if (item.nodeType === Node.ELEMENT_NODE) { if (shown(item)) add(item.getBoundingClientRect()); continue; }
+                if (!item.data.trim() || !shown(item.parentElement)) continue;
+                const range = document.createRange(); range.selectNodeContents(item);
+                for (const r of range.getClientRects()) add(r);
+              }
+              return ink;
+            };
             const controls = [...node.children].filter(child => getComputedStyle(child).display !== 'none').map(child => {
               const r = child.getBoundingClientRect();
               const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-              return { className: child.className, left: r.left, right: r.right, width: r.width, height: r.height, hit: hit === child || child.contains(hit) };
+              return { className: child.className, left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height,
+                hit: hit === child || child.contains(hit), ink: paint(child) };
             });
             return { left: box.left, right: box.right, width: box.width, top: box.top, radius: style.borderRadius,
               controls, viewportWidth: document.documentElement.clientWidth, overflow: document.documentElement.scrollWidth > innerWidth + 1,
@@ -72,6 +92,14 @@ await withPreview({ port: 8794 }, async (baseURL) => {
             }
           }
           assert.equal(geometry.overflow, false, `${test.path}@${test.width}: overflow`);
+          // No control paints inside another control's box, at any width. The
+          // centre-point check below only sees what covers a control's middle.
+          for (const control of geometry.controls) for (const other of geometry.controls) {
+            if (control === other) continue;
+            const across = Math.min(control.ink.right, other.right) - Math.max(control.ink.left, other.left);
+            const down = Math.min(control.ink.bottom, other.bottom) - Math.max(control.ink.top, other.top);
+            assert(!(across > 0.5 && down > 0.5), `${test.path}@${test.width}: ${control.className} paints ${across.toFixed(1)}px into ${other.className}`);
+          }
           if (compact) {
             // Classic WebKit scrollbars reserve layout width; the bar must fill
             // the content viewport, not paint over the scrollbar.
