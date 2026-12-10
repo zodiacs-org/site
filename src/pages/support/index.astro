@@ -1,10 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
 
-// The public support page: one mailbox, what to send, and where the policies
-// and the developer documentation are. It has no form and collects nothing.
-const updated = '9 December 2026';
-const modifiedAt = '2026-12-09T00:00:00.000Z';
+// The public support page: one mailbox, what to send, short answers for
+// Zodiacs in ChatGPT, and where the policies and the developer documentation
+// are. It has no form and collects nothing.
+const updated = '10 December 2026';
+const modifiedAt = '2026-12-10T00:00:00.000Z';
 const description =
   'How to get help with Zodiacs.org and with Zodiacs in an AI assistant: one mailbox, what to include, and where the privacy policy, terms and developer documentation are.';
 
@@ -36,6 +37,11 @@ const jsonLd = [
         <a href="mailto:admin@zodiacs.org">admin@zodiacs.org</a>. Zodiacs LLC
         runs the site and reads that mailbox.
       </p>
+      <p>
+        If you are using Zodiacs in ChatGPT, the{' '}
+        <a href="#chatgpt">answers to common questions</a> below may save you
+        the email.
+      </p>
 
       <h2 id="what-to-send">What to send</h2>
       <ul>
@@ -53,10 +59,42 @@ const jsonLd = [
       <p>
         Zodiacs works in an assistant without a Zodiacs account or a sign-in.
         The <a href="/developers/ai/">page for AI assistants</a> lists what it
-        can do, how to connect it and its limits. What happens to the details
-        you give it is in the{' '}
-        <a href="/privacy/#ai-integrations">privacy policy</a>.
+        can do, how to connect it and its limits, and{' '}
+        <a href="/apps/chatgpt/">Zodiacs in ChatGPT</a> shows how to add it
+        there and what to ask first.
       </p>
+
+      <h3 id="chatgpt">Using Zodiacs in ChatGPT</h3>
+      <ul>
+        <li>
+          <strong>Comparing charts with a friend.</strong> Say who the other
+          person is to you: a friend, family or a colleague. Zodiacs then reads
+          how the two of you tend to communicate and gives you a question to
+          ask each other. The overall score out of 100, with attraction and
+          long-term stability, is only for two adults comparing as partners. If
+          you do not say, Zodiacs reads you as partners.
+        </li>
+        <li>
+          <strong>Dates and sky events.</strong> Name your city or time zone
+          when you ask about a date or an event in the sky, so the times are
+          given on your clock.
+        </li>
+        <li>
+          <strong>Cards.</strong> Whether a card shows depends on your ChatGPT
+          version and device. If one does not show or seems stuck, start a new
+          chat, or open the zodiacs.org link in the reply.
+        </li>
+        <li>
+          <strong>Birth details.</strong> Zodiacs uses them for the answer you
+          asked for and does not store or log them. Links it gives never carry
+          a birth year, a birth time, a birthplace or the names you give. The{' '}
+          <a href="/privacy/#ai-integrations">privacy policy</a> has the rest.
+        </li>
+        <li>
+          <strong>Children.</strong> Zodiacs is not directed at children under
+          13 and gives no reading for a named child under 13.
+        </li>
+      </ul>
 
       <h2 id="errors">A mistake on a page</h2>
       <p>
