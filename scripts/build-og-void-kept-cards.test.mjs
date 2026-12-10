@@ -59,3 +59,22 @@ describe('cards kept on the earlier sign paintings', () => {
     expect(generator).toContain('if (SIGN_PAINTING_REDRAWN[family]) return true;');
   });
 });
+
+// Since 2026-12-10 the pair cards are put together from build-sign-art's
+// cache (scripts/lib/pair-art-card.mjs), which is never committed. A run
+// without it leaves the published pair cards alone and says so.
+describe('the sign pair cards on the 2026-12-09 paintings', () => {
+  it('are drawn only from the sign art cache, checked first, and kept as published without one', () => {
+    const guard = generator.indexOf("if (name === 'pair' && !onNewPaintings('pair', 'sign pair art cards'))");
+    const noCache = generator.indexOf("if (name === 'pair' && !SIGN_ART_CACHE) {");
+    const check = generator.indexOf("if (name === 'pair') await checkSignArtCache(SIGN_ART_CACHE);");
+    const draw = generator.indexOf('const family = ART_PAGE_FAMILIES[name];', check);
+    expect(guard).toBeGreaterThan(-1);
+    expect(noCache).toBeGreaterThan(guard);
+    expect(check).toBeGreaterThan(noCache);
+    expect(draw).toBeGreaterThan(check);
+    expect(generator.slice(noCache, check)).toContain('return { count: 0, written: 0 };');
+    expect(generator).toContain("const signArtCacheAt = process.argv.indexOf('--sign-art-cache');");
+    expect(generator).toContain('const { png } = await composePairArt(slug, SIGN_ART_CACHE);');
+  });
+});

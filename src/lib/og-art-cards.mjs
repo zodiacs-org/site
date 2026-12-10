@@ -89,7 +89,7 @@ const paintingStamp = (family) => (SIGN_PAINTING_REDRAWN[family] ? `-${SIGN_PAIN
 
 /**
  * The folder of a family that went to its own folder when it was drawn again.
- * @param {'sign' | 'horoscope' | 'localizedHoroscope'} family
+ * @param {'sign' | 'horoscope' | 'localizedHoroscope' | 'pair'} family
  */
 const paintingDir = (family) => (SIGN_PAINTING_REDRAWN[family] ? SIGN_PAINTING_ART_CARD_DIR : ART_CARD_DIR);
 
@@ -511,7 +511,8 @@ export function localizedHoroscopeArtCardCopy(slug, locale) {
 // row under one shade; on the left a small accent drawn in the sign hues (or
 // the canonical sign discs), the kicker, the headline and a line, with the
 // lockup in the footer row. The 78 sign pair pages take the pair template
-// (the two sign paintings facing each other), the 29 cusp birthday pages one
+// (since 2026-12-10 one clock face with the pair's two discs lit and the two
+// figures facing each other beneath it), the 29 cusp birthday pages one
 // template over their dates, and the 12 Chinese zodiac animal pages the
 // animal's own painting. `npm run data:og -- --only-art-page-cards`,
 // `--only-pair-art-cards`, `--only-birthday-art-cards` and
@@ -886,6 +887,14 @@ export const ART_PAGE_CARD_ACCENT = 64;
 export const PAIR_ART_CARD_DIR = `${ART_CARD_DIR}/pair`;
 export const PAIR_ART_CARDS_MAX_TOTAL_BYTES = 10 * 1024 * 1024;
 
+/**
+ * The pair cards on the 2026-12-09 paintings (owner-chosen from mockups,
+ * 2026-12-10): their folder in v9 and its own ceiling, what the 78 cards came
+ * to when they were first drawn, 5.14 MiB, rounded up to the next 2 MiB.
+ */
+export const SIGN_PAINTING_PAIR_ART_CARD_DIR = `${SIGN_PAINTING_ART_CARD_DIR}/pair`;
+export const SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES = 6 * 1024 * 1024;
+
 /** What each sign's painting shows, for the alt text. */
 const SIGN_FIGURES = Object.freeze({
   aries: 'ram', taurus: 'bull', gemini: 'twins', cancer: 'crab', leo: 'lion', virgo: 'maiden with a sheaf of wheat',
@@ -903,10 +912,10 @@ function pairSigns(slug) {
   return /** @type {[typeof OG_SIGNS[number], typeof OG_SIGNS[number]]} */ ([a, b]);
 }
 
-/** A sign pair page's card: `pair/aries-leo-20261209.jpg`. @param {string} slug */
+/** A sign pair page's card: `/assets/og/v9/pair/aries-leo.jpg`. @param {string} slug */
 export function pairArtCard(slug) {
   pairSigns(slug);
-  return `${PAIR_ART_CARD_DIR}/${slug}${paintingStamp('pair')}.jpg`;
+  return `${paintingDir('pair')}/pair/${slug}.jpg`;
 }
 
 export const PAIR_ART_CARDS = Object.freeze(PAIR_SLUGS.map((slug) => pairArtCard(slug)));
@@ -940,24 +949,19 @@ export function pairArtCardCopy(slug) {
 }
 
 /**
- * The pair template's art: each sign's 1200 × 800 panel drawn at `scale` with
- * its figure's point (fx, fy) on the middle of its pane, the first sign's
- * mirrored so the two face each other; each pane feathers into the next.
+ * The pair template's art since 2026-12-10: one picture of the pair, put
+ * together by scripts/lib/pair-art-card.mjs from the sign paintings' own
+ * pieces at twice this size, drawn `width` × `height` from (`left`, `top`),
+ * fading in from the left between the two `fade` points and out above the
+ * footer row, under the art page cards' shade.
  */
 export const PAIR_ART_CARD_ART = Object.freeze({
-  srcFor: (slug) => `public/assets/sign-art/${slug}-1200.webp`,
-  width: 1200,
-  height: 800,
-  scale: 0.74,
-  fx: 600,
-  fy: 440,
-  cy: 292,
-  panes: Object.freeze([
-    Object.freeze({ x0: 470, x1: 870, flip: true, featherLeft: 200, featherRight: 70 }),
-    Object.freeze({ x0: 810, x1: 1200, flip: false, featherLeft: 70, featherRight: 0 }),
-  ]),
+  left: 555,
+  top: 0,
+  width: 744,
+  height: 496,
+  fade: Object.freeze([500, 600]),
   filter: PAINTING_FILTER,
-  seam: 'linear-gradient(90deg, rgba(6, 7, 9, 0) 62%, rgba(6, 7, 9, 0.25) 68.5%, rgba(6, 7, 9, 0) 75%)',
 });
 
 // ── The 29 cusp birthday cards ─────────────────────────────────────────────
