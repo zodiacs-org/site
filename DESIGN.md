@@ -294,6 +294,23 @@ horoscope are keepsakes (C), a date keeping its score small, so a low score
 never headlines a wedding. The drawn arrow stands in for the text arrow,
 which the renderer's fonts lack.
 
+Send today's card (owner-approved 2026-12-10, mockup 3 of ZOD-462): on a
+phone, Today's ending card has one button, a pill in ink with a small arrow
+in a circle, that opens a sheet with the horoscope story picture of the day
+for the reader's sign. Send hands it to the phone's own share sheet (the
+file and the link where the browser can share files, else the link, else
+the link copied); "Save picture" keeps it; "Or send someone theirs" with the
+twelve sign circles switches the sign. The sheet's script and the picture
+load on the tap (`src/lib/today/send-card.js`). The link is the horoscope
+share page's, with the sign and the date and nothing else. That page, for a
+day's reading, is the friend's landing (`src/server/horoscope-landing.ts`):
+the card that was sent (the sign's card painting, its circle, its name,
+"Sent to you", the lead line in large type over the rest of the passage, and
+"Sun-sign reading. Reading confidence 40%."), then "And yours?" with the
+twelve signs in a grid of four, each opening Today on that sign
+(`/today/?sign=leo`, which Today remembers as the picked sign and takes out
+of the address). A week's, month's or year's link keeps the plain page.
+
 Chart twins, a famous chart and a life milestone (owner's picks,
 2026-10-18; built 2026-10-20). Their links carry no birth date: chart twins
 carry the Sun sign and a settled Moon sign, and the server matches the
