@@ -24,7 +24,7 @@ describe('the friend\'s landing (Send today\'s card)', () => {
     const links = [...html.matchAll(/<a href="([^"]+)">/gu)].map((match) => match[1]);
     expect(links).toEqual(SIGNS.map((sign) => `${TODAY_SIGN_LINK}${sign.slug}`));
     // Each carries a sign and nothing else.
-    for (const link of links) expect([...new URL(link, 'https://zodiacs.org').searchParams.keys()]).toEqual(['sign']);
+    for (const link of links) expect([...new URL(link, 'https://zodiacs.org').searchParams.keys()]).toEqual(['sun']);
     expect(horoscopeLandingHtml({ sign: 'ophiuchus' }, { signName: 'Ophiuchus', passage: 'x.', confidence: null }, 'n')).toBeNull();
   });
 

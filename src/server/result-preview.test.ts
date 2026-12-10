@@ -596,7 +596,7 @@ describe('share link pages', () => {
     expect(horoscope).not.toContain('<a class="cta"');
     expect(horoscope).toContain('<span class="sent-name">Leo</span><span class="sent-to">Sent to you</span>');
     expect(horoscope).toContain('<h2 id="yours">And yours?</h2><p>Tap your sign for today’s three cards. No birth date needed.</p>');
-    expect([...horoscope.matchAll(/<a href="\/today\/\?sign=([a-z]+)">/gu)].map((match) => match[1])).toEqual([...SHARE_SIGNS]);
+    expect([...horoscope.matchAll(/<a href="\/today\/\?sun=([a-z]+)">/gu)].map((match) => match[1])).toEqual([...SHARE_SIGNS]);
     expect(horoscope).toContain(`href="/api/og/horoscope-story?s=leo&amp;d=${TODAY}" download="zodiacs-leo-horoscope-story.jpg"`);
     expect(horoscope).not.toMatch(/[—–]/u);
     // A link that does not match the site's data opens the plain page.

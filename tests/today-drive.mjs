@@ -997,7 +997,7 @@ async function drive(BASE, browser) {
     hasTouch: true,
   });
   await observeLayoutShifts(friendPhone);
-  await friendPhone.goto(`${BASE}/today/?sign=aries`, { waitUntil: 'networkidle' });
+  await friendPhone.goto(`${BASE}/today/?sun=aries`, { waitUntil: 'networkidle' });
   const friendCls = await measuredCls(friendPhone);
   const friend = await friendPhone.evaluate(() => ({
     address: location.pathname + location.search,
@@ -1005,7 +1005,7 @@ async function drive(BASE, browser) {
     rows: [...document.querySelectorAll('.today-cards__row')].filter((row) => getComputedStyle(row).display !== 'none').map((row) => row.dataset.sign),
   }));
   check('a sign from a shared card\'s page opens Today on it, remembered, with exactly zero CLS', friendCls === 0 && friend.chosen === 'aries' && friend.address === '/today/' && friend.rows.join() === 'aries', JSON.stringify({ friendCls, friend }));
-  await friendPhone.goto(`${BASE}/today/?sign=ophiuchus`, { waitUntil: 'networkidle' });
+  await friendPhone.goto(`${BASE}/today/?sun=ophiuchus`, { waitUntil: 'networkidle' });
   const notASign = await friendPhone.evaluate(() => ({ address: location.pathname + location.search, chosen: localStorage.getItem('zodiacs:today-sun-sign:v1') }));
   check('anything but a sign in that link is dropped and changes nothing', notASign.address === '/today/' && notASign.chosen === 'aries', JSON.stringify(notASign));
   await friendPhone.close();

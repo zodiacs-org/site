@@ -4,7 +4,7 @@
  * (/share/horoscope/?s=leo&d=2026-12-10) shows the card that was sent, the
  * sign's circle, its name, "Sent to you" and the day's lead line, with the
  * rest of the passage under it, then "And yours?" and the twelve signs. Each
- * sign opens Today on that sign (`/today/?sign=leo`), where it becomes the
+ * sign opens Today on that sign (`/today/?sun=leo`), where it becomes the
  * sign picked there; no birth date is asked for.
  *
  * The page is drawn by src/server/result-preview.ts (`SharePage.landing`)
@@ -17,7 +17,7 @@ import { SIGNS } from '../lib/signs.js';
 import { leadAndRest } from '../lib/today/cards.mjs';
 
 /** Where each of the twelve circles goes: Today, on that sign. */
-export const TODAY_SIGN_LINK = '/today/?sign=';
+export const TODAY_SIGN_LINK = '/today/?sun=';
 
 /** The words of the landing, held by its test. */
 export const LANDING_WORDS = Object.freeze({

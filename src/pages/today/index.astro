@@ -263,20 +263,21 @@ const monthDay = (iso: string) => ({
       try {
         var signPattern = /^(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)$/;
         /* A sign tapped under "And yours?" on a shared card's page
-           (src/server/result-preview.ts) arrives as ?sign= and is the sign
-           picked here, as a tap in the picker below would make it. It leaves
-           the address at once, so it is never copied on. */
-        var address = new URL(location.href);
-        var linked = address.searchParams.get('sign');
-        if (linked !== null) {
-          address.searchParams.delete('sign');
-          history.replaceState(history.state, '', address.pathname + address.search + address.hash);
-          if (signPattern.test(linked)) {
-            try { localStorage.setItem('zodiacs:today-sun-sign:v1', linked); } catch (error) {}
-          } else {
-            linked = null;
+           (src/server/horoscope-landing.ts) arrives as ?sun=, the name the guides'
+           profile link uses, and is the sign picked here, as a tap in the
+           picker below would make it. It leaves the address at once, so it is
+           never copied on. */
+        var linked = null;
+        try {
+          var address = new URL(window.location.href);
+          var asked = address.searchParams.get('sun');
+          if (asked !== null) {
+            linked = signPattern.test(asked) ? asked : null;
+            address.searchParams.delete('sun');
+            window.history.replaceState(window.history.state, '', address.pathname + address.search + address.hash);
+            if (linked) localStorage.setItem('zodiacs:today-sun-sign:v1', linked);
           }
-        }
+        } catch (error) {}
         var sign = linked || localStorage.getItem('zodiacs:today-sun-sign:v1');
         var preferredSign = signPattern.test(sign || '') ? sign : null;
         /* No sign chosen and no saved chart: open on the sign whose guide

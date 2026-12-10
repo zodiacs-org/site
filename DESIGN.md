@@ -308,7 +308,7 @@ the card that was sent (the sign's card painting, its circle, its name,
 "Sent to you", the lead line in large type over the rest of the passage, and
 "Sun-sign reading. Reading confidence 40%."), then "And yours?" with the
 twelve signs in a grid of four, each opening Today on that sign
-(`/today/?sign=leo`, which Today remembers as the picked sign and takes out
+(`/today/?sun=leo`, which Today remembers as the picked sign and takes out
 of the address). A week's, month's or year's link keeps the plain page.
 
 Chart twins, a famous chart and a life milestone (owner's picks,
