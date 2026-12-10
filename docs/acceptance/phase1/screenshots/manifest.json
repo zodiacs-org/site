@@ -6,11 +6,11 @@
     "script": "tests/phase1-acceptance-drive.mjs",
     "contractVersion": 4
   },
-  "capturedAt": "2026-12-09T19:24:11.041Z",
+  "capturedAt": "2026-12-10T05:27:50.152Z",
   "browser": "Chromium 158.0.8127.88",
   "dailyDate": "2026-12-09",
   "publicationCanonicalSha256": "39233c64ed50ae76535bf70ab3b25357c1957288317508bd27614f84a8c05368",
-  "templateSourceSha256": "7e10f8a2f45f8fedbaa9e7e30053f4fc645546c5a1fe1c17045a9cd4207b825e",
+  "templateSourceSha256": "9fb615cd8b13ea7a372ba7a2eb6f11bdd03cd87fc8102d10f9175bfdd325e7f4",
   "renderPayloadSha256": {
     "daily": "8e4efd6b05d0ea33d5fd9b421f4a04095737f988aeeb589a8435e803fdc62718",
     "dailyPublication": "8d01a4fdc6c6a7584a72d3ef575576f00f40e03afdc32c7c89be837d6dc9f2d7",
@@ -19,8 +19,8 @@
   },
   "buildReceipt": {
     "schema": "zodiacs.phase1-build-receipt.v1",
-    "builtAt": "2026-12-09T19:21:01.416Z",
-    "templateSourceSha256": "7e10f8a2f45f8fedbaa9e7e30053f4fc645546c5a1fe1c17045a9cd4207b825e",
+    "builtAt": "2026-12-10T05:13:04.221Z",
+    "templateSourceSha256": "9fb615cd8b13ea7a372ba7a2eb6f11bdd03cd87fc8102d10f9175bfdd325e7f4",
     "dailyDate": "2026-12-09",
     "publicationCanonicalSha256": "39233c64ed50ae76535bf70ab3b25357c1957288317508bd27614f84a8c05368",
     "renderPayloadSha256": {
@@ -42,7 +42,7 @@
         "file": "today-360.png",
         "width": 360,
         "height": 10066,
-        "sha256": "9c725128501d3394728f5e6f3ca7aa4bba89b5c9471a4bc8b273867409bf963d"
+        "sha256": "5c3bc7c5646df94cbb35486c8e08394b555b6497d9f17732938b4e22cf8ee6ec"
       },
       "layout": {
         "clientWidth": 360,
@@ -66,7 +66,7 @@
         "file": "today-1280.png",
         "width": 1280,
         "height": 7914,
-        "sha256": "f1ca8ce202c8cbdd725234fc44208a5e5e30106a8a26fddc6471a993df199174"
+        "sha256": "fec644f20b39f2c1607d146ba3188d4701b5841e511f63e463407329a8df7747"
       },
       "layout": {
         "clientWidth": 1280,
@@ -138,7 +138,7 @@
         "file": "daily-360.png",
         "width": 360,
         "height": 9097,
-        "sha256": "42de0dea44c18b39f757898375c849eb02ed2018d70e08c647815449ec005919"
+        "sha256": "df9d7686151a4cc92f8452422db4cd591eea14880b92a0e50e5d91563edbfb24"
       },
       "layout": {
         "clientWidth": 360,
@@ -186,7 +186,7 @@
         "file": "tomorrow-360.png",
         "width": 360,
         "height": 8897,
-        "sha256": "95bf8b1cc3e54c188c86fd19a4544afa14162a68070ff1d9199caefb6236ef49"
+        "sha256": "72b977489d6c20e99e38d5cc39e9321f95d70a453b5171e671cc74580a5ea091"
       },
       "layout": {
         "clientWidth": 360,
@@ -234,7 +234,7 @@
         "file": "weekly-360.png",
         "width": 360,
         "height": 9571,
-        "sha256": "0d4c3cae9521237fd9403021bc5f3ea7b5cde708adb31b45d3ee7d662b2d46d1"
+        "sha256": "45abbc4beb4c5234913df6a375c0be65ea7036727f839a094b277b4bfe0f03b3"
       },
       "layout": {
         "clientWidth": 360,
@@ -282,7 +282,7 @@
         "file": "monthly-360.png",
         "width": 360,
         "height": 9576,
-        "sha256": "72b57a216a68128d327b96dccd2e5acc2e7b128c1bb0de903158a996db760262"
+        "sha256": "9b69dcfe6b12407f2c41405f4cfa4cd9f69ee1c66e0e4b5cdeb8d7ec202f2a7d"
       },
       "layout": {
         "clientWidth": 360,
@@ -330,7 +330,7 @@
         "file": "love-360.png",
         "width": 360,
         "height": 8516,
-        "sha256": "99c4271aa3d52680f0ff89c80f3551d7caa1cea81ef1495e567b20dcea4057e2"
+        "sha256": "e0196191e4e64e5a1b02c691f1a6efb8ada58342afaee26c80e1c9dbe1076395"
       },
       "layout": {
         "clientWidth": 360,
@@ -378,7 +378,7 @@
         "file": "career-360.png",
         "width": 360,
         "height": 8410,
-        "sha256": "8a40075ba047b6f39baa2b82e94131a4ac077e47ea1a2c791bd8697a8264fdeb"
+        "sha256": "8368a98cbe9200fb645cd492cc1ca420230cce6a662b821ef376831d2742f44c"
       },
       "layout": {
         "clientWidth": 360,
@@ -426,7 +426,7 @@
         "file": "yearly-360.png",
         "width": 360,
         "height": 16761,
-        "sha256": "7c489071883bc845f8a1606302191dc2d4f6772ddda92ed4a33c06cde9c42cec"
+        "sha256": "3e47a83cecfa879211716b226adc156f04239c8e4bed75f4a80f0adaa23ea5e8"
       },
       "layout": {
         "clientWidth": 360,
