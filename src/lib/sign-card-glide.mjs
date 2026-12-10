@@ -48,7 +48,13 @@ export const SIGN_CARD_DIAL = Object.freeze({
 /** The art's height over its width on the cards this is cut for (Today and the Signs tab, 320 to 760px wide). */
 export const SIGN_CARD_WINDOW = Object.freeze({ minRatio: 0.25, maxRatio: 0.65 });
 
-/** Pixels of scrolling over which the dial makes its whole turn, slowing to a stop. */
+/**
+ * Pixels of scrolling, from the top of the page, over which the dial makes
+ * its whole turn, slowing to a stop. The turn follows the page's own scroll
+ * and not the card's place on the screen: the text above the card changes
+ * height with each day's sentence, and a turn measured from the card would
+ * start part turned on a short day and late on a long one.
+ */
 export const SIGN_CARD_TURN_SCROLL = 240;
 
 /** The two layer files for a sign. */
@@ -71,12 +77,11 @@ const num = (value) => String(Number(value.toFixed(5)));
  * @param {(slug: string) => string} options.signCard selector for one sign's card, which carries the layer files
  * @param {string} options.card selector for the card that shows the picture
  * @param {number} options.maxWidth the media query's width
- * @param {number} options.restTop the card's top, in px from the top of the window, at which the dial is at rest
  * @param {number} [options.pad] the card's side padding the picture bleeds across
  * @param {number} [options.bleed] how far the picture runs below its grid area
  * @param {string} [options.enter] the still's entrance, kept for the figure: an animation name; the dial fades in alongside
  */
-export function signCardGlideCss({ slugs, signCard, card, maxWidth, restTop, pad = 18, bleed = 22, enter }) {
+export function signCardGlideCss({ slugs, signCard, card, maxWidth, pad = 18, bleed = 22, enter }) {
   const C = SIGN_CARD_CROP;
   const D = SIGN_CARD_DIAL;
   // B is the width of the picture's box, the card's padding box. Every
@@ -93,18 +98,18 @@ export function signCardGlideCss({ slugs, signCard, card, maxWidth, restTop, pad
   const dialIn = enter ? 'sign-card-dial-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both, ' : '';
   const dialTimeline = enter ? 'auto, ' : '';
   const dialRange = enter ? 'normal, ' : '';
-  const range = `exit ${-restTop}px exit ${SIGN_CARD_TURN_SCROLL - restTop}px`;
+  const range = `0px ${SIGN_CARD_TURN_SCROLL}px`;
   return [
     `@media (max-width: ${maxWidth}px) and (prefers-reduced-motion: no-preference) {`,
-    `@supports (animation-timeline: view()) and (animation-range: normal) {`,
+    `@supports (animation-timeline: scroll()) and (animation-range: normal) {`,
     ...slugs.map((slug) => `${signCard(slug)}{--sign-card-dial:url('${signCardDialUrl(slug)}');--sign-card-figure:url('${signCardFigureUrl(slug)}')}`),
-    `${card}{container-type:inline-size;view-timeline:--sign-card-glide block;isolation:isolate}`,
+    `${card}{container-type:inline-size;isolation:isolate}`,
     // The dial: wider than the card by the spare picture each side, which the
     // card's own rounded clip hides, turning about the band's centre.
     `${card}::before{z-index:-2;margin:0 calc(-${pad}px - ${k(right)}) -${bleed}px calc(-${pad}px - ${k(left)});`
       + `background:var(--void-2) var(--sign-card-dial) 0 calc(30% + ${k(dialTop)})/calc(${k(D.w / C.w)}) calc(${k(D.h / C.w)}) no-repeat;`
       + `transform-origin:calc(${k(originX)}) calc(30% + ${k(originY)});`
-      + `animation:${dialIn}sign-card-turn linear both;animation-timeline:${dialTimeline}--sign-card-glide;animation-range:${dialRange}${range}}`,
+      + `animation:${dialIn}sign-card-turn linear both;animation-timeline:${dialTimeline}scroll(root block);animation-range:${dialRange}${range}}`,
     // The figure and its shadows, still, over the dial, under the words.
     `${card}::after{content:'';z-index:-1;grid-area:art;place-self:stretch;margin:0 -${pad}px -${bleed}px;pointer-events:none;`
       + `background:var(--sign-card-figure) 50% 30%/cover no-repeat;`
