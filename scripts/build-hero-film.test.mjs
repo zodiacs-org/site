@@ -4,27 +4,30 @@ import { resolve } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 
-// The homepage hero film of 2026-12-09 and its posters, written by
-// scripts/build-hero-film.mjs (see CLAUDE.md, "Generated vs source").
+// The homepage hero film, v6 (the film of 2026-12-09 with the Cancer circle's
+// glyph laid level), and its posters, written by scripts/build-hero-film.mjs
+// (see CLAUDE.md, "Generated vs source").
 const root = resolve(import.meta.dirname, '..');
 const dir = resolve(root, 'public/assets/hero');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 
 /** Each poster with its size and a byte budget near the poster it replaces. */
 const POSTERS = [
-  ['zodiacs-hero-poster-v5.avif', 1600, 900, 'av1', 60 * 1024],
-  ['zodiacs-hero-poster-mobile-v5.avif', 1440, 1080, 'av1', 68 * 1024],
-  ['zodiacs-hero-poster-mobile-narrow-v5.avif', 970, 1080, 'av1', 50 * 1024],
+  ['zodiacs-hero-poster-v6.avif', 1600, 900, 'av1', 60 * 1024],
+  ['zodiacs-hero-poster-mobile-v6.avif', 1440, 1080, 'av1', 68 * 1024],
+  ['zodiacs-hero-poster-mobile-narrow-v6.avif', 970, 1080, 'av1', 50 * 1024],
   // The Russian pair keeps the budgets scripts/check-i18n-r2-ru.mjs holds it to.
-  ['zodiacs-hero-poster-ru-v5.avif', 1440, 810, 'av1', 48 * 1024],
-  ['zodiacs-hero-poster-ru-mobile-v5.avif', 420, 810, 'av1', 33 * 1024],
-  ['zodiacs-hero-poster-v5.jpg', 1600, 900, null, 220 * 1024],
+  ['zodiacs-hero-poster-ru-v6.avif', 1440, 810, 'av1', 48 * 1024],
+  ['zodiacs-hero-poster-ru-mobile-v6.avif', 420, 810, 'av1', 33 * 1024],
+  ['zodiacs-hero-poster-v6.jpg', 1600, 900, null, 220 * 1024],
+  // /today/'s phone band: the whole frame, near the 18 KB of the earlier poster it replaces there.
+  ['zodiacs-hero-poster-small-v6.avif', 720, 405, 'av1', 20 * 1024],
 ];
 
 /** The two films: the sample entry they carry and a byte budget near the earlier film's. */
 const FILMS = [
-  ['zodiacs-hero-v5.mp4', 'avc1', 2.6 * 1024 * 1024],
-  ['zodiacs-hero-v5-av1.mp4', 'av01', 1.7 * 1024 * 1024],
+  ['zodiacs-hero-v6.mp4', 'avc1', 2.6 * 1024 * 1024],
+  ['zodiacs-hero-v6-av1.mp4', 'av01', 1.7 * 1024 * 1024],
 ];
 
 /** The earlier hero files stay published, byte for byte, for every page and card that still uses them. */
@@ -33,10 +36,20 @@ const EARLIER = {
   'zodiacs-hero-av1.mp4': 'dac070bf870b3e20e3a76997b5a3c41e3745f532bb98f730267e776cb6454389',
   'zodiacs-hero-poster.avif': '7b21f94cafdc7ef1eda0b0603cd2c2e8562eb729caa48f95ac8ddd0b32b45d7b',
   'zodiacs-hero-poster.jpg': '36135527b0dc5aea8d123e8e6901dd30830b11e7236701c7ab8db9bcceafb802',
+  'zodiacs-hero-poster-mobile.avif': '9e2b7597d80e690f2cb5d2a13360f72ea6a0b13f00dee717f98ecfd9b797e9ca',
   'zodiacs-hero-poster-mobile-v4.avif': '62cefe2cff03f5b6e5060947e0c98db707cf1252db0ed472b41bf30ced5e0012',
   'zodiacs-hero-poster-mobile-narrow-v4.avif': '1805acd217f10570baacf0b772cd8ee606cdd88c2571cef4171cf7f4cd0608e1',
   'zodiacs-hero-poster-ru.avif': 'a87435ce7a1390500b5a61c5246ddc061c9960e6f7d859ca1d8023347ada4c7d',
   'zodiacs-hero-poster-ru-mobile.avif': '609a5902ddd0f525c0d968b402c67fbb778a92107430cc53b3bfb7e8d6d12381',
+  // v5, the film approved on 2026-12-09 with the Cancer glyph as generated.
+  'zodiacs-hero-v5.mp4': 'a94036edbf600775511068e33de52009fad6368f36e939b1e5dcbc17f87ab726',
+  'zodiacs-hero-v5-av1.mp4': '5af93b91118e8df18be479d5553e46f752cb359c1f32a7676c02f3bcac69259f',
+  'zodiacs-hero-poster-v5.avif': '088299b586bea53ac092740f3a696207ae55f8638d0854cb7ec5a4ed90a654b0',
+  'zodiacs-hero-poster-v5.jpg': 'a153d1c4c769fbb90551b6c812cd5956b2e78f951eaadf74f4b4bf6daecc3b52',
+  'zodiacs-hero-poster-mobile-v5.avif': '67166fdaea91ecf8f4bb9b0907da866d0441d0d93f0ba10f4bf11d4986b58a38',
+  'zodiacs-hero-poster-mobile-narrow-v5.avif': 'efab64950d2f83c2d00e3e249586137fc4a5319008a997b28d16fb13fd2e75ab',
+  'zodiacs-hero-poster-ru-v5.avif': 'b68e53cf450f57d3d5345d22ce543b9e0b1223a17d5c14dae16d39a3f6be16f5',
+  'zodiacs-hero-poster-ru-mobile-v5.avif': '3ff6b8ae12220d536c86b7f04998488d8d505db085c3314498f855a0ea794cda',
 };
 
 /** Top-level MP4 boxes, in order. */
@@ -51,7 +64,7 @@ function boxes(bytes) {
   return out;
 }
 
-describe('homepage hero film v5', () => {
+describe('homepage hero film v6', () => {
   it('publishes every poster at its size, within its budget', async () => {
     for (const [name, width, height, compression, budget] of POSTERS) {
       const file = resolve(dir, name);
@@ -64,8 +77,8 @@ describe('homepage hero film v5', () => {
 
   it('cuts the phone posters from the middle of the same frame', async () => {
     // The narrow cut is the middle 970 pixels of the 4:3 cut, both 1080 tall.
-    const narrow = await sharp(resolve(dir, 'zodiacs-hero-poster-mobile-narrow-v5.avif')).removeAlpha().raw().toBuffer();
-    const middle = await sharp(resolve(dir, 'zodiacs-hero-poster-mobile-v5.avif'))
+    const narrow = await sharp(resolve(dir, 'zodiacs-hero-poster-mobile-narrow-v6.avif')).removeAlpha().raw().toBuffer();
+    const middle = await sharp(resolve(dir, 'zodiacs-hero-poster-mobile-v6.avif'))
       .extract({ left: 235, top: 0, width: 970, height: 1080 }).removeAlpha().raw().toBuffer();
     let sum = 0;
     for (let i = 0; i < narrow.length; i++) sum += Math.abs(narrow[i] - middle[i]);
@@ -91,15 +104,39 @@ describe('homepage hero film v5', () => {
   it('is the hero of every homepage', () => {
     for (const path of ['src/pages/index.astro', 'src/components/localized/LocalizedHome.astro', 'src/components/localized/RuHomeHero.astro']) {
       const source = read(path);
-      expect(source, path).toContain('data-src="/assets/hero/zodiacs-hero-v5-av1.mp4"');
-      expect(source, path).toContain('data-src="/assets/hero/zodiacs-hero-v5.mp4"');
-      expect(source, path).not.toMatch(/\/assets\/hero\/zodiacs-hero(?:-av1)?\.mp4/u);
+      expect(source, path).toContain('data-src="/assets/hero/zodiacs-hero-v6-av1.mp4"');
+      expect(source, path).toContain('data-src="/assets/hero/zodiacs-hero-v6.mp4"');
+      expect(source, path).not.toMatch(/\/assets\/hero\/zodiacs-hero(?:-v5)?(?:-av1)?\.mp4/u);
       expect(source, path).not.toMatch(/\/assets\/hero\/zodiacs-hero-poster(?:-mobile(?:-narrow)?-v4|-ru(?:-mobile)?)?\.avif/u);
+      expect(source, path).not.toMatch(/\/assets\/hero\/zodiacs-hero-poster(?:-mobile(?:-narrow)?|-ru(?:-mobile)?)?-v5\.(?:avif|jpg)/u);
     }
     const head = read('src/components/localized/LocalizedHomeHead.astro');
-    for (const name of ['zodiacs-hero-poster-v5', 'zodiacs-hero-poster-mobile-v5', 'zodiacs-hero-poster-mobile-narrow-v5', 'zodiacs-hero-poster-ru-v5', 'zodiacs-hero-poster-ru-mobile-v5']) {
+    for (const name of ['zodiacs-hero-poster-v6', 'zodiacs-hero-poster-mobile-v6', 'zodiacs-hero-poster-mobile-narrow-v6', 'zodiacs-hero-poster-ru-v6', 'zodiacs-hero-poster-ru-mobile-v6']) {
       expect(head).toContain(`/assets/hero/${name}.avif`);
     }
+    // The closing panels and the heads show the v6 posters too.
+    for (const path of ['src/components/localized/LocalizedHomeHead.astro', 'src/components/localized/home-copy.ts']) {
+      expect(read(path), path).not.toMatch(/\/assets\/hero\/zodiacs-hero[-a-z]*-v5[-a-z0-9]*\.(?:mp4|avif|jpg)/u);
+    }
+  });
+
+  it('is the picture behind /today/ and at the close of /learn/', () => {
+    // The earlier poster and its phone cut, by name, with no version after them.
+    const earlier = /\/assets\/hero\/zodiacs-hero-poster(?:-mobile)?\.(?:avif|jpg)/u;
+    for (const path of ['src/pages/today/index.astro', 'src/components/localized/LocalizedToday.astro']) {
+      const source = read(path);
+      expect(source, path).toContain("url('/assets/hero/zodiacs-hero-poster-v6.avif') 50% 18% / cover");
+      expect(source, path).toContain("background-image: url('/assets/hero/zodiacs-hero-poster-small-v6.avif');");
+      expect(source, path).toContain('href="/assets/hero/zodiacs-hero-poster-small-v6.avif" media="(max-width: 760px)"');
+      expect(source, path).toContain('href="/assets/hero/zodiacs-hero-poster-v6.avif" media="(min-width: 761px)"');
+      // Beside the wheel the desktop shade is deeper on the v6 picture, so the
+      // wheel stays the brightest thing; the text's side keeps its stops.
+      expect(source, path).toContain('rgba(6, 7, 9, 0.9) 42%, rgba(6, 7, 9, 0.76) 64%, rgba(6, 7, 9, 0.7) 100%)');
+      expect(source, path).not.toMatch(earlier);
+    }
+    const learn = read('src/pages/learn/index.astro');
+    expect(learn).toContain('src="/assets/hero/zodiacs-hero-poster-v6.jpg"');
+    expect(learn).not.toMatch(earlier);
   });
 
   it('leaves the earlier hero files published', () => {
