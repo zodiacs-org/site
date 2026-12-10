@@ -158,6 +158,7 @@ const {
   REPLACED_SIGN_PAINTING_ART_CARDS,
   SIGN_PAINTING_ART_CARDS,
   SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES,
+  SIGN_PAINTING_REDRAWN,
 } = await import(pathToFileURL(resolve(root, 'src/lib/og-art-cards.mjs')).href);
 const WING_OUT = resolve(root, 'public/assets/og/v5');
 // The immutable v5 card is retained as historical output. Astrofolio and
