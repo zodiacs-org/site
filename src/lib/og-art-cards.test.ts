@@ -17,8 +17,17 @@ import {
   HOME_ART_CARD_ALT,
   HOME_ART_CARD_COPY,
   HOME_ART_CARD_CROP,
+  HOME_ART_CARD_DIM,
+  HOME_ART_CARD_DIM_FALLOFF,
+  HOME_ART_CARD_DIMMED,
+  HOME_ART_CARD_DISCS,
+  HOME_ART_CARD_FADE,
+  HOME_ART_CARD_POSTER,
   HOME_ART_CARD_SCRIM,
-  REPLACED_HOME_ART_CARD,
+  HOME_ART_CARD_TEXT_SHADE,
+  LOCALIZED_HOME_ART_CARD_STAMP,
+  REPLACED_HOME_ART_CARDS,
+  REPLACED_LOCALIZED_HOME_ART_CARDS,
   SIGN_ART_CARD_ART,
   SIGN_ART_CARD_SHADE,
   THESIS_ART_CARD,
@@ -155,8 +164,44 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
     }
     const { x, y, width, height } = HOME_ART_CARD_CROP;
     expect(width / height).toBeCloseTo(1200 / 630, 6);
+    // The poster's whole width at three quarters, nudged right: the picture fills the card's top,
+    // right and bottom edges, the Sun medallion whole at the top, and its left edge fades in from
+    // the void rather than ending in a line.
+    expect(HOME_ART_CARD_CROP).toEqual({ x: -72, y: 0, width: 1600, height: 840 });
+    expect(y).toBeGreaterThanOrEqual(0);
     expect(x + width).toBeLessThanOrEqual(1600);
     expect(y + height).toBeLessThanOrEqual(900);
+    expect(HOME_ART_CARD_FADE).toBeGreaterThan(0);
+    const generator = read('scripts/build-og-void.mjs');
+    expect(generator).toContain('linear-gradient(90deg, transparent ${left}px, #000 ${left + HOME_ART_CARD_FADE}px)');
+    // Every disc from Cancer to Scorpio is on the card, whole.
+    const scale = 1200 / width;
+    for (const sign of ['cancer', 'leo', 'virgo', 'libra', 'scorpio']) {
+      const [px, py, pr] = HOME_ART_CARD_DISCS[sign as keyof typeof HOME_ART_CARD_DISCS];
+      expect((px - pr - x) * scale, sign).toBeGreaterThanOrEqual(0);
+      expect((px + pr - x) * scale, sign).toBeLessThanOrEqual(1200);
+      expect((py - pr - y) * scale, sign).toBeGreaterThanOrEqual(0);
+    }
+    // The discs that come near each card's words are dimmed where they sit, under a round shade
+    // that eases out past their rim; Leo to Scorpio stay clear of the words and keep their light.
+    expect(Object.keys(HOME_ART_CARD_DIMMED).sort()).toEqual(['en', ...ART_CARD_LOCALES].sort());
+    for (const [locale, signs] of Object.entries(HOME_ART_CARD_DIMMED)) {
+      for (const sign of signs) expect(Object.keys(HOME_ART_CARD_DISCS), `${locale} ${sign}`).toContain(sign);
+      for (const sign of ['leo', 'virgo', 'libra', 'scorpio']) expect(signs, locale).not.toContain(sign);
+      expect(signs, locale).toContain('gemini');
+    }
+    expect(HOME_ART_CARD_DIM).toBeGreaterThanOrEqual(0.75);
+    expect(HOME_ART_CARD_DIM).toBeLessThan(1);
+    expect(HOME_ART_CARD_DIM_FALLOFF[0]).toEqual([1, 1]);
+    expect(HOME_ART_CARD_DIM_FALLOFF.at(-1)?.[1]).toBe(0);
+    expect(generator).toContain('HOME_ART_CARD_DIMMED[locale].map((sign) => {');
+    expect(generator).toContain('{ localized: true, locale })');
+    // The words' column is shaded further under the hero's scrim, easing out before the discs.
+    expect(generator).toContain("[...HOME_ART_CARD_SCRIM, HOME_ART_CARD_TEXT_SHADE].join(', ')");
+    expect(HOME_ART_CARD_TEXT_SHADE).toMatch(/^linear-gradient\(90deg, /u);
+    // All five homepage cards are cut from the poster the homepage shows.
+    expect(HOME_ART_CARD_POSTER).toBe('public/assets/hero/zodiacs-hero-poster-v6.jpg');
+    expect(home).toContain(HOME_ART_CARD_POSTER.replace(/^public/u, '').replace(/\.jpg$/u, '.avif'));
   });
 
   it('lays the art and its shade the way the two heroes do', () => {
@@ -172,11 +217,14 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
 
   it('names its JPEGs in a folder of their own, the homepage card dated for its immutable cache', () => {
     expect(ART_CARD_DIR).toBe('/assets/og/v8');
-    expect(HOME_ART_CARD).toBe('/assets/og/v8/home-20261207.jpg');
-    // The 2026-10-19 card, with the earlier headline, stays published for links already shared.
-    expect(REPLACED_HOME_ART_CARD).toBe('/assets/og/v8/home-20261019.jpg');
-    expect(readFileSync(new URL(`../../public${REPLACED_HOME_ART_CARD}`, import.meta.url)).length).toBeGreaterThan(0);
-    expect(ART_CARDS).not.toContain(REPLACED_HOME_ART_CARD);
+    expect(HOME_ART_CARD).toBe('/assets/og/v8/home-20261210.jpg');
+    // The 2026-10-19 card, with the earlier headline, and the 2026-12-07 card, on
+    // the earlier poster, stay published for links already shared.
+    expect(REPLACED_HOME_ART_CARDS).toEqual(['/assets/og/v8/home-20261019.jpg', '/assets/og/v8/home-20261207.jpg']);
+    for (const card of REPLACED_HOME_ART_CARDS) {
+      expect(readFileSync(new URL(`../../public${card}`, import.meta.url)).length, card).toBeGreaterThan(0);
+      expect(ART_CARDS).not.toContain(card);
+    }
     // The sign guide and horoscope cards are drawn on the 2026-12-09 sign paintings, in v9.
     expect(signArtCard('aries')).toBe('/assets/og/v9/sign/aries.jpg');
     expect(() => signArtCard('ophiuchus')).toThrow(/unknown sign/u);
@@ -194,7 +242,7 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
     expect(ART_CARD_DISC).toBeGreaterThanOrEqual(128);
     expect(read('scripts/build-og-void.mjs')).toContain('public/assets/zodiac-icons/400/${s.slug}.webp');
     const config = JSON.parse(read('vercel.json')) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
-    for (const card of [HOME_ART_CARD, REPLACED_HOME_ART_CARD]) {
+    for (const card of [HOME_ART_CARD, ...REPLACED_HOME_ART_CARDS, ...ART_CARD_LOCALES.map((locale) => homeArtCard(locale))]) {
       const rule = config.headers.find((entry) => entry.source === card);
       expect(rule?.headers.find((header) => header.key === 'Cache-Control')?.value, card).toBe('public, max-age=31536000, immutable');
     }
@@ -410,7 +458,16 @@ describe('the Spanish, French, Italian and Portuguese art cards', () => {
     expect(LOCALIZED_ART_CARDS).toHaveLength(4 * (1 + 12 + 1) + 1);
     expect(new Set(LOCALIZED_ART_CARDS).size).toBe(LOCALIZED_ART_CARDS.length);
     expect(homeArtCard('en')).toBe(HOME_ART_CARD);
-    expect(homeArtCard('es')).toBe(`${ART_CARD_DIR}/es/home.jpg`);
+    // The homepage cards on the v6 poster under dated names; those on the earlier poster stay published, counted here.
+    expect(LOCALIZED_HOME_ART_CARD_STAMP).toBe('20261210');
+    expect(homeArtCard('es')).toBe(`${ART_CARD_DIR}/es/home-20261210.jpg`);
+    expect(REPLACED_LOCALIZED_HOME_ART_CARDS).toEqual(ART_CARD_LOCALES.map((locale) => `${ART_CARD_DIR}/${locale}/home.jpg`));
+    for (const path of REPLACED_LOCALIZED_HOME_ART_CARDS) {
+      expect(LOCALIZED_ART_CARDS, path).not.toContain(path);
+      expect(readFileSync(new URL(`../../public${path}`, import.meta.url)).subarray(0, 2).toString('hex'), path).toBe('ffd8');
+    }
+    expect(read('scripts/build-og-void.mjs')).toContain('...REPLACED_LOCALIZED_HOME_ART_CARDS,');
+    expect(read('scripts/verify-og-cards.mjs')).toContain('...REPLACED_LOCALIZED_HOME_ART_CARDS,');
     expect(signArtCard('aries', 'fr')).toBe(`${ART_CARD_DIR}/fr/sign/aries-20261209.jpg`);
     expect(localizedHoroscopeArtCard('leo', 'pt')).toBe('/assets/og/v9/pt/horoscope/leo.jpg');
     for (const path of LOCALIZED_ART_CARDS) expect(ART_CARDS, path).not.toContain(path);
