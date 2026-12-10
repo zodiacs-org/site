@@ -17,11 +17,12 @@ import {
   HOME_ART_CARD_ALT,
   HOME_ART_CARD_COPY,
   HOME_ART_CARD_CROP,
+  HOME_ART_CARD_FADE,
   HOME_ART_CARD_POSTER,
   HOME_ART_CARD_SCRIM,
-  LOCALIZED_HOME_ART_CARD_CROP,
-  LOCALIZED_HOME_ART_CARD_POSTER,
+  LOCALIZED_HOME_ART_CARD_STAMP,
   REPLACED_HOME_ART_CARDS,
+  REPLACED_LOCALIZED_HOME_ART_CARDS,
   SIGN_ART_CARD_ART,
   SIGN_ART_CARD_SHADE,
   THESIS_ART_CARD,
@@ -156,16 +157,20 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
     for (const words of [HOME_ART_CARD_COPY.title, HOME_ART_CARD_COPY.subtitle, HOME_ART_CARD_ALT]) {
       expect(words).not.toMatch(DASHES);
     }
-    for (const { x, y, width, height } of [HOME_ART_CARD_CROP, LOCALIZED_HOME_ART_CARD_CROP]) {
-      expect(width / height).toBeCloseTo(1200 / 630, 6);
-      expect(x + width).toBeLessThanOrEqual(1600);
-      expect(y + height).toBeLessThanOrEqual(900);
-    }
-    // The English card is cut from the poster the homepage shows; the localized
-    // cards keep the earlier poster until they are redrawn under new names.
+    const { x, y, width, height } = HOME_ART_CARD_CROP;
+    expect(width / height).toBeCloseTo(1200 / 630, 6);
+    // The picture fills the card to its right and bottom edges and stays inside the poster's width.
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(x + width).toBeLessThanOrEqual(1600);
+    expect(y + height).toBeLessThanOrEqual(900);
+    // It sits lower than the poster's top, so the discs pass below and to the right of the words,
+    // and its top edge fades in from the void rather than ending in a line.
+    expect(HOME_ART_CARD_CROP).toEqual({ x: 65, y: -200, width: 1480, height: 777 });
+    expect(HOME_ART_CARD_FADE).toBeGreaterThan(0);
+    expect(read('scripts/build-og-void.mjs')).toContain('mask-image: linear-gradient(180deg, transparent ${top}px, #000 ${top + HOME_ART_CARD_FADE}px)');
+    // All five homepage cards are cut from the poster the homepage shows.
     expect(HOME_ART_CARD_POSTER).toBe('public/assets/hero/zodiacs-hero-poster-v6.jpg');
     expect(home).toContain(HOME_ART_CARD_POSTER.replace(/^public/u, '').replace(/\.jpg$/u, '.avif'));
-    expect(LOCALIZED_HOME_ART_CARD_POSTER).toBe('public/assets/hero/zodiacs-hero-poster.jpg');
   });
 
   it('lays the art and its shade the way the two heroes do', () => {
@@ -206,7 +211,7 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
     expect(ART_CARD_DISC).toBeGreaterThanOrEqual(128);
     expect(read('scripts/build-og-void.mjs')).toContain('public/assets/zodiac-icons/400/${s.slug}.webp');
     const config = JSON.parse(read('vercel.json')) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
-    for (const card of [HOME_ART_CARD, ...REPLACED_HOME_ART_CARDS]) {
+    for (const card of [HOME_ART_CARD, ...REPLACED_HOME_ART_CARDS, ...ART_CARD_LOCALES.map((locale) => homeArtCard(locale))]) {
       const rule = config.headers.find((entry) => entry.source === card);
       expect(rule?.headers.find((header) => header.key === 'Cache-Control')?.value, card).toBe('public, max-age=31536000, immutable');
     }
@@ -422,7 +427,16 @@ describe('the Spanish, French, Italian and Portuguese art cards', () => {
     expect(LOCALIZED_ART_CARDS).toHaveLength(4 * (1 + 12 + 1) + 1);
     expect(new Set(LOCALIZED_ART_CARDS).size).toBe(LOCALIZED_ART_CARDS.length);
     expect(homeArtCard('en')).toBe(HOME_ART_CARD);
-    expect(homeArtCard('es')).toBe(`${ART_CARD_DIR}/es/home.jpg`);
+    // The homepage cards on the v6 poster under dated names; those on the earlier poster stay published, counted here.
+    expect(LOCALIZED_HOME_ART_CARD_STAMP).toBe('20261210');
+    expect(homeArtCard('es')).toBe(`${ART_CARD_DIR}/es/home-20261210.jpg`);
+    expect(REPLACED_LOCALIZED_HOME_ART_CARDS).toEqual(ART_CARD_LOCALES.map((locale) => `${ART_CARD_DIR}/${locale}/home.jpg`));
+    for (const path of REPLACED_LOCALIZED_HOME_ART_CARDS) {
+      expect(LOCALIZED_ART_CARDS, path).not.toContain(path);
+      expect(readFileSync(new URL(`../../public${path}`, import.meta.url)).subarray(0, 2).toString('hex'), path).toBe('ffd8');
+    }
+    expect(read('scripts/build-og-void.mjs')).toContain('...REPLACED_LOCALIZED_HOME_ART_CARDS,');
+    expect(read('scripts/verify-og-cards.mjs')).toContain('...REPLACED_LOCALIZED_HOME_ART_CARDS,');
     expect(signArtCard('aries', 'fr')).toBe(`${ART_CARD_DIR}/fr/sign/aries-20261209.jpg`);
     expect(localizedHoroscopeArtCard('leo', 'pt')).toBe('/assets/og/v9/pt/horoscope/leo.jpg');
     for (const path of LOCALIZED_ART_CARDS) expect(ART_CARDS, path).not.toContain(path);

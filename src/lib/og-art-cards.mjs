@@ -114,13 +114,23 @@ export function signArtCard(slug, locale = 'en') {
     : `${ART_CARD_DIR}/${locale}/sign/${sign}${paintingStamp('localizedSign')}.jpg`;
 }
 
+/** The date in the localized homepage cards' names: drawn from the v6 hero poster on 2026-12-10. */
+export const LOCALIZED_HOME_ART_CARD_STAMP = '20261210';
+
 /**
- * A localized homepage's card, and that locale's fallback: `es/home.jpg`. English keeps HOME_ART_CARD.
+ * A localized homepage's card, and that locale's fallback: `es/home-20261210.jpg`. English keeps HOME_ART_CARD.
  * @param {string} [locale]
  */
 export function homeArtCard(locale = 'en') {
-  return cardLocale(locale, 'homeArtCard') === 'en' ? HOME_ART_CARD : `${ART_CARD_DIR}/${locale}/home.jpg`;
+  return cardLocale(locale, 'homeArtCard') === 'en' ? HOME_ART_CARD : `${ART_CARD_DIR}/${locale}/home-${LOCALIZED_HOME_ART_CARD_STAMP}.jpg`;
 }
+
+/**
+ * The localized homepage cards on the earlier hero poster, under their plain
+ * names, kept published byte for byte for links already shared. They count
+ * with the localized cards.
+ */
+export const REPLACED_LOCALIZED_HOME_ART_CARDS = Object.freeze(ART_CARD_LOCALES.map((locale) => `${ART_CARD_DIR}/${locale}/home.jpg`));
 
 /** The locales that publish a daily horoscope page of their own (Spanish and Portuguese). */
 export const HOROSCOPE_ART_CARD_LOCALES = Object.freeze(
@@ -323,22 +333,23 @@ export const HOME_ART_CARD_COPY = Object.freeze({
 export const HOME_ART_CARD_ALT = 'Zodiacs homepage preview: the zodiac band from the hero film, with its pastel sign discs, and the headline “See yourself through your birth chart.”';
 
 /**
- * The homepage card's poster and its cut, in the poster's own pixels: the v6
- * poster (1600 × 900, the homepage hero's first frame) across its whole width,
- * 1600 × 840 from (0, 30), drawn at three quarters, as the homepage frames it
- * on a wide screen: the headline on the left, the sign discs from Cancer to
- * Scorpio climbing to the top right.
+ * The homepage cards' poster and its cut, in the poster's own pixels, for the
+ * English card and the four localized ones alike: the v6 poster (1600 × 900,
+ * the homepage hero's first frame), 1480 × 777 from (65, -200), drawn at
+ * 1200 / 1480. The cut starts 200 pixels above the poster, so the picture
+ * sits 162 pixels down the card and its top edge fades in from the void over
+ * HOME_ART_CARD_FADE pixels. That puts the sign discs from Cancer to Scorpio
+ * and their figures below and to the right of the words: measured on the
+ * letters' ink, every disc in each of the five cards stays at least 24 pixels
+ * clear of the headline and the line under it, and each disc's square box at
+ * least 17 pixels clear of each block of lines' box (2026-12-10).
+ * No cut that fills the card keeps Cancer to Scorpio in view and clears the
+ * words, because Gemini, on the same arc, then sits under the line.
  */
 export const HOME_ART_CARD_POSTER = 'public/assets/hero/zodiacs-hero-poster-v6.jpg';
-export const HOME_ART_CARD_CROP = Object.freeze({ x: 0, y: 30, width: 1600, height: 840 });
-
-/**
- * The localized homepages' cards keep the earlier poster and its cut until
- * they are redrawn under new names: 1200 × 630 from (300, 150), drawn at full
- * size, so the sign discs from Virgo to Aquarius run across the top.
- */
-export const LOCALIZED_HOME_ART_CARD_POSTER = 'public/assets/hero/zodiacs-hero-poster.jpg';
-export const LOCALIZED_HOME_ART_CARD_CROP = Object.freeze({ x: 300, y: 150, width: 1200, height: 630 });
+export const HOME_ART_CARD_CROP = Object.freeze({ x: 65, y: -200, width: 1480, height: 777 });
+/** The card pixels over which the picture's top edge fades in from the void. */
+export const HOME_ART_CARD_FADE = 110;
 
 /** The homepage hero's scrim (src/pages/index.astro, `.hero__scrim`), layer by layer. */
 export const HOME_ART_CARD_SCRIM = Object.freeze([

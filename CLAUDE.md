@@ -268,13 +268,15 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   drift job; `scripts/build-hero-film.test.mjs` checks the set, its sizes and
   that the homes, /today/ and /learn/ use it. The earlier films and posters,
   v5 (the glyph as generated) included, stay published byte for byte. Since
-  2026-12-10 the homepage share card (`og/v8/home-20261210.jpg`, below),
-  /today/'s backdrop (the v6 poster on wide screens, the small poster on
-  phones, at the same positions) and /learn/'s closing picture (the v6 JPEG,
-  set higher in its frame, `70% 20%`, so the figures above the discs stand
-  whole) show v6; the hero crops (`src/lib/hero-crops.ts`), the localized
-  homepage cards and the other cards of `build-og-void.mjs` keep the earlier
-  poster until the owner decides)
+  2026-12-10 (owner-approved that day) the homepage share card and the four
+  localized homepage cards (`og/v8/home-20261210.jpg` and
+  `og/v8/{es,fr,it,pt}/home-20261210.jpg`, below), /today/'s backdrop (the v6
+  poster on wide screens, the small poster on phones, at the same positions,
+  with a deeper shade beside the wheel on wide screens, in English and in
+  every language) and /learn/'s closing picture (the v6 JPEG, set higher in
+  its frame, `70% 20%`, so the figures above the discs stand whole) show v6;
+  the hero crops (`src/lib/hero-crops.ts`) and the other cards of
+  `build-og-void.mjs` keep the earlier poster until the owner decides)
 - `public/assets/art/{today-sunrise,rising-star,half-moon,tools-armillary,birthday-form-candles}-{720,1200}.webp`
   ← `node scripts/build-page-art.mjs --masters <dir>` (five photographs that
   took the place of five of the 2026-11-07 brass paintings, owner-approved
@@ -541,8 +543,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   stay published for links already shared, and the run rewrites only the v2
   manifest's fallback line. The homepage card carries the hero's headline
   (ZOD-449, 2026-12-07) and redraws alone with `--only-home-art-card`; since
-  2026-12-10 it is cut from the v6 hero poster across its whole width at three
-  quarters (`HOME_ART_CARD_POSTER`, `HOME_ART_CARD_CROP`). The cards it
+  2026-12-10 it is cut from the v6 hero poster, set low and to the right with
+  its top edge fading into the void, so that every sign disc stays clear of
+  the headline and the line under it, measured on the letters (at least 24 px
+  of their ink on all five homepage cards; `HOME_ART_CARD_POSTER`,
+  `HOME_ART_CARD_CROP`, `HOME_ART_CARD_FADE`). The cards it
   replaced, the 2026-10-19 card `home-20261019.jpg` and the 2026-12-07 card on
   the earlier poster `home-20261207.jpg` (`REPLACED_HOME_ART_CARDS`), stay
   published byte for byte, in the same folder's ceiling. Since 2026-12-09 the
@@ -551,7 +556,7 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `sign/{slug}.jpg` and `horoscope/{slug}[-{surface}].jpg`, stay published
   byte for byte for links already shared (`REPLACED_SIGN_PAINTING_ART_CARDS`),
   counted in the same ceiling)
-- `public/assets/og/v8/{es,fr,it,pt}/` (`home.jpg` and `sign/{slug}-20261209.jpg`)
+- `public/assets/og/v8/{es,fr,it,pt}/` (`home-20261210.jpg` and `sign/{slug}-20261209.jpg`)
   ← `npm run data:og -- --only-localized-art-cards` (the same art cards in each locale's own
   words; it never redraws the English ones). Their words come from
   `src/lib/og-art-cards.locales.mjs` ← `npx vite-node --script
@@ -559,8 +564,12 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   the localized pages print (`src/lib/og-art-cards-copy.ts`);
   `og-art-cards.test.ts` holds both. Not in the drift job; `verify-og-cards`
   checks them, under their own 12 MiB ceiling. Each locale's homepage card is
-  also that locale's fallback, and is still cut from the earlier hero poster
-  (`LOCALIZED_HOME_ART_CARD_POSTER`) until the owner decides. The 48 sign guide cards show the sign
+  also that locale's fallback; since 2026-12-10 it is drawn on the v6 hero
+  poster in the English card's cut, under a dated name (`homeArtCard`,
+  `LOCALIZED_HOME_ART_CARD_STAMP`), and redraws alone with
+  `--only-localized-home-art-cards`. The cards on the earlier poster,
+  `home.jpg`, stay published byte for byte for links already shared
+  (`REPLACED_LOCALIZED_HOME_ART_CARDS`), counted in the same ceiling. The 48 sign guide cards show the sign
   paintings of 2026-12-09, under dated names (`SIGN_PAINTING_CARD_STAMP`), and
   stay here as published; the Spanish and Portuguese horoscope cards drawn on
   them are in `og/v9/` (below). The cards on the earlier paintings,

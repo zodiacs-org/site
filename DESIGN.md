@@ -106,12 +106,14 @@ The homepage, the twelve sign guides and their horoscopes share as art cards
 names and the homepage headline in EB Garamond and the lockup in the footer
 row.
 
-- The homepage card shows the whole width of the hero film's poster at three
-  quarters of its size, the sign discs from Cancer to Scorpio climbing to the
-  top right with their figures above them, under the hero's scrim, with the
-  hero's headline and the first half of its caption. Every page without a
-  card of its own shows it too. The localized homepage cards keep the earlier
-  poster's full-size cut until they are redrawn under new names.
+- The homepage card shows the hero film's poster set low and to the right,
+  its top edge fading into the void, the sign discs from Cancer to Scorpio
+  climbing to the right below and beside the words with their figures above
+  them, under the hero's scrim, with the hero's headline and the first half
+  of its caption. No disc touches a letter: each stays at least 24 px clear of
+  the words' ink on the English card and on each localized one, which use the
+  same cut in their own words. Every page without a card of its own shows it
+  too.
 - A sign guide's card is its hero: the sign's art panel on the right in the
   hero's shade, and on the left the sign's pastel disc, drawn large (144 px,
   the owner's call, so it reads when a chat app shows the card small), the

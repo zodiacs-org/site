@@ -129,6 +129,9 @@ describe('homepage hero film v6', () => {
       expect(source, path).toContain("background-image: url('/assets/hero/zodiacs-hero-poster-small-v6.avif');");
       expect(source, path).toContain('href="/assets/hero/zodiacs-hero-poster-small-v6.avif" media="(max-width: 760px)"');
       expect(source, path).toContain('href="/assets/hero/zodiacs-hero-poster-v6.avif" media="(min-width: 761px)"');
+      // Beside the wheel the desktop shade is deeper on the v6 picture, so the
+      // wheel stays the brightest thing; the text's side keeps its stops.
+      expect(source, path).toContain('rgba(6, 7, 9, 0.9) 42%, rgba(6, 7, 9, 0.76) 64%, rgba(6, 7, 9, 0.7) 100%)');
       expect(source, path).not.toMatch(earlier);
     }
     const learn = read('src/pages/learn/index.astro');
