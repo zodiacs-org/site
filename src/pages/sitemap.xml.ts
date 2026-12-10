@@ -988,6 +988,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The hero film and its posters again, v6: the same film with the Cancer circle's glyph laid level
   // (scripts/build-hero-clip-cancer.py, 2026-12-10), on the day of the daily edition it was built with, last so it wins.
   ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-10'] as const),
+  // The 2027 almanac's one hero button, the key to its chapters' sky marks and its example January's focus days
+  // without a verdict (ZOD-461), on the day of the daily edition it was built with, last so it wins.
+  ['/2027-yearbook/', '2026-12-10'] as const,
 ]);
 
 function getLastmod(loc: string): string {

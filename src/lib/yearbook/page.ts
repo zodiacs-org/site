@@ -15,17 +15,20 @@ import { ALMANAC_WORDS as W } from './copy';
 // Build time only: the page and the assistant's site guide run this, never the browser.
 import { CHECKOUT_WORDS as C } from './copy-checkout';
 
-export interface AlmanacPageLink {
+export interface AlmanacPageCta {
   href: string;
   label: string;
-  quiet: boolean;
 }
 
 export interface AlmanacPage {
   description: string;
   heroLede: string;
-  /** The hero's links: down to the chart, and with checkout on, to the offer. */
-  links: AlmanacPageLink[];
+  /**
+   * The hero's one button, down to the chart chooser, which the island opens
+   * on the same click. No price in either build: with checkout on, the offer
+   * follows the reader's January.
+   */
+  cta: AlmanacPageCta;
   chaptersLede: string;
   /** Each chapter's tag, by month index, or null for none. */
   chapterTags: (string | null)[];
@@ -55,9 +58,7 @@ export function almanacPage(checkout: boolean): AlmanacPage {
   return {
     description,
     heroLede: checkout ? C.heroLede : W.heroLede,
-    links: checkout
-      ? [{ href: '#almanac', label: C.offerFree, quiet: false }, { href: '#unlock', label: C.offerFull, quiet: true }]
-      : [{ href: '#almanac', label: W.heroLink, quiet: false }],
+    cta: { href: '#almanac', label: checkout ? C.heroCta : W.heroCta },
     chaptersLede: checkout ? C.chaptersLede : W.chaptersLede,
     chapterTags: Array.from({ length: 12 }, (_, month) => {
       if (month === FREE_MONTH) return checkout ? C.chapterFree : W.chapterOpen;

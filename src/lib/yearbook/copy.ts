@@ -15,6 +15,7 @@
  * (docs/positioning/site.md).
  */
 import type { DriverTone } from '../year-score/reading';
+import type { ScoreTier } from '../year-score/tier';
 import type { ScorePoint, SlowPlanet } from '../year-score/core';
 
 export type MonthCharacter = 'focus' | 'balanced' | 'reset';
@@ -133,8 +134,8 @@ export const ALMANAC_WORDS = {
   kicker: 'The 2027 almanac',
   heroTitle: 'Your 2027 almanac',
   heroLede: 'A personal timing calendar for January 2027: the days to start things, the turning points that land on your chart and the days to slow down and reset. Read from your own birth chart and calculated in your browser, for your calendar app or for paper.',
-  /** The hero's one link, down to the chart chooser. */
-  heroLink: 'Your January 2027, free and calculated in your browser',
+  /** The hero's one button: down to the chart chooser, which it opens. */
+  heroCta: 'Your January 2027, free and calculated in your browser',
   noscript: 'The almanac is worked out in the page and needs JavaScript. The twelve chapters below work without it.',
 
   // ── Whose year ───────────────────────────────────────────────────────
@@ -164,7 +165,19 @@ export const ALMANAC_WORDS = {
   ].filter(Boolean).join(' · '),
   yearScoreLabel: 'Year score',
   outOfTen: 'of 10',
-  yearScoreNote: 'How the slow planets meet your chart across 2027. Five is an ordinary year.',
+  /**
+   * The cover's summary for each tier, in the almanac's own words: the Year
+   * Ahead Score's (src/lib/year-score/tier.ts) points at "the months below",
+   * which the cover has no need of. True of either edition.
+   */
+  coverTier: {
+    open: 'The slow planets mostly help your chart across 2027. Tradition reads a year like this as a good window to start things and build.',
+    supportive: 'More of the slow planets’ weather helps your chart than presses on it across 2027. A good year to build on what already works.',
+    balanced: 'Support and pressure arrive in about equal measure across 2027, each leading in its own months.',
+    pressure: 'The slow planets ask more of your chart than they give across 2027. Astrology reads this as a year for patience and follow through: steady work, simple plans and rest taken seriously.',
+    'heavy-pressure': 'The slow planets press hard on your chart across 2027. Tradition reads this as a demanding year: keep commitments clear and let patient work do the building.',
+  } as Record<ScoreTier['key'], string>,
+  yearScoreNote: 'Scored from 0 to 10, where 5 is an ordinary year.',
   /** The cover's basis, with the reading's confidence beside it rather than beside the score or the tier. */
   coverBasis: (confidence: number, timeKnown: boolean) => `Read from the slow planets’ contacts to your Sun, ${timeKnown ? 'Moon, ' : ''}Mercury, Venus and Mars across 2027. Reading confidence ${confidence}%.`,
   unknownTime: UNKNOWN_TIME,
@@ -172,28 +185,38 @@ export const ALMANAC_WORDS = {
   allYearTitle: 'All year long',
   paceTitle: 'Pace by month',
   paceLede: 'Each month from 0 to 10. Above 6.5 more of the sky helps than presses; under 3.5 more presses than helps.',
-  /** The January edition's ribbon: January's number, and the dates every month shares. */
-  paceLedeJanuary: 'January from 0 to 10, where 5 is an ordinary month. Across the year are the dates everyone shares: the eclipses and Mercury’s retrogrades, in the hue of each month’s season.',
-  ribbonLabel: (full: boolean) => (full ? 'Pace by month across 2027, with the year’s eclipses and Mercury’s retrogrades' : 'January’s pace, with the eclipses and Mercury’s retrogrades of 2027'),
+  /** The January edition's ribbon: every month's pace, January's page below it, and the dates the other months share. */
+  paceLedeJanuary: 'Each month from 0 to 10, where 5 is an ordinary month, with the eclipses and Mercury’s retrogrades of 2027. January’s page is below; choose another month for the dates everyone shares in it.',
+  ribbonLabel: 'Pace by month across 2027, with the year’s eclipses and Mercury’s retrogrades',
   ribbonMonths: 'The months of 2027',
   ribbonMonth: (name: string, score: string, character: string) => `${name}: pace ${score} of 10, ${character}`,
   ribbonShared: (name: string) => `${name}: the dates everyone shares`,
+  /** The ribbon's bars and marks, as its key names them: a bar's style says the month's character, never its season's hue. */
   ribbonKey: {
+    focus: 'Focus month',
+    even: 'Even month',
+    reset: 'Reset month',
     solar: 'Solar eclipse',
     lunar: 'Lunar eclipse',
     mercury: 'Mercury retrograde',
-    focus: 'Focus month',
-    reset: 'Reset month',
   },
   /** "Capricorn season": the sign the Sun holds for most of the month. */
   season: (sign: string) => `${cap(sign)} season`,
+  /** The cover line sits behind this, closed, so the tools stay short for anyone not printing a gift. */
+  dedicationToggle: 'Add a gift line to the printed cover (optional)',
   dedicationLabel: 'A line for the printed cover',
   dedicationHelp: 'Optional, for a printed gift. It goes on the cover only.',
   dedicationPlaceholder: 'For Sam',
   januaryLabel: 'January edition',
   fullLabel: 'Full edition',
+  /** The shortcuts under the cover, so nobody scrolls past twelve months to export or share. */
+  jumpLabel: 'Shortcuts',
+  jumpCalendar: 'Add to calendar',
+  jumpPrint: 'Print / PDF',
+  jumpShare: 'Share cover',
 
   // ── Calendar and print ───────────────────────────────────────────────
+  toolsTitle: 'Calendar and print',
   calendarButton: (full: boolean) => (full ? 'Add 2027 to my calendar' : 'Add January to my calendar'),
   printButton: 'Print or save as PDF',
   /** As the file is written (src/lib/yearbook/calendar.ts): the month notes on the 1st carry no reminder. */
