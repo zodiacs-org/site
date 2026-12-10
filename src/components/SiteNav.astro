@@ -530,6 +530,14 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
   }
   .nav__link:hover { color: var(--text); background: rgba(198, 204, 218, 0.07); }
   .nav__link[aria-current='page'] { color: var(--text); }
+  /* French words run longer: "Aujourd’hui" is 98px where "Hoy" is 48px, and
+     "Comprendre" carries its EN tag, so the five labels need 496px of a 484px
+     row and overlapped once French gained Today. French gets its own fixed
+     tracks and 2px less padding on each side of a label. */
+  .nav--localized.nav--with-today:lang(fr) .nav__links {
+    grid-template-columns: 72px 77px 95px 132px minmax(0, 1fr);
+  }
+  .nav--localized.nav--with-today:lang(fr) .nav__link { padding-inline: 9px; }
   .nav__link--deferred,
   .nav__chip--deferred {
     flex-direction: row;
