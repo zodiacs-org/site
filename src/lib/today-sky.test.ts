@@ -7,6 +7,7 @@ import type { Daily } from './daily';
 import { HOUSE_THEME } from './daily';
 import {
   aspectsToday,
+  comingEventSentence,
   comingUp,
   degreeMinutes,
   editionDayEvents,
@@ -140,5 +141,30 @@ describe('Sky today facts', () => {
     expect(aspects.every((aspect) => aspect.orb <= 3)).toBe(true);
     const exact = daily.events.filter((event) => event.kind === 'aspect' && event.at.startsWith(daily.date));
     expect(aspects.filter((aspect) => aspect.exactAt)).toHaveLength(exact.length);
+  });
+});
+
+describe('the next event as a sentence', () => {
+  const event = (kind: 'ingress' | 'lunation' | 'station' | 'eclipse' | 'aspect', title: string, body: string, sign: string, other?: string) => ({
+    at: '2026-12-12T22:18:40.000Z', kind, title, body, sign, other, detail: '',
+  });
+  it('words each kind of event plainly, without its time', () => {
+    expect(comingEventSentence(event('station', 'Neptune stations direct', 'Neptune', 'pisces'))).toBe('Neptune turns direct');
+    expect(comingEventSentence(event('station', 'Mercury stations retrograde', 'Mercury', 'aries'))).toBe('Mercury turns retrograde');
+    expect(comingEventSentence(event('ingress', 'Sun enters Capricorn', 'Sun', 'capricorn'))).toBe('The Sun enters Capricorn');
+    expect(comingEventSentence(event('ingress', 'Venus enters Aquarius', 'Venus', 'aquarius'))).toBe('Venus enters Aquarius');
+    expect(comingEventSentence(event('lunation', 'Full moon in Cancer', 'Moon', 'cancer'))).toBe('The full moon falls in Cancer');
+    expect(comingEventSentence(event('lunation', 'New moon in Capricorn', 'Moon', 'capricorn'))).toBe('The new moon falls in Capricorn');
+    expect(comingEventSentence(event('eclipse', 'Total solar eclipse in Aquarius', 'Sun', 'aquarius'))).toBe('A total solar eclipse peaks in Aquarius');
+    expect(comingEventSentence(event('aspect', 'Venus square Mars', 'Venus', 'aquarius', 'Mars'))).toBe('Venus and Mars form an exact square');
+    expect(comingEventSentence(event('aspect', 'Jupiter trine Sun', 'Jupiter', 'leo', 'Sun'))).toBe('Jupiter and the Sun form an exact trine');
+  });
+
+  it('words every event the edition lists as coming', () => {
+    for (const coming of comingUp(daily, catalogs, eclipseData.eclipses, eventsData.pages)) {
+      const sentence = comingEventSentence(coming);
+      expect(sentence, coming.title).toMatch(/^[A-Z][\w ]+ (turns|enters|falls|peaks|form) [\w ]+$/u);
+      expect(sentence).not.toMatch(/stations|today/iu);
+    }
   });
 });
