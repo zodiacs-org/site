@@ -1,15 +1,18 @@
 /**
- * The homepage hero film, v5 (approved picture of 2026-12-09), and the
- * posters cut from its first frame.
+ * The homepage hero film, v6, and the posters cut from its first frame: the
+ * film approved on 2026-12-09 (v5) with the Cancer circle's glyph laid level,
+ * patched frame by frame, with no new generation.
  *
  *   node scripts/build-hero-film.mjs --source <clip.mp4> [--work <dir>]
  *
- * <clip.mp4> is the generated clip, which is not in the repository: Kling 3.0
- * (4K mode, 5 s, no sound) from the approved picture as its start frame,
- * Higgsfield job e50a3bc1-8ced-4f28-9d43-e2ab47698965, 3840 x 2160, 121
- * frames at 24 fps. The picture and the start frame come from
- * scripts/build-hero-picture.mjs; docs/platform/zodiacs-ai/CARD-ART.md
- * ("Homepage hero film") has the prompt and settings.
+ * <clip.mp4> is the generated clip with its Cancer glyph laid again, which is
+ * not in the repository: Kling 3.0 (4K mode, 5 s, no sound) from the approved
+ * picture as its start frame, Higgsfield job
+ * e50a3bc1-8ced-4f28-9d43-e2ab47698965, 3840 x 2160, 121 frames at 24 fps,
+ * through scripts/build-hero-clip-cancer.py. The picture and the start frame
+ * come from scripts/build-hero-picture.mjs; docs/platform/zodiacs-ai/CARD-ART.md
+ * ("Homepage hero film") has the prompt and settings. The v5 film was cut the
+ * same way from the clip as generated.
  *
  * The film plays the clip forward and then backward (frames 0 to 120, then
  * 119 to 1), 240 frames, 10 s, so the page's looping <video> returns to its
@@ -19,14 +22,14 @@
  * over its poster without a visible change.
  *
  * Writes into public/assets/hero/, under new names (every earlier hero file
- * stays published, byte for byte):
- *   zodiacs-hero-v5.mp4                         H.264, 1920 x 1080
- *   zodiacs-hero-v5-av1.mp4                     AV1, 1920 x 1080
- *   zodiacs-hero-poster-v5.avif / .jpg          1600 x 900, the whole frame
- *   zodiacs-hero-poster-mobile-v5.avif          1440 x 1080, the middle 4:3
- *   zodiacs-hero-poster-mobile-narrow-v5.avif   970 x 1080, the middle of it
- *   zodiacs-hero-poster-ru-v5.avif              1440 x 810, the whole frame
- *   zodiacs-hero-poster-ru-mobile-v5.avif       420 x 810, the middle of it
+ * stays published, byte for byte, v5 included):
+ *   zodiacs-hero-v6.mp4                         H.264, 1920 x 1080
+ *   zodiacs-hero-v6-av1.mp4                     AV1, 1920 x 1080
+ *   zodiacs-hero-poster-v6.avif / .jpg          1600 x 900, the whole frame
+ *   zodiacs-hero-poster-mobile-v6.avif          1440 x 1080, the middle 4:3
+ *   zodiacs-hero-poster-mobile-narrow-v6.avif   970 x 1080, the middle of it
+ *   zodiacs-hero-poster-ru-v6.avif              1440 x 810, the whole frame
+ *   zodiacs-hero-poster-ru-mobile-v6.avif       420 x 810, the middle of it
  * The phone cuts are centred and full height, as the page shows the film
  * (object-fit: cover), so poster and film show the same pixels on a phone.
  * The Russian phone cut keeps the earlier one's 420 x 810 shape and budget,
@@ -74,12 +77,12 @@ const MP4 = ['-an', '-map_metadata', '-1', '-movflags', '+faststart', '-fflags',
 const AVIF = { effort: 9, chromaSubsampling: '4:2:0' };
 /** AVIF quality per poster, each chosen to stay near the byte size of the poster it replaces. */
 export const POSTERS = {
-  desktop: { name: 'zodiacs-hero-poster-v5', width: 1600, height: 900, quality: 38 },
-  mobile: { name: 'zodiacs-hero-poster-mobile-v5', width: 1440, height: 1080, quality: 40 },
-  narrow: { name: 'zodiacs-hero-poster-mobile-narrow-v5', width: 970, height: 1080, quality: 41 },
+  desktop: { name: 'zodiacs-hero-poster-v6', width: 1600, height: 900, quality: 38 },
+  mobile: { name: 'zodiacs-hero-poster-mobile-v6', width: 1440, height: 1080, quality: 40 },
+  narrow: { name: 'zodiacs-hero-poster-mobile-narrow-v6', width: 970, height: 1080, quality: 41 },
   // The Russian pair stays inside the budgets scripts/check-i18n-r2-ru.mjs sets (48 KB and 33 KB).
-  ru: { name: 'zodiacs-hero-poster-ru-v5', width: 1440, height: 810, quality: 38 },
-  ruMobile: { name: 'zodiacs-hero-poster-ru-mobile-v5', width: 420, height: 810, quality: 58 },
+  ru: { name: 'zodiacs-hero-poster-ru-v6', width: 1440, height: 810, quality: 38 },
+  ruMobile: { name: 'zodiacs-hero-poster-ru-mobile-v6', width: 420, height: 810, quality: 58 },
 };
 /** The JPEG fallback, near the earlier one's 190 KB. */
 const JPEG = { quality: 78, mozjpeg: true };
@@ -100,8 +103,8 @@ run('ffmpeg', ['-v', 'error', '-y', '-i', source, '-filter_complex',
   `[f][b]concat=n=2:v=1:a=0,setpts=N/(${FILM.fps}*TB)[v]`,
   '-map', '[v]', '-r', String(FILM.fps), '-c:v', 'ffv1', palindrome]);
 
-const h264 = join(outDir, 'zodiacs-hero-v5.mp4');
-const av1 = join(outDir, 'zodiacs-hero-v5-av1.mp4');
+const h264 = join(outDir, 'zodiacs-hero-v6.mp4');
+const av1 = join(outDir, 'zodiacs-hero-v6-av1.mp4');
 /** Two passes at the codec's bitrate; the first pass writes only its log. */
 const encode = (codec, prefix, out) => {
   const log = join(work, prefix);

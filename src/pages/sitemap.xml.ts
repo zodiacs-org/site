@@ -985,6 +985,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The support page now ends with contact and policy links, without a signup form (2026-12-09), and answers the
   // common questions about Zodiacs in ChatGPT (2026-12-10).
   ['/support/', '2026-12-10'] as const,
+  // The hero film and its posters again, v6: the same film with the Cancer circle's glyph laid level
+  // (scripts/build-hero-clip-cancer.py, 2026-12-10), on the day of the daily edition it was built with, last so it wins.
+  ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-10'] as const),
 ]);
 
 function getLastmod(loc: string): string {
