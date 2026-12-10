@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "tools-today-local-fr-it-1713b1b6b0d3",
-  "baseCommit": "1713b1b6b0d32707d736a9bfe2360a91a8186dd4",
+  "id": "tools-today-local-fr-it-455dab1831d8",
+  "baseCommit": "455dab1831d83ac265df3b0ad4d5df4e63a89b10",
   "protectedPaths": [
     "src/pages/fr/tools/index.astro",
     "src/pages/it/tools/index.astro"
