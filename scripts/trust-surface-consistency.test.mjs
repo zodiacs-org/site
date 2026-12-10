@@ -237,11 +237,11 @@ describe('homepage social card', () => {
     expect(seo).toContain('<meta property="og:image:type" content={imageType} />');
     expect(seo).toContain('<meta name="twitter:image" content={imageUrl} />');
     expect(createHash('sha256').update(bytes).digest('hex'))
-      // The 2026-12-10 art card: the v6 hero poster set low and to the right,
-      // its top edge fading into the void, so no sign disc comes near the
-      // words, with the hero's headline (ZOD-449) in the display serif and the
-      // brand lockup (src/lib/og-art-cards.mjs, DESIGN.md).
-      .toBe('37e28b832660b33c57bfef10d4e2ba4a9592e242edc55789f7e002bcc0c52e72');
+      // The 2026-12-10 art card: the v6 hero poster across its whole width at
+      // three quarters, nudged right, the discs near the words dimmed where
+      // they sit, with the hero's headline (ZOD-449) in the display serif and
+      // the brand lockup (src/lib/og-art-cards.mjs, DESIGN.md).
+      .toBe('71f444b2bc439eae2dedf75ffffca12cb88e15d6d0052124d90dfc3429199500');
     // The cards it replaced stay published, unchanged, for links already
     // shared: the 2026-12-07 art card on the earlier poster, the 2026-10-19
     // art card with the earlier headline, and the v2 card before it.

@@ -335,21 +335,54 @@ export const HOME_ART_CARD_ALT = 'Zodiacs homepage preview: the zodiac band from
 /**
  * The homepage cards' poster and its cut, in the poster's own pixels, for the
  * English card and the four localized ones alike: the v6 poster (1600 × 900,
- * the homepage hero's first frame), 1480 × 777 from (65, -200), drawn at
- * 1200 / 1480. The cut starts 200 pixels above the poster, so the picture
- * sits 162 pixels down the card and its top edge fades in from the void over
- * HOME_ART_CARD_FADE pixels. That puts the sign discs from Cancer to Scorpio
- * and their figures below and to the right of the words: measured on the
- * letters' ink, every disc in each of the five cards stays at least 24 pixels
- * clear of the headline and the line under it, and each disc's square box at
- * least 17 pixels clear of each block of lines' box (2026-12-10).
- * No cut that fills the card keeps Cancer to Scorpio in view and clears the
- * words, because Gemini, on the same arc, then sits under the line.
+ * the homepage hero's first frame) across its whole width at three quarters,
+ * 1600 × 840 from (-72, 0). The cut starts 72 pixels left of the poster, so
+ * the picture sits 54 pixels to the right, its left edge fading in from the
+ * void over HOME_ART_CARD_FADE pixels. The Sun medallion, the planets, the
+ * discs from Cancer to Scorpio and their figures are all in view; no cut of
+ * the whole width keeps every disc clear of the words, so the discs that come
+ * near them are dimmed where they sit (HOME_ART_CARD_DIMMED).
  */
 export const HOME_ART_CARD_POSTER = 'public/assets/hero/zodiacs-hero-poster-v6.jpg';
-export const HOME_ART_CARD_CROP = Object.freeze({ x: 65, y: -200, width: 1480, height: 777 });
-/** The card pixels over which the picture's top edge fades in from the void. */
-export const HOME_ART_CARD_FADE = 110;
+export const HOME_ART_CARD_CROP = Object.freeze({ x: -72, y: 0, width: 1600, height: 840 });
+/** The card pixels over which the picture's left edge fades in from the void. */
+export const HOME_ART_CARD_FADE = 64;
+
+/** The v6 poster's sign discs, centre and radius in its own pixels (measured 2026-12-10). */
+export const HOME_ART_CARD_DISCS = Object.freeze({
+  taurus: Object.freeze([447, 813, 65]),
+  gemini: Object.freeze([562, 642, 59]),
+  cancer: Object.freeze([703, 500, 55]),
+  leo: Object.freeze([870, 397, 52]),
+  virgo: Object.freeze([1050, 327, 51]),
+  libra: Object.freeze([1243, 293, 50]),
+  scorpio: Object.freeze([1443, 290, 49]),
+});
+
+/**
+ * The discs each homepage card dims where they sit: those whose square box
+ * comes within 12 pixels of the words' ink (the headline, the line under it
+ * and the footer row), measured on each card's own words on 2026-12-10. A
+ * dimmed disc sits as dim as the Cancer disc behind the words of the
+ * 2026-12-07 card, or dimmer; the others keep the picture's own light.
+ */
+export const HOME_ART_CARD_DIMMED = Object.freeze({
+  en: Object.freeze(['taurus', 'gemini']),
+  es: Object.freeze(['taurus', 'gemini', 'cancer']),
+  fr: Object.freeze(['taurus', 'gemini']),
+  it: Object.freeze(['taurus', 'gemini', 'cancer']),
+  pt: Object.freeze(['taurus', 'gemini', 'cancer']),
+});
+/** How dark a dimmed disc's shade is at its middle, and how it eases out: [radius × disc radius, share of that darkness]. */
+export const HOME_ART_CARD_DIM = 0.8;
+export const HOME_ART_CARD_DIM_FALLOFF = Object.freeze([[1, 1], [1.2, 0.8], [1.45, 0.48], [1.7, 0.2], [2, 0]]);
+
+/**
+ * A deeper shade behind the homepage cards' words, under the hero's scrim:
+ * the column of text is shaded further, easing out before the discs on the
+ * right, so every line reads at least as clearly as on the 2026-12-07 card.
+ */
+export const HOME_ART_CARD_TEXT_SHADE = 'linear-gradient(90deg, rgba(6, 7, 9, 0.4) 0%, rgba(6, 7, 9, 0.4) 36%, rgba(6, 7, 9, 0) 46%)';
 
 /** The homepage hero's scrim (src/pages/index.astro, `.hero__scrim`), layer by layer. */
 export const HOME_ART_CARD_SCRIM = Object.freeze([

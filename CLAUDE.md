@@ -543,11 +543,13 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   stay published for links already shared, and the run rewrites only the v2
   manifest's fallback line. The homepage card carries the hero's headline
   (ZOD-449, 2026-12-07) and redraws alone with `--only-home-art-card`; since
-  2026-12-10 it is cut from the v6 hero poster, set low and to the right with
-  its top edge fading into the void, so that every sign disc stays clear of
-  the headline and the line under it, measured on the letters (at least 24 px
-  of their ink on all five homepage cards; `HOME_ART_CARD_POSTER`,
-  `HOME_ART_CARD_CROP`, `HOME_ART_CARD_FADE`). The cards it
+  2026-12-10 it is cut from the v6 hero poster across its whole width at three
+  quarters, nudged right, its left edge fading in from the void; the sign
+  discs whose box comes within 12 px of the words' ink on a card are dimmed
+  where they sit, as dim as the 2026-12-07 card's Cancer behind its words or
+  dimmer, under a deeper shade behind the words, and the others keep their
+  light (`HOME_ART_CARD_POSTER`, `HOME_ART_CARD_CROP`, `HOME_ART_CARD_FADE`,
+  `HOME_ART_CARD_DIMMED`, `HOME_ART_CARD_TEXT_SHADE`). The cards it
   replaced, the 2026-10-19 card `home-20261019.jpg` and the 2026-12-07 card on
   the earlier poster `home-20261207.jpg` (`REPLACED_HOME_ART_CARDS`), stay
   published byte for byte, in the same folder's ceiling. Since 2026-12-09 the

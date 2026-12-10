@@ -314,9 +314,10 @@ change the picture.
 
 Since 2026-12-10 the homepage's share card and the four localized homepage
 cards (`og/v8/home-20261210.jpg` and `og/v8/{es,fr,it,pt}/home-20261210.jpg`:
-the v6 poster at 1200 / 1480, set 162 px down the card and fading in from the
-void at its top edge, under the hero's scrim, so every sign disc stays at
-least 24 px clear of the words' ink), /today/'s backdrop (the v6 poster on
+the v6 poster across its whole width at three quarters, nudged 54 px right
+and fading in from the void at its left edge, under the hero's scrim, the
+discs that come within 12 px of a card's words dimmed where they sit and a
+deeper shade behind the words), /today/'s backdrop (the v6 poster on
 wide screens, with a deeper shade beside the wheel, and its whole frame at
 720 x 405, `zodiacs-hero-poster-small-v6.avif`, on phones) and /learn/'s
 closing panel (the v6 JPEG) show the v6 picture. The crops of the earlier

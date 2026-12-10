@@ -17,9 +17,14 @@ import {
   HOME_ART_CARD_ALT,
   HOME_ART_CARD_COPY,
   HOME_ART_CARD_CROP,
+  HOME_ART_CARD_DIM,
+  HOME_ART_CARD_DIM_FALLOFF,
+  HOME_ART_CARD_DIMMED,
+  HOME_ART_CARD_DISCS,
   HOME_ART_CARD_FADE,
   HOME_ART_CARD_POSTER,
   HOME_ART_CARD_SCRIM,
+  HOME_ART_CARD_TEXT_SHADE,
   LOCALIZED_HOME_ART_CARD_STAMP,
   REPLACED_HOME_ART_CARDS,
   REPLACED_LOCALIZED_HOME_ART_CARDS,
@@ -159,15 +164,41 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
     }
     const { x, y, width, height } = HOME_ART_CARD_CROP;
     expect(width / height).toBeCloseTo(1200 / 630, 6);
-    // The picture fills the card to its right and bottom edges and stays inside the poster's width.
-    expect(x).toBeGreaterThanOrEqual(0);
+    // The poster's whole width at three quarters, nudged right: the picture fills the card's top,
+    // right and bottom edges, the Sun medallion whole at the top, and its left edge fades in from
+    // the void rather than ending in a line.
+    expect(HOME_ART_CARD_CROP).toEqual({ x: -72, y: 0, width: 1600, height: 840 });
+    expect(y).toBeGreaterThanOrEqual(0);
     expect(x + width).toBeLessThanOrEqual(1600);
     expect(y + height).toBeLessThanOrEqual(900);
-    // It sits lower than the poster's top, so the discs pass below and to the right of the words,
-    // and its top edge fades in from the void rather than ending in a line.
-    expect(HOME_ART_CARD_CROP).toEqual({ x: 65, y: -200, width: 1480, height: 777 });
     expect(HOME_ART_CARD_FADE).toBeGreaterThan(0);
-    expect(read('scripts/build-og-void.mjs')).toContain('mask-image: linear-gradient(180deg, transparent ${top}px, #000 ${top + HOME_ART_CARD_FADE}px)');
+    const generator = read('scripts/build-og-void.mjs');
+    expect(generator).toContain('linear-gradient(90deg, transparent ${left}px, #000 ${left + HOME_ART_CARD_FADE}px)');
+    // Every disc from Cancer to Scorpio is on the card, whole.
+    const scale = 1200 / width;
+    for (const sign of ['cancer', 'leo', 'virgo', 'libra', 'scorpio']) {
+      const [px, py, pr] = HOME_ART_CARD_DISCS[sign as keyof typeof HOME_ART_CARD_DISCS];
+      expect((px - pr - x) * scale, sign).toBeGreaterThanOrEqual(0);
+      expect((px + pr - x) * scale, sign).toBeLessThanOrEqual(1200);
+      expect((py - pr - y) * scale, sign).toBeGreaterThanOrEqual(0);
+    }
+    // The discs that come near each card's words are dimmed where they sit, under a round shade
+    // that eases out past their rim; Leo to Scorpio stay clear of the words and keep their light.
+    expect(Object.keys(HOME_ART_CARD_DIMMED).sort()).toEqual(['en', ...ART_CARD_LOCALES].sort());
+    for (const [locale, signs] of Object.entries(HOME_ART_CARD_DIMMED)) {
+      for (const sign of signs) expect(Object.keys(HOME_ART_CARD_DISCS), `${locale} ${sign}`).toContain(sign);
+      for (const sign of ['leo', 'virgo', 'libra', 'scorpio']) expect(signs, locale).not.toContain(sign);
+      expect(signs, locale).toContain('gemini');
+    }
+    expect(HOME_ART_CARD_DIM).toBeGreaterThanOrEqual(0.75);
+    expect(HOME_ART_CARD_DIM).toBeLessThan(1);
+    expect(HOME_ART_CARD_DIM_FALLOFF[0]).toEqual([1, 1]);
+    expect(HOME_ART_CARD_DIM_FALLOFF.at(-1)?.[1]).toBe(0);
+    expect(generator).toContain('HOME_ART_CARD_DIMMED[locale].map((sign) => {');
+    expect(generator).toContain('{ localized: true, locale })');
+    // The words' column is shaded further under the hero's scrim, easing out before the discs.
+    expect(generator).toContain("[...HOME_ART_CARD_SCRIM, HOME_ART_CARD_TEXT_SHADE].join(', ')");
+    expect(HOME_ART_CARD_TEXT_SHADE).toMatch(/^linear-gradient\(90deg, /u);
     // All five homepage cards are cut from the poster the homepage shows.
     expect(HOME_ART_CARD_POSTER).toBe('public/assets/hero/zodiacs-hero-poster-v6.jpg');
     expect(home).toContain(HOME_ART_CARD_POSTER.replace(/^public/u, '').replace(/\.jpg$/u, '.avif'));

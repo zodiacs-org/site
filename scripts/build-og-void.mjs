@@ -116,9 +116,14 @@ const {
   HOME_ART_CARD,
   HOME_ART_CARD_COPY,
   HOME_ART_CARD_CROP,
+  HOME_ART_CARD_DIM,
+  HOME_ART_CARD_DIM_FALLOFF,
+  HOME_ART_CARD_DIMMED,
+  HOME_ART_CARD_DISCS,
   HOME_ART_CARD_FADE,
   HOME_ART_CARD_POSTER,
   HOME_ART_CARD_SCRIM,
+  HOME_ART_CARD_TEXT_SHADE,
   SIGN_ART_CARD_ART,
   SIGN_ART_CARD_SHADE,
   THESIS_ART_CARD,
@@ -579,20 +584,37 @@ const ART = { poster: null, signs: {}, icons: {}, twins: null, clock: null };
 
 /**
  * The homepage: the v6 poster at its cut (HOME_ART_CARD_POSTER,
- * HOME_ART_CARD_CROP), the hero's scrim, its headline bottom left. The cut
- * starts above the poster, so the picture's top edge fades in from the void.
- * A localized homepage's headline steps down until it takes three lines at
- * most (`data-fit-height`), so it stays clear of the sign discs.
+ * HOME_ART_CARD_CROP), the hero's scrim, its headline bottom left. Where the
+ * cut starts left of or above the poster, the picture's edge fades in from
+ * the void. The sign discs that come near the words on this card
+ * (HOME_ART_CARD_DIMMED) are dimmed where they sit, under a soft round shade
+ * that eases out past their rim. A localized homepage's headline steps down
+ * until it takes three lines at most (`data-fit-height`).
  */
-function artHomeCard(copy = HOME_ART_CARD_COPY, footer = OG_EN.site, { localized = false } = {}) {
+function artHomeCard(copy = HOME_ART_CARD_COPY, footer = OG_EN.site, { localized = false, locale = 'en' } = {}) {
   const { x, y, width } = HOME_ART_CARD_CROP;
   const scale = 1200 / width;
+  const left = Math.max(0, -x * scale);
   const top = Math.max(0, -y * scale);
-  const fade = top > 0 ? ` -webkit-mask-image: linear-gradient(180deg, transparent ${top}px, #000 ${top + HOME_ART_CARD_FADE}px); mask-image: linear-gradient(180deg, transparent ${top}px, #000 ${top + HOME_ART_CARD_FADE}px);` : '';
+  const masks = [
+    ...(left > 0 ? [`linear-gradient(90deg, transparent ${left}px, #000 ${left + HOME_ART_CARD_FADE}px)`] : []),
+    ...(top > 0 ? [`linear-gradient(180deg, transparent ${top}px, #000 ${top + HOME_ART_CARD_FADE}px)`] : []),
+  ];
+  const mask = masks.length
+    ? ` -webkit-mask-image: ${masks.join(', ')}; mask-image: ${masks.join(', ')};${masks.length > 1 ? ' -webkit-mask-composite: source-in; mask-composite: intersect;' : ''}`
+    : '';
+  const shade = (share) => `rgba(6, 7, 9, ${+(HOME_ART_CARD_DIM * share).toFixed(3)})`;
+  const dims = HOME_ART_CARD_DIMMED[locale].map((sign) => {
+    const [px, py, pr] = HOME_ART_CARD_DISCS[sign];
+    const r = pr * scale;
+    const stops = HOME_ART_CARD_DIM_FALLOFF.map(([at, share]) => `${shade(share)} ${+(r * at).toFixed(1)}px`);
+    return `radial-gradient(circle at ${+((px - x) * scale).toFixed(1)}px ${+((py - y) * scale).toFixed(1)}px, ${stops.join(', ')})`;
+  });
   const body = `
   <div style="position: absolute; inset: 0; background-image: url(${ART.poster}); background-repeat: no-repeat;
-    background-size: ${1600 * scale}px ${900 * scale}px; background-position: ${-x * scale}px ${-y * scale}px;${fade}"></div>
-  <div style="position: absolute; inset: 0; background: ${HOME_ART_CARD_SCRIM.join(', ')};"></div>
+    background-size: ${1600 * scale}px ${900 * scale}px; background-position: ${-x * scale}px ${-y * scale}px;${mask}"></div>${dims.length ? `
+  <div style="position: absolute; inset: 0; background: ${dims.join(', ')};"></div>` : ''}
+  <div style="position: absolute; inset: 0; background: ${[...HOME_ART_CARD_SCRIM, HOME_ART_CARD_TEXT_SHADE].join(', ')};"></div>
   <div style="position: absolute; left: 88px; bottom: 120px; z-index: 2;">
     <div class="display"${localized ? ' data-fit-height="288"' : ''} style="font-size: 96px; line-height: 1; max-width: 520px; text-wrap: balance; text-shadow: 0 2px 28px rgba(6, 7, 9, 0.55);">${escapeHtml(copy.title)}</div>
     <div class="sub" style="margin-top: 22px; font-size: 25px; line-height: 1.42; max-width: 30ch; text-shadow: 0 1px 18px rgba(6, 7, 9, 0.6);">${escapeHtml(copy.subtitle)}</div>
@@ -1845,7 +1867,7 @@ if (process.argv.includes('--only-localized-art-cards')) {
   const localizedSigns = onNewPaintings('localizedSign', 'localized sign guide art cards');
   const localizedHoroscopes = onNewPaintings('localizedHoroscope', 'Spanish and Portuguese horoscope art cards');
   const cards = ART_CARD_LOCALES.flatMap((locale) => [
-    [homeArtCard(locale), artHomeCard(localizedHomeArtCardCopy(locale), `zodiacs.org/${locale}/`, { localized: true })],
+    [homeArtCard(locale), artHomeCard(localizedHomeArtCardCopy(locale), `zodiacs.org/${locale}/`, { localized: true, locale })],
     ...(localizedSigns ? SIGNS.map((s) => [signArtCard(s.slug, locale), localizedSignCard(s, locale)]) : []),
     ...(localizedHoroscopes && HOROSCOPE_ART_CARD_LOCALES.includes(locale) ? SIGNS.map((s) => [localizedHoroscopeArtCard(s.slug, locale), localizedHoroscopeCard(s, locale)]) : []),
   ]);
@@ -1962,7 +1984,7 @@ if (process.argv.includes('--only-localized-home-art-cards')) {
   let written = 0;
   for (const locale of ART_CARD_LOCALES) {
     const path = homeArtCard(locale);
-    const raw = await capture(artHomeCard(localizedHomeArtCardCopy(locale), `zodiacs.org/${locale}/`, { localized: true }), fitArtNames);
+    const raw = await capture(artHomeCard(localizedHomeArtCardCopy(locale), `zodiacs.org/${locale}/`, { localized: true, locale }), fitArtNames);
     const bytes = await sharp(raw).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
     if (bytes.length > ART_CARD_MAX_BYTES) throw new Error(`${path}: ${bytes.length} bytes, over the ${ART_CARD_MAX_BYTES}-byte budget`);
     const output = resolve(root, `public${path}`);
