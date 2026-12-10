@@ -932,23 +932,27 @@ ordinary pull request's own GitHub Actions checks accept an edition exactly one
 day old and say so in a warning (`pullRequestEditionGraceDays`), so their
 results are real; nothing else does: not the production build on Vercel, a
 push to main, a dispatched or scheduled run, a local build, or a publishing
-run's own `publish/` pull request. One check keeps the merge blocked
-meanwhile: "Today's edition is on main (merge gate)"
-(`.github/workflows/edition-merge-gate.yml`) runs the daily gate with
-`--strict` on main's edition, as main is when the job runs, and stays red
-while that edition is a day old. Do not merge past it. A merge then leaves
-main's checks and the production build red, so the live site stays on its
-previous deploy, and moves main under the publishing run in flight, which
+run's own `publish/` pull request. The merge stays blocked meanwhile: on a
+pull request into main from any branch but `publish/`, the last step of Site
+Check's Build & Check, "Today's edition is on main (merge gate)", reads main's
+`daily.json` as main is when the step runs and runs the daily gate on it with
+`--strict`, so it fails while that edition is a day old. Build & Check is a
+required check, so while it is red GitHub refuses the merge and auto-merge
+waits. The step is skipped on pushes, dispatched runs and `publish/` pull
+requests, so publishing's runs end as before. A merge in that window would
+leave main's checks and the production build red, so the live site stays on
+its previous deploy, and move main under the publishing run in flight, which
 closes its pull request unmerged (`refuse_moved_base` in
 `scripts/publish-through-pr.sh`) and leaves the day's edition to Dias. Nothing
 in the pull request needs fixing: once the edition is on main, merge main into
-the branch or re-run that one job. What the gate does not cover: it reflects
-the moment it ran, so a check that went green before 00:00 UTC stays green
-after it (read main's edition again before merging after midnight); it is not
-a required check, so GitHub itself does not refuse the merge (it cannot be one
-as it stands: a publication pull request opened with the workflow token starts
-no pull_request workflow, so a required check from it would hold every
-publication); and it runs only on pull requests into main.
+the branch or re-run Build & Check. What the step does not cover: it reflects
+the moment it ran, so a Build & Check that finished green before 00:00 UTC
+stays green after it and a merge or auto-merge can still go ahead on it (read
+main's edition again before merging after midnight); a pull request that edits
+`site-check.yml` runs its own copy of the step; pull requests into other
+branches skip it; and from 22:00 UTC the evening before, while a pre-staged
+edition's publishing run is in flight and main's edition is still current, it
+passes, so a merge then still moves main under that run.
 
 `.github/workflows/dependency-advisories.yml` runs Build & Check's dependency
 audit on main at 12:41 and 19:41 UTC, ahead of the Daily Sky run, and keeps one

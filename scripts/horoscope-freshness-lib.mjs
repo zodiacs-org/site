@@ -50,10 +50,11 @@ export function prestagedEditionDate(env = process.env) {
 // live site on its previous deploy until the edition lands, and it moves main
 // under a publishing run that is already in flight, which closes its pull
 // request unmerged (refuse_moved_base in scripts/publish-through-pr.sh) and
-// leaves the day's edition to Dias. So one check stays red on the pull
-// request meanwhile: the merge gate runs this gate on main's own edition with
-// --strict (allowedEditionAge below), and the grace gives every other check
-// its real result.
+// leaves the day's edition to Dias. So on a pull request into main the last
+// step of Site Check's Build & Check, a required check, runs the daily gate
+// with --strict (allowedEditionAge below) on main's edition as main is when
+// the step runs, and keeps that check red meanwhile; the grace gives every
+// other step and check its real result.
 const PUBLICATION_BRANCH_PREFIX = 'publish/';
 
 export function pullRequestEditionGraceDays(env = process.env) {
@@ -66,9 +67,10 @@ export function pullRequestEditionGraceDays(env = process.env) {
 
 /**
  * The largest edition age a gate accepts here: its own maximum, or a pull
- * request's one day. `strict` refuses the grace wherever the gate runs: the
- * pull request merge gate (.github/workflows/edition-merge-gate.yml) asks it,
- * so that one check stays red while main's edition is a day old.
+ * request's one day. `strict` refuses the grace wherever the gate runs:
+ * Build & Check's last step, "Today's edition is on main (merge gate)"
+ * (.github/workflows/site-check.yml), asks it, so that required check stays
+ * red while main's edition is a day old.
  */
 export function allowedEditionAge(maxAge = 0, env = process.env, { strict = false } = {}) {
   return strict ? maxAge : Math.max(maxAge, pullRequestEditionGraceDays(env));

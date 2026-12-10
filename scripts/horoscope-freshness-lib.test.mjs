@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
@@ -306,7 +308,7 @@ describe("a pull request's day of grace while the edition is late", () => {
     expect(daily.status, daily.stderr).toBe(0);
     expect(daily.stdout).toContain(`verify-daily-freshness: PASS (pull request grace): ${date} is 1 UTC day(s) old.`);
     expect(daily.stdout).toContain('::warning title=Daily edition is a day old::');
-    expect(daily.stdout).toContain('Do not merge into main until the day\'s edition has landed there: the check "Today\'s edition is on main (merge gate)" stays red until then.');
+    expect(daily.stdout).toContain('Do not merge into main until the day\'s edition has landed there: on a pull request into main, the last step of Build & Check, "Today\'s edition is on main (merge gate)", keeps that required check red until then.');
     const twoDays = run('verify-daily-freshness.mjs', pullRequest, dayAfter(2));
     expect(twoDays.status).toBe(1);
     expect(twoDays.stderr).toContain(`daily edition ${date} has age 2; allowed deployment range is 0-1 UTC days`);
@@ -321,6 +323,29 @@ describe("a pull request's day of grace while the edition is late", () => {
       expect(onTheDay.status, name).toBe(0);
       expect(onTheDay.stdout.trim(), name).toBe(`verify-daily-freshness: PASS — ${date} is 0 UTC day(s) old`);
     }
+    // --daily reads another daily.json, as the merge gate reads main's, and
+    // never this checkout's.
+    const dir = await mkdtemp(join(tmpdir(), 'daily-freshness-'));
+    try {
+      const mainDaily = join(dir, 'main-daily.json');
+      await writeFile(mainDaily, JSON.stringify({ date: nextDate }));
+      const landed = run('verify-daily-freshness.mjs', pullRequest, next, '--strict', '--daily', mainDaily);
+      expect(landed.status, landed.stderr).toBe(0);
+      expect(landed.stdout.trim()).toBe(`verify-daily-freshness: PASS — ${nextDate} is 0 UTC day(s) old`);
+      await writeFile(mainDaily, JSON.stringify({ date }));
+      const late = run('verify-daily-freshness.mjs', pullRequest, next, '--strict', '--daily', mainDaily);
+      expect(late.status).toBe(1);
+      expect(late.stderr).toContain(`daily edition ${date} has age 1; allowed deployment range is 0-0 UTC days`);
+      const missing = run('verify-daily-freshness.mjs', pullRequest, next, '--strict', '--daily', join(dir, 'none.json'));
+      expect(missing.status).toBe(1);
+      expect(missing.stderr).toContain('ENOENT');
+      const empty = run('verify-daily-freshness.mjs', pullRequest, next, '--strict', '--daily');
+      expect(empty.status).toBe(1);
+      expect(empty.stderr).toContain('--daily needs the path of a daily.json');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+
     const sameDay = run('verify-daily-freshness.mjs', strict['the production deploy'], dayAfter(0));
     expect(sameDay.status, sameDay.stderr).toBe(0);
     expect(sameDay.stdout.trim()).toBe(`verify-daily-freshness: PASS — ${date} is 0 UTC day(s) old`);

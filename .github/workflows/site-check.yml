@@ -349,6 +349,43 @@ jobs:
           if-no-files-found: ignore
           retention-days: 90
 
+      # The merge gate: last, and only on an ordinary pull request into main.
+      # From 00:00 UTC until the day's edition lands, main carries yesterday's
+      # and the steps above accept it (the pull request grace in
+      # scripts/horoscope-freshness-lib.mjs), so their results are real. This
+      # step reads main's daily.json as main is when it runs, not this
+      # checkout's, and fails while it is a day old, so this required check
+      # stays red and neither a merge nor auto-merge goes ahead. A job that
+      # finished green before 00:00 UTC stays green after it, and a merge can
+      # still go ahead on it. Skipped on pushes, on dispatched runs (publishing
+      # dispatches this workflow on publish/ branches and on main), on publish/
+      # pull requests and on pull requests into other branches, so publishing's
+      # runs end exactly as before; !cancelled() keeps it off a cancelled run.
+      - name: Today's edition is on main (merge gate)
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && !startsWith(github.head_ref, 'publish/') && !cancelled()
+        timeout-minutes: 2
+        run: |
+          main_daily="$RUNNER_TEMP/main-daily.json"
+          if ! { git fetch --no-tags --quiet origin refs/heads/main || git fetch --no-tags --quiet origin refs/heads/main; } \
+            || ! git show FETCH_HEAD:src/data/daily.json > "$main_daily"; then
+            echo "::error title=The merge gate could not read main::Reading src/data/daily.json from main failed; re-run this job."
+            exit 1
+          fi
+          if node scripts/verify-daily-freshness.mjs --max-age 0 --strict --daily "$main_daily"; then
+            echo "Main carries today's UTC edition as of $(date -u '+%Y-%m-%d %H:%M') UTC."
+            exit 0
+          fi
+          edition=$(node -p "require(process.argv[1]).date" "$main_daily" 2>/dev/null || true)
+          [[ "$edition" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || edition=unknown
+          today=$(node -p "new Date().toISOString().slice(0, 10)")
+          # Only an edition older than today is a late one.
+          if [ "$edition" = unknown ] || ! [[ "$edition" < "$today" ]]; then
+            echo "::error title=The merge gate could not read main::The gate failed on main's edition ($edition) for a reason other than a late edition (today is $today UTC); see the log above."
+            exit 1
+          fi
+          echo "::error title=Today's edition is not on main yet::The daily edition for today, $today UTC, has not landed on main yet: main carries $edition. The steps above and this pull request's other checks are real results. Do not merge until the edition lands. Nothing in this pull request needs fixing. Once the edition has landed, merge main into the branch or re-run this job to clear it. This step reflects main at the moment it ran."
+          exit 1
+
   legacy-drift:
     name: Legacy wing drift
     runs-on: ubuntu-latest
