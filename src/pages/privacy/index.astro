@@ -23,8 +23,8 @@ const oauthProviderNames = oauthProviders.map((provider) => (provider === 'googl
 const accountSaves = accountSavesEnabled({ PUBLIC_ACCOUNT_SAVES_ENABLED: process.env.PUBLIC_ACCOUNT_SAVES_ENABLED });
 // Stripe as the 2027 almanac's payment processor (docs/YEARBOOK_2027.md): described only while its checkout is switched on.
 const yearbookCheckoutEnabled = import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1';
-const updated = '8 December 2026';
-const modifiedAt = '2026-12-08T00:00:00.000Z';
+const updated = '10 December 2026';
+const modifiedAt = '2026-12-10T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -728,10 +728,12 @@ const assistantAccountsEnabled = assistantBirthToolsEnabled && accountSaves && (
         use: what you save (charts, comparisons, Living Chart moments, learning
         progress), working state for the tools you use (such as Guide's
         conversation and cached calculations), site preferences, copies of the site's
-        own files for offline use, and, if you sign in, a sign-in token. Apart
-        from these cookies and what the sections above describe, this storage
-        stays on your device, and none of it is used to track you across other
-        sites.
+        own files for offline use, and, if you sign in, a sign-in token. The
+        sign you pick on Today and the sign of the last guide you read are
+        remembered in this browser only, and are removed when you clear this
+        browser. Apart from these cookies and what the sections above describe,
+        this storage stays on your device, and none of it is used to track you
+        across other sites.
       </p>
 
       <h2>Children</h2>
