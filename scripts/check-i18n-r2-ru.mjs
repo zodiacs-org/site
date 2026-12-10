@@ -338,11 +338,11 @@ const fontFiles = [
 let heroPosterBytes = 0;
 let mobileHeroPosterBytes = 0;
 try {
-  heroPosterBytes = (await stat(resolve(repo, 'public/assets/hero/zodiacs-hero-poster-ru-v5.avif'))).size;
+  heroPosterBytes = (await stat(resolve(repo, 'public/assets/hero/zodiacs-hero-poster-ru-v6.avif'))).size;
   if (heroPosterBytes > 48 * 1024) {
     fail(`Russian homepage poster is ${heroPosterBytes} bytes; budget is 49152`);
   }
-  mobileHeroPosterBytes = (await stat(resolve(repo, 'public/assets/hero/zodiacs-hero-poster-ru-mobile-v5.avif'))).size;
+  mobileHeroPosterBytes = (await stat(resolve(repo, 'public/assets/hero/zodiacs-hero-poster-ru-mobile-v6.avif'))).size;
   if (mobileHeroPosterBytes > 33 * 1024) {
     fail(`Russian mobile homepage poster is ${mobileHeroPosterBytes} bytes; budget is 33792`);
   }
