@@ -291,8 +291,8 @@ a carved piece standing above the dial.
 | Part | Rule |
 | --- | --- |
 | Where | The stored or chosen sign's card on Today (up to 760px wide) and the "Your sign" card on the Signs tab (up to 640px). Nowhere else. |
-| How | The clock face turns 3.2 degrees clockwise about the centre of the circle its band of discs lies on, so the discs travel along the band and never come nearer the figure. The turn follows the card's place on the screen: at rest where the card first stands (240px from the top on Today, 230px on the Signs tab), turned fully once the card has risen 240px, slowing to a stop (`cubic-bezier(.333, .667, .667, 1)`). Scrolling back turns it back. On a 390px phone the discs travel about 37px in the first 170px of scrolling. The figure and its cast shadow do not move. |
-| What changes | The `rotate` of the card's `::before` only, on the compositor, driven by a CSS view timeline on the card. No script, no layout change. |
+| How | The clock face turns 3.2 degrees clockwise about the centre of the circle its band of discs lies on, so the discs travel along the band and never come nearer the figure. The turn follows the page's scroll: at rest at the top of the page, turned fully once the page has scrolled 240px, slowing to a stop (`cubic-bezier(.333, .667, .667, 1)`). Scrolling back turns it back. It does not follow the card's place on the screen, which moves with the height of each day's text above it. The figure and its cast shadow do not move. |
+| What changes | The `rotate` of the card's `::before` only, on the compositor, driven by the page's own CSS scroll timeline. No script, no layout change. |
 | Reduced motion, and browsers without scroll-driven animations | The still card, the only picture they fetch. |
 | Code | `src/lib/sign-card-glide.mjs` (numbers and CSS, held to the still's placement by `sign-card-glide.test.ts`); the two picture layers come from `scripts/build-sign-art.mjs`. |
 
