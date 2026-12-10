@@ -20,6 +20,8 @@ const POSTERS = [
   ['zodiacs-hero-poster-ru-v6.avif', 1440, 810, 'av1', 48 * 1024],
   ['zodiacs-hero-poster-ru-mobile-v6.avif', 420, 810, 'av1', 33 * 1024],
   ['zodiacs-hero-poster-v6.jpg', 1600, 900, null, 220 * 1024],
+  // /today/'s phone band: the whole frame, near the 18 KB of the earlier poster it replaces there.
+  ['zodiacs-hero-poster-small-v6.avif', 720, 405, 'av1', 20 * 1024],
 ];
 
 /** The two films: the sample entry they carry and a byte budget near the earlier film's. */
@@ -34,6 +36,7 @@ const EARLIER = {
   'zodiacs-hero-av1.mp4': 'dac070bf870b3e20e3a76997b5a3c41e3745f532bb98f730267e776cb6454389',
   'zodiacs-hero-poster.avif': '7b21f94cafdc7ef1eda0b0603cd2c2e8562eb729caa48f95ac8ddd0b32b45d7b',
   'zodiacs-hero-poster.jpg': '36135527b0dc5aea8d123e8e6901dd30830b11e7236701c7ab8db9bcceafb802',
+  'zodiacs-hero-poster-mobile.avif': '9e2b7597d80e690f2cb5d2a13360f72ea6a0b13f00dee717f98ecfd9b797e9ca',
   'zodiacs-hero-poster-mobile-v4.avif': '62cefe2cff03f5b6e5060947e0c98db707cf1252db0ed472b41bf30ced5e0012',
   'zodiacs-hero-poster-mobile-narrow-v4.avif': '1805acd217f10570baacf0b772cd8ee606cdd88c2571cef4171cf7f4cd0608e1',
   'zodiacs-hero-poster-ru.avif': 'a87435ce7a1390500b5a61c5246ddc061c9960e6f7d859ca1d8023347ada4c7d',
@@ -115,6 +118,22 @@ describe('homepage hero film v6', () => {
     for (const path of ['src/components/localized/LocalizedHomeHead.astro', 'src/components/localized/home-copy.ts']) {
       expect(read(path), path).not.toMatch(/\/assets\/hero\/zodiacs-hero[-a-z]*-v5[-a-z0-9]*\.(?:mp4|avif|jpg)/u);
     }
+  });
+
+  it('is the picture behind /today/ and at the close of /learn/', () => {
+    // The earlier poster and its phone cut, by name, with no version after them.
+    const earlier = /\/assets\/hero\/zodiacs-hero-poster(?:-mobile)?\.(?:avif|jpg)/u;
+    for (const path of ['src/pages/today/index.astro', 'src/components/localized/LocalizedToday.astro']) {
+      const source = read(path);
+      expect(source, path).toContain("url('/assets/hero/zodiacs-hero-poster-v6.avif') 50% 18% / cover");
+      expect(source, path).toContain("background-image: url('/assets/hero/zodiacs-hero-poster-small-v6.avif');");
+      expect(source, path).toContain('href="/assets/hero/zodiacs-hero-poster-small-v6.avif" media="(max-width: 760px)"');
+      expect(source, path).toContain('href="/assets/hero/zodiacs-hero-poster-v6.avif" media="(min-width: 761px)"');
+      expect(source, path).not.toMatch(earlier);
+    }
+    const learn = read('src/pages/learn/index.astro');
+    expect(learn).toContain('src="/assets/hero/zodiacs-hero-poster-v6.jpg"');
+    expect(learn).not.toMatch(earlier);
   });
 
   it('leaves the earlier hero files published', () => {

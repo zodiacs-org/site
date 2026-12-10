@@ -249,15 +249,16 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `src/lib/hero-art.test.ts` checks the set, its sizes and that each picture
   has a page. The localized pages do not show these pictures yet)
 - `public/assets/hero/zodiacs-hero-v6.mp4`, `zodiacs-hero-v6-av1.mp4` and
-  `zodiacs-hero-poster{,-mobile,-mobile-narrow,-ru,-ru-mobile}-v6.avif` with
+  `zodiacs-hero-poster{,-mobile,-mobile-narrow,-ru,-ru-mobile,-small}-v6.avif` with
   `zodiacs-hero-poster-v6.jpg` ← `node scripts/build-hero-film.mjs --source
-  <clip.mp4>` (the homepage hero in every language: v6 is the film the owner
+  <clip.mp4>` (`--posters-only` writes the posters and leaves the films) (the homepage hero in every language: v6 is the film the owner
   approved on 2026-12-09 with the Cancer circle's glyph laid level, patched
   frame by frame with no new generation; `<clip.mp4>` is the generated clip
   after `python3 scripts/build-hero-clip-cancer.py`, which changes only pixels
   inside that circle. The film plays the clip forward and back, 10 s, as the
   earlier film did, and every poster is the clip's own first frame, so the
-  film fades in without a change; the phone cuts are the middle of the frame.
+  film fades in without a change; the phone cuts are the middle of the frame,
+  and the small poster, 720 x 405, is the whole frame for /today/'s phone band.
   The picture itself ← `node scripts/build-hero-picture.mjs`, the generated
   clock with a bronze ornament laid between the circles and the Cancer glyph
   laid level, which also writes the clip's start frame. The originals and the
@@ -265,11 +266,15 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `docs/platform/zodiacs-ai/CARD-ART.md` ("Homepage hero film") names their
   jobs, model and prompts. ffmpeg, libaom and libvips output, so not in the
   drift job; `scripts/build-hero-film.test.mjs` checks the set, its sizes and
-  that the homes use it. The earlier films and posters, v5 (the glyph as
-  generated) included, stay published byte for byte, and the homepage share
-  card, /today/'s backdrop, /learn/'s closing picture, the hero crops
-  (`src/lib/hero-crops.ts`) and the cards of `build-og-void.mjs` keep the
-  earlier poster until the owner decides)
+  that the homes, /today/ and /learn/ use it. The earlier films and posters,
+  v5 (the glyph as generated) included, stay published byte for byte. Since
+  2026-12-10 the homepage share card (`og/v8/home-20261210.jpg`, below),
+  /today/'s backdrop (the v6 poster on wide screens, the small poster on
+  phones, at the same positions) and /learn/'s closing picture (the v6 JPEG,
+  set higher in its frame, `70% 20%`, so the figures above the discs stand
+  whole) show v6; the hero crops (`src/lib/hero-crops.ts`), the localized
+  homepage cards and the other cards of `build-og-void.mjs` keep the earlier
+  poster until the owner decides)
 - `public/assets/art/{today-sunrise,rising-star,half-moon,tools-armillary,birthday-form-candles}-{720,1200}.webp`
   ← `node scripts/build-page-art.mjs --masters <dir>` (five photographs that
   took the place of five of the 2026-11-07 brass paintings, owner-approved
@@ -522,7 +527,7 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
 - `public/assets/og/v7/terminal.png` ← `npm run data:og -- --only-terminal-card`
   (Terminal's card: v6's desk from `build-astrofolio-identity.mjs` with the
   lockup's footer row; v6 stays published)
-- `public/assets/og/v8/` (`home-20261207.jpg`, `sign/{slug}.jpg` and
+- `public/assets/og/v8/` (`home-20261210.jpg`, `sign/{slug}.jpg` and
   `horoscope/{slug}[-{surface}].jpg`) ← `npm run data:og -- --only-art-cards`
   (the art share cards, owner-chosen 2026-10-19: the homepage card, which is
   also the site's fallback, cut from the hero poster; the twelve sign guide
@@ -535,8 +540,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `verify-og-cards` checks them. The v2 homepage, sign and horoscope cards
   stay published for links already shared, and the run rewrites only the v2
   manifest's fallback line. The homepage card carries the hero's headline
-  (ZOD-449, 2026-12-07) and redraws alone with `--only-home-art-card`; the
-  2026-10-19 card `home-20261019.jpg` (`REPLACED_HOME_ART_CARD`) stays
+  (ZOD-449, 2026-12-07) and redraws alone with `--only-home-art-card`; since
+  2026-12-10 it is cut from the v6 hero poster across its whole width at three
+  quarters (`HOME_ART_CARD_POSTER`, `HOME_ART_CARD_CROP`). The cards it
+  replaced, the 2026-10-19 card `home-20261019.jpg` and the 2026-12-07 card on
+  the earlier poster `home-20261207.jpg` (`REPLACED_HOME_ART_CARDS`), stay
   published byte for byte, in the same folder's ceiling. Since 2026-12-09 the
   pages show the sign guide and horoscope cards drawn again on the new sign
   paintings, in `og/v9/` (below); the cards here on the earlier paintings,
@@ -551,7 +559,8 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   the localized pages print (`src/lib/og-art-cards-copy.ts`);
   `og-art-cards.test.ts` holds both. Not in the drift job; `verify-og-cards`
   checks them, under their own 12 MiB ceiling. Each locale's homepage card is
-  also that locale's fallback. The 48 sign guide cards show the sign
+  also that locale's fallback, and is still cut from the earlier hero poster
+  (`LOCALIZED_HOME_ART_CARD_POSTER`) until the owner decides. The 48 sign guide cards show the sign
   paintings of 2026-12-09, under dated names (`SIGN_PAINTING_CARD_STAMP`), and
   stay here as published; the Spanish and Portuguese horoscope cards drawn on
   them are in `og/v9/` (below). The cards on the earlier paintings,
@@ -603,8 +612,8 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   for all 78 pairs (the clock face, the two lit discs and the order) and
   measures the discs again on the published paintings. Its ceiling is 6 MiB
   (`SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES`): the 5.14 MiB they
-  weighed, rounded up to the next 2 MiB; each card stays under the art cards'
-  300 KB. Not in the drift job (libvips and Chromium output);
+  weighed when first drawn, rounded up to the next 2 MiB; as published they
+  weigh 5.27 MiB, and each card stays under the art cards' 300 KB. Not in the drift job (libvips and Chromium output);
   `verify-og-cards` checks them, the folder and the ceiling)
 - `public/assets/og/v8/tool/chart-twins-20261203.jpg` ← `npm run data:og --
   --only-chart-twins-card` (the English /chart-twins/ page's art card,

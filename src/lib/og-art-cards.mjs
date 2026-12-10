@@ -32,14 +32,20 @@ import { LOCALIZED_ART_CARD_COPY, LOCALIZED_CHART_TWINS_ART_CARD_COPY } from './
 
 export const ART_CARD_DIR = '/assets/og/v8';
 
-/** The homepage card and the site's global fallback, served immutable under a dated name. */
-export const HOME_ART_CARD = `${ART_CARD_DIR}/home-20261207.jpg`;
+/**
+ * The homepage card and the site's global fallback, served immutable under a
+ * dated name: since 2026-12-10 cut from the v6 hero poster, the picture the
+ * homepage shows.
+ */
+export const HOME_ART_CARD = `${ART_CARD_DIR}/home-20261210.jpg`;
 
 /**
- * The 2026-10-19 homepage card, with the earlier headline, kept published
- * byte for byte for links already shared. It counts with the English art cards.
+ * The homepage cards it replaced, kept published byte for byte for links
+ * already shared: the 2026-10-19 card with the earlier headline and the
+ * 2026-12-07 card with the hero's headline on the earlier poster. They count
+ * with the English art cards.
  */
-export const REPLACED_HOME_ART_CARD = `${ART_CARD_DIR}/home-20261019.jpg`;
+export const REPLACED_HOME_ART_CARDS = Object.freeze([`${ART_CARD_DIR}/home-20261019.jpg`, `${ART_CARD_DIR}/home-20261207.jpg`]);
 
 /** @param {string} slug @param {string} caller */
 function knownSign(slug, caller) {
@@ -317,11 +323,22 @@ export const HOME_ART_CARD_COPY = Object.freeze({
 export const HOME_ART_CARD_ALT = 'Zodiacs homepage preview: the zodiac band from the hero film, with its pastel sign discs, and the headline “See yourself through your birth chart.”';
 
 /**
- * The homepage card's cut of the poster (public/assets/hero/zodiacs-hero-poster.jpg,
- * 1600 × 900), in the poster's own pixels: 1200 × 630 from (300, 150), drawn
- * at full size, so the sign discs from Virgo to Aquarius run across the top.
+ * The homepage card's poster and its cut, in the poster's own pixels: the v6
+ * poster (1600 × 900, the homepage hero's first frame) across its whole width,
+ * 1600 × 840 from (0, 30), drawn at three quarters, as the homepage frames it
+ * on a wide screen: the headline on the left, the sign discs from Cancer to
+ * Scorpio climbing to the top right.
  */
-export const HOME_ART_CARD_CROP = Object.freeze({ x: 300, y: 150, width: 1200, height: 630 });
+export const HOME_ART_CARD_POSTER = 'public/assets/hero/zodiacs-hero-poster-v6.jpg';
+export const HOME_ART_CARD_CROP = Object.freeze({ x: 0, y: 30, width: 1600, height: 840 });
+
+/**
+ * The localized homepages' cards keep the earlier poster and its cut until
+ * they are redrawn under new names: 1200 × 630 from (300, 150), drawn at full
+ * size, so the sign discs from Virgo to Aquarius run across the top.
+ */
+export const LOCALIZED_HOME_ART_CARD_POSTER = 'public/assets/hero/zodiacs-hero-poster.jpg';
+export const LOCALIZED_HOME_ART_CARD_CROP = Object.freeze({ x: 300, y: 150, width: 1200, height: 630 });
 
 /** The homepage hero's scrim (src/pages/index.astro, `.hero__scrim`), layer by layer. */
 export const HOME_ART_CARD_SCRIM = Object.freeze([

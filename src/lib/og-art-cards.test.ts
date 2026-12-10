@@ -17,8 +17,11 @@ import {
   HOME_ART_CARD_ALT,
   HOME_ART_CARD_COPY,
   HOME_ART_CARD_CROP,
+  HOME_ART_CARD_POSTER,
   HOME_ART_CARD_SCRIM,
-  REPLACED_HOME_ART_CARD,
+  LOCALIZED_HOME_ART_CARD_CROP,
+  LOCALIZED_HOME_ART_CARD_POSTER,
+  REPLACED_HOME_ART_CARDS,
   SIGN_ART_CARD_ART,
   SIGN_ART_CARD_SHADE,
   THESIS_ART_CARD,
@@ -153,10 +156,16 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
     for (const words of [HOME_ART_CARD_COPY.title, HOME_ART_CARD_COPY.subtitle, HOME_ART_CARD_ALT]) {
       expect(words).not.toMatch(DASHES);
     }
-    const { x, y, width, height } = HOME_ART_CARD_CROP;
-    expect(width / height).toBeCloseTo(1200 / 630, 6);
-    expect(x + width).toBeLessThanOrEqual(1600);
-    expect(y + height).toBeLessThanOrEqual(900);
+    for (const { x, y, width, height } of [HOME_ART_CARD_CROP, LOCALIZED_HOME_ART_CARD_CROP]) {
+      expect(width / height).toBeCloseTo(1200 / 630, 6);
+      expect(x + width).toBeLessThanOrEqual(1600);
+      expect(y + height).toBeLessThanOrEqual(900);
+    }
+    // The English card is cut from the poster the homepage shows; the localized
+    // cards keep the earlier poster until they are redrawn under new names.
+    expect(HOME_ART_CARD_POSTER).toBe('public/assets/hero/zodiacs-hero-poster-v6.jpg');
+    expect(home).toContain(HOME_ART_CARD_POSTER.replace(/^public/u, '').replace(/\.jpg$/u, '.avif'));
+    expect(LOCALIZED_HOME_ART_CARD_POSTER).toBe('public/assets/hero/zodiacs-hero-poster.jpg');
   });
 
   it('lays the art and its shade the way the two heroes do', () => {
@@ -172,11 +181,14 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
 
   it('names its JPEGs in a folder of their own, the homepage card dated for its immutable cache', () => {
     expect(ART_CARD_DIR).toBe('/assets/og/v8');
-    expect(HOME_ART_CARD).toBe('/assets/og/v8/home-20261207.jpg');
-    // The 2026-10-19 card, with the earlier headline, stays published for links already shared.
-    expect(REPLACED_HOME_ART_CARD).toBe('/assets/og/v8/home-20261019.jpg');
-    expect(readFileSync(new URL(`../../public${REPLACED_HOME_ART_CARD}`, import.meta.url)).length).toBeGreaterThan(0);
-    expect(ART_CARDS).not.toContain(REPLACED_HOME_ART_CARD);
+    expect(HOME_ART_CARD).toBe('/assets/og/v8/home-20261210.jpg');
+    // The 2026-10-19 card, with the earlier headline, and the 2026-12-07 card, on
+    // the earlier poster, stay published for links already shared.
+    expect(REPLACED_HOME_ART_CARDS).toEqual(['/assets/og/v8/home-20261019.jpg', '/assets/og/v8/home-20261207.jpg']);
+    for (const card of REPLACED_HOME_ART_CARDS) {
+      expect(readFileSync(new URL(`../../public${card}`, import.meta.url)).length, card).toBeGreaterThan(0);
+      expect(ART_CARDS).not.toContain(card);
+    }
     // The sign guide and horoscope cards are drawn on the 2026-12-09 sign paintings, in v9.
     expect(signArtCard('aries')).toBe('/assets/og/v9/sign/aries.jpg');
     expect(() => signArtCard('ophiuchus')).toThrow(/unknown sign/u);
@@ -194,7 +206,7 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
     expect(ART_CARD_DISC).toBeGreaterThanOrEqual(128);
     expect(read('scripts/build-og-void.mjs')).toContain('public/assets/zodiac-icons/400/${s.slug}.webp');
     const config = JSON.parse(read('vercel.json')) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
-    for (const card of [HOME_ART_CARD, REPLACED_HOME_ART_CARD]) {
+    for (const card of [HOME_ART_CARD, ...REPLACED_HOME_ART_CARDS]) {
       const rule = config.headers.find((entry) => entry.source === card);
       expect(rule?.headers.find((header) => header.key === 'Cache-Control')?.value, card).toBe('public, max-age=31536000, immutable');
     }
