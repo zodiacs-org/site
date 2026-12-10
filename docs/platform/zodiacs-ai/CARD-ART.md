@@ -144,8 +144,8 @@ the band passes above the top edge, clear of the lockup. The assistant
 cards show them too: the dark panels load the paintings themselves, and the
 sign panels' daylight twins were put together from the same pieces on
 2026-12-09 (below). Of the share cards, the sign guide and horoscope cards
-in English, Spanish, French, Italian and Portuguese show these paintings;
-the pair cards do not yet (next section).
+in English, Spanish, French, Italian and Portuguese show these paintings,
+and since 2026-12-10 so do the compatibility pair cards (next section).
 
 ### The share cards on these paintings
 
@@ -165,7 +165,7 @@ a folder of their own, `og/v9/`, with its own ceiling:
 | English sign guides | 12 | 0.94 MiB | 1.04 MiB | `og/v9/sign/{slug}.jpg` | v9, 10.16 of 12 MiB | yes |
 | English horoscopes | 84 | 6.63 MiB | 7.27 MiB | `og/v9/horoscope/{slug}[-{surface}].jpg` | the same | yes |
 | es, pt daily horoscopes | 24 | 1.67 MiB | 1.86 MiB | `og/v9/{locale}/horoscope/{slug}.jpg` | the same | yes |
-| Sign pairs | 78 | 5.43 MiB | 5.79 MiB | not drawn again | v8 pairs, 5.43 of 10 MiB | no |
+| Sign pairs | 78 | 5.43 MiB | 5.14 MiB | `og/v9/pair/{a}-{b}.jpg`, in a new layout (2026-12-10) | v9 pairs, 5.14 of 6 MiB | yes |
 
 `npm run data:og -- --only-v9-art-cards` draws the v9 folder alone, and
 `--only-art-cards` and `--only-localized-art-cards` draw it with the rest.
@@ -178,10 +178,45 @@ weigh 11.19 of 12 MiB and its localized cards 10.66 of 12 MiB.
 Every card drawn again stayed under the 300 KB a card may weigh (the
 largest was 97 KB), at the same JPEG quality as before. The sign and
 horoscope layout needs no change for these paintings: each figure shows
-whole. The pair layout does: it mirrors the first painting, so the band's
-glyphs read backwards, and the two figures now meet or overlap in the
-middle (Cancer with Cancer, Taurus with Cancer). The pair cards keep the
-earlier paintings until they have a layout that suits the new ones.
+whole. The pair layout did not: it mirrored the first painting, so the
+band's glyphs read backwards, and the two figures met or overlapped in the
+middle (Cancer with Cancer, Taurus with Cancer). So the pair cards waited a
+day for a layout of their own.
+
+### The pair cards (2026-12-10)
+
+Dias chose the pair layout from mockups on 2026-12-10. Each card shows one
+clock face, not mirrored, so its glyphs read the right way round. It is the
+painting of the sign halfway between the two signs, the shorter way round
+the zodiac, so the pair's two discs sit either side of the middle disc; those
+two are lit and every other disc is dimmed under a soft circle of the void. A
+sign with itself takes its own clock face, with its one disc lit. Below the
+band the two figures stand facing each other, the first mirrored, sized to
+the same area, on one baseline, as close as a 24 px gap allows, and made a
+little smaller at a time until both stand clear of the band. The words on
+the left are as before.
+
+`scripts/lib/pair-art-card.mjs` puts the picture together from the pieces
+`node scripts/build-sign-art.mjs --masters <dir> --cache <dir>` keeps: the
+twelve clock faces (`plate-{sign}.png`) and the twelve figures cut out
+(`cut-{sign}.png`), none of them in the repository. `npm run data:og --
+--only-pair-art-cards --sign-art-cache <dir>` draws the 78; without the
+cache no run draws them. The disc middles were measured on the twelve
+clock faces, which differ only where the discs are. The mockups placed them
+at even angles round the band, which left a bright edge beside some dimmed
+discs, because the band is photographed in perspective, so the cards use the
+measured places. `scripts/pair-art-card.test.mjs` checks the plan for all
+78 pairs and measures the discs again on the published paintings.
+
+In 15 pairs the shorter way round runs from Pisces to Aries, so the two lit
+discs read in the other order from the figures below them: on the Gemini and
+Aquarius card the Aquarius disc is on the left and the Gemini twins stand on
+the left, as the page names them.
+
+The 78 cards weigh 5.14 MiB in `og/v9/pair/`, under a ceiling of their own,
+6 MiB (`SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES`), and the largest is
+72 KB. The cards on the earlier paintings stay in `og/v8/pair/` under their
+plain names (`REPLACED_PAIR_ART_CARDS`), 5.43 of 10 MiB.
 
 ## Homepage hero film (2026-12-09)
 
