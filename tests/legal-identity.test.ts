@@ -1,7 +1,10 @@
-import { readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import mdx from '@astrojs/mdx';
+import preact from '@astrojs/preact';
+import { build } from 'astro';
+import { describe, expect, it, vi } from 'vitest';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -41,8 +44,30 @@ describe('public legal identity', () => {
     for (const link of ['/privacy/', '/app/privacy/', '/terms/', '/developers/ai/', '/developers/support/']) expect(support).toContain(`href="${link}`);
     expect(support).not.toMatch(/<form\b|<input\b/u);
     expect(support).not.toMatch(/[–—]/u);
-    expect(support).toContain("const updated = '22 November 2026'");
+    expect(support).toContain("const updated = '9 December 2026'");
+    expect(support).toContain("const modifiedAt = '2026-12-09T00:00:00.000Z'");
   });
+
+  it('keeps support form-free when the privacy footer offers email signup', async () => {
+    const fixture = await mkdtemp(resolve(root, '.support-test-'));
+    try {
+      vi.stubEnv('DAILY_EMAIL_ENABLED', '0');
+      vi.stubEnv('STANDALONE_WEEKLY_EMAIL_ENABLED', '1');
+      vi.stubEnv('EMAIL_PROVIDER', 'buttondown');
+      vi.stubEnv('BUTTONDOWN_API_KEY', 'test-only');
+      await mkdir(resolve(fixture, 'src/pages'), { recursive: true });
+      for (const path of ['content', 'content.config.ts', 'pages/support', 'pages/privacy']) {
+        await symlink(resolve(root, 'src', path), resolve(fixture, 'src', path));
+      }
+      await build({ root: fixture, configFile: false, site: 'https://zodiacs.org', integrations: [mdx(), preact()], logLevel: 'error' });
+      const rendered = (page: string) => readFile(resolve(fixture, 'dist', page, 'index.html'), 'utf8');
+      expect(await rendered('privacy')).toMatch(/<form\b[^>]*data-placement="footer"/i);
+      expect(await rendered('support')).not.toMatch(/<form\b/i);
+    } finally {
+      vi.unstubAllEnvs();
+      await rm(fixture, { recursive: true, force: true });
+    }
+  }, 120_000);
 
   it('dates the changed legal pages to the public release date', async () => {
     const [about, terms, privacy] = await Promise.all([
