@@ -12,15 +12,15 @@
   "focus": [
     {
       "date": "2027-01-09",
-      "verdict": "A good day for it"
+      "verdict": null
     },
     {
       "date": "2027-01-15",
-      "verdict": "A good day for it"
+      "verdict": null
     },
     {
       "date": "2027-01-20",
-      "verdict": "A good day for it"
+      "verdict": null
     }
   ],
   "reset": [
