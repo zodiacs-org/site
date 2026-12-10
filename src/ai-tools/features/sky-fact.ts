@@ -7,6 +7,7 @@
  */
 import { roundToMinute } from '../minute';
 import { signDegree } from '../card-kit/words';
+import { namesEvent, type SkyAlert } from '../sky-alert-words';
 import type { RetrogradePlanet } from '../../lib/retrograde-for-you/reading';
 
 export type SkyFactKind = 'sign' | 'retrograde' | 'ingress' | 'phase';
@@ -47,6 +48,8 @@ export interface SkyFactData {
   headline?: string;
   nextChange?: string;
   nextStep?: string;
+  /** 0.7.4: the one major sky event of the 48 hours after the moment checked. */
+  skyAlert?: string;
 }
 
 /** The planet's next turn after the moment checked, from the engine's station search. */
@@ -276,4 +279,23 @@ export function skyFactExtras(result: SkyFactResult, options: { offers: SkyFactO
     } catch { /* the answer stands without it */ }
   }
   return { headline, ...(nextChange ? { nextChange } : {}), nextStep: skyFactNextStep(result.fact.kind, options.offers, body, result.answer) };
+}
+
+/**
+ * The sky alert a check carries (0.7.4): the one major sky event of the 48 hours after the moment checked, unless the
+ * answer already says it. A station of the planet checked is left out here as already said in nextChange; an answer
+ * with no nextChange (a sign check, or a turn search that did not run) has not said it, and check_sky_fact (../tools.ts)
+ * names that station itself. A new or full Moon that is the phase checked is the answer itself, and an event its own
+ * lines name is not said twice. Always the whole sentence, never the timing form a horoscope gives a Moon it mentions.
+ * The feature cards' panel bundles this file, and a change to its code renames the panel's minified names, so the
+ * nextChange rule sits in the caller.
+ */
+export function skyFactAlertLine(result: SkyFactResult, alert: SkyAlert | null, said: (string | undefined)[]): string | null {
+  if (!alert) return null;
+  const at = Date.parse(alert.at);
+  const sameTurn = alert.kind === 'station' && alert.body === result.fact.body;
+  const sameMoon = (alert.kind === 'full-moon' || alert.kind === 'new-moon') && isPhaseFacts(result.facts)
+    && result.facts.lunations.some((lunation) => Math.abs(Date.parse(lunation.at) - at) < 60_000);
+  if (sameTurn || sameMoon) return null;
+  return namesEvent(said.filter((text): text is string => !!text), alert) ? null : alert.sentence;
 }

@@ -63,6 +63,205 @@ before reusing a name.
 The first round of options for these cards, fifteen brass paintings, was
 rejected by the owner and is not used anywhere.
 
+## The twelve sign paintings (2026-12-09)
+
+The site's sign paintings (`public/assets/sign-art/`) and the closer cut the
+phone cards show (`public/assets/sign-card/`, still and in two layers) are put together by
+`node scripts/build-sign-art.mjs --masters <dir>` from pieces generated on
+Higgsfield (model `nano_banana_3`, PNG, thinking level high). The originals
+are not in the repository. Each can be downloaded again from its job and
+saved in `<dir>` under the name below.
+
+| File in `<dir>` | What it is | Job |
+| --- | --- | --- |
+| `plate.png` | The clock face with its band of ten discs and its hand, 8k | `590ba50e-80ec-4815-9a03-386e895b9a10` |
+| `fig-aries.png` | Ram | `1c587991-80a2-439d-9a4a-bc173aebc3ad` |
+| `fig-taurus.png` | Bull | `78db2dab-712b-4cc3-9726-9d458632bc60` |
+| `fig-gemini.png` | Twins | `219664ae-c2e5-4cc1-8fc3-9d51a900674f` |
+| `fig-cancer.png` | Crab | `e9a23979-7dc1-4bae-9208-3f26204bbc3a` |
+| `fig-leo.png` | Lion | `6159d065-1e4b-46da-a1b1-ea6ca0ddfa5b` |
+| `fig-virgo.png` | Maiden with wheat | `cb01273e-33ee-41a9-8d11-eb443f4e5fec` |
+| `fig-libra.png` | Scales alone, no figure | `d56a6b70-5515-4927-b2e7-6d29fdda2130` |
+| `fig-scorpio.png` | Scorpion | `946df1af-1a9f-4a1b-b985-5146924eed20` |
+| `fig-sagittarius.png` | Centaur archer | `647c79e8-7669-448d-abae-a9704011358e` |
+| `fig-capricorn.png` | Sea-goat | `74d4a46b-2570-4955-9d0c-e939b4b6ea4c` |
+| `fig-aquarius.png` | Water bearer | `a0b0a79b-ddfc-4e61-8e85-6a8d5724a726` |
+| `fig-pisces.png` | Two fish | `e5c6d796-f453-4ebc-9bc8-ca037cc68a4f` |
+
+Each figure was generated at 4k from that sign's earlier painting as the
+reference image, with this prompt (the bracketed parts per sign):
+
+> The same sculpted bas-relief [figure] as in the reference image ([colours
+> and parts], [facing]), isolated: lifted off its plate and photographed
+> alone against a pure, flat, featureless black background, hex 000000. Same
+> three-quarter view as the reference. The whole figure is in frame with a
+> clear black margin on every side, nothing cropped. Soft museum raking light
+> from the upper left, crisp fine detail. No plate, no stars, no ring, no
+> lines, no scrollwork, no shadow or glow on the background, no text.
+
+What the script does with them:
+
+- Cuts each piece out of its black background.
+- Finds the ten discs on the clock face, keeps each disc's photographed
+  light (gloss, edge shading, focus) and repaints it with the brand hue and
+  the canonical glyph (`public/assets/sdk/zodiac-icons/circle/`) of the sign
+  that sits there. The generated discs had wrong hues and uneven glyphs;
+  painted this way every run of signs along the band is exact.
+- Sets the figure under the band, over its cast shadow. The clock hand is
+  the photograph's own and stays where it was photographed.
+- Writes the phone card a second time as two layers: the clock face alone
+  with spare picture round the card's cut (`<sign>-dial-900.webp`), and the
+  figure with its shadows on a clear ground (`<sign>-figure-720.webp`). Laid
+  one on the other they make the still card. On Today and the Signs tab, in
+  browsers with scroll-driven animations and for readers who have not asked
+  for reduced motion, the clock face turns 3.2 degrees clockwise under the
+  still figure over the first 240px of scrolling, about the centre of the
+  circle its band of discs lies on; on a 390px phone the discs travel about
+  37px in the first 170px. The figure's shadow stays with the figure. Every
+  other browser and reader gets the still card, and only it is fetched. The
+  script refuses to write the layers if the turn would show an edge of the
+  picture on any card shape or bring a disc under a figure;
+  `src/lib/sign-card-glide.mjs` holds the numbers and the CSS
+  (owner request, 2026-12-09).
+
+Three more pieces were generated for a Today card whose hand moved to the
+reader's disc with a Moon on the band, built and taken out again at the
+owner's request on 2026-12-09. The script does not use them: the clock face
+without its hand (`b1d235db-fec1-41a6-ba93-6346fd1ac0b3`), the hand alone
+(`b23c91d8-d343-44f3-853a-e1e5ad8d2c5d`) and the Moon alone
+(`ce49bced-9fe9-46c1-a793-40ce5a4e9ebf`).
+
+Rules the pictures follow, from the owner's review of the samples: dark, in
+the manner of the earlier paintings; flat discs with no raised rims, each
+carrying its sign; an arrow hand, as on the homepage; aged bronze, never
+gold accents; Libra is the scales alone.
+
+The daily shorts (`scripts/build-daily-shorts.mjs`, which the event shorts
+share) read the 1200px painting each time they run, so they show these
+paintings; since 2026-12-09 they draw it from 160 px above the frame, so the
+figure stands where the earlier figures stood and the sign's own disc on
+the band passes above the top edge, clear of the lockup. The assistant
+cards show them too: the dark panels load the paintings themselves, and the
+sign panels' daylight twins were put together from the same pieces on
+2026-12-09 (below). Of the share cards, only the Spanish, French, Italian
+and Portuguese sign guide cards show these paintings so far (next section).
+
+### The share cards on these paintings
+
+A redrawn share card takes a new dated name beside the published one, and
+the published card stays byte for byte for links already shared, counted
+in its folder's ceiling. On 2026-12-09 every card family drawn on the sign
+paintings was drawn again (`npm run data:og -- --only-sign-painting-cards`,
+which draws the families `SIGN_PAINTING_REDRAWN` in
+`src/lib/og-art-cards.mjs` names, under `-20261209` names) and measured.
+The new cards are about 10% heavier than the ones they replace, because the
+band of discs adds detail. Only one family fits beside its published cards:
+
+| Family | Cards | Published | Drawn again | Ceiling, in use before | Both together | Done |
+| --- | --- | --- | --- | --- | --- | --- |
+| es, fr, it, pt sign guides | 48 | 3.70 MiB | 4.06 MiB | 12 MiB, 6.60 MiB | 10.66 MiB | yes |
+| es, pt daily horoscopes | 24 | 1.67 MiB | 1.86 MiB | the same 12 MiB | 12.52 MiB with the sign guides | no |
+| English sign guides | 12 | 0.94 MiB | 1.04 MiB | 12 MiB, 11.19 MiB | 12.23 MiB | no |
+| English horoscopes | 84 | 6.63 MiB | 7.27 MiB | the same 12 MiB | 19.50 MiB with the sign guides | no |
+| Sign pairs | 78 | 5.43 MiB | 5.79 MiB | 10 MiB, 5.43 MiB | 11.23 MiB | no |
+
+Every card drawn again stayed under the 300 KB a card may weigh (the
+largest was 97 KB). The sign and horoscope layout needs no change for these
+paintings: each figure shows whole. The pair layout does:
+it mirrors the first painting, so the band's glyphs read backwards, and the
+two figures now meet or overlap in the middle (Cancer with Cancer, Taurus
+with Cancer). The families that do not fit keep the earlier paintings until
+the owner chooses one of these: a folder of their own with its own ceiling
+(as a new design takes a new folder, `og-art-cards.mjs`), higher ceilings
+for the folders they are in, or leaving them as they are.
+
+## Homepage hero film (2026-12-09)
+
+The homepage hero in every language (English, the translated homes and the
+Russian home) shows the picture Dias approved on 2026-12-09, as a poster
+with a short film that fades in over it, the way the earlier film did. None
+of the originals are in the repository; each can be downloaded again from
+its job.
+
+| Step | What it is | Job or script |
+| --- | --- | --- |
+| Picture | The clock face, 10880 x 6120 PNG: Higgsfield `nano_banana_3`, 8k, 16:9, thinking level high, three reference images (the earlier clock face, the sign figures, the disc order) | `7a70eecb-a9ee-44df-ab2e-c9cd409bf5ca` ("hero13") |
+| Ornament | One bronze star with a scroll on each side, 5440 x 3060 PNG, same model at 4k | `66f87eb5-1cd6-4eb2-8f85-1babd58ee653` |
+| Approved picture | The ornament laid into each of the six gaps between the circles (screen blend), every other pixel untouched | `node scripts/build-hero-picture.mjs --picture <hero13.png> --ornament <ornament.png> --out <hero.png> --start-frame <start.jpg>`; it reproduces the approved file pixel for pixel |
+| Start frame | The approved picture at 3840 x 2160, JPEG quality 95 with no chroma subsampling, uploaded to Higgsfield | written by `--start-frame` above |
+| Clip | Kling 3.0 (`kling3_0`), image to video from the start frame, mode `4k`, 5 s, 16:9, sound off, cfg 0.5, no prompt enhancement: 3840 x 2160, 121 frames at 24 fps | `e50a3bc1-8ced-4f28-9d43-e2ab47698965` |
+| Film and posters | The clip forward and back, 240 frames, 10 s, H.264 and AV1 at 1920 x 1080; posters cut from the clip's first frame | `node scripts/build-hero-film.mjs --source <clip.mp4>` |
+
+The picture's prompt:
+
+> A real photograph of a monumental antique astronomical clock face: the same
+> object as reference image 1, with the same deep black enamel, aged dark
+> bronze, low warm museum lighting, rich blacks and crisp photographic
+> sharpness. Closer and looser framing than reference 1: the camera is
+> nearer, so the zodiac ring sweeps through the frame as one broad arc from
+> the lower left to the upper right and only seven signs are in view; the
+> rest of the ring runs out of frame. Inner band: seven flat pastel enamel
+> discs set flush into the black band, with no raised rims, collars or frames
+> around them, each carrying its black zodiac glyph, in true order exactly as
+> in reference image 3: Taurus, Gemini, Cancer, Leo, Virgo, Libra, Scorpio.
+> Middle band: one large sculpted bas-relief figure above each disc, in cream
+> and soft pastel enamel with aged bronze details, exactly the figures of
+> reference image 2: bull, twins, crab, lion, maiden holding wheat, a plain
+> pair of balance scales with no ribbons and no person, scorpion. Outer band,
+> upper left: four large planets as polished pastel enamel spheres set into
+> the band, each as large as a zodiac disc: a crescent Moon, Venus, banded
+> Jupiter, ringed Saturn, leading up to the bronze Sun face at the top. Lower
+> right: the inner dial, with two long slender bronze clock hands tipped with
+> arrowheads sweeping out from the centre, one of them crossing the ring and
+> pointing at the Leo disc. The far left of the frame is calmer and darker.
+> Deep rich blacks, strong contrast, fine crisp detail, gentle depth of field
+> at the far edges. A photograph, not a painting. No text, no lettering, no
+> numerals.
+
+The ornament's prompt:
+
+> A single small flat ornament photographed straight on against a pure,
+> flat, featureless black background, hex 000000: one aged dark bronze
+> eight-pointed star in the centre, flanked on the left and right by a fine
+> slim symmetrical engraved bronze scroll flourish, like a filigree inlay
+> from an antique astronomical clock. Wide and low: the whole ornament is
+> about four times wider than tall and fills most of the frame width. Dim
+> warm museum light, aged dark bronze with soft worn highlights, not shiny,
+> not yellow gold. Flat inlay, almost no relief. Nothing else in the frame,
+> no shadow or glow on the background, no text.
+
+The clip's prompt:
+
+> Slow, smooth cinematic camera move over an antique astronomical clock in a
+> dark room. The camera glides gently and steadily along the curved zodiac
+> band in a slight arc, as if the great dial turns a few degrees. A soft warm
+> glint of light travels slowly across the aged bronze and along the flat
+> pastel sign circles. The clock itself stays exactly as in the image: every
+> circle keeps the same zodiac symbol, crisp and unchanged; the relief
+> figures, the planets in the outer ring, the sun face and the two arrow
+> hands keep their exact shapes. Calm, quiet, slow. No new objects, no text,
+> no people, no camera shake, no flicker.
+
+How it moves, like the earlier film: the camera turns slowly along the band
+in a slight arc while a soft glint of light passes from circle to circle,
+then the film plays back to its first frame (the earlier film was made the
+same way, 5 s forward and 5 s back). Every circle's symbol was checked frame
+by frame and stays crisp and unchanged. The same prompt on Kling 4.0 at 4k
+(job `9a51b86f-3b7b-418e-8974-6c78b3bacd9c`) was not used: it moved twice as
+fast and the picture darkened to half its brightness over the clip. The two
+clips cost 75 credits.
+
+Rules the picture follows, from the owner's review: dark; flat sign circles
+with no raised rims, each carrying its symbol; planets in the outer ring;
+arrow hands like the earlier hero; aged bronze, never gold. The film must not
+change the picture.
+
+The homepage's share card, /today/'s backdrop, /learn/'s closing panel, the
+crops of the earlier poster (`src/lib/hero-crops.ts`, also the homepage's
+three pillar pictures) and the cards drawn by `scripts/build-og-void.mjs`
+still use the earlier poster, `public/assets/hero/zodiacs-hero-poster.jpg`,
+which stays published with the earlier film and every earlier poster.
+
 ## The brass pieces (until 0.6.9), published and no longer used
 
 | Piece | Used on |
@@ -120,3 +319,41 @@ The Libra twin was made a second time with "Keep the woman figure holding
 the scales exactly as in the reference" added, to keep its sign's figure.
 `node scripts/build-card-art.mjs --masters <dir>` turns the source PNGs into
 the 720px masters.
+
+That was how the twelve sign twins were made until 2026-12-09. Since then
+they are put together the way the paintings are, so each matches its new
+painting: one daylight clock face with each sign's band of discs and its
+figure laid on it. The clock face was generated once on Higgsfield (model
+`nano_banana_3`, 4k, PNG, thinking level high, job
+`d96e36ce-82bd-4648-b7ca-aea69dea0c20`, 4992x3328) from build-sign-art's
+painted background with Libra on its middle disc as the reference, with this
+prompt:
+
+> Repaint the attached reference image as its daylight twin. Keep exactly the
+> same composition, framing, camera angle and scale: the curved band across
+> the top with its row of round discs, the small stars between them, the
+> engraved star grid with its lines, the scrollwork ornaments and the long
+> arrow clock hand at the upper right, every element in the same place and
+> the same size. Change only the palette and lighting: a bright daylight
+> scene, a warm parchment and cream clock face lit by soft daylight with
+> gentle warm shadows, instead of the black night. Engraved lines, stars,
+> scrollwork and the clock hand in pale aged bronze and soft warm pewter,
+> never gold, no yellow gilding, no shine. Keep the round discs, their
+> colours and their sign glyphs exactly as they are. Painterly, refined,
+> soft. No people, no text, no letters, no border, no frame. The edges of the
+> image should be calm and low detail so it can fade into a cream card.
+
+It cost 2 credits. A first try with a mask over the discs failed on
+Higgsfield's side and was not charged. The generated face keeps the
+background's geometry to the pixel, so the code lays each sign's discs on
+it: each disc takes the brand hue and canonical glyph build-sign-art painted
+there, at the daylight disc's brightness and with its light and rim, and
+the figure's cut-out stands where the painting has it, lifted a little,
+over two soft warm shadows. To rebuild, save the job's PNG as
+`clockface-daylight.png` beside build-sign-art's `--cache` output
+(`plate-<sign>.png` and `cut-<sign>.png`), run `node
+scripts/build-card-art.mjs --sign-twins <dir>`, then `node
+scripts/build-card-art.mjs` for the panel AVIFs and the share JPEGs. The
+twins keep their names, so the panels' bytes do not change; the files carry
+no long cache rule, so a cached copy is checked again on its next load, the
+same as the dark paintings they pair with.

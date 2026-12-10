@@ -2,10 +2,12 @@
 import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { panelFontFaces, panelFontFallback } from './lib/panel-fonts.mjs';
 const root = new URL('../', import.meta.url);
 const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
 const ANIMALS = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'goat', 'monkey', 'rooster', 'dog', 'pig'];
-const ART_PIECES = ['chart'];
+// 0.7.4 adds the retrograde pictures the feature cards show, for an explainer about retrogrades or Mercury's.
+const ART_PIECES = ['chart', 'mercury-retrograde', 'retrograde'];
 
 /**
  * The panel offered while ZODIACS_SKY_EVENTS_ENABLED=1 is the same app with
@@ -33,11 +35,13 @@ async function panelHtml(plugins) {
     ...ANIMALS.map((animal) => [`chinese-${animal}`, `https://zodiacs.org/assets/art/chinese-zodiac/${animal}-1280.webp`]),
   ]);
   const result = await build({ absWorkingDir: fileURLToPath(root), entryPoints: ['src/ai-tools/readings-panel/app.tsx'], bundle: true, write: false, outdir: 'out', format: 'iife', platform: 'browser', target: 'es2022', minify: true, legalComments: 'inline', jsx: 'automatic', jsxImportSource: 'preact', define: { READINGS_ICONS: JSON.stringify(icons), CARD_ART: JSON.stringify(art), 'process.env.NODE_ENV': '"production"' }, ...(plugins ? { plugins } : {}) });
-  const js = result.outputFiles.find(file => file.path.endsWith('.js')).text.replace(/<\/script/gi, '<\\/script');
+  const bundle = result.outputFiles.find(file => file.path.endsWith('.js')).text.replace(/<\/script/gi, '<\\/script');
+  // 0.7.4: the inline copy of each face, added only for a face that fails to load from zodiacs.org (scripts/lib/panel-fonts.mjs),
+  // in a script of its own ahead of the panel's, so the bundle keeps its "use strict" directive.
+  const js = `${await panelFontFallback(root)}</script><script>${bundle}`;
   let css = result.outputFiles.find(file => file.path.endsWith('.css')).text;
-  for (const [family, file, weight, style] of [['Instrument Sans', 'instrument-sans-latin-wght-normal.woff2', '100 900', 'normal'], ['EB Garamond', 'eb-garamond-latin-400-normal.woff2', '400', 'normal'], ['EB Garamond', 'eb-garamond-latin-500-normal.woff2', '500', 'normal'], ['EB Garamond', 'eb-garamond-latin-400-italic.woff2', '400', 'italic'], ['JetBrains Mono', 'jetbrains-mono-latin-wght-normal.woff2', '100 800', 'normal']]) {
-    css += `@font-face{font-family:'${family}';src:url(data:font/woff2;base64,${(await readFile(new URL(`public/fonts/${file}`, root))).toString('base64')}) format('woff2');font-weight:${weight};font-style:${style};font-display:swap;}`;
-  }
+  // 0.7.4: each face from zodiacs.org (scripts/lib/panel-fonts.mjs).
+  css += await panelFontFaces(root);
   const licenses = (await Promise.all(['public/fonts/OFL-instrument-sans.txt', 'public/fonts/OFL-eb-garamond.txt', 'public/fonts/OFL-jetbrains-mono.txt', 'node_modules/preact/LICENSE'].map(file => readFile(new URL(file, root), 'utf8')))).join('\n\n').replace(/-->/g, '-- >');
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Readings · Zodiacs</title><style>${css}</style></head><body><!-- Bundled third-party notices\n${licenses}\n--><div id="readings"></div><noscript>Enable JavaScript to see the reading here, or visit zodiacs.org.</noscript><script>${js}</script></body></html>`;
   if (Buffer.byteLength(JSON.stringify(html)) > 700_000) throw new Error('The readings panel exceeds its 700 KB resource budget.');

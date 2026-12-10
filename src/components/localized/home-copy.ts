@@ -135,7 +135,7 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
       title: 'Empieza con tu carta natal.',
       lede: 'Fecha, hora y lugar de nacimiento. Privado en tu navegador.',
       more: 'O mira tus tres grandes en segundos',
-      image: '/assets/hero/zodiacs-hero-poster.avif',
+      image: '/assets/hero/zodiacs-hero-poster-v5.avif',
     },
     company: {
       before: 'Zodiacs.org es propiedad de ',
@@ -214,7 +214,7 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
       title: 'Comece pelo seu mapa astral.',
       lede: 'Data, hora e local de nascimento. Com privacidade, no seu navegador.',
       more: 'Ou veja seus três signos principais em segundos',
-      image: '/assets/hero/zodiacs-hero-poster.avif',
+      image: '/assets/hero/zodiacs-hero-poster-v5.avif',
     },
     company: {
       before: 'O Zodiacs.org pertence à ',
@@ -293,7 +293,7 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
       title: 'Commence par ton thème astral.',
       lede: 'Date, heure et lieu de naissance. En toute confidentialité, dans ton navigateur.',
       more: 'Ou découvre tes trois signes principaux en quelques secondes',
-      image: '/assets/hero/zodiacs-hero-poster.avif',
+      image: '/assets/hero/zodiacs-hero-poster-v5.avif',
     },
     company: {
       before: 'Zodiacs.org appartient à ',
@@ -372,7 +372,7 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
       title: 'Inizia dal tuo tema natale.',
       lede: 'Data, ora e luogo di nascita. In privato, nel tuo browser.',
       more: 'Oppure scopri i tuoi tre segni principali in pochi secondi',
-      image: '/assets/hero/zodiacs-hero-poster.avif',
+      image: '/assets/hero/zodiacs-hero-poster-v5.avif',
     },
     company: {
       before: 'Zodiacs.org è di proprietà di ',
@@ -451,7 +451,7 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
       title: 'Начните со своей натальной карты.',
       lede: 'Дата, время и место рождения. Приватно, в вашем браузере.',
       more: 'Или узнайте свою большую тройку за несколько секунд',
-      image: '/assets/hero/zodiacs-hero-poster-ru.avif',
+      image: '/assets/hero/zodiacs-hero-poster-ru-v5.avif',
     },
     company: {
       before: 'Zodiacs.org принадлежит компании ',

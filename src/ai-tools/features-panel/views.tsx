@@ -14,10 +14,11 @@
 import type { CSSProperties } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import {
-  Actions, artOf, Card, Chips, Data, Facts, FinePrint, Fold, Head, Hero, Keepsake, Lead, More, NextStep, NumberRing, ScoreRing, Section, SignDisc, SkyAlertLine, Tiles, type Action, type Fact,
+  Actions, artOf, Card, Chips, Data, Facts, FinePrint, Fold, Head, Hero, Keepsake, More, NextStep, NextSteps, NumberRing, ScoreRing, Section, SignDisc, SkyAlertLine, Tiles, type Action, type Fact,
 } from '../card-kit/parts';
+import { chipsFromNextStep, yearScoreChips } from '../card-kit/chips';
 import { hueOf } from '../card-kit/hue';
-import { capital, dateRange, list, longDate, plain, signDegree, signName } from '../card-kit/words';
+import { capital, clockLabelFor, dateRange, firstSentence, list, longDate, plain, signDegree, signName } from '../card-kit/words';
 import { yearHeadlineParts } from '../year-headline';
 import { clockTime } from '../../lib/personal-day/clock';
 import { GOAL_RULES } from '../../lib/good-days/goals';
@@ -153,55 +154,7 @@ export function cardWords(text: string): string {
     .replace(/\bphysicians?\b/giu, 'guides');
 }
 
-const UTC_ZONE_RE = /^(?:etc\/)?(?:utc|uct|gmt|gmt0|gmt[+-]0|greenwich|universal|zulu)$/iu;
-const ETC_GMT_RE = /^etc\/gmt([+-])(\d{1,2})$/iu;
-const NON_CITY_ZONE_RE = /^(?:US|Canada|Brazil|Mexico|Chile|Etc)\//u;
-const ZONE_ALIAS_LABELS: Record<string, string> = {
-  EST5EDT: 'Eastern Time',
-  CST6CDT: 'Central Time',
-  MST7MDT: 'Mountain Time',
-  PST8PDT: 'Pacific Time',
-  EST: 'Eastern Standard Time',
-  MST: 'Mountain Standard Time',
-  HST: 'Hawaii Standard Time',
-  CET: 'Central European Time',
-  EET: 'Eastern European Time',
-  MET: 'Central European Time',
-  WET: 'Western European Time',
-};
-
-/**
- * Turns a tzdb zone name into plain card copy without raw zone IDs: UTC aliases become "UTC", POSIX-inverted
- * Etc/GMT±N zones show their actual UTC offset (Etc/GMT+5 -> "UTC-05:00"), legacy/POSIX aliases (EST5EDT,
- * PST8PDT, US/Eastern, Australia/NSW) resolve to readable names, and city zones show "<City> time".
- */
-export function clockLabelFor(zone: string): string {
-  if (UTC_ZONE_RE.test(zone)) return 'UTC';
-  const etcGmt = ETC_GMT_RE.exec(zone);
-  if (etcGmt) {
-    const hours = Number(etcGmt[2]);
-    if (hours === 0) return 'UTC';
-    const sign = etcGmt[1] === '+' ? '-' : '+';
-    return `UTC${sign}${String(hours).padStart(2, '0')}:00`;
-  }
-  const alias = ZONE_ALIAS_LABELS[zone.toUpperCase()];
-  const tail = zone.split('/').pop() ?? '';
-  const isAliasOrRegion = !zone.includes('/') || NON_CITY_ZONE_RE.test(zone) || /^[A-Z0-9-]+$/u.test(tail);
-  if (isAliasOrRegion) {
-    try {
-      const generic = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longGeneric' })
-        .formatToParts(new Date('2026-01-15T12:00:00Z'))
-        .find((part) => part.type === 'timeZoneName')?.value;
-      if (generic) {
-        if (/^GMT([+-]\d{2}:\d{2})?$/u.test(generic)) return alias ?? (generic === 'GMT' || generic === 'GMT+00:00' ? 'UTC' : generic.replace(/^GMT/u, 'UTC'));
-        return generic;
-      }
-    } catch { /* fall back to explicit alias map or generic local time */ }
-    return alias ?? 'local time';
-  }
-  const city = tail.replace(/_/gu, ' ');
-  return city ? `${city} time` : 'local time';
-}
+export { clockLabelFor };
 
 /** True when a tool limit discloses that the display clock fell back to the birthplace's IANA time zone. */
 const isBirthClockLimit = (line: string) => /on the birthplace clock\b/iu.test(line);
@@ -246,12 +199,39 @@ export function zoneRangeLabel(startUtc: string, endUtc: string, timeZone: strin
 
 // ── 0. Sky fact check (0.7.3) ────────────────────────────────────────
 
-/** "Monday, 7 December 2026 at 14:00 UTC" for an instant checked; the day read with its clock otherwise, named as the answer's lines name it. */
-function skyFactMoment(result: SkyFactResult): string {
+/**
+ * The clock the answer's own lines state their times on, for a check read with no zone of its own (Wave 1 states those
+ * on the clock the assistant shares, with UTC beside them): the device's zone when the lines name it, else null and
+ * the card stays on UTC. With it the card's date line and detail rows say the moment the same way the lines do.
+ */
+export function skyFactLineClock(data: Pick<SkyFactData, 'headline' | 'nextChange' | 'calculation'>, device: string | undefined = deviceZone()): string | null {
+  if (data.calculation.result.fact.zone !== null || !device || clockName(device) === 'UTC' || clockName(device) === 'local time') return null;
+  const said = [data.headline, data.nextChange].filter(Boolean).join(' ');
+  return said.includes(` ${clockName(device)} on `) || said.includes(` ${clockName(device)} (`) ? device : null;
+}
+
+function deviceZone(): string | undefined {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined; } catch { return undefined; }
+}
+
+/**
+ * "Monday, 7 December 2026 at 14:00 UTC" for an instant checked, or on the clock the lines use with UTC beside it
+ * ("Monday, 7 December 2026 at 21:00 Bangkok time (14:00 UTC)"); the day read with its clock otherwise, named as the
+ * answer's lines name it.
+ */
+function skyFactMoment(result: SkyFactResult, clock: string | null = null): string {
   if (result.instant) {
     const at = new Date(result.instant);
-    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(at).map((part) => [part.type, part.value]));
-    return `${parts.weekday}, ${parts.day} ${parts.month} ${parts.year} at ${parts.hour}:${parts.minute} UTC`;
+    const on = (zone: string) => Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(at).map((part) => [part.type, part.value]));
+    const utc = on('UTC');
+    if (clock) {
+      try {
+        const local = on(clock);
+        const beside = local.day === utc.day ? `${utc.hour}:${utc.minute} UTC` : `${utc.hour}:${utc.minute} UTC on ${utc.day} ${utc.month}`;
+        return `${local.weekday}, ${local.day} ${local.month} ${local.year} at ${local.hour}:${local.minute} ${clockName(clock)} (${beside})`;
+      } catch { /* UTC stays */ }
+    }
+    return `${utc.weekday}, ${utc.day} ${utc.month} ${utc.year} at ${utc.hour}:${utc.minute} UTC`;
   }
   const date = result.fact.date ?? result.window?.from.slice(0, 10);
   if (!date) return '';
@@ -292,11 +272,11 @@ function skyFactHead(result: SkyFactResult): { kicker: string; title: string } {
   }
 }
 
-/** The calculated details behind the verdict, as label and value rows. */
-function skyFactRows(result: SkyFactResult): Fact[] {
+/** The calculated details behind the verdict, as label and value rows, on the clock the answer's lines use. */
+function skyFactRows(result: SkyFactResult, clock: string | null = null): Fact[] {
   const { fact, facts } = result;
-  const zone = fact.zone;
-  const rows: Fact[] = [['Checked', skyFactMoment(result)]];
+  const zone = fact.zone ?? clock;
+  const rows: Fact[] = [['Checked', skyFactMoment(result, clock)]];
   const subject = capital(bodyName(fact.body ?? ''));
   if (isInstantFacts(facts)) {
     rows.push(['Position', <Data>{placeOf(facts)}</Data>], ['Motion', facts.retrograde ? 'Retrograde' : 'Direct'], ['Speed', <Data>{`${Math.abs(facts.speed).toFixed(2)}° a day`}</Data>]);
@@ -344,7 +324,11 @@ export function SkyFactCard({ data, links = [] }: { data: SkyFactData; links?: r
     : kind === 'phase' ? 'moon-phase' : (sign ?? result.fact.sign ?? null);
   const { kicker, title } = skyFactHead(result);
   const headline = data.headline ?? `${title}.`;
-  const rows = skyFactRows(result);
+  const clock = skyFactLineClock(data);
+  const moment = skyFactMoment(result, clock);
+  const rows = skyFactRows(result, clock);
+  // 0.7.4: the next turn leads when there is one (the question is usually "when"), and the fact moves to the fold.
+  const verdict = cardWords(data.nextChange ?? headline);
   const engine = data.calculation.receipt?.engine;
   const pick = (fragment: string, label: string): Action | null => {
     const link = linkMatching(links, fragment);
@@ -357,9 +341,10 @@ export function SkyFactCard({ data, links = [] }: { data: SkyFactData; links?: r
   const interpretation = 'Calculated sky position. Checks an astronomical fact, not an astrological prediction.';
   const copyText = [
     title,
-    skyFactMoment(result),
+    moment,
     cardWords(headline),
     data.nextChange ? cardWords(data.nextChange) : '',
+    data.skyAlert ? cardWords(data.skyAlert) : '',
     data.nextStep ? cardWords(data.nextStep) : '',
     ...rows.slice(1).map(([label, value]) => `${label}: ${rowText(value)}`),
     engine ? `Engine: ${engine.name} ${engine.version}` : '',
@@ -373,11 +358,13 @@ export function SkyFactCard({ data, links = [] }: { data: SkyFactData; links?: r
       title={title}
       art={[{ src: artOf(artKey) }]}
       signs={[icon(sign)]}
-      meta={skyFactMoment(result)}
+      meta={moment}
     />
-    <Hero verdict={cardWords(headline)} summary={data.nextChange ? cardWords(data.nextChange) : undefined}/>
-    {data.nextStep && <NextStep>{cardWords(data.nextStep)}</NextStep>}
+    <Hero verdict={verdict} summary={data.skyAlert ? cardWords(data.skyAlert) : undefined}/>
+    <NextSteps chips={chipsFromNextStep(data.nextStep)}/>
     <Fold label="More from this check" hint={skyFactHint(result)}>
+      {data.nextStep && <NextStep>{cardWords(data.nextStep)}</NextStep>}
+      {data.nextChange && <p class="insight">{cardWords(headline)}</p>}
       <Facts rows={[
         ...rows,
         ...(engine ? [['Engine', <Data>{`${engine.name} ${engine.version}`}</Data>] as Fact, ['Ephemeris', <Data>{engine.ephemeris?.name ?? ''}</Data>] as Fact] : []),
@@ -460,7 +447,7 @@ export function AstrocartographyCard({ data, links = [] }: { data: Astrocartogra
       art={[{ src: artOf('astrocartography') }]}
       meta={<strong>{data.confidenceLabel}</strong>}
     />
-    <Hero verdict={verdict} summary={summary}/>
+    <Hero verdict={verdict} summary={firstSentence(summary)}/>
     {unresolved.length > 0 && <Section title="Places to clarify">
       <ul class="reading-list">
         {unresolved.map((entry, index) => <li key={`${index}-${entry.places.map((place) => place.label).join('|')}`}>
@@ -472,6 +459,7 @@ export function AstrocartographyCard({ data, links = [] }: { data: Astrocartogra
       <p class="quiet">{data.unmatched.length === 1 ? 'One requested place was not found in the place index. Try a nearby city or include the country.' : `${data.unmatched.length} requested places were not found in the place index. Try nearby cities or include the country.`}</p>
     )}
     <Fold hint={holds([data.cities.length > 0 && 'closest lines by city', 'key planetary lines', cardLimits.length > 0 && 'notes', 'a copy of the card'])}>
+      {firstSentence(summary) !== summary.trim() && <p class="insight">{summary}</p>}
       {data.cities.map((city) => {
         const extra = city.closest.slice(SHOWN_ACG_LINES);
         return <Section key={city.id} title={`${city.name}${city.country ? `, ${city.country}` : ''}`}>
@@ -739,11 +727,13 @@ export function YearScoreCard({ data, links = [] }: { data: YearScoreData; links
       title={title}
       art={[{ src: artOf(sun ?? 'chart') }]}
       signs={[icon(sun)]}
-      meta={<>{data.from && data.to ? dateRange(data.from, data.to) : ''}{data.confidenceLabel ? <><br/><strong>{data.confidenceLabel}</strong></> : null}</>}
+      meta={<>{data.from && data.to ? capital(dateRange(data.from, data.to)) : ''}{data.confidenceLabel ? <>{data.from && data.to ? '. ' : ''}<strong>{data.confidenceLabel}</strong></> : null}</>}
     />
-    <Hero figure={<NumberRing value={data.score.toFixed(1)} caption="out of 10"/>} verdict={data.label ?? 'Year ahead'} summary={cardWords(data.summary ?? '')}/>
-    {months && <Lead>{capital(months)}.</Lead>}
-    <Fold hint={holds([tiles.length > 0 && 'best and hardest months', data.months.length > 0 && 'monthly scores', data.drivers.length > 0 && 'main transits', yearLimits.length > 0 && 'notes', 'a copy of the card'])}>
+    <Hero figure={<NumberRing value={data.score.toFixed(1)} caption="out of 10"/>} verdict={data.label ?? 'Year ahead'} summary={months ? `${capital(months)}.` : data.summary ? cardWords(firstSentence(data.summary)) : undefined}/>
+    <NextSteps chips={yearScoreChips(data.nextStep, data.best?.name)}/>
+    <Fold hint={holds([data.summary && 'the reading', tiles.length > 0 && 'best and hardest months', data.months.length > 0 && 'monthly scores', data.drivers.length > 0 && 'main transits', yearLimits.length > 0 && 'notes', 'a copy of the card'])}>
+      {data.nextStep && <NextStep>{cardWords(data.nextStep)}</NextStep>}
+      {data.summary && <p class="insight">{cardWords(data.summary)}</p>}
       {tiles.length > 0 && <Tiles label="Year highlights" tiles={tiles}/>}
       {data.months.length > 0 && <Section title="Monthly scores">
         <Facts rows={data.months.map((row) => [monthLabel(row.month), <Data>{row.score.toFixed(1)}/10</Data>] as Fact)}/>
@@ -759,7 +749,6 @@ export function YearScoreCard({ data, links = [] }: { data: YearScoreData; links
       {yearLimits.map((line) => <p class="quiet" key={line}>{line}</p>)}
       <FeatureCopyCard text={copyText} label="Copy the reading"/>
     </Fold>
-    {data.nextStep && <NextStep>{cardWords(data.nextStep)}</NextStep>}
     <Actions primary={actions.primary} secondary={actions.secondary}/>
     <FinePrint>Astrology's traditional reading of slow-planet transits across these twelve months.</FinePrint>
   </Card>;
@@ -801,7 +790,7 @@ export function SolarReturnCard({ data }: { data: SolarReturnData; links?: reado
       signs={[icon(data.sun), icon(data.rising)]}
       meta={<>{whenLine}<br/><strong>{data.confidenceLabel}</strong></>}
     />
-    <Hero verdict={verdict} summary={cardWords(data.themes[0]?.line ?? '')}/>
+    <Hero verdict={verdict} summary={data.themes[0] ? cardWords(firstSentence(data.themes[0].line)) : undefined}/>
     <Fold hint={holds([data.themes.length > 0 && 'the year themes', placements.length > 0 && 'return placements', clock.limits.length > 0 && 'notes', 'a copy of the card'])}>
       {data.themes.length > 0 && <Section title="Themes for the year">
         <ul class="reading-list">
@@ -947,13 +936,36 @@ const STATUS_WORDS: Record<RetrogradeForMeData['periods'][number]['status'], str
   direct: 'moving direct',
 };
 
+type RetrogradePeriod = RetrogradeForMeData['periods'][number];
+const STATUS_RANK: Record<RetrogradePeriod['status'], number> = { retrograde: 0, 'pre-shadow': 1, 'post-shadow': 2, direct: 3 };
+
+/**
+ * The planet a retrogrades card leads with (0.7.4): the one asked for when the call named one, else the one furthest
+ * into its loop (retrograde, then pre-shadow, then post-shadow, then direct), the soonest station first, and of two in
+ * post-shadow the one whose shadow ends first.
+ */
+export function retrogradeLead(data: Pick<RetrogradeForMeData, 'periods' | 'asked'>): RetrogradePeriod | undefined {
+  if (data.asked?.length === 1) {
+    const asked = data.periods.find((period) => period.planet === data.asked![0]);
+    if (asked) return asked;
+  }
+  const when = (period: RetrogradePeriod) => Date.parse(period.status === 'post-shadow' && period.postShadowEnd ? period.postShadowEnd.utc : period.stationRetrograde.utc);
+  return [...data.periods].sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || when(a) - when(b))[0];
+}
+
+/** The lead planet's loop in one line, from its own stations and shadows. */
+function retrogradeVerdict(lead: RetrogradePeriod): string {
+  switch (lead.status) {
+    case 'retrograde': return `Retrograde since ${lead.stationRetrograde.label}, direct again on ${lead.stationDirect.label} at ${lead.stationDirect.position}`;
+    case 'pre-shadow': return `Turns retrograde on ${lead.stationRetrograde.label} at ${lead.stationRetrograde.position}${lead.preShadowStart ? `, in the pre-shadow since ${lead.preShadowStart.label}` : ''}`;
+    case 'post-shadow': return `Turned direct on ${lead.stationDirect.label}${lead.postShadowEnd ? `, in the post-shadow until ${lead.postShadowEnd.label}` : ''}`;
+    default: return `Next turns retrograde on ${lead.stationRetrograde.label} at ${lead.stationRetrograde.position}`;
+  }
+}
+
 export function RetrogradeCard({ data, links = [] }: { data: RetrogradeForMeData; links?: readonly ToolLink[] }) {
   const clock = cardClock(data.timeZone, data.limits);
-  const earliest = (list: readonly RetrogradeForMeData['periods'][number][]) =>
-    [...list].sort((a, b) => Date.parse(a.stationRetrograde.utc) - Date.parse(b.stationRetrograde.utc))[0];
-  const lead = earliest(data.periods.filter((period) => period.retrogradeNow))
-    ?? earliest(data.periods.filter((period) => period.status !== 'direct'))
-    ?? earliest(data.periods);
+  const lead = retrogradeLead(data);
   const leadSign = lead?.signs[0] ?? null;
   const title = lead?.retrogradeNow
     ? `${lead.planet} is retrograde`
@@ -964,7 +976,8 @@ export function RetrogradeCard({ data, links = [] }: { data: RetrogradeForMeData
         : lead
           ? `Next: ${lead.planet} retrograde`
           : 'Retrogrades for you';
-  const verdict = lead ? `${lead.planet} is ${STATUS_WORDS[lead.status]}` : 'Retrograde tracker';
+  const verdict = lead ? retrogradeVerdict(lead) : 'Retrograde tracker';
+  const summary = data.skyAlert ?? (lead ? firstSentence(lead.houses[0]?.line ?? lead.reading) : '');
   const pageAction = firstAction(data.pageUrl, 'Open retrogrades for you', links, 'Open retrogrades guide');
   const shareUrl = lead?.shareUrl ?? null;
   const actions = cardActions(shareUrl ? { label: 'Share this retrograde', href: shareUrl } : null, pageAction);
@@ -992,11 +1005,11 @@ export function RetrogradeCard({ data, links = [] }: { data: RetrogradeForMeData
       title={title}
       art={[{ src: artOf(artKey) }]}
       signs={[icon(leadSign)]}
-      meta={<>{clock.zoneLabel}{lead ? <><br/><strong>{lead.confidenceLabel}</strong></> : null}</>}
+      meta={<>{clock.zoneLabel}{lead ? <>, <strong>{lead.confidenceLabel}</strong></> : null}</>}
     />
-    <Hero verdict={verdict} summary={cardWords(data.summary)}/>
-    {data.skyAlert && <SkyAlertLine>{cardWords(data.skyAlert)}</SkyAlertLine>}
+    <Hero verdict={verdict} summary={summary ? cardWords(summary) : undefined}/>
     <Fold hint={holds(['each planet loop', 'natal houses and contacts', clock.limits.length > 0 && 'notes', 'a copy of the card'])}>
+      <p class="insight">{cardWords(data.summary)}</p>
       <Section title="Planetary loops">
         <ul class="reading-list">
           {data.periods.map((period) => <li key={period.planet}>
@@ -1047,9 +1060,10 @@ export function PersonalDayCard({ data, links = [] }: { data: PersonalDayData; l
       signs={[icon(data.moon.sign)]}
       meta={<>{clock.zoneLabel}<br/><strong>{confidenceLabel}</strong></>}
     />
-    <Hero verdict={lead ? lead.title : `${signName(data.moon.sign)} Moon`} summary={cardWords(data.theme)}/>
+    <Hero verdict={lead ? lead.title : `${signName(data.moon.sign)} Moon`} summary={cardWords(firstSentence(data.theme))}/>
     {data.skyAlert && <SkyAlertLine>{cardWords(data.skyAlert)}</SkyAlertLine>}
     <Fold hint={holds(['the Moon', dailyContacts.length > 0 && 'daily contacts', backgroundContacts.length > 0 && 'background transits', clock.limits.length > 0 && 'notes', 'a copy of the card'])}>
+      {firstSentence(data.theme) !== data.theme.trim() && <p class="insight">{cardWords(data.theme)}</p>}
       <Section title={`The Moon on ${data.dayLabel}`}>
         <p class="insight">{cardWords(data.moon.line)}</p>
       </Section>
@@ -1127,10 +1141,11 @@ export function NumerologyCard({ data, links = [] }: { data: NumerologyData; lin
       kicker="Numerology, separate from astrology"
       title={`Life Path ${data.lifePath.number}`}
       art={[{ src: artOf('numerology') }]}
-      meta={<>{data.lifePath.title}{data.lifePath.master ? ', Master number' : ''}</>}
+      meta={<>Personal Year {data.personalYear.year}: {data.personalYear.number}{data.lifePath.master ? '. Life Path is a Master number' : ''}</>}
     />
-    <Hero figure={<NumberRing value={data.lifePath.number} caption="Life Path"/>} verdict={data.lifePath.title} summary={cardWords(data.lifePath.reading)}/>
-    <Fold hint={holds(['your numbers', `Personal Year ${data.personalYear.year}`, nameRows.length > 0 && 'name numbers', safeKarmicDebts.length > 0 && 'karmic debt', 'a copy of the card'])}>
+    <Hero figure={<NumberRing value={data.lifePath.number} caption="Life Path"/>} verdict={data.lifePath.title} summary={cardWords(firstSentence(data.lifePath.reading))}/>
+    <Fold hint={holds(['the reading', 'your numbers', `Personal Year ${data.personalYear.year}`, nameRows.length > 0 && 'name numbers', safeKarmicDebts.length > 0 && 'karmic debt', 'a copy of the card'])}>
+      <p class="insight">{cardWords(data.lifePath.reading)}</p>
       <Tiles label="Core numbers" tiles={tiles}/>
       <Section title={`Personal Year ${data.personalYear.year}`}>
         <p class="insight"><strong>Personal Year {data.personalYear.number}</strong> (<Data>{data.personalYear.chain}</Data>). {cardWords(data.personalYear.reading)}</p>

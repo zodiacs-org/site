@@ -21,7 +21,8 @@ await withPreview({port:8910}, async base => {
    if(state==='unassigned') seed.charts[0].relationship='friend';
    await context.addInitScript(p=>{if(!sessionStorage.getItem('seeded')){localStorage.setItem('zodiacs.profile.v1',JSON.stringify(p));localStorage.setItem('zodiacs.me.v1',JSON.stringify({version:1,displayName:p.charts.some(c=>c.relationship==='self')?'Maya':null,keepCloseDismissed:true}));sessionStorage.setItem('seeded','1');}},seed);
    const page=await context.newPage();await page.goto(base+'/profile/',{waitUntil:'networkidle'});await page.evaluate(()=>document.fonts.ready);
-   const nav=page.locator('.nav__profile-shortcut');
+   // Below the desktop row the tab bar's Me tab is the one profile door.
+   const nav=page.locator(width<920?'[data-mobile-dock] [data-dock-profile]':'.nav__profile-shortcut');
    await nav.waitFor();
    assert((await nav.boundingBox()).height>=44);
    if(state!=='self') {
@@ -46,7 +47,7 @@ await withPreview({port:8910}, async base => {
    const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('zodiacs.me.v1')).photo);assert(stored.startsWith('data:image/jpeg;base64,') && stored.length<100000);
    await nav.locator('[data-profile-avatar] img').waitFor();
    assert.equal(await nav.locator('[data-profile-avatar] img').getAttribute('src'),stored);
-   assert.equal(await nav.locator('.nav__profile-icon').isVisible(),false);
+   assert.equal(await nav.locator('.nav__profile-icon, .mobile-dock__icon').isVisible(),false);
    if(state!=='self') assert.equal(await page.locator('[data-today-lead]').count(),0);
    if(engine==='chromium' && width===1440 && state==='unassigned') await page.screenshot({path:out+'/desktop-photo-without-self-chart.png'});
    await page.reload({waitUntil:'networkidle'});await page.getByAltText('Your profile photo',{exact:true}).waitFor();
@@ -55,7 +56,7 @@ await withPreview({port:8910}, async base => {
    await page.getByRole('button',{name:'Remove photo',exact:true}).click();await page.locator('#pf-me-edit').getByRole('button',{name:'Save',exact:true}).click();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('zodiacs.me.v1')).photo),undefined);
    assert.equal(await nav.locator('[data-profile-avatar] img').count(),0);
    assert.equal(await nav.locator('[data-profile-avatar]').textContent(),state==='self'?'M':'');
-   if(state!=='self') assert(await nav.locator('.nav__profile-icon').isVisible());
+   if(state!=='self') assert(await nav.locator('.nav__profile-icon, .mobile-dock__icon').isVisible());
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    results.push({engine,width,state,passed:true});console.log(`PASS ${engine} ${width} ${state}: chooser, preview, save, reload, cancel, removal, error and focus`);await context.close();
   }}finally{await browser.close();}

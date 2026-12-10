@@ -1,6 +1,6 @@
 # Zodiacs plugin
 
-The public Zodiacs plugin, version 0.7.3: one onboarding skill and a remote MCP
+The public Zodiacs plugin, version 0.7.5: one onboarding skill and a remote MCP
 connection to `https://zodiacs.org/mcp`, which is live and offers the 27
 read-only tools below.
 
@@ -8,7 +8,7 @@ read-only tools below.
 
 | Tool | Title people see | Panel |
 |---|---|---|
-| `get_upcoming_events` | Sky calendar | Sky calendar, up to 92 days |
+| `get_upcoming_events` | Coming up in the sky | Sky calendar, up to 92 days |
 | `get_sky` | Sky right now | None |
 | `check_sky_fact` | Check a sky fact | Features panel, inline |
 | `get_horoscope` | Horoscopes | Horoscopes for the reader's own day or week |
@@ -38,11 +38,11 @@ read-only tools below.
 
 The first six need no switch beyond `ZODIACS_MCP_ENABLED=1`. The sky calendar
 opens `ui://zodiacs/sky-events-v7.html`, the horoscopes
-`ui://zodiacs/horoscopes-v9.html` and Chart Studio
-`ui://zodiacs/chart-studio-v8.html`.
+`ui://zodiacs/horoscopes-v10.html` and Chart Studio
+`ui://zodiacs/chart-studio-v9.html`.
 
 Seven were introduced in 0.5.0. They share the current panel
-`ui://zodiacs/occasions-v12.html` and are offered where
+`ui://zodiacs/occasions-v13.html` and are offered where
 `ZODIACS_OCCASIONS_ENABLED=1`. Production has them enabled. The comparison,
 chart-twin, birthday, occasion and milestone tools
 take the dates, times and places a person gives in the conversation, calculate
@@ -51,7 +51,7 @@ tools take no personal details.
 
 The five after them were introduced in 0.6.0 and are offered where
 `ZODIACS_COVERAGE_ENABLED=1` joins the occasions switch. Production has it on.
-They open the inline readings panel `ui://zodiacs/readings-v11.html`. The
+They open the inline readings panel `ui://zodiacs/readings-v13.html`. The
 natal chart, transit and Chinese zodiac tools take a birth date (and, for the
 first two, an optional time, time zone and coordinates) for that call only and
 keep none of it; the period horoscope and explainer tools take no personal
@@ -60,7 +60,7 @@ The `find_birthplace` tool is offered with them: it turns a town or city name
 into coordinates and a time zone from the GeoNames list bundled with Zodiacs.
 
 The sky fact check (since 0.7.3) and the last eight open the inline features
-panel `ui://zodiacs/features-v5.html`; the sky fact check needs no switch, and
+panel `ui://zodiacs/features-v6.html`; the sky fact check needs no switch, and
 each of the eight joins the occasions and coverage switches with its own: `ZODIACS_YEAR_SCORE_ENABLED=1`,
 `ZODIACS_SOLAR_RETURN_ENABLED=1`, `ZODIACS_NUMEROLOGY_ENABLED=1`,
 `ZODIACS_GOOD_DAYS_ENABLED=1`, and `ZODIACS_PERSONAL_TOOLS_ENABLED=1` for the
@@ -73,6 +73,12 @@ Only the five tools that answer a call with no details offer a launcher:
 `get_sky_calendar` and `get_chinese_zodiac`. `get_horoscope` is the one
 global launcher; the other four open from a conversation. Every earlier panel
 address is still served, so a conversation that names one keeps working.
+
+Since 0.7.4 a card opens on a short first screen: the picture as a band across
+the top, the answer, and its next step as one or two taps that send the
+question to the chat as the person's own message; the rest folds away. Every
+panel with type of its own loads its fonts from zodiacs.org first, with a copy
+inside the panel as the fallback.
 
 ## Starter prompts
 

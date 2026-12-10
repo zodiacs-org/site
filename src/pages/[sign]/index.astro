@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import SignGuideHint from '../../components/SignGuideHint.astro';
 import ArtFrame from '../../components/ArtFrame.astro';
 import SignIcon from '../../components/SignIcon.astro';
 import Motion from '../../components/Motion.astro';
@@ -146,6 +147,7 @@ const jsonLd = [
     imagesizes={SIGN_GUIDE_HERO_SIZES}
     fetchpriority="high"
   />
+  <SignGuideHint sign={sign.slug} />
   <article class="guide" style={`--sign:${sign.hue};--hue:${sign.hue}`}>
     {/* No reveal on the masthead: the art is the LCP and must paint before
         any script runs. Only the small sign disc beside the kicker grows in

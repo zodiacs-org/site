@@ -55,3 +55,72 @@ export function dateRange(from: string, to: string): string {
   if (a[1] !== b[1]) return `from ${a[0]} ${a[1]} to ${b.join(' ')}`;
   return `from ${a[0]} to ${b.join(' ')}`;
 }
+
+/**
+ * The first sentence of a text, for a card's one-line summary (0.7.4); the whole text goes into the fold. A full stop
+ * inside a number (1.9°) or before a lower-case word does not end it.
+ */
+export function firstSentence(text: string): string {
+  const trimmed = text.trim();
+  const match = /^(.+?[.!?])(?=\s+[A-Z“"(‘'0-9])/u.exec(trimmed);
+  return match ? match[1] : trimmed;
+}
+
+/**
+ * A sentence and its "Reading confidence NN%" label apart, for display only (0.7.4): a card shows the label in its
+ * meta line, never inside a verdict. The data keeps the joined form. Text with no label comes back whole.
+ */
+export function splitConfidence(text: string): [string, string | null] {
+  const match = /^(.*?)\.\s*(Reading confidence \d+%)\.?$/u.exec(text.trim());
+  return match ? [`${match[1]}.`, match[2]] : [text, null];
+}
+
+const UTC_ZONE_RE = /^(?:etc\/)?(?:utc|uct|gmt|gmt0|gmt[+-]0|greenwich|universal|zulu)$/iu;
+const ETC_GMT_RE = /^etc\/gmt([+-])(\d{1,2})$/iu;
+const NON_CITY_ZONE_RE = /^(?:US|Canada|Brazil|Mexico|Chile|Etc)\//u;
+const ZONE_ALIAS_LABELS: Record<string, string> = {
+  EST5EDT: 'Eastern Time',
+  CST6CDT: 'Central Time',
+  MST7MDT: 'Mountain Time',
+  PST8PDT: 'Pacific Time',
+  EST: 'Eastern Standard Time',
+  MST: 'Mountain Standard Time',
+  HST: 'Hawaii Standard Time',
+  CET: 'Central European Time',
+  EET: 'Eastern European Time',
+  MET: 'Central European Time',
+  WET: 'Western European Time',
+};
+
+/**
+ * Turns a tzdb zone name into plain card copy without raw zone IDs: UTC aliases become "UTC", POSIX-inverted
+ * Etc/GMT±N zones show their actual UTC offset (Etc/GMT+5 -> "UTC-05:00"), legacy/POSIX aliases (EST5EDT,
+ * PST8PDT, US/Eastern, Australia/NSW) resolve to readable names, and city zones show "<City> time".
+ */
+export function clockLabelFor(zone: string): string {
+  if (UTC_ZONE_RE.test(zone)) return 'UTC';
+  const etcGmt = ETC_GMT_RE.exec(zone);
+  if (etcGmt) {
+    const hours = Number(etcGmt[2]);
+    if (hours === 0) return 'UTC';
+    const sign = etcGmt[1] === '+' ? '-' : '+';
+    return `UTC${sign}${String(hours).padStart(2, '0')}:00`;
+  }
+  const alias = ZONE_ALIAS_LABELS[zone.toUpperCase()];
+  const tail = zone.split('/').pop() ?? '';
+  const isAliasOrRegion = !zone.includes('/') || NON_CITY_ZONE_RE.test(zone) || /^[A-Z0-9-]+$/u.test(tail);
+  if (isAliasOrRegion) {
+    try {
+      const generic = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longGeneric' })
+        .formatToParts(new Date('2026-01-15T12:00:00Z'))
+        .find((part) => part.type === 'timeZoneName')?.value;
+      if (generic) {
+        if (/^GMT([+-]\d{2}:\d{2})?$/u.test(generic)) return alias ?? (generic === 'GMT' || generic === 'GMT+00:00' ? 'UTC' : generic.replace(/^GMT/u, 'UTC'));
+        return generic;
+      }
+    } catch { /* fall back to explicit alias map or generic local time */ }
+    return alias ?? 'local time';
+  }
+  const city = tail.replace(/_/gu, ' ');
+  return city ? `${city} time` : 'local time';
+}

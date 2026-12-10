@@ -1,11 +1,14 @@
 /**
- * The occasions panel's link to its host. MCP Apps first (ui/initialize and
- * tool results); ChatGPT's window.openai globals when present. The panel only
- * shows the result it is given: it calls no tools and stores nothing.
+ * The occasions panel's link to its host, and the readings panel's. MCP Apps
+ * first (ui/initialize and tool results); ChatGPT's window.openai globals when
+ * present. The panel only shows the result it is given: it calls no tools and
+ * stores nothing. Since 0.7.4 a card's next step can be sent to the chat as
+ * the person's own message (sendPrompt).
  */
 import { reportSizeChanges } from '../fit-height';
 import { openLinksThroughHost } from '../open-links';
 import { LOCAL_PAGES_META, LocalLinks } from '../local-links';
+import { sendFollowUp, type FollowUpResult } from '../card-kit/follow-up';
 
 export interface PanelToolResult {
   structuredContent?: unknown;
@@ -16,6 +19,7 @@ interface OpenAiGlobals {
   toolResponseMetadata?: Record<string, unknown> | null;
   theme?: string;
   locale?: string;
+  sendFollowUpMessage?: (message: { prompt: string }) => Promise<void> | void;
 }
 
 const openai = () => (window as unknown as { openai?: OpenAiGlobals }).openai;
@@ -24,6 +28,7 @@ export class OccasionsBridge {
   private pending = new Map<string, { resolve: (value: any) => void; reject: (reason: Error) => void; timer: ReturnType<typeof setTimeout> }>();
   private serial = 0;
   private targetOrigin = '*';
+  private ready = false;
   private stopSizing: () => void = () => {};
   private stopLinks: () => void = () => {};
   private localLinks = new LocalLinks();
@@ -68,6 +73,7 @@ export class OccasionsBridge {
       appInfo: { name: 'Zodiacs Occasions', version: '0.5.0' },
       appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] },
     }).then((result) => {
+      this.ready = true;
       this.onTheme(result?.hostContext?.theme);
       this.localLinks.set(result?.hostContext?.locale);
       window.parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/initialized' }, this.targetOrigin);
@@ -77,6 +83,11 @@ export class OccasionsBridge {
         if (result?.hostCapabilities?.openLinks) this.stopLinks = openLinksThroughHost((url) => this.request('ui/open-link', { url }));
       }
     }).catch(() => {});
+  }
+
+  /** Sends a card's next step to the chat as the person's own message (../card-kit/follow-up.ts). */
+  sendPrompt(text: string): Promise<FollowUpResult> {
+    return sendFollowUp(openai(), (method, params) => this.request(method, params), this.ready, text);
   }
 
   private request(method: string, params: unknown): Promise<any> {
@@ -89,6 +100,7 @@ export class OccasionsBridge {
   }
 
   dispose() {
+    this.ready = false;
     window.removeEventListener('message', this.listener);
     window.removeEventListener('openai:set_globals', this.globals);
     this.stopSizing();

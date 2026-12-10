@@ -104,12 +104,11 @@ await withPreview({ port: 8794 }, async (baseURL) => {
               // Return to pointer browsing before checking scroll-away motion.
               await page.mouse.click(10, 200);
               assert(await nav.evaluate(node => !node.parentElement.contains(document.activeElement)));
-              // Scroll down in two steps, as a reader does. The site bar only
-              // records where the page stands on its first scroll frame (it no
-              // longer reads scrollY while the page parses), so one jump alone
-              // tells it nothing about direction.
+              // The bar notes where the page stands on its first scroll frame
+              // and slides away on the next one that moves down, so scroll as
+              // a finger does: in more than one step.
               await page.evaluate(() => scrollTo(0, 300));
-              await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+              await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
               await page.evaluate(() => scrollTo(0, 600));
               await page.waitForFunction(selector => document.querySelector(selector).parentElement.classList.contains('is-away'), test.wing ? '[data-wnav]' : '[data-nav]');
               await page.evaluate(() => scrollTo(0, 0));
@@ -128,12 +127,18 @@ await withPreview({ port: 8794 }, async (baseURL) => {
             }
           }
           {
-            const profile = nav.locator(test.wing ? '.wnav__profile-shortcut' : '.nav__profile-shortcut');
-            assert.equal(await profile.count(), 1, 'One profile control serves every layout');
+            const glyph = nav.locator(test.wing ? '.wnav__profile-shortcut' : '.nav__profile-shortcut');
+            assert.equal(await glyph.count(), 1, 'One profile control serves every layout');
+            // Where the site shows its phone tab bar, the bar's Me tab is the
+            // one profile door and the top bar's glyph stands down.
+            const tab = page.locator('[data-mobile-dock] [data-dock-profile]');
+            const docked = compact && !test.wing && await tab.isVisible();
+            if (docked) assert.equal(await glyph.isVisible(), false, 'The phone top bar leaves the profile door to the tab bar');
+            const profile = docked ? tab : glyph;
             const profileBox = await profile.boundingBox();
             assert(profileBox && profileBox.width >= 44 && profileBox.height >= 44);
             const chip = nav.locator(test.wing ? '.wnav__chip' : '.nav__chip');
-            if (await chip.isVisible()) {
+            if (!docked && await chip.isVisible()) {
               const chipBox = await chip.boundingBox();
               assert(compact ? chipBox.x + chipBox.width <= profileBox.x + 0.5 : profileBox.x + profileBox.width <= chipBox.x + 0.5, 'Mobile keeps its existing order; desktop puts Astrofolio last');
               if (!compact) {
@@ -146,7 +151,7 @@ await withPreview({ port: 8794 }, async (baseURL) => {
               }
             }
             const search = nav.locator(test.wing ? '.wnav__search' : '.nav__search');
-            if (await search.isVisible()) {
+            if (!docked && await search.isVisible()) {
               const searchBox = await search.boundingBox();
               assert(profileBox.x + profileBox.width <= searchBox.x + 0.5, 'Profile precedes search');
               assert(Math.abs((profileBox.y + profileBox.height / 2) - (searchBox.y + searchBox.height / 2)) < 1, 'Profile and search share a baseline');

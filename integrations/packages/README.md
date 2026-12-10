@@ -1,5 +1,8 @@
 # Review packages
 
+The unreleased candidates are `zodiacs-sky-0.7.5.zip` and
+`zodiacs-developer-0.3.70.zip`. Their sizes and digests are in `manifest.json`.
+
 `npm run ai:build && npm run ai:package` regenerates both ZIPs and their SHA-256
 manifest. `npm run ai:check` verifies byte-for-byte drift. Archive entries use
 fixed dates, paths and permissions. The packager includes only plugin manifests,
@@ -128,7 +131,9 @@ Zodiacs 0.7.3 (built on 7 December 2026 at the owner's request; it is uploaded a
 
 Developer 0.3.68 is rebuilt from the source of 8 December 2026 (still Zodiacs 0.7.3), in which the hosted server's instructions describe what a Zodiacs card already shows beside the reply, panel reads declare `clipboardWrite` on every panel with a Copy control (Chart Studio, horoscopes, occasions, readings and feature cards), untimed sky fact checks show the host's local clock beside UTC when shared, and sky fact checks check body, sign and phase per kind before running. Every published tool definition, panel address and consumer ZIP is unchanged. Its tools are unchanged, and Developer 0.3.67 and Zodiacs 0.7.3 keep their bytes.
 
-Current candidates are **Zodiacs 0.7.3** and **Zodiacs Developer 0.3.68**;
+Zodiacs 0.7.4 (built on 8 December 2026 at the owner's request, after the 0.7.3 card audit; it is uploaded and submitted only with his yes) opens every card on a shorter first screen: the picture as a band across the top, the answer first with its reading confidence label where it has one, one or two one-tap next steps that send a question to the chat as the person's own message, and the rest in a fold. The panels load their fonts from zodiacs.org, with each face's inline copy added only if that file fails, and five panels move to `features-v6`, `horoscopes-v10`, `occasions-v13`, `readings-v13` and `v14` and `chart-studio-v9`, with every earlier address still served (`sky-events-v7` stays). `check_sky_fact` names a major sky event of the 48 hours after the moment checked and its description says it answers when a planet next turns, `get_upcoming_events` is titled "Coming up in the sky", and `get_compatibility` takes how two people know each other, giving friends, family or colleagues how they tend to interact and, when neither is a famous person, one question to ask each other, with no overall score, attraction or long-term stability on their card; its description and the bundled skill say a reply about them leaves out the overall score, its verdict, attraction and long-term stability. The published definitions change in 30 places across eleven of the thirteen (all but `get_capabilities` and `get_sky`), as `src/ai-tools/published-tools.ts` records (`as074`). Developer 0.3.69 is rebuilt from that source with unchanged local tools. Zodiacs 0.7.3 and Developer 0.3.68 keep their bytes.
+
+Current candidates are **Zodiacs 0.7.4** and **Zodiacs Developer 0.3.69**;
 `manifest.json` identifies their archive and member hashes. Earlier ZIPs are
 historical artifacts. The consumer ZIP includes portable, Codex and Claude
 manifest files; its shared `.mcp.json` declares HTTP transport. The production

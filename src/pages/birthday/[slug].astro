@@ -22,7 +22,7 @@ import {
   decanSpan, decanOrdinal, cuspSummary, cuspYearReading,
   type BirthdayEntry,
 } from '../../lib/birthdays';
-import { BIRTHDAY_ANNUAL_READING_MODIFIED_AT, BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged, boundaryMargin, preciseBirthdayEntry } from '../../lib/birthday-degrees';
+import { BIRTHDAY_ANNUAL_READING_MODIFIED_AT, BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged, birthdayHeroSign, birthdayPaintingDates, boundaryMargin, preciseBirthdayEntry } from '../../lib/birthday-degrees';
 import birthdays from '../../data/birthdays.json';
 import { EDITOR_AUTHOR } from '../../lib/editorial';
 import { birthdayArtCard, birthdayArtCardCopy, signArtCard } from '../../lib/og-art-cards.mjs';
@@ -79,7 +79,7 @@ const nearPrev = sign ? inLo <= 30 - (((data.lonMax % 360) + 360) % 360 % 30) : 
 // Split-year range for cusp dates ("between 20:37 and 23:55 UTC").
 const splitTimes = cusp ? cusp.splitYears.map((s) => s.at).sort() : [];
 
-const heroSign = sign ?? (cusp ? cusp.majority ?? cusp.a : null);
+const heroSign = birthdayHeroSign(slug);
 const hue = heroSign?.hue ?? 'var(--text-2)';
 
 // ── Template-computed FAQ (every answer is a receipt) ─────────────────
@@ -215,6 +215,8 @@ const pageModifiedAt = latestModifiedAt(
   // The season question, the cusp crossing in five time zones and the Updated line.
   updatedIso(BIRTHDAY_DAY_UPDATED),
   ...(engineUpdated ? [engineUpdated] : []),
+  // The hero's sign painting, the day its words last changed (the Libra painting shows scales alone since 2026-12-09).
+  ...birthdayPaintingDates(slug),
 );
 const updatedDay = lastmodDate(pageModifiedAt);
 

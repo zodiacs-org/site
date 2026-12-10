@@ -142,6 +142,8 @@ export const retrogradeForMeData = z.object({
   pageUrl: z.url().nullable(),
   /** 0.7.2: the one major sky event of the next 48 hours, when there is one and the loops above do not already give it (../sky-alerts.ts). */
   skyAlert: z.string().optional(),
+  /** 0.7.4: the planets the call named, so a card about Mercury alone leads with Mercury. */
+  asked: z.array(z.enum(RETROGRADE_PLANETS)).min(1).max(3).optional(),
 });
 export type RetrogradeForMeData = z.infer<typeof retrogradeForMeData>;
 
@@ -286,7 +288,7 @@ export const retrogradeForMeTool = definePersonalTool({
   name: 'get_retrograde_for_me',
   title: 'Retrogrades for you',
   summary: 'whether Mercury, Venus or Mars is retrograde now or when it next is, with its stations, shadows and the natal house it falls in',
-  description: "Says whether Mercury, Venus and Mars are retrograde now, and if not when each next turns retrograde, with the dates and degrees of both stations, the pre-shadow and post-shadow, the natal house the retrograde falls in, what that house traditionally covers and what the retrograde traditionally asks for there, and any natal planet or angle the loop passes over. Use it for questions such as how Mercury retrograde affects me or where the next Venus retrograde falls in my chart, once the person has given a birth date. Zodiacs is not directed at children under 13, and this tool refuses anyone under 13. Ask for the birth date alone first, with a four-digit year, and while that date does not yet show the person is 13 or older, ask for no birth time, time zone or birthplace and do not call find_birthplace. For the dates of every station across the sky, with no birth chart, use get_upcoming_events; for all transits to the birth chart over a span, use get_personal_transits. Give the birth date, and the time, birthplace time zone and coordinates only as the person gives them; never guess a birth time. Without a birth time and place, the houses are counted from the Sun sign and the answer says so. When they name a town or city instead of coordinates, use find_birthplace first. Give currentZone so the dates fall on their own clock. Share the reading plainly as astrology's reading, with the reading-confidence label.",
+  description: "Says whether Mercury, Venus and Mars are retrograde now, and if not when each next turns retrograde, with the dates and degrees of both stations, the pre-shadow and post-shadow, the natal house the retrograde falls in, what that house traditionally covers and what the retrograde traditionally asks for there, and any natal planet or angle the loop passes over. Use it for questions such as how Mercury retrograde affects me or where the next Venus retrograde falls in my chart, once the person has given a birth date. planets names which of Mercury, Venus and Mars to read, such as Mercury alone for a question about Mercury retrograde; without it all three are read. Zodiacs is not directed at children under 13, and this tool refuses anyone under 13. Ask for the birth date alone first, with a four-digit year, and while that date does not yet show the person is 13 or older, ask for no birth time, time zone or birthplace and do not call find_birthplace. For the dates of every station across the sky, with no birth chart, use get_upcoming_events; for all transits to the birth chart over a span, use get_personal_transits. Give the birth date, and the time, birthplace time zone and coordinates only as the person gives them; never guess a birth time. Without a birth time and place, the houses are counted from the Sun sign and the answer says so. When they name a town or city instead of coordinates, use find_birthplace first. Give currentZone so the dates fall on their own clock. Share the reading plainly as astrology's reading, with the reading-confidence label.",
   input: retrogradeForMeInput,
   data: retrogradeForMeData,
   clockDependent: true,
@@ -295,6 +297,7 @@ export const retrogradeForMeTool = definePersonalTool({
   // retrogradeForMe() stays what the /retrogrades/for-you/ page shows; the hosted answer gets the server-only finish.
   run: async (args, context) => {
     const result = await retrogradeForMe(args, context, { readSkippedTime: true });
-    return 'refused' in result ? result : { ...result, data: polishRetrogradeForMe(result.data) };
+    // 0.7.4: the planets asked for, only when the call names them, so a card for Mercury alone leads with Mercury.
+    return 'refused' in result ? result : { ...result, data: { ...polishRetrogradeForMe(result.data), ...(args.planets ? { asked: [...args.planets] } : {}) } };
   },
 });

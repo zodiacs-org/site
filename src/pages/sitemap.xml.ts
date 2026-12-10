@@ -6,7 +6,7 @@
  */
 import { NATAL_ASPECT_PAIRS, natalAspectsPublished } from '../lib/natal-aspect-pairs';
 import natalAspectsPublication from '../data/natal-aspects-publication.json';
-import { HOROSCOPE_TEMPLATE_LASTMOD, laterDate } from '../lib/horoscope-template-revision.mjs';
+import { HOROSCOPE_TEMPLATE_LASTMOD, SIGN_PAINTING_LASTMOD, laterDate, withSignPainting } from '../lib/horoscope-template-revision.mjs';
 import { READING_CONFIDENCE_UPDATED } from '../lib/reading-confidence-note';
 import type { APIRoute } from 'astro';
 import { ACCURACY_PATH, accuracyPublished } from '../accuracy/publication.mjs';
@@ -34,7 +34,7 @@ import { dailyEditions } from '../lib/return-visits/chart-of-day';
 import { SIGNS } from '../lib/signs';
 import { pairAngle } from '../lib/pair-angle';
 import birthdayFactsData from '../data/birthdays.json';
-import { BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged } from '../lib/birthday-degrees';
+import { BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged, birthdayPaintingDates } from '../lib/birthday-degrees';
 import {
   BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED, ECLIPSES_2027_UPDATED, FULL_MOON_CALENDAR_2027_UPDATED,
   MERCURY_RETROGRADE_2027_UPDATED, updatedIso,
@@ -974,6 +974,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // same day through MERCURY_RETROGRADE_2027_UPDATED, which it prints.
   ...['/mercury-retrograde/', '/es/mercury-retrograde/', '/fr/mercury-retrograde/', '/it/mercury-retrograde/', '/pt/mercury-retrograde/']
     .map((loc) => [loc, '2026-12-08'] as const),
+  // The homepage's new hero film and its posters in every language (scripts/build-hero-film.mjs: the clock face of
+  // the twelve sign paintings, 2026-12-09), on the day of the daily edition it was built with, last so it wins.
+  ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-09'] as const),
 ]);
 
 function getLastmod(loc: string): string {
@@ -1193,15 +1196,18 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       const signProgram = horoscopeProgram.signs.find((entry) => entry.sign === sign.slug);
       if (!signProgram) throw new Error(`Missing horoscope program for ${sign.slug}`);
       const monthlyLastmod = monthly.data.updated.toISOString().slice(0, 10);
+      // The pages that are not dated with each edition also take the day the sign's painting last changed its words
+      // (SIGN_PAINTING_LASTMOD: the Libra painting shows scales alone since 2026-12-09), and so do their localized copies.
+      const reading = (date: string) => withSignPainting(sign.slug, laterDate(date, HOROSCOPE_TEMPLATE_LASTMOD));
       return [
         { loc: root, priority: 0.8, lastmod: horoscopeProgram.anchorDate },
         { loc: `${root}tomorrow/`, priority: 0.72, lastmod: horoscopeProgram.anchorDate },
-        { loc: `${root}weekly/`, priority: 0.74, lastmod: laterDate(signProgram.readings.weekly.period.from, HOROSCOPE_TEMPLATE_LASTMOD) },
-        { loc: `${root}monthly/`, priority: 0.72, lastmod: laterDate(monthlyLastmod, HOROSCOPE_TEMPLATE_LASTMOD) },
+        { loc: `${root}weekly/`, priority: 0.74, lastmod: reading(signProgram.readings.weekly.period.from) },
+        { loc: `${root}monthly/`, priority: 0.72, lastmod: reading(monthlyLastmod) },
         { loc: `${root}love/`, priority: 0.7, lastmod: horoscopeProgram.anchorDate },
         { loc: `${root}career/`, priority: 0.7, lastmod: horoscopeProgram.anchorDate },
-        { loc: `${root}2026/`, priority: 0.66, lastmod: laterDate(YEARLY_2026_HOROSCOPE_LASTMOD, HOROSCOPE_TEMPLATE_LASTMOD) },
-        { loc: `${root}2027/`, priority: 0.68, lastmod: laterDate(YEARLY_HOROSCOPE_LASTMOD, HOROSCOPE_TEMPLATE_LASTMOD) },
+        { loc: `${root}2026/`, priority: 0.66, lastmod: reading(YEARLY_2026_HOROSCOPE_LASTMOD) },
+        { loc: `${root}2027/`, priority: 0.68, lastmod: reading(YEARLY_HOROSCOPE_LASTMOD) },
       ];
     }),
     ...pairs.map((p) => ({
@@ -1241,6 +1247,9 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
         ...(birthdayDegreesChanged(b.id) ? [BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT] : []),
         // The season question, the cusp crossing in five time zones and the Updated line.
         updatedIso(BIRTHDAY_DAY_UPDATED),
+        // The hero's sign painting, the day its words last changed, which the Updated line prints too (the Libra
+        // painting shows scales alone since 2026-12-09).
+        ...birthdayPaintingDates(b.id),
       )),
     })),
     ...almanac.map((entry) => ({
@@ -1568,6 +1577,28 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   ]);
   for (const url of urls) {
     if (INSTALL_BLOCK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-02');
+  }
+  // The day a sign's painting last changed its words (SIGN_PAINTING_LASTMOD: the Libra painting shows scales alone since
+  // 2026-12-09, and its alt text says so in every language), on the pages that show it: the sign's guide and season
+  // page and its pairs, in English, Spanish, French, Italian and Portuguese (the Russian pages are not listed), and for
+  // Libra the rising sign pages in every language, whose worked example is Libra rising (src/lib/rising-example.ts).
+  // Dated here, after making localized copies, so each page moves forward and the guides' own dates stay. The reading
+  // pages and the birthday dates take the day where their dates are made, above.
+  const SIGN_PAINTING_PAGES = Object.entries(SIGN_PAINTING_LASTMOD).map(([sign, date]) => ({
+    date,
+    pages: new Set([
+      ...['', '/es', '/fr', '/it', '/pt'].flatMap((prefix) => [
+        `${prefix}/${sign}/`,
+        `${prefix}/seasons/${sign}/`,
+        ...pairs.filter((pair) => pair.data.signs.some((side) => side === sign)).map((pair) => `${prefix}/compatibility/${pair.id}/`),
+      ]),
+      ...(sign === 'libra' ? ['', '/es', '/fr', '/it', '/pt', '/ru'].map((prefix) => `${prefix}/rising-sign/`) : []),
+    ]),
+  }));
+  for (const url of [...urls, ...localizedUrls]) {
+    for (const { date, pages } of SIGN_PAINTING_PAGES) {
+      if (pages.has(url.loc)) url.lastmod = laterDate(url.lastmod, date);
+    }
   }
   for (const url of [...urls, ...localizedUrls]) {
     const engineUpdated = de440UpdatedDate(url.loc);
