@@ -56,12 +56,13 @@ The browser drive for the daily pages (`tests/locale-discovery-drive.mjs`,
 run by the Browser Evidence workflow) reads the same record through
 `tests/locale-record.ts`: it clicks the language switch through every
 language Today, the horoscope hub and a sign page are published in, and
-checks that each home's forecast links lead where the record says. It keeps
-no list of its own to fall behind a release. It does keep each language's
-address, language tag and a few words to check a page by (its `EDITIONS`
-table). A language that is new to the daily pages needs a row there in the
-release pull request, and `tests/locale-discovery-drive.test.mjs` fails until
-it has one. French and Italian went out without the drive following, so for
+checks that each home's forecast links and each translated Tools page's
+Today card lead where the record says. It keeps no list of its own to fall
+behind a release. It does keep each language's address, language tag and a
+few words to check a page by (its `EDITIONS` and `TOOLS` tables). A language
+that is new to the daily pages needs a row there in the release pull
+request, and `tests/locale-discovery-drive.test.mjs` fails until it has one.
+French and Italian went out without the drive following, so for
 a week it failed on every branch and missed the French navigation's
 overlapping labels (fixed 2026-12-10).
 

@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "id": "phone-own-sign-285cfe783d18",
-  "baseCommit": "285cfe783d18a29544d7d52e1d5c842f03765099",
+  "id": "tools-today-local-fr-it-ca911c93ced4",
+  "baseCommit": "ca911c93ced46d461811fc34d95080be860d4137",
   "protectedPaths": [
-    "scripts/registry-pastel-polish.test.mjs",
-    "src/pages/[sign]/index.astro"
+    "src/pages/fr/tools/index.astro",
+    "src/pages/it/tools/index.astro"
   ]
 }

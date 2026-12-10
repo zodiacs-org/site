@@ -57,17 +57,52 @@ export async function publishedLocales(paths) {
 /** A published language as the drive walks it, or null when EDITIONS has no entry for it. */
 const editionFor = (code) => (Object.hasOwn(EDITIONS, code) ? { code, ...EDITIONS[code] } : null);
 // The Tools pages are written by hand per language (src/pages/{locale}/tools/).
-// The French and Italian ones still send Today to the English page with the
-// English cue, though both languages publish Today now; until those pages are
-// rewritten this holds them to what they print: an honest cue, never a silent
-// English link.
-const TOOLS = [
-  { code: 'es', title: 'Herramientas gratis de astrología', promise: 'doce signos solares' },
-  { code: 'pt', title: 'Ferramentas gratuitas de astrologia', promise: 'doze signos solares' },
-  { code: 'fr', title: 'Outils d’astrologie gratuits', cue: 'en anglais' },
-  { code: 'it', title: 'Strumenti astrologici gratuiti', cue: 'in inglese' },
+// Where each one's Today card leads is the record's answer, as on the homes
+// below (toolsTodayFailures). `promise` is a fragment of the line a local card
+// prints and `cue` the word that marks a link as English, so either answer can
+// be judged; neither is read back from the page. Russian publishes no Today,
+// so it has no promise yet: should the record release one first, the check
+// fails by name until this table learns the Russian words.
+export const TOOLS = [
+  { code: 'es', title: 'Herramientas gratis de astrología', promise: 'doce signos solares', cue: 'inglés' },
+  { code: 'pt', title: 'Ferramentas gratuitas de astrologia', promise: 'doze signos solares', cue: 'inglês' },
+  { code: 'fr', title: 'Outils d’astrologie gratuits', promise: 'douze signes solaires', cue: 'anglais' },
+  { code: 'it', title: 'Strumenti astrologici gratuiti', promise: 'dodici segni solari', cue: 'inglese' },
   { code: 'ru', title: 'Бесплатные астроинструменты', cue: 'по-английски' },
 ];
+
+/**
+ * A Tools page's Today card, judged by the site's record. `rows` are the cards
+ * in the page's tool grid that link to either Today, the language's own or the
+ * English one, as the browser saw them; `tools` is the language's TOOLS entry;
+ * `published` is the record's list for /today/. Where the record publishes the
+ * language's Today, the one card must lead there, unmarked, with its promise
+ * and no English cue; otherwise it must lead to the English page, marked
+ * hreflang="en", with a title and visible text that name the language.
+ */
+export function toolsTodayFailures(rows, tools, published) {
+  assert.ok(Array.isArray(published) && published[0] === 'en', `the site's record does not publish /today/ in English first: ${JSON.stringify(published)}`);
+  assert.ok(typeof tools?.cue === 'string' && tools.cue.length > 0, `no English cue written for the ${tools?.code} Tools page`);
+  if (rows.length !== 1) return [`expected one Today card, found ${rows.length}`];
+  const [row] = rows;
+  const cued = (value) => (value ?? '').includes(tools.cue);
+  if (published.includes(tools.code)) {
+    if (!tools.promise) return [`the record publishes Today in ${tools.code}, and this drive has no words for its card`];
+    return [
+      row.href === `/${tools.code}/today/` || `leads to ${row.href}, not the ${tools.code} Today the record publishes`,
+      row.hreflang === null || 'the local card is marked as English',
+      row.title === null || 'the local card carries a title',
+      row.text.includes(tools.promise) || 'the local card does not say what its page is',
+      (!cued(row.text) && !cued(row.ariaLabel)) || 'the local card carries the English cue',
+    ].filter((entry) => entry !== true);
+  }
+  return [
+    row.href === '/today/' || `leads to ${row.href}, though the record publishes no ${tools.code} Today`,
+    row.hreflang === 'en' || 'the English card is not marked as English',
+    cued(row.title) || 'the English card has no title naming the language',
+    cued(row.text) || 'the English card has no visible English cue',
+  ].filter((entry) => entry !== true);
+}
 // The translated homes, and the words each uses on a link to a page that
 // exists only in English (src/lib/i18n/english-only.ts). Whether a home's
 // forecast links need them is the record's answer, not this table's: Russian
@@ -455,12 +490,15 @@ export async function driveLocaleDiscovery({ browser, baseURL, check, outDir }) 
           const cards = await page.locator('.tool-card').count();
           record(`${locale.code} Tools heading hierarchy@${viewport.width}`, headings.length === 1 && headings[0].trim() === locale.title
             && cards > 0 && await page.locator('.tool-card > h2').count() === cards && await page.locator('.tool-card h3').count() === 0);
-          const todayPath = locale.promise ? `/${locale.code}/today/` : '/today/';
-          const today = page.locator(`.tools-grid a[href="${todayPath}"]`);
-          const text = await today.textContent();
-          record(`${locale.code} Tools Today availability@${viewport.width}`, locale.promise
-            ? text.includes(locale.promise) && await today.getAttribute('hreflang') === null && !/ingl[eê]s/u.test(text)
-            : text.includes(locale.cue) && await today.getAttribute('hreflang') === 'en' && Boolean(await today.getAttribute('title')));
+          // Cards to either Today, so one that leads to the wrong edition is
+          // named rather than merely missed; the record decides which is right.
+          const rows = await page.locator(`.tools-grid a:is([href="/today/"], [href="/${locale.code}/today/"])`)
+            .evaluateAll((nodes) => nodes.map((node) => ({
+              href: node.getAttribute('href'), hreflang: node.getAttribute('hreflang'), title: node.getAttribute('title'),
+              ariaLabel: node.getAttribute('aria-label'), text: node.textContent })));
+          const todayFailures = toolsTodayFailures(rows, locale, published['/today/']);
+          record(`${locale.code} Tools Today availability@${viewport.width}`, todayFailures.length === 0,
+            todayFailures.length ? `${todayFailures.join('; ')}: ${JSON.stringify(rows)}` : '');
           const state = await routeState(page);
           record(`${locale.code} Tools fits@${viewport.width}`, state.width <= state.viewport + 1);
           await shot(page, `${locale.code}-tools-${viewport.width}`, { fullPage: true });

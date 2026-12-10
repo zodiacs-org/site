@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { availableLocalesForPath } from '../src/lib/i18n';
-import { DAILY_ROUTES, EDITIONS, dailyRouteFailures, publishedLocales } from './locale-discovery-drive.mjs';
+import { DAILY_ROUTES, EDITIONS, TOOLS, dailyRouteFailures, publishedLocales, toolsTodayFailures } from './locale-discovery-drive.mjs';
 
 const ROUTE = '/horoscopes/capricorn/';
 // Two records to judge by: the three languages the daily editions began with,
@@ -105,8 +105,90 @@ describe('locale browser evidence failure detection', () => {
   });
 });
 
+// Today cards as the Tools pages print them (src/pages/{locale}/tools/), written
+// out here: each language's own card, the French and Italian English cards
+// from before their Today was released, and the Russian English card.
+const LOCAL_CARDS = {
+  es: { href: '/es/today/', hreflang: null, title: null, ariaLabel: null, text: 'HoyEl cielo de hoy, leído para los doce signos solares.' },
+  pt: { href: '/pt/today/', hreflang: null, title: null, ariaLabel: null, text: 'HojeO céu de hoje, lido para os doze signos solares.' },
+  fr: { href: '/fr/today/', hreflang: null, title: null, ariaLabel: null, text: 'Aujourd’huiLe ciel du jour, lu pour chacun des douze signes solaires.' },
+  it: { href: '/it/today/', hreflang: null, title: null, ariaLabel: null, text: 'OggiIl cielo di oggi, letto per ognuno dei dodici segni solari.' },
+};
+const ENGLISH_CARDS = {
+  fr: { href: '/today/', hreflang: 'en', title: 'Contenu pour l’instant en anglais',
+    ariaLabel: 'Aujourd’hui (en anglais). Contenu pour l’instant en anglais',
+    text: 'Aujourd’hui (en anglais)Ton dernier thème enregistré face au ciel de midi, degrés compris.' },
+  it: { href: '/today/', hreflang: 'en', title: 'Contenuto per ora in inglese',
+    ariaLabel: 'Oggi (in inglese). Contenuto per ora in inglese',
+    text: 'Oggi (in inglese)Il tuo ultimo tema salvato a confronto con il cielo di mezzogiorno, gradi compresi.' },
+  ru: { href: '/today/', hreflang: 'en', title: 'Материал пока доступен по-английски',
+    ariaLabel: 'Сегодня (пока по-английски). Материал пока доступен по-английски',
+    text: 'Сегодня (пока по-английски)Последняя сохранённая карта на фоне полуденного неба, с точными градусами.' },
+};
+const toolsFor = (code) => TOOLS.find((entry) => entry.code === code);
+
+describe('Tools pages lead Today where the record says', () => {
+  it('accepts each language’s own card where the record publishes it, and the English card for Russian', () => {
+    for (const code of ['es', 'pt', 'fr', 'it']) {
+      expect(toolsTodayFailures([LOCAL_CARDS[code]], toolsFor(code), FIVE), code).toEqual([]);
+    }
+    expect(toolsTodayFailures([ENGLISH_CARDS.ru], toolsFor('ru'), FIVE)).toEqual([]);
+  });
+
+  it('accepts an announced English card while the record does not publish the language', () => {
+    for (const code of ['fr', 'it']) expect(toolsTodayFailures([ENGLISH_CARDS[code]], toolsFor(code), THREE), code).toEqual([]);
+  });
+
+  it('rejects a French card that leads to English Today once French Today is published, announced or silent', () => {
+    expect(toolsTodayFailures([ENGLISH_CARDS.fr], toolsFor('fr'), FIVE)).toEqual(expect.arrayContaining([
+      'leads to /today/, not the fr Today the record publishes', 'the local card is marked as English',
+      'the local card carries a title', 'the local card does not say what its page is', 'the local card carries the English cue',
+    ]));
+    const silent = { ...LOCAL_CARDS.fr, href: '/today/' };
+    expect(toolsTodayFailures([silent], toolsFor('fr'), FIVE)).toEqual(['leads to /today/, not the fr Today the record publishes']);
+  });
+
+  it('rejects a Russian card that leads to a Russian Today the record does not publish', () => {
+    const local = { ...ENGLISH_CARDS.ru, href: '/ru/today/' };
+    expect(toolsTodayFailures([local], toolsFor('ru'), FIVE)).toEqual(['leads to /ru/today/, though the record publishes no ru Today']);
+    const unmarked = { href: '/ru/today/', hreflang: null, title: null, ariaLabel: null, text: 'Сегодня' };
+    expect(toolsTodayFailures([unmarked], toolsFor('ru'), FIVE)).toEqual([
+      'leads to /ru/today/, though the record publishes no ru Today', 'the English card is not marked as English',
+      'the English card has no title naming the language', 'the English card has no visible English cue',
+    ]);
+  });
+
+  it('rejects an English cue or marking left on a local card, a missing card and a second card', () => {
+    const cued = { ...LOCAL_CARDS.it, text: 'Oggi (in inglese)Il cielo di oggi, letto per ognuno dei dodici segni solari.' };
+    expect(toolsTodayFailures([cued], toolsFor('it'), FIVE)).toEqual(['the local card carries the English cue']);
+    const labelled = { ...LOCAL_CARDS.es, ariaLabel: 'Hoy. Contenido por ahora en inglés' };
+    expect(toolsTodayFailures([labelled], toolsFor('es'), FIVE)).toEqual(['the local card carries the English cue']);
+    const marked = { ...LOCAL_CARDS.pt, hreflang: 'en', title: 'Conteúdo por enquanto em inglês' };
+    expect(toolsTodayFailures([marked], toolsFor('pt'), FIVE)).toEqual(['the local card is marked as English', 'the local card carries a title']);
+    expect(toolsTodayFailures([], toolsFor('fr'), FIVE)).toEqual(['expected one Today card, found 0']);
+    expect(toolsTodayFailures([LOCAL_CARDS.fr, ENGLISH_CARDS.fr], toolsFor('fr'), FIVE)).toEqual(['expected one Today card, found 2']);
+  });
+
+  it('names a released Today it has no words for', () => {
+    expect(toolsTodayFailures([ENGLISH_CARDS.ru], toolsFor('ru'), [...FIVE, 'ru']))
+      .toEqual(['the record publishes Today in ru, and this drive has no words for its card']);
+  });
+});
+
 describe('the drive follows the site record of published languages', () => {
   const routes = DAILY_ROUTES.map(([, route]) => route);
+
+  // Every translated Tools page the record publishes is walked, with an English
+  // cue for each and a promise for each language that publishes Today.
+  it('has words for every Tools page’s Today card the record asks for', () => {
+    const tools = availableLocalesForPath('/tools/').filter((code) => code !== 'en');
+    expect(TOOLS.map((entry) => entry.code).sort()).toEqual([...tools].sort());
+    const today = availableLocalesForPath('/today/');
+    for (const entry of TOOLS) {
+      expect(entry, entry.code).toMatchObject({ title: expect.any(String), cue: expect.any(String) });
+      if (today.includes(entry.code)) expect(entry.promise, entry.code).toEqual(expect.any(String));
+    }
+  });
 
   // A release that adds a language to a daily route must teach the drive that
   // language's address, tag and words in the same change, or this fails there
