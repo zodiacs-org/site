@@ -11,7 +11,7 @@ import type { Chart } from '../lib/engine/types';
 import ChartReveal, { type ChartRevealProps } from './ChartReveal';
 
 const island = readFileSync(new URL('./ChartReveal.tsx', import.meta.url), 'utf8');
-const css = readFileSync(new URL('../styles/chart-reveal.css', import.meta.url), 'utf8');
+import { CHART_REVEAL_CSS as css } from './chart-reveal-sheet';
 const calculator = readFileSync(new URL('./ChartCalculator.tsx', import.meta.url), 'utf8');
 
 const place = { latitude: 48.86, longitude: 2.35, houseSystem: 'whole' as const };
@@ -106,6 +106,10 @@ describe('ChartReveal', () => {
     expect(calculator).toContain("const loadChartReveal = createModuleLoader(() => import('./ChartReveal'));");
     expect(calculator).toContain("mode === 'full' && showsEnglishInterpretation && globalThis.matchMedia?.('(width < 720px)').matches");
     expect(css).toMatch(/^\.chart-reveal \{ display: none; \}$/mu);
+    // Its sheet comes with the island, so no other calculator page fetches it,
+    // and no import suffix stops the esbuild drives from reading their inputs.
+    expect(island).toContain("import { CHART_REVEAL_CSS } from './chart-reveal-sheet';");
+    expect(island).not.toMatch(/\.css['?]/u);
     expect(css).toContain('@media (width < 720px)');
     // Drawn in the same render as the result, before the full result's opening line.
     const reveal = calculator.indexOf('<reveal.default');

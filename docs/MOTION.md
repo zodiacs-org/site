@@ -294,7 +294,7 @@ stays as it was.
 | Arrival | None. The cards are drawn in the same render as the result, with their own sheet already loaded, and appear with it. |
 | Moving along | The row is the reader's own scroll, snapping card by card (`scroll-snap-type: x mandatory`); no script drags it. Next and Done move it one card with the browser's smooth scroll, and jump with reduced motion. "See the full result" scrolls down to the result the same way. |
 | Progress | Each card prints its own count and bars, so nothing follows the scroll and nothing changes as the row moves. |
-| Code | `src/islands/ChartReveal.tsx` with `src/styles/chart-reveal.css`, fetched beside the engine on a phone and waited for like the readings; what each card says is `src/lib/chart-reveal.ts`. |
+| Code | `src/islands/ChartReveal.tsx`, which adds its own sheet (`src/islands/chart-reveal-sheet.ts`) when it first runs; fetched beside the engine on a phone and waited for like the readings. What each card says is `src/lib/chart-reveal.ts`. |
 
 ## The dial turn
 

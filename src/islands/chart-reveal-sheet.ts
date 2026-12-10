@@ -1,0 +1,73 @@
+/**
+ * The chart's five cards' own sheet (ZOD-467, src/islands/ChartReveal.tsx).
+ * ChartReveal adds it to the page when it first runs, which is before the
+ * result that holds the cards is drawn, so they are styled from the frame
+ * they first paint in. As a page stylesheet it would be fetched on every
+ * page that has the calculator, cards or not. It is a string rather than an
+ * imported .css file because the browser drives that bundle the calculator
+ * with esbuild read every bundled input by its path, so they take no Vite
+ * import suffix such as ?inline.
+ *
+ * Phones only: from 720px the result is unchanged. The row is the reader's
+ * own scroll, snapping card by card, with the next card showing at the right
+ * edge; no script drags it, and nothing here animates (docs/MOTION.md:
+ * results never wait). The look follows Today's cards: hairline bars for
+ * progress, a count, a serif heading, the sign's own hue as the card's edge.
+ *
+ * - The row's `contain: paint` keeps the cards past the edge out of the
+ *   page's own width.
+ * - A card is tall enough for the longest card, and short enough that its
+ *   foot clears the tab bar on a 640px-tall phone; the wheel on the last card
+ *   is sized to the screen's height so that card keeps the others' height.
+ * - The three actions stay on one line each, whatever the share label says
+ *   while the card image is made, so no card changes height once drawn.
+ * - "See the full result" lands on the end mark, right after the cards,
+ *   below the floating navigation.
+ */
+export const CHART_REVEAL_CSS = `
+.chart-reveal { display: none; }
+@media (width < 720px) {
+.chart-reveal { --reveal-gutter: 20px; display: block; margin: 0 0 8px; }
+.chart-reveal__row { display: flex; gap: 11px; margin-inline: calc(-1 * var(--reveal-gutter)); padding: 2px 28px 2px var(--reveal-gutter); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--reveal-gutter); scrollbar-width: none; contain: paint; }
+.chart-reveal__row::-webkit-scrollbar { display: none; }
+.chart-reveal__card { display: flex; flex: 0 0 100%; flex-direction: column; min-width: 0; min-height: clamp(27rem, calc(100svh - 168px), 33rem); padding: 14px 20px; border: 1px solid var(--hair-2); border-radius: 26px; background: var(--void-1); scroll-snap-align: start; scroll-snap-stop: always; }
+.chart-reveal__card[data-tinted] { border-color: color-mix(in oklab, var(--sign) 40%, transparent); background: color-mix(in oklab, var(--sign) 4%, var(--void-1)); }
+.chart-reveal__card:focus { outline: none; }
+.chart-reveal__card:focus-visible { outline: 2px solid var(--ink-0); outline-offset: -3px; }
+.chart-reveal__card > * { min-width: 0; }
+.chart-reveal__ticks { display: flex; gap: 5px; }
+.chart-reveal__ticks i { flex: 1; height: 3px; border-radius: 2px; background: rgba(238, 241, 247, 0.26); }
+.chart-reveal__ticks i.on { background: var(--ink-0); }
+.chart-reveal__top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 14px 0 0; }
+.chart-reveal__kicker { color: var(--ink-1); font-family: var(--font-serif); font-size: 1.0625rem; font-style: italic; line-height: 1.25; }
+.chart-reveal__count { flex: none; color: color-mix(in oklab, var(--ink-1), var(--ink-2)); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.chart-reveal__disc { display: block; flex: none; width: 64px; height: 64px; margin-top: 22px; border-radius: 50%; }
+.chart-reveal__discs { display: flex; gap: 10px; }
+.chart-reveal__disc--open { box-sizing: border-box; border: 1px dashed var(--hair-3); }
+.chart-reveal__sign { margin: 14px 0 0; color: var(--ink-0); font-family: var(--font-serif); font-size: 2.5rem; font-weight: 500; line-height: 1.05; text-wrap: balance; }
+.chart-reveal__sign--open { font-size: 2rem; }
+.chart-reveal__sign--pair { font-size: 1.75rem; }
+.chart-reveal__data { margin: 8px 0 0; color: var(--sign, var(--ink-1)); font-family: var(--font-mono); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.chart-reveal__line { margin: 18px 0 0; color: var(--ink-0); font-family: var(--font-serif); font-size: 1.4375rem; line-height: 1.26; text-wrap: pretty; }
+.chart-reveal__line--long { margin-top: 14px; font-size: 1.125rem; line-height: 1.38; }
+.chart-reveal__note { margin: 12px 0 0; color: color-mix(in oklab, var(--ink-1), var(--ink-2)); font-size: 0.9375rem; line-height: 1.5; text-wrap: pretty; }
+.chart-reveal__add-time { align-self: flex-start; margin-top: 18px; }
+.chart-reveal__link { display: flex; align-items: center; gap: 8px; margin-top: 24px; color: var(--ink-1); }
+.chart-reveal__planet, .chart-reveal__aspect { display: grid; flex: none; place-items: center; border: 1px solid var(--hair-2); border-radius: 50%; }
+.chart-reveal__planet { width: 46px; height: 46px; }
+.chart-reveal__aspect { width: 36px; height: 36px; }
+.chart-reveal__line-mark { flex: 1; height: 1px; background: var(--hair-3); }
+.chart-reveal__foot { display: flex; justify-content: flex-end; margin: auto 0 0; padding-top: 14px; }
+.chart-reveal__go { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 2px 2px 2px 14px; border: 0; border-radius: var(--r-full); background: none; color: var(--ink-0); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.chart-reveal__go:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 2px; }
+.chart-reveal__orb { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: var(--ink-0); color: var(--void-1); font-size: 16px; }
+.chart-reveal__wheel { width: min(100%, clamp(150px, calc(100svh - 430px), 248px)); aspect-ratio: 1; margin: 10px auto 0; }
+.chart-reveal__wheel > svg { display: block; width: 100%; height: 100%; }
+.chart-reveal__actions { display: grid; gap: 8px; margin-top: auto; padding-top: 12px; }
+.chart-reveal__actions .btn { width: 100%; min-height: 44px; justify-content: space-between; padding-block: 5px; }
+.chart-reveal__actions .btn > span:first-child { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
+.chart-reveal__end { height: 0; margin: 0; scroll-margin-top: calc(var(--nav-space, 96px) + 12px); }
+.chart-reveal__end:focus { outline: none; }
+}
+@media print { .chart-reveal { display: none; } }
+`;

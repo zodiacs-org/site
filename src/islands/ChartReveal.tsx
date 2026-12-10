@@ -26,7 +26,16 @@ import { signBySlug, signName } from '../lib/signs';
 import { signIcon } from '../lib/sign-icon';
 import { t } from '../lib/i18n';
 import type { Chart } from '../lib/engine/types';
-import '../styles/chart-reveal.css';
+import { CHART_REVEAL_CSS } from './chart-reveal-sheet';
+
+// The cards bring their own sheet (chart-reveal-sheet.ts): added when this
+// module first runs, which is before the result that holds them is drawn.
+if (typeof document !== 'undefined' && !document.querySelector('style[data-chart-reveal-css]')) {
+  const sheet = document.createElement('style');
+  sheet.setAttribute('data-chart-reveal-css', '');
+  sheet.textContent = CHART_REVEAL_CSS;
+  document.head.append(sheet);
+}
 
 export interface ChartRevealProps {
   chart: Chart;
