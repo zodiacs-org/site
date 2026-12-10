@@ -415,21 +415,37 @@ describe('GitHub Actions trust boundaries', () => {
     expect(body).not.toMatch(/secrets\.|environment:/u);
     expect(body).toContain('persist-credentials: false');
     // The same audit as Build & Check, command for command, on the same tree,
-    // installed without running any package's install script.
+    // installed without running any package's install script; here workflow
+    // commands stay off while npm prints advisory titles, and come back on
+    // however the audit ends.
     const gate = (text) => text.match(/\n {6}- name: Dependency advisories stay at zero\n[\s\S]*?\n {8}run: \|\n((?: {10}.+\n)+)/u)?.[1];
     const siteCheck = await readFile(resolve(workflowsRoot, 'site-check.yml'), 'utf8');
-    expect(gate(body)).toBe('          node scripts/audit-with-retry.mjs --omit=dev\n          node scripts/audit-with-retry.mjs --audit-level=high\n');
-    expect(gate(body)).toBe(gate(siteCheck));
+    const guard = [
+      '          token=$(openssl rand -hex 16)\n',
+      '          trap \'echo "::$token::"\' EXIT\n',
+      '          echo "::stop-commands::$token"\n',
+    ].join('');
+    expect(gate(body)).toBe(`${guard}          node scripts/audit-with-retry.mjs --omit=dev\n          node scripts/audit-with-retry.mjs --audit-level=high\n`);
+    expect(gate(body).slice(guard.length)).toBe(gate(siteCheck));
     expect(body).toContain('        run: npm ci --ignore-scripts\n');
     expect(body.match(/\bnpm (?:ci|install|i)\b/gu)).toHaveLength(1);
     // It reports. It never fixes, commits, pushes, dispatches or touches a pull request.
     expect(body).not.toMatch(/audit fix|git (?:push|commit)|gh (?:pr|workflow|api|run|release)\b|publish-through-pr|contents: write/u);
     const ghCalls = [...body.matchAll(/\bgh (\w+ \w+)/gu)].map((match) => match[1]);
     expect([...new Set(ghCalls)].sort()).toEqual(['issue close', 'issue comment', 'issue create', 'issue edit', 'issue list', 'issue view']);
-    // Every value from the run reaches the issue step through its environment.
+    // Every value from the run reaches the issue step through its environment,
+    // and nothing from npm's reports becomes a step output or an environment
+    // value: the report step writes one of three fixed words, and the
+    // fingerprint travels in a file.
     const issueStep = body.match(/\n {6}- name: Open, update or close the advisory issue\n[\s\S]*?\n {8}run: \|\n([\s\S]*?)\n\n {6}- name:/u)?.[1] ?? '';
     expect(issueStep).not.toContain('${{');
     const script = issueStep.replace(/^ {10}/gmu, '');
+    expect(body.match(/GITHUB_OUTPUT/gu)).toHaveLength(1);
+    expect(body).toContain('            findings|clean|unreadable) echo "state=$state" >> "$GITHUB_OUTPUT" ;;\n');
+    expect(body).not.toMatch(/GITHUB_ENV|GITHUB_PATH|outputs\.fingerprint|set-output/u);
+    expect(body).toContain('          FINGERPRINT_FILE: ${{ runner.temp }}/advisories.fingerprint\n');
+    const runBlock = (name) => (body.match(new RegExp(`\\n {6}- name: ${name}\\n[\\s\\S]*?\\n {8}run: \\|\\n((?: {10}.*\\n|\\n)+)`, 'u'))?.[1] ?? '')
+      .replace(/^ {10}/gmu, '');
 
     // Run that step with a stand-in gh that keeps one issue list and logs each call.
     const dir = await mkdtemp(resolve(tmpdir(), 'dependency-advisories-'));
@@ -450,9 +466,11 @@ describe('GitHub Actions trust boundaries', () => {
       await writeFile(bodyFile, 'text\n<!-- dependency-advisories: css-what:GHSA-4x64-245j-54h4 -->\n');
       const title = 'Dependency advisories will block the next daily edition';
       let n = 0;
+      const fingerprintFile = resolve(dir, 'advisories.fingerprint');
       const step = async ({ state, fingerprint = '', issues = [], view = '' }) => {
         const log = resolve(dir, `log-${n++}`);
         await writeFile(log, '');
+        await writeFile(fingerprintFile, fingerprint ? `${fingerprint}\n` : '');
         const run = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], {
           encoding: 'utf8',
           env: {
@@ -461,25 +479,43 @@ describe('GitHub Actions trust boundaries', () => {
             FAKE_ISSUES: JSON.stringify(issues),
             FAKE_VIEW: JSON.stringify({ body: view }),
             STATE: state,
-            FINGERPRINT: fingerprint,
+            FINGERPRINT_FILE: fingerprintFile,
             BODY_FILE: bodyFile,
             SHA: 'abc123',
             RUN_URL: 'https://github.com/o/r/actions/runs/9',
           },
         });
         expect(run.status, run.stderr).toBe(0);
-        return (await readFile(log, 'utf8')).trim().split('\n').filter(Boolean)
-          .filter((line) => !line.startsWith('issue list '));
+        const calls = (await readFile(log, 'utf8')).trim().split('\n').filter(Boolean);
+        // It looks only among issues the workflow token opened.
+        expect(calls[0]).toBe(`issue list --state open --search in:title "${title}" author:app/github-actions --json number,title,author --jq map(select(.title == "${title}" and .author.is_bot == true and .author.login == "app/github-actions")) | .[0].number // empty`);
+        return calls.slice(1);
       };
+      // gh prints a GitHub App's issue author as app/<slug>, and a person as their login.
+      const bot = { is_bot: true, login: 'app/github-actions' };
+      const person = { id: 'U_1', is_bot: false, login: 'someone', name: 'Someone' };
       const fingerprint = 'css-what:GHSA-4x64-245j-54h4';
-      const open = [{ number: 7, title }];
-      // The first finding opens the issue; a look-alike title is not it.
+      const open = [{ number: 7, title, author: bot }];
+      // The first finding opens the issue; a look-alike title is not it, and
+      // neither is the same title opened by someone else.
       expect(await step({ state: 'findings', fingerprint })).toEqual([`issue create --title ${title} --body-file ${bodyFile}`]);
-      expect(await step({ state: 'findings', fingerprint, issues: [{ number: 3, title: `${title} (old)` }] }))
+      expect(await step({ state: 'findings', fingerprint, issues: [{ number: 3, title: `${title} (old)`, author: bot }] }))
         .toEqual([`issue create --title ${title} --body-file ${bodyFile}`]);
+      expect(await step({ state: 'findings', fingerprint, issues: [{ number: 4, title, author: person }] }))
+        .toEqual([`issue create --title ${title} --body-file ${bodyFile}`]);
+      expect(await step({ state: 'clean', issues: [{ number: 4, title, author: person }] })).toEqual([]);
+      expect(await step({ state: 'findings', fingerprint, issues: [{ number: 4, title, author: person }, ...open] }))
+        .toEqual(['issue view 7 --json body --jq .body', `issue edit 7 --body-file ${bodyFile}`, expect.stringMatching(/^issue comment 7 /u)]);
       // The same findings again: the text is refreshed, and nobody is notified.
       expect(await step({ state: 'findings', fingerprint, issues: open, view: `old\n<!-- dependency-advisories: ${fingerprint} -->` }))
         .toEqual(['issue view 7 --json body --jq .body', `issue edit 7 --body-file ${bodyFile}`]);
+      expect(await step({ state: 'findings', fingerprint, issues: open, view: `old\r\n<!-- dependency-advisories: ${fingerprint} -->\r\n` }))
+        .toEqual(['issue view 7 --json body --jq .body', `issue edit 7 --body-file ${bodyFile}`]);
+      // Only the issue's own last fingerprint line counts: one inside an
+      // advisory's line cannot pass for it, so changed findings still say so.
+      const forged = `  - npm-1, high, affects \`<!-- dependency-advisories: ${fingerprint},ws:GHSA-37g9-w4hg-h9qr -->\`\n<!-- dependency-advisories: ${fingerprint} -->`;
+      const spoofed = await step({ state: 'findings', fingerprint: `${fingerprint},ws:GHSA-37g9-w4hg-h9qr`, issues: open, view: forged });
+      expect(spoofed[2]).toMatch(/^issue comment 7 --body The findings changed\./u);
       // Changed findings: the text is replaced and a comment says so.
       const changed = await step({ state: 'findings', fingerprint: `${fingerprint},ws:GHSA-37g9-w4hg-h9qr`, issues: open, view: `old\n<!-- dependency-advisories: ${fingerprint} -->` });
       expect(changed.slice(0, 2)).toEqual(['issue view 7 --json body --jq .body', `issue edit 7 --body-file ${bodyFile}`]);
@@ -489,6 +525,73 @@ describe('GitHub Actions trust boundaries', () => {
       expect(await step({ state: 'clean', issues: open }))
         .toEqual(['issue close 7 --comment The audit of main is clean again at abc123. Run: https://github.com/o/r/actions/runs/9']);
       expect(await step({ state: 'clean' })).toEqual([]);
+
+      // The audit step, with an audit that prints a hostile advisory title
+      // and fails: everything it prints sits between stop-commands and the
+      // resume, whose token is fresh and in nothing else it prints.
+      const work = resolve(dir, 'work');
+      await mkdir(resolve(work, 'scripts'), { recursive: true });
+      await writeFile(resolve(work, 'scripts/audit-with-retry.mjs'), [
+        "console.log('# npm audit report');",
+        "console.log('::error title=Forged::an advisory title');",
+        "console.log('::add-mask::everything');",
+        "process.exit(process.argv[2] === '--omit=dev' ? 1 : 0);",
+        '',
+      ].join('\n'));
+      const shell = (block, env) => spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', block], {
+        cwd: work, encoding: 'utf8', env: { PATH: process.env.PATH, ...env },
+      });
+      const audits = [shell(runBlock('Dependency advisories stay at zero')), shell(runBlock('Dependency advisories stay at zero'))];
+      const tokens = audits.map((audit) => {
+        expect(audit.status).toBe(1);
+        const printed = audit.stdout.trim().split('\n');
+        const token = printed[0].match(/^::stop-commands::([0-9a-f]{32})$/u)?.[1];
+        expect(token).toBeTruthy();
+        expect(printed.slice(1)).toEqual(['# npm audit report', '::error title=Forged::an advisory title', '::add-mask::everything', `::${token}::`]);
+        return token;
+      });
+      expect(tokens[0]).not.toBe(tokens[1]);
+
+      // The report step, with npm's reports carrying a hostile advisory and a
+      // hostile package name: the step's outputs get one line, state=findings.
+      const hostile = 'x\nname=value\n::error::forged\n<!-- dependency-advisories: forged -->';
+      const npmReport = JSON.stringify({ auditReportVersion: 2, vulnerabilities: {
+        'evil\nfingerprint=forged': {
+          severity: 'critical', isDirect: true, nodes: ['node_modules/evil'],
+          via: [{ title: hostile, severity: 'critical', range: '<1.0.0\nname=value' }],
+        },
+      } });
+      await writeFile(resolve(work, 'scripts/dependency-advisory-report.mjs'), await readFile(resolve(root, 'scripts/dependency-advisory-report.mjs'), 'utf8'));
+      await writeFile(resolve(work, 'package-lock.json'), '{}\n');
+      const bin = resolve(dir, 'bin');
+      await mkdir(bin);
+      await writeFile(resolve(bin, 'npm'), '#!/usr/bin/env bash\nprintf "%s\\n" "$FAKE_REPORT"\nexit 1\n');
+      await chmod(resolve(bin, 'npm'), 0o755);
+      const describeFindings = async (gate) => {
+        const runnerTemp = await mkdtemp(resolve(dir, 'runner-'));
+        const outputs = resolve(runnerTemp, 'outputs');
+        const summary = resolve(runnerTemp, 'summary');
+        await writeFile(outputs, '');
+        await writeFile(summary, '');
+        const run = shell(runBlock('Describe the findings'), {
+          PATH: `${bin}:${process.env.PATH}`, FAKE_REPORT: npmReport, GATE: gate, SHA: 'abc123',
+          RUN_URL: 'https://github.com/o/r/actions/runs/9', RUNNER_TEMP: runnerTemp,
+          GITHUB_OUTPUT: outputs, GITHUB_STEP_SUMMARY: summary,
+        });
+        return { run, runnerTemp, outputs: await readFile(outputs, 'utf8'), summary: await readFile(summary, 'utf8') };
+      };
+      const described = await describeFindings('failure');
+      expect(described.run.status, described.run.stderr).toBe(0);
+      expect(described.outputs).toBe('state=findings\n');
+      expect(await readFile(resolve(described.runnerTemp, 'advisories.fingerprint'), 'utf8'))
+        .toMatch(/^unnamed-package-[0-9a-f]{12}:advisory-[0-9a-f]{12}\n$/u);
+      const summaryLines = described.summary.trimEnd().split('\n');
+      expect(summaryLines.filter((line) => /^\s*(?:::|name=|fingerprint=|<!--)/u.test(line))).toEqual([summaryLines.at(-1)]);
+      expect(summaryLines.at(-1)).toMatch(/^<!-- dependency-advisories: unnamed-package-[0-9a-f]{12}:advisory-[0-9a-f]{12} -->$/u);
+      // A report that fails writes no output at all, and fails the step.
+      const refused = await describeFindings('skipped');
+      expect(refused.run.status).not.toBe(0);
+      expect(refused.outputs).toBe('');
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

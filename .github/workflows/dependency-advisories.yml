@@ -54,11 +54,18 @@ jobs:
       - name: Install
         run: npm ci --ignore-scripts
 
-      # Build & Check's own step, command for command.
+      # Build & Check's own step, command for command. npm prints each
+      # advisory's title here, text from outside the repository, so workflow
+      # commands stay off while it runs (a line of it could otherwise raise
+      # an annotation or mask the log); the trap turns them on again however
+      # the audit ends, with a token nothing in the output can know.
       - name: Dependency advisories stay at zero
         id: gate
         continue-on-error: true
         run: |
+          token=$(openssl rand -hex 16)
+          trap 'echo "::$token::"' EXIT
+          echo "::stop-commands::$token"
           node scripts/audit-with-retry.mjs --omit=dev
           node scripts/audit-with-retry.mjs --audit-level=high
 
@@ -71,35 +78,45 @@ jobs:
         run: |
           npm audit --omit=dev --json > "$RUNNER_TEMP/audit-production.json" || true
           npm audit --json > "$RUNNER_TEMP/audit-all.json" || true
-          node scripts/dependency-advisory-report.mjs \
+          state=$(node scripts/dependency-advisory-report.mjs \
             --gate "$GATE" \
             --production "$RUNNER_TEMP/audit-production.json" \
             --all "$RUNNER_TEMP/audit-all.json" \
             --lockfile package-lock.json \
             --out "$RUNNER_TEMP/advisories.md" \
+            --fingerprint-out "$RUNNER_TEMP/advisories.fingerprint" \
             --sha "$SHA" \
             --run-url "$RUN_URL" \
-            --checked-at "$(date -u '+%Y-%m-%d %H:%M UTC')" >> "$GITHUB_OUTPUT"
+            --checked-at "$(date -u '+%Y-%m-%d %H:%M UTC')")
+          # Nothing from npm's reports becomes a step output: only one of
+          # three fixed words does, and the fingerprint stays in its file.
+          case "$state" in
+            findings|clean|unreadable) echo "state=$state" >> "$GITHUB_OUTPUT" ;;
+            *) echo "The report printed no known state." >&2; exit 1 ;;
+          esac
           if [ -f "$RUNNER_TEMP/advisories.md" ]; then
             cat "$RUNNER_TEMP/advisories.md" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      # One open issue at most, found by its exact title. A finding opens it,
+      # One open issue at most: the one this workflow opened (the workflow
+      # token's author, github-actions), found by its exact title; an issue
+      # anyone else opened under the same title is not it. A finding opens it,
       # or rewrites its text and comments only when the set of advisories
-      # changed; a clean audit closes it.
+      # changed, read from the issue's last fingerprint line; a clean audit
+      # closes it.
       - name: Open, update or close the advisory issue
         if: steps.report.outputs.state == 'findings' || steps.report.outputs.state == 'clean'
         env:
           GH_TOKEN: ${{ github.token }}
           STATE: ${{ steps.report.outputs.state }}
-          FINGERPRINT: ${{ steps.report.outputs.fingerprint }}
+          FINGERPRINT_FILE: ${{ runner.temp }}/advisories.fingerprint
           BODY_FILE: ${{ runner.temp }}/advisories.md
           SHA: ${{ github.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="Dependency advisories will block the next daily edition"
-          number=$(gh issue list --state open --search "in:title \"$title\"" --json number,title \
-            --jq 'map(select(.title == "Dependency advisories will block the next daily edition")) | .[0].number // empty')
+          number=$(gh issue list --state open --search "in:title \"$title\" author:app/github-actions" --json number,title,author \
+            --jq 'map(select(.title == "Dependency advisories will block the next daily edition" and .author.is_bot == true and .author.login == "app/github-actions")) | .[0].number // empty')
           if [ "$STATE" = "clean" ]; then
             if [ -n "$number" ]; then
               gh issue close "$number" --comment "The audit of main is clean again at $SHA. Run: $RUN_URL"
@@ -110,14 +127,12 @@ jobs:
             gh issue create --title "$title" --body-file "$BODY_FILE"
             exit 0
           fi
+          fingerprint=$(cat "$FINGERPRINT_FILE")
           body=$(gh issue view "$number" --json body --jq '.body')
-          previous=""
-          marker='<!-- dependency-advisories: ([^ ]*) -->'
-          if [[ "$body" =~ $marker ]]; then
-            previous="${BASH_REMATCH[1]}"
-          fi
+          previous=$(printf '%s\n' "$body" | tr -d '\r' \
+            | sed -n 's/^<!-- dependency-advisories: \([^ ]*\) -->$/\1/p' | tail -n 1)
           gh issue edit "$number" --body-file "$BODY_FILE"
-          if [ "$previous" != "$FINGERPRINT" ]; then
+          if [ "$previous" != "$fingerprint" ]; then
             gh issue comment "$number" --body "The findings changed. The text above now lists what the audit of main finds at $SHA. Run: $RUN_URL"
           fi
 

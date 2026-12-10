@@ -11,14 +11,26 @@
  *
  *   node scripts/dependency-advisory-report.mjs \
  *     --gate success|failure --production prod.json --all all.json \
- *     --lockfile package-lock.json --out issue.md \
+ *     --lockfile package-lock.json --out issue.md --fingerprint-out fingerprint.txt \
  *     [--sha <commit>] [--run-url <url>] [--checked-at <time, as the issue prints it>]
  *
- * It prints `state=` (findings, clean or unreadable) and `fingerprint=` lines
- * for $GITHUB_OUTPUT, and writes the issue text to --out when there are
- * findings. The fingerprint names each blocking advisory once, so the workflow
- * can tell a changed set from the same one.
+ * It prints one word, the state (findings, clean or unreadable), writes the
+ * fingerprint to --fingerprint-out (empty unless there are findings), and
+ * writes the issue text to --out when there are findings. The fingerprint
+ * names each blocking advisory once, so the workflow can tell a changed set
+ * from the same one.
+ *
+ * Everything it reads from npm's reports and the lockfile is text from
+ * outside this repository: an advisory's title is whatever its author wrote.
+ * So none of it reaches the workflow's outputs, environment or shell: the
+ * workflow writes the state to $GITHUB_OUTPUT only after checking it is one
+ * of the three words, and reads the fingerprint from its file. Package names
+ * and advisory ids are held to the characters npm and GitHub use, and every
+ * other value in the issue text stays on one line, with no HTML, link or
+ * mention of its own, so it can never forge the fingerprint line the workflow
+ * reads back from the issue.
  */
+import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +39,36 @@ export const ISSUE_TITLE = 'Dependency advisories will block the next daily edit
 export const FINGERPRINT_MARKER = 'dependency-advisories';
 const BLOCKING_IN_FULL_TREE = new Set(['high', 'critical']);
 const SEVERITY_ORDER = ['critical', 'high', 'moderate', 'low', 'info'];
+const SEVERITIES = new Set(SEVERITY_ORDER);
+const FINGERPRINT_TEXT = /^[\w.~@/:,-]*$/u;
+
+const digest = (text) => createHash('sha256').update(String(text)).digest('hex').slice(0, 12);
+
+/** One line of plain text: line breaks and other control characters become spaces. */
+export function oneLine(value, limit = 300) {
+  return String(value ?? '')
+    .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim()
+    .slice(0, limit);
+}
+
+/** A package name in the characters npm allows, or a stand-in made from it. */
+export function safeName(name) {
+  const text = String(name ?? '');
+  return text.length <= 214 && /^(?:@[\w.~-]+\/)?[\w.~-]+$/u.test(text) ? text : `unnamed-package-${digest(text)}`;
+}
+
+/** An https address with nothing in it that could end a Markdown link, or nothing. */
+function safeUrl(url) {
+  const text = String(url ?? '');
+  return text.length <= 300 && /^https:\/\/[^\s<>()[\]`"'\\]+$/u.test(text) ? text : '';
+}
+
+function safeVersion(version) {
+  const text = String(version ?? '');
+  return /^[\w.+-]{1,64}$/u.test(text) ? text : 'unknown version';
+}
 
 /** The vulnerabilities map of an `npm audit --json` report, or null when it holds none. */
 export function auditVulnerabilities(report) {
@@ -36,9 +78,13 @@ export function auditVulnerabilities(report) {
   return vulnerabilities;
 }
 
+/** GHSA-xxxx-xxxx-xxxx, else npm-<number>, else a digest of the title: never the raw text. */
 function advisoryId(advisory) {
-  const fromUrl = String(advisory.url ?? '').match(/(GHSA(?:-[0-9a-z]{4}){3})/iu)?.[1];
-  return fromUrl ?? (advisory.source !== undefined ? `npm-${advisory.source}` : String(advisory.title ?? 'advisory'));
+  const ghsa = String(advisory.url ?? '').match(/GHSA((?:-[0-9a-z]{4}){3})/iu)?.[1];
+  if (ghsa) return `GHSA${ghsa.toLowerCase()}`;
+  const source = String(advisory.source ?? '');
+  if (/^\d{1,12}$/u.test(source)) return `npm-${source}`;
+  return `advisory-${digest(advisory.title ?? '')}`;
 }
 
 /** The direct dependencies that bring a vulnerable package in, through npm's `effects`. */
@@ -52,18 +98,18 @@ function directDependents(vulnerabilities, name) {
     seen.add(current);
     const entry = vulnerabilities[current];
     if (!entry) continue;
-    if (entry.isDirect) direct.add(current);
-    for (const next of entry.effects ?? []) queue.push(next);
+    if (entry.isDirect) direct.add(safeName(current));
+    for (const next of Array.isArray(entry.effects) ? entry.effects : []) queue.push(next);
   }
   return [...direct].sort();
 }
 
 /** Where each copy of a package sits in the lockfile, and at which version. */
 function installedCopies(lockfile, nodes) {
-  return (nodes ?? []).map((node) => {
-    const version = lockfile?.packages?.[node]?.version ?? 'unknown version';
-    const parent = node.match(/^(?:.*\/)?node_modules\/((?:@[^/]+\/)?[^/]+)\/node_modules\/(?:@[^/]+\/)?[^/]+$/u)?.[1];
-    return { node, version, parent: parent ?? null };
+  return (Array.isArray(nodes) ? nodes : []).map((node) => {
+    const version = safeVersion(lockfile?.packages?.[node]?.version);
+    const parent = String(node).match(/^(?:.*\/)?node_modules\/((?:@[^/]+\/)?[^/]+)\/node_modules\/(?:@[^/]+\/)?[^/]+$/u)?.[1];
+    return { node: String(node), version, parent: parent ? safeName(parent) : null };
   });
 }
 
@@ -77,25 +123,28 @@ export function blockingFindings({ production, all, lockfile }) {
   if (!productionMap || !allMap) return null;
   const findings = new Map();
   const add = (map, tree) => {
-    for (const [name, entry] of Object.entries(map)) {
-      for (const via of entry.via ?? []) {
+    for (const [key, entry] of Object.entries(map)) {
+      if (!entry || typeof entry !== 'object') continue;
+      const name = safeName(key);
+      for (const via of Array.isArray(entry.via) ? entry.via : []) {
         if (!via || typeof via !== 'object') continue;
-        const severity = String(via.severity ?? entry.severity ?? 'unknown');
+        const severityText = String(via.severity ?? entry.severity ?? '');
+        const severity = SEVERITIES.has(severityText) ? severityText : 'unknown';
         if (tree === 'full' && !BLOCKING_IN_FULL_TREE.has(severity)) continue;
         const finding = findings.get(name) ?? {
           name,
           trees: new Set(),
           advisories: new Map(),
           copies: installedCopies(lockfile, entry.nodes),
-          broughtInBy: directDependents(map, name),
+          broughtInBy: directDependents(map, key),
         };
         finding.trees.add(tree);
         finding.advisories.set(advisoryId(via), {
           id: advisoryId(via),
-          title: String(via.title ?? '').trim(),
-          url: String(via.url ?? ''),
+          title: oneLine(via.title),
+          url: safeUrl(via.url),
           severity,
-          range: String(via.range ?? entry.range ?? ''),
+          range: oneLine(via.range ?? entry.range ?? '', 120),
         });
         findings.set(name, finding);
       }
@@ -155,9 +204,14 @@ export function issueBody({ findings, sha = '', runUrl = '', checkedAt = '' }) {
     '',
   ];
   // Package names go in code spans, and so does any @name in an advisory's
-  // title, so that a scoped package never reads as a GitHub mention.
-  const code = (text) => `\`${text}\``;
-  const quiet = (text) => text.replace(/@[\w./-]+/gu, code);
+  // title, so that a scoped package never reads as a GitHub mention. The
+  // rest of a title is escaped, so it opens no link, image, code span or HTML
+  // (an HTML comment there could pass for the fingerprint line).
+  const code = (text) => `\`${oneLine(text).replace(/`/gu, "'")}\``;
+  const escape = (text) => text.replace(/[\\`[\]]/gu, '\\$&').replace(/</gu, '&lt;').replace(/>/gu, '&gt;');
+  const quiet = (text) => oneLine(text).split(/(@[\w./-]+)/u)
+    .map((part, index) => (index % 2 ? code(part) : escape(part)))
+    .join('');
   for (const finding of findings) {
     const where = finding.trees.includes('production') ? 'a production dependency' : 'a development dependency';
     const copies = finding.copies.length
@@ -224,6 +278,9 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   ]);
   const findings = blockingFindings({ production, all, lockfile });
   const state = auditState({ gate, findings });
+  const fingerprint = state === 'findings' ? findingsFingerprint(findings) : '';
+  if (!FINGERPRINT_TEXT.test(fingerprint)) throw new Error('the fingerprint holds characters it should not');
+  await writeFile(argument(argv, '--fingerprint-out'), fingerprint ? `${fingerprint}\n` : '');
   if (state === 'findings') {
     await writeFile(argument(argv, '--out'), issueBody({
       findings,
@@ -232,8 +289,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
       checkedAt: argument(argv, '--checked-at', ''),
     }));
   }
-  log(`state=${state}`);
-  log(`fingerprint=${state === 'findings' ? findingsFingerprint(findings) : ''}`);
+  log(state);
   return state;
 }
 

@@ -10,7 +10,9 @@ import {
   findingsFingerprint,
   issueBody,
   main,
+  oneLine,
   patchedVersion,
+  safeName,
 } from './dependency-advisory-report.mjs';
 
 // Shaped as npm 10 printed them for main's lockfile before #1394 (css-what
@@ -164,7 +166,7 @@ describe('dependency advisory report', () => {
     expect(patchedVersion([])).toBeNull();
   });
 
-  it('prints its state and fingerprint for the workflow, and writes the issue only for findings', async () => {
+  it('prints only its state, and writes the fingerprint and the issue to their files', async () => {
     const dir = await mkdtemp(resolve(tmpdir(), 'advisory-report-'));
     try {
       const path = (name) => resolve(dir, name);
@@ -177,21 +179,78 @@ describe('dependency advisory report', () => {
         const lines = [];
         const state = await main([
           '--gate', gate, '--production', path(production), '--all', path('all.json'),
-          '--lockfile', path('lock.json'), '--out', path(out), '--sha', 'abc',
+          '--lockfile', path('lock.json'), '--out', path(out), '--fingerprint-out', path(`${out}.fingerprint`),
+          '--sha', 'abc',
         ], (line) => lines.push(line));
-        return { state, lines };
+        return { state, lines, fingerprint: await readFile(path(`${out}.fingerprint`), 'utf8') };
       };
       const found = await run('failure', 'prod.json', 'found.md');
-      expect(found.lines).toEqual([
-        'state=findings',
-        'fingerprint=css-what:GHSA-2xp8-p559-r942,css-what:GHSA-4x64-245j-54h4,css-what:GHSA-9j36-46c5-8qff',
-      ]);
+      expect(found.lines).toEqual(['findings']);
+      expect(found.fingerprint).toBe('css-what:GHSA-2xp8-p559-r942,css-what:GHSA-4x64-245j-54h4,css-what:GHSA-9j36-46c5-8qff\n');
       expect(await readFile(path('found.md'), 'utf8')).toContain('**`css-what`**');
-      expect((await run('success', 'clean.json', 'clean.md')).lines).toEqual(['state=clean', 'fingerprint=']);
-      expect((await run('failure', 'outage.json', 'outage.md')).lines).toEqual(['state=unreadable', 'fingerprint=']);
+      expect(await run('success', 'clean.json', 'clean.md')).toMatchObject({ lines: ['clean'], fingerprint: '' });
+      expect(await run('failure', 'outage.json', 'outage.md')).toMatchObject({ lines: ['unreadable'], fingerprint: '' });
       await expect(readFile(path('clean.md'))).rejects.toThrow();
       await expect(readFile(path('outage.md'))).rejects.toThrow();
       await expect(run('failure', 'missing.json', 'missing.md')).resolves.toMatchObject({ state: 'unreadable' });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps a hostile advisory out of the outputs, the fingerprint and the marker line', async () => {
+    // An advisory's title, range and address are whatever its author wrote,
+    // and a package name is whatever the report says. Each of these tries to
+    // add a step output, raise a workflow command, forge the fingerprint
+    // line the workflow reads back, open a link, or mention someone.
+    const hostile = 'Bad\nname=value\r\n::error::forged\n<!-- dependency-advisories: forged -->\n[click](https://example.com) @someone';
+    const evilName = 'evil\nfingerprint=forged';
+    const all = report({
+      [evilName]: {
+        name: evilName, severity: 'critical', isDirect: true, effects: [], nodes: ['node_modules/evil'],
+        via: [
+          { title: hostile, url: 'javascript:alert(1)', severity: 'critical', range: '<1.0.0\n<!-- dependency-advisories: forged -->' },
+          { source: '12\nname=value', title: hostile, url: 'https://github.com/advisories/GHSA-aaaa-bbbb-cccc)\n::error::x', severity: 'high', range: '`<2.0.0`' },
+          // A severity npm does not use reads as unknown, which the full tree does not block on.
+          { source: 3, title: 'odd', url: 'https://github.com/advisories/GHSA-dddd-eeee-ffff', severity: 'critical\n::warning::x', range: '<3.0.0' },
+        ],
+      },
+    });
+    const dir = await mkdtemp(resolve(tmpdir(), 'advisory-report-hostile-'));
+    try {
+      const path = (name) => resolve(dir, name);
+      await writeFile(path('prod.json'), JSON.stringify(report({})));
+      await writeFile(path('all.json'), JSON.stringify(all));
+      await writeFile(path('lock.json'), JSON.stringify({ packages: { 'node_modules/evil': { version: '1.0.0\n::error::x' } } }));
+      const lines = [];
+      await main([
+        '--gate', 'failure', '--production', path('prod.json'), '--all', path('all.json'), '--lockfile', path('lock.json'),
+        '--out', path('issue.md'), '--fingerprint-out', path('fingerprint'),
+      ], (line) => lines.push(line));
+      // Stdout, which the workflow checks before it writes a step output, is one word.
+      expect(lines).toEqual(['findings']);
+      // The fingerprint is one line of package names and advisory ids alone.
+      const fingerprint = await readFile(path('fingerprint'), 'utf8');
+      expect(fingerprint).toMatch(/^[\w.~@/:,-]+\n$/u);
+      expect(fingerprint).toMatch(/^unnamed-package-[0-9a-f]{12}:GHSA-aaaa-bbbb-cccc,unnamed-package-[0-9a-f]{12}:advisory-[0-9a-f]{12}\n$/u);
+      expect(safeName(evilName)).toMatch(/^unnamed-package-[0-9a-f]{12}$/u);
+      expect(safeName('@astrojs/preact')).toBe('@astrojs/preact');
+      expect(oneLine(hostile)).not.toMatch(/[\r\n]/u);
+      // In the issue, nothing hostile starts a line, and the only full line
+      // that reads as the fingerprint is the real one, last.
+      const body = await readFile(path('issue.md'), 'utf8');
+      const bodyLines = body.trimEnd().split('\n');
+      expect(bodyLines.filter((line) => /^\s*(?:::|name=|fingerprint=|<!--)/u.test(line))).toEqual([bodyLines.at(-1)]);
+      expect(bodyLines.filter((line) => /^<!-- dependency-advisories: ([^ ]*) -->$/u.test(line)))
+        .toEqual([`<!-- ${FINGERPRINT_MARKER}: ${fingerprint.trim()} -->`]);
+      // The title opens no HTML, link or mention; the bad address is no link.
+      expect(body).toContain('Bad name=value ::error::forged &lt;!-- dependency-advisories: forged --&gt; \\[click\\](https://example.com) `@someone`');
+      expect(body).not.toContain('javascript:');
+      expect(body).not.toContain('](https://github.com/advisories/GHSA-aaaa-bbbb-cccc)');
+      expect(body).toContain("affects `'<2.0.0'`");
+      expect(body).toContain('Installed: unknown version.');
+      expect(body).toContain(', critical, affects `<1.0.0 <!-- dependency-advisories: forged -->`');
+      expect(body).not.toContain('GHSA-dddd-eeee-ffff');
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
