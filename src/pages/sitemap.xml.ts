@@ -977,6 +977,11 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The homepage's new hero film and its posters in every language (scripts/build-hero-film.mjs: the clock face of
   // the twelve sign paintings, 2026-12-09), on the day of the daily edition it was built with, last so it wins.
   ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-09'] as const),
+  // Live trust fixes (2026-12-10): the occasions page's answer on the timing note under a planned day's card, the
+  // compatibility page's invite line (the comparison opens on the invited person's own device), and the English
+  // invite page and the sharing links on the English sharing pages, which name it "Invite someone to compare charts".
+  ...['/occasions/', '/compatibility/', '/compatibility/invite/', '/big-three/', '/group-charts/', '/chart-twins/']
+    .map((loc) => [loc, '2026-12-10'] as const),
 ]);
 
 function getLastmod(loc: string): string {

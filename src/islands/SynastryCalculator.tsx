@@ -53,8 +53,10 @@ export interface SlotState {
    *  arrived in someone else's invite link (never re-shared); without it
    *  the side was restored from a saved comparison. */
   link: { input: ShareChartInput; label: string; received?: boolean } | null;
-  /** Positions-only side from a one-reading invitation or a returned result. */
-  positions: { chart: PositionsShareChart; label: string; invite?: boolean } | null;
+  /** Positions-only side from a one-reading invitation or a returned result.
+   *  `privateInvite` marks the inviter's side from a private invite link
+   *  (#p=, /compatibility/invite/), which carries no name. */
+  positions: { chart: PositionsShareChart; label: string; invite?: boolean; privateInvite?: boolean } | null;
 }
 
 interface Person {
@@ -242,6 +244,16 @@ export function comparisonResultSource(
   if (aSource === 'positions' && aIsFreshInvite) return 'invite';
   if (aSource === 'positions' && bSource === 'positions') return 'invite-restored';
   return 'plain';
+}
+
+/**
+ * Who the card under a plain result is sent to. Opened from a private invite
+ * link, the first side is the inviter's and has no name, and the reader is the
+ * one invited: the card asks them to send it back to the person who invited
+ * them. Otherwise both sides were entered here, and the card goes to the second.
+ */
+export function plainResultSendCard(aFromPrivateInvite: boolean, labelB: string): { variant: 'reply' | 'share'; label: string } {
+  return aFromPrivateInvite ? { variant: 'reply', label: '' } : { variant: 'share', label: labelB };
 }
 
 /** Short handle for sentences: chart names like "Cancer Sun · 1990-02-01" trim to "Cancer Sun". */
@@ -583,6 +595,8 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
     a: Person; b: Person; summary: PairSummary; at: number;
     sides: [SavedPairSide | null, SavedPairSide | null];
     source: ComparisonResultSource;
+    /** The first side arrived in a private invite link (SlotState.positions.privateInvite). */
+    fromPrivateInvite?: boolean;
   } | null>(null);
   const [wheelMod, setWheelMod] = useState<WheelModule | null>(null);
   const [compatShareMod, setCompatShareMod] = useState<CompatibilityShareModule | null>(null);
@@ -919,7 +933,7 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
       if (!current()) return;
       const chart = codec.readPrivateInvite(raw);
       if (!chart) { focusAfterComputeRef.current = true; setError(copy.sharingText(locale, 'invalidInvite')); return; }
-      setSlotA({ ...emptySlot(), source: 'positions', positions: { chart, label: t(locale, 'sharedChart') } });
+      setSlotA({ ...emptySlot(), source: 'positions', positions: { chart, label: t(locale, 'sharedChart'), privateInvite: true } });
       setPrivateNotice(copy.sharingText(locale, 'inviteArrival'));
     } catch { if (current()) setError(t(locale, 'compareError')); }
   }
@@ -1454,6 +1468,7 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
         a, b, summary, at: Date.now(),
         sides: [sideFromSlot(sideA, a.label), sideFromSlot(sideB, b.label)],
         source: resultSource,
+        fromPrivateInvite: sideA.source === 'positions' && sideA.positions?.privateInvite === true,
       });
       setInvitePanelExpanded(false);
       setPairSave('idle');
@@ -1707,15 +1722,18 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
             />
           )}
 
-          {result.source === 'plain' && sendBackMod && (
-            <sendBackMod.SendBackCard
-              variant="share"
-              a={result.a}
-              b={result.b}
-              summary={result.summary}
-              inviterLabel={result.b.label}
-            />
-          )}
+          {result.source === 'plain' && sendBackMod && (() => {
+            const send = plainResultSendCard(result.fromPrivateInvite === true, result.b.label);
+            return (
+              <sendBackMod.SendBackCard
+                variant={send.variant}
+                a={result.a}
+                b={result.b}
+                summary={result.summary}
+                inviterLabel={send.label}
+              />
+            );
+          })()}
 
           {sharingLoadError && <LoadRecovery error={sharingLoadError} locale={locale} area="sharing" onRetry={() => setSharingRetry((n) => n + 1)} />}
 

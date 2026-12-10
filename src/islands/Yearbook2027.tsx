@@ -857,10 +857,11 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
       <div class="yb-offer__panel" aria-hidden={unlocked ? undefined : 'true'} data-active={unlocked ? '' : undefined}>
         <h2 class="yb-offer__title">{C.unlockedTitle}</h2>
         <p class="yb-offer__body">{C.unlockedBody}</p>
+        <p class="yb-offer__save" data-yearbook-save-code><strong>{C.saveCodeTitle}</strong> {unlock?.kind === 'gift' ? C.saveCodeGift : C.saveCodeSelf}</p>
         <p class="yb-offer__code-line">{unlock ? (unlock.kind === 'gift' ? C.codeGift(unlock.code) : C.codeSelf(unlock.code)) : C.codeSelf('Z27S-0000-0000-0000-0000')}</p>
         <div class="yb-offer__choices">
-          <button type="button" class="btn btn--ghost" disabled={!unlocked} onClick={() => { void copyCode(); }}><span>{copied ? C.copied : C.copyCode}</span></button>
-          <a class="btn btn--primary" href="#almanac" tabIndex={unlocked ? undefined : -1}><span>{C.openUnlocked}</span><span class="orb" aria-hidden="true">↑</span></a>
+          <button type="button" class="btn btn--primary" disabled={!unlocked} onClick={() => { void copyCode(); }} data-yearbook-copy-code><span>{copied ? C.copied : C.copyCode}</span></button>
+          <a class="btn btn--ghost" href="#almanac" tabIndex={unlocked ? undefined : -1}><span>{C.openUnlocked}</span><span class="orb" aria-hidden="true">↑</span></a>
         </div>
         <button type="button" class="yb-offer__card-toggle" aria-expanded={giftOpen} aria-controls="yb-gift" disabled={!unlocked} onClick={toggleGift}>{giftCode ? C.giftMake : C.giftPreview}</button>
       </div>

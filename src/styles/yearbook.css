@@ -194,6 +194,8 @@ main > section.yb-page.section--tight.container { width: min(100% - 40px, 1120px
 .yb-offer__code-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .yb-offer__code-row .field__input { flex: 1 1 240px; min-width: 0; max-width: 360px; font-family: var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
 .yb-offer__code .sharing-note { margin: 0; }
+.yb-offer__save { margin: 0; max-width: 62ch; color: var(--text-2); }
+.yb-offer__save strong { color: var(--text); font-weight: 600; }
 .yb-offer__code-line { margin: 0; font-family: var(--font-mono); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .yb-offer__status { grid-area: 2 / 1; margin: 12px 0 0; min-height: 1.6em; color: var(--text-2); font-size: var(--text-sm); }
 .yb-offer__retry { justify-self: start; margin-top: 10px; }

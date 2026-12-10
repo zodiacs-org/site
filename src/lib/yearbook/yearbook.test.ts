@@ -27,6 +27,7 @@ import CoverPlate from '../../components/yearbook/CoverPlate';
 import CadenceRibbon from '../../components/yearbook/CadenceRibbon';
 import { ALMANAC_CALENDAR_FILENAME, ALMANAC_PATH, ALMANAC_PREVIEW_CALENDAR_FILENAME, MONTH_INDEXES, monthKey, monthWindow } from './edition';
 import { almanacPage, almanacYearScoreSection } from './page';
+import { ALMANAC_LINK } from './link';
 import { yearbookCover, yearbookCoverQuery, yearbookCoverShare, yearbookCoverShareText, yearbookCoverShareUrl } from './share';
 import type { StoryCardShareProps } from '../../components/StoryCardShare';
 import { confirmReturnedSession } from './checkout-client';
@@ -700,6 +701,30 @@ describe('the checkout switch', () => {
       // The Year Ahead Score keeps its own free Offer in its structured data.
       expect(code(yearScore)).not.toMatch(/\$12|12\.00|checkout|full almanac|January is free/iu);
     });
+
+    it('keeps the link the birth chart and the good day finder show free of price and teaser words', () => {
+      expect(ALMANAC_LINK.href).toBe(ALMANAC_PATH);
+      for (const text of [ALMANAC_LINK.label, ALMANAC_LINK.rest, `${ALMANAC_LINK.label}${ALMANAC_LINK.rest}`]) {
+        expect(text, text).not.toMatch(SELLING);
+        for (const teaser of TEASERS) expect(text, text).not.toContain(teaser);
+        expect(text, text).not.toMatch(/[–—]/u);
+        expect(text, text).not.toMatch(/\bfree\b/iu);
+      }
+      expect(ALMANAC_LINK.rest).toBe(': focus days, turning points and reset days from your own birth chart.');
+      // Both pages print the shared words, and the birth chart only for the reader's own chart in English.
+      const chart = strip(readFileSync(resolve('src/islands/ChartCalculator.tsx'), 'utf8'));
+      const finder = strip(readFileSync(resolve('src/islands/GoodDayFinder.tsx'), 'utf8'));
+      const line = '<a href={ALMANAC_LINK.href}>{ALMANAC_LINK.label}</a>{ALMANAC_LINK.rest}</p>';
+      expect(chart).toContain(`{mode === 'full' && locale === 'en' && subjectMode === 'self' && (\n            <p class="calc__saved calc__almanac" data-almanac-link>${line}`);
+      expect(finder).toContain(`<p class="field__help good-days__almanac" data-almanac-link>${line}`);
+      for (const source of [chart, finder]) expect(source).not.toMatch(/copy-checkout|CHECKOUT_WORDS/u);
+    });
+
+    it('carries none of the words that tell a buyer to save their code', () => {
+      const html = renderHtml(h(off.default, ISLAND_PROPS));
+      expect(html).not.toContain('data-yearbook-save-code');
+      for (const words of [CHECKOUT_WORDS.saveCodeTitle, CHECKOUT_WORDS.saveCodeSelf, CHECKOUT_WORDS.saveCodeGift]) expect(html).not.toContain(words);
+    });
   });
 
   describe('on (PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1)', () => {
@@ -760,6 +785,34 @@ describe('the checkout switch', () => {
       const off = renderHtml(h(islandOff().RestOfYear, { months: compose(timed, false).months, checkout: CHECKOUT_WORDS }));
       expect(off).toContain(ALMANAC_WORDS.appendixLede);
       expect(off).not.toContain(CHECKOUT_WORDS.appendixLede);
+    });
+
+    it('tells a buyer, before the code itself, to save it now and why', async () => {
+      // No account, and the site never receives the buyer's email address, so the code is how the almanac opens elsewhere.
+      expect(CHECKOUT_WORDS.saveCodeTitle).toBe('Save your code now.');
+      for (const words of [CHECKOUT_WORDS.saveCodeSelf, CHECKOUT_WORDS.saveCodeGift]) {
+        expect(words).toMatch(/^There is no account, and Zodiacs never receives your email address \(Stripe takes it for your receipt\)\./u);
+        expect(words).toMatch(/copy it.* or write it down before you leave this page\.$/u);
+        expect(words).not.toMatch(/[–—]/u);
+      }
+      expect(CHECKOUT_WORDS.saveCodeSelf).toContain('how you open your almanac again on another phone or computer');
+      expect(CHECKOUT_WORDS.saveCodeGift).toContain('This code is the gift itself');
+      expect(CHECKOUT_WORDS.codeSelf('Z27S-0000-0000-0000-0000')).toBe('Your code is Z27S-0000-0000-0000-0000.');
+      vi.stubEnv('PUBLIC_YEARBOOK_CHECKOUT_ENABLED', '1');
+      try {
+        await on.checkoutWordsReady();
+      } finally {
+        vi.unstubAllEnvs();
+      }
+      const html = renderHtml(h(on.default, ISLAND_PROPS));
+      const panel = html.slice(html.indexOf(`<h2 class="yb-offer__title">${CHECKOUT_WORDS.unlockedTitle}</h2>`));
+      const save = panel.indexOf(`<p class="yb-offer__save" data-yearbook-save-code="true"><strong>${CHECKOUT_WORDS.saveCodeTitle}</strong> ${CHECKOUT_WORDS.saveCodeSelf}</p>`);
+      expect(save).toBeGreaterThan(0);
+      expect(save).toBeLessThan(panel.indexOf('<p class="yb-offer__code-line">'));
+      // Copying the code is the panel's first, primary action; opening the almanac follows it.
+      expect(panel).toMatch(/<button type="button" class="btn btn--primary" disabled data-yearbook-copy-code="true"><span>Copy the code<\/span><\/button><a class="btn btn--ghost" href="#almanac"/u);
+      const island = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
+      expect(island).toContain("{unlock?.kind === 'gift' ? C.saveCodeGift : C.saveCodeSelf}");
     });
   });
 
