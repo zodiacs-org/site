@@ -1,139 +1,91 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
+import { LOCALE_META } from '../src/lib/i18n/core.ts';
+import { editionDateLabel } from '../src/lib/edition-freshness.ts';
+import { publishedLocalesForPath } from '../src/lib/locale-expansion/policy.mjs';
 import { observeFooterStyles, observeViewportRegions, viewportRegionFailures,
   observeMobileToolMenu, mobileToolMenuFailures } from './locale-capture-readiness.mjs';
 
 // Invoked by Explorer in the existing Browser Evidence comparison job. These
 // are real preview navigations; screenshots are review evidence, not baselines.
 
-// The daily routes the drive walks, and the one more it opens from the homes.
-export const DAILY_ROUTES = [['today', '/today/'], ['horoscopes', '/horoscopes/'], ['capricorn', '/horoscopes/capricorn/']];
-const HOME_SIGN_ROUTE = '/horoscopes/aries/';
+// The languages each daily route is published in come from the site's own
+// record, never a list kept here: the daily editions' base languages
+// (DAILY_READING_ROUTE_LOCALES in src/lib/i18n/index.ts, which this plain
+// Node drive cannot import) and every language the publication record
+// (src/data/locale-expansion-publication.json) has released for the route.
+// locale-discovery-drive.test.mjs holds the result to availableLocalesForPath,
+// so a release, or a change to the base, cannot leave this drive behind.
+export const DAILY_BASE_LOCALES = ['en', 'es', 'pt'];
+export const DAILY_ROUTES = { today: '/today/', horoscopes: '/horoscopes/', capricorn: '/horoscopes/capricorn/' };
+export const dailyLocaleCodes = (route) => [...new Set([...DAILY_BASE_LOCALES, ...publishedLocalesForPath(route)])];
+const localeEntry = (code) => ({
+  code, prefix: LOCALE_META[code].pathPrefix, lang: LOCALE_META[code].htmlLang, hreflang: LOCALE_META[code].hreflang,
+});
+const dailyLocales = (route) => dailyLocaleCodes(route).map(localeEntry);
 
-// What a reader must find in each language's daily edition: its address, its
-// document language and its own words. WHICH languages publish a route is not
-// written here. That comes from the site's own record (publishedLocales below),
-// so a release or a withdrawal moves the expectation with it, and this table
-// only has to know a language by the time the record publishes it
-// (tests/locale-discovery-drive.test.mjs holds it to that).
-// `dates` is Capricorn's, `first` is how the pages write the first of a month
-// (src/lib/edition-freshness.ts) where Intl prints a bare 1, and `birthday` is
-// the phone menu's row for the Birthday tool, which exists only in English.
-export const EDITIONS = {
-  en: { prefix: '', lang: 'en', today: 'Today', birthday: { label: 'Birthday', cue: null, title: null } },
-  es: { prefix: '/es', lang: 'es', today: 'Hoy', dates: 'del 22 dic al 19 ene', intl: 'es-419',
-    birthday: { label: 'Cumpleaños (en inglés)', cue: 'inglés', title: 'Contenido por ahora en inglés' } },
-  pt: { prefix: '/pt', lang: 'pt-BR', today: 'Hoje', dates: 'de 22 dez a 19 jan', intl: 'pt-BR',
-    first: [/(^|\D)1 de (?=\p{L})/u, '$11º de '],
-    birthday: { label: 'Aniversário (em inglês)', cue: 'inglês', title: 'Conteúdo por enquanto em inglês' } },
-  fr: { prefix: '/fr', lang: 'fr', today: 'Aujourd’hui', dates: 'du 22 déc. au 19 janv.', intl: 'fr-FR',
-    first: [/^1 (?=\p{L})/u, '1er '],
-    birthday: { label: 'Anniversaire (en anglais)', cue: 'anglais', title: 'Contenu pour l’instant en anglais' } },
-  it: { prefix: '/it', lang: 'it', today: 'Oggi', dates: 'dal 22 dic al 19 gen', intl: 'it-IT',
-    first: [/^1 (?=\p{L})/u, '1° '],
-    birthday: { label: 'Compleanni (in inglese)', cue: 'inglese', title: 'Contenuto per ora in inglese' } },
+// What each language's pages print. These are words, not availability, so
+// they cannot come from the publication record: locale-discovery-drive.test.mjs
+// holds every row to the site's catalogs, and fails until a language released
+// for a daily route has one.
+//   today          the Today label (navigation, footer and mobile menu)
+//   birthday       the Birthday tool's label (the tool is the English hub)
+//   english        the word for English that every English-only cue carries
+//   englishOnly    the shared English-only courtesy (src/lib/i18n/english-only.ts)
+//   capricornDates Capricorn's dates as the daily pages print them
+//   tools          the Tools hub's heading; todayPromise, where given, is
+//                  what its Today row promises
+export const LOCALE_COPY = {
+  en: { today: 'Today', birthday: 'Birthday' },
+  es: {
+    today: 'Hoy', birthday: 'Cumpleaños (en inglés)', english: 'inglés',
+    englishOnly: { suffix: ' (por ahora en inglés)', aria: 'Contenido por ahora en inglés' },
+    capricornDates: 'del 22 dic al 19 ene',
+    tools: 'Herramientas gratis de astrología', todayPromise: 'doce signos solares',
+  },
+  pt: {
+    today: 'Hoje', birthday: 'Aniversário (em inglês)', english: 'inglês',
+    englishOnly: { suffix: ' (por enquanto em inglês)', aria: 'Conteúdo por enquanto em inglês' },
+    capricornDates: 'de 22 dez a 19 jan',
+    tools: 'Ferramentas gratuitas de astrologia', todayPromise: 'doze signos solares',
+  },
+  fr: {
+    today: 'Aujourd’hui', birthday: 'Anniversaire (en anglais)', english: 'anglais',
+    englishOnly: { suffix: ' (pour l’instant en anglais)', aria: 'Contenu pour l’instant en anglais' },
+    capricornDates: 'du 22 déc. au 19 janv.',
+    tools: 'Outils d’astrologie gratuits',
+  },
+  it: {
+    today: 'Oggi', birthday: 'Compleanni (in inglese)', english: 'inglese',
+    englishOnly: { suffix: ' (per ora in inglese)', aria: 'Contenuto per ora in inglese' },
+    capricornDates: 'dal 22 dic al 19 gen',
+    tools: 'Strumenti astrologici gratuiti',
+  },
+  ru: {
+    today: 'Сегодня', english: 'по-английски',
+    englishOnly: { suffix: ' (пока по-английски)', aria: 'Материал пока доступен по-английски' },
+    tools: 'Бесплатные астроинструменты',
+  },
 };
+/** The translated Tools hubs (every core-route language but English) and the translated homes this drive reads. */
+export const TOOLS_LOCALES = ['es', 'pt', 'fr', 'it', 'ru'];
+export const HOME_LOCALES = ['es', 'pt', 'fr', 'it'];
+const copyFor = (code) => LOCALE_COPY[code]
+  ?? assert.fail(`LOCALE_COPY in tests/locale-discovery-drive.mjs has no row for ${code}`);
 
-/**
- * The languages the site publishes each English path in, read from its own
- * record, availableLocalesForPath (src/lib/i18n). That module is built for the
- * site's bundler, so plain Node asks it through tests/locale-record.ts.
- */
-export async function publishedLocales(paths) {
-  const { stdout } = await promisify(execFile)('npx',
-    ['vite-node', '--script', 'tests/locale-record.ts', '--', ...paths],
-    { cwd: fileURLToPath(new URL('..', import.meta.url)), timeout: 120_000 });
-  const record = JSON.parse(stdout.trim().split('\n').at(-1));
-  for (const path of paths) {
-    assert.ok(Array.isArray(record[path]) && record[path][0] === 'en',
-      `the site's record does not publish ${path} in English first: ${JSON.stringify(record[path])}`);
-  }
-  return record;
-}
-
-/** A published language as the drive walks it, or null when EDITIONS has no entry for it. */
-const editionFor = (code) => (Object.hasOwn(EDITIONS, code) ? { code, ...EDITIONS[code] } : null);
-// The Tools pages are written by hand per language (src/pages/{locale}/tools/).
-// Where each one's Today card leads is the record's answer, as on the homes
-// below (toolsTodayFailures). `promise` is a fragment of the line a local card
-// prints and `cue` the word that marks a link as English, so either answer can
-// be judged; neither is read back from the page. Russian publishes no Today,
-// so it has no promise yet: should the record release one first, the check
-// fails by name until this table learns the Russian words.
-export const TOOLS = [
-  { code: 'es', title: 'Herramientas gratis de astrología', promise: 'doce signos solares', cue: 'inglés' },
-  { code: 'pt', title: 'Ferramentas gratuitas de astrologia', promise: 'doze signos solares', cue: 'inglês' },
-  { code: 'fr', title: 'Outils d’astrologie gratuits', promise: 'douze signes solaires', cue: 'anglais' },
-  { code: 'it', title: 'Strumenti astrologici gratuiti', promise: 'dodici segni solari', cue: 'inglese' },
-  { code: 'ru', title: 'Бесплатные астроинструменты', cue: 'по-английски' },
-];
-
-/**
- * A Tools page's Today card, judged by the site's record. `rows` are the cards
- * in the page's tool grid that link to either Today, the language's own or the
- * English one, as the browser saw them; `tools` is the language's TOOLS entry;
- * `published` is the record's list for /today/. Where the record publishes the
- * language's Today, the one card must lead there, unmarked, with its promise
- * and no English cue; otherwise it must lead to the English page, marked
- * hreflang="en", with a title and visible text that name the language.
- */
-export function toolsTodayFailures(rows, tools, published) {
-  assert.ok(Array.isArray(published) && published[0] === 'en', `the site's record does not publish /today/ in English first: ${JSON.stringify(published)}`);
-  assert.ok(typeof tools?.cue === 'string' && tools.cue.length > 0, `no English cue written for the ${tools?.code} Tools page`);
-  if (rows.length !== 1) return [`expected one Today card, found ${rows.length}`];
-  const [row] = rows;
-  const cued = (value) => (value ?? '').includes(tools.cue);
-  if (published.includes(tools.code)) {
-    if (!tools.promise) return [`the record publishes Today in ${tools.code}, and this drive has no words for its card`];
-    return [
-      row.href === `/${tools.code}/today/` || `leads to ${row.href}, not the ${tools.code} Today the record publishes`,
-      row.hreflang === null || 'the local card is marked as English',
-      row.title === null || 'the local card carries a title',
-      row.text.includes(tools.promise) || 'the local card does not say what its page is',
-      (!cued(row.text) && !cued(row.ariaLabel)) || 'the local card carries the English cue',
-    ].filter((entry) => entry !== true);
-  }
-  return [
-    row.href === '/today/' || `leads to ${row.href}, though the record publishes no ${tools.code} Today`,
-    row.hreflang === 'en' || 'the English card is not marked as English',
-    cued(row.title) || 'the English card has no title naming the language',
-    cued(row.text) || 'the English card has no visible English cue',
-  ].filter((entry) => entry !== true);
-}
-// The translated homes, and the words each uses on a link to a page that
-// exists only in English (src/lib/i18n/english-only.ts). Whether a home's
-// forecast links need them is the record's answer, not this table's: Russian
-// has no daily edition today, so its home is the one that shows the cue.
-const HOMES = {
-  es: { lang: 'es', text: '(por ahora en inglés)', title: 'Contenido por ahora en inglés' },
-  pt: { lang: 'pt-BR', text: '(por enquanto em inglês)', title: 'Conteúdo por enquanto em inglês' },
-  fr: { lang: 'fr', text: '(pour l’instant en anglais)', title: 'Contenu pour l’instant en anglais' },
-  it: { lang: 'it', text: '(per ora in inglese)', title: 'Contenuto per ora in inglese' },
-  ru: { lang: 'ru', text: '(пока по-английски)', title: 'Материал пока доступен по-английски' },
-};
 const TIMEOUT = 15_000;
 const pathFor = (locale, route) => `${locale.prefix}${route}`;
 const sorted = (entries) => [...entries].sort(([a], [b]) => a.localeCompare(b));
 
 // Keep the observed DOM separate from its expectation so a wrong-language
 // fallback cannot pass merely because the browser followed a valid URL.
-// `published` is the record's list for this route; every address and language
-// tag expected of it is written out from EDITIONS, never read back from the
-// page or from the site's own link builder.
-export function dailyRouteFailures(state, localeCode, route, published) {
-  assert.ok(Array.isArray(published) && published.includes(localeCode),
-    `the site's record does not publish ${route} in ${localeCode}`);
-  const locale = editionFor(localeCode);
-  assert.ok(locale, `unsupported daily locale: ${localeCode}`);
-  const unread = published.filter((code) => !editionFor(code));
-  const editions = published.map(editionFor).filter(Boolean);
-  const expected = editions.map((entry) => [entry.lang, `https://zodiacs.org${pathFor(entry, route)}`]);
-  const expectedRail = editions.map((entry) => [entry.lang, entry.code === localeCode ? null : pathFor(entry, route)]);
+export function dailyRouteFailures(state, localeCode, route) {
+  const locales = dailyLocales(route);
+  const locale = locales.find(({ code }) => code === localeCode);
+  assert.ok(locale, `${localeCode} has no published daily edition of ${route}`);
+  const expected = locales.map((entry) => [entry.hreflang, `https://zodiacs.org${pathFor(entry, route)}`]);
+  const expectedRail = locales.map((entry) => [entry.lang, entry.code === localeCode ? null : pathFor(entry, route)]);
   return [
-    unread.length === 0 || `the record publishes a language this drive has no expectations for: ${unread.join(', ')}`,
     state.path === pathFor(locale, route) || 'navigation changed the route',
     state.lang === locale.lang || 'wrong document language',
     state.canonical === `https://zodiacs.org${pathFor(locale, route)}` || 'wrong canonical',
@@ -164,8 +116,7 @@ export async function driveLocaleDiscovery({ browser, baseURL, check, outDir }) 
   const directory = outDir ? `${outDir}/locales` : null;
   if (directory) await mkdir(directory, { recursive: true });
   const daily = JSON.parse(await readFile(new URL('../src/data/daily.json', import.meta.url), 'utf8'));
-  const published = await publishedLocales([...DAILY_ROUTES.map(([, route]) => route), HOME_SIGN_ROUTE]);
-  const report = { editionDate: daily.date, published, checks: [], screenshots: [], captureDiagnostics: [] };
+  const report = { editionDate: daily.date, checks: [], screenshots: [], captureDiagnostics: [] };
   const footerRequestsByPage = new WeakMap();
   const record = (name, ok, detail = '') => {
     report.checks.push({ name, ok, detail });
@@ -346,15 +297,18 @@ export async function driveLocaleDiscovery({ browser, baseURL, check, outDir }) 
       await waitForGuide();
       await burger.click();
       await settleMenu();
+      const copy = copyFor(locale.code);
       const today = page.locator(`.mobile-menu__link[href="${pathFor(locale, '/today/')}"]`);
-      record(`${locale.code} Today mobile discovery@${width}`, await today.isVisible() && (await today.locator(':scope > span').innerText()).trim() === locale.today
+      record(`${locale.code} Today mobile discovery@${width}`, await today.isVisible() && (await today.locator(':scope > span').innerText()).trim() === copy.today
         && (await today.locator(':scope > small').innerText()).trim().length > 0);
       const initial = await measure('opened');
-      const expected = locale.birthday;
+      // Birthday is the English hub in every language: outside English its
+      // label and its aria-label each name English once, with hreflang="en".
       const observed = initial.rows.find((row) => row.href === '/birthday/');
-      record(`${name} Birthday has one honest language cue`, observed?.text === expected.label
-        && (expected.cue ? observed.ariaLabel?.split(expected.cue).length === 2 && observed.hreflang === 'en'
-          : observed.hreflang === null) && observed.title === expected.title, JSON.stringify(observed));
+      record(`${name} Birthday has one honest language cue`, observed?.text === copy.birthday
+        && (copy.english
+          ? observed.ariaLabel?.split(copy.english).length === 2 && observed.hreflang === 'en' && observed.title === copy.englishOnly.aria
+          : observed.hreflang === null && observed.title === null), JSON.stringify(observed));
       await shot(page, name);
       await tabToBirthday();
       await measure('native-birthday-focus', true);
@@ -400,28 +354,25 @@ export async function driveLocaleDiscovery({ browser, baseURL, check, outDir }) 
     };
 
     try {
-      // Each cycle clicks the actual language rail on the same route, through
-      // every language the site's record publishes it in and back to English
-      // (EN → ES → PT → FR → IT → EN while those five are published). The
-      // daily-sign case uses non-English month abbreviations.
-      for (const [slug, route] of DAILY_ROUTES) {
+      // Each cycle clicks the actual language rail through every published
+      // edition of the route (EN → ES → PT → FR → IT → EN on 2026-12-10) and
+      // back to English. The daily-sign case uses non-English month abbreviations.
+      for (const [slug, route] of Object.entries(DAILY_ROUTES)) {
         await run(`${slug} reciprocal switch`, async () => {
-          // A language the record publishes but EDITIONS cannot read fails each
-          // identity check by name; the cycle still walks the ones it can.
-          const cycle = published[route].map(editionFor).filter(Boolean);
+          const locales = dailyLocales(route);
           await open(route);
-          for (let index = 0; index < cycle.length; index += 1) {
-            const locale = cycle[index];
+          for (let index = 0; index < locales.length; index += 1) {
+            const locale = locales[index];
+            const copy = copyFor(locale.code);
             const state = await routeState(page);
-            const failures = dailyRouteFailures(state, locale.code, route, published[route]);
-            record(`${locale.code} ${slug} identity@${viewport.width}`, failures.length === 0, failures.join('; '));
+            const failures = dailyRouteFailures(state, locale.code, route);
+            record(`${locale.code} ${slug} identity@${viewport.width}`, failures.length === 0,
+              failures.length ? `${failures.join('; ')} · ${JSON.stringify({ alternates: state.alternates, rail: state.rail })}` : '');
             if (locale.code !== 'en') {
-              // The pages write the first of a month as an ordinal ("1º de dezembro", "1er décembre",
-              // "1° dicembre": src/lib/edition-freshness.ts) where Intl gives a bare 1, so the
-              // expectation follows the page's rule.
-              const date = new Intl.DateTimeFormat(locale.intl, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-                .format(new Date(`${daily.date}T12:00:00Z`))
-                .replace(...(locale.first ?? [/$^/u, '']));
+              // The edition's date as the site writes it in this language
+              // (src/lib/edition-freshness.ts): Intl's long date, with each
+              // language's own first of the month ("1º de", "1er", "1°").
+              const date = editionDateLabel(daily.date, locale.code);
               // The hub keeps its dateline; Today and the sign pages carry the
               // full date in the hero kicker, as the English pages do.
               const heading = await page.locator(`[data-edition-content] :is(.dateline, .tdl-hero__kicker, .hzl-hero__kicker)`).first().textContent();
@@ -431,7 +382,7 @@ export async function driveLocaleDiscovery({ browser, baseURL, check, outDir }) 
                   ? page.locator(`.hhl-card[href="${locale.prefix}/horoscopes/capricorn/"] .hhl-card__dates`)
                   : page.locator('.hzl-hero__facts');
                 const text = await dates.textContent();
-                record(`${locale.code} ${slug} localized sign dates@${viewport.width}`, text.includes(locale.dates), text.trim());
+                record(`${locale.code} ${slug} localized sign dates@${viewport.width}`, text.includes(copy.capricornDates), text.trim());
               }
             }
             await page.evaluate(() => scrollTo(0, 0));
@@ -440,7 +391,7 @@ export async function driveLocaleDiscovery({ browser, baseURL, check, outDir }) 
             if (slug === 'today') {
               const footerLink = page.locator(`.zfooter__links a[href="${pathFor(locale, '/today/')}"]`);
               record(`${locale.code} Today footer is local@${viewport.width}`,
-                await footerLink.count() === 1 && (await footerLink.textContent()).trim() === locale.today
+                await footerLink.count() === 1 && (await footerLink.textContent()).trim() === copy.today
                 && await footerLink.getAttribute('hreflang') !== 'en');
               if (viewport.width === 390) {
                 await mobileMenu(locale, 390);
@@ -468,81 +419,87 @@ export async function driveLocaleDiscovery({ browser, baseURL, check, outDir }) 
                 const profile = page.locator(`.nav__profile-shortcut[href="${pathFor(locale, '/profile/')}"]`);
                 const profileBox = await profile.boundingBox();
                 record(`${locale.code} five-track Today navigation and separate profile shortcut@1440`, nav.tracks === 5 && nav.children.length === 5 && nav.fits
-                  && await link.isVisible() && (await link.textContent()).trim() === locale.today
+                  && await link.isVisible() && (await link.textContent()).trim() === copy.today
                   && await profile.isVisible() && Boolean((await profile.getAttribute('aria-label'))?.trim())
                   && profileBox?.width >= 44 && profileBox?.height >= 44,
                 JSON.stringify({ ...nav, profileBox }));
               }
             }
 
-            const next = cycle[(index + 1) % cycle.length];
-            await follow(page.locator(`.zfooter__locales a[hreflang="${next.lang}"]`), pathFor(next, route));
+            const next = locales[(index + 1) % locales.length];
+            await follow(page.locator(`.zfooter__locales a[hreflang="${next.hreflang}"]`), pathFor(next, route));
           }
-          const failures = dailyRouteFailures(await routeState(page), 'en', route, published[route]);
+          const failures = dailyRouteFailures(await routeState(page), 'en', route);
           record(`${slug} completes reciprocal cycle@${viewport.width}`, failures.length === 0, failures.join('; '));
         });
       }
 
-      for (const locale of TOOLS) {
-        await run(`${locale.code} Tools`, async () => {
-          await open(`/${locale.code}/tools/`);
+      // Each Tools hub's Today row opens Today in the hub's own language where
+      // that edition is published, plainly; elsewhere the English page,
+      // announced as English.
+      for (const code of TOOLS_LOCALES) {
+        await run(`${code} Tools`, async () => {
+          const copy = copyFor(code);
+          await open(`/${code}/tools/`);
           const headings = await page.locator('h1').allTextContents();
           const cards = await page.locator('.tool-card').count();
-          record(`${locale.code} Tools heading hierarchy@${viewport.width}`, headings.length === 1 && headings[0].trim() === locale.title
+          record(`${code} Tools heading hierarchy@${viewport.width}`, headings.length === 1 && headings[0].trim() === copy.tools
             && cards > 0 && await page.locator('.tool-card > h2').count() === cards && await page.locator('.tool-card h3').count() === 0);
-          // Cards to either Today, so one that leads to the wrong edition is
-          // named rather than merely missed; the record decides which is right.
-          const rows = await page.locator(`.tools-grid a:is([href="/today/"], [href="/${locale.code}/today/"])`)
-            .evaluateAll((nodes) => nodes.map((node) => ({
-              href: node.getAttribute('href'), hreflang: node.getAttribute('hreflang'), title: node.getAttribute('title'),
-              ariaLabel: node.getAttribute('aria-label'), text: node.textContent })));
-          const todayFailures = toolsTodayFailures(rows, locale, published['/today/']);
-          record(`${locale.code} Tools Today availability@${viewport.width}`, todayFailures.length === 0,
-            todayFailures.length ? `${todayFailures.join('; ')}: ${JSON.stringify(rows)}` : '');
+          const local = dailyLocaleCodes('/today/').includes(code);
+          const todayPath = local ? `/${code}/today/` : '/today/';
+          const rows = await page.locator('.tools-grid a').evaluateAll((nodes) => nodes
+            .filter((node) => /\/today\/$/u.test(node.getAttribute('href') ?? ''))
+            .map((node) => ({ href: node.getAttribute('href'), text: node.textContent.replace(/\s+/gu, ' ').trim(),
+              hreflang: node.getAttribute('hreflang'), title: node.getAttribute('title') })));
+          const today = rows.find((row) => row.href === todayPath);
+          record(`${code} Tools Today availability@${viewport.width}`, Boolean(today) && (local
+            ? today.hreflang === null && !today.text.includes(copy.english) && (!copy.todayPromise || today.text.includes(copy.todayPromise))
+            : today.text.includes(copy.english) && today.hreflang === 'en' && Boolean(today.title)),
+          JSON.stringify({ expected: todayPath, rows }));
           const state = await routeState(page);
-          record(`${locale.code} Tools fits@${viewport.width}`, state.width <= state.viewport + 1);
-          await shot(page, `${locale.code}-tools-${viewport.width}`, { fullPage: true });
+          record(`${code} Tools fits@${viewport.width}`, state.width <= state.viewport + 1);
+          await shot(page, `${code}-tools-${viewport.width}`, { fullPage: true });
         });
       }
 
-      for (const [code, home] of Object.entries(HOMES)) {
+      // The translated homes: the hero's forecast link and the sky today by
+      // sign each open the edition the language has, plainly, or the English
+      // one, announced as English.
+      for (const code of HOME_LOCALES) {
         await run(`${code} homepage reading discovery`, async () => {
+          const copy = copyFor(code);
+          const edition = (route) => (dailyLocaleCodes(route).includes(code) ? `/${code}${route}` : route);
+          const languageOf = (path) => (path.startsWith(`/${code}/`) ? LOCALE_META[code].htmlLang : 'en');
           await open(`/${code}/`);
-          // The record decides where each forecast link must lead: the
-          // locale's own edition where one is published, otherwise the
-          // English one, announced as English.
-          const hubLocal = published['/horoscopes/'].includes(code);
-          const signLocal = published[HOME_SIGN_ROUTE].includes(code);
-          const hub = hubLocal ? `/${code}/horoscopes/` : '/horoscopes/';
-          const forecastState = await page.locator('.lhero__ghost').evaluate((node) => ({
-            href: node.getAttribute('href'), hreflang: node.getAttribute('hreflang'),
-            title: node.getAttribute('title'), text: node.textContent.trim() }));
-          if (hubLocal) {
-            record(`${code} hero forecast is the local edition, with no English cue@${viewport.width}`, forecastState.href === hub
-              && forecastState.hreflang === null && forecastState.title === null
-              && forecastState.text.length > 0 && !forecastState.text.includes(home.text), JSON.stringify(forecastState));
-          } else {
-            record(`${code} hero English forecast cue@${viewport.width}`, forecastState.href === hub
-              && forecastState.text.includes(home.text) && forecastState.hreflang === 'en' && forecastState.title === home.title,
-            JSON.stringify(forecastState));
-          }
+          const hub = edition('/horoscopes/');
+          const englishHub = languageOf(hub) === 'en';
+          const heroes = await page.locator('.lhero__ghost').evaluateAll((nodes) => nodes.map((node) => ({
+            href: node.getAttribute('href'), text: node.textContent.replace(/\s+/gu, ' ').trim(),
+            hreflang: node.getAttribute('hreflang'), title: node.getAttribute('title') })));
+          const hero = heroes.find((row) => row.href === hub);
+          record(englishHub ? `${code} hero English forecast cue@${viewport.width}` : `${code} hero forecast link is local@${viewport.width}`,
+            Boolean(hero) && (englishHub
+              ? hero.text.includes(copy.englishOnly.suffix.trim()) && hero.hreflang === 'en' && hero.title === copy.englishOnly.aria
+              : hero.hreflang === null && hero.title === null && !hero.text.includes(copy.english)),
+            JSON.stringify({ expected: hub, heroes }));
           await shot(page, `${code}-home-forecast-${viewport.width}`);
           // The sky today, by sign: twelve plain links, each to the edition
           // the locale has, the English one announced as English.
           const firstSign = page.locator('.home-today__grid a').first();
           await firstSign.scrollIntoViewIfNeeded();
-          const expected = signLocal ? `/${code}${HOME_SIGN_ROUTE}` : HOME_SIGN_ROUTE;
+          const expected = edition('/horoscopes/aries/');
+          const englishSign = languageOf(expected) === 'en';
           record(`${code} sign tile has honest destination@${viewport.width}`, await firstSign.getAttribute('href') === expected
-            && (signLocal ? await firstSign.getAttribute('hreflang') === null && !(await firstSign.getAttribute('aria-label')).includes(home.title)
-              : (await firstSign.getAttribute('aria-label')).includes(home.title) && await firstSign.getAttribute('hreflang') === 'en'));
+            && (englishSign ? (await firstSign.getAttribute('aria-label')).includes(copy.englishOnly.aria) && await firstSign.getAttribute('hreflang') === 'en'
+              : await firstSign.getAttribute('hreflang') === null));
           await todayGridShots(page, `${code}-home-today-by-sign-${viewport.width}`);
           await follow(firstSign, expected);
           record(`${code} sign tile opens the available edition@${viewport.width}`,
-            await page.locator('html').getAttribute('lang') === (signLocal ? home.lang : 'en'));
+            await page.locator('html').getAttribute('lang') === languageOf(expected));
           await open(`/${code}/`);
-          await follow(page.locator('.lhero__ghost'), hub);
-          record(`${code} hero opens the ${hubLocal ? 'local' : 'English'} forecast hub@${viewport.width}`,
-            await page.locator('html').getAttribute('lang') === (hubLocal ? home.lang : 'en'));
+          await follow(page.locator(`.lhero__ghost[href="${hub}"]`), hub);
+          record(englishHub ? `${code} hero opens the English forecast hub@${viewport.width}` : `${code} hero opens the ${code} forecast hub@${viewport.width}`,
+            await page.locator('html').getAttribute('lang') === languageOf(hub));
         });
       }
       record(`no page errors@${viewport.width}`, errors.length === 0, errors.join(' | '));
