@@ -1002,6 +1002,11 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The 2027 almanac's one hero button, the key to its chapters' sky marks and its example January's focus days
   // without a verdict (ZOD-461), on the day of the daily edition it was built with, last so it wins.
   ['/2027-yearbook/', '2026-12-10'] as const,
+  // Live trust fixes (2026-12-10): the occasions page's answer on the timing note under a planned day's card, the
+  // compatibility page's invite line (the comparison opens on the invited person's own device), and the English
+  // invite page and the sharing links on the English sharing pages.
+  ...['/occasions/', '/compatibility/', '/compatibility/invite/', '/big-three/', '/group-charts/', '/chart-twins/']
+    .map((loc) => [loc, '2026-12-10'] as const),
 ]);
 
 function getLastmod(loc: string): string {
@@ -1624,6 +1629,11 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     for (const { date, pages } of SIGN_PAINTING_PAGES) {
       if (pages.has(url.loc)) url.lastmod = laterDate(url.lastmod, date);
     }
+  }
+  // English compatibility pair pages embed SynastryCalculator with the new relationship choice (2026-12-10).
+  const COMPAT_RELATIONSHIP_PAGES = new Set(pairs.map((pair) => `/compatibility/${pair.id}/`));
+  for (const url of urls) {
+    if (COMPAT_RELATIONSHIP_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-10');
   }
   for (const url of [...urls, ...localizedUrls]) {
     const engineUpdated = de440UpdatedDate(url.loc);

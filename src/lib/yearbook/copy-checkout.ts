@@ -99,7 +99,9 @@ export const CHECKOUT_WORDS = {
   copied: 'Code copied.',
   copyFailed: 'The code could not be copied here. Select it and copy it by hand.',
   emailCode: 'Email code to myself',
-  recoveryNote: 'Keep this code in a note or email so you can reopen your 2027 almanac on any device, even if your browser clears saved data.',
+  // Explains why saving the code matters: the site keeps no account and never keeps the buyer's
+  // email address (Stripe takes it for the receipt), so the code is how the almanac reopens elsewhere.
+  recoveryNote: 'There is no account, and Zodiacs never keeps your email address (Stripe takes it for your receipt). Keep this code in a note or email so you can reopen your 2027 almanac on any device, even if your browser clears saved data.',
   /** The email's subject and body: the code and the link that reopens the almanac, nothing else. */
   emailSubject: 'My 2027 almanac code',
   emailBody: (code: string, url: string) => `My 2027 almanac code: ${code}\n\nReopen the almanac on any device: ${url}`,
