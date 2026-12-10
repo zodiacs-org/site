@@ -308,15 +308,20 @@ function wireSheet(doc, win) {
   const pictures = new Map();
   /** @type {Map<string, { blob: Blob, url: string }>} */
   const ready = new Map();
+  // Each opening of the sheet; a picture that arrives after its sheet has
+  // closed is let go, not kept for the next one.
+  let opening = 0;
 
   const picture = (slug) => {
     let pending = pictures.get(slug);
-    if (!pending) {
-      pending = win.fetch(storyPath(slug, /** @type {SendSheetOptions} */ (current).date))
+    if (!pending && current) {
+      const at = opening;
+      pending = win.fetch(storyPath(slug, current.date))
         .then(async (response) => {
           const type = response.headers.get('content-type') ?? '';
           if (!response.ok || !type.startsWith('image/')) return null;
           const blob = await response.blob();
+          if (at !== opening) return null;
           const entry = { blob, url: win.URL.createObjectURL(blob) };
           ready.set(slug, entry);
           return entry;
@@ -324,7 +329,7 @@ function wireSheet(doc, win) {
         .catch(() => null);
       pictures.set(slug, pending);
     }
-    return pending;
+    return pending ?? Promise.resolve(null);
   };
 
   const show = (slug) => {
@@ -363,14 +368,15 @@ function wireSheet(doc, win) {
   const send = async () => {
     if (!current) return;
     const slug = sign;
+    const { date } = current;
     // The share sheet must open from the tap itself: with the picture in
     // hand, nothing is awaited before it; without, it is awaited once.
     const attached = file(slug) ?? ((await picture(slug)) ? file(slug) : null);
     const outcome = await sendCard(win.navigator, {
       file: attached,
-      link: shareLink(win.location.origin, slug, current.date),
-      text: shareText(slug, current.date),
-      title: `${signName(slug)}, ${dayWords(current.date)}`,
+      link: shareLink(win.location.origin, slug, date),
+      text: shareText(slug, date),
+      title: `${signName(slug)}, ${dayWords(date)}`,
     });
     if (sign === slug) status.textContent = SEND_STATUS[outcome];
   };
@@ -411,6 +417,7 @@ function wireSheet(doc, win) {
   });
 
   sheet.addEventListener('close', () => {
+    opening += 1;
     for (const entry of ready.values()) win.URL.revokeObjectURL(entry.url);
     ready.clear();
     pictures.clear();
