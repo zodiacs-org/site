@@ -29,13 +29,13 @@
  *   npm run data:og -- --only-fomo        # refresh the /fomo/ card
  *   npm run data:og -- --only-registry    # the Registry's v4 lot and hub cards (build-registry-og.mjs)
  *   npm run data:og -- --only-terminal-card # Terminal's v7 card
- *   npm run data:og -- --only-art-cards   # every English art card (v8, JPEG): homepage, signs, horoscopes, twins, thesis and the art page families
+ *   npm run data:og -- --only-art-cards   # every English art card (v8, JPEG): homepage, signs, horoscopes, twins, thesis and the art page families (the pair cards only with --sign-art-cache <dir>)
  *   npm run data:og -- --only-home-art-card # the homepage art card alone (v8, JPEG), and the manifest's fallback line
  *   npm run data:og -- --only-chart-twins-card # the chart twins art card alone (v8, JPEG)
  *   npm run data:og -- --only-thesis-art-card # the thesis art card alone (v8, JPEG)
  *   npm run data:og -- --only-art-page-cards # the single page art cards alone (v8/tool, JPEG)
  *   npm run data:og -- --only-art-page-cards=chatgpt # named single page art cards alone, so the published ones keep their bytes
- *   npm run data:og -- --only-pair-art-cards # the 78 sign pair art cards alone (v8/pair, JPEG)
+ *   npm run data:og -- --only-pair-art-cards --sign-art-cache <dir> # the 78 sign pair art cards alone (v9/pair, JPEG), from build-sign-art's --cache pieces
  *   npm run data:og -- --only-v9-art-cards # the English sign guide and horoscope cards and the es and pt horoscope cards on the 2026-12-09 sign paintings alone (v9, JPEG)
  *   npm run data:og -- --only-birthday-art-cards # the 29 cusp birthday art cards alone (v8/birthday, JPEG)
  *   npm run data:og -- --only-chinese-zodiac-art-cards # the 12 Chinese zodiac animal art cards alone (v8/learn/chinese-zodiac, JPEG)
@@ -63,6 +63,7 @@ import {
   fileSha256, peopleIdentityReviewOptions, peopleFactReviewOptions, productionOgHashes, reviewedPeople, reviewedFactPeople,
 } from './people-identity-og-review.mjs';
 import { readEventsPublication } from './lib/events-publications.mjs';
+import { checkSignArtCache, composePairArt } from './lib/pair-art-card.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Parse before any output directory or browser is created. Review mode never
@@ -77,6 +78,15 @@ const OUT = peopleIdentityReview?.output ?? resolve(root, 'public/assets/og/v2')
 const HOMEPAGE_CARD = 'share-pastel-wheel-20261019.png';
 // Terminal's card with the lockup; /assets/og/v6/terminal.png stays published.
 const TERMINAL_CARD = '/assets/og/v7/terminal.png';
+// The pieces the sign pair cards are put together from (scripts/lib/pair-art-card.mjs):
+// the folder `node scripts/build-sign-art.mjs --masters <dir> --cache <dir>`
+// keeps, with plate-<sign>.png and cut-<sign>.png, which is never committed.
+// Without it no run draws the pair cards, and the published ones stay as they are.
+const signArtCacheAt = process.argv.indexOf('--sign-art-cache');
+const SIGN_ART_CACHE = signArtCacheAt > 0 ? process.argv[signArtCacheAt + 1] : null;
+if (signArtCacheAt > 0 && (!SIGN_ART_CACHE || SIGN_ART_CACHE.startsWith('--'))) {
+  throw new Error('--sign-art-cache needs a folder: the one build-sign-art.mjs keeps with --cache');
+}
 
 // Import-free, test-pinned projection of the canonical sign table. The live
 // signs module now has runtime imports, while this generator must stay plain
@@ -147,14 +157,14 @@ const {
   chineseZodiacArtCard,
   chineseZodiacArtCardCopy,
   PAIR_ART_CARD_ART,
-  PAIR_ART_CARDS_MAX_TOTAL_BYTES,
+  PAIR_ART_CARDS,
   PAIR_SLUGS,
   pairArtCard,
   pairArtCardCopy,
+  SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES,
   LOCALIZED_ART_CARDS,
   REPLACED_LOCALIZED_CHART_TWINS_ART_CARDS,
   REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS,
-  REPLACED_PAIR_ART_CARDS,
   REPLACED_SIGN_PAINTING_ART_CARDS,
   SIGN_PAINTING_ART_CARDS,
   SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES,
@@ -809,21 +819,17 @@ function paintingLayer(art) {
 
 const shadeLayer = (extra = []) => `<div style="position: absolute; inset: 0; background: ${[...extra, ...ART_PAGE_CARD_SHADE].join(', ')};"></div>`;
 
-/** The pair template: the two sign panels facing each other, the first mirrored, each feathered into the next. */
-function pairPaintings(a, b) {
+/**
+ * The pair template since 2026-12-10: one picture of the pair, put together
+ * by scripts/lib/pair-art-card.mjs (one clock face with the pair's discs lit,
+ * the two figures facing each other beneath it), laid at PAIR_ART_CARD_ART,
+ * fading in from the left and out above the footer row, under the shade.
+ */
+function pairArtLayer(png) {
   const art = PAIR_ART_CARD_ART;
-  const width = art.width * art.scale;
-  const height = art.height * art.scale;
-  const pane = (slug, { x0, x1, flip, featherLeft, featherRight }) => {
-    const across = `linear-gradient(90deg, ${featherLeft ? `transparent ${x0}px, #000 ${x0 + featherLeft}px` : `#000 ${x0}px`}, #000 ${x1 - featherRight}px, ${featherRight ? `transparent ${x1}px` : `#000 ${x1}px`})`;
-    const mask = `${across}, linear-gradient(0deg, transparent 0, transparent 40px, #000 150px)`;
-    const cx = (x0 + x1) / 2 + (flip ? -8 : 8);
-    const fx = flip ? art.width - art.fx : art.fx;
-    return `<div style="position: absolute; inset: 0; -webkit-mask-image: ${mask}; -webkit-mask-composite: source-in; mask-image: ${mask}; mask-composite: intersect;">
-      <img src="${PAINTINGS[art.srcFor(slug)]}" alt="" style="position: absolute; left: ${(cx - fx * art.scale).toFixed(1)}px; top: ${(art.cy - art.fy * art.scale).toFixed(1)}px; width: ${width}px; height: ${height}px; filter: ${art.filter};${flip ? ' transform: scaleX(-1);' : ''}" /></div>`;
-  };
-  const [first, second] = art.panes;
-  return `${pane(a, first)}${pane(b, second)}${shadeLayer([art.seam])}`;
+  const mask = `linear-gradient(90deg, transparent 0, transparent ${art.fade[0]}px, #000 ${art.fade[1]}px), linear-gradient(0deg, transparent 0, transparent 40px, #000 150px)`;
+  return `<div style="position: absolute; inset: 0; -webkit-mask-image: ${mask}; -webkit-mask-composite: source-in; mask-image: ${mask}; mask-composite: intersect;">
+      <img src="data:image/png;base64,${png.toString('base64')}" alt="" style="position: absolute; left: ${art.left}px; top: ${art.top}px; width: ${art.width}px; height: ${art.height}px; filter: ${art.filter};" /></div>${shadeLayer()}`;
 }
 
 /** The marks above the kicker, drawn in the sign hues or from the canonical sign discs. */
@@ -912,10 +918,11 @@ function artPageCard(key) {
   return artPageLayout({ ...spec, art: `${paintingLayer(spec.art)}${shadeLayer()}`, route: spec.routes[0] });
 }
 
-/** A sign pair page's card. */
-function pairArtPageCard(slug) {
+/** A sign pair page's card, its picture put together from the sign art cache. */
+async function pairArtPageCard(slug) {
   const copy = pairArtCardCopy(slug);
-  return artPageLayout({ ...copy, art: pairPaintings(copy.a, copy.b), accent: { kind: 'pair', signs: [copy.a, copy.b] }, route: `/compatibility/${slug}/` });
+  const { png } = await composePairArt(slug, SIGN_ART_CACHE);
+  return artPageLayout({ ...copy, art: pairArtLayer(png), accent: { kind: 'pair', signs: [copy.a, copy.b] }, route: `/compatibility/${slug}/` });
 }
 
 /** A cusp birthday page's card: the birthday hub's candles and the two signs' discs. */
@@ -989,10 +996,12 @@ const ART_PAGE_FAMILIES = {
     flag: '--only-pair-art-cards',
     label: 'sign pair',
     cards: () => PAIR_SLUGS.map((slug) => [pairArtCard(slug), () => pairArtPageCard(slug)]),
-    paintings: () => SIGNS.map((s) => PAIR_ART_CARD_ART.srcFor(s.slug)),
+    // Each picture is put together from build-sign-art's cache (--sign-art-cache), not read from a painting.
+    paintings: () => [],
     quality: ART_PAGE_CARD_QUALITY.pair,
-    // The pair cards on the earlier sign paintings stay published beside them.
-    ceiling: () => [[...PAIR_SLUGS.map((slug) => pairArtCard(slug)), ...REPLACED_PAIR_ART_CARDS], PAIR_ART_CARDS_MAX_TOTAL_BYTES],
+    // In v9/pair under a ceiling of their own; the cards on the earlier sign
+    // paintings stay published in v8/pair, under its ceiling, and are never redrawn.
+    ceiling: () => [PAIR_ART_CARDS, SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES],
   },
   birthday: {
     flag: '--only-birthday-art-cards',
@@ -1034,12 +1043,17 @@ function onNewPaintings(family, label) {
  */
 async function renderArtPageFamily(name, only = null) {
   if (name === 'pair' && !onNewPaintings('pair', 'sign pair art cards')) return { count: 0, written: 0 };
+  if (name === 'pair' && !SIGN_ART_CACHE) {
+    console.log('  sign pair art cards: kept as published (drawing them needs --sign-art-cache <dir>, the folder build-sign-art.mjs keeps with --cache)');
+    return { count: 0, written: 0 };
+  }
+  if (name === 'pair') await checkSignArtCache(SIGN_ART_CACHE);
   const family = ART_PAGE_FAMILIES[name];
   await loadPaintings(family.paintings());
   let written = 0;
   const cards = family.cards().filter(([path]) => !only || only.has(path));
   for (const [path, html] of cards) {
-    const raw = await capture(html(), fitArtPageCard);
+    const raw = await capture(await html(), fitArtPageCard);
     const bytes = await sharp(raw).jpeg({ quality: family.quality, mozjpeg: true }).toBuffer();
     if (bytes.length > ART_CARD_MAX_BYTES) throw new Error(`${path}: ${bytes.length} bytes, over the ${ART_CARD_MAX_BYTES}-byte budget`);
     const output = resolve(root, `public${path}`);

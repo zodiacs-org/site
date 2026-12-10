@@ -179,8 +179,10 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   after it. The daily shorts read these paintings when they run, and the
   assistant cards' daylight twins and the sign guide and horoscope share
   cards were redrawn from them on 2026-12-09 (`og/v9/` and the dated
-  localized sign cards in `og/v8/`, below); the pair cards keep the earlier
-  paintings until they have a layout that suits the new ones
+  localized sign cards in `og/v8/`, below); the compatibility pair cards
+  followed on 2026-12-10, in a layout owner-chosen from mockups that day and
+  put together from the pieces this script keeps with `--cache <dir>`
+  (`og/v9/pair/`, below), so every card family is on these paintings
   (`SIGN_PAINTING_REDRAWN` in `src/lib/og-art-cards.mjs`;
   `docs/platform/zodiacs-ai/CARD-ART.md` has the sizes))
 - `public/assets/sign-art/{sign}-{720,960,1200}.avif` ← `node
@@ -552,10 +554,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `sign/{slug}.jpg` and the Spanish and Portuguese `horoscope/{slug}.jpg`, stay
   published byte for byte for links already shared
   (`REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS`), counted in the same ceiling.
-  No run draws a family that is still on the earlier paintings, which is now
-  the pair cards alone: `sign-art/` holds the new paintings, so a redraw would
-  put new art under a published name. Every run that reaches such a family
-  skips it and says so (`onNewPaintings` in `build-og-void.mjs`;
+  No run draws a family that is still on the earlier paintings: `sign-art/`
+  holds the new paintings, so a redraw would put new art under a published
+  name. Since the pair cards moved to `og/v9/pair/` on 2026-12-10 no family
+  is; a family marked so again in `SIGN_PAINTING_REDRAWN` is skipped by every
+  run that reaches it, which says so (`onNewPaintings` in `build-og-void.mjs`;
   `scripts/build-og-void-kept-cards.test.mjs`))
 - `public/assets/og/v9/` (`sign/{slug}.jpg`, `horoscope/{slug}[-{surface}].jpg`
   and `{es,pt}/horoscope/{slug}.jpg`, 120 cards) ← `npm run data:og --
@@ -570,7 +573,29 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   rounded up to the next 2 MiB; each card stays under the art cards' 300 KB.
   Paths live in `src/lib/og-art-cards.mjs` (`SIGN_PAINTING_ART_CARDS`), which
   `og-art-cards.test.ts` holds. Not in the drift job (Chromium output);
-  `verify-og-cards` checks them, the folder and its ceiling)
+  `verify-og-cards` checks them, the folder and its ceiling. The folder also
+  holds the sign pair cards in `pair/`, under a ceiling of their own (below))
+- `public/assets/og/v9/pair/{a}-{b}.jpg` (78 sign pairs, same-sign included)
+  ← `npm run data:og -- --only-pair-art-cards --sign-art-cache <dir>` (the
+  compatibility pair pages' cards on the sign paintings of 2026-12-09, in a
+  layout owner-chosen from mockups on 2026-12-10: one clock face, not
+  mirrored, with the two signs' discs lit on its band and the others dimmed,
+  and the two signs' figures beneath it facing each other (the first
+  mirrored), the same size, on one baseline; on the left, as before, the two
+  discs, "Compatibility, {element} with {element}", "{A} and {B}", the line
+  and the lockup's footer row. `<dir>` is the cache that `node
+  scripts/build-sign-art.mjs --masters <dir> --cache <dir>` keeps
+  (`plate-{sign}.png` and `cut-{sign}.png`), which is not in the repository;
+  without it `--only-pair-art-cards` and `--only-art-cards` leave the
+  published pair cards alone and say so. `scripts/lib/pair-art-card.mjs` puts
+  the picture together and holds its geometry, the disc middles measured on
+  the clock faces included; `scripts/pair-art-card.test.mjs` checks the plan
+  for all 78 pairs (the clock face, the two lit discs and the order) and
+  measures the discs again on the published paintings. Its ceiling is 6 MiB
+  (`SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES`): the 5.14 MiB they
+  weighed, rounded up to the next 2 MiB; each card stays under the art cards'
+  300 KB. Not in the drift job (libvips and Chromium output);
+  `verify-og-cards` checks them, the folder and the ceiling)
 - `public/assets/og/v8/tool/chart-twins-20261203.jpg` ← `npm run data:og --
   --only-chart-twins-card` (the English /chart-twins/ page's art card,
   owner-chosen 2026-11-26 and redrawn 2026-12-03 (owner-chosen from mockups):
@@ -709,10 +734,15 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   tool's `artCard` in `seo.en.mjs`; the share fallbacks in
   `src/server/result-preview.ts` copy the paths and alts as literals
   (`SHARE_FALLBACK_ART_CARDS`), held equal by its test)
-- `public/assets/og/v8/pair/{a}-{b}.jpg` (78 sign pairs, same-sign included)
-  ← `npm run data:og -- --only-pair-art-cards` (2026-11-27: the two sign
-  paintings facing each other, the first mirrored, the two discs, "Compatibility,
-  {element} with {element}", "{A} and {B}"; its own 10 MiB ceiling)
+- `public/assets/og/v8/pair/{a}-{b}.jpg` (78 sign pairs, same-sign included;
+  2026-11-27: the two sign paintings of the time facing each other, the first
+  mirrored, the two discs, "Compatibility, {element} with {element}", "{A}
+  and {B}"; its own 10 MiB ceiling). Since 2026-12-10 the pages show the
+  cards in `og/v9/pair/` (above); these stay published byte for byte for
+  links already shared (`REPLACED_PAIR_ART_CARDS`), checked by
+  `verify-og-cards`, and no run draws them again: the paintings they were
+  drawn on are no longer in `sign-art/`, and the layout that drew them is in
+  git history
 - `public/assets/og/v8/birthday/{month-day}-20261128.jpg` (the 29 cusp dates
   of `birthdays.json`) ← `npm run data:og -- --only-birthday-art-cards`
   (2026-11-27, redrawn 2026-11-28 on the birthday hub card's candles: both
@@ -725,7 +755,8 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `src/data/chinese-zodiac.ts`; its own 2 MiB ceiling; the localized animal
   pages keep their home cards). All four families: JPEGs under the art
   cards' 300 KB budget at the qualities in `ART_PAGE_CARD_QUALITY`, drawn
-  with the rest by `--only-art-cards`; not in the drift job (Chromium
+  with the rest by `--only-art-cards` (the pair cards only when it is given
+  `--sign-art-cache <dir>`); not in the drift job (Chromium
   output); `verify-og-cards` checks each family, its folder and its ceiling.
   The v2 `og/v2/tool/*.png` and `og/v2/pair/*.png` cards stay published and
   verified, byte for byte, for links already shared, and the pages not in
