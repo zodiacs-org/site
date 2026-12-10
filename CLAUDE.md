@@ -580,6 +580,8 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   compatibility pair pages' cards on the sign paintings of 2026-12-09, in a
   layout owner-chosen from mockups on 2026-12-10: one clock face, not
   mirrored, with the two signs' discs lit on its band and the others dimmed,
+  the two lit ones lifted a little (2026-12-10; the pair cards also have
+  their own, lighter top edge shade, `PAIR_ART_CARD_SHADE`),
   and the two signs' figures beneath it in the order the lit discs read,
   facing each other (the left one mirrored), the same size, on one baseline;
   so in the 15 pairs whose band runs from Pisces to Aries the figures stand

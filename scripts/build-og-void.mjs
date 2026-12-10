@@ -157,6 +157,7 @@ const {
   chineseZodiacArtCard,
   chineseZodiacArtCardCopy,
   PAIR_ART_CARD_ART,
+  PAIR_ART_CARD_SHADE,
   PAIR_ART_CARDS,
   PAIR_SLUGS,
   pairArtCard,
@@ -817,19 +818,20 @@ function paintingLayer(art) {
   </div>`;
 }
 
-const shadeLayer = (extra = []) => `<div style="position: absolute; inset: 0; background: ${[...extra, ...ART_PAGE_CARD_SHADE].join(', ')};"></div>`;
+const shadeLayer = (extra = [], shade = ART_PAGE_CARD_SHADE) => `<div style="position: absolute; inset: 0; background: ${[...extra, ...shade].join(', ')};"></div>`;
 
 /**
  * The pair template since 2026-12-10: one picture of the pair, put together
  * by scripts/lib/pair-art-card.mjs (one clock face with the pair's discs lit,
  * the two figures facing each other beneath it), laid at PAIR_ART_CARD_ART,
- * fading in from the left and out above the footer row, under the shade.
+ * fading in from the left and out above the footer row, under the pair
+ * cards' own shade (PAIR_ART_CARD_SHADE: the shared one with a lighter top edge).
  */
 function pairArtLayer(png) {
   const art = PAIR_ART_CARD_ART;
   const mask = `linear-gradient(90deg, transparent 0, transparent ${art.fade[0]}px, #000 ${art.fade[1]}px), linear-gradient(0deg, transparent 0, transparent 40px, #000 150px)`;
   return `<div style="position: absolute; inset: 0; -webkit-mask-image: ${mask}; -webkit-mask-composite: source-in; mask-image: ${mask}; mask-composite: intersect;">
-      <img src="data:image/png;base64,${png.toString('base64')}" alt="" style="position: absolute; left: ${art.left}px; top: ${art.top}px; width: ${art.width}px; height: ${art.height}px; filter: ${art.filter};" /></div>${shadeLayer()}`;
+      <img src="data:image/png;base64,${png.toString('base64')}" alt="" style="position: absolute; left: ${art.left}px; top: ${art.top}px; width: ${art.width}px; height: ${art.height}px; filter: ${art.filter};" /></div>${shadeLayer([], PAIR_ART_CARD_SHADE)}`;
 }
 
 /** The marks above the kicker, drawn in the sign hues or from the canonical sign discs. */

@@ -1,7 +1,8 @@
 /**
  * The picture on the 78 sign pair share cards (owner-chosen from mockups on
  * 2026-12-10): one clock face, unmirrored, with the two signs' discs lit on its
- * band and every other disc dimmed, and the two signs' figures standing below
+ * band and every other disc dimmed, the two lit ones lifted a little
+ * (PAIR_ART.dim and PAIR_ART.lift), and the two signs' figures standing below
  * the band in the order its lit discs read, facing each other (the left one
  * mirrored), the same size, on one baseline.
  *
@@ -57,10 +58,18 @@ export const PAIR_ART = Object.freeze({
     [2864, 357], [3414, 254], [3985, 180], [4553, 144], [4932, 109],
   ].map((centre) => Object.freeze(centre))),
   // A disc that is not one of the pair's is dimmed under a soft circle of
-  // the void at 70%: its radius is 250 px on slot 1, 9 px less on each slot
-  // to the right as the discs grow smaller with distance, and 12% more than
-  // that, blurred by 14 px, so the disc's rim is covered too.
-  dim: Object.freeze({ slotOne: 250, perSlot: 9, reach: 1.12, colour: '#06070a', opacity: 0.7, blur: 14 }),
+  // the void at 58% (70% until the owner's pick of 2026-12-10): its radius
+  // is 250 px on slot 1, 9 px less on each slot to the right as the discs
+  // grow smaller with distance, and 12% more than that, blurred by 14 px, so
+  // the disc's rim is covered too.
+  dim: Object.freeze({ slotOne: 250, perSlot: 9, reach: 1.12, colour: '#06070a', opacity: 0.58, blur: 14 }),
+  // The pair's own discs are lifted a little (owner's pick, 2026-12-10):
+  // before anything is laid on it, the clock face is brightened by
+  // `brightness` (sharp's modulate) and shows through a white circle on each
+  // lit disc, the disc's own radius (`reach` 1, so not the dimming's 1.12),
+  // blurred by `blur` card pixels, in proportion to the circle's alpha. The
+  // figures go on afterwards, so the lift never reaches them.
+  lift: Object.freeze({ brightness: 1.25, reach: 1, blur: 2 }),
   // The band's inner rim, as a distance from the band's centre
   // (SIGN_CARD_DIAL.centre), measured on the clock face: inside it the face
   // is clear. A figure keeps 40 card pixels' worth of the clock face (80 px)
@@ -270,6 +279,27 @@ async function facingPair(dir, a, b, { area, gap, baseline, xMin, xMax, centre, 
 }
 
 /**
+ * The clock face (`plate`, already at the picture's size) with the pair's lit
+ * discs lifted by PAIR_ART.lift: the face brightened, shown through a soft
+ * white circle on each lit disc, weighted by the circle's alpha.
+ * @param {Buffer} plate
+ * @param {ReturnType<typeof pairArtPlan>} plan
+ * @param {number} W
+ * @param {number} H
+ */
+async function liftLitDiscs(plate, plan, W, H) {
+  const { lift } = PAIR_ART, k = PAIR_ART.scale;
+  const circles = plan.litSlots.map((slot) => {
+    const [x, y] = PAIR_ART.discCentres[slot];
+    return `<circle cx="${(x * k).toFixed(1)}" cy="${(y * k).toFixed(1)}" r="${(discRadius(slot) * lift.reach * k).toFixed(1)}" fill="#fff"/>`;
+  });
+  const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs><filter id="s"><feGaussianBlur stdDeviation="${(lift.blur * PAIR_ART.pictureToCard).toFixed(1)}"/></filter></defs><g filter="url(#s)">${circles.join('')}</g></svg>`);
+  const brighter = await sharp(await sharp(plate).modulate({ brightness: lift.brightness }).ensureAlpha().png().toBuffer())
+    .composite([{ input: mask, blend: 'dest-in' }]).png().toBuffer();
+  return sharp(plate).composite([{ input: brighter, left: 0, top: 0 }]).png().toBuffer();
+}
+
+/**
  * A pair's picture, PAIR_ART_PICTURE in size, as a PNG, from the pieces in
  * `dir` (build-sign-art's cache; checkSignArtCache checks it first).
  * @param {string} slug
@@ -279,7 +309,8 @@ async function facingPair(dir, a, b, { area, gap, baseline, xMin, xMax, centre, 
 export async function composePairArt(slug, dir) {
   const plan = pairArtPlan(slug);
   const k = PAIR_ART.scale, { width: W, height: H } = PAIR_ART_PICTURE;
-  const base = await sharp(join(dir, `plate-${plan.plate}.png`)).resize(W, H, { kernel: 'lanczos3' }).png().toBuffer();
+  const plate = await sharp(join(dir, `plate-${plan.plate}.png`)).resize(W, H, { kernel: 'lanczos3' }).png().toBuffer();
+  const base = await liftLitDiscs(plate, plan, W, H);
   // every disc but the pair's, dimmed
   const { dim } = PAIR_ART;
   const dims = [];

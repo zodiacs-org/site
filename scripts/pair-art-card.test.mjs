@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { PAIR_ART_CARD_ART, PAIR_SLUGS, pairArtCardCopy } from '../src/lib/og-art-cards.mjs';
+import { ART_PAGE_CARD_SHADE, PAIR_ART_CARD_ART, PAIR_ART_CARD_SHADE, PAIR_SLUGS, pairArtCardCopy } from '../src/lib/og-art-cards.mjs';
 import { SIGN_ART_SIZE, SIGN_CARD_DIAL } from '../src/lib/sign-card-glide.mjs';
 import { OG_SIGNS } from '../src/strings/seo.signs.mjs';
 import {
@@ -127,6 +127,23 @@ describe('the sign pair picture plan (2026-12-10)', () => {
     expect(summary('gemini-aquarius')).toEqual({ plate: 'aries', band: ['aquarius', 'gemini'], litSlots: [2, 6], figures: ['aquarius', 'gemini'] });
     expect(summary('cancer-cancer')).toEqual({ plate: 'cancer', band: ['cancer', 'cancer'], litSlots: [4], figures: ['cancer', 'cancer'] });
     expect(() => pairArtPlan('leo-aries')).toThrow(/unknown pair/u);
+  });
+
+  it('lifts the band a little: the other discs dimmed less, the two lit ones brightened, the top shade lighter (owner\'s pick, 2026-12-10)', () => {
+    // The dimming: the same soft circle of the void, at 58% where it was 70%.
+    expect(PAIR_ART.dim).toEqual({ slotOne: 250, perSlot: 9, reach: 1.12, colour: '#06070a', opacity: 0.58, blur: 14 });
+    // The lift on the two lit discs: brightened by 1.25 through a circle of the
+    // disc's own radius, blurred by 2 card pixels.
+    expect(PAIR_ART.lift).toEqual({ brightness: 1.25, reach: 1, blur: 2 });
+    // The pair cards' shade is the shared one but for the top edge's alpha,
+    // and every other family keeps the shared one.
+    expect(ART_PAGE_CARD_SHADE[2]).toBe('linear-gradient(180deg, rgba(6, 7, 9, 0.48) 0%, rgba(6, 7, 9, 0) 20%)');
+    expect(PAIR_ART_CARD_SHADE[2]).toBe('linear-gradient(180deg, rgba(6, 7, 9, 0.15) 0%, rgba(6, 7, 9, 0) 20%)');
+    expect(PAIR_ART_CARD_SHADE).toEqual(ART_PAGE_CARD_SHADE.map((layer, i) => (i === 2 ? layer.replace('rgba(6, 7, 9, 0.48)', 'rgba(6, 7, 9, 0.15)') : layer)));
+    const og = readFileSync(new URL('./build-og-void.mjs', import.meta.url), 'utf8');
+    const calls = og.match(/shadeLayer\([^)]*\)/gu);
+    expect(calls.filter((call) => call !== 'shadeLayer()')).toEqual(['shadeLayer([], PAIR_ART_CARD_SHADE)']);
+    expect(og.match(/function pairArtLayer\(png\) \{[\s\S]*?\n\}/u)?.[0]).toContain('shadeLayer([], PAIR_ART_CARD_SHADE)');
   });
 
   it('stands the figures above where the picture fades out over the footer row', () => {

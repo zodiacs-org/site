@@ -996,6 +996,18 @@ export const PAIR_ART_CARD_ART = Object.freeze({
   filter: PAINTING_FILTER,
 });
 
+/**
+ * The pair cards' shade (owner's pick, 2026-12-10): the art page cards' own
+ * (ART_PAGE_CARD_SHADE), with the top edge's shade at 0.15 in place of 0.48,
+ * so the band of discs across the top of the picture stays bright. Every other
+ * family keeps the shared shade.
+ */
+export const PAIR_ART_CARD_SHADE = Object.freeze([
+  ART_PAGE_CARD_SHADE[0],
+  ART_PAGE_CARD_SHADE[1],
+  'linear-gradient(180deg, rgba(6, 7, 9, 0.15) 0%, rgba(6, 7, 9, 0) 20%)',
+]);
+
 // ── The 29 cusp birthday cards ─────────────────────────────────────────────
 
 /** The cusp birthday cards' folder and its own ceiling. */
