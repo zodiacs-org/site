@@ -117,14 +117,15 @@ describe('sign guide hand-off', () => {
 
   it('is named on the privacy page while both signs stay in local storage', () => {
     // The owner-approved sentence of 2026-12-10 and its translation on each translated page, which says "clear this
-    // browser" the way that page's "Your choices" list does.
+    // browser" the way that page's "Your choices" list does. Only the English Today page and the English sign guides
+    // write either key (the file list below holds that), so each translation names the English pages.
     const SENTENCES: Record<string, string> = {
       privacy: 'The sign you pick on Today and the sign of the last guide you read are remembered in this browser only, and are removed when you clear this browser.',
-      'es/privacy': 'El signo que eliges en la página «Hoy» y el signo de la última guía que leíste se guardan solo en este navegador, y se eliminan cuando borras los datos de este navegador.',
-      'fr/privacy': 'Le signe que tu choisis sur la page « Aujourd’hui » et le signe du dernier guide que tu as lu sont mémorisés uniquement dans ce navigateur, et ils sont supprimés quand tu effaces ce navigateur.',
-      'it/privacy': 'Il segno che scegli nella pagina «Oggi» e il segno dell’ultima guida che hai letto sono memorizzati solo in questo browser, e vengono eliminati quando cancelli i dati di questo browser.',
-      'pt/privacy': 'O signo que você escolhe na página “Hoje” e o signo do último guia que você leu ficam guardados apenas neste navegador e são removidos quando você limpa este navegador.',
-      'ru/privacy': 'Знак, который вы выбираете на странице «Сегодня», и знак, гид по которому вы прочитали последним, запоминаются только в этом браузере и удаляются, когда вы очищаете этот браузер.',
+      'es/privacy': 'El signo que eliges en la versión en inglés de la página «Hoy» y el signo de la última guía que leíste en inglés se guardan solo en este navegador, y se eliminan cuando borras los datos de este navegador.',
+      'fr/privacy': 'Le signe que tu choisis sur la version en anglais de la page «\u202fAujourd’hui\u202f» et le signe du dernier guide que tu as lu en anglais sont mémorisés uniquement dans ce navigateur, et ils sont supprimés quand tu effaces ce navigateur.',
+      'it/privacy': 'Il segno che scegli nella versione in inglese della pagina «Oggi» e il segno dell’ultima guida che hai letto in inglese sono memorizzati solo in questo browser, e vengono eliminati quando cancelli i dati di questo browser.',
+      'pt/privacy': 'O signo que você escolhe na versão em inglês da página “Hoje” e o signo do último guia que você leu em inglês ficam guardados apenas neste navegador e são removidos quando você limpa este navegador.',
+      'ru/privacy': 'Знак, который вы выбираете на английской странице «Сегодня», и знак, английский гид по которому вы прочитали последним, запоминаются только в этом браузере и удаляются, когда вы очищаете этот браузер.',
     };
     for (const [page, sentence] of Object.entries(SENTENCES)) {
       expect(read(`../../pages/${page}/index.astro`).replace(/[ \n]+/gu, ' '), page).toContain(sentence);
@@ -198,6 +199,22 @@ describe('sign guide hand-off', () => {
       .filter((path) => NAMES.test(readFileSync(`${root}${path}`, 'utf8')))
       .sort();
     expect(found).toEqual(Object.keys(KNOWN).sort());
+
+    // The components that store a sign are rendered by English pages only, which is why the translated privacy
+    // pages name the English Today page and the English guides. A translated page that starts rendering one fails here.
+    const STORING = /import\s+\w+\s+from\s+'[^']*\/(SignGuideHint\.astro|SunSignFallback|TodayBrief|ProfileSunSignCapture|RaceBoard)'/u;
+    const renderers = (readdirSync(`${root}src`, { recursive: true }) as string[])
+      .map((path) => `src/${path.split('\\').join('/')}`)
+      .filter((path) => /\.(astro|jsx|tsx)$/u.test(path) && !/\.(test|spec)\./u.test(path))
+      .filter((path) => STORING.test(readFileSync(`${root}${path}`, 'utf8')))
+      .sort();
+    expect(renderers).toEqual([
+      'src/islands/today/TodayBrief.tsx',
+      'src/pages/[sign]/index.astro',
+      'src/pages/profile/index.astro',
+      'src/pages/race/index.astro',
+      'src/pages/today/index.astro',
+    ]);
   });
 });
 
