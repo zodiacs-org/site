@@ -1,10 +1,12 @@
 # Publisher review package
 
-## Zodiacs 0.7.5 approved, 9 December 2026
+## Zodiacs 0.7.5 approved, 9 December 2026, and live, 10 December 2026
 
-Approved, not uploaded. Dias approved Zodiacs 0.7.5, with the local Developer
-0.3.70, on 9 December 2026. Neither archive has been uploaded, attested or
-submitted in the OpenAI portal.
+Published. Dias approved Zodiacs 0.7.5, with the local Developer 0.3.70, on
+9 December 2026. `zodiacs-sky-0.7.5.zip` is published and live in ChatGPT's
+directory, as a browser session on the listing verified on 10 December 2026,
+when `https://zodiacs.org/mcp` reported 0.7.5 with 27 tools
+(`CHATGPT-LISTING.md`). `zodiacs-developer-0.3.70.zip` remains a local package.
 
 Zodiacs 0.7.5 returns only the communication score and its headline for
 friends, family and colleagues, and a reply about them gives no overall score,

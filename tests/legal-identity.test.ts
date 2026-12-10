@@ -57,13 +57,17 @@ describe('public legal identity', () => {
     expect(support).toContain('<a href="#chatgpt">');
     expect(support).toContain('<h3 id="chatgpt">Using Zodiacs in ChatGPT</h3>');
     expect(support).toContain('without a Zodiacs account or a sign-in');
-    // A friend, family or a colleague reads communication; the overall score is for two adult partners, the default.
-    expect(support).toContain('Say who the other person is to you: a friend, family or a colleague.');
+    // Two adults: a friend, family or a colleague reads communication, with a question when neither is a famous person;
+    // the overall score is for two adult partners, the default.
+    expect(support).toContain('For two adults, say who the other person is to you: a friend, family or a colleague.');
+    expect(support).toContain('Zodiacs then reads how the two of you tend to communicate and, when neither is a famous person, gives you a question to ask each other.');
     expect(support).toContain('The overall score out of 100, with attraction and long-term stability, is only for two adults comparing as partners.');
     expect(support).toContain('If you do not say, Zodiacs reads you as partners.');
     expect(support).toContain('Name your city or time zone');
     expect(support).toContain('Whether a card shows depends on your ChatGPT version and device.');
-    expect(support).toContain('start a new chat, or open the zodiacs.org link in the reply');
+    // A reply usually carries a zodiacs.org link, not always (the /apps/chatgpt/ FAQ says usually).
+    expect(support).toContain('start a new chat, or open a zodiacs.org link in the reply, if there is one.');
+    expect(support).not.toContain('open the zodiacs.org link');
     expect(support).toContain('does not store or log them');
     expect(support).toContain('never carry a birth year, a birth time, a birthplace or the names you give');
     expect(support).toContain('not directed at children under 13 and gives no reading for a named child under 13');
