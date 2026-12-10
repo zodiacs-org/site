@@ -1733,7 +1733,7 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
             />
           )}
 
-          {result.source === 'plain' && sendBackMod && !result.minor && (() => {
+          {result.source === 'plain' && sendBackMod && !result.minor && !friendly && (() => {
             const send = plainResultSendCard(result.fromPrivateInvite === true, result.b.label);
             return (
               <sendBackMod.SendBackCard
@@ -1750,13 +1750,15 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
 
           {(result.source === 'invite' || result.source === 'invite-restored') && sendBackMod && !result.minor && (
             <>
-              <sendBackMod.SendBackCard
-                a={result.a}
-                b={result.b}
-                summary={result.summary}
-                inviterLabel={result.a.label}
-                onReturned={(method) => track('invite_returned', { method })}
-              />
+              {!friendly && (
+                <sendBackMod.SendBackCard
+                  a={result.a}
+                  b={result.b}
+                  summary={result.summary}
+                  inviterLabel={result.a.label}
+                  onReturned={(method) => track('invite_returned', { method })}
+                />
+              )}
               {result.source === 'invite' && inviteSignupActive && dailyEmail && recipientBand === 'adult' && signupMod && (
                 <signupMod.InviteSignup sign={(() => {
                   // Preselect the recipient's Sun sign only from a timed chart; otherwise they choose it.

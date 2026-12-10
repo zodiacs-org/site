@@ -121,7 +121,7 @@ describe('the compatibility page around that reading', () => {
   it('checks both birth dates for under 18 before anything is worked out, and sends nothing on for such a pair', () => {
     expect(calculator).toContain('const minor = pairHasMinor([sideA, sideB], charts);');
     expect(calculator).toContain('<option value="partners" disabled={result?.minor}>Partners</option>');
-    expect(calculator).toContain("{result.source === 'plain' && sendBackMod && !result.minor && (() => {");
+    expect(calculator).toContain("{result.source === 'plain' && sendBackMod && !result.minor && !friendly && (() => {");
     expect(calculator).toContain("{(result.source === 'invite' || result.source === 'invite-restored') && sendBackMod && !result.minor && (");
     expect(calculator).toMatch(/wheelMod && result\.source === 'plain' && !result\.minor && slotA\.source !== 'positions'/u);
     expect(calculator).toMatch(/&& result\.source === 'plain'\s+&& !result\.minor/u);

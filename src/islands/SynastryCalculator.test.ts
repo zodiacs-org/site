@@ -118,4 +118,12 @@ describe('the saved-comparison words a result shows', () => {
     // Only those two places set a result that is not null.
     expect(source.match(/setResult\(\{/gu)).toHaveLength(2);
   });
+
+  it('withholds the couple-oriented SendBackCard for friends, family and colleagues readings', () => {
+    expect(source).toContain("result.source === 'plain' && sendBackMod && !result.minor && !friendly");
+    const inviteBranch = source.indexOf("(result.source === 'invite' || result.source === 'invite-restored')");
+    const inviteEnd = source.indexOf('InvitationConversionCard', inviteBranch);
+    expect(inviteBranch).toBeGreaterThan(0);
+    expect(source.slice(inviteBranch, inviteEnd)).toContain('{!friendly && (');
+  });
 });
