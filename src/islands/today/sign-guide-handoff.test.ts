@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { LAST_SIGN_GUIDE_STORAGE_KEY, TODAY_SUN_SIGN_STORAGE_KEY, readOpeningSign } from './SunSignFallback';
 import { PROFILE_SUN_SIGN_KEY } from '../../lib/profile/sun-sign-reader.mjs';
 import { profileAccessAllowed } from '../../lib/account-v2/profile-access-reader';
+import { clearAllZodiacsDataFromDevice } from '../../lib/account-v2/profile-boundary';
+import type { AccountV2Storage } from '../../lib/account-v2/storage-identity';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const todaySource = read('../../pages/today/index.astro');
@@ -106,5 +108,50 @@ describe('sign guide hand-off', () => {
     expect(read('../../pages/[sign]/index.astro')).toContain('<SignGuideHint sign={sign.slug} />');
     expect(read('../../pages/horoscopes/index.astro')).not.toContain(LAST_SIGN_GUIDE_STORAGE_KEY);
     expect(read('../../lib/profile/sun-sign-reader.mjs')).not.toContain(LAST_SIGN_GUIDE_STORAGE_KEY);
+  });
+
+  it('is named on the privacy page while both signs stay in local storage', () => {
+    // The owner-approved sentence of 2026-12-10, and the Russian page's translation of it.
+    const privacy = read('../../pages/privacy/index.astro').replace(/\s+/gu, ' ');
+    expect(privacy).toContain('The sign you pick on Today and the sign of the last guide you read are remembered in this browser only, and are removed when you clear this browser.');
+    expect(read('../../pages/ru/privacy/index.astro')).toContain('Знак, который вы выбираете на странице «Сегодня», и знак, гид по которому вы прочитали последним, запоминаются только в этом браузере и удаляются, когда вы очищаете этот браузер.');
+
+    // What makes it true. Each sign is written to local storage, never to a cookie: Today's picker (and the
+    // profile's Sun sign, the same key) and the English sign guide.
+    expect(read('./SunSignFallback.tsx')).toContain('window.localStorage.setItem(TODAY_SUN_SIGN_STORAGE_KEY, slug);');
+    expect(read('../../lib/profile/store.ts')).toContain('localStorage.setItem(PROFILE_SUN_SIGN_KEY, sign);');
+    expect(read('../../components/SignGuideHint.astro')).toContain(`localStorage.setItem('${LAST_SIGN_GUIDE_STORAGE_KEY}', sign)`);
+    for (const path of ['./SunSignFallback.tsx', '../../lib/profile/store.ts', '../../components/SignGuideHint.astro']) {
+      expect(read(path), path).not.toContain('document.cookie');
+    }
+    // No module that sends anything to a server or an account reads either key.
+    for (const path of [
+      '../../lib/profile/sync.ts',
+      '../../lib/profile/saved-pages-cloud.ts',
+      '../../lib/account-v2/client.ts',
+      '../../lib/account-v2/chart-wire.ts',
+      '../../lib/analytics.ts',
+    ]) {
+      const source = read(path);
+      for (const name of [TODAY_SUN_SIGN_STORAGE_KEY, LAST_SIGN_GUIDE_STORAGE_KEY, 'PROFILE_SUN_SIGN_KEY', 'loadProfileSunSign']) {
+        expect(source, `${path} reads ${name}`).not.toContain(name);
+      }
+    }
+
+    // Clearing this browser removes both, with every other Zodiacs key.
+    const values = new Map<string, string>();
+    const storage: AccountV2Storage = {
+      get length() { return values.size; },
+      key: (index) => [...values.keys()][index] ?? null,
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => { values.set(key, value); },
+      removeItem: (key) => { values.delete(key); },
+    };
+    storage.setItem(TODAY_SUN_SIGN_STORAGE_KEY, 'leo');
+    storage.setItem(LAST_SIGN_GUIDE_STORAGE_KEY, 'virgo');
+    const session: AccountV2Storage = { length: 0, key: () => null, getItem: () => null, setItem() {}, removeItem() {} };
+    expect(clearAllZodiacsDataFromDevice(storage, session).ok).toBe(true);
+    expect(storage.getItem(TODAY_SUN_SIGN_STORAGE_KEY)).toBeNull();
+    expect(storage.getItem(LAST_SIGN_GUIDE_STORAGE_KEY)).toBeNull();
   });
 });
