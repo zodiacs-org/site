@@ -252,7 +252,7 @@ describe('the chart twins art card (owner-chosen 2026-11-26, redrawn on two char
   it('is what every chart twins page links, the Russian one through its catalogue, with the v2 cards kept', () => {
     const page = read('src/components/sharing/SharingToolPage.astro');
     expect(page).toContain("const cardImage = kind === 'twins' ? chartTwinsArtCard(locale) : (");
-    expect(page).toContain("const cardAlt = kind === 'twins' ? chartTwinsArtCardCopy(locale).alt : kind === 'group' && locale === 'en' ? artPageCardAlt('group-charts') : s(locale, titleKey);");
+    expect(page).toContain("const cardAlt = kind === 'twins' ? chartTwinsArtCardCopy(locale).alt : kind === 'group' && locale === 'en' ? artPageCardAlt('group-charts') : kind === 'invite' && locale === 'en' ? artPageCardAlt('compatibility') : s(locale, titleKey);");
     expect(page).toContain("image={locale === 'ru' ? ruOgImageForPath(route) ?? '/assets/og/v2/ru/share.png' : cardImage}");
     expect(ruOgImageForPath('/ru/chart-twins/')).toBe(chartTwinsArtCard('ru'));
     expect(chartTwinsArtCard()).toBe(CHART_TWINS_ART_CARD);

@@ -35,7 +35,7 @@ import { useProfile } from '../lib/hooks/useProfile';
 import { useProfileAccessGeneration } from '../lib/hooks/useProfileAccessGeneration';
 import { profileAccessAllowed } from '../lib/account-v2/profile-access-reader';
 import { ensureProfileWriteAccess, runAfterProfileAccess } from '../lib/account-v2/profile-access-request';
-import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText } from '../lib/birth-date-policy';
+import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText, birthDateUnder18 } from '../lib/birth-date-policy';
 
 export interface SlotState {
   source: 'saved' | 'form' | 'link' | 'positions';
@@ -89,6 +89,11 @@ type CompatibilityShareModule = typeof import('./CompatibilityShareControl');
 type PrefilledPairModule = typeof import('./PrefilledPairNotice');
 type InviteExperienceModule = typeof import('./synastry/InviteExperience');
 type SendBackExperienceModule = typeof import('./synastry/SendBackExperience');
+type NotPartnersModule = typeof import('./synastry/NotPartnersRead');
+/** How the two know each other, as get_compatibility takes it (src/ai-tools/features/compatibility.ts, RELATIONSHIPS). */
+export type Relationship = 'partners' | 'friends' | 'family' | 'colleagues';
+/** The words for anyone but partners, loaded only when a comparison is read that way. */
+const loadNotPartners = () => loadModule(() => import('./synastry/NotPartnersRead'));
 
 const emptySlot = (): SlotState => ({
   source: 'form', savedId: '', name: '', date: '', time: '', timeKnown: true, city: null, link: null, positions: null,
@@ -109,21 +114,12 @@ const INVITE_SIGNUP_UI_ENABLED = COMPAT_INVITES_UI_ENABLED && import.meta.env.PU
 // Saved-comparison strings stay module-local (the RelationshipWheel COPY
 // precedent): only this island uses them, and the central UI dictionary
 // rides in every island page's closure — the flagship shouldn't pay for
-// compatibility-only chrome.
+// compatibility-only chrome. The words only a result shows live in
+// synastry/pairResultCopy.ts and arrive with the result module.
 const PAIR_COPY_EN = {
   savedPairs: 'Saved comparisons',
   useMyChart: 'Use my chart ({handle})',
   dismissMyChart: 'Dismiss saved-chart suggestion',
-  saveCue: 'Up next',
-  savePairTitle: 'Keep this reading',
-  savePair: 'Save this comparison',
-  savePairBenefit: 'Keep this reading together so you can return without entering both charts again.',
-  savedPairTitle: 'Comparison saved',
-  openSavedPairs: 'Open Saved charts',
-  reopenPairNote: 'Reopen this comparison anytime from Saved charts.',
-  pairSaved: 'Comparison saved on this device.',
-  pairExists: 'Already saved.',
-  pairSaveFull: 'You can save up to {n} comparisons. Remove one first.',
   pairRemoved: 'Comparison removed.',
   savedComparisonSide: 'from a saved comparison',
   restoredSideHelp: 'This side came from a saved comparison. Clear it to enter someone else.',
@@ -135,16 +131,6 @@ const PAIR_COPY = {
     savedPairs: 'Comparaciones guardadas',
     useMyChart: 'Usar mi carta ({handle})',
     dismissMyChart: 'Descartar sugerencia de carta guardada',
-    saveCue: 'A continuación',
-    savePairTitle: 'Conserva esta lectura',
-    savePair: 'Guardar esta comparación',
-    savePairBenefit: 'Guarda esta lectura para volver sin ingresar ambas cartas de nuevo.',
-    savedPairTitle: 'Comparación guardada',
-    openSavedPairs: 'Abrir Cartas guardadas',
-    reopenPairNote: 'Vuelve a abrir esta comparación cuando quieras desde Cartas guardadas.',
-    pairSaved: 'Comparación guardada en este dispositivo.',
-    pairExists: 'Ya está guardada.',
-    pairSaveFull: 'Puedes guardar hasta {n} comparaciones. Elimina una primero.',
     pairRemoved: 'Comparación eliminada.',
     savedComparisonSide: 'de una comparación guardada',
     restoredSideHelp: 'Este lado viene de una comparación guardada. Bórralo para ingresar los datos de otra persona.',
@@ -153,16 +139,6 @@ const PAIR_COPY = {
     savedPairs: 'Comparações salvas',
     useMyChart: 'Usar meu mapa ({handle})',
     dismissMyChart: 'Dispensar sugestão de mapa salvo',
-    saveCue: 'A seguir',
-    savePairTitle: 'Guarde esta leitura',
-    savePair: 'Salvar esta comparação',
-    savePairBenefit: 'Guarde esta leitura para voltar sem inserir os dois mapas novamente.',
-    savedPairTitle: 'Comparação salva',
-    openSavedPairs: 'Abrir Mapas salvos',
-    reopenPairNote: 'Abra esta comparação novamente quando quiser em Mapas salvos.',
-    pairSaved: 'Comparação salva neste dispositivo.',
-    pairExists: 'Já está salva.',
-    pairSaveFull: 'Você pode salvar até {n} comparações. Remova uma primeiro.',
     pairRemoved: 'Comparação removida.',
     savedComparisonSide: 'de uma comparação salva',
     restoredSideHelp: 'Este lado veio de uma comparação salva. Limpe-o para inserir os dados de outra pessoa.',
@@ -171,16 +147,6 @@ const PAIR_COPY = {
     savedPairs: 'Comparaisons enregistrées',
     useMyChart: 'Utiliser mon thème ({handle})',
     dismissMyChart: 'Fermer la suggestion de thème enregistré',
-    saveCue: 'À suivre',
-    savePairTitle: 'Garde cette lecture',
-    savePair: 'Enregistrer cette comparaison',
-    savePairBenefit: 'Garde cette lecture pour y revenir sans saisir à nouveau les deux thèmes.',
-    savedPairTitle: 'Comparaison enregistrée',
-    openSavedPairs: 'Ouvrir Thèmes enregistrés',
-    reopenPairNote: 'Rouvre cette comparaison à tout moment depuis Thèmes enregistrés.',
-    pairSaved: 'Comparaison enregistrée sur cet appareil.',
-    pairExists: 'Déjà enregistrée.',
-    pairSaveFull: 'Tu peux enregistrer jusqu’à {n} comparaisons. Supprime-en une d’abord.',
     pairRemoved: 'Comparaison supprimée.',
     savedComparisonSide: 'd’une comparaison enregistrée',
     restoredSideHelp: 'Ce côté provient d’une comparaison enregistrée. Efface-le pour saisir les données d’une autre personne.',
@@ -189,16 +155,6 @@ const PAIR_COPY = {
     savedPairs: 'Confronti salvati',
     useMyChart: 'Usa il mio tema ({handle})',
     dismissMyChart: 'Chiudi il suggerimento del tema salvato',
-    saveCue: 'Prossimo passo',
-    savePairTitle: 'Conserva questa lettura',
-    savePair: 'Salva questo confronto',
-    savePairBenefit: 'Conserva questa lettura per tornare senza inserire di nuovo entrambi i temi.',
-    savedPairTitle: 'Confronto salvato',
-    openSavedPairs: 'Apri Temi salvati',
-    reopenPairNote: 'Riapri questo confronto quando vuoi da Temi salvati.',
-    pairSaved: 'Confronto salvato su questo dispositivo.',
-    pairExists: 'Già salvato.',
-    pairSaveFull: 'Puoi salvare fino a {n} confronti. Prima rimuovine uno.',
     pairRemoved: 'Confronto rimosso.',
     savedComparisonSide: 'da un confronto salvato',
     restoredSideHelp: 'Questo lato proviene da un confronto salvato. Cancellalo per inserire i dati di un’altra persona.',
@@ -207,24 +163,19 @@ const PAIR_COPY = {
     savedPairs: 'Сохранённые сравнения',
     useMyChart: 'Использовать мою карту ({handle})',
     dismissMyChart: 'Закрыть предложение сохранённой карты',
-    saveCue: 'Дальше',
-    savePairTitle: 'Сохраните это чтение',
-    savePair: 'Сохранить сравнение',
-    savePairBenefit: 'Сохраните это чтение, чтобы вернуться без повторного ввода обеих карт.',
-    savedPairTitle: 'Сравнение сохранено',
-    openSavedPairs: 'Открыть сохранённые карты',
-    reopenPairNote: 'Это сравнение можно открыть снова в разделе сохранённых карт.',
-    pairSaved: 'Сравнение сохранено на этом устройстве.',
-    pairExists: 'Уже сохранено.',
-    pairSaveFull: 'Можно сохранить до {n} сравнений. Сначала удалите одно.',
     pairRemoved: 'Сравнение удалено.',
     savedComparisonSide: 'из сохранённого сравнения',
     restoredSideHelp: 'Эта сторона восстановлена из сохранённого сравнения. Очистите её, чтобы ввести другого человека.',
   },
 } as const satisfies Record<Locale, Record<keyof typeof PAIR_COPY_EN, string>>;
 
-const pc = (locale: Locale, key: keyof typeof PAIR_COPY_EN) => PAIR_COPY[locale][key];
-const pcf = (locale: Locale, key: keyof typeof PAIR_COPY_EN, values: Record<string, string | number>) =>
+/** Set from the result module before any result renders (compare, a returned reading). */
+let pairResultCopy: typeof import('./synastry/pairResultCopy').PAIR_RESULT_COPY | null = null;
+type PairCopyKey = keyof typeof PAIR_COPY_EN | import('./synastry/pairResultCopy').PairResultCopyKey;
+const pc = (locale: Locale, key: PairCopyKey): string => (key in PAIR_COPY_EN
+  ? PAIR_COPY[locale][key as keyof typeof PAIR_COPY_EN]
+  : pairResultCopy?.[locale][key as import('./synastry/pairResultCopy').PairResultCopyKey] ?? '');
+const pcf = (locale: Locale, key: PairCopyKey, values: Record<string, string | number>) =>
   pc(locale, key).replace(/\{(\w+)\}/g, (_token: string, k: string) => String(values[k] ?? ''));
 const listLocale = (locale: Locale) => LOCALE_META[locale].intlLocale;
 
@@ -254,6 +205,24 @@ export function comparisonResultSource(
  */
 export function plainResultSendCard(aFromPrivateInvite: boolean, labelB: string): { variant: 'reply' | 'share'; label: string } {
   return aFromPrivateInvite ? { variant: 'reply', label: '' } : { variant: 'share', label: labelB };
+}
+
+/**
+ * How a result is read. When either birth date is under 18 it is never read as
+ * partners (AGENTS.md: nothing for anyone under 18 is framed as romance), and
+ * a choice of partners reads as friends; otherwise as chosen.
+ */
+export function shownRelationship(chosen: Relationship, minor: boolean): Relationship {
+  return minor && chosen === 'partners' ? 'friends' : chosen;
+}
+
+/**
+ * Whether either side's birth date (typed, saved or received) is under 18. A
+ * positions-only side from an invitation carries no birth date, so the other
+ * side decides on its own.
+ */
+export function pairHasMinor(sides: readonly SlotState[], charts: SavedChart[], now?: Date): boolean {
+  return sides.some((side) => birthDateUnder18(slotBirthDate(side, charts) ?? '', now));
 }
 
 /** Short handle for sentences: chart names like "Cancer Sun · 1990-02-01" trim to "Cancer Sun". */
@@ -597,7 +566,11 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
     source: ComparisonResultSource;
     /** The first side arrived in a private invite link (SlotState.positions.privateInvite). */
     fromPrivateInvite?: boolean;
+    /** Either birth date is under 18 (pairHasMinor): read without romance, and nothing is sent on. */
+    minor?: boolean;
   } | null>(null);
+  const [relationship, setRelationship] = useState<Relationship>('partners');
+  const [notPartnersMod, setNotPartnersMod] = useState<NotPartnersModule | null>(null);
   const [wheelMod, setWheelMod] = useState<WheelModule | null>(null);
   const [compatShareMod, setCompatShareMod] = useState<CompatibilityShareModule | null>(null);
   const [privateNotice, setPrivateNotice] = useState('');
@@ -725,6 +698,20 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
     return () => { cancelled = true; };
   }, [result, busy, sharingRetry, locale, accessTick]);
 
+  const shown = shownRelationship(relationship, result?.minor === true);
+  const friendly = shown !== 'partners';
+  // Friends, family or colleagues chosen: their words load then, never on the page's first load.
+  useEffect(() => {
+    if (!friendly || notPartnersMod) return;
+    let active = true;
+    void loadNotPartners().then((module) => {
+      if (active) setNotPartnersMod(module);
+    }, (cause) => {
+      if (active) setSharingLoadError(calculationError(cause, locale, t(locale, 'compareError')));
+    });
+    return () => { active = false; };
+  }, [friendly, notPartnersMod, sharingRetry]);
+
   useEffect(() => {
     if (!inviteUiActive) return;
     let active = true;
@@ -795,6 +782,7 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
         loadModule(() => import('./synastry/RelationshipWheel')),
       ]);
       if (!requestIsCurrent(request, access)) return;
+      pairResultCopy = wheel.PAIR_RESULT_COPY;
       const decoded = token ? codec.decodeSynastryLink(token) : null;
       if (!decoded) {
         returnTokenRef.current = null;
@@ -1444,18 +1432,23 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
         }
         if (inviteSignupActive && dailyEmail && !signupMod) void loadModule(() => import('./synastry/InviteSignup')).then(setSignupMod).catch(() => {});
       }
+      const minor = pairHasMinor([sideA, sideB], charts);
       const resolve = (slot: SlotState, fallback: string) =>
         slot.source === 'saved' ? resolveSaved(charts.find((c) => c.id === slot.savedId)!, loadEngine)
           : slot.source === 'link' ? resolveLink(slot.link!, loadEngine)
           : slot.source === 'positions' ? Promise.resolve(resolvePositions(slot.positions!))
           : resolveForm(slot, fallback, loadEngine);
-      const [a, b, mod, { summarizePair }] = await Promise.all([
+      const [a, b, mod, { summarizePair }, friendsMod] = await Promise.all([
         resolve(sideA, t(locale, 'personA')),
         resolve(sideB, t(locale, 'personB')),
         wheelMod ? Promise.resolve(wheelMod) : loadModule(() => import('./synastry/RelationshipWheel')),
         loadModule(() => import('../lib/engine/synastry')),
+        // The words for anyone but partners arrive with the result, so it never opens on a couple's reading.
+        shownRelationship(relationship, minor) === 'partners' ? null : loadNotPartners(),
       ]);
       if (!requestIsCurrent(request, accessGeneration)) return;
+      pairResultCopy = mod.PAIR_RESULT_COPY;
+      if (friendsMod) setNotPartnersMod(friendsMod);
       const summary = summarizePair(a.bodies, b.bodies, 8);
       const resultSource = comparisonResultSource(
         slotA.source,
@@ -1469,6 +1462,7 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
         sides: [sideFromSlot(sideA, a.label), sideFromSlot(sideB, b.label)],
         source: resultSource,
         fromPrivateInvite: sideA.source === 'positions' && sideA.positions?.privateInvite === true,
+        minor,
       });
       setInvitePanelExpanded(false);
       setPairSave('idle');
@@ -1625,6 +1619,20 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
             <SlotForm slot={slotB} setSlot={(u) => setSlotB(u)} charts={charts} idPrefix="syn-b" fallbackLabel={t(locale, 'personB')} locale={locale} loadEngine={loadEngine} refusal={refusals[1]} />
           </div>
 
+          {locale === 'en' && (
+            <div class="field">
+              <label class="field__label" for="syn-relationship">How you know each other</label>
+              <select
+                id="syn-relationship" class="field__input" value={shown}
+                onChange={(e) => setRelationship((e.target as HTMLSelectElement).value as Relationship)}
+              >
+                <option value="partners" disabled={result?.minor}>Partners</option>
+                <option value="friends">Friends</option>
+                <option value="family">Family</option>
+                <option value="colleagues">Colleagues</option>
+              </select>
+            </div>
+          )}
           {inviteSignupActive && (
             <label class="field__toggle syn__own-details">
               <input type="checkbox" checked={recipientConsent} required onChange={(event) => setRecipientConsent((event.currentTarget as HTMLInputElement).checked)} />
@@ -1719,10 +1727,13 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
                 utc: result.b.utc,
               }}
               summary={result.summary}
+              relationship={shown}
+              notPartners={notPartnersMod}
+              minor={result.minor}
             />
           )}
 
-          {result.source === 'plain' && sendBackMod && (() => {
+          {result.source === 'plain' && sendBackMod && !result.minor && (() => {
             const send = plainResultSendCard(result.fromPrivateInvite === true, result.b.label);
             return (
               <sendBackMod.SendBackCard
@@ -1737,7 +1748,7 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
 
           {sharingLoadError && <LoadRecovery error={sharingLoadError} locale={locale} area="sharing" onRetry={() => setSharingRetry((n) => n + 1)} />}
 
-          {(result.source === 'invite' || result.source === 'invite-restored') && sendBackMod && (
+          {(result.source === 'invite' || result.source === 'invite-restored') && sendBackMod && !result.minor && (
             <>
               <sendBackMod.SendBackCard
                 a={result.a}
@@ -1787,7 +1798,7 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
                 )}
                 {compatShareMod && (
                   <div class="calc__actions syn__result-secondary">
-                    <compatShareMod.CompatibilityResultActions key={result.at} result={result} charts={charts} locale={locale} />
+                    <compatShareMod.CompatibilityResultActions key={result.at} result={result} charts={charts} locale={locale} notPartners={friendly} />
                   </div>
                 )}
               </div>
@@ -1807,7 +1818,7 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
                   </button>
                 )}
                 secondary={compatShareMod ? (
-                  <compatShareMod.CompatibilityResultActions key={result.at} result={result} charts={charts} locale={locale} />
+                  <compatShareMod.CompatibilityResultActions key={result.at} result={result} charts={charts} locale={locale} notPartners={friendly} />
                 ) : undefined}
               />
             ) : null
@@ -1821,13 +1832,14 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
               : <p class="calc__error" role="alert" data-pair-status>{t(locale, pairSave === 'unavailable' ? 'profileSaveUnavailable' : 'chartSaveError')}</p>
           )}
 
-          {wheelMod && result.source === 'plain' && slotA.source !== 'positions'
+          {wheelMod && result.source === 'plain' && !result.minor && slotA.source !== 'positions'
             && !(slotA.source === 'link' && slotA.link?.received) && (
               <wheelMod.PrivateInviteResultControl person={result.a} locale={locale} />
             )}
           {inviteUiActive
             && inviteExperienceMod
             && result.source === 'plain'
+            && !result.minor
             && slotA.source !== 'positions'
             && !(slotA.source === 'link' && slotA.link?.received)
             && !invitePanelExpanded && (

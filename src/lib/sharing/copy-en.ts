@@ -8,7 +8,7 @@ export const SHARING_EN = {
   required: 'Enter a valid birth date, time, and birthplace.', computeError: 'The chart could not be calculated. Check your details and try again.', computing: 'Calculating…',
   privacy: 'Calculated in your browser. No account needed. Birth details are not sent to our servers.',
   cardNote: '1080 × 1920 image. Your birth date, time, and place are left out.',
-  inviteTitle: 'Invite someone to compare charts', inviteLede: 'Add your chart first and send the link. They add theirs and see a couple’s reading of your two charts on their own device, then can send it back to you.',
+  inviteTitle: 'Invite someone to compare charts', inviteLede: 'Add your chart first and send the link. They add theirs on their own device and read your two charts as partners, friends, family or colleagues, then can send it back to you.',
   inviteCreate: 'Make an invite link', inviteShare: 'Copy invite link', inviteReady: 'Send it, and they add their chart',
   inviteNote: 'The link includes your planetary positions, with rounded angles, but no birth date, time, place, or name. Anyone with the link can read those positions. A chart can still suggest an approximate birth date.',
   inviteArrival: 'Someone shared their chart with you. Add yours to compare.', invalidInvite: 'This invitation could not be read. Ask the person who sent it for a new link.',
