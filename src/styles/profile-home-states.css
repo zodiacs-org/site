@@ -1,0 +1,475 @@
+/* ────────────────────────────────────────────────────────────────────
+   /profile/ (English) as the home of your chart: the three states of its
+   head (src/islands/ProfileIdentity.tsx), the rows under it, and the block
+   that closes the page (src/islands/ProfileSafety.tsx, "Where this is
+   kept"). Loaded by the English page only; the translated profiles keep
+   profile-page.css alone.
+
+   The browser's storage decides the state, so the server draws all three
+   and ProfilePrepaint marks the root before the first paint:
+   data-pf-me="none" | "sun" | "chart", data-pf-sun="<sign>" for the second,
+   and data-pf-kept when this browser keeps anything for the page. Until the
+   island hydrates (.pf-home without [data-pf-live], rows with
+   [data-pf-pre]), these rules show the marked state; the island then draws
+   only that state, in the same boxes, so nothing moves. Every box whose
+   words arrive with the island holds their room from the first paint.
+   ──────────────────────────────────────────────────────────────────── */
+
+/* ── The sign a remembered state names, before the island draws it.
+   The custom properties only name files; a picture is fetched only where
+   a rule below uses it, which is in the Sun-sign state alone. ── */
+:root[data-pf-sun="aries"] { --pf-sun-name: "Aries"; --pf-sun-hue: var(--sign-aries); --pf-sun-icon: url('/assets/zodiac-icons/128/aries.webp'); --pf-sun-art: url('/assets/sign-card/aries-720.webp'); }
+:root[data-pf-sun="taurus"] { --pf-sun-name: "Taurus"; --pf-sun-hue: var(--sign-taurus); --pf-sun-icon: url('/assets/zodiac-icons/128/taurus.webp'); --pf-sun-art: url('/assets/sign-card/taurus-720.webp'); }
+:root[data-pf-sun="gemini"] { --pf-sun-name: "Gemini"; --pf-sun-hue: var(--sign-gemini); --pf-sun-icon: url('/assets/zodiac-icons/128/gemini.webp'); --pf-sun-art: url('/assets/sign-card/gemini-720.webp'); }
+:root[data-pf-sun="cancer"] { --pf-sun-name: "Cancer"; --pf-sun-hue: var(--sign-cancer); --pf-sun-icon: url('/assets/zodiac-icons/128/cancer.webp'); --pf-sun-art: url('/assets/sign-card/cancer-720.webp'); }
+:root[data-pf-sun="leo"] { --pf-sun-name: "Leo"; --pf-sun-hue: var(--sign-leo); --pf-sun-icon: url('/assets/zodiac-icons/128/leo.webp'); --pf-sun-art: url('/assets/sign-card/leo-720.webp'); }
+:root[data-pf-sun="virgo"] { --pf-sun-name: "Virgo"; --pf-sun-hue: var(--sign-virgo); --pf-sun-icon: url('/assets/zodiac-icons/128/virgo.webp'); --pf-sun-art: url('/assets/sign-card/virgo-720.webp'); }
+:root[data-pf-sun="libra"] { --pf-sun-name: "Libra"; --pf-sun-hue: var(--sign-libra); --pf-sun-icon: url('/assets/zodiac-icons/128/libra.webp'); --pf-sun-art: url('/assets/sign-card/libra-720.webp'); }
+:root[data-pf-sun="scorpio"] { --pf-sun-name: "Scorpio"; --pf-sun-hue: var(--sign-scorpio); --pf-sun-icon: url('/assets/zodiac-icons/128/scorpio.webp'); --pf-sun-art: url('/assets/sign-card/scorpio-720.webp'); }
+:root[data-pf-sun="sagittarius"] { --pf-sun-name: "Sagittarius"; --pf-sun-hue: var(--sign-sagittarius); --pf-sun-icon: url('/assets/zodiac-icons/128/sagittarius.webp'); --pf-sun-art: url('/assets/sign-card/sagittarius-720.webp'); }
+:root[data-pf-sun="capricorn"] { --pf-sun-name: "Capricorn"; --pf-sun-hue: var(--sign-capricorn); --pf-sun-icon: url('/assets/zodiac-icons/128/capricorn.webp'); --pf-sun-art: url('/assets/sign-card/capricorn-720.webp'); }
+:root[data-pf-sun="aquarius"] { --pf-sun-name: "Aquarius"; --pf-sun-hue: var(--sign-aquarius); --pf-sun-icon: url('/assets/zodiac-icons/128/aquarius.webp'); --pf-sun-art: url('/assets/sign-card/aquarius-720.webp'); }
+:root[data-pf-sun="pisces"] { --pf-sun-name: "Pisces"; --pf-sun-hue: var(--sign-pisces); --pf-sun-icon: url('/assets/zodiac-icons/128/pisces.webp'); --pf-sun-art: url('/assets/sign-card/pisces-720.webp'); }
+:root[data-pf-sun="aries"] .pf-home__rows[data-pf-pre] [data-sign="aries"],
+:root[data-pf-sun="taurus"] .pf-home__rows[data-pf-pre] [data-sign="taurus"],
+:root[data-pf-sun="gemini"] .pf-home__rows[data-pf-pre] [data-sign="gemini"],
+:root[data-pf-sun="cancer"] .pf-home__rows[data-pf-pre] [data-sign="cancer"],
+:root[data-pf-sun="leo"] .pf-home__rows[data-pf-pre] [data-sign="leo"],
+:root[data-pf-sun="virgo"] .pf-home__rows[data-pf-pre] [data-sign="virgo"],
+:root[data-pf-sun="libra"] .pf-home__rows[data-pf-pre] [data-sign="libra"],
+:root[data-pf-sun="scorpio"] .pf-home__rows[data-pf-pre] [data-sign="scorpio"],
+:root[data-pf-sun="sagittarius"] .pf-home__rows[data-pf-pre] [data-sign="sagittarius"],
+:root[data-pf-sun="capricorn"] .pf-home__rows[data-pf-pre] [data-sign="capricorn"],
+:root[data-pf-sun="aquarius"] .pf-home__rows[data-pf-pre] [data-sign="aquarius"],
+:root[data-pf-sun="pisces"] .pf-home__rows[data-pf-pre] [data-sign="pisces"] { display: inline; }
+
+/* ── Which state shows before the island takes over ── */
+.pf-home:not([data-pf-live]) .pf-home__art,
+.pf-home:not([data-pf-live]) [data-pf-body='sun'],
+.pf-home:not([data-pf-live]) [data-pf-body='chart'],
+.pf-home__rows[data-pf-pre]:not([data-pf-rows='none']),
+:root:is([data-pf-me='sun'], [data-pf-me='chart']) .pf-home:not([data-pf-live]) [data-pf-body='none'],
+:root:is([data-pf-me='sun'], [data-pf-me='chart']) .pf-home__rows[data-pf-pre][data-pf-rows='none'] {
+  display: none;
+}
+:root[data-pf-me='sun'] .pf-home:not([data-pf-live]) .pf-home__art { display: block; }
+:root[data-pf-me='sun'] .pf-home:not([data-pf-live]) [data-pf-body='sun'],
+:root[data-pf-me='chart'] .pf-home:not([data-pf-live]) [data-pf-body='chart'] { display: grid; }
+:root[data-pf-me='sun'] .pf-home__rows[data-pf-pre][data-pf-rows='sun'],
+:root[data-pf-me='chart'] .pf-home__rows[data-pf-pre][data-pf-rows='chart'] { display: grid; }
+
+/* The headline, the Sun's ring and the sign's line, named by the root. */
+:root:is([data-pf-me='sun'], [data-pf-me='chart']) .pf-home:not([data-pf-live]) .pf-home__title-text { display: none; }
+:root[data-pf-me='sun'] .pf-home:not([data-pf-live]) .pf-home__title::before { content: var(--pf-sun-name); }
+:root[data-pf-me='chart'] .pf-home:not([data-pf-live]) .pf-home__title::before { content: 'Your chart'; }
+:root[data-pf-me='sun'] .pf-home:not([data-pf-live]) [data-pf-body='sun'] .pf-home__tile--sun {
+  --sign: var(--pf-sun-hue);
+}
+:root[data-pf-me='sun'] .pf-home:not([data-pf-live]) [data-pf-body='sun'] .pf-home__tile--sun .pf-home__ring {
+  border-color: transparent;
+  background: var(--pf-sun-icon) center / cover no-repeat;
+}
+:root[data-pf-me='sun'] .pf-home:not([data-pf-live]) [data-pf-body='sun'] .pf-home__tile--sun .pf-home__tile-sign em { display: none; }
+:root[data-pf-me='sun'] .pf-home:not([data-pf-live]) [data-pf-body='sun'] .pf-home__tile--sun .pf-home__tile-sign::before {
+  content: var(--pf-sun-name);
+}
+.pf-home__rows[data-pf-pre] .pf-home__sign-name::before { content: var(--pf-sun-name); }
+.pf-home__rows[data-pf-pre] [data-sign] { display: none; }
+/* A chart's signs are not known until the island reads it: its rings wait
+   empty, without a "not yet" that is about to be wrong. */
+:root[data-pf-me='chart'] .pf-home:not([data-pf-live]) .pf-home__tile-sign em { visibility: hidden; }
+
+/* ── The head ── */
+.pf-page--home .pf-home {
+  position: relative;
+  display: grid;
+  gap: 18px;
+  max-width: none;
+  margin: 0 0 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.pf-page--home .pf-home[style*='--sign'] { background: none; border: 0; }
+
+/* The remembered sign's painting, the phone card Today shows for it. */
+.pf-home__art {
+  height: clamp(196px, 52vw, 300px);
+  /* Under the bar on a phone: main and the page leave 36px above the head. */
+  margin: -48px -20px -64px;
+  background: var(--void-1) var(--pf-sun-art) 50% 30% / cover no-repeat;
+  -webkit-mask-image: linear-gradient(180deg, #000 48%, transparent 96%);
+  mask-image: linear-gradient(180deg, #000 48%, transparent 96%);
+  pointer-events: none;
+}
+@media (min-width: 760px) {
+  .pf-home__art { margin: -12px 0 -72px; border-radius: var(--r-xl) var(--r-xl) 0 0; }
+}
+
+.pf-home__top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+.pf-page--home .pf-home__kicker {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
+}
+.pf-home__me {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pf-page--home .pf-home.pf-me .pf-me__initial,
+.pf-page--home .pf-home.pf-me:has(.pf-me__add-name) .pf-me__initial { --size: 36px; line-height: 0; }
+.pf-page--home .pf-home .pf-me__add-name { font-size: 0; }
+.pf-page--home .pf-home .pf-me__add-name svg { width: 16px; height: 16px; }
+.pf-page--home .pf-home .pf-photo-button .initial { font-size: 17px; }
+.pf-page--home .pf-home .pf-photo-button__edit {
+  right: -5px;
+  bottom: -5px;
+  width: 18px;
+  height: 18px;
+  box-shadow: 0 0 0 2px var(--bg, #0b0d11);
+}
+.pf-page--home .pf-home .pf-photo-button__edit svg { width: 11px; height: 11px; }
+/* The avatar stays slim; its tap area reaches 44px. */
+.pf-page--home .pf-home .pf-me__initial > :is(button, span) { position: relative; }
+.pf-page--home .pf-home .pf-me__initial > button::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
+.pf-page--home .pf-home__edit {
+  padding: 0 4px 0 8px;
+  color: var(--ink-1);
+  font-size: 0.875rem;
+  text-decoration-color: var(--hair-3);
+}
+
+.pf-page--home .pf-home__title {
+  position: relative;
+  margin: -6px 0 0;
+  max-width: 15ch;
+  font-family: var(--font-serif);
+  font-size: clamp(2.5rem, 1.6rem + 3.2vw, 4rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.pf-page--home .pf-home__title:focus { outline: none; }
+
+.pf-home__body {
+  position: relative;
+  display: grid;
+  gap: 18px;
+}
+
+/* Sun, Moon and rising: a ring each, filled as the site learns them. */
+.pf-home__tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pf-home__tile {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  min-height: 116px;
+  padding: 14px 8px 12px;
+  border: 1px solid var(--hair-2);
+  border-radius: 18px;
+  background: rgba(198, 204, 218, 0.025);
+  text-align: center;
+}
+.pf-home__tile[data-filled] {
+  border-color: color-mix(in oklab, var(--sign) 26%, var(--hair-2));
+  background: color-mix(in oklab, var(--sign) 5%, rgba(198, 204, 218, 0.02));
+}
+.pf-home__ring {
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border: 1.5px dashed var(--hair-3);
+  border-radius: 50%;
+  line-height: 0;
+}
+.pf-home__tile[data-filled] .pf-home__ring { border-color: transparent; }
+.pf-home__ring img {
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin: -1.5px;
+  border-radius: 50%;
+}
+.pf-home__tile-label {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+/* A box of fixed size, the tile's full width: the name that replaces
+   "not yet" changes the words, never the box. */
+.pf-home__tile-sign {
+  display: block;
+  width: 100%;
+  height: 21px;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 21px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pf-home__tile-sign em {
+  color: var(--faint);
+  font-family: var(--font-serif);
+  font-size: 0.9375rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: inherit;
+}
+
+.pf-page--home .pf-home__lede {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* The twelve signs, one tap each: four across on a phone, all in one row
+   where there is room. */
+.pf-home__signs ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 560px) { .pf-home__signs ul { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .pf-home__signs ul { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
+.pf-home__sign {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 2px 0;
+  border-radius: 14px;
+  color: var(--text-2);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+.pf-home__sign img {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--sign) 30%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pf-home__sign:hover { color: var(--text); }
+}
+.pf-home__sign:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 2px; }
+
+.pf-page--home .pf-home__wide {
+  width: 100%;
+  min-height: 52px;
+  border-radius: var(--r-full);
+}
+.pf-page--home .pf-home .btn--primary.pf-home__wide { justify-content: space-between; padding-inline: 22px 10px; }
+
+/* The wheel the site draws from your chart, its room held from the start. */
+.pf-home__wheel {
+  position: relative;
+  justify-self: center;
+  width: min(62%, 340px);
+  aspect-ratio: 1;
+}
+.pf-home__wheel:empty::before {
+  content: '';
+  position: absolute;
+  inset: 3%;
+  border: 1px solid var(--hair-2);
+  border-radius: 50%;
+}
+.pf-home__wheel svg { display: block; width: 100%; height: 100%; }
+
+.pf-home__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.pf-page--home .pf-home__actions .btn {
+  min-height: 48px;
+  padding-inline: 14px;
+  border-radius: var(--r-full);
+}
+
+/* ── Rows: one line each, pointing further down the page ── */
+.pf-home__rows {
+  display: grid;
+  margin: 0 0 22px;
+  padding: 0;
+  border-top: 1px solid var(--hair-1);
+  list-style: none;
+}
+.pf-home__rows > li { border-bottom: 1px solid var(--hair-1); }
+.pf-home__rows--lead { margin: 0; }
+.pf-home__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 14px 2px;
+  color: var(--text);
+  text-decoration: none;
+}
+.pf-home__row:has(> .pf-home__plus) { grid-template-columns: 36px minmax(0, 1fr) auto; }
+.pf-home__row-body { display: grid; gap: 3px; min-width: 0; }
+.pf-home__row-kicker {
+  color: var(--faint);
+  font-family: var(--font-serif);
+  font-size: 0.9375rem;
+  font-style: italic;
+  line-height: 1.3;
+}
+.pf-home__row-text {
+  /* Two lines of room from the first paint: the words come with the island. */
+  min-height: calc(2 * 1.5em);
+  color: var(--text);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+/* Today's line for your chart can run to four lines on a narrow phone; the
+   Moon's house line (a known birth time, whole sign houses, which the root
+   marks as data-pf-lead="house") to three. */
+.pf-home__rows--lead .pf-home__row-text { min-height: calc(4 * 1.5em); }
+:root[data-pf-lead='house'] .pf-home__rows--lead .pf-home__row-text { min-height: calc(3 * 1.5em); }
+@media (min-width: 560px) { .pf-home__rows--lead .pf-home__row-text { min-height: calc(3 * 1.5em); } }
+@media (min-width: 900px) { .pf-home__rows--lead .pf-home__row-text { min-height: calc(2 * 1.5em); } }
+.pf-home__go { color: var(--muted); }
+.pf-home__plus {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1.5px dashed var(--hair-3);
+  border-radius: 50%;
+  color: var(--ink-1);
+  font-size: 1.125rem;
+  line-height: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pf-home__row:hover .pf-home__go { color: var(--ink-0); }
+  .pf-home__row:hover .pf-home__row-text { text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 4px; }
+}
+.pf-home__row:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 2px; border-radius: 8px; }
+
+/* ── With nothing kept yet, the dashboard's own invitation repeats the
+   head's, so only the head asks. A browser with charts keeps the
+   dashboard's held room (profile-page.css, :root[data-pf-saved]). ── */
+.pf-page--home .pfd:has(> .pfd__empty):not([data-pf-pending]),
+:root:not([data-pf-saved]) .pf-page--home .pfd[data-pf-pending] { display: none; }
+
+/* ── Where this is kept: the page's last block ── */
+.pf-page--home .pf-safety {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 22px 2px 4px;
+  border-top: 1px solid var(--hair-1);
+  border-bottom: 0;
+}
+.pf-page--home .pf-safety::before { content: none; }
+.pf-page--home .pf-safety > * { grid-column: 1; grid-row: auto; }
+.pf-page--home .pf-safety__title {
+  margin: 0;
+  color: var(--faint);
+  font-family: var(--font-serif);
+  font-size: 0.9375rem;
+  font-style: italic;
+  font-weight: 400;
+}
+.pf-page--home .pf-safety__status { align-self: start; }
+.pf-page--home .pf-safety__status strong:not(.sr-only) { display: block; margin-bottom: 4px; color: var(--ink-0); font-size: 0.875rem; font-weight: 600; }
+.pf-page--home .pf-safety__line {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+.pf-page--home .pf-safety__line--empty,
+:root[data-pf-me]:not([data-pf-kept]) .pf-page--home .pf-safety__line--kept,
+:root[data-pf-me]:not([data-pf-kept]) .pf-page--home .pf-safety__download { display: none; }
+:root[data-pf-me]:not([data-pf-kept]) .pf-page--home .pf-safety__line--empty { display: block; }
+.pf-page--home .pf-safety__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 2px 0 0;
+  justify-content: flex-start;
+}
+.pf-page--home .pf-safety .pf-quiet { color: var(--ink-0); font-size: 0.875rem; font-weight: 550; }
+.pf-page--home .pf-safety__details { margin-top: 0; }
+.pf-page--home .pf-safety__details p { max-width: 62ch; color: var(--muted); font-size: 0.8125rem; line-height: 1.6; }
+@media (min-width: 860px) {
+  .pf-page--home .pf-safety { grid-template-columns: minmax(0, 1fr); }
+  .pf-page--home .pf-safety > *,
+  .pf-page--home .pf-safety > .pf-safety__status,
+  .pf-page--home .pf-safety > .pf-safety__actions { grid-column: 1; grid-row: auto; margin: 0; justify-content: flex-start; align-self: start; }
+}
+
+/* ── Where things are kept: "phone" on a phone, "device" on anything else.
+   Each sentence is written whole twice, so the copy reads true everywhere. ── */
+.pf-device__phone { display: none; }
+@media (max-width: 759px) and (pointer: coarse) {
+  .pf-device__phone { display: inline; }
+  .pf-device__other { display: none; }
+}
+
+/* ── Desktop: the same content in the same order, in the page's own width ── */
+@media (min-width: 900px) {
+  .pf-page--home .pf-home { gap: 22px; }
+  .pf-home__body { gap: 22px; }
+  .pf-home__tiles { max-width: 560px; }
+  .pf-page--home .pf-home__wide { width: auto; min-width: 300px; justify-self: start; }
+  .pf-home__actions { display: flex; flex-wrap: wrap; }
+  .pf-page--home .pf-home__actions .btn { min-width: 180px; }
+}
+/* With a chart, the wheel stands beside its three signs, today's line and
+   the two actions. */
+@media (min-width: 900px) {
+  .pf-home__body[data-pf-body='chart'] {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+    grid-template-areas: 'tiles wheel' 'lead wheel' 'actions wheel';
+    align-content: start;
+    column-gap: clamp(32px, 5vw, 64px);
+  }
+  .pf-home__body[data-pf-body='chart'] > .pf-home__wheel {
+    grid-area: wheel;
+    align-self: start;
+    justify-self: end;
+    width: 100%;
+    margin-top: -96px;
+  }
+  .pf-home__body[data-pf-body='chart'] > .pf-home__tiles { grid-area: tiles; }
+  .pf-home__body[data-pf-body='chart'] > .pf-home__rows--lead { grid-area: lead; }
+  .pf-home__body[data-pf-body='chart'] > .pf-home__actions { grid-area: actions; align-self: start; }
+}

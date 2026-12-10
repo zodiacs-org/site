@@ -5,7 +5,16 @@ import { t } from '../lib/i18n';
 import type { ChartBackup } from '../lib/profile/backup';
 import type { ChartSaveStatus } from '../lib/profile/sync';
 
-export default function ProfileSafety({ syncConfigured = false, accountBound = false }: { syncConfigured?: boolean; accountBound?: boolean }) {
+/**
+ * Where this is kept: the block that closes /profile/. Saved charts, the
+ * name and photo, received cards and the remembered sign live in this
+ * browser; this says so in one line and offers the backup, the restore and
+ * the account sign-in. Which of its two sentences shows follows the page's
+ * own mark (`data-pf-kept` on the root, set by ProfilePrepaint before the
+ * first paint and kept by ProfileIdentity): with nothing kept yet there is
+ * nothing to back up, so the download waits until there is.
+ */
+export default function ProfileSafety({ syncConfigured = false, accountBound = false, note }: { syncConfigured?: boolean; accountBound?: boolean; note?: string }) {
   const visible = useProfileSurface(accountBound);
   const [signedIn, setSignedIn] = useState(false);
   const [status, setStatus] = useState<ChartSaveStatus>('local');
@@ -92,20 +101,40 @@ export default function ProfileSafety({ syncConfigured = false, accountBound = f
     ? !online ? 'Saved in this browser · offline' : status === 'paused' || status === 'synced' ? 'Sync paused'
       : status === 'error' ? 'Saved in this browser · sync needs attention' : status === 'local' ? 'Saved in this browser · sync pending' : 'Saved in this browser · syncing charts…'
     : 'Saved in this browser';
-  return <section class="pf-safety" aria-label="Saving and backup">
+  // The plain label repeats the line under it, so only a sync status shows.
+  const plain = label === 'Saved in this browser';
+  return <section class="pf-safety" id="where-kept" aria-labelledby="pf-safety-title">
+    <h2 class="pf-safety__title" id="pf-safety-title">Where this is kept</h2>
     <div class="pf-safety__status">
-      <strong role="status" aria-live="polite">{label}</strong>
-      <p>Clearing site data removes local saves. {signedIn ? 'Your charts are still saved on this device. Nothing new is being sent to your account. You can still remove charts you synced before.' : 'Saved charts stay in this browser. Chart sync is paused for now. Use a backup to move them to another device.'}</p>
+      <strong class={plain ? 'sr-only' : undefined} role="status" aria-live="polite">{label}</strong>
+      {signedIn ? (
+        <p class="pf-safety__line">Your charts are still saved on this device. Nothing new is being sent to your account. You can still remove charts you synced before.</p>
+      ) : (
+        <p class="pf-safety__line pf-safety__line--kept">
+          <span class="pf-device__phone">On this phone only.</span>
+          <span class="pf-device__other">On this device only.</span>
+          {' '}Clearing the browser removes it, so take a backup if it matters to you.
+        </p>
+      )}
+      {!signedIn && (
+        <p class="pf-safety__line pf-safety__line--empty">
+          Nothing is kept yet.{' '}
+          <span class="pf-device__phone">When it is, it stays on this phone.</span>
+          <span class="pf-device__other">When it is, it stays on this device.</span>
+        </p>
+      )}
     </div>
     <div class="pf-safety__actions">
-      {syncConfigured && <a class="btn btn--ghost" href="#profile-sync">{signedIn ? 'Manage your account' : 'Account sign-in'} <span aria-hidden="true">↗</span></a>}
-      <button class="pf-quiet" type="button" disabled={!ready || busy} onClick={download}>Download backup</button>
+      <button class="pf-quiet pf-safety__download" type="button" disabled={!ready || busy} onClick={download}>Download backup</button>
       <button class="pf-quiet" ref={restoreButton} type="button" disabled={!ready || busy} onClick={() => file.current?.click()}>Restore backup</button>
+      {syncConfigured && <a class="pf-quiet" href="#profile-sync">{signedIn ? 'Manage your account' : 'Account sign-in'}</a>}
       <input class="sr-only" ref={file} type="file" disabled={!ready || busy} accept="application/json,.json" aria-label="Choose chart backup" onChange={readFile} tabIndex={-1} />
     </div>
     <details class="pf-safety__details"><summary>What is saved where?</summary>
-      <p>Chart sync is paused: nothing new is sent to your account, and you can still remove charts you synced before. Your charts, name, photo, and received cards stay in this browser and are included in chart backups. Saved comparisons stay here. Timeline observations have their own export below.</p>
+      <p>Clearing site data removes local saves. Saved charts stay in this browser. Use a backup to move them to another device.</p>
+      <p>Chart sync is paused: nothing new is sent to your account, and you can still remove charts you synced before. Your charts, name, photo, and received cards stay in this browser and are included in chart backups. Saved comparisons stay here. Timeline observations have their own export above.</p>
       {!syncConfigured && <p>Account sync is unavailable in this build. Use a backup to transfer charts to another device.</p>}
+      {note && <p>{note}</p>}
     </details>
     {pending && <div class="pf-safety__restore" ref={panel} tabIndex={-1} role="group" aria-label="Review backup before restoring">
       <h2>Restore this backup?</h2>

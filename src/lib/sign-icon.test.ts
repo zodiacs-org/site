@@ -95,6 +95,7 @@ const LISTED: Record<string, string> = {
   'src/islands/SkyTicker.tsx': 'the day’s Sun and Moon from the published edition, the same for every visitor; chart pages pass discs={false}',
   'src/islands/DemoChart.tsx': 'the sample chart’s big three (Frida Kahlo), the same for every visitor',
   'src/islands/today/SunSignFallback.tsx': 'the picker shows all twelve before any choice',
+  'src/islands/ProfileIdentity.tsx': 'the profile picker shows all twelve; with no chart, the remembered Sun sign’s ring, whose card picture the page asks for anyway (priv.sign-memory); a chart’s rings use signIcon',
   'src/islands/PrefilledPairNotice.tsx': 'the two signs come from the page address, which the host already has',
   'src/islands/RaceBoard.tsx': 'the race standings; a player’s team is sent to the game anyway',
   'src/lib/games/share-card.ts': 'the race card: all twelve, and the team the game already has',

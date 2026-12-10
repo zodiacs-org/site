@@ -3,6 +3,7 @@ import '../../styles/living-chart.css';
 import { useLivingChart } from '../../lib/hooks/useLivingChart';
 import type { LivingMomentCategory, LivingMomentV1 } from '../../lib/living-chart/types';
 import { trackAnalytics } from '../../lib/analytics';
+import { announceSavedReadings } from '../../lib/profile/home-signals';
 import MomentsFigure from '../../components/art/MomentsFigure';
 
 const CATEGORY_LABELS: Record<LivingMomentCategory, string> = {
@@ -87,6 +88,12 @@ export default function LivingChartTimeline({
   useEffect(() => {
     trackAnalytics('living_chart_open', { source: 'profile' });
   }, []);
+
+  // The profile's "Your saved readings" row says how many are kept here.
+  const momentCount = loading || !ownerReady ? null : moments.length;
+  useEffect(() => {
+    announceSavedReadings(momentCount === null ? null : { count: momentCount });
+  }, [momentCount]);
 
   const onDelete = async (id: string) => {
     if (deleteArmed !== id) {

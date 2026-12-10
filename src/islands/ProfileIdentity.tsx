@@ -1,43 +1,71 @@
 /**
- * The head of /profile/: who this page belongs to. Before hydration, or
- * with no chart marked as yours, it is the page's plain introduction. Once
- * a chart is marked as yours it becomes your page — your initial on your
- * Sun sign's colour, your name, your Sun, Moon and rising, one line from
- * today's reading (so the page is new each day), and the site's usual trio
- * of actions: one white primary, one ghost, one quiet link.
- * Editing your name opens in place of that row, so the header never shows
- * two primaries at once; and while a received card waits at the top of the
- * page, the card holds the white action and the header's steps down to a
- * ghost. "Send your card" opens the sign-level big three card for the chart
- * marked as yours, by its opaque saved-chart id. Chart card links, which
- * gave the birth date and time to the minute, are no longer made (the
- * 9 November 2026 audit, Decision A).
+ * The head of /profile/ (the Me tab): the home of your chart. It opens in
+ * one of three states, each showing what is still missing as an empty ring
+ * so the next step is plain:
  *
- * Only the explicit self chart can become "you"; a friend's chart never
- * does, however recently it was saved. Everything here reads and writes
- * this browser's storage through the guarded profile stores.
+ *  - nobody yet: three empty rings, the twelve signs to tap (stored exactly
+ *    as Today's picker stores it), the birth chart route, and a sample;
+ *  - a remembered Sun sign: the sign's painting, its ring filled, the route
+ *    to the Moon and rising, and today's line for that sign;
+ *  - a chart marked as yours: the wheel the site draws from it, its Sun,
+ *    Moon and rising (a ring stays empty where the chart does not settle a
+ *    sign, never guessed), the personal line for today, and the chart and
+ *    card actions.
+ *
+ * Under it, rows point at the panels further down (your people, the year
+ * ahead, your saved readings). Storage, backup and sign-in close the page
+ * (ProfileSafety). Nothing new is stored: the sign a tap stores is the one
+ * Today already remembers, and everything else reads this browser's storage
+ * through the guarded profile stores.
+ *
+ * The state is unknown until the browser's storage is read, so the server
+ * draws all three and ProfilePrepaint marks the right one on the root before
+ * the first paint (src/styles/profile-home-states.css). Once hydrated, only
+ * the state in force is rendered, in the same boxes, so nothing moves.
+ *
+ * Editing your name and photo opens in place of the state's body. Only the
+ * explicit self chart can become "you"; a friend's chart never does.
  */
+import type { ComponentChildren, ComponentType } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import Initial from '../components/Initial';
-import PlacementList, { chartPlacements } from '../components/PlacementList';
+import { chartPlacements, type Placement } from '../components/PlacementList';
 import { useProfile } from '../lib/hooks/useProfile';
-import { useMe } from '../lib/hooks/useMe';
+import { useCircle, useMe } from '../lib/hooks/useMe';
 import { explicitSelfChart } from '../lib/profile/read-store';
-import { markPrimarySelfChart } from '../lib/profile/store';
+import { loadProfileSunSign, markPrimarySelfChart, setProfileSunSign } from '../lib/profile/store';
 import { runAfterProfileAccess } from '../lib/account-v2/profile-access-request';
 import { DEFAULT_ME, DISPLAY_NAME_MAX, cleanDisplayName, resolvedDisplayName, saveMe } from '../lib/profile/me';
 import { OPEN_CARD_EVENT } from '../lib/profile/card-link';
 import { profileChartHandoffFragment } from '../lib/chart-handoff';
-import { chartHandle, personalChartName, savedChartSunHue } from '../lib/profile/your-people';
+import { buildPeople, chartHandle, personalChartName, savedChartSunHue } from '../lib/profile/your-people';
 import { initialIcon, initialOf } from '../lib/profile/initial';
 import { prepareProfilePhoto } from '../lib/profile/photo';
 import { todayLead } from '../lib/profile/today-reading';
+import { useSavedReadings, useYearAheadLead } from '../lib/profile/home-signals';
+import { isCurrentUtcEdition } from '../lib/edition-freshness';
+import { signIcon } from '../lib/sign-icon';
+import { SIGNS, type Sign } from '../lib/signs';
 import { t } from '../lib/i18n';
-import { moonPhaseLabel } from '../lib/i18n/astrology';
 import type { SavedChart } from '../lib/profile/schema';
 import { useInboxHoldsPrimary, useProfileSurface } from '../lib/profile/surface-gate';
+import { profileSunSignFromSearch, profileSunSignFromStored } from './ProfileSunSignCapture';
 
 type Panel = 'edit' | null;
+type HomeState = 'none' | 'sun' | 'chart';
+
+interface Props {
+  accountBound?: boolean;
+  /** Today's edition line for each Sun sign, by slug, in its current wording. */
+  sunSignLines?: Record<string, string>;
+  /** The same lines dated, for when the edition is not the current UTC day. */
+  datedSunSignLines?: Record<string, string>;
+  /** The UTC date of that edition. */
+  editionDate?: string;
+}
+
+/** The sample result the birth chart page lays out the way a result page shows it. */
+export const SAMPLE_CHART_HREF = '/birth-chart/#what-you-get';
 
 /** The sign-level big three card for the chart marked as yours, opened by its opaque id only. */
 function bigThreeCardHref(chart: SavedChart): string {
@@ -45,39 +73,36 @@ function bigThreeCardHref(chart: SavedChart): string {
   return fragment ? `/big-three/#${fragment}` : '/big-three/';
 }
 
+/** The saved chart on the birth chart page, opened by its opaque id only. */
+function openChartHref(chart: SavedChart): string {
+  const fragment = profileChartHandoffFragment(chart.id);
+  return fragment ? `/birth-chart/#${fragment}` : '/birth-chart/';
+}
+
 function PhotoMark() {
   return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 5.5 9.5 3.5h5L16 5.5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2h3Z"/><circle cx="12" cy="12.5" r="4"/></svg>;
+}
+
+function Go() {
+  return <svg class="pf-home__go" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5" /></svg>;
 }
 
 const STORAGE_ERROR = 'This browser wouldn’t keep it. Private browsing or a full disk can do that.';
 /** --ink-1: the disc's colour when the chart cannot settle a Sun sign. */
 const NEUTRAL_HUE = '#C6CCDA';
 
-/**
- * The header before this browser's profile has loaded (and while an account
- * gate withholds it): the same shape as the header with no chart marked as
- * yours, so nothing on the page moves when that header takes its place. It
- * does not call the page yours yet; the photo disc is a picture here and
- * becomes the button once the page is live.
- */
-function Intro() {
-  return (
-    <header class="pf-me pf-me--intro">
-      <div class="pf-me__id">
-        <div class="pf-me__initial">
-          <span class="initial initial--unnamed pf-me__add-name" aria-hidden="true"><PhotoMark /></span>
-        </div>
-        <div class="pf-me__text">
-          <em class="kicker">Your astrology</em>
-          <h1 class="display">Your charts, today and ahead.</h1>
-        </div>
-      </div>
-      <p class="pf-me__intro">Keep your birth chart and the people you’ve added here. Today uses the chart you mark as yours; your timeline keeps the readings and observations you choose to save.</p>
-      <div class="pf-me__actions">
-        <a class="pf-quiet pf-me__share-action" href="/birth-chart/">Make a birth chart <span aria-hidden="true">↗</span></a>
-      </div>
-    </header>
-  );
+const TITLE: Record<Exclude<HomeState, 'sun'>, string> = {
+  none: 'This is where your chart lives.',
+  chart: 'Your chart',
+};
+
+/** The sign this page opens on: one a guide's link is about to store, else the one Today remembers. */
+function readHomeSign(): Sign | null {
+  try {
+    return profileSunSignFromSearch(window.location.search) ?? profileSunSignFromStored(loadProfileSunSign());
+  } catch {
+    return null;
+  }
 }
 
 /** Pick which saved chart is yours, by name only — never birth details beside it. */
@@ -160,30 +185,187 @@ function useDocumentIdentity(chart: SavedChart | null, name: string | null, hue:
   }, [chart?.id, name, icon]);
 }
 
-export default function ProfileIdentity({ accountBound = false }: { accountBound?: boolean }) {
+/** The root marks ProfilePrepaint set before the first paint, kept in step with the island. */
+function useRootMarks(state: HomeState | null, sun: Sign | null, kept: boolean, houseLead: boolean) {
+  useEffect(() => {
+    if (!state) return;
+    const root = document.documentElement;
+    root.setAttribute('data-pf-me', state);
+    if (state === 'sun' && sun) root.setAttribute('data-pf-sun', sun.slug);
+    else root.removeAttribute('data-pf-sun');
+    root.toggleAttribute('data-pf-kept', kept);
+    if (houseLead) root.setAttribute('data-pf-lead', 'house');
+    else root.removeAttribute('data-pf-lead');
+  }, [state, sun?.slug, kept, houseLead]);
+}
+
+/** Whether today's line for this chart is the Moon's house line (todayReading's rule). */
+function leadsWithHouse(chart: SavedChart | null): boolean {
+  return Boolean(chart && chart.birth.timeKnown === true && chart.summary.angles && chart.summary.houseSystem === 'whole');
+}
+
+interface TileCell {
+  key: 'sun' | 'moon' | 'rising';
+  label: Placement['label'];
+  sign: Sign | null;
+  /** The ring's picture; a chart's asks for all twelve signs, so its requests name none. */
+  src: string | null;
+  empty: string;
+}
+
+const EMPTY_TILES: TileCell[] = [
+  { key: 'sun', label: 'Sun', sign: null, src: null, empty: 'not yet' },
+  { key: 'moon', label: 'Moon', sign: null, src: null, empty: 'not yet' },
+  { key: 'rising', label: 'Rising', sign: null, src: null, empty: 'not yet' },
+];
+
+function sunTiles(sign: Sign): TileCell[] {
+  return EMPTY_TILES.map((cell) => (cell.key === 'sun'
+    ? { ...cell, sign, src: `/assets/zodiac-icons/128/${sign.slug}.webp` }
+    : cell));
+}
+
+function chartTiles(chart: SavedChart): TileCell[] {
+  const placements = chartPlacements(chart);
+  const empty = chart.birth.timeKnown === true ? 'not settled' : 'needs a time';
+  return EMPTY_TILES.map((cell) => {
+    const placement = placements.find((row) => row.label === cell.label);
+    const sign = placement ? SIGNS.find((row) => row.slug === placement.slug) ?? null : null;
+    return sign ? { ...cell, sign, src: signIcon(128, sign.slug) } : { ...cell, empty };
+  });
+}
+
+function Tiles({ cells }: { cells: TileCell[] }) {
+  return (
+    <ul class="pf-home__tiles" aria-label="Sun, Moon and rising">
+      {cells.map((cell) => (
+        <li
+          key={cell.key}
+          class={`pf-home__tile pf-home__tile--${cell.key}`}
+          style={cell.sign ? `--sign:${cell.sign.hue}` : undefined}
+          data-filled={cell.sign ? '' : undefined}
+        >
+          <span class="pf-home__ring" aria-hidden="true">
+            {cell.src && <img src={cell.src} width="44" height="44" alt="" decoding="async" />}
+          </span>
+          <span class="pf-home__tile-label">{cell.label}</span>
+          <span class="pf-home__tile-sign">{cell.sign ? cell.sign.name : <em>{cell.empty}</em>}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The twelve signs to tap; each one is also a plain link a guide's profile hook would make. */
+function SignPicker({ onChoose }: { onChoose: (sign: Sign) => void }) {
+  return (
+    <nav class="pf-home__signs" aria-label="Choose your Sun sign">
+      <ul>
+        {SIGNS.map((sign) => (
+          <li key={sign.slug}>
+            <a
+              class="pf-home__sign"
+              href={`/profile/?sun=${sign.slug}`}
+              style={`--sign:${sign.hue}`}
+              onClick={(event) => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                onChoose(sign);
+              }}
+            >
+              <img src={`/assets/zodiac-icons/128/${sign.slug}.webp`} width="44" height="44" alt="" loading="lazy" decoding="async" />
+              <span>{sign.name}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function Row({ href, kicker, children, mark, attrs }: {
+  href: string;
+  kicker: ComponentChildren;
+  children: ComponentChildren;
+  mark?: ComponentChildren;
+  attrs?: Record<string, string>;
+}) {
+  return (
+    <li>
+      <a class="pf-home__row" href={href} {...attrs}>
+        {mark}
+        <span class="pf-home__row-body">
+          <em class="pf-home__row-kicker">{kicker}</em>
+          <span class="pf-home__row-text">{children}</span>
+        </span>
+        <Go />
+      </a>
+    </li>
+  );
+}
+
+function PlusMark() {
+  return <span class="pf-home__plus" aria-hidden="true">+</span>;
+}
+
+export default function ProfileIdentity({
+  accountBound = false,
+  sunSignLines = {},
+  datedSunSignLines = {},
+  editionDate = '',
+}: Props) {
   const { profile, ready: profileReady } = useProfile();
   const surface = useProfileSurface(accountBound);
-  const ready = profileReady && surface;
   const me = useMe();
+  const circle = useCircle();
+  const [sun, setSun] = useState<Sign | null>(null);
+  const [signRead, setSignRead] = useState(false);
+  const [signError, setSignError] = useState<string | null>(null);
+  const ready = profileReady && surface && signRead;
   const self = useMemo(() => (ready ? explicitSelfChart(profile.charts) : null), [ready, profile.charts]);
+  const state: HomeState | null = ready ? (self ? 'chart' : sun ? 'sun' : 'none') : null;
   const savedName = resolvedDisplayName(me, self?.name ?? null);
   const hue = self ? savedChartSunHue(self) : null;
+  const [now] = useState(() => new Date());
+  const people = useMemo(() => buildPeople(profile.charts, circle, now), [profile.charts, circle, now]);
+  const kept = profile.charts.length > 0 || sun !== null || circle.length > 0 || Boolean(me.displayName || me.photo);
   const [panel, setPanel] = useState<Panel>(null);
-  // While you type a new name, the header shows it (and its initial) live.
+  // While you type a new name, the photo disc shows it (and its initial) live.
   const [draft, setDraft] = useState<string | null>(null);
-  const headRef = useRef<HTMLElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const photoButton = useRef<HTMLButtonElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const editFromPhoto = useRef(false);
   const openPhoto = () => { editFromPhoto.current = true; setPanel('edit'); };
   const closedPanel = useRef<Panel>(null);
   // A card waiting at the top of the page holds the one white action.
   const inboxHoldsPrimary = useInboxHoldsPrimary();
+  const yearAhead = useYearAheadLead(self?.id ?? null);
+  const savedReadings = useSavedReadings();
+  // The edition's lines say "today" only on their own UTC day; the server
+  // and the guard (EditionFreshnessGuard) date them otherwise, and so does this.
+  const [editionCurrent] = useState(() => (typeof window === 'undefined' ? false : isCurrentUtcEdition(editionDate)));
+  const signLine = (slug: string) => (editionCurrent ? sunSignLines[slug] : datedSunSignLines[slug]) ?? '';
 
   useDocumentIdentity(self, savedName, hue);
+  useRootMarks(state, sun, kept, leadsWithHouse(self));
+
+  useEffect(() => {
+    const sync = () => {
+      setSun(readHomeSign());
+      setSignRead(true);
+    };
+    sync();
+    window.addEventListener('zodiacs:profile-sun-sign', sync);
+    window.addEventListener('zodiacs:profile-access', sync);
+    return () => {
+      window.removeEventListener('zodiacs:profile-sun-sign', sync);
+      window.removeEventListener('zodiacs:profile-access', sync);
+    };
+  }, []);
 
   // "Send your card" elsewhere on the page (your people, a received card)
-  // opens the same sign-level big three card as the header's link.
+  // opens the same sign-level big three card as the header's button.
   useEffect(() => {
     const open = () => {
       if (!self) return;
@@ -201,75 +383,210 @@ export default function ProfileIdentity({ accountBound = false }: { accountBound
     closedPanel.current = null;
   }, [panel]);
 
-  if (!ready) return <Intro />;
+  // The wheel loads only once a chart is marked as yours.
+  const [ChartWheel, setChartWheel] = useState<ComponentType<{ chart: SavedChart }> | null>(null);
+  useEffect(() => {
+    if (state !== 'chart' || ChartWheel) return;
+    let alive = true;
+    void import('./profile-home/ChartHomeWheel').then(
+      (module) => { if (alive) setChartWheel(() => module.default); },
+      () => {},
+    );
+    return () => { alive = false; };
+  }, [state]);
+
+  const chooseSign = (sign: Sign) => {
+    runAfterProfileAccess(() => {
+      const stored = setProfileSunSign(sign.slug);
+      setSignError(stored ? null : STORAGE_ERROR);
+      setSun(sign);
+      // The picker goes; the reader lands on the sign that replaced it.
+      requestAnimationFrame(() => titleRef.current?.focus({ preventScroll: true }));
+    }, () => setSignError(t('en', 'profileSaveUnavailable')));
+  };
 
   const name = draft === null
     ? savedName
     : cleanDisplayName(draft) ?? resolvedDisplayName(DEFAULT_ME, self?.name ?? null);
-  const placements = self ? chartPlacements(self) : [];
-  const lead = self ? todayLead(self) : null;
   const close = () => {
     closedPanel.current = panel;
     setPanel(null);
   };
+  const show = (which: HomeState) => state === null || state === which;
+  const lead = state === 'chart' && self ? todayLead(self) : null;
+  const primary = `btn ${inboxHoldsPrimary ? 'btn--ghost' : 'btn--primary'} pf-home__wide`;
+
+  const title = state === null ? TITLE.none : state === 'sun' ? sun!.name : TITLE[state];
 
   return (
     <>
-    <header class="pf-me" style={hue ? `--sign:${hue}` : undefined} ref={headRef} data-profile-identity>
-      <div class="pf-me__id">
-        <div class="pf-me__initial">
-          {me.photo ? (
-            <button class="pf-photo-button" type="button" ref={photoButton} onClick={openPhoto} aria-label="Change profile photo">
-              <img class="pf-photo" src={me.photo} alt="Your profile photo" width="72" height="72" /><span class="pf-photo-button__edit"><PhotoMark /></span>
-            </button>
-          ) : name === null ? (
-            <button class="initial initial--unnamed pf-me__add-name" type="button" ref={photoButton} onClick={openPhoto} aria-label="Add profile photo">
-              <PhotoMark />
-            </button>
-          ) : (
-            <button class="pf-photo-button" type="button" ref={photoButton} onClick={openPhoto} aria-label="Add profile photo">
-              <Initial name={name} hue={hue} /><span class="pf-photo-button__edit"><PhotoMark /></span>
-            </button>
-          )}
-        </div>
-        <div class="pf-me__text">
-          <em class="kicker">Your page</em>
-          <h1 class="display">{name ?? (self ? 'Your chart' : 'Your charts, today and ahead.')}</h1>
-          <PlacementList placements={placements} />
-        </div>
-      </div>
+      <section
+        class="pf-home pf-me"
+        data-pf-live={state ? '' : undefined}
+        data-pf-state={state ?? undefined}
+        style={hue ? `--sign:${hue}` : undefined}
+        aria-labelledby="pf-home-title"
+        data-profile-identity
+      >
+        {show('sun') && <div class="pf-home__art" aria-hidden="true" />}
 
-      {!self && panel === null && <p class="pf-me__intro">Keep your birth chart and the people you’ve added here. Today uses the chart you mark as yours; your timeline keeps the readings and observations you choose to save.</p>}
-      {lead && panel === null && (
-        <p class="pf-me__today" data-today-lead>
-          <span class="mono mono--label">
-            <time dateTime={lead.date}>{lead.date}</time>
-            {' · '}{moonPhaseLabel('en', lead.phase)}
-          </span>
-          <span class="pf-me__today-line">{lead.text}</span>
-        </p>
+        <div class="pf-home__top">
+          <em class="kicker pf-home__kicker">Your page</em>
+          <div class="pf-home__me">
+            <div class="pf-me__initial">
+              {state === null ? (
+                <span class="initial initial--unnamed pf-me__add-name" aria-hidden="true"><PhotoMark /></span>
+              ) : me.photo ? (
+                <button class="pf-photo-button" type="button" ref={photoButton} onClick={openPhoto} aria-label="Change profile photo">
+                  <img class="pf-photo" src={me.photo} alt="Your profile photo" width="40" height="40" /><span class="pf-photo-button__edit"><PhotoMark /></span>
+                </button>
+              ) : name === null ? (
+                <button class="initial initial--unnamed pf-me__add-name" type="button" ref={photoButton} onClick={openPhoto} aria-label="Add profile photo">
+                  <PhotoMark />
+                </button>
+              ) : (
+                <button class="pf-photo-button" type="button" ref={photoButton} onClick={openPhoto} aria-label="Add profile photo">
+                  <Initial name={name} hue={hue} /><span class="pf-photo-button__edit"><PhotoMark /></span>
+                </button>
+              )}
+            </div>
+            <button
+              class="pf-quiet pf-home__edit"
+              type="button"
+              ref={editButton}
+              aria-label="Edit profile"
+              aria-expanded={panel === 'edit'}
+              onClick={() => {
+                if (state === null) return;
+                editFromPhoto.current = false;
+                setPanel('edit');
+              }}
+            >
+              Edit
+            </button>
+          </div>
+        </div>
+
+        <h1 class="display pf-home__title" id="pf-home-title" ref={titleRef} tabIndex={-1}>
+          <span class="pf-home__title-text">{title}</span>
+        </h1>
+
+        {panel === 'edit' ? (
+          <EditPanel initialName={me.displayName ?? savedName ?? ''} initialPhoto={me.photo} onDraft={setDraft} onClose={close} />
+        ) : (
+          <>
+            {show('none') && (
+              <div class="pf-home__body" data-pf-body="none">
+                <Tiles cells={EMPTY_TILES} />
+                <p class="pf-home__lede">
+                  Start with one tap.{' '}
+                  <span class="pf-device__phone">Your sign is remembered on this phone.</span>
+                  <span class="pf-device__other">Your sign is remembered on this device.</span>
+                </p>
+                <SignPicker onChoose={chooseSign} />
+                {signError && state === 'none' && <p class="field__error" role="alert">{signError}</p>}
+                <a class="btn btn--ghost pf-home__wide" href="/birth-chart/"><span>Use my birth date for all three</span></a>
+              </div>
+            )}
+
+            {show('sun') && (
+              <div class="pf-home__body" data-pf-body="sun">
+                <Tiles cells={sun && state === 'sun' ? sunTiles(sun) : EMPTY_TILES} />
+                <p class="pf-home__lede">
+                  One of your three signs so far. The Moon and rising sign come from your birth date, time and place.{' '}
+                  <span class="pf-device__phone">About twenty seconds, and it stays on this phone.</span>
+                  <span class="pf-device__other">About twenty seconds, and it stays on this device.</span>
+                </p>
+                {signError && state === 'sun' && <p class="field__error" role="alert">{signError}</p>}
+                <a class={primary} href="/birth-chart/">
+                  <span>Find my Moon and rising</span><span class="orb" aria-hidden="true">↗</span>
+                </a>
+              </div>
+            )}
+
+            {show('chart') && (
+              <div class="pf-home__body" data-pf-body="chart">
+                <div class="pf-home__wheel">
+                  {state === 'chart' && self && ChartWheel && <ChartWheel chart={self} />}
+                </div>
+                <Tiles cells={state === 'chart' && self ? chartTiles(self) : EMPTY_TILES} />
+                <ul class="pf-home__rows pf-home__rows--lead">
+                  <Row
+                    href="/today/"
+                    kicker="Today for your chart"
+                    attrs={lead ? { 'data-today-lead': '' } : undefined}
+                  >
+                    {state !== 'chart' ? '' : lead ? lead.text : 'See where today’s sky falls in your chart.'}
+                  </Row>
+                </ul>
+                <div class="pf-home__actions">
+                  <a class={`btn ${inboxHoldsPrimary ? 'btn--ghost' : 'btn--primary'}`} href={self ? openChartHref(self) : '/birth-chart/'}>
+                    <span>Open my chart</span>
+                  </a>
+                  <a
+                    class="btn btn--ghost pf-me__share-action"
+                    href={self ? bigThreeCardHref(self) : '/big-three/'}
+                    {...(self ? { 'data-card-share-toggle': '' } : {})}
+                  >
+                    <span>Send my card</span>
+                  </a>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      {state !== null && !self && profile.charts.length > 0 && <SelfChooser charts={profile.charts} />}
+
+      {show('none') && (
+        <ul class="pf-home__rows" data-pf-rows="none" data-pf-pre={state === null ? '' : undefined}>
+          <Row href={SAMPLE_CHART_HREF} kicker="See a finished page">A sample chart, so you can see what you get</Row>
+        </ul>
       )}
 
-      {panel === null && (
-        <div class="pf-me__actions">
-          {self ? <>
-          <a class={`btn ${inboxHoldsPrimary ? 'btn--ghost' : 'btn--primary'}`} href="/today/">
-            <span>{t('en', 'openDailyBrief')}</span><span aria-hidden="true">↗</span>
-          </a>
-          <a class="pf-quiet pf-me__share-action" href={bigThreeCardHref(self)} data-card-share-toggle>
-            <span>Send your card</span><span aria-hidden="true">↗</span>
-          </a>
-          </> : <a class="pf-quiet pf-me__share-action" href="/birth-chart/">Make a birth chart <span aria-hidden="true">↗</span></a>}
-          <button class="pf-quiet" type="button" ref={editButton} onClick={() => { editFromPhoto.current = false; setPanel('edit'); }}>
-            Edit profile
-          </button>
-        </div>
+      {show('sun') && (
+        <ul class="pf-home__rows" data-pf-rows="sun" data-pf-pre={state === null ? '' : undefined}>
+          <Row
+            href="/today/"
+            kicker={<>Today for <span class="pf-home__sign-name">{state === 'sun' && sun ? sun.name : ''}</span></>}
+          >
+            {state === 'sun' && sun
+              ? <span key={sun.slug} data-edition-text data-edition-current={sunSignLines[sun.slug] ?? ''} data-edition-dated={datedSunSignLines[sun.slug] ?? ''} data-sign={sun.slug}>{signLine(sun.slug)}</span>
+              : SIGNS.map((sign) => (
+                <span key={sign.slug} data-edition-text data-edition-current={sunSignLines[sign.slug] ?? ''} data-edition-dated={datedSunSignLines[sign.slug] ?? ''} data-sign={sign.slug}>{signLine(sign.slug)}</span>
+              ))}
+          </Row>
+          <Row href="/compatibility/" kicker="People" mark={<PlusMark />}>Add someone to compare with</Row>
+        </ul>
       )}
-      {panel === 'edit' && (
-        <EditPanel initialName={me.displayName ?? savedName ?? ''} initialPhoto={me.photo} onDraft={setDraft} onClose={close} />
+
+      {show('chart') && (
+        <ul class="pf-home__rows" data-pf-rows="chart" data-pf-pre={state === null ? '' : undefined}>
+          <Row
+            href={people.length > 0 ? '#your-people' : '/birth-chart/someone-else/'}
+            kicker="People"
+            mark={<PlusMark />}
+          >
+            {state === 'chart' && people.length > 0
+              ? `${people.length === 1 ? 'One person' : `${people.length} people`} to compare with`
+              : 'Add someone to compare with'}
+          </Row>
+          <Row href="#year-ahead" kicker="Ahead">
+            {yearAhead ? yearAhead.line ?? 'Nothing major on your chart’s horizon in the next twelve months.' : 'The next twelve months for your chart.'}
+          </Row>
+          <Row
+            href={savedReadings && savedReadings.count > 0 ? '#living-chart' : '/today/#save-moment'}
+            kicker="Your saved readings"
+          >
+            {savedReadings === null
+              ? 'Readings and notes you keep from Today.'
+              : savedReadings.count === 0
+                ? 'Nothing saved yet. Keep a line from Today and it lands here.'
+                : `${savedReadings.count} saved so far, in date order.`}
+          </Row>
+        </ul>
       )}
-    </header>
-    {!self && profile.charts.length > 0 && <SelfChooser charts={profile.charts} />}
     </>
   );
 }
@@ -288,8 +605,8 @@ function EditPanel({ initialName, initialPhoto, onDraft, onClose }: {
   const photoInput = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
-  // The action row this replaces is gone, so focus moves in: to the name
-  // with a mouse or keyboard, to the panel on touch (no keyboard pop-up).
+  // The body this replaces is gone, so focus moves in: to the name with a
+  // mouse or keyboard, to the panel on touch (no keyboard pop-up).
   useEffect(() => {
     if (window.matchMedia?.('(pointer: fine)').matches) nameRef.current?.focus();
     else formRef.current?.focus({ preventScroll: true });
@@ -353,7 +670,7 @@ function EditPanel({ initialName, initialPhoto, onDraft, onClose }: {
           placeholder="A first name or nickname"
           onInput={onInput}
         />
-        <p class="field__help">Shown on this page and on any card you send. Its first letter is your initial.</p>
+        <p class="field__help">Shown on any card you send. Its first letter is your initial.</p>
       </div>
       {message && <p class="field__error" role="alert">{message}</p>}
       <div class="pf-me__panel-actions">
