@@ -597,9 +597,9 @@ async function drive(BASE, browser) {
   if (OUT) await fallbackMobile.screenshot({ path: `${OUT}/today-empty-375.png`, fullPage: true });
   await fallbackMobile.close();
 
-  // A phone that remembers a sign opens on that sign's reading: the whole
-  // card, on its painting, on the first screen above the tab bar, and nothing
-  // moves while the page loads.
+  // A phone that remembers a sign opens on that sign's reading: the card, on
+  // its painting, starts on the first screen with the start of its reading
+  // above the tab bar, and nothing moves while the page loads.
   const returningPhone = await newTodayPage(browser, {
     viewport: { width: 390, height: 664 },
     deviceScaleFactor: 2,
