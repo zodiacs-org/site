@@ -41,6 +41,18 @@ export const ACCOUNT_BOUNDARY_PROFILE_KEYS = [
   CIRCLE_KEY,
 ] as const;
 
+/**
+ * The two signs this browser remembers: the one picked on Today (also the
+ * profile's Sun sign, PROFILE_SUN_SIGN_KEY) and the one of the last sign guide
+ * read. They are browser state, not account data, so they stay out of
+ * ACCOUNT_BOUNDARY_PROFILE_KEYS, which also decides the sign-in hand-off and
+ * what an account switch archives and restores. Only account deletion with
+ * "Also remove this account's charts from this browser" removes them here,
+ * because the Privacy page calls that choice clearing this browser and says
+ * clearing this browser removes both signs.
+ */
+const REMEMBERED_SIGN_KEYS = ['zodiacs:today-sun-sign:v1', 'zodiacs:last-sign-guide:v1'] as const;
+
 interface LocalProfileArchiveV1 {
   version: typeof ARCHIVE_VERSION;
   accountId: string;
@@ -206,7 +218,12 @@ export function clearAccountBoundLocalProfileEverywhere(
   return { ok: true, restoredPreviousArchive: false };
 }
 
-/** Atomically clears active/profile archives plus this account's sync metadata. */
+/**
+ * Atomically clears active/profile archives plus this account's sync metadata,
+ * and the two signs this browser remembers. Called only for a deleted account
+ * that owns this browser, when "Also remove this account's charts from this
+ * browser" is chosen.
+ */
 export function clearAccountDataFromDevice(
   storage: AccountV2Storage,
   accountId: string,
@@ -222,6 +239,7 @@ export function clearAccountDataFromDevice(
     ACCOUNT_V2_RETAINED_OWNER_KEY,
     FIRST_READING_STORAGE_KEY,
     ...livingChartSyncMetadataKeys(accountId),
+    ...REMEMBERED_SIGN_KEYS,
   ];
   let before: Map<string, string | null> | null = null;
   try {
@@ -237,6 +255,8 @@ export function clearAccountDataFromDevice(
     storage.removeItem(ACCOUNT_V2_LOCAL_OWNER_KEY);
     storage.removeItem(ACCOUNT_V2_RETAINED_OWNER_KEY);
     livingChartSyncMetadataKeys(accountId).forEach((key) => storage.removeItem(key));
+    // This browser's owner chose to clear it: the remembered signs go too (see REMEMBERED_SIGN_KEYS).
+    REMEMBERED_SIGN_KEYS.forEach((key) => storage.removeItem(key));
   } catch {
     if (before) restoreSnapshot(storage, before);
     return { ok: false, restoredPreviousArchive: false };
