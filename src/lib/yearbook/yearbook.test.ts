@@ -27,13 +27,19 @@ import CoverPlate from '../../components/yearbook/CoverPlate';
 import CadenceRibbon from '../../components/yearbook/CadenceRibbon';
 import RhythmStrip, { stripLabels, stripLanes } from '../../components/yearbook/RhythmStrip';
 import * as views from '../../islands/Yearbook2027Checkout';
-import { RETURN_CHART_KEY, rememberReturnChart, savedChartRecord, takeReturnChart } from './keep-chart';
+import { PROFILE_ACCESS_EVENT, RETURN_CHART_KEY, openReturnChart, peekReturnChart, rememberReturnChart, savedChartRecord, tabStorage, takeReturnChart } from './keep-chart';
+import { deviceStorage, readUnlock, UNLOCK_KEY, writeUnlock } from './unlock';
+import { PROFILE_ACCESS_HEAD_SCRIPT } from '../account-v2/profile-access-page';
+import { ACCOUNT_V2_PROFILE_ACCESS_KEY } from '../account-v2/profile-access';
+import { profileAccessAllowed, type AccountV2ProfileAccessReader } from '../account-v2/profile-access-reader';
+import { loadProfile } from '../profile/read-store';
+import { EMPTY_PROFILE, PROFILE_KEY } from '../profile/schema';
 import { scoreTier } from '../year-score/tier';
 import { ALMANAC_CALENDAR_FILENAME, ALMANAC_PATH, ALMANAC_PREVIEW_CALENDAR_FILENAME, MONTH_INDEXES, monthKey, monthWindow } from './edition';
 import { almanacPage, almanacYearScoreSection } from './page';
 import { yearbookCover, yearbookCoverQuery, yearbookCoverShare, yearbookCoverShareText, yearbookCoverShareUrl } from './share';
 import type { StoryCardShareProps } from '../../components/StoryCardShare';
-import { confirmReturnedSession } from './checkout-client';
+import { confirmReturnedSession, redeemCode } from './checkout-client';
 import { CONTACT_CONFIDENCE_FAQ } from '../reading-confidence-note';
 import { yearSkyWords } from '../year-sky/copy';
 import { OG_EN } from '../../strings/seo.en.mjs';
@@ -634,8 +640,8 @@ describe('the gift card', () => {
     expect(arriving).toContain('greetCode();');
     // A scanned code that opens nothing fills the code box, open, so it can be checked by eye.
     expect(arriving).toMatch(/else if \('refused' in outcome\) \{\s*setArriving\(null\);\s*setCode\(arrived\);\s*setCodeOpen\(true\);\s*setCodeStatus\(C\.codeInvalid\);/u);
-    // The QR code encodes the card's address alone: a gift code unlocked on this device, else the sample's #redeem.
-    expect(island).toContain("const giftCode = unlock?.kind === 'gift' ? unlock.code : null;");
+    // The QR code encodes the card's address alone: a gift code bought on this device, else the sample's #redeem.
+    expect(island).toContain("const giftCode = unlock?.kind === 'gift' && !unlock.redeemed ? unlock.code : null;");
     expect(island).toContain('const giftUrl = giftCardUrl(giftCode);');
     expect(island.match(/encodeQr\(/gu)).toHaveLength(1);
     expect(island).toContain("qr.encodeQr(giftUrl, { level: 'M' })");
@@ -1011,17 +1017,26 @@ describe('the checkout switch', () => {
     it('opens the full year by itself on the way back from paying for a chart saved here', () => {
       const island = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
       const confirm = island.slice(island.indexOf('async function confirmSession('), island.indexOf('async function openArrivingCode('));
-      // The note of which saved chart to open is read once, after a final answer, and only a payment for yourself opens it.
-      expect(confirm.indexOf('keeper.takeReturnChart(keeper.tabStorage())')).toBeGreaterThan(confirm.indexOf("if ('unavailable' in outcome)"));
-      expect(confirm).toContain("keep(outcome.unlock, 'paid');");
-      expect(confirm).toContain("const chart = outcome.unlock.kind === 'self' && back ? loadProfile().charts.find((saved) => saved.id === back && readable(saved)) : undefined;");
-      expect(confirm).toContain("void openChart(chart, 'panel');");
+      // After a final answer: a refusal or a gift lets the note go unread; a payment for yourself keeps the unlock, then
+      // waits for this tab's saved charts before the note is read (the return from Stripe, below).
+      expect(confirm.indexOf("if ('refused' in outcome || outcome.unlock.kind !== 'self') keeper?.takeReturnChart(keeper.tabStorage());")).toBeGreaterThan(confirm.indexOf("if ('unavailable' in outcome)"));
+      expect(confirm.indexOf("keep(outcome.unlock, 'paid');")).toBeGreaterThan(-1);
+      expect(confirm.indexOf('returnWait.current = keeper.openReturnChart({ storage: keeper.tabStorage(), chose: () => readerChose.current, open: openReturnedChart });'))
+        .toBeGreaterThan(confirm.indexOf("keep(outcome.unlock, 'paid');"));
+      expect(island.match(/takeReturnChart\(/gu)).toHaveLength(1);
+      expect(island).not.toContain('loadProfile().charts.find((saved) => saved.id === back');
+      // Once it is read, the chart opens with all twelve months, the panel with the code above it.
+      const reopen = island.slice(island.indexOf('function openReturnedChart('), island.indexOf('async function openArrivingCode('));
+      expect(reopen).toContain('const chart = loadProfile().charts.find((saved) => saved.id === id && readable(saved));');
+      expect(reopen).toContain("void openChart(chart, 'panel');");
       // The note holds a saved chart's id, in this tab only, read once.
       const store = new Map<string, string>();
       const tab = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); }, removeItem: (key: string) => { store.delete(key); } };
       const id = '0b6f7a3e-2f1d-4f43-9c1e-6a1b2c3d4e5f';
       expect(rememberReturnChart(tab, id)).toBe(true);
       expect([...store.keys()]).toEqual([RETURN_CHART_KEY]);
+      expect(peekReturnChart(tab)).toBe(id);
+      expect(store.size).toBe(1);
       expect(takeReturnChart(tab)).toBe(id);
       expect(store.size).toBe(0);
       expect(takeReturnChart(tab)).toBeNull();
@@ -1036,6 +1051,119 @@ describe('the checkout switch', () => {
       expect(record.summary.bodies.length).toBe(chart.bodies.length);
       expect(record.summary.calendarChecked).toBe(true);
       expect(savedChartRecord({ entry: { id: 2027, name: '', date: '1998-03-20', time: '', timeKnown: true, city: null, calendar: 'gregorian' }, chart, date: '1998-03-20' }, '2026-12-10T00:00:00.000Z', id)).toBeNull();
+    });
+
+    it('goes ahead to payment with no chart to note, leaving no earlier note behind to open another chart', () => {
+      const store = new Map<string, string>();
+      const tab = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); }, removeItem: (key: string) => { store.delete(key); } };
+      const earlier = '0b6f7a3e-2f1d-4f43-9c1e-6a1b2c3d4e5f';
+      // An earlier visit to the payment page from a saved chart left its note in this tab.
+      expect(rememberReturnChart(tab, earlier)).toBe(true);
+      // Now a typed chart could not be saved (a full list of saved charts, or the account's access check said no):
+      // keepTypedChart answered null, and the earlier note goes, so the way back opens nothing.
+      expect(rememberReturnChart(tab, null)).toBe(false);
+      expect(store.size).toBe(0);
+      // A new chart replaces an earlier one.
+      rememberReturnChart(tab, earlier);
+      expect(rememberReturnChart(tab, '5d2c1b0a-9e8f-4a7b-8c6d-5e4f3a2b1c0d')).toBe(true);
+      expect([...store.entries()]).toEqual([[RETURN_CHART_KEY, '5d2c1b0a-9e8f-4a7b-8c6d-5e4f3a2b1c0d']]);
+      // The island notes whatever it has, null included, and only then starts the payment, whatever keepTypedChart answered.
+      const island = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
+      const keep = island.slice(island.indexOf('async function keepForReturn() {'), island.indexOf('async function redeem('));
+      expect(keep).toContain('keeper.rememberReturnChart(keeper.tabStorage(), id);');
+      expect(keep).not.toContain('if (id)');
+      expect(keep).toMatch(/\} catch \{\s*\}/u);
+      const buy = island.slice(island.indexOf('async function buy('), island.indexOf('async function keepForReturn('));
+      expect(buy.indexOf("if (kind === 'self') await keepForReturn();")).toBeLessThan(buy.indexOf('await client.startPayment(kind);'));
+      // keepTypedChart answers null, never throws, when the browser or the access check will not save.
+      const keeper = strip(readFileSync(resolve('src/lib/yearbook/keep-chart.ts'), 'utf8'));
+      const typed = keeper.slice(keeper.indexOf('export async function keepTypedChart('), keeper.indexOf('export function tabStorage('));
+      expect(typed).toContain("if (await ensureProfileWriteAccess(ACCESS_WAIT_MS) !== 'allowed') return null;");
+      expect(typed).toContain("if (status !== 'saved' && status !== 'updated') return null;");
+      expect(typed).toMatch(/\} catch \{\s*return null;\s*\}/u);
+    });
+
+    it('keeps a redeemed gift its recipient’s after a reload: no Send the gift, no Your code and gift card', () => {
+      const code = 'Z27G-ABCD-EFGH-JKMN-PQRS';
+      const token = `${Buffer.from(JSON.stringify({ e: 2027, k: 'gift', d: '2026-12-08' })).toString('base64url')}.${'A'.repeat(43)}`;
+      const giftUnlock = { edition: 2027 as const, kind: 'gift' as const, token, code };
+      const panel = (unlock: typeof giftUnlock & { redeemed?: boolean }, expanded: boolean) => renderHtml(h(views.UnlockPanel, {
+        C: CHECKOUT_WORDS, unlock, arrival: null, expanded, onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, cardOpen: false,
+      }));
+      // Reloaded, the page says nothing of how the unlock came (arrival null): the redeemed mark alone keeps the recipient's view.
+      for (const expanded of [false, true]) {
+        const html = panel({ ...giftUnlock, redeemed: true }, expanded);
+        for (const word of [CHECKOUT_WORDS.giftSend, CHECKOUT_WORDS.keptShowGift, CHECKOUT_WORDS.giftPrintCard, CHECKOUT_WORDS.giftReadyTitle]) expect(html, word).not.toContain(word);
+        for (const hook of ['data-yearbook-send-gift', 'data-yearbook-gift-print-open', 'data-yearbook-gift-toggle']) expect(html, hook).not.toContain(hook);
+      }
+      expect(panel({ ...giftUnlock, redeemed: true }, false)).toBe(`<p class="yb-unlock__line"><span>${CHECKOUT_WORDS.keptLine}</span><button type="button" class="yb-unlock__toggle" aria-expanded="false" aria-controls="yb-unlock-open" data-yearbook-kept="true">${CHECKOUT_WORDS.keptShow}</button></p>`);
+      expect(panel({ ...giftUnlock, redeemed: true }, true)).toContain(`<code>${code}</code>`);
+      // A gift bought on this device is still its buyer's to send after a reload.
+      expect(panel(giftUnlock, false)).toContain(CHECKOUT_WORDS.keptShowGift);
+      expect(panel(giftUnlock, true)).toContain(`<span>${CHECKOUT_WORDS.giftSend}</span>`);
+      // The mark is written and read with the rest of the unlock, as true or not at all; one kept before it existed reads as before.
+      const store = new Map<string, string>();
+      const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); } };
+      expect(writeUnlock(storage, { ...giftUnlock, redeemed: true })).toBe(true);
+      expect(JSON.parse(store.get(UNLOCK_KEY)!)).toEqual({ ...giftUnlock, redeemed: true });
+      expect(readUnlock(storage)).toEqual({ ...giftUnlock, redeemed: true });
+      expect(writeUnlock(storage, { ...giftUnlock, redeemed: false })).toBe(true);
+      expect(Object.keys(JSON.parse(store.get(UNLOCK_KEY)!))).toEqual(['edition', 'kind', 'token', 'code']);
+      store.set(UNLOCK_KEY, JSON.stringify(giftUnlock));
+      expect(readUnlock(storage)).toEqual(giftUnlock);
+      expect(readUnlock(storage)).not.toHaveProperty('redeemed');
+      store.set(UNLOCK_KEY, JSON.stringify({ ...giftUnlock, redeemed: 'yes' }));
+      expect(readUnlock(storage)).not.toHaveProperty('redeemed');
+      // The island gives the gift card and Send the gift a real code only for a gift bought here.
+      const island = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
+      expect(island).toContain("const giftCode = unlock?.kind === 'gift' && !unlock.redeemed ? unlock.code : null;");
+      expect(island.slice(island.indexOf('async function sendGift() {'), island.indexOf('function toggleGift() {'))).toContain('if (!giftCode || !C) return;');
+      expect(island).toContain('{unlocked && giftCode && giftSection}');
+    });
+
+    it('greets an arriving gift once: the panel under the chooser leaves the greeting to it and points up to the chooser', () => {
+      const unlock = { edition: 2027 as const, kind: 'gift' as const, token: 'x', code: 'Z27G-ABCD-EFGH-JKMN-PQRS', redeemed: true };
+      const panel = (greeted: boolean, expanded: boolean) => renderHtml(h(views.UnlockPanel, {
+        C: CHECKOUT_WORDS, unlock, arrival: 'code', greeted, expanded, onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, cardOpen: false,
+      }));
+      // While the chooser greets the reader, the panel directly beneath it does not say the same sentence again.
+      for (const expanded of [false, true]) {
+        const html = panel(true, expanded);
+        expect(html).not.toContain(CHECKOUT_WORDS.giftOpenTitle);
+        expect(html).not.toContain('yb-unlock__title');
+        expect(html).toContain(CHECKOUT_WORDS.giftOpenBody);
+      }
+      expect(panel(true, false)).toContain('data-yearbook-kept');
+      // Once a chart is open the chooser no longer greets, and the panel carries the title itself.
+      expect(panel(false, false)).toContain(`<h2 class="yb-unlock__title">${CHECKOUT_WORDS.giftOpenTitle}</h2>`);
+      const island = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
+      expect(island).toContain('greeted={welcome !== null}');
+      // The chooser sits above the panel, as its line says.
+      expect(CHECKOUT_WORDS.giftOpenBody).toBe('All twelve months of 2027 are open here. Open them from a chart above.');
+      expect(CHECKOUT_WORDS.unlockedBody).toContain('above');
+      for (const text of checkoutStrings()) expect(text, text).not.toMatch(/\bfrom a chart below\b/u);
+      const html = renderHtml(h(on.default, ISLAND_PROPS));
+      expect(html.indexOf('<form class="yb-chooser"')).toBeGreaterThan(-1);
+      expect(html.indexOf('<form class="yb-chooser"')).toBeLessThan(html.indexOf('<section class="yb-unlock"'));
+    });
+
+    it('says the real gift card’s QR code opens the 2027 almanac directly, as a scanned #gift= link does', () => {
+      expect(CHECKOUT_WORDS.giftSampleNote).toBe('This is how the printed card looks. The real card carries the gift code you get at checkout, and scanning its QR code opens the 2027 almanac directly.');
+      expect(CHECKOUT_WORDS.giftSampleScan).toBe('On a real card, scanning the QR code opens the 2027 almanac directly. This sample opens the page.');
+      for (const text of [CHECKOUT_WORDS.giftSampleNote, CHECKOUT_WORDS.giftSampleScan]) {
+        expect(text).not.toMatch(/filled in|fills|code box/u);
+        expect(text).not.toMatch(DASHES);
+      }
+      const card = renderHtml(h(views.GiftCard, {
+        C: CHECKOUT_WORDS, open: true, code: null, to: '', from: '', note: '', lines: { to: '', from: '', note: '' }, qr: null, failed: false, sky: { eclipses: [], loops: [] },
+        onTo: () => {}, onFrom: () => {}, onNote: () => {}, onPrint: () => {}, onClose: () => {},
+      }));
+      expect(card).toContain(`<p class="yb-gift__intro">${CHECKOUT_WORDS.giftSampleNote}</p>`);
+      expect(card).toContain(`<p class="yb-gift__step">${CHECKOUT_WORDS.giftSampleScan}</p>`);
+      // What the words promise: a real card's code opens the year by itself where it lands, with nobody pressing Open with code.
+      expect(giftCardUrl('Z27G-ABCD-EFGH-JKMN-PQRS')).toBe(`${PAGE_URL}#gift=Z27G-ABCD-EFGH-JKMN-PQRS`);
+      const island = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
+      expect(island).toContain('if (scanned && !kept) { void openArrivingCode(scanned); return; }');
     });
 
     it('says what the full almanac adds in the printed rest of the year', () => {
@@ -1434,6 +1562,238 @@ describe('the return from Stripe', () => {
     const page = addressBar(`?session_id=${SESSION}`);
     expect(await confirmReturnedSession(SESSION, page)).toEqual({ unavailable: true });
     expect(page.calls).toEqual([]);
+  });
+
+  it('marks an unlock a code opened as redeemed, and never one a payment opened', async () => {
+    const GIFT = 'Z27G-ABCD-EFGH-JKMN-PQRS';
+    const GIFT_TOKEN = `${Buffer.from(JSON.stringify({ e: 2027, k: 'gift', d: '2026-12-08' })).toString('base64url')}.${'A'.repeat(43)}`;
+    const sent = answering(reply(200, { unlocked: true, kind: 'gift', edition: 2027, token: GIFT_TOKEN, giftCode: GIFT }), reply(200, PAID), reply(402, { error: 'refused' }));
+    // A code, from a #gift= link, a scanned card or the code box: the recipient's.
+    expect(await redeemCode(GIFT)).toEqual({ unlock: { edition: 2027, kind: 'gift', token: GIFT_TOKEN, code: GIFT, redeemed: true } });
+    // The buyer back from paying: not redeemed, so a gift bought here can be sent from here.
+    const paid = await confirmReturnedSession(SESSION, addressBar(`?session_id=${SESSION}`));
+    expect(paid).toEqual({ unlock: { edition: 2027, kind: 'self', token: TOKEN, code: CODE } });
+    expect((paid as { unlock: object }).unlock).not.toHaveProperty('redeemed');
+    // A code that opens nothing marks nothing.
+    expect(await redeemCode(GIFT)).toEqual({ refused: true });
+    // The server is told only the code or the session, never the mark.
+    expect(sent).toEqual([['/api/yearbook/verify', { giftCode: GIFT }], ['/api/yearbook/verify', { sessionId: SESSION }], ['/api/yearbook/verify', { giftCode: GIFT }]]);
+  });
+
+  describe('with the saved charts behind the account’s access check', () => {
+    const CHART_ID = '0b6f7a3e-2f1d-4f43-9c1e-6a1b2c3d4e5f';
+    const OTHER_ID = '5d2c1b0a-9e8f-4a7b-8c6d-5e4f3a2b1c0d';
+    const settleTasks = async () => { for (let turn = 0; turn < 5; turn += 1) await new Promise((done) => { setTimeout(done, 0); }); };
+
+    /** A chart saved in this browser, in the profile's own shape. */
+    function savedChart(id: string) {
+      const chart = computeChart({ utc: new Date(TIMED.utc), latitude: TIMED.latitude, longitude: TIMED.longitude, houseSystem: 'whole', timeKnown: true });
+      const city = { name: 'London', admin1: 'England', country: 'GB', lat: 51.5, lon: -0.12, tz: 'Europe/London', pop: 1 };
+      return savedChartRecord({ entry: { id: 2027, name: 'Mine', date: '1998-03-20', time: '06:00', timeKnown: true, city, calendar: 'gregorian' }, chart, date: '1998-03-20' }, '2026-12-10T00:00:00.000Z', id)!;
+    }
+
+    /**
+     * A page load back from Stripe with encrypted account sync on: the head script's own reader, locked as every page
+     * load starts; two charts saved in this browser; and this tab's note, from before paying, of the one paid from.
+     * `grant` and `deny` stand in for the account's access check (src/lib/account-v2/profile-access-bootstrap.ts): a
+     * grant is announced with zodiacs:profile-access, and a tab that stays locked announces nothing.
+     */
+    async function accountSyncPage({ syncOn = true } = {}) {
+      const memory = () => {
+        const store = new Map<string, string>();
+        return {
+          store,
+          get length() { return store.size; },
+          key: (index: number) => [...store.keys()][index] ?? null,
+          getItem: (key: string) => store.get(key) ?? null,
+          setItem: (key: string, value: string) => { store.set(key, String(value)); },
+          removeItem: (key: string) => { store.delete(key); },
+        };
+      };
+      const local = memory();
+      const session = memory();
+      const win = new EventTarget();
+      new Function('window', 'localStorage', 'sessionStorage', PROFILE_ACCESS_HEAD_SCRIPT)(win, local, session);
+      vi.stubGlobal('window', win);
+      vi.stubGlobal('localStorage', local);
+      vi.stubGlobal('sessionStorage', session);
+      vi.stubGlobal('document', { documentElement: { hasAttribute: (name: string) => syncOn && name === 'data-account-sync-v2' } });
+      local.setItem(PROFILE_KEY, JSON.stringify({ ...EMPTY_PROFILE, charts: [savedChart(CHART_ID), savedChart(OTHER_ID)] }));
+      expect(rememberReturnChart(tabStorage(), CHART_ID)).toBe(true);
+      // The check the way back waits on, as the save path loads it (src/lib/account-v2/profile-access-request.ts).
+      const request = await import('../account-v2/profile-access-request');
+      let settled = false;
+      let decide = () => {};
+      const decided = new Promise<void>((resolve) => { decide = resolve; });
+      let asked = 0;
+      request.setProfileAccessBootstrapImporterForTests(async () => {
+        asked += 1;
+        return { profileAccessDecision: () => decided, profileAccessSettled: () => settled };
+      });
+      const reader = Reflect.get(win, 'zodiacsProfileAccess') as AccountV2ProfileAccessReader;
+      return {
+        session,
+        asked: () => asked,
+        note: () => session.store.get(RETURN_CHART_KEY) ?? null,
+        grant() {
+          session.setItem(ACCOUNT_V2_PROFILE_ACCESS_KEY, JSON.stringify({ version: 1, mode: 'unowned' }));
+          reader.activateLease!();
+          win.dispatchEvent(new Event(PROFILE_ACCESS_EVENT));
+          settled = true;
+          decide();
+        },
+        deny() {
+          settled = true;
+          decide();
+        },
+        restore: () => request.setProfileAccessBootstrapImporterForTests(),
+      };
+    }
+
+    /** The payment is confirmed and kept, as the island's confirmSession and keep do, with the saved charts still locked. */
+    async function confirmPayment() {
+      answering(reply(200, PAID));
+      const outcome = await confirmReturnedSession(SESSION, addressBar(`?session_id=${SESSION}`));
+      if (!('unlock' in outcome)) throw new Error('the payment was not confirmed');
+      expect(writeUnlock(deviceStorage(), outcome.unlock)).toBe(true);
+      return outcome.unlock;
+    }
+
+    /** What the island's openReturnedChart does with the id: finds the chart saved here, if this tab may read it. */
+    function opener() {
+      const opened: string[] = [];
+      return { opened, open: (id: string) => { opened.push(loadProfile().charts.find((saved) => saved.id === id)?.id ?? `${id} unreadable`); } };
+    }
+
+    it('waits while the access check is pending, then opens the saved chart paid from, with all twelve months, once it grants', async () => {
+      const page = await accountSyncPage();
+      try {
+        await confirmPayment();
+        // The payment is confirmed while the check is still pending: the saved charts read as none.
+        expect(profileAccessAllowed()).toBe(false);
+        expect(loadProfile().charts).toEqual([]);
+        const { opened, open } = opener();
+        openReturnChart({ storage: tabStorage(), chose: () => false, open });
+        // Nothing opens yet, and the note stays in this tab, unread.
+        expect(opened).toEqual([]);
+        expect(page.note()).toBe(CHART_ID);
+        await settleTasks();
+        expect(page.asked()).toBe(1);
+        expect(opened).toEqual([]);
+        expect(page.note()).toBe(CHART_ID);
+        // The check grants this tab and says so: the chart paid from opens once, readable now, and the note is gone.
+        page.grant();
+        expect(opened).toEqual([CHART_ID]);
+        expect(page.note()).toBeNull();
+        // It opens with the payment's unlock kept on this device, so with all twelve months.
+        expect(compose(timed, readUnlock(deviceStorage()) !== null).months.filter((month) => month.open)).toHaveLength(12);
+        // The check's settled answer and later announcements open nothing more.
+        await settleTasks();
+        window.dispatchEvent(new Event(PROFILE_ACCESS_EVENT));
+        expect(opened).toEqual([CHART_ID]);
+      } finally {
+        page.restore();
+      }
+    });
+
+    it('never opens over a chart the reader opened while the payment was being confirmed', async () => {
+      const page = await accountSyncPage();
+      try {
+        let chose = false;
+        // While the verify request is in flight, the reader opens another saved chart themselves.
+        answering(() => { chose = true; return Promise.resolve(new Response(JSON.stringify(PAID), { status: 200 })); });
+        const outcome = await confirmReturnedSession(SESSION, addressBar(`?session_id=${SESSION}`));
+        expect('unlock' in outcome).toBe(true);
+        const { opened, open } = opener();
+        openReturnChart({ storage: tabStorage(), chose: () => chose, open });
+        // Their choice stands: the note goes at once, nothing waits on the check, and its grant opens nothing.
+        expect(page.note()).toBeNull();
+        page.grant();
+        await settleTasks();
+        expect(page.asked()).toBe(0);
+        expect(opened).toEqual([]);
+      } finally {
+        page.restore();
+      }
+    });
+
+    it('never opens over a chart the reader picked while the access check was still pending', async () => {
+      const page = await accountSyncPage();
+      try {
+        await confirmPayment();
+        let chose = false;
+        const { opened, open } = opener();
+        const wait = openReturnChart({ storage: tabStorage(), chose: () => chose, open });
+        expect(page.note()).toBe(CHART_ID);
+        // The reader picks or starts typing a chart of their own (the island's choose()): the note goes at once.
+        chose = true;
+        wait.cancel();
+        expect(page.note()).toBeNull();
+        page.grant();
+        await settleTasks();
+        expect(opened).toEqual([]);
+      } finally {
+        page.restore();
+      }
+    });
+
+    it('lets the note go, opening nothing, when the access check settles without granting this tab', async () => {
+      const page = await accountSyncPage();
+      try {
+        await confirmPayment();
+        const { opened, open } = opener();
+        openReturnChart({ storage: tabStorage(), chose: () => false, open });
+        await settleTasks();
+        expect(page.note()).toBe(CHART_ID);
+        // The check decides the tab stays locked, and announces nothing.
+        page.deny();
+        await settleTasks();
+        expect(page.note()).toBeNull();
+        expect(opened).toEqual([]);
+        // A later grant finds nothing waiting.
+        page.grant();
+        expect(opened).toEqual([]);
+      } finally {
+        page.restore();
+      }
+    });
+
+    it('opens at once with account sync off, loading no access check', async () => {
+      const page = await accountSyncPage({ syncOn: false });
+      try {
+        await confirmPayment();
+        const { opened, open } = opener();
+        openReturnChart({ storage: tabStorage(), chose: () => false, open });
+        expect(opened).toEqual([CHART_ID]);
+        expect(page.note()).toBeNull();
+        await settleTasks();
+        expect(page.asked()).toBe(0);
+      } finally {
+        page.restore();
+      }
+    });
+
+    it('is wired so a chart the reader opens, picks or starts typing always wins over the way back', () => {
+      const island = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
+      const choose = island.slice(island.indexOf('function choose() {'), island.indexOf('function submit('));
+      expect(choose).toContain('readerChose.current = true;');
+      expect(choose).toContain('returnWait.current?.cancel();');
+      const submit = island.slice(island.indexOf('function submit('), island.indexOf('async function openChart('));
+      expect(submit.indexOf('choose();')).toBeGreaterThan(-1);
+      expect(submit.indexOf('choose();')).toBeLessThan(submit.indexOf('void openChart('));
+      // Every way the chooser picks another chart: another saved chart, other details, the birth details' fields, back to the saved ones.
+      for (const handler of [
+        'onClick={() => { choose(); clear(); setEntering(true); }}',
+        'onChange={(event) => { choose(); clear(); setSelected(event.currentTarget.value); }}',
+        'onClick={() => { choose(); setEntering(true); }} data-yearbook-enter',
+        'onChange={(patch) => { choose(); clear(); setEntry((current) => ({ ...current, ...patch })); }}',
+        'onClick={() => { choose(); clear(); setEntering(false); }}',
+      ]) expect(island, handler).toContain(handler);
+      // The wait is let go when the island goes.
+      const unmount = island.slice(island.indexOf('useEffect(() => () => {'), island.indexOf('const click = (event: MouseEvent) => {'));
+      expect(unmount).toContain('clearGiftPrint.current?.();');
+      expect(unmount).toContain('returnWait.current?.cancel();');
+    });
   });
 
   it('is wired so the island keeps an unconfirmed session for Try again and says what to do after a refusal', () => {

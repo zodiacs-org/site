@@ -76,7 +76,12 @@ export async function confirmReturnedSession(sessionId: string, address: Address
   return outcome;
 }
 
-/** Opens the almanac with a code: a gift, or a buyer's own on another device. */
-export function redeemCode(code: string): Promise<VerifyOutcome> {
-  return verify({ giftCode: code });
+/**
+ * Opens the almanac with a code: a gift, or a buyer's own on another device.
+ * The unlock it gives is marked redeemed, so this device, after a reload too,
+ * never offers to send the gift on: that is for the device it was bought on.
+ */
+export async function redeemCode(code: string): Promise<VerifyOutcome> {
+  const outcome = await verify({ giftCode: code });
+  return 'unlock' in outcome ? { unlock: { ...outcome.unlock, redeemed: true } } : outcome;
 }

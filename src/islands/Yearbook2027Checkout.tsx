@@ -13,8 +13,8 @@
  *   the full year's price and the two ways to buy it, with an unticked choice
  *   to save typed birth details on this device for the way back.
  * - UnlockPanel: the full year open on this device: what to do next (a gift's
- *   buyer leads with sending it), and the code with a copy button, an email to
- *   yourself and why to keep it.
+ *   buyer leads with sending it; its recipient is never offered that), and the
+ *   code with a copy button, an email to yourself and why to keep it.
  * - GiftCard: the printed gift card, a sample before buying and the real one
  *   once a gift is open here.
  */
@@ -151,11 +151,15 @@ export type UnlockArrival = 'paid' | 'code' | null;
  * printing its card, with opening the almanac a quiet link), and the code
  * itself with a copy button, an email to yourself and why to keep it. After
  * a code, which the reader already holds: the title and one line, with the
- * code a tap away. A device that already kept its unlock shows one line that
- * opens the same, gift card included for a gift. The email holds the code
- * and its reopen link and nothing else.
+ * code a tap away; while the chooser above greets the reader with that same
+ * title, the panel leaves it to the chooser and keeps its line. A device that
+ * already kept its unlock shows one line that opens the same, gift card
+ * included only for a gift bought on this device: a gift opened here with its
+ * code (unlock.redeemed) is the recipient's, after a reload too, and is never
+ * offered to send. The email holds the code and its reopen link and nothing
+ * else.
  */
-export function UnlockPanel({ C, unlock, arrival, expanded, onExpand, onCopy, onSend, onCard, cardOpen }: {
+export function UnlockPanel({ C, unlock, arrival, expanded, onExpand, onCopy, onSend, onCard, cardOpen, greeted = false }: {
   C: CheckoutWords;
   unlock: AlmanacUnlock;
   arrival: UnlockArrival;
@@ -165,23 +169,28 @@ export function UnlockPanel({ C, unlock, arrival, expanded, onExpand, onCopy, on
   onSend: () => void;
   onCard: () => void;
   cardOpen: boolean;
+  /** The chooser above already greets the reader with the code's title. */
+  greeted?: boolean;
 }) {
   const gift = unlock.kind === 'gift';
-  const buyer = arrival === 'paid' && gift;
-  const show = <button type="button" class="yb-unlock__toggle" aria-expanded="false" aria-controls="yb-unlock-open" onClick={onExpand} data-yearbook-kept>{gift && arrival === null ? C.keptShowGift : C.keptShow}</button>;
+  // Only a gift bought on this device is the buyer's to send; a redeemed one is the recipient's.
+  const sendable = gift && unlock.redeemed !== true;
+  const buyer = arrival === 'paid' && sendable;
+  const show = <button type="button" class="yb-unlock__toggle" aria-expanded="false" aria-controls="yb-unlock-open" onClick={onExpand} data-yearbook-kept>{sendable && arrival === null ? C.keptShowGift : C.keptShow}</button>;
   if (arrival === null && !expanded) return <p class="yb-unlock__line"><span>{C.keptLine}</span>{show}</p>;
   const title = buyer ? C.giftReadyTitle : arrival === 'code' ? (gift ? C.giftOpenTitle : C.codeOpenTitle) : C.unlockedTitle;
   const body = buyer ? C.giftReadyBody : arrival === 'code' ? C.giftOpenBody : C.unlockedBody;
+  const heading = arrival === 'code' && greeted ? null : <h2 class="yb-unlock__title">{title}</h2>;
   if (arrival === 'code' && !expanded) {
     return <div class="yb-unlock__open yb-unlock__open--brief" data-arrival="code" data-kind={unlock.kind}>
-      <h2 class="yb-unlock__title">{title}</h2>
+      {heading}
       <p class="yb-unlock__body">{body} {show}</p>
     </div>;
   }
-  // A recipient's gift needs no sending; the buyer's, or a gift this device kept, does.
-  const giftActions = gift && arrival !== 'code';
+  // A recipient's gift needs no sending; the buyer's, or a gift bought on this device and kept, does.
+  const giftActions = sendable && arrival !== 'code';
   return <div id="yb-unlock-open" class="yb-unlock__open" data-arrival={arrival ?? 'kept'} data-kind={unlock.kind}>
-    <h2 class="yb-unlock__title">{title}</h2>
+    {heading}
     <p class="yb-unlock__body">{body}</p>
     {giftActions && <div class={buyer ? 'yb-unlock__actions' : 'yb-unlock__actions yb-unlock__actions--quiet'}>
       <button type="button" class={buyer ? 'btn btn--primary' : 'btn btn--ghost'} onClick={onSend} data-yearbook-send-gift><span>{C.giftSend}</span>{buyer && <span class="orb" aria-hidden="true">↗</span>}</button>
@@ -202,9 +211,9 @@ export function UnlockPanel({ C, unlock, arrival, expanded, onExpand, onCopy, on
 /**
  * The gift card: the giver's optional lines, the card itself (the plate's
  * mark, the kicker, the lines, the QR code and the code, the lockup) and its
- * print button. A sample, marked so, until a gift is open on this device;
- * then the real code, and a QR code that opens the page with it filled in.
- * The lines are printed on the paper only.
+ * print button. A sample, marked so, until a gift bought on this device is
+ * open here; then the real code, and a QR code that opens the almanac with it
+ * directly. The lines are printed on the paper only.
  */
 export function GiftCard({ C, open, code, to, from, note, lines, qr, failed, sky, onTo, onFrom, onNote, onPrint, onClose, cardRef }: {
   C: CheckoutWords;

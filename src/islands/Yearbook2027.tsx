@@ -40,7 +40,11 @@
  * from Stripe, the session's id stays in the address until the payment is
  * confirmed or refused, so a reload or Try again can ask again
  * (confirmReturnedSession, in the checkout client); once it is confirmed, a
- * saved chart the reader paid from opens by itself with all twelve months.
+ * saved chart the reader paid from opens by itself with all twelve months as
+ * soon as this tab may read its saved charts (with account sync on, the
+ * account's access check can decide after the payment is confirmed), unless
+ * the reader has opened, picked or begun typing a chart of their own by then
+ * (openReturnChart, in src/lib/yearbook/keep-chart.ts).
  *
  * The cover card (AlmanacShare) is a story image of the cover, drawn on this
  * device only when asked for (src/lib/yearbook/cover-card.ts, loaded then),
@@ -55,7 +59,9 @@
  * the sample card; the names and the note a giver adds are printed and kept
  * nowhere else. A code arriving in the address (#gift=) leaves it as the page
  * opens; where codes can be used it opens the full year by itself, with no
- * price shown, and the chooser comes forward.
+ * price shown, and the chooser comes forward. A code opened here, from a link
+ * or the code box, keeps its unlock marked redeemed, so after a reload a
+ * gift's recipient is still never offered the buyer's way to send it on.
  *
  * Layout stability: the chooser keeps one reserved height from the server
  * render through hydration and the profile read; the code line under it keeps
@@ -101,7 +107,7 @@ import {
 } from '../lib/yearbook/edition';
 import { ALMANAC_WORDS as W, dayName } from '../lib/yearbook/copy';
 import type { CheckoutWords } from '../lib/yearbook/copy-checkout';
-import type { TypedReading } from '../lib/yearbook/keep-chart';
+import type { ReturnChartWait, TypedReading } from '../lib/yearbook/keep-chart';
 import type { UnlockArrival } from './Yearbook2027Checkout';
 import { eclipseMarks, PLANET_SIGN, retrogradeLoops } from '../lib/yearbook/sky-marks';
 import { almanacMinor } from '../lib/yearbook/guards';
@@ -589,6 +595,10 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   const birth = useRef<BirthDetails | null>(null);
   /** Where the open reading came from, in memory only, for the offer's save choice and the way back from paying. */
   const opened = useRef<Opened | null>(null);
+  /** The reader has opened, picked or begun typing a chart of their own: the way back from paying then opens nothing over it. */
+  const readerChose = useRef(false);
+  /** The way back from paying, while it waits for this tab's saved charts to be readable. */
+  const returnWait = useRef<ReturnChartWait | null>(null);
   const filling = useRef(false);
   const bookRef = useRef<HTMLElement>(null);
   /** The hero's button, wired once: it reads this render's state through here. */
@@ -604,8 +614,8 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
 
   const chosen = charts.find((chart) => chart.id === selected) ?? explicitSelfChart(charts) ?? charts[0] ?? null;
   const unlocked = unlock !== null;
-  // The card carries a real code only for a gift unlocked here; otherwise it is the sample.
-  const giftCode = unlock?.kind === 'gift' ? unlock.code : null;
+  // The card carries a real code only for a gift bought here; otherwise it is the sample. A gift opened here with its code is the recipient's, never to send on.
+  const giftCode = unlock?.kind === 'gift' && !unlock.redeemed ? unlock.code : null;
   const giftUrl = giftCardUrl(giftCode);
 
   useEffect(() => {
@@ -640,6 +650,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     worker.current?.terminate();
     pendingReject.current?.(new Error('cancelled'));
     clearGiftPrint.current?.();
+    returnWait.current?.cancel();
   }, []);
 
   // The hero's button jumps to the chooser by itself; once the island runs, the same click opens the birth details too.
@@ -776,9 +787,17 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     }
   }
 
+  /** The reader chose a chart themselves: the way back from paying stops waiting and opens nothing over it. */
+  function choose() {
+    readerChose.current = true;
+    returnWait.current?.cancel();
+    returnWait.current = null;
+  }
+
   function submit(event: Event) {
     event.preventDefault();
     if (busy) return;
+    choose();
     void openChart(!entering && chosen ? chosen : null);
   }
 
@@ -904,21 +923,29 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
       // Only a final answer lets the session go; while the server cannot be reached it is kept for Try again.
       setRetrySession('unavailable' in outcome ? sessionId : null);
       if ('unavailable' in outcome) { setCodeStatus(C.verifyError); showPanel(); return; }
-      // The note of which saved chart to open is read once, whatever the final answer.
       const keeper = await loadKeepChart().catch(() => null);
-      const back = keeper ? keeper.takeReturnChart(keeper.tabStorage()) : null;
+      // A refusal or a gift opens no saved chart: the note of one goes unread.
+      if ('refused' in outcome || outcome.unlock.kind !== 'self') keeper?.takeReturnChart(keeper.tabStorage());
       if ('refused' in outcome) { setCodeStatus(C.verifyRefused); showPanel(); return; }
       keep(outcome.unlock, 'paid');
-      const chart = outcome.unlock.kind === 'self' && back ? loadProfile().charts.find((saved) => saved.id === back && readable(saved)) : undefined;
-      if (chart) {
-        // Paid from a chart saved here: it opens with all twelve months, and the panel with the code comes into view above it.
-        setEntering(false);
-        setSelected(chart.id);
-        void openChart(chart, 'panel');
-      } else showPanel();
+      showPanel();
+      // Paid for yourself from a chart saved here: it opens once this tab may read its saved charts, which with account
+      // sync on can be after the payment is confirmed, and never over a chart the reader chose meanwhile.
+      if (keeper && outcome.unlock.kind === 'self') {
+        returnWait.current = keeper.openReturnChart({ storage: keeper.tabStorage(), chose: () => readerChose.current, open: openReturnedChart });
+      }
     } finally {
       setOfferBusy(null);
     }
+  }
+
+  /** The saved chart the reader paid from opens with all twelve months, and the panel with the code comes into view above it. */
+  function openReturnedChart(id: string) {
+    const chart = loadProfile().charts.find((saved) => saved.id === id && readable(saved));
+    if (!chart) return;
+    setEntering(false);
+    setSelected(chart.id);
+    void openChart(chart, 'panel');
   }
 
   /** A code from the address opens the year by itself; no offer or price shows while it is checked. */
@@ -969,8 +996,11 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   /**
    * Before paying for yourself: notes which saved chart to open on the way
    * back. Typed details are saved first, and only when the reader ticked the
-   * offer's choice; unticked, nothing typed is kept. Paying goes ahead whatever
-   * happens here.
+   * offer's choice; unticked, nothing typed is kept. With no chart to note
+   * (unticked, or a save the browser or the account's access check refused,
+   * a full list of saved charts among them), a note left by an earlier visit
+   * to the payment page is cleared, so the way back opens no other chart.
+   * Paying goes ahead whatever happens here.
    */
   async function keepForReturn() {
     const source = opened.current;
@@ -979,7 +1009,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
       const keeper = await loadKeepChart();
       if (!keeper) return;
       const id = 'saved' in source ? source.saved : saveChoice ? await keeper.keepTypedChart(source.typed) : null;
-      if (id) keeper.rememberReturnChart(keeper.tabStorage(), id);
+      keeper.rememberReturnChart(keeper.tabStorage(), id);
     } catch { /* paying goes ahead; the reader opens the year again from the chooser */ }
   }
 
@@ -1102,9 +1132,9 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
       <h2 class="yb-chooser__title">{W.chooserTitle}</h2>
       {welcome && <p class="yb-chooser__welcome" data-yearbook-welcome>{welcome}</p>}
       {!mounted ? null : !entering && charts.length > 0 ? <>
-        <p class="yb-chooser__lede">{W.savedLede(charts.length > 1 ? null : chosen?.name ?? null)} <button type="button" class="yb-chooser__switch" onClick={() => { clear(); setEntering(true); }}>{W.enterOther}</button></p>
+        <p class="yb-chooser__lede">{W.savedLede(charts.length > 1 ? null : chosen?.name ?? null)} <button type="button" class="yb-chooser__switch" onClick={() => { choose(); clear(); setEntering(true); }}>{W.enterOther}</button></p>
         <div class="yb-chooser__actions">
-          {charts.length > 1 && <select id="yb-chart" class="field__input yb-chooser__select" aria-label={W.chooserSaved} value={chosen?.id ?? ''} onChange={(event) => { clear(); setSelected(event.currentTarget.value); }}>
+          {charts.length > 1 && <select id="yb-chart" class="field__input yb-chooser__select" aria-label={W.chooserSaved} value={chosen?.id ?? ''} onChange={(event) => { choose(); clear(); setSelected(event.currentTarget.value); }}>
             {charts.map((chart) => <option key={chart.id} value={chart.id}>{chart.name}</option>)}
           </select>}
           <button class="btn btn--primary" disabled={busy} data-yearbook-open><OpenLabel busy={busy} unlocked={unlocked} /><span class="orb" aria-hidden="true">↗</span></button>
@@ -1113,14 +1143,14 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
       </> : !entering ? <>
         <p class="yb-chooser__lede">{W.enterLede}</p>
         <div class="yb-chooser__actions">
-          <button class="btn btn--primary" type="button" onClick={() => setEntering(true)} data-yearbook-enter><span>{W.enterButton}</span><span class="orb" aria-hidden="true">↗</span></button>
+          <button class="btn btn--primary" type="button" onClick={() => { choose(); setEntering(true); }} data-yearbook-enter><span>{W.enterButton}</span><span class="orb" aria-hidden="true">↗</span></button>
         </div>
       </> : <>
-        <SharingBirthForm locale="en" entry={entry} warm={engine} onChange={(patch) => { clear(); setEntry((current) => ({ ...current, ...patch })); }} />
+        <SharingBirthForm locale="en" entry={entry} warm={engine} onChange={(patch) => { choose(); clear(); setEntry((current) => ({ ...current, ...patch })); }} />
         <div class="yb-chooser__actions">
           <button class="btn btn--primary" disabled={busy} data-yearbook-open><OpenLabel busy={busy} unlocked={unlocked} /><span class="orb" aria-hidden="true">↗</span></button>
           {busy && <button class="btn btn--ghost" type="button" onClick={clear}>{W.cancel}</button>}
-          {charts.length > 0 && !busy && <button class="btn btn--ghost" type="button" onClick={() => { clear(); setEntering(false); }}>{W.useSaved}</button>}
+          {charts.length > 0 && !busy && <button class="btn btn--ghost" type="button" onClick={() => { choose(); clear(); setEntering(false); }}>{W.useSaved}</button>}
         </div>
         {charts.length === 0 && <p class="sharing-note">{W.saveHint} <a href={localizePath('en', '/birth-chart/')}>{W.saveChart} →</a></p>}
       </>}
@@ -1136,6 +1166,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
             C={C}
             unlock={unlock}
             arrival={arrival}
+            greeted={welcome !== null}
             expanded={keptOpen}
             onExpand={() => setKeptOpen(true)}
             onCopy={() => { void copyCode(); }}

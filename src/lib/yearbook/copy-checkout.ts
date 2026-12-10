@@ -73,7 +73,8 @@ export const CHECKOUT_WORDS = {
   giftOpenTitle: 'Your 2027 almanac gift is open',
   /** Beside either kind of code that arrives in a link: a gift's, or a buyer's own reopen link. */
   codeOpenTitle: 'Your 2027 almanac is open',
-  giftOpenBody: 'All twelve months of 2027 are open here. Open them from a chart below.',
+  /** The chart chooser sits above the panel this line is in. */
+  giftOpenBody: 'All twelve months of 2027 are open here. Open them from a chart above.',
 
   // ── The full year, open on this device ──────────────────────────────
   openUnlocked: 'Open the full almanac',
@@ -107,7 +108,7 @@ export const CHECKOUT_WORDS = {
   giftPreview: 'Preview the gift card',
   giftTitleSample: 'The gift card, as a sample',
   giftTitleReal: 'Your gift card',
-  giftSampleNote: 'This is how the printed card looks. The real card carries the gift code you get at checkout, and its QR code opens this page with that code filled in.',
+  giftSampleNote: 'This is how the printed card looks. The real card carries the gift code you get at checkout, and scanning its QR code opens the 2027 almanac directly.',
   giftRealNote: 'Add a line or two if you like, then print the card or save it as a PDF to send.',
   giftToLabel: 'For',
   giftFromLabel: 'From',
@@ -122,7 +123,7 @@ export const CHECKOUT_WORDS = {
   giftTo: (name: string) => `For ${name}`,
   giftFrom: (name: string) => `From ${name}`,
   giftScan: 'Scan the QR code with your phone’s camera, or go to the page below and enter this gift code:',
-  giftSampleScan: 'On a real card the QR code opens the almanac with its gift code filled in. This one opens the page.',
+  giftSampleScan: 'On a real card, scanning the QR code opens the 2027 almanac directly. This sample opens the page.',
   giftFine: 'The code opens all twelve months for whoever holds it. Your birth details stay on the phone or computer you type them into.',
   giftSampleFine: 'A sample: its code opens nothing. A real gift code opens all twelve months for whoever holds it.',
   giftSampleStamp: 'Sample card',

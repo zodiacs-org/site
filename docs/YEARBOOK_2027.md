@@ -114,7 +114,8 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   (`src/lib/year-sky/copy.ts`) and a short section on `/year-score/`
   (`almanacYearScoreSection`), which names January alone while checkout is off.
 - `src/pages/sitemap.xml.ts` (the page and both pages that link to it,
-  2026-12-08; the terms 2026-12-07; the privacy page 2026-12-07 and
+  2026-12-08, and the page again 2026-12-10 for ZOD-461; the terms
+  2026-12-07; the privacy page 2026-12-07 and
   2026-12-08), `scripts/check-dist.mjs` (sitemap total 1541, and the
   checkout-off guard on the built page),
   `api/_assistant/context.ts` (regenerated from the checkout-off description),
@@ -277,8 +278,20 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
   this chart" on the site does. Nothing typed is stored otherwise.
 - Before paying for yourself from a saved chart (or one just saved on
   request), the page notes that chart's id, and nothing else, in this tab's
-  session storage (`zodiacs.almanac-2027.return`); the confirmed payment reads
-  it once, removes it and opens that chart with all twelve months.
+  session storage (`zodiacs.almanac-2027.return`). Each "Unlock for myself"
+  replaces the note, or clears it when there is no chart to note (unticked,
+  or a save the browser or the account's access check refused, such as a full
+  list of saved charts), so a note from an earlier visit to the payment page
+  never opens another chart; paying goes ahead either way. Once the payment
+  is confirmed, the note waits, unread, until this tab may read its saved
+  charts: with account sync on, every page load starts with them locked until
+  the account's access check decides, which can be after the payment is
+  confirmed. When access is granted (`zodiacs:profile-access`), the page
+  reads the note once, removes it and opens that chart with all twelve
+  months; when the check settles without access, the note is removed and
+  nothing opens. If the reader opens, picks or starts typing a chart of their
+  own first, the note is removed and nothing opens over their choice
+  (`openReturnChart` in `src/lib/yearbook/keep-chart.ts`).
 - After a payment or a code, the code is shown to keep, with Copy code and
   "Email code to myself": a `mailto:` with no address whose subject and body
   hold only the code and its reopen link (`#gift=<code>`, either kind of
@@ -313,9 +326,15 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
   (`takeGiftHash`, `history.replaceState`), in every build, so the code is kept
   neither in the address bar nor in history; with checkout on, the page
   checks the code by itself, shows no price, offer or buy button while it
-  does, greets the reader in the chooser ("Your 2027 almanac gift is open")
-  and opens the birth details; a code that opens nothing fills the code box.
-  With checkout off nothing is said.
+  does, greets the reader in the chooser ("Your 2027 almanac gift is open"),
+  which the panel under it then does not repeat, and opens the birth details;
+  a code that opens nothing fills the code box. With checkout off nothing is
+  said.
+- An unlock a code opened here (from a link, a scanned card or the code box)
+  is kept marked `redeemed`, on this device only; one a payment made here
+  opened is not. Only an unmarked gift is the buyer's to send, so a gift's
+  recipient never sees "Send the gift" or "Your code and gift card", after a
+  reload too; an unlock kept before the mark existed reads as before.
 - The calendar file and the print edition carry no birth detail, but their
   dates come from the chart, so whoever has them may be able to work out the
   birthday; the privacy page says so in every build (dated 8 December 2026).
@@ -362,7 +381,9 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
   `src/lib/yearbook/checkout-client.ts`). No element answers to `#unlock`, so
   the page opens at its top while the panel under the chooser fills in below
   the first screen, then scrolls to it. A payment for yourself from a chart
-  saved here opens that chart with all twelve months by itself; a gift's
+  saved here opens that chart with all twelve months by itself, once this tab
+  may read its saved charts, and never over a chart the reader chose while
+  the payment was being confirmed (see "Privacy" above); a gift's
   buyer is led with "Send the gift" (the phone's share sheet, else the
   `#gift=` link copied, with words that name no one and no price) and "Print
   or save gift card", the almanac itself a quiet link.
@@ -385,9 +406,10 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
 - In the offer, "Preview the gift card" opens the card, inside the offer,
   with the sample code `Z27G-SAMPLE-2027`, which is not a code's shape and
   opens nothing, marked as a sample on screen and on paper, and a QR code to
-  the page's `#redeem` (which opens the code box). Once a gift is unlocked on
-  this device, "Print or save gift card" opens the same card under the
-  chooser with the real `Z27G-` code and a QR code to `#gift=<code>`.
+  the page's `#redeem` (which opens the code box). Once a gift bought on this
+  device is unlocked here, "Print or save gift card" opens the same card
+  under the chooser with the real `Z27G-` code and a QR code to
+  `#gift=<code>`, which opens the 2027 almanac directly when scanned.
 - The QR code comes from `src/lib/yearbook/qr.ts`, loaded when the card opens:
   an ISO/IEC 18004 encoder (byte mode, level M, Reed-Solomon, all eight masks
   with the penalty rules, the four-module quiet zone, one SVG path), tested
