@@ -32,14 +32,20 @@ import { LOCALIZED_ART_CARD_COPY, LOCALIZED_CHART_TWINS_ART_CARD_COPY } from './
 
 export const ART_CARD_DIR = '/assets/og/v8';
 
-/** The homepage card and the site's global fallback, served immutable under a dated name. */
-export const HOME_ART_CARD = `${ART_CARD_DIR}/home-20261207.jpg`;
+/**
+ * The homepage card and the site's global fallback, served immutable under a
+ * dated name: since 2026-12-10 cut from the v6 hero poster, the picture the
+ * homepage shows.
+ */
+export const HOME_ART_CARD = `${ART_CARD_DIR}/home-20261210.jpg`;
 
 /**
- * The 2026-10-19 homepage card, with the earlier headline, kept published
- * byte for byte for links already shared. It counts with the English art cards.
+ * The homepage cards it replaced, kept published byte for byte for links
+ * already shared: the 2026-10-19 card with the earlier headline and the
+ * 2026-12-07 card with the hero's headline on the earlier poster. They count
+ * with the English art cards.
  */
-export const REPLACED_HOME_ART_CARD = `${ART_CARD_DIR}/home-20261019.jpg`;
+export const REPLACED_HOME_ART_CARDS = Object.freeze([`${ART_CARD_DIR}/home-20261019.jpg`, `${ART_CARD_DIR}/home-20261207.jpg`]);
 
 /** @param {string} slug @param {string} caller */
 function knownSign(slug, caller) {
@@ -108,13 +114,23 @@ export function signArtCard(slug, locale = 'en') {
     : `${ART_CARD_DIR}/${locale}/sign/${sign}${paintingStamp('localizedSign')}.jpg`;
 }
 
+/** The date in the localized homepage cards' names: drawn from the v6 hero poster on 2026-12-10. */
+export const LOCALIZED_HOME_ART_CARD_STAMP = '20261210';
+
 /**
- * A localized homepage's card, and that locale's fallback: `es/home.jpg`. English keeps HOME_ART_CARD.
+ * A localized homepage's card, and that locale's fallback: `es/home-20261210.jpg`. English keeps HOME_ART_CARD.
  * @param {string} [locale]
  */
 export function homeArtCard(locale = 'en') {
-  return cardLocale(locale, 'homeArtCard') === 'en' ? HOME_ART_CARD : `${ART_CARD_DIR}/${locale}/home.jpg`;
+  return cardLocale(locale, 'homeArtCard') === 'en' ? HOME_ART_CARD : `${ART_CARD_DIR}/${locale}/home-${LOCALIZED_HOME_ART_CARD_STAMP}.jpg`;
 }
+
+/**
+ * The localized homepage cards on the earlier hero poster, under their plain
+ * names, kept published byte for byte for links already shared. They count
+ * with the localized cards.
+ */
+export const REPLACED_LOCALIZED_HOME_ART_CARDS = Object.freeze(ART_CARD_LOCALES.map((locale) => `${ART_CARD_DIR}/${locale}/home.jpg`));
 
 /** The locales that publish a daily horoscope page of their own (Spanish and Portuguese). */
 export const HOROSCOPE_ART_CARD_LOCALES = Object.freeze(
@@ -317,11 +333,56 @@ export const HOME_ART_CARD_COPY = Object.freeze({
 export const HOME_ART_CARD_ALT = 'Zodiacs homepage preview: the zodiac band from the hero film, with its pastel sign discs, and the headline “See yourself through your birth chart.”';
 
 /**
- * The homepage card's cut of the poster (public/assets/hero/zodiacs-hero-poster.jpg,
- * 1600 × 900), in the poster's own pixels: 1200 × 630 from (300, 150), drawn
- * at full size, so the sign discs from Virgo to Aquarius run across the top.
+ * The homepage cards' poster and its cut, in the poster's own pixels, for the
+ * English card and the four localized ones alike: the v6 poster (1600 × 900,
+ * the homepage hero's first frame) across its whole width at three quarters,
+ * 1600 × 840 from (-72, 0). The cut starts 72 pixels left of the poster, so
+ * the picture sits 54 pixels to the right, its left edge fading in from the
+ * void over HOME_ART_CARD_FADE pixels. The Sun medallion, the planets, the
+ * discs from Cancer to Scorpio and their figures are all in view; no cut of
+ * the whole width keeps every disc clear of the words, so the discs that come
+ * near them are dimmed where they sit (HOME_ART_CARD_DIMMED).
  */
-export const HOME_ART_CARD_CROP = Object.freeze({ x: 300, y: 150, width: 1200, height: 630 });
+export const HOME_ART_CARD_POSTER = 'public/assets/hero/zodiacs-hero-poster-v6.jpg';
+export const HOME_ART_CARD_CROP = Object.freeze({ x: -72, y: 0, width: 1600, height: 840 });
+/** The card pixels over which the picture's left edge fades in from the void. */
+export const HOME_ART_CARD_FADE = 64;
+
+/** The v6 poster's sign discs, centre and radius in its own pixels (measured 2026-12-10). */
+export const HOME_ART_CARD_DISCS = Object.freeze({
+  taurus: Object.freeze([447, 813, 65]),
+  gemini: Object.freeze([562, 642, 59]),
+  cancer: Object.freeze([703, 500, 55]),
+  leo: Object.freeze([870, 397, 52]),
+  virgo: Object.freeze([1050, 327, 51]),
+  libra: Object.freeze([1243, 293, 50]),
+  scorpio: Object.freeze([1443, 290, 49]),
+});
+
+/**
+ * The discs each homepage card dims where they sit: those whose square box
+ * comes within 12 pixels of the words' ink (the headline, the line under it
+ * and the footer row), measured on each card's own words on 2026-12-10. A
+ * dimmed disc sits as dim as the Cancer disc behind the words of the
+ * 2026-12-07 card, or dimmer; the others keep the picture's own light.
+ */
+export const HOME_ART_CARD_DIMMED = Object.freeze({
+  en: Object.freeze(['taurus', 'gemini']),
+  es: Object.freeze(['taurus', 'gemini', 'cancer']),
+  fr: Object.freeze(['taurus', 'gemini']),
+  it: Object.freeze(['taurus', 'gemini', 'cancer']),
+  pt: Object.freeze(['taurus', 'gemini', 'cancer']),
+});
+/** How dark a dimmed disc's shade is at its middle, and how it eases out: [radius × disc radius, share of that darkness]. */
+export const HOME_ART_CARD_DIM = 0.8;
+export const HOME_ART_CARD_DIM_FALLOFF = Object.freeze([[1, 1], [1.2, 0.8], [1.45, 0.48], [1.7, 0.2], [2, 0]]);
+
+/**
+ * A deeper shade behind the homepage cards' words, under the hero's scrim:
+ * the column of text is shaded further, easing out before the discs on the
+ * right, so every line reads at least as clearly as on the 2026-12-07 card.
+ */
+export const HOME_ART_CARD_TEXT_SHADE = 'linear-gradient(90deg, rgba(6, 7, 9, 0.4) 0%, rgba(6, 7, 9, 0.4) 36%, rgba(6, 7, 9, 0) 46%)';
 
 /** The homepage hero's scrim (src/pages/index.astro, `.hero__scrim`), layer by layer. */
 export const HOME_ART_CARD_SCRIM = Object.freeze([

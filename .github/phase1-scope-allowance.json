@@ -1,11 +1,8 @@
 {
   "version": 1,
-  "id": "privacy-sign-memory-locales-455dab1831d8",
-  "baseCommit": "455dab1831d83ac265df3b0ad4d5df4e63a89b10",
+  "id": "hero-derived-learn-7bae240e2b10",
+  "baseCommit": "7bae240e2b1006f5afa0a20981a7807db6eef341",
   "protectedPaths": [
-    "src/pages/es/privacy/index.astro",
-    "src/pages/fr/privacy/index.astro",
-    "src/pages/it/privacy/index.astro",
-    "src/pages/pt/privacy/index.astro"
+    "src/pages/learn/index.astro"
   ]
 }
