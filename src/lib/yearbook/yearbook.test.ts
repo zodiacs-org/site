@@ -37,6 +37,7 @@ import { EMPTY_PROFILE, PROFILE_KEY } from '../profile/schema';
 import { scoreTier } from '../year-score/tier';
 import { ALMANAC_CALENDAR_FILENAME, ALMANAC_PATH, ALMANAC_PREVIEW_CALENDAR_FILENAME, MONTH_INDEXES, monthKey, monthWindow } from './edition';
 import { almanacPage, almanacYearScoreSection } from './page';
+import { ALMANAC_LINK } from './link';
 import { yearbookCover, yearbookCoverQuery, yearbookCoverShare, yearbookCoverShareText, yearbookCoverShareUrl } from './share';
 import type { StoryCardShareProps } from '../../components/StoryCardShare';
 import { confirmReturnedSession, redeemCode } from './checkout-client';
@@ -810,6 +811,30 @@ describe('the checkout switch', () => {
       // The Year Ahead Score keeps its own free Offer in its structured data.
       expect(code(yearScore)).not.toMatch(/\$12|12\.00|checkout|full almanac|January is free/iu);
     });
+
+    it('keeps the link the birth chart and the good day finder show free of price and teaser words', () => {
+      expect(ALMANAC_LINK.href).toBe(ALMANAC_PATH);
+      for (const text of [ALMANAC_LINK.label, ALMANAC_LINK.rest, `${ALMANAC_LINK.label}${ALMANAC_LINK.rest}`]) {
+        expect(text, text).not.toMatch(SELLING);
+        for (const teaser of TEASERS) expect(text, text).not.toContain(teaser);
+        expect(text, text).not.toMatch(/[–—]/u);
+        expect(text, text).not.toMatch(/\bfree\b/iu);
+      }
+      expect(ALMANAC_LINK.rest).toBe(': focus days, turning points and reset days from your own birth chart.');
+      // Both pages print the shared words, and the birth chart only for the reader's own chart in English.
+      const chart = strip(readFileSync(resolve('src/islands/ChartCalculator.tsx'), 'utf8'));
+      const finder = strip(readFileSync(resolve('src/islands/GoodDayFinder.tsx'), 'utf8'));
+      const line = '<a href={ALMANAC_LINK.href}>{ALMANAC_LINK.label}</a>{ALMANAC_LINK.rest}</p>';
+      expect(chart).toContain(`{mode === 'full' && locale === 'en' && subjectMode === 'self' && (\n            <p class="calc__saved calc__almanac" data-almanac-link>${line}`);
+      expect(finder).toContain(`<p class="field__help good-days__almanac" data-almanac-link>${line}`);
+      for (const source of [chart, finder]) expect(source).not.toMatch(/copy-checkout|CHECKOUT_WORDS/u);
+    });
+
+    it('carries none of the words that tell a buyer to save their code', () => {
+      const html = renderHtml(h(off.default, ISLAND_PROPS));
+      expect(html).not.toContain('data-yearbook-recovery');
+      expect(html).not.toContain(CHECKOUT_WORDS.recoveryNote);
+    });
   });
 
   describe('on (PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1)', () => {
@@ -1174,6 +1199,26 @@ describe('the checkout switch', () => {
       const off = renderHtml(h(islandOff().RestOfYear, { months: compose(timed, false).months, offerWords: CHECKOUT_WORDS }));
       expect(off).toContain(ALMANAC_WORDS.appendixLede);
       expect(off).not.toContain(CHECKOUT_WORDS.appendixLede);
+    });
+
+    it('explains why a buyer must keep their code: no account and Zodiacs never keeps their email address', () => {
+      expect(CHECKOUT_WORDS.recoveryNote).toMatch(/^There is no account, and Zodiacs never keeps your email address \(Stripe takes it for your receipt\)\./u);
+      expect(CHECKOUT_WORDS.recoveryNote).toContain('reopen your 2027 almanac on any device');
+      expect(CHECKOUT_WORDS.recoveryNote).not.toMatch(/[–—]/u);
+      for (const kind of ['self', 'gift'] as const) {
+        const html = renderHtml(h(views.UnlockPanel, {
+          C: CHECKOUT_WORDS,
+          unlock: { edition: 2027, kind, token: 'x', code: kind === 'gift' ? 'Z27G-ABCD-EFGH-JKMN-PQRS' : 'Z27S-ABCD-EFGH-JKMN-PQRS' },
+          arrival: 'paid',
+          expanded: false,
+          onExpand: () => {},
+          onCopy: () => {},
+          onSend: () => {},
+          onCard: () => {},
+          cardOpen: false,
+        }));
+        expect(html).toContain(`<p class="sharing-note">${CHECKOUT_WORDS.recoveryNote}</p>`);
+      }
     });
   });
 

@@ -39,6 +39,21 @@
 .occasion-card__brand img { width: 24px; height: 24px; }
 .occasion__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
 
+/* The good day finder's reading of a planned day (src/lib/occasions/timing.ts): under the card, never on it or in its print. */
+.occasion-timing {
+  margin: 18px 0 0;
+  padding: 16px 20px;
+  border: 1px solid var(--hair-1);
+  border-radius: var(--r-md, 14px);
+  background: var(--void-1);
+  color: var(--ink-1);
+}
+.occasion-timing p { margin: 0; }
+.occasion-timing p + p { margin-top: 8px; }
+.occasion-timing__lead { font: 500 20px/1.35 var(--font-serif); color: var(--ink-0); }
+.occasion-timing__basis { color: var(--ink-3); font-size: var(--text-sm, 14px); }
+.occasion-timing__place { margin: 14px 0 0; }
+
 @media print {
   body * { visibility: hidden; }
   .occasion-card, .occasion-card * { visibility: visible; }
