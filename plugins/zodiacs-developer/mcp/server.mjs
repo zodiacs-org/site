@@ -11335,11 +11335,9 @@ function latestToday(now = /* @__PURE__ */ new Date()) {
 function birthDateRefusal(birthDate, now = /* @__PURE__ */ new Date()) {
   if (typeof birthDate !== "string" || !CIVIL_DATE.test(birthDate)) return null;
   if (birthDate > latestToday(now)) return "future_birth_date";
-  return underAge(birthDate, MINIMUM_AGE, now) ? "under_13" : null;
-}
-function underAge(birthDate, years2, now) {
   const today2 = earliestToday(now);
-  return birthDate > `${String(Number(today2.slice(0, 4)) - years2).padStart(4, "0")}${today2.slice(4)}`;
+  const thirteenYearsBefore = `${String(Number(today2.slice(0, 4)) - MINIMUM_AGE).padStart(4, "0")}${today2.slice(4)}`;
+  return birthDate > thirteenYearsBefore ? "under_13" : null;
 }
 
 // src/ai-tools/features/natal-chart.ts

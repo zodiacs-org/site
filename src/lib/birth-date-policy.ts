@@ -53,13 +53,9 @@ export function latestToday(now: Date = new Date()): string {
 export function birthDateRefusal(birthDate: string, now: Date = new Date()): BirthDateRefusal | null {
   if (typeof birthDate !== 'string' || !CIVIL_DATE.test(birthDate)) return null;
   if (birthDate > latestToday(now)) return 'future_birth_date';
-  return underAge(birthDate, MINIMUM_AGE, now) ? 'under_13' : null;
-}
-
-/** The birth date is less than `years` years before the earliest date anywhere on Earth. */
-function underAge(birthDate: string, years: number, now: Date): boolean {
   const today = earliestToday(now);
-  return birthDate > `${String(Number(today.slice(0, 4)) - years).padStart(4, '0')}${today.slice(4)}`;
+  const thirteenYearsBefore = `${String(Number(today.slice(0, 4)) - MINIMUM_AGE).padStart(4, '0')}${today.slice(4)}`;
+  return birthDate > thirteenYearsBefore ? 'under_13' : null;
 }
 
 /**
@@ -70,7 +66,10 @@ function underAge(birthDate: string, years: number, now: Date): boolean {
  * date returns false and is left to the form's own validation.
  */
 export function birthDateUnder18(birthDate: string, now: Date = new Date()): boolean {
-  return typeof birthDate === 'string' && CIVIL_DATE.test(birthDate) && underAge(birthDate, 18, now);
+  if (typeof birthDate !== 'string' || !CIVIL_DATE.test(birthDate)) return false;
+  const today = earliestToday(now);
+  const eighteenYearsBefore = `${String(Number(today.slice(0, 4)) - 18).padStart(4, '0')}${today.slice(4)}`;
+  return birthDate > eighteenYearsBefore;
 }
 
 /** The sentence a form shows for a refusal, exactly as the audit wrote it. */
