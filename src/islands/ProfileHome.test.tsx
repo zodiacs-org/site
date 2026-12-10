@@ -63,6 +63,10 @@ describe('your page header', () => {
     // Nothing that belongs to a chart marked as yours before one is read.
     expect(html).not.toContain('data-card-share-toggle');
     expect(html).not.toContain('data-today-lead');
+    // No control that would do nothing yet: "Edit" and the photo disc become
+    // buttons once the profile is read, so waiting for one waits for that.
+    expect(html).not.toContain('aria-label="Edit profile"');
+    expect(html).not.toMatch(/<button[^>]*aria-label="(?:Add|Change) profile photo"/u);
   });
 
   it('draws only what a saved chart settles on the wheel', () => {

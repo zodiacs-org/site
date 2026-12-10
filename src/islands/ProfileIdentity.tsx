@@ -450,20 +450,26 @@ export default function ProfileIdentity({
                 </button>
               )}
             </div>
-            <button
-              class="pf-quiet pf-home__edit"
-              type="button"
-              ref={editButton}
-              aria-label="Edit profile"
-              aria-expanded={panel === 'edit'}
-              onClick={() => {
-                if (state === null) return;
-                editFromPhoto.current = false;
-                setPanel('edit');
-              }}
-            >
-              Edit
-            </button>
+            {/* A button only once it works: before this browser's profile is
+                read the word holds its place, so nothing can be pressed that
+                would do nothing (and nothing moves when it becomes one). */}
+            {state === null ? (
+              <span class="pf-quiet pf-home__edit" aria-hidden="true">Edit</span>
+            ) : (
+              <button
+                class="pf-quiet pf-home__edit"
+                type="button"
+                ref={editButton}
+                aria-label="Edit profile"
+                aria-expanded={panel === 'edit'}
+                onClick={() => {
+                  editFromPhoto.current = false;
+                  setPanel('edit');
+                }}
+              >
+                Edit
+              </button>
+            )}
           </div>
         </div>
 
