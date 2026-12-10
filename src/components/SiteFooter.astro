@@ -79,7 +79,7 @@ const privacyHref = localizePath(locale, '/privacy/');
 const fontLicenseHref = locale === 'ru' ? '/fonts/OFL-golos-text.txt' : '/fonts/OFL-instrument-sans.txt';
 const consumerPath = stripLocale(Astro.url.pathname);
 const isRegistryWing = /^\/(?:terminal|registry|sdk|thesis|archive|disclosure)(?:\/|$)/.test(consumerPath);
-const suppressFooterEmailCapture = /^\/(?:birth-chart|horoscopes|profile)(?:\/|$)/.test(consumerPath);
+const suppressFooterEmailCapture = /^\/(?:birth-chart|horoscopes|profile|support)(?:\/|$)/.test(consumerPath);
 const terminalMarketNotice = Boolean(Astro.props.terminalMarketNotice);
 // The thesis is published in English only. Each catalog already names it
 // (footerThesis); the section locales carry no such message and keep the
