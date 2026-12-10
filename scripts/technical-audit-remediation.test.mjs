@@ -65,6 +65,7 @@ describe('technical audit remediation contracts', () => {
     expect(cacheFor('/assets/og/v2/share-pastel-wheel-20261019.png')).toBe('public, max-age=31536000, immutable');
     expect(cacheFor('/assets/og/v8/home-20261019.jpg')).toBe('public, max-age=31536000, immutable');
     expect(cacheFor('/assets/og/v8/home-20261207.jpg')).toBe('public, max-age=31536000, immutable');
+    expect(cacheFor('/assets/og/v8/home-20261210.jpg')).toBe('public, max-age=31536000, immutable');
     // `.v1` identifies the archive schema, not immutable content; the file is
     // appended repeatedly and must continue to revalidate.
     expect(cacheFor('/assets/data/registry-market-history.v1.json')).toBe('public, max-age=0, must-revalidate');
@@ -211,7 +212,7 @@ describe('technical audit remediation contracts', () => {
     expect(sitemap).toContain("const DELTAT_ATTRIBUTION_ROUTES = ['/methodology/', '/terms/'] as const;");
     expect(sitemap).toContain("'/about/', '/ask/', '/birth-chart/someone-else/', '/methodology/', '/privacy/', '/tools/',");
     for (const [page, path, modified] of [
-      [learn, '/learn/', '2026-11-30T00:00:00.000Z'],
+      [learn, '/learn/', '2026-12-10T00:00:00.000Z'],
       [houses, '/learn/houses/', '2026-10-16T00:00:00.000Z'],
     ]) {
       expect(page).toContain(`...editorialDates('${path}')`);
