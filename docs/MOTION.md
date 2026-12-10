@@ -31,7 +31,7 @@ on a phone, which turns with the scroll by the owner's request (see The dial tur
 | Forms, form controls, buttons, `details` / `summary` | None. Present from the first frame |
 | Whole sections and articles | None. Mark the cards and marks inside them instead |
 | Hero pictures and hero headings (LCP) | None |
-| A result the person just asked for | The 200 ms arrival in `src/styles/base.css` only. One exception, by the owner's choice: the brand ring on the birth chart's Sun card turns once (see The ring turn) |
+| A result the person just asked for | The 200 ms arrival in `src/styles/base.css` only. One exception, by the owner's choice: the brand ring on the birth chart's Sun card turns once (see The ring turn). The birth chart's five cards on a phone arrive with no motion at all and move only when the reader swipes or taps Next (see The chart's cards) |
 | Keyboard-driven actions | None |
 | Daily pages | No entrance motion at all |
 
@@ -280,6 +280,21 @@ person it was made for.
 | Reduced motion | The ring is drawn already turned. |
 | Read aloud | Nothing: the ring is `aria-hidden`, since the Sun sign is named in the card beside it. It shows a sign and nothing about the birth. |
 | Code | `src/lib/ring-turn.ts` (the geometry, held to `TILTED_RING_DOTS` by `ring-turn.test.ts`), `src/islands/RingTurn.tsx`, fetched when a full chart starts calculating, beside the engine, so the page's first load carries none of it. |
+
+## The chart's cards
+
+By the site owner's approval of the idea (10 December 2026, ZOD-467): on a
+phone, an English full birth chart opens with five cards in a row (Sun, Moon, Rising,
+one thing that stands out, the whole chart) above the full result, which
+stays as it was.
+
+| Part | Rule |
+| --- | --- |
+| Where | `/birth-chart/` in English, below 720px. Not on the translated pages, the Moon sign and rising sign tools, or the positions-only view a shared chart link opens. |
+| Arrival | None. The cards are drawn in the same render as the result, with their own sheet already loaded, and appear with it. |
+| Moving along | The row is the reader's own scroll, snapping card by card (`scroll-snap-type: x mandatory`); no script drags it. Next and Done move it one card with the browser's smooth scroll, and jump with reduced motion. "See the full result" scrolls down to the result the same way. |
+| Progress | Each card prints its own count and bars, so nothing follows the scroll and nothing changes as the row moves. |
+| Code | `src/islands/ChartReveal.tsx` with `src/styles/chart-reveal.css`, fetched beside the engine on a phone and waited for like the readings; what each card says is `src/lib/chart-reveal.ts`. |
 
 ## The dial turn
 
