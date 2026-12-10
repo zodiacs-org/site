@@ -49,10 +49,16 @@ describe('/apps/chatgpt/ copy', () => {
     expect(hub).not.toMatch(/awaiting OpenAI|Directory listings are currently in review/u);
   });
 
-  it('records the 0.7.3 update as approved and live, as the listing showed it on 8 December 2026', () => {
+  it('records the 0.7.5 update as live, as the listing and the server showed it on 10 December 2026', () => {
     expect(record).toContain('Status: **Published**');
-    expect(record).toContain("| Live version | 0.7.3, approved by OpenAI and published in ChatGPT's directory on 8 December 2026 |");
+    expect(record).toContain("| Live version | 0.7.5, published in ChatGPT's directory, verified on 10 December 2026 |");
+    expect(record).toContain('| Server | https://zodiacs.org/mcp, reporting 0.7.5 with 27 tools on 10 December 2026 |');
+    expect(record).toContain("version 0.7.5 published in ChatGPT's directory, with the same three starter\nprompts");
+    // The earlier live versions keep their dates.
     expect(record).toContain('saw "Version 0.7.3", the subtitle\n"Check the sky. Compare charts." and the three starter prompts below.');
+    expect(record).toContain('Dias published the 0.7.0 package, approved by OpenAI, on\n3 December 2026');
+    expect(record).toContain('(`RESUBMISSION-0.6.0.md`, 2 December 2026)');
+    expect(record).toContain('captures of the 0.7.3 panels, live when they were taken');
     expect(record).not.toMatch(/\| In review \||is in review|awaiting OpenAI/u);
     // The hero names the moment its card was checked, and that ChatGPT shows that card now 0.7.3 is live.
     expect(page).toContain("const heroCaption = 'A real Zodiacs card, as ChatGPT shows it. Checked at 14:00 UTC on 8 December 2026.';");

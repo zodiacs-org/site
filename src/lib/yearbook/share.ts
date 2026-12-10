@@ -13,10 +13,11 @@
  * - r: the rising sign, only with the Moon, when the birth time and place are
  *   known;
  * - v: the year score as the cover prints it, 0.0 to 10.0;
- * - p: the month paces the edition holds, each rounded to a whole number from
- *   0 to 10: January's alone for the January edition (p=7), or all twelve,
- *   comma separated, for the full year (p=7,8,6,5,6,7,8,9,7,3,6,7). Whole
- *   numbers keep the link short and say no more than the plate's rays show;
+ * - p: the month paces, each rounded to a whole number from 0 to 10: all
+ *   twelve, comma separated, in either edition (p=7,8,6,5,6,7,8,9,7,3,6,7);
+ *   a link made before every edition held the twelve may carry January's
+ *   alone (p=7), which still reads. Whole numbers keep the link short and say
+ *   no more than the plate's rays show;
  * - c: the reading's confidence, as the cover's basis prints it: 55 for a
  *   birth date, 70 for a date with a birth time and place
  *   (src/ai-tools/reading-confidence.ts). The share page and every picture
