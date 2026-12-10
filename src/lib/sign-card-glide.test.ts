@@ -19,7 +19,6 @@ const css = signCardGlideCss({
   signCard: (slug: string) => `.card[data-sign="${slug}"]`,
   card: '.card',
   maxWidth: 760,
-  restTop: 240,
   enter: 'card-in',
 });
 
@@ -63,10 +62,13 @@ const splitTop = (value: string) => value.match(/calc\([^()]*(?:\([^()]*\)[^()]*
 
 describe('the sign card dial', () => {
   it('turns only where scroll-driven animations run and motion is welcome', () => {
-    expect(css.startsWith('@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {@supports (animation-timeline: view()) and (animation-range: normal) {')).toBe(true);
+    expect(css.startsWith('@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {@supports (animation-timeline: scroll()) and (animation-range: normal) {')).toBe(true);
     expect(css).not.toMatch(/sign-card\/[a-z]+-720\.webp/);
     expect(css).toContain(`@keyframes sign-card-turn{from{rotate:0deg;animation-timing-function:cubic-bezier(0.333, 0.667, 0.667, 1)}to{rotate:${SIGN_CARD_DIAL.turn}deg}}`);
-    expect(css).toContain('animation-range:normal, exit -240px exit 0px');
+    // The turn follows the page's scroll from its top, never the card's place
+    // on the screen, which moves with the height of each day's text above it.
+    expect(css).toContain('animation-timeline:auto, scroll(root block);animation-range:normal, 0px 240px}');
+    expect(css).not.toMatch(/view-timeline|view\(|exit /);
     for (const slug of slugs) {
       expect(css).toContain(`.card[data-sign="${slug}"]{--sign-card-dial:url('${signCardDialUrl(slug)}');--sign-card-figure:url('${signCardFigureUrl(slug)}')}`);
     }
