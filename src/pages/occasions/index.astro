@@ -10,7 +10,7 @@ import { launchFlagOn } from '../../lib/launch-flags';
 import { artPageCard, artPageCardAlt } from '../../lib/og-art-cards.mjs';
 
 const accountSaves = accountSavesEnabled({ PUBLIC_ACCOUNT_SAVES_ENABLED: process.env.PUBLIC_ACCOUNT_SAVES_ENABLED });
-// The good day finder (PUBLIC_GOOD_DAYS_ENABLED): the FAQ answer and the list line point to it only while it is on.
+// The good day finder (PUBLIC_GOOD_DAYS_ENABLED): the FAQ answer, the list line and the card's timing note point to it only while it is on.
 const goodDaysEnabled = launchFlagOn('PUBLIC_GOOD_DAYS_ENABLED');
 
 const faq = [
@@ -21,8 +21,8 @@ const faq = [
   {
     q: 'Can it pick the best date for a wedding?',
     a: goodDaysEnabled
-      ? 'This card shows the sky for the date you choose. To search a range, the good day finder at zodiacs.org/good-days/ reads every day for a wedding, a move, a new job or another goal, with astrological reasons for each. Those readings are interpretations, not guarantees; the choice stays yours.'
-      : 'This card shows the sky for the date you choose. The Zodiacs assistant can rate dates and suggest promising days in a range, with astrological reasons for each. Those ratings are interpretations, not guarantees; the choice stays yours.',
+      ? 'This card shows the sky for the date you choose. For a wedding, a move or a new job on a day still to come, with the place added, the page also says when tradition would pass over that day, in the good day finder’s own words. To search a range, the good day finder at zodiacs.org/good-days/ reads every day for a wedding, a move, a new job or another goal, with astrological reasons for each. Those readings are interpretations, not guarantees; the choice stays yours.'
+      : 'This card shows the sky for the date you choose. For a wedding, a move or a new job on a day still to come, with the place added, the page also says when tradition would pass over that day. The Zodiacs assistant can rate dates and suggest promising days in a range, with astrological reasons for each. Those ratings are interpretations, not guarantees; the choice stays yours.',
   },
   {
     q: 'Do I need the time?',
@@ -69,7 +69,7 @@ const jsonLd = [
         evening: golden hour, sunset, the Moon and the planets you can see after dark. Print it, or share its link.
       </p>
     </div>
-    <OccasionSky client:load />
+    <OccasionSky client:load goodDays={goodDaysEnabled} />
     <noscript>
       <p>This card is worked out in your browser and needs JavaScript. Enable it and reload.</p>
     </noscript>
