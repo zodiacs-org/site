@@ -71,18 +71,21 @@ function cardLocale(locale, caller) {
  * English sign guide and horoscope cards and the Spanish and Portuguese
  * horoscope cards into a folder of their own (SIGN_PAINTING_ART_CARD_DIR,
  * owner-approved 2026-12-09), under their plain names and their own ceiling.
+ * The sign pair cards followed them there on 2026-12-10, in a layout of
+ * their own, under a ceiling of their own (SIGN_PAINTING_PAIR_ART_CARD_DIR).
  */
 export const SIGN_PAINTING_CARD_STAMP = '20261209';
 export const SIGN_PAINTING_ART_CARD_DIR = '/assets/og/v9';
 
 /**
- * The families drawn again on the 2026-12-09 paintings. The pair cards keep
- * the earlier paintings: their layout mirrors one painting to face the other,
- * which turns the new band's glyphs backwards and sets the two figures on top
- * of each other, so they wait for a layout of their own
- * (docs/platform/zodiacs-ai/CARD-ART.md).
+ * The families drawn again on the 2026-12-09 paintings: all of them. The pair
+ * cards' earlier layout mirrored one painting to face the other, which turned
+ * the new band's glyphs backwards and set the two figures on top of each
+ * other, so they were drawn again a day later in a layout made for the new
+ * paintings (owner-chosen from mockups, 2026-12-10;
+ * docs/platform/zodiacs-ai/CARD-ART.md).
  */
-export const SIGN_PAINTING_REDRAWN = Object.freeze({ sign: true, horoscope: true, localizedSign: true, localizedHoroscope: true, pair: false });
+export const SIGN_PAINTING_REDRAWN = Object.freeze({ sign: true, horoscope: true, localizedSign: true, localizedHoroscope: true, pair: true });
 
 /** @param {keyof typeof SIGN_PAINTING_REDRAWN} family */
 const paintingStamp = (family) => (SIGN_PAINTING_REDRAWN[family] ? `-${SIGN_PAINTING_CARD_STAMP}` : '');
@@ -258,7 +261,9 @@ export const LOCALIZED_ART_CARDS = Object.freeze([
  * The cards in SIGN_PAINTING_ART_CARD_DIR, on the 2026-12-09 paintings: the
  * English sign guides in zodiac order, each sign's seven horoscopes, then the
  * Spanish and Portuguese daily horoscopes, under a ceiling of their own.
- * `npm run data:og -- --only-v9-art-cards` draws them alone.
+ * `npm run data:og -- --only-v9-art-cards` draws them alone. The sign pair
+ * cards share the folder, in `pair/` under a ceiling of their own
+ * (PAIR_ART_CARDS, SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES).
  */
 export const SIGN_PAINTING_ART_CARDS = Object.freeze([
   ...OG_SIGNS.map((sign) => signArtCard(sign.slug)),
@@ -883,7 +888,11 @@ export const ART_PAGE_CARD_ACCENT = 64;
 
 // ── The 78 sign pair cards ─────────────────────────────────────────────────
 
-/** The sign pair cards' folder and its own ceiling. */
+/**
+ * The sign pair cards' folder in v8 and its ceiling. Since 2026-12-10 it holds
+ * the cards on the earlier sign paintings (REPLACED_PAIR_ART_CARDS), kept
+ * published byte for byte for links already shared.
+ */
 export const PAIR_ART_CARD_DIR = `${ART_CARD_DIR}/pair`;
 export const PAIR_ART_CARDS_MAX_TOTAL_BYTES = 10 * 1024 * 1024;
 
@@ -895,12 +904,14 @@ export const PAIR_ART_CARDS_MAX_TOTAL_BYTES = 10 * 1024 * 1024;
 export const SIGN_PAINTING_PAIR_ART_CARD_DIR = `${SIGN_PAINTING_ART_CARD_DIR}/pair`;
 export const SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES = 6 * 1024 * 1024;
 
-/** What each sign's painting shows, for the alt text. */
+/** What each sign's figure on the 2026-12-09 paintings is, for the alt text. */
 const SIGN_FIGURES = Object.freeze({
   aries: 'ram', taurus: 'bull', gemini: 'twins', cancer: 'crab', leo: 'lion', virgo: 'maiden with a sheaf of wheat',
-  libra: 'figure holding the scales', scorpio: 'scorpion', sagittarius: 'centaur archer', capricorn: 'sea-goat',
+  libra: 'scales', scorpio: 'scorpion', sagittarius: 'centaur archer', capricorn: 'sea-goat',
   aquarius: 'water bearer', pisces: 'two fish',
 });
+/** The figures named in the plural. */
+const PLURAL_FIGURES = Object.freeze(['gemini', 'libra', 'pisces']);
 
 /** The 78 pairs in zodiac order, each written as its page's slug ('aries-leo', 'aries-aries'). */
 export const PAIR_SLUGS = Object.freeze(OG_SIGNS.flatMap((a, i) => OG_SIGNS.slice(i).map((b) => `${a.slug}-${b.slug}`)));
@@ -918,9 +929,10 @@ export function pairArtCard(slug) {
   return `${paintingDir('pair')}/pair/${slug}.jpg`;
 }
 
+/** The 78 pair cards the pages show, in SIGN_PAINTING_PAIR_ART_CARD_DIR under its own ceiling. */
 export const PAIR_ART_CARDS = Object.freeze(PAIR_SLUGS.map((slug) => pairArtCard(slug)));
 
-/** The pair cards on the earlier sign paintings, kept published byte for byte in the same folder and ceiling. */
+/** The pair cards on the earlier sign paintings, kept published byte for byte in PAIR_ART_CARD_DIR under its ceiling. */
 export const REPLACED_PAIR_ART_CARDS = Object.freeze(SIGN_PAINTING_REDRAWN.pair ? PAIR_SLUGS.map((slug) => `${PAIR_ART_CARD_DIR}/${slug}.jpg`) : []);
 
 /** The line on every pair card. */
@@ -928,23 +940,25 @@ export const PAIR_ART_CARD_LINE = 'What works, what strains, what makes it last.
 
 /**
  * A pair card's words and alt text: the kicker names the two elements, the
- * headline the two signs on two lines.
+ * headline the two signs on two lines. The alt text then says what the
+ * picture shows: one clock face with the pair's discs lit on its band, and
+ * the two figures facing each other beneath it.
  * @param {string} slug
  * @returns {{ a: string, b: string, kicker: string, title: string[], line: string, alt: string }}
  */
 export function pairArtCardCopy(slug) {
   const [a, b] = pairSigns(slug);
   const kicker = `Compatibility, ${a.element} with ${b.element}`;
-  const figures = a.slug === b.slug
-    ? `The ${a.name} ${SIGN_FIGURES[a.slug]} and their mirror image face each other.`
-    : `The ${a.name} ${SIGN_FIGURES[a.slug]} and the ${b.name} ${SIGN_FIGURES[b.slug]} face each other.`;
+  const picture = a.slug === b.slug
+    ? `A clock face with the ${a.name} disc lit on its band of sign discs and the others dimmed, and beneath it the ${a.name} ${SIGN_FIGURES[a.slug]} and ${PLURAL_FIGURES.includes(a.slug) ? 'their' : 'its'} mirror image facing each other.`
+    : `A clock face with the ${a.name} and ${b.name} discs lit on its band of sign discs and the others dimmed, and beneath it the ${a.name} ${SIGN_FIGURES[a.slug]} and the ${b.name} ${SIGN_FIGURES[b.slug]} facing each other.`;
   return Object.freeze({
     a: a.slug,
     b: b.slug,
     kicker,
     title: Object.freeze([a.name, `and ${b.name}`]),
     line: PAIR_ART_CARD_LINE,
-    alt: `${a.name} and ${b.name} compatibility, ${a.element} with ${b.element}: what works, what strains, what makes it last. ${figures}`,
+    alt: `${a.name} and ${b.name} compatibility, ${a.element} with ${b.element}: what works, what strains, what makes it last. ${picture}`,
   });
 }
 
