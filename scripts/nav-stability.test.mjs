@@ -133,6 +133,21 @@ describe('navigation first-paint reservation', () => {
     expect(value(rule('.nav__dropdown-btn'), 'justify-content')).toBe('space-between');
   });
 
+  it('gives French its own five tracks, since its labels do not fit the shared ones', () => {
+    // Measured in Chromium with 9px side padding: Outils 70.5, Signes 76.0,
+    // Aujourd’hui 93.6, Comprendre with its EN tag 130.8, Horoscopes 96.3.
+    // tests/locale-discovery-drive.mjs proves the fit in a browser.
+    const french = '.nav--localized.nav--with-today:lang(fr)';
+    const tracks = value(rule(`${french} .nav__links`), 'grid-template-columns');
+    expect(tracks).toBe('72px 77px 95px 132px minmax(0, 1fr)');
+    expect(tracks).not.toMatch(/\bauto\b|content/u);
+    expect(value(rule(`${french} .nav__link`), 'padding-inline')).toBe('9px');
+    const fixed = [...tracks.matchAll(/(\d+)px/gu)].map(([, width]) => Number(width));
+    const row = 484;
+    expect(row - fixed.reduce((sum, width) => sum + width, 0) - 4 * 2 - 96.33).toBeGreaterThanOrEqual(1);
+    for (const [index, label] of [70.5, 75.98, 93.59, 130.8].entries()) expect(fixed[index] - label).toBeGreaterThanOrEqual(1);
+  });
+
   it.each([
     ['another :has rule', (source) => `${source}\n.nav:has(.nav__chip) { opacity: 1; }`],
     ['child-dependent grid', (source) => `${source}\n.nav__link:nth-child(6) { grid-template-columns: 1fr; }`],

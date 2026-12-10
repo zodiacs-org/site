@@ -1,8 +1,9 @@
 {
   "version": 1,
-  "id": "hero-derived-learn-7bae240e2b10",
-  "baseCommit": "7bae240e2b1006f5afa0a20981a7807db6eef341",
+  "id": "tools-today-local-fr-it-31c6ea0d7ec4",
+  "baseCommit": "31c6ea0d7ec46bc84e65cb43870422698867dac7",
   "protectedPaths": [
-    "src/pages/learn/index.astro"
+    "src/pages/fr/tools/index.astro",
+    "src/pages/it/tools/index.astro"
   ]
 }

@@ -52,6 +52,20 @@ pull request with AI review notes and an independent review before merging
 2026). `check-dist` and the
 hreflang policy count released families automatically.
 
+The browser drive for the daily pages (`tests/locale-discovery-drive.mjs`,
+run by the Browser Evidence workflow) reads the same record: each daily
+route's languages are the daily editions' base languages plus
+`publishedLocalesForPath`, with each language's address and tag from
+`LOCALE_META`. It clicks the language switch through every language Today,
+the horoscope hub and a sign page are published in, and checks that the
+Spanish, Portuguese, French and Italian homes' forecast links and each
+translated Tools page's Today card lead where the record says. The words it checks a page by are in its
+`LOCALE_COPY` table. A language that is new to the daily pages needs a row
+there in the release pull request, and `tests/locale-discovery-drive.test.mjs`
+fails until it has one. French and Italian went out without the drive
+following, so for a week it failed wherever it ran and missed the French
+navigation's overlapping labels (fixed 2026-12-10).
+
 ## How the copy is written
 
 Nothing is translated from English sentence by sentence.
