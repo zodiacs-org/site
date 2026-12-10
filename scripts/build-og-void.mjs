@@ -41,6 +41,7 @@
  *   npm run data:og -- --only-chinese-zodiac-art-cards # the 12 Chinese zodiac animal art cards alone (v8/learn/chinese-zodiac, JPEG)
  *   npm run data:og -- --only-localized-art-cards   # the same cards in Spanish, French, Italian and Portuguese, with the Russian chart twins card
  *   npm run data:og -- --only-localized-chart-twins-cards # the chart twins card alone in es, fr, it, pt and ru (v8, JPEG)
+ *   npm run data:og -- --only-localized-home-art-cards # the es, fr, it and pt homepage art cards alone, on the v6 hero poster (v8, JPEG)
  *   npm run data:og -- --only-year-sky-card # Your 2027 sky's card (year-sky/v1, JPEG)
  *   npm run data:og -- --only-good-days-card # the good day finder's card (good-days/v1, JPEG)
  *   npm run data:og -- --only-yearbook-card # the 2027 almanac's card (yearbook/v1, JPEG)
@@ -115,7 +116,14 @@ const {
   HOME_ART_CARD,
   HOME_ART_CARD_COPY,
   HOME_ART_CARD_CROP,
+  HOME_ART_CARD_DIM,
+  HOME_ART_CARD_DIM_FALLOFF,
+  HOME_ART_CARD_DIMMED,
+  HOME_ART_CARD_DISCS,
+  HOME_ART_CARD_FADE,
+  HOME_ART_CARD_POSTER,
   HOME_ART_CARD_SCRIM,
+  HOME_ART_CARD_TEXT_SHADE,
   SIGN_ART_CARD_ART,
   SIGN_ART_CARD_SHADE,
   THESIS_ART_CARD,
@@ -144,7 +152,8 @@ const {
   REPLACED_ART_PAGE_CARDS,
   REPLACED_BIRTHDAY_ART_CARDS,
   REPLACED_CHART_TWINS_ART_CARD,
-  REPLACED_HOME_ART_CARD,
+  REPLACED_HOME_ART_CARDS,
+  REPLACED_LOCALIZED_HOME_ART_CARDS,
   ART_PAGE_CARD_SHADE,
   artPageCardSpec,
   BIRTHDAY_ART_CARD_ART,
@@ -574,17 +583,38 @@ function signCard(s) {
 const ART = { poster: null, signs: {}, icons: {}, twins: null, clock: null };
 
 /**
- * The homepage: the poster cut at full size, the hero's scrim, its headline
- * bottom left. A localized homepage's headline steps down until it takes three
- * lines at most (`data-fit-height`), so it stays clear of the sign discs.
+ * The homepage: the v6 poster at its cut (HOME_ART_CARD_POSTER,
+ * HOME_ART_CARD_CROP), the hero's scrim, its headline bottom left. Where the
+ * cut starts left of or above the poster, the picture's edge fades in from
+ * the void. The sign discs that come near the words on this card
+ * (HOME_ART_CARD_DIMMED) are dimmed where they sit, under a soft round shade
+ * that eases out past their rim. A localized homepage's headline steps down
+ * until it takes three lines at most (`data-fit-height`).
  */
-function artHomeCard(copy = HOME_ART_CARD_COPY, footer = OG_EN.site, { localized = false } = {}) {
+function artHomeCard(copy = HOME_ART_CARD_COPY, footer = OG_EN.site, { localized = false, locale = 'en' } = {}) {
   const { x, y, width } = HOME_ART_CARD_CROP;
   const scale = 1200 / width;
+  const left = Math.max(0, -x * scale);
+  const top = Math.max(0, -y * scale);
+  const masks = [
+    ...(left > 0 ? [`linear-gradient(90deg, transparent ${left}px, #000 ${left + HOME_ART_CARD_FADE}px)`] : []),
+    ...(top > 0 ? [`linear-gradient(180deg, transparent ${top}px, #000 ${top + HOME_ART_CARD_FADE}px)`] : []),
+  ];
+  const mask = masks.length
+    ? ` -webkit-mask-image: ${masks.join(', ')}; mask-image: ${masks.join(', ')};${masks.length > 1 ? ' -webkit-mask-composite: source-in; mask-composite: intersect;' : ''}`
+    : '';
+  const shade = (share) => `rgba(6, 7, 9, ${+(HOME_ART_CARD_DIM * share).toFixed(3)})`;
+  const dims = HOME_ART_CARD_DIMMED[locale].map((sign) => {
+    const [px, py, pr] = HOME_ART_CARD_DISCS[sign];
+    const r = pr * scale;
+    const stops = HOME_ART_CARD_DIM_FALLOFF.map(([at, share]) => `${shade(share)} ${+(r * at).toFixed(1)}px`);
+    return `radial-gradient(circle at ${+((px - x) * scale).toFixed(1)}px ${+((py - y) * scale).toFixed(1)}px, ${stops.join(', ')})`;
+  });
   const body = `
   <div style="position: absolute; inset: 0; background-image: url(${ART.poster}); background-repeat: no-repeat;
-    background-size: ${1600 * scale}px ${900 * scale}px; background-position: ${-x * scale}px ${-y * scale}px;"></div>
-  <div style="position: absolute; inset: 0; background: ${HOME_ART_CARD_SCRIM.join(', ')};"></div>
+    background-size: ${1600 * scale}px ${900 * scale}px; background-position: ${-x * scale}px ${-y * scale}px;${mask}"></div>${dims.length ? `
+  <div style="position: absolute; inset: 0; background: ${dims.join(', ')};"></div>` : ''}
+  <div style="position: absolute; inset: 0; background: ${[...HOME_ART_CARD_SCRIM, HOME_ART_CARD_TEXT_SHADE].join(', ')};"></div>
   <div style="position: absolute; left: 88px; bottom: 120px; z-index: 2;">
     <div class="display"${localized ? ' data-fit-height="288"' : ''} style="font-size: 96px; line-height: 1; max-width: 520px; text-wrap: balance; text-shadow: 0 2px 28px rgba(6, 7, 9, 0.55);">${escapeHtml(copy.title)}</div>
     <div class="sub" style="margin-top: 22px; font-size: 25px; line-height: 1.42; max-width: 30ch; text-shadow: 0 1px 18px rgba(6, 7, 9, 0.6);">${escapeHtml(copy.subtitle)}</div>
@@ -963,9 +993,9 @@ function fitArtPageCard() {
 }
 
 /** Every file the English art cards' ceiling counts: the cards in use and the replaced ones kept published. */
-const ENGLISH_ART_CARD_FILES = () => [...ART_CARDS, ...REPLACED_ART_PAGE_CARDS, REPLACED_CHART_TWINS_ART_CARD, REPLACED_HOME_ART_CARD, ...REPLACED_SIGN_PAINTING_ART_CARDS];
+const ENGLISH_ART_CARD_FILES = () => [...ART_CARDS, ...REPLACED_ART_PAGE_CARDS, REPLACED_CHART_TWINS_ART_CARD, ...REPLACED_HOME_ART_CARDS, ...REPLACED_SIGN_PAINTING_ART_CARDS];
 /** Every file the localized art cards' ceiling counts, the same way. */
-const LOCALIZED_ART_CARD_FILES = () => [...LOCALIZED_ART_CARDS, ...REPLACED_LOCALIZED_CHART_TWINS_ART_CARDS, ...REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS];
+const LOCALIZED_ART_CARD_FILES = () => [...LOCALIZED_ART_CARDS, ...REPLACED_LOCALIZED_HOME_ART_CARDS, ...REPLACED_LOCALIZED_CHART_TWINS_ART_CARDS, ...REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS];
 /** Every file the v9 folder's ceiling counts: the cards on the 2026-12-09 sign paintings, English and localized. */
 const SIGN_PAINTING_ART_CARD_FILES = () => [...SIGN_PAINTING_ART_CARDS];
 /** Fails the run when the files a ceiling counts weigh more than it. */
@@ -1829,7 +1859,7 @@ if (process.argv.includes('--only-terminal-card')) {
 if (process.argv.includes('--only-localized-art-cards')) {
   // The localized cards only: the English art cards are published and stay as they are.
   console.log('Rendering the Spanish, French, Italian and Portuguese art cards, and the Russian chart twins card…');
-  ART.poster = await b64('public/assets/hero/zodiacs-hero-poster.jpg', 'image/jpeg');
+  ART.poster = await b64(HOME_ART_CARD_POSTER, 'image/jpeg');
   for (const s of SIGNS) {
     ART.signs[s.slug] = await b64(`public/assets/sign-art/${s.slug}-1200.webp`, 'image/webp');
     ART.icons[s.slug] = await b64(`public/assets/zodiac-icons/400/${s.slug}.webp`, 'image/webp');
@@ -1837,7 +1867,7 @@ if (process.argv.includes('--only-localized-art-cards')) {
   const localizedSigns = onNewPaintings('localizedSign', 'localized sign guide art cards');
   const localizedHoroscopes = onNewPaintings('localizedHoroscope', 'Spanish and Portuguese horoscope art cards');
   const cards = ART_CARD_LOCALES.flatMap((locale) => [
-    [homeArtCard(locale), artHomeCard(localizedHomeArtCardCopy(locale), `zodiacs.org/${locale}/`, { localized: true })],
+    [homeArtCard(locale), artHomeCard(localizedHomeArtCardCopy(locale), `zodiacs.org/${locale}/`, { localized: true, locale })],
     ...(localizedSigns ? SIGNS.map((s) => [signArtCard(s.slug, locale), localizedSignCard(s, locale)]) : []),
     ...(localizedHoroscopes && HOROSCOPE_ART_CARD_LOCALES.includes(locale) ? SIGNS.map((s) => [localizedHoroscopeArtCard(s.slug, locale), localizedHoroscopeCard(s, locale)]) : []),
   ]);
@@ -1930,7 +1960,7 @@ if (process.argv.includes('--only-chart-twins-card')) {
 // --only-art-cards draws it with the rest.
 if (process.argv.includes('--only-home-art-card')) {
   console.log('Rendering the homepage art card…');
-  ART.poster = await b64('public/assets/hero/zodiacs-hero-poster.jpg', 'image/jpeg');
+  ART.poster = await b64(HOME_ART_CARD_POSTER, 'image/jpeg');
   const raw = await capture(artHomeCard(), fitArtNames);
   await browser.close();
   const bytes = await sharp(raw).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
@@ -1940,6 +1970,32 @@ if (process.argv.includes('--only-home-art-card')) {
   await writeFile(output, bytes);
   await writeEnglishManifest();
   console.log(`Done: ${HOME_ART_CARD}, ${(bytes.length / 1024).toFixed(0)}KB.`);
+  process.exit(0);
+}
+
+// The Spanish, French, Italian and Portuguese homepage cards, alone, so the
+// other published localized cards keep their bytes. Drawn on the v6 poster
+// under dated names (homeArtCard); the cards on the earlier poster stay
+// published under their plain names (REPLACED_LOCALIZED_HOME_ART_CARDS).
+// --only-localized-art-cards draws them with the rest.
+if (process.argv.includes('--only-localized-home-art-cards')) {
+  console.log('Rendering the Spanish, French, Italian and Portuguese homepage art cards…');
+  ART.poster = await b64(HOME_ART_CARD_POSTER, 'image/jpeg');
+  let written = 0;
+  for (const locale of ART_CARD_LOCALES) {
+    const path = homeArtCard(locale);
+    const raw = await capture(artHomeCard(localizedHomeArtCardCopy(locale), `zodiacs.org/${locale}/`, { localized: true, locale }), fitArtNames);
+    const bytes = await sharp(raw).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+    if (bytes.length > ART_CARD_MAX_BYTES) throw new Error(`${path}: ${bytes.length} bytes, over the ${ART_CARD_MAX_BYTES}-byte budget`);
+    const output = resolve(root, `public${path}`);
+    await mkdir(dirname(output), { recursive: true });
+    await writeFile(output, bytes);
+    written += bytes.length;
+    console.log(`  ${path}, ${(bytes.length / 1024).toFixed(0)}KB`);
+  }
+  await holdToCeiling('localized art cards', LOCALIZED_ART_CARD_FILES(), LOCALIZED_ART_CARDS_MAX_TOTAL_BYTES);
+  await browser.close();
+  console.log(`Done: ${ART_CARD_LOCALES.length} localized homepage art cards, ${(written / 1024).toFixed(0)}KB.`);
   process.exit(0);
 }
 
@@ -2044,7 +2100,7 @@ if (process.argv.includes('--only-v9-art-cards')) {
 
 if (process.argv.includes('--only-art-cards')) {
   console.log('Rendering the homepage, sign guide and horoscope art cards…');
-  ART.poster = await b64('public/assets/hero/zodiacs-hero-poster.jpg', 'image/jpeg');
+  ART.poster = await b64(HOME_ART_CARD_POSTER, 'image/jpeg');
   for (const s of SIGNS) {
     ART.signs[s.slug] = await b64(`public/assets/sign-art/${s.slug}-1200.webp`, 'image/webp');
     ART.icons[s.slug] = await b64(`public/assets/zodiac-icons/400/${s.slug}.webp`, 'image/webp');
