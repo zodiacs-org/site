@@ -617,10 +617,13 @@ async function drive(BASE, browser) {
   const returningPhoneState = await returningPhone.evaluate(() => {
     const card = document.querySelector('#today-sun-sign-reading [data-today-sun-sign="leo"]');
     const rect = card.getBoundingClientRect();
+    const reading = card.querySelector('.today-sign-reading__line');
     return {
       scrollY,
       top: rect.top,
       bottom: rect.bottom,
+      readingTop: reading.getBoundingClientRect().top,
+      readingLine: Number.parseFloat(getComputedStyle(reading).lineHeight),
       firstScreenBottom: document.querySelector('[data-mobile-dock]')?.getBoundingClientRect().top ?? innerHeight,
       art: getComputedStyle(card, '::before').backgroundImage,
       figure: getComputedStyle(card, '::after').backgroundImage,
@@ -630,11 +633,16 @@ async function drive(BASE, browser) {
     };
   });
   check('390px stored Sun sign loads with exactly zero CLS', returningPhoneCls === 0, String(returningPhoneCls));
+  // The card opens on the first screen with its picture, its sign and the
+  // start of its reading above the tab bar. Not the whole card: the sentence
+  // above it and the reading itself are the day's own words, one line some
+  // days and four on others, and a check that needed the card's last line on
+  // the first screen would fail the edition of a day with more to say.
   check(
-    '390px stored Sun sign reading is whole on the first screen, above the tab bar',
+    '390px stored Sun sign reading starts on the first screen, above the tab bar',
     returningPhoneState.scrollY === 0
       && returningPhoneState.top > 0
-      && returningPhoneState.bottom <= returningPhoneState.firstScreenBottom
+      && returningPhoneState.readingTop + 2 * returningPhoneState.readingLine <= returningPhoneState.firstScreenBottom
       && returningPhoneState.line > 20,
     JSON.stringify(returningPhoneState),
   );
@@ -672,6 +680,28 @@ async function drive(BASE, browser) {
     dialAtRest < 0.2 && dialScrolled > 2.5 && dialScrolled <= 3.2,
     `${dialAtRest}deg at 0px, ${dialScrolled}deg at 170px`,
   );
+  // The text above the card changes height with each day's sentence (the
+  // 2026-12-10 edition's was a line shorter, and the dial, then timed from
+  // the card's place on the screen, stood part turned at the top of the
+  // page). The rest must not move with it: with the lede gone and with it
+  // 80px taller the card stands elsewhere and the dial is still at rest.
+  const dialWithLede = async (style) => {
+    const top = await returningPhone.evaluate((value) => {
+      document.querySelector('.today-hero__lede').style.cssText = value;
+      return document.querySelector('#today-sun-sign-reading [data-today-sun-sign="leo"]').getBoundingClientRect().top + scrollY;
+    }, style);
+    return { top, rest: await dialTurn(0) };
+  };
+  const ledeAsPublished = await dialWithLede('');
+  const ledeGone = await dialWithLede('display:none');
+  const ledeTaller = await dialWithLede('padding-bottom:80px');
+  await dialWithLede('');
+  check(
+    '390px stored Sun sign dial rests at the top whatever the height of the text above the card',
+    ledeGone.top < ledeAsPublished.top - 20 && ledeTaller.top > ledeAsPublished.top + 60
+      && ledeGone.rest < 0.2 && ledeTaller.rest < 0.2,
+    JSON.stringify({ ledeAsPublished, ledeGone, ledeTaller }),
+  );
   await returningPhone.emulateMedia({ reducedMotion: 'reduce' });
   const stillArt = await returningPhone.evaluate(() => {
     const card = document.querySelector('#today-sun-sign-reading [data-today-sun-sign="leo"]');
@@ -702,9 +732,12 @@ async function drive(BASE, browser) {
   const guideReaderState = await guideReader.evaluate(() => {
     const card = document.querySelector('#today-sun-sign-reading [data-today-sun-sign="virgo"]');
     const rect = card.getBoundingClientRect();
+    const reading = card.querySelector('.today-sign-reading__line');
     return {
       top: rect.top,
       bottom: rect.bottom,
+      readingTop: reading.getBoundingClientRect().top,
+      readingLine: Number.parseFloat(getComputedStyle(reading).lineHeight),
       firstScreenBottom: document.querySelector('[data-mobile-dock]')?.getBoundingClientRect().top ?? innerHeight,
       hint: localStorage.getItem('zodiacs:last-sign-guide:v1'),
       chosen: localStorage.getItem('zodiacs:today-sun-sign:v1'),
@@ -712,8 +745,8 @@ async function drive(BASE, browser) {
   });
   check('390px guide reader: Today loads with exactly zero CLS', guideReaderCls === 0, String(guideReaderCls));
   check(
-    '390px guide reader: Today opens on the guide\'s sign, whole on the first screen',
-    guideReaderState.top > 0 && guideReaderState.bottom <= guideReaderState.firstScreenBottom,
+    '390px guide reader: Today opens on the guide\'s sign, its reading started on the first screen',
+    guideReaderState.top > 0 && guideReaderState.readingTop + 2 * guideReaderState.readingLine <= guideReaderState.firstScreenBottom,
     JSON.stringify(guideReaderState),
   );
   check(
