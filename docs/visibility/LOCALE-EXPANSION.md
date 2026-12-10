@@ -57,9 +57,9 @@ run by the Browser Evidence workflow) reads the same record: each daily
 route's languages are the daily editions' base languages plus
 `publishedLocalesForPath`, with each language's address and tag from
 `LOCALE_META`. It clicks the language switch through every language Today,
-the horoscope hub and a sign page are published in, and checks that each
-translated home's forecast links and each translated Tools page's Today card
-lead where the record says. The words it checks a page by are in its
+the horoscope hub and a sign page are published in, and checks that the
+Spanish, Portuguese, French and Italian homes' forecast links and each
+translated Tools page's Today card lead where the record says. The words it checks a page by are in its
 `LOCALE_COPY` table. A language that is new to the daily pages needs a row
 there in the release pull request, and `tests/locale-discovery-drive.test.mjs`
 fails until it has one. French and Italian went out without the drive
