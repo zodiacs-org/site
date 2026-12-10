@@ -93,7 +93,7 @@ export default function OccasionSky({ goodDays = false }: { goodDays?: boolean }
   const runIdRef = useRef(0);
   const fromLinkRef = useRef(false);
 
-  async function compute(next: CardFields) {
+  async function compute(next: CardFields, checkTiming = true) {
     const runId = ++runIdRef.current;
     // A birthday on a day that has come can be a child's birth date: refused before anything is worked out, and the
     // typed values stay in the form.
@@ -109,8 +109,9 @@ export default function OccasionSky({ goodDays = false }: { goodDays?: boolean }
     setError('');
     try {
       const [{ occasionCard }, { SITE_CLOCK }] = await loadCard();
-      // Worked out beside the card, from the occasion, the day and the zone alone; a failure only leaves out the note.
-      const reading = goodDayGoalFor(next.occasion)
+      // Worked out beside the card only when made on this page (never on a shared card link forwarded to guests);
+      // a failure only leaves out the note.
+      const reading = checkTiming && goodDayGoalFor(next.occasion)
         ? loadTiming().then(({ occasionTiming }) => occasionTiming({ occasion: next.occasion, date: next.date, timeZone: next.city?.tz ?? null }, SITE_CLOCK)).catch(() => null)
         : Promise.resolve(null);
       const result = await occasionCard({
@@ -228,7 +229,7 @@ export default function OccasionSky({ goodDays = false }: { goodDays?: boolean }
       setDate(linked.card.date);
       setTime(linked.card.time);
       setCity(linked.card.city);
-      void compute({ ...linked.card, names: '' });
+      void compute({ ...linked.card, names: '' }, false);
     }
     const onHashChange = () => applyLink(false);
     const onPopState = () => applyLink(true);

@@ -123,6 +123,9 @@ describe('the note’s words', { timeout: TIMEOUT }, () => {
     expect(island).toContain('{goodDays && <p><a href={timing.compare.href}>{timing.compare.label}</a></p>}');
     const page = readFileSync(new URL('../../pages/occasions/index.astro', import.meta.url), 'utf8');
     expect(page).toContain('<OccasionSky client:load goodDays={goodDaysEnabled} />');
+    // Shared card links forwarded to guests never run the planning timing check.
+    expect(island).toContain('void compute({ ...linked.card, names: \'\' }, false);');
+    expect(island).toContain('const reading = checkTiming && goodDayGoalFor(next.occasion)');
     expect(readFileSync(new URL('../../styles/occasions.css', import.meta.url), 'utf8')).toMatch(/@media print \{\s*body \* \{ visibility: hidden; \}\s*\.occasion-card, \.occasion-card \* \{ visibility: visible; \}/u);
   });
 });

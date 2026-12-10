@@ -791,7 +791,7 @@ describe('the checkout switch', () => {
       // No account, and the site never receives the buyer's email address, so the code is how the almanac opens elsewhere.
       expect(CHECKOUT_WORDS.saveCodeTitle).toBe('Save your code now.');
       for (const words of [CHECKOUT_WORDS.saveCodeSelf, CHECKOUT_WORDS.saveCodeGift]) {
-        expect(words).toMatch(/^There is no account, and Zodiacs never receives your email address \(Stripe takes it for your receipt\)\./u);
+        expect(words).toMatch(/^There is no account, and Zodiacs never keeps your email address \(Stripe takes it for your receipt\)\./u);
         expect(words).toMatch(/copy it.* or write it down before you leave this page\.$/u);
         expect(words).not.toMatch(/[–—]/u);
       }

@@ -58,11 +58,11 @@ export const CHECKOUT_WORDS = {
   verifyRefused: 'No completed payment was found for this checkout. If you paid, email admin@zodiacs.org with the day you paid and the email address you gave at checkout.',
   unlockedTitle: 'The full year is open',
   unlockedBody: 'All twelve months are unlocked here. Open your almanac above to read them, print them or add them to your calendar.',
-  // Said before the code, so nobody leaves without it: the site keeps no account and never receives the buyer's
+  // Said before the code, so nobody leaves without it: the site keeps no account and never keeps the buyer's
   // email address (Stripe collects it for the receipt), so the code is how the almanac opens anywhere else.
   saveCodeTitle: 'Save your code now.',
-  saveCodeSelf: 'There is no account, and Zodiacs never receives your email address (Stripe takes it for your receipt). This code is how you open your almanac again on another phone or computer, so copy it or write it down before you leave this page.',
-  saveCodeGift: 'There is no account, and Zodiacs never receives your email address (Stripe takes it for your receipt). This code is the gift itself, so copy it, print the gift card or write it down before you leave this page.',
+  saveCodeSelf: 'There is no account, and Zodiacs never keeps your email address (Stripe takes it for your receipt). This code is how you open your almanac again on another phone or computer, so copy it or write it down before you leave this page.',
+  saveCodeGift: 'There is no account, and Zodiacs never keeps your email address (Stripe takes it for your receipt). This code is the gift itself, so copy it, print the gift card or write it down before you leave this page.',
   codeSelf: (code: string) => `Your code is ${code}.`,
   codeGift: (code: string) => `The gift code is ${code}. Pass it on with a link to this page: it opens the full almanac for whoever has it.`,
   copyCode: 'Copy the code',

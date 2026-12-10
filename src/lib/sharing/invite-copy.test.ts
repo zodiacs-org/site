@@ -14,14 +14,14 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf
 const SYNCED = /(?:opens|open) for both of you|you both see|both see/iu;
 
 describe('the compatibility invitation', () => {
-  it('says the comparison opens on the invited person’s device and can be sent back', () => {
-    const line = 'Enter your birth details, then send the link. They add theirs and see the comparison on their own device, then can send it back to you.';
+  it('says the comparison opens on the invited person’s device and only adult partner readings can be sent back', () => {
+    const line = 'Enter your birth details, then send the link. They add theirs and see the comparison on their own device; two adults reading as partners can send it back to you.';
     const page = read('../../pages/compatibility/index.astro');
     expect(page).toContain(`<span>${line}</span>`);
     expect(page).not.toMatch(SYNCED);
-    expect(SHARING_EN.inviteLede).toBe('Add your chart first and send the link. They add theirs on their own device and read your two charts as partners, friends, family or colleagues, then can send it back to you.');
+    expect(SHARING_EN.inviteLede).toBe('Add your chart first and send the link. They add theirs on their own device to compare as partners, friends, family or colleagues; two adults reading as partners can send it back to you.');
     const preview = read('../../server/result-preview.ts');
-    expect(preview).toContain("const INVITE_ABOUT = 'Add your chart first, then send the link: the other person adds theirs, sees how the two charts meet on their own device, and can send that reading back to you.';");
+    expect(preview).toContain("const INVITE_ABOUT = 'Add your chart first, then send the link: the other person adds theirs and sees how the two charts meet on their own device; two adults reading as partners can send it back.';");
     expect(read('../../../api/_assistant/context.ts')).toContain(`- /compatibility/invite/ — ${SHARING_EN.inviteLede}`);
   });
 
