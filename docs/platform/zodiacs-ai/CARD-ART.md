@@ -312,12 +312,20 @@ with no raised rims, each carrying its symbol; planets in the outer ring;
 arrow hands like the earlier hero; aged bronze, never gold. The film must not
 change the picture.
 
-The homepage's share card, /today/'s backdrop, /learn/'s closing panel, the
-crops of the earlier poster (`src/lib/hero-crops.ts`, also the homepage's
-three pillar pictures) and the cards drawn by `scripts/build-og-void.mjs`
-still use the earlier poster, `public/assets/hero/zodiacs-hero-poster.jpg`,
-which stays published with the earlier films and every earlier poster, v5
-included.
+Since 2026-12-10 the homepage's share card and the four localized homepage
+cards (`og/v8/home-20261210.jpg` and `og/v8/{es,fr,it,pt}/home-20261210.jpg`:
+the v6 poster across its whole width at three quarters, nudged 54 px right
+and fading in from the void at its left edge, under the hero's scrim, the
+discs that come within 12 px of a card's words dimmed where they sit and a
+deeper shade behind the words), /today/'s backdrop (the v6 poster on
+wide screens, with a deeper shade beside the wheel, and its whole frame at
+720 x 405, `zodiacs-hero-poster-small-v6.avif`, on phones) and /learn/'s
+closing panel (the v6 JPEG) show the v6 picture. The crops of the earlier
+poster (`src/lib/hero-crops.ts`, also the homepage's three pillar pictures)
+and the other cards drawn by `scripts/build-og-void.mjs` still use the
+earlier poster, `public/assets/hero/zodiacs-hero-poster.jpg`, which stays
+published with the earlier films and every earlier poster, v5 included, as do
+the 2026-12-07 share card and the localized `home.jpg` cards cut from it.
 
 ## The brass pieces (until 0.6.9), published and no longer used
 
