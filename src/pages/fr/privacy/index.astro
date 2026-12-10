@@ -10,8 +10,8 @@ const accountSyncV2Enabled = isAccountSyncV2Enabled({
 });
 const weeklyDigestEnabled = weeklyDigestSignupEnabled();
 const webPushEnabled = import.meta.env.PUBLIC_WEB_PUSH_ENABLED === '1';
-const updated = '28 novembre 2026';
-const modifiedAt = '2026-11-28T00:00:00.000Z';
+const updated = '10 décembre 2026';
+const modifiedAt = '2026-12-10T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -445,7 +445,11 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
         d’apprentissage), l’état de travail des outils que tu utilises (comme la
         conversation Guide et les calculs mis en cache), les préférences du
         site, des copies des fichiers du site lui-même pour une utilisation hors
-        ligne et, si tu te connectes, un jeton de connexion. En dehors de ces
+        ligne et, si tu te connectes, un jeton de connexion. Le signe que tu
+        choisis sur la version en anglais de la page « Aujourd’hui » et le signe
+        du dernier guide que tu as lu en anglais sont mémorisés uniquement dans
+        ce navigateur, et ils sont supprimés quand tu effaces ce navigateur. En
+        dehors de ces
         cookies et de ce que décrivent les sections ci-dessus, ce stockage reste
         sur ton appareil, et rien de tout cela ne sert à te suivre sur d’autres
         sites.
