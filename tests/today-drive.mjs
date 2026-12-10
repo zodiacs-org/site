@@ -809,6 +809,63 @@ async function drive(BASE, browser) {
   check('a return the same day keeps the one ring', returned.read === 1 && returned.count.startsWith('1 day read'), JSON.stringify(returned));
   await cardsPhone.close();
 
+  // On a short phone (360 by 640) a whole card fits between the top bar and
+  // the tab bar once its row is at the top of the view: the painting gives up
+  // some height and the lines close up. The words are a fixed long day (the
+  // 2026-12-10 Libra reading, a three-line lead over a five-line reason) in
+  // all three cards, so the check holds the layout and not the day's text.
+  const shortPhone = await newTodayPage(browser, {
+    viewport: { width: 360, height: 640 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+  });
+  await observeLayoutShifts(shortPhone);
+  await shortPhone.addInitScript(() => {
+    localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+  });
+  await shortPhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  const shortPhoneCls = await measuredCls(shortPhone);
+  const shortCard = await shortPhone.evaluate(() => {
+    const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+    for (const card of row.querySelectorAll('.today-cards__card:not(.today-cards__end)')) {
+      const lead = card.querySelector('.today-cards__lead');
+      lead.textContent = 'Today, protect the conditions that make home and private life workable.';
+      let rest = card.querySelector('.today-cards__rest');
+      if (!rest) {
+        rest = Object.assign(document.createElement('p'), { className: 'today-cards__rest' });
+        lead.after(rest);
+      }
+      rest.textContent = 'For Libra, balance comes from a clear choice, not from extending every negotiation. The new moon puts home, family, and your private life on the day’s agenda.';
+    }
+    const topBar = document.querySelector('.nav-wrap').getBoundingClientRect().bottom;
+    window.scrollTo({ top: row.getBoundingClientRect().top + scrollY - topBar, behavior: 'instant' });
+    const card = row.querySelector('.today-cards__card');
+    const box = (selector) => card.querySelector(selector).getBoundingClientRect();
+    return {
+      topBar,
+      tabBar: document.querySelector('[data-mobile-dock]').getBoundingClientRect().top,
+      card: card.getBoundingClientRect().top,
+      art: Number.parseFloat(getComputedStyle(card).gridTemplateRows),
+      width: card.getBoundingClientRect().width,
+      lead: [box('.today-cards__lead').top, box('.today-cards__lead').bottom],
+      rest: [box('.today-cards__rest').top, box('.today-cards__rest').bottom],
+      next: [box('.today-cards__go').top, box('.today-cards__go').bottom],
+    };
+  });
+  check('360x640 stored Sun sign loads with exactly zero CLS', shortPhoneCls === 0, String(shortPhoneCls));
+  check(
+    '360x640 with the row at the top, card 1\'s lead, its reason and Next all sit between the top bar and the tab bar',
+    shortCard.card >= shortCard.topBar
+      && [shortCard.lead, shortCard.rest, shortCard.next].every(([top, bottom]) => top >= shortCard.topBar && bottom <= shortCard.tabBar),
+    JSON.stringify(shortCard),
+  );
+  check(
+    '360x640 the shorter painting stays inside the clock face\'s window',
+    shortCard.art >= 0.25 * shortCard.width && shortCard.art <= 0.65 * shortCard.width && shortCard.art < 128,
+    JSON.stringify(shortCard),
+  );
+  await shortPhone.close();
+
   // A response can pause anywhere in the brief, and a browser can paint
   // there. Which sign's cards show is decided before the parser reaches
   // them, so each paint shows them where they stay.

@@ -2166,6 +2166,26 @@ const monthDay = (iso: string) => ({
     .today-tools { gap: 12px; }
     .today-tool { padding: 18px 16px; }
   }
+  /* Today's cards on a short phone (360 by 640 and the like): with the row
+     at the top of the view, a whole card, its Next button included, fits
+     between the top bar and the tab bar. The painting gives up some height
+     once the screen is under 650px tall, never below 96px (inside the clock
+     face's window of 0.25 to 0.65 of the card's width, sign-card-glide.mjs),
+     and the space between the lines closes a little. Taller screens keep the
+     cards as they are. */
+  @media (max-width: 760px) and (max-height: 700px) {
+    .today-cards__card { --art-h: max(96px, min(clamp(128px, calc(46svh - 170px), 218px), calc(65vw - 56px), calc(100svh - 522px))); }
+    .today-cards__part { margin-block: 16px 0; }
+    .today-cards__basis { margin-block: 8px 0; }
+    .today-cards__lead { margin-block: 10px 0; }
+    .today-cards__rest { margin-block: 9px 0; }
+    .today-cards__foot { margin-block: 8px 0; }
+    .today-cards__end .today-cards__part { margin-block: 12px 0; }
+    .today-lunation { margin-block: 10px 0; }
+    .today-lunation__count { margin-block: 10px 0; }
+    .today-cards__sky { margin-block: 12px 0; padding-block: 10px; }
+    .today-cards__fine { margin-block: 8px 0; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .today-streak__count { animation: none; }
     .today-sign,
