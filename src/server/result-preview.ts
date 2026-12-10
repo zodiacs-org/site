@@ -2673,7 +2673,7 @@ const BIG_THREE_NOTE = 'Astrology’s reading of a birth chart: tendencies to re
 /** The Chinese zodiac tool's note (src/ai-tools/features/chinese-zodiac.ts, CHINESE_ZODIAC_NOTE), which its page keeps. */
 const CHINESE_ZODIAC_NOTE = 'Traditional associations of the Chinese calendar, for reflection: not a personality test or a prediction.';
 /** After the compatibility invite page's lede (src/lib/sharing/copy-en.ts, inviteLede), for whoever opens an invitation. */
-const INVITE_ABOUT = 'Add your chart first, then send the link: the other person adds theirs, and you both see how the two charts meet.';
+const INVITE_ABOUT = 'Add your chart first, then send the link: the other person adds theirs and sees how the two charts meet on their own device; two adults reading as partners can send it back.';
 
 function defaultBigThreePage(origin: string): SharePage {
   return {

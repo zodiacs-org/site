@@ -28,7 +28,7 @@ These lines use each live page’s meta description to state what it computes or
 - /chart-of-the-day/ — A sourced public figure’s chart, with a clear account of what is known and what is uncertain.
 - /big-three/ — Enter a birth date, time, and place and get your Sun, Moon, and Rising signs with exact degrees, a card to share, and one tap into the full birth chart. Free, computed in your browser.
 - /chart-twins/ — Compare your signs with the sourced people directory. A shared sign is a conversation starter, not proof of a similar personality.
-- /compatibility/invite/ — Add your chart first. Send the link, and your friend adds theirs to see your compatibility.
+- /compatibility/invite/ — Add your chart first and send the link. They add theirs on their own device to compare as partners, friends, family or colleagues; two adults reading as partners can send it back to you.
 - /group-charts/ — Add three to eight people and see what each might bring to the group: the spark, the anchor, the connector, or the glue. Use birth details with their permission.
 - /birth-chart/ — Calculate your free birth chart: sun, moon, rising, planets, houses, and what they mean, computed privately, in your browser.
 - /birthday/ — Choose your birthday for a date-specific reading of character, relationships, work, and growth, with year-by-year Sun-sign tables when the birth year matters.

@@ -84,6 +84,7 @@ import { useProfileAccessGeneration } from '../lib/hooks/useProfileAccessGenerat
 import { profileAccessAllowed } from '../lib/account-v2/profile-access-reader';
 import { learningInputIdentity } from '../lib/learning-input-identity';
 import { useAccountSaveModule } from './account-save-loader';
+import { ALMANAC_LINK } from '../lib/yearbook/link';
 import type { AspectType } from '../lib/engine/types';
 import {
   clearPostChartContext,
@@ -3222,6 +3223,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             ? <p class="calc__saved" data-your-page-ready>Saved as your chart on this device. Use it with Today, or <a href="/profile/">open your saved charts</a>. Account sync is a separate choice.</p>
             : <p class="calc__saved">{t(locale, 'chartSavedBeforeLink')} <a href={localizePath(locale, '/profile/')}>{t(locale, 'chartSavedLink')}</a> {t(locale, 'chartSavedAfterLink')}</p>)}
           {chartAccountSave && mode === 'full' && locale === 'en' && <chartAccountSave.default kind="chart" />}
+          {/* A next step for the reader's own chart: the almanac is English only and reads the chart saved on this device. */}
+          {mode === 'full' && locale === 'en' && subjectMode === 'self' && (
+            <p class="calc__saved calc__almanac" data-almanac-link><a href={ALMANAC_LINK.href}>{ALMANAC_LINK.label}</a>{ALMANAC_LINK.rest}</p>
+          )}
           {mode === 'full' && shareInput && (
             <details class="calc__more" data-chart-more>
               <summary class="calc__more-summary">
