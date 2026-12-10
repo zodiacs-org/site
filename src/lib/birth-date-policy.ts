@@ -58,6 +58,20 @@ export function birthDateRefusal(birthDate: string, now: Date = new Date()): Bir
   return birthDate > thirteenYearsBefore ? 'under_13' : null;
 }
 
+/**
+ * Whether a Gregorian birth date (YYYY-MM-DD) is under 18, read on the same
+ * earliest date as the refusal above, so nobody counts as 18 before their
+ * 18th birthday has begun everywhere. Nothing romantic is read for such a
+ * date: the comparison reads how the two communicate instead. A malformed
+ * date returns false and is left to the form's own validation.
+ */
+export function birthDateUnder18(birthDate: string, now: Date = new Date()): boolean {
+  if (typeof birthDate !== 'string' || !CIVIL_DATE.test(birthDate)) return false;
+  const today = earliestToday(now);
+  const eighteenYearsBefore = `${String(Number(today.slice(0, 4)) - 18).padStart(4, '0')}${today.slice(4)}`;
+  return birthDate > eighteenYearsBefore;
+}
+
 /** The sentence a form shows for a refusal, exactly as the audit wrote it. */
 export function birthDateRefusalText(refusal: BirthDateRefusal): string {
   return refusal === 'under_13' ? UNDER_13_SENTENCE : FUTURE_BIRTH_DATE_SENTENCE;

@@ -1,18 +1,22 @@
 /**
  * The almanac's printed gift card (src/islands/Yearbook2027.tsx): what its QR
- * code may hold, how a scanned card's code reaches the code box, the short
- * lines a giver can add, and printing the card alone.
+ * code may hold, how a code arriving in the address (#gift=) reaches the
+ * page, the short lines a giver can add, and printing the card alone.
  *
  * The QR code holds one of two addresses and nothing else: the almanac's page
  * with a gift code after #gift=, in the fragment, which browsers never send to
- * a server; or, on the sample card, the page's #redeem. The giver's lines are
- * printed on the paper only: never put in the code, a link or storage, and
- * never sent. No birth detail reaches this module.
+ * a server; or, on the sample card, the page's #redeem. The same fragment
+ * carries a buyer's own code in the reopen link they email themselves
+ * (reopenUrl). The giver's lines are printed on the paper only: never put in
+ * the code, a link or storage, and never sent. No birth detail reaches this
+ * module.
  */
 import { ALMANAC_PATH } from './edition';
 
 /** A gift code exactly as the server issues it (src/lib/yearbook/checkout-api.ts, issueCode). */
 export const GIFT_CODE = /^Z27G(?:-[0-9A-HJKMNP-TV-Z]{4}){4}$/u;
+/** Any code that opens the almanac: a gift's (Z27G) or a buyer's own (Z27S), as ./unlock.ts keeps it. */
+export const UNLOCK_CODE = /^Z27[SG](?:-[0-9A-HJKMNP-TV-Z]{4}){4}$/u;
 
 /** The code the sample card shows. It is not a code's shape (it holds an L), so it can never open anything. */
 export const SAMPLE_GIFT_CODE = 'Z27G-SAMPLE-2027';
@@ -23,9 +27,22 @@ export const GIFT_REDEEM_URL = `${GIFT_PAGE_URL}#redeem`;
 
 const GIFT_HASH = '#gift=';
 
-/** The address a gift card's QR code opens: the page with a real gift code in its fragment, else #redeem. */
+/** The address a gift card's QR code opens, and a sent gift's link: the page with a real gift code in its fragment, else #redeem. */
 export function giftCardUrl(code: string | null | undefined): string {
   return typeof code === 'string' && GIFT_CODE.test(code) ? `${GIFT_PAGE_URL}${GIFT_HASH}${code}` : GIFT_REDEEM_URL;
+}
+
+/** The link that opens the almanac again on any device with a code of either kind, or the page itself for anything else. */
+export function reopenUrl(code: string | null | undefined): string {
+  return typeof code === 'string' && UNLOCK_CODE.test(code) ? `${GIFT_PAGE_URL}${GIFT_HASH}${code}` : GIFT_PAGE_URL;
+}
+
+/**
+ * A mailto: link that writes the reader an email holding the code and its
+ * reopen link, and nothing else: no address, name, birth detail or price.
+ */
+export function codeEmailHref(code: string, words: { subject: string; body: (code: string, url: string) => string }): string {
+  return `mailto:?subject=${encodeURIComponent(words.subject)}&body=${encodeURIComponent(words.body(code, reopenUrl(code)))}`;
 }
 
 /** Whether an address fragment is a gift card's (#gift=), whatever follows it. */
@@ -33,7 +50,7 @@ export function isGiftHash(hash: string): boolean {
   return hash.slice(0, GIFT_HASH.length).toLowerCase() === GIFT_HASH;
 }
 
-/** The gift code in a #gift= fragment, in capitals, or null unless it is exactly one gift code. */
+/** The code in a #gift= fragment, in capitals, or null unless it is exactly one code that opens the almanac (a gift's or a buyer's own). */
 export function giftCodeFromHash(hash: string): string | null {
   if (!isGiftHash(hash)) return null;
   let value: string;
@@ -43,14 +60,15 @@ export function giftCodeFromHash(hash: string): string | null {
     return null;
   }
   const code = value.trim().toUpperCase();
-  return GIFT_CODE.test(code) ? code : null;
+  return UNLOCK_CODE.test(code) ? code : null;
 }
 
 /**
- * Takes a scanned gift card's code out of the address as the page opens. The
- * fragment is replaced at once, whether or not it holds a valid code, so the
- * code stays neither in the address bar nor in history, and nothing else in
- * the address changes. Returns the code for the code box, or null.
+ * Takes a code out of the address as the page opens: a scanned gift card's,
+ * a sent gift's or a reopen link's. The fragment is replaced at once, whether
+ * or not it holds a valid code, so the code stays neither in the address bar
+ * nor in history, and nothing else in the address changes. Returns the code,
+ * which the page then opens by itself where codes can be used, or null.
  */
 export function takeGiftHash(
   location: Pick<Location, 'hash' | 'pathname' | 'search'>,
