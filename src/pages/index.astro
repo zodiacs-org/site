@@ -19,6 +19,7 @@ import { moonPhaseLabel } from '../lib/i18n/astrology';
 import { SIGNS, signDates, signForLongitude } from '../lib/signs';
 import { signDateRange } from '../lib/sign-display';
 import { HOME_ART_CARD, HOME_ART_CARD_ALT } from '../lib/og-art-cards.mjs';
+import { INSTALLED_LAUNCH_SCRIPT } from '../lib/installed-app-launch.mjs';
 import { ORGANIZATION_NAME, SOCIAL_PROFILES } from '../strings/seo.en.mjs';
 import homeFirstPaintCss from '../home/home-first-paint.css?inline';
 import '../styles/today.css';
@@ -115,6 +116,10 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   imageAlt={HOME_ART_CARD_ALT}
   jsonLd={jsonLd}
 >
+  <!-- Apps installed before 2026-12-10 still open here (an iPhone never takes
+       the manifest's new start address): their launch goes on to Today.
+       First in the head slot, before the hero's hints. -->
+  <script slot="head" is:inline set:html={INSTALLED_LAUNCH_SCRIPT} />
   <!-- The posters are the hero film's own first frame
        (scripts/build-hero-film.mjs), so the film fades in over them without a
        change. Portrait phones take the narrow cut: the middle of the frame, the

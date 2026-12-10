@@ -348,6 +348,57 @@ try {
         await page.locator('[data-pwa-install]').count() === 0
           && await page.evaluate((key) => localStorage.getItem(key), DISMISSED_KEY) === '1');
 
+      // A fresh browser tab on the homepage, the same load as an app launch
+      // except for the display mode, stays on the homepage.
+      const browserTab = await context.newPage();
+      await browserTab.goto(`${baseURL}/`, { waitUntil: 'load' });
+      await browserTab.waitForTimeout(1_000);
+      const browserTabUrl = browserTab.url();
+      check('a fresh browser tab on the homepage stays on the homepage',
+        browserTabUrl === `${baseURL}/`,
+        browserTabUrl);
+
+      // An app installed before the manifest moved its start address (every
+      // iPhone install among them) still launches at the homepage. That launch
+      // goes on to Today; the logo inside the app still reaches the homepage.
+      // A launch is a new window with nothing before it in history and no
+      // referrer. A page Playwright opens keeps a blank first entry, so the
+      // launch opens as a new window from the tab above, and a context-wide
+      // script, live only while the cookie below is set, answers the
+      // display-mode question the way the installed app does.
+      await context.addInitScript(() => {
+        // Sandboxed frames may not read cookies; they are never the app.
+        let installedRun = false;
+        try {
+          installedRun = document.cookie.split('; ').includes('pwa-drive-installed=1');
+        } catch {}
+        if (!installedRun) return;
+        const browserMatchMedia = window.matchMedia.bind(window);
+        window.matchMedia = (query) => (/\(\s*display-mode\s*:\s*standalone\s*\)/u.test(query)
+          ? browserMatchMedia('all')
+          : browserMatchMedia(query));
+      });
+      await context.addCookies([{ name: 'pwa-drive-installed', value: '1', url: baseURL }]);
+      const launchOpened = context.waitForEvent('page', { timeout: TIMEOUT });
+      await browserTab.evaluate((url) => {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }, `${baseURL}/`);
+      const launchedApp = await launchOpened;
+      await launchedApp.waitForURL(`${baseURL}${expectedManifest.start_url}`, { timeout: TIMEOUT, waitUntil: 'domcontentloaded' })
+        .catch(() => {});
+      const olderInstallLaunch = launchedApp.url();
+      await launchedApp.locator('a.nav__mark').first().click();
+      await launchedApp.waitForURL(`${baseURL}/`, { timeout: TIMEOUT, waitUntil: 'load' });
+      await launchedApp.waitForTimeout(1_000);
+      const logoInsideApp = launchedApp.url();
+      await context.clearCookies({ name: 'pwa-drive-installed' });
+      await launchedApp.close();
+      await browserTab.close();
+      check('an app installed with the old start address opens on Today, and its logo still reaches the homepage',
+        olderInstallLaunch === `${baseURL}${expectedManifest.start_url}`
+          && logoInsideApp === `${baseURL}/`,
+        JSON.stringify({ olderInstallLaunch, logoInsideApp }));
+
       // Inside the installed app the browser reports display-mode standalone.
       // Headless Chromium cannot emulate that media feature (CDP ignores it),
       // so this one page answers that query the way the installed app does.
@@ -359,6 +410,7 @@ try {
           ? browserMatchMedia('all')
           : browserMatchMedia(query));
       });
+
       const installedLaunch = await installedPage.goto(`${baseURL}${expectedManifest.start_url}`, { waitUntil: 'domcontentloaded' });
       await installedPage.evaluate(({ computeKey, dismissedKey }) => {
         localStorage.removeItem(computeKey);
