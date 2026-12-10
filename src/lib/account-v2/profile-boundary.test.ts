@@ -4,6 +4,7 @@ import {
   ACCOUNT_V2_RETAINED_OWNER_KEY,
   accountSyncMetadataKey,
   inspectLocalAccountBoundary,
+  retainCurrentAccountProfile,
   retainedProfileAccessAllowed,
   type AccountV2Storage,
 } from './local-state';
@@ -31,6 +32,11 @@ const ACCOUNT_B = '22222222-2222-4222-8222-222222222222';
 const ACCOUNT_C = '33333333-3333-4333-8333-333333333333';
 const FIRST_READING_STORAGE_KEY = 'zodiacs.first-reading.v1';
 const LIVING_CHART_GUEST_VAULT_KEY = 'zodiacs.living-chart.guest-vault.v1';
+// The sign picked on Today (also the profile's Sun sign) and the sign of the last guide read
+// (src/islands/today/SunSignFallback.tsx; sign-guide-handoff.test.ts clears them by the island's own
+// constants, so the boundary's copy of the names cannot drift from the island's).
+const TODAY_SIGN_KEY = 'zodiacs:today-sun-sign:v1';
+const GUIDE_SIGN_KEY = 'zodiacs:last-sign-guide:v1';
 
 class MemoryStorage implements AccountV2Storage {
   readonly values = new Map<string, string>();
@@ -242,6 +248,70 @@ describe('account-bound local profile data', () => {
     livingChartSyncMetadataKeys(ACCOUNT_A).forEach((key) => expect(storage.getItem(key)).toBeNull());
     livingChartSyncMetadataKeys(ACCOUNT_B).forEach((key) => expect(storage.getItem(key)).toBe('account-b-sync'));
     expect(storage.getItem('unrelated')).toBe('keep');
+  });
+
+  it('removes the two remembered signs only when a deleted account that owns this browser clears it', () => {
+    const signs = { [TODAY_SIGN_KEY]: 'leo', [GUIDE_SIGN_KEY]: 'virgo' };
+    const withSigns = (owner: string | null) => {
+      const storage = new MemoryStorage();
+      storage.setItem(ACCOUNT_BOUNDARY_PROFILE_KEYS[0], profile('account-a'));
+      for (const [key, value] of Object.entries(signs)) storage.setItem(key, value);
+      if (owner) storage.setItem(ACCOUNT_V2_LOCAL_OWNER_KEY, JSON.stringify({ version: 1, accountId: owner }));
+      return storage;
+    };
+    const kept = (storage: MemoryStorage) => (
+      storage.getItem(TODAY_SIGN_KEY) === 'leo' && storage.getItem(GUIDE_SIGN_KEY) === 'virgo'
+    );
+
+    // Browser state, not account data: never a reason for the sign-in hand-off, never archived or restored.
+    expect(ACCOUNT_BOUNDARY_PROFILE_KEYS).not.toContain(TODAY_SIGN_KEY);
+    expect(ACCOUNT_BOUNDARY_PROFILE_KEYS).not.toContain(GUIDE_SIGN_KEY);
+    const signsOnly = new MemoryStorage();
+    for (const [key, value] of Object.entries(signs)) signsOnly.setItem(key, value);
+    expect(hasAccountBoundLocalProfileData(signsOnly)).toBe(false);
+
+    // Deleting the account that owns this browser with browser removal clears both, directly or by completion.
+    const cleared = withSigns(ACCOUNT_A);
+    expect(clearAccountDataFromDevice(cleared, ACCOUNT_A).ok).toBe(true);
+    expect(cleared.getItem(TODAY_SIGN_KEY)).toBeNull();
+    expect(cleared.getItem(GUIDE_SIGN_KEY)).toBeNull();
+    const completed = withSigns(ACCOUNT_A);
+    expect(completeDeletedAccountLocalData(completed, ACCOUNT_A, true).ok).toBe(true);
+    expect(completed.getItem(TODAY_SIGN_KEY)).toBeNull();
+    expect(completed.getItem(GUIDE_SIGN_KEY)).toBeNull();
+
+    // A refused clear leaves them, as it leaves the charts.
+    for (const owner of [null, ACCOUNT_B]) {
+      const refused = withSigns(owner);
+      expect(clearAccountDataFromDevice(refused, ACCOUNT_A).ok).toBe(false);
+      expect(kept(refused)).toBe(true);
+    }
+
+    // Keeping the deleted account's charts keeps them; so does removing only an inactive account's archive,
+    // which never touches the browser's active state.
+    const retained = withSigns(ACCOUNT_A);
+    expect(completeDeletedAccountLocalData(retained, ACCOUNT_A, false).ok).toBe(true);
+    expect(kept(retained)).toBe(true);
+    const otherOwner = withSigns(ACCOUNT_A);
+    otherOwner.setItem(localProfileArchiveKey(ACCOUNT_B)!, profile('account-b-archive'));
+    expect(completeDeletedAccountLocalData(otherOwner, ACCOUNT_B, true).ok).toBe(true);
+    expect(kept(otherOwner)).toBe(true);
+
+    // Sign-out keeping charts, an account switch and the hand-off's "Clear charts from this browser" leave them.
+    const retainedOnSignOut = withSigns(ACCOUNT_A);
+    expect(retainCurrentAccountProfile(retainedOnSignOut, ACCOUNT_A)).toBe(true);
+    expect(kept(retainedOnSignOut)).toBe(true);
+    const switched = withSigns(ACCOUNT_A);
+    expect(isolateLocalProfileForAccountSwitch(switched, ACCOUNT_A, ACCOUNT_B).ok).toBe(true);
+    expect(kept(switched)).toBe(true);
+    expect(switched.getItem(localProfileArchiveKey(ACCOUNT_A)!)).not.toContain('today-sun-sign');
+    expect(switched.getItem(localProfileArchiveKey(ACCOUNT_A)!)).not.toContain('last-sign-guide');
+    const handOffCleared = withSigns(null);
+    expect(clearAccountBoundLocalProfileData(handOffCleared).ok).toBe(true);
+    expect(kept(handOffCleared)).toBe(true);
+    const handOffClearedEverywhere = withSigns(ACCOUNT_A);
+    expect(clearAccountBoundLocalProfileEverywhere(handOffClearedEverywhere, ACCOUNT_A).ok).toBe(true);
+    expect(kept(handOffClearedEverywhere)).toBe(true);
   });
 
   it('records a content-free Living Chart clear request before device cleanup returns', () => {
