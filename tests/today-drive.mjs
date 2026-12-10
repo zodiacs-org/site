@@ -672,6 +672,28 @@ async function drive(BASE, browser) {
     dialAtRest < 0.2 && dialScrolled > 2.5 && dialScrolled <= 3.2,
     `${dialAtRest}deg at 0px, ${dialScrolled}deg at 170px`,
   );
+  // The text above the card changes height with each day's sentence (the
+  // 2026-12-10 edition's was a line shorter, and the dial, then timed from
+  // the card's place on the screen, stood part turned at the top of the
+  // page). The rest must not move with it: with the lede gone and with it
+  // 80px taller the card stands elsewhere and the dial is still at rest.
+  const dialWithLede = async (style) => {
+    const top = await returningPhone.evaluate((value) => {
+      document.querySelector('.today-hero__lede').style.cssText = value;
+      return document.querySelector('#today-sun-sign-reading [data-today-sun-sign="leo"]').getBoundingClientRect().top + scrollY;
+    }, style);
+    return { top, rest: await dialTurn(0) };
+  };
+  const ledeAsPublished = await dialWithLede('');
+  const ledeGone = await dialWithLede('display:none');
+  const ledeTaller = await dialWithLede('padding-bottom:80px');
+  await dialWithLede('');
+  check(
+    '390px stored Sun sign dial rests at the top whatever the height of the text above the card',
+    ledeGone.top < ledeAsPublished.top - 20 && ledeTaller.top > ledeAsPublished.top + 60
+      && ledeGone.rest < 0.2 && ledeTaller.rest < 0.2,
+    JSON.stringify({ ledeAsPublished, ledeGone, ledeTaller }),
+  );
   await returningPhone.emulateMedia({ reducedMotion: 'reduce' });
   const stillArt = await returningPhone.evaluate(() => {
     const card = document.querySelector('#today-sun-sign-reading [data-today-sun-sign="leo"]');
