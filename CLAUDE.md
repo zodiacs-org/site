@@ -938,3 +938,10 @@ edition lands, so the live site stays on its previous deploy, and the merge
 moves main under a publishing run in flight, which then closes its pull
 request unmerged (`refuse_moved_base` in `scripts/publish-through-pr.sh`) and
 leaves the day's edition to Dias. Merge after the edition has landed.
+
+`.github/workflows/dependency-advisories.yml` runs Build & Check's dependency
+audit on main at 12:41 and 19:41 UTC, ahead of the Daily Sky run, and keeps one
+issue, "Dependency advisories will block the next daily edition", open while it
+fails. A fix to `package-lock.json` has to carry the day's publication record
+rebuilt on it, because the lockfile is in that record's generator digest, so it
+lands with an edition (#1326, #1394).

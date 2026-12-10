@@ -1,0 +1,134 @@
+name: Dependency Advisories
+
+# Build & Check's step "Dependency advisories stay at zero" (site-check.yml)
+# fails every pull request once npm publishes an advisory against a locked
+# dependency, the Daily Sky run's own pull request included. On 2026-12-02
+# (ws, #1326) and 2026-12-10 (css-what, #1394) that was first seen when the
+# day's edition failed. This runs the same audit on main twice a day, in the
+# hours before the Daily Sky run (00:00 UTC, or from 22:00 UTC when the
+# edition is pre-staged), and keeps one issue about it: opened on the first
+# finding, commented when the findings change, closed once the audit is clean
+# again. A failed audit also fails the run. It fixes nothing, starts no
+# publishing and uses no secret: the workflow token reads the code and writes
+# issues, nothing else. scripts/dependency-advisory-report.mjs writes the
+# issue's words; scripts/github-actions-trust-contract.test.mjs holds the rest.
+
+on:
+  schedule:
+    - cron: "41 12 * * *" # 12:41 UTC (19:41 ICT), about eleven hours before the Daily Sky run
+    - cron: "41 19 * * *" # 19:41 UTC, before the edition may be pre-staged from 22:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-advisories
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Audit main's dependencies
+    # Started by hand from another branch, it would run that branch's copy
+    # with the right to write issues.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+
+      # The tree Build & Check audits, installed without running any
+      # package's install script.
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      # Build & Check's own step, command for command.
+      - name: Dependency advisories stay at zero
+        id: gate
+        continue-on-error: true
+        run: |
+          node scripts/audit-with-retry.mjs --omit=dev
+          node scripts/audit-with-retry.mjs --audit-level=high
+
+      - name: Describe the findings
+        id: report
+        env:
+          GATE: ${{ steps.gate.outcome }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          npm audit --omit=dev --json > "$RUNNER_TEMP/audit-production.json" || true
+          npm audit --json > "$RUNNER_TEMP/audit-all.json" || true
+          node scripts/dependency-advisory-report.mjs \
+            --gate "$GATE" \
+            --production "$RUNNER_TEMP/audit-production.json" \
+            --all "$RUNNER_TEMP/audit-all.json" \
+            --lockfile package-lock.json \
+            --out "$RUNNER_TEMP/advisories.md" \
+            --sha "$SHA" \
+            --run-url "$RUN_URL" \
+            --checked-at "$(date -u '+%Y-%m-%d %H:%M UTC')" >> "$GITHUB_OUTPUT"
+          if [ -f "$RUNNER_TEMP/advisories.md" ]; then
+            cat "$RUNNER_TEMP/advisories.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # One open issue at most, found by its exact title. A finding opens it,
+      # or rewrites its text and comments only when the set of advisories
+      # changed; a clean audit closes it.
+      - name: Open, update or close the advisory issue
+        if: steps.report.outputs.state == 'findings' || steps.report.outputs.state == 'clean'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE: ${{ steps.report.outputs.state }}
+          FINGERPRINT: ${{ steps.report.outputs.fingerprint }}
+          BODY_FILE: ${{ runner.temp }}/advisories.md
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Dependency advisories will block the next daily edition"
+          number=$(gh issue list --state open --search "in:title \"$title\"" --json number,title \
+            --jq 'map(select(.title == "Dependency advisories will block the next daily edition")) | .[0].number // empty')
+          if [ "$STATE" = "clean" ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --comment "The audit of main is clean again at $SHA. Run: $RUN_URL"
+            fi
+            exit 0
+          fi
+          if [ -z "$number" ]; then
+            gh issue create --title "$title" --body-file "$BODY_FILE"
+            exit 0
+          fi
+          body=$(gh issue view "$number" --json body --jq '.body')
+          previous=""
+          marker='<!-- dependency-advisories: ([^ ]*) -->'
+          if [[ "$body" =~ $marker ]]; then
+            previous="${BASH_REMATCH[1]}"
+          fi
+          gh issue edit "$number" --body-file "$BODY_FILE"
+          if [ "$previous" != "$FINGERPRINT" ]; then
+            gh issue comment "$number" --body "The findings changed. The text above now lists what the audit of main finds at $SHA. Run: $RUN_URL"
+          fi
+
+      - name: Fail the run when the audit failed
+        if: steps.gate.outcome == 'failure'
+        env:
+          STATE: ${{ steps.report.outputs.state }}
+        run: |
+          if [ "$STATE" = "findings" ]; then
+            echo "::error title=Dependency advisories::The audit of main fails Build & Check's step \"Dependency advisories stay at zero\"; see the issue \"Dependency advisories will block the next daily edition\"." >&2
+          else
+            echo "::error title=Dependency audit failed::The audit of main failed and its findings could not be read, so no issue was opened or closed; see the step above." >&2
+          fi
+          exit 1

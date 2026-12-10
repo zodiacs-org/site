@@ -401,6 +401,99 @@ describe('GitHub Actions trust boundaries', () => {
     expect(body).toContain('printf \'**Independent review** of %s (verdict: %s)\\n\\n\' "$SHA" "$verdict"');
   });
 
+  it("lets the dependency audit read main's code and write one issue, and nothing else", async () => {
+    const body = await readFile(resolve(workflowsRoot, 'dependency-advisories.yml'), 'utf8');
+    // Its own schedule and a manual run, on main only; never a pull request's code.
+    expect(body).toMatch(/^on:\n {2}schedule:\n {4}- cron: "41 12 \* \* \*" #[^\n]*\n {4}- cron: "41 19 \* \* \*" #[^\n]*\n {2}workflow_dispatch:\n\n/mu);
+    expect(body).not.toMatch(/^\s*(?:push|pull_request|pull_request_target|repository_dispatch|workflow_run|workflow_call|deployment_status)\s*:/mu);
+    expect(body).toContain("    if: github.ref == 'refs/heads/main'\n");
+    // Least privilege: read at the top, issues in its one job, no secret.
+    expect(body).toContain('permissions:\n  contents: read\n\n');
+    expect(body.match(/^ {4}permissions:\n {6}contents: read\n {6}issues: write\n {4}steps:\n/gmu)).toHaveLength(1);
+    expect(body.match(/^\s*permissions:/gmu)).toHaveLength(2);
+    expect(body.match(/: write$/gmu)).toHaveLength(1);
+    expect(body).not.toMatch(/secrets\.|environment:/u);
+    expect(body).toContain('persist-credentials: false');
+    // The same audit as Build & Check, command for command, on the same tree,
+    // installed without running any package's install script.
+    const gate = (text) => text.match(/\n {6}- name: Dependency advisories stay at zero\n[\s\S]*?\n {8}run: \|\n((?: {10}.+\n)+)/u)?.[1];
+    const siteCheck = await readFile(resolve(workflowsRoot, 'site-check.yml'), 'utf8');
+    expect(gate(body)).toBe('          node scripts/audit-with-retry.mjs --omit=dev\n          node scripts/audit-with-retry.mjs --audit-level=high\n');
+    expect(gate(body)).toBe(gate(siteCheck));
+    expect(body).toContain('        run: npm ci --ignore-scripts\n');
+    expect(body.match(/\bnpm (?:ci|install|i)\b/gu)).toHaveLength(1);
+    // It reports. It never fixes, commits, pushes, dispatches or touches a pull request.
+    expect(body).not.toMatch(/audit fix|git (?:push|commit)|gh (?:pr|workflow|api|run|release)\b|publish-through-pr|contents: write/u);
+    const ghCalls = [...body.matchAll(/\bgh (\w+ \w+)/gu)].map((match) => match[1]);
+    expect([...new Set(ghCalls)].sort()).toEqual(['issue close', 'issue comment', 'issue create', 'issue edit', 'issue list', 'issue view']);
+    // Every value from the run reaches the issue step through its environment.
+    const issueStep = body.match(/\n {6}- name: Open, update or close the advisory issue\n[\s\S]*?\n {8}run: \|\n([\s\S]*?)\n\n {6}- name:/u)?.[1] ?? '';
+    expect(issueStep).not.toContain('${{');
+    const script = issueStep.replace(/^ {10}/gmu, '');
+
+    // Run that step with a stand-in gh that keeps one issue list and logs each call.
+    const dir = await mkdtemp(resolve(tmpdir(), 'dependency-advisories-'));
+    try {
+      const gh = resolve(dir, 'gh');
+      await writeFile(gh, [
+        '#!/usr/bin/env bash',
+        'printf "%s\\n" "$*" >> "$FAKE_LOG"',
+        'case "$1 $2" in',
+        '  "issue list") while [ "$#" -gt 0 ]; do [ "$1" = "--jq" ] && { shift; exec jq -r "$1" <<< "$FAKE_ISSUES"; }; shift; done ;;',
+        '  "issue view") while [ "$#" -gt 0 ]; do [ "$1" = "--jq" ] && { shift; exec jq -r "$1" <<< "$FAKE_VIEW"; }; shift; done ;;',
+        'esac',
+        'exit 0',
+        '',
+      ].join('\n'));
+      await chmod(gh, 0o755);
+      const bodyFile = resolve(dir, 'advisories.md');
+      await writeFile(bodyFile, 'text\n<!-- dependency-advisories: css-what:GHSA-4x64-245j-54h4 -->\n');
+      const title = 'Dependency advisories will block the next daily edition';
+      let n = 0;
+      const step = async ({ state, fingerprint = '', issues = [], view = '' }) => {
+        const log = resolve(dir, `log-${n++}`);
+        await writeFile(log, '');
+        const run = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], {
+          encoding: 'utf8',
+          env: {
+            PATH: `${dir}:${process.env.PATH}`,
+            FAKE_LOG: log,
+            FAKE_ISSUES: JSON.stringify(issues),
+            FAKE_VIEW: JSON.stringify({ body: view }),
+            STATE: state,
+            FINGERPRINT: fingerprint,
+            BODY_FILE: bodyFile,
+            SHA: 'abc123',
+            RUN_URL: 'https://github.com/o/r/actions/runs/9',
+          },
+        });
+        expect(run.status, run.stderr).toBe(0);
+        return (await readFile(log, 'utf8')).trim().split('\n').filter(Boolean)
+          .filter((line) => !line.startsWith('issue list '));
+      };
+      const fingerprint = 'css-what:GHSA-4x64-245j-54h4';
+      const open = [{ number: 7, title }];
+      // The first finding opens the issue; a look-alike title is not it.
+      expect(await step({ state: 'findings', fingerprint })).toEqual([`issue create --title ${title} --body-file ${bodyFile}`]);
+      expect(await step({ state: 'findings', fingerprint, issues: [{ number: 3, title: `${title} (old)` }] }))
+        .toEqual([`issue create --title ${title} --body-file ${bodyFile}`]);
+      // The same findings again: the text is refreshed, and nobody is notified.
+      expect(await step({ state: 'findings', fingerprint, issues: open, view: `old\n<!-- dependency-advisories: ${fingerprint} -->` }))
+        .toEqual(['issue view 7 --json body --jq .body', `issue edit 7 --body-file ${bodyFile}`]);
+      // Changed findings: the text is replaced and a comment says so.
+      const changed = await step({ state: 'findings', fingerprint: `${fingerprint},ws:GHSA-37g9-w4hg-h9qr`, issues: open, view: `old\n<!-- dependency-advisories: ${fingerprint} -->` });
+      expect(changed.slice(0, 2)).toEqual(['issue view 7 --json body --jq .body', `issue edit 7 --body-file ${bodyFile}`]);
+      expect(changed[2]).toMatch(/^issue comment 7 --body The findings changed\. .* abc123\. Run: https:\/\/github\.com\/o\/r\/actions\/runs\/9$/u);
+      expect(changed).toHaveLength(3);
+      // A clean audit closes the open issue, and does nothing when none is open.
+      expect(await step({ state: 'clean', issues: open }))
+        .toEqual(['issue close 7 --comment The audit of main is clean again at abc123. Run: https://github.com/o/r/actions/runs/9']);
+      expect(await step({ state: 'clean' })).toEqual([]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it('pins preview probes to the configured project and team hostname family', async () => {
     const smoke = await readFile(resolve(root, 'scripts/smoke-preview-functions.mjs'), 'utf8');
     expect(smoke).toContain('deploymentProjectId !== expectedProjectId');
