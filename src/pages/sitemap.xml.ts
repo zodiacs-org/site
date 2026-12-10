@@ -1612,6 +1612,11 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       if (pages.has(url.loc)) url.lastmod = laterDate(url.lastmod, date);
     }
   }
+  // English compatibility pair pages embed SynastryCalculator with the new relationship choice (2026-12-10).
+  const COMPAT_RELATIONSHIP_PAGES = new Set(pairs.map((pair) => `/compatibility/${pair.id}/`));
+  for (const url of urls) {
+    if (COMPAT_RELATIONSHIP_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-10');
+  }
   for (const url of [...urls, ...localizedUrls]) {
     const engineUpdated = de440UpdatedDate(url.loc);
     if (engineUpdated) url.lastmod = laterDate(url.lastmod, engineUpdated);
