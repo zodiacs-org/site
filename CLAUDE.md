@@ -246,24 +246,28 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   output, so not in the drift job;
   `src/lib/hero-art.test.ts` checks the set, its sizes and that each picture
   has a page. The localized pages do not show these pictures yet)
-- `public/assets/hero/zodiacs-hero-v5.mp4`, `zodiacs-hero-v5-av1.mp4` and
-  `zodiacs-hero-poster{,-mobile,-mobile-narrow,-ru,-ru-mobile}-v5.avif` with
-  `zodiacs-hero-poster-v5.jpg` ← `node scripts/build-hero-film.mjs --source
-  <clip.mp4>` (the homepage hero in every language since 2026-12-09, the
-  picture the owner approved that day: the film plays the generated clip
-  forward and back, 10 s, as the earlier film did, and every poster is the
-  clip's own first frame, so the film fades in without a change; the phone
-  cuts are the middle of the frame. The picture itself ← `node
-  scripts/build-hero-picture.mjs`, the generated clock with a bronze ornament
-  laid between the circles, which also writes the clip's start frame. The
-  originals and the clip are not in the repository;
+- `public/assets/hero/zodiacs-hero-v6.mp4`, `zodiacs-hero-v6-av1.mp4` and
+  `zodiacs-hero-poster{,-mobile,-mobile-narrow,-ru,-ru-mobile}-v6.avif` with
+  `zodiacs-hero-poster-v6.jpg` ← `node scripts/build-hero-film.mjs --source
+  <clip.mp4>` (the homepage hero in every language: v6 is the film the owner
+  approved on 2026-12-09 with the Cancer circle's glyph laid level, patched
+  frame by frame with no new generation; `<clip.mp4>` is the generated clip
+  after `python3 scripts/build-hero-clip-cancer.py`, which changes only pixels
+  inside that circle. The film plays the clip forward and back, 10 s, as the
+  earlier film did, and every poster is the clip's own first frame, so the
+  film fades in without a change; the phone cuts are the middle of the frame.
+  The picture itself ← `node scripts/build-hero-picture.mjs`, the generated
+  clock with a bronze ornament laid between the circles and the Cancer glyph
+  laid level, which also writes the clip's start frame. The originals and the
+  clip are not in the repository;
   `docs/platform/zodiacs-ai/CARD-ART.md` ("Homepage hero film") names their
   jobs, model and prompts. ffmpeg, libaom and libvips output, so not in the
   drift job; `scripts/build-hero-film.test.mjs` checks the set, its sizes and
-  that the homes use it. The earlier film and posters stay published byte for
-  byte, and the homepage share card, /today/'s backdrop, /learn/'s closing
-  picture, the hero crops (`src/lib/hero-crops.ts`) and the cards of
-  `build-og-void.mjs` keep the earlier poster until the owner decides)
+  that the homes use it. The earlier films and posters, v5 (the glyph as
+  generated) included, stay published byte for byte, and the homepage share
+  card, /today/'s backdrop, /learn/'s closing picture, the hero crops
+  (`src/lib/hero-crops.ts`) and the cards of `build-og-void.mjs` keep the
+  earlier poster until the owner decides)
 - `public/assets/art/{today-sunrise,rising-star,half-moon,tools-armillary,birthday-form-candles}-{720,1200}.webp`
   ← `node scripts/build-page-art.mjs --masters <dir>` (five photographs that
   took the place of five of the 2026-11-07 brass paintings, owner-approved

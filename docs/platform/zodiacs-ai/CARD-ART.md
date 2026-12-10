@@ -179,9 +179,12 @@ for the folders they are in, or leaving them as they are.
 
 The homepage hero in every language (English, the translated homes and the
 Russian home) shows the picture Dias approved on 2026-12-09, as a poster
-with a short film that fades in over it, the way the earlier film did. None
-of the originals are in the repository; each can be downloaded again from
-its job.
+with a short film that fades in over it, the way the earlier film did. The
+film and posters in use are v6: the film approved on 2026-12-09 with the
+Cancer circle's glyph laid level, patched frame by frame in the approved
+clip, with no new generation. v5, with the glyph as generated, stays
+published. None of the originals are in the repository; each can be
+downloaded again from its job.
 
 | Step | What it is | Job or script |
 | --- | --- | --- |
@@ -192,7 +195,7 @@ its job.
 | Start frame | The approved picture at 3840 x 2160, JPEG quality 95 with no chroma subsampling, uploaded to Higgsfield | written by `--start-frame` above |
 | Clip | Kling 3.0 (`kling3_0`), image to video from the start frame, mode `4k`, 5 s, 16:9, sound off, cfg 0.5, no prompt enhancement: 3840 x 2160, 121 frames at 24 fps | `e50a3bc1-8ced-4f28-9d43-e2ab47698965` |
 | Cancer glyph in the clip | The clip was made from the picture with the 69, so every frame gets the same fix, with no new generation: the script follows the Cancer circle through the clip (one homography a frame, then moved by the generated glyph's own offset), fills the glyph in from that frame's enamel, so the glint that crosses the circle keeps moving, and lays the canonical glyph where the picture script lays it, in that frame's ink and with the edge the generated glyph has in that frame. Only pixels inside the circle change; every other pixel of every frame decodes as the approved clip's, which the script checks. The result is lossless H.264 (qp 0), the same size, frame rate and frame count. Needs python3 with numpy and opencv-python-headless (pip), and ffmpeg | `python3 scripts/build-hero-clip-cancer.py --source <clip.mp4> --out <clip-cancer.mp4>`, its numbers in `CLIP`, `CANCER`, `TRACK`, `FOLLOW` and `PATCH` |
-| Film and posters | The clip forward and back, 240 frames, 10 s, H.264 and AV1 at 1920 x 1080; posters cut from the clip's first frame | `node scripts/build-hero-film.mjs --source <clip.mp4>` |
+| Film and posters | v6: the clip with the Cancer glyph laid level, forward and back, 240 frames, 10 s, H.264 and AV1 at 1920 x 1080; posters cut from its first frame (v5 was cut the same way from the clip as generated) | `node scripts/build-hero-film.mjs --source <clip-cancer.mp4>` |
 
 The picture's prompt:
 
@@ -262,7 +265,8 @@ The homepage's share card, /today/'s backdrop, /learn/'s closing panel, the
 crops of the earlier poster (`src/lib/hero-crops.ts`, also the homepage's
 three pillar pictures) and the cards drawn by `scripts/build-og-void.mjs`
 still use the earlier poster, `public/assets/hero/zodiacs-hero-poster.jpg`,
-which stays published with the earlier film and every earlier poster.
+which stays published with the earlier films and every earlier poster, v5
+included.
 
 ## The brass pieces (until 0.6.9), published and no longer used
 
