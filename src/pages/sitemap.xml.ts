@@ -965,6 +965,11 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/terms/', '2026-12-07'] as const,
   // The privacy page's sentence on the 2027 almanac's January edition and its calendar file, shown in every build.
   ['/privacy/', '2026-12-08'] as const,
+  // The owner-approved sentence (2026-12-10) on the two signs this browser remembers, the one picked on Today and
+  // the one of the last sign guide read, on the English privacy page and all five translations, last so it wins.
+  ['/privacy/', '2026-12-10'] as const,
+  ...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']
+    .map((loc) => [loc, '2026-12-10'] as const),
   // Above-the-fold birth chart form layout, post-chart full-width level bar, and PersonalSkyEmblem (ZOD-423, ZOD-426).
   ['/birth-chart/', '2026-12-07'] as const,
   // Returning Home SkyHorizonArc and ZOD-449 cold hero (ZOD-424 / ZOD-426 / ZOD-449).
@@ -977,6 +982,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The homepage's new hero film and its posters in every language (scripts/build-hero-film.mjs: the clock face of
   // the twelve sign paintings, 2026-12-09), on the day of the daily edition it was built with, last so it wins.
   ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-09'] as const),
+  // The support page now ends with contact and policy links, without a signup form.
+  ['/support/', '2026-12-09'] as const,
   // The hero film and its posters again, v6: the same film with the Cancer circle's glyph laid level
   // (scripts/build-hero-clip-cancer.py, 2026-12-10), on the day of the daily edition it was built with, last so it wins.
   ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-10'] as const),
