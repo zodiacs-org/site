@@ -21,8 +21,8 @@ async function post(path: string, body: Record<string, string>): Promise<{ statu
   return { status: response.status, data };
 }
 
-/** Opens Stripe's checkout for the almanac, for yourself or as a gift. */
-export async function startCheckout(kind: 'self' | 'gift'): Promise<void> {
+/** Opens Stripe's checkout page for the almanac, for yourself or as a gift. */
+export async function startPayment(kind: 'self' | 'gift'): Promise<void> {
   const { status, data } = await post('/api/yearbook/checkout', { kind });
   const url = (data as { url?: unknown } | null)?.url;
   if (status !== 200 || typeof url !== 'string' || !url.startsWith('https://checkout.stripe.com/')) throw new Error('checkout unavailable');

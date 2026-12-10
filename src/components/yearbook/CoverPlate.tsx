@@ -1,12 +1,13 @@
 /**
  * The almanac's cover: a centred plate inside a double hairline rule, the
  * reader's own plate at its head (the horizon leaning with the year, each
- * open month's ray grown with its pace, the year's eclipses and Mercury's
- * retrogrades in place), the edition, "Your 2027", the signs line, the cover
- * line the reader writes, and at its foot the year score, its tier and
- * summary. The reading's confidence sits in the basis line under them,
- * beside what the reading is read from, never beside the score or the tier
- * (docs/positioning/site.md).
+ * month's ray grown with its pace, all twelve in either edition, the year's
+ * eclipses and Mercury's retrogrades in place), the edition, "Your 2027", the
+ * signs line, the cover line the reader writes, and at its foot the year
+ * score, its tier and the almanac's own summary of the tier with the score's
+ * scale (ALMANAC_WORDS.coverTier, true of either edition). The reading's
+ * confidence sits in the basis line under them, beside what the reading is
+ * read from, never beside the score or the tier (docs/positioning/site.md).
  *
  * It arrives as the almanac's own arrival, "locking your 2027 sky", in five
  * beats inside 700 ms while it is new (data-settle): the inner rule draws
@@ -22,7 +23,7 @@ import AlmanacEmblemPrint, { type EmblemMarks } from './AlmanacEmblemPrint';
 
 interface Props {
   edition: AlmanacEdition;
-  /** Each month's pace when the edition holds it, else null. */
+  /** Each month's pace, January to December (null only for a month the score lacks). */
   paces: readonly (number | null)[];
   dedication: string;
   marks: EmblemMarks;
@@ -44,7 +45,7 @@ export default function CoverPlate({ edition, paces, dedication, marks }: Props)
       {line && <p class="yb-cover__dedication yb-cover__t" style="--k:2">{line}</p>}
       <p class="yb-cover__score yb-cover__t" style="--k:3"><span class="yb-cover__label">{W.yearScoreLabel}</span> <span class="yb-cover__number">{edition.score.toFixed(1)}</span> <span class="yb-cover__outof">{W.outOfTen}</span></p>
       <p class="yb-cover__tier yb-cover__t" style="--k:4">{edition.tier.label}</p>
-      <p class="yb-cover__summary yb-cover__t" style="--k:4">{edition.tier.summary} {W.yearScoreNote}</p>
+      <p class="yb-cover__summary yb-cover__t" style="--k:4">{W.coverTier[edition.tier.key]} {W.yearScoreNote}</p>
       <p class="yb-cover__basis yb-cover__t" style="--k:5">{W.coverBasis(edition.confidence, edition.timeKnown)} <small>{CONTACT_CONFIDENCE_NOTE}</small></p>
       {!edition.timeKnown && <p class="notice yb-cover__notice">{W.unknownTime}</p>}
     </header>
