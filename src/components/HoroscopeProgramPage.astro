@@ -33,6 +33,7 @@ import {
   degreeLabel,
   horoscopeHubTeaser,
   horoscopePageYear,
+  moonPhaseNote,
   pageReadingFromProgram,
   type HoroscopePageSurface as HoroscopeSurface,
   type HoroscopeProgramPageReading,
@@ -316,8 +317,7 @@ const skySub = daySpan
     ? 'The skies this week’s reading follows, day by day.'
     : 'Dated markers this reading follows.';
 const skyBasis = surface === 'monthly' || pageYear ? 'UTC' : 'noon UTC';
-const moonRow = skyRows.find((row) => row.body === 'Moon' && reading.sky?.some((planet) => planet.id === row.id) && !row.detail.startsWith('Exact'));
-const moonPhase = daySpan && moonRow ? reading.sky?.find((planet) => planet.id === moonRow.id)?.detail : undefined;
+const moonPhase = daySpan ? moonPhaseNote(reading.sky) : undefined;
 const showPlanets = !pageYear;
 
 // "Also in this sky": the edition's other exact events and the Sun, when
@@ -527,7 +527,7 @@ const ctaLede = edgeMoon && moonHouse
               ? <EditionText current={noteLabel} dated={`${sign.name}, ${shortDate(editionDate)}`} editionDate={editionDate} />
               : noteLabel}
           </b>
-          {moonPhase && <><i aria-hidden="true">·</i><span>{moonPhase} Moon</span></>}
+          {moonPhase && <><i aria-hidden="true">·</i><span>{moonPhase}</span></>}
           <i class="hz-hide-m" aria-hidden="true">·</i><span class="hz-hide-m">{minutes} minute read</span>
         </p>
         <h2 id="reading-heading" class="hz-note__title">
