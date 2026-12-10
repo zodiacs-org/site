@@ -308,7 +308,7 @@ describe("a pull request's day of grace while the edition is late", () => {
     expect(daily.status, daily.stderr).toBe(0);
     expect(daily.stdout).toContain(`verify-daily-freshness: PASS (pull request grace): ${date} is 1 UTC day(s) old.`);
     expect(daily.stdout).toContain('::warning title=Daily edition is a day old::');
-    expect(daily.stdout).toContain('Do not merge into main until the day\'s edition has landed there: on a pull request into main, the last step of Build & Check, "Today\'s edition is on main (merge gate)", keeps that required check red until then.');
+    expect(daily.stdout).toContain('Do not merge into main until the day\'s edition has landed there: on a pull request, the last step of Build & Check, "Today\'s edition is on main (merge gate)", keeps that required check red until then.');
     const twoDays = run('verify-daily-freshness.mjs', pullRequest, dayAfter(2));
     expect(twoDays.status).toBe(1);
     expect(twoDays.stderr).toContain(`daily edition ${date} has age 2; allowed deployment range is 0-1 UTC days`);

@@ -25,7 +25,7 @@ const age = assertEditionAge(daily.date, now, maxAge);
 if (age > requestedMaxAge) {
   const note = `The daily edition on this pull request's base is ${daily.date}, ${age} UTC day old. `
     + 'This pull request check accepts it, so its result is real; main\'s own checks and the production build do not. '
-    + 'Do not merge into main until the day\'s edition has landed there: on a pull request into main, the last step of Build & Check, '
+    + 'Do not merge into main until the day\'s edition has landed there: on a pull request, the last step of Build & Check, '
     + '"Today\'s edition is on main (merge gate)", keeps that required check red until then.';
   if (process.env.GITHUB_ACTIONS === 'true') console.log(`::warning title=Daily edition is a day old::${note}`);
   console.log(`verify-daily-freshness: PASS (pull request grace): ${daily.date} is ${age} UTC day(s) old. ${note}`);

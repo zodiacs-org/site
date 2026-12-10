@@ -349,20 +349,21 @@ jobs:
           if-no-files-found: ignore
           retention-days: 90
 
-      # The merge gate: last, and only on an ordinary pull request into main.
-      # From 00:00 UTC until the day's edition lands, main carries yesterday's
-      # and the steps above accept it (the pull request grace in
-      # scripts/horoscope-freshness-lib.mjs), so their results are real. This
-      # step reads main's daily.json as main is when it runs, not this
-      # checkout's, and fails while it is a day old, so this required check
-      # stays red and neither a merge nor auto-merge goes ahead. A job that
-      # finished green before 00:00 UTC stays green after it, and a merge can
-      # still go ahead on it. Skipped on pushes, on dispatched runs (publishing
-      # dispatches this workflow on publish/ branches and on main), on publish/
-      # pull requests and on pull requests into other branches, so publishing's
-      # runs end exactly as before; !cancelled() keeps it off a cancelled run.
+      # The merge gate: last, and only on an ordinary pull request, whatever
+      # its base (a pull request into another branch can be retargeted to main
+      # later, which starts no new run). From 00:00 UTC until the day's edition
+      # lands, main carries yesterday's and the steps above accept it (the pull
+      # request grace in scripts/horoscope-freshness-lib.mjs), so their results
+      # are real. This step reads main's daily.json as main is when it runs, not
+      # this checkout's, and fails while it is a day old, so this required
+      # check stays red and neither a merge nor auto-merge goes ahead. A job
+      # that finished green before 00:00 UTC stays green after it, and a merge
+      # can still go ahead on it. Skipped on pushes, on dispatched runs
+      # (publishing dispatches this workflow on publish/ branches and on main)
+      # and on publish/ pull requests, so publishing's runs end exactly as
+      # before; !cancelled() keeps it off a cancelled run.
       - name: Today's edition is on main (merge gate)
-        if: github.event_name == 'pull_request' && github.base_ref == 'main' && !startsWith(github.head_ref, 'publish/') && !cancelled()
+        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'publish/') && !cancelled()
         timeout-minutes: 2
         run: |
           main_daily="$RUNNER_TEMP/main-daily.json"

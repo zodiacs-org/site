@@ -50,11 +50,11 @@ export function prestagedEditionDate(env = process.env) {
 // live site on its previous deploy until the edition lands, and it moves main
 // under a publishing run that is already in flight, which closes its pull
 // request unmerged (refuse_moved_base in scripts/publish-through-pr.sh) and
-// leaves the day's edition to Dias. So on a pull request into main the last
-// step of Site Check's Build & Check, a required check, runs the daily gate
-// with --strict (allowedEditionAge below) on main's edition as main is when
-// the step runs, and keeps that check red meanwhile; the grace gives every
-// other step and check its real result.
+// leaves the day's edition to Dias. So on every such pull request, whatever
+// its base, the last step of Site Check's Build & Check, a required check,
+// runs the daily gate with --strict (allowedEditionAge below) on main's
+// edition as main is when the step runs, and keeps that check red meanwhile;
+// the grace gives every other step and check its real result.
 const PUBLICATION_BRANCH_PREFIX = 'publish/';
 
 export function pullRequestEditionGraceDays(env = process.env) {

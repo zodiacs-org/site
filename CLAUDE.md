@@ -933,11 +933,12 @@ day old and say so in a warning (`pullRequestEditionGraceDays`), so their
 results are real; nothing else does: not the production build on Vercel, a
 push to main, a dispatched or scheduled run, a local build, or a publishing
 run's own `publish/` pull request. The merge stays blocked meanwhile: on a
-pull request into main from any branch but `publish/`, the last step of Site
-Check's Build & Check, "Today's edition is on main (merge gate)", reads main's
-`daily.json` as main is when the step runs and runs the daily gate on it with
-`--strict`, so it fails while that edition is a day old. Build & Check is a
-required check, so while it is red GitHub refuses the merge and auto-merge
+pull request from any branch but `publish/`, whatever its base (one into
+another branch can be retargeted to main without a new run), the last step of
+Site Check's Build & Check, "Today's edition is on main (merge gate)", reads
+main's `daily.json` as main is when the step runs and runs the daily gate on it
+with `--strict`, so it fails while that edition is a day old. Build & Check is
+a required check, so while it is red GitHub refuses the merge and auto-merge
 waits. The step is skipped on pushes, dispatched runs and `publish/` pull
 requests, so publishing's runs end as before. A merge in that window would
 leave main's checks and the production build red, so the live site stays on
@@ -949,8 +950,9 @@ the branch or re-run Build & Check. What the step does not cover: it reflects
 the moment it ran, so a Build & Check that finished green before 00:00 UTC
 stays green after it and a merge or auto-merge can still go ahead on it (read
 main's edition again before merging after midnight); a pull request that edits
-`site-check.yml` runs its own copy of the step; pull requests into other
-branches skip it; and from 22:00 UTC the evening before, while a pre-staged
+`site-check.yml`, `scripts/verify-daily-freshness.mjs` or
+`scripts/horoscope-freshness-lib.mjs` runs its own copy of the step and of the
+gate it runs; and from 22:00 UTC the evening before, while a pre-staged
 edition's publishing run is in flight and main's edition is still current, it
 passes, so a merge then still moves main under that run.
 

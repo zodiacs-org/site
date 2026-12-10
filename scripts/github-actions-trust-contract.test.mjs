@@ -607,13 +607,15 @@ describe('GitHub Actions trust boundaries', () => {
     expect(body).toMatch(/^on:\n {2}push:\n {4}branches:\n {6}- main\n(?: {2}#.*\n)* {2}pull_request:\n {2}workflow_dispatch:\n {4}inputs:\n {6}scope_base:\n/mu);
     expect(body).toContain('\n  build-check:\n    name: Build & Check\n    runs-on: ubuntu-latest\n    timeout-minutes: 90\n    steps:\n');
     // The gate is the job's last step, under its exact condition: an ordinary
-    // pull request into main only, never a push, a dispatch, a publish/ head or
-    // a cancelled run.
+    // pull request, whatever its base (one into another branch can be
+    // retargeted to main without a new run), never a push, a dispatch, a
+    // publish/ head or a cancelled run.
     const job = body.slice(body.indexOf('\n  build-check:\n'), body.indexOf('\n  legacy-drift:\n'));
     const stepNames = [...job.matchAll(/\n {6}- name: (.+)/gu)].map((match) => match[1]);
     expect(stepNames.at(-1)).toBe("Today's edition is on main (merge gate)");
     const step = job.slice(job.lastIndexOf("\n      - name: Today's edition is on main (merge gate)\n"));
-    expect(step).toContain("\n        if: github.event_name == 'pull_request' && github.base_ref == 'main' && !startsWith(github.head_ref, 'publish/') && !cancelled()\n");
+    expect(step).toContain("\n        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'publish/') && !cancelled()\n");
+    expect(step).not.toMatch(/base_ref|GITHUB_BASE_REF/u);
     expect(step).toContain('\n        timeout-minutes: 2\n');
     expect(step).not.toMatch(/continue-on-error|working-directory|\n {8}env:/u);
     expect(body.match(/--strict/gu)).toHaveLength(1);
@@ -664,7 +666,7 @@ describe('GitHub Actions trust boundaries', () => {
       }
       // The checkout's own edition is older still: the step must not read it.
       await writeFile(resolve(work, 'src/data/daily.json'), JSON.stringify({ date: '2026-07-30' }));
-      const gate = (at) => spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], {
+      const gate = (at, pullRequest = {}) => spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], {
         cwd: work,
         encoding: 'utf8',
         env: {
@@ -675,10 +677,18 @@ describe('GitHub Actions trust boundaries', () => {
           GITHUB_EVENT_NAME: 'pull_request',
           GITHUB_HEAD_REF: 'claude/some-fix',
           GITHUB_BASE_REF: 'main',
+          ...pullRequest,
           ZODIACS_FROZEN_CLOCK: at,
           NODE_OPTIONS: `--import=${resolve(root, 'scripts/frozen-clock.mjs')}`,
         },
       });
+      // A stacked pull request, into a branch that already carries today's
+      // edition: the step still reads main's, not its base's.
+      const stacked = { GITHUB_HEAD_REF: 'claude/stacked-fix', GITHUB_BASE_REF: 'claude/base' };
+      git(origin, 'checkout', '-q', '-b', 'claude/base');
+      await writeFile(resolve(origin, 'src/data/daily.json'), JSON.stringify({ date: '2026-08-02' }));
+      git(origin, 'commit', '-qam', 'base ahead');
+      git(origin, 'checkout', '-q', 'main');
       const evening = gate('2026-08-01T23:59:00.000Z');
       expect(evening.status, evening.stderr).toBe(0);
       expect(evening.stdout).toContain("Main carries today's UTC edition as of ");
@@ -694,10 +704,17 @@ describe('GitHub Actions trust boundaries', () => {
       const later = gate('2026-08-03T00:10:00.000Z');
       expect(later.status).toBe(1);
       expect(later.stdout).toContain("::error title=Today's edition is not on main yet::The daily edition for today, 2026-08-03 UTC, has not landed on main yet: main carries 2026-08-01.");
-      // The edition lands on main: the same step, re-run, reads it.
+      const stackedLate = gate('2026-08-02T00:45:00.000Z', stacked);
+      expect(stackedLate.status).toBe(1);
+      expect(stackedLate.stdout).toContain("::error title=Today's edition is not on main yet::The daily edition for today, 2026-08-02 UTC, has not landed on main yet: main carries 2026-08-01.");
+      // The edition lands on main: the same step, re-run, reads it, on the
+      // stacked pull request too.
       await land('2026-08-02');
       const rerun = gate('2026-08-02T00:50:00.000Z');
       expect(rerun.status, rerun.stderr).toBe(0);
+      const stackedLanded = gate('2026-08-02T00:50:00.000Z', stacked);
+      expect(stackedLanded.status, stackedLanded.stderr).toBe(0);
+      expect(stackedLanded.stdout).toContain("verify-daily-freshness: PASS");
       // A failure that is not a late edition is not reported as one.
       await writeFile(resolve(origin, 'src/data/daily.json'), '{"date":"2026-08-03"}');
       git(origin, 'commit', '-qam', 'ahead');
