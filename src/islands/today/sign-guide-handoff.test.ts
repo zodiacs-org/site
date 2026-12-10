@@ -116,10 +116,19 @@ describe('sign guide hand-off', () => {
   });
 
   it('is named on the privacy page while both signs stay in local storage', () => {
-    // The owner-approved sentence of 2026-12-10, and the Russian page's translation of it.
-    const privacy = read('../../pages/privacy/index.astro').replace(/\s+/gu, ' ');
-    expect(privacy).toContain('The sign you pick on Today and the sign of the last guide you read are remembered in this browser only, and are removed when you clear this browser.');
-    expect(read('../../pages/ru/privacy/index.astro')).toContain('Знак, который вы выбираете на странице «Сегодня», и знак, гид по которому вы прочитали последним, запоминаются только в этом браузере и удаляются, когда вы очищаете этот браузер.');
+    // The owner-approved sentence of 2026-12-10 and its translation on each translated page, which says "clear this
+    // browser" the way that page's "Your choices" list does.
+    const SENTENCES: Record<string, string> = {
+      privacy: 'The sign you pick on Today and the sign of the last guide you read are remembered in this browser only, and are removed when you clear this browser.',
+      'es/privacy': 'El signo que eliges en la página «Hoy» y el signo de la última guía que leíste se guardan solo en este navegador, y se eliminan cuando borras los datos de este navegador.',
+      'fr/privacy': 'Le signe que tu choisis sur la page « Aujourd’hui » et le signe du dernier guide que tu as lu sont mémorisés uniquement dans ce navigateur, et ils sont supprimés quand tu effaces ce navigateur.',
+      'it/privacy': 'Il segno che scegli nella pagina «Oggi» e il segno dell’ultima guida che hai letto sono memorizzati solo in questo browser, e vengono eliminati quando cancelli i dati di questo browser.',
+      'pt/privacy': 'O signo que você escolhe na página “Hoje” e o signo do último guia que você leu ficam guardados apenas neste navegador e são removidos quando você limpa este navegador.',
+      'ru/privacy': 'Знак, который вы выбираете на странице «Сегодня», и знак, гид по которому вы прочитали последним, запоминаются только в этом браузере и удаляются, когда вы очищаете этот браузер.',
+    };
+    for (const [page, sentence] of Object.entries(SENTENCES)) {
+      expect(read(`../../pages/${page}/index.astro`).replace(/[ \n]+/gu, ' '), page).toContain(sentence);
+    }
 
     // What makes it true. Each sign is written to local storage, never to a cookie: Today's picker (and the
     // profile's Sun sign, the same key) and the English sign guide.

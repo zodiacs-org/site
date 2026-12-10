@@ -244,14 +244,14 @@ describe('the English legal pages approved on 20 November 2026', () => {
 });
 
 describe('the translated privacy pages revised on 20 November 2026', () => {
-  // The Russian page is dated 10 December 2026 for its translation of the owner-approved sentence on the two signs
-  // this browser remembers; the four other pages, in the Phase 1 protected locale trees, keep 28 November 2026.
+  // All five pages are dated 10 December 2026 for their translation of the owner-approved sentence on the two signs
+  // this browser remembers.
   const LOCALES = [
     // locale, printed date, dateModified, flag-on analytics sentence start, flag-off sentence start
-    ['es', '28 de noviembre de 2026', '2026-11-28', 'Las páginas de la calculadora de carta natal y de la calculadora de compatibilidad no cargan', 'La página de la calculadora de compatibilidad no carga'],
-    ['fr', '28 novembre 2026', '2026-11-28', 'Les pages du calculateur de thème natal et du calculateur de compatibilité ne chargent', 'La page du calculateur de compatibilité ne charge'],
-    ['it', '28 novembre 2026', '2026-11-28', 'Le pagine del calcolatore del tema natale e del calcolatore di compatibilità non caricano', 'La pagina del calcolatore di compatibilità non carica'],
-    ['pt', '28 de novembro de 2026', '2026-11-28', 'As páginas da calculadora de mapa astral e da calculadora de compatibilidade não carregam', 'A página da calculadora de compatibilidade não carrega'],
+    ['es', '10 de diciembre de 2026', '2026-12-10', 'Las páginas de la calculadora de carta natal y de la calculadora de compatibilidad no cargan', 'La página de la calculadora de compatibilidad no carga'],
+    ['fr', '10 décembre 2026', '2026-12-10', 'Les pages du calculateur de thème natal et du calculateur de compatibilité ne chargent', 'La page du calculateur de compatibilité ne charge'],
+    ['it', '10 dicembre 2026', '2026-12-10', 'Le pagine del calcolatore del tema natale e del calcolatore di compatibilità non caricano', 'La pagina del calcolatore di compatibilità non carica'],
+    ['pt', '10 de dezembro de 2026', '2026-12-10', 'As páginas da calculadora de mapa astral e da calculadora de compatibilidade não carregam', 'A página da calculadora de compatibilidade não carrega'],
     ['ru', '10 декабря 2026 года', '2026-12-10', 'Страницы калькулятора натальной карты и калькулятора совместимости не загружают', 'Страница калькулятора совместимости не загружает'],
   ];
 
@@ -310,25 +310,18 @@ describe('the translated privacy pages revised on 20 November 2026', () => {
 
   it('gives the translated pages the approval day in the sitemap, as their last entry', async () => {
     const sitemap = await read('src/pages/sitemap.xml.ts');
-    const entry = "...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']\n    .map((loc) => [loc, '2026-11-28'] as const),";
-    expect(sitemap).toContain(entry);
-    // The later entries of the evergreen map win, so this must be the last one that names the pages.
     const evergreen = sitemap.slice(0, sitemap.indexOf('function getLastmod('));
+    // The day all five were approved, 28 November 2026, stays on record before the later block.
+    const approved = "...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']\n    .map((loc) => [loc, '2026-11-28'] as const),";
+    expect(evergreen).toContain(approved);
+    // The later entries of the evergreen map win, so the day they translated the sentence on the two remembered
+    // signs, 10 December 2026, must be the last entry that names each page.
+    const entry = "...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']\n    .map((loc) => [loc, '2026-12-10'] as const),";
+    expect(evergreen).toContain(entry);
+    expect(evergreen.indexOf(entry)).toBeGreaterThan(evergreen.indexOf(approved));
     for (const loc of LOCALIZED_PRIVACY_PATHS) {
-      expect(evergreen.lastIndexOf(`'${loc}'`), loc).toBeGreaterThan(evergreen.indexOf(entry));
+      expect(evergreen.lastIndexOf(`'${loc}'`), loc).toBe(evergreen.indexOf(entry) + entry.indexOf(`'${loc}'`));
     }
-    expect(evergreen.lastIndexOf("'/es/privacy/'")).toBe(evergreen.indexOf(entry) + 4);
-    // English /privacy/ 2026-11-28 comes after this block (its 2026-12-10 entry,
-    // later still, wins for that route); es, fr, it and pt also have
-    // 2026-11-28 as their last entry.
-    expect(evergreen.lastIndexOf("['/privacy/', '2026-11-28'] as const,")).toBeGreaterThan(evergreen.indexOf(entry) + entry.length);
-    for (const loc of LOCALIZED_PRIVACY_PATHS.filter((path) => path !== '/ru/privacy/')) {
-      expect(evergreen.lastIndexOf(`'${loc}'`), loc).toBeLessThan(evergreen.indexOf("['/privacy/', '2026-11-28'] as const,"));
-    }
-    // The Russian page's last entry is the day it translated the sentence on the two remembered signs.
-    const ru = "['/ru/privacy/', '2026-12-10'] as const,";
-    expect(evergreen).toContain(ru);
-    expect(evergreen.lastIndexOf("'/ru/privacy/'")).toBe(evergreen.indexOf(ru) + 1);
   });
 
   it('discloses external referring site addresses in the Vercel Web Analytics paragraph on all six privacy pages', async () => {

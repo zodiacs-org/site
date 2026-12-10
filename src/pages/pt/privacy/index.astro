@@ -10,8 +10,8 @@ const accountSyncV2Enabled = isAccountSyncV2Enabled({
 });
 const weeklyDigestEnabled = weeklyDigestSignupEnabled();
 const webPushEnabled = import.meta.env.PUBLIC_WEB_PUSH_ENABLED === '1';
-const updated = '28 de novembro de 2026';
-const modifiedAt = '2026-11-28T00:00:00.000Z';
+const updated = '10 de dezembro de 2026';
+const modifiedAt = '2026-12-10T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -437,7 +437,10 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
         progresso de aprendizado), o estado de trabalho das ferramentas que
         você usa (como a conversa do Guide e cálculos em cache), preferências
         do site, cópias dos próprios arquivos do site
-        para uso offline e, se você entrar, um token de acesso. Fora esses
+        para uso offline e, se você entrar, um token de acesso. O signo que você
+        escolhe na página “Hoje” e o signo do último guia que você leu ficam
+        guardados apenas neste navegador e são removidos quando você limpa este
+        navegador. Fora esses
         cookies e o que as seções acima descrevem, esse armazenamento fica no
         seu dispositivo, e nada dele é usado para rastrear você em outros
         sites.

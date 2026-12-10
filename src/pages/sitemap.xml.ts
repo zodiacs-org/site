@@ -966,9 +966,10 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The privacy page's sentence on the 2027 almanac's January edition and its calendar file, shown in every build.
   ['/privacy/', '2026-12-08'] as const,
   // The owner-approved sentence (2026-12-10) on the two signs this browser remembers, the one picked on Today and
-  // the one of the last sign guide read, on the English privacy page and the Russian translation, last so it wins.
+  // the one of the last sign guide read, on the English privacy page and all five translations, last so it wins.
   ['/privacy/', '2026-12-10'] as const,
-  ['/ru/privacy/', '2026-12-10'] as const,
+  ...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']
+    .map((loc) => [loc, '2026-12-10'] as const),
   // Above-the-fold birth chart form layout, post-chart full-width level bar, and PersonalSkyEmblem (ZOD-423, ZOD-426).
   ['/birth-chart/', '2026-12-07'] as const,
   // Returning Home SkyHorizonArc and ZOD-449 cold hero (ZOD-424 / ZOD-426 / ZOD-449).
