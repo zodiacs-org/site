@@ -70,7 +70,6 @@ const signCardGlide = signCardGlideCss({
   signCard: (slug) => `.today-sign-reading[data-today-sun-sign="${slug}"]`,
   card: ':is(:root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-reading--compact, .today-sign-reading:not(.today-sign-reading--compact))',
   maxWidth: 760,
-  restTop: 240,
   enter: 'today-art-in',
 });
 const livingChartEnabled = livingChartCaptureEnabled({
