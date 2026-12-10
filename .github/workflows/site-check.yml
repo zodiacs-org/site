@@ -1330,6 +1330,16 @@ jobs:
           node tests/profile-appearance-drive.mjs
           node tests/profile-navigation-drive.mjs
 
+      # The navigation's layout at every tested width, on site and wing pages,
+      # in both browsers: the desktop tracks, the phone bar, and no control
+      # painting inside another's box. It ran by hand only and went stale
+      # twice. About two minutes in Chromium.
+      - name: Navigation layout at every width, site and wing
+        timeout-minutes: 10
+        env:
+          OUT_DIR: tests/visual/artifacts/navigation-responsive
+        run: node tests/navigation-responsive-drive.mjs
+
       - name: Discovery links and Guide introduction
         timeout-minutes: 6
         env:
