@@ -63,6 +63,16 @@ const { home = false } = Astro.props;
           var summary = own[0].summary;
           if (own[0].birth && own[0].birth.timeKnown === true && summary
             && summary.angles && summary.houseSystem === 'whole') root.setAttribute('data-pf-lead', 'house');
+          /* The head's rings and wheel show this chart's signs at 128px. Ask
+             for all twelve now, in zodiac order, before any island runs: the
+             same requests in the same order for every chart, whichever island
+             hydrates first (tests/profile-sign-icon-requests-drive.mjs). The
+             rings and the wheel then reuse them. */
+          ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio',
+            'sagittarius', 'capricorn', 'aquarius', 'pisces'].forEach(function (slug) {
+            var picture = new Image();
+            picture.src = `/assets/zodiac-icons/128/${slug}.webp`;
+          });
         }
         else if (sign) {
           root.setAttribute('data-pf-me', 'sun');
