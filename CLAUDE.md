@@ -923,3 +923,18 @@ for lifecycle verification and the remaining OAuth/ChatGPT release gates.
 npm run build && npm run check && npm test
 node scripts/check-dist.mjs   # link/artifact integrity over dist/
 ```
+
+Every build holds the daily edition to today's UTC date
+(`editorial:daily:freshness` and `editorial:horoscopes:freshness` in
+`prebuild`, `scripts/horoscope-freshness-lib.mjs`). From 00:00 UTC until the
+day's edition lands, main still carries yesterday's. In that window an
+ordinary pull request's own GitHub Actions checks accept an edition exactly one
+day old and say so in a warning (`pullRequestEditionGraceDays`); nothing else
+does: not the production build on Vercel, a push to main, a dispatched or
+scheduled run, a local build, or a publishing run's own `publish/` pull
+request. A pull request that is green in that window is still not safe to
+merge. Main's own checks and the production build keep failing until the
+edition lands, so the live site stays on its previous deploy, and the merge
+moves main under a publishing run in flight, which then closes its pull
+request unmerged (`refuse_moved_base` in `scripts/publish-through-pr.sh`) and
+leaves the day's edition to Dias. Merge after the edition has landed.
