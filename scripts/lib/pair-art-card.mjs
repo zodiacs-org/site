@@ -2,8 +2,8 @@
  * The picture on the 78 sign pair share cards (owner-chosen from mockups on
  * 2026-12-10): one clock face, unmirrored, with the two signs' discs lit on its
  * band and every other disc dimmed, and the two signs' figures standing below
- * the band, facing each other (the first mirrored), the same size, on one
- * baseline.
+ * the band in the order its lit discs read, facing each other (the left one
+ * mirrored), the same size, on one baseline.
  *
  * It is put together from the sign paintings' own pieces, which
  * `node scripts/build-sign-art.mjs --masters <dir> --cache <dir>` keeps in its
@@ -21,7 +21,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { PAIR_ART_CARD_ART, PAIR_SLUGS } from '../../src/lib/og-art-cards.mjs';
+import { PAIR_ART_CARD_ART, PAIR_SLUGS, pairArtLeftToRight } from '../../src/lib/og-art-cards.mjs';
 import { SIGN_ART_SIZE, SIGN_CARD_DIAL } from '../../src/lib/sign-card-glide.mjs';
 import { OG_SIGNS } from '../../src/strings/seo.signs.mjs';
 
@@ -124,19 +124,20 @@ export const SHOWN_SLOTS = Object.freeze(Array.from({ length: PAIR_ART.slots }, 
  * the two (going that way) on the left: Pisces and Aries take Pisces' clock
  * face, with Pisces on slot 4 and Aries on slot 5. A sign paired with itself
  * takes its own clock face, with its disc on slot 4. The figures stand in the
- * pair's own order, the first on the left and mirrored to face the second.
+ * band's order (owner-approved 2026-12-10), each under its own disc's side:
+ * the left one mirrored to face the right one. So on the Aries and Pisces
+ * card the two fish stand on the left and the ram on the right, though the
+ * page and the card's words name Aries first (pairArtLeftToRight in
+ * src/lib/og-art-cards.mjs, which the alt text follows too).
  * @param {string} slug a pair page's slug, 'aries-leo'
  */
 export function pairArtPlan(slug) {
   if (!PAIR_SLUGS.includes(slug)) throw new Error(`pairArtPlan: unknown pair ${slug}`);
-  const [a, b] = slug.split('-');
-  const i = SIGNS.indexOf(a), j = SIGNS.indexOf(b);
-  const forward = (j - i + 12) % 12;
   // the shorter way round the band, left to right in zodiac order
-  const { left, span } = forward <= 6 ? { left: i, span: forward } : { left: j, span: 12 - forward };
+  const band = pairArtLeftToRight(slug);
+  const left = SIGNS.indexOf(band[0]), span = (SIGNS.indexOf(band[1]) - left + 12) % 12;
   const middle = (left + Math.floor(span / 2)) % 12;
   const discs = Object.freeze(Array.from({ length: PAIR_ART.slots }, (_, slot) => SIGNS[(middle + slot - PAIR_ART.middleSlot + 12) % 12]));
-  const band = Object.freeze([SIGNS[left], SIGNS[(left + span) % 12]]);
   const lit = Object.freeze([...new Set(band)]);
   return Object.freeze({
     slug,
@@ -145,7 +146,7 @@ export function pairArtPlan(slug) {
     band,
     lit,
     litSlots: Object.freeze(lit.map((sign) => discs.indexOf(sign))),
-    figures: Object.freeze([a, b]),
+    figures: band,
   });
 }
 
@@ -214,8 +215,8 @@ async function fit(layers, W, H) {
 }
 
 /**
- * The two figures facing each other, the first mirrored, sized to the same
- * area, standing on one baseline, set as close as `gap` allows row by row,
+ * The two figures facing each other, `a` on the left and mirrored, sized to
+ * the same area, standing on one baseline, set as close as `gap` allows row by row,
  * inside [xMin, xMax] and clear of whatever `blocked(x, y)` says (all in the
  * picture's pixels). Smaller by `shrink` at a time until they fit.
  */

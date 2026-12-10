@@ -104,6 +104,7 @@ import {
   chineseZodiacArtCardCopy,
   pairArtCard,
   pairArtCardCopy,
+  pairArtLeftToRight,
 } from './og-art-cards.mjs';
 import { OG_EN, ogImageForPath } from '../strings/seo.en.mjs';
 import { CHINESE_ZODIAC_ANIMALS, CHINESE_ZODIAC_COPY, chineseZodiacText } from '../data/chinese-zodiac';
@@ -827,6 +828,20 @@ describe('the art page cards (owner-delegated decisions, 2026-11-27)', () => {
     expect(pairArtCardCopy('gemini-gemini').alt).toMatch(/the Gemini twins and their mirror image facing each other\.$/u);
     // The Libra figure on the 2026-12-09 paintings is the scales alone.
     expect(pairArtCardCopy('aries-libra').alt).toMatch(/the Aries ram and the Libra scales facing each other\.$/u);
+    // The figures are named in the order they stand, left to right, which is
+    // the band's (owner-approved 2026-12-10): where it crosses from Pisces to
+    // Aries that turns them round from the page's order, the words above
+    // keeping the page's.
+    expect(pairArtLeftToRight('aries-leo')).toEqual(['aries', 'leo']);
+    expect(pairArtLeftToRight('aries-libra')).toEqual(['aries', 'libra']);
+    expect(pairArtLeftToRight('aries-pisces')).toEqual(['pisces', 'aries']);
+    expect(pairArtLeftToRight('gemini-aquarius')).toEqual(['aquarius', 'gemini']);
+    expect(pairArtLeftToRight('cancer-cancer')).toEqual(['cancer', 'cancer']);
+    expect(pairArtCardCopy('aries-pisces')).toMatchObject({ a: 'aries', b: 'pisces', kicker: 'Compatibility, fire with water', title: ['Aries', 'and Pisces'] });
+    expect(pairArtCardCopy('aries-pisces').alt).toBe(
+      'Aries and Pisces compatibility, fire with water: what works, what strains, what makes it last. A clock face with the Aries and Pisces discs lit on its band of sign discs and the others dimmed, and beneath it the Pisces two fish and the Aries ram facing each other.',
+    );
+    expect(pairArtCardCopy('gemini-aquarius').alt).toMatch(/the Gemini and Aquarius discs lit .* beneath it the Aquarius water bearer and the Gemini twins facing each other\.$/u);
     for (const slug of PAIR_SLUGS) {
       const copy = pairArtCardCopy(slug);
       words(copy.kicker, ...copy.title, copy.line, copy.alt);

@@ -580,10 +580,14 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   compatibility pair pages' cards on the sign paintings of 2026-12-09, in a
   layout owner-chosen from mockups on 2026-12-10: one clock face, not
   mirrored, with the two signs' discs lit on its band and the others dimmed,
-  and the two signs' figures beneath it facing each other (the first
-  mirrored), the same size, on one baseline; on the left, as before, the two
-  discs, "Compatibility, {element} with {element}", "{A} and {B}", the line
-  and the lockup's footer row. `<dir>` is the cache that `node
+  and the two signs' figures beneath it in the order the lit discs read,
+  facing each other (the left one mirrored), the same size, on one baseline;
+  so in the 15 pairs whose band runs from Pisces to Aries the figures stand
+  the other way round from the page's "{A} and {B}" (owner-approved
+  2026-12-10), and the alt text names them as they stand; on the left, as
+  before and in the page's order, the two discs, "Compatibility, {element}
+  with {element}", "{A} and {B}", the line and the lockup's footer row.
+  `<dir>` is the cache that `node
   scripts/build-sign-art.mjs --masters <dir> --cache <dir>` keeps
   (`plate-{sign}.png` and `cut-{sign}.png`), which is not in the repository;
   without it `--only-pair-art-cards` and `--only-art-cards` leave the

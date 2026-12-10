@@ -3,8 +3,9 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { PAIR_ART_CARD_ART, PAIR_SLUGS } from '../src/lib/og-art-cards.mjs';
+import { PAIR_ART_CARD_ART, PAIR_SLUGS, pairArtCardCopy } from '../src/lib/og-art-cards.mjs';
 import { SIGN_ART_SIZE, SIGN_CARD_DIAL } from '../src/lib/sign-card-glide.mjs';
+import { OG_SIGNS } from '../src/strings/seo.signs.mjs';
 import {
   PAIR_ART,
   PAIR_ART_CACHE_FILES,
@@ -71,8 +72,46 @@ describe('the sign pair picture plan (2026-12-10)', () => {
       const gap = (SIGNS.indexOf(plan.band[1]) - SIGNS.indexOf(plan.band[0]) + 12) % 12;
       expect(gap, slug).toBeLessThanOrEqual(6);
       expect(plan.discs.indexOf(plan.band[1]) - plan.discs.indexOf(plan.band[0]), slug).toBe(gap);
-      // The figures stand in the page's order, the first on the left.
-      expect(plan.figures, slug).toEqual([a, b]);
+      // The figures stand in the band's order (owner-approved 2026-12-10): the
+      // left figure is the sign of the left lit disc, the right one the sign of
+      // the right. A sign paired with itself has one lit disc and stands twice.
+      const leftDisc = plan.discs[Math.min(...plan.litSlots)], rightDisc = plan.discs[Math.max(...plan.litSlots)];
+      expect(plan.figures, slug).toEqual([leftDisc, rightDisc]);
+      if (a === b) expect(plan.figures, slug).toEqual([a, a]);
+    }
+  });
+
+  it('turns the figures round from the page\'s order in the 15 pairs whose band crosses from Pisces to Aries, and only those', () => {
+    // The page and the card's words name the earlier sign in the zodiac
+    // first; the band reads the shorter way round, which in these 15 runs on
+    // past Pisces into Aries, so its left disc is the page's second sign.
+    const swapped = [
+      'aries-scorpio', 'aries-sagittarius', 'aries-capricorn', 'aries-aquarius', 'aries-pisces',
+      'taurus-sagittarius', 'taurus-capricorn', 'taurus-aquarius', 'taurus-pisces',
+      'gemini-capricorn', 'gemini-aquarius', 'gemini-pisces',
+      'cancer-aquarius', 'cancer-pisces',
+      'leo-pisces',
+    ];
+    expect(swapped).toHaveLength(15);
+    for (const slug of PAIR_SLUGS) {
+      const [a, b] = slug.split('-');
+      expect(pairArtPlan(slug).figures, slug).toEqual(swapped.includes(slug) ? [b, a] : [a, b]);
+    }
+    expect(PAIR_SLUGS.filter((slug) => pairArtPlan(slug).figures[0] !== slug.split('-')[0])).toEqual(swapped);
+  });
+
+  it('names the figures in the alt text in the order they stand, left to right, for all 78 pairs', () => {
+    const name = (slug) => OG_SIGNS.find((sign) => sign.slug === slug).name;
+    for (const slug of PAIR_SLUGS) {
+      const plan = pairArtPlan(slug);
+      const { alt } = pairArtCardCopy(slug);
+      const beneath = alt.slice(alt.indexOf(', and beneath it the '));
+      expect(beneath, slug).toMatch(/ facing each other\.$/u);
+      if (plan.figures[0] === plan.figures[1]) {
+        expect(beneath, slug).toMatch(new RegExp(`^, and beneath it the ${name(plan.figures[0])} [a-z -]+ and (its|their) mirror image facing each other\\.$`, 'u'));
+      } else {
+        expect(beneath, slug).toMatch(new RegExp(`^, and beneath it the ${name(plan.figures[0])} [a-z -]+ and the ${name(plan.figures[1])} [a-z -]+ facing each other\\.$`, 'u'));
+      }
     }
   });
 
@@ -83,9 +122,9 @@ describe('the sign pair picture plan (2026-12-10)', () => {
     };
     expect(summary('aries-leo')).toEqual({ plate: 'gemini', band: ['aries', 'leo'], litSlots: [2, 6], figures: ['aries', 'leo'] });
     expect(summary('aries-libra')).toEqual({ plate: 'cancer', band: ['aries', 'libra'], litSlots: [1, 7], figures: ['aries', 'libra'] });
-    // Pisces and Aries take Pisces' clock face; Aries stands on the left, as the page names it.
-    expect(summary('aries-pisces')).toEqual({ plate: 'pisces', band: ['pisces', 'aries'], litSlots: [4, 5], figures: ['aries', 'pisces'] });
-    expect(summary('gemini-aquarius')).toEqual({ plate: 'aries', band: ['aquarius', 'gemini'], litSlots: [2, 6], figures: ['gemini', 'aquarius'] });
+    // Pisces and Aries take Pisces' clock face; the fish stand on the left, under their disc, though the page names Aries first.
+    expect(summary('aries-pisces')).toEqual({ plate: 'pisces', band: ['pisces', 'aries'], litSlots: [4, 5], figures: ['pisces', 'aries'] });
+    expect(summary('gemini-aquarius')).toEqual({ plate: 'aries', band: ['aquarius', 'gemini'], litSlots: [2, 6], figures: ['aquarius', 'gemini'] });
     expect(summary('cancer-cancer')).toEqual({ plate: 'cancer', band: ['cancer', 'cancer'], litSlots: [4], figures: ['cancer', 'cancer'] });
     expect(() => pairArtPlan('leo-aries')).toThrow(/unknown pair/u);
   });

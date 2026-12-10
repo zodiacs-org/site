@@ -939,19 +939,37 @@ export const REPLACED_PAIR_ART_CARDS = Object.freeze(SIGN_PAINTING_REDRAWN.pair 
 export const PAIR_ART_CARD_LINE = 'What works, what strains, what makes it last.';
 
 /**
+ * A pair's two signs as its card's picture shows them, left to right: the
+ * order its band reads them, the shorter way round the zodiac, so Pisces
+ * comes before Aries and Aquarius before Gemini (owner-approved 2026-12-10).
+ * The lit discs and the figures beneath them both stand in this order; the
+ * card's words keep the page's. A sign paired with itself is the same both
+ * ways. scripts/lib/pair-art-card.mjs lays the picture out by it.
+ * @param {string} slug a pair page's slug, 'aries-leo'
+ * @returns {readonly [string, string]}
+ */
+export function pairArtLeftToRight(slug) {
+  const [a, b] = pairSigns(slug);
+  const forward = (OG_SIGNS.indexOf(b) - OG_SIGNS.indexOf(a) + 12) % 12;
+  return /** @type {readonly [string, string]} */ (Object.freeze(forward <= 6 ? [a.slug, b.slug] : [b.slug, a.slug]));
+}
+
+/**
  * A pair card's words and alt text: the kicker names the two elements, the
  * headline the two signs on two lines. The alt text then says what the
  * picture shows: one clock face with the pair's discs lit on its band, and
- * the two figures facing each other beneath it.
+ * the two figures facing each other beneath it, named left to right as they
+ * stand (pairArtLeftToRight).
  * @param {string} slug
  * @returns {{ a: string, b: string, kicker: string, title: string[], line: string, alt: string }}
  */
 export function pairArtCardCopy(slug) {
   const [a, b] = pairSigns(slug);
   const kicker = `Compatibility, ${a.element} with ${b.element}`;
+  const [left, right] = pairArtLeftToRight(slug).map((part) => OG_SIGNS.find((sign) => sign.slug === part));
   const picture = a.slug === b.slug
     ? `A clock face with the ${a.name} disc lit on its band of sign discs and the others dimmed, and beneath it the ${a.name} ${SIGN_FIGURES[a.slug]} and ${PLURAL_FIGURES.includes(a.slug) ? 'their' : 'its'} mirror image facing each other.`
-    : `A clock face with the ${a.name} and ${b.name} discs lit on its band of sign discs and the others dimmed, and beneath it the ${a.name} ${SIGN_FIGURES[a.slug]} and the ${b.name} ${SIGN_FIGURES[b.slug]} facing each other.`;
+    : `A clock face with the ${a.name} and ${b.name} discs lit on its band of sign discs and the others dimmed, and beneath it the ${left.name} ${SIGN_FIGURES[left.slug]} and the ${right.name} ${SIGN_FIGURES[right.slug]} facing each other.`;
   return Object.freeze({
     a: a.slug,
     b: b.slug,
