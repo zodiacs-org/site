@@ -8,7 +8,8 @@
    The browser's storage decides the state, so the server draws all three
    and ProfilePrepaint marks the root before the first paint:
    data-pf-me="none" | "sun" | "chart", data-pf-sun="<sign>" for the second,
-   and data-pf-kept when this browser keeps anything for the page. Until the
+   and data-pf-kept when this browser keeps something a backup carries
+   (charts, the name and photo, received cards; not the sign). Until the
    island hydrates (.pf-home without [data-pf-live], rows with
    [data-pf-pre]), these rules show the marked state; the island then draws
    only that state, in the same boxes, so nothing moves. Every box whose
@@ -392,6 +393,17 @@
 :root[data-pf-lead='house'] .pf-home__rows--lead .pf-home__row-text { min-height: calc(3 * 1.5em); }
 @media (min-width: 560px) { .pf-home__rows--lead .pf-home__row-text { min-height: calc(3 * 1.5em); } }
 @media (min-width: 900px) { .pf-home__rows--lead .pf-home__row-text { min-height: calc(2 * 1.5em); } }
+/* A forecast's "Reading confidence NN%": one line of fixed height, so the
+   chart's, which comes with the island, moves nothing when it arrives. */
+.pf-home__row-confidence {
+  display: block;
+  height: 1.4em;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
 .pf-home__go { color: var(--muted); }
 .pf-home__plus {
   display: grid;
@@ -445,10 +457,14 @@
   font-size: 0.875rem;
   line-height: 1.55;
 }
+/* data-pf-kept: something a backup carries is kept. A remembered sign alone
+   is not in a backup, so it gets its own line and no download. */
 .pf-page--home .pf-safety__line--empty,
+.pf-page--home .pf-safety__line--sign,
 :root[data-pf-me]:not([data-pf-kept]) .pf-page--home .pf-safety__line--kept,
 :root[data-pf-me]:not([data-pf-kept]) .pf-page--home .pf-safety__download { display: none; }
-:root[data-pf-me]:not([data-pf-kept]) .pf-page--home .pf-safety__line--empty { display: block; }
+:root[data-pf-me]:not([data-pf-kept]):not([data-pf-me='sun']) .pf-page--home .pf-safety__line--empty { display: block; }
+:root[data-pf-me='sun']:not([data-pf-kept]) .pf-page--home .pf-safety__line--sign { display: block; }
 .pf-page--home .pf-safety__actions {
   display: flex;
   flex-wrap: wrap;

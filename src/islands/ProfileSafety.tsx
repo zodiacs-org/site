@@ -9,10 +9,12 @@ import type { ChartSaveStatus } from '../lib/profile/sync';
  * Where this is kept: the block that closes /profile/. Saved charts, the
  * name and photo, received cards and the remembered sign live in this
  * browser; this says so in one line and offers the backup, the restore and
- * the account sign-in. Which of its two sentences shows follows the page's
- * own mark (`data-pf-kept` on the root, set by ProfilePrepaint before the
- * first paint and kept by ProfileIdentity): with nothing kept yet there is
- * nothing to back up, so the download waits until there is.
+ * the account sign-in. Which of its sentences shows follows the page's own
+ * marks (`data-pf-kept` and `data-pf-me` on the root, set by ProfilePrepaint
+ * before the first paint and kept by ProfileIdentity). `data-pf-kept` means
+ * something a backup carries is kept: until then the download waits, and a
+ * remembered sign alone, which a backup does not carry, is named on its own
+ * line with no backup offered for it.
  */
 export default function ProfileSafety({ syncConfigured = false, accountBound = false, note }: { syncConfigured?: boolean; accountBound?: boolean; note?: string }) {
   const visible = useProfileSurface(accountBound);
@@ -114,6 +116,13 @@ export default function ProfileSafety({ syncConfigured = false, accountBound = f
           <span class="pf-device__phone">On this phone only.</span>
           <span class="pf-device__other">On this device only.</span>
           {' '}Clearing the browser removes it, so take a backup if it matters to you.
+        </p>
+      )}
+      {!signedIn && (
+        <p class="pf-safety__line pf-safety__line--sign">
+          <span class="pf-device__phone">Your sign is remembered on this phone.</span>
+          <span class="pf-device__other">Your sign is remembered on this device.</span>
+          {' '}Clearing the browser removes it.
         </p>
       )}
       {!signedIn && (

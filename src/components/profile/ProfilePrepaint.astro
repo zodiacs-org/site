@@ -78,7 +78,8 @@ const { home = false } = Astro.props;
           root.setAttribute('data-pf-me', 'sun');
           root.setAttribute('data-pf-sun', sign);
         } else root.setAttribute('data-pf-me', 'none');
-        if (charts.length > 0 || sign !== null
+        // Kept: something a backup carries (the sign alone is not in one).
+        if (charts.length > 0
           || (Array.isArray(circle) && circle.length > 0)
           || !!(me && (me.displayName || me.photo))) root.setAttribute('data-pf-kept', '');
       } catch (e) {}

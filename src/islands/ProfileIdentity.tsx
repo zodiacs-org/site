@@ -42,6 +42,8 @@ import { buildPeople, chartHandle, personalChartName, savedChartSunHue } from '.
 import { initialIcon, initialOf } from '../lib/profile/initial';
 import { prepareProfilePhoto } from '../lib/profile/photo';
 import { todayLead } from '../lib/profile/today-reading';
+import { readingConfidenceText } from '../ai-tools/reading-confidence';
+import { SUN_SIGN_READING_CONFIDENCE_LABEL } from '../lib/sun-sign-reading-confidence';
 import { useSavedReadings, useYearAheadLead } from '../lib/profile/home-signals';
 import { isCurrentUtcEdition } from '../lib/edition-freshness';
 import { signIcon } from '../lib/sign-icon';
@@ -288,12 +290,17 @@ function SignPicker({ onChoose, current = null }: {
   );
 }
 
-function Row({ href, kicker, children, mark, attrs }: {
+function Row({ href, kicker, children, mark, attrs, confidence }: {
   href: string;
   kicker: ComponentChildren;
   children: ComponentChildren;
   mark?: ComponentChildren;
   attrs?: Record<string, string>;
+  /**
+   * A forecast's "Reading confidence NN%" line. Given at all, the line
+   * holds its room from the first paint, empty until it has a reading.
+   */
+  confidence?: string;
 }) {
   return (
     <li>
@@ -302,6 +309,7 @@ function Row({ href, kicker, children, mark, attrs }: {
         <span class="pf-home__row-body">
           <em class="pf-home__row-kicker">{kicker}</em>
           <span class="pf-home__row-text">{children}</span>
+          {confidence !== undefined && <span class="pf-home__row-confidence" data-reading-confidence>{confidence}</span>}
         </span>
         <Go />
       </a>
@@ -337,7 +345,9 @@ export default function ProfileIdentity({
   const hue = self ? savedChartSunHue(self) : null;
   const [now] = useState(() => new Date());
   const people = useMemo(() => buildPeople(profile.charts, circle, now), [profile.charts, circle, now]);
-  const kept = profile.charts.length > 0 || sun !== null || circle.length > 0 || Boolean(me.displayName || me.photo);
+  // Kept: something a backup carries. A remembered sign alone is not in one,
+  // so the closing block names it on its own line and offers no download.
+  const kept = profile.charts.length > 0 || circle.length > 0 || Boolean(me.displayName || me.photo);
   const [panel, setPanel] = useState<Panel>(null);
   // While you type a new name, the photo disc shows it (and its initial) live.
   const [draft, setDraft] = useState<string | null>(null);
@@ -579,6 +589,7 @@ export default function ProfileIdentity({
                     href="/today/"
                     kicker="Today for your chart"
                     attrs={lead ? { 'data-today-lead': '' } : undefined}
+                    confidence={lead ? readingConfidenceText(lead.confidence) : ''}
                   >
                     {state !== 'chart' ? '' : lead ? lead.text : 'See where today’s sky falls in your chart.'}
                   </Row>
@@ -614,6 +625,7 @@ export default function ProfileIdentity({
           <Row
             href="/today/"
             kicker={<>Today for <span class="pf-home__sign-name">{state === 'sun' && sun ? sun.name : ''}</span></>}
+            confidence={SUN_SIGN_READING_CONFIDENCE_LABEL}
           >
             {state === 'sun' && sun
               ? <span key={sun.slug} data-edition-text data-edition-current={sunSignLines[sun.slug] ?? ''} data-edition-dated={datedSunSignLines[sun.slug] ?? ''} data-sign={sun.slug}>{signLine(sun.slug)}</span>
