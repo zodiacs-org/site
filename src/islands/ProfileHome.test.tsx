@@ -67,6 +67,10 @@ describe('your page header', () => {
     // buttons once the profile is read, so waiting for one waits for that.
     expect(html).not.toContain('aria-label="Edit profile"');
     expect(html).not.toMatch(/<button[^>]*aria-label="(?:Add|Change) profile photo"/u);
+    // "Not your sign?" holds its place under the Sun ring, a button only
+    // once a kept sign has been read.
+    expect(html).toContain('<span class="pf-quiet pf-home__change" aria-hidden="true">Not your sign?</span>');
+    expect(html).not.toMatch(/<button[^>]*>Not your sign\?<\/button>/u);
   });
 
   it('draws only what a saved chart settles on the wheel', () => {

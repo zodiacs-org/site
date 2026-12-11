@@ -27,7 +27,7 @@
  * explicit self chart can become "you"; a friend's chart never does.
  */
 import type { ComponentChildren, ComponentType } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import Initial from '../components/Initial';
 import { chartPlacements, type Placement } from '../components/PlacementList';
 import { useProfile } from '../lib/hooks/useProfile';
@@ -257,7 +257,11 @@ function Tiles({ cells }: { cells: TileCell[] }) {
 }
 
 /** The twelve signs to tap; each one is also a plain link a guide's profile hook would make. */
-function SignPicker({ onChoose }: { onChoose: (sign: Sign) => void }) {
+function SignPicker({ onChoose, current = null }: {
+  onChoose: (sign: Sign) => void;
+  /** The sign kept now, marked when the picker is opened to change it. */
+  current?: string | null;
+}) {
   return (
     <nav class="pf-home__signs" aria-label="Choose your Sun sign">
       <ul>
@@ -267,6 +271,7 @@ function SignPicker({ onChoose }: { onChoose: (sign: Sign) => void }) {
               class="pf-home__sign"
               href={`/profile/?sun=${sign.slug}`}
               style={`--sign:${sign.hue}`}
+              aria-current={current === sign.slug ? 'true' : undefined}
               onClick={(event) => {
                 if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 event.preventDefault();
@@ -321,6 +326,10 @@ export default function ProfileIdentity({
   const [sun, setSun] = useState<Sign | null>(null);
   const [signRead, setSignRead] = useState(false);
   const [signError, setSignError] = useState<string | null>(null);
+  // "Not your sign?" opens the twelve signs again, the kept one marked.
+  const [changingSign, setChangingSign] = useState(false);
+  const changeButton = useRef<HTMLButtonElement>(null);
+  const changePicker = useRef<HTMLDivElement>(null);
   const ready = profileReady && surface && signRead;
   const self = useMemo(() => (ready ? explicitSelfChart(profile.charts) : null), [ready, profile.charts]);
   const state: HomeState | null = ready ? (self ? 'chart' : sun ? 'sun' : 'none') : null;
@@ -400,10 +409,40 @@ export default function ProfileIdentity({
       const stored = setProfileSunSign(sign.slug);
       setSignError(stored ? null : STORAGE_ERROR);
       setSun(sign);
+      setChangingSign(false);
       // The picker goes; the reader lands on the sign that replaced it.
       requestAnimationFrame(() => titleRef.current?.focus({ preventScroll: true }));
     }, () => setSignError(t('en', 'profileSaveUnavailable')));
   };
+
+  const openSignChange = () => {
+    setChangingSign(true);
+    // Focus goes to the kept sign, so the reader starts from where they are.
+    requestAnimationFrame(() => {
+      changePicker.current?.querySelector<HTMLElement>('[aria-current="true"]')?.focus({ preventScroll: true });
+    });
+  };
+  const keepSign = () => {
+    setChangingSign(false);
+    requestAnimationFrame(() => changeButton.current?.focus({ preventScroll: true }));
+  };
+  // The picker is for the Sun-sign page only; any other state closes it.
+  // While it is open, Escape keeps the sign wherever focus happens to be,
+  // listened for from the moment the picker is drawn.
+  useLayoutEffect(() => {
+    if (!changingSign) return;
+    if (state !== 'sun') {
+      setChangingSign(false);
+      return;
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      keepSign();
+    };
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
+  }, [state, changingSign]);
 
   const name = draft === null
     ? savedName
@@ -498,6 +537,25 @@ export default function ProfileIdentity({
             {show('sun') && (
               <div class="pf-home__body" data-pf-body="sun">
                 <Tiles cells={sun && state === 'sun' ? sunTiles(sun) : EMPTY_TILES} />
+                {/* Under the Sun ring: a wrong tap is put right here, on the
+                    same key Today keeps. A button only once it works, as Edit. */}
+                {state === 'sun' && sun && changingSign ? (
+                  <div class="pf-home__change-picker" ref={changePicker}>
+                    <SignPicker onChoose={chooseSign} current={sun.slug} />
+                    <button class="pf-quiet pf-home__change" type="button" onClick={keepSign}>Keep {sun.name}</button>
+                  </div>
+                ) : state === 'sun' ? (
+                  <button
+                    class="pf-quiet pf-home__change"
+                    type="button"
+                    ref={changeButton}
+                    onClick={openSignChange}
+                  >
+                    Not your sign?
+                  </button>
+                ) : (
+                  <span class="pf-quiet pf-home__change" aria-hidden="true">Not your sign?</span>
+                )}
                 <p class="pf-home__lede">
                   One of your three signs so far. The Moon and rising sign come from your birth date, time and place.{' '}
                   <span class="pf-device__phone">About twenty seconds, and it stays on this phone.</span>
