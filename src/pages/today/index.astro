@@ -2171,10 +2171,23 @@ const monthDay = (iso: string) => ({
      between the top bar and the tab bar. The painting gives up some height
      once the screen is under 650px tall, never below 96px (inside the clock
      face's window of 0.25 to 0.65 of the card's width, sign-card-glide.mjs),
-     and the space between the lines closes a little. Taller screens keep the
-     cards as they are. */
+     and the space between the lines closes a little. An earlier day's
+     edition, shown from 00:00 UTC until the day's edition lands, runs a line
+     longer in its dated words ("For the December 10, 2026 edition, ..."):
+     the painting gives that line back, never below 80px. The page decides
+     which edition it shows before it paints (EditionFreshnessGuard), so
+     nothing moves. The ending card's painting takes the height the reading
+     cards leave it, from a quarter of the card's width (a card is the screen
+     less 48px), and its heading is a little smaller, so the ending is never
+     the card that makes the row taller. Taller screens keep the cards as
+     they are. */
   @media (max-width: 760px) and (max-height: 700px) {
     .today-cards__card { --art-h: max(96px, min(clamp(128px, calc(46svh - 170px), 218px), calc(65vw - 56px), calc(100svh - 522px))); }
+    :root[data-edition-state="dated"] .today-cards__card { --art-h: max(80px, min(clamp(128px, calc(46svh - 170px), 218px), calc(65vw - 56px), calc(100svh - 556px))); }
+    .today-cards__end { grid-template-rows: minmax(calc(25vw - 12px), 1fr) auto auto auto auto auto 0 auto; }
+    .today-cards__end::before,
+    .today-cards__end::after { max-height: calc(0.65 * (100cqw + 36px) + 22px); }
+    .today-cards__end .today-cards__done { font-size: 1.75rem; }
     .today-cards__part { margin-block: 16px 0; }
     .today-cards__basis { margin-block: 8px 0; }
     .today-cards__lead { margin-block: 10px 0; }
