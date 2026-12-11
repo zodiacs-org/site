@@ -813,58 +813,72 @@ async function drive(BASE, browser) {
   // the tab bar once its row is at the top of the view: the painting gives up
   // some height and the lines close up. The words are a fixed long day (the
   // 2026-12-10 Libra reading, a three-line lead over a five-line reason) in
-  // all three cards, so the check holds the layout and not the day's text.
-  const shortPhone = await newTodayPage(browser, {
-    viewport: { width: 360, height: 640 },
-    deviceScaleFactor: 2,
-    hasTouch: true,
-  });
-  await observeLayoutShifts(shortPhone);
-  await shortPhone.addInitScript(() => {
-    localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
-  });
-  await shortPhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
-  const shortPhoneCls = await measuredCls(shortPhone);
-  const shortCard = await shortPhone.evaluate(() => {
-    const row = document.querySelector('.today-cards__row[data-sign="leo"]');
-    for (const card of row.querySelectorAll('.today-cards__card:not(.today-cards__end)')) {
-      const lead = card.querySelector('.today-cards__lead');
-      lead.textContent = 'Today, protect the conditions that make home and private life workable.';
-      let rest = card.querySelector('.today-cards__rest');
-      if (!rest) {
-        rest = Object.assign(document.createElement('p'), { className: 'today-cards__rest' });
-        lead.after(rest);
+  // all three cards, so the check holds the layout and not the day's text. It
+  // runs on the edition's own day and on the day after, when the page shows
+  // the edition in its dated words (from 00:00 UTC until the day's edition
+  // lands), whose lead runs a line longer. The clock is set for each, so the
+  // check does not depend on when it runs.
+  const editionDate = JSON.parse(await readFile(new URL('../src/data/daily-publication.json', import.meta.url), 'utf8')).date;
+  const editionLabel = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${editionDate}T12:00:00Z`));
+  const nextDay = new Date(Date.parse(`${editionDate}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  for (const [state, now, lead] of [
+    ['current', `${editionDate}T12:00:00Z`, 'Today, protect the conditions that make home and private life workable.'],
+    ['dated', `${nextDay}T06:00:00Z`, `For the ${editionLabel} edition, protect the conditions that make home and private life workable.`],
+  ]) {
+    const shortPhone = await newTodayPage(browser, {
+      viewport: { width: 360, height: 640 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    await shortPhone.clock.install({ time: new Date(now) });
+    await observeLayoutShifts(shortPhone);
+    await shortPhone.addInitScript(() => {
+      localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+    });
+    await shortPhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+    const shortPhoneCls = await measuredCls(shortPhone);
+    const shortCard = await shortPhone.evaluate((text) => {
+      const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+      for (const card of row.querySelectorAll('.today-cards__card:not(.today-cards__end)')) {
+        const lead = card.querySelector('.today-cards__lead');
+        lead.textContent = text;
+        let rest = card.querySelector('.today-cards__rest');
+        if (!rest) {
+          rest = Object.assign(document.createElement('p'), { className: 'today-cards__rest' });
+          lead.after(rest);
+        }
+        rest.textContent = 'For Libra, balance comes from a clear choice, not from extending every negotiation. The new moon puts home, family, and your private life on the day’s agenda.';
       }
-      rest.textContent = 'For Libra, balance comes from a clear choice, not from extending every negotiation. The new moon puts home, family, and your private life on the day’s agenda.';
-    }
-    const topBar = document.querySelector('.nav-wrap').getBoundingClientRect().bottom;
-    window.scrollTo({ top: row.getBoundingClientRect().top + scrollY - topBar, behavior: 'instant' });
-    const card = row.querySelector('.today-cards__card');
-    const box = (selector) => card.querySelector(selector).getBoundingClientRect();
-    return {
-      topBar,
-      tabBar: document.querySelector('[data-mobile-dock]').getBoundingClientRect().top,
-      card: card.getBoundingClientRect().top,
-      art: Number.parseFloat(getComputedStyle(card).gridTemplateRows),
-      width: card.getBoundingClientRect().width,
-      lead: [box('.today-cards__lead').top, box('.today-cards__lead').bottom],
-      rest: [box('.today-cards__rest').top, box('.today-cards__rest').bottom],
-      next: [box('.today-cards__go').top, box('.today-cards__go').bottom],
-    };
-  });
-  check('360x640 stored Sun sign loads with exactly zero CLS', shortPhoneCls === 0, String(shortPhoneCls));
-  check(
-    '360x640 with the row at the top, card 1\'s lead, its reason and Next all sit between the top bar and the tab bar',
-    shortCard.card >= shortCard.topBar
-      && [shortCard.lead, shortCard.rest, shortCard.next].every(([top, bottom]) => top >= shortCard.topBar && bottom <= shortCard.tabBar),
-    JSON.stringify(shortCard),
-  );
-  check(
-    '360x640 the shorter painting stays inside the clock face\'s window',
-    shortCard.art >= 0.25 * shortCard.width && shortCard.art <= 0.65 * shortCard.width && shortCard.art < 128,
-    JSON.stringify(shortCard),
-  );
-  await shortPhone.close();
+      const topBar = document.querySelector('.nav-wrap').getBoundingClientRect().bottom;
+      window.scrollTo({ top: row.getBoundingClientRect().top + scrollY - topBar, behavior: 'instant' });
+      const card = row.querySelector('.today-cards__card');
+      const box = (selector) => card.querySelector(selector).getBoundingClientRect();
+      return {
+        state: document.documentElement.getAttribute('data-edition-state'),
+        topBar,
+        tabBar: document.querySelector('[data-mobile-dock]').getBoundingClientRect().top,
+        card: card.getBoundingClientRect().top,
+        art: Number.parseFloat(getComputedStyle(card).gridTemplateRows),
+        width: card.getBoundingClientRect().width,
+        lead: [box('.today-cards__lead').top, box('.today-cards__lead').bottom],
+        rest: [box('.today-cards__rest').top, box('.today-cards__rest').bottom],
+        next: [box('.today-cards__go').top, box('.today-cards__go').bottom],
+      };
+    }, lead);
+    check(`360x640 ${state} edition: stored Sun sign loads with exactly zero CLS`, shortPhoneCls === 0 && shortCard.state === state, `${shortPhoneCls} ${shortCard.state}`);
+    check(
+      `360x640 ${state} edition: with the row at the top, card 1's lead, its reason and Next all sit between the top bar and the tab bar`,
+      shortCard.card >= shortCard.topBar
+        && [shortCard.lead, shortCard.rest, shortCard.next].every(([top, bottom]) => top >= shortCard.topBar && bottom <= shortCard.tabBar),
+      JSON.stringify(shortCard),
+    );
+    check(
+      `360x640 ${state} edition: the shorter painting stays inside the clock face's window`,
+      shortCard.art >= 0.25 * shortCard.width && shortCard.art <= 0.65 * shortCard.width && shortCard.art < 128,
+      JSON.stringify(shortCard),
+    );
+    await shortPhone.close();
+  }
 
   // Send today's card (owner-approved 2026-12-10): the ending card's button
   // opens a sheet whose script and picture are fetched on the tap, never with
