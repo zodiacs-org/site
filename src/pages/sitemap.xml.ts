@@ -979,17 +979,6 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // same day through MERCURY_RETROGRADE_2027_UPDATED, which it prints.
   ...['/mercury-retrograde/', '/es/mercury-retrograde/', '/fr/mercury-retrograde/', '/it/mercury-retrograde/', '/pt/mercury-retrograde/']
     .map((loc) => [loc, '2026-12-08'] as const),
-  // One quiet link below the page's own answer to the Zodiacs app in ChatGPT (src/components/ChatGptLink.astro),
-  // 2026-12-10: on the birth chart, compatibility and full moon pages here, with the Spanish and Portuguese birth
-  // chart and compatibility pages, on the English and translated Mercury retrograde hubs above (their art came on
-  // 2026-12-08), and on the English, Spanish and Portuguese horoscopes hubs, which take their edition's date.
-  ...[
-    '/birth-chart/', '/es/birth-chart/', '/pt/birth-chart/',
-    '/compatibility/', '/es/compatibility/', '/pt/compatibility/',
-    '/full-moon-calendar/',
-    '/mercury-retrograde/', '/es/mercury-retrograde/', '/fr/mercury-retrograde/', '/it/mercury-retrograde/',
-    '/pt/mercury-retrograde/',
-  ].map((loc) => [loc, '2026-12-10'] as const),
   // The homepage's new hero film and its posters in every language (scripts/build-hero-film.mjs: the clock face of
   // the twelve sign paintings, 2026-12-09), on the day of the daily edition it was built with, last so it wins.
   ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-09'] as const),
@@ -1007,6 +996,18 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // invite page and the sharing links on the English sharing pages.
   ...['/occasions/', '/compatibility/', '/compatibility/invite/', '/big-three/', '/group-charts/', '/chart-twins/']
     .map((loc) => [loc, '2026-12-10'] as const),
+  // One quiet link below the page's own answer to the Zodiacs app in ChatGPT (src/components/ChatGptLink.astro), on
+  // the birth chart, compatibility and full moon pages here, with the Spanish and Portuguese birth chart and
+  // compatibility pages, on the English and translated Mercury retrograde hubs above, and on the English, Spanish and
+  // Portuguese horoscopes hubs, which take their edition's date; on the day of the daily edition it was built with,
+  // 2026-12-11, last so it wins.
+  ...[
+    '/birth-chart/', '/es/birth-chart/', '/pt/birth-chart/',
+    '/compatibility/', '/es/compatibility/', '/pt/compatibility/',
+    '/full-moon-calendar/',
+    '/mercury-retrograde/', '/es/mercury-retrograde/', '/fr/mercury-retrograde/', '/it/mercury-retrograde/',
+    '/pt/mercury-retrograde/',
+  ].map((loc) => [loc, '2026-12-11'] as const),
 ]);
 
 function getLastmod(loc: string): string {
