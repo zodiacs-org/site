@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { INSTALLED_APP_TODAY_PATH, INSTALLED_LAUNCH_SCRIPT } from './installed-app-launch.mjs';
+import { INSTALLED_APP_TODAY_PATH, INSTALLED_LAUNCH_SCRIPT } from './installed-launch.mjs';
 
 interface Load {
   iosStandalone?: boolean;

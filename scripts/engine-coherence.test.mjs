@@ -585,6 +585,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'injects the reviewed DOM-only saved-result hash forwarder',
   }],
+  ["src/pages/index.astro", {
+    exprs: ["<script slot=\"head\" is:inline set:html={INSTALLED_LAUNCH_SCRIPT} />"],
+    bindings: [
+      { name: 'INSTALLED_LAUNCH_SCRIPT', exact: ["import INSTALLED_LAUNCH_SCRIPT from '../home/installed-launch.mjs'"] },
+    ],
+    reason: 'injects the reviewed DOM-only launch hand-off that sends an installed app\'s launch at / on to /today/',
+  }],
   ["src/pages/occasions/index.astro", {
     exprs: ["<script slot=\"head\" is:inline set:html={SAVED_RESULT_FORWARD} />"],
     bindings: [
