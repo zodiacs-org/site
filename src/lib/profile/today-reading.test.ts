@@ -45,6 +45,7 @@ describe("today's lead line", () => {
     expect(lead).toMatchObject({ date: daily.date, phase: daily.moon.phase });
     // A timed chart's house line: the date, time and place confidence.
     expect(lead.confidence).toBe(70);
+    expect(lead.confidenceLabel).toBe('Reading confidence 70%');
   });
 
   it('falls back to the closest aspect without a birth time, and says nothing on a quiet day', () => {
@@ -57,6 +58,7 @@ describe("today's lead line", () => {
       expect(lead!.text).toBe(transitLine(hits[0].a, hits[0].type, hits[0].b));
       // A date alone, never tightened by a close contact.
       expect(lead!.confidence).toBe(55);
+      expect(lead!.confidenceLabel).toBe('Reading confidence 55%');
     }
   });
 

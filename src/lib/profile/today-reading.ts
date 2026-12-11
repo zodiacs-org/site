@@ -11,7 +11,7 @@ import { findInterAspects } from '../engine/synastry';
 import { TRANSIT_ORB, transitLine } from '../transits';
 import { houseLine, wholeSignHouseFromAsc, type DailyBody } from '../daily';
 import { signForLongitude } from '../signs';
-import { readingConfidence, readingDetail } from '../../ai-tools/reading-confidence';
+import { readingConfidence, readingConfidenceText, readingDetail } from '../../ai-tools/reading-confidence';
 import type { SavedChart } from './schema';
 
 const MOVERS = new Set(['Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn']);
@@ -49,6 +49,8 @@ export interface TodayLead {
    * has, five more for a contact within one degree of a timed chart.
    */
   confidence: number;
+  /** The same as the page prints it: "Reading confidence NN%". */
+  confidenceLabel: string;
 }
 
 /**
@@ -69,15 +71,12 @@ export function todayLead(chart: SavedChart, now: Date = new Date()): TodayLead 
     // A house line stands on the ascendant, which a birthplace settled.
     hasPlace: chart.birth.place != null || chart.summary.angles != null,
   });
-  if (moon) return { date: daily.date, phase: daily.moon.phase, text: moon.text, confidence: readingConfidence(detail) };
+  const labelled = (text: string, confidence: number): TodayLead => (
+    { date: daily.date, phase: daily.moon.phase, text, confidence, confidenceLabel: readingConfidenceText(confidence) });
+  if (moon) return labelled(moon.text, readingConfidence(detail));
   const hit = hits[0];
   if (!hit) return null;
   // As the personal day reads it: a date-only chart is never tight.
   const tight = timeKnown && hit.orb < 1;
-  return {
-    date: daily.date,
-    phase: daily.moon.phase,
-    text: transitLine(hit.a, hit.type, hit.b),
-    confidence: readingConfidence(detail, tight),
-  };
+  return labelled(transitLine(hit.a, hit.type, hit.b), readingConfidence(detail, tight));
 }

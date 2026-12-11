@@ -42,7 +42,6 @@ import { buildPeople, chartHandle, personalChartName, savedChartSunHue } from '.
 import { initialIcon, initialOf } from '../lib/profile/initial';
 import { prepareProfilePhoto } from '../lib/profile/photo';
 import { todayLead } from '../lib/profile/today-reading';
-import { readingConfidenceText } from '../ai-tools/reading-confidence';
 import { SUN_SIGN_READING_CONFIDENCE_LABEL } from '../lib/sun-sign-reading-confidence';
 import { useSavedReadings, useYearAheadLead } from '../lib/profile/home-signals';
 import { isCurrentUtcEdition } from '../lib/edition-freshness';
@@ -589,7 +588,7 @@ export default function ProfileIdentity({
                     href="/today/"
                     kicker="Today for your chart"
                     attrs={lead ? { 'data-today-lead': '' } : undefined}
-                    confidence={lead ? readingConfidenceText(lead.confidence) : ''}
+                    confidence={lead ? lead.confidenceLabel : ''}
                   >
                     {state !== 'chart' ? '' : lead ? lead.text : 'See where today’s sky falls in your chart.'}
                   </Row>
