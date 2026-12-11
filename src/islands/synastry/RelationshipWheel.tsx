@@ -1,5 +1,6 @@
 export { default as PrivateInviteResultControl } from '../PrivateInviteResultControl';
 export { RelationshipTrust } from '../ChartTrust';
+export { PAIR_RESULT_COPY } from './pairResultCopy';
 /**
  * The Relationship Wheel's lazy result module. It owns all three comparison
  * views so the /compatibility/ form stays light: the original bi-wheel, a
@@ -38,6 +39,7 @@ import {
 } from './synastryLines';
 import './relationship.css';
 import EvidenceDisclosure from '../EvidenceDisclosure';
+import type { NotPartners } from './NotPartnersRead';
 import CalculationReload, { calculationError } from '../CalculationReload';
 import { loadModule } from '../../lib/module-load';
 
@@ -66,7 +68,20 @@ export interface RelationshipWheelProps {
   a: WheelPerson;
   b: WheelPerson;
   summary: PairSummary;
+  /**
+   * How the two know each other. Partners, the default, read the comparison
+   * as a couple. Friends, family or colleagues, and every pair where either
+   * birth date is under 18, read it with NotPartnersRead's words, which the
+   * calculator loads and passes as `notPartners`: no corpus line about
+   * couples and no composite, and until those words arrive, only receipts.
+   */
+  relationship?: 'partners' | NotPartners;
+  notPartners?: NotPartnersModule | null;
+  /** Either birth date is under 18: the reading opens with the note that says so. */
+  minor?: boolean;
 }
+
+type NotPartnersModule = typeof import('./NotPartnersRead');
 
 const COPY = {
   en: {
@@ -220,9 +235,15 @@ function contactReading(
   };
 }
 
-export default function RelationshipWheel({ locale, a, b, summary }: RelationshipWheelProps) {
+export default function RelationshipWheel({
+  locale, a, b, summary, relationship = 'partners', notPartners = null, minor = false,
+}: RelationshipWheelProps) {
   const c = COPY[locale];
-  const [tab, setTab] = useState<RelationshipTab>('wheel');
+  const friendly = relationship !== 'partners';
+  // The composite is the relationship as a third chart, read for a couple; friends, family and colleagues go without it.
+  const tabs: readonly RelationshipTab[] = friendly ? TAB_ORDER.filter((name) => name !== 'composite') : TAB_ORDER;
+  const [chosenTab, setTab] = useState<RelationshipTab>('wheel');
+  const tab = tabs.includes(chosenTab) ? chosenTab : 'wheel';
   const [sphereMod, setSphereMod] = useState<typeof import('../chart3d/EclipticView') | null>(null);
   const [sphereError, setSphereError] = useState('');
   const [sphereRetry, setSphereRetry] = useState(0);
@@ -333,15 +354,15 @@ export default function RelationshipWheel({ locale, a, b, summary }: Relationshi
     person.depth ?? person.bodies.map(({ body, lon, retrograde }) => ({ body, lon, lat: 0, retrograde }));
 
   function onTabKeyDown(event: KeyboardEvent) {
-    const current = TAB_ORDER.indexOf(tab);
+    const current = tabs.indexOf(tab);
     let next = current;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (current + 1) % TAB_ORDER.length;
-    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (current - 1 + TAB_ORDER.length) % TAB_ORDER.length;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (current + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (current - 1 + tabs.length) % tabs.length;
     else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = TAB_ORDER.length - 1;
+    else if (event.key === 'End') next = tabs.length - 1;
     else return;
     event.preventDefault();
-    const nextTab = TAB_ORDER[next];
+    const nextTab = tabs[next];
     activateTab(nextTab);
     requestAnimationFrame(() => document.getElementById(`relationship-tab-${nextTab}`)?.focus());
   }
@@ -351,14 +372,21 @@ export default function RelationshipWheel({ locale, a, b, summary }: Relationshi
     track('grid_select');
   }
 
-  const focusedReading = selectedContact
-    ? contactReading(a.label, b.label, selectedContact)
-    : null;
+  /** A contact's words: the partner corpus, or, for anyone else, NotPartnersRead's plainer line once it has loaded. */
+  const readContact = (contact: Pick<InterAspect, 'a' | 'b' | 'type'>) => (
+    !friendly ? contactReading(a.label, b.label, contact)
+      : notPartners ? { text: notPartners.notPartnersContactLine(a.label, contact.a, b.label, contact.b, contact.type), curated: false }
+      : null
+  );
+  const focusedReading = selectedContact ? readContact(selectedContact) : null;
 
   return (
-    <div class="rwheel">
+    <div class="rwheel" data-relationship={relationship}>
+      {friendly && notPartners && (
+        <notPartners.InteractionRead locale={locale} relationship={relationship} minor={minor} a={a} b={b} />
+      )}
       <div class="rwheel__tabs" role="tablist" aria-label={c.views} onKeyDown={onTabKeyDown}>
-        {TAB_ORDER.map((name) => (
+        {tabs.map((name) => (
           <button
             key={name}
             id={`relationship-tab-${name}`}
@@ -429,9 +457,9 @@ export default function RelationshipWheel({ locale, a, b, summary }: Relationshi
 
           {(selectedContact || selectedBody) && (
             <div class="tring__focus" role="status">
-              {selectedContact && focusedReading && (
+              {selectedContact && (
                 <>
-                  {locale === 'en' && (
+                  {locale === 'en' && focusedReading && (
                     <p
                       class="tring__focus-read"
                       data-curated-line={focusedReading.curated ? '' : undefined}
@@ -460,7 +488,7 @@ export default function RelationshipWheel({ locale, a, b, summary }: Relationshi
           <div class="syn__aspects">
             {summary.top.map((aspect) => {
               const id = canonicalId(aspect);
-              const reading = contactReading(a.label, b.label, aspect);
+              const reading = readContact(aspect);
               return (
                 <button
                   class={`syn__aspect tring__row${sel === id ? ' is-focus' : ''}`}
@@ -468,7 +496,7 @@ export default function RelationshipWheel({ locale, a, b, summary }: Relationshi
                   key={id}
                   onClick={() => setSel((previous) => (previous === id ? null : id))}
                 >
-                  {locale === 'en' && (
+                  {locale === 'en' && reading && (
                     <span
                       class="syn__aspect-read"
                       data-curated-line={reading.curated ? '' : undefined}
@@ -592,11 +620,12 @@ export default function RelationshipWheel({ locale, a, b, summary }: Relationshi
             grid={grid}
             selectedId={sel}
             onSelect={onGridSelect}
+            readContact={readContact}
           />
         </section>
       )}
 
-      {tab === 'composite' && (
+      {tab === 'composite' && !friendly && (
         <section
           id="relationship-panel-composite"
           role="tabpanel"
