@@ -18,7 +18,7 @@ const count = (text: string, part: string) => text.split(part).length - 1;
 type Picture = { file: string; width: number; height: number; bytes: number; sha256: string };
 type Capture = Picture & { name: string; preview?: Picture; hero?: Picture; synthetic: boolean; noBrowserErrors: boolean; noOverflow: boolean };
 const images = captures.images as Capture[];
-const folder = new URL('../public/assets/ai/showcase/20261208/', import.meta.url);
+const folder = new URL('../public/assets/ai/showcase/20261211/', import.meta.url);
 
 describe('/apps/chatgpt/ copy', () => {
   it('has no en or em dash in the page, the hub, the pictures\' record or the listing record', () => {
@@ -37,10 +37,11 @@ describe('/apps/chatgpt/ copy', () => {
   it('says the app is live without naming a version in the approval, and keeps Claude in review', () => {
     expect(page).toContain('<dd>Live in ChatGPT</dd>');
     expect(page).toContain('Yes. OpenAI approved the Zodiacs app and it is published in ChatGPT’s directory, by Zodiacs LLC.');
-    // 0.7.3 is named once, for the panels the pictures were captured from; the hub names no version.
-    expect(count(page, '0.7.3')).toBe(1);
-    expect(page).toContain('These are captures of the real Zodiacs panels at version 0.7.3.');
-    expect(hub).not.toContain('0.7.3');
+    // 0.7.5 is named once, for the panels the pictures were captured from; the hub names no version.
+    expect(count(page, '0.7.5')).toBe(1);
+    expect(page).toContain('These are captures of the real Zodiacs panels at version 0.7.5.');
+    expect(page).not.toContain('0.7.3');
+    expect(hub).not.toMatch(/0\.7\.[35]/u);
     expect(page).not.toMatch(/in review|awaiting OpenAI/iu);
     expect(page).toContain('The Claude directory listing is awaiting Anthropic’s review.');
     expect(hub).toContain('<div><dt>ChatGPT</dt><dd>Live in ChatGPT</dd></div>');
@@ -58,10 +59,39 @@ describe('/apps/chatgpt/ copy', () => {
     expect(record).toContain('saw "Version 0.7.3", the subtitle\n"Check the sky. Compare charts." and the three starter prompts below.');
     expect(record).toContain('Dias published the 0.7.0 package, approved by OpenAI, on\n3 December 2026');
     expect(record).toContain('(`RESUBMISSION-0.6.0.md`, 2 December 2026)');
-    expect(record).toContain('captures of the 0.7.3 panels, live when they were taken');
     expect(record).not.toMatch(/\| In review \||is in review|awaiting OpenAI/u);
-    // The hero names the moment its card was checked, and that ChatGPT shows that card now 0.7.3 is live.
-    expect(page).toContain("const heroCaption = 'A real Zodiacs card, as ChatGPT shows it. Checked at 14:00 UTC on 8 December 2026.';");
+    // The hero names the moment its card was checked, and that ChatGPT shows that card now 0.7.5 is live.
+    expect(page).toContain("const heroCaption = 'A real Zodiacs card, as ChatGPT shows it. Checked at 14:00 UTC on 11 December 2026.';");
+  });
+
+  it('records that the pictures are captures of the live 0.7.5 panels, checked against the server on 11 December 2026', () => {
+    const paragraph = record.slice(record.indexOf('## What the pages say'), record.indexOf('When a later update is approved'));
+    expect(paragraph.replace(/\s+/gu, ' ')).toContain('The four card pictures on `/apps/chatgpt/` are captures of the live 0.7.5 panels (`tests/apps-chatgpt-showcase-capture.ts`, checked byte for byte against `https://zodiacs.org/mcp` on 11 December 2026), and the page names 0.7.5 once, for them.');
+    expect(count(paragraph, '0.7.5')).toBe(2);
+    expect(paragraph.replace(/\s+/gu, ' ')).toContain('"A real Zodiacs card, as ChatGPT shows it", checked at 14:00 UTC on 11 December 2026.');
+    expect(paragraph.replace(/\s+/gu, ' ')).toContain('The earlier captures of the 0.7.3 panels, taken on 8 December 2026, stay published in their own folder.');
+    expect(captures.version).toBe('0.7.5');
+    expect(captures.clock).toBe('2026-12-11T14:00:00.000Z');
+    expect(new Set(images.map((image) => (image as unknown as { resourceUri: string }).resourceUri))).toEqual(new Set(['ui://zodiacs/features-v6.html', 'ui://zodiacs/occasions-v13.html']));
+  });
+
+  it('shows two friends compared, and says what partners get instead (docs/positioning/sky.md)', () => {
+    expect(page).toContain("title: 'Two friends, and one question to ask each other.'");
+    expect(page).toContain("description: 'Say friend, family or colleague and the reading stays on communication: how the two of you tend to interact, a communication score and one question to ask each other. Two adults who ask as partners get the overall score out of 100, attraction and long-term stability. Each comparison carries a Reading confidence label that says how specific the details were.'");
+    expect(page).toContain("prompt: 'Use Zodiacs to compare my chart with my friend Mateo’s and find something to talk about. I’m Lucía, born 14 May 1994 at 9:15 in Seville, Spain. Mateo was born 4 August 1991, time unknown.', promptId: 'prompt-compare', copyLabel: 'Copy the two charts prompt'");
+    // The alt text quotes the friends card: communication alone, and no overall score, verdict, attraction or stability.
+    const alt = page.match(/\{ id: 'compare'.*alt: '([^']+)'/u)?.[1] ?? '';
+    expect(alt).toContain('Lucía and Mateo as friends');
+    expect(alt).toContain('“Communication 55 out of 100”, Reading confidence 60%');
+    expect(alt).toContain('“When one of you wants to move fast, what does the other need first?”');
+    expect(alt).not.toMatch(/attraction|stability|good match|score ring/iu);
+  });
+
+  it('links the Questions section to the support page\'s ChatGPT answers, keeping the six structured questions', () => {
+    expect(count(page, 'href="/support/#chatgpt"')).toBe(1);
+    expect(page).toContain('</dl>\n      <p class="cg-faq__more"><a class="textlink" href="/support/#chatgpt">Read more answers on the support page <span class="arr" aria-hidden="true">→</span></a></p>');
+    expect(read('../src/pages/support/index.astro')).toContain('<h3 id="chatgpt">Using Zodiacs in ChatGPT</h3>');
+    expect([...page.matchAll(/^ {2}\{ q: '/gmu)]).toHaveLength(6);
   });
 
   it('says what Zodiacs adds to a general chat reply, with no claim about what ChatGPT lacks', () => {
@@ -71,7 +101,7 @@ describe('/apps/chatgpt/ copy', () => {
     const rows = [
       ['Is Mercury retrograde right now?', 'May summarize recent articles or give a rough date range.', 'Exact yes or no for the minute you ask, Mercury’s sign and degree, and the exact minute its next retrograde begins. The fold names the engine, ephemeris, and a receipt.'],
       ['What is my Moon sign? I don’t know my birth time.', 'Can give one sign without checking whether the Moon changed signs that day.', 'Checks the full calendar day. If the Moon changed signs, it names both signs, says birth time decides, and reads only what the date supports.'],
-      ['Are we compatible?', 'General sign-to-sign advice.', 'For two adults, a score out of 100 from the closest contacts between both charts, what astrology reads into each, and a Reading confidence label showing how specific the details were.'],
+      ['Are we compatible?', 'General sign-to-sign advice.', 'For friends, family or colleagues: how the two tend to interact, a communication score and one question to ask each other. For two adults comparing as partners: a score out of 100 from the closest contacts between both charts, with attraction and long-term stability. Each comes with a Reading confidence label showing how specific the details were.'],
     ];
     for (const [question, general, zodiacs] of rows) expect(page).toContain(`{ question: '${question}', general: '${general}', zodiacs: '${zodiacs}' }`);
     expect(page).toContain('<dt>How was that calculated?</dt><dd><p class="cg-contrast__who">A general chat reply</p><p>No calculation record to verify.</p></dd><dd><p class="cg-contrast__who">With Zodiacs</p><p>Positions come from JPL’s DE440 ephemeris through @zodiacs/engine, with the <a href="/methodology/">methodology page</a> one tap away and a receipt in the sky fact card’s fold.</p></dd>');
@@ -152,6 +182,6 @@ describe('/apps/chatgpt/ pictures', () => {
       expect(image, name).toBeDefined();
       if (variant) expect(image![variant as 'preview' | 'hero'], `${name} ${variant}`).toBeDefined();
     }
-    expect(page).toContain("const assetRoot = '/assets/ai/showcase/20261208/';");
+    expect(page).toContain("const assetRoot = '/assets/ai/showcase/20261211/';");
   });
 });
