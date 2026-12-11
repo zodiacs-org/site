@@ -1,9 +1,9 @@
 /**
  * The four card pictures on /apps/chatgpt/ (ZOD-446): the sky fact card that answers the listing's first starter
  * prompt, chart twins, two charts compared and the Year Ahead Score. Each is the generated panel the hosted server
- * serves (features-v5 and occasions-v12), filled with a real tool result on a fixed clock for invented people, as
+ * serves (features-v6 and occasions-v13), filled with a real tool result on a fixed clock for invented people, as
  * the live server's switches give it. Real Chromium, the dark host theme, ChatGPT's window.openai bridge, no network:
- * the panels' art comes from public/. Manual, not part of CI.
+ * the panels' art and fonts come from public/. Manual, not part of CI.
  *
  *   npx vite-node --script tests/apps-chatgpt-showcase-capture.ts -- --out <new folder> [--manifest <new file>] [--verify-live]
  *
@@ -65,22 +65,22 @@ if (argv.includes('--verify-live')) {
   console.log(`The live server reports ${AI_VERSION} and serves both panels byte for byte.`);
 }
 
-// The capture clock: 09:00 in New York on 8 December 2026.
-const NOW = new Date('2026-12-08T14:00:00Z');
+// The capture clock: 09:00 in New York on 11 December 2026.
+const NOW = new Date('2026-12-11T14:00:00Z');
 // Every switch the live connector has on (as src/ai-tools/release-073.test.ts lists the 27 tools).
 const LIVE: AiDependencies = { occasions: true, coverage: true, yearScore: true, solarReturn: true, numerology: true, goodDays: true, personal: true, now: () => NOW };
 
 /**
  * Invented people only: the same birth the listing's screenshots use (3 May 1990 at 08:30 in Madrid), and
- * Lucía and Mateo from the /apps/ showcase. The sky fact is "Is Mercury retrograde right now? I'm in New York."
- * as an assistant sends it: the moment on the person's clock, with the zone (an instant fixes the moment, so the
- * server reads it in UTC).
+ * Lucía and Mateo from the /apps/ showcase, compared as friends, as the listing's third starter asks. The sky fact is
+ * "Is Mercury retrograde right now? I'm in New York." as an assistant sends it: the moment on the person's clock,
+ * with the zone (an instant fixes the moment, so the server reads it in UTC).
  */
 const madrid = { birthDate: '1990-05-03', time: '08:30', zone: 'Europe/Madrid' };
 const CARDS: { name: string; tool: AiToolName; uri: string; args: Record<string, unknown>; heading: string; budget: { full: number; crop: number }; crop: 'hero' | 'preview' }[] = [
-  { name: 'sky-fact-mercury', tool: 'check_sky_fact', uri: FEATURES_URI, args: { kind: 'retrograde', body: 'Mercury', instant: '2026-12-08T09:00:00-05:00', zone: 'America/New_York' }, heading: 'No, Mercury is moving direct', budget: { full: 160_000, crop: 90_000 }, crop: 'hero' },
+  { name: 'sky-fact-mercury', tool: 'check_sky_fact', uri: FEATURES_URI, args: { kind: 'retrograde', body: 'Mercury', instant: '2026-12-11T09:00:00-05:00', zone: 'America/New_York' }, heading: 'No, Mercury is moving direct', budget: { full: 160_000, crop: 90_000 }, crop: 'hero' },
   { name: 'chart-twins', tool: 'find_chart_twins', uri: OCCASIONS_URI, args: madrid, heading: 'Your chart twins', budget: { full: 160_000, crop: 110_000 }, crop: 'preview' },
-  { name: 'comparison', tool: 'get_compatibility', uri: OCCASIONS_URI, args: { a: { name: 'Lucía', birthDate: '1994-05-14', time: '09:15', zone: 'Europe/Madrid', latitude: 37.3891, longitude: -5.9845, place: 'Seville, Spain' }, b: { name: 'Mateo', birthDate: '1991-08-04' } }, heading: 'Lucía and Mateo', budget: { full: 160_000, crop: 110_000 }, crop: 'preview' },
+  { name: 'comparison', tool: 'get_compatibility', uri: OCCASIONS_URI, args: { a: { name: 'Lucía', birthDate: '1994-05-14', time: '09:15', zone: 'Europe/Madrid', latitude: 37.3891, longitude: -5.9845, place: 'Seville, Spain' }, b: { name: 'Mateo', birthDate: '1991-08-04' }, relationship: 'friends' }, heading: 'Lucía and Mateo', budget: { full: 160_000, crop: 110_000 }, crop: 'preview' },
   { name: 'year-score', tool: 'get_year_score', uri: FEATURES_URI, args: { ...madrid, latitude: 40.4168, longitude: -3.7038 }, heading: 'Taurus year ahead', budget: { full: 160_000, crop: 110_000 }, crop: 'preview' },
 ];
 
@@ -136,7 +136,8 @@ try {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.route('**/*', async (route) => {
       const url = new URL(route.request().url());
-      if (url.origin !== 'https://zodiacs.org' || !url.pathname.startsWith('/assets/')) { foreign.push(url.href); return route.abort(); }
+      // The panels' art from /assets/ and, since 0.7.5, their fonts from /fonts/, both served from public/.
+      if (url.origin !== 'https://zodiacs.org' || !/^\/(assets|fonts)\//u.test(url.pathname)) { foreign.push(url.href); return route.abort(); }
       const body = await readFile(new URL(`../public${decodeURIComponent(url.pathname)}`, import.meta.url));
       const type = url.pathname.endsWith('.avif') ? 'image/avif' : url.pathname.endsWith('.svg') ? 'image/svg+xml' : url.pathname.endsWith('.woff2') ? 'font/woff2' : 'image/webp';
       await route.fulfill({ body, contentType: type });
@@ -167,7 +168,7 @@ try {
     assert.equal(noOverflow, true, `${card.name}: no horizontal overflow`);
     const png = await page.screenshot({ fullPage: true });
     assert.deepEqual(errors, [], `${card.name}: no browser errors`);
-    assert.deepEqual(foreign, [], `${card.name}: only the panels' own art is requested`);
+    assert.deepEqual(foreign, [], `${card.name}: only the panels' own art and fonts are requested`);
     // A gallery preview runs 128 CSS pixels past the answer, as the /apps/ previews do, so the page's "View full card"
     // label sits on the faded part; the hero carries no label and runs 64.
     const run = card.crop === 'hero' ? 64 : 128;

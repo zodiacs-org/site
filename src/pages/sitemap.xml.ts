@@ -996,6 +996,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // invite page and the sharing links on the English sharing pages.
   ...['/occasions/', '/compatibility/', '/compatibility/invite/', '/big-three/', '/group-charts/', '/chart-twins/']
     .map((loc) => [loc, '2026-12-10'] as const),
+  // The ChatGPT landing page with captures of the live 0.7.5 cards, two friends compared among them, and a link to
+  // the support page's ChatGPT answers (2026-12-11), on the day of the daily edition it was built with, last so it wins.
+  ['/apps/chatgpt/', '2026-12-11'] as const,
 ]);
 
 function getLastmod(loc: string): string {
