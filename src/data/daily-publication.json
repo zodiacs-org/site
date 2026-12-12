@@ -1,6 +1,6 @@
 {
   "schema": "zodiacs.daily-publication.v1",
-  "date": "2026-12-11",
+  "date": "2026-12-12",
   "locale": "en",
   "policy": {
     "id": "org.zodiacs.daily.en",
@@ -14,1247 +14,1386 @@
   },
   "facts": [
     {
-      "id": "derived:2026-12-11:solar-house:aquarius:h10:fact-2026-12-11-body-venus-1200z",
+      "id": "derived:2026-12-12:solar-house:aquarius:h10:fact-2026-12-12-body-venus-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-12:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "aquarius",
       "house": 10
     },
     {
-      "id": "derived:2026-12-11:solar-house:aquarius:h11:fact-2026-12-11-body-mercury-1200z",
+      "id": "derived:2026-12-12:solar-house:aquarius:h11:fact-2026-12-12-body-mercury-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:mercury:1200z",
+      "sourceFactId": "fact:2026-12-12:body:mercury:1200z",
       "body": "Mercury",
       "sign": "sagittarius",
       "sunSign": "aquarius",
       "house": 11
     },
     {
-      "id": "derived:2026-12-11:solar-house:aquarius:h12:fact-2026-12-11-body-moon-1200z",
+      "id": "derived:2026-12-12:solar-house:aquarius:h12:fact-2026-12-12-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-12:body:moon:1200z",
       "body": "Moon",
       "sign": "capricorn",
       "sunSign": "aquarius",
       "house": 12
     },
     {
-      "id": "derived:2026-12-11:solar-house:aries:h10:fact-2026-12-11-body-moon-1200z",
+      "id": "derived:2026-12-12:solar-house:aquarius:h3:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+      "body": "Neptune",
+      "sign": "aries",
+      "sunSign": "aquarius",
+      "house": 3
+    },
+    {
+      "id": "derived:2026-12-12:solar-house:aries:h1:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+      "body": "Neptune",
+      "sign": "aries",
+      "sunSign": "aries",
+      "house": 1
+    },
+    {
+      "id": "derived:2026-12-12:solar-house:aries:h10:fact-2026-12-12-body-moon-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-12:body:moon:1200z",
       "body": "Moon",
       "sign": "capricorn",
       "sunSign": "aries",
       "house": 10
     },
     {
-      "id": "derived:2026-12-11:solar-house:aries:h8:fact-2026-12-11-body-venus-1200z",
+      "id": "derived:2026-12-12:solar-house:aries:h8:fact-2026-12-12-body-venus-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-12:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "aries",
       "house": 8
     },
     {
-      "id": "derived:2026-12-11:solar-house:aries:h9:fact-2026-12-11-body-mercury-1200z",
+      "id": "derived:2026-12-12:solar-house:aries:h9:fact-2026-12-12-body-mercury-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:mercury:1200z",
+      "sourceFactId": "fact:2026-12-12:body:mercury:1200z",
       "body": "Mercury",
       "sign": "sagittarius",
       "sunSign": "aries",
       "house": 9
     },
     {
-      "id": "derived:2026-12-11:solar-house:cancer:h5:fact-2026-12-11-body-venus-1200z",
+      "id": "derived:2026-12-12:solar-house:cancer:h10:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+      "body": "Neptune",
+      "sign": "aries",
+      "sunSign": "cancer",
+      "house": 10
+    },
+    {
+      "id": "derived:2026-12-12:solar-house:cancer:h5:fact-2026-12-12-body-venus-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-12:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "cancer",
       "house": 5
     },
     {
-      "id": "derived:2026-12-11:solar-house:cancer:h6:fact-2026-12-11-body-mercury-1200z",
+      "id": "derived:2026-12-12:solar-house:cancer:h6:fact-2026-12-12-body-mercury-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:mercury:1200z",
+      "sourceFactId": "fact:2026-12-12:body:mercury:1200z",
       "body": "Mercury",
       "sign": "sagittarius",
       "sunSign": "cancer",
       "house": 6
     },
     {
-      "id": "derived:2026-12-11:solar-house:cancer:h7:fact-2026-12-11-body-moon-1200z",
+      "id": "derived:2026-12-12:solar-house:cancer:h7:fact-2026-12-12-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-12:body:moon:1200z",
       "body": "Moon",
       "sign": "capricorn",
       "sunSign": "cancer",
       "house": 7
     },
     {
-      "id": "derived:2026-12-11:solar-house:capricorn:h1:fact-2026-12-11-body-moon-1200z",
+      "id": "derived:2026-12-12:solar-house:capricorn:h1:fact-2026-12-12-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-12:body:moon:1200z",
       "body": "Moon",
       "sign": "capricorn",
       "sunSign": "capricorn",
       "house": 1
     },
     {
-      "id": "derived:2026-12-11:solar-house:capricorn:h11:fact-2026-12-11-body-venus-1200z",
+      "id": "derived:2026-12-12:solar-house:capricorn:h11:fact-2026-12-12-body-venus-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-12:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "capricorn",
       "house": 11
     },
     {
-      "id": "derived:2026-12-11:solar-house:capricorn:h12:fact-2026-12-11-body-mercury-1200z",
+      "id": "derived:2026-12-12:solar-house:capricorn:h12:fact-2026-12-12-body-mercury-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:mercury:1200z",
+      "sourceFactId": "fact:2026-12-12:body:mercury:1200z",
       "body": "Mercury",
       "sign": "sagittarius",
       "sunSign": "capricorn",
       "house": 12
     },
     {
-      "id": "derived:2026-12-11:solar-house:gemini:h6:fact-2026-12-11-body-venus-1200z",
+      "id": "derived:2026-12-12:solar-house:capricorn:h4:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+      "body": "Neptune",
+      "sign": "aries",
+      "sunSign": "capricorn",
+      "house": 4
+    },
+    {
+      "id": "derived:2026-12-12:solar-house:gemini:h11:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+      "body": "Neptune",
+      "sign": "aries",
+      "sunSign": "gemini",
+      "house": 11
+    },
+    {
+      "id": "derived:2026-12-12:solar-house:gemini:h6:fact-2026-12-12-body-venus-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-12:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "gemini",
       "house": 6
     },
     {
-      "id": "derived:2026-12-11:solar-house:gemini:h7:fact-2026-12-11-body-mercury-1200z",
+      "id": "derived:2026-12-12:solar-house:gemini:h7:fact-2026-12-12-body-mercury-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:mercury:1200z",
+      "sourceFactId": "fact:2026-12-12:body:mercury:1200z",
       "body": "Mercury",
       "sign": "sagittarius",
       "sunSign": "gemini",
       "house": 7
     },
     {
-      "id": "derived:2026-12-11:solar-house:gemini:h8:fact-2026-12-11-body-moon-1200z",
+      "id": "derived:2026-12-12:solar-house:gemini:h8:fact-2026-12-12-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-12:body:moon:1200z",
       "body": "Moon",
       "sign": "capricorn",
       "sunSign": "gemini",
       "house": 8
     },
     {
-      "id": "derived:2026-12-11:solar-house:leo:h4:fact-2026-12-11-body-venus-1200z",
+      "id": "derived:2026-12-12:solar-house:leo:h4:fact-2026-12-12-body-venus-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-12:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "leo",
       "house": 4
     },
     {
-      "id": "derived:2026-12-11:solar-house:leo:h5:fact-2026-12-11-body-mercury-1200z",
+      "id": "derived:2026-12-12:solar-house:leo:h5:fact-2026-12-12-body-mercury-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:mercury:1200z",
+      "sourceFactId": "fact:2026-12-12:body:mercury:1200z",
       "body": "Mercury",
       "sign": "sagittarius",
       "sunSign": "leo",
       "house": 5
     },
     {
-      "id": "derived:2026-12-11:solar-house:leo:h6:fact-2026-12-11-body-moon-1200z",
+      "id": "derived:2026-12-12:solar-house:leo:h6:fact-2026-12-12-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-12:body:moon:1200z",
       "body": "Moon",
       "sign": "capricorn",
       "sunSign": "leo",
       "house": 6
     },
     {
-      "id": "derived:2026-12-11:solar-house:libra:h2:fact-2026-12-11-body-venus-1200z",
+      "id": "derived:2026-12-12:solar-house:leo:h9:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+      "body": "Neptune",
+      "sign": "aries",
+      "sunSign": "leo",
+      "house": 9
+    },
+    {
+      "id": "derived:2026-12-12:solar-house:libra:h2:fact-2026-12-12-body-venus-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-12:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "libra",
       "house": 2
     },
     {
-      "id": "derived:2026-12-11:solar-house:libra:h3:fact-2026-12-11-body-mercury-1200z",
+      "id": "derived:2026-12-12:solar-house:libra:h3:fact-2026-12-12-body-mercury-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:mercury:1200z",
+      "sourceFactId": "fact:2026-12-12:body:mercury:1200z",
       "body": "Mercury",
       "sign": "sagittarius",
       "sunSign": "libra",
       "house": 3
     },
     {
-      "id": "derived:2026-12-11:solar-house:libra:h4:fact-2026-12-11-body-moon-1200z",
+      "id": "derived:2026-12-12:solar-house:libra:h4:fact-2026-12-12-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-12:body:moon:1200z",
       "body": "Moon",
       "sign": "capricorn",
       "sunSign": "libra",
       "house": 4
     },
     {
-      "id": "derived:2026-12-11:solar-house:pisces:h10:fact-2026-12-11-body-mercury-1200z",
+      "id": "derived:2026-12-12:solar-house:libra:h7:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:mercury:1200z",
+      "sourceFactId": "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+      "body": "Neptune",
+      "sign": "aries",
+      "sunSign": "libra",
+      "house": 7
+    },
+    {
+      "id": "derived:2026-12-12:solar-house:pisces:h10:fact-2026-12-12-body-mercury-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-12:body:mercury:1200z",
       "body": "Mercury",
       "sign": "sagittarius",
       "sunSign": "pisces",
       "house": 10
     },
     {
-      "id": "derived:2026-12-11:solar-house:pisces:h11:fact-2026-12-11-body-moon-1200z",
+      "id": "derived:2026-12-12:solar-house:pisces:h11:fact-2026-12-12-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-12:body:moon:1200z",
       "body": "Moon",
       "sign": "capricorn",
       "sunSign": "pisces",
       "house": 11
     },
     {
-      "id": "derived:2026-12-11:solar-house:pisces:h9:fact-2026-12-11-body-venus-1200z",
+      "id": "derived:2026-12-12:solar-house:pisces:h2:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+      "body": "Neptune",
+      "sign": "aries",
+      "sunSign": "pisces",
+      "house": 2
+    },
+    {
+      "id": "derived:2026-12-12:solar-house:pisces:h9:fact-2026-12-12-body-venus-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-12:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "pisces",
       "house": 9
     },
     {
-      "id": "derived:2026-12-11:solar-house:sagittarius:h1:fact-2026-12-11-body-mercury-1200z",
+      "id": "derived:2026-12-12:solar-house:sagittarius:h1:fact-2026-12-12-body-mercury-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:mercury:1200z",
+      "sourceFactId": "fact:2026-12-12:body:mercury:1200z",
       "body": "Mercury",
       "sign": "sagittarius",
       "sunSign": "sagittarius",
       "house": 1
     },
     {
-      "id": "derived:2026-12-11:solar-house:sagittarius:h12:fact-2026-12-11-body-venus-1200z",
+      "id": "derived:2026-12-12:solar-house:sagittarius:h12:fact-2026-12-12-body-venus-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-12:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "sagittarius",
       "house": 12
     },
     {
-      "id": "derived:2026-12-11:solar-house:sagittarius:h2:fact-2026-12-11-body-moon-1200z",
+      "id": "derived:2026-12-12:solar-house:sagittarius:h2:fact-2026-12-12-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-12:body:moon:1200z",
       "body": "Moon",
       "sign": "capricorn",
       "sunSign": "sagittarius",
       "house": 2
     },
     {
-      "id": "derived:2026-12-11:solar-house:scorpio:h1:fact-2026-12-11-body-venus-1200z",
+      "id": "derived:2026-12-12:solar-house:sagittarius:h5:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+      "body": "Neptune",
+      "sign": "aries",
+      "sunSign": "sagittarius",
+      "house": 5
+    },
+    {
+      "id": "derived:2026-12-12:solar-house:scorpio:h1:fact-2026-12-12-body-venus-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-12:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "scorpio",
       "house": 1
     },
     {
-      "id": "derived:2026-12-11:solar-house:scorpio:h2:fact-2026-12-11-body-mercury-1200z",
+      "id": "derived:2026-12-12:solar-house:scorpio:h2:fact-2026-12-12-body-mercury-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:mercury:1200z",
+      "sourceFactId": "fact:2026-12-12:body:mercury:1200z",
       "body": "Mercury",
       "sign": "sagittarius",
       "sunSign": "scorpio",
       "house": 2
     },
     {
-      "id": "derived:2026-12-11:solar-house:scorpio:h3:fact-2026-12-11-body-moon-1200z",
+      "id": "derived:2026-12-12:solar-house:scorpio:h3:fact-2026-12-12-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-12:body:moon:1200z",
       "body": "Moon",
       "sign": "capricorn",
       "sunSign": "scorpio",
       "house": 3
     },
     {
-      "id": "derived:2026-12-11:solar-house:taurus:h7:fact-2026-12-11-body-venus-1200z",
+      "id": "derived:2026-12-12:solar-house:scorpio:h6:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+      "body": "Neptune",
+      "sign": "aries",
+      "sunSign": "scorpio",
+      "house": 6
+    },
+    {
+      "id": "derived:2026-12-12:solar-house:taurus:h12:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+      "body": "Neptune",
+      "sign": "aries",
+      "sunSign": "taurus",
+      "house": 12
+    },
+    {
+      "id": "derived:2026-12-12:solar-house:taurus:h7:fact-2026-12-12-body-venus-1200z",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-12:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "taurus",
       "house": 7
     },
     {
-      "id": "derived:2026-12-11:solar-house:taurus:h8:fact-2026-12-11-body-mercury-1200z",
+      "id": "derived:2026-12-12:solar-house:taurus:h8:fact-2026-12-12-body-mercury-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:mercury:1200z",
+      "sourceFactId": "fact:2026-12-12:body:mercury:1200z",
       "body": "Mercury",
       "sign": "sagittarius",
       "sunSign": "taurus",
       "house": 8
     },
     {
-      "id": "derived:2026-12-11:solar-house:taurus:h9:fact-2026-12-11-body-moon-1200z",
+      "id": "derived:2026-12-12:solar-house:taurus:h9:fact-2026-12-12-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-12:body:moon:1200z",
       "body": "Moon",
       "sign": "capricorn",
       "sunSign": "taurus",
       "house": 9
     },
     {
-      "id": "derived:2026-12-11:solar-house:virgo:h3:fact-2026-12-11-body-venus-1200z",
+      "id": "derived:2026-12-12:solar-house:virgo:h3:fact-2026-12-12-body-venus-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:venus:1200z",
+      "sourceFactId": "fact:2026-12-12:body:venus:1200z",
       "body": "Venus",
       "sign": "scorpio",
       "sunSign": "virgo",
       "house": 3
     },
     {
-      "id": "derived:2026-12-11:solar-house:virgo:h4:fact-2026-12-11-body-mercury-1200z",
+      "id": "derived:2026-12-12:solar-house:virgo:h4:fact-2026-12-12-body-mercury-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:mercury:1200z",
+      "sourceFactId": "fact:2026-12-12:body:mercury:1200z",
       "body": "Mercury",
       "sign": "sagittarius",
       "sunSign": "virgo",
       "house": 4
     },
     {
-      "id": "derived:2026-12-11:solar-house:virgo:h5:fact-2026-12-11-body-moon-1200z",
+      "id": "derived:2026-12-12:solar-house:virgo:h5:fact-2026-12-12-body-moon-1200z",
       "kind": "solar-house",
-      "sourceFactId": "fact:2026-12-11:body:moon:1200z",
+      "sourceFactId": "fact:2026-12-12:body:moon:1200z",
       "body": "Moon",
       "sign": "capricorn",
       "sunSign": "virgo",
       "house": 5
     },
     {
-      "id": "fact:2026-12-11:body:jupiter:1200z",
+      "id": "derived:2026-12-12:solar-house:virgo:h8:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct",
+      "kind": "solar-house",
+      "sourceFactId": "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+      "body": "Neptune",
+      "sign": "aries",
+      "sunSign": "virgo",
+      "house": 8
+    },
+    {
+      "id": "fact:2026-12-12:body:jupiter:1200z",
       "kind": "body-position",
       "body": "Jupiter",
       "sign": "leo",
-      "at": "2026-12-11T12:00:00.000Z",
-      "longitude": 147.02071331304327,
-      "degree": 27.020713313043302,
+      "at": "2026-12-12T12:00:00.000Z",
+      "longitude": 147.02413139718996,
+      "degree": 27.02413139718999,
       "retrograde": false
     },
     {
-      "id": "fact:2026-12-11:body:mars:1200z",
+      "id": "fact:2026-12-12:body:mars:1200z",
       "kind": "body-position",
       "body": "Mars",
       "sign": "virgo",
-      "at": "2026-12-11T12:00:00.000Z",
-      "longitude": 155.48001148705964,
-      "degree": 5.480011487059642,
+      "at": "2026-12-12T12:00:00.000Z",
+      "longitude": 155.77771624939248,
+      "degree": 5.777716249392483,
       "retrograde": false
     },
     {
-      "id": "fact:2026-12-11:body:mercury:1200z",
+      "id": "fact:2026-12-12:body:mercury:1200z",
       "kind": "body-position",
       "body": "Mercury",
       "sign": "sagittarius",
-      "at": "2026-12-11T12:00:00.000Z",
-      "longitude": 247.84035526862098,
-      "degree": 7.8403552686210105,
+      "at": "2026-12-12T12:00:00.000Z",
+      "longitude": 249.37651998252966,
+      "degree": 9.376519982529658,
       "retrograde": false
     },
     {
-      "id": "fact:2026-12-11:body:moon:1200z",
+      "id": "fact:2026-12-12:body:moon:1200z",
       "kind": "body-position",
       "body": "Moon",
       "sign": "capricorn",
-      "at": "2026-12-11T12:00:00.000Z",
-      "longitude": 286.1967477941054,
-      "degree": 16.196747794105477,
+      "at": "2026-12-12T12:00:00.000Z",
+      "longitude": 297.9883066307234,
+      "degree": 27.9883066307234,
       "retrograde": false
     },
     {
-      "id": "fact:2026-12-11:body:neptune:1200z",
+      "id": "fact:2026-12-12:body:neptune:1200z",
       "kind": "body-position",
       "body": "Neptune",
       "sign": "aries",
-      "at": "2026-12-11T12:00:00.000Z",
-      "longitude": 1.6135076344068602,
-      "degree": 1.613507634406858,
+      "at": "2026-12-12T12:00:00.000Z",
+      "longitude": 1.6129765315054414,
+      "degree": 1.612976531505467,
       "retrograde": true
     },
     {
-      "id": "fact:2026-12-11:body:pluto:1200z",
+      "id": "fact:2026-12-12:body:pluto:1200z",
       "kind": "body-position",
       "body": "Pluto",
       "sign": "aquarius",
-      "at": "2026-12-11T12:00:00.000Z",
-      "longitude": 303.79483019293053,
-      "degree": 3.794830192930476,
+      "at": "2026-12-12T12:00:00.000Z",
+      "longitude": 303.8193265125821,
+      "degree": 3.8193265125821654,
       "retrograde": false
     },
     {
-      "id": "fact:2026-12-11:body:saturn:1200z",
+      "id": "fact:2026-12-12:body:saturn:1200z",
       "kind": "body-position",
       "body": "Saturn",
       "sign": "aries",
-      "at": "2026-12-11T12:00:00.000Z",
-      "longitude": 7.931285243371621,
-      "degree": 7.931285243371633,
+      "at": "2026-12-12T12:00:00.000Z",
+      "longitude": 7.933151750163659,
+      "degree": 7.933151750163631,
       "retrograde": false
     },
     {
-      "id": "fact:2026-12-11:body:sun:1200z",
+      "id": "fact:2026-12-12:body:sun:1200z",
       "kind": "body-position",
       "body": "Sun",
       "sign": "sagittarius",
-      "at": "2026-12-11T12:00:00.000Z",
-      "longitude": 259.4510381783581,
-      "degree": 19.45103817835809,
+      "at": "2026-12-12T12:00:00.000Z",
+      "longitude": 260.46783784629986,
+      "degree": 20.467837846299858,
       "retrograde": false
     },
     {
-      "id": "fact:2026-12-11:body:uranus:1200z",
+      "id": "fact:2026-12-12:body:uranus:1200z",
       "kind": "body-position",
       "body": "Uranus",
       "sign": "gemini",
-      "at": "2026-12-11T12:00:00.000Z",
-      "longitude": 63.03324729939402,
-      "degree": 3.03324729939402,
+      "at": "2026-12-12T12:00:00.000Z",
+      "longitude": 62.993603497244166,
+      "degree": 2.9936034972441803,
       "retrograde": true
     },
     {
-      "id": "fact:2026-12-11:body:venus:1200z",
+      "id": "fact:2026-12-12:body:venus:1200z",
       "kind": "body-position",
       "body": "Venus",
       "sign": "scorpio",
-      "at": "2026-12-11T12:00:00.000Z",
-      "longitude": 215.0561213199335,
-      "degree": 5.056121319933482,
+      "at": "2026-12-12T12:00:00.000Z",
+      "longitude": 215.83399091037344,
+      "degree": 5.833990910373473,
       "retrograde": false
     },
     {
-      "id": "fact:2026-12-11:event:aspect:2026-12-11T13:25:22.319Z:mercury-trine-saturn",
+      "id": "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
       "kind": "sky-event",
-      "eventKind": "aspect",
-      "body": "Mercury",
-      "at": "2026-12-11T13:25:22.319Z",
-      "eventType": "trine",
-      "a": "Mercury",
-      "b": "Saturn",
-      "aSign": "sagittarius",
-      "aDegree": 7.931345005067669,
-      "bSign": "aries",
-      "bDegree": 7.931344892403104,
-      "orb": 0
+      "eventKind": "station",
+      "body": "Neptune",
+      "sign": "aries",
+      "at": "2026-12-12T22:18:03.800Z",
+      "degree": 1.6129239357549068,
+      "eventType": "direct"
     }
   ],
   "signs": [
     {
       "sign": "aries",
-      "headline": "The Moon spends today in your tenth house, which covers career, reputation, and public responsibilities.",
+      "headline": "Neptune stations direct in your first house. Forward motion returns to your identity and how you present yourself.",
       "lines": [
         {
-          "text": "Mercury trine Saturn is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury trine Saturn · exact 13:25 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
+          "text": "Neptune stations direct in your first house. Forward motion returns to your identity and how you present yourself.",
+          "receipt": "Neptune stations direct 1.6° Aries · 22:18 UTC",
+          "house": 1,
+          "body": "Neptune",
+          "hue": "#DE8E79",
+          "templateId": "station-house.v1",
+          "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:event:aspect:2026-12-11T13:25:22.319Z:mercury-trine-saturn"
+            "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+            "derived:2026-12-12:solar-house:aries:h1:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct"
           ]
         },
         {
           "text": "The Moon spends today in your tenth house, which covers career, reputation, and public responsibilities.",
-          "receipt": "Moon 16.2° Capricorn · house 10",
+          "receipt": "Moon 28.0° Capricorn · house 10",
           "house": 10,
           "body": "Moon",
           "hue": "#C0DEA8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:moon:1200z",
-            "derived:2026-12-11:solar-house:aries:h10:fact-2026-12-11-body-moon-1200z"
+            "fact:2026-12-12:body:moon:1200z",
+            "derived:2026-12-12:solar-house:aries:h10:fact-2026-12-12-body-moon-1200z"
           ]
         },
         {
           "text": "Mercury is working your ninth house, which covers travel, learning, beliefs, and long-term plans.",
-          "receipt": "Mercury 7.8° Sagittarius · house 9",
+          "receipt": "Mercury 9.4° Sagittarius · house 9",
           "house": 9,
           "body": "Mercury",
           "hue": "#E0B080",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:mercury:1200z",
-            "derived:2026-12-11:solar-house:aries:h9:fact-2026-12-11-body-mercury-1200z"
+            "fact:2026-12-12:body:mercury:1200z",
+            "derived:2026-12-12:solar-house:aries:h9:fact-2026-12-12-body-mercury-1200z"
           ]
         },
         {
           "text": "Venus is warming your eighth house, which covers shared finances, debts, intimacy, and trust.",
-          "receipt": "Venus 5.1° Scorpio · house 8",
+          "receipt": "Venus 5.8° Scorpio · house 8",
           "house": 8,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:venus:1200z",
-            "derived:2026-12-11:solar-house:aries:h8:fact-2026-12-11-body-venus-1200z"
+            "fact:2026-12-12:body:venus:1200z",
+            "derived:2026-12-12:solar-house:aries:h8:fact-2026-12-12-body-venus-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to career, reputation, and public responsibilities.",
-        "receipt": "Moon 16.2° capricorn · solar house 10",
+        "receipt": "Moon 28.0° capricorn · solar house 10",
         "house": 10,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-11:body:moon:1200z",
-          "derived:2026-12-11:solar-house:aries:h10:fact-2026-12-11-body-moon-1200z"
+          "fact:2026-12-12:body:moon:1200z",
+          "derived:2026-12-12:solar-house:aries:h10:fact-2026-12-12-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "taurus",
-      "headline": "The Moon spends today in your ninth house, which covers travel, learning, beliefs, and long-term plans.",
+      "headline": "Neptune stations direct in your twelfth house. Forward motion returns to rest, privacy, and unfinished matters.",
       "lines": [
         {
-          "text": "Mercury trine Saturn is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury trine Saturn · exact 13:25 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
+          "text": "Neptune stations direct in your twelfth house. Forward motion returns to rest, privacy, and unfinished matters.",
+          "receipt": "Neptune stations direct 1.6° Aries · 22:18 UTC",
+          "house": 12,
+          "body": "Neptune",
+          "hue": "#DE8E79",
+          "templateId": "station-house.v1",
+          "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:event:aspect:2026-12-11T13:25:22.319Z:mercury-trine-saturn"
+            "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+            "derived:2026-12-12:solar-house:taurus:h12:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct"
           ]
         },
         {
           "text": "The Moon spends today in your ninth house, which covers travel, learning, beliefs, and long-term plans.",
-          "receipt": "Moon 16.2° Capricorn · house 9",
+          "receipt": "Moon 28.0° Capricorn · house 9",
           "house": 9,
           "body": "Moon",
           "hue": "#C0DEA8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:moon:1200z",
-            "derived:2026-12-11:solar-house:taurus:h9:fact-2026-12-11-body-moon-1200z"
+            "fact:2026-12-12:body:moon:1200z",
+            "derived:2026-12-12:solar-house:taurus:h9:fact-2026-12-12-body-moon-1200z"
           ]
         },
         {
           "text": "Mercury is working your eighth house, which covers shared finances, debts, intimacy, and trust.",
-          "receipt": "Mercury 7.8° Sagittarius · house 8",
+          "receipt": "Mercury 9.4° Sagittarius · house 8",
           "house": 8,
           "body": "Mercury",
           "hue": "#E0B080",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:mercury:1200z",
-            "derived:2026-12-11:solar-house:taurus:h8:fact-2026-12-11-body-mercury-1200z"
+            "fact:2026-12-12:body:mercury:1200z",
+            "derived:2026-12-12:solar-house:taurus:h8:fact-2026-12-12-body-mercury-1200z"
           ]
         },
         {
           "text": "Venus is warming your seventh house, which covers partners and one-to-one relationships.",
-          "receipt": "Venus 5.1° Scorpio · house 7",
+          "receipt": "Venus 5.8° Scorpio · house 7",
           "house": 7,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:venus:1200z",
-            "derived:2026-12-11:solar-house:taurus:h7:fact-2026-12-11-body-venus-1200z"
+            "fact:2026-12-12:body:venus:1200z",
+            "derived:2026-12-12:solar-house:taurus:h7:fact-2026-12-12-body-venus-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to travel, learning, beliefs, and long-term plans.",
-        "receipt": "Moon 16.2° capricorn · solar house 9",
+        "receipt": "Moon 28.0° capricorn · solar house 9",
         "house": 9,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-11:body:moon:1200z",
-          "derived:2026-12-11:solar-house:taurus:h9:fact-2026-12-11-body-moon-1200z"
+          "fact:2026-12-12:body:moon:1200z",
+          "derived:2026-12-12:solar-house:taurus:h9:fact-2026-12-12-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "gemini",
-      "headline": "The Moon spends today in your eighth house, which covers shared finances, debts, intimacy, and trust.",
+      "headline": "Neptune stations direct in your eleventh house. Forward motion returns to friends, groups, and plans for the future.",
       "lines": [
         {
-          "text": "Mercury trine Saturn is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury trine Saturn · exact 13:25 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
+          "text": "Neptune stations direct in your eleventh house. Forward motion returns to friends, groups, and plans for the future.",
+          "receipt": "Neptune stations direct 1.6° Aries · 22:18 UTC",
+          "house": 11,
+          "body": "Neptune",
+          "hue": "#DE8E79",
+          "templateId": "station-house.v1",
+          "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:event:aspect:2026-12-11T13:25:22.319Z:mercury-trine-saturn"
+            "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+            "derived:2026-12-12:solar-house:gemini:h11:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct"
           ]
         },
         {
           "text": "The Moon spends today in your eighth house, which covers shared finances, debts, intimacy, and trust.",
-          "receipt": "Moon 16.2° Capricorn · house 8",
+          "receipt": "Moon 28.0° Capricorn · house 8",
           "house": 8,
           "body": "Moon",
           "hue": "#C0DEA8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:moon:1200z",
-            "derived:2026-12-11:solar-house:gemini:h8:fact-2026-12-11-body-moon-1200z"
+            "fact:2026-12-12:body:moon:1200z",
+            "derived:2026-12-12:solar-house:gemini:h8:fact-2026-12-12-body-moon-1200z"
           ]
         },
         {
           "text": "Mercury is working your seventh house, which covers partners and one-to-one relationships.",
-          "receipt": "Mercury 7.8° Sagittarius · house 7",
+          "receipt": "Mercury 9.4° Sagittarius · house 7",
           "house": 7,
           "body": "Mercury",
           "hue": "#E0B080",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:mercury:1200z",
-            "derived:2026-12-11:solar-house:gemini:h7:fact-2026-12-11-body-mercury-1200z"
+            "fact:2026-12-12:body:mercury:1200z",
+            "derived:2026-12-12:solar-house:gemini:h7:fact-2026-12-12-body-mercury-1200z"
           ]
         },
         {
           "text": "Venus is warming your sixth house, which covers daily work, health routines, and responsibilities.",
-          "receipt": "Venus 5.1° Scorpio · house 6",
+          "receipt": "Venus 5.8° Scorpio · house 6",
           "house": 6,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:venus:1200z",
-            "derived:2026-12-11:solar-house:gemini:h6:fact-2026-12-11-body-venus-1200z"
+            "fact:2026-12-12:body:venus:1200z",
+            "derived:2026-12-12:solar-house:gemini:h6:fact-2026-12-12-body-venus-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to shared finances, debts, intimacy, and trust.",
-        "receipt": "Moon 16.2° capricorn · solar house 8",
+        "receipt": "Moon 28.0° capricorn · solar house 8",
         "house": 8,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-11:body:moon:1200z",
-          "derived:2026-12-11:solar-house:gemini:h8:fact-2026-12-11-body-moon-1200z"
+          "fact:2026-12-12:body:moon:1200z",
+          "derived:2026-12-12:solar-house:gemini:h8:fact-2026-12-12-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "cancer",
-      "headline": "The Moon spends today in your seventh house, which covers partners and one-to-one relationships.",
+      "headline": "Neptune stations direct in your tenth house. Forward motion returns to career, reputation, and public responsibilities.",
       "lines": [
         {
-          "text": "Mercury trine Saturn is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury trine Saturn · exact 13:25 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
+          "text": "Neptune stations direct in your tenth house. Forward motion returns to career, reputation, and public responsibilities.",
+          "receipt": "Neptune stations direct 1.6° Aries · 22:18 UTC",
+          "house": 10,
+          "body": "Neptune",
+          "hue": "#DE8E79",
+          "templateId": "station-house.v1",
+          "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:event:aspect:2026-12-11T13:25:22.319Z:mercury-trine-saturn"
+            "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+            "derived:2026-12-12:solar-house:cancer:h10:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct"
           ]
         },
         {
           "text": "The Moon spends today in your seventh house, which covers partners and one-to-one relationships.",
-          "receipt": "Moon 16.2° Capricorn · house 7",
+          "receipt": "Moon 28.0° Capricorn · house 7",
           "house": 7,
           "body": "Moon",
           "hue": "#C0DEA8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:moon:1200z",
-            "derived:2026-12-11:solar-house:cancer:h7:fact-2026-12-11-body-moon-1200z"
+            "fact:2026-12-12:body:moon:1200z",
+            "derived:2026-12-12:solar-house:cancer:h7:fact-2026-12-12-body-moon-1200z"
           ]
         },
         {
           "text": "Mercury is working your sixth house, which covers daily work, health routines, and responsibilities.",
-          "receipt": "Mercury 7.8° Sagittarius · house 6",
+          "receipt": "Mercury 9.4° Sagittarius · house 6",
           "house": 6,
           "body": "Mercury",
           "hue": "#E0B080",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:mercury:1200z",
-            "derived:2026-12-11:solar-house:cancer:h6:fact-2026-12-11-body-mercury-1200z"
+            "fact:2026-12-12:body:mercury:1200z",
+            "derived:2026-12-12:solar-house:cancer:h6:fact-2026-12-12-body-mercury-1200z"
           ]
         },
         {
           "text": "Venus is warming your fifth house, which covers creativity, romance, children, and enjoyment.",
-          "receipt": "Venus 5.1° Scorpio · house 5",
+          "receipt": "Venus 5.8° Scorpio · house 5",
           "house": 5,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:venus:1200z",
-            "derived:2026-12-11:solar-house:cancer:h5:fact-2026-12-11-body-venus-1200z"
+            "fact:2026-12-12:body:venus:1200z",
+            "derived:2026-12-12:solar-house:cancer:h5:fact-2026-12-12-body-venus-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to partners and one-to-one relationships.",
-        "receipt": "Moon 16.2° capricorn · solar house 7",
+        "receipt": "Moon 28.0° capricorn · solar house 7",
         "house": 7,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-11:body:moon:1200z",
-          "derived:2026-12-11:solar-house:cancer:h7:fact-2026-12-11-body-moon-1200z"
+          "fact:2026-12-12:body:moon:1200z",
+          "derived:2026-12-12:solar-house:cancer:h7:fact-2026-12-12-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "leo",
-      "headline": "The Moon spends today in your sixth house, which covers daily work, health routines, and responsibilities.",
+      "headline": "Neptune stations direct in your ninth house. Forward motion returns to travel, learning, beliefs, and long-term plans.",
       "lines": [
         {
-          "text": "Mercury trine Saturn is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury trine Saturn · exact 13:25 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
+          "text": "Neptune stations direct in your ninth house. Forward motion returns to travel, learning, beliefs, and long-term plans.",
+          "receipt": "Neptune stations direct 1.6° Aries · 22:18 UTC",
+          "house": 9,
+          "body": "Neptune",
+          "hue": "#DE8E79",
+          "templateId": "station-house.v1",
+          "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:event:aspect:2026-12-11T13:25:22.319Z:mercury-trine-saturn"
+            "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+            "derived:2026-12-12:solar-house:leo:h9:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct"
           ]
         },
         {
           "text": "The Moon spends today in your sixth house, which covers daily work, health routines, and responsibilities.",
-          "receipt": "Moon 16.2° Capricorn · house 6",
+          "receipt": "Moon 28.0° Capricorn · house 6",
           "house": 6,
           "body": "Moon",
           "hue": "#C0DEA8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:moon:1200z",
-            "derived:2026-12-11:solar-house:leo:h6:fact-2026-12-11-body-moon-1200z"
+            "fact:2026-12-12:body:moon:1200z",
+            "derived:2026-12-12:solar-house:leo:h6:fact-2026-12-12-body-moon-1200z"
           ]
         },
         {
           "text": "Mercury is working your fifth house, which covers creativity, romance, children, and enjoyment.",
-          "receipt": "Mercury 7.8° Sagittarius · house 5",
+          "receipt": "Mercury 9.4° Sagittarius · house 5",
           "house": 5,
           "body": "Mercury",
           "hue": "#E0B080",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:mercury:1200z",
-            "derived:2026-12-11:solar-house:leo:h5:fact-2026-12-11-body-mercury-1200z"
+            "fact:2026-12-12:body:mercury:1200z",
+            "derived:2026-12-12:solar-house:leo:h5:fact-2026-12-12-body-mercury-1200z"
           ]
         },
         {
           "text": "Venus is warming your fourth house, which covers home, family, and your private life.",
-          "receipt": "Venus 5.1° Scorpio · house 4",
+          "receipt": "Venus 5.8° Scorpio · house 4",
           "house": 4,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:venus:1200z",
-            "derived:2026-12-11:solar-house:leo:h4:fact-2026-12-11-body-venus-1200z"
+            "fact:2026-12-12:body:venus:1200z",
+            "derived:2026-12-12:solar-house:leo:h4:fact-2026-12-12-body-venus-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to daily work, health routines, and responsibilities.",
-        "receipt": "Moon 16.2° capricorn · solar house 6",
+        "receipt": "Moon 28.0° capricorn · solar house 6",
         "house": 6,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-11:body:moon:1200z",
-          "derived:2026-12-11:solar-house:leo:h6:fact-2026-12-11-body-moon-1200z"
+          "fact:2026-12-12:body:moon:1200z",
+          "derived:2026-12-12:solar-house:leo:h6:fact-2026-12-12-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "virgo",
-      "headline": "The Moon spends today in your fifth house, which covers creativity, romance, children, and enjoyment.",
+      "headline": "Neptune stations direct in your eighth house. Forward motion returns to shared finances, debts, intimacy, and trust.",
       "lines": [
         {
-          "text": "Mercury trine Saturn is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury trine Saturn · exact 13:25 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
+          "text": "Neptune stations direct in your eighth house. Forward motion returns to shared finances, debts, intimacy, and trust.",
+          "receipt": "Neptune stations direct 1.6° Aries · 22:18 UTC",
+          "house": 8,
+          "body": "Neptune",
+          "hue": "#DE8E79",
+          "templateId": "station-house.v1",
+          "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:event:aspect:2026-12-11T13:25:22.319Z:mercury-trine-saturn"
+            "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+            "derived:2026-12-12:solar-house:virgo:h8:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct"
           ]
         },
         {
           "text": "The Moon spends today in your fifth house, which covers creativity, romance, children, and enjoyment.",
-          "receipt": "Moon 16.2° Capricorn · house 5",
+          "receipt": "Moon 28.0° Capricorn · house 5",
           "house": 5,
           "body": "Moon",
           "hue": "#C0DEA8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:moon:1200z",
-            "derived:2026-12-11:solar-house:virgo:h5:fact-2026-12-11-body-moon-1200z"
+            "fact:2026-12-12:body:moon:1200z",
+            "derived:2026-12-12:solar-house:virgo:h5:fact-2026-12-12-body-moon-1200z"
           ]
         },
         {
           "text": "Mercury is working your fourth house, which covers home, family, and your private life.",
-          "receipt": "Mercury 7.8° Sagittarius · house 4",
+          "receipt": "Mercury 9.4° Sagittarius · house 4",
           "house": 4,
           "body": "Mercury",
           "hue": "#E0B080",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:mercury:1200z",
-            "derived:2026-12-11:solar-house:virgo:h4:fact-2026-12-11-body-mercury-1200z"
+            "fact:2026-12-12:body:mercury:1200z",
+            "derived:2026-12-12:solar-house:virgo:h4:fact-2026-12-12-body-mercury-1200z"
           ]
         },
         {
           "text": "Venus is warming your third house, which covers messages, errands, siblings, and your local community.",
-          "receipt": "Venus 5.1° Scorpio · house 3",
+          "receipt": "Venus 5.8° Scorpio · house 3",
           "house": 3,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:venus:1200z",
-            "derived:2026-12-11:solar-house:virgo:h3:fact-2026-12-11-body-venus-1200z"
+            "fact:2026-12-12:body:venus:1200z",
+            "derived:2026-12-12:solar-house:virgo:h3:fact-2026-12-12-body-venus-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to creativity, romance, children, and enjoyment.",
-        "receipt": "Moon 16.2° capricorn · solar house 5",
+        "receipt": "Moon 28.0° capricorn · solar house 5",
         "house": 5,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-11:body:moon:1200z",
-          "derived:2026-12-11:solar-house:virgo:h5:fact-2026-12-11-body-moon-1200z"
+          "fact:2026-12-12:body:moon:1200z",
+          "derived:2026-12-12:solar-house:virgo:h5:fact-2026-12-12-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "libra",
-      "headline": "The Moon spends today in your fourth house, which covers home, family, and your private life.",
+      "headline": "Neptune stations direct in your seventh house. Forward motion returns to partners and one-to-one relationships.",
       "lines": [
         {
-          "text": "Mercury trine Saturn is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury trine Saturn · exact 13:25 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
+          "text": "Neptune stations direct in your seventh house. Forward motion returns to partners and one-to-one relationships.",
+          "receipt": "Neptune stations direct 1.6° Aries · 22:18 UTC",
+          "house": 7,
+          "body": "Neptune",
+          "hue": "#DE8E79",
+          "templateId": "station-house.v1",
+          "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:event:aspect:2026-12-11T13:25:22.319Z:mercury-trine-saturn"
+            "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+            "derived:2026-12-12:solar-house:libra:h7:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct"
           ]
         },
         {
           "text": "The Moon spends today in your fourth house, which covers home, family, and your private life.",
-          "receipt": "Moon 16.2° Capricorn · house 4",
+          "receipt": "Moon 28.0° Capricorn · house 4",
           "house": 4,
           "body": "Moon",
           "hue": "#C0DEA8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:moon:1200z",
-            "derived:2026-12-11:solar-house:libra:h4:fact-2026-12-11-body-moon-1200z"
+            "fact:2026-12-12:body:moon:1200z",
+            "derived:2026-12-12:solar-house:libra:h4:fact-2026-12-12-body-moon-1200z"
           ]
         },
         {
           "text": "Mercury is working your third house, which covers messages, errands, siblings, and your local community.",
-          "receipt": "Mercury 7.8° Sagittarius · house 3",
+          "receipt": "Mercury 9.4° Sagittarius · house 3",
           "house": 3,
           "body": "Mercury",
           "hue": "#E0B080",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:mercury:1200z",
-            "derived:2026-12-11:solar-house:libra:h3:fact-2026-12-11-body-mercury-1200z"
+            "fact:2026-12-12:body:mercury:1200z",
+            "derived:2026-12-12:solar-house:libra:h3:fact-2026-12-12-body-mercury-1200z"
           ]
         },
         {
           "text": "Venus is warming your second house, which covers your money, possessions, and priorities.",
-          "receipt": "Venus 5.1° Scorpio · house 2",
+          "receipt": "Venus 5.8° Scorpio · house 2",
           "house": 2,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:venus:1200z",
-            "derived:2026-12-11:solar-house:libra:h2:fact-2026-12-11-body-venus-1200z"
+            "fact:2026-12-12:body:venus:1200z",
+            "derived:2026-12-12:solar-house:libra:h2:fact-2026-12-12-body-venus-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to home, family, and your private life.",
-        "receipt": "Moon 16.2° capricorn · solar house 4",
+        "receipt": "Moon 28.0° capricorn · solar house 4",
         "house": 4,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-11:body:moon:1200z",
-          "derived:2026-12-11:solar-house:libra:h4:fact-2026-12-11-body-moon-1200z"
+          "fact:2026-12-12:body:moon:1200z",
+          "derived:2026-12-12:solar-house:libra:h4:fact-2026-12-12-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "scorpio",
-      "headline": "The Moon spends today in your third house, which covers messages, errands, siblings, and your local community.",
+      "headline": "Neptune stations direct in your sixth house. Forward motion returns to daily work, health routines, and responsibilities.",
       "lines": [
         {
-          "text": "Mercury trine Saturn is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury trine Saturn · exact 13:25 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
+          "text": "Neptune stations direct in your sixth house. Forward motion returns to daily work, health routines, and responsibilities.",
+          "receipt": "Neptune stations direct 1.6° Aries · 22:18 UTC",
+          "house": 6,
+          "body": "Neptune",
+          "hue": "#DE8E79",
+          "templateId": "station-house.v1",
+          "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:event:aspect:2026-12-11T13:25:22.319Z:mercury-trine-saturn"
+            "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+            "derived:2026-12-12:solar-house:scorpio:h6:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct"
           ]
         },
         {
           "text": "The Moon spends today in your third house, which covers messages, errands, siblings, and your local community.",
-          "receipt": "Moon 16.2° Capricorn · house 3",
+          "receipt": "Moon 28.0° Capricorn · house 3",
           "house": 3,
           "body": "Moon",
           "hue": "#C0DEA8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:moon:1200z",
-            "derived:2026-12-11:solar-house:scorpio:h3:fact-2026-12-11-body-moon-1200z"
+            "fact:2026-12-12:body:moon:1200z",
+            "derived:2026-12-12:solar-house:scorpio:h3:fact-2026-12-12-body-moon-1200z"
           ]
         },
         {
           "text": "Mercury is working your second house, which covers your money, possessions, and priorities.",
-          "receipt": "Mercury 7.8° Sagittarius · house 2",
+          "receipt": "Mercury 9.4° Sagittarius · house 2",
           "house": 2,
           "body": "Mercury",
           "hue": "#E0B080",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:mercury:1200z",
-            "derived:2026-12-11:solar-house:scorpio:h2:fact-2026-12-11-body-mercury-1200z"
+            "fact:2026-12-12:body:mercury:1200z",
+            "derived:2026-12-12:solar-house:scorpio:h2:fact-2026-12-12-body-mercury-1200z"
           ]
         },
         {
           "text": "Venus is warming your first house, which covers your identity and how you present yourself.",
-          "receipt": "Venus 5.1° Scorpio · house 1",
+          "receipt": "Venus 5.8° Scorpio · house 1",
           "house": 1,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:venus:1200z",
-            "derived:2026-12-11:solar-house:scorpio:h1:fact-2026-12-11-body-venus-1200z"
+            "fact:2026-12-12:body:venus:1200z",
+            "derived:2026-12-12:solar-house:scorpio:h1:fact-2026-12-12-body-venus-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to messages, errands, siblings, and your local community.",
-        "receipt": "Moon 16.2° capricorn · solar house 3",
+        "receipt": "Moon 28.0° capricorn · solar house 3",
         "house": 3,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-11:body:moon:1200z",
-          "derived:2026-12-11:solar-house:scorpio:h3:fact-2026-12-11-body-moon-1200z"
+          "fact:2026-12-12:body:moon:1200z",
+          "derived:2026-12-12:solar-house:scorpio:h3:fact-2026-12-12-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "sagittarius",
-      "headline": "The Moon spends today in your second house, which covers your money, possessions, and priorities.",
+      "headline": "Neptune stations direct in your fifth house. Forward motion returns to creativity, romance, children, and enjoyment.",
       "lines": [
         {
-          "text": "Mercury trine Saturn is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury trine Saturn · exact 13:25 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
+          "text": "Neptune stations direct in your fifth house. Forward motion returns to creativity, romance, children, and enjoyment.",
+          "receipt": "Neptune stations direct 1.6° Aries · 22:18 UTC",
+          "house": 5,
+          "body": "Neptune",
+          "hue": "#DE8E79",
+          "templateId": "station-house.v1",
+          "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:event:aspect:2026-12-11T13:25:22.319Z:mercury-trine-saturn"
+            "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+            "derived:2026-12-12:solar-house:sagittarius:h5:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct"
           ]
         },
         {
           "text": "The Moon spends today in your second house, which covers your money, possessions, and priorities.",
-          "receipt": "Moon 16.2° Capricorn · house 2",
+          "receipt": "Moon 28.0° Capricorn · house 2",
           "house": 2,
           "body": "Moon",
           "hue": "#C0DEA8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:moon:1200z",
-            "derived:2026-12-11:solar-house:sagittarius:h2:fact-2026-12-11-body-moon-1200z"
+            "fact:2026-12-12:body:moon:1200z",
+            "derived:2026-12-12:solar-house:sagittarius:h2:fact-2026-12-12-body-moon-1200z"
           ]
         },
         {
           "text": "Mercury is working your first house, which covers your identity and how you present yourself.",
-          "receipt": "Mercury 7.8° Sagittarius · house 1",
+          "receipt": "Mercury 9.4° Sagittarius · house 1",
           "house": 1,
           "body": "Mercury",
           "hue": "#E0B080",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:mercury:1200z",
-            "derived:2026-12-11:solar-house:sagittarius:h1:fact-2026-12-11-body-mercury-1200z"
+            "fact:2026-12-12:body:mercury:1200z",
+            "derived:2026-12-12:solar-house:sagittarius:h1:fact-2026-12-12-body-mercury-1200z"
           ]
         },
         {
           "text": "Venus is warming your twelfth house, which covers rest, privacy, and unfinished matters.",
-          "receipt": "Venus 5.1° Scorpio · house 12",
+          "receipt": "Venus 5.8° Scorpio · house 12",
           "house": 12,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:venus:1200z",
-            "derived:2026-12-11:solar-house:sagittarius:h12:fact-2026-12-11-body-venus-1200z"
+            "fact:2026-12-12:body:venus:1200z",
+            "derived:2026-12-12:solar-house:sagittarius:h12:fact-2026-12-12-body-venus-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to your money, possessions, and priorities.",
-        "receipt": "Moon 16.2° capricorn · solar house 2",
+        "receipt": "Moon 28.0° capricorn · solar house 2",
         "house": 2,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-11:body:moon:1200z",
-          "derived:2026-12-11:solar-house:sagittarius:h2:fact-2026-12-11-body-moon-1200z"
+          "fact:2026-12-12:body:moon:1200z",
+          "derived:2026-12-12:solar-house:sagittarius:h2:fact-2026-12-12-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "capricorn",
-      "headline": "The Moon spends today in your first house, which covers your identity and how you present yourself.",
+      "headline": "Neptune stations direct in your fourth house. Forward motion returns to home, family, and your private life.",
       "lines": [
         {
-          "text": "Mercury trine Saturn is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury trine Saturn · exact 13:25 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
+          "text": "Neptune stations direct in your fourth house. Forward motion returns to home, family, and your private life.",
+          "receipt": "Neptune stations direct 1.6° Aries · 22:18 UTC",
+          "house": 4,
+          "body": "Neptune",
+          "hue": "#DE8E79",
+          "templateId": "station-house.v1",
+          "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:event:aspect:2026-12-11T13:25:22.319Z:mercury-trine-saturn"
+            "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+            "derived:2026-12-12:solar-house:capricorn:h4:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct"
           ]
         },
         {
           "text": "The Moon spends today in your first house, which covers your identity and how you present yourself.",
-          "receipt": "Moon 16.2° Capricorn · house 1",
+          "receipt": "Moon 28.0° Capricorn · house 1",
           "house": 1,
           "body": "Moon",
           "hue": "#C0DEA8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:moon:1200z",
-            "derived:2026-12-11:solar-house:capricorn:h1:fact-2026-12-11-body-moon-1200z"
+            "fact:2026-12-12:body:moon:1200z",
+            "derived:2026-12-12:solar-house:capricorn:h1:fact-2026-12-12-body-moon-1200z"
           ]
         },
         {
           "text": "Mercury is working your twelfth house, which covers rest, privacy, and unfinished matters.",
-          "receipt": "Mercury 7.8° Sagittarius · house 12",
+          "receipt": "Mercury 9.4° Sagittarius · house 12",
           "house": 12,
           "body": "Mercury",
           "hue": "#E0B080",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:mercury:1200z",
-            "derived:2026-12-11:solar-house:capricorn:h12:fact-2026-12-11-body-mercury-1200z"
+            "fact:2026-12-12:body:mercury:1200z",
+            "derived:2026-12-12:solar-house:capricorn:h12:fact-2026-12-12-body-mercury-1200z"
           ]
         },
         {
           "text": "Venus is warming your eleventh house, which covers friends, groups, and plans for the future.",
-          "receipt": "Venus 5.1° Scorpio · house 11",
+          "receipt": "Venus 5.8° Scorpio · house 11",
           "house": 11,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:venus:1200z",
-            "derived:2026-12-11:solar-house:capricorn:h11:fact-2026-12-11-body-venus-1200z"
+            "fact:2026-12-12:body:venus:1200z",
+            "derived:2026-12-12:solar-house:capricorn:h11:fact-2026-12-12-body-venus-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to your identity and how you present yourself.",
-        "receipt": "Moon 16.2° capricorn · solar house 1",
+        "receipt": "Moon 28.0° capricorn · solar house 1",
         "house": 1,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-11:body:moon:1200z",
-          "derived:2026-12-11:solar-house:capricorn:h1:fact-2026-12-11-body-moon-1200z"
+          "fact:2026-12-12:body:moon:1200z",
+          "derived:2026-12-12:solar-house:capricorn:h1:fact-2026-12-12-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "aquarius",
-      "headline": "The Moon spends today in your twelfth house, which covers rest, privacy, and unfinished matters.",
+      "headline": "Neptune stations direct in your third house. Forward motion returns to messages, errands, siblings, and your local community.",
       "lines": [
         {
-          "text": "Mercury trine Saturn is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury trine Saturn · exact 13:25 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
+          "text": "Neptune stations direct in your third house. Forward motion returns to messages, errands, siblings, and your local community.",
+          "receipt": "Neptune stations direct 1.6° Aries · 22:18 UTC",
+          "house": 3,
+          "body": "Neptune",
+          "hue": "#DE8E79",
+          "templateId": "station-house.v1",
+          "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:event:aspect:2026-12-11T13:25:22.319Z:mercury-trine-saturn"
+            "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+            "derived:2026-12-12:solar-house:aquarius:h3:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct"
           ]
         },
         {
           "text": "The Moon spends today in your twelfth house, which covers rest, privacy, and unfinished matters.",
-          "receipt": "Moon 16.2° Capricorn · house 12",
+          "receipt": "Moon 28.0° Capricorn · house 12",
           "house": 12,
           "body": "Moon",
           "hue": "#C0DEA8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:moon:1200z",
-            "derived:2026-12-11:solar-house:aquarius:h12:fact-2026-12-11-body-moon-1200z"
+            "fact:2026-12-12:body:moon:1200z",
+            "derived:2026-12-12:solar-house:aquarius:h12:fact-2026-12-12-body-moon-1200z"
           ]
         },
         {
           "text": "Mercury is working your eleventh house, which covers friends, groups, and plans for the future.",
-          "receipt": "Mercury 7.8° Sagittarius · house 11",
+          "receipt": "Mercury 9.4° Sagittarius · house 11",
           "house": 11,
           "body": "Mercury",
           "hue": "#E0B080",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:mercury:1200z",
-            "derived:2026-12-11:solar-house:aquarius:h11:fact-2026-12-11-body-mercury-1200z"
+            "fact:2026-12-12:body:mercury:1200z",
+            "derived:2026-12-12:solar-house:aquarius:h11:fact-2026-12-12-body-mercury-1200z"
           ]
         },
         {
           "text": "Venus is warming your tenth house, which covers career, reputation, and public responsibilities.",
-          "receipt": "Venus 5.1° Scorpio · house 10",
+          "receipt": "Venus 5.8° Scorpio · house 10",
           "house": 10,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:venus:1200z",
-            "derived:2026-12-11:solar-house:aquarius:h10:fact-2026-12-11-body-venus-1200z"
+            "fact:2026-12-12:body:venus:1200z",
+            "derived:2026-12-12:solar-house:aquarius:h10:fact-2026-12-12-body-venus-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to rest, privacy, and unfinished matters.",
-        "receipt": "Moon 16.2° capricorn · solar house 12",
+        "receipt": "Moon 28.0° capricorn · solar house 12",
         "house": 12,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-11:body:moon:1200z",
-          "derived:2026-12-11:solar-house:aquarius:h12:fact-2026-12-11-body-moon-1200z"
+          "fact:2026-12-12:body:moon:1200z",
+          "derived:2026-12-12:solar-house:aquarius:h12:fact-2026-12-12-body-moon-1200z"
         ]
       }
     },
     {
       "sign": "pisces",
-      "headline": "The Moon spends today in your eleventh house, which covers friends, groups, and plans for the future.",
+      "headline": "Neptune stations direct in your second house. Forward motion returns to your money, possessions, and priorities.",
       "lines": [
         {
-          "text": "Mercury trine Saturn is exact today. This is sky-wide weather, and the hour is worth knowing.",
-          "receipt": "Mercury trine Saturn · exact 13:25 UTC",
-          "body": "Mercury",
-          "templateId": "aspect-collective.v1",
-          "scope": "collective",
+          "text": "Neptune stations direct in your second house. Forward motion returns to your money, possessions, and priorities.",
+          "receipt": "Neptune stations direct 1.6° Aries · 22:18 UTC",
+          "house": 2,
+          "body": "Neptune",
+          "hue": "#DE8E79",
+          "templateId": "station-house.v1",
+          "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:event:aspect:2026-12-11T13:25:22.319Z:mercury-trine-saturn"
+            "fact:2026-12-12:event:station:2026-12-12T22:18:03.800Z:neptune-direct",
+            "derived:2026-12-12:solar-house:pisces:h2:fact-2026-12-12-event-station-2026-12-12t22-18-03-800z-neptune-direct"
           ]
         },
         {
           "text": "The Moon spends today in your eleventh house, which covers friends, groups, and plans for the future.",
-          "receipt": "Moon 16.2° Capricorn · house 11",
+          "receipt": "Moon 28.0° Capricorn · house 11",
           "house": 11,
           "body": "Moon",
           "hue": "#C0DEA8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:moon:1200z",
-            "derived:2026-12-11:solar-house:pisces:h11:fact-2026-12-11-body-moon-1200z"
+            "fact:2026-12-12:body:moon:1200z",
+            "derived:2026-12-12:solar-house:pisces:h11:fact-2026-12-12-body-moon-1200z"
           ]
         },
         {
           "text": "Mercury is working your tenth house, which covers career, reputation, and public responsibilities.",
-          "receipt": "Mercury 7.8° Sagittarius · house 10",
+          "receipt": "Mercury 9.4° Sagittarius · house 10",
           "house": 10,
           "body": "Mercury",
           "hue": "#E0B080",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:mercury:1200z",
-            "derived:2026-12-11:solar-house:pisces:h10:fact-2026-12-11-body-mercury-1200z"
+            "fact:2026-12-12:body:mercury:1200z",
+            "derived:2026-12-12:solar-house:pisces:h10:fact-2026-12-12-body-mercury-1200z"
           ]
         },
         {
           "text": "Venus is warming your ninth house, which covers travel, learning, beliefs, and long-term plans.",
-          "receipt": "Venus 5.1° Scorpio · house 9",
+          "receipt": "Venus 5.8° Scorpio · house 9",
           "house": 9,
           "body": "Venus",
           "hue": "#B9DCE8",
           "templateId": "body-house.v1",
           "scope": "solar-house",
           "evidenceRefs": [
-            "fact:2026-12-11:body:venus:1200z",
-            "derived:2026-12-11:solar-house:pisces:h9:fact-2026-12-11-body-venus-1200z"
+            "fact:2026-12-12:body:venus:1200z",
+            "derived:2026-12-12:solar-house:pisces:h9:fact-2026-12-12-body-venus-1200z"
           ]
         }
       ],
       "todayLine": {
         "text": "Today may draw more attention to friends, groups, and plans for the future.",
-        "receipt": "Moon 16.2° capricorn · solar house 11",
+        "receipt": "Moon 28.0° capricorn · solar house 11",
         "house": 11,
         "body": "Moon",
         "templateId": "today-moon-theme.v1",
         "scope": "solar-house",
         "evidenceRefs": [
-          "fact:2026-12-11:body:moon:1200z",
-          "derived:2026-12-11:solar-house:pisces:h11:fact-2026-12-11-body-moon-1200z"
+          "fact:2026-12-12:body:moon:1200z",
+          "derived:2026-12-12:solar-house:pisces:h11:fact-2026-12-12-body-moon-1200z"
         ]
       }
     }

@@ -35,6 +35,7 @@ vi.mock('preact/hooks', () => ({
     if (!(slot in harness.slots)) harness.slots[slot] = { current: initial };
     return harness.slots[slot];
   },
+  useLayoutEffect: (effect: () => void) => effect(),
   useEffect: (effect: () => void | (() => void), dependencies: unknown[]) => {
     const index = harness.effectCursor++;
     const prior = harness.effects[index];
@@ -254,7 +255,11 @@ describe('birthplace search recovery and request ownership', () => {
     // The chosen Udaipur keeps the coordinates that told it apart.
     options[2].props.onClick();
     expect(onSelect).toHaveBeenLastCalledWith(shekhawati);
-    const chip = view(shekhawati, true).find((node) => node.type === 'input')!;
+    const selection = view(shekhawati, true);
+    const chip = selection.find((node) => node.type === 'input')!;
+    const label = selection.find((node) => node.props.class === 'place__chip-label')!;
+    expect(label.props.children).toBe(chip.props.value);
+    expect(label.props['aria-hidden']).toBe('true');
     expect(chip.props.value).toBe('Udaipur · Rajasthan, India (27.72° N, 75.47° E)');
     // Off (every other page): the same options and chip as before, with no coordinates and no place id.
     harness.slots = [];

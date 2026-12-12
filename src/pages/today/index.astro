@@ -1,4 +1,5 @@
 ---
+import ActionArrow from '../../components/ActionArrow';
 import Base from '../../layouts/Base.astro';
 import { artPageCard, artPageCardAlt } from '../../lib/og-art-cards.mjs';
 import ArtFrame from '../../components/ArtFrame.astro';
@@ -319,7 +320,7 @@ const monthDay = (iso: string) => ({
           )}
         </p>
         <div class="btn-row today-hero__actions">
-          <a class="btn btn--primary btn--lg" href="/transits/">See it against your chart <span class="orb" aria-hidden="true">↗</span></a>
+          <a class="btn btn--primary btn--lg" href="/transits/">See it against your chart <ActionArrow /></a>
           <a class="btn btn--glass btn--lg" href="#signs"><span><span class="today-cta-sign">Your sign</span><span class="today-cta-chart">Your chart</span><span data-edition-current-only> today</span></span></a>
         </div>
         <p class="reassure today-hero__note">Free · No signup · Positions for noon UTC</p>

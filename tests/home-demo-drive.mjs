@@ -350,7 +350,11 @@ await withPreview({ port: 4394 }, async (baseURL) => {
       check(`${width}px: third-person verbs agree`, malformed.length === 0, malformed.join(' | '));
       check(
         `${width}px: visitor conversion link stays second-person`,
-        await page.locator('.demo__cta').textContent() === 'See my birth chart↗',
+        await page.locator('.demo__cta').textContent() === 'See my birth chart',
+      );
+      check(
+        `${width}px: the preview link has a visible decorative arrow`,
+        await page.locator('.demo__cta .orb[aria-hidden="true"] svg').isVisible(),
       );
       await page.close();
     }
