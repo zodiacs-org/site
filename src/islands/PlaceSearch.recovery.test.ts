@@ -95,6 +95,27 @@ afterEach(() => {
 });
 
 describe('birthplace search recovery and request ownership', () => {
+  it('ignores stationary mouse events during keyboard scrolling but accepts deliberate hover and taps', async () => {
+    const other = { ...paris, name: 'Parish' };
+    harness.search.mockResolvedValue([paris, other]);
+    query('Par');
+    await vi.advanceTimersByTimeAsync(130);
+    await vi.dynamicImportSettled();
+    const options = () => nodes(render()).filter((node) => node.props.role === 'option');
+    const key = (value: string) => nodes(render()).find((node) => node.props.role === 'combobox')!
+      .props.onKeyDown({ key: value, preventDefault: vi.fn() });
+    const field = nodes(render()).find((node) => node.props.role === 'combobox')!;
+    field.props.onPointerDown?.({ clientX: 195, clientY: 587 });
+    key('ArrowDown');
+    expect(options()[1].props['aria-selected']).toBe(true);
+    options()[0].props.onMouseMove({ clientX: 195, clientY: 587 });
+    expect(options()[1].props['aria-selected']).toBe(true);
+    options()[0].props.onMouseMove({ clientX: 195, clientY: 590 });
+    expect(options()[0].props['aria-selected']).toBe(true);
+    options()[1].props.onClick();
+    expect(onSelect).toHaveBeenLastCalledWith(other);
+  });
+
   it('leaves the search code unloaded until the field is used', async () => {
     const input = nodes(render()).find((node) => node.props.role === 'combobox')!;
     expect(harness.load).not.toHaveBeenCalled();
