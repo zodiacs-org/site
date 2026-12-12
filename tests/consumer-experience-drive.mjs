@@ -62,6 +62,13 @@ async function calculate(page, { unknown = false } = {}) {
   await page.locator('.calc__result').waitFor();
   check('The placements table is accessible on the first result', await page.locator('.calc__detail').getByRole('table').isVisible());
   check('The result heading has focus', await page.locator('.calc__result > h2').evaluate(heading => document.activeElement === heading));
+  // A phone's result opens with its five cards (ZOD-467); the full result follows.
+  const cards = page.locator('.calc__result [data-chart-reveal] .chart-reveal__card');
+  check('The phone result opens with five cards', await cards.count() === 5, String(await cards.count()));
+  check('The cards come before the full result', await page.locator('.calc__result').evaluate(result =>
+    Boolean(result.querySelector('[data-chart-reveal]')?.compareDocumentPosition(result.querySelector('.calc__three')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+  check('The rising card waits for a birth time only without one',
+    (await cards.nth(2).textContent()).includes('Needs a birth time') === unknown);
   await page.locator('[data-first-reading-start]').waitFor();
   await fits(page, unknown ? 'Unknown-time chart' : 'Known-time chart');
 }

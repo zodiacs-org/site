@@ -14,7 +14,7 @@ const browser = process.env.BROWSER === 'webkit'
   : await chromium.launch({ executablePath: await findChromium(), args: STABLE_CHROMIUM_ARGS });
 
 try {
-  for (const [width, height] of [[1363, 936], [390, 844], [360, 640], [320, 568]]) {
+  for (const [width, height] of [[1363, 936], [390, 844], [375, 781], [360, 800], [360, 640], [320, 568]]) {
     const page = await browser.newPage({
       viewport: { width, height }, isMobile: width < 800, hasTouch: width < 800,
       reducedMotion: 'reduce', locale: 'en-US',
@@ -32,7 +32,9 @@ try {
       });
       await page.evaluate(() => document.fonts.ready);
       assert.ok(await submit.locator('.orb[aria-hidden=true] svg').isVisible());
-      await page.locator('#birth-date').fill('1992-08-10');
+      // The following date adds a longer Moon notice above the cards.
+      const date = width === 390 ? '1992-08-11' : '1992-08-10';
+      await page.locator('#birth-date').fill(date);
       await page.locator('.calc__form .field__time-switch').check();
       if (width < 800) await input.tap();
       await input.fill('Florence');
@@ -83,6 +85,28 @@ try {
         assert.match(await page.locator('.bc-edit').innerText(), /Florence, Arizona, United States/);
         assert.ok(await page.locator('.three-card--time').evaluate((el) => el.offsetWidth === el.parentElement.clientWidth));
       }
+      if (width < 720) {
+        const visibleAboveDock = async (control) => {
+          await control.waitFor();
+          assert.ok(await control.evaluate(el => {
+            const rect = el.getBoundingClientRect();
+            const dock = document.querySelector('.mobile-dock').getBoundingClientRect();
+            return rect.top >= 0 && rect.bottom <= dock.top + 1 && rect.left >= 0 && rect.right <= innerWidth;
+          }), width + ': the current card action must be above the dock');
+        };
+        for (const index of [1, 2]) {
+          const next = page.locator('#chart-reveal-' + index + ' [data-chart-reveal-go]');
+          await visibleAboveDock(next);
+          await next.tap();
+        }
+        const edit = page.locator('#chart-reveal-3 [data-chart-reveal-add-time]');
+        await visibleAboveDock(edit);
+        await edit.tap();
+        await page.locator('dialog.calc-time-dialog[open]').waitFor();
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => document.activeElement?.matches('#chart-reveal-3 [data-chart-reveal-add-time]'));
+        assert.ok(await page.locator('.calc__form .field__time-switch').isChecked());
+      }
       await addTime.click();
       const editor = page.locator('dialog.calc-time-dialog[open]');
       const time = editor.locator('input[type=time]');
@@ -95,7 +119,7 @@ try {
       await page.waitForFunction(() => document.activeElement?.closest('.three-card--time'));
       assert.equal(await page.locator('.calc__three .three-card__sign').count(), 2);
       assert.ok(await page.locator('.calc__form .field__time-switch').isChecked());
-      assert.equal(await page.locator('#birth-date').inputValue(), '1992-08-10');
+      assert.equal(await page.locator('#birth-date').inputValue(), date);
       assert.match(await label.textContent(), /Arizona, United States/);
       await addTime.click();
       assert.equal(await time.inputValue(), '', 'cancel must discard the draft');
