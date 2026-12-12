@@ -62,6 +62,13 @@ async function calculate(page, { unknown = false } = {}) {
   await page.locator('.calc__result').waitFor();
   check('The placements table is accessible on the first result', await page.locator('.calc__detail').getByRole('table').isVisible());
   check('The result heading has focus', await page.locator('.calc__result > h2').evaluate(heading => document.activeElement === heading));
+  // A phone's result opens with its five cards (ZOD-467); the full result follows.
+  const cards = page.locator('.calc__result [data-chart-reveal] .chart-reveal__card');
+  check('The phone result opens with five cards', await cards.count() === 5, String(await cards.count()));
+  check('The cards come before the full result', await page.locator('.calc__result').evaluate(result =>
+    Boolean(result.querySelector('[data-chart-reveal]')?.compareDocumentPosition(result.querySelector('.calc__three')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+  check('The rising card waits for a birth time only without one',
+    (await cards.nth(2).textContent()).includes('Needs a birth time') === unknown);
   await page.locator('[data-first-reading-start]').waitFor();
   await fits(page, unknown ? 'Unknown-time chart' : 'Known-time chart');
 }
@@ -189,7 +196,25 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         }
         await page.locator('[data-your-page-ready]').waitFor();
         check(`${engine}: save confirmation explains device storage`, (await page.locator('[data-your-page-ready]').textContent()).includes('on this device'));
-        await page.locator('[data-primary-action="today"]').click();
+        const daily = page.locator('[data-chart-action-dock] [data-saved-today]');
+        await page.waitForFunction(() => document.activeElement?.matches('[data-saved-today]'));
+        check(`${engine}: daily reading follows save above the dock`, await daily.evaluate(el => {
+          const box = el.getBoundingClientRect();
+          const dock = document.querySelector('.mobile-dock')?.getBoundingClientRect();
+          return box.top >= 0 && box.bottom <= (dock?.height ? dock.top : innerHeight);
+        }));
+        await page.locator('[data-chart-more] summary').click();
+        await page.locator('[data-share-options]').tap();
+        const warning = page.locator('dialog[open] [data-positions-share-note]');
+        await warning.waitFor();
+        check(`${engine}: Copy follows its full disclosure`, await warning.evaluate(note => {
+          const button = note.parentElement.querySelector('[data-positions-link]');
+          return Boolean(note.id && button?.getAttribute('aria-describedby') === note.id
+            && note.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);
+        }));
+        await page.locator('.calc-share-dialog__close').tap();
+        await page.waitForFunction(() => document.activeElement?.matches('[data-share-options]'));
+        await daily.click();
         await page.locator('.today-reading--resolved').waitFor();
         await fits(page, 'Personal Today');
         savedState = await context.storageState();
