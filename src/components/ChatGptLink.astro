@@ -1,0 +1,34 @@
+---
+/**
+ * One quiet link from a page's own answer to the Zodiacs app in ChatGPT, set
+ * as the site's secondary text link with an outward arrow. It opens the live
+ * listing (src/lib/chatgpt-app.mjs) in a new tab, says so to a screen reader,
+ * and carries nothing from the page: the address is fixed, and with
+ * noreferrer the listing is not told which page sent the reader.
+ *
+ * Place it below the page's own result or explainer, never above the fold.
+ */
+import { CHATGPT_APP_URL, CHATGPT_NEW_TAB } from '../lib/chatgpt-app.mjs';
+
+interface Props {
+  /** What the reader can do there, in the page's language, ending "in ChatGPT". No dashes. */
+  label: string;
+  locale?: keyof typeof CHATGPT_NEW_TAB;
+}
+
+const { label, locale = 'en' } = Astro.props;
+---
+<p class="chatgpt-link">
+  <a class="textlink" href={CHATGPT_APP_URL} target="_blank" rel="noopener noreferrer">
+    {label}<span class="sr-only">, {CHATGPT_NEW_TAB[locale]}</span>
+    <span class="arr" aria-hidden="true">↗</span>
+  </a>
+</p>
+
+<style>
+  .chatgpt-link { margin: 22px 0 0; }
+  .chatgpt-link .textlink { color: var(--text-2); font-weight: 500; }
+  @media (hover: hover) and (pointer: fine) {
+    .chatgpt-link .textlink:hover { color: var(--text); }
+  }
+</style>

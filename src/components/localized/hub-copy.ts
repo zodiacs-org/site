@@ -31,6 +31,8 @@ export interface HubCopy {
   askLead: string;
   askLabel: string;
   prompts: string[];
+  /** The link to the Zodiacs app in ChatGPT under the Guide prompts (src/lib/chatgpt-app.mjs); only the locales it lists carry one. */
+  chatgpt?: string;
   methodSummary: string;
   methodBefore: (date: string) => string;
   methodLink: string;
@@ -56,6 +58,7 @@ export const HUB_COPY: Record<'es' | 'pt', HubCopy> = {
     noteEnglish: 'la edición en inglés',
     askLead: '¿No sabes por dónde empezar?',
     askLabel: 'Preguntar a Guide',
+    chatgpt: 'Lee tu horóscopo en ChatGPT',
     prompts: [
       '¿Leo mi signo solar o mi ascendente?',
       '¿Qué significa el cielo de hoy para todos?',
@@ -84,6 +87,7 @@ export const HUB_COPY: Record<'es' | 'pt', HubCopy> = {
     noteEnglish: 'edição em inglês',
     askLead: 'Não sabe por onde começar?',
     askLabel: 'Perguntar ao Guide',
+    chatgpt: 'Leia seu horóscopo no ChatGPT',
     prompts: [
       'Devo ler o meu signo solar ou o meu ascendente?',
       'O que o céu de hoje significa para todos?',

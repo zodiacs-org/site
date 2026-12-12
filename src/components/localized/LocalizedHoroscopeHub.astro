@@ -14,6 +14,7 @@ import Base from '../../layouts/Base.astro';
 import HubCardText from './HubCardText.astro';
 import { isHeldPreview } from '../../lib/locale-expansion/policy.mjs';
 import AskGuideLine from '../AskGuideLine.astro';
+import ChatGptLink from '../ChatGptLink.astro';
 import EmailCapture from '../EmailCapture.astro';
 import GuideQuickPrompts from '../GuideQuickPrompts.astro';
 import RaceRamp from '../RaceRamp.astro';
@@ -119,6 +120,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
       {locale !== 'ru' && <AskGuideLine lead={c.askLead} locale={locale} />}
       {locale !== 'ru' && <GuideQuickPrompts prompts={c.prompts} locale={locale} label={c.askLabel} />}
     </div>
+    {c.chatgpt && locale !== 'ru' && <ChatGptLink label={c.chatgpt} locale={locale} />}
 
     <RaceRamp gap="28px" locale={locale} />
 

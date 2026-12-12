@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import HeroArt from '../../components/art/HeroArt.astro';
 import AskGuideAbout from '../../components/AskGuideAbout.astro';
+import ChatGptLink from '../../components/ChatGptLink.astro';
 import Motion from '../../components/Motion.astro';
 import MercuryYearPlate from '../../components/sky/MercuryYearPlate.astro';
 import { launchFlagOn } from '../../lib/launch-flags';
@@ -233,6 +234,7 @@ const jsonLd = [
       </p>
       <AskGuideAbout prompt="Where will this Mercury retrograde land in my chart, and what should I review?" />
     </div>
+    <ChatGptLink label="Check Mercury retrograde in ChatGPT" />
   </section>
 
   <section class="section--tight container container--narrow">

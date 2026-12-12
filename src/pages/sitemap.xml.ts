@@ -1001,6 +1001,18 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/apps/chatgpt/', '2026-12-11'] as const,
   // The preselected birthplace in the demo now prints its full label in the rendered page.
   ['/developers/demo/', '2026-12-11'] as const,
+  // One quiet link below the page's own answer to the Zodiacs app in ChatGPT (src/components/ChatGptLink.astro), on
+  // the birth chart, compatibility and full moon pages here, with the Spanish and Portuguese birth chart and
+  // compatibility pages, on the English and translated Mercury retrograde hubs above, and on the English, Spanish and
+  // Portuguese horoscopes hubs, which take their edition's date; on the day of the daily edition it was built with,
+  // 2026-12-12, last so it wins.
+  ...[
+    '/birth-chart/', '/es/birth-chart/', '/pt/birth-chart/',
+    '/compatibility/', '/es/compatibility/', '/pt/compatibility/',
+    '/full-moon-calendar/',
+    '/mercury-retrograde/', '/es/mercury-retrograde/', '/fr/mercury-retrograde/', '/it/mercury-retrograde/',
+    '/pt/mercury-retrograde/',
+  ].map((loc) => [loc, '2026-12-12'] as const),
 ]);
 
 function getLastmod(loc: string): string {
