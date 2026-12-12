@@ -1257,7 +1257,8 @@ try {
       assert.equal(await mobile.evaluate(() => globalThis.__mobileChartSheetRenders), 1,
         'opening share options during preparation must reuse the first sheet');
       await pendingDialog.locator('.calc-share-dialog__close').click();
-      const preparedShare = mobile.getByRole('button', { name: 'Share your chart', exact: true });
+      // The phone result's cards carry the same share action; this checks the dock's.
+      const preparedShare = mobile.locator('[data-chart-action-dock]').getByRole('button', { name: 'Share your chart', exact: true });
       await preparedShare.waitFor({ timeout: TIMEOUT });
       const mobileTapStart = await mobile.evaluate(() => performance.now());
       await preparedShare.click();
