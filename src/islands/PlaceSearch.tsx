@@ -1,5 +1,5 @@
 /** Birthplace typeahead over the offline GeoNames index. */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { City } from '../lib/geo/search';
 import { t, type CatalogLocale as Locale } from '../lib/i18n';
 import { loadModule } from '../lib/module-load';
@@ -55,9 +55,9 @@ export default function PlaceSearch({
   const focusChip = useRef(false);
   const focusSearch = useRef(false);
 
-  // After a keyboard or pointer choice the combobox is replaced by the chip;
-  // focus follows to the same field instead of falling back to the body.
-  useEffect(() => {
+  // The selection and the search field replace one another. Hand off focus
+  // before paint, so a delayed lookup cannot appear to move it after an edit.
+  useLayoutEffect(() => {
     if (!selected && focusSearch.current) {
       focusSearch.current = false;
       inputRef.current?.focus();

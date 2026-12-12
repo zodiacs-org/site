@@ -35,6 +35,7 @@ vi.mock('preact/hooks', () => ({
     if (!(slot in harness.slots)) harness.slots[slot] = { current: initial };
     return harness.slots[slot];
   },
+  useLayoutEffect: (effect: () => void) => effect(),
   useEffect: (effect: () => void | (() => void), dependencies: unknown[]) => {
     const index = harness.effectCursor++;
     const prior = harness.effects[index];

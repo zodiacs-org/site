@@ -56,7 +56,8 @@ try {
       await label.waitFor();
       assert.match(await label.textContent(), /Tuscany, Italy/);
       await page.locator('.calc__form .place__clear').click();
-      await page.waitForFunction(() => document.activeElement === document.querySelector('#place[role=combobox]'));
+      assert.ok(await input.evaluate((field) => document.activeElement === field),
+        'clearing the location must immediately focus the search field');
       await input.fill('Florence');
       await page.locator('#place-opt-5').waitFor();
       for (let i = 0; i < 5; i++) await arrow('ArrowDown');
