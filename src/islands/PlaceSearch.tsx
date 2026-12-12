@@ -144,10 +144,12 @@ export default function PlaceSearch({
     setLoading(false);
   }
 
-  function trackPointer({ clientX: x, clientY: y }: MouseEvent) {
+  function trackPointer({ clientX: x, clientY: y, movementX, movementY }: MouseEvent) {
     const previous = lastPointer.current;
     lastPointer.current = { x, y };
-    return previous?.x !== x || previous.y !== y;
+    // With keyboard focus the pointer can already be over a future row.
+    // A first event with no movement only establishes its coordinates.
+    return previous ? previous.x !== x || previous.y !== y : Boolean(movementX || movementY);
   }
 
   function onKeyDown(e: KeyboardEvent) {
@@ -155,6 +157,8 @@ export default function PlaceSearch({
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && results.length) {
       e.preventDefault();
       const next = Math.max(0, Math.min(active + (e.key === 'ArrowDown' ? 1 : -1), results.length - 1));
+      // The pointer may have moved outside the field before the list scrolled.
+      lastPointer.current = null;
       setActive(next);
       // Focus stays in the combobox. Reveal its active descendant in the list
       // and, when needed, above the phone dock (the page's scroll padding).

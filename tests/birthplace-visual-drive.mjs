@@ -66,6 +66,13 @@ try {
       assert.ok(await input.evaluate((field) => document.activeElement === field),
         'clearing the location must immediately focus the search field');
       if (width < 800) await input.tap();
+      else {
+        // Enter via the keyboard while the cursor rests over a future option.
+        await input.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        const box = await input.boundingBox();
+        await page.mouse.move(box.x + 50, box.y + box.height + 36);
+        await input.focus();
+      }
       await input.fill('Florence');
       await page.locator('#place-opt-5').waitFor();
       for (let i = 0; i < 5; i++) await arrow('ArrowDown');
