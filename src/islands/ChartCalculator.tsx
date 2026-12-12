@@ -380,6 +380,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const [houseSystem, setHouseSystem] = useState<HouseSystem>(initialField('#house-system')?.value === 'placidus'
     ? 'placidus' : 'whole');
   const [chart, setChart] = useState<Chart | null>(null);
+  // Only a confirmed addition to the current result has a comparison.
+  const [timeUpdate, setTimeUpdate] = useState<{ moonWasUncertain: boolean } | null>(null);
   const [engine2Notices, setEngine2Notices] = useState<Engine2NoticeItem[]>([]);
   const [editingDetails, setEditingDetails] = useState(false);
   const [resultCount, setResultCount] = useState(0);
@@ -500,6 +502,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     clearPostChartContext();
     shareRuntimeRef.current.primary = undefined;
     setChart(null);
+    setTimeUpdate(null);
     setEditingDetails(false);
     setEngine2Notices([]);
     setOnMeanTime(false);
@@ -707,7 +710,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     event.preventDefault();
     const dialog = timeDialog.current;
     const value = dialog?.querySelector('input')?.value;
-    if (!dialog || !value || busy || !currentResultOwner() || !computedInput || computedInput.timeKnown) return;
+    if (!dialog || !value || busy || !chart || !currentResultOwner() || !computedInput || computedInput.timeKnown) return;
+    const comparison = { moonWasUncertain: moonIsUncertain(chart) };
     timeTrigger.current = null;
     dialog.close();
     // The result already owns the resolved date, including any calendar
@@ -717,7 +721,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     setTime(value);
     setTimeKnown(true);
     setFieldErrors({});
-    void runChart({ ...computedInput, time: value, timeKnown: true }, true);
+    void runChart({ ...computedInput, time: value, timeKnown: true }, true, 'fresh', comparison);
   }
 
   // ── Chart Explorer state (full mode) ──
@@ -1576,6 +1580,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     input: RunInput,
     focusAfterCompute: boolean,
     source: ChartComputedSource = 'fresh',
+    comparison: { moonWasUncertain: boolean } | null = null,
   ) {
     advanceInputRevision();
     clearResult();
@@ -1740,6 +1745,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       };
       resultOwnerRef.current = owner;
       if (wheel) setWheel(() => wheel.default);
+      setTimeUpdate(comparison);
       setResultCount((count) => count + 1);
       setChart(result);
       setOnMeanTime(resolved.localMeanTime !== undefined);
@@ -2087,6 +2093,15 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     ? moonPhaseNameFromAngle((((moon.lon - sun.lon) % 360) + 360) % 360)
     : null;
   const asc = chart?.angles?.asc ?? null;
+  const timeChanges = timeUpdate && chart?.input.timeKnown && mode === 'full' && locale === 'en'
+    ? [
+        asc !== null && `${signName(signForLongitude(asc), 'en')} rising.`,
+        chart.houses?.cusps.length === 12 && 'The chart now shows all 12 houses.',
+        timeUpdate.moonWasUncertain && !moonIsUncertain(chart)
+          && !chart.flags.includes('dst-fold') && !chart.flags.includes('dst-gap')
+          && `The birth time places the Moon in ${moonLabel(chart, 'en')}.`,
+      ].filter(Boolean).join(' ')
+    : '';
   const sunSign = sun ? signForLongitude(sun.lon) : null;
   // The lockup ring on the Sun card turns to the Sun sign only as far as the
   // chart settles it (ring-front.ts), the rule every image made for one
@@ -2656,7 +2671,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
 
       {chart && sun && moon && (
         <div class="calc__result" ref={resultRef} data-wheel-reveal={mode === 'full' ? (firstResult ? 'first' : 'repeat') : undefined}>
-          <h2 class="sr-only" tabIndex={-1} ref={resultHeadingRef}>
+          <h2 class="sr-only" tabIndex={-1} ref={resultHeadingRef}
+            aria-describedby={timeChanges ? 'chart-time-changes' : undefined}>
             {subjectMode === 'other'
               ? otherSubjectCopy.heading(personName)
               : mode === 'moon'
@@ -2714,6 +2730,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           ) : personName && (
             <p class="notice" data-chart-person>
               {personChartCopy(personName)}
+            </p>
+          )}
+
+          {timeChanges && (
+            <p class="notice calc-time-changes" id="chart-time-changes">
+              <strong>What changed?</strong> {timeChanges}
             </p>
           )}
 

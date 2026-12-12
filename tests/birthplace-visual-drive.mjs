@@ -80,6 +80,10 @@ try {
       await submit.click();
       const addTime = page.getByRole('button', { name: 'Add birth time', exact: true });
       await addTime.waitFor();
+      const changes = page.locator('#chart-time-changes');
+      assert.equal(await changes.count(), 0);
+      const uncertain = await page.locator('.calc__three [data-moon-uncertain]').count() > 0;
+      assert.equal(uncertain, width === 390);
       assert.equal(await page.locator('.calc__three .three-card__sign').count(), 2);
       if (width >= 960) {
         assert.match(await page.locator('.bc-edit').innerText(), /Florence, Arizona, United States/);
@@ -127,6 +131,18 @@ try {
       await editor.locator('[type=submit]').click();
       await page.locator('.calc__three .three-card__sign').nth(2).waitFor();
       assert.equal(await addTime.count(), 0);
+      const summary = await changes.innerText();
+      const signs = await page.locator('.calc__three .three-card__sign').allInnerTexts();
+      assert.match(summary, /What changed\?/);
+      assert.ok(summary.includes(signs[2].trim() + ' rising.'));
+      assert.ok(summary.includes('all 12 houses'));
+      assert.equal(summary.includes('Moon'), uncertain);
+      if (uncertain) assert.ok(summary.includes('Moon in ' + signs[1].trim() + '.'));
+      assert.equal(await page.locator('.calc__result > h2').getAttribute('aria-describedby'), 'chart-time-changes');
+      assert.ok(!summary.includes(date) && !summary.includes('08:30') && !summary.includes('Florence'));
+      await submit.evaluate(button => button.click());
+      await page.locator('.calc__three .three-card__sign').nth(2).waitFor();
+      assert.equal(await changes.count(), 0, 'a fresh calculation must not repeat the comparison');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       console.log(browser.browserType().name(), width, 'passed');
     } finally {
