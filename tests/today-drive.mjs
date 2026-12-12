@@ -767,6 +767,18 @@ async function drive(BASE, browser) {
   const startCard = await cardIndex();
   await go(1);
   await go(2);
+  // The ending card's edge shows beside the third card; that is not a read.
+  const edgeOnly = await cardsPhone.evaluate(() => new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+      const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+      const end = row.querySelector('.today-cards__end').getBoundingClientRect();
+      const box = row.getBoundingClientRect();
+      resolve({
+        edge: Math.max(0, Math.min(end.right, box.right) - Math.max(end.left, box.left)),
+        record: localStorage.getItem('zodiacs.today.v1'),
+      });
+    }, 300)));
+  }));
   const doneLabel = await cardsPhone.locator('.today-cards__row[data-sign="leo"] > :nth-child(3) .today-cards__go').innerText();
   await go(3);
   await cardsPhone.waitForFunction(() => JSON.parse(localStorage.getItem('zodiacs.today.v1') || '{}').readLocalDays?.length === 1);
@@ -786,6 +798,11 @@ async function drive(BASE, browser) {
   const cardsCls = await measuredCls(cardsPhone);
   check('390px cards open on the first card', startCard === 0, String(startCard));
   check('the third card ends with Done', doneLabel.startsWith('Done'), doneLabel);
+  check(
+    'the ending card\'s edge beside the third card records no read',
+    edgeOnly.edge > 0 && !(edgeOnly.record ?? '').includes('readLocalDays'),
+    JSON.stringify(edgeOnly),
+  );
   check(
     'the ending card records the local date read, once, as a date beside the visit count',
     ending.record.readLocalDays.length === 1 && ending.record.readLocalDays[0] === ending.local
@@ -879,6 +896,44 @@ async function drive(BASE, browser) {
     );
     await shortPhone.close();
   }
+
+  // The cards' events run from the start of the edition's day, so a reader
+  // who opens it before noon UTC sees an event due that morning as next.
+  // Every ingress, station and lunation (eclipse days aside) of that day is
+  // in the cards' data (the page prints the planets' times from NASA JPL
+  // Horizons, seconds from the catalog's, so they match within two minutes),
+  // and with the clock at 00:30 UTC the ending card's line names the first
+  // event after that moment.
+  const dayStart = Date.parse(`${editionDate}T00:00:00Z`);
+  const morningAt = dayStart + 30 * 60_000;
+  const transits = JSON.parse(await readFile(new URL(`../src/data/transits-${editionDate.slice(0, 7)}.json`, import.meta.url), 'utf8'));
+  const eclipseDays = new Set(JSON.parse(await readFile(new URL('../src/data/eclipses.json', import.meta.url), 'utf8')).eclipses.map((eclipse) => eclipse.peak.slice(0, 10)));
+  const dayEvents = [...transits.ingresses, ...transits.stations, ...transits.lunations.filter((lunation) => !eclipseDays.has(lunation.at.slice(0, 10)))]
+    .map((event) => event.at)
+    .filter((at) => at.slice(0, 10) === editionDate && Date.parse(at) > dayStart);
+  const morning = await newTodayPage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await morning.clock.install({ time: new Date(morningAt) });
+  await morning.addInitScript(() => {
+    localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+  });
+  await morning.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  const morningCards = await morning.evaluate(() => ({
+    events: JSON.parse(document.getElementById('today-cards-data').textContent).events,
+    next: document.querySelector('.today-cards__row[data-sign="leo"] [data-today-next-sky]')?.textContent ?? '',
+  }));
+  const firstAfterMorning = morningCards.events.find((event) => Date.parse(event.at) > morningAt);
+  check(
+    'the cards\' events start at the beginning of the edition\'s day, its morning included',
+    dayEvents.every((at) => morningCards.events.some((event) => Math.abs(Date.parse(event.at) - Date.parse(at)) < 120_000))
+      && morningCards.events.every((event) => Date.parse(event.at) > dayStart),
+    JSON.stringify({ dayEvents, first: morningCards.events[0] }),
+  );
+  check(
+    'before noon UTC the ending card names the next event on the reader\'s clock',
+    !firstAfterMorning || (morningCards.next.startsWith(firstAfterMorning.text) && /, your time\.$/u.test(morningCards.next)),
+    JSON.stringify({ next: morningCards.next, expected: firstAfterMorning }),
+  );
+  await morning.close();
 
   // A response can pause anywhere in the brief, and a browser can paint
   // there. Which sign's cards show is decided before the parser reaches

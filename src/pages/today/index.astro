@@ -175,7 +175,11 @@ const coming = comingUp(daily, catalogs, eclipseData.eclipses, refinePublishedAn
 
 // Today in three cards: each sign's three passages in the words of its
 // horoscope page, the edition's lunation in UTC days (the browser counts it
-// again on the reader's clock), and the next event after the edition's noon.
+// again on the reader's clock), and the events from the start of the
+// edition's day. The browser names the next of them on the reader's clock,
+// so a reader who opens the edition before noon UTC still sees an event due
+// that morning; without JavaScript the line names the first event after the
+// edition's noon, as the rest of the page does.
 const cardRows = SIGNS.map((sign) => ({
   slug: sign.slug,
   name: sign.name,
@@ -195,8 +199,14 @@ const cardMoons = {
 const editionLunation = lunationFor(publication.date, cardMoons, 'UTC');
 if (!editionLunation) throw new Error(`today: sky.json has no lunation around ${publication.date}`);
 const cardRings = lunationRings(editionLunation, 'UTC');
-const cardEvents = coming.map((event) => ({ at: event.at, text: comingEventSentence(event) }));
-const cardNextSky = cardEvents[0] ? `${cardEvents[0].text} ${utcWhen(cardEvents[0].at)}.` : null;
+const cardEvents = comingUp(
+  { ...daily, snapshotAt: `${daily.date}T00:00:00.000Z` },
+  catalogs,
+  eclipseData.eclipses,
+  refinePublishedAnchors(eventsData.pages),
+).map((event) => ({ at: event.at, text: comingEventSentence(event) }));
+const cardAfterNoon = cardEvents.find((event) => Date.parse(event.at) > Date.parse(snapshotAt));
+const cardNextSky = cardAfterNoon ? `${cardAfterNoon.text} ${utcWhen(cardAfterNoon.at)}.` : null;
 const cardNextSkyRoom = nextSkyRoom(cardEvents);
 const todayCardsData = JSON.stringify({ ...cardMoons, events: cardEvents }).replace(/</gu, '\\u003c');
 const eclipseAhead = nextEclipse(daily, eclipseData.eclipses);

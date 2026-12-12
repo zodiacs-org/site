@@ -341,7 +341,10 @@ export function bootTodayCards(doc, win) {
   });
 
   // A day counts as read when the ending card comes into view in its row
-  // (by swiping or by Done); the date is the reader's own.
+  // (by swiping or by Done); the date is the reader's own. On phones the
+  // ending card's edge shows beside the third card, and the observer reports
+  // that edge as intersecting even under its threshold, so the ratio is
+  // checked too.
   const record = () => {
     if (readDays.has(today)) return;
     readDays.add(today);
@@ -357,7 +360,7 @@ export function bootTodayCards(doc, win) {
   if (!('IntersectionObserver' in win)) return;
   wrap.querySelectorAll('.today-cards__end').forEach((card) => {
     const watch = new win.IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) record();
+      if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.6)) record();
     }, { root: card.parentElement, threshold: 0.6 });
     watch.observe(card);
   });
