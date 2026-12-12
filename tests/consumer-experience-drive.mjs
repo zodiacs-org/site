@@ -175,7 +175,10 @@ try { await withPreview({ port: 8784 }, async baseURL => {
       await journey('known-time-first-chart', async (page, context) => {
         await page.goto(baseURL);
         // The hero and the closing panel both offer it; the hero comes first.
-        await page.getByRole('link', { name: 'Get your free birth chart ↗', exact: true }).first().click();
+        const chartLink = page.getByRole('link', { name: 'Get your free birth chart', exact: true }).first();
+        check(`${engine}: the chart link has a visible decorative arrow`,
+          await chartLink.locator('.orb[aria-hidden="true"] svg').isVisible());
+        await chartLink.click();
         await calculate(page);
         await page.locator('[data-first-reading-start]').click();
         for (let step = 1; step <= 4; step++) {

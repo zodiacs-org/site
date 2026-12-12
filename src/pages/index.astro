@@ -1,4 +1,5 @@
 ---
+import ActionArrow from '../components/ActionArrow';
 import Base from '../layouts/Base.astro';
 import { homeTrustFaq } from '../lib/home-trust';
 import ArtFrame from '../components/ArtFrame.astro';
@@ -231,7 +232,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         <h1 class="hero__title">See yourself through your birth chart.</h1>
         <p class="hero__sub">Explore how you come across to other people and what feels familiar to you. Your chart starts with the positions of the planets on the day you were born.</p>
         <div class="hero__ctas">
-          <a class="btn btn--primary" href="/birth-chart/"><span>Get your free birth chart</span><span class="orb">↗</span></a>
+          <a class="btn btn--primary" href="/birth-chart/"><span>Get your free birth chart</span><ActionArrow /></a>
           <a class="btn btn--ghost hero__ghost" href="/horoscopes/"><span>See your horoscope</span></a>
         </div>
         <p class="hero__trust">Free · No signup · Calculated in your browser</p>
@@ -821,7 +822,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         <h2 class="h-2">Start with your birth chart.</h2>
         <p>Start with your birth date and place. Add a birth time if you know it.</p>
         <div class="btn-row">
-          <a class="btn btn--primary btn--lg" href="/birth-chart/"><span>Get your free birth chart</span><span class="orb">↗</span></a>
+          <a class="btn btn--primary btn--lg" href="/birth-chart/"><span>Get your free birth chart</span><ActionArrow /></a>
           <a class="textlink" href="/birthday/">Or look up your exact birthday <span class="arr" aria-hidden="true">→</span></a>
         </div>
       </div>
