@@ -55,6 +55,17 @@ export default function PlaceSearch({
   const focusChip = useRef(false);
   const focusSearch = useRef(false);
 
+  // WebKit can send a mousemove when keyboard scrolling moves a row
+  // under a stationary pointer. Its movementX/Y can also be zero on real moves.
+  const lastPointer = useRef<{ x: number; y: number } | null>(null);
+
+  // Only on opening. A background lookup must not scroll an unfocused form,
+  // and later navigation or a manual scroll belongs to the visitor.
+  useLayoutEffect(() => {
+    if (!open || !results.length || !inputRef.current || inputRef.current.ownerDocument?.activeElement !== inputRef.current) return;
+    listRef.current?.firstElementChild?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+  }, [open, results]);
+
   // The selection and the search field replace one another. Hand off focus
   // before paint, so a delayed lookup cannot appear to move it after an edit.
   useLayoutEffect(() => {
@@ -133,6 +144,12 @@ export default function PlaceSearch({
     setLoading(false);
   }
 
+  function trackPointer({ clientX: x, clientY: y }: MouseEvent) {
+    const previous = lastPointer.current;
+    lastPointer.current = { x, y };
+    return previous?.x !== x || previous.y !== y;
+  }
+
   function onKeyDown(e: KeyboardEvent) {
     if (!open) return;
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && results.length) {
@@ -194,6 +211,8 @@ export default function PlaceSearch({
         value={query || undefined}
         onFocus={() => { void loadSearch().then((search) => { void (wholeIndex ? search.preloadWholeIndex() : search.preloadIndex()); }, () => {}); }}
         onInput={(e) => onInput((e.target as HTMLInputElement).value)}
+        onPointerDown={trackPointer}
+        onMouseMove={trackPointer}
         onKeyDown={onKeyDown}
       />
       {pickHint && (
@@ -230,7 +249,9 @@ export default function PlaceSearch({
                   aria-selected={i === active}
                   tabIndex={-1}
                   class={i === active ? 'place__option is-active' : 'place__option'}
-                  onMouseMove={() => setActive(i)}
+                  onMouseMove={(event) => {
+                    if (trackPointer(event)) setActive(i);
+                  }}
                   onClick={() => choose(c)}
                 >
                   <span class="place__name">{c.name}</span>

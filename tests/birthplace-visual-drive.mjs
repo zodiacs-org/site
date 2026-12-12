@@ -14,7 +14,7 @@ const browser = process.env.BROWSER === 'webkit'
   : await chromium.launch({ executablePath: await findChromium(), args: STABLE_CHROMIUM_ARGS });
 
 try {
-  for (const [width, height] of [[1363, 936], [390, 844], [320, 700]]) {
+  for (const [width, height] of [[1363, 936], [390, 844], [360, 640], [320, 568]]) {
     const page = await browser.newPage({
       viewport: { width, height }, isMobile: width < 800, hasTouch: width < 800,
       reducedMotion: 'reduce', locale: 'en-US',
@@ -34,10 +34,10 @@ try {
       assert.ok(await submit.locator('.orb[aria-hidden=true] svg').isVisible());
       await page.locator('#birth-date').fill('1992-08-10');
       await page.locator('.calc__form .field__time-switch').check();
+      if (width < 800) await input.tap();
       await input.fill('Florence');
       await page.locator('#place-opt-5').waitFor();
-      const arrow = async (direction) => {
-        await input.press(direction);
+      const checkActive = async () => {
         const state = await input.evaluate((field) => {
           const option = document.getElementById(field.getAttribute('aria-activedescendant'));
           const list = document.getElementById(field.getAttribute('aria-controls'));
@@ -50,6 +50,11 @@ try {
         });
         assert.ok(state, width + ': active option must be visible and the combobox must retain focus');
       };
+      const arrow = async (direction) => {
+        await input.press(direction);
+        await checkActive();
+      };
+      await checkActive();
       for (let i = 0; i < 5; i++) await arrow('ArrowDown');
       for (let i = 0; i < 5; i++) await arrow('ArrowUp');
       await input.press('Enter');
@@ -58,9 +63,13 @@ try {
       await page.locator('.calc__form .place__clear').click();
       assert.ok(await input.evaluate((field) => document.activeElement === field),
         'clearing the location must immediately focus the search field');
+      if (width < 800) await input.tap();
       await input.fill('Florence');
       await page.locator('#place-opt-5').waitFor();
       for (let i = 0; i < 5; i++) await arrow('ArrowDown');
+      // WebKit may dispatch a delayed mousemove when the list scrolls under the tap.
+      await page.waitForTimeout(550);
+      assert.equal(await input.getAttribute('aria-activedescendant'), 'place-opt-5');
       await input.press('Enter');
       await label.waitFor();
       assert.match(await label.textContent(), /Arizona, United States/);
