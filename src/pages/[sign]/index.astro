@@ -1,5 +1,4 @@
 ---
-import ActionArrow from '../../components/ActionArrow';
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import SignGuideHint from '../../components/SignGuideHint.astro';
@@ -164,7 +163,7 @@ const jsonLd = [
       crumbs={[{ label: 'Home', href: '/' }, { label: 'Signs', href: '/learn/' }, { label: sign.name }]}
       credit={`${figure}, from the Zodiacs sign art`}
     >
-      <a class="btn btn--primary btn--lg" href={`/horoscopes/${sign.slug}/`}><span>Today’s {sign.name} horoscope</span><ActionArrow /></a>
+      <a class="btn btn--primary btn--lg" href={`/horoscopes/${sign.slug}/`}><span>Today’s {sign.name} horoscope</span><span class="orb" aria-hidden="true">↗</span></a>
       <a class="btn btn--glass btn--lg" href="/birth-chart/"><span>Get your free birth chart</span></a>
     </SignGuideHero>
 
