@@ -156,6 +156,8 @@ describe('the next event as a sentence', () => {
     expect(comingEventSentence(event('lunation', 'Full moon in Cancer', 'Moon', 'cancer'))).toBe('The full moon falls in Cancer');
     expect(comingEventSentence(event('lunation', 'New moon in Capricorn', 'Moon', 'capricorn'))).toBe('The new moon falls in Capricorn');
     expect(comingEventSentence(event('eclipse', 'Total solar eclipse in Aquarius', 'Sun', 'aquarius'))).toBe('A total solar eclipse peaks in Aquarius');
+    expect(comingEventSentence(event('eclipse', 'Annular solar eclipse in Aquarius', 'Sun', 'aquarius'))).toBe('An annular solar eclipse peaks in Aquarius');
+    expect(comingEventSentence(event('eclipse', 'Penumbral lunar eclipse in Leo', 'Moon', 'leo'))).toBe('A penumbral lunar eclipse peaks in Leo');
     expect(comingEventSentence(event('aspect', 'Venus square Mars', 'Venus', 'aquarius', 'Mars'))).toBe('Venus and Mars form an exact square');
     expect(comingEventSentence(event('aspect', 'Jupiter trine Sun', 'Jupiter', 'leo', 'Sun'))).toBe('Jupiter and the Sun form an exact trine');
   });
@@ -165,6 +167,22 @@ describe('the next event as a sentence', () => {
       const sentence = comingEventSentence(coming);
       expect(sentence, coming.title).toMatch(/^[A-Z][\w ]+ (turns|enters|falls|peaks|form) [\w ]+$/u);
       expect(sentence).not.toMatch(/stations|today/iu);
+      expect(sentence, coming.title).not.toMatch(/\bA [aeiou]/u);
     }
+  });
+
+  it('words every eclipse in the table with the right article', () => {
+    const worded = eclipseData.eclipses.map((eclipse) => {
+      const day = eclipse.peak.slice(0, 10);
+      const coming = comingUp({ ...daily, date: day, snapshotAt: `${day}T00:00:00.000Z` }, catalogs, eclipseData.eclipses, eventsData.pages, { days: 1 })
+        .find((entry) => entry.kind === 'eclipse' && entry.at === eclipse.peak);
+      expect(coming, eclipse.peak).toBeDefined();
+      return comingEventSentence(coming!);
+    });
+    for (const sentence of worded) {
+      expect(sentence).toMatch(/^(A|An) \w+ (solar|lunar) eclipse peaks in [A-Z]\w+$/u);
+      expect(sentence).not.toMatch(/\bA [aeiou]/u);
+    }
+    expect(worded).toContain('An annular solar eclipse peaks in Aquarius');
   });
 });

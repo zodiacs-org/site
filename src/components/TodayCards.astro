@@ -48,7 +48,7 @@ const ringClass = (index: number) => [
   index === rings.fullIndex ? 'f' : '',
 ].filter(Boolean).join(' ') || undefined;
 ---
-<div class="today-cards" data-today-cards>
+<div class="today-cards" data-today-cards data-nosnippet>
   {rows.map((row) => (
     <div
       class="today-cards__row"
