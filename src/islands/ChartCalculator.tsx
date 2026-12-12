@@ -143,6 +143,9 @@ const loadRingTurn = createModuleLoader(() => import('./RingTurn'));
 // The English full result's opening line and its sky emblem: fetched beside the
 // engine and waited for, like the readings, so it arrives with the result.
 const loadChartMirror = createModuleLoader(() => import('./ChartMirror'));
+// On a phone, the English full result opens with its five cards (ChartReveal):
+// fetched beside the engine and waited for, so they arrive with the result.
+const loadChartReveal = createModuleLoader(() => import('./ChartReveal'));
 const loadChartControls = createModuleLoader(() => import('./ChartActionDock'));
 const loadCalculatorReceipt = createModuleLoader(() => import('../lib/engine/calculator-receipt'));
 const loadNotices = createModuleLoader(() => import('../lib/chart-notices'));
@@ -383,6 +386,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const [Wheel, setWheel] = useState<Awaited<ReturnType<typeof loadWheel>>['default'] | null>(null);
   const [RingTurn, setRingTurn] = useState<Awaited<ReturnType<typeof loadRingTurn>> | null>(null);
   const [mirror, setMirror] = useState<Awaited<ReturnType<typeof loadChartMirror>> | null>(null);
+  const [reveal, setReveal] = useState<Awaited<ReturnType<typeof loadChartReveal>> | null>(null);
   // Read on the birthplace's own local mean time. Since engine rc.15 the
   // `lmt` flag says so too, whole minutes included; before, it marked only an
   // offset with seconds, which a whole-minute mean time lacked.
@@ -1598,6 +1602,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const mirrorReady = mode === 'full' && showsEnglishInterpretation
         ? loadChartMirror().catch(() => null)
         : null;
+      // Optional, and for phones only: a failed download leaves the result as it was.
+      const revealReady = mode === 'full' && showsEnglishInterpretation && globalThis.matchMedia?.('(width < 720px)').matches
+        ? loadChartReveal().catch(() => null)
+        : null;
       const engine = await loadEngine();
       if (!runIsCurrent()) return;
       await localTimeReady;
@@ -1613,6 +1621,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         const module = await mirrorReady;
         if (!runIsCurrent()) return;
         if (module) setMirror(module);
+      }
+      if (revealReady) {
+        const module = await revealReady;
+        if (!runIsCurrent()) return;
+        if (module) setReveal(module);
       }
       let receiptModule: Awaited<ReturnType<typeof loadCalculatorReceipt>> | null = null;
       if (mode === 'full') {
@@ -2002,6 +2015,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     }, () => {
       if (resultIsCurrent(owner)) setCard('error');
     });
+  }
+
+  // The cards' way to a birth time: the birth details open at the time field
+  // (or its "no birth time" switch), and the result stays until they change.
+  function openBirthTime() {
+    setEditingDetails(true);
+    requestAnimationFrame(() => formRef.current
+      ?.querySelector<HTMLInputElement>(timeKnown ? '#birth-time' : '.field__time-switch')?.focus());
   }
 
   function closeShareDialog(): void {
@@ -2435,6 +2456,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   // work also stays outside the entrance. The readings render immediately.
   const prepareReadingImages = !firstResult || !preparingChartImage;
   const shareLabel = subjectMode === 'other' ? wheelActionCopy.shareOther : t(locale, 'shareChart');
+  // The cards' save action reads as the dock's does.
+  const saveChartLabel = saved === 'saved'
+    ? t(locale, 'chartSavedDevice')
+    : locale === 'en' && subjectMode === 'self'
+      ? 'Save my chart for Today'
+      : t(locale, 'saveThisChart');
   const shareActionLabel = preparingChartImage
     ? `${shareLabel} · ${t(locale, 'chartActionsMore')}`
     : shareLabel;
@@ -2656,6 +2683,15 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             <p class="notice" data-chart-person>
               {personChartCopy(personName)}
             </p>
+          )}
+
+          {/* Phones: the five cards first; the full result follows unchanged. */}
+          {mode === 'full' && showsEnglishInterpretation && reveal && readBigThree && (
+            <reveal.default key={resultCount} chart={chart} read={readBigThree} subject={resultSubject}
+              saveLabel={saveChartLabel} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
+              shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}
+              onShare={shareChartFromAction}
+              onAddTime={openBirthTime} />
           )}
 
           {mode === 'full' && locale === 'en' && mirror && <mirror.default chart={chart} subject={resultSubject} />}
