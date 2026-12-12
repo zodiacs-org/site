@@ -1,7 +1,16 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import programData from '../data/horoscope-program.json';
-import { alsoInSkyEvents, evidenceMap, horoscopeHubTeaser, pageReadingFromProgram } from './horoscope-page-data';
+import {
+  alsoInSkyEvents,
+  evidenceMap,
+  horoscopeHubTeaser,
+  moonPhaseNote,
+  pageReadingFromProgram,
+  type HoroscopeSkyPlanet,
+} from './horoscope-page-data';
 import type { HoroscopeEvidenceReceipt, HoroscopeProgram } from './horoscope-program';
+import { moonPhaseLabel } from './i18n/astrology';
 import { eventsOnUtcDay, refineDailyEvents } from './nasa-instants';
 import type { TransitCatalog } from './today-sky';
 
@@ -67,11 +76,14 @@ const FIXED_MOON: HoroscopeEvidenceReceipt = {
   moonPhase: 'Waxing Crescent',
 };
 
-function fixedEdition(event: HoroscopeEvidenceReceipt): HoroscopeProgram {
+function fixedEdition(
+  event: HoroscopeEvidenceReceipt,
+  { moon = FIXED_MOON, date = '2026-11-13' }: { moon?: HoroscopeEvidenceReceipt; date?: string } = {},
+): HoroscopeProgram {
   return {
     ...program,
-    anchorDate: '2026-11-13',
-    evidence: [FIXED_MOON, event],
+    anchorDate: date,
+    evidence: [moon, event],
     signs: program.signs.map((entry) => {
       if (entry.sign !== 'aries') return entry;
       const today = entry.readings.today;
@@ -82,9 +94,9 @@ function fixedEdition(event: HoroscopeEvidenceReceipt): HoroscopeProgram {
           today: {
             ...today,
             status: 'publishable',
-            period: { from: '2026-11-13', through: '2026-11-13', utcBasis: true },
+            period: { from: date, through: date, utcBasis: true },
             passages: [
-              { text: 'Fixture passage on the Moon.', evidenceRefs: [FIXED_MOON.id] },
+              { text: 'Fixture passage on the Moon.', evidenceRefs: [moon.id] },
               { text: 'Fixture passage on the event.', evidenceRefs: [event.id] },
             ],
           },
@@ -315,5 +327,146 @@ describe('horoscope page sky strip', () => {
         ).toBeLessThan(0.28);
       }
     }
+  });
+});
+
+// The two kinds of day the line once read "New Moon Moon" and "Full Moon
+// Moon" on: the Moon's noon position and the exact lunation, as that day's
+// edition cites them. 9 December 2026 is the published edition's own pair;
+// 24 December 2026 is the full Moon of src/data/transits-2026-12.json with
+// the engine's noon Moon.
+const LUNATION_DAYS = [
+  {
+    phase: 'New Moon',
+    date: '2026-12-09',
+    moon: {
+      id: 'fact:2026-12-09:body:moon:1200z',
+      kind: 'body-position',
+      sourceId: 'daily-snapshot:2026-12-09:1200z',
+      label: 'Moon 22.5° Sagittarius at 12:00 UTC',
+      at: '2026-12-09T12:00:00.000Z',
+      body: 'Moon',
+      sign: 'sagittarius',
+      degree: 22.490998809906387,
+      moonPhase: 'New Moon',
+    },
+    lunation: {
+      id: 'fact:2026-12-09:event:lunation:2026-12-09T00:51:51.163Z:moon-new',
+      kind: 'sky-event',
+      sourceId: 'src/data/transits-2026-12.json',
+      label: 'New Moon in Sagittarius at 16.9° on December 9, 2026 at 00:51 UTC',
+      at: '2026-12-09T00:51:51.163Z',
+      body: 'Moon',
+      eventKind: 'lunation',
+      eventType: 'new',
+      sign: 'sagittarius',
+      degree: 16.946577884997055,
+    },
+  },
+  {
+    phase: 'Full Moon',
+    date: '2026-12-24',
+    moon: {
+      id: 'fact:2026-12-24:body:moon:1200z',
+      kind: 'body-position',
+      sourceId: 'daily-snapshot:2026-12-24:1200z',
+      label: 'Moon 9.0° Cancer at 12:00 UTC',
+      at: '2026-12-24T12:00:00.000Z',
+      body: 'Moon',
+      sign: 'cancer',
+      degree: 8.953627296178126,
+      moonPhase: 'Full Moon',
+    },
+    lunation: {
+      id: 'fact:2026-12-24:event:lunation:2026-12-24T01:28:14.118Z:moon-full',
+      kind: 'sky-event',
+      sourceId: 'src/data/transits-2026-12.json',
+      label: 'Full Moon in Cancer at 2.2° on December 24, 2026 at 01:28 UTC',
+      at: '2026-12-24T01:28:14.118Z',
+      body: 'Moon',
+      eventKind: 'lunation',
+      eventType: 'full',
+      sign: 'cancer',
+      degree: 2.2328119961615585,
+    },
+  },
+] satisfies { phase: string; date: string; moon: HoroscopeEvidenceReceipt; lunation: HoroscopeEvidenceReceipt }[];
+
+// The eight phase names the daily snapshot gives the Moon, and the line each prints.
+const PHASE_NOTES = [
+  ['New Moon', 'New Moon'],
+  ['Waxing Crescent', 'Waxing Crescent Moon'],
+  ['First Quarter', 'First Quarter Moon'],
+  ['Waxing Gibbous', 'Waxing Gibbous Moon'],
+  ['Full Moon', 'Full Moon'],
+  ['Waning Gibbous', 'Waning Gibbous Moon'],
+  ['Last Quarter', 'Last Quarter Moon'],
+  ['Waning Crescent', 'Waning Crescent Moon'],
+] as const;
+
+function skyRow(body: string, detail: string): HoroscopeSkyPlanet {
+  return {
+    id: `fixture:${body.toLowerCase()}`,
+    body,
+    sign: 'capricorn',
+    title: `${body} in Capricorn`,
+    detail,
+    value: '7°42′',
+    date: 'Nov 13',
+    at: '2026-11-13T12:00:00.000Z',
+  };
+}
+
+describe('the Moon phase beside a day reading’s label', () => {
+  it.each(LUNATION_DAYS)('reads "$phase" once on $date, the day of the exact lunation', ({ phase, date, moon, lunation }) => {
+    const reading = pageReadingFromProgram(fixedEdition(lunation, { moon, date }), 'aries', 'today');
+    const moonRows = reading.sky?.filter((row) => row.body === 'Moon') ?? [];
+
+    // The noon position holds the phase name; the lunation's row holds its dated sentence.
+    expect(moonRows.map((row) => row.detail)).toEqual([phase, lunation.label]);
+    expect(moonPhaseNote(reading.sky)).toBe(phase);
+    // The lunation's row is never the one the line prints, whichever passage comes first.
+    expect(moonPhaseNote([...moonRows].reverse())).toBe(phase);
+    expect(moonPhaseNote(moonRows.slice(1))).toBeUndefined();
+  });
+
+  it.each(PHASE_NOTES)('prints %s as "%s", with the word Moon in it once', (phase, printed) => {
+    expect(moonPhaseNote([skyRow('Mercury', 'Moving direct'), skyRow('Moon', phase)])).toBe(printed);
+    expect(printed.match(/\bmoon\b/giu)).toHaveLength(1);
+    // The name is one the site's phase catalog knows, so the list here is the snapshot's own.
+    expect(moonPhaseLabel('es', phase)).not.toBe(phase);
+  });
+
+  it('prints nothing when the reading cites no Moon position', () => {
+    expect(moonPhaseNote(undefined)).toBeUndefined();
+    expect(moonPhaseNote([])).toBeUndefined();
+    expect(moonPhaseNote([skyRow('Mercury', 'New Moon'), skyRow('Moon', 'Exact Dec 9, 00:51 UTC')])).toBeUndefined();
+  });
+
+  it('labels the Moon position on every day page of the committed edition', () => {
+    const cited = evidenceMap(program);
+    for (const { sign } of program.signs) {
+      for (const surface of ['today', 'tomorrow', 'love', 'career'] as const) {
+        const reading = pageReadingFromProgram(program, sign, surface);
+        const phase = reading.sky
+          ?.map((row) => cited.get(row.id))
+          .find((receipt) => receipt?.kind === 'body-position' && receipt.body === 'Moon')
+          ?.moonPhase;
+        const note = moonPhaseNote(reading.sky);
+        if (phase) {
+          expect(note, `${sign}/${surface}`).toBe(/\bmoon$/iu.test(phase) ? phase : `${phase} Moon`);
+          expect(note?.match(/\bmoon\b/giu), `${sign}/${surface}`).toHaveLength(1);
+        } else {
+          expect(note, `${sign}/${surface}`).toBeUndefined();
+        }
+      }
+    }
+  });
+
+  it('is printed by the page as it stands, without the word added again', () => {
+    const page = readFileSync(new URL('../components/HoroscopeProgramPage.astro', import.meta.url), 'utf8');
+    expect(page).toContain('const moonPhase = daySpan ? moonPhaseNote(reading.sky) : undefined;');
+    expect(page).toContain('<span>{moonPhase}</span>');
+    expect(page).not.toMatch(/\{moonPhase\}\s*Moon/u);
   });
 });
