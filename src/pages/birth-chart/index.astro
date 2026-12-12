@@ -289,7 +289,8 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
       font: inherit;
       cursor: pointer;
     }
-    .bc-edit span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .bc-edit span { min-width: 0; overflow-wrap: anywhere; text-align: start; }
+    .bc-edit strong { flex: none; }
     .bc-edit:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 2px; }
   }
 

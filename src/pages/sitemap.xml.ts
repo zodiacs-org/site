@@ -6,7 +6,7 @@
  */
 import { NATAL_ASPECT_PAIRS, natalAspectsPublished } from '../lib/natal-aspect-pairs';
 import natalAspectsPublication from '../data/natal-aspects-publication.json';
-import { HOROSCOPE_TEMPLATE_LASTMOD, SIGN_PAINTING_LASTMOD, laterDate, withSignPainting } from '../lib/horoscope-template-revision.mjs';
+import { HOROSCOPE_TEMPLATE_LASTMOD, SHARED_HOROSCOPE_TEMPLATE_LASTMOD, SIGN_PAINTING_LASTMOD, laterDate, withSignPainting } from '../lib/horoscope-template-revision.mjs';
 import { READING_CONFIDENCE_UPDATED } from '../lib/reading-confidence-note';
 import type { APIRoute } from 'astro';
 import { ACCURACY_PATH, accuracyPublished } from '../accuracy/publication.mjs';
@@ -999,6 +999,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The ChatGPT landing page with captures of the live 0.7.5 cards, two friends compared among them, and a link to
   // the support page's ChatGPT answers (2026-12-11), on the day of the daily edition it was built with, last so it wins.
   ['/apps/chatgpt/', '2026-12-11'] as const,
+  // The preselected birthplace in the demo now prints its full label in the rendered page.
+  ['/developers/demo/', '2026-12-11'] as const,
   // One quiet link below the page's own answer to the Zodiacs app in ChatGPT (src/components/ChatGptLink.astro), on
   // the birth chart, compatibility and full moon pages here, with the Spanish and Portuguese birth chart and
   // compatibility pages, on the English and translated Mercury retrograde hubs above, and on the English, Spanish and
@@ -1232,7 +1234,7 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       const monthlyLastmod = monthly.data.updated.toISOString().slice(0, 10);
       // The pages that are not dated with each edition also take the day the sign's painting last changed its words
       // (SIGN_PAINTING_LASTMOD: the Libra painting shows scales alone since 2026-12-09), and so do their localized copies.
-      const reading = (date: string) => withSignPainting(sign.slug, laterDate(date, HOROSCOPE_TEMPLATE_LASTMOD));
+      const reading = (date: string) => withSignPainting(sign.slug, laterDate(date, SHARED_HOROSCOPE_TEMPLATE_LASTMOD));
       return [
         { loc: root, priority: 0.8, lastmod: horoscopeProgram.anchorDate },
         { loc: `${root}tomorrow/`, priority: 0.72, lastmod: horoscopeProgram.anchorDate },
@@ -1309,6 +1311,24 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       }];
     });
   });
+  // Apply the English template date after making localized copies. Daily
+  // readings already carry the edition date.
+  for (const url of urls) {
+    if (/^\/horoscopes\/[a-z]+\/(?:weekly|monthly|2026|2027)\/$/u.test(url.loc)) {
+      url.lastmod = laterDate(url.lastmod, HOROSCOPE_TEMPLATE_LASTMOD);
+    }
+  }
+  // Inline action arrows on the homes, tools hubs and chart forms, including
+  // the rising profiles (the 2026-12-11 edition this change was built with).
+  const CHART_ACTION_PAGES = new Set([
+    ...['', '/es', '/fr', '/it', '/pt', '/ru'].flatMap((prefix) =>
+      ['/', '/tools/', '/birth-chart/', '/moon-sign/', '/rising-sign/'].map((path) => prefix + path)),
+    ...['', '/es', '/fr', '/it', '/pt'].flatMap((prefix) =>
+      SIGNS.map((sign) => `${prefix}/rising-sign/${sign.slug}/`)),
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (CHART_ACTION_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-11');
+  }
   // The placement pages whose sign windows now print NASA JPL Horizons' dates
   // (src/lib/nasa-instants.ts), one day off before on at least one edge.
   for (const slug of NASA_WINDOW_PLACEMENTS) {
