@@ -9,6 +9,7 @@ interface CopyLinkButtonProps {
   idleLabel: ComponentChildren;
   copiedLabel: ComponentChildren;
   ariaLabel: string;
+  describedBy?: string;
   buttonClass: string;
   dataHook: 'share' | 'invite' | 'positions' | 'preview' | 'details';
   onCopied?: () => void;
@@ -23,6 +24,7 @@ export function CopyLinkButton({
   idleLabel,
   copiedLabel,
   ariaLabel,
+  describedBy,
   buttonClass,
   dataHook,
   onCopied,
@@ -45,6 +47,7 @@ export function CopyLinkButton({
           class={buttonClass}
           type="button"
           onClick={copy}
+          aria-describedby={describedBy}
           data-share-link={dataHook === 'share' ? true : undefined}
           data-invite-link={dataHook === 'invite' ? true : undefined}
           data-positions-link={dataHook === 'positions' ? true : undefined}
@@ -58,7 +61,7 @@ export function CopyLinkButton({
       {state === 'manual' && (
         <input
           class="field__input calc__share-url" type="text" readOnly value={url}
-          aria-label={ariaLabel}
+          aria-label={ariaLabel} aria-describedby={describedBy}
           onFocus={(e) => (e.target as HTMLInputElement).select()}
         />
       )}

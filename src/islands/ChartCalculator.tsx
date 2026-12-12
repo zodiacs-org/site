@@ -685,13 +685,35 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     if (!value) setFieldErrors((current) => current.time ? { ...current, time: false } : current);
   }
 
-  function addBirthTime() {
-    changeTimeKnown(true);
-    requestAnimationFrame(() => {
-      const input = formRef.current?.querySelector<HTMLInputElement>('#birth-time');
-      input?.focus({ preventScroll: true });
-      input?.scrollIntoView({ block: 'center' });
-    });
+  const timeDialog = useRef<HTMLDialogElement>(null);
+  const timeTrigger = useRef<HTMLElement | null>(null);
+
+  function addBirthTime(event: MouseEvent) {
+    const dialog = timeDialog.current;
+    if (!dialog || dialog.open || !currentResultOwner()) return;
+    timeTrigger.current = event.currentTarget as HTMLElement;
+    // Never suggest a previous or reference time as a supplied birth time.
+    const field = dialog.querySelector('input')!;
+    field.value = '';
+    dialog.showModal();
+    field.focus();
+  }
+
+  function confirmBirthTime(event: Event) {
+    event.preventDefault();
+    const dialog = timeDialog.current;
+    const value = dialog?.querySelector('input')?.value;
+    if (!dialog || !value || busy || !currentResultOwner() || !computedInput || computedInput.timeKnown) return;
+    timeTrigger.current = null;
+    dialog.close();
+    // The result already owns the resolved date, including any calendar
+    // conversion. Only change the time, and only on explicit confirmation.
+    invalidateProfileHandoff();
+    setFromLink(false);
+    setTime(value);
+    setTimeKnown(true);
+    setFieldErrors({});
+    void runChart({ ...computedInput, time: value, timeKnown: true }, true);
   }
 
   // ── Chart Explorer state (full mode) ──
@@ -1984,12 +2006,13 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     });
   }
 
-  async function openShareOptions() {
+  async function openShareOptions(trigger?: HTMLElement) {
     const owner = currentResultOwner();
     if (!owner || !shareInput) return;
-    shareReturnRef.current = document.activeElement instanceof HTMLElement
+    // A tap in WebKit need not focus the button that opened the dialog.
+    shareReturnRef.current = trigger ?? (document.activeElement instanceof HTMLElement
       ? document.activeElement
-      : null;
+      : null);
     try {
       const surface = await import('./ChartShareDialog');
       if (!resultIsCurrent(owner)) return;
@@ -2201,7 +2224,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         ? saveReturnRef.current
         : saveFocusFallback();
       saveReturnRef.current = null;
-      returnTarget?.focus();
+      // The confirmation and the daily action should both clear the mobile dock.
+      const daily = resultRef.current?.querySelector<HTMLElement>('[data-saved-today]');
+      if (daily) {
+        daily.focus({ preventScroll: true });
+        daily.scrollIntoView({ block: 'center', behavior: 'instant' });
+      } else returnTarget?.focus();
     });
   }
 
@@ -3039,6 +3067,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                               });
                               openSavePrompt('free', trigger);
                             }}
+                            savedAction={saved === 'saved' && subjectMode === 'self' && (
+                              <a class="btn btn--primary" href="/today/" data-saved-today
+                                title={russianCopy?.chart.englishOnlyTitle}
+                                onClick={() => track('next_action_clicked', { state: 'saved', action: 'today' })}>
+                                <span>{t(locale, 'seeTodaySky')}{russianCopy?.chart.englishOnlySuffix ?? ''}</span>
+                                <ActionArrow />
+                              </a>
+                            )}
                             anotherLabel={wheelActionCopy.another}
                             anotherHref={anotherChartHref}
                             onAnotherClick={onAnotherChartClick}
@@ -3227,7 +3263,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             <button
               class="calc__share-options-link"
               type="button"
-              onClick={() => void openShareOptions()}
+              onClick={(event) => void openShareOptions(event.currentTarget)}
               data-share-options
             >
               {t(locale, 'shareChart')} · {t(locale, 'chartActionsMore')}
@@ -3257,7 +3293,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                 <button
                   class="btn btn--glass"
                   type="button"
-                  onClick={() => void openShareOptions()}
+                  onClick={(event) => void openShareOptions(event.currentTarget)}
                   data-share-options
                 >
                   <span>{t(locale, 'shareChart')} · {t(locale, 'chartActionsMore')}</span>
@@ -3455,6 +3491,32 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           )}
 
         </div>
+      )}
+
+      {mode === 'full' && locale === 'en' && chart && computedInput && !computedInput.timeKnown && (
+        <dialog
+          key={resultCount}
+          ref={timeDialog}
+          class="calc-time-dialog"
+          aria-labelledby="add-time-title"
+          aria-describedby="add-time-note"
+          onClose={() => {
+            timeTrigger.current?.focus({ preventScroll: true });
+            timeTrigger.current = null;
+          }}
+        >
+          <form onSubmit={confirmBirthTime}>
+            <h2 id="add-time-title">Add birth time</h2>
+            <p id="add-time-note">Your chart stays as it is until you update it.</p>
+            <label>Local birth time
+              <input class="field__input" type="time" required autoComplete="off" />
+            </label>
+            <div>
+              <button type="button" class="btn btn--ghost" onClick={() => timeDialog.current?.close()}>Cancel</button>
+              <button type="submit" class="btn btn--primary" disabled={busy}>Update chart</button>
+            </div>
+          </form>
+        </dialog>
       )}
 
       {chart && shareInput && shareDialogOpen && ShareDialog && (

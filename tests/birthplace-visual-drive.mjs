@@ -75,11 +75,23 @@ try {
         assert.ok(await page.locator('.three-card--time').evaluate((el) => el.offsetWidth === el.parentElement.clientWidth));
       }
       await addTime.click();
-      await page.waitForFunction(() => document.activeElement === document.getElementById('birth-time'));
+      const editor = page.locator('dialog.calc-time-dialog[open]');
+      const time = editor.locator('input[type=time]');
+      await time.waitFor();
+      assert.equal(await time.inputValue(), '');
+      await editor.locator('[type=submit]').click();
+      assert.ok(await editor.isVisible(), 'an empty time must not replace the reading');
+      await time.fill('09:15');
+      await editor.getByRole('button', { name: 'Cancel' }).click();
+      await page.waitForFunction(() => document.activeElement?.closest('.three-card--time'));
+      assert.equal(await page.locator('.calc__three .three-card__sign').count(), 2);
+      assert.ok(await page.locator('.calc__form .field__time-switch').isChecked());
       assert.equal(await page.locator('#birth-date').inputValue(), '1992-08-10');
       assert.match(await label.textContent(), /Arizona, United States/);
-      await page.locator('#birth-time').fill('08:30');
-      await submit.click();
+      await addTime.click();
+      assert.equal(await time.inputValue(), '', 'cancel must discard the draft');
+      await time.fill('08:30');
+      await editor.locator('[type=submit]').click();
       await page.locator('.calc__three .three-card__sign').nth(2).waitFor();
       assert.equal(await addTime.count(), 0);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

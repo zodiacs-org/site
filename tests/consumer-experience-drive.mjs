@@ -189,7 +189,25 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         }
         await page.locator('[data-your-page-ready]').waitFor();
         check(`${engine}: save confirmation explains device storage`, (await page.locator('[data-your-page-ready]').textContent()).includes('on this device'));
-        await page.locator('[data-primary-action="today"]').click();
+        const daily = page.locator('[data-chart-action-dock] [data-saved-today]');
+        await page.waitForFunction(() => document.activeElement?.matches('[data-saved-today]'));
+        check(`${engine}: daily reading follows save above the dock`, await daily.evaluate(el => {
+          const box = el.getBoundingClientRect();
+          const dock = document.querySelector('.mobile-dock')?.getBoundingClientRect();
+          return box.top >= 0 && box.bottom <= (dock?.height ? dock.top : innerHeight);
+        }));
+        await page.locator('[data-chart-more] summary').click();
+        await page.locator('[data-share-options]').tap();
+        const warning = page.locator('dialog[open] [data-positions-share-note]');
+        await warning.waitFor();
+        check(`${engine}: Copy follows its full disclosure`, await warning.evaluate(note => {
+          const button = note.parentElement.querySelector('[data-positions-link]');
+          return Boolean(note.id && button?.getAttribute('aria-describedby') === note.id
+            && note.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);
+        }));
+        await page.locator('.calc-share-dialog__close').tap();
+        await page.waitForFunction(() => document.activeElement?.matches('[data-share-options]'));
+        await daily.click();
         await page.locator('.today-reading--resolved').waitFor();
         await fits(page, 'Personal Today');
         savedState = await context.storageState();
