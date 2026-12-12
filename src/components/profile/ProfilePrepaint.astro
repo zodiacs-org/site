@@ -8,7 +8,23 @@
  * beyond whether the saved list is non-empty, and nothing leaves the page.
  * With account sync v2 it reads only what the account gate already lets
  * this tab read (window.zodiacsProfileAccess), like the nav's own hint.
+ *
+ * `home` (the English page only) also marks which of its three states the
+ * page opens in (src/islands/ProfileIdentity.tsx): nobody yet, a remembered
+ * Sun sign, or a saved chart marked as yours. The server draws all three
+ * and src/styles/profile-home-states.css shows the one named here, so the
+ * first paint is already the right one and nothing moves when the island
+ * takes over. It mirrors the island's rules: the chart must be the one
+ * chart marked as yours; the sign is the one Today's picker remembers, or
+ * the one a guide's ?sun= link is about to store. The root carries only the
+ * state, that sign's slug (a sign, never a birth detail) and whether this
+ * browser keeps anything for the page at all. Nothing is written.
  */
+interface Props {
+  home?: boolean;
+}
+
+const { home = false } = Astro.props;
 ---
 <script is:inline>
   try {
@@ -21,3 +37,52 @@
     }
   } catch (e) {}
 </script>
+{home && (
+  <script is:inline>
+    (function () {
+      var root = document.documentElement;
+      var signs = /^(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)$/;
+      try {
+        if (root.hasAttribute('data-account-sync-v2')
+          && !(window.zodiacsProfileAccess && window.zodiacsProfileAccess.canRead())) return;
+        var read = function (raw) {
+          try { return JSON.parse(raw || 'null'); } catch (e) { return null; }
+        };
+        var profile = read(localStorage.getItem('zodiacs.profile.v1'));
+        var charts = profile && profile.version === 1 && Array.isArray(profile.charts) ? profile.charts : [];
+        var own = charts.filter(function (chart) { return chart && chart.relationship === 'self'; });
+        var requested = new URLSearchParams(window.location.search).get('sun');
+        var remembered = localStorage.getItem('zodiacs:today-sun-sign:v1');
+        var sign = signs.test(requested || '') ? requested : signs.test(remembered || '') ? remembered : null;
+        var circle = read(localStorage.getItem('zodiacs.circle.v1'));
+        var me = read(localStorage.getItem('zodiacs.me.v1'));
+        if (own.length === 1) {
+          root.setAttribute('data-pf-me', 'chart');
+          /* Today's line for this chart is the Moon's house line, which needs
+             less room than an aspect line (profile-home-states.css). */
+          var summary = own[0].summary;
+          if (own[0].birth && own[0].birth.timeKnown === true && summary
+            && summary.angles && summary.houseSystem === 'whole') root.setAttribute('data-pf-lead', 'house');
+          /* The head's rings and wheel show this chart's signs at 128px. Ask
+             for all twelve now, in zodiac order, before any island runs: the
+             same requests in the same order for every chart, whichever island
+             hydrates first (tests/profile-sign-icon-requests-drive.mjs). The
+             rings and the wheel then reuse them. */
+          ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio',
+            'sagittarius', 'capricorn', 'aquarius', 'pisces'].forEach(function (slug) {
+            var picture = new Image();
+            picture.src = `/assets/zodiac-icons/128/${slug}.webp`;
+          });
+        }
+        else if (sign) {
+          root.setAttribute('data-pf-me', 'sun');
+          root.setAttribute('data-pf-sun', sign);
+        } else root.setAttribute('data-pf-me', 'none');
+        // Kept: something a backup carries (the sign alone is not in one).
+        if (charts.length > 0
+          || (Array.isArray(circle) && circle.length > 0)
+          || !!(me && (me.displayName || me.photo))) root.setAttribute('data-pf-kept', '');
+      } catch (e) {}
+    })();
+  </script>
+)}

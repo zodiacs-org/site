@@ -1647,6 +1647,12 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of urls) {
     if (COMPAT_RELATIONSHIP_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-10');
   }
+  // The English Me page became the home of your chart (ZOD-466, 2026-12-10): it opens in one of three states, with
+  // the chart wheel once a chart is marked as yours, and storage, backup and sign-in moved to its end. The day of
+  // the daily edition it was built with. The translated profiles are unchanged and keep their dates.
+  for (const url of urls) {
+    if (url.loc === '/profile/') url.lastmod = laterDate(url.lastmod, '2026-12-10');
+  }
   for (const url of [...urls, ...localizedUrls]) {
     const engineUpdated = de440UpdatedDate(url.loc);
     if (engineUpdated) url.lastmod = laterDate(url.lastmod, engineUpdated);

@@ -38,6 +38,7 @@ import { aspectLabel, moonPhaseLabel, planetLabel } from '../lib/i18n/astrology'
 import daily from '../data/daily.json';
 import { profileAccessAllowed } from '../lib/account-v2/profile-access-reader';
 import { countFunnel } from '../lib/funnel/count';
+import { announceYearAheadLead } from '../lib/profile/home-signals';
 
 /** Each transiting body's current-sign hue, for the leading receipt glyph. */
 const SKY_HUE: Record<string, string> = Object.fromEntries(
@@ -216,6 +217,16 @@ export default function ProfileDashboard({ locale: rawLocale = 'en' }: Props) {
       .slice(0, 8);
   }, [chart, year]);
 
+  // The English page's "Ahead" row (ProfileIdentity) names the first event
+  // of this list once the year is worked out, so it never shows an event
+  // the finished list puts second.
+  const leadLine = timeline[0]?.line ?? null;
+  const yearSettled = Boolean(chart) && !yearBusy;
+  useEffect(() => {
+    if (locale !== 'en') return;
+    announceYearAheadLead(chart && yearSettled ? { chartId: chart.id, line: leadLine } : null);
+  }, [locale, chart?.id, yearSettled, leadLine]);
+
   if (!chart) {
     return (
       // Until this browser's storage is read, the panel says so: a browser
@@ -305,7 +316,7 @@ export default function ProfileDashboard({ locale: rawLocale = 'en' }: Props) {
         </div>
       </div>
 
-      <div class="shell pfd__year">
+      <div class="shell pfd__year" id="year-ahead">
         <div class="core pfd__core">
           <div class="pfd__head">
             <h2>{t(locale, 'pfdYearAhead')}</h2>

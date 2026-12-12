@@ -4,6 +4,7 @@ import { keepCloseRoute } from './ProfileKeepClose';
 import { nextLine, whenLabel } from './ProfilePeople';
 import { takeCardFromLocation } from './ProfileCardInbox';
 import ProfileIdentity from './ProfileIdentity';
+import { chartHomeWheelInput } from './profile-home/ChartHomeWheel';
 import PlacementList, { cardPlacements, chartPlacements } from '../components/PlacementList';
 import ProfilePeople from './ProfilePeople';
 import ProfileKeepClose from './ProfileKeepClose';
@@ -40,10 +41,47 @@ function chart(timeKnown: boolean, sun = 141.3): SavedChart {
 }
 
 describe('your page header', () => {
-  it('renders the plain introduction before the browser has been read', () => {
-    const html = render(<ProfileIdentity />);
-    expect(html).toContain('<h1 class="display">Your charts, today and ahead.</h1>');
-    expect(html).not.toContain('Your page');
+  it('draws all three states before the browser has been read, under one headline', () => {
+    const html = render(
+      <ProfileIdentity
+        sunSignLines={{ leo: 'Today may draw more attention to daily work.' }}
+        datedSunSignLines={{ leo: 'The December 10, 2026 edition may draw more attention to daily work.' }}
+        editionDate="2026-12-10"
+      />,
+    );
+    // ProfilePrepaint marks the state on the root; the stylesheet shows it.
+    expect(html.match(/<h1\b/gu)).toHaveLength(1);
+    expect(html).toContain('<span class="pf-home__title-text">This is where your chart lives.</span>');
+    for (const state of ['none', 'sun', 'chart']) {
+      expect(html).toContain(`data-pf-body="${state}"`);
+      expect(html).toContain(`data-pf-rows="${state}"`);
+    }
+    // The twelve signs are links a guide's profile hook would also make.
+    expect(html.match(/href="\/profile\/\?sun=[a-z]+"/gu)).toHaveLength(12);
+    // Without a browser there is no edition day to trust: the line is dated.
+    expect(html).toContain('>The December 10, 2026 edition may draw more attention to daily work.</span>');
+    // Nothing that belongs to a chart marked as yours before one is read.
+    expect(html).not.toContain('data-card-share-toggle');
+    expect(html).not.toContain('data-today-lead');
+    // No control that would do nothing yet: "Edit" and the photo disc become
+    // buttons once the profile is read, so waiting for one waits for that.
+    expect(html).not.toContain('aria-label="Edit profile"');
+    expect(html).not.toMatch(/<button[^>]*aria-label="(?:Add|Change) profile photo"/u);
+    // "Not your sign?" holds its place under the Sun ring, a button only
+    // once a kept sign has been read.
+    expect(html).toContain('<span class="pf-quiet pf-home__change" aria-hidden="true">Not your sign?</span>');
+    expect(html).not.toMatch(/<button[^>]*>Not your sign\?<\/button>/u);
+  });
+
+  it('draws only what a saved chart settles on the wheel', () => {
+    const known = chartHomeWheelInput(chart(true));
+    expect(known.bodies.map((row) => row.body)).toEqual(['Sun', 'Moon']);
+    expect(known.asc).toBe(133.6);
+    expect(known.cusps?.[0]).toBe(120);
+    const unknown = chartHomeWheelInput(chart(false));
+    // With no birth time the date does not settle the Moon, the angles or the houses.
+    expect(unknown.bodies.map((row) => row.body)).toEqual(['Sun']);
+    expect([unknown.asc, unknown.mc, unknown.cusps]).toEqual([null, null, null]);
   });
 
   it('states Sun, Moon and rising only as far as the chart settles them', () => {

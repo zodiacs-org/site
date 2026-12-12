@@ -21,9 +21,13 @@ import LivingChartTimeline from '../../islands/living-chart/LivingChartTimeline'
 import { hasDailyChartEmailProvider } from '../../lib/email/daily-config';
 import { accountSyncV2Enabled as isAccountSyncV2Enabled } from '../../lib/account-v2/feature-flags';
 import { livingChartSyncEnabled } from '../../lib/living-chart/feature-flags';
+import publicationData from '../../data/daily-publication.json';
+import type { DailyPublication } from '../../lib/daily-publication';
+import { datedEditionText } from '../../lib/edition-freshness';
 import '../../styles/calculator.css';
 import '../../styles/profile-home.css';
 import '../../styles/profile-page.css';
+import '../../styles/profile-home-states.css';
 
 const dailyEmailEnabled = hasDailyChartEmailProvider(process.env);
 const syncConfigured = Boolean(import.meta.env.PUBLIC_SUPABASE_URL && (import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY || import.meta.env.PUBLIC_SUPABASE_ANON_KEY));
@@ -41,6 +45,23 @@ const accountSavesSurfaceEnabled = syncConfigured && accountSavesEnabled({
 const savedRecordsSurfaceEnabled = savedRecordsEnabled({
   PUBLIC_SAVED_RECORDS_ENABLED: process.env.PUBLIC_SAVED_RECORDS_ENABLED,
 });
+
+// Today's line for each Sun sign, from the edition Today prints, for the
+// head's "Today for {sign}" row; the dated wording is for a day the edition
+// is no longer current (EditionFreshnessGuard).
+const publication = publicationData as DailyPublication;
+const sunSignLines = Object.fromEntries(publication.signs.map((entry) => [entry.sign, entry.todayLine.text]));
+const datedSunSignLines = Object.fromEntries(
+  publication.signs.map((entry) => [entry.sign, datedEditionText(entry.todayLine.text, publication.date)]),
+);
+
+const keptNote = livingChartSurfaceEnabled
+  ? livingChartSyncPrivacyEnabled
+    ? 'Living Chart saves start on this device. You can separately choose account sync, turn it off again, edit or delete entries, and export at any time.'
+    : 'New Living Chart sync choices are paused. Existing consent may continue syncing until you turn it off; device saves can still be exported or deleted.'
+  : accountSyncV2Enabled
+    ? 'On-device means: clearing browser data clears local-only saves. An optional account can encrypt and synchronize one explicitly selected self chart.'
+    : 'On-device means: clearing your browser data clears local-only saves. Sign in to sync saved charts and removals across devices.';
 ---
 <Base
   clientUi
@@ -48,23 +69,21 @@ const savedRecordsSurfaceEnabled = savedRecordsEnabled({
   description="Open your saved birth charts, see what is active today, and keep the people and patterns you return to in one place."
   path="/profile/"
   privateSurface={accountSyncV2Enabled || livingChartSurfaceEnabled}
+  editionDate={publication.date}
 >
-  <section class="section--tight container pf-page">
-    <ProfilePrepaint />
+  <section class="section--tight container pf-page pf-page--home">
+    <ProfilePrepaint home />
     <ProfileCardInbox accountBound={accountSyncV2Enabled} client:load />
 
-    <ProfileIdentity accountBound={accountSyncV2Enabled} client:load />
-
-    <ProfileSafety syncConfigured={syncConfigured} accountBound={accountSyncV2Enabled} client:load />
-
-    <nav class="pf-page-nav" aria-label="On your page">
-      <a href="/today/">Today <span aria-hidden="true">↗</span></a>
-      <a href="#saved-charts">Saved charts <span aria-hidden="true">↓</span></a>
-      <a href="#living-chart">Timeline <span aria-hidden="true">↓</span></a>
-    </nav>
-
-
-    <ProfileKeepClose accountBound={accountSyncV2Enabled} client:idle />
+    {/* The head: nobody yet, a remembered Sun sign, or a chart marked as
+        yours, with the rows that point further down the page. */}
+    <ProfileIdentity
+      accountBound={accountSyncV2Enabled}
+      sunSignLines={sunSignLines}
+      datedSunSignLines={datedSunSignLines}
+      editionDate={publication.date}
+      client:load
+    />
 
     <ProfileSunSignCapture client:load />
 
@@ -93,17 +112,10 @@ const savedRecordsSurfaceEnabled = savedRecordsEnabled({
 
     <AccountSyncV2Panel enabled={accountSyncV2Enabled} client:load />
 
-    <aside class="pf-note">
-      <p class="mono">
-        {livingChartSurfaceEnabled
-          ? livingChartSyncPrivacyEnabled
-            ? 'Living Chart saves start on this device. You can separately choose account sync, turn it off again, edit or delete entries, and export at any time.'
-            : 'New Living Chart sync choices are paused. Existing consent may continue syncing until you turn it off; device saves can still be exported or deleted.'
-          : accountSyncV2Enabled
-            ? 'On-device means: clearing browser data clears local-only saves. An optional account can encrypt and synchronize one explicitly selected self chart.'
-            : 'On-device means: clearing your browser data clears local-only saves. Sign in to sync saved charts and removals across devices.'}
-      </p>
-    </aside>
+    <ProfileKeepClose accountBound={accountSyncV2Enabled} client:idle />
+
+    {/* Last: where all of this is kept, with backup, restore and sign-in. */}
+    <ProfileSafety syncConfigured={syncConfigured} accountBound={accountSyncV2Enabled} note={keptNote} client:load />
   </section>
 <section class="section--tight container"><ReturnToolLinks locale="en" /></section>
 </Base>
