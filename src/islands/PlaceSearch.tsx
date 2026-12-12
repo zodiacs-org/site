@@ -50,12 +50,18 @@ export default function PlaceSearch({
   const debounce = useRef<ReturnType<typeof setTimeout>>();
   const requestToken = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const chipRef = useRef<HTMLInputElement>(null);
   const focusChip = useRef(false);
+  const focusSearch = useRef(false);
 
   // After a keyboard or pointer choice the combobox is replaced by the chip;
   // focus follows to the same field instead of falling back to the body.
   useEffect(() => {
+    if (!selected && focusSearch.current) {
+      focusSearch.current = false;
+      inputRef.current?.focus();
+    }
     if (!selected || !focusChip.current) return;
     focusChip.current = false;
     chipRef.current?.focus();
@@ -129,9 +135,14 @@ export default function PlaceSearch({
 
   function onKeyDown(e: KeyboardEvent) {
     if (!open) return;
-    if (e.key === 'ArrowDown' && results.length) { e.preventDefault(); setActive((a) => Math.min(a + 1, results.length - 1)); }
-    else if (e.key === 'ArrowUp' && results.length) { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-    else if (e.key === 'Enter') { e.preventDefault(); if (results[active]) choose(results[active]); }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && results.length) {
+      e.preventDefault();
+      const next = Math.max(0, Math.min(active + (e.key === 'ArrowDown' ? 1 : -1), results.length - 1));
+      setActive(next);
+      // Focus stays in the combobox. Reveal its active descendant in the list
+      // and, when needed, above the phone dock (the page's scroll padding).
+      listRef.current?.children[next]?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    } else if (e.key === 'Enter') { e.preventDefault(); if (results[active]) choose(results[active]); }
     else if (e.key === 'Escape') setOpen(false);
   }
 
@@ -145,8 +156,12 @@ export default function PlaceSearch({
     return (
       <div class="place place--selected">
         <span class="place__chip">
-          <input id={id} ref={chipRef} class="place__chip-value" readOnly value={chipValue} />
-          <button type="button" class="place__clear" aria-label={t(locale, 'placeChange')} onClick={() => onSelect(null)}>×</button>
+          <input id={id} ref={chipRef} class="place__chip-value sr-only" readOnly value={chipValue} />
+          <span class="place__chip-label" aria-hidden="true">{chipValue}</span>
+          <button type="button" class="place__clear" aria-label={t(locale, 'placeChange')} onClick={() => {
+            focusSearch.current = true;
+            onSelect(null);
+          }}>×</button>
         </span>
       </div>
     );
@@ -202,7 +217,7 @@ export default function PlaceSearch({
         </div>
       )}
       {open && (
-        <ul class="place__list" id={`${id}-list`} role="listbox">
+        <ul ref={listRef} class="place__list" id={`${id}-list`} role="listbox">
           {results.length ? (
             results.map((c, i) => {
               const distinction = distinctLabels ? distinctions[i] : undefined;
@@ -215,7 +230,7 @@ export default function PlaceSearch({
                   aria-selected={i === active}
                   tabIndex={-1}
                   class={i === active ? 'place__option is-active' : 'place__option'}
-                  onMouseEnter={() => setActive(i)}
+                  onMouseMove={() => setActive(i)}
                   onClick={() => choose(c)}
                 >
                   <span class="place__name">{c.name}</span>
