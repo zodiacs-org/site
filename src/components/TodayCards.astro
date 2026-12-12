@@ -1,0 +1,110 @@
+---
+/**
+ * Today in three cards (owner-approved 2026-12-10): on a phone with a
+ * remembered Sun sign, the day's three passages for that sign, one card
+ * each, in the words of /horoscopes/{sign}/, then an ending card. All twelve
+ * signs are in the static page; the page's stylesheet shows the one sign
+ * the head script found, and only that sign's cards paint their pictures.
+ * The ending card's rings, count and next event are written again on the
+ * reader's clock by src/lib/today/cards.mjs, in place, after parsing; the
+ * count and the next event each lie over a hidden copy of the longest they
+ * can be, so the card's height is the server's.
+ */
+import EditionText from './EditionText.astro';
+import { PLANET_GLYPH } from '../lib/glyphs/paths';
+import { editionDateLabel } from '../lib/edition-freshness';
+import { RING_SLOTS, leadAndRest, readCountSentence, weekdayOf } from '../lib/today/cards.mjs';
+
+export interface TodayCardSection {
+  heading: string;
+  body: string;
+  planet?: { body: string; sign?: string; title: string };
+}
+
+export interface TodayCardRow {
+  slug: string;
+  name: string;
+  hue: string;
+  sections: TodayCardSection[];
+}
+
+interface Props {
+  rows: TodayCardRow[];
+  /** The edition's lunation in UTC days, as `lunationRings` gives it. */
+  rings: { days: string[]; fullIndex: number; labels: { newMoon: string; full: string; next: string } };
+  /** The next event after the edition's noon, in UTC, as one sentence. */
+  nextSky: string | null;
+  /** The longest sentence that line can come to hold (`nextSkyRoom`), kept as its room. */
+  nextSkyRoom: string | null;
+  editionDate: string;
+  confidence: string;
+}
+
+const { rows, rings, nextSky, nextSkyRoom, editionDate, confidence } = Astro.props;
+const weekday = weekdayOf(editionDate);
+const datedLabel = editionDateLabel(editionDate);
+const ringClass = (index: number) => [
+  index < rings.days.length ? '' : 'o',
+  index === rings.fullIndex ? 'f' : '',
+].filter(Boolean).join(' ') || undefined;
+---
+<div class="today-cards" data-today-cards>
+  {rows.map((row) => (
+    <div
+      class="today-cards__row"
+      data-sign={row.slug}
+      role="group"
+      aria-label={`${row.name}, the day’s reading in three parts`}
+      style={`--sign:${row.hue};--disc:url('/assets/zodiac-icons/128/${row.slug}.webp');--today-art:url('/assets/sign-card/${row.slug}-720.webp')`}
+    >
+      {row.sections.slice(0, 3).map((section, index) => {
+        const { lead, rest } = leadAndRest(section.body);
+        const id = `today-card-${row.slug}-${index + 1}`;
+        const next = row.sections[index + 1]?.heading;
+        return (
+          <article class="today-cards__card" id={id} tabindex="-1" aria-labelledby={`${id}-h`}>
+            <span class="today-cards__ticks" aria-hidden="true">{[0, 1, 2].map((tick) => <i class={tick <= index ? 'on' : undefined} />)}</span>
+            <p class="today-cards__who"><span class="today-cards__disc" aria-hidden="true" /><span class="today-cards__name">{row.name}</span><span class="today-cards__count">{index + 1} of 3</span></p>
+            <h3 class="today-cards__part" id={`${id}-h`}>{section.heading}</h3>
+            <p class="today-cards__basis">
+              {section.planet && (section.planet.sign
+                ? <span class="today-cards__planet" style={`--planet:url('/assets/zodiac-icons/48/${section.planet.sign}.avif')`}>{section.planet.title}</span>
+                : <span class="today-cards__planet today-cards__planet--glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={PLANET_GLYPH[section.planet.body] ?? ''} />{section.planet.title}</span>)}
+              <span class="today-cards__confidence">{confidence}</span>
+            </p>
+            <p class="today-cards__lead">{lead}</p>
+            {rest && <p class="today-cards__rest">{rest}</p>}
+            <p class="today-cards__foot">
+              <button type="button" class="today-cards__go" data-today-cards-go aria-label={next ? `Next: ${next}` : 'Done'}>
+                {next ? 'Next' : 'Done'}<span class="today-cards__orb" aria-hidden="true">→</span>
+              </button>
+            </p>
+          </article>
+        );
+      })}
+      <article class="today-cards__card today-cards__end" id={`today-card-${row.slug}-end`} tabindex="-1" aria-labelledby={`today-card-${row.slug}-end-h`}>
+        <span class="today-cards__ticks" aria-hidden="true"><i class="on" /><i class="on" /><i class="on" /></span>
+        <p class="today-cards__part">{weekday}, read</p>
+        <h3 class="today-cards__done" id={`today-card-${row.slug}-end-h`}>
+          <EditionText current={`That is today, ${row.name}.`} dated={`That is the ${datedLabel} reading, ${row.name}.`} editionDate={editionDate} />
+        </h3>
+        {/* The full Moon's date sits over its ring and the two new Moons'
+            under the ends, so the three never meet on a narrow card. */}
+        <div class="today-lunation" aria-hidden="true">
+          <span class="today-lunation__full" style={`--at:${rings.fullIndex}`}><span>{rings.labels.full}</span></span>
+          <span class="today-lunation__rings">{Array.from({ length: RING_SLOTS }, (_, index) => <i class={ringClass(index)} />)}</span>
+          <span class="today-lunation__ends"><span>{rings.labels.newMoon}</span><span>{rings.labels.next}</span></span>
+        </div>
+        <p class="today-lunation__count"><span data-today-read-count>{readCountSentence(0)}</span><span class="today-lunation__room" aria-hidden="true">{readCountSentence(RING_SLOTS)}</span></p>
+        {nextSky && (
+          <div class="today-cards__sky">
+            <p class="today-cards__kicker">Next in the sky</p>
+            <p class="today-cards__next"><span data-today-next-sky>{nextSky}</span><span class="today-cards__room" aria-hidden="true">{nextSkyRoom ?? nextSky}</span></p>
+          </div>
+        )}
+        <p class="today-cards__fine">Sun-sign reading. {confidence}.</p>
+      </article>
+    </div>
+  ))}
+  <a class="today-cards__all" href="#today-sky">The whole sky today <span aria-hidden="true">↓</span></a>
+</div>

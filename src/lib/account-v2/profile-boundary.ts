@@ -53,6 +53,13 @@ export const ACCOUNT_BOUNDARY_PROFILE_KEYS = [
  */
 const REMEMBERED_SIGN_KEYS = ['zodiacs:today-sun-sign:v1', 'zodiacs:last-sign-guide:v1'] as const;
 
+/**
+ * Today's own record in this browser: the visit count and the local dates on
+ * which Today's three cards were read to the end (src/lib/today/cards.mjs).
+ * Browser state like the remembered signs, so it leaves with them.
+ */
+const TODAY_RECORD_KEYS = ['zodiacs.today.v1'] as const;
+
 interface LocalProfileArchiveV1 {
   version: typeof ARCHIVE_VERSION;
   accountId: string;
@@ -240,6 +247,7 @@ export function clearAccountDataFromDevice(
     FIRST_READING_STORAGE_KEY,
     ...livingChartSyncMetadataKeys(accountId),
     ...REMEMBERED_SIGN_KEYS,
+    ...TODAY_RECORD_KEYS,
   ];
   let before: Map<string, string | null> | null = null;
   try {
@@ -257,6 +265,8 @@ export function clearAccountDataFromDevice(
     livingChartSyncMetadataKeys(accountId).forEach((key) => storage.removeItem(key));
     // This browser's owner chose to clear it: the remembered signs go too (see REMEMBERED_SIGN_KEYS).
     REMEMBERED_SIGN_KEYS.forEach((key) => storage.removeItem(key));
+    // So do the days Today's cards were read (see TODAY_RECORD_KEYS).
+    TODAY_RECORD_KEYS.forEach((key) => storage.removeItem(key));
   } catch {
     if (before) restoreSnapshot(storage, before);
     return { ok: false, restoredPreviousArchive: false };

@@ -93,6 +93,8 @@ interface Props {
    * after its picker, so the answer leads and the reason follows.
    */
   about?: ComponentChildren;
+  /** Today in three cards for each sign (Astro's `cards` slot), handed to the Sun-sign brief. */
+  cards?: ComponentChildren;
 }
 
 export default function TodayBrief({
@@ -105,6 +107,7 @@ export default function TodayBrief({
   livingChartSyncEnabled = false,
   generatorVersion,
   about,
+  cards,
 }: Props) {
   const { profile, ready } = useProfile();
   const editionLabel = useMemo(() => dateLabel(editionDate), [editionDate]);
@@ -424,6 +427,7 @@ export default function TodayBrief({
               sunSignHouses={sunSignHouses}
               editionDate={editionDate}
               about={about}
+              cards={cards}
             />
 
           </>

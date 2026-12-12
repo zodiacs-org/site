@@ -21,7 +21,8 @@ bounces, shakes, parallax and infinite loops.
 Marks always arrive. Cards, tiles and rows may rise once on pages people
 visit occasionally, and on the horoscope pages. Words, controls, heroes and
 results never wait, and Today never moves, except the sign card's clock face
-on a phone, which turns with the scroll by the owner's request (see The dial turn).
+on a phone, which turns with the scroll by the owner's request (see The dial turn),
+and its three cards, which the reader swipes (see Today's cards).
 
 | Thing | Motion |
 | --- | --- |
@@ -290,11 +291,22 @@ a carved piece standing above the dial.
 
 | Part | Rule |
 | --- | --- |
-| Where | The stored or chosen sign's card on Today (up to 760px wide) and the "Your sign" card on the Signs tab (up to 640px). Nowhere else. |
+| Where | The stored or chosen sign's cards on Today (up to 760px wide; each of the three reading cards and the ending card) and the "Your sign" card on the Signs tab (up to 640px). Nowhere else. |
 | How | The clock face turns 3.2 degrees clockwise about the centre of the circle its band of discs lies on, so the discs travel along the band and never come nearer the figure. The turn follows the page's scroll: at rest at the top of the page, turned fully once the page has scrolled 240px, slowing to a stop (`cubic-bezier(.333, .667, .667, 1)`). Scrolling back turns it back. It does not follow the card's place on the screen, which moves with the height of each day's text above it. The figure and its cast shadow do not move. |
 | What changes | The `rotate` of the card's `::before` only, on the compositor, driven by the page's own CSS scroll timeline. No script, no layout change. |
 | Reduced motion, and browsers without scroll-driven animations | The still card, the only picture they fetch. |
 | Code | `src/lib/sign-card-glide.mjs` (numbers and CSS, held to the still's placement by `sign-card-glide.test.ts`); the two picture layers come from `scripts/build-sign-art.mjs`. |
+
+## Today's cards
+
+By the site owner's approval (10 December 2026), a phone that remembers a
+sign opens Today on that sign's reading as three cards in a row and an
+ending card. The row swipes by its own native scroll, snapping card by card;
+no script drags it. Next and Done move it one card with the browser's smooth
+scroll, and with reduced motion they jump. Nothing else on the cards moves:
+the clock face turns with the page's scroll as on the sign card (The dial
+turn), not card by card, and an ending ring fills in place, without motion.
+Code: `src/components/TodayCards.astro`, `src/lib/today/cards.mjs`.
 
 ## Files
 

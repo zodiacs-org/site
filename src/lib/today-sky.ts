@@ -310,6 +310,22 @@ export function comingUp(
     .sort((a, b) => a.at.localeCompare(b.at));
 }
 
+/**
+ * A coming event as the start of a plain sentence, for the line that says
+ * what happens next ("Neptune turns direct", "The full moon falls in
+ * Cancer"). The time is added by whoever knows the reader's clock.
+ */
+export function comingEventSentence(event: ComingEvent): string {
+  const name = (body: string) => (body === 'Sun' || body === 'Moon' ? `The ${body}` : body);
+  const title = event.title;
+  if (event.kind === 'station') return title.replace(/^(.+) stations (\w+)$/u, (_, body: string, type: string) => `${name(body)} turns ${type}`);
+  if (event.kind === 'ingress') return `${name(event.body)} enters ${signWord(event.sign)}`;
+  if (event.kind === 'lunation') return `The ${title.split(' ')[0].toLowerCase()} moon falls in ${signWord(event.sign)}`;
+  if (event.kind === 'eclipse') return `A ${title.replace(/ in .*$/u, '').toLowerCase()} peaks in ${signWord(event.sign)}`;
+  const type = title.slice(event.body.length + 1, title.length - (event.other?.length ?? 0) - 1);
+  return `${name(event.body)} and ${event.other === 'Sun' || event.other === 'Moon' ? `the ${event.other}` : event.other} form an exact ${type}`;
+}
+
 /** The first eclipse after the edition, for the line under the calendar. */
 export function nextEclipse(daily: Daily, eclipses: readonly EclipseRecord[]): EclipseRecord | null {
   const start = daily.snapshotAt ?? `${daily.date}T12:00:00.000Z`;
