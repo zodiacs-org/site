@@ -2203,7 +2203,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   }, [chart, computedInput, mode, profileRevision, sunSign?.slug]);
 
   useEffect(() => {
-    if (savePromptOpen) saveNameRef.current?.focus();
+    if (savePromptOpen && saveNameRef.current) {
+      saveNameRef.current.focus({ preventScroll: true });
+      saveNameRef.current.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
   }, [savePromptOpen]);
 
   function chartIdentity() {
@@ -2229,7 +2232,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   function isConnectedSaveControl(candidate: EventTarget | null | undefined): candidate is HTMLElement {
     return candidate instanceof HTMLElement
       && candidate.isConnected
-      && candidate.hasAttribute('data-save-chart');
+      && (candidate.hasAttribute('data-save-chart')
+        || (candidate.hasAttribute('data-chart-reveal-save') && candidate.getClientRects().length > 0));
   }
 
   function saveFocusFallback(): HTMLElement | null {
@@ -2257,6 +2261,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       if (daily) {
         daily.focus({ preventScroll: true });
         daily.scrollIntoView({ block: 'center', behavior: 'instant' });
+      } else if (returnTarget instanceof HTMLElement && returnTarget.hasAttribute('data-chart-reveal-save')) {
+        returnTarget.focus({ preventScroll: true });
+        returnTarget.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
       } else returnTarget?.focus();
     });
   }
