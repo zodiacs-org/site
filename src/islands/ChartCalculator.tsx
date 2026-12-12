@@ -1,3 +1,4 @@
+import ActionArrow from '../components/ActionArrow';
 import { BirthTimeWindowEntry } from './BirthTimeWindowEntry';
 import { CheckOurMath, ResultOpening } from './ChartTrust';
 /**
@@ -676,6 +677,21 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     clearResult();
     setBusy(false);
     focusAfterComputeRef.current = false;
+  }
+
+  function changeTimeKnown(value: boolean) {
+    invalidateProfileHandoff();
+    setTimeKnown(value);
+    if (!value) setFieldErrors((current) => current.time ? { ...current, time: false } : current);
+  }
+
+  function addBirthTime() {
+    changeTimeKnown(true);
+    requestAnimationFrame(() => {
+      const input = formRef.current?.querySelector<HTMLInputElement>('#birth-time');
+      input?.focus({ preventScroll: true });
+      input?.scrollIntoView({ block: 'center' });
+    });
   }
 
   // ── Chart Explorer state (full mode) ──
@@ -2458,7 +2474,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         {formSummary && (
           <button type="button" class="bc-edit" aria-controls="bc-birth-details" aria-expanded={editingDetails}
             onClick={() => setEditingDetails(!editingDetails)}>
-            <span>Birth details · {formSummary.writtenJulianDate ?? formSummary.date} · {formSummary.timeKnown ? formSummary.time : 'Time unknown'} · {formSummary.city.name}</span>
+            <span>Birth details · {formSummary.writtenJulianDate ?? formSummary.date} · {formSummary.timeKnown ? formSummary.time : 'Time unknown'} · {[formSummary.city.name, formSummary.city.admin1, formSummary.city.country].filter(Boolean).join(', ')}</span>
             <strong>{editingDetails ? 'Close' : 'Edit'}</strong>
           </button>
         )}
@@ -2493,11 +2509,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                 setTime(value);
                 setFieldErrors((current) => current.time ? { ...current, time: false } : current);
               }}
-              onTimeKnownChange={(value) => {
-                invalidateProfileHandoff();
-                setTimeKnown(value);
-                if (!value) setFieldErrors((current) => current.time ? { ...current, time: false } : current);
-              }}
+              onTimeKnownChange={changeTimeKnown}
               onCityChange={(value) => {
                 invalidateProfileHandoff();
                 setCity(value);
@@ -2534,7 +2546,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                   ? otherSubjectCopy.submit
                   : t(locale, 'getBirthChart')}
             </span>
-            <span class="orb">↗</span>
+            <ActionArrow />
           </button>
           <p class="calc__privacy">
             {subjectMode === 'other' ? otherSubjectCopy.privacy : t(locale, 'privacyDevice')}
@@ -2680,6 +2692,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                         </a>
                       ))}
                     </div>
+                  </div>
+                );
+              }
+              if (kind === 'rising' && lon === null && !chart.input.timeKnown && mode === 'full' && locale === 'en') {
+                return (
+                  <div class="three-card three-card--time" key={kind}>
+                    <span>Rising needs a birth time.</span>
+                    <button type="button" onClick={addBirthTime}>Add birth time</button>
                   </div>
                 );
               }
@@ -3179,7 +3199,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                   data-share-placement
                 >
                   <span>{shareActionStatusLabel}</span>
-                  <span class="orb">↗</span>
+                  <ActionArrow />
                 </button>
                 <a
                   class="btn btn--ghost"
@@ -3199,7 +3219,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                     return fragment ? `${localizePath(locale, '/birth-chart/')}#${fragment}` : null;
                   }) : undefined}
                   data-birth-chart-handoff
-                ><span>{t(locale, 'getBirthChart')}</span><span class="orb">↗</span></a>
+                ><span>{t(locale, 'getBirthChart')}</span><ActionArrow /></a>
               </>
             )}
           </div>
@@ -3241,7 +3261,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                   data-share-options
                 >
                   <span>{t(locale, 'shareChart')} · {t(locale, 'chartActionsMore')}</span>
-                  <span class="orb">↗</span>
+                  <ActionArrow />
                 </button>
                 <div class="calc__more-copy" data-calculation-receipt-export>
                     <button

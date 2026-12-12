@@ -471,7 +471,7 @@ describe('an untimed Moon sign verified across the birth date', () => {
         moonCandidates, localizePath, signName, signBySlug, signForLongitude, signIcon, formatLongitude,
         showsEnglishInterpretation: true, readBigThree: null,
         // The Sun card's lockup ring (RingTurn) is fetched after a calculation starts; not yet here.
-        mode, RingTurn: null, ringSign: null, resultCount: 1,
+        mode, RingTurn: null, ringSign: null, resultCount: 1, addBirthTime: () => {},
         // The English full result's opening line (ChartMirror) arrives with the result, with a line under each label.
         mirror: mode === 'full' ? chartMirrorModule : null, resultSubject: 'self',
       })));
@@ -496,6 +496,8 @@ describe('an untimed Moon sign verified across the birth date', () => {
       expect(cards.join('')).not.toContain(noon);
       // With the time known, the same instant's degree is the Moon's, and the card gives it.
       const timedCards = hero(known, mode);
+      expect(cards.join('').includes('Add birth time')).toBe(mode === 'full');
+      expect(timedCards.join('')).not.toContain('Add birth time');
       expect(timedCards.join('')).not.toContain('data-moon-sign-only');
       expect(timedCards.find((card) => card.includes(noon))).toContain('three-card__deg');
     }
@@ -717,12 +719,13 @@ describe('birth chart form and reading level', () => {
   it('lets a native button expand and collapse the current result’s birth details', () => {
     const summary = componentJsx('formSummary &&');
     let editingDetails = false;
+    const example = input('1990-06-15', 'UTC', false);
     const button = () => summary({
-      h, formSummary: input('1990-06-15', 'UTC', false), editingDetails,
+      h, formSummary: { ...example, city: { ...example.city, admin1: 'Region', country: 'Country' } }, editingDetails,
       setEditingDetails: (next: boolean) => { editingDetails = next; },
     }) as VNode<{ type: string; onClick: () => void }>;
     expect(render(button())).toContain('aria-controls="bc-birth-details" aria-expanded="false"');
-    expect(render(button())).toContain('Time unknown');
+    expect(render(button())).toContain('Time unknown · Synthetic place, Region, Country');
     expect(render(button())).toContain('<strong>Edit</strong>');
     expect(button().type).toBe('button');
     expect(button().props.type).toBe('button');

@@ -44,7 +44,7 @@ try{
   for(const img of await page.locator('.cg-page img').all()){
    await img.scrollIntoViewIfNeeded();await img.evaluate(async image=>{if(!image.complete)await image.decode();});
    const seen=await img.evaluate(image=>({src:image.getAttribute('src'),width:Number(image.getAttribute('width')),height:Number(image.getAttribute('height')),naturalWidth:image.naturalWidth,naturalHeight:image.naturalHeight,alt:image.alt}));
-   assert.ok(seen.src.startsWith('/assets/ai/showcase/20261208/'),seen.src);
+   assert.ok(seen.src.startsWith('/assets/ai/showcase/20261211/'),seen.src);
    const size=sizes.get(seen.src.split('/').pop());assert.ok(size,seen.src+' is in the manifest');
    assert.deepEqual({width:seen.width,height:seen.height},size,seen.src+' reserves its size');
    assert.deepEqual({width:seen.naturalWidth,height:seen.naturalHeight},size,seen.src+' decoded at its size');
