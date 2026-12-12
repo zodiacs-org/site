@@ -1,0 +1,93 @@
+/**
+ * Local regression for the birthplace combobox and chart confirmation.
+ * Run against a local site with ZODIACS_TEST_BASE_URL set to its origin.
+ * Set BROWSER=webkit to repeat with a Playwright WebKit installation.
+ */
+import assert from 'node:assert/strict';
+import { chromium, webkit } from 'playwright-core';
+import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
+
+const origin = new URL(process.env.ZODIACS_TEST_BASE_URL ?? 'http://127.0.0.1:4321').origin;
+assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname));
+const browser = process.env.BROWSER === 'webkit'
+  ? await webkit.launch()
+  : await chromium.launch({ executablePath: await findChromium(), args: STABLE_CHROMIUM_ARGS });
+
+try {
+  for (const [width, height] of [[1363, 936], [390, 844], [320, 700]]) {
+    const page = await browser.newPage({
+      viewport: { width, height }, isMobile: width < 800, hasTouch: width < 800,
+      reducedMotion: 'reduce', locale: 'en-US',
+    });
+    try {
+      await page.route('**/*', (route) => new URL(route.request().url()).origin === origin
+        ? route.continue() : route.abort());
+      await page.goto(origin + '/birth-chart/', { waitUntil: 'domcontentloaded', timeout: 60_000 });
+      const input = page.locator('#place[role=combobox]');
+      const label = page.locator('.calc__form .place__chip-label');
+      const submit = page.locator('.calc__form .calc__submit');
+      await page.waitForFunction(() => {
+        const field = document.querySelector('#birth-date');
+        return field && !field.closest('astro-island[ssr]');
+      });
+      await page.evaluate(() => document.fonts.ready);
+      assert.ok(await submit.locator('.orb[aria-hidden=true] svg').isVisible());
+      await page.locator('#birth-date').fill('1992-08-10');
+      await page.locator('.calc__form .field__time-switch').check();
+      await input.fill('Florence');
+      await page.locator('#place-opt-5').waitFor();
+      const arrow = async (direction) => {
+        await input.press(direction);
+        const state = await input.evaluate((field) => {
+          const option = document.getElementById(field.getAttribute('aria-activedescendant'));
+          const list = document.getElementById(field.getAttribute('aria-controls'));
+          const row = option.getBoundingClientRect();
+          const frame = list.getBoundingClientRect();
+          const dock = document.querySelector('.mobile-dock')?.getBoundingClientRect();
+          const limit = dock?.height ? dock.top : innerHeight;
+          return field === document.activeElement && option.getAttribute('aria-selected') === 'true'
+            && row.top >= Math.max(0, frame.top) - 1 && row.bottom <= Math.min(limit, frame.bottom) + 1;
+        });
+        assert.ok(state, width + ': active option must be visible and the combobox must retain focus');
+      };
+      for (let i = 0; i < 5; i++) await arrow('ArrowDown');
+      for (let i = 0; i < 5; i++) await arrow('ArrowUp');
+      await input.press('Enter');
+      await label.waitFor();
+      assert.match(await label.textContent(), /Tuscany, Italy/);
+      await page.locator('.calc__form .place__clear').click();
+      assert.ok(await input.evaluate((field) => document.activeElement === field),
+        'clearing the location must immediately focus the search field');
+      await input.fill('Florence');
+      await page.locator('#place-opt-5').waitFor();
+      for (let i = 0; i < 5; i++) await arrow('ArrowDown');
+      await input.press('Enter');
+      await label.waitFor();
+      assert.match(await label.textContent(), /Arizona, United States/);
+      assert.equal(await page.locator('#place').inputValue(), await label.textContent());
+      assert.ok(await label.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+      await submit.click();
+      const addTime = page.getByRole('button', { name: 'Add birth time', exact: true });
+      await addTime.waitFor();
+      assert.equal(await page.locator('.calc__three .three-card__sign').count(), 2);
+      if (width >= 960) {
+        assert.match(await page.locator('.bc-edit').innerText(), /Florence, Arizona, United States/);
+        assert.ok(await page.locator('.three-card--time').evaluate((el) => el.offsetWidth === el.parentElement.clientWidth));
+      }
+      await addTime.click();
+      await page.waitForFunction(() => document.activeElement === document.getElementById('birth-time'));
+      assert.equal(await page.locator('#birth-date').inputValue(), '1992-08-10');
+      assert.match(await label.textContent(), /Arizona, United States/);
+      await page.locator('#birth-time').fill('08:30');
+      await submit.click();
+      await page.locator('.calc__three .three-card__sign').nth(2).waitFor();
+      assert.equal(await addTime.count(), 0);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      console.log(browser.browserType().name(), width, 'passed');
+    } finally {
+      await page.close();
+    }
+  }
+} finally {
+  await browser.close();
+}

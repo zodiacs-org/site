@@ -9,6 +9,7 @@
  * sets the section heading, and `.demo` uses display: contents so the
  * wheel and the guide sit in the page's own grid.
  */
+import ActionArrow from '../components/ActionArrow';
 import Wheel from '../lib/wheel/Wheel';
 import { degreeInSign, formatLongitude, SIGNS, signEssence, signForLongitude, signName } from '../lib/signs';
 import { signTagline } from '../lib/sign-display';
@@ -454,7 +455,7 @@ export default function DemoChart({ locale = 'en' }: { locale?: CatalogLocale })
 
         <div class="demo__actions">
           <a class="btn btn--primary demo__cta" href={l10n ? localizePath(locale, '/birth-chart/') : '/birth-chart/'}>
-            <span>{l10n ? l10n.cta : 'See my birth chart'}</span><span class="orb">↗</span>
+            <span>{l10n ? l10n.cta : 'See my birth chart'}</span><ActionArrow />
           </a>
           <a class="textlink" href={l10n ? localizePath(locale, '/methodology/') : '/methodology/'} data-check-our-math>{t(locale, 'trustMath')} <span class="arr" aria-hidden="true">→</span></a>
         </div>
