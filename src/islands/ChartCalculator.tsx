@@ -144,6 +144,9 @@ const loadRingTurn = createModuleLoader(() => import('./RingTurn'));
 // The English full result's opening line and its sky emblem: fetched beside the
 // engine and waited for, like the readings, so it arrives with the result.
 const loadChartMirror = createModuleLoader(() => import('./ChartMirror'));
+// On a phone, the English full result opens with its five cards (ChartReveal):
+// fetched beside the engine and waited for, so they arrive with the result.
+const loadChartReveal = createModuleLoader(() => import('./ChartReveal'));
 const loadChartControls = createModuleLoader(() => import('./ChartActionDock'));
 const loadCalculatorReceipt = createModuleLoader(() => import('../lib/engine/calculator-receipt'));
 const loadNotices = createModuleLoader(() => import('../lib/chart-notices'));
@@ -377,6 +380,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const [houseSystem, setHouseSystem] = useState<HouseSystem>(initialField('#house-system')?.value === 'placidus'
     ? 'placidus' : 'whole');
   const [chart, setChart] = useState<Chart | null>(null);
+  // Only a confirmed addition to the current result has a comparison.
+  const [timeUpdate, setTimeUpdate] = useState<{ moonWasUncertain: boolean } | null>(null);
   const [engine2Notices, setEngine2Notices] = useState<Engine2NoticeItem[]>([]);
   const [editingDetails, setEditingDetails] = useState(false);
   const [resultCount, setResultCount] = useState(0);
@@ -384,6 +389,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const [Wheel, setWheel] = useState<Awaited<ReturnType<typeof loadWheel>>['default'] | null>(null);
   const [RingTurn, setRingTurn] = useState<Awaited<ReturnType<typeof loadRingTurn>> | null>(null);
   const [mirror, setMirror] = useState<Awaited<ReturnType<typeof loadChartMirror>> | null>(null);
+  const [reveal, setReveal] = useState<Awaited<ReturnType<typeof loadChartReveal>> | null>(null);
   // Read on the birthplace's own local mean time. Since engine rc.15 the
   // `lmt` flag says so too, whole minutes included; before, it marked only an
   // offset with seconds, which a whole-minute mean time lacked.
@@ -496,6 +502,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     clearPostChartContext();
     shareRuntimeRef.current.primary = undefined;
     setChart(null);
+    setTimeUpdate(null);
     setEditingDetails(false);
     setEngine2Notices([]);
     setOnMeanTime(false);
@@ -685,13 +692,36 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     if (!value) setFieldErrors((current) => current.time ? { ...current, time: false } : current);
   }
 
-  function addBirthTime() {
-    changeTimeKnown(true);
-    requestAnimationFrame(() => {
-      const input = formRef.current?.querySelector<HTMLInputElement>('#birth-time');
-      input?.focus({ preventScroll: true });
-      input?.scrollIntoView({ block: 'center' });
-    });
+  const timeDialog = useRef<HTMLDialogElement>(null);
+  const timeTrigger = useRef<HTMLElement | null>(null);
+
+  function addBirthTime(event: MouseEvent) {
+    const dialog = timeDialog.current;
+    if (!dialog || dialog.open || !currentResultOwner()) return;
+    timeTrigger.current = event.currentTarget as HTMLElement;
+    // Never suggest a previous or reference time as a supplied birth time.
+    const field = dialog.querySelector('input')!;
+    field.value = '';
+    dialog.showModal();
+    field.focus();
+  }
+
+  function confirmBirthTime(event: Event) {
+    event.preventDefault();
+    const dialog = timeDialog.current;
+    const value = dialog?.querySelector('input')?.value;
+    if (!dialog || !value || busy || !chart || !currentResultOwner() || !computedInput || computedInput.timeKnown) return;
+    const comparison = { moonWasUncertain: moonIsUncertain(chart) };
+    timeTrigger.current = null;
+    dialog.close();
+    // The result already owns the resolved date, including any calendar
+    // conversion. Only change the time, and only on explicit confirmation.
+    invalidateProfileHandoff();
+    setFromLink(false);
+    setTime(value);
+    setTimeKnown(true);
+    setFieldErrors({});
+    void runChart({ ...computedInput, time: value, timeKnown: true }, true, 'fresh', comparison);
   }
 
   // ── Chart Explorer state (full mode) ──
@@ -1550,6 +1580,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     input: RunInput,
     focusAfterCompute: boolean,
     source: ChartComputedSource = 'fresh',
+    comparison: { moonWasUncertain: boolean } | null = null,
   ) {
     advanceInputRevision();
     clearResult();
@@ -1614,6 +1645,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const mirrorReady = mode === 'full' && showsEnglishInterpretation
         ? loadChartMirror().catch(() => null)
         : null;
+      // Optional, and for phones only: a failed download leaves the result as it was.
+      const revealReady = mode === 'full' && showsEnglishInterpretation && globalThis.matchMedia?.('(width < 720px)').matches
+        ? loadChartReveal().catch(() => null)
+        : null;
       const engine = await loadEngine();
       if (!runIsCurrent()) return;
       await localTimeReady;
@@ -1629,6 +1664,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         const module = await mirrorReady;
         if (!runIsCurrent()) return;
         if (module) setMirror(module);
+      }
+      if (revealReady) {
+        const module = await revealReady;
+        if (!runIsCurrent()) return;
+        if (module) setReveal(module);
       }
       let receiptModule: Awaited<ReturnType<typeof loadCalculatorReceipt>> | null = null;
       if (mode === 'full') {
@@ -1705,6 +1745,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       };
       resultOwnerRef.current = owner;
       if (wheel) setWheel(() => wheel.default);
+      setTimeUpdate(comparison);
       setResultCount((count) => count + 1);
       setChart(result);
       setOnMeanTime(resolved.localMeanTime !== undefined);
@@ -1984,12 +2025,13 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     });
   }
 
-  async function openShareOptions() {
+  async function openShareOptions(trigger?: HTMLElement) {
     const owner = currentResultOwner();
     if (!owner || !shareInput) return;
-    shareReturnRef.current = document.activeElement instanceof HTMLElement
+    // A tap in WebKit need not focus the button that opened the dialog.
+    shareReturnRef.current = trigger ?? (document.activeElement instanceof HTMLElement
       ? document.activeElement
-      : null;
+      : null);
     try {
       const surface = await import('./ChartShareDialog');
       if (!resultIsCurrent(owner)) return;
@@ -2051,6 +2093,15 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     ? moonPhaseNameFromAngle((((moon.lon - sun.lon) % 360) + 360) % 360)
     : null;
   const asc = chart?.angles?.asc ?? null;
+  const timeChanges = timeUpdate && chart?.input.timeKnown && mode === 'full' && locale === 'en'
+    ? [
+        asc !== null && `${signName(signForLongitude(asc), 'en')} rising.`,
+        chart.houses?.cusps.length === 12 && 'The chart now shows all 12 houses.',
+        timeUpdate.moonWasUncertain && !moonIsUncertain(chart)
+          && !chart.flags.includes('dst-fold') && !chart.flags.includes('dst-gap')
+          && `The birth time places the Moon in ${moonLabel(chart, 'en')}.`,
+      ].filter(Boolean).join(' ')
+    : '';
   const sunSign = sun ? signForLongitude(sun.lon) : null;
   // The lockup ring on the Sun card turns to the Sun sign only as far as the
   // chart settles it (ring-front.ts), the rule every image made for one
@@ -2152,7 +2203,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   }, [chart, computedInput, mode, profileRevision, sunSign?.slug]);
 
   useEffect(() => {
-    if (savePromptOpen) saveNameRef.current?.focus();
+    if (savePromptOpen && saveNameRef.current) {
+      saveNameRef.current.focus({ preventScroll: true });
+      saveNameRef.current.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
   }, [savePromptOpen]);
 
   function chartIdentity() {
@@ -2178,7 +2232,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   function isConnectedSaveControl(candidate: EventTarget | null | undefined): candidate is HTMLElement {
     return candidate instanceof HTMLElement
       && candidate.isConnected
-      && candidate.hasAttribute('data-save-chart');
+      && (candidate.hasAttribute('data-save-chart')
+        || (candidate.hasAttribute('data-chart-reveal-save') && candidate.getClientRects().length > 0));
   }
 
   function saveFocusFallback(): HTMLElement | null {
@@ -2201,7 +2256,15 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         ? saveReturnRef.current
         : saveFocusFallback();
       saveReturnRef.current = null;
-      returnTarget?.focus();
+      // The confirmation and the daily action should both clear the mobile dock.
+      const daily = resultRef.current?.querySelector<HTMLElement>('[data-saved-today]');
+      if (daily) {
+        daily.focus({ preventScroll: true });
+        daily.scrollIntoView({ block: 'center', behavior: 'instant' });
+      } else if (returnTarget instanceof HTMLElement && returnTarget.hasAttribute('data-chart-reveal-save')) {
+        returnTarget.focus({ preventScroll: true });
+        returnTarget.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      } else returnTarget?.focus();
     });
   }
 
@@ -2451,6 +2514,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   // work also stays outside the entrance. The readings render immediately.
   const prepareReadingImages = !firstResult || !preparingChartImage;
   const shareLabel = subjectMode === 'other' ? wheelActionCopy.shareOther : t(locale, 'shareChart');
+  // The cards' save action reads as the dock's does.
+  const saveChartLabel = saved === 'saved'
+    ? t(locale, 'chartSavedDevice')
+    : locale === 'en' && subjectMode === 'self'
+      ? 'Save my chart for Today'
+      : t(locale, 'saveThisChart');
   const shareActionLabel = preparingChartImage
     ? `${shareLabel} · ${t(locale, 'chartActionsMore')}`
     : shareLabel;
@@ -2609,7 +2678,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
 
       {chart && sun && moon && (
         <div class="calc__result" ref={resultRef} data-wheel-reveal={mode === 'full' ? (firstResult ? 'first' : 'repeat') : undefined}>
-          <h2 class="sr-only" tabIndex={-1} ref={resultHeadingRef}>
+          <h2 class="sr-only" tabIndex={-1} ref={resultHeadingRef}
+            aria-describedby={timeChanges ? 'chart-time-changes' : undefined}>
             {subjectMode === 'other'
               ? otherSubjectCopy.heading(personName)
               : mode === 'moon'
@@ -2668,6 +2738,21 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             <p class="notice" data-chart-person>
               {personChartCopy(personName)}
             </p>
+          )}
+
+          {timeChanges && (
+            <p class="notice calc-time-changes" id="chart-time-changes">
+              <strong>What changed?</strong> {timeChanges}
+            </p>
+          )}
+
+          {/* Phones: the five cards first; the full result follows unchanged. */}
+          {mode === 'full' && showsEnglishInterpretation && reveal && readBigThree && (
+            <reveal.default key={resultCount} chart={chart} read={readBigThree} subject={resultSubject}
+              saveLabel={saveChartLabel} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
+              shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}
+              onShare={shareChartFromAction}
+              onAddTime={addBirthTime} />
           )}
 
           {mode === 'full' && locale === 'en' && mirror && <mirror.default chart={chart} subject={resultSubject} />}
@@ -3039,6 +3124,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                               });
                               openSavePrompt('free', trigger);
                             }}
+                            savedAction={saved === 'saved' && subjectMode === 'self' && (
+                              <a class="btn btn--primary" href="/today/" data-saved-today
+                                title={russianCopy?.chart.englishOnlyTitle}
+                                onClick={() => track('next_action_clicked', { state: 'saved', action: 'today' })}>
+                                <span>{t(locale, 'seeTodaySky')}{russianCopy?.chart.englishOnlySuffix ?? ''}</span>
+                                <ActionArrow />
+                              </a>
+                            )}
                             anotherLabel={wheelActionCopy.another}
                             anotherHref={anotherChartHref}
                             onAnotherClick={onAnotherChartClick}
@@ -3227,7 +3320,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             <button
               class="calc__share-options-link"
               type="button"
-              onClick={() => void openShareOptions()}
+              onClick={(event) => void openShareOptions(event.currentTarget)}
               data-share-options
             >
               {t(locale, 'shareChart')} · {t(locale, 'chartActionsMore')}
@@ -3257,7 +3350,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                 <button
                   class="btn btn--glass"
                   type="button"
-                  onClick={() => void openShareOptions()}
+                  onClick={(event) => void openShareOptions(event.currentTarget)}
                   data-share-options
                 >
                   <span>{t(locale, 'shareChart')} · {t(locale, 'chartActionsMore')}</span>
@@ -3455,6 +3548,32 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           )}
 
         </div>
+      )}
+
+      {mode === 'full' && locale === 'en' && chart && computedInput && !computedInput.timeKnown && (
+        <dialog
+          key={resultCount}
+          ref={timeDialog}
+          class="calc-time-dialog"
+          aria-labelledby="add-time-title"
+          aria-describedby="add-time-note"
+          onClose={() => {
+            timeTrigger.current?.focus({ preventScroll: true });
+            timeTrigger.current = null;
+          }}
+        >
+          <form onSubmit={confirmBirthTime}>
+            <h2 id="add-time-title">Add birth time</h2>
+            <p id="add-time-note">Your chart stays as it is until you update it.</p>
+            <label>Local birth time
+              <input class="field__input" type="time" required autoComplete="off" />
+            </label>
+            <div>
+              <button type="button" class="btn btn--ghost" onClick={() => timeDialog.current?.close()}>Cancel</button>
+              <button type="submit" class="btn btn--primary" disabled={busy}>Update chart</button>
+            </div>
+          </form>
+        </dialog>
       )}
 
       {chart && shareInput && shareDialogOpen && ShareDialog && (

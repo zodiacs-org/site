@@ -27,6 +27,7 @@ interface Props {
   compareHref?: string;
   onCompareClick?: (event: MouseEvent) => void;
   saveLabel?: string;
+  savedAction?: import('preact').ComponentChildren;
   onSave?: (trigger: HTMLButtonElement) => void;
   onGuide: () => void;
   onShare: () => void;
@@ -55,6 +56,7 @@ export default function ChartActionDock({
   compareHref,
   onCompareClick,
   saveLabel,
+  savedAction,
   onSave,
   onGuide,
   onShare,
@@ -89,6 +91,7 @@ export default function ChartActionDock({
             <span class="orb" aria-hidden="true">{onSave ? '+' : '✓'}</span>
           </button>
         )}
+        {!tourOpen && !onSave && savedAction}
         {showContextualActions && (
           <button class="btn btn--ghost" type="button" onClick={onGuide} data-tour-start>
             <span>{guideLabel}</span>

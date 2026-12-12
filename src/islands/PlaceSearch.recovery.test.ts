@@ -95,6 +95,49 @@ afterEach(() => {
 });
 
 describe('birthplace search recovery and request ownership', () => {
+  it('ignores stationary mouse events during keyboard scrolling but accepts deliberate hover and taps', async () => {
+    const other = { ...paris, name: 'Parish' };
+    harness.search.mockResolvedValue([paris, other]);
+    query('Par');
+    await vi.advanceTimersByTimeAsync(130);
+    await vi.dynamicImportSettled();
+    const options = () => nodes(render()).filter((node) => node.props.role === 'option');
+    const key = (value: string) => nodes(render()).find((node) => node.props.role === 'combobox')!
+      .props.onKeyDown({ key: value, preventDefault: vi.fn() });
+    const field = nodes(render()).find((node) => node.props.role === 'combobox')!;
+    field.props.onPointerDown?.({ clientX: 195, clientY: 587 });
+    key('ArrowDown');
+    expect(options()[1].props['aria-selected']).toBe(true);
+    options()[0].props.onMouseMove({ clientX: 195, clientY: 587 });
+    expect(options()[1].props['aria-selected']).toBe(true);
+    options()[0].props.onMouseMove({ clientX: 195, clientY: 590 });
+    expect(options()[0].props['aria-selected']).toBe(true);
+    options()[1].props.onClick();
+    expect(onSelect).toHaveBeenLastCalledWith(other);
+  });
+
+  it('keeps keyboard focus on the chosen row when scrolling produces the first mouse event', async () => {
+    const other = { ...paris, name: 'Parish' };
+    harness.search.mockResolvedValue([paris, other]);
+    query('Par');
+    await vi.advanceTimersByTimeAsync(130);
+    await vi.dynamicImportSettled();
+    const key = (value: string) => nodes(render()).find((node) => node.props.role === 'combobox')!
+      .props.onKeyDown({ key: value, preventDefault: vi.fn() });
+    const move = (x: number, movementX: number) => nodes(render()).find((node) => node.props.role === 'option')!
+      .props.onMouseMove({ clientX: x, clientY: 580, movementX, movementY: 0 });
+    key('ArrowDown');
+    move(160, 0);
+    move(160, 0);
+    expect(nodes(render()).find((node) => node.props.role === 'option')!.props['aria-selected']).toBe(false);
+    move(163, 0);
+    expect(nodes(render()).find((node) => node.props.role === 'option')!.props['aria-selected']).toBe(true);
+    key('ArrowDown');
+    move(180, 0);
+    key('Enter');
+    expect(onSelect).toHaveBeenLastCalledWith(other);
+  });
+
   it('leaves the search code unloaded until the field is used', async () => {
     const input = nodes(render()).find((node) => node.props.role === 'combobox')!;
     expect(harness.load).not.toHaveBeenCalled();

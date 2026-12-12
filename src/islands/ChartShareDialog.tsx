@@ -392,7 +392,11 @@ export default function ChartShareDialog({
 
         {links && (
           <section class="calc-share-dialog__links" aria-label={shareText(locale, 'shareOptionsTitle')}>
+            <p class="calc-share-dialog__note" id="positions-share-note" data-positions-share-note>
+              {shareText(locale, chart.input.timeKnown ? 'positionsShareNote' : 'positionsShareNoteNoTime')}
+            </p>
             <CopyLinkButton
+              describedBy="positions-share-note"
               url={links.positions}
               state={linkState.positions}
               onStateChange={(state) => setLinkState((current) => ({ ...current, positions: state }))}
@@ -403,9 +407,6 @@ export default function ChartShareDialog({
               dataHook="positions"
               onCopied={() => trackShare('positions_link')}
             />
-            <p class="calc-share-dialog__note" data-positions-share-note>
-              {shareText(locale, chart.input.timeKnown ? 'positionsShareNote' : 'positionsShareNoteNoTime')}
-            </p>
           </section>
         )}
 
