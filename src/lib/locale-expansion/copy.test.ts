@@ -156,7 +156,9 @@ for (const [locale, copy] of Object.entries(LUNATION_COPY) as Array<[ExpansionLo
     });
 
     it('prints the reading confidence label with its number', () => {
-      expect(copy.confidence(readingConfidence('sign'))).toMatch(/40 ?%/u);
+      expect(copy.confidence(readingConfidence('sign'))).toMatch(/40[ \u202f]?%/u);
+      // As the French horoscopes: a narrow no-break space keeps the number and "%" on one line.
+      if (locale === 'fr') expect(copy.confidence(readingConfidence('sign'))).toBe('Confiance de lecture 40\u202f%');
       if (locale === 'it') {
         expect(copy.confidence(readingConfidence('sign'))).toBe('Fiducia della lettura 40%');
         expect(copy.confidenceNote).not.toMatch(/affidabil|attendibil|accuratezz|precision/iu);

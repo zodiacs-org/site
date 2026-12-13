@@ -20,8 +20,8 @@ function dateOf(day: number, month: number, year?: string): string {
 }
 const when = (f: LunationFacts) => dateOf(Number(f.at.slice(8, 10)), Number(f.at.slice(5, 7)), f.at.slice(0, 4));
 const hhmm = (f: LunationFacts) => f.at.slice(11, 16);
-/** "às 14:53 UTC", "à 01:15 UTC". */
-const clock = (f: LunationFacts) => `${f.at.slice(11, 13) === '01' ? 'à' : 'às'} ${hhmm(f)} UTC`;
+/** "às 14:53 UTC", e no singular "à 01:15 UTC" e "à 00:51 UTC" (a zero hora, como a uma hora). */
+const clock = (f: LunationFacts) => `${['00', '01'].includes(f.at.slice(11, 13)) ? 'à' : 'às'} ${hhmm(f)} UTC`;
 const degree = (f: LunationFacts) => `${degreeMinutes(f.degree)} de ${sign(f.sign)}`;
 
 /** O relógio local de um fuso, com o dia quando ele muda em relação ao UTC. */
@@ -50,20 +50,49 @@ const SIGN_TOPIC: Record<string, string> = {
   pisces: 'a sensibilidade, o descanso e o que fica sem ser dito',
 };
 
+/**
+ * O primeiro passo concreto que a Lua nova sugere em cada signo: algo
+ * pequeno, para fazer já, ligado ao que o signo põe em jogo (SIGN_TOPIC) sem
+ * repetir as mesmas palavras.
+ */
+const FIRST_STEP: Record<string, string> = {
+  aries: 'Na prática, escolha algo que você vem adiando e dedique dez minutos a isso hoje.',
+  taurus: 'Na prática, escolha um hábito simples que traga calma e mantenha-o por uma semana.',
+  gemini: 'Na prática, mande hoje uma mensagem para alguém com quem você não fala há tempos.',
+  cancer: 'Na prática, reserve um tempo tranquilo para a sua casa ou para alguém próximo.',
+  leo: 'Na prática, retome algo que você gosta de fazer e mostre o resultado a uma pessoa de confiança.',
+  virgo: 'Na prática, escolha uma única tarefa pendente e deixe-a concluída até o fim do dia.',
+  libra: 'Na prática, converse com calma sobre algo que está pendente entre você e outra pessoa.',
+  scorpio: 'Na prática, conte a alguém próximo algo que você vinha guardando só para si.',
+  sagittarius: 'Na prática, escolha um assunto que você quer entender melhor e procure um livro ou um curso sobre ele.',
+  capricorn: 'Na prática, escolha um objetivo para os próximos meses e marque no calendário a data do primeiro passo.',
+  aquarius: 'Na prática, apresente a alguém do seu círculo um projeto que empolga você e ouça a opinião dessa pessoa.',
+  pisces: 'Na prática, separe um tempo sem telas e sem planos, só para você.',
+};
+
+/** "um eclipse solar total", "um eclipse lunar penumbral"; sem o tipo, "um eclipse solar". */
+const ECLIPSE_KIND: Record<string, string> = {
+  total: 'total', partial: 'parcial', annular: 'anular', penumbral: 'penumbral', hybrid: 'híbrido',
+};
+const eclipseName = (eclipse: NonNullable<LunationFacts['eclipse']>) => {
+  const kind = eclipse.kind && ECLIPSE_KIND[eclipse.kind] ? ` ${ECLIPSE_KIND[eclipse.kind]}` : '';
+  return `um eclipse ${eclipse.type === 'solar' ? 'solar' : 'lunar'}${kind}`;
+};
+
 export const pt: LunationCopy = {
   locale: L,
   title: (f) => `${kindName(f)} em ${sign(f.sign)}: ${when(f)}`,
   h1: (f) => `${kindName(f)} em ${sign(f.sign)}`,
   description: (f) => `A ${kindName(f)} de ${when(f)} é exata ${clock(f)}, a ${degree(f)}. O que ela significa e o que traz para cada signo.`,
   kindLabel: (kind) => (kind === 'full' ? 'Lua cheia' : 'Lua nova'),
-  crumbsRoot: 'Calendário de luas cheias',
+  crumbsRoot: 'Calendário lunar',
   lead: (f) => (f.kind === 'full'
     ? `A Lua cheia de ${when(f)} é exata ${clock(f)}, com a Lua a ${degree(f)} e o Sol exatamente do outro lado do céu. É o ponto mais iluminado do ciclo: o que começou na Lua nova anterior agora aparece com clareza.`
     : `A Lua nova de ${when(f)} é exata ${clock(f)}, com o Sol e a Lua juntos a ${degree(f)}. É o começo de um ciclo de cerca de quatro semanas, o momento clássico para definir uma intenção pequena e concreta.`),
   eclipseNote: (f) => (f.eclipse
     ? f.eclipse.type === 'solar'
-      ? 'Esta Lua nova coincide com um eclipse solar, por isso costuma ser lida como um começo mais marcado do que o normal.'
-      : 'Esta Lua cheia coincide com um eclipse lunar, por isso o fechamento que ela traz costuma ser lido como mais forte do que o normal.'
+      ? `Esta Lua nova coincide com ${eclipseName(f.eclipse)}, e na astrologia ela é lida como um início mais marcado do que o normal.`
+      : `Esta Lua cheia coincide com ${eclipseName(f.eclipse)}, e na astrologia ela é lida como um fechamento mais forte do que o normal.`
     : ''),
   factLabels: { exact: 'Momento exato', position: 'Posição', phase: 'Fase' },
   meaning: (f) => (f.kind === 'full'
@@ -72,8 +101,8 @@ export const pt: LunationCopy = {
       'Não é preciso tomar grandes decisões no mesmo dia: a Lua cheia esclarece, e a semana seguinte serve para ajustar com calma.',
     ]
     : [
-      `Em ${sign(f.sign)}, a Lua nova abre um ciclo para ${SIGN_TOPIC[f.sign]}. Funciona melhor com um primeiro passo pequeno do que com uma lista longa de metas.`,
-      'Escreva uma única intenção e volte a ela na Lua cheia seguinte, umas duas semanas depois.',
+      `Em ${sign(f.sign)}, a Lua nova chama a atenção para ${SIGN_TOPIC[f.sign]}. ${FIRST_STEP[f.sign]}`,
+      'Anote o que você decidir e volte a isso na Lua cheia seguinte, uns quinze dias depois.',
     ]),
   signNotesHeading: 'O que ela traz para cada signo',
   signNotesIntro: 'Contando a partir do seu signo solar (casas solares de signo inteiro), esta Lua cai em uma área diferente para cada signo.',

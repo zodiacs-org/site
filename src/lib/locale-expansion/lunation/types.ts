@@ -28,6 +28,13 @@ export interface LunationCopy {
   description(facts: LunationFacts): string;
   /** "Luna llena" or "Luna nueva", for the kicker and breadcrumb. */
   kindLabel(kind: LunationKind): string;
+  /**
+   * The UTC day as the page's kicker, fact tile and previous and next links
+   * print it, for a locale whose first of the month differs from the shared
+   * dayMonthYear() ("1° febbraio 2026" in Italian). Without it the page uses
+   * dayMonthYear().
+   */
+  day?(at: string): string;
   /** The hub the page sits under, e.g. the full Moon calendar. */
   crumbsRoot: string;
   /** One opening paragraph with the date, the UTC time and the degree. */
