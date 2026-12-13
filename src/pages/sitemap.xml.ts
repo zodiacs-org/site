@@ -1648,8 +1648,7 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of urls) {
     if (INSTALL_BLOCK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-02');
   }
-  // The day a sign's painting last changed its words (SIGN_PAINTING_LASTMOD: the Libra painting shows scales alone since
-  // 2026-12-09, and its alt text says so in every language), on the pages that show it: the sign's guide and season
+  // Apply the revised painting descriptions to each sign's guide and season
   // page and its pairs, in English, Spanish, French, Italian and Portuguese (the Russian pages are not listed), and for
   // Libra the rising sign pages in every language, whose worked example is Libra rising (src/lib/rising-example.ts).
   // Dated here, after making localized copies, so each page moves forward and the guides' own dates stay. The reading

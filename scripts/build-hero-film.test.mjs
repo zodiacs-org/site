@@ -135,17 +135,17 @@ describe('homepage hero films v6 and v7', () => {
     const earlier = /\/assets\/hero\/zodiacs-hero-poster(?:-mobile)?\.(?:avif|jpg)/u;
     for (const path of ['src/pages/today/index.astro', 'src/components/localized/LocalizedToday.astro']) {
       const source = read(path);
-      expect(source, path).toContain("url('/assets/hero/zodiacs-hero-poster-v6.avif') 50% 18% / cover");
-      expect(source, path).toContain("background-image: url('/assets/hero/zodiacs-hero-poster-small-v6.avif');");
-      expect(source, path).toContain('href="/assets/hero/zodiacs-hero-poster-small-v6.avif" media="(max-width: 760px)"');
-      expect(source, path).toContain('href="/assets/hero/zodiacs-hero-poster-v6.avif" media="(min-width: 761px)"');
-      // Beside the wheel the desktop shade is deeper on the v6 picture, so the
+      expect(source, path).toContain("url('/assets/hero/vespro-band-v7.avif') 50% 18% / cover");
+      expect(source, path).toContain("background-image: url('/assets/hero/vespro-band-small-v7.avif');");
+      expect(source, path).toContain('href="/assets/hero/vespro-band-small-v7.avif" media="(max-width: 760px)"');
+      expect(source, path).toContain('href="/assets/hero/vespro-band-v7.avif" media="(min-width: 761px)"');
+      // Beside the wheel the desktop shade is deeper on the Vespro band, so the
       // wheel stays the brightest thing; the text's side keeps its stops.
       expect(source, path).toContain('rgba(6, 7, 9, 0.9) 42%, rgba(6, 7, 9, 0.76) 64%, rgba(6, 7, 9, 0.7) 100%)');
       expect(source, path).not.toMatch(earlier);
     }
     const learn = read('src/pages/learn/index.astro');
-    expect(learn).toContain('src="/assets/hero/zodiacs-hero-poster-v6.jpg"');
+    expect(learn).toContain('src="/assets/hero/vespro-band-v7.avif"');
     expect(learn).not.toMatch(earlier);
   });
 
