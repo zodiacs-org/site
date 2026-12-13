@@ -321,7 +321,10 @@ export function comingEventSentence(event: ComingEvent): string {
   if (event.kind === 'station') return title.replace(/^(.+) stations (\w+)$/u, (_, body: string, type: string) => `${name(body)} turns ${type}`);
   if (event.kind === 'ingress') return `${name(event.body)} enters ${signWord(event.sign)}`;
   if (event.kind === 'lunation') return `The ${title.split(' ')[0].toLowerCase()} moon falls in ${signWord(event.sign)}`;
-  if (event.kind === 'eclipse') return `A ${title.replace(/ in .*$/u, '').toLowerCase()} peaks in ${signWord(event.sign)}`;
+  if (event.kind === 'eclipse') {
+    const eclipse = title.replace(/ in .*$/u, '').toLowerCase();
+    return `${/^[aeiou]/u.test(eclipse) ? 'An' : 'A'} ${eclipse} peaks in ${signWord(event.sign)}`;
+  }
   const type = title.slice(event.body.length + 1, title.length - (event.other?.length ?? 0) - 1);
   return `${name(event.body)} and ${event.other === 'Sun' || event.other === 'Moon' ? `the ${event.other}` : event.other} form an exact ${type}`;
 }

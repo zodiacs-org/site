@@ -11,7 +11,11 @@
  * (SIGN_PAINTING_LASTMOD below); the sitemap and
  * scripts/check-dist.mjs both read it from here.
  */
-export const HOROSCOPE_TEMPLATE_LASTMOD = '2026-12-03';
+export const SHARED_HOROSCOPE_TEMPLATE_LASTMOD = '2026-12-03';
+
+// English HoroscopeProgramPage now draws its chart action arrow inline.
+// Its localized counterparts use their own templates and keep the shared date.
+export const HOROSCOPE_TEMPLATE_LASTMOD = '2026-12-11';
 
 /**
  * The last day a sign's painting (src/lib/sign-art.ts) changed what the pages
