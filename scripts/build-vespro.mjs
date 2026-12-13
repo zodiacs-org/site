@@ -44,10 +44,13 @@ try {
       frame += 2 * (tenths + 6);
       return (frame - 2) / 20;
     }).join(',');
+    const colors = '=1:transfer_characteristics=1:matrix_coefficients=1';
     const encode = (name, ...options) => run('-vf', 'fps=20,scale=960:800:flags=lanczos', '-an',
       ...options, '-g', '1800', '-force_key_frames', refresh,
       '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
-      '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path(name));
+      '-pix_fmt', 'yuv420p', '-bsf:v',
+      (name.endsWith('-av1.mp4') ? 'av1_metadata=color_primaries' : 'h264_metadata=colour_primaries') + colors,
+      '-movflags', '+faststart', path(name));
     for (const pass of ['1', '2']) {
       encode('zodiacs-hero-v7.mp4', '-c:v', 'libx264', '-preset', 'slow', '-b:v', '246k',
         '-threads', '4', '-x264-params', 'scenecut=0:zones=1654,1665,b=3.0', '-pass', pass, '-passlogfile', resolve(work, 'fit-pass'));
