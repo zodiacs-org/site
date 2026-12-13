@@ -450,3 +450,54 @@ describe('Spanish and Portuguese tomorrow, love, career and 2027 pages read as e
     });
   }
 });
+
+/**
+ * A love page never opens a sentence with the word the sentence before it ended on: in Portuguese, with the Moon in
+ * the eighth house, "… as dívidas e a confiança íntima. A confiança cresce …", as in Spanish before ZOD-448 gave it
+ * "La cercanía crece". Venus and the Moon are put in every house for every sign, besides the current program and
+ * every third day of 2026 to 2030. Articles do not count as the opening word, nor do linking words ("… de igual para
+ * igual. Para Áries, …").
+ */
+const ARTICLES = new Set(['el', 'la', 'los', 'las', 'lo', 'o', 'a', 'os', 'as', 'le', 'les', 'l', 'il', 'i', 'gli', 'un', 'una', 'uno', 'um', 'uma', 'une']);
+const LINKING = new Set(['para', 'pour', 'dans', 'como', 'comme', 'come', 'sobre', 'entre', 'avec', 'sans', 'senza', 'sem', 'sin']);
+const lowerWords = (sentence: string) => sentence.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
+function boundaryEchoes(paragraphs: string[]): string[] {
+  const all = paragraphs.flatMap(sentences);
+  return all.slice(1).flatMap((sentence, i) => {
+    const head = lowerWords(sentence).find((word) => !ARTICLES.has(word));
+    if (!head || head.length < 4 || LINKING.has(head)) return [];
+    return lowerWords(all[i]).slice(-3).includes(head) ? [`"${head}" ends one sentence and opens the next: ${all[i]} ${sentence}`] : [];
+  });
+}
+
+describe('love pages never open a sentence with the word the last one ended on', () => {
+  for (const locale of ['es', 'pt', 'fr', 'it'] as const) {
+    it(`${locale}: Venus and the Moon in every house, the current program and every third day of 2026 to 2030, all twelve signs`, () => {
+      const mod = HOROSCOPE_MODULES[locale]!;
+      const problems: string[] = [];
+      const check = (where: string, texts: string[]) => {
+        for (const problem of boundaryEchoes(texts)) problems.push(`${where}: ${problem}`);
+      };
+      for (const reader of SIGN_SLUGS as unknown as HoroscopeSign[]) {
+        check(`program ${reader}`, mod.period(periodContext(reader, 'love')).map((passage) => passage.text));
+        for (const month of MONTHS) {
+          for (const { surface, day, passages } of days(month, reader)) {
+            if (surface !== 'love') continue;
+            check(`${day} ${reader}`, mod.period({ sign: reader, surface, from: day, through: day, passages }).map((passage) => passage.text));
+          }
+        }
+        for (const venus of SIGNS) {
+          const day = `2027-03-${String(SIGNS.indexOf(venus) + 1).padStart(2, '0')}`;
+          for (const moon of SIGNS) {
+            const position = (body: string, sign: string): PositionFact => ({
+              kind: 'position', body, sign, house: solarHouse(sign, reader), at: `${day}T12:00:00.000Z`, retrograde: false,
+            });
+            const passages = [[position('Venus', venus)], [position('Moon', moon)]].map((facts, index) => ({ index, facts }));
+            check(`${reader}, Venus in ${venus}, Moon in ${moon}`, mod.period({ sign: reader, surface: 'love', from: day, through: day, passages }).map((passage) => passage.text));
+          }
+        }
+      }
+      expect(problems.slice(0, 12), `${problems.length} echoes`).toEqual([]);
+    });
+  }
+});
