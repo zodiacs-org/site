@@ -127,7 +127,7 @@ const ADVICE: Record<number, string> = {
   2: 'Anote o que de fato importa para você e o que dá firmeza ao seu dia a dia.',
   3: 'Responda à mensagem pendente e deixe por escrito o que foi combinado.',
   4: 'Veja do que a casa precisa e reserve tempo para isso antes de aceitar outro compromisso.',
-  5: 'Separe um tempo para algo que você faça só por gosto, sem pensar no resultado.',
+  5: 'Separe um tempo para algo que você faça só porque quer, sem pensar no resultado.',
   6: 'Organize a lista do dia e tire dela uma tarefa que não é sua.',
   7: 'Fale com clareza com a outra pessoa e pergunte em vez de supor.',
   8: 'Separe o que é seu, o que é dividido com alguém e o que ainda falta acertar.',
@@ -140,7 +140,7 @@ const ADVICE: Record<number, string> = {
 /** Um segundo olhar sobre a mesma casa, para não repetir o conselho. */
 const REFINE: Record<number, string> = {
   1: 'Uma mudança pequena no jeito de se apresentar diz mais que um grande anúncio.',
-  2: 'Pense no que você valoriza de verdade e deixe isso guiar a próxima escolha.',
+  2: 'Deixe que as suas prioridades, e não a pressa, guiem a próxima escolha.',
   3: 'Releia o que você envia: uma palavra fora do lugar pode custar uma tarde.',
   4: 'Conserte uma coisa concreta em casa em vez de planejar uma reforma inteira.',
   5: 'Deixe a diversão ser diversão; nem tudo precisa virar projeto.',
@@ -188,7 +188,7 @@ const WORK: Record<number, string> = {
 /** Uma terceira linha por casa, para que nenhum conselho se repita na mesma página. */
 const THIRD: Record<number, string> = {
   1: 'Escolha uma coisa para começar hoje e deixe as outras para depois.',
-  2: 'Repare no que traz estabilidade ao seu dia e proteja isso primeiro.',
+  2: 'Repare no que mantém o seu dia de pé e proteja isso primeiro.',
   3: 'Uma ligação curta resolve o que dez mensagens deixam no ar.',
   4: 'Um canto arrumado da casa já muda o humor do dia.',
   5: 'Volte a um passatempo que ficou de lado, nem que seja por meia hora.',

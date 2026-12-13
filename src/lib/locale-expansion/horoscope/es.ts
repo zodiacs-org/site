@@ -83,7 +83,7 @@ const ADVICE: Record<number, string> = {
   2: 'Escribe tres cosas que de verdad valoras y mira si tu día les deja espacio.',
   3: 'Contesta el mensaje pendiente y deja por escrito lo que se acordó.',
   4: 'Mira qué necesitas en casa y resérvale tiempo antes de aceptar otro plan.',
-  5: 'Dedica un rato a algo que hagas solo por gusto, sin pensar en el resultado.',
+  5: 'Dedica un rato a algo que hagas solo porque quieres, sin pensar en el resultado.',
   6: 'Ordena la lista del día y quita una tarea que no te corresponde.',
   7: 'Habla claro con la otra persona y pregunta en lugar de suponer.',
   8: 'Separa lo que es tuyo, lo que es compartido y lo que se debe.',
@@ -96,7 +96,7 @@ const ADVICE: Record<number, string> = {
 /** Una segunda mirada a la misma casa, para no repetir el consejo. */
 const REFINE: Record<number, string> = {
   1: 'Un cambio pequeño en cómo te presentas dice más que un gran anuncio.',
-  2: 'Lo que te da estabilidad no siempre es lo que más se ve; revisa tus prioridades con calma.',
+  2: 'Lo importante no siempre es lo que más se ve; revisa tus prioridades con calma.',
   3: 'Relee lo que envías: una palabra mal puesta puede costar una tarde.',
   4: 'Arregla una cosa concreta de la casa en vez de planear una reforma entera.',
   5: 'Deja que el juego sea juego; no todo tiene que convertirse en proyecto.',
@@ -144,7 +144,7 @@ const WORK: Record<number, string> = {
 /** Una segunda mirada laboral a la misma casa, para no repetir la primera. */
 const WORK_MORE: Record<number, string> = {
   1: 'Preséntate en la reunión con una propuesta concreta, no solo con disponibilidad.',
-  2: 'Fíjate en qué tareas te dan estabilidad y cuáles solo te ocupan tiempo.',
+  2: 'Fíjate en qué tareas te hacen avanzar y cuáles solo te ocupan tiempo.',
   3: 'Un correo claro hoy evita tres aclaraciones mañana.',
   4: 'Marca la hora en que termina tu jornada y respétala.',
   5: 'Presenta tu idea aunque no esté perfecta; el borrador también cuenta.',
