@@ -16,7 +16,7 @@ describe('the friend\'s landing (Send today\'s card)', () => {
   it('shows the card that was sent, then "And yours?" with the twelve signs, each opening Today on it', () => {
     const html = horoscopeLandingHtml({ sign: 'libra' }, { signName: 'Libra', passage: 'Today, keep it simple. For Libra, one clear choice.', confidence: 'Reading confidence 40%' }, 'n')!;
     expect(html).toContain('<style nonce="n">');
-    expect(html).toContain('src="/assets/sign-card/libra-720.webp"');
+    expect(html).toContain('src="/assets/sign-card/libra-720.webp?v=vespro"');
     expect(html).toContain('<span class="sent-name">Libra</span><span class="sent-to">Sent to you</span>');
     expect(html).toContain('<p class="sent-lead">Today, keep it simple.</p><p class="sent-rest">For Libra, one clear choice.</p>');
     expect(html).toContain('<p class="sent-basis">Sun-sign reading. Reading confidence 40%.</p>');

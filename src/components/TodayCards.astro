@@ -57,7 +57,7 @@ const ringClass = (index: number) => [
       data-sign={row.slug}
       role="group"
       aria-label={`${row.name}, the day’s reading in three parts`}
-      style={`--sign:${row.hue};--disc:url('/assets/zodiac-icons/128/${row.slug}.webp');--today-art:url('/assets/sign-card/${row.slug}-720.webp')`}
+      style={`--sign:${row.hue};--disc:url('/assets/zodiac-icons/128/${row.slug}.webp');--today-art:url('/assets/sign-card/${row.slug}-720.webp?v=vespro')`}
     >
       {row.sections.slice(0, 3).map((section, index) => {
         const { lead, rest } = leadAndRest(section.body);

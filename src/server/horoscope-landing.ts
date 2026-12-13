@@ -67,7 +67,7 @@ export function horoscopeLandingHtml(
   if (!sign) return null;
   const { lead, rest } = leadAndRest(model.passage);
   const basis = model.confidence ? `Sun-sign reading. ${model.confidence}.` : 'Sun-sign reading.';
-  const card = `<div class="sent"><img class="sent-art" src="/assets/sign-card/${sign.slug}-720.webp" width="720" height="480" alt="" decoding="async">`
+  const card = `<div class="sent"><img class="sent-art" src="/assets/sign-card/${sign.slug}-720.webp?v=vespro" width="720" height="480" alt="" decoding="async">`
     + `<p class="sent-who">${signIcon(sign.slug, 44)}<span class="sent-name">${e(model.signName)}</span><span class="sent-to">${LANDING_WORDS.sent}</span></p>`
     + `<p class="sent-lead">${e(lead)}</p>${rest ? `<p class="sent-rest">${e(rest)}</p>` : ''}<p class="sent-basis">${e(basis)}</p></div>`;
   const yours = `<section class="yours" aria-labelledby="yours"><h2 id="yours">${LANDING_WORDS.ask}</h2><p>${LANDING_WORDS.invite}</p><ul>`

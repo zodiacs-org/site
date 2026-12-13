@@ -16,7 +16,7 @@ export const SIGN_GUIDE_HERO_SIZES = '(min-width: 761px) 72vw, calc(100vw - 16px
 export const BIRTHDAY_HERO_SIZES = '(min-width: 761px) 62vw, calc(100vw - 16px)';
 
 export function signArtSrc(slug: string, width: (typeof SIGN_ART_WIDTHS)[number] = 1200): string {
-  return `/assets/sign-art/${slug}-${width}.webp`;
+  return `/assets/sign-art/${slug}-${width}.webp?v=vespro`;
 }
 
 export function signArtSrcset(slug: string): string {
@@ -34,7 +34,7 @@ export const SIGN_ART_AVIF_WIDTHS = [720, 960, 1200] as const;
 export const SIGN_ART_AVIF_MEDIA = '(min-resolution: 1.5dppx)';
 
 export function signArtAvifSrcset(slug: string): string {
-  return SIGN_ART_AVIF_WIDTHS.map((width) => `/assets/sign-art/${slug}-${width}.avif ${width}w`).join(', ');
+  return SIGN_ART_AVIF_WIDTHS.map((width) => `/assets/sign-art/${slug}-${width}.avif?v=vespro ${width}w`).join(', ');
 }
 
 const SIGN_ART_ALT: Record<CatalogLocale, Record<string, string>> = {
