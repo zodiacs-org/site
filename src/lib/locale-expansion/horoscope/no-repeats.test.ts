@@ -10,7 +10,9 @@
  * The tomorrow, love, career and 2027 writers are held to the same rule
  * (ZOD-448): the current English program's passages for every sign, and
  * synthetic days and years cut from the same catalogs in the English
- * readings' shapes.
+ * readings' shapes. A year's four quarters also open with four different
+ * frames (each writer had three for four quarters, so the first and the last
+ * quarter opened alike on every page).
  */
 import { describe, expect, it } from 'vitest';
 import { SIGN_SLUGS } from '../../signs';
@@ -176,6 +178,12 @@ function year(y: number, reader: HoroscopeSign): PassageFacts[] {
   return lists.map((facts, index) => ({ index, facts }));
 }
 
+/** A year page's four quarters (passages 1 to 4) open with four different frames, not three frames for four quarters. */
+function quarterOpenings(texts: string[]): string[] {
+  const openings = texts.slice(1, 5).map((text) => frame(sentences(text)[0] ?? ''));
+  return new Set(openings).size === openings.length ? [] : [`quarters open alike: ${openings.join(' / ')}`];
+}
+
 /** The Spanish and Portuguese career pages (released, ZOD-448) also may not open two sentences with one phrase. */
 const leadIns = (locale: ExpansionLocale, surface: PeriodSurface) => surface === 'career' && (locale === 'es' || locale === 'pt');
 
@@ -189,7 +197,9 @@ describe('tomorrow, love, career and 2027 horoscopes say nothing twice', () => {
       for (const reader of SIGN_SLUGS as unknown as HoroscopeSign[]) {
         for (const surface of SURFACES) {
           const ctx = periodContext(reader, surface);
-          for (const problem of repeats(mod.period(ctx).map((passage) => passage.text), leadIns(locale, surface))) problems.push(`program ${reader} ${surface}: ${problem}`);
+          const texts = mod.period(ctx).map((passage) => passage.text);
+          for (const problem of repeats(texts, leadIns(locale, surface))) problems.push(`program ${reader} ${surface}: ${problem}`);
+          if (surface === 'yearly-2027') for (const problem of quarterOpenings(texts)) problems.push(`program ${reader} ${surface}: ${problem}`);
         }
         for (const month of MONTHS) {
           for (const { surface, day, passages } of days(month, reader)) {
@@ -199,7 +209,8 @@ describe('tomorrow, love, career and 2027 horoscopes say nothing twice', () => {
         }
         for (const y of [2027, 2028, 2029, 2030]) {
           const written = mod.period({ sign: reader, surface: 'yearly-2027', from: `${y}-01-01`, through: `${y}-12-31`, passages: year(y, reader) });
-          for (const problem of repeats(written.map((passage) => passage.text))) problems.push(`${y} ${reader} year: ${problem}`);
+          const texts = written.map((passage) => passage.text);
+          for (const problem of [...repeats(texts), ...quarterOpenings(texts)]) problems.push(`${y} ${reader} year: ${problem}`);
         }
       }
       expect(problems.slice(0, 12), `${problems.length} repeats`).toEqual([]);

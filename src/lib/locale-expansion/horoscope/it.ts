@@ -657,6 +657,7 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
         `Questo trimestre ruota intorno ${prepList('a', THEME[h])}.`,
         `Nel trimestre l’attenzione va soprattutto ${prepList('a', FOCUS[h])}.`,
         `In questi mesi l’accento cade ${prepList('su', FOCUS[h])}.`,
+        `Per tre mesi lo sguardo si posa ${prepList('su', FOCUS[h])}.`,
       ], index, idx(s));
       const short = SHORT[h].toLowerCase();
       return {

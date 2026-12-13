@@ -666,6 +666,7 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
         `Este trimestre gira en torno a ${THEME[h]}.`,
         `El foco de estos meses está en ${THEME[h]}.`,
         `Aquí el peso cae sobre ${THEME[h]}.`,
+        `Estos tres meses ponen en primer plano ${THEME[h]}.`,
       ], index, idx(s));
       return {
         heading: `De ${monthName(L, from)} a ${monthName(L, to)}: ${SHORT[h].toLowerCase()}`,

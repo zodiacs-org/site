@@ -694,6 +694,7 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
         `Este trimestre gira em torno ${theme(h, 'de')}.`,
         `O foco destes meses está ${theme(h, 'em')}.`,
         `Aqui o peso cai sobre ${theme(h)}.`,
+        `Nestes três meses, o destaque vai para ${theme(h)}.`,
       ];
       const start = (index + idx(s)) % leads.length;
       const lead = page.vary([...leads.slice(start), ...leads.slice(0, start)]);
