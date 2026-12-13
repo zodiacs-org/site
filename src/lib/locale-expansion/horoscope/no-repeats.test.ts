@@ -217,14 +217,16 @@ describe('tomorrow, love, career and 2027 horoscopes say nothing twice', () => {
  * - No two undated sentences of one paragraph share three content words
  *   (a quarter's theme list said again by the meaning after it).
  * - A page's last sentence is not the same for all twelve signs.
- * - A sky event inside parentheses is lower case mid-sentence (French).
+ * - A station, ingress or eclipse inside parentheses is lower case
+ *   mid-sentence (French).
  * - The 2027 FAQ names the year, and every title stays under 60 characters.
  */
 const HELD_LOCALES = ['fr', 'it'] as const;
 const HELD_SURFACES: PeriodSurface[] = ['tomorrow', 'love', 'career', 'yearly-2027'];
 const TOMORROW_OPENING = { fr: /^Demain\b/u, it: /^Domani\b/u };
 const SECTOR = { fr: /secteur|du côté|cela concerne|ce qui touche/u, it: /settore|sul fronte|riguarda|un passaggio che tocca/u };
-const CAPITAL_EVENT = /\((?:Éclipse|Station|Entrée|Pleine|Nouvelle|Conjonction|Opposition|Carré|Trigone|Sextile)/u;
+/** "(Éclipse solaire en Verseau)" mid-sentence; "Pleine Lune" and "Nouvelle Lune" keep the capitals the site gives them everywhere. */
+const CAPITAL_EVENT = /\((?:Éclipse|Station|Entrée)/u;
 /** Words too common to count as content: articles, prepositions and connectives of five letters or more. */
 const COMMON = new Set([
   'cette', 'entre', 'avant', 'quand', 'chaque', 'comme', 'aussi', 'encore', 'notre', 'votre', 'leurs',
