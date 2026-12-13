@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import publication from '../../data/locale-expansion-publication.json';
-import { COPY_FOR_HOROSCOPE } from '../../components/localized/today-copy-registry';
+import { COPY_FOR_HOROSCOPE, COPY_FOR_HUB } from '../../components/localized/today-copy-registry';
 import { availableLocalesForPath, localizePath } from '../i18n';
 import {
-  TOOLS_HOROSCOPE_KEYS, englishOnlyHoroscopes, englishOnlyHoroscopesLine, horoscopePaths,
+  TOOLS_HOROSCOPE_KEYS, englishOnlyHoroscopes, englishOnlyHoroscopesLine, englishOnlyHoroscopesParts, horoscopePaths,
   type ToolsHoroscopeKey, type ToolsHoroscopeLocale,
 } from './english-only-horoscopes';
 import { HOROSCOPE_PERIODS, enabledLocalesForPath, expansionState } from './policy.mjs';
@@ -107,5 +107,49 @@ describe('the Tools pages’ English-only horoscope line', () => {
     expect(englishOnlyHoroscopes('pt', builtUnder(partly, 'pt'))).toEqual(['love']);
     const daily = withFamilies(['it'], ['horoscope-daily'], { released: false });
     expect(englishOnlyHoroscopes('it', builtUnder(daily, 'it'))[0]).toBe('today' satisfies ToolsHoroscopeKey);
+  });
+});
+
+describe('the horoscope hubs’ note on the longer readings', () => {
+  const hub = readFileSync('src/components/localized/LocalizedHoroscopeHub.astro', 'utf8');
+  // The sentence each hub carried until 2026-12-13, which called tomorrow, the week and the month English only.
+  const OLD = /lecturas de mañana, de la semana y del mes|leituras de amanhã, da semana e do mês|lectures de demain, de la semaine et du mois|letture di domani, della settimana e del mese/u;
+
+  it('names the readings from the record, linked to the English hub, and keeps Russian’s own sentence apart', () => {
+    expect(hub).toContain("const englishLonger = locale === 'ru' ? null : englishOnlyHoroscopesParts(locale);");
+    expect(hub).toContain('<a href="/horoscopes/" hreflang="en" title={cue?.aria}>{englishLonger.list}</a>, {englishLonger.cue}.');
+    expect(hub.match(/\{c\.noteLonger\}/gu)).toHaveLength(1);
+    expect(hub).toMatch(/locale === 'ru'\s*\?\s*<Fragment>\{c\.noteLonger\}/u);
+  });
+
+  it('keeps no sentence that calls the longer readings English by hand', () => {
+    for (const locale of LOCALES) {
+      const copy = COPY_FOR_HUB[locale];
+      expect(copy.noteLonger, locale).toBeUndefined();
+      expect(copy.noteEnglish, locale).toBeUndefined();
+      for (const value of Object.values(copy)) {
+        if (typeof value === 'string') expect(value, locale).not.toMatch(OLD);
+      }
+    }
+    for (const file of ['src/components/localized/hub-copy.ts', 'src/lib/locale-expansion/daily-copy/fr.ts', 'src/lib/locale-expansion/daily-copy/it.ts']) {
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(OLD);
+    }
+  });
+
+  it('says nothing of them where nothing is English only, and lists them in the period switch’s words otherwise', () => {
+    for (const locale of LOCALES) {
+      const parts = englishOnlyHoroscopesParts(locale);
+      expect(parts === null, locale).toBe(englishOnlyHoroscopes(locale).length === 0);
+      if (parts) expect(`${parts.list}, ${parts.cue}`).toBe(englishOnlyHoroscopesLine(locale));
+    }
+    expect(englishOnlyHoroscopesParts('fr', ['tomorrow', 'love', 'career', '2027'])).toEqual({ list: 'Demain, amour, travail et 2027', cue: 'pour l’instant en anglais' });
+    expect(englishOnlyHoroscopesParts('it', ['tomorrow', 'love', 'career', '2027'])).toEqual({ list: 'Domani, amore, lavoro e 2027', cue: 'per ora in inglese' });
+  });
+
+  it('drops the sentence from the French and Italian hubs when the next batch releases their longer readings', () => {
+    const record = withFamilies(['fr', 'it'], HOROSCOPE_PERIODS.map((period) => `horoscope-${period}`), released);
+    for (const locale of LOCALES) {
+      expect(englishOnlyHoroscopesParts(locale, englishOnlyHoroscopes(locale, builtUnder(record, locale))), locale).toBeNull();
+    }
   });
 });

@@ -1,14 +1,15 @@
 ---
 /**
- * The horoscope hub in Spanish and Portuguese. The English hub
- * (src/pages/horoscopes/index.astro) is the reference layout: the jump
+ * The horoscope hub in Spanish, Portuguese, French and Italian. The English
+ * hub (src/pages/horoscopes/index.astro) is the reference layout: the jump
  * picker, the twelve cards and Guide's questions, with every visible
  * string from COPY below.
  *
  * Each card's line is the sign's own first house line from
- * dailyReadingForLocale, printed whole: the localized editions publish
- * daily readings only, so the longer periods link to the English edition
- * with the English-only cue.
+ * dailyReadingForLocale, printed whole. The note under the cards names the
+ * longer readings the release record has not released in this language,
+ * linked to the English hub with the English-only cue, and says nothing of
+ * them when there are none (src/lib/locale-expansion/english-only-horoscopes.ts).
  */
 import Base from '../../layouts/Base.astro';
 import HubCardText from './HubCardText.astro';
@@ -25,6 +26,7 @@ import { horoscopeModule } from '../../lib/locale-expansion/horoscope/modules';
 import { SUN_SIGN_READING_CONFIDENCE } from '../../lib/locale-expansion/confidence';
 import { formatDate } from '../../lib/i18n/dates';
 import { englishOnlyCue } from '../../lib/i18n/english-only';
+import { englishOnlyHoroscopesParts } from '../../lib/locale-expansion/english-only-horoscopes';
 import { localizePath, t } from '../../lib/i18n';
 import { SIGNS, signName } from '../../lib/signs';
 import { signDateRange } from '../../lib/sign-display';
@@ -36,6 +38,9 @@ interface Props { locale: Locale }
 const { locale } = Astro.props;
 const c = COPY[locale];
 const cue = englishOnlyCue(locale);
+// The longer readings still English in this language, from the release record; none, no sentence.
+// Russian has none of its own and keeps its sentence.
+const englishLonger = locale === 'ru' ? null : englishOnlyHoroscopesParts(locale);
 const local = (path: string) => localizePath(locale, path);
 const daily = dailyData as Daily;
 const dateLabel = formatDate(locale, `${daily.date}T12:00:00Z`, {
@@ -112,7 +117,11 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
     <EmailCapture placement="horoscopes" locale={locale} />
 
     <p class="hhl-note">
-      {c.notePersonal}<a href={local('/birth-chart/')} {...englishAttrs(local('/birth-chart/'))}>{c.noteChart}</a>.{c.noteSky}<a href={local('/today/')} {...englishAttrs(local('/today/'))}>{c.noteSkyLink}</a>{c.noteLonger}<a href="/horoscopes/" hreflang="en" title={cue?.aria}>{c.noteEnglish}</a>.
+      {c.notePersonal}<a href={local('/birth-chart/')} {...englishAttrs(local('/birth-chart/'))}>{c.noteChart}</a>.{c.noteSky}<a href={local('/today/')} {...englishAttrs(local('/today/'))}>{c.noteSkyLink}</a>{locale === 'ru'
+        ? <Fragment>{c.noteLonger}<a href="/horoscopes/" hreflang="en" title={cue?.aria}>{c.noteEnglish}</a>.</Fragment>
+        : englishLonger
+          ? <Fragment>. <a href="/horoscopes/" hreflang="en" title={cue?.aria}>{englishLonger.list}</a>, {englishLonger.cue}.</Fragment>
+          : '.'}
     </p>
 
     <div class="hhl-ask">

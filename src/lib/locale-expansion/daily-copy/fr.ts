@@ -292,8 +292,6 @@ const hub: HubCopy = {
   noteChart: 'Calcule ton thème astral gratuitement',
   noteSky: ' Le ciel complet, planète par planète, se trouve sur ',
   noteSkyLink: 'la page du ciel du jour',
-  noteLonger: '. Les lectures de demain, de la semaine et du mois sont dans ',
-  noteEnglish: 'l’édition anglaise',
   askLead: 'Tu ne sais pas par où commencer ?',
   askLabel: 'Demander à Guide',
   prompts: [

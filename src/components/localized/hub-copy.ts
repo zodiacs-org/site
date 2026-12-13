@@ -26,8 +26,14 @@ export interface HubCopy {
   noteChart: string;
   noteSky: string;
   noteSkyLink: string;
-  noteLonger: string;
-  noteEnglish: string;
+  /**
+   * Russian only, which has no longer readings of its own: the sentence that
+   * sends them to the English edition. Spanish, Portuguese, French and Italian
+   * name the readings still English from the release record instead
+   * (englishOnlyHoroscopesParts), and say nothing when there are none.
+   */
+  noteLonger?: string;
+  noteEnglish?: string;
   askLead: string;
   askLabel: string;
   prompts: string[];
@@ -52,8 +58,6 @@ export const HUB_COPY: Record<'es' | 'pt', HubCopy> = {
     noteChart: 'Calcula tu carta natal gratis',
     noteSky: ' El cielo completo, planeta por planeta, está en ',
     noteSkyLink: 'la página del cielo de hoy',
-    noteLonger: '. Las lecturas de mañana, de la semana y del mes están en ',
-    noteEnglish: 'la edición en inglés',
     askLead: '¿No sabes por dónde empezar?',
     askLabel: 'Preguntar a Guide',
     prompts: [
@@ -80,8 +84,6 @@ export const HUB_COPY: Record<'es' | 'pt', HubCopy> = {
     noteChart: 'Calcule o seu mapa astral grátis',
     noteSky: ' O céu completo, planeta por planeta, está na ',
     noteSkyLink: 'página do céu de hoje',
-    noteLonger: '. As leituras de amanhã, da semana e do mês estão na ',
-    noteEnglish: 'edição em inglês',
     askLead: 'Não sabe por onde começar?',
     askLabel: 'Perguntar ao Guide',
     prompts: [

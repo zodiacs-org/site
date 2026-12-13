@@ -315,8 +315,6 @@ const hub: HubCopy = {
   noteChart: 'Calcola gratis il tuo tema natale',
   noteSky: ' Il cielo completo, pianeta per pianeta, è nella ',
   noteSkyLink: 'pagina del cielo di oggi',
-  noteLonger: '. Le letture di domani, della settimana e del mese sono nell’',
-  noteEnglish: 'edizione inglese',
   askLead: 'Non sai da dove cominciare?',
   askLabel: 'Chiedi a Guide',
   prompts: [

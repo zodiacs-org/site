@@ -1,12 +1,13 @@
 /**
  * The Spanish, Portuguese, French and Italian Tools pages
- * (src/pages/{es,pt,fr,it}/tools/index.astro) name the horoscope readings
- * that are still English only in their language, and only those. Which they
- * are comes from the release record (src/data/locale-expansion-publication.json)
- * through localizePath, the same test the localized sign and period pages use
- * for their links, never from a list kept on the page: a release takes its
- * readings off the line, and the line, with its section, goes when nothing
- * is left. Server only, like the record it reads.
+ * (src/pages/{es,pt,fr,it}/tools/index.astro) and horoscope hubs
+ * (src/components/localized/LocalizedHoroscopeHub.astro) name the horoscope
+ * readings that are still English only in their language, and only those.
+ * Which they are comes from the release record
+ * (src/data/locale-expansion-publication.json) through localizePath, the same
+ * test the localized sign and period pages use for their links, never from a
+ * list kept on the page: a release takes its readings off the line, and the
+ * line goes when nothing is left. Server only, like the record it reads.
  */
 import { ENGLISH_ONLY_COPY, localizePath } from '../i18n';
 import { SIGN_SLUGS } from '../signs';
@@ -43,6 +44,22 @@ export function englishOnlyHoroscopes(
 
 const AND: Record<ToolsHoroscopeLocale, string> = { es: 'y', pt: 'e', fr: 'et', it: 'e' };
 
+/** The list and the English-only cue apart, for a sentence that links the list itself; null when nothing is English only. */
+export function englishOnlyHoroscopesParts(
+  locale: ToolsHoroscopeLocale,
+  keys: readonly ToolsHoroscopeKey[] = englishOnlyHoroscopes(locale),
+): { list: string; cue: string } | null {
+  if (keys.length === 0) return null;
+  const label = horoscopeModule(locale).chrome.periodLabel;
+  const words = keys.map((key, index) => {
+    const word = label[key === '2027' ? 'yearly-2027' : key];
+    return index === 0 ? word : word.toLocaleLowerCase(locale);
+  });
+  const list = words.length === 1 ? words[0] : `${words.slice(0, -1).join(', ')} ${AND[locale]} ${words.at(-1)}`;
+  const cue = ENGLISH_ONLY_COPY[locale].suffix.trim().replace(/^\((.*)\)$/u, '$1');
+  return { list, cue };
+}
+
 /**
  * "Mañana, amor, trabajo y 2027, por ahora en inglés": the period switch's
  * labels and the English-only cue, in the shape of the sign pages' period
@@ -53,13 +70,6 @@ export function englishOnlyHoroscopesLine(
   locale: ToolsHoroscopeLocale,
   keys: readonly ToolsHoroscopeKey[] = englishOnlyHoroscopes(locale),
 ): string {
-  if (keys.length === 0) return '';
-  const label = horoscopeModule(locale).chrome.periodLabel;
-  const words = keys.map((key, index) => {
-    const word = label[key === '2027' ? 'yearly-2027' : key];
-    return index === 0 ? word : word.toLocaleLowerCase(locale);
-  });
-  const list = words.length === 1 ? words[0] : `${words.slice(0, -1).join(', ')} ${AND[locale]} ${words.at(-1)}`;
-  const cue = ENGLISH_ONLY_COPY[locale].suffix.trim().replace(/^\((.*)\)$/u, '$1');
-  return `${list}, ${cue}`;
+  const parts = englishOnlyHoroscopesParts(locale, keys);
+  return parts ? `${parts.list}, ${parts.cue}` : '';
 }
