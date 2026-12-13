@@ -593,8 +593,14 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'injects the reviewed DOM-only saved-result hash forwarder',
   }],
   ["src/pages/today/index.astro", {
-    exprs: ["import.meta.glob<{ default: TransitCatalog }>('../../data/transits-*.json', { eager: true })"],
-    reason: 'loads static monthly JSON transit catalogs under src/data/ and renders static planet and aspect SVG glyphs',
+    exprs: [
+      "import.meta.glob<{ default: TransitCatalog }>('../../data/transits-*.json', { eager: true })",
+      "<script type=\"module\" is:inline set:html={`${todayCardsScript}\\nbootTodayCards(document, window);`}>",
+    ],
+    bindings: [
+      { name: 'todayCardsScript', exact: ["import default from '../../lib/today/cards.mjs?raw'"] },
+    ],
+    reason: 'loads static monthly JSON transit catalogs under src/data/, renders static planet and aspect SVG glyphs, and inlines src/lib/today/cards.mjs (Today\'s cards: no imports, DOM, Intl and localStorage only) as text',
   }],
   ["src/precision-preview/app.src.mjs", {
     exprs: ["new Worker(new URL('./worker.mjs', import.meta.url), { type: 'module' })"],
