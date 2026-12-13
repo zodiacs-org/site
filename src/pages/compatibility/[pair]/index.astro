@@ -125,7 +125,6 @@ const jsonLd = [
       <div class="ph-hero__art">
         <ArtFrame
           sign={a.slug}
-          flip
           eager
           avif
           class="ph-pane ph-pane--a"
@@ -210,7 +209,7 @@ const jsonLd = [
                 return (
                   <figure>
                     <div class="ph-rooms__art" style={`--spot:${index === 0 ? '60% 46%' : '40% 46%'}`}>
-                      <div class:list={['ph-rooms__flip', index === 0 && 'ph-rooms__flip--x']}>
+                      <div class="ph-rooms__flip">
                         {/* The hero's AVIF copies too, so these can reuse its download. */}
                         <picture>
                           <source type="image/avif" media={SIGN_ART_AVIF_MEDIA} srcset={signArtAvifSrcset(sign.slug)} sizes="(max-width: 760px) 90vw, 680px" />
