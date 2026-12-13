@@ -97,6 +97,13 @@ Text as drafted, the problem and the change. Several files repeat a pattern
 (the boundary "se corre", "borde", "se lee como", "sala" for the people in a
 room); each occurrence is listed where it was changed.
 
+Counts: 156 numbered findings below. With the doubled planet link in the
+other 21 files and one Moon FAQ question aligned with its siblings, the first
+pass logged 178. Two more were in the page chrome ("Page chrome and links")
+and nine came from the independent review ("Fixes after the independent
+review"); three of those nine revise a change made here (rows 41, 61 and
+137, which show the final text).
+
 | # | File | Text as drafted | Problem | Change |
 |---|---|---|---|---|
 | 1 | sun-in-aries | "por qué se oculta tras un ascendente sereno" | Dropped "can": the English says it can hide | "por qué puede ocultarse tras un ascendente sereno" |
@@ -139,7 +146,7 @@ room); each occurrence is listed where it was changed.
 | 38 | sun-in-leo | "y de en qué se invierta ese encaje" | "Invertir" is a money word on a consumer page; the English is "spent on" | "y de en qué se emplee ese encaje" |
 | 39 | sun-in-leo | "no solo se le nota" | Means "it is not only visible on them", not "not merely noticed" | "no solo se repara en su presencia" |
 | 40 | sun-in-leo | "quien acapara el reflector" | "Reflector" for spotlight is regional | "quien acapara toda la atención" |
-| 41 | sun-in-leo | "## Lo que paga ser visto" | Reverses the sense: the English is what being seen pays for | "## Lo que alimenta ser visto" |
+| 41 | sun-in-leo | "## Lo que paga ser visto" | Reverses the sense: the English is what being seen pays for | "## Lo que se gana al ser visto" (revised after the independent review) |
 | 42 | sun-in-leo | "“miren lo que hicimos”" | Curly quotes; "miren" is regional (ustedes) | ""esto lo hicimos nosotros"" |
 | 43 | sun-in-leo | "Rara vez alguien hace el inventario ... hasta que deja de hacerlo" | "Deja de hacerlo" points to the inventory, not to what the Leo gave | "Casi nadie hace inventario ... hasta que deja de aportarlo" |
 | 44 | sun-in-virgo | "y cómo lo no pulido también cuenta." | Dropped "as done", which leaves "cuenta" hanging | "y cómo lo no pulido también cuenta como hecho (description reworded to stay at 146 characters)" |
@@ -159,7 +166,7 @@ room); each occurrence is listed where it was changed.
 | 58 | sun-in-libra | "pide primero" | Without context, "order first" does not read as ordering at a table | "pide tú primero en la mesa" |
 | 59 | sun-in-scorpio | "Sol en Escorpio frente a ascendente Escorpio: ¿cuál es la diferencia? ... ascendente Libra" | Three different patterns for the same question across Cancer, Leo and Scorpio; "ascendente en" is the form the site uses | "Sol en Escorpio y ascendente en Escorpio: ¿en qué se diferencian? ... ascendente en Libra (Cancer and Leo aligned the same way)" |
 | 60 | sun-in-scorpio | "El ascendente Escorpio es la lectura de superficie" | Calque of "the surface read" | "El ascendente en Escorpio es lo que se ve en la superficie" |
-| 61 | sun-in-scorpio | "la charla trivial es inexistente por gusto" | Stiff; "por gusto" attaches badly | "la charla trivial no existe, por gusto" |
+| 61 | sun-in-scorpio | "la charla trivial es inexistente por gusto" | Stiff; "por gusto" attaches badly | "la charla trivial queda fuera por elección propia" (revised after the independent review) |
 | 62 | sun-in-scorpio | "es la versión de esta posición de sentirse vista" | Calque of "this placement's version of being seen" | "es la forma que tiene esta posición de sentirse vista" |
 | 63 | sun-in-scorpio | "las relaciones vistas con la resolución de un resumen de momentos destacados" | Literal "highlight-reel resolution" | "las relaciones que nunca pasan del resumen de los mejores momentos" |
 | 64 | sun-in-scorpio | "para verla en su lugar" | "La" points to the intensity; the English means the Sun placed | "para ver dónde está" |
@@ -235,7 +242,7 @@ room); each occurrence is listed where it was changed.
 | 134 | moon-in-sagittarius | "como para parecer sobrevivible" | Anglicism ("survivable") | "como para parecer llevadero" |
 | 135 | moon-in-sagittarius | "el humor de verdad digieren el dolor; ... en lugar de digerirlo" | "Digerir" twice in one sentence | "ayudan a asimilar el dolor" |
 | 136 | moon-in-sagittarius | "reacomodar los muebles" | Regional verb | "mover los muebles" |
-| 137 | moon-in-sagittarius | "un pasaje ya comprado" | "Pasaje" is regional for a ticket | "un viaje ya reservado" |
+| 137 | moon-in-sagittarius | "un pasaje ya comprado" | "Pasaje" is regional for a ticket | "una reserva ya hecha" (revised after the independent review) |
 | 138 | moon-in-sagittarius | "y abandonado con regularidad" | "Abandonado" says deserted, not "left regularly" | "y del que se sale a menudo" |
 | 139 | moon-in-sagittarius | "quedarse en su sitio durante una hora difícil propia" | Stiff word order | "quedarse donde está en sus propias horas difíciles" |
 | 140 | moon-in-capricorn | "fiabilidad (FAQ 1) / confiabilidad (FAQ 2)" | Two forms of one word on one page | "fiabilidad in both" |
@@ -326,6 +333,35 @@ Scorpio page changes (its hub, breadcrumb and other-planet links now go to
 English pages, and its Sun chip to the new Spanish Sun in Scorpio), so
 `src/pages/sitemap.xml.ts` dates it 2026-12-13, the edition this change was
 built with. The check in `.github/workflows/sitemap-dates.yml` was reproduced locally: `origin/main` at `3e11e862f` and this branch, each built under the 2026-12-13 edition's frozen clock with the workflow's production stand-in flags, fingerprinted and compared with `scripts/sitemap-rendered-changes.mjs`. 2041 pages are in both builds: 2040 unchanged, 1 changed and re-dated (Moon in Scorpio), none re-dated without a change; 23 new, none removed. "Every page whose content changed has a new sitemap date."
+
+## Fixes after the independent review
+
+The independent review of commit `33e8623b8` returned NOT READY on one line
+and asked for wording fixes in eight more. All nine are in one commit.
+
+| File | Before | After | Why |
+|---|---|---|---|
+| moon-in-leo, FAQ | "Casi siempre basta con la fecha." | "La mayoría de las veces basta con la fecha." | Blocking. "Casi siempre" (almost always) is stronger than the English "Most of the time". It was in the draft and the first pass missed it. |
+| sun-in-cancer | "antes de que el resentimiento la diga por ti" | "antes de que el resentimiento lo diga por ti" | "La" had lost its antecedent when the first pass rewrote "decir la necesidad en voz alta" as "decir en voz alta lo que necesitas"; "lo" takes "lo que necesitas". |
+| sun-in-cancer | "trabajará más que cualquier signo más ruidoso de la sala" | "trabajará más que cualquier signo más ruidoso que tenga cerca" | The "sala" calque the first pass replaced in other files. |
+| sun-in-leo, description | "el signo que rige el propio Sol" | "el signo regido por el propio Sol" | Can be read as the sign that rules the Sun; the English is the sign the Sun rules. |
+| sun-in-leo, heading | "Lo que alimenta ser visto" | "Lo que se gana al ser visto" | The first pass's fix still read awkwardly; the English is "What being seen pays for". |
+| sun-in-scorpio | "la charla trivial no existe, por gusto," | "la charla trivial queda fuera por elección propia," | Awkward; the English is "nonexistent by preference". |
+| moon-in-aquarius, FAQ | "cero exigencias de mostrar emociones cuando se lo piden" | "cero exigencias de mostrar emociones por encargo" | The English "on cue"; the body already says "por encargo". |
+| moon-in-aquarius | "un archivo perfecto de emociones clasificadas, archivadas" | "un catálogo perfecto de emociones clasificadas, archivadas" | "Archivo ... archivadas" repeats the root. |
+| moon-in-sagittarius | "un viaje ya reservado, que empieza a hacer efecto semanas antes que el viaje" | "una reserva ya hecha, que empieza a hacer efecto semanas antes del viaje" | "Viaje" twice, and "antes que" where "antes de" is meant; the English is "a booked ticket". |
+
+The strength of every statement about when a birth time is needed was then
+checked again against the English in all 23 files: the 11 Moon FAQ answers,
+the 11 closing lines that point to the Moon sign calculator and the 12 Sun
+date FAQs. Moon in Leo was the only one stronger or weaker than its English.
+The others match: "Usually" is "Por lo general", "For most birthdays" is
+"Para la mayoría", "about" and "roughly" are "unos", "cerca de" or "más o
+menos", "just over half" is "algo más de la mitad", and "genuinely required"
+is "de verdad necesaria".
+
+In the chrome, the "EN" tag on the placement links now takes the
+navigation's font (`--font-nav-sans`), as the navigation's own tag does.
 
 ## Rule checks
 
