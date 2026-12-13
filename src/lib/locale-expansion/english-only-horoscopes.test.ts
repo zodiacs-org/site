@@ -4,8 +4,8 @@ import publication from '../../data/locale-expansion-publication.json';
 import { COPY_FOR_HOROSCOPE, COPY_FOR_HUB } from '../../components/localized/today-copy-registry';
 import { availableLocalesForPath, localizePath } from '../i18n';
 import {
-  TOOLS_HOROSCOPE_KEYS, englishOnlyHoroscopes, englishOnlyHoroscopesLine, englishOnlyHoroscopesParts, horoscopePaths,
-  type ToolsHoroscopeKey, type ToolsHoroscopeLocale,
+  TOOLS_HOROSCOPE_KEYS, andBefore, englishOnlyHoroscopes, englishOnlyHoroscopesLine, englishOnlyHoroscopesParts,
+  horoscopePaths, joinWithAnd, type ToolsHoroscopeKey, type ToolsHoroscopeLocale,
 } from './english-only-horoscopes';
 import { HOROSCOPE_PERIODS, enabledLocalesForPath, expansionState } from './policy.mjs';
 import { horoscopeModule } from './horoscope/modules';
@@ -150,6 +150,34 @@ describe('the horoscope hubs’ note on the longer readings', () => {
     const record = withFamilies(['fr', 'it'], HOROSCOPE_PERIODS.map((period) => `horoscope-${period}`), released);
     for (const locale of LOCALES) {
       expect(englishOnlyHoroscopesParts(locale, englishOnlyHoroscopes(locale, builtUnder(record, locale))), locale).toBeNull();
+    }
+  });
+});
+
+describe('the word for “and” in those lists', () => {
+  it('follows Spanish and Italian spelling before the last word', () => {
+    // Spanish "y" is "e" before the sound /i/, but not where it opens a diphthong.
+    expect(joinWithAnd('es', ['Semana', 'invierno'])).toBe('Semana e invierno');
+    expect(joinWithAnd('es', ['Padres', 'hijos'])).toBe('Padres e hijos');
+    expect(joinWithAnd('es', ['Mañana', 'amor', 'Ídolos'])).toBe('Mañana, amor e Ídolos');
+    expect(joinWithAnd('es', ['Agua', 'hielo'])).toBe('Agua y hielo');
+    expect(joinWithAnd('es', ['Mañana', 'amor', 'trabajo', '2027'])).toBe('Mañana, amor, trabajo y 2027');
+    // Italian "e" is "ed" before a word that starts with "e".
+    expect(joinWithAnd('it', ['Amore', 'estate'])).toBe('Amore ed estate');
+    expect(joinWithAnd('it', ['Domani', 'amore'])).toBe('Domani e amore');
+    // Portuguese and French do not change.
+    expect(joinWithAnd('pt', ['Amor', 'inverno'])).toBe('Amor e inverno');
+    expect(joinWithAnd('fr', ['Amour', 'été'])).toBe('Amour et été');
+    expect(joinWithAnd('fr', ['Demain'])).toBe('Demain');
+  });
+
+  it('is used for every label the lists can end on, so a label renamed to start that way is still joined right', () => {
+    for (const locale of LOCALES) {
+      const label = horoscopeModule(locale).chrome.periodLabel;
+      for (const key of TOOLS_HOROSCOPE_KEYS.filter((each) => each !== 'today')) {
+        const word = label[key === '2027' ? 'yearly-2027' : key].toLocaleLowerCase(locale);
+        expect(englishOnlyHoroscopesParts(locale, ['today', key])?.list).toBe(`${label.today} ${andBefore(locale, word)} ${word}`);
+      }
     }
   });
 });

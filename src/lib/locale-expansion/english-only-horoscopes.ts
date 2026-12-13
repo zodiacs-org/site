@@ -44,6 +44,26 @@ export function englishOnlyHoroscopes(
 
 const AND: Record<ToolsHoroscopeLocale, string> = { es: 'y', pt: 'e', fr: 'et', it: 'e' };
 
+/**
+ * The word for "and" before `next`. Spanish writes "e" for "y" before a word
+ * that starts with the sound /i/ ("i", "hi"), but not where that sound opens a
+ * diphthong ("y hielo"); Italian writes "ed" for "e" before a word that starts
+ * with "e". Portuguese "e" and French "et" do not change.
+ */
+export function andBefore(locale: ToolsHoroscopeLocale, next: string): string {
+  const word = next.toLocaleLowerCase(locale);
+  if (locale === 'es' && /^h?[ií](?![aeiouáéíóú])/u.test(word)) return 'e';
+  if (locale === 'it' && /^[eéè]/u.test(word)) return 'ed';
+  return AND[locale];
+}
+
+/** "a, b y c" in the language, with `andBefore` before the last word. */
+export function joinWithAnd(locale: ToolsHoroscopeLocale, words: readonly string[]): string {
+  if (words.length <= 1) return words[0] ?? '';
+  const last = words[words.length - 1];
+  return `${words.slice(0, -1).join(', ')} ${andBefore(locale, last)} ${last}`;
+}
+
 /** The list and the English-only cue apart, for a sentence that links the list itself; null when nothing is English only. */
 export function englishOnlyHoroscopesParts(
   locale: ToolsHoroscopeLocale,
@@ -55,7 +75,7 @@ export function englishOnlyHoroscopesParts(
     const word = label[key === '2027' ? 'yearly-2027' : key];
     return index === 0 ? word : word.toLocaleLowerCase(locale);
   });
-  const list = words.length === 1 ? words[0] : `${words.slice(0, -1).join(', ')} ${AND[locale]} ${words.at(-1)}`;
+  const list = joinWithAnd(locale, words);
   const cue = ENGLISH_ONLY_COPY[locale].suffix.trim().replace(/^\((.*)\)$/u, '$1');
   return { list, cue };
 }

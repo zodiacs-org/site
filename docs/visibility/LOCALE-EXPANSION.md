@@ -58,8 +58,21 @@ their "Also available in English" horoscope row names only the readings
 language does not have yet, in the period switch's own labels, and the row
 and its section are left out when there are none
 (`src/lib/locale-expansion/english-only-horoscopes.ts`, held by its test).
-A release takes its readings off the row with nothing else to edit; it does
-change those pages, so they need a new sitemap date.
+A release needs no code change for the row, but it does change the page:
+releasing a French or Italian period (the Spanish and Portuguese rows are
+already empty) changes that language's Tools page, which then needs the
+release day's date in `src/pages/sitemap.xml.ts`.
+
+The horoscope hubs and sign pages in those four languages follow the same
+record. A hub's note on the longer readings names, in those labels, only the
+ones the language does not have yet, linked to the English hub, and is left
+out when there are none; a sign page's list of longer readings links each
+released reading in the language and the rest to the English page with the
+English-only cue (`src/lib/locale-expansion/sign-period-rows.ts`). Those
+pages carry the day's edition date in the sitemap already, so a release
+needs no other date for them. The translated birth chart pages tell the
+chart tour whether the language's monthly horoscopes are released, so its
+last card links the monthly page in that language once they are.
 
 The browser drive for the daily pages (`tests/locale-discovery-drive.mjs`,
 run by the Browser Evidence workflow) reads the same record: each daily
