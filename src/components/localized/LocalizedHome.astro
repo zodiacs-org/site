@@ -117,19 +117,19 @@ const signTiles = SIGNS.map((sign) => ({
       <picture>
         <source
           media="(max-width: 479px)"
-          srcset="/assets/hero/zodiacs-hero-poster-mobile-narrow-v6.avif"
+          srcset="/assets/hero/zodiacs-hero-poster-mobile-narrow-v7.avif"
           type="image/avif"
         />
         <source
           media="(max-width: 719px)"
-          srcset="/assets/hero/zodiacs-hero-poster-mobile-v6.avif"
+          srcset="/assets/hero/zodiacs-hero-poster-mobile-v7.avif"
           type="image/avif"
         />
         <img
           class="lhero__poster"
-          src="/assets/hero/zodiacs-hero-poster-v6.avif"
-          width="1600"
-          height="900"
+          src="/assets/hero/zodiacs-hero-poster-v7.avif"
+          width="1296"
+          height="1080"
           loading="eager"
           fetchpriority="high"
           alt=""
@@ -148,8 +148,8 @@ const signTiles = SIGNS.map((sign) => ({
         tabindex="-1"
         data-hero-video
       >
-        <source data-src="/assets/hero/zodiacs-hero-v6-av1.mp4" type='video/mp4; codecs="av01.0.08M.08"' />
-        <source data-src="/assets/hero/zodiacs-hero-v6.mp4" type="video/mp4" />
+        <source data-src="/assets/hero/zodiacs-hero-v7-av1.mp4" type='video/mp4; codecs="av01.0.05M.08"' />
+        <source data-src="/assets/hero/zodiacs-hero-v7.mp4" type="video/mp4" />
       </video>
       <div class="lhero__scrim" aria-hidden="true"></div>
       <div class="lhero__content">
@@ -200,6 +200,7 @@ const signTiles = SIGNS.map((sign) => ({
         var abortRetried = false;
 
         var detachSources = function () {
+          v.classList.remove('is-playing');
           playAttempt += 1;
           playPending = false;
           v.querySelectorAll('source[data-src]').forEach(function (source) {
@@ -306,7 +307,7 @@ const signTiles = SIGNS.map((sign) => ({
           toggle.setAttribute('aria-pressed', String(manuallyPaused));
           v.dataset.heroMotion = manuallyPaused || reducedQuery.matches ? 'static' : 'drift';
           p.dataset.heroMotion = v.dataset.heroMotion;
-          if (manuallyPaused) { playAttempt += 1; playPending = false; v.pause(); v.classList.remove('is-playing'); v.dataset.heroPlayback = 'paused'; }
+          if (manuallyPaused) { playAttempt += 1; playPending = false; v.pause(); v.dataset.heroPlayback = 'paused'; }
           else { playbackRequested = true; tryPlay(); }
         });
         v.dataset.heroMotion = reducedQuery.matches || manuallyPaused ? 'static' : 'drift';
@@ -719,7 +720,7 @@ const signTiles = SIGNS.map((sign) => ({
 <!-- One closing invitation over the hero art. -->
 <section class="kwrap home-close">
   <div class="closing-panel">
-    <img src={c.close.image} width={locale === 'ru' ? 1440 : 1600} height={locale === 'ru' ? 810 : 900} alt="" loading="lazy" decoding="async" />
+    <img src={c.close.image} width={locale === 'ru' ? 1152 : 1296} height={locale === 'ru' ? 960 : 1080} alt="" loading="lazy" decoding="async" />
     <div>
       <h2 class="h-2">{c.close.title}</h2>
       <p>{c.close.lede}</p>
@@ -908,7 +909,18 @@ const signTiles = SIGNS.map((sign) => ({
 
   /* ── Close ── */
   .home-close { padding-bottom: clamp(64px, 8vw, 104px); }
-  .home-close .closing-panel > img { --focus: 30% 85%; }
+  .home-close .closing-panel::before {
+    background: radial-gradient(60% 80% at 50% 50%, rgba(6, 7, 9, 0.78), rgba(6, 7, 9, 0.92));
+  }
+  .home-close .closing-panel > img {
+    left: 50%;
+    translate: -50% 0;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    object-position: center;
+    mask-image: linear-gradient(90deg, transparent, black 27%, black 73%, transparent);
+  }
   .company-note {
     max-width: 620px;
     margin: 34px auto 0;
