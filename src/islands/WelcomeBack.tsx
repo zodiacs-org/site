@@ -1,3 +1,4 @@
+import MoonComparison from './MoonComparison';
 import SignChip from './SignChip';
 import SkyHorizonArc, { meanLunarPhase } from './SkyHorizonArc';
 import { NextActionCard } from '../components/NextActionCard';
@@ -62,13 +63,16 @@ export default function WelcomeBack({ locale: rawLocale = 'en' }: { locale?: Loc
               </dl>
               {/* The shell draws the empty sky; the chart's hues and tonight's Moon fill it in place. */}
               {englishHome && (
-                <div class="wb__horizon" aria-hidden="true">
-                  <SkyHorizonArc
-                    sunHue={sun ? signForLongitude(sun.lon).hue : null}
-                    moonHue={moon ? signForLongitude(moon.lon).hue : null}
-                    risingHue={asc != null && Number.isFinite(asc) ? signForLongitude(asc).hue : null}
-                    moon={chart ? meanLunarPhase(Date.now()) : null}
-                  />
+                <div class="wb-compare">
+                  <div class="wb__horizon" aria-hidden="true">
+                    <SkyHorizonArc
+                      sunHue={sun ? signForLongitude(sun.lon).hue : null}
+                      moonHue={moon ? signForLongitude(moon.lon).hue : null}
+                      risingHue={asc != null && Number.isFinite(asc) ? signForLongitude(asc).hue : null}
+                      moon={chart ? meanLunarPhase(Date.now()) : null}
+                    />
+                  </div>
+                  {chart && <MoonComparison sun={chart.relationship === 'self' && chart.birth?.timeKnown && sun ? sun.lon : null} />}
                 </div>
               )}
             </>

@@ -1,6 +1,19 @@
 ---
 import { livingChartCaptureEnabled } from '../lib/living-chart/feature-flags';
+// Keep the English greeting's styles out of the shared localized island.
+import comparisonCss from '../islands/MoonComparison.css?inline';
+import daily from '../data/daily.json';
+import { bodyLongitude } from '../lib/engine/full';
+
+// Only the edition date and two public Moon longitudes leave the build.
+const pair = {
+  date: daily.date,
+  from: bodyLongitude('Moon', new Date(Date.parse(daily.snapshotAt) - 86400000)),
+  to: daily.bodies.find(body => body.body === 'Moon')?.lon,
+};
 ---
+<style is:inline set:html={comparisonCss}></style>
+<meta name="zodiacs-moon-pair" content={JSON.stringify(pair)} />
 <script is:inline define:vars={{ personalToday: livingChartCaptureEnabled() }}>
   function syncHomeGreeting(initial) {
     const root = document.documentElement;

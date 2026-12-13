@@ -1,0 +1,31 @@
+.wb-compare { display: flex; align-items: center; gap: 8px; height: 56px; margin-top: 14px; }
+.wb-compare .wb__horizon { flex: 1; min-width: 0; margin: 0; }
+.wb-compare .moon-compare, .moon-pair__dates button {
+  border-radius: 999px; color: var(--ink-0); background: var(--void-1); cursor: pointer;
+  border: 1px solid var(--ink-2); min-height: 44px; padding: 6px 12px; font: inherit; font-size: .875rem;
+}
+dialog.moon-pair {
+  margin: auto; padding: 22px; width: min(360px, 94vw); max-height: 88dvh; overflow: auto;
+  border: 1px solid var(--ink-2); border-radius: 24px; background: var(--void-1); color: var(--ink-0);
+}
+.moon-pair::backdrop { background: rgb(6 7 9 / .76); }
+.moon-pair h2 { font: 400 1.75rem/1.08 var(--font-serif); margin: 8px 0 14px; }
+.moon-pair svg { width: 100%; height: auto; }
+.moon-pair p { color: var(--ink-1); margin: 16px 0; }
+.moon-pair p.kicker { margin: 0; }
+.moon-pair__dates { display: flex; gap: 8px; }
+.moon-pair__dates button { flex: 1; padding-inline: 4px; }
+.moon-pair__dates button[aria-pressed=true] { border-color: var(--tint); color: var(--tint); }
+.wb-compare button:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .moon-pair__path { stroke-dasharray: 1; animation: moon-stroke 1.1s cubic-bezier(.23,1,.32,1); }
+  .moon-pair__orb { animation: moon-slide 1.1s cubic-bezier(.23,1,.32,1); }
+}
+@keyframes moon-stroke { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes moon-slide {
+  from { transform: translate(var(--dx), 0); }
+  25% { transform: translate(calc(var(--dx) * .75), -13.5px); }
+  50% { transform: translate(calc(var(--dx) * .5), -18px); }
+  75% { transform: translate(calc(var(--dx) * .25), -13.5px); }
+  to { transform: translate(0,0); }
+}
