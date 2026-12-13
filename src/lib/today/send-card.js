@@ -346,8 +346,11 @@ function wireSheet(doc, win) {
     img.alt = '';
     figure.setAttribute('aria-busy', 'true');
     save.disabled = false;
+    // A sheet closed and opened again on the same sign while this picture
+    // was on its way: the answer belongs to the earlier opening, so it is let go.
+    const at = opening;
     void picture(slug).then((entry) => {
-      if (sign !== slug) return;
+      if (sign !== slug || at !== opening) return;
       figure.removeAttribute('aria-busy');
       if (!entry) {
         status.textContent = SEND_STATUS.missing;
@@ -369,9 +372,11 @@ function wireSheet(doc, win) {
     if (!current) return;
     const slug = sign;
     const { date } = current;
-    // The share sheet must open from the tap itself: with the picture in
-    // hand, nothing is awaited before it; without, it is awaited once.
-    const attached = file(slug) ?? ((await picture(slug)) ? file(slug) : null);
+    // The share sheet must open from the tap itself, so nothing is awaited
+    // before it: some browsers (Safari on iPhone) refuse a share or a copy
+    // once a wait has used up the tap. With the picture in hand it goes with
+    // the link; while it is still on its way, the link goes alone.
+    const attached = file(slug);
     const outcome = await sendCard(win.navigator, {
       file: attached,
       link: shareLink(win.location.origin, slug, date),

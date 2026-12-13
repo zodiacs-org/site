@@ -32,7 +32,10 @@ function signIcon(slug: string, size: number): string {
 }
 
 function landingStyle(hue: string): string {
-  return `.sent{position:relative;display:grid;max-width:560px;margin:0;overflow:hidden;border:1px solid color-mix(in oklab,${hue} 40%,transparent);border-radius:26px;background:color-mix(in oklab,${hue} 4%,var(--void))}
+  // The share page declares the upright faces only; "Sent to you" is set in
+  // the site's own italic, not a slanted copy of the upright.
+  return `@font-face{font-family:"EB Garamond";src:url(/fonts/eb-garamond-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+.sent{position:relative;display:grid;max-width:560px;margin:0;overflow:hidden;border:1px solid color-mix(in oklab,${hue} 40%,transparent);border-radius:26px;background:color-mix(in oklab,${hue} 4%,var(--void))}
 .sent-art{display:block;width:100%;height:auto;aspect-ratio:16/7;object-fit:cover;object-position:50% 30%;-webkit-mask-image:linear-gradient(180deg,#000 52%,transparent);mask-image:linear-gradient(180deg,#000 52%,transparent)}
 .sent-who{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;column-gap:12px;margin:-40px 22px 0}
 .sent-who img{display:block;border-radius:50%}

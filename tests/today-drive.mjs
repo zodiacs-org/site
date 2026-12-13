@@ -1058,6 +1058,67 @@ async function drive(BASE, browser) {
   await sendPhone.waitForFunction(() => !document.querySelector('dialog.send-sheet[open]'));
   await sendPhone.close();
 
+  // A picture still on its way. Send tapped before it arrives shares the link
+  // at once, from the tap itself, rather than waiting for the download (Safari
+  // on iPhone refuses a share once a wait has used up the tap). A sheet closed
+  // and opened again on the same sign during that download shows the new
+  // opening's picture with Save ready and no error once the first one lands.
+  const slowPhone = await newTodayPage(browser, { viewport: { width: 390, height: 844 }, hasTouch: true });
+  let slowFirst = true;
+  await slowPhone.route('**/api/og/horoscope-story?*', async (route) => {
+    const wait = slowFirst ? 1500 : 300;
+    slowFirst = false;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    await route.fulfill({ status: 200, contentType: 'image/jpeg', body: storyFixture }).catch(() => {});
+  });
+  await slowPhone.addInitScript(() => {
+    localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+    globalThis.__zdxShared = [];
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: (data) => Array.isArray(data?.files) });
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async (data) => {
+        globalThis.__zdxShared.push({
+          url: data.url,
+          files: (data.files ?? []).length,
+          pictureShown: Boolean(document.querySelector('.send-sheet__picture img[data-ready]')),
+        });
+      },
+    });
+  });
+  await slowPhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  const slowButton = slowPhone.locator('.today-cards__row[data-sign="leo"] [data-today-send]');
+  await slowPhone.evaluate(() => {
+    const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+    row.scrollTo({ left: row.scrollWidth, behavior: 'instant' });
+  });
+  await slowButton.click();
+  await slowPhone.waitForSelector('dialog.send-sheet[open]');
+  await slowPhone.locator('[data-send-go]').click();
+  await slowPhone.waitForFunction(() => globalThis.__zdxShared.length === 1);
+  const early = await slowPhone.evaluate(() => globalThis.__zdxShared[0]);
+  check(
+    'Send tapped before the picture arrives shares the link at once',
+    early.files === 0 && !early.pictureShown && early.url === `${BASE}/share/horoscope/?s=leo&d=${sendDate}`,
+    JSON.stringify(early),
+  );
+  await slowPhone.keyboard.press('Escape');
+  await slowPhone.waitForFunction(() => !document.querySelector('dialog.send-sheet[open]'));
+  await slowButton.click();
+  await slowPhone.waitForSelector('dialog.send-sheet[open] .send-sheet__picture img[data-ready]');
+  await slowPhone.waitForTimeout(1800);
+  const reopened = await slowPhone.evaluate(() => ({
+    ready: Boolean(document.querySelector('.send-sheet__picture img[data-ready]')),
+    status: document.querySelector('.send-sheet__status')?.textContent ?? '',
+    saveDisabled: document.querySelector('[data-send-save]')?.disabled,
+  }));
+  check(
+    'a sheet opened again while its first picture was downloading shows the picture with Save ready',
+    reopened.ready && reopened.status === '' && reopened.saveDisabled === false,
+    JSON.stringify(reopened),
+  );
+  await slowPhone.close();
+
   // A friend's tap under "And yours?" on a shared card's page opens Today on
   // that sign: it becomes the sign picked here, and the address keeps none of it.
   const friendPhone = await newTodayPage(browser, {
