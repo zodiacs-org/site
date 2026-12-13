@@ -73,6 +73,13 @@ export interface ChartTourProps {
   onProgress?: (step: number, total: number) => void;
   onComplete?: () => void;
   onOpenForecast?: () => void;
+  /**
+   * This language's prefix ("/es") when the release record has released its
+   * monthly horoscope pages, from the page. The browser cannot read the
+   * record (localizePath sees only the base routes there), so without it the
+   * monthly link would lead to the English page.
+   */
+  monthlyHoroscopePrefix?: string;
   onSave: () => void;
   shareLabel: string;
   shareStatusLabel: string;
@@ -92,7 +99,7 @@ export default function ChartTour({
   scene, chart, locale, variant, initialStep = 0, moonAmbiguous = false, selection,
   loadEngine, buildScene, renderInspector, topAspects, readAspect, readHouse,
   onSelect, onAnnounce, onVisual, onEnsure, onTrack, onProgress, onComplete,
-  onOpenForecast, onSave, shareLabel, shareStatusLabel, shareDisabled, onShare, onExit, returnFocus,
+  onOpenForecast, monthlyHoroscopePrefix, onSave, shareLabel, shareStatusLabel, shareDisabled, onShare, onExit, returnFocus,
 }: ChartTourProps) {
   const uncertainMoon = moonAmbiguous || moonIsUncertain(chart);
   // A Moon sign settled across the birth date still leaves its aspects to the birth time.
@@ -553,9 +560,12 @@ export default function ChartTour({
     case 'first-next': {
       const sun = scene.bodies.find((body) => body.body === 'Sun');
       const sunSign = sun ? signForLongitude(sun.lon) : null;
-      // The tour promises a monthly forecast; those editions are still English-only.
+      // The tour promises a monthly forecast: this language's page where the release
+      // record has released it (monthlyHoroscopePrefix), otherwise the English one with the cue.
       const horoscopePath = sunSign ? `/horoscopes/${sunSign.slug}/monthly/` : '/horoscopes/';
-      const horoscopeHref = localizePath(locale, horoscopePath);
+      const horoscopeHref = sunSign && monthlyHoroscopePrefix
+        ? `${monthlyHoroscopePrefix}${horoscopePath}`
+        : localizePath(locale, horoscopePath);
       const englishOnly = horoscopeHref === horoscopePath ? englishOnlyCue(locale) : undefined;
       feature = (
         <div class="tour__feature">

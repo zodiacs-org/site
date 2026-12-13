@@ -100,6 +100,8 @@ interface Props {
   locale?: Locale;
   levels?: ComponentChildren;
   toggleBelowTime?: boolean;
+  /** For the tour's monthly link: this language's prefix when its monthly horoscopes are released (ChartTour). */
+  monthlyHoroscopePrefix?: string;
 }
 
 interface RunInput {
@@ -323,7 +325,7 @@ function initialField(selector: string): HTMLInputElement | HTMLSelectElement | 
   return globalThis.document?.querySelector(selector) as HTMLInputElement | HTMLSelectElement | null | undefined;
 }
 
-export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels, toggleBelowTime }: Props) {
+export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels, toggleBelowTime, monthlyHoroscopePrefix }: Props) {
   const locale = normalizeCatalogLocale(rawLocale);
   const russianCopy = locale === 'ru' ? russianRuntime() : null;
   const releasedLocale: ReleasedLocale | null = locale === 'ru' ? null : locale;
@@ -3026,6 +3028,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                         locale={locale}
                         variant={tourKind ?? 'full'}
                         initialStep={tourKind === 'quick' ? firstReading.step : 0}
+                        monthlyHoroscopePrefix={monthlyHoroscopePrefix}
                         moonAmbiguous={moonAmbiguous}
                         selection={selection}
                         loadEngine={loadEngine}

@@ -22,10 +22,10 @@ import ChartCalculator from '../../islands/ChartCalculator';
 import SkyTicker from '../../islands/SkyTicker';
 import Wheel from '../../lib/wheel/Wheel';
 import { ART, artSrc, artSrcset } from '../../lib/art';
-import { englishOnlyCue, localizePath, t } from '../../lib/i18n';
+import { LOCALE_PATH_PREFIX, englishOnlyCue, localizePath, t } from '../../lib/i18n';
 import { aspectLabel, planetLabel } from '../../lib/i18n/astrology';
 import { formatDate, formatTime, intlLocale } from '../../lib/i18n/dates';
-import { signName, signPrepositional } from '../../lib/signs';
+import { SIGN_SLUGS, signName, signPrepositional } from '../../lib/signs';
 import { signInRu } from '../../lib/sign-ru';
 import { ALL_TOOLS_LABEL, NAV_MORE } from '../../lib/nav-tools';
 import {
@@ -487,6 +487,10 @@ const cue = englishOnlyCue(locale)!;
 const href = (path: string) => localizePath(locale, path);
 /** Link attributes for a destination this locale does not have yet. */
 const englishOnly = (path: string) => href(path) === path;
+// The chart tour's monthly horoscope link: the browser cannot read the release record, so
+// the page says when this language's monthly pages are released, for every sign.
+const monthlyPaths = SIGN_SLUGS.map((slug) => `/horoscopes/${slug}/monthly/`);
+const monthlyHoroscopePrefix = monthlyPaths.every((path) => !englishOnly(path)) ? LOCALE_PATH_PREFIX[locale] : undefined;
 const linkTo = (path: string) => (englishOnly(path)
   ? { href: path, hreflang: 'en', title: cue.aria }
   : { href: href(path) });
@@ -571,7 +575,7 @@ const nextCards = [
       <div class="bc-main" id="bc-form">
         {locale === 'ru'
           ? <ChartCalculator mode="full" locale="ru" toggleBelowTime client:interaction={{ eagerHash: true }} />
-          : <ChartCalculator mode="full" locale={locale} toggleBelowTime client:idle />}
+          : <ChartCalculator mode="full" locale={locale} toggleBelowTime monthlyHoroscopePrefix={monthlyHoroscopePrefix} client:idle />}
         <noscript>
           <p>{c.noscript}</p>
         </noscript>
