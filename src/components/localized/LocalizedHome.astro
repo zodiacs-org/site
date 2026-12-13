@@ -908,7 +908,15 @@ const signTiles = SIGNS.map((sign) => ({
 
   /* ── Close ── */
   .home-close { padding-bottom: clamp(64px, 8vw, 104px); }
-  .home-close .closing-panel > img { --focus: 30% 85%; }
+  .home-close .closing-panel > img {
+    left: 50%;
+    translate: -50% 0;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    object-position: center;
+    mask-image: linear-gradient(90deg, transparent, black 27%, black 73%, transparent);
+  }
   .company-note {
     max-width: 620px;
     margin: 34px auto 0;

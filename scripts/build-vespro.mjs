@@ -19,29 +19,40 @@ const run = (...args) => execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', src,
   { stdio: 'inherit' });
 const work = mkdtempSync(resolve(tmpdir(), 'vespro-'));
 try {
-  const still = resolve(work, 'frame.png');
-  run('-frames:v', '1', still);
-  // Keep the full 6:5 composition at every width. CSS frames both layers
-  // together so the medallion stays in place when the movie starts.
-  for (const [suffix, width, budget] of [
-    ['', 1296, 60], ['-mobile', 1296, 68], ['-mobile-narrow', 1296, 50],
-    ['-ru', 1152, 48], ['-ru-mobile', 768, 33],
-  ]) {
-    const out = path('zodiacs-hero-poster' + suffix + '-v7.avif');
-    for (let quality = 58; quality >= 20; quality -= 3) {
-      const result = await sharp(still).resize(width).avif({ quality, effort: 6 }).toFile(out);
-      if (result.size <= budget * 1024) break;
-      if (quality <= 22) throw new Error('Poster exceeds budget: ' + out);
+  if (!process.argv.includes('--films-only')) {
+    const still = resolve(work, 'frame.png');
+    run('-frames:v', '1', still);
+    // Keep the full 6:5 composition at every width. CSS frames both layers
+    // together so the medallion stays in place when the movie starts.
+    for (const [suffix, width, budget] of [
+      ['', 1296, 60], ['-mobile', 1296, 68], ['-mobile-narrow', 1296, 50],
+      ['-ru', 1152, 48], ['-ru-mobile', 768, 33],
+    ]) {
+      const out = path('zodiacs-hero-poster' + suffix + '-v7.avif');
+      for (let quality = 58; quality >= 20; quality -= 3) {
+        const result = await sharp(still).resize(width).avif({ quality, effort: 6 }).toFile(out);
+        if (result.size <= budget * 1024) break;
+        if (quality <= 22) throw new Error('Poster exceeds budget: ' + out);
+      }
     }
   }
   if (!process.argv.includes('--posters-only')) {
+    // Place refreshes in the last tenth of each painted dissolve. Give the
+    // encoder a full Aries keyframe before playback wraps to the poster.
+    let frame = 0;
+    const refresh = [48,65,64,57,72,73,66,67,53,61,53,82].map(tenths => {
+      frame += 2 * (tenths + 6);
+      return (frame - 2) / 20;
+    }).join(',');
     const encode = (name, ...options) => run('-vf', 'fps=20,scale=960:800:flags=lanczos', '-an',
-      ...options, '-g', '240', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path(name));
+      ...options, '-g', '1800', '-force_key_frames', refresh,
+      '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
+      '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path(name));
     for (const pass of ['1', '2']) {
-      encode('zodiacs-hero-v7.mp4', '-c:v', 'libx264', '-preset', 'slow', '-b:v', '249k',
-        '-threads', '4', '-pass', pass, '-passlogfile', resolve(work, 'fit-pass'));
+      encode('zodiacs-hero-v7.mp4', '-c:v', 'libx264', '-preset', 'slow', '-b:v', '246k',
+        '-threads', '4', '-x264-params', 'scenecut=0:zones=1654,1665,b=3.0', '-pass', pass, '-passlogfile', resolve(work, 'fit-pass'));
     }
-    encode('zodiacs-hero-v7-av1.mp4', '-c:v', 'libsvtav1', '-preset', '5', '-b:v', '155k',
+    encode('zodiacs-hero-v7-av1.mp4', '-c:v', 'libsvtav1', '-preset', '5', '-b:v', '127k',
       '-svtav1-params', 'lp=4:tune=0');
   }
 } finally {

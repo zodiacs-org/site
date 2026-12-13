@@ -12,8 +12,10 @@ quiet, dark, literate, trustworthy, and slightly cinematic. It is not a crypto
 landing page, not a generic astrology app, and not a loud SaaS funnel.
 
 The approved homepage opening now follows the Ploy-style pattern:
-one rounded cinematic video surface, a very large headline over the footage, a
-short caption, and two clear buttons.
+one rounded video surface with the headline over the shaded part of the painting,
+a short caption and two clear buttons. On phones the figure sits above the
+headline in the same frame. Fit the painting and type to the visible height
+so the primary action clears the navigation on short screens.
 
 What plays in the frame and what the headline says follow
 docs/positioning/site.md: the frame shows a result being made, and the
@@ -106,7 +108,7 @@ The homepage, the twelve sign guides and their horoscopes share as art cards
 names and the homepage headline in EB Garamond and the lockup in the footer
 row.
 
-- The homepage card shows the whole width of the hero film's poster at three
+- The homepage card keeps the full width of the v6 poster at three
   quarters of its size, nudged right so its left edge fades in from the void,
   the Sun medallion and the planets at the top, the sign discs from Cancer to
   Scorpio climbing to the top right with their figures above them, under the
@@ -128,7 +130,7 @@ row.
 - JPEGs under 300 KB, because the art fills the picture, in
   `/assets/og/v8/` (`npm run data:og -- --only-art-cards`). Their paths,
   words, crop and the heroes' art and shade live in `src/lib/og-art-cards.mjs`,
-  and a test holds them to the two heroes. The v2 homepage, sign and horoscope
+  and tests pin the published crops and shading. The v2 homepage, sign and horoscope
   cards stay published for links already shared.
 - The Spanish, French, Italian and Portuguese homepages, sign guides and
   (Spanish and Portuguese) daily horoscopes have the same cards in their own
@@ -163,9 +165,9 @@ Avoid:
 Preserve the approved top hero structure:
 
 1. Fixed nav pill above the hero.
-2. Large rounded video frame. The footage shows a chart being drawn or a
-   dated sky, not an abstract dial; the current file is named in
-   `src/pages/index.astro`.
+2. Large rounded video frame. Vespro pairs each pastel sign with its
+   moving figure inside a painted setting. Each dissolve changes the
+   whole scene. The source is named in `src/pages/index.astro`.
 3. Poster fallback, a frame of the same film.
 4. H1: one promise about the result the visitor gets. The words live in
    `src/pages/index.astro` and are pinned by

@@ -234,9 +234,10 @@ await withPreview({ port: 4402 }, async (baseURL) => {
         await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
         await page.waitForFunction(() => document.querySelector('[data-hero-video]')?.dataset.heroVisible === 'true');
         await page.waitForFunction((previous) => window.__heroPlayCount > previous, countsOffscreen.play);
+        await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-hero-poster]')).visibility === 'hidden', null, { timeout: 3000 });
         const onscreenAnimation = await page.evaluate(() => document.querySelector('[data-hero-poster]')?.getAnimations().find((item) => item.animationName === 'hero-poster-drift')?.playState ?? null);
         check('mobile-normal: video resumes on return', true, `${countsOffscreen.play} → ${await page.evaluate(() => window.__heroPlayCount)}`);
-        check('mobile-normal: poster motion resumes on return', onscreenAnimation === 'running', String(onscreenAnimation));
+        check('mobile-normal: the opening poster stays hidden and paused behind the movie', onscreenAnimation === 'paused', String(onscreenAnimation));
 
         const beforeRetry = await page.evaluate(() => window.__heroLoadCount);
         await video.dispatchEvent('error');
@@ -249,6 +250,11 @@ await withPreview({ port: 4402 }, async (baseURL) => {
         const afterRetry = await page.evaluate(() => window.__heroLoadCount);
         await video.dispatchEvent('error');
         await page.waitForFunction(() => document.querySelector('[data-hero-video]')?.dataset.heroPlayback === 'poster-fallback');
+        await page.waitForFunction(() => {
+          const poster = document.querySelector('[data-hero-poster]');
+          return getComputedStyle(poster).visibility === 'visible'
+            && poster.getAnimations().some(item => item.animationName === 'hero-poster-drift' && item.playState === 'running');
+        }, null, { timeout: 3000 });
         const afterSecondError = await page.evaluate(() => window.__heroLoadCount);
         check('mobile-normal: media error retries sources once', afterRetry >= beforeRetry + 2, `${beforeRetry} → ${afterRetry}`);
         check('mobile-normal: a second media error returns to the moving poster', afterSecondError === afterRetry + 1, `${afterRetry} → ${afterSecondError}`);
