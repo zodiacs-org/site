@@ -74,18 +74,25 @@ function Magnifier({ markers, exit }: { markers: Tools['markers']; exit: () => v
   const glass = useRef<HTMLDivElement>(null);
   const gap = (p: Point) => Math.hypot(p.x - point.x, p.y - point.y);
   const nearest = markers.reduce((a, b) => gap(a) <= gap(b) ? a : b);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = surface.current!;
     const wheel = el.closest('.xplr__wheelbox')?.querySelector('svg.wheel--interactive');
-    if (!wheel || !glass.current) return;
-    // A cropped local copy has no hit targets, focus stops, ids, or handlers.
-    const copy = wheel.cloneNode(true) as SVGElement;
-    copy.removeAttribute('class');
-    copy.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
-    copy.querySelectorAll('[tabindex], a').forEach(n => n.removeAttribute('tabindex'));
-    glass.current.replaceChildren(copy);
+    const target = glass.current;
+    if (!wheel || !target) return;
+    // Observe just the original SVG. Layer changes redraw it while the
+    // lens is open. Dragging the lens never redraws or refocuses the wheel.
+    const refresh = () => {
+      const copy = wheel.cloneNode(true) as SVGElement;
+      copy.removeAttribute('class');
+      copy.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+      copy.querySelectorAll('[tabindex]').forEach(n => n.removeAttribute('tabindex'));
+      target.replaceChildren(copy);
+    };
+    refresh();
+    const observer = new MutationObserver(refresh);
+    observer.observe(wheel, { subtree: true, childList: true, attributes: true, characterData: true });
     el.focus({ preventScroll: true });
-    return () => copy.remove();
+    return () => observer.disconnect();
   }, []);
   const move = (e: PointerEvent) => {
     const box = surface.current!.getBoundingClientRect();
