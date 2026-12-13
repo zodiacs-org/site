@@ -117,4 +117,20 @@ describe('today UTC streak', () => {
       at('2026-07-09T12:00:00Z'),
     ).count).toBe(1);
   });
+
+  it('keeps the days read by Today\'s cards through every count change', () => {
+    const readLocalDays = ['2026-12-09', '2026-12-10'];
+    for (const openedAt of ['2026-12-10T08:00:00Z', '2026-12-11T08:00:00Z', '2026-12-20T08:00:00Z']) {
+      expect(nextTodayStreak({ version: 1, count: 4, lastOpenedUtcDay: '2026-12-10', readLocalDays }, at(openedAt)).readLocalDays)
+        .toEqual(readLocalDays);
+    }
+    // A record the cards wrote before any visit was counted starts the count again and keeps its days.
+    expect(nextTodayStreak({ version: 1, readLocalDays }, at('2026-12-10T08:00:00Z')))
+      .toEqual({ version: 1, count: 1, lastOpenedUtcDay: '2026-12-10', readLocalDays });
+    // Broken entries are dropped; a record with none carries no list.
+    expect(nextTodayStreak({ version: 1, count: 2, lastOpenedUtcDay: '2026-12-10', readLocalDays: ['nope', 3, '2026-12-10'] }, at('2026-12-10T09:00:00Z')).readLocalDays)
+      .toEqual(['2026-12-10']);
+    expect(nextTodayStreak({ version: 1, count: 2, lastOpenedUtcDay: '2026-12-10', readLocalDays: 'x' }, at('2026-12-10T09:00:00Z')))
+      .toEqual({ version: 1, count: 2, lastOpenedUtcDay: '2026-12-10' });
+  });
 });
