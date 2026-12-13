@@ -79,7 +79,7 @@ interface Chrome {
   next: string;
   recentEras: (n: number) => string;
   window: (from: string, to: string) => string;
-  placementCtaHeading: (p: string) => string;
+  placementCtaHeading: (p: Planet) => string;
   placementCta: Record<Planet, Cta>;
   related: string;
   allPlacements: string;
@@ -130,10 +130,12 @@ const CHROME: Record<ArticleLocale, Chrome> = {
     moonRhythm: (s) => `la Luna pasa unos dos días y medio en ${s} cada mes`,
     inSignNow: (s) => `En ${s} ahora`,
     then: 'Después',
-    next: 'Próximamente',
+    next: 'Próximas fechas',
     recentEras: (n) => n > 1 ? 'Épocas más recientes' : 'Época más reciente',
     window: (from, to) => `del ${from} al ${to}`,
-    placementCtaHeading: (p) => `¿Es esta tu ${p}?`,
+    // The Moon and Venus take the feminine, as the blurbs below do ("tu Venus con la de otra carta"); the other planets
+    // the masculine ("¿Es este tu Sol?").
+    placementCtaHeading: (p) => `¿Es ${p === 'Moon' || p === 'Venus' ? 'esta' : 'este'} tu ${planetLabel('es', p)}?`,
     placementCta: {
       Sun: { ...ES_CHART, blurb: 'Tu Sol es una línea de la carta. Mira las casas y los aspectos que lo hacen tuyo.' },
       Moon: { href: '/es/moon-sign/', label: 'Encuentra tu signo lunar', blurb: '¿Tienes dudas sobre tu signo lunar? La calculadora la lee a partir de tu fecha de nacimiento y te avisa con claridad cuando el día es ambiguo.' },
@@ -412,7 +414,7 @@ const jsonLd = [
     {data.kind === 'placement' && cta && (
       <div class="learn-detail__cta shell tinted reveal">
         <div class="core tinted learn-detail__cta-core">
-          <strong>{c.placementCtaHeading(planetName)}</strong>
+          <strong>{c.placementCtaHeading(planet!)}</strong>
           <p>{cta.blurb}</p>
           <a class="btn btn--primary" href={cta.href}><span>{cta.label}</span><span class="orb">↗</span></a>
         </div>
