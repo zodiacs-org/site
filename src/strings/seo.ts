@@ -1,5 +1,6 @@
 import { isSectionLocale, type PageLocale as Locale, type SectionLocale } from '../lib/i18n/core';
 import { additionText, localizedAdditionObject } from './additions';
+import { localBreadcrumbLabel } from './breadcrumb-labels';
 import { BREADCRUMB_LABELS, OG_EN, SCHEMA_EN, ogImageForPath, ogSpecialForPath } from './seo.en.mjs';
 import { ruOgImageForPath } from './seo.ru.mjs';
 
@@ -16,7 +17,12 @@ export function schemaCatalog(locale: Locale) {
 export function breadcrumbLabelForLocale(segment: string, locale: Locale): string {
   const key = decodeURIComponent(String(segment || '')).toLowerCase();
   const english = BREADCRUMB_LABELS[key as keyof typeof BREADCRUMB_LABELS];
-  if (!english) return key.replaceAll('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+  if (!english) {
+    // Signs, dates and pages the catalogue does not name take the words the
+    // translated page prints (ZOD-495); English keeps the slug in title case.
+    return localBreadcrumbLabel(key, locale)
+      ?? key.replaceAll('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+  }
   if (locale === 'ru') return RU_BREADCRUMB_LABELS[key] ?? english;
   if (isSectionLocale(locale)) return english;
   return additionText(locale, `schema.breadcrumbLabels.${key}`, english);

@@ -422,3 +422,38 @@ scripts/build-card-art.mjs` for the panel AVIFs and the share JPEGs. The
 twins keep their names, so the panels' bytes do not change; the files carry
 no long cache rule, so a cached copy is checked again on its next load, the
 same as the dark paintings they pair with.
+
+## Vespro homepage film, December 2026
+
+The v7 film combines the original Zodiacs pastel icons and painted sign
+figures with beaded rings and seven existing generated cutouts. The C++
+render reposes the Taurus painting, animates each figure and composites
+the backgrounds. Loggia appears behind Aries, Taurus, Gemini and Leo.
+The other signs use Volta.
+
+The frescoes are public-domain works. The following links identify the
+reproductions in the studio source register, including their individual
+credit and licence records. The numbers refer to plates in the private
+project. The compositions crop, mirror and recolour those plates.
+The supplied reference for plate 120 has no separate photo licence
+record in the project.
+
+### Michelangelo · Sistine Chapel
+
+- 4 · [The Creation of the Sun and the Moon, Michelangelo (1508-1512)](https://commons.wikimedia.org/wiki/File:The_Creation_of_the_Sun_and_the_Moon%2C_Michelangelo_%281508-1512%29.jpg)
+- 5 · [Michelangelo, Separation of the Earth from the Waters 00](https://commons.wikimedia.org/wiki/File:Michelangelo%2C_Separation_of_the_Earth_from_the_Waters_00.jpg)
+- 7 · [Adam na restauratie](https://commons.wikimedia.org/wiki/File:Adam_na_restauratie.jpg)
+- 9 · [Michelangelo, Creation of Eve 00](https://commons.wikimedia.org/wiki/File:Michelangelo%2C_Creation_of_Eve_00.jpg)
+- 16 · [Даниил](https://commons.wikimedia.org/wiki/File:%D0%94%D0%B0%D0%BD%D0%B8%D0%B8%D0%BB.jpg)
+- 17 · [Joel (Michelangelo)](https://commons.wikimedia.org/wiki/File:Joel_%28Michelangelo%29.jpg)
+- 20 · [Ezekiel](https://commons.wikimedia.org/wiki/File:Ezekiel.jpg)
+- 23 · [CumaeanSibylByMichelangelo](https://commons.wikimedia.org/wiki/File:CumaeanSibylByMichelangelo.jpg)
+- 26 · [DelphicSibylByMichelangelo](https://commons.wikimedia.org/wiki/File:DelphicSibylByMichelangelo.jpg)
+- 27 · [LibyanSibyl SistineChapel](https://commons.wikimedia.org/wiki/File:LibyanSibyl_SistineChapel.jpg)
+- 120 · The Last Judgment, from the reference supplied for the project.
+
+### Raphael Rooms
+
+- 99 · [Raphael - Ceiling of the Selling Room](https://commons.wikimedia.org/wiki/File:Raphael_-_Ceiling_of_the_Selling_Room.jpg)
+- 100 · [Raphael - Ceiling of the Room of Eliodorus](https://commons.wikimedia.org/wiki/File:Raphael_-_Ceiling_of_the_Room_of_Eliodorus.jpg)
+- 101 · [Perugino - Ceiling of the Room of Fire in the Borgo](https://commons.wikimedia.org/wiki/File:Perugino_-_Ceiling_of_the_Room_of_Fire_in_the_Borgo.jpg)
