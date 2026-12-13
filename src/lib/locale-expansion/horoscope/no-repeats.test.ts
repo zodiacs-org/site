@@ -102,6 +102,9 @@ function weeks(month: string, reader: HoroscopeSign): Array<{ from: string; thro
   return out;
 }
 
+// These tests render years of pages, and a loaded CI runner took 5.07 s on one, past vitest's default 5 s.
+const HEAVY_TEST_TIMEOUT_MS = 60_000;
+
 describe('weekly and monthly horoscopes say nothing twice', () => {
   for (const locale of LOCALES) {
     it(`${locale}: every month and week of 2026 to 2030, all twelve signs`, () => {
@@ -118,7 +121,7 @@ describe('weekly and monthly horoscopes say nothing twice', () => {
         }
       }
       expect(problems.slice(0, 12), `${problems.length} repeats`).toEqual([]);
-    });
+    }, HEAVY_TEST_TIMEOUT_MS);
   }
 });
 
@@ -265,7 +268,7 @@ describe('tomorrow, love, career and 2027 horoscopes say nothing twice', () => {
         }
       }
       expect(problems.slice(0, 12), `${problems.length} repeats`).toEqual([]);
-    });
+    }, HEAVY_TEST_TIMEOUT_MS);
   }
 });
 
@@ -360,7 +363,7 @@ describe('French and Italian tomorrow, love, career and 2027 pages read as edite
         }
       }
       expect(problems.slice(0, 12), `${problems.length} problems`).toEqual([]);
-    });
+    }, HEAVY_TEST_TIMEOUT_MS);
   }
 });
 
@@ -390,7 +393,7 @@ describe('aspect frames never agree with the house themes they name', () => {
         }
       }
       expect(problems.slice(0, 5), `${problems.length} frames`).toEqual([]);
-    });
+    }, HEAVY_TEST_TIMEOUT_MS);
   }
 });
 
@@ -447,7 +450,7 @@ describe('Spanish and Portuguese tomorrow, love, career and 2027 pages read as e
         if (sentencesEnding.size === 1) problems.push(`${key}: every sign ends on "${[...sentencesEnding][0]}"`);
       }
       expect(problems.slice(0, 12), `${problems.length} problems`).toEqual([]);
-    });
+    }, HEAVY_TEST_TIMEOUT_MS);
   }
 });
 
@@ -529,7 +532,7 @@ describe('tomorrow, love, career and 2027 pages never open a sentence with the w
           }
         }
         expect(problems.slice(0, 12), `${problems.length} echoes`).toEqual([]);
-      });
+      }, HEAVY_TEST_TIMEOUT_MS);
     }
   }
 });
