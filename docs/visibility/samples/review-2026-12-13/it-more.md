@@ -1,6 +1,6 @@
 # Italian tomorrow, love, career and 2027 horoscopes: AI review, 2026-12-13 (ZOD-492)
 
-**Status: held, AI reviewed (stage 1 of language batch 7).** The copy was reviewed and fixed at the source; nothing was released. `horoscope-tomorrow`, `horoscope-love`, `horoscope-career` and `horoscope-2027` stay held for `it` in `src/data/locale-expansion-publication.json`, which this stage did not touch.
+**Status: released on 2026-12-13 (ZOD-492 stage 2), AI reviewed.** Stage 1 fixed the copy at the source; stage 2 released `horoscope-tomorrow`, `horoscope-love`, `horoscope-career` and `horoscope-2027` for `it` in `src/data/locale-expansion-publication.json` (reviewType `ai`, reviewedAt 2026-12-13). Publishing is covered by Dias's delegation (ZOD-416).
 
 Reviewer: an AI review pass, reading as a demanding native editor would (Italian as the site writes it: tu, "il 1°", "l’8", articulated prepositions). It did not write the copy. This is not a review by a native speaker.
 
@@ -64,6 +64,8 @@ Register (tu throughout), agreement ("i Gemelli", "i Pesci rendono"), the articu
 ## No live page changed
 
 The weekly and monthly Italian pages (live since 4 December 2026), the daily pages and the Moon pages share this file. A script rendered, before and after, with the writer at base 41068aa01 and the writer as fixed: the monthly writer for every catalog month from January 2026 to December 2030 and every sign; the weekly writer for every Monday week of those months and the current weekly program; the weekly and monthly titles, descriptions and FAQ for every sign; the sky rows of every fact; the reading confidence line and note; and the theme table, `prep` and `withArticle` that the Moon pages import. The Italian, Spanish, French, Portuguese and Russian outputs are identical byte for byte; only the French and Italian held pages differ.
+
+The same comparison was run again after batch 6 (ZOD-448, head 4c9aac97a) was merged into this branch, against that head: every live output of the five languages is identical byte for byte, and the French and Italian held pages differ from it only by this review's fixes. Batch 6 gave every year writer a fourth quarter opening, which the 2027 pages now use as well ("Per tre mesi lo sguardo si posa sullo studio e sui viaggi."). Against this review's writer before the merge, that changed the first sentence of 180 rendered quarters (the current 2027 program and the years 2027 to 2030 rendered by script) and nothing else.
 
 The rebuilt preview agrees. The SHA-256 of each of the 7,132 HTML, XML and JSON files of the base preview build was compared with the rebuilt one: 158 differ. 94 are French and Italian tomorrow, love, career and 2027 pages; all 48 Italian ones changed. The other 64 carry the time of the build itself: 42 rising sign pages (the same seven signs in all six languages) print the chart ruler's longitude at build time (`buildNow` in `src/pages/rising-sign/[sign].astro`), and the Sun, Mercury, Venus and Mars moved between the two builds; five moon journal pages carry `builtAt`; the void of course Moon page carries `data-computed`; 15 JSON files of the sky API and calendar carry `generatedAt`; and the phase 1 build receipt. No weekly, monthly or daily horoscope page and no full Moon or new Moon page differs, in any language, and no Spanish, Portuguese, Russian or English horoscope page.
 
