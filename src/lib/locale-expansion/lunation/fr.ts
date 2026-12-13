@@ -129,7 +129,7 @@ const copy: LunationCopy = {
   signNote: (sunSign, house) => `${sign(sunSign)} : maison ${house}, ${THEME[house]}.`,
   previous: 'Précédente',
   next: 'Suivante',
-  calendarLink: 'Calendrier des Pleines Lunes',
+  calendarLink: 'Calendrier des pleines lunes',
   moonPhaseLink: 'La phase de la Lune aujourd’hui',
   horoscopesLink: 'Horoscopes',
   confidence: (value) => `Confiance de lecture ${value} %`,
