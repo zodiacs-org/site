@@ -1628,10 +1628,6 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of urls) {
     if (INSTALL_BLOCK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-02');
   }
-  // The closing image on Learn changed with the twelve Vespro paintings.
-  for (const url of urls) {
-    if (url.loc === '/learn/') url.lastmod = laterDate(url.lastmod, '2026-12-13');
-  }
   // Apply the revised painting descriptions to each sign's guide and season
   // page and its pairs, in English, Spanish, French, Italian and Portuguese (the Russian pages are not listed), and for
   // Libra the rising sign pages in every language, whose worked example is Libra rising (src/lib/rising-example.ts).
