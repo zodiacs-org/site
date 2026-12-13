@@ -372,7 +372,7 @@ const ASPECT_TONES: Record<string, string[]> = {
     'Le terrain est favorable : un effort modeste porte loin.',
   ],
   opposition: [
-    'Deux élans tirent chacun de leur côté : cherche le juste milieu.',
+    'Chaque élan tire de son côté : cherche le juste milieu.',
     'Il faut trouver l’équilibre entre deux demandes contraires.',
     'Plutôt que de choisir un camp, cherche ce qui peut satisfaire l’un et l’autre.',
   ],

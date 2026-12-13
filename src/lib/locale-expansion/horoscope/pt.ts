@@ -538,7 +538,7 @@ const CLOSE_TOMORROW = [
   'Anote hoje o que você não quer esquecer amanhã.',
   'Se algo pode esperar até depois de amanhã, deixe esperar.',
   'Comece pelo que depende só de você.',
-  'Escolha uma única coisa para terminar até a hora do almoço.',
+  'Defina uma única coisa para terminar até a hora do almoço.',
 ];
 
 /**

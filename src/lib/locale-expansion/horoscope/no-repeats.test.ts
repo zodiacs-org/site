@@ -452,11 +452,13 @@ describe('Spanish and Portuguese tomorrow, love, career and 2027 pages read as e
 });
 
 /**
- * A love page never opens a sentence with the word the sentence before it ended on: in Portuguese, with the Moon in
- * the eighth house, "… as dívidas e a confiança íntima. A confiança cresce …", as in Spanish before ZOD-448 gave it
- * "La cercanía crece". Venus and the Moon are put in every house for every sign, besides the current program and
- * every third day of 2026 to 2030. Articles do not count as the opening word, nor do linking words ("… de igual para
- * igual. Para Áries, …").
+ * A tomorrow, love, career or 2027 page never opens a sentence with a word the sentence before it ended on: in
+ * Portuguese, with the Moon in the eighth house, "… as dívidas e a confiança íntima. A confiança cresce …" (as in
+ * Spanish before ZOD-448 gave it "La cercanía crece"), and on two signs' tomorrow pages "… guiem a próxima escolha.
+ * Escolha uma única coisa …"; in French, an opposition after "… : les deux sont concernés." went on "Deux élans …".
+ * Besides the current program, every third day of 2026 to 2030 and the years 2027 to 2030, the love, tomorrow and
+ * career pages put their two bodies in every pair of houses for every sign. Articles do not count as the opening
+ * word, nor do linking words ("… de igual para igual. Para Áries, …"). Russian is held and not checked here.
  */
 const ARTICLES = new Set(['el', 'la', 'los', 'las', 'lo', 'o', 'a', 'os', 'as', 'le', 'les', 'l', 'il', 'i', 'gli', 'un', 'una', 'uno', 'um', 'uma', 'une']);
 const LINKING = new Set(['para', 'pour', 'dans', 'como', 'comme', 'come', 'sobre', 'entre', 'avec', 'sans', 'senza', 'sem', 'sin']);
@@ -470,34 +472,64 @@ function boundaryEchoes(paragraphs: string[]): string[] {
   });
 }
 
-describe('love pages never open a sentence with the word the last one ended on', () => {
+const dayRenders = new Map<string, ReturnType<typeof days>>();
+const daysOnce = (month: string, reader: HoroscopeSign) => {
+  const key = `${month} ${reader}`;
+  if (!dayRenders.has(key)) dayRenders.set(key, days(month, reader));
+  return dayRenders.get(key)!;
+};
+/** Two bodies in every pair of houses: Venus and the Moon (love), the Moon and a planet (tomorrow), a planet and the Sun (career). */
+function houseGrid(surface: PeriodSurface, reader: HoroscopeSign): Array<{ where: string; day: string; passages: PassageFacts[] }> {
+  const out = [];
+  for (const [i, first] of SIGNS.entries()) {
+    const day = `2027-03-${String(i + 1).padStart(2, '0')}`;
+    for (const [j, second] of SIGNS.entries()) {
+      const planet = PLANETS[(i + j) % PLANETS.length];
+      const position = (body: string, sign: string): PositionFact => ({
+        kind: 'position', body, sign, house: solarHouse(sign, reader), at: `${day}T12:00:00.000Z`, retrograde: false,
+      });
+      const lists = surface === 'love' ? [[position('Venus', first)], [position('Moon', second)]]
+        : surface === 'tomorrow' ? [[position('Moon', first)], [position(planet, second)], [position('Moon', first), position(planet, second)]]
+          : [[position(planet, first)], [position('Sun', second)]];
+      const names = surface === 'love' ? `Venus in ${first}, Moon in ${second}` : surface === 'tomorrow' ? `Moon in ${first}, ${planet} in ${second}` : `${planet} in ${first}, Sun in ${second}`;
+      out.push({ where: names, day, passages: lists.map((facts, index) => ({ index, facts })) });
+    }
+  }
+  return out;
+}
+
+describe('tomorrow, love, career and 2027 pages never open a sentence with the word the last one ended on', () => {
   for (const locale of ['es', 'pt', 'fr', 'it'] as const) {
-    it(`${locale}: Venus and the Moon in every house, the current program and every third day of 2026 to 2030, all twelve signs`, () => {
-      const mod = HOROSCOPE_MODULES[locale]!;
-      const problems: string[] = [];
-      const check = (where: string, texts: string[]) => {
-        for (const problem of boundaryEchoes(texts)) problems.push(`${where}: ${problem}`);
-      };
-      for (const reader of SIGN_SLUGS as unknown as HoroscopeSign[]) {
-        check(`program ${reader}`, mod.period(periodContext(reader, 'love')).map((passage) => passage.text));
-        for (const month of MONTHS) {
-          for (const { surface, day, passages } of days(month, reader)) {
-            if (surface !== 'love') continue;
-            check(`${day} ${reader}`, mod.period({ sign: reader, surface, from: day, through: day, passages }).map((passage) => passage.text));
+    for (const surface of ['tomorrow', 'love', 'career', 'yearly-2027'] as const) {
+      const spread = surface === 'yearly-2027' ? 'the current program and the years 2027 to 2030'
+        : 'two bodies in every pair of houses, the current program and every third day of 2026 to 2030';
+      it(`${locale} ${surface}: ${spread}, all twelve signs`, () => {
+        const mod = HOROSCOPE_MODULES[locale]!;
+        const problems: string[] = [];
+        const check = (where: string, texts: string[]) => {
+          for (const problem of boundaryEchoes(texts)) problems.push(`${where}: ${problem}`);
+        };
+        for (const reader of SIGN_SLUGS as unknown as HoroscopeSign[]) {
+          check(`program ${reader}`, mod.period(periodContext(reader, surface)).map((passage) => passage.text));
+          if (surface === 'yearly-2027') {
+            for (const y of [2027, 2028, 2029, 2030]) {
+              check(`${y} ${reader}`, mod.period({ sign: reader, surface, from: `${y}-01-01`, through: `${y}-12-31`, passages: year(y, reader) }).map((passage) => passage.text));
+            }
+            continue;
+          }
+          for (const month of MONTHS) {
+            for (const rendered of daysOnce(month, reader)) {
+              if (rendered.surface !== surface) continue;
+              const { day, passages } = rendered;
+              check(`${day} ${reader}`, mod.period({ sign: reader, surface, from: day, through: day, passages }).map((passage) => passage.text));
+            }
+          }
+          for (const { where, day, passages } of houseGrid(surface, reader)) {
+            check(`${reader}, ${where}`, mod.period({ sign: reader, surface, from: day, through: day, passages }).map((passage) => passage.text));
           }
         }
-        for (const venus of SIGNS) {
-          const day = `2027-03-${String(SIGNS.indexOf(venus) + 1).padStart(2, '0')}`;
-          for (const moon of SIGNS) {
-            const position = (body: string, sign: string): PositionFact => ({
-              kind: 'position', body, sign, house: solarHouse(sign, reader), at: `${day}T12:00:00.000Z`, retrograde: false,
-            });
-            const passages = [[position('Venus', venus)], [position('Moon', moon)]].map((facts, index) => ({ index, facts }));
-            check(`${reader}, Venus in ${venus}, Moon in ${moon}`, mod.period({ sign: reader, surface: 'love', from: day, through: day, passages }).map((passage) => passage.text));
-          }
-        }
-      }
-      expect(problems.slice(0, 12), `${problems.length} echoes`).toEqual([]);
-    });
+        expect(problems.slice(0, 12), `${problems.length} echoes`).toEqual([]);
+      });
+    }
   }
 });
