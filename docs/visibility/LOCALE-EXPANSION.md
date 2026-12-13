@@ -10,14 +10,21 @@ before merging).
 
 ## What is built
 
+As the release record (`src/data/locale-expansion-publication.json`) stands
+after batch 7, 2026-12-13:
+
 | Family | Paths (English twin) | es | pt | fr | it |
 |---|---|---|---|---|---|
-| Daily horoscope + hub | `/horoscopes/`, `/horoscopes/{sign}/` | live | live | 13 held | 13 held |
-| Today | `/today/` | live | live | 1 held | 1 held |
-| Tomorrow, week, month, love, work, 2027 | `/horoscopes/{sign}/{period}/` | 72 held | 72 held | 72 held | 72 held |
-| Single full Moon | `/full-moon/{date}/` (every date the English publishes) | held | held | held | held |
+| Daily horoscope + hub | `/horoscopes/`, `/horoscopes/{sign}/` | live | live | 13 live | 13 live |
+| Today | `/today/` | live | live | 1 live | 1 live |
+| Tomorrow, week, month, love, work, 2027 | `/horoscopes/{sign}/{period}/` | 72 live | 72 live | 72 live | 72 live |
+| Single full Moon | `/full-moon/{date}/` (every date the English publishes) | 2026-12-24 live, the rest held | 2026-12-24 live, the rest held | 2026-12-24 live, the rest held | 2026-12-24 live, the rest held |
 | Single new Moon | `/new-moon/{date}/` | held | held | held | held |
-| Zodiac dates | `/learn/zodiac-dates/` | 1 held | 1 held | 1 held | 1 held |
+| Zodiac dates | `/learn/zodiac-dates/` | 1 live | 1 live | 1 live | 1 live |
+
+The Spanish and Portuguese daily horoscopes, hub and Today were live before
+the record and are not in it; everything else in the table is released or
+held there.
 
 Sign guides, rising sign pages, the 78 pairs, the calculators and the sky
 calendar hubs were already live in all four languages. What the English site
@@ -58,10 +65,11 @@ their "Also available in English" horoscope row names only the readings
 language does not have yet, in the period switch's own labels, and the row
 and its section are left out when there are none
 (`src/lib/locale-expansion/english-only-horoscopes.ts`, held by its test).
-A release needs no code change for the row, but it does change the page:
-releasing a French or Italian period (the Spanish and Portuguese rows are
-already empty) changes that language's Tools page, which then needs the
-release day's date in `src/pages/sitemap.xml.ts`.
+Since batch 7 (2026-12-13) the row is empty in all four languages, so none of
+the four pages has that section. The row needs no code change when the record
+changes, but the page does change: a horoscope family released or held back
+in one language changes that language's Tools page, which then needs that
+day's date in `src/pages/sitemap.xml.ts`.
 
 The horoscope hubs and sign pages in those four languages follow the same
 record. A hub's note on the longer readings names, in those labels, only the

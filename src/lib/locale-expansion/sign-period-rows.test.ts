@@ -53,16 +53,17 @@ describe('the translated sign pages’ longer readings', () => {
     }
   });
 
-  it('are all this language’s pages once the next batch releases the French and Italian ones', () => {
-    const record = JSON.parse(JSON.stringify(publication)) as typeof publication;
-    const entries = record.entries as unknown as { [locale: string]: { [family: string]: object } };
-    const released = { released: true, reviewType: 'ai', reviewer: 'AI review', reviewedAt: '2026-12-13' };
-    for (const locale of ['fr', 'it']) for (const period of HOROSCOPE_PERIODS) entries[locale][`horoscope-${period}`] = released;
+  it('are all this language’s pages in all four languages since batch 7, and go back to English where a family is held', () => {
     for (const locale of LOCALES) {
-      const rows = signPeriodRows(locale, 'aries', builtUnder(record, locale));
+      const rows = signPeriodRows(locale, 'aries');
       expect(rows.filter((row) => row.english).map((row) => row.key), locale).toEqual([]);
       expect(rows.every((row) => row.href.startsWith(`/${locale}/horoscopes/aries/`) && row.teaser !== '')).toBe(true);
     }
+    const record = JSON.parse(JSON.stringify(publication)) as typeof publication;
+    const entries = record.entries as unknown as { [locale: string]: { [family: string]: object } };
+    entries.it['horoscope-love'] = { released: false };
+    const rows = signPeriodRows('it', 'aries', builtUnder(record, 'it'));
+    expect(rows.filter((row) => row.english).map((row) => row.href)).toEqual(['/horoscopes/aries/love/']);
   });
 
   it('come from the record on the page, with no row that calls them English by hand', () => {

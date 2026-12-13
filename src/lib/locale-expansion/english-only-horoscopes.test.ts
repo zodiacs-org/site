@@ -92,11 +92,15 @@ describe('the Tools pages’ English-only horoscope line', () => {
     expect(englishOnlyHoroscopesLine('pt', [])).toBe('');
   });
 
-  it('empties when the French and Italian longer readings are released, as the next batch does', () => {
-    const record = withFamilies(['fr', 'it'], HOROSCOPE_PERIODS.map((period) => `horoscope-${period}`), released);
+  it('is empty in all four languages since batch 7 released the French and Italian longer readings', () => {
     for (const locale of LOCALES) {
-      expect(englishOnlyHoroscopes(locale, builtUnder(record, locale)), locale).toEqual([]);
+      expect(englishOnlyHoroscopes(locale), locale).toEqual([]);
+      expect(englishOnlyHoroscopesLine(locale), locale).toBe('');
     }
+    // The record as it stood before batch 7 named exactly those four in French and Italian.
+    const before = withFamilies(['fr', 'it'], ['horoscope-tomorrow', 'horoscope-love', 'horoscope-career', 'horoscope-2027'], { released: false });
+    expect(englishOnlyHoroscopes('fr', builtUnder(before, 'fr'))).toEqual(['tomorrow', 'love', 'career', '2027']);
+    expect(englishOnlyHoroscopes('it', builtUnder(before, 'it'))).toEqual(['tomorrow', 'love', 'career', '2027']);
   });
 
   it('names a reading again when the record holds it, or releases it for only some signs', () => {
@@ -146,11 +150,8 @@ describe('the horoscope hubs’ note on the longer readings', () => {
     expect(englishOnlyHoroscopesParts('it', ['tomorrow', 'love', 'career', '2027'])).toEqual({ list: 'Domani, amore, lavoro e 2027', cue: 'per ora in inglese' });
   });
 
-  it('drops the sentence from the French and Italian hubs when the next batch releases their longer readings', () => {
-    const record = withFamilies(['fr', 'it'], HOROSCOPE_PERIODS.map((period) => `horoscope-${period}`), released);
-    for (const locale of LOCALES) {
-      expect(englishOnlyHoroscopesParts(locale, englishOnlyHoroscopes(locale, builtUnder(record, locale))), locale).toBeNull();
-    }
+  it('has no sentence about them in any of the four hubs since batch 7', () => {
+    for (const locale of LOCALES) expect(englishOnlyHoroscopesParts(locale), locale).toBeNull();
   });
 });
 
