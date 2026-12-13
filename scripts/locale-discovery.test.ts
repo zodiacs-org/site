@@ -49,30 +49,37 @@ describe('localized discovery surfaces', () => {
   });
 
   it('labels the localized Today card for its sign edition, not saved-chart personalization', () => {
-    for (const locale of ['es', 'pt']) {
+    for (const locale of ['es', 'pt', 'fr', 'it']) {
       const page = read(`src/pages/${locale}/tools/index.astro`);
       const today = page.split('\n').find((line) => line.includes("href: '/today/'"));
       expect(today).toBeTruthy();
       expect(today).not.toContain('englishOnly: true');
-      expect(today).not.toMatch(/ingl[eê]s/u);
-      expect(today).toMatch(/doce signos solares|doze signos solares/u);
+      expect(today).not.toMatch(/ingl[eéê]s|anglais/u);
+      expect(today).toMatch(/doce signos solares|doze signos solares|douze signes solaires|dodici segni solari/u);
     }
   });
 
   it('describes the daily sign hub honestly instead of promising a direct monthly reading', () => {
+    // es, pt, fr and it name only the readings still English in their language, from the
+    // release record (src/lib/locale-expansion/english-only-horoscopes.test.ts); Russian has
+    // no daily edition yet, so its row is the whole English hub.
     const links = {
-      es: { action: 'elegir signo', daily: 'El cielo de hoy', longer: 'lecturas semanales y mensuales' },
-      pt: { action: 'escolher signo', daily: 'O céu de hoje', longer: 'leituras semanais e mensais' },
-      fr: { action: 'choisir un signe', daily: 'Le ciel du jour', longer: 'lectures de la semaine et du mois' },
-      it: { action: 'scegliere un segno', daily: 'Il cielo di oggi', longer: 'letture della settimana e del mese' },
+      es: { action: 'elegir signo' },
+      pt: { action: 'escolher signo' },
+      fr: { action: 'choisir un signe' },
+      it: { action: 'scegliere un segno' },
       ru: { action: 'выбрать знак (пока по-английски)', daily: 'Сегодняшнее небо', longer: 'прогнозы на неделю и месяц' },
     };
     for (const [locale, expected] of Object.entries(links)) {
       const page = read(`src/pages/${locale}/tools/index.astro`);
       const entry = page.split('\n').find((line) => line.includes('href="/horoscopes/"'));
       expect(entry).toContain('hreflang="en"');
-      expect(entry).toContain(expected.daily);
-      expect(entry).toContain(expected.longer);
+      if ('daily' in expected) {
+        expect(entry).toContain(expected.daily);
+        expect(entry).toContain(expected.longer);
+      } else {
+        expect(entry).toContain('{englishHoroscopes}');
+      }
       expect(entry).toContain(`>${expected.action}</a>`);
       expect(entry).toContain(locale === 'ru'
         ? 'title="Материал пока доступен по-английски"'

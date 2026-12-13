@@ -52,6 +52,30 @@ pull request with AI review notes and an independent review before merging
 2026). `check-dist` and the
 hreflang policy count released families automatically.
 
+The Spanish, Portuguese, French and Italian Tools pages read the record too:
+their "Also available in English" horoscope row names only the readings
+(the daily edition, tomorrow, week, month, love, work, 2027) that the
+language does not have yet, in the period switch's own labels, and the row
+and its section are left out when there are none
+(`src/lib/locale-expansion/english-only-horoscopes.ts`, held by its test).
+A release takes its readings off the row with nothing else to edit; it does
+change those pages, so they need a new sitemap date.
+
+The browser drive for the daily pages (`tests/locale-discovery-drive.mjs`,
+run by the Browser Evidence workflow) reads the same record: each daily
+route's languages are the daily editions' base languages plus
+`publishedLocalesForPath`, with each language's address and tag from
+`LOCALE_META`. It clicks the language switch through every language Today,
+the horoscope hub and a sign page are published in, and checks that the
+Spanish, Portuguese, French and Italian homes' forecast links and each
+translated Tools page's Today card lead where the record says. The words it
+checks a page by are in its `LOCALE_COPY` table. A language that is new to
+the daily pages needs a row there in the release pull request, and
+`tests/locale-discovery-drive.test.mjs` fails until it has one. Until
+2026-12-13 (ZOD-496) it reported two faults on the French and Italian pages:
+the French navigation's labels overlapping from 1040px wide, and Tools pages
+whose Today card still led to the English page.
+
 ## How the copy is written
 
 Nothing is translated from English sentence by sentence.

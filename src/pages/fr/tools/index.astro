@@ -8,14 +8,17 @@ import ToolsLead from '../../../components/tools/ToolsLead.astro';
 import ToolsPageHeading from '../../../components/ToolsPageHeading.astro';
 import { ENGLISH_ONLY_COPY, localizePath, t } from '../../../lib/i18n';
 import { toolIconForPath } from '../../../lib/tool-icons';
+import { englishOnlyHoroscopesLine } from '../../../lib/locale-expansion/english-only-horoscopes';
 import '../../../styles/tools-hub.css';
 import { artPageCard } from '../../../lib/og-art-cards.mjs';
 
 const englishOnly = ENGLISH_ONLY_COPY.fr;
+// The horoscope readings this language does not publish yet, from the release record; none, no section.
+const englishHoroscopes = englishOnlyHoroscopesLine('fr');
 const tools = [
   { href: '/birth-chart/', title: 'Thème astral', promise: 'Ton Soleil, ta Lune, ton ascendant, tes planètes, tes maisons et leur signification.' },
   { href: '/birth-chart/someone-else/', title: 'Thème d’une autre personne (en anglais)', promise: 'Utilise ses données de naissance, ses trois signes principaux ou un lien Zodiacs, avec son accord.', englishOnly: true },
-  { href: '/today/', title: 'Aujourd’hui (en anglais)', promise: 'Ton dernier thème enregistré face au ciel de midi, degrés compris.', englishOnly: true },
+  { href: '/today/', title: 'Aujourd’hui', promise: 'Le ciel du jour, lu pour chacun des douze signes solaires.' },
   { href: '/compatibility/', title: 'Compatibilité', promise: 'Compare deux thèmes : où ils s’accordent, où ils se heurtent, où ils grandissent.' },
   { href: '/moon-sign/', title: 'Signe lunaire', promise: 'Ta manière de ressentir et ce qui t’apaise.' },
   { href: '/rising-sign/', title: 'Ascendant', promise: 'Le signe que les autres rencontrent en premier.' },
@@ -87,12 +90,14 @@ const jsonLd = [
     </ul>
   </section>
 
-  <section class="tools-block kwrap">
-    <h2 class="tools-section-title">Également disponible en anglais</h2>
-    <ul class="tools-list">
-      <li class="tools-row"><ToolIcon name="horoscopes" size={52} /><span class="tools-row__text"><strong>Horoscopes.</strong> Le ciel du jour, signe par signe. L’édition anglaise comprend aussi les lectures de la semaine et du mois : <a href="/horoscopes/" hreflang="en" title={englishOnly.aria}>choisir un signe</a>.</span></li>
-    </ul>
-  </section>
+  {englishHoroscopes && (
+    <section class="tools-block kwrap">
+      <h2 class="tools-section-title">Également disponible en anglais</h2>
+      <ul class="tools-list">
+        <li class="tools-row"><ToolIcon name="horoscopes" size={52} /><span class="tools-row__text"><strong>Horoscopes.</strong> {englishHoroscopes} : <a href="/horoscopes/" hreflang="en" title={englishOnly.aria}>choisir un signe</a>.</span></li>
+      </ul>
+    </section>
+  )}
 
   <section class="tools-block kwrap"><SharingToolLinks locale="fr" icons /></section>
   <section class="tools-block kwrap"><ReturnToolLinks locale="fr" current="/saturn-return/" icons /></section>

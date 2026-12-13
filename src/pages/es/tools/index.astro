@@ -8,10 +8,13 @@ import ToolsLead from '../../../components/tools/ToolsLead.astro';
 import ToolsPageHeading from '../../../components/ToolsPageHeading.astro';
 import { ENGLISH_ONLY_COPY, localizePath, t } from '../../../lib/i18n';
 import { toolIconForPath } from '../../../lib/tool-icons';
+import { englishOnlyHoroscopesLine } from '../../../lib/locale-expansion/english-only-horoscopes';
 import '../../../styles/tools-hub.css';
 import { artPageCard } from '../../../lib/og-art-cards.mjs';
 
 const englishOnly = ENGLISH_ONLY_COPY.es;
+// The horoscope readings this language does not publish yet, from the release record; none, no section.
+const englishHoroscopes = englishOnlyHoroscopesLine('es');
 const tools = [
   { href: '/birth-chart/', title: 'Calculadora de carta natal', promise: 'Descubre tu Sol, tu Luna, tu ascendente, los planetas, las casas y lo que significan.' },
   { href: '/birth-chart/someone-else/', title: 'Carta de otra persona (en inglés)', promise: 'Usa sus datos de nacimiento, sus tres grandes o un enlace de Zodiacs, con su permiso.', englishOnly: true },
@@ -87,12 +90,14 @@ const jsonLd = [
     </ul>
   </section>
 
-  <section class="tools-block kwrap">
-    <h2 class="tools-section-title">También disponible en inglés</h2>
-    <ul class="tools-list">
-      <li class="tools-row"><ToolIcon name="horoscopes" size={52} /><span class="tools-row__text"><strong>Horóscopos.</strong> El cielo de hoy, signo por signo. La edición inglesa también incluye lecturas semanales y mensuales: <a href="/horoscopes/" hreflang="en" title={englishOnly.aria}>elegir signo</a>.</span></li>
-    </ul>
-  </section>
+  {englishHoroscopes && (
+    <section class="tools-block kwrap">
+      <h2 class="tools-section-title">También disponible en inglés</h2>
+      <ul class="tools-list">
+        <li class="tools-row"><ToolIcon name="horoscopes" size={52} /><span class="tools-row__text"><strong>Horóscopos.</strong> {englishHoroscopes}: <a href="/horoscopes/" hreflang="en" title={englishOnly.aria}>elegir signo</a>.</span></li>
+      </ul>
+    </section>
+  )}
 
   <section class="tools-block kwrap"><SharingToolLinks locale="es" icons /></section>
   <section class="tools-block kwrap"><ReturnToolLinks locale="es" current="/saturn-return/" icons /></section>

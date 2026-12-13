@@ -1374,6 +1374,14 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_TODAY_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
   }
+  // The Spanish, Portuguese, French and Italian Tools pages (ZOD-496, 2026-12-13): the French and Italian Today card
+  // goes to the translated page with a plain label and says what that page is, the day's sky read for the twelve Sun
+  // signs, as the Spanish and Portuguese cards do; and the English-only horoscope row names only the readings the
+  // release record has not released in the language, and is gone where there are none.
+  const LOCALIZED_TOOLS_PAGES = new Set(['/es/tools/', '/pt/tools/', '/fr/tools/', '/it/tools/']);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_TOOLS_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-13');
+  }
   // French and Italian daily horoscopes were released (ZOD-419, 2026-12-03): the season pages' and the released
   // full Moon pages' horoscope links now go to the translated pages, without the English-only cue. French dates
   // print the first of a month as "1er" (formatDate, src/lib/i18n/dates.ts), on the eclipse, full Moon calendar
