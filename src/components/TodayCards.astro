@@ -8,7 +8,9 @@
  * The ending card's rings, count and next event are written again on the
  * reader's clock by src/lib/today/cards.mjs, in place, after parsing; the
  * count and the next event each lie over a hidden copy of the longest they
- * can be, so the card's height is the server's.
+ * can be, so the card's height is the server's. The ending card's "Send
+ * today's card" opens a sheet that sends the day's picture for the sign
+ * (src/lib/today/send-card.js, fetched on the tap).
  */
 import EditionText from './EditionText.astro';
 import { PLANET_GLYPH } from '../lib/glyphs/paths';
@@ -102,6 +104,14 @@ const ringClass = (index: number) => [
             <p class="today-cards__next"><span data-today-next-sky>{nextSky}</span><span class="today-cards__room" aria-hidden="true">{nextSkyRoom ?? nextSky}</span></p>
           </div>
         )}
+        {/* Send today's card (owner-approved 2026-12-10): opens a sheet
+            whose script is fetched on the tap (src/lib/today/send-card.js). */}
+        <p class="today-cards__sendrow">
+          <button type="button" class="today-cards__send" data-today-send aria-haspopup="dialog">
+            <EditionText current="Send today’s card" dated="Send this card" editionDate={editionDate} />
+            <span class="today-cards__send-orb" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5M6 5h5v5" /></svg></span>
+          </button>
+        </p>
         <p class="today-cards__fine">Sun-sign reading. {confidence}.</p>
       </article>
     </div>
