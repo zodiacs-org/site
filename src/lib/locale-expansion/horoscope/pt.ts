@@ -121,6 +121,25 @@ const SHORT: Record<number, string> = {
   12: 'Descanso e recolhimento',
 };
 
+/** O campo de cada casa em poucas palavras, para situar uma data do ano sem repetir o tema inteiro. */
+const AREA_ITEMS: Record<number, string[]> = {
+  1: ['a sua imagem'],
+  2: ['os seus recursos'],
+  3: ['as conversas', 'o entorno'],
+  4: ['o lar', 'a família'],
+  5: ['o prazer', 'a criatividade'],
+  6: ['o trabalho do dia a dia'],
+  7: ['os relacionamentos', 'os acordos'],
+  8: ['o dinheiro compartilhado'],
+  9: ['as viagens', 'os estudos'],
+  10: ['a carreira'],
+  11: ['as amizades', 'os grupos'],
+  12: ['o descanso'],
+};
+
+/** "do lar e da família", "a sua imagem" */
+const area = (house: number, prep?: keyof typeof CONTRACT) => AREA_ITEMS[house].map((item) => (prep ? contract(prep, item) : item)).join(' e ');
+
 /** Um primeiro passo concreto por casa. */
 const ADVICE: Record<number, string> = {
   1: 'Diga o que você quer começar antes de reagir ao que os outros propõem.',
@@ -278,6 +297,22 @@ const YEAR: Record<string, string> = {
   capricorn: 'Este ano confirma o que você construiu e mostra qual estrutura já não faz falta.',
   aquarius: 'O ano aproxima as suas ideias das pessoas certas: os projetos crescem em companhia.',
   pisces: 'Este ano ajuda você a dar forma ao que intui, com limites que protegem.',
+};
+
+/** A pergunta de cada signo para as três datas do ano, diferente do que a sua página já diz. */
+const YEAR_QUESTION: Record<string, string> = {
+  aries: 'que decisão você tomou na hora certa e qual tomou por impaciência?',
+  taurus: 'que gasto de tempo ou de dinheiro trouxe tranquilidade para você?',
+  gemini: 'o que você aprendeu que já consegue explicar em duas frases?',
+  cancer: 'o que você pediu para si, e não só para os outros?',
+  leo: 'a quem você deu o crédito que lhe cabia?',
+  virgo: 'que tarefa você delegou e qual ainda faz por costume?',
+  libra: 'que decisão você tomou sem esperar que todos concordassem?',
+  scorpio: 'que suspeita se confirmou e qual não?',
+  sagittarius: 'que opinião sua mudou com o que você viu?',
+  capricorn: 'que compromisso você aceitou e qual poderia ter recusado?',
+  aquarius: 'que experiência sua outra pessoa poderia repetir seguindo os seus passos?',
+  pisces: 'que sentimento você conseguiu transformar num pedido ou numa pausa?',
 };
 
 const KIND_LOVE: Record<string, string> = {
@@ -591,8 +626,8 @@ function weekly(ctx: PeriodContext): LocalizedPassage[] {
 
 const LOVE_CLOSE = [
   'Uma pergunta sincera esclarece mais do que uma suposição.',
-  'Repare se a resposta da outra pessoa deixa o espaço de vocês mais leve.',
-  'Não é preciso resolver tudo hoje; basta não esconder.',
+  'Ouça a resposta da outra pessoa antes de tirar conclusões.',
+  'Não é preciso resolver tudo hoje; basta não calar o que você sente.',
   'Diga do que você precisa numa frase simples.',
   'Um gesto pequeno e no tempo certo vale mais que uma grande declaração.',
 ];
@@ -604,7 +639,10 @@ function love(ctx: PeriodContext): LocalizedPassage[] {
     const h = firstHouse(facts);
     const sentences = facts.map((fact) => factSentence(fact, page)).join(' ');
     if (index === 0) return { text: `${sentences} ${page.mark(LOVE[h])} ${KIND_LOVE[s]}` };
-    const close = page.take([LOVE[h], pick(LOVE_CLOSE, idx(s), h), pick(LOVE_CLOSE, idx(s), h + 1)]);
+    // As frases de fecho giram com o signo e o dia, não com a casa: a casa da Lua somada ao signo dá o mesmo número
+    // para os doze signos, e quando Vênus e a Lua dividem um signo os doze fechavam igual (ZOD-448).
+    const day = Number(ctx.from.slice(8, 10));
+    const close = page.take([LOVE[h], pick(LOVE_CLOSE, idx(s), day), pick(LOVE_CLOSE, idx(s), day + 1)]);
     return { text: `${sentences} O clima afetivo se volta para ${theme(h)}. ${close}` };
   });
 }
@@ -639,21 +677,56 @@ function rankedHouses(facts: Fact[]): number[] {
 const eventKey = (fact: EventFact) => `${fact.eventKind}:${fact.eventType ?? ''}:${fact.body ?? ''}:${fact.at}`;
 
 /**
- * As datas de um trimestre. Um trimestre nomeia cada tema uma vez: se as casas do evento já apareceram no
- * trimestre (a frase de abertura nomeia a sua) ou o evento já foi explicado na página, basta a data.
+ * Onde cai uma data que não traz o seu sentido logo depois, em poucas palavras e em formas que se revezam na página:
+ * o primeiro campo que o trimestre ainda não nomeou, ou a volta a um que já nomeou (ZOD-448).
  */
-function datedList(facts: Fact[], page: Page, named: Set<number>, explained: Set<string>): string {
+const AREA_FIRST: Array<(house: number) => string> = [
+  (house) => `, no campo ${area(house, 'de')}`,
+  (house) => `, na área ${area(house, 'de')}`,
+  (house) => `, o que mexe com ${area(house)}`,
+];
+const AREA_AGAIN: Array<(house: number) => string> = [
+  (house) => `, de novo no campo ${area(house, 'de')}`,
+  (house) => `, outra vez na área ${area(house, 'de')}`,
+  (house) => `, o que volta a mexer com ${area(house)}`,
+];
+
+/**
+ * As datas de um trimestre. Um trimestre nomeia cada tema uma vez: se as casas do evento já apareceram no
+ * trimestre (a frase de abertura nomeia a sua) ou o evento já foi explicado na página, a data diz só onde cai, em
+ * poucas palavras; uma data no mesmo campo da frase anterior diz "nesse mesmo campo".
+ */
+function datedList(facts: Fact[], page: Page, named: Set<number>, explained: Set<string>, turn: { first: number; again: number }): string {
+  let previous = [...named][0] ?? 0;
+  let same = 0;
   return facts
     .filter((fact): fact is EventFact => fact.kind === 'event')
     .map((fact) => {
-      const dated = `Em ${date(fact.at)}, ${eventClause(fact)}.`;
+      const dated = `Em ${date(fact.at)}, ${eventClause(fact)}`;
       const houses = fact.houses.filter(Boolean);
-      if (explained.has(eventKey(fact)) || houses.every((house) => named.has(house))) return dated;
-      const meaning = eventMeaning(fact, page);
-      if (!meaning) return dated;
-      explained.add(eventKey(fact));
-      for (const house of houses) named.add(house);
-      return `${dated} ${meaning}`;
+      const house = houses[0] ?? 0;
+      if (!explained.has(eventKey(fact)) && !houses.every((h) => named.has(h))) {
+        const meaning = eventMeaning(fact, page);
+        if (meaning) {
+          explained.add(eventKey(fact));
+          for (const h of houses) named.add(h);
+          previous = house;
+          return `${dated}. ${meaning}`;
+        }
+      }
+      let where = '';
+      if (house && house === previous) {
+        where = same % 2 === 0 ? ', nesse mesmo campo' : ', também nesse campo';
+        same += 1;
+      } else if (house) {
+        const again = named.has(house);
+        const forms = again ? AREA_AGAIN : AREA_FIRST;
+        const n = again ? turn.again++ : turn.first++;
+        where = forms[n % forms.length](house);
+        named.add(house);
+      }
+      if (house) previous = house;
+      return `${dated}${where}.`;
     })
     .join(' ');
 }
@@ -693,6 +766,7 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
   const page = new Page();
   // Um evento já explicado na página aparece só com a data, sem repetir o comentário.
   const explained = new Set<string>();
+  const turn = { first: idx(s), again: idx(s) };
   let previous = 0;
   return ctx.passages.map(({ facts, index }) => {
     const events = facts.filter((fact): fact is EventFact => fact.kind === 'event');
@@ -718,7 +792,7 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
       const lead = page.vary([...leads.slice(start), ...leads.slice(0, start)]);
       return {
         heading: `De ${monthName(L, from)} a ${monthName(L, to)}: ${SHORT[h].charAt(0).toLowerCase()}${SHORT[h].slice(1)}`,
-        text: `${lead} ${datedList(facts, page, new Set([h]), explained)} ${page.take([REFINE[h], THIRD[h], ADVICE[h]])}`.trim(),
+        text: `${lead} ${datedList(facts, page, new Set([h]), explained, turn)} ${page.take([REFINE[h], THIRD[h], ADVICE[h]])}`.trim(),
       };
     }
     if (index >= 5 && index <= 8) {
@@ -732,7 +806,8 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
     }
     return {
       heading: 'Três datas para revisar o ano',
-      text: `Marque três datas para ver como o ano está indo: ${dateRun(events)}. Em cada uma, anote o que mudou e o que você quer manter.`,
+      // Termina numa pergunta de cada signo: a instrução das datas era a última frase dos doze (ZOD-448).
+      text: `Marque três datas para ver como o ano está indo: ${dateRun(events)}. Em cada uma, anote o que mudou e o que você quer manter. E uma pergunta pensada para ${name}: ${YEAR_QUESTION[s]}`,
     };
   });
 }

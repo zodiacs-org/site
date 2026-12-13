@@ -298,3 +298,60 @@ describe('aspect frames never agree with the house themes they name', () => {
     });
   }
 });
+
+/**
+ * The released Spanish and Portuguese tomorrow, love, career and 2027 pages, read again on the edition of
+ * 13 December 2026 (ZOD-448), over the current program and the synthetic days and years above:
+ * - A page's last sentence is not the same for all twelve signs. The love closers turned with the sign and the
+ *   Moon's house, which add up to the same number for every sign when Venus and the Moon share a sign, and the
+ *   2027 page ended on the same date instruction for everyone.
+ * - A dated sentence of a 2027 quarter says which part of life it touches: in its own words ("en el terreno del
+ *   dinero", "no campo dos seus recursos") or in the meaning that follows it.
+ */
+const PLACED = { es: /terreno|ámbito|en lo que toca/u, pt: /campo|área|mexer? com/u };
+const DATED = /^(?:El|Em) \d/u;
+function bareDates(locale: 'es' | 'pt', texts: string[]): string[] {
+  const tails = THEME_TAILS[locale]!;
+  return texts.slice(1, 5).flatMap((text) => {
+    const all = sentences(text);
+    return all.filter((sentence, i) => DATED.test(sentence) && !PLACED[locale].test(sentence)
+      && !(all[i + 1] && !DATED.test(all[i + 1]) && tails.some((tail) => all[i + 1].includes(tail))))
+      .map((sentence) => `a bare date: ${sentence}`);
+  });
+}
+
+describe('Spanish and Portuguese tomorrow, love, career and 2027 pages read as edited (ZOD-448)', () => {
+  for (const locale of ['es', 'pt'] as const) {
+    it(`${locale}: the current program, every third day of 2026 to 2030 and the years 2027 to 2030, all twelve signs`, () => {
+      const mod = HOROSCOPE_MODULES[locale]!;
+      const problems: string[] = [];
+      const last = new Map<string, Set<string>>();
+      const end = (key: string, texts: string[]) => {
+        if (!last.has(key)) last.set(key, new Set());
+        last.get(key)!.add(texts.flatMap(sentences).at(-1) ?? '');
+      };
+      for (const reader of SIGN_SLUGS as unknown as HoroscopeSign[]) {
+        for (const surface of SURFACES) {
+          const texts = mod.period(periodContext(reader, surface)).map((passage) => passage.text);
+          end(`program ${surface}`, texts);
+          if (surface === 'yearly-2027') for (const problem of bareDates(locale, texts)) problems.push(`program ${reader} 2027: ${problem}`);
+        }
+        for (const month of MONTHS) {
+          for (const { surface, day, passages } of days(month, reader)) {
+            end(`${day} ${surface}`, mod.period({ sign: reader, surface, from: day, through: day, passages }).map((passage) => passage.text));
+          }
+        }
+        for (const y of [2027, 2028, 2029, 2030]) {
+          const texts = mod.period({ sign: reader, surface: 'yearly-2027', from: `${y}-01-01`, through: `${y}-12-31`, passages: year(y, reader) })
+            .map((passage) => passage.text);
+          end(`${y} year`, texts);
+          for (const problem of bareDates(locale, texts)) problems.push(`${y} ${reader} year: ${problem}`);
+        }
+      }
+      for (const [key, sentencesEnding] of last) {
+        if (sentencesEnding.size === 1) problems.push(`${key}: every sign ends on "${[...sentencesEnding][0]}"`);
+      }
+      expect(problems.slice(0, 12), `${problems.length} problems`).toEqual([]);
+    });
+  }
+});
