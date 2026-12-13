@@ -531,6 +531,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'loads localized Big Three share-card copy modules under src/lib/share-cards/big-three-lines/',
   }],
+  ["src/lib/today/cards.mjs", {
+    exprs: ['import(send.src)'],
+    bindings: [
+      { name: 'send', exact: ['const send = data.send'] },
+    ],
+    reason: 'on the tap of Send today\'s card, loads the static ?url asset for src/lib/today/send-card.js (no imports; DOM, fetch and the Web Share API only), whose address src/pages/today/index.astro writes into the page\'s cards data',
+  }],
   ["src/lib/webmcp/register.ts", {
     exprs: ["import(/* @vite-ignore */ CALCULATOR_RUNTIME_URL)"],
     bindings: [
