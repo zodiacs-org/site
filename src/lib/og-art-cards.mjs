@@ -84,7 +84,7 @@ export const SIGN_PAINTING_CARD_STAMP = '20261214';
 export const SIGN_PAINTING_ART_CARD_DIR = '/assets/og/v10';
 
 /**
- * The families drawn again on the 2026-12-09 paintings: all of them. The pair
+ * The families drawn again on the Vespro paintings: all of them. The pair
  * cards' earlier layout mirrored one painting to face the other, which turned
  * the new band's glyphs backwards and set the two figures on top of each
  * other, so they were drawn again a day later in a layout made for the new
@@ -114,7 +114,7 @@ export function signArtCard(slug, locale = 'en') {
     : `${ART_CARD_DIR}/${locale}/sign/${sign}${paintingStamp('localizedSign')}.jpg`;
 }
 
-/** The date in the localized homepage cards' names: drawn from the v6 hero poster on 2026-12-10. */
+/** The date in the localized homepage cards' names: drawn from the Vespro poster on 2026-12-14. */
 export const LOCALIZED_HOME_ART_CARD_STAMP = '20261214';
 
 /**
@@ -274,10 +274,10 @@ export const LOCALIZED_ART_CARDS = Object.freeze([
 ].filter(inArtCardDir));
 
 /**
- * The cards in SIGN_PAINTING_ART_CARD_DIR, on the 2026-12-09 paintings: the
+ * The cards in SIGN_PAINTING_ART_CARD_DIR, on the Vespro paintings: the
  * English sign guides in zodiac order, each sign's seven horoscopes, then the
  * Spanish and Portuguese daily horoscopes, under a ceiling of their own.
- * `npm run data:og -- --only-v9-art-cards` draws them alone. The sign pair
+ * `npm run data:og -- --only-v10-art-cards` draws them alone. The sign pair
  * cards share the folder, in `pair/` under a ceiling of their own
  * (PAIR_ART_CARDS, SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES).
  */
@@ -337,8 +337,6 @@ export const HOME_ART_CARD_POSTER = 'public/assets/hero/zodiacs-hero-poster-v7.a
 export const HOME_ART_CARD_CROP = Object.freeze({ x: -720, y: 0, width: 1920, height: 1008 });
 /** The card pixels over which the picture's left edge fades in from the void. */
 export const HOME_ART_CARD_FADE = 64;
-
-
 
 /**
  * A deeper shade behind the homepage cards' words, under the hero's scrim:
@@ -921,14 +919,14 @@ export const PAIR_ART_CARD_DIR = `${ART_CARD_DIR}/pair`;
 export const PAIR_ART_CARDS_MAX_TOTAL_BYTES = 10 * 1024 * 1024;
 
 /**
- * The pair cards on the 2026-12-09 paintings (owner-chosen from mockups,
- * 2026-12-10): their folder in v9 and its own ceiling, what the 78 cards came
+ * The pair cards on the Vespro paintings (owner-chosen from mockups,
+ * 2026-12-10): their folder in v10 and its own ceiling, what the 78 cards came
  * to when they were first drawn, 5.14 MiB, rounded up to the next 2 MiB.
  */
 export const SIGN_PAINTING_PAIR_ART_CARD_DIR = `${SIGN_PAINTING_ART_CARD_DIR}/pair`;
 export const SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES = 6 * 1024 * 1024;
 
-/** What each sign's figure on the 2026-12-09 paintings is, for the alt text. */
+/** What each sign's figure on the Vespro paintings is, for the alt text. */
 const SIGN_FIGURES = Object.freeze({
   aries: 'ram', taurus: 'bull', gemini: 'twins', cancer: 'crab', leo: 'lion', virgo: 'maiden with a sheaf of wheat',
   libra: 'scales', scorpio: 'scorpion', sagittarius: 'centaur archer', capricorn: 'sea-goat',

@@ -35,13 +35,13 @@
  *   npm run data:og -- --only-thesis-art-card # the thesis art card alone (v8, JPEG)
  *   npm run data:og -- --only-art-page-cards # the single page art cards alone (v8/tool, JPEG)
  *   npm run data:og -- --only-art-page-cards=chatgpt # named single page art cards alone, so the published ones keep their bytes
- *   npm run data:og -- --only-pair-art-cards --sign-art-cache <dir> # the 78 sign pair art cards alone (v10/pair, JPEG), from build-sign-art's --cache pieces
+ *   npm run data:og -- --only-pair-art-cards --sign-art-cache <dir> # the 78 sign pair art cards alone (v10/pair, JPEG), from the Vespro masters
  *   npm run data:og -- --only-v10-art-cards # the English sign guide and horoscope cards and the es and pt horoscope cards on the Vespro paintings alone (v10, JPEG)
  *   npm run data:og -- --only-birthday-art-cards # the 29 cusp birthday art cards alone (v8/birthday, JPEG)
  *   npm run data:og -- --only-chinese-zodiac-art-cards # the 12 Chinese zodiac animal art cards alone (v8/learn/chinese-zodiac, JPEG)
  *   npm run data:og -- --only-localized-art-cards   # the same cards in Spanish, French, Italian and Portuguese, with the Russian chart twins card
  *   npm run data:og -- --only-localized-chart-twins-cards # the chart twins card alone in es, fr, it, pt and ru (v8, JPEG)
- *   npm run data:og -- --only-localized-home-art-cards # the es, fr, it and pt homepage art cards alone, on the v6 hero poster (v8, JPEG)
+ *   npm run data:og -- --only-localized-home-art-cards # the es, fr, it and pt homepage art cards alone, on the Vespro poster (v8, JPEG)
  *   npm run data:og -- --only-year-sky-card # Your 2027 sky's card (year-sky/v1, JPEG)
  *   npm run data:og -- --only-good-days-card # the good day finder's card (good-days/v1, JPEG)
  *   npm run data:og -- --only-yearbook-card # the 2027 almanac's card (yearbook/v1, JPEG)
@@ -79,14 +79,12 @@ const OUT = peopleIdentityReview?.output ?? resolve(root, 'public/assets/og/v2')
 const HOMEPAGE_CARD = 'share-pastel-wheel-20261019.png';
 // Terminal's card with the lockup; /assets/og/v6/terminal.png stays published.
 const TERMINAL_CARD = '/assets/og/v7/terminal.png';
-// The pieces the sign pair cards are put together from (scripts/lib/pair-art-card.mjs):
-// the folder `node scripts/build-sign-art.mjs --masters <dir> --cache <dir>`
-// keeps, with plate-<sign>.png and cut-<sign>.png, which is never committed.
+// The private C++ master directory holds the 78 upright diptychs under pair/.
 // Without it no run draws the pair cards, and the published ones stay as they are.
 const signArtCacheAt = process.argv.indexOf('--sign-art-cache');
 const SIGN_ART_CACHE = signArtCacheAt > 0 ? process.argv[signArtCacheAt + 1] : null;
 if (signArtCacheAt > 0 && (!SIGN_ART_CACHE || SIGN_ART_CACHE.startsWith('--'))) {
-  throw new Error('--sign-art-cache needs a folder: the one build-sign-art.mjs keeps with --cache');
+  throw new Error('--sign-art-cache needs a folder: the private Vespro master directory');
 }
 
 // Import-free, test-pinned projection of the canonical sign table. The live
@@ -1011,7 +1009,7 @@ const ART_PAGE_FAMILIES = {
     flag: '--only-pair-art-cards',
     label: 'sign pair',
     cards: () => PAIR_SLUGS.map((slug) => [pairArtCard(slug), () => pairArtPageCard(slug)]),
-    // Each picture is put together from build-sign-art's cache (--sign-art-cache), not read from a painting.
+    // Each picture comes from the C++ master folder (--sign-art-cache), not read from a painting.
     paintings: () => [],
     quality: ART_PAGE_CARD_QUALITY.pair,
     // In v10/pair under a ceiling of their own; the cards on the earlier sign
@@ -1957,7 +1955,7 @@ if (process.argv.includes('--only-home-art-card')) {
 }
 
 // The Spanish, French, Italian and Portuguese homepage cards, alone, so the
-// other published localized cards keep their bytes. Drawn on the v6 poster
+// other published localized cards keep their bytes. Drawn on the Vespro poster
 // under dated names (homeArtCard); the cards on the earlier poster stay
 // published under their plain names (REPLACED_LOCALIZED_HOME_ART_CARDS).
 // --only-localized-art-cards draws them with the rest.
