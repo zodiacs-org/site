@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
@@ -199,14 +200,22 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
     // The words' column is shaded further under the hero's scrim, easing out before the discs.
     expect(generator).toContain("[...HOME_ART_CARD_SCRIM, HOME_ART_CARD_TEXT_SHADE].join(', ')");
     expect(HOME_ART_CARD_TEXT_SHADE).toMatch(/^linear-gradient\(90deg, /u);
-    // All five homepage cards are cut from the poster the homepage shows.
+    // Published cards retain their original five-disc crop as the homepage moves to Vespro.
     expect(HOME_ART_CARD_POSTER).toBe('public/assets/hero/zodiacs-hero-poster-v6.jpg');
-    expect(home).toContain(HOME_ART_CARD_POSTER.replace(/^public/u, '').replace(/\.jpg$/u, '.avif'));
+    expect(createHash('sha256').update(readFileSync(new URL(`../../${HOME_ART_CARD_POSTER}`, import.meta.url))).digest('hex'))
+      .toBe('591caf207941c8461117c2b1903f832c537f269af475232dae403d3c68b01ede');
+    expect(home).toContain('/assets/hero/zodiacs-hero-poster-v7.avif');
   });
 
-  it('lays the art and its shade the way the two heroes do', () => {
+  it('preserves the share card shading and checks the current homepage and guide heroes', () => {
     const home = read('src/pages/index.astro');
-    for (const layer of HOME_ART_CARD_SCRIM) expect(home).toContain(layer);
+    expect(HOME_ART_CARD_SCRIM).toEqual([
+      'linear-gradient(90deg, rgba(6, 7, 9, 0.92) 0%, rgba(6, 7, 9, 0.72) 30%, rgba(6, 7, 9, 0.18) 62%, rgba(6, 7, 9, 0) 80%)',
+      'linear-gradient(0deg, rgba(6, 7, 9, 0.85) 0%, rgba(6, 7, 9, 0) 42%)',
+      'linear-gradient(180deg, rgba(6, 7, 9, 0.42) 0%, rgba(6, 7, 9, 0) 16%)',
+    ]);
+    expect(home).toContain('linear-gradient(90deg, #070911 4%, #0a0c13fa 31%, #0a0c13b8 42%, transparent 56%)');
+    expect(home).toContain('linear-gradient(0deg, #060709cf, transparent 18%, transparent 84%, #06070966)');
     const guide = read('src/components/SignGuideHero.astro');
     expect(guide).toContain(`width: ${SIGN_ART_CARD_ART.width};`);
     expect(guide).toContain(`object-position: ${SIGN_ART_CARD_ART.position};`);
