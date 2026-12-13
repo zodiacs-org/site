@@ -227,14 +227,17 @@ describe('i18n helpers', () => {
       for (const locale of ['es', 'pt', 'fr', 'it'] as const) expect(localizePath(locale, path)).toBe(`/${locale}${path}`);
       expect(localizePath('ru', path)).toBe(path);
     }
-    for (const path of [
-      '/horoscopes/not-a-sign/', '/horoscopes/aries/tomorrow/',
-      '/horoscopes/aries/love/', '/horoscopes/aries/career/', '/horoscopes/aries/2027/',
-    ]) {
-      expect(alternatePaths(path)).toBeNull();
-      expect(localizePath('es', path)).toBe(path);
-      expect(localizePath('pt', path)).toBe(path);
+    // Tomorrow, love, career and 2027 are released in es and pt only (ZOD-448).
+    for (const path of SIGN_SLUGS.flatMap((sign) => ['tomorrow', 'love', 'career', '2027'].map((period) => `/horoscopes/${sign}/${period}/`))) {
+      const expected = { en: path, es: `/es${path}`, pt: `/pt${path}` };
+      expect(alternatePaths(path)).toEqual(expected);
+      expect(alternatePaths(`/es${path}`)).toEqual(expected);
+      expect(alternatePaths(`/pt${path}`)).toEqual(expected);
+      for (const locale of ['es', 'pt'] as const) expect(localizePath(locale, path)).toBe(`/${locale}${path}`);
+      for (const locale of ['fr', 'it', 'ru'] as const) expect(localizePath(locale, path)).toBe(path);
     }
+    expect(alternatePaths('/horoscopes/not-a-sign/')).toBeNull();
+    expect(localizePath('es', '/horoscopes/not-a-sign/')).toBe('/horoscopes/not-a-sign/');
   });
 
   it('keeps the English courtesy outside footer link labels to avoid repeated cues', () => {
@@ -293,7 +296,8 @@ describe('i18n helpers', () => {
     expect(tf('pt', 'pairingCta', { a: 'Áries', b: 'Touro' })).toBe('Leia a combinação entre Áries e Touro');
     expect(tf('it', 'skyPlanetRetrograde', { planet: 'Plutone' })).toBe('Plutone retrogrado');
     expect(tf('it', 'pairingCta', { a: 'Ariete', b: 'Toro' })).toBe('Leggi l’abbinamento fra Ariete e Toro');
-    expect(localizePath('es', '/horoscopes/aries/love/')).toBe('/horoscopes/aries/love/');
+    // The love horoscope is released in es and pt (ZOD-448), not in Russian.
+    expect(localizePath('ru', '/horoscopes/aries/love/')).toBe('/horoscopes/aries/love/');
   });
 
   it('renders the chart Registry bridge as complete localized sentences', () => {
