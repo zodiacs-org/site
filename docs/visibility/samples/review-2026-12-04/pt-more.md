@@ -1,6 +1,6 @@
 # Portuguese tomorrow, love, career and 2027 horoscopes: AI review, 2026-12-04 (ZOD-448)
 
-**Status: released on 2026-12-04 (ZOD-448 stage 2), AI reviewed.** Stage 1 fixed the copy; stage 2 released `horoscope-tomorrow`, `horoscope-love`, `horoscope-career` and `horoscope-2027` for `pt` in `src/data/locale-expansion-publication.json` (reviewType `ai`, reviewedAt 2026-12-04). Publishing is covered by Dias's delegation (ZOD-416).
+**Status: released on 2026-12-13 (ZOD-448 stage 2), AI reviewed.** Stage 1 fixed the copy; stage 2 released `horoscope-tomorrow`, `horoscope-love`, `horoscope-career` and `horoscope-2027` for `pt` in `src/data/locale-expansion-publication.json` (reviewType `ai`, reviewedAt 2026-12-04). The release waited from 4 to 13 December, so the pages were built again on the edition of 13 December 2026 and read again before it (below). Publishing is covered by Dias's delegation (ZOD-416).
 
 Reviewer: an AI review pass, reading as a demanding native editor would (Brazilian Portuguese, você). It did not write the copy. This is not a review by a native speaker.
 
@@ -45,10 +45,33 @@ After the independent review of the pull request (head aee63623):
 
 Agreement and contractions ("na sua oitava casa", "Vênus segue retrógrada", "Vênus fica retrógrada", "faz oposição ao Sol", "à 01:…" against "às …"), "você" throughout, "1º" for the first of the month, no dashes and no leftover English: right. The year page already kept a memory of the meanings it had given, so no meaning repeats; the repeats were the dated sentences of the themed sections (finding 1). No money advice, betting, health or guarantee wording; the love copy speaks to an adult about "a outra pessoa" or "vocês" and never addresses a child. Every one of the forty-eight pages carries "Confiança da leitura 40%" once, with the approved note "o quanto são detalhados" unchanged.
 
+## Read again on the edition of 13 December 2026
+
+As for Spanish, the forty-eight Portuguese pages were built again on main 3e11e862 with this branch, on the edition of 13 December 2026 (tomorrow is 14 December), and read again: two full pages of each family in the built HTML (Libra and Leo tomorrow, Virgo and Taurus love, Aries and Scorpio career, Leo and Capricorn 2027) and every passage of all twelve signs as the writers print them for this edition. The 4 December fixes are in the built text ("segue retrógrado", "Amanhã" on the first position only, "Na vida profissional, também entram em jogo", the themed sections' dates in one sentence, "Para o trabalho e o dinheiro", "Uma conversa simples vale mais que qualquer declaração grandiosa."). No dash, no leftover English, and "Confiança da leitura 40%" once on each of the forty-eight pages.
+
+| # | Seen | Problem | Fix |
+|---|---|---|---|
+| 1 | Tomorrow, Libra: "Isso traz para o primeiro plano o prazer, o romance e o que você cria por gosto. Separe um tempo para algo que você faça só por gosto, sem pensar no resultado." | The fifth house's first step said its own theme's "por gosto" again | "Separe um tempo para algo que você faça só porque quer, sem pensar no resultado." |
+| 2 | Second house: "Pense no que você valoriza de verdade e deixe isso guiar a próxima escolha." and "Repare no que traz estabilidade ao seu dia e proteja isso primeiro." after "… o que você valoriza e o que traz estabilidade" | Both lines echoed their own theme | "Deixe que as suas prioridades, e não a pressa, guiem a próxima escolha." and "Repare no que mantém o seu dia de pé e proteja isso primeiro." |
+| 3 | Career, Scorpio: "Organize processos e prazos; a constância rende mais que o esforço pontual. No trabalho, Escorpião rende quando pode investigar a fundo." | "rende" twice in a row, as the Spanish Cancer page had on 4 December; the fourth house's second line ("trabalho levado para lá rende menos") could meet the sign's "rende" too | "a constância conta mais que o esforço pontual" and "levar trabalho para lá custa mais do que parece" |
+| 4 | 2027, all twelve pages: the first and the last quarter opened with the same frame | Three opening frames for four quarters | A fourth: "Nestes três meses, o destaque vai para …" |
+| 5 | 2027, Leo, "De janeiro a março": "O foco destes meses está nos seus recursos, no que você valoriza e no que traz estabilidade. … Hora de revisar os seus recursos, o que você valoriza e o que traz estabilidade … Traz uma mudança de rumo nos seus recursos, no que você valoriza e no que traz estabilidade …" | A quarter could name one house theme three times, and the opening's first date was explained again in the first quarter | A quarter names each house theme once (its opening names its own) and an event is explained once on the page; a later date in a house the quarter has named stands with its date alone |
+| 6 | Love, a day when Venus and the Moon are in one sign (all twelve signs ended alike on five of the days the test samples in 2026 to 2030, on "Não é preciso resolver tudo hoje; basta não esconder.") | The same cause as in Spanish: sign plus the Moon's house is one number for every sign | The closers turn with the sign and the day of the month |
+| 7 | Love: "Não é preciso resolver tudo hoje; basta não esconder." and "Repare se a resposta da outra pessoa deixa o espaço de vocês mais leve." | "esconder" had no object, and the second line was a calque | "Não é preciso resolver tudo hoje; basta não calar o que você sente." and "Ouça a resposta da outra pessoa antes de tirar conclusões." |
+| 8 | 2027, Capricorn, "De julho a setembro": "Em 9 de julho, Netuno fica retrógrado em Áries. Em 18 de julho, …" | With fix 5 a date with no meaning after it said nothing of which part of life it touches | Such a date now says where it falls, in a few words and in forms that turn on the page: "…, no campo das amizades e dos grupos", "…, de novo no campo do lar e da família", "…, nesse mesmo campo". The house is the event's own, as in the meanings. |
+| 9 | 2027, all twelve pages ended on "Em cada uma, anote o que mudou e o que você quer manter." | The same last sentence for every sign | A question for each sign after it: "E uma pergunta pensada para Capricórnio: que compromisso você aceitou e qual poderia ter recusado?" |
+
+Fixes 6 to 9 came from the same second reading as the Spanish fixes 7 to 10 (ZOD-492). The 2027 FAQ already said which period the page covers: the built Leo page answers "Que período ele cobre?" with "Cobre todo o ano de 2027, de 1º de janeiro a 31 de dezembro, com as datas em UTC."
+
+The tests are the Spanish ones: `no-repeats.test.ts` fails on each of these before the fix, and its check of last sentences and dated sentences runs for both languages (in Portuguese, before fixes 6 and 9, ten pages ended alike for all twelve signs, and 985 dated sentences said nothing of where they fall). Fixes 1 and 2 can change released pages too (the weekly and monthly pages close with the same lines): on this edition fix 1 changes the weekly pages of Cancer, Virgo and Libra and the monthly page of Leo. Those pages change with this release anyway and take a new sitemap date, 2026-12-13. Fixes 6 to 9 change only pages this release adds.
+
 ## Found and not changed
 
-- As in Spanish, a 2027 quarter can list several dates with no meaning once the page has used every wording of that event kind; the dates are right and no meaning repeats.
+- As in Spanish, a 2027 quarter can list several dates with no meaning once the page has used every wording of that event kind; the dates are right and no meaning repeats, and since fix 8 each such date says where it falls.
 - The tomorrow page's second position sentence carries no "amanhã" ("Mercúrio está em Escorpião, na sua oitava casa."); the page, its title and its kicker are about tomorrow, and the Spanish now does the same.
+- The tomorrow page's closing still names both house themes again ("o dia se divide entre dois assuntos: de um lado, …; do outro, …"), as written on 4 December. The English dated readings name each house theme once since 2026-12-10 (`HOUSE_THEME_ONCE_FROM`); the Portuguese writer does not yet.
+- A career page says "… está em Sagitário, na sua nona casa" twice when Mercury and the Sun share a sign (Aries, 13 December); "também" on the second would read better.
+- With fix 5 a year quarter lists more dates with no meaning; each date is right, stands in the sky list with its time and, since fix 8, says where it falls.
 
 ## What an AI review cannot catch
 

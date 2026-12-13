@@ -121,13 +121,32 @@ const SHORT: Record<number, string> = {
   12: 'Descanso e recolhimento',
 };
 
+/** O campo de cada casa em poucas palavras, para situar uma data do ano sem repetir o tema inteiro. */
+const AREA_ITEMS: Record<number, string[]> = {
+  1: ['a sua imagem'],
+  2: ['os seus recursos'],
+  3: ['as conversas', 'o entorno'],
+  4: ['o lar', 'a família'],
+  5: ['o prazer', 'a criatividade'],
+  6: ['o trabalho do dia a dia'],
+  7: ['os relacionamentos', 'os acordos'],
+  8: ['o dinheiro compartilhado'],
+  9: ['as viagens', 'os estudos'],
+  10: ['a carreira'],
+  11: ['as amizades', 'os grupos'],
+  12: ['o descanso'],
+};
+
+/** "do lar e da família", "a sua imagem" */
+const area = (house: number, prep?: keyof typeof CONTRACT) => AREA_ITEMS[house].map((item) => (prep ? contract(prep, item) : item)).join(' e ');
+
 /** Um primeiro passo concreto por casa. */
 const ADVICE: Record<number, string> = {
   1: 'Diga o que você quer começar antes de reagir ao que os outros propõem.',
   2: 'Anote o que de fato importa para você e o que dá firmeza ao seu dia a dia.',
   3: 'Responda à mensagem pendente e deixe por escrito o que foi combinado.',
   4: 'Veja do que a casa precisa e reserve tempo para isso antes de aceitar outro compromisso.',
-  5: 'Separe um tempo para algo que você faça só por gosto, sem pensar no resultado.',
+  5: 'Separe um tempo para algo que você faça só porque quer, sem pensar no resultado.',
   6: 'Organize a lista do dia e tire dela uma tarefa que não é sua.',
   7: 'Fale com clareza com a outra pessoa e pergunte em vez de supor.',
   8: 'Separe o que é seu, o que é dividido com alguém e o que ainda falta acertar.',
@@ -140,7 +159,7 @@ const ADVICE: Record<number, string> = {
 /** Um segundo olhar sobre a mesma casa, para não repetir o conselho. */
 const REFINE: Record<number, string> = {
   1: 'Uma mudança pequena no jeito de se apresentar diz mais que um grande anúncio.',
-  2: 'Pense no que você valoriza de verdade e deixe isso guiar a próxima escolha.',
+  2: 'Deixe que as suas prioridades, e não a pressa, guiem a próxima escolha.',
   3: 'Releia o que você envia: uma palavra fora do lugar pode custar uma tarde.',
   4: 'Conserte uma coisa concreta em casa em vez de planejar uma reforma inteira.',
   5: 'Deixe a diversão ser diversão; nem tudo precisa virar projeto.',
@@ -176,7 +195,7 @@ const WORK: Record<number, string> = {
   3: 'E-mails, ligações e burocracias pedem ordem e resposta rápida.',
   4: 'Arrume o lugar de onde você trabalha para que ele não roube a sua energia.',
   5: 'Um projeto criativo ou uma proposta sua merece a sua melhor hora.',
-  6: 'Organize processos e prazos; a constância rende mais que o esforço pontual.',
+  6: 'Organize processos e prazos; a constância conta mais que o esforço pontual.',
   7: 'Negocie com clareza: sócios, clientes e acordos assinados.',
   8: 'Olhe para dívidas, recursos compartilhados e o que depende de outras pessoas.',
   9: 'Estudar, publicar ou abrir uma frente nova dá resultado a longo prazo.',
@@ -188,7 +207,7 @@ const WORK: Record<number, string> = {
 /** Uma terceira linha por casa, para que nenhum conselho se repita na mesma página. */
 const THIRD: Record<number, string> = {
   1: 'Escolha uma coisa para começar hoje e deixe as outras para depois.',
-  2: 'Repare no que traz estabilidade ao seu dia e proteja isso primeiro.',
+  2: 'Repare no que mantém o seu dia de pé e proteja isso primeiro.',
   3: 'Uma ligação curta resolve o que dez mensagens deixam no ar.',
   4: 'Um canto arrumado da casa já muda o humor do dia.',
   5: 'Volte a um passatempo que ficou de lado, nem que seja por meia hora.',
@@ -206,7 +225,7 @@ const WORK2: Record<number, string> = {
   1: 'Apresente a sua proposta com o seu nome e um prazo.',
   2: 'Deixe claro o valor do que você faz antes de aceitar mais trabalho.',
   3: 'Responda ao que está pendente e confirme por escrito o que foi decidido.',
-  4: 'Proteja o tempo de casa: trabalho levado para lá rende menos do que parece.',
+  4: 'Proteja o tempo de casa: levar trabalho para lá custa mais do que parece.',
   5: 'Reserve a melhor hora do dia para a parte criativa do trabalho.',
   6: 'Revise um processo que toma tempo demais e corte uma etapa.',
   7: 'Antes de fechar um acordo, confirme quem faz o quê e até quando.',
@@ -278,6 +297,22 @@ const YEAR: Record<string, string> = {
   capricorn: 'Este ano confirma o que você construiu e mostra qual estrutura já não faz falta.',
   aquarius: 'O ano aproxima as suas ideias das pessoas certas: os projetos crescem em companhia.',
   pisces: 'Este ano ajuda você a dar forma ao que intui, com limites que protegem.',
+};
+
+/** A pergunta de cada signo para as três datas do ano, diferente do que a sua página já diz. */
+const YEAR_QUESTION: Record<string, string> = {
+  aries: 'que decisão você tomou na hora certa e qual tomou por impaciência?',
+  taurus: 'que gasto de tempo ou de dinheiro trouxe tranquilidade para você?',
+  gemini: 'o que você aprendeu que já consegue explicar em duas frases?',
+  cancer: 'o que você pediu para si, e não só para os outros?',
+  leo: 'a quem você deu o crédito que lhe cabia?',
+  virgo: 'que tarefa você delegou e qual ainda faz por costume?',
+  libra: 'que decisão você tomou sem esperar que todos concordassem?',
+  scorpio: 'que suspeita se confirmou e qual não?',
+  sagittarius: 'que opinião sua mudou com o que você viu?',
+  capricorn: 'que compromisso você aceitou e qual poderia ter recusado?',
+  aquarius: 'que experiência sua outra pessoa poderia repetir seguindo os seus passos?',
+  pisces: 'que sentimento você conseguiu transformar num pedido ou numa pausa?',
 };
 
 const KIND_LOVE: Record<string, string> = {
@@ -591,8 +626,8 @@ function weekly(ctx: PeriodContext): LocalizedPassage[] {
 
 const LOVE_CLOSE = [
   'Uma pergunta sincera esclarece mais do que uma suposição.',
-  'Repare se a resposta da outra pessoa deixa o espaço de vocês mais leve.',
-  'Não é preciso resolver tudo hoje; basta não esconder.',
+  'Ouça a resposta da outra pessoa antes de tirar conclusões.',
+  'Não é preciso resolver tudo hoje; basta não calar o que você sente.',
   'Diga do que você precisa numa frase simples.',
   'Um gesto pequeno e no tempo certo vale mais que uma grande declaração.',
 ];
@@ -604,7 +639,10 @@ function love(ctx: PeriodContext): LocalizedPassage[] {
     const h = firstHouse(facts);
     const sentences = facts.map((fact) => factSentence(fact, page)).join(' ');
     if (index === 0) return { text: `${sentences} ${page.mark(LOVE[h])} ${KIND_LOVE[s]}` };
-    const close = page.take([LOVE[h], pick(LOVE_CLOSE, idx(s), h), pick(LOVE_CLOSE, idx(s), h + 1)]);
+    // As frases de fecho giram com o signo e o dia, não com a casa: a casa da Lua somada ao signo dá o mesmo número
+    // para os doze signos, e quando Vênus e a Lua dividem um signo os doze fechavam igual (ZOD-448).
+    const day = Number(ctx.from.slice(8, 10));
+    const close = page.take([LOVE[h], pick(LOVE_CLOSE, idx(s), day), pick(LOVE_CLOSE, idx(s), day + 1)]);
     return { text: `${sentences} O clima afetivo se volta para ${theme(h)}. ${close}` };
   });
 }
@@ -635,11 +673,61 @@ function rankedHouses(facts: Fact[]): number[] {
   return [...counts.entries()].sort((left, right) => right[1] - left[1] || left[0] - right[0]).map(([house]) => house);
 }
 
-function datedList(facts: Fact[], page: Page): string {
+/** Um evento da página, para não explicá-lo duas vezes. */
+const eventKey = (fact: EventFact) => `${fact.eventKind}:${fact.eventType ?? ''}:${fact.body ?? ''}:${fact.at}`;
+
+/**
+ * Onde cai uma data que não traz o seu sentido logo depois, em poucas palavras e em formas que se revezam na página:
+ * o primeiro campo que o trimestre ainda não nomeou, ou a volta a um que já nomeou (ZOD-448).
+ */
+const AREA_FIRST: Array<(house: number) => string> = [
+  (house) => `, no campo ${area(house, 'de')}`,
+  (house) => `, na área ${area(house, 'de')}`,
+  (house) => `, o que mexe com ${area(house)}`,
+];
+const AREA_AGAIN: Array<(house: number) => string> = [
+  (house) => `, de novo no campo ${area(house, 'de')}`,
+  (house) => `, outra vez na área ${area(house, 'de')}`,
+  (house) => `, o que volta a mexer com ${area(house)}`,
+];
+
+/**
+ * As datas de um trimestre. Um trimestre nomeia cada tema uma vez: se as casas do evento já apareceram no
+ * trimestre (a frase de abertura nomeia a sua) ou o evento já foi explicado na página, a data diz só onde cai, em
+ * poucas palavras; uma data no mesmo campo da frase anterior diz "nesse mesmo campo".
+ */
+function datedList(facts: Fact[], page: Page, named: Set<number>, explained: Set<string>, turn: { first: number; again: number }): string {
+  let previous = [...named][0] ?? 0;
+  let same = 0;
   return facts
     .filter((fact): fact is EventFact => fact.kind === 'event')
-    // Um evento já explicado na página aparece só com a data, sem repetir o comentário.
-    .map((fact) => `Em ${date(fact.at)}, ${eventClause(fact)}. ${eventMeaning(fact, page)}`)
+    .map((fact) => {
+      const dated = `Em ${date(fact.at)}, ${eventClause(fact)}`;
+      const houses = fact.houses.filter(Boolean);
+      const house = houses[0] ?? 0;
+      if (!explained.has(eventKey(fact)) && !houses.every((h) => named.has(h))) {
+        const meaning = eventMeaning(fact, page);
+        if (meaning) {
+          explained.add(eventKey(fact));
+          for (const h of houses) named.add(h);
+          previous = house;
+          return `${dated}. ${meaning}`;
+        }
+      }
+      let where = '';
+      if (house && house === previous) {
+        where = same % 2 === 0 ? ', nesse mesmo campo' : ', também nesse campo';
+        same += 1;
+      } else if (house) {
+        const again = named.has(house);
+        const forms = again ? AREA_AGAIN : AREA_FIRST;
+        const n = again ? turn.again++ : turn.first++;
+        where = forms[n % forms.length](house);
+        named.add(house);
+      }
+      if (house) previous = house;
+      return `${dated}${where}.`;
+    })
     .join(' ');
 }
 
@@ -676,11 +764,15 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
   const s = ctx.sign;
   const name = sign(s);
   const page = new Page();
+  // Um evento já explicado na página aparece só com a data, sem repetir o comentário.
+  const explained = new Set<string>();
+  const turn = { first: idx(s), again: idx(s) };
   let previous = 0;
   return ctx.passages.map(({ facts, index }) => {
     const events = facts.filter((fact): fact is EventFact => fact.kind === 'event');
     if (index === 0) {
       const first = events[0];
+      if (first) explained.add(eventKey(first));
       const firstText = first ? ` A primeira data para marcar é ${date(first.at)}: ${eventClause(first)}. ${eventMeaning(first, page)}` : '';
       return { heading: `${name} em ${year}`, text: `${YEAR[s]}${firstText}` };
     }
@@ -694,12 +786,13 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
         `Este trimestre gira em torno ${theme(h, 'de')}.`,
         `O foco destes meses está ${theme(h, 'em')}.`,
         `Aqui o peso cai sobre ${theme(h)}.`,
+        `Nestes três meses, o destaque vai para ${theme(h)}.`,
       ];
       const start = (index + idx(s)) % leads.length;
       const lead = page.vary([...leads.slice(start), ...leads.slice(0, start)]);
       return {
         heading: `De ${monthName(L, from)} a ${monthName(L, to)}: ${SHORT[h].charAt(0).toLowerCase()}${SHORT[h].slice(1)}`,
-        text: `${lead} ${datedList(facts, page)} ${page.take([REFINE[h], THIRD[h], ADVICE[h]])}`.trim(),
+        text: `${lead} ${datedList(facts, page, new Set([h]), explained, turn)} ${page.take([REFINE[h], THIRD[h], ADVICE[h]])}`.trim(),
       };
     }
     if (index >= 5 && index <= 8) {
@@ -713,7 +806,8 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
     }
     return {
       heading: 'Três datas para revisar o ano',
-      text: `Marque três datas para ver como o ano está indo: ${dateRun(events)}. Em cada uma, anote o que mudou e o que você quer manter.`,
+      // Termina numa pergunta de cada signo: a instrução das datas era a última frase dos doze (ZOD-448).
+      text: `Marque três datas para ver como o ano está indo: ${dateRun(events)}. Em cada uma, anote o que mudou e o que você quer manter. E uma pergunta pensada para ${name}: ${YEAR_QUESTION[s]}`,
     };
   });
 }
