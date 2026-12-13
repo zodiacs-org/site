@@ -22,11 +22,12 @@ describe('locale expansion publication record', () => {
     // Batch 6: the es/pt tomorrow, love, career and 2027 horoscopes, AI reviewed on 2026-12-04.
     const batch3 = ['fr/horoscope-daily', 'it/horoscope-daily',
       'es/horoscope-weekly', 'pt/horoscope-weekly', 'es/horoscope-monthly', 'pt/horoscope-monthly'];
+    const batch5 = ['fr/horoscope-weekly', 'it/horoscope-weekly', 'fr/horoscope-monthly', 'it/horoscope-monthly'];
     const batch6 = ['es', 'pt'].flatMap((locale) => ['horoscope-tomorrow', 'horoscope-love', 'horoscope-career', 'horoscope-2027']
       .map((family) => `${locale}/${family}`));
-    const batch5 = ['fr/horoscope-weekly', 'it/horoscope-weekly', 'fr/horoscope-monthly', 'it/horoscope-monthly', ...batch6];
     const batch = ['es/full-moon', 'pt/full-moon', 'fr/full-moon', 'it/full-moon',
-      'es/zodiac-dates', 'pt/zodiac-dates', 'fr/zodiac-dates', 'it/zodiac-dates', 'fr/today', 'it/today', ...batch3, ...batch5];
+      'es/zodiac-dates', 'pt/zodiac-dates', 'fr/zodiac-dates', 'it/zodiac-dates', 'fr/today', 'it/today',
+      ...batch3, ...batch5, ...batch6];
     const state = expansionState(publication, {});
     expect(state.rows.length).toBeGreaterThan(0);
     expect(state.rows.filter((row) => row.published).map((row) => `${row.locale}/${row.family}`).sort()).toEqual([...batch].sort());
@@ -38,7 +39,7 @@ describe('locale expansion publication record', () => {
           expect(entry.released).toBe(false);
           continue;
         }
-        const reviewedAt = batch5.includes(`${locale}/${family}`) ? '2026-12-04' : batch3.includes(`${locale}/${family}`) ? '2026-12-03' : '2026-12-01';
+        const reviewedAt = [...batch5, ...batch6].includes(`${locale}/${family}`) ? '2026-12-04' : batch3.includes(`${locale}/${family}`) ? '2026-12-03' : '2026-12-01';
         expect(entry).toMatchObject({ released: true, reviewType: 'ai', reviewer: 'AI review', reviewedAt });
         if (family === 'full-moon') expect(entry.paths).toEqual(['/full-moon/2026-12-24/']);
         else expect(entry.paths).toBeUndefined();
@@ -150,9 +151,9 @@ describe('locale expansion publication record', () => {
   it('injects exactly the released batch’s routes, and none while every family is held', () => {
     const injected: unknown[] = [];
     localeExpansionRoutes(expansionState(publication, {})).hooks['astro:config:setup']({ injectRoute: (route: unknown) => injected.push(route) });
-    // The committed record releases the ZOD-390, ZOD-418, ZOD-419, ZOD-433 and ZOD-447 batches: one route per locale and family
-    // (the daily horoscopes have two, the hub and the sign pages; the weekly and monthly share the period route,
-    // whose paths list only the released periods).
+    // The committed record releases the ZOD-390, ZOD-418, ZOD-419, ZOD-433, ZOD-447 and ZOD-448 batches: one route per
+    // locale and family (the daily horoscopes have two, the hub and the sign pages; the weekly and monthly, and in es
+    // and pt also tomorrow, love, career and 2027, share the period route, whose paths list only the released periods).
     const route = (locale: string, pattern: string, file: string) => ({ pattern: `/${locale}${pattern}`, entrypoint: `./src/locale-pages/${locale}/${file}.astro` });
     expect(injected).toHaveLength(18);
     expect(injected).toEqual(expect.arrayContaining([
