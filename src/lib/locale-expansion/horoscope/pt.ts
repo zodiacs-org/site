@@ -176,7 +176,7 @@ const WORK: Record<number, string> = {
   3: 'E-mails, ligações e burocracias pedem ordem e resposta rápida.',
   4: 'Arrume o lugar de onde você trabalha para que ele não roube a sua energia.',
   5: 'Um projeto criativo ou uma proposta sua merece a sua melhor hora.',
-  6: 'Organize processos e prazos; a constância rende mais que o esforço pontual.',
+  6: 'Organize processos e prazos; a constância conta mais que o esforço pontual.',
   7: 'Negocie com clareza: sócios, clientes e acordos assinados.',
   8: 'Olhe para dívidas, recursos compartilhados e o que depende de outras pessoas.',
   9: 'Estudar, publicar ou abrir uma frente nova dá resultado a longo prazo.',
@@ -206,7 +206,7 @@ const WORK2: Record<number, string> = {
   1: 'Apresente a sua proposta com o seu nome e um prazo.',
   2: 'Deixe claro o valor do que você faz antes de aceitar mais trabalho.',
   3: 'Responda ao que está pendente e confirme por escrito o que foi decidido.',
-  4: 'Proteja o tempo de casa: trabalho levado para lá rende menos do que parece.',
+  4: 'Proteja o tempo de casa: levar trabalho para lá custa mais do que parece.',
   5: 'Reserve a melhor hora do dia para a parte criativa do trabalho.',
   6: 'Revise um processo que toma tempo demais e corte uma etapa.',
   7: 'Antes de fechar um acordo, confirme quem faz o quê e até quando.',
@@ -635,11 +635,26 @@ function rankedHouses(facts: Fact[]): number[] {
   return [...counts.entries()].sort((left, right) => right[1] - left[1] || left[0] - right[0]).map(([house]) => house);
 }
 
-function datedList(facts: Fact[], page: Page): string {
+/** Um evento da página, para não explicá-lo duas vezes. */
+const eventKey = (fact: EventFact) => `${fact.eventKind}:${fact.eventType ?? ''}:${fact.body ?? ''}:${fact.at}`;
+
+/**
+ * As datas de um trimestre. Um trimestre nomeia cada tema uma vez: se as casas do evento já apareceram no
+ * trimestre (a frase de abertura nomeia a sua) ou o evento já foi explicado na página, basta a data.
+ */
+function datedList(facts: Fact[], page: Page, named: Set<number>, explained: Set<string>): string {
   return facts
     .filter((fact): fact is EventFact => fact.kind === 'event')
-    // Um evento já explicado na página aparece só com a data, sem repetir o comentário.
-    .map((fact) => `Em ${date(fact.at)}, ${eventClause(fact)}. ${eventMeaning(fact, page)}`)
+    .map((fact) => {
+      const dated = `Em ${date(fact.at)}, ${eventClause(fact)}.`;
+      const houses = fact.houses.filter(Boolean);
+      if (explained.has(eventKey(fact)) || houses.every((house) => named.has(house))) return dated;
+      const meaning = eventMeaning(fact, page);
+      if (!meaning) return dated;
+      explained.add(eventKey(fact));
+      for (const house of houses) named.add(house);
+      return `${dated} ${meaning}`;
+    })
     .join(' ');
 }
 
@@ -676,11 +691,14 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
   const s = ctx.sign;
   const name = sign(s);
   const page = new Page();
+  // Um evento já explicado na página aparece só com a data, sem repetir o comentário.
+  const explained = new Set<string>();
   let previous = 0;
   return ctx.passages.map(({ facts, index }) => {
     const events = facts.filter((fact): fact is EventFact => fact.kind === 'event');
     if (index === 0) {
       const first = events[0];
+      if (first) explained.add(eventKey(first));
       const firstText = first ? ` A primeira data para marcar é ${date(first.at)}: ${eventClause(first)}. ${eventMeaning(first, page)}` : '';
       return { heading: `${name} em ${year}`, text: `${YEAR[s]}${firstText}` };
     }
@@ -700,7 +718,7 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
       const lead = page.vary([...leads.slice(start), ...leads.slice(0, start)]);
       return {
         heading: `De ${monthName(L, from)} a ${monthName(L, to)}: ${SHORT[h].charAt(0).toLowerCase()}${SHORT[h].slice(1)}`,
-        text: `${lead} ${datedList(facts, page)} ${page.take([REFINE[h], THIRD[h], ADVICE[h]])}`.trim(),
+        text: `${lead} ${datedList(facts, page, new Set([h]), explained)} ${page.take([REFINE[h], THIRD[h], ADVICE[h]])}`.trim(),
       };
     }
     if (index >= 5 && index <= 8) {

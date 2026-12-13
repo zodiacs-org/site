@@ -545,8 +545,9 @@ function love(ctx: PeriodContext): LocalizedPassage[] {
     if (index === 0) return { text: `${sentences} ${line(LOVE[h])} ${KIND_LOVE[s]}` };
     const start = (idx(s) + h) % LOVE_CLOSE.length;
     const closers = [...LOVE_CLOSE.slice(start), ...LOVE_CLOSE.slice(0, start)];
-    // Primero la línea de la casa hacia la que se mueve el clima; las de cierre, si esa ya salió.
-    return { text: `${sentences} El clima emocional se mueve hacia ${THEME[h]}. ${line(LOVE[h], ...closers)}` };
+    // Primero la línea de la casa hacia la que se inclina el clima; las de cierre, si esa ya salió. "Se inclina", no
+    // "se mueve": la casa 12 ya dice "lo que se mueve por dentro".
+    return { text: `${sentences} El clima emocional se inclina hacia ${THEME[h]}. ${line(LOVE[h], ...closers)}` };
   });
 }
 
@@ -609,10 +610,26 @@ function quarterHouses(passages: PeriodContext['passages']): Map<number, number>
  * Las fechas de un trimestre, cada una con lo que significa en una forma que
  * la página todavía no ha dicho; cuando se acaban las formas, basta la fecha.
  */
-function datedList(facts: Fact[], used: Set<string>): string {
+/** Un evento de la página, para no explicarlo dos veces. */
+const eventKey = (fact: EventFact) => `${fact.eventKind}:${fact.eventType ?? ''}:${fact.body ?? ''}:${fact.at}`;
+
+/**
+ * Las fechas de un trimestre. Un trimestre nombra cada tema una vez: si las casas del evento ya salieron en el
+ * trimestre (la frase de entrada nombra la suya) o el evento ya se explicó en la página, basta la fecha.
+ */
+function datedList(facts: Fact[], used: Set<string>, named: Set<number>, explained: Set<string>): string {
   return facts
     .filter((fact): fact is EventFact => fact.kind === 'event')
-    .map((fact) => `El ${date(fact.at)} ${eventClause(fact)}. ${eventMeaning(fact, used)}`)
+    .map((fact) => {
+      const dated = `El ${date(fact.at)} ${eventClause(fact)}.`;
+      const houses = fact.houses.filter(Boolean);
+      if (explained.has(eventKey(fact)) || houses.every((house) => named.has(house))) return dated;
+      const meaning = eventMeaning(fact, used);
+      if (!meaning) return dated;
+      explained.add(eventKey(fact));
+      for (const house of houses) named.add(house);
+      return `${dated} ${meaning}`;
+    })
     .join(' ');
 }
 
@@ -650,12 +667,14 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
   const name = sign(s);
   const houses = quarterHouses(ctx.passages);
   const line = once();
-  // Lo que la página ya dijo: el sentido de un evento no se repite en el año (ZOD-448).
+  // Lo que la página ya dijo: el sentido de un evento no se repite en el año (ZOD-448), ni el evento se explica dos veces.
   const used = new Set<string>();
+  const explained = new Set<string>();
   return ctx.passages.map(({ facts, index }) => {
     const events = facts.filter((fact): fact is EventFact => fact.kind === 'event');
     if (index === 0) {
       const first = events[0];
+      if (first) explained.add(eventKey(first));
       const firstText = first ? ` La primera fecha que conviene marcar es el ${date(first.at)}: ${eventClause(first)}. ${eventMeaning(first, used)}` : '';
       return { heading: `El ${year} de ${name}`, text: `${YEAR[s]}${firstText}` };
     }
@@ -670,7 +689,7 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
       ], index, idx(s));
       return {
         heading: `De ${monthName(L, from)} a ${monthName(L, to)}: ${SHORT[h].toLowerCase()}`,
-        text: `${lead} ${datedList(facts, used)} ${line(REFINE[h], ADVICE[h])}`.trim(),
+        text: `${lead} ${datedList(facts, used, new Set([h]), explained)} ${line(REFINE[h], ADVICE[h])}`.trim(),
       };
     }
     if (index >= 5 && index <= 8) {
