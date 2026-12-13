@@ -29,15 +29,18 @@
 
 /* The returning-visit prompt arrives after Today hydrates. Keep that one-time
    contextual offer out of document flow so it cannot lengthen or shift the
-   already-resolved daily reading. Chart-save confirmation remains inline. */
+   already-resolved daily reading. Chart-save confirmation remains inline.
+   Where the phone tab bar shows, the offer stands on it: SiteNav sets
+   --mobile-dock-space (the bar with the safe area), and the bar sits above
+   <main>, so an offer behind it could not be pressed. */
 .push-optin[data-push-context='today-return'] {
   position: fixed;
   inset-inline: 12px;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(12px + var(--mobile-dock-space, env(safe-area-inset-bottom, 0px)));
   z-index: var(--z-overlay, 50);
   width: auto;
   max-width: 680px;
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100dvh - 24px - var(--mobile-dock-space, 0px));
   margin: 0 auto;
   overflow: auto;
   background: var(--void-1);

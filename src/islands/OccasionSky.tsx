@@ -13,6 +13,13 @@
  * (src/lib/occasions/saved-path.ts). The picker no longer offers a new baby or
  * a coming of age (src/lib/occasions/picker.ts): a link that names one opens
  * the picker with one plain line and makes no card.
+ *
+ * A wedding, a new home or a new job on a day still to come also gets the good
+ * day finder's reading of that day when tradition would pass over it
+ * (src/lib/occasions/timing.ts), worked out with the card so both appear in one
+ * paint, and shown under the card, never on it or in its print. A day that has
+ * come gets no such note. `goodDays` (PUBLIC_GOOD_DAYS_ENABLED) adds the
+ * finder's link to the note.
  */
 import { signIcon } from '../lib/sign-icon';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -27,8 +34,11 @@ import { BRAND_ICON_PATHS } from '../lib/brand-icons.mjs';
 import type { SavedPageDraft } from '../lib/profile/saved-pages-config';
 import { occasionSavedPage } from '../lib/occasions/saved-path';
 import { useAccountSaveModule } from './account-save-loader';
+import { goodDayGoalFor } from '../lib/occasions/good-day-goals';
+import type { OccasionTiming } from '../lib/occasions/timing';
 
 const loadCard = () => Promise.all([import('../lib/occasions/card'), import('../lib/occasions/site-clock')]);
+const loadTiming = () => import('../lib/occasions/timing');
 const NAMES_MAX = 60;
 
 function signName(slug: string): string {
@@ -64,13 +74,15 @@ interface CardFields {
   city: City | null;
 }
 
-export default function OccasionSky() {
+export default function OccasionSky({ goodDays = false }: { goodDays?: boolean }) {
   const [occasion, setOccasion] = useState<OccasionKind>('wedding');
   const [names, setNames] = useState('');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [city, setCity] = useState<City | null>(null);
   const [card, setCard] = useState<OccasionCard | null>(null);
+  // The good day finder's reading of a planned day, set with the card it belongs to.
+  const [timing, setTiming] = useState<OccasionTiming | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -81,7 +93,7 @@ export default function OccasionSky() {
   const runIdRef = useRef(0);
   const fromLinkRef = useRef(false);
 
-  async function compute(next: CardFields) {
+  async function compute(next: CardFields, checkTiming = true) {
     const runId = ++runIdRef.current;
     // A birthday on a day that has come can be a child's birth date: refused before anything is worked out, and the
     // typed values stay in the form.
@@ -97,6 +109,11 @@ export default function OccasionSky() {
     setError('');
     try {
       const [{ occasionCard }, { SITE_CLOCK }] = await loadCard();
+      // Worked out beside the card only when made on this page (never on a shared card link forwarded to guests);
+      // a failure only leaves out the note.
+      const reading = checkTiming && goodDayGoalFor(next.occasion)
+        ? loadTiming().then(({ occasionTiming }) => occasionTiming({ occasion: next.occasion, date: next.date, timeZone: next.city?.tz ?? null }, SITE_CLOCK)).catch(() => null)
+        : Promise.resolve(null);
       const result = await occasionCard({
         occasion: next.occasion,
         date: next.date,
@@ -104,8 +121,10 @@ export default function OccasionSky() {
         timeZone: next.city?.tz ?? null,
         place: next.city ? { name: placeLabel(next.city), lat: next.city.lat, lon: next.city.lon } : null,
       }, SITE_CLOCK);
+      const note = await reading;
       if (runId !== runIdRef.current) return;
       setCard(result);
+      setTiming(note);
       setShown(next);
       requestAnimationFrame(() => cardRef.current?.focus());
     } catch (cause) {
@@ -210,7 +229,7 @@ export default function OccasionSky() {
       setDate(linked.card.date);
       setTime(linked.card.time);
       setCity(linked.card.city);
-      void compute({ ...linked.card, names: '' });
+      void compute({ ...linked.card, names: '' }, false);
     }
     const onHashChange = () => applyLink(false);
     const onPopState = () => applyLink(true);
@@ -362,6 +381,15 @@ export default function OccasionSky() {
             <p class="occasion-card__note">{card.words.interpretation} {card.words.closing}</p>
             <p class="occasion-card__foot"><span>zodiacs.org/occasions</span><span class="occasion-card__brand"><img src={BRAND_ICON_PATHS.favicon} width={24} height={24} alt="" />Zodiacs.org</span></p>
           </div>
+          {timing?.kind === 'needs-place' && <p class="field__help occasion-timing__place" data-occasion-timing="needs-place">{timing.line}</p>}
+          {timing && timing.kind !== 'needs-place' && (
+            <aside class="occasion-timing" aria-label="Timing for this day" data-occasion-timing={timing.kind}>
+              <p class="occasion-timing__lead">{timing.lead}</p>
+              <p>{timing.reason} {timing.clock}</p>
+              <p class="occasion-timing__basis">{timing.basis}</p>
+              {goodDays && <p><a href={timing.compare.href}>{timing.compare.label}</a></p>}
+            </aside>
+          )}
           <div class="calc__actions occasion__actions">
             <button type="button" class="btn" onClick={() => window.print()}>Print the card</button>
             {cardHref && <button type="button" class="btn" onClick={copyLink}>{copied ? 'Link copied' : 'Copy the card’s link'}</button>}

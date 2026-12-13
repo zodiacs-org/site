@@ -122,12 +122,18 @@ interface CompatibilityResult {
  * hands over the whole result, and the fields each action needs are picked
  * here, in this module that loads after the result renders, so the
  * compatibility page's first load carries none of it.
+ *
+ * The pair guide is written about couples and the share card leads with a
+ * couple's headline, so friends, family or colleagues, and anyone under 18,
+ * get neither, as get_compatibility gives them no pair page or share link.
  */
-export function CompatibilityResultActions({ result, locale }: {
+export function CompatibilityResultActions({ result, locale, notPartners = false }: {
   result: CompatibilityResult;
   /** No longer read: the profile save keeps only the two Sun signs. */
   charts: readonly SavedChart[];
   locale: Locale;
+  /** The result is read for friends, family or colleagues, or either birth date is under 18. */
+  notPartners?: boolean;
 }) {
   const person = ({ label, bodies, asc, untimedDate, utc }: CompatibilitySharePerson): CompatibilitySharePerson => (
     { label, bodies, asc, untimedDate, utc }
@@ -135,8 +141,8 @@ export function CompatibilityResultActions({ result, locale }: {
   const [a, b] = result.sides;
   return (
     <>
-      <CompatibilityPairingCta a={person(result.a)} b={person(result.b)} locale={locale} />
-      <CompatibilityShareControl a={person(result.a)} b={person(result.b)} summary={result.summary} locale={locale} />
+      {!notPartners && <CompatibilityPairingCta a={person(result.a)} b={person(result.b)} locale={locale} />}
+      {!notPartners && <CompatibilityShareControl a={person(result.a)} b={person(result.b)} summary={result.summary} locale={locale} />}
       {ACCOUNT_SAVES && a && b && <CompatibilityAccountSave signA={settledSunSlug(result.a)} signB={settledSunSlug(result.b)} locale={locale} />}
     </>
   );

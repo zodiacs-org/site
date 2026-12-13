@@ -1,6 +1,7 @@
 import { moonPhaseNameFromAngle } from '../lib/engine/lite';
 import { SampleBudget, phaseCrossings } from '../lib/compute-api/endpoints';
 import { EPOCH, PHASES } from '../lib/compute-api/constants';
+import { MINUTE_MS, roundToMinute } from './minute';
 
 /**
  * Times and Moon phases as the connector hands them to an assistant (ZOD-64).
@@ -12,13 +13,11 @@ import { EPOCH, PHASES } from '../lib/compute-api/constants';
  * A local time is written as ISO 8601 with its offset, 2026-11-10T15:35:46+07:00, never as 10/11/2026, which reads
  * as 10 October in the United States and 10 November elsewhere. The zone's name travels beside it.
  */
-const MINUTE = 60_000;
+const MINUTE = MINUTE_MS;
 const DAY = 86_400_000;
 
-/** The instant rounded to the nearest minute, half a minute rounding up. */
-export function roundToMinute(utc: string | Date): Date {
-  return new Date(Math.round(new Date(utc).getTime() / MINUTE) * MINUTE);
-}
+/** The instant rounded to the nearest minute, half a minute rounding up (./minute.ts, shared with the panels). */
+export { roundToMinute };
 
 /** A UTC instant to the minute, with no fraction of a second: 2026-11-10T08:36:00Z. */
 export function minuteUtc(utc: string | Date): string {

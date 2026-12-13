@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useProfile } from '../../lib/hooks/useProfile';
 import { explicitSelfChart } from '../../lib/profile/read-store';
@@ -9,9 +10,12 @@ import {
 } from '../../lib/today/state';
 import SunSignFallback from './SunSignFallback';
 import { datedEditionText } from '../../lib/edition-freshness';
+import type { SkyWeatherSamples } from '../../lib/today/sky-weather';
+import { countFunnel } from '../../lib/funnel/count';
 
 type PushOptInModule = typeof import('../PushOptIn');
 type TransitsModule = typeof import('../../lib/transits') & typeof import('../../lib/today/contacts');
+type WeatherModule = typeof import('./TodayWeather');
 type LivingMomentCaptureModule = typeof import('../living-chart/LivingMomentCapture');
 type LivingSelfChartChooserModule = typeof import('../living-chart/LivingSelfChartChooser');
 type ForecastSnapshotFactory = typeof import('../../lib/living-chart/forecast-snapshot')['createLivingForecastSnapshot'];
@@ -24,6 +28,12 @@ interface DailyBody {
   body: string;
   lon: number;
   retrograde: boolean;
+}
+
+// The four noon-UTC snapshots after the edition's, for the five-day outlook.
+interface UpcomingSkyDay {
+  date: string;
+  bodies: DailyBody[];
 }
 
 function dateLabel(day: string): string {
@@ -71,19 +81,33 @@ const REFERENCE_NOTICE = 'Birth time is unknown. This comparison uses one time o
 interface Props {
   editionDate: string;
   bodies: DailyBody[];
+  upcomingDays?: UpcomingSkyDay[];
+  weatherSamples?: SkyWeatherSamples;
   sunSignReadings: Record<string, { text: string; receipt: string; house?: number }>;
   livingChartEnabled?: boolean;
   livingChartSyncEnabled?: boolean;
   generatorVersion: string;
+  /**
+   * The page's own words on how the notes are made, with the reading
+   * confidence (Astro's `about` slot): static HTML the Sun-sign brief places
+   * after its picker, so the answer leads and the reason follows.
+   */
+  about?: ComponentChildren;
+  /** Today in three cards for each sign (Astro's `cards` slot), handed to the Sun-sign brief. */
+  cards?: ComponentChildren;
 }
 
 export default function TodayBrief({
   editionDate,
   bodies,
+  upcomingDays,
+  weatherSamples,
   sunSignReadings,
   livingChartEnabled = false,
   livingChartSyncEnabled = false,
   generatorVersion,
+  about,
+  cards,
 }: Props) {
   const { profile, ready } = useProfile();
   const editionLabel = useMemo(() => dateLabel(editionDate), [editionDate]);
@@ -94,6 +118,7 @@ export default function TodayBrief({
   const [captureModule, setCaptureModule] = useState<LivingMomentCaptureModule | null>(null);
   const [chooserModule, setChooserModule] = useState<LivingSelfChartChooserModule | null>(null);
   const [snapshotFactory, setSnapshotFactory] = useState<ForecastSnapshotFactory | null>(null);
+  const [weatherModule, setWeatherModule] = useState<WeatherModule | null>(null);
 
   useEffect(() => {
     let returning = false;
@@ -109,6 +134,10 @@ export default function TodayBrief({
     (window as Window & {
       zodiacsAnalytics?: { track?: (name: string, properties: Record<string, never>) => void };
     }).zodiacsAnalytics?.track?.('today_view', {});
+    // One anonymous funnel count (ZOD-428) only on a return 2 to 7 UTC days
+    // after this browser first saved a chart; the counter decides from its own
+    // dated record. With PUBLIC_FUNNEL_COUNTERS_ENABLED off this sends and loads nothing.
+    countFunnel('return_today_d2_d7');
   }, []);
 
   const chart = useMemo(
@@ -119,6 +148,7 @@ export default function TodayBrief({
     [livingChartEnabled, profile],
   );
   const needsTransits = ready && chart !== null;
+  const hasWeatherWindow = Boolean(upcomingDays?.length);
 
   useEffect(() => {
     if (!needsTransits) {
@@ -136,9 +166,17 @@ export default function TodayBrief({
     const refreshed = import('../../lib/profile/refresh')
       .then(({ refreshSavedChartSummaries }) => refreshSavedChartSummaries())
       .catch(() => 0);
-    void Promise.all([import('../../lib/transits'), import('../../lib/today/contacts'), refreshed])
-      .then(([transits, contacts]) => {
-        if (active) setTransitsModule({ ...transits, ...contacts });
+    void Promise.all([
+      import('../../lib/transits'),
+      import('../../lib/today/contacts'),
+      // The outlook is optional: if its chunk alone fails, the reading still resolves around its reserved box.
+      hasWeatherWindow ? import('./TodayWeather').catch(() => null) : null,
+      refreshed,
+    ])
+      .then(([transits, contacts, weather]) => {
+        if (!active) return;
+        setWeatherModule(weather);
+        setTransitsModule({ ...transits, ...contacts });
       })
       .catch(() => {
         if (active) setTransitsFailed(true);
@@ -161,11 +199,18 @@ export default function TodayBrief({
       return {
         contacts: transitsModule.selectTodayContacts(natal, bodies, transitsModule.TRANSIT_ORB, 3),
         nearest: transitsModule.nearestTodayContact(natal, bodies),
+        weather: weatherModule && upcomingDays?.length
+          ? weatherModule.buildPersonalSkyWeather(natal, [{ date: editionDate, bodies }, ...upcomingDays], {
+            ...weatherSamples,
+            maxOrb: transitsModule.TRANSIT_ORB,
+            timeKnown: chart.birth?.timeKnown === true,
+          })
+          : null,
       };
     } catch {
       return null;
     }
-  }, [bodies, chart, transitsModule]);
+  }, [bodies, chart, editionDate, transitsModule, upcomingDays, weatherSamples, weatherModule]);
   const hasSavedChartHint = typeof document !== 'undefined'
     && document.documentElement.hasAttribute('data-today-saved-chart');
   // Why this chart is read. Rendered identically in the pre-hydration
@@ -274,6 +319,10 @@ export default function TodayBrief({
     : null;
   const LivingMomentCapture = captureModule?.default;
   const LivingSelfChartChooser = chooserModule?.default;
+  const TodayWeather = weatherModule?.TodayWeather;
+  // The outlook keeps one fixed height from the first paint: an empty twin
+  // holds its place until the comparison resolves, and stays if it cannot.
+  const weatherPlaceholder = <div class="today-weather today-weather--placeholder" aria-hidden="true" />;
 
   return (
     <section
@@ -333,6 +382,7 @@ export default function TodayBrief({
                   </nav>
                 </div>
               </div>
+              {hasWeatherWindow && weatherPlaceholder}
               {livingChartEnabled && <LivingReflection />}
               {livingChartEnabled && (
                 <div class="living-moment-slot" aria-hidden="true">
@@ -376,6 +426,8 @@ export default function TodayBrief({
               sunSignLines={publishedSunSignLines}
               sunSignHouses={sunSignHouses}
               editionDate={editionDate}
+              about={about}
+              cards={cards}
             />
 
           </>
@@ -438,6 +490,10 @@ export default function TodayBrief({
                 </div>
               )}
             </div>
+
+            {hasWeatherWindow && (TodayWeather && personalized.reading.weather?.days.length
+              ? <TodayWeather key={personalized.chart.id} weather={personalized.reading.weather} />
+              : weatherPlaceholder)}
 
             {livingChartEnabled && (
               <LivingReflection prompt={reflectionPrompt} />

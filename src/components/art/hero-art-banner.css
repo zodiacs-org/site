@@ -1,0 +1,98 @@
+/*
+ * The banner layout of HeroArt.astro (layout: 'banner' in
+ * src/lib/hero-art.mjs). HeroArt inlines this file just before the picture,
+ * and only for a picture that asks for the banner: its own stylesheet is
+ * inlined in every page that shows a hero picture, so a banner rule there
+ * would change all of them.
+ *
+ * From 920px the picture is the section's first block, in the flow, across
+ * the whole window and up behind the navigation: the section rises by main's
+ * navigation space and gives up its top padding, and the picture's box has an
+ * explicit height, so the headline's place is fixed before the picture
+ * loads. The picture is the 3:1 banner cut at the window's width, set so
+ * that its subject's top (the fraction the picture names as
+ * --hero-art-banner-top) is 14px under the navigation pill; the dissolve
+ * into the page starts just above the fraction it names as
+ * --hero-art-banner-horizon, wherever the box ends. Below 920px the picture
+ * keeps HeroArt's band and covers it.
+ *
+ * Weight, so the order the two stylesheets land in never matters: HeroArt's
+ * own rules are scoped, and the scope attribute adds a class's weight to
+ * each part of a selector (its box is 0,2,0, its img 0,3,1 and its ::after
+ * 0,2,1). Here the box is 0,2,1, the img 0,3,2 and the ::after 0,2,2. The
+ * section rules (0,3,2, and 0,5,2 on translated pages) outweigh base.css's
+ * first section (0,2,1), HeroArt's band room (0,2,2) and its translated twin
+ * (0,4,2), and Base.astro's translated first section (0,4,1).
+ */
+@media (min-width: 920px) {
+  picture.hero-art.hero-art--banner {
+    /* The pill: top 14px, 52px tall. The translations' compact bar below
+       1040px is shorter, so this clears it too. */
+    --hero-banner-anchor: 80px;
+    --hero-banner-gap: 24px;
+    --hero-banner-img-height: 33.333vw;
+    --hero-banner-horizon-y: calc(var(--hero-banner-anchor) + (var(--hero-art-banner-horizon) - var(--hero-art-banner-top)) * var(--hero-banner-img-height));
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    z-index: auto;
+    width: 100vw;
+    margin: 0 0 var(--hero-banner-gap) calc(50% - 50vw);
+    /* Floor: the horizon 40px clear of the bottom edge. Middle: what the
+       first screen can spare after the headline, the intro, the status card
+       and the gap (500px in the longest language). Ceiling: the whole cut,
+       never taller than 520px. clamp() lets the floor win. */
+    height: clamp(
+      calc(var(--hero-banner-horizon-y) + 40px),
+      calc(100vh - 500px),
+      min(520px, calc(var(--hero-banner-anchor) + (1 - var(--hero-art-banner-top)) * var(--hero-banner-img-height)))
+    );
+    border-radius: 0;
+  }
+  :root picture.hero-art.hero-art--banner > img {
+    top: calc(var(--hero-banner-anchor) - var(--hero-art-banner-top) * var(--hero-banner-img-height));
+    left: 0;
+    right: auto;
+    width: 100%;
+    height: auto;
+    transform: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  /* Only the bottom dissolves, from the black sky just above the horizon to
+     the page's void at the box's edge; the sides and the top are the
+     picture's own. */
+  picture.hero-art.hero-art--banner::after {
+    background: linear-gradient(
+      to bottom,
+      rgb(6 7 9 / 0) calc(var(--hero-banner-horizon-y) - 24px),
+      rgb(6 7 9 / 0.5) calc(var(--hero-banner-horizon-y) + (100% - var(--hero-banner-horizon-y)) * 0.45),
+      var(--void-0) 100%
+    );
+  }
+  /* The section rises behind the navigation and the banner is its first
+     block; the room before the headline is the banner's own box. The twin
+     with the :root prefix outweighs Base.astro's translated-page rule on the
+     compact tier (920px to 1039.5px), as the band's does. */
+  main > :first-child:has(> picture.hero-art.hero-art--banner),
+  :root:not(:lang(en)) main > :first-child:has(> picture.hero-art.hero-art--banner) {
+    margin-top: calc(-1 * var(--nav-space, 96px));
+    padding-top: 0;
+  }
+}
+
+/* The picture is a whole composition from edge to edge (stars both sides of
+   the dome), so on phones and tablets it covers the band instead of standing
+   at its right. */
+@media (max-width: 919.5px) {
+  :root picture.hero-art.hero-art--banner > img {
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 50%;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}

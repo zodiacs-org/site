@@ -74,6 +74,14 @@ export function compatibilityInviteHandlerForAction(value: unknown): InviteHandl
 }
 
 export default async function handler(req: any, res: any): Promise<void> {
+  // /api/funnel/count rewrites here (vercel.json) so the five anonymous funnel
+  // counts (ZOD-428) do not add a deployed function. Its handler is off unless
+  // PUBLIC_FUNNEL_COUNTERS_ENABLED=1.
+  if (req.query?.__zodiacs_funnel !== undefined) {
+    const { handleFunnelCount } = await import('../src/lib/funnel/count-api.js');
+    await handleFunnelCount(req, res, { env: process.env });
+    return;
+  }
   if (req.query?.__zodiacs_ai !== undefined) {
     const ai = await loadAiHandler();
     await ai.route(req, res);
@@ -113,6 +121,14 @@ export default async function handler(req: any, res: any): Promise<void> {
   if (req.query?.__zodiacs_good_days === 'outcome') {
     const { handleOutcomeRequest } = await import('../src/lib/good-days/outcome-api.js');
     await handleOutcomeRequest(req, res, { env: process.env });
+    return;
+  }
+  // /api/yearbook/checkout and /api/yearbook/verify rewrite here (vercel.json) so the
+  // 2027 almanac's one-time checkout does not add a deployed function. Its handler
+  // answers 404 and reads nothing unless PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1.
+  if (req.query?.__zodiacs_yearbook !== undefined) {
+    const { handleYearbookRequest } = await import('../src/lib/yearbook/checkout-api.js');
+    await handleYearbookRequest(req, res, { env: process.env });
     return;
   }
   if (req.query?.action === 'registry-news') {

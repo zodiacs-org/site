@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { verifyHoroscopeProgramCopy } from '../../scripts/independent-copy-verifier';
+import { HOUSE_SHORT_NAMES, verifyHoroscopeProgramCopy } from '../../scripts/independent-copy-verifier';
 import dailyData from '../data/daily.json';
-import type { Daily } from './daily';
+import { HOUSE_THEME, solarHouse, type Daily } from './daily';
 import {
   HOROSCOPE_DISTINCTNESS_LIMITS,
   HOROSCOPE_WORD_BOUNDS,
+  HOUSE_THEME_ONCE_FROM,
   HoroscopeProgramInputError,
   buildHoroscopeProgram,
   horoscopeShingleJaccard,
@@ -484,5 +485,221 @@ describe('horoscope program domain', () => {
     program.signs[1].readings.today.passages = clone(program.signs[0].readings.today.passages);
     const failures = validateHoroscopeProgram(program).map((failure) => failure.ruleId);
     expect(failures).toContain('DIST-SIMILARITY');
+  });
+});
+
+const DATED_SURFACES = ['today', 'tomorrow', 'love', 'career'] as const;
+const FILLER = /the useful test is to|Let this be the thread to follow|Treat the timing as an invitation|If a theme does not match your circumstances|Bring the symbolism down/u;
+type Sky = Record<string, readonly [sign: string, degree: number]>;
+
+/** Pin a body; the fact validator checks only that its longitude, sign and degree agree. */
+function place(daily: Daily, name: string, sign: string, degree: number, retrograde = false): void {
+  const placed = daily.bodies.find(({ body }) => body === name)!;
+  placed.sign = sign;
+  placed.degree = degree;
+  placed.lon = SIGN_SLUGS.indexOf(sign) * 30 + degree;
+  placed.retrograde = retrograde;
+}
+
+/**
+ * A quiet fixture day under a pinned sky, so these cases hold whatever the committed daily
+ * snapshot says: fixtureDay's Moon, the given bodies, a fixed phase, and no exact event.
+ */
+function pinnedDay(date: string, dayIndex: number, sky: Sky): Daily {
+  const daily = fixtureDay(date, dayIndex);
+  daily.events = [];
+  daily.moon = { phase: 'Waxing Gibbous', illumination: 0.7 };
+  for (const [name, [sign, degree]] of Object.entries(sky)) place(daily, name, sign, degree);
+  return daily;
+}
+
+function daysFrom(first: string, count: number): string[] {
+  return Array.from({ length: count }, (_, index) => {
+    const date = new Date(`${first}T00:00:00.000Z`);
+    date.setUTCDate(date.getUTCDate() + index);
+    return date.toISOString().slice(0, 10);
+  });
+}
+
+function pinnedInput(firstDate: string, anchorDate: string, sky: Sky): BuildHoroscopeProgramInput {
+  return {
+    anchorDate,
+    dailySnapshots: daysFrom(firstDate, 8).map((date, index) => pinnedDay(date, index, sky)),
+    yearlyEvents,
+    yearlyEvents2026,
+  };
+}
+
+const anchorOf = (fixture: BuildHoroscopeProgramInput): Daily => (
+  fixture.dailySnapshots.find(({ date }) => date === fixture.anchorDate)!
+);
+const readingOf = (program: HoroscopeProgram, sign: string, surface: HoroscopeSurface) => (
+  program.signs.find((entry) => entry.sign === sign)!.readings[surface]
+);
+
+// Mid-December 2026 under a pinned sky. On the anchor, 2026-12-20, fixtureDay puts the Moon in
+// Libra, so Mars there gives Gemini, Libra and Aquarius one area; on 12-21 it is in Scorpio.
+const GATED_SKY: Sky = {
+  Sun: ['sagittarius', 28.2],
+  Mercury: ['capricorn', 2.4],
+  Venus: ['aquarius', 8.1],
+  Mars: ['libra', 27.9],
+  Saturn: ['aries', 27.9],
+};
+const gatedQuiet = pinnedInput('2026-12-14', '2026-12-20', GATED_SKY);
+// The Moon joins Mercury in Sagittarius, so Aries, Leo and Sagittarius read one area today,
+// and the Sun there shares the Mercury signs' career area.
+const gatedSameArea = clone(gatedQuiet);
+place(anchorOf(gatedSameArea), 'Moon', 'sagittarius', 12.5);
+place(anchorOf(gatedSameArea), 'Mercury', 'sagittarius', 20.1);
+// An exact opposition from the Moon's sign: every sign has already named the first house.
+const gatedKnownEvent = clone(gatedQuiet);
+anchorOf(gatedKnownEvent).events = [{
+  kind: 'aspect', a: 'Mars', b: 'Saturn', type: 'opposition', orb: 0, at: '2026-12-20T09:30:00.000Z',
+  aSign: 'libra', aDegree: 27.9, bSign: 'aries', bDegree: 27.9,
+}];
+// An ingress into a sign only the Mercury signs have named: the other nine meet a new area.
+const gatedFreshEvent = clone(gatedQuiet);
+anchorOf(gatedFreshEvent).events = [{
+  kind: 'ingress', planet: 'Mercury', sign: 'capricorn', retrograde: false, at: '2026-12-20T06:12:00.000Z',
+}];
+const gatedFixtures = { gatedQuiet, gatedSameArea, gatedKnownEvent, gatedFreshEvent };
+
+describe('dated readings name each house theme once from HOUSE_THEME_ONCE_FROM', () => {
+  const programs = Object.entries(gatedFixtures).map(([name, fixture]) => ({
+    name, fixture, program: buildHoroscopeProgram(fixture),
+  }));
+
+  it('names each theme at most once in every dated reading', () => {
+    for (const { name, program } of programs) {
+      for (const entry of program.signs) for (const surface of DATED_SURFACES) {
+        const text = entry.readings[surface].text.toLocaleLowerCase('en');
+        for (const theme of Object.values(HOUSE_THEME)) {
+          expect(text.split(theme).length - 1, `${name} ${entry.sign}/${surface}: ${theme}`).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+  });
+
+  it('reaches every word floor without filler', () => {
+    for (const { name, program } of programs) {
+      for (const entry of program.signs) for (const surface of DATED_SURFACES) {
+        const reading = entry.readings[surface];
+        expect(reading.wordCount, `${name} ${entry.sign}/${surface}`).toBeGreaterThanOrEqual(HOROSCOPE_WORD_BOUNDS[surface].min);
+        expect(reading.text, `${name} ${entry.sign}/${surface}`).not.toMatch(FILLER);
+        expect(reading.text).not.toMatch(/[\u2013\u2014]/u);
+      }
+    }
+  });
+
+  it('passes the independent verifier and the replay validator', () => {
+    for (const { name, fixture, program } of programs) {
+      // The unit fixture's small yearly catalog is not held to the yearly theme rule here; the
+      // range proof (scripts/verify-horoscope-range.ts) runs the real catalogs through it.
+      expect(verifyHoroscopeProgramCopy(program).filter(({ path }) => !/\.readings\.yearly-/u.test(path)), name).toEqual([]);
+      expect(validateHoroscopeProgramAgainstInput(fixture, program), name).toEqual([]);
+    }
+  });
+
+  it('refers back with the closed phrases and the short house names', () => {
+    const [quiet, sameArea, knownEvent, freshEvent] = programs.map(({ program }) => program);
+    const ariesSameArea = readingOf(sameArea, 'aries', 'today');
+    // The Moon in Sagittarius is Aries' ninth house.
+    expect(ariesSameArea.passages[1].text).toMatch(/brings attention to the same area, which gives the day one clear center\.$/u);
+    expect(ariesSameArea.passages[2].text).toMatch(/^Keep that one area at the center of the choice: once the practical question is chosen/u);
+
+    const moonHouse = solarHouse('libra', 'aries');
+    expect(moonHouse).not.toBe(solarHouse('capricorn', 'aries'));
+    expect(readingOf(quiet, 'aries', 'today').passages[2].text)
+      .toMatch(new RegExp(`^Keep both areas in one plan, starting with ${HOUSE_SHORT_NAMES[moonHouse]}: `, 'u'));
+
+    for (const entry of knownEvent.signs) {
+      expect(entry.readings.today.passages[2].text, entry.sign).toMatch(/already in play|rather than adding a new area/u);
+    }
+    // Mercury's signs named Capricorn's house already; the rest close on the event house's next step.
+    for (const entry of freshEvent.signs) {
+      const close = entry.readings.today.passages[2].text;
+      if (['aries', 'leo', 'sagittarius'].includes(entry.sign)) {
+        expect(close, entry.sign).toContain('Mercury entering Capricorn keeps');
+        expect(close, entry.sign).toContain('in play rather than adding a new area.');
+      } else {
+        expect(close, entry.sign).toContain(`${HOUSE_THEME[solarHouse('capricorn', entry.sign)]} into focus.`);
+        expect(close, entry.sign).toMatch(/into focus\. (?:After|Once) [^.]+\.$/u);
+      }
+    }
+  });
+
+  it('starts every sentence with a capital and never repeats an opening verb after it', () => {
+    for (const { name, program } of programs) {
+      for (const entry of program.signs) for (const surface of DATED_SURFACES) {
+        for (const { text } of entry.readings[surface].passages) {
+          expect(text, `${name} ${entry.sign}/${surface}`).not.toMatch(/^[a-z]|[.!?]\s+[a-z]/u);
+          for (const sentence of text.split(/(?<=[.!?])\s+/u)) {
+            const opening = sentence.match(/^([A-Za-z]+)/u)?.[1]?.toLowerCase();
+            const followUps = [...sentence.matchAll(/(?:;|, then)\s+([a-z]+)/gu)].map((match) => match[1]);
+            if (opening) expect(followUps, sentence).not.toContain(opening);
+          }
+        }
+      }
+    }
+  });
+
+  it('keeps the one shared back-reference sentence at the three-sign cap', () => {
+    const program = programs[1].program;
+    const sentence = 'In this reading, Mercury in Sagittarius brings attention to the same area, which gives the day one clear center.';
+    expect(program.signs.filter((entry) => entry.readings.today.text.includes(sentence)).map((entry) => entry.sign))
+      .toEqual(['aries', 'leo', 'sagittarius']);
+    expect(verifyHoroscopeProgramCopy(program).map((failure) => failure.ruleId)).not.toContain('COPY-DIST-SENTENCE-REUSE');
+  });
+
+  it('changes only readings dated on or after the gate', () => {
+    expect(HOUSE_THEME_ONCE_FROM).toBe('2026-12-10');
+    const boundary = buildHoroscopeProgram(pinnedInput('2026-12-07', '2026-12-09', GATED_SKY));
+    const backReference = /already in play|the same area|both areas|that one area/u;
+    for (const entry of boundary.signs) {
+      const today = entry.readings.today.passages[2].text;
+      const tomorrow = entry.readings.tomorrow.passages[2].text;
+      expect(today, entry.sign).not.toMatch(backReference);
+      expect(Object.values(HOUSE_THEME).some((theme) => today.includes(theme)), entry.sign).toBe(true);
+      expect(tomorrow, entry.sign).toMatch(/both areas|that one area/u);
+    }
+    expect(readingOf(boundary, 'aries', 'today').passages[2].text).toMatch(/^(?:Connect|Hold) /u);
+    expect(readingOf(boundary, 'aries', 'tomorrow').passages[2].text).toMatch(/^Keep (?:both areas|that one area)/u);
+
+    const published = buildHoroscopeProgram(input);
+    for (const entry of published.signs) for (const surface of DATED_SURFACES) {
+      expect(entry.readings[surface].text, `${entry.sign}/${surface}`).not.toMatch(backReference);
+    }
+  });
+
+  it('keeps the Sun\'s career action to its own sentence (the 2027-05-09 to 05-14 sky)', () => {
+    // Mercury in Gemini, Saturn in Aries and Mars in Leo put four houses in three primary slots
+    // each, and the Sun in Taurus adds a fourth sign to each through the Sun's paragraph.
+    const MAY_SKY: Sky = {
+      Sun: ['taurus', 18.5],
+      Mercury: ['gemini', 4.9],
+      Venus: ['aries', 26.0],
+      Mars: ['leo', 29.5],
+      Saturn: ['aries', 27.0],
+    };
+    const may = buildHoroscopeProgram(pinnedInput('2027-05-03', '2027-05-09', MAY_SKY));
+    const failures = verifyHoroscopeProgramCopy(may);
+    expect(failures.map((failure) => failure.ruleId)).not.toContain('COPY-DIST-SENTENCE-REUSE');
+    expect(failures.filter((failure) => failure.path.includes('.readings.career'))).toEqual([]);
+    expect(readingOf(may, 'gemini', 'career').passages[1].text).toMatch(
+      /^Finish background work and protect concentration from unnecessary display; the Sun in Taurus widens the frame to rest, privacy, and unfinished matters\. /u,
+    );
+    const signsBySentence = new Map<string, Set<string>>();
+    for (const entry of may.signs) {
+      for (const sentence of entry.readings.career.text.split(/(?<=[.!?])\s+/u)) {
+        if (sentence.split(/\s+/u).length < 6) continue;
+        signsBySentence.set(sentence, (signsBySentence.get(sentence) ?? new Set()).add(entry.sign));
+      }
+    }
+    for (const [sentence, signs] of signsBySentence) expect(signs.size, sentence).toBeLessThanOrEqual(3);
+
+    // The same sky before the gate keeps the published words, and with them the collision.
+    const july = buildHoroscopeProgram(pinnedInput('2026-07-13', '2026-07-19', MAY_SKY));
+    expect(verifyHoroscopeProgramCopy(july).map((failure) => failure.ruleId)).toContain('COPY-DIST-SENTENCE-REUSE');
   });
 });

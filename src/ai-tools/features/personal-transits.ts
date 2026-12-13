@@ -130,6 +130,8 @@ export const personalTransitsData = z.object({
   under18: z.boolean(),
   pageUrl: z.url(),
   note: z.literal(TRANSITS_NOTE),
+  /** 0.7.2: the one major sky event of the next 48 hours, when there is one (../sky-alerts.ts). */
+  skyAlert: z.string().optional(),
 });
 export type PersonalTransitsData = z.infer<typeof personalTransitsData>;
 

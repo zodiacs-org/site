@@ -88,7 +88,50 @@ interface Props {
   locale: Locale;
   /** Optional slot above the heading — the tour's “Back to the tour” link. */
   banner?: ComponentChildren;
+  /** Whether the wheel draws houses now: not at Beginner, without a birth time, or with the houses chip off. */
+  housesVisible?: boolean;
+  /** Whether the wheel draws aspect lines now: not at Beginner, on another lens, or with every aspect filtered out. */
+  aspectsVisible?: boolean;
 }
+
+/**
+ * The empty inspector's hint names only the parts the wheel draws. The full
+ * hint (explorerHint) names houses and aspect lines too; these leave out
+ * whichever is missing, and keep the arrow keys, which move between the
+ * placements at every level.
+ */
+const PARTIAL_HINTS = {
+  en: {
+    planetsSigns: 'Tap any planet or sign to inspect it, or focus the wheel and use the arrow keys.',
+    withHouses: 'Tap any planet, sign, or house to inspect it, or focus the wheel and use the arrow keys.',
+    withAspects: 'Tap any planet, sign, or aspect line to inspect it, or focus the wheel and use the arrow keys.',
+  },
+  es: {
+    planetsSigns: 'Toca cualquier planeta o signo para inspeccionarlo, o enfoca la rueda y usa las flechas.',
+    withHouses: 'Toca cualquier planeta, signo o casa para inspeccionarlo, o enfoca la rueda y usa las flechas.',
+    withAspects: 'Toca cualquier planeta, signo o línea de aspecto para inspeccionarlo, o enfoca la rueda y usa las flechas.',
+  },
+  pt: {
+    planetsSigns: 'Toque em qualquer planeta ou signo para ver os detalhes, ou selecione a roda e use as setas do teclado.',
+    withHouses: 'Toque em qualquer planeta, signo ou casa para ver os detalhes, ou selecione a roda e use as setas do teclado.',
+    withAspects: 'Toque em qualquer planeta, signo ou linha de aspecto para ver os detalhes, ou selecione a roda e use as setas do teclado.',
+  },
+  fr: {
+    planetsSigns: 'Touche une planète ou un signe pour l’examiner. Tu peux aussi sélectionner la roue et utiliser les touches fléchées.',
+    withHouses: 'Touche une planète, un signe ou une maison pour l’examiner. Tu peux aussi sélectionner la roue et utiliser les touches fléchées.',
+    withAspects: 'Touche une planète, un signe ou une ligne d’aspect pour l’examiner. Tu peux aussi sélectionner la roue et utiliser les touches fléchées.',
+  },
+  it: {
+    planetsSigns: 'Tocca un pianeta o un segno per esaminarli, oppure seleziona la ruota e usa i tasti freccia.',
+    withHouses: 'Tocca un pianeta, un segno o una casa per esaminarli, oppure seleziona la ruota e usa i tasti freccia.',
+    withAspects: 'Tocca un pianeta, un segno o una linea d’aspetto per esaminarli, oppure seleziona la ruota e usa i tasti freccia.',
+  },
+  ru: {
+    planetsSigns: 'Коснитесь любой планеты или знака, или сфокусируйте колесо и листайте стрелками.',
+    withHouses: 'Коснитесь любой планеты, знака или дома, или сфокусируйте колесо и листайте стрелками.',
+    withAspects: 'Коснитесь любой планеты, знака или линии аспекта, или сфокусируйте колесо и листайте стрелками.',
+  },
+} as const satisfies Record<Locale, { planetsSigns: string; withHouses: string; withAspects: string }>;
 
 function SignDisc({ slug, size = 20 }: { slug: string; size?: number }) {
   return (
@@ -144,7 +187,22 @@ function touchesMoon(id: string): boolean {
   return ref?.kind === 'aspect' && (ref.a === 'Moon' || ref.b === 'Moon');
 }
 
-export default function Inspector({ scene, selection, onSelect, locale, banner }: Props) {
+/** The hint shown before anything is selected, naming only what the wheel draws. */
+export function inspectorEmptyHint(locale: Locale, housesVisible: boolean, aspectsVisible: boolean): string {
+  if (housesVisible && aspectsVisible) return t(locale, 'explorerHint');
+  const hints = PARTIAL_HINTS[locale];
+  return housesVisible ? hints.withHouses : aspectsVisible ? hints.withAspects : hints.planetsSigns;
+}
+
+export default function Inspector({
+  scene,
+  selection,
+  onSelect,
+  locale,
+  banner,
+  housesVisible = true,
+  aspectsVisible = true,
+}: Props) {
   const showsEnglishInterpretation = locale === 'en';
   const [detent, setDetent] = useState<'half' | 'full'>('half');
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -164,7 +222,7 @@ export default function Inspector({ scene, selection, onSelect, locale, banner }
   if (!selection) {
     return (
       <div class="insp insp--hint" data-explorer-inspector>
-        <p class="insp__hint">{t(locale, 'explorerHint')}</p>
+        <p class="insp__hint">{inspectorEmptyHint(locale, housesVisible, aspectsVisible)}</p>
       </div>
     );
   }

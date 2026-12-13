@@ -1,5 +1,23 @@
 # Publisher review package
 
+## Zodiacs 0.7.5 approved, 9 December 2026, and live, 10 December 2026
+
+Published. Dias approved Zodiacs 0.7.5, with the local Developer 0.3.70, on
+9 December 2026. `zodiacs-sky-0.7.5.zip` is published and live in ChatGPT's
+directory, as a browser session on the listing verified on 10 December 2026,
+when `https://zodiacs.org/mcp` reported 0.7.5 with 27 tools
+(`CHATGPT-LISTING.md`). `zodiacs-developer-0.3.70.zip` remains a local package.
+
+Zodiacs 0.7.5 returns only the communication score and its headline for
+friends, family and colleagues, and a reply about them gives no overall score,
+verdict, attraction or long-term stability. Sign and retrograde checks default
+to the server clock when both the instant and date are omitted, with their
+times in the zone given, or else the assistant's. Ingress and Moon phase
+checks still require a date. All panel addresses are retained.
+
+- `zodiacs-sky-0.7.5.zip`, 231,638 bytes, SHA-256 `1c902a57ad3c0508a9a679a2c1ca2fff70513014cf9a5c1ee824f479edfea2fd`
+- `zodiacs-developer-0.3.70.zip`, 11,094,347 bytes, SHA-256 `b343f2bc94ad6a53937ec24ef6b64a49489cf5b2fcb4315613c2a824b03e7072`
+
 Note added 11 November 2026: the packet below was current on 15 October.
 The current one is Zodiacs 0.6.6, submitted on 7 November and in review
 (`RESUBMISSION-0.6.0.md`). The hosted server reports 0.6.6 and offers 19
@@ -17,6 +35,50 @@ the resubmission to both directories
 examples in the tools' field descriptions and two review cases with invented
 details (a reader in Mexico City, and a wedding in Lisbon on 18 September 2027
 at 16:30). No tool, schema or behaviour changes. It has not been submitted.
+
+Note added 8 December 2026 and updated 9 December 2026: Zodiacs 0.7.4 is
+prepared locally for the next submission
+(`integrations/packages/zodiacs-sky-0.7.4.zip`, 231,206 bytes, SHA-256
+`f177b79a106c77cbf4b8b0302c15bbc8ad89244faf1e8ba87c639209f9dffa40`; Developer 0.3.69,
+`zodiacs-developer-0.3.69.zip`, 11,093,471 bytes, SHA-256
+`f4a6b1ff1785e40e1910ccf9d96ae378f23e5d74d2a546fcefc9d349842e3a42`). Every card opens on a
+shorter first screen with one-tap next steps, the panels load their fonts from
+zodiacs.org, and the sky fact check, the sky calendar's title and the chart
+comparison gain what `PORTAL_REVIEW.md` records. Its listing words and review
+cases are 0.7.3's. On 9 December 2026 Dias delegated its final approval,
+covering the 30 `as074` changes, the update to the bundled `explore-the-sky`
+skill and the 0.7.4 copy, so it is ready to merge and go live at
+`https://zodiacs.org/mcp`. It has not been uploaded to the OpenAI portal, and
+nothing has been attested or submitted there.
+
+Note added 7 December 2026: Zodiacs 0.7.3 is prepared locally for the next
+submission (`integrations/packages/zodiacs-sky-0.7.3.zip`, 229,415 bytes, SHA-256
+`828711709bb8663998afc7490f5177629bd0cc2918a59a2d75bb5bce5971a031`). It gives the sky fact
+check, the first starter prompt's tool, a Zodiacs card in the feature cards'
+panel (`features-v5`), with the fact in one line, a retrograde check's next
+turn and one next step in its answer. Its listing words and review cases are
+0.7.2's. It has not been uploaded or submitted: that waits for Dias's yes, and
+`PORTAL_REVIEW.md` records what it changes.
+
+Note added 4 December 2026 and updated 7 December 2026: Zodiacs 0.7.2 is
+prepared locally for the next submission
+(`integrations/packages/zodiacs-sky-0.7.2.zip`, 228,725 bytes, SHA-256
+`32aba6b0b91a0a55f096595319ee37a11ee08865a6685e7961339b4df515462f`). Its listing (ZOD-449)
+has the subtitle "Check the sky. Compare charts." and the starter prompts
+"Is Mercury retrograde right now?", "Which famous people share my Sun or
+Moon sign?" and "Can my friend and I compare our charts and find something
+to talk about?", which the server also lists as MCP prompts. `get_horoscope`
+opens the `horoscopes-v9` sign picker as the one global launcher, with the
+same three questions one tap away under it; the sky calendar panel is
+`sky-events-v7` and Chart Studio is `chart-studio-v8`. A birth date less
+than 13 years ago is refused first, in the same words on `/mcp` and in a
+direct call. Its README names the 27 tools production lists and each panel's
+current address. The five positive and three negative review cases are
+unchanged, and the real Chrome gate (`CHATGPT_GATE=1`) passes against it,
+with `/mcp` serving production's 27 tools. Dias approved its changes on
+5 December 2026 and the listing's ZOD-449 words and starter prompts on
+7 December 2026. It has not been uploaded or submitted: that waits for his
+yes, and `PORTAL_REVIEW.md` records what it changes.
 
 ## Current release packet — 15 October 2026
 

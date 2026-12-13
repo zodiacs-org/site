@@ -3,6 +3,8 @@
  *
  *   src/shelf/figures.geometry.json          traced silhouettes, scene units
  *   public/assets/sculptures/512/{sign}.webp  row texture
+ *   public/assets/sculptures/768/{sign}.webp  phone tier for the /astrofolio/
+ *                                             artwork (the gallery never loads it)
  *   public/assets/sculptures/1024/{sign}.webp hero texture, loaded on view
  *   public/assets/sculptures/manifest.json
  *
@@ -41,6 +43,23 @@ const geometryFile = resolve(root, 'src/shelf/figures.geometry.json');
 /** Hero tier. The row tier is exactly half, so one UV box serves both. */
 export const HERO_SIZE = 1024;
 export const ROW_SIZE = 512;
+/**
+ * Three quarters of the hero, for the /astrofolio/ artwork on a phone: a 3x
+ * phone paints it at up to about 740 device pixels, so this replaces the hero
+ * there. Like the row tier it is the whole hero plate scaled, so the same UV
+ * box holds.
+ */
+export const PHONE_SIZE = 768;
+
+/**
+ * Every tier is cut from the same bled hero plate with the same resampler.
+ * The phone tier stands in for the hero, so it keeps the hero's encode.
+ */
+export const TEXTURE_TIERS = Object.freeze([
+  { size: HERO_SIZE, quality: 80, alphaQuality: 92 },
+  { size: PHONE_SIZE, quality: 80, alphaQuality: 92 },
+  { size: ROW_SIZE, quality: 76, alphaQuality: 88 },
+]);
 /** Multiple of four, so halving the hero layout stays on whole pixels. */
 export const HERO_CONTENT = 904;
 /** Below this the pixel is canvas, not cast — matches the cabinet builder. */
@@ -177,12 +196,8 @@ export function textureBox(bounds, layout, contour) {
 }
 
 async function writeTextures(figurePng, sign) {
-  const layers = [
-    { size: HERO_SIZE, quality: 80, alphaQuality: 92 },
-    { size: ROW_SIZE, quality: 76, alphaQuality: 88 },
-  ];
   let bytes = 0;
-  for (const { size, quality, alphaQuality } of layers) {
+  for (const { size, quality, alphaQuality } of TEXTURE_TIERS) {
     const directory = resolve(textureDirectory, String(size));
     await mkdir(directory, { recursive: true });
     const image = size === HERO_SIZE
@@ -196,7 +211,7 @@ async function writeTextures(figurePng, sign) {
   return bytes;
 }
 
-/** One sign: trace the silhouette, then bake the two texture tiers. */
+/** One sign: trace the silhouette, then bake the texture tiers. */
 export async function buildFigure(sign) {
   const file = resolve(sourceDirectory, `${sign}.png`);
   const { data, info } = await decode(file);
@@ -285,7 +300,7 @@ export async function buildFigureAssets() {
     `${JSON.stringify({
       version: 1,
       source: 'public/assets/nuggets',
-      sizes: [ROW_SIZE, HERO_SIZE],
+      sizes: TEXTURE_TIERS.map(({ size }) => size).sort((a, b) => a - b),
       signs: SIGN_ORDER,
     }, null, 2)}\n`,
   );

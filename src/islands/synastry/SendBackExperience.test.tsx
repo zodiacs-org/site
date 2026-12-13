@@ -63,6 +63,25 @@ describe('Phase 4 send-back share surfaces', () => {
     expect(markup).not.toMatch(/birth date|birth time|birth place|latitude|longitude/i);
   });
 
+  it('sends a result opened from a private invite back to the person who invited, never to the reader', () => {
+    // The live bug: the reader's own side ("Taurus Sun") was the one the card asked them to send it to.
+    const markup = render(h(SendBackCard, {
+      a: person('Shared chart', true),
+      b: person('Taurus Sun', true),
+      summary: {} as PairSummary,
+      inviterLabel: '',
+      variant: 'reply',
+    }));
+
+    expect(markup).toContain('Send this back to the person who invited you.');
+    expect(markup).toContain("They can't see this reading yet.");
+    expect(markup).not.toContain('Taurus Sun');
+    expect(markup).not.toContain('Shared chart');
+    expect(markup).not.toContain('Send this to');
+    expect(markup).toContain('Copy the private link');
+    expect(markup).not.toMatch(/birth date|birth time|birth place|latitude|longitude|[–—]/i);
+  });
+
   it('keeps the Big Three action absent for a no-time chart', () => {
     const markup = render(h(SendBackCard, {
       a: person('Frida', true),

@@ -183,8 +183,78 @@ async function assertBuyActionInView(page, scope, { width, height }, label) {
   assert.ok(await action.locator('strong').evaluate((node) => node.clientWidth > 0 && node.scrollWidth <= node.clientWidth), `${label}: Buy with Fomo fits without clipping`);
 }
 
-async function assertFirstScreen(page, { width, height }) {
+// ZOD-427: the story-first edition holds the first screen; the collection's
+// opening film, the bag and the runway follow one step below. These read the
+// page's offset of that stack, so the opening's checks run where it begins.
+// The edition can end on a fraction of a pixel; rounding down never scrolls
+// past the opening's start, where the film has not begun to open.
+async function stackOffset(page) {
+  return page.evaluate(() => {
+    const stack = document.querySelector('.campaign-stack') ?? document.getElementById('official-twelve');
+    return Math.floor(stack.getBoundingClientRect().top + window.scrollY);
+  });
+}
+
+async function scrollToOpening(page) {
+  const top = await stackOffset(page);
+  await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top);
+  await page.waitForFunction((y) => Math.abs(window.scrollY - y) <= 1, top);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  return top;
+}
+
+// The first screen: the story's headline, the chosen sign's artwork and
+// story, all twelve discs, and no price, Fomo control or bag.
+async function assertEditionFirstScreen(page, { width, height, sign, hydrated = true }) {
   assert.deepEqual(page.viewportSize(), { width, height });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.waitForFunction(() => window.scrollY <= 1);
+  // A bag raised further down hears the scroll a frame later and slides
+  // away; measure the first screen once it has settled.
+  await page.waitForFunction(() => {
+    const bag = document.querySelector('.campaign-bag:not(.campaign-bag--static)');
+    return !bag || (bag.getAttribute('aria-hidden') === 'true' && bag.getAnimations().length === 0);
+  }, null, { timeout: 5_000 }).catch(() => {});
+  const state = await page.evaluate(({ titleId, chosen }) => {
+    const inScreen = (node) => {
+      if (!node) return false;
+      const box = node.getBoundingClientRect();
+      const style = getComputedStyle(node);
+      return box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < window.innerHeight
+        && style.visibility !== 'hidden' && Number.parseFloat(style.opacity) > 0;
+    };
+    const title = document.getElementById(titleId);
+    const story = document.querySelector(`[data-edition-story="${chosen}"]`);
+    const discs = [...document.querySelectorAll('.edition__picker .edition__sign')].map((disc) => disc.getBoundingClientRect());
+    return {
+      h1: document.querySelectorAll('h1').length,
+      title: title?.textContent,
+      titleBox: title?.getBoundingClientRect().toJSON(),
+      artTop: document.querySelector('.edition__art')?.getBoundingClientRect().top,
+      active: [...document.querySelectorAll('.edition__story.is-active')].map((node) => node.dataset.editionStory),
+      storyShown: inScreen(story?.querySelector('.edition__name')),
+      discs: discs.map((box) => ({ width: box.width, height: box.height, left: box.left, right: box.right })),
+      purchaseInView: [...document.querySelectorAll('.btn--fomo, .vitrine-price, .campaign-bag')].some(inScreen),
+      bagHidden: document.querySelector('.campaign-bag:not(.campaign-bag--static)')?.getAttribute('aria-hidden'),
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  }, { titleId: hydrated ? 'edition-title' : 'static-edition-title', chosen: sign });
+  assert.equal(state.h1, 1, 'the edition holds the page\'s one h1');
+  assert.equal(state.title, 'Every sign has a story.');
+  assert.ok(state.titleBox && state.titleBox.top >= 0 && state.titleBox.bottom <= height, `the headline sits in the first ${width}x${height} screen`);
+  assert.ok(state.artTop < height, `the artwork starts in the first ${width}x${height} screen`);
+  assert.deepEqual(state.active, [sign], `the edition opens on ${sign}`);
+  if (height >= 760) assert.ok(state.storyShown, `the ${sign} story is in the first ${width}x${height} screen`);
+  assert.equal(state.discs.length, 12);
+  assert.ok(state.discs.every((disc) => disc.width >= 44 && disc.height >= 44 && disc.left >= 0 && disc.right <= width), `all twelve discs are whole, touch-safe targets at ${width}px`);
+  assert.equal(state.purchaseInView, false, `no price or purchase control in the first ${width}x${height} screen`);
+  if (hydrated) assert.equal(state.bagHidden, 'true', 'the bag rests under the edition');
+  assert.ok(state.overflow <= 0, `no horizontal overflow at ${width}x${height}`);
+}
+
+async function assertCollectionOpening(page, { width, height }) {
+  assert.deepEqual(page.viewportSize(), { width, height });
+  await scrollToOpening(page);
   for (const selector of ['.campaign-hero__film', '#campaign-hero-title', '.campaign-hero__name', '.campaign-discover']) {
     assert.ok(await page.locator(selector).isVisible(), `${selector} must be visible at ${width}x${height}`);
   }
@@ -202,7 +272,8 @@ async function assertFirstScreen(page, { width, height }) {
   assert.equal(await page.locator('.campaign-discover__cue').evaluate((node) => getComputedStyle(node).animationName), 'campaign-discover-cue', 'the Discover more arrow moves');
   const captionRise = await page.locator('.campaign-hero__caption').evaluate((node) => window.innerHeight - node.getBoundingClientRect().top);
   assert.ok(captionRise <= 420, `the opening caption stays inside the shaded band at ${width}x${height} (${Math.round(captionRise)}px)`);
-  assert.equal(await page.locator('.campaign-bag').getAttribute('aria-hidden'), null, 'the bag is live in the first phone screen');
+  await page.waitForFunction(() => document.querySelector('.campaign-bag')?.getAttribute('aria-hidden') === null);
+  assert.equal(await page.locator('.campaign-bag').getAttribute('aria-hidden'), null, 'the bag is live one step below the edition');
   await assertBuyActionInView(page, '.campaign-bag', { width, height }, 'hydrated bag');
   // The site-wide Guide launcher rises above the bag rather than covering it.
   await page.locator('.zguide-launcher').waitFor({ state: 'visible', timeout: 5_000 }).catch(() => {});
@@ -250,7 +321,13 @@ async function assertAlertStandsAlone(page, label) {
 }
 
 async function assertStaticFirstScreen(page, { width, height, slug }) {
-  assert.deepEqual(page.viewportSize(), { width, height });
+  // Without JavaScript the first screen is the same edition, opened on the
+  // season's sign; the opening film and the season bag follow it.
+  await assertEditionFirstScreen(page, { width, height, sign: slug, hydrated: false });
+  await page.evaluate(() => {
+    const opening = document.getElementById('official-twelve');
+    window.scrollTo({ top: opening.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
+  });
   const phone = width <= 900;
   const selectors = phone
     ? ['#static-astrofolio-title', '.campaign-hero__name', '.campaign-discover', '.campaign-hero__film']
@@ -261,11 +338,26 @@ async function assertStaticFirstScreen(page, { width, height, slug }) {
   assert.equal(await page.locator('.campaign-hero__actions').isVisible(), !phone, 'wide screens keep the two buttons; phones show Discover more');
   assert.equal(await page.locator('.campaign-discover').isVisible(), phone);
   assert.equal(await page.locator(`.campaign-bag--static[data-campaign-bag="${slug}"]`).count(), 1, 'the no-JavaScript bag carries the season sign');
+  // The season bag waits in the flow after the opening, one step below.
+  const order = await page.evaluate(() => ({
+    editionEnd: document.getElementById('edition').getBoundingClientRect().bottom + window.scrollY,
+    openingEnd: document.getElementById('official-twelve').getBoundingClientRect().bottom + window.scrollY,
+    bagTop: document.querySelector('.campaign-bag--static').getBoundingClientRect().top + window.scrollY,
+    position: getComputedStyle(document.querySelector('.campaign-bag--static')).position,
+  }));
+  assert.equal(order.position, 'relative', 'the no-JavaScript bag sits in the flow, not over the first screen');
+  assert.ok(order.bagTop >= order.editionEnd && order.bagTop >= order.openingEnd - 1, `the no-JavaScript bag follows the edition and the opening (${JSON.stringify(order)})`);
+  await page.locator('.campaign-bag--static').evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await assertBuyActionInView(page, '.campaign-bag--static', { width, height }, 'no-JavaScript bag');
 }
 
 async function assertSignPicker(page, { width, height }) {
   assert.deepEqual(page.viewportSize(), { width, height });
+  // A choice made elsewhere (the edition above) moves these rings too; read
+  // them once their 180ms change has settled.
+  await page.waitForFunction(() => !document.getAnimations().some((animation) => (
+    animation instanceof CSSTransition && animation.effect?.target?.closest?.('.campaign-runway__dots')
+  )), null, { timeout: 5_000 }).catch(() => {});
   const picker = await page.locator('.campaign-runway__dots').evaluate((node) => {
     const bounds = node.getBoundingClientRect();
     return {
@@ -474,6 +566,11 @@ try {
     assert.equal(await page.locator(`.campaign-look.is-season[data-look="${expectedSeason.sign}"]`).count(), 1);
     assert.equal(await page.locator('.campaign-look.is-season').count(), 1);
 
+    // ZOD-427: the first screen is the story; the bag, prices and looks
+    // follow one step below it.
+    await assertEditionFirstScreen(page, { width: 390, height: 844, sign: 'pisces' });
+    await scrollToOpening(page);
+    await page.waitForFunction(() => document.querySelector('.campaign-bag')?.getAttribute('aria-hidden') === null);
     const bag = page.locator('.campaign-bag[data-campaign-bag="pisces"]');
     assert.equal(await bag.count(), 1, 'the bag follows the chosen sign');
     assert.match(await bag.innerText(), /Pisces[\s\S]*\$0\.000012[\s\S]*-11\.50%/u);
@@ -514,11 +611,35 @@ try {
     assert.equal(await page.locator('[data-terminal-preference-banner]').count(), 0);
     assert.equal(await page.locator('.campaign-hero [data-terminal-view-link="pro"]').count(), 0);
 
-    await assertFirstScreen(page, { width: 390, height: 844 });
+    await assertEditionFirstScreen(page, { width: 390, height: 844, sign: 'pisces' });
     if (OUT) await page.screenshot({ path: `${OUT}/astrofolio-390x844.png`, fullPage: false });
+    await assertCollectionOpening(page, { width: 390, height: 844 });
+    if (OUT) await page.screenshot({ path: `${OUT}/astrofolio-390x844-opening.png`, fullPage: false });
     await page.setViewportSize({ width: 375, height: 600 });
-    await assertFirstScreen(page, { width: 375, height: 600 });
+    await assertEditionFirstScreen(page, { width: 375, height: 600, sign: 'pisces' });
+    await assertCollectionOpening(page, { width: 375, height: 600 });
+    await page.setViewportSize({ width: 320, height: 640 });
+    await assertEditionFirstScreen(page, { width: 320, height: 640, sign: 'pisces' });
     await page.setViewportSize({ width: 390, height: 844 });
+
+    // Choosing a sign on the edition changes the story, the artwork and the
+    // shared choice in place, and never the address bar or storage.
+    const beforeEdition = { url: page.url(), saved: await page.evaluate(() => localStorage.getItem('zodiacs:today-sun-sign:v1')) };
+    const editionHeight = await page.evaluate(() => { window.scrollTo({ top: 0, behavior: 'instant' }); return document.getElementById('edition').getBoundingClientRect().height; });
+    await page.locator('[data-edition-sign="leo"]').click();
+    await page.waitForFunction(() => document.querySelector('.edition__layer.is-shown')?.dataset.editionLayer === 'leo');
+    assert.equal(await page.locator('.edition__story.is-active').getAttribute('data-edition-story'), 'leo');
+    assert.equal(await page.locator('[data-edition-sign="leo"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(page.url(), beforeEdition.url, 'an edition choice never writes the address bar');
+    assert.equal(await page.evaluate(() => localStorage.getItem('zodiacs:today-sun-sign:v1')), beforeEdition.saved, 'an edition choice never writes storage');
+    assert.ok(Math.abs(await page.evaluate(() => document.getElementById('edition').getBoundingClientRect().height) - editionHeight) <= 1, 'a choice never changes the edition\'s height');
+    assert.equal(await page.locator('.campaign-bag').getAttribute('data-campaign-bag'), 'leo', 'the bag below follows the edition\'s choice');
+    await page.locator('[data-edition-sign="leo"]').focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.locator('[data-edition-sign="virgo"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#edition').evaluate((node) => node.classList.contains('is-instant')), true, 'a keyboard choice lands at once');
+    await page.locator('[data-edition-sign="pisces"]').click();
+    await page.waitForFunction(() => document.querySelector('.edition__layer.is-shown')?.dataset.editionLayer === 'pisces');
 
     const marketGateway = page.locator('#market-layer');
     assert.equal(await marketGateway.count(), 1);
@@ -703,21 +824,24 @@ try {
       await page.waitForFunction((y) => Math.abs(window.scrollY - y) <= 1, top);
       await nextFrames();
     };
-    await scrollPageTo(0);
+    // The edition comes first (ZOD-427), so the beats run on the stack's own
+    // view timeline and every position here is measured from the stack's top.
+    const stackStartY = await stackOffset(page);
+    await scrollPageTo(stackStartY);
     const stackStart = await readStack();
     assert.equal(stackStart.heroPosition, 'sticky', 'the film stays behind the runway');
     assert.deepEqual(stackStart.timelines, [
-      'campaign-caption-fade ScrollTimeline',
-      'campaign-caption-lift ScrollTimeline',
-      'campaign-dots-in ScrollTimeline',
-      'campaign-film-dim ScrollTimeline',
-      'campaign-runway-rise ScrollTimeline',
-    ], 'every beat runs on the page scroll');
+      'campaign-caption-fade ViewTimeline',
+      'campaign-caption-lift ViewTimeline',
+      'campaign-dots-in ViewTimeline',
+      'campaign-film-dim ViewTimeline',
+      'campaign-runway-rise ViewTimeline',
+    ], 'every beat runs on the stack\'s view of the page scroll');
     assert.equal(stackStart.inline, '', 'the script writes no per-frame state');
-    assert.equal(stackStart.dim, 0, 'the first screen shows the film undimmed');
+    assert.equal(stackStart.dim, 0, 'the opening shows the film undimmed');
     assert.equal(stackStart.captionOpacity, 1);
     assert.ok(stackStart.trackLift > 300, `the looks wait below the screen (${stackStart.trackLift}px below their place)`);
-    await scrollPageTo(422);
+    await scrollPageTo(stackStartY + 422);
     const stackMiddle = await readStack();
     assert.ok(Math.abs(stackMiddle.heroTop) <= 1, 'the film stays in place while the runway rises over it');
     assert.ok(Math.abs(stackMiddle.runwayTop - 422) <= 2, 'the runway is halfway up the screen');
@@ -733,7 +857,7 @@ try {
     assert.equal(stackMiddle.inline, '');
     // A vertical scroll that starts on a rising look moves the page, never
     // the track.
-    await scrollPageTo(464);
+    await scrollPageTo(stackStartY + 464);
     const wheelAt = await page.evaluate(() => {
       const look = document.querySelector('.campaign-runway__track > .campaign-look').getBoundingClientRect();
       const bagTop = document.querySelector('.campaign-bag')?.getBoundingClientRect().top ?? window.innerHeight;
@@ -741,9 +865,9 @@ try {
     });
     await page.mouse.move(wheelAt.x, wheelAt.y);
     await page.mouse.wheel(0, 240);
-    await page.waitForFunction(() => window.scrollY > 564, undefined, { timeout: 5000 });
+    await page.waitForFunction((y) => window.scrollY > y + 564, stackStartY, { timeout: 5000 });
     assert.equal(await page.locator('.campaign-runway__track').evaluate((node) => node.scrollTop), 0, 'the wheel moved the page, not the track');
-    await scrollPageTo(0);
+    await scrollPageTo(stackStartY);
     await page.locator('.campaign-discover').click();
     await page.waitForFunction(() => Math.abs(document.getElementById('the-twelve')?.getBoundingClientRect().top ?? 99) <= 1);
     await nextFrames();
@@ -872,8 +996,21 @@ try {
     await desktopPage.goto(`${baseURL}/astrofolio/?sign=leo`, { waitUntil: 'load' });
     await waitForTerminal(desktopPage, '#campaign-hero-title');
     await waitForConsumerQuote(desktopPage, 'leo');
-    // The closed film sits inside the wordmark and the headline waits until
-    // it has opened; the bag is live from the first screen, below the film.
+    // The first desktop screen is the whole edition: artwork, story, the
+    // twelve and the three answers, with nothing to buy.
+    await assertEditionFirstScreen(desktopPage, { width: 1440, height: 900, sign: 'leo' });
+    const desktopEdition = await desktopPage.evaluate(() => ({
+      art: document.querySelector('.edition__art').getBoundingClientRect().toJSON(),
+      story: document.querySelector('.edition__story.is-active').getBoundingClientRect().toJSON(),
+      explain: document.querySelector('.edition__explain').getBoundingClientRect().toJSON(),
+    }));
+    assert.ok(desktopEdition.art.right <= desktopEdition.story.left, 'the artwork stands beside its story');
+    assert.ok(desktopEdition.explain.bottom <= 900, `the three answers fit the first desktop screen (${Math.round(desktopEdition.explain.bottom)})`);
+    if (OUT) await desktopPage.screenshot({ path: `${OUT}/astrofolio-1440x900.png`, fullPage: false });
+    // One step below, the closed film sits inside the wordmark and the
+    // headline waits until it has opened; the bag is live below the film.
+    const heroY = await scrollToOpening(desktopPage);
+    await desktopPage.waitForFunction(() => !document.querySelector('.campaign-bag')?.classList.contains('is-hidden'));
     const closed = await desktopPage.evaluate(() => {
       const film = document.querySelector('.campaign-hero__film').getBoundingClientRect();
       const astro = document.querySelector('.campaign-hero__word--astro').getBoundingClientRect();
@@ -896,17 +1033,17 @@ try {
     assert.ok(closed.astro.right <= closed.film.x && closed.folio.left >= closed.film.right, 'Astro and folio flank the film');
     assert.ok(closed.astro.left >= 0 && closed.folio.right <= 1440, 'the wordmark stays inside the screen');
     assert.equal(closed.caption, '0');
-    assert.equal(closed.bagHidden, false, 'the bag is live in the first desktop screen');
+    assert.equal(closed.bagHidden, false, 'the bag is live once the edition has passed');
     assert.ok(closed.bag.top >= closed.film.bottom, 'the bag sits below the closed film');
     assert.ok(closed.foot.width === 0 || closed.foot.right <= closed.bag.left, 'the foot copy stays clear of the bag');
-    await assertBuyActionInView(desktopPage, '.campaign-bag', { width: 1440, height: 900 }, 'first desktop screen');
+    await assertBuyActionInView(desktopPage, '.campaign-bag', { width: 1440, height: 900 }, 'desktop opening');
     assert.equal(await desktopPage.locator('.campaign-bag').getAttribute('data-campaign-bag'), 'leo');
     assert.ok(closed.heroHeight > 900 * 2, 'the opening pins for more than two screens of scroll');
-    if (OUT) await desktopPage.screenshot({ path: `${OUT}/astrofolio-1440x900.png`, fullPage: false });
-    await desktopPage.evaluate(() => {
+    if (OUT) await desktopPage.screenshot({ path: `${OUT}/astrofolio-1440x900-opening.png`, fullPage: false });
+    await desktopPage.evaluate((y) => {
       const hero = document.getElementById('official-twelve');
-      window.scrollTo({ top: hero.offsetHeight - window.innerHeight, behavior: 'instant' });
-    });
+      window.scrollTo({ top: y + hero.offsetHeight - window.innerHeight, behavior: 'instant' });
+    }, heroY);
     await desktopPage.waitForFunction(() => document.getElementById('official-twelve')?.dataset.caption === 'live');
     const opened = await desktopPage.evaluate(() => {
       const film = document.querySelector('.campaign-hero__film').getBoundingClientRect();
@@ -972,8 +1109,9 @@ try {
 
     for (const [width, height] of [[1024, 900], [1200, 900], [901, 900], [1280, 680]]) {
       await desktopPage.setViewportSize({ width, height });
-      await desktopPage.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-      await desktopPage.waitForFunction(() => window.scrollY <= 1 && Number.parseFloat(document.querySelector('.campaign-hero')?.style.getPropertyValue('--hero-out') || '0') === 0);
+      await assertEditionFirstScreen(desktopPage, { width, height, sign: 'virgo' });
+      await scrollToOpening(desktopPage);
+      await desktopPage.waitForFunction(() => Number.parseFloat(document.querySelector('.campaign-hero')?.style.getPropertyValue('--hero-out') || '0') === 0);
       await desktopPage.waitForFunction(() => !document.querySelector('.campaign-bag')?.classList.contains('is-hidden'));
       const geometry = await desktopPage.evaluate(() => ({
         client: document.documentElement.clientWidth,
@@ -1008,6 +1146,9 @@ try {
     assert.equal(await frenchLook.locator('.vitrine-price__movement').innerText(), 'up 0.50% today');
     assert.match(await frenchLook.locator('.vitrine-price__movement').getAttribute('class'), /\bis-up\b/u);
     assert.equal(await frenchLook.locator('.vitrine-price__movement').evaluate((node) => getComputedStyle(node).color), 'rgb(141, 217, 173)');
+    // The bag rests under the edition (ZOD-427); read it once it has risen.
+    await scrollToOpening(frenchPage);
+    await frenchPage.waitForFunction(() => document.querySelector('.campaign-bag')?.getAttribute('aria-hidden') === null);
     assert.match(await frenchPage.locator('.campaign-bag').innerText(), /\$1,234\.50[\s\S]*\+0\.50%/u);
     assert.equal(await frenchPage.locator('.campaign-bag__move').evaluate((node) => getComputedStyle(node).color), 'rgb(141, 217, 173)');
     await frenchLocale.close();
@@ -1060,8 +1201,14 @@ try {
     assert.match(reducedFilm.bag, /^(?:0s|0ms)(?:, (?:0s|0ms))*$/u);
     // Reduced motion is the plain column: the opening scrolls away before
     // the runway, and nothing moves on its own.
-    await reducedPage.evaluate(() => window.scrollTo({ top: 422, behavior: 'instant' }));
-    await reducedPage.waitForFunction(() => Math.abs(window.scrollY - 422) <= 1);
+    // The edition holds still under reduced motion: a choice there swaps the
+    // story and the artwork at once.
+    const reducedEdition = await reducedPage.evaluate(() => [...document.querySelectorAll('.edition__layer, .edition__story, .edition__sign')]
+      .map((node) => getComputedStyle(node).transitionDuration));
+    assert.ok(reducedEdition.every((duration) => /^(?:0s|0ms)(?:, (?:0s|0ms))*$/u.test(duration)), 'reduced motion keeps the edition still');
+    const reducedStackY = await stackOffset(reducedPage);
+    await reducedPage.evaluate((y) => window.scrollTo({ top: y + 422, behavior: 'instant' }), reducedStackY);
+    await reducedPage.waitForFunction((y) => Math.abs(window.scrollY - y - 422) <= 1, reducedStackY);
     await reducedPage.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const reducedStack = await reducedPage.evaluate(() => {
       const hero = document.getElementById('official-twelve');
@@ -1098,6 +1245,8 @@ try {
     assert.ok(Math.abs(reducedDesktop.heroHeight - 900) <= 1, 'reduced motion does not pin the opening');
     assert.equal(reducedDesktop.caption, '1');
     assert.equal(reducedDesktop.runwayHeight, '', 'reduced motion does not pin the runway');
+    await scrollToOpening(reducedPage);
+    await reducedPage.waitForFunction(() => !document.querySelector('.campaign-bag')?.classList.contains('is-hidden'));
     await assertBuyActionInView(reducedPage, '.campaign-bag', { width: 1440, height: 900 }, 'reduced-motion desktop bag');
     assert.deepEqual(reducedErrors, []);
     await reduced.close();
@@ -1308,10 +1457,16 @@ try {
     await noJsPage.setViewportSize({ width: 768, height: 1024 });
     await noJsPage.goto(`${baseURL}/astrofolio/`, { waitUntil: 'load' });
     await assertStaticFirstScreen(noJsPage, { width: 768, height: 1024, slug: expectedSeason.sign });
-    // Wide screens open on the closed film exactly as the application does,
-    // so hydration never moves the first screen; the caption follows it.
+    // Wide screens open on the same edition as the application, so hydration
+    // never moves the first screen; one step below, the closed film sits
+    // exactly where the application puts it, and the caption follows it.
     await noJsPage.setViewportSize({ width: 1440, height: 900 });
     await noJsPage.goto(`${baseURL}/astrofolio/`, { waitUntil: 'load' });
+    await assertEditionFirstScreen(noJsPage, { width: 1440, height: 900, sign: expectedSeason.sign, hydrated: false });
+    await noJsPage.evaluate(() => {
+      const opening = document.getElementById('official-twelve');
+      window.scrollTo({ top: opening.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
+    });
     const staticWide = await noJsPage.evaluate(() => {
       const film = document.querySelector('.campaign-hero__film').getBoundingClientRect();
       const title = document.getElementById('static-astrofolio-title').getBoundingClientRect();
@@ -1384,10 +1539,10 @@ try {
       return { visualRight: visual?.right, essayLeft: essay?.left };
     });
     assert.ok(thesisFlow.visualRight <= thesisFlow.essayLeft + 1, 'the thesis clock is contained beside its copy');
-    const storyOrder = await collectionPage.locator('#official-twelve, #the-twelve, #about, #buy, #thesis, #shop, #cabinet, #registry, #faq, #market-layer').evaluateAll((nodes) => (
+    const storyOrder = await collectionPage.locator('#edition, #official-twelve, #the-twelve, #about, #buy, #thesis, #shop, #cabinet, #registry, #faq, #market-layer').evaluateAll((nodes) => (
       nodes.map((node) => node.id)
     ));
-    assert.deepEqual(storyOrder, ['official-twelve', 'the-twelve', 'about', 'buy', 'thesis', 'shop', 'cabinet', 'registry', 'market-layer', 'faq']);
+    assert.deepEqual(storyOrder, ['edition', 'official-twelve', 'the-twelve', 'about', 'buy', 'thesis', 'shop', 'cabinet', 'registry', 'market-layer', 'faq']);
     assert.equal(
       await collectionPage.locator('#market-layer a[href^="/terminal/markets/"]').count(),
       0,

@@ -5,6 +5,7 @@ only, product rules, quality gates and the shared task board) live in
 `AGENTS.md`. Read it first; it is imported here:
 
 @AGENTS.md
+@docs/positioning/common.md
 
 Free astrology platform (Learn / Tools / Collect) built with Astro, with the
 original token registry preserved as the "Collect" wing. Strategy:
@@ -110,14 +111,16 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   JSON — addresses are fetched live by the card, never baked in. The
   standalone `/registry/gallery/` page is retired; `vercel.json` 308s it
   to `/astrofolio/`)
-- `src/shelf/figures.geometry.json` + `public/assets/sculptures/{512,1024}/`
+- `src/shelf/figures.geometry.json` + `public/assets/sculptures/{512,768,1024}/`
   ← `node scripts/build-figure-assets.mjs` (silhouettes traced from
   `public/assets/nuggets/` and extruded by the gallery; the nuggets
   themselves are never touched). Deliberately NOT in the drift job: the
   traced geometry re-derives identically anywhere and is re-checked by
   `scripts/shelf-figures.test.mjs`, but the webp encodes are libvips output
   and are not byte-stable across platforms — same rule as the cabinet
-  materials.
+  materials. The 768 tier is the phone size of /astrofolio/'s artwork (the
+  gallery never loads it); `scripts/build-figure-assets.test.mjs` holds
+  every tier to its size, its alpha and the hero's layout.
 - `public/assets/app.js` ← `node scripts/build-app.mjs` (source `src/app.jsx`)
 - `src/lib/email/inline-images.ts` ← `node scripts/build-email-inline-images.mjs`
   (the brand ring and the twelve 128px sign discs as base64, attached inline
@@ -142,6 +145,46 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
 - `public/assets/zodiac-icons/{48,128,400}/` ← `node scripts/build-icons.mjs`
   (sources in `public/assets/sdk/zodiac-icons/circle/` are SDK-public —
   keep byte-identical)
+- `public/assets/sign-art/{sign}-{720,1200}.webp`,
+  `public/assets/sign-card/{sign}-720.webp` and
+  `public/assets/sign-card/{sign}-{dial-900,figure-720}.webp` ← `node
+  scripts/build-sign-art.mjs --masters <dir>` (the twelve sign paintings since 2026-12-09, owner-approved
+  from samples: one photographed clock face with its own clock hand, and each
+  sign's sculpted figure, put together in code. The discs keep their
+  photographed light and are repainted with the brand hue and the canonical
+  glyph of the sign that sits there, so twelve backgrounds come from one
+  picture, each with its own sign on the middle disc. `sign-card` is a closer
+  cut of the same scene, the figure tucked up under the band, for the phone
+  cards on /today/ and the Signs tab. The paintings are still: a clock hand
+  that moved to the reader's disc and a Moon on the band were built and
+  taken out again at the owner's request on 2026-12-09. On those two phone
+  cards the clock face turns 3.2 degrees under the still figure over the
+  first 240px of scrolling (CSS scroll-driven animation, no script), from
+  the same card cut as two layers, `dial-900` (the clock face with spare
+  picture round it) and `figure-720` (the figure and its shadows on a clear
+  ground), which laid together make the still. Browsers without scroll-driven
+  animations, and readers who ask for reduced motion, get and fetch only the
+  still. The numbers and the CSS are in `src/lib/sign-card-glide.mjs`; the
+  script refuses to write the layers if the turn would show the picture's
+  edge on any card shape or bring a disc under a figure, and
+  `src/lib/sign-card-glide.test.ts` holds the CSS to the still's placement.
+  `<dir>` holds the
+  generated originals, which are not in the repository;
+  `docs/platform/zodiacs-ai/CARD-ART.md` names each one's source. libvips
+  output, so not in the drift job. The 720px painting is the first picture a
+  phone paints on a sign's guide and horoscope pages, so the script holds it
+  under 33,000 bytes, stepping its quality down from 80 until it fits (at 46 KB
+  the Aries horoscope pages missed the Lighthouse gate's 2.50 s);
+  `scripts/build-sign-art.test.mjs` checks the ceiling. Rerun `scripts/build-sign-art-avif.mjs`
+  after it. The daily shorts read these paintings when they run, and the
+  assistant cards' daylight twins and the sign guide and horoscope share
+  cards were redrawn from them on 2026-12-09 (`og/v9/` and the dated
+  localized sign cards in `og/v8/`, below); the compatibility pair cards
+  followed on 2026-12-10, in a layout owner-chosen from mockups that day and
+  put together from the pieces this script keeps with `--cache <dir>`
+  (`og/v9/pair/`, below), so every card family is on these paintings
+  (`SIGN_PAINTING_REDRAWN` in `src/lib/og-art-cards.mjs`;
+  `docs/platform/zodiacs-ai/CARD-ART.md` has the sizes))
 - `public/assets/sign-art/{sign}-{720,960,1200}.avif` ← `node
   scripts/build-sign-art-avif.mjs` (AVIF copies of each sign's published
   1200px WebP painting, which stays untouched; the compatibility pair pages
@@ -162,7 +205,8 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   the /people/ hub `people-instant-photos`, the /birthday/ hub
   `birthday-candles`, /saturn-return/ `saturn-rings`, /moon-phase/
   `moon-phases`, /big-three/ `three-worlds`, /moon-sign/ `moon-crescent`,
-  /mercury-retrograde/ `mercury-cratered`, /full-moon-calendar/ `full-moon`,
+  /mercury-retrograde/ `mercury-retrograde` (the owner's own picture, since
+  2026-12-08), /full-moon-calendar/ `full-moon`,
   /transits/ `jupiter-moon-shadow`, /baby-zodiac/ `star-nursery`. Those pages
   no longer show the tool's small mark, numerology no longer shows its number
   emblem, and the last eight no longer show the crop of the homepage film
@@ -170,7 +214,16 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   published and stay on the other pages that use them. A picture can ask the
   wide layout for its own size and place (`wide` in the list; the People
   photographs do, to stay clear of the navigation), and one set smaller than
-  its frame fades at its own edges.
+  its frame fades at its own edges. One picture asks for the banner layout
+  instead (`layout: 'banner'`; `mercury-retrograde`, owner-chosen 2026-12-08
+  in place of the side frame): from 920px it runs across the whole window
+  behind the navigation as a 3:1 cut of the original's full width,
+  `{name}-banner-{1440,1920}.{avif,webp}` in place of the wide cut, its box
+  as tall as the first screen can spare so the headline, the intro and the
+  status card follow below it in every language; below 920px it keeps the
+  band, covering it. Its rules are in `src/components/art/hero-art-banner.css`,
+  which HeroArt inlines only before a banner picture, so the other hero pages
+  keep their bytes.
   Four show the site's own chart wheels: /compatibility/ `compatibility-wheels`,
   /group-charts/ `group-charts-wheels` and /chart-twins/ `chart-twins-wheels`
   (both through `SharingToolPage`'s `hero-art` slot; the chart twins pair added
@@ -185,9 +238,45 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   photographs the 2528 x 1696 originals, which live on the
   storage branch `claude/art-masters-20261128`, never on `main`: always cut
   from them, never enlarge the 1200px share-card copies in
-  `public/assets/art/`. libvips and libaom output, so not in the drift job;
+  `public/assets/art/`. `mercury-retrograde` is the owner's picture of
+  Mercury under its retrograde loop, 1024 x 576, which is not in the
+  repository; its original is derived from it by `node
+  scripts/build-mercury-retrograde-master.mjs --source <the owner's jpg> --out
+  <dir>`, which continues the picture's own sky above it, enlarges the result
+  to 2528 x 1696 in `<dir>` (never committed) and writes the share card's
+  copy, `public/assets/art/mercury-retrograde-1200.webp`. libvips and libaom
+  output, so not in the drift job;
   `src/lib/hero-art.test.ts` checks the set, its sizes and that each picture
   has a page. The localized pages do not show these pictures yet)
+- `public/assets/hero/zodiacs-hero-v6.mp4`, `zodiacs-hero-v6-av1.mp4` and
+  `zodiacs-hero-poster{,-mobile,-mobile-narrow,-ru,-ru-mobile,-small}-v6.avif` with
+  `zodiacs-hero-poster-v6.jpg` ← `node scripts/build-hero-film.mjs --source
+  <clip.mp4>` (`--posters-only` writes the posters and leaves the films) (the homepage hero in every language: v6 is the film the owner
+  approved on 2026-12-09 with the Cancer circle's glyph laid level, patched
+  frame by frame with no new generation; `<clip.mp4>` is the generated clip
+  after `python3 scripts/build-hero-clip-cancer.py`, which changes only pixels
+  inside that circle. The film plays the clip forward and back, 10 s, as the
+  earlier film did, and every poster is the clip's own first frame, so the
+  film fades in without a change; the phone cuts are the middle of the frame,
+  and the small poster, 720 x 405, is the whole frame for /today/'s phone band.
+  The picture itself ← `node scripts/build-hero-picture.mjs`, the generated
+  clock with a bronze ornament laid between the circles and the Cancer glyph
+  laid level, which also writes the clip's start frame. The originals and the
+  clip are not in the repository;
+  `docs/platform/zodiacs-ai/CARD-ART.md` ("Homepage hero film") names their
+  jobs, model and prompts. ffmpeg, libaom and libvips output, so not in the
+  drift job; `scripts/build-hero-film.test.mjs` checks the set, its sizes and
+  that the homes, /today/ and /learn/ use it. The earlier films and posters,
+  v5 (the glyph as generated) included, stay published byte for byte. Since
+  2026-12-10 (owner-approved that day) the homepage share card and the four
+  localized homepage cards (`og/v8/home-20261210.jpg` and
+  `og/v8/{es,fr,it,pt}/home-20261210.jpg`, below), /today/'s backdrop (the v6
+  poster on wide screens, the small poster on phones, at the same positions,
+  with a deeper shade beside the wheel on wide screens, in English and in
+  every language) and /learn/'s closing picture (the v6 JPEG, set higher in
+  its frame, `70% 20%`, so the figures above the discs stand whole) show v6;
+  the hero crops (`src/lib/hero-crops.ts`) and the other cards of
+  `build-og-void.mjs` keep the earlier poster until the owner decides)
 - `public/assets/art/{today-sunrise,rising-star,half-moon,tools-armillary,birthday-form-candles}-{720,1200}.webp`
   ← `node scripts/build-page-art.mjs --masters <dir>` (five photographs that
   took the place of five of the 2026-11-07 brass paintings, owner-approved
@@ -360,7 +449,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   scripts/build-horoscope-window.ts` (the daily workflow rebuilds it after the
   day's program; `verify-horoscope-window.ts --replay` checks it). It holds the
   editions for the day before, the day of and the day after the committed daily
-  date; `api/_ai/handler.ts` reads it when a horoscope is asked for.
+  date; `api/_ai/handler.ts` reads it when a horoscope is asked for. Dated
+  readings from 2026-12-10 name each house theme once (`HOUSE_THEME_ONCE_FROM`);
+  earlier editions keep their words. `npx vite-node --script
+  scripts/verify-horoscope-range.ts -- --from <date> --through <date>` replays
+  and checks any span of editions.
 - `api/_ai/runtime.mjs`, `plugins/zodiacs-developer/mcp/server.mjs` and the
   developer's portable `plugin.json`/`mcp.json` ← `npm run ai:build` (sources
   `src/ai-tools/` and the compatibility manifest). `integrations/packages/`
@@ -385,7 +478,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   current chat panels use the larger published art files directly. Sources are the sign panels, the
   cards' own pieces `public/assets/card-art/<name>-720.webp` and the daylight
   twins `public/assets/card-art/<key>-light-720.webp`, which `--masters <dir>`
-  writes from 1536px source PNGs, and, for the Chinese zodiac share card,
+  writes from 1536px source PNGs (the twelve sign twins since 2026-12-09:
+  `--sign-twins <dir>`, which lays each sign's discs and figure from
+  `build-sign-art.mjs --cache <dir>` on one generated daylight clock face,
+  `clockface-daylight.png`, so they match the new paintings; CARD-ART.md has
+  its job), and, for the Chinese zodiac share card,
   `share/chinese-<animal>-1600.jpg` from the animals' 1920px pieces in
   `public/assets/art/chinese-zodiac/` (`--chinese-zodiac` writes only those).
   libvips output, so not in the drift job;
@@ -432,7 +529,7 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
 - `public/assets/og/v7/terminal.png` ← `npm run data:og -- --only-terminal-card`
   (Terminal's card: v6's desk from `build-astrofolio-identity.mjs` with the
   lockup's footer row; v6 stays published)
-- `public/assets/og/v8/` (`home-20261019.jpg`, `sign/{slug}.jpg` and
+- `public/assets/og/v8/` (`home-20261210.jpg`, `sign/{slug}.jpg` and
   `horoscope/{slug}[-{surface}].jpg`) ← `npm run data:og -- --only-art-cards`
   (the art share cards, owner-chosen 2026-10-19: the homepage card, which is
   also the site's fallback, cut from the hero poster; the twelve sign guide
@@ -444,17 +541,91 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   heroes. Not in the drift job (Chromium and libvips output);
   `verify-og-cards` checks them. The v2 homepage, sign and horoscope cards
   stay published for links already shared, and the run rewrites only the v2
-  manifest's fallback line)
-- `public/assets/og/v8/{es,fr,it,pt}/` (`home.jpg`, `sign/{slug}.jpg`, and
-  for Spanish and Portuguese `horoscope/{slug}.jpg`) ← `npm run data:og --
-  --only-localized-art-cards` (the same art cards in each locale's own
+  manifest's fallback line. The homepage card carries the hero's headline
+  (ZOD-449, 2026-12-07) and redraws alone with `--only-home-art-card`; since
+  2026-12-10 it is cut from the v6 hero poster across its whole width at three
+  quarters, nudged right, its left edge fading in from the void; the sign
+  discs whose box comes within 12 px of the words' ink on a card are dimmed
+  where they sit, as dim as the 2026-12-07 card's Cancer behind its words or
+  dimmer, under a deeper shade behind the words, and the others keep their
+  light (`HOME_ART_CARD_POSTER`, `HOME_ART_CARD_CROP`, `HOME_ART_CARD_FADE`,
+  `HOME_ART_CARD_DIMMED`, `HOME_ART_CARD_TEXT_SHADE`). The cards it
+  replaced, the 2026-10-19 card `home-20261019.jpg` and the 2026-12-07 card on
+  the earlier poster `home-20261207.jpg` (`REPLACED_HOME_ART_CARDS`), stay
+  published byte for byte, in the same folder's ceiling. Since 2026-12-09 the
+  pages show the sign guide and horoscope cards drawn again on the new sign
+  paintings, in `og/v9/` (below); the cards here on the earlier paintings,
+  `sign/{slug}.jpg` and `horoscope/{slug}[-{surface}].jpg`, stay published
+  byte for byte for links already shared (`REPLACED_SIGN_PAINTING_ART_CARDS`),
+  counted in the same ceiling)
+- `public/assets/og/v8/{es,fr,it,pt}/` (`home-20261210.jpg` and `sign/{slug}-20261209.jpg`)
+  ← `npm run data:og -- --only-localized-art-cards` (the same art cards in each locale's own
   words; it never redraws the English ones). Their words come from
   `src/lib/og-art-cards.locales.mjs` ← `npx vite-node --script
   scripts/build-og-art-card-copy.ts` (`--check` for drift), which reads what
   the localized pages print (`src/lib/og-art-cards-copy.ts`);
   `og-art-cards.test.ts` holds both. Not in the drift job; `verify-og-cards`
   checks them, under their own 12 MiB ceiling. Each locale's homepage card is
-  also that locale's fallback
+  also that locale's fallback; since 2026-12-10 it is drawn on the v6 hero
+  poster in the English card's cut, under a dated name (`homeArtCard`,
+  `LOCALIZED_HOME_ART_CARD_STAMP`), and redraws alone with
+  `--only-localized-home-art-cards`. The cards on the earlier poster,
+  `home.jpg`, stay published byte for byte for links already shared
+  (`REPLACED_LOCALIZED_HOME_ART_CARDS`), counted in the same ceiling. The 48 sign guide cards show the sign
+  paintings of 2026-12-09, under dated names (`SIGN_PAINTING_CARD_STAMP`), and
+  stay here as published; the Spanish and Portuguese horoscope cards drawn on
+  them are in `og/v9/` (below). The cards on the earlier paintings,
+  `sign/{slug}.jpg` and the Spanish and Portuguese `horoscope/{slug}.jpg`, stay
+  published byte for byte for links already shared
+  (`REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS`), counted in the same ceiling.
+  No run draws a family that is still on the earlier paintings: `sign-art/`
+  holds the new paintings, so a redraw would put new art under a published
+  name. Since the pair cards moved to `og/v9/pair/` on 2026-12-10 no family
+  is; a family marked so again in `SIGN_PAINTING_REDRAWN` is skipped by every
+  run that reaches it, which says so (`onNewPaintings` in `build-og-void.mjs`;
+  `scripts/build-og-void-kept-cards.test.mjs`))
+- `public/assets/og/v9/` (`sign/{slug}.jpg`, `horoscope/{slug}[-{surface}].jpg`
+  and `{es,pt}/horoscope/{slug}.jpg`, 120 cards) ← `npm run data:og --
+  --only-v9-art-cards` (the English sign guide and horoscope cards and the
+  Spanish and Portuguese daily horoscope cards drawn again on the sign
+  paintings of 2026-12-09, owner-approved that day, in the same layout, words
+  and JPEG quality as the v8 cards they replace; `--only-art-cards` and
+  `--only-localized-art-cards` draw them with the rest. A folder of its own
+  because the v8 cards they replace stay published byte for byte, counted in
+  v8's ceilings, which would not hold both. Its ceiling is 12 MiB
+  (`SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES`): the 10.16 MiB they weighed,
+  rounded up to the next 2 MiB; each card stays under the art cards' 300 KB.
+  Paths live in `src/lib/og-art-cards.mjs` (`SIGN_PAINTING_ART_CARDS`), which
+  `og-art-cards.test.ts` holds. Not in the drift job (Chromium output);
+  `verify-og-cards` checks them, the folder and its ceiling. The folder also
+  holds the sign pair cards in `pair/`, under a ceiling of their own (below))
+- `public/assets/og/v9/pair/{a}-{b}.jpg` (78 sign pairs, same-sign included)
+  ← `npm run data:og -- --only-pair-art-cards --sign-art-cache <dir>` (the
+  compatibility pair pages' cards on the sign paintings of 2026-12-09, in a
+  layout owner-chosen from mockups on 2026-12-10: one clock face, not
+  mirrored, with the two signs' discs lit on its band and the others dimmed,
+  the two lit ones lifted a little (2026-12-10; the pair cards also have
+  their own, lighter top edge shade, `PAIR_ART_CARD_SHADE`),
+  and the two signs' figures beneath it in the order the lit discs read,
+  facing each other (the left one mirrored), the same size, on one baseline;
+  so in the 15 pairs whose band runs from Pisces to Aries the figures stand
+  the other way round from the page's "{A} and {B}" (owner-approved
+  2026-12-10), and the alt text names them as they stand; on the left, as
+  before and in the page's order, the two discs, "Compatibility, {element}
+  with {element}", "{A} and {B}", the line and the lockup's footer row.
+  `<dir>` is the cache that `node
+  scripts/build-sign-art.mjs --masters <dir> --cache <dir>` keeps
+  (`plate-{sign}.png` and `cut-{sign}.png`), which is not in the repository;
+  without it `--only-pair-art-cards` and `--only-art-cards` leave the
+  published pair cards alone and say so. `scripts/lib/pair-art-card.mjs` puts
+  the picture together and holds its geometry, the disc middles measured on
+  the clock faces included; `scripts/pair-art-card.test.mjs` checks the plan
+  for all 78 pairs (the clock face, the two lit discs and the order) and
+  measures the discs again on the published paintings. Its ceiling is 6 MiB
+  (`SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES`): the 5.14 MiB they
+  weighed when first drawn, rounded up to the next 2 MiB; as published they
+  weigh 5.27 MiB, and each card stays under the art cards' 300 KB. Not in the drift job (libvips and Chromium output);
+  `verify-og-cards` checks them, the folder and the ceiling)
 - `public/assets/og/v8/tool/chart-twins-20261203.jpg` ← `npm run data:og --
   --only-chart-twins-card` (the English /chart-twins/ page's art card,
   owner-chosen 2026-11-26 and redrawn 2026-12-03 (owner-chosen from mockups):
@@ -509,9 +680,10 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `og/v2/thesis.png` stays published, in the v2 family, for links already
   shared)
 - `public/assets/og/v8/tool/{key}.jpg` and, for the thirteen first-round
-  cards redrawn on 2026-11-28, `tool/{key}-20261128.jpg` (29 single page
+  cards redrawn on 2026-11-28, `tool/{key}-20261128.jpg` (30 single page
   cards in use) ← `npm run
-  data:og -- --only-art-page-cards` (owner-delegated decisions, 2026-11-27:
+  data:og -- --only-art-page-cards`, or `--only-art-page-cards=<key>` for
+  named cards alone, so the published ones keep their bytes (owner-delegated decisions, 2026-11-27:
   /birth-chart/ with its someone-else and three-dimensions pages, /today/,
   /rising-sign/, /big-three/, the /birthday/ hub, /tools/, the /learn/ hub
   only, /sky-calendar/, /saturn-return/, /c/ (`compatibility-invite`),
@@ -525,7 +697,12 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   and /eclipses/ (each with its 2027 page), /retrogrades/, /solar-return/,
   /lunar-return/, /your-sky-wrapped/, /learn/how-to-read-a-birth-chart/,
   /occasions/, /chart-of-the-day/ (its dated editions too), /group-charts/
-  and the /people/ hub (each person's page keeps its own card).
+  and the /people/ hub (each person's page keeps its own card); and,
+  owner-directed 2026-12-08, /apps/chatgpt/ (`chatgpt`): the sky fact card's
+  photograph of Mercury under its retrograde loop
+  (`public/assets/card-art/photo/mercury-retrograde-1200.webp`) with the
+  plugin's own picture (`plugins/zodiacs-sky/assets/icon-v3.png`) above the
+  kicker in place of the row of discs.
   The thirteen first-round cards were redrawn (owner-approved, 2026-11-28)
   with the same words and type sizes, the row of discs on each, and new art:
   eleven generated photographs (Higgsfield: the Sun over the Earth's limb, a
@@ -543,7 +720,11 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   its folder's ceiling. A card redrawn again takes a later date the same way
   (`RESTAMPED_ART_PAGE_CARDS`): the learn card is `tool/learn-20261130.jpg`,
   its "aspects" dot on an aspect line inside the house ring, and
-  `tool/learn-20261128.jpg` stays published beside it.
+  `tool/learn-20261128.jpg` stays published beside it; the Mercury
+  retrograde card is `tool/mercury-retrograde-20261208.jpg` (2026-12-08), on
+  the owner's picture of Mercury under its retrograde loop, the page's hero
+  picture (`public/assets/art/mercury-retrograde-1200.webp`), and
+  `tool/mercury-retrograde-20261128.jpg` stays published beside it.
   Their art: thirteen generated photographs (Higgsfield; a crescent Moon, the
   Venice clocktower's zodiac dial, a silver dial with a dark numbered ring,
   and for the third round the Moon's phases along an arc, a full Moon, a
@@ -583,10 +764,15 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   tool's `artCard` in `seo.en.mjs`; the share fallbacks in
   `src/server/result-preview.ts` copy the paths and alts as literals
   (`SHARE_FALLBACK_ART_CARDS`), held equal by its test)
-- `public/assets/og/v8/pair/{a}-{b}.jpg` (78 sign pairs, same-sign included)
-  ← `npm run data:og -- --only-pair-art-cards` (2026-11-27: the two sign
-  paintings facing each other, the first mirrored, the two discs, "Compatibility,
-  {element} with {element}", "{A} and {B}"; its own 10 MiB ceiling)
+- `public/assets/og/v8/pair/{a}-{b}.jpg` (78 sign pairs, same-sign included;
+  2026-11-27: the two sign paintings of the time facing each other, the first
+  mirrored, the two discs, "Compatibility, {element} with {element}", "{A}
+  and {B}"; its own 10 MiB ceiling). Since 2026-12-10 the pages show the
+  cards in `og/v9/pair/` (above); these stay published byte for byte for
+  links already shared (`REPLACED_PAIR_ART_CARDS`), checked by
+  `verify-og-cards`, and no run draws them again: the paintings they were
+  drawn on are no longer in `sign-art/`, and the layout that drew them is in
+  git history
 - `public/assets/og/v8/birthday/{month-day}-20261128.jpg` (the 29 cusp dates
   of `birthdays.json`) ← `npm run data:og -- --only-birthday-art-cards`
   (2026-11-27, redrawn 2026-11-28 on the birthday hub card's candles: both
@@ -599,7 +785,8 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `src/data/chinese-zodiac.ts`; its own 2 MiB ceiling; the localized animal
   pages keep their home cards). All four families: JPEGs under the art
   cards' 300 KB budget at the qualities in `ART_PAGE_CARD_QUALITY`, drawn
-  with the rest by `--only-art-cards`; not in the drift job (Chromium
+  with the rest by `--only-art-cards` (the pair cards only when it is given
+  `--sign-art-cache <dir>`); not in the drift job (Chromium
   output); `verify-og-cards` checks each family, its folder and its ceiling.
   The v2 `og/v2/tool/*.png` and `og/v2/pair/*.png` cards stay published and
   verified, byte for byte, for links already shared, and the pages not in
@@ -646,6 +833,12 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
 - `public/registry/index.html` (the hub shell, beyond the Aura marker
   region above) ← `node scripts/build-registry-hub.mjs` (predev/prebuild;
   `--check` for drift)
+- `public/astrofolio/index.html` story-first edition region (between the
+  `astrofolio-edition` comments, ZOD-427) ← `scripts/astrofolio-edition.mjs`
+  (committed on Leo, as the season bag is; `scripts/stamp-astrofolio-season.mjs`
+  re-renders both for the season at postbuild. The hydrated half is
+  `CampaignEdition` in `src/app.jsx`; `scripts/astrofolio-edition.test.mjs`
+  holds the region to the renderer and the two halves to the same words)
 - `BUILD-REPORT.md` (repo root) ← `node scripts/build-build-report.mjs` —
   generated output, and a test fixture for
   `scripts/trust-surface-consistency.test.mjs`; several other root docs
@@ -807,3 +1000,42 @@ for lifecycle verification and the remaining OAuth/ChatGPT release gates.
 npm run build && npm run check && npm test
 node scripts/check-dist.mjs   # link/artifact integrity over dist/
 ```
+
+Every build holds the daily edition to today's UTC date
+(`editorial:daily:freshness` and `editorial:horoscopes:freshness` in
+`prebuild`, `scripts/horoscope-freshness-lib.mjs`). From 00:00 UTC until the
+day's edition lands, main still carries yesterday's. In that window an
+ordinary pull request's own GitHub Actions checks accept an edition exactly one
+day old and say so in a warning (`pullRequestEditionGraceDays`), so their
+results are real; nothing else does: not the production build on Vercel, a
+push to main, a dispatched or scheduled run, a local build, or a publishing
+run's own `publish/` pull request. The merge stays blocked meanwhile: on a
+pull request from any branch but `publish/`, whatever its base (one into
+another branch can be retargeted to main without a new run), the last step of
+Site Check's Build & Check, "Today's edition is on main (merge gate)", reads
+main's `daily.json` as main is when the step runs and runs the daily gate on it
+with `--strict`, so it fails while that edition is a day old. Build & Check is
+a required check, so while it is red GitHub refuses the merge and auto-merge
+waits. The step is skipped on pushes, dispatched runs and `publish/` pull
+requests, so publishing's runs end as before. A merge in that window would
+leave main's checks and the production build red, so the live site stays on
+its previous deploy, and move main under the publishing run in flight, which
+closes its pull request unmerged (`refuse_moved_base` in
+`scripts/publish-through-pr.sh`) and leaves the day's edition to Dias. Nothing
+in the pull request needs fixing: once the edition is on main, merge main into
+the branch or re-run Build & Check. What the step does not cover: it reflects
+the moment it ran, so a Build & Check that finished green before 00:00 UTC
+stays green after it and a merge or auto-merge can still go ahead on it (read
+main's edition again before merging after midnight); a pull request that edits
+`site-check.yml`, `scripts/verify-daily-freshness.mjs` or
+`scripts/horoscope-freshness-lib.mjs` runs its own copy of the step and of the
+gate it runs; and from 22:00 UTC the evening before, while a pre-staged
+edition's publishing run is in flight and main's edition is still current, it
+passes, so a merge then still moves main under that run.
+
+`.github/workflows/dependency-advisories.yml` runs Build & Check's dependency
+audit on main at 12:41 and 19:41 UTC, ahead of the Daily Sky run, and keeps one
+issue, "Dependency advisories will block the next daily edition", open while it
+fails. A fix to `package-lock.json` has to carry the day's publication record
+rebuilt on it, because the lockfile is in that record's generator digest, so it
+lands with an edition (#1326, #1394).

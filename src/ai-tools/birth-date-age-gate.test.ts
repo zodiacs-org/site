@@ -144,10 +144,14 @@ function expectReply(reply: { ok: boolean; error?: { code: string; message: stri
   const text = JSON.stringify(reply);
   expect(reply.ok, label).toBe(false);
   if (verdict === 'ADULT') {
-    // Past the gate: the tool's own field check names the zone the time needs.
+    // Past the gate: the tool's own field check names the zone the time needs. A date in numbers with the year last is
+    // asked for again first (0.7.2, ./friendly-input.ts), since it reads day first or month first.
     expect(reply.error!.message, label).not.toBe(UNDER_13_SENTENCE);
     expect(reply.error!.message, label).not.toBe(DATE_FORM);
-    expect(reply.error!.message, label).toMatch(/zone/u);
+    if (typeof value === 'string' && /^\s*\d{1,2}\s*(?:[-/.]|\s)\s*\d{1,2}\s*(?:[-/.]|\s)\s*(?:\d{2}|\d{4})\s*$/u.test(value)) {
+      expect(reply.error, label).toMatchObject({ code: 'invalid-arguments', message: expect.stringMatching(/^birthDate is written in numbers that can be read day first or month first\./u) });
+      expect(JSON.stringify(reply), label).not.toContain(value.trim());
+    } else expect(reply.error!.message, label).toMatch(/zone/u);
     return;
   }
   expect(reply.error, label).toMatchObject({ code: 'invalid-request' });

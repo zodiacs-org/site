@@ -1,5 +1,5 @@
 /** Birthplace typeahead over the offline GeoNames index. */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { City } from '../lib/geo/search';
 import { t, type CatalogLocale as Locale } from '../lib/i18n';
 import { loadModule } from '../lib/module-load';
@@ -50,12 +50,29 @@ export default function PlaceSearch({
   const debounce = useRef<ReturnType<typeof setTimeout>>();
   const requestToken = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const chipRef = useRef<HTMLInputElement>(null);
   const focusChip = useRef(false);
+  const focusSearch = useRef(false);
 
-  // After a keyboard or pointer choice the combobox is replaced by the chip;
-  // focus follows to the same field instead of falling back to the body.
-  useEffect(() => {
+  // WebKit can send a mousemove when keyboard scrolling moves a row
+  // under a stationary pointer. Its movementX/Y can also be zero on real moves.
+  const lastPointer = useRef<{ x: number; y: number } | null>(null);
+
+  // Only on opening. A background lookup must not scroll an unfocused form,
+  // and later navigation or a manual scroll belongs to the visitor.
+  useLayoutEffect(() => {
+    if (!open || !results.length || !inputRef.current || inputRef.current.ownerDocument?.activeElement !== inputRef.current) return;
+    listRef.current?.firstElementChild?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+  }, [open, results]);
+
+  // The selection and the search field replace one another. Hand off focus
+  // before paint, so a delayed lookup cannot appear to move it after an edit.
+  useLayoutEffect(() => {
+    if (!selected && focusSearch.current) {
+      focusSearch.current = false;
+      inputRef.current?.focus();
+    }
     if (!selected || !focusChip.current) return;
     focusChip.current = false;
     chipRef.current?.focus();
@@ -127,11 +144,26 @@ export default function PlaceSearch({
     setLoading(false);
   }
 
+  function trackPointer({ clientX: x, clientY: y, movementX, movementY }: MouseEvent) {
+    const previous = lastPointer.current;
+    lastPointer.current = { x, y };
+    // With keyboard focus the pointer can already be over a future row.
+    // A first event with no movement only establishes its coordinates.
+    return previous ? previous.x !== x || previous.y !== y : Boolean(movementX || movementY);
+  }
+
   function onKeyDown(e: KeyboardEvent) {
     if (!open) return;
-    if (e.key === 'ArrowDown' && results.length) { e.preventDefault(); setActive((a) => Math.min(a + 1, results.length - 1)); }
-    else if (e.key === 'ArrowUp' && results.length) { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-    else if (e.key === 'Enter') { e.preventDefault(); if (results[active]) choose(results[active]); }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && results.length) {
+      e.preventDefault();
+      const next = Math.max(0, Math.min(active + (e.key === 'ArrowDown' ? 1 : -1), results.length - 1));
+      // The pointer may have moved outside the field before the list scrolled.
+      lastPointer.current = null;
+      setActive(next);
+      // Focus stays in the combobox. Reveal its active descendant in the list
+      // and, when needed, above the phone dock (the page's scroll padding).
+      listRef.current?.children[next]?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    } else if (e.key === 'Enter') { e.preventDefault(); if (results[active]) choose(results[active]); }
     else if (e.key === 'Escape') setOpen(false);
   }
 
@@ -145,8 +177,12 @@ export default function PlaceSearch({
     return (
       <div class="place place--selected">
         <span class="place__chip">
-          <input id={id} ref={chipRef} class="place__chip-value" readOnly value={chipValue} />
-          <button type="button" class="place__clear" aria-label={t(locale, 'placeChange')} onClick={() => onSelect(null)}>×</button>
+          <input id={id} ref={chipRef} class="place__chip-value sr-only" readOnly value={chipValue} />
+          <span class="place__chip-label" aria-hidden="true">{chipValue}</span>
+          <button type="button" class="place__clear" aria-label={t(locale, 'placeChange')} onClick={() => {
+            focusSearch.current = true;
+            onSelect(null);
+          }}>×</button>
         </span>
       </div>
     );
@@ -179,6 +215,8 @@ export default function PlaceSearch({
         value={query || undefined}
         onFocus={() => { void loadSearch().then((search) => { void (wholeIndex ? search.preloadWholeIndex() : search.preloadIndex()); }, () => {}); }}
         onInput={(e) => onInput((e.target as HTMLInputElement).value)}
+        onPointerDown={trackPointer}
+        onMouseMove={trackPointer}
         onKeyDown={onKeyDown}
       />
       {pickHint && (
@@ -202,7 +240,7 @@ export default function PlaceSearch({
         </div>
       )}
       {open && (
-        <ul class="place__list" id={`${id}-list`} role="listbox">
+        <ul ref={listRef} class="place__list" id={`${id}-list`} role="listbox">
           {results.length ? (
             results.map((c, i) => {
               const distinction = distinctLabels ? distinctions[i] : undefined;
@@ -215,7 +253,9 @@ export default function PlaceSearch({
                   aria-selected={i === active}
                   tabIndex={-1}
                   class={i === active ? 'place__option is-active' : 'place__option'}
-                  onMouseEnter={() => setActive(i)}
+                  onMouseMove={(event) => {
+                    if (trackPointer(event)) setActive(i);
+                  }}
                   onClick={() => choose(c)}
                 >
                   <span class="place__name">{c.name}</span>

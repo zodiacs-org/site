@@ -154,7 +154,8 @@ describe('stateless MCP HTTP boundary', () => {
       const refused = await client.callTool({ name: 'open_chart_studio', arguments: { birth: 'private-canary' } });
       expect(refused.isError).toBe(true); expect(JSON.stringify(refused)).not.toContain('private-canary');
       const panel = await client.readResource({ uri: STUDIO_URI });
-      expect(panel.contents[0]._meta?.ui).toMatchObject({ csp: { connectDomains: [], resourceDomains: [] } });
+      // 0.7.4: Chart Studio's fonts load from zodiacs.org first, so its panel names zodiacs.org as a resource domain.
+      expect(panel.contents[0]._meta?.ui).toMatchObject({ csp: { connectDomains: [], resourceDomains: ['https://zodiacs.org'] } });
       expect(panel.contents[0]._meta?.['openai/ui']).toMatchObject({ preferredDisplayMode: 'fullscreen' });
       expect(panel.contents[0]).toHaveProperty('text', expect.stringContaining('Chart Studio'));
       expect(studio._meta?.['openai/outputTemplate']).toBe(STUDIO_URI);
@@ -317,7 +318,7 @@ describe('stateless MCP HTTP boundary', () => {
   });
   it('lists and reads the readings panel only while coverage is on, inline and without a sidebar launch', async () => {
     const resources = async () => (await readMessage(await post(rpc('resources/list')))).result.resources.map((resource: { uri: string }) => resource.uri);
-    expect(READINGS_URI).toBe('ui://zodiacs/readings-v9.html');
+    expect(READINGS_URI).toBe('ui://zodiacs/readings-v13.html');
     occasionsSwitch = '1';
     try {
       expect(await resources()).not.toContain(READINGS_URI);
@@ -333,7 +334,9 @@ describe('stateless MCP HTTP boundary', () => {
         const meta = tools.find((tool: { name: string }) => tool.name === name)._meta;
         expect(meta['openai/outputTemplate']).toBe(READINGS_URI);
         expect(meta.ui.resourceUri).toBe(READINGS_URI);
-        expect(meta['openai/ui'].entrypoints).toEqual([{ type: 'thread' }]);
+        // A launcher calls a tool with {}: only one that answers an empty call advertises it (0.7.2).
+        if (name === 'get_chinese_zodiac') expect(meta['openai/ui'].entrypoints).toEqual([{ type: 'thread' }]);
+        else expect(meta['openai/ui']).toBeUndefined();
       }
       const read = await post(rpc('resources/read', { uri: READINGS_URI }));
       expect(read.status).toBe(200);

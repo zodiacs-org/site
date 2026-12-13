@@ -274,6 +274,7 @@ const en: YearSkyWords = {
   generalCalendar: 'Put the shared sky in your calendar app',
   moreTitle: 'More on 2027',
   moreLinks: [
+    { path: '/2027-yearbook/', label: 'Your 2027 almanac: focus and reset days from your chart' },
     { path: '/eclipses/2027/', label: 'The eclipses of 2027' },
     { path: '/mercury-retrograde/2027/', label: 'Mercury retrograde in 2027' },
     { path: '/full-moon-calendar/2027/', label: 'Full moons of 2027' },

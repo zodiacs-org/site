@@ -18,6 +18,7 @@ import { EN } from '../src/strings/en.mjs';
 import { RETURN_EN } from '../src/lib/return-visits/copy.ts';
 import { SHARING_EN } from '../src/lib/sharing/copy-en.ts';
 import { WIDGET_EN } from '../src/strings/widgets.ts';
+import { almanacPage } from '../src/lib/yearbook/page.ts';
 import { currentHoroscopeMonth, utcMonth } from '../src/lib/horoscope-month.mjs';
 import { HIDDEN_CHILD_PAGE_PATHS } from '../src/data/hidden-child-pages.mjs';
 
@@ -221,6 +222,8 @@ function staticDescription(route, source, { ingresses }) {
   // The hub's own description names the season under way; the guide keeps its dateless half, so it never goes stale.
   // Your 2027 sky prints its description from its copy module (src/lib/year-sky/copy.ts, pageDescription).
   if (route === '/your-2027-sky/') return 'The eclipses, slow planets, retrogrades and returns of 2027 that touch your own birth chart, month by month, with a share card and a calendar file made on your device.';
+  // The 2027 almanac prints its description from src/lib/yearbook/page.ts; the guide reads the default build's, with checkout off.
+  if (route === '/2027-yearbook/') return clean(almanacPage(false).description);
   // The Moon journal prints its description from src/lib/moon-journal/page-copy.ts (EN.description).
   if (route === '/moon-journal/') return 'A private notebook for the new and full Moons, with a question for each one by sign. Kept only on your device, with no account.';
   if (route === '/seasons/') return 'When each of the twelve sign seasons starts and ends, and what each one asks of every sign.';

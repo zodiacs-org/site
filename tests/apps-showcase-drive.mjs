@@ -17,9 +17,9 @@ try{
   await page.evaluate(()=>document.fonts.ready);
   assert.equal(await page.locator('.apps-page h1').count(),1);
   assert.equal(await page.locator('.apps-examples article').count(),4);
-  assert.deepEqual(await page.locator('.apps-availability dd').allTextContents(),['Directory listing in review','Directory listing in review','Template available']);
+  assert.deepEqual(await page.locator('.apps-availability dd').allTextContents(),['Live in ChatGPT','Directory listing in review','Template available']);
   assert.equal(await page.locator('.apps-connect a[href="https://x.ai/bot/e0DWoivlUkNRrhEcvBX8G"][target="_blank"][rel~="noopener"]').count(),1,'Grok template link');
-  assert.equal(await page.locator('.apps-connect a[href*="chatgpt.com"]').count(),0,'No private/unapproved installation link');
+  assert.equal(await page.locator('.apps-connect a[href="https://chatgpt.com/plugins/plugin_asdk_app_6ad073182c5c8191ac05ef000b65058c"][target="_blank"][rel~="noopener"]').count(),1,'Live ChatGPT listing link');
   assert.equal(media.length,0,'Video stays unloaded until played');
   for(const img of await page.locator('.apps-page img').all()){
    await img.scrollIntoViewIfNeeded();await img.evaluate(async image=>{if(!image.complete)await image.decode();});

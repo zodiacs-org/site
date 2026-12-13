@@ -127,12 +127,50 @@ late or failed edition is reported to Dias, not rescued by hand. An old open
   `get_horoscope` alone, updating `sky-events-v6` and `chart-studio-v7`, and
   updating the bundled `explore-the-sky` skill on 2026-12-03
   (`src/ai-tools/published-tools.ts`).
+  For 0.7.2, Dias approved on 2026-12-05 the optional `headline`, `skyAlert`
+  and `nextStep` answer fields, launchers kept only on the five tools that
+  answer an empty call (the 18 other panel tools refuse one and lose theirs),
+  the new panel addresses (`sky-events-v7`, `horoscopes-v9`,
+  `chart-studio-v8`, `occasions-v12`, `readings-v11`, `readings-v12` and
+  `features-v4`), "(around midlife)" in `get_life_milestones`' description and
+  the starter prompts as MCP prompts (`prompts/list`), and on 2026-12-07 the
+  ZOD-449 listing copy and its three starter prompts
+  (`src/ai-tools/published-tools.ts`).
+  For 0.7.3, Dias asked on 2026-12-07 for a Zodiacs card on `check_sky_fact`,
+  the first starter prompt's tool: its definition gains the feature cards'
+  panel address and icon (`features-v5`, no launcher) and the optional
+  `headline`, `nextChange` and `nextStep` answer fields
+  (`src/ai-tools/published-tools.ts`).
+  For 0.7.4, Dias approved on 2026-12-09, by delegation, the 30 changes
+  `as074` records in eleven of the thirteen tools: the new panel addresses
+  (`features-v6`, `horoscopes-v10`, `occasions-v13` and `chart-studio-v9`),
+  `check_sky_fact`'s `nextChange` and `skyAlert` description,
+  `get_upcoming_events`' title, description and `openai/widgetAccessible`,
+  and `get_compatibility`'s optional `relationship` input and `question`
+  output (friends, family or colleagues read communication alone, with no
+  overall score, verdict, attraction, long-term stability, share link or
+  partner invitation); with them, outside the thirteen, the readings
+  panels' new addresses (`readings-v13`, and `readings-v14` with the lunar
+  nodes), `get_retrograde_for_me`'s `planets` guidance and optional `asked`
+  field, and the matching compatibility update in the bundled
+  `explore-the-sky` skill (`src/ai-tools/published-tools.ts`).
+  For 0.7.5, Dias approved on 2026-12-09 the four changes `as075` records in
+  two of the thirteen tools: `check_sky_fact`'s description (a sign or
+  retrograde check with neither `instant` nor `date` reads the server's
+  clock), `get_compatibility`'s description, and `score.overall`,
+  `score.verdict`, `score.areas.attraction` and `score.areas.stability` made
+  optional in `get_compatibility`'s output schema (`score.required` and
+  `score.properties.areas.required`; friends, family and colleagues get none
+  of the four); with them, the matching update in the bundled
+  `explore-the-sky` skill. No panel address changes
+  (`src/ai-tools/published-tools.ts`).
 - The site is dark only. Do not add a light theme or a theme switch.
 - No token, market or crypto language on consumer surfaces. The approved
   exception is the Collect band and the other sanctioned wing links described
   in `CLAUDE.md` ("One design system, two content registers").
 - No em dashes or en dashes in copy. Use commas, colons, full stops or
   parentheses.
+- Consumer words or pictures: read docs/positioning/common.md, then site.md or sky.md. On what a reader is promised they outrank DESIGN.md and STRATEGY.md.
 
 ### Quality gates
 

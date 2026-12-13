@@ -103,6 +103,7 @@ describe('Chart result action contract', () => {
     expect(calculator).toContain('{renderSavePrompt()}');
     expect(calculator).toContain("function isConnectedSaveControl(candidate: EventTarget | null | undefined)");
     expect(calculator).toContain("candidate.hasAttribute('data-save-chart')");
+    expect(calculator).toContain("candidate.hasAttribute('data-chart-reveal-save') && candidate.getClientRects().length > 0");
     expect(calculator).toContain('function saveFocusFallback(): HTMLElement | null');
     expect(calculator).toContain("?.querySelector<HTMLElement>('[data-chart-action-dock] [data-save-chart]')");
     expect(calculator).toContain('trigger?: EventTarget | null');

@@ -393,6 +393,18 @@
       "destination": "/api/compatibility?__zodiacs_share=year-score-image"
     },
     {
+      "source": "/share/2027-almanac/",
+      "destination": "/api/compatibility?__zodiacs_share=yearbook-cover-link"
+    },
+    {
+      "source": "/api/og/almanac-cover",
+      "destination": "/api/compatibility?__zodiacs_share=yearbook-cover-image"
+    },
+    {
+      "source": "/api/og/almanac-cover-story",
+      "destination": "/api/compatibility?__zodiacs_share=yearbook-cover-story"
+    },
+    {
       "source": "/share/birthday-report/",
       "destination": "/api/compatibility?__zodiacs_share=birthday-report-link"
     },
@@ -511,6 +523,18 @@
     {
       "source": "/api/good-days/outcome",
       "destination": "/api/compatibility?__zodiacs_good_days=outcome"
+    },
+    {
+      "source": "/api/funnel/count",
+      "destination": "/api/compatibility?__zodiacs_funnel=count"
+    },
+    {
+      "source": "/api/yearbook/checkout",
+      "destination": "/api/compatibility?__zodiacs_yearbook=checkout"
+    },
+    {
+      "source": "/api/yearbook/verify",
+      "destination": "/api/compatibility?__zodiacs_yearbook=verify"
     },
     {
       "source": "/api/email/confirm",
@@ -1342,6 +1366,10 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
         }
       ]
     },
@@ -1563,6 +1591,60 @@
     },
     {
       "source": "/assets/og/v8/home-20261019.jpg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/og/v8/home-20261207.jpg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/og/v8/home-20261210.jpg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/og/v8/es/home-20261210.jpg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/og/v8/fr/home-20261210.jpg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/og/v8/it/home-20261210.jpg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/og/v8/pt/home-20261210.jpg",
       "headers": [
         {
           "key": "Cache-Control",

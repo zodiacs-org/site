@@ -75,5 +75,7 @@ export function contactReceipt(contact: TodayContact): string {
     : contact.natal === 'Midheaven'
       ? 'MC'
       : contact.natal;
-  return `${contact.transiting}${contact.transitingRetrograde ? ' Rx' : ''} ${contact.type} natal ${point}${contact.natalRetrograde ? ' Rx' : ''} · ${contact.orb.toFixed(1)}° from exact`;
+  // Keep a sub-tenth near miss distinct from a sampled exact contact.
+  const orb = contact.orb > 0 && contact.orb < 0.05 ? '<0.05' : contact.orb.toFixed(1);
+  return `${contact.transiting}${contact.transitingRetrograde ? ' Rx' : ''} ${contact.type} natal ${point}${contact.natalRetrograde ? ' Rx' : ''} · ${orb}° from exact`;
 }

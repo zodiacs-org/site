@@ -87,6 +87,18 @@ export const OG_EN = Object.freeze({
     line: 'The best days ahead to launch, sign, move, travel or marry.',
     alt: 'Good day finder: the best days ahead to launch, sign, move, travel or marry, beside a month of days with three marked by sign discs.',
   },
+  // The 2027 almanac's own card (npm run data:og -- --only-yearbook-card): the
+  // page's headline and a line, with the almanac's mark drawn large (the
+  // horizon, meridian and ecliptic of src/components/yearbook/AlmanacEmblem.tsx,
+  // ringed by twelve month marks in the sign hues). Built like Your 2027 sky's
+  // card, in its own folder; a new design takes a new folder.
+  yearbook: {
+    path: '/2027-yearbook/',
+    image: '/assets/og/yearbook/v1/2027.jpg',
+    title: 'Your 2027 almanac',
+    line: 'Focus days, turning points and reset weeks, read from your own birth chart.',
+    alt: 'Your 2027 almanac: focus days, turning points and reset weeks, read from your own birth chart, beside the almanac’s mark, a horizon, a meridian and the ecliptic ringed by twelve month marks in the sign colours.',
+  },
   terminal: {
     path: '/terminal/',
     image: '/assets/og/v7/terminal.png',
@@ -169,7 +181,7 @@ export const OG_EN = Object.freeze({
     { key: 'solar-return', englishOnly: true, path: '/solar-return/', kicker: 'Free calculator', title: 'Your solar return', sub: 'The chart of your next birthday, and the year’s main themes.' , artCard: '/assets/og/v8/tool/solar-return.jpg' },
     { key: 'year-score', englishOnly: true, path: '/year-score/', kicker: 'Free calculator', title: 'Your year ahead, scored', sub: 'The next twelve months from 0 to 10, with your best and hardest months.' },
     { key: 'birthday-report', englishOnly: true, path: '/birthday-report/', kicker: 'For your birthday', title: 'Your birthday report', sub: 'Solar return, Year Ahead Score, numerology and a tarot card, on one page.' },
-    { key: 'mercury-retrograde', path: '/mercury-retrograde/', kicker: 'The calendar', title: 'Mercury retrograde', sub: 'Every window through 2030, with station dates and the themes to watch.' , artCard: '/assets/og/v8/tool/mercury-retrograde-20261128.jpg' },
+    { key: 'mercury-retrograde', path: '/mercury-retrograde/', kicker: 'The calendar', title: 'Mercury retrograde', sub: 'Every window through 2030, with station dates and the themes to watch.' , artCard: '/assets/og/v8/tool/mercury-retrograde-20261208.jpg' },
     { key: 'compatibility', path: '/compatibility/', kicker: 'Compatibility', title: 'Two charts, compared', sub: 'Whole-chart synastry — plus guides to all 78 sign pairings.' , artCard: '/assets/og/v8/tool/compatibility.jpg' },
     { key: 'horoscopes', path: '/horoscopes/', kicker: 'Horoscopes', title: 'All twelve signs', sub: 'Daily through yearly readings with clear themes and one useful next move.' , artCard: '/assets/og/v8/tool/horoscopes.jpg' },
     { key: 'learn', path: '/learn/', kicker: 'Learn astrology', title: 'Read your chart', sub: 'The signs, the planets, the houses, and the aspects — and how they fit together.' , artCard: '/assets/og/v8/tool/learn-20261130.jpg' },

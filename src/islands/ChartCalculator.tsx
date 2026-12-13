@@ -1,3 +1,4 @@
+import ActionArrow from '../components/ActionArrow';
 import { BirthTimeWindowEntry } from './BirthTimeWindowEntry';
 import { CheckOurMath, ResultOpening } from './ChartTrust';
 /**
@@ -10,6 +11,8 @@ import { CheckOurMath, ResultOpening } from './ChartTrust';
  *   'moon'   — moon-focused result view (same engine)
  *   'rising' — rising-focused result view (time required)
  */
+import type { ComponentChildren } from 'preact';
+import { settledSignIndex } from '../lib/profile/settled-signs';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BirthFields, birthDateForChart, calendarInPlay, loadBirthCalendar, type CalendarChoice } from './BirthFields';
 import AstroTerm from './AstroTerm';
@@ -20,6 +23,7 @@ import LayerChips from './explorer/LayerChips';
 import { moonAspectsUnsettled, moonCandidates, moonDegreeUnsettled, moonIsUncertain, moonLabel, moonNoticeKey } from '../lib/moon-certainty';
 import type { Engine2NoticeItem } from '../lib/chart-notices';
 import { createModuleLoader } from '../lib/module-load';
+import { countFunnel } from '../lib/funnel/count';
 import { downloadCalculationReceipt } from '../lib/receipt-download';
 import { savedRecordsEnabled } from '../lib/profile/saved-record-flags';
 import type { SavedRecordsCopy } from './saved-records-copy';
@@ -81,6 +85,7 @@ import { useProfileAccessGeneration } from '../lib/hooks/useProfileAccessGenerat
 import { profileAccessAllowed } from '../lib/account-v2/profile-access-reader';
 import { learningInputIdentity } from '../lib/learning-input-identity';
 import { useAccountSaveModule } from './account-save-loader';
+import { ALMANAC_LINK } from '../lib/yearbook/link';
 import type { AspectType } from '../lib/engine/types';
 import {
   clearPostChartContext,
@@ -90,7 +95,12 @@ import '../styles/evidence-disclosure.css';
 
 type Mode = 'full' | 'moon' | 'rising';
 
-interface Props { mode: Mode; locale?: Locale }
+interface Props {
+  mode: Mode;
+  locale?: Locale;
+  levels?: ComponentChildren;
+  toggleBelowTime?: boolean;
+}
 
 interface RunInput {
   date: string;
@@ -131,6 +141,12 @@ const loadWheel = createModuleLoader(() => import('../lib/wheel/Wheel'));
 // The Sun card's lockup ring and the sign it turns to (ring-front.ts): small
 // and optional, so a failed download only leaves the card without its ring.
 const loadRingTurn = createModuleLoader(() => import('./RingTurn'));
+// The English full result's opening line and its sky emblem: fetched beside the
+// engine and waited for, like the readings, so it arrives with the result.
+const loadChartMirror = createModuleLoader(() => import('./ChartMirror'));
+// On a phone, the English full result opens with its five cards (ChartReveal):
+// fetched beside the engine and waited for, so they arrive with the result.
+const loadChartReveal = createModuleLoader(() => import('./ChartReveal'));
 const loadChartControls = createModuleLoader(() => import('./ChartActionDock'));
 const loadCalculatorReceipt = createModuleLoader(() => import('../lib/engine/calculator-receipt'));
 const loadNotices = createModuleLoader(() => import('../lib/chart-notices'));
@@ -307,7 +323,7 @@ function initialField(selector: string): HTMLInputElement | HTMLSelectElement | 
   return globalThis.document?.querySelector(selector) as HTMLInputElement | HTMLSelectElement | null | undefined;
 }
 
-export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Props) {
+export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels, toggleBelowTime }: Props) {
   const locale = normalizeCatalogLocale(rawLocale);
   const russianCopy = locale === 'ru' ? russianRuntime() : null;
   const releasedLocale: ReleasedLocale | null = locale === 'ru' ? null : locale;
@@ -364,11 +380,16 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
   const [houseSystem, setHouseSystem] = useState<HouseSystem>(initialField('#house-system')?.value === 'placidus'
     ? 'placidus' : 'whole');
   const [chart, setChart] = useState<Chart | null>(null);
+  // Only a confirmed addition to the current result has a comparison.
+  const [timeUpdate, setTimeUpdate] = useState<{ moonWasUncertain: boolean } | null>(null);
   const [engine2Notices, setEngine2Notices] = useState<Engine2NoticeItem[]>([]);
+  const [editingDetails, setEditingDetails] = useState(false);
   const [resultCount, setResultCount] = useState(0);
   const firstResult = resultCount === 1;
   const [Wheel, setWheel] = useState<Awaited<ReturnType<typeof loadWheel>>['default'] | null>(null);
   const [RingTurn, setRingTurn] = useState<Awaited<ReturnType<typeof loadRingTurn>> | null>(null);
+  const [mirror, setMirror] = useState<Awaited<ReturnType<typeof loadChartMirror>> | null>(null);
+  const [reveal, setReveal] = useState<Awaited<ReturnType<typeof loadChartReveal>> | null>(null);
   // Read on the birthplace's own local mean time. Since engine rc.15 the
   // `lmt` flag says so too, whole minutes included; before, it marked only an
   // offset with seconds, which a whole-minute mean time lacked.
@@ -481,6 +502,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
     clearPostChartContext();
     shareRuntimeRef.current.primary = undefined;
     setChart(null);
+    setTimeUpdate(null);
+    setEditingDetails(false);
     setEngine2Notices([]);
     setOnMeanTime(false);
     setComputedInput(null);
@@ -663,6 +686,44 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
     focusAfterComputeRef.current = false;
   }
 
+  function changeTimeKnown(value: boolean) {
+    invalidateProfileHandoff();
+    setTimeKnown(value);
+    if (!value) setFieldErrors((current) => current.time ? { ...current, time: false } : current);
+  }
+
+  const timeDialog = useRef<HTMLDialogElement>(null);
+  const timeTrigger = useRef<HTMLElement | null>(null);
+
+  function addBirthTime(event: MouseEvent) {
+    const dialog = timeDialog.current;
+    if (!dialog || dialog.open || !currentResultOwner()) return;
+    timeTrigger.current = event.currentTarget as HTMLElement;
+    // Never suggest a previous or reference time as a supplied birth time.
+    const field = dialog.querySelector('input')!;
+    field.value = '';
+    dialog.showModal();
+    field.focus();
+  }
+
+  function confirmBirthTime(event: Event) {
+    event.preventDefault();
+    const dialog = timeDialog.current;
+    const value = dialog?.querySelector('input')?.value;
+    if (!dialog || !value || busy || !chart || !currentResultOwner() || !computedInput || computedInput.timeKnown) return;
+    const comparison = { moonWasUncertain: moonIsUncertain(chart) };
+    timeTrigger.current = null;
+    dialog.close();
+    // The result already owns the resolved date, including any calendar
+    // conversion. Only change the time, and only on explicit confirmation.
+    invalidateProfileHandoff();
+    setFromLink(false);
+    setTime(value);
+    setTimeKnown(true);
+    setFieldErrors({});
+    void runChart({ ...computedInput, time: value, timeKnown: true }, true, 'fresh', comparison);
+  }
+
   // ── Chart Explorer state (full mode) ──
   const [selection, setSelection] = useState<EntityRef | null>(null);
   const [aspectTypes, setAspectTypes] = useState<AspectType[]>(ALL_ASPECT_TYPES);
@@ -763,6 +824,24 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
       zodiacsAnalytics?: { track?: (n: string, p: Record<string, string>) => void };
     }).zodiacsAnalytics?.track?.(name, props);
   }
+
+  // The anonymous funnel counts (ZOD-428) come from the English birth chart
+  // page only; src/lib/funnel/counter.ts also holds each word to its page and
+  // to once a day. With PUBLIC_FUNNEL_COUNTERS_ENABLED off at build time,
+  // countFunnel is empty: nothing is loaded or sent.
+  const countsFunnel = mode === 'full' && locale === 'en';
+  function countChartStart() {
+    if (countsFunnel) countFunnel('chart_started');
+  }
+  // A result the form calculated is on screen. A shared link, a handoff or a
+  // reopened saved chart (fromLink) is not a chart this visit started.
+  useEffect(() => {
+    if (countsFunnel && chart && !fromLink) countFunnel('chart_completed');
+  }, [chart]);
+  // Set only after saveChart kept the chart in this browser's storage.
+  useEffect(() => {
+    if (countsFunnel && saved === 'saved') countFunnel('chart_saved_local');
+  }, [saved]);
 
   function loadPushOptIn(): void {
     if (!WEB_PUSH_ENABLED || locale === 'ru') return;
@@ -1476,6 +1555,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
     openDetails(linked, nextMineHandoff, 'shared_details');
   }, []);
 
+  const formSummary = levels && chart ? computedInput : null;
+  const hasResult = Boolean(chart || positionsOnly);
+  useLayoutEffect(() => {
+    const grid = formRef.current?.closest('.bc-grid');
+    grid?.toggleAttribute('data-chart-result', hasResult);
+    return () => grid?.removeAttribute('data-chart-result');
+  }, [hasResult]);
+
   useLayoutEffect(() => {
     if (busy || !focusAfterComputeRef.current) return;
     if (error) {
@@ -1493,6 +1580,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
     input: RunInput,
     focusAfterCompute: boolean,
     source: ChartComputedSource = 'fresh',
+    comparison: { moonWasUncertain: boolean } | null = null,
   ) {
     advanceInputRevision();
     clearResult();
@@ -1553,6 +1641,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
       const readingsReady = showsEnglishInterpretation
         ? loadInterpretations().then((module) => module.bigThree, () => null)
         : null;
+      // Optional too: a failed download leaves the result without its opening line.
+      const mirrorReady = mode === 'full' && showsEnglishInterpretation
+        ? loadChartMirror().catch(() => null)
+        : null;
+      // Optional, and for phones only: a failed download leaves the result as it was.
+      const revealReady = mode === 'full' && showsEnglishInterpretation && globalThis.matchMedia?.('(width < 720px)').matches
+        ? loadChartReveal().catch(() => null)
+        : null;
       const engine = await loadEngine();
       if (!runIsCurrent()) return;
       await localTimeReady;
@@ -1563,6 +1659,16 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
         const read = await readingsReady;
         if (!runIsCurrent()) return;
         if (read) setReadBigThree(() => read);
+      }
+      if (mirrorReady) {
+        const module = await mirrorReady;
+        if (!runIsCurrent()) return;
+        if (module) setMirror(module);
+      }
+      if (revealReady) {
+        const module = await revealReady;
+        if (!runIsCurrent()) return;
+        if (module) setReveal(module);
       }
       let receiptModule: Awaited<ReturnType<typeof loadCalculatorReceipt>> | null = null;
       if (mode === 'full') {
@@ -1639,6 +1745,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
       };
       resultOwnerRef.current = owner;
       if (wheel) setWheel(() => wheel.default);
+      setTimeUpdate(comparison);
       setResultCount((count) => count + 1);
       setChart(result);
       setOnMeanTime(resolved.localMeanTime !== undefined);
@@ -1918,12 +2025,13 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
     });
   }
 
-  async function openShareOptions() {
+  async function openShareOptions(trigger?: HTMLElement) {
     const owner = currentResultOwner();
     if (!owner || !shareInput) return;
-    shareReturnRef.current = document.activeElement instanceof HTMLElement
+    // A tap in WebKit need not focus the button that opened the dialog.
+    shareReturnRef.current = trigger ?? (document.activeElement instanceof HTMLElement
       ? document.activeElement
-      : null;
+      : null);
     try {
       const surface = await import('./ChartShareDialog');
       if (!resultIsCurrent(owner)) return;
@@ -1985,6 +2093,15 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
     ? moonPhaseNameFromAngle((((moon.lon - sun.lon) % 360) + 360) % 360)
     : null;
   const asc = chart?.angles?.asc ?? null;
+  const timeChanges = timeUpdate && chart?.input.timeKnown && mode === 'full' && locale === 'en'
+    ? [
+        asc !== null && `${signName(signForLongitude(asc), 'en')} rising.`,
+        chart.houses?.cusps.length === 12 && 'The chart now shows all 12 houses.',
+        timeUpdate.moonWasUncertain && !moonIsUncertain(chart)
+          && !chart.flags.includes('dst-fold') && !chart.flags.includes('dst-gap')
+          && `The birth time places the Moon in ${moonLabel(chart, 'en')}.`,
+      ].filter(Boolean).join(' ')
+    : '';
   const sunSign = sun ? signForLongitude(sun.lon) : null;
   // The lockup ring on the Sun card turns to the Sun sign only as far as the
   // chart settles it (ring-front.ts), the rule every image made for one
@@ -2086,7 +2203,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
   }, [chart, computedInput, mode, profileRevision, sunSign?.slug]);
 
   useEffect(() => {
-    if (savePromptOpen) saveNameRef.current?.focus();
+    if (savePromptOpen && saveNameRef.current) {
+      saveNameRef.current.focus({ preventScroll: true });
+      saveNameRef.current.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
   }, [savePromptOpen]);
 
   function chartIdentity() {
@@ -2112,7 +2232,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
   function isConnectedSaveControl(candidate: EventTarget | null | undefined): candidate is HTMLElement {
     return candidate instanceof HTMLElement
       && candidate.isConnected
-      && candidate.hasAttribute('data-save-chart');
+      && (candidate.hasAttribute('data-save-chart')
+        || (candidate.hasAttribute('data-chart-reveal-save') && candidate.getClientRects().length > 0));
   }
 
   function saveFocusFallback(): HTMLElement | null {
@@ -2135,7 +2256,15 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
         ? saveReturnRef.current
         : saveFocusFallback();
       saveReturnRef.current = null;
-      returnTarget?.focus();
+      // The confirmation and the daily action should both clear the mobile dock.
+      const daily = resultRef.current?.querySelector<HTMLElement>('[data-saved-today]');
+      if (daily) {
+        daily.focus({ preventScroll: true });
+        daily.scrollIntoView({ block: 'center', behavior: 'instant' });
+      } else if (returnTarget instanceof HTMLElement && returnTarget.hasAttribute('data-chart-reveal-save')) {
+        returnTarget.focus({ preventScroll: true });
+        returnTarget.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      } else returnTarget?.focus();
     });
   }
 
@@ -2324,7 +2453,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
         : mode === 'rising'
           ? [{ kind: 'rising', title: t(locale, 'yourRisingSign'), lon: asc }]
           : [
-            { kind: 'sun', title: t(locale, 'sun'), lon: sun.lon },
+            { kind: 'sun', title: t(locale, 'sun'),
+              lon: settledSignIndex('Sun', sun.lon, chart.input.timeKnown) === null ? null : sun.lon },
             { kind: 'moon', title: t(locale, 'moon'), lon: moon.lon },
             { kind: 'rising', title: t(locale, 'rising'), lon: asc },
           ];
@@ -2349,11 +2479,22 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
   const CommunicationRead = communicationSurface?.default;
   const PushOptIn = pushOptIn?.default;
   const PwaInstallPrompt = pwaInstallModule?.default;
+  // Whose chart the result reads as: the reader's own, or someone else's.
+  const resultSubject = subjectMode === 'other' || personName ? 'other' : 'self';
+  // The aspect lines the wheel draws. The inspector's hint names them only
+  // when there are some, as it names houses only when the wheel draws them.
+  const wheelAspects = mode === 'full' && chart && lens === 'natal'
+    ? chart.aspects.filter((a) => (
+        a.orb < 6
+        && aspectTypes.includes(a.type)
+        && (!tourVisual || (!moonAmbiguous && !moonAspectsUnsettled(chart)) || (a.a !== 'Moon' && a.b !== 'Moon'))
+      ))
+    : [];
   // The opening line, the math receipt and the birth-time window. They follow
   // the answer (the big three and, in full mode, the wheel), not precede it.
   const resultContext = chart && (
     <>
-      <ResultOpening locale={locale} kind={subjectMode === 'other' || personName ? 'other' : 'self'} />
+      <ResultOpening locale={locale} kind={resultSubject} />
       <CheckOurMath locale={locale} utc={chart.input.utc} basis={chart.input.timeKnown ? 'birth' : 'reference'} />
       {locale === 'en' && mode === 'full' && chart.input.timeKnown
         && !chart.flags.includes('no-time') && computedInput && (
@@ -2373,6 +2514,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
   // work also stays outside the entrance. The readings render immediately.
   const prepareReadingImages = !firstResult || !preparingChartImage;
   const shareLabel = subjectMode === 'other' ? wheelActionCopy.shareOther : t(locale, 'shareChart');
+  // The cards' save action reads as the dock's does.
+  const saveChartLabel = saved === 'saved'
+    ? t(locale, 'chartSavedDevice')
+    : locale === 'en' && subjectMode === 'self'
+      ? 'Save my chart for Today'
+      : t(locale, 'saveThisChart');
   const shareActionLabel = preparingChartImage
     ? `${shareLabel} · ${t(locale, 'chartActionsMore')}`
     : shareLabel;
@@ -2388,10 +2535,20 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
         ref={formRef}
         class="calc__form shell"
         onFocusCapture={() => { void loadEngine(); }}
+        onInput={countChartStart}
+        onSubmitCapture={countChartStart}
         onSubmit={compute}
         aria-busy={busy} noValidate
       >
-        <div class="core calc__core">
+        {formSummary && (
+          <button type="button" class="bc-edit" aria-controls="bc-birth-details" aria-expanded={editingDetails}
+            onClick={() => setEditingDetails(!editingDetails)}>
+            <span>Birth details · {formSummary.writtenJulianDate ?? formSummary.date} · {formSummary.timeKnown ? formSummary.time : 'Time unknown'} · {[formSummary.city.name, formSummary.city.admin1, formSummary.city.country].filter(Boolean).join(', ')}</span>
+            <strong>{editingDetails ? 'Close' : 'Edit'}</strong>
+          </button>
+        )}
+        <div class="core calc__core" id={levels ? 'bc-birth-details' : undefined}
+          data-collapsed={formSummary && !editingDetails ? '' : undefined}>
           <div class="calc__fields">
             <BirthFields
               locale={locale}
@@ -2421,17 +2578,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                 setTime(value);
                 setFieldErrors((current) => current.time ? { ...current, time: false } : current);
               }}
-              onTimeKnownChange={(value) => {
-                invalidateProfileHandoff();
-                setTimeKnown(value);
-                if (!value) setFieldErrors((current) => current.time ? { ...current, time: false } : current);
-              }}
+              onTimeKnownChange={changeTimeKnown}
               onCityChange={(value) => {
                 invalidateProfileHandoff();
                 setCity(value);
                 setFieldErrors((current) => current.place ? { ...current, place: false } : current);
               }}
               showUnknownTime={mode !== 'rising'}
+              toggleBelowTime={toggleBelowTime}
               requireKnownTime
               timeHelp={mode === 'rising' ? locale === 'en' ? (
                 <>
@@ -2461,7 +2615,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                   ? otherSubjectCopy.submit
                   : t(locale, 'getBirthChart')}
             </span>
-            <span class="orb">↗</span>
+            <ActionArrow />
           </button>
           <p class="calc__privacy">
             {subjectMode === 'other' ? otherSubjectCopy.privacy : t(locale, 'privacyDevice')}
@@ -2511,6 +2665,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
           <CalculationReload error={error} locale={locale} />
         </div>
       </form>
+      {levels}
 
       {positionsOnly && PositionsOnlyView && (
         <>
@@ -2523,7 +2678,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
 
       {chart && sun && moon && (
         <div class="calc__result" ref={resultRef} data-wheel-reveal={mode === 'full' ? (firstResult ? 'first' : 'repeat') : undefined}>
-          <h2 class="sr-only" tabIndex={-1} ref={resultHeadingRef}>
+          <h2 class="sr-only" tabIndex={-1} ref={resultHeadingRef}
+            aria-describedby={timeChanges ? 'chart-time-changes' : undefined}>
             {subjectMode === 'other'
               ? otherSubjectCopy.heading(personName)
               : mode === 'moon'
@@ -2584,14 +2740,35 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
             </p>
           )}
 
+          {timeChanges && (
+            <p class="notice calc-time-changes" id="chart-time-changes">
+              <strong>What changed?</strong> {timeChanges}
+            </p>
+          )}
+
+          {/* Phones: the five cards first; the full result follows unchanged. */}
+          {mode === 'full' && showsEnglishInterpretation && reveal && readBigThree && (
+            <reveal.default key={resultCount} chart={chart} read={readBigThree} subject={resultSubject}
+              saveLabel={saveChartLabel} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
+              shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}
+              onShare={shareChartFromAction}
+              onAddTime={addBirthTime} />
+          )}
+
+          {mode === 'full' && locale === 'en' && mirror && <mirror.default chart={chart} subject={resultSubject} />}
+
           {/* Big three / hero cards */}
           <div class={`calc__three calc__three--${heroCards.length}`}>
             {heroCards.map(({ kind, title, lon }) => {
+              const cue = mode === 'full' && locale === 'en' && mirror && lon !== null
+                ? <span class="three-card__mirror">{mirror.mirrorCue(kind, resultSubject)}</span>
+                : null;
               if (kind === 'moon' && moonIsUncertain(chart)) {
                 return (
                   <div class="three-card shell" key={kind} data-moon-uncertain>
                     <div class="core three-card__core">
                       <span class="mono--label">{title}</span>
+                      {cue}
                       <span class="three-card__sign">{moonLabel(chart, locale)}</span>
                       <p class="three-card__read">{t(locale, 'needsBirthTime')}</p>
                       {moonCandidates(chart).map((slug) => (
@@ -2603,11 +2780,20 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                   </div>
                 );
               }
+              if (kind === 'rising' && lon === null && !chart.input.timeKnown && mode === 'full' && locale === 'en') {
+                return (
+                  <div class="three-card three-card--time" key={kind}>
+                    <span>Rising needs a birth time.</span>
+                    <button type="button" onClick={addBirthTime}>Add birth time</button>
+                  </div>
+                );
+              }
               if (lon === null) {
                 return (
                   <div class="three-card shell" key={kind}>
                     <div class="core three-card__core">
                       <span class="mono--label">{title}</span>
+                      {cue}
                       <p class="three-card__missing">{t(locale, 'needsBirthTime')}</p>
                     </div>
                   </div>
@@ -2622,6 +2808,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                   {/* The Sun card holds the lockup ring at its foot, out of the flow (RingTurn). */}
                   <div class="core tinted three-card__core" style={kind === 'sun' && mode === 'full' ? 'position:relative' : undefined}>
                     <span class="mono--label">{title}</span>
+                    {cue}
                     <span class="three-card__sign">
                       <picture class="three-card__icon">
                         <img src={signIcon(128, s.slug)} width="44" height="44" alt="" decoding="async" />
@@ -2711,13 +2898,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                           asc={asc}
                           mc={chart.angles?.mc ?? null}
                           cusps={viewCusps}
-                          aspects={lens === 'natal'
-                            ? chart.aspects.filter((a) => (
-                                a.orb < 6
-                                && aspectTypes.includes(a.type)
-                                && (!tourVisual || (!moonAmbiguous && !moonAspectsUnsettled(chart)) || (a.a !== 'Moon' && a.b !== 'Moon'))
-                              ))
-                            : []}
+                          aspects={wheelAspects}
                           renderOverlay={lensRing ?? undefined}
                           animate={firstResult || 'fade'}
                           interactive={{
@@ -2859,6 +3040,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                             onSelect={applySelect}
                             locale={locale}
                             banner={banner}
+                            housesVisible={viewCusps !== null}
+                            aspectsVisible={wheelAspects.length > 0}
                           />
                         )}
                         onSelect={applySelect}
@@ -2900,6 +3083,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                           selection={selection}
                           onSelect={applySelect}
                           locale={locale}
+                          housesVisible={viewCusps !== null}
+                          aspectsVisible={wheelAspects.length > 0}
                         />
                       )}
                       {shareInput && ChartActionDock && (
@@ -2939,6 +3124,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                               });
                               openSavePrompt('free', trigger);
                             }}
+                            savedAction={saved === 'saved' && subjectMode === 'self' && (
+                              <a class="btn btn--primary" href="/today/" data-saved-today
+                                title={russianCopy?.chart.englishOnlyTitle}
+                                onClick={() => track('next_action_clicked', { state: 'saved', action: 'today' })}>
+                                <span>{t(locale, 'seeTodaySky')}{russianCopy?.chart.englishOnlySuffix ?? ''}</span>
+                                <ActionArrow />
+                              </a>
+                            )}
                             anotherLabel={wheelActionCopy.another}
                             anotherHref={anotherChartHref}
                             onAnotherClick={onAnotherChartClick}
@@ -3099,7 +3292,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                   data-share-placement
                 >
                   <span>{shareActionStatusLabel}</span>
-                  <span class="orb">↗</span>
+                  <ActionArrow />
                 </button>
                 <a
                   class="btn btn--ghost"
@@ -3119,7 +3312,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                     return fragment ? `${localizePath(locale, '/birth-chart/')}#${fragment}` : null;
                   }) : undefined}
                   data-birth-chart-handoff
-                ><span>{t(locale, 'getBirthChart')}</span><span class="orb">↗</span></a>
+                ><span>{t(locale, 'getBirthChart')}</span><ActionArrow /></a>
               </>
             )}
           </div>
@@ -3127,7 +3320,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
             <button
               class="calc__share-options-link"
               type="button"
-              onClick={() => void openShareOptions()}
+              onClick={(event) => void openShareOptions(event.currentTarget)}
               data-share-options
             >
               {t(locale, 'shareChart')} · {t(locale, 'chartActionsMore')}
@@ -3143,6 +3336,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
             ? <p class="calc__saved" data-your-page-ready>Saved as your chart on this device. Use it with Today, or <a href="/profile/">open your saved charts</a>. Account sync is a separate choice.</p>
             : <p class="calc__saved">{t(locale, 'chartSavedBeforeLink')} <a href={localizePath(locale, '/profile/')}>{t(locale, 'chartSavedLink')}</a> {t(locale, 'chartSavedAfterLink')}</p>)}
           {chartAccountSave && mode === 'full' && locale === 'en' && <chartAccountSave.default kind="chart" />}
+          {/* A next step for the reader's own chart: the almanac is English only and reads the chart saved on this device. */}
+          {mode === 'full' && locale === 'en' && subjectMode === 'self' && (
+            <p class="calc__saved calc__almanac" data-almanac-link><a href={ALMANAC_LINK.href}>{ALMANAC_LINK.label}</a>{ALMANAC_LINK.rest}</p>
+          )}
           {mode === 'full' && shareInput && (
             <details class="calc__more" data-chart-more>
               <summary class="calc__more-summary">
@@ -3153,11 +3350,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
                 <button
                   class="btn btn--glass"
                   type="button"
-                  onClick={() => void openShareOptions()}
+                  onClick={(event) => void openShareOptions(event.currentTarget)}
                   data-share-options
                 >
                   <span>{t(locale, 'shareChart')} · {t(locale, 'chartActionsMore')}</span>
-                  <span class="orb">↗</span>
+                  <ActionArrow />
                 </button>
                 <div class="calc__more-copy" data-calculation-receipt-export>
                     <button
@@ -3351,6 +3548,32 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en' }: Prop
           )}
 
         </div>
+      )}
+
+      {mode === 'full' && locale === 'en' && chart && computedInput && !computedInput.timeKnown && (
+        <dialog
+          key={resultCount}
+          ref={timeDialog}
+          class="calc-time-dialog"
+          aria-labelledby="add-time-title"
+          aria-describedby="add-time-note"
+          onClose={() => {
+            timeTrigger.current?.focus({ preventScroll: true });
+            timeTrigger.current = null;
+          }}
+        >
+          <form onSubmit={confirmBirthTime}>
+            <h2 id="add-time-title">Add birth time</h2>
+            <p id="add-time-note">Your chart stays as it is until you update it.</p>
+            <label>Local birth time
+              <input class="field__input" type="time" required autoComplete="off" />
+            </label>
+            <div>
+              <button type="button" class="btn btn--ghost" onClick={() => timeDialog.current?.close()}>Cancel</button>
+              <button type="submit" class="btn btn--primary" disabled={busy}>Update chart</button>
+            </div>
+          </form>
+        </dialog>
       )}
 
       {chart && shareInput && shareDialogOpen && ShareDialog && (

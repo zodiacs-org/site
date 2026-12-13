@@ -310,7 +310,8 @@ const PANEL_URIS_071: Record<string, string> = {
 };
 const GLOBAL_ENTRYPOINTS_071 = new Set(['get_horoscope']);
 
-export const PUBLISHED_TOOLS = PUBLISHED_TOOLS_068.map(tool => {
+/** The thirteen as 0.7.1 listed them. */
+export const PUBLISHED_TOOLS_071 = PUBLISHED_TOOLS_068.map(tool => {
   const released = { ...asContinuousUtc(tool).tool };
   if (RANGE_TOOLS.has(String(tool.name))) {
     released.inputSchema = JSON.parse(JSON.stringify(tool.inputSchema).replaceAll('1800\u20132199', '1800 to 2199'));
@@ -331,3 +332,302 @@ export const PUBLISHED_TOOLS = PUBLISHED_TOOLS_068.map(tool => {
   }
   return released;
 });
+
+/**
+ * 0.7.2 (ZOD-441, built on 4 December 2026 at the owner's request and approved by Dias on 5 December 2026), in four
+ * parts and nowhere else in the thirteen. Across all 27 tools the same approval keeps a launcher only on the five that
+ * answer an empty call, so the 18 other panel tools, which refuse one, lose theirs, and lists the starter prompts as MCP
+ * prompts (prompts/list and prompts/get). The listing's ZOD-449 words (subtitle, About and package description) and its
+ * three starter prompts, which Dias approved on 7 December 2026, change none of the thirteen:
+ * 1. get_life_milestones' description says the Uranus opposition comes "around midlife", where it said "early
+ *    forties": the opposition falls between ages 38 and 44 (ZOD_441_SENTENCES).
+ * 2. New panel addresses in the two places of _meta that name a panel: sky-events-v7 (no second hosted call for the
+ *    next seven days, links kept after a refusal), horoscopes-v9 (one-tap questions under the sign picker, the sky
+ *    alert and the next day's Moon), chart-studio-v8 (a plain note in place of a polar house comparison) and
+ *    occasions-v12 (each answer's headline and next step in their own place, degrees that never read 30).
+ * 3. Launchers only where an empty call answers: get_upcoming_events, get_horoscope (still the one global launcher),
+ *    open_chart_studio and get_sky_calendar keep 'openai/ui'; the six occasion tools that need details first (a date,
+ *    a birth date, two people or a name) lose it, so a host never makes an empty call that can only fail.
+ * 4. Optional fields for what the answers add, each said once: get_horoscope's data gains skyAlert and nextStep,
+ *    get_compatibility's comparison headline and nextStep, and get_famous_chart's found chart nextStep. Each is an
+ *    optional string at the end of its object, so every answer valid before is still valid.
+ * No name, title, input schema, annotation or icon moves.
+ */
+export const ZOD_441_SENTENCES: Record<string, [string, string][]> = {
+  get_life_milestones: [['and the Uranus opposition (early forties), with dates', 'and the Uranus opposition (around midlife), with dates']],
+};
+const PANEL_URIS_072: Record<string, string> = {
+  'ui://zodiacs/sky-events-v6.html': 'ui://zodiacs/sky-events-v7.html',
+  'ui://zodiacs/horoscopes-v8.html': 'ui://zodiacs/horoscopes-v9.html',
+  'ui://zodiacs/chart-studio-v7.html': 'ui://zodiacs/chart-studio-v8.html',
+  'ui://zodiacs/occasions-v11.html': 'ui://zodiacs/occasions-v12.html',
+};
+/** The published tools a host may still open from a launcher: each answers an empty call (src/ai-tools/server.ts, EMPTY_CALL_TOOLS). */
+export const LAUNCHER_TOOLS_072 = new Set(['get_upcoming_events', 'get_horoscope', 'open_chart_studio', 'get_sky_calendar']);
+/** The optional fields 0.7.2 adds, by tool, and how to find the object they join: by properties it already has. */
+export const DEDICATED_FIELDS_072: Record<string, { has: string[]; add: string[] }> = {
+  get_horoscope: { has: ['status', 'zoneSource', 'disclosure'], add: ['skyAlert', 'nextStep'] },
+  get_compatibility: { has: ['score', 'contacts', 'notes'], add: ['headline', 'nextStep'] },
+  get_famous_chart: { has: ['person', 'alsoMatched'], add: ['nextStep'] },
+};
+
+/** A 0.7.1 entry as 0.7.2 lists it, and the paths that changed. */
+export function as072(tool: Record<string, unknown>): { tool: Record<string, unknown>; changed: string[] } {
+  const name = String(tool.name);
+  const changed: string[] = [];
+  let next: Record<string, unknown> = { ...tool };
+  for (const [was, now] of ZOD_441_SENTENCES[name] ?? []) {
+    const description = String(next.description);
+    if (description.split(was).length !== 2) throw new Error(`${name} no longer holds: ${was}`);
+    next.description = description.replace(was, now);
+    changed.push(`${name}.description`);
+  }
+  const meta = next._meta as (Record<string, unknown> & { ui?: Record<string, unknown> }) | undefined;
+  if (meta?.ui) {
+    const uri = PANEL_URIS_072[String(meta.ui.resourceUri)];
+    const moved: Record<string, unknown> = { ...meta };
+    if (uri) {
+      moved.ui = { ...meta.ui, resourceUri: uri };
+      moved['openai/outputTemplate'] = uri;
+      changed.push(`${name}._meta.ui.resourceUri`, `${name}._meta.openai/outputTemplate`);
+    }
+    if (!LAUNCHER_TOOLS_072.has(name) && 'openai/ui' in moved) {
+      delete moved['openai/ui'];
+      changed.push(`${name}._meta.openai/ui`);
+    }
+    next._meta = moved;
+  }
+  const fields = DEDICATED_FIELDS_072[name];
+  if (fields) {
+    const walk = (node: unknown, path: string): unknown => {
+      if (Array.isArray(node)) return node.map((item, index) => walk(item, `${path}[${index}]`));
+      if (!node || typeof node !== 'object') return node;
+      const record = node as Record<string, unknown>;
+      const properties = record.properties as Record<string, unknown> | undefined;
+      if (properties && fields.has.every((key) => key in properties)) {
+        changed.push(...fields.add.map((key) => `${path}.properties.${key}`));
+        return { ...record, properties: { ...properties, ...Object.fromEntries(fields.add.map((key) => [key, { type: 'string' }])) } };
+      }
+      return Object.fromEntries(Object.entries(record).map(([key, value]) => [key, walk(value, `${path}.${key}`)]));
+    };
+    next = { ...next, outputSchema: walk(next.outputSchema, `${name}.outputSchema`) };
+  }
+  return { tool: next, changed };
+}
+
+/** The thirteen as 0.7.2 listed them. */
+export const PUBLISHED_TOOLS_072 = PUBLISHED_TOOLS_071.map((tool) => as072(tool).tool);
+
+/**
+ * 0.7.3 (built on 7 December 2026 at the owner's request, for the first starter prompt, "Is Mercury retrograde right
+ * now?", whose answer showed no Zodiacs card): check_sky_fact gets the feature cards' panel, and nothing else in the
+ * thirteen moves. That changes check_sky_fact in three places:
+ * 1. An icons entry, the readings icon the other panel tools carry, between annotations and _meta, where the SDK lists it.
+ * 2. The two places of _meta that name a panel, ui.resourceUri (with the panel tools' visibility) and
+ *    openai/outputTemplate, both features-v5. No 'openai/ui': a sky fact check needs a claim to check, so it answers
+ *    no empty call and advertises no launcher (src/ai-tools/server.ts, EMPTY_CALL_TOOLS).
+ * 3. Three optional strings at the end of its data: headline (the fact in one line), nextChange (for a retrograde
+ *    check, when the planet next turns and in which sign) and nextStep. Each is optional, so every answer valid before
+ *    is still valid.
+ * No name, title, description, input schema or annotation moves, and no other tool changes.
+ */
+export const FEATURES_URI_073 = 'ui://zodiacs/features-v5.html';
+export const DEDICATED_FIELDS_073: Record<string, { has: string[]; add: string[] }> = {
+  check_sky_fact: { has: ['answer', 'calculation', 'interpretation'], add: ['headline', 'nextChange', 'nextStep'] },
+};
+
+/** A 0.7.2 entry as 0.7.3 lists it, and the paths that changed. */
+export function as073(tool: Record<string, unknown>): { tool: Record<string, unknown>; changed: string[] } {
+  const name = String(tool.name);
+  const fields = DEDICATED_FIELDS_073[name];
+  if (!fields) return { tool, changed: [] };
+  const changed: string[] = [];
+  const next: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(tool)) {
+    if (key === '_meta') {
+      const meta = value as Record<string, unknown>;
+      if ('ui' in meta || 'icons' in tool) throw new Error(`${name} already opens a panel`);
+      next.icons = [{ src: 'https://zodiacs.org/assets/ai/readings.svg', mimeType: 'image/svg+xml', sizes: ['20x20'] }];
+      next._meta = { ...meta, ui: { resourceUri: FEATURES_URI_073, visibility: ['model', 'app'] }, 'openai/outputTemplate': FEATURES_URI_073 };
+      changed.push(`${name}.icons`, `${name}._meta.ui`, `${name}._meta.openai/outputTemplate`);
+    } else {
+      next[key] = value;
+    }
+  }
+  const walk = (node: unknown, path: string): unknown => {
+    if (Array.isArray(node)) return node.map((item, index) => walk(item, `${path}[${index}]`));
+    if (!node || typeof node !== 'object') return node;
+    const record = node as Record<string, unknown>;
+    const properties = record.properties as Record<string, unknown> | undefined;
+    if (properties && fields.has.every((key) => key in properties)) {
+      changed.push(...fields.add.map((key) => `${path}.properties.${key}`));
+      return { ...record, properties: { ...properties, ...Object.fromEntries(fields.add.map((key) => [key, { type: 'string' }])) } };
+    }
+    return Object.fromEntries(Object.entries(record).map(([key, item]) => [key, walk(item, `${path}.${key}`)]));
+  };
+  return { tool: { ...next, outputSchema: walk(next.outputSchema, `${name}.outputSchema`) }, changed };
+}
+
+/** The thirteen as 0.7.3 listed them. */
+export const PUBLISHED_TOOLS_073 = PUBLISHED_TOOLS_072.map((tool) => as073(tool).tool);
+
+/**
+ * 0.7.4 (built on 8 December 2026 at the owner's request, after the 0.7.3 card audit; it waits for Dias's yes before
+ * anything is uploaded or submitted), in 30 places across eleven of the thirteen (all but get_capabilities and get_sky)
+ * and nowhere else:
+ * 1. New panel addresses in the two places of _meta that name a panel, for the compact first screen, one-tap next
+ *    steps and fonts that load from zodiacs.org first: features-v6, horoscopes-v10, occasions-v13 and, for its fonts,
+ *    chart-studio-v9. sky-events stays v7: its HTML does not change.
+ * 2. get_upcoming_events is titled "Coming up in the sky" (title and annotations.title), says how it differs from a
+ *    sky fact check in one added sentence, and gains 'openai/widgetAccessible', since its panel already asks for the
+ *    next seven days itself.
+ * 3. check_sky_fact's description adds that a retrograde check says when the planet next turns (nextChange) and names
+ *    a major sky event of the next 48 hours (skyAlert), and its data gains skyAlert, an optional string at the end.
+ * 4. get_compatibility takes an optional relationship (partners, friends, family or colleagues) and says so in one
+ *    passage, which now also holds the sentence about shareUrl, and says the partner invitation is for partners. Its
+ *    comparison gains the optional relationship and question at the end.
+ * No name, annotation hint, icon, launcher or other schema moves.
+ */
+export const PANEL_URIS_074: Record<string, string> = {
+  'ui://zodiacs/features-v5.html': 'ui://zodiacs/features-v6.html',
+  'ui://zodiacs/horoscopes-v9.html': 'ui://zodiacs/horoscopes-v10.html',
+  'ui://zodiacs/occasions-v12.html': 'ui://zodiacs/occasions-v13.html',
+  'ui://zodiacs/chart-studio-v8.html': 'ui://zodiacs/chart-studio-v9.html',
+};
+export const TITLES_074: Record<string, [string, string]> = { get_upcoming_events: ['Sky calendar', 'Coming up in the sky'] };
+export const WIDGET_ACCESSIBLE_074 = ['get_upcoming_events'];
+export const ZOD_074_SENTENCES: Record<string, [string, string][]> = {
+  check_sky_fact: [[
+    "It fits a question such as 'Is Mercury retrograde today?' or 'Did the Sun enter Libra on 23 September?'.",
+    "It fits a question such as 'Is Mercury retrograde today?' or 'Did the Sun enter Libra on 23 September?'. A retrograde check also gives when the planet next turns retrograde or direct and in which sign, in nextChange, so a question such as 'When is Mercury next retrograde?' fits here. When a major sky event falls in the 48 hours after the moment checked, skyAlert names it.",
+  ]],
+  get_upcoming_events: [[
+    'It fits a question about what is coming up in the sky over the next days or weeks.',
+    "It fits a question about what is coming up in the sky over the next days or weeks. A yes or no about one body, or when one planet next turns retrograde or direct, is check_sky_fact's question; this tool lists every change in the window.",
+  ]],
+  get_compatibility: [[
+    'shareUrl is the link for sharing the score. It fits a question about compatibility between two adults, or between a person and a published famous person.',
+    "It fits a question about compatibility between two adults, or between a person and a published famous person. relationship says how the two know each other: partners, friends, family or colleagues; partners is the default when it is left out. For partners the answer opens with the score out of 100 and its verdict, then attraction, communication and long-term stability, and shareUrl is the link for sharing the score. For friends, family or colleagues the answer opens with how the two tend to interact, its one score is communication, in score.headline, and it carries one question for the two to ask each other, in question, when neither is a famous person. A reply about friends, family or colleagues leaves out the overall score, its verdict, attraction and long-term stability, which are read for partners alone, and their answer has no shareUrl, no link to the pair's page and no invitation to a partner.",
+  ], [
+    'Its results include a link inviting a partner to compare charts on the site.',
+    'For partners its results include a link inviting a partner to compare charts on the site.',
+  ]],
+};
+export const DEDICATED_FIELDS_074: Record<string, { has: string[]; add: Record<string, unknown> }> = {
+  check_sky_fact: { has: ['answer', 'calculation', 'interpretation'], add: { skyAlert: { type: 'string' } } },
+  get_compatibility: { has: ['score', 'contacts', 'notes'], add: { relationship: { type: 'string', enum: ['partners', 'friends', 'family', 'colleagues'] }, question: { type: 'string' } } },
+};
+export const INPUT_FIELDS_074: Record<string, Record<string, unknown>> = {
+  get_compatibility: { relationship: { description: 'Optional: how the two know each other: partners, friends, family or colleagues; partners is the default when it is left out. For partners the answer opens with the score out of 100 and its verdict, then attraction, communication and long-term stability, with shareUrl and a link inviting a partner. For friends, family or colleagues it opens with how the two tend to interact, its one score is communication, in score.headline, and it carries one question for the two to ask each other when neither is a famous person; a reply about them leaves out the overall score, its verdict, attraction and long-term stability, and their answer has no shareUrl, pair page link or partner invitation.', type: 'string', enum: ['partners', 'friends', 'family', 'colleagues'] } },
+};
+
+/** A 0.7.3 entry as 0.7.4 lists it, and the paths that changed. */
+export function as074(tool: Record<string, unknown>): { tool: Record<string, unknown>; changed: string[] } {
+  const name = String(tool.name);
+  const changed: string[] = [];
+  let next: Record<string, unknown> = { ...tool };
+  for (const [was, now] of ZOD_074_SENTENCES[name] ?? []) {
+    const description = String(next.description);
+    if (description.split(was).length !== 2) throw new Error(`${name} no longer holds: ${was}`);
+    next.description = description.replace(was, now);
+    // One path, however many of its passages change.
+    if (!changed.includes(`${name}.description`)) changed.push(`${name}.description`);
+  }
+  const title = TITLES_074[name];
+  if (title) {
+    if (next.title !== title[0]) throw new Error(`${name} is no longer titled ${title[0]}`);
+    next.title = title[1];
+    next.annotations = { ...(next.annotations as Record<string, unknown>), title: title[1] };
+    changed.push(`${name}.title`, `${name}.annotations.title`);
+  }
+  const meta = next._meta as (Record<string, unknown> & { ui?: Record<string, unknown> }) | undefined;
+  if (meta?.ui) {
+    const uri = PANEL_URIS_074[String(meta.ui.resourceUri)];
+    const moved: Record<string, unknown> = { ...meta };
+    if (uri) {
+      moved.ui = { ...meta.ui, resourceUri: uri };
+      moved['openai/outputTemplate'] = uri;
+      changed.push(`${name}._meta.ui.resourceUri`, `${name}._meta.openai/outputTemplate`);
+    }
+    if (WIDGET_ACCESSIBLE_074.includes(name)) {
+      if ('openai/widgetAccessible' in moved) throw new Error(`${name} already lets its panel call tools`);
+      moved['openai/widgetAccessible'] = true;
+      changed.push(`${name}._meta.openai/widgetAccessible`);
+    }
+    next._meta = moved;
+  }
+  const input = INPUT_FIELDS_074[name];
+  if (input) {
+    const schema = next.inputSchema as Record<string, unknown> & { properties: Record<string, unknown> };
+    for (const key of Object.keys(input)) {
+      if (key in schema.properties) throw new Error(`${name} already takes ${key}`);
+      changed.push(`${name}.inputSchema.properties.${key}`);
+    }
+    next.inputSchema = { ...schema, properties: { ...schema.properties, ...input } };
+  }
+  const fields = DEDICATED_FIELDS_074[name];
+  if (fields) {
+    const walk = (node: unknown, path: string): unknown => {
+      if (Array.isArray(node)) return node.map((item, index) => walk(item, `${path}[${index}]`));
+      if (!node || typeof node !== 'object') return node;
+      const record = node as Record<string, unknown>;
+      const properties = record.properties as Record<string, unknown> | undefined;
+      if (properties && fields.has.every((key) => key in properties)) {
+        changed.push(...Object.keys(fields.add).map((key) => `${path}.properties.${key}`));
+        return { ...record, properties: { ...properties, ...fields.add } };
+      }
+      return Object.fromEntries(Object.entries(record).map(([key, value]) => [key, walk(value, `${path}.${key}`)]));
+    };
+    next = { ...next, outputSchema: walk(next.outputSchema, `${name}.outputSchema`) };
+  }
+  return { tool: next, changed };
+}
+
+/** The thirteen as 0.7.4 listed them. */
+export const PUBLISHED_TOOLS_074 = PUBLISHED_TOOLS_073.map((tool) => as074(tool).tool);
+
+/** A description as it read before 0.7.2. */
+export function descriptionWithoutZod441(name: string, description: string): string {
+  return (ZOD_441_SENTENCES[name] ?? []).reduce((text, [was, now]) => text.replace(now, was), description);
+}
+
+/** A description as it read before 0.7.4. */
+export function descriptionWithoutZod074(name: string, description: string): string {
+  return (ZOD_074_SENTENCES[name] ?? []).reduce((text, [was, now]) => text.replace(now, was), description);
+}
+
+/** The candidate changes two descriptions and two required-field lists in the published definitions. */
+const DESCRIPTION_EDITS_075: Record<string, readonly [string, string]> = {
+  check_sky_fact: ['It is astronomy only', 'Omitting both instant and date checks a sign or retrograde right now. It is astronomy only'],
+  get_compatibility: ['A reply about friends, family or colleagues leaves out the overall score, its verdict, attraction and long-term stability, which are read for partners alone', 'For friends, family or colleagues the tool returns only headline and communication in the score, with no overall score, verdict, attraction or long-term stability'],
+};
+
+export function as075(tool: Record<string, unknown>): { tool: Record<string, unknown>; changed: string[] } {
+  const name = String(tool.name);
+  const edit = DESCRIPTION_EDITS_075[name];
+  if (!edit) return { tool, changed: [] };
+  const [before, after] = edit;
+  const description = String(tool.description);
+  if (description.split(before).length !== 2) throw new Error(`Unexpected ${name} description`);
+  const next = { ...tool, description: description.replace(before, after) };
+  const changed = [`${name}.description`];
+  if (name === 'get_compatibility') {
+    type Schema = { anyOf: Schema[]; properties: Record<string, Schema>; required: string[] };
+    const output = structuredClone(tool.outputSchema) as Schema;
+    const score = output.anyOf[0].properties.data.anyOf[0].properties.score;
+    score.required = score.required.filter(key => key !== 'overall' && key !== 'verdict');
+    score.properties.areas.required = ['communication'];
+    const path = `${name}.outputSchema.anyOf[0].properties.data.anyOf[0].properties.score`;
+    changed.push(`${path}.required`, `${path}.properties.areas.required`);
+    return { tool: { ...next, outputSchema: output }, changed };
+  }
+  return { tool: next, changed };
+}
+
+export const PUBLISHED_TOOLS = PUBLISHED_TOOLS_074.map(tool => as075(tool).tool);
+
+/** Undo the candidate wording when comparing archived tools/list responses. */
+export function descriptionWithoutZod075(name: string, description: string): string {
+  const edit = DESCRIPTION_EDITS_075[name];
+  return edit ? description.replace(edit[1], edit[0]) : description;
+}

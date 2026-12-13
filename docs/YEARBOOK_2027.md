@@ -1,0 +1,498 @@
+# The 2027 almanac (ZOD-429 Track A)
+
+`/2027-yearbook/` is a personal timing calendar for 2027: each month's pace,
+the turning points that land on one chart, focus days and reset days, a
+question for the month, a calendar file (.ics) and a print edition. The
+checkout is **off** until the switch-on below, and while it is off the page
+is the January edition, complete on its own and free: no price, offer, code
+box, gift card or locked month appears in the page, its questions, its
+structured data, the Year Ahead Score page's link or the assistant's site
+guide (`docs/positioning/site.md`: "With checkout off, no price appears
+anywhere a visitor or a search engine reads. A free month is a gift, not a
+teaser."). With it on, January stays free and the other eleven months open
+with a $12 one-time unlock, for yourself or as a gift; a gift is sent as a
+link or printed as a one-page card with a QR code, and anyone can preview the
+card with a sample code before buying. The price appears only after the
+reader's January has been read, never in the hero or before a chart is open
+(ZOD-461). Track B (Simastry Web and iOS sync) is parked and not touched here.
+
+Every word that turns on the switch lives in one place:
+`src/lib/yearbook/copy.ts` keeps `ALMANAC_WORDS`, which any build may show,
+apart from `CHECKOUT_WORDS` in `src/lib/yearbook/copy-checkout.ts`, which only
+a build with checkout on shows (the island fetches that module behind the
+switch, so a build with checkout off neither fetches nor bundles it; the same
+goes for the checkout's views, `src/islands/Yearbook2027Checkout.tsx`, and
+for `src/lib/yearbook/keep-chart.ts`), and
+`src/lib/yearbook/page.ts` (`almanacPage`, `almanacYearScoreSection`) picks
+the page's words, questions and structured data from the switch alone. With
+checkout off the structured data marks the page `isAccessibleForFree` and
+adds no Offer of its own, as `/astrocartography/` does; the built page
+carries only the zero-price Offer `SEO.astro` gives every free application.
+`scripts/check-dist.mjs` fails a checkout-off build whose page or JSON-LD
+says $12 or checkout, or offers any price but 0.
+
+Owner decisions this needs before the switch-on (AGENTS.md, "Anything that
+needs Dias's yes"): the $12 price and its wording, the privacy page and terms
+text for Stripe as payment processor (drafted on 2026-12-07 and shown only
+while the switch is on; see "The privacy page and the terms" below), the
+environment variables and the production switch itself.
+
+## What it is made of
+
+No new astronomy. The almanac composes three calculations the site already
+publishes, for one chart, on the visitor's device:
+
+| Part | Source | Where it runs |
+| --- | --- | --- |
+| Month pace (0 to 10) and the year score | `src/lib/year-score/core.ts` through `src/lib/year-score/browser.ts` (`scoreBirth`, from 1 January 2027) | main thread, lazy (`src/lib/yearbook/compute.ts`) |
+| Turning points (returns, slow transits, eclipse hits, retrograde loops, ingresses) | `src/lib/year-sky/scan.ts` in the existing `src/islands/YearSky.worker.ts`, phrased by `src/lib/year-sky/moments.ts` | the 2027 sky's own worker, then main thread |
+| Focus and reset days | `src/lib/good-days/find.ts` (`findGoodDays`, goal `launch`, three best days and the days to avoid, on the reader's clock, with the reader's own chart) | main thread, lazy, one month at a time |
+| The shared sky (eclipses, stations, ingresses) | `src/lib/year-sky/general.ts` with `src/lib/nasa-instants.ts` | build time, in the page |
+
+`src/lib/yearbook/compose.ts` sorts all of it into a cover and twelve month
+spreads on the reader's clock and phrases each month
+(`src/lib/yearbook/copy.ts`). It is engine-free and pure; the composer never
+receives a birth date, time, place or name.
+
+The engine coherence ledger needs no new row: no new module imports
+`astronomy-engine`, an `@zodiacs/engine` entry point or `src/lib/engine/lite`,
+and none computes the sky by hand. The good day finder runs on the main
+thread, as `/good-days/` runs it, because a worker build inlines every dynamic
+import (`astro.config.mjs`) and would carry the tzdb history shards past the
+60 KB chunk budget.
+
+### Files
+
+- `src/pages/2027-yearbook/index.astro`: the page (English only,
+  `privateSurface`, `clientUi`), the static "twelve chapters" of the shared sky,
+  the method note and the questions, with its switched words from
+  `src/lib/yearbook/page.ts`.
+- `src/islands/Yearbook2027.tsx`: chooser, almanac (`AlmanacBook`) and tools
+  in every build. Print and the calendar file wait, disabled and saying why,
+  until every open month has its days (`AlmanacExports`, `printAlmanac`), so
+  neither holds part of the year. A month's "Reading confidence" sits in the
+  summary of "The sky behind" that month, beside the reading's basis, not
+  beside its pace. The hero's button (`data-yearbook-start`) jumps to the
+  chooser without a script; once the island runs, the same click opens the
+  birth details, or brings a saved chart's Open button forward.
+- `src/islands/Yearbook2027Checkout.tsx`: the checkout's views, loaded only
+  behind the switch: `CodeBox` (the quiet "Already have a gift or unlock
+  code?" under the chooser), `AlmanacOffer` (the reader's February and the
+  offer, after January), `UnlockPanel` (the open year and the code to keep)
+  and `GiftCard`.
+- `src/lib/yearbook/keep-chart.ts`: with checkout on, the opt-in save of a
+  typed chart and the note of which saved chart to open after paying.
+- `src/components/yearbook/AlmanacEmblem.tsx`: the inline SVG mark (horizon,
+  meridian, ecliptic at 23.44°, twelve month marks in the season sign hues;
+  each mark grows with the month's pace and the horizon leans with the year),
+  kept for the share card's generator. The page's own instruments are in
+  "What it looks like" below.
+- `src/lib/yearbook/`: `edition.ts`, `copy.ts`, `copy-checkout.ts`, `page.ts`,
+  `guards.ts`, `compose.ts`, `compute.ts`, `calendar.ts`, `unlock.ts`,
+  `checkout-client.ts`, `checkout-api.ts`, `keep-chart.ts`, `gift-card.ts`, `qr.ts`,
+  `sky-marks.ts`, `specimen.ts`, `share.ts`, `emblem.ts`, `cover-card.ts`,
+  and their tests (`yearbook.test.ts`, `checkout-api.test.ts`, `qr.test.ts`,
+  `sky-marks.test.ts`, `specimen.test.ts`, `share.test.ts`,
+  `cover-card.test.ts`). `yearbook.test.ts` renders the island built both ways
+  (`vi.stubEnv`) and holds each build's page words, questions and structured
+  data; it also bundles the island with esbuild, the switch off, and fails on
+  any `$12`, "checkout", "stripe" or "In the full almanac" in it.
+- `src/styles/yearbook.css`: the page, the chooser, the almanac's text, the
+  offer, the gift card and the print edition; `src/styles/yearbook-plate.css`:
+  the instruments and their motion.
+- The share card `public/assets/og/yearbook/v1/2027.jpg` (`OG_EN.yearbook` in
+  `src/strings/seo.en.mjs`, drawn by `npm run data:og -- --only-yearbook-card`,
+  checked by `scripts/verify-og-cards.mjs`, `src/lib/og-art-cards.test.ts`
+  and `src/strings/seo.test.ts`).
+- `src/pages/privacy/index.astro` and `src/pages/terms/index.astro`: the
+  payment wording, behind the same switch, with `scripts/legal-pages-copy.test.mjs`;
+  and on the privacy page, in every build, one paragraph on the almanac's
+  January edition and its calendar file.
+- `api/compatibility.ts` and `vercel.json`: the two API rewrites, and the
+  cover card's three share rewrites (below).
+- Quiet links: the English "More on 2027" list on `/your-2027-sky/`
+  (`src/lib/year-sky/copy.ts`) and a short section on `/year-score/`
+  (`almanacYearScoreSection`), which names January alone while checkout is off.
+- `src/pages/sitemap.xml.ts` (the page and both pages that link to it,
+  2026-12-08, and the page again 2026-12-10 for ZOD-461; the terms
+  2026-12-07; the privacy page 2026-12-07 and
+  2026-12-08), `scripts/check-dist.mjs` (sitemap total 1541, and the
+  checkout-off guard on the built page),
+  `api/_assistant/context.ts` (regenerated from the checkout-off description),
+  `docs/claims/ledger.json` (claims `priv.yearbook-2027` and
+  `priv.yearbook-2027-payment`, and their sentences).
+
+## What it looks like
+
+"The Observatory Folio" (design approved 2026-12-08): the almanac is an
+instrument and a book at once. Every graphic is drawn from one geometry, the
+horizon, the meridian, the ecliptic at 23.44° and the twelve seasons round a
+ring with January at twelve o'clock, in the Cosmic Void palette with the
+twelve sign hues as the only colour. No pictures: everything is canvas or
+inline SVG drawn from the page's own data, so it reacts to the reader's
+year, stays sharp in print and is held to the data by tests.
+
+| Instrument | Where | File |
+| --- | --- | --- |
+| The Meridian Plate: stars, an engraved bezel, the seasons, Jupiter, Saturn and Uranus on their true 2027 paths, Neptune and Pluto still, the five eclipses and Mercury's three retrogrades, and a year cursor that turns once in 90 s, each eclipse glinting as it passes. Pointing at a season or using its twelve month links shows that month's shared dates and goes to its page or chapter | Hero | `src/components/yearbook/MeridianPlate.tsx`, `scenes/meridian-plate.ts` |
+| The example folio: one true January 2027 for an example chart, marked "An example" | Hero | `src/components/yearbook/SpecimenFolio.astro` |
+| The cover plate, centred in a double rule, with the reader's own plate (the horizon leaning with the year, every month's ray grown with its pace, in either edition) | The almanac's first page | `src/components/yearbook/CoverPlate.tsx`, `AlmanacEmblemPrint.tsx` |
+| The cadence ribbon: pace by month for all twelve months as one line over the ordinary month, washed in each season's hue, with the eclipses above, Mercury's retrogrades below and a bar under each month in its character's ink (solid for focus, a hairline for even, dotted for reset, as its key draws them); a two-line readout over it names one month at a time | "Pace by month" | `src/components/yearbook/CadenceRibbon.tsx` |
+| Each month's crest (a ringed season disc and a hairline in its hue to the season's name, nothing behind the name) and rhythm strip (focus days as filled discs, reset days as rings, a planet over each turning point, its numbers set in CSS pixels so they read on a phone), and a track under each turning point for the window it spans | Each month's page; the crest on each chapter | `ChapterCrest.tsx`, `RhythmStrip.tsx`, `TurnTrack` in the island |
+
+The shared sky on the instruments comes from `src/lib/yearbook/sky-marks.ts`:
+each eclipse (from `eclipses.json`) and each retrograde loop (from the page's
+NASA-refined table) by its month and how far through it, and the slow
+planets' paths read from the engine at build time. Every edition holds all
+twelve paces (the Year Ahead Score works them out on the device, and
+/year-score/ shows them free), so the cover, the ribbon and the cover card
+draw the year's whole shape; a month's spread (turning points, days and
+question) stays with the months that are open, and choosing a closed month
+on the ribbon goes to its chapter. The chapters carry a short key to their
+marks (solar eclipse, lunar eclipse, Mercury retrograde).
+
+The page reads first. On a phone the hero stacks the words and the button,
+the example January, then the plate. The almanac runs: the cover with its
+shortcuts ("Share cover", and with the year open "Add to calendar" and
+"Print / PDF"), the year in brief and all year long, pace by month, the open
+month spreads, then (checkout on, year closed) the reader's February and the
+offer, then the calendar and print tools (the cover line behind a closed
+"Add a gift line to the printed cover (optional)") and the cover card to
+share. The floating Guide button stays off the page's screens up to 900px.
+A focus day prints no "A good day for it" (only the finder's caution, "A
+mixed day", when it has one); the cover sums up its tier in the almanac's
+own words (`ALMANAC_WORDS.coverTier`) with "Scored from 0 to 10, where 5 is
+an ordinary year."
+
+The example folio's words are the composer's own: `src/lib/yearbook/specimen.ts`
+runs the island's steps for a published People chart (birth time unknown,
+cast for noon at the birthplace, as the island casts a date alone), on the
+browser's ephemeris and the UTC clock, and
+`node scripts/build-yearbook-specimen.mjs` commits the answer as
+`src/data/yearbook-specimen.json` (`--check` fails when the composer's
+answer moves; `src/lib/yearbook/specimen.test.ts` makes the same comparison
+in CI). The folio and the file never name the person and hold no birth date,
+time or place. Rerun the script whenever the composer, the copy or the
+engine's answer changes.
+
+Motion (transform, opacity and stroke-dashoffset only; on screen and without
+a reduced-motion preference; never the entrance runtime's marks, since the
+almanac is a result): the plate turns while it is on screen and the tab is
+visible, and draws one still frame under reduced motion; the cover arrives
+in five beats inside 700 ms ("locking your 2027 sky": the rule draws, the
+horizon leans, the rays settle, the words arrive, a band of light crosses
+once); each month's crest, strip and tracks settle as the month arrives; the
+ribbon tells its story once as it comes into view, ending by 2.5 s
+(`docs/MOTION.md`, "Stories"); and the gift card's light crosses its double
+rule every 8 s, the one loop, which reduced motion turns off. These extend
+the 200 ms arrival a result otherwise keeps, by the approved design.
+
+Print: the cover centred in a double rule with its plate in one ink at 60 mm;
+each month on its own page with a running head, its crest and its strip in
+the season's deeper ink; the ribbon's line in ink without its wash; and the
+gift card alone in its double rule with the brand lockup at its foot.
+
+## The shareable cover card
+
+Under the tools, "Share your 2027 cover" (`AlmanacShare` in the island, on
+the site's `StoryCardShare`) gives every reader a cover to post or send on
+1 January, with no name, cover line or birth detail on it or in its link:
+
+- The story image, 1080 × 1920, is drawn on the reader's device only when
+  they ask for it (`src/lib/yearbook/cover-card.ts`, loaded on the click, so
+  the page's first load carries none of it): the void in a double hairline
+  rule, the plate at 440 px in the cover's own geometry
+  (`src/lib/yearbook/emblem.ts`, held to `AlmanacEmblemPrint` coordinate for
+  coordinate by `cover-card.test.ts`), "The 2027 almanac", "Your 2027", the
+  signs in mono, the year score and its tier, the cadence of the months the
+  edition holds against the year's eclipses and Mercury's retrogrades, under
+  it the basis "Slow planets across 2027 · Reading confidence NN%", the
+  address, and the lockup with its ring turned to the Sun sign. Signs on two
+  lines (Sagittarius three times) make their room above them, so the strip,
+  the basis and the address keep their places. It is saved as
+  `zodiacs-2027-almanac-cover.png`, the same name for everyone. Until it is
+  made, the preview box holds the reader's own plate.
+- The link, `/share/2027-almanac/` (`src/lib/yearbook/share.ts`), carries
+  `s` the Sun sign, `m` the Moon sign only when the chart settles it, `r` the
+  rising sign only with the Moon (the big three's rule), `v` the year score as
+  the cover prints it, `p` each pace the edition holds as a whole number
+  from 0 to 10: all twelve, comma separated, in either edition (links made
+  before ZOD-461 may carry January's alone, `p=7`, which still reads), and
+  `c` the reading's confidence as the cover's basis prints it: `55` for a
+  birth date, `70` with a birth time and place (`DAY_CONFIDENCES`,
+  `src/ai-tools/reading-confidence.ts`). A rising sign takes a birth time and
+  place, so `r` comes only with `c=70`. The page and both pictures print it
+  as "Reading confidence NN%" beside the reading's basis, never beside the
+  score or the tier (docs/positioning/site.md). A listed `ref` word is read
+  and never passed on. Any other key, a repeated key, a missing `c` or a
+  value off its pattern is not a cover: the page sends the browser to its
+  clean address, or to its plain page, and the picture answers 400. A chart
+  that does not settle its Sun sign still gets the card; its link is then
+  the almanac's own page.
+- The page and its two pictures are `yearbook-cover-link`,
+  `yearbook-cover-image` and `yearbook-cover-story` in
+  `src/server/result-preview.ts`, reached through `api/compatibility.ts` by
+  three rewrites, so no function is added. The page's closing note is the
+  reading's basis with its "Reading confidence NN%", and it explains what
+  reading confidence means, as the horoscope and compatibility share pages
+  do; the picture's alt text ends on the same basis, "Slow planets across
+  2027. Reading confidence NN%." The preview picture, `/api/og/almanac-cover`,
+  is a 1200 × 630 PNG drawn from the link and the committed eclipse and
+  retrograde tables alone: the plate at the left, "2027 ALMANAC", "My 2027",
+  the signs, the year score and its tier, and at the foot the basis "Slow
+  planets across 2027 · Reading confidence NN%" over the lockup turned to
+  the Sun sign. It has no launch switch, since the page is live in every
+  build, and neither the card, the page nor the pictures say anything about
+  a price or the checkout. A query that is not a cover opens the plain page
+  with the almanac page's own card, which offers no story picture.
+- The share page also offers "Save the picture for your story", as the
+  big three's and the personal day's share pages do, so the people a link
+  reaches can post the cover too: `/api/og/almanac-cover-story`, from the
+  cover's own query (a `ref` word is never carried on), saved as
+  `zodiacs-2027-almanac-cover.png`, the device card's name. It is the
+  device card drawn on the server, a 1080 × 1920 PNG from the link and the
+  same tables: the same geometry and baselines (`ALMANAC_STORY_*`, held to
+  `cover-card.ts` by `result-preview.test.ts`), "The 2027 almanac", the
+  plate at 440 px, "My 2027" as the preview picture says it, the signs broken
+  where the device card breaks them (between parts, at most two lines), the
+  year score and its tier, the cadence with its month initials, under them
+  the basis with its "Reading confidence NN%", the address and the lockup
+  (28 px, as on the other stories) turned to the Sun sign. Its words and
+  marks stay between 250 px and 1670 px, inside the stories' safe area, and
+  its data lines are set in Noto Sans, as the preview picture's are, since
+  the renderer has no mono face. It answers what the preview picture
+  answers: 405 for any method but GET, 400 for a query that is not a cover,
+  503 if the tables or the renderer fail.
+- The print edition leaves the card out (`src/styles/yearbook.css`).
+
+## Privacy
+
+- The chart comes from a chart saved in this browser (the single explicit
+  "self" chart by default, read through `useProfile`, which never writes) or
+  birth details typed into the existing `SharingBirthForm`. Birth details stay
+  in the island's memory for the reading and are dropped when it is cleared.
+  With checkout on, the offer shows typed readers one unticked choice above
+  "Unlock for myself", "Save this chart so your full year opens automatically
+  when you return"; only when it is ticked, and only on that button, is the
+  chart saved through the site's own saved charts (`saveChart`), as any "Save
+  this chart" on the site does. Nothing typed is stored otherwise.
+- Before paying for yourself from a saved chart (or one just saved on
+  request), the page notes that chart's id, and nothing else, in this tab's
+  session storage (`zodiacs.almanac-2027.return`). Each "Unlock for myself"
+  replaces the note, or clears it when there is no chart to note (unticked,
+  or a save the browser or the account's access check refused, such as a full
+  list of saved charts), so a note from an earlier visit to the payment page
+  never opens another chart; paying goes ahead either way. Once the payment
+  is confirmed, the note waits, unread, until this tab may read its saved
+  charts: with account sync on, every page load starts with them locked until
+  the account's access check decides, which can be after the payment is
+  confirmed. When access is granted (`zodiacs:profile-access`), the page
+  reads the note once, removes it and opens that chart with all twelve
+  months; when the check settles without access, the note is removed and
+  nothing opens. If the reader opens, picks or starts typing a chart of their
+  own first, the note is removed and nothing opens over their choice
+  (`openReturnChart` in `src/lib/yearbook/keep-chart.ts`).
+- After a payment or a code, the code is shown to keep, with Copy code and
+  "Email code to myself": a `mailto:` with no address whose subject and body
+  hold only the code and its reopen link (`#gift=<code>`, either kind of
+  code; `reopenUrl`, `codeEmailHref`).
+- A birth date under 13, or still to come, is refused before anything loads
+  (`src/lib/birth-date-policy.ts`); the good day finder refuses it again. A
+  birth date under 18 gets no romantic wording (`src/lib/reading-guards.ts`).
+- No request, link, file name or calendar entry carries a birth detail. The
+  calendar file holds dates, plain readings, "Reading confidence NN%" labels,
+  a reminder the day before on each focus day, reset day and turning point
+  (none on the month notes on the 1st, as the page's note says) and one link
+  (`https://zodiacs.org/2027-yearbook/`); every UID is a hash of
+  what its event shows; the file names are the same for everyone
+  (`zodiacs-2027-almanac-january.ics`, `zodiacs-2027-almanac.ics`). The print
+  edition shows the reading, the signs it settles and an optional cover line
+  the reader types; it never prints a birth date, time, place or the saved
+  chart's name.
+- The page is a `privateSurface`: no analytics script loads there. The
+  checkout client calls `year_pack_unlocked` (kind) on an unlock, which is a
+  no-op on this page and counts only if a future page that loads analytics
+  uses the same client.
+- The checkout sends only `{ kind }`; the verify call sends only
+  `{ sessionId }` or `{ giftCode }`. Stripe Checkout itself collects the
+  buyer's email and card on stripe.com; the site receives neither.
+- The gift card's QR code holds one of two addresses and nothing else
+  (`src/lib/yearbook/gift-card.ts`, `giftCardUrl`): the page with a real gift
+  code after `#gift=` in the fragment, which browsers never send to a server,
+  or the page's `#redeem` on the sample card. The For, From and note lines
+  are printed on the paper only: never stored, sent or put in the code.
+- A `#gift=` fragment (a scanned card, a sent gift or a reopen link, with a
+  gift's code or a buyer's own) leaves the address as the page opens
+  (`takeGiftHash`, `history.replaceState`), in every build, so the code is kept
+  neither in the address bar nor in history; with checkout on, the page
+  checks the code by itself, shows no price, offer or buy button while it
+  does, greets the reader in the chooser ("Your 2027 almanac gift is open"),
+  which the panel under it then does not repeat, and opens the birth details;
+  a code that opens nothing fills the code box. With checkout off nothing is
+  said.
+- An unlock a code opened here (from a link, a scanned card or the code box)
+  is kept marked `redeemed`, on this device only; one a payment made here
+  opened is not. Only an unmarked gift is the buyer's to send, so a gift's
+  recipient never sees "Send the gift" or "Your code and gift card", after a
+  reload too; an unlock kept before the mark existed reads as before.
+- The calendar file and the print edition carry no birth detail, but their
+  dates come from the chart, so whoever has them may be able to work out the
+  birthday; the privacy page says so in every build (dated 8 December 2026).
+- The cover card and its link carry the signs the chart settles, the year
+  score and the paces as whole numbers, which the reader chooses to post;
+  never a date, a time, a place, a name or the cover line. The share page
+  has no script and is kept out of search, as every share page is.
+
+## The unlock
+
+- `POST /api/yearbook/checkout` and `POST /api/yearbook/verify` are rewritten
+  to `api/compatibility.ts` (`__zodiacs_yearbook=checkout|verify`), so the
+  twelve-function count is unchanged (`tests/api/runtime-imports.test.ts`).
+- Off unless `PUBLIC_YEARBOOK_CHECKOUT_ENABLED` is exactly `1` at run time: the
+  handler answers 404 and reads nothing. The same variable at build time
+  decides whether the island bundles the checkout client at all; with it
+  unset the island renders no offer and the page makes no request.
+- With the switch on, the handler needs `STRIPE_SECRET_KEY` (`sk_` or `rk_`,
+  test or live) and `YEARBOOK_UNLOCK_SECRET` (32 characters or more); while
+  either is missing or malformed it answers 503 and names neither.
+  `YEARBOOK_PRICE_CENTS` is optional (1200 when unset; a malformed value is
+  503, never a silent fallback).
+- Requests must be POST, `application/json`, 256 bytes at most, with an
+  `Origin` naming the host serving the request (zodiacs.org, www, a Vercel
+  deployment, or localhost outside production), https in production, and no
+  `Sec-Fetch-Site` other than `same-origin`. Unknown keys are refused.
+- `checkout` creates a Stripe Checkout Session over the REST API with native
+  `fetch`: mode `payment`, one line item in USD, the metadata
+  `product=almanac-2027`, `edition=2027`, `kind=self|gift`, `success_url`
+  `/2027-yearbook/?session_id={CHECKOUT_SESSION_ID}#unlock` and `cancel_url`
+  `/2027-yearbook/#unlock`. It answers `{ url }` and only ever a
+  `checkout.stripe.com` address.
+- `verify` with a session id reads the session from Stripe and unlocks only a
+  `paid`, `complete` session carrying this product's metadata. With a code it
+  checks the code's signature. It answers
+  `{ unlocked: true, kind, edition: 2027, token, giftCode }`.
+- Back from Stripe, the page asks `verify` with the session id and takes
+  `?session_id=` out of the address (keeping `#unlock`) only once the answer
+  is final: an unlock, or a 400, 402 or 403 refusal, which tells a payer to
+  email admin@zodiacs.org with the day they paid and their checkout email, as
+  the terms do. While the answer cannot be had (offline, 429, 5xx, an answer
+  the device cannot read) the id stays in the address, so a reload asks
+  again, and the page offers Try again (`confirmReturnedSession` in
+  `src/lib/yearbook/checkout-client.ts`). No element answers to `#unlock`, so
+  the page opens at its top while the panel under the chooser fills in below
+  the first screen, then scrolls to it. A payment for yourself from a chart
+  saved here opens that chart with all twelve months by itself, once this tab
+  may read its saved charts, and never over a chart the reader chose while
+  the payment was being confirmed (see "Privacy" above); a gift's
+  buyer is led with "Send the gift" (the phone's share sheet, else the
+  `#gift=` link copied, with words that name no one and no price) and "Print
+  or save gift card", the almanac itself a quiet link.
+- `token` is an HMAC-SHA256 signed pass (`base64url(payload).base64url(mac)`,
+  payload edition, kind and day issued) that the device keeps under
+  `zodiacs.almanac-2027.v1`. `giftCode` (`Z27S-…` for yourself, `Z27G-…` for a
+  gift) is 80 bits of Crockford base32: a 24-bit nonce from the session id and
+  a 56-bit HMAC tag. The same session always gives the same code; a code opens
+  the almanac on any device, for whoever has it.
+- There is no database. Codes and passes are checked by signature alone, so a
+  code is not single-use, and a pass cannot be revoked except by rotating
+  `YEARBOOK_UNLOCK_SECRET` (which invalidates every code and pass issued).
+- The reading is computed on the device, so the unlock is a gate on the
+  device: the island checks the stored pass's shape and edition; only the
+  server can check its signature (`verifyUnlockToken`). The free tools that
+  feed the almanac stay free on their own pages.
+
+## The gift card
+
+- In the offer, "Preview the gift card" opens the card, inside the offer,
+  with the sample code `Z27G-SAMPLE-2027`, which is not a code's shape and
+  opens nothing, marked as a sample on screen and on paper, and a QR code to
+  the page's `#redeem` (which opens the code box). Once a gift bought on this
+  device is unlocked here, "Print or save gift card" opens the same card
+  under the chooser with the real `Z27G-` code and a QR code to
+  `#gift=<code>`, which opens the 2027 almanac directly when scanned.
+- The QR code comes from `src/lib/yearbook/qr.ts`, loaded when the card opens:
+  an ISO/IEC 18004 encoder (byte mode, level M, Reed-Solomon, all eight masks
+  with the penalty rules, the four-module quiet zone, one SVG path), tested
+  against the standard's published vectors and read back by an independent
+  reader in `qr.test.ts`.
+- "Print gift card" sets `data-yb-print="gift-card"` on the root, prints, and
+  clears it on `afterprint` (or at the next touch or key press where a browser
+  never says printing ended). With it, `@media print` shows the card alone,
+  on one page, in dark ink on white; without it, printing leaves the card
+  out and the almanac prints as before.
+
+## The privacy page and the terms
+
+Both pages carry the payment wording only while
+`PUBLIC_YEARBOOK_CHECKOUT_ENABLED` is `1` (the same switch, read at build
+time), and are dated 7 December 2026 so the date is right when it is set.
+The privacy page says Stripe processes the $12 payment on its own checkout
+page and handles the card and the receipt email under its own policy; that
+the server opens the checkout with nothing about the visitor, uses only the
+payment's status and the almanac it was for, answers with a signed unlock
+reference and a code, and stores no record of the payment; that the return
+address carries a checkout reference, which the host's request logs record
+like any address and the page removes at once; and that no birth detail
+reaches the server or Stripe. The terms set out the one-time payment, the
+gift code, digital delivery and refunds by email to admin@zodiacs.org, and
+their limitation of liability no longer calls the whole service free.
+`scripts/legal-pages-copy.test.mjs` holds both branches of both pages.
+
+## Switch-on (needs Dias's yes)
+
+1. Decide the price and the wording, and approve the privacy page and terms
+   text for Stripe as payment processor and refunds, already in place behind
+   the switch (re-date both pages, with their date pins and ledger records,
+   if the wording changes).
+2. In the Stripe dashboard (test mode first): no product setup is needed,
+   since sessions carry their own `price_data`. Optional: a webhook is not
+   used.
+3. In the Vercel project, for **Preview** first: set
+   `PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1`, `STRIPE_SECRET_KEY=sk_test_…` and
+   `YEARBOOK_UNLOCK_SECRET` (`openssl rand -base64 48`). Redeploy, because the
+   public flag is read at build time too.
+4. On the preview: open January from a saved chart, read the February bridge
+   and the offer after it, press "Unlock for myself", pay with Stripe's test
+   card `4242 4242 4242 4242`, and check that the page returns with the
+   session id, removes it from the address, unlocks, shows a `Z27S-` code with
+   Copy code and Email code to myself, opens the saved chart by itself and
+   fills the eleven months in order, with Print and the calendar file
+   disabled until the twelfth is in. Repeat from typed details with the save
+   choice ticked (the chart opens by itself) and unticked (nothing is saved;
+   the chooser asks again). Cut the network before the return once:
+   the id must stay in the address and Try again must confirm it once the
+   network is back. Repeat with "Give it as a gift": the page leads with
+   "Send the gift" and "Print or save gift card"; open the sent `#gift=` link
+   in a private window and check that it opens by itself with no price shown.
+   Check that a tampered code is refused (it fills the code box) and that the
+   calendar file for the full year imports.
+5. Optional: a Vercel Firewall rate-limit rule on `/api/yearbook/` (the
+   handler does not count requests itself; codes are 56-bit signatures).
+6. For **Production**, only with Dias's yes: the same three variables with a
+   live key, then the post-merge check of the live site.
+
+To switch it off again, unset `PUBLIC_YEARBOOK_CHECKOUT_ENABLED` and
+redeploy: the API answers 404 and the page is the January edition again, with
+no price anywhere. Devices already unlocked keep their unlock and their twelve
+months, with no offer panel.
+
+## Verifying
+
+```bash
+node scripts/phase1-scope-guard.mjs
+npx vitest run --exclude '**/._*' src/lib/yearbook/ src/lib/year-sky/ src/lib/year-score/ \
+  tests/api/runtime-imports.test.ts scripts/build-assistant-context.test.mjs \
+  src/lib/motion-contract.test.ts src/lib/phase1-motion-layout-contract.test.ts \
+  scripts/nav-stability.test.mjs scripts/engine-coherence.test.mjs scripts/claims-ledger.test.mjs \
+  scripts/legal-pages-copy.test.mjs scripts/technical-audit-remediation.test.mjs tests/legal-identity.test.ts \
+  src/lib/og-art-cards.test.ts src/strings/seo.test.ts \
+  src/server/result-preview.test.ts src/server/result-preview.share-ref.test.ts \
+  src/server/result-preview.launch-flags.test.ts src/components/StoryCardShare.test.tsx \
+  tests/api/compute-api-vercel.test.ts
+npm run check:consumer-boundary
+npm run data:og:verify
+```
+
+After a build: `node scripts/report-bundles.mjs` (the page has no budget row
+yet; its island loads the engine, the composer and the checkout client only
+on demand) and `node scripts/check-dist.mjs`.

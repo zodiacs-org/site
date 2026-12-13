@@ -14,8 +14,9 @@
  */
 import birthdays from '../data/birthdays.json';
 import precise from '../data/birthdays-precise.json';
-import { decanSpan, type BirthdayEntry } from './birthdays';
-import { formatLongitude } from './signs';
+import { cuspSummary, decanSpan, type BirthdayEntry } from './birthdays';
+import { SIGN_PAINTING_LASTMOD } from './horoscope-template-revision.mjs';
+import { formatLongitude, signBySlug, type Sign } from './signs';
 
 type PreciseDay = {
   lonMin: number;
@@ -74,6 +75,26 @@ export const BIRTHDAY_DE440_MODIFIED_AT = '2026-11-28T00:00:00.000Z';
  * so English and translated birthday pages record the annual refresh in dateModified.
  */
 export const BIRTHDAY_ANNUAL_READING_MODIFIED_AT = '2026-10-07T00:00:00.000Z';
+
+/**
+ * The sign whose painting a date's page shows in its hero: the date's sign, or on a cusp date the sign of the clear
+ * majority of years, else the first of the two.
+ */
+export function birthdayHeroSign(slug: string): Sign | null {
+  const rounded = ROUNDED[slug];
+  if (!rounded) return null;
+  const entry = preciseBirthdayEntry(slug, rounded);
+  if (entry.sign) return signBySlug(entry.sign);
+  if (!entry.cusp) return null;
+  const cusp = cuspSummary(entry.cusp);
+  return cusp.majority ?? cusp.a;
+}
+
+/** The day the hero painting of a date's page last changed its words (SIGN_PAINTING_LASTMOD), if it has. */
+export function birthdayPaintingDates(slug: string): string[] {
+  const painted = SIGN_PAINTING_LASTMOD[birthdayHeroSign(slug)?.slug ?? ''];
+  return painted ? [`${painted}T00:00:00.000Z`] : [];
+}
 
 /** Whether the page for this date prints or draws anything differently than it did from birthdays.json. */
 export function birthdayDegreesChanged(slug: string): boolean {

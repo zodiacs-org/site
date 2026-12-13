@@ -112,7 +112,7 @@ const more = [
   description={description}
   path={path}
   locale={locale}
-  image={locale === 'en' ? `/assets/og/v8/sign/${slug}.jpg` : signArtCard(slug, locale)}
+  image={signArtCard(slug, locale)}
   imageAlt={ui.imageAlt(name)}
   jsonLd={jsonLd}
   sources={sources}

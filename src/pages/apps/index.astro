@@ -35,7 +35,7 @@ const description = 'Explore Zodiacs birth charts, compatibility, occasion cards
           <a class="btn btn--lg" href="#examples">Explore the cards <span class="orb" aria-hidden="true">↓</span></a>
           <a class="textlink" href="#demo">Watch the {tourSeconds}-second tour <span class="arr" aria-hidden="true">→</span></a>
         </div>
-        <p class="apps-hero__note">Made for ChatGPT and Claude. Directory listings are currently in review.</p>
+        <p class="apps-hero__note">Live in ChatGPT. Made for Claude too, where the directory listing is in review.</p>
       </div>
       <figure class="apps-hero__visual">
         <div class="apps-hero__caption apps-hero__measure" aria-hidden="true" data-copy={heroCaption} data-label={`${heroLinkLabel} ↗`}></div>
@@ -47,7 +47,7 @@ const description = 'Explore Zodiacs birth charts, compatibility, occasion cards
     <section class="apps-availability kwrap" aria-labelledby="availability-title">
       <div class="apps-availability__intro"><h2 id="availability-title">Where to find Zodiacs</h2><a class="textlink" href="#connect">Connection options <span class="arr" aria-hidden="true">→</span></a></div>
       <dl>
-        <div><dt>ChatGPT</dt><dd>Directory listing in review</dd></div>
+        <div><dt>ChatGPT</dt><dd>Live in ChatGPT</dd></div>
         <div><dt>Claude</dt><dd>Directory listing in review</dd></div>
         <div><dt>Grok</dt><dd>Template available</dd></div>
       </dl>
@@ -85,7 +85,7 @@ const description = 'Explore Zodiacs birth charts, compatibility, occasion cards
     <section class="apps-connect kwrap ksection" id="connect" aria-labelledby="connect-title">
       <div class="apps-section-head"><div><p class="kicker">Bring Zodiacs into your conversation</p><h2 id="connect-title">Choose your assistant.</h2></div><p>Zodiacs’ public tools need no Zodiacs account. Your assistant’s plan, connection options and regional availability still apply.</p></div>
       <div class="apps-connect__rows">
-        <article><div class="apps-connect__platform"><h3>ChatGPT</h3><p>Directory listing in review</p></div><div><p>The submitted app is awaiting OpenAI’s review. An installation link will appear here after approval.</p><a class="textlink" href="/tools/">Explore the tools on the site <span class="arr" aria-hidden="true">→</span></a></div></article>
+        <article><div class="apps-connect__platform"><h3>ChatGPT</h3><p>Live in ChatGPT</p></div><div><p>Approved by OpenAI and published in ChatGPT’s directory. Open the listing, add Zodiacs, and ask in your own words.</p><a class="textlink" href="https://chatgpt.com/plugins/plugin_asdk_app_6ad073182c5c8191ac05ef000b65058c" target="_blank" rel="noopener">Open Zodiacs in ChatGPT <span class="arr" aria-hidden="true">↗</span></a><p class="apps-connect__link"><a class="textlink" href="/apps/chatgpt/">Steps, prompts and what to expect <span class="arr" aria-hidden="true">→</span></a></p></div></article>
         <article><div class="apps-connect__platform"><h3>Claude</h3><p>Directory listing in review</p></div><div><p>The directory listing is awaiting Anthropic’s review. If your Claude account supports custom connectors, you can connect the public server now.</p><details><summary>Connect through a custom connector</summary><ol><li>In Claude, open <strong>Customize</strong>, then <strong>Connectors</strong>.</li><li>Add a custom connector using this server address:<div class="apps-endpoint"><code id="apps-server-address">https://zodiacs.org/mcp</code><button type="button" data-copy-prompt="apps-server-address" aria-label="Copy Zodiacs server address">Copy</button></div></li><li>Enable Zodiacs in a conversation and try an example prompt above.</li></ol><p>Interactive card support depends on the assistant and version you use.</p></details></div></article>
         <article><div class="apps-connect__platform"><h3>Grok</h3><p>Template available</p></div><div><p>Zodiacs Astrologer is a ready-made template for Grok Bot. It reads your birth chart, transits and horoscope from Zodiacs’ live sky calculations, and links every reading to its page on zodiacs.org.</p><a class="textlink" href="https://x.ai/bot/e0DWoivlUkNRrhEcvBX8G" target="_blank" rel="noopener">Preview and add the template <span class="arr" aria-hidden="true">↗</span></a></div></article>
       </div>
@@ -173,6 +173,7 @@ const description = 'Explore Zodiacs birth charts, compatibility, occasion cards
   .apps-connect h3 { font-family: var(--font-serif); font-weight: 400; font-size: 2rem; margin: 0 0 10px; }
   .apps-connect__platform > p { color: var(--apps-lilac); font-size: .8125rem; }
   .apps-connect__rows > article > div > p { margin-top: 0; }
+  .apps-connect__rows > article > div > p.apps-connect__link { margin: 14px 0 0; }
   .apps-connect__rows p, .apps-connect li, .apps-privacy p { font-size: .9375rem; line-height: 1.75; color: var(--ink-2); }
   .apps-connect summary { cursor: pointer; padding: 12px 0; min-height: 44px; text-decoration: underline; text-underline-offset: 5px; }
   .apps-connect ol { padding-left: 22px; }

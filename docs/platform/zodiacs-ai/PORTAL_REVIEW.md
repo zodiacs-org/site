@@ -1,5 +1,221 @@
 # OpenAI portal review record
 
+## Zodiacs 0.7.5 approved, 9 December 2026, and live, 10 December 2026
+
+Published. Dias approved Zodiacs 0.7.5, with the local Developer 0.3.70, on
+9 December 2026. `zodiacs-sky-0.7.5.zip` is published and live in ChatGPT's
+directory, as a browser session on the listing verified on 10 December 2026,
+when `https://zodiacs.org/mcp` reported 0.7.5 with 27 tools
+(`CHATGPT-LISTING.md`). `zodiacs-developer-0.3.70.zip` remains a local package.
+
+Zodiacs 0.7.5 returns only the communication score and its headline for
+friends, family and colleagues, and a reply about them gives no overall score,
+verdict, attraction or long-term stability. Sign and retrograde checks default
+to the server clock when both the instant and date are omitted, with their
+times in the zone given, or else the assistant's. Ingress and Moon phase
+checks still require a date. All panel addresses are retained.
+
+- `zodiacs-sky-0.7.5.zip`, 231,638 bytes, SHA-256 `1c902a57ad3c0508a9a679a2c1ca2fff70513014cf9a5c1ee824f479edfea2fd`
+- `zodiacs-developer-0.3.70.zip`, 11,094,347 bytes, SHA-256 `b343f2bc94ad6a53937ec24ef6b64a49489cf5b2fcb4315613c2a824b03e7072`
+
+## Zodiacs 0.7.4 prepared, 8 December 2026, and approved, 9 December 2026
+
+Approved, not uploaded. Zodiacs 0.7.4 (`integrations/packages/zodiacs-sky-0.7.4.zip`,
+231,206 bytes, SHA-256 `f177b79a106c77cbf4b8b0302c15bbc8ad89244faf1e8ba87c639209f9dffa40`)
+and Developer 0.3.69 (`zodiacs-developer-0.3.69.zip`, 11,093,471 bytes, SHA-256
+`f4a6b1ff1785e40e1910ccf9d96ae378f23e5d74d2a546fcefc9d349842e3a42`) are built at the owner's
+request of 8 December 2026, after the 0.7.3 card audit found cards taller than
+a first screen, fonts that a host sandbox refused and a sign picker that could
+stay locked, and rebuilt on 9 December 2026 with the final polish. The Sky
+bundle's bytes are the 8 December build's; the Developer bundle, which carries
+the tools' own words, was 11,090,063 bytes. Against 0.7.3 they change:
+
+- every card's first screen: the picture as a 21:9 band (at most 420px wide)
+  with the sign discs inside its faded foot, the answer first with its
+  "Reading confidence NN%" label bold in the meta line where it has one, one
+  or two one-tap next steps that send a question to the chat as the person's
+  own message, and the rest in the fold. At 760px wide with every fold closed
+  each card fits 760px and the daily horoscope 1160px, and no line is said
+  twice (`tests/ai-cards-qa.ts --strict-074`);
+- the panels' fonts: each face loads from `zodiacs.org/fonts/`, with its inline
+  copy added from script only for a face that fails, so no face names a data:
+  URL; `vercel.json` sends `Access-Control-Allow-Origin: *` on `/fonts/`;
+- five panel addresses: `features-v6`, `horoscopes-v10`, `occasions-v13`,
+  `readings-v13` (`readings-v14` with the lunar nodes) and `chart-studio-v9`,
+  with every earlier address still served; `sky-events-v7` is unchanged;
+- the sign picker: its twelve signs open 1.2 seconds after a sign-less result
+  even when the host never says whether the reader is under 18, and the
+  reading that comes back stays softened;
+- the answers: `check_sky_fact` gains an optional `skyAlert`,
+  `get_compatibility` an optional `relationship` input and `relationship`
+  and `question` output fields, and `get_retrograde_for_me` an optional
+  `asked` field, so a card for Mercury alone leads with Mercury on its picture;
+- a comparison of friends, family or colleagues: `get_compatibility`'s
+  description and its `relationship` input say that partners, the default,
+  get the score out of 100 and its verdict first, then attraction,
+  communication and long-term stability, the share link and the partner
+  invitation, and that for friends, family or colleagues the answer opens with
+  how the two tend to interact, communication is its one score, a reply about
+  them leaves out the overall score, its verdict, attraction and long-term
+  stability, and there is no share link, pair page or invitation. Their Sun
+  signs read in the explainer's friendship words, with no pair page label
+  ("Steam"), no couples' line about time alone together and no "partnership";
+  family or colleagues are never called friends;
+- a comparison with a famous person as friends, family or colleagues: its Sun
+  signs' element, polarity and modality lines speak about the two from
+  outside, never in "you", "your" or "each other" ("Listener and anchor. One
+  listens closely and the other keeps things steady."), and it carries no
+  question;
+- the question for colleagues: two people who work together are asked about
+  the work they share, one question for each pair of elements ("Before a
+  deadline, who speeds up and who double-checks?"), never what they have never
+  said to each other or what they need after a hard day; friends and family
+  keep their questions;
+- the bundled `explore-the-sky` skill, whose "Comparing two charts" passes
+  `relationship` and, for friends, family or colleagues, leads with how the two
+  tend to interact and communication alone and never quotes the overall score,
+  its verdict, attraction or long-term stability;
+- the thirteen published definitions, in 30 places across eleven tools (all
+  but `get_capabilities` and `get_sky`), as
+  `src/ai-tools/published-tools.ts` records (`as074`): the four panel
+  addresses in `_meta`, `get_upcoming_events`' title, description and
+  `openai/widgetAccessible`, and the descriptions and fields above. No name,
+  annotation hint, icon or launcher moves;
+- the server instructions' card facts, which open "In a host that shows
+  panels," and say that a comparison of friends, family or colleagues shows
+  on its card how the two tend to interact, communication as its one score
+  and, when neither is a famous person, its question, and that a reply about
+  them leaves out the overall score, its verdict, attraction and long-term
+  stability.
+
+The five positive and three negative review cases are unchanged. On 9
+December 2026 Dias delegated the final approval of Zodiacs 0.7.4: the 30
+`as074` changes, the update to the bundled `explore-the-sky` skill and the
+0.7.4 copy are approved, as `AGENTS.md` records, and the release is ready to
+merge under the strict merge rule, which puts it live at
+`https://zodiacs.org/mcp`. Nothing in the portal was changed: the 0.7.4 bundle
+has not been uploaded to OpenAI, and nothing has been attested or submitted
+there.
+
+## Zodiacs 0.7.3 prepared, 7 December 2026
+
+Not uploaded. Zodiacs 0.7.3 (`integrations/packages/zodiacs-sky-0.7.3.zip`,
+229,415 bytes, SHA-256 `828711709bb8663998afc7490f5177629bd0cc2918a59a2d75bb5bce5971a031`)
+and Developer 0.3.67 (`zodiacs-developer-0.3.67.zip`, 11,043,745 bytes, SHA-256
+`a6f463603c5fbc5ed41ab9c422b2b38aa5b6f0ee4671718c3d3a75c016d6deb6`) are built at the owner's
+request of 7 December 2026, for the first starter prompt, "Is Mercury
+retrograde right now?": its tool, `check_sky_fact`, was one of the four with
+no Zodiacs card, so the answer showed as a plain box. Against 0.7.2 they
+change:
+
+- the sky fact check's card, in the feature cards' panel, now `features-v5`
+  (`features-v4` and every earlier address still served): the owner's
+  picture of Mercury for Mercury's retrograde, the retrograde photograph for
+  any other planet's, the sign's own panel, or the site's full Moon for a
+  Moon phase behind the answer (the two new pictures were the owner's
+  choice on 8 December 2026), the planet's disc, a title that answers at
+  once ("No, Mercury is moving direct"), the fact in one italic line, when
+  the planet next turns and in which sign, one next step, the exact
+  position and the engine receipt behind "More from this check", and at
+  most two actions (the retrogrades guide, the lunar calendar or the sky
+  calendar, then the sky calendar or the method page). Every other picture
+  is a published zodiacs.org asset, and nothing new was generated;
+- the retrogrades for you card, in the same panel: the owner's picture of
+  Mercury when Mercury leads it, with the retrograde photograph kept for
+  Venus and Mars (the owner's request of 8 December 2026). The site's share
+  image and story for a Mercury retrograde show the same picture;
+- the answer itself: optional `headline`, `nextChange` (a retrograde check's
+  next station, from a bounded search that stops at the engine's span) and
+  `nextStep` fields, and links that fit the kind of check;
+- the thirteen published definitions, in `check_sky_fact` only, as
+  `src/ai-tools/published-tools.ts` records (`as073`): the readings icon, the
+  two panel addresses in `_meta` (no launcher: the tool needs a claim to
+  check, so it answers no empty call) and the three optional output fields.
+  No name, title, description, input schema or annotation moves;
+- the features panel's `resources/list` entry, now on every server, since
+  one of the six released tools opens it; the flag-off fixture is recaptured
+  for it.
+
+The five positive and three negative review cases are unchanged. Nothing in
+the portal was changed. Uploading the 0.7.3 bundle to OpenAI and submitting
+it wait for Dias's yes. A merge under the strict merge rule in `AGENTS.md`
+includes the automatic production deploy that follows it.
+
+## Zodiacs 0.7.2 prepared, 4 December 2026, and rebuilt, 7 December 2026
+
+Not uploaded. Zodiacs 0.7.2 (`integrations/packages/zodiacs-sky-0.7.2.zip`,
+228,725 bytes, SHA-256 `32aba6b0b91a0a55f096595319ee37a11ee08865a6685e7961339b4df515462f`)
+and Developer 0.3.66 (`zodiacs-developer-0.3.66.zip`, 11,024,096 bytes, SHA-256
+`36868aee7998c8fb6fce5cd5fd279e727f3b6c6e2744d0a9efc9c35188c34d46`) are built from the
+ZOD-441 branch. Against 0.7.1 they change:
+
+- the listing's words (ZOD-449): the subtitle "Check the sky. Compare charts.",
+  and an About and package description that lead with checking the sky,
+  finding famous people who share your signs and comparing two charts; the
+  About ends on the age rules (no reading for a named child under 13, and
+  teen readings free of adult themes);
+- the listing's starter prompts, now "Is Mercury retrograde right now?",
+  "Which famous people share my Sun or Moon sign?" and "Can my friend and I
+  compare our charts and find something to talk about?", which the server
+  also lists as MCP prompts wherever it offers chart twins and compatibility,
+  and which the welcome for "hi" or "help" leads with (the years it covers
+  now follow in their own coverage statement);
+- the panels: `horoscopes-v9` (the one global launcher, with the same three
+  questions one tap away under the sign picker; until the host settles that
+  the reading is not for someone under 18, the third asks how two Sun signs
+  get along as friends), `sky-events-v7`, `chart-studio-v8` and
+  `occasions-v12` among the thirteen, and `readings-v11`, `readings-v12` and
+  `features-v4` for the later tools, with every earlier address still served;
+- the answers about children and teens: a birth date less than 13 years ago
+  is refused before any question about a sign, a zone or another field, in
+  the same words on `/mcp` and in a direct call; the horoscope panel then
+  shows that refusal alone, with no sign picker; a reading for someone 13 to
+  17 stays softened when another sign is picked in the panel, in whichever
+  order the host delivers the answer and its panel; and a comparison with
+  someone under 18 is refused before the other chart is asked for;
+- the hosted server's other input checks: an argument named `__proto__` is
+  refused, and a request for an unsupported protocol version keeps the SDK's
+  own error;
+- the thirteen published definitions, in four places that
+  `src/ai-tools/published-tools.ts` records: `get_life_milestones`'
+  description ("around midlife"), the four panel addresses above, no
+  launcher on the six occasion tools that need details first, and optional
+  output fields (`skyAlert` and `nextStep` for `get_horoscope`, `headline`
+  and `nextStep` for `get_compatibility`, `nextStep` for `get_famous_chart`);
+- the bundled skill: a description that leads with the questions people ask,
+  the under-13 rule (also in its closing privacy paragraph), the 13 to 17
+  friendship floor, the birth date before the birthplace, tarot named only
+  where the server lists a tarot tool, and `get_solar_return`'s real inputs;
+- the bundled README, which now names the 27 tools production lists, each
+  panel's current address, the five launchers and the starter prompts.
+
+Dias approved these changes on 5 December 2026, and the listing's ZOD-449
+words and starter prompts on 7 December 2026. Both ZIPs were rebuilt on
+7 December for them; none of the earlier 0.7.2 builds was uploaded (Sky:
+230,138 bytes, SHA-256 `9672c9a2a123ea7b55ad95d8cfc012567aeae957c9cde435c833adcffc1d5571`, and
+232,428 bytes, SHA-256 `fa36b437c863808a5287283ce6624fd95a614d61ff51aabf92de28187662e297`;
+Developer: 11,015,237 bytes, SHA-256
+`5921097d7d82e6839cf680d5f84f803ce97d79839200523b5c6e86ed832db6a2`, and
+11,023,803 bytes, SHA-256
+`e8bc995691ddacb43dff8b655d3641eeb16f175f8eab12f5934c900120c44e5a`). The last
+Developer build reads what people write only for the tools its local server
+offers: a call to any other tool gets the SDK's unknown-tool error, as in
+0.3.65, with no format hint and no refusal for a tool it does not have.
+
+The five positive and three negative review cases are unchanged. The
+pre-submission gate (`CHATGPT_GATE=1 GATE_ALLOW_NO_PAGES=1`) serves `/mcp`
+with production's switches for its 27 tools, so the eight feature tools, their
+panel and the starter prompts are checked there as well as on `/mcp/de440`. Its
+scan of each panel's strings sets aside the patterns a panel rewrites out of
+its own copy (the features panel turns "trade" into "exchange"), and still reads
+what replaces them. On 7 December it passed with no failure against this
+build (71 tests, and one skipped: the listing pages, which need a site build),
+checking the starter prompts on both routes, the three questions under the
+sign picker for an adult and the friendship question in place of the third
+when the reader's age is not settled, each at least 44px on a 375px phone.
+Nothing in the portal was changed. An upload, a submission and the production
+deploy that a rescan would see all wait for Dias's yes.
+
 ## Tool copy checked after R44, 28 October 2026
 
 Dias approved a rescan so that the app's copy of the tools would match

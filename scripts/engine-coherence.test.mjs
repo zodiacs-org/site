@@ -129,6 +129,7 @@ const PYTHON_NON_SITE_WRITERS = new Map([
   ['scripts/accuracy-audit/report.py', { sha256: '693ba59e12b29289e37547c6fc5f7ef70e374e34a6538b7d95c3c17652ae4a4b', reason: 'formats accuracy audit results under docs/accuracy-audit-2026-11/' }],
   ['scripts/accuracy-audit/run_all.py', { sha256: '79cac8915b7055fb13d4bf177007a8f17c1c002487975605363823fec9f6a285', reason: 'orchestrates the accuracy audit under docs/accuracy-audit-2026-11/' }],
   ['scripts/accuracy-audit/truth.py', { sha256: '6a84b2a8b8ba9edc28c8296a728130d5932b59fe35a2b2f78240f4f617621ea6', reason: 'computes NASA reference event instants under docs/accuracy-audit-2026-11/' }],
+  ['scripts/build-hero-clip-cancer.py', { sha256: 'abbba5b555c9c4e2d3e433f6389a3225c9e19556ed097b35410cdd67c74b19ca', reason: 'reads the approved hero clip and the Cancer icon and writes the patched clip and its report outside the repository, for scripts/build-hero-film.mjs' }],
   ['scripts/moon-distances-de421.py', { sha256: 'cf17a0646b98b02f6d6f923dcc05f4eeb0b469d02c7c3a2a88fd86d4cd02701d', reason: 'reads src/data/sky.json and src/data/moon-distances.json and writes the fixture under scripts/fixtures/moon-distances/' }],
   ['scripts/package-ai-integrations.py', { sha256: 'ca4a00cfdce9ce12870484d6ab62e480959dfbae7495056e95d036350ca82093', reason: 'packages review zip archives under integrations/packages/' }],
 ]);
@@ -462,6 +463,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ["src/layouts/Base.astro", {
     exprs: [
+      "<script is:inline set:html={PROFILE_ACCESS_HEAD_SCRIPT} />",
       "<script is:inline data-profile-access-loader set:html={accountAccessLoader} />",
       "import('/assets/webmcp-register.js?v=calculators-1')",
       "document.createElement('script')",
@@ -469,7 +471,8 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       "navigator.serviceWorker.register('/sw.js', { scope: '/' })",
     ],
     bindings: [
-      { name: 'accountAccessLoader', exact: ["const accountAccessLoader = accountSyncV2Enabled && !accountAccessEager\n  ? profileAccessLoaderScript({\n    notifyHome: props.path === '/',\n    src: import.meta.env.DEV ? PROFILE_ACCESS_DEV_ENTRY : PROFILE_ACCESS_CHUNK_PLACEHOLDER,\n    keys: profileAccessMarkerKeys({\n      supabaseAuthKey: supabaseAuthStorageKeyName(import.meta.env.PUBLIC_SUPABASE_URL),\n      ownerKey: ACCOUNT_V2_LOCAL_OWNER_KEY,\n      retainedOwnerKey: ACCOUNT_V2_RETAINED_OWNER_KEY,\n      profileKeys: [...ACCOUNT_BOUNDARY_PROFILE_KEYS, PROFILE_SUN_SIGN_KEY],\n    }),\n  })\n  : null"] },
+      { name: 'PROFILE_ACCESS_HEAD_SCRIPT', exact: ["import PROFILE_ACCESS_HEAD_SCRIPT from '../lib/account-v2/profile-access-page'"] },
+      { name: 'accountAccessLoader', exact: ["const accountAccessLoader = accountSyncV2Enabled && !accountAccessEager\n  ? pageProfileAccessLoader(import.meta.env.DEV, import.meta.env.PUBLIC_SUPABASE_URL, props.path === '/')\n  : null"] },
     ],
     reason: 'loads built /assets/webmcp-register.js (from src/lib/webmcp/register.ts), reviewed Plausible analytics, hardened /_vercel/insights/script.js web analytics, account-sync presence loader, and /sw.js service worker',
   }],
@@ -590,8 +593,14 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'injects the reviewed DOM-only saved-result hash forwarder',
   }],
   ["src/pages/today/index.astro", {
-    exprs: ["import.meta.glob<{ default: TransitCatalog }>('../../data/transits-*.json', { eager: true })"],
-    reason: 'loads static monthly JSON transit catalogs under src/data/ and renders static planet and aspect SVG glyphs',
+    exprs: [
+      "import.meta.glob<{ default: TransitCatalog }>('../../data/transits-*.json', { eager: true })",
+      "<script type=\"module\" is:inline set:html={`${todayCardsScript}\\nbootTodayCards(document, window);`}>",
+    ],
+    bindings: [
+      { name: 'todayCardsScript', exact: ["import default from '../../lib/today/cards.mjs?raw'"] },
+    ],
+    reason: 'loads static monthly JSON transit catalogs under src/data/, renders static planet and aspect SVG glyphs, and inlines src/lib/today/cards.mjs (Today\'s cards: no imports, DOM, Intl and localStorage only) as text',
   }],
   ["src/precision-preview/app.src.mjs", {
     exprs: ["new Worker(new URL('./worker.mjs', import.meta.url), { type: 'module' })"],
@@ -1811,7 +1820,7 @@ describe('the engine coherence ledger', () => {
       ['src/lib/compute-api/elections.ts', { symbols: ['signChange', 'lastAspectBefore', 'voidSpans', 'moonIngressInstants', 'houseSampleAt', 'angularSpans'], sha256: '06a04000c54284a84183eba7a7aba179c1d73b0f5bcb89eed4c9d6083025f905' }],
       ['src/lib/engine/lite.ts', { symbols: ['daysSinceJ2000', 'sunLongitude', 'moonLongitude', 'moonPhaseAngle', 'moonIllumination', 'moonPhaseName'], sha256: '3917e337ff068a0a7121eea11cea8dd982378310b60d55088fe3805d5dedf1bd' }],
       ['src/lib/engine/obliquity.ts', { symbols: ['ARGUMENTS', 'MULTIPLIERS', 'DE_COEFF_TEXT', 'DE_OFFSET', 'deCoeffs', 'trueObliquity'], sha256: 'b54d6ed492cde042bcf91ba85b909947c547965af765681a08898e3542af1db6' }],
-      ['src/lib/engine/transit-scan-core.ts', { symbols: ['refineLongitudeExtremum', 'stationBreakpoints', 'scanTransitContactsWith'], sha256: 'c664d9b7540e73250b03548598f93446918f69a96c020a386d83e330678c4a32' }],
+      ['src/lib/engine/transit-scan-core.ts', { symbols: ['refineLongitudeExtremum', 'stationBreakpoints', 'scanTransitContactsWith'], sha256: '3ad1530c83545170b9bc261bdc04c8f1a4dae3a43cfcec2c1e1a1ab74e0fe837' }],
       ['src/lib/engine/transit-window-core.ts', { symbols: ['makeTrajectory', 'createTransitWindowScanner'], sha256: 'c8b79fbb598ca9e6bdc788542c3a071d705f90eb2a74d72339e65db7c4460744' }],
       ['src/lib/events/watch.ts', { symbols: ['equationOfTimeMinutes', 'antisolarLongitude', 'angularGap'], sha256: '48a6726095269e0a80fdc665cbf7709801c16c40d6699f4ae85e47672e7ef0bc' }],
       ['src/lib/good-days/find.ts', { symbols: ['retroFlags', 'daySkies', 'retrogradePeriods'], sha256: '7f63fd55f2e31328a21474c24dae7b832a226858623a0c783eb85191656e3011' }],

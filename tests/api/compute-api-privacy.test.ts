@@ -539,6 +539,9 @@ describe('the site and the compute API', () => {
       // The hosted answers' 48-hour sky alert (ZOD-439) finds new and full Moons, stations and sign changes with the
       // event search get_upcoming_events runs, server-side; its test holds the alert to that search's own times.
       'src/ai-tools/sky-alerts.ts', 'src/ai-tools/answer-delight.test.ts',
+      // check_sky_fact's next turn (0.7.3) finds a planet's next station with the same station search, server-side;
+      // the card's module (sky-fact.ts) never imports it.
+      'src/ai-tools/features/sky-fact-station.ts',
     ]);
     // The local MCP adapter bundles the compute API's own parsers and
     // calculations into examples/mcp-server/server.mjs and runs them on the

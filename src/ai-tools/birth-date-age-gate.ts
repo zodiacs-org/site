@@ -5,6 +5,7 @@
  *
  * A birth date is read only to decide; it is never stored, logged or echoed back.
  */
+import { parseCivilDate } from '../lib/time/civil-date';
 import { birthDateRefusal } from '../lib/birth-date-policy';
 import { NATAL_MIN_YEAR } from './features/natal-chart';
 
@@ -71,8 +72,15 @@ function writtenDateReadings(text: string): Reading[] {
 function calendarDay({ year, month, day }: Reading): string | null {
   const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
   const daysInMonth = month === 2 ? (leap ? 29 : 28) : [4, 6, 9, 11].includes(month) ? 30 : 31;
-  if (year < NATAL_MIN_YEAR || day > daysInMonth) return null;
+  if (year < NATAL_MIN_YEAR || month < 1 || month > 12 || day < 1 || day > daysInMonth) return null;
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/** A canonical date has one order. For other spellings, keep only real calendar interpretations. */
+export function calendarDateCandidates(value: unknown): string[] {
+  if (typeof value !== 'string' || value.length > 64) return [];
+  if (/^\d{4}-\d{2}-\d{2}$/u.test(value)) return parseCivilDate(value) ? [value] : [];
+  return writtenDateReadings(value.trim()).map(calendarDay).filter((day): day is string => day !== null);
 }
 
 /**

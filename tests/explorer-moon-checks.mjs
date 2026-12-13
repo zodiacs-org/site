@@ -13,6 +13,7 @@
  * surface, so a sign inferred from the noon reference alone still fails here.
  */
 import { mkdir } from 'node:fs/promises';
+import { openBirthDetails } from './birth-details-disclosure.mjs';
 
 const TIMEOUT = 30_000;
 /** The Moon's two signs over the London boundary date, in the order it took them. */
@@ -40,6 +41,7 @@ async function waitForResult(page) {
 }
 
 async function recompute(page, date, known) {
+  await openBirthDetails(page);
   await page.locator('#birth-date').fill(date);
   await page.locator('.field__toggle input[type="checkbox"]').setChecked(!known);
   if (known) await page.locator('#birth-time').fill('12:00');

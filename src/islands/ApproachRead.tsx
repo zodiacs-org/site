@@ -150,7 +150,7 @@ export default function ApproachRead({
           <span class="orb" aria-hidden="true">{shareState === 'saved' ? '✓' : '↗'}</span>
         </button>
       </header>
-      {!chart.input.timeKnown && <p class="field__help" data-card-no-time>Without a birth time, the image uses the sky at 12:00 UTC on your birth date, so on a day a planet changes sign it can show a different sign from this page.</p>}
+      {!chart.input.timeKnown && <p class="field__help" data-card-no-time>Without a birth time, this page reads the sky at noon where you were born, and the image the sky at 12:00 UTC on your birth date, so the image says nothing about your birthplace. On a day a planet changes sign, the two can show different signs.</p>}
       <p class="calc__approach-intro">
         A practical guide to making a good first move, saying things so they land, building trust,
         and keeping pressure from becoming conflict.

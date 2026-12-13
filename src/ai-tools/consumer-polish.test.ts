@@ -546,7 +546,10 @@ describe('Wave 2: come-back hooks, the remaining edge cases and warmer readings'
         const data = await run('get_horoscope', { sign, date }, atCentre);
         expect(data.status, `${sign} ${date}`).toBe('available');
         const preview = nextDayPreview(window, sign, 'general', date, centre)!;
-        expect(data.message, `${sign} ${date}`).toBe([preview, ...await extras(data, false, preview)].join(' '));
+        // The message ends on the next day's Moon; the sky alert and the next step have their own fields (0.7.2).
+        expect(data.message, `${sign} ${date}`).toBe(preview);
+        const added = await extras(data, false, preview);
+        expect({ skyAlert: data.skyAlert, nextStep: data.nextStep }, `${sign} ${date}`).toEqual({ skyAlert: added.skyAlert, nextStep: added.nextStep });
         const next = window.evidence[`fact:${addDays(date, 1)}:body:moon:1200z`];
         // The next day's own edition decides it: a Moon receipt that another reading cites is not a published reading.
         if (dates.includes(addDays(date, 1))) {
@@ -559,12 +562,16 @@ describe('Wave 2: come-back hooks, the remaining edge cases and warmer readings'
         }
         clean(data, `${sign} ${date}`);
         const minor = await run('get_horoscope', { sign, date, birthDate: '2010-05-10' }, atCentre);
-        expect(minor.message, `${sign} ${date} under 18`).toBe([softenMinorServer(softenHealth(preview)), ...await extras(minor, true, softenMinorServer(softenHealth(preview)))].join(' '));
-        expect(minor.message, `${sign} ${date} under 18`).not.toMatch(ROMANCE);
+        expect(minor.message, `${sign} ${date} under 18`).toBe(softenMinorServer(softenHealth(preview)));
+        const minorAdded = await extras(minor, true, softenMinorServer(softenHealth(preview)));
+        expect({ skyAlert: minor.skyAlert, nextStep: minor.nextStep }, `${sign} ${date} under 18`).toEqual({ skyAlert: minorAdded.skyAlert, nextStep: minorAdded.nextStep });
+        expect([minor.message, minor.skyAlert ?? '', minor.nextStep ?? ''].join(' '), `${sign} ${date} under 18`).not.toMatch(ROMANCE);
       }
     }
-    // A week has no next day to look at: only the personal week a birth date gives.
-    expect((await run('get_horoscope', { sign: 'leo', period: 'week' }, atCentre)).message).toBe('A birth date turns this into a personal forecast for your week.');
+    // A week has no next day to look at: only the personal week a birth date gives, as its next step.
+    const week = await run('get_horoscope', { sign: 'leo', period: 'week' }, atCentre);
+    expect(week.message).toBeUndefined();
+    expect(week.nextStep).toBe('A birth date turns this into a personal forecast for your week.');
   }, 120_000);
 
   it('says whether tomorrow\'s Moon has changed sign, in work\'s words for a career reading, and invents none', () => {
@@ -892,7 +899,8 @@ describe('Wave 2: come-back hooks, the remaining edge cases and warmer readings'
     expect((await run('get_birthday', { date: '04-02' })).decan.text).toBe('The second decan of Aries (10° to 20°), whose traditional ruler is the Sun: tradition reads it as adding warmth and confidence to Aries.');
     expect((await run('get_birthday', { date: '11-29' })).decan.text).toBe('The first decan of Sagittarius (0° to 10°), whose traditional ruler is Jupiter: tradition reads it as adding generosity and a wider view to Sagittarius.');
     expect((await run('get_birthday', { date: '03-30' })).decan.text).toMatch(/ \(traditional rulers Mars and the Sun\), read as adding drive and courage or warmth and confidence\.$/u);
-    const when = (instant: string) => `${new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(instant))} at ${instant.slice(11, 16)} UTC`;
+    // To the nearest minute, as every tool shows a sky event (0.7.2, ./minute.ts).
+    const when = (instant: string) => { const shown = new Date(Math.round(Date.parse(instant) / 60_000) * 60_000); return `${new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(shown)} at ${shown.toISOString().slice(11, 16)} UTC`; };
     const nextUp = (event: { title: string; start: string; end: string | null }) => (event.end
       ? `Next up: ${event.title}, from ${when(event.start)} to ${when(event.end)}.`
       : `Next up: the ${event.title.charAt(0).toLowerCase()}${event.title.slice(1)} on ${when(event.start)}.`);

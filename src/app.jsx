@@ -4903,6 +4903,257 @@
       );
     }
 
+    // ── The Sign Edition: the story before the market (ZOD-427) ─────
+    // The first screen shows one sign's artwork, its heritage line and three
+    // plain answers before any price or purchase control; the bag, the
+    // runway's prices and the leaderboard sit one step below. The sign is the
+    // visit's own (Zodiacs() chooses it: a ?sign= link, else the Sun sign this
+    // device saved once profile access is verified, else the season's).
+    // Choosing another here changes the shared choice and nothing else: it
+    // never writes the address bar or storage, and only a sign someone picks
+    // is counted, never the one the visit opened with. The no-JavaScript shell
+    // renders the same markup (scripts/astrofolio-edition.mjs), so the first
+    // screen holds still when the application takes over. The sizes name what
+    // the figure paints, so a 3x phone takes the 768 artwork and a 2x desktop
+    // the 1024 (the derivation is beside the shell's copy).
+    const EDITION_ART_SIZES = '(max-width: 492px) calc(61vw - 21px), (max-width: 600px) 280px, (max-width: 900px) 380px, 440px';
+    const EDITION_EXPLAIN = Object.freeze([
+      { term: 'What it is', text: 'One of twelve official Zodiac tokens, one for each sign, with its own artwork and a public record you can check.' },
+      { term: 'What it is not', text: 'Not a reading, a forecast or financial advice. Prices can swing sharply and may fall to zero.' },
+      { term: 'Zero pressure', text: 'The astrology tools and guides stay free whether you buy or not. Buying never adds Race points.' },
+    ]);
+    const editionWarmed = new Set();
+
+    function editionNature(item) {
+      return `${item.modality} ${item.element.toLowerCase()} sign`;
+    }
+
+    function editionTag(item, savedSign, seasonTicker) {
+      if (item.asset.sign === savedSign) return 'Your sign';
+      if (item.ticker === seasonTicker) return 'In season now';
+      return '';
+    }
+
+    // The three artwork tiers (scripts/build-figure-assets.mjs), as the shell
+    // offers them. The browser takes the lightest that covers what is painted.
+    function artworkSrcset(slug) {
+      return `/assets/sculptures/512/${slug}.webp 512w, /assets/sculptures/768/${slug}.webp 768w, /assets/sculptures/1024/${slug}.webp 1024w`;
+    }
+
+    // The artwork starts downloading as a pointer settles on its disc (a
+    // short hover, or a press), so the frame usually has it by the time the
+    // choice lands. A pointer sweeping across the row fetches nothing, and
+    // Save-Data fetches nothing ahead.
+    function warmEditionArt(item) {
+      const slug = item?.asset?.sign;
+      if (!slug || editionWarmed.has(slug) || navigator.connection?.saveData) return;
+      editionWarmed.add(slug);
+      const image = new Image();
+      image.decoding = 'async';
+      image.sizes = EDITION_ART_SIZES;
+      image.srcset = artworkSrcset(slug);
+      image.src = `/assets/sculptures/512/${slug}.webp`;
+    }
+
+    function EditionLayer({ item, shown, wanted, onReady }) {
+      const slug = item.asset.sign;
+      const figureRef = useRef(null);
+      const [failed, setFailed] = useState(false);
+      // A picture already in the cache never fires load again, so a wanted
+      // layer reports itself as soon as its picture is complete.
+      useEffect(() => {
+        const image = figureRef.current;
+        if (wanted && (failed || (image?.complete && image.naturalWidth > 0))) onReady(slug);
+      }, [wanted, failed, slug, onReady]);
+      return (
+        <div
+          className={'edition__layer' + (shown ? ' is-shown' : '')}
+          data-edition-layer={slug}
+          aria-hidden={shown ? undefined : 'true'}
+          style={{ '--sign': item.hue }}
+        >
+          <img className="edition__stars" src={`/assets/constellations/${slug}.svg`} width="720" height="460" alt="" decoding="async" />
+          {failed ? (
+            <span className="edition__fallback" role="img" aria-label={`${item.name} artwork unavailable; ${item.symbol} symbol shown`}>{item.symbol}</span>
+          ) : (
+            <img
+              ref={figureRef}
+              className="edition__figure"
+              src={`/assets/sculptures/512/${slug}.webp`}
+              srcSet={artworkSrcset(slug)}
+              sizes={EDITION_ART_SIZES}
+              width="512"
+              height="512"
+              alt={`${item.name} Zodiac artwork`}
+              decoding="async"
+              onLoad={() => { if (wanted) onReady(slug); }}
+              onError={() => setFailed(true)}
+            />
+          )}
+        </div>
+      );
+    }
+
+    // The chosen sign's picture rises into the frame once it has loaded, over
+    // the one it replaces, which then leaves. Until it arrives the old picture
+    // stays, so the frame is never empty and nothing in it moves the page.
+    function EditionArt({ item }) {
+      const wanted = item.asset.sign;
+      const wantedRef = useRef(wanted);
+      wantedRef.current = wanted;
+      const [shown, setShown] = useState(wanted);
+      const [layers, setLayers] = useState(() => [wanted]);
+      useEffect(() => {
+        setLayers((current) => (current.includes(wanted) ? current : [...current.filter((slug) => slug === shown), wanted]));
+      }, [wanted, shown]);
+      const onReady = useCallback((slug) => {
+        if (slug === wantedRef.current) setShown(slug);
+      }, []);
+      useEffect(() => {
+        if (shown !== wanted || layers.length < 2) return undefined;
+        const timer = window.setTimeout(() => setLayers([shown]), 400);
+        return () => window.clearTimeout(timer);
+      }, [shown, wanted, layers.length]);
+      return (
+        <figure className="edition__art">
+          {layers.map((slug) => (
+            <EditionLayer
+              key={slug}
+              item={SIGNS.find((candidate) => candidate.asset.sign === slug) ?? item}
+              shown={slug === shown}
+              wanted={slug === wanted}
+              onReady={onReady}
+            />
+          ))}
+          <figcaption className="edition__credit">Star positions: HYG Database v4.0, CC BY-SA 4.0.</figcaption>
+        </figure>
+      );
+    }
+
+    function CampaignEdition({ sign, setActive, savedSign }) {
+      const seasonTicker = useCurrentSeason()?.sign.ticker ?? '';
+      const pickerRef = useRef(null);
+      const intentRef = useRef(0);
+      const [instant, setInstant] = useState(false);
+      useEffect(() => () => window.clearTimeout(intentRef.current), []);
+      const activeIndex = Math.max(0, SIGNS.findIndex((item) => item.ticker === sign.ticker));
+      const choose = (index, keyboard = false) => {
+        const next = SIGNS[Math.min(SIGNS.length - 1, Math.max(0, index))];
+        if (!next) return;
+        // A keyboard choice changes at once; a pointer's choice crossfades.
+        setInstant(keyboard);
+        if (keyboard) {
+          window.requestAnimationFrame(() => {
+            pickerRef.current?.querySelector(`[data-edition-sign="${next.asset.sign}"]`)?.focus({ preventScroll: true });
+          });
+        }
+        if (next.ticker === sign.ticker) return;
+        setActive(next.ticker);
+        trackAnalytics('registry_sign_selected', { sign: next.asset.sign, source: 'consumer_edition' });
+      };
+      const onPickerKeyDown = (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        const columns = Number.parseInt(window.getComputedStyle(pickerRef.current)
+          .getPropertyValue('--edition-columns'), 10) || SIGNS.length;
+        const moves = {
+          ArrowRight: Math.min(SIGNS.length - 1, activeIndex + 1),
+          ArrowLeft: Math.max(0, activeIndex - 1),
+          ArrowDown: activeIndex + columns < SIGNS.length ? activeIndex + columns : activeIndex,
+          ArrowUp: activeIndex >= columns ? activeIndex - columns : activeIndex,
+          Home: 0,
+          End: SIGNS.length - 1,
+        };
+        if (!(event.key in moves)) return;
+        event.preventDefault();
+        choose(moves[event.key], true);
+      };
+      return (
+        <section
+          id="edition"
+          className={'edition' + (instant ? ' is-instant' : '')}
+          aria-labelledby="edition-title"
+          data-edition={sign.asset.sign}
+          style={{ '--sign': sign.hue }}
+        >
+          <div className="edition__inner">
+            <header className="edition__head">
+              <p className="edition__kicker">Astrofolio</p>
+              <h1 id="edition-title">Every sign has a story.</h1>
+            </header>
+            {/* A revoked sign must leave immediately, even during an artwork crossfade. */}
+            <EditionArt key={savedSign} item={sign} />
+            <div className="edition__stories">
+              {SIGNS.map((item) => {
+                const on = item.ticker === sign.ticker;
+                return (
+                  <div
+                    key={item.ticker}
+                    className={'edition__story' + (on ? ' is-active' : '')}
+                    data-edition-story={item.asset.sign}
+                    style={{ '--sign': item.hue }}
+                    aria-hidden={on ? undefined : 'true'}
+                    inert={on ? undefined : ''}
+                  >
+                    <p className="edition__meta">
+                      <b>{ROMAN[item.order - 1]}</b>
+                      <span>{consumerSignDateLabel(item)}</span>
+                      <span className="edition__tag" data-edition-tag="">{editionTag(item, savedSign, seasonTicker)}</span>
+                    </p>
+                    <h2 className="edition__name">{item.name}</h2>
+                    <p className="edition__nature">{editionNature(item)}</p>
+                    <p className="edition__bio">{item.shortBio}</p>
+                    <p className="edition__links">
+                      <a className="edition__record" href={registryProfilePath(item)}><span>See the {item.name} record</span><span aria-hidden="true">→</span></a>
+                      <a className="edition__guide" href={`/${item.asset.sign}/`}>Read the free {item.name} guide</a>
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+            <div
+              className="edition__picker"
+              ref={pickerRef}
+              role="group"
+              aria-label="Choose a sign"
+              onKeyDown={onPickerKeyDown}
+            >
+              {SIGNS.map((item, index) => {
+                const selected = item.ticker === sign.ticker;
+                return (
+                  <button
+                    key={item.ticker}
+                    type="button"
+                    className="edition__sign"
+                    data-edition-sign={item.asset.sign}
+                    aria-label={`${item.name}, ${consumerSignDateLabel(item)}`}
+                    aria-pressed={selected}
+                    tabIndex={selected ? 0 : -1}
+                    style={{ '--sign': item.hue }}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType !== 'mouse') return;
+                      window.clearTimeout(intentRef.current);
+                      intentRef.current = window.setTimeout(() => warmEditionArt(item), 120);
+                    }}
+                    onPointerLeave={() => window.clearTimeout(intentRef.current)}
+                    onPointerDown={() => warmEditionArt(item)}
+                    onClick={() => choose(index)}
+                  >
+                    <img src={`/assets/zodiac-icons/48/${item.asset.sign}.webp`} width="48" height="48" alt="" decoding="async" />
+                  </button>
+                );
+              })}
+            </div>
+            <dl className="edition__explain">
+              {EDITION_EXPLAIN.map(({ term, text }) => (
+                <div key={term} className="edition__box"><dt>{term}</dt><dd>{text}</dd></div>
+              ))}
+            </dl>
+            <p className="edition__onward"><a href="#official-twelve"><span>See all twelve and how buying works</span><span aria-hidden="true">↓</span></a></p>
+          </div>
+        </section>
+      );
+    }
+
     function CampaignHero({ motionPaused, setMotionPaused }) {
       const season = useCurrentSeason()?.sign ?? SIGNS[0];
       const heroRef = useRef(null);
@@ -4971,7 +5222,7 @@
             <div className="campaign-hero__film" ref={filmRef} data-playing={playing ? 'true' : 'false'}>
               <picture className="campaign-hero__poster">
                 <source srcSet={CAMPAIGN_FILM.posterAvif} type="image/avif" />
-                <img src={CAMPAIGN_FILM.posterWebp} width="1080" height="1920" alt="" decoding="async" />
+                <img src={CAMPAIGN_FILM.posterWebp} width="1080" height="1920" alt="" loading="lazy" decoding="async" />
               </picture>
               <video
                 ref={videoRef}
@@ -5012,7 +5263,7 @@
                   <small><strong style={{ color: season.hue }}>{season.name}</strong> Season</small>
                 </span>
               </div>
-              <h1 id="campaign-hero-title">Twelve signs. Twelve tokens.</h1>
+              <h2 id="campaign-hero-title">Twelve signs. Twelve tokens.</h2>
               <p>One for every sign, each with its own design and a public record. Find yours, then buy it in the Fomo app.</p>
               <div className="campaign-hero__actions">
                 <a className="campaign-button campaign-button--light" href="#the-twelve">
@@ -5110,7 +5361,7 @@
             <img
               className="campaign-look__figure"
               src={`/assets/sculptures/512/${slug}.webp`}
-              srcSet={`/assets/sculptures/512/${slug}.webp 512w, /assets/sculptures/1024/${slug}.webp 1024w`}
+              srcSet={artworkSrcset(slug)}
               sizes="(max-width: 900px) 72vw, 380px"
               width="512"
               height="512"
@@ -5619,25 +5870,31 @@
       );
     }
 
-    // The bag follows the selected sign from the first screen. On wide
-    // screens it rests while the runway (where every look has its own
-    // button) fills the screen; on phones the looks carry no buttons, so the
-    // bag stays over the runway, follows the look in view, and its sign opens
-    // a sheet of all twelve. It rests over the closing notice and footer.
+    // The bag follows the selected sign one step below the story: it rests
+    // while the edition holds the screen (ZOD-427), so the first screen
+    // carries no purchase control. On wide screens it also rests while the
+    // runway (where every look has its own button) fills the screen; on
+    // phones the looks carry no buttons, so the bag stays over the runway,
+    // follows the look in view, and its sign opens a sheet of all twelve. It
+    // rests over the closing notice and footer. It is measured before the
+    // first paint, so it never shows on the edition and then slides away.
     function CampaignBag({ sign, batch, onPick }) {
-      const [shown, setShown] = useState(true);
+      const [shown, setShown] = useState(false);
       const phone = useMediaMatch(CAMPAIGN_PHONE_QUERY);
       const sheetRef = useRef(null);
       const openerRef = useRef(null);
-      useEffect(() => {
+      useLayoutEffect(() => {
         let frame = 0;
         const paint = () => {
           frame = 0;
           const viewport = window.innerHeight;
           const stage = campaignStageActive();
+          const edition = document.getElementById('edition');
           const runway = document.getElementById('the-twelve');
           const ending = document.querySelector('.consumer-campaign > .ftr') ?? document.querySelector('#main ~ .zfooter');
           let next = true;
+          // Buying waits until the edition has mostly left the screen.
+          if (edition && edition.getBoundingClientRect().bottom > viewport * 0.4) next = false;
           if (runway && !matchesMedia(CAMPAIGN_PHONE_QUERY)) {
             const rect = runway.getBoundingClientRect();
             const covering = stage
@@ -7431,26 +7688,37 @@
       security: 'safety-evidence'
     };
 
+    function openingEditionTicker() {
+      // Keep a disc selected before React mounted, then honour a shared link.
+      const picked = validTerminalSign(document.getElementById('edition')?.dataset.editionPicked);
+      const requested = new URLSearchParams(window.location.search).get('sign');
+      return (picked || validTerminalSign(requested))?.ticker ?? '';
+    }
+
+    function verifiedEditionSign() {
+      // Static wing pages can lack the account coordinator and its root attribute.
+      return readProfileSunSign(
+        () => window.zodiacsProfileAccess?.canRead() === true,
+        (slug) => SIGNS.some((item) => item.asset.sign === slug),
+      );
+    }
+
+    function subscribeEditionSign(refresh) {
+      const events = ['zodiacs:profile-access', 'zodiacs:profile-sun-sign', 'storage', 'pageshow'];
+      events.forEach((event) => window.addEventListener(event, refresh));
+      return () => events.forEach((event) => window.removeEventListener(event, refresh));
+    }
+
     function Zodiacs() {
       const technical = REGISTRY_VIEW === 'technical';
       const pro = REGISTRY_VIEW === 'terminal-pro';
       const [motionPaused, setMotionPaused] = useState(() => { try { return sessionStorage.getItem('zodiacs:motion-paused') === '1'; } catch { return false; } });
-      const [activeTicker, setActiveTicker] = useState(
-        () => {
-          try {
-            const requested = new URLSearchParams(window.location.search).get('sign') || '';
-            const shared = validTerminalSign(requested);
-            if (shared) return shared.ticker;
-            const saved = window.localStorage.getItem('zodiacs:today-sun-sign:v1');
-            const personal = validTerminalSign(saved);
-            if (personal) return personal.ticker;
-          } catch { /* malformed query: season remains the safe default */ }
-          return currentSeason()?.sign.ticker ?? SIGNS[0].ticker;
-        }
-      );
-      // The runway starts from the sign the visit opened with; later
-      // selections move along it rather than reordering it.
-      const [anchorTicker] = useState(activeTicker);
+      const [openingTicker] = useState(openingEditionTicker);
+      const [pickedTicker, setActiveTicker] = useState('');
+      const savedSign = React.useSyncExternalStore(subscribeEditionSign, verifiedEditionSign);
+      const [openingSeason] = useState(() => currentSeason()?.sign.ticker ?? SIGNS[0].ticker);
+      const anchorTicker = openingTicker || validTerminalSign(savedSign)?.ticker || openingSeason;
+      const activeTicker = pickedTicker || anchorTicker;
       const sign = useMemo(
         () => SIGNS.find(s => s.ticker === activeTicker) ?? SIGNS[0],
         [activeTicker]
@@ -7736,6 +8004,7 @@
           <div className="grain" aria-hidden="true" />
           <Header />
           <main id="main" className="zd consumer-registry consumer-campaign">
+            <CampaignEdition sign={sign} setActive={setActiveTicker} savedSign={savedSign} />
             <div className="campaign-stack">
               <CampaignHero motionPaused={motionPaused} setMotionPaused={setMotionPaused} />
               <CampaignBag sign={sign} batch={consumerMarket} onPick={pickFromBag} />

@@ -446,6 +446,10 @@ async function drive(BASE, browser) {
   const emptyCls = await measuredCls(empty);
   check('empty Today hydration has exactly zero CLS', emptyCls === 0, String(emptyCls));
   check('no-chart state is honest', await empty.getByText('No saved chart on this device.').isVisible());
+  check(
+    'a first visit with no sign shows no visit count',
+    await empty.locator('.today-streak').evaluate((node) => node.hasAttribute('data-ready') && getComputedStyle(node).visibility === 'hidden'),
+  );
   check('no-chart state renders all twelve sign notes', await empty.locator('#today-sun-sign-reading [data-today-sun-sign]').count() === 12);
   check(
     'sign picker uses all twelve pastel icon assets',
@@ -547,10 +551,13 @@ async function drive(BASE, browser) {
         cardHeights: cardRects.map((rect) => rect.height),
         iconSizes: iconRects.map((rect) => [rect.width, rect.height]),
         iconInsets: iconRects.map((rect, index) => rect.top - cardRects[index].top),
-        // One scrolling row on a phone: every card shares the row's top and
-        // the same column pitch.
+        // A new visitor's twelve signs on a phone: three rows of four, one
+        // column pitch and one row pitch, all on the first screen above the
+        // tab bar.
         rowTops: cardRects.map((rect) => rect.top - cardRects[0].top),
-        columnPitches: cardRects.slice(1).map((rect, index) => rect.left - cardRects[index].left),
+        columnLefts: cardRects.map((rect) => rect.left - cardRects[0].left),
+        lastCardBottom: cardRects.at(-1).bottom + scrollY,
+        firstScreenBottom: document.querySelector('[data-mobile-dock]')?.getBoundingClientRect().top ?? innerHeight,
       });
     }));
   }));
@@ -570,9 +577,16 @@ async function drive(BASE, browser) {
       && fallbackEvidence.cardHeights.every((height) => height === 82)
       && fallbackEvidence.iconSizes.every(([width, height]) => width === 30 && height === 30)
       && fallbackEvidence.iconInsets.every((inset) => inset === 10)
-      && fallbackEvidence.rowTops.every((top) => top === 0)
-      && fallbackEvidence.columnPitches.every((pitch) => pitch === fallbackEvidence.columnPitches[0] && pitch > 0),
+      && fallbackEvidence.rowTops.every((top, index) => top === Math.floor(index / 4) * fallbackEvidence.rowTops[4])
+      && fallbackEvidence.rowTops[4] > 82
+      && fallbackEvidence.columnLefts.every((left, index) => left === (index % 4) * fallbackEvidence.columnLefts[1])
+      && fallbackEvidence.columnLefts[1] > 0,
     JSON.stringify(fallbackEvidence),
+  );
+  check(
+    '412px new visitor sees all twelve signs on the first screen, above the tab bar',
+    fallbackEvidence.lastCardBottom <= fallbackEvidence.firstScreenBottom,
+    `${fallbackEvidence.lastCardBottom}/${fallbackEvidence.firstScreenBottom}`,
   );
   await fallbackMobile.setViewportSize({ width: 375, height: 812 });
   const fallbackNarrowWidth = await fallbackMobile.evaluate(() => ({
@@ -586,6 +600,431 @@ async function drive(BASE, browser) {
   );
   if (OUT) await fallbackMobile.screenshot({ path: `${OUT}/today-empty-375.png`, fullPage: true });
   await fallbackMobile.close();
+
+  // A phone that remembers a sign opens on that sign's reading, as three
+  // cards in a row (Today in three cards, owner-approved 2026-12-10): the
+  // first card, on its painting, starts on the first screen with the start of
+  // its lead line above the tab bar, and nothing moves while the page loads.
+  const returningPhone = await newTodayPage(browser, {
+    viewport: { width: 390, height: 664 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+  });
+  await observeLayoutShifts(returningPhone);
+  await returningPhone.addInitScript(() => {
+    localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+  });
+  await returningPhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  await returningPhone.waitForFunction(() => (
+    document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') === '#today-sun-sign-leo'
+  ));
+  const returningPhoneCls = await measuredCls(returningPhone);
+  const returningPhoneState = await returningPhone.evaluate(() => {
+    const card = document.querySelector('.today-cards__row[data-sign="leo"] .today-cards__card');
+    const rect = card.getBoundingClientRect();
+    const reading = card.querySelector('.today-cards__lead');
+    return {
+      scrollY,
+      top: rect.top,
+      bottom: rect.bottom,
+      readingTop: reading.getBoundingClientRect().top,
+      readingLine: Number.parseFloat(getComputedStyle(reading).lineHeight),
+      firstScreenBottom: document.querySelector('[data-mobile-dock]')?.getBoundingClientRect().top ?? innerHeight,
+      art: getComputedStyle(card, '::before').backgroundImage,
+      figure: getComputedStyle(card, '::after').backgroundImage,
+      line: reading.textContent?.trim().length ?? 0,
+      page: document.documentElement.scrollWidth,
+      viewport: innerWidth,
+      rows: [...document.querySelectorAll('.today-cards__row')]
+        .filter((row) => getComputedStyle(row).display !== 'none')
+        .map((row) => [row.getAttribute('data-sign'), row.querySelectorAll('.today-cards__card').length]),
+      note: getComputedStyle(document.querySelector('#today-sun-sign-reading')).display,
+      streak: getComputedStyle(document.querySelector('.today-streak')).visibility,
+    };
+  });
+  check('390px stored Sun sign loads with exactly zero CLS', returningPhoneCls === 0, String(returningPhoneCls));
+  // The card opens on the first screen with its picture, its sign and the
+  // start of its reading above the tab bar. Not the whole card: the sentence
+  // above it and the reading itself are the day's own words, one line some
+  // days and four on others, and a check that needed the card's last line on
+  // the first screen would fail the edition of a day with more to say.
+  check(
+    '390px stored Sun sign reading starts on the first screen, above the tab bar',
+    returningPhoneState.scrollY === 0
+      && returningPhoneState.top > 0
+      && returningPhoneState.readingTop + 2 * returningPhoneState.readingLine <= returningPhoneState.firstScreenBottom
+      && returningPhoneState.line > 20,
+    JSON.stringify(returningPhoneState),
+  );
+  // Where scroll-driven animations run, the painting is two layers: the
+  // clock face, which turns as the page scrolls, under the still figure.
+  check(
+    '390px stored Sun sign reading sits on its own sign painting, dial under figure',
+    returningPhoneState.art.includes('/assets/sign-card/leo-dial-900.webp')
+      && returningPhoneState.figure.includes('/assets/sign-card/leo-figure-720.webp'),
+    `${returningPhoneState.art} / ${returningPhoneState.figure}`,
+  );
+  check(
+    '390px stored Sun sign has no horizontal overflow',
+    returningPhoneState.page <= returningPhoneState.viewport,
+    `${returningPhoneState.page}/${returningPhoneState.viewport}`,
+  );
+  check(
+    '390px stored Sun sign shows its own three cards and ending in place of its note, with no visit count',
+    JSON.stringify(returningPhoneState.rows) === JSON.stringify([['leo', 4]])
+      && returningPhoneState.note === 'none'
+      && returningPhoneState.streak === 'hidden',
+    JSON.stringify(returningPhoneState),
+  );
+  if (OUT) await returningPhone.screenshot({ path: `${OUT}/today-stored-sign-390.png` });
+  // The dial is at rest at the top of the page and has turned well round
+  // after the first 170px of scrolling; with reduced motion the card keeps
+  // its one still painting.
+  const dialTurn = async (y) => {
+    await returningPhone.evaluate((top) => window.scrollTo(0, top), y);
+    await returningPhone.waitForTimeout(150);
+    return returningPhone.evaluate(() => {
+      const card = document.querySelector('.today-cards__row[data-sign="leo"] .today-cards__card');
+      const rotate = getComputedStyle(card, '::before').rotate;
+      return rotate === 'none' ? 0 : Number.parseFloat(rotate);
+    });
+  };
+  const dialAtRest = await dialTurn(0);
+  const dialScrolled = await dialTurn(170);
+  await dialTurn(0);
+  check(
+    '390px stored Sun sign dial rests at the top and turns as the page scrolls',
+    dialAtRest < 0.2 && dialScrolled > 2.5 && dialScrolled <= 3.2,
+    `${dialAtRest}deg at 0px, ${dialScrolled}deg at 170px`,
+  );
+  // The text above the card changes height with each day's sentence (the
+  // 2026-12-10 edition's was a line shorter, and the dial, then timed from
+  // the card's place on the screen, stood part turned at the top of the
+  // page). The rest must not move with it: with the lede gone and with it
+  // 80px taller the card stands elsewhere and the dial is still at rest.
+  const dialWithLede = async (style) => {
+    const top = await returningPhone.evaluate((value) => {
+      document.querySelector('.today-hero__lede').style.cssText = value;
+      return document.querySelector('.today-cards__row[data-sign="leo"] .today-cards__card').getBoundingClientRect().top + scrollY;
+    }, style);
+    return { top, rest: await dialTurn(0) };
+  };
+  const ledeAsPublished = await dialWithLede('');
+  const ledeGone = await dialWithLede('display:none');
+  const ledeTaller = await dialWithLede('padding-bottom:80px');
+  await dialWithLede('');
+  check(
+    '390px stored Sun sign dial rests at the top whatever the height of the text above the card',
+    ledeGone.top < ledeAsPublished.top - 20 && ledeTaller.top > ledeAsPublished.top + 60
+      && ledeGone.rest < 0.2 && ledeTaller.rest < 0.2,
+    JSON.stringify({ ledeAsPublished, ledeGone, ledeTaller }),
+  );
+  await returningPhone.emulateMedia({ reducedMotion: 'reduce' });
+  const stillArt = await returningPhone.evaluate(() => {
+    const card = document.querySelector('.today-cards__row[data-sign="leo"] .today-cards__card');
+    return { art: getComputedStyle(card, '::before').backgroundImage, figure: getComputedStyle(card, '::after').backgroundImage };
+  });
+  check(
+    '390px stored Sun sign keeps its still painting with reduced motion',
+    stillArt.art.includes('/assets/sign-card/leo-720.webp') && stillArt.figure === 'none',
+    JSON.stringify(stillArt),
+  );
+  await returningPhone.close();
+
+  // Next and Done move the row one card at a time; the ending card counts
+  // the reader's local date as read, once, in this browser only, and fills
+  // its ring. Nothing on the page moves on the way.
+  const cardsPhone = await newTodayPage(browser, {
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+    timezoneId: 'America/New_York',
+  });
+  await observeLayoutShifts(cardsPhone);
+  const otherSignArt = [];
+  cardsPhone.on('request', (request) => {
+    const match = /\/assets\/sign-card\/([a-z]+)-/u.exec(new URL(request.url()).pathname);
+    if (match && match[1] !== 'leo') otherSignArt.push(match[0]);
+  });
+  await cardsPhone.addInitScript(() => {
+    localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+  });
+  await cardsPhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  const cardIndex = () => cardsPhone.evaluate(() => {
+    const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+    const left = row.getBoundingClientRect().left;
+    return [...row.children].findIndex((card) => Math.abs(card.getBoundingClientRect().left - left - 20) < 4);
+  });
+  const go = async (expected) => {
+    await cardsPhone.locator(`.today-cards__row[data-sign="leo"] > :nth-child(${expected}) .today-cards__go`).click();
+    await cardsPhone.waitForFunction((index) => {
+      const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+      const card = row.children[index];
+      return Math.abs(card.getBoundingClientRect().left - row.getBoundingClientRect().left - 20) < 2;
+    }, expected);
+  };
+  const before = await cardsPhone.evaluate(() => localStorage.getItem('zodiacs.today.v1'));
+  const startCard = await cardIndex();
+  await go(1);
+  await go(2);
+  // The ending card's edge shows beside the third card; that is not a read.
+  const edgeOnly = await cardsPhone.evaluate(() => new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+      const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+      const end = row.querySelector('.today-cards__end').getBoundingClientRect();
+      const box = row.getBoundingClientRect();
+      resolve({
+        edge: Math.max(0, Math.min(end.right, box.right) - Math.max(end.left, box.left)),
+        record: localStorage.getItem('zodiacs.today.v1'),
+      });
+    }, 300)));
+  }));
+  const doneLabel = await cardsPhone.locator('.today-cards__row[data-sign="leo"] > :nth-child(3) .today-cards__go').innerText();
+  await go(3);
+  await cardsPhone.waitForFunction(() => JSON.parse(localStorage.getItem('zodiacs.today.v1') || '{}').readLocalDays?.length === 1);
+  const ending = await cardsPhone.evaluate(() => {
+    const end = document.querySelector('.today-cards__row[data-sign="leo"] .today-cards__end');
+    const local = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    return {
+      local,
+      record: JSON.parse(localStorage.getItem('zodiacs.today.v1')),
+      read: end.querySelectorAll('.today-lunation__rings > i.r').length,
+      rings: end.querySelectorAll('.today-lunation__rings > i:not(.o)').length,
+      count: end.querySelector('[data-today-read-count]').textContent,
+      next: end.querySelector('[data-today-next-sky]')?.textContent ?? '',
+      focused: document.activeElement === end,
+    };
+  });
+  const cardsCls = await measuredCls(cardsPhone);
+  check('390px cards open on the first card', startCard === 0, String(startCard));
+  check('the third card ends with Done', doneLabel.startsWith('Done'), doneLabel);
+  check(
+    'the ending card\'s edge beside the third card records no read',
+    edgeOnly.edge > 0 && !(edgeOnly.record ?? '').includes('readLocalDays'),
+    JSON.stringify(edgeOnly),
+  );
+  check(
+    'the ending card records the local date read, once, as a date beside the visit count',
+    ending.record.readLocalDays.length === 1 && ending.record.readLocalDays[0] === ending.local
+      && Number.isInteger(ending.record.count) && Object.keys(ending.record).sort().join() === 'count,lastOpenedUtcDay,readLocalDays,version'
+      && (before === null || !before.includes('readLocalDays')),
+    JSON.stringify(ending),
+  );
+  check(
+    'the ending card fills one ring of this Moon and says so',
+    ending.read === 1 && ending.rings >= 29 && ending.count.startsWith('1 day read this Moon.') && ending.focused,
+    JSON.stringify(ending),
+  );
+  check('the next event is on the reader\'s clock', /, your time\.$/u.test(ending.next) && !/\btoday\b/iu.test(ending.next), ending.next);
+  check('Next and Done move nothing on the page', cardsCls === 0, String(cardsCls));
+  check('only the stored sign\'s pictures are fetched', otherSignArt.length === 0, JSON.stringify(otherSignArt));
+  await cardsPhone.reload({ waitUntil: 'networkidle' });
+  const returned = await cardsPhone.evaluate(() => ({
+    read: document.querySelectorAll('.today-cards__row[data-sign="leo"] .today-lunation__rings > i.r').length,
+    count: document.querySelector('.today-cards__row[data-sign="leo"] [data-today-read-count]').textContent,
+  }));
+  check('a return the same day keeps the one ring', returned.read === 1 && returned.count.startsWith('1 day read'), JSON.stringify(returned));
+  await cardsPhone.close();
+
+  // On a short phone (360 by 640) a whole card fits between the top bar and
+  // the tab bar once its row is at the top of the view: the painting gives up
+  // some height and the lines close up. The words are a fixed long day (the
+  // 2026-12-10 Libra reading, a three-line lead over a five-line reason) in
+  // all three cards, so the check holds the layout and not the day's text. It
+  // runs on the edition's own day and on the day after, when the page shows
+  // the edition in its dated words (from 00:00 UTC until the day's edition
+  // lands), whose lead runs a line longer. The clock is set for each, so the
+  // check does not depend on when it runs.
+  const editionDate = JSON.parse(await readFile(new URL('../src/data/daily-publication.json', import.meta.url), 'utf8')).date;
+  const editionLabel = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${editionDate}T12:00:00Z`));
+  const nextDay = new Date(Date.parse(`${editionDate}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  for (const [state, now, lead] of [
+    ['current', `${editionDate}T12:00:00Z`, 'Today, protect the conditions that make home and private life workable.'],
+    ['dated', `${nextDay}T06:00:00Z`, `For the ${editionLabel} edition, protect the conditions that make home and private life workable.`],
+  ]) {
+    const shortPhone = await newTodayPage(browser, {
+      viewport: { width: 360, height: 640 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    await shortPhone.clock.install({ time: new Date(now) });
+    await observeLayoutShifts(shortPhone);
+    await shortPhone.addInitScript(() => {
+      localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+    });
+    await shortPhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+    const shortPhoneCls = await measuredCls(shortPhone);
+    const shortCard = await shortPhone.evaluate((text) => {
+      const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+      for (const card of row.querySelectorAll('.today-cards__card:not(.today-cards__end)')) {
+        const lead = card.querySelector('.today-cards__lead');
+        lead.textContent = text;
+        let rest = card.querySelector('.today-cards__rest');
+        if (!rest) {
+          rest = Object.assign(document.createElement('p'), { className: 'today-cards__rest' });
+          lead.after(rest);
+        }
+        rest.textContent = 'For Libra, balance comes from a clear choice, not from extending every negotiation. The new moon puts home, family, and your private life on the day’s agenda.';
+      }
+      const topBar = document.querySelector('.nav-wrap').getBoundingClientRect().bottom;
+      window.scrollTo({ top: row.getBoundingClientRect().top + scrollY - topBar, behavior: 'instant' });
+      const card = row.querySelector('.today-cards__card');
+      const box = (selector) => card.querySelector(selector).getBoundingClientRect();
+      return {
+        state: document.documentElement.getAttribute('data-edition-state'),
+        topBar,
+        tabBar: document.querySelector('[data-mobile-dock]').getBoundingClientRect().top,
+        card: card.getBoundingClientRect().top,
+        art: Number.parseFloat(getComputedStyle(card).gridTemplateRows),
+        width: card.getBoundingClientRect().width,
+        lead: [box('.today-cards__lead').top, box('.today-cards__lead').bottom],
+        rest: [box('.today-cards__rest').top, box('.today-cards__rest').bottom],
+        next: [box('.today-cards__go').top, box('.today-cards__go').bottom],
+      };
+    }, lead);
+    check(`360x640 ${state} edition: stored Sun sign loads with exactly zero CLS`, shortPhoneCls === 0 && shortCard.state === state, `${shortPhoneCls} ${shortCard.state}`);
+    check(
+      `360x640 ${state} edition: with the row at the top, card 1's lead, its reason and Next all sit between the top bar and the tab bar`,
+      shortCard.card >= shortCard.topBar
+        && [shortCard.lead, shortCard.rest, shortCard.next].every(([top, bottom]) => top >= shortCard.topBar && bottom <= shortCard.tabBar),
+      JSON.stringify(shortCard),
+    );
+    check(
+      `360x640 ${state} edition: the shorter painting stays inside the clock face's window`,
+      shortCard.art >= 0.25 * shortCard.width && shortCard.art <= 0.65 * shortCard.width && shortCard.art < 128,
+      JSON.stringify(shortCard),
+    );
+    await shortPhone.close();
+  }
+
+  // The cards' events run from the start of the edition's day, so a reader
+  // who opens it before noon UTC sees an event due that morning as next.
+  // Every ingress, station and lunation (eclipse days aside) of that day is
+  // in the cards' data (the page prints the planets' times from NASA JPL
+  // Horizons, seconds from the catalog's, so they match within two minutes),
+  // and with the clock at 00:30 UTC the ending card's line names the first
+  // event after that moment.
+  const dayStart = Date.parse(`${editionDate}T00:00:00Z`);
+  const morningAt = dayStart + 30 * 60_000;
+  const transits = JSON.parse(await readFile(new URL(`../src/data/transits-${editionDate.slice(0, 7)}.json`, import.meta.url), 'utf8'));
+  const eclipseDays = new Set(JSON.parse(await readFile(new URL('../src/data/eclipses.json', import.meta.url), 'utf8')).eclipses.map((eclipse) => eclipse.peak.slice(0, 10)));
+  const dayEvents = [...transits.ingresses, ...transits.stations, ...transits.lunations.filter((lunation) => !eclipseDays.has(lunation.at.slice(0, 10)))]
+    .map((event) => event.at)
+    .filter((at) => at.slice(0, 10) === editionDate && Date.parse(at) > dayStart);
+  const morning = await newTodayPage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await morning.clock.install({ time: new Date(morningAt) });
+  await morning.addInitScript(() => {
+    localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+  });
+  await morning.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  const morningCards = await morning.evaluate(() => ({
+    events: JSON.parse(document.getElementById('today-cards-data').textContent).events,
+    next: document.querySelector('.today-cards__row[data-sign="leo"] [data-today-next-sky]')?.textContent ?? '',
+  }));
+  const firstAfterMorning = morningCards.events.find((event) => Date.parse(event.at) > morningAt);
+  check(
+    'the cards\' events start at the beginning of the edition\'s day, its morning included',
+    dayEvents.every((at) => morningCards.events.some((event) => Math.abs(Date.parse(event.at) - Date.parse(at)) < 120_000))
+      && morningCards.events.every((event) => Date.parse(event.at) > dayStart),
+    JSON.stringify({ dayEvents, first: morningCards.events[0] }),
+  );
+  check(
+    'before noon UTC the ending card names the next event on the reader\'s clock',
+    !firstAfterMorning || (morningCards.next.startsWith(firstAfterMorning.text) && /, your time\.$/u.test(morningCards.next)),
+    JSON.stringify({ next: morningCards.next, expected: firstAfterMorning }),
+  );
+  await morning.close();
+
+  // A response can pause anywhere in the brief, and a browser can paint
+  // there. Which sign's cards show is decided before the parser reaches
+  // them, so each paint shows them where they stay.
+  const cardsProxy = await startStreamedPreview(BASE, (path, html) => {
+    if (path !== '/today/') return [];
+    const row = html.indexOf('<div class="today-cards__row" data-sign="leo"');
+    const nextRow = html.indexOf('<div class="today-cards__row" data-sign="virgo"', row);
+    const link = html.indexOf('<a class="today-cards__all"', nextRow);
+    const brief = html.indexOf('</astro-island>', link) + '</astro-island>'.length;
+    assert.ok(row > 0 && nextRow > row && link > nextRow && brief > link);
+    return [row, html.indexOf('</article>', row), nextRow, link, brief];
+  }, 400);
+  try {
+    const streamedCards = await newTodayPage(browser, {
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2,
+      hasTouch: true,
+    });
+    await observeLayoutShifts(streamedCards);
+    await streamedCards.addInitScript(() => {
+      localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+    });
+    await streamedCards.goto(`${cardsProxy.origin}/today/`, { waitUntil: 'networkidle' });
+    const streamedCls = await measuredCls(streamedCards);
+    const shown = await streamedCards.evaluate(() => [...document.querySelectorAll('.today-cards__row')]
+      .filter((row) => row.checkVisibility()).map((row) => row.dataset.sign));
+    check('390px stored Sun sign: a streamed response shows the cards with exactly zero CLS', streamedCls === 0 && shown.join() === 'leo', JSON.stringify({ streamedCls, shown }));
+    await streamedCards.close();
+  } finally {
+    await cardsProxy.close();
+  }
+
+  // Sign guide hand-off: a visitor who has only read a sign's guide finds
+  // Today open on that sign, with nothing moving, and the guide never becomes
+  // their chosen sign: the Signs tab labels no card "Your sign".
+  const guideReader = await newTodayPage(browser, {
+    viewport: { width: 390, height: 664 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+  });
+  await guideReader.goto(`${BASE}/virgo/`, { waitUntil: 'networkidle' });
+  await observeLayoutShifts(guideReader);
+  await guideReader.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  await guideReader.waitForFunction(() => (
+    document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') === '#today-sun-sign-virgo'
+  ));
+  const guideReaderCls = await measuredCls(guideReader);
+  const guideReaderState = await guideReader.evaluate(() => {
+    const card = document.querySelector('.today-cards__row[data-sign="virgo"] .today-cards__card');
+    const rect = card.getBoundingClientRect();
+    const reading = card.querySelector('.today-cards__lead');
+    return {
+      top: rect.top,
+      bottom: rect.bottom,
+      readingTop: reading.getBoundingClientRect().top,
+      readingLine: Number.parseFloat(getComputedStyle(reading).lineHeight),
+      firstScreenBottom: document.querySelector('[data-mobile-dock]')?.getBoundingClientRect().top ?? innerHeight,
+      hint: localStorage.getItem('zodiacs:last-sign-guide:v1'),
+      chosen: localStorage.getItem('zodiacs:today-sun-sign:v1'),
+    };
+  });
+  check('390px guide reader: Today loads with exactly zero CLS', guideReaderCls === 0, String(guideReaderCls));
+  check(
+    '390px guide reader: Today opens on the guide\'s sign, its reading started on the first screen',
+    guideReaderState.top > 0 && guideReaderState.readingTop + 2 * guideReaderState.readingLine <= guideReaderState.firstScreenBottom,
+    JSON.stringify(guideReaderState),
+  );
+  check(
+    'reading a guide leaves the chosen sign unset',
+    guideReaderState.hint === 'virgo' && guideReaderState.chosen === null,
+    JSON.stringify(guideReaderState),
+  );
+  await guideReader.goto(`${BASE}/horoscopes/`, { waitUntil: 'networkidle' });
+  const guideReaderSigns = await guideReader.evaluate(() => ({
+    attribute: document.documentElement.getAttribute('data-your-sign'),
+    labels: [...document.querySelectorAll('.horo-card__yours')].filter((node) => getComputedStyle(node).display !== 'none').length,
+  }));
+  check(
+    'reading a guide marks no card "Your sign" on the Signs tab',
+    guideReaderSigns.attribute === null && guideReaderSigns.labels === 0,
+    JSON.stringify(guideReaderSigns),
+  );
+  await guideReader.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  await guideReader.locator('.today-sign[href="#today-sun-sign-leo"]').click();
+  await guideReader.goto(`${BASE}/libra/`, { waitUntil: 'networkidle' });
+  await guideReader.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  await guideReader.waitForFunction(() => document.querySelector('.today-sign[aria-current="true"]'));
+  const afterChoice = await guideReader.evaluate(() => document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href'));
+  check('a chosen sign outranks a guide read later', afterChoice === '#today-sun-sign-leo', String(afterChoice));
+  await guideReader.close();
 
   const reduced = await newTodayPage(browser, {
     viewport: { width: 900, height: 800 },

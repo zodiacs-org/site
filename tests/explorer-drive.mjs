@@ -469,7 +469,10 @@ try {
         && Math.abs(state.width - expectedWidth) <= 0.1
         && state.left >= (desktop ? 16 : 0) && state.right <= width - (desktop ? 16 : 0)
         && Math.abs(state.left - (width - expectedWidth) / 2) <= 0.1
-        && Math.abs(state.endGap - (desktop ? 11 : prefix === '/ru' ? 50 : 6)) <= 0.1
+        // Phones: search ends the bar. Russian has no search, and since the
+        // profile door moved to the tab bar's Me tab nothing follows the
+        // lockup, which stays centred: as much room after it as before it.
+        && Math.abs(state.endGap - (desktop ? 11 : prefix === '/ru' ? state.children[0].left - state.left : 6)) <= 0.1
         && state.children.every((child) => child.left >= state.left && child.right <= state.right)
         && state.controls.length === (desktop ? (prefix === '/ru' ? 0 : 1) : (prefix === '/ru' ? 1 : 2))
         && (desktop || state.controls.every((control) => control.width === 44 && control.height === 44)))

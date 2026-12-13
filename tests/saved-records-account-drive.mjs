@@ -149,6 +149,10 @@ const ownerMarker = (page) => page.evaluate((key) => { try { return JSON.parse(l
 const retainedMarker = (page) => page.evaluate((key) => { try { return JSON.parse(localStorage.getItem(key))?.accountId ?? null; } catch { return null; } }, RETAINED_KEY);
 const signedIn = (page) => page.evaluate((key) => localStorage.getItem(key) !== null, AUTH_KEY);
 const zodiacsKeys = (page) => page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((key) => key.startsWith('zodiacs')).sort());
+// The sign picked on Today and the sign of the last guide read: the Privacy page says clearing this browser removes both.
+const REMEMBERED_SIGNS = { 'zodiacs:today-sun-sign:v1': 'leo', 'zodiacs:last-sign-guide:v1': 'virgo' };
+const rememberSigns = (page) => page.evaluate((signs) => Object.entries(signs).forEach(([key, value]) => localStorage.setItem(key, value)), REMEMBERED_SIGNS);
+const rememberedSigns = (page) => page.evaluate((keys) => Object.fromEntries(keys.map((key) => [key, localStorage.getItem(key)])), Object.keys(REMEMBERED_SIGNS));
 const accountMessage = (page) => page.textContent('#profile-sync .pf-sync__message').catch(() => '');
 /**
  * Under the real coordinator every full navigation starts locked and the
@@ -197,6 +201,41 @@ try {
     base = baseURL;
     ({ computeKnownTime, waitKeepState, keep, downloadBytes, waitRecordsSettled, recordCount, durableRows } = recordHelpers(base));
 
+    await check('Astrofolio opens public, follows the verified saved sign and restores the opening runway on revocation', async () => {
+      const { context } = await newContext();
+      const page = await context.newPage();
+      let resume;
+      const held = new Promise((resolve) => { resume = resolve; });
+      try {
+        await signIn(page, SESSION_A);
+        await page.evaluate(({ owner, id }) => {
+          localStorage.setItem(owner, JSON.stringify({ version: 1, accountId: id }));
+          localStorage.setItem('zodiacs:today-sun-sign:v1', 'scorpio');
+        }, { owner: OWNER_KEY, id: A });
+        await page.clock.setFixedTime(new Date('2026-12-04T12:00:00Z'));
+        await page.route('**/_astro/profile-access-autostart.*.js', async (route) => {
+          await held;
+          await route.continue();
+        });
+        await page.goto(`${base}/astrofolio/`, { waitUntil: 'commit' });
+        const edition = page.locator('#edition');
+        await edition.locator('button[aria-pressed="true"]').waitFor();
+        assert.equal(await page.evaluate(() => window.zodiacsProfileAccess.canRead()), false);
+        assert.equal(await edition.getAttribute('data-edition'), 'sagittarius');
+        resume();
+        await waitGrant(page, 'account');
+        await page.waitForSelector('#edition[data-edition="scorpio"] button[aria-pressed="true"]');
+        assert.equal(await page.locator('#campaign-runway-title').textContent(), 'All twelve, starting with Scorpio.');
+        await page.evaluate(() => window.dispatchEvent(new Event('zodiacs:profile-lease-revoke')));
+        await page.waitForSelector('#edition[data-edition="sagittarius"] button[aria-pressed="true"]');
+        assert.equal(await page.locator('#campaign-runway-title').textContent(), 'All twelve, starting with Sagittarius.');
+        assert.equal(await edition.locator('[data-edition-story="scorpio"] [data-edition-tag]').textContent(), '');
+      } finally {
+        resume();
+        await context.close();
+      }
+    });
+
     await check('real coordinator: bind an empty browser, keep for the account, sign out keeping this device: retained read-only with the exact bytes', async () => {
       const { context, blocked, calls, errors } = await newContext();
       const page = await context.newPage();
@@ -205,6 +244,7 @@ try {
       assert.equal(await recordCount(page), 1);
       await waitAccountReady(page);
       assert.ok(calls.includes('POST /api/account/bootstrap'), `bootstrap call expected: ${calls.join(', ')}`);
+      await rememberSigns(page);
       await page.click('#profile-sync button:text-is("Sign out · keep this device")');
       // The real sign-out: retained marker, auth session removed, retained grant re-issued by the bootstrap.
       await waitGrant(page, 'retained');
@@ -212,6 +252,7 @@ try {
       assert.equal(await signedIn(page), false);
       assert.equal(await ownerMarker(page), A);
       assert.equal(await retainedMarker(page), A);
+      assert.deepEqual(await rememberedSigns(page), REMEMBERED_SIGNS, 'signing out and keeping this device keeps the remembered signs');
       await page.waitForSelector('[data-records-retained]');
       await waitRecordsReady(page);
       assert.equal(await recordCount(page), 1);
@@ -293,6 +334,7 @@ try {
       await page.click('#profile-sync details.pf-account-v2__delete summary');
       await page.fill('#account-delete-confirmation', 'DELETE');
       assert.equal(await page.isChecked('#profile-sync details.pf-account-v2__delete input[type="checkbox"]'), true, 'browser removal is the default');
+      await rememberSigns(page);
       await page.click('#profile-sync button:text-is("Permanently delete account")');
       const message = await waitAccountMessage(page, /deleted|removed/u);
       assert.doesNotMatch(message, /could not finish/u);
@@ -301,6 +343,9 @@ try {
       await page.waitForFunction((key) => localStorage.getItem(key) === null, AUTH_KEY);
       await waitGrant(page, 'unowned');
       assert.equal(await ownerMarker(page), null);
+      // Removing this account's charts from this browser clears it, and the Privacy page says the remembered signs go too.
+      assert.deepEqual(await rememberedSigns(page), { 'zodiacs:today-sun-sign:v1': null, 'zodiacs:last-sign-guide:v1': null },
+        'browser removal on deletion removes the remembered signs');
       const rows = await durableRows(page);
       assert.deepEqual(rows.records.map((row) => row.ownerKey.split(':')[0]), ['guest'], 'only the deleted account namespace is removed');
       assert.deepEqual(rows.admissions.find((row) => row.target === `account:${A}`), { target: `account:${A}`, generation: 1, status: 'erased' });

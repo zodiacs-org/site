@@ -1,3 +1,5 @@
+@import "../../styles/birth-time-switch.css";
+
 /*
  * The localized birth chart route stylesheet, adapted from the inline block on
  * src/pages/birth-chart/index.astro. LocalizedBirthChart.astro inlines it in
@@ -36,11 +38,11 @@ html { overflow-x: clip; }
 .bc-aside { grid-area: aside; min-width: 0; }
 /* Once a chart is on the page (or arriving from a shared link), the result
    takes the full width and the sample steps aside. */
-.bc-grid:has(.calc > :not(form)),
+.bc-grid[data-chart-result],
 html[data-chart-share-receiver] .bc-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'main'; }
-.bc-grid:has(.calc > :not(form)) .bc-aside,
+.bc-grid[data-chart-result] .bc-aside,
 html[data-chart-share-receiver] .bc-aside { display: none; }
-.bc-grid:has(.calc > :not(form)) .calc > .shell,
+.bc-grid[data-chart-result] .calc > .shell,
 html[data-chart-share-receiver] .calc > .shell { max-width: 640px; }
 .bc-crumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; font-size: 13px; color: var(--faint); }
 .bc-crumbs a { color: var(--muted); text-decoration: none; }
@@ -78,55 +80,6 @@ html[data-chart-share-receiver] .calc > .shell { max-width: 640px; }
 .bc-main .field__label { min-height: 0; margin-bottom: 0; color: var(--ink-1); font-size: 0.875rem; }
 .bc-main .field__input { height: 52px; border-radius: 14px; background: rgba(6, 7, 9, 0.55); }
 .bc-main .field__help { font-size: 12.5px; line-height: 1.45; }
-/* "I don't know it" reads as a switch, set as a row under the time box. */
-.bc-main .field:has(> .field__labelrow .field__toggle) { display: flex; }
-.bc-main .field__labelrow:has(.field__toggle) { display: contents; }
-.bc-main .field:has(> .field__labelrow .field__toggle) > .field__input { order: 1; }
-.bc-main .field:has(> .field__labelrow .field__toggle) > .field__error { order: 2; }
-.bc-main .field__labelrow .field__toggle {
-  order: 3;
-  gap: 12px;
-  min-height: 44px;
-  margin-top: 4px;
-  padding: 10px 16px;
-  border: 1px solid var(--hair-1);
-  border-radius: 14px;
-  background: rgba(198, 204, 218, 0.025);
-  color: var(--ink-0);
-  font-size: 0.9375rem;
-  font-weight: 550;
-}
-.bc-main .field:has(> .field__labelrow .field__toggle) > .field__help {
-  order: 4;
-  margin-top: -9px;
-  padding: 0 16px 12px 66px;
-  border: 1px solid var(--hair-1);
-  border-top: 0;
-  border-radius: 0 0 14px 14px;
-  background: rgba(198, 204, 218, 0.025);
-  color: var(--muted);
-  font-size: 13px;
-}
-.bc-main .field:has(> .field__labelrow .field__toggle):has(> .field__help) .field__toggle { border-bottom: 0; border-radius: 14px 14px 0 0; }
-.bc-main .field__toggle input {
-  flex: none;
-  width: 38px;
-  height: 22px;
-  margin: 0;
-  -webkit-appearance: none;
-  appearance: none;
-  border: 1px solid var(--hair-3);
-  border-radius: 999px;
-  background: rgba(198, 204, 218, 0.06);
-  cursor: pointer;
-  transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
-}
-.bc-main .field__toggle input:checked {
-  border-color: var(--sign-cancer);
-  background: var(--sign-cancer);
-}
-/* The knob is drawn by the row and slides (base.css). */
-.bc-main .field__toggle input:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 2px; }
 .bc-main .calc__submit {
   width: 100%;
   /* calculator.css says the same; on /ru/ it arrives after the first paint,

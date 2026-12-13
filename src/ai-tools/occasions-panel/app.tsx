@@ -1,5 +1,7 @@
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { ThemeContext, type HostTheme } from '../card-kit/theme';
+import { FollowUpContext, type FollowUp } from '../card-kit/follow-up';
 import { OccasionsBridge, type PanelToolResult } from './bridge';
 import { Art, artOf, Nameplate, PanelFooter } from '../card-kit/parts';
 import { Birthday, ChartTwins, Compatibility, FamousChart, Milestones, Occasion, SkyCalendar, type LifeMilestones, type OccasionSky } from './views';
@@ -56,7 +58,10 @@ function App() {
   useEffect(() => { const timer = setTimeout(() => setWaiting(false), 1500); return () => clearTimeout(timer); }, []);
   useEffect(() => { document.documentElement.dataset.theme = theme || ''; }, [theme]);
 
-  return <main>
+  // The host theme picks which twin of the hero art loads at once, and a card's next step is sent through this panel's host (0.7.4).
+  const followUp = useRef<FollowUp>((text) => bridge.current ? bridge.current.sendPrompt(text) : Promise.resolve('unavailable')).current;
+
+  return <ThemeContext.Provider value={theme as HostTheme}><FollowUpContext.Provider value={followUp}><main>
     {shown ? <CardFor shown={shown}/> : <div class="shell">
       <Nameplate/>
       {error ? <p role="alert" class="notice">{error}</p>
@@ -64,7 +69,7 @@ function App() {
         : <><Art panels={[{ src: artOf('sky-calendar') }]}/><p class="quiet">Ask the assistant about a day that matters, your life milestones, two charts, your chart twins, a famous chart or a birthday, and the card appears here.</p></>}
     </div>}
     <PanelFooter>This panel shows what the assistant worked out and saves nothing.</PanelFooter>
-  </main>;
+  </main></FollowUpContext.Provider></ThemeContext.Provider>;
 }
 
 render(<App/>, document.getElementById('occasions')!);

@@ -11,6 +11,8 @@ import { SIGNS } from '../src/lib/signs';
 import eightCases from '../src/lib/engine/fixtures/independent-eight-cases.json';
 import nodePolar from '../src/lib/engine/fixtures/independent-node-polar.json';
 import type { NatalChartDataWithNodes } from '../src/ai-tools/features/natal-chart';
+import { shownTime, shownUtc } from '../src/ai-tools/clear-time';
+import ingressTable from '../src/data/ingresses.json';
 
 /**
  * search_sky_events and get_natal_chart's nodes (ZODIACS_SKY_EVENTS_ENABLED=1) held to public references only; no
@@ -54,6 +56,19 @@ async function search(args: Record<string, unknown>): Promise<SkyEvent[]> {
   const result = await executeAiTool('search_sky_events', args, on);
   if (!result.ok || result.tool !== 'search_sky_events') throw new Error(JSON.stringify(result));
   return result.data.events as SkyEvent[];
+}
+
+/**
+ * The exact instant behind a sign change the tool lists: the ingress table's own. Since 0.7.2 search_sky_events shows
+ * each event at the nearest minute, as every tool does (src/ai-tools/clear-time.ts), so the instant checked against
+ * the DE440 edge and Horizons is the table's, and the listed time must be that instant to the nearest minute.
+ */
+function tableIngress(planet: string, sign: string, listed: string): string {
+  const windows = (ingressTable.windows as { planet: string; sign: string; from: string }[])
+    .filter((window) => window.planet === planet && window.sign === sign && Math.abs(Date.parse(window.from) - Date.parse(listed)) <= 60_000);
+  expect(windows, `${planet} into ${sign} near ${listed}`).toHaveLength(1);
+  expect(shownUtc(shownTime(windows[0].from)), `${planet} into ${sign}`).toBe(listed);
+  return windows[0].from;
 }
 
 /** A kept Horizons observer table: Julian dates (TT) and longitudes, unwrapped so they run continuously. */
@@ -227,8 +242,9 @@ describe('new and full Moons and the Sun\'s sign changes against JPL Horizons', 
         const events = await search({ kinds: ['ingress'], planets: ['Sun'], from: dayOf(change.jd, -2), to: dayOf(change.jd, 2) });
         const event = events.find((candidate) => candidate.sign === change.sign);
         expect(event, `Sun into ${change.sign}`).toBeDefined();
-        expect(Math.abs(at(sun, jdTT(event!.at.utc)) - change.edge) * 3600, `Sun into ${change.sign}`).toBeLessThanOrEqual(referenceCeiling);
-        expect(Math.abs(wrap(bodyLongitude('Sun', new Date(event!.at.utc)) - change.edge)) * 3600, event!.at.utc)
+        const exact = tableIngress('Sun', change.sign, event!.at.utc);
+        expect(Math.abs(at(sun, jdTT(exact)) - change.edge) * 3600, `Sun into ${change.sign}`).toBeLessThanOrEqual(referenceCeiling);
+        expect(Math.abs(wrap(bodyLongitude('Sun', new Date(exact)) - change.edge)) * 3600, exact)
           .toBeLessThanOrEqual(bound('Sun'));
         checked += 1;
       }
@@ -288,8 +304,9 @@ describe('stations and the slow planets\' sign changes against JPL Horizons', ()
         const events = await search({ kinds: ['ingress'], planets: [planet], from: dayOf(change.jd, -3), to: dayOf(change.jd, 3) });
         const event = events.find((candidate) => candidate.sign === change.sign);
         expect(event, `${planet} into ${change.sign}`).toBeDefined();
-        expect(Math.abs(at(table, jdTT(event!.at.utc)) - change.edge) * 3600, `${planet} into ${change.sign}`).toBeLessThanOrEqual(referenceCeilings[planet]);
-        expect(Math.abs(wrap(bodyLongitude(planet, new Date(event!.at.utc)) - change.edge)) * 3600, event!.at.utc)
+        const exact = tableIngress(planet, change.sign, event!.at.utc);
+        expect(Math.abs(at(table, jdTT(exact)) - change.edge) * 3600, `${planet} into ${change.sign}`).toBeLessThanOrEqual(referenceCeilings[planet]);
+        expect(Math.abs(wrap(bodyLongitude(planet, new Date(exact)) - change.edge)) * 3600, exact)
           .toBeLessThanOrEqual(bound(planet));
       }
     }

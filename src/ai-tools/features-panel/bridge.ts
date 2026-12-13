@@ -2,10 +2,13 @@
  * The feature cards panel's link to its host. MCP Apps first (ui/initialize
  * and tool results); ChatGPT's window.openai globals when present. Inline only:
  * displays the structured result it is given, calls no tools, stores nothing.
+ * Since 0.7.4 a card's next step can be sent to the chat as the person's own
+ * message (sendPrompt).
  */
 import { reportSizeChanges } from '../fit-height';
 import { openLinksThroughHost } from '../open-links';
 import { LOCAL_PAGES_META, LocalLinks } from '../local-links';
+import { sendFollowUp, type FollowUpResult } from '../card-kit/follow-up';
 
 export interface PanelToolResult {
   structuredContent?: unknown;
@@ -17,6 +20,7 @@ interface OpenAiGlobals {
   theme?: string;
   locale?: string;
   openExternal?: (payload: { href: string }) => Promise<unknown> | void;
+  sendFollowUpMessage?: (message: { prompt: string }) => Promise<void> | void;
 }
 
 const openai = () => (window as unknown as { openai?: OpenAiGlobals }).openai;
@@ -27,6 +31,7 @@ export class FeaturesBridge {
   private targetOrigin = '*';
   private mcpOpenLinks = false;
   private disposed = false;
+  private ready = false;
   private stopSizing: () => void = () => {};
   private stopLinks: () => void = () => {};
   private localLinks = new LocalLinks();
@@ -80,9 +85,11 @@ export class FeaturesBridge {
       appCapabilities: { availableDisplayModes: ['inline'] },
     }).then((result) => {
       if (this.disposed) return;
+      this.ready = true;
       this.applyTheme(result?.hostContext?.theme);
       this.localLinks.set(result?.hostContext?.locale);
       window.parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/initialized' }, this.targetOrigin);
+      // A host with MCP Apps' open-link and size notifications gets both, window.openai or not (tests/chatgpt-plugin-gate.spec.ts).
       if (result?.hostCapabilities?.openLinks) {
         this.mcpOpenLinks = true;
         this.stopLinks();
@@ -93,6 +100,11 @@ export class FeaturesBridge {
       this.stopSizing();
       this.stopSizing = reportSizeChanges((message) => window.parent.postMessage(message, this.targetOrigin));
     }).catch(() => {});
+  }
+
+  /** Sends a card's next step to the chat as the person's own message (../card-kit/follow-up.ts). */
+  sendPrompt(text: string): Promise<FollowUpResult> {
+    return sendFollowUp(openai(), (method, params) => this.request(method, params), this.ready, text);
   }
 
   private request(method: string, params: unknown): Promise<any> {
@@ -106,6 +118,7 @@ export class FeaturesBridge {
 
   dispose() {
     this.disposed = true;
+    this.ready = false;
     window.removeEventListener('message', this.listener);
     window.removeEventListener('openai:set_globals', this.globals);
     this.mcpOpenLinks = false;

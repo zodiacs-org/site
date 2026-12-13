@@ -2,6 +2,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { configureAstrofolioProfileAccess } from './configure-astrofolio-profile-access';
 import {
   findProfileAccessChunk,
   profileAccessLoaderProblems,
@@ -47,6 +48,20 @@ describe('profile access loader stamping', () => {
     expect(html).toContain(`"/_astro/${CHUNK}"`);
     expect(html).not.toContain(PROFILE_ACCESS_CHUNK_PLACEHOLDER);
     expect(await profileAccessLoaderProblems(dist, chunk.name)).toEqual([]);
+  });
+
+  it('stamps the static Astrofolio loader when enabled and restores its public shell when disabled', async () => {
+    const source = await readFile(new URL('../public/astrofolio/index.html', import.meta.url), 'utf8');
+    const publicPage = configureAstrofolioProfileAccess(source, {});
+    expect(publicPage).not.toContain('data-account-sync-v2');
+    expect(publicPage).not.toContain('data-profile-access-loader');
+    const env = { PUBLIC_ACCOUNT_SYNC_V2_ENABLED: '1' };
+    const enabled = configureAstrofolioProfileAccess(publicPage, env);
+    expect(configureAstrofolioProfileAccess(enabled, env)).toBe(enabled);
+    expect(configureAstrofolioProfileAccess(enabled, {})).toBe(publicPage);
+    await site({ pages: { 'astrofolio/index.html': enabled } });
+    expect(await stampProfileAccessLoader(dist, CHUNK)).toBe(1);
+    expect(await verifyProfileAccessLoader(dist)).toEqual({ needed: true, chunkName: CHUNK, problems: [] });
   });
 
   it('fails when the chunk is missing or ambiguous', async () => {

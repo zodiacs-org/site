@@ -27,7 +27,7 @@ function stringsOf(data: CompatibilityData): string {
   const { note, ...rest } = data;
   expect(note).toBe(COMPATIBILITY_NOTE);
   for (const value of [rest.score.overall, ...Object.values(rest.score.areas)]) {
-    expect(Number.isInteger(value) && value >= 0 && value <= 100).toBe(true);
+    expect(typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100).toBe(true);
   }
   expect(rest.score.verdict).toMatch(/match\b/u);
   return JSON.stringify(rest);
@@ -216,6 +216,11 @@ describe('get_compatibility when either birth date is under 18', () => {
     expect(OUTPUT_SCHEMAS.get_compatibility.safeParse(result).success).toBe(true);
     expect(JSON.stringify(result)).not.toMatch(/score|verdict|share|2012|1990/u);
     await expect(computeCompatibility(compatibilityInput.parse(pair), localTime, 'https://zodiacs.org', today)).rejects.toThrow(MINOR_COMPATIBILITY_REFUSAL);
+  });
+
+  it('checks the supplied date before constructing either chart', async () => {
+    await expect(computeCompatibility({ a: {}, b: { birthDate: '2010-06-15' } }, localTime, undefined, today))
+      .rejects.toThrow(MINOR_COMPATIBILITY_REFUSAL);
   });
 
   it('applies to either side, a timed chart too, and turns at the eighteenth birthday', async () => {

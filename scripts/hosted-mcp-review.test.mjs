@@ -23,12 +23,12 @@ describe('the hosted MCP review', () => {
   });
 
   it('counts a scenario as not applicable only when it fails as its reason predicts', () => {
-    expect(classify('prompts-list', [failure('prompts-list', 'Failed: MCP error -32601: This MCP operation is not supported.')]))
-      .toMatchObject({ verdict: 'not-applicable', reason: NOT_APPLICABLE['prompts-list'] });
+    expect(classify('logging-set-level', [failure('logging-set-level', 'Failed: MCP error -32601: This MCP operation is not supported.')]))
+      .toMatchObject({ verdict: 'not-applicable', reason: NOT_APPLICABLE['logging-set-level'] });
     expect(classify('tools-call-image', [failure('tools-call-image', 'Failed: MCP error -32602: The MCP request does not match a supported operation or schema.')]))
       .toMatchObject({ verdict: 'not-applicable' });
     // The same scenario failing some other way is a failure, and so is a listed scenario that times out.
-    expect(classify('prompts-list', [failure('prompts-list', 'Failed: fetch failed')])).toMatchObject({ verdict: 'fail' });
+    expect(classify('logging-set-level', [failure('logging-set-level', 'Failed: fetch failed')])).toMatchObject({ verdict: 'fail' });
     expect(classify('tools-call-image', [failure('tools-call-image', 'Request timed out')])).toMatchObject({ verdict: 'fail' });
     // A scenario that applies fails on any failed check; with warnings and no confirmed check it has not passed.
     expect(classify('tools-list', [failure('tools-list', 'Failed: MCP error -32601')])).toMatchObject({ verdict: 'fail' });
@@ -36,10 +36,23 @@ describe('the hosted MCP review', () => {
     expect(classify('server-sse-polling', [{ id: 'server-sse-retry-field', status: 'WARNING' }])).toMatchObject({ verdict: 'warnings-only', warnings: ['server-sse-retry-field'] });
   });
 
+  it('holds the prompt scenarios to the starter prompts the server lists since 0.7.2', () => {
+    // prompts-list applies: the server lists its prompts, so any failure there is a real one.
+    expect(NOT_APPLICABLE).not.toHaveProperty('prompts-list');
+    expect(classify('prompts-list', [success('prompts-list')])).toMatchObject({ verdict: 'pass' });
+    expect(classify('prompts-list', [failure('prompts-list', 'Failed: MCP error -32601: This MCP operation is not supported.')])).toMatchObject({ verdict: 'fail' });
+    // The four that ask for the reference server's own prompts by name are answered as unknown (-32602), never as unsupported.
+    for (const scenario of ['prompts-get-simple', 'prompts-get-with-args', 'prompts-get-embedded-resource', 'prompts-get-with-image']) {
+      expect(NOT_APPLICABLE[scenario], scenario).toBe(NOT_APPLICABLE['tools-call-image']);
+      expect(classify(scenario, [failure(scenario, 'Failed: MCP error -32602: Prompt test_simple_prompt not found')])).toMatchObject({ verdict: 'not-applicable' });
+      expect(classify(scenario, [failure(scenario, 'Failed: MCP error -32601: This MCP operation is not supported.')])).toMatchObject({ verdict: 'fail' });
+    }
+  });
+
   it('fails a scenario that did not run, or that checked nothing', () => {
     // The suite exits before writing checks.json: no checks at all, whatever the scenario.
     expect(classify('tools-list', [], 1)).toMatchObject({ verdict: 'fail', failures: [{ message: expect.stringContaining('did not run') }] });
-    expect(classify('prompts-list', [], 1)).toMatchObject({ verdict: 'fail' });
+    expect(classify('logging-set-level', [], 1)).toMatchObject({ verdict: 'fail' });
     // Notes alone confirm nothing and warn of nothing.
     expect(classify('server-sse-polling', [{ id: 'outgoing-request', status: 'INFO' }])).toMatchObject({ verdict: 'fail' });
   });

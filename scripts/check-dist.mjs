@@ -24,7 +24,7 @@
  *  10. The inline profile access loader names the built bootstrap chunk.
  *  11. No script or page in dist carries a publication record.
  */
-import { HOROSCOPE_TEMPLATE_LASTMOD, laterDate } from '../src/lib/horoscope-template-revision.mjs';
+import { HOROSCOPE_TEMPLATE_LASTMOD, SIGN_PAINTING_LASTMOD, laterDate, withSignPainting } from '../src/lib/horoscope-template-revision.mjs';
 import { attr, canonicalHref, renderedLinks, crawlDepths, isDailyLastmodPath, robotsBlocks, robotsGroupBlockFailures, robotsRules, sitemapCanonicalErrors } from './indexing-consistency.mjs';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -1264,12 +1264,13 @@ for (const artifact of ['/llms.txt', '/llms-full.txt', '/registry/zodiacs.regist
     const block = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)]
       .find((match) => match[1].includes(`<loc>${loc}</loc>`))?.[1];
     const lastmod = block?.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
-    // The page last changed when its week began or when the shared reading
-    // template last changed, whichever is later.
+    // The page last changed when its week began, when the shared reading
+    // template last changed or when its sign's painting last changed its
+    // words, whichever is latest.
     const period = sign.readings?.weekly?.period?.from;
-    const expected = period ? laterDate(period, HOROSCOPE_TEMPLATE_LASTMOD) : undefined;
+    const expected = period ? withSignPainting(sign.sign, laterDate(period, HOROSCOPE_TEMPLATE_LASTMOD)) : undefined;
     if (lastmod !== expected) {
-      fail(`sitemap.xml: /horoscopes/${sign.sign}/weekly/ lastmod ${lastmod ?? 'missing'} does not match weekly period ${period ?? 'missing'} or template revision ${HOROSCOPE_TEMPLATE_LASTMOD}`);
+      fail(`sitemap.xml: /horoscopes/${sign.sign}/weekly/ lastmod ${lastmod ?? 'missing'} does not match weekly period ${period ?? 'missing'}, template revision ${HOROSCOPE_TEMPLATE_LASTMOD} or sign painting ${SIGN_PAINTING_LASTMOD[sign.sign] ?? 'unchanged'}`);
     }
   }
 }
@@ -1542,7 +1543,8 @@ const sitemapPolicy = {
   // +1 for /almanac/sky-this-week-2026-11-23/, the first "Your sky this week" article.
   // +1 for /support/, the support page, linked from /about/.
   // +1 for /app/privacy/, the iPhone app policy linked from /support/.
-  total: 1540 + (dailyPublishedDays.length + (dailyPublishedDays.length ? 1 : 0)) * 6 + Number(registryAuraIndexed) + Number(raceIndexed) + Number(trophyHallIndexed)
+  // +1 for /2027-yearbook/, the English-only 2027 almanac (January free, the rest behind a one-time unlock).
+  total: 1541 + (dailyPublishedDays.length + (dailyPublishedDays.length ? 1 : 0)) * 6 + Number(registryAuraIndexed) + Number(raceIndexed) + Number(trophyHallIndexed)
     + Number(yearScoreIndexed) + Number(birthdayReportIndexed) + Number(vedicSignsIndexed) + Number(retrogradesForYouIndexed) + Number(astrocartographyIndexed) + Number(yourDayIndexed) + Number(goodDaysIndexed) + Number(tarotIndexed)
     + listedEventPaths.size + indexablePeoplePaths.size
     // +3 natal aspect pair pages once their publication record is released.
@@ -2176,6 +2178,36 @@ for (const path of Object.keys(LEGAL_PAGE_RULES)) {
       if (await stat(privateFile).catch(() => null)) {
         const privateHtml = await readFile(privateFile, 'utf8');
         if (privateHtml.includes('/_vercel/insights/script.js')) fail(`vercel web analytics: ${privatePath} must omit insights loader`);
+      }
+    }
+  }
+}
+
+// ---- The 2027 almanac with its checkout off ------------------------------------
+// Built without PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1, as every build is until the
+// owner switches it on, /2027-yearbook/ is the January edition, complete on its
+// own (docs/positioning/site.md): no $12 and no checkout in anything a visitor
+// or a search engine reads there, its JSON-LD included, and no Offer but the
+// zero-price one SEO.astro gives every free application. The privacy page and
+// the terms are held to the same switch by scripts/legal-pages-copy.test.mjs.
+if (loadEnv('production', repo, 'PUBLIC_').PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1') {
+  const html = await readFile(resolve(root, '2027-yearbook/index.html'), 'utf8').catch(() => null);
+  if (html === null) fail('yearbook: dist/2027-yearbook/index.html is missing');
+  else {
+    const jsonLd = [...html.matchAll(/<script\b[^>]*\btype=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/giu)].map((match) => match[1]);
+    const readable = html.replace(/<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>/giu, ' ');
+    for (const [where, text] of [['page', readable], ...jsonLd.map((block) => ['JSON-LD', block])]) {
+      const leaks = new Set([...text.matchAll(/\$\s?12\b|\bcheckout\b/giu)].map(([leak]) => leak));
+      for (const leak of leaks) fail(`yearbook: /2027-yearbook/ ${where} says "${leak}" while PUBLIC_YEARBOOK_CHECKOUT_ENABLED is off`);
+    }
+    const prices = (value) => (Array.isArray(value) ? value.flatMap(prices)
+      : value && typeof value === 'object' ? Object.entries(value).flatMap(([key, item]) => (key === 'price' ? [item] : prices(item))) : []);
+    if (!jsonLd.length) fail('yearbook: /2027-yearbook/ has no JSON-LD');
+    for (const block of jsonLd) {
+      let graph;
+      try { graph = JSON.parse(block); } catch { fail('yearbook: /2027-yearbook/ JSON-LD does not parse'); continue; }
+      for (const price of prices(graph)) {
+        if (Number(price) !== 0) fail(`yearbook: /2027-yearbook/ JSON-LD offers a price of ${price} while PUBLIC_YEARBOOK_CHECKOUT_ENABLED is off`);
       }
     }
   }

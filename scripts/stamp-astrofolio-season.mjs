@@ -1,8 +1,9 @@
 /**
  * Stamp the current UTC Astrofolio season into a built page without mutating
  * the committed source shell. All twelve versioned identity packages are
- * generated ahead of time; this selects the current one at release time.
- * The share card is not seasonal: since 2026-09-24 the page shares one
+ * generated ahead of time; this selects the current one at release time,
+ * and opens the no-JavaScript bag and the story-first edition on the
+ * season's sign. The share card is not seasonal: since 2026-09-24 the page shares one
  * evergreen card (scripts/build-astrofolio-share-card.mjs), and this stamp
  * leaves its og:image, twitter:image and JSON-LD image alone.
  */
@@ -11,6 +12,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ASTROFOLIO_IDENTITY_BASE } from './build-astrofolio-identity.mjs';
 import { resolveAstrofolioSeasonUtc, seasonsFromRegistry } from './astrofolio-season.mjs';
+import { EDITION_END, EDITION_START, stampStaticEdition } from './astrofolio-edition.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_DATE = new Date();
@@ -63,6 +65,17 @@ function stampSeasonBag(html, sign, registry) {
   return `${html.slice(0, start + SEASON_BAG_START.length)}\n${renderStaticSeasonBag(asset, indent)}\n${indent}${html.slice(end)}`;
 }
 
+// The story-first edition (scripts/astrofolio-edition.mjs) opens on the
+// season's artwork, so the first request already names the right image.
+function stampEdition(html, sign, registry) {
+  if (!html.includes(EDITION_START) && !html.includes(EDITION_END)) {
+    if (registry) throw new Error('Astrofolio season stamp could not find the story-first edition');
+    return html;
+  }
+  if (!registry) return html;
+  return stampStaticEdition(html, sign, registry);
+}
+
 export function stampAstrofolioSeason(html, sign, { registry = null } = {}) {
   const source = String(html);
   const seasonName = `${sign.charAt(0).toUpperCase()}${sign.slice(1)}`;
@@ -85,7 +98,7 @@ export function stampAstrofolioSeason(html, sign, { registry = null } = {}) {
   if (!next.includes(`<article class="campaign-look is-season" data-static-sign="${sign}"`)) {
     throw new Error(`Astrofolio season stamp could not mark ${sign} in the no-JavaScript runway`);
   }
-  return stampSeasonBag(next, sign, registry);
+  return stampEdition(stampSeasonBag(next, sign, registry), sign, registry);
 }
 
 export async function stampBuiltAstrofolio({

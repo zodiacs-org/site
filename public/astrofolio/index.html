@@ -7,6 +7,8 @@
   <meta name="color-scheme" content="dark" />
   <meta name="zodiacs-registry-collection-enabled" content="0" />
   <meta name="zodiacs-registry-exchange-enabled" content="0" />
+  <!-- astrofolio-profile-access:start -->
+  <!-- astrofolio-profile-access:end -->
   <meta name="zodiacs-registry-view" content="terminal" />
   <script>
     /* Chromium paints SVG url() backdrop filters; Safari reports support but
@@ -167,6 +169,10 @@
   <link rel="manifest" href="/assets/astrofolio/v2/leo/astrofolio.webmanifest" />
 
   <link rel="stylesheet" href="/assets/site-footer.css?v=20261006" />
+  <!-- The edition's headline and story faces (ZOD-427), fetched early so they
+       usually arrive before the first paint and the story never re-wraps. -->
+  <link rel="preload" href="/fonts/eb-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
 
   <style>
     @font-face { font-family: 'EB Garamond'; src: url('/fonts/eb-garamond-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
@@ -9731,6 +9737,337 @@
       text-underline-offset: 4px;
     }
 
+    /* ── The Sign Edition: the story before the market (ZOD-427) ──
+       The first screen: one sign's artwork, its heritage line and three
+       plain answers, before any price or purchase control. The bag, the
+       runway's prices and the leaderboard wait one step below. The same
+       markup dresses the hydrated page and the no-JavaScript shell
+       (scripts/astrofolio-edition.mjs), and all twelve stories share one
+       grid cell, so choosing a sign never changes the section's height: the
+       story crossfades in place and the artwork rises into its fixed frame.
+       Motion is opacity and transform only, never on a keyboard choice, and
+       none with reduced motion. The fallback faces below hold the
+       Garamond and Instrument Sans metrics while the web fonts load, so the
+       first screen keeps its lines when they swap in. */
+    @font-face { font-family: 'Instrument Sans Fallback'; src: local('Arial'), local('Liberation Sans'); size-adjust: 103.5%; ascent-override: 93.7198%; descent-override: 24.1546%; line-gap-override: 0%; }
+    @font-face { font-family: 'Instrument Sans Fallback Android'; src: local('Roboto'); size-adjust: 103.5%; ascent-override: 93.7198%; descent-override: 24.1546%; line-gap-override: 0%; }
+    @font-face { font-family: 'EB Garamond Fallback'; src: local('Georgia'); size-adjust: 76.8%; ascent-override: 131.12%; descent-override: 38.8%; line-gap-override: 0%; }
+    @font-face { font-family: 'EB Garamond Fallback Android'; src: local('Noto Serif'); size-adjust: 79.64%; ascent-override: 126.44%; descent-override: 37.42%; line-gap-override: 0%; }
+    @font-face { font-family: 'EB Garamond Fallback Times'; src: local('Times New Roman'), local('Liberation Serif'); size-adjust: 87.49%; ascent-override: 115.1%; descent-override: 34.06%; line-gap-override: 0%; }
+    .edition {
+      --edition-ease: cubic-bezier(.23, 1, .32, 1);
+      --edition-serif: 'EB Garamond', 'EB Garamond Fallback', 'EB Garamond Fallback Android', 'EB Garamond Fallback Times', Georgia, serif;
+      --edition-sans: 'Instrument Sans', 'Instrument Sans Fallback', 'Instrument Sans Fallback Android', system-ui, -apple-system, sans-serif;
+      --edition-art: clamp(300px, min(38vw, calc(100svh - 230px)), 520px);
+      position: relative;
+      isolation: isolate;
+      padding: clamp(112px, 14vh, 144px) var(--campaign-gutter) clamp(36px, 5vh, 64px);
+      color: var(--ink);
+      font-family: var(--edition-sans);
+    }
+    .edition__inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: var(--edition-art) minmax(0, 1fr);
+      grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+      grid-template-areas:
+        "art head"
+        "art story"
+        "art picker"
+        "explain explain"
+        "onward onward";
+      column-gap: clamp(40px, 6vw, 88px);
+    }
+    .edition__head { grid-area: head; min-width: 0; }
+    .edition__kicker { margin: 0 0 12px; color: var(--ink-2); font: italic 400 clamp(18px, 1.6vw, 22px)/1.2 var(--edition-serif); }
+    /* Widths here are in px or em, never ch: ch follows the face, so a
+       ch measure would re-wrap the headline when the web font swaps in. */
+    .edition h1 {
+      margin: 0;
+      color: var(--ink);
+      font: 400 clamp(36px, 3.4vw, 54px)/1.02 var(--edition-serif);
+      letter-spacing: -.03em;
+      text-wrap: balance;
+    }
+
+    .edition__art {
+      grid-area: art;
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1;
+      margin: 0;
+      overflow: hidden;
+      border: 1px solid var(--hair);
+      border-radius: 32px;
+      background: #0b0d12;
+      isolation: isolate;
+    }
+    .edition__layer {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transform: translateY(8px) scale(.985);
+      transition: opacity 160ms ease-out, transform 160ms ease-out;
+    }
+    /* Each layer carries its sign's own glow, so the glow crossfades with
+       the artwork instead of jumping to the new hue. */
+    .edition__layer::before {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(70% 62% at 50% 46%, color-mix(in srgb, var(--sign) 15%, transparent), transparent 72%);
+      content: "";
+    }
+    .edition__layer.is-shown {
+      opacity: 1;
+      transform: none;
+      transition: opacity 280ms var(--edition-ease), transform 300ms var(--edition-ease);
+    }
+    .edition__stars {
+      position: absolute;
+      top: 7%;
+      left: 5%;
+      width: 90%;
+      height: 78%;
+      object-fit: contain;
+      opacity: .72;
+      mix-blend-mode: lighten;
+      pointer-events: none;
+      /* The map's own caption line sits in its lower corner; the frame shows
+         the stars and guide lines, and credits them below. */
+      -webkit-mask-image: linear-gradient(180deg, #000 68%, transparent 88%);
+      mask-image: linear-gradient(180deg, #000 68%, transparent 88%);
+    }
+    .edition__figure {
+      position: absolute;
+      top: 10%;
+      left: 9%;
+      width: 82%;
+      height: 76%;
+      object-fit: contain;
+      filter: drop-shadow(0 26px 30px rgba(0,0,0,.75));
+      transition: transform 260ms var(--edition-ease);
+    }
+    .edition__fallback {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: var(--sign);
+      font: 400 120px/1 var(--edition-serif);
+    }
+    .edition__credit {
+      position: absolute;
+      z-index: 2;
+      right: 18px;
+      bottom: 14px;
+      left: 18px;
+      margin: 0;
+      color: var(--ink-mute);
+      font: 500 11px/1.4 var(--edition-sans);
+      text-align: right;
+    }
+
+    .edition__stories { grid-area: story; display: grid; min-width: 0; margin-top: clamp(24px, 3vw, 40px); }
+    .edition__story {
+      grid-area: 1 / 1;
+      min-width: 0;
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 140ms ease-out, visibility 0s linear 140ms;
+    }
+    .edition__story.is-active {
+      visibility: visible;
+      opacity: 1;
+      transition: opacity 260ms var(--edition-ease) 70ms, visibility 0s;
+    }
+    .edition__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0; color: var(--ink-mute); font: 500 13px/1.3 var(--edition-sans); }
+    .edition__meta b { color: var(--ink-2); font: 400 12px/1 var(--mono); letter-spacing: .06em; }
+    .edition__tag { margin-left: auto; color: var(--ink); font: italic 400 16px/1 var(--edition-serif); white-space: nowrap; }
+    .edition__tag:empty { display: none; }
+    /* Scoped under .edition: the application's .consumer-registry h2 reset
+       must not reach the sign's name, so both renders keep one geometry. */
+    .edition .edition__name {
+      margin: 10px 0 0;
+      color: var(--ink);
+      font: 400 clamp(52px, 6vw, 92px)/.92 var(--edition-serif);
+      letter-spacing: -.035em;
+      overflow-wrap: anywhere;
+    }
+    /* Clears the name's descenders (Sagittarius), which hang below its tight line. */
+    .edition__nature { margin: clamp(14px, 1.6vw, 24px) 0 0; color: var(--sign); font: 500 14px/1.3 var(--edition-sans); }
+    .edition__bio { max-width: 26em; margin: 14px 0 0; color: var(--ink-2); font: 400 clamp(16px, 1.25vw, 18px)/1.6 var(--edition-sans); text-wrap: pretty; }
+    .edition__links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin: 22px 0 0; }
+    .edition__record {
+      min-height: 48px;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 7px 0 20px;
+      border: 1px solid var(--hair-3);
+      border-radius: 999px;
+      color: var(--ink);
+      background: rgba(238,241,247,.04);
+      font: 550 14px/1 var(--edition-sans);
+      text-decoration: none;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 120ms var(--edition-ease);
+    }
+    .edition__record span:last-child {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(238,241,247,.08);
+      transition: transform 200ms var(--edition-ease);
+    }
+    .edition__record:active { transform: scale(.98); }
+    .edition .edition__guide {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      color: var(--ink-2);
+      font: 500 14px/1.3 var(--edition-sans);
+      text-decoration: underline;
+      text-decoration-color: var(--hair-3);
+      text-underline-offset: 4px;
+      touch-action: manipulation;
+    }
+    .edition__record:focus-visible,
+    .edition__guide:focus-visible,
+    .edition__onward a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+    .edition__picker {
+      --edition-columns: 12;
+      grid-area: picker;
+      align-self: end;
+      display: grid;
+      grid-template-columns: repeat(var(--edition-columns), 44px);
+      gap: 2px;
+      margin-top: 28px;
+    }
+    .edition__sign {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: none;
+      cursor: pointer;
+      opacity: .5;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+      transition: opacity 180ms ease, transform 140ms var(--edition-ease);
+    }
+    .edition__sign img { width: 30px; height: 30px; display: block; border-radius: 50%; }
+    .edition__sign::after {
+      position: absolute;
+      inset: 4px;
+      border: 1px solid var(--sign);
+      border-radius: 50%;
+      opacity: 0;
+      transition: opacity 180ms ease;
+      content: "";
+    }
+    .edition__sign[aria-pressed="true"],
+    .edition__sign[aria-current="true"],
+    .edition__sign[aria-pressed="true"]::after,
+    .edition__sign[aria-current="true"]::after { opacity: 1; }
+    .edition__sign:active { transform: scale(.92); }
+    .edition__sign:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+    .edition__explain {
+      grid-area: explain;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: clamp(32px, 4vw, 48px) 0 0;
+    }
+    .edition__box {
+      min-width: 0;
+      padding: 18px 20px 20px;
+      border: 1px solid var(--hair);
+      border-radius: 20px;
+      background: rgba(238,241,247,.025);
+    }
+    .edition__box dt { color: var(--ink); font: italic 400 19px/1.2 var(--edition-serif); }
+    .edition__box dd { margin: 8px 0 0; color: var(--ink-2); font: 400 14.5px/1.55 var(--edition-sans); text-wrap: pretty; }
+    .edition__onward { grid-area: onward; margin: 22px 0 0; text-align: center; }
+    .edition__onward a {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink-2);
+      font: 500 14px/1.3 var(--edition-sans);
+      text-decoration: none;
+      touch-action: manipulation;
+    }
+    /* A keyboard choice lands at once: no crossfade, no rising picture. */
+    .edition.is-instant .edition__layer,
+    .edition.is-instant .edition__story,
+    .edition.is-instant .edition__sign,
+    .edition.is-instant .edition__sign::after { transition: none; }
+    @media (hover: hover) and (pointer: fine) {
+      .edition__sign:hover { opacity: .9; }
+      .edition__art:hover .edition__figure { transform: translateY(-4px); }
+      .edition__record:hover { border-color: rgba(238,241,247,.7); background-color: rgba(238,241,247,.08); }
+      .edition__record:hover span:last-child { transform: translateX(2px); }
+      .edition__guide:hover { color: var(--ink); text-decoration-color: currentColor; }
+      .edition__onward a:hover { color: var(--ink); }
+    }
+    /* Where the story's column is narrower than a row of twelve discs, they
+       sit in two rows of six, every one still a 44px target. */
+    @media (min-width: 901px) and (max-width: 1160px) {
+      .edition__picker { --edition-columns: 6; grid-template-columns: repeat(6, 44px); gap: 4px 2px; }
+    }
+    @media (max-width: 900px) {
+      .edition {
+        --edition-art: min(100%, 460px);
+        padding: calc(92px + env(safe-area-inset-top, 0px)) 16px 28px;
+      }
+      .edition__inner {
+        max-width: 640px;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
+        grid-template-areas: "head" "art" "story" "picker" "explain" "onward";
+      }
+      .edition__art { width: var(--edition-art); justify-self: center; margin-top: 22px; }
+      .edition__stories { margin-top: 24px; }
+      .edition__picker { align-self: auto; margin-top: 24px; }
+      .edition__explain { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    }
+    @media (max-width: 600px) {
+      .edition h1 { font-size: clamp(34px, 10vw, 44px); }
+      .edition__art { aspect-ratio: 5 / 4; border-radius: 26px; }
+      .edition .edition__name { font-size: clamp(46px, 14vw, 60px); }
+      .edition__picker { --edition-columns: 6; grid-template-columns: repeat(6, minmax(44px, 1fr)); gap: 4px 0; }
+      .edition__sign { width: 100%; border-radius: 14px; }
+      .edition__sign::after { inset: auto; width: 38px; height: 38px; }
+      .edition__box { padding: 16px 18px 18px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .edition__layer,
+      .edition__story,
+      .edition__sign,
+      .edition__sign::after,
+      .edition__figure,
+      .edition__record,
+      .edition__record span:last-child { transition: none !important; }
+      .edition__layer,
+      .edition__sign:active,
+      .edition__record:active,
+      .edition__record:hover span:last-child,
+      .edition__art:hover .edition__figure { transform: none !important; }
+    }
+
     /* ── Opening: Astro [film] folio ─────────────────────────────── */
     .campaign-hero { position: relative; height: 230vh; }
     .campaign-hero__pin {
@@ -9830,7 +10167,7 @@
       position: absolute;
       z-index: 3;
       right: var(--campaign-gutter);
-      /* Clears the bag, which now shows from the first screen. */
+      /* Clears the bag, which shows once the edition has left the screen. */
       bottom: clamp(100px, 12vh, 124px);
       left: var(--campaign-gutter);
       max-width: 980px;
@@ -9846,7 +10183,9 @@
     .campaign-hero__caption .static-astrofolio-lockup > span { flex: 0 1 auto; justify-content: flex-start; gap: 12px; }
     .campaign-hero__caption .astrofolio-lockup__copy small,
     .campaign-hero__caption .static-astrofolio-lockup small { color: var(--ink-2); font-size: 12px; }
-    .campaign-hero__caption h1 {
+    /* The page's one h1 is the edition's; the opening's headline is the
+       collection's h2 and keeps its display setting. */
+    .campaign-hero__caption h2 {
       max-width: 12ch;
       margin: 0;
       color: var(--ink);
@@ -9985,6 +10324,18 @@
     .campaign-bag__who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .campaign-bag__move.is-up { color: var(--campaign-up); }
     .campaign-bag__move.is-down { color: var(--campaign-down); }
+    /* Without the application, the season's bag waits in the flow after the
+       opening, one step below the edition, rather than over the first
+       screen. */
+    .campaign-bag.campaign-bag--static {
+      position: relative;
+      right: auto;
+      bottom: auto;
+      left: auto;
+      width: min(440px, calc(100% - 24px));
+      margin: clamp(20px, 3vw, 32px) auto;
+      transform: none;
+    }
     .static-campaign ~ .zfooter { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
     /* On narrow desktops the closed film's foot keeps only its cue, so the
        centred bag never meets the copy. */
@@ -10545,7 +10896,7 @@
       .campaign-hero__caption .static-astrofolio-lockup,
       .campaign-hero__caption > p:not(.campaign-hero__name),
       .campaign-hero__actions { display: none; }
-      .campaign-hero__caption h1 {
+      .campaign-hero__caption h2 {
         max-width: none;
         color: var(--ink);
         font: 500 11.5px/1.4 var(--sans);
@@ -10657,10 +11008,12 @@
        below the screen and settles as the runway reaches the top.
        All of it is a scroll-driven animation on the page's own scroll, so the
        browser runs it with the scroll itself and it never waits on script
-       or drifts from the thumb. The opening is one small-viewport screen tall
-       (at least 560px) and first on the page, so the runway rises over the
-       first --stack-span of scroll; svh stays put while a phone's toolbar
-       comes and goes. The track moves as one piece, not look by look, so
+       or drifts from the thumb. The edition comes first (ZOD-427), so every
+       beat runs on the stack's own view timeline, whose contain range begins
+       as the stack's top reaches the top of the screen. The opening is one
+       small-viewport screen tall (at least 560px), so the runway rises over
+       the stack's first --stack-span of scroll; svh stays put while a
+       phone's toolbar comes and goes. The track moves as one piece, not look by look, so
        nothing overflows the swipeable track and a vertical swipe on a look
        always scrolls the page. With reduced motion, or in a browser without
        scroll-driven animations, the page is the plain column: the opening
@@ -10676,8 +11029,9 @@
       .campaign-stack > .campaign-runway .campaign-runway__pin { padding-top: 92px; }
       .campaign-stack > .campaign-runway[data-mode="carousel"] .campaign-runway__track { overflow-y: hidden; }
     }
-    @supports (animation-timeline: scroll()) and (animation-range: 0% 100%) {
+    @supports (view-timeline: --campaign-stack block) and (animation-range: 0% 100%) {
       @media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+        .campaign-stack { view-timeline: --campaign-stack block; }
         .campaign-stack > .campaign-hero { position: sticky; top: 0; z-index: 0; }
         .campaign-stack .campaign-hero__pin::after {
           position: absolute;
@@ -10688,25 +11042,25 @@
           pointer-events: none;
           content: "";
           animation: campaign-film-dim linear both;
-          animation-timeline: scroll(root);
-          animation-range: 0 calc(var(--stack-span) * .56);
+          animation-timeline: --campaign-stack;
+          animation-range: contain 0% contain calc(var(--stack-span) * .56);
         }
         .campaign-stack .campaign-hero__caption {
           animation: campaign-caption-fade linear both, campaign-caption-lift linear both;
-          animation-timeline: scroll(root), scroll(root);
-          animation-range: 0 calc(var(--stack-span) * .38), 0 var(--stack-span);
+          animation-timeline: --campaign-stack, --campaign-stack;
+          animation-range: contain 0% contain calc(var(--stack-span) * .38), contain 0% contain var(--stack-span);
         }
         /* The track rises through the middle half of the way up, easing out,
            so it arrives fast and settles; the disc row follows it in. */
         .campaign-stack > .campaign-runway[data-mode="carousel"] .campaign-runway__track {
           animation: campaign-runway-rise cubic-bezier(.215, .61, .355, 1) both;
-          animation-timeline: scroll(root);
-          animation-range: calc(var(--stack-span) * .3) calc(var(--stack-span) * .8);
+          animation-timeline: --campaign-stack;
+          animation-range: contain calc(var(--stack-span) * .3) contain calc(var(--stack-span) * .8);
         }
         .campaign-stack > .campaign-runway[data-mode="carousel"] .campaign-runway__dots {
           animation: campaign-dots-in linear both;
-          animation-timeline: scroll(root);
-          animation-range: calc(var(--stack-span) * .55) calc(var(--stack-span) * .85);
+          animation-timeline: --campaign-stack;
+          animation-range: contain calc(var(--stack-span) * .55) contain calc(var(--stack-span) * .85);
         }
       }
     }
@@ -10972,7 +11326,7 @@ body:has(:focus-visible) .campaign-look__shine::after { animation-play-state: pa
     <a class="skip" href="#main">Skip to content</a>
     <main class="static-campaign" id="main">
       <nav class="static-campaign__nav" aria-label="Astrofolio navigation">
-        <a href="#official-twelve" aria-current="page">Astrofolio</a>
+        <a href="#edition" aria-current="page">Astrofolio</a>
         <a href="#the-twelve">The collection</a>
         <a href="#buy">How to buy</a>
         <a href="#shop">Shop</a>
@@ -10981,12 +11335,204 @@ body:has(:focus-visible) .campaign-look__shine::after { animation-play-state: pa
         <a href="#faq">Questions</a>
       </nav>
 
+      <!-- astrofolio-edition:start -->
+      <section class="edition" id="edition" aria-labelledby="static-edition-title" data-edition="leo" style="--sign:#E0A9B4">
+        <div class="edition__inner">
+          <header class="edition__head">
+            <p class="edition__kicker">Astrofolio</p>
+            <h1 id="static-edition-title">Every sign has a story.</h1>
+          </header>
+          <figure class="edition__art">
+            <div class="edition__layer is-shown" data-edition-layer="leo" style="--sign:#E0A9B4">
+              <img class="edition__stars" src="/assets/constellations/leo.svg" width="720" height="460" alt="" decoding="async">
+              <img class="edition__figure" src="/assets/sculptures/512/leo.webp" srcset="/assets/sculptures/512/leo.webp 512w, /assets/sculptures/768/leo.webp 768w, /assets/sculptures/1024/leo.webp 1024w" sizes="(max-width: 492px) calc(61vw - 21px), (max-width: 600px) 280px, (max-width: 900px) 380px, 440px" width="512" height="512" alt="Leo Zodiac artwork" fetchpriority="high" decoding="async">
+            </div>
+            <figcaption class="edition__credit">Star positions: HYG Database v4.0, CC BY-SA 4.0.</figcaption>
+          </figure>
+          <div class="edition__stories">
+            <div class="edition__story" data-edition-story="aries" style="--sign:#DE8E79" aria-hidden="true" inert>
+              <p class="edition__meta"><b>I</b><span>March 21 to April 19</span><span class="edition__tag" data-edition-tag></span></p>
+              <h2 class="edition__name">Aries</h2>
+              <p class="edition__nature">Cardinal fire sign</p>
+              <p class="edition__bio">The first spark. Aries marks the vernal equinox, long honored across civilizations as the renewal of time and the opening of the symbolic year.</p>
+              <p class="edition__links"><a class="edition__record" href="/registry/aries/"><span>See the Aries record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/aries/">Read the free Aries guide</a></p>
+            </div>
+            <div class="edition__story" data-edition-story="taurus" style="--sign:#B9D4BE" aria-hidden="true" inert>
+              <p class="edition__meta"><b>II</b><span>April 20 to May 20</span><span class="edition__tag" data-edition-tag></span></p>
+              <h2 class="edition__name">Taurus</h2>
+              <p class="edition__nature">Fixed earth sign</p>
+              <p class="edition__bio">The bull held sacred from Çatalhöyük to Knossos. Taurus carries a long memory of fertility, endurance, and material stewardship.</p>
+              <p class="edition__links"><a class="edition__record" href="/registry/taurus/"><span>See the Taurus record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/taurus/">Read the free Taurus guide</a></p>
+            </div>
+            <div class="edition__story" data-edition-story="gemini" style="--sign:#B29DD0" aria-hidden="true" inert>
+              <p class="edition__meta"><b>III</b><span>May 21 to June 20</span><span class="edition__tag" data-edition-tag></span></p>
+              <h2 class="edition__name">Gemini</h2>
+              <p class="edition__nature">Mutable air sign</p>
+              <p class="edition__bio">The twins. From Castor and Pollux to the dual nature of language itself, Gemini holds the symbol of human exchange and discourse.</p>
+              <p class="edition__links"><a class="edition__record" href="/registry/gemini/"><span>See the Gemini record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/gemini/">Read the free Gemini guide</a></p>
+            </div>
+            <div class="edition__story" data-edition-story="cancer" style="--sign:#B6D4E4" aria-hidden="true" inert>
+              <p class="edition__meta"><b>IV</b><span>June 21 to July 22</span><span class="edition__tag" data-edition-tag></span></p>
+              <h2 class="edition__name">Cancer</h2>
+              <p class="edition__nature">Cardinal water sign</p>
+              <p class="edition__bio">The crab at the summer solstice. Cancer preserves the ancient image of home, memory, and the inner tide.</p>
+              <p class="edition__links"><a class="edition__record" href="/registry/cancer/"><span>See the Cancer record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/cancer/">Read the free Cancer guide</a></p>
+            </div>
+            <div class="edition__story is-active" data-edition-story="leo" style="--sign:#E0A9B4">
+              <p class="edition__meta"><b>V</b><span>July 23 to August 22</span><span class="edition__tag" data-edition-tag>In season now</span></p>
+              <h2 class="edition__name">Leo</h2>
+              <p class="edition__nature">Fixed fire sign</p>
+              <p class="edition__bio">The lion. Older than empires. Leo carries the sun at the height of summer. The symbol of radiant authority and visible self.</p>
+              <p class="edition__links"><a class="edition__record" href="/registry/leo/"><span>See the Leo record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/leo/">Read the free Leo guide</a></p>
+            </div>
+            <div class="edition__story" data-edition-story="virgo" style="--sign:#B7D9B0" aria-hidden="true" inert>
+              <p class="edition__meta"><b>VI</b><span>August 23 to September 22</span><span class="edition__tag" data-edition-tag></span></p>
+              <h2 class="edition__name">Virgo</h2>
+              <p class="edition__nature">Mutable earth sign</p>
+              <p class="edition__bio">The maiden of the harvest. Virgo preserves the long lineage of craft, discernment, and the discipline of measure.</p>
+              <p class="edition__links"><a class="edition__record" href="/registry/virgo/"><span>See the Virgo record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/virgo/">Read the free Virgo guide</a></p>
+            </div>
+            <div class="edition__story" data-edition-story="libra" style="--sign:#D3A9DE" aria-hidden="true" inert>
+              <p class="edition__meta"><b>VII</b><span>September 23 to October 22</span><span class="edition__tag" data-edition-tag></span></p>
+              <h2 class="edition__name">Libra</h2>
+              <p class="edition__nature">Cardinal air sign</p>
+              <p class="edition__bio">The scales. The autumn equinox. Libra holds the symbol of balance, civic measure, and the law as a cultural form.</p>
+              <p class="edition__links"><a class="edition__record" href="/registry/libra/"><span>See the Libra record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/libra/">Read the free Libra guide</a></p>
+            </div>
+            <div class="edition__story" data-edition-story="scorpio" style="--sign:#B9DCE8" aria-hidden="true" inert>
+              <p class="edition__meta"><b>VIII</b><span>October 23 to November 21</span><span class="edition__tag" data-edition-tag></span></p>
+              <h2 class="edition__name">Scorpio</h2>
+              <p class="edition__nature">Fixed water sign</p>
+              <p class="edition__bio">The scorpion of the deep year. Scorpio carries the rites of transformation. The threshold between what passes and what endures.</p>
+              <p class="edition__links"><a class="edition__record" href="/registry/scorpio/"><span>See the Scorpio record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/scorpio/">Read the free Scorpio guide</a></p>
+            </div>
+            <div class="edition__story" data-edition-story="sagittarius" style="--sign:#E0B080" aria-hidden="true" inert>
+              <p class="edition__meta"><b>IX</b><span>November 22 to December 21</span><span class="edition__tag" data-edition-tag></span></p>
+              <h2 class="edition__name">Sagittarius</h2>
+              <p class="edition__nature">Mutable fire sign</p>
+              <p class="edition__bio">The archer at the galactic center. Sagittarius preserves the impulse to travel, to inquire, to chart what lies beyond the known.</p>
+              <p class="edition__links"><a class="edition__record" href="/registry/sagittarius/"><span>See the Sagittarius record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/sagittarius/">Read the free Sagittarius guide</a></p>
+            </div>
+            <div class="edition__story" data-edition-story="capricorn" style="--sign:#C0DEA8" aria-hidden="true" inert>
+              <p class="edition__meta"><b>X</b><span>December 22 to January 19</span><span class="edition__tag" data-edition-tag></span></p>
+              <h2 class="edition__name">Capricorn</h2>
+              <p class="edition__nature">Cardinal earth sign</p>
+              <p class="edition__bio">The sea-goat. The winter solstice. Capricorn carries the long pattern of structure, lineage, and the building of enduring forms.</p>
+              <p class="edition__links"><a class="edition__record" href="/registry/capricorn/"><span>See the Capricorn record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/capricorn/">Read the free Capricorn guide</a></p>
+            </div>
+            <div class="edition__story" data-edition-story="aquarius" style="--sign:#AE8FC9" aria-hidden="true" inert>
+              <p class="edition__meta"><b>XI</b><span>January 20 to February 18</span><span class="edition__tag" data-edition-tag></span></p>
+              <h2 class="edition__name">Aquarius</h2>
+              <p class="edition__nature">Fixed air sign</p>
+              <p class="edition__bio">The water-bearer. Aquarius holds the symbol of the unbound mind: invention, dissent, the long arc of cultural shift.</p>
+              <p class="edition__links"><a class="edition__record" href="/registry/aquarius/"><span>See the Aquarius record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/aquarius/">Read the free Aquarius guide</a></p>
+            </div>
+            <div class="edition__story" data-edition-story="pisces" style="--sign:#A9D4C4" aria-hidden="true" inert>
+              <p class="edition__meta"><b>XII</b><span>February 19 to March 20</span><span class="edition__tag" data-edition-tag></span></p>
+              <h2 class="edition__name">Pisces</h2>
+              <p class="edition__nature">Mutable water sign</p>
+              <p class="edition__bio">Two fishes bound by a silver cord. Pisces closes the wheel. The symbol of dissolution, depth, and the world before the next renewal.</p>
+              <p class="edition__links"><a class="edition__record" href="/registry/pisces/"><span>See the Pisces record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/pisces/">Read the free Pisces guide</a></p>
+            </div>
+          </div>
+          <div class="edition__picker" role="group" aria-label="Choose a sign">
+            <a class="edition__sign" href="/registry/aries/" data-edition-sign="aries" aria-label="Aries, March 21 to April 19" style="--sign:#DE8E79"><img src="/assets/zodiac-icons/48/aries.webp" width="48" height="48" alt="" decoding="async"></a>
+            <a class="edition__sign" href="/registry/taurus/" data-edition-sign="taurus" aria-label="Taurus, April 20 to May 20" style="--sign:#B9D4BE"><img src="/assets/zodiac-icons/48/taurus.webp" width="48" height="48" alt="" decoding="async"></a>
+            <a class="edition__sign" href="/registry/gemini/" data-edition-sign="gemini" aria-label="Gemini, May 21 to June 20" style="--sign:#B29DD0"><img src="/assets/zodiac-icons/48/gemini.webp" width="48" height="48" alt="" decoding="async"></a>
+            <a class="edition__sign" href="/registry/cancer/" data-edition-sign="cancer" aria-label="Cancer, June 21 to July 22" style="--sign:#B6D4E4"><img src="/assets/zodiac-icons/48/cancer.webp" width="48" height="48" alt="" decoding="async"></a>
+            <a class="edition__sign" href="/registry/leo/" data-edition-sign="leo" aria-label="Leo, July 23 to August 22" aria-current="true" style="--sign:#E0A9B4"><img src="/assets/zodiac-icons/48/leo.webp" width="48" height="48" alt="" decoding="async"></a>
+            <a class="edition__sign" href="/registry/virgo/" data-edition-sign="virgo" aria-label="Virgo, August 23 to September 22" style="--sign:#B7D9B0"><img src="/assets/zodiac-icons/48/virgo.webp" width="48" height="48" alt="" decoding="async"></a>
+            <a class="edition__sign" href="/registry/libra/" data-edition-sign="libra" aria-label="Libra, September 23 to October 22" style="--sign:#D3A9DE"><img src="/assets/zodiac-icons/48/libra.webp" width="48" height="48" alt="" decoding="async"></a>
+            <a class="edition__sign" href="/registry/scorpio/" data-edition-sign="scorpio" aria-label="Scorpio, October 23 to November 21" style="--sign:#B9DCE8"><img src="/assets/zodiac-icons/48/scorpio.webp" width="48" height="48" alt="" decoding="async"></a>
+            <a class="edition__sign" href="/registry/sagittarius/" data-edition-sign="sagittarius" aria-label="Sagittarius, November 22 to December 21" style="--sign:#E0B080"><img src="/assets/zodiac-icons/48/sagittarius.webp" width="48" height="48" alt="" decoding="async"></a>
+            <a class="edition__sign" href="/registry/capricorn/" data-edition-sign="capricorn" aria-label="Capricorn, December 22 to January 19" style="--sign:#C0DEA8"><img src="/assets/zodiac-icons/48/capricorn.webp" width="48" height="48" alt="" decoding="async"></a>
+            <a class="edition__sign" href="/registry/aquarius/" data-edition-sign="aquarius" aria-label="Aquarius, January 20 to February 18" style="--sign:#AE8FC9"><img src="/assets/zodiac-icons/48/aquarius.webp" width="48" height="48" alt="" decoding="async"></a>
+            <a class="edition__sign" href="/registry/pisces/" data-edition-sign="pisces" aria-label="Pisces, February 19 to March 20" style="--sign:#A9D4C4"><img src="/assets/zodiac-icons/48/pisces.webp" width="48" height="48" alt="" decoding="async"></a>
+          </div>
+          <dl class="edition__explain">
+            <div class="edition__box"><dt>What it is</dt><dd>One of twelve official Zodiac tokens, one for each sign, with its own artwork and a public record you can check.</dd></div>
+            <div class="edition__box"><dt>What it is not</dt><dd>Not a reading, a forecast or financial advice. Prices can swing sharply and may fall to zero.</dd></div>
+            <div class="edition__box"><dt>Zero pressure</dt><dd>The astrology tools and guides stay free whether you buy or not. Buying never adds Race points.</dd></div>
+          </dl>
+          <p class="edition__onward"><a href="#official-twelve"><span>See all twelve and how buying works</span><span aria-hidden="true">↓</span></a></p>
+        </div>
+      </section>
+      <script>
+        (function () {
+          var edition = document.getElementById('edition');
+          if (!edition) return;
+          var data = {"ranges":{"aries":[321,419],"taurus":[420,520],"gemini":[521,620],"cancer":[621,722],"leo":[723,822],"virgo":[823,922],"libra":[923,1022],"scorpio":[1023,1121],"sagittarius":[1122,1221],"capricorn":[1222,119],"aquarius":[120,218],"pisces":[219,320]},"hues":{"aries":"#DE8E79","taurus":"#B9D4BE","gemini":"#B29DD0","cancer":"#B6D4E4","leo":"#E0A9B4","virgo":"#B7D9B0","libra":"#D3A9DE","scorpio":"#B9DCE8","sagittarius":"#E0B080","capricorn":"#C0DEA8","aquarius":"#AE8FC9","pisces":"#A9D4C4"},"season":"In season now"};
+          var signs = Object.keys(data.ranges);
+          function valid(value) {
+            value = String(value || '').toLowerCase();
+            return Object.prototype.hasOwnProperty.call(data.ranges, value) ? value : '';
+          }
+          function season() {
+            var now = new Date();
+            var day = (now.getUTCMonth() + 1) * 100 + now.getUTCDate();
+            for (var index = 0; index < signs.length; index += 1) {
+              var range = data.ranges[signs[index]];
+              if (range[0] <= range[1] ? day >= range[0] && day <= range[1] : day >= range[0] || day <= range[1]) return signs[index];
+            }
+            return signs[0];
+          }
+          var requested = '';
+          try { requested = valid(new URLSearchParams(location.search).get('sign')); } catch (error) {}
+          var current = season();
+          function show(slug) {
+            var hue = data.hues[slug];
+            edition.setAttribute('data-edition', slug);
+            edition.style.setProperty('--sign', hue);
+            var panels = edition.querySelectorAll('[data-edition-story]');
+            for (var index = 0; index < panels.length; index += 1) {
+              var panel = panels[index];
+              var own = panel.getAttribute('data-edition-story');
+              var on = own === slug;
+              panel.classList.toggle('is-active', on);
+              if (on) { panel.removeAttribute('aria-hidden'); panel.removeAttribute('inert'); }
+              else { panel.setAttribute('aria-hidden', 'true'); panel.setAttribute('inert', ''); }
+              var tag = panel.querySelector('[data-edition-tag]');
+              if (tag) tag.textContent = own === current ? data.season : '';
+            }
+            var discs = edition.querySelectorAll('[data-edition-sign]');
+            for (var item = 0; item < discs.length; item += 1) {
+              if (discs[item].getAttribute('data-edition-sign') === slug) discs[item].setAttribute('aria-current', 'true');
+              else discs[item].removeAttribute('aria-current');
+            }
+            var layer = edition.querySelector('[data-edition-layer]');
+            if (!layer || layer.getAttribute('data-edition-layer') === slug) return;
+            var name = edition.querySelector('[data-edition-story="' + slug + '"] .edition__name');
+            var stars = layer.querySelector('.edition__stars');
+            var figure = layer.querySelector('.edition__figure');
+            layer.setAttribute('data-edition-layer', slug);
+            layer.style.setProperty('--sign', hue);
+            if (stars) stars.src = '/assets/constellations/' + slug + '.svg';
+            if (figure) {
+              figure.srcset = '/assets/sculptures/512/' + slug + '.webp 512w, /assets/sculptures/768/' + slug + '.webp 768w, /assets/sculptures/1024/' + slug + '.webp 1024w';
+              figure.src = '/assets/sculptures/512/' + slug + '.webp';
+              figure.alt = (name ? name.textContent : slug) + ' Zodiac artwork';
+            }
+          }
+          show(requested || current);
+          edition.addEventListener('click', function (event) {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            var disc = event.target && event.target.closest ? event.target.closest('[data-edition-sign]') : null;
+            if (!disc) return;
+            event.preventDefault();
+            var slug = disc.getAttribute('data-edition-sign');
+            show(slug);
+            edition.setAttribute('data-edition-picked', slug);
+          });
+        }());
+      </script>
+      <!-- astrofolio-edition:end -->
+
       <section class="campaign-hero campaign-hero--static" id="official-twelve" aria-labelledby="static-astrofolio-title" data-caption="rest">
         <div class="campaign-hero__pin">
           <div class="campaign-hero__film">
             <picture class="campaign-hero__poster">
               <source srcset="/assets/fomo/fomo-film-poster.avif" type="image/avif">
-              <img src="/assets/fomo/fomo-film-poster.webp" width="1080" height="1920" alt="" fetchpriority="high" decoding="async">
+              <img src="/assets/fomo/fomo-film-poster.webp" width="1080" height="1920" alt="" loading="lazy" decoding="async">
             </picture>
             <span class="campaign-hero__shade" aria-hidden="true"></span>
           </div>
@@ -10998,7 +11544,7 @@ body:has(:focus-visible) .campaign-look__shine::after { animation-play-state: pa
               <img src="/assets/astrofolio/v2/zodiac-ring-192.png" width="52" height="52" alt="">
               <span><em class="static-astrofolio-kicker">Astrofolio</em><small><strong data-astrofolio-season-name style="--season-hue:#E0A9B4">Leo</strong> Season</small></span>
             </div>
-            <h1 id="static-astrofolio-title">Twelve signs. Twelve tokens.</h1>
+            <h2 id="static-astrofolio-title">Twelve signs. Twelve tokens.</h2>
             <p>One for every sign, each with its own design and a public record. Find yours, then buy it in the Fomo app.</p>
             <div class="campaign-hero__actions">
               <a class="campaign-button campaign-button--light" href="#the-twelve"><span>Find your sign</span><span aria-hidden="true">↓</span></a>

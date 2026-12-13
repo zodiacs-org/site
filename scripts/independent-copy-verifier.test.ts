@@ -5,6 +5,8 @@ import dailyManifest from '../src/data/daily-publication-manifest.json';
 import horoscopeProgram from '../src/data/horoscope-program.json';
 import constitution from '../src/lib/editorial-policy/constitution.v1.json';
 import {
+  HOUSE_SHORT_NAMES,
+  HOUSE_THEMES,
   independentWordCount,
   verifyDailyPublicationCopy,
   verifyHoroscopeProgramCopy,
@@ -13,6 +15,48 @@ import {
 function ruleIds(failures: ReturnType<typeof verifyDailyPublicationCopy>): string[] {
   return failures.map((failure) => failure.ruleId);
 }
+
+type BackReferenceProgram = {
+  evidence: Array<Record<string, unknown>>;
+  signs: Array<{
+    sign: string;
+    readings: Record<string, {
+      passages: Array<{ text: string; evidenceRefs: string[] }>;
+      text: string;
+      wordCount: number;
+    }>;
+  }>;
+};
+
+/** A copy of the committed program, mutated through the given reading's passages. */
+function backReferenceCase(
+  signIndex: number,
+  surface: string,
+  mutate: (passages: BackReferenceProgram['signs'][number]['readings'][string]['passages'], program: BackReferenceProgram) => void,
+): { failures: ReturnType<typeof verifyHoroscopeProgramCopy>; path: string } {
+  const program = structuredClone(horoscopeProgram) as unknown as BackReferenceProgram;
+  const reading = program.signs[signIndex].readings[surface];
+  mutate(reading.passages, program);
+  reading.text = reading.passages.map((passage) => passage.text).join('\n\n');
+  reading.wordCount = independentWordCount(reading.text);
+  return { failures: verifyHoroscopeProgramCopy(program), path: `program.signs[${signIndex}].readings.${surface}` };
+}
+
+/** The solar house a passage cites for its own sign (the first, when it cites several). */
+function citedHouse(program: BackReferenceProgram, refs: readonly string[]): number {
+  const receipt = program.evidence.find((candidate) => (
+    refs.includes(String(candidate.id)) && candidate.kind === 'solar-house'
+  ));
+  return Number(receipt?.house);
+}
+
+const firstSentence = (text: string): string => text.split(/(?<=[.!?])\s/u, 1)[0];
+
+const themeFailuresAt = (failures: ReturnType<typeof verifyHoroscopeProgramCopy>, path: string): string[] => (
+  failures
+    .filter((failure) => failure.path === path && ['COPY-EVIDENCE-THEME', 'COPY-EVIDENCE-SEMANTIC'].includes(failure.ruleId))
+    .map((failure) => failure.ruleId)
+);
 
 describe('independent copy verifier', () => {
   it('accepts the committed daily and multi-surface packages', () => {
@@ -234,6 +278,91 @@ describe('independent copy verifier', () => {
     expect(ids).toContain('COPY-EVIDENCE-CLAIM');
     expect(ids).toContain('COPY-EVIDENCE-THEME');
     expect(ids).toContain('COPY-EVIDENCE-DERIVATION');
+  });
+
+  describe('house back-references in a dated reading', () => {
+    // The first sign whose today reading cites different houses in its first two passages. The
+    // second body shares the Moon's house only when it shares the Moon's sign, so one exists.
+    const program = horoscopeProgram as unknown as BackReferenceProgram;
+    const distinctIndex = program.signs.findIndex((entry) => {
+      const [first, second] = entry.readings.today.passages;
+      return citedHouse(program, first.evidenceRefs) !== citedHouse(program, second.evidenceRefs);
+    });
+
+    it('accepts a back-reference once an earlier passage introduced the house', () => {
+      const { failures, path } = backReferenceCase(0, 'today', (passages) => {
+        passages[1].evidenceRefs = [...passages[0].evidenceRefs];
+        passages[1].text = `${firstSentence(passages[1].text)} In this reading, the same area stays in view.`;
+      });
+      expect(themeFailuresAt(failures, `${path}.passages[1].text`)).toEqual([]);
+    });
+
+    it('rejects a back-reference when no earlier passage introduced the house', () => {
+      const { failures, path } = backReferenceCase(0, 'today', (passages) => {
+        passages[1].evidenceRefs = [...passages[0].evidenceRefs];
+        passages[1].text = `${firstSentence(passages[1].text)} In this reading, the same area stays in view.`;
+        passages[0].text = 'Today, pick the one thing that matters. The same area is in view.';
+      });
+      expect(themeFailuresAt(failures, `${path}.passages[0].text`)).toContain('COPY-EVIDENCE-THEME');
+      expect(themeFailuresAt(failures, `${path}.passages[1].text`)).toContain('COPY-EVIDENCE-THEME');
+    });
+
+    it('rejects a back-reference that points at a house the reading has not named', () => {
+      expect(distinctIndex).toBeGreaterThanOrEqual(0);
+      const { failures, path } = backReferenceCase(distinctIndex, 'today', (passages, mutable) => {
+        const house = citedHouse(mutable, passages[1].evidenceRefs);
+        expect(passages[1].text).toContain(HOUSE_THEMES[house]);
+        passages[1].text = passages[1].text.replace(HOUSE_THEMES[house], 'the same area');
+      });
+      expect(themeFailuresAt(failures, `${path}.passages[1].text`)).toContain('COPY-EVIDENCE-THEME');
+    });
+
+    it('accepts the short name and "both areas" after their introduction, and neither before it', () => {
+      const introduced = backReferenceCase(distinctIndex, 'today', (passages, mutable) => {
+        const house = citedHouse(mutable, passages[0].evidenceRefs);
+        passages[2].evidenceRefs = [...passages[0].evidenceRefs, ...passages[1].evidenceRefs];
+        passages[2].text = `Keep both areas in one plan, starting with ${HOUSE_SHORT_NAMES[house]}.`;
+      });
+      expect(themeFailuresAt(introduced.failures, `${introduced.path}.passages[2].text`)).toEqual([]);
+
+      const shortName = backReferenceCase(distinctIndex, 'today', (passages, mutable) => {
+        const house = citedHouse(mutable, passages[0].evidenceRefs);
+        passages[2].evidenceRefs = [...passages[0].evidenceRefs];
+        passages[2].text = `Keep ${HOUSE_SHORT_NAMES[house]} in view.`;
+      });
+      expect(themeFailuresAt(shortName.failures, `${shortName.path}.passages[2].text`)).toEqual([]);
+
+      const unintroduced = backReferenceCase(distinctIndex, 'today', (passages, mutable) => {
+        const house = citedHouse(mutable, passages[0].evidenceRefs);
+        passages[2].evidenceRefs = [...passages[0].evidenceRefs];
+        passages[2].text = `Keep ${HOUSE_SHORT_NAMES[house]} in view.`;
+        passages[0].text = 'Today, pick the one thing that matters most.';
+      });
+      expect(themeFailuresAt(unintroduced.failures, `${unintroduced.path}.passages[2].text`)).toContain('COPY-EVIDENCE-THEME');
+
+      const oneArea = backReferenceCase(distinctIndex, 'today', (passages) => {
+        passages[2].evidenceRefs = [...passages[1].evidenceRefs];
+        passages[2].text = 'Keep both areas in one plan.';
+        passages[0].text = 'Today, pick the one thing that matters most.';
+      });
+      expect(themeFailuresAt(oneArea.failures, `${oneArea.path}.passages[2].text`)).toContain('COPY-EVIDENCE-THEME');
+    });
+
+    it('keeps the weekly reading strict even after its first passage named the house', () => {
+      const { failures, path } = backReferenceCase(0, 'weekly', (passages) => {
+        // The opening passage names all three Moon houses, the midweek one among them.
+        passages[2].text = 'By midweek, the same area stays in view.';
+      });
+      expect(themeFailuresAt(failures, `${path}.passages[2].text`)).toContain('COPY-EVIDENCE-THEME');
+    });
+
+    it('needs two introduced houses before "both areas" refers back', () => {
+      const { failures, path } = backReferenceCase(0, 'today', (passages) => {
+        passages[1].evidenceRefs = [...passages[0].evidenceRefs];
+        passages[1].text = `${firstSentence(passages[1].text)} Both areas stay in view.`;
+      });
+      expect(themeFailuresAt(failures, `${path}.passages[1].text`)).toContain('COPY-EVIDENCE-THEME');
+    });
   });
 
   it('has no renderer, builder, or generator-validator dependency', () => {

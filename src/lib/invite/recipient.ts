@@ -5,7 +5,10 @@
  *
  * - under 13: refused before anything is worked out, and nothing is sent;
  * - 13 to 17: refused the same way, as get_compatibility gives no reading
- *   under 18 (ZOD-22): the synastry result speaks of attraction and romance;
+ *   under 18 (ZOD-22): an invitation is read as partners by default, and it
+ *   completes on the server, so it stays for two adults. Two people who are
+ *   together can still compare on the page itself, which reads anyone under
+ *   18 for communication only (src/islands/synastry/NotPartnersRead.tsx);
  * - 18 and over: the result, then a separate daily email opt-in if they want it.
  *
  * An invitation opened from a link or pasted positions has no birth date to
@@ -32,7 +35,13 @@ export function deviceToday(now: Date = new Date()): string {
 }
 
 export const UNDER_13_INVITE = 'Zodiacs is not directed at children under 13, so this reading is not worked out for a birth date less than 13 years ago. Nothing you typed has been sent anywhere.';
-export const UNDER_18_INVITE = 'Zodiacs does not give compatibility readings for anyone under 18. Nothing you typed has been sent anywhere.';
+export const UNDER_18_INVITE = 'Invitations are for people 18 and over, so nothing is worked out for a birth date under 18. Nothing you typed has been sent anywhere.';
+/**
+ * The inviter's side of the same rule: a chart under 18 makes no invitation
+ * link (/compatibility/invite/ and the signed-in invitation panel), since the
+ * person who opens one reads it as partners unless they choose otherwise.
+ */
+export const UNDER_18_INVITER = 'Invite links are for people 18 and over. When either person is under 18, enter both charts together on the compatibility page, which reads how you communicate and interact, never romance.';
 export const NO_DATE_INVITE = 'To open this invitation, enter your own birth date rather than a link, so we can check it is for you.';
 /**
  * Whether an invitation's reading may be worked out for this recipient, from

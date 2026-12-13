@@ -272,7 +272,11 @@ export default function AccountChartEmails({
     }
   }
 
+  // The account panel mounts this once per signed-in account. A refreshed
+  // access token for that account reloads nothing already checked or being
+  // checked; it retries only a check that failed.
   useEffect(() => {
+    if (dailyState === 'ready' || dailyState === 'loading') return;
     void loadDaily();
   }, [accessToken, lifecycle]);
 

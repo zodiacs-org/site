@@ -173,6 +173,15 @@ run_phase6_sql_file \
 run_phase6_sql_file \
   "${phase6_repo_root}/supabase/tests/guide_feedback_daily.sql"
 
+# The site's five anonymous funnel counts (ZOD-428), counted like the votes
+# above. A reviewed SQL Editor replay of the migration must be harmless before
+# the test runs.
+run_phase6_sql_file \
+  "${phase6_repo_root}/supabase/migrations/20261204090000_funnel_counts_daily.sql"
+
+run_phase6_sql_file \
+  "${phase6_repo_root}/supabase/tests/funnel_counts_daily.sql"
+
 # Save to my Zodiacs account: OAuth clients, the Auth projection, the token
 # hook, saved items and their RPC. A reviewed SQL Editor replay must be harmless.
 run_phase6_sql_file \

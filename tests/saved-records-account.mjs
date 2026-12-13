@@ -10,6 +10,7 @@
  * ships. Same pattern as tests/phase4-sharing.mjs.
  */
 import { spawnSync } from 'node:child_process';
+import { findProfileAccessChunk, stampProfileAccessLoader } from '../scripts/stamp-profile-access-loader.mjs';
 import { resolve } from 'node:path';
 
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
@@ -33,5 +34,10 @@ const env = {
 delete env.ZODIACS_TEST_BASE_URL;
 
 run(npm, ['run', 'build', '--ignore-scripts'], env);
+// This fixture skips postbuild. Give the static Astrofolio page the same
+// hashed entry that production stamps and the account save path imports.
+const chunk = await findProfileAccessChunk(resolve('dist'));
+if (!chunk.name || chunk.problems.length) throw new Error(chunk.problems.join('; '));
+await stampProfileAccessLoader(resolve('dist/astrofolio'), chunk.name);
 run(process.execPath, [driver], env);
 console.log('Saved calculation records account-coordinator fixture build and drive: PASS');

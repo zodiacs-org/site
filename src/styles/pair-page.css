@@ -559,7 +559,9 @@
   .ph-picker__and { align-self: center; font-size: 1rem; }
   .ph-sel summary { display: flex; width: 100%; }
   .ph-sel summary svg { margin-left: auto; }
-  .ph-sel__menu { position: fixed; inset: auto 12px 12px; top: auto; width: auto; max-height: 70vh; overflow: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* A sheet at the foot of the screen, standing on the phone tab bar
+     (SiteNav's --mobile-dock-space) so its last row stays pressable. */
+  .ph-sel__menu { position: fixed; inset: auto 12px calc(12px + var(--mobile-dock-space, 0px)); top: auto; width: auto; max-height: min(70vh, calc(100dvh - 24px - var(--mobile-dock-space, 0px))); overflow: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ph-pairs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ph-pairs a { padding: 13px 2px 11px; gap: 7px; }
   .ph-pairs b { font-size: 0.8125rem; }

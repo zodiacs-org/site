@@ -1,0 +1,47 @@
+---
+/**
+ * The almanac's first result, before anyone types a birth date: one true
+ * January 2027 for an example chart, set as a page of the almanac and marked
+ * "An example" (docs/positioning/site.md: the first screen shows a result for
+ * someone who could be the reader, with the words they would get). Its words
+ * and days are the composer's own (src/lib/yearbook/specimen.ts, committed as
+ * src/data/yearbook-specimen.json by scripts/build-yearbook-specimen.mjs), so
+ * it says exactly what the almanac would say for that chart. It never names
+ * the person whose chart it is.
+ *
+ * Static HTML, rendered at build time, in a box with the page's proportions
+ * (3:4) that holds still as fonts arrive. The month's rhythm strip is the
+ * same drawing as on each month's page; the reading's confidence sits in the
+ * foot beside the chart it is read from, never beside the month's pace.
+ */
+import specimenData from '../../data/yearbook-specimen.json';
+import type { YearbookSpecimen } from '../../lib/yearbook/specimen';
+import { ALMANAC_WORDS as W } from '../../lib/yearbook/copy';
+import { MONTH_NAMES, MONTH_SEASON_SIGNS } from '../../lib/yearbook/edition';
+import { PLANET_SIGN } from '../../lib/yearbook/sky-marks';
+import PlanetGlyph from '../PlanetGlyph';
+import TiltedRing from '../TiltedRing.astro';
+import RhythmStrip from './RhythmStrip';
+
+const specimen = specimenData as YearbookSpecimen;
+const lead = specimen.lead === null ? null : specimen.turns[specimen.lead];
+const name = MONTH_NAMES[specimen.month];
+---
+<aside class="yb-folio" aria-label={W.specimenLabel} style={`--crest:var(--sign-${MONTH_SEASON_SIGNS[specimen.month]})`}>
+  <span class="yb-folio__chip">{W.specimenChip}</span>
+  <p class="yb-folio__kicker">{W.specimenKicker}</p>
+  <p class="yb-folio__month">{W.monthTitle(name)}</p>
+  <p class="yb-folio__line"><span class="yb-folio__character">{W.character[specimen.character]}</span><span class="yb-folio__pace">{W.pace(specimen.score.toFixed(1))}</span></p>
+  <RhythmStrip month={specimen.month} focus={specimen.focus} reset={specimen.reset} turns={specimen.turns} compact />
+  <p class="yb-folio__take">{specimen.takeaway}</p>
+  {lead && (
+    <div class="yb-folio__turn" style={`--turn:var(--sign-${PLANET_SIGN[lead.body] ?? 'libra'})`}>
+      <span class="yb-turn__disc"><PlanetGlyph body={lead.body} size={16} /></span>
+      <p><span class="yb-folio__turn-title">{lead.title}</span> <span class="yb-folio__turn-detail">{lead.detail}</span></p>
+    </div>
+  )}
+  <div class="yb-folio__foot">
+    <span>{W.specimenBasis(specimen.signs, specimen.confidence)}</span>
+    <span class="yb-lockup" aria-hidden="true"><TiltedRing width={26} /><span class="yb-lockup__words">Zodiacs<span class="yb-lockup__dot">·</span><span class="yb-lockup__tld">org</span></span></span>
+  </div>
+</aside>

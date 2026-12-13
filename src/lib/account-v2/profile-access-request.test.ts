@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { PROFILE_ACCESS_HEAD_SCRIPT } from './profile-access-page';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACCOUNT_PROFILE_ACCESS_REEVALUATE_EVENT, ACCOUNT_V2_PROFILE_ACCESS_KEY } from './profile-access';
 import { ACCOUNT_V2_LOCAL_OWNER_KEY, ACCOUNT_V2_RETAINED_OWNER_KEY } from './storage-identity';
@@ -52,14 +52,7 @@ class MemoryStorage {
 
 /** Runs the exact pre-hydration reader from Base.astro against these stores. */
 function installBaseReader(win: object, local: MemoryStorage, session: MemoryStorage) {
-  const base = readFileSync(new URL('../../layouts/Base.astro', import.meta.url), 'utf8');
-  const start = base.indexOf('profileRetainedOwnerKey: ACCOUNT_V2_RETAINED_OWNER_KEY,');
-  const open = base.indexOf('}}>', start) + 3;
-  const body = base.slice(open, base.indexOf('</script>', open));
-  expect(body).toContain('window.zodiacsProfileAccess = Object.freeze');
-  new Function('window', 'localStorage', 'sessionStorage', 'profileAccessKey', 'profileOwnerKey', 'profileRetainedOwnerKey', body)(
-    win, local, session, ACCOUNT_V2_PROFILE_ACCESS_KEY, ACCOUNT_V2_LOCAL_OWNER_KEY, ACCOUNT_V2_RETAINED_OWNER_KEY,
-  );
+  new Function('window', 'localStorage', 'sessionStorage', PROFILE_ACCESS_HEAD_SCRIPT)(win, local, session);
 }
 
 let local: MemoryStorage;
@@ -231,7 +224,8 @@ describe('ensureProfileWriteAccess', () => {
 });
 
 describe('first saves over the real bootstrap', () => {
-  it('lets a signed-out guest with an empty browser save a chart and a comparison', async () => {
+  it.each([true, false])('lets a guest with an empty browser save a chart and a comparison (Supabase configured: %s)', async (configured) => {
+    sync.configured = configured;
     const request = await import('./profile-access-request');
     const store = await import('../profile/store');
     const pairs = await import('../profile/pairs');
@@ -542,11 +536,16 @@ describe('first saves over the real bootstrap', () => {
     expect(sync.listeners).toHaveLength(1);
   });
 
-  it('stays locked rather than granting when Supabase is not configured', async () => {
+  it('denies a write to an owned profile even with matching retention when Supabase is unconfigured', async () => {
     sync.configured = false;
+    const owner = JSON.stringify({ version: 1, accountId: A });
+    local.setItem(ACCOUNT_V2_LOCAL_OWNER_KEY, owner);
+    local.setItem(ACCOUNT_V2_RETAINED_OWNER_KEY, owner);
     const request = await import('./profile-access-request');
     const store = await import('../profile/store');
     await expect(request.ensureProfileWriteAccess()).resolves.toBe('denied');
     expect(store.saveChart(syntheticChart())).toBe('error');
+    expect(local.getItem('zodiacs.profile.v1')).toBeNull();
+    expect(session.getItem(ACCOUNT_V2_PROFILE_ACCESS_KEY)).toBeNull();
   });
 });

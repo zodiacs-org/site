@@ -2,6 +2,8 @@ import { access, readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { PROFILE_SUN_SIGN_KEY } from '../src/lib/profile/sun-sign-reader.mjs';
+import { openEdition } from '../tests/helpers/astrofolio-edition.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFile(resolve(root, path), 'utf8');
@@ -176,6 +178,11 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
   it('keeps the no-JS Astrofolio journey complete and in the locked order', async () => {
     const html = await read('public/astrofolio/index.html');
     ordered(html, [
+      // ZOD-427: the story-first edition is the first screen; everything
+      // with a price or a Fomo control follows it.
+      'astrofolio-edition:start',
+      'id="edition"',
+      'astrofolio-edition:end',
       'id="official-twelve"',
       'astrofolio-season-bag:start',
       'id="the-twelve"',
@@ -194,17 +201,24 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
       'data-terminal-market-notice',
     ]);
 
-    // The opening is the Campaign film with its caption; the season bag
-    // carries the first-screen Fomo action; the runway carries all twelve.
+    // The edition holds the page's one h1 and no purchase control; the
+    // Campaign film and its caption open the collection one step below; the
+    // season bag carries the no-JavaScript Fomo action after the film; the
+    // runway carries all twelve.
+    expect(html.match(/<h1\b/gu)).toHaveLength(1);
+    expect(section(html, 'edition')).toContain('<h1 id="static-edition-title">Every sign has a story.</h1>');
+    expect(section(html, 'edition')).not.toMatch(/data-fomo-buy|fomo\.family|vitrine-price|Buy with|href="\/terminal\/|market cap|liquidity/iu);
     const opening = section(html, 'official-twelve');
     expect(normalizedText(opening)).toContain('Astro folio');
     // The headline says what the collection is, and phones set it as a
     // tracked line with both of its full stops.
-    expect(opening).toContain('<h1 id="static-astrofolio-title">Twelve signs. Twelve tokens.</h1>');
+    expect(opening).toContain('<h2 id="static-astrofolio-title">Twelve signs. Twelve tokens.</h2>');
     expect(opening).not.toContain('campaign-hero__stop');
     expect(opening).toContain('<p>Twelve tokens, one for every sign. Each has its own design and public record.</p>');
     expect(normalizedText(opening)).toContain('Astrofolio Leo Season Twelve signs. Twelve tokens. One for every sign, each with its own design and a public record. Find yours, then buy it in the Fomo app.');
-    expect(opening).toContain('<img src="/assets/fomo/fomo-film-poster.webp" width="1080" height="1920" alt="" fetchpriority="high" decoding="async">');
+    // The film is below the first screen now, so its poster waits its turn
+    // and the edition's artwork is the page's first image request.
+    expect(opening).toContain('<img src="/assets/fomo/fomo-film-poster.webp" width="1080" height="1920" alt="" loading="lazy" decoding="async">');
     expect(opening).toContain('<source srcset="/assets/fomo/fomo-film-poster.avif" type="image/avif">');
     expect(opening).toContain('href="#the-twelve"><span>Find your sign</span>');
     expect(opening).toContain('href="#buy"><span>How buying works</span>');
@@ -328,6 +342,8 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     const start = source.indexOf('<main id="main" className="zd consumer-registry consumer-campaign">');
     const mounted = source.slice(start, source.indexOf('</main>', start));
     ordered(mounted, [
+      // ZOD-427: the story-first edition, with no market read, comes first.
+      '<CampaignEdition sign={sign} setActive={setActiveTicker} savedSign={savedSign} />',
       '<CampaignHero ',
       '<CampaignBag sign={sign} batch={consumerMarket} onPick={pickFromBag} />',
       '<CampaignRunway',
@@ -416,8 +432,10 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     expect(runway).toContain("section.dataset.mode = stage.pinned ? 'pinned' : 'carousel';");
     expect(runway).toContain("track.style.removeProperty('transform');");
     expect(source).toContain("const CAMPAIGN_PHONE_QUERY = '(max-width: 900px)';");
-    // The opening sticks only behind the runway, inside one stack.
+    // The opening sticks only behind the runway, inside one stack, which
+    // follows the edition.
     ordered(source, [
+      '<CampaignEdition sign={sign} setActive={setActiveTicker} savedSign={savedSign} />',
       '<div className="campaign-stack">',
       '<CampaignHero ',
       '<CampaignBag sign={sign} batch={consumerMarket} onPick={pickFromBag} />',
@@ -473,7 +491,12 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     expect(functionBlock(source, 'zodiacEmoji')).toContain("`${symbol}\\uFE0F`");
 
     expect(bag).toContain('<FomoBuyButton item={sign} source="bag" />');
-    expect(bag).toContain('const [shown, setShown] = useState(true);');
+    // ZOD-427: the bag rests while the story-first edition holds the screen.
+    // It is measured before the first paint, so it never shows over the
+    // edition and then slides away.
+    expect(bag).toContain('const [shown, setShown] = useState(false);');
+    expect(bag).toContain('useLayoutEffect(() => {');
+    expect(bag).toContain('if (edition && edition.getBoundingClientRect().bottom > viewport * 0.4) next = false;');
     expect(bag).not.toContain("hero.dataset.caption");
     expect(bag).toContain("inert={shown ? undefined : ''}");
     expect(bag).toContain("aria-hidden={shown ? undefined : 'true'}");
@@ -482,18 +505,49 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     expect(source).not.toContain('function zodiacMarketsPath(');
   });
 
-  it('uses query, saved sign, then current season without saving ordinary selection', async () => {
-    const source = await read('src/app.jsx');
-    const rootBlock = functionBlock(source, 'Zodiacs');
-    ordered(rootBlock, [
-      "new URLSearchParams(window.location.search).get('sign')",
-      "window.localStorage.getItem('zodiacs:today-sun-sign:v1')",
-      'currentSeason()?.sign.ticker',
-    ]);
-    expect(rootBlock).toContain('const [anchorTicker] = useState(activeTicker);');
-    expect(functionBlock(source, 'CampaignRunway')).not.toContain('localStorage.setItem');
-    expect(functionBlock(source, 'CampaignBag')).not.toContain('localStorage.setItem');
-    expect(rootBlock).not.toContain("window.localStorage.setItem('zodiacs:today-sun-sign:v1'");
+  it.each([
+    { picked: 'pisces', search: '?sign=gemini', publicSign: 'pisces', grantedSign: 'pisces' },
+    { picked: '', search: '?sign=gemini', publicSign: 'gemini', grantedSign: 'gemini' },
+    { picked: '', search: '?sign=unknown', publicSign: 'sagittarius', grantedSign: 'scorpio' },
+  ])('keeps the opening priority and follows verified access ($picked, $search)', async ({
+    picked, search, publicSign, grantedSign,
+  }) => {
+    const { page, local, session, grant, revoke, recheck, canRead } = await openEdition({ picked, search });
+    expect(canRead()).toBe(false);
+    expect(page.active()).toBe(publicSign);
+    expect(local.getItem).not.toHaveBeenCalledWith(PROFILE_SUN_SIGN_KEY);
+    await grant();
+    expect(canRead()).toBe(true);
+    expect(local.getItem).toHaveBeenCalledWith(PROFILE_SUN_SIGN_KEY);
+    expect(page.active()).toBe(grantedSign);
+    expect(page.order()[0]).toBe(grantedSign);
+
+    function checkSelections(anchor) {
+      for (const store of [local, session]) {
+        store.setItem.mockClear();
+        store.removeItem.mockClear();
+      }
+      page.selectEdition('aquarius');
+      expect(page.active()).toBe('aquarius');
+      page.selectRunway('taurus');
+      expect(page.active()).toBe('taurus');
+      page.selectBag('aries');
+      expect(page.active()).toBe('aries');
+      expect(page.order()[0]).toBe(anchor);
+      for (const store of [local, session]) {
+        expect(store.setItem).not.toHaveBeenCalled();
+        expect(store.removeItem).not.toHaveBeenCalled();
+      }
+    }
+    revoke();
+    local.getItem.mockClear();
+    checkSelections(publicSign);
+    expect(local.getItem).not.toHaveBeenCalledWith(PROFILE_SUN_SIGN_KEY);
+    await recheck();
+    expect(canRead()).toBe(true);
+    expect(page.active()).toBe('aries');
+    checkSelections(grantedSign);
+    revoke();
   });
 
   it('uses one market read shared by the bag, runway, and leaderboard', async () => {
@@ -554,7 +608,10 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     const source = await read('src/app.jsx');
     expect(source).not.toContain('function ConsumerIntroduction(');
     const hero = functionBlock(source, 'CampaignHero');
-    expect(hero).toContain('<h1 id="campaign-hero-title">Twelve signs. Twelve tokens.</h1>');
+    // The page's one h1 is the edition's (ZOD-427); the film's headline is
+    // the collection's h2.
+    expect(hero).toContain('<h2 id="campaign-hero-title">Twelve signs. Twelve tokens.</h2>');
+    expect(hero).not.toContain('<h1');
     expect(hero).toContain('<p>Twelve tokens, one for every sign. Each has its own design and public record.</p>');
     expect(hero).toContain('<p>One for every sign, each with its own design and a public record. Find yours, then buy it in the Fomo app.</p>');
     ordered(hero, [

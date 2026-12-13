@@ -13,6 +13,8 @@ import {
 } from './seo';
 import { yearSkyWords } from '../lib/year-sky/copy';
 import { EDITION_PATH, EDITION_YEAR } from '../lib/year-sky/edition';
+import { ALMANAC_WORDS } from '../lib/yearbook/copy';
+import { ALMANAC_PATH, ALMANAC_YEAR } from '../lib/yearbook/edition';
 
 describe('Astrofolio and Terminal SEO identity', () => {
   it('maps the consumer collection and expert routes to distinct copy', () => {
@@ -65,6 +67,20 @@ describe('The good day finder share card', () => {
     const card = OG_EN.goodDays;
     expect(card.path).toBe('/good-days/');
     expect(card.image).toBe('/assets/og/good-days/v1/card.jpg');
+    for (const words of [card.title, card.line, card.alt]) {
+      expect(words).not.toMatch(/[\u2013\u2014]/u);
+      expect(words).not.toMatch(/token|market|crypto/iu);
+    }
+    expect(card.alt.startsWith(`${card.title}:`)).toBe(true);
+  });
+});
+
+describe('The 2027 almanac share card', () => {
+  it('carries the page headline, its own folder and plain words', () => {
+    const card = OG_EN.yearbook;
+    expect(card.path).toBe(ALMANAC_PATH);
+    expect(card.title).toBe(ALMANAC_WORDS.heroTitle);
+    expect(card.image).toBe(`/assets/og/yearbook/v1/${ALMANAC_YEAR}.jpg`);
     for (const words of [card.title, card.line, card.alt]) {
       expect(words).not.toMatch(/[\u2013\u2014]/u);
       expect(words).not.toMatch(/token|market|crypto/iu);

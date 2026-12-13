@@ -170,6 +170,16 @@
       ]
     },
     {
+      "path": "src/islands/ChartMirror.tsx",
+      "kind": "lite-classifier",
+      "reason": "Names a phase from an angle the full engine computed (moonPhaseNameFromAngle); takes no position from the light series.",
+      "tolerance": null,
+      "verifiedBy": [
+        "src/lib/engine/moon-phase-category.test.ts",
+        "src/islands/ChartMirror.test.tsx"
+      ]
+    },
+    {
       "path": "src/lib/occasions/sky.ts",
       "kind": "lite-classifier",
       "reason": "Names a phase from an angle the full engine computed (moonPhaseNameFromAngle); takes no position from the light series.",
@@ -613,6 +623,7 @@
         "src/ai-tools/de440-contract.ts",
         "src/ai-tools/personal/page-ephemeris.ts",
         "src/ai-tools/personal/retrograde-for-me.ts",
+        "src/ai-tools/sky-alerts.ts",
         "src/ai-tools/studio/inspect.ts",
         "src/ai-tools/studio/model.ts",
         "src/ai-tools/tools.ts",

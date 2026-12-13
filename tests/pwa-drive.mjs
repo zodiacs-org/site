@@ -17,6 +17,7 @@ import { BRAND_ICON_PATHS } from '../src/lib/brand-icons.mjs';
 import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
 import { withPreview } from './visual/preview-server.mjs';
 import { withFullLevelContext } from './level-fixture.mjs';
+import { openBirthDetails } from './birth-details-disclosure.mjs';
 
 const TIMEOUT = 45_000;
 const PROFILE_PREFIX = join(tmpdir(), 'zodiacs-pwa-drive-');
@@ -94,6 +95,7 @@ async function waitForWorkerControl(page) {
 }
 
 async function computeAgain(page) {
+  await openBirthDetails(page);
   await page.locator('.calc__form button[type="submit"]').click();
   await page.waitForFunction(() => (
     document.querySelector('.calc__form')?.getAttribute('aria-busy') === 'false'

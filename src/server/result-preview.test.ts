@@ -2,7 +2,7 @@ import { CONTACT_CONFIDENCE_NOTE, READING_CONFIDENCE_FAQ, READING_CONFIDENCE_NOT
 import { readFileSync } from 'node:fs';
 import { decode as decodeJpeg } from 'jpeg-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { parseCompatibilityShare, parseOccasionShare } from '../lib/share-results';
+import { parseCompatibilityShare, parseOccasionShare, SHARE_SIGNS } from '../lib/share-results';
 import {
   handleBirthdayImageRequest,
   handleBirthdayLinkRequest,
@@ -49,6 +49,7 @@ import {
   handleRetrogradeForYouImageRequest,
   handleRetrogradeForYouLinkRequest,
   handleRetrogradeForYouStoryRequest,
+  retrogradeForYouArt,
   retrogradeForYouStory,
   retrogradeForYouStoryAddress,
   RESULT_SHARE_ROUTE_KEY,
@@ -56,7 +57,33 @@ import {
   handleYourDayImageRequest,
   handleYourDayLinkRequest,
   handleYourDayStoryRequest,
+  YEARBOOK_COVER_SHARE_NOTE,
+  YEARBOOK_PAGE_CARD,
+  almanacSignsLine,
+  almanacTierLead,
+  handleYearbookCoverImageRequest,
+  handleYearbookCoverLinkRequest,
+  handleYearbookCoverStoryRequest,
+  yearbookCoverCard,
+  yearbookCoverStoryCard,
+  ALMANAC_STORY_LINES,
+  ALMANAC_STORY_PLATE,
+  ALMANAC_STORY_SIGNS_CHARS,
+  ALMANAC_STORY_STRIP,
+  YEARBOOK_COVER_STORY_FILENAME,
+  almanacStoryLayout,
+  almanacStorySignsLines,
+  almanacStoryStrip,
 } from './result-preview';
+import { PNG } from 'pngjs';
+import { render as renderMarkup } from 'preact-render-to-string';
+import { TILTED_RING_DOTS, tiltedRingDots } from '../lib/brand-lockup.mjs';
+import { plateSkyMarks } from '../lib/yearbook/emblem';
+import { YEARBOOK_COVER_SHARE_STORY_PATH, parseYearbookCoverShare, yearbookCoverBasis, yearbookCoverSignsLine } from '../lib/yearbook/share';
+import { COVER_LINES, COVER_PLATE, COVER_STRIP, YEARBOOK_COVER_FILENAME, yearbookCoverCardModel } from '../lib/yearbook/cover-card';
+import { STORY_LOCKUP, STORY_SAFE } from '../lib/story-card';
+import { ALMANAC_WORDS } from '../lib/yearbook/copy';
+import { OG_EN } from '../strings/seo.en.mjs';
 import {
   bigThreeCardModel,
   vedicSignsCardModel,
@@ -1022,6 +1049,7 @@ describe('story pictures', () => {
     ['invitation', () => handleInviteStoryRequest(new Request('https://zodiacs.org/api/og/invite-story?s=taurus&p=scorpio'))],
     ['Vedic signs', () => handleVedicSignsStoryRequest(new Request('https://zodiacs.org/api/og/vedic-signs-story?s=sagittarius&a=lahiri'))],
     ['retrograde for Sun sign', () => handleRetrogradeForYouStoryRequest(new Request('https://zodiacs.org/api/og/retrograde-for-you-story?p=venus&s=2026-10-03&sun=taurus'))],
+    ['Mercury retrograde', () => handleRetrogradeForYouStoryRequest(new Request('https://zodiacs.org/api/og/retrograde-for-you-story?p=mercury&s=2026-10-24&sun=taurus'))],
     ['personal day', () => handleYourDayStoryRequest(new Request('https://zodiacs.org/api/og/your-day-story?day=2026-11-09&s=taurus'))],
   ])('draw the %s story as a local-asset-only 1080×1920 JPEG', async (_label, render) => {
     const fetchSpy = vi.fn(() => {
@@ -1067,6 +1095,14 @@ describe('a retrograde in one person’s chart', () => {
     });
     expect(retrogradeForYouCardModel(parseRetrogradeForYouShare(new URLSearchParams('p=mars&s=2027-01-10'))!, events)!.title).toBe('Mars retrograde');
     expect(retrogradeForYouCardModel(parseRetrogradeForYouShare(new URLSearchParams('p=mars&s=2026-10-24'))!, events)).toBeNull();
+  });
+
+  it('draws Mercury’s retrograde on the owner’s picture of Mercury, and Venus’s and Mars’s on the retrograde loop', () => {
+    const art = (query: string) => retrogradeForYouArt(parseRetrogradeForYouShare(new URLSearchParams(query))!);
+    expect(art('p=mercury&s=2026-10-24&sun=taurus')).toEqual(['photo-mercury-retrograde']);
+    expect(art('p=mercury&s=2026-10-24')).toEqual(['photo-mercury-retrograde']);
+    expect(art('p=venus&s=2026-10-03&sun=taurus')).toEqual(['photo-retrograde']);
+    expect(art('p=mars&s=2027-01-10')).toEqual(['photo-retrograde']);
   });
 
   it('prints on the story the site the share was opened from, as the share page links, never production from staging', () => {
@@ -1213,5 +1249,415 @@ describe('the Your day share page clears every key it does not use from the addr
     expect(yourDayCleanQuery(new URLSearchParams('s=leo&x=1&day=2026-11-09'))).toBe('day=2026-11-09&s=leo');
     expect(yourDayCleanQuery(new URLSearchParams('day=2026-11-09&s=leo&ref=other'))).toBe('');
     expect(yourDayCleanQuery(new URLSearchParams(''))).toBe('');
+  });
+});
+
+describe('the 2027 almanac’s cover card', () => {
+  const YEAR = 's=leo&m=scorpio&r=libra&v=6.6&p=7,8,6,5,6,7,8,9,7,3,6,7&c=70';
+  const JANUARY = 's=capricorn&v=4.2&p=7&c=55';
+  const IMAGE = 'content="https://zodiacs.org/api/og/almanac-cover?';
+  /** Nothing sold, held back or locked: the almanac's checkout words never reach a cover. */
+  const SELLING = /\$\s?\d|\bcheckout\b|\bstripe\b|\bunlock\w*|\bpreview\b|\bfull (?:almanac|year)\b|\bgift codes?\b|\bbuy\b|\bpurchase\w*|\bteaser\b|In the full almanac/iu;
+  /** What a reader typed or saved. */
+  const BIRTH = /1998-03-20|1998|06:00|London|Test Person|For Sam|51\.5|-0\.12|Z27G/u;
+  const MARKS = plateSkyMarks(json<{ eclipses: never[] }>('../data/eclipses.json').eclipses, json<{ retrogrades: never[] }>('../data/sky.json').retrogrades);
+  const node = async (route: 'yearbook-cover-link' | 'yearbook-cover-image' | 'yearbook-cover-story', query: Record<string, string | string[]>, method = 'GET') => {
+    const res = nodeResponse();
+    await handleResultShareNodeRequest({ method, headers: { host: 'zodiacs.org' }, query: { __zodiacs_share: route, ...query } }, res, route);
+    return res;
+  };
+  const link = (query: string) => handleYearbookCoverLinkRequest(new Request(`https://zodiacs.org/share/2027-almanac/?${query}`));
+  /** A share page's words and links, less its stylesheet and the style nonce every share page carries ("share-preview"). */
+  const words = (html: string) => html.replace(/<style[\s\S]*?<\/style>/u, '').replaceAll('nonce="share-preview"', '');
+  const image = (query: string, method = 'GET') => handleYearbookCoverImageRequest(new Request(`https://zodiacs.org/api/og/almanac-cover?${query}`, { method }));
+  const story = (query: string, method = 'GET') => handleYearbookCoverStoryRequest(new Request(`https://zodiacs.org/api/og/almanac-cover-story?${query}`, { method }));
+
+  it('is reached through the share function by three rewrites, behind no launch switch', () => {
+    const vercel = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
+    expect(vercel.rewrites).toContainEqual({ source: '/share/2027-almanac/', destination: '/api/compatibility?__zodiacs_share=yearbook-cover-link' });
+    expect(vercel.rewrites).toContainEqual({ source: '/api/og/almanac-cover', destination: '/api/compatibility?__zodiacs_share=yearbook-cover-image' });
+    expect(vercel.rewrites).toContainEqual({ source: YEARBOOK_COVER_SHARE_STORY_PATH, destination: '/api/compatibility?__zodiacs_share=yearbook-cover-story' });
+    expect(RESULT_SHARE_ROUTES).toContain('yearbook-cover-link');
+    expect(RESULT_SHARE_ROUTES).toContain('yearbook-cover-image');
+    expect(RESULT_SHARE_ROUTES).toContain('yearbook-cover-story');
+    // One rewrite for each of the three, and none for anything else of the almanac's.
+    const almanac = (vercel.rewrites as { source: string; destination: string }[]).filter((rewrite) => rewrite.destination.includes('__zodiacs_share=yearbook-cover-'));
+    expect(almanac.map((rewrite) => rewrite.source).sort()).toEqual(['/api/og/almanac-cover', '/api/og/almanac-cover-story', '/share/2027-almanac/']);
+    // No new function: the share routes stay inside api/compatibility.ts.
+    expect(vercel.functions?.['api/share.ts']).toBeUndefined();
+  });
+
+  it('opens the reader’s cover: the score as the heading, its tier, the picture, and the way to open your own', async () => {
+    const res = await link(YEAR);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('no-store, max-age=0');
+    expect(res.headers.get('x-robots-tag')).toContain('noindex');
+    const html = await res.text();
+    expect(html).toContain('<title>My 2027 almanac: 6.6 out of 10</title>');
+    expect(html).toContain('<h1>My 2027 almanac: 6.6 out of 10</h1>');
+    expect(html).toContain('<meta property="og:description" content="A supportive year. Sun in Leo, Moon in Scorpio, Libra rising.">');
+    expect(html).toContain(`${IMAGE}s=leo&amp;m=scorpio&amp;r=libra&amp;v=6.6&amp;p=7,8,6,5,6,7,8,9,7,3,6,7&amp;c=70">`);
+    expect(html).toContain('<meta property="og:image:type" content="image/png">');
+    // The picture's description ends on its basis line, so the confidence follows the basis it belongs to, as on the picture.
+    expect(html).toContain('<meta property="og:image:alt" content="The cover of my 2027 almanac: a year score of 6.6 out of 10, a supportive year. Sun in Leo, Moon in Scorpio, Libra rising. Slow planets across 2027. Reading confidence 70%.">');
+    expect(html).toContain('<p class="lede">A supportive year. More of the slow-planet weather helps than presses.</p>');
+    expect(html).toContain('<a class="cta" href="/2027-yearbook/">Open your own 2027 almanac</a>');
+    expect(html).toContain('<meta name="robots" content="noindex,nofollow,noarchive">');
+    // The reading's confidence sits with its basis, the closing note, and the page says what the number means.
+    expect(html).toContain(`<p class="note">${YEARBOOK_COVER_SHARE_NOTE} Reading confidence 70%.</p>`);
+    expect(html).toContain(`<small>${READING_CONFIDENCE_NOTE}</small>`);
+    expect(html).toContain(`<details class="note"><summary>${READING_CONFIDENCE_FAQ.q}</summary><p>${READING_CONFIDENCE_NOTE}</p></details>`);
+    // Never beside the verdict: not in the heading, the title, the description or the tier's lede.
+    expect(words(html).match(/Reading confidence 70%/gu)).toHaveLength(4);
+    for (const verdict of [/<title>[^<]*<\/title>/u, /<h1>[^<]*<\/h1>/u, /<p class="lede">[^<]*<\/p>/u, /<meta property="og:description" content="[^"]*">/u, /<meta name="twitter:description" content="[^"]*">/u]) {
+      expect(html.match(verdict)![0], String(verdict)).not.toContain('Reading confidence');
+    }
+    expect(html).not.toMatch(/[–—]/u);
+    expect(words(html)).not.toMatch(SELLING);
+    expect(html).not.toMatch(BIRTH);
+    // No script, and nothing but the cover's own query reaches its picture.
+    expect(html).not.toContain('<script');
+  });
+
+  it('opens a January edition’s cover with January’s pace alone, and a chart without a Moon without one', async () => {
+    const html = await (await link(JANUARY)).text();
+    expect(html).toContain('<h1>My 2027 almanac: 4.2 out of 10</h1>');
+    expect(html).toContain(`${IMAGE}s=capricorn&amp;v=4.2&amp;p=7&amp;c=55">`);
+    expect(html).toContain('content="A balanced year. Sun in Capricorn."');
+    expect(html).toContain('<meta property="og:image:alt" content="The cover of my 2027 almanac: a year score of 4.2 out of 10, a balanced year. Sun in Capricorn. Slow planets across 2027. Reading confidence 55%.">');
+    expect(html).toContain(`<p class="note">${YEARBOOK_COVER_SHARE_NOTE} Reading confidence 55%.</p>`);
+    expect(html).toContain(`<small>${READING_CONFIDENCE_NOTE}</small>`);
+    expect(html).not.toContain('Reading confidence 70%');
+    expect(html).not.toMatch(/Moon in|rising/u);
+    expect(words(html)).not.toMatch(SELLING);
+  });
+
+  it('opens the almanac’s plain page, with the almanac page’s own card, for a query that is not a cover', async () => {
+    expect(YEARBOOK_PAGE_CARD).toEqual({ path: OG_EN.yearbook.image, alt: OG_EN.yearbook.alt });
+    for (const query of [
+      '', 's=leo', 's=leo&v=11.0&p=7&c=70', 's=leo&r=libra&v=6.6&p=7&c=70', 's=leo&v=6.6&p=7,8&c=70', 's=ophiuchus&v=6.6&p=7&c=70',
+      // A reading without its confidence, or with one no reading of a dated chart has, or a rising sign read without the place.
+      's=leo&v=6.6&p=7', 's=leo&v=6.6&p=7&c=40', 's=leo&v=6.6&p=7&c=75', 's=leo&v=6.6&p=7&c=99', 's=leo&m=scorpio&r=libra&v=6.6&p=7&c=55',
+    ]) {
+      const res = await link(query);
+      // A query with nothing of a cover's in it opens the plain page; anything else goes to it first.
+      const html = res.status === 303 ? await (await link(new URL(res.headers.get('location')!).search.slice(1))).text() : await res.text();
+      expect(res.status === 200 || res.headers.get('location') === 'https://zodiacs.org/share/2027-almanac/', query).toBe(true);
+      expect(html, query).toContain(`<h1>${ALMANAC_WORDS.heroTitle}</h1>`);
+      expect(html, query).toContain(`content="https://zodiacs.org${YEARBOOK_PAGE_CARD.path}"`);
+      expect(html, query).toContain(`<p class="lede">${ALMANAC_WORDS.pageDescription}</p>`);
+      expect(html, query).toContain('<a class="cta" href="/2027-yearbook/">Open your own 2027 almanac</a>');
+      expect(html, query).not.toContain(IMAGE);
+      expect(words(html), query).not.toMatch(SELLING);
+    }
+  });
+
+  it('sends a link carrying a birth detail, a name or an app’s key to its own clean address, and a repeated key to the plain page', async () => {
+    const cases: [Record<string, string | string[]>, string][] = [
+      [{ s: 'leo', v: '6.6', p: '7', c: '55', d: '1998-03-20' }, 'https://zodiacs.org/share/2027-almanac/?s=leo&v=6.6&p=7&c=55'],
+      [{ s: 'leo', name: 'Test Person', dedication: 'For Sam', v: '6.6', p: '7', c: '55', lat: '51.5', lon: '-0.12', place: 'London', t: '06:00' }, 'https://zodiacs.org/share/2027-almanac/?s=leo&v=6.6&p=7&c=55'],
+      [{ fbclid: 'IwAR0', s: 'leo', m: 'scorpio', r: 'libra', v: '6.6', p: '7,8,6,5,6,7,8,9,7,3,6,7', c: '70', ref: 'card', utm_source: 'share' }, `https://zodiacs.org/share/2027-almanac/?${YEAR}&ref=card`],
+      [{ c: '70', v: '6.6', p: '7', s: 'leo' }, 'https://zodiacs.org/share/2027-almanac/?s=leo&v=6.6&p=7&c=70'],
+      [{ s: ['leo', 'virgo'], v: '6.6', p: '7', c: '70' }, 'https://zodiacs.org/share/2027-almanac/'],
+      [{ s: 'leo', v: '6.6', p: '7', c: ['70', '55'] }, 'https://zodiacs.org/share/2027-almanac/'],
+      [{ s: 'leo', v: '6.6', p: '7', c: '70', ref: 'tiktok' }, 'https://zodiacs.org/share/2027-almanac/'],
+      // A reading without its confidence, or a rising sign read at 55, is not a cover.
+      [{ s: 'leo', v: '6.6', p: '7', d: '1998-03-20' }, 'https://zodiacs.org/share/2027-almanac/'],
+      [{ s: 'leo', m: 'scorpio', r: 'libra', v: '6.6', p: '7', c: '55' }, 'https://zodiacs.org/share/2027-almanac/'],
+      [{ d: '1998-03-20' }, 'https://zodiacs.org/share/2027-almanac/'],
+    ];
+    for (const [query, location] of cases) {
+      const res = await node('yearbook-cover-link', query);
+      expect(res.statusCode, JSON.stringify(query)).toBe(303);
+      expect(res.headers.get('location'), JSON.stringify(query)).toBe(location);
+      expect(res.headers.get('location')).not.toMatch(BIRTH);
+      expect(res.body.toString()).toBe('');
+      // The clean address opens as it is: no second redirect.
+      const clean = Object.fromEntries(new URL(location).searchParams);
+      const next = await node('yearbook-cover-link', clean);
+      expect(next.statusCode, location).toBe(200);
+      expect(next.body.toString()).not.toMatch(BIRTH);
+    }
+  });
+
+  it('reads the paces’ commas the same written plainly or encoded, so a clean link never goes round in a loop', async () => {
+    for (const query of [YEAR, YEAR.replaceAll(',', '%2C'), `${YEAR}&ref=card`]) {
+      const res = await link(query);
+      expect(res.status, query).toBe(200);
+      expect(await res.text()).toContain(`${IMAGE}s=leo&amp;m=scorpio&amp;r=libra&amp;v=6.6&amp;p=7,8,6,5,6,7,8,9,7,3,6,7&amp;c=70">`);
+    }
+    const res = await node('yearbook-cover-link', Object.fromEntries(new URLSearchParams(YEAR)));
+    expect(res.statusCode).toBe(200);
+    expect(res.body.toString()).toContain('My 2027 almanac: 6.6 out of 10');
+  });
+
+  it('draws the cover as a sharp 1200 × 630 PNG from the link and the committed tables alone', async () => {
+    const fetchSpy = vi.fn(() => { throw new Error('The cover card must not fetch anything.'); });
+    vi.stubGlobal('fetch', fetchSpy);
+    for (const query of [YEAR, JANUARY, 's=sagittarius&m=sagittarius&r=sagittarius&v=10.0&p=10,10,10,10,10,10,10,10,10,10,10,10&c=70', 's=aries&m=cancer&v=0.0&p=0&c=55', `${JANUARY}&ref=card`]) {
+      const response = await image(query);
+      const png = Buffer.from(await response.arrayBuffer());
+      expect(response.status, query).toBe(200);
+      expect(response.headers.get('content-type')).toBe('image/png');
+      expect(response.headers.get('cache-control')).toBe('no-store, max-age=0');
+      expect(response.headers.get('x-robots-tag')).toContain('noindex');
+      expect(Array.from(png.subarray(0, 8))).toEqual([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+      const { width, height } = PNG.sync.read(png);
+      expect([width, height]).toEqual([1200, 630]);
+      // Well under WhatsApp's 600 KB for a link preview, and the site's 300 KB for a share card.
+      expect(png.byteLength).toBeGreaterThan(20_000);
+      expect(png.byteLength).toBeLessThan(300_000);
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+    // Through the deployed entry too.
+    const routed = await node('yearbook-cover-image', Object.fromEntries(new URLSearchParams(YEAR)));
+    expect(routed.statusCode).toBe(200);
+    expect(routed.headers.get('content-type')).toBe('image/png');
+  }, 60_000);
+
+  /** Queries that are not a cover: each picture answers them with a 400. */
+  const NOT_A_COVER = [
+    '', 's=leo&v=6.6&c=70', 's=leo&p=7&c=70', `${YEAR}&d=1998-03-20`, `${JANUARY}&name=Test+Person`, `${JANUARY}&dedication=For+Sam`, `${JANUARY}&lat=51.5`,
+    's=leo&r=libra&v=6.6&p=7&c=70', 's=leo&v=6.66&p=7&c=70', 's=leo&v=6.6&p=11&c=70', 's=leo&v=6.6&p=7,8&c=70', `${JANUARY}&ref=tiktok`, `${JANUARY}&s=leo`,
+    // Without the reading's confidence, with one off the rule, given twice, or a rising sign read at 55.
+    's=leo&v=6.6&p=7', 's=leo&v=6.6&p=7&c=', 's=leo&v=6.6&p=7&c=40', 's=leo&v=6.6&p=7&c=75', 's=leo&v=6.6&p=7&c=99', 's=leo&v=6.6&p=7&c=070', `${JANUARY}&c=70`,
+    's=leo&m=scorpio&r=libra&v=6.6&p=7&c=55',
+  ];
+
+  it('refuses a picture for anything that is not a cover: a birth detail, a name, an unknown or repeated key, or another method', async () => {
+    for (const query of NOT_A_COVER) {
+      const response = await image(query);
+      expect(response.status, query).toBe(400);
+      expect(response.headers.get('x-robots-tag')).toContain('noindex');
+    }
+    expect((await image(JANUARY, 'POST')).status).toBe(405);
+    expect((await handleYearbookCoverLinkRequest(new Request(`https://zodiacs.org/share/2027-almanac/?${JANUARY}`, { method: 'POST' }))).status).toBe(405);
+    // The deployed entry passes the picture its own keys alone, each once.
+    expect((await node('yearbook-cover-image', { ...Object.fromEntries(new URLSearchParams(JANUARY)), fbclid: 'IwAR0' })).statusCode).toBe(400);
+    expect((await node('yearbook-cover-image', { s: 'capricorn', v: ['4.2', '4.3'], p: '7', c: '55' })).statusCode).toBe(400);
+    expect((await node('yearbook-cover-image', { s: 'capricorn', v: '4.2', p: '7', c: ['55', '55'] })).statusCode).toBe(400);
+  });
+
+  it('draws the cover’s words: the running head, the title, the signs, the score and its tier, with the ring turned to the Sun sign', () => {
+    const share = parseYearbookCoverShare(new URLSearchParams(YEAR))!;
+    const markup = renderMarkup(yearbookCoverCard(share, MARKS));
+    for (const words of [ALMANAC_WORDS.shareImageKicker, ALMANAC_WORDS.shareImageTitle, almanacSignsLine(share), ALMANAC_WORDS.yearScoreLabel, '6.6', ALMANAC_WORDS.outOfTen, 'A supportive year', yearbookCoverBasis(70), 'ZODIACS']) {
+      expect(markup, words).toContain(words);
+    }
+    // The reading's confidence once, in the basis at the foot: after the tier, before the lockup, never beside the score or the tier.
+    expect(markup.match(/Reading confidence/gu)).toHaveLength(1);
+    expect(markup.indexOf(yearbookCoverBasis(70))).toBeGreaterThan(markup.indexOf('>A supportive year<'));
+    expect(markup.indexOf(yearbookCoverBasis(70))).toBeLessThan(markup.indexOf('ZODIACS'));
+    expect(markup).toMatch(new RegExp(`>${yearbookCoverBasis(70)}</div>`, 'u'));
+    expect(renderMarkup(yearbookCoverCard(parseYearbookCoverShare(new URLSearchParams(JANUARY))!, MARKS))).toContain(yearbookCoverBasis(55));
+    expect(almanacSignsLine(share)).toBe('Sun in Leo · Moon in Scorpio · Libra rising');
+    expect(markup).toContain('text-transform:uppercase');
+    expect(markup).not.toMatch(/[–—]/u);
+    expect(markup).not.toMatch(SELLING);
+    // The plate: twelve rays, the year's five eclipses and Mercury's three loops; January's alone in full for the January edition.
+    expect(markup.match(/<line /gu)).toHaveLength(12);
+    expect(markup.match(/stroke-dasharray="2 4"/gu)).toHaveLength(1);
+    expect(markup.match(/<path /gu)).toHaveLength(3);
+    const january = renderMarkup(yearbookCoverCard(parseYearbookCoverShare(new URLSearchParams(JANUARY))!, MARKS));
+    expect(january.match(/<line [^>]*opacity="1"/gu)).toHaveLength(1);
+    expect(january.match(/<line [^>]*opacity="0.35"/gu)).toHaveLength(11);
+    // The lockup's ring brings the reader's Sun sign to the front.
+    const ring = (html: string) => [...html.matchAll(/<circle [^>]*fill="(#[0-9A-Fa-f]{6})" opacity="[\d.]+"/gu)].map((match) => match[1]);
+    expect(ring(markup)).toEqual(tiltedRingDots('leo').map((dot) => dot.fill));
+    expect(ring(january)).toEqual(tiltedRingDots('capricorn').map((dot) => dot.fill));
+    expect(ring(markup)).not.toEqual(TILTED_RING_DOTS.map((dot) => dot.fill));
+  });
+
+  it('words a tier by the first sentence of its summary: what the number means, with no advice and no months below', () => {
+    expect([9, 7, 5, 3, 1].map(almanacTierLead)).toEqual([
+      'The slow planets mostly help.',
+      'More of the slow-planet weather helps than presses.',
+      'Support and pressure arrive in about equal measure.',
+      'The slow planets ask more than they give.',
+      'The slow planets press hard on the chart.',
+    ]);
+    for (const score of [0, 2, 3.5, 6.5, 8, 10]) expect(almanacTierLead(score)).not.toMatch(/months below|career|agreements|money|health/iu);
+    expect(YEARBOOK_COVER_SHARE_NOTE).not.toMatch(/[–—]/u);
+  });
+
+  describe('as a story picture to save', () => {
+    /** January's edition at 55, and the longest signs line, which takes two lines, at the top score. */
+    const JANUARY_STORY = 's=capricorn&v=4.2&p=6&c=55';
+    const LONG = 's=sagittarius&m=sagittarius&r=sagittarius&v=10.0&p=9,9,9,9,9,9,9,9,9,9,9,9&c=70';
+    const cover = (query: string) => parseYearbookCoverShare(new URLSearchParams(query))!;
+    /** The renderer keeps each signs line whole with no-break spaces. */
+    const nbsp = (text: string) => text.replaceAll(' ', ' ');
+
+    it('is offered on the cover’s page under the device card’s own file name, from the cover’s query without the ref word', async () => {
+      expect(YEARBOOK_COVER_SHARE_STORY_PATH).toBe('/api/og/almanac-cover-story');
+      expect(YEARBOOK_COVER_STORY_FILENAME).toBe(YEARBOOK_COVER_FILENAME);
+      for (const [query, kept] of [[YEAR, YEAR], [`${YEAR}&ref=card`, YEAR], [JANUARY_STORY, JANUARY_STORY], [`${JANUARY_STORY}&ref=assistant`, JANUARY_STORY], [LONG, LONG]]) {
+        const res = await link(query);
+        expect(res.status, query).toBe(200);
+        const html = await res.text();
+        expect(html, query).toContain(`<p class="story"><a href="/api/og/almanac-cover-story?${kept.replaceAll('&', '&amp;')}" download="zodiacs-2027-almanac-cover.png">Save the picture for your story</a></p>`);
+        expect(html.match(/class="story"/gu), query).toHaveLength(1);
+        expect(html, query).not.toMatch(/[?&;]ref=/u);
+        expect(html, query).not.toMatch(/[–—]/u);
+        expect(words(html), query).not.toMatch(SELLING);
+        expect(html, query).not.toMatch(BIRTH);
+      }
+      // A query that is not a cover opens the plain page, which has nothing to save.
+      expect(await (await link('')).text()).not.toContain('class="story"');
+    });
+
+    it('draws the cover as a sharp 1080 × 1920 PNG from the link and the committed tables alone, every mark inside the story’s safe area', async () => {
+      const fetchSpy = vi.fn(() => { throw new Error('The cover’s story must not fetch anything.'); });
+      vi.stubGlobal('fetch', fetchSpy);
+      for (const query of [JANUARY_STORY, YEAR, LONG, `${JANUARY_STORY}&ref=card`]) {
+        const response = await story(query);
+        const png = Buffer.from(await response.arrayBuffer());
+        expect(response.status, query).toBe(200);
+        expect(response.headers.get('content-type')).toBe('image/png');
+        expect(response.headers.get('cache-control')).toBe('no-store, max-age=0');
+        expect(response.headers.get('x-robots-tag')).toContain('noindex');
+        expect(Array.from(png.subarray(0, 8))).toEqual([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+        const { width, height, data } = PNG.sync.read(png);
+        expect([width, height]).toEqual([1080, 1920]);
+        expect(png.byteLength).toBeGreaterThan(40_000);
+        expect(png.byteLength).toBeLessThan(400_000);
+        // Inside the inner rule, the rows with any mark on them: between the apps' top bar and their reply bar (STORY_SAFE), the void above and below.
+        const inked: number[] = [];
+        for (let y = 40; y < height - 40; y += 1) {
+          for (let x = 60; x < width - 60; x += 1) {
+            const at = (y * width + x) * 4;
+            if (Math.abs(data[at] - 6) + Math.abs(data[at + 1] - 7) + Math.abs(data[at + 2] - 9) > 6) {
+              inked.push(y);
+              break;
+            }
+          }
+        }
+        expect(inked[0], query).toBeGreaterThanOrEqual(STORY_SAFE.top);
+        expect(inked.at(-1)!, query).toBeLessThanOrEqual(STORY_SAFE.bottom - 30);
+      }
+      expect(fetchSpy).not.toHaveBeenCalled();
+      // Through the deployed entry too.
+      const routed = await node('yearbook-cover-story', Object.fromEntries(new URLSearchParams(YEAR)));
+      expect(routed.statusCode).toBe(200);
+      expect(routed.headers.get('content-type')).toBe('image/png');
+    }, 60_000);
+
+    it('refuses a story for anything that is not a cover, as the preview image does', async () => {
+      for (const query of NOT_A_COVER) {
+        const response = await story(query);
+        expect(response.status, query).toBe(400);
+        expect(response.headers.get('x-robots-tag')).toContain('noindex');
+      }
+      expect((await story(JANUARY, 'POST')).status).toBe(405);
+      // The deployed entry passes the picture its own keys alone, each once.
+      expect((await node('yearbook-cover-story', { ...Object.fromEntries(new URLSearchParams(JANUARY)), fbclid: 'IwAR0' })).statusCode).toBe(400);
+      expect((await node('yearbook-cover-story', { ...Object.fromEntries(new URLSearchParams(JANUARY)), d: '1998-03-20' })).statusCode).toBe(400);
+      expect((await node('yearbook-cover-story', { s: 'capricorn', v: ['4.2', '4.3'], p: '7', c: '55' })).statusCode).toBe(400);
+      expect((await node('yearbook-cover-story', { s: 'capricorn', v: '4.2', p: '7', c: '55' }, 'POST')).statusCode).toBe(405);
+    });
+
+    it('draws the cover’s words once each, top to bottom, with the confidence beside its basis under the cadence and the ring turned to the Sun sign', () => {
+      const markup = renderMarkup(yearbookCoverStoryCard(cover(YEAR), MARKS));
+      const order = [
+        `>${ALMANAC_WORDS.kicker}<`, `>${ALMANAC_WORDS.shareImageTitle}<`, `>${nbsp('Sun in Leo · Moon in Scorpio · Libra rising')}<`,
+        `>${ALMANAC_WORDS.yearScoreLabel}<`, '>6.6<', `>${ALMANAC_WORDS.outOfTen}<`, '>A supportive year<',
+        '>J<', '>D<', `>${yearbookCoverBasis(70)}<`, '>zodiacs.org/2027-yearbook/<', 'ZODIACS',
+      ];
+      const at = order.map((text) => markup.indexOf(text));
+      order.forEach((text, index) => expect(at[index], text).toBeGreaterThan(-1));
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+      // The reading's confidence once, in the basis under the month initials: never beside the score or the tier.
+      expect(markup.match(/Reading confidence/gu)).toHaveLength(1);
+      expect([...markup.matchAll(/>([JFMASOND])</gu)].map((match) => match[1]).join('')).toBe('JFMAMJJASOND');
+      expect(markup).not.toMatch(/[–—]/u);
+      expect(markup).not.toMatch(SELLING);
+      expect(markup).not.toMatch(BIRTH);
+      // The plate: twelve rays, the year's five eclipses and Mercury's three loops, as the preview image draws it.
+      expect(markup.match(/<line [^>]*stroke-linecap="round"/gu)).toHaveLength(12);
+      expect(markup.match(/stroke-dasharray="2 4"/gu)).toHaveLength(1);
+      // The cadence: twelve season discs, the device card's line through the twelve months, five eclipses above and Mercury's three retrogrades below, two bars each.
+      expect(markup).toContain(`d="${yearbookCoverCardModel(cover(YEAR), MARKS).strip.path}"`);
+      expect(markup.match(/<circle [^>]*r="6" fill="#[0-9A-F]{6}" opacity="0.95"/gu)).toHaveLength(12);
+      expect(markup.match(/<circle [^>]*r="7" fill="#EEF1F7"/gu)).toHaveLength(12);
+      expect(markup.match(/<circle [^>]*r="7.5" fill="#[0-9A-F]{6}"/gu)).toHaveLength(2);
+      expect(markup.match(/<circle [^>]*r="6" fill="none"/gu)).toHaveLength(3);
+      expect(markup.match(/<line [^>]*stroke-opacity="0.85"/gu)).toHaveLength(6);
+      // The January edition: January's ray, level and point alone, the other months faint on the middle line, and its basis at 55.
+      const january = renderMarkup(yearbookCoverStoryCard(cover(JANUARY_STORY), MARKS));
+      expect(january.match(/<line [^>]*stroke-linecap="round"[^>]*opacity="1"/gu)).toHaveLength(1);
+      expect(january.match(/<line [^>]*stroke-linecap="round"[^>]*opacity="0.35"/gu)).toHaveLength(11);
+      expect(january).toContain(`d="${yearbookCoverCardModel(cover(JANUARY_STORY), MARKS).strip.path}"`);
+      expect(january.match(/<circle [^>]*r="6" fill="#[0-9A-F]{6}" opacity="0.55"/gu)).toHaveLength(11);
+      expect(january.match(/<circle [^>]*r="7" fill="#EEF1F7"/gu)).toHaveLength(1);
+      expect(january).toContain(`>${yearbookCoverBasis(55)}<`);
+      expect(january.match(/Reading confidence/gu)).toHaveLength(1);
+      expect(january).not.toMatch(/Moon in|rising/u);
+      // The lockup's ring, drawn last, brings the reader's Sun sign to the front.
+      const ring = (html: string) => [...html.matchAll(/<circle [^>]*fill="(#[0-9A-Fa-f]{6})" opacity="[\d.]+"/gu)].map((match) => match[1]).slice(-TILTED_RING_DOTS.length);
+      expect(ring(markup)).toEqual(tiltedRingDots('leo').map((dot) => dot.fill));
+      expect(ring(january)).toEqual(tiltedRingDots('capricorn').map((dot) => dot.fill));
+      expect(ring(markup)).not.toEqual(TILTED_RING_DOTS.map((dot) => dot.fill));
+      // The longest signs line on two lines, broken between its parts: no line starts or ends on a middle dot.
+      const long = renderMarkup(yearbookCoverStoryCard(cover(LONG), MARKS));
+      expect(long).toContain(`>${nbsp('Sun in Sagittarius · Moon in Sagittarius')}<`);
+      expect(long).toContain(`>${nbsp('Sagittarius rising')}<`);
+      expect(long).not.toMatch(/ ·<|>· /u);
+      expect(ring(long)).toEqual(tiltedRingDots('sagittarius').map((dot) => dot.fill));
+    });
+
+    it('is the device card’s cover line for line: its plate, its cadence strip, its signs and its baselines', () => {
+      expect(ALMANAC_STORY_PLATE).toEqual(COVER_PLATE);
+      expect(ALMANAC_STORY_STRIP).toEqual(COVER_STRIP);
+      const { address, lockup, ...lines } = ALMANAC_STORY_LINES;
+      const { address: deviceAddress, ...deviceLines } = COVER_LINES;
+      expect(lines).toEqual(deviceLines);
+      // The address sits a little higher than the device card's, over the device card's lockup line, so the ring clears it by more.
+      expect(deviceAddress - address).toBe(4);
+      expect(lockup).toBe(STORY_LOCKUP.centerY);
+      for (const query of [YEAR, JANUARY, JANUARY_STORY, LONG, 's=aries&m=cancer&v=0.0&p=0&c=55', 's=pisces&m=virgo&r=gemini&v=3.1&p=0,10,5,5,5,5,5,5,5,5,5,10&c=70']) {
+        const share = cover(query);
+        const device = yearbookCoverCardModel(share, MARKS);
+        expect(almanacStoryStrip(share, MARKS), query).toEqual(device.strip);
+        expect(almanacStorySignsLines(share).join(' · '), query).toBe(device.signs.join(' · '));
+      }
+      expect(almanacStoryStrip(cover(YEAR), null)).toEqual(yearbookCoverCardModel(cover(YEAR), null).strip);
+    });
+
+    it('breaks the signs where the device card does, between parts, and makes a second line’s room above it so nothing under the signs moves', () => {
+      expect(almanacStorySignsLines(cover(LONG))).toEqual(['Sun in Sagittarius · Moon in Sagittarius', 'Sagittarius rising']);
+      expect(almanacStorySignsLines(cover(YEAR))).toEqual(['Sun in Leo · Moon in Scorpio · Libra rising']);
+      expect(almanacStorySignsLines(cover(JANUARY_STORY))).toEqual(['Sun in Capricorn']);
+      for (const sun of SHARE_SIGNS) {
+        for (const moon of [null, ...SHARE_SIGNS]) {
+          for (const rising of moon ? [null, ...SHARE_SIGNS] : [null]) {
+            const signs = { sun, moon, rising };
+            const lines = almanacStorySignsLines(signs);
+            expect(lines.join(' · ')).toBe(yearbookCoverSignsLine(signs));
+            expect(lines.length).toBeLessThanOrEqual(2);
+            for (const line of lines) {
+              expect(line.length).toBeLessThanOrEqual(ALMANAC_STORY_SIGNS_CHARS);
+              expect(line).not.toMatch(/^[\s·]|[\s·]$/u);
+            }
+          }
+        }
+      }
+      const one = almanacStoryLayout(cover(YEAR));
+      const two = almanacStoryLayout(cover(LONG));
+      for (const key of ['score', 'tier', 'initials', 'basis', 'address', 'lockup'] as const) expect(two[key], key).toBe(one[key]);
+      expect(two.signLines).toEqual([one.signLines[0] - 40, one.signLines[0]]);
+      expect([one.title - two.title, one.plateTop - two.plateTop, one.kicker - two.kicker]).toEqual([40, 30, 20]);
+      for (const layout of [one, two]) {
+        // The kicker's capitals inside the top of the safe area, and the lockup's ring (42 px at 28) well above its foot.
+        expect(layout.kicker - 44 * 0.75).toBeGreaterThanOrEqual(STORY_SAFE.top);
+        expect(layout.lockup + 21).toBeLessThanOrEqual(STORY_SAFE.bottom - 30);
+        // From the top: the signs, the score, the tier, the strip and its initials, the basis, the address and the lockup, each clear of the next.
+        expect(layout.score - layout.signLines.at(-1)!).toBeGreaterThanOrEqual(150);
+        expect(layout.tier - layout.score).toBeGreaterThanOrEqual(60);
+        expect(layout.initials - layout.tier).toBeGreaterThanOrEqual(200);
+        expect(layout.basis - layout.initials).toBeGreaterThanOrEqual(40);
+        expect(layout.address - layout.basis).toBeGreaterThanOrEqual(60);
+        expect(layout.lockup - layout.address).toBeGreaterThanOrEqual(45);
+      }
+    });
   });
 });

@@ -20,24 +20,11 @@ import { LOCALE_META, UI, isSectionLocale, normalizePageLocale, t, type PageLoca
 import { RUSSIAN_RUNTIME } from '../lib/i18n/ru-runtime/server';
 import AccountProfileAccessBootstrap from '../islands/AccountProfileAccessBootstrap';
 import { accountSyncV2Enabled as isAccountSyncV2Enabled } from '../lib/account-v2/feature-flags';
-import { ACCOUNT_V2_PROFILE_ACCESS_KEY } from '../lib/account-v2/profile-access';
-import { ACCOUNT_BOUNDARY_PROFILE_KEYS } from '../lib/account-v2/profile-boundary';
-import {
-  PROFILE_ACCESS_CHUNK_PLACEHOLDER,
-  PROFILE_ACCESS_DEV_ENTRY,
-  profileAccessBootstrapEager,
-  profileAccessLoaderScript,
-  profileAccessMarkerKeys,
-} from '../lib/account-v2/profile-access-loader.mjs';
-import { PROFILE_SUN_SIGN_KEY } from '../lib/profile/store';
-import { supabaseAuthStorageKeyName } from '../lib/profile/saved-pages-config';
+import { profileAccessBootstrapEager } from '../lib/account-v2/profile-access-loader.mjs';
+import { PROFILE_ACCESS_HEAD_SCRIPT, pageProfileAccessLoader } from '../lib/account-v2/profile-access-page';
 import { GUIDE_PRIVATE_SESSION_KEY } from '../lib/assistant/guide-loader.mjs';
 import { webAnalyticsEnabled as vercelWebAnalyticsFlag } from '../lib/web-analytics.mjs';
 import { calculatorToolForPath } from '../lib/webmcp/calculator-tools';
-import {
-  ACCOUNT_V2_LOCAL_OWNER_KEY,
-  ACCOUNT_V2_RETAINED_OWNER_KEY,
-} from '../lib/account-v2/storage-identity';
 
 interface Props {
   title: string;
@@ -168,16 +155,7 @@ const webAnalyticsEnabled = Boolean(
 // saves (src/lib/account-v2/profile-access-loader.mjs).
 const accountAccessEager = accountSyncV2Enabled && profileAccessBootstrapEager(props.path);
 const accountAccessLoader = accountSyncV2Enabled && !accountAccessEager
-  ? profileAccessLoaderScript({
-    notifyHome: props.path === '/',
-    src: import.meta.env.DEV ? PROFILE_ACCESS_DEV_ENTRY : PROFILE_ACCESS_CHUNK_PLACEHOLDER,
-    keys: profileAccessMarkerKeys({
-      supabaseAuthKey: supabaseAuthStorageKeyName(import.meta.env.PUBLIC_SUPABASE_URL),
-      ownerKey: ACCOUNT_V2_LOCAL_OWNER_KEY,
-      retainedOwnerKey: ACCOUNT_V2_RETAINED_OWNER_KEY,
-      profileKeys: [...ACCOUNT_BOUNDARY_PROFILE_KEYS, PROFILE_SUN_SIGN_KEY],
-    }),
-  })
+  ? pageProfileAccessLoader(import.meta.env.DEV, import.meta.env.PUBLIC_SUPABASE_URL, props.path === '/')
   : null;
 const dailyEmailLifecycleEnabled = hasDailyChartEmailProvider(process.env);
 const rtlDocumentDirection = (direction: 'ltr' | 'rtl') => direction === 'rtl' ? direction : undefined;
@@ -203,51 +181,7 @@ const rtlDocumentDirection = (direction: 'ltr' | 'rtl') => direction === 'rtl' ?
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#060709" />
     <meta name="color-scheme" content="dark" />
-    {accountSyncV2Enabled && (
-      <script is:inline define:vars={{
-        profileAccessKey: ACCOUNT_V2_PROFILE_ACCESS_KEY,
-        profileOwnerKey: ACCOUNT_V2_LOCAL_OWNER_KEY,
-        profileRetainedOwnerKey: ACCOUNT_V2_RETAINED_OWNER_KEY,
-      }}>
-        /* A full navigation always starts locked. The auth bootstrap below
-           re-grants this tab only after it verifies signed-out or matching-owner state. */
-        try { sessionStorage.removeItem(profileAccessKey); } catch (error) {}
-        var profileAccountId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-        var exactProfileRecord = function (value, expectedLength) {
-          return Boolean(value && typeof value === 'object' && !Array.isArray(value)
-            && Object.keys(value).length === expectedLength);
-        };
-        var profileLeaseActive = false;
-        window.zodiacsProfileAccess = Object.freeze({
-          activateLease: function () { profileLeaseActive = true; },
-          revokeLease: function () { profileLeaseActive = false; },
-          canRead: function () {
-            try {
-              if (!profileLeaseActive) return false;
-              var grant = JSON.parse(sessionStorage.getItem(profileAccessKey) || 'null');
-              var ownerRaw = localStorage.getItem(profileOwnerKey);
-              var retainedRaw = localStorage.getItem(profileRetainedOwnerKey);
-              if (exactProfileRecord(grant, 2)
-                && grant.version === 1 && grant.mode === 'unowned') {
-                return ownerRaw === null && retainedRaw === null;
-              }
-              if (!exactProfileRecord(grant, 3) || grant.version !== 1
-                || !profileAccountId.test(grant.accountId)) return false;
-              var owner = JSON.parse(ownerRaw || 'null');
-              if (!exactProfileRecord(owner, 2) || owner.version !== 1
-                || !profileAccountId.test(owner.accountId)
-                || owner.accountId !== grant.accountId) return false;
-              if (grant.mode === 'account') return true;
-              if (grant.mode !== 'retained') return false;
-              var retained = JSON.parse(retainedRaw || 'null');
-              return Boolean(exactProfileRecord(retained, 2) && retained.version === 1
-                && profileAccountId.test(retained.accountId)
-                && retained.accountId === grant.accountId);
-            } catch (error) { return false; }
-          }
-        });
-      </script>
-    )}
+    {accountSyncV2Enabled && <script is:inline set:html={PROFILE_ACCESS_HEAD_SCRIPT} />}
     <script is:inline>
       /* Chromium paints SVG url() backdrop filters; Safari reports support but
          renders nothing. Mark Chromium so the glass lens applies only there —

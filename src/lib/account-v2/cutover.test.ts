@@ -68,6 +68,7 @@ describe('account sync v2 cutover guards', () => {
     const sourceFiles = await sourceFilesBelow(sourceRoot);
     const privateKeys = [
       'PROFILE_KEY',
+      'PROFILE_STORAGE_KEY',
       'PROFILE_DELETIONS_KEY',
       'PAIRS_KEY',
       'YEAR_AHEAD_CACHE_KEY',
@@ -82,8 +83,10 @@ describe('account sync v2 cutover guards', () => {
       "['\"]zodiacs\\.me\\.v1['\"]",
       "['\"]zodiacs\\.circle\\.v1['\"]",
     ].join('|');
+    // A read is caught whether it names `localStorage` or a storage object
+    // handed in under another name, and whatever the key's constant is called.
     const directAccess = new RegExp(
-      `localStorage\\s*\\.\\s*(?:getItem|setItem|removeItem)\\s*\\(\\s*(?:${privateKeys})`,
+      `\\b\\w*[sS]torage\\s*\\.\\s*(?:getItem|setItem|removeItem)\\s*\\(\\s*(?:${privateKeys})`,
       'gu',
     );
     const approvedAdapters = new Set([
@@ -92,6 +95,7 @@ describe('account sync v2 cutover guards', () => {
       'components/profile/ProfilePrepaint.astro',
       'home/HomeReturningPrepaint.astro',
       'islands/ProfileDashboard.tsx',
+      'islands/today/SunSignFallback.tsx',
       'lib/assistant/open-assistant.ts',
       'lib/profile/circle.ts',
       'lib/profile/daily-email-client.ts',
@@ -127,6 +131,7 @@ describe('account sync v2 cutover guards', () => {
 
     for (const path of [
       'islands/ProfileDashboard.tsx',
+      'islands/today/SunSignFallback.tsx',
       'lib/assistant/open-assistant.ts',
       'lib/profile/circle.ts',
       'lib/profile/daily-email-client.ts',
@@ -175,9 +180,11 @@ describe('account sync v2 cutover guards', () => {
     expect(vercelBlock).toContain('url.search = \'\';');
     expect(base).toContain("sessionStorage.getItem(guidePrivateSessionKey) === '1'");
     expect(guide).toContain('privateSurface');
-    expect(base).toContain('Object.keys(value).length === expectedLength');
-    expect(base).toContain("profileAccountId.test(grant.accountId)");
-    expect(base).toContain("profileAccountId.test(owner.accountId)");
+    expect(base).toContain('accountSyncV2Enabled && <script is:inline set:html={PROFILE_ACCESS_HEAD_SCRIPT}');
+    const { PROFILE_ACCESS_HEAD_SCRIPT } = await import('./profile-access-page');
+    expect(PROFILE_ACCESS_HEAD_SCRIPT).toContain('Object.keys(value).length === expectedLength');
+    expect(PROFILE_ACCESS_HEAD_SCRIPT).toContain("profileAccountId.test(grant.accountId)");
+    expect(PROFILE_ACCESS_HEAD_SCRIPT).toContain("profileAccountId.test(owner.accountId)");
   });
 });
 

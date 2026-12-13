@@ -7,9 +7,12 @@ import {
 } from '../lib/account-v2/local-state';
 import { hasAccountBoundLocalProfileData } from '../lib/account-v2/profile-boundary';
 import { getAccountV2BrowserStorage } from '../lib/account-v2/browser-storage';
+import { heldGrantAccount, profileAccessGrantOfTab } from '../lib/account-v2/held-grant';
 import { profileAccessAllowed } from '../lib/account-v2/profile-access-reader';
 import { announceProfileSurface } from '../lib/profile/surface-gate';
 import type { CatalogLocale } from '../lib/i18n';
+
+export { heldGrantAccount };
 
 interface Props {
   dailyEmailEnabled?: boolean;
@@ -26,9 +29,16 @@ export function accountBoundProfileAccess(
   storage: AccountV2Storage,
   authenticatedAccountId: string | null,
   accessAllowed = profileAccessAllowed(),
+  grantMode = profileAccessGrantOfTab()?.mode ?? null,
 ): Exclude<AccessState, 'checking'> {
   if (!accessAllowed) return 'withheld';
-  if (authenticatedAccountId === null) return 'visible';
+  // Signed out, show only what the bootstrap grants signed out: the
+  // account-free profile, or one its owner kept on this device. An account
+  // grant means the bootstrap still holds a signed-in session this gate no
+  // longer sees; it announces again once it has evaluated the same session.
+  if (authenticatedAccountId === null) {
+    return grantMode === 'unowned' || grantMode === 'retained' ? 'visible' : 'withheld';
+  }
   const boundary = inspectLocalAccountBoundary(
     storage,
     authenticatedAccountId,
@@ -65,41 +75,88 @@ export default function AccountBoundProfileSurface({
   useEffect(() => {
     let live = true;
     let unsubscribe = () => {};
+    // Only real auth transitions advance this version.
     let authVersion = 0;
+    // False until this gate knows the session's account, or that there is
+    // none. Until then a profile-access event has no account to decide for.
+    let sessionKnown = false;
+    let deviceOnly = false;
     let currentAccountId: string | null = null;
     const storage = getAccountV2BrowserStorage()?.local ?? null;
 
     const evaluate = (accountId: string | null) => {
       if (!live) return;
       currentAccountId = accountId;
-      setAccess(storage
-        ? accountBoundProfileAccess(storage, accountId)
+      sessionKnown = true;
+      const allowed = profileAccessAllowed();
+      const mode = profileAccessGrantOfTab()?.mode ?? null;
+      setAccess(storage && (!deviceOnly || mode === 'unowned')
+        ? accountBoundProfileAccess(storage, accountId, allowed, mode)
         : 'withheld');
     };
 
-    const onProfileAccess = () => evaluate(currentAccountId);
+    const onProfileAccess = () => {
+      if (sessionKnown) evaluate(currentAccountId);
+    };
     window.addEventListener('zodiacs:profile-access', onProfileAccess);
 
     void import('../lib/profile/sync').then(async (api) => {
       if (!live) return;
-      if (!api.isSupabaseConfigured()) {
-        setAccess('withheld');
+      deviceOnly = !api.isSupabaseConfigured();
+      if (deviceOnly) {
+        evaluate(null);
         return;
       }
       // Install the listener before reading the session snapshot so an auth
       // transition cannot be lost between those two operations.
-      unsubscribe = api.onSyncAuthChange((next) => {
-        authVersion += 1;
-        // Every auth event invalidates the old account decision first. The
-        // bootstrap's subsequent profile-access event is the only event that
-        // may reveal the surface again after it acquires a fresh shared lease.
-        currentAccountId = next?.user.id ?? null;
-        setAccess('withheld');
-      });
       const snapshotVersion = authVersion;
-      const current = await api.getSyncSession();
+      let sessionReadSucceeded = false;
+      unsubscribe = api.onSyncAuthChange((next, event) => {
+        if (!live) return;
+        if (event === 'INITIAL_SESSION') {
+          // Supabase replays the stored session to each new subscriber, to
+          // that subscriber alone. The replay is a snapshot like the read
+          // below, not a transition: the bootstrap never hears it, so
+          // withholding on it would wait for a profile-access event that
+          // never comes (ZOD-422). A successful explicit read or a real
+          // transition has precedence over this replay.
+          if (sessionReadSucceeded || authVersion !== snapshotVersion) return;
+          evaluate(next?.user?.id ?? null);
+          return;
+        }
+        authVersion += 1;
+        // The same signed-in account again, while this tab holds that
+        // account's own grant: the bootstrap keeps the grant and announces
+        // nothing, so decide on it at once and the profile stays mounted
+        // with any open form. Should the bootstrap revoke it instead, its
+        // announcement withholds the surface as any revocation does.
+        const held = storage ? heldGrantAccount(storage, next, event) : null;
+        if (held !== null) {
+          evaluate(held);
+          return;
+        }
+        // Every other auth transition invalidates the old account decision
+        // first, before anything that could fail. The bootstrap's subsequent
+        // profile-access event is the only event that may reveal the surface
+        // again after it acquires a fresh shared lease.
+        sessionKnown = false;
+        setAccess('withheld');
+        currentAccountId = event === 'SIGNED_OUT' ? null : next?.user?.id ?? null;
+        sessionKnown = true;
+      });
+      let current: Awaited<ReturnType<typeof api.getSyncSession>>;
+      try {
+        current = await api.getSyncSession();
+      } catch {
+        // A failed read never overrides a replay or transition that already
+        // decided; with neither, this gate stays withheld.
+        if (live && !sessionKnown) setAccess('withheld');
+        return;
+      }
       if (!live || authVersion !== snapshotVersion) return;
-      evaluate(current?.user.id ?? null);
+      const accountId = current?.user?.id ?? null;
+      sessionReadSucceeded = true;
+      evaluate(accountId);
     }).catch(() => {
       if (live) setAccess('withheld');
     });

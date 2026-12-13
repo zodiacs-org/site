@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { Session } from '@supabase/supabase-js';
+import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { useProfile } from '../lib/hooks/useProfile';
 import { useProfileAccessGeneration } from '../lib/hooks/useProfileAccessGeneration';
 import { loadProfile, replaceProfile } from '../lib/profile/store';
@@ -65,9 +65,9 @@ import { createAccountDeletionRecoverySecret } from '../lib/account-v2/deletion-
 import {
   assertAccountAuthEpochCurrent,
   beginAccountAuthEpoch,
-  readAccountAuthSnapshotAtCurrentEpoch,
 } from '../lib/account-v2/auth-epoch';
 import { getAccountV2BrowserStorage } from '../lib/account-v2/browser-storage';
+import { heldGrantAccount } from '../lib/account-v2/held-grant';
 import {
   ACCOUNT_PROFILE_ACCESS_REEVALUATE_EVENT,
   profileAccessAllowed,
@@ -281,6 +281,17 @@ function freshUuid(): string | null {
   return typeof globalThis.crypto?.randomUUID === 'function' ? globalThis.crypto.randomUUID() : null;
 }
 
+/** The account a session names: null for no session, undefined when it cannot be read. */
+function sessionAccount(session: Session | null): string | null | undefined {
+  if (!session) return null;
+  try {
+    const id: unknown = session.user.id;
+    return typeof id === 'string' && id !== '' ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export default function AccountSyncV2Panel({ enabled = false }: AccountSyncV2PanelProps) {
   const { profile } = useProfile();
   const browserStorage = useMemo(
@@ -288,8 +299,8 @@ export default function AccountSyncV2Panel({ enabled = false }: AccountSyncV2Pan
     [enabled],
   );
   const accountStorage = browserStorage?.local ?? null;
-  const [view, setView] = useState<ViewState>('loading');
-  const [session, setSession] = useState<Session | null>(null);
+  const [view, setViewState] = useState<ViewState>('loading');
+  const [session, setSessionState] = useState<Session | null>(null);
   const [syncApi, setSyncApi] = useState<SyncModule | null>(null);
   const [account, setAccount] = useState<ReadyAccount | null>(null);
   const [boundary, setBoundary] = useState<AccountBoundaryState | null>(null);
@@ -306,6 +317,21 @@ export default function AccountSyncV2Panel({ enabled = false }: AccountSyncV2Pan
   const profileAccessGeneration = useProfileAccessGeneration(() => {
     setAttestedChartId(null);
   });
+  // The auth listener is a closure over the first render, so it reads the
+  // account the panel holds and the view it shows (with the profile access
+  // generation when that view was shown) from these rather than from state.
+  const heldAccount = useRef<string | null>(null);
+  const shownView = useRef<{ view: ViewState; generation: number }>({ view: 'loading', generation: 0 });
+
+  function setSession(next: Session | null): void {
+    heldAccount.current = sessionAccount(next) ?? null;
+    setSessionState(next);
+  }
+
+  function setView(next: ViewState): void {
+    shownView.current = { view: next, generation: profileAccessGeneration.current };
+    setViewState(next);
+  }
 
   function profileAccessGenerationCurrent(generation: number): boolean {
     return generation === profileAccessGeneration.current;
@@ -346,6 +372,7 @@ export default function AccountSyncV2Panel({ enabled = false }: AccountSyncV2Pan
     setAccount(null);
     setBoundary(null);
     setMessage('');
+    clearAccountChoices();
     setView('loading');
 
     const storage = browserStorage?.local;
@@ -494,15 +521,33 @@ export default function AccountSyncV2Panel({ enabled = false }: AccountSyncV2Pan
     }
   }
 
-  function showSignedOutState(): void {
+  /** Choices made for one account never carry over to another, or past a sign-out. */
+  function clearAccountChoices(): void {
+    setAttestedChartId(null);
+    setWithdrawArmed(false);
+    setDeleteText('');
+    setClearDeviceOnDelete(true);
+  }
+
+  /**
+   * Drops the account the panel holds, at once: work in flight for it is
+   * superseded, and nothing shown or chosen for it remains.
+   */
+  function dropAccount(): void {
     beginAuthTransition();
     setBusy(false);
-    const pending = browserStorage
-      ? listAccountDeletionRequests(browserStorage.local)
-      : { status: 'unavailable' as const };
     setSession(null);
     setAccount(null);
     setBoundary(null);
+    setRecordsBoundary(null);
+    clearAccountChoices();
+  }
+
+  function showSignedOutState(): void {
+    dropAccount();
+    const pending = browserStorage
+      ? listAccountDeletionRequests(browserStorage.local)
+      : { status: 'unavailable' as const };
     if (pending.status === 'ready') {
       setPendingDeletions(pending.requests);
     } else {
@@ -512,10 +557,70 @@ export default function AccountSyncV2Panel({ enabled = false }: AccountSyncV2Pan
     setView('signed-out');
   }
 
+  /** A session whose account cannot be read names nobody: hold no account until one that can be read. */
+  function showUnreadableSession(): void {
+    dropAccount();
+    setMessage('Account sign-in is unavailable. Your charts remain on this device.');
+    setView('error');
+  }
+
+  /**
+   * Whether what the panel shows for this signed-in account still stands, so
+   * the same account's next session changes nothing (ZOD-422). The synced
+   * account view needs this tab to hold the account's own profile grant,
+   * which the bootstrap keeps through the same account's events without
+   * announcing anything; any other view of the account needs no profile
+   * access announcement since it was shown. A loading view always starts
+   * again: that shows nothing new, and it also recovers a start that ended
+   * without deciding.
+   */
+  function accountStateStands(next: Session, accountId: string, event?: AuthChangeEvent): boolean {
+    const shown = shownView.current;
+    if (shown.view === 'ready') {
+      return accountStorage !== null && heldGrantAccount(accountStorage, next, event) === accountId;
+    }
+    if (shown.view === 'loading' || shown.view === 'signed-out') return false;
+    return shown.generation === profileAccessGeneration.current;
+  }
+
+  /**
+   * Applies an auth event, or the session read as the panel mounts. A
+   * sign-out, no session, or a session whose account cannot be read drops the
+   * account at once, and another account starts afresh. The same account
+   * again (a token refresh, the session auth-js recovers each time the tab is
+   * shown, a replay) keeps the panel as it is and takes the new session for
+   * later requests, unless what it shows no longer stands. That is decided
+   * once every listener has heard the event, because the bootstrap revokes
+   * the account's grant inside its own listener when it evaluates afresh.
+   */
+  function onAuthSession(next: Session | null, event?: AuthChangeEvent): void {
+    const accountId = event === 'SIGNED_OUT' ? null : sessionAccount(next);
+    if (accountId === null || !next) {
+      showSignedOutState();
+      return;
+    }
+    if (accountId === undefined) {
+      showUnreadableSession();
+      return;
+    }
+    if (heldAccount.current !== accountId) {
+      void initialize(next);
+      return;
+    }
+    const epoch = authEpoch.current;
+    queueMicrotask(() => {
+      if (authEpoch.current !== epoch || heldAccount.current !== accountId) return;
+      if (accountStateStands(next, accountId, event)) setSession(next);
+      else void initialize(next);
+    });
+  }
+
   useEffect(() => {
     if (!enabled) return;
     let live = true;
     let unsubscribe = () => {};
+    // Only real auth transitions advance this version.
+    let authVersion = 0;
     void import('../lib/profile/sync').then(async (api) => {
       if (!live || !api.isSupabaseConfigured()) {
         if (live) {
@@ -525,23 +630,42 @@ export default function AccountSyncV2Panel({ enabled = false }: AccountSyncV2Pan
         return;
       }
       setSyncApi(api);
-      unsubscribe = api.onSyncAuthChange((next) => {
+      // Install the listener before reading the session snapshot so an auth
+      // transition cannot be lost between those two operations.
+      const snapshotVersion = authVersion;
+      let sessionReadSucceeded = false;
+      let replayed = false;
+      let replayedAccount: string | null | undefined;
+      unsubscribe = api.onSyncAuthChange((next, event) => {
         if (!live) return;
-        if (next) void initialize(next);
-        else showSignedOutState();
+        if (event === 'INITIAL_SESSION') {
+          // Supabase replays the stored session to each new subscriber, to
+          // that subscriber alone. The replay is a snapshot like the read
+          // below, not a transition: a successful read or a real transition
+          // has precedence over it (ZOD-422).
+          if (sessionReadSucceeded || authVersion !== snapshotVersion) return;
+          replayed = true;
+          replayedAccount = sessionAccount(next);
+        } else {
+          authVersion += 1;
+        }
+        onAuthSession(next, event);
       });
-      const snapshot = await readAccountAuthSnapshotAtCurrentEpoch(
-        authEpoch,
-        () => api.getSyncSession(),
-      );
-      if (!live || snapshot.status === 'stale') return;
-      if (snapshot.status === 'error') {
+      let current: Session | null;
+      try {
+        current = await api.getSyncSession();
+      } catch {
+        // A failed read never overrides a replay or transition that already decided.
+        if (!live || replayed || authVersion !== snapshotVersion) return;
         setMessage('Account sign-in is unavailable. Your charts remain on this device.');
         setView('error');
         return;
       }
-      if (snapshot.value) void initialize(snapshot.value);
-      else showSignedOutState();
+      if (!live || authVersion !== snapshotVersion) return;
+      sessionReadSucceeded = true;
+      // A replay that named the same account already started it.
+      if (replayed && replayedAccount !== undefined && replayedAccount === sessionAccount(current)) return;
+      onAuthSession(current);
     }).catch(() => {
       if (live) {
         setMessage('Account sign-in is unavailable. Your charts remain on this device.');
@@ -1775,6 +1899,7 @@ export default function AccountSyncV2Panel({ enabled = false }: AccountSyncV2Pan
             )}
 
             <AccountChartEmails
+              key={session.user.id}
               accessToken={session.access_token}
               email={session.user.email ?? null}
               syncedChartId={account.metadata.charts.find(

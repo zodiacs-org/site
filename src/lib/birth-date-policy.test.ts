@@ -5,6 +5,7 @@ import {
   birthDateRefusal,
   birthDateRefusalLang,
   birthDateRefusalText,
+  birthDateUnder18,
   earliestToday,
   latestToday,
 } from './birth-date-policy';
@@ -74,5 +75,27 @@ describe('the birth date policy', () => {
     expect(birthDateRefusalLang(FUTURE_BIRTH_DATE_SENTENCE)).toBe('en');
     expect(birthDateRefusalLang('Something else')).toBeUndefined();
     expect(birthDateRefusalLang('')).toBeUndefined();
+  });
+
+  it('reads a birth date as under 18 until the 18th birthday has begun everywhere on Earth', () => {
+    // 2026-12-10 at 06:00 UTC is still 2026-12-09 at UTC-12, so a birthday on 2008-12-10 has not begun everywhere.
+    const now = at('2026-12-10T06:00:00Z');
+    expect(earliestToday(now)).toBe('2026-12-09');
+    expect(birthDateUnder18('2008-12-10', now)).toBe(true);
+    expect(birthDateUnder18('2008-12-09', now)).toBe(false);
+    expect(birthDateUnder18('2008-12-10', at('2026-12-10T12:00:00Z'))).toBe(false);
+    expect(birthDateUnder18('2011-06-01', now)).toBe(true);
+    // Under 13 is also under 18; the refusal above still decides first.
+    expect(birthDateUnder18('2016-04-04', now)).toBe(true);
+    expect(birthDateRefusal('2016-04-04', now)).toBe('under_13');
+    expect(birthDateUnder18('1990-06-15', now)).toBe(false);
+    // Someone born on 29 February turns 18 on 1 March in a year without one, as with 13.
+    expect(birthDateUnder18('2008-02-29', at('2026-03-01T12:00:00Z'))).toBe(false);
+    expect(birthDateUnder18('2008-02-29', at('2026-02-28T23:00:00Z'))).toBe(true);
+  });
+
+  it('leaves a malformed date to the form, as the refusal does', () => {
+    const now = at('2026-12-10T12:00:00Z');
+    for (const date of ['', '2010-1-1', 'not a date']) expect(birthDateUnder18(date, now)).toBe(false);
   });
 });

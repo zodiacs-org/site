@@ -81,7 +81,7 @@ export const CALLS = {
  */
 export const BASE_TOOLS = ['get_capabilities', 'get_sky', 'get_upcoming_events', 'check_sky_fact', 'get_horoscope', 'open_chart_studio', 'get_occasion_sky', 'get_life_milestones', 'get_compatibility', 'find_chart_twins', 'get_famous_chart', 'get_birthday', 'get_sky_calendar'];
 
-const CAPABILITY = 'needs a capability this server does not offer (logging, completions, prompts or resource subscriptions); the server answers that the operation is not supported';
+const CAPABILITY = 'needs a capability this server does not offer (logging, completions or resource subscriptions); the server answers that the operation is not supported';
 const FIXTURE = 'calls the conformance reference server\'s own test tools, prompts or resources, which this server does not have';
 const LOCAL = 'expects a server on a local machine to accept a localhost Host and Origin; this server answers only for its own hostname and the assistant origins it allows';
 const LOCAL_ONLY = 'runs only against a server at a localhost address, and this review is of a deployed one';
@@ -93,11 +93,12 @@ export const NOT_APPLICABLE = {
   'tools-call-with-logging': CAPABILITY,
   'resources-subscribe': CAPABILITY,
   'resources-unsubscribe': CAPABILITY,
-  'prompts-list': CAPABILITY,
-  'prompts-get-simple': CAPABILITY,
-  'prompts-get-with-args': CAPABILITY,
-  'prompts-get-embedded-resource': CAPABILITY,
-  'prompts-get-with-image': CAPABILITY,
+  // Since 0.7.2 the server lists its three starter prompts, so prompts-list applies and must pass; these four ask for
+  // the reference server's own prompts by name, which this server answers as unknown (-32602).
+  'prompts-get-simple': FIXTURE,
+  'prompts-get-with-args': FIXTURE,
+  'prompts-get-embedded-resource': FIXTURE,
+  'prompts-get-with-image': FIXTURE,
   'tools-call-simple-text': FIXTURE,
   'tools-call-image': FIXTURE,
   'tools-call-audio': FIXTURE,

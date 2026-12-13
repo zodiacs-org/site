@@ -1,5 +1,7 @@
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { ThemeContext, type HostTheme } from '../card-kit/theme';
+import { FollowUpContext, type FollowUp } from '../card-kit/follow-up';
 import { OccasionsBridge, type PanelToolResult } from '../occasions-panel/bridge';
 import { Art, artOf, Nameplate, PanelFooter } from '../card-kit/parts';
 import { ChineseZodiac, Explainer, HoroscopePeriod, NatalChart, PersonalTransits } from './views';
@@ -54,7 +56,10 @@ function App() {
   useEffect(() => { const timer = setTimeout(() => setWaiting(false), 1500); return () => clearTimeout(timer); }, []);
   useEffect(() => { document.documentElement.dataset.theme = theme || ''; }, [theme]);
 
-  return <main>
+  // The host theme picks which twin of the hero art loads at once, and a card's next step is sent through this panel's host (0.7.4).
+  const followUp = useRef<FollowUp>((text) => bridge.current ? bridge.current.sendPrompt(text) : Promise.resolve('unavailable')).current;
+
+  return <ThemeContext.Provider value={theme as HostTheme}><FollowUpContext.Provider value={followUp}><main>
     {shown ? <CardFor shown={shown}/> : <div class="shell">
       <Nameplate/>
       {error ? <p role="alert" class="notice">{error}</p>
@@ -62,7 +67,7 @@ function App() {
         : <><Art panels={[{ src: artOf('chart') }]}/><p class="quiet">Ask for a birth chart, a monthly or yearly horoscope, the Chinese zodiac, your transits, or what an astrology term means, and the reading appears here.</p></>}
     </div>}
     <PanelFooter>This panel shows what the assistant worked out and saves nothing.</PanelFooter>
-  </main>;
+  </main></FollowUpContext.Provider></ThemeContext.Provider>;
 }
 
 render(<App/>, document.getElementById('readings')!);

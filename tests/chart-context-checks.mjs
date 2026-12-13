@@ -3,6 +3,7 @@ import { mkdir,readFile,writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { PNG } from 'pngjs';
 import { inspectPatternInk } from './aspect-pattern-browser-checks.mjs';
+import { openBirthDetails } from './birth-details-disclosure.mjs';
 export const inspectContextInk=inspectPatternInk;
 export function contextConsoleFailure(entry,expected){return !(entry.text==='Failed to load resource: net::ERR_FAILED'&&entry.argumentCount===0&&expected.has(entry.url));}
 const titles={en:'Shape and classical rulers',es:'Forma y regentes clásicos',pt:'Forma e regentes clássicos',fr:'Forme et maîtres classiques',it:'Forma e governatori classici',ru:'Форма и классические управители'};
@@ -88,7 +89,7 @@ export async function runChartContextChecks({browser,baseURL,check,outDir}){
         // deliberately gone, which is how this step failed once the Moon
         // checks stopped aborting the drive before reaching it.
         if(outDir)await unknown.screenshot({path:`${outDir}/unknown-${width}.png`,animations:'disabled'});
-        const old=await shape.locator('[data-context-image]').getAttribute('src');await page.locator('#birth-date').fill('1999-08-12');
+        const old=await shape.locator('[data-context-image]').getAttribute('src');await openBirthDetails(page);await page.locator('#birth-date').fill('1999-08-12');
         check(`context unknown/${width}: form edit cancels image before recomputation`,await shape.locator('[data-context-image]').count()===0&&await page.evaluate(url=>window.__contextProbe.revoked.includes(url),old));
         // The panel is expected to be gone now; assert that rather than leave
         // it implicit, so a future regression that keeps a stale panel mounted

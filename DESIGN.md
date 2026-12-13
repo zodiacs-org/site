@@ -15,6 +15,10 @@ The approved homepage opening now follows the Ploy-style pattern:
 one rounded cinematic video surface, a very large headline over the footage, a
 short caption, and two clear buttons.
 
+What plays in the frame and what the headline says follow
+docs/positioning/site.md: the frame shows a result being made, and the
+headline names what the visitor gets. This file decides how it looks.
+
 ## Visual System
 
 - Background: cool near-black void, not blue-slate, purple, beige, brown, or
@@ -84,7 +88,9 @@ tilted twelve-dot ring and ZODIACS · ORG. Its numbers live in
   website favicon, install icons and bio emblem keep their existing flat
   ring. The 512 × 512 picture is `plugins/zodiacs-sky/assets/icon-v3.png`,
   and `scripts/build-plugin-avatar.mjs` copies it to a fresh versioned public
-  address, `/assets/ai/brand/zodiacs-avatar-v3.png`.
+  address, `/assets/ai/brand/zodiacs-avatar-v3.png`. The `/apps/chatgpt/`
+  share card shows it above its kicker, unchanged, as the listing does
+  (owner-directed, 2026-12-08).
 - In motion: the end card for short videos (`npm run data:end-card`), two
   seconds at 1080 × 1920 in which the ring spins, slows to the brand's own
   front and settles beside the words, a little above the middle of the
@@ -100,10 +106,16 @@ The homepage, the twelve sign guides and their horoscopes share as art cards
 names and the homepage headline in EB Garamond and the lockup in the footer
 row.
 
-- The homepage card cuts the hero film's poster at full size, the sign discs
-  from Virgo to Aquarius running across the top, under the hero's scrim, with
-  the hero's headline and the first half of its caption. Every page without a
-  card of its own shows it too.
+- The homepage card shows the whole width of the hero film's poster at three
+  quarters of its size, nudged right so its left edge fades in from the void,
+  the Sun medallion and the planets at the top, the sign discs from Cancer to
+  Scorpio climbing to the top right with their figures above them, under the
+  hero's scrim, with the hero's headline and the first half of its caption.
+  A disc that comes within 12 px of a letter is dimmed where it sits, as the
+  scrim dims the discs behind the words of the 2026-12-07 card, and a deeper
+  shade lies behind the words; the discs clear of them keep their light. The
+  localized cards use the same cut in their own words, each dimming the discs
+  near its own words. Every page without a card of its own shows it too.
 - A sign guide's card is its hero: the sign's art panel on the right in the
   hero's shade, and on the left the sign's pastel disc, drawn large (144 px,
   the owner's call, so it reads when a chat app shows the card small), the
@@ -132,7 +144,7 @@ Plain, calm, warm, and specific.
 
 Use:
 - "Get your free birth chart"
-- "See your forecasts"
+- "See your horoscope"
 - "private in your browser"
 - "birth date, time, and place"
 - "what it means"
@@ -151,15 +163,20 @@ Avoid:
 Preserve the approved top hero structure:
 
 1. Fixed nav pill above the hero.
-2. Large rounded video frame using `/assets/hero/zodiacs-hero.mp4`.
-3. Poster fallback at `/assets/hero/zodiacs-hero-poster.jpg`.
-4. H1: "Explore the stars behind your story."
-5. Caption: "Free birth charts, moon signs, compatibility, and horoscopes.
-   Precise sky positions, private by default, and readings in plain words."
+2. Large rounded video frame. The footage shows a chart being drawn or a
+   dated sky, not an abstract dial; the current file is named in
+   `src/pages/index.astro`.
+3. Poster fallback, a frame of the same film.
+4. H1: one promise about the result the visitor gets. The words live in
+   `src/pages/index.astro` and are pinned by
+   `scripts/home-first-paint.test.mjs`; docs/positioning/site.md says
+   what they must do.
+5. Caption: what is free, what is private, what is in plain words.
    Precision describes the calculated positions only, never the readings.
 6. Primary button to `/birth-chart/`.
 7. Secondary button to `/horoscopes/`.
-8. The sky ticker remains visible immediately after the hero.
+8. A zero-input example, a drawn chart or the sky ticker, visible within
+   the first scroll on phones.
 
 Polish may refine spacing, type scale, contrast, crop, responsive rhythm,
 button treatment, and section-to-section flow. Do not replace the hero concept
@@ -177,6 +194,12 @@ read as Zodiacs on its first screen and stay legible at phone size.
 Every card is a keepsake (owner-chosen 2026-10-18, direction C of the share
 moments review, "the art as a keepsake"): its first screen is the art, the
 signs, the title and the verdict with one action, and the rest folds away.
+Since 0.7.4 (built 8 December 2026 at the owner's request, after the 0.7.3
+card audit) the first screen is compact: at 760px wide with every fold
+closed, each card fits 760px, and the daily horoscope, whose three
+paragraphs stay readable at once, fits 1160px (`tests/ai-cards-qa.ts
+--strict-074`). On that first screen each line is said once: the title is
+never repeated as the verdict.
 Anatomy, top to bottom (use only the parts a card needs, in this order):
 
 1. The nameplate: the brand lockup (see Brand Lockup above) at 13px, the
@@ -184,29 +207,48 @@ Anatomy, top to bottom (use only the parts a card needs, in this order):
    zodiacs.org. Always first, inside the card, so a cropped screenshot still
    says where it came from. The mark is still: nothing on the card moves on
    its own.
-2. The keepsake head: the hero art large across the top (see Artwork below),
-   the pastel sign discs of the signs the card is about set on its lower
-   edge (one disc per sign, no outline and no shadow, 52px, 46px at 530px
-   and below), then centred under them an italic EB Garamond kicker in the
-   card's sign hue ("Two charts compared", "Life milestones"), a large serif
-   title (names when the person gave them, otherwise the card's own title)
-   and one muted meta line. A date, time and place in the meta line read as
+2. The keepsake head: the hero art as a band across the top (see Artwork
+   below), the pastel sign discs of the signs the card is about set inside
+   its faded foot (one disc per sign, no outline and no shadow, 44px), then
+   centred under them an italic EB Garamond kicker in the card's sign hue
+   ("Two charts compared", "Life milestones"), a 36px serif title (names
+   when the person gave them, otherwise the card's own title) and one or two
+   muted meta lines. A forecast's or score's "Reading confidence NN%" label
+   sits bold in the meta line, apart from its sentence, never inside the
+   verdict; numerology and tarot never show one. A date, time and place in the meta line read as
    a sentence ("Saturday, 18 September 2027 at 16:30 in Lisbon, Portugal"), with
    the time and place in ink, exactly as the person gave them. Without a time
    the card says how the sky was read ("No time given, so the sky is read at
    noon UTC."). A card about no sign (life milestones, the sky calendar)
    shows no disc, and a Moon that changes sign that day shows none.
-3. The hero row, centred: a figure when the card has a number, beside an
-   italic serif verdict, and one muted line centred under them. A score is a
-   104px ring (92px at 530px and below) filled to the score with a conic
-   sweep from the first sign's hue to the second's, the number in serif and
-   "out of 100" under it, and the label "60 out of 100" for assistive
+3. The hero row, centred: a figure when the card has a number, beside a 22px
+   italic serif verdict, and one muted line, a single sentence, centred
+   under them; the rest of that text opens the fold. A score is an 88px
+   ring (92px at 530px and below) filled to the score with a conic sweep
+   from the first sign's hue to the second's, the number in serif and "out
+   of 100" under it, and the label "60 out of 100" for assistive
    technology. An age sits in a plain ring. Cards without a number show the
-   verdict alone. The best days of a date search sit above the hero row,
-   outside the fold, because they are the answer.
+   verdict alone. A date search leads with the best day's rating as the
+   verdict and the next two days in one line under it ("Then Sunday 13 June
+   (82) and Friday 18 June (79)."), with every best day first in the fold.
+   The good day finder keeps its ranked days above the hero row, in compact
+   44px rings, because they are its answer. Two friends, family members or
+   colleagues compared lead with how the two tend to interact and, when
+   neither is a famous person, one question to ask each other ("Ask each
+   other: ..."). Their card names communication as its one score, in the
+   meta line, and shows no score ring, verdict, attraction or long-term
+   stability, in the fold or its copy: those are read for partners.
+   Next steps, between the hero and the fold: the answer's next step as one
+   or two one-tap questions in the person's own words (`card-kit/chips.ts`),
+   each at least 44px tall and at most 60 characters, two to a row on a wide
+   card and one to a row on a phone. A tap sends the question to the chat as
+   the person's own message (ChatGPT's `sendFollowUpMessage`, else MCP
+   Apps' `ui/message`); where the host takes neither, the words are copied
+   or shown to type. The next step's full sentence opens the fold.
 4. The fold: one disclosure between hairlines, "More from this reading",
    with a muted line saying what it holds ("Both charts, the score in three
-   parts, the 8 closest contacts and a copy of the card") and a plus that
+   parts, the 8 closest contacts and a copy of the card"), on one line with
+   the label on a wide card and cut short with an ellipsis, and a plus that
    turns into a minus when open. It holds everything past the first screen,
    in this order where the card has them:
    - Sign chips (pastel disc, name, one detail line), two across, stacked at
@@ -221,9 +263,12 @@ Anatomy, top to bottom (use only the parts a card needs, in this order):
      behind their own disclosure ("4 more contacts").
    - Links to people's pages, then "Copy the card" as an underlined text
      button with its status line.
-   The horoscope keeps its day and focus controls and its reading open on
-   the card, with its own "Why this reading?" disclosure, and "Copy reading"
-   above its action.
+   The horoscope keeps its day and focus pills on one row (it wraps on a
+   phone) and its reading open on the card, then its one-tap questions, then
+   "Why this reading?" as its fold, holding the sky behind the reading and
+   "Copy reading". Its sign picker opens the twelve signs 1.2 seconds after a
+   sign-less result even when the host never says whether the reader is
+   under 18, and the reading that comes back stays softened.
 5. Actions, never more than two in view: the main one as a pill in ink with
    a small arrow in a circle ("Share the reading", "Share this birthday",
    "Share your chart twins", "Share this chart", "Share your milestone",
@@ -267,7 +312,7 @@ its story is a keepsake (C) that keeps the ring small beside them. As with
 the birthday's "A birthday", the pictures do not say "your" to the friends
 who see them; only the way to try it does ("Find your chart twins", "When
 is yours?"). On the chat cards a long pair of names steps the title down
-(34px past 26 characters, 29px past 40; 29 and 25 at 530px and below), so
+(31px past 26 characters, 27px past 40; 29 and 25 at 530px and below), so
 the main action stays on the card's first screen.
 
 Artwork:
@@ -290,16 +335,27 @@ Artwork:
   own wheel) and `wedding` (photo booth strips of wedding day details, with
   no faces, so the card fits any couple),
   and `chart` (one whole chart wheel) for a chart card with no sign to show.
+  The sky fact check (0.7.3; the owner's picks of 8 December 2026) shows
+  `mercury-retrograde` (the owner's own picture: Mercury's cratered horizon
+  under the loop of its retrograde) for Mercury's retrograde, `retrograde`
+  for any other planet's, and `moon-phase` (the site's full Moon, cut close)
+  for a Moon phase. The same picture of Mercury goes on the retrogrades for
+  you card when Mercury leads it (since 0.7.4, always when Mercury alone is
+  asked for), on an explainer about Mercury's retrograde, and on a Mercury
+  retrograde's share image and story; Venus and Mars, and an explainer about
+  retrogrades or stations in general, keep `retrograde` there.
   Good days and Vedic signs always show their own piece, with or without a
   birth date. A piece the site already had is kept only where it was made
-  for the same subject (numerology, Saturn, the month of Moons); the rest
-  are new, in two registers: quiet sky and object photographs, and direct
-  flash still lifes with star stickers for the everyday answers. No gold or
-  brass, a near-black ground, the subject centred, 3:2, no text, and people
-  only as adults with their faces hidden. The brass pieces they replaced
-  (`wedding-hero`, `sky-calendar-hero`, `milestones-hero`, `twins-hero`)
-  stay published for panels already cached and are no longer used. Sources
-  and job ids are in `docs/platform/zodiacs-ai/CARD-ART.md`.
+  for the same subject (numerology, Saturn, the month of Moons, the full
+  Moon); the rest are new, in two registers: quiet sky and object
+  photographs, and direct flash still lifes with star stickers for the
+  everyday answers. No gold or brass, a near-black ground, the subject
+  centred, 3:2, no text, and people only as adults with their faces hidden;
+  the owner's picture of Mercury keeps its own warm colours. The brass
+  pieces they replaced (`wedding-hero`, `sky-calendar-hero`,
+  `milestones-hero`, `twins-hero`) stay published for panels already cached
+  and are no longer used. Sources and job ids are in
+  `docs/platform/zodiacs-ai/CARD-ART.md`.
 - A photograph has no daylight twin. On the dark host theme it fades into
   the card on every side, as the paintings do. On the light theme a dark
   picture cannot fade into a light card, so it sits whole in a rounded frame
@@ -327,17 +383,23 @@ Artwork:
   shown at saturate .92 and brightness .86, the daylight twin at saturate
   .94. It is decorative (empty alt, hidden from assistive technology) and
   no text is ever set over it; only the sign discs overlap its faded foot.
-  In the keepsake head it runs across the top: on desktop up to 540px wide,
-  centred, at 3:2 (a pair as two 5:6 panels); at 530px and below it runs to
-  the card's edges at 4:3 (a pair as two 4:5 panels). It fades about a
-  sixth on the sides and top and a third at the foot, where the discs sit.
+  In the keepsake head it runs across the top: on desktop, since 0.7.4, as a
+  band up to 420px wide, centred, at 21:9 (a pair as two 7:6 panels); at
+  530px and below it runs to the card's edges at 4:3 (a pair as two 4:5
+  panels). It fades about a sixth on the sides and top and almost a third at
+  the foot, where the discs sit. The picture the host theme shows loads at
+  once, at high priority; the hidden twin is never fetched.
 - Size budgets: following the owner's 26 October sharpness concern, the panels
   load only the visible art from immutable, owned `zodiacs.org/assets/`
   URLs. Dark sign panels use the 1200px AVIF, and the daylight twins and
   four card pieces use their 720px WebP masters. The art URL carries only
   the static piece name, never a person's name, birth details or score.
-  The host resource policy allows that one static asset origin; all fonts,
-  sign discs, scripts and styles remain inline. This keeps the occasions
+  The host resource policy allows that one origin. Since 0.7.4 the fonts
+  load from it too: each face from `zodiacs.org/fonts/`, which the site
+  serves with `Access-Control-Allow-Origin: *`, with the same bytes inline
+  and added from script only for a face that fails (`scripts/lib/
+  panel-fonts.mjs`), so a sandbox that allows no data: fonts has nothing to
+  report. Sign discs, scripts and styles remain inline. This keeps the occasions
   and horoscope panel HTML near 338 KB and 324 KB respectively, below their
   600 KB build budget. Every image has its width and height set and decodes
   asynchronously. `node scripts/build-card-art.mjs` still makes the older

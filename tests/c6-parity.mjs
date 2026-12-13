@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { chromium } from 'playwright-core';
 import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
 import { withPreview } from './visual/preview-server.mjs';
+import { openBirthDetails } from './birth-details-disclosure.mjs';
 
 const FIXED_NOW = '2026-07-10T12:00:00.000Z';
 const PROFILE_KEY = 'zodiacs.profile.v1';
@@ -303,6 +304,7 @@ const CASES = [
       assert.equal(new URL(page.url()).hash, '', 'received birth fragment must be stripped');
       assert.equal(await page.locator('#birth-date').inputValue(), '1907-07-06');
       assert.equal(await page.locator('#birth-time').inputValue(), '08:30');
+      await openBirthDetails(page);
       const busy = await submitAndWait(page);
       await assertResultFocus(page, this.route);
       const focusAfterSubmit = await activeElement(page);

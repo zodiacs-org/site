@@ -29,17 +29,22 @@
  *   npm run data:og -- --only-fomo        # refresh the /fomo/ card
  *   npm run data:og -- --only-registry    # the Registry's v4 lot and hub cards (build-registry-og.mjs)
  *   npm run data:og -- --only-terminal-card # Terminal's v7 card
- *   npm run data:og -- --only-art-cards   # every English art card (v8, JPEG): homepage, signs, horoscopes, twins, thesis and the art page families
+ *   npm run data:og -- --only-art-cards   # every English art card (v8, JPEG): homepage, signs, horoscopes, twins, thesis and the art page families (the pair cards only with --sign-art-cache <dir>)
+ *   npm run data:og -- --only-home-art-card # the homepage art card alone (v8, JPEG), and the manifest's fallback line
  *   npm run data:og -- --only-chart-twins-card # the chart twins art card alone (v8, JPEG)
  *   npm run data:og -- --only-thesis-art-card # the thesis art card alone (v8, JPEG)
  *   npm run data:og -- --only-art-page-cards # the single page art cards alone (v8/tool, JPEG)
- *   npm run data:og -- --only-pair-art-cards # the 78 sign pair art cards alone (v8/pair, JPEG)
+ *   npm run data:og -- --only-art-page-cards=chatgpt # named single page art cards alone, so the published ones keep their bytes
+ *   npm run data:og -- --only-pair-art-cards --sign-art-cache <dir> # the 78 sign pair art cards alone (v9/pair, JPEG), from build-sign-art's --cache pieces
+ *   npm run data:og -- --only-v9-art-cards # the English sign guide and horoscope cards and the es and pt horoscope cards on the 2026-12-09 sign paintings alone (v9, JPEG)
  *   npm run data:og -- --only-birthday-art-cards # the 29 cusp birthday art cards alone (v8/birthday, JPEG)
  *   npm run data:og -- --only-chinese-zodiac-art-cards # the 12 Chinese zodiac animal art cards alone (v8/learn/chinese-zodiac, JPEG)
  *   npm run data:og -- --only-localized-art-cards   # the same cards in Spanish, French, Italian and Portuguese, with the Russian chart twins card
  *   npm run data:og -- --only-localized-chart-twins-cards # the chart twins card alone in es, fr, it, pt and ru (v8, JPEG)
+ *   npm run data:og -- --only-localized-home-art-cards # the es, fr, it and pt homepage art cards alone, on the v6 hero poster (v8, JPEG)
  *   npm run data:og -- --only-year-sky-card # Your 2027 sky's card (year-sky/v1, JPEG)
  *   npm run data:og -- --only-good-days-card # the good day finder's card (good-days/v1, JPEG)
+ *   npm run data:og -- --only-yearbook-card # the 2027 almanac's card (yearbook/v1, JPEG)
  *   npm run data:og -- --only-events      # the events hub card, and a card for each published event page that has none
  *   npm run data:og -- --review-people-identities # reviewed identity cards, artifacts only
  *
@@ -59,6 +64,7 @@ import {
   fileSha256, peopleIdentityReviewOptions, peopleFactReviewOptions, productionOgHashes, reviewedPeople, reviewedFactPeople,
 } from './people-identity-og-review.mjs';
 import { readEventsPublication } from './lib/events-publications.mjs';
+import { checkSignArtCache, composePairArt } from './lib/pair-art-card.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Parse before any output directory or browser is created. Review mode never
@@ -73,6 +79,15 @@ const OUT = peopleIdentityReview?.output ?? resolve(root, 'public/assets/og/v2')
 const HOMEPAGE_CARD = 'share-pastel-wheel-20261019.png';
 // Terminal's card with the lockup; /assets/og/v6/terminal.png stays published.
 const TERMINAL_CARD = '/assets/og/v7/terminal.png';
+// The pieces the sign pair cards are put together from (scripts/lib/pair-art-card.mjs):
+// the folder `node scripts/build-sign-art.mjs --masters <dir> --cache <dir>`
+// keeps, with plate-<sign>.png and cut-<sign>.png, which is never committed.
+// Without it no run draws the pair cards, and the published ones stay as they are.
+const signArtCacheAt = process.argv.indexOf('--sign-art-cache');
+const SIGN_ART_CACHE = signArtCacheAt > 0 ? process.argv[signArtCacheAt + 1] : null;
+if (signArtCacheAt > 0 && (!SIGN_ART_CACHE || SIGN_ART_CACHE.startsWith('--'))) {
+  throw new Error('--sign-art-cache needs a folder: the one build-sign-art.mjs keeps with --cache');
+}
 
 // Import-free, test-pinned projection of the canonical sign table. The live
 // signs module now has runtime imports, while this generator must stay plain
@@ -101,7 +116,14 @@ const {
   HOME_ART_CARD,
   HOME_ART_CARD_COPY,
   HOME_ART_CARD_CROP,
+  HOME_ART_CARD_DIM,
+  HOME_ART_CARD_DIM_FALLOFF,
+  HOME_ART_CARD_DIMMED,
+  HOME_ART_CARD_DISCS,
+  HOME_ART_CARD_FADE,
+  HOME_ART_CARD_POSTER,
   HOME_ART_CARD_SCRIM,
+  HOME_ART_CARD_TEXT_SHADE,
   SIGN_ART_CARD_ART,
   SIGN_ART_CARD_SHADE,
   THESIS_ART_CARD,
@@ -125,10 +147,13 @@ const {
   ART_CARDS_MAX_TOTAL_BYTES,
   ART_PAGE_CARD_ACCENT,
   ART_PAGE_CARD_KEYS,
+  ART_PAGE_CARD_PLUGIN_LOGO,
   ART_PAGE_CARD_QUALITY,
   REPLACED_ART_PAGE_CARDS,
   REPLACED_BIRTHDAY_ART_CARDS,
   REPLACED_CHART_TWINS_ART_CARD,
+  REPLACED_HOME_ART_CARDS,
+  REPLACED_LOCALIZED_HOME_ART_CARDS,
   ART_PAGE_CARD_SHADE,
   artPageCardSpec,
   BIRTHDAY_ART_CARD_ART,
@@ -141,10 +166,19 @@ const {
   chineseZodiacArtCard,
   chineseZodiacArtCardCopy,
   PAIR_ART_CARD_ART,
-  PAIR_ART_CARDS_MAX_TOTAL_BYTES,
+  PAIR_ART_CARD_SHADE,
+  PAIR_ART_CARDS,
   PAIR_SLUGS,
   pairArtCard,
   pairArtCardCopy,
+  SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES,
+  LOCALIZED_ART_CARDS,
+  REPLACED_LOCALIZED_CHART_TWINS_ART_CARDS,
+  REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS,
+  REPLACED_SIGN_PAINTING_ART_CARDS,
+  SIGN_PAINTING_ART_CARDS,
+  SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES,
+  SIGN_PAINTING_REDRAWN,
 } = await import(pathToFileURL(resolve(root, 'src/lib/og-art-cards.mjs')).href);
 const WING_OUT = resolve(root, 'public/assets/og/v5');
 // The immutable v5 card is retained as historical output. Astrofolio and
@@ -229,6 +263,10 @@ for (const s of SIGNS) {
   // with a glyph, emoji, hue-only dot, or SDK packaging asset.
   DISCS[s.slug] = await b64(`public/assets/zodiac-icons/128/${s.slug}.webp`, 'image/webp');
 }
+
+// The Zodiacs plugin's picture, as published (DESIGN.md, "Brand Lockup"); the
+// Zodiacs in ChatGPT card shows it as the listing does, never redrawn.
+const PLUGIN_LOGO = await b64(ART_PAGE_CARD_PLUGIN_LOGO.src, 'image/png');
 
 // Fomo's own app icon, as published (docs/VENUE-MARKS.md); it identifies the
 // app the /fomo/ card is about and is never redrawn or recoloured.
@@ -545,17 +583,38 @@ function signCard(s) {
 const ART = { poster: null, signs: {}, icons: {}, twins: null, clock: null };
 
 /**
- * The homepage: the poster cut at full size, the hero's scrim, its headline
- * bottom left. A localized homepage's headline steps down until it takes three
- * lines at most (`data-fit-height`), so it stays clear of the sign discs.
+ * The homepage: the v6 poster at its cut (HOME_ART_CARD_POSTER,
+ * HOME_ART_CARD_CROP), the hero's scrim, its headline bottom left. Where the
+ * cut starts left of or above the poster, the picture's edge fades in from
+ * the void. The sign discs that come near the words on this card
+ * (HOME_ART_CARD_DIMMED) are dimmed where they sit, under a soft round shade
+ * that eases out past their rim. A localized homepage's headline steps down
+ * until it takes three lines at most (`data-fit-height`).
  */
-function artHomeCard(copy = HOME_ART_CARD_COPY, footer = OG_EN.site, { localized = false } = {}) {
+function artHomeCard(copy = HOME_ART_CARD_COPY, footer = OG_EN.site, { localized = false, locale = 'en' } = {}) {
   const { x, y, width } = HOME_ART_CARD_CROP;
   const scale = 1200 / width;
+  const left = Math.max(0, -x * scale);
+  const top = Math.max(0, -y * scale);
+  const masks = [
+    ...(left > 0 ? [`linear-gradient(90deg, transparent ${left}px, #000 ${left + HOME_ART_CARD_FADE}px)`] : []),
+    ...(top > 0 ? [`linear-gradient(180deg, transparent ${top}px, #000 ${top + HOME_ART_CARD_FADE}px)`] : []),
+  ];
+  const mask = masks.length
+    ? ` -webkit-mask-image: ${masks.join(', ')}; mask-image: ${masks.join(', ')};${masks.length > 1 ? ' -webkit-mask-composite: source-in; mask-composite: intersect;' : ''}`
+    : '';
+  const shade = (share) => `rgba(6, 7, 9, ${+(HOME_ART_CARD_DIM * share).toFixed(3)})`;
+  const dims = HOME_ART_CARD_DIMMED[locale].map((sign) => {
+    const [px, py, pr] = HOME_ART_CARD_DISCS[sign];
+    const r = pr * scale;
+    const stops = HOME_ART_CARD_DIM_FALLOFF.map(([at, share]) => `${shade(share)} ${+(r * at).toFixed(1)}px`);
+    return `radial-gradient(circle at ${+((px - x) * scale).toFixed(1)}px ${+((py - y) * scale).toFixed(1)}px, ${stops.join(', ')})`;
+  });
   const body = `
   <div style="position: absolute; inset: 0; background-image: url(${ART.poster}); background-repeat: no-repeat;
-    background-size: ${1600 * scale}px ${900 * scale}px; background-position: ${-x * scale}px ${-y * scale}px;"></div>
-  <div style="position: absolute; inset: 0; background: ${HOME_ART_CARD_SCRIM.join(', ')};"></div>
+    background-size: ${1600 * scale}px ${900 * scale}px; background-position: ${-x * scale}px ${-y * scale}px;${mask}"></div>${dims.length ? `
+  <div style="position: absolute; inset: 0; background: ${dims.join(', ')};"></div>` : ''}
+  <div style="position: absolute; inset: 0; background: ${[...HOME_ART_CARD_SCRIM, HOME_ART_CARD_TEXT_SHADE].join(', ')};"></div>
   <div style="position: absolute; left: 88px; bottom: 120px; z-index: 2;">
     <div class="display"${localized ? ' data-fit-height="288"' : ''} style="font-size: 96px; line-height: 1; max-width: 520px; text-wrap: balance; text-shadow: 0 2px 28px rgba(6, 7, 9, 0.55);">${escapeHtml(copy.title)}</div>
     <div class="sub" style="margin-top: 22px; font-size: 25px; line-height: 1.42; max-width: 30ch; text-shadow: 0 1px 18px rgba(6, 7, 9, 0.6);">${escapeHtml(copy.subtitle)}</div>
@@ -789,23 +848,20 @@ function paintingLayer(art) {
   </div>`;
 }
 
-const shadeLayer = (extra = []) => `<div style="position: absolute; inset: 0; background: ${[...extra, ...ART_PAGE_CARD_SHADE].join(', ')};"></div>`;
+const shadeLayer = (extra = [], shade = ART_PAGE_CARD_SHADE) => `<div style="position: absolute; inset: 0; background: ${[...extra, ...shade].join(', ')};"></div>`;
 
-/** The pair template: the two sign panels facing each other, the first mirrored, each feathered into the next. */
-function pairPaintings(a, b) {
+/**
+ * The pair template since 2026-12-10: one picture of the pair, put together
+ * by scripts/lib/pair-art-card.mjs (one clock face with the pair's discs lit,
+ * the two figures facing each other beneath it), laid at PAIR_ART_CARD_ART,
+ * fading in from the left and out above the footer row, under the pair
+ * cards' own shade (PAIR_ART_CARD_SHADE: the shared one with a lighter top edge).
+ */
+function pairArtLayer(png) {
   const art = PAIR_ART_CARD_ART;
-  const width = art.width * art.scale;
-  const height = art.height * art.scale;
-  const pane = (slug, { x0, x1, flip, featherLeft, featherRight }) => {
-    const across = `linear-gradient(90deg, ${featherLeft ? `transparent ${x0}px, #000 ${x0 + featherLeft}px` : `#000 ${x0}px`}, #000 ${x1 - featherRight}px, ${featherRight ? `transparent ${x1}px` : `#000 ${x1}px`})`;
-    const mask = `${across}, linear-gradient(0deg, transparent 0, transparent 40px, #000 150px)`;
-    const cx = (x0 + x1) / 2 + (flip ? -8 : 8);
-    const fx = flip ? art.width - art.fx : art.fx;
-    return `<div style="position: absolute; inset: 0; -webkit-mask-image: ${mask}; -webkit-mask-composite: source-in; mask-image: ${mask}; mask-composite: intersect;">
-      <img src="${PAINTINGS[art.srcFor(slug)]}" alt="" style="position: absolute; left: ${(cx - fx * art.scale).toFixed(1)}px; top: ${(art.cy - art.fy * art.scale).toFixed(1)}px; width: ${width}px; height: ${height}px; filter: ${art.filter};${flip ? ' transform: scaleX(-1);' : ''}" /></div>`;
-  };
-  const [first, second] = art.panes;
-  return `${pane(a, first)}${pane(b, second)}${shadeLayer([art.seam])}`;
+  const mask = `linear-gradient(90deg, transparent 0, transparent ${art.fade[0]}px, #000 ${art.fade[1]}px), linear-gradient(0deg, transparent 0, transparent 40px, #000 150px)`;
+  return `<div style="position: absolute; inset: 0; -webkit-mask-image: ${mask}; -webkit-mask-composite: source-in; mask-image: ${mask}; mask-composite: intersect;">
+      <img src="data:image/png;base64,${png.toString('base64')}" alt="" style="position: absolute; left: ${art.left}px; top: ${art.top}px; width: ${art.width}px; height: ${art.height}px; filter: ${art.filter};" /></div>${shadeLayer([], PAIR_ART_CARD_SHADE)}`;
 }
 
 /** The marks above the kicker, drawn in the sign hues or from the canonical sign discs. */
@@ -866,6 +922,7 @@ function accentMark(accent) {
     case 'retrograde': return retroLoop(HUE[accent.sign]);
     case 'signDiscs': return signDiscRow(SIGNS.map((s) => s.slug), THESIS_ART_CARD_DISCS.size, THESIS_ART_CARD_DISCS.gap);
     case 'pair': return signDiscRow(accent.signs, ART_PAGE_CARD_ACCENT, 14);
+    case 'pluginLogo': return `<img src="${PLUGIN_LOGO}" width="${ART_PAGE_CARD_PLUGIN_LOGO.size}" height="${ART_PAGE_CARD_PLUGIN_LOGO.size}" alt="" style="display: block; width: ${ART_PAGE_CARD_PLUGIN_LOGO.size}px; height: ${ART_PAGE_CARD_PLUGIN_LOGO.size}px;" />`;
     default: throw new Error(`accentMark: unknown accent ${accent.kind}`);
   }
 }
@@ -893,10 +950,11 @@ function artPageCard(key) {
   return artPageLayout({ ...spec, art: `${paintingLayer(spec.art)}${shadeLayer()}`, route: spec.routes[0] });
 }
 
-/** A sign pair page's card. */
-function pairArtPageCard(slug) {
+/** A sign pair page's card, its picture put together from the sign art cache. */
+async function pairArtPageCard(slug) {
   const copy = pairArtCardCopy(slug);
-  return artPageLayout({ ...copy, art: pairPaintings(copy.a, copy.b), accent: { kind: 'pair', signs: [copy.a, copy.b] }, route: `/compatibility/${slug}/` });
+  const { png } = await composePairArt(slug, SIGN_ART_CACHE);
+  return artPageLayout({ ...copy, art: pairArtLayer(png), accent: { kind: 'pair', signs: [copy.a, copy.b] }, route: `/compatibility/${slug}/` });
 }
 
 /** A cusp birthday page's card: the birthday hub's candles and the two signs' discs. */
@@ -934,6 +992,20 @@ function fitArtPageCard() {
   }
 }
 
+/** Every file the English art cards' ceiling counts: the cards in use and the replaced ones kept published. */
+const ENGLISH_ART_CARD_FILES = () => [...ART_CARDS, ...REPLACED_ART_PAGE_CARDS, REPLACED_CHART_TWINS_ART_CARD, ...REPLACED_HOME_ART_CARDS, ...REPLACED_SIGN_PAINTING_ART_CARDS];
+/** Every file the localized art cards' ceiling counts, the same way. */
+const LOCALIZED_ART_CARD_FILES = () => [...LOCALIZED_ART_CARDS, ...REPLACED_LOCALIZED_HOME_ART_CARDS, ...REPLACED_LOCALIZED_CHART_TWINS_ART_CARDS, ...REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS];
+/** Every file the v9 folder's ceiling counts: the cards on the 2026-12-09 sign paintings, English and localized. */
+const SIGN_PAINTING_ART_CARD_FILES = () => [...SIGN_PAINTING_ART_CARDS];
+/** Fails the run when the files a ceiling counts weigh more than it. */
+async function holdToCeiling(label, paths, ceiling) {
+  let total = 0;
+  for (const path of paths) total += (await readFile(resolve(root, `public${path}`))).length;
+  if (total > ceiling) throw new Error(`${label}: ${(total / 1024 / 1024).toFixed(2)}MiB, over the ${ceiling / 1024 / 1024}MiB ceiling`);
+  console.log(`  ${label}: ${(total / 1024 / 1024).toFixed(2)}MiB of ${ceiling / 1024 / 1024}MiB`);
+}
+
 /**
  * The art page card families, each with its cards, its paintings, its JPEG
  * quality and its ceiling (the single page cards count toward the English art
@@ -946,17 +1018,22 @@ const ART_PAGE_FAMILIES = {
     cards: () => ART_PAGE_CARD_KEYS.map((key) => [artPageCardSpec(key).card, () => artPageCard(key)]),
     paintings: () => ART_PAGE_CARD_KEYS.map((key) => artPageCardSpec(key).art.src),
     quality: ART_PAGE_CARD_QUALITY.page,
-    // The cards the 2026-11-28 redraw replaced, and the chart twins card the
-    // 2026-12-03 redraw replaced, stay published in the same folder and count toward its ceiling.
-    ceiling: () => [[...ART_CARDS, ...REPLACED_ART_PAGE_CARDS, REPLACED_CHART_TWINS_ART_CARD], ART_CARDS_MAX_TOTAL_BYTES],
+    // The cards the 2026-11-28 redraw replaced, the chart twins card the
+    // 2026-12-03 redraw replaced, the 2026-10-19 homepage card and the cards
+    // on the earlier sign paintings stay published in the same folder and
+    // count toward its ceiling.
+    ceiling: () => [ENGLISH_ART_CARD_FILES(), ART_CARDS_MAX_TOTAL_BYTES],
   },
   pair: {
     flag: '--only-pair-art-cards',
     label: 'sign pair',
     cards: () => PAIR_SLUGS.map((slug) => [pairArtCard(slug), () => pairArtPageCard(slug)]),
-    paintings: () => SIGNS.map((s) => PAIR_ART_CARD_ART.srcFor(s.slug)),
+    // Each picture is put together from build-sign-art's cache (--sign-art-cache), not read from a painting.
+    paintings: () => [],
     quality: ART_PAGE_CARD_QUALITY.pair,
-    ceiling: () => [PAIR_SLUGS.map((slug) => pairArtCard(slug)), PAIR_ART_CARDS_MAX_TOTAL_BYTES],
+    // In v9/pair under a ceiling of their own; the cards on the earlier sign
+    // paintings stay published in v8/pair, under its ceiling, and are never redrawn.
+    ceiling: () => [PAIR_ART_CARDS, SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES],
   },
   birthday: {
     flag: '--only-birthday-art-cards',
@@ -976,14 +1053,39 @@ const ART_PAGE_FAMILIES = {
   },
 };
 
-/** Draws one art page card family and holds it to the per-card budget and its family's ceiling. */
-async function renderArtPageFamily(name) {
+/**
+ * Whether a family of cards is drawn on the sign paintings of 2026-12-09
+ * (SIGN_PAINTING_REDRAWN). A family that is not is still published on the
+ * earlier paintings, under its plain names, and cannot be drawn again:
+ * public/assets/sign-art/ now holds the new paintings, so a redraw would put
+ * new art under the published names. Every run that could draw such a family
+ * leaves its files alone and says so.
+ * @param {keyof typeof SIGN_PAINTING_REDRAWN} family
+ * @param {string} label
+ */
+function onNewPaintings(family, label) {
+  if (SIGN_PAINTING_REDRAWN[family]) return true;
+  console.log(`  ${label}: kept as published (on the earlier sign paintings; a redraw would replace their art)`);
+  return false;
+}
+
+/**
+ * Draws one art page card family, or only the cards named in `only` (their
+ * paths), and holds it to the per-card budget and its family's ceiling.
+ */
+async function renderArtPageFamily(name, only = null) {
+  if (name === 'pair' && !onNewPaintings('pair', 'sign pair art cards')) return { count: 0, written: 0 };
+  if (name === 'pair' && !SIGN_ART_CACHE) {
+    console.log('  sign pair art cards: kept as published (drawing them needs --sign-art-cache <dir>, the folder build-sign-art.mjs keeps with --cache)');
+    return { count: 0, written: 0 };
+  }
+  if (name === 'pair') await checkSignArtCache(SIGN_ART_CACHE);
   const family = ART_PAGE_FAMILIES[name];
   await loadPaintings(family.paintings());
   let written = 0;
-  const cards = family.cards();
+  const cards = family.cards().filter(([path]) => !only || only.has(path));
   for (const [path, html] of cards) {
-    const raw = await capture(html(), fitArtPageCard);
+    const raw = await capture(await html(), fitArtPageCard);
     const bytes = await sharp(raw).jpeg({ quality: family.quality, mozjpeg: true }).toBuffer();
     if (bytes.length > ART_CARD_MAX_BYTES) throw new Error(`${path}: ${bytes.length} bytes, over the ${ART_CARD_MAX_BYTES}-byte budget`);
     const output = resolve(root, `public${path}`);
@@ -1058,6 +1160,51 @@ function goodDaysCard(copy = OG_EN.goodDays) {
     <div style="margin-top: 28px; font-size: 29px; line-height: 1.38; letter-spacing: -0.01em; color: ${INK2}; max-width: 22ch; text-wrap: balance;">${escapeHtml(copy.line)}</div>
   </div>
   <div style="position: absolute; right: 88px; top: ${Math.round((534 - height) / 2) + 4}px; width: ${width}px; height: ${height}px;">${cells.join('')}</div>`;
+  return shell(body, `zodiacs.org${copy.path}`);
+}
+
+/**
+ * The 2027 almanac's card (OG_EN.yearbook): its headline and a line on the
+ * left, and on the right the almanac's mark as the page draws it
+ * (src/components/yearbook/AlmanacEmblem.tsx): a ring, the meridian, the
+ * ecliptic tilted at the obliquity and a level horizon around the observer,
+ * with the twelve month marks in the hue of the sign the Sun holds for most
+ * of each month (MONTH_SEASON_SIGNS in src/lib/yearbook/edition.ts), all at
+ * one length, since the card reads no chart, and each month's initial
+ * outside its mark. The footer carries the brand's own lockup.
+ */
+const YEARBOOK_EMBLEM = 440;
+const YEARBOOK_SEASON_SIGNS = ['capricorn', 'aquarius', 'pisces', 'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius'];
+const YEARBOOK_MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+function yearbookCard(copy = OG_EN.yearbook) {
+  const centre = 120;
+  const ring = 84;
+  const from = 92;
+  const length = 13;
+  const hue = (slug) => SIGNS.find((s) => s.slug === slug).hue;
+  const marks = YEARBOOK_SEASON_SIGNS.map((slug, index) => {
+    const angle = ((index * 30 - 90) * Math.PI) / 180;
+    const at = (radius) => [centre + radius * Math.cos(angle), centre + radius * Math.sin(angle)].map((value) => value.toFixed(2));
+    const [x1, y1] = at(from);
+    const [x2, y2] = at(from + length);
+    const [tx, ty] = at(from + length + 11);
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${hue(slug)}" stroke-width="3.6" stroke-linecap="round" />`
+      + `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono" font-size="7.4" letter-spacing="0.04em" fill="${MUTED}">${YEARBOOK_MONTH_INITIALS[index]}</text>`;
+  }).join('');
+  const emblem = `<svg viewBox="-24 -24 288 288" width="${YEARBOOK_EMBLEM}" height="${YEARBOOK_EMBLEM}" style="display: block; overflow: visible;">
+    <circle cx="${centre}" cy="${centre}" r="${ring}" fill="none" stroke="rgba(198, 204, 218, 0.34)" stroke-width="1" />
+    <ellipse cx="${centre}" cy="${centre}" rx="24" ry="${ring}" fill="none" stroke="rgba(198, 204, 218, 0.22)" stroke-width="1" />
+    <ellipse cx="${centre}" cy="${centre}" rx="${ring}" ry="34" transform="rotate(-23.44 ${centre} ${centre})" fill="none" stroke="#7A8397" stroke-width="1" stroke-dasharray="2 4" opacity="0.9" />
+    <ellipse cx="${centre}" cy="${centre}" rx="${ring}" ry="19" fill="none" stroke="#8E96AB" stroke-width="1.2" />
+    <circle cx="${centre}" cy="${centre}" r="2.6" fill="${INK2}" />
+    ${marks}
+  </svg>`;
+  const body = `
+  <div style="position: absolute; left: 88px; top: 0; bottom: 96px; width: 600px; display: flex; flex-direction: column; justify-content: center; z-index: 2;">
+    <div class="display" style="font-size: 108px; line-height: 0.98; letter-spacing: -0.01em; max-width: 560px;">${escapeHtml(copy.title)}</div>
+    <div style="margin-top: 28px; font-size: 29px; line-height: 1.38; letter-spacing: -0.01em; color: ${INK2}; max-width: 22ch; text-wrap: balance;">${escapeHtml(copy.line)}</div>
+  </div>
+  <div style="position: absolute; right: 72px; top: ${Math.round((534 - YEARBOOK_EMBLEM) / 2) + 4}px; width: ${YEARBOOK_EMBLEM}px; height: ${YEARBOOK_EMBLEM}px;">${emblem}</div>`;
   return shell(body, `zodiacs.org${copy.path}`);
 }
 
@@ -1706,19 +1853,23 @@ if (process.argv.includes('--only-terminal-card')) {
 // horoscope cards. JPEG, because the art fills the picture; the v2 homepage,
 // sign and horoscope cards stay published for links already shared. The v2
 // manifest is rewritten for its fallback line only. The large disc is the
-// 400px tier of the canonical icons, drawn at ART_CARD_DISC.
+// 400px tier of the canonical icons, drawn at ART_CARD_DISC. Since 2026-12-09
+// the sign guide and horoscope cards on the new sign paintings are in v9
+// (SIGN_PAINTING_ART_CARDS), and these runs draw them there.
 if (process.argv.includes('--only-localized-art-cards')) {
   // The localized cards only: the English art cards are published and stay as they are.
   console.log('Rendering the Spanish, French, Italian and Portuguese art cards, and the Russian chart twins card…');
-  ART.poster = await b64('public/assets/hero/zodiacs-hero-poster.jpg', 'image/jpeg');
+  ART.poster = await b64(HOME_ART_CARD_POSTER, 'image/jpeg');
   for (const s of SIGNS) {
     ART.signs[s.slug] = await b64(`public/assets/sign-art/${s.slug}-1200.webp`, 'image/webp');
     ART.icons[s.slug] = await b64(`public/assets/zodiac-icons/400/${s.slug}.webp`, 'image/webp');
   }
+  const localizedSigns = onNewPaintings('localizedSign', 'localized sign guide art cards');
+  const localizedHoroscopes = onNewPaintings('localizedHoroscope', 'Spanish and Portuguese horoscope art cards');
   const cards = ART_CARD_LOCALES.flatMap((locale) => [
-    [homeArtCard(locale), artHomeCard(localizedHomeArtCardCopy(locale), `zodiacs.org/${locale}/`, { localized: true })],
-    ...SIGNS.map((s) => [signArtCard(s.slug, locale), localizedSignCard(s, locale)]),
-    ...(HOROSCOPE_ART_CARD_LOCALES.includes(locale) ? SIGNS.map((s) => [localizedHoroscopeArtCard(s.slug, locale), localizedHoroscopeCard(s, locale)]) : []),
+    [homeArtCard(locale), artHomeCard(localizedHomeArtCardCopy(locale), `zodiacs.org/${locale}/`, { localized: true, locale })],
+    ...(localizedSigns ? SIGNS.map((s) => [signArtCard(s.slug, locale), localizedSignCard(s, locale)]) : []),
+    ...(localizedHoroscopes && HOROSCOPE_ART_CARD_LOCALES.includes(locale) ? SIGNS.map((s) => [localizedHoroscopeArtCard(s.slug, locale), localizedHoroscopeCard(s, locale)]) : []),
   ]);
   ART.twins = await b64(CHART_TWINS_ART_CARD_ART.src, 'image/webp');
   for (const locale of CHART_TWINS_ART_CARD_LOCALES) cards.push([chartTwinsArtCard(locale), localizedChartTwinsCard(locale)]);
@@ -1732,7 +1883,8 @@ if (process.argv.includes('--only-localized-art-cards')) {
     await writeFile(output, bytes);
     written += bytes.length;
   }
-  if (written > LOCALIZED_ART_CARDS_MAX_TOTAL_BYTES) throw new Error(`localized art cards: ${written} bytes, over the ${LOCALIZED_ART_CARDS_MAX_TOTAL_BYTES}-byte budget`);
+  await holdToCeiling('localized art cards', LOCALIZED_ART_CARD_FILES(), LOCALIZED_ART_CARDS_MAX_TOTAL_BYTES);
+  await holdToCeiling('v9 art cards', SIGN_PAINTING_ART_CARD_FILES(), SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES);
   await browser.close();
   console.log(`Done: ${cards.length} localized art cards, ${(written / 1024).toFixed(0)}KB.`);
   process.exit(0);
@@ -1770,6 +1922,22 @@ if (process.argv.includes('--only-good-days-card')) {
   process.exit(0);
 }
 
+// The 2027 almanac's card (2026-12-07), built like Your 2027 sky's: a JPEG
+// under the art cards' budget, in its own folder, so the v8 family stays
+// exactly as published.
+if (process.argv.includes('--only-yearbook-card')) {
+  console.log('Rendering the 2027 almanac card…');
+  const raw = await capture(yearbookCard());
+  await browser.close();
+  const bytes = await sharp(raw).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+  if (bytes.length > ART_CARD_MAX_BYTES) throw new Error(`${OG_EN.yearbook.image}: ${bytes.length} bytes, over the ${ART_CARD_MAX_BYTES}-byte budget`);
+  const output = resolve(root, `public${OG_EN.yearbook.image}`);
+  await mkdir(dirname(output), { recursive: true });
+  await writeFile(output, bytes);
+  console.log(`Done: ${OG_EN.yearbook.image}, ${(bytes.length / 1024).toFixed(0)}KB.`);
+  process.exit(0);
+}
+
 // The chart twins page's art card (2026-11-26), alone, so the published v8
 // cards keep their bytes. --only-art-cards draws it with the rest.
 if (process.argv.includes('--only-chart-twins-card')) {
@@ -1786,6 +1954,51 @@ if (process.argv.includes('--only-chart-twins-card')) {
   process.exit(0);
 }
 
+// The homepage's art card, alone, so the published v8 cards keep their
+// bytes, with the English manifest's fallback line. A new headline takes a
+// new dated name (HOME_ART_CARD); the card it replaces stays published.
+// --only-art-cards draws it with the rest.
+if (process.argv.includes('--only-home-art-card')) {
+  console.log('Rendering the homepage art card…');
+  ART.poster = await b64(HOME_ART_CARD_POSTER, 'image/jpeg');
+  const raw = await capture(artHomeCard(), fitArtNames);
+  await browser.close();
+  const bytes = await sharp(raw).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+  if (bytes.length > ART_CARD_MAX_BYTES) throw new Error(`${HOME_ART_CARD}: ${bytes.length} bytes, over the ${ART_CARD_MAX_BYTES}-byte budget`);
+  const output = resolve(root, `public${HOME_ART_CARD}`);
+  await mkdir(dirname(output), { recursive: true });
+  await writeFile(output, bytes);
+  await writeEnglishManifest();
+  console.log(`Done: ${HOME_ART_CARD}, ${(bytes.length / 1024).toFixed(0)}KB.`);
+  process.exit(0);
+}
+
+// The Spanish, French, Italian and Portuguese homepage cards, alone, so the
+// other published localized cards keep their bytes. Drawn on the v6 poster
+// under dated names (homeArtCard); the cards on the earlier poster stay
+// published under their plain names (REPLACED_LOCALIZED_HOME_ART_CARDS).
+// --only-localized-art-cards draws them with the rest.
+if (process.argv.includes('--only-localized-home-art-cards')) {
+  console.log('Rendering the Spanish, French, Italian and Portuguese homepage art cards…');
+  ART.poster = await b64(HOME_ART_CARD_POSTER, 'image/jpeg');
+  let written = 0;
+  for (const locale of ART_CARD_LOCALES) {
+    const path = homeArtCard(locale);
+    const raw = await capture(artHomeCard(localizedHomeArtCardCopy(locale), `zodiacs.org/${locale}/`, { localized: true, locale }), fitArtNames);
+    const bytes = await sharp(raw).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+    if (bytes.length > ART_CARD_MAX_BYTES) throw new Error(`${path}: ${bytes.length} bytes, over the ${ART_CARD_MAX_BYTES}-byte budget`);
+    const output = resolve(root, `public${path}`);
+    await mkdir(dirname(output), { recursive: true });
+    await writeFile(output, bytes);
+    written += bytes.length;
+    console.log(`  ${path}, ${(bytes.length / 1024).toFixed(0)}KB`);
+  }
+  await holdToCeiling('localized art cards', LOCALIZED_ART_CARD_FILES(), LOCALIZED_ART_CARDS_MAX_TOTAL_BYTES);
+  await browser.close();
+  console.log(`Done: ${ART_CARD_LOCALES.length} localized homepage art cards, ${(written / 1024).toFixed(0)}KB.`);
+  process.exit(0);
+}
+
 // The thesis's art card (2026-11-27), alone, so the published v8 cards keep
 // their bytes. --only-art-cards draws it with the rest.
 if (process.argv.includes('--only-thesis-art-card')) {
@@ -1799,6 +2012,19 @@ if (process.argv.includes('--only-thesis-art-card')) {
   await mkdir(dirname(output), { recursive: true });
   await writeFile(output, bytes);
   console.log(`Done: ${THESIS_ART_CARD}, ${(bytes.length / 1024).toFixed(0)}KB.`);
+  process.exit(0);
+}
+
+// Named single page cards alone (--only-art-page-cards=chatgpt), so a new card
+// is drawn without redrawing the published ones, which keep their bytes.
+const onlyArtPageCardsArg = process.argv.find((arg) => arg.startsWith('--only-art-page-cards='));
+if (onlyArtPageCardsArg) {
+  const keys = onlyArtPageCardsArg.slice('--only-art-page-cards='.length).split(',').filter(Boolean);
+  if (!keys.length) throw new Error(`No art page card named in ${onlyArtPageCardsArg}`);
+  console.log(`Rendering the ${keys.join(', ')} art page card${keys.length === 1 ? '' : 's'}…`);
+  const { count } = await renderArtPageFamily('page', new Set(keys.map((key) => artPageCardSpec(key).card)));
+  await browser.close();
+  console.log(`Done: ${count} art page card${count === 1 ? '' : 's'}.`);
   process.exit(0);
 }
 
@@ -1839,9 +2065,42 @@ if (process.argv.includes('--only-localized-chart-twins-cards')) {
   process.exit(0);
 }
 
+// The cards on the sign paintings of 2026-12-09 in the v9 folder alone
+// (SIGN_PAINTING_ART_CARDS): the English sign guide and horoscope cards and the
+// Spanish and Portuguese horoscope cards. The v8 cards they replaced keep their
+// bytes, and so does every other card. --only-art-cards draws the English ones
+// with the rest, --only-localized-art-cards the Spanish and Portuguese ones.
+if (process.argv.includes('--only-v9-art-cards')) {
+  console.log('Rendering the v9 art cards, on the 2026-12-09 sign paintings…');
+  for (const s of SIGNS) {
+    ART.signs[s.slug] = await b64(`public/assets/sign-art/${s.slug}-1200.webp`, 'image/webp');
+    ART.icons[s.slug] = await b64(`public/assets/zodiac-icons/400/${s.slug}.webp`, 'image/webp');
+  }
+  const cards = [
+    ...SIGNS.map((s) => [signArtCard(s.slug), artSignCard(s)]),
+    ...SIGNS.flatMap((s) => HOROSCOPE_OG_SURFACES.map((surface) => [horoscopeArtCard(s.slug, surface.key), artHoroscopeCard(s, surface)])),
+    ...HOROSCOPE_ART_CARD_LOCALES.flatMap((locale) => SIGNS.map((s) => [localizedHoroscopeArtCard(s.slug, locale), localizedHoroscopeCard(s, locale)])),
+  ].filter(([path]) => SIGN_PAINTING_ART_CARDS.includes(path));
+  if (cards.length !== SIGN_PAINTING_ART_CARDS.length) throw new Error(`--only-v9-art-cards: ${cards.length} cards drawn for the ${SIGN_PAINTING_ART_CARDS.length} the folder holds`);
+  let written = 0;
+  for (const [path, html] of cards) {
+    const raw = await capture(html, fitArtNames);
+    const bytes = await sharp(raw).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+    if (bytes.length > ART_CARD_MAX_BYTES) throw new Error(`${path}: ${bytes.length} bytes, over the ${ART_CARD_MAX_BYTES}-byte budget`);
+    const output = resolve(root, `public${path}`);
+    await mkdir(dirname(output), { recursive: true });
+    await writeFile(output, bytes);
+    written += bytes.length;
+  }
+  await holdToCeiling('v9 art cards', SIGN_PAINTING_ART_CARD_FILES(), SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES);
+  await browser.close();
+  console.log(`Done: ${cards.length} v9 art cards, ${(written / 1024).toFixed(0)}KB.`);
+  process.exit(0);
+}
+
 if (process.argv.includes('--only-art-cards')) {
   console.log('Rendering the homepage, sign guide and horoscope art cards…');
-  ART.poster = await b64('public/assets/hero/zodiacs-hero-poster.jpg', 'image/jpeg');
+  ART.poster = await b64(HOME_ART_CARD_POSTER, 'image/jpeg');
   for (const s of SIGNS) {
     ART.signs[s.slug] = await b64(`public/assets/sign-art/${s.slug}-1200.webp`, 'image/webp');
     ART.icons[s.slug] = await b64(`public/assets/zodiac-icons/400/${s.slug}.webp`, 'image/webp');
@@ -1850,8 +2109,10 @@ if (process.argv.includes('--only-art-cards')) {
   ART.clock = await b64(THESIS_ART_CARD_ART.src, 'image/jpeg');
   const cards = [
     [HOME_ART_CARD, artHomeCard()],
-    ...SIGNS.map((s) => [signArtCard(s.slug), artSignCard(s)]),
-    ...SIGNS.flatMap((s) => HOROSCOPE_OG_SURFACES.map((surface) => [horoscopeArtCard(s.slug, surface.key), artHoroscopeCard(s, surface)])),
+    ...(onNewPaintings('sign', 'English sign guide art cards') ? SIGNS.map((s) => [signArtCard(s.slug), artSignCard(s)]) : []),
+    ...(onNewPaintings('horoscope', 'English horoscope art cards')
+      ? SIGNS.flatMap((s) => HOROSCOPE_OG_SURFACES.map((surface) => [horoscopeArtCard(s.slug, surface.key), artHoroscopeCard(s, surface)]))
+      : []),
     [CHART_TWINS_ART_CARD, artChartTwinsCard()],
     [THESIS_ART_CARD, artThesisCard()],
   ];
@@ -1867,6 +2128,7 @@ if (process.argv.includes('--only-art-cards')) {
   }
   let pageCards = 0;
   for (const name of Object.keys(ART_PAGE_FAMILIES)) pageCards += (await renderArtPageFamily(name)).count;
+  await holdToCeiling('v9 art cards', SIGN_PAINTING_ART_CARD_FILES(), SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES);
   await browser.close();
   await writeEnglishManifest();
   console.log(`Done: ${cards.length} art cards, ${(written / 1024).toFixed(0)}KB, and ${pageCards} art page cards.`);

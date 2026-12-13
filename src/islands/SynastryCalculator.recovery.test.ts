@@ -33,6 +33,7 @@ vi.mock('../lib/engine/synastry', () => ({ summarizePair: harness.summarize }));
 vi.mock('./synastry/RelationshipWheel', async () => ({
   default: harness.wheel,
   ...await import('./ChartTrust'),
+  ...await import('./synastry/pairResultCopy'),
 }));
 vi.mock('./CopyLinkButton', () => ({ CopyLinkButton: harness.copyLink }));
 vi.mock('./CompatibilityShareControl', () => ({ CompatibilityShareControl: harness.compatShare, CompatibilityPairingCta: vi.fn(), CompatibilityResultActions: harness.compatShare }));

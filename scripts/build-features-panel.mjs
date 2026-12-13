@@ -1,11 +1,13 @@
-/** MCP App for the eight feature tools (seven features): sign icons and fonts inline, full-size public art from zodiacs.org, no reading data. */
+/** MCP App for the sky fact check and the eight feature tools (seven features): sign icons and fonts inline, full-size public art from zodiacs.org, no reading data. */
 import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { panelFontFaces, panelFontFallback } from './lib/panel-fonts.mjs';
 
 const root = new URL('../', import.meta.url);
 const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
-const ART_PIECES = ['astrocartography', 'retrograde', 'good-days', 'vedic-signs', 'numerology', 'chart'];
+// 0.7.3 adds Mercury's retrograde (the owner's picture) and the full Moon for the sky fact check; every piece is a published zodiacs.org picture.
+export const ART_PIECES = ['astrocartography', 'retrograde', 'good-days', 'vedic-signs', 'numerology', 'chart', 'mercury-retrograde', 'moon-phase'];
 
 async function panelHtml() {
   const inline = async (path) => 'data:image/webp;base64,' + (await readFile(new URL(path, root))).toString('base64');
@@ -33,17 +35,13 @@ async function panelHtml() {
     jsxImportSource: 'preact',
     define: { FEATURES_ICONS: JSON.stringify(icons), CARD_ART: JSON.stringify(art), 'process.env.NODE_ENV': '"production"' },
   });
-  const js = result.outputFiles.find((file) => file.path.endsWith('.js')).text.replace(/<\/script/gi, '<\\/script');
+  const bundle = result.outputFiles.find((file) => file.path.endsWith('.js')).text.replace(/<\/script/gi, '<\\/script');
+  // 0.7.4: the inline copy of each face, added only for a face that fails to load from zodiacs.org (scripts/lib/panel-fonts.mjs),
+  // in a script of its own ahead of the panel's, so the bundle keeps its "use strict" directive.
+  const js = `${await panelFontFallback(root)}</script><script>${bundle}`;
   let css = result.outputFiles.find((file) => file.path.endsWith('.css')).text;
-  for (const [family, file, weight, style] of [
-    ['Instrument Sans', 'instrument-sans-latin-wght-normal.woff2', '100 900', 'normal'],
-    ['EB Garamond', 'eb-garamond-latin-400-normal.woff2', '400', 'normal'],
-    ['EB Garamond', 'eb-garamond-latin-500-normal.woff2', '500', 'normal'],
-    ['EB Garamond', 'eb-garamond-latin-400-italic.woff2', '400', 'italic'],
-    ['JetBrains Mono', 'jetbrains-mono-latin-wght-normal.woff2', '100 800', 'normal'],
-  ]) {
-    css += `@font-face{font-family:'${family}';src:url(data:font/woff2;base64,${(await readFile(new URL(`public/fonts/${file}`, root))).toString('base64')}) format('woff2');font-weight:${weight};font-style:${style};font-display:swap;}`;
-  }
+  // 0.7.4: each face from zodiacs.org (scripts/lib/panel-fonts.mjs).
+  css += await panelFontFaces(root);
   const licenses = (await Promise.all([
     'public/fonts/OFL-instrument-sans.txt',
     'public/fonts/OFL-eb-garamond.txt',

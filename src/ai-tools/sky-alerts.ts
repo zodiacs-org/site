@@ -2,12 +2,11 @@
  * The 48-hour sky alert: the one major sky event, if any, in the 48 hours after a reading's own moment, said in one
  * plain sentence ("Coming up in the sky: the full Moon in Cancer peaks in about 14 hours, tomorrow at 01:28 UTC."). It
  * is a line in the answer, not a notification or a reminder, which these tools do not offer. A day's horoscope says an
- * event in its own sign is in "your sign"; an answer that already mentions the new or full Moon gets that Moon's time
- * alone.
+ * event in its own sign is in "your sign"; an answer that already mentions the new or full Moon gets that Moon's sign
+ * and time, with the hours to go when it is under a day away.
  *
- * Nothing here is written by hand. New and full Moons, stations and sign changes come from the compute API's event
- * search (src/lib/compute-api/endpoints.ts, computeEvents), the search get_upcoming_events runs, on the JPL DE440
- * pack the hosted runtime installs before anything computes; eclipses come from the site's eclipse table
+ * New and full Moons, stations and sign changes use the same crossing solver, sample times and DE440 ephemeris as
+ * the compute API's event search (src/lib/compute-api/endpoints.ts, computeEvents). Eclipses come from the site's table
  * (src/data/eclipses.json), as the sky calendar and the sky events search read them. The major events, by rank:
  * eclipses, then new and full Moons, then Mercury, Venus, Mars, Jupiter and Saturn turning retrograde or direct,
  * then Jupiter, Saturn, Uranus, Neptune and Pluto changing sign, then the Sun, Venus and Mars changing sign. The
@@ -17,69 +16,77 @@
  * are public-sky facts, the same for every reader, and hold nothing about anyone. Pure otherwise: nothing is stored
  * or logged.
  */
+import { searchLongitudeCrossingsWith, signForLongitude } from '@zodiacs/engine';
 import eclipseTable from '../data/eclipses.json';
-import { computeEvents } from '../lib/compute-api/endpoints.js';
+import { PHASES, SEARCH_STEP_DAYS, SIGN_SLUGS, type EventBody } from '../lib/compute-api/constants.js';
+import { phaseCrossings, SampleBudget } from '../lib/compute-api/endpoints.js';
 import { parseEventsRequest } from '../lib/compute-api/validate.js';
+import { bodyLongitude, longitudeSpeed } from '../lib/engine/full.js';
 import { SIGNS } from '../lib/signs.js';
 import { zoneLabel } from './horoscope/reading.js';
+import { roundToMinute } from './minute.js';
+import { mentionsMoon, namesEvent, type SkyAlert, type SkyAlertEvent } from './sky-alert-words.js';
 
 const HOUR = 3_600_000;
 /** How far ahead of a reading's moment an alert looks. */
 export const SKY_ALERT_HOURS = 48;
 
-export type SkyAlertKind = 'solar-eclipse' | 'lunar-eclipse' | 'full-moon' | 'new-moon' | 'station' | 'ingress';
-
-export interface SkyAlertEvent {
-  kind: SkyAlertKind;
-  /** The instant, ISO 8601 in UTC, as the search or the eclipse table gives it. */
-  at: string;
-  /** The sign it happens in: the sign entered, the sign of the station, the Moon's or the eclipse's sign. */
-  sign: string;
-  /** The planet that stations or changes sign, or the Sun entering a sign; null for an eclipse or a new or full Moon. */
-  body: string | null;
-  /** An eclipse's type (total, annular, partial or penumbral), or a station's direction (retrograde or direct). */
-  type: string | null;
-  /** A sign change made while the planet is retrograde: it moves back into the sign. */
-  backward: boolean;
-  /** 0 for an eclipse, 1 for a new or full Moon, 2 for a station, 3 for an outer planet's sign change, 4 for an inner one's. */
-  rank: number;
-}
-
-export interface SkyAlert extends SkyAlertEvent {
-  /** The event in a few words, such as Full Moon in Cancer or Mars turns retrograde in Virgo. */
-  title: string;
-  /** The one sentence an answer carries. */
-  sentence: string;
-  /**
-   * A new or full Moon's time alone, for an answer that already mentions that Moon ("The new Moon this reading mentions
-   * arrives tomorrow at 07:52 Bangkok time (00:52 UTC)."); null for any other event.
-   */
-  timing: string | null;
-}
+export type { SkyAlert, SkyAlertEvent, SkyAlertKind } from './sky-alert-words.js';
+export { mentionsMoon, namesEvent } from './sky-alert-words.js';
 
 /** The planets whose stations make an alert. */
-const STATION_PLANETS = new Set(['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn']);
+const STATION_PLANETS = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'] as const;
 /** The planets whose sign changes make an alert, with their rank: the slow planets first. */
-const INGRESS_RANK: Readonly<Record<string, number>> = { Jupiter: 3, Saturn: 3, Uranus: 3, Neptune: 3, Pluto: 3, Sun: 4, Venus: 4, Mars: 4 };
-/** Every body the search needs: the Moon's own sign changes and Mercury's are never alerts, so they are not searched. */
-const SEARCHED_BODIES = ['Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+const INGRESS_RANK: Readonly<Partial<Record<EventBody, number>>> = { Jupiter: 3, Saturn: 3, Uranus: 3, Neptune: 3, Pluto: 3, Sun: 4, Venus: 4, Mars: 4 };
 
 type EclipseRow = { type: 'solar' | 'lunar'; kind: string; peak: string; sign: string };
-type SearchedEvent = { kind: string; at: string; body?: string; type?: string; sign: string; retrograde?: boolean };
 
 /** The major events from the start of a UTC date to 72 hours later: every 48-hour window that starts that day. */
 function searchDay(day: string): readonly SkyAlertEvent[] {
-  const from = new Date(`${day}T00:00:00.000Z`);
-  const to = new Date(from.getTime() + (24 + SKY_ALERT_HOURS) * HOUR);
+  const midnight = `${day}T00:00:00.000Z`;
+  const end = new Date(Date.parse(midnight) + (24 + SKY_ALERT_HOURS) * HOUR);
+  const { from, to, bodies } = parseEventsRequest({ from: midnight, to: end.toISOString() });
   const found: SkyAlertEvent[] = [];
-  const events = computeEvents(parseEventsRequest({ from: from.toISOString(), to: to.toISOString(), bodies: SEARCHED_BODIES })).result.events as SearchedEvent[];
-  for (const event of events) {
-    if (event.kind === 'lunation' && (event.type === 'full' || event.type === 'new')) {
-      found.push({ kind: event.type === 'full' ? 'full-moon' : 'new-moon', at: event.at, sign: event.sign, body: null, type: null, backward: false, rank: 1 });
-    } else if (event.kind === 'station' && event.body && STATION_PLANETS.has(event.body)) {
-      found.push({ kind: 'station', at: event.at, sign: event.sign, body: event.body, type: event.type ?? null, backward: false, rank: 2 });
-    } else if (event.kind === 'ingress' && event.body && INGRESS_RANK[event.body] !== undefined) {
-      found.push({ kind: 'ingress', at: event.at, sign: event.sign, body: event.body, type: null, backward: event.retrograde === true, rank: INGRESS_RANK[event.body] });
+  const budget = new SampleBudget('events.samples');
+  for (const body of bodies) {
+    const rank = INGRESS_RANK[body];
+    if (rank === undefined) continue;
+    // All twelve boundaries share endpoints and edge probes. Keep the solver's original
+    // brackets (including turns within one sign) and read each sampled millisecond once.
+    const samples = new Map<number, number>();
+    const longitudeAt = (planet: EventBody, date: Date) => {
+      const ms = date.getTime();
+      let lon = samples.get(ms);
+      if (lon === undefined) {
+        lon = bodyLongitude(planet, date);
+        samples.set(ms, lon);
+      }
+      return lon;
+    };
+    for (const [index, sign] of SIGN_SLUGS.entries()) {
+      const crossings = budget.settle(searchLongitudeCrossingsWith(
+        longitudeAt, body, index * 30, from, to, budget.options(SEARCH_STEP_DAYS.default),
+      ));
+      for (const { at, retrograde } of crossings) {
+        const entered = retrograde ? SIGN_SLUGS[(index + 11) % 12] : sign;
+        found.push({ kind: 'ingress', at: at.toISOString(), sign: entered, body, type: null, backward: retrograde, rank });
+      }
+    }
+  }
+  for (const body of STATION_PLANETS) {
+    // positions() uses this same single-body speed, including the DE440 disc correction.
+    const crossings = budget.settle(searchLongitudeCrossingsWith(
+      longitudeSpeed, body, 0, from, to, budget.options(SEARCH_STEP_DAYS.default),
+    ));
+    for (const { at, retrograde } of crossings) {
+      const sign = signForLongitude(bodyLongitude(body, at)).slug;
+      found.push({ kind: 'station', at: at.toISOString(), sign, body, type: retrograde ? 'retrograde' : 'direct', backward: false, rank: 2 });
+    }
+  }
+  for (const type of ['new', 'full'] as const) {
+    for (const { at } of phaseCrossings(PHASES[type], from, to, budget)) {
+      const sign = signForLongitude(bodyLongitude('Moon', at)).slug;
+      found.push({ kind: type === 'full' ? 'full-moon' : 'new-moon', at: at.toISOString(), sign, body: null, type: null, backward: false, rank: 1 });
     }
   }
   for (const eclipse of eclipseTable.eclipses as EclipseRow[]) {
@@ -169,8 +176,8 @@ const dayAfter = (date: string) => new Date(Date.parse(`${date}T12:00:00Z`) + 24
  * tomorrow and, under a day away and with `countdown`, the hours to go; any other reading names the day.
  */
 function whenSaid(event: SkyAlertEvent, zone: string, now: Date, live: boolean, countdown = true): string {
-  // Shown to the nearest minute, as get_upcoming_events lists its events (./clear-time.ts, shownTime).
-  const at = new Date(Math.round(Date.parse(event.at) / 60_000) * 60_000);
+  // Shown to the nearest minute, as every tool shows a sky event (./minute.ts).
+  const at = roundToMinute(event.at);
   const utc = clockParts(at, 'UTC');
   const local = UTC_NAMES.has(zone) ? utc : clockParts(at, zone);
   const today = clockParts(now, UTC_NAMES.has(zone) ? 'UTC' : zone);
@@ -209,42 +216,8 @@ export function skyAlert(options: SkyAlertOptions): SkyAlert | null {
     ...event,
     title: skyAlertTitle(event),
     sentence: `Coming up in the sky: ${happening(event, own)} ${whenSaid(event, options.zone, options.now, options.live)}${tail}.`,
-    timing: moon ? `The ${moon} ${own ? 'in your sign' : 'this reading mentions'} ${event.kind === 'full-moon' ? 'peaks' : 'arrives'} ${whenSaid(event, options.zone, options.now, options.live, false)}.` : null,
+    timing: moon ? `The ${moon} in ${own ? 'your sign' : `${signName(event.sign)} this reading mentions`} ${event.kind === 'full-moon' ? 'peaks' : 'arrives'} ${whenSaid(event, options.zone, options.now, options.live)}.` : null,
   };
-}
-
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
-
-/**
- * Whether any of these texts already names the alert's event, so an answer never says it twice: the same eclipse,
- * the same new or full Moon, a station of the same planet, or the same planet entering the same sign.
- */
-export function namesEvent(texts: readonly string[], event: SkyAlertEvent): boolean {
-  const sign = escape(signName(event.sign));
-  const body = event.body ? escape(event.body) : '';
-  const sentence = '[^.]*';
-  const pattern = event.kind === 'solar-eclipse' || event.kind === 'lunar-eclipse'
-    ? /\beclipse/iu
-    : event.kind === 'full-moon' || event.kind === 'new-moon'
-      ? new RegExp(`\\b${event.kind === 'full-moon' ? 'full' : 'new'} moon\\b${sentence}\\b${sign}\\b|\\b${sign}\\b${sentence}\\b${event.kind === 'full-moon' ? 'full' : 'new'} moon\\b`, 'iu')
-      : event.kind === 'station'
-        // The planet and its turn in one sentence, or in the next one when that sentence opens on "It".
-        ? new RegExp(`\\b${body}\\b${sentence}(?:\\.\\s+Its?\\b${sentence})?\\b(?:turns|turned|turning|stations?|stationing|goes|went) (?:retrograde|direct)\\b`, 'iu')
-        : new RegExp(`\\b${body}\\b${sentence}\\b(?:enters|entered|entering|moves (?:back )?into|moved (?:back )?into|arrives in)\\b${sentence}\\b${sign}\\b`, 'iu');
-  return texts.some((text) => pattern.test(text));
-}
-
-const ANY_SIGN = new RegExp(`\\b(?:${SIGNS.map((sign) => sign.name).join('|')})\\b`, 'iu');
-
-/**
- * Whether any of these texts mentions a new or full Moon of the alert's own kind, in a sentence that names its sign or
- * no sign at all ("The new moon puts ..."): one that names only another sign is about another Moon.
- */
-export function mentionsMoon(texts: readonly string[], event: SkyAlertEvent): boolean {
-  if (event.kind !== 'full-moon' && event.kind !== 'new-moon') return false;
-  const phase = event.kind === 'full-moon' ? /\bfull moon\b/iu : /\bnew moon\b/iu;
-  const own = new RegExp(`\\b${escape(signName(event.sign))}\\b`, 'iu');
-  return texts.some((text) => text.split(/[.!?]/u).some((sentence) => phase.test(sentence) && (own.test(sentence) || !ANY_SIGN.test(sentence))));
 }
 
 /**

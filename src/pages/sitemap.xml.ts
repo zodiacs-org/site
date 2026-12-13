@@ -6,7 +6,7 @@
  */
 import { NATAL_ASPECT_PAIRS, natalAspectsPublished } from '../lib/natal-aspect-pairs';
 import natalAspectsPublication from '../data/natal-aspects-publication.json';
-import { HOROSCOPE_TEMPLATE_LASTMOD, laterDate } from '../lib/horoscope-template-revision.mjs';
+import { HOROSCOPE_TEMPLATE_LASTMOD, SHARED_HOROSCOPE_TEMPLATE_LASTMOD, SIGN_PAINTING_LASTMOD, laterDate, withSignPainting } from '../lib/horoscope-template-revision.mjs';
 import { READING_CONFIDENCE_UPDATED } from '../lib/reading-confidence-note';
 import type { APIRoute } from 'astro';
 import { ACCURACY_PATH, accuracyPublished } from '../accuracy/publication.mjs';
@@ -34,7 +34,7 @@ import { dailyEditions } from '../lib/return-visits/chart-of-day';
 import { SIGNS } from '../lib/signs';
 import { pairAngle } from '../lib/pair-angle';
 import birthdayFactsData from '../data/birthdays.json';
-import { BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged } from '../lib/birthday-degrees';
+import { BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged, birthdayPaintingDates } from '../lib/birthday-degrees';
 import {
   BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED, ECLIPSES_2027_UPDATED, FULL_MOON_CALENDAR_2027_UPDATED,
   MERCURY_RETROGRADE_2027_UPDATED, updatedIso,
@@ -536,8 +536,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/terminal/research/', researchLastmod],
   ...LEGACY_URLS.map((url) => [url.path, '2026-07-10'] as const),
   ['/thesis/', THESIS_LASTMOD],
-  // Astrofolio, the Terminal market desk, and the Registry's twelve plain-language token records.
-  ['/astrofolio/', '2026-11-20'],
+  // Astrofolio, the Terminal market desk, and the Registry's twelve plain-language token records. Astrofolio opens
+  // on the story-first sign edition since 2026-12-04 (ZOD-427).
+  ['/astrofolio/', '2026-12-04'],
   ['/terminal/', AUDIT_REMEDIATION_LASTMOD],
   ['/registry/', AUDIT_REMEDIATION_LASTMOD],
   ...[
@@ -683,6 +684,10 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // One landing page per assistant: Claude, ChatGPT and Cursor first published on 16 November, Claude Code on
   // 17 November, when each page started linking the other three.
   ...['/apps/claude/', '/apps/chatgpt/', '/apps/cursor/', '/apps/claude-code/'].map((loc) => [loc, '2026-11-17'] as const),
+  // ChatGPT went live on the hub, after the entries above so these dates win.
+  ['/apps/', '2026-12-08'] as const,
+  // The live landing page, with the 0.7.3 card captures.
+  ['/apps/chatgpt/', '2026-12-08'] as const,
   // The showcase's entry links, first published with the showcase.
   ['/tools/', '2026-10-28'] as const,
   ['/developers/ai/', '2026-10-28'] as const,
@@ -893,8 +898,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ),
   // The engine page's section on drawing the chart with @zodiacs/wheel 1.0.0 (2026-11-30), after the line above so it wins.
   ['/developers/engine/', '2026-11-30'] as const,
-  // The iPhone app privacy policy, linked from /support/ (ZOD-127), last so the support date wins.
-  ['/app/privacy/', '2026-11-22'] as const,
+  // The iPhone app privacy policy, linked from /support/ (ZOD-127), last so the support date wins. Brought
+  // up to the app that ships with Guide on 3 December 2026 (ZOD-406).
+  ['/app/privacy/', '2026-12-07'] as const,
   ['/support/', '2026-11-22'] as const,
   // The compute page's time-scale, browser and release wording and the conformance page's version-aware run
   // headings (siege 3.0.0 remediation): no entry after this one names either page, so these dates win.
@@ -946,6 +952,55 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/retrogrades/', '2026-12-01'] as const,
   // The developer demo compatibility answer reflects the cleaned link title (no internal tool name).
   ['/developers/demo/', '2026-12-03'] as const,
+  // The 2027 almanac (ZOD-429), the January edition on its own while its checkout is off, and the quiet links to it
+  // from the English 2027 sky page's "More on 2027" list and the Year Ahead Score page, last so they win.
+  ['/2027-yearbook/', '2026-12-08'] as const,
+  ['/your-2027-sky/', '2026-12-08'] as const,
+  ...(launchFlagOn('PUBLIC_YEAR_SCORE_ENABLED') ? [['/year-score/', '2026-12-08'] as const] : []),
+  // The privacy page's paragraph on the five anonymous funnel counts (ZOD-428, shown while
+  // PUBLIC_FUNNEL_COUNTERS_ENABLED=1), and the privacy page and the terms with the 2027 almanac's payment wording,
+  // which they show only while its checkout is switched on (PUBLIC_YEARBOOK_CHECKOUT_ENABLED), each dated in the
+  // change that adds it so the date is right when its switch is set; last so these dates win.
+  ['/privacy/', '2026-12-07'] as const,
+  ['/terms/', '2026-12-07'] as const,
+  // The privacy page's sentence on the 2027 almanac's January edition and its calendar file, shown in every build.
+  ['/privacy/', '2026-12-08'] as const,
+  // The owner-approved sentence (2026-12-10) on the two signs this browser remembers, the one picked on Today and
+  // the one of the last sign guide read, on the English privacy page and all five translations, last so it wins.
+  ['/privacy/', '2026-12-10'] as const,
+  ...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']
+    .map((loc) => [loc, '2026-12-10'] as const),
+  // Above-the-fold birth chart form layout, post-chart full-width level bar, and PersonalSkyEmblem (ZOD-423, ZOD-426).
+  ['/birth-chart/', '2026-12-07'] as const,
+  // Returning Home SkyHorizonArc and ZOD-449 cold hero (ZOD-424 / ZOD-426 / ZOD-449).
+  ['/', '2026-12-07'] as const,
+  // The owner's picture of Mercury under its retrograde loop behind the headline (src/components/art/HeroArt.astro)
+  // and on the share card, on the English and translated Mercury retrograde hubs (2026-12-08). The 2027 page takes the
+  // same day through MERCURY_RETROGRADE_2027_UPDATED, which it prints.
+  ...['/mercury-retrograde/', '/es/mercury-retrograde/', '/fr/mercury-retrograde/', '/it/mercury-retrograde/', '/pt/mercury-retrograde/']
+    .map((loc) => [loc, '2026-12-08'] as const),
+  // The homepage's new hero film and its posters in every language (scripts/build-hero-film.mjs: the clock face of
+  // the twelve sign paintings, 2026-12-09), on the day of the daily edition it was built with, last so it wins.
+  ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-09'] as const),
+  // The support page now ends with contact and policy links, without a signup form (2026-12-09), and answers the
+  // common questions about Zodiacs in ChatGPT (2026-12-10).
+  ['/support/', '2026-12-10'] as const,
+  // The hero film and its posters again, v6: the same film with the Cancer circle's glyph laid level
+  // (scripts/build-hero-clip-cancer.py, 2026-12-10), on the day of the daily edition it was built with, last so it wins.
+  ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-10'] as const),
+  // The 2027 almanac's one hero button, the key to its chapters' sky marks and its example January's focus days
+  // without a verdict (ZOD-461), on the day of the daily edition it was built with, last so it wins.
+  ['/2027-yearbook/', '2026-12-10'] as const,
+  // Live trust fixes (2026-12-10): the occasions page's answer on the timing note under a planned day's card, the
+  // compatibility page's invite line (the comparison opens on the invited person's own device), and the English
+  // invite page and the sharing links on the English sharing pages.
+  ...['/occasions/', '/compatibility/', '/compatibility/invite/', '/big-three/', '/group-charts/', '/chart-twins/']
+    .map((loc) => [loc, '2026-12-10'] as const),
+  // The ChatGPT landing page with captures of the live 0.7.5 cards, two friends compared among them, and a link to
+  // the support page's ChatGPT answers (2026-12-11), on the day of the daily edition it was built with, last so it wins.
+  ['/apps/chatgpt/', '2026-12-11'] as const,
+  // The preselected birthplace in the demo now prints its full label in the rendered page.
+  ['/developers/demo/', '2026-12-11'] as const,
 ]);
 
 function getLastmod(loc: string): string {
@@ -1023,6 +1078,7 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     { loc: '/eclipses/', priority: 0.85 },
     { loc: '/full-moon-calendar/', priority: 0.85 },
     { loc: '/your-2027-sky/', priority: 0.8 },
+    { loc: '/2027-yearbook/', priority: 0.8 },
     { loc: '/full-moon-calendar/2027/', priority: 0.7 },
     { loc: '/eclipses/2027/', priority: 0.7 },
     { loc: '/mercury-retrograde/2027/', priority: 0.7 },
@@ -1164,15 +1220,18 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       const signProgram = horoscopeProgram.signs.find((entry) => entry.sign === sign.slug);
       if (!signProgram) throw new Error(`Missing horoscope program for ${sign.slug}`);
       const monthlyLastmod = monthly.data.updated.toISOString().slice(0, 10);
+      // The pages that are not dated with each edition also take the day the sign's painting last changed its words
+      // (SIGN_PAINTING_LASTMOD: the Libra painting shows scales alone since 2026-12-09), and so do their localized copies.
+      const reading = (date: string) => withSignPainting(sign.slug, laterDate(date, SHARED_HOROSCOPE_TEMPLATE_LASTMOD));
       return [
         { loc: root, priority: 0.8, lastmod: horoscopeProgram.anchorDate },
         { loc: `${root}tomorrow/`, priority: 0.72, lastmod: horoscopeProgram.anchorDate },
-        { loc: `${root}weekly/`, priority: 0.74, lastmod: laterDate(signProgram.readings.weekly.period.from, HOROSCOPE_TEMPLATE_LASTMOD) },
-        { loc: `${root}monthly/`, priority: 0.72, lastmod: laterDate(monthlyLastmod, HOROSCOPE_TEMPLATE_LASTMOD) },
+        { loc: `${root}weekly/`, priority: 0.74, lastmod: reading(signProgram.readings.weekly.period.from) },
+        { loc: `${root}monthly/`, priority: 0.72, lastmod: reading(monthlyLastmod) },
         { loc: `${root}love/`, priority: 0.7, lastmod: horoscopeProgram.anchorDate },
         { loc: `${root}career/`, priority: 0.7, lastmod: horoscopeProgram.anchorDate },
-        { loc: `${root}2026/`, priority: 0.66, lastmod: laterDate(YEARLY_2026_HOROSCOPE_LASTMOD, HOROSCOPE_TEMPLATE_LASTMOD) },
-        { loc: `${root}2027/`, priority: 0.68, lastmod: laterDate(YEARLY_HOROSCOPE_LASTMOD, HOROSCOPE_TEMPLATE_LASTMOD) },
+        { loc: `${root}2026/`, priority: 0.66, lastmod: reading(YEARLY_2026_HOROSCOPE_LASTMOD) },
+        { loc: `${root}2027/`, priority: 0.68, lastmod: reading(YEARLY_HOROSCOPE_LASTMOD) },
       ];
     }),
     ...pairs.map((p) => ({
@@ -1212,6 +1271,9 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
         ...(birthdayDegreesChanged(b.id) ? [BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT] : []),
         // The season question, the cusp crossing in five time zones and the Updated line.
         updatedIso(BIRTHDAY_DAY_UPDATED),
+        // The hero's sign painting, the day its words last changed, which the Updated line prints too (the Libra
+        // painting shows scales alone since 2026-12-09).
+        ...birthdayPaintingDates(b.id),
       )),
     })),
     ...almanac.map((entry) => ({
@@ -1237,6 +1299,24 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       }];
     });
   });
+  // Apply the English template date after making localized copies. Daily
+  // readings already carry the edition date.
+  for (const url of urls) {
+    if (/^\/horoscopes\/[a-z]+\/(?:weekly|monthly|2026|2027)\/$/u.test(url.loc)) {
+      url.lastmod = laterDate(url.lastmod, HOROSCOPE_TEMPLATE_LASTMOD);
+    }
+  }
+  // Inline action arrows on the homes, tools hubs and chart forms, including
+  // the rising profiles (the 2026-12-11 edition this change was built with).
+  const CHART_ACTION_PAGES = new Set([
+    ...['', '/es', '/fr', '/it', '/pt', '/ru'].flatMap((prefix) =>
+      ['/', '/tools/', '/birth-chart/', '/moon-sign/', '/rising-sign/'].map((path) => prefix + path)),
+    ...['', '/es', '/fr', '/it', '/pt'].flatMap((prefix) =>
+      SIGNS.map((sign) => `${prefix}/rising-sign/${sign.slug}/`)),
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (CHART_ACTION_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-11');
+  }
   // The placement pages whose sign windows now print NASA JPL Horizons' dates
   // (src/lib/nasa-instants.ts), one day off before on at least one edge.
   for (const slug of NASA_WINDOW_PLACEMENTS) {
@@ -1331,6 +1411,14 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   )));
   for (const url of [...urls, ...localizedUrls]) {
     if (SUN_YEAR_PLATE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-26');
+  }
+  // The English sign guides' quiet line to the season's Race standings (ZOD-427), shown only while the Games are on,
+  // as the Race itself is. Dated here, like the plate above, so the guides' own dates and dateModified stay.
+  if (gamesEnabled) {
+    const RACE_LINE_PAGES = new Set(SIGNS.map((sign) => `/${sign.slug}/`));
+    for (const url of urls) {
+      if (RACE_LINE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-04');
+    }
   }
   // The natal planet-pair release links each geometry guide to the same
   // angle on the three pair pages.
@@ -1531,6 +1619,33 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   ]);
   for (const url of urls) {
     if (INSTALL_BLOCK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-02');
+  }
+  // The day a sign's painting last changed its words (SIGN_PAINTING_LASTMOD: the Libra painting shows scales alone since
+  // 2026-12-09, and its alt text says so in every language), on the pages that show it: the sign's guide and season
+  // page and its pairs, in English, Spanish, French, Italian and Portuguese (the Russian pages are not listed), and for
+  // Libra the rising sign pages in every language, whose worked example is Libra rising (src/lib/rising-example.ts).
+  // Dated here, after making localized copies, so each page moves forward and the guides' own dates stay. The reading
+  // pages and the birthday dates take the day where their dates are made, above.
+  const SIGN_PAINTING_PAGES = Object.entries(SIGN_PAINTING_LASTMOD).map(([sign, date]) => ({
+    date,
+    pages: new Set([
+      ...['', '/es', '/fr', '/it', '/pt'].flatMap((prefix) => [
+        `${prefix}/${sign}/`,
+        `${prefix}/seasons/${sign}/`,
+        ...pairs.filter((pair) => pair.data.signs.some((side) => side === sign)).map((pair) => `${prefix}/compatibility/${pair.id}/`),
+      ]),
+      ...(sign === 'libra' ? ['', '/es', '/fr', '/it', '/pt', '/ru'].map((prefix) => `${prefix}/rising-sign/`) : []),
+    ]),
+  }));
+  for (const url of [...urls, ...localizedUrls]) {
+    for (const { date, pages } of SIGN_PAINTING_PAGES) {
+      if (pages.has(url.loc)) url.lastmod = laterDate(url.lastmod, date);
+    }
+  }
+  // English compatibility pair pages embed SynastryCalculator with the new relationship choice (2026-12-10).
+  const COMPAT_RELATIONSHIP_PAGES = new Set(pairs.map((pair) => `/compatibility/${pair.id}/`));
+  for (const url of urls) {
+    if (COMPAT_RELATIONSHIP_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-10');
   }
   for (const url of [...urls, ...localizedUrls]) {
     const engineUpdated = de440UpdatedDate(url.loc);
