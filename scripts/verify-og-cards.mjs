@@ -306,6 +306,10 @@ const ART_FAMILIES = [
 const familyCards = ART_FAMILIES.flatMap((family) => family.cards);
 const replacedPageCards = [...REPLACED_ART_PAGE_CARDS, REPLACED_CHART_TWINS_ART_CARD, ...REPLACED_HOME_ART_CARDS, ...REPLACED_SIGN_PAINTING_ART_CARDS];
 const localizedCards = [...LOCALIZED_ART_CARDS, ...REPLACED_LOCALIZED_HOME_ART_CARDS, ...REPLACED_LOCALIZED_CHART_TWINS_ART_CARDS, ...REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS];
+// Older localized links stay online, outside the active collection.
+const priorGuides = localizedCards.filter(path => /\/sign\/[a-z]+-20261214\.jpg$/.test(path))
+  .map(path => path.replace('20261214.jpg', '20261209.jpg'));
+if (priorGuides.length !== 48) failures.push('Expected 48 archived localized sign guides');
 let artBytes = 0;
 let localizedArtBytes = 0;
 for (const path of [...ART_CARDS, ...replacedPageCards, ...localizedCards, ...familyCards]) {
@@ -337,10 +341,6 @@ try {
     }
   };
   await walk(resolve(root, `public${ART_CARD_DIR}`), ART_CARD_DIR);
-  // Older localized links stay online, outside the active collection.
-  const priorGuides = localizedCards.filter(path => /\/sign\/[a-z]+-20261214\.jpg$/.test(path))
-    .map(path => path.replace('20261214.jpg', '20261209.jpg'));
-  if (priorGuides.length !== 48) failures.push('Expected 48 archived localized sign guides');
   const expectedArt = [...priorGuides, ...ART_CARDS, ...replacedPageCards, ...localizedCards, ...familyCards];
   if (JSON.stringify(artFiles.sort()) !== JSON.stringify(expectedArt.sort())) {
     failures.push(`${ART_CARD_DIR}: expected exactly the ${expectedArt.length} art cards; found ${artFiles.length} files`);
@@ -361,9 +361,9 @@ try {
   failures.push(`${ART_CARD_DIR}: ${error instanceof Error ? error.message : 'missing card directory'}`);
 }
 
-// The v10 folder (owner-approved 2026-12-09): the English sign guide and
+// The Vespro v10 folder: the English sign guide and
 // horoscope cards and the Spanish and Portuguese horoscope cards on the sign
-// paintings of 2026-12-09, held to the same picture budget, each unique against
+// paintings of 2026-12-14, held to the same picture budget, each unique against
 // every card above (so none is a copy of the v8 card it replaced, which stays
 // checked above), the folder holding exactly these under a ceiling of its own.
 // The 78 sign pair cards drawn on those paintings (owner-chosen from mockups,
@@ -377,6 +377,18 @@ const walkFiles = async (directory, prefix, files = []) => {
   }
   return files;
 };
+// The former 198 v9 cards and 48 dated localized guides are immutable.
+// Pin the entire previously validated inventory, including its file sizes,
+// without charging past editions against the current artwork budget.
+const archivedCards = await walkFiles(resolve(root, 'public/assets/og/v9'), '/assets/og/v9');
+const archiveHash = createHash('sha256');
+for (const path of [...archivedCards, ...priorGuides].sort()) {
+  archiveHash.update(path).update(await readFile(resolve(root, 'public' + path)));
+}
+if (archivedCards.length !== 198 || archiveHash.digest('hex') !== 'f69b263aa0c970ae12edbfedc3ad9860842316ba11e83206f99cc61d0c754169') {
+  failures.push('Published v9 and December 9 localized sign cards must remain byte-for-byte unchanged');
+}
+
 for (const path of [...SIGN_PAINTING_ART_CARDS, ...PAIR_ART_CARDS]) {
   try {
     const bytes = await readFile(resolve(root, `public${path}`));

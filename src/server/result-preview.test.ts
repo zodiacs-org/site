@@ -947,6 +947,25 @@ describe('retired links through the deployed entry', () => {
   });
 });
 
+// The Leo–Libra fixture puts Leo on the left. Compare the visible part of its
+// asymmetric glyph to the original and reflected painting. The dark overlay
+// changes brightness, so score the placement of light areas, not exact bytes.
+function expectUprightLeo({ width, data }: ReturnType<typeof decodeJpeg>, panelHeight: number) {
+  const source = decodeJpeg(readFileSync(new URL('../../public/assets/card-art/share/leo-1200.jpg', import.meta.url)));
+  const scale = source.height / panelHeight;
+  let orientation = 0;
+  for (let y = Math.round(panelHeight * 0.30); y < panelHeight * 0.47; y += 2) {
+    const row = Math.round(y * scale) * source.width;
+    for (let x = Math.round(width * 0.145); x < width * 0.275; x += 2) {
+      const u = Math.round(source.width / 2 + (x - width / 4) * scale);
+      const upright = source.data[4 * (row + u)];
+      const mirrored = source.data[4 * (row + source.width - 1 - u)];
+      orientation += data[4 * (y * width + x)] * (upright - mirrored);
+    }
+  }
+  expect(orientation).toBeGreaterThan(0);
+}
+
 describe('share preview images', () => {
   it.each([
     ['compatibility', () => handleCompatibilityImageRequest(new Request(`https://zodiacs.org/api/og/compatibility-image?${COMPAT}`))],
@@ -991,7 +1010,9 @@ describe('share preview images', () => {
     expect(response.headers.get('cache-control')).toBe('no-store, max-age=0');
     expect(response.headers.get('x-robots-tag')).toContain('noindex');
     expect(Array.from(jpeg.subarray(0, 3))).toEqual([0xFF, 0xD8, 0xFF]);
-    const { width, height } = decodeJpeg(jpeg);
+    const image = decodeJpeg(jpeg);
+    if (_label === 'compatibility') expectUprightLeo(image, 630);
+    const { width, height } = image;
     expect([width, height]).toEqual([1200, 630]);
     // The art fills the picture; WhatsApp drops a preview image over 600 KB, and the site keeps a photograph's share card under 300 KB.
     expect(jpeg.byteLength).toBeGreaterThan(40_000);
@@ -1069,7 +1090,9 @@ describe('story pictures', () => {
     expect(response.headers.get('content-type')).toBe('image/jpeg');
     expect(response.headers.get('cache-control')).toBe('no-store, max-age=0');
     expect(response.headers.get('x-robots-tag')).toContain('noindex');
-    const { width, height } = decodeJpeg(jpeg, { maxMemoryUsageInMB: 64 });
+    const image = decodeJpeg(jpeg, { maxMemoryUsageInMB: 64 });
+    if (_label === 'compatibility') expectUprightLeo(image, 800);
+    const { width, height } = image;
     expect([width, height]).toEqual([1080, 1920]);
     expect(jpeg.byteLength).toBeGreaterThan(100_000);
     expect(jpeg.byteLength).toBeLessThan(600_000);

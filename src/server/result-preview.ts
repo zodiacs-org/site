@@ -552,15 +552,14 @@ function nameplate(front: ShareSign | null) {
     lockupImage(LOCKUP_SIZE.image, { name: INK, dot: CARD_MUTED, tld: INK_SOFT }, front));
 }
 
-/** One panel of art, filling its box the way the cards' `object-fit: cover` does, held 46% of the way down, mirrored when asked. */
-function artPanel(src: string, left: number, width: number, flip: boolean) {
+/** One panel of art, filling its box the way the cards' `object-fit: cover` does, held 46% of the way down. */
+function artPanel(src: string, left: number, width: number) {
   const fitsWidth = width / HEIGHT > 3 / 2;
   const w = Math.round(fitsWidth ? width : (HEIGHT * 3) / 2);
   const height = Math.round(fitsWidth ? (width * 2) / 3 : HEIGHT);
   return h('div', { style: { display: 'flex', position: 'absolute', left: `${left}px`, top: '0px', width: `${width}px`, height: `${HEIGHT}px`, overflow: 'hidden' } },
     h('img', { src, width: w, height, style: {
       position: 'absolute', left: `${Math.round((width - w) / 2)}px`, top: `${Math.round((HEIGHT - height) * 0.46)}px`, width: `${w}px`, height: `${height}px`,
-      ...(flip ? { transform: 'scaleX(-1)' } : {}),
     } }));
 }
 
@@ -621,12 +620,12 @@ function overlay(pair: boolean): string {
   return src;
 }
 
-/** The art across the whole picture: one piece, or two sign panels side by side, the left one mirrored so the two figures face each other. */
+/** The art across the whole picture: one piece, or two sign panels side by side, each with its glyph upright. */
 function artLayer(images: string[]) {
   const half = WIDTH / 2;
   const pair = images.length === 2;
   return [
-    ...(pair ? [artPanel(images[0], 0, half, true), artPanel(images[1], half, half, false)] : [artPanel(images[0], 0, WIDTH, false)]),
+    ...(pair ? [artPanel(images[0], 0, half), artPanel(images[1], half, half)] : [artPanel(images[0], 0, WIDTH)]),
     h('img', { src: overlay(pair), width: WIDTH, height: HEIGHT, style: { position: 'absolute', left: '0px', top: '0px', width: `${WIDTH}px`, height: `${HEIGHT}px` } }),
   ];
 }
@@ -1373,12 +1372,11 @@ const STORY_LOCKUP = 28;
 const STORY_TRACK = 'rgba(198,204,218,0.14)';
 
 /** A 3:2 piece of art drawn `size` wide and centred in its box, its top at `top`, clipped to the art band. */
-function storyArtPanel(src: string, box: { left: number; width: number }, size: number, top: number, flip: boolean) {
+function storyArtPanel(src: string, box: { left: number; width: number }, size: number, top: number) {
   const height = Math.round((size * 2) / 3);
   return h('div', { style: { display: 'flex', position: 'absolute', left: `${box.left}px`, top: '0px', width: `${box.width}px`, height: `${STORY_ART_HEIGHT}px`, overflow: 'hidden' } },
     h('img', { src, width: size, height, style: {
       position: 'absolute', left: `${Math.round((box.width - size) / 2)}px`, top: `${top}px`, width: `${size}px`, height: `${height}px`,
-      ...(flip ? { transform: 'scaleX(-1)' } : {}),
     } }));
 }
 
@@ -1427,8 +1425,8 @@ function storyOverlay(pair: boolean, stops: readonly (readonly [number, number])
 function storyArt(images: string[], pairFade: readonly (readonly [number, number])[] = STORY_FADE) {
   const pair = images.length === 2;
   const panels = pair
-    ? [storyArtPanel(images[0], { left: 0, width: STORY_WIDTH / 2 }, 1200, 0, true), storyArtPanel(images[1], { left: STORY_WIDTH / 2, width: STORY_WIDTH / 2 }, 1200, 0, false)]
-    : [storyArtPanel(images[0], { left: 0, width: STORY_WIDTH }, 1680, 0, false)];
+    ? [storyArtPanel(images[0], { left: 0, width: STORY_WIDTH / 2 }, 1200, 0), storyArtPanel(images[1], { left: STORY_WIDTH / 2, width: STORY_WIDTH / 2 }, 1200, 0)]
+    : [storyArtPanel(images[0], { left: 0, width: STORY_WIDTH }, 1680, 0)];
   return [...panels, h('img', { src: storyOverlay(pair, pair ? pairFade : STORY_FADE), width: STORY_WIDTH, height: STORY_ART_HEIGHT, style: { position: 'absolute', left: '0px', top: '0px', width: `${STORY_WIDTH}px`, height: `${STORY_ART_HEIGHT}px` } })];
 }
 
