@@ -24,7 +24,7 @@ try {
   // Keep the full 6:5 composition at every width. CSS frames both layers
   // together so the medallion stays in place when the movie starts.
   for (const [suffix, width, budget] of [
-    ['', 1296, 60], ['-mobile', 1080, 68], ['-mobile-narrow', 828, 50],
+    ['', 1296, 60], ['-mobile', 1296, 68], ['-mobile-narrow', 1296, 50],
     ['-ru', 1152, 48], ['-ru-mobile', 768, 33],
   ]) {
     const out = path('zodiacs-hero-poster' + suffix + '-v7.avif');

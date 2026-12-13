@@ -161,8 +161,8 @@ await withPreview({ port: 4402 }, async (baseURL) => {
           : !before.attached && before.sources.every((source) => source === null),
         `${before.playback} · ${JSON.stringify(before.sources)}`,
       );
-      if (testCase.viewport.width < 720) check(`${testCase.name}: mobile poster retains full-HD source detail`, before.posterHeight >= 1080, `${before.posterHeight}px`);
-      // Portrait phones take the narrow cut, wider phones the 4:3 cut, desktops the wide poster.
+      if (testCase.viewport.width < 720) check(`${testCase.name}: mobile poster retains full-HD source detail`, before.posterHeight === 1080, `${before.posterHeight}px`);
+      // All three encodes show the full painting at 1080px high with viewport-specific byte limits.
       const expectedPoster = testCase.viewport.width < 480
         ? 'zodiacs-hero-poster-mobile-narrow-v7'
         : testCase.viewport.width < 720 ? 'zodiacs-hero-poster-mobile-v7' : 'zodiacs-hero-poster-v7';

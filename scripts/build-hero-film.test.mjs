@@ -15,8 +15,8 @@ const read = (path) => readFileSync(resolve(root, path), 'utf8');
 /** Each poster with its size and a byte budget near the poster it replaces. */
 const POSTERS = [
   ['zodiacs-hero-poster-v7.avif', 1296, 1080, 'av1', 60 * 1024],
-  ['zodiacs-hero-poster-mobile-v7.avif', 1080, 900, 'av1', 68 * 1024],
-  ['zodiacs-hero-poster-mobile-narrow-v7.avif', 828, 690, 'av1', 50 * 1024],
+  ['zodiacs-hero-poster-mobile-v7.avif', 1296, 1080, 'av1', 68 * 1024],
+  ['zodiacs-hero-poster-mobile-narrow-v7.avif', 1296, 1080, 'av1', 50 * 1024],
   ['zodiacs-hero-poster-ru-v7.avif', 1152, 960, 'av1', 48 * 1024],
   ['zodiacs-hero-poster-ru-mobile-v7.avif', 768, 640, 'av1', 33 * 1024],
   ['zodiacs-hero-poster-v6.avif', 1600, 900, 'av1', 60 * 1024],
