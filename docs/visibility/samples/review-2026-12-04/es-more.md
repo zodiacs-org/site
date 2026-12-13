@@ -1,6 +1,6 @@
 # Spanish tomorrow, love, career and 2027 horoscopes: AI review, 2026-12-04 (ZOD-448)
 
-**Status: released on 2026-12-04 (ZOD-448 stage 2), AI reviewed.** Stage 1 fixed the copy; stage 2 released `horoscope-tomorrow`, `horoscope-love`, `horoscope-career` and `horoscope-2027` for `es` in `src/data/locale-expansion-publication.json` (reviewType `ai`, reviewedAt 2026-12-04). Publishing is covered by Dias's delegation (ZOD-416).
+**Status: released on 2026-12-13 (ZOD-448 stage 2), AI reviewed.** Stage 1 fixed the copy; stage 2 released `horoscope-tomorrow`, `horoscope-love`, `horoscope-career` and `horoscope-2027` for `es` in `src/data/locale-expansion-publication.json` (reviewType `ai`, reviewedAt 2026-12-04). The release waited from 4 to 13 December, so the pages were built again on the edition of 13 December 2026 and read again before it (below). Publishing is covered by Dias's delegation (ZOD-416).
 
 Reviewer: an AI review pass, reading as a demanding native editor would (Spanish as the site writes it: es-419, tú). It did not write the copy. This is not a review by a native speaker.
 
