@@ -330,12 +330,12 @@ export const HOME_ART_CARD_COPY = Object.freeze({
   subtitle: 'Explore how you come across to other people and what feels familiar to you.',
 });
 
-export const HOME_ART_CARD_ALT = 'Zodiacs homepage preview: the zodiac band from the hero film, with its pastel sign discs, and the headline “See yourself through your birth chart.”';
+export const HOME_ART_CARD_ALT = 'Zodiacs homepage preview: a painted zodiac band with pastel sign discs, and the headline “See yourself through your birth chart.”';
 
 /**
  * The homepage cards' poster and its cut, in the poster's own pixels, for the
  * English card and the four localized ones alike: the v6 poster (1600 × 900,
- * the homepage hero's first frame) across its whole width at three quarters,
+ * the previous homepage film's first frame) across its whole width at three quarters,
  * 1600 × 840 from (-72, 0). The cut starts 72 pixels left of the poster, so
  * the picture sits 54 pixels to the right, its left edge fading in from the
  * void over HOME_ART_CARD_FADE pixels. The Sun medallion, the planets, the

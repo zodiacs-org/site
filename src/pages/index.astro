@@ -116,16 +116,12 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   imageAlt={HOME_ART_CARD_ALT}
   jsonLd={jsonLd}
 >
-  <!-- The posters are the hero film's own first frame
-       (scripts/build-hero-film.mjs), so the film fades in over them without a
-       change. Portrait phones take the narrow cut: the middle of the frame, the
-       window a frame up to 479px wide shows of the film. Wider phones take the
-       middle 4:3 cut. -->
+  <!-- Full-frame Vespro posters match the first frame at each breakpoint. -->
   <link
     slot="head"
     rel="preload"
     as="image"
-    href="/assets/hero/zodiacs-hero-poster-mobile-narrow-v6.avif"
+    href="/assets/hero/zodiacs-hero-poster-mobile-narrow-v7.avif"
     media="(max-width: 479px)"
     fetchpriority="high"
   />
@@ -133,7 +129,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     slot="head"
     rel="preload"
     as="image"
-    href="/assets/hero/zodiacs-hero-poster-mobile-v6.avif"
+    href="/assets/hero/zodiacs-hero-poster-mobile-v7.avif"
     media="(min-width: 480px) and (max-width: 719px)"
     fetchpriority="high"
   />
@@ -141,7 +137,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     slot="head"
     rel="preload"
     as="image"
-    href="/assets/hero/zodiacs-hero-poster-v6.avif"
+    href="/assets/hero/zodiacs-hero-poster-v7.avif"
     media="(min-width: 720px)"
     fetchpriority="high"
   />
@@ -193,19 +189,19 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
       <picture>
         <source
           media="(max-width: 479px)"
-          srcset="/assets/hero/zodiacs-hero-poster-mobile-narrow-v6.avif"
+          srcset="/assets/hero/zodiacs-hero-poster-mobile-narrow-v7.avif"
           type="image/avif"
         />
         <source
           media="(max-width: 719px)"
-          srcset="/assets/hero/zodiacs-hero-poster-mobile-v6.avif"
+          srcset="/assets/hero/zodiacs-hero-poster-mobile-v7.avif"
           type="image/avif"
         />
         <img
           class="hero__poster"
-          src="/assets/hero/zodiacs-hero-poster-v6.avif"
-          width="1600"
-          height="900"
+          src="/assets/hero/zodiacs-hero-poster-v7.avif"
+          width="1296"
+          height="1080"
           loading="eager"
           fetchpriority="high"
           alt=""
@@ -224,8 +220,8 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         tabindex="-1"
         data-hero-video
       >
-        <source data-src="/assets/hero/zodiacs-hero-v6-av1.mp4" type='video/mp4; codecs="av01.0.08M.08"' />
-        <source data-src="/assets/hero/zodiacs-hero-v6.mp4" type="video/mp4" />
+        <source data-src="/assets/hero/zodiacs-hero-v7-av1.mp4" type='video/mp4; codecs="av01.0.05M.08"' />
+        <source data-src="/assets/hero/zodiacs-hero-v7.mp4" type="video/mp4" />
       </video>
       <div class="hero__scrim" aria-hidden="true"></div>
       <div class="hero__content">
@@ -237,7 +233,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         </div>
         <p class="hero__trust">Free · No signup · Calculated in your browser</p>
       </div>
-      <span class="hero__credit">The zodiac band, from the Zodiacs hero film</span>
+      <span class="hero__credit">Vespro · The twelve signs</span>
       <button class="hero-motion" type="button" data-hero-motion-toggle aria-pressed="false" aria-label="Pause motion">
         <svg class="hero-motion__pause" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx="1" /><rect x="7.4" y="1.5" width="2.6" height="9" rx="1" /></svg>
         <svg class="hero-motion__play" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3.2 1.6v8.8l7.4-4.4z" /></svg>
@@ -271,6 +267,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         var abortRetried = false;
 
         var detachSources = function () {
+          v.classList.remove('is-playing');
           playAttempt += 1;
           playPending = false;
           v.querySelectorAll('source[data-src]').forEach(function (source) {
@@ -377,7 +374,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
           toggle.setAttribute('aria-pressed', String(manuallyPaused));
           v.dataset.heroMotion = manuallyPaused || reducedQuery.matches ? 'static' : 'drift';
           p.dataset.heroMotion = v.dataset.heroMotion;
-          if (manuallyPaused) { playAttempt += 1; playPending = false; v.pause(); v.classList.remove('is-playing'); v.dataset.heroPlayback = 'paused'; }
+          if (manuallyPaused) { playAttempt += 1; playPending = false; v.pause(); v.dataset.heroPlayback = 'paused'; }
           else { playbackRequested = true; tryPlay(); }
         });
         v.dataset.heroMotion = reducedQuery.matches || manuallyPaused ? 'static' : 'drift';
@@ -817,7 +814,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   <!-- 09 · One closing invitation over the hero art. -->
   <section class="kwrap home-close">
     <div class="closing-panel">
-      <img src="/assets/hero/zodiacs-hero-poster-v6.avif" width="1600" height="900" alt="" loading="lazy" decoding="async" />
+      <img src="/assets/hero/zodiacs-hero-poster-v7.avif" width="1296" height="1080" alt="" loading="lazy" decoding="async" />
       <div>
         <h2 class="h-2">Start with your birth chart.</h2>
         <p>Start with your birth date and place. Add a birth time if you know it.</p>
@@ -880,11 +877,12 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   .hero__poster,
   .hero__video {
     position: absolute;
-    inset: 0;
-    width: 100%;
+    inset: 0 0 0 auto;
+    width: 68%;
     height: 100%;
     object-fit: cover;
-    object-position: center 42%;
+    object-position: center;
+    mask-image: linear-gradient(90deg, transparent, black 28%);
     transform: scale(1.035);
     transform-origin: center;
   }
@@ -894,6 +892,12 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     transition: opacity 420ms ease;
   }
   .hero__video.is-playing { opacity: 1; }
+  /* Retire the opening still once the movie covers it, including masked edges. */
+  .hero__frame:has(.hero__video.is-playing) .hero__poster {
+    visibility: hidden;
+    transition: visibility 0s 420ms;
+    animation-play-state: paused;
+  }
   @keyframes hero-poster-drift {
     0% { transform: scale(1.035) translate3d(0, 0, 0); }
     100% { transform: scale(1.06) translate3d(-0.55%, 0.4%, 0); }
@@ -910,9 +914,8 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     inset: 0;
     z-index: 1;
     background:
-      linear-gradient(90deg, rgba(6, 7, 9, 0.92) 0%, rgba(6, 7, 9, 0.72) 30%, rgba(6, 7, 9, 0.18) 62%, rgba(6, 7, 9, 0) 80%),
-      linear-gradient(0deg, rgba(6, 7, 9, 0.85) 0%, rgba(6, 7, 9, 0) 42%),
-      linear-gradient(180deg, rgba(6, 7, 9, 0.42) 0%, rgba(6, 7, 9, 0) 16%);
+      linear-gradient(90deg, #070911 4%, #0a0c13fa 31%, #0a0c13b8 42%, transparent 56%),
+      linear-gradient(0deg, #060709cf, transparent 18%, transparent 84%, #06070966);
   }
   .hero__content {
     position: relative;
@@ -1034,19 +1037,62 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     }
   }
 
+  @media (min-width: 761px) and (max-width: 1279px) {
+    .hero__poster,
+    .hero__video {
+      top: 50%;
+      translate: 0 -50%;
+      width: 62%;
+      height: auto;
+      aspect-ratio: 6 / 5;
+      mask-image: linear-gradient(90deg, transparent, black 26%), linear-gradient(transparent, black 14%, black 84%, transparent);
+      mask-composite: intersect;
+    }
+    .hero__title { font-size: 6.7vw; }
+    .hero__sub { max-width: 42vw; }
+  }
   @media (max-width: 760px) {
     .hero { width: min(100% - 16px, 1440px); }
     .hero__frame { min-height: clamp(540px, calc(100svh - 56px), 760px); border-radius: 24px; }
-    /* Phones: the earlier framing of the hero art, centred on the sign band. */
-    .hero__poster { object-position: center 42%; }
-    .hero__scrim {
-      background: linear-gradient(180deg, rgba(6, 7, 9, 0.58) 0%, rgba(6, 7, 9, 0.34) 30%, rgba(6, 7, 9, 0.22) 56%, rgba(6, 7, 9, 0.70) 88%, rgba(6, 7, 9, 0.88) 100%);
+    .hero__frame { --painting: clamp(316px, min(95vw, 46svh), 440px); }
+    .hero__poster,
+    .hero__video {
+      top: calc(24px + env(safe-area-inset-top));
+      width: 100%;
+      height: var(--painting);
+      mask-image: linear-gradient(transparent, black 14%, black 76%, transparent);
     }
-    .hero__content { padding: calc(clamp(96px, 15svh, 120px) + env(safe-area-inset-top)) 20px 26px; }
+    .hero__scrim { background: none; }
+    .hero__content { padding: calc(var(--painting) - 16px + env(safe-area-inset-top)) 20px 26px; }
     .hero__title { font-size: clamp(2.6rem, 13vw, 3.3rem); }
     .hero__sub { margin-top: 16px; font-size: 1.02rem; }
     .hero__ctas { flex-direction: column; align-items: stretch; width: 100%; margin-top: 22px; }
     .hero__ctas .btn { width: 100%; }
+  }
+  /* Make room for the primary action above the fixed phone navigation. */
+  @media (max-width: 760px) and (max-height: 799px) {
+    .hero__frame { --painting: clamp(172px, 38svh, 304px); }
+    .hero__poster, .hero__video {
+      top: calc(30px + env(safe-area-inset-top));
+      width: min(100%, calc(1.35 * var(--painting)));
+      left: 50%;
+      translate: -50% 0;
+      mask-image: linear-gradient(transparent, black 14%, black 78%, transparent),
+        linear-gradient(90deg, transparent, black 14%, black 86%, transparent);
+      mask-composite: intersect;
+    }
+    .hero__content { padding: calc(var(--painting) + 4px + env(safe-area-inset-top)) 18px 22px; }
+    .hero__title { font-size: clamp(30px, min(10vw, 6.3svh), 46px); max-width: 14ch; }
+    .hero__sub { font-size: 0.9375rem; line-height: 1.34; margin-top: 12px; }
+    .hero__ctas { margin-top: 16px; gap: 10px; }
+    .hero__ctas .btn { font-size: 1rem; min-height: 52px; padding-block: 8px; }
+    .hero__trust { margin-top: 12px; }
+  }
+  @media (max-width: 760px) and (max-height: 600px) {
+    .hero__frame { --painting: 35svh; }
+    .hero__title { font-size: clamp(27px, 8.75vw, 32px); }
+    .hero__sub { font-size: 0.875rem; margin-top: 10px; }
+    .hero__ctas { margin-top: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .hero__frame { box-shadow: inset 0 0 0 1px rgba(198, 204, 218, 0.10); }
@@ -1476,7 +1522,18 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
 
   /* ── Close ── */
   .home-close { padding-bottom: clamp(64px, 8vw, 104px); }
-  .home-close .closing-panel > img { --focus: 30% 85%; }
+  .home-close .closing-panel::before {
+    background: radial-gradient(60% 80% at 50% 50%, rgba(6, 7, 9, 0.78), rgba(6, 7, 9, 0.92));
+  }
+  .home-close .closing-panel > img {
+    left: 50%;
+    translate: -50% 0;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    object-position: center;
+    mask-image: linear-gradient(90deg, transparent, black 27%, black 73%, transparent);
+  }
   .company-note {
     max-width: 620px;
     margin: 34px auto 0;
