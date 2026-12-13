@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "tools-pages-own-language-2026-12-13",
-  "baseCommit": "79282fcdaa2d175658ee0c358cfc55c5f0f2ed40",
+  "baseCommit": "e01966ae0f45d03e6d515ccaac3b39d354240eb8",
   "protectedPaths": [
     "src/pages/es/tools/index.astro",
     "src/pages/fr/tools/index.astro",

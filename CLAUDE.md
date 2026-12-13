@@ -248,10 +248,17 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   output, so not in the drift job;
   `src/lib/hero-art.test.ts` checks the set, its sizes and that each picture
   has a page. The localized pages do not show these pictures yet)
+- `public/assets/hero/zodiacs-hero-v7{,-av1}.mp4` and
+  `zodiacs-hero-poster{,-mobile,-mobile-narrow,-ru,-ru-mobile}-v7.avif`
+  come from `node scripts/build-vespro.mjs <Selection.mp4>`. The private
+  C++ master runs for 83.3 seconds and contains twelve animated paintings.
+  The builder verifies its digest. Use `--films-only` or `--posters-only` for
+  a partial build. The six homepages use v7. Published share cards, Today
+  and Learn retain their existing v6 assets.
 - `public/assets/hero/zodiacs-hero-v6.mp4`, `zodiacs-hero-v6-av1.mp4` and
   `zodiacs-hero-poster{,-mobile,-mobile-narrow,-ru,-ru-mobile,-small}-v6.avif` with
   `zodiacs-hero-poster-v6.jpg` ← `node scripts/build-hero-film.mjs --source
-  <clip.mp4>` (`--posters-only` writes the posters and leaves the films) (the homepage hero in every language: v6 is the film the owner
+  <clip.mp4>` (`--posters-only` writes the posters and leaves the films) (the previous homepage hero,
   approved on 2026-12-09 with the Cancer circle's glyph laid level, patched
   frame by frame with no new generation; `<clip.mp4>` is the generated clip
   after `python3 scripts/build-hero-clip-cancer.py`, which changes only pixels

@@ -231,7 +231,7 @@ describe('homepage social card', () => {
     expect(page).toContain('imageAlt={HOME_ART_CARD_ALT}');
     expect(cards).toContain("export const HOME_ART_CARD = `${ART_CARD_DIR}/home-20261210.jpg`;");
     expect(cards).toContain("export const REPLACED_HOME_ART_CARDS = Object.freeze([`${ART_CARD_DIR}/home-20261019.jpg`, `${ART_CARD_DIR}/home-20261207.jpg`]);");
-    expect(cards).toMatch(/HOME_ART_CARD_ALT = '[^']*zodiac band from the hero film[^']*See yourself through your birth chart/u);
+    expect(cards).toMatch(/HOME_ART_CARD_ALT = '[^']*painted zodiac band with pastel sign discs[^']*See yourself through your birth chart/u);
     // English pages fall back to it; a localized page to its locale's own homepage card.
     expect(seo).toContain('explicitImage ?? catalogImage ?? (ART_CARD_LOCALES.includes(locale) ? homeArtCard(locale) : HOME_ART_CARD);');
     expect(seo).toContain('<meta property="og:image:type" content={imageType} />');
