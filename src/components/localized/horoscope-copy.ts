@@ -51,8 +51,13 @@ export interface Copy {
   savedLink: string;
   moreTitle: (name: string) => string;
   moreLede: string;
-  moreLonger: string;
-  moreLongerText: (name: string) => string;
+  /**
+   * Russian only, which has no longer readings of its own: one row to the
+   * English edition. Spanish, Portuguese, French and Italian list each longer
+   * reading from the release record instead (sign-period-rows.ts).
+   */
+  moreLonger?: string;
+  moreLongerText?: (name: string) => string;
   moreRising: (name: string) => string;
   moreRisingNote: string;
   moreRisingText: (name: string) => string;
@@ -127,8 +132,6 @@ export const LOCALIZED_HOROSCOPE_COPY: Record<LocalizedHoroscopeLocale, Copy> = 
     savedLink: 'Compárala con el cielo de hoy',
     moreTitle: (name) => `Más sobre ${name}`,
     moreLede: 'El mismo cielo en periodos más largos, y el signo leído desde otro punto de la carta.',
-    moreLonger: 'Mañana, semana y mes',
-    moreLongerText: (name) => `Las lecturas más largas de ${name}, también de amor, trabajo y 2027.`,
     moreRising: (name) => `Ascendente ${name}`,
     moreRisingNote: 'Perfil del ascendente',
     moreRisingText: (name) => `${name} como signo ascendente, el que estaba en el horizonte este al nacer.`,
@@ -214,8 +217,6 @@ export const LOCALIZED_HOROSCOPE_COPY: Record<LocalizedHoroscopeLocale, Copy> = 
     savedLink: 'Compare com o céu de hoje',
     moreTitle: (name) => `Mais sobre ${name}`,
     moreLede: 'O mesmo céu em períodos mais longos, e o signo lido a partir de outro ponto do mapa.',
-    moreLonger: 'Amanhã, semana e mês',
-    moreLongerText: (name) => `As leituras mais longas de ${name}, também de amor, trabalho e 2027.`,
     moreRising: (name) => `Ascendente em ${name}`,
     moreRisingNote: 'Perfil do ascendente',
     moreRisingText: (name) => `${name} como signo ascendente, o que estava no horizonte leste no nascimento.`,

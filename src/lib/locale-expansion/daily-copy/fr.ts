@@ -91,8 +91,6 @@ const horoscope: Copy = {
   savedLink: 'Compare-le au ciel du jour',
   moreTitle: (name) => `Plus sur ${the(name)}`,
   moreLede: 'Le même ciel sur des périodes plus longues, et le signe lu depuis un autre point du thème.',
-  moreLonger: 'Demain, semaine et mois',
-  moreLongerText: (name) => `Les lectures plus longues ${of(name)}, aussi pour l’amour, le travail et 2027.`,
   moreRising: (name) => `Ascendant ${name}`,
   moreRisingNote: 'Profil de l’ascendant',
   // "à l’horizon est" se lisait aussi comme le verbe être : "oriental" lève l’ambiguïté.

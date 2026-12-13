@@ -110,8 +110,6 @@ const horoscope: Copy = {
   savedLink: 'Confrontalo con il cielo di oggi',
   moreTitle: (name) => `Altro ${prep('su', the(name))}`,
   moreLede: 'Lo stesso cielo su periodi più lunghi, e il segno letto da un altro punto del tema.',
-  moreLonger: 'Domani, settimana e mese',
-  moreLongerText: (name) => `Le letture più lunghe per ${the(name)}, anche su amore, lavoro e 2027.`,
   moreRising: (name) => `Ascendente ${name}`,
   moreRisingNote: 'Profilo dell’ascendente',
   moreRisingText: (name) => `${cap(the(name))} come segno ascendente: quello che sorgeva all’orizzonte est al momento della tua nascita.`,

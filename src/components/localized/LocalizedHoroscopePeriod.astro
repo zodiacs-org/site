@@ -24,7 +24,7 @@ import { isHeldPreview } from '../../lib/locale-expansion/policy.mjs';
 import { localizedMonthlyReading, localizedPeriodReading, program } from '../../lib/locale-expansion/horoscope/engine';
 import { expansionMonth, monthDates } from '../../lib/locale-expansion/horoscope/month';
 import { horoscopeModule } from '../../lib/locale-expansion/horoscope/modules';
-import { cap, dayMonthYear, monthYear } from '../../lib/locale-expansion/horoscope/format';
+import { periodKicker } from '../../lib/locale-expansion/sign-period-rows';
 import type { ExpansionLocale, Fact, PeriodSurface } from '../../lib/locale-expansion/horoscope/types';
 
 export type PeriodSlug = 'tomorrow' | 'weekly' | 'monthly' | 'love' | 'career' | '2027';
@@ -139,16 +139,9 @@ const jsonLd = [
   },
 ];
 // The month names itself ("Diciembre de 2026"), as the week gives its dates; the
-// breadcrumb already says "Mes", so the kicker does not repeat it.
-// Italian writes the first of a month "1° febbraio", as the rest of the Italian copy does.
-const kickerDate = (at: string) => (locale === 'it' ? dayMonthYear(locale, at).replace(/^1 /u, '1° ') : dayMonthYear(locale, at));
-const kicker = chromeCtx.surface === 'monthly'
-  ? cap(monthYear(locale, chromeCtx.month!))
-  : chromeCtx.surface.startsWith('yearly')
-  ? c.periodLabel[currentKey]
-  : chromeCtx.from === chromeCtx.through
-    ? kickerDate(chromeCtx.from)
-    : `${kickerDate(chromeCtx.from)} · ${kickerDate(chromeCtx.through)}`;
+// breadcrumb already says "Mes", so the kicker does not repeat it. The sign pages'
+// "More for" rows print the same line (periodKicker).
+const kicker = periodKicker(locale, chromeCtx, c.periodLabel[currentKey]);
 ---
 <Base
   stableTypography
