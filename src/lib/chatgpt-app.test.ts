@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { CHATGPT_APP_URL, CHATGPT_LINK_PAGES, CHATGPT_NEW_TAB } from './chatgpt-app.mjs';
+import windowData from '../data/horoscope-window.json';
 import {
   SHARE_CHATGPT_LINK,
   handleChartTwinsLinkRequest,
@@ -189,4 +190,21 @@ describe('the line under a share page’s buttons', () => {
       }
     });
   }
+
+  it('follows the twelve signs on the friend’s landing of a sent day (Send today’s card), and carries nothing of it', async () => {
+    const day = (windowData as { generatedFor: string }).generatedFor;
+    const address = `https://zodiacs.org/share/horoscope/?s=leo&d=${day}&ref=chatgpt`;
+    const response = await handleHoroscopeLinkRequest(new Request(address));
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain('<h2 id="yours">');
+    expect(html.split(SHARE_ANCHOR).length - 1).toBe(1);
+    const at = html.indexOf(SHARE_ANCHOR);
+    expect(html.indexOf('<h2 id="yours">')).toBeLessThan(at);
+    expect(html.indexOf('<p class="note">')).toBeGreaterThan(at);
+    const external = [...html.matchAll(/<a\b[^>]*\bhref="(https?:[^"]+)"/gu)].map((match) => match[1]);
+    expect(external).toEqual([LIVE]);
+    expect(html).not.toContain(RETIRED_ID);
+    expect(html).not.toMatch(/[–—]/u);
+  });
 });
