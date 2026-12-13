@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "id": "locale-release-batch-6-2026-12-04",
-  "baseCommit": "3e11e862f1b733664b490051c15ed75c883b948d",
+  "id": "vespro-learn-closing-image-2026-12-14",
+  "baseCommit": "f340f17bce6d836e017426d7c78498a6df8c151a",
   "protectedPaths": [
-    "src/lib/i18n/index.test.ts"
+    "src/pages/learn/index.astro"
   ]
 }

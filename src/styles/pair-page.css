@@ -210,7 +210,6 @@
   background: radial-gradient(ellipse 58% 62% at var(--spot, 50% 50%), transparent 0 30%, rgba(6, 7, 9, 0.42) 74%, rgba(6, 7, 9, 0.85) 100%);
 }
 .ph-feature .ph-rooms__flip { position: absolute; inset: 0; }
-.ph-feature .ph-rooms__flip--x { transform: scaleX(-1); }
 .ph-feature .ph-rooms__art img {
   position: absolute;
   inset: 0;
@@ -515,9 +514,9 @@
 }
 @media (max-width: 760px) {
   .ph-hero { margin: calc(8px - var(--nav-space)) 8px 0; height: auto; border-radius: 24px; }
-  .ph-hero__art { height: 330px; }
-  .ph-hero .ph-pane--a { --focus: 46% 50%; --spot: 60% 50%; }
-  .ph-hero .ph-pane--b { --focus: 47% 50%; --spot: 40% 50%; }
+  .ph-hero__art { top: 30px; height: clamp(218px, 68vw, 302px); }
+  .ph-hero .ph-pane--a { --focus: 50% 50%; --spot: 50% 50%; }
+  .ph-hero .ph-pane--b { --focus: 50% 50%; --spot: 50% 50%; }
   .ph-hero__pair { top: 276px; }
   .ph-hero .ph-hero__pair .ph-hero__disc {
     width: 60px;

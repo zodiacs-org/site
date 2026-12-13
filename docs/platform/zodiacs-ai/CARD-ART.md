@@ -63,7 +63,39 @@ before reusing a name.
 The first round of options for these cards, fifteen brass paintings, was
 rejected by the owner and is not used anywhere.
 
-## The twelve sign paintings (2026-12-09)
+## Vespro sign panels and link previews, 14 December 2026
+
+The twelve panels come from the approved film's studio layers. Aries, Taurus,
+Gemini and Leo use Loggia. The other eight use Volta. The C++ compositor
+keeps the beaded pastel symbol and figure together, even when the wall
+moves independently in a phone card. The active homepages request muted
+inline playback after the poster paints and the frame is visible. Reduced
+motion, constrained data and a saved pause leave the sources detached.
+
+To reproduce the stills, unpack the private Vespro panels studio archive.
+Compile panels.cpp with C++20 and the CoreGraphics, CoreFoundation, ImageIO
+and Accelerate frameworks on macOS. Run the executable beside input/.
+Selection.tsv lists the final studio layers and pairs.txt preserves the
+left-to-right order from pairArtLeftToRight. The resulting masters/
+contains a 1800 by 1200 panel for each slug, a shallower phone composition
+and its two layers, 78 upright diptychs and a wide band for Today and Learn.
+Use these commands from the site checkout with the master directory as DIR.
+
+    node scripts/build-vespro-panels.mjs "$DIR"
+    node scripts/build-sign-art-avif.mjs
+    npm run data:og -- --only-home-art-card
+    npm run data:og -- --only-localized-home-art-cards
+    npm run data:og -- --only-vespro-guides
+    npm run data:og -- --only-v10-art-cards
+    npm run data:og -- --only-pair-art-cards --sign-art-cache "$DIR"
+    npm run data:og:verify
+
+V10 contains the sign, horoscope and pair cards. Localized guides and
+homepage previews use dated v8 names. Earlier preview URLs keep their own
+files. The clock-based builders and sources below document the previous
+edition. Do not use them to refresh the current sign art.
+
+## The twelve sign paintings (2026-12-09, archived)
 
 The site's sign paintings (`public/assets/sign-art/`) and the closer cut the
 phone cards show (`public/assets/sign-card/`, still and in two layers) are put together by
