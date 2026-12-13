@@ -37,6 +37,7 @@ const LIVING_CHART_GUEST_VAULT_KEY = 'zodiacs.living-chart.guest-vault.v1';
 // constants, so the boundary's copy of the names cannot drift from the island's).
 const TODAY_SIGN_KEY = 'zodiacs:today-sun-sign:v1';
 const GUIDE_SIGN_KEY = 'zodiacs:last-sign-guide:v1';
+const TODAY_RECORD_KEY = 'zodiacs.today.v1';
 
 class MemoryStorage implements AccountV2Storage {
   readonly values = new Map<string, string>();
@@ -312,6 +313,45 @@ describe('account-bound local profile data', () => {
     const handOffClearedEverywhere = withSigns(ACCOUNT_A);
     expect(clearAccountBoundLocalProfileEverywhere(handOffClearedEverywhere, ACCOUNT_A).ok).toBe(true);
     expect(kept(handOffClearedEverywhere)).toBe(true);
+  });
+
+  it('removes Today\'s record of days read wherever the remembered signs go, and keeps it where they stay', () => {
+    const record = JSON.stringify({ version: 1, count: 3, lastOpenedUtcDay: '2026-12-10', readLocalDays: ['2026-12-09', '2026-12-10'] });
+    const withRecord = (owner: string | null) => {
+      const storage = new MemoryStorage();
+      storage.setItem(ACCOUNT_BOUNDARY_PROFILE_KEYS[0], profile('account-a'));
+      storage.setItem(TODAY_RECORD_KEY, record);
+      if (owner) storage.setItem(ACCOUNT_V2_LOCAL_OWNER_KEY, JSON.stringify({ version: 1, accountId: owner }));
+      return storage;
+    };
+    expect(ACCOUNT_BOUNDARY_PROFILE_KEYS).not.toContain(TODAY_RECORD_KEY);
+
+    // Clearing this browser: deleting the owning account with browser removal, or removing all Zodiacs data.
+    const cleared = withRecord(ACCOUNT_A);
+    expect(clearAccountDataFromDevice(cleared, ACCOUNT_A).ok).toBe(true);
+    expect(cleared.getItem(TODAY_RECORD_KEY)).toBeNull();
+    const completed = withRecord(ACCOUNT_A);
+    expect(completeDeletedAccountLocalData(completed, ACCOUNT_A, true).ok).toBe(true);
+    expect(completed.getItem(TODAY_RECORD_KEY)).toBeNull();
+    const everything = withRecord(ACCOUNT_A);
+    expect(clearAllZodiacsDataFromDevice(everything, new MemoryStorage()).ok).toBe(true);
+    expect(everything.getItem(TODAY_RECORD_KEY)).toBeNull();
+
+    // A refused clear, keeping the charts, an account switch and sign-out keeping charts leave it.
+    for (const owner of [null, ACCOUNT_B]) {
+      const refused = withRecord(owner);
+      expect(clearAccountDataFromDevice(refused, ACCOUNT_A).ok).toBe(false);
+      expect(refused.getItem(TODAY_RECORD_KEY)).toBe(record);
+    }
+    const retained = withRecord(ACCOUNT_A);
+    expect(completeDeletedAccountLocalData(retained, ACCOUNT_A, false).ok).toBe(true);
+    expect(retained.getItem(TODAY_RECORD_KEY)).toBe(record);
+    const switched = withRecord(ACCOUNT_A);
+    expect(isolateLocalProfileForAccountSwitch(switched, ACCOUNT_A, ACCOUNT_B).ok).toBe(true);
+    expect(switched.getItem(TODAY_RECORD_KEY)).toBe(record);
+    const signedOut = withRecord(ACCOUNT_A);
+    expect(retainCurrentAccountProfile(signedOut, ACCOUNT_A)).toBe(true);
+    expect(signedOut.getItem(TODAY_RECORD_KEY)).toBe(record);
   });
 
   it('records a content-free Living Chart clear request before device cleanup returns', () => {

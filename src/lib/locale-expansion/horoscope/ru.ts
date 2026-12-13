@@ -769,6 +769,7 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
         `В этом квартале всё вращается вокруг тем ${THEME_GEN[h]}.`,
         `В эти месяцы в центре внимания окажутся ${THEME[h]}.`,
         `Этот квартал делает акцент на темах ${THEME_GEN[h]}.`,
+        `Три месяца подряд на первом плане будут ${THEME[h]}.`,
       ], index, idx(s));
       return {
         heading: `С ${MONTH_GEN[from]} по ${MONTH_NOM[to]}: ${short}`,
