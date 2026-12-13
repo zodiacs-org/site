@@ -77,13 +77,29 @@ const SHORT: Record<number, string> = {
   12: 'Descanso y retiro',
 };
 
+/** El ámbito de cada casa en pocas palabras, para situar una fecha del año sin repetir su tema entero. */
+const AREA: Record<number, string> = {
+  1: 'tu imagen',
+  2: 'el dinero',
+  3: 'los mensajes y el entorno',
+  4: 'el hogar y la familia',
+  5: 'el placer y la creatividad',
+  6: 'el trabajo diario',
+  7: 'la pareja y los acuerdos',
+  8: 'el dinero compartido',
+  9: 'los viajes y el estudio',
+  10: 'la carrera',
+  11: 'las amistades y los grupos',
+  12: 'el descanso',
+};
+
 /** Un primer paso concreto por casa. */
 const ADVICE: Record<number, string> = {
   1: 'Di qué quieres empezar antes de reaccionar a lo que proponen los demás.',
   2: 'Escribe tres cosas que de verdad valoras y mira si tu día les deja espacio.',
   3: 'Contesta el mensaje pendiente y deja por escrito lo que se acordó.',
   4: 'Mira qué necesitas en casa y resérvale tiempo antes de aceptar otro plan.',
-  5: 'Dedica un rato a algo que hagas solo por gusto, sin pensar en el resultado.',
+  5: 'Dedica un rato a algo que hagas solo porque quieres, sin pensar en el resultado.',
   6: 'Ordena la lista del día y quita una tarea que no te corresponde.',
   7: 'Habla claro con la otra persona y pregunta en lugar de suponer.',
   8: 'Separa lo que es tuyo, lo que es compartido y lo que se debe.',
@@ -96,7 +112,7 @@ const ADVICE: Record<number, string> = {
 /** Una segunda mirada a la misma casa, para no repetir el consejo. */
 const REFINE: Record<number, string> = {
   1: 'Un cambio pequeño en cómo te presentas dice más que un gran anuncio.',
-  2: 'Lo que te da estabilidad no siempre es lo que más se ve; revisa tus prioridades con calma.',
+  2: 'Lo importante no siempre es lo que más se ve; revisa tus prioridades con calma.',
   3: 'Relee lo que envías: una palabra mal puesta puede costar una tarde.',
   4: 'Arregla una cosa concreta de la casa en vez de planear una reforma entera.',
   5: 'Deja que el juego sea juego; no todo tiene que convertirse en proyecto.',
@@ -117,8 +133,8 @@ const LOVE: Record<number, string> = {
   4: 'La calma en casa es la base: cuida el espacio que comparten.',
   5: 'Hay ganas de disfrutar; propón un plan que los haga reír a los dos.',
   6: 'El amor también está en lo cotidiano: repartir tareas sin llevar la cuenta.',
-  7: 'La pareja pide trato de igual a igual; escucha antes de responder.',
-  8: 'La confianza crece cuando hablas de lo que de verdad te importa.',
+  7: 'En la relación, escuchar antes de responder vale más que tener razón.',
+  8: 'La cercanía crece cuando hablas de lo que de verdad te importa.',
   9: 'Abre la relación a algo nuevo: un lugar, una idea, un tema distinto.',
   10: 'Cuida que el trabajo no ocupe todo el espacio que le toca a la otra persona.',
   11: 'La amistad es parte del amor ahora; los planes en grupo ayudan.',
@@ -132,7 +148,7 @@ const WORK: Record<number, string> = {
   3: 'Los correos, las llamadas y los trámites piden orden y respuesta rápida.',
   4: 'Organiza el lugar desde donde trabajas para que no te robe energía.',
   5: 'Un proyecto creativo o una propuesta propia merece tu mejor hora.',
-  6: 'Ordena procesos y plazos; la constancia rinde más que el esfuerzo puntual.',
+  6: 'Ordena procesos y plazos; la constancia cuenta más que el esfuerzo puntual.',
   7: 'Negocia con claridad: socios, clientes y acuerdos firmados.',
   8: 'Mira deudas, recursos compartidos y lo que depende de otros.',
   9: 'Formarte, publicar o llegar a un público nuevo da resultado a largo plazo.',
@@ -144,7 +160,7 @@ const WORK: Record<number, string> = {
 /** Una segunda mirada laboral a la misma casa, para no repetir la primera. */
 const WORK_MORE: Record<number, string> = {
   1: 'Preséntate en la reunión con una propuesta concreta, no solo con disponibilidad.',
-  2: 'Fíjate en qué tareas te dan estabilidad y cuáles solo te ocupan tiempo.',
+  2: 'Fíjate en qué tareas te hacen avanzar y cuáles solo te ocupan tiempo.',
   3: 'Un correo claro hoy evita tres aclaraciones mañana.',
   4: 'Marca la hora en que termina tu jornada y respétala.',
   5: 'Presenta tu idea aunque no esté perfecta; el borrador también cuenta.',
@@ -187,6 +203,22 @@ const YEAR: Record<string, string> = {
   capricorn: 'Este año confirma lo que has construido y señala qué estructura ya no te hace falta.',
   aquarius: 'Este año une tus ideas con la gente adecuada: los proyectos crecen en compañía.',
   pisces: 'Este año te ayuda a dar forma a lo que intuyes, con límites que te protejan.',
+};
+
+/** La pregunta de cada signo para las tres fechas del año, distinta de lo que su página ya dice. */
+const YEAR_QUESTION: Record<string, string> = {
+  aries: '¿qué decisión tomaste a tiempo y cuál por impaciencia?',
+  taurus: '¿qué gasto de tiempo o de dinero te dio tranquilidad?',
+  gemini: '¿qué aprendiste que ya puedes explicar en dos frases?',
+  cancer: '¿qué pediste para ti, y no solo para los demás?',
+  leo: '¿a quién le diste el mérito que le tocaba?',
+  virgo: '¿qué tarea delegaste y cuál sigues haciendo tú por costumbre?',
+  libra: '¿qué decisión tomaste sin esperar a que todos estuvieran de acuerdo?',
+  scorpio: '¿qué sospecha resultó cierta y cuál no?',
+  sagittarius: '¿qué opinión tuya cambió con lo que viste?',
+  capricorn: '¿qué compromiso aceptaste y cuál podrías haber rechazado?',
+  aquarius: '¿qué experiencia tuya podría repetir otra persona siguiendo tus pasos?',
+  pisces: '¿qué sentimiento llegaste a convertir en una petición o en una pausa?',
 };
 
 const KIND_LOVE: Record<string, string> = {
@@ -271,10 +303,26 @@ function houseIn(house: number): string {
   return `tu ${ORDINAL[house]} casa`;
 }
 
-/** "la Luna está en Escorpio, en tu cuarta casa" */
+/** "la Luna está en Escorpio, en tu cuarta casa"; "Saturno sigue retrógrado en Aries, en tu décima casa". */
 function positionClause(fact: PositionFact): string {
-  const rx = fact.retrograde ? ` ${rxWord(fact.body)}` : '';
-  return `${subject(fact.body)}${rx} está en ${sign(fact.sign)}, en ${houseIn(fact.house)}`;
+  const verb = fact.retrograde ? `sigue ${rxWord(fact.body)}` : 'está';
+  return `${subject(fact.body)} ${verb} en ${sign(fact.sign)}, en ${houseIn(fact.house)}`;
+}
+
+/**
+ * Las posiciones como lista, con los cuerpos del mismo signo juntos:
+ * "la Luna y Mercurio en Escorpio", no "la Luna en Escorpio y Mercurio en Escorpio".
+ */
+function placesList(facts: PositionFact[]): string {
+  const groups: Array<{ sign: string; names: string[] }> = [];
+  for (const fact of facts) {
+    const name = `${subject(fact.body)}${fact.retrograde ? ` ${rxWord(fact.body)}` : ''}`;
+    const group = groups.find((entry) => entry.sign === fact.sign);
+    if (group) group.names.push(name);
+    else groups.push({ sign: fact.sign, names: [name] });
+  }
+  const and = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} y ${items.at(-1)}` : items[0] ?? '');
+  return and(groups.map((group) => `${and(group.names)} en ${sign(group.sign)}`));
 }
 
 /** Frase sobre un evento, sin la fecha. */
@@ -397,7 +445,7 @@ function eventMeaning(fact: EventFact, used?: Set<string>): string {
   return freshVariant(lines, pool, seed, used);
 }
 
-function factSentence(fact: Fact, when: 'today' | 'tomorrow' | 'dated', used?: Set<string>): string {
+function factSentence(fact: Fact, when: 'tomorrow' | 'dated', used?: Set<string>): string {
   if (fact.kind === 'position') {
     const lead = when === 'tomorrow' ? 'Mañana ' : '';
     return `${cap(`${lead}${positionClause(fact)}`)}.`;
@@ -437,6 +485,9 @@ function tomorrow(ctx: PeriodContext): LocalizedPassage[] {
   const advise = adviser();
   const stated = new Set<string>();
   const key = (fact: Fact) => (fact.kind === 'position' ? `${fact.body}:${fact.sign}:${fact.retrograde}` : `${fact.eventKind}:${fact.at}`);
+  const used = new Set<string>();
+  // Solo la primera posición de la página lleva "Mañana": toda la página habla de mañana.
+  let led = false;
   return ctx.passages.map(({ facts, index }) => {
     const h = firstHouse(facts);
     let advice = advise(h);
@@ -444,12 +495,16 @@ function tomorrow(ctx: PeriodContext): LocalizedPassage[] {
     const repeated = facts.filter((fact): fact is PositionFact => fact.kind === 'position' && stated.has(key(fact)));
     const fresh = facts.filter((fact) => !repeated.includes(fact as PositionFact));
     facts.forEach((fact) => stated.add(key(fact)));
-    const sentences = fresh.map((fact) => factSentence(fact, fact.kind === 'position' ? 'tomorrow' : 'dated'));
+    const sentences = fresh.map((fact) => {
+      if (fact.kind !== 'position') return factSentence(fact, 'dated', used);
+      const lead = !led;
+      led = true;
+      return factSentence(fact, lead ? 'tomorrow' : 'dated');
+    });
     if (repeated.length) {
-      const places = repeated.map((fact) => `${subject(fact.body)}${fact.retrograde ? ` ${rxWord(fact.body)}` : ''} en ${sign(fact.sign)}`);
-      const joined = places.length > 1 ? `${places.slice(0, -1).join(', ')} y ${places.at(-1)}` : places[0];
+      const joined = placesList(repeated);
       if (advice) advice = `Con ${joined}, ${advice.charAt(0).toLowerCase()}${advice.slice(1)}`;
-      else sentences.push(`${cap(joined)} siguen marcando el día.`.replace(/siguen/u, places.length > 1 ? 'siguen' : 'sigue'));
+      else sentences.push(`${cap(joined)} ${repeated.length > 1 ? 'siguen' : 'sigue'} marcando el día.`);
     }
     if (index === 0) {
       return { text: `${sentences.join(' ')} Eso pone en primer plano ${THEME[h]}. ${advice} ${KEY[s]}` };
@@ -462,7 +517,7 @@ function tomorrow(ctx: PeriodContext): LocalizedPassage[] {
 }
 
 const CLOSE_TOMORROW = [
-  'Prepara esta noche el primer paso, y el día empezará más ligero.',
+  'Prepara esta noche el primer paso y el día empezará más ligero.',
   'Anota hoy lo que no quieres olvidar mañana.',
   'Si algo puede esperar a pasado mañana, déjalo esperar.',
   'Empieza por lo que depende solo de ti.',
@@ -515,31 +570,38 @@ const CLOSE_MONTH = [
 function love(ctx: PeriodContext): LocalizedPassage[] {
   const s = ctx.sign;
   const line = once();
+  const used = new Set<string>();
   return ctx.passages.map(({ facts, index }) => {
     const h = firstHouse(facts);
-    const sentences = facts.map((fact) => factSentence(fact, 'dated')).join(' ');
+    const sentences = facts.map((fact) => factSentence(fact, 'dated', used)).join(' ');
     if (index === 0) return { text: `${sentences} ${line(LOVE[h])} ${KIND_LOVE[s]}` };
-    const start = (idx(s) + h) % LOVE_CLOSE.length;
+    // Las líneas de cierre giran con el signo y el día, no con la casa: la casa de la Luna sumada al signo da el mismo
+    // número para los doce signos, y cuando Venus y la Luna comparten signo los doce cerraban igual (ZOD-448).
+    const start = (idx(s) + Number(ctx.from.slice(8, 10))) % LOVE_CLOSE.length;
     const closers = [...LOVE_CLOSE.slice(start), ...LOVE_CLOSE.slice(0, start)];
-    return { text: `${sentences} El clima emocional se mueve hacia ${THEME[h]}. ${line(...closers, LOVE[h])}` };
+    // Primero la línea de la casa hacia la que se inclina el clima; las de cierre, si esa ya salió. "Se inclina", no
+    // "se mueve": la casa 12 ya dice "lo que se mueve por dentro".
+    return { text: `${sentences} El clima emocional se inclina hacia ${THEME[h]}. ${line(LOVE[h], ...closers)}` };
   });
 }
 
 const LOVE_CLOSE = [
   'Una pregunta sincera aclara más que una suposición.',
-  'Fíjate en si la respuesta de la otra persona hace el espacio compartido más fácil.',
-  'No hace falta resolverlo todo hoy; basta con no esconderlo.',
+  'Escucha la respuesta de la otra persona antes de sacar conclusiones.',
+  'No hace falta resolverlo todo hoy; basta con no callar lo que sientes.',
   'Di lo que necesitas con una frase sencilla.',
 ];
 
 function career(ctx: PeriodContext): LocalizedPassage[] {
   const s = ctx.sign;
   const line = once();
+  const used = new Set<string>();
   return ctx.passages.map(({ facts, index }) => {
     const h = firstHouse(facts);
-    const sentences = facts.map((fact) => factSentence(fact, 'dated')).join(' ');
+    const sentences = facts.map((fact) => factSentence(fact, 'dated', used)).join(' ');
     if (index === 0) return { text: `${sentences} ${line(WORK[h], WORK_MORE[h])} ${KIND_WORK[s]}` };
-    return { text: `${sentences} El trabajo también mira hacia ${THEME[h]}. ${line(WORK[h], WORK_MORE[h])}` };
+    // Not "El trabajo también mira hacia el trabajo diario": the sixth house's theme already names work.
+    return { text: `${sentences} En lo laboral, también entran en juego ${THEME[h]}. ${line(WORK[h], WORK_MORE[h])}` };
   });
 }
 
@@ -578,11 +640,77 @@ function quarterHouses(passages: PeriodContext['passages']): Map<number, number>
   return chosen;
 }
 
-function datedList(facts: Fact[]): string {
+/** Un evento de la página, para no explicarlo dos veces. */
+const eventKey = (fact: EventFact) => `${fact.eventKind}:${fact.eventType ?? ''}:${fact.body ?? ''}:${fact.at}`;
+
+/**
+ * Dónde cae una fecha que no lleva su sentido detrás, en pocas palabras y en formas que se turnan por la página: el
+ * primer ámbito que el trimestre aún no nombró, o la vuelta a uno que ya nombró (ZOD-448). `tidy` contrae "de el".
+ */
+const AREA_FIRST: Array<(house: number) => string> = [
+  (house) => `, en el terreno de ${AREA[house]}`,
+  (house) => `, en el ámbito de ${AREA[house]}`,
+  (house) => `, en lo que toca a ${AREA[house]}`,
+];
+const AREA_AGAIN: Array<(house: number) => string> = [
+  (house) => `, de nuevo en el terreno de ${AREA[house]}`,
+  (house) => `, otra vez en el ámbito de ${AREA[house]}`,
+  (house) => `, una vez más en lo que toca a ${AREA[house]}`,
+];
+
+/**
+ * Las fechas de un trimestre. Un trimestre nombra cada tema una vez: si las casas del evento ya salieron en el
+ * trimestre (la frase de entrada nombra la suya) o el evento ya se explicó en la página, la fecha dice solo dónde cae,
+ * en pocas palabras; una fecha en el mismo ámbito que la frase anterior dice "en ese mismo terreno".
+ */
+function datedList(facts: Fact[], used: Set<string>, named: Set<number>, explained: Set<string>, turn: { first: number; again: number }): string {
+  let previous = [...named][0] ?? 0;
+  let same = 0;
   return facts
     .filter((fact): fact is EventFact => fact.kind === 'event')
-    .map((fact) => `El ${date(fact.at)} ${eventClause(fact)}. ${eventMeaning(fact)}`)
+    .map((fact) => {
+      const dated = `El ${date(fact.at)} ${eventClause(fact)}`;
+      const houses = fact.houses.filter(Boolean);
+      const house = houses[0] ?? 0;
+      if (!explained.has(eventKey(fact)) && !houses.every((h) => named.has(h))) {
+        const meaning = eventMeaning(fact, used);
+        if (meaning) {
+          explained.add(eventKey(fact));
+          for (const h of houses) named.add(h);
+          previous = house;
+          return `${dated}. ${meaning}`;
+        }
+      }
+      let where = '';
+      if (house && house === previous) {
+        where = same % 2 === 0 ? ', en ese mismo terreno' : ', también en ese terreno';
+        same += 1;
+      } else if (house) {
+        const again = named.has(house);
+        const forms = again ? AREA_AGAIN : AREA_FIRST;
+        const n = again ? turn.again++ : turn.first++;
+        where = forms[n % forms.length](house);
+        named.add(house);
+      }
+      if (house) previous = house;
+      return `${dated}${where}.`;
+    })
     .join(' ');
+}
+
+/** El evento en pocas palabras, entre paréntesis: "eclipse de Sol en Acuario", "Júpiter entra en Virgo". */
+function eventShort(fact: EventFact): string {
+  if (fact.eventKind === 'lunation' || fact.eventKind === 'eclipse') {
+    const noun = eventNoun(fact);
+    return noun.startsWith('Eclipse') ? `e${noun.slice(1)}` : noun;
+  }
+  return eventClause(fact);
+}
+
+/** "el 10 de enero (…), el 26 de julio (…) y el 24 de diciembre (…)" */
+function dateRun(events: EventFact[]): string {
+  const dates = events.map((fact) => `el ${date(fact.at)} (${eventShort(fact)})`);
+  return dates.length > 1 ? `${dates.slice(0, -1).join(', ')} y ${dates.at(-1)}` : dates.join('');
 }
 
 const THEMED_HEADINGS = [
@@ -594,7 +722,7 @@ const THEMED_HEADINGS = [
 
 const THEMED_LEADS = [
   'En los afectos, cuenta lo que se puede ver: una petición, un acuerdo que se revisa, un tiempo protegido.',
-  'En el trabajo y el dinero, mide la capacidad, los plazos y lo que entregas, no solo las ganas.',
+  'Para el trabajo y el dinero, mide la capacidad, los plazos y lo que entregas, no solo las ganas.',
   'En casa y en el descanso, protege lo básico: sueño, espacio y tiempo sin obligaciones.',
   'En lo personal, el crecimiento sirve cuando cambia una decisión concreta.',
 ];
@@ -604,11 +732,16 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
   const name = sign(s);
   const houses = quarterHouses(ctx.passages);
   const line = once();
+  // Lo que la página ya dijo: el sentido de un evento no se repite en el año (ZOD-448), ni el evento se explica dos veces.
+  const used = new Set<string>();
+  const explained = new Set<string>();
+  const turn = { first: idx(s), again: idx(s) };
   return ctx.passages.map(({ facts, index }) => {
     const events = facts.filter((fact): fact is EventFact => fact.kind === 'event');
     if (index === 0) {
       const first = events[0];
-      const firstText = first ? ` La primera fecha que conviene marcar es el ${date(first.at)}: ${eventClause(first)}. ${eventMeaning(first)}` : '';
+      if (first) explained.add(eventKey(first));
+      const firstText = first ? ` La primera fecha que conviene marcar es el ${date(first.at)}: ${eventClause(first)}. ${eventMeaning(first, used)}` : '';
       return { heading: `El ${year} de ${name}`, text: `${YEAR[s]}${firstText}` };
     }
     if (index >= 1 && index <= 4) {
@@ -618,22 +751,26 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
         `Este trimestre gira en torno a ${THEME[h]}.`,
         `El foco de estos meses está en ${THEME[h]}.`,
         `Aquí el peso cae sobre ${THEME[h]}.`,
+        `Estos tres meses ponen en primer plano ${THEME[h]}.`,
       ], index, idx(s));
       return {
         heading: `De ${monthName(L, from)} a ${monthName(L, to)}: ${SHORT[h].toLowerCase()}`,
-        text: `${lead} ${datedList(facts)} ${line(REFINE[h], ADVICE[h])}`.trim(),
+        text: `${lead} ${datedList(facts, used, new Set([h]), explained, turn)} ${line(REFINE[h], ADVICE[h])}`.trim(),
       };
     }
     if (index >= 5 && index <= 8) {
       const k = index - 5;
       const extra = k === 0 ? KIND_LOVE[s] : k === 1 ? KIND_WORK[s] : k === 3 ? KEY[s] : '';
-      return { heading: THEMED_HEADINGS[k], text: `${THEMED_LEADS[k]} ${extra} ${datedList(facts)}`.replace(/\s+/g, ' ').trim() };
+      // Estas fechas ya salieron con su sentido en los trimestres: aquí van juntas en una frase, sin repetirlas.
+      const dates = events.length
+        ? `${events.length > 1 ? 'Las fechas que cuentan aquí son' : 'La fecha que cuenta aquí es'} ${dateRun(events)}.`
+        : '';
+      return { heading: THEMED_HEADINGS[k], text: `${THEMED_LEADS[k]} ${extra} ${dates}`.replace(/\s+/g, ' ').trim() };
     }
-    const dates = events.map((fact) => `el ${date(fact.at)} (${eventClause(fact)})`);
-    const joined = dates.length > 1 ? `${dates.slice(0, -1).join(', ')} y ${dates.at(-1)}` : dates.join('');
     return {
       heading: 'Tres fechas para repasar el año',
-      text: `Apunta tres fechas para revisar cómo va el año: ${joined}. En cada una, anota qué cambió y qué quieres mantener.`,
+      // Termina en una pregunta de cada signo: la instrucción de las fechas era la última frase de los doce (ZOD-448).
+      text: `Apunta tres fechas para revisar cómo va el año: ${dateRun(events)}. En cada una, anota qué cambió y qué quieres mantener. Y una pregunta pensada para ${name}: ${YEAR_QUESTION[s]}`,
     };
   });
 }
@@ -745,12 +882,14 @@ export const es: HoroscopeLocaleModule = {
         a: 'De las posiciones calculadas de los planetas y la Luna para estas fechas. Cada frase se apoya en un dato del cielo, y la lista que sigue a la lectura los muestra todos; las casas se cuentan desde tu signo solar.',
       },
       {
-        q: surface === 'weekly' ? '¿Qué semana cubre?' : surface === 'monthly' ? '¿Qué mes cubre?' : '¿Cuándo se actualiza?',
+        q: surface === 'weekly' ? '¿Qué semana cubre?' : surface === 'monthly' ? '¿Qué mes cubre?' : surface === 'yearly-2027' ? '¿Qué periodo cubre?' : '¿Cuándo se actualiza?',
         a: surface === 'weekly'
           ? 'La semana va de lunes a domingo en horario UTC y se renueva cada lunes.'
           : surface === 'monthly'
             ? 'Cubre el mes natural en UTC; el del mes siguiente se publica el día 1.'
-            : 'Se recalcula cada día con el mismo cielo que usa la edición diaria.',
+            : surface === 'yearly-2027'
+              ? 'Cubre todo 2027, del 1 de enero al 31 de diciembre, con las fechas en UTC.'
+              : 'Se recalcula cada día con el mismo cielo que usa la edición diaria.',
       },
       {
         q: '¿Sirve si no conozco mi hora de nacimiento?',
