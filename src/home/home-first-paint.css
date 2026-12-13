@@ -60,11 +60,12 @@ html[data-local-chrome-typography][lang='en'] {
 .hero__poster,
 .hero__video {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  inset: 0 0 0 auto;
+  width: 68%;
   height: 100%;
   object-fit: cover;
-  object-position: center 42%;
+  object-position: center;
+  mask-image: linear-gradient(90deg, transparent, black 28%);
   transform: scale(1.035);
   transform-origin: center;
 }
@@ -110,9 +111,8 @@ html[data-local-chrome-typography][lang='en'] {
   inset: 0;
   z-index: 1;
   background:
-    linear-gradient(90deg, rgba(6, 7, 9, 0.92) 0%, rgba(6, 7, 9, 0.72) 30%, rgba(6, 7, 9, 0.18) 62%, rgba(6, 7, 9, 0) 80%),
-    linear-gradient(0deg, rgba(6, 7, 9, 0.85) 0%, rgba(6, 7, 9, 0) 42%),
-    linear-gradient(180deg, rgba(6, 7, 9, 0.42) 0%, rgba(6, 7, 9, 0) 16%);
+    linear-gradient(90deg, #070911 4%, #0a0c13fa 31%, #0a0c13b8 42%, transparent 56%),
+    linear-gradient(0deg, #060709cf, transparent 18%, transparent 84%, #06070966);
 }
 
 .hero__content {
@@ -209,16 +209,34 @@ html[data-local-chrome-typography][lang='en'] {
 .home-sky .skyticker > * { flex: none; }
 .home-sky__link { flex: none; font-size: 0.875rem; }
 
+@media (min-width: 761px) and (max-width: 1100px) {
+  .hero__poster,
+  .hero__video {
+    top: 50%;
+    translate: 0 -50%;
+    width: 62%;
+    height: auto;
+    aspect-ratio: 6 / 5;
+    mask-image: linear-gradient(90deg, transparent, black 26%), linear-gradient(transparent, black 14%, black 84%, transparent);
+    mask-composite: intersect;
+  }
+  .hero__title { font-size: 6.7vw; }
+  .hero__sub { max-width: 42vw; }
+}
 @media (max-width: 760px) {
   .hero__credit { display: none; }
   .hero.container { width: min(100% - 16px, 1440px); }
   .hero__frame { min-height: clamp(540px, calc(100svh - 56px), 760px); border-radius: 24px; }
-  /* Phones: the earlier framing of the hero art, centred on the sign band. */
-  .hero__poster { object-position: center 42%; }
-  .hero__scrim {
-    background: linear-gradient(180deg, rgba(6, 7, 9, 0.58) 0%, rgba(6, 7, 9, 0.34) 30%, rgba(6, 7, 9, 0.22) 56%, rgba(6, 7, 9, 0.70) 88%, rgba(6, 7, 9, 0.88) 100%);
+  .hero__frame { --painting: clamp(316px, min(95vw, 46svh), 440px); }
+  .hero__poster,
+  .hero__video {
+    top: calc(24px + env(safe-area-inset-top));
+    width: 100%;
+    height: var(--painting);
+    mask-image: linear-gradient(transparent, black 14%, black 76%, transparent);
   }
-  .hero__content { padding: calc(clamp(96px, 15svh, 120px) + env(safe-area-inset-top)) 20px 26px; }
+  .hero__scrim { background: none; }
+  .hero__content { padding: calc(var(--painting) - 16px + env(safe-area-inset-top)) 20px 26px; }
   .hero__title { font-size: clamp(2.6rem, 13vw, 3.3rem); }
   .hero__sub { margin-top: 16px; font-size: 1.02rem; }
   .hero__ctas { flex-direction: column; align-items: stretch; width: 100%; margin-top: 22px; }

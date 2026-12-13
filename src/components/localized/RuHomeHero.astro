@@ -28,14 +28,14 @@ const { title, sub, cta, horoscope, horoscopeHref, englishCue, trust, credit, pa
     <picture>
       <source
         media="(max-width: 719px)"
-        srcset="/assets/hero/zodiacs-hero-poster-ru-mobile-v6.avif"
+        srcset="/assets/hero/zodiacs-hero-poster-ru-mobile-v7.avif"
         type="image/avif"
       />
       <img
         class="lhero__poster hero-ru__poster"
-        src="/assets/hero/zodiacs-hero-poster-ru-v6.avif"
-        width="1440"
-        height="810"
+        src="/assets/hero/zodiacs-hero-poster-ru-v7.avif"
+        width="1152"
+        height="960"
         loading="eager"
         fetchpriority="high"
         alt=""
@@ -54,8 +54,8 @@ const { title, sub, cta, horoscope, horoscopeHref, englishCue, trust, credit, pa
       tabindex="-1"
       data-hero-video-ru
     >
-      <source data-src="/assets/hero/zodiacs-hero-v6-av1.mp4" type='video/mp4; codecs="av01.0.08M.08"' />
-      <source data-src="/assets/hero/zodiacs-hero-v6.mp4" type="video/mp4" />
+      <source data-src="/assets/hero/zodiacs-hero-v7-av1.mp4" type='video/mp4; codecs="av01.0.05M.08"' />
+      <source data-src="/assets/hero/zodiacs-hero-v7.mp4" type="video/mp4" />
     </video>
     <div class="lhero__scrim" aria-hidden="true"></div>
     <div class="lhero__content">
@@ -210,7 +210,7 @@ const { title, sub, cta, horoscope, horoscopeHref, englishCue, trust, credit, pa
         try { sessionStorage.setItem('zodiacs:motion-paused', manuallyPaused ? '1' : '0'); } catch (_) {}
         toggle.setAttribute('aria-pressed', String(manuallyPaused));
         p.dataset.heroMotion = manuallyPaused || reducedQuery.matches ? 'static' : 'drift';
-        if (manuallyPaused) { playAttempt += 1; playPending = false; v.pause(); v.classList.remove('is-playing'); v.dataset.heroPlayback = 'paused'; }
+        if (manuallyPaused) { playAttempt += 1; playPending = false; v.pause(); v.dataset.heroPlayback = 'paused'; }
         else { playbackRequested = true; tryPlay(); }
       });
       p.dataset.heroMotion = reducedQuery.matches || manuallyPaused ? 'static' : 'drift';
@@ -293,9 +293,5 @@ const { title, sub, cta, horoscope, horoscopeHref, englishCue, trust, credit, pa
       will-change: transform;
     }
     .hero-ru__poster[data-hero-visible='false'] { animation-play-state: paused; }
-  }
-  /* The Russian phone poster is already a portrait cut of the frame. */
-  @media (max-width: 719px) {
-    .hero-ru__poster { object-position: center 42%; }
   }
 </style>
