@@ -45,10 +45,27 @@ After the independent review of the pull request (head aee63623):
 
 Agreement and contractions ("na sua oitava casa", "Vênus segue retrógrada", "Vênus fica retrógrada", "faz oposição ao Sol", "à 01:…" against "às …"), "você" throughout, "1º" for the first of the month, no dashes and no leftover English: right. The year page already kept a memory of the meanings it had given, so no meaning repeats; the repeats were the dated sentences of the themed sections (finding 1). No money advice, betting, health or guarantee wording; the love copy speaks to an adult about "a outra pessoa" or "vocês" and never addresses a child. Every one of the forty-eight pages carries "Confiança da leitura 40%" once, with the approved note "o quanto são detalhados" unchanged.
 
+## Read again on the edition of 13 December 2026
+
+As for Spanish, the forty-eight Portuguese pages were built again on main 3e11e862 with this branch, on the edition of 13 December 2026 (tomorrow is 14 December), and read again: two full pages of each family in the built HTML (Libra and Leo tomorrow, Virgo and Taurus love, Aries and Scorpio career, Leo and Capricorn 2027) and every passage of all twelve signs as the writers print them for this edition. The 4 December fixes are in the built text ("segue retrógrado", "Amanhã" on the first position only, "Na vida profissional, também entram em jogo", the themed sections' dates in one sentence, "Para o trabalho e o dinheiro", "Uma conversa simples vale mais que qualquer declaração grandiosa."). No dash, no leftover English, and "Confiança da leitura 40%" once on each of the forty-eight pages.
+
+| # | Seen | Problem | Fix |
+|---|---|---|---|
+| 1 | Tomorrow, Libra: "Isso traz para o primeiro plano o prazer, o romance e o que você cria por gosto. Separe um tempo para algo que você faça só por gosto, sem pensar no resultado." | The fifth house's first step said its own theme's "por gosto" again | "Separe um tempo para algo que você faça só porque quer, sem pensar no resultado." |
+| 2 | Second house: "Pense no que você valoriza de verdade e deixe isso guiar a próxima escolha." and "Repare no que traz estabilidade ao seu dia e proteja isso primeiro." after "… o que você valoriza e o que traz estabilidade" | Both lines echoed their own theme | "Deixe que as suas prioridades, e não a pressa, guiem a próxima escolha." and "Repare no que mantém o seu dia de pé e proteja isso primeiro." |
+| 3 | Career, Scorpio: "Organize processos e prazos; a constância rende mais que o esforço pontual. No trabalho, Escorpião rende quando pode investigar a fundo." | "rende" twice in a row, as the Spanish Cancer page had on 4 December; the fourth house's second line ("trabalho levado para lá rende menos") could meet the sign's "rende" too | "a constância conta mais que o esforço pontual" and "levar trabalho para lá custa mais do que parece" |
+| 4 | 2027, all twelve pages: the first and the last quarter opened with the same frame | Three opening frames for four quarters | A fourth: "Nestes três meses, o destaque vai para …" |
+| 5 | 2027, Leo, "De janeiro a março": "O foco destes meses está nos seus recursos, no que você valoriza e no que traz estabilidade. … Hora de revisar os seus recursos, o que você valoriza e o que traz estabilidade … Traz uma mudança de rumo nos seus recursos, no que você valoriza e no que traz estabilidade …" | A quarter could name one house theme three times, and the opening's first date was explained again in the first quarter | A quarter names each house theme once (its opening names its own) and an event is explained once on the page; a later date in a house the quarter has named stands with its date alone |
+
+The tests are the Spanish ones: `no-repeats.test.ts` fails on each of these before the fix. Fixes 1 and 2 can change released pages too (the weekly and monthly pages close with the same lines): on this edition fix 1 changes the weekly pages of Cancer, Virgo and Libra and the monthly page of Leo. Those pages change with this release anyway and take a new sitemap date, 2026-12-13.
+
 ## Found and not changed
 
 - As in Spanish, a 2027 quarter can list several dates with no meaning once the page has used every wording of that event kind; the dates are right and no meaning repeats.
 - The tomorrow page's second position sentence carries no "amanhã" ("Mercúrio está em Escorpião, na sua oitava casa."); the page, its title and its kicker are about tomorrow, and the Spanish now does the same.
+- The tomorrow page's closing still names both house themes again ("o dia se divide entre dois assuntos: de um lado, …; do outro, …"), as written on 4 December. The English dated readings name each house theme once since 2026-12-10 (`HOUSE_THEME_ONCE_FROM`); the Portuguese writer does not yet.
+- A career page says "… está em Sagitário, na sua nona casa" twice when Mercury and the Sun share a sign (Aries, 13 December); "também" on the second would read better.
+- With fix 5 a year quarter lists more dates with no meaning; each date is right and stands in the sky list with its time.
 
 ## What an AI review cannot catch
 
