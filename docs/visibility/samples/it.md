@@ -15,51 +15,51 @@ Please mark each section and note any line you would rewrite (quote it, then you
 
 The English beside each text is the reading built from the same computed facts. The localized text is written from the facts, so it is not meant to match sentence by sentence.
 
-## Oroscopo di domani per il Leone, 2 dicembre
+## Oroscopo di domani per il Leone, 14 dicembre
 
 H1: Oroscopo di domani per il Leone
 
-Description: L’oroscopo di domani, 2 dicembre, per il Leone, scritto a partire dal cielo calcolato: posizioni, fasi lunari e date esatte, con le case contate dal tuo segno solare.
+Description: L’oroscopo di domani, 14 dicembre, per il Leone, scritto a partire dal cielo calcolato: posizioni, fasi lunari e date esatte, con le case contate dal tuo segno solare.
 
-Domani la Luna è in Vergine, nella tua seconda casa. In primo piano ci sono i tuoi valori, ciò che possiedi e ciò che ti dà stabilità. Chiediti che cosa ti fa sentire davvero al sicuro e dagli il primo posto nella giornata. Il Leone fa più effetto quando dietro la scena la sostanza è già pronta.
+Domani la Luna è in Acquario, nella tua settima casa. In primo piano ci sono la coppia, i soci e gli accordi a due. Parla chiaro con l’altra persona e fai domande invece di dare le cose per scontate. Il Leone fa più effetto quando dietro la scena la sostanza è già pronta.
 
-> English: Decide tonight what tomorrow can cost in money, time, and attention, using the lead time to prepare the conditions around the decision before tomorrow begins. As the last quarter Moon develops, tomorrow’s foreground shifts toward your money, possessions, and priorities. For Leo, the useful test is to choose the contribution you would still value without applause.
+> English: Identify the agreement that needs a direct answer before the day gathers speed, using the lead time to prepare the conditions around the decision before tomorrow begins. As the waxing crescent Moon develops, tomorrow’s foreground shifts toward partners and one-to-one relationships.
 
-Domani Mercurio è in Scorpione, nella tua quarta casa. Chiediti di che cosa hai bisogno a casa e trova il tempo per occupartene.
+Domani Mercurio è in Sagittario, nella tua quinta casa. Ritagliati un’ora per qualcosa che fai solo per piacere, senza pensare al risultato.
 
-> English: Decide which home condition is essential and which preference can remain flexible; Mercury in Scorpio is one of the conditions shaping home, family, and your private life.
+> English: Pick the invitation, person, or draft you will meet with full attention; Mercury in Sagittarius is one of the conditions shaping creativity, romance, children, and enjoyment.
 
-Le posizioni di domani vanno lette insieme: da una parte i tuoi valori, dall’altra la casa e la famiglia. Guarda che cosa conta davvero per te in questo momento e lascia andare ciò che tieni solo per abitudine. Prepara stasera il primo passo: domani la giornata partirà più leggera.
+Le posizioni di domani vanno lette insieme: da una parte la coppia e gli accordi a due, dall’altra il piacere e la creatività. Un accordo è equo quando tutti e due sanno che cosa spetta a ciascuno. Prepara stasera il primo passo: domani la giornata partirà più leggera.
 
-> English: Connect your money, possessions, and priorities with home, family, and your private life; choose the contribution you would still value without applause.
+> English: Keep both areas in one plan, starting with partnerships and agreements: decide which agreement needs a direct question before tomorrow fills with assumptions. Choose the contribution you would still value without applause.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
-## Oroscopo settimanale per il Leone, dal 30 novembre
+## Oroscopo settimanale per il Leone, dal 7 al 13 dicembre
 
 H1: Oroscopo settimanale per il Leone
 
-Description: L’oroscopo della settimana dal 30 novembre al 6 dicembre per il Leone, scritto a partire dal cielo calcolato: posizioni, fasi lunari e date esatte, con le case contate dal tuo segno solare.
+Description: L’oroscopo della settimana dal 7 al 13 dicembre per il Leone, scritto a partire dal cielo calcolato: posizioni, fasi lunari e date esatte, con le case contate dal tuo segno solare.
 
-La settimana dal 30 novembre al 6 dicembre comincia con la Luna in Leone, che mette in luce la tua immagine, i nuovi inizi e il modo in cui ti presenti; verso giovedì si sposta sui messaggi e sulle commissioni, e si chiude sulla casa e sulla famiglia. Il Leone fa più effetto quando dietro la scena la sostanza è già pronta.
+La settimana dal 7 al 13 dicembre comincia con la Luna in Scorpione, nel settore della casa e della famiglia. Entro giovedì è già passata nel settore delle routine quotidiane. A fine settimana la Luna illumina il settore della coppia e degli accordi a due. Il Leone fa più effetto quando dietro la scena la sostanza è già pronta.
 
-> English: Give the week a center without making every moment orbit it. The week opens with your identity and how you present yourself, moves through messages, errands, siblings, and your local community by Thursday, and closes on home, family, and your private life. Give identity and first moves the first concrete move instead of asking one choice to settle all three areas at once.
+> English: Give the week a center without making every moment orbit it. The week opens with home, family, and your private life, moves through daily work, health routines, and responsibilities by Thursday, and closes on partners and one-to-one relationships. Give home and family the first concrete move instead of asking one choice to settle all three areas at once.
 
-Nei primi giorni contano soprattutto la tua immagine, i nuovi inizi e il modo in cui ti presenti. Di’ che cosa vuoi avviare prima di reagire a quello che propongono gli altri.
+Nei primi giorni contano soprattutto l’ambiente domestico, la famiglia e la tua vita privata. Chiediti di che cosa hai bisogno a casa e trova il tempo per occupartene.
 
-> English: Early in the week, turn toward your identity and how you present yourself: make your own position visible before reacting to the room, then decide what you want to begin, and what you are willing to be known for beginning. Keep the identity and first moves adjustment small enough to see what it changes before adding another.
+> English: Early in the week, turn toward home, family, and your private life: protect the conditions that make home and private life workable, then before agreeing to another plan, check what you need at home and make time for it. Keep the home and family adjustment small enough to see what it changes before adding another.
 
-A metà settimana l’attenzione si sposta sui messaggi, sulle commissioni e sulle persone che hai vicino. Rispondi al messaggio rimasto in sospeso e metti per iscritto quello che si è deciso.
+A metà settimana l’attenzione si sposta sulle incombenze di ogni giorno, sulle abitudini e sulle routine. Riordina la lista della giornata e togli un compito che non spetta a te.
 
-> English: By midweek, attention shifts to messages, errands, siblings, and your local community: clarify the message, route, or conversation closest to hand, then write the message plainly, confirm the route, and ask the question that would prevent avoidable confusion.
+> English: By midweek, attention shifts to daily work, health routines, and responsibilities: choose one change that would make your daily work easier, then remove one repeated snag from the routine before adding another promise to the week.
 
-Il 30 novembre alle 06:05 UTC il Sole forma un trigono con Saturno. Mette in relazione due ambiti: da una parte il piacere e la creatività, dall’altra lo studio e i viaggi. Le cose scorrono: buon momento per avanzare senza strappi.
+Il 7 dicembre alle 10:15 UTC Mercurio forma un trigono con Nettuno. L’aspetto collega il piacere e la creatività allo studio e ai viaggi. Le cose scorrono: buon momento per avanzare senza strappi.
 
-> English: At the exact contact, notice whether pleasure or creative work received time rather than good intentions. Sun trine Saturn connects creativity, romance, children, and enjoyment with travel, learning, beliefs, and long-term plans.
+> English: At the exact contact, notice whether pleasure or creative work received time rather than good intentions. Mercury trine Neptune connects creativity, romance, children, and enjoyment with travel, learning, beliefs, and long-term plans.
 
-La settimana si chiude con un tema in primo piano: l’ambiente domestico, la famiglia e la tua vita privata. Chiediti di che cosa hai bisogno a casa e trova il tempo per occupartene. Prima che cominci la settimana nuova, decidi che cosa non vuoi ripetere.
+La settimana si chiude con un tema in primo piano: la coppia, i soci e gli accordi a due. Parla chiaro con l’altra persona e fai domande invece di dare le cose per scontate. Prima che cominci la settimana nuova, decidi che cosa non vuoi ripetere.
 
-> English: The week closes with home, family, and your private life: protect the conditions that make home and private life workable, then before agreeing to another plan, check what you need at home and make time for it. For Leo, the final review is to choose the contribution you would still value without applause.
+> English: The week closes with partners and one-to-one relationships: put the agreement or disagreement directly on the table, then state the term that is still vague and give the other person a real chance to answer it. For Leo, the final review is to choose the contribution you would still value without applause.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -67,15 +67,15 @@ La settimana si chiude con un tema in primo piano: l’ambiente domestico, la fa
 
 H1: Oroscopo dell’amore per il Leone
 
-Description: L’oroscopo dell’amore, 1° dicembre, per il Leone, scritto a partire dal cielo calcolato: posizioni, fasi lunari e date esatte, con le case contate dal tuo segno solare.
+Description: L’oroscopo dell’amore, 13 dicembre, per il Leone, scritto a partire dal cielo calcolato: posizioni, fasi lunari e date esatte, con le case contate dal tuo segno solare.
 
-Venere è in Bilancia, nella tua terza casa. Una conversazione semplice vale più di qualsiasi grande gesto. In amore il Leone dà il meglio quando l’ammirazione è reciproca.
+Venere è in Scorpione, nella tua quarta casa. La calma in casa è la base: prenditi cura dello spazio che condividete. In amore il Leone dà il meglio quando l’ammirazione è reciproca.
 
-> English: Let a specific conversation replace assumptions. For Leo, warmth lands best when admiration travels in both directions. Venus brings messages, errands, siblings, and your local community into the relationship foreground.
+> English: Make emotional safety tangible in the shared environment. For Leo, warmth lands best when admiration travels in both directions. Venus brings home, family, and your private life into the relationship foreground.
 
-La Luna è in Vergine, nella tua seconda casa. Il clima affettivo si sposta verso i tuoi valori, ciò che possiedi e ciò che ti dà stabilità. Una domanda sincera chiarisce più di una supposizione.
+La Luna è in Acquario, nella tua settima casa. Il clima affettivo si sposta verso la coppia, i soci e gli accordi a due. Una domanda sincera chiarisce più di una supposizione.
 
-> English: Notice whether care is supported by consistent values and effort. Judge the response by consistent effort and shared values, not by reassurance alone. The Moon shifts the emotional weather toward your money, possessions, and priorities.
+> English: Treat reciprocity as an observable practice. Compare what was offered with what was returned instead of translating the response into a hidden riddle. The Moon shifts the emotional weather toward partners and one-to-one relationships.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -83,15 +83,15 @@ La Luna è in Vergine, nella tua seconda casa. Il clima affettivo si sposta vers
 
 H1: Oroscopo del lavoro per il Leone
 
-Description: L’oroscopo del lavoro, 1° dicembre, per il Leone, scritto a partire dal cielo calcolato: posizioni, fasi lunari e date esatte, con le case contate dal tuo segno solare.
+Description: L’oroscopo del lavoro, 13 dicembre, per il Leone, scritto a partire dal cielo calcolato: posizioni, fasi lunari e date esatte, con le case contate dal tuo segno solare.
 
-Saturno retrogrado è in Ariete, nella tua nona casa. Formarti, pubblicare o rivolgerti a un pubblico nuovo dà i suoi frutti nel lungo periodo. Sul lavoro la visibilità aiuta il Leone quando ciò che c’è sotto è già pronto.
+Saturno è in Ariete, nella tua nona casa. Formarti, pubblicare o rivolgerti a un pubblico nuovo dà i suoi frutti nel lungo periodo. Sul lavoro la visibilità aiuta il Leone quando ciò che c’è sotto è già pronto.
 
-> English: Connect the task to training, publishing, travel, or a wider field. For Leo, visibility helps when the work underneath it is ready. Saturn retrograde brings travel, learning, beliefs, and long-term plans into the work picture.
+> English: Connect the task to training, publishing, travel, or a wider field. For Leo, visibility helps when the work underneath it is ready. Saturn brings travel, learning, beliefs, and long-term plans into the work picture.
 
 Il Sole è in Sagittario, nella tua quinta casa. Anche il lavoro risente del piacere, dell’amore e di ciò che crei per il gusto di farlo. Un progetto creativo o una proposta tua merita l’ora migliore della giornata.
 
-> English: Give authorship and creative risk an appropriate share of the schedule. Give the draft a review point before visibility turns an experiment into a fixed promise. The Sun widens the frame to creativity, romance, children, and enjoyment.
+> English: Give authorship and creative risk an appropriate share of the schedule; the Sun in Sagittarius widens the frame to creativity, romance, children, and enjoyment. Give the draft a review point before visibility turns an experiment into a fixed promise.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -165,23 +165,23 @@ Segnati queste date per vedere come sta andando l’anno: il 10 gennaio (Marte d
 
 ## Oroscopo mensile per il Leone: dicembre 2026
 
-Dicembre 2026 per il Leone, con le case contate dal tuo segno solare, che fa da prima casa, come negli oroscopi mensili. Il mese ruota intorno al piacere, all’amore e a ciò che crei per il gusto di farlo. Il Leone fa più effetto quando dietro la scena la sostanza è già pronta.
+Dicembre 2026 per il Leone. Le case si contano dal tuo segno solare, che fa da prima casa. Il mese ruota intorno al piacere, all’amore e a ciò che crei per il gusto di farlo. Il Leone fa più effetto quando dietro la scena la sostanza è già pronta.
 
-**Le lune del mese**
+**Le lunazioni del mese**
 
-Il 9 dicembre alle 00:51 UTC arriva la Luna nuova in Sagittario. È un buon inizio per il piacere, l’amore e ciò che crei per il gusto di farlo. Il 24 dicembre alle 01:28 UTC arriva la Luna piena in Cancro. Giunge a maturazione qualcosa che cresceva da tempo, e riguarda il riposo, i momenti di solitudine e ciò che si muove dentro di te.
+Il 9 dicembre alle 00:51 UTC arriva la Luna nuova in Sagittario. È un buon inizio per il piacere, l’amore e ciò che crei per il gusto di farlo. Il 24 dicembre alle 01:28 UTC arriva la Luna piena in Cancro. Si chiude un cerchio per il riposo, i momenti di solitudine e ciò che si muove dentro di te.
 
-**Pianeti che cambiano passo**
+**Pianeti che cambiano direzione**
 
-Il 10 dicembre Saturno torna diretto in Ariete. Quello che era rimasto in sospeso torna a muoversi, a cominciare dallo studio e dai viaggi. Il 12 dicembre Nettuno torna diretto in Ariete. Quello che era rimasto in sospeso torna a muoversi, a cominciare dallo studio e dai viaggi. Il 13 dicembre Giove diventa retrogrado in Leone. Rallenta il passo per la tua immagine, i nuovi inizi e il modo in cui ti presenti: meglio verificare che accelerare.
+Il 10 dicembre Saturno torna diretto in Ariete. Quello che era rimasto in sospeso torna a muoversi, a cominciare dallo studio e dai viaggi. Il 12 dicembre Nettuno torna diretto in Ariete. Riprende slancio tutto ciò che riguarda i viaggi, lo studio e le tue convinzioni. Il 13 dicembre Giove diventa retrogrado in Leone. Rallenta il passo per la tua immagine, i nuovi inizi e il modo in cui ti presenti: meglio verificare che accelerare.
 
 **Cambi di segno**
 
-Il 4 dicembre Venere entra in Scorpione. Fino al prossimo cambio di segno, in primo piano ci sono l’ambiente domestico, la famiglia e la tua vita privata. Il 6 dicembre Mercurio entra in Sagittario. Nel mese che segue conviene guardare al piacere e alla creatività. Il 21 dicembre il Sole entra in Capricorno. Per le prossime settimane l’attenzione va alle incombenze di ogni giorno, alle abitudini e alle routine. Il 25 dicembre Mercurio entra in Capricorno. Per le prossime settimane l’attenzione va alle incombenze di ogni giorno, alle abitudini e alle routine.
+Il 4 dicembre Venere entra in Scorpione. Per un po’ si parla soprattutto della casa e della famiglia. Il 6 dicembre Mercurio entra in Sagittario. Per le prossime settimane l’attenzione va al piacere, all’amore e a ciò che crei per il gusto di farlo. Il 21 dicembre il Sole entra in Capricorno. In queste settimane conviene dare più spazio alle routine quotidiane. Il 25 dicembre Mercurio entra in Capricorno. Fino al prossimo cambio di segno, in primo piano ci sono le incombenze di ogni giorno, le abitudini e le routine.
 
 **Aspetti esatti**
 
-Il 4 dicembre alle 07:02 UTC Mercurio forma una quadratura con Giove. Mette in relazione due ambiti: da una parte la casa e la famiglia, dall’altra la tua immagine. C’è attrito: aggiusta una cosa prima di forzarne un’altra. Il 4 dicembre alle 19:28 UTC Marte forma una quadratura con Urano. Mette in relazione due ambiti: da una parte i tuoi valori, dall’altra le amicizie e i gruppi. C’è attrito: aggiusta una cosa prima di forzarne un’altra. Il 7 dicembre alle 10:15 UTC Mercurio forma un trigono con Nettuno. Mette in relazione due ambiti: da una parte il piacere e la creatività, dall’altra lo studio e i viaggi. Le cose scorrono: buon momento per avanzare senza strappi. L’8 dicembre alle 10:29 UTC Mercurio si oppone a Urano. Mette in relazione due ambiti: da una parte il piacere e la creatività, dall’altra le amicizie e i gruppi. Le due spinte tirano in direzioni opposte: cerca il punto di equilibrio.
+Il 4 dicembre alle 07:02 UTC Mercurio forma una quadratura con Giove. In gioco, da un lato, la casa e la famiglia; dall’altro, la tua immagine. C’è attrito: aggiusta una cosa prima di forzarne un’altra. Il 4 dicembre alle 19:28 UTC Marte forma una quadratura con Urano. Mette in relazione due ambiti: da una parte i tuoi valori, dall’altra le amicizie e i gruppi. Meglio correggere un dettaglio che spingere più forte. Il 7 dicembre alle 10:15 UTC Mercurio forma un trigono con Nettuno. L’aspetto collega il piacere e la creatività allo studio e ai viaggi. Le cose scorrono: buon momento per avanzare senza strappi. L’8 dicembre alle 10:29 UTC Mercurio si oppone a Urano. Il legame passa tra il piacere e le amicizie. Serve un equilibrio tra due richieste contrarie.
 
 **Per chiudere il mese**
 
@@ -193,9 +193,9 @@ Ritagliati un’ora per qualcosa che fai solo per piacere, senza pensare al risu
 
 La Luna piena del 24 dicembre 2026 è esatta alle 01:28 UTC, con la Luna a 2°13′ del Cancro e il Sole proprio di fronte. È il punto più luminoso del ciclo: quello che è partito con la Luna nuova precedente ora si vede con chiarezza.
 
-In Cancro la Luna piena mette a fuoco la casa, la cura e la memoria di famiglia. È un buon momento per raccogliere i risultati, chiudere qualcosa rimasto a metà e dire ad alta voce quello che sai già.
+In Cancro la Luna piena mette a fuoco la casa, la cura e la memoria di famiglia. È un buon momento per raccogliere i risultati, chiudere qualcosa rimasto a metà e dire ad alta voce ciò che sai già.
 
-Non serve prendere grandi decisioni proprio quel giorno: la Luna piena porta chiarezza, e la settimana dopo serve ad aggiustare le cose con calma.
+Non serve prendere grandi decisioni quel giorno stesso: la Luna piena fa luce, e nella settimana che segue puoi aggiustare le cose con calma.
 
 **Che cosa cambia per ogni segno**
 
@@ -214,9 +214,9 @@ Non serve prendere grandi decisioni proprio quel giorno: la Luna piena porta chi
 
 La Luna nuova del 9 dicembre 2026 è esatta alle 00:51 UTC, con il Sole e la Luna insieme a 16°56′ del Sagittario. Comincia un ciclo di circa quattro settimane: per tradizione è il momento di fissare un’intenzione piccola e concreta.
 
-In Sagittario la Luna nuova apre un ciclo che riguarda il senso delle cose, i viaggi e le convinzioni. Funziona meglio un primo passo piccolo che una lunga lista di buoni propositi.
+In Sagittario la Luna nuova mette al centro il senso delle cose, i viaggi e le convinzioni. Come primo passo, scegli un argomento che vuoi capire meglio e cerca un libro o un corso che ne parli.
 
-Scrivi una sola intenzione e riprendila alla Luna piena successiva, circa due settimane dopo.
+Annota quello che decidi e riprendilo alla Luna piena successiva, a metà strada.
 
 **Che cosa cambia per ogni segno**
 

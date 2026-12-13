@@ -15,51 +15,51 @@ Please mark each section and note any line you would rewrite (quote it, then you
 
 The English beside each text is the reading built from the same computed facts. The localized text is written from the facts, so it is not meant to match sentence by sentence.
 
-## Horóscopo de Leo para mañana, 2 de diciembre
+## Horóscopo de Leo para mañana, 14 de diciembre
 
 H1: Horóscopo de Leo para mañana
 
-Description: El horóscopo de Leo para mañana, 2 de diciembre, escrito a partir del cielo calculado: posiciones, lunas y fechas exactas, con las casas contadas desde tu signo solar.
+Description: El horóscopo de Leo para mañana, 14 de diciembre, escrito a partir del cielo calculado: posiciones, lunas y fechas exactas, con las casas contadas desde tu signo solar.
 
-Mañana la Luna está en Virgo, en tu segunda casa. Eso pone en primer plano el dinero, lo que posees y lo que te da estabilidad. Escribe tres cosas que de verdad valoras y mira si tu día les deja sitio. Para Leo, la presencia pesa más cuando el fondo importa más que el espectáculo.
+Mañana la Luna está en Acuario, en tu séptima casa. Eso pone en primer plano la pareja y los acuerdos de igual a igual. Habla claro con la otra persona y pregunta en lugar de suponer. Para Leo, la presencia pesa más cuando el fondo importa más que el espectáculo.
 
-> English: Decide tonight what tomorrow can cost in money, time, and attention, using the lead time to prepare the conditions around the decision before tomorrow begins. As the last quarter Moon develops, tomorrow’s foreground shifts toward your money, possessions, and priorities. For Leo, the useful test is to choose the contribution you would still value without applause.
+> English: Identify the agreement that needs a direct answer before the day gathers speed, using the lead time to prepare the conditions around the decision before tomorrow begins. As the waxing crescent Moon develops, tomorrow’s foreground shifts toward partners and one-to-one relationships.
 
-Mañana Mercurio está en Escorpio, en tu cuarta casa. Mira qué necesitas en casa y resérvale tiempo antes de aceptar otro plan.
+Mañana Mercurio está en Sagitario, en tu quinta casa. Dedica un rato a algo que hagas solo por gusto, sin pensar en el resultado.
 
-> English: Decide which home condition is essential and which preference can remain flexible; Mercury in Scorpio is one of the conditions shaping home, family, and your private life.
+> English: Pick the invitation, person, or draft you will meet with full attention; Mercury in Sagittarius is one of the conditions shaping creativity, romance, children, and enjoyment.
 
-Con la Luna en Virgo y Mercurio en Escorpio, lo que te da estabilidad no siempre es lo que más se ve; revisa tus prioridades con calma. Prepara esta noche el primer paso, y el día empezará más ligero.
+Con la Luna en Acuario y Mercurio en Sagitario, un acuerdo justo se nota en que los dos saben qué toca a cada uno. Prepara esta noche el primer paso, y el día empezará más ligero.
 
-> English: Connect your money, possessions, and priorities with home, family, and your private life; choose the contribution you would still value without applause.
+> English: Keep both areas in one plan, starting with partnerships and agreements: decide which agreement needs a direct question before tomorrow fills with assumptions. Choose the contribution you would still value without applause.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
-## Horóscopo semanal de Leo, del 30/11 al 6/12
+## Horóscopo semanal de Leo, del 7 al 13 de diciembre
 
 H1: Horóscopo semanal de Leo
 
-Description: El horóscopo de Leo de la semana del 30 de noviembre al 6 de diciembre, escrito a partir del cielo calculado: posiciones, lunas y fechas exactas, con las casas contadas desde tu signo solar.
+Description: El horóscopo de Leo de la semana del 7 al 13 de diciembre, escrito a partir del cielo calculado: posiciones, lunas y fechas exactas, con las casas contadas desde tu signo solar.
 
-La semana del 30 de noviembre al 6 de diciembre empieza con la Luna en Leo (tu imagen, tus comienzos y la impresión que causas); hacia el jueves pasa a Libra (los mensajes, las gestiones y tu entorno cercano); y termina en Escorpio (el hogar, la familia y tu vida privada). Para Leo, la presencia pesa más cuando el fondo importa más que el espectáculo.
+La semana del 7 al 13 de diciembre empieza con la Luna en Escorpio (el hogar, la familia y tu vida privada). Hacia el jueves ya está en Capricornio (el trabajo diario, los hábitos y tus rutinas), y la semana termina con la Luna en Acuario (la pareja y los acuerdos de igual a igual). Para Leo, la presencia pesa más cuando el fondo importa más que el espectáculo.
 
-> English: Give the week a center without making every moment orbit it. The week opens with your identity and how you present yourself, moves through messages, errands, siblings, and your local community by Thursday, and closes on home, family, and your private life. Give identity and first moves the first concrete move instead of asking one choice to settle all three areas at once.
+> English: Give the week a center without making every moment orbit it. The week opens with home, family, and your private life, moves through daily work, health routines, and responsibilities by Thursday, and closes on partners and one-to-one relationships. Give home and family the first concrete move instead of asking one choice to settle all three areas at once.
 
-Los primeros días piden atención a tu imagen, tus comienzos y la impresión que causas. Di qué quieres empezar antes de reaccionar a lo que proponen los demás.
+Los primeros días piden atención al hogar, la familia y tu vida privada. Mira qué necesitas en casa y resérvale tiempo antes de aceptar otro plan.
 
-> English: Early in the week, turn toward your identity and how you present yourself: make your own position visible before reacting to the room, then decide what you want to begin, and what you are willing to be known for beginning. Keep the identity and first moves adjustment small enough to see what it changes before adding another.
+> English: Early in the week, turn toward home, family, and your private life: protect the conditions that make home and private life workable, then before agreeing to another plan, check what you need at home and make time for it. Keep the home and family adjustment small enough to see what it changes before adding another.
 
-A mitad de semana, el foco pasa a los mensajes, las gestiones y tu entorno cercano. Contesta el mensaje pendiente y deja por escrito lo que se acordó.
+A mitad de semana, el foco pasa al trabajo diario, los hábitos y tus rutinas. Ordena la lista del día y quita una tarea que no te corresponde.
 
-> English: By midweek, attention shifts to messages, errands, siblings, and your local community: clarify the message, route, or conversation closest to hand, then write the message plainly, confirm the route, and ask the question that would prevent avoidable confusion.
+> English: By midweek, attention shifts to daily work, health routines, and responsibilities: choose one change that would make your daily work easier, then remove one repeated snag from the routine before adding another promise to the week.
 
-El 30 de noviembre, a las 06:05 UTC, el Sol forma un trígono con Saturno. Conecta el placer, el romance y lo que creas por gusto con los viajes, el estudio y tus creencias. Las cosas fluyen entre las dos áreas; buen momento para avanzar sin forzar.
+El 7 de diciembre, a las 10:15 UTC, Mercurio forma un trígono con Neptuno. Conecta el placer, el romance y lo que creas por gusto con los viajes, el estudio y tus creencias. Las cosas fluyen; buen momento para avanzar sin forzar.
 
-> English: At the exact contact, notice whether pleasure or creative work received time rather than good intentions. Sun trine Saturn connects creativity, romance, children, and enjoyment with travel, learning, beliefs, and long-term plans.
+> English: At the exact contact, notice whether pleasure or creative work received time rather than good intentions. Mercury trine Neptune connects creativity, romance, children, and enjoyment with travel, learning, beliefs, and long-term plans.
 
-La semana cierra con el hogar, la familia y tu vida privada. Mira qué necesitas en casa y resérvale tiempo antes de aceptar otro plan. Antes de que empiece la siguiente semana, decide qué no vas a repetir.
+La semana cierra con la pareja y los acuerdos de igual a igual. Habla claro con la otra persona y pregunta en lugar de suponer. Antes de que empiece la siguiente semana, decide qué no vas a repetir.
 
-> English: The week closes with home, family, and your private life: protect the conditions that make home and private life workable, then before agreeing to another plan, check what you need at home and make time for it. For Leo, the final review is to choose the contribution you would still value without applause.
+> English: The week closes with partners and one-to-one relationships: put the agreement or disagreement directly on the table, then state the term that is still vague and give the other person a real chance to answer it. For Leo, the final review is to choose the contribution you would still value without applause.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -67,15 +67,15 @@ La semana cierra con el hogar, la familia y tu vida privada. Mira qué necesitas
 
 H1: Horóscopo del amor de Leo
 
-Description: El horóscopo del amor de Leo para el 1 de diciembre, escrito a partir del cielo calculado: posiciones, lunas y fechas exactas, con las casas contadas desde tu signo solar.
+Description: El horóscopo del amor de Leo para el 13 de diciembre, escrito a partir del cielo calculado: posiciones, lunas y fechas exactas, con las casas contadas desde tu signo solar.
 
-Venus está en Libra, en tu tercera casa. Una conversación sencilla vale más que cualquier gesto grande. En el amor, Leo brilla cuando la admiración va en las dos direcciones.
+Venus está en Escorpio, en tu cuarta casa. La calma en casa es la base: cuida el espacio que comparten. En el amor, Leo brilla cuando la admiración va en las dos direcciones.
 
-> English: Let a specific conversation replace assumptions. For Leo, warmth lands best when admiration travels in both directions. Venus brings messages, errands, siblings, and your local community into the relationship foreground.
+> English: Make emotional safety tangible in the shared environment. For Leo, warmth lands best when admiration travels in both directions. Venus brings home, family, and your private life into the relationship foreground.
 
-La Luna está en Virgo, en tu segunda casa. El clima emocional se mueve hacia el dinero, lo que posees y lo que te da estabilidad. No hace falta resolverlo todo hoy; basta con no esconderlo.
+La Luna está en Acuario, en tu séptima casa. El clima emocional se mueve hacia la pareja y los acuerdos de igual a igual. Di lo que necesitas con una frase sencilla.
 
-> English: Notice whether care is supported by consistent values and effort. Judge the response by consistent effort and shared values, not by reassurance alone. The Moon shifts the emotional weather toward your money, possessions, and priorities.
+> English: Treat reciprocity as an observable practice. Compare what was offered with what was returned instead of translating the response into a hidden riddle. The Moon shifts the emotional weather toward partners and one-to-one relationships.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -83,15 +83,15 @@ La Luna está en Virgo, en tu segunda casa. El clima emocional se mueve hacia el
 
 H1: Horóscopo del trabajo de Leo
 
-Description: El horóscopo del trabajo de Leo para el 1 de diciembre, escrito a partir del cielo calculado: posiciones, lunas y fechas exactas, con las casas contadas desde tu signo solar.
+Description: El horóscopo del trabajo de Leo para el 13 de diciembre, escrito a partir del cielo calculado: posiciones, lunas y fechas exactas, con las casas contadas desde tu signo solar.
 
-Saturno retrógrado está en Aries, en tu novena casa. Formarte, publicar o llegar a un público nuevo da resultado a largo plazo. En el trabajo, la visibilidad ayuda a Leo cuando lo que hay debajo está listo.
+Saturno está en Aries, en tu novena casa. Formarte, publicar o llegar a un público nuevo da resultado a largo plazo. En el trabajo, la visibilidad ayuda a Leo cuando lo que hay debajo está listo.
 
-> English: Connect the task to training, publishing, travel, or a wider field. For Leo, visibility helps when the work underneath it is ready. Saturn retrograde brings travel, learning, beliefs, and long-term plans into the work picture.
+> English: Connect the task to training, publishing, travel, or a wider field. For Leo, visibility helps when the work underneath it is ready. Saturn brings travel, learning, beliefs, and long-term plans into the work picture.
 
 El Sol está en Sagitario, en tu quinta casa. El trabajo también mira hacia el placer, el romance y lo que creas por gusto. Un proyecto creativo o una propuesta propia merece tu mejor hora.
 
-> English: Give authorship and creative risk an appropriate share of the schedule. Give the draft a review point before visibility turns an experiment into a fixed promise. The Sun widens the frame to creativity, romance, children, and enjoyment.
+> English: Give authorship and creative risk an appropriate share of the schedule; the Sun in Sagittarius widens the frame to creativity, romance, children, and enjoyment. Give the draft a review point before visibility turns an experiment into a fixed promise.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -165,11 +165,11 @@ Apunta tres fechas para revisar cómo va el año: el 10 de enero (Marte se detie
 
 ## Horóscopo mensual de Leo: diciembre de 2026
 
-Diciembre de 2026 para Leo. Como en todo horóscopo mensual, tu signo solar ocupa la casa 1. El mes gira en torno al placer, el romance y lo que creas por gusto. Para Leo, la presencia pesa más cuando el fondo importa más que el espectáculo.
+Diciembre de 2026 para Leo. Las casas se cuentan desde tu signo solar, que ocupa la casa 1. El mes gira en torno al placer, el romance y lo que creas por gusto. Para Leo, la presencia pesa más cuando el fondo importa más que el espectáculo.
 
 **Lunas del mes**
 
-El 9 de diciembre, a las 00:51 UTC, llega la Luna nueva en Sagitario. Buen momento para empezar algo en el placer, el romance y lo que creas por gusto. El 24 de diciembre, a la 01:28 UTC, llega la Luna llena en Cáncer. Algo que venía madurando en el descanso, el retiro y lo que se mueve por dentro llega a su punto.
+El 9 de diciembre, a las 00:51 UTC, llega la Luna nueva en Sagitario. Buen momento para empezar algo nuevo en lo que toca al placer, el romance y lo que creas por gusto. El 24 de diciembre, a la 01:28 UTC, llega la Luna llena en Cáncer. Algo que venía madurando en el descanso, el retiro y lo que se mueve por dentro llega a su punto.
 
 **Planetas que cambian de marcha**
 
@@ -177,11 +177,11 @@ El 10 de diciembre Saturno retoma su marcha directa en Aries. Los viajes, el est
 
 **Cambios de signo**
 
-El 4 de diciembre Venus entra en Escorpio. Durante las próximas semanas, el foco está en el hogar, la familia y tu vida privada. El 6 de diciembre Mercurio entra en Sagitario. Durante las próximas semanas, el foco está en el placer, el romance y lo que creas por gusto. El 21 de diciembre el Sol entra en Capricornio. Durante las próximas semanas, el foco está en el trabajo diario, los hábitos y tus rutinas. El 25 de diciembre Mercurio entra en Capricornio. Durante las próximas semanas, el foco está en el trabajo diario, los hábitos y tus rutinas.
+El 4 de diciembre Venus entra en Escorpio. Durante las próximas semanas, el foco está en el hogar, la familia y tu vida privada. El 6 de diciembre Mercurio entra en Sagitario. Hasta su próximo cambio de signo, pasan a primer plano el placer, el romance y lo que creas por gusto. El 21 de diciembre el Sol entra en Capricornio. Por unas semanas, el trabajo diario, los hábitos y tus rutinas piden más espacio en tus días. El 25 de diciembre Mercurio entra en Capricornio. En este tramo, el trabajo diario, los hábitos y tus rutinas merecen más tiempo.
 
 **Aspectos exactos**
 
-El 4 de diciembre, a las 07:02 UTC, Mercurio forma una cuadratura con Júpiter. Conecta el hogar, la familia y tu vida privada con tu imagen, tus comienzos y la impresión que causas. Hay fricción entre las dos áreas; ajusta una antes de forzar la otra. El 4 de diciembre, a las 19:28 UTC, Marte forma una cuadratura con Urano. Conecta el dinero, lo que posees y lo que te da estabilidad con las amistades, los grupos y los planes de futuro. Hay fricción entre las dos áreas; ajusta una antes de forzar la otra. El 7 de diciembre, a las 10:15 UTC, Mercurio forma un trígono con Neptuno. Conecta el placer, el romance y lo que creas por gusto con los viajes, el estudio y tus creencias. Las cosas fluyen entre las dos áreas; buen momento para avanzar sin forzar. El 8 de diciembre, a las 10:29 UTC, Mercurio se opone a Urano. Conecta el placer, el romance y lo que creas por gusto con las amistades, los grupos y los planes de futuro. Las dos áreas tiran en sentidos contrarios; busca el punto medio.
+El 4 de diciembre, a las 07:02 UTC, Mercurio forma una cuadratura con Júpiter. Conecta el hogar, la familia y tu vida privada con tu imagen, tus comienzos y la impresión que causas. Hay fricción; ajusta una cosa antes de forzar otra. El 4 de diciembre, a las 19:28 UTC, Marte forma una cuadratura con Urano. De un lado están el dinero, lo que posees y lo que te da estabilidad; del otro, las amistades, los grupos y los planes de futuro. Una tensión pide un ajuste, no un empujón. El 7 de diciembre, a las 10:15 UTC, Mercurio forma un trígono con Neptuno. El vínculo pasa por el placer y los viajes. Las cosas fluyen; buen momento para avanzar sin forzar. El 8 de diciembre, a las 10:29 UTC, Mercurio se opone a Urano. Entran en juego el placer, el romance y lo que creas por gusto, por un lado, y las amistades, los grupos y los planes de futuro, por otro. Hay dos tirones contrarios; busca el punto medio.
 
 **Para cerrar el mes**
 
@@ -214,9 +214,9 @@ No hace falta tomar grandes decisiones el mismo día: la Luna llena aclara, y la
 
 La Luna nueva del 9 de diciembre de 2026 es exacta a las 00:51 UTC, con el Sol y la Luna juntos a 16°56′ de Sagitario. Es el inicio de un ciclo de unas cuatro semanas, el momento clásico para fijar una intención pequeña y concreta.
 
-En Sagitario, la Luna nueva abre un ciclo para el sentido, los viajes y las creencias. Funciona mejor con un primer paso pequeño que con una lista larga de propósitos.
+En Sagitario, la Luna nueva pone el acento en el sentido de las cosas, los viajes y las creencias. Para empezar, elige un tema que quieras entender mejor y busca un libro o una clase sobre él.
 
-Escribe una sola intención y revísala en la Luna llena siguiente, unas dos semanas después.
+Anota lo que decidas y revísalo en la Luna llena siguiente, unos quince días después.
 
 **Cómo afecta a cada signo**
 

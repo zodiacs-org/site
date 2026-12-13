@@ -15,51 +15,51 @@ Please mark each section and note any line you would rewrite (quote it, then you
 
 The English beside each text is the reading built from the same computed facts. The localized text is written from the facts, so it is not meant to match sentence by sentence.
 
-## Лев: гороскоп на завтра, 2 декабря
+## Лев: гороскоп на завтра, 14 декабря
 
 H1: Лев: гороскоп на завтра
 
-Description: Гороскоп для Льва на завтра, 2 декабря. Составлен по точному расчёту неба: положения планет, фазы Луны и точные даты. Дома отсчитываются от вашего солнечного знака.
+Description: Гороскоп для Льва на завтра, 14 декабря. Составлен по точному расчёту неба: положения планет, фазы Луны и точные даты. Дома отсчитываются от вашего солнечного знака.
 
-Завтра Луна будет в Деве, в вашем втором доме. На первый план выходят ценности, самооценка и чувство устойчивости. Спросите себя, что для вас сейчас действительно важно, и берегите это. Льву легче проявить себя, когда суть дела готова раньше эффектной подачи.
+Завтра Луна будет в Водолее, в вашем седьмом доме. На первый план выходят партнёрство, брак и договоры. Говорите с партнёром прямо и спрашивайте, а не додумывайте. Льву легче проявить себя, когда суть дела готова раньше эффектной подачи.
 
-> English: Decide tonight what tomorrow can cost in money, time, and attention, using the lead time to prepare the conditions around the decision before tomorrow begins. As the last quarter Moon develops, tomorrow’s foreground shifts toward your money, possessions, and priorities. For Leo, the useful test is to choose the contribution you would still value without applause.
+> English: Identify the agreement that needs a direct answer before the day gathers speed, using the lead time to prepare the conditions around the decision before tomorrow begins. As the waxing crescent Moon develops, tomorrow’s foreground shifts toward partners and one-to-one relationships.
 
-Завтра Меркурий будет в Скорпионе, в вашем четвёртом доме. Посмотрите, что вам нужно дома, и найдите на это время, прежде чем соглашаться на что-то ещё.
+Завтра Меркурий будет в Стрельце, в вашем пятом доме. Выделите время на занятие для удовольствия, не думая о результате.
 
-> English: Decide which home condition is essential and which preference can remain flexible; Mercury in Scorpio is one of the conditions shaping home, family, and your private life.
+> English: Pick the invitation, person, or draft you will meet with full attention; Mercury in Sagittarius is one of the conditions shaping creativity, romance, children, and enjoyment.
 
-К концу дня полезно соединить две сферы. С одной стороны, это ценности, самооценка и чувство устойчивости. С другой стороны, семья, домашние дела и личная жизнь. Прежде чем брать на себя обязательство, спросите себя, будет ли этот выбор иметь смысл через неделю. Оставьте в расписании запас на непредвиденное.
+К концу дня полезно соединить две сферы. С одной стороны, это партнёрство, брак и договоры. С другой стороны, радость, романтика и творчество. Справедливую договорённость видно по тому, что каждый знает свою часть. Оставьте в расписании запас на непредвиденное.
 
-> English: Connect your money, possessions, and priorities with home, family, and your private life; choose the contribution you would still value without applause.
+> English: Keep both areas in one plan, starting with partnerships and agreements: decide which agreement needs a direct question before tomorrow fills with assumptions. Choose the contribution you would still value without applause.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
-## Лев: гороскоп на неделю с 30 ноября по 6 декабря
+## Лев: гороскоп на неделю с 7 по 13 декабря
 
 H1: Лев: гороскоп на неделю
 
-Description: Гороскоп для Льва на неделю с 30 ноября по 6 декабря. Составлен по точному расчёту неба: положения планет, фазы Луны и точные даты. Дома отсчитываются от вашего солнечного знака.
+Description: Гороскоп для Льва на неделю с 7 по 13 декабря. Составлен по точному расчёту неба: положения планет, фазы Луны и точные даты. Дома отсчитываются от вашего солнечного знака.
 
-Неделя с 30 ноября по 6 декабря начинается с Луны во Льве, и в центре внимания оказываются ваш образ и начинания. Ближе к четвергу Луна переходит в знак Весов и выводит на первый план темы общения, повседневных дел и ближнего круга. К концу недели Луна приходит в сферу семьи, домашних дел и личной жизни. Льву легче проявить себя, когда суть дела готова раньше эффектной подачи.
+Неделя с 7 по 13 декабря начинается с Луны в Скорпионе, и в центре внимания оказываются семья, домашние дела и личная жизнь. К четвергу Луна уже в Козероге и выводит на первый план темы повседневной работы, привычек и распорядка дня. К концу недели Луна находится в сфере партнёрства, брака и договоров. Льву легче проявить себя, когда суть дела готова раньше эффектной подачи.
 
-> English: Give the week a center without making every moment orbit it. The week opens with your identity and how you present yourself, moves through messages, errands, siblings, and your local community by Thursday, and closes on home, family, and your private life. Give identity and first moves the first concrete move instead of asking one choice to settle all three areas at once.
+> English: Give the week a center without making every moment orbit it. The week opens with home, family, and your private life, moves through daily work, health routines, and responsibilities by Thursday, and closes on partners and one-to-one relationships. Give home and family the first concrete move instead of asking one choice to settle all three areas at once.
 
-В первые дни недели на первый план выходят ваш образ и начинания. Скажите, что хотите начать, прежде чем откликаться на чужие предложения.
+В первые дни недели на первый план выходят семья, домашние дела и личная жизнь. Посмотрите, что вам нужно дома, и найдите на это время, прежде чем соглашаться на что-то ещё.
 
-> English: Early in the week, turn toward your identity and how you present yourself: make your own position visible before reacting to the room, then decide what you want to begin, and what you are willing to be known for beginning. Keep the identity and first moves adjustment small enough to see what it changes before adding another.
+> English: Early in the week, turn toward home, family, and your private life: protect the conditions that make home and private life workable, then before agreeing to another plan, check what you need at home and make time for it. Keep the home and family adjustment small enough to see what it changes before adding another.
 
-В середине недели внимание переходит к темам общения, повседневных дел и ближнего круга. Ответьте на сообщение, которое давно ждёт, и запишите, о чём договорились.
+В середине недели внимание переходит к темам повседневной работы, привычек и распорядка дня. Пересмотрите список дел на день и уберите задачу, которая не ваша.
 
-> English: By midweek, attention shifts to messages, errands, siblings, and your local community: clarify the message, route, or conversation closest to hand, then write the message plainly, confirm the route, and ask the question that would prevent avoidable confusion.
+> English: By midweek, attention shifts to daily work, health routines, and responsibilities: choose one change that would make your daily work easier, then remove one repeated snag from the routine before adding another promise to the week.
 
-30 ноября в 06:05 UTC Солнце образует трин с Сатурном. Здесь затронуты темы радости, романтики и творчества. Им отвечают темы поездок, учёбы и убеждений. Между ними всё идёт легко: хорошее время, чтобы двигаться без нажима.
+7 декабря в 10:15 UTC Меркурий образует трин с Нептуном. Аспект соединяет сферу радости, романтики и творчества со сферой поездок, учёбы и убеждений. Дела складываются проще обычного: воспользуйтесь этим, чтобы продвинуться.
 
-> English: At the exact contact, notice whether pleasure or creative work received time rather than good intentions. Sun trine Saturn connects creativity, romance, children, and enjoyment with travel, learning, beliefs, and long-term plans.
+> English: At the exact contact, notice whether pleasure or creative work received time rather than good intentions. Mercury trine Neptune connects creativity, romance, children, and enjoyment with travel, learning, beliefs, and long-term plans.
 
-Неделя завершается в сфере семьи, домашних дел и личной жизни. Посмотрите, что вам нужно дома, и найдите на это время, прежде чем соглашаться на что-то ещё. Подводя итоги в воскресенье, отметьте одну вещь, которая сработала, и одну, которую вы бы изменили.
+Неделя завершается в сфере партнёрства, брака и договоров. Говорите с партнёром прямо и спрашивайте, а не додумывайте. Подводя итоги в воскресенье, отметьте одну вещь, которая сработала, и одну, которую вы бы изменили.
 
-> English: The week closes with home, family, and your private life: protect the conditions that make home and private life workable, then before agreeing to another plan, check what you need at home and make time for it. For Leo, the final review is to choose the contribution you would still value without applause.
+> English: The week closes with partners and one-to-one relationships: put the agreement or disagreement directly on the table, then state the term that is still vague and give the other person a real chance to answer it. For Leo, the final review is to choose the contribution you would still value without applause.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -67,15 +67,15 @@ Description: Гороскоп для Льва на неделю с 30 ноябр
 
 H1: Лев: любовный гороскоп
 
-Description: Любовный гороскоп для Льва на 1 декабря. Составлен по точному расчёту неба: положения планет, фазы Луны и точные даты. Дома отсчитываются от вашего солнечного знака.
+Description: Любовный гороскоп для Льва на 13 декабря. Составлен по точному расчёту неба: положения планет, фазы Луны и точные даты. Дома отсчитываются от вашего солнечного знака.
 
-Венера находится в Весах, в вашем третьем доме. Простой разговор сейчас значит больше, чем широкий жест. В любви Лев расцветает, когда восхищение взаимно.
+Венера находится в Скорпионе, в вашем четвёртом доме. Спокойствие дома служит опорой: позаботьтесь о пространстве, которое вы делите. В любви Лев расцветает, когда восхищение взаимно.
 
-> English: Let a specific conversation replace assumptions. For Leo, warmth lands best when admiration travels in both directions. Venus brings messages, errands, siblings, and your local community into the relationship foreground.
+> English: Make emotional safety tangible in the shared environment. For Leo, warmth lands best when admiration travels in both directions. Venus brings home, family, and your private life into the relationship foreground.
 
-Луна находится в Деве, в вашем втором доме. Чувства сейчас тянутся к темам ценностей, самооценки и чувства устойчивости. Выполненное обещание ценнее нового.
+Луна находится в Водолее, в вашем седьмом доме. Чувства сейчас тянутся к темам партнёрства, брака и договоров. Выполненное обещание ценнее нового.
 
-> English: Notice whether care is supported by consistent values and effort. Judge the response by consistent effort and shared values, not by reassurance alone. The Moon shifts the emotional weather toward your money, possessions, and priorities.
+> English: Treat reciprocity as an observable practice. Compare what was offered with what was returned instead of translating the response into a hidden riddle. The Moon shifts the emotional weather toward partners and one-to-one relationships.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -83,15 +83,15 @@ Description: Любовный гороскоп для Льва на 1 декаб
 
 H1: Лев: деловой гороскоп
 
-Description: Деловой гороскоп для Льва на 1 декабря. Составлен по точному расчёту неба: положения планет, фазы Луны и точные даты. Дома отсчитываются от вашего солнечного знака.
+Description: Деловой гороскоп для Льва на 13 декабря. Составлен по точному расчёту неба: положения планет, фазы Луны и точные даты. Дома отсчитываются от вашего солнечного знака.
 
-Сатурн находится в Овне, в вашем девятом доме, и движется ретроградно. Обучение, публикация или выход к новой аудитории приносят плоды со временем. В работе заметность помогает Льву, когда за ней стоит прочная основа.
+Сатурн находится в Овне, в вашем девятом доме. Обучение, публикация или выход к новой аудитории приносят плоды со временем. В работе заметность помогает Льву, когда за ней стоит прочная основа.
 
-> English: Connect the task to training, publishing, travel, or a wider field. For Leo, visibility helps when the work underneath it is ready. Saturn retrograde brings travel, learning, beliefs, and long-term plans into the work picture.
+> English: Connect the task to training, publishing, travel, or a wider field. For Leo, visibility helps when the work underneath it is ready. Saturn brings travel, learning, beliefs, and long-term plans into the work picture.
 
 Солнце находится в Стрельце, в вашем пятом доме. Ещё одна сфера, которая требует внимания: радость, романтика и творчество. Оставьте в текущем проекте место для собственной идеи. Отметьте, на чём остановились, прежде чем переключаться.
 
-> English: Give authorship and creative risk an appropriate share of the schedule. Give the draft a review point before visibility turns an experiment into a fixed promise. The Sun widens the frame to creativity, romance, children, and enjoyment.
+> English: Give authorship and creative risk an appropriate share of the schedule; the Sun in Sagittarius widens the frame to creativity, romance, children, and enjoyment. Give the draft a review point before visibility turns an experiment into a fixed promise.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -181,7 +181,7 @@ Description: Гороскоп для Льва на 2027 год. Составле
 
 **Точные аспекты**
 
-4 декабря в 07:02 UTC Меркурий образует квадратуру с Юпитером. Аспект связывает две сферы. Первая: семья, домашние дела и личная жизнь. Вторая: ваш образ и начинания. Две сферы задевают друг друга: подстройте одну, прежде чем давить на другую. 4 декабря в 19:28 UTC Марс образует квадратуру с Ураном. Здесь затронуты темы ценностей, самооценки и чувства устойчивости. Им отвечают темы друзей, сообществ и планов на будущее. Две сферы задевают друг друга: подстройте одну, прежде чем давить на другую. 7 декабря в 10:15 UTC Меркурий образует трин с Нептуном. Здесь затронуты темы радости, романтики и творчества. Им отвечают темы поездок, учёбы и убеждений. Между ними всё идёт легко: хорошее время, чтобы двигаться без нажима. 8 декабря в 10:29 UTC Меркурий образует оппозицию с Ураном. С одной стороны, это радость, романтика и творчество. С другой стороны, друзья, сообщества и планы на будущее. Две сферы тянут в разные стороны: ищите золотую середину.
+4 декабря в 07:02 UTC Меркурий образует квадратуру с Юпитером. С одной стороны, это семья, домашние дела и личная жизнь. С другой стороны, ваш образ и начинания. Напряжение требует настройки, а не напора. 4 декабря в 19:28 UTC Марс образует квадратуру с Ураном. Аспект связывает две сферы. Первая: ценности, самооценка и чувство устойчивости. Вторая: друзья, сообщества и планы на будущее. Лучше поправить деталь, чем давить сильнее. 7 декабря в 10:15 UTC Меркурий образует трин с Нептуном. Аспект соединяет сферу радости, романтики и творчества со сферой поездок, учёбы и убеждений. Дела складываются проще обычного: воспользуйтесь этим, чтобы продвинуться. 8 декабря в 10:29 UTC Меркурий образует оппозицию с Ураном. Здесь затронуты темы радости, романтики и творчества. Им отвечают темы друзей, сообществ и планов на будущее. Вместо того чтобы выбирать сторону, ищите то, что устроит обе.
 
 **В завершение месяца**
 
