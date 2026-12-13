@@ -604,10 +604,11 @@ function rankedHouses(facts: Fact[]): number[] {
   return [...counts.entries()].sort((left, right) => right[1] - left[1] || left[0] - right[0]).map(([house]) => house);
 }
 
-function datedList(facts: Fact[]): string {
+/** With the page's `used` set, a meaning the page has already given is not given again (ZOD-448). */
+function datedList(facts: Fact[], used: Set<string>): string {
   return facts
     .filter((fact): fact is EventFact => fact.kind === 'event')
-    .map((fact) => `${cap(theDay(fact.at))} ${eventClause(fact)}. ${eventMeaning(fact)}`)
+    .map((fact) => `${cap(theDay(fact.at))} ${eventClause(fact)}. ${eventMeaning(fact, used)}`)
     .join(' ');
 }
 
@@ -638,6 +639,7 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
   const s = ctx.sign;
   const name = withArticle(sign(s));
   const usedHouses = new Set<number>();
+  const used = new Set<string>();
   return ctx.passages.map(({ facts, index }) => {
     const events = facts.filter((fact): fact is EventFact => fact.kind === 'event');
     if (index === 0) {
@@ -655,11 +657,12 @@ function yearly(ctx: PeriodContext, year: string): LocalizedPassage[] {
         `Questo trimestre ruota intorno ${prepList('a', THEME[h])}.`,
         `Nel trimestre l’attenzione va soprattutto ${prepList('a', FOCUS[h])}.`,
         `In questi mesi l’accento cade ${prepList('su', FOCUS[h])}.`,
+        `Per tre mesi lo sguardo si posa ${prepList('su', FOCUS[h])}.`,
       ], index, idx(s));
       const short = SHORT[h].toLowerCase();
       return {
         heading: `Da ${monthName(L, from)} a ${monthName(L, to)}: ${fresh ? short : `ancora ${short}`}`,
-        text: `${lead} ${datedList(facts)} ${fresh ? REFINE[h] : ''}`,
+        text: `${lead} ${datedList(facts, used)} ${fresh ? REFINE[h] : ''}`,
       };
     }
     if (index >= 5 && index <= 8) {

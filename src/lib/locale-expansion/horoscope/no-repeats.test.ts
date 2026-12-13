@@ -6,14 +6,25 @@
  * twice, and no two sentences open with the same frame (their first three
  * words); a dated fact ("Le 4 décembre, …") carries a number and is exempt,
  * since each names its own event. Across a page no sentence comes twice.
+ *
+ * The tomorrow, love, career and 2027 writers are held to the same rule
+ * (ZOD-448): the current English program's passages for every sign, and
+ * synthetic days and years cut from the same catalogs in the English
+ * readings' shapes. A year's four quarters also open with four different
+ * frames (each writer had three for four quarters, so the first and the last
+ * quarter opened alike on every page). On the released Spanish and Portuguese
+ * pages a year's quarter names each house theme once, and the tomorrow, love
+ * and career pages say no long word twice in one sentence.
  */
 import { describe, expect, it } from 'vitest';
 import { SIGN_SLUGS } from '../../signs';
 import { solarHouse } from '../../daily';
 import { transitsFor } from '../../horoscopes';
 import { HOROSCOPE_MODULES } from './modules';
-import { monthlyContext } from './engine';
-import type { EventFact, ExpansionLocale, PassageFacts, PositionFact } from './types';
+import { monthlyContext, PERIOD_SURFACES, periodContext } from './engine';
+import { THEME } from './es';
+import { THEME_ITEMS } from './pt';
+import type { EventFact, ExpansionLocale, PassageFacts, PeriodSurface, PositionFact } from './types';
 import type { HoroscopeSign } from '../../horoscope-program-types';
 
 const LOCALES = Object.keys(HOROSCOPE_MODULES) as ExpansionLocale[];
@@ -34,12 +45,23 @@ const moonSignAt = (at: string) => {
 };
 
 const sentences = (text: string) => text.split(/(?<=[.!?])\s+(?=[\p{Lu}«"])/u).map((part) => part.trim()).filter(Boolean);
-const frame = (sentence: string) => sentence.toLowerCase().split(/\s+/u).slice(0, 3).join(' ');
+/** A sentence's first three words, without punctuation (an elision stays one word, "c’est"): "En el trabajo, Aries…" and "En el trabajo y el dinero…" share one. */
+const frame = (sentence: string) => sentence.toLowerCase().replace(/[’']/gu, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/u).filter(Boolean).slice(0, 3).join(' ');
+/** A short opening phrase set off by a comma ("No trabalho, …"), or none. */
+const leadIn = (sentence: string) => {
+  const head = sentence.split(',')[0];
+  return head !== sentence && head.split(/\s+/u).length <= 3 ? head.toLowerCase() : null;
+};
 
-/** The repeats a page holds: a sentence twice anywhere, or two undated sentences of one paragraph with the same frame. */
-function repeats(paragraphs: string[]): string[] {
+/**
+ * The repeats a page holds: a sentence twice anywhere, or two undated sentences of one paragraph with the same frame.
+ * With `leadIns`, two undated sentences anywhere on the page may not open with the same phrase before a comma either
+ * ("No trabalho, Câncer rende…" and, a paragraph later, "No trabalho, também entram em jogo…").
+ */
+function repeats(paragraphs: string[], leadIns = false): string[] {
   const found: string[] = [];
   const page = new Set<string>();
+  const heads = new Set<string>();
   for (const paragraph of paragraphs) {
     const frames = new Set<string>();
     for (const sentence of sentences(paragraph)) {
@@ -49,6 +71,9 @@ function repeats(paragraphs: string[]): string[] {
       const key = frame(sentence);
       if (frames.has(key)) found.push(`frame twice "${key}": ${paragraph}`);
       frames.add(key);
+      const head = leadIns ? leadIn(sentence) : null;
+      if (head && heads.has(head)) found.push(`opening twice "${head}": ${sentence}`);
+      if (head) heads.add(head);
     }
   }
   return found;
@@ -97,6 +122,153 @@ describe('weekly and monthly horoscopes say nothing twice', () => {
   }
 });
 
+// ── Tomorrow, love, career and the year (ZOD-448) ──
+
+const allIngresses = [...catalogs.values()].flatMap((catalog) => catalog.ingresses)
+  .sort((left, right) => left.at.localeCompare(right.at));
+const allStations = [...catalogs.values()].flatMap((catalog) => catalog.stations)
+  .sort((left, right) => left.at.localeCompare(right.at));
+/** A planet's sign and direction at noon of a day, from the last ingress and station before it; undefined before its first ingress. */
+function planetAt(body: string, day: string, reader: HoroscopeSign): PositionFact | undefined {
+  const at = `${day}T12:00:00.000Z`;
+  if (body === 'Moon') {
+    const sign = moonSignAt(at);
+    return { kind: 'position', body, sign, house: solarHouse(sign, reader), at, retrograde: false };
+  }
+  const ingress = [...allIngresses].reverse().find((entry) => entry.planet === body && entry.at <= at);
+  if (!ingress) return undefined;
+  const station = [...allStations].reverse().find((entry) => entry.planet === body && entry.at <= at);
+  return {
+    kind: 'position', body, sign: ingress.sign, house: solarHouse(ingress.sign, reader), at,
+    retrograde: station?.type === 'retrograde',
+  };
+}
+
+const PLANETS = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'];
+/** Every third day of the five years, in the English daily readings' shapes. */
+function days(month: string, reader: HoroscopeSign): Array<{ surface: PeriodSurface; day: string; passages: PassageFacts[] }> {
+  const out: Array<{ surface: PeriodSurface; day: string; passages: PassageFacts[] }> = [];
+  const events = monthlyContext(reader, catalogs.get(month)! as never).events;
+  for (let d = 1; d <= 28; d += 3) {
+    const day = `${month}-${String(d).padStart(2, '0')}`;
+    const moon = planetAt('Moon', day, reader)!;
+    const planet = planetAt(PLANETS[d % PLANETS.length], day, reader);
+    const venus = planetAt('Venus', day, reader);
+    const sun = planetAt('Sun', day, reader);
+    const event = events.find((fact) => fact.at.slice(0, 10) === day);
+    if (!planet || !venus || !sun) continue;
+    const parts = (lists: Array<Array<PositionFact | EventFact>>) => lists.map((facts, index) => ({ index, facts }));
+    out.push({ surface: 'tomorrow', day, passages: parts([[moon], [planet], [moon, planet]]) });
+    out.push({ surface: 'love', day, passages: parts([[venus], [moon]]) });
+    out.push({ surface: 'career', day, passages: parts([[planet, ...(event ? [event] : [])], [sun]]) });
+  }
+  return out;
+}
+
+/** A year in the English 2027 reading's shape: an opening, four quarters, four themes and three dates. */
+function year(y: number, reader: HoroscopeSign): PassageFacts[] {
+  const events = MONTHS.filter((month) => month.startsWith(`${y}-`))
+    .flatMap((month) => monthlyContext(reader, catalogs.get(month)! as never).events)
+    .filter((fact) => fact.eventKind === 'station' || fact.eventKind === 'eclipse'
+      || (fact.eventKind === 'ingress' && ['Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'].includes(fact.body ?? '')));
+  const quarter = (q: number) => events.filter((fact) => Math.floor((Number(fact.at.slice(5, 7)) - 1) / 3) === q);
+  const at = (n: number) => events[((n % events.length) + events.length) % events.length];
+  const lists: EventFact[][] = [
+    [events[0], at(5), at(-1)],
+    quarter(0), quarter(1), quarter(2), quarter(3),
+    [at(1), at(4)], [at(2), at(7)], [at(3), at(9)], [at(6), at(-1)],
+    [events[0], at(5), at(-1)],
+  ];
+  return lists.map((facts, index) => ({ index, facts }));
+}
+
+/** A year page's four quarters (passages 1 to 4) open with four different frames, not three frames for four quarters. */
+function quarterOpenings(texts: string[]): string[] {
+  const openings = texts.slice(1, 5).map((text) => frame(sentences(text)[0] ?? ''));
+  return new Set(openings).size === openings.length ? [] : [`quarters open alike: ${openings.join(' / ')}`];
+}
+
+/** A house theme's last item without its article ("que te da estabilidad"): the part no other line of a page says. */
+const themeTail = (item: string) => item.replace(/^(?:el|la|los|las|lo|tu|tus|o|a|os|as)\s+/u, '');
+const THEME_TAILS: Partial<Record<ExpansionLocale, string[]>> = {
+  es: Object.values(THEME).map((theme) => themeTail(theme.split(/, | y /u).at(-1)!)),
+  pt: Object.values(THEME_ITEMS).map((items) => themeTail(items.at(-1)!)),
+};
+
+/**
+ * The Spanish and Portuguese year pages (released, ZOD-448) name a house theme once in a quarter: the quarter's
+ * opening names its own, and a later date in the same house stands alone. Before, a quarter could name one theme
+ * four times ("el dinero, lo que posees y lo que te da estabilidad").
+ */
+function quarterThemes(locale: ExpansionLocale, texts: string[]): string[] {
+  const tails = THEME_TAILS[locale] ?? [];
+  return texts.slice(1, 5).flatMap((text) => tails
+    .filter((tail) => text.split(tail).length > 2)
+    .map((tail) => `"${tail}" more than once in a quarter: ${text}`));
+}
+
+/**
+ * On the Spanish and Portuguese tomorrow, love and career pages (released, ZOD-448) no sentence says one word of
+ * five letters or more twice ("El clima emocional se mueve hacia el descanso, el retiro y lo que se mueve por
+ * dentro"), the figures that repeat a word on purpose aside ("de igual a igual", "deja que el juego sea juego",
+ * one's own money set against "el dinero compartido"). A career page also says how the sign works best ("En el
+ * trabajo, Cáncer rinde…") with the only "rinde" or "rende" on the page.
+ */
+const FIGURES = /\b(\p{L}+) (?:a|para|sea|ser) \1\b|dinero compartido|dinheiro compartilhado|esperar|quais|cuáles|aquele/giu;
+function echoes(paragraphs: string[], surface: PeriodSurface): string[] {
+  const found: string[] = [];
+  const words = (sentence: string) => sentence.replace(FIGURES, ' ').split(/[^\p{L}]+/u)
+    .filter((word) => word.length >= 5 && word === word.toLowerCase());
+  for (const sentence of paragraphs.flatMap(sentences)) {
+    const own = words(sentence);
+    const twice = own.find((word, j) => own.indexOf(word) !== j);
+    if (twice) found.push(`"${twice}" twice in: ${sentence}`);
+  }
+  const yields = paragraphs.join(' ').match(/\b(?:rinde|rende)\b/gu) ?? [];
+  if (surface === 'career' && yields.length > 1) found.push(`"${yields[0]}" ${yields.length} times: ${paragraphs.join(' ')}`);
+  return found;
+}
+
+/** The Spanish and Portuguese career pages (released, ZOD-448) also may not open two sentences with one phrase. */
+const leadIns = (locale: ExpansionLocale, surface: PeriodSurface) => surface === 'career' && (locale === 'es' || locale === 'pt');
+
+const SURFACES = PERIOD_SURFACES.filter((surface) => surface !== 'weekly');
+
+describe('tomorrow, love, career and 2027 horoscopes say nothing twice', () => {
+  for (const locale of LOCALES) {
+    it(`${locale}: the current program, every third day of 2026 to 2030 and the years 2027 to 2030, all twelve signs`, () => {
+      const mod = HOROSCOPE_MODULES[locale]!;
+      const problems: string[] = [];
+      for (const reader of SIGN_SLUGS as unknown as HoroscopeSign[]) {
+        for (const surface of SURFACES) {
+          const ctx = periodContext(reader, surface);
+          const texts = mod.period(ctx).map((passage) => passage.text);
+          for (const problem of repeats(texts, leadIns(locale, surface))) problems.push(`program ${reader} ${surface}: ${problem}`);
+          if (surface === 'yearly-2027') {
+            for (const problem of [...quarterOpenings(texts), ...quarterThemes(locale, texts)]) problems.push(`program ${reader} ${surface}: ${problem}`);
+          } else if (locale === 'es' || locale === 'pt') {
+            for (const problem of echoes(texts, surface)) problems.push(`program ${reader} ${surface}: ${problem}`);
+          }
+        }
+        for (const month of MONTHS) {
+          for (const { surface, day, passages } of days(month, reader)) {
+            const written = mod.period({ sign: reader, surface, from: day, through: day, passages });
+            const texts = written.map((passage) => passage.text);
+            for (const problem of repeats(texts, leadIns(locale, surface))) problems.push(`${day} ${reader} ${surface}: ${problem}`);
+            if (locale === 'es' || locale === 'pt') for (const problem of echoes(texts, surface)) problems.push(`${day} ${reader} ${surface}: ${problem}`);
+          }
+        }
+        for (const y of [2027, 2028, 2029, 2030]) {
+          const written = mod.period({ sign: reader, surface: 'yearly-2027', from: `${y}-01-01`, through: `${y}-12-31`, passages: year(y, reader) });
+          const texts = written.map((passage) => passage.text);
+          for (const problem of [...repeats(texts), ...quarterOpenings(texts), ...quarterThemes(locale, texts)]) problems.push(`${y} ${reader} year: ${problem}`);
+        }
+      }
+      expect(problems.slice(0, 12), `${problems.length} repeats`).toEqual([]);
+    });
+  }
+});
+
 /**
  * An aspect's frame names two house themes, which can be of any gender and
  * number ("as viagens", "o prazer"). No frame may carry a participle or an
@@ -123,6 +295,63 @@ describe('aspect frames never agree with the house themes they name', () => {
         }
       }
       expect(problems.slice(0, 5), `${problems.length} frames`).toEqual([]);
+    });
+  }
+});
+
+/**
+ * The released Spanish and Portuguese tomorrow, love, career and 2027 pages, read again on the edition of
+ * 13 December 2026 (ZOD-448), over the current program and the synthetic days and years above:
+ * - A page's last sentence is not the same for all twelve signs. The love closers turned with the sign and the
+ *   Moon's house, which add up to the same number for every sign when Venus and the Moon share a sign, and the
+ *   2027 page ended on the same date instruction for everyone.
+ * - A dated sentence of a 2027 quarter says which part of life it touches: in its own words ("en el terreno del
+ *   dinero", "no campo dos seus recursos") or in the meaning that follows it.
+ */
+const PLACED = { es: /terreno|ámbito|en lo que toca/u, pt: /campo|área|mexer? com/u };
+const DATED = /^(?:El|Em) \d/u;
+function bareDates(locale: 'es' | 'pt', texts: string[]): string[] {
+  const tails = THEME_TAILS[locale]!;
+  return texts.slice(1, 5).flatMap((text) => {
+    const all = sentences(text);
+    return all.filter((sentence, i) => DATED.test(sentence) && !PLACED[locale].test(sentence)
+      && !(all[i + 1] && !DATED.test(all[i + 1]) && tails.some((tail) => all[i + 1].includes(tail))))
+      .map((sentence) => `a bare date: ${sentence}`);
+  });
+}
+
+describe('Spanish and Portuguese tomorrow, love, career and 2027 pages read as edited (ZOD-448)', () => {
+  for (const locale of ['es', 'pt'] as const) {
+    it(`${locale}: the current program, every third day of 2026 to 2030 and the years 2027 to 2030, all twelve signs`, () => {
+      const mod = HOROSCOPE_MODULES[locale]!;
+      const problems: string[] = [];
+      const last = new Map<string, Set<string>>();
+      const end = (key: string, texts: string[]) => {
+        if (!last.has(key)) last.set(key, new Set());
+        last.get(key)!.add(texts.flatMap(sentences).at(-1) ?? '');
+      };
+      for (const reader of SIGN_SLUGS as unknown as HoroscopeSign[]) {
+        for (const surface of SURFACES) {
+          const texts = mod.period(periodContext(reader, surface)).map((passage) => passage.text);
+          end(`program ${surface}`, texts);
+          if (surface === 'yearly-2027') for (const problem of bareDates(locale, texts)) problems.push(`program ${reader} 2027: ${problem}`);
+        }
+        for (const month of MONTHS) {
+          for (const { surface, day, passages } of days(month, reader)) {
+            end(`${day} ${surface}`, mod.period({ sign: reader, surface, from: day, through: day, passages }).map((passage) => passage.text));
+          }
+        }
+        for (const y of [2027, 2028, 2029, 2030]) {
+          const texts = mod.period({ sign: reader, surface: 'yearly-2027', from: `${y}-01-01`, through: `${y}-12-31`, passages: year(y, reader) })
+            .map((passage) => passage.text);
+          end(`${y} year`, texts);
+          for (const problem of bareDates(locale, texts)) problems.push(`${y} ${reader} year: ${problem}`);
+        }
+      }
+      for (const [key, sentencesEnding] of last) {
+        if (sentencesEnding.size === 1) problems.push(`${key}: every sign ends on "${[...sentencesEnding][0]}"`);
+      }
+      expect(problems.slice(0, 12), `${problems.length} problems`).toEqual([]);
     });
   }
 });
