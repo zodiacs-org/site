@@ -1409,6 +1409,14 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_PERIOD_REPEAT_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-13');
   }
+  // The French and Italian tomorrow, love, career and 2027 horoscopes were released (ZOD-492, 2026-12-13): the weekly
+  // and monthly pages' period links now go to the translated pages, without the English-only cue.
+  const LOCALIZED_PERIOD_LINK_PAGES = new Set(['fr', 'it'].flatMap((locale) => SIGNS.flatMap((sign) => [
+    `/${locale}/horoscopes/${sign.slug}/weekly/`, `/${locale}/horoscopes/${sign.slug}/monthly/`,
+  ])));
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_PERIOD_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-13');
+  }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.
   // Dated here, after making localized copies, so the guides' own dates (and the English guides' dateModified) stay.
