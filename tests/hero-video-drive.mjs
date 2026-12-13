@@ -240,7 +240,12 @@ await withPreview({ port: 4402 }, async (baseURL) => {
         check('mobile-normal: the opening poster stays hidden and paused behind the movie', onscreenAnimation === 'paused', String(onscreenAnimation));
 
         const beforeRetry = await page.evaluate(() => window.__heroLoadCount);
-        await video.dispatchEvent('error');
+        const retryShowsPoster = await video.evaluate(element => {
+          element.dispatchEvent(new Event('error'));
+          return !element.classList.contains('is-playing')
+            && getComputedStyle(document.querySelector('[data-hero-poster]')).visibility === 'visible';
+        });
+        check('mobile-normal: the poster covers a detached source during retry', retryShowsPoster);
         await page.waitForFunction(() => {
           const element = document.querySelector('[data-hero-video]');
           return element?.dataset.sourceRetry === 'true'

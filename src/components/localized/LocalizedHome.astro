@@ -200,6 +200,7 @@ const signTiles = SIGNS.map((sign) => ({
         var abortRetried = false;
 
         var detachSources = function () {
+          v.classList.remove('is-playing');
           playAttempt += 1;
           playPending = false;
           v.querySelectorAll('source[data-src]').forEach(function (source) {
@@ -908,6 +909,9 @@ const signTiles = SIGNS.map((sign) => ({
 
   /* ── Close ── */
   .home-close { padding-bottom: clamp(64px, 8vw, 104px); }
+  .home-close .closing-panel::before {
+    background: radial-gradient(60% 80% at 50% 50%, rgba(6, 7, 9, 0.78), rgba(6, 7, 9, 0.92));
+  }
   .home-close .closing-panel > img {
     left: 50%;
     translate: -50% 0;

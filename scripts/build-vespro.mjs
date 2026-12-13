@@ -43,10 +43,14 @@ try {
     const refresh = [48,65,64,57,72,73,66,67,53,61,53,82].map(tenths => {
       frame += 2 * (tenths + 6);
       return (frame - 2) / 20;
-    }).join(',');
+    });
+    // AV1 refreshes every fourth sign. Quality-based encoding keeps the
+    // moving frames clear even when the next sign has a detailed backdrop.
+    const av1Refresh = refresh.filter((_, i) => (i + 1) % 4 === 0);
     const colors = '=1:transfer_characteristics=1:matrix_coefficients=1';
     const encode = (name, ...options) => run('-vf', 'fps=20,scale=960:800:flags=lanczos', '-an',
-      ...options, '-g', '1800', '-force_key_frames', refresh,
+      ...options, '-g', '1800', '-force_key_frames',
+      (name.endsWith('-av1.mp4') ? av1Refresh : refresh).join(','),
       '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
       '-pix_fmt', 'yuv420p', '-bsf:v',
       (name.endsWith('-av1.mp4') ? 'av1_metadata=color_primaries' : 'h264_metadata=colour_primaries') + colors,
@@ -55,8 +59,25 @@ try {
       encode('zodiacs-hero-v7.mp4', '-c:v', 'libx264', '-preset', 'slow', '-b:v', '246k',
         '-threads', '4', '-x264-params', 'scenecut=0:zones=1654,1665,b=3.0', '-pass', pass, '-passlogfile', resolve(work, 'fit-pass'));
     }
-    encode('zodiacs-hero-v7-av1.mp4', '-c:v', 'libsvtav1', '-preset', '5', '-b:v', '127k',
-      '-svtav1-params', 'lp=4:tune=0');
+    encode('zodiacs-hero-v7-av1.mp4', '-c:v', 'libsvtav1', '-preset', '5', '-crf', '51',
+      '-svtav1-params', 'lp=4:tune=1');
+
+    // Compare matching frames in every dissolve, including the final loop.
+    // A file can meet the byte budget yet save almost every bit for keyframes.
+    const stats = execFileSync('ffmpeg', ['-v', 'error', '-i', path('zodiacs-hero-v7-av1.mp4'),
+      '-i', path('zodiacs-hero-v7.mp4'), '-filter_complex', '[0:v][1:v]ssim=stats_file=-',
+      '-an', '-f', 'null', '-'], { encoding: 'utf8' });
+    const similarity = Array.from(stats.matchAll(/All:([\d.]+)/g), m => Number(m[1]));
+    if (similarity.length !== frame) throw new Error('Missing video frames');
+    for (const time of refresh) {
+      const end = Math.round(time * 20) + 2;
+      const fade = similarity.slice(end - 12, end);
+      const mean = fade.reduce((a, b) => a + b, 0) / fade.length;
+      if (mean < 0.9 || Math.min(...fade) < 0.84) {
+        throw new Error('Inspect the dissolve at ' + time + 's');
+      }
+    }
+    if (similarity.at(-1) < 0.94) throw new Error('Inspect the return to Aries');
   }
 } finally {
   rmSync(work, { recursive: true, force: true });

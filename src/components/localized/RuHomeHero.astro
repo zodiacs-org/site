@@ -106,6 +106,7 @@ const { title, sub, cta, horoscope, horoscopeHref, englishCue, trust, credit, pa
       var abortRetried = false;
 
       var detachSources = function () {
+        v.classList.remove('is-playing');
         playAttempt += 1;
         playPending = false;
         v.querySelectorAll('source[data-src]').forEach(function (source) {

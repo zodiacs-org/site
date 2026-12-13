@@ -17,9 +17,9 @@ a short caption and two clear buttons. On phones the figure sits above the
 headline in the same frame. Fit the painting and type to the visible height
 so the primary action clears the navigation on short screens.
 
-What plays in the frame and what the headline says follow
-docs/positioning/site.md: the frame shows a result being made, and the
-headline names what the visitor gets. This file decides how it looks.
+The headline names the result the visitor gets, following
+`docs/positioning/site.md`. For this release the owner selected the twelve
+animated signs as the opening film. The chart preview remains interactive.
 
 ## Visual System
 
