@@ -1003,6 +1003,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/developers/demo/', '2026-12-11'] as const,
   // Homepage clock, chart invitations and three feature illustrations.
   ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-14'] as const),
+  // Russian profile description without a dash, and the Russian birth chart's aspect label written as the deck's
+  // «квадратуры» (ZOD-528, 2026-12-14), on the day of the daily edition they were built with, last so they win.
+  ...['/ru/profile/', '/ru/birth-chart/'].map((loc) => [loc, '2026-12-14'] as const),
 ]);
 
 function getLastmod(loc: string): string {
