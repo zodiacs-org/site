@@ -53,35 +53,19 @@ describe('cards kept on the earlier sign paintings', () => {
     expect(missing).toEqual([]);
     expect(imported.has('SIGN_PAINTING_REDRAWN')).toBe(true);
   });
-
-  it('are skipped by every run that draws the pair family', () => {
-    expect(generator).toContain("if (name === 'pair' && !onNewPaintings('pair', 'sign pair art cards')) return { count: 0, written: 0 };");
-    expect(generator).toContain('if (SIGN_PAINTING_REDRAWN[family]) return true;');
-  });
 });
 
-// Since 2026-12-10 the pair cards are put together from build-sign-art's
-// cache (scripts/lib/pair-art-card.mjs), which is never committed. A run
-// without it leaves the published pair cards alone and says so.
-describe('the sign pair cards on the 2026-12-09 paintings', () => {
-  it('are drawn only from the sign art cache, checked first, and kept as published without one', () => {
-    const guard = generator.indexOf("if (name === 'pair' && !onNewPaintings('pair', 'sign pair art cards'))");
-    const noCache = generator.indexOf("if (name === 'pair' && !SIGN_ART_CACHE) {");
-    const check = generator.indexOf("if (name === 'pair') await checkSignArtCache(SIGN_ART_CACHE);");
-    const draw = generator.indexOf('const family = ART_PAGE_FAMILIES[name];', check);
-    expect(guard).toBeGreaterThan(-1);
-    expect(noCache).toBeGreaterThan(guard);
-    expect(check).toBeGreaterThan(noCache);
-    expect(draw).toBeGreaterThan(check);
-    expect(generator.slice(noCache, check)).toContain('return { count: 0, written: 0 };');
-    expect(generator).toContain("const signArtCacheAt = process.argv.indexOf('--sign-art-cache');");
-    expect(generator).toContain('const { png } = await composePairArt(slug, SIGN_ART_CACHE);');
-  });
-
-  it('go to v10 under their own ceiling, never over the cards on the earlier paintings', () => {
-    expect(SIGN_PAINTING_REDRAWN.pair).toBe(true);
-    expect(artCards.PAIR_ART_CARDS.every((path) => path.startsWith(`${artCards.SIGN_PAINTING_PAIR_ART_CARD_DIR}/`))).toBe(true);
-    expect(artCards.REPLACED_PAIR_ART_CARDS.every((path) => path.startsWith(`${artCards.PAIR_ART_CARD_DIR}/`))).toBe(true);
-    expect(generator).toContain('ceiling: () => [PAIR_ART_CARDS, SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES],');
+describe('the orbit previews', () => {
+  it('draws all 78 pairs with the same geometry and icon library as the pages', () => {
+    expect(generator).toContain('pairOrbits(left, right)');
+    expect(generator).not.toContain('composePairArt');
+    expect(generator).not.toContain('--sign-art-cache');
+    expect(generator).toContain('ceiling: () => [PAIR_ART_CARDS, ORBIT_PAIR_MAX_TOTAL_BYTES],');
+    expect(artCards.PAIR_ART_CARDS).toHaveLength(78);
+    for (const path of artCards.PAIR_ART_CARDS) {
+      expect(path.startsWith('/assets/og/v11/pair/')).toBe(true);
+      expect(artCards.VESPRO_PAIR_ART_CARDS).not.toContain(path);
+      expect(artCards.REPLACED_PAIR_ART_CARDS).not.toContain(path);
+    }
   });
 });
