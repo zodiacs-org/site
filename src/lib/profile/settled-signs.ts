@@ -43,7 +43,7 @@ export function signIndexOf(lon: number): number {
 /**
  * The sign index this body can be stated in, or null when the chart cannot
  * settle it. Known-time charts always settle. Without a birth time the
- * Moon never does (it crosses a whole sign in about two and a half days),
+ * Moon never does (it crosses a whole sign in about two and a quarter days),
  * and other bodies do only when a full day's motion keeps them in the same
  * sign.
  */

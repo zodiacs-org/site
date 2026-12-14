@@ -687,7 +687,7 @@ describe('a chart image with birth details hidden', () => {
       expect(await untimedMoonSign(date), date).toBe(expected);
       if (expected) settled += 1;
     }
-    // A sign lasts about two and a half days, so some dates hold one and most do not.
+    // A sign lasts about two and a quarter days, so over those 50 hours some dates hold one and most do not.
     expect(settled).toBeGreaterThan(0);
     expect(settled).toBeLessThan(15);
     expect(await untimedMoonSign('2000-02-30')).toBeNull();

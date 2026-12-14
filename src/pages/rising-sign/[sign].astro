@@ -50,7 +50,7 @@ const chartRuler = sign.classicRuler ?? sign.ruler;
 const modernNote = sign.classicRuler ? ` (modern astrologers add ${sign.ruler})` : '';
 
 // Build-time position of the chart ruler — skipped for the Moon, which
-// moves a sign every two and a half days and would stale immediately.
+// moves a sign about every two and a quarter days and would stale immediately.
 const buildNow = new Date();
 const rulerNow = chartRuler === 'Moon'
   ? null
@@ -131,7 +131,7 @@ const jsonLd = [
         ) : (
           <div class="plc-panel__row">
             <dt>The Moon's pace</dt>
-            <dd>a sign every two and a half days. Your natal Moon is the steady anchor</dd>
+            <dd>a sign about every two and a quarter days. Your natal Moon is the steady anchor</dd>
           </div>
         )}
         <div class="plc-panel__row">
