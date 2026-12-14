@@ -2,7 +2,7 @@
 
 Job: ZOD-514 (runbook steps 3 and 4). Stacked on the staging draft PR for
 ZOD-513 (`chore/stage-tr-locale-scaffold`, draft PR #1439), merged with
-`origin/main` at `f98f69c5`. Nothing here publishes Turkish: the catalog is
+`origin/main` at `399aa39c`. Nothing here publishes Turkish: the catalog is
 registered for lookup and held, and no `/tr/` route exists.
 
 This is an AI pass over an AI draft. No native Turkish speaker has read the
@@ -110,7 +110,7 @@ Added:
   caught); `trustAddressGuide`, `trustAddressIntro`, `trustWalletNotice` and
   `footerCollectNote` are exempt by exact key in `tr.ts` and nowhere else. The
   language-neutral rules are unchanged.
-- `.github/phase1-scope-allowance.json`, pinned to `origin/main` `f98f69c5`
+- `.github/phase1-scope-allowance.json`, pinned to `origin/main` `399aa39c`
   and listing exactly the twelve protected paths this change touches. If `main`
   moves before merge, re-pin it (the guard rejects a stale base).
 

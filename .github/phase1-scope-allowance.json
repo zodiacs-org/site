@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "locale-tr-r0-f98f69c50d64",
-  "baseCommit": "f98f69c50d645cae79d933b6051b5432258614a5",
+  "id": "locale-tr-r0-399aa39c9f08",
+  "baseCommit": "399aa39c9f08a50fc2006b9e3a01b3e6d7b67456",
   "protectedPaths": [
     "src/lib/i18n/core.ts",
     "src/lib/i18n/dates.ts",
