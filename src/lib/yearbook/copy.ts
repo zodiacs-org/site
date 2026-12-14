@@ -47,6 +47,27 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** The month's strongest slow-planet contact, as the sentences about it take it. */
+/** The share panel's words on a translated page (src/components/yearbook/CoverShare.tsx). */
+export interface AlmanacShareWords {
+  /** Under the preview before a card is made: where it is made and what it leaves out. */
+  note: string;
+  make: string;
+  making: string;
+  share: string;
+  save: string;
+  copyLink: string;
+  preparing: string;
+  ready: string;
+  failed: string;
+  shared: string;
+  saved: string;
+  notShared: string;
+  linkShared: string;
+  linkCopied: string;
+  /** Said when the link can be neither shared nor copied. */
+  linkIs: (url: string) => string;
+}
+
 export interface AlmanacLead {
   planet: SlowPlanet;
   aspect: string;
@@ -435,11 +456,13 @@ export const ALMANAC_WORDS = {
   ] as AlmanacLinkedText,
   methodTakeaway: 'Each month opens with a plain takeaway. The planets behind it sit one tap further in, under “The sky behind the month”, for anyone who wants to check the working.',
   methodMoreTitle: 'Where the dates come from',
-  methodMore: [
-    'Sign changes and retrograde stations in the shared sky are NASA JPL Horizons times, the same ones the site’s event pages print.',
-    'Your own dates, scores and days are worked out on this device by the site’s chart engine, from the planet positions of your chart.',
-    'A month’s pace comes from the slow planets, Jupiter to Pluto, meeting your Sun, Moon, Mercury, Venus and Mars; focus and reset days come from the Moon’s phase and sign, the void-of-course Moon, retrogrades, eclipses and the Moon’s contacts that day, with your own chart added.',
-  ] as readonly string[],
+  /**
+   * "Where the dates come from", line by line. English's three lines are
+   * written on its own page (src/pages/2027-yearbook/index.astro, the
+   * template's `method-more` slot), where the claims ledger lists them
+   * (docs/claims/ledger.json); every other language's are here.
+   */
+  methodMore: [] as readonly string[],
   moreTitle: 'More on 2027',
   moreLinks: {
     yearSky: 'Your 2027 sky: the big moments of the year for your chart',
@@ -456,26 +479,11 @@ export const ALMANAC_WORDS = {
   // ── The cover card's own buttons and notes ───────────────────────────
   /**
    * The share panel's words. The English page draws the site's own share
-   * panel (src/components/StoryCardShare.tsx), which says these itself; every
-   * other language's page draws the almanac's (CoverShare.tsx) from here.
+   * panel (src/components/StoryCardShare.tsx), which says these itself, so
+   * English has none here; every other language's page draws the almanac's
+   * panel (CoverShare.tsx) from its own.
    */
-  shareCard: {
-    note: 'Made on this device. It shows no name or birth date.',
-    make: 'Make card',
-    making: 'Making…',
-    share: 'Share card',
-    save: 'Save',
-    copyLink: 'Copy link',
-    preparing: 'Making the card…',
-    ready: 'Ready. Share it, or save it to your device.',
-    failed: 'The card could not be made in this browser. The link below still works.',
-    shared: 'Shared.',
-    saved: 'Saved to your device.',
-    notShared: 'Not shared.',
-    linkShared: 'Link shared.',
-    linkCopied: 'Link copied.',
-    linkIs: (url: string) => `The link is ${url}`,
-  },
+  shareCard: null as AlmanacShareWords | null,
 };
 
 /** The shape every language's words fill: English's own. */

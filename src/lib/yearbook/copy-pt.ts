@@ -527,7 +527,7 @@ const WORDS: AlmanacWords = {
   methodTakeaway: 'Cada mês abre com uma conclusão simples. Os planetas por trás dela ficam a um toque de distância, em “O céu por trás do mês”, para quem quiser conferir o cálculo.',
   methodMoreTitle: 'De onde vêm as datas',
   methodMore: [
-    'As mudanças de signo e as estações retrógradas do céu compartilhado são horários do NASA JPL Horizons, os mesmos que as páginas de eventos do site mostram.',
+    'As mudanças de signo e as estações retrógradas do céu compartilhado trazem os mesmos horários que as páginas de eventos do site mostram.',
     'As suas próprias datas, pontuações e dias são calculados neste aparelho pelo motor de mapas do site, a partir das posições planetárias do seu mapa.',
     'O ritmo de um mês vem dos planetas lentos, de Júpiter a Plutão, ao encontrarem o seu Sol, Lua, Mercúrio, Vênus e Marte; os dias de foco e de pausa vêm da fase e do signo da Lua, da Lua fora de curso, das retrogradações, dos eclipses e dos contatos da Lua naquele dia, com o seu próprio mapa somado.',
   ],

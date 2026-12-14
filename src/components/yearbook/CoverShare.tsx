@@ -34,7 +34,8 @@ interface Props {
 type State = 'idle' | 'preparing' | 'ready' | 'error';
 
 export default function CoverShare({ prepare, cardKey, pageUrl, shareText, heading, lede, placeholder }: Props) {
-  const S = useAlmanacWords().shareCard;
+  // Only a translated page draws this panel, and every translated language fills these words (locales.test.ts).
+  const S = useAlmanacWords().shareCard!;
   const [state, setState] = useState<State>('idle');
   const [status, setStatus] = useState(S.note);
   const card = useRef<PreparedChartCard | null>(null);

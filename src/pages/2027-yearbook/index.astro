@@ -10,4 +10,10 @@
 import AlmanacPage from '../../components/yearbook/AlmanacPage.astro';
 import { OG_EN } from '../../strings/seo.en.mjs';
 ---
-<AlmanacPage image={OG_EN.yearbook.image} imageAlt={OG_EN.yearbook.alt} />
+<AlmanacPage image={OG_EN.yearbook.image} imageAlt={OG_EN.yearbook.alt}>
+  <Fragment slot="method-more">
+    <p>Sign changes and retrograde stations in the shared sky are NASA JPL Horizons times, the same ones the site’s event pages print.</p>
+    <p>Your own dates, scores and days are worked out on this device by the site’s chart engine, from the planet positions of your chart.</p>
+    <p>A month’s pace comes from the slow planets, Jupiter to Pluto, meeting your Sun, Moon, Mercury, Venus and Mars; focus and reset days come from the Moon’s phase and sign, the void-of-course Moon, retrogrades, eclipses and the Moon’s contacts that day, with your own chart added.</p>
+  </Fragment>
+</AlmanacPage>

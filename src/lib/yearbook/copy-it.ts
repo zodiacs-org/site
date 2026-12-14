@@ -558,7 +558,7 @@ const WORDS: AlmanacWords = {
   methodTakeaway: 'Ogni mese si apre con una conclusione semplice. I pianeti che ci stanno dietro sono a un tocco di distanza, sotto «Il cielo dietro il mese», per chi vuole controllare il calcolo.',
   methodMoreTitle: 'Da dove vengono le date',
   methodMore: [
-    'I cambi di segno e le stazioni retrograde del cielo condiviso sono orari di NASA JPL Horizons, gli stessi che riportano le pagine degli eventi del sito.',
+    'I cambi di segno e le stazioni retrograde del cielo condiviso hanno gli stessi orari che riportano le pagine degli eventi del sito.',
     'Le tue date, i tuoi punteggi e i tuoi giorni vengono calcolati su questo dispositivo dal motore di calcolo del sito, a partire dalle posizioni planetarie del tuo tema.',
     'Il ritmo di un mese viene dai pianeti lenti, da Giove a Plutone, quando incontrano Sole, Luna, Mercurio, Venere e Marte del tuo tema; i giorni di slancio e di pausa vengono dalla fase e dal segno della Luna, dalla Luna vuota di corso, dai moti retrogradi, dalle eclissi e dai contatti della Luna in quel giorno, con l’aggiunta del tuo tema.',
   ],

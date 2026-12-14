@@ -201,7 +201,7 @@ const moreLinks = [
       <p>{W.methodTakeaway}</p>
       <details class="yb-method__more">
         <summary>{W.methodMoreTitle}</summary>
-        {W.methodMore.map((line) => <p>{line}</p>)}
+        <slot name="method-more">{W.methodMore.map((line) => <p>{line}</p>)}</slot>
       </details>
     </section>
 

@@ -580,7 +580,7 @@ const WORDS: AlmanacWords = {
   methodTakeaway: 'Jeder Monat beginnt mit einem schlichten Fazit. Die Planeten dahinter stehen einen Tipp weiter, unter „Der Himmel hinter dem Monat“, für alle, die die Rechnung prüfen möchten.',
   methodMoreTitle: 'Woher die Termine kommen',
   methodMore: [
-    'Zeichenwechsel und die Stillstände rückläufiger Planeten am gemeinsamen Himmel sind Zeiten von NASA JPL Horizons, dieselben, die auch die Ereignisseiten der Website nennen.',
+    'Zeichenwechsel und die Stillstände rückläufiger Planeten am gemeinsamen Himmel tragen dieselben Zeiten, die auch die Ereignisseiten der Website nennen.',
     'Deine eigenen Termine, Werte und Tage werden auf diesem Gerät vom Rechenkern der Website berechnet, aus den Planetenpositionen deines Horoskops.',
     'Das Tempo eines Monats ergibt sich aus den langsamen Planeten, von Jupiter bis Pluto, wenn sie auf deine Sonne, deinen Mond, Merkur, Venus und Mars treffen; Fokus- und Pausentage ergeben sich aus Phase und Zeichen des Mondes, dem Mond im Leerlauf, Rückläufigkeiten, Finsternissen und den Kontakten des Mondes an diesem Tag, ergänzt um dein eigenes Horoskop.',
   ],

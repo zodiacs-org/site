@@ -164,6 +164,19 @@ finder's English; `day-words.test.ts` runs every day of 2027 through it for
 two charts and fails on any sentence left unread. A reader under 18 gets each
 language's own softened wording (`minorRules`).
 
+**What stays on the English page.** The three lines under "Where the dates
+come from" are written in `src/pages/2027-yearbook/index.astro` itself (the
+template's `method-more` slot), because the claims ledger
+(`docs/claims/ledger.json`) lists two of them in that file; English's
+`methodMore` is empty. A translated page's three lines come from its words,
+and they say the shared sky's times are the ones the site's event pages
+print without naming NASA JPL Horizons: that sentence is claim wording,
+listed in the ledger for the English page only. Naming the source in a
+translation means adding its sentence to the ledger under
+`acc.event-times-nasa`, which needs Dias's yes. English also keeps no copy of
+the share panel's words (`shareCard` is `null`): its page draws the site's
+own panel, which says them itself.
+
 **In the browser.** The island is one component. `Yearbook2027{Es,Pt,Fr,It}.tsx`
 each import their language's words and re-export it, so a page ships only its
 own language. The components read their words from a context

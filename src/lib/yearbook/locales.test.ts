@@ -136,7 +136,7 @@ function spoken(W: AlmanacWords): string[] {
     W.mechanicsPace(W.decimal('6.4'), '0.10', '0.05'), W.mechanicsLead('X', null),
     W.mechanicsLead('X', { from: W.dayName('2027-05-02'), to: W.dayName('2027-05-29'), peak: W.dayName('2027-05-14') }), W.mechanicsZone(READER_ZONE),
     W.dayName('2027-05-01'), W.dayName('2027-05-08'), W.dayName('2027-05-11'), W.weekdayName('2027-05-11'), W.dayList(dates), W.dayList([dates[0]]), W.shortDay('2027-05-11'),
-    W.list(['a', 'b']), W.list(['a', 'b', 'c']), W.decimal('6.4'), W.confidence(70), W.shareCard.linkIs('https://zodiacs.org/x/'),
+    W.list(['a', 'b']), W.list(['a', 'b', 'c']), W.decimal('6.4'), W.confidence(70), ...(W.shareCard ? [W.shareCard.linkIs('https://zodiacs.org/x/')] : []),
     ...(['focus', 'balanced', 'reset'] as const).flatMap((character) => [W.characterSentence(month, character), W.reflection(null, character)]), W.characterSentence(month, 'balanced', true),
     ...leads.flatMap((lead) => points.map((point) => W.leadSentence({ ...lead, point }))),
     ...leads.flatMap((lead) => points.map((point) => W.driverTitle({ ...lead, point }))),
@@ -250,9 +250,16 @@ describe('the almanac’s languages', () => {
 
   it('keeps the English page as it was: the one-line page with its own share card, the site’s own share panel and no language named', () => {
     // Only the English page names a share card; a translated page has none of its own yet.
-    expect(readFileSync(resolve('src/pages/2027-yearbook/index.astro'), 'utf8')).toContain('<AlmanacPage image={OG_EN.yearbook.image} imageAlt={OG_EN.yearbook.alt} />');
+    const englishPage = readFileSync(resolve('src/pages/2027-yearbook/index.astro'), 'utf8');
+    expect(englishPage).toContain('<AlmanacPage image={OG_EN.yearbook.image} imageAlt={OG_EN.yearbook.alt}>');
+    // "Where the dates come from" is written on the English page itself, as it was, in the template's slot.
+    expect(englishPage).toContain('<Fragment slot="method-more">');
+    expect(englishPage.match(/^    <p>.+<\/p>$/gmu)).toHaveLength(3);
+    expect(englishPage).toContain('<p>Sign changes and retrograde stations in the shared sky are NASA JPL Horizons times, the same ones the site’s event pages print.</p>');
+    expect(englishPage).toContain('<p>Your own dates, scores and days are worked out on this device by the site’s chart engine, from the planet positions of your chart.</p>');
     const template = readFileSync(resolve('src/components/yearbook/AlmanacPage.astro'), 'utf8');
     expect(template).toContain('image={image} imageAlt={imageAlt}');
+    expect(template).toContain('<slot name="method-more">{W.methodMore.map((line) => <p>{line}</p>)}</slot>');
     expect(template).not.toContain('OG_EN');
     // A translated page is built but held back from search until its release step (docs/YEARBOOK_2027.md).
     expect(template).toContain('noindex={!english}');
@@ -282,11 +289,10 @@ describe('the almanac’s languages', () => {
     const english = yearSkyWords('en');
     expect(W.unknownTime).toBe(english.unknownTime);
     expect(W.underWay).toBe(english.underWay);
-    // The site's share panel says these itself on the English page; the translated pages' panel reads them from the words.
-    const panel = readFileSync(resolve('src/components/StoryCardShare.tsx'), 'utf8');
-    for (const text of stringsIn(W.shareCard)) expect(panel, text).toContain(text);
-    expect(panel).toContain('`The link is ${pageUrl}`');
-    expect(W.shareCard.linkIs('X')).toBe('The link is X');
+    // The site's share panel says its own words on the English page, so English keeps no copy of them; a translated page's panel reads its language's.
+    expect(W.shareCard).toBeNull();
+    // English's "where the dates come from" lines are written on its page, where the claims ledger lists them.
+    expect(W.methodMore).toEqual([]);
     expect(W.monthNames).toEqual(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']);
     expect(W.shortDay('2027-01-10')).toBe('Jan 10');
     expect(W.decimal('6.4')).toBe('6.4');
@@ -300,10 +306,17 @@ describe.each(NON_ENGLISH)('the almanac’s words in %s', (locale: NonEnglish) =
   const all = () => [...stringsIn(W), ...spoken(W)];
 
   it('fills English’s shape key for key', () => {
-    const skip = ['days', 'minorRules'];
+    // English has no phrasebook, no softening rules of its own here and no share panel words: its page uses the site's.
+    const skip = ['days', 'minorRules', 'shareCard'];
     expect(shapeOf(W, skip)).toEqual(shapeOf(ALMANAC_WORDS, skip));
     expect(W.faq).toHaveLength(ALMANAC_WORDS.faq.length);
-    expect(W.methodMore).toHaveLength(ALMANAC_WORDS.methodMore.length);
+    // Three lines under "where the dates come from", as on the English page.
+    expect(W.methodMore).toHaveLength(3);
+    expect(W.shareCard).not.toBeNull();
+    expect(Object.keys(W.shareCard!)).toEqual(['note', 'make', 'making', 'share', 'save', 'copyLink', 'preparing', 'ready', 'failed', 'shared', 'saved', 'notShared', 'linkShared', 'linkCopied', 'linkIs']);
+    expect(W.shareCard!.linkIs('X')).toContain('X');
+    // The shared sky's source is named in English only: that sentence is claim wording, listed for the English page (docs/claims/ledger.json).
+    for (const text of all()) expect(text, text).not.toMatch(/\b(?:NASA|JPL|Horizons)\b/u);
     for (const list of [W.monthNames, W.monthShort, W.monthInitials]) expect(list).toHaveLength(12);
     expect(new Set(W.monthNames).size).toBe(12);
     expect(W.methodIntro.filter((part) => typeof part !== 'string').map((part) => (part as { to: string }).to).sort()).toEqual(['good-days', 'year-score', 'year-sky']);

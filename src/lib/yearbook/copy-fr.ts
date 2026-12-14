@@ -553,7 +553,7 @@ const WORDS: AlmanacWords = {
   methodTakeaway: 'Chaque mois s’ouvre sur une conclusion simple. Les planètes qui sont derrière se trouvent un appui plus loin, sous «\u202FLe ciel derrière le mois\u202F», pour qui veut vérifier le calcul.',
   methodMoreTitle: 'D’où viennent les dates',
   methodMore: [
-    'Les changements de signe et les stations rétrogrades du ciel partagé sont des heures de NASA JPL Horizons, les mêmes que celles des pages d’événements du site.',
+    'Les changements de signe et les stations rétrogrades du ciel partagé portent les mêmes heures que les pages d’événements du site.',
     'Tes propres dates, scores et jours sont calculés sur cet appareil par le moteur de thèmes du site, à partir des positions planétaires de ton thème.',
     'Le rythme d’un mois vient des planètes lentes, de Jupiter à Pluton, quand elles rencontrent ton Soleil, ta Lune, Mercure, Vénus et Mars ; les jours porteurs et les jours de pause viennent de la phase et du signe de la Lune, de la Lune vide de course, des rétrogradations, des éclipses et des contacts de la Lune ce jour-là, auxquels s’ajoute ton propre thème.',
   ],
