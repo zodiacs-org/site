@@ -241,8 +241,9 @@ describe('Phase 1 layout and motion contract', () => {
     const establishedFontFaces = fontFaces.filter((face) => (
       !face.includes(' Phase1') && !russianFontFaces.includes(face)
     ));
-    expect(phase1FontFaces).toHaveLength(6);
-    expect(establishedFontFaces).toHaveLength(6);
+    // Six Latin faces and the six latin-ext faces that carry the Turkish letters (ZOD-514) in each set.
+    expect(phase1FontFaces).toHaveLength(12);
+    expect(establishedFontFaces).toHaveLength(12);
     expect(russianFontFaces).toHaveLength(4);
     for (const face of phase1FontFaces) {
       expect(face).toContain('font-display: optional;');

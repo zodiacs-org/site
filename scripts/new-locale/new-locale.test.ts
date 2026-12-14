@@ -19,6 +19,7 @@ import { serverUiMessage, STAGED_UI } from '../../src/lib/i18n/ui/server';
 import en from '../../src/lib/i18n/ui/en';
 import tr from '../../src/lib/i18n/ui/tr';
 import { CANDIDATE_CODES, LOCALE_CANDIDATES } from '../../src/lib/locale-candidates/candidates.mjs';
+import { ABSENT_LOCALES, ACTIVE_HREFLANGS } from '../i18n-hreflang-policy.mjs';
 import publication from '../../src/data/locale-expansion-publication.json';
 import { scaffoldFiles } from './scaffold';
 import { fontCoverage } from './font-coverage.mjs';
@@ -35,9 +36,15 @@ describe('new locale candidates', () => {
         expect(published).not.toContain(code);
       }
     }
-    const hreflang = readFileSync('scripts/i18n-hreflang-policy.mjs', 'utf8');
-    for (const { hreflang: tag } of LOCALE_CANDIDATES) expect(hreflang).not.toMatch(new RegExp(`hreflang: '${tag}'`));
-    expect(hreflang).not.toMatch(/HREFLANG_OF = \{[^}]*\btr\b/u);
+    // Registered candidates are inactive and absent in the hreflang policy; the others are not mentioned.
+    expect(ABSENT_LOCALES).toEqual(expect.arrayContaining(REGISTERED_CANDIDATES));
+    expect(ACTIVE_HREFLANGS).not.toEqual(expect.arrayContaining(REGISTERED_CANDIDATES));
+    for (const { code, hreflang: tag } of LOCALE_CANDIDATES) {
+      expect(ACTIVE_HREFLANGS, code).not.toContain(tag);
+      if (!REGISTERED_CANDIDATES.includes(code)) {
+        expect(readFileSync('scripts/i18n-hreflang-policy.mjs', 'utf8')).not.toMatch(new RegExp(`hreflang: '${tag}'`));
+      }
+    }
   });
 
   it('scaffold a full catalog skeleton, a glossary, a copy deck and a checklist, with no dashes', () => {

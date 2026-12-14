@@ -83,6 +83,8 @@ export const HREFLANG_LOCALE_POLICY = Object.freeze([
   { locale: 'it', hreflang: 'it', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages'], expectedBlocks: 816 + dailyBlocks },
   { locale: 'ru', hreflang: 'ru', indexEligible: true, routeFamilies: ['core'], expectedBlocks: 120 + dailyBlocks },
   { locale: 'ar', hreflang: 'ar', indexEligible: false, routeFamilies: [], expectedBlocks: 0 },
+  // Registered at R0 (ZOD-514) and held: no Turkish route, so no block anywhere.
+  { locale: 'tr', hreflang: 'tr', indexEligible: false, routeFamilies: [], expectedBlocks: 0 },
   // The Chinese zodiac guide alone: its 13 pages in each of the seven locales that publish it.
   { locale: 'zh-hans', hreflang: 'zh-Hans', indexEligible: true, routeFamilies: ['chinese-zodiac'], expectedBlocks: 91 },
   { locale: 'zh-hant', hreflang: 'zh-Hant', indexEligible: true, routeFamilies: ['chinese-zodiac'], expectedBlocks: 91 },
@@ -147,7 +149,7 @@ const ANIMALS = new Set([
 
 function canonicalPath(path) {
   let clean = path;
-  for (const prefix of ['/es', '/pt', '/fr', '/it', '/ru', '/ar', '/zh-hans', '/zh-hant']) {
+  for (const prefix of ['/es', '/pt', '/fr', '/it', '/ru', '/ar', '/tr', '/zh-hans', '/zh-hant']) {
     if (clean === prefix) return '/';
     if (clean.startsWith(`${prefix}/`)) {
       clean = clean.slice(prefix.length) || '/';
