@@ -1,0 +1,1123 @@
+---
+kind: glossary
+locale: de
+route: /de/learn/glossary/
+english: /learn/glossary/
+title: "Astrologie-Glossar | {count} Begriffe erklärt"
+description: "Astrologische Begriffe in einfachem Deutsch, präzise definiert: Zeichen, Horoskopaufbau, Aspekte, Bewegung, Zeitpunkte, Häuser, Planeten, Synastrie."
+heading: "Das Astrologie-Glossar."
+published: 2026-12-14
+updated: 2026-12-14
+draft: true
+# Hero paragraphs. {Rx}, {AC} and {MC} are the AstroTerm components of the English page (retrograde, ascendant, midheaven).
+intro:
+  - "Beginne mit einer einfachen Erklärung und öffne dann die genaue Definition, wenn du sie brauchst. Such auch nach Abkürzungen wie {Rx}, {AC} oder {MC}."
+  - "Die zwölf Zeichen stehen hier mit dem Zusatz „Sternzeichen“, zum Beispiel Sternzeichen Krebs, Sternzeichen Jungfrau und Sternzeichen Waage, damit sie sich von den gleichlautenden Alltagswörtern unterscheiden."
+# English page: "{count} terms · English"
+countLine: "{count} Begriffe · Deutsch"
+ui:
+  finderHeading: "Worauf bist du gestoßen?"
+  visibleCount: "{count} Begriffe angezeigt"
+  searchLabel: "Ein Wort oder eine Abkürzung suchen"
+  searchPlaceholder: "Probiere Sextil, Rx, AC…"
+  categoryLabel: "Nach Thema filtern"
+  allTopics: "Alle Themen"
+  moreTopics: "Weitere Astrologiebegriffe"
+  clearFilters: "Filter zurücksetzen"
+  starterHeading: "Mit diesen Begriffen anfangen"
+  starterIntro: "Diese fünfzehn erklären das meiste, was dir in einem ersten Geburtshoroskop begegnet."
+  azHeading: "Referenz von A bis Z"
+  jumpInstruction: "Zu einem Buchstaben springen"
+  empty: "Keine Begriffe passen zu diesen Filtern. Probiere ein kürzeres Wort oder wähle alle Themen."
+  preciseDefinition: "Genaue Definition"
+  related: "Verwandt"
+categories:
+  setup: "Horoskop-Grundlagen"
+  anatomy: "Horoskopbausteine"
+  aspect: "Aspekte"
+  dignity: "Würden"
+  timing: "Zeitpunkte"
+  sign-quality: "Zeicheneigenschaften"
+starter: [birth-chart, big-three, rising-sign, house-system, whole-sign-houses, placidus, house, aspect, conjunction, sextile, square, trine, opposition, retrograde, transit]
+jsonLd:
+  termSetName: "Zodiacs.org Astrologie-Glossar"
+  inLanguage: de
+  breadcrumb: ["Zodiacs.org", "Lernen", "Glossar"]
+# Alphabetical by German sort key (ä, ö, ü as a, o, u; ß as ss). `letter` is the group the A to Z list files the term under.
+# slug, category, level and related are the English values byte for byte; only the words are German.
+terms:
+  - slug: south-node
+    term: "Absteigender Mondknoten (Südknoten)"
+    letter: A
+    aliases: ["Südknoten", "Drachenschwanz"]
+    category: anatomy
+    level: core
+    plain: "Der berechnete Punkt gegenüber dem Nordknoten, oft mit vertrauten Mustern und vorhandenen Stärken verbunden."
+    definition: "Der Südknoten ist der absteigende Schnittpunkt der Mondbahn gegenüber dem Nordknoten. Diese Website leitet ihn ab, indem sie der Länge des wahren Nordknotens einen halben Kreis hinzufügt."
+    receipt: "Südknoten = Nordknoten + 180°"
+    related: [north-node, true-node, lunar-nodes]
+  - slug: angle
+    term: "Achsenpunkt"
+    letter: A
+    aliases: ["Achse", "Achsen", "Eckpunkt"]
+    definition: "Ein Achsenpunkt ist einer von vier Punkten im Horoskop, die sich aus einer bekannten Zeit und einem bekannten Ort ergeben: Aszendent, Himmelsmitte, Deszendent und IC. Diese Punkte bilden die Horizont- und die Meridianachse und entfallen, wenn die Geburtszeit unbekannt ist."
+    related: [ascendant, midheaven, descendant, ic]
+    link: { href: /de/birth-chart/, label: "Die Achsenpunkte berechnen" }
+  - slug: eighth-house
+    term: "Achtes Haus"
+    letter: A
+    aliases: ["8. Haus"]
+    definition: "Das achte Haus umfasst gemeinsame Mittel, Schulden, Erbschaft, Abhängigkeit und Veränderungen, die man nicht allein bewältigen kann. Es liegt dem zweiten Haus gegenüber und stellt gemeinsame Verpflichtungen dem persönlichen Besitz gegenüber."
+    related: [second-house, house]
+    link: { href: /de/learn/houses/eighth-house/, label: "Den Leitfaden zum achten Haus lesen" }
+  - slug: outer-planets
+    term: "Äußere Planeten"
+    letter: A
+    definition: "Äußere Planeten ist die astrologische Gruppierung für Uranus, Neptun und Pluto. Durch ihre langsame Bewegung sind ihre Zeichenplatzierungen weitgehend generationsbezogen, während Haus und exakte Aspekte ihre Rolle in einem einzelnen Horoskop konkreter machen."
+    related: [uranus, neptune, pluto, placement]
+    link: { href: /de/learn/planets/, label: "Die Planeten-Leitfäden lesen" }
+  - slug: aspect
+    term: "Aspekt"
+    letter: A
+    aliases: ["Aspekte"]
+    category: aspect
+    level: core
+    plain: "Ein gemessener Winkel zwischen zwei Horoskoppunkten, den die Astrologie als Beziehung zwischen ihnen liest."
+    definition: "Ein Aspekt ist eine anerkannte Winkelbeziehung zwischen zwei Positionen im Horoskop. Diese Website berechnet die fünf Hauptaspekte und gibt den Abstand zum jeweils exakten Winkel als Orbis an."
+    related: [major-aspect, angular-separation, orb]
+    link: { href: /de/learn/aspects/, label: "Die Aspekt-Leitfäden lesen" }
+  - slug: inter-chart-aspect
+    term: "Aspekt zwischen zwei Horoskopen"
+    letter: A
+    aliases: ["Synastrie-Aspekt"]
+    definition: "Ein Aspekt zwischen zwei Horoskopen verbindet einen Körper in einem Geburtshoroskop mit einem Körper in einem anderen. Diese Website prüft die Körper von der Sonne bis Pluto in jedem Horoskop mit derselben Orbis-Tabelle für Hauptaspekte wie bei Geburtskörpern, ohne die Bezeichnungen sich bildend oder sich lösend."
+    related: [synastry, aspect, orb, bi-wheel]
+    link: { href: /de/compatibility/, label: "Aspekte zwischen Horoskopen vergleichen" }
+  - slug: ascendant
+    term: "Aszendent (AC)"
+    letter: A
+    aliases: ["AC", "ASC", "asc."]
+    category: anatomy
+    level: core
+    plain: "Der exakte Punkt, der am östlichen Horizont aufgeht, oft mit AC abgekürzt."
+    definition: "Der Aszendent ist der Ekliptikgrad, der zu einer bestimmten Zeit an einem bestimmten Ort am östlichen Horizont aufgeht. Er verankert das erste Haus und liefert das Aszendentenzeichen; ohne bekannte Geburtszeit lässt diese Website Achsenpunkte und Häuser weg."
+    receipt: "Deszendent = Aszendent + 180°"
+    related: [rising-sign, descendant, first-house, angle]
+    link: { href: /de/rising-sign/, label: "Den Aszendenten berechnen" }
+  - slug: rising-sign
+    term: "Aszendentenzeichen"
+    letter: A
+    aliases: ["Aszendent", "Aufgangszeichen"]
+    category: anatomy
+    level: core
+    plain: "Das Zeichen, das bei deiner Geburt am östlichen Horizont aufging; es hängt von einer genauen Zeit und einem genauen Ort ab."
+    definition: "Das Aszendentenzeichen ist das tropische Zeichen, in dem der Aszendent liegt. Es ändert sich mit Ortszeit und Ort, deshalb lässt es sich aus einem Datum allein nicht bestimmen."
+    related: [ascendant, chart-ruler, big-three]
+    link: { href: /de/rising-sign/, label: "Das Aszendentenzeichen berechnen" }
+  - slug: north-node
+    term: "Aufsteigender Mondknoten (Nordknoten)"
+    letter: A
+    aliases: ["Nordknoten", "Drachenkopf"]
+    category: anatomy
+    level: core
+    plain: "Ein berechneter Punkt, an dem die Mondbahn den scheinbaren Sonnenweg kreuzt und der oft als Wachstumsrichtung gelesen wird, nicht als feste Vorgabe."
+    definition: "Der Nordknoten ist der aufsteigende Schnittpunkt, an dem die Mondbahn von Süd nach Nord über die Ekliptik wechselt. Diese Website berechnet seine wahre, momentane Position und setzt den Südknoten ihm gegenüber."
+    related: [south-node, true-node, lunar-nodes]
+  - slug: out-of-bounds
+    term: "Außerhalb der Grenzen"
+    letter: A
+    aliases: ["Out of bounds", "OOB"]
+    definition: "Ein Körper steht außerhalb der Grenzen, wenn seine Deklination ±23,44° überschreitet, also weiter nördlich oder südlich des Himmelsäquators, als die Sonne selbst je gelangt. Mond und Merkur erreichen das am häufigsten, Venus und Mars seltener, die Sonne nie, denn diese Grenze ist der Weg der Sonne selbst. Die dimensionale Ansicht auf der Geburtshoroskop-Seite kennzeichnet jeden Körper, der außerhalb der Grenzkreise liegt."
+    receipt: "Außerhalb der Grenzen, wenn |Deklination| > 23,44°"
+    related: [declination, ecliptic, moon]
+    link: { href: /de/birth-chart/three-dimensions/#out-of-bounds, label: "Nachlesen, wie „außerhalb der Grenzen“ funktioniert" }
+  - slug: composite-chart
+    term: "Composit-Horoskop"
+    letter: C
+    aliases: ["Composite"]
+    definition: "Ein Composit-Horoskop setzt symbolische Punkte in die Mittelpunkte zweier Geburtshoroskope und behandelt das Ergebnis als Horoskop der Beziehung. Diese Website berechnet die Synastrie zwischen zwei Horoskopen, keine Composit-Horoskope."
+    related: [synastry, bi-wheel, inter-chart-aspect]
+    link: { href: /de/compatibility/, label: "Den Synastrie-Rechner nutzen" }
+  - slug: decan
+    term: "Dekade"
+    letter: D
+    aliases: ["Dekan"]
+    definition: "Eine Dekade ist eine von drei gleichen Unterteilungen innerhalb eines Zeichens. Diese Website verwendet die Dekaden zu je zehn Grad nach der Triplizität und ordnet ihre Herrscher aus der klassischen Tabelle zu."
+    receipt: "Drei Dekaden pro Zeichen · je 10°"
+    related: [degree, zodiac-sign, classical-ruler]
+    link: { href: /de/birthday/, label: "Geburtstagsdekaden nachschlagen" }
+  - slug: declination
+    term: "Deklination"
+    letter: D
+    definition: "Die Deklination ist der Winkelabstand nördlich oder südlich des Himmelsäquators. Das ist eine andere Bezugsebene als die Ekliptik und damit eine andere Messung als die ekliptikale Breite. Ein Horoskoprad trägt sie nicht: Das Rad zeigt nur die Tierkreislänge. Die dimensionale Ansicht auf der Geburtshoroskop-Seite berechnet die Deklination für die zehn Körper von der Sonne bis Pluto und zeichnet die Kreise, auf denen sie laufen."
+    receipt: "Begrenzt durch die Schiefe der Ekliptik, ±23,44°"
+    related: [ecliptic-latitude, out-of-bounds, parallel, contraparallel]
+    link: { href: /de/birth-chart/three-dimensions/#declination, label: "Nachlesen, wie die Deklination funktioniert" }
+  - slug: descendant
+    term: "Deszendent (DC)"
+    letter: D
+    aliases: ["DC"]
+    definition: "Der Deszendent ist der Ekliptikgrad, der zu einer bestimmten Zeit an einem bestimmten Ort am westlichen Horizont untergeht. Er liegt genau gegenüber vom Aszendenten und verankert die Seite des siebten Hauses."
+    receipt: "Deszendent = Aszendent + 180°"
+    related: [ascendant, seventh-house, angle]
+    link: { href: /de/birth-chart/, label: "Die Achsenpunkte berechnen" }
+  - slug: direct
+    term: "Direktläufigkeit"
+    letter: D
+    aliases: ["direktläufig", "rechtläufig"]
+    definition: "Direktläufigkeit bedeutet, dass die scheinbare geozentrische Tierkreislänge eines Körpers mit der Zeit zunimmt. Ein Stillstand trennt ein direktläufiges Intervall von einem rückläufigen."
+    related: [retrograde, station, zodiac-longitude]
+    link: { href: /de/retrogrades/, label: "Rückläufige Phasen ansehen" }
+  - slug: domicile
+    term: "Domizil"
+    letter: D
+    aliases: ["Herrschaftswürde"]
+    category: dignity
+    level: intermediate
+    plain: "Eine traditionelle Würdenbezeichnung: Der Planet steht in einem Zeichen, das er beherrscht."
+    definition: "Domizil bedeutet, dass ein Planet ein Zeichen besetzt, das er klassisch beherrscht. Es ist eine der Würdenbezeichnungen, die hier für die sieben traditionellen Horoskopkörper berechnet werden."
+    related: [essential-dignity, rulership, detriment]
+  - slug: bi-wheel
+    term: "Doppelrad"
+    letter: D
+    aliases: ["Bi-Wheel"]
+    definition: "Ein Doppelrad zeichnet zwei Horoskope auf konzentrische Ringe, sodass sich ihre Platzierungen auf einem gemeinsamen Tierkreis vergleichen lassen. Auf dieser Website zeigt es die Synastrie zwischen zwei festen Geburtshoroskopen."
+    related: [synastry, inter-chart-aspect, birth-chart]
+    link: { href: /de/compatibility/, label: "Das Beziehungsrad öffnen" }
+  - slug: third-house
+    term: "Drittes Haus"
+    letter: D
+    aliases: ["3. Haus"]
+    definition: "Das dritte Haus umfasst Bewegung im Nahbereich, alltägliche Kommunikation, Geschwister, Nachbarn und frühes Lernen. Es liegt dem neunten Haus gegenüber, das den Rahmen auf Ferne, Glauben und weiterführendes Studium weitet."
+    related: [ninth-house, house]
+    link: { href: /de/learn/houses/third-house/, label: "Den Leitfaden zum dritten Haus lesen" }
+  - slug: ecliptic
+    term: "Ekliptik"
+    letter: E
+    definition: "Die Ekliptik ist der scheinbare jährliche Weg der Sonne vor dem Himmel und die Bezugsebene für Tierkreiskoordinaten. Die Horoskoplänge läuft entlang dieser Ebene, während die ekliptikale Breite den Abstand nördlich oder südlich davon misst."
+    related: [zodiac-longitude, ecliptic-latitude, zodiac]
+    link: { href: /de/methodology/, label: "Die Koordinatenmethode lesen" }
+  - slug: ecliptic-latitude
+    term: "Ekliptikale Breite"
+    letter: E
+    definition: "Die ekliptikale Breite ist der Winkelabstand nördlich oder südlich der Ekliptikebene. Der Rechenkern führt sie für die Körperpositionen mit, doch Zeichen und Haus werden auf dieser Website nach der Tierkreislänge bestimmt."
+    related: [ecliptic, zodiac-longitude, placement, declination]
+    link: { href: /de/methodology/, label: "Die Koordinatenmethode lesen" }
+  - slug: element
+    term: "Element"
+    letter: E
+    aliases: ["Elemente"]
+    category: sign-quality
+    level: core
+    plain: "Eine Zeichenfamilie (Feuer, Erde, Luft oder Wasser), die ihren Grundstil beschreibt."
+    definition: "Das Element ist eine Einteilung in vier Gruppen, die die Zeichen als Feuer, Erde, Luft oder Wasser ordnet. Jedes Element enthält ein kardinales, ein fixes und ein veränderliches Zeichen."
+    related: [fire, earth, air, water, modality]
+    link: { href: /de/learn/zodiac-dates/, label: "Die Elemente der Zeichen vergleichen" }
+  - slug: eleventh-house
+    term: "Elftes Haus"
+    letter: E
+    aliases: ["11. Haus"]
+    definition: "Das elfte Haus umfasst Freundschaft, Gemeinschaften, Bündnisse, Publikum und Pläne, die mehr als eine Person brauchen. Es liegt dem fünften Haus gegenüber und gleicht gemeinsame Ziele mit persönlicher Urheberschaft aus."
+    related: [fifth-house, house]
+    link: { href: /de/learn/houses/eleventh-house/, label: "Den Leitfaden zum elften Haus lesen" }
+  - slug: ephemeris
+    term: "Ephemeride"
+    letter: E
+    aliases: ["Ephemeriden"]
+    definition: "Eine Ephemeride ist eine Tabelle oder ein Rechenmodell astronomischer Positionen über die Zeit. Diese Website bezieht die Positionen von Planeten und Mond aus Astronomy Engine, statt eine gedruckte Tabelle zu lesen."
+    related: [apparent-position, geocentric-position, transit]
+    link: { href: /de/methodology/, label: "Die Methode des Rechenkerns lesen" }
+  - slug: earth
+    term: "Erde (Element)"
+    letter: E
+    definition: "Erde ist das Element von Stier, Jungfrau und Steinbock. In den Deutungen dieser Website beschreibt es eine Betonung von materiellen Bedingungen, Instandhaltung und praktischen Ergebnissen."
+    related: [taurus, virgo, capricorn, element]
+  - slug: exaltation
+    term: "Erhöhung"
+    letter: E
+    aliases: ["Exaltation", "erhöht"]
+    category: dignity
+    level: intermediate
+    plain: "Eine traditionelle Würdenbezeichnung: Der Planet gilt in diesem Zeichen als besonders gestützt."
+    definition: "Erhöhung ist eine traditionelle Würde, die einem Planeten zukommt, wenn er ein bestimmtes ausgezeichnetes Zeichen besetzt. In der Würdentabelle dieser Website steht sie dem Fall gegenüber."
+    related: [essential-dignity, fall, domicile]
+  - slug: first-house
+    term: "Erstes Haus"
+    letter: E
+    aliases: ["1. Haus"]
+    definition: "Das erste Haus eröffnet die Häuserfolge und umfasst die Selbstdarstellung, die Herangehensweise und die unmittelbare körperliche Art, der Welt zu begegnen. Seine Anfangsgrenze ist an den Aszendenten gebunden, auch wenn die genaue Behandlung der Spitze vom Häusersystem abhängt."
+    related: [ascendant, seventh-house, house]
+    link: { href: /de/learn/houses/first-house/, label: "Den Leitfaden zum ersten Haus lesen" }
+  - slug: essential-dignity
+    term: "Essentielle Würde"
+    letter: E
+    aliases: ["Würde", "Würden"]
+    category: dignity
+    level: intermediate
+    plain: "Ein traditionelles System, das beschreibt, wie gut ein Planet in einem Zeichen als gestützt gilt."
+    definition: "Die essentielle Würde ist eine traditionelle Einteilung danach, wie ein Planet nach Zeichen gestellt ist, mit Bezeichnungen wie Domizil, Erhöhung, Exil und Fall. Diese Website wendet diese Tabelle nur auf Sonne, Mond, Merkur, Venus, Mars, Jupiter und Saturn an."
+    related: [domicile, exaltation, detriment, fall]
+  - slug: exact-aspect
+    term: "Exakter Aspekt"
+    letter: E
+    definition: "Ein exakter Aspekt entsteht, wenn der Winkelabstand dem bestimmenden Winkel des Aspekts entspricht. Ein exakter Transitkontakt wird mit dem Zeitstempel dieses Durchgangs versehen, auch bei wiederholten Durchgängen durch Rückläufigkeit."
+    related: [partile, orb, transit, retrograde-loop]
+  - slug: detriment
+    term: "Exil"
+    letter: E
+    aliases: ["Detriment"]
+    category: dignity
+    level: intermediate
+    plain: "Eine traditionelle Würdenbezeichnung für einen Planeten im Zeichen gegenüber einem, das er beherrscht."
+    definition: "Exil bedeutet, dass ein Planet im Zeichen gegenüber einem seiner klassischen Domizile steht. Es ist eine zeichenbezogene Würdenbezeichnung und kein Maß für die Stärke eines Aspekts oder die Intensität eines Transits."
+    related: [essential-dignity, domicile, fall]
+  - slug: fall
+    term: "Fall"
+    letter: F
+    category: dignity
+    level: intermediate
+    plain: "Eine traditionelle Würdenbezeichnung für einen Planeten im Zeichen gegenüber seiner Erhöhung."
+    definition: "Fall bedeutet, dass ein Planet im Zeichen gegenüber seiner traditionellen Erhöhung steht. Er gehört zur Tabelle der essentiellen Würden und besagt nicht, dass jeder Ausdruck der Platzierung gleichermaßen schwach wäre."
+    related: [essential-dignity, exaltation, detriment]
+  - slug: fire
+    term: "Feuer (Element)"
+    letter: F
+    definition: "Feuer ist das Element von Widder, Löwe und Schütze. In den Deutungen dieser Website beschreibt es eine Betonung von Initiative, Ausdruck und Überzeugung und keinen körperlichen Stoff."
+    related: [aries, leo, sagittarius, element]
+  - slug: eclipse
+    term: "Finsternis"
+    letter: F
+    aliases: ["Finsternisse"]
+    definition: "Eine Finsternis entsteht, wenn eine Neu- oder Vollmondstellung nahe genug an den Mondknoten liegt, dass Sonne, Erde und Mond auf einer Linie stehen. Bei einer Sonnenfinsternis verdeckt der Mond der Erde teilweise die Sonne, bei einer Mondfinsternis fällt der Erdschatten auf den Mond. Diese Website veröffentlicht berechnete Finsternisdaten und prüft Konjunktionen und Oppositionen zu den Geburtspositionen von der Sonne bis Pluto."
+    related: [solar-eclipse, lunar-eclipse, eclipse-season, lunar-nodes]
+    link: { href: /de/eclipses/, label: "Kommende Finsternisse ansehen" }
+  - slug: eclipse-season
+    term: "Finsternisperiode"
+    letter: F
+    definition: "Eine Finsternisperiode ist eine Zeitspanne, in der die Sonne nahe genug an einem Mondknoten steht, dass ein Neu- oder Vollmond eine Finsternis hervorbringt. Meist enthält sie eine Sonnen- und eine Mondfinsternis im Abstand von etwa einer halben Lunation."
+    related: [solar-eclipse, lunar-eclipse, lunar-nodes, lunation]
+    link: { href: /de/eclipses/, label: "Den Finsternis-Kalender ansehen" }
+  - slug: pisces
+    term: "Sternzeichen Fische"
+    letter: F
+    definition: "Das Sternzeichen Fische ist das zwölfte tropische Zeichen und reicht von 330° bis knapp unter 360° Tierkreislänge. Es ist ein veränderliches Wasser-Nachtzeichen, das in der modernen Tabelle von Neptun und in der klassischen von Jupiter beherrscht wird."
+    related: [water, mutable, neptune, jupiter, twelfth-house]
+    link: { href: /de/pisces/, label: "Den Leitfaden zum Sternzeichen Fische lesen" }
+  - slug: fixed
+    term: "Fix"
+    letter: F
+    aliases: ["fixe Zeichen"]
+    category: sign-quality
+    level: intermediate
+    plain: "Die Qualität, die mit Halten, Bündeln und Standhaftigkeit verbunden wird."
+    definition: "Fix ist die Qualität von Stier, Löwe, Skorpion und Wassermann. Diese vier Zeichen liegen in der Mitte der tropischen Jahreszeiten und werden über Beständigkeit und Konzentration gelesen."
+    related: [taurus, leo, scorpio, aquarius, modality]
+  - slug: fifth-house
+    term: "Fünftes Haus"
+    letter: F
+    aliases: ["5. Haus"]
+    definition: "Das fünfte Haus umfasst Spiel, schöpferische Urheberschaft, Romantik, Vergnügen und die Beziehungen zu Kindern. Es liegt dem elften Haus gegenüber und stellt den persönlichen Ausdruck den Gruppen und der gemeinsamen Zukunft gegenüber."
+    related: [eleventh-house, house]
+    link: { href: /de/learn/houses/fifth-house/, label: "Den Leitfaden zum fünften Haus lesen" }
+  - slug: whole-sign-houses
+    term: "Ganzzeichen-Häuser"
+    letter: G
+    aliases: ["Ganzzeichen", "Ganzzeichen-Häusersystem"]
+    category: setup
+    level: core
+    plain: "Ein Häusersystem, in dem jedes Tierkreiszeichen zu einem vollständigen 30°-Haus wird."
+    definition: "Bei Ganzzeichen-Häusern ist das gesamte Zeichen des Aszendenten das erste Haus, und jedes folgende Zeichen ergibt das nächste Haus. Jedes Haus umfasst dreißig Grad, während Aszendent und Himmelsmitte als eigene Achsengrade im Horoskop bestehen bleiben."
+    receipt: "Zwölf Häuser · je 30°"
+    related: [house-system, placidus, ascendant]
+    link: { href: /de/birth-chart/, label: "Ganzzeichen-Häuser nutzen" }
+  - slug: birth-chart
+    term: "Geburtshoroskop (Radix)"
+    letter: G
+    aliases: ["Radix", "Radixhoroskop"]
+    category: setup
+    level: core
+    plain: "Eine Momentaufnahme davon, wo die Planeten im Augenblick deiner Geburt erschienen."
+    definition: "Ein Geburtshoroskop ist eine Karte der scheinbaren geozentrischen Positionen für einen Geburtsmoment. Diese Website berechnet tropische Längen, Zeichen, Hauptaspekte und, wenn Zeit und Ort bekannt sind, Achsenpunkte und Häuser."
+    related: [placement, aspect, house, angle]
+    link: { href: /de/birth-chart/, label: "Ein Geburtshoroskop berechnen" }
+  - slug: geocentric-position
+    term: "Geozentrische Position"
+    letter: G
+    definition: "Eine geozentrische Position beschreibt, wo ein Körper vom Erdmittelpunkt aus erscheint und nicht von der Sonne aus. Geburtspositionen und Transite verwenden auf dieser Website das geozentrische System."
+    related: [apparent-position, ephemeris, zodiac-longitude]
+    link: { href: /de/methodology/, label: "Die Positionsmethode lesen" }
+  - slug: glyph
+    term: "Glyphe"
+    letter: G
+    aliases: ["Symbol"]
+    definition: "Eine Glyphe ist das knappe Symbol, das ein Zeichen, einen Planeten oder einen Aspekt kennzeichnet. Sie ist eine Darstellungskurzform; die zugrunde liegenden Horoskopdaten bleiben ein benannter Körper, ein Zeichen oder ein Aspekttyp."
+    related: [zodiac-sign, planet, aspect]
+  - slug: degree
+    term: "Grad"
+    letter: G
+    aliases: ["Grade"]
+    category: anatomy
+    level: core
+    plain: "Eine Einheit, um etwas genau auf dem 360°-Kreis des Horoskops zu verorten."
+    definition: "Ein Grad ist ein Dreihundertsechzigstel eines Kreises und die Grundeinheit der Horoskoplänge. Der Zeichengrad beschreibt eine Position innerhalb ihres Dreißig-Grad-Zeichens, die Tierkreislänge ihre Position auf dem ganzen Kreis."
+    receipt: "Ein ganzer Kreis = 360°"
+    related: [zodiac-longitude, zodiac-sign, orb]
+  - slug: big-three
+    term: "Die großen Drei"
+    letter: G
+    aliases: ["Sonne, Mond und Aszendent"]
+    category: setup
+    level: core
+    plain: "Dein Sonnen-, Mond- und Aszendentenzeichen, die drei schnellsten Zugänge zu einem Geburtshoroskop."
+    definition: "Die großen Drei sind Sonnenzeichen, Mondzeichen und Aszendentenzeichen. Die ersten beiden ergeben sich aus der Körperlänge, das Aszendentenzeichen verlangt zusätzlich eine genaue Zeit und einen genauen Ort."
+    related: [sun-sign, moon-sign, rising-sign]
+    link: { href: /de/birth-chart/, label: "Die großen Drei berechnen" }
+  - slug: major-aspect
+    term: "Hauptaspekt"
+    letter: H
+    aliases: ["Hauptaspekte", "große Aspekte"]
+    definition: "Hauptaspekt ist die Sammelbezeichnung für Konjunktion, Sextil, Quadrat, Trigon und Opposition. Nur diese Aspekttypen verwenden die Berechnungen dieser Website für Geburtshoroskop und Synastrie."
+    related: [conjunction, sextile, square, trine, opposition]
+    link: { href: /de/learn/aspects/, label: "Die fünf Aspekte vergleichen" }
+  - slug: house
+    term: "Haus"
+    letter: H
+    aliases: ["Häuser"]
+    category: anatomy
+    level: core
+    plain: "Einer von zwölf Horoskopbereichen, der beschreibt, wo ein Thema im Leben meist auftaucht."
+    definition: "Ein Haus ist einer von zwölf Horoskopsektoren, mit denen sich eine Platzierung Lebensbereichen zuordnen lässt. Die Hauszuordnung braucht eine Zeit, einen Ort und ein Häusersystem; allein vom Zeichen hängt sie nicht ab."
+    related: [house-system, cusp, placement]
+    link: { href: /de/learn/houses/, label: "Die Haus-Leitfäden lesen" }
+  - slug: cusp
+    term: "Häuserspitze"
+    letter: H
+    aliases: ["Cusp", "Zeichengrenze"]
+    category: anatomy
+    level: intermediate
+    plain: "Die Grenze, an der ein Zeichen oder Haus endet und das nächste beginnt."
+    definition: "Eine Häuserspitze ist eine Grenze, meist zwischen Häusern oder, in der Kurzform nach Datum, zwischen Tierkreiszeichen (dann spricht man von einer Zeichengrenze). Ein berechnetes Zeichen wechselt nur bei einem exakten Zeichenwechsel, während die Häuserspitzen vom gewählten Häusersystem abhängen."
+    related: [ingress, house-system, zodiac-sign]
+    link: { href: /de/birthday/, label: "Eine Geburtstagsgrenze prüfen" }
+  - slug: house-system
+    term: "Häusersystem"
+    letter: H
+    aliases: ["Häusereinstellung"]
+    category: setup
+    level: core
+    plain: "Eine Methode, ein Geburtshoroskop in zwölf Lebensbereiche zu teilen."
+    definition: "Ein Häusersystem ist eine Regel, die den lokalen Himmel und den Aszendenten in zwölf Haussektoren übersetzt. Diese Website bietet Ganzzeichen- und Placidus-Häuser mit einer dokumentierten Ausweichregel für den Polarkreis."
+    related: [whole-sign-houses, placidus, polar-fallback]
+    link: { href: /de/birth-chart/, label: "Häusersysteme vergleichen" }
+  - slug: hemisphere
+    term: "Hemisphäre"
+    letter: H
+    aliases: ["Erdhälfte"]
+    definition: "Hemisphäre kann sich auf die nördliche oder südliche Hälfte der Erde beziehen, wenn von Jahreszeiten die Rede ist. Die tropischen Zeichenlängen bleiben auf beiden Hemisphären gleich, während sich die zugehörigen bürgerlichen Jahreszeiten umkehren."
+    related: [zodiac-season, tropical-zodiac]
+    link: { href: /de/learn/zodiac-dates/, label: "Beide Hemisphären vergleichen" }
+  - slug: rulership
+    term: "Herrschaft"
+    letter: H
+    aliases: ["Zeichenherrschaft"]
+    definition: "Herrschaft ist die Konvention, die jedem Tierkreiszeichen einen oder mehrere Planeten zuordnet. Diese Website zeigt moderne und klassische Herrscher und verwendet die klassische Tabelle für Horoskopherrscher und Dekaden."
+    related: [modern-ruler, classical-ruler, chart-ruler]
+    link: { href: /de/learn/zodiac-dates/, label: "Herrschaftstabellen vergleichen" }
+  - slug: midheaven
+    term: "Himmelsmitte (MC)"
+    letter: H
+    aliases: ["MC", "Medium Coeli"]
+    category: anatomy
+    level: intermediate
+    plain: "Ein Achsenpunkt des Horoskops, der mit öffentlichem Leben und Richtung verbunden wird, oft mit MC abgekürzt."
+    definition: "Die Himmelsmitte ist der Ekliptikpunkt, an dem der lokale Meridian die obere Hälfte des Horoskops erreicht. Sie ist ein Achsenpunkt, der mit öffentlicher Ausrichtung verbunden wird, muss bei Ganzzeichen-Häusern aber nicht der Spitze des zehnten Hauses entsprechen."
+    related: [ic, tenth-house, angle, whole-sign-houses]
+    link: { href: /de/birth-chart/, label: "Die Himmelsmitte berechnen" }
+  - slug: no-time-chart
+    term: "Horoskop ohne Geburtszeit"
+    letter: H
+    aliases: ["Geburtshoroskop ohne Zeit"]
+    definition: "Ein Horoskop ohne Geburtszeit ist das verkürzte Horoskop, das verwendet wird, wenn die Geburtszeit unbekannt ist. Diese Website nimmt für die Körperpositionen den lokalen Mittag und lässt Achsenpunkte und Häuser weg, statt unsichere Werte zu zeigen."
+    related: [birth-chart, angle, house]
+    link: { href: /de/birth-chart/, label: "Ein Horoskop berechnen" }
+  - slug: chart-ruler
+    term: "Horoskopherrscher"
+    letter: H
+    aliases: ["Herrscher des Aszendenten"]
+    definition: "Der Horoskopherrscher ist der Planet, der das Aszendentenzeichen klassisch beherrscht. Für diese Bezeichnung verwendet die Website die traditionelle Herrschaft, deshalb braucht es einen bekannten Aszendenten."
+    related: [rising-sign, ascendant, classical-ruler, rulership]
+    link: { href: /de/rising-sign/, label: "Den Horoskopherrscher finden" }
+  - slug: ic
+    term: "IC (Imum Coeli)"
+    letter: I
+    aliases: ["Himmelstiefe"]
+    definition: "Das IC ist der Ekliptikpunkt gegenüber der Himmelsmitte auf der lokalen Meridianachse. Es verankert die untere Hälfte des Horoskops, ist aber nicht allgemein mit der Spitze des vierten Hauses identisch."
+    receipt: "IC = Himmelsmitte + 180°"
+    related: [midheaven, fourth-house, angle]
+    link: { href: /de/birth-chart/, label: "Die Achsenpunkte berechnen" }
+  - slug: virgo
+    term: "Sternzeichen Jungfrau"
+    letter: J
+    definition: "Das Sternzeichen Jungfrau ist das sechste tropische Zeichen und reicht von 150° bis knapp unter 180° Tierkreislänge. Es ist ein veränderliches Erd-Nachtzeichen, das in der modernen wie in der klassischen Tabelle von Merkur beherrscht wird."
+    related: [earth, mutable, mercury, sixth-house]
+    link: { href: /de/virgo/, label: "Den Leitfaden zum Sternzeichen Jungfrau lesen" }
+  - slug: jupiter
+    term: "Jupiter"
+    letter: J
+    definition: "Jupiter ist der Horoskopkörper, der hier mit Wachstum, Zuversicht, Gelegenheit, Glauben und der Erweiterung des Spielraums verbunden wird. Seine Platzierung kann beschreiben, wo ein Horoskop mehr Raum erwartet und wo ein Zuviel Maß braucht."
+    related: [planet, return, placement]
+    link: { href: /de/learn/planets/jupiter/, label: "Den Leitfaden zu Jupiter lesen" }
+  - slug: cardinal
+    term: "Kardinal"
+    letter: K
+    aliases: ["kardinale Zeichen"]
+    category: sign-quality
+    level: intermediate
+    plain: "Die Qualität, die mit Anfangen, Anstoßen und Richtunggeben verbunden wird."
+    definition: "Kardinal ist die Qualität von Widder, Krebs, Waage und Steinbock. Diese vier Zeichen eröffnen die tropischen Jahreszeiten und werden über Beginn und Richtung gelesen."
+    related: [aries, cancer, libra, capricorn, modality]
+  - slug: classical-ruler
+    term: "Klassischer Herrscher"
+    letter: K
+    definition: "Ein klassischer Herrscher stammt aus dem Herrschaftsschema der sieben Körper, das galt, bevor Uranus, Neptun und Pluto entdeckt wurden. Diese Website behält diese Tabelle für Horoskopherrscher, Dekaden und die Berechnung der traditionellen Würden bei."
+    related: [modern-ruler, rulership, essential-dignity]
+    link: { href: /de/learn/zodiac-dates/, label: "Zeichenherrscher vergleichen" }
+  - slug: conjunction
+    term: "Konjunktion"
+    letter: K
+    aliases: ["konjunkt", "in Konjunktion"]
+    category: aspect
+    level: core
+    plain: "Ein Aspekt bei 0°, der zwei Teile des Horoskops an derselben Stelle bündelt."
+    definition: "Eine Konjunktion stellt zwei Horoskopkörper auf dieselbe Tierkreislänge. Ihr exakter Winkelabstand beträgt 0°, und der Rechenkern behandelt Nähe als Verdichtung, nicht für sich genommen als Leichtigkeit oder Belastung."
+    receipt: "Exakt 0° · Orbis im Geburtshoroskop ≤ 8° · mit Sonne oder Mond ≤ 10°"
+    related: [aspect, orb, applying, separating]
+    link: { href: /de/learn/aspects/conjunction/, label: "Den Leitfaden zur Konjunktion lesen" }
+  - slug: contraparallel
+    term: "Kontraparallele"
+    letter: K
+    definition: "Eine Kontraparallele verbindet zwei Körper auf derselben Deklination auf gegenüberliegenden Seiten des Himmelsäquators, an ihm gespiegelt, und die traditionelle Praxis liest sie ähnlich wie eine Opposition. Wie die Parallele ist sie im Horoskoprad unsichtbar, denn das Rad zeigt die Tierkreislänge und nicht die Deklination. Diese Website markiert Kontraparallelen innerhalb von 1° um den exakten Wert, bei Sonne oder Mond im Paar innerhalb von 1,5°."
+    receipt: "Gespiegelte Deklinationen innerhalb von 1° · 1,5° mit Sonne oder Mond"
+    related: [parallel, declination, opposition, aspect]
+    link: { href: /de/birth-chart/three-dimensions/#parallels, label: "Nachlesen, wie Kontraparallelen funktionieren" }
+  - slug: cancer
+    term: "Sternzeichen Krebs"
+    letter: K
+    definition: "Das Sternzeichen Krebs ist das vierte tropische Zeichen und reicht von 90° bis knapp unter 120° Tierkreislänge. Es ist ein kardinales Wasser-Nachtzeichen, das in der modernen wie in der klassischen Tabelle vom Mond beherrscht wird."
+    related: [water, cardinal, moon, fourth-house]
+    link: { href: /de/cancer/, label: "Den Leitfaden zum Sternzeichen Krebs lesen" }
+  - slug: sect-light
+    term: "Leitlicht"
+    letter: L
+    definition: "Das Leitlicht ist das Licht, das zur eigenen Tageshälfte des Horoskops gehört: die Sonne bei einer Geburt am Tag, der Mond bei einer Geburt in der Nacht. Die Überlieferung gibt ihm unter den zehn Körpern das erste Gewicht. Die dimensionale Ansicht auf der Geburtshoroskop-Seite umringt das Licht, das diese Rolle innehat."
+    receipt: "Sonne am Tag · Mond in der Nacht"
+    related: [sect, luminary, sun, moon]
+    link: { href: /de/birth-chart/three-dimensions/#sect, label: "Nachlesen, wie das Leitlicht funktioniert" }
+  - slug: luminary
+    term: "Lichter"
+    letter: L
+    aliases: ["Luminare", "Luminar"]
+    definition: "Lichter ist die gemeinsame astrologische Bezeichnung für Sonne und Mond. Diese Website gibt Aspekten mit einem der beiden Lichter einen weiteren Orbis im Geburtshoroskop als demselben Aspekt zwischen zwei anderen Körpern."
+    related: [sun, moon, aspect, orb]
+    link: { href: /de/learn/planets/, label: "Die Planeten-Leitfäden lesen" }
+  - slug: leo
+    term: "Sternzeichen Löwe"
+    letter: L
+    definition: "Das Sternzeichen Löwe ist das fünfte tropische Zeichen und reicht von 120° bis knapp unter 150° Tierkreislänge. Es ist ein fixes Feuer-Tagzeichen, das in der modernen wie in der klassischen Tabelle von der Sonne beherrscht wird."
+    related: [fire, fixed, sun, fifth-house]
+    link: { href: /de/leo/, label: "Den Leitfaden zum Sternzeichen Löwe lesen" }
+  - slug: air
+    term: "Luft (Element)"
+    letter: L
+    definition: "Luft ist das Element von Zwillingen, Waage und Wassermann. In den Deutungen dieser Website beschreibt es eine Betonung von Sprache, Austausch und Gedankensystemen."
+    related: [gemini, libra, aquarius, element]
+  - slug: lunation
+    term: "Lunation"
+    letter: L
+    definition: "Eine Lunation ist der Zyklus von einem Neumond zum nächsten oder ein bestimmter Neu- oder Vollmond in diesem Zyklus. Finsternisse sind Lunationen, die nahe genug an den Mondknoten liegen, dass sich Sonne, Erde und Mond ausrichten."
+    related: [new-moon, full-moon, eclipse, lunar-nodes]
+    link: { href: /de/moon-phase/, label: "Den Mondzyklus prüfen" }
+  - slug: mars
+    term: "Mars"
+    letter: M
+    definition: "Mars ist der Horoskopkörper, der hier mit Handeln, Durchsetzung, Konflikt, Appetit und dem Einsatz von Kraft verbunden wird. Seine Platzierung beschreibt, wie Energie anläuft, drängt, verteidigt und sich verbraucht."
+    related: [personal-planets, placement, rulership]
+    link: { href: /de/learn/planets/mars/, label: "Den Leitfaden zu Mars lesen" }
+  - slug: mercury
+    term: "Merkur"
+    letter: M
+    definition: "Merkur ist der Horoskopkörper, der hier mit Aufmerksamkeit, Sprache, Lernen, Nachrichten und Austausch verbunden wird. Sein Zeichen beschreibt den Stil, sein Haus zeigt, wo diese Vorgänge am aktivsten sind, sofern eine Geburtszeit bekannt ist."
+    related: [personal-planets, retrograde, placement]
+    link: { href: /de/learn/planets/mercury/, label: "Den Leitfaden zu Merkur lesen" }
+  - slug: local-mean-time
+    term: "Mittlere Ortszeit"
+    letter: M
+    definition: "Die mittlere Ortszeit ist die bürgerliche Zeit nach der mittleren Sonne auf der Länge eines Ortes, wie sie historisch gebraucht wurde, bevor Standardzeitzonen üblich wurden. Bei einer Geburt aus der Zeit, bevor ihr Ort eine gesetzliche Zeit übernahm, bestimmt diese Website die mittlere Ortszeit des Geburtsorts aus seiner Länge, statt einen manuellen UTC-Versatz zu verlangen."
+    related: [time-zone, utc]
+    link: { href: /de/methodology/, label: "Die Zeitmethode lesen" }
+  - slug: modern-ruler
+    term: "Moderner Herrscher"
+    letter: M
+    definition: "Ein moderner Herrscher ist der Planet, der einem Zeichen nach der Entdeckung von Uranus, Neptun und Pluto zugeordnet wird. Auf dieser Website unterscheiden sich diese Zuordnungen von der klassischen Tabelle nur bei Wassermann, Fische und Skorpion."
+    related: [classical-ruler, rulership, uranus, neptune, pluto]
+    link: { href: /de/learn/zodiac-dates/, label: "Zeichenherrscher vergleichen" }
+  - slug: moon
+    term: "Mond"
+    letter: M
+    definition: "Der Mond ist der natürliche Satellit der Erde und das schnellere der beiden Lichter der Astrologie. In den Deutungen dieser Website beschreibt seine Platzierung Gefühlsregulation, Gewohnheiten, Erinnerung und das, was ein Gefühl von Sicherheit schafft."
+    receipt: "Der Mond legt etwa 13° pro Tag zurück"
+    related: [luminary, moon-sign, moon-phase]
+    link: { href: /de/learn/planets/moon/, label: "Den Leitfaden zum Mond lesen" }
+  - slug: void-of-course-moon
+    term: "Mond ohne Kurs"
+    letter: M
+    aliases: ["Void of Course", "VoC"]
+    definition: "Nach der verbreiteten modernen Regel ist der Mond ohne Kurs vom letzten exakten Hauptaspekt in einem Zeichen, bis er ins nächste Zeichen eintritt. Die Definitionen unterscheiden sich darin, welche Aspekte und Körper zählen; diese Website verwendet die fünf ptolemäischen Aspekte zu den Körpern von der Sonne bis Pluto und führt jede Phase ohne Kurs minutengenau auf."
+    related: [moon, applying, major-aspect, ingress]
+    link: { href: /de/void-of-course-moon/, label: "Den Kalender des Mondes ohne Kurs ansehen" }
+  - slug: lunar-eclipse
+    term: "Mondfinsternis"
+    letter: M
+    definition: "Eine Mondfinsternis entsteht bei Vollmond, wenn der Mond durch den Erdschatten läuft. Sie ist von der Nachtseite der Erde aus zu sehen, wenn der Mond über dem Horizont steht."
+    related: [full-moon, eclipse, eclipse-season]
+    link: { href: /de/eclipses/, label: "Kommende Mondfinsternisse ansehen" }
+  - slug: lunar-nodes
+    term: "Mondknoten"
+    letter: M
+    aliases: ["Knoten"]
+    definition: "Die Mondknoten sind die beiden Punkte, an denen die Mondbahn die Ekliptik kreuzt. Diese Website berechnet den wahren Nordknoten und leitet den genau gegenüberliegenden Südknoten ab, schließt aber beide von der Aspektsuche im Geburtshoroskop und in der Synastrie aus."
+    related: [north-node, south-node, true-node, ecliptic]
+    link: { href: /de/methodology/, label: "Die Knotenmethode lesen" }
+  - slug: moon-phase
+    term: "Mondphase"
+    letter: M
+    aliases: ["Mondphasen"]
+    definition: "Die Mondphase beschreibt den Beleuchtungszyklus, der durch die wechselnde Winkelbeziehung von Sonne und Mond von der Erde aus gesehen entsteht. Diese Website berechnet die Phase für einen eingegebenen Zeitpunkt; der Ort dient nur dazu, diesen Zeitpunkt aus der Ortszeit zu bestimmen."
+    related: [moon, lunation, new-moon, full-moon]
+    link: { href: /de/moon-phase/, label: "Eine Mondphase berechnen" }
+  - slug: moon-sign
+    term: "Mondzeichen"
+    letter: M
+    definition: "Das Mondzeichen ist das tropische Zeichen, in dem der Mond zu einem bestimmten Zeitpunkt steht. Weil der Mond sich schnell bewegt, kann die Geburtszeit an einem Tag mit Zeichenwechsel das Ergebnis ändern."
+    related: [moon, big-three, ingress]
+    link: { href: /de/moon-sign/, label: "Das Mondzeichen berechnen" }
+  - slug: night-sign
+    term: "Nachtzeichen"
+    letter: N
+    definition: "Ein Nachtzeichen gehört zur nach innen gewandten Hälfte der abwechselnden Polarität des Tierkreises. Zu dieser Gruppe zählen Stier, Krebs, Jungfrau, Skorpion, Steinbock und Fische."
+    related: [day-sign, polarity]
+  - slug: natural-house
+    term: "Natürliches Haus"
+    letter: N
+    definition: "Die Entsprechung von Zeichen und Haus, oft als Schema des „natürlichen Hauses“ bezeichnet, ist ein modernes Lehrmittel, das Widder dem ersten Haus, Stier dem zweiten Haus und so weiter zuordnet. Sie ist keine traditionelle Herrschaftstabelle und bestimmt die Häuser eines berechneten Geburtshoroskops nie."
+    related: [house, zodiac-sign, whole-sign-houses]
+    link: { href: /de/learn/houses/, label: "Die Haus-Leitfäden lesen" }
+  - slug: neptune
+    term: "Neptun"
+    letter: N
+    definition: "Neptun ist der Horoskopkörper, der hier mit Fantasie, Idealisierung, Auflösung, Sehnsucht und unsicheren Grenzen verbunden wird. Er gilt als moderner Herrscher der Fische, während Jupiter der klassische Herrscher des Zeichens bleibt."
+    related: [outer-planets, pisces, modern-ruler]
+    link: { href: /de/learn/planets/neptune/, label: "Den Leitfaden zu Neptun lesen" }
+  - slug: new-moon
+    term: "Neumond"
+    letter: N
+    definition: "Ein Neumond entsteht, wenn Sonne und Mond dieselbe geozentrische ekliptikale Länge haben. Der Mond steht dann nahe der Sonne am Himmel, und eine Sonnenfinsternis ist nur möglich, wenn die Ausrichtung zugleich nahe an einem Knoten liegt."
+    related: [lunation, solar-eclipse, moon-phase]
+    link: { href: /de/moon-phase/, label: "Die aktuelle Mondphase prüfen" }
+  - slug: ninth-house
+    term: "Neuntes Haus"
+    letter: N
+    aliases: ["9. Haus"]
+    definition: "Das neunte Haus umfasst Fernreisen, höheres Studium, Recht, Veröffentlichen, Religion und Sinnzusammenhänge. Es liegt dem dritten Haus gegenüber und weitet lokale Tatsachen zu größeren Systemen."
+    related: [third-house, house]
+    link: { href: /de/learn/houses/ninth-house/, label: "Den Leitfaden zum neunten Haus lesen" }
+  - slug: opposition
+    term: "Opposition"
+    letter: O
+    aliases: ["gegenüberstehend"]
+    category: aspect
+    level: core
+    plain: "Ein Aspekt bei 180°, der zwei Horoskoppunkte einander gegenüberstellt."
+    definition: "Eine Opposition stellt zwei Horoskopkörper im Tierkreis einander gegenüber. Ihr exakter Winkelabstand beträgt 180°, und diese Website liest sie über Polarität, Begegnung und widerstreitende Ansprüche."
+    receipt: "Exakt 180° · Orbis im Geburtshoroskop ≤ 8° · mit Sonne oder Mond ≤ 10°"
+    related: [aspect, orb, applying, separating]
+    link: { href: /de/learn/aspects/opposition/, label: "Den Leitfaden zur Opposition lesen" }
+  - slug: orb
+    term: "Orbis"
+    letter: O
+    aliases: ["Aspektorbis", "Orben"]
+    category: aspect
+    level: intermediate
+    plain: "Wie weit ein Aspekt vom exakten Winkel entfernt ist; ein kleinerer Orbis bedeutet einen engeren Aspekt."
+    definition: "Der Orbis ist der Abstand zwischen dem aktuellen Winkelabstand eines Aspekts und seinem exakten Winkel. Diese Website verwendet für Geburtshoroskope aspektspezifische Grenzen und für aktive Transite eine Grenze von 3°."
+    receipt: "Orbis aktiver Transite ≤ 3°"
+    related: [aspect, exact-aspect, transit]
+    link: { href: /de/transits/, label: "Aktive Transite lesen" }
+  - slug: parallel
+    term: "Parallele"
+    letter: P
+    aliases: ["Deklinationsaspekt"]
+    definition: "Eine Parallele verbindet zwei Körper auf derselben Deklination auf derselben Seite des Himmelsäquators, und die traditionelle Praxis liest sie ähnlich wie eine Konjunktion. Weil sie die Höhe über dem Äquator misst und nicht die Position rund um den Tierkreis, kann eine Parallele zwischen Körpern bestehen, die ein halbes Rad auseinanderstehen und keinen Längenaspekt bilden. Diese Website markiert Parallelen innerhalb von 1° um den exakten Wert, bei Sonne oder Mond im Paar innerhalb von 1,5°."
+    receipt: "Deklinationen auf derselben Seite innerhalb von 1° · 1,5° mit Sonne oder Mond"
+    related: [contraparallel, declination, conjunction, aspect]
+    link: { href: /de/birth-chart/three-dimensions/#parallels, label: "Nachlesen, wie Parallelen funktionieren" }
+  - slug: partile
+    term: "Partiler Aspekt"
+    letter: P
+    aliases: ["Partil"]
+    definition: "Partil ist eine traditionelle Bezeichnung für einen Aspekt, der exakt oder fast exakt ist, wobei der Gebrauch je nach Schule schwankt. Weil die Traditionen diese Schwelle unterschiedlich ansetzen, nennt diese Website den tatsächlichen Orbis, statt einen Aspekt als partil zu bezeichnen."
+    related: [exact-aspect, orb, aspect]
+  - slug: personal-planets
+    term: "Persönliche Planeten"
+    letter: P
+    definition: "Persönliche Planeten ist eine praktische Gruppierung für Sonne, Mond, Merkur, Venus und Mars in der Horoskopdeutung. Ihre Platzierungen beschreiben die schnellere, individuellere Schicht des Horoskops, auch wenn die Bezeichnung deutend und nicht astronomisch ist."
+    related: [sun, moon, mercury, venus, mars]
+    link: { href: /de/learn/planets/, label: "Die Planeten-Leitfäden lesen" }
+  - slug: placidus
+    term: "Placidus"
+    letter: P
+    aliases: ["Placidus-Häuser"]
+    category: setup
+    level: core
+    plain: "Ein Häusersystem, das deine genaue Geburtszeit und deinen Geburtsort nutzt, um unterschiedlich große Häuser zu bilden."
+    definition: "Placidus teilt die Häuser über zeitbasierte Halbbögen, sodass die Zwischenspitzen mit Breitengrad und Geburtszeit variieren. Diese Website weicht innerhalb des Polarkreises, wo der Betrag der Breite 90° minus der Schiefe der Ekliptik oder mehr beträgt (etwa 66,56°) und die Placidus-Lösung nicht definiert ist, auf Ganzzeichen-Häuser aus."
+    receipt: "Polarkreis-Ausweichregel: |Breite| ≥ 90° minus ε (etwa 66,56°)"
+    related: [house-system, whole-sign-houses, polar-fallback]
+    link: { href: /de/birth-chart/, label: "Placidus-Häuser nutzen" }
+  - slug: planet
+    term: "Planet"
+    letter: P
+    aliases: ["Planeten"]
+    definition: "Planet ist die allgemeine Horoskopbezeichnung für einen bewegten Körper, dessen Tierkreisposition berechnet wird, obwohl die Astrologie herkömmlich auch Sonne und Mond in dieselbe Liste aufnimmt. Diese Website berechnet die Positionen von der Sonne bis Pluto und beider Mondknoten, nicht aber von Chiron oder Asteroiden."
+    related: [luminary, personal-planets, outer-planets, lunar-nodes]
+    link: { href: /de/learn/planets/, label: "Die Planeten-Leitfäden lesen" }
+  - slug: placement
+    term: "Platzierung"
+    letter: P
+    aliases: ["Platzierungen", "Stellung"]
+    category: anatomy
+    level: core
+    plain: "Ein Planet in einem bestimmten Zeichen, Grad und, wenn die Geburtszeit bekannt ist, Haus."
+    definition: "Eine Platzierung ist ein Horoskopkörper, der nach Zeichen und Grad bestimmt ist, bei bekannter Zeit und bekanntem Ort auch nach Haus. Eine Wendung wie „Venus im Stier“ benennt den Körper- und Zeichenanteil dieses Ergebnisses."
+    related: [planet, zodiac-sign, house, degree]
+    link: { href: /de/learn/placements/, label: "Die Platzierungs-Leitfäden durchsuchen" }
+  - slug: pluto
+    term: "Pluto"
+    letter: P
+    definition: "Pluto ist der Horoskopkörper, der hier mit Macht, Zwang, Beseitigung und langsamem strukturellem Wandel verbunden wird. Er gilt als moderner Herrscher des Skorpions, während Mars der klassische Herrscher des Zeichens bleibt."
+    related: [outer-planets, scorpio, modern-ruler]
+    link: { href: /de/learn/planets/pluto/, label: "Den Leitfaden zu Pluto lesen" }
+  - slug: polarity
+    term: "Polarität"
+    letter: P
+    definition: "Die Polarität teilt die Zeichen in abwechselnde Tag- und Nachtgruppen, in manchen Texten auch positiv und negativ genannt. Diese Website verwendet die Bezeichnungen Tag und Nacht, damit keine der beiden Hälften als besser oder schlechter erscheint."
+    related: [day-sign, night-sign, zodiac-sign]
+    link: { href: /de/learn/zodiac-dates/, label: "Die Polaritäten der Zeichen vergleichen" }
+  - slug: polar-fallback
+    term: "Polarkreis-Ausweichregel"
+    letter: P
+    aliases: ["Polar-Fallback"]
+    definition: "Die Polarkreis-Ausweichregel ist der Wechsel von Placidus zu Ganzzeichen-Häusern dort, wo sich die Placidus-Spitzenberechnung nicht lösen lässt. Diese Website wendet sie innerhalb des Polarkreises an, wo der Betrag der Breite 90° minus der Schiefe der Ekliptik oder mehr beträgt, und auch dann, wenn die zirkumpolare Spitzenrechnung entartet."
+    receipt: "Ausweichen, wenn |Breite| ≥ 90° minus ε oder die Spitzenrechnung nicht definiert ist"
+    related: [placidus, whole-sign-houses, house-system]
+    link: { href: /de/birth-chart/, label: "Die Optionen der Häusersysteme lesen" }
+  - slug: precession
+    term: "Präzession"
+    letter: P
+    definition: "Die Präzession ist die langsame Änderung der Ausrichtung der Erdachse, die die Tagundnachtgleichen gegenüber den Sternen verschiebt. Sie ist der Grund, warum tropischer und siderischer Tierkreis nicht deckungsgleich bleiben."
+    related: [tropical-zodiac, sidereal-zodiac, ecliptic]
+    link: { href: /de/methodology/, label: "Die Berechnungsmethode lesen" }
+  - slug: progression
+    term: "Progression"
+    letter: P
+    aliases: ["Sekundärprogression", "progressiertes Horoskop", "Progressionen"]
+    category: timing
+    level: advanced
+    plain: "Eine symbolische Zeittechnik, die ein Geburtshoroskop nach einer festen Regel vorrückt."
+    definition: "Eine Progression rückt ein Geburtshoroskop nach einer symbolischen Zeitregel vor, statt die Himmelspositionen des Zieldatums unmittelbar zu verwenden. Diese Website berechnet keine progressierten Horoskope."
+    related: [transit, return, birth-chart]
+  - slug: quadrant
+    term: "Quadrant"
+    letter: Q
+    definition: "Ein Quadrant ist einer von vier Horoskopbereichen, die von der Achse Aszendent und Deszendent und der Achse Himmelsmitte und IC begrenzt werden. Quadrantensysteme wie Placidus teilen jeden dieser Bereiche in drei Häuser."
+    related: [angle, placidus, house-system]
+  - slug: square
+    term: "Quadrat"
+    letter: Q
+    category: aspect
+    level: core
+    plain: "Ein Aspekt bei 90°, der als Reibung gelesen wird, die zu Handeln oder Anpassung auffordert."
+    definition: "Ein Quadrat stellt zwei Horoskopkörper einen Viertelkreis auseinander. Sein exakter Winkelabstand beträgt 90°, und diese Website liest es als Reibung, die eine Antwort verlangt."
+    receipt: "Exakt 90° · Orbis im Geburtshoroskop ≤ 7° · mit Sonne oder Mond ≤ 8°"
+    related: [aspect, orb, applying, separating]
+    link: { href: /de/learn/aspects/square/, label: "Den Leitfaden zum Quadrat lesen" }
+  - slug: modality
+    term: "Qualität"
+    letter: Q
+    aliases: ["Modalität", "Qualitäten"]
+    category: sign-quality
+    level: core
+    plain: "Eine Zeichenfamilie (kardinal, fix oder veränderlich), die beschreibt, wie sie beginnt, bewahrt oder sich anpasst."
+    definition: "Die Qualität ordnet die Zeichen danach, wie sie einer Jahreszeit begegnen: Kardinale Zeichen eröffnen, fixe Zeichen halten, veränderliche Zeichen leiten über. Jede Qualität enthält ein Zeichen aus jedem Element."
+    related: [cardinal, fixed, mutable, element]
+    link: { href: /de/learn/zodiac-dates/, label: "Die Qualitäten der Zeichen vergleichen" }
+  - slug: retrograde
+    term: "Rückläufigkeit"
+    letter: R
+    aliases: ["Rx", "rückläufig"]
+    category: timing
+    level: core
+    plain: "Eine Zeit, in der sich ein Planet von der Erde aus gesehen rückwärts zu bewegen scheint; seine Bahn hat sich dabei nicht umgekehrt."
+    definition: "Rückläufigkeit bedeutet, dass die scheinbare geozentrische Tierkreislänge eines Körpers eine Zeit lang abnimmt, obwohl der Körper seine tatsächliche Bahn nicht umgekehrt hat. Die Schleife kann einen Transit mehr als einmal über denselben Geburtspunkt führen."
+    related: [direct, station, retrograde-loop, transit]
+    link: { href: /de/retrogrades/, label: "Rückläufige Phasen ansehen" }
+  - slug: retrograde-loop
+    term: "Rückläufigkeitsschleife"
+    letter: R
+    definition: "Eine Rückläufigkeitsschleife ist der scheinbare Weg durch einen Abschnitt der Tierkreislänge, wenn ein Körper langsamer wird, umkehrt und später wieder direktläufig wird. Sie kann innerhalb eines größeren Transits zwei oder drei exakte Kontakte zum selben Geburtspunkt erzeugen."
+    related: [retrograde, station, exact-aspect, transit]
+    link: { href: /de/retrogrades/, label: "Rückläufige Phasen ansehen" }
+  - slug: saturn
+    term: "Saturn"
+    letter: S
+    definition: "Saturn ist der Horoskopkörper, der hier mit Grenzen, Struktur, Pflicht, Verzögerung, Handwerk und Verantwortlichkeit verbunden wird. Seine Platzierung im Geburtshoroskop liefert die Länge, mit der sich eine exakte Saturnwiederkehr berechnen lässt."
+    related: [saturn-return, return, placement]
+    link: { href: /de/learn/planets/saturn/, label: "Den Leitfaden zu Saturn lesen" }
+  - slug: saturn-return
+    term: "Saturnwiederkehr"
+    letter: S
+    aliases: ["Saturn-Return"]
+    definition: "Eine Saturnwiederkehr ist der exakte Durchgang des transitierenden Saturn über die Tierkreislänge des Saturn im Geburtshoroskop. Diese Website bewahrt getrennte direktläufige und rückläufige Durchgänge, statt eine Wiederkehr mit mehreren Durchgängen auf ein Datum zusammenzuziehen."
+    related: [saturn, return, retrograde-loop]
+    link: { href: /de/saturn-return/, label: "Eine Saturnwiederkehr berechnen" }
+  - slug: apparent-position
+    term: "Scheinbare Position"
+    letter: S
+    definition: "Eine scheinbare Position schließt Beobachtungskorrekturen ein, die beeinflussen, wo ein Körper in einem bestimmten Augenblick erscheint. Die Planetenlängen dieser Website enthalten Lichtlaufzeit, Aberration und Nutation, berechnet mit Astronomy Engine."
+    related: [geocentric-position, ephemeris, zodiac-longitude]
+    link: { href: /de/methodology/, label: "Die Positionsmethode lesen" }
+  - slug: sagittarius
+    term: "Sternzeichen Schütze"
+    letter: S
+    definition: "Das Sternzeichen Schütze ist das neunte tropische Zeichen und reicht von 240° bis knapp unter 270° Tierkreislänge. Es ist ein veränderliches Feuer-Tagzeichen, das in der modernen wie in der klassischen Tabelle von Jupiter beherrscht wird."
+    related: [fire, mutable, jupiter, ninth-house]
+    link: { href: /de/sagittarius/, label: "Den Leitfaden zum Sternzeichen Schütze lesen" }
+  - slug: sixth-house
+    term: "Sechstes Haus"
+    letter: S
+    aliases: ["6. Haus"]
+    definition: "Das sechste Haus umfasst die tägliche Arbeit, Instandhaltung, Gesundheitsroutinen, Dienst an anderen und die Abläufe, die das Leben in Gang halten. Es liegt dem zwölften Haus gegenüber und stellt sichtbare Pflege dem Rückzug und dem gegenüber, was außerhalb der gewöhnlichen Wahrnehmung geschieht."
+    related: [twelfth-house, house]
+    link: { href: /de/learn/houses/sixth-house/, label: "Den Leitfaden zum sechsten Haus lesen" }
+  - slug: sextile
+    term: "Sextil"
+    letter: S
+    category: aspect
+    level: core
+    plain: "Ein Aspekt bei 60°, der als Gelegenheit gelesen wird, dass zwei Teile des Horoskops zusammenarbeiten."
+    definition: "Ein Sextil stellt zwei Horoskopkörper in der Tierkreisgeometrie zwei Zeichen auseinander. Sein exakter Winkelabstand beträgt 60°, und diese Website liest es als Öffnung, die dennoch Beteiligung verlangt."
+    receipt: "Exakt 60° · Orbis im Geburtshoroskop ≤ 4° · mit Sonne oder Mond ≤ 5°"
+    related: [aspect, orb, applying, separating]
+    link: { href: /de/learn/aspects/sextile/, label: "Den Leitfaden zum Sextil lesen" }
+  - slug: applying
+    term: "Sich bildender Aspekt"
+    letter: S
+    aliases: ["sich bildend", "applikativ"]
+    category: aspect
+    level: intermediate
+    plain: "Ein Aspekt, der sich seinem exakten Winkel nähert."
+    definition: "Ein Aspekt ist sich bildend, wenn sich die beweglichen Positionen dem exakten Winkel des Aspekts annähern. Die Berechnung des Geburtshoroskops kennzeichnet einen Aspekt als sich bildend, solange sein Abstand zum exakten Winkel schrumpft, beurteilt nach der relativen Geschwindigkeit der beiden Körper in diesem Augenblick; die Synastrie mit festen Horoskopen vergibt weder den Status „sich bildend“ noch „sich lösend“."
+    related: [separating, exact-aspect, aspect]
+  - slug: separating
+    term: "Sich lösender Aspekt"
+    letter: S
+    aliases: ["sich lösend", "separativ"]
+    category: aspect
+    level: intermediate
+    plain: "Ein Aspekt, der sich von seinem exakten Winkel entfernt."
+    definition: "Ein Aspekt ist sich lösend, wenn dieselbe Vorwärts-Geschwindigkeitsprüfung über 0,02 Tage seinen Abstand zum exakten Winkel nicht verringert. Das beschreibt die Bewegungsrichtung und nicht, ob der Aspekt stark genug ist, um aufgenommen zu werden."
+    related: [applying, exact-aspect, orb]
+  - slug: sidereal-zodiac
+    term: "Siderischer Tierkreis"
+    letter: S
+    definition: "Ein siderischer Tierkreis hält seine Zeichen über einen Versatz, oft Ayanamsha genannt, an einem gewählten Sternbezug ausgerichtet. Diese Website berechnet keine siderischen Horoskope; ihre Horoskoppositionen sind tropisch."
+    related: [tropical-zodiac, precession]
+  - slug: seventh-house
+    term: "Siebtes Haus"
+    letter: S
+    aliases: ["7. Haus"]
+    definition: "Das siebte Haus umfasst die Partnerschaft zu zweit, Vereinbarung, Verhandlung und offene Gegnerschaft. Es steht dem ersten Haus über die Achse von Aszendent und Deszendent gegenüber."
+    related: [first-house, descendant, house]
+    link: { href: /de/learn/houses/seventh-house/, label: "Den Leitfaden zum siebten Haus lesen" }
+  - slug: scorpio
+    term: "Sternzeichen Skorpion"
+    letter: S
+    definition: "Das Sternzeichen Skorpion ist das achte tropische Zeichen und reicht von 210° bis knapp unter 240° Tierkreislänge. Es ist ein fixes Wasser-Nachtzeichen, das in der modernen Tabelle von Pluto und in der klassischen von Mars beherrscht wird."
+    related: [water, fixed, pluto, mars, eighth-house]
+    link: { href: /de/scorpio/, label: "Den Leitfaden zum Sternzeichen Skorpion lesen" }
+  - slug: sun
+    term: "Sonne"
+    letter: S
+    definition: "Die Sonne ist der Stern im Zentrum des Sonnensystems und eines der beiden Lichter der Astrologie. In den Deutungen dieser Website beschreibt ihre Platzierung Identität, Richtung und den Teil des Lebens, der darum organisiert ist, ganz man selbst zu sein."
+    related: [luminary, sun-sign, solar-return]
+    link: { href: /de/learn/planets/sun/, label: "Den Leitfaden zur Sonne lesen" }
+  - slug: solar-eclipse
+    term: "Sonnenfinsternis"
+    letter: S
+    definition: "Eine Sonnenfinsternis entsteht bei Neumond, wenn der Mond so genau zwischen Erde und Sonne tritt, dass er die Sonne von einem Teil der Erde aus verdeckt. Ihre genaue Sichtbarkeit hängt vom Ort ab, obwohl die geozentrische Lunation nur einen UTC-Zeitpunkt hat."
+    related: [new-moon, eclipse, eclipse-season]
+    link: { href: /de/eclipses/, label: "Kommende Sonnenfinsternisse ansehen" }
+  - slug: solar-return
+    term: "Sonnenwiederkehr (Solarhoroskop)"
+    letter: S
+    aliases: ["Solarhoroskop", "Solar"]
+    category: timing
+    level: intermediate
+    plain: "Der jährliche Augenblick, in dem die Sonne zu ihrer exakten Position im Geburtshoroskop zurückkehrt."
+    definition: "Eine Sonnenwiederkehr ist der exakte Augenblick, in dem die transitierende Sonne ihre Tierkreislänge aus dem Geburtshoroskop erreicht. Sie fällt meist in die Nähe des bürgerlichen Geburtstags, doch ihre UTC-Zeit wird vom Längendurchgang bestimmt und nicht allein vom Kalender."
+    related: [sun, return, exact-aspect]
+    link: { href: /de/saturn-return/, label: "Mehr über exakte Wiederkehren lesen" }
+  - slug: sun-sign
+    term: "Sonnenzeichen"
+    letter: S
+    definition: "Das Sonnenzeichen ist das tropische Zeichen, in dem die Sonne zu einem bestimmten Zeitpunkt steht. Bei einem Geburtstag nahe einem Zeichenwechsel müssen Jahr und Uhrzeit geprüft werden, weil die Grenze nicht auf ein festes bürgerliches Datum fällt."
+    related: [sun, big-three, ingress]
+    link: { href: /de/birthday/, label: "Einen Geburtstag nachschlagen" }
+  - slug: capricorn
+    term: "Sternzeichen Steinbock"
+    letter: S
+    definition: "Das Sternzeichen Steinbock ist das zehnte tropische Zeichen und reicht von 270° bis knapp unter 300° Tierkreislänge. Es ist ein kardinales Erd-Nachtzeichen, das in der modernen wie in der klassischen Tabelle von Saturn beherrscht wird."
+    related: [earth, cardinal, saturn, tenth-house]
+    link: { href: /de/capricorn/, label: "Den Leitfaden zum Sternzeichen Steinbock lesen" }
+  - slug: stellium
+    term: "Stellium"
+    letter: S
+    aliases: ["Stellien"]
+    category: anatomy
+    level: intermediate
+    plain: "Eine Ballung von drei oder mehr Hauptkörpern im selben Zeichen oder Haus."
+    definition: "Ein Stellium ist eine Ballung mehrerer Horoskopkörper in einem Zeichen oder Haus. Diese Website kennzeichnet drei oder mehr der zehn Körper von der Sonne bis Pluto in einem Zeichen oder, wenn Häuser vorliegen, in einem Haus."
+    receipt: "Stellium-Schwelle: 3 oder mehr Körper von der Sonne bis Pluto"
+    related: [placement, zodiac-sign, house]
+    link: { href: /de/birth-chart/, label: "Horoskop-Ballungen berechnen" }
+  - slug: zodiac-sign
+    term: "Sternzeichen"
+    letter: S
+    aliases: ["Tierkreiszeichen", "Zeichen"]
+    definition: "Ein Sternzeichen ist einer von zwölf gleich großen Abschnitten der Tierkreislänge. Eine Platzierung tritt in ein Zeichen ein, sobald ihre Länge die Grenze dieses Abschnitts überschreitet."
+    receipt: "Zwölf Zeichen · je 30°"
+    related: [zodiac, ingress, placement]
+    link: { href: /de/learn/zodiac-dates/, label: "Alle zwölf Zeichen ansehen" }
+  - slug: taurus
+    term: "Sternzeichen Stier"
+    letter: S
+    definition: "Das Sternzeichen Stier ist das zweite tropische Zeichen und reicht von 30° bis knapp unter 60° Tierkreislänge. Es ist ein fixes Erd-Nachtzeichen, das in der modernen wie in der klassischen Tabelle von Venus beherrscht wird."
+    related: [earth, fixed, venus, second-house]
+    link: { href: /de/taurus/, label: "Den Leitfaden zum Sternzeichen Stier lesen" }
+  - slug: station
+    term: "Stillstand"
+    letter: S
+    aliases: ["Stillstände", "stationär", "stationär direkt", "stationär rückläufig"]
+    category: timing
+    level: intermediate
+    plain: "Der Moment, in dem ein Planet scheinbar anhält, bevor er zwischen direkt- und rückläufig wechselt."
+    definition: "Ein Stillstand ist der Augenblick, in dem die scheinbare Längengeschwindigkeit durch null geht, wenn ein Körper die Richtung wechselt. Die Website leitet die Stillstandszeiten aus der berechneten Bewegung ab und nicht aus einer festen Kalenderregel."
+    related: [direct, retrograde, zodiac-longitude]
+    link: { href: /de/retrogrades/, label: "Planetenstillstände ansehen" }
+  - slug: synastry
+    term: "Synastrie"
+    letter: S
+    aliases: ["Horoskopvergleich"]
+    definition: "Die Synastrie vergleicht Platzierungen in zwei Geburtshoroskopen und lässt beide Horoskope unverändert, statt sie zu einem zu vermischen. Diese Website berechnet die großen Aspekte zwischen den Körpern von der Sonne bis Pluto und sortiert sie nach Genauigkeit."
+    related: [bi-wheel, inter-chart-aspect, composite-chart]
+    link: { href: /de/compatibility/, label: "Zwei Geburtshoroskope vergleichen" }
+  - slug: sect
+    term: "Tag- und Nachtzugehörigkeit"
+    letter: T
+    aliases: ["Sekte", "Tagesgeburt", "Nachtgeburt", "diurnales Horoskop", "nokturnes Horoskop"]
+    definition: "Die Tag- und Nachtzugehörigkeit (in der Fachsprache auch Sekte) teilt Horoskope in solche, die am Tag, und solche, die in der Nacht geboren wurden, je nachdem, ob die Sonne im Moment der Geburt über oder unter dem Horizont stand. Die Überlieferung ordnet auch die Planeten denselben beiden Hälften zu: Sonne, Jupiter und Saturn gehören zum Tag, Mond, Venus und Mars zur Nacht, und die Gruppe, die zum Horoskop passt, gilt als zugehörig. Merkur nimmt die Hälfte, in der er aufgeht. Die Zugehörigkeit braucht Geburtszeit und Geburtsort, weil sie einen Horizont braucht."
+    receipt: "Geburt am Tag, wenn die Höhe der Sonne bei der Geburt 0° oder mehr beträgt"
+    related: [sect-light, ascendant, no-time-chart, luminary]
+    link: { href: /de/birth-chart/three-dimensions/#sect, label: "Nachlesen, wie die Tag- und Nachtzugehörigkeit funktioniert" }
+  - slug: day-sign
+    term: "Tagzeichen"
+    letter: T
+    definition: "Ein Tagzeichen gehört zur nach außen gewandten Hälfte der abwechselnden Polarität des Tierkreises. Zu dieser Gruppe zählen Widder, Zwillinge, Löwe, Waage, Schütze und Wassermann."
+    related: [night-sign, polarity]
+  - slug: zodiac
+    term: "Tierkreis"
+    letter: T
+    aliases: ["Zodiak"]
+    definition: "Der Tierkreis ist das Koordinatenband um die Ekliptik, mit dem beschrieben wird, wo Horoskopkörper in der Länge erscheinen. Diese Website teilt ihn in zwölf gleich große tropische Zeichen."
+    related: [ecliptic, zodiac-sign, tropical-zodiac]
+    link: { href: /de/learn/zodiac-dates/, label: "Die Tierkreistabelle ansehen" }
+  - slug: zodiac-longitude
+    term: "Tierkreislänge"
+    letter: T
+    definition: "Die Tierkreislänge ist die Winkelposition, die von 0° Widder aus ostwärts entlang der Ekliptik gemessen wird. Diese Website normiert sie auf den Bereich von 0° bis ausschließlich 360°."
+    related: [degree, ecliptic, tropical-zodiac]
+    link: { href: /de/methodology/, label: "Die Koordinatenmethode lesen" }
+  - slug: transit
+    term: "Transit"
+    letter: T
+    aliases: ["Transite"]
+    category: timing
+    level: core
+    plain: "Ein aktuell laufender Planet im Vergleich zu einem festen Punkt im Geburtshoroskop."
+    definition: "Ein Transit vergleicht eine bewegte Himmelsposition mit einem festen Punkt im Geburtshoroskop. Diese Website zählt einen Transit als aktiv, wenn ein Hauptaspekt innerhalb von 3° um den exakten Winkel liegt, und kann nach dem exakten UTC-Kontakt suchen."
+    receipt: "Transite gelten innerhalb von 3° um den exakten Winkel als aktiv"
+    related: [orb, exact-aspect, ingress, return]
+    link: { href: /de/transits/, label: "Aktuelle Transite verfolgen" }
+  - slug: trine
+    term: "Trigon"
+    letter: T
+    category: aspect
+    level: core
+    plain: "Ein Aspekt bei 120°, der als leicht fließende Verbindung zwischen zwei Teilen des Horoskops gelesen wird."
+    definition: "Ein Trigon stellt zwei Horoskopkörper in der Tierkreisgeometrie vier Zeichen auseinander. Sein exakter Winkelabstand beträgt 120°, und diese Website liest es als Kanal, der meist mit weniger Widerstand arbeitet."
+    receipt: "Exakt 120° · Orbis im Geburtshoroskop ≤ 7° · mit Sonne oder Mond ≤ 8°"
+    related: [aspect, orb, applying, separating]
+    link: { href: /de/learn/aspects/trine/, label: "Den Leitfaden zum Trigon lesen" }
+  - slug: tropical-zodiac
+    term: "Tropischer Tierkreis"
+    letter: T
+    definition: "Der tropische Tierkreis legt 0° Widder auf die Tagundnachtgleiche im März und misst von diesem Punkt aus zwölf gleich große Zeichen. Diese Website berechnet tropische und keine siderischen Positionen."
+    receipt: "Widder beginnt bei 0° tropischer Länge"
+    related: [sidereal-zodiac, precession, zodiac-longitude]
+    link: { href: /de/learn/zodiac-dates/, label: "Die tropischen Zeichengrenzen ansehen" }
+  - slug: uranus
+    term: "Uranus"
+    letter: U
+    definition: "Uranus ist der Horoskopkörper, der hier mit Umbruch, Unabhängigkeit, Erfindung und dem Abweichen von einem etablierten Muster verbunden wird. Er gilt als moderner Herrscher des Wassermanns, während Saturn der klassische Herrscher des Zeichens bleibt."
+    related: [outer-planets, aquarius, modern-ruler]
+    link: { href: /de/learn/planets/uranus/, label: "Den Leitfaden zu Uranus lesen" }
+  - slug: utc
+    term: "UTC (Weltzeit)"
+    letter: U
+    aliases: ["Weltzeit", "koordinierte Weltzeit"]
+    definition: "UTC ist der gemeinsame Zeitstandard, mit dem sich weltweit ein eindeutiger Zeitpunkt angeben lässt. Diese Website rechnet die Eingabe der Ortszeit bei der Geburt mithilfe historischer Zeitzonenregeln um und gibt exakte astronomische Ereignisse in UTC an."
+    related: [time-zone, local-mean-time, ephemeris]
+    link: { href: /de/methodology/, label: "Die Zeitmethode lesen" }
+  - slug: venus
+    term: "Venus"
+    letter: V
+    definition: "Venus ist der Horoskopkörper, der hier mit Anziehung, Geschmack, Gegenseitigkeit, Genuss und Wert verbunden wird. Ihre Platzierung beschreibt, was eine Person anzieht und wie sie Nähe und Vorlieben aushandelt."
+    related: [personal-planets, placement, rulership]
+    link: { href: /de/learn/planets/venus/, label: "Den Leitfaden zur Venus lesen" }
+  - slug: mutable
+    term: "Veränderlich"
+    letter: V
+    aliases: ["veränderliche Zeichen"]
+    category: sign-quality
+    level: intermediate
+    plain: "Die Qualität, die mit Anpassen, Übergehen und Verändern verbunden wird."
+    definition: "Veränderlich ist die Qualität von Zwillingen, Jungfrau, Schütze und Fischen. Diese vier Zeichen schließen die tropischen Jahreszeiten ab und werden über Anpassung und Übergang gelesen."
+    related: [gemini, virgo, sagittarius, pisces, modality]
+  - slug: fourth-house
+    term: "Viertes Haus"
+    letter: V
+    aliases: ["4. Haus"]
+    definition: "Das vierte Haus umfasst Zuhause, Wurzeln, Familiengeschichte, Privatsphäre und die Bedingungen, unter denen sich ein Ort sicher anfühlt. Es liegt dem zehnten Haus gegenüber und stellt private Grundlagen der öffentlichen Richtung gegenüber."
+    related: [tenth-house, ic, house]
+    link: { href: /de/learn/houses/fourth-house/, label: "Den Leitfaden zum vierten Haus lesen" }
+  - slug: full-moon
+    term: "Vollmond"
+    letter: V
+    definition: "Ein Vollmond entsteht, wenn Sonne und Mond in der geozentrischen ekliptikalen Länge einander gegenüberstehen. Eine Mondfinsternis ist nur möglich, wenn diese Opposition zugleich nahe genug an den Mondknoten liegt."
+    related: [lunation, lunar-eclipse, moon-phase]
+    link: { href: /de/full-moon-calendar/, label: "Den Vollmondkalender ansehen" }
+  - slug: libra
+    term: "Sternzeichen Waage"
+    letter: W
+    definition: "Das Sternzeichen Waage ist das siebte tropische Zeichen und reicht von 180° bis knapp unter 210° Tierkreislänge. Es ist ein kardinales Luft-Tagzeichen, das in der modernen wie in der klassischen Tabelle von Venus beherrscht wird."
+    related: [air, cardinal, venus, seventh-house]
+    link: { href: /de/libra/, label: "Den Leitfaden zum Sternzeichen Waage lesen" }
+  - slug: true-node
+    term: "Wahrer Mondknoten"
+    letter: W
+    aliases: ["wahrer Knoten"]
+    definition: "Der wahre Knoten folgt dem augenblicklichen Schnittpunkt der sich verändernden Mondbahnebene mit der Ekliptik. Diese Website verwendet diese wahre Position und keinen geglätteten mittleren Knoten."
+    related: [lunar-nodes, north-node, ecliptic]
+    link: { href: /de/methodology/, label: "Die Knotenmethode lesen" }
+  - slug: water
+    term: "Wasser (Element)"
+    letter: W
+    definition: "Wasser ist das Element von Krebs, Skorpion und Fischen. In den Deutungen dieser Website beschreibt es eine Betonung von Gefühl, Bindung, Erinnerung und Durchlässigkeit."
+    related: [cancer, scorpio, pisces, element]
+  - slug: aquarius
+    term: "Sternzeichen Wassermann"
+    letter: W
+    definition: "Das Sternzeichen Wassermann ist das elfte tropische Zeichen und reicht von 300° bis knapp unter 330° Tierkreislänge. Es ist ein fixes Luft-Tagzeichen, das in der modernen Tabelle von Uranus und in der klassischen von Saturn beherrscht wird."
+    related: [air, fixed, uranus, saturn, eleventh-house]
+    link: { href: /de/aquarius/, label: "Den Leitfaden zum Sternzeichen Wassermann lesen" }
+  - slug: aries
+    term: "Sternzeichen Widder"
+    letter: W
+    definition: "Das Sternzeichen Widder ist das erste tropische Zeichen und reicht von 0° bis knapp unter 30° Tierkreislänge. Es ist ein kardinales Feuer-Tagzeichen, das in der modernen wie in der klassischen Tabelle von Mars beherrscht wird."
+    related: [fire, cardinal, mars, first-house]
+    link: { href: /de/aries/, label: "Den Leitfaden zum Sternzeichen Widder lesen" }
+  - slug: return
+    term: "Wiederkehr"
+    letter: W
+    aliases: ["Wiederkehren"]
+    definition: "Eine Wiederkehr entsteht, wenn ein transitierender Körper dieselbe Tierkreislänge erreicht, die er im Geburtshoroskop hatte. Rückläufigkeit kann mehrere exakte Durchgänge erzeugen, die als getrennte Wiederkehrzeitpunkte bestehen bleiben."
+    related: [solar-return, saturn-return, transit, retrograde-loop]
+    link: { href: /de/saturn-return/, label: "Eine Saturnwiederkehr berechnen" }
+  - slug: angular-separation
+    term: "Winkelabstand"
+    letter: W
+    definition: "Der Winkelabstand ist die kürzeste Entfernung zwischen zwei Tierkreislängen auf dem Kreis. Für die Aspektsuche gibt diese Website ihn von 0° bis 180° an."
+    related: [aspect, zodiac-longitude, orb]
+  - slug: tenth-house
+    term: "Zehntes Haus"
+    letter: Z
+    aliases: ["10. Haus"]
+    definition: "Das zehnte Haus umfasst Berufung, Ansehen, Autorität, Verantwortung und sichtbaren Beitrag. Es liegt dem vierten Haus gegenüber und stellt die öffentliche Richtung den privaten Grundlagen gegenüber."
+    related: [fourth-house, midheaven, house]
+    link: { href: /de/learn/houses/tenth-house/, label: "Den Leitfaden zum zehnten Haus lesen" }
+  - slug: ingress
+    term: "Zeichenwechsel"
+    letter: Z
+    aliases: ["Ingress", "tritt in ein Zeichen ein"]
+    category: timing
+    level: intermediate
+    plain: "Der exakte Augenblick, in dem ein Planet in ein neues Tierkreiszeichen eintritt."
+    definition: "Ein Zeichenwechsel ist der exakte Augenblick, in dem ein Körper in ein neues Tierkreiszeichen übertritt. Die Tabelle der Tierkreisdaten nennt die tropischen Sonneneintritte in UTC, statt Kalenderdaten als feste Grenzen zu behandeln."
+    receipt: "Jedes tropische Zeichen umfasst 30° Länge"
+    related: [transit, zodiac-sign, zodiac-season]
+    link: { href: /de/learn/zodiac-dates/, label: "Exakte Sonneneintritte ansehen" }
+  - slug: zodiac-season
+    term: "Zeichenzeit"
+    letter: Z
+    aliases: ["Sonnenzeit", "Saison eines Zeichens"]
+    definition: "Eine Zeichenzeit ist die Spanne, in der die tropische Sonne in einem Zeichen steht. Sie beginnt mit einem exakten Sonneneintritt; das Jahr verschiebt diesen UTC-Zeitpunkt, und Zeitzonen verändern sein lokales Datum und seine Uhrzeit."
+    related: [sun, ingress, tropical-zodiac]
+    link: { href: /de/learn/zodiac-dates/, label: "Die exakten Sonneneintritte ansehen" }
+  - slug: time-zone
+    term: "Zeitzone"
+    letter: Z
+    aliases: ["Zeitzonen"]
+    definition: "Eine Zeitzone ist ein Satz bürgerlicher Uhrenregeln, der Ortsdatum und Ortszeit auf UTC abbildet, einschließlich historischer Änderungen des Versatzes. Diese Website nutzt die Zeitzonendaten der IANA, sodass Sommerzeit und frühere Regeländerungen für den eingegebenen Ort aufgelöst werden."
+    related: [utc, local-mean-time, birth-chart]
+    link: { href: /de/methodology/, label: "Die Zeitzonenmethode lesen" }
+  - slug: second-house
+    term: "Zweites Haus"
+    letter: Z
+    aliases: ["2. Haus"]
+    definition: "Das zweite Haus umfasst persönliche Mittel, Besitz, Verdienen und die Maßstäbe, nach denen man entscheidet, was es wert ist, behalten zu werden. Es liegt dem achten Haus gegenüber, das sich mit gemeinsamen Mitteln und Verpflichtungen befasst."
+    related: [eighth-house, house]
+    link: { href: /de/learn/houses/second-house/, label: "Den Leitfaden zum zweiten Haus lesen" }
+  - slug: gemini
+    term: "Sternzeichen Zwillinge"
+    letter: Z
+    definition: "Das Sternzeichen Zwillinge ist das dritte tropische Zeichen und reicht von 60° bis knapp unter 90° Tierkreislänge. Es ist ein veränderliches Luft-Tagzeichen, das in der modernen wie in der klassischen Tabelle von Merkur beherrscht wird."
+    related: [air, mutable, mercury, third-house]
+    link: { href: /de/gemini/, label: "Den Leitfaden zum Sternzeichen Zwillinge lesen" }
+  - slug: twelfth-house
+    term: "Zwölftes Haus"
+    letter: Z
+    aliases: ["12. Haus"]
+    definition: "Das zwölfte Haus umfasst Rückzug, Abgeschiedenheit, Einrichtungen, verborgene Kosten und Muster, die außerhalb des unmittelbaren Bewusstseins wirken. Es liegt dem sechsten Haus gegenüber und stellt den Rückzug der täglichen Instandhaltung gegenüber."
+    related: [sixth-house, house]
+    link: { href: /de/learn/houses/twelfth-house/, label: "Den Leitfaden zum zwölften Haus lesen" }
+---
