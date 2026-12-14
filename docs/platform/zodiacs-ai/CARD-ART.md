@@ -63,7 +63,39 @@ before reusing a name.
 The first round of options for these cards, fifteen brass paintings, was
 rejected by the owner and is not used anywhere.
 
-## The twelve sign paintings (2026-12-09)
+## Vespro sign panels and link previews, 14 December 2026
+
+The twelve panels come from the approved film's studio layers. Aries, Taurus,
+Gemini and Leo use Loggia. The other eight use Volta. The C++ compositor
+keeps the beaded pastel symbol and figure together, even when the wall
+moves independently in a phone card. The active homepages request muted
+inline playback after the poster paints and the frame is visible. Reduced
+motion, constrained data and a saved pause leave the sources detached.
+
+To reproduce the stills, unpack the private Vespro panels studio archive.
+Compile panels.cpp with C++20 and the CoreGraphics, CoreFoundation, ImageIO
+and Accelerate frameworks on macOS. Run the executable beside input/.
+Selection.tsv lists the final studio layers and pairs.txt preserves the
+left-to-right order from pairArtLeftToRight. The resulting masters/
+contains a 1800 by 1200 panel for each slug, a shallower phone composition
+and its two layers, 78 upright diptychs and a wide band for Today and Learn.
+Use these commands from the site checkout with the master directory as DIR.
+
+    node scripts/build-vespro-panels.mjs "$DIR"
+    node scripts/build-sign-art-avif.mjs
+    npm run data:og -- --only-home-art-card
+    npm run data:og -- --only-localized-home-art-cards
+    npm run data:og -- --only-vespro-guides
+    npm run data:og -- --only-v10-art-cards
+    npm run data:og -- --only-pair-art-cards --sign-art-cache "$DIR"
+    npm run data:og:verify
+
+V10 contains the sign, horoscope and pair cards. Localized guides and
+homepage previews use dated v8 names. Earlier preview URLs keep their own
+files. The clock-based builders and sources below document the previous
+edition. Do not use them to refresh the current sign art.
+
+## The twelve sign paintings (2026-12-09, archived)
 
 The site's sign paintings (`public/assets/sign-art/`) and the closer cut the
 phone cards show (`public/assets/sign-card/`, still and in two layers) are put together by
@@ -422,3 +454,38 @@ scripts/build-card-art.mjs` for the panel AVIFs and the share JPEGs. The
 twins keep their names, so the panels' bytes do not change; the files carry
 no long cache rule, so a cached copy is checked again on its next load, the
 same as the dark paintings they pair with.
+
+## Vespro homepage film, December 2026
+
+The v7 film combines the original Zodiacs pastel icons and painted sign
+figures with beaded rings and seven existing generated cutouts. The C++
+render reposes the Taurus painting, animates each figure and composites
+the backgrounds. Loggia appears behind Aries, Taurus, Gemini and Leo.
+The other signs use Volta.
+
+The frescoes are public-domain works. The following links identify the
+reproductions in the studio source register, including their individual
+credit and licence records. The numbers refer to plates in the private
+project. The compositions crop, mirror and recolour those plates.
+The supplied reference for plate 120 has no separate photo licence
+record in the project.
+
+### Michelangelo · Sistine Chapel
+
+- 4 · [The Creation of the Sun and the Moon, Michelangelo (1508-1512)](https://commons.wikimedia.org/wiki/File:The_Creation_of_the_Sun_and_the_Moon%2C_Michelangelo_%281508-1512%29.jpg)
+- 5 · [Michelangelo, Separation of the Earth from the Waters 00](https://commons.wikimedia.org/wiki/File:Michelangelo%2C_Separation_of_the_Earth_from_the_Waters_00.jpg)
+- 7 · [Adam na restauratie](https://commons.wikimedia.org/wiki/File:Adam_na_restauratie.jpg)
+- 9 · [Michelangelo, Creation of Eve 00](https://commons.wikimedia.org/wiki/File:Michelangelo%2C_Creation_of_Eve_00.jpg)
+- 16 · [Даниил](https://commons.wikimedia.org/wiki/File:%D0%94%D0%B0%D0%BD%D0%B8%D0%B8%D0%BB.jpg)
+- 17 · [Joel (Michelangelo)](https://commons.wikimedia.org/wiki/File:Joel_%28Michelangelo%29.jpg)
+- 20 · [Ezekiel](https://commons.wikimedia.org/wiki/File:Ezekiel.jpg)
+- 23 · [CumaeanSibylByMichelangelo](https://commons.wikimedia.org/wiki/File:CumaeanSibylByMichelangelo.jpg)
+- 26 · [DelphicSibylByMichelangelo](https://commons.wikimedia.org/wiki/File:DelphicSibylByMichelangelo.jpg)
+- 27 · [LibyanSibyl SistineChapel](https://commons.wikimedia.org/wiki/File:LibyanSibyl_SistineChapel.jpg)
+- 120 · The Last Judgment, from the reference supplied for the project.
+
+### Raphael Rooms
+
+- 99 · [Raphael - Ceiling of the Selling Room](https://commons.wikimedia.org/wiki/File:Raphael_-_Ceiling_of_the_Selling_Room.jpg)
+- 100 · [Raphael - Ceiling of the Room of Eliodorus](https://commons.wikimedia.org/wiki/File:Raphael_-_Ceiling_of_the_Room_of_Eliodorus.jpg)
+- 101 · [Perugino - Ceiling of the Room of Fire in the Borgo](https://commons.wikimedia.org/wiki/File:Perugino_-_Ceiling_of_the_Room_of_Fire_in_the_Borgo.jpg)

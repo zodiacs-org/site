@@ -191,6 +191,7 @@ import {
   type RetrogradeForYouShare,
 } from '../lib/retrograde-for-you/share.js';
 import { HOROSCOPE_DISCLOSURE } from '../ai-tools/horoscope/reading.js';
+import { horoscopeLandingHtml } from './horoscope-landing.js';
 import type { HoroscopeWindow } from '../ai-tools/horoscope/window.js';
 import { LOCKUP_SIZE, tiltedRingSvg } from '../lib/brand-lockup.mjs';
 import { lockupImage } from './brand-lockup-image.js';
@@ -551,15 +552,14 @@ function nameplate(front: ShareSign | null) {
     lockupImage(LOCKUP_SIZE.image, { name: INK, dot: CARD_MUTED, tld: INK_SOFT }, front));
 }
 
-/** One panel of art, filling its box the way the cards' `object-fit: cover` does, held 46% of the way down, mirrored when asked. */
-function artPanel(src: string, left: number, width: number, flip: boolean) {
+/** One panel of art, filling its box the way the cards' `object-fit: cover` does, held 46% of the way down. */
+function artPanel(src: string, left: number, width: number) {
   const fitsWidth = width / HEIGHT > 3 / 2;
   const w = Math.round(fitsWidth ? width : (HEIGHT * 3) / 2);
   const height = Math.round(fitsWidth ? (width * 2) / 3 : HEIGHT);
   return h('div', { style: { display: 'flex', position: 'absolute', left: `${left}px`, top: '0px', width: `${width}px`, height: `${HEIGHT}px`, overflow: 'hidden' } },
     h('img', { src, width: w, height, style: {
       position: 'absolute', left: `${Math.round((width - w) / 2)}px`, top: `${Math.round((HEIGHT - height) * 0.46)}px`, width: `${w}px`, height: `${height}px`,
-      ...(flip ? { transform: 'scaleX(-1)' } : {}),
     } }));
 }
 
@@ -620,12 +620,12 @@ function overlay(pair: boolean): string {
   return src;
 }
 
-/** The art across the whole picture: one piece, or two sign panels side by side, the left one mirrored so the two figures face each other. */
+/** The art across the whole picture: one piece, or two sign panels side by side, each with its glyph upright. */
 function artLayer(images: string[]) {
   const half = WIDTH / 2;
   const pair = images.length === 2;
   return [
-    ...(pair ? [artPanel(images[0], 0, half, true), artPanel(images[1], half, half, false)] : [artPanel(images[0], 0, WIDTH, false)]),
+    ...(pair ? [artPanel(images[0], 0, half), artPanel(images[1], half, half)] : [artPanel(images[0], 0, WIDTH)]),
     h('img', { src: overlay(pair), width: WIDTH, height: HEIGHT, style: { position: 'absolute', left: '0px', top: '0px', width: `${WIDTH}px`, height: `${HEIGHT}px` } }),
   ];
 }
@@ -1372,12 +1372,11 @@ const STORY_LOCKUP = 28;
 const STORY_TRACK = 'rgba(198,204,218,0.14)';
 
 /** A 3:2 piece of art drawn `size` wide and centred in its box, its top at `top`, clipped to the art band. */
-function storyArtPanel(src: string, box: { left: number; width: number }, size: number, top: number, flip: boolean) {
+function storyArtPanel(src: string, box: { left: number; width: number }, size: number, top: number) {
   const height = Math.round((size * 2) / 3);
   return h('div', { style: { display: 'flex', position: 'absolute', left: `${box.left}px`, top: '0px', width: `${box.width}px`, height: `${STORY_ART_HEIGHT}px`, overflow: 'hidden' } },
     h('img', { src, width: size, height, style: {
       position: 'absolute', left: `${Math.round((box.width - size) / 2)}px`, top: `${top}px`, width: `${size}px`, height: `${height}px`,
-      ...(flip ? { transform: 'scaleX(-1)' } : {}),
     } }));
 }
 
@@ -1426,8 +1425,8 @@ function storyOverlay(pair: boolean, stops: readonly (readonly [number, number])
 function storyArt(images: string[], pairFade: readonly (readonly [number, number])[] = STORY_FADE) {
   const pair = images.length === 2;
   const panels = pair
-    ? [storyArtPanel(images[0], { left: 0, width: STORY_WIDTH / 2 }, 1200, 0, true), storyArtPanel(images[1], { left: STORY_WIDTH / 2, width: STORY_WIDTH / 2 }, 1200, 0, false)]
-    : [storyArtPanel(images[0], { left: 0, width: STORY_WIDTH }, 1680, 0, false)];
+    ? [storyArtPanel(images[0], { left: 0, width: STORY_WIDTH / 2 }, 1200, 0), storyArtPanel(images[1], { left: STORY_WIDTH / 2, width: STORY_WIDTH / 2 }, 1200, 0)]
+    : [storyArtPanel(images[0], { left: 0, width: STORY_WIDTH }, 1680, 0)];
   return [...panels, h('img', { src: storyOverlay(pair, pair ? pairFade : STORY_FADE), width: STORY_WIDTH, height: STORY_ART_HEIGHT, style: { position: 'absolute', left: '0px', top: '0px', width: `${STORY_WIDTH}px`, height: `${STORY_ART_HEIGHT}px` } })];
 }
 
@@ -2115,6 +2114,11 @@ export interface SharePage {
   more?: { label: string; href: string };
   /** The 1080×1920 picture of the same result, to save and post as a story. */
   story?: { href: string; filename: string };
+  /**
+   * A shared day's horoscope (Send today's card, src/server/horoscope-landing.ts): the card that was sent and "And
+   * yours?" with the twelve signs, in place of the picture, the explanation and the action.
+   */
+  landing?: string;
   note: string;
 }
 
@@ -2124,7 +2128,7 @@ export function sharePageHtml(page: SharePage): string {
   const faq = page.confidenceNote
     ? `<details class="note"><summary>${e(READING_CONFIDENCE_FAQ.q)}</summary><p>${e(page.confidenceNote)}</p></details>`
     : '';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>${e(page.title)}</title><meta name="description" content="${e(page.description)}"><meta property="og:site_name" content="Zodiacs"><meta property="og:title" content="${e(page.title)}"><meta property="og:description" content="${e(page.description)}"><meta property="og:type" content="website"><meta property="og:image" content="${e(page.imageUrl)}"><meta property="og:image:type" content="${page.imageType}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${e(page.imageAlt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(page.title)}"><meta name="twitter:description" content="${e(page.description)}"><meta name="twitter:image" content="${e(page.imageUrl)}"><meta name="twitter:image:alt" content="${e(page.imageAlt)}"><link rel="icon" href="/assets/app-icons/v3/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/site-footer.css?v=20261006"><style nonce="${STYLE_NONCE}">${PAGE_STYLE}</style></head><body><main><a class="brand" href="/" aria-label="Zodiacs.org">${LOCKUP_SVG}<span class="brand-name" aria-hidden="true">Zodiacs<span class="brand-sep">·</span><span class="brand-tld">org</span></span></a><h1>${e(page.heading)}</h1><img class="card" src="${e(page.imageUrl)}" width="1200" height="630" alt="${e(page.imageAlt)}"><p class="lede">${e(page.explanation)}</p>${note}<a class="cta" href="${e(page.action.href)}">${e(page.action.label)}</a>${page.more ? `<a class="more" href="${e(page.more.href)}">${e(page.more.label)}</a>` : ''}${page.story ? `<p class="story"><a href="${e(page.story.href)}" download="${e(page.story.filename)}">Save the picture for your story</a></p>` : ''}<p class="note">${e(page.note)}</p>${faq}</main><footer class="zfooter zfooter--compact"><span>Zodiacs.org</span><nav aria-label="Zodiacs"><a href="/">Astrology</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></footer></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>${e(page.title)}</title><meta name="description" content="${e(page.description)}"><meta property="og:site_name" content="Zodiacs"><meta property="og:title" content="${e(page.title)}"><meta property="og:description" content="${e(page.description)}"><meta property="og:type" content="website"><meta property="og:image" content="${e(page.imageUrl)}"><meta property="og:image:type" content="${page.imageType}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${e(page.imageAlt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(page.title)}"><meta name="twitter:description" content="${e(page.description)}"><meta name="twitter:image" content="${e(page.imageUrl)}"><meta name="twitter:image:alt" content="${e(page.imageAlt)}"><link rel="icon" href="/assets/app-icons/v3/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/site-footer.css?v=20261006"><style nonce="${STYLE_NONCE}">${PAGE_STYLE}</style></head><body><main><a class="brand" href="/" aria-label="Zodiacs.org">${LOCKUP_SVG}<span class="brand-name" aria-hidden="true">Zodiacs<span class="brand-sep">·</span><span class="brand-tld">org</span></span></a><h1>${e(page.heading)}</h1>${page.landing ?? `<img class="card" src="${e(page.imageUrl)}" width="1200" height="630" alt="${e(page.imageAlt)}"><p class="lede">${e(page.explanation)}</p>${note}<a class="cta" href="${e(page.action.href)}">${e(page.action.label)}</a>`}${page.more ? `<a class="more" href="${e(page.more.href)}">${e(page.more.label)}</a>` : ''}${page.story ? `<p class="story"><a href="${e(page.story.href)}" download="${e(page.story.filename)}">Save the picture for your story</a></p>` : ''}<p class="note">${e(page.note)}</p>${faq}</main><footer class="zfooter zfooter--compact"><span>Zodiacs.org</span><nav aria-label="Zodiacs"><a href="/">Astrology</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></footer></body></html>`;
 }
 
 function htmlResponse(html: string): Response {
@@ -2276,6 +2280,8 @@ export async function handleHoroscopeLinkRequest(request: Request): Promise<Resp
   if (!share || !model || model === 'unavailable') return htmlResponse(sharePageHtml(defaultHoroscopePage(url.origin)));
   const confidence = model.confidence ? ` ${model.confidence}.` : '';
   const more = periodPage(share, model.signName);
+  // A day's reading lands a friend on the card they were sent, then on their own sign (Send today's card).
+  const landing = share.period === 'day' && model.passage ? horoscopeLandingHtml(share, { ...model, passage: model.passage }, STYLE_NONCE) : null;
   return htmlResponse(sharePageHtml({
     title: `${model.heading} on Zodiacs`,
     // A reading no longer kept here still names its sign and the sign's dates.
@@ -2289,6 +2295,7 @@ export async function handleHoroscopeLinkRequest(request: Request): Promise<Resp
     explanation: model.passage ? `${model.passage}${confidence}` : 'Zodiacs writes a horoscope for each Sun sign every day, from that day’s sky. This one is no longer kept here; today’s are on zodiacs.org.',
     action: { label: 'Read your own horoscope', href: '/horoscopes/' },
     ...(more ? { more } : {}),
+    ...(landing ? { landing } : {}),
     note: HOROSCOPE_DISCLOSURE,
   }));
 }
