@@ -110,6 +110,13 @@ held until it is checked whether Russian traffic can earn ad income at all.
 The 22 live Russian pages are unchanged. The plan below is what applies if
 the hold is lifted.
 
+**Batch 1 is prepared (ZOD-511, 2026-12-14):** the 12 sign guides, zodiac
+dates and today, with AI review notes in
+`samples/review-2026-12-14/ru-release-batch-1.md`. Lifting the hold for these
+three families needs Dias's explicit publish sign-off in addition to the usual
+independent review; until that sign-off is recorded on the pull request, it
+stays a draft and no agent merges it. Every other Russian family stays held.
+
 Russian is released through the same plan, in the same kind of batches,
 and never ahead of the Spanish, Portuguese, French and Italian computed
 batches it would compete with. Its 313 held pages wait behind the first six

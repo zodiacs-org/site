@@ -125,6 +125,10 @@ describe('navigation first-paint reservation', () => {
     expect(value(rule('.nav--localized.nav--with-today .nav__links'), 'grid-template-columns'))
       .toBe('128px 82px 52px repeat(2, minmax(0, 1fr))');
     expect(nav).toContain("'nav--with-today': links.some((link) => link.href === '/today/')");
+    // Russian "Сегодня" does not fit the 52px track "Hoy" does (ZOD-511).
+    expect(nav).toContain("'nav--today-ru': locale === 'ru'");
+    expect(value(rule('.nav--localized.nav--with-today.nav--today-ru .nav__links'), 'grid-template-columns'))
+      .toBe('128px 82px 84px 108px minmax(0, 1fr)');
     expect(hasChildDependentNavigation(css)).toBe(false);
     expect(value(rule('.nav--without-search .nav__links'), 'grid-template-columns'))
       .toBe('136px 84px repeat(2, minmax(0, 1fr))');

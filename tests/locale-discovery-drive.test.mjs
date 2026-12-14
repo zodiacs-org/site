@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   DAILY_BASE_LOCALES,
@@ -109,11 +110,19 @@ describe('locale discovery drive expectations', () => {
       expect(copy.englishOnly.aria).toContain(copy.english);
       expect(typeof copy.tools, `LOCALE_COPY.${code}.tools`).toBe(TOOLS_LOCALES.includes(code) ? 'string' : 'undefined');
     }
+    // Russian menus leave the Birthday tool out (src/components/SiteNav.astro), so its row says null.
+    const nav = readFileSync(new URL('../src/components/SiteNav.astro', import.meta.url), 'utf8');
+    const withoutBirthday = ['ru'].filter((code) => new RegExp(`locale === '${code}'\\s*\\?\\s*NAV_TOOLS\\.filter\\(\\(tool\\) => tool\\.href !== '/birthday/'\\)`).test(nav));
+    expect(withoutBirthday).toEqual(['ru']);
     for (const code of daily) {
       const copy = LOCALE_COPY[code];
-      expect(copy.birthday, `LOCALE_COPY.${code}.birthday`).toBe(t(code, 'birthday'));
+      if (withoutBirthday.includes(code)) {
+        expect(copy.birthday, `LOCALE_COPY.${code}.birthday`).toBeNull();
+      } else {
+        expect(copy.birthday, `LOCALE_COPY.${code}.birthday`).toBe(t(code, 'birthday'));
+      }
       if (code === 'en') continue;
-      expect(copy.birthday).toContain(copy.english);
+      if (!withoutBirthday.includes(code)) expect(copy.birthday).toContain(copy.english);
       expect(copy.capricornDates, `LOCALE_COPY.${code}.capricornDates`).toBe(signDateRange('capricorn', code));
     }
   });

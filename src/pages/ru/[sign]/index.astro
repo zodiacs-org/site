@@ -117,7 +117,7 @@ const jsonLd = [
     <div class="container container--narrow guide-ru-body">
       <aside class="collect-band reveal">
         <span class="collect-band__label">Реестр</span>
-        <span class="collect-band__text">{signName(sign, 'ru')} — одна из двенадцати записей.</span>
+        <span class="collect-band__text">{signName(sign, 'ru')}: одна из двенадцати записей.</span>
         <a class="collect-band__link" href={`/registry/${sign.slug}/`} hreflang="en" title="Материал пока доступен по-английски">Открыть запись (пока по-английски)</a>
       </aside>
 
@@ -142,7 +142,7 @@ const jsonLd = [
         <div class="core tinted guide-ru-panel__core">
           <h2>Быстрая совместимость</h2>
           <p>
-            Связь двух солнечных знаков — только начало. С этими знаками{' '}
+            Связь двух солнечных знаков лишь открывает разговор. С этими знаками{' '}
             {signName(sign, 'ru')} часто {pluralSign ? 'находят' : 'находит'} общий ритм; для точного разбора сравните две карты.
           </p>
           <p class="guide-ru-panel__note">Материалы о сочетаниях пока доступны по-английски.</p>
@@ -165,9 +165,9 @@ const jsonLd = [
 
       <p class="identity-share">
         Отправить эту страницу:{' '}
-        <a href={`https://x.com/intent/post?text=${encodeURIComponent(`${signName(sign, 'ru')} — полный гид https://zodiacs.org/ru/${sign.slug}/`)}`} target="_blank" rel="noopener noreferrer">X</a>{' · '}
-        <a href={`https://t.me/share/url?url=${encodeURIComponent(`https://zodiacs.org/ru/${sign.slug}/`)}&text=${encodeURIComponent(`${signName(sign, 'ru')} — полный гид`)}`} target="_blank" rel="noopener noreferrer">Telegram</a>{' · '}
-        <a href={`mailto:?subject=${encodeURIComponent(`${signName(sign, 'ru')} — полный гид`)}&body=${encodeURIComponent(`https://zodiacs.org/ru/${sign.slug}/`)}`}>Почта</a>
+        <a href={`https://x.com/intent/post?text=${encodeURIComponent(`${signName(sign, 'ru')}: полный гид https://zodiacs.org/ru/${sign.slug}/`)}`} target="_blank" rel="noopener noreferrer">X</a>{' · '}
+        <a href={`https://t.me/share/url?url=${encodeURIComponent(`https://zodiacs.org/ru/${sign.slug}/`)}&text=${encodeURIComponent(`${signName(sign, 'ru')}: полный гид`)}`} target="_blank" rel="noopener noreferrer">Telegram</a>{' · '}
+        <a href={`mailto:?subject=${encodeURIComponent(`${signName(sign, 'ru')}: полный гид`)}&body=${encodeURIComponent(`https://zodiacs.org/ru/${sign.slug}/`)}`}>Почта</a>
       </p>
     </div>
 

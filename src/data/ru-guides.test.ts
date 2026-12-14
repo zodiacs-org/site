@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SIGNS } from '../lib/signs';
 import { RU_GUIDES, russianGuideFor } from './ru-guides';
@@ -90,12 +91,19 @@ describe('Russian sign guides', () => {
   it('keeps the reflective voice and rejects provenance or deterministic claims', () => {
     const corpus = EXPECTED.map(({ slug }) => readerText(slug)).join('\n');
     expect(corpus).toContain('осознанным выбором, а не автоматической реакцией');
-    expect(corpus).toContain('Солнечный знак — только начало.');
+    expect(corpus).toContain('Солнечный знак лишь открывает разговор.');
     expect(corpus).toContain('Знак даёт словарь; натальная карта составляет фразу.');
     // «ё» is written wherever it is pronounced (RU-COPY-DECK conventions).
     expect(corpus).not.toMatch(/(?<![а-яё])(?:еще|ее|дает|растет|остается|вперед|партнер[а-я]*|надежн[а-я]*|расчет[а-я]*|учеб[а-я]*|серьезн[а-я]*)(?![а-яё])/iu);
     expect(corpus).not.toMatch(/гарантир|предначерт|сужден|неизбеж|обязательно случит/iu);
     expect(corpus).not.toMatch(/машинн(?:ый|ого) перевод|проверен\w* носител|переведен\w* человеком|искусственн\w+ интеллект/iu);
+  });
+
+  it('has no em or en dashes in the guide copy or its page', () => {
+    const corpus = EXPECTED.map(({ slug }) => readerText(slug)).join('\n');
+    expect(corpus).not.toMatch(/[\u2013\u2014]/u);
+    const page = readFileSync(new URL('../pages/ru/[sign]/index.astro', import.meta.url), 'utf8');
+    expect(page).not.toMatch(/[\u2013\u2014]/u);
   });
 
   it('preserves a distinct growth practice and private truth for every sign', () => {

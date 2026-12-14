@@ -162,3 +162,12 @@ released through the same batches, after the other four locales'
 computed batches, sign guides first. Since 2026-12-01 the Russian entries
 are on hold (see that section). This part builds and holds the pages;
 it releases nothing.
+
+**Release batch 1 (ZOD-511, AI review 2026-12-14):** the 12 sign guides, zodiac
+dates and today (14 pages) are prepared for release, with the notes in
+[samples/review-2026-12-14/ru-release-batch-1.md](samples/review-2026-12-14/ru-release-batch-1.md).
+The sign guides were already built at `/ru/{sign}/` as noindex; the release
+makes them indexable and adds `/ru/today/` and `/ru/learn/zodiac-dates/`. The
+batch merges only with an independent review and Dias's explicit publish
+sign-off, because it lifts the 2026-12-01 hold for these three families. Every
+other Russian family stays held.

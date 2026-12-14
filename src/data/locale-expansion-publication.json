@@ -1,6 +1,6 @@
 {
   "$comment": "Localized pages added by the 2026-11 locale expansion. A family is published only when released is true and reviewer and reviewedAt are set. Held families are not built. PUBLIC_LOCALE_EXPANSION_PREVIEW=1 in the shell builds them as noindex pages outside the sitemaps for review. See docs/visibility/LOCALE-EXPANSION.md.",
-  "updated": "2026-12-13",
+  "updated": "2026-12-14",
   "entries": {
     "es": {
       "horoscope-tomorrow": {
@@ -270,10 +270,10 @@
         "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       },
       "today": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-14"
       },
       "horoscope-tomorrow": {
         "released": false,
@@ -324,16 +324,16 @@
         "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       },
       "zodiac-dates": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-14"
       },
       "sign-guide": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-14"
       },
       "rising-profile": {
         "released": false,

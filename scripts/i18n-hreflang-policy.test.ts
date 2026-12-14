@@ -60,12 +60,17 @@ describe('hreflang release policy', () => {
     expect([...expectedHreflangsForPath('/tools/')]).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'ru', 'x-default']);
     expect([...expectedHreflangsForPath('/birthday/february-29/')])
       .toEqual(['en', 'x-default']);
+    // Russian joins the sign guides with their release (ZOD-511).
     expect([...expectedHreflangsForPath('/aries/')])
-      .toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);
+      .toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'ru', 'x-default']);
     expect([...expectedHreflangsForPath('/learn/chinese-zodiac/dragon/')])
       .toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'zh-Hans', 'zh-Hant', 'x-default']);
     expect(hreflangRouteFamily('/zh-hant/learn/chinese-zodiac/')).toBe('chinese-zodiac');
-    expect([...expectedHreflangsForPath('/zh-hans/aries/')]).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);
+    expect([...expectedHreflangsForPath('/zh-hans/aries/')]).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'ru', 'x-default']);
+    // Russian today and zodiac dates (ZOD-511) join the sets the other locales already have.
+    expect([...expectedHreflangsForPath('/today/')]).toContain('ru');
+    expect([...expectedHreflangsForPath('/learn/zodiac-dates/')]).toContain('ru');
+    expect([...expectedHreflangsForPath('/horoscopes/aries/')]).not.toContain('ru');
     // The daily horoscopes are released in fr and it (ZOD-419).
     expect([...expectedHreflangsForPath('/horoscopes/aries/')]).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);
     // The weekly and monthly horoscopes are released in es and pt (ZOD-433) and in fr and it (ZOD-447); the other periods are held.

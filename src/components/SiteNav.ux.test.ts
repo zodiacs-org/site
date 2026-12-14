@@ -1282,13 +1282,16 @@ describe('SiteNav phone tab bar: destinations and current tab', () => {
     }
   });
 
-  it('matches localized pages, and Home exactly where a language has no daily reading', () => {
+  it('matches localized pages in each language', () => {
     expect(current(mobileDockTabs('es', '/es/today/'))).toEqual({ today: 'page' });
     expect(current(mobileDockTabs('es', '/es/aries/'))).toEqual({ signs: 'true' });
     expect(current(mobileDockTabs('fr', '/fr/horoscopes/'))).toEqual({ signs: 'page' });
     expect(current(mobileDockTabs('it', '/it/birth-chart/'))).toEqual({ chart: 'page' });
     expect(current(mobileDockTabs('pt', '/pt/profile/'))).toEqual({ profile: 'page' });
-    expect(current(mobileDockTabs('ru', '/ru/'))).toEqual({ today: 'page' });
+    // Russian has a Today page since ZOD-511, so its first door is Today like the others;
+    // the Russian home is no longer the current tab.
+    expect(current(mobileDockTabs('ru', '/ru/today/'))).toEqual({ today: 'page' });
+    expect(current(mobileDockTabs('ru', '/ru/'))).toEqual({});
     expect(current(mobileDockTabs('ru', '/ru/birth-chart/'))).toEqual({ chart: 'page' });
     expect(current(mobileDockTabs('ru', '/ru/aries/'))).toEqual({ signs: 'true' });
     expect(current(mobileDockTabs('ru', '/ru/transits/'))).toEqual({});

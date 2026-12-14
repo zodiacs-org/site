@@ -106,12 +106,13 @@ export function observeMobileToolMenu() {
   };
 }
 
-export function mobileToolMenuFailures(state, { requireBirthdayFocus = false } = {}) {
+// A language whose menu leaves Birthday out (Russian) shows one row fewer: `rows` is 6 there.
+export function mobileToolMenuFailures(state, { requireBirthdayFocus = false, rows = 7 } = {}) {
   const failures = [
     state.open && state.expanded === 'true' || 'mobile menu is not open',
     state.guide?.visibility === 'hidden' && state.guide.pointerEvents === 'none' || 'Guide remains available over the menu',
     // Approved compact navigation: six tools plus the All tools destination.
-    state.rows.length === 7 || 'missing mobile tool rows',
+    state.rows.length === rows || 'missing mobile tool rows',
   ].filter((entry) => entry !== true);
   for (const row of state.rows) {
     if (!row.visible || !row.textRects.length) failures.push(`${row.href}: missing or hidden text`);

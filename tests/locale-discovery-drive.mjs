@@ -29,7 +29,8 @@ const dailyLocales = (route) => dailyLocaleCodes(route).map(localeEntry);
 // holds every row to the site's catalogs, and fails until a language released
 // for a daily route has one.
 //   today          the Today label (navigation, footer and mobile menu)
-//   birthday       the Birthday tool's label (the tool is the English hub)
+//   birthday       the Birthday tool's label (the tool is the English hub);
+//                  null where the language's menus leave it out (Russian)
 //   english        the word for English that every English-only cue carries
 //   englishOnly    the shared English-only courtesy (src/lib/i18n/english-only.ts)
 //   capricornDates Capricorn's dates as the daily pages print them
@@ -62,9 +63,10 @@ export const LOCALE_COPY = {
     tools: 'Strumenti astrologici gratuiti',
   },
   ru: {
-    today: 'Сегодня', english: 'по-английски',
+    today: 'Сегодня', birthday: null, english: 'по-английски',
     englishOnly: { suffix: ' (пока по-английски)', aria: 'Материал пока доступен по-английски' },
-    tools: 'Бесплатные астроинструменты',
+    capricornDates: 'с 22 дек по 19 янв',
+    tools: 'Бесплатные астроинструменты', todayPromise: 'двенадцати солнечных знаков',
   },
 };
 /** The translated Tools hubs (every core-route language but English) and the translated homes this drive reads. */
@@ -268,9 +270,10 @@ export async function driveLocaleDiscovery({ browser, baseURL, check, outDir }) 
           .every((node) => node.complete && node.naturalWidth > 0), null, { timeout: TIMEOUT });
         await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       };
+      const hasBirthday = copyFor(locale.code).birthday !== null;
       const measure = async (suffix, requireBirthdayFocus = false) => {
         const state = await page.evaluate(observeMobileToolMenu);
-        const failures = mobileToolMenuFailures(state, { requireBirthdayFocus });
+        const failures = mobileToolMenuFailures(state, { requireBirthdayFocus: requireBirthdayFocus && hasBirthday, rows: hasBirthday ? 7 : 6 });
         report.captureDiagnostics.push({ name: `${name}-${suffix}`, menu: state });
         record(`${name} ${suffix}: text, 44px targets and Guide clearance`, failures.length === 0, failures.join('; '));
         if (failures.length) console.log(`Locale menu failure geometry: ${JSON.stringify({ name: `${name}-${suffix}`, menu: state })}`);
@@ -305,11 +308,16 @@ export async function driveLocaleDiscovery({ browser, baseURL, check, outDir }) 
       // Birthday is the English hub in every language: outside English its
       // label and its aria-label each name English once, with hreflang="en".
       const observed = initial.rows.find((row) => row.href === '/birthday/');
-      record(`${name} Birthday has one honest language cue`, observed?.text === copy.birthday
+      record(`${name} Birthday has one honest language cue`, !hasBirthday ? observed === undefined : observed?.text === copy.birthday
         && (copy.english
           ? observed.ariaLabel?.split(copy.english).length === 2 && observed.hreflang === 'en' && observed.title === copy.englishOnly.aria
           : observed.hreflang === null && observed.title === null), JSON.stringify(observed));
       await shot(page, name);
+      // The Birthday walk below needs the row; a language without it ends here.
+      if (!hasBirthday) {
+        await closeWithEscape();
+        return;
+      }
       await tabToBirthday();
       await measure('native-birthday-focus', true);
       await shot(page, `${name}-birthday-focus`);
@@ -372,7 +380,10 @@ export async function driveLocaleDiscovery({ browser, baseURL, check, outDir }) 
               // The edition's date as the site writes it in this language
               // (src/lib/edition-freshness.ts): Intl's long date, with each
               // language's own first of the month ("1º de", "1er", "1°").
-              const date = editionDateLabel(daily.date, locale.code);
+              // Russian dated phrases spell the year out ("2026 года"); the hero
+              // kicker prints Intl's "2026 г." (formatDate), which is what it is held to.
+              const label = editionDateLabel(daily.date, locale.code);
+              const date = locale.code === 'ru' ? label.replace(/ года$/u, ' г.') : label;
               // The hub keeps its dateline; Today and the sign pages carry the
               // full date in the hero kicker, as the English pages do.
               const heading = await page.locator(`[data-edition-content] :is(.dateline, .tdl-hero__kicker, .hzl-hero__kicker)`).first().textContent();

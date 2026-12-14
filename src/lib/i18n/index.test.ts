@@ -187,7 +187,8 @@ describe('i18n helpers', () => {
       }
       expect(stripLocale(`/${locale}/learn/chinese-zodiac/`)).toBe('/learn/chinese-zodiac/');
     }
-    expect(availableLocalesForPath('/aries/')).toEqual(INDEXABLE_SIGN_GUIDE_LOCALES);
+    // Russian joins the five locales with the sign guides' release (ZOD-511).
+    expect(availableLocalesForPath('/aries/')).toEqual([...INDEXABLE_SIGN_GUIDE_LOCALES, 'ru']);
     expect(renderableLocalesForPath('/aries/')).toEqual(CORE_ROUTE_LOCALES);
     expect(alternatePaths('/tools/')).toHaveProperty('ru', '/ru/tools/');
     for (const path of ['/birthday/february-29/', '/learn/chinese-zodiac/dragon/']) {
@@ -201,7 +202,8 @@ describe('i18n helpers', () => {
     // Today (ZOD-418) and the daily horoscope hub and signs (ZOD-419) are also released in fr and it
     // (src/data/locale-expansion-publication.json).
     for (const path of ['/today/', '/horoscopes/', ...SIGN_SLUGS.map((sign) => `/horoscopes/${sign}/`)]) {
-      const released = ['fr', 'it'] as const;
+      // Today is also released in Russian (ZOD-511); the daily horoscopes are not.
+      const released = path === '/today/' ? (['fr', 'it', 'ru'] as const) : (['fr', 'it'] as const);
       const locales = [...DAILY_READING_ROUTE_LOCALES, ...released];
       const expected = { en: path, es: `/es${path}`, pt: `/pt${path}`, ...Object.fromEntries(released.map((locale) => [locale, `/${locale}${path}`])) };
       for (const [locale, href] of Object.entries(expected)) {
@@ -211,7 +213,7 @@ describe('i18n helpers', () => {
         expect(renderableAlternatePathEntries(href)).toEqual(
           Object.entries(expected).map(([language, target]) => ({ locale: language, href: target })),
         );
-        expect(localizePath(locale as 'en' | 'es' | 'pt' | 'fr' | 'it', path)).toBe(href);
+        expect(localizePath(locale as 'en' | 'es' | 'pt' | 'fr' | 'it' | 'ru', path)).toBe(href);
       }
       for (const locale of ['fr', 'it', 'ru', 'ar'] as const) {
         if (!(released as readonly string[]).includes(locale)) expect(localizePath(locale, path)).toBe(path);
@@ -281,6 +283,7 @@ describe('i18n helpers', () => {
       pt: '/pt/aries/',
       fr: '/fr/aries/',
       it: '/it/aries/',
+      ru: '/ru/aries/',
     });
     expect(renderableAlternatePathEntries('/ru/aries/')).toContainEqual({
       locale: 'ru', href: '/ru/aries/',
