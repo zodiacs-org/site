@@ -1,4 +1,4 @@
-export const LOCALES = ['en', 'es', 'pt', 'fr', 'it', 'ru', 'ar', 'zh-hans', 'zh-hant'] as const;
+export const LOCALES = ['en', 'es', 'pt', 'fr', 'it', 'ru', 'ar', 'zh-hans', 'zh-hant', 'de'] as const;
 export type Locale = typeof LOCALES[number];
 
 /** Locales with complete production routes and catalogs. */
@@ -8,6 +8,19 @@ export type ReleasedLocale = typeof RELEASED_LOCALES[number];
 /** Locales whose complete UI catalog can render in a gated preview. */
 export const CATALOG_LOCALES = ['en', 'es', 'pt', 'fr', 'it', 'ru'] as const;
 export type CatalogLocale = typeof CATALOG_LOCALES[number];
+
+/**
+ * Locales whose complete UI catalog is registered for server-side lookup only
+ * (R0 foundation). They are deliberately NOT in CATALOG_LOCALES: route files,
+ * calendar feeds and return-visit routes iterate that list, so joining it
+ * would emit /{locale}/ pages. A staged catalog publishes nothing until a
+ * later release adds the locale to a route policy.
+ */
+export const STAGED_CATALOG_LOCALES = ['de'] as const;
+export type StagedCatalogLocale = typeof STAGED_CATALOG_LOCALES[number];
+
+/** Every locale with a complete UI catalog, published or staged. */
+export type LookupLocale = CatalogLocale | StagedCatalogLocale;
 
 /**
  * Locales released for one section only (the Chinese zodiac guide). They have
@@ -56,6 +69,7 @@ export const LOCALE_META = {
   ar: { pathPrefix: '/ar', htmlLang: 'ar', dir: 'rtl', hreflang: 'ar', intlLocale: 'ar-u-ca-gregory-nu-latn', ogLocale: 'ar_AR', languageName: 'العربية' },
   'zh-hans': { pathPrefix: '/zh-hans', htmlLang: 'zh-Hans', dir: 'ltr', hreflang: 'zh-Hans', intlLocale: 'zh-Hans', ogLocale: 'zh_CN', languageName: '简体中文' },
   'zh-hant': { pathPrefix: '/zh-hant', htmlLang: 'zh-Hant', dir: 'ltr', hreflang: 'zh-Hant', intlLocale: 'zh-Hant', ogLocale: 'zh_TW', languageName: '繁體中文' },
+  de: { pathPrefix: '/de', htmlLang: 'de', dir: 'ltr', hreflang: 'de', intlLocale: 'de-DE', ogLocale: 'de_DE', languageName: 'Deutsch' },
 } as const satisfies Record<Locale, LocaleMeta>;
 
 export function isLocale(locale: string): locale is Locale {
@@ -68,6 +82,15 @@ export function isReleasedLocale(locale: string): locale is ReleasedLocale {
 
 export function isCatalogLocale(locale: string): locale is CatalogLocale {
   return (CATALOG_LOCALES as readonly string[]).includes(locale);
+}
+
+export function isStagedCatalogLocale(locale: string): locale is StagedCatalogLocale {
+  return (STAGED_CATALOG_LOCALES as readonly string[]).includes(locale);
+}
+
+/** True for every complete catalog, published or staged; never a route test. */
+export function isLookupLocale(locale: string): locale is LookupLocale {
+  return isCatalogLocale(locale) || isStagedCatalogLocale(locale);
 }
 
 export function isSectionLocale(locale: string): locale is SectionLocale {
@@ -118,6 +141,17 @@ export function requireReleasedLocale(locale: Locale): ReleasedLocale {
 export function requireCatalogLocale(locale: Locale): CatalogLocale {
   if (!isCatalogLocale(locale)) {
     throw new Error(`Locale ${locale} has no complete production catalog`);
+  }
+  return locale;
+}
+
+/**
+ * Resolve a complete catalog for message lookup, staged catalogs included.
+ * Lookup only: this never makes a route, sitemap entry or selector exist.
+ */
+export function requireLookupLocale(locale: Locale): LookupLocale {
+  if (!isLookupLocale(locale)) {
+    throw new Error(`Locale ${locale} has no complete UI catalog`);
   }
   return locale;
 }

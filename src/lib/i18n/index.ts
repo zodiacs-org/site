@@ -17,11 +17,14 @@ export {
   LOCALE_META,
   RELEASED_LOCALES,
   SECTION_LOCALES,
+  STAGED_CATALOG_LOCALES,
   isLocale,
   isCatalogLocale,
   isPageLocale,
   isReleasedLocale,
   isSectionLocale,
+  isLookupLocale,
+  isStagedCatalogLocale,
   localeHtmlLang,
   normalizeKnownLocale,
   normalizeCatalogLocale,
@@ -30,12 +33,15 @@ export {
   normalizeReleasedLocale,
   requireReleasedLocale,
   requireCatalogLocale,
+  requireLookupLocale,
   type CatalogLocale,
+  type LookupLocale,
   type Locale,
   type LocaleMeta,
   type PageLocale,
   type ReleasedLocale,
   type SectionLocale,
+  type StagedCatalogLocale,
   type TextDirection,
 } from './core';
 export { UI } from './ui/server';
@@ -55,6 +61,7 @@ export const LOCALE_PATH_PREFIX = {
   ar: '/ar',
   'zh-hans': '/zh-hans',
   'zh-hant': '/zh-hant',
+  de: '/de',
 } as const satisfies Record<Locale, string>;
 
 /** D9 policy: authored interpretation corpora remain English-only. */

@@ -53,6 +53,7 @@ import {
   hreflangRouteFamily,
 } from './i18n-hreflang-policy.mjs';
 import { readEventsPublication } from './lib/events-publications.mjs';
+import { STAGED_CATALOG_ONLY_LOCALES, stagedLocaleHtmlLeaks } from './staged-catalog-locales.mjs';
 import { verifyProfileAccessLoader } from './stamp-profile-access-loader.mjs';
 import { registryResearchWithheldProblems } from './registry-research-withheld.mjs';
 import { loadEnv } from 'vite';
@@ -1789,6 +1790,16 @@ for (const absentLocale of ABSENT_LOCALES) {
     fail(`i18n: absent /${absentLocale}/ output directory exists`);
   }
 }
+// Staged catalogs (German, R0): the catalog is registered for server lookup,
+// and nothing of the locale may be built: no directory, sitemap or search entry.
+for (const { locale: stagedLocale } of STAGED_CATALOG_ONLY_LOCALES) {
+  if (await exists(resolve(root, stagedLocale))) {
+    fail(`i18n: staged-catalog /${stagedLocale}/ output directory exists`);
+  }
+  const underStaged = (path) => path === `/${stagedLocale}/` || path.startsWith(`/${stagedLocale}/`);
+  if ([...sitemapLocs].some(underStaged)) fail(`i18n: staged-catalog /${stagedLocale}/ URL leaked into sitemap.xml`);
+  if ([...indexedSearchPaths].some(underStaged)) fail(`i18n: staged-catalog /${stagedLocale}/ URL leaked into search-index.json`);
+}
 for (const previewLocale of STAGED_NOINDEX_LOCALES) {
   if (!(await exists(resolve(root, previewLocale)))) {
     fail(`i18n: staged /${previewLocale}/ preview directory is missing`);
@@ -1817,6 +1828,9 @@ for (const file of files) {
   }
   if (/hreflang=["']ar["']/.test(html)) {
     fail(`${rel}: inactive Arabic hreflang leaked into HTML`);
+  }
+  for (const staged of STAGED_CATALOG_ONLY_LOCALES) {
+    for (const leak of stagedLocaleHtmlLeaks(html, staged)) fail(`${rel}: staged-catalog locale leaked: ${leak}`);
   }
   if (!russianRouteAvailable
       && /<link\b[^>]*\brel=["']alternate["'][^>]*\bhreflang=["']ru["']|<link\b[^>]*\bhreflang=["']ru["'][^>]*\brel=["']alternate["']/.test(html)) {

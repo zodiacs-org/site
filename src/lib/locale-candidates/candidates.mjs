@@ -1,7 +1,8 @@
 // The five candidates for the site's next locale (Part 2 of the 2026-11
-// locale expansion). Nothing here is published: no candidate is in LOCALES,
-// no route, sitemap or hreflang names one, and a test holds that. The choice
-// waits for Keyword Planner volumes (docs/visibility/keywords/).
+// locale expansion). Nothing here is published: no route, sitemap or hreflang
+// names a candidate, and a test holds that. German, the chosen locale
+// (2026-12-01), is in LOCALES with a staged catalog for server lookup only
+// (R0, ZOD-510); the other four are in no locale list.
 //
 // Facts only: codes, scripts, fonts and the Keyword Planner settings to
 // measure with. No volumes, shares or market sizes are stated here.

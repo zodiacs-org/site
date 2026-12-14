@@ -2,10 +2,13 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import {
+  OPTIONAL_SOURCE_ROOTS,
   READ_ONLY_POSTURE,
   extractConsumerFragments,
   findConsumerBoundaryViolations,
+  isGermanSource,
   scanConsumerBoundary,
   SOURCE_ROOTS,
 } from './consumer-boundary-lib.mjs';
@@ -292,5 +295,114 @@ const description = 'A free astrology calculator.';
 
     expect(llmsFull).toContain('a simple guide to buying');
     expect(llmsFull).toContain('a "{sign} token" or "{sign} coin"');
+  });
+});
+
+describe('German consumer boundary (R0, ZOD-510)', () => {
+  const glossary = JSON.parse(readFileSync(new URL('../docs/i18n/staging/de/glossary.json', import.meta.url), 'utf8'));
+  const germanRules = glossary.bannedTerms.consumerBoundary.rules;
+  const page = 'src/locale-pages/de/example.astro';
+  const germanRuleNames = (source, file = page) => rules(source, file).filter((rule) => rule.startsWith('German '));
+
+  it('knows which files are German sources', () => {
+    for (const file of [
+      'src/lib/i18n/ui/de.ts',
+      'src/strings/seo.de.mjs',
+      'src/strings/additions.de.mjs',
+      'src/lib/locale-expansion/horoscope/de.ts',
+      'src/locale-pages/de/birth-chart.astro',
+      'src/pages/de/index.astro',
+    ]) expect(isGermanSource(file), file).toBe(true);
+    for (const file of [
+      'src/lib/i18n/ui/en.ts',
+      'src/data/people.json',
+      'src/components/SiteNav.astro',
+      'src/lib/i18n/ui/delta.ts',
+      'src/pages/developers/index.astro',
+      'src/locale-pages/es/index.astro',
+    ]) expect(isGermanSource(file), file).toBe(false);
+  });
+
+  it.each(germanRules)('$rule: matches every must-match vector in visible German copy', ({ rule, mustMatch }) => {
+    for (const text of mustMatch) {
+      expect(germanRuleNames(`<p>${text}</p>`), text).toContain(rule);
+    }
+  });
+
+  it.each(germanRules)('$rule: leaves every must-not-match vector alone', ({ rule, mustNotMatch }) => {
+    for (const text of mustNotMatch) {
+      expect(germanRuleNames(`<p>${text}</p>`), text).not.toContain(rule);
+    }
+  });
+
+  it('runs the German patterns on German sources only', () => {
+    expect(germanRuleNames('<p>Der Aktienmarkt</p>', 'src/pages/index.astro')).toEqual([]);
+    expect(rules('{"name":"MarkTwain"}', 'src/data/people.json')).toEqual([]);
+    expect(germanRuleNames('<p>Der Aktienmarkt</p>')).toContain('German token, wallet, market or crypto vocabulary');
+  });
+
+  it('reads German Astro expression props as well as plain HTML', () => {
+    const source = "---\nimport Card from '../Card.astro';\n---\n<Card title={'Aktienmarkt'} />\n<Card label={`Verbinde deine Wallet`} />\n<Card title={'Dein Geburtshoroskop'} />";
+    const violations = findConsumerBoundaryViolations(source, page);
+    expect(violations.map(({ match }) => match)).toEqual(expect.arrayContaining(['Aktienmarkt', 'Wallet']));
+    expect(violations.every(({ text }) => text !== 'Dein Geburtshoroskop')).toBe(true);
+    // The same expressions in an English source are not German copy.
+    expect(germanRuleNames(source, 'src/components/Example.astro')).toEqual([]);
+  });
+
+  it('exempts only the named wing keys of the German catalog, by exact file and key', () => {
+    const notice = 'Zodiacs.org verbindet keine Wallets, fordert keine Signaturen an und übermittelt keine Transaktionen.';
+    const catalog = `const de = { trustWalletNotice: ${JSON.stringify(notice)} };`;
+    expect(rules(catalog, 'src/lib/i18n/ui/de.ts')).toEqual([]);
+    expect(germanRuleNames(catalog.replace('trustWalletNotice', 'footerTag'), 'src/lib/i18n/ui/de.ts')).toContain('German token, wallet, market or crypto vocabulary');
+    expect(germanRuleNames(catalog, 'src/strings/seo.de.mjs')).toContain('German token, wallet, market or crypto vocabulary');
+    const guide = 'const de = { trustAddressGuide: "So kaufst du einen Zodiac" };';
+    expect(rules(guide, 'src/lib/i18n/ui/de.ts')).toEqual([]);
+    expect(germanRuleNames(guide.replace('trustAddressGuide', 'heroTitle'), 'src/lib/i18n/ui/de.ts')).toContain('German acquisition vocabulary');
+  });
+
+  it('allows the proposed German trust statement only on its key and only word for word', () => {
+    const statement = 'Unsere Astrologie-Werkzeuge und Ratgeber sind kostenlos und ohne Anmeldung nutzbar. Zodiacs.org betreibt außerdem Astrofolio, die Sammlung der Zodiac-Token.';
+    const catalog = `const de = { trustFreeAnswer: ${JSON.stringify(statement)} };`;
+    expect(rules(catalog, 'src/lib/i18n/ui/de.ts')).toEqual([]);
+    expect(rules(catalog.replace('trustFreeAnswer', 'footerTag'), 'src/lib/i18n/ui/de.ts').length).toBeGreaterThan(0);
+    expect(rules(catalog.replace('Zodiac-Token.', 'Zodiac-Token. Jetzt Token kaufen.'), 'src/lib/i18n/ui/de.ts').length).toBeGreaterThan(0);
+  });
+
+  it('allows the proposed German Astrofolio description only in the navigation', () => {
+    const copy = "---\nconst description = 'Offizielle Sammlung der Zodiac-Token (auf Englisch)';\n---\n<p>{description}</p>";
+    expect(rules(copy, 'src/components/SiteNav.astro')).toEqual([]);
+    expect(rules(copy, 'src/pages/index.astro').length).toBeGreaterThan(0);
+    expect(rules(copy, page).length).toBeGreaterThan(0);
+    expect(rules(copy.replace('(auf Englisch)', '(jetzt kaufen)'), 'src/components/SiteNav.astro').length).toBeGreaterThan(0);
+  });
+
+  it('scans the whole tree with and without src/locale-pages/de/, and never skips German-only wording', async () => {
+    expect(OPTIONAL_SOURCE_ROOTS).toContain('src/locale-pages/de');
+    const repo = await mkdtemp(join(tmpdir(), 'consumer-boundary-de-'));
+    try {
+      for (const root of [...SOURCE_ROOTS, 'src/lib/i18n/ui', 'public']) {
+        await mkdir(join(repo, root), { recursive: true });
+      }
+      await writeFile(join(repo, 'public/llms.txt'), 'Free astrology tools.');
+      // German-only words the English source probe does not know.
+      await writeFile(join(repo, 'src/lib/i18n/ui/de.ts'), "const de = {\n  heroTitle: 'Handel mit Fantokens',\n  heroLine: 'Der Aktienmarkt',\n};\nexport default de;");
+
+      const before = await scanConsumerBoundary(repo);
+      expect(before.files.some((file) => file.startsWith('src/locale-pages/de/'))).toBe(false);
+      expect(before.violations.filter(({ file }) => file === 'src/lib/i18n/ui/de.ts').map(({ match }) => match))
+        .toEqual(expect.arrayContaining(['Fantokens', 'Aktienmarkt']));
+
+      await mkdir(join(repo, 'src/locale-pages/de'), { recursive: true });
+      await writeFile(join(repo, 'src/locale-pages/de/birth-chart.astro'), "<h1>Dein Geburtshoroskop</h1>\n<Card title={'Aktienmarkt'} />\n<p>Verbinde deine Wallet</p>");
+      await writeFile(join(repo, 'src/locale-pages/de/clean.astro'), '<h1>Dein Geburtshoroskop</h1><p>Die Sonne steht im Löwen.</p>');
+      const after = await scanConsumerBoundary(repo);
+      expect(after.files).toEqual(expect.arrayContaining(['src/locale-pages/de/birth-chart.astro', 'src/locale-pages/de/clean.astro']));
+      const page = after.violations.filter(({ file }) => file === 'src/locale-pages/de/birth-chart.astro');
+      expect(page.map(({ match }) => match)).toEqual(expect.arrayContaining(['Aktienmarkt', 'Wallet']));
+      expect(after.violations.some(({ file }) => file === 'src/locale-pages/de/clean.astro')).toBe(false);
+    } finally {
+      await rm(repo, { force: true, recursive: true });
+    }
   });
 });
