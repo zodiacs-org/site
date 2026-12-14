@@ -1,12 +1,13 @@
-# Locale expansion: es, pt, fr and it (built, held)
+# Locale expansion: es, pt, fr and it (built, released in batches)
 
 Part 1 of the visibility program in [FAMILIES.md](FAMILIES.md) (PR #924). It
 completes the five high-volume families in Spanish, Portuguese, French and
-Italian. Every new page is **held**: nothing is published until Dias releases
-it, family by family, in small reviewed batches
+Italian. Every new page was built **held**: a page is published only when
+Dias releases it, family by family, in small reviewed batches
 ([RELEASE-PLAN.md](RELEASE-PLAN.md): no weekly ceiling since 3 December 2026,
 by owner decision; each batch has AI review notes and an independent review
-before merging).
+before merging). The table below shows what is released and what is still
+held.
 
 ## What is built
 
@@ -92,8 +93,8 @@ Spanish, Portuguese, French and Italian homes' forecast links and each
 translated Tools page's Today card lead where the record says. The words it
 checks a page by are in its `LOCALE_COPY` table. A language that is new to
 the daily pages needs a row there in the release pull request, and
-`tests/locale-discovery-drive.test.mjs` fails until it has one. Until
-2026-12-13 (ZOD-496) it reported two faults on the French and Italian pages:
+`tests/locale-discovery-drive.test.mjs` fails until it has one. Before
+ZOD-496 it reported two faults on the French and Italian pages:
 the French navigation's labels overlapping from 1040px wide, and Tools pages
 whose Today card still led to the English page.
 
