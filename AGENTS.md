@@ -164,6 +164,12 @@ late or failed edition is reported to Dias, not rescued by hand. An old open
   of the four); with them, the matching update in the bundled
   `explore-the-sky` skill. No panel address changes
   (`src/ai-tools/published-tools.ts`).
+  The artwork update approved for deployment on 14 December 2026 moves
+  the hosted feature and occasion panels to `features-v7` and `occasions-v14`.
+  Only the two panel address fields change for `check_sky_fact` and the
+  seven occasion tools. Outside the thirteen, readings move to `readings-v15`
+  and `readings-v16` with lunar nodes. Earlier addresses remain available
+  (`src/ai-tools/panel-artwork.test.ts`).
 - The site is dark only. Do not add a light theme or a theme switch.
 - No token, market or crypto language on consumer surfaces. The approved
   exception is the Collect band and the other sanctioned wing links described
