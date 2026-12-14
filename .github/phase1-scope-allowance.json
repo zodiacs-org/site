@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "ru-copy-deck-and-live-dashes-2026-12-14",
-  "baseCommit": "dc09d8e55fb24b4f7b6285dd525c96f9f9a2aa16",
+  "baseCommit": "3e6ae7e0a36d2b86d0536f5cc62ac69c34390255",
   "protectedPaths": [
     "src/lib/i18n/ui/ru.ts"
   ]
