@@ -73,10 +73,34 @@ moves first.
   or the hreflang policy.
 - `src/lib/i18n/index.test.ts`: the locale list with `de`, and
   `localizePath('de', '/tools/')` stays `/tools/`.
+- `scripts/i18n-hreflang-policy.test.ts`: the hreflang policy covers every
+  declared locale except staged catalogs, which have no entry at all.
 
 ## Checks run
 
-RESULTS_PLACEHOLDER
+Run on 2026-12-14 in a cloud session (Node 22), on this branch with `origin/main`
+`7719fce3` merged in:
+
+- `npm ci`: passed.
+- `npm run build`: passed, prebuild and postbuild included (`check-dist` with
+  the new staged-catalog gate, `check-i18n-english-links`, `seo-audit`,
+  `report-bundles --fail`: budgets pass). `dist/de/` does not exist.
+- `npm run check`: passed (consumer boundary clear over 2,934 source files,
+  footer check, `astro check` 0 errors).
+- `node scripts/check-dist.mjs`: passed (5,825 HTML files).
+- `node scripts/phase1-scope-guard.mjs`: PASS, 7 protected paths covered by the
+  one-time allowance.
+- `npm run test:phase1:acceptance`: 18 of 18 exact-width captures, recaptured
+  because the template source digest covers `src/lib/i18n` and `SiteNav.astro`.
+  The English pages themselves render the same.
+- `npm test`: every file passes except two that fail the same way on an
+  unmodified `origin/main` checkout in this session, and are unrelated:
+  `tests/returns-worked-examples.test.ts` (6 tests; the clone is shallow, so
+  the preregistration commit is not in its history) and
+  `scripts/github-actions-trust-contract.test.mjs` (1 test; the sandbox's
+  paths). One test of this change's own making failed and was fixed:
+  `scripts/i18n-hreflang-policy.test.ts` expected every declared locale to have
+  a hreflang entry, and a staged catalog deliberately has none.
 
 ## Left for R1 (no German page renders before then)
 
