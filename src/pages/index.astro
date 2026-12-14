@@ -486,7 +486,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     <SkyTicker />
     <div class="home-sky__actions">
       <a class="textlink home-sky__link" href="/today/">Today’s sky <span class="arr" aria-hidden="true">→</span></a>
-      <MoonComparison sun={null} guest client:visible />
+      <MoonComparison sun={null} guest client:media="(max-width:760px)" />
     </div>
   </section>
 

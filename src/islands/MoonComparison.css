@@ -1,7 +1,12 @@
 .wb-compare { display:flex; align-items:center; gap:8px; height:56px; margin-top:14px }
 .wb-compare .wb__horizon { flex:1; min-width:0; margin:0 }
-.home-sky__actions { display:flex; align-items:center; gap:16px; flex-wrap:wrap }
-:root[data-home-returning="chart"] .moon-guest { display:none }
+.home-sky__actions { display:flex; align-items:center; gap:16px; flex:none; flex-wrap:wrap; max-width:100% }
+.moon-guest { display:none }
+@media (max-width:760px) {
+  /* Borrow the ticker's vertical padding for the full phone tap target. */
+  :root:not([data-home-returning="chart"]) .moon-guest { display:flex; margin-block:-9px }
+  .moon-guest .moon-compare { background:transparent }
+}
 .moon-compare,.moon-pair__dates button,.moon-close {
   border-radius:999px; color:var(--ink-0); background:var(--void-1); cursor:pointer;
   border:1px solid var(--hair-2); min-height:44px; padding:6px 12px; font:inherit; font-size:.875rem;
