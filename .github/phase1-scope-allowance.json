@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "locale-de-r0-foundation-7719fce30cb5",
-  "baseCommit": "7719fce30cb5eaa10c14e3ddf9b0f9f9495b79d7",
+  "id": "locale-de-r0-foundation-f98f69c50d64",
+  "baseCommit": "f98f69c50d645cae79d933b6051b5432258614a5",
   "protectedPaths": [
     "src/lib/i18n/core.ts",
     "src/lib/i18n/english-only.ts",

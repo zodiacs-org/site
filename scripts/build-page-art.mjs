@@ -1,5 +1,5 @@
 /**
- * The photographs that took the place of the 2026-11-07 brass paintings on
+ * The photographs that took the place of the retired brass paintings on
  * the pages (owner-approved 2026-11-29), each cut for the frame it fills:
  *
  *   node scripts/build-page-art.mjs --masters <dir>
@@ -21,7 +21,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const outDir = join(root, 'public/assets/art');
 
 export const PAGE_ART = {
-  // /today/: the Sun breaking over the edge of the Earth, in the band under the hero.
+  // /today/: the Sun breaking over the edge of the Earth, behind the heading.
   'today-sunrise': { source: 'sun-over-earth', width: 1200, height: 675, crop: { left: 0, top: 0.08, width: 1 } },
   // /rising-sign/: one bright star rising over a dark sea, behind the "next step" card.
   'rising-star': { source: 'star-over-sea', width: 1200, height: 675, crop: { left: 0, top: 0.08, width: 1 } },

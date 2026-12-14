@@ -1001,8 +1001,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/apps/chatgpt/', '2026-12-11'] as const,
   // The preselected birthplace in the demo now prints its full label in the rendered page.
   ['/developers/demo/', '2026-12-11'] as const,
-  // Vespro v7 replaces the homepage painting and film in every language.
-  ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-13'] as const),
+  // Homepage clock, chart invitations and three feature illustrations.
+  ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-14'] as const),
 ]);
 
 function getLastmod(loc: string): string {
