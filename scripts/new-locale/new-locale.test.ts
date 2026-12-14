@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs';
 import {
   CATALOG_LOCALES,
   LOCALES,
-  LOCALE_META,
   RELEASED_LOCALES,
   SECTION_LOCALES,
-  STAGED_CATALOG_LOCALES,
 } from '../../src/lib/i18n/core';
+import { LOCALE_META } from '../../src/lib/i18n/locale-meta';
+import { STAGED_CATALOG_LOCALES } from '../../src/lib/i18n/staged';
 import en from '../../src/lib/i18n/ui/en';
 import { CANDIDATE_CODES, LOCALE_CANDIDATES } from '../../src/lib/locale-candidates/candidates.mjs';
 import publication from '../../src/data/locale-expansion-publication.json';

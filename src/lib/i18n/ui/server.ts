@@ -1,11 +1,5 @@
-import {
-  isSectionLocale,
-  requireLookupLocale,
-  type CatalogLocale,
-  type Locale,
-  type SectionLocale,
-  type StagedCatalogLocale,
-} from '../core.js';
+import { isSectionLocale, requireCatalogLocale, type CatalogLocale, type Locale, type SectionLocale } from '../core.js';
+import { isStagedCatalogLocale, type StagedCatalogLocale } from '../staged.js';
 import en from './en.js';
 import es from './es.js';
 import pt from './pt.js';
@@ -49,8 +43,6 @@ export function serverUiMessage(locale: Locale, key: UiKey): string {
     if (message === undefined) throw new Error(`No ${locale} chrome message for ${key}`);
     return message;
   }
-  const lookup = requireLookupLocale(locale);
-  return lookup in STAGED_UI
-    ? STAGED_UI[lookup as StagedCatalogLocale][key]
-    : UI[lookup as CatalogLocale][key];
+  if (isStagedCatalogLocale(locale)) return STAGED_UI[locale][key];
+  return UI[requireCatalogLocale(locale)][key];
 }
