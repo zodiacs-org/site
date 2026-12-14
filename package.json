@@ -82,7 +82,6 @@
     "report:bundles": "node scripts/report-bundles.mjs",
     "test:visual": "node tests/visual/visual-regression.mjs",
     "test:i18n:links": "node scripts/check-i18n-english-links.mjs",
-    "i18n:staging:check": "node scripts/i18n-staging-check.mjs",
     "test:i18n:r0": "node tests/i18n-r0-drive.mjs",
     "test:i18n:r2": "node scripts/check-i18n-r2-ru.mjs && node tests/i18n-r2-ru-drive.mjs",
     "test:aura:browser": "node tests/aura-presence-drive.mjs",

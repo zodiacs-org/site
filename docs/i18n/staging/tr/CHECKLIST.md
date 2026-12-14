@@ -38,8 +38,8 @@ names `tr`, nothing under `src/` is touched, and
     `footerCollectNote`)
   - `git status` confirms ONLY files under `docs/i18n/staging/tr/` are added
 
-- [x] Staging validator (ZOD-562): `npm run i18n:staging:check` (or
-  `node scripts/i18n-staging-check.mjs --locale tr`) runs on every staged page
+- [x] Staging validator (ZOD-562): `node scripts/i18n-staging-check.mjs`
+  (`--locale tr` for one language; no npm script, because `package.json` is in the Phase 1 evidence hash) runs on every staged page
   and file here, and on `docs/i18n/staging/de/`. It checks dash glyphs, title
   and description length (60 and 155), the glossary's banned terms, the
   "X burcu" rule for Terazi, Yay, Kova and Balık, zero "sürgün", H2, FAQ and
