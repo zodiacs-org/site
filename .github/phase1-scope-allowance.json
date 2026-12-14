@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "id": "learn-closing-chart-2026-12-14",
-  "baseCommit": "7719fce30cb5eaa10c14e3ddf9b0f9f9495b79d7",
+  "id": "ru-copy-deck-and-live-dashes-2026-12-14",
+  "baseCommit": "3e6ae7e0a36d2b86d0536f5cc62ac69c34390255",
   "protectedPaths": [
-    "src/pages/learn/index.astro"
+    "src/lib/i18n/ui/ru.ts"
   ]
 }
