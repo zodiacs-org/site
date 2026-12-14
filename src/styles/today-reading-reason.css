@@ -1,0 +1,47 @@
+@media (max-width:760px) {
+  button[data-why-lead] {
+    appearance:none; padding:0; border:0; background:none; font-weight:400; text-align:left; cursor:pointer;
+  }
+  .card-why { grid-area:rest; font-size:.94rem; color:var(--ink-1); line-height:1.45 }
+  .card-why[open] { margin-top:12px; border-top:1px solid var(--hair-1) }
+  .today-cards__card:has(.card-why[open]) .today-cards__rest { display:none }
+  .card-why summary {
+    list-style:none; cursor:pointer; min-height:44px; display:flex; align-items:center;
+    gap:8px; color:var(--ink-0); font-weight:550; font-size:.88rem;
+  }
+  .card-why summary::-webkit-details-marker { display:none }
+  .card-why:not([open]) {
+    grid-area:foot; z-index:1; align-self:end; justify-self:start; max-width:calc(100% - 100px);
+  }
+  @media (max-width:365px) {
+    .card-why:not([open]) summary { font-size:.79rem; gap:4px }
+  }
+  .card-why > summary::after { content:'+'; color:var(--sign); font-size:1.2rem }
+  .card-why[open] > summary::after { content:'−'; margin-left:auto }
+  .card-why p { margin:0 }
+  .card-why__map {
+    position:relative; display:flex; justify-content:space-between; align-items:start; gap:4px;
+    margin:6px 0 10px; text-align:center; font-size:.77rem;
+  }
+  .card-why__map::before {
+    content:''; position:absolute; inset:0 12% auto; height:40px; border:1px solid var(--hair-2);
+    border-radius:50%; background:linear-gradient(var(--sign),var(--sign)) center/100% 1px no-repeat;
+  }
+  .card-why__map span { position:relative; flex:0 0 24% }
+  .card-why__map span::before {
+    content:''; display:block; width:40px; height:40px; margin:0 auto 7px;
+    background:var(--disc) center/cover no-repeat; border-radius:50%; outline:1px solid var(--hair-2); outline-offset:3px;
+  }
+  .card-why__map span:last-child::before { background-image:var(--other) }
+  .card-why__map i {
+    position:relative; margin-top:8px; padding:3px 9px; background:var(--void-2); border:1px solid var(--hair-2);
+    border-radius:30px; font:italic 14px/1.2 var(--font-serif); text-transform:capitalize;
+  }
+  .card-why__exact summary { color:var(--ink-1); text-decoration:underline; text-underline-offset:3px; font-weight:400 }
+  .card-why__exact p { font-size:.85rem }
+  .card-why summary:focus-visible,button[data-why-lead]:focus-visible { outline:2px solid var(--ink-0); outline-offset:2px }
+  @media (prefers-reduced-motion:no-preference) {
+    .card-why[open] .card-why__map::before { animation:show-connection .45s ease both }
+    @keyframes show-connection { from { clip-path:inset(0 100% 0 0) } to { clip-path:inset(0) } }
+  }
+}

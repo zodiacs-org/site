@@ -30,6 +30,7 @@ export default function WelcomeBack({ locale: rawLocale = 'en' }: { locale?: Loc
   // An unknown time does not establish the Moon or rising sign.
   const moon = chart?.birth?.timeKnown ? find('Moon') : null;
   const asc = chart?.birth?.timeKnown ? chart.summary.angles?.asc : null;
+  const personal = chart?.relationship === 'self' && chart.birth?.timeKnown && sun && sun.lon >= 0 && sun.lon < 360;
   const name = typeof chart?.name === 'string' ? chart.name : '';
   const handle = name.split('·')[0].trim() || name;
   const openFragment = chart?.birth?.place ? profileChartHandoffFragment(chart.id) : null;
@@ -72,7 +73,8 @@ export default function WelcomeBack({ locale: rawLocale = 'en' }: { locale?: Loc
                       moon={chart ? meanLunarPhase(Date.now()) : null}
                     />
                   </div>
-                  {chart && <MoonComparison sun={chart.relationship === 'self' && chart.birth?.timeKnown && sun ? sun.lon : null} />}
+                  {chart && <MoonComparison sun={personal ? sun.lon : null} asc={personal ? asc : null}
+                    natal={personal ? chart.summary.bodies : undefined} />}
                 </div>
               )}
             </>

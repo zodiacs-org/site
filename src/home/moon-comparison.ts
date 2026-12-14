@@ -1,6 +1,9 @@
 import { signForLongitude } from '../lib/signs';
 
+export interface Point { body: string; lon: number }
+
 export interface NoonPair {
+  sky?: Point[][];
   date: string;
   from: number;
   to: number;
@@ -12,12 +15,16 @@ export const distance = (a: number, b: number) => Math.abs(((a - b + 540) % 360)
 export function readPair(raw: string | null): NoonPair | null {
   if (!raw) return null;
   try {
-    const { date, from, to } = JSON.parse(raw);
+    const { date, from, to, sky } = JSON.parse(raw);
     const valid = (n: number) => Number.isFinite(n) && n >= 0 && n < 360;
     if (typeof date !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(date)
       || new Date(date).toISOString().slice(0, 10) !== date || !valid(from) || !valid(to)) return null;
     const step = (to - from + 360) % 360;
-    return step > 0 && step < 20 ? { date, from, to } : null;
+    if (!(step > 0 && step < 20)) return null;
+    const pair: NoonPair = { date, from, to };
+    if (Array.isArray(sky) && sky.length === 2 && sky.every(day =>
+      Array.isArray(day) && day.every(p => typeof p?.body === 'string' && valid(p.lon)))) pair.sky = sky;
+    return pair;
   } catch {
     return null;
   }

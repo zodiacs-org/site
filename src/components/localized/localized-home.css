@@ -70,11 +70,12 @@ html:lang(ru) .lhero {
 .lhero__poster,
 .lhero__video {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  inset: 0 0 0 auto;
+  width: 68%;
   height: 100%;
   object-fit: cover;
-  object-position: center 42%;
+  object-position: center;
+  mask-image: linear-gradient(90deg, transparent, black 28%);
   transform: scale(1.035);
   transform-origin: center;
 }
@@ -84,6 +85,12 @@ html:lang(ru) .lhero {
   transition: opacity 420ms ease;
 }
 .lhero__video.is-playing { opacity: 1; }
+/* Retire the opening still once the movie covers it, including masked edges. */
+.lhero__frame:has(.lhero__video.is-playing) .lhero__poster {
+  visibility: hidden;
+  transition: visibility 0s 420ms;
+  animation-play-state: paused;
+}
 @keyframes lhero-poster-drift {
   0% { transform: scale(1.035) translate3d(0, 0, 0); }
   100% { transform: scale(1.06) translate3d(-0.55%, 0.4%, 0); }
@@ -100,9 +107,8 @@ html:lang(ru) .lhero {
   inset: 0;
   z-index: 1;
   background:
-    linear-gradient(90deg, rgba(6, 7, 9, 0.92) 0%, rgba(6, 7, 9, 0.72) 30%, rgba(6, 7, 9, 0.18) 62%, rgba(6, 7, 9, 0) 80%),
-    linear-gradient(0deg, rgba(6, 7, 9, 0.85) 0%, rgba(6, 7, 9, 0) 42%),
-    linear-gradient(180deg, rgba(6, 7, 9, 0.42) 0%, rgba(6, 7, 9, 0) 16%);
+    linear-gradient(90deg, #070911 4%, #0a0c13fa 31%, #0a0c13b8 42%, transparent 56%),
+    linear-gradient(0deg, #060709cf, transparent 18%, transparent 84%, #06070966);
 }
 .lhero__content {
   position: relative;
@@ -219,20 +225,63 @@ html.zdx-lens .nav-wrap .nav {
   }
 }
 
+@media (min-width: 761px) and (max-width: 1279px) {
+  .lhero__poster,
+  .lhero__video {
+    top: 50%;
+    translate: 0 -50%;
+    width: 62%;
+    height: auto;
+    aspect-ratio: 6 / 5;
+    mask-image: linear-gradient(90deg, transparent, black 26%), linear-gradient(transparent, black 14%, black 84%, transparent);
+    mask-composite: intersect;
+  }
+  .lhero__title { font-size: 6.7vw; }
+  .lhero__sub { max-width: 42vw; }
+}
 @media (max-width: 760px) {
   .lhero__credit { display: none; }
   .lhero { width: min(100% - 16px, 1440px); }
   .lhero__frame { min-height: clamp(540px, calc(100svh - 56px), 760px); border-radius: 24px; }
-  /* Phones: the earlier framing of the hero art, centred on the sign band. */
-  .lhero__poster { object-position: center 42%; }
-  .lhero__scrim {
-    background: linear-gradient(180deg, rgba(6, 7, 9, 0.58) 0%, rgba(6, 7, 9, 0.34) 30%, rgba(6, 7, 9, 0.22) 56%, rgba(6, 7, 9, 0.70) 88%, rgba(6, 7, 9, 0.88) 100%);
+  .lhero__frame { --painting: clamp(316px, min(95vw, 46svh), 440px); }
+  .lhero__poster,
+  .lhero__video {
+    top: calc(24px + env(safe-area-inset-top));
+    width: 100%;
+    height: var(--painting);
+    mask-image: linear-gradient(transparent, black 14%, black 76%, transparent);
   }
-  .lhero__content { padding: calc(clamp(96px, 15svh, 120px) + env(safe-area-inset-top)) 20px 26px; }
+  .lhero__scrim { background: none; }
+  .lhero__content { padding: calc(var(--painting) - 16px + env(safe-area-inset-top)) 20px 26px; }
   .lhero__title { font-size: clamp(2.4rem, 12vw, 3.2rem); }
   .lhero__sub { margin-top: 16px; font-size: 1.02rem; }
   .lhero__ctas { flex-direction: column; align-items: stretch; width: 100%; margin-top: 22px; }
   .lhero__ctas .btn { width: 100%; }
+}
+/* Make room for the primary action above the fixed phone navigation. */
+@media (max-width: 760px) and (max-height: 799px) {
+  .lhero__frame { --painting: clamp(172px, 38svh, 304px); }
+  .lhero__poster, .lhero__video {
+    top: calc(30px + env(safe-area-inset-top));
+    width: min(100%, calc(1.35 * var(--painting)));
+    left: 50%;
+    translate: -50% 0;
+    mask-image: linear-gradient(transparent, black 14%, black 78%, transparent),
+      linear-gradient(90deg, transparent, black 14%, black 86%, transparent);
+    mask-composite: intersect;
+  }
+  .lhero__content { padding: calc(var(--painting) + 4px + env(safe-area-inset-top)) 18px 22px; }
+  .lhero__title { font-size: clamp(30px, min(10vw, 6.3svh), 46px); max-width: 14ch; }
+  .lhero__sub { font-size: 0.9375rem; line-height: 1.34; margin-top: 12px; }
+  .lhero__ctas { margin-top: 16px; gap: 10px; }
+  .lhero__ctas .btn { font-size: 1rem; min-height: 52px; padding-block: 8px; }
+  .lhero__trust { margin-top: 12px; }
+}
+@media (max-width: 760px) and (max-height: 600px) {
+  .lhero__frame { --painting: 35svh; }
+  .lhero__title { font-size: clamp(27px, 8.75vw, 32px); }
+  .lhero__sub { font-size: 0.875rem; margin-top: 10px; }
+  .lhero__ctas { margin-top: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lhero__frame { box-shadow: inset 0 0 0 1px rgba(198, 204, 218, 0.10); }
@@ -558,4 +607,11 @@ html:lang(ru) .lhome-sky {
     transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
   }
   .demo__jump { transition: none; }
+}
+
+@media (max-width: 760px) {
+  :lang(ru).lhero__title { font-size: clamp(27px, min(8.2vw, 5.3svh), 42px); max-width: 16ch; }
+}
+@media (min-width: 761px) {
+  :lang(ru).lhero__title { font-size: clamp(46px, 5vw, 78px); max-width: 42vw; }
 }

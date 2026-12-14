@@ -8,8 +8,12 @@
  * The ending card's rings, count and next event are written again on the
  * reader's clock by src/lib/today/cards.mjs, in place, after parsing; the
  * count and the next event each lie over a hidden copy of the longest they
- * can be, so the card's height is the server's.
+ * can be, so the card's height is the server's. The ending card's "Send
+ * today's card" opens a sheet that sends the day's picture for the sign
+ * (src/lib/today/send-card.js, fetched on the tap).
  */
+import { readingReason } from '../lib/today/reading-reason';
+import daily from '../data/daily.json';
 import EditionText from './EditionText.astro';
 import { PLANET_GLYPH } from '../lib/glyphs/paths';
 import { editionDateLabel } from '../lib/edition-freshness';
@@ -55,12 +59,13 @@ const ringClass = (index: number) => [
       data-sign={row.slug}
       role="group"
       aria-label={`${row.name}, the day’s reading in three parts`}
-      style={`--sign:${row.hue};--disc:url('/assets/zodiac-icons/128/${row.slug}.webp');--today-art:url('/assets/sign-card/${row.slug}-720.webp')`}
+      style={`--sign:${row.hue};--disc:url('/assets/zodiac-icons/128/${row.slug}.webp');--today-art:url('/assets/sign-card/${row.slug}-720.webp?v=vespro')`}
     >
       {row.sections.slice(0, 3).map((section, index) => {
         const { lead, rest } = leadAndRest(section.body);
         const id = `today-card-${row.slug}-${index + 1}`;
         const next = row.sections[index + 1]?.heading;
+        const why = readingReason(row.slug, section.planet, daily.bodies);
         return (
           <article class="today-cards__card" id={id} tabindex="-1" aria-labelledby={`${id}-h`}>
             <span class="today-cards__ticks" aria-hidden="true">{[0, 1, 2].map((tick) => <i class={tick <= index ? 'on' : undefined} />)}</span>
@@ -72,8 +77,23 @@ const ringClass = (index: number) => [
                 : <span class="today-cards__planet today-cards__planet--glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={PLANET_GLYPH[section.planet.body] ?? ''} />{section.planet.title}</span>)}
               <span class="today-cards__confidence">{confidence}</span>
             </p>
-            <p class="today-cards__lead">{lead}</p>
+            {why ? (
+              <button class="today-cards__lead" type="button" data-why-lead aria-controls={`${id}-why`} aria-expanded="false">{lead}</button>
+            ) : <p class="today-cards__lead">{lead}</p>}
             {rest && <p class="today-cards__rest">{rest}</p>}
+            {why && (
+              <details id={`${id}-why`} class="card-why" style={`--other:url('/assets/zodiac-icons/48/${why.end.slug}.avif')`}>
+                <summary>Why this reading?</summary>
+                <div class="card-why__map" aria-hidden="true">
+                  <span>{row.name}</span><i>{why.place}</i><span>{why.end.name}</span>
+                </div>
+                <p>{why.reason}</p>
+                {why.exact && <details class="card-why__exact">
+                  <summary>Exact positions</summary>
+                  <p>{datedLabel} · Noon UTC<br />{why.exact}</p>
+                </details>}
+              </details>
+            )}
             <p class="today-cards__foot">
               <button type="button" class="today-cards__go" data-today-cards-go aria-label={next ? `Next: ${next}` : 'Done'}>
                 {next ? 'Next' : 'Done'}<span class="today-cards__orb" aria-hidden="true">→</span>
@@ -102,6 +122,14 @@ const ringClass = (index: number) => [
             <p class="today-cards__next"><span data-today-next-sky>{nextSky}</span><span class="today-cards__room" aria-hidden="true">{nextSkyRoom ?? nextSky}</span></p>
           </div>
         )}
+        {/* Send today's card (owner-approved 2026-12-10): opens a sheet
+            whose script is fetched on the tap (src/lib/today/send-card.js). */}
+        <p class="today-cards__sendrow">
+          <button type="button" class="today-cards__send" data-today-send aria-haspopup="dialog">
+            <EditionText current="Send today’s card" dated="Send this card" editionDate={editionDate} />
+            <span class="today-cards__send-orb" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5M6 5h5v5" /></svg></span>
+          </button>
+        </p>
         <p class="today-cards__fine">Sun-sign reading. {confidence}.</p>
       </article>
     </div>

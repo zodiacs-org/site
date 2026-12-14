@@ -29,6 +29,7 @@ import { HIDDEN_OCCASION_NOTICE, PICKER_OCCASION_KINDS } from '../lib/occasions/
 import type { OccasionCard } from '../lib/occasions/card';
 import { occasionCardHref, occasionCardRefusal, readOccasionLink } from '../lib/occasions/links';
 import { birthDateRefusalLang, birthDateRefusalText } from '../lib/birth-date-policy';
+import OccasionKeepsake from './OccasionKeepsake';
 import PlaceSearch from './PlaceSearch';
 import { BRAND_ICON_PATHS } from '../lib/brand-icons.mjs';
 import type { SavedPageDraft } from '../lib/profile/saved-pages-config';
@@ -126,7 +127,10 @@ export default function OccasionSky({ goodDays = false }: { goodDays?: boolean }
       setCard(result);
       setTiming(note);
       setShown(next);
-      requestAnimationFrame(() => cardRef.current?.focus());
+      requestAnimationFrame(() => {
+        cardRef.current?.focus({ preventScroll: true });
+        cardRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      });
     } catch (cause) {
       if (runId !== runIdRef.current) return;
       setCard(null);
@@ -349,8 +353,9 @@ export default function OccasionSky({ goodDays = false }: { goodDays?: boolean }
       </form>
 
       {card && sun && moon && (
-        <div class="calc__result">
-          <div class="occasion-card" ref={cardRef} tabIndex={-1} aria-label={card.words.title}>
+        <div class="calc__result" ref={cardRef} tabIndex={-1} aria-label={card.words.title}>
+          <OccasionKeepsake card={card} />
+          <div class="occasion-card">
             {shown?.names.trim() ? <p class="kicker occasion-card__kicker">{shown.names.trim()}</p> : null}
             <h2 class="occasion-card__title">{card.words.title}</h2>
             <p class="occasion-card__sub">{sub}</p>

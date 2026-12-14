@@ -518,7 +518,7 @@ async function inspectRenderedPage(page, route, viewportKey) {
   })) : null;
   check(
     `${route.key} ${viewportKey}: hero uses the sign art in the cinematic frame`,
-    art?.src === `/assets/sign-art/${route.sign}-1200.webp` && Boolean(art?.alt),
+    art?.src === `/assets/sign-art/${route.sign}-1200.webp?v=vespro` && Boolean(art?.alt),
     JSON.stringify(art),
   );
   check(

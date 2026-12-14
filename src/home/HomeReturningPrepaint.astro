@@ -3,12 +3,14 @@ import { livingChartCaptureEnabled } from '../lib/living-chart/feature-flags';
 // Keep the English greeting's styles out of the shared localized island.
 import comparisonCss from '../islands/MoonComparison.css?inline';
 import daily from '../data/daily.json';
-import { bodyLongitude } from '../lib/engine/full';
+import { computeBodies } from '../lib/engine/full';
 
-// Only the edition date and two public Moon longitudes leave the build.
+// Only the public noon positions leave the build. No ephemeris in the home bundle.
+const prior = computeBodies(new Date(Date.parse(daily.snapshotAt) - 86400000));
 const pair = {
   date: daily.date,
-  from: bodyLongitude('Moon', new Date(Date.parse(daily.snapshotAt) - 86400000)),
+  from: prior.find(b => b.body === 'Moon')?.lon,
+  sky: [prior, daily.bodies].map(day => day.filter(p => p.body !== 'Moon').map(({ body, lon }) => ({ body, lon }))),
   to: daily.bodies.find(body => body.body === 'Moon')?.lon,
 };
 ---

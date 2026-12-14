@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'preact-render-to-string';
 import { bodyLongitude } from '../lib/engine/full';
 import { distance, moonChange, readPair } from './moon-comparison';
+import { placeMarkers } from '../islands/MoonDial';
 import { MoonChangeView } from '../islands/MoonComparison';
 
 describe('two noon readings', () => {
@@ -36,6 +37,25 @@ describe('two noon readings', () => {
     expect(entry).toContain('MoonComparison.css?inline');
     expect(entry).toContain('<style is:inline set:html={comparisonCss}>');
     expect(island).not.toContain('MoonComparison.css');
+  });
+  it('keeps the Sun fixed and separates close labels across zero degrees', () => {
+    const markers = placeMarkers([{ body: 'Mercury', lon: 1 }, { body: 'Sun', lon: 359 }, { body: 'Venus', lon: -1 }]);
+    expect(markers).toHaveLength(2);
+    expect(markers[0].label).toBe(359);
+    expect(markers[1].lon).toBe(1);
+    expect(distance(markers[0].label, markers[1].label)).toBeGreaterThanOrEqual(16);
+  });
+  it('renders the public and chart versions, with explicit current-day labels only when current', () => {
+    const sky = [[{ body: 'Sun', lon: 259 }], [{ body: 'Sun', lon: 261 }]];
+    const guest = render(<MoonChangeView pair={{ ...pair, sky }} sun={null} live />);
+    expect(guest).toContain('Yesterday');
+    expect(guest).toContain('Sun in Sagittarius');
+    expect(guest).not.toContain('birth Sun');
+    const personal = render(<MoonChangeView pair={pair} sun={298.37} />);
+    expect(personal).toContain('Your Sun in Capricorn');
+    expect(personal).toContain('birth Sun');
+    expect(personal).not.toContain('pglyph');
+    expect(readPair(JSON.stringify({ ...pair, sky: [[], [{ body: 'Sun', lon: 361 }]] }))).toEqual(pair);
   });
   it('drops bad or missing inputs', () => {
     for (const raw of [null, '{', '{}', ...[{date:'2026-02-30'}, {from: -1}, {to: pair.from}, {to: '4'}].map(v => JSON.stringify({...pair,...v}))])

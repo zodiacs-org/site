@@ -326,9 +326,42 @@ export function bootTodayCards(doc, win) {
   }
   paint();
 
+  // "Send today's card" on the ending card opens its sheet, whose script
+  // (src/lib/today/send-card.js) is fetched on the first tap and not before.
+  /** @type {Promise<{ openSendSheet: Function }> | null} */
+  let sendSheet = null;
+  const openSend = (/** @type {HTMLElement} */ button) => {
+    const send = data.send;
+    const sign = button.closest('[data-sign]')?.getAttribute('data-sign');
+    if (!send?.src || !sign) return;
+    if (!sendSheet) sendSheet = import(send.src);
+    const dated = doc.documentElement.getAttribute('data-edition-state') === 'dated' ? send.label : null;
+    sendSheet
+      .then((module) => module.openSendSheet(doc, win, { opener: button, sign, date: send.date, dated }))
+      .catch(() => { sendSheet = null; });
+  };
+
+  // Both the lead and the disclosure use the same native details state.
+  wrap.addEventListener('toggle', (event) => {
+    const panel = /** @type {HTMLDetailsElement} */ (event.target);
+    if (!panel.matches?.('.card-why')) return;
+    panel.closest('article')?.querySelector('[data-why-lead]')?.setAttribute('aria-expanded', String(panel.open));
+  }, true);
+
   // Next and Done move the row by one card. Swiping is the row's own scroll.
   const reduced = () => win.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   wrap.addEventListener('click', (event) => {
+    const lead = /** @type {Element} */ (event.target).closest?.('[data-why-lead]');
+    if (lead) {
+      const panel = /** @type {HTMLDetailsElement | null} */ (lead.closest('article')?.querySelector('.card-why'));
+      if (panel) panel.open = !panel.open;
+      return;
+    }
+    const sendButton = /** @type {Element} */ (event.target).closest?.('[data-today-send]');
+    if (sendButton) {
+      openSend(/** @type {HTMLElement} */ (sendButton));
+      return;
+    }
     const button = /** @type {Element} */ (event.target).closest?.('[data-today-cards-go]');
     if (!button) return;
     const card = button.closest('.today-cards__card');

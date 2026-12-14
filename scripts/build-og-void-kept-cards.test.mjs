@@ -78,7 +78,7 @@ describe('the sign pair cards on the 2026-12-09 paintings', () => {
     expect(generator).toContain('const { png } = await composePairArt(slug, SIGN_ART_CACHE);');
   });
 
-  it('go to v9 under their own ceiling, never over the cards on the earlier paintings', () => {
+  it('go to v10 under their own ceiling, never over the cards on the earlier paintings', () => {
     expect(SIGN_PAINTING_REDRAWN.pair).toBe(true);
     expect(artCards.PAIR_ART_CARDS.every((path) => path.startsWith(`${artCards.SIGN_PAINTING_PAIR_ART_CARD_DIR}/`))).toBe(true);
     expect(artCards.REPLACED_PAIR_ART_CARDS.every((path) => path.startsWith(`${artCards.PAIR_ART_CARD_DIR}/`))).toBe(true);

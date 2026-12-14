@@ -1001,6 +1001,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/apps/chatgpt/', '2026-12-11'] as const,
   // The preselected birthplace in the demo now prints its full label in the rendered page.
   ['/developers/demo/', '2026-12-11'] as const,
+  // Vespro v7 replaces the homepage painting and film in every language.
+  ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-13'] as const),
 ]);
 
 function getLastmod(loc: string): string {
@@ -1403,6 +1405,20 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_PERIOD_REPEAT_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-04');
   }
+  // The Spanish and Portuguese tomorrow, love, career and 2027 horoscopes were released (ZOD-448, 2026-12-13): the
+  // weekly and monthly pages' period links now go to the translated pages, without the English-only cue, and the
+  // house lines they share with the new pages no longer echo their own house theme.
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_PERIOD_REPEAT_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-13');
+  }
+  // The French and Italian tomorrow, love, career and 2027 horoscopes were released (ZOD-492, 2026-12-13): the weekly
+  // and monthly pages' period links now go to the translated pages, without the English-only cue.
+  const LOCALIZED_PERIOD_LINK_PAGES = new Set(['fr', 'it'].flatMap((locale) => SIGNS.flatMap((sign) => [
+    `/${locale}/horoscopes/${sign.slug}/weekly/`, `/${locale}/horoscopes/${sign.slug}/monthly/`,
+  ])));
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_PERIOD_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-13');
+  }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.
   // Dated here, after making localized copies, so the guides' own dates (and the English guides' dateModified) stay.
@@ -1620,8 +1636,7 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of urls) {
     if (INSTALL_BLOCK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-02');
   }
-  // The day a sign's painting last changed its words (SIGN_PAINTING_LASTMOD: the Libra painting shows scales alone since
-  // 2026-12-09, and its alt text says so in every language), on the pages that show it: the sign's guide and season
+  // Apply the revised painting descriptions to each sign's guide and season
   // page and its pairs, in English, Spanish, French, Italian and Portuguese (the Russian pages are not listed), and for
   // Libra the rising sign pages in every language, whose worked example is Libra rising (src/lib/rising-example.ts).
   // Dated here, after making localized copies, so each page moves forward and the guides' own dates stay. The reading
