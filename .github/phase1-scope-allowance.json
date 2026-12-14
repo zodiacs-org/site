@@ -1,8 +1,24 @@
 {
   "version": 1,
-  "id": "learn-closing-chart-2026-12-14",
-  "baseCommit": "7719fce30cb5eaa10c14e3ddf9b0f9f9495b79d7",
+  "id": "learn-english-accuracy-2026-12-14",
+  "baseCommit": "dc09d8e55fb24b4f7b6285dd525c96f9f9a2aa16",
   "protectedPaths": [
-    "src/pages/learn/index.astro"
+    "src/content/learn/houses/fifth-house.mdx",
+    "src/content/learn/placements/mercury-in-aquarius.mdx",
+    "src/content/learn/placements/mercury-in-aries.mdx",
+    "src/content/learn/placements/mercury-in-cancer.mdx",
+    "src/content/learn/placements/mercury-in-capricorn.mdx",
+    "src/content/learn/placements/mercury-in-gemini.mdx",
+    "src/content/learn/placements/mercury-in-leo.mdx",
+    "src/content/learn/placements/mercury-in-libra.mdx",
+    "src/content/learn/placements/mercury-in-pisces.mdx",
+    "src/content/learn/placements/mercury-in-sagittarius.mdx",
+    "src/content/learn/placements/mercury-in-scorpio.mdx",
+    "src/content/learn/placements/mercury-in-taurus.mdx",
+    "src/content/learn/placements/mercury-in-virgo.mdx",
+    "src/content/learn/planets/mercury.mdx",
+    "src/content/learn/planets/moon.mdx",
+    "src/content/learn/planets/uranus.mdx",
+    "src/content/learn/planets/venus.mdx"
   ]
 }
