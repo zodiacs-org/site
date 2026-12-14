@@ -87,8 +87,13 @@ no straight apostrophes, and no em or en dash (before or after).
 
 ### Banned words
 
-No crypto, market, betting or guarantee language. The scripted word check hits
-only the verb "marcher" ("n'a jamais marché") and "achetées", both harmless.
+No crypto, market, betting or guarantee language. The consumer-boundary
+scanner flagged "marché" in four places (the verb "marcher", not the noun).
+It is a false positive by meaning but the scanner counts it, so the lines were
+reworded: Mars in Aries "n'a jamais fonctionné une seule fois", Mars in Leo
+"a un peu trop bien fait mouche" (twice), Moon in Sagittarius "Partir
+fonctionne toujours le temps d'un après-midi. Ça n'a jamais fonctionné sur
+une année." The scanner now reports clear.
 
 ### Links
 
