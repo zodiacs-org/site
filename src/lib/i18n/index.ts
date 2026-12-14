@@ -8,7 +8,7 @@ import {
 import { clientUiMessage } from './ui/client';
 import { serverUiMessage } from './ui/server';
 import type { UiKey } from './ui/schema';
-import learnTranslations from '../../data/learn-translations.json';
+import { learnTranslations } from '../learn-translations';
 
 export {
   DEFAULT_LOCALE,
@@ -219,8 +219,8 @@ function withExpansion(
 }
 
 /**
- * Translated Learn articles (planets, houses, placements), listed per locale in
- * src/data/learn-translations.json. Unlike the families above, a Learn article
+ * Translated Learn articles (planets, houses, placements, aspects), listed per
+ * locale in src/data/learn-translations.json. Unlike the families above, a Learn article
  * is published one language at a time, so each path carries its own locale
  * list: English plus every locale that has the translation. The routes under
  * src/pages/{locale}/learn/ assert the list matches the published entries.
@@ -228,7 +228,7 @@ function withExpansion(
  */
 function translatedLearnLocales(path: string): readonly Locale[] | undefined {
   if (!import.meta.env.SSR) return undefined;
-  const locales = (Object.entries(learnTranslations) as [Locale, string[]][])
+  const locales = (Object.entries(learnTranslations) as [Locale, readonly string[]][])
     .filter(([, paths]) => paths.includes(path))
     .map(([locale]) => locale);
   return locales.length ? [DEFAULT_LOCALE, ...locales] : undefined;
