@@ -70,7 +70,10 @@ Since batch 7 (2026-12-13) the row is empty in all four languages, so none of
 the four pages has that section. The row needs no code change when the record
 changes, but the page does change: a horoscope family released or held back
 in one language changes that language's Tools page, which then needs that
-day's date in `src/pages/sitemap.xml.ts`.
+day's date in `src/pages/sitemap.xml.ts`. Like the English Tools page, each
+of the four lists its language's horoscopes hub among its tools, after Moon
+phase, titled with the navigation's label and described with the
+navigation's own words ("Lectures quotidiennes pour ton signe.").
 
 The horoscope hubs and sign pages in those four languages follow the same
 record. A hub's note on the longer readings names, in those labels, only the

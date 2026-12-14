@@ -59,6 +59,26 @@ describe('localized discovery surfaces', () => {
     }
   });
 
+  it('lists the horoscopes hub among the Tools page’s tools, as the English Tools page does, in the navigation’s words', () => {
+    // The English hub lists Horoscopes in "The sky now", after Moon phase (src/lib/nav-tools.ts). Each translated page
+    // lists it after its Moon phase card, titled with the navigation label and described with the navigation's own
+    // description of the horoscopes (src/components/SiteNav.astro), linking the language's hub.
+    const catalogue = read('src/lib/nav-tools.ts');
+    expect(catalogue).toMatch(/href: '\/horoscopes\/',\s*hub: \{ order: 16, title: 'Horoscopes', promise: 'A reading for every sign, every morning\.', group: 'sky' \}/u);
+    const nav = read('src/components/SiteNav.astro');
+    for (const locale of ['es', 'pt', 'fr', 'it']) {
+      const description = nav.match(new RegExp(`\\n  ${locale}: \\{ today: '[^']*', horoscope: '([^']*)'`, 'u'))?.[1];
+      expect(description, locale).toBeTruthy();
+      const page = read(`src/pages/${locale}/tools/index.astro`);
+      const lines = page.split('\n');
+      const at = lines.findIndex((line) => line.includes("href: '/horoscopes/'"));
+      expect(lines[at], locale).toBe(`  { href: '/horoscopes/', title: t('${locale}', 'navHoroscopes'), promise: '${description}.' },`);
+      expect(lines[at - 1], locale).toContain("href: '/moon-phase/'");
+      // The list links each card through localizePath: the language's own hub, released in all four.
+      expect(page).toContain(`localizePath('${locale}', tool.href)`);
+    }
+  });
+
   it('describes the daily sign hub honestly instead of promising a direct monthly reading', () => {
     // es, pt, fr and it name only the readings still English in their language, from the
     // release record (src/lib/locale-expansion/english-only-horoscopes.test.ts); Russian has
