@@ -228,13 +228,14 @@ const learnLocalized = defineCollection({
 });
 
 /**
- * Translated Learn articles for planets, houses and placements
- * (learn-i18n/{locale}/{planets,houses,placements}/{slug}.mdx). Each file
- * translates the English entry at the same path under `learn`. Published
- * Spanish entries render at src/pages/es/learn/{planets,houses,placements}/
- * [slug].astro and must be listed in src/data/learn-translations.json, which
- * drives hreflang, the sitemap and the fallback exclusions. Kept apart from
- * `learnLocalized` so the rising routes keep their narrower type.
+ * Translated Learn articles for planets, houses, placements and aspects
+ * (learn-i18n/{locale}/{planets,houses,placements,aspects}/{slug}.mdx). Each
+ * file translates the English entry at the same path under `learn`.
+ * Published entries render at src/pages/{locale}/learn/{section}/[slug].astro
+ * (es, pt, fr and it) and must be listed under their locale in
+ * src/data/learn-translations.json, which drives hreflang, the sitemap and
+ * the fallback exclusions. Kept apart from `learnLocalized` so the rising
+ * routes keep their narrower type.
  */
 const localizedLearnBase = {
   locale: z.enum(['es', 'pt', 'fr', 'it']),
@@ -248,11 +249,12 @@ const localizedLearnBase = {
 };
 const planetEnum = z.enum(['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']);
 const learnTopicsLocalized = defineCollection({
-  loader: glob({ pattern: '*/{planets,houses,placements}/*.mdx', base: './src/content/learn-i18n' }),
+  loader: glob({ pattern: '*/{planets,houses,placements,aspects}/*.mdx', base: './src/content/learn-i18n' }),
   schema: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('planet'), planet: planetEnum, role: z.string(), ...localizedLearnBase }),
     z.object({ kind: z.literal('house'), house: z.number().int().min(1).max(12), theme: z.string(), ...localizedLearnBase }),
     z.object({ kind: z.literal('placement'), planet: planetEnum, sign: signEnum, ...localizedLearnBase }),
+    z.object({ kind: z.literal('aspect'), aspect: z.enum(['conjunction', 'sextile', 'square', 'trine', 'opposition']), theme: z.string(), ...localizedLearnBase }),
   ]),
 });
 

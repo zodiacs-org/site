@@ -1,11 +1,12 @@
 ---
 /**
- * Translated Learn article: a planet, a house or a placement. The body,
- * title, description and FAQ come from
- * src/content/learn-i18n/{locale}/{planets,houses,placements}/{slug}.mdx;
+ * Translated Learn article: a planet, a house, a placement or an aspect. The
+ * body, title, description and FAQ come from
+ * src/content/learn-i18n/{locale}/{planets,houses,placements,aspects}/{slug}.mdx;
  * this component supplies the page chrome in the same language. The English
- * pages under src/pages/learn/ are the reference layouts. Only Spanish has
- * chrome so far; a new locale adds its block to CHROME.
+ * pages under src/pages/learn/ are the reference layouts. Spanish,
+ * Portuguese, French and Italian have chrome; a page publishes only once its
+ * English path is listed for its locale in src/data/learn-translations.json.
  */
 import { render, type CollectionEntry } from 'astro:content';
 import Base from '../../layouts/Base.astro';
@@ -13,6 +14,8 @@ import Faq from '../Faq.astro';
 import SignIcon from '../SignIcon.astro';
 import PlanetGlyph from '../PlanetGlyph';
 import HouseWheel from '../HouseWheel.astro';
+import AspectGlyph from '../AspectGlyph';
+import AspectWheel from '../AspectWheel.astro';
 import { SIGNS, signBySlug, signName, signForLongitude } from '../../lib/signs';
 import { bodyLongitude } from '../../lib/engine/full';
 import type { BodyName } from '../../lib/engine/types';
@@ -20,12 +23,15 @@ import { dignityFor, hasClassicalDignities, type Dignity } from '../../lib/digni
 import ingresses from '../../data/ingresses.json';
 import { refineIngressWindows } from '../../lib/nasa-instants';
 import { formatShortDate } from '../../lib/i18n/dates';
-import { planetLabel } from '../../lib/i18n/astrology';
+import { aspectLabel, planetLabel } from '../../lib/i18n/astrology';
+import { ASPECTS } from '../../lib/engine/aspects';
 import { englishOnlyCue, localizePath } from '../../lib/i18n';
 import { EDITOR_AUTHOR } from '../../lib/editorial';
+import type { LearnTranslationLocale } from '../../lib/learn-translations';
 
-type ArticleLocale = 'es';
+type ArticleLocale = LearnTranslationLocale;
 type Planet = 'Sun' | 'Moon' | 'Mercury' | 'Venus' | 'Mars' | 'Jupiter' | 'Saturn' | 'Uranus' | 'Neptune' | 'Pluto';
+type Aspect = 'conjunction' | 'sextile' | 'square' | 'trine' | 'opposition';
 interface Props { entry: CollectionEntry<'learnTopicsLocalized'> }
 
 const PLANET_ORDER: readonly Planet[] = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
@@ -39,6 +45,7 @@ const HOUSE_SLUGS = [
   'ninth-house', 'tenth-house', 'eleventh-house', 'twelfth-house',
 ] as const;
 const OUTER: readonly Planet[] = ['Uranus', 'Neptune', 'Pluto'];
+const ASPECT_ORDER: readonly Aspect[] = ['conjunction', 'sextile', 'square', 'trine', 'opposition'];
 
 interface Cta { href: string; label: string; blurb: string }
 interface Chrome {
@@ -46,6 +53,7 @@ interface Chrome {
   planetsHub: string;
   housesHub: string;
   placementsHub: string;
+  aspectsHub: string;
   /** The planet as a sentence subject: "el Sol", "Venus". */
   planetWithArticle: (p: Planet) => string;
   rules: (signs: string[]) => string;
@@ -79,16 +87,44 @@ interface Chrome {
   next: string;
   recentEras: (n: number) => string;
   window: (from: string, to: string) => string;
-  placementCtaHeading: (p: Planet) => string;
+  placementCtaHeading: (p: Planet, sign: string) => string;
   placementCta: Record<Planet, Cta>;
   related: string;
   allPlacements: string;
   moreInSign: (s: string) => string;
+  /** The aspect as a heading, with its article: "La conjunción". */
+  aspectHeading: Record<Aspect, string>;
+  /** The engine's orb table, under the heading: angle, orb, orb with a luminary. */
+  aspectFacts: (angle: string, orb: string, orbLuminary: string) => string;
+  /** `a` is the heading in running text: "la conjunción". */
+  aspectCtaHeading: (a: string) => string;
+  aspectCtaBlurb: string;
+  allAspects: string;
+  moreAspects: string;
+  /** The aspect diagram's accessible name: the separation and the two signs it is drawn between. */
+  aspectWheelTitle: (angle: string, a: string, b: string) => string;
 }
 
 const ES_CHART: Omit<Cta, 'blurb'> = { href: '/es/birth-chart/', label: 'Calcula tu carta natal gratis' };
 const ES_OUTER = 'En un planeta generacional, la casa es la que hace el trabajo personal. Mira la tuya.';
-const ES_LIST = (items: string[]) => items.length > 1 ? `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}` : items[0] ?? '';
+const listWith = (and: string) => (items: string[]) => items.length > 1 ? `${items.slice(0, -1).join(', ')} ${and} ${items[items.length - 1]}` : items[0] ?? '';
+const ES_LIST = listWith('y');
+
+const PT_CHART: Omit<Cta, 'blurb'> = { href: '/pt/birth-chart/', label: 'Faça seu mapa astral grátis' };
+const PT_OUTER = 'Num planeta geracional, é a casa que faz o trabalho pessoal. Veja a sua.';
+const PT_LIST = listWith('e');
+
+/** French sets a narrow no-break space before a colon or a question mark. */
+const NNBSP = '\u202F';
+const FR_CHART: Omit<Cta, 'blurb'> = { href: '/fr/birth-chart/', label: 'Calcule gratuitement ton thème astral' };
+const FR_OUTER = 'Pour une planète générationnelle, c’est la maison qui fait le travail personnel. Regarde la tienne.';
+const FR_LIST = listWith('et');
+const FR_WITH_ARTICLE = (p: Planet) => p === 'Sun' ? 'le Soleil' : p === 'Moon' ? 'la Lune' : planetLabel('fr', p);
+
+const IT_CHART: Omit<Cta, 'blurb'> = { href: '/it/birth-chart/', label: 'Calcola gratis il tuo tema natale' };
+const IT_OUTER = 'In un pianeta generazionale è la casa a fare il lavoro personale. Guarda la tua.';
+const IT_LIST = listWith('e');
+const IT_WITH_ARTICLE = (p: Planet) => p === 'Sun' ? 'il Sole' : p === 'Moon' ? 'la Luna' : planetLabel('it', p);
 
 const CHROME: Record<ArticleLocale, Chrome> = {
   es: {
@@ -96,6 +132,7 @@ const CHROME: Record<ArticleLocale, Chrome> = {
     planetsHub: 'Los planetas',
     housesHub: 'Las casas',
     placementsHub: 'Posiciones',
+    aspectsHub: 'Los aspectos',
     planetWithArticle: (p) => p === 'Sun' ? 'el Sol' : p === 'Moon' ? 'la Luna' : planetLabel('es', p),
     rules: (s) => `Rige ${ES_LIST(s)}`,
     classicRuler: (s) => `regente tradicional de ${ES_LIST(s)}`,
@@ -151,6 +188,214 @@ const CHROME: Record<ArticleLocale, Chrome> = {
     related: 'Posiciones relacionadas',
     allPlacements: 'Todas las posiciones',
     moreInSign: (s) => `Más en ${s}`,
+    aspectHeading: { conjunction: 'La conjunción', sextile: 'El sextil', square: 'La cuadratura', trine: 'El trígono', opposition: 'La oposición' },
+    aspectFacts: (angle, orb, lum) => `${angle}° · orbe ${orb}° · ${lum}° con el Sol o la Luna`,
+    aspectCtaHeading: (a) => `¿Dónde aparece ${a} en tu carta?`,
+    aspectCtaBlurb: 'La calculadora de la carta natal enumera todos los aspectos mayores de tu carta, con sus orbes exactos.',
+    allAspects: 'Todos los aspectos',
+    moreAspects: 'Más aspectos',
+    aspectWheelTitle: (angle, a, b) => angle === '0' ? 'Dos cuerpos en el mismo grado, una conjunción, a 0 grados.' : `Dos cuerpos a ${angle} grados en la rueda zodiacal: ${a} y ${b}.`,
+  },
+  pt: {
+    learn: 'Aprenda astrologia',
+    planetsHub: 'Os planetas',
+    housesHub: 'As casas',
+    placementsHub: 'Posicionamentos',
+    aspectsHub: 'Os aspectos',
+    planetWithArticle: (p) => p === 'Sun' ? 'o Sol' : p === 'Moon' ? 'a Lua' : planetLabel('pt', p),
+    rules: (s) => `Rege ${PT_LIST(s)}`,
+    classicRuler: (s) => `regente tradicional de ${PT_LIST(s)}`,
+    inSignAsOf: (s, d) => `em ${s} em ${d}`,
+    planetFaq: (p) => `${p}: perguntas e respostas`,
+    planetCtaHeading: (p) => `Onde está ${p} no seu mapa?`,
+    planetCtaBlurb: 'Signo, casa e aspectos, calculados a partir do momento do seu nascimento, no seu próprio aparelho.',
+    chartButton: PT_CHART.label,
+    throughSigns: (p) => `${p} pelos signos`,
+    allPlanets: 'Todos os planetas',
+    morePlanets: 'Mais planetas',
+    house: (n) => `A casa ${n}`,
+    houseOf: (n) => `Casa ${n} de 12`,
+    angle: { 1: 'ângulo do horizonte: ascendente', 7: 'ângulo do horizonte: descendente', 10: 'ângulo associado: meio do céu (MC)' },
+    wheelTitle: (n) => `Uma roda de mapa astral com a casa ${n} destacada e o ascendente à esquerda.`,
+    faq: 'Perguntas e respostas',
+    houseCtaHeading: (n) => `O que cai na sua casa ${n}?`,
+    houseCtaBlurb: 'As casas vêm da sua hora e do seu local de nascimento. O mapa astral calcula as doze e todos os planetas que estão nelas.',
+    allHouses: 'Todas as casas',
+    moreHouses: 'Mais casas',
+    placement: (p, s) => `${p} em ${s}`,
+    standing: 'Posição clássica',
+    dignity: {
+      domicile: { label: 'Domicílio', gloss: 'o planeta no próprio signo, jogando em casa' },
+      exaltation: { label: 'Exaltação', gloss: 'o convidado de honra da tradição, na sua melhor forma' },
+      detriment: { label: 'Detrimento', gloss: 'o planeta no signo oposto ao seu domicílio, contra a corrente' },
+      fall: { label: 'Queda', gloss: 'a posição difícil da tradição: uma força conquistada, não recebida' },
+    },
+    neutral: 'neutra, sem uma dignidade especial aqui',
+    modern: (p) => `nenhuma: ${p} é posterior ao sistema clássico de dignidades`,
+    rhythm: 'Ritmo',
+    moonRhythm: (s) => `a Lua passa cerca de dois dias e meio em ${s} a cada mês`,
+    inSignNow: (s) => `Em ${s} agora`,
+    then: 'Depois',
+    next: 'A seguir',
+    recentEras: (n) => n > 1 ? 'Épocas mais recentes' : 'Época mais recente',
+    window: (from, to) => `de ${from} a ${to}`,
+    placementCtaHeading: (p, s) => `Você tem ${planetLabel('pt', p)} em ${s}?`,
+    placementCta: {
+      Sun: { ...PT_CHART, blurb: 'Seu Sol é uma linha do mapa. Veja as casas e os aspectos que o tornam seu.' },
+      Moon: { href: '/pt/moon-sign/', label: 'Descubra seu signo lunar', blurb: 'Na dúvida sobre seu signo lunar? A calculadora o lê a partir da sua data de nascimento e avisa com clareza quando o dia é ambíguo.' },
+      Mercury: { href: '/pt/mercury-retrograde/', label: 'Veja o calendário dos retrógrados', blurb: 'As temporadas de revisão de Mercúrio, calculadas à hora, até 2030.' },
+      Venus: { href: '/pt/compatibility/', label: 'Compare dois mapas', blurb: 'Vênus pesa mais quando se comparam dois mapas. Veja como a sua Vênus encontra a de outro mapa.' },
+      Mars: { href: '/pt/compatibility/', label: 'Compare dois mapas', blurb: 'Marte pesa mais quando se comparam dois mapas. Veja como o seu Marte encontra o de outro mapa.' },
+      Jupiter: { ...PT_CHART, blurb: 'A casa onde Júpiter está diz para onde aponta o apetite. Para isso, é preciso a sua hora de nascimento.' },
+      Saturn: { href: '/pt/saturn-return/', label: 'Descubra seu retorno de Saturno', blurb: 'As datas do retorno em que esta posição amadurece, calculadas com exatidão.' },
+      Uranus: { ...PT_CHART, blurb: PT_OUTER },
+      Neptune: { ...PT_CHART, blurb: PT_OUTER },
+      Pluto: { ...PT_CHART, blurb: PT_OUTER },
+    },
+    related: 'Posicionamentos relacionados',
+    allPlacements: 'Todos os posicionamentos',
+    moreInSign: (s) => `Mais em ${s}`,
+    aspectHeading: { conjunction: 'A conjunção', sextile: 'O sextil', square: 'A quadratura', trine: 'O trígono', opposition: 'A oposição' },
+    aspectFacts: (angle, orb, lum) => `${angle}° · orbe ${orb}° · ${lum}° com o Sol ou a Lua`,
+    aspectCtaHeading: (a) => `Onde ${a} aparece no seu mapa?`,
+    aspectCtaBlurb: 'A calculadora do mapa astral lista todos os aspectos maiores do seu mapa, com as orbes exatas.',
+    allAspects: 'Todos os aspectos',
+    moreAspects: 'Mais aspectos',
+    aspectWheelTitle: (angle, a, b) => angle === '0' ? 'Dois corpos no mesmo grau, uma conjunção, a 0 grau de distância.' : `Dois corpos a ${angle} graus de distância na roda zodiacal: ${a} e ${b}.`,
+  },
+  fr: {
+    learn: 'Comprendre l’astrologie',
+    planetsHub: 'Les planètes',
+    housesHub: 'Les maisons',
+    placementsHub: 'Placements',
+    aspectsHub: 'Les aspects',
+    planetWithArticle: (p) => p === 'Sun' ? 'le Soleil' : p === 'Moon' ? 'la Lune' : planetLabel('fr', p),
+    rules: (s) => `Domicile en ${FR_LIST(s)}`,
+    classicRuler: (s) => `domicile traditionnel en ${FR_LIST(s)}`,
+    inSignAsOf: (s, d) => `en ${s} au ${d}`,
+    planetFaq: (p) => `${p}${NNBSP}: questions et réponses`,
+    planetCtaHeading: (p) => `Où se trouve ${p} dans ton thème${NNBSP}?`,
+    planetCtaBlurb: 'Signe, maison et aspects, calculés à partir de ton moment de naissance, sur ton propre appareil.',
+    chartButton: FR_CHART.label,
+    throughSigns: (p) => `${p} dans les signes`,
+    allPlanets: 'Toutes les planètes',
+    morePlanets: 'Autres planètes',
+    house: (n) => `La maison ${n}`,
+    houseOf: (n) => `Maison ${n} sur 12`,
+    angle: { 1: `angle de l’horizon${NNBSP}: ascendant`, 7: `angle de l’horizon${NNBSP}: descendant`, 10: `angle associé${NNBSP}: milieu du ciel (MC)` },
+    wheelTitle: (n) => `Une roue de thème astral avec la maison ${n} mise en évidence et l’ascendant à gauche.`,
+    faq: 'Questions et réponses',
+    houseCtaHeading: (n) => `Qu’y a-t-il dans ta maison ${n}${NNBSP}?`,
+    houseCtaBlurb: 'Les maisons viennent de ton heure et de ton lieu de naissance. Le thème astral calcule les douze et toutes les planètes qui s’y trouvent.',
+    allHouses: 'Toutes les maisons',
+    moreHouses: 'Autres maisons',
+    placement: (p, s) => `${p} en ${s}`,
+    standing: 'Position classique',
+    dignity: {
+      domicile: { label: 'Domicile', gloss: 'la planète dans son propre signe, sur son terrain' },
+      exaltation: { label: 'Exaltation', gloss: 'l’invitée d’honneur de la tradition, au meilleur de sa forme' },
+      detriment: { label: 'Exil', gloss: 'la planète dans le signe opposé à son domicile, à contre-courant' },
+      fall: { label: 'Chute', gloss: `la position difficile de la tradition${NNBSP}: une force gagnée, pas offerte` },
+    },
+    neutral: 'neutre, sans dignité particulière ici',
+    modern: (p) => `aucune${NNBSP}: ${p} est postérieur au système classique des dignités`,
+    rhythm: 'Rythme',
+    moonRhythm: (s) => `la Lune passe environ deux jours et demi en ${s} chaque mois`,
+    inSignNow: (s) => `En ${s} en ce moment`,
+    then: 'Ensuite',
+    next: 'Prochainement',
+    recentEras: (n) => n > 1 ? 'Périodes les plus récentes' : 'Période la plus récente',
+    window: (from, to) => `du ${from} au ${to}`,
+    placementCtaHeading: (p, s) => `Tu as ${FR_WITH_ARTICLE(p)} en ${s}${NNBSP}?`,
+    placementCta: {
+      Sun: { ...FR_CHART, blurb: 'Ton Soleil est une ligne du thème. Regarde les maisons et les aspects qui le rendent tien.' },
+      Moon: { href: '/fr/moon-sign/', label: 'Trouve ton signe lunaire', blurb: `Un doute sur ton signe lunaire${NNBSP}? Le calculateur le lit à partir de ta date de naissance et te prévient clairement quand le jour est ambigu.` },
+      Mercury: { href: '/fr/mercury-retrograde/', label: 'Vois le calendrier des rétrogradations', blurb: 'Les périodes de révision de Mercure, calculées à l’heure près, jusqu’en 2030.' },
+      Venus: { href: '/fr/compatibility/', label: 'Compare deux thèmes', blurb: 'Vénus compte davantage quand on compare deux thèmes. Vois comment ta Vénus rencontre celle d’un autre thème.' },
+      Mars: { href: '/fr/compatibility/', label: 'Compare deux thèmes', blurb: 'Mars compte davantage quand on compare deux thèmes. Vois comment ton Mars rencontre celui d’un autre thème.' },
+      Jupiter: { ...FR_CHART, blurb: 'La maison où se trouve Jupiter dit vers où se tourne l’appétit. Pour cela, il faut ton heure de naissance.' },
+      Saturn: { href: '/fr/saturn-return/', label: 'Trouve ton retour de Saturne', blurb: 'Les dates du retour où ce placement mûrit, calculées avec précision.' },
+      Uranus: { ...FR_CHART, blurb: FR_OUTER },
+      Neptune: { ...FR_CHART, blurb: FR_OUTER },
+      Pluto: { ...FR_CHART, blurb: FR_OUTER },
+    },
+    related: 'Placements associés',
+    allPlacements: 'Tous les placements',
+    moreInSign: (s) => `Autres planètes en ${s}`,
+    aspectHeading: { conjunction: 'La conjonction', sextile: 'Le sextile', square: 'Le carré', trine: 'Le trigone', opposition: 'L’opposition' },
+    aspectFacts: (angle, orb, lum) => `${angle}° · orbe ${orb}° · ${lum}° avec le Soleil ou la Lune`,
+    aspectCtaHeading: (a) => `Où trouver ${a} dans ton thème${NNBSP}?`,
+    aspectCtaBlurb: 'Le calcul du thème astral liste tous les aspects majeurs de ton thème, avec leurs orbes exacts.',
+    allAspects: 'Tous les aspects',
+    moreAspects: 'Autres aspects',
+    aspectWheelTitle: (angle, a, b) => angle === '0' ? 'Deux corps au même degré, une conjonction, à 0 degré d’écart.' : `Deux corps à ${angle} degrés d’écart sur la roue zodiacale${NNBSP}: ${a} et ${b}.`,
+  },
+  it: {
+    learn: 'Impara l’astrologia',
+    planetsHub: 'I pianeti',
+    housesHub: 'Le case',
+    placementsHub: 'Posizioni',
+    aspectsHub: 'Gli aspetti',
+    planetWithArticle: (p) => p === 'Sun' ? 'il Sole' : p === 'Moon' ? 'la Luna' : planetLabel('it', p),
+    rules: (s) => `Domicilio in ${IT_LIST(s)}`,
+    classicRuler: (s) => `domicilio tradizionale in ${IT_LIST(s)}`,
+    inSignAsOf: (s, d) => `in ${s} al ${d}`,
+    planetFaq: (p) => `${p}: domande e risposte`,
+    planetCtaHeading: (p) => `Dove si trova ${p} nel tuo tema natale?`,
+    planetCtaBlurb: 'Segno, casa e aspetti, calcolati dal momento della tua nascita, sul tuo dispositivo.',
+    chartButton: IT_CHART.label,
+    throughSigns: (p) => `${p} nei segni`,
+    allPlanets: 'Tutti i pianeti',
+    morePlanets: 'Altri pianeti',
+    house: (n) => `La casa ${n}`,
+    houseOf: (n) => `Casa ${n} di 12`,
+    angle: { 1: 'angolo dell’orizzonte: ascendente', 7: 'angolo dell’orizzonte: discendente', 10: 'angolo associato: medio cielo (MC)' },
+    wheelTitle: (n) => `Una ruota del tema natale con la casa ${n} evidenziata e l’ascendente a sinistra.`,
+    faq: 'Domande e risposte',
+    houseCtaHeading: (n) => `Che cosa cade nella tua casa ${n}?`,
+    houseCtaBlurb: 'Le case dipendono dall’ora e dal luogo di nascita. Il tema natale le calcola tutte e dodici, con i pianeti che vi si trovano.',
+    allHouses: 'Tutte le case',
+    moreHouses: 'Altre case',
+    placement: (p, s) => `${p} in ${s}`,
+    standing: 'Posizione classica',
+    dignity: {
+      domicile: { label: 'Domicilio', gloss: 'il pianeta nel proprio segno, che gioca in casa' },
+      exaltation: { label: 'Esaltazione', gloss: 'l’ospite d’onore della tradizione, nella sua forma migliore' },
+      detriment: { label: 'Esilio', gloss: 'il pianeta nel segno opposto al suo domicilio, controcorrente' },
+      fall: { label: 'Caduta', gloss: 'la posizione in salita della tradizione: una forza conquistata, non regalata' },
+    },
+    neutral: 'neutra, senza una dignità particolare qui',
+    modern: (p) => `nessuna: ${p} è successivo al sistema classico delle dignità`,
+    rhythm: 'Ritmo',
+    moonRhythm: (s) => `la Luna resta circa due giorni e mezzo in ${s} ogni mese`,
+    inSignNow: (s) => `In ${s} ora`,
+    then: 'Poi',
+    next: 'Prossimamente',
+    recentEras: (n) => n > 1 ? 'Periodi più recenti' : 'Periodo più recente',
+    window: (from, to) => `dal ${from} al ${to}`,
+    placementCtaHeading: (p, s) => `Hai ${IT_WITH_ARTICLE(p)} in ${s}?`,
+    placementCta: {
+      Sun: { ...IT_CHART, blurb: 'Il tuo Sole è una riga del tema. Guarda le case e gli aspetti che lo rendono tuo.' },
+      Moon: { href: '/it/moon-sign/', label: 'Trova il tuo segno lunare', blurb: 'Hai dubbi sul tuo segno lunare? Il calcolatore lo ricava dalla tua data di nascita e ti avvisa chiaramente quando il giorno è ambiguo.' },
+      Mercury: { href: '/it/mercury-retrograde/', label: 'Guarda il calendario dei retrogradi', blurb: 'Le stagioni di revisione di Mercurio, calcolate all’ora, fino al 2030.' },
+      Venus: { href: '/it/compatibility/', label: 'Confronta due temi', blurb: 'Venere conta di più quando si confrontano due temi. Guarda come la tua Venere incontra quella di un altro tema.' },
+      Mars: { href: '/it/compatibility/', label: 'Confronta due temi', blurb: 'Marte conta di più quando si confrontano due temi. Guarda come il tuo Marte incontra quello di un altro tema.' },
+      Jupiter: { ...IT_CHART, blurb: 'La casa in cui si trova Giove dice dove punta l’appetito. Per saperlo serve la tua ora di nascita.' },
+      Saturn: { href: '/it/saturn-return/', label: 'Trova il tuo ritorno di Saturno', blurb: 'Le date del ritorno in cui questa posizione matura, calcolate con precisione.' },
+      Uranus: { ...IT_CHART, blurb: IT_OUTER },
+      Neptune: { ...IT_CHART, blurb: IT_OUTER },
+      Pluto: { ...IT_CHART, blurb: IT_OUTER },
+    },
+    related: 'Posizioni correlate',
+    allPlacements: 'Tutte le posizioni',
+    moreInSign: (s) => `Altri pianeti in ${s}`,
+    aspectHeading: { conjunction: 'La congiunzione', sextile: 'Il sestile', square: 'La quadratura', trine: 'Il trigono', opposition: 'L’opposizione' },
+    aspectFacts: (angle, orb, lum) => `${angle}° · orbita ${orb}° · ${lum}° con il Sole o la Luna`,
+    aspectCtaHeading: (a) => `Dove compare ${a} nel tuo tema natale?`,
+    aspectCtaBlurb: 'Il calcolo del tema natale elenca tutti gli aspetti maggiori del tuo tema, con le orbite esatte.',
+    allAspects: 'Tutti gli aspetti',
+    moreAspects: 'Altri aspetti',
+    aspectWheelTitle: (angle, a, b) => angle === '0' ? 'Due corpi nello stesso grado, una congiunzione, a 0 gradi di distanza.' : `Due corpi a ${angle} gradi di distanza sulla ruota zodiacale: ${a} e ${b}.`,
   },
 };
 
@@ -160,7 +405,10 @@ const locale = data.locale as ArticleLocale;
 const c = CHROME[locale];
 const prefix = `/${locale}`;
 const fileSlug = entry.id.split('/').pop()!;
-const section = data.kind === 'planet' ? 'planets' : data.kind === 'house' ? 'houses' : 'placements';
+const section = data.kind === 'planet' ? 'planets'
+  : data.kind === 'house' ? 'houses'
+  : data.kind === 'aspect' ? 'aspects'
+  : 'placements';
 const pagePath = `${prefix}/learn/${section}/${fileSlug}/`;
 const pageUrl = `https://zodiacs.org${pagePath}`;
 const inLanguage = locale;
@@ -244,6 +492,26 @@ if (data.kind === 'placement' && planet && sign) {
   nextSign = SIGNS[(signIdx + 1) % 12];
 }
 const windowLabel = (w: Win) => c.window(fmt(w.from), fmt(w.to));
+
+// ── Aspect ────────────────────────────────────────────────────────────
+// The calculator's own orb table, as on the English page: the page quotes the
+// engine, not lore. The English page's natal pair links stay English-only.
+const aspect = data.kind === 'aspect' ? (data.aspect as Aspect) : null;
+const aspectDef = aspect ? ASPECTS.find((a) => a.type === aspect) : undefined;
+if (aspect && !aspectDef) throw new Error(`No orb table entry for aspect ${aspect}`);
+if (aspect && fileSlug !== aspect) throw new Error(`Aspect file ${entry.id} declares ${aspect}`);
+const num = (x: number) => x.toLocaleString(locale === 'pt' ? 'pt-BR' : locale);
+const aspectName = (a: Aspect) => { const label = aspectLabel(locale, a); return label.charAt(0).toUpperCase() + label.slice(1); };
+let prevAspect: Aspect | null = null;
+let nextAspect: Aspect | null = null;
+if (aspect) {
+  heading = c.aspectHeading[aspect];
+  hubLabel = c.aspectsHub;
+  const idx = ASPECT_ORDER.indexOf(aspect);
+  prevAspect = idx > 0 ? ASPECT_ORDER[idx - 1] : null;
+  nextAspect = idx < ASPECT_ORDER.length - 1 ? ASPECT_ORDER[idx + 1] : null;
+}
+const inRunningText = (h: string) => h.charAt(0).toLowerCase() + h.slice(1);
 const cta = planet ? c.placementCta[planet] : null;
 
 /*
@@ -385,6 +653,24 @@ const jsonLd = [
       </header>
     )}
 
+    {data.kind === 'aspect' && aspect && aspectDef && (
+      <header class="learn-detail__hero learn-detail__hero--figured reveal">
+        <div class="learn-detail__heroText">
+          <a class="crumb" href={`${prefix}/learn/aspects/`}><span class="crumb__arrow" aria-hidden="true">←</span>{hubLabel}</a>
+          <AspectGlyph type={aspect} size={46} class="learn-hero-glyph" />
+          <h1 id={fileSlug} class="display">{heading}</h1>
+          <p class="learn-detail__role">{data.theme}</p>
+          <p class="learn-detail__facts mono">{c.aspectFacts(num(aspectDef.angle), num(aspectDef.orb), num(aspectDef.orbLuminary))}</p>
+        </div>
+        <AspectWheel
+          angle={aspectDef.angle}
+          size={232}
+          class="learn-detail__figure"
+          title={c.aspectWheelTitle(num(aspectDef.angle), signName(SIGNS[0], locale), signName(SIGNS[Math.round(aspectDef.angle / 30) % 12], locale))}
+        />
+      </header>
+    )}
+
     <div class="prose reveal">
       <Content />
     </div>
@@ -411,10 +697,19 @@ const jsonLd = [
         </div>
       </div>
     )}
+    {data.kind === 'aspect' && (
+      <div class="learn-detail__cta shell tinted reveal">
+        <div class="core tinted learn-detail__cta-core">
+          <strong>{c.aspectCtaHeading(inRunningText(heading))}</strong>
+          <p>{c.aspectCtaBlurb}</p>
+          <a class="btn btn--primary" href={`${prefix}/birth-chart/`}><span>{c.chartButton}</span><span class="orb">↗</span></a>
+        </div>
+      </div>
+    )}
     {data.kind === 'placement' && cta && (
       <div class="learn-detail__cta shell tinted reveal">
         <div class="core tinted learn-detail__cta-core">
-          <strong>{c.placementCtaHeading(planet!)}</strong>
+          <strong>{c.placementCtaHeading(planet!, signLabel)}</strong>
           <p>{cta.blurb}</p>
           <a class="btn btn--primary" href={cta.href}><span>{cta.label}</span><span class="orb">↗</span></a>
         </div>
@@ -448,6 +743,14 @@ const jsonLd = [
         {n > 1 ? <a href={`${prefix}/learn/houses/${HOUSE_SLUGS[n - 2]}/`}>← {c.house(n - 1)}</a> : <span />}
         <a href={`${prefix}/learn/houses/`}>{c.allHouses}</a>
         {n < 12 ? <a href={`${prefix}/learn/houses/${HOUSE_SLUGS[n]}/`}>{c.house(n + 1)} →</a> : <span />}
+      </nav>
+    )}
+
+    {data.kind === 'aspect' && (
+      <nav class="learn-detail__nav reveal" aria-label={c.moreAspects}>
+        {prevAspect ? <a href={`${prefix}/learn/aspects/${prevAspect}/`}>← {aspectName(prevAspect)}</a> : <span />}
+        <a href={`${prefix}/learn/aspects/`}>{c.allAspects}</a>
+        {nextAspect ? <a href={`${prefix}/learn/aspects/${nextAspect}/`}>{aspectName(nextAspect)} →</a> : <span />}
       </nav>
     )}
 
