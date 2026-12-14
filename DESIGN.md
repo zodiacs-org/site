@@ -165,9 +165,8 @@ Avoid:
 Preserve the approved top hero structure:
 
 1. Fixed nav pill above the hero.
-2. Large rounded video frame. Vespro pairs each pastel sign with its
-   moving figure inside a painted setting. Each dissolve changes the
-   whole scene. The source is named in `src/pages/index.astro`.
+2. Large rounded video frame. The astronomical clock shows the planets,
+   zodiac figures and sign discs together. The source is named in `src/pages/index.astro`.
 3. Poster fallback, a frame of the same film.
 4. H1: one promise about the result the visitor gets. The words live in
    `src/pages/index.astro` and are pinned by
@@ -296,6 +295,23 @@ horoscope are keepsakes (C), a date keeping its score small, so a low score
 never headlines a wedding. The drawn arrow stands in for the text arrow,
 which the renderer's fonts lack.
 
+Send today's card (owner-approved 2026-12-10, mockup 3 of ZOD-462): on a
+phone, Today's ending card has one button, a pill in ink with a small arrow
+in a circle, that opens a sheet with the horoscope story picture of the day
+for the reader's sign. Send hands it to the phone's own share sheet (the
+file and the link where the browser can share files, else the link, else
+the link copied); "Save picture" keeps it; "Or send someone theirs" with the
+twelve sign circles switches the sign. The sheet's script and the picture
+load on the tap (`src/lib/today/send-card.js`). The link is the horoscope
+share page's, with the sign and the date and nothing else. That page, for a
+day's reading, is the friend's landing (`src/server/horoscope-landing.ts`):
+the card that was sent (the sign's card painting, its circle, its name,
+"Sent to you", the lead line in large type over the rest of the passage, and
+"Sun-sign reading. Reading confidence 40%."), then "And yours?" with the
+twelve signs in a grid of four, each opening Today on that sign
+(`/today/?sun=leo`, which Today remembers as the picked sign and takes out
+of the address). A week's, month's or year's link keeps the plain page.
+
 Chart twins, a famous chart and a life milestone (owner's picks,
 2026-10-18; built 2026-10-20). Their links carry no birth date: chart twins
 carry the Sun sign and a settled Moon sign, and the server matches the
@@ -353,10 +369,9 @@ Artwork:
   photographs, and direct flash still lifes with star stickers for the
   everyday answers. No gold or brass, a near-black ground, the subject
   centred, 3:2, no text, and people only as adults with their faces hidden;
-  the owner's picture of Mercury keeps its own warm colours. The brass
-  pieces they replaced (`wedding-hero`, `sky-calendar-hero`,
-  `milestones-hero`, `twins-hero`) stay published for panels already cached
-  and are no longer used. Sources and job ids are in
+  the owner's picture of Mercury keeps its own warm colours. The October 2026 brass illustrations are retired.
+  Keep them out of designs, previews and future artwork selections.
+  Sources and job ids are in
   `docs/platform/zodiacs-ai/CARD-ART.md`.
 - A photograph has no daylight twin. On the dark host theme it fades into
   the card on every side, as the paintings do. On the light theme a dark
@@ -407,15 +422,10 @@ Artwork:
   asynchronously. `node scripts/build-card-art.mjs` still makes the older
   400px and 480px AVIF variants and the dark JPEGs used by share images;
   the current chat panels use the larger published masters.
-- Adding art: generate the dark piece at 1536x1024 (3:2) in the style
-  above, then its daylight twin from it with the same subject, framing and
-  camera, edges calm and low in detail so they fade cleanly. Name them
-  `<key>-source.png` and `<key>-light-source.png`, run
-  `node scripts/build-card-art.mjs --masters <dir>` for the 720px masters,
-  add the key to `CARD_ART_PIECES` in `scripts/build-card-art.mjs` and to the
-  panel that uses it, run `node scripts/build-card-art.mjs`, then
-  `npm run ai:build`, and check both panels stay under budget. Record the
-  prompts in `docs/platform/zodiacs-ai/CARD-ART.md`.
+- Add a card photograph to `CARD_ART_PHOTOS` in `scripts/build-card-art.mjs`.
+  Use `--photo-masters <dir> --only <key>` and `--photo-share --only <key>`,
+  then check the panel and share image budgets. Document the source in
+  `docs/platform/zodiacs-ai/CARD-ART.md`.
 - Share images are dark, so they use the dark twins. Since the owner's
   2026-10-18 pick the art runs across the whole picture: one piece, or the
   two sign panels side by side, the left one mirrored so the figures face

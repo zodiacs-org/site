@@ -1,5 +1,5 @@
 /**
- * Hero poster-motion and deferred-video gates against the production build.
+ * Hero poster-motion and visible autoplay gates against the production build.
  *
  *   npm run build
  *   OUT_DIR=/tmp/hero-video node tests/hero-video-drive.mjs
@@ -13,12 +13,13 @@ const OUT = process.env.OUT_DIR ?? null;
 const cases = [
   {
     name: 'mobile-normal',
+    attachesInitially: true,
     viewport: { width: 390, height: 844 },
     effectiveType: '4g',
     saveData: false,
     reducedMotion: 'no-preference',
     drifts: true,
-    attachesAfterInteraction: true,
+    remainsAttached: true,
   },
   {
     name: 'mobile-2g',
@@ -27,7 +28,7 @@ const cases = [
     saveData: false,
     reducedMotion: 'no-preference',
     drifts: true,
-    attachesAfterInteraction: false,
+    remainsAttached: false,
   },
   {
     name: 'mobile-save-data',
@@ -36,7 +37,7 @@ const cases = [
     saveData: true,
     reducedMotion: 'no-preference',
     drifts: true,
-    attachesAfterInteraction: false,
+    remainsAttached: false,
   },
   {
     name: 'mobile-reduced-motion',
@@ -45,7 +46,7 @@ const cases = [
     saveData: false,
     reducedMotion: 'reduce',
     drifts: false,
-    attachesAfterInteraction: false,
+    remainsAttached: false,
   },
   {
     name: 'desktop-normal',
@@ -55,7 +56,7 @@ const cases = [
     reducedMotion: 'no-preference',
     drifts: false,
     attachesInitially: true,
-    attachesAfterInteraction: true,
+    remainsAttached: true,
   },
   {
     name: 'mobile-play-failure',
@@ -64,17 +65,18 @@ const cases = [
     saveData: false,
     reducedMotion: 'no-preference',
     drifts: true,
-    attachesAfterInteraction: false,
+    remainsAttached: false,
     playRejects: true,
   },
   {
     name: 'mobile-interrupted-start',
+    attachesInitially: true,
     viewport: { width: 390, height: 844 },
     effectiveType: '4g',
     saveData: false,
     reducedMotion: 'no-preference',
     drifts: true,
-    attachesAfterInteraction: true,
+    remainsAttached: true,
     interruptedStart: true,
   },
 ];
@@ -114,7 +116,7 @@ await withPreview({ port: 4402 }, async (baseURL) => {
             });
           }
           return playRejects
-            ? Promise.reject(new DOMException('Synthetic play failure', 'NotAllowedError'))
+            ? Promise.reject(new DOMException('Synthetic play failure', 'NotSupportedError'))
             : Promise.resolve();
         };
         HTMLMediaElement.prototype.pause = function trackedHeroPause() {
@@ -136,7 +138,11 @@ await withPreview({ port: 4402 }, async (baseURL) => {
       const video = page.locator('[data-hero-video]');
       await video.waitFor({ state: 'visible' });
       await page.waitForFunction(() => document.querySelector('[data-hero-video]')?.dataset.heroVisible === 'true');
-      if (testCase.attachesInitially) {
+      if (testCase.interruptedStart) {
+        await page.waitForFunction(() => window.__heroPlayCount === 1);
+      } else if (testCase.playRejects) {
+        await page.waitForFunction(() => document.querySelector('[data-hero-video]')?.dataset.heroPlayback === 'poster-fallback');
+      } else if (testCase.attachesInitially) {
         await page.waitForFunction(() => document.querySelector('[data-hero-video]')?.dataset.heroPlayback === 'playing');
       }
 
@@ -157,23 +163,23 @@ await withPreview({ port: 4402 }, async (baseURL) => {
       check(
         `${testCase.name}: initial source gate matches its viewport`,
         testCase.attachesInitially
-          ? before.attached && before.sources.every(Boolean) && before.playback === 'playing'
+          ? before.attached && before.sources.every(Boolean) && before.playback === (testCase.interruptedStart ? 'loading' : 'playing')
           : !before.attached && before.sources.every((source) => source === null),
         `${before.playback} · ${JSON.stringify(before.sources)}`,
       );
       if (testCase.viewport.width < 720) check(`${testCase.name}: mobile poster retains full-HD source detail`, before.posterHeight === 1080, `${before.posterHeight}px`);
-      // All three encodes show the full painting at 1080px high with viewport-specific byte limits.
+      // Phones use the matching crop of the first frame.
       const expectedPoster = testCase.viewport.width < 480
-        ? 'zodiacs-hero-poster-mobile-narrow-v7'
-        : testCase.viewport.width < 720 ? 'zodiacs-hero-poster-mobile-v7' : 'zodiacs-hero-poster-v7';
+        ? 'zodiacs-hero-poster-mobile-narrow-v6'
+        : testCase.viewport.width < 720 ? 'zodiacs-hero-poster-mobile-v6' : 'zodiacs-hero-poster-v6';
       check(`${testCase.name}: poster remains the LCP surface`, (before.poster ?? '').endsWith(`/assets/hero/${expectedPoster}.avif`) && before.width > 0 && before.height > 0, `${before.poster} · ${before.width.toFixed(0)}×${before.height.toFixed(0)}`);
       check(
         `${testCase.name}: ambient motion matches preference and viewport`,
-        testCase.drifts ? before.animation === 'running' : before.animation === null,
+        testCase.drifts ? before.animation === (before.playback === 'playing' ? 'paused' : 'running') : before.animation === null,
         String(before.animation),
       );
 
-      await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerdown')));
+      check(testCase.name + ': eligible playback starts without a gesture', await page.evaluate(() => window.__heroPlayCount) === (testCase.attachesInitially || testCase.playRejects ? 1 : 0));
       if (testCase.interruptedStart) {
         await page.waitForFunction(() => document.querySelector('[data-hero-video]')?.dataset.heroPlayback === 'loading');
         await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
@@ -194,7 +200,7 @@ await withPreview({ port: 4402 }, async (baseURL) => {
         check('mobile-interrupted-start: playback resumes after returning onscreen', await page.evaluate(() => window.__heroPlayCount >= 2));
       } else if (testCase.playRejects) {
         await page.waitForFunction(() => document.querySelector('[data-hero-video]')?.dataset.heroPlayback === 'poster-fallback');
-      } else if (testCase.attachesAfterInteraction) {
+      } else if (testCase.remainsAttached) {
         await page.waitForFunction(() => document.querySelector('[data-hero-video]')?.dataset.heroPlayback === 'playing');
       } else {
         await page.waitForTimeout(120);
@@ -202,19 +208,17 @@ await withPreview({ port: 4402 }, async (baseURL) => {
 
       const after = await video.evaluate((element) => ({
         attached: element.dataset.sourcesAttached === 'true',
-        interacted: element.dataset.heroInteracted === 'true',
         playback: element.dataset.heroPlayback,
         sources: [...element.querySelectorAll('source')].map((source) => source.getAttribute('src')),
       }));
-      check(`${testCase.name}: interaction is recorded`, after.interacted, after.playback);
       check(
-        `${testCase.name}: source gate after interaction`,
-        after.attached === testCase.attachesAfterInteraction,
+        `${testCase.name}: source gate after startup`,
+        after.attached === testCase.remainsAttached,
         `${after.playback} · ${JSON.stringify(after.sources)}`,
       );
       check(
         `${testCase.name}: source attributes follow the gate`,
-        testCase.attachesAfterInteraction ? after.sources.every(Boolean) : after.sources.every((source) => source === null),
+        testCase.remainsAttached ? after.sources.every(Boolean) : after.sources.every((source) => source === null),
         JSON.stringify(after.sources),
       );
 

@@ -293,6 +293,14 @@
   ],
   "rewrites": [
     {
+      "source": "/assets/card-art/:piece(wedding|milestones|sky-calendar)-hero-:variant(720|1200|light-720|light-1200).webp",
+      "destination": "/assets/card-art/photo/:piece-1200.webp"
+    },
+    {
+      "source": "/assets/card-art/twins-hero-:variant(720|1200|light-720|light-1200).webp",
+      "destination": "/assets/card-art/photo/chart-twins-1200.webp"
+    },
+    {
       "source": "/api/og/chart",
       "destination": "/api/compatibility?__zodiacs_og_route=link"
     },
@@ -1645,6 +1653,51 @@
     },
     {
       "source": "/assets/og/v8/pt/home-20261210.jpg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/og/v8/home-20261214.jpg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/og/v8/es/home-20261214.jpg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/og/v8/fr/home-20261214.jpg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/og/v8/it/home-20261214.jpg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/og/v8/pt/home-20261214.jpg",
       "headers": [
         {
           "key": "Cache-Control",

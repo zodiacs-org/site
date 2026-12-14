@@ -211,7 +211,7 @@ const jsonLd = [
                 <ArtFrame
                   sign={sign.slug}
                   class="guide-history__detail"
-                  src={`/assets/sign-art/${sign.slug}-720.webp`}
+                  src={signArtSrc(sign.slug, 720)}
                   width={720}
                   height={480}
                 />
@@ -274,7 +274,7 @@ const jsonLd = [
               <ArtFrame
                 sign={s.slug}
                 class="guide-nb__art"
-                src={`/assets/sign-art/${s.slug}-720.webp`}
+                src={signArtSrc(s.slug, 720)}
                 width={720}
                 height={480}
                 alt=""

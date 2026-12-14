@@ -218,10 +218,11 @@ describe('repository operating claims', () => {
 
 describe('homepage social card', () => {
   it('wires the reviewed byte-exact 1200x630 hero art card into homepage metadata and the site fallback', async () => {
-    const [page, seo, cards, bytes, replacedPoster, replaced, earlier] = await Promise.all([
+    const [page, seo, cards, vespro, bytes, replacedPoster, replaced, earlier] = await Promise.all([
       text('src/pages/index.astro'),
       text('src/components/SEO.astro'),
       text('src/lib/og-art-cards.mjs'),
+      readFile(resolve(root, 'public/assets/og/v8/home-20261214.jpg')),
       readFile(resolve(root, 'public/assets/og/v8/home-20261210.jpg')),
       readFile(resolve(root, 'public/assets/og/v8/home-20261207.jpg')),
       readFile(resolve(root, 'public/assets/og/v8/home-20261019.jpg')),
@@ -230,12 +231,14 @@ describe('homepage social card', () => {
     expect(page).toContain('image={HOME_ART_CARD}');
     expect(page).toContain('imageAlt={HOME_ART_CARD_ALT}');
     expect(cards).toContain("export const HOME_ART_CARD = `${ART_CARD_DIR}/home-20261210.jpg`;");
-    expect(cards).toContain("export const REPLACED_HOME_ART_CARDS = Object.freeze([`${ART_CARD_DIR}/home-20261019.jpg`, `${ART_CARD_DIR}/home-20261207.jpg`]);");
-    expect(cards).toMatch(/HOME_ART_CARD_ALT = '[^']*painted zodiac band with pastel sign discs[^']*See yourself through your birth chart/u);
+    expect(cards).toContain("export const REPLACED_HOME_ART_CARDS = Object.freeze([`${ART_CARD_DIR}/home-20261019.jpg`, `${ART_CARD_DIR}/home-20261207.jpg`, `${ART_CARD_DIR}/home-20261214.jpg`]);");
+    expect(cards).toMatch(/HOME_ART_CARD_ALT = '[^']*zodiac band from the hero film[^']*See yourself through your birth chart/u);
     // English pages fall back to it; a localized page to its locale's own homepage card.
     expect(seo).toContain('explicitImage ?? catalogImage ?? (ART_CARD_LOCALES.includes(locale) ? homeArtCard(locale) : HOME_ART_CARD);');
     expect(seo).toContain('<meta property="og:image:type" content={imageType} />');
     expect(seo).toContain('<meta name="twitter:image" content={imageUrl} />');
+    expect(createHash('sha256').update(vespro).digest('hex'))
+      .toBe('d1067c6fa9d888bb04c4ae6b42db6bd362be4438861f928cf16c5c0f70e18e3b');
     expect(createHash('sha256').update(bytes).digest('hex'))
       // The 2026-12-10 art card: the v6 hero poster across its whole width at
       // three quarters, nudged right, the discs near the words dimmed where

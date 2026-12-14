@@ -19,18 +19,18 @@
 /* ── The sign a remembered state names, before the island draws it.
    The custom properties only name files; a picture is fetched only where
    a rule below uses it, which is in the Sun-sign state alone. ── */
-:root[data-pf-sun="aries"] { --pf-sun-name: "Aries"; --pf-sun-hue: var(--sign-aries); --pf-sun-icon: url('/assets/zodiac-icons/128/aries.webp'); --pf-sun-art: url('/assets/sign-card/aries-720.webp'); }
-:root[data-pf-sun="taurus"] { --pf-sun-name: "Taurus"; --pf-sun-hue: var(--sign-taurus); --pf-sun-icon: url('/assets/zodiac-icons/128/taurus.webp'); --pf-sun-art: url('/assets/sign-card/taurus-720.webp'); }
-:root[data-pf-sun="gemini"] { --pf-sun-name: "Gemini"; --pf-sun-hue: var(--sign-gemini); --pf-sun-icon: url('/assets/zodiac-icons/128/gemini.webp'); --pf-sun-art: url('/assets/sign-card/gemini-720.webp'); }
-:root[data-pf-sun="cancer"] { --pf-sun-name: "Cancer"; --pf-sun-hue: var(--sign-cancer); --pf-sun-icon: url('/assets/zodiac-icons/128/cancer.webp'); --pf-sun-art: url('/assets/sign-card/cancer-720.webp'); }
-:root[data-pf-sun="leo"] { --pf-sun-name: "Leo"; --pf-sun-hue: var(--sign-leo); --pf-sun-icon: url('/assets/zodiac-icons/128/leo.webp'); --pf-sun-art: url('/assets/sign-card/leo-720.webp'); }
-:root[data-pf-sun="virgo"] { --pf-sun-name: "Virgo"; --pf-sun-hue: var(--sign-virgo); --pf-sun-icon: url('/assets/zodiac-icons/128/virgo.webp'); --pf-sun-art: url('/assets/sign-card/virgo-720.webp'); }
-:root[data-pf-sun="libra"] { --pf-sun-name: "Libra"; --pf-sun-hue: var(--sign-libra); --pf-sun-icon: url('/assets/zodiac-icons/128/libra.webp'); --pf-sun-art: url('/assets/sign-card/libra-720.webp'); }
-:root[data-pf-sun="scorpio"] { --pf-sun-name: "Scorpio"; --pf-sun-hue: var(--sign-scorpio); --pf-sun-icon: url('/assets/zodiac-icons/128/scorpio.webp'); --pf-sun-art: url('/assets/sign-card/scorpio-720.webp'); }
-:root[data-pf-sun="sagittarius"] { --pf-sun-name: "Sagittarius"; --pf-sun-hue: var(--sign-sagittarius); --pf-sun-icon: url('/assets/zodiac-icons/128/sagittarius.webp'); --pf-sun-art: url('/assets/sign-card/sagittarius-720.webp'); }
-:root[data-pf-sun="capricorn"] { --pf-sun-name: "Capricorn"; --pf-sun-hue: var(--sign-capricorn); --pf-sun-icon: url('/assets/zodiac-icons/128/capricorn.webp'); --pf-sun-art: url('/assets/sign-card/capricorn-720.webp'); }
-:root[data-pf-sun="aquarius"] { --pf-sun-name: "Aquarius"; --pf-sun-hue: var(--sign-aquarius); --pf-sun-icon: url('/assets/zodiac-icons/128/aquarius.webp'); --pf-sun-art: url('/assets/sign-card/aquarius-720.webp'); }
-:root[data-pf-sun="pisces"] { --pf-sun-name: "Pisces"; --pf-sun-hue: var(--sign-pisces); --pf-sun-icon: url('/assets/zodiac-icons/128/pisces.webp'); --pf-sun-art: url('/assets/sign-card/pisces-720.webp'); }
+:root[data-pf-sun="aries"] { --pf-sun-name: "Aries"; --pf-sun-hue: var(--sign-aries); --pf-sun-icon: url('/assets/zodiac-icons/128/aries.webp'); --pf-sun-art: url('/assets/sign-card/aries-720.webp?v=vespro'); }
+:root[data-pf-sun="taurus"] { --pf-sun-name: "Taurus"; --pf-sun-hue: var(--sign-taurus); --pf-sun-icon: url('/assets/zodiac-icons/128/taurus.webp'); --pf-sun-art: url('/assets/sign-card/taurus-720.webp?v=vespro'); }
+:root[data-pf-sun="gemini"] { --pf-sun-name: "Gemini"; --pf-sun-hue: var(--sign-gemini); --pf-sun-icon: url('/assets/zodiac-icons/128/gemini.webp'); --pf-sun-art: url('/assets/sign-card/gemini-720.webp?v=vespro'); }
+:root[data-pf-sun="cancer"] { --pf-sun-name: "Cancer"; --pf-sun-hue: var(--sign-cancer); --pf-sun-icon: url('/assets/zodiac-icons/128/cancer.webp'); --pf-sun-art: url('/assets/sign-card/cancer-720.webp?v=vespro'); }
+:root[data-pf-sun="leo"] { --pf-sun-name: "Leo"; --pf-sun-hue: var(--sign-leo); --pf-sun-icon: url('/assets/zodiac-icons/128/leo.webp'); --pf-sun-art: url('/assets/sign-card/leo-720.webp?v=vespro'); }
+:root[data-pf-sun="virgo"] { --pf-sun-name: "Virgo"; --pf-sun-hue: var(--sign-virgo); --pf-sun-icon: url('/assets/zodiac-icons/128/virgo.webp'); --pf-sun-art: url('/assets/sign-card/virgo-720.webp?v=vespro'); }
+:root[data-pf-sun="libra"] { --pf-sun-name: "Libra"; --pf-sun-hue: var(--sign-libra); --pf-sun-icon: url('/assets/zodiac-icons/128/libra.webp'); --pf-sun-art: url('/assets/sign-card/libra-720.webp?v=vespro'); }
+:root[data-pf-sun="scorpio"] { --pf-sun-name: "Scorpio"; --pf-sun-hue: var(--sign-scorpio); --pf-sun-icon: url('/assets/zodiac-icons/128/scorpio.webp'); --pf-sun-art: url('/assets/sign-card/scorpio-720.webp?v=vespro'); }
+:root[data-pf-sun="sagittarius"] { --pf-sun-name: "Sagittarius"; --pf-sun-hue: var(--sign-sagittarius); --pf-sun-icon: url('/assets/zodiac-icons/128/sagittarius.webp'); --pf-sun-art: url('/assets/sign-card/sagittarius-720.webp?v=vespro'); }
+:root[data-pf-sun="capricorn"] { --pf-sun-name: "Capricorn"; --pf-sun-hue: var(--sign-capricorn); --pf-sun-icon: url('/assets/zodiac-icons/128/capricorn.webp'); --pf-sun-art: url('/assets/sign-card/capricorn-720.webp?v=vespro'); }
+:root[data-pf-sun="aquarius"] { --pf-sun-name: "Aquarius"; --pf-sun-hue: var(--sign-aquarius); --pf-sun-icon: url('/assets/zodiac-icons/128/aquarius.webp'); --pf-sun-art: url('/assets/sign-card/aquarius-720.webp?v=vespro'); }
+:root[data-pf-sun="pisces"] { --pf-sun-name: "Pisces"; --pf-sun-hue: var(--sign-pisces); --pf-sun-icon: url('/assets/zodiac-icons/128/pisces.webp'); --pf-sun-art: url('/assets/sign-card/pisces-720.webp?v=vespro'); }
 :root[data-pf-sun="aries"] .pf-home__rows[data-pf-pre] [data-sign="aries"],
 :root[data-pf-sun="taurus"] .pf-home__rows[data-pf-pre] [data-sign="taurus"],
 :root[data-pf-sun="gemini"] .pf-home__rows[data-pf-pre] [data-sign="gemini"],

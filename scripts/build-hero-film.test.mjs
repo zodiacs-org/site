@@ -5,7 +5,7 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 
 // Vespro v7 is built with scripts/build-vespro.mjs from the approved C++ render.
-// The previous homepage hero film, v6 (the film of 2026-12-09 with the Cancer circle's
+// The active homepage hero film, v6 (the film of 2026-12-09 with the Cancer circle's
 // glyph laid level), and its posters, written by scripts/build-hero-film.mjs
 // (see CLAUDE.md, "Generated vs source").
 const root = resolve(import.meta.dirname, '..');
@@ -110,43 +110,55 @@ describe('homepage hero films v6 and v7', () => {
     }
   });
 
-  it('shows Vespro on every homepage', () => {
+  it('shows the zodiac clock on every homepage', () => {
     for (const path of ['src/pages/index.astro', 'src/components/localized/LocalizedHome.astro', 'src/components/localized/RuHomeHero.astro']) {
       const source = read(path);
-      expect(source, path).toContain('data-src="/assets/hero/zodiacs-hero-v7-av1.mp4"');
-      expect(source, path).toContain('data-src="/assets/hero/zodiacs-hero-v7.mp4"');
-      expect(source, path).not.toContain('-v6.mp4');
+      expect(source, path).toContain('data-src="/assets/hero/zodiacs-hero-v6-av1.mp4"');
+      expect(source, path).toContain('data-src="/assets/hero/zodiacs-hero-v6.mp4"');
+      expect(source, path).not.toContain('-v7.mp4');
       expect(source, path).not.toMatch(/\/assets\/hero\/zodiacs-hero(?:-v5)?(?:-av1)?\.mp4/u);
       expect(source, path).not.toMatch(/\/assets\/hero\/zodiacs-hero-poster(?:-mobile(?:-narrow)?-v4|-ru(?:-mobile)?)?\.avif/u);
       expect(source, path).not.toMatch(/\/assets\/hero\/zodiacs-hero-poster(?:-mobile(?:-narrow)?|-ru(?:-mobile)?)?-v5\.(?:avif|jpg)/u);
     }
     const head = read('src/components/localized/LocalizedHomeHead.astro');
-    for (const name of ['zodiacs-hero-poster-v7', 'zodiacs-hero-poster-mobile-v7', 'zodiacs-hero-poster-mobile-narrow-v7', 'zodiacs-hero-poster-ru-v7', 'zodiacs-hero-poster-ru-mobile-v7']) {
+    for (const name of ['zodiacs-hero-poster-v6', 'zodiacs-hero-poster-mobile-v6', 'zodiacs-hero-poster-mobile-narrow-v6', 'zodiacs-hero-poster-ru-v6', 'zodiacs-hero-poster-ru-mobile-v6']) {
       expect(head).toContain(`/assets/hero/${name}.avif`);
     }
-    // The closing panels and the heads show the v7 posters too.
+    // Keep the retired posters out of preload hints and translated copy.
     for (const path of ['src/components/localized/LocalizedHomeHead.astro', 'src/components/localized/home-copy.ts']) {
-      expect(read(path), path).not.toMatch(/\/assets\/hero\/zodiacs-hero[-a-z]*-v[56][-a-z0-9]*\.(?:mp4|avif|jpg)/u);
+      expect(read(path), path).not.toMatch(/\/assets\/hero\/zodiacs-hero[-a-z]*-v[57][-a-z0-9]*\.(?:mp4|avif|jpg)/u);
     }
   });
 
-  it('is the picture behind /today/ and at the close of /learn/', () => {
-    // The earlier poster and its phone cut, by name, with no version after them.
-    const earlier = /\/assets\/hero\/zodiacs-hero-poster(?:-mobile)?\.(?:avif|jpg)/u;
+  it('matches the sunrise on Today to the preload for each viewport', () => {
     for (const path of ['src/pages/today/index.astro', 'src/components/localized/LocalizedToday.astro']) {
       const source = read(path);
-      expect(source, path).toContain("url('/assets/hero/zodiacs-hero-poster-v6.avif') 50% 18% / cover");
-      expect(source, path).toContain("background-image: url('/assets/hero/zodiacs-hero-poster-small-v6.avif');");
-      expect(source, path).toContain('href="/assets/hero/zodiacs-hero-poster-small-v6.avif" media="(max-width: 760px)"');
-      expect(source, path).toContain('href="/assets/hero/zodiacs-hero-poster-v6.avif" media="(min-width: 761px)"');
-      // Beside the wheel the desktop shade is deeper on the v6 picture, so the
-      // wheel stays the brightest thing; the text's side keeps its stops.
-      expect(source, path).toContain('rgba(6, 7, 9, 0.9) 42%, rgba(6, 7, 9, 0.76) 64%, rgba(6, 7, 9, 0.7) 100%)');
-      expect(source, path).not.toMatch(earlier);
+      for (const [width, media] of [[720, 'max-width: 760px'], [1200, 'min-width: 761px']]) {
+        const image = `/assets/art/today-sunrise-${width}.webp`;
+        expect(source, path).toContain(`url('${image}')`);
+        expect(source, path).toContain(`type="image/webp" href="${image}" media="(${media})"`);
+      }
+      expect(source, path).not.toContain('/assets/hero/');
     }
-    const learn = read('src/pages/learn/index.astro');
-    expect(learn).toContain('src="/assets/hero/zodiacs-hero-poster-v6.jpg"');
-    expect(learn).not.toMatch(earlier);
+    expect(read('src/pages/today/index.astro')).toContain('.today-hero__wheel { display: none; }');
+  });
+
+  it('uses chart art at the chart invitations and specific artwork for each home card', () => {
+    const art = read('src/components/art/PillarArt.astro');
+    expect(art).toContain("['pisces', 'leo', 'libra']");
+    expect(art).toContain("artSrc('tools-armillary')");
+    expect(art).toContain('/assets/art/hero/group-charts-wheels-band-780.avif');
+    expect(art).toContain('signArtSrc(slug, 720)');
+    expect(art).toContain('signName(slug, locale)');
+    expect(read('src/components/localized/LocalizedHome.astro')).toContain('<PillarArt kind="learn" locale={locale} />');
+    expect(read('src/pages/learn/index.astro')).toContain('/assets/art/hero/chart-of-the-day-wheel-wide-960.avif');
+    for (const path of ['src/pages/index.astro', 'src/components/localized/LocalizedHome.astro']) {
+      const source = read(path);
+      expect(source, path).toContain('birth-chart-closing-wheel');
+      for (const kind of ['learn', 'calculate', 'keep']) {
+        expect(source, path).toContain(`<PillarArt kind="${kind}"`);
+      }
+    }
   });
 
   it('leaves the earlier hero files published', () => {
