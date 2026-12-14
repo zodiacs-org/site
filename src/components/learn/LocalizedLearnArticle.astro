@@ -21,7 +21,7 @@ import ingresses from '../../data/ingresses.json';
 import { refineIngressWindows } from '../../lib/nasa-instants';
 import { formatShortDate } from '../../lib/i18n/dates';
 import { planetLabel } from '../../lib/i18n/astrology';
-import { englishOnlyCue, localizePath } from '../../lib/i18n';
+import { availableLocalesForPath, englishOnlyCue, localizePath } from '../../lib/i18n';
 import { EDITOR_AUTHOR } from '../../lib/editorial';
 
 type ArticleLocale = 'es';
@@ -83,7 +83,7 @@ interface Chrome {
   placementCta: Record<Planet, Cta>;
   related: string;
   allPlacements: string;
-  moreInSign: (s: string) => string;
+  sameSign: string;
 }
 
 const ES_CHART: Omit<Cta, 'blurb'> = { href: '/es/birth-chart/', label: 'Calcula tu carta natal gratis' };
@@ -150,7 +150,7 @@ const CHROME: Record<ArticleLocale, Chrome> = {
     },
     related: 'Posiciones relacionadas',
     allPlacements: 'Todas las posiciones',
-    moreInSign: (s) => `Más en ${s}`,
+    sameSign: 'Mismo signo, otro planeta',
   },
 };
 
@@ -261,6 +261,14 @@ const placementLink = (path: string, label: string) => {
     : { href, attrs: { hreflang: 'en', title: englishOnly.aria, 'aria-label': `${label}. ${englishOnly.aria}` }, english: true };
 };
 const placementsHubLink = placementLink('/learn/placements/', c.placementsHub);
+// Same sign, another planet: only siblings with a page in this language.
+// One not translated yet is left out, never sent to the English page.
+const sameSignPlanets = sign
+  ? others.filter((p) => {
+      const path = `/learn/placements/${p.toLowerCase()}-in-${sign.slug}/`;
+      return availableLocalesForPath(path)?.includes(locale) && !placementLink(path, P(p)).english;
+    })
+  : [];
 
 const jsonLd = [
   {
@@ -465,15 +473,17 @@ const jsonLd = [
             ))}
           </div>
         </div>
+        {sameSignPlanets.length > 0 && (
         <div class="plc-more__col">
-          <span class="plc-more__head">{c.moreInSign(signLabel)}</span>
+          <span class="plc-more__head">{c.sameSign}</span>
           <div class="plc-more__chips">
-            {others.map((p) => {
+            {sameSignPlanets.map((p) => {
               const link = placementLink(`/learn/placements/${p.toLowerCase()}-in-${sign.slug}/`, P(p));
-              return <a class="plc-chip" href={link.href} {...link.attrs}>{PLANET_GLYPHS[p]} {P(p)}{link.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a>;
+              return <a class="plc-chip" href={link.href}>{PLANET_GLYPHS[p]} {P(p)}</a>;
             })}
           </div>
         </div>
+        )}
       </nav>
     )}
   </article>
