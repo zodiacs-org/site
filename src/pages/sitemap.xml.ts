@@ -1567,7 +1567,7 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   // A translated placement page's hub and related-placement links go to the English page, tagged as English, where
   // the placement has no translation yet, in place of the "not translated yet" page (ZOD-494, the 2026-12-13 edition
   // this change was built with). The Spanish Sun and Moon placements published with it are new pages; Moon in
-  // Scorpio was already live.
+  // Scorpio was already live, and its birth-time answer now hedges as its English twin does.
   for (const url of localizedUrls) {
     if (url.loc === '/es/learn/placements/moon-in-scorpio/') url.lastmod = laterDate(url.lastmod, '2026-12-13');
   }

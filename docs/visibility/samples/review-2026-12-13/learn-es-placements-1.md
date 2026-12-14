@@ -41,7 +41,9 @@ commit shows every change.
 
 No live Spanish file was replaced. The live Moon in Scorpio page
 (`/es/learn/placements/moon-in-scorpio/`) was read as the house model for
-headings, FAQ wording and link style.
+headings, FAQ wording and link style; the independent review later found one
+FAQ answer on it hedged differently from its English, fixed in this change
+(see "Fixes after the independent review").
 
 ## Facts checked against the English
 
@@ -102,7 +104,8 @@ other 21 files and one Moon FAQ question aligned with its siblings, the first
 pass logged 178. Two more were in the page chrome ("Page chrome and links")
 and nine came from the independent review ("Fixes after the independent
 review"); three of those nine revise a change made here (rows 41, 61 and
-137, which show the final text).
+137, which show the final text). The re-review added one on the live Moon in
+Scorpio page, 190 in all.
 
 | # | File | Text as drafted | Problem | Change |
 |---|---|---|---|---|
@@ -268,10 +271,10 @@ Read and kept on purpose:
 - How often the date alone settles the Moon sign. Each English Moon page
   gives its own share: about two in three (Gemini, Cancer, Virgo, Aquarius),
   about three in five, said as two birthdays in five on a changeover day
-  (Aries, Leo, Libra, Pisces), two in three said as a third on a switch day
-  (Sagittarius), just over half (Capricorn), and the live Spanish Moon in
-  Scorpio follows its English the same way. Each Spanish page keeps its own
-  English page's figure. The English pages disagree with each other; that is
+  (Aries, Leo, Libra, Pisces, and the live Scorpio page), two in three said
+  as a third on a switch day (Sagittarius) and just over half (Capricorn).
+  Each Spanish page keeps its own English page's figure; the Spanish Moon in
+  Scorpio did not, and is fixed below. The English pages disagree with each other; that is
   claim wording, left for the English owner (see the end of this note).
 - "auto" (Moon in Sagittarius FAQ and body) is kept: the live Mercury and
   third-house articles use it.
@@ -350,6 +353,15 @@ and asked for wording fixes in eight more. All nine are in one commit.
 | moon-in-aquarius, FAQ | "cero exigencias de mostrar emociones cuando se lo piden" | "cero exigencias de mostrar emociones por encargo" | The English "on cue"; the body already says "por encargo". |
 | moon-in-aquarius | "un archivo perfecto de emociones clasificadas, archivadas" | "un catálogo perfecto de emociones clasificadas, archivadas" | "Archivo ... archivadas" repeats the root. |
 | moon-in-sagittarius | "un viaje ya reservado, que empieza a hacer efecto semanas antes que el viaje" | "una reserva ya hecha, que empieza a hacer efecto semanas antes del viaje" | "Viaje" twice, and "antes que" where "antes de" is meant; the English is "a booked ticket". |
+
+On the re-review of `92b0518a7` the reviewer found the same kind of mismatch
+on the live Moon in Scorpio page, which this change already touches (its
+links). It was fixed in the commit after the merge of main, and the page's
+`updated` date moved to 2026-12-13, the sitemap date it already carries here:
+
+| File | Before | After | Why |
+|---|---|---|---|
+| moon-in-scorpio, FAQ | "En algo más de la mitad de los casos basta con la fecha. ... así que algo más de dos de cada cinco cumpleaños caen en un día de cambio" | "Por lo general, basta con la fecha. ... así que unos dos de cada cinco cumpleaños caen en un día de cambio" | The English says "Usually the date is enough" and "about two birthdays in five"; "algo más de" (just over) is a figure the English does not give, twice. |
 
 The strength of every statement about when a birth time is needed was then
 checked again against the English in all 23 files: the 11 Moon FAQ answers,
