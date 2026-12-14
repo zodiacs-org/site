@@ -129,12 +129,12 @@ Run on the branch tip after the last content edit, rebased on `origin/main` at `
 | Command | Result |
 |---|---|
 | `npm ci` | passed (earlier in the session) |
-| `npm run build` | BUILD_RESULT |
-| `npm run check` | CHECK_RESULT |
-| `npm test` | TEST_RESULT |
-| `node scripts/check-dist.mjs` | DIST_RESULT |
+| `npm run build` | passed (exit 0; daily and horoscope freshness, transit, events and people checks, budgets and JSON-LD gates all pass) |
+| `npm run check` | passed (exit 0) |
+| `npm test` | 12,311 passed, 7 failed in 2 files (`tests/returns-worked-examples.test.ts`, 6; `scripts/github-actions-trust-contract.test.mjs`, 1), 134 skipped |
+| `node scripts/check-dist.mjs` | passed: 5,825 HTML files, 1,323 search entries, 9 feed items, registry intact |
 
-VERIFY_NOTES
+The 7 failures are the same seven tests that batch 1's note records (ZOD-508), and none touches Learn content. The first six assert on git history: the container's clone is shallow (`git rev-parse --is-shallow-repository` prints `true`), so the preregistration commit is not in it ("the preregistration commit is in no range of this history"). The seventh finds an extra `pr/src/environ` file that the sandbox injects. I did not re-run them on a clean `origin/main` in this session; batch 1 did, with the same result, and the reason is in the environment. They should be green in CI's full clone, and CI is the gate.
 
 The 36 files are `draft: true`, so none is routed or listed in the sitemap here, and the built site is the same as `main`'s.
 
