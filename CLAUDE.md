@@ -90,6 +90,15 @@ The CONTENT boundary survives the visual merge:
    assets) — they inline the same token VALUES instead. Don't link
    `discovery.css` into `src/` pages.
 
+## Artwork selection
+
+The owner retired the October 17 and 18, 2026 brass illustrations, including
+the illustrated atlas, profile paintings, element medallions and the four
+painted chat card families. Never propose, restore or regenerate them.
+Choose current artwork from `src/lib/art.ts`, the hero art catalog and the
+active sign panels. Old screenshots and dated share cards are historical
+records only. Keep the approved v6 clock film and the Vespro sign guides.
+
 ## Generated vs source (do not hand-edit generated output)
 
 `public/sdk/index.html` is hand-authored source. Edit its content directly.
@@ -220,12 +229,12 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   come from `node scripts/build-vespro.mjs <Selection.mp4>`. The private
   C++ master runs for 83.3 seconds and contains twelve animated paintings.
   The builder verifies its digest. Use `--films-only` or `--posters-only` for
-  a partial build. The six homepages and new homepage cards use v7. Today and Learn
-  use the Vespro band. Earlier share URLs remain published.
+  a partial build. The v7 files and dated share URLs remain published.
+  Sign paintings appear on sign-specific surfaces.
 - `public/assets/hero/zodiacs-hero-v6.mp4`, `zodiacs-hero-v6-av1.mp4` and
   `zodiacs-hero-poster{,-mobile,-mobile-narrow,-ru,-ru-mobile,-small}-v6.avif` with
   `zodiacs-hero-poster-v6.jpg` ← `node scripts/build-hero-film.mjs --source
-  <clip.mp4>` (`--posters-only` writes the posters and leaves the films) (the previous homepage hero,
+  <clip.mp4>` (`--posters-only` writes the posters and leaves the films) (the homepage hero,
   approved on 2026-12-09 with the Cancer circle's glyph laid level, patched
   frame by frame with no new generation; `<clip.mp4>` is the generated clip
   after `python3 scripts/build-hero-clip-cancer.py`, which changes only pixels
@@ -240,27 +249,26 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `docs/platform/zodiacs-ai/CARD-ART.md` ("Homepage hero film") names their
   jobs, model and prompts. ffmpeg, libaom and libvips output, so not in the
   drift job; `scripts/build-hero-film.test.mjs` checks the set, its sizes and
-  that the homes, /today/ and /learn/ use it. The earlier films and posters,
+  that all six homes use it. The home and Learn closing panels use chart
+  wheels. The earlier films and posters,
   v5 (the glyph as generated) included, stay published byte for byte. The v6
   homepage share cards of 2026-12-10 stay available under their dated names.)
 - `public/assets/art/{today-sunrise,rising-star,half-moon,tools-armillary,birthday-form-candles}-{720,1200}.webp`
   ← `node scripts/build-page-art.mjs --masters <dir>` (five photographs that
-  took the place of five of the 2026-11-07 brass paintings, owner-approved
+  took the place of five of the retired brass paintings, owner-approved
   2026-11-29, each in the same frame at the same size: the Sun over the Earth
-  in /today/'s band, a star over the sea behind /rising-sign/'s next-step
+  behind the heading on /today/, a star over the sea behind /rising-sign/'s next-step
   card, the half-lit Moon in /birth-chart/'s "No birth time?" section and on
   /rising-sign/'s moon sign card, the armillary sphere on the /tools/ help
   card, twelve candles on the birthday pages' chart form; the localized pages
   that share those components follow. `<dir>` holds the full-size originals
   from the storage branch `claude/art-masters-20261128`; the cuts are in the
-  script. The paintings they replaced stay published and stay in `ART`
-  (`src/lib/art.ts`); since 2026-12-01 (owner-approved) none of the brass paintings is on a
-  page: the profile's Today panel shows `today-sunrise`, its empty
+  script. The profile's Today panel shows `today-sunrise`, its empty
   invitations list shows `profile-invitation-wheels-{720,1200}.webp` (the
   compatibility page's two chart wheels, from `scripts/build-wheel-art.ts`),
   and the compatibility pair pages draw each element's mark in code
   (`src/components/ElementMark.astro`) where the four element medallions
-  stood. Every replaced file stays published. libvips output, so not in
+  stood. libvips output, so not in
   the drift job)
 - `public/assets/birthday/eb-garamond-birthday-date-400-italic.woff2` ← `node
   scripts/build-birthday-date-font.mjs` (the birthday title's date face: the
@@ -441,8 +449,7 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
 - `public/assets/card-art/panel/` and `public/assets/card-art/share/` ←
   `node scripts/build-card-art.mjs` (small AVIF variants retained from the
   earlier inline panels, and JPEGs of the dark twins for the share images;
-  current chat panels use the larger published art files directly. Sources are the sign panels, the
-  cards' own pieces `public/assets/card-art/<name>-720.webp` and the daylight
+  current chat panels use the larger published art files directly. Sources are the sign panels and the daylight
   twins `public/assets/card-art/<key>-light-720.webp`. Build the sign twins
   with the Vespro panels above. The Chinese zodiac share card uses
   `share/chinese-<animal>-1600.jpg` from the animals' 1920px pieces in
@@ -453,7 +460,7 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `public/assets/card-art/share/photo-<key>-1200.jpg` ← `node
   scripts/build-card-art.mjs --photo-masters <dir>`, then `--photo-share`
   (the assistant cards' own pieces since 0.7.0, owner-chosen 2026-12-01 in
-  place of the brass pieces, which stay published and unused: eight
+  place of the retired brass pieces. The folder contains ten
   photographs, dark only, with no daylight twin. `<dir>` holds each generated
   original as `<key>-source.png` and, for the three kept from the site
   (numerology, milestones, sky-calendar), the full-size original from the
@@ -491,7 +498,7 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
 - `public/assets/og/v7/terminal.png` ← `npm run data:og -- --only-terminal-card`
   (Terminal's card: v6's desk from `build-astrofolio-identity.mjs` with the
   lockup's footer row; v6 stays published)
-- `public/assets/og/v8/` (`home-20261214.jpg`, `sign/{slug}.jpg` and
+- `public/assets/og/v8/` (`home-20261210.jpg`, `sign/{slug}.jpg` and
   `horoscope/{slug}[-{surface}].jpg`) ← `npm run data:og -- --only-art-cards`
   (the art share cards, owner-chosen 2026-10-19: the homepage card, which is
   also the site's fallback, cut from the hero poster; the twelve sign guide
@@ -504,9 +511,9 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `verify-og-cards` checks them. The v2 homepage, sign and horoscope cards
   stay published for links already shared, and the run rewrites only the v2
   manifest's fallback line. The homepage card carries the hero's headline
-  (ZOD-449, 2026-12-07) and redraws alone with `--only-home-art-card`; since
-  2026-12-14 it uses the Vespro v7 poster. Prior homepage cards remain published.
-- `public/assets/og/v8/{es,fr,it,pt}/` contains `home-20261214.jpg` and
+  (ZOD-449, 2026-12-07) and redraws alone with `--only-home-art-card`
+  from the v6 clock poster. The Vespro cards remain published.
+- `public/assets/og/v8/{es,fr,it,pt}/` contains `home-20261210.jpg` and
   `sign/{slug}-20261214.jpg`. Use `npm run data:og -- --only-localized-home-art-cards`
   and `npm run data:og -- --only-vespro-guides`. Check localized copy with
   `npx vite-node --script scripts/build-og-art-card-copy.ts --check`.
