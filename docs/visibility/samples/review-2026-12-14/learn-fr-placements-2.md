@@ -36,7 +36,7 @@ Every one of the 36 files, in full (frontmatter, three or four FAQ answers, ever
 | Frontmatter against the `learnTopicsLocalized` placement schema (`kind: placement`, `locale: fr`, planet, sign, FAQ of at least 3) | 36 of 36, and the build loads the collection |
 | Internal links | `/fr/{sign}/` (12 real signs), `/fr/learn/planets/{venus,jupiter,saturn}/`, `/fr/birth-chart/`, `/fr/compatibility/`, `/fr/saturn-return/`. The three planet pages are in `src/content/learn-i18n/fr/planets/` (batch 1) |
 | French typography | narrow no-break space (U+202F) before `: ; ? ! %` and inside « », in the body and in the title, description and FAQ values. The drafts used 643 plain spaces. YAML keys, URLs and link targets are untouched. The converter is idempotent and a second run changes nothing |
-| Section headings | the 24 Jupiter and Saturn files all read « Comment ça se manifeste » (15 files had « cela », « cette position » or « il »); the 12 Venus files read « Comment elle se manifeste » |
+| Section headings | all 36 files read « Comment ça se manifeste » (15 Jupiter and Saturn files had « cela », « cette position » or « il »; the 12 Venus files had « elle », changed after the independent review) |
 
 ## Findings and changes
 
@@ -103,7 +103,6 @@ Every date claim in the Venus articles was recomputed with `astronomy-engine` (a
 
 - **Couple « vous »** in `venus-in-taurus` (« la série que vous aimez tous les deux »): the sentence means the reader and their partner, so « tu » would be wrong.
 - **Household-finance images** (see B), because they mirror the English and give no advice.
-- **Venus gender**: « Comment elle se manifeste » in the 12 Venus files (the planet is feminine) against « Comment ça se manifeste » for Jupiter and Saturn, where « il » read as the planet and a mix of five forms was in use.
 
 ## English-source observations (not fixed here)
 
