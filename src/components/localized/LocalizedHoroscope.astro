@@ -43,7 +43,7 @@ import { labelled } from '../../lib/locale-format';
 import { COPY_FOR_HOROSCOPE } from './today-copy-registry';
 import { horoscopeModule } from '../../lib/locale-expansion/horoscope/modules';
 import { SUN_SIGN_READING_CONFIDENCE } from '../../lib/locale-expansion/confidence';
-import { signPeriodRows } from '../../lib/locale-expansion/sign-period-rows';
+import { signPeriodRows, signSwitchNote } from '../../lib/locale-expansion/sign-period-rows';
 import type { HoroscopeSign } from '../../lib/horoscope-program-types';
 import { named as namedBody } from './today-copy';
 
@@ -140,6 +140,11 @@ const periodLinks = [
   const href = local(link.english);
   return { label: link.label, href, english: href === link.english };
 });
+// The note beside the switch names exactly the periods still in English
+// ("Mes, por ahora en inglés"); Russian, with neither, keeps its line for both.
+const switchNote = locale === 'ru'
+  ? (periodLinks.some((link) => link.english) ? c.periodsNote : '')
+  : signSwitchNote(locale, sign.slug as HoroscopeSign);
 
 // "More for": the longer readings in the English sign page's order, this language's
 // page where the release record has released it, otherwise the English page with
@@ -203,7 +208,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
             ? <a href={link.href} hreflang="en" title={cue?.aria} aria-label={`${link.label}. ${cue?.aria}`}>{link.label}</a>
             : <a href={link.href}>{link.label}</a>)}
         </nav>
-        {periodLinks.some((link) => link.english) && <span class="hzl-periods__note">{c.periodsNote}</span>}
+        {switchNote && <span class="hzl-periods__note">{switchNote}</span>}
       </div>
       <nav class="hzl-signrail" aria-label={c.railLabel}>
         <span class="hzl-signrail__label">{c.railLabel}</span>

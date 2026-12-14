@@ -22,7 +22,7 @@ import { ENGLISH_ONLY_COPY, LOCALE_PATH_PREFIX, localizePath } from '../i18n';
 import { horoscopeHubTeaser } from '../horoscope-page-data';
 import type { HoroscopeSign } from '../horoscope-program-types';
 import { SIGN_SLUGS } from '../signs';
-import type { ToolsHoroscopeLocale } from './english-only-horoscopes';
+import { englishOnlyHoroscopesLine, type ToolsHoroscopeLocale } from './english-only-horoscopes';
 import { localizedMonthlyReading, localizedPeriodReading } from './horoscope/engine';
 import { cap, dayMonthYear, monthYear } from './horoscope/format';
 import { expansionMonth } from './horoscope/month';
@@ -155,4 +155,20 @@ export function signPeriodRows(
       teaser: rowTeaser(locale, opening, note === label ? '' : note, sharedSentences(locale, key, label, note)),
     };
   });
+}
+
+/**
+ * The note beside the sign page's period switch (today, week, month): the
+ * switch labels the record has not released in the language, with the
+ * English-only cue ("Mes, por ahora en inglés"), or nothing when both are
+ * released. It names exactly the held ones, so a held month alone is not
+ * called "week and month".
+ */
+export function signSwitchNote(
+  locale: ToolsHoroscopeLocale,
+  sign: HoroscopeSign,
+  built: (path: string) => boolean = (path) => localizePath(locale, path) !== path,
+): string {
+  const held = (['weekly', 'monthly'] as const).filter((key) => !built(`/horoscopes/${sign}/${key}/`));
+  return englishOnlyHoroscopesLine(locale, held);
 }

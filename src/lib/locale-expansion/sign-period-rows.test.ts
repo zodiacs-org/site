@@ -13,7 +13,7 @@ import { localizedMonthlyReading, localizedPeriodReading } from './horoscope/eng
 import { expansionMonth } from './horoscope/month';
 import { horoscopeModule } from './horoscope/modules';
 import { HOROSCOPE_PERIODS, enabledLocalesForPath, expansionState } from './policy.mjs';
-import { periodKicker, signPeriodRows } from './sign-period-rows';
+import { periodKicker, signPeriodRows, signSwitchNote } from './sign-period-rows';
 
 const LOCALES: ToolsHoroscopeLocale[] = ['es', 'pt', 'fr', 'it'];
 const read = (path: string) => readFileSync(path, 'utf8');
@@ -171,6 +171,30 @@ describe('the translated sign pages’ longer readings', () => {
     for (const key of ['tomorrow', 'weekly', 'love', 'career'] as const) {
       for (const locale of LOCALES) expect(sharedByAll(localOpenings(locale, key)), `${locale} ${key}`).toEqual([]);
     }
+  });
+
+  it('name beside the period switch exactly the periods the record holds in English', () => {
+    const MONTH_ONLY: Record<ToolsHoroscopeLocale, string> = {
+      es: 'Mes, por ahora en inglés',
+      pt: 'Mês, por enquanto em inglês',
+      fr: 'Mois, pour l’instant en anglais',
+      it: 'Mese, per ora in inglese',
+    };
+    for (const locale of LOCALES) {
+      // Batch 7 released both: no note.
+      expect(signSwitchNote(locale, 'leo'), locale).toBe('');
+      const record = JSON.parse(JSON.stringify(publication)) as typeof publication;
+      const entries = record.entries as unknown as { [locale: string]: { [family: string]: object } };
+      entries[locale]['horoscope-monthly'] = { released: false };
+      // The month alone held: the note names the month, not "week and month".
+      expect(signSwitchNote(locale, 'leo', builtUnder(record, locale)), locale).toBe(MONTH_ONLY[locale]);
+      entries[locale]['horoscope-weekly'] = { released: false };
+      expect(signSwitchNote(locale, 'leo', builtUnder(record, locale)), locale).toBe(COPY_FOR_HOROSCOPE[locale].periodsNote);
+    }
+    const page = read('src/components/localized/LocalizedHoroscope.astro');
+    expect(page).toContain(': signSwitchNote(locale, sign.slug as HoroscopeSign);');
+    expect(page).toContain('{switchNote && <span class="hzl-periods__note">{switchNote}</span>}');
+    expect(page).not.toContain('<span class="hzl-periods__note">{c.periodsNote}</span>');
   });
 
   it('print the period page’s own date line', () => {
