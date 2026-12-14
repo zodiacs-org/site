@@ -12,7 +12,7 @@ import {
 } from './sign-card-glide.mjs';
 
 const ROOT = path.resolve(__dirname, '../..');
-const publicFile = (url: string) => path.join(ROOT, 'public', url);
+const publicFile = (url: string) => path.join(ROOT, 'public', url.split('?')[0]);
 const slugs = SIGNS.map((sign) => sign.slug);
 const css = signCardGlideCss({
   slugs,

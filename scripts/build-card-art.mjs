@@ -125,11 +125,12 @@ export async function buildChineseZodiacShareArt() {
   console.log(`Built the Chinese zodiac share art for ${CHINESE_ZODIAC_ART.length} animals (${Math.round(total / 1024)} KB)`);
 }
 
-export async function buildCardArt() {
+export async function buildCardArt({ signsOnly = false } = {}) {
   await mkdir(new URL('public/assets/card-art/panel/', root), { recursive: true });
   await mkdir(new URL('public/assets/card-art/share/', root), { recursive: true });
   let total = 0;
   for (const [key, path] of [...sources, ...lightSources]) {
+    if (signsOnly && !CARD_ART_SIGNS.includes(key.replace(/-light$/, ""))) continue;
     const input = new URL(path, root).pathname;
     for (const width of [400, 480]) {
       const bytes = await sharp(input).resize({ width }).avif({ quality: PANEL_QUALITY, effort: 6 }).toBuffer();
@@ -138,10 +139,12 @@ export async function buildCardArt() {
     }
   }
   for (const [key, path, width] of SHARE_ART) {
+    if (signsOnly && !CARD_ART_SIGNS.includes(key)) continue;
     const share = await shareJpeg(path, { width });
     await writeFile(new URL(`public/assets/card-art/share/${key}-${width}.jpg`, root), share);
     total += share.length;
   }
+  if (signsOnly) return;
   console.log(`Built card art for ${sources.length} pieces and their daylight twins (${Math.round(total / 1024)} KB)`);
   await buildChineseZodiacShareArt();
 }

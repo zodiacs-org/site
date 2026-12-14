@@ -592,7 +592,11 @@ describe('share link pages', () => {
     const horoscope = await (await handleHoroscopeLinkRequest(new Request(`https://zodiacs.org/share/horoscope/?s=leo&d=${TODAY}`))).text();
     expect(horoscope).toContain(`content="https://zodiacs.org/api/og/horoscope-image?s=leo&amp;d=${TODAY}"`);
     expect(horoscope).toMatch(/<h1>Leo horoscope for [A-Z][a-z]+day \d{1,2} [A-Z][a-z]+<\/h1>/u);
-    expect(horoscope).toContain('<a class="cta" href="/horoscopes/">Read your own horoscope</a>');
+    // A shared day lands the friend on the card they were sent, then on their own sign (Send today's card).
+    expect(horoscope).not.toContain('<a class="cta"');
+    expect(horoscope).toContain('<span class="sent-name">Leo</span><span class="sent-to">Sent to you</span>');
+    expect(horoscope).toContain('<h2 id="yours">And yours?</h2><p>Tap your sign for today’s three cards. No birth date needed.</p>');
+    expect([...horoscope.matchAll(/<a href="\/today\/\?sun=([a-z]+)">/gu)].map((match) => match[1])).toEqual([...SHARE_SIGNS]);
     expect(horoscope).toContain(`href="/api/og/horoscope-story?s=leo&amp;d=${TODAY}" download="zodiacs-leo-horoscope-story.jpg"`);
     expect(horoscope).not.toMatch(/[—–]/u);
     // A link that does not match the site's data opens the plain page.
@@ -741,8 +745,11 @@ describe('share link pages', () => {
     expect(date).not.toContain(`<summary>${READING_CONFIDENCE_FAQ.q}</summary>`);
     const day = await (await handleHoroscopeLinkRequest(new Request(`https://zodiacs.org/share/horoscope/?s=leo&d=${TODAY}`))).text();
     expect(day).toContain('Reading confidence 40%.');
+    expect(compat.split(`</p><small>${CONTACT_CONFIDENCE_NOTE}</small>`)).toHaveLength(2);
+    // A shared day's card says its confidence beside its basis, and the page's question explains it.
+    expect(day).toContain('<p class="sent-basis">Sun-sign reading. Reading confidence 40%.</p>');
+    expect(day).not.toContain(`<small>${READING_CONFIDENCE_NOTE}</small>`);
     for (const [html, note] of [[compat, CONTACT_CONFIDENCE_NOTE], [day, READING_CONFIDENCE_NOTE]]) {
-      expect(html.split(`</p><small>${note}</small>`)).toHaveLength(2);
       expect(html).toContain(`<summary>${READING_CONFIDENCE_FAQ.q}</summary><p>${note}</p>`);
     }
     expect(await (await handleCompatibilityLinkRequest(new Request(`https://zodiacs.org/share/compatibility/?${COMPAT}`))).text()).not.toContain('Reading confidence');
@@ -940,6 +947,25 @@ describe('retired links through the deployed entry', () => {
   });
 });
 
+// The Leo–Libra fixture puts Leo on the left. Compare the visible part of its
+// asymmetric glyph to the original and reflected painting. The dark overlay
+// changes brightness, so score the placement of light areas, not exact bytes.
+function expectUprightLeo({ width, data }: ReturnType<typeof decodeJpeg>, panelHeight: number) {
+  const source = decodeJpeg(readFileSync(new URL('../../public/assets/card-art/share/leo-1200.jpg', import.meta.url)));
+  const scale = source.height / panelHeight;
+  let orientation = 0;
+  for (let y = Math.round(panelHeight * 0.30); y < panelHeight * 0.47; y += 2) {
+    const row = Math.round(y * scale) * source.width;
+    for (let x = Math.round(width * 0.145); x < width * 0.275; x += 2) {
+      const u = Math.round(source.width / 2 + (x - width / 4) * scale);
+      const upright = source.data[4 * (row + u)];
+      const mirrored = source.data[4 * (row + source.width - 1 - u)];
+      orientation += data[4 * (y * width + x)] * (upright - mirrored);
+    }
+  }
+  expect(orientation).toBeGreaterThan(0);
+}
+
 describe('share preview images', () => {
   it.each([
     ['compatibility', () => handleCompatibilityImageRequest(new Request(`https://zodiacs.org/api/og/compatibility-image?${COMPAT}`))],
@@ -984,7 +1010,9 @@ describe('share preview images', () => {
     expect(response.headers.get('cache-control')).toBe('no-store, max-age=0');
     expect(response.headers.get('x-robots-tag')).toContain('noindex');
     expect(Array.from(jpeg.subarray(0, 3))).toEqual([0xFF, 0xD8, 0xFF]);
-    const { width, height } = decodeJpeg(jpeg);
+    const image = decodeJpeg(jpeg);
+    if (_label === 'compatibility') expectUprightLeo(image, 630);
+    const { width, height } = image;
     expect([width, height]).toEqual([1200, 630]);
     // The art fills the picture; WhatsApp drops a preview image over 600 KB, and the site keeps a photograph's share card under 300 KB.
     expect(jpeg.byteLength).toBeGreaterThan(40_000);
@@ -1062,7 +1090,9 @@ describe('story pictures', () => {
     expect(response.headers.get('content-type')).toBe('image/jpeg');
     expect(response.headers.get('cache-control')).toBe('no-store, max-age=0');
     expect(response.headers.get('x-robots-tag')).toContain('noindex');
-    const { width, height } = decodeJpeg(jpeg, { maxMemoryUsageInMB: 64 });
+    const image = decodeJpeg(jpeg, { maxMemoryUsageInMB: 64 });
+    if (_label === 'compatibility') expectUprightLeo(image, 800);
+    const { width, height } = image;
     expect([width, height]).toEqual([1080, 1920]);
     expect(jpeg.byteLength).toBeGreaterThan(100_000);
     expect(jpeg.byteLength).toBeLessThan(600_000);
