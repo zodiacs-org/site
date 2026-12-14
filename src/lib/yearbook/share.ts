@@ -35,7 +35,8 @@
 import { DAY_CONFIDENCES, readingConfidence, readingConfidenceText } from '../../ai-tools/reading-confidence.js';
 import { readShareRef, SHARE_SIGNS, type ShareRef, type ShareSign } from '../share-results.js';
 import { scoreTier } from '../year-score/tier.js';
-import { ALMANAC_WORDS as W } from './copy.js';
+import { almanacWords } from './copy.js';
+import type { AlmanacLocale } from './edition.js';
 
 export const YEARBOOK_COVER_SHARE_PATH = '/share/2027-almanac/';
 export const YEARBOOK_COVER_SHARE_IMAGE_PATH = '/api/og/almanac-cover';
@@ -175,8 +176,8 @@ export function yearbookCoverCleanQuery(params: URLSearchParams): string {
 }
 
 /** "Sun in Leo · Moon in Scorpio · Libra rising", as the cover prints it; empty without a settled Sun. */
-export function yearbookCoverSignsLine(cover: Pick<YearbookCover, 'sun' | 'moon' | 'rising'>): string {
-  return W.coverSigns({ sun: cover.sun, moon: cover.sun ? cover.moon : null, rising: cover.sun && cover.moon ? cover.rising : null });
+export function yearbookCoverSignsLine(cover: Pick<YearbookCover, 'sun' | 'moon' | 'rising'>, locale: AlmanacLocale = 'en'): string {
+  return almanacWords(locale).coverSigns({ sun: cover.sun, moon: cover.sun ? cover.moon : null, rising: cover.sun && cover.moon ? cover.rising : null });
 }
 
 /**
@@ -184,12 +185,16 @@ export function yearbookCoverSignsLine(cover: Pick<YearbookCover, 'sun' | 'moon'
  * the reading's confidence label from the one rule, printed apart from the
  * score and the tier.
  */
-export function yearbookCoverBasis(confidence: number): string {
-  return W.shareBasis(readingConfidenceText(confidence));
+export function yearbookCoverBasis(confidence: number, locale: AlmanacLocale = 'en'): string {
+  const W = almanacWords(locale);
+  // English prints the one rule's own label; every other language its approved label for the same number.
+  return W.shareBasis(locale === 'en' ? readingConfidenceText(confidence) : W.confidence(confidence));
 }
 
 /** "My 2027 almanac: 6.6 of 10, a supportive year", the words shared with the link. */
-export function yearbookCoverShareText(cover: Pick<YearbookCover, 'score'>): string {
-  const tier = scoreTier(cover.score).label;
-  return W.shareText(cover.score.toFixed(1), `${tier.charAt(0).toLowerCase()}${tier.slice(1)}`);
+export function yearbookCoverShareText(cover: Pick<YearbookCover, 'score'>, locale: AlmanacLocale = 'en'): string {
+  const W = almanacWords(locale);
+  const tier = scoreTier(cover.score);
+  if (locale !== 'en') return W.shareText(W.decimal(cover.score.toFixed(1)), W.tierInline[tier.key]);
+  return W.shareText(cover.score.toFixed(1), `${tier.label.charAt(0).toLowerCase()}${tier.label.slice(1)}`);
 }

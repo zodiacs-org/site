@@ -12,8 +12,8 @@
  * around it. The hairline draws on once when a month's page arrives
  * (src/styles/yearbook-plate.css), never under reduced motion or in print.
  */
-import { ALMANAC_WORDS as W } from '../../lib/yearbook/copy';
 import { MONTH_SEASON_SIGNS } from '../../lib/yearbook/edition';
+import { useAlmanacWords } from './words';
 
 interface Props {
   /** The month, 0 to 11. */
@@ -25,6 +25,7 @@ interface Props {
 }
 
 export default function ChapterCrest({ index, title, titleId, compact = false }: Props) {
+  const W = useAlmanacWords();
   const sign = MONTH_SEASON_SIGNS[index];
   return (
     <div class={compact ? 'yb-crest yb-crest--compact' : 'yb-crest'} style={`--crest:var(--sign-${sign})`}>

@@ -26,9 +26,10 @@
  * uses the entrance runtime's marks, since it is part of a result.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ALMANAC_WORDS as W, type MonthCharacter } from '../../lib/yearbook/copy';
+import type { MonthCharacter } from '../../lib/yearbook/copy';
 import { MONTH_SEASON_SIGNS } from '../../lib/yearbook/edition';
 import { splinePath } from '../../lib/yearbook/sky-marks';
+import { useAlmanacWords } from './words';
 
 export interface RibbonMonth {
   index: number;
@@ -85,6 +86,7 @@ function runs(months: readonly RibbonMonth[]): RibbonMonth[][] {
 }
 
 export default function CadenceRibbon({ months, eclipses, loops, onPick }: Props) {
+  const W = useAlmanacWords();
   const held = months.filter((month) => month.score !== null);
   const groups = runs(months);
   const drawn = groups.length === 1 && groups[0].length === 1 ? 420 : DRAW_MS;
@@ -148,7 +150,7 @@ export default function CadenceRibbon({ months, eclipses, loops, onPick }: Props
       {reading && <div class="yb-ribbon__readout" aria-hidden="true" data-on={shown >= 0 ? '' : undefined}>
         <span class="yb-ribbon__readout-row">
           <span class="yb-ribbon__readout-name">{W.monthTitle(reading.name)}</span>
-          <span class="yb-ribbon__readout-pace">{reading.score !== null ? W.pace(reading.score.toFixed(1)) : W.season(MONTH_SEASON_SIGNS[reading.index])}</span>
+          <span class="yb-ribbon__readout-pace">{reading.score !== null ? W.pace(W.decimal(reading.score.toFixed(1))) : W.season(MONTH_SEASON_SIGNS[reading.index])}</span>
           <span class="yb-ribbon__readout-character">{reading.character ? W.character[reading.character] : W.sharedTag}</span>
         </span>
         <span class="yb-ribbon__readout-first">{reading.first ?? W.chapterQuiet}</span>
@@ -156,7 +158,7 @@ export default function CadenceRibbon({ months, eclipses, loops, onPick }: Props
       <div class="yb-ribbon__figure">
         <span class="yb-ribbon-go" ref={mark} data-story={story ?? undefined} aria-hidden="true" />
         <ol class="yb-ribbon__values" aria-hidden="true">
-          {months.map((month) => <li key={month.index} style={`--t:${delay(month.index)}ms`}>{month.score === null ? '' : month.score >= 9.95 ? '10' : month.score.toFixed(1)}</li>)}
+          {months.map((month) => <li key={month.index} style={`--t:${delay(month.index)}ms`}>{month.score === null ? '' : month.score >= 9.95 ? '10' : W.decimal(month.score.toFixed(1))}</li>)}
         </ol>
         <div class="yb-ribbon__plot">
           <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={W.ribbonLabel} style={`--draw:${drawn}ms`}>
@@ -219,7 +221,7 @@ export default function CadenceRibbon({ months, eclipses, loops, onPick }: Props
                 ref={(node) => { buttons.current[month.index] = node; }}
                 tabIndex={month.index === active ? 0 : -1}
                 aria-label={month.score !== null && month.character
-                  ? W.ribbonMonth(month.name, month.score.toFixed(1), W.character[month.character].toLowerCase())
+                  ? W.ribbonMonth(month.name, W.decimal(month.score.toFixed(1)), W.characterInline[month.character])
                   : W.ribbonShared(month.name)}
                 data-on={month.index === shown ? '' : undefined}
                 onMouseEnter={() => setShown(month.index)}
@@ -232,7 +234,7 @@ export default function CadenceRibbon({ months, eclipses, loops, onPick }: Props
           </div>
         </div>
         <ol class="yb-ribbon__names" aria-hidden="true">
-          {months.map((month) => <li key={month.index} data-open={month.open ? '' : undefined}>{month.name.slice(0, 3)}</li>)}
+          {months.map((month) => <li key={month.index} data-open={month.open ? '' : undefined}>{W.monthShort[month.index]}</li>)}
         </ol>
       </div>
       <ul class="yb-ribbon__key">

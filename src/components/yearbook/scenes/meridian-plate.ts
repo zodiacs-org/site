@@ -52,6 +52,12 @@ export function setPlateData(next: PlateData): void {
   data = next;
 }
 
+/** The short months and the pattern the cursor's date is written with ("{day} {month}"): the page's language. */
+let cursorWords: { short: readonly string[]; pattern: string } = { short: MONTH_NAMES.map((name) => name.slice(0, 3)), pattern: '{day} {month}' };
+export function setPlateLabels(short: readonly string[], pattern: string): void {
+  cursorWords = { short, pattern };
+}
+
 /** The month a reader points at or has chosen (0 to 11), or -1 to follow the year cursor. */
 export function setPlateFocus(month: number): void {
   focus = month;
@@ -83,7 +89,7 @@ const polar = (radius: number, angle: number) => [CENTER + radius * Math.cos(ang
 function cursorLabel(fraction: number): string {
   const day = Math.min(364, Math.max(0, Math.floor(fraction * 365)));
   const date = new Date(Date.UTC(ALMANAC_YEAR, 0, 1 + day));
-  return `${date.getUTCDate()} ${MONTH_NAMES[date.getUTCMonth()].slice(0, 3)}`;
+  return cursorWords.pattern.replace('{day}', String(date.getUTCDate())).replace('{month}', cursorWords.short[date.getUTCMonth()] ?? '');
 }
 
 function stars(ctx: CanvasRenderingContext2D, t: number, view: SceneView, ink: string) {
