@@ -3,7 +3,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import {
   CATALOG_LOCALES,
   LOCALES,
-  LOCALE_META,
   RELEASED_LOCALES,
   SECTION_LOCALES,
   isCatalogLocale,
@@ -13,6 +12,7 @@ import {
   normalizePageLocale,
   normalizeReleasedLocale,
 } from '../../src/lib/i18n/core';
+import { LOCALE_META } from '../../src/lib/i18n/locale-meta';
 import { STAGED_CATALOG_LOCALES } from '../../src/lib/i18n/staged';
 import { ENGLISH_ONLY_COPY, englishOnlyCue, LOCALE_PATH_PREFIX } from '../../src/lib/i18n';
 import { serverUiMessage, STAGED_UI } from '../../src/lib/i18n/ui/server';

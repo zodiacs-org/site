@@ -1,4 +1,4 @@
-import { LOCALE_META as RELEASED_META, localeHtmlLang as releasedHtmlLang, type Locale, type LocaleMeta } from './core';
+import { LOCALE_META as RELEASED_META, localeHtmlLang as releasedHtmlLang, type Locale, type LocaleMeta } from './core.js';
 
 /**
  * Metadata for every known locale, staged ones included. core.ts keeps its own
