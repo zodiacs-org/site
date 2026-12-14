@@ -264,7 +264,10 @@ const learnTopicsLocalized = defineCollection({
  * page's language, as on the English page.
  */
 const pairsLocalized = defineCollection({
-  loader: glob({ pattern: '**/*.mdx', base: './src/content/pairs-i18n' }),
+  // German (de/) is a staged catalog and its articles are held (ZOD-540): this
+  // schema and the question transform speak only released languages, so de/
+  // stays out until German joins PairLocale. de-pairs.test.ts checks those files.
+  loader: glob({ pattern: ['**/*.mdx', '!de/**'], base: './src/content/pairs-i18n' }),
   schema: z.object({
     signs: z
       .tuple([signEnum, signEnum])

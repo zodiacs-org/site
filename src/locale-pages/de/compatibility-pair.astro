@@ -1,0 +1,42 @@
+---
+// German pair articles (src/content/pairs-i18n/de/), held (ZOD-540).
+//
+// German is a staged catalog (STAGED_CATALOG_LOCALES in src/lib/i18n/staged.ts):
+// the shared sign helpers and the pair panel's wording in compat-i18n.ts do
+// not speak it yet, so LocalizedPairPage cannot render a German page. Every
+// German article is a draft, and the release that adds German to PairLocale
+// and to the locale expansion's publication record replaces this file with
+// the Russian entry's shape (getCollection, then <LocalizedPairPage />).
+//
+// Until then this entry is never injected (no German family is enabled), and
+// if it were, it would build no path. It still asserts what the Russian entry
+// asserts, so a missing or misnamed German article fails loudly.
+import { ALL_PAIRS, pairSlug } from '../../lib/compat';
+
+interface GermanPairModule {
+  frontmatter: { signs: [string, string]; locale: string; draft?: boolean };
+}
+
+export async function getStaticPaths() {
+  const modules = import.meta.glob<GermanPairModule>('../../content/pairs-i18n/de/*.mdx', { eager: true });
+  const entries = Object.entries(modules).map(([file, module]) => ({
+    id: `de/${file.split('/').pop()!.replace(/\.mdx$/u, '')}`,
+    data: module.frontmatter,
+  }));
+  for (const entry of entries) {
+    const expected = `de/${pairSlug(entry.data.signs[0], entry.data.signs[1])}`;
+    if (entry.id !== expected) throw new Error(`Pair file ${entry.id}.mdx declares signs [${entry.data.signs.join(', ')}]; expected ${expected}.mdx`);
+    if (entry.data.locale !== 'de') throw new Error(`Pair file ${entry.id}.mdx declares locale ${entry.data.locale}; expected de`);
+    if (entry.data.draft !== true) throw new Error(`Pair file ${entry.id}.mdx must stay held (draft: true) until German joins the localized pair page`);
+  }
+  const seen = new Set(entries.map((entry) => entry.id));
+  for (const [a, b] of ALL_PAIRS) if (!seen.has(`de/${a}-${b}`)) throw new Error(`Missing de pair article: ${a}-${b}`);
+  // Held: every German article is a draft, so no path is built.
+  return entries
+    .filter((entry) => !entry.data.draft)
+    .map((entry) => ({ params: { pair: pairSlug(entry.data.signs[0], entry.data.signs[1]) }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+throw new Error(`German pair page ${entry.id} is held: it renders through LocalizedPairPage once German joins PairLocale.`);
+---
