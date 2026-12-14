@@ -60,6 +60,23 @@ All by script over every file (`learn-index`, `planets`, `houses`, `aspects`,
 | Dignities | Domizil, Erhöhung, Exil, Fall |
 | Placement headings | "So zeigt es sich" / "Was es zum Lebendigsein braucht" / "Wo es wachsen kann" |
 
+## Repository gates (run on this branch, 2026-12-14)
+
+| Command | Result |
+|---|---|
+| `npm ci` | passed |
+| `npm run build` | passed (exit 0, schema validation 0 errors, bundle budgets pass) |
+| `npm run check` | passed (0 errors, 0 warnings, 122 hints) |
+| `node scripts/check-dist.mjs` | passed (5,825 HTML files, registry intact) |
+| `npm test` | 12,501 passed, **4 failed**, 134 skipped. All four are unrelated to this change, which adds only files under `docs/` |
+
+The four failures: three in `tests/returns-worked-examples.test.ts` ("the preregistration
+commit is in no range of this history": the cloud checkout is a shallow clone, so the
+git history those tests read is missing), and one in
+`scripts/github-actions-trust-contract.test.mjs` (an extra `pr/src/environ` file in the
+sandbox copy). They were not re-run on `main` from this environment; CI on the pull
+request is the check that counts.
+
 ## Numbers the engine fixes
 
 Orbs were read from `ASPECTS` in `src/lib/engine/aspects.ts` (the code that draws the
