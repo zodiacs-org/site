@@ -137,7 +137,11 @@ describe('i18n helpers', () => {
       it: '/it/404/',
       ru: '/ru/404/',
     });
-    expect(alternatePaths('/learn/placements/venus-in-scorpio/')).toBeNull();
+    expect(alternatePaths('/learn/placements/venus-in-scorpio/')).toEqual({
+      en: '/learn/placements/venus-in-scorpio/',
+      es: '/es/learn/placements/venus-in-scorpio/',
+    });
+    expect(alternatePaths('/learn/glossary/')).toBeNull();
   });
 
   it('publishes Russian only on the reviewed core route family', () => {

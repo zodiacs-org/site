@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "id": "learn-closing-chart-2026-12-14",
-  "baseCommit": "7719fce30cb5eaa10c14e3ddf9b0f9f9495b79d7",
+  "id": "learn-es-placements-3-index-test-2026-12-14",
+  "baseCommit": "f98f69c50d645cae79d933b6051b5432258614a5",
   "protectedPaths": [
-    "src/pages/learn/index.astro"
+    "src/lib/i18n/index.test.ts"
   ]
 }
