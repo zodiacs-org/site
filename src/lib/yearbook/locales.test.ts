@@ -248,9 +248,12 @@ describe('the almanac’s languages', () => {
     expect(template).not.toMatch(/import[^;\n]*copy-de|Yearbook2027De/u);
   });
 
-  it('keeps the English page as it was: the one-line page, the site’s own share panel and no language named', () => {
-    expect(readFileSync(resolve('src/pages/2027-yearbook/index.astro'), 'utf8')).toContain('<AlmanacPage />');
+  it('keeps the English page as it was: the one-line page with its own share card, the site’s own share panel and no language named', () => {
+    // Only the English page names a share card; a translated page has none of its own yet.
+    expect(readFileSync(resolve('src/pages/2027-yearbook/index.astro'), 'utf8')).toContain('<AlmanacPage image={OG_EN.yearbook.image} imageAlt={OG_EN.yearbook.alt} />');
     const template = readFileSync(resolve('src/components/yearbook/AlmanacPage.astro'), 'utf8');
+    expect(template).toContain('image={image} imageAlt={imageAlt}');
+    expect(template).not.toContain('OG_EN');
     // A translated page is built but held back from search until its release step (docs/YEARBOOK_2027.md).
     expect(template).toContain('noindex={!english}');
     expect(template).toContain('<Yearbook2027 client:load {...island} />');

@@ -68,7 +68,7 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   the method note and the questions, with its switched words from
   `src/lib/yearbook/page.ts`. `src/pages/2027-yearbook/index.astro` and
   `src/pages/{es,pt,fr,it}/2027-yearbook/index.astro` each only name their
-  language (see "Languages" below).
+  language, and the English one its share card (see "Languages" below).
 - `src/islands/Yearbook2027.tsx`: chooser, almanac (`AlmanacBook`) and tools
   in every build. Print and the calendar file wait, disabled and saying why,
   until every open month has its days (`AlmanacExports`, `printAlmanac`), so

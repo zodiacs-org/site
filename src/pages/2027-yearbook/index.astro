@@ -8,5 +8,6 @@
  * exactly as it was before the other languages arrived.
  */
 import AlmanacPage from '../../components/yearbook/AlmanacPage.astro';
+import { OG_EN } from '../../strings/seo.en.mjs';
 ---
-<AlmanacPage />
+<AlmanacPage image={OG_EN.yearbook.image} imageAlt={OG_EN.yearbook.alt} />

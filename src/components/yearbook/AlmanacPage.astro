@@ -73,15 +73,15 @@ import '../../lib/yearbook/copy-fr';
 import '../../lib/yearbook/copy-it';
 import { almanacPage } from '../../lib/yearbook/page';
 import { plateWords } from '../../lib/yearbook/plate-words';
-import { OG_EN } from '../../strings/seo.en.mjs';
 import '../../styles/calculator.css';
 import '../../styles/sharing-tools.css';
 import '../../styles/return-visits.css';
 import '../../styles/yearbook.css';
 import '../../styles/yearbook-plate.css';
 
-interface Props { locale?: AlmanacPageLocale }
-const { locale = 'en' } = Astro.props;
+/** `image` and `imageAlt`: the page's share card. Only the English page names one (its own); a translated page has none of its own yet and takes the site's. */
+interface Props { locale?: AlmanacPageLocale; image?: string; imageAlt?: string }
+const { locale = 'en', image, imageAlt } = Astro.props;
 const english = locale === 'en';
 const W = almanacWords(locale);
 const path = almanacPath(locale);
@@ -139,7 +139,7 @@ const moreLinks = [
   { path: '/transits/', label: W.moreLinks.transits },
 ].map((link) => ({ label: link.label, ...linkTo(link.path) }));
 ---
-<Base privateSurface clientUi locale={locale} path={path} noindex={!english} title={`${W.pageTitle} | Zodiacs.org`} description={page.description} image={english ? OG_EN.yearbook.image : undefined} imageAlt={english ? OG_EN.yearbook.alt : undefined} jsonLd={page.jsonLd}>
+<Base privateSurface clientUi locale={locale} path={path} noindex={!english} title={`${W.pageTitle} | Zodiacs.org`} description={page.description} image={image} imageAlt={imageAlt} jsonLd={page.jsonLd}>
   <section class="section--tight container yb-page">
     <header class="yb-hero">
       <div class="yb-hero__text">
