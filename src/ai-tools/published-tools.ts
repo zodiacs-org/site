@@ -624,7 +624,19 @@ export function as075(tool: Record<string, unknown>): { tool: Record<string, unk
   return { tool: next, changed };
 }
 
-export const PUBLISHED_TOOLS = PUBLISHED_TOOLS_074.map(tool => as075(tool).tool);
+export const PUBLISHED_TOOLS_075 = PUBLISHED_TOOLS_074.map(tool => as075(tool).tool);
+
+// The hosted artwork update changes only the two copies of each panel address.
+const ART_PANELS: Record<string, string> = {
+  'ui://zodiacs/features-v6.html': 'ui://zodiacs/features-v7.html',
+  'ui://zodiacs/occasions-v13.html': 'ui://zodiacs/occasions-v14.html',
+};
+export const PUBLISHED_TOOLS = PUBLISHED_TOOLS_075.map(tool => {
+  const meta = tool._meta as { ui?: { resourceUri: string } } | undefined;
+  const uri = meta?.ui && ART_PANELS[meta.ui.resourceUri];
+  if (!uri) return tool;
+  return { ...tool, _meta: { ...meta, ui: { ...meta?.ui, resourceUri: uri }, 'openai/outputTemplate': uri } };
+});
 
 /** Undo the candidate wording when comparing archived tools/list responses. */
 export function descriptionWithoutZod075(name: string, description: string): string {

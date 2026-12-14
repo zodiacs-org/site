@@ -288,7 +288,7 @@ Story pictures (owner's picks, 2026-10-18): each share link's page offers
 the top and fades into the void; the lockup sits at 28px in a pill under the
 apps' top bar (296px down); the words end 380px above the bottom, clear of
 the reply bar, with the way to try it and the address. Compatibility shows
-the score as a trophy (A: both panels facing, the discs, a 400px ring, the
+the score as a trophy (linked wheels, the discs, a 400px ring, the
 verdict, the two Sun signs); the sky calendar shows its event as a quote (B: the
 Sky dial, the event in large italic behind a rule); a date, a birthday and a
 horoscope are keepsakes (C), a date keeping its score small, so a low score
@@ -335,12 +335,14 @@ the main action stays on the card's first screen.
 
 Artwork:
 
-- The cards reuse the website redesign's sign panels: the twelve spotlit
-  figures on clockwork dials in `public/assets/sign-art/<sign>-720.webp`.
-  The chart comparison shows both people's Sun signs, the left panel mirrored
-  so the two figures face each other; birthday, famous chart, horoscope and
-  occasions other than weddings show the Sun sign's panel; a cusp birthday
-  shows both signs.
+- Use one painting when a card is about one sign. For a birth chart,
+  show the Sun, Moon and Rising signs with labels. Show the possible Moon
+  signs when birth time matters and leave an unknown Rising sign unknown.
+  A sign pair uses the orbit illustration from the compatibility guide.
+  A comparison of two birth charts and Chart Twins use the linked wheels
+  with the full rims visible above the badges. The wheels are illustrative.
+  A cusp birthday shows candles and both possible sign badges. A solar
+  return shows the Sun. Keep the paintings and their glyphs upright.
 - Where a sign panel does not fit, the cards use their own pieces. Since
   0.7.0 (the owner's picks of 1 December 2026) these are photographs and
   chart wheels in the site's photographic look, not paintings, in
@@ -394,9 +396,7 @@ Artwork:
   There is no plate, radius, hairline, shadow or vignette around the art,
   and no edge of a picture shows. The ramps are set per layout with
   `--fade-l`, `--fade-r`, `--fade-t` and `--fade-b` (shares of the width and
-  height): about a quarter on each side for a single panel; for a pair the
-  outer sides fade wider and the two panels meet across a narrow soft seam,
-  the left one mirrored so the figures face each other. The dark twin is
+  height), about a quarter on each side for a single panel. The dark twin is
   shown at saturate .92 and brightness .86, the daylight twin at saturate
   .94. It is decorative (empty alt, hidden from assistive technology) and
   no text is ever set over it; only the sign discs overlap its faded foot.
