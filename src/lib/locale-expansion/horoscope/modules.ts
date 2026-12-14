@@ -1,9 +1,9 @@
 import type { ExpansionLocale, HoroscopeLocaleModule } from './types';
 
 // Every written locale module in this folder (es.ts, pt.ts, fr.ts, it.ts,
-// ru.ts), each exporting a HoroscopeLocaleModule under its locale's name.
+// ru.ts, de.ts), each exporting a HoroscopeLocaleModule under its locale's name.
 const found = import.meta.glob<Record<string, HoroscopeLocaleModule>>(
-  ['./es.ts', './pt.ts', './fr.ts', './it.ts', './ru.ts'],
+  ['./es.ts', './pt.ts', './fr.ts', './it.ts', './ru.ts', './de.ts'],
   { eager: true },
 );
 

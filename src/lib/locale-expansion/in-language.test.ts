@@ -7,7 +7,7 @@ import type { ExpansionLocale } from './horoscope/types';
 // same language tag as the page's <html lang> (Base.astro reads
 // LOCALE_META[locale].htmlLang), so Portuguese is pt-BR in both places.
 const PAGES = ['LocalizedHoroscopePeriod', 'LocalizedLunationPage', 'LocalizedZodiacDates'];
-const LOCALES: ExpansionLocale[] = ['es', 'pt', 'fr', 'it', 'ru'];
+const LOCALES: ExpansionLocale[] = ['es', 'pt', 'fr', 'it', 'ru', 'de'];
 
 describe('localized expansion pages: JSON-LD inLanguage', () => {
   it.each(PAGES)('%s takes the html lang tag, not the locale key', (page) => {
@@ -21,6 +21,6 @@ describe('localized expansion pages: JSON-LD inLanguage', () => {
     const base = readFileSync(new URL('../../layouts/Base.astro', import.meta.url), 'utf8');
     expect(base).toContain('lang={LOCALE_META[locale].htmlLang}');
     expect(Object.fromEntries(LOCALES.map((locale) => [locale, LOCALE_META[locale].htmlLang])))
-      .toEqual({ es: 'es', pt: 'pt-BR', fr: 'fr', it: 'it', ru: 'ru' });
+      .toEqual({ es: 'es', pt: 'pt-BR', fr: 'fr', it: 'it', ru: 'ru', de: 'de' });
   });
 });

@@ -1,6 +1,6 @@
 {
   "$comment": "Localized pages added by the 2026-11 locale expansion. A family is published only when released is true and reviewer and reviewedAt are set. Held families are not built. PUBLIC_LOCALE_EXPANSION_PREVIEW=1 in the shell builds them as noindex pages outside the sitemaps for review. See docs/visibility/LOCALE-EXPANSION.md.",
-  "updated": "2026-12-13",
+  "updated": "2026-12-14",
   "entries": {
     "es": {
       "horoscope-tomorrow": {
@@ -346,6 +346,74 @@
         "reviewer": null,
         "reviewedAt": null,
         "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
+      }
+    },
+    "de": {
+      "horoscope-daily": {
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "Held for review (ZOD-538): German R1 builds only under PUBLIC_LOCALE_EXPANSION_PREVIEW. Its copy is AI drafted and waits for a native reader and a release batch."
+      },
+      "today": {
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "Held for review (ZOD-538): German R1 builds only under PUBLIC_LOCALE_EXPANSION_PREVIEW. Its copy is AI drafted and waits for a native reader and a release batch."
+      },
+      "horoscope-tomorrow": {
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "Held for review (ZOD-538): German R1 builds only under PUBLIC_LOCALE_EXPANSION_PREVIEW. Its copy is AI drafted and waits for a native reader and a release batch."
+      },
+      "horoscope-weekly": {
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "Held for review (ZOD-538): German R1 builds only under PUBLIC_LOCALE_EXPANSION_PREVIEW. Its copy is AI drafted and waits for a native reader and a release batch."
+      },
+      "horoscope-monthly": {
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "Held for review (ZOD-538): German R1 builds only under PUBLIC_LOCALE_EXPANSION_PREVIEW. Its copy is AI drafted and waits for a native reader and a release batch."
+      },
+      "horoscope-love": {
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "Held for review (ZOD-538): German R1 builds only under PUBLIC_LOCALE_EXPANSION_PREVIEW. Its copy is AI drafted and waits for a native reader and a release batch."
+      },
+      "horoscope-career": {
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "Held for review (ZOD-538): German R1 builds only under PUBLIC_LOCALE_EXPANSION_PREVIEW. Its copy is AI drafted and waits for a native reader and a release batch."
+      },
+      "horoscope-2027": {
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "Held for review (ZOD-538): German R1 builds only under PUBLIC_LOCALE_EXPANSION_PREVIEW. Its copy is AI drafted and waits for a native reader and a release batch."
+      },
+      "full-moon": {
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "Held for review (ZOD-538): German R1 builds only under PUBLIC_LOCALE_EXPANSION_PREVIEW. Its copy is AI drafted and waits for a native reader and a release batch."
+      },
+      "new-moon": {
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "Held for review (ZOD-538): German R1 builds only under PUBLIC_LOCALE_EXPANSION_PREVIEW. Its copy is AI drafted and waits for a native reader and a release batch."
+      },
+      "zodiac-dates": {
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "Held for review (ZOD-538): German R1 builds only under PUBLIC_LOCALE_EXPANSION_PREVIEW. Its copy is AI drafted and waits for a native reader and a release batch."
       }
     }
   }

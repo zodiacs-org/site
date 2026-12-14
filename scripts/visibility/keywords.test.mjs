@@ -78,8 +78,16 @@ describe('keyword tables', () => {
   it('mark candidates as unpublished and held pages with the URL they will have', () => {
     for (const locale of CANDIDATES) {
       for (const row of read(locale)) {
-        expect(row[7], `${locale} ${row[5]}`).toBe('partial');
-        expect(row[6].startsWith(`/${locale}/`)).toBe(false);
+        // A candidate publishes nothing. German builds its horoscope and Moon
+        // families and holds every one (ZOD-538), so those rows carry the URL
+        // they will have; the record test below holds them to the record.
+        if (row[7] === 'held') {
+          expect(locale, `${locale} ${row[5]}`).toBe('de');
+          expect(row[6].startsWith(`/${locale}/`)).toBe(true);
+        } else {
+          expect(row[7], `${locale} ${row[5]}`).toBe('partial');
+          expect(row[6].startsWith(`/${locale}/`)).toBe(false);
+        }
         expect(row[11]).toMatch(/candidate locale/);
       }
     }

@@ -6,14 +6,16 @@
  * drawing itself is byte-for-byte the shared component's.
  */
 import { SIGNS, signName } from '../../lib/signs';
+import { signLabelDe } from '../../lib/locale-expansion/de-terms';
 import type { CatalogLocale } from '../../lib/i18n/core';
 
 interface Props {
-  locale: CatalogLocale;
+  /** German (held) names the signs from the locale expansion's own terms. */
+  locale: CatalogLocale | 'de';
 }
 
 const { locale } = Astro.props;
-const names = new Map(SIGNS.map((sign) => [sign.name, signName(sign, locale)]));
+const names = new Map(SIGNS.map((sign) => [sign.name, locale === 'de' ? signLabelDe(sign) : signName(sign, locale)]));
 const html = (await Astro.slots.render('default')).replace(
   /<title>([^<]*)<\/title>/gu,
   (match, name: string) => (names.has(name) ? `<title>${names.get(name)}</title>` : match),

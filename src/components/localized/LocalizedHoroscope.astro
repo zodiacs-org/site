@@ -29,21 +29,22 @@ import type { Daily } from '../../lib/daily';
 import { PLANET_GLYPH } from '../../lib/glyphs/paths';
 import { dailyReadingFor } from '../../lib/locale-expansion/daily-reading';
 import { formatDate } from '../../lib/i18n/dates';
-import { moonPhaseLabel, planetLabel } from '../../lib/i18n/astrology';
 import { englishOnlyCue } from '../../lib/i18n/english-only';
-import { localizePath, t } from '../../lib/i18n';
+import { localizePath, t, type CatalogLocale, type PageLocale } from '../../lib/i18n';
 import { signArtSrc, signArtSrcset } from '../../lib/sign-art';
-import { SIGNS, elementLabel, modalityLabel, signBySlug, signName } from '../../lib/signs';
-import { signDateRange } from '../../lib/sign-display';
+import { SIGNS, signBySlug } from '../../lib/signs';
+import {
+  degreeMinutes as degreeMinutesIn, elementLabel, englishSeam, modalityLabel, moonPhaseLabel, planetLabel,
+  signArtProps, signDateRange, signLabel, signName,
+} from '../../lib/locale-expansion/labels';
 import { localizedHoroscopeArtCard, signArtCard as localizedSignArtCard } from '../../lib/og-art-cards.mjs';
-import { degreeMinutes } from '../../lib/today-sky';
 import { labelled } from '../../lib/locale-format';
 import { COPY_FOR_HOROSCOPE } from './today-copy-registry';
 import { horoscopeModule } from '../../lib/locale-expansion/horoscope/modules';
 import { SUN_SIGN_READING_CONFIDENCE } from '../../lib/locale-expansion/confidence';
 import { named as namedBody } from './today-copy';
 
-type Locale = 'es' | 'pt' | 'fr' | 'it' | 'ru';
+type Locale = 'es' | 'pt' | 'fr' | 'it' | 'ru' | 'de';
 interface Props {
   locale: Locale;
   signSlug: string;
@@ -55,7 +56,10 @@ const cue = englishOnlyCue(locale);
 const local = (path: string) => localizePath(locale, path);
 const daily = dailyData as Daily;
 const sign = signBySlug(signSlug);
-const name = signName(sign, locale);
+// German (held) says "Sternzeichen Krebs" where a heading or a link names the sign; every other locale's label is its name.
+const name = signLabel(sign, locale);
+const degreeMinutes = (degree: number) => degreeMinutesIn(locale, degree);
+const seam = (href: string, form: 'full' | 'compact' = 'full') => englishSeam(locale, href, form);
 const reading = dailyReadingFor(sign.slug, daily, locale);
 // Every locale's readings carry the reading confidence label (AGENTS.md) in that
 // locale's horoscope chrome; Spanish and Portuguese since ZOD-442 (owner, 2026-12-03).
@@ -65,7 +69,7 @@ const planet = (body: string) => planetLabel(locale, body);
 const named = (body: string) => namedBody(locale, body);
 const listWords = (items: string[]) => (items.length <= 1
   ? items.join('')
-  : `${items.slice(0, -1).join(', ')} ${({ es: 'y', pt: 'e', fr: 'et', it: 'e', ru: 'и' } as const)[locale]} ${items.at(-1)}`);
+  : `${items.slice(0, -1).join(', ')} ${({ es: 'y', pt: 'e', fr: 'et', it: 'e', ru: 'и', de: 'und' } as const)[locale]} ${items.at(-1)}`);
 
 const dateLabel = formatDate(locale, `${daily.date}T12:00:00Z`, {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
@@ -149,11 +153,11 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
   title={c.title(name, titleDate)}
   description={c.description(name, dateLabel, c.notes(reading.lines.length))}
   path={path}
-  locale={locale}
+  locale={locale as PageLocale}
   editionDate={daily.date}
   type="article"
   jsonLd={articleJsonLd}
-  image={locale === 'es' || locale === 'pt' ? localizedHoroscopeArtCard(sign.slug, locale) : localizedSignArtCard(sign.slug, locale === 'ru' ? 'en' : locale)}
+  image={locale === 'es' || locale === 'pt' ? localizedHoroscopeArtCard(sign.slug, locale) : localizedSignArtCard(sign.slug, locale === 'ru' || locale === 'de' ? 'en' : locale)}
   imageAlt={c.imageAlt(name)}
 >
   <link
@@ -168,9 +172,9 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
   <style slot="head" is:inline set:html={focusCss}></style>
   <article class="hzl" style={`--sign:${sign.hue};--hue:${sign.hue}`} data-edition-content="true">
     <header class="hzl-hero">
-      <ArtFrame sign={sign.slug} locale={locale} class="hzl-hero__art" sizes={heroArtSizes} focus="50% 60%" spot="55% 56%" eager />
+      <ArtFrame sign={sign.slug} {...signArtProps(locale, sign.slug)} class="hzl-hero__art" sizes={heroArtSizes} focus="50% 60%" spot="55% 56%" eager />
       <nav class="hzl-crumbs" aria-label={c.crumbsAria}>
-        <a href={local('/horoscopes/')} {...englishAttrs(local('/horoscopes/'))}>{c.crumbs}</a><span aria-hidden="true">/</span><span aria-current="page">{name}</span>
+        <a href={local('/horoscopes/')} {...englishAttrs(local('/horoscopes/'))}>{c.crumbs}{seam(local('/horoscopes/'), 'compact')}</a><span aria-hidden="true">/</span><span aria-current="page">{name}</span>
       </nav>
       <div class="hzl-hero__body">
         <span class="kicker hzl-hero__kicker">{weekdayLabel}</span>
@@ -205,7 +209,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
             style={`--other-sign:${other.hue}`}
           >
             <SignIcon sign={other.slug} size={24} webpOnly fetchPriority="low" class="hzl-signrail__disc" />
-            <span>{signName(other, locale)}</span>
+            <span>{signLabel(other, locale)}</span>
           </a>
         ))}
       </nav>
@@ -232,16 +236,16 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
         <h2 id="reading-heading" class="hzl-note__title">{c.readingTitle(name)}</h2>
 
         <div class="hzl-note__body">
-          <DailyLocaleReading locale={locale} reading={reading} />
+          <DailyLocaleReading locale={locale as CatalogLocale} reading={reading} />
         </div>
         <p class="hzl-confidence" data-reading-confidence><strong>{confidenceChrome.confidence(SUN_SIGN_READING_CONFIDENCE)}</strong>. {confidenceChrome.confidenceNote}</p>
 
         <p class="hzl-note__foot">
           {c.foot(name)}{' '}
-          <a href={local('/methodology/')} {...englishAttrs(local('/methodology/'))}>{c.methodLink}</a>
+          <a href={local('/methodology/')} {...englishAttrs(local('/methodology/'))}>{c.methodLink}{seam(local('/methodology/'))}</a>
         </p>
 
-        {locale !== 'ru' && <ShareRow
+        {locale !== 'ru' && locale !== 'de' && <ShareRow
           text={c.share(name)}
           url={`https://zodiacs.org${path}`}
           locale={locale}
@@ -249,8 +253,8 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
           variant="pills"
         />}
 
-        {locale !== 'ru' && <AskGuideLine lead={c.askLead} locale={locale} />}
-        {locale !== 'ru' && <GuideQuickPrompts prompts={c.prompts(name)} locale={locale} label={c.askLabel} />}
+        {locale !== 'ru' && locale !== 'de' && <AskGuideLine lead={c.askLead} locale={locale} />}
+        {locale !== 'ru' && locale !== 'de' && <GuideQuickPrompts prompts={c.prompts(name)} locale={locale} label={c.askLabel} />}
       </section>
 
       <aside class="hzl-rail" aria-label={c.railAria}>
@@ -277,10 +281,10 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
             ))}
           </ul>
           {alsoSun && <p class="hzl-sky__also">{alsoSun}</p>}
-          <a class="textlink hzl-sky__link" href={local('/today/')} {...englishAttrs(local('/today/'))}>{c.fullSky} <span class="arr" aria-hidden="true">→</span></a>
+          <a class="textlink hzl-sky__link" href={local('/today/')} {...englishAttrs(local('/today/'))}>{c.fullSky}{seam(local('/today/'))} <span class="arr" aria-hidden="true">→</span></a>
         </section>
 
-        <EmailCapture placement="horoscopes" locale={locale} sign={sign.slug} />
+        {locale !== 'de' && <EmailCapture placement="horoscopes" locale={locale} sign={sign.slug} />}
       </aside>
     </div>
 
@@ -331,10 +335,10 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
             {c.ticks.map((tick) => <li>{tick}</li>)}
           </ul>
           <div class="btn-row">
-            <a class="btn btn--primary btn--lg" href={local('/birth-chart/')} {...englishAttrs(local('/birth-chart/'))}>{t(locale, 'getBirthChart')} <span class="orb" aria-hidden="true">↗</span></a>
+            <a class="btn btn--primary btn--lg" href={local('/birth-chart/')} {...englishAttrs(local('/birth-chart/'))}>{t(locale, 'getBirthChart')}{seam(local('/birth-chart/'), 'compact')} <span class="orb" aria-hidden="true">↗</span></a>
             <span class="reassure">{c.reassure[0]}<br />{c.reassure[1]}</span>
           </div>
-          <p class="hzl-cta__saved">{c.saved}<a href={local('/transits/')} {...englishAttrs(local('/transits/'))}>{c.savedLink}</a></p>
+          <p class="hzl-cta__saved">{c.saved}<a href={local('/transits/')} {...englishAttrs(local('/transits/'))}>{c.savedLink}{seam(local('/transits/'))}</a></p>
         </div>
       </div>
     </section>
@@ -352,7 +356,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
             <span class="hzl-go" aria-hidden="true">↗</span>
           </a>
           <a href={local(`/rising-sign/${sign.slug}/`)} {...englishAttrs(local(`/rising-sign/${sign.slug}/`))}>
-            <div><b>{c.moreRising(name)}</b><small>{c.moreRisingNote}</small></div>
+            <div><b>{c.moreRising(name)}{seam(local(`/rising-sign/${sign.slug}/`), 'compact')}</b><small>{c.moreRisingNote}</small></div>
             <p>{c.moreRisingText(name)}</p>
             <span class="hzl-go" aria-hidden="true">→</span>
           </a>
@@ -364,12 +368,12 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
         </nav>
       </div>
       <a class="hzl-guide" href={local(`/${sign.slug}/`)} {...englishAttrs(local(`/${sign.slug}/`))}>
-        <ArtFrame sign={sign.slug} locale={locale} alt="" fade focus="34% 40%" spot="40% 42%" sizes="(min-width: 1021px) 420px, calc(100vw - 40px)" class="hzl-guide__art" />
+        <ArtFrame sign={sign.slug} {...signArtProps(locale, sign.slug)} alt="" fade focus="34% 40%" spot="40% 42%" sizes="(min-width: 1021px) 420px, calc(100vw - 40px)" class="hzl-guide__art" />
         <span class="hzl-guide__cap">
           <span class="kicker">{c.guideKicker}</span>
           <span class="h-3">{c.guideTitle(name)}</span>
           <span class="hzl-guide__copy">{c.guideCopy(name)}</span>
-          <span class="textlink">{c.guideLink(name)} <span class="arr">→</span></span>
+          <span class="textlink">{c.guideLink(name)}{seam(local(`/${sign.slug}/`), 'compact')} <span class="arr">→</span></span>
         </span>
       </a>
     </section>
@@ -392,7 +396,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
                 style={`--sign:${other.hue}`}
               >
                 <SignIcon sign={other.slug} size={44} webpOnly />
-                <b>{signName(other, locale)}</b>
+                <b>{signLabel(other, locale)}</b>
                 <small>{other.slug === sign.slug ? c.readingNow : signDateRange(other, locale)}</small>
               </a>
             </li>
@@ -404,7 +408,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
     <section class="kwrap hzl-section qa hzl-faq" aria-labelledby="faq-heading">
       <div>
         <h2 id="faq-heading" class="h-2">{c.faqTitle(name)}</h2>
-        <p>{c.faqMore}<a href={local('/methodology/')} {...englishAttrs(local('/methodology/'))}>{c.methodLink.toLowerCase()}</a>.</p>
+        <p>{c.faqMore}<a href={local('/methodology/')} {...englishAttrs(local('/methodology/'))}>{locale === 'de' ? c.methodLink : c.methodLink.toLowerCase()}{seam(local('/methodology/'))}</a>.</p>
       </div>
       <div class="kfaq">
         {faq.map(({ q, a }, index) => (

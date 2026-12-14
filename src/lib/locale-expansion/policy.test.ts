@@ -110,7 +110,7 @@ describe('locale expansion publication record', () => {
     for (const families of Object.values(publication.entries)) expect(Object.keys(families)).not.toContain('horoscope-2026');
     const preview = expansionState(publication, { PUBLIC_LOCALE_EXPANSION_PREVIEW: '1' });
     expect(enabledLocalesForPath('/horoscopes/leo/2026/', preview)).toEqual([]);
-    expect(enabledLocalesForPath('/horoscopes/leo/2027/', preview)).toEqual(['es', 'pt', 'fr', 'it', 'ru']);
+    expect(enabledLocalesForPath('/horoscopes/leo/2027/', preview)).toEqual(['es', 'pt', 'fr', 'it', 'ru', 'de']);
   });
 
   it('publishes a reviewed family, and the preview flag only builds held ones', () => {
@@ -187,7 +187,10 @@ describe('locale expansion publication record', () => {
     localeExpansionRoutes(expansionState(publication, { PUBLIC_LOCALE_EXPANSION_PREVIEW: '1' })).hooks['astro:config:setup']({ injectRoute: (route: unknown) => all.push(route) });
     // es and pt already publish the daily family and have no rising or pair entries: 4 routes each.
     // fr and it get the 7 period, daily, Moon and dates routes; ru gets all 9.
-    expect(all).toHaveLength(4 + 4 + 7 + 7 + EXPANSION_ROUTES.length);
+    // German (ZOD-538) holds every one of its families, so its 7 routes build only here, under the flag.
+    expect(all).toHaveLength(4 + 4 + 7 + 7 + EXPANSION_ROUTES.length + 7);
+    expect(all).toContainEqual({ pattern: '/de/horoscopes/[sign]/', entrypoint: './src/locale-pages/de/horoscope-daily.astro' });
+    expect(injected.filter((entry) => (entry as { pattern: string }).pattern.startsWith('/de/'))).toEqual([]);
     expect(all).toContainEqual({ pattern: '/it/horoscopes/[sign]/', entrypoint: './src/locale-pages/it/horoscope-daily.astro' });
   });
 });

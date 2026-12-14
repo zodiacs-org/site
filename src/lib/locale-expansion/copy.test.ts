@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { SIGN_SLUGS } from '../signs';
-import { signDateRange } from '../sign-display';
+import { signDateRange } from './labels';
 import { horoscopeShingleJaccard } from '../horoscope-program';
 import { readingConfidence } from '../../ai-tools/reading-confidence';
 import { HOROSCOPE_MODULES } from './horoscope/modules';
@@ -16,6 +16,7 @@ import { lunations } from './lunation/catalog';
 import { zodiacDatesCopy } from './zodiac-dates/modules';
 import { fr as frDaily } from './daily-copy/fr';
 import { it as itDaily } from './daily-copy/it';
+import { de as deDaily } from './daily-copy/de';
 import { copyProblems } from './copy-rules';
 import type { ExpansionLocale } from './horoscope/types';
 import type { HoroscopeSign } from '../horoscope-program-types';
@@ -115,7 +116,7 @@ for (const [locale, mod] of Object.entries(HOROSCOPE_MODULES) as Array<[Expansio
       }
       const monthly = mod.chrome.title('Capricornio', { surface: 'monthly', from: `${month.month}-01`, through: `${month.month}-28`, month: month.month });
       expect(monthly.length, monthly).toBeLessThanOrEqual(60);
-      expect(mod.chrome.confidence(readingConfidence('sign'))).toMatch(/40[ \u202f]?%/u);
+      expect(mod.chrome.confidence(readingConfidence('sign'))).toMatch(/40[ \u00a0\u202f]?%/u);
       // French keeps the number and "%" together with a narrow no-break space (owner-approved, ZOD-416).
       if (locale === 'fr') expect(mod.chrome.confidence(readingConfidence('sign'))).toBe('Confiance de lecture 40\u202f%');
       if (locale === 'it') {
@@ -156,7 +157,7 @@ for (const [locale, copy] of Object.entries(LUNATION_COPY) as Array<[ExpansionLo
     });
 
     it('prints the reading confidence label with its number', () => {
-      expect(copy.confidence(readingConfidence('sign'))).toMatch(/40 ?%/u);
+      expect(copy.confidence(readingConfidence('sign'))).toMatch(/40[ \u00a0]?%/u);
       if (locale === 'it') {
         expect(copy.confidence(readingConfidence('sign'))).toBe('Fiducia della lettura 40%');
         expect(copy.confidenceNote).not.toMatch(/affidabil|attendibil|accuratezz|precision/iu);
@@ -182,14 +183,15 @@ describe('zodiac dates copy', () => {
   }
 });
 
-describe('fr and it daily page copy', () => {
+describe('fr, it and de daily page copy', () => {
   // What LocalizedToday.astro hands the two functions that take structured
   // arguments: a localized sign and day, and localized planet names.
   const SAMPLE = {
     fr: { sign: 'Sagittaire', date: '22 novembre', a: 'Mars', b: 'Vénus' },
     it: { sign: 'Sagittario', date: '22 novembre', a: 'Marte', b: 'Venere' },
+    de: { sign: 'Schütze', date: '22. November', a: 'Mars', b: 'Venus' },
   } as const;
-  for (const [locale, mod] of [['fr', frDaily], ['it', itDaily]] as const) {
+  for (const [locale, mod] of [['fr', frDaily], ['it', itDaily], ['de', deDaily]] as const) {
     it(`${locale} passes the copy rules on every horoscope, today and hub string`, () => {
       const { today } = mod;
       const sample = SAMPLE[locale];

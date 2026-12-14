@@ -13,8 +13,9 @@ import Base from '../../layouts/Base.astro';
 import ArtFrame from '../ArtFrame.astro';
 import SignIcon from '../SignIcon.astro';
 import { LOCALE_META, localizePath } from '../../lib/i18n';
-import type { Locale } from '../../lib/i18n';
-import { SIGNS, signBySlug, signName } from '../../lib/signs';
+import type { Locale, PageLocale } from '../../lib/i18n';
+import { SIGNS, signBySlug } from '../../lib/signs';
+import { englishSeam, signArtProps, signLabel } from '../../lib/locale-expansion/labels';
 import { signArtCard } from '../../lib/og-art-cards.mjs';
 import { EDITOR_AUTHOR } from '../../lib/editorial';
 import { pageReadingFromProgram } from '../../lib/horoscope-page-data';
@@ -39,7 +40,9 @@ const { locale, signSlug, period } = Astro.props;
 const mod = horoscopeModule(locale);
 const c = mod.chrome;
 const sign = signBySlug(signSlug);
-const name = signName(sign, locale);
+// German (held) says "Sternzeichen Krebs" where a heading or a link names the sign; every other locale's label is its name.
+const name = signLabel(sign, locale);
+const seam = (href: string) => englishSeam(locale, href, 'compact');
 const local = (path: string) => localizePath(locale as Locale, path);
 
 const SURFACE: Record<Exclude<PeriodSlug, 'monthly'>, PeriodSurface> = {
@@ -78,7 +81,7 @@ const canonicalUrl = `https://zodiacs.org${path}`;
 const held = isHeldPreview(locale, englishPath);
 const title = c.title(name, chromeCtx);
 const description = c.description(name, chromeCtx);
-const image = signArtCard(sign.slug, locale === 'ru' ? 'en' : locale);
+const image = signArtCard(sign.slug, locale === 'ru' || locale === 'de' ? 'en' : locale);
 const confidence = SUN_SIGN_READING_CONFIDENCE;
 const heroArtSizes = '(min-width: 761px) 440px, calc(100vw - 32px)';
 
@@ -98,7 +101,7 @@ const switchLinks = PERIODS.map((key) => {
 const otherSigns = SIGNS.map((entry) => {
   const english = `/horoscopes/${entry.slug}/${period}/`;
   const href = local(english);
-  return { slug: entry.slug, name: signName(entry, locale), href, english: href === english, current: entry.slug === sign.slug };
+  return { slug: entry.slug, name: signLabel(entry, locale), href, english: href === english, current: entry.slug === sign.slug };
 });
 const more = [
   { href: local(`/${sign.slug}/`), label: c.signGuide(name) },
@@ -109,6 +112,7 @@ const more = [
 const faq = c.faq(name, chromeCtx.surface);
 const FAQ_HEADING: Record<ExpansionLocale, string> = {
   es: 'Preguntas frecuentes', pt: 'Perguntas frequentes', fr: 'Questions fréquentes', it: 'Domande frequenti', ru: 'Частые вопросы',
+  de: 'Häufige Fragen',
 };
 const jsonLd = [
   {
@@ -155,7 +159,7 @@ const kicker = chromeCtx.surface === 'monthly'
   title={`${title} | Zodiacs.org`}
   description={description}
   path={path}
-  locale={locale}
+  locale={locale as PageLocale}
   image={image}
   imageAlt={c.h1(name, chromeCtx)}
   type="article"
@@ -164,7 +168,7 @@ const kicker = chromeCtx.surface === 'monthly'
 >
   <article class="hzp" style={`--sign:${sign.hue};--hue:${sign.hue}`}>
     <header class="hzp-hero">
-      <ArtFrame sign={sign.slug} locale={locale === 'ru' ? 'en' : locale} class="hzp-hero__art" sizes={heroArtSizes} focus="50% 60%" spot="55% 56%" eager />
+      <ArtFrame sign={sign.slug} {...(locale === 'ru' ? { locale: 'en' as const } : signArtProps(locale, sign.slug))} class="hzp-hero__art" sizes={heroArtSizes} focus="50% 60%" spot="55% 56%" eager />
       <div class="hzp-hero__text">
       <nav class="hzp-crumbs" aria-label={c.crumbs}>
         <a href={local('/horoscopes/')}>{c.crumbs}</a><span aria-hidden="true">/</span>
@@ -182,7 +186,7 @@ const kicker = chromeCtx.surface === 'monthly'
     <div class="kwrap">
       <nav class="hzp-seg" aria-label={c.switchAria}>
         {switchLinks.map((link) => link.english
-          ? <a href={link.href} hreflang="en">{link.label}</a>
+          ? <a href={link.href} hreflang="en">{link.label}{seam(link.href)}</a>
           : <a href={link.href} aria-current={link.current ? 'page' : undefined}>{link.label}</a>)}
       </nav>
     </div>
@@ -208,13 +212,13 @@ const kicker = chromeCtx.surface === 'monthly'
     <section class="kwrap hzp-more" aria-labelledby="hzp-more-heading">
       <div class="section-head"><h2 id="hzp-more-heading" class="h-2">{c.moreHeading}</h2></div>
       <ul class="hzp-more__list">
-        {more.map((link) => <li><a class="tile" href={link.href} hreflang={link.english ? 'en' : undefined}>{link.label}</a></li>)}
+        {more.map((link) => <li><a class="tile" href={link.href} hreflang={link.english ? 'en' : undefined}>{link.label}{seam(link.href)}</a></li>)}
       </ul>
       <h3 class="h-3">{c.otherSigns}</h3>
       <nav class="hzp-signs" aria-label={c.otherSigns}>
         {otherSigns.map((entry) => (
           <a href={entry.href} hreflang={entry.english ? 'en' : undefined} aria-current={entry.current ? 'page' : undefined}>
-            <SignIcon sign={entry.slug} size={20} /><span>{entry.name}</span>
+            <SignIcon sign={entry.slug} size={20} /><span>{entry.name}{seam(entry.href)}</span>
           </a>
         ))}
       </nav>

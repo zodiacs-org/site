@@ -17,7 +17,14 @@ import { fontCoverage } from './font-coverage.mjs';
 describe('new locale candidates', () => {
   it('are prepared but not published anywhere', () => {
     for (const code of CANDIDATE_CODES) {
-      expect(Object.keys(publication.entries)).not.toContain(code);
+      // German names its R1 horoscope, daily, Moon and zodiac dates families
+      // (ZOD-538), every one held: built only under the preview flag, never
+      // released by this record.
+      if (code === 'de') {
+        expect(Object.values(publication.entries.de).every((entry) => entry.released === false)).toBe(true);
+      } else {
+        expect(Object.keys(publication.entries)).not.toContain(code);
+      }
       expect(CATALOG_LOCALES as readonly string[]).not.toContain(code);
       expect(RELEASED_LOCALES as readonly string[]).not.toContain(code);
       expect(SECTION_LOCALES as readonly string[]).not.toContain(code);
@@ -28,7 +35,7 @@ describe('new locale candidates', () => {
 
   it('register only the chosen locale (German, R0), for catalog lookup alone', () => {
     // A registered candidate is declared and has a staged catalog, but no
-    // route list, publication entry or hreflang entry names it (above), and
+    // route list, released publication entry or hreflang entry names it (above), and
     // src/lib/i18n/ui/de.test.ts holds that no /de/ route resolves.
     const registered = CANDIDATE_CODES.filter((code) => (LOCALES as readonly string[]).includes(code));
     expect(registered).toEqual(['de']);

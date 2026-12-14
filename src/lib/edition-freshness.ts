@@ -1,14 +1,14 @@
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
 
 /** The locales whose daily pages carry an edition, each with its dated wording below. */
-export type EditionLocale = 'en' | 'es' | 'pt' | 'fr' | 'it' | 'ru';
+export type EditionLocale = 'en' | 'es' | 'pt' | 'fr' | 'it' | 'ru' | 'de';
 
 /**
  * The same Intl locales as LOCALE_META in src/lib/i18n/core.ts, so a dated
  * label reads exactly like the date the page already prints. Kept here
  * rather than imported: the drives load this file in plain Node.
  */
-const EDITION_INTL_LOCALE: Record<EditionLocale, string> = { en: 'en-US', es: 'es-419', pt: 'pt-BR', fr: 'fr-FR', it: 'it-IT', ru: 'ru-RU' };
+const EDITION_INTL_LOCALE: Record<EditionLocale, string> = { en: 'en-US', es: 'es-419', pt: 'pt-BR', fr: 'fr-FR', it: 'it-IT', ru: 'ru-RU', de: 'de-DE' };
 
 function parsedUtcDate(value: string): Date | null {
   if (!ISO_DATE.test(value)) return null;
@@ -154,6 +154,26 @@ const RUSSIAN_RULES: readonly EditionRule[] = [
   [/(?<!\p{L})сегодня(?!\p{L})/gu, '{date}'],
 ];
 
+// The German daily pages (R1 of the German locale, held until released) say
+// "heute" in their copy (src/lib/locale-expansion/daily-copy/de.ts) and in
+// the reading templates of src/lib/locale-expansion/daily-de.ts, and never
+// the adjective "heutig". German word order lets "am 14. Dezember 2026" stand
+// exactly where "heute" stood ("Der Mond zieht am 14. Dezember 2026 durch",
+// "Am 14. Dezember 2026 wechselt Mars"), so after the reviewed phrases two
+// last rules date every other occurrence. Krebs, Jungfrau and Waage carry
+// "Sternzeichen" in a heading.
+const GERMAN_SIGNS = 'Widder|Stier|Zwillinge|Krebs|Löwe|Jungfrau|Waage|Skorpion|Schütze|Steinbock|Wassermann|Fische';
+
+const GERMAN_RULES: readonly EditionRule[] = [
+  [/^(\s*)Heute(\s*)$/gu, '$1Der Himmel am {date}$2'],
+  [new RegExp(`^(\\s*)((?:Sternzeichen )?(?:${GERMAN_SIGNS})) heute(\\s*)$`, 'gu'), '$1$2, {date}$3'],
+  // "Am 14. Dezember lesen" would read as an instruction for that day.
+  [/(?<!\p{L})Heute lesen →/gu, 'Ausgabe vom {date} lesen →'],
+  [/(?<!\p{L})von heute(?!\p{L})/gu, 'vom {date}'],
+  [/(?<!\p{L})Heute(?!\p{L})/gu, 'Am {date}'],
+  [/(?<!\p{L})heute(?!\p{L})/gu, 'am {date}'],
+];
+
 const FRENCH_TITLE_RULES: readonly EditionRule[] = [
   [/\baujourd’hui, /gu, 'du '],
 ];
@@ -162,6 +182,12 @@ const FRENCH_TITLE_RULES: readonly EditionRule[] = [
 // the title keeps the date: "Лев: гороскоп на 9 ноября | Zodiacs.org".
 const RUSSIAN_TITLE_RULES: readonly EditionRule[] = [
   [/ на сегодня, /gu, ' на '],
+];
+
+// The German tab titles say "heute" beside the edition's date; dated, the
+// title keeps the date: "Horoskop Widder vom 14. Dezember | Zodiacs.org".
+const GERMAN_TITLE_RULES: readonly EditionRule[] = [
+  [/ heute, /gu, ' vom '],
 ];
 
 const ITALIAN_TITLE_RULES: readonly EditionRule[] = [
@@ -222,6 +248,7 @@ export function editionRules(locale: string): readonly EditionRule[] | null {
   if (locale === 'fr') return FRENCH_RULES;
   if (locale === 'it') return ITALIAN_RULES;
   if (locale === 'ru') return RUSSIAN_RULES;
+  if (locale === 'de') return GERMAN_RULES;
   return null;
 }
 
@@ -247,6 +274,7 @@ export function editionTitleRules(locale: string): readonly EditionRule[] {
   if (locale === 'fr') return FRENCH_TITLE_RULES;
   if (locale === 'it') return ITALIAN_TITLE_RULES;
   if (locale === 'ru') return RUSSIAN_TITLE_RULES;
+  if (locale === 'de') return GERMAN_TITLE_RULES;
   return [];
 }
 
