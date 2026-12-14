@@ -122,3 +122,25 @@ ZOD-506 translates them. No link carries birth data.
 2. A native French read.
 3. Flip `draft: false`, add the 48 pages to the release record and the
    French sitemap and hreflang sets, and settle the two English points above.
+
+## Independent review round (same day)
+
+An independent review of all 48 drafts passed schema, typography, U+202F
+spacing, dignities and the boundary scan, and asked for these changes, made in
+a third commit:
+
+- Moon in Pisces: "c'est pourquoi le chagrin ... et qu'un roman" became
+  "c'est pour cela que le chagrin ... et qu'un roman" (the "que" clause needs
+  "c'est pour cela que").
+- Mars in Cancer: "Compare vos thèmes ... le tien" became "Compare les
+  thèmes" (no vous and tu mix).
+- The six Moon "In relationships" sections (Gemini, Leo, Libra, Sagittarius,
+  Capricorn, Aquarius) all read "Dans les relations" (they were "En amour",
+  "En amour et en amitié" and "Dans les relations"; "En amour" is narrower
+  than the English and clashes with the Venus pages).
+- Sun in Leo: "sur la cuspide" became "à la limite".
+- Mars in Scorpio: "l'attribution d'origine" became "la maîtrise
+  traditionnelle".
+
+Mars in Virgo's closing "Compare vos thèmes ... pour vérifier la traduction"
+has no "le tien" after it, so it was left as written.
