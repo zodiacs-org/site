@@ -2,7 +2,7 @@
 
 Reviewer: an AI review pass, reading as a demanding native editor would. It did not write the original copy; it wrote the fixes below, so those fixes have had no second read. This is not a review by a native speaker.
 
-**Release status.** Not released by this review. The new Moon family (`new-moon`) has never been released in Spanish; this is its first release review. The full Moon family has one released page, `/es/full-moon/2026-12-24/` (released 2026-12-03, ZOD-390, reviewed in [review-2026-12-01/es.md](../review-2026-12-01/es.md)). Stage 2 of ZOD-493 releases `/es/new-moon/2027-01-07/` and `/es/full-moon/2027-01-22/` through `paths` in `src/data/locale-expansion-publication.json`. Both families cover 62 dates from 2026 to 2030 and later batches add dates, so the writer was read for every date, not only the two pages.
+**Status: released on 2026-12-14 (ZOD-493 stage 2), AI reviewed.** Stage 1 fixed the copy at the source; stage 2 released `/es/new-moon/2027-01-07/` and `/es/full-moon/2027-01-22/` through `paths` in `src/data/locale-expansion-publication.json` (reviewType `ai`, reviewedAt 2026-12-14). The `new-moon` entry lists only `/new-moon/2027-01-07/`, and the `full-moon` entry lists `/full-moon/2026-12-24/` (released 2026-12-03, ZOD-390, reviewed in [review-2026-12-01/es.md](../review-2026-12-01/es.md), its copy read again here) and `/full-moon/2027-01-22/`; every other Moon date stays held. The new Moon family had never been released in Spanish; this was its first release review. Both families cover 62 dates from 2026 to 2030 and later batches add dates, so the writer was read for every date, not only the two pages.
 
 ## What was read
 
@@ -40,7 +40,7 @@ A script compared all 124 built Spanish pages with their English twins (date in 
 
 The tú register, "a la 01:28" and "a las 20:24", "en la España peninsular, que en esa fecha va una hora por delante de UTC", "Confianza de lectura 40%" and the sign prepositions ("a 17°18′ de Capricornio", "En Capricornio") are right. Titles are 50 characters or fewer before the site name, descriptions 160 or fewer. No dashes or leftover English, nothing about money advice, betting, health or guarantees, nothing romantic about minors.
 
-**The live page.** `/es/full-moon/2026-12-24/` does not change: the full Moon reading, the lead and the FAQ are as released, and the eclipse note and the Sagittarius topic do not reach it.
+**The live page.** `/es/full-moon/2026-12-24/` changes in one place, with the release: its next full Moon link goes to `/es/full-moon/2027-01-22/` in place of the English page, without the English-only `hreflang`. The full Moon reading, the lead and the FAQ are as released, and the eclipse note and the Sagittarius topic do not reach it.
 
 ## Found and not changed
 

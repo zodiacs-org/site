@@ -2,7 +2,7 @@
 
 Reviewer: an AI review pass, reading as a demanding native editor would (Italian as the site writes it: tu, articulated prepositions, "1°" for the first of a month). It did not write the original copy; it wrote the fixes below, so those fixes have had no second read. This is not a review by a native speaker.
 
-**Release status.** Not released by this review. The new Moon family (`new-moon`) has never been released in Italian; this is its first release review. The full Moon family has one released page, `/it/full-moon/2026-12-24/` (released 2026-12-03, ZOD-390, reviewed in [review-2026-12-01/it.md](../review-2026-12-01/it.md)). Stage 2 of ZOD-493 releases `/it/new-moon/2027-01-07/` and `/it/full-moon/2027-01-22/` through `paths` in `src/data/locale-expansion-publication.json`. Both families cover 62 dates from 2026 to 2030 and later batches add dates, so the writer was read for every date, not only the two pages.
+**Status: released on 2026-12-14 (ZOD-493 stage 2), AI reviewed.** Stage 1 fixed the copy at the source; stage 2 released `/it/new-moon/2027-01-07/` and `/it/full-moon/2027-01-22/` through `paths` in `src/data/locale-expansion-publication.json` (reviewType `ai`, reviewedAt 2026-12-14). The `new-moon` entry lists only `/new-moon/2027-01-07/`, and the `full-moon` entry lists `/full-moon/2026-12-24/` (released 2026-12-03, ZOD-390, reviewed in [review-2026-12-01/it.md](../review-2026-12-01/it.md), its copy read again here) and `/full-moon/2027-01-22/`; every other Moon date stays held. The new Moon family had never been released in Italian; this was its first release review. Both families cover 62 dates from 2026 to 2030 and later batches add dates, so the writer was read for every date, not only the two pages.
 
 ## What was read
 
@@ -42,7 +42,7 @@ A script compared all 124 built Italian pages with their English twins (date in 
 
 The tu register, the articulated prepositions ("a 17°18′ del Capricorno", "dell’Acquario", "dei Pesci"), "In Capricorno", "Fiducia della lettura 40%" and "ora solare" and "ora legale" are right. Titles are 50 characters or fewer before the site name, descriptions 160 or fewer. No dashes or leftover English, nothing about money advice, betting, health or guarantees, nothing romantic about minors.
 
-**The live page.** `/it/full-moon/2026-12-24/` changes in its reading: "… e dire ad alta voce ciò che sai già." (was "quello che sai già") and "Non serve prendere grandi decisioni quel giorno stesso: la Luna piena fa luce, e nella settimana che segue puoi aggiustare le cose con calma." (was "Non serve prendere grandi decisioni proprio quel giorno: la Luna piena porta chiarezza, e la settimana dopo serve ad aggiustare le cose con calma."). Its dates are not on the first of a month, so fix 5 does not reach it.
+**The live page.** `/it/full-moon/2026-12-24/` changes in its reading: "… e dire ad alta voce ciò che sai già." (was "quello che sai già") and "Non serve prendere grandi decisioni quel giorno stesso: la Luna piena fa luce, e nella settimana che segue puoi aggiustare le cose con calma." (was "Non serve prendere grandi decisioni proprio quel giorno: la Luna piena porta chiarezza, e la settimana dopo serve ad aggiustare le cose con calma."). Its dates are not on the first of a month, so fix 5 does not reach it. With the release, its next full Moon link also goes to `/it/full-moon/2027-01-22/` in place of the English page.
 
 ## Found and not changed
 

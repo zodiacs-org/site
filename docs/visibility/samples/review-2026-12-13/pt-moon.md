@@ -2,7 +2,7 @@
 
 Reviewer: an AI review pass, reading as a demanding native editor would (Brazilian Portuguese as the site writes it, with você). It did not write the original copy; it wrote the fixes below, so those fixes have had no second read. This is not a review by a native speaker.
 
-**Release status.** Not released by this review. The new Moon family (`new-moon`) has never been released in Portuguese; this is its first release review. The full Moon family has one released page, `/pt/full-moon/2026-12-24/` (released 2026-12-03, ZOD-390, reviewed in [review-2026-12-01/pt.md](../review-2026-12-01/pt.md)). Stage 2 of ZOD-493 releases `/pt/new-moon/2027-01-07/` and `/pt/full-moon/2027-01-22/` through `paths` in `src/data/locale-expansion-publication.json`. Both families cover 62 dates from 2026 to 2030 and later batches add dates, so the writer was read for every date, not only the two pages.
+**Status: released on 2026-12-14 (ZOD-493 stage 2), AI reviewed.** Stage 1 fixed the copy at the source; stage 2 released `/pt/new-moon/2027-01-07/` and `/pt/full-moon/2027-01-22/` through `paths` in `src/data/locale-expansion-publication.json` (reviewType `ai`, reviewedAt 2026-12-14). The `new-moon` entry lists only `/new-moon/2027-01-07/`, and the `full-moon` entry lists `/full-moon/2026-12-24/` (released 2026-12-03, ZOD-390, reviewed in [review-2026-12-01/pt.md](../review-2026-12-01/pt.md), its copy read again here) and `/full-moon/2027-01-22/`; every other Moon date stays held. The new Moon family had never been released in Portuguese; this was its first release review. Both families cover 62 dates from 2026 to 2030 and later batches add dates, so the writer was read for every date, not only the two pages.
 
 ## What was read
 
@@ -41,7 +41,7 @@ A script compared all 124 built Portuguese pages with their English twins (date 
 
 The você register, "à 01:28" and "às 20:24", "No horário de Brasília", "Confiança da leitura 40%" and the sign prepositions ("a 17°18′ de Capricórnio", "Em Capricórnio") are right. Titles are 50 characters or fewer before the site name, descriptions 160 or fewer. No dashes or leftover English, nothing about money advice, betting, health or guarantees, nothing romantic about minors.
 
-**The live page.** `/pt/full-moon/2026-12-24/` changes in one place: the breadcrumb reads "Calendário lunar" where it read "Calendário de luas cheias", in the visible link, its `aria-label` and the structured data's breadcrumb. Nothing else on it changes.
+**The live page.** `/pt/full-moon/2026-12-24/` changes in two places. The review's fix: the breadcrumb reads "Calendário lunar" where it read "Calendário de luas cheias", in the visible link, its `aria-label` and the structured data's breadcrumb. With the release, its next full Moon link goes to `/pt/full-moon/2027-01-22/` in place of the English page. Nothing else on it changes.
 
 ## Found and not changed
 

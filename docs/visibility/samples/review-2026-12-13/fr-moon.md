@@ -2,7 +2,7 @@
 
 Reviewer: an AI review pass, reading as a demanding native editor would (French as the site writes it: tu, "Nouvelle Lune" and "Pleine Lune" with capitals, the narrow no-break space before high punctuation). It did not write the original copy; it wrote the fixes below, so those fixes have had no second read. This is not a review by a native speaker.
 
-**Release status.** Not released by this review. The new Moon family (`new-moon`) has never been released in French; this is its first release review. The full Moon family has one released page, `/fr/full-moon/2026-12-24/` (released 2026-12-03, ZOD-390, reviewed in [review-2026-12-01/fr.md](../review-2026-12-01/fr.md)). Stage 2 of ZOD-493 releases `/fr/new-moon/2027-01-07/` and `/fr/full-moon/2027-01-22/` through `paths` in `src/data/locale-expansion-publication.json`. Both families cover 62 dates from 2026 to 2030 and later batches add dates, so the writer was read for every date, not only the two pages.
+**Status: released on 2026-12-14 (ZOD-493 stage 2), AI reviewed.** Stage 1 fixed the copy at the source; stage 2 released `/fr/new-moon/2027-01-07/` and `/fr/full-moon/2027-01-22/` through `paths` in `src/data/locale-expansion-publication.json` (reviewType `ai`, reviewedAt 2026-12-14). The `new-moon` entry lists only `/new-moon/2027-01-07/`, and the `full-moon` entry lists `/full-moon/2026-12-24/` (released 2026-12-03, ZOD-390, reviewed in [review-2026-12-01/fr.md](../review-2026-12-01/fr.md), its copy read again here) and `/full-moon/2027-01-22/`; every other Moon date stays held. The new Moon family had never been released in French; this was its first release review. Both families cover 62 dates from 2026 to 2030 and later batches add dates, so the writer was read for every date, not only the two pages.
 
 ## What was read
 
@@ -41,7 +41,7 @@ A script compared all 124 built French pages with their English twins (date in t
 
 The tu register, "à 17°18′ du Capricorne", "En Capricorne", "1er" for the first of a month, "heure d’hiver" and "heure d’été" and "Confiance de lecture 40 %" are right. Titles are 50 characters or fewer before the site name, descriptions 160 or fewer. No dashes or leftover English, nothing about money advice, betting, health or guarantees, nothing romantic about minors.
 
-**The live page.** `/fr/full-moon/2026-12-24/` changes in three ways: the narrow no-break space before every ":" "?" and "%" (title, lead, the second reading paragraph, all twelve sign notes, the confidence line and the three FAQ questions; the words do not change); the reading's second sentence is now "Elle invite à constater des résultats, à finir ce qui traînait et à dire tout haut ce que tu sais déjà."; and the calendar link reads "Calendrier des pleines lunes".
+**The live page.** `/fr/full-moon/2026-12-24/` changes in three ways: the narrow no-break space before every ":" "?" and "%" (title, lead, the second reading paragraph, all twelve sign notes, the confidence line and the three FAQ questions; the words do not change); the reading's second sentence is now "Elle invite à constater des résultats, à finir ce qui traînait et à dire tout haut ce que tu sais déjà."; and the calendar link reads "Calendrier des pleines lunes". With the release, its next full Moon link also goes to `/fr/full-moon/2027-01-22/` in place of the English page.
 
 ## Found and not changed
 
