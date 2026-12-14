@@ -472,12 +472,11 @@ const OWNER_TRUST_COPY_HASHES = new Set([
   "cb044b723d7e6bc78bbe81e657b810f664bc5868703b6734e6560ff5b4068222",
   "c4a8335606375cfb8e5a24918341227d158ab1cc4e48ae4c8d5f3c198fe6562c",
   "9ad50a1c139b62f50049f489cd65624fb5d8df1795b8a05039300504f6eeff08",
-  // PENDING Dias's approval (ZOD-514): the two Turkish trust strings the
-  // scanner needs a pass for, pinned to the AI draft in
-  // docs/i18n/staging/tr/catalog.json (trustFreeAnswer, trustGamesIndependent).
-  // trustGamesScore also needs his yes but carries no flagged word. Do not
-  // merge the Turkish foundation until he approves the wording; if he changes
-  // it, replace these two hashes with the hashes of his text.
+  // Turkish owner trust strings (approved by delegation, recorded on ZOD-514 and
+  // ZOD-416, 2026-12-14): trustFreeAnswer and trustGamesIndependent, pinned to
+  // the text in src/lib/i18n/ui/tr.ts. trustGamesScore is approved too but
+  // carries no flagged word, so it needs no hash. A change to any of the three
+  // needs a new approval and new hashes.
   "b132205cf010f825712a510f70edb9ad9dea486758a0a27a40c32fd9fdc80d69",
   "076196b25a51bc8121157c0d0c15171dd6c740c131879f44b50124cea5a484e9"
 ]);
