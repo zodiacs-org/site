@@ -426,10 +426,11 @@ Artwork:
   Use `--photo-masters <dir> --only <key>` and `--photo-share --only <key>`,
   then check the panel and share image budgets. Document the source in
   `docs/platform/zodiacs-ai/CARD-ART.md`.
-- Share images are dark, so they use the dark twins. Since the owner's
-  2026-10-18 pick the art runs across the whole picture: one piece, or the
-  two sign panels side by side, the left one mirrored so the figures face
-  each other, meeting across a soft dark seam. Each panel keeps the site's
+- Each share image uses one full-width illustration. Use linked wheels
+  for comparisons and invitations, a single wheel for Big Three and cusp
+  birthdays, and individual sign paintings for single-sign readings.
+  On compatibility guides and their link previews the orbit drawing
+  shows each sign once. The full-width share backgrounds keep the site's
   oval spotlight (ArtFrame's radial vignette), and a shade from the left
   (.94 of the void at the edge, .72 at 42% of the width, .1 from three
   quarters on) carries the words. This is the one place type sits over

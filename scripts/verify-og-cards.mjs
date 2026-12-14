@@ -47,6 +47,9 @@ import {
   CHINESE_ZODIAC_ART_CARDS_MAX_TOTAL_BYTES,
   PAIR_ART_CARD_DIR,
   PAIR_ART_CARDS,
+  ORBIT_PAIR_DIR,
+  ORBIT_PAIR_MAX_TOTAL_BYTES,
+  VESPRO_PAIR_ART_CARDS,
   PAIR_ART_CARDS_MAX_TOTAL_BYTES,
   SIGN_PAINTING_ART_CARD_DIR,
   SIGN_PAINTING_ART_CARDS,
@@ -287,8 +290,9 @@ await validatePng(wingCard, { unique: false, base: wingOut, label: `historical v
 // and the 12 Chinese zodiac animal cards sit in folders of their own, each
 // under its own ceiling. Since 2026-12-10 the pair folder here holds the 78
 // pair cards on the earlier sign paintings, kept for links already shared;
-// the pages show the pair cards in v10, checked below.
+// the pages show the orbit cards in v11, checked below.
 const ART_FAMILIES = [
+  { label: 'orbit pair', dir: ORBIT_PAIR_DIR, cards: PAIR_ART_CARDS, ceiling: ORBIT_PAIR_MAX_TOTAL_BYTES, bytes: 0 },
   { label: 'earlier sign pair', dir: PAIR_ART_CARD_DIR, cards: REPLACED_PAIR_ART_CARDS, ceiling: PAIR_ART_CARDS_MAX_TOTAL_BYTES, bytes: 0 },
   { label: 'cusp birthday', dir: BIRTHDAY_ART_CARD_DIR, cards: [...BIRTHDAY_ART_CARDS, ...REPLACED_BIRTHDAY_ART_CARDS], ceiling: BIRTHDAY_ART_CARDS_MAX_TOTAL_BYTES, bytes: 0 },
   { label: 'Chinese zodiac animal', dir: CHINESE_ZODIAC_ART_CARD_DIR, cards: CHINESE_ZODIAC_ART_CARDS, ceiling: CHINESE_ZODIAC_ART_CARDS_MAX_TOTAL_BYTES, bytes: 0 },
@@ -341,6 +345,7 @@ try {
     }
   };
   await walk(resolve(root, `public${ART_CARD_DIR}`), ART_CARD_DIR);
+  await walk(resolve(root, `public${ORBIT_PAIR_DIR}`), ORBIT_PAIR_DIR);
   const expectedArt = [...priorGuides, ...ART_CARDS, ...replacedPageCards, ...localizedCards, ...familyCards];
   if (JSON.stringify(artFiles.sort()) !== JSON.stringify(expectedArt.sort())) {
     failures.push(`${ART_CARD_DIR}: expected exactly the ${expectedArt.length} art cards; found ${artFiles.length} files`);
@@ -389,7 +394,7 @@ if (archivedCards.length !== 198 || archiveHash.digest('hex') !== 'f69b263aa0c97
   failures.push('Published v9 and December 9 localized sign cards must remain byte-for-byte unchanged');
 }
 
-for (const path of [...SIGN_PAINTING_ART_CARDS, ...PAIR_ART_CARDS]) {
+for (const path of [...SIGN_PAINTING_ART_CARDS, ...VESPRO_PAIR_ART_CARDS]) {
   try {
     const bytes = await readFile(resolve(root, `public${path}`));
     const metadata = await sharp(bytes).metadata();
@@ -397,7 +402,7 @@ for (const path of [...SIGN_PAINTING_ART_CARDS, ...PAIR_ART_CARDS]) {
       failures.push(`${path}: expected 1200x630 JPEG, received ${metadata.width ?? '?'}x${metadata.height ?? '?'} ${metadata.format ?? 'unknown'}`);
     }
     if (bytes.length > ART_CARD_MAX_BYTES) failures.push(`${path}: ${bytes.length} bytes, over the ${ART_CARD_MAX_BYTES}-byte budget`);
-    if (PAIR_ART_CARDS.includes(path)) signPaintingPairBytes += bytes.length;
+    if (VESPRO_PAIR_ART_CARDS.includes(path)) signPaintingPairBytes += bytes.length;
     else signPaintingBytes += bytes.length;
     const hash = createHash('sha256').update(bytes).digest('hex');
     const duplicate = hashes.get(hash);
@@ -409,14 +414,14 @@ for (const path of [...SIGN_PAINTING_ART_CARDS, ...PAIR_ART_CARDS]) {
 }
 try {
   const files = await walkFiles(resolve(root, `public${SIGN_PAINTING_ART_CARD_DIR}`), SIGN_PAINTING_ART_CARD_DIR);
-  const expectedSignPainting = [...SIGN_PAINTING_ART_CARDS, ...PAIR_ART_CARDS];
+  const expectedSignPainting = [...SIGN_PAINTING_ART_CARDS, ...VESPRO_PAIR_ART_CARDS];
   if (JSON.stringify(files.sort()) !== JSON.stringify(expectedSignPainting.sort())) {
     failures.push(`${SIGN_PAINTING_ART_CARD_DIR}: expected exactly the ${expectedSignPainting.length} art cards; found ${files.length} files`);
   }
   if (signPaintingBytes > SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES) {
     failures.push(`${SIGN_PAINTING_ART_CARD_DIR}: ${(signPaintingBytes / 1024 / 1024).toFixed(2)}MiB, over the ${SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES / 1024 / 1024}MiB ceiling`);
   }
-  if (!PAIR_ART_CARDS.every((path) => path.startsWith(`${SIGN_PAINTING_PAIR_ART_CARD_DIR}/`))) {
+  if (!VESPRO_PAIR_ART_CARDS.every((path) => path.startsWith(`${SIGN_PAINTING_PAIR_ART_CARD_DIR}/`))) {
     failures.push(`${SIGN_PAINTING_PAIR_ART_CARD_DIR}: a sign pair card sits outside its folder`);
   }
   if (signPaintingPairBytes > SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES) {
@@ -526,7 +531,7 @@ if (failures.length) {
   process.exit(1);
 }
 
-console.log(`verify-og-cards: OK — homepage and fallback on the v8 hero art card, with the v8 chart twins and thesis art cards and the ${ART_PAGE_CARDS.length} single page art cards, with the ${replacedPageCards.length} cards they and the v10 cards replaced kept for shared links (${(artBytes / 1024 / 1024).toFixed(2)}MiB; the v2 cards kept for shared links), ${SIGN_PAINTING_ART_CARDS.length} v10 sign guide and horoscope art cards on the Vespro paintings (${(signPaintingBytes / 1024 / 1024).toFixed(2)}MiB of ${SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES / 1024 / 1024}MiB) and ${PAIR_ART_CARDS.length} v10 sign pair art cards on them (${(signPaintingPairBytes / 1024 / 1024).toFixed(2)}MiB of ${SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES / 1024 / 1024}MiB), ${ART_FAMILIES.map((family) => `${family.cards.length} ${family.label} art cards (${(family.bytes / 1024 / 1024).toFixed(2)}MiB of ${family.ceiling / 1024 / 1024}MiB)`).join(', ')} and their ${LOCALIZED_ART_CARDS.length} Spanish, French, Italian, Portuguese and Russian cards, with the ${localizedCards.length - LOCALIZED_ART_CARDS.length} they replaced kept for shared links (${(localizedArtBytes / 1024 / 1024).toFixed(2)}MiB of ${LOCALIZED_ART_CARDS_MAX_TOTAL_BYTES / 1024 / 1024}MiB); Astrofolio on its evergreen Faces card, v6 (v5 and the seasonal v4 cards kept for shared links), and Terminal on v7 (v6 kept); ${expected.length} English + ${russianExpected.length} Russian unique page cards, all 1200x630 PNG; Russian family ${(russianBytes / 1024).toFixed(1)}KiB; v2 bundle ${bundleMb.toFixed(2)}MB`);
+console.log(`verify-og-cards: OK — homepage and fallback on the v8 hero art card, with the v8 chart twins and thesis art cards and the ${ART_PAGE_CARDS.length} single page art cards, with the ${replacedPageCards.length} cards they and the v10 cards replaced kept for shared links (${(artBytes / 1024 / 1024).toFixed(2)}MiB; the v2 cards kept for shared links), ${SIGN_PAINTING_ART_CARDS.length} v10 sign guide and horoscope art cards on the Vespro paintings (${(signPaintingBytes / 1024 / 1024).toFixed(2)}MiB of ${SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES / 1024 / 1024}MiB) and ${VESPRO_PAIR_ART_CARDS.length} v10 sign pair art cards on them (${(signPaintingPairBytes / 1024 / 1024).toFixed(2)}MiB of ${SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES / 1024 / 1024}MiB), ${ART_FAMILIES.map((family) => `${family.cards.length} ${family.label} art cards (${(family.bytes / 1024 / 1024).toFixed(2)}MiB of ${family.ceiling / 1024 / 1024}MiB)`).join(', ')} and their ${LOCALIZED_ART_CARDS.length} Spanish, French, Italian, Portuguese and Russian cards, with the ${localizedCards.length - LOCALIZED_ART_CARDS.length} they replaced kept for shared links (${(localizedArtBytes / 1024 / 1024).toFixed(2)}MiB of ${LOCALIZED_ART_CARDS_MAX_TOTAL_BYTES / 1024 / 1024}MiB); Astrofolio on its evergreen Faces card, v6 (v5 and the seasonal v4 cards kept for shared links), and Terminal on v7 (v6 kept); ${expected.length} English + ${russianExpected.length} Russian unique page cards, all 1200x630 PNG; Russian family ${(russianBytes / 1024).toFixed(1)}KiB; v2 bundle ${bundleMb.toFixed(2)}MB`);
 
 // Registry catalogue cards live outside the frozen v2 bundle. Keep their
 // source, geometry, manifest, route metadata, and size contracts in the same

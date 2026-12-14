@@ -3,6 +3,7 @@ import ActionArrow from '../../components/ActionArrow';
 import Base from '../../layouts/Base.astro';
 import { artPageCard, artPageCardAlt } from '../../lib/og-art-cards.mjs';
 import ArtFrame from '../../components/ArtFrame.astro';
+import { heroArtSrc, heroArtSrcset } from '../../lib/hero-art.mjs';
 import DailyWheelLegend from '../../components/DailyWheelLegend.astro';
 import EditionText from '../../components/EditionText.astro';
 import EvidenceDisclosure from '../../components/EvidenceDisclosure.astro';
@@ -497,7 +498,12 @@ const monthDay = (iso: string) => ({
       <div class="today-lights">
         <article class="today-light" style={`--sign:${sunSign.hue}`}>
           <div class="today-light__art">
-            <ArtFrame sign={sun.sign} sizes="(min-width: 761px) 600px, calc(100vw - 40px)" focus="50% 40%" spot="48% 52%" />
+            <ArtFrame
+              src={heroArtSrc('sun-limb', 'band', 780, 'webp')}
+              srcset={heroArtSrcset('sun-limb', 'band', 'webp')}
+              sizes="(min-width: 761px) 600px, calc(100vw - 40px)"
+              width={780} height={390} alt="" spot="65% 50%"
+            />
             <span class="today-light__tag">Sun · {degreeMinutes(sun.degree)}</span>
           </div>
           <div class="today-light__body">
@@ -509,7 +515,12 @@ const monthDay = (iso: string) => ({
         </article>
         <article class="today-light" style={`--sign:${moonSign.hue}`}>
           <div class="today-light__art">
-            <ArtFrame sign={moon.sign} sizes="(min-width: 761px) 600px, calc(100vw - 40px)" focus="50% 40%" spot="52% 52%" />
+            <ArtFrame
+              src={heroArtSrc('moon-phases', 'band', 780, 'webp')}
+              srcset={heroArtSrcset('moon-phases', 'band', 'webp')}
+              sizes="(min-width: 761px) 600px, calc(100vw - 40px)"
+              width={780} height={390} alt="" spot="65% 50%"
+            />
             <span class="today-light__tag">Moon · {degreeMinutes(moon.degree)} · {illumination}% lit</span>
           </div>
           <div class="today-light__body">
