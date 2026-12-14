@@ -1,0 +1,166 @@
+---
+/**
+ * The astrology glossary in Spanish, Portuguese, French or Italian (ZOD-546),
+ * on the English glossary's layout (GlossaryBrowser). The page's words live
+ * in src/lib/learn-glossary.ts and each term's in
+ * src/data/glossary-i18n/{locale}.json; the terms, their order of relations,
+ * categories and links come from the English glossary (src/data/glossary.ts).
+ * Every term keeps its English slug as its anchor, so #orb, #placement and
+ * #retrograde name the same term in every language.
+ *
+ * A link to a page that is not translated in this language goes to the
+ * English page with hreflang="en" and the English-only tag
+ * (src/lib/learn-links.ts).
+ */
+import Base from '../../layouts/Base.astro';
+import GlossaryBrowser, { type GlossaryBrowserCopy, type GlossaryDisplayTerm } from './GlossaryBrowser.astro';
+import { BEGINNER_TERM_SLUGS } from '../../data/context-help';
+import { GLOSSARY } from '../../data/glossary';
+import { EDITOR_AUTHOR } from '../../lib/editorial';
+import { englishOnlyCue } from '../../lib/i18n';
+import { LEARN_HUB_FIRST_PUBLISHED } from '../../lib/editorial-metadata.mjs';
+import { LEARN_HUB_COPY } from '../../lib/learn-hubs';
+import { GLOSSARY_PAGE_COPY, GLOSSARY_TRANSLATIONS } from '../../lib/learn-glossary';
+import { learnLink } from '../../lib/learn-links';
+import type { LearnTranslationLocale } from '../../lib/learn-translations';
+
+interface Props {
+  locale: LearnTranslationLocale;
+}
+
+const { locale } = Astro.props;
+const page = GLOSSARY_PAGE_COPY[locale];
+const words = GLOSSARY_TRANSLATIONS[locale];
+const cue = englishOnlyCue(locale)!;
+const published = (LEARN_HUB_FIRST_PUBLISHED as Partial<Record<LearnTranslationLocale, string>>)[locale];
+if (!published) throw new Error(`${locale}: record the first-publication date of its Learn pages in LEARN_HUB_FIRST_PUBLISHED.`);
+
+const path = `/${locale}/learn/glossary/`;
+const PAGE_URL = `https://zodiacs.org${path}`;
+const own = (slug: string) => {
+  const entry = words[slug];
+  if (!entry) throw new Error(`${locale}: the glossary has no words for “${slug}”.`);
+  return entry;
+};
+/** A link in this language where the page is translated, else to the English page, tagged as English. The fragment rides along. */
+const link = (href: string, label: string) => {
+  const [target, fragment] = href.split('#');
+  const resolved = learnLink(locale, target, label);
+  return { ...resolved, href: fragment ? `${resolved.href}#${fragment}` : resolved.href, label };
+};
+
+const collator = new Intl.Collator(locale, { sensitivity: 'base' });
+const terms: GlossaryDisplayTerm[] = GLOSSARY.map((entry) => {
+  const t = own(entry.slug);
+  return {
+    slug: entry.slug,
+    term: t.term,
+    plainDefinition: t.plainDefinition,
+    definition: t.definition,
+    receipt: t.receipt,
+    category: entry.category,
+    // The English words are searched too, so "orb" or "ASC" finds the term in any language.
+    searchText: [
+      t.term,
+      entry.slug,
+      ...(t.aliases ?? []),
+      entry.term,
+      ...(entry.aliases ?? []),
+      t.plainDefinition,
+      t.definition,
+    ].filter(Boolean).join(' ').toLocaleLowerCase(locale),
+    related: (entry.related ?? []).map((slug) => ({ slug, term: own(slug).term })),
+    link: entry.link && t.linkLabel ? link(entry.link.href, t.linkLabel) : undefined,
+  };
+}).sort((a, b) => collator.compare(a.term, b.term));
+
+const copy: GlossaryBrowserCopy = {
+  headline: page.headline,
+  countLine: page.countLine(terms.length),
+  finderHeading: page.finderHeading,
+  shown: page.shown,
+  searchLabel: page.searchLabel,
+  placeholder: page.placeholder,
+  filterLabel: page.filterLabel,
+  allTopics: page.allTopics,
+  moreTopics: page.moreTopics,
+  clear: page.clear,
+  starterHeading: page.starterHeading,
+  starterNote: page.starterNote,
+  azHeading: page.azHeading,
+  jump: page.jump,
+  empty: page.empty,
+  precise: page.precise,
+  related: page.related,
+  categories: page.categories,
+  englishBadge: cue.badge,
+};
+
+const learnCrumb = learnLink(locale, '/learn/', LEARN_HUB_COPY[locale].learn);
+const sources = [
+  { label: 'Calculation methodology', href: 'https://zodiacs.org/methodology/' },
+  { label: 'Astronomy Engine', href: 'https://github.com/cosinekitty/astronomy' },
+];
+const termSetId = PAGE_URL + '#terms';
+const jsonLd = [
+  {
+    '@type': 'Article',
+    '@id': PAGE_URL + '#article',
+    headline: page.headline,
+    description: page.description,
+    url: PAGE_URL,
+    datePublished: published,
+    dateModified: published,
+    author: EDITOR_AUTHOR,
+    publisher: { '@id': 'https://zodiacs.org/#org' },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': PAGE_URL },
+    mainEntity: { '@id': termSetId },
+    inLanguage: locale,
+    isAccessibleForFree: true,
+    citation: sources.map((source) => ({ '@type': 'CreativeWork', name: source.label, url: source.href })),
+  },
+  {
+    '@type': 'DefinedTermSet',
+    '@id': termSetId,
+    name: page.termSetName,
+    description: page.description,
+    url: PAGE_URL,
+    inLanguage: locale,
+    creator: EDITOR_AUTHOR,
+    publisher: { '@id': 'https://zodiacs.org/#org' },
+    hasDefinedTerm: terms.map((entry) => ({
+      '@type': 'DefinedTerm',
+      '@id': `${PAGE_URL}#${entry.slug}`,
+      name: entry.term,
+      description: entry.plainDefinition ?? entry.definition,
+      url: `${PAGE_URL}#${entry.slug}`,
+      inDefinedTermSet: { '@id': termSetId },
+    })),
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Zodiacs.org', item: `https://zodiacs.org/${locale}/` },
+      { '@type': 'ListItem', position: 2, name: LEARN_HUB_COPY[locale].learn, item: `https://zodiacs.org${learnCrumb.href}` },
+      { '@type': 'ListItem', position: 3, name: page.crumb, item: PAGE_URL },
+    ],
+  },
+];
+const abbreviation = (slug: string, label: string) => ({ slug, label, title: own(slug).term });
+const [rx, asc, mc] = [abbreviation('retrograde', 'Rx'), abbreviation('ascendant', 'ASC'), abbreviation('midheaven', 'MC')];
+---
+<Base
+  title={page.title(terms.length)}
+  description={page.description}
+  path={path}
+  locale={locale}
+  type="article"
+  jsonLd={jsonLd}
+  sources={sources}
+>
+  <GlossaryBrowser terms={terms} starter={BEGINNER_TERM_SLUGS} copy={copy}>
+    <Fragment slot="lede">
+      {page.lede.lead}{' '}<a href={`#${rx.slug}`} title={rx.title}>{rx.label}</a>,{' '}<a href={`#${asc.slug}`} title={asc.title}>{asc.label}</a>{' '}{page.lede.or}{' '}<a href={`#${mc.slug}`} title={mc.title}>{mc.label}</a>{page.lede.after}
+    </Fragment>
+  </GlossaryBrowser>
+</Base>

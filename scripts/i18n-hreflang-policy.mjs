@@ -15,10 +15,11 @@ const learnPagesFor = (locale) => [...learnPaths.values()]
   .filter((locales) => locale === 'en' || locales.includes(locale))
   .reduce((sum, locales) => sum + locales.length + 1, 0);
 export const LEARN_ARTICLE_LOCALES = learnPaths;
-// The four Learn hubs (src/lib/learn-hubs.ts, ZOD-515) go live in a language with its first published
-// article, all four together (learnHubLocales in src/lib/learn-translations.ts). Each live hub page lists
-// English and every live language, so each of those languages and x-default gain 4 * that count blocks.
-const LEARN_HUB_PATHS = new Set(['/learn/planets/', '/learn/houses/', '/learn/placements/', '/learn/aspects/']);
+// The four Learn hubs (src/lib/learn-hubs.ts, ZOD-515) and the glossary (src/lib/learn-glossary.ts, ZOD-546)
+// go live in a language with its first published article, all five together (learnHubLocales and
+// learnGlossaryLocales in src/lib/learn-translations.ts). Each live page lists English and every live
+// language, so each of those languages and x-default gain 5 * that count blocks.
+const LEARN_HUB_PATHS = new Set(['/learn/planets/', '/learn/houses/', '/learn/placements/', '/learn/aspects/', '/learn/glossary/']);
 export const LEARN_HUB_LOCALES = Object.freeze(Object.entries(learnTranslations)
   .filter(([, paths]) => paths.length > 0)
   .map(([locale]) => locale));

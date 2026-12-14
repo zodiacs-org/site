@@ -143,7 +143,7 @@ const thesisLabel = sectionLocale ? 'Thesis' : t(locale, 'footerThesis');
           <a href={localizePath(locale, '/learn/planets/')} hreflang={linkHreflang('/learn/planets/')} title={linkTitle('/learn/planets/')}>{t(locale, 'footerPlanets')}{linkSuffix('/learn/planets/')}</a>
           <a href={localizePath(locale, '/learn/houses/')} hreflang={linkHreflang('/learn/houses/')} title={linkTitle('/learn/houses/')}>{t(locale, 'footerHouses')}{linkSuffix('/learn/houses/')}</a>
           <a href="/learn/zodiac-dates/" hreflang="en" title={englishOnlyAria}>{t(locale, 'footerZodiacDates')}{englishSuffix}</a>
-          <a href="/learn/glossary/" hreflang="en" title={englishOnlyAria}>{t(locale, 'footerGlossary')}{englishSuffix}</a>
+          <a href={localizePath(locale, '/learn/glossary/')} hreflang={linkHreflang('/learn/glossary/')} title={linkTitle('/learn/glossary/')}>{t(locale, 'footerGlossary')}{linkSuffix('/learn/glossary/')}</a>
           <a href={localizePath(locale, '/methodology/')} hreflang={linkHreflang('/methodology/')} title={linkTitle('/methodology/')}>{t(locale, 'footerCompute')}{linkSuffix('/methodology/')}</a>
           <a href={localizePath(locale, '/profile/')} hreflang={linkHreflang('/profile/')} title={linkTitle('/profile/')}>{t(locale, 'navSavedCharts')}{linkSuffix('/profile/')}</a>
         </div>

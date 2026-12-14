@@ -1,0 +1,13 @@
+---
+// The glossary in this language (ZOD-546): page words in src/lib/learn-glossary.ts, terms in
+// src/data/glossary-i18n/es.json. It goes live with this language's Learn hubs, at its first
+// published Learn article (learnGlossaryLocales); until then it has no page here and links go to
+// the English glossary. The rest parameter is empty: the one page is /es/learn/glossary/.
+import LocalizedGlossary from '../../../../components/learn/LocalizedGlossary.astro';
+import { learnGlossaryLocales } from '../../../../lib/learn-translations';
+
+export function getStaticPaths() {
+  return learnGlossaryLocales().includes('es') ? [{ params: { glossary: undefined } }] : [];
+}
+---
+<LocalizedGlossary locale="es" />

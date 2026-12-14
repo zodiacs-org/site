@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOCALES, LOCALE_META, alternatePathEntries } from '../src/lib/i18n';
+import { LOCALES, LOCALE_META, alternatePathEntries, localizePath } from '../src/lib/i18n';
 import { SIGN_SLUGS } from '../src/lib/signs';
 import { dailyEditions } from '../src/lib/return-visits/chart-of-day';
 import learnTranslations from '../src/data/learn-translations.json';
@@ -14,10 +14,10 @@ for (const [locale, paths] of Object.entries(learnTranslations)) {
 const learnPages = (locale: string) => [...learnLocales.values()]
   .filter((locales) => locale === 'en' || locales.includes(locale))
   .reduce((sum, locales) => sum + locales.length + 1, 0);
-// The four Learn hubs are live in English and each language with a published article (ZOD-515):
-// each live hub page carries a block for each of those languages.
+// The four Learn hubs (ZOD-515) and the glossary (ZOD-546) are live in English and each language with a
+// published article: each of those five live pages carries a block for each of those languages.
 const hubLocales = Object.entries(learnTranslations).filter(([, paths]) => paths.length > 0).map(([locale]) => locale);
-const hubBlocks = (locale: string) => (hubLocales.length && (locale === 'en' || hubLocales.includes(locale)) ? 4 * (hubLocales.length + 1) : 0);
+const hubBlocks = (locale: string) => (hubLocales.length && (locale === 'en' || hubLocales.includes(locale)) ? 5 * (hubLocales.length + 1) : 0);
 import {
   ABSENT_LOCALES,
   ACTIVE_HREFLANGS,
@@ -70,6 +70,11 @@ describe('hreflang release policy', () => {
       expect([...expectedHreflangsForPath(hub)]).toEqual(['en', 'es', 'x-default']);
     }
     expect(alternatePathEntries('/es/learn/houses/').map(({ href }) => href)).toEqual(['/learn/houses/', '/es/learn/houses/']);
+    // The glossary follows the same gate (ZOD-546): Spanish now, the other three with their first article.
+    expect(hreflangRouteFamily('/es/learn/glossary/')).toBe('learn-hub');
+    expect([...expectedHreflangsForPath('/learn/glossary/')]).toEqual(['en', 'es', 'x-default']);
+    expect(alternatePathEntries('/learn/glossary/').map(({ href }) => href)).toEqual(['/learn/glossary/', '/es/learn/glossary/']);
+    for (const locale of ['pt', 'fr', 'it'].filter((l) => !hubLocales.includes(l))) expect(localizePath(locale as 'pt', '/learn/glossary/')).toBe('/learn/glossary/');
     expect(expectedHreflangsForPath('/learn/planets/sun/')).toEqual(new Set(['en', 'es', 'x-default']));
     expect(hreflangRouteFamily('/compatibility/invite/')).toBe('core');
     // Your 2027 sky, the Moon journal and the sign seasons: es, pt, fr and it; Russian links to the English pages.

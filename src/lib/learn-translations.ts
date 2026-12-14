@@ -42,3 +42,16 @@ export const LEARN_HUB_PATH = /^\/learn\/(planets|houses|placements|aspects)\/$/
 export function learnHubLocales(): LearnTranslationLocale[] {
   return LEARN_TRANSLATION_LOCALES.filter((locale) => learnTranslations[locale].length > 0);
 }
+
+/** The English glossary's path. Its translations go live with the Learn hubs. */
+export const LEARN_GLOSSARY_PATH = '/learn/glossary/';
+
+/**
+ * The locales whose translated glossary is live (ZOD-546): the same gate as
+ * the hubs, a language's first published Learn article. Until then the
+ * glossary has no page in that language, hreflang and the sitemap leave it
+ * out, and links to it go to the English glossary.
+ */
+export function learnGlossaryLocales(): LearnTranslationLocale[] {
+  return learnHubLocales();
+}
