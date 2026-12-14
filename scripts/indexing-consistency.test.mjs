@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crawlDepths as graphDepths, isDailyLastmodPath, renderedLinks, robotsBlocks, robotsGroupBlockFailures, robotsRules, sitemapCanonicalErrors } from './indexing-consistency.mjs';
+import { crawlDepths as graphDepths, isDailyLastmodPath, renderedLinks, robotsBlocks, robotsGroupBlockFailures, robotsRules, sitemapCanonicalErrors, TRANSLATED_DATED_MOON_PAGE, withoutTodayDatedLinks } from './indexing-consistency.mjs';
 
 const crawlDepths = (pages) => graphDepths(new Map([...pages].map(([path, html]) => [path, renderedLinks(path, html)])));
 
@@ -25,6 +25,46 @@ describe('rendered discovery graph', () => {
       ...['isolated', 'script', 'external', 'filtered', 'private'].map((name) => [`/${name}/`, '']),
     ]);
     expect([...crawlDepths(pages)]).toEqual([['/', 0]]);
+  });
+
+  // ZOD-493: a translated Moon page reached only through /today/'s list of the
+  // coming month falls to four clicks once its date has passed.
+  it('measures translated Moon pages without the Today pages\' dated links', () => {
+    const pages = new Map([
+      ['/', '<a href="/today/">Today</a><a href="/es/">Español</a>'],
+      ['/today/', '<a href="/full-moon/2026-12-24/">Full Moon</a><a href="/moon-phase/">Moon phase</a>'],
+      ['/es/', '<a href="/es/today/">Hoy</a><a href="/es/moon-phase/">Fase lunar</a>'],
+      ['/es/today/', '<a href="/es/new-moon/2027-01-07/">Luna nueva</a>'],
+      ['/moon-phase/', ''],
+      ['/es/moon-phase/', ''],
+      ['/full-moon/2026-12-24/', '<a href="/es/full-moon/2026-12-24/">Español</a>'],
+      ['/es/full-moon/2026-12-24/', '<a href="/es/new-moon/2027-01-07/">Luna nueva</a>'],
+      ['/es/new-moon/2027-01-07/', ''],
+    ]);
+    const graph = new Map([...pages].map(([path, html]) => [path, renderedLinks(path, html)]));
+    expect(graphDepths(graph).get('/es/full-moon/2026-12-24/')).toBe(3);
+    const steady = withoutTodayDatedLinks(graph);
+    expect([...steady.get('/today/')]).toEqual(['/moon-phase/']);
+    expect([...steady.get('/es/today/')]).toEqual([]);
+    expect(steady.get('/full-moon/2026-12-24/')).toBe(graph.get('/full-moon/2026-12-24/'));
+    expect(graph.get('/today/').has('/full-moon/2026-12-24/')).toBe(true);
+    expect(graphDepths(steady).has('/es/full-moon/2026-12-24/')).toBe(false);
+    expect(graphDepths(steady).has('/es/new-moon/2027-01-07/')).toBe(false);
+
+    // Listed on its language's Moon phase page, each stays three clicks away.
+    pages.set('/es/moon-phase/', '<a href="/es/full-moon/2026-12-24/">Luna llena</a><a href="/es/new-moon/2027-01-07/">Luna nueva</a>');
+    const listed = withoutTodayDatedLinks(new Map([...pages].map(([path, html]) => [path, renderedLinks(path, html)])));
+    expect(graphDepths(listed).get('/es/full-moon/2026-12-24/')).toBe(3);
+    expect(graphDepths(listed).get('/es/new-moon/2027-01-07/')).toBe(3);
+  });
+
+  it('names the translated full and new Moon pages, not the English ones', () => {
+    for (const path of ['/es/full-moon/2026-12-24/', '/pt/new-moon/2027-01-07/', '/it/full-moon/2027-01-22/']) {
+      expect(TRANSLATED_DATED_MOON_PAGE.test(path)).toBe(true);
+    }
+    for (const path of ['/full-moon/2026-12-24/', '/es/full-moon-calendar/', '/es/moon-phase/', '/es/full-moon/2026-12-24']) {
+      expect(TRANSLATED_DATED_MOON_PAGE.test(path)).toBe(false);
+    }
   });
 });
 

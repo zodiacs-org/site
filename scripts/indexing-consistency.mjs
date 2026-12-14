@@ -20,6 +20,24 @@ export function renderedLinks(path, html, { discoveryOnly = true } = {}) {
   return links;
 }
 
+/** A translated full or new Moon page, such as /es/full-moon/2026-12-24/. */
+export const TRANSLATED_DATED_MOON_PAGE = /^\/[a-z]{2}\/(?:full|new)-moon\/\d{4}-\d{2}-\d{2}\/$/u;
+const TODAY_PAGE = /^\/(?:[a-z]{2}\/)?today\/$/u;
+const DATED_PAGE = /\/\d{4}-\d{2}-\d{2}\/$/u;
+
+/**
+ * The discovery graph without the Today pages' links to dated pages (ZOD-493).
+ * Those links are the sky's coming month, so each lasts only while its date
+ * is near; a page that needs one to stay within reach falls out of reach on a
+ * later edition. The graph given is left as it is.
+ */
+export function withoutTodayDatedLinks(graph) {
+  return new Map([...graph].map(([path, links]) => [
+    path,
+    TODAY_PAGE.test(path) ? new Set([...links].filter((target) => !DATED_PAGE.test(target))) : links,
+  ]));
+}
+
 /** Breadth-first traversal retains paths and adjacency sets, never full HTML. */
 export function crawlDepths(graph) {
   const depths = new Map([['/', 0]]);
