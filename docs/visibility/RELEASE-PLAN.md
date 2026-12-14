@@ -110,19 +110,24 @@ held until it is checked whether Russian traffic can earn ad income at all.
 The 22 live Russian pages are unchanged. The plan below is what applies if
 the hold is lifted.
 
-**Batch 1 is prepared (ZOD-511, 2026-12-14):** the 12 sign guides, zodiac
-dates and today, with AI review notes in
-`samples/review-2026-12-14/ru-release-batch-1.md`. Lifting the hold for these
-three families needs Dias's explicit publish sign-off in addition to the usual
-independent review; until that sign-off is recorded on the pull request, it
-stays a draft and no agent merges it. Every other Russian family stays held.
+**Batch 1 hold lifted (delegated approval of 2026-12-14, ZOD-416 and
+ZOD-511):** Dias's delegated owner approval, recorded on ZOD-416 and ZOD-511
+on 2026-12-14, lifts the 2026-12-01 hold for Russian Release Batch 1 only: the
+12 sign guides, zodiac dates and today (14 pages), with AI review notes in
+`samples/review-2026-12-14/ru-release-batch-1.md`. For this batch it
+explicitly supersedes the two-at-a-time order under "Order" below: the 12 sign
+guides go out together with zodiac dates and today. The usual independent
+review on the exact head commit and every required check still apply, and the
+pull request stays a draft until they pass. Every other Russian family stays
+held, and the 2026-12-01 hold continues for them until it is lifted again.
 
 Russian is released through the same plan, in the same kind of batches,
 and never ahead of the Spanish, Portuguese, French and Italian computed
 batches it would compete with. Its 313 held pages wait behind the first six
 batches above.
 
-- **Order.** The 12 sign guides first, two at a time: they are already built at
+- **Order.** The 12 sign guides first, two at a time (Batch 1 is the one
+  exception, released whole by the approval above): they are already built at
   `/ru/{sign}/` and only change from noindex to indexable. Then zodiac dates,
   today and the next Moon pages, then the daily hub and signs, then the
   periods in the order above, then the rising profiles and the 78 pairs,

@@ -1,6 +1,6 @@
 # Russian release batch 1: AI review, 2026-12-14 (ZOD-511)
 
-**Status: prepared, not released.** This is a draft pull request. It stays a draft until an independent review returns READY on its exact head commit and Dias gives his explicit publish sign-off, because it lifts the 2026-12-01 hold on Russian for these three families (`docs/visibility/RELEASE-PLAN.md`, "Russian"). No agent merges it.
+**Status: release approved by delegation, pending independent review and checks.** Dias's delegated owner approval of 2026-12-14 (Linear ZOD-416 and ZOD-511) lifts the 2026-12-01 hold on Russian for these three families only, and supersedes the two-at-a-time order in `docs/visibility/RELEASE-PLAN.md` for this batch. This is a draft pull request until an independent review returns READY on its exact head commit and every required check is green. No agent merges it.
 
 Scope: `ru` `sign-guide` (12 pages, `/ru/{sign}/`), `zodiac-dates` (1 page, `/ru/learn/zodiac-dates/`) and `today` (1 page, `/ru/today/`). In `src/data/locale-expansion-publication.json` each is `released: true`, `reviewType: "ai"`, `reviewer: "AI review"`, `reviewedAt: "2026-12-14"`. Every other Russian family stays held.
 
@@ -71,5 +71,5 @@ Because the navigation file is one of the sources the Phase 1 screenshot receipt
 ## Gate
 
 - `npx vitest run src/lib/locale-expansion src/data/ru-guides.test.ts src/strings` and the hreflang and i18n tests pass; the pinned counts moved only where Russian joined (released batches, 20 injected routes, the sign guides' and today's alternates).
-- One-time Phase 1 allowance for `src/lib/i18n/index.test.ts`, pinned to main `ea4db51b`.
-- After merge and deploy, if Dias signs off: check one live page from the batch for `index`, self-canonical, reciprocal hreflang and its sitemap entry, and log the batch in the merge log issue (#879).
+- One-time Phase 1 allowance for `src/lib/i18n/index.test.ts`, pinned to main `a8b0845ba6fa3b2e6c83c412a3f5538cc64d3a46` (the tip when this branch last merged main; `.github/phase1-scope-allowance.json` holds the same SHA).
+- After merge and deploy: check one live page from the batch for `index`, self-canonical, reciprocal hreflang and its sitemap entry, and log the batch in the merge log issue (#879).
