@@ -10,13 +10,13 @@
  * language's page, under the switch label, the date line and the opening
  * that page prints. The teaser leaves out the opening's sentences that would
  * only repeat: one that starts with the date line already shown ("Diciembre
- * de 2026 para Leo.") and one every sign's page prints word for word (the
+ * de 2026 para Leo."), one every sign's page prints word for word (the
  * monthly reading's note on how houses are counted, the 2027 reading's first
- * date), with a sentence that only points back at one left out, as the
- * English rows show only what is particular to the sign. One
- * the record has not released links the English page with the English-only
- * cue, and nothing of the English text. Server only, like the record it
- * reads through localizePath.
+ * date) and one that points back at a sentence left out. So the row shows
+ * what is particular to the sign, as the English rows do. A reading the
+ * record has not released links the English page with the English-only cue,
+ * and nothing of the English text. Server only, like the record it reads
+ * through localizePath.
  */
 import { ENGLISH_ONLY_COPY, LOCALE_PATH_PREFIX, localizePath } from '../i18n';
 import { horoscopeHubTeaser } from '../horoscope-page-data';
