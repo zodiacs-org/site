@@ -13,6 +13,7 @@ async function panelHtml() {
   const inline = async (path) => 'data:image/webp;base64,' + (await readFile(new URL(path, root))).toString('base64');
   const icons = Object.fromEntries(await Promise.all(SIGNS.map(async (slug) => [slug, await inline(`public/assets/zodiac-icons/128/${slug}.webp`)])));
   const art = Object.fromEntries([
+    ['sun-limb', 'https://zodiacs.org/assets/art/hero/sun-limb-band-1170.webp'],
     ...SIGNS.flatMap((slug) => [
       [slug, `https://zodiacs.org/assets/sign-art/${slug}-1200.avif`],
       [`${slug}-light`, `https://zodiacs.org/assets/card-art/${slug}-light-720.webp`],

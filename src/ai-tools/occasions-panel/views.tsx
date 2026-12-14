@@ -215,7 +215,7 @@ export function Compatibility({ data: result }: { data: CompatibilityData | Comp
   const open = (data.cardUrl ?? data.pageUrl) ? { label: data.cardUrl ? 'Open both charts' : 'Read this pair', href: (data.cardUrl ?? data.pageUrl)! } : null;
   const contacts = data.contacts.length;
   return <Card hue={hueOf(data.a.sun)} hue2={hueOf(data.b.sun)} front={data.a.sun}>
-    <Keepsake kicker="Two charts compared" title={title} meta={meta} art={[{ src: artOf(data.a.sun), flip: true }, { src: artOf(data.b.sun) }]} signs={[icon(data.a.sun), icon(data.b.sun)]}/>
+    <Keepsake kicker="Two charts compared" title={title} meta={meta} art={[{ src: artOf('chart-twins') }]} signs={[icon(data.a.sun), icon(data.b.sun)]}/>
     {friends
       ? <Hero verdict={verdict} summary={data.question ? `Ask each other: ${data.question}` : pattern}/>
       : <Hero figure={<ScoreRing score={data.score.overall}/>} verdict={verdict}/>}
@@ -336,7 +336,7 @@ export function Birthday({ data }: { data: BirthdayData }) {
     plain(sign?.meaning ?? ''), plain(data.note), bare(data.pageUrl)].filter(Boolean).join('\n');
   return <Card hue={hueOf(sign?.slug)} front={sign?.slug}>
     <Keepsake kicker="Your birthday" title={`${data.label} birthdays`} meta={plain(data.sunSpan.text)}
-      art={sign ? [{ src: artOf(sign.slug) }] : data.cusp ? [{ src: artOf(data.cusp.signs[0]), flip: true }, { src: artOf(data.cusp.signs[1]) }] : undefined}
+      art={sign ? [{ src: artOf(sign.slug) }] : data.cusp ? [{ src: artOf('birthday-candles') }] : undefined}
       signs={sign ? [icon(sign.slug)] : data.cusp ? data.cusp.signs.map((slug) => icon(slug)) : []}/>
     <Hero verdict={sign ? `${sign.name} Sun` : 'On the cusp'} summary={about ?? (data.cusp ? plain(firstSentence(data.cusp.summary)) : undefined)}/>
     {famous.length > 0 && <p class="famous">You share a birthday with {famous.map((item, index) => <>{join(index)}<a href={item.href} target="_blank" rel="noreferrer">{item.label}</a></>)}.</p>}
