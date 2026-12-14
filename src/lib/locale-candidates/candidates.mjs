@@ -18,14 +18,14 @@ export const LOCALE_CANDIDATES = Object.freeze([
     code: 'pl', name: 'Polish', nativeName: 'Polski', hreflang: 'pl', intl: 'pl-PL', dir: 'ltr', script: 'Latin',
     pathPrefix: '/pl', keywordPlanner: { language: 'Polish', locations: 'Poland' },
     glyphSample: 'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ',
-    fonts: 'Needs the latin-ext subsets of EB Garamond, Instrument Sans and JetBrains Mono (same families, self-hosted).',
+    fonts: 'Needs the latin-ext subsets of EB Garamond, Instrument Sans and JetBrains Mono (same families, self-hosted). The files are in public/fonts, but the site stylesheet scopes them to the Turkish letters only, so a Polish release widens that range first.',
     notes: 'Three plural forms (one, few, many) plus other; sign names decline by case.',
   },
   {
     code: 'tr', name: 'Turkish', nativeName: 'Türkçe', hreflang: 'tr', intl: 'tr-TR', dir: 'ltr', script: 'Latin',
     pathPrefix: '/tr', keywordPlanner: { language: 'Turkish', locations: 'Turkey' },
     glyphSample: 'çğıİöşüÇĞÖŞÜ',
-    fonts: 'Needs the latin-ext subsets (ğ, ş, ı, İ); same families, self-hosted.',
+    fonts: 'Covered since ZOD-514: the self-hosted latin-ext subsets (ğ, ş, İ; ı is in the Latin files) are in public/fonts and scoped to those letters in the site stylesheet.',
     notes: 'Dotted and dotless i: casing must use toLocaleUpperCase("tr") and toLocaleLowerCase("tr").',
   },
   {
