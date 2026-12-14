@@ -1,9 +1,8 @@
 {
   "version": 1,
-  "id": "vespro-image-urls-2026-12-14",
-  "baseCommit": "e01966ae0f45d03e6d515ccaac3b39d354240eb8",
+  "id": "learn-closing-chart-2026-12-14",
+  "baseCommit": "3448ca21052252e1b8aca673c03f8e182a3eae57",
   "protectedPaths": [
-    "src/pages/[sign]/index.astro",
     "src/pages/learn/index.astro"
   ]
 }
