@@ -1,7 +1,7 @@
-import { readFile, stat } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import sharp from 'sharp';
 import { expect, it } from 'vitest';
-import { CARD_ART_PHOTOS, CARD_ART_WHEELS, PHOTO_BUDGET } from './build-card-art.mjs';
+import { CARD_ART_PHOTOS, CARD_ART_WHEELS, PHOTO_BUDGET, SHARE_ART } from './build-card-art.mjs';
 
 /**
  * The assistant cards' own pieces since 0.7.0 (DESIGN.md, "Assistant Cards", Artwork): photographs and chart
@@ -45,4 +45,16 @@ it('draws the share images from the same pieces', async () => {
   const source = await readFile(new URL('src/server/result-preview.ts', root), 'utf8');
   expect(source).not.toMatch(/(?:wedding|sky-calendar|milestones|twins)-hero/u);
   for (const key of ['wedding', 'sky-calendar', 'chart-twins', 'milestones', 'retrograde', 'mercury-retrograde']) expect(source).toContain(`public/assets/card-art/share/photo-${key}-1200.jpg`);
+});
+
+it('keeps the retired October illustrations out of the artwork library and card builds', async () => {
+  const retired = /^(?:birth-chart-astrolabe|birthday-sundial|element-(?:air|earth|fire|water)|learn-atlas|pocket-orrery|profile-invitation|profile-keepsake|rising-horizon|today-orrery|tools-lens|(?:wedding|sky-calendar|milestones|twins)-hero)(?:-light)?-\d+\./u;
+  for (const path of ['art', 'card-art', 'card-art/panel', 'card-art/share']) {
+    const files = await readdir(new URL(`public/assets/${path}/`, root));
+    expect(files.filter((file) => retired.test(file)), path).toEqual([]);
+  }
+  for (const [, path] of SHARE_ART) {
+    expect(path.split('/').at(-1)).not.toMatch(retired);
+    expect((await stat(new URL(path, root))).isFile(), path).toBe(true);
+  }
 });

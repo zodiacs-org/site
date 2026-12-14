@@ -308,6 +308,14 @@ the clock face turns with the page's scroll as on the sign card (The dial
 turn), not card by card, and an ending ring fills in place, without motion.
 Code: `src/components/TodayCards.astro`, `src/lib/today/cards.mjs`.
 
+The ending card's "Send today's card" (owner-approved, 10 December 2026)
+opens a sheet from the bottom of the screen: it rises 32px into place as it
+fades in, over 280 ms (`cubic-bezier(.22, 1, .36, 1)`), with its backdrop
+fading in beside it, and the day's picture fades in once it has loaded. With
+reduced motion the sheet and the picture simply appear. The sheet is a modal
+dialog in the top layer, so nothing on the page moves when it opens. Code:
+`src/lib/today/send-card.js`.
+
 ## Files
 
 - `src/styles/motion.css`: the timings (`--motion-*` custom properties) and the

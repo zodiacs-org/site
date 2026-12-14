@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "id": "locale-release-batch-6-2026-12-04",
-  "baseCommit": "3e11e862f1b733664b490051c15ed75c883b948d",
+  "id": "learn-closing-chart-2026-12-14",
+  "baseCommit": "7719fce30cb5eaa10c14e3ddf9b0f9f9495b79d7",
   "protectedPaths": [
-    "src/lib/i18n/index.test.ts"
+    "src/pages/learn/index.astro"
   ]
 }

@@ -227,14 +227,15 @@ describe('i18n helpers', () => {
       for (const locale of ['es', 'pt', 'fr', 'it'] as const) expect(localizePath(locale, path)).toBe(`/${locale}${path}`);
       expect(localizePath('ru', path)).toBe(path);
     }
-    // Tomorrow, love, career and 2027 are released in es and pt only (ZOD-448).
+    // Tomorrow, love, career and 2027 are released in es and pt (ZOD-448) and in fr and it (ZOD-492); not in Russian.
     for (const path of SIGN_SLUGS.flatMap((sign) => ['tomorrow', 'love', 'career', '2027'].map((period) => `/horoscopes/${sign}/${period}/`))) {
-      const expected = { en: path, es: `/es${path}`, pt: `/pt${path}` };
+      const expected = { en: path, es: `/es${path}`, pt: `/pt${path}`, fr: `/fr${path}`, it: `/it${path}` };
       expect(alternatePaths(path)).toEqual(expected);
-      expect(alternatePaths(`/es${path}`)).toEqual(expected);
-      expect(alternatePaths(`/pt${path}`)).toEqual(expected);
-      for (const locale of ['es', 'pt'] as const) expect(localizePath(locale, path)).toBe(`/${locale}${path}`);
-      for (const locale of ['fr', 'it', 'ru'] as const) expect(localizePath(locale, path)).toBe(path);
+      for (const locale of ['es', 'pt', 'fr', 'it'] as const) {
+        expect(alternatePaths(`/${locale}${path}`)).toEqual(expected);
+        expect(localizePath(locale, path)).toBe(`/${locale}${path}`);
+      }
+      expect(localizePath('ru', path)).toBe(path);
     }
     expect(alternatePaths('/horoscopes/not-a-sign/')).toBeNull();
     expect(localizePath('es', '/horoscopes/not-a-sign/')).toBe('/horoscopes/not-a-sign/');
@@ -296,7 +297,7 @@ describe('i18n helpers', () => {
     expect(tf('pt', 'pairingCta', { a: 'Áries', b: 'Touro' })).toBe('Leia a combinação entre Áries e Touro');
     expect(tf('it', 'skyPlanetRetrograde', { planet: 'Plutone' })).toBe('Plutone retrogrado');
     expect(tf('it', 'pairingCta', { a: 'Ariete', b: 'Toro' })).toBe('Leggi l’abbinamento fra Ariete e Toro');
-    // The love horoscope is released in es and pt (ZOD-448), not in Russian.
+    // The love horoscope is released in es and pt (ZOD-448) and in fr and it (ZOD-492), not in Russian.
     expect(localizePath('ru', '/horoscopes/aries/love/')).toBe('/horoscopes/aries/love/');
   });
 

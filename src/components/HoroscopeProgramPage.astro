@@ -1345,14 +1345,14 @@ const ctaLede = edgeMoon && moonHouse
   @media (max-width: 760px) {
     /* Short enough that the reading starts on a phone's first screen. */
     .hz-hero { height: 336px; margin: calc(8px - var(--nav-space, 64px)) 8px 0; border-radius: 24px; }
-    .hz-hero :global(.hz-hero__art) { width: 100%; bottom: auto; height: 100%; }
-    .hz-hero :global(.hz-hero__art > img) { object-position: 60% 50%; }
+    /* Keep the medallion clear of the breadcrumbs and the dated reading. */
+    .hz-hero :global(.hz-hero__art) { width: min(78%, 310px); top: 28px; bottom: auto; height: 202px; }
+    .hz-hero :global(.hz-hero__art > img) { object-position: 50% 50%; }
     .hz-hero::before {
       background:
-        /* Stops set for the 336px hero: a two-line title puts the date about
-           half way up, so the shade has to reach that far. */
-        linear-gradient(0deg, var(--void-1) 0%, var(--void-1) 40%, rgba(10, 12, 17, 0.85) 56%, rgba(10, 12, 17, 0) 80%),
-        linear-gradient(180deg, rgba(10, 12, 17, 0.6) 0%, rgba(10, 12, 17, 0) 34%);
+        linear-gradient(0deg, var(--void-1) 0%, var(--void-1) 32%, transparent 53%),
+        linear-gradient(90deg, var(--void-1) 0%, var(--void-1) 23%, transparent 48%),
+        linear-gradient(180deg, var(--void-1) 8%, transparent 23%);
     }
     .program__crumbs { top: 80px; left: 20px; }
     .hz-hero__body { left: 20px; right: 20px; bottom: 26px; }

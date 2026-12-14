@@ -94,6 +94,40 @@ describe('sign guide hand-off', () => {
     expect(island(SAVED_PROFILE, 'allowed').read).toContain(PROFILE_KEY);
   });
 
+  it('takes a sign from a shared card\'s page (?sun=) as the picked sign, then out of the address', () => {
+    const run = (href: string, values: Record<string, string> = {}) => {
+      const attributes = new Map<string, string>();
+      const stored = new Map(Object.entries(values));
+      const replaced: string[] = [];
+      const window = Object.assign(new EventTarget(), {
+        location: { href },
+        history: { state: null, replaceState: (_state: unknown, _title: string, url: string) => { replaced.push(url); } },
+      });
+      const document = {
+        documentElement: {
+          setAttribute: (name: string, value: string) => attributes.set(name, value),
+          removeAttribute: (name: string) => attributes.delete(name),
+          hasAttribute: (name: string) => attributes.has(name),
+        },
+        addEventListener() {},
+      };
+      new Function('localStorage', 'document', 'window', 'livingChartEnabled', headScript)(
+        { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => stored.set(key, value) },
+        document, window, false,
+      );
+      return { sign: attributes.get('data-today-sun-sign') ?? null, chosen: stored.get(TODAY_SUN_SIGN_STORAGE_KEY) ?? null, replaced };
+    };
+    // A tap on Aries under "And yours?": Aries is the picked sign, in place of the one before.
+    expect(run('https://zodiacs.org/today/?sun=aries', { [TODAY_SUN_SIGN_STORAGE_KEY]: 'leo' }))
+      .toEqual({ sign: 'aries', chosen: 'aries', replaced: ['/today/'] });
+    // Anything else is dropped from the address and changes nothing.
+    expect(run('https://zodiacs.org/today/?sun=ophiuchus&x=1#a', { [TODAY_SUN_SIGN_STORAGE_KEY]: 'leo' }))
+      .toEqual({ sign: 'leo', chosen: 'leo', replaced: ['/today/?x=1#a'] });
+    // No sign in the address: the page opens as it did.
+    expect(run('https://zodiacs.org/today/', { [LAST_SIGN_GUIDE_STORAGE_KEY]: 'virgo' }))
+      .toEqual({ sign: 'virgo', chosen: null, replaced: [] });
+  });
+
   it('asks the guard itself when the island reads this browser', () => {
     const source = read('./SunSignFallback.tsx');
     expect(source).toContain('profileReadable: boolean = profileAccessAllowed()');
@@ -189,7 +223,7 @@ describe('sign guide hand-off', () => {
       'src/lib/profile/store.ts': 'the profile reads and writes its Sun sign (the Today key)',
       'src/lib/profile/sun-sign-reader.mjs': 'defines the Today key and its reader',
       'src/pages/horoscopes/index.astro': 'the Signs tab marks the sign and loads its card picture on phones',
-      'src/pages/today/index.astro': 'the head script reads both and loads the sign\'s card picture on phones',
+      'src/pages/today/index.astro': 'the head script reads both, loads the sign\'s card picture on phones, and takes ?sun= from a shared card\'s page as the picked sign, then out of the address',
     };
     const NAMES = /today-sun-sign:v1|last-sign-guide:v1|TODAY_SUN_SIGN_STORAGE_KEY|LAST_SIGN_GUIDE_STORAGE_KEY|PROFILE_SUN_SIGN_KEY|loadProfileSunSign|setProfileSunSign|readProfileSunSign|readOpeningSign|sun-sign-reader/u;
     const root = fileURLToPath(new URL('../../../', import.meta.url));

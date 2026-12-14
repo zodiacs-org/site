@@ -181,7 +181,7 @@ const LOVE: Record<number, string> = {
   5: 'Há vontade de aproveitar; proponha um programa que faça vocês rirem.',
   6: 'O amor também mora no cotidiano: dividir as tarefas sem ficar contando quem fez mais.',
   7: 'Na relação, escutar antes de responder vale mais do que ter razão.',
-  8: 'A confiança cresce quando você fala do que realmente importa para você.',
+  8: 'A proximidade cresce quando você fala do que realmente importa para você.',
   9: 'Leve a relação para algo novo: um lugar, uma ideia, um assunto diferente.',
   10: 'Cuide para que o trabalho não ocupe todo o espaço que é da outra pessoa.',
   11: 'A amizade faz parte do amor agora; programas em grupo ajudam.',
@@ -538,7 +538,7 @@ const CLOSE_TOMORROW = [
   'Anote hoje o que você não quer esquecer amanhã.',
   'Se algo pode esperar até depois de amanhã, deixe esperar.',
   'Comece pelo que depende só de você.',
-  'Escolha uma única coisa para terminar até a hora do almoço.',
+  'Defina uma única coisa para terminar até a hora do almoço.',
 ];
 
 /**

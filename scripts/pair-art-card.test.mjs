@@ -105,13 +105,9 @@ describe('the sign pair picture plan (2026-12-10)', () => {
     for (const slug of PAIR_SLUGS) {
       const plan = pairArtPlan(slug);
       const { alt } = pairArtCardCopy(slug);
-      const beneath = alt.slice(alt.indexOf(', and beneath it the '));
-      expect(beneath, slug).toMatch(/ facing each other\.$/u);
-      if (plan.figures[0] === plan.figures[1]) {
-        expect(beneath, slug).toMatch(new RegExp(`^, and beneath it the ${name(plan.figures[0])} [a-z -]+ and (its|their) mirror image facing each other\\.$`, 'u'));
-      } else {
-        expect(beneath, slug).toMatch(new RegExp(`^, and beneath it the ${name(plan.figures[0])} [a-z -]+ and the ${name(plan.figures[1])} [a-z -]+ facing each other\\.$`, 'u'));
-      }
+      expect(alt, slug).toContain('Two fresco panels show the ' + name(plan.figures[0]) + ' ');
+      expect(alt, slug).toContain(' and the ' + name(plan.figures[1]) + ' ');
+      expect(alt, slug).toMatch(/with their pastel symbols\.$/u);
     }
   });
 
@@ -165,49 +161,14 @@ describe('the sign pair picture plan (2026-12-10)', () => {
   });
 });
 
-// The disc middles were measured on the twelve clock faces in build-sign-art's
-// cache, which is not in the repository. The published 1200px paintings are
-// the same twelve faces with a figure under the band, so the discs show again
-// as the places, outside the band's inner rim, where the twelve differ.
-describe('the measured disc middles', () => {
-  it('match the published sign paintings to 12 px of the clock face', async () => {
-    const W = 1200, H = 800, top = 400, k = SIGN_ART_SIZE.w / W;
-    const paintings = await Promise.all(SIGNS.map((sign) =>
-      sharp(new URL(`../public/assets/sign-art/${sign}-1200.webp`, import.meta.url).pathname).removeAlpha().raw().toBuffer({ resolveWithObject: true })));
-    for (const { info } of paintings) expect([info.width, info.height]).toEqual([W, H]);
-    const [cx, cy] = SIGN_CARD_DIAL.centre;
-    const region = new Uint8Array(W * top);
-    for (let i = 0; i < W * top; i++) {
-      const x = i % W, y = Math.floor(i / W);
-      if (Math.hypot(x * k - cx, y * k - cy) <= PAIR_ART.bandInner) continue;
-      let most = 0;
-      for (let p = 1; p < 12; p++) {
-        let d = 0;
-        for (let c = 0; c < 3; c++) d += Math.abs(paintings[p].data[i * 3 + c] - paintings[0].data[i * 3 + c]);
-        most = Math.max(most, d);
-      }
-      region[i] = most > 24 ? 1 : 0;
+describe('the published fresco pairs', () => {
+  it('shows a distinct new preview for every pairing, with the original link intact', async () => {
+    for (const slug of PAIR_SLUGS) {
+      const current = readFileSync(new URL('../public/assets/og/v10/pair/' + slug + '.jpg', import.meta.url));
+      const original = readFileSync(new URL('../public/assets/og/v9/pair/' + slug + '.jpg', import.meta.url));
+      expect(current.equals(original), slug).toBe(false);
+      const meta = await sharp(current).metadata();
+      expect([meta.width, meta.height, meta.format]).toEqual([1200, 630, 'jpeg']);
     }
-    // Each region where the paintings differ, and its middle.
-    const seen = new Uint8Array(W * top), found = [];
-    for (let start = 0; start < W * top; start++) {
-      if (!region[start] || seen[start]) continue;
-      const stack = [start];
-      seen[start] = 1;
-      let area = 0, sx = 0, sy = 0;
-      while (stack.length) {
-        const i = stack.pop(), x = i % W, y = Math.floor(i / W);
-        area++; sx += x; sy += y;
-        for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) {
-          if (j >= 0 && j < W * top && region[j] && !seen[j]) { seen[j] = 1; stack.push(j); }
-        }
-      }
-      if (area > W * H * 0.0008) found.push([(sx / area) * k, (sy / area) * k]);
-    }
-    expect(found).toHaveLength(PAIR_ART.slots);
-    found.sort((p, q) => p[0] - q[0]);
-    PAIR_ART.discCentres.forEach(([x, y], slot) => {
-      expect(Math.hypot(found[slot][0] - x, found[slot][1] - y), `slot ${slot}`).toBeLessThanOrEqual(12);
-    });
   });
 });

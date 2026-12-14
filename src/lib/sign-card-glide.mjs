@@ -58,8 +58,8 @@ export const SIGN_CARD_WINDOW = Object.freeze({ minRatio: 0.25, maxRatio: 0.65 }
 export const SIGN_CARD_TURN_SCROLL = 240;
 
 /** The two layer files for a sign. */
-export const signCardDialUrl = (slug) => `/assets/sign-card/${slug}-dial-900.webp`;
-export const signCardFigureUrl = (slug) => `/assets/sign-card/${slug}-figure-720.webp`;
+export const signCardDialUrl = (slug) => `/assets/sign-card/${slug}-dial-900.webp?v=vespro`;
+export const signCardFigureUrl = (slug) => `/assets/sign-card/${slug}-figure-720.webp?v=vespro`;
 
 const num = (value) => String(Number(value.toFixed(5)));
 

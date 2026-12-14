@@ -17,7 +17,7 @@
  * and career pages say no long word twice in one sentence.
  */
 import { describe, expect, it } from 'vitest';
-import { SIGN_SLUGS } from '../../signs';
+import { SIGN_SLUGS, signBySlug, signName } from '../../signs';
 import { solarHouse } from '../../daily';
 import { transitsFor } from '../../horoscopes';
 import { HOROSCOPE_MODULES } from './modules';
@@ -102,6 +102,9 @@ function weeks(month: string, reader: HoroscopeSign): Array<{ from: string; thro
   return out;
 }
 
+// These tests render years of pages, and a loaded CI runner took 5.07 s on one, past vitest's default 5 s.
+const HEAVY_TEST_TIMEOUT_MS = 60_000;
+
 describe('weekly and monthly horoscopes say nothing twice', () => {
   for (const locale of LOCALES) {
     it(`${locale}: every month and week of 2026 to 2030, all twelve signs`, () => {
@@ -118,7 +121,7 @@ describe('weekly and monthly horoscopes say nothing twice', () => {
         }
       }
       expect(problems.slice(0, 12), `${problems.length} repeats`).toEqual([]);
-    });
+    }, HEAVY_TEST_TIMEOUT_MS);
   }
 });
 
@@ -265,7 +268,102 @@ describe('tomorrow, love, career and 2027 horoscopes say nothing twice', () => {
         }
       }
       expect(problems.slice(0, 12), `${problems.length} repeats`).toEqual([]);
-    });
+    }, HEAVY_TEST_TIMEOUT_MS);
+  }
+});
+
+/**
+ * The French and Italian tomorrow, love, career and 2027 pages, as a native
+ * editor read them (ZOD-492). Each check is one defect class that review
+ * found and fixed, held over the same pages as above: the current program
+ * and the synthetic days and years.
+ * - "Demain" / "Domani" opens one sentence of a tomorrow page, not each.
+ * - A dated sentence of a 2027 quarter says which part of life it touches.
+ * - No two undated sentences of one paragraph share three content words
+ *   (a quarter's theme list said again by the meaning after it).
+ * - A page's last sentence is not the same for all twelve signs.
+ * - A station, ingress or eclipse inside parentheses is lower case
+ *   mid-sentence (French).
+ * - The 2027 FAQ names the year, and every title stays under 60 characters.
+ */
+const HELD_LOCALES = ['fr', 'it'] as const;
+const HELD_SURFACES: PeriodSurface[] = ['tomorrow', 'love', 'career', 'yearly-2027'];
+const TOMORROW_OPENING = { fr: /^Demain\b/u, it: /^Domani\b/u };
+const SECTOR = { fr: /secteur|du côté|cela concerne|ce qui touche/u, it: /settore|sul fronte|riguarda|un passaggio che tocca/u };
+/** "(Éclipse solaire en Verseau)" mid-sentence; "Pleine Lune" and "Nouvelle Lune" keep the capitals the site gives them everywhere. */
+const CAPITAL_EVENT = /\((?:Éclipse|Station|Entrée)/u;
+/** Words too common to count as content: articles, prepositions and connectives of five letters or more. */
+const COMMON = new Set([
+  'cette', 'entre', 'avant', 'quand', 'chaque', 'comme', 'aussi', 'encore', 'notre', 'votre', 'leurs',
+  'della', 'delle', 'dello', 'degli', 'nella', 'nelle', 'nello', 'negli', 'sulla', 'sulle', 'questo', 'questa', 'quando',
+  'prima', 'senza', 'ancora', 'anche', 'tutto', 'tutti', 'tutte', 'quello', 'quella', 'quelli', 'dalla', 'dalle',
+  'alla', 'alle', 'allo', 'agli', 'oppure', 'invece', 'perché',
+]);
+const contentWords = (sentence: string) => new Set(sentence.toLowerCase().replace(/[’']/gu, ' ').split(/[^\p{L}]+/u)
+  .filter((word) => word.length >= 5 && !COMMON.has(word)));
+
+describe('French and Italian tomorrow, love, career and 2027 pages read as edited (ZOD-492)', () => {
+  for (const locale of HELD_LOCALES) {
+    it(`${locale}: the current program, every third day of 2026 to 2030 and the years 2027 to 2030, all twelve signs`, () => {
+      const mod = HOROSCOPE_MODULES[locale]!;
+      const problems: string[] = [];
+      const lastSentences = new Map<string, Set<string>>();
+      const pages: Array<{ key: string; surface: PeriodSurface; sign: HoroscopeSign; paragraphs: string[] }> = [];
+      for (const reader of SIGN_SLUGS as unknown as HoroscopeSign[]) {
+        for (const surface of HELD_SURFACES) {
+          pages.push({ key: `program ${surface}`, surface, sign: reader, paragraphs: mod.period(periodContext(reader, surface)).map((passage) => passage.text) });
+        }
+        for (const month of MONTHS) {
+          for (const { surface, day, passages } of days(month, reader)) {
+            pages.push({ key: `${day} ${surface}`, surface, sign: reader, paragraphs: mod.period({ sign: reader, surface, from: day, through: day, passages }).map((passage) => passage.text) });
+          }
+        }
+        for (const y of [2027, 2028, 2029, 2030]) {
+          const passages = year(y, reader);
+          pages.push({ key: `${y} year`, surface: 'yearly-2027', sign: reader, paragraphs: mod.period({ sign: reader, surface: 'yearly-2027', from: `${y}-01-01`, through: `${y}-12-31`, passages }).map((passage) => passage.text) });
+        }
+      }
+      for (const page of pages) {
+        const where = `${page.key} ${page.sign}`;
+        const all = page.paragraphs.flatMap(sentences);
+        if (page.surface === 'tomorrow') {
+          const openings = all.filter((sentence) => TOMORROW_OPENING[locale].test(sentence)).length;
+          if (openings > 1) problems.push(`${where}: ${openings} sentences open with the word for tomorrow`);
+        }
+        if (page.surface === 'yearly-2027') {
+          for (const sentence of page.paragraphs.slice(1, 5).flatMap(sentences)) {
+            if (/^(?:Le|Il|L’)\s?\d/u.test(sentence) && !SECTOR[locale].test(sentence)) problems.push(`${where}: a bare date: ${sentence}`);
+          }
+          const capital = locale === 'fr' ? page.paragraphs.join(' ').match(CAPITAL_EVENT) : null;
+          if (capital) problems.push(`${where}: a capitalized sky event mid-sentence "${capital[0]}"`);
+        }
+        for (const paragraph of page.paragraphs) {
+          const undated = sentences(paragraph).filter((sentence) => !/\d/u.test(sentence));
+          for (let i = 0; i < undated.length; i += 1) {
+            const first = contentWords(undated[i]);
+            for (let j = i + 1; j < undated.length; j += 1) {
+              const shared = [...contentWords(undated[j])].filter((word) => first.has(word));
+              if (shared.length >= 3) problems.push(`${where}: two sentences share ${shared.join(', ')}: ${undated[i]} | ${undated[j]}`);
+            }
+          }
+        }
+        if (!lastSentences.has(page.key)) lastSentences.set(page.key, new Set());
+        lastSentences.get(page.key)!.add(all.at(-1) ?? '');
+      }
+      for (const [key, last] of lastSentences) {
+        if (last.size === 1) problems.push(`${key}: every sign ends on "${[...last][0]}"`);
+      }
+      for (const reader of SIGN_SLUGS as unknown as HoroscopeSign[]) {
+        const name = signName(signBySlug(reader), locale);
+        const answers = mod.chrome.faq(name, 'yearly-2027').map((entry) => entry.a).join(' ');
+        if (!answers.includes('2027')) problems.push(`${reader}: the 2027 FAQ does not name the year`);
+        for (const surface of HELD_SURFACES) {
+          const title = mod.chrome.title(name, { surface, from: '2027-09-30', through: surface === 'yearly-2027' ? '2027-12-31' : '2027-09-30' });
+          if (title.length >= 60) problems.push(`${reader} ${surface}: title of ${title.length} characters: ${title}`);
+        }
+      }
+      expect(problems.slice(0, 12), `${problems.length} problems`).toEqual([]);
+    }, HEAVY_TEST_TIMEOUT_MS);
   }
 });
 
@@ -295,7 +393,7 @@ describe('aspect frames never agree with the house themes they name', () => {
         }
       }
       expect(problems.slice(0, 5), `${problems.length} frames`).toEqual([]);
-    });
+    }, HEAVY_TEST_TIMEOUT_MS);
   }
 });
 
@@ -352,6 +450,89 @@ describe('Spanish and Portuguese tomorrow, love, career and 2027 pages read as e
         if (sentencesEnding.size === 1) problems.push(`${key}: every sign ends on "${[...sentencesEnding][0]}"`);
       }
       expect(problems.slice(0, 12), `${problems.length} problems`).toEqual([]);
-    });
+    }, HEAVY_TEST_TIMEOUT_MS);
+  }
+});
+
+/**
+ * A tomorrow, love, career or 2027 page never opens a sentence with a word the sentence before it ended on: in
+ * Portuguese, with the Moon in the eighth house, "… as dívidas e a confiança íntima. A confiança cresce …" (as in
+ * Spanish before ZOD-448 gave it "La cercanía crece"), and on two signs' tomorrow pages "… guiem a próxima escolha.
+ * Escolha uma única coisa …"; in French, an opposition after "… : les deux sont concernés." went on "Deux élans …".
+ * Besides the current program, every third day of 2026 to 2030 and the years 2027 to 2030, the love, tomorrow and
+ * career pages put their two bodies in every pair of houses for every sign. Articles do not count as the opening
+ * word, nor do linking words ("… de igual para igual. Para Áries, …"). Russian is held and not checked here.
+ */
+const ARTICLES = new Set(['el', 'la', 'los', 'las', 'lo', 'o', 'a', 'os', 'as', 'le', 'les', 'l', 'il', 'i', 'gli', 'un', 'una', 'uno', 'um', 'uma', 'une']);
+const LINKING = new Set(['para', 'pour', 'dans', 'como', 'comme', 'come', 'sobre', 'entre', 'avec', 'sans', 'senza', 'sem', 'sin']);
+const lowerWords = (sentence: string) => sentence.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
+function boundaryEchoes(paragraphs: string[]): string[] {
+  const all = paragraphs.flatMap(sentences);
+  return all.slice(1).flatMap((sentence, i) => {
+    const head = lowerWords(sentence).find((word) => !ARTICLES.has(word));
+    if (!head || head.length < 4 || LINKING.has(head)) return [];
+    return lowerWords(all[i]).slice(-3).includes(head) ? [`"${head}" ends one sentence and opens the next: ${all[i]} ${sentence}`] : [];
+  });
+}
+
+const dayRenders = new Map<string, ReturnType<typeof days>>();
+const daysOnce = (month: string, reader: HoroscopeSign) => {
+  const key = `${month} ${reader}`;
+  if (!dayRenders.has(key)) dayRenders.set(key, days(month, reader));
+  return dayRenders.get(key)!;
+};
+/** Two bodies in every pair of houses: Venus and the Moon (love), the Moon and a planet (tomorrow), a planet and the Sun (career). */
+function houseGrid(surface: PeriodSurface, reader: HoroscopeSign): Array<{ where: string; day: string; passages: PassageFacts[] }> {
+  const out = [];
+  for (const [i, first] of SIGNS.entries()) {
+    const day = `2027-03-${String(i + 1).padStart(2, '0')}`;
+    for (const [j, second] of SIGNS.entries()) {
+      const planet = PLANETS[(i + j) % PLANETS.length];
+      const position = (body: string, sign: string): PositionFact => ({
+        kind: 'position', body, sign, house: solarHouse(sign, reader), at: `${day}T12:00:00.000Z`, retrograde: false,
+      });
+      const lists = surface === 'love' ? [[position('Venus', first)], [position('Moon', second)]]
+        : surface === 'tomorrow' ? [[position('Moon', first)], [position(planet, second)], [position('Moon', first), position(planet, second)]]
+          : [[position(planet, first)], [position('Sun', second)]];
+      const names = surface === 'love' ? `Venus in ${first}, Moon in ${second}` : surface === 'tomorrow' ? `Moon in ${first}, ${planet} in ${second}` : `${planet} in ${first}, Sun in ${second}`;
+      out.push({ where: names, day, passages: lists.map((facts, index) => ({ index, facts })) });
+    }
+  }
+  return out;
+}
+
+describe('tomorrow, love, career and 2027 pages never open a sentence with the word the last one ended on', () => {
+  for (const locale of ['es', 'pt', 'fr', 'it'] as const) {
+    for (const surface of ['tomorrow', 'love', 'career', 'yearly-2027'] as const) {
+      const spread = surface === 'yearly-2027' ? 'the current program and the years 2027 to 2030'
+        : 'two bodies in every pair of houses, the current program and every third day of 2026 to 2030';
+      it(`${locale} ${surface}: ${spread}, all twelve signs`, () => {
+        const mod = HOROSCOPE_MODULES[locale]!;
+        const problems: string[] = [];
+        const check = (where: string, texts: string[]) => {
+          for (const problem of boundaryEchoes(texts)) problems.push(`${where}: ${problem}`);
+        };
+        for (const reader of SIGN_SLUGS as unknown as HoroscopeSign[]) {
+          check(`program ${reader}`, mod.period(periodContext(reader, surface)).map((passage) => passage.text));
+          if (surface === 'yearly-2027') {
+            for (const y of [2027, 2028, 2029, 2030]) {
+              check(`${y} ${reader}`, mod.period({ sign: reader, surface, from: `${y}-01-01`, through: `${y}-12-31`, passages: year(y, reader) }).map((passage) => passage.text));
+            }
+            continue;
+          }
+          for (const month of MONTHS) {
+            for (const rendered of daysOnce(month, reader)) {
+              if (rendered.surface !== surface) continue;
+              const { day, passages } = rendered;
+              check(`${day} ${reader}`, mod.period({ sign: reader, surface, from: day, through: day, passages }).map((passage) => passage.text));
+            }
+          }
+          for (const { where, day, passages } of houseGrid(surface, reader)) {
+            check(`${reader}, ${where}`, mod.period({ sign: reader, surface, from: day, through: day, passages }).map((passage) => passage.text));
+          }
+        }
+        expect(problems.slice(0, 12), `${problems.length} echoes`).toEqual([]);
+      }, HEAVY_TEST_TIMEOUT_MS);
+    }
   }
 });

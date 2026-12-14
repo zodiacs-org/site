@@ -28,8 +28,8 @@ describe('editorial metadata ownership', () => {
       expect(editorialMetadata(`/learn/${slug}`).modified).toBe('2026-10-16');
     }
     // The hub's cover became the labelled chart wheel on 2026-11-30, and its
-    // closing picture the v6 hero poster on 2026-12-10.
-    expect(editorialMetadata('/learn/').modified).toBe('2026-12-10');
+    // closing invitation gained a chart wheel on December 14.
+    expect(editorialMetadata('/learn/').modified).toBe('2026-12-14');
     // The placements hub got back the space before its count of combinations.
     expect(editorialMetadata('/learn/placements/').modified).toBe('2026-12-01');
     // The natal planet-pair release added the hub's pair section.
