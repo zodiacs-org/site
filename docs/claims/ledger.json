@@ -2087,6 +2087,7 @@
     {"path":"src/islands/LifeMilestones.tsx","text":"Worked out on your device.","claim":"priv.on-device"},
     {"path":"src/islands/LunarReturnCalculator.tsx","text":"The chart is calculated on this device; nothing is uploaded.","claim":"priv.on-device"},
     {"path":"src/islands/NumerologyCalculator.tsx","text":"Your name and birth date stay in this browser.","claim":"priv.on-device"},
+    {"path":"src/islands/OccasionKeepsake.tsx","text":"Made on this device.","claim":"priv.on-device"},
     {"path":"src/islands/OccasionSky.tsx","text":"Worked out on your device.","claim":"priv.on-device"},
     {"path":"src/islands/PositionsShareSurface.tsx","text":"Copy positions-only link","claim":"priv.positions-token"},
     {"path":"src/islands/PositionsShareSurface.tsx","text":"Couldn't create a positions-only link for this chart.","exempt":"not-a-claim"},
