@@ -1,9 +1,27 @@
 {
   "version": 1,
-  "id": "vespro-image-urls-2026-12-14",
-  "baseCommit": "e01966ae0f45d03e6d515ccaac3b39d354240eb8",
+  "id": "moon-date-share-2026-12-14",
+  "baseCommit": "ea4db51b82caaa8648b59de51a403cf038576c3b",
   "protectedPaths": [
-    "src/pages/[sign]/index.astro",
-    "src/pages/learn/index.astro"
+    "src/content/learn/placements/moon-in-aquarius.mdx",
+    "src/content/learn/placements/moon-in-aries.mdx",
+    "src/content/learn/placements/moon-in-cancer.mdx",
+    "src/content/learn/placements/moon-in-capricorn.mdx",
+    "src/content/learn/placements/moon-in-gemini.mdx",
+    "src/content/learn/placements/moon-in-leo.mdx",
+    "src/content/learn/placements/moon-in-libra.mdx",
+    "src/content/learn/placements/moon-in-pisces.mdx",
+    "src/content/learn/placements/moon-in-sagittarius.mdx",
+    "src/content/learn/placements/moon-in-scorpio.mdx",
+    "src/content/learn/placements/moon-in-taurus.mdx",
+    "src/content/learn/placements/moon-in-virgo.mdx",
+    "src/content/learn/planets/moon.mdx",
+    "src/content/learn/rising/cancer.mdx",
+    "src/pages/es/moon-sign/index.astro",
+    "src/pages/fr/moon-sign/index.astro",
+    "src/pages/it/moon-sign/index.astro",
+    "src/pages/learn/how-to-read-a-birth-chart.astro",
+    "src/pages/learn/placements/[slug].astro",
+    "src/pages/pt/moon-sign/index.astro"
   ]
 }
