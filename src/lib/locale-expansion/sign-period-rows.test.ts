@@ -21,6 +21,8 @@ const read = (path: string) => readFileSync(path, 'utf8');
 const OLD = /Mañana, semana y mes|Amanhã, semana e mês|Demain, semaine et mois|Domani, settimana e mese/u;
 
 const SIGNS = SIGN_SLUGS as HoroscopeSign[];
+type Period = 'tomorrow' | 'weekly' | 'monthly' | 'love' | 'career' | '2027';
+const PERIODS = HOROSCOPE_PERIODS as readonly Period[];
 const sentencesOf = (text: string) => text.split(/(?<=[.!?…])\s+/u).map((sentence) => sentence.trim()).filter(Boolean);
 
 /** The sentences all twelve openings print word for word. */
@@ -38,7 +40,7 @@ function sharedShown(teaser: string, shared: string[]): string[] {
 }
 
 /** The opening each language's period page prints, for each sign, as the composers write it. */
-function localOpenings(locale: ToolsHoroscopeLocale, key: (typeof HOROSCOPE_PERIODS)[number]): string[] {
+function localOpenings(locale: ToolsHoroscopeLocale, key: Period): string[] {
   const mod = horoscopeModule(locale);
   const surface = key === '2027' ? 'yearly-2027' : key;
   return SIGNS.map((sign) => (surface === 'monthly'
@@ -47,7 +49,7 @@ function localOpenings(locale: ToolsHoroscopeLocale, key: (typeof HOROSCOPE_PERI
 }
 
 /** The English sign page's own teaser source for the row (HoroscopeProgramPage.astro). */
-function englishOpenings(key: (typeof HOROSCOPE_PERIODS)[number]): string[] {
+function englishOpenings(key: Period): string[] {
   return SIGNS.map((sign) => {
     if (key === 'monthly') {
       const body = read(`src/content/horoscopes/${expansionMonth().month}-${sign}.mdx`).replace(/^---[\s\S]*?\n---\n/u, '');
@@ -142,7 +144,7 @@ describe('the translated sign pages’ longer readings', () => {
   });
 
   it('show nothing all twelve signs’ pages print word for word, as the English rows show nothing all twelve share', () => {
-    for (const key of HOROSCOPE_PERIODS) {
+    for (const key of PERIODS) {
       const english = englishOpenings(key);
       expect(english.every((opening) => opening.length > 40), `en ${key}`).toBe(true);
       const englishShared = sharedByAll(english);
