@@ -212,7 +212,12 @@ const almanac = defineCollection({
  * collection only ever holds translations of entries that exist there.
  */
 const learnLocalized = defineCollection({
-  loader: glob({ pattern: '*/rising/*.mdx', base: './src/content/learn-i18n' }),
+  // Only the released languages are loaded. The German profiles in
+  // learn-i18n/de/rising/ are held drafts (ZOD-539): they stay out of the
+  // collection, and so out of every build, until `de` joins this list and
+  // the `locale` list below. src/data/de-guides.test.ts checks their
+  // frontmatter against the same limits in the meantime.
+  loader: glob({ pattern: '{es,pt,fr,it,ru}/rising/*.mdx', base: './src/content/learn-i18n' }),
   schema: z.object({
     kind: z.literal('rising'),
     sign: signEnum,

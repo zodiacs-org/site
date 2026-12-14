@@ -1,0 +1,28 @@
+---
+// German rising-sign (Aszendent) profiles (src/content/learn-i18n/de/rising/), held (ZOD-539).
+// Nothing builds this page yet: `de` has no rising-profile record in
+// src/data/locale-expansion-publication.json, so the route is never injected;
+// the twelve files are drafts; and the learnLocalized loader leaves the German
+// folder out (src/content.config.ts). Release steps: docs/visibility/samples/de-guides-rising.md.
+import { getCollection } from 'astro:content';
+import LocalizedRisingPage from '../../components/learn/LocalizedRisingPage.astro';
+import { isPathEnabled } from '../../lib/locale-expansion/policy.mjs';
+import { SIGNS } from '../../lib/signs';
+
+export async function getStaticPaths() {
+  // The collection's locale list does not name German until release, hence the string comparison.
+  const entries = await getCollection('learnLocalized', (e) => String(e.data.locale) === 'de' && e.data.kind === 'rising' && !e.data.draft);
+  // Held: no German profile is loaded or published, so there is nothing to build.
+  if (entries.length === 0) return [];
+  for (const entry of entries) {
+    if (entry.id !== `de/rising/${entry.data.sign}`) throw new Error(`Rising file ${entry.id}.mdx declares de/${entry.data.sign}`);
+  }
+  const seen = new Set(entries.map((entry) => entry.data.sign));
+  for (const sign of SIGNS) if (!seen.has(sign.slug)) throw new Error(`Missing de rising profile: ${sign.slug}`);
+  return entries
+    .filter((entry) => isPathEnabled('de', `/rising-sign/${entry.data.sign}/`))
+    .map((entry) => ({ params: { sign: entry.data.sign }, props: { entry } }));
+}
+const { entry } = Astro.props;
+---
+<LocalizedRisingPage entry={entry} />
