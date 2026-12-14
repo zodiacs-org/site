@@ -36,11 +36,11 @@ All 36 files, in full (frontmatter, FAQs, every section), beside their English t
 | `vous`, `votre`, `vos` | 0 |
 | Token, crypto, market, investment, betting, guarantee words | 0 (the two scanner hits, « marche » and « garantir », are the verb "to walk" and « la paix qu'une conduite pleine de grâce est censée garantir », neither a claim) |
 | Titles at most 60 characters, descriptions at most 155 | all 36 (longest description 155, longest title 56) |
-| FAQ count, `##` section count, internal link count against the English twin | identical in all 36 |
+| FAQ count, `##` section count, internal link count against the English twin | identical in all 36, except `uranus-in-virgo`, one link fewer (see below) |
 | Every year in the English twin appears in the French twin | yes |
 | Plain space before `: ; ? ! %` or inside « » | 0; U+00A0 used nowhere |
 | `draft: true` as the last frontmatter line | 36 of 36 |
-| First section heading | « Comment cela se manifeste » in all 36 (the drafts and the three editing passes mixed four forms) |
+| First section heading | « Comment ça se manifeste » in all 36 (the drafts and the three editing passes mixed four forms; settled on this one after independent review) |
 
 ## Edits that changed meaning (the full list for each planet follows)
 
@@ -77,7 +77,7 @@ No file contains a forecast stated as a certainty about a person, a "Reading con
 
 | File | Draft | New |
 |---|---|---|
-| all 12 | the first section heading was « Comment cette position se manifeste » / « Comment cela se manifeste » / « Comment ça se manifeste » / « Comment il se manifeste » (mixed within the 12) | « Comment cela se manifeste » everywhere |
+| all 12 | the first section heading was « Comment cette position se manifeste » / « Comment cela se manifeste » / « Comment ça se manifeste » / « Comment il se manifeste » (mixed within the 12) | « Comment ça se manifeste » everywhere (final form, after independent review) |
 | all 12 | « fenêtres calculées » / « périodes calculées » / « période » for era | « périodes calculées » in FAQ, « ère » for an era throughout |
 | leo, virgo, libra | « La période la plus récente / dernière période » | « L’ère la plus récente / dernière ère » |
 | aquarius (FAQ 3) | « Uranus en Verseau est-il considéré comme une dignité ? » | « … compte-t-il comme une dignité ? » ("count as") |
@@ -115,7 +115,7 @@ No file contains a forecast stated as a certainty about a person, a "Reading con
 | S6 | `uranus-in-virgo` | « dosages », « a new regimen every quarter », « restlessness about health » | health vocabulary on a consumer page. Descriptive of a cohort's habits, no prediction, so left. The French turns « regimen » into « programme » |
 | S7 | `uranus-in-libra` | FAQ « Does Uranus in Libra mean divorce? » | the answer is a clear no, so it stays; flagged only because it names divorce in a question heading |
 | S8 | `uranus-in-aquarius` | FAQ « the panel on this page shows none » | assumes a dignity panel on the page. The French pages have no panel yet (no route wired for placements); true only once they do |
-| S9 | `uranus-in-virgo` | first link `/learn/glossary/#placement` | there is no French glossary page. The draft left it as the English path (no `/fr/`). Kept as is so the link set matches the English; a French reader lands on the English glossary. Needs a decision when the routes are wired: repoint to `/fr/learn/` or drop the link |
+| S9 | `uranus-in-virgo` | first link `/learn/glossary/#placement` | there is no French glossary page. After independent review the French has plain text « position » instead of the link, so it no longer sends a French reader to the English glossary. The English twin keeps the link |
 | S10 | scorpio, sagittarius | « a final retrograde pass ending that November », « final pass ending that December » | "that" refers to the year of the previous sentence; clear enough in English, so the French now names the year |
 
 Dates checked against `src/data/ingresses.json` for every sign: first crossing, settled run, final pass, next era, all 12 pages and all FAQ answers. All match to the month.
@@ -299,7 +299,7 @@ None of these is changed in the English, because they alter how the site words a
 4. **Statements about strangers stated as fact** (`docs/positioning/common.md`): Neptune Aquarius ("the first generation for whom the network was a given"), Pluto Libra (divorce, marriages ending).
 5. **Pages that tell readers to run a chart for a child** (Pluto Capricorn and Aquarius; Uranus Taurus reads a child's life). They name no child, but the under-13 rule makes them worth a look.
 6. **Loose dates:** "does not return before 2100" for Neptune in Libra and Scorpio (about 2106 and 2120), and Uranus Aries giving its era as both 2011 to 2018 and 2011 to 2019.
-7. **A French link with no French target:** Uranus Virgo links to `/learn/glossary/#placement`, and the French glossary does not exist. All first-paragraph planet links point at the French planet pages instead, as the drafts did.
+7. **A link with no French target:** Uranus Virgo links to `/learn/glossary/#placement` in English; the French glossary does not exist, so the French has plain text « position » (the only link the French twin lacks). All first-paragraph planet links point at the French planet pages.
 
 ## Local verification
 
