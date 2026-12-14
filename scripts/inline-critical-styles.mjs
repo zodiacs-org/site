@@ -115,12 +115,12 @@ const pairRequiredInlined = [/^Base\.[A-Za-z0-9_-]+\.css$/u, /^pair-page\.[A-Za-
 // The tarot draw is built only while PUBLIC_TAROT_ENABLED is exactly '1' (src/lib/launch-flags.ts); off, its
 // path is a redirect with nothing to inline.
 const tarotEnabled = process.env.PUBLIC_TAROT_ENABLED === '1';
-// The 115 entry pages include both emitted stylesheets on the English home.
-// Its sign grid and sample chart can be on screen as soon as a reader scrolls.
+// The shared homepage art adds two stylesheet references across the entry pages.
+// The homepage sign grid and sample chart can be on screen as soon as a reader scrolls.
 // The tarot draw, when on, adds one page and two stylesheets. The numerology
 // page counts two, Base and calculator: without its number emblem its own
 // styles are small enough that Astro writes them into the page itself.
-const entryInlinedStylesheets = tarotEnabled ? 231 : 229;
+const entryInlinedStylesheets = tarotEnabled ? 233 : 231;
 const entryPages = tarotEnabled ? 116 : 115;
 const targetPaths = [
   'index.html',
