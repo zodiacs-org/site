@@ -1,4 +1,5 @@
-import { isSectionLocale, type PageLocale as Locale, type SectionLocale } from '../lib/i18n/core';
+import { isSectionLocale, type SectionLocale } from '../lib/i18n/core';
+import type { ShellLocale as Locale } from '../lib/i18n/staged';
 import { additionText, localizedAdditionObject } from './additions';
 import { localBreadcrumbLabel } from './breadcrumb-labels';
 import { BREADCRUMB_LABELS, OG_EN, SCHEMA_EN, ogImageForPath, ogSpecialForPath } from './seo.en.mjs';

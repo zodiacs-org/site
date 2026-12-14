@@ -5,7 +5,8 @@
  * values. `days` endpoints begin with a day number (formatShortDate output in
  * day-first locales); `plain` endpoints are degrees or years.
  */
-import { requireLookupLocale, type LookupLocale, type Locale } from './i18n/core.js';
+import type { Locale } from './i18n/core.js';
+import { requireLookupLocale, type LookupLocale } from './i18n/staged.js';
 
 export type RangeKind = 'days' | 'plain';
 

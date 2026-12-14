@@ -9,7 +9,7 @@ import { SIGNS } from '../lib/signs';
 import { chromeSignDateRange as signDateRange, chromeSignName as signName } from '../lib/i18n/section-signs';
 import SignIcon from './SignIcon.astro';
 import TiltedRing from './TiltedRing.astro';
-import { availableLocalesForPath, englishOnlyCue, isSectionLocale, localizePath, normalizePageLocale, t, type PageLocale as Locale, type StagedCatalogLocale } from '../lib/i18n';
+import { availableLocalesForPath, englishOnlyCue, isSectionLocale, localizePath, normalizeShellLocale, t, type ShellLocale as Locale, type StagedCatalogLocale } from '../lib/i18n';
 import { ALL_TOOLS_LABEL, NAV_MORE, NAV_MORE_LABEL, NAV_TOOLS, navToolLabelHasEnglishCue, type NavTool } from '../lib/nav-tools';
 import { MOBILE_DOCK_COPY, mobileDockTabs } from '../lib/mobile-dock';
 
@@ -18,7 +18,7 @@ interface Props { locale?: Locale }
 // only on a held preview page (ZOD-519: /de/birth-chart/ under
 // PUBLIC_LOCALE_EXPANSION_PREVIEW=de); default builds emit no German page.
 type NavLocale = Locale | StagedCatalogLocale;
-const locale = normalizePageLocale(Astro.props.locale);
+const locale = normalizeShellLocale(Astro.props.locale);
 // Owner-approved: the collection door is consistent on every primary navigation.
 const showCollection = true;
 const path = Astro.url.pathname;
@@ -42,8 +42,8 @@ const astrofolioLabel: Record<NavLocale, string> = {
   ru: 'Официальная коллекция токенов Зодиака — на английском',
   'zh-hans': '十二星座官方代币收藏（英文）',
   'zh-hant': '十二星座官方代幣收藏（英文）',
-  // Proposed German wording, pending Dias's yes (ZOD-510): parentheses, as the
-  // Chinese entries, because German copy carries no dash.
+  // German wording approved by delegation on 2026-12-14 (ZOD-416, ZOD-510):
+  // parentheses, as the Chinese entries, because German copy carries no dash.
   de: 'Offizielle Sammlung der Zodiac-Token (auf Englisch)',
 };
 // Short explanations keep the navigation labels stable while making each destination clear.

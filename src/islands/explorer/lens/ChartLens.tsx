@@ -15,7 +15,7 @@ import { findInterAspects, type InterAspect } from '../../../lib/engine/synastry
 import { renderTransitOverlay } from '../../transit/renderTransitOverlay';
 import type { LookupLocale as Locale } from '../../../lib/i18n';
 import { intlLocale } from '../../../lib/i18n/dates';
-import { planetLabel } from '../../../lib/i18n/astrology';
+import { planetLabel } from '../../../lib/i18n/astrology-labels';
 import type { WheelGeometry } from '../../../lib/wheel/Wheel';
 import type { Chart } from '../../../lib/engine/types';
 import type { EngineLoader } from '../../../lib/hooks/useEngine';

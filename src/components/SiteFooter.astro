@@ -16,15 +16,15 @@ import {
   isSectionLocale,
   isStagedCatalogLocale,
   localizePath,
-  normalizePageLocale,
+  normalizeShellLocale,
   stripLocale,
   t,
-  type PageLocale as Locale,
+  type ShellLocale as Locale,
 } from '../lib/i18n';
 
 const year = new Date().getFullYear();
 interface Props { locale?: Locale; terminalMarketNotice?: boolean; noAssistant?: boolean }
-const locale = normalizePageLocale(Astro.props.locale);
+const locale = normalizeShellLocale(Astro.props.locale);
 const isTool = isAstrologyToolPath(Astro.url.pathname);
 const showCollection = showsCollectionNavigation(Astro.url.pathname);
 // The Spanish, Portuguese, French and Italian birthday pages are noindex, so

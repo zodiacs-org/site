@@ -36,7 +36,7 @@ import { signBySlug, signForLongitude } from '../lib/signs';
 import { localizePath, normalizeLookupLocale, t, type LookupLocale as Locale } from '../lib/i18n';
 // "Radix-Mond" and decimal commas on German pages (COPY-DECK.md section 10).
 import { fixedDecimal, natalPointLabel as natalLabel } from '../lib/locale-joins';
-import { aspectLabel, moonPhaseLabel, planetLabel } from '../lib/i18n/astrology';
+import { aspectLabel, moonPhaseLabel, planetLabel } from '../lib/i18n/astrology-labels';
 import daily from '../data/daily.json';
 import { profileAccessAllowed } from '../lib/account-v2/profile-access-reader';
 import { countFunnel } from '../lib/funnel/count';

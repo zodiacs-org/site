@@ -5,7 +5,7 @@
  * house spokes. The zodiac ring and planets ARE the chart, not layers.
  */
 import AspectGlyph from '../../components/AspectGlyph';
-import { aspectLabel } from '../../lib/i18n/astrology';
+import { aspectLabel } from '../../lib/i18n/astrology-labels';
 import { t, type LookupLocale as Locale } from '../../lib/i18n';
 import type { AspectType } from '../../lib/engine/types';
 import { ALL_ASPECT_TYPES } from '../../lib/scene/types';

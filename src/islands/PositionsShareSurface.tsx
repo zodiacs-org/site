@@ -5,7 +5,7 @@ import PlanetGlyph from '../components/PlanetGlyph';
 import { trackAnalytics } from '../lib/analytics';
 import type { Chart } from '../lib/engine/types';
 import { t, type LookupLocale as Locale } from '../lib/i18n';
-import { aspectLabel, planetLabel } from '../lib/i18n/astrology';
+import { aspectLabel, planetLabel } from '../lib/i18n/astrology-labels';
 import { natalAspectLine } from '../lib/natal';
 import {
   decodePositionsLink,

@@ -6,7 +6,7 @@ export interface SourceLink {
 
 interface Props {
   sources?: SourceLink[];
-  locale?: import('../lib/i18n').PageLocale;
+  locale?: import('../lib/i18n').ShellLocale;
 }
 
 const sources = Astro.props.sources ?? [];

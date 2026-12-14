@@ -11,7 +11,7 @@ import { signInRu } from '../lib/sign-ru';
 import sky from '../data/sky.json';
 import daily from '../data/daily.json';
 import { normalizeLookupLocale, t, tf, type LookupLocale as Locale } from '../lib/i18n';
-import { planetLabel } from '../lib/i18n/astrology';
+import { planetLabel } from '../lib/i18n/astrology-labels';
 import { formatDate, formatShortDate } from '../lib/i18n/dates';
 import { withFrenchFirstDay } from '../lib/locale-format';
 

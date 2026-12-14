@@ -82,7 +82,7 @@ import { fixedDecimal, germanEnglishSeam, signGuideLinkLabel } from '../lib/loca
 
 /** Locales whose chart copy lives in this file; Russian reads its runtime. */
 type HostCopyLocale = Exclude<Locale, 'ru'>;
-import { aspectLabel, moonPhaseLabel, planetLabel } from '../lib/i18n/astrology';
+import { aspectLabel, moonPhaseLabel, planetLabel } from '../lib/i18n/astrology-labels';
 import { russianRuntime } from '../lib/i18n/ru-runtime';
 import { useEngine } from '../lib/hooks/useEngine';
 import CalculationReload, { calculationError, calculationLoadMessage } from './CalculationReload';

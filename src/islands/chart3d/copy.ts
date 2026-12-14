@@ -9,7 +9,8 @@
  * Russian falls back to English with the marker the rest of the site uses
  * for not-yet-translated surfaces; the control itself is never hidden.
  */
-import type { LookupLocale, ReleasedLocale } from '../../lib/i18n/core';
+import type { ReleasedLocale } from '../../lib/i18n/core';
+import type { LookupLocale } from '../../lib/i18n/staged';
 
 export interface DepthCopy {
   figureLabel: string;

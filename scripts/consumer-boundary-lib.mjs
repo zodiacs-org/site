@@ -478,7 +478,7 @@ function isAstrofolioNavigationDescription(fragment) {
     // Owner-directed Chinese wording (2026-10-24), for the Chinese zodiac guide.
     '十二星座官方代币收藏（英文）',
     '十二星座官方代幣收藏（英文）',
-    // Proposed German wording (ZOD-510), pending Dias's yes before R0 merges.
+    // German wording approved by delegation on 2026-12-14 (ZOD-416, ZOD-510).
     'Offizielle Sammlung der Zodiac-Token (auf Englisch)',
   ]).has(fragment.text);
 }
@@ -506,8 +506,8 @@ const OWNER_TRUST_COPY_HASHES = new Set([
   "cb044b723d7e6bc78bbe81e657b810f664bc5868703b6734e6560ff5b4068222",
   "c4a8335606375cfb8e5a24918341227d158ab1cc4e48ae4c8d5f3c198fe6562c",
   "9ad50a1c139b62f50049f489cd65624fb5d8df1795b8a05039300504f6eeff08",
-  // German (src/lib/i18n/ui/de.ts), proposed in ZOD-510 and pending Dias's
-  // yes before R0 merges: trustFreeAnswer, trustGamesScore, trustGamesIndependent.
+  // German (src/lib/i18n/ui/de.ts), approved by delegation on 2026-12-14
+  // (ZOD-416, ZOD-510): trustFreeAnswer, trustGamesScore, trustGamesIndependent.
   "bc7b088da7f6aed3cce3d74260c60332b11c2cda4cb8e2e3322d15a23746552c",
   "29d4b2171a53e98b7de0aa2d46a013c2ffeda44dc93e89436bd87bfc9c891a8e",
   "6e4aefe778c6fd4180885b653e4b632de49bc7c7053b64ab8e8e48512cf01116"

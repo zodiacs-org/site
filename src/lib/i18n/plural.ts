@@ -1,4 +1,5 @@
-import { LOCALE_META, type Locale } from './core';
+import type { Locale } from './core';
+import { LOCALE_META } from './locale-meta';
 
 export type PluralCategory = Intl.LDMLPluralRule;
 export type PluralForms = Readonly<Partial<Record<PluralCategory, string>> & { other: string }>;

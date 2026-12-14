@@ -56,11 +56,11 @@ import type { EntityRef } from '../../lib/scene/types';
 import { SIGNS } from '../../lib/signs';
 import { formatLongitude } from '../../lib/sign-labels';
 import { signIcon } from '../../lib/sign-icon';
-import { aspectLabel, planetLabel } from '../../lib/i18n/astrology';
+import { aspectLabel, planetLabel } from '../../lib/i18n/astrology-labels';
 import { collisionNudge } from '../../lib/scene/layout';
 import { turnFrame, bodyLonAt, type TurnFrame } from './turning';
 import { depthCopyFor, fill } from './copy';
-import type { LookupLocale } from '../../lib/i18n/core';
+import type { LookupLocale } from '../../lib/i18n/staged';
 
 interface Body {
   body: string;

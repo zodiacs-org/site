@@ -10,19 +10,6 @@ export const CATALOG_LOCALES = ['en', 'es', 'pt', 'fr', 'it', 'ru'] as const;
 export type CatalogLocale = typeof CATALOG_LOCALES[number];
 
 /**
- * Locales whose complete UI catalog is registered for server-side lookup only
- * (R0 foundation). They are deliberately NOT in CATALOG_LOCALES: route files,
- * calendar feeds and return-visit routes iterate that list, so joining it
- * would emit /{locale}/ pages. A staged catalog publishes nothing until a
- * later release adds the locale to a route policy.
- */
-export const STAGED_CATALOG_LOCALES = ['de'] as const;
-export type StagedCatalogLocale = typeof STAGED_CATALOG_LOCALES[number];
-
-/** Every locale with a complete UI catalog, published or staged. */
-export type LookupLocale = CatalogLocale | StagedCatalogLocale;
-
-/**
  * Locales released for one section only (the Chinese zodiac guide). They have
  * no complete UI catalog: shared chrome reads a chrome-only catalog that
  * fails the build on any key it does not carry, and every other route keeps
@@ -31,14 +18,8 @@ export type LookupLocale = CatalogLocale | StagedCatalogLocale;
 export const SECTION_LOCALES = ['zh-hans', 'zh-hant'] as const;
 export type SectionLocale = typeof SECTION_LOCALES[number];
 
-/**
- * Locales that can render a page with the shared navigation and footer.
- * Staged catalogs (German) are page-capable so a held preview page can wear
- * the shared chrome; whether any such page is built is decided elsewhere
- * (src/lib/locale-expansion/policy.mjs), never by this type. No route list,
- * sitemap or hreflang policy iterates PageLocale.
- */
-export type PageLocale = CatalogLocale | SectionLocale | StagedCatalogLocale;
+/** Locales that can render a page with the shared navigation and footer. */
+export type PageLocale = CatalogLocale | SectionLocale;
 
 export const DEFAULT_LOCALE: ReleasedLocale = 'en';
 
@@ -62,8 +43,14 @@ export interface LocaleMeta {
 }
 
 /**
- * Metadata describes every known locale. Route availability is deliberately
- * separate: adding a locale here must never publish a URL or selector entry.
+ * Metadata for the released locales. A staged locale's entry (de) lives in
+ * locale-meta.ts, which holds the table for every known locale and is what the
+ * i18n index exports. This file is bundled into the published AI panels, whose
+ * fingerprints refuse any change to their bytes, and esbuild's minified names
+ * follow the letters in the code it bundles: so nothing but comments and the
+ * line of LOCALES may change here until the panels get new addresses.
+ * Route availability is deliberately separate: adding a locale must never
+ * publish a URL or selector entry.
  */
 export const LOCALE_META = {
   en: { pathPrefix: '', htmlLang: 'en', dir: 'ltr', hreflang: 'en', intlLocale: 'en-US', ogLocale: 'en_US', languageName: 'English' },
@@ -75,7 +62,7 @@ export const LOCALE_META = {
   ar: { pathPrefix: '/ar', htmlLang: 'ar', dir: 'rtl', hreflang: 'ar', intlLocale: 'ar-u-ca-gregory-nu-latn', ogLocale: 'ar_AR', languageName: 'العربية' },
   'zh-hans': { pathPrefix: '/zh-hans', htmlLang: 'zh-Hans', dir: 'ltr', hreflang: 'zh-Hans', intlLocale: 'zh-Hans', ogLocale: 'zh_CN', languageName: '简体中文' },
   'zh-hant': { pathPrefix: '/zh-hant', htmlLang: 'zh-Hant', dir: 'ltr', hreflang: 'zh-Hant', intlLocale: 'zh-Hant', ogLocale: 'zh_TW', languageName: '繁體中文' },
-  de: { pathPrefix: '/de', htmlLang: 'de', dir: 'ltr', hreflang: 'de', intlLocale: 'de-DE', ogLocale: 'de_DE', languageName: 'Deutsch' },
+// @ts-expect-error de has no entry here: it is in locale-meta.ts (see the note above).
 } as const satisfies Record<Locale, LocaleMeta>;
 
 export function isLocale(locale: string): locale is Locale {
@@ -90,21 +77,12 @@ export function isCatalogLocale(locale: string): locale is CatalogLocale {
   return (CATALOG_LOCALES as readonly string[]).includes(locale);
 }
 
-export function isStagedCatalogLocale(locale: string): locale is StagedCatalogLocale {
-  return (STAGED_CATALOG_LOCALES as readonly string[]).includes(locale);
-}
-
-/** True for every complete catalog, published or staged; never a route test. */
-export function isLookupLocale(locale: string): locale is LookupLocale {
-  return isCatalogLocale(locale) || isStagedCatalogLocale(locale);
-}
-
 export function isSectionLocale(locale: string): locale is SectionLocale {
   return (SECTION_LOCALES as readonly string[]).includes(locale);
 }
 
 export function isPageLocale(locale: string): locale is PageLocale {
-  return isCatalogLocale(locale) || isSectionLocale(locale) || isStagedCatalogLocale(locale);
+  return isCatalogLocale(locale) || isSectionLocale(locale);
 }
 
 /** Parse every declared locale, including staged locales with no routes yet. */
@@ -125,16 +103,6 @@ export function normalizeReleasedLocale(locale: string | undefined | null): Rele
 export function normalizeCatalogLocale(locale: string | undefined | null): CatalogLocale {
   const normalized = normalizeKnownLocale(locale);
   return isCatalogLocale(normalized) ? normalized : DEFAULT_LOCALE;
-}
-
-/**
- * Resolve a complete catalog for client islands, staged catalogs included.
- * Used only where a page passes the locale explicitly; a staged catalog's
- * islands hydrate only on a held preview page.
- */
-export function normalizeLookupLocale(locale: string | undefined | null): LookupLocale {
-  const normalized = normalizeKnownLocale(locale);
-  return isLookupLocale(normalized) ? normalized : DEFAULT_LOCALE;
 }
 
 /** Resolve the locale a page renders in, including the section-only locales. */
@@ -161,17 +129,7 @@ export function requireCatalogLocale(locale: Locale): CatalogLocale {
   return locale;
 }
 
-/**
- * Resolve a complete catalog for message lookup, staged catalogs included.
- * Lookup only: this never makes a route, sitemap entry or selector exist.
- */
-export function requireLookupLocale(locale: Locale): LookupLocale {
-  if (!isLookupLocale(locale)) {
-    throw new Error(`Locale ${locale} has no complete UI catalog`);
-  }
-  return locale;
-}
-
 export function localeHtmlLang(locale: Locale): string {
+  // @ts-expect-error The same: locale-meta.ts has a version that knows every locale.
   return LOCALE_META[locale].htmlLang;
 }

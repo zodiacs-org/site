@@ -4,7 +4,7 @@
  * chart-only module so unrelated AI panels and non-calculator pages do not
  * bundle these strings.
  */
-import type { LookupLocale } from './i18n/core';
+import type { LookupLocale } from './i18n/staged';
 
 export type Engine2NoticeFlag = 'polar-angles' | 'calendar-unknown' | 'host-zone-data-differs';
 export type Engine2NoticeKey =

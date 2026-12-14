@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { buildChartContext, type ChartContextInput } from '../../lib/chart-context';
 import type { LookupLocale } from '../../lib/i18n';
-import { planetLabel } from '../../lib/i18n/astrology';
+import { planetLabel } from '../../lib/i18n/astrology-labels';
 import { entityId, type EntityRef, type SignSlug } from '../../lib/scene/types';
 import { signBySlug } from '../../lib/signs';
 import { signName } from '../../lib/sign-labels';

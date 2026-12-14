@@ -1,4 +1,5 @@
-import { isStagedCatalogLocale, requireCatalogLocale, type Locale } from '../core';
+import { requireCatalogLocale, type Locale } from '../core';
+import { isStagedCatalogLocale } from '../staged';
 import type { ClientUiPayload, UiCatalog, UiKey } from './schema';
 
 type ClientUiGlobal = typeof globalThis & { __ZDX_UI__?: ClientUiPayload };

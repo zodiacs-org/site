@@ -16,7 +16,7 @@ import { localizePath, normalizeLookupLocale, t, type LookupLocale as Locale } f
 // German pages mark the English birthday page, as Russian ones do (COPY-DECK.md section 7).
 import { germanEnglishSeam } from '../lib/locale-joins';
 import { intlLocale } from '../lib/i18n/dates';
-import { planetLabel } from '../lib/i18n/astrology';
+import { planetLabel } from '../lib/i18n/astrology-labels';
 import { useEngine } from '../lib/hooks/useEngine';
 import CalculationReload, { calculationError } from './CalculationReload';
 import sky from '../data/sky.json';

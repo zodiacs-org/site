@@ -1,4 +1,4 @@
-import { localizePath, type PageLocale as Locale, type StagedCatalogLocale, type UiKey } from './i18n';
+import { localizePath, type ShellLocale as Locale, type StagedCatalogLocale, type UiKey } from './i18n';
 import { TOOL_ICON_FOR_PATH, type ToolIconName } from './tool-icons';
 import { launchFlagOn, type LaunchFlag } from './launch-flags';
 

@@ -1,4 +1,5 @@
-import { isPageLocale, type Locale, type PageLocale } from './core';
+import type { Locale, PageLocale } from './core';
+import { isShellLocale, type StagedCatalogLocale } from './staged';
 
 export interface EnglishOnlyCue {
   /** Visible text appended after a label, in parentheses. */
@@ -16,7 +17,7 @@ export interface EnglishOnlyCue {
  * this module is the one copy of the strings: the nav, the footer, and
  * page-level links all read from here so the cues cannot drift apart.
  */
-export const ENGLISH_ONLY_COPY: Record<Exclude<PageLocale, 'en'>, EnglishOnlyCue> = {
+export const ENGLISH_ONLY_COPY: Record<Exclude<PageLocale, 'en'> | StagedCatalogLocale, EnglishOnlyCue> = {
   es: { suffix: ' (por ahora en inglés)', aria: 'Contenido por ahora en inglés', badge: 'EN' },
   pt: { suffix: ' (por enquanto em inglês)', aria: 'Conteúdo por enquanto em inglês', badge: 'EN' },
   fr: { suffix: ' (pour l’instant en anglais)', aria: 'Contenu pour l’instant en anglais', badge: 'EN' },
@@ -32,6 +33,6 @@ export const ENGLISH_ONLY_COPY: Record<Exclude<PageLocale, 'en'>, EnglishOnlyCue
 
 /** Cue for the locale, or undefined when none applies (English, staged AR). */
 export function englishOnlyCue(locale: Locale): EnglishOnlyCue | undefined {
-  if (locale === 'en' || !isPageLocale(locale)) return undefined;
+  if (locale === 'en' || !isShellLocale(locale)) return undefined;
   return ENGLISH_ONLY_COPY[locale];
 }

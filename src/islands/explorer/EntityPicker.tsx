@@ -1,6 +1,6 @@
 import { useId } from 'preact/hooks';
 import { t, type LookupLocale } from '../../lib/i18n';
-import { aspectLabel, planetLabel } from '../../lib/i18n/astrology';
+import { aspectLabel, planetLabel } from '../../lib/i18n/astrology-labels';
 import { signName } from '../../lib/sign-labels';
 import { entityId, parseEntityId, type ChartSceneModel, type EntityRef } from '../../lib/scene/types';
 

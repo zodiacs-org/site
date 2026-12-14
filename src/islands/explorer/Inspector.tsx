@@ -16,7 +16,7 @@ import { signIcon } from '../../lib/sign-icon';
 import { NATAL_HOUSE_THEME, natalAspectLine, planetInHouseLine } from '../../lib/natal';
 import { placementContext } from '../../lib/natal-context';
 import { moonAspectsUnsettled, moonCandidates, moonDegreeUnsettled, moonIsUncertain, moonLabel } from '../../lib/moon-certainty';
-import { aspectLabel, planetLabel } from '../../lib/i18n/astrology';
+import { aspectLabel, planetLabel } from '../../lib/i18n/astrology-labels';
 import { localizePath, t, type LookupLocale as Locale } from '../../lib/i18n';
 import { fixedDecimal, germanEnglishSeam, signGuideLinkLabel } from '../../lib/locale-joins';
 import type { AspectType } from '../../lib/engine/types';

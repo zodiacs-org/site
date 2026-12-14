@@ -1,7 +1,8 @@
 import { SIGNS, type Sign } from '../signs';
-import { signName } from '../sign-labels';
+import { signDates, signName } from '../sign-labels';
 import { signDateRange } from '../sign-display';
-import { isSectionLocale, type PageLocale, type SectionLocale } from './core';
+import { isSectionLocale, type SectionLocale } from './core';
+import type { ShellLocale as PageLocale } from './staged';
 
 /**
  * Western sign names for the section locales' shared chrome (server-only, so
@@ -33,6 +34,9 @@ export function chromeSignName(sign: Sign | string, locale: PageLocale): string 
 }
 
 export function chromeSignDateRange(sign: Sign | string, locale: PageLocale): string {
+  // German (held preview pages only): the German table already reads
+  // "21. März bis 19. April"; sign-display.ts stays as published.
+  if (locale === 'de') return signDates(sign, locale);
   if (!isSectionLocale(locale)) return signDateRange(sign, locale);
   const { start, end } = resolve(sign);
   return `${start[0]}月${start[1]}日至${end[0]}月${end[1]}日`;

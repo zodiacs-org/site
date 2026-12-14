@@ -1,5 +1,5 @@
 import type { ChartContext, ContextPlacement } from '../../lib/chart-context';
-import { planetLabel } from '../../lib/i18n/astrology';
+import { planetLabel } from '../../lib/i18n/astrology-labels';
 import type { LookupLocale } from '../../lib/i18n';
 import { signBySlug } from '../../lib/signs';
 import { signName } from '../../lib/sign-labels';

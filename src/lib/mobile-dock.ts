@@ -15,7 +15,7 @@ import {
   isSectionLocale,
   localizePath,
   t,
-  type PageLocale,
+  type ShellLocale,
 } from './i18n';
 
 export type MobileDockKey = 'today' | 'chart' | 'signs' | 'profile';
@@ -38,7 +38,7 @@ export interface MobileDockTab {
 
 // The profile tab uses the word phone apps use there in each language: "Me" in
 // English, 我的 in Chinese, and the word for profile in the others.
-export const MOBILE_DOCK_COPY: Record<PageLocale, { nav: string; home: string; chart: string; profile: string }> = {
+export const MOBILE_DOCK_COPY: Record<ShellLocale, { nav: string; home: string; chart: string; profile: string }> = {
   en: { nav: 'Quick navigation', home: 'Home', chart: 'Chart', profile: 'Me' },
   es: { nav: 'Navegación rápida', home: 'Inicio', chart: 'Carta', profile: 'Perfil' },
   pt: { nav: 'Navegação rápida', home: 'Início', chart: 'Mapa', profile: 'Perfil' },
@@ -51,7 +51,7 @@ export const MOBILE_DOCK_COPY: Record<PageLocale, { nav: string; home: string; c
 };
 
 /** The four tabs for a page in `locale` at `path` (Astro.url.pathname). */
-export function mobileDockTabs(locale: PageLocale, path: string): MobileDockTab[] {
+export function mobileDockTabs(locale: ShellLocale, path: string): MobileDockTab[] {
   const copy = MOBILE_DOCK_COPY[locale];
   const cue = englishOnlyCue(locale);
   const join = isSectionLocale(locale) ? '。' : '. ';

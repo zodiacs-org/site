@@ -5,7 +5,7 @@
  * German branch, which renders only on German pages (held previews today).
  */
 import { englishOnlyCue, t, type LookupLocale as Locale } from './i18n';
-import { planetLabel } from './i18n/astrology';
+import { planetLabel } from './i18n/astrology-labels';
 
 const GERMAN_NUMBER = new Map<number, Intl.NumberFormat>();
 

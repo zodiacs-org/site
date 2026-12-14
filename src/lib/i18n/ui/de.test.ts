@@ -24,6 +24,8 @@ import {
   localizePath,
   normalizeCatalogLocale,
   normalizePageLocale,
+  normalizeShellLocale,
+  isShellLocale,
   normalizeReleasedLocale,
   renderableAlternatePathEntries,
   renderableLocalesForPath,
@@ -96,11 +98,13 @@ describe('German UI catalog (R0 foundation, staged)', () => {
     }
     expect(Object.keys(UI)).not.toContain('de');
     expect(isCatalogLocale('de')).toBe(false);
-    // A page locale for its held preview page alone (ZOD-519); no list above routes it.
-    expect(isPageLocale('de')).toBe(true);
+    expect(isPageLocale('de')).toBe(false);
     expect(normalizeCatalogLocale('de')).toBe('en');
-    // Page templates (Base, SEO, nav, footer) read the held page's own prop as German.
-    expect(normalizePageLocale('de-AT')).toBe('de');
+    expect(normalizePageLocale('de-AT')).toBe('en');
+    // The shared chrome alone reads it, for the held preview page (ZOD-519);
+    // no list above routes it.
+    expect(isShellLocale('de')).toBe(true);
+    expect(normalizeShellLocale('de-AT')).toBe('de');
     expect(normalizeReleasedLocale('de-CH')).toBe('en');
     // Browser islands read only catalogs embedded for a rendered page.
     expect(() => requireCatalogLocale('de')).toThrow();
