@@ -236,7 +236,7 @@ const fr = {
   babySunSplitTail: 'selon l’heure. Le moment exact de la naissance tranche.',
   babyNoonNote: 'signes calculés à midi en temps universel',
   babyMoonHead: 'Signe lunaire, quelques possibilités',
-  babyMoonBody: 'La Lune change de signe tous les deux ou trois jours : une semaine prévue couvre donc généralement deux ou trois signes lunaires. Des bébés nés la même semaine peuvent avoir des signes lunaires différents. Le jour et l’heure de naissance tranchent.',
+  babyMoonBody: 'La Lune change de signe tous les deux ou trois jours : une semaine prévue couvre donc généralement quatre signes lunaires, parfois trois ou cinq. Des bébés nés la même semaine peuvent avoir des signes lunaires différents. Le jour et l’heure de naissance tranchent.',
   babyRetroHead: 'Planètes rétrogrades à la naissance',
   babyRetroBody: 'en période rétrograde autour de la date prévue. Dans un thème astral, une planète rétrograde s’exprime de façon plus intérieure que d’habitude. C’est courant et il n’y a rien à corriger.',
   babyRisingHead: 'Ascendant, impossible à connaître avant la minute exacte',

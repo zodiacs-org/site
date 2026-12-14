@@ -236,7 +236,7 @@ const es = {
     babySunSplitTail: 'según la hora. El momento exacto del nacimiento decide.',
     babyNoonNote: 'signos leídos al mediodía en tiempo universal',
     babyMoonHead: 'Signo lunar, uno de varios',
-    babyMoonBody: 'La Luna cambia de signo cada dos o tres días, así que una semana de parto suele abarcar dos o tres signos lunares. Los bebés nacidos la misma semana pueden tener signos distintos: el día y la hora deciden.',
+    babyMoonBody: 'La Luna cambia de signo cada dos o tres días, así que una semana de parto suele abarcar cuatro signos lunares, a veces tres o cinco. Los bebés nacidos la misma semana pueden tener signos distintos: el día y la hora deciden.',
     babyRetroHead: 'Retrógrados al nacer',
     babyRetroBody: 'estos planetas están en su tramo retrógrado alrededor de la fecha. En una carta natal, un planeta retrógrado se lee como más interior de lo habitual. Es común y no hay nada que corregir.',
     babyRisingHead: 'Ascendente, imposible de saber hasta el minuto',

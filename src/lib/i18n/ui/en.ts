@@ -236,7 +236,7 @@ const en = {
     babySunSplitTail: 'depending on the hour. The exact birth moment decides.',
     babyNoonNote: 'signs read at midday universal time',
     babyMoonHead: 'Moon sign, one of a few',
-    babyMoonBody: 'The Moon changes signs every two or three days, so a due week usually spans two or three moon signs. Babies born the same week can carry different ones. The birth day and hour decide.',
+    babyMoonBody: 'The Moon changes signs every two or three days, so a due week usually spans four moon signs, sometimes three or five. Babies born the same week can carry different ones. The birth day and hour decide.',
     babyRetroHead: 'Retrograde at birth',
     babyRetroBody: 'these planets are in their retrograde stretch around the due date. In a birth chart a retrograde planet reads as more inward than usual, common and nothing to fix.',
     babyRisingHead: 'Rising sign, unknowable until the minute',

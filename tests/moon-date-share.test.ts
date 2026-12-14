@@ -55,6 +55,13 @@
  * void-of-course page's "about thirteen voids a month" follows from it (the
  * engine's own windows, 2021 to 2030 on DE440, came to 13.37 a month).
  *
+ * A week. The baby zodiac pages say how many Moon signs a due week holds. A
+ * run of seven days holds one sign more than it has change days, and of the
+ * 29,579 runs of seven UTC days that lie inside 1950 to 2030, 23,757
+ * (80.3%) hold four signs, 4,014 (13.6%) five and 1,808 (6.1%) three, never
+ * two or six. So a due week "usually spans four Moon signs, sometimes three
+ * or five", in every language.
+ *
  * The scan. Every passage of source under src/ (src/ai-tools/ and tests
  * aside) is read in English, Spanish, Portuguese, French, Italian and
  * Russian. Where it speaks of the Moon changing sign and puts a share on it,
@@ -63,9 +70,10 @@
  * and gives the Moon's stay as a fraction of days ("two and a half days",
  * "2.5 days", "60 hours"), the stay must be the approved one, unless it is
  * plainly a limit ("at most about two and a half days"). Ranges that hold the
- * true stay, such as "every two or three days", are left alone. A language
- * with translated Learn pages and no approved wording here fails on its Moon
- * pages until the wording is added.
+ * true stay, such as "every two or three days", are left alone. Every
+ * sentence that puts a number of Moon signs on a week must give the approved
+ * count. A language with translated Learn pages and no approved wording here
+ * fails on its Moon pages until the wording is added.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -89,22 +97,34 @@ interface Count {
   changeDays: number;
 }
 
-/** Local days 1 January `from` to 31 December `to` at a fixed offset from UTC, and how many hold a Moon sign change. */
-function countChangeDays(from: number, to: number, offsetHours = 0): Count {
+/** Each local day 1 January `from` to 31 December `to` at a fixed offset from UTC: 1 when it holds a Moon sign change, else 0. */
+function changeSteps(from: number, to: number, offsetHours = 0): number[] {
   const start = Date.UTC(from, 0, 1) - offsetHours * HOUR;
   const end = Date.UTC(to + 1, 0, 1) - offsetHours * HOUR;
   let sign = signAt(start);
-  let days = 0;
-  let changeDays = 0;
+  const steps: number[] = [];
   for (let midnight = start; midnight < end; midnight += DAY) {
     const next = signAt(midnight + DAY);
     const step = (next - sign + 12) % 12;
     if (step > 1) throw new Error(`The Moon passed ${step} signs in the day from ${new Date(midnight).toISOString()}.`);
-    days += 1;
-    changeDays += step;
+    steps.push(step);
     sign = next;
   }
-  return { days, changeDays };
+  return steps;
+}
+
+const tally = (steps: number[]): Count => ({ days: steps.length, changeDays: steps.reduce((sum, step) => sum + step, 0) });
+const countChangeDays = (from: number, to: number, offsetHours = 0) => tally(changeSteps(from, to, offsetHours));
+
+/** How many runs of seven days hold each number of Moon signs: one more than their change days. */
+function weekSigns(steps: number[]): Map<number, number> {
+  const runs = new Map<number, number>();
+  for (let first = 0; first + 7 <= steps.length; first += 1) {
+    let signs = 1;
+    for (let day = first; day < first + 7; day += 1) signs += steps[day];
+    runs.set(signs, (runs.get(signs) ?? 0) + 1);
+  }
+  return runs;
 }
 
 const settledShare = ({ days, changeDays }: Count) => 1 - changeDays / days;
@@ -114,6 +134,8 @@ const meanInterval = ({ days, changeDays }: Count) => days / changeDays;
 const SETTLED_RANGE = [0.5, 0.6] as const; // "a little over half"
 const CHANGE_RANGE = [0.4, 0.5] as const; // "a little under half"
 const INTERVAL_RANGE = [2.2, 2.35] as const; // "about two and a quarter days"
+const WEEK_USUAL_RANGE = [0.75, 0.85] as const; // a week "usually" holds four signs
+const WEEK_SOMETIMES_RANGE = [0.02, 0.2] as const; // and "sometimes" three or five
 
 describe('how often the birth date alone settles the Moon sign', () => {
   it('computes on the DE440 pack', () => {
@@ -121,7 +143,8 @@ describe('how often the birth date alone settles the Moon sign', () => {
   });
 
   const long = countChangeDays(1900, 2100);
-  const living = countChangeDays(1950, 2030);
+  const livingSteps = changeSteps(1950, 2030);
+  const living = tally(livingSteps);
 
   it('counts every UTC day of both spans', () => {
     expect(long.days).toBe(73_414);
@@ -152,6 +175,20 @@ describe('how often the birth date alone settles the Moon sign', () => {
 
   it('makes about thirteen sign changes, and so thirteen voids of course, in a calendar month', () => {
     for (const count of [long, living]) expect(Math.round(CALENDAR_MONTH / meanInterval(count))).toBe(13);
+  });
+
+  it('has a week usually hold four Moon signs, sometimes three or five, 1950 to 2030', () => {
+    const weeks = weekSigns(livingSteps);
+    const runs = [...weeks.values()].reduce((sum, count) => sum + count, 0);
+    expect(runs).toBe(29_579);
+    expect([...weeks.keys()].sort()).toEqual([3, 4, 5]);
+    const share = (signs: number) => (weeks.get(signs) ?? 0) / runs;
+    expect(share(4)).toBeGreaterThan(WEEK_USUAL_RANGE[0]);
+    expect(share(4)).toBeLessThan(WEEK_USUAL_RANGE[1]);
+    for (const signs of [3, 5]) {
+      expect(share(signs)).toBeGreaterThan(WEEK_SOMETIMES_RANGE[0]);
+      expect(share(signs)).toBeLessThan(WEEK_SOMETIMES_RANGE[1]);
+    }
   });
 
   it('gives every time zone the same number of change days, give or take one at each end', () => {
@@ -196,6 +233,8 @@ interface Wording {
   bound: RegExp;
   /** The birth time question. */
   birthTime: RegExp;
+  /** A number of Moon signs put on a week: `counts` in a sentence that `week` matches must be in `weekCount`. */
+  week: { key: RegExp; gate: RegExp; counts: RegExp; approved: string[] };
 }
 
 const LANGUAGES = ['en', 'es', 'pt', 'fr', 'it', 'ru'] as const;
@@ -225,6 +264,12 @@ const WORDING: Record<Language, Wording> = {
     interval: ['two and a quarter days', '2.3 days'],
     bound: ascii(String.raw`\b(?:at most|up to|as long as|no more than|at the longest|between)\s+(?:about\s+|roughly\s+)?$`, 'u'),
     birthTime: /birth time/u,
+    week: {
+      key: /moon\s+signs/u,
+      gate: ascii(String.raw`\bweeks?\b`, 'u'),
+      counts: ascii(String.raw`\b(?:one|two|three|four|five|six|\d)(?:(?:\s+(?:or|to)\s+|-)(?:two|three|four|five|six|\d))?\s+(?:possible\s+)?moon signs\b(?:,\s+sometimes three or five)?`),
+      approved: ['four moon signs, sometimes three or five', 'four possible moon signs, sometimes three or five'],
+    },
   },
   es: {
     keys: /\bluna|de\s+cambio|de\s+transic|de\s+signo/u,
@@ -247,6 +292,12 @@ const WORDING: Record<Language, Wording> = {
     interval: ['dos días y cuarto', '2,3 días'],
     bound: re(String.raw`\b(?:como máximo|como mucho|a lo sumo|hasta|entre)\s+(?:unos\s+)?$`, 'u'),
     birthTime: /hora de nacimiento/u,
+    week: {
+      key: /signos\s+lunares/u,
+      gate: re(String.raw`\bsemanas?\b`, 'u'),
+      counts: re(String.raw`\b(?:uno|dos|tres|cuatro|cinco|seis|\d)(?:\s+(?:o|a|y)\s+(?:dos|tres|cuatro|cinco|seis|\d))?\s+signos lunares\b(?:,\s+a veces tres o cinco)?`),
+      approved: ['cuatro signos lunares, a veces tres o cinco'],
+    },
   },
   pt: {
     keys: /\blua\b|de\s+mudança|de\s+transição|de\s+signo/u,
@@ -268,6 +319,12 @@ const WORDING: Record<Language, Wording> = {
     interval: ['dois dias e um quarto', '2,3 dias'],
     bound: re(String.raw`\b(?:no máximo|até|entre)\s+(?:cerca de\s+)?$`, 'u'),
     birthTime: /hora de nascimento/u,
+    week: {
+      key: /signos\s+lunares/u,
+      gate: re(String.raw`\bsemanas?\b`, 'u'),
+      counts: re(String.raw`\b(?:um|dois|três|quatro|cinco|seis|\d)(?:\s+(?:ou|a|e)\s+(?:dois|três|quatro|cinco|seis|\d))?\s+signos lunares\b(?:,\s+às vezes três ou cinco)?`),
+      approved: ['quatro signos lunares, às vezes três ou cinco'],
+    },
   },
   fr: {
     keys: /\blune\b|de\s+transition|de\s+changement|de\s+signe/u,
@@ -289,6 +346,12 @@ const WORDING: Record<Language, Wording> = {
     interval: ['deux jours et quart', '2,3 jours'],
     bound: re(String.raw`\b(?:au plus|au maximum|jusqu'à|entre)\s+(?:environ\s+)?$`, 'u'),
     birthTime: /heure de naissance/u,
+    week: {
+      key: /signes\s+lunaires/u,
+      gate: re(String.raw`\bsemaines?\b`, 'u'),
+      counts: re(String.raw`\b(?:un|deux|trois|quatre|cinq|six|\d)(?:\s+(?:ou|à|et)\s+(?:deux|trois|quatre|cinq|six|\d))?\s+signes lunaires\b(?:,\s+parfois trois ou cinq)?`),
+      approved: ['quatre signes lunaires, parfois trois ou cinq'],
+    },
   },
   it: {
     keys: /\bluna|di\s+transizione|di\s+cambio|\bsegn[oi]\b/u,
@@ -310,6 +373,12 @@ const WORDING: Record<Language, Wording> = {
     interval: ['due giorni e un quarto', '2,3 giorni'],
     bound: re(String.raw`\b(?:al massimo|fino a|tra|fra)\s+(?:circa\s+)?$`, 'u'),
     birthTime: /ora di nascita/u,
+    week: {
+      key: /segni\s+lunari/u,
+      gate: re(String.raw`\bsettiman[ae]\b`, 'u'),
+      counts: re(String.raw`\b(?:uno|due|tre|quattro|cinque|sei|\d)(?:\s+(?:o|a|e)\s+(?:due|tre|quattro|cinque|sei|\d))?\s+segni lunari\b(?:,\s+a volte tre o cinque)?`),
+      approved: ['quattro segni lunari, a volte tre o cinque'],
+    },
   },
   ru: {
     keys: /лун|перехода|знака/u,
@@ -330,6 +399,12 @@ const WORDING: Record<Language, Wording> = {
     interval: ['двух с четвертью суток', 'два с четвертью дня'],
     bound: re(String.raw`\b(?:не более|не больше|максимум|самое большее|до)\s+(?:примерно\s+|около\s+)?$`, 'u'),
     birthTime: /время рождения/u,
+    week: {
+      key: /лунн\S*\s+знак/u,
+      gate: re(String.raw`\bнедел\p{L}*`, 'u'),
+      counts: re(String.raw`\b(?:один|одна|два|две|три|четыре|пять|шесть|\d)(?:(?:\s+или\s+|-)(?:два|три|четыре|пять|шесть|\d))?\s+лунн\p{L}*\s+знак\p{L}*(?:,\s+иногда три или пять)?`),
+      approved: ['четыре лунных знака, иногда три или пять'],
+    },
   },
 };
 
@@ -392,8 +467,22 @@ interface Finding {
 function scan(rel: string, languages: readonly Language[] = LANGUAGES): Finding[] {
   const findings: Finding[] = [];
   const source = readFileSync(resolve(ROOT, rel), 'utf8');
+  const lowerSource = source.toLowerCase();
+  // A week's Moon signs, sentence by sentence over the whole file, so that a sentence broken across lines, in a
+  // comment too, still counts.
+  const prose = source.replace(/^[ \t]*(?:\/\/+|\*(?![*/])|#+)[ \t]?/gm, '');
+  for (const language of languages) {
+    const { week } = WORDING[language];
+    if (!week.key.test(lowerSource)) continue;
+    for (const sentence of normalize(prose).split(/(?<=[.!?])\s+/)) {
+      if (!week.gate.test(sentence)) continue;
+      for (const match of sentence.matchAll(week.counts)) {
+        if (!week.approved.includes(match[0])) findings.push({ where: `${rel} (${language} week)`, found: match[0] });
+      }
+    }
+  }
   // Most files and most passages hold none of a language's keys; read each only in the languages that may apply.
-  const read = languages.filter((language) => WORDING[language].keys.test(source.toLowerCase()));
+  const read = languages.filter((language) => WORDING[language].keys.test(lowerSource));
   if (read.length === 0) return findings;
   for (const passage of passages(rel, source)) {
     const lower = passage.text.toLowerCase();
@@ -475,6 +564,15 @@ describe('the pages say it one way', () => {
       expect(given, `${rel}: the birth time question`).toBeDefined();
       expect(normalize(given!), rel).toContain(WORDING[language].approved[0]);
       expect(normalize(given!), rel).toContain(WORDING[language].interval[0]);
+    }
+  });
+
+  it('gives the due week its four Moon signs on every baby zodiac page and in every catalog', () => {
+    for (const language of LANGUAGES) {
+      const page = language === 'en' ? 'src/pages/baby-zodiac/index.astro' : `src/pages/${language}/baby-zodiac/index.astro`;
+      for (const rel of [page, `src/lib/i18n/ui/${language}.ts`]) {
+        expect(normalize(readFileSync(resolve(ROOT, rel), 'utf8')), rel).toContain(WORDING[language].week.approved[0]);
+      }
     }
   });
 

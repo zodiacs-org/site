@@ -266,7 +266,7 @@ const it = {
   babyNoonNote: "segni letti a mezzogiorno nel tempo universale",
   babyMoonHead: "Segno lunare, una fra poche possibilità",
   babyMoonBody:
-    "La Luna cambia segno ogni due o tre giorni, quindi la settimana prevista di solito comprende due o tre segni lunari. Chi nasce nella stessa settimana può avere un segno lunare diverso. Decidono il giorno e l’ora di nascita.",
+    "La Luna cambia segno ogni due o tre giorni, quindi la settimana prevista di solito comprende quattro segni lunari, a volte tre o cinque. Chi nasce nella stessa settimana può avere un segno lunare diverso. Decidono il giorno e l’ora di nascita.",
   babyRetroHead: "Retrogradi alla nascita",
   babyRetroBody:
     "questi pianeti attraversano il loro periodo retrogrado intorno alla data prevista. In un tema natale, un pianeta retrogrado si interpreta come più introspettivo del solito. È comune e non c’è nulla da correggere.",
