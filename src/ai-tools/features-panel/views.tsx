@@ -786,7 +786,7 @@ export function SolarReturnCard({ data }: { data: SolarReturnData; links?: reado
     <Keepsake
       kicker={data.which === 'current' ? 'Current solar return' : 'Next solar return'}
       title={`Your ${data.returnYear} solar return`}
-      art={[{ src: artOf(data.sun ?? 'chart') }, { src: artOf(data.rising), flip: true }]}
+      art={[{ src: artOf('sun-limb') }]}
       signs={[icon(data.sun), icon(data.rising)]}
       meta={<>{whenLine}<br/><strong>{data.confidenceLabel}</strong></>}
     />

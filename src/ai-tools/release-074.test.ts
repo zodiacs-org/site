@@ -120,13 +120,13 @@ const CHANGED_074 = [
 ];
 
 describe('Zodiacs 0.7.4', () => {
-  it('reports 0.7.5 and developer 0.3.70 everywhere they are named', async () => {
+  it('reports 0.7.5 and developer 0.3.71 everywhere they are named', async () => {
     expect(AI_VERSION).toBe('0.7.5');
     for (const path of ['../../plugins/zodiacs-sky/plugin.json', '../../plugins/zodiacs-sky/.claude-plugin/plugin.json', '../../plugins/zodiacs-sky/.codex-plugin/plugin.json', '../../integrations/mcp-registry/server.json']) {
       expect(JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).version, path).toBe('0.7.5');
     }
     for (const path of ['../../plugins/zodiacs-developer/package.json', '../../plugins/zodiacs-developer/plugin.json', '../../plugins/zodiacs-developer/.codex-plugin/plugin.json']) {
-      expect(JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).version, path).toBe('0.3.70');
+      expect(JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).version, path).toBe('0.3.71');
     }
     const notes = JSON.parse(readFileSync(new URL('../../plugins/zodiacs-sky/plugin.json', import.meta.url), 'utf8')).extensions['com.openai'].publication.release_notes as string;
     expect(notes.startsWith('0.7.5: ')).toBe(true);
@@ -136,16 +136,16 @@ describe('Zodiacs 0.7.4', () => {
   });
 
   it('moves five panels to their 0.7.4 addresses, keeps sky-events at v7, and serves every earlier address with the current panel', async () => {
-    expect([FEATURES_URI, HOROSCOPE_URI, OCCASIONS_URI, READINGS_URI, READINGS_SKY_EVENTS_URI, STUDIO_URI, WIDGET_URI]).toEqual([
+    expect([LEGACY_FEATURES_URIS[0], HOROSCOPE_URI, LEGACY_OCCASIONS_URIS[0], LEGACY_READINGS_URIS[0], LEGACY_READINGS_SKY_EVENTS_URIS[0], STUDIO_URI, WIDGET_URI]).toEqual([
       'ui://zodiacs/features-v6.html', 'ui://zodiacs/horoscopes-v10.html', 'ui://zodiacs/occasions-v13.html', 'ui://zodiacs/readings-v13.html',
       'ui://zodiacs/readings-v14.html', 'ui://zodiacs/chart-studio-v9.html', 'ui://zodiacs/sky-events-v7.html',
     ]);
-    expect([LEGACY_FEATURES_URIS[0], LEGACY_HOROSCOPE_URIS[0], LEGACY_OCCASIONS_URIS[0], LEGACY_READINGS_URIS[0], LEGACY_READINGS_SKY_EVENTS_URIS[0], LEGACY_STUDIO_URIS[0], LEGACY_WIDGET_URIS[0]]).toEqual([
+    expect([LEGACY_FEATURES_URIS[1], LEGACY_HOROSCOPE_URIS[0], LEGACY_OCCASIONS_URIS[1], LEGACY_READINGS_URIS[1], LEGACY_READINGS_SKY_EVENTS_URIS[1], LEGACY_STUDIO_URIS[0], LEGACY_WIDGET_URIS[0]]).toEqual([
       'ui://zodiacs/features-v5.html', 'ui://zodiacs/horoscopes-v9.html', 'ui://zodiacs/occasions-v12.html', 'ui://zodiacs/readings-v11.html',
       'ui://zodiacs/readings-v12.html', 'ui://zodiacs/chart-studio-v8.html', 'ui://zodiacs/sky-events-v6.html',
     ]);
     // The four addresses as074 moves the thirteen to are the four of these the thirteen name.
-    expect(Object.values(PANEL_URIS_074)).toEqual([FEATURES_URI, HOROSCOPE_URI, OCCASIONS_URI, STUDIO_URI]);
+    expect(Object.values(PANEL_URIS_074)).toEqual([LEGACY_FEATURES_URIS[0], HOROSCOPE_URI, LEGACY_OCCASIONS_URIS[0], STUDIO_URI]);
     const resources = (await rpc('resources/list', {})).result.resources as { uri: string; name: string }[];
     for (const [current, html] of [[FEATURES_URI, FEATURES_HTML], [HOROSCOPE_URI, HOROSCOPES_HTML], [OCCASIONS_URI, OCCASIONS_HTML], [READINGS_URI, READINGS_HTML], [STUDIO_URI, STUDIO_HTML]] as const) {
       const legacy = { [FEATURES_URI]: LEGACY_FEATURES_URIS, [HOROSCOPE_URI]: LEGACY_HOROSCOPE_URIS, [OCCASIONS_URI]: LEGACY_OCCASIONS_URIS, [READINGS_URI]: LEGACY_READINGS_URIS, [STUDIO_URI]: LEGACY_STUDIO_URIS }[current]!;
@@ -788,7 +788,7 @@ describe('Zodiacs 0.7.4', () => {
     expect(agents.indexOf('For 0.7.4, ')).toBeGreaterThan(agents.indexOf('For 0.7.3, '));
     expect(record).toContain(`the ${CHANGED_074.length} changes \`as074\` records in eleven of the thirteen tools`);
     expect(new Set(CHANGED_074.map((path) => path.split('.')[0])).size).toBe(11);
-    for (const uri of [FEATURES_URI, HOROSCOPE_URI, OCCASIONS_URI, READINGS_URI, READINGS_SKY_EVENTS_URI, STUDIO_URI]) {
+    for (const uri of [LEGACY_FEATURES_URIS[0], HOROSCOPE_URI, LEGACY_OCCASIONS_URIS[0], LEGACY_READINGS_URIS[0], LEGACY_READINGS_SKY_EVENTS_URIS[0], STUDIO_URI]) {
       expect(record, uri).toContain(`\`${uri.replace(/^ui:\/\/zodiacs\/|\.html$/gu, '')}\``);
     }
     for (const words of ["`check_sky_fact`'s `nextChange` and `skyAlert` description", "`get_upcoming_events`' title, description and `openai/widgetAccessible`",
@@ -803,8 +803,8 @@ describe('Zodiacs 0.7.4', () => {
   it('ships the current packages beside every earlier one, byte for byte', () => {
     const packages = new URL('../../integrations/packages/', import.meta.url);
     const manifest = JSON.parse(readFileSync(new URL('manifest.json', packages), 'utf8')) as { packages: { name: string; version: string; file: string; bytes: number }[] };
-    expect(manifest.packages.map((entry) => [entry.name, entry.version])).toEqual([['zodiacs-sky', '0.7.5'], ['zodiacs-developer', '0.3.70']]);
+    expect(manifest.packages.map((entry) => [entry.name, entry.version])).toEqual([['zodiacs-sky', '0.7.5'], ['zodiacs-developer', '0.3.71']]);
     for (const entry of manifest.packages) expect(statSync(new URL(entry.file, packages)).size, entry.file).toBe(entry.bytes);
-    for (const earlier of ['zodiacs-sky-0.7.4.zip', 'zodiacs-developer-0.3.69.zip', 'zodiacs-sky-0.7.3.zip', 'zodiacs-developer-0.3.68.zip', 'zodiacs-sky-0.7.2.zip', 'zodiacs-developer-0.3.67.zip']) expect(existsSync(new URL(earlier, packages)), earlier).toBe(true);
+    for (const earlier of ['zodiacs-developer-0.3.70.zip', 'zodiacs-sky-0.7.4.zip', 'zodiacs-developer-0.3.69.zip', 'zodiacs-sky-0.7.3.zip', 'zodiacs-developer-0.3.68.zip', 'zodiacs-sky-0.7.2.zip', 'zodiacs-developer-0.3.67.zip']) expect(existsSync(new URL(earlier, packages)), earlier).toBe(true);
   });
 });
