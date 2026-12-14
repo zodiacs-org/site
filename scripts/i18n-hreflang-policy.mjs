@@ -15,6 +15,10 @@ const learnPagesFor = (locale) => [...learnPaths.values()]
   .filter((locales) => locale === 'en' || locales.includes(locale))
   .reduce((sum, locales) => sum + locales.length + 1, 0);
 export const LEARN_ARTICLE_LOCALES = learnPaths;
+// The four Learn hubs, translated for es, pt, fr and it (src/lib/learn-hubs.ts, ZOD-515): each of the five
+// languages' pages lists all five, so 20 more blocks for each of the five and for x-default.
+const LEARN_HUB_PATHS = new Set(['/learn/planets/', '/learn/houses/', '/learn/placements/', '/learn/aspects/']);
+const learnHubBlocks = LEARN_HUB_PATHS.size * 5;
 /**
  * Hreflang activation is explicit and per locale. Declaring metadata in the
  * TypeScript locale union never changes this release policy.
@@ -76,11 +80,11 @@ const EXPANSION_DELTA = expansionBlockDeltas();
 const withExpansion = (entry) => ({ ...entry, expectedBlocks: entry.expectedBlocks + (EXPANSION_DELTA[entry.hreflang] ?? 0) });
 
 export const HREFLANG_LOCALE_POLICY = Object.freeze([
-  { locale: 'en', hreflang: 'en', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'birthday', 'daily-reading', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages'], expectedBlocks: 1224 + dailyBlocks + learnPagesFor('en') },
-  { locale: 'es', hreflang: 'es', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'daily-reading', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages'], expectedBlocks: 858 + dailyBlocks + learnPagesFor('es') },
-  { locale: 'pt', hreflang: 'pt-BR', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'daily-reading', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages'], expectedBlocks: 858 + dailyBlocks + learnPagesFor('pt') },
-  { locale: 'fr', hreflang: 'fr', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages'], expectedBlocks: 816 + dailyBlocks + learnPagesFor('fr') },
-  { locale: 'it', hreflang: 'it', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages'], expectedBlocks: 816 + dailyBlocks + learnPagesFor('it') },
+  { locale: 'en', hreflang: 'en', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'birthday', 'daily-reading', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages', 'learn-hub'], expectedBlocks: 1224 + dailyBlocks + learnPagesFor('en') + learnHubBlocks },
+  { locale: 'es', hreflang: 'es', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'daily-reading', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages', 'learn-hub'], expectedBlocks: 858 + dailyBlocks + learnPagesFor('es') + learnHubBlocks },
+  { locale: 'pt', hreflang: 'pt-BR', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'daily-reading', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages', 'learn-hub'], expectedBlocks: 858 + dailyBlocks + learnPagesFor('pt') + learnHubBlocks },
+  { locale: 'fr', hreflang: 'fr', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages', 'learn-hub'], expectedBlocks: 816 + dailyBlocks + learnPagesFor('fr') + learnHubBlocks },
+  { locale: 'it', hreflang: 'it', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages', 'learn-hub'], expectedBlocks: 816 + dailyBlocks + learnPagesFor('it') + learnHubBlocks },
   { locale: 'ru', hreflang: 'ru', indexEligible: true, routeFamilies: ['core'], expectedBlocks: 120 + dailyBlocks },
   { locale: 'ar', hreflang: 'ar', indexEligible: false, routeFamilies: [], expectedBlocks: 0 },
   // The Chinese zodiac guide alone: its 13 pages in each of the seven locales that publish it.
@@ -91,7 +95,7 @@ export const HREFLANG_LOCALE_POLICY = Object.freeze([
 export const X_DEFAULT_HREFLANG = Object.freeze({
   hreflang: 'x-default',
   locale: 'en',
-  expectedBlocks: 1224 + dailyBlocks + learnPagesFor('en') + (EXPANSION_DELTA['x-default'] ?? 0),
+  expectedBlocks: 1224 + dailyBlocks + learnPagesFor('en') + learnHubBlocks + (EXPANSION_DELTA['x-default'] ?? 0),
 });
 
 export const ACTIVE_HREFLANGS = Object.freeze(
@@ -167,6 +171,7 @@ export function hreflangRouteFamily(path) {
   if (DAILY_READING_PATHS.has(clean)) return 'daily-reading';
   if (NEW_PAGE_PATHS.has(clean)) return 'new-pages';
   if (learnPaths.has(clean)) return 'learn-article';
+  if (LEARN_HUB_PATHS.has(clean)) return 'learn-hub';
   if (clean === '/learn/chinese-zodiac/') return 'chinese-zodiac';
   const animal = clean.match(/^\/learn\/chinese-zodiac\/([a-z]+)\/$/)?.[1];
   if (animal && ANIMALS.has(animal)) return 'chinese-zodiac';

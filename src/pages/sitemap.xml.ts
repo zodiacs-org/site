@@ -32,6 +32,7 @@ import {
 } from '../lib/seo-lastmod';
 import { dailyEditions } from '../lib/return-visits/chart-of-day';
 import { SIGNS } from '../lib/signs';
+import { learnTranslations } from '../lib/learn-translations';
 import { pairAngle } from '../lib/pair-angle';
 import birthdayFactsData from '../data/birthdays.json';
 import { BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged, birthdayPaintingDates } from '../lib/birthday-degrees';
@@ -1570,6 +1571,24 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   // Scorpio was already live, and its birth-time answer now hedges as its English twin does.
   for (const url of localizedUrls) {
     if (url.loc === '/es/learn/placements/moon-in-scorpio/') url.lastmod = laterDate(url.lastmod, '2026-12-13');
+  }
+  // The translated Learn hubs went live (ZOD-515): every translated Learn article's hub crumb and "all" link now go to
+  // its language's hub, and a link to an article not yet translated goes to the English page, tagged as English, in
+  // place of the "not translated yet" page. The pair pages whose angle plate points to the aspects hub (signs one or
+  // five apart) show that link in es, pt, fr and it now that the hub is translated (src/components/compat/PairAnglePlate.astro).
+  // The new hubs date themselves from src/lib/editorial-metadata.mjs.
+  const LEARN_HUB_LINK_PAGES = new Set([
+    ...(Object.entries(learnTranslations) as [string, readonly string[]][])
+      .flatMap(([locale, paths]) => paths.map((path) => `/${locale}${path}`)),
+    ...pairs.flatMap((pair) => {
+      const [a, b] = pair.data.signs;
+      return pairAngle(a, b).learn.href === '/learn/aspects/'
+        ? ['es', 'pt', 'fr', 'it'].map((locale) => `/${locale}/compatibility/${pair.id}/`)
+        : [];
+    }),
+  ]);
+  for (const url of localizedUrls) {
+    if (LEARN_HUB_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-14');
   }
   // The baby and coming-of-age pages were hidden (src/data/hidden-child-pages.mjs): the occasions page no longer
   // offers those occasions or links the baby pages, the tools hub drops the baby zodiac card, and the Almanac no

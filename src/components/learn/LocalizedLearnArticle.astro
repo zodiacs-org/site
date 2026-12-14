@@ -25,7 +25,8 @@ import { refineIngressWindows } from '../../lib/nasa-instants';
 import { formatShortDate } from '../../lib/i18n/dates';
 import { aspectLabel, planetLabel } from '../../lib/i18n/astrology';
 import { ASPECTS } from '../../lib/engine/aspects';
-import { englishOnlyCue, localizePath } from '../../lib/i18n';
+import { englishOnlyCue } from '../../lib/i18n';
+import { learnLink, type LearnLink } from '../../lib/learn-links';
 import { EDITOR_AUTHOR } from '../../lib/editorial';
 import type { LearnTranslationLocale } from '../../lib/learn-translations';
 
@@ -515,20 +516,38 @@ const inRunningText = (h: string) => h.charAt(0).toLowerCase() + h.slice(1);
 const cta = planet ? c.placementCta[planet] : null;
 
 /*
- * A placement page's own links (the hub and the related placements).
- * Placements are translated in batches, so a link whose page has no
- * translation in this language yet goes to the English page with
- * hreflang="en" and the English-only tag (src/lib/i18n/english-only.ts),
- * never to the "not translated yet" page.
+ * The page's own Learn links: its hub, the previous and next articles and the
+ * related placements. Articles are translated in batches, so a link whose page
+ * has no translation in this language yet goes to the English page with
+ * hreflang="en" and the English-only tag (src/lib/learn-links.ts), never to
+ * the "not translated yet" page. The four hubs are translated in every
+ * language (ZOD-515), so the crumb goes to this language's hub.
  */
 const englishOnly = englishOnlyCue(locale);
-const placementLink = (path: string, label: string) => {
-  const href = localizePath(locale, path);
-  return href.startsWith(`${prefix}/`) || !englishOnly
-    ? { href, attrs: {}, english: false }
-    : { href, attrs: { hreflang: 'en', title: englishOnly.aria, 'aria-label': `${label}. ${englishOnly.aria}` }, english: true };
-};
-const placementsHubLink = placementLink('/learn/placements/', c.placementsHub);
+const link = (path: string, label: string) => learnLink(locale, path, label);
+const hubLink = link(`/learn/${section}/`, hubLabel);
+// The Learn index is English only for now (its translated address is the "not translated yet" page).
+const learnHubRoot = link('/learn/', c.learn);
+
+// Previous, all and next, under a planet, house or aspect article.
+type NavItem = { link: LearnLink; label: string };
+const navItem = (path: string, label: string): NavItem => ({ link: link(path, label), label });
+let prevNav: NavItem | null = null;
+let nextNav: NavItem | null = null;
+let allNav: NavItem = navItem(`/learn/${section}/`, c.allPlacements);
+if (data.kind === 'planet') {
+  if (prevPlanet) prevNav = navItem(`/learn/planets/${prevPlanet.toLowerCase()}/`, P(prevPlanet));
+  allNav = navItem('/learn/planets/', c.allPlanets);
+  if (nextPlanet) nextNav = navItem(`/learn/planets/${nextPlanet.toLowerCase()}/`, P(nextPlanet));
+} else if (data.kind === 'house') {
+  if (n > 1) prevNav = navItem(`/learn/houses/${HOUSE_SLUGS[n - 2]}/`, c.house(n - 1));
+  allNav = navItem('/learn/houses/', c.allHouses);
+  if (n < 12) nextNav = navItem(`/learn/houses/${HOUSE_SLUGS[n]}/`, c.house(n + 1));
+} else if (data.kind === 'aspect') {
+  if (prevAspect) prevNav = navItem(`/learn/aspects/${prevAspect}/`, aspectName(prevAspect));
+  allNav = navItem('/learn/aspects/', c.allAspects);
+  if (nextAspect) nextNav = navItem(`/learn/aspects/${nextAspect}/`, aspectName(nextAspect));
+}
 
 const jsonLd = [
   {
@@ -552,7 +571,7 @@ const jsonLd = [
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Zodiacs.org', item: `https://zodiacs.org${prefix}/` },
-      { '@type': 'ListItem', position: 2, name: c.learn, item: `https://zodiacs.org${prefix}/learn/` },
+      { '@type': 'ListItem', position: 2, name: c.learn, item: `https://zodiacs.org${learnHubRoot.href}` },
       { '@type': 'ListItem', position: 3, name: hubLabel, item: `https://zodiacs.org${prefix}/learn/${section}/` },
       { '@type': 'ListItem', position: 4, name: heading, item: pageUrl },
     ],
@@ -582,7 +601,7 @@ const jsonLd = [
   <article class="container container--narrow learn-detail" style={sign ? `--sign:${sign.hue}` : undefined}>
     {data.kind === 'planet' && planet && (
       <header class="learn-detail__hero reveal">
-        <a class="crumb" href={`${prefix}/learn/planets/`}><span class="crumb__arrow" aria-hidden="true">←</span>{hubLabel}</a>
+        <a class="crumb" href={hubLink.href} {...hubLink.attrs}><span class="crumb__arrow" aria-hidden="true">←</span>{hubLabel}{hubLink.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a>
         <PlanetGlyph body={planet} size={34} disc hue={planetHue} class="learn-hero-glyph" />
         <h1 id={fileSlug} class="display">{heading}</h1>
         <p class="learn-detail__role">{data.role}</p>
@@ -593,7 +612,7 @@ const jsonLd = [
     {data.kind === 'house' && (
       <header class="learn-detail__hero learn-detail__hero--figured reveal">
         <div class="learn-detail__heroText">
-          <a class="crumb" href={`${prefix}/learn/houses/`}><span class="crumb__arrow" aria-hidden="true">←</span>{hubLabel}</a>
+          <a class="crumb" href={hubLink.href} {...hubLink.attrs}><span class="crumb__arrow" aria-hidden="true">←</span>{hubLabel}{hubLink.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a>
           <span class="learn-hero-glyph house-badge" style={`--sign:${houseHue}`} aria-hidden="true">{n}</span>
           <h1 id={fileSlug} class="display">{heading}</h1>
           <p class="learn-detail__role">{data.theme}</p>
@@ -605,7 +624,7 @@ const jsonLd = [
 
     {data.kind === 'placement' && planet && sign && (
       <header class="learn-detail__hero reveal">
-        <a class="crumb" href={placementsHubLink.href} {...placementsHubLink.attrs}><span class="crumb__arrow" aria-hidden="true">←</span>{hubLabel}{placementsHubLink.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a>
+        <a class="crumb" href={hubLink.href} {...hubLink.attrs}><span class="crumb__arrow" aria-hidden="true">←</span>{hubLabel}{hubLink.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a>
         <div class="plc-lockup">
           <span class="plc-glyph mono">{PLANET_GLYPHS[planet]}</span>
           <SignIcon sign={sign.slug} size={128} class="plc-disc" />
@@ -656,7 +675,7 @@ const jsonLd = [
     {data.kind === 'aspect' && aspect && aspectDef && (
       <header class="learn-detail__hero learn-detail__hero--figured reveal">
         <div class="learn-detail__heroText">
-          <a class="crumb" href={`${prefix}/learn/aspects/`}><span class="crumb__arrow" aria-hidden="true">←</span>{hubLabel}</a>
+          <a class="crumb" href={hubLink.href} {...hubLink.attrs}><span class="crumb__arrow" aria-hidden="true">←</span>{hubLabel}{hubLink.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a>
           <AspectGlyph type={aspect} size={46} class="learn-hero-glyph" />
           <h1 id={fileSlug} class="display">{heading}</h1>
           <p class="learn-detail__role">{data.theme}</p>
@@ -722,35 +741,38 @@ const jsonLd = [
           <div class="plc-more__col">
             <span class="plc-more__head">{c.throughSigns(heading)}</span>
             <div class="plc-more__chips">
-              {SIGNS.map((s) => (
-                <a class="plc-chip plc-chip--icon" href={`${prefix}/learn/placements/${pl}-in-${s.slug}/`} style={`--sign:${s.hue}`}>
-                  <SignIcon sign={s.slug} size={16} class="plc-chip__icon" /> {signName(s, locale)}
-                </a>
-              ))}
+              {SIGNS.map((s) => {
+                const L = link(`/learn/placements/${pl}-in-${s.slug}/`, signName(s, locale));
+                return (
+                  <a class="plc-chip plc-chip--icon" href={L.href} {...L.attrs} style={`--sign:${s.hue}`}>
+                    <SignIcon sign={s.slug} size={16} class="plc-chip__icon" /> {signName(s, locale)}{L.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}
+                  </a>
+                );
+              })}
             </div>
           </div>
         </nav>
         <nav class="learn-detail__nav reveal" aria-label={c.morePlanets}>
-          {prevPlanet ? <a href={`${prefix}/learn/planets/${prevPlanet.toLowerCase()}/`}>← {P(prevPlanet)}</a> : <span />}
-          <a href={`${prefix}/learn/planets/`}>{c.allPlanets}</a>
-          {nextPlanet ? <a href={`${prefix}/learn/planets/${nextPlanet.toLowerCase()}/`}>{P(nextPlanet)} →</a> : <span />}
+          {prevNav ? <a href={prevNav.link.href} {...prevNav.link.attrs}>← {prevNav.label}{prevNav.link.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a> : <span />}
+          <a href={allNav.link.href} {...allNav.link.attrs}>{allNav.label}{allNav.link.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a>
+          {nextNav ? <a href={nextNav.link.href} {...nextNav.link.attrs}>{nextNav.label}{nextNav.link.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>} →</a> : <span />}
         </nav>
       </>
     )}
 
     {data.kind === 'house' && (
       <nav class="learn-detail__nav reveal" aria-label={c.moreHouses}>
-        {n > 1 ? <a href={`${prefix}/learn/houses/${HOUSE_SLUGS[n - 2]}/`}>← {c.house(n - 1)}</a> : <span />}
-        <a href={`${prefix}/learn/houses/`}>{c.allHouses}</a>
-        {n < 12 ? <a href={`${prefix}/learn/houses/${HOUSE_SLUGS[n]}/`}>{c.house(n + 1)} →</a> : <span />}
+        {prevNav ? <a href={prevNav.link.href} {...prevNav.link.attrs}>← {prevNav.label}{prevNav.link.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a> : <span />}
+        <a href={allNav.link.href} {...allNav.link.attrs}>{allNav.label}{allNav.link.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a>
+        {nextNav ? <a href={nextNav.link.href} {...nextNav.link.attrs}>{nextNav.label}{nextNav.link.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>} →</a> : <span />}
       </nav>
     )}
 
     {data.kind === 'aspect' && (
       <nav class="learn-detail__nav reveal" aria-label={c.moreAspects}>
-        {prevAspect ? <a href={`${prefix}/learn/aspects/${prevAspect}/`}>← {aspectName(prevAspect)}</a> : <span />}
-        <a href={`${prefix}/learn/aspects/`}>{c.allAspects}</a>
-        {nextAspect ? <a href={`${prefix}/learn/aspects/${nextAspect}/`}>{aspectName(nextAspect)} →</a> : <span />}
+        {prevNav ? <a href={prevNav.link.href} {...prevNav.link.attrs}>← {prevNav.label}{prevNav.link.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a> : <span />}
+        <a href={allNav.link.href} {...allNav.link.attrs}>{allNav.label}{allNav.link.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a>
+        {nextNav ? <a href={nextNav.link.href} {...nextNav.link.attrs}>{nextNav.label}{nextNav.link.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>} →</a> : <span />}
       </nav>
     )}
 
@@ -760,9 +782,9 @@ const jsonLd = [
           <span class="plc-more__head">{c.throughSigns(planetSubject.charAt(0).toUpperCase() + planetSubject.slice(1))}</span>
           <div class="plc-more__chips">
             {[
-              { link: placementLink(`/learn/placements/${pl}-in-${prevSign.slug}/`, signName(prevSign, locale)), label: `← ${signName(prevSign, locale)}` },
-              { link: placementLink('/learn/placements/', c.allPlacements), label: c.allPlacements },
-              { link: placementLink(`/learn/placements/${pl}-in-${nextSign.slug}/`, signName(nextSign, locale)), label: `${signName(nextSign, locale)} →` },
+              { link: link(`/learn/placements/${pl}-in-${prevSign.slug}/`, signName(prevSign, locale)), label: `← ${signName(prevSign, locale)}` },
+              { link: link('/learn/placements/', c.allPlacements), label: c.allPlacements },
+              { link: link(`/learn/placements/${pl}-in-${nextSign.slug}/`, signName(nextSign, locale)), label: `${signName(nextSign, locale)} →` },
             ].map(({ link, label }) => (
               <a class="plc-chip" href={link.href} {...link.attrs}>{label}{link.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a>
             ))}
@@ -772,8 +794,8 @@ const jsonLd = [
           <span class="plc-more__head">{c.moreInSign(signLabel)}</span>
           <div class="plc-more__chips">
             {others.map((p) => {
-              const link = placementLink(`/learn/placements/${p.toLowerCase()}-in-${sign.slug}/`, P(p));
-              return <a class="plc-chip" href={link.href} {...link.attrs}>{PLANET_GLYPHS[p]} {P(p)}{link.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a>;
+              const L = link(`/learn/placements/${p.toLowerCase()}-in-${sign.slug}/`, P(p));
+              return <a class="plc-chip" href={L.href} {...L.attrs}>{PLANET_GLYPHS[p]} {P(p)}{L.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a>;
             })}
           </div>
         </div>

@@ -1,0 +1,264 @@
+---
+/**
+ * A translated Learn hub (planets, houses, placements or aspects) in Spanish,
+ * Portuguese, French or Italian, on the English hub's layout
+ * (src/pages/learn/{section}/index.astro). Its words live in
+ * src/lib/learn-hubs.ts. Each row links to the translated article where
+ * src/data/learn-translations.json lists one, and otherwise to the English
+ * article with hreflang="en" and the English-only tag (src/lib/learn-links.ts),
+ * never to the "not translated yet" page.
+ */
+import { getCollection, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PlanetGlyph from '../PlanetGlyph';
+import AspectGlyph from '../AspectGlyph';
+import SignIcon from '../SignIcon.astro';
+import { SIGNS, signName } from '../../lib/signs';
+import { ASPECTS } from '../../lib/engine/aspects';
+import { aspectLabel, planetLabel } from '../../lib/i18n/astrology';
+import { englishOnlyCue, localizePath } from '../../lib/i18n';
+import { editorialDates } from '../../lib/editorial-metadata.mjs';
+import { LEARN_HUB_COPY } from '../../lib/learn-hubs';
+import { learnLink, type LearnLink } from '../../lib/learn-links';
+import type { LearnTranslationLocale, LearnTranslationSection } from '../../lib/learn-translations';
+import '../../styles/cluster.css';
+
+interface Props {
+  locale: LearnTranslationLocale;
+  section: LearnTranslationSection;
+}
+
+type Planet = 'Sun' | 'Moon' | 'Mercury' | 'Venus' | 'Mars' | 'Jupiter' | 'Saturn' | 'Uranus' | 'Neptune' | 'Pluto';
+type Aspect = 'conjunction' | 'sextile' | 'square' | 'trine' | 'opposition';
+
+const PLANET_ORDER: readonly Planet[] = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+const ASPECT_ORDER: readonly Aspect[] = ['conjunction', 'sextile', 'square', 'trine', 'opposition'];
+// The same hues as the English planets hub: each planet in the colour of the sign it rules.
+const RULER_SIGN: Record<Planet, string> = {
+  Sun: 'leo', Moon: 'cancer', Mercury: 'gemini', Venus: 'taurus', Mars: 'aries',
+  Jupiter: 'sagittarius', Saturn: 'capricorn', Uranus: 'aquarius', Neptune: 'pisces', Pluto: 'scorpio',
+};
+
+const { locale, section } = Astro.props;
+const copy = LEARN_HUB_COPY[locale];
+const page = copy.sections[section];
+const cue = englishOnlyCue(locale)!;
+const path = `/${locale}/learn/${section}/`;
+const url = `https://zodiacs.org${path}`;
+const english = await getCollection('learn', ({ data }) => !data.draft);
+const translated = await getCollection('learnTopicsLocalized', ({ data }) => data.locale === locale && !data.draft);
+const ownEntry = (englishId: string) => translated.find((entry) => entry.id === `${locale}/${englishId}`);
+
+interface Row { link: LearnLink; name: string; role: string; key: string; extra?: string }
+
+const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const row = (englishPath: string, englishId: string, name: string, roleOf: (entry: CollectionEntry<'learnTopicsLocalized'>) => string, key: string, extra?: string): Row => {
+  const link = learnLink(locale, englishPath, name);
+  const own = ownEntry(englishId);
+  // A row whose article is English only says so where the translated role would stand.
+  return { link, name, role: !link.english && own ? roleOf(own) : cue.aria, key, extra };
+};
+
+let rows: Row[] = [];
+if (section === 'planets') {
+  rows = PLANET_ORDER.map((planet) => {
+    const entry = english.find((e) => e.data.kind === 'planet' && e.data.planet === planet);
+    if (!entry) throw new Error(`Missing planet page: ${planet}`);
+    return row(`/learn/${entry.id}/`, entry.id, planetLabel(locale, planet), (own) => own.data.kind === 'planet' ? own.data.role : '', planet);
+  });
+} else if (section === 'houses') {
+  rows = Array.from({ length: 12 }, (_, i) => {
+    const entry = english.find((e) => e.data.kind === 'house' && e.data.house === i + 1);
+    if (!entry) throw new Error(`Missing house page: ${i + 1}`);
+    return row(`/learn/${entry.id}/`, entry.id, copy.house(i + 1), (own) => own.data.kind === 'house' ? own.data.theme : '', String(i + 1));
+  });
+} else if (section === 'aspects') {
+  rows = ASPECT_ORDER.map((aspect) => {
+    const entry = english.find((e) => e.data.kind === 'aspect' && e.data.aspect === aspect);
+    if (!entry) throw new Error(`Missing aspect page: ${aspect}`);
+    const def = ASPECTS.find((a) => a.type === aspect);
+    if (!def) throw new Error(`No orb table entry for aspect ${aspect}`);
+    return row(`/learn/${entry.id}/`, entry.id, capitalized(aspectLabel(locale, aspect)), (own) => own.data.kind === 'aspect' ? own.data.theme : '', aspect, String(def.angle));
+  });
+}
+
+// Placements: each planet's twelve signs, as on the English hub.
+const placementCount = english.filter((e) => e.data.kind === 'placement').length;
+const placementGroups = section === 'placements'
+  ? PLANET_ORDER.map((planet) => {
+    const planetEntry = english.find((e) => e.data.kind === 'planet' && e.data.planet === planet);
+    if (!planetEntry) throw new Error(`Missing planet page: ${planet}`);
+    const name = planetLabel(locale, planet);
+    const head = row(`/learn/${planetEntry.id}/`, planetEntry.id, name, (own) => own.data.kind === 'planet' ? own.data.role : '', planet);
+    const chips = SIGNS.map((sign) => {
+      const entry = english.find((e) => e.data.kind === 'placement' && e.data.planet === planet && e.data.sign === sign.slug);
+      if (!entry) throw new Error(`Missing placement page: ${planet} in ${sign.slug}`);
+      const label = signName(sign, locale);
+      return { sign, label, link: learnLink(locale, `/learn/${entry.id}/`, `${name}, ${label}`) };
+    });
+    return { planet, name, head, chips };
+  })
+  : [];
+const intro = section === 'placements' ? copy.placementsIntro(placementCount) : copy.sections[section].intro;
+const anyEnglishChip = placementGroups.some((group) => group.chips.some((chip) => chip.link.english));
+
+const crumb = learnLink(locale, '/learn/', copy.learn);
+const next = page.continueTo.map((target) => ({ label: copy.inText[target], href: localizePath(locale, `/learn/${target}/`) }));
+const chartHref = localizePath(locale, '/birth-chart/');
+const name = page.title.replace(/ \| Zodiacs\.org$/u, '');
+
+const listed = section === 'placements'
+  ? placementGroups.map((group) => ({ name: group.name, url: group.chips[0].link.href }))
+  : rows.map((r) => ({ name: r.name, url: r.link.href }));
+const jsonLd = [
+  {
+    '@type': 'CollectionPage',
+    ...editorialDates(path),
+    name,
+    url,
+    description: page.description,
+    inLanguage: locale,
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Zodiacs.org', item: `https://zodiacs.org/${locale}/` },
+      { '@type': 'ListItem', position: 2, name: copy.learn, item: `https://zodiacs.org${crumb.href}` },
+      { '@type': 'ListItem', position: 3, name: page.h1, item: url },
+    ],
+  },
+  {
+    '@type': 'ItemList',
+    numberOfItems: listed.length,
+    itemListElement: listed.map((item, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: item.name,
+      url: `https://zodiacs.org${item.url}`,
+    })),
+  },
+];
+---
+<Base
+  type="website"
+  editorialLine
+  title={page.title}
+  description={page.description}
+  path={path}
+  locale={locale}
+  jsonLd={jsonLd}
+>
+  <section class="section--tight container container--narrow">
+    <div class="cluster-hero reveal">
+      <a class="crumb" href={crumb.href} {...crumb.attrs}><span class="crumb__arrow" aria-hidden="true">←</span>{copy.learn}{crumb.english && <small class="hub-en" aria-hidden="true">{cue.badge}</small>}</a>
+      <h1 class="display">{page.h1}</h1>
+      <p>{intro}</p>
+      {section === 'placements' && anyEnglishChip && (
+        <p class="hub-key"><small class="hub-en" aria-hidden="true">{cue.badge}</small> {copy.englishKey}</p>
+      )}
+    </div>
+
+    {section !== 'placements' && (
+      <ol class="cluster-list reveal">
+        {rows.map((r) => (
+          <li>
+            <a class="cluster-row" href={r.link.href} {...r.link.attrs}>
+              {section === 'planets' && (
+                <span class="cluster-row__glyph"><PlanetGlyph body={r.key as Planet} size={18} disc hue={`var(--sign-${RULER_SIGN[r.key as Planet]})`} /></span>
+              )}
+              {section === 'houses' && (
+                <span class="cluster-row__num house-badge" style={`--sign:${SIGNS[Number(r.key) - 1].hue}`}>{r.key}</span>
+              )}
+              {section === 'aspects' && (
+                <span class="cluster-row__num mono"><AspectGlyph type={r.key as Aspect} size={16} class="pg-inline" /> {r.extra}°</span>
+              )}
+              <span class="cluster-row__name">{r.name}{r.link.english && <small class="hub-en" aria-hidden="true">{cue.badge}</small>}</span>
+              <span class="cluster-row__role">{r.role}</span>
+              <span class="cluster-row__go">→</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    )}
+
+    {section === 'placements' && (
+      <div class="plc-index">
+        {placementGroups.map((group) => (
+          <section class="plc-index__group reveal">
+            <header class="plc-index__head">
+              <span class="plc-index__glyph"><PlanetGlyph body={group.planet} size={19} /></span>
+              <a class="plc-index__name" href={group.head.link.href} {...group.head.link.attrs}>{group.name}{group.head.link.english && <small class="hub-en" aria-hidden="true">{cue.badge}</small>}</a>
+              {!group.head.link.english && <span class="plc-index__role">{group.head.role}</span>}
+            </header>
+            <div class="plc-index__chips">
+              {group.chips.map((chip) => (
+                <a class="plc-index__chip" href={chip.link.href} {...chip.link.attrs} style={`--sign:${chip.sign.hue}`}>
+                  <SignIcon sign={chip.sign.slug} size={16} class="plc-index__icon" /> {chip.label}{chip.link.english && <small class="hub-en" aria-hidden="true">{cue.badge}</small>}
+                </a>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    )}
+
+    <p class="cluster-note reveal">
+      {page.note.lead}{' '}<a href={chartHref}>{page.note.chart}</a>{page.note.after}{' '}
+      {page.note.next} <a href={next[0].href}>{next[0].label}</a> {copy.and}{' '}
+      <a href={next[1].href}>{next[1].label}</a>.
+    </p>
+  </section>
+</Base>
+
+<style>
+  .hub-key { margin-top: 12px !important; font-size: var(--text-sm) !important; color: var(--faint) !important; }
+
+  .plc-index { display: grid; }
+  .plc-index__group {
+    padding: 18px 0;
+    border-bottom: 1px solid var(--hair-1);
+    display: grid;
+    gap: 12px;
+  }
+  .plc-index__group:first-child { border-top: 1px solid var(--hair-1); }
+  .plc-index__head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .plc-index__glyph { color: var(--text-2); display: inline-flex; align-items: center; }
+  .plc-index__name { font-weight: 620; font-size: var(--text-lg); letter-spacing: -0.015em; color: var(--text); text-decoration: none; }
+  .plc-index__name:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .plc-index__role { color: var(--faint); font-size: var(--text-sm); }
+  .plc-index__chips { display: flex; flex-wrap: wrap; gap: 4px 2px; }
+  .plc-index__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px 4px 5px;
+    border-radius: var(--r-full);
+    font-size: 12.5px;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color var(--dur-1) var(--ease), background var(--dur-1) var(--ease), transform var(--dur-1) var(--ease);
+  }
+  .plc-index__chip:hover { color: var(--text); background: color-mix(in oklab, var(--sign) 12%, transparent); }
+  .plc-index__chip :global(img) { border-radius: 50%; }
+
+  /* The English-only tag on a link whose page is not translated yet, as on the
+     translated articles (LocalizedLearnArticle's .plc-en) and in the navigation. */
+  .hub-en {
+    display: inline-grid;
+    place-items: center;
+    min-width: 21px;
+    height: 15px;
+    margin-left: 5px;
+    padding: 0 4px;
+    border: 1px solid var(--hair-2);
+    border-radius: var(--r-full);
+    font-family: var(--font-nav-sans);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    vertical-align: 1px;
+    color: var(--muted);
+  }
+  .hub-key .hub-en { margin-left: 0; margin-right: 4px; }
+</style>

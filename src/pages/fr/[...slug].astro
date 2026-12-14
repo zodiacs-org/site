@@ -11,12 +11,9 @@ export async function getStaticPaths() {
   const latestMonth = currentHoroscopeMonth(horoscopes.map((h) => h.data.month), utcMonth(daily.date));
   const currentHoroscopes = horoscopes.filter((h) => h.data.month === latestMonth);
 
+  // The four Learn hubs are translated: src/pages/fr/learn/{planets,houses,placements,aspects}/index.astro.
   const staticSlugs = [
     ['learn'],
-    ['learn', 'planets'],
-    ['learn', 'houses'],
-    ['learn', 'aspects'],
-    ['learn', 'placements'],
     ['horoscopes'],
   ];
 

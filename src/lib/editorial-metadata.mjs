@@ -18,6 +18,11 @@ export const EDITORIAL_METADATA = Object.freeze(Object.fromEntries([
     ['/learn/aspects/', '2026-10-25'],
     ['/learn/placements/', '2026-12-01'],
   ].map(([path, modified]) => [path, Object.freeze({ type: 'CollectionPage', modified })]),
+  // The Spanish, Portuguese, French and Italian Learn hubs, first published 2026-12-14 (ZOD-515).
+  ...locales.filter((locale) => locale !== 'en').flatMap((locale) => ['planets', 'houses', 'placements', 'aspects'].map((section) => [
+    `/${locale}/learn/${section}/`,
+    Object.freeze({ type: 'CollectionPage', modified: '2026-12-14' }),
+  ])),
   ...locales.flatMap((locale) => ['', ...animals.map((animal) => `${animal}/`)].map((suffix) => [
     `${locale === 'en' ? '' : `/${locale}`}/learn/chinese-zodiac/${suffix}`,
     Object.freeze({ type: 'Article', modified: '2026-10-16' }),

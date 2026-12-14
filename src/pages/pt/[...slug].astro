@@ -6,12 +6,9 @@ import { translatedLearnPaths } from '../../lib/learn-translations';
 export async function getStaticPaths() {
   const learn = await getCollection('learn', ({ data }) => !data.draft);
 
+  // The four Learn hubs are translated: src/pages/pt/learn/{planets,houses,placements,aspects}/index.astro.
   const staticSlugs = [
     ['learn'],
-    ['learn', 'planets'],
-    ['learn', 'houses'],
-    ['learn', 'aspects'],
-    ['learn', 'placements'],
   ];
 
   const dynamicSlugs = [
