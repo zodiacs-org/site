@@ -1,3 +1,4 @@
+.card-why__map { display:none }
 @media (max-width:760px) {
   button[data-why-lead] {
     appearance:none; padding:0; border:0; background:none; font-weight:400; text-align:left; cursor:pointer;
@@ -22,29 +23,149 @@
   .card-why > summary::after { content:'+'; color:var(--sign); font-size:1.2rem }
   .card-why[open] > summary::after { content:'−'; margin-left:auto }
   .card-why p { margin:0 }
-  .card-why__map {
-    position:relative; display:flex; justify-content:space-between; align-items:start; gap:4px;
-    margin:6px 0 10px; text-align:center; font-size:.77rem;
+  /* On the first card, the sign trace resolves into the portrait. */
+  .today-cards__row > .today-cards__card:first-child:has(.card-why:not([open])) {
+    isolation:isolate;
+    --front-h:clamp(166px,52vw,216px);
+    grid-template-rows:var(--front-h) auto auto auto 1fr auto;
+    &::before {
+      background-image:var(--sign-card-dial);
+      mask-image:linear-gradient(#000 42%,transparent 97%);
+    }
+    &::after {
+      content:''; position:relative; grid-area:art; place-self:stretch;
+      z-index:0; margin:24px -18px 43px; pointer-events:none;
+      background:var(--sign-card-figure) center 29.5% / auto 288% no-repeat;
+      mask-image:none;
+    }
+    .today-cards__ticks { z-index:3 }
+    .today-cards__who {
+      display:flex; align-self:stretch; align-items:end; justify-content:center;
+      position:relative; z-index:1; margin:0 4px; pointer-events:none;
+    }
+    .today-cards__who::before {
+      content:''; position:absolute; inset:0 -22px -12px; z-index:-1;
+      background:linear-gradient(#0d0915a6,transparent 27%,transparent 60%,#0808112b 75%,transparent);
+    }
+    .today-cards__who::after {
+      display:none; left:50%; top:calc(50% - 10px); bottom:auto;
+      width:38px; margin:-19px 0 0 -19px;
+    }
+    .today-cards__disc,.today-cards__planet::before { display:none }
+    .today-cards__count { position:absolute; top:23px; right:0; line-height:16px; color:var(--ink-1) }
+    .today-cards__name {
+      display:flex; align-items:center; justify-content:center; gap:13px; width:100%;
+      font:500 clamp(31px,9vw,38px)/1.12 var(--font-serif);
+      color:#fff5e0; text-shadow:0 1px 7px #090911;
+    }
+    .today-cards__name::before,.today-cards__name::after {
+      content:''; background:linear-gradient(90deg,transparent,#ddbb82b8); width:21%; height:1px;
+    }
+    .today-cards__name::after { transform:rotate(180deg) }
+    .today-cards__part { margin-top:13px }
+    .today-cards__basis { margin-top:6px }
+    .today-cards__lead { margin-top:10px }
+    .card-why { margin-bottom:1px }
+    .card-why>summary {
+      border:1px solid color-mix(in oklab,var(--sign) 37%,transparent);
+      background:color-mix(in oklab,var(--sign) 6%,transparent);
+      padding:0 clamp(8px,3vw,16px); border-radius:99px; gap:9px;
+    }
+    .card-why>summary::after { margin-left:auto; font-size:18px; font-weight:400 }
+    @media (max-width:366px) {
+      .card-why>summary { padding-inline:0; border:0; background:none; gap:5px }
+    }
+    /* Leave room for the reading and controls between the two bars on short phones. */
+    @media (max-height:700px) {
+      --front-h:var(--art-h);
+      &::after { margin-top:18px; margin-bottom:26px }
+      .today-cards__name { font-size:23px }
+      .today-cards__count { top:19px }
+      .today-cards__lead { margin-top:10px }
+      .card-why { margin-bottom:0 }
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      .today-cards__who::after { display:block; animation:reading-mark .62s ease both }
+      &::after { animation:reading-paint .54s cubic-bezier(.22,1,.36,1) .22s both }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      &::after,.today-cards__who::after { animation:none }
+    }
+  }
+  @keyframes reading-mark {
+    from { opacity:0; transform:scale(.78) }
+    35% { opacity:1 }
+    to { opacity:0; transform:scale(1.07) }
+  }
+  @keyframes reading-paint {
+    from { opacity:0; transform:translateY(4px) }
+    to { opacity:1; transform:none }
+  }
+
+  /* On opening, replace the portrait with the two signs, or one when they match. */
+  .today-cards__card:has(.card-why[open]) {
+    --why-height:clamp(168px,51vw,212px);
+    grid-template-rows:var(--why-height) auto auto auto 1fr auto;
+  }
+  .today-cards__card:has(.card-why[open])::before,
+  .today-cards__card:has(.card-why[open])::after,
+  .today-cards__card:has(.card-why[open]) .today-cards__disc,
+  .today-cards__card:has(.card-why[open]) .today-cards__who::after,
+  .today-cards__card:has(.card-why[open]) .today-cards__planet::before { display:none }
+  .today-cards__card:has(.card-why[open]) .today-cards__ticks { z-index:2 }
+  .today-cards__card:has(.card-why[open]) .today-cards__who {
+    grid-template-columns:1fr auto; align-self:start; margin-top:23px; color:var(--ink-0); z-index:1;
+  }
+  .today-cards__card:has(.card-why[open]) .today-cards__name {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+  }
+  .today-cards__card:has(.card-why[open]) .today-cards__count { grid-column:2 }
+  .today-cards__card:has(.card-why[open]) .today-cards__part { margin-top:13px }
+  .today-cards__card:has(.card-why[open]) .today-cards__basis { margin-top:6px }
+  .today-cards__card:has(.card-why[open]) .today-cards__lead { margin-top:10px }
+  .today-cards__card:has(.card-why[open]) .card-why__map {
+    display:grid; position:relative; isolation:isolate; pointer-events:none;
+    grid-area:art; align-self:stretch; grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:1fr 21px; gap:0; padding:39px 4px 0;
+    margin:0 -18px; text-align:center;
   }
   .card-why__map::before {
-    content:''; position:absolute; inset:0 12% auto; height:40px; border:1px solid var(--hair-2);
-    border-radius:50%; background:linear-gradient(var(--sign),var(--sign)) center/100% 1px no-repeat;
+    content:''; position:absolute; inset:0 0 -22px; z-index:-2;
+    background:linear-gradient(#09080dc4, #110b1452 25%, #150f130a 49%, #0c0b12bd 85%), var(--why-dial) center / cover;
+    mask-image:linear-gradient(black 48%,transparent);
   }
-  .card-why__map span { position:relative; flex:0 0 24% }
+  .card-why__map span {
+    position:relative; align-self:stretch; display:grid; align-items:end; justify-items:center;
+    font:500 clamp(19px,5.8vw,23px)/1.16 var(--font-serif); color:var(--ink-0);
+    text-shadow:0 1px 6px #090811;
+  }
   .card-why__map span::before {
-    content:''; display:block; width:40px; height:40px; margin:0 auto 7px;
-    background:var(--disc) center/cover no-repeat; border-radius:50%; outline:1px solid var(--hair-2); outline-offset:3px;
+    content:''; position:absolute; inset:0 0 25px;
+    background:var(--sign-card-figure) center 27.5% / auto 252% no-repeat;
   }
-  .card-why__map span:last-child::before { background-image:var(--other) }
+  .card-why__map span:nth-child(2)::before { background-image:var(--why-end) }
+  .card-why__map span:only-of-type { grid-column:1/-1 }
   .card-why__map i {
-    position:relative; margin-top:8px; padding:3px 9px; background:var(--void-2); border:1px solid var(--hair-2);
-    border-radius:30px; font:italic 14px/1.2 var(--font-serif); text-transform:capitalize;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    grid-column:1/-1; color:#e2c198; font:italic 16px/1.1 var(--font-serif);
+    padding-top:5px;
   }
-  .card-why__exact summary { color:var(--ink-1); text-decoration:underline; text-underline-offset:3px; font-weight:400 }
-  .card-why__exact p { font-size:.85rem }
+  .card-why__map i::before, .card-why__map i::after {
+    content:''; width:17%; height:1px;
+    background:linear-gradient(90deg,transparent,#c4a4788c)
+  }
+  .card-why__map i::after { transform:scaleX(-1) }
+  .card-why__map:has(span:nth-child(2))::after {
+    content:''; position:absolute; z-index:-1; left:41%; width:18%; top:46%; height:26px;
+    background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='26' viewBox='0 0 72 26'%3E%3Cg fill='%23ffdfab'%3E%3Cpath d='M36 0Q37 12 46 13Q37 14 36 26Q35 14 26 13Q35 12 36 0Z'/%3E%3Ccircle cx='19' cy='13' r='1.8'/%3E%3Ccircle cx='53' cy='13' r='1.8'/%3E%3C/g%3E%3Cpath stroke='%23ffdfab' d='M0 13H15M57 13H72' opacity='.68'/%3E%3C/svg%3E");
+  }
+  .card-why__exact summary { color:var(--ink-1); font-weight:400; text-decoration:underline; text-underline-offset:3px }
+  .card-why__exact p { font-size:.9rem }
   .card-why summary:focus-visible,button[data-why-lead]:focus-visible { outline:2px solid var(--ink-0); outline-offset:2px }
   @media (prefers-reduced-motion:no-preference) {
-    .card-why[open] .card-why__map::before { animation:show-connection .45s ease both }
-    @keyframes show-connection { from { clip-path:inset(0 100% 0 0) } to { clip-path:inset(0) } }
+    .card-why__map span { animation:why-reveal 360ms ease-out both }
+    .card-why__map span:nth-child(2) { animation-delay:65ms }
+    .card-why__map i { animation:why-reveal 320ms 120ms ease-out both }
+    @keyframes why-reveal { from { opacity:0; transform:translateY(5px) } }
   }
 }
