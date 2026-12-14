@@ -1554,9 +1554,10 @@ const sitemapPolicy = {
     // Localized pages of the 2026-11 locale expansion, once their families are released.
     + expansionPublishedPaths.size
     // + one page per translated Learn article per locale (src/data/learn-translations.json), and the four
-    // Learn hubs (planets, houses, placements, aspects; ZOD-515) in each locale that has published one.
+    // Learn hubs (planets, houses, placements, aspects; ZOD-515) and the glossary (ZOD-546) in each locale
+    // that has published one.
     + Object.values(JSON.parse(await readFile(resolve(repo, 'src/data/learn-translations.json'), 'utf8')))
-      .reduce((sum, paths) => sum + paths.length + (paths.length ? 4 : 0), 0),
+      .reduce((sum, paths) => sum + paths.length + (paths.length ? 5 : 0), 0),
   // 78 pairs in English and in es, pt, fr and it.
   compatibilityPairs: 390,
   birthdays: 366,

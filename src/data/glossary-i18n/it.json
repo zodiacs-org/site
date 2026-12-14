@@ -1,0 +1,1181 @@
+{
+  "air": {
+    "term": "Aria",
+    "definition": "L’aria è l’elemento assegnato a Gemelli, Bilancia e Acquario. Nelle letture di questo sito descrive un’enfasi sul linguaggio, sullo scambio e sui sistemi di pensiero.",
+    "aliases": [
+      "segni d’aria"
+    ]
+  },
+  "angle": {
+    "term": "Angolo",
+    "definition": "Un angolo è uno dei quattro punti del tema ricavati da un’ora e da un luogo noti: ascendente, medio cielo, discendente e IC. Questi punti fissano l’asse dell’orizzonte e quello del meridiano, e vengono omessi quando l’ora di nascita non è nota.",
+    "linkLabel": "Calcola gli angoli del tema",
+    "aliases": [
+      "angoli"
+    ]
+  },
+  "angular-separation": {
+    "term": "Separazione angolare",
+    "definition": "La separazione angolare è la distanza più breve tra due longitudini zodiacali lungo il cerchio. Per riconoscere gli aspetti, questo sito la esprime da 0° a 180°.",
+    "aliases": [
+      "distanza angolare"
+    ]
+  },
+  "apparent-position": {
+    "term": "Posizione apparente",
+    "definition": "Una posizione apparente comprende le correzioni osservative che influiscono sul punto in cui un corpo appare in un dato istante. Le longitudini planetarie di questo sito includono il tempo di propagazione della luce, l’aberrazione e la nutazione, tramite Astronomy Engine.",
+    "linkLabel": "Leggi il metodo di calcolo delle posizioni"
+  },
+  "applying": {
+    "term": "Aspetto applicativo",
+    "plainDefinition": "Un aspetto che si avvicina al suo angolo esatto.",
+    "definition": "Un aspetto è applicativo quando le posizioni in movimento si stanno avvicinando all’angolo esatto dell’aspetto. Il motore di calcolo natale lo indica come applicativo finché la sua distanza dall’esatto si riduce, cosa che valuta dalla velocità relativa dei due corpi in quel momento; la sinastria tra temi fissi non assegna lo stato applicativo o separativo.",
+    "aliases": [
+      "aspetto in applicazione",
+      "applicante"
+    ]
+  },
+  "aquarius": {
+    "term": "Acquario",
+    "definition": "L’Acquario è l’undicesimo segno tropicale e va da 300° fino a poco meno di 330° di longitudine zodiacale. È un segno fisso d’aria e diurno, governato da Urano nella tabella moderna e da Saturno in quella classica.",
+    "linkLabel": "Leggi la guida all’Acquario"
+  },
+  "aries": {
+    "term": "Ariete",
+    "definition": "L’Ariete è il primo segno tropicale e va da 0° fino a poco meno di 30° di longitudine zodiacale. È un segno cardinale di fuoco e diurno, governato da Marte sia nella tabella moderna sia in quella classica.",
+    "linkLabel": "Leggi la guida all’Ariete"
+  },
+  "ascendant": {
+    "term": "Ascendente",
+    "plainDefinition": "Il punto esatto che sorge all’orizzonte orientale, spesso abbreviato in ASC.",
+    "definition": "L’ascendente è il grado dell’eclittica che sorge all’orizzonte orientale in un’ora e in un luogo precisi. Fissa la prima casa e dà il segno ascendente; senza un’ora di nascita nota, questo sito omette gli angoli e le case.",
+    "receipt": "Discendente = Ascendente + 180°",
+    "linkLabel": "Calcola l’ascendente",
+    "aliases": [
+      "AC"
+    ]
+  },
+  "aspect": {
+    "term": "Aspetto",
+    "plainDefinition": "Un angolo misurato tra due punti del tema, che gli astrologi leggono come una relazione tra i due.",
+    "definition": "Un aspetto è una relazione angolare riconosciuta tra due posizioni del tema. Questo sito calcola i cinque aspetti maggiori e indica come orbe la distanza da ciascun angolo esatto.",
+    "linkLabel": "Leggi le guide agli aspetti",
+    "aliases": [
+      "aspetti"
+    ]
+  },
+  "bi-wheel": {
+    "term": "Doppia ruota",
+    "definition": "Una doppia ruota disegna due temi su anelli concentrici, così le loro posizioni si possono confrontare lungo un unico cerchio zodiacale. Su questo sito mostra la sinastria tra due temi natali fissi.",
+    "linkLabel": "Apri la ruota della relazione",
+    "aliases": [
+      "biruota",
+      "bi-ruota"
+    ]
+  },
+  "big-three": {
+    "term": "Tre segni principali",
+    "plainDefinition": "Il tuo segno solare, il tuo segno lunare e il tuo ascendente, le tre vie d’accesso più rapide a un tema natale.",
+    "definition": "I tre segni principali sono il segno solare, il segno lunare e il segno ascendente. I primi due vengono dalla longitudine dei corpi, mentre il segno ascendente richiede anche un’ora e un luogo precisi.",
+    "linkLabel": "Calcola i tuoi tre segni principali",
+    "aliases": [
+      "Sole, Luna e ascendente"
+    ]
+  },
+  "birth-chart": {
+    "term": "Tema natale (carta natale)",
+    "plainDefinition": "Un’istantanea di dove apparivano i pianeti nel momento in cui sei nato.",
+    "definition": "Un tema natale è una mappa delle posizioni geocentriche apparenti in un unico momento di nascita. Questo sito calcola le longitudini tropicali, i segni, gli aspetti maggiori e, quando ora e luogo sono noti, gli angoli e le case.",
+    "linkLabel": "Calcola un tema natale",
+    "aliases": [
+      "carta natale",
+      "carta astrale",
+      "tema astrale",
+      "oroscopo natale"
+    ]
+  },
+  "cancer": {
+    "term": "Cancro",
+    "definition": "Il Cancro è il quarto segno tropicale e va da 90° fino a poco meno di 120° di longitudine zodiacale. È un segno cardinale d’acqua e notturno, governato dalla Luna sia nella tabella moderna sia in quella classica.",
+    "linkLabel": "Leggi la guida al Cancro"
+  },
+  "capricorn": {
+    "term": "Capricorno",
+    "definition": "Il Capricorno è il decimo segno tropicale e va da 270° fino a poco meno di 300° di longitudine zodiacale. È un segno cardinale di terra e notturno, governato da Saturno sia nella tabella moderna sia in quella classica.",
+    "linkLabel": "Leggi la guida al Capricorno"
+  },
+  "cardinal": {
+    "term": "Cardinale",
+    "plainDefinition": "La modalità associata al cominciare, all’avviare e al dare una direzione.",
+    "definition": "Cardinale è la modalità di Ariete, Cancro, Bilancia e Capricorno. Questi quattro segni aprono le stagioni tropicali e si leggono attraverso l’iniziativa e la direzione.",
+    "aliases": [
+      "segni cardinali"
+    ]
+  },
+  "chart-ruler": {
+    "term": "Governatore del tema",
+    "definition": "Il governatore del tema è il pianeta che, secondo la tradizione classica, governa il segno ascendente. Per questa etichetta il sito usa la tabella tradizionale dei governatori, quindi serve un ascendente noto.",
+    "linkLabel": "Trova il governatore del tema",
+    "aliases": [
+      "signore del tema",
+      "signore dell’ascendente"
+    ]
+  },
+  "classical-ruler": {
+    "term": "Governatore classico",
+    "definition": "Un governatore classico deriva dallo schema a sette corpi usato prima della scoperta di Urano, Nettuno e Plutone. Questo sito conserva quella tabella per i governatori del tema, i decani e i calcoli delle dignità tradizionali.",
+    "linkLabel": "Confronta i governatori dei segni",
+    "aliases": [
+      "governatore tradizionale",
+      "signore classico"
+    ]
+  },
+  "composite-chart": {
+    "term": "Tema composito",
+    "definition": "Un tema composito colloca punti simbolici nei punti medi di due temi natali e tratta il risultato come il tema della relazione. Questo sito calcola la sinastria tra due temi, non i temi compositi.",
+    "linkLabel": "Usa il calcolatore di sinastria",
+    "aliases": [
+      "carta composita"
+    ]
+  },
+  "conjunction": {
+    "term": "Congiunzione",
+    "plainDefinition": "Un aspetto di 0° che concentra due parti del tema nello stesso punto.",
+    "definition": "Una congiunzione mette due corpi del tema insieme, alla stessa longitudine zodiacale. La sua separazione angolare esatta è 0°, e il motore di calcolo tratta la vicinanza come concentrazione, non di per sé come facilità o tensione.",
+    "receipt": "Esatta a 0° · orbe natale ≤ 8° · con Sole o Luna ≤ 10°",
+    "linkLabel": "Leggi la guida alla congiunzione",
+    "aliases": [
+      "congiunto",
+      "congiunta"
+    ]
+  },
+  "contraparallel": {
+    "term": "Controparallelo",
+    "definition": "Un controparallelo unisce due corpi alla stessa declinazione su lati opposti dell’equatore celeste, specchiati rispetto a esso, e la pratica tradizionale lo legge più o meno come un’opposizione. Come il parallelo, non si vede sulla ruota del tema, che riporta la longitudine zodiacale e non la declinazione. Questo sito segnala i controparalleli entro 1° dall’esatto, o entro 1,5° quando il Sole o la Luna fanno parte della coppia.",
+    "receipt": "Declinazioni specchiate entro 1° · 1,5° con Sole o Luna",
+    "linkLabel": "Scopri come funzionano i controparalleli",
+    "aliases": [
+      "contraparallelo"
+    ]
+  },
+  "cusp": {
+    "term": "Cuspide",
+    "plainDefinition": "Il confine tra un segno e il successivo, o tra una casa e la successiva.",
+    "definition": "Una cuspide è un confine, di solito tra due case oppure, nell’uso abbreviato basato sulle date, tra due segni zodiacali. Un segno calcolato cambia solo a un ingresso esatto, mentre le cuspidi delle case dipendono dal sistema di case scelto.",
+    "linkLabel": "Controlla un compleanno al confine tra due segni",
+    "aliases": [
+      "cuspidi",
+      "cuspide di casa"
+    ]
+  },
+  "day-sign": {
+    "term": "Segno diurno",
+    "definition": "Un segno diurno appartiene alla metà rivolta verso l’esterno nella polarità alternata dello zodiaco. Fanno parte di questo gruppo Ariete, Gemelli, Leone, Bilancia, Sagittario e Acquario.",
+    "aliases": [
+      "segni diurni",
+      "segno maschile"
+    ]
+  },
+  "decan": {
+    "term": "Decano",
+    "definition": "Un decano è una delle tre parti uguali in cui si divide un segno zodiacale. Questo sito usa i decani di dieci gradi per triplicità e ne assegna i governatori dalla tabella classica.",
+    "receipt": "Tre decani per segno · 10° ciascuno",
+    "linkLabel": "Cerca il decano di un compleanno",
+    "aliases": [
+      "decani",
+      "decade"
+    ]
+  },
+  "declination": {
+    "term": "Declinazione",
+    "definition": "La declinazione è la distanza angolare a nord o a sud dell’equatore celeste, un piano di riferimento diverso dall’eclittica e quindi una misura diversa dalla latitudine eclittica. La ruota del tema non la riporta: la ruota rappresenta solo la longitudine zodiacale. La vista in tre dimensioni nella pagina del tema natale calcola la declinazione dei dieci corpi dal Sole a Plutone e disegna i cerchi su cui si muovono.",
+    "receipt": "Limitata dall’obliquità dell’eclittica, ±23,44°",
+    "linkLabel": "Scopri come funziona la declinazione"
+  },
+  "degree": {
+    "term": "Grado",
+    "plainDefinition": "Un’unità per collocare qualcosa con precisione lungo il cerchio di 360° del tema.",
+    "definition": "Un grado è un trecentosessantesimo di cerchio e l’unità di base della longitudine nel tema. Il grado nel segno descrive una posizione all’interno del suo segno di trenta gradi, mentre la longitudine zodiacale ne descrive la posizione lungo l’intero cerchio.",
+    "receipt": "Un cerchio completo = 360°",
+    "aliases": [
+      "gradi"
+    ]
+  },
+  "descendant": {
+    "term": "Discendente",
+    "definition": "Il discendente è il grado dell’eclittica che tramonta all’orizzonte occidentale in un’ora e in un luogo precisi. È esattamente opposto all’ascendente e fissa il lato del tema dove si trova la settima casa.",
+    "receipt": "Discendente = Ascendente + 180°",
+    "linkLabel": "Calcola gli angoli del tema",
+    "aliases": [
+      "DC",
+      "DS"
+    ]
+  },
+  "detriment": {
+    "term": "Esilio",
+    "plainDefinition": "Un’etichetta di dignità tradizionale per un pianeta nel segno opposto a uno di quelli che governa.",
+    "definition": "Esilio significa che un pianeta occupa il segno opposto a uno dei suoi domicili classici. È un’etichetta di dignità basata sul segno, non una misura della forza di un aspetto o dell’intensità di un transito.",
+    "aliases": [
+      "in esilio",
+      "detrimento"
+    ]
+  },
+  "direct": {
+    "term": "Moto diretto",
+    "definition": "Moto diretto significa che la longitudine zodiacale geocentrica apparente di un corpo aumenta con il tempo. Una stazione separa un intervallo di moto diretto da uno di moto retrogrado.",
+    "linkLabel": "Vedi i periodi retrogradi",
+    "aliases": [
+      "diretto"
+    ]
+  },
+  "domicile": {
+    "term": "Domicilio",
+    "plainDefinition": "Un’etichetta di dignità tradizionale che indica un pianeta in un segno che governa.",
+    "definition": "Domicilio significa che un pianeta occupa un segno che governa secondo la tradizione classica. È una delle etichette di dignità essenziale che questo sito calcola per i sette corpi tradizionali del tema.",
+    "aliases": [
+      "in domicilio",
+      "domicili"
+    ]
+  },
+  "earth": {
+    "term": "Terra",
+    "definition": "La terra è l’elemento assegnato a Toro, Vergine e Capricorno. Nelle letture di questo sito descrive un’enfasi sulle condizioni materiali, sul mantenimento e sui risultati pratici.",
+    "aliases": [
+      "segni di terra"
+    ]
+  },
+  "eclipse": {
+    "term": "Eclissi",
+    "definition": "Un’eclissi avviene quando un allineamento di luna nuova o di luna piena cade abbastanza vicino ai nodi lunari perché Sole, Terra e Luna si trovino in linea. In un’eclissi solare la Luna nasconde il Sole a una parte della Terra; in un’eclissi lunare l’ombra della Terra cade sulla Luna. Questo sito pubblica le date calcolate delle eclissi e controlla le congiunzioni e le opposizioni alle posizioni natali dal Sole a Plutone.",
+    "linkLabel": "Vedi le prossime eclissi"
+  },
+  "eclipse-season": {
+    "term": "Stagione delle eclissi",
+    "definition": "Una stagione delle eclissi è un periodo in cui il Sole è abbastanza vicino a un nodo lunare perché una luna nuova o piena produca un’eclissi. Di solito contiene un’eclissi solare e una lunare, separate da circa mezza lunazione.",
+    "linkLabel": "Vedi il calendario delle eclissi"
+  },
+  "ecliptic": {
+    "term": "Eclittica",
+    "definition": "L’eclittica è il percorso annuale apparente del Sole sullo sfondo del cielo e il piano di riferimento delle coordinate zodiacali. La longitudine del tema corre lungo questo piano, mentre la latitudine eclittica misura la distanza a nord o a sud di esso.",
+    "linkLabel": "Leggi il metodo delle coordinate"
+  },
+  "ecliptic-latitude": {
+    "term": "Latitudine eclittica",
+    "definition": "La latitudine eclittica è la distanza angolare a nord o a sud del piano dell’eclittica. Il motore di calcolo la conserva per le posizioni dei corpi, ma su questo sito la collocazione nei segni e nelle case usa la longitudine zodiacale.",
+    "linkLabel": "Leggi il metodo delle coordinate"
+  },
+  "eighth-house": {
+    "term": "Ottava casa",
+    "definition": "L’ottava casa riguarda le risorse condivise, i debiti, l’eredità, la dipendenza e i cambiamenti che non si possono affrontare da soli. Sta di fronte alla seconda casa, e contrappone gli obblighi comuni ai beni personali.",
+    "linkLabel": "Leggi la guida all’ottava casa",
+    "aliases": [
+      "casa 8",
+      "casa VIII"
+    ]
+  },
+  "element": {
+    "term": "Elemento",
+    "plainDefinition": "Una famiglia di segni (fuoco, terra, aria o acqua) usata per descriverne lo stile di fondo.",
+    "definition": "L’elemento è una classificazione in quattro parti che raggruppa i segni in fuoco, terra, aria e acqua. Ogni elemento contiene un segno cardinale, uno fisso e uno mobile.",
+    "linkLabel": "Confronta gli elementi dei segni",
+    "aliases": [
+      "elementi",
+      "triplicità"
+    ]
+  },
+  "eleventh-house": {
+    "term": "Undicesima casa",
+    "definition": "L’undicesima casa riguarda l’amicizia, le comunità, le alleanze, il pubblico e i progetti che richiedono più di una persona. Sta di fronte alla quinta casa, e bilancia gli obiettivi collettivi con ciò che si crea in prima persona.",
+    "linkLabel": "Leggi la guida all’undicesima casa",
+    "aliases": [
+      "casa 11",
+      "casa XI"
+    ]
+  },
+  "ephemeris": {
+    "term": "Effemeridi",
+    "definition": "Le effemeridi sono una tabella o un modello di calcolo delle posizioni astronomiche nel tempo. Questo sito ricava le posizioni dei pianeti e della Luna da Astronomy Engine invece di leggerle da una tabella stampata.",
+    "linkLabel": "Leggi il metodo del motore di calcolo",
+    "aliases": [
+      "effemeride"
+    ]
+  },
+  "essential-dignity": {
+    "term": "Dignità essenziale",
+    "plainDefinition": "Un sistema tradizionale per descrivere quanto un pianeta sia considerato sostenuto in un segno.",
+    "definition": "La dignità essenziale è una classificazione tradizionale di come un pianeta è collocato per segno, con etichette come domicilio, esaltazione, esilio e caduta. Questo sito applica quella tabella solo a Sole, Luna, Mercurio, Venere, Marte, Giove e Saturno.",
+    "aliases": [
+      "dignità essenziali",
+      "dignità planetarie"
+    ]
+  },
+  "exact-aspect": {
+    "term": "Aspetto esatto",
+    "definition": "Un aspetto esatto si ha quando la separazione angolare è uguale all’angolo che definisce l’aspetto. Un contatto esatto di transito riceve l’orario di quel passaggio, compresi i passaggi ripetuti dovuti al moto retrogrado."
+  },
+  "exaltation": {
+    "term": "Esaltazione",
+    "plainDefinition": "Un’etichetta di dignità tradizionale che indica un pianeta considerato particolarmente sostenuto in quel segno.",
+    "definition": "L’esaltazione è una dignità tradizionale assegnata quando un pianeta occupa un particolare segno d’onore. Nella tabella delle dignità usata da questo sito è l’opposto della caduta.",
+    "aliases": [
+      "in esaltazione",
+      "esaltato"
+    ]
+  },
+  "fall": {
+    "term": "Caduta",
+    "plainDefinition": "Un’etichetta di dignità tradizionale per un pianeta nel segno opposto alla sua esaltazione.",
+    "definition": "Caduta significa che un pianeta occupa il segno opposto alla sua esaltazione tradizionale. Fa parte della tabella delle dignità essenziali e non significa che ogni espressione di quella posizione sia debole allo stesso modo.",
+    "aliases": [
+      "in caduta"
+    ]
+  },
+  "fifth-house": {
+    "term": "Quinta casa",
+    "definition": "La quinta casa riguarda il gioco, la creatività personale, le storie d’amore, il piacere e il rapporto con i figli. Sta di fronte all’undicesima casa, e contrappone l’espressione personale ai gruppi e al futuro condiviso.",
+    "linkLabel": "Leggi la guida alla quinta casa",
+    "aliases": [
+      "casa 5",
+      "casa V"
+    ]
+  },
+  "fire": {
+    "term": "Fuoco",
+    "definition": "Il fuoco è l’elemento assegnato ad Ariete, Leone e Sagittario. Nelle letture di questo sito descrive un’enfasi sull’iniziativa, sull’espressione e sulla convinzione, non una sostanza fisica.",
+    "aliases": [
+      "segni di fuoco"
+    ]
+  },
+  "first-house": {
+    "term": "Prima casa",
+    "definition": "La prima casa apre la sequenza delle case e riguarda la presentazione di sé, l’approccio e la maniera immediata in cui il corpo va incontro al mondo. Il suo confine iniziale è legato all’ascendente, anche se il trattamento esatto della cuspide dipende dal sistema di case.",
+    "linkLabel": "Leggi la guida alla prima casa",
+    "aliases": [
+      "casa 1",
+      "casa I"
+    ]
+  },
+  "fixed": {
+    "term": "Fisso",
+    "plainDefinition": "La modalità associata al mantenere, al concentrare e al restare saldi.",
+    "definition": "Fisso è la modalità di Toro, Leone, Scorpione e Acquario. Questi quattro segni occupano il centro delle stagioni tropicali e si leggono attraverso la continuità e la concentrazione.",
+    "aliases": [
+      "segni fissi"
+    ]
+  },
+  "fourth-house": {
+    "term": "Quarta casa",
+    "definition": "La quarta casa riguarda la dimora, le radici, la storia familiare, la vita privata e le condizioni che fanno sentire sicuro un luogo. Sta di fronte alla decima casa, e contrappone le fondamenta private alla direzione pubblica.",
+    "linkLabel": "Leggi la guida alla quarta casa",
+    "aliases": [
+      "casa 4",
+      "casa IV"
+    ]
+  },
+  "full-moon": {
+    "term": "Luna piena",
+    "definition": "La luna piena si ha quando il Sole e la Luna sono opposti in longitudine eclittica geocentrica. Un’eclissi lunare è possibile solo quando quell’opposizione è anche abbastanza vicina ai nodi lunari.",
+    "linkLabel": "Vedi il calendario delle lune piene",
+    "aliases": [
+      "plenilunio"
+    ]
+  },
+  "gemini": {
+    "term": "Gemelli",
+    "definition": "I Gemelli sono il terzo segno tropicale e vanno da 60° fino a poco meno di 90° di longitudine zodiacale. Sono un segno mobile d’aria e diurno, governato da Mercurio sia nella tabella moderna sia in quella classica.",
+    "linkLabel": "Leggi la guida ai Gemelli"
+  },
+  "geocentric-position": {
+    "term": "Posizione geocentrica",
+    "definition": "Una posizione geocentrica descrive dove appare un corpo visto dal centro della Terra anziché dal Sole. Le posizioni natali e i transiti di questo sito usano il sistema di riferimento geocentrico.",
+    "linkLabel": "Leggi il metodo di calcolo delle posizioni"
+  },
+  "glyph": {
+    "term": "Glifo",
+    "definition": "Un glifo è il simbolo compatto usato per indicare un segno, un pianeta o un aspetto. È un’abbreviazione grafica: i dati del tema che stanno dietro restano un corpo, un segno o un tipo di aspetto con il suo nome.",
+    "aliases": [
+      "glifi",
+      "simbolo"
+    ]
+  },
+  "hemisphere": {
+    "term": "Emisfero",
+    "definition": "Emisfero può indicare la metà settentrionale o meridionale della Terra quando si parla di stagioni. Le longitudini tropicali dei segni restano le stesse nei due emisferi, mentre le stagioni civili associate si invertono.",
+    "linkLabel": "Confronta i due emisferi",
+    "aliases": [
+      "emisfero sud",
+      "emisfero australe"
+    ]
+  },
+  "house": {
+    "term": "Casa",
+    "plainDefinition": "Una delle dodici aree del tema, che descrive in quale ambito della vita un argomento tende a manifestarsi.",
+    "definition": "Una casa è uno dei dodici settori del tema usati per collocare una posizione in un ambito della vita. Per assegnare le case servono un’ora, un luogo e un sistema di case: il segno da solo non basta a determinarle.",
+    "linkLabel": "Leggi le guide alle case",
+    "aliases": [
+      "case",
+      "case astrologiche"
+    ]
+  },
+  "house-system": {
+    "term": "Sistema di case",
+    "plainDefinition": "Un metodo per dividere un tema natale in dodici ambiti della vita.",
+    "definition": "Un sistema di case è una regola che trasforma il cielo locale e l’ascendente in dodici settori di casa. Questo sito offre le case a segni interi e le case Placidus, con un’alternativa polare documentata.",
+    "linkLabel": "Confronta i sistemi di case",
+    "aliases": [
+      "sistema delle case",
+      "domificazione"
+    ]
+  },
+  "ic": {
+    "term": "IC (Imum Coeli)",
+    "definition": "L’IC è il punto dell’eclittica opposto al medio cielo sull’asse del meridiano locale. Fissa la metà inferiore del tema, ma non coincide sempre con la cuspide della quarta casa.",
+    "receipt": "IC = Medio cielo + 180°",
+    "linkLabel": "Calcola gli angoli del tema",
+    "aliases": [
+      "fondo cielo",
+      "fondo del cielo"
+    ]
+  },
+  "ingress": {
+    "term": "Ingresso",
+    "plainDefinition": "Il momento esatto in cui un pianeta entra in un nuovo segno zodiacale.",
+    "definition": "Un ingresso è l’istante esatto in cui un corpo passa in un nuovo segno zodiacale. La tabella delle date dello zodiaco riporta gli ingressi tropicali del Sole in UTC invece di trattare le date del calendario come confini fissi.",
+    "receipt": "Ogni segno tropicale copre 30° di longitudine",
+    "linkLabel": "Vedi gli ingressi esatti del Sole",
+    "aliases": [
+      "ingressi",
+      "entra in un segno",
+      "cambio di segno"
+    ]
+  },
+  "inter-chart-aspect": {
+    "term": "Aspetto tra due temi",
+    "definition": "Un aspetto tra due temi collega un corpo di un tema natale con un corpo di un altro. Questo sito esamina i corpi dal Sole a Plutone di ciascun tema con la stessa tabella di orbi degli aspetti maggiori usata per i corpi natali, senza le etichette di applicativo o separativo.",
+    "linkLabel": "Confronta gli aspetti tra due temi",
+    "aliases": [
+      "aspetto di sinastria",
+      "aspetti di sinastria"
+    ]
+  },
+  "jupiter": {
+    "term": "Giove",
+    "definition": "Giove è il corpo del tema che su questo sito è associato alla crescita, alla fiducia, alle opportunità, alle convinzioni e all’allargarsi del proprio raggio d’azione. La sua posizione può descrivere dove un tema si aspetta più spazio e dove l’eccesso ha bisogno di misura.",
+    "linkLabel": "Leggi la guida a Giove"
+  },
+  "leo": {
+    "term": "Leone",
+    "definition": "Il Leone è il quinto segno tropicale e va da 120° fino a poco meno di 150° di longitudine zodiacale. È un segno fisso di fuoco e diurno, governato dal Sole sia nella tabella moderna sia in quella classica.",
+    "linkLabel": "Leggi la guida al Leone"
+  },
+  "libra": {
+    "term": "Bilancia",
+    "definition": "La Bilancia è il settimo segno tropicale e va da 180° fino a poco meno di 210° di longitudine zodiacale. È un segno cardinale d’aria e diurno, governato da Venere sia nella tabella moderna sia in quella classica.",
+    "linkLabel": "Leggi la guida alla Bilancia"
+  },
+  "local-mean-time": {
+    "term": "Tempo medio locale",
+    "definition": "Il tempo medio locale è un’ora civile basata sul Sole medio alla longitudine di un luogo, usata storicamente prima che i fusi orari standard si diffondessero. Per una nascita avvenuta prima che il luogo adottasse un’ora ufficiale, questo sito ricava dalla longitudine il tempo medio locale del luogo di nascita invece di chiederti uno scarto da UTC inserito a mano.",
+    "linkLabel": "Leggi il metodo per il calcolo dell’ora",
+    "aliases": [
+      "ora media locale",
+      "tempo locale medio"
+    ]
+  },
+  "luminary": {
+    "term": "Luminare",
+    "definition": "Luminare è l’etichetta astrologica comune per il Sole e la Luna. Questo sito dà agli aspetti che coinvolgono uno dei due luminari un orbe natale più ampio rispetto allo stesso aspetto tra due altri corpi.",
+    "linkLabel": "Leggi le guide ai pianeti",
+    "aliases": [
+      "luminari"
+    ]
+  },
+  "lunar-eclipse": {
+    "term": "Eclissi lunare",
+    "definition": "Un’eclissi lunare avviene a una luna piena, quando la Luna passa nell’ombra della Terra. Si può vedere dal lato notturno della Terra quando la Luna è sopra l’orizzonte.",
+    "linkLabel": "Vedi le prossime eclissi lunari",
+    "aliases": [
+      "eclissi di Luna"
+    ]
+  },
+  "lunar-nodes": {
+    "term": "Nodi lunari",
+    "definition": "I nodi lunari sono i due punti in cui l’orbita della Luna attraversa l’eclittica. Questo sito calcola il Nodo Nord vero e ne ricava il Nodo Sud, esattamente opposto, ma li esclude entrambi dal rilevamento degli aspetti natali e di sinastria.",
+    "linkLabel": "Leggi il metodo per i nodi",
+    "aliases": [
+      "nodi",
+      "nodi della Luna"
+    ]
+  },
+  "lunation": {
+    "term": "Lunazione",
+    "definition": "Una lunazione è il ciclo da una luna nuova alla successiva, oppure una particolare luna nuova o piena all’interno di quel ciclo. Le eclissi sono lunazioni che avvengono abbastanza vicino ai nodi lunari perché Sole, Terra e Luna si allineino.",
+    "linkLabel": "Controlla il ciclo lunare",
+    "aliases": [
+      "ciclo lunare",
+      "mese sinodico"
+    ]
+  },
+  "major-aspect": {
+    "term": "Aspetto maggiore",
+    "definition": "Aspetto maggiore è l’etichetta comune per congiunzione, sestile, quadratura, trigono e opposizione. Sono gli unici tipi di aspetto usati nei calcoli natali e di sinastria di questo sito.",
+    "linkLabel": "Confronta i cinque aspetti",
+    "aliases": [
+      "aspetti maggiori",
+      "aspetti tolemaici"
+    ]
+  },
+  "mars": {
+    "term": "Marte",
+    "definition": "Marte è il corpo del tema che su questo sito è associato all’azione, all’affermazione di sé, al conflitto, all’appetito e all’uso della forza. La sua posizione descrive come l’energia parte, spinge, si difende e si consuma.",
+    "linkLabel": "Leggi la guida a Marte"
+  },
+  "mercury": {
+    "term": "Mercurio",
+    "definition": "Mercurio è il corpo del tema che su questo sito è associato all’attenzione, al linguaggio, all’apprendimento, ai messaggi e allo scambio. Il suo segno ne descrive lo stile, mentre la sua casa, quando l’ora di nascita è nota, indica dove questi processi sono più attivi.",
+    "linkLabel": "Leggi la guida a Mercurio"
+  },
+  "midheaven": {
+    "term": "Medio cielo (MC)",
+    "plainDefinition": "Un angolo del tema associato alla vita pubblica e alla direzione, spesso abbreviato in MC.",
+    "definition": "Il medio cielo è il punto dell’eclittica in cui il meridiano locale raggiunge la metà superiore del tema. È un angolo associato alla direzione pubblica, ma con le case a segni interi non coincide per forza con la cuspide della decima casa.",
+    "linkLabel": "Calcola il medio cielo",
+    "aliases": [
+      "mezzocielo",
+      "mezzo cielo"
+    ]
+  },
+  "modality": {
+    "term": "Modalità",
+    "plainDefinition": "Una famiglia di segni (cardinale, fisso o mobile) che descrive come un segno comincia, mantiene o si adatta.",
+    "definition": "La modalità classifica i segni in base a come affrontano una stagione: i segni cardinali la aprono, quelli fissi la mantengono e quelli mobili ne accompagnano il passaggio. Ogni modalità comprende un segno per ciascun elemento.",
+    "linkLabel": "Confronta le modalità dei segni",
+    "aliases": [
+      "quadruplicità",
+      "qualità"
+    ]
+  },
+  "modern-ruler": {
+    "term": "Governatore moderno",
+    "definition": "Un governatore moderno è il pianeta assegnato a un segno dopo la scoperta di Urano, Nettuno e Plutone. Su questo sito queste assegnazioni differiscono dalla tabella classica solo per Acquario, Pesci e Scorpione.",
+    "linkLabel": "Confronta i governatori dei segni",
+    "aliases": [
+      "signore moderno"
+    ]
+  },
+  "moon": {
+    "term": "Luna",
+    "definition": "La Luna è il satellite naturale della Terra e il più veloce dei due luminari dell’astrologia. Nelle letture di questo sito, la sua posizione descrive la regolazione emotiva, le abitudini, la memoria e ciò che dà un senso di sicurezza.",
+    "receipt": "La Luna si sposta di circa 13° al giorno",
+    "linkLabel": "Leggi la guida alla Luna"
+  },
+  "moon-phase": {
+    "term": "Fase lunare",
+    "definition": "La fase lunare descrive il ciclo di illuminazione prodotto dal mutare del rapporto angolare tra il Sole e la Luna, visti dalla Terra. Questo sito calcola la fase per il momento che inserisci; il luogo serve solo a ricavare quel momento dall’ora locale.",
+    "linkLabel": "Calcola una fase lunare",
+    "aliases": [
+      "fase della Luna",
+      "fasi lunari"
+    ]
+  },
+  "moon-sign": {
+    "term": "Segno lunare",
+    "definition": "Il segno lunare è il segno tropicale in cui si trova la Luna in un dato istante. Poiché la Luna si muove in fretta, nei giorni in cui cambia segno l’ora di nascita può cambiare la risposta.",
+    "linkLabel": "Calcola il segno lunare",
+    "aliases": [
+      "segno della Luna"
+    ]
+  },
+  "mutable": {
+    "term": "Mobile",
+    "plainDefinition": "La modalità associata all’adattarsi, al passaggio da una fase all’altra e al cambiamento.",
+    "definition": "Mobile è la modalità di Gemelli, Vergine, Sagittario e Pesci. Questi quattro segni chiudono le stagioni tropicali e si leggono attraverso l’adattamento e la transizione.",
+    "aliases": [
+      "mutevole",
+      "segni mobili"
+    ]
+  },
+  "natural-house": {
+    "term": "Casa naturale",
+    "definition": "La corrispondenza tra segni e case, spesso chiamata schema delle «case naturali», è uno strumento didattico moderno che abbina l’Ariete alla prima casa, il Toro alla seconda e così via. Non è una tabella tradizionale dei governatori e non determina mai le case di un tema natale calcolato.",
+    "linkLabel": "Leggi le guide alle case",
+    "aliases": [
+      "case naturali",
+      "zodiaco naturale"
+    ]
+  },
+  "neptune": {
+    "term": "Nettuno",
+    "definition": "Nettuno è il corpo del tema che su questo sito è associato all’immaginazione, all’idealizzazione, alla dispersione, allo struggimento e ai confini incerti. È usato come governatore moderno dei Pesci, mentre Giove resta il governatore classico del segno.",
+    "linkLabel": "Leggi la guida a Nettuno"
+  },
+  "new-moon": {
+    "term": "Luna nuova",
+    "definition": "La luna nuova si ha quando il Sole e la Luna hanno la stessa longitudine eclittica geocentrica. La Luna è allora vicina al Sole nel cielo, e un’eclissi solare è possibile solo quando l’allineamento è anche vicino a un nodo.",
+    "linkLabel": "Controlla la fase lunare attuale",
+    "aliases": [
+      "novilunio"
+    ]
+  },
+  "night-sign": {
+    "term": "Segno notturno",
+    "definition": "Un segno notturno appartiene alla metà rivolta verso l’interno nella polarità alternata dello zodiaco. Fanno parte di questo gruppo Toro, Cancro, Vergine, Scorpione, Capricorno e Pesci.",
+    "aliases": [
+      "segni notturni",
+      "segno femminile"
+    ]
+  },
+  "ninth-house": {
+    "term": "Nona casa",
+    "definition": "La nona casa riguarda i viaggi lontani, gli studi superiori, la legge, l’editoria, la religione e i sistemi di significato. Sta di fronte alla terza casa, e allarga i fatti vicini in sistemi più ampi.",
+    "linkLabel": "Leggi la guida alla nona casa",
+    "aliases": [
+      "casa 9",
+      "casa IX"
+    ]
+  },
+  "no-time-chart": {
+    "term": "Tema senza ora",
+    "definition": "Un tema senza ora è il tema ridotto usato quando l’ora di nascita non è nota. Questo sito usa il mezzogiorno locale per le posizioni dei corpi e omette angoli e case invece di presentare valori incerti.",
+    "linkLabel": "Calcola un tema",
+    "aliases": [
+      "tema senza ora di nascita",
+      "ora di nascita sconosciuta"
+    ]
+  },
+  "north-node": {
+    "term": "Nodo Nord",
+    "plainDefinition": "Un punto calcolato in cui l’orbita della Luna attraversa il percorso apparente del Sole, spesso letto come una direzione di crescita più che come un destino già fissato.",
+    "definition": "Il Nodo Nord è l’intersezione ascendente in cui l’orbita della Luna passa da sud a nord dell’eclittica. Questo sito ne calcola la posizione vera e istantanea e colloca il Nodo Sud all’opposto.",
+    "aliases": [
+      "nodo ascendente",
+      "Testa del Drago",
+      "nodo lunare nord"
+    ]
+  },
+  "opposition": {
+    "term": "Opposizione",
+    "plainDefinition": "Un aspetto di 180° che mette due punti del tema uno di fronte all’altro.",
+    "definition": "Un’opposizione mette due corpi del tema ai lati opposti dello zodiaco. La sua separazione angolare esatta è 180°, e questo sito la legge attraverso la polarità, l’incontro e le esigenze in competizione.",
+    "receipt": "Esatta a 180° · orbe natale ≤ 8° · con Sole o Luna ≤ 10°",
+    "linkLabel": "Leggi la guida all’opposizione",
+    "aliases": [
+      "in opposizione",
+      "opposto"
+    ]
+  },
+  "orb": {
+    "term": "Orbe",
+    "plainDefinition": "Quanto un aspetto dista dall’esatto: un orbe più piccolo significa un aspetto più stretto.",
+    "definition": "L’orbe è la distanza tra la separazione attuale di un aspetto e il suo angolo esatto. Questo sito usa limiti specifici per ciascun aspetto nei temi natali e un limite di 3° per i transiti attivi.",
+    "receipt": "Orbe dei transiti attivi ≤ 3°",
+    "linkLabel": "Guarda i transiti attivi",
+    "aliases": [
+      "orbi",
+      "orbe dell’aspetto"
+    ]
+  },
+  "out-of-bounds": {
+    "term": "Fuori dai limiti",
+    "definition": "Un corpo è fuori dai limiti quando la sua declinazione supera ±23,44°, cioè va più a nord o più a sud dell’equatore celeste di quanto arrivi mai il Sole. La Luna e Mercurio ci arrivano più spesso, Venere e Marte meno, e il Sole non può mai arrivarci, perché quel limite è il percorso del Sole stesso. La vista in tre dimensioni nella pagina del tema natale segnala ogni corpo che si trova fuori dai cerchi dei limiti.",
+    "receipt": "Fuori dai limiti quando |declinazione| > 23,44°",
+    "linkLabel": "Scopri cosa significa essere fuori dai limiti",
+    "aliases": [
+      "fuori limite",
+      "fuori dai confini"
+    ]
+  },
+  "outer-planets": {
+    "term": "Pianeti esterni",
+    "definition": "Pianeti esterni è il raggruppamento astrologico di Urano, Nettuno e Plutone. Il loro moto lento rende le loro posizioni nei segni in gran parte generazionali, mentre la posizione nelle case e gli aspetti esatti rendono il loro ruolo più specifico per un singolo tema.",
+    "linkLabel": "Leggi le guide ai pianeti",
+    "aliases": [
+      "pianeti lenti",
+      "pianeti transpersonali",
+      "pianeti generazionali"
+    ]
+  },
+  "parallel": {
+    "term": "Parallelo",
+    "definition": "Un parallelo unisce due corpi alla stessa declinazione sullo stesso lato dell’equatore celeste, e la pratica tradizionale lo legge più o meno come una congiunzione. Poiché misura l’altezza rispetto all’equatore e non la posizione lungo lo zodiaco, un parallelo può legare corpi che stanno a metà ruota di distanza e non formano alcun aspetto in longitudine. Questo sito segnala i paralleli entro 1° dall’esatto, o entro 1,5° quando il Sole o la Luna fanno parte della coppia.",
+    "receipt": "Declinazioni sullo stesso lato entro 1° · 1,5° con Sole o Luna",
+    "linkLabel": "Scopri come funzionano i paralleli",
+    "aliases": [
+      "parallelo di declinazione",
+      "aspetto di declinazione"
+    ]
+  },
+  "partile": {
+    "term": "Aspetto partile",
+    "definition": "Partile è un’etichetta tradizionale per un aspetto esatto o molto vicino all’esatto, e il suo uso varia da scuola a scuola. Poiché le tradizioni fissano quella soglia in modi diversi, questo sito indica l’orbe effettivo invece di definire un aspetto partile.",
+    "aliases": [
+      "partile"
+    ]
+  },
+  "personal-planets": {
+    "term": "Pianeti personali",
+    "definition": "Pianeti personali è un raggruppamento pratico di Sole, Luna, Mercurio, Venere e Marte nell’interpretazione del tema. Le loro posizioni descrivono lo strato più veloce e più individuale del tema, anche se l’etichetta è interpretativa e non astronomica.",
+    "linkLabel": "Leggi le guide ai pianeti",
+    "aliases": [
+      "pianeti veloci"
+    ]
+  },
+  "pisces": {
+    "term": "Pesci",
+    "definition": "I Pesci sono il dodicesimo segno tropicale e vanno da 330° fino a poco meno di 360° di longitudine zodiacale. Sono un segno mobile d’acqua e notturno, governato da Nettuno nella tabella moderna e da Giove in quella classica.",
+    "linkLabel": "Leggi la guida ai Pesci"
+  },
+  "placement": {
+    "term": "Posizione",
+    "plainDefinition": "Un pianeta in un certo segno, a un certo grado e, quando l’ora di nascita è nota, in una certa casa.",
+    "definition": "Una posizione è un corpo del tema collocato per segno e grado, e per casa quando ora e luogo sono noti. Un’espressione come «Venere in Toro» nomina la parte di quel risultato che riguarda il corpo e il segno.",
+    "linkLabel": "Sfoglia le guide alle posizioni",
+    "aliases": [
+      "posizioni",
+      "collocazione"
+    ]
+  },
+  "placidus": {
+    "term": "Placidus",
+    "plainDefinition": "Un sistema di case che usa l’ora e il luogo esatti della tua nascita per creare case di ampiezza diversa.",
+    "definition": "Placidus divide le case attraverso semiarchi basati sul tempo, quindi le sue cuspidi intermedie variano con la latitudine e con l’ora di nascita. Dentro il circolo polare, dove la latitudine assoluta è pari o superiore a 90° meno l’obliquità (circa 66,56°) e il calcolo di Placidus non è definito, questo sito passa alle case a segni interi.",
+    "receipt": "Alternativa polare: |latitudine| ≥ 90° − ε (circa 66,56°)",
+    "linkLabel": "Usa le case Placidus",
+    "aliases": [
+      "case Placidus",
+      "Placido"
+    ]
+  },
+  "planet": {
+    "term": "Pianeta",
+    "definition": "Pianeta è l’etichetta generale del tema per un corpo in movimento di cui si calcola la posizione zodiacale, anche se per convenzione l’astrologia include nello stesso elenco il Sole e la Luna. Questo sito calcola le posizioni dal Sole a Plutone e di entrambi i nodi lunari, e non calcola Chirone né gli asteroidi.",
+    "linkLabel": "Leggi le guide ai pianeti",
+    "aliases": [
+      "pianeti"
+    ]
+  },
+  "pluto": {
+    "term": "Plutone",
+    "definition": "Plutone è il corpo del tema che su questo sito è associato al potere, alla compulsione, all’eliminazione e al lento cambiamento strutturale. È usato come governatore moderno dello Scorpione, mentre Marte resta il governatore classico del segno.",
+    "linkLabel": "Leggi la guida a Plutone"
+  },
+  "polar-fallback": {
+    "term": "Alternativa polare",
+    "definition": "L’alternativa polare è il passaggio da Placidus alle case a segni interi dove il calcolo delle cuspidi di Placidus non trova soluzione. Questo sito la applica dentro il circolo polare, dove la latitudine assoluta è pari o superiore a 90° meno l’obliquità, e anche quando il calcolo delle cuspidi circumpolari degenera.",
+    "receipt": "Alternativa quando |latitudine| ≥ 90° − ε o il calcolo delle cuspidi non è definito",
+    "linkLabel": "Leggi le opzioni dei sistemi di case",
+    "aliases": [
+      "ripiego polare"
+    ]
+  },
+  "polarity": {
+    "term": "Polarità",
+    "definition": "La polarità divide i segni in gruppi alterni diurni e notturni, chiamati in alcuni testi anche positivi e negativi. Questo sito usa le etichette diurno e notturno per non trattare nessuna delle due metà come migliore o peggiore.",
+    "linkLabel": "Confronta le polarità dei segni"
+  },
+  "precession": {
+    "term": "Precessione",
+    "definition": "La precessione è il lento cambiamento dell’orientamento dell’asse di rotazione terrestre, che sposta gli equinozi rispetto alle stelle. È il motivo per cui lo zodiaco tropicale e quello siderale non restano allineati.",
+    "linkLabel": "Leggi il metodo di calcolo",
+    "aliases": [
+      "precessione degli equinozi"
+    ]
+  },
+  "progression": {
+    "term": "Progressione",
+    "plainDefinition": "Una tecnica simbolica per leggere i tempi, che fa avanzare un tema natale secondo una regola stabilita.",
+    "definition": "Una progressione fa avanzare un tema natale secondo una regola simbolica dei tempi, invece di usare direttamente le posizioni del cielo nella data considerata. Questo sito non calcola temi progressi.",
+    "aliases": [
+      "progressioni",
+      "tema progresso",
+      "progressioni secondarie"
+    ]
+  },
+  "quadrant": {
+    "term": "Quadrante",
+    "definition": "Un quadrante è una delle quattro regioni del tema delimitate dagli assi ascendente-discendente e medio cielo-IC. I sistemi di case a quadranti come Placidus dividono ciascuna di queste regioni in tre case.",
+    "aliases": [
+      "quadranti"
+    ]
+  },
+  "retrograde-loop": {
+    "term": "Cappio retrogrado",
+    "definition": "Un cappio retrogrado è il percorso apparente lungo un tratto di longitudine zodiacale mentre un corpo rallenta, inverte il moto e poi riprende il moto diretto. Può creare due o tre contatti esatti con lo stesso punto natale all’interno di un unico transito più ampio.",
+    "linkLabel": "Vedi i periodi retrogradi",
+    "aliases": [
+      "anello retrogrado",
+      "laccio retrogrado"
+    ]
+  },
+  "retrograde": {
+    "term": "Moto retrogrado",
+    "plainDefinition": "Un periodo in cui un pianeta, visto dalla Terra, sembra muoversi all’indietro; la sua orbita non si è invertita.",
+    "definition": "Moto retrogrado significa che la longitudine zodiacale geocentrica apparente di un corpo diminuisce per un certo tempo, anche se il corpo non ha invertito la sua orbita fisica. Il cappio può far passare un transito sullo stesso punto natale più di una volta.",
+    "linkLabel": "Vedi i periodi retrogradi",
+    "aliases": [
+      "retrogrado",
+      "retrogradazione"
+    ]
+  },
+  "return": {
+    "term": "Ritorno",
+    "definition": "Un ritorno avviene quando un corpo in transito raggiunge la stessa longitudine zodiacale che occupava in un tema natale. Il moto retrogrado può produrre più passaggi esatti, che restano istanti di ritorno separati.",
+    "linkLabel": "Calcola un ritorno di Saturno",
+    "aliases": [
+      "ritorni",
+      "ritorno planetario"
+    ]
+  },
+  "rising-sign": {
+    "term": "Segno ascendente",
+    "plainDefinition": "Il segno che sorgeva all’orizzonte orientale alla tua nascita; dipende da un’ora e da un luogo precisi.",
+    "definition": "Il segno ascendente è il segno tropicale in cui cade l’ascendente. Cambia con l’ora locale e con il luogo, quindi una data da sola non basta a stabilirlo.",
+    "linkLabel": "Calcola il segno ascendente",
+    "aliases": [
+      "segno che sorge"
+    ]
+  },
+  "rulership": {
+    "term": "Governo dei segni",
+    "definition": "Il governo dei segni è la convenzione che assegna uno o più pianeti a ciascun segno zodiacale. Questo sito mostra sia i governatori moderni sia quelli classici e usa la tabella classica per i governatori del tema e per i decani.",
+    "linkLabel": "Confronta le tabelle dei governatori",
+    "aliases": [
+      "governatori dei segni",
+      "signoria",
+      "pianeta governatore"
+    ]
+  },
+  "sagittarius": {
+    "term": "Sagittario",
+    "definition": "Il Sagittario è il nono segno tropicale e va da 240° fino a poco meno di 270° di longitudine zodiacale. È un segno mobile di fuoco e diurno, governato da Giove sia nella tabella moderna sia in quella classica.",
+    "linkLabel": "Leggi la guida al Sagittario"
+  },
+  "saturn": {
+    "term": "Saturno",
+    "definition": "Saturno è il corpo del tema che su questo sito è associato ai limiti, alla struttura, al dovere, al ritardo, al mestiere e alla responsabilità. La sua posizione natale fornisce la longitudine usata per calcolare un ritorno di Saturno esatto.",
+    "linkLabel": "Leggi la guida a Saturno"
+  },
+  "saturn-return": {
+    "term": "Ritorno di Saturno",
+    "definition": "Un ritorno di Saturno è un passaggio esatto di Saturno in transito sulla longitudine zodiacale del Saturno natale. Questo sito tiene separati i passaggi diretti e retrogradi invece di ridurre a una sola data un ritorno in più passaggi.",
+    "linkLabel": "Calcola un ritorno di Saturno"
+  },
+  "scorpio": {
+    "term": "Scorpione",
+    "definition": "Lo Scorpione è l’ottavo segno tropicale e va da 210° fino a poco meno di 240° di longitudine zodiacale. È un segno fisso d’acqua e notturno, governato da Plutone nella tabella moderna e da Marte in quella classica.",
+    "linkLabel": "Leggi la guida allo Scorpione"
+  },
+  "second-house": {
+    "term": "Seconda casa",
+    "definition": "La seconda casa riguarda le risorse personali, i beni, il guadagno e i criteri con cui si decide che cosa vale la pena tenere. Sta di fronte all’ottava casa, che si occupa delle risorse e degli obblighi condivisi.",
+    "linkLabel": "Leggi la guida alla seconda casa",
+    "aliases": [
+      "casa 2",
+      "casa II"
+    ]
+  },
+  "sect": {
+    "term": "Setta",
+    "definition": "La setta divide i temi tra nascite di giorno e nascite di notte, a seconda che il Sole fosse sopra o sotto l’orizzonte al momento della nascita. La tradizione divide i pianeti nelle stesse due metà: Sole, Giove e Saturno appartengono al giorno, Luna, Venere e Marte alla notte, e del gruppo che corrisponde al tema si dice che è in setta. Mercurio appartiene alla metà in cui sorge. La setta richiede un’ora e un luogo di nascita, perché ha bisogno di un orizzonte.",
+    "receipt": "Tema diurno quando l’altezza del Sole alla nascita è di 0° o più",
+    "linkLabel": "Scopri come funziona la setta",
+    "aliases": [
+      "tema diurno",
+      "tema notturno",
+      "nascita diurna",
+      "nascita notturna"
+    ]
+  },
+  "sect-light": {
+    "term": "Luminare di setta",
+    "definition": "Il luminare di setta è il luminare che appartiene alla metà del giorno propria del tema: il Sole in un tema diurno, la Luna in un tema notturno. La pratica tradizionale gli dà il peso maggiore tra i dieci corpi. La vista in tre dimensioni nella pagina del tema natale cerchia il luminare che ricopre questo ruolo.",
+    "receipt": "Il Sole di giorno · la Luna di notte",
+    "linkLabel": "Scopri come funziona il luminare di setta",
+    "aliases": [
+      "luce della setta"
+    ]
+  },
+  "separating": {
+    "term": "Aspetto separativo",
+    "plainDefinition": "Un aspetto che si allontana dal suo angolo esatto.",
+    "definition": "Un aspetto è separativo quando lo stesso controllo della velocità in avanti su 0,02 giorni non riduce la sua distanza dall’angolo esatto. Descrive la direzione del moto, non se l’aspetto sia abbastanza forte da essere incluso.",
+    "aliases": [
+      "aspetto in separazione",
+      "separante"
+    ]
+  },
+  "seventh-house": {
+    "term": "Settima casa",
+    "definition": "La settima casa riguarda la relazione a due, gli accordi, la negoziazione e l’opposizione dichiarata. Sta di fronte alla prima casa, lungo l’asse ascendente-discendente.",
+    "linkLabel": "Leggi la guida alla settima casa",
+    "aliases": [
+      "casa 7",
+      "casa VII"
+    ]
+  },
+  "sextile": {
+    "term": "Sestile",
+    "plainDefinition": "Un aspetto di 60° letto come un’occasione di collaborazione tra due parti del tema.",
+    "definition": "Un sestile colloca due corpi del tema a due segni di distanza nella geometria dello zodiaco. La sua separazione angolare esatta è 60°, e questo sito lo legge come un’apertura che richiede comunque partecipazione.",
+    "receipt": "Esatto a 60° · orbe natale ≤ 4° · con Sole o Luna ≤ 5°",
+    "linkLabel": "Leggi la guida al sestile"
+  },
+  "sidereal-zodiac": {
+    "term": "Zodiaco siderale",
+    "definition": "Uno zodiaco siderale mantiene i segni allineati a un riferimento stellare scelto attraverso uno scarto chiamato spesso ayanamsa. Questo sito non calcola temi siderali: le posizioni dei suoi temi sono tropicali.",
+    "aliases": [
+      "astrologia siderale",
+      "ayanamsa"
+    ]
+  },
+  "sixth-house": {
+    "term": "Sesta casa",
+    "definition": "La sesta casa riguarda il lavoro quotidiano, la manutenzione, le abitudini legate alla salute, il servizio e i sistemi che fanno funzionare la vita. Sta di fronte alla dodicesima casa, e contrappone la cura visibile delle cose al ritiro e a ciò che accade fuori dall’attenzione ordinaria.",
+    "linkLabel": "Leggi la guida alla sesta casa",
+    "aliases": [
+      "casa 6",
+      "casa VI"
+    ]
+  },
+  "solar-eclipse": {
+    "term": "Eclissi solare",
+    "definition": "Un’eclissi solare avviene a una luna nuova, quando la Luna passa tra la Terra e il Sole abbastanza vicino da nascondere il Sole a una parte della Terra. La sua visibilità esatta dipende dal luogo, anche se la lunazione geocentrica ha un solo istante UTC.",
+    "linkLabel": "Vedi le prossime eclissi solari",
+    "aliases": [
+      "eclissi di Sole"
+    ]
+  },
+  "solar-return": {
+    "term": "Rivoluzione solare",
+    "plainDefinition": "Il momento di ogni anno in cui il Sole torna alla sua posizione esatta nel tema natale.",
+    "definition": "Una rivoluzione solare è l’istante esatto in cui il Sole in transito raggiunge la sua longitudine zodiacale natale. Di solito cade vicino al compleanno civile, ma il suo orario UTC è fissato dal passaggio di longitudine, non dal solo calendario.",
+    "linkLabel": "Scopri i ritorni esatti",
+    "aliases": [
+      "ritorno solare",
+      "tema di rivoluzione solare"
+    ]
+  },
+  "south-node": {
+    "term": "Nodo Sud",
+    "plainDefinition": "Il punto calcolato opposto al Nodo Nord, spesso associato a schemi familiari e a punti di forza già acquisiti.",
+    "definition": "Il Nodo Sud è l’intersezione discendente dell’orbita lunare, opposta al Nodo Nord. Questo sito lo ricava aggiungendo mezzo cerchio alla longitudine del Nodo Nord vero.",
+    "receipt": "Nodo Sud = Nodo Nord + 180°",
+    "aliases": [
+      "nodo discendente",
+      "Coda del Drago",
+      "nodo lunare sud"
+    ]
+  },
+  "square": {
+    "term": "Quadratura",
+    "plainDefinition": "Un aspetto di 90° letto come un attrito che chiede azione o adattamento.",
+    "definition": "Una quadratura colloca due corpi del tema a un quarto di cerchio di distanza. La sua separazione angolare esatta è 90°, e questo sito la legge come un attrito che spinge a dare una risposta.",
+    "receipt": "Esatta a 90° · orbe natale ≤ 7° · con Sole o Luna ≤ 8°",
+    "linkLabel": "Leggi la guida alla quadratura",
+    "aliases": [
+      "in quadratura"
+    ]
+  },
+  "station": {
+    "term": "Stazione",
+    "plainDefinition": "Il momento in cui un pianeta sembra fermarsi prima di passare dal moto diretto al retrogrado, o viceversa.",
+    "definition": "Una stazione è l’istante in cui la velocità apparente in longitudine passa per zero mentre un corpo cambia direzione. Il sito ricava gli orari delle stazioni dal moto calcolato e non da una regola fissa di calendario.",
+    "linkLabel": "Vedi le stazioni dei pianeti",
+    "aliases": [
+      "stazioni",
+      "stazione diretta",
+      "stazione retrograda"
+    ]
+  },
+  "stellium": {
+    "term": "Stellium",
+    "plainDefinition": "Un gruppo di tre o più corpi principali del tema nello stesso segno o nella stessa casa.",
+    "definition": "Uno stellium è una concentrazione di diversi corpi del tema in un solo segno o in una sola casa. Questo sito lo segnala quando tre o più dei dieci corpi dal Sole a Plutone si trovano in un segno, o in una casa quando le case sono disponibili.",
+    "receipt": "Soglia dello stellium: 3+ corpi dal Sole a Plutone",
+    "linkLabel": "Trova i raggruppamenti nel tema",
+    "aliases": [
+      "concentrazione di pianeti"
+    ]
+  },
+  "sun": {
+    "term": "Sole",
+    "definition": "Il Sole è la stella al centro del sistema solare e uno dei due luminari dell’astrologia. Nelle letture di questo sito, la sua posizione descrive l’identità, la direzione e la parte della vita organizzata attorno all’essere pienamente sé stessi.",
+    "linkLabel": "Leggi la guida al Sole"
+  },
+  "sun-sign": {
+    "term": "Segno solare",
+    "definition": "Il segno solare è il segno tropicale in cui si trova il Sole in un dato istante. Per un compleanno vicino a un ingresso conviene controllare l’anno e l’ora, perché il confine non cade sempre nella stessa data civile.",
+    "linkLabel": "Cerca un compleanno",
+    "aliases": [
+      "segno del Sole",
+      "segno di nascita"
+    ]
+  },
+  "synastry": {
+    "term": "Sinastria",
+    "definition": "La sinastria confronta le posizioni di due temi natali, lasciandoli intatti entrambi invece di fonderli in uno. Questo sito calcola gli aspetti maggiori tra i due temi per i corpi dal Sole a Plutone e li ordina per esattezza.",
+    "linkLabel": "Confronta due temi natali",
+    "aliases": [
+      "compatibilità astrologica",
+      "affinità di coppia"
+    ]
+  },
+  "taurus": {
+    "term": "Toro",
+    "definition": "Il Toro è il secondo segno tropicale e va da 30° fino a poco meno di 60° di longitudine zodiacale. È un segno fisso di terra e notturno, governato da Venere sia nella tabella moderna sia in quella classica.",
+    "linkLabel": "Leggi la guida al Toro"
+  },
+  "tenth-house": {
+    "term": "Decima casa",
+    "definition": "La decima casa riguarda la vocazione, la reputazione, l’autorità, la responsabilità e il contributo visibile. Sta di fronte alla quarta casa, e contrappone la direzione pubblica alle fondamenta private.",
+    "linkLabel": "Leggi la guida alla decima casa",
+    "aliases": [
+      "casa 10",
+      "casa X"
+    ]
+  },
+  "third-house": {
+    "term": "Terza casa",
+    "definition": "La terza casa riguarda gli spostamenti brevi, la comunicazione di tutti i giorni, i fratelli e le sorelle, i vicini e i primi apprendimenti. Sta di fronte alla nona casa, che allarga il quadro verso la distanza, le convinzioni e gli studi avanzati.",
+    "linkLabel": "Leggi la guida alla terza casa",
+    "aliases": [
+      "casa 3",
+      "casa III"
+    ]
+  },
+  "time-zone": {
+    "term": "Fuso orario",
+    "definition": "Un fuso orario è un insieme di regole dell’orologio civile che collega data e ora locali all’UTC, compresi i cambi storici di scarto. Questo sito usa i dati dei fusi orari IANA, così l’ora legale e le regole precedenti vengono risolte per il luogo inserito.",
+    "linkLabel": "Leggi il metodo per i fusi orari",
+    "aliases": [
+      "fusi orari",
+      "ora legale"
+    ]
+  },
+  "transit": {
+    "term": "Transito",
+    "plainDefinition": "Un pianeta in movimento nel cielo di adesso, confrontato con un punto fisso di un tema natale.",
+    "definition": "Un transito confronta una posizione in movimento nel cielo con un punto fisso di un tema natale. Questo sito considera attivo un transito quando un aspetto maggiore è entro 3° dall’esatto, e può cercare il contatto esatto in UTC.",
+    "receipt": "Transiti considerati attivi entro 3° dall’esatto",
+    "linkLabel": "Segui i transiti attuali",
+    "aliases": [
+      "transiti"
+    ]
+  },
+  "trine": {
+    "term": "Trigono",
+    "plainDefinition": "Un aspetto di 120° letto come un legame scorrevole tra due parti del tema.",
+    "definition": "Un trigono colloca due corpi del tema a quattro segni di distanza nella geometria dello zodiaco. La sua separazione angolare esatta è 120°, e questo sito lo legge come un canale che tende a funzionare con meno resistenza.",
+    "receipt": "Esatto a 120° · orbe natale ≤ 7° · con Sole o Luna ≤ 8°",
+    "linkLabel": "Leggi la guida al trigono",
+    "aliases": [
+      "in trigono"
+    ]
+  },
+  "tropical-zodiac": {
+    "term": "Zodiaco tropicale",
+    "definition": "Lo zodiaco tropicale fissa 0° Ariete all’equinozio di marzo e misura da quel punto dodici segni uguali. Questo sito calcola posizioni tropicali e non siderali.",
+    "receipt": "L’Ariete inizia a 0° di longitudine tropicale",
+    "linkLabel": "Vedi i confini tropicali dei segni"
+  },
+  "true-node": {
+    "term": "Nodo vero",
+    "definition": "Il nodo vero segue l’intersezione istantanea tra il piano dell’orbita lunare, che cambia nel tempo, e l’eclittica. Questo sito usa questa posizione vera invece di un nodo medio, che ne smussa il moto.",
+    "linkLabel": "Leggi il metodo per i nodi",
+    "aliases": [
+      "nodo lunare vero"
+    ]
+  },
+  "twelfth-house": {
+    "term": "Dodicesima casa",
+    "definition": "La dodicesima casa riguarda il ritiro, l’isolamento, le istituzioni, i costi nascosti e gli schemi che agiscono fuori dalla consapevolezza immediata. Sta di fronte alla sesta casa, e contrappone il ritirarsi alla cura quotidiana.",
+    "linkLabel": "Leggi la guida alla dodicesima casa",
+    "aliases": [
+      "casa 12",
+      "casa XII"
+    ]
+  },
+  "uranus": {
+    "term": "Urano",
+    "definition": "Urano è il corpo del tema che su questo sito è associato alla rottura, all’indipendenza, all’invenzione e all’allontanamento da uno schema consolidato. È usato come governatore moderno dell’Acquario, mentre Saturno resta il governatore classico del segno.",
+    "linkLabel": "Leggi la guida a Urano"
+  },
+  "utc": {
+    "term": "UTC",
+    "definition": "L’UTC è lo standard orario comune usato per indicare un unico istante, senza ambiguità, in tutto il mondo. Questo sito converte l’ora di nascita locale tramite le regole storiche dei fusi orari e riporta in UTC gli eventi astronomici esatti.",
+    "linkLabel": "Leggi il metodo per il calcolo dell’ora",
+    "aliases": [
+      "tempo universale",
+      "tempo coordinato universale"
+    ]
+  },
+  "venus": {
+    "term": "Venere",
+    "definition": "Venere è il corpo del tema che su questo sito è associato all’attrazione, al gusto, alla reciprocità, al piacere e al valore. La sua posizione descrive che cosa attira una persona e come negozia la vicinanza e le preferenze.",
+    "linkLabel": "Leggi la guida a Venere"
+  },
+  "virgo": {
+    "term": "Vergine",
+    "definition": "La Vergine è il sesto segno tropicale e va da 150° fino a poco meno di 180° di longitudine zodiacale. È un segno mobile di terra e notturno, governato da Mercurio sia nella tabella moderna sia in quella classica.",
+    "linkLabel": "Leggi la guida alla Vergine"
+  },
+  "void-of-course-moon": {
+    "term": "Luna vuota di corso",
+    "definition": "Secondo la regola moderna più diffusa, la Luna è vuota di corso dal suo ultimo aspetto maggiore esatto in un segno fino all’ingresso nel segno successivo. Le definizioni non concordano su quali aspetti e quali corpi contino; questo sito usa i cinque aspetti tolemaici con i corpi dal Sole a Plutone ed elenca ogni periodo vuoto di corso al minuto.",
+    "linkLabel": "Vedi il calendario della Luna vuota di corso",
+    "aliases": [
+      "Luna fuori corso",
+      "Luna vuota",
+      "VOC"
+    ]
+  },
+  "water": {
+    "term": "Acqua",
+    "definition": "L’acqua è l’elemento assegnato a Cancro, Scorpione e Pesci. Nelle letture di questo sito descrive un’enfasi sul sentimento, sull’attaccamento, sulla memoria e sulla permeabilità.",
+    "aliases": [
+      "segni d’acqua"
+    ]
+  },
+  "whole-sign-houses": {
+    "term": "Case a segni interi",
+    "plainDefinition": "Un sistema di case in cui ogni segno zodiacale diventa una casa completa di 30°.",
+    "definition": "Con le case a segni interi, l’intero segno dell’ascendente è la prima casa e ogni segno successivo diventa la casa seguente. Ogni casa copre trenta gradi, mentre l’ascendente e il medio cielo restano gradi angolari distinti all’interno del tema.",
+    "receipt": "Dodici case · 30° ciascuna",
+    "linkLabel": "Usa le case a segni interi",
+    "aliases": [
+      "case a segno intero",
+      "segno intero"
+    ]
+  },
+  "zodiac": {
+    "term": "Zodiaco",
+    "definition": "Lo zodiaco è la fascia di coordinate intorno all’eclittica usata per descrivere dove appaiono in longitudine i corpi del tema. Questo sito lo divide in dodici segni tropicali di uguale ampiezza.",
+    "linkLabel": "Consulta la tabella dello zodiaco"
+  },
+  "zodiac-longitude": {
+    "term": "Longitudine zodiacale",
+    "definition": "La longitudine zodiacale è la posizione angolare misurata verso est lungo l’eclittica a partire da 0° Ariete. Questo sito la riporta nell’intervallo che va da 0° fino a 360° escluso.",
+    "linkLabel": "Leggi il metodo delle coordinate",
+    "aliases": [
+      "longitudine eclittica"
+    ]
+  },
+  "zodiac-season": {
+    "term": "Stagione zodiacale",
+    "definition": "Una stagione zodiacale è l’intervallo in cui il Sole tropicale occupa un segno. Comincia a un ingresso solare esatto; l’istante UTC cambia da un anno all’altro, e i fusi orari ne cambiano la data civile e l’ora locali.",
+    "linkLabel": "Vedi gli ingressi esatti del Sole",
+    "aliases": [
+      "stagione del segno"
+    ]
+  },
+  "zodiac-sign": {
+    "term": "Segno zodiacale",
+    "definition": "Un segno zodiacale è una delle dodici sezioni uguali della longitudine zodiacale. Una posizione entra in un segno quando la sua longitudine supera il confine di quella sezione.",
+    "receipt": "Dodici segni · 30° ciascuno",
+    "linkLabel": "Vedi tutti e dodici i segni",
+    "aliases": [
+      "segni zodiacali",
+      "segno"
+    ]
+  }
+}

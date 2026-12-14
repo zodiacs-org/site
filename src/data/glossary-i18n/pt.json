@@ -1,0 +1,1187 @@
+{
+  "air": {
+    "term": "Ar",
+    "definition": "Ar é o elemento atribuído a Gêmeos, Libra e Aquário. Nas leituras deste site, descreve ênfase em linguagem, troca e sistemas de pensamento."
+  },
+  "angle": {
+    "term": "Ângulo",
+    "definition": "Um ângulo é um dos quatro pontos do mapa obtidos a partir de uma hora e um local conhecidos: o ascendente, o meio do céu, o descendente e o fundo do céu (IC). Esses pontos ancoram os eixos do horizonte e do meridiano e são omitidos quando a hora de nascimento é desconhecida.",
+    "linkLabel": "Calcule os ângulos do mapa",
+    "aliases": [
+      "ângulos",
+      "ângulos do mapa"
+    ]
+  },
+  "angular-separation": {
+    "term": "Separação angular",
+    "definition": "A separação angular é a menor distância entre duas longitudes zodiacais ao redor do círculo. Para identificar aspectos, este site expressa essa distância de 0° a 180°."
+  },
+  "apparent-position": {
+    "term": "Posição aparente",
+    "definition": "Uma posição aparente inclui correções observacionais que afetam onde um corpo aparece em determinado instante. As longitudes planetárias deste site incluem tempo de luz, aberração e nutação, por meio do Astronomy Engine.",
+    "linkLabel": "Leia o método de posições"
+  },
+  "applying": {
+    "term": "Aspecto aplicativo",
+    "plainDefinition": "Um aspecto que está se aproximando do seu ângulo exato.",
+    "definition": "Um aspecto é aplicativo quando as posições em movimento estão se aproximando do ângulo exato do aspecto. O motor do mapa natal marca o aspecto como aplicativo enquanto a distância até o exato está diminuindo, avaliada pela velocidade relativa dos dois corpos naquele momento. A sinastria entre mapas fixos não atribui a condição de aplicativo ou separativo.",
+    "aliases": [
+      "aplicativo",
+      "aspecto aplicante"
+    ]
+  },
+  "aquarius": {
+    "term": "Aquário",
+    "definition": "Aquário é o décimo primeiro signo tropical e vai de 300° até pouco menos de 330° de longitude zodiacal. É um signo fixo, de ar e diurno, regido por Urano na tabela moderna e por Saturno na tabela clássica.",
+    "linkLabel": "Leia o guia de Aquário"
+  },
+  "aries": {
+    "term": "Áries",
+    "definition": "Áries é o primeiro signo tropical e vai de 0° até pouco menos de 30° de longitude zodiacal. É um signo cardinal, de fogo e diurno, regido por Marte tanto na tabela moderna quanto na clássica.",
+    "linkLabel": "Leia o guia de Áries"
+  },
+  "ascendant": {
+    "term": "Ascendente",
+    "plainDefinition": "O ponto exato que sobe no horizonte leste, muitas vezes abreviado como ASC ou AC.",
+    "definition": "O ascendente é o grau da eclíptica que está nascendo no horizonte leste em uma hora e um local específicos. Ele ancora a casa 1 e define o signo ascendente; sem uma hora de nascimento conhecida, este site omite os ângulos e as casas.",
+    "receipt": "Descendente = Ascendente + 180°",
+    "linkLabel": "Calcule o ascendente",
+    "aliases": [
+      "AC"
+    ]
+  },
+  "aspect": {
+    "term": "Aspecto",
+    "plainDefinition": "Um ângulo medido entre dois pontos do mapa, que os astrólogos leem como uma relação entre eles.",
+    "definition": "Um aspecto é uma relação angular reconhecida entre duas posições do mapa. Este site calcula os cinco aspectos maiores e informa a distância de cada um até o ângulo exato como o seu orbe.",
+    "linkLabel": "Leia os guias de aspectos",
+    "aliases": [
+      "aspectos"
+    ]
+  },
+  "bi-wheel": {
+    "term": "Roda dupla",
+    "definition": "Uma roda dupla desenha dois mapas em anéis concêntricos para que os seus posicionamentos possam ser comparados em um mesmo círculo do zodíaco. Neste site, ela mostra a sinastria entre dois mapas natais fixos.",
+    "linkLabel": "Abra a roda do relacionamento",
+    "aliases": [
+      "bi-roda",
+      "biroda"
+    ]
+  },
+  "big-three": {
+    "term": "Três signos principais",
+    "plainDefinition": "Seus signos solar, lunar e ascendente, as três portas de entrada mais rápidas para um mapa astral.",
+    "definition": "Os três signos principais são o signo solar, o signo lunar e o signo ascendente. Os dois primeiros vêm da longitude dos corpos, enquanto o ascendente também exige hora e local precisos.",
+    "linkLabel": "Calcule seus três signos",
+    "aliases": [
+      "três grandes",
+      "trio principal",
+      "Sol, Lua e ascendente"
+    ]
+  },
+  "birth-chart": {
+    "term": "Mapa astral (mapa natal)",
+    "plainDefinition": "Um retrato de onde os planetas apareciam no momento em que você nasceu.",
+    "definition": "Um mapa astral é um mapa das posições geocêntricas aparentes em um momento de nascimento. Este site calcula longitudes tropicais, signos, aspectos maiores e, quando a hora e o local são conhecidos, ângulos e casas.",
+    "linkLabel": "Calcule um mapa astral",
+    "aliases": [
+      "mapa natal",
+      "carta natal",
+      "mapa de nascimento"
+    ]
+  },
+  "cancer": {
+    "term": "Câncer",
+    "definition": "Câncer é o quarto signo tropical e vai de 90° até pouco menos de 120° de longitude zodiacal. É um signo cardinal, de água e noturno, regido pela Lua tanto na tabela moderna quanto na clássica.",
+    "linkLabel": "Leia o guia de Câncer"
+  },
+  "capricorn": {
+    "term": "Capricórnio",
+    "definition": "Capricórnio é o décimo signo tropical e vai de 270° até pouco menos de 300° de longitude zodiacal. É um signo cardinal, de terra e noturno, regido por Saturno tanto na tabela moderna quanto na clássica.",
+    "linkLabel": "Leia o guia de Capricórnio"
+  },
+  "cardinal": {
+    "term": "Cardinal",
+    "plainDefinition": "A modalidade associada a começar, iniciar e dar direção.",
+    "definition": "Cardinal é o nome da modalidade de Áries, Câncer, Libra e Capricórnio. Esses quatro signos abrem as estações tropicais e são lidos pela iniciativa e pela direção.",
+    "aliases": [
+      "signo cardinal",
+      "signos cardinais"
+    ]
+  },
+  "chart-ruler": {
+    "term": "Regente do mapa",
+    "definition": "O regente do mapa é o planeta que rege classicamente o signo ascendente. Este site usa a regência tradicional para esse rótulo, por isso é preciso conhecer o ascendente.",
+    "linkLabel": "Descubra o regente do mapa"
+  },
+  "classical-ruler": {
+    "term": "Regente clássico",
+    "definition": "Um regente clássico vem do esquema de regências de sete corpos usado antes da descoberta de Urano, Netuno e Plutão. Este site mantém essa tabela para os regentes do mapa, os decanatos e os cálculos de dignidade tradicional.",
+    "linkLabel": "Compare os regentes dos signos",
+    "aliases": [
+      "regente tradicional",
+      "regentes clássicos"
+    ]
+  },
+  "composite-chart": {
+    "term": "Mapa composto",
+    "definition": "Um mapa composto coloca pontos simbólicos nos pontos médios de dois mapas natais e trata o resultado como o mapa do relacionamento. Este site calcula a sinastria entre mapas, não mapas compostos.",
+    "linkLabel": "Use a calculadora de sinastria"
+  },
+  "conjunction": {
+    "term": "Conjunção",
+    "plainDefinition": "Um aspecto de 0° que concentra duas partes do mapa no mesmo lugar.",
+    "definition": "Uma conjunção coloca dois corpos do mapa juntos na mesma longitude zodiacal. Sua separação angular exata é 0°, e o motor trata a proximidade como concentração, não como facilidade ou tensão por si só.",
+    "receipt": "Exato 0° · orbe natal ≤ 8° · com Sol ou Lua ≤ 10°",
+    "linkLabel": "Leia o guia da conjunção",
+    "aliases": [
+      "em conjunção",
+      "conjunto"
+    ]
+  },
+  "contraparallel": {
+    "term": "Contraparalelo",
+    "definition": "Um contraparalelo une dois corpos com a mesma declinação em lados opostos do equador celeste, espelhados em relação a ele, e a prática tradicional o lê de modo muito parecido com uma oposição. Assim como o paralelo, ele não aparece na roda do mapa, que mostra a longitude zodiacal e não a declinação. Este site marca contraparalelos a até 1° do exato, ou 1,5° quando o Sol ou a Lua faz parte do par.",
+    "receipt": "Declinações espelhadas a até 1° · 1,5° com Sol ou Lua",
+    "linkLabel": "Veja como funcionam os contraparalelos",
+    "aliases": [
+      "contraparalelos"
+    ]
+  },
+  "cusp": {
+    "term": "Cúspide",
+    "plainDefinition": "O limite onde um signo ou uma casa termina e o seguinte começa.",
+    "definition": "Uma cúspide é um limite, geralmente entre casas ou, na forma abreviada baseada em datas, entre signos do zodíaco. Um signo calculado só muda em um ingresso exato, enquanto as cúspides das casas dependem do sistema de casas escolhido.",
+    "linkLabel": "Confira um aniversário no limite",
+    "aliases": [
+      "cúspide de casa",
+      "cúspides"
+    ]
+  },
+  "day-sign": {
+    "term": "Signo diurno",
+    "definition": "Um signo diurno pertence à metade voltada para fora na polaridade alternada do zodíaco. Áries, Gêmeos, Leão, Libra, Sagitário e Aquário formam esse grupo.",
+    "aliases": [
+      "signo positivo",
+      "signos diurnos"
+    ]
+  },
+  "decan": {
+    "term": "Decanato",
+    "definition": "Um decanato é uma de três divisões iguais dentro de um signo do zodíaco. Este site usa decanatos de triplicidade de dez graus e atribui os seus regentes pela tabela clássica.",
+    "receipt": "Três decanatos por signo · 10° cada",
+    "linkLabel": "Consulte os decanatos de um aniversário",
+    "aliases": [
+      "decanatos",
+      "decano"
+    ]
+  },
+  "declination": {
+    "term": "Declinação",
+    "definition": "Declinação é a distância angular ao norte ou ao sul do equador celeste, que é um plano de referência diferente da eclíptica e, portanto, uma medida diferente da latitude eclíptica. A roda do mapa não a mostra: a roda registra apenas a longitude zodiacal. A visão em três dimensões da página do mapa astral calcula a declinação dos dez corpos, do Sol a Plutão, e desenha os círculos que eles percorrem.",
+    "receipt": "Limitada pela obliquidade da eclíptica, ±23,44°",
+    "linkLabel": "Veja como funciona a declinação"
+  },
+  "degree": {
+    "term": "Grau",
+    "plainDefinition": "Uma unidade para localizar algo com precisão no círculo de 360° do mapa.",
+    "definition": "Um grau é 1/360 de um círculo e a unidade básica da longitude no mapa. O grau no signo descreve uma posição dentro do seu signo de trinta graus, enquanto a longitude zodiacal descreve a sua posição no círculo completo.",
+    "receipt": "Um círculo completo = 360°",
+    "aliases": [
+      "graus"
+    ]
+  },
+  "descendant": {
+    "term": "Descendente",
+    "definition": "O descendente é o grau da eclíptica que está se pondo no horizonte oeste em uma hora e um local específicos. Ele fica exatamente oposto ao ascendente e ancora o lado da casa 7 no mapa.",
+    "receipt": "Descendente = Ascendente + 180°",
+    "linkLabel": "Calcule os ângulos do mapa",
+    "aliases": [
+      "DC",
+      "DSC"
+    ]
+  },
+  "detriment": {
+    "term": "Detrimento",
+    "plainDefinition": "Um rótulo tradicional de dignidade para um planeta no signo oposto a um dos signos que ele rege.",
+    "definition": "Detrimento significa que um planeta ocupa o signo oposto a um dos seus domicílios clássicos. É um rótulo de dignidade baseado no signo, não uma medida da força de um aspecto ou da intensidade de um trânsito.",
+    "aliases": [
+      "exílio",
+      "em detrimento"
+    ]
+  },
+  "direct": {
+    "term": "Movimento direto",
+    "definition": "Movimento direto significa que a longitude zodiacal geocêntrica aparente de um corpo está aumentando com o tempo. Uma estação separa um intervalo direto de um intervalo retrógrado.",
+    "linkLabel": "Veja os períodos retrógrados",
+    "aliases": [
+      "direto"
+    ]
+  },
+  "domicile": {
+    "term": "Domicílio",
+    "plainDefinition": "Um rótulo tradicional de dignidade que indica um planeta em um signo que ele rege.",
+    "definition": "Domicílio significa que um planeta ocupa um signo que ele rege classicamente. É um dos rótulos de dignidade essencial calculados aqui para os sete corpos tradicionais do mapa.",
+    "aliases": [
+      "em domicílio",
+      "dignidade por domicílio"
+    ]
+  },
+  "earth": {
+    "term": "Terra",
+    "definition": "Terra é o elemento atribuído a Touro, Virgem e Capricórnio. Nas leituras deste site, descreve ênfase em condições materiais, manutenção e resultados práticos."
+  },
+  "eclipse": {
+    "term": "Eclipse",
+    "definition": "Um eclipse acontece quando o alinhamento de uma lua nova ou de uma lua cheia cai perto o bastante dos nodos lunares para que o Sol, a Terra e a Lua fiquem em linha. Em um eclipse solar, a Lua encobre o Sol para uma parte da Terra; em um eclipse lunar, a sombra da Terra cai sobre a Lua. Este site publica datas de eclipses calculadas e verifica conjunções e oposições às posições natais do Sol a Plutão.",
+    "linkLabel": "Veja os próximos eclipses",
+    "aliases": [
+      "eclipses"
+    ]
+  },
+  "eclipse-season": {
+    "term": "Temporada de eclipses",
+    "definition": "Uma temporada de eclipses é um período em que o Sol está perto o bastante de um nodo lunar para que uma lua nova ou cheia produza um eclipse. Ela costuma conter um eclipse solar e um eclipse lunar separados por cerca de meia lunação.",
+    "linkLabel": "Veja o calendário de eclipses",
+    "aliases": [
+      "época de eclipses"
+    ]
+  },
+  "ecliptic": {
+    "term": "Eclíptica",
+    "definition": "A eclíptica é o caminho aparente anual do Sol no céu e o plano de referência das coordenadas do zodíaco. A longitude do mapa corre ao longo desse plano, enquanto a latitude eclíptica mede a distância ao norte ou ao sul dele.",
+    "linkLabel": "Leia o método de coordenadas"
+  },
+  "ecliptic-latitude": {
+    "term": "Latitude eclíptica",
+    "definition": "Latitude eclíptica é a distância angular ao norte ou ao sul do plano da eclíptica. O motor a conserva nas posições dos corpos, mas o signo e a casa, neste site, usam a longitude zodiacal.",
+    "linkLabel": "Leia o método de coordenadas"
+  },
+  "eighth-house": {
+    "term": "Casa 8",
+    "definition": "A casa 8 abrange recursos compartilhados, dívidas, heranças, dependência e mudanças que ninguém dá conta sozinho. Ela fica oposta à casa 2, colocando as obrigações conjuntas diante dos bens pessoais.",
+    "linkLabel": "Leia o guia da casa 8",
+    "aliases": [
+      "oitava casa",
+      "casa VIII"
+    ]
+  },
+  "element": {
+    "term": "Elemento",
+    "plainDefinition": "Uma família de signos (fogo, terra, ar ou água) usada para descrever o seu estilo básico.",
+    "definition": "Elemento é uma classificação em quatro partes que agrupa os signos em fogo, terra, ar ou água. Cada elemento reúne um signo cardinal, um fixo e um mutável.",
+    "linkLabel": "Compare os elementos dos signos",
+    "aliases": [
+      "elementos"
+    ]
+  },
+  "eleventh-house": {
+    "term": "Casa 11",
+    "definition": "A casa 11 abrange amizades, comunidades, alianças, públicos e planos que exigem mais de uma pessoa. Ela fica oposta à casa 5, equilibrando os objetivos coletivos com a autoria pessoal.",
+    "linkLabel": "Leia o guia da casa 11",
+    "aliases": [
+      "décima primeira casa",
+      "casa XI"
+    ]
+  },
+  "ephemeris": {
+    "term": "Efeméride",
+    "definition": "Uma efeméride é uma tabela ou um modelo de cálculo das posições astronômicas ao longo do tempo. Este site obtém as posições dos planetas e da Lua do Astronomy Engine, em vez de ler uma tabela impressa.",
+    "linkLabel": "Leia o método do motor",
+    "aliases": [
+      "efemérides"
+    ]
+  },
+  "essential-dignity": {
+    "term": "Dignidade essencial",
+    "plainDefinition": "Um sistema tradicional para descrever quanto apoio um planeta recebe em um signo.",
+    "definition": "Dignidade essencial é uma classificação tradicional de como um planeta está posicionado por signo, com rótulos como domicílio, exaltação, detrimento e queda. Este site aplica essa tabela apenas ao Sol, à Lua, a Mercúrio, a Vênus, a Marte, a Júpiter e a Saturno.",
+    "aliases": [
+      "dignidade",
+      "dignidades",
+      "dignidades essenciais"
+    ]
+  },
+  "exact-aspect": {
+    "term": "Aspecto exato",
+    "definition": "Um aspecto exato acontece quando a separação angular é igual ao ângulo que define o aspecto. Um contato exato de trânsito recebe a data e a hora desse cruzamento, incluindo os cruzamentos repetidos causados pelo movimento retrógrado."
+  },
+  "exaltation": {
+    "term": "Exaltação",
+    "plainDefinition": "Um rótulo tradicional de dignidade que indica um planeta considerado especialmente apoiado naquele signo.",
+    "definition": "Exaltação é uma dignidade tradicional atribuída quando um planeta ocupa um determinado signo de honra. Na tabela de dignidades usada por este site, ela fica oposta à queda.",
+    "aliases": [
+      "exaltado",
+      "em exaltação"
+    ]
+  },
+  "fall": {
+    "term": "Queda",
+    "plainDefinition": "Um rótulo tradicional de dignidade para um planeta no signo oposto ao da sua exaltação.",
+    "definition": "Queda significa que um planeta ocupa o signo oposto à sua exaltação tradicional. Faz parte da tabela de dignidades essenciais e não quer dizer que toda expressão desse posicionamento seja igualmente fraca.",
+    "aliases": [
+      "em queda"
+    ]
+  },
+  "fifth-house": {
+    "term": "Casa 5",
+    "definition": "A casa 5 abrange o lazer, a criação autoral, o romance, o prazer e a relação com os filhos. Ela fica oposta à casa 11, colocando a expressão pessoal diante dos grupos e dos futuros compartilhados.",
+    "linkLabel": "Leia o guia da casa 5",
+    "aliases": [
+      "quinta casa",
+      "casa V"
+    ]
+  },
+  "fire": {
+    "term": "Fogo",
+    "definition": "Fogo é o elemento atribuído a Áries, Leão e Sagitário. Nas leituras deste site, descreve ênfase em iniciativa, expressão e convicção, e não uma substância física."
+  },
+  "first-house": {
+    "term": "Casa 1",
+    "definition": "A casa 1 abre a sequência das casas e abrange a apresentação de si, a forma de abordar as coisas e o jeito imediato como o corpo encontra o mundo. Seu limite inicial está ligado ao ascendente, embora o tratamento exato da cúspide dependa do sistema de casas.",
+    "linkLabel": "Leia o guia da casa 1",
+    "aliases": [
+      "primeira casa",
+      "casa I"
+    ]
+  },
+  "fixed": {
+    "term": "Fixo",
+    "plainDefinition": "A modalidade associada a sustentar, concentrar e manter o rumo.",
+    "definition": "Fixo é o nome da modalidade de Touro, Leão, Escorpião e Aquário. Esses quatro signos ocupam o meio das estações tropicais e são lidos pela continuidade e pela concentração.",
+    "aliases": [
+      "signo fixo",
+      "signos fixos",
+      "fixa"
+    ]
+  },
+  "fourth-house": {
+    "term": "Casa 4",
+    "definition": "A casa 4 abrange o lar, as raízes, a história da família, a privacidade e as condições que fazem um lugar parecer seguro. Ela fica oposta à casa 10, colocando as bases privadas diante do rumo público.",
+    "linkLabel": "Leia o guia da casa 4",
+    "aliases": [
+      "quarta casa",
+      "casa IV"
+    ]
+  },
+  "full-moon": {
+    "term": "Lua cheia",
+    "definition": "A lua cheia acontece quando o Sol e a Lua estão opostos na longitude eclíptica geocêntrica. Um eclipse lunar só é possível quando essa oposição também está perto o bastante dos nodos lunares.",
+    "linkLabel": "Veja o calendário de luas cheias",
+    "aliases": [
+      "luas cheias"
+    ]
+  },
+  "gemini": {
+    "term": "Gêmeos",
+    "definition": "Gêmeos é o terceiro signo tropical e vai de 60° até pouco menos de 90° de longitude zodiacal. É um signo mutável, de ar e diurno, regido por Mercúrio tanto na tabela moderna quanto na clássica.",
+    "linkLabel": "Leia o guia de Gêmeos"
+  },
+  "geocentric-position": {
+    "term": "Posição geocêntrica",
+    "definition": "Uma posição geocêntrica descreve onde um corpo aparece visto do centro da Terra, e não do Sol. As posições natais e os trânsitos deste site usam o referencial geocêntrico.",
+    "linkLabel": "Leia o método de posições"
+  },
+  "glyph": {
+    "term": "Glifo",
+    "definition": "Um glifo é o símbolo compacto usado para identificar um signo, um planeta ou um aspecto. É uma abreviação visual; o dado por trás dele continua sendo um corpo, um signo ou um tipo de aspecto com nome próprio.",
+    "aliases": [
+      "glifos",
+      "símbolo"
+    ]
+  },
+  "hemisphere": {
+    "term": "Hemisfério",
+    "definition": "Hemisfério pode se referir à metade norte ou à metade sul da Terra quando se fala das estações. As longitudes dos signos tropicais são as mesmas nos dois hemisférios, enquanto as estações do calendário associadas se invertem.",
+    "linkLabel": "Compare os dois hemisférios",
+    "aliases": [
+      "hemisfério sul",
+      "hemisfério norte"
+    ]
+  },
+  "house": {
+    "term": "Casa",
+    "plainDefinition": "Uma das doze áreas do mapa, que descreve onde um tema costuma aparecer na vida.",
+    "definition": "Uma casa é um dos doze setores do mapa usados para situar um posicionamento nas áreas da vida. A atribuição das casas exige hora, local e sistema de casas; ela não é determinada apenas pelo signo.",
+    "linkLabel": "Leia os guias das casas",
+    "aliases": [
+      "casas",
+      "casas astrológicas"
+    ]
+  },
+  "house-system": {
+    "term": "Sistema de casas",
+    "plainDefinition": "Um método para dividir o mapa astral em doze áreas da vida.",
+    "definition": "Um sistema de casas é uma regra para transformar o céu local e o ascendente em doze setores de casas. Este site oferece casas de signos inteiros e de Placidus, com uma alternativa polar documentada.",
+    "linkLabel": "Compare os sistemas de casas",
+    "aliases": [
+      "sistemas de casas"
+    ]
+  },
+  "ic": {
+    "term": "Fundo do céu (IC)",
+    "definition": "O IC é o ponto da eclíptica oposto ao meio do céu no eixo do meridiano local. Ele ancora a metade inferior do mapa, mas nem sempre coincide com a cúspide da casa 4.",
+    "receipt": "IC = Meio do céu + 180°",
+    "linkLabel": "Calcule os ângulos do mapa",
+    "aliases": [
+      "fundo do céu",
+      "FC"
+    ]
+  },
+  "ingress": {
+    "term": "Ingresso",
+    "plainDefinition": "O momento exato em que um planeta entra em um novo signo do zodíaco.",
+    "definition": "Um ingresso é o instante exato em que um corpo passa para um novo signo do zodíaco. A tabela de datas do zodíaco traz os ingressos tropicais do Sol em UTC, em vez de tratar datas do calendário como limites fixos.",
+    "receipt": "Cada signo tropical abrange 30° de longitude",
+    "linkLabel": "Veja os ingressos exatos do Sol",
+    "aliases": [
+      "entrada em signo",
+      "entra no signo",
+      "ingressos"
+    ]
+  },
+  "inter-chart-aspect": {
+    "term": "Aspecto entre mapas",
+    "definition": "Um aspecto entre mapas liga um corpo de um mapa natal a um corpo de outro. Este site testa do Sol a Plutão em cada mapa com a mesma tabela de orbes dos aspectos maiores usada para os corpos natais, sem os rótulos de aplicativo ou separativo.",
+    "linkLabel": "Compare os aspectos entre mapas",
+    "aliases": [
+      "aspecto de sinastria",
+      "aspectos entre mapas"
+    ]
+  },
+  "jupiter": {
+    "term": "Júpiter",
+    "definition": "Júpiter é o corpo do mapa associado aqui a crescimento, confiança, oportunidade, crença e ampliação do alcance. Seu posicionamento pode descrever onde um mapa espera mais espaço e onde o excesso precisa de proporção.",
+    "linkLabel": "Leia o guia de Júpiter"
+  },
+  "leo": {
+    "term": "Leão",
+    "definition": "Leão é o quinto signo tropical e vai de 120° até pouco menos de 150° de longitude zodiacal. É um signo fixo, de fogo e diurno, regido pelo Sol tanto na tabela moderna quanto na clássica.",
+    "linkLabel": "Leia o guia de Leão"
+  },
+  "libra": {
+    "term": "Libra",
+    "definition": "Libra é o sétimo signo tropical e vai de 180° até pouco menos de 210° de longitude zodiacal. É um signo cardinal, de ar e diurno, regido por Vênus tanto na tabela moderna quanto na clássica.",
+    "linkLabel": "Leia o guia de Libra"
+  },
+  "local-mean-time": {
+    "term": "Hora média local",
+    "definition": "Hora média local é a hora civil baseada no Sol médio na longitude de um lugar, usada historicamente antes de os fusos horários padronizados se tornarem comuns. Para um nascimento anterior à adoção de uma hora legal no local, este site calcula a hora média local do próprio local de nascimento a partir da sua longitude, em vez de pedir uma diferença manual em relação ao UTC.",
+    "linkLabel": "Leia o método de horário",
+    "aliases": [
+      "tempo médio local",
+      "hora local média"
+    ]
+  },
+  "luminary": {
+    "term": "Luminar",
+    "definition": "Luminar é o rótulo astrológico comum para o Sol e a Lua. Este site dá aos aspectos que envolvem qualquer um dos luminares um orbe natal mais amplo do que ao mesmo aspecto entre dois outros corpos.",
+    "linkLabel": "Leia os guias dos planetas",
+    "aliases": [
+      "luminares"
+    ]
+  },
+  "lunar-eclipse": {
+    "term": "Eclipse lunar",
+    "definition": "Um eclipse lunar acontece em uma lua cheia, quando a Lua passa pela sombra da Terra. Ele pode ser visto do lado noturno da Terra quando a Lua está acima do horizonte.",
+    "linkLabel": "Veja os próximos eclipses lunares",
+    "aliases": [
+      "eclipse da Lua"
+    ]
+  },
+  "lunar-nodes": {
+    "term": "Nodos lunares",
+    "definition": "Os nodos lunares são os dois pontos em que a órbita da Lua cruza a eclíptica. Este site calcula o Nodo Norte verdadeiro e deriva o Nodo Sul exatamente oposto, mas exclui os dois da detecção de aspectos natais e de sinastria.",
+    "linkLabel": "Leia o método dos nodos",
+    "aliases": [
+      "nodos",
+      "nós lunares",
+      "nodo lunar"
+    ]
+  },
+  "lunation": {
+    "term": "Lunação",
+    "definition": "Uma lunação é o ciclo de uma lua nova até a seguinte, ou uma lua nova ou cheia específica dentro desse ciclo. Eclipses são lunações que acontecem perto o bastante dos nodos lunares para que o Sol, a Terra e a Lua se alinhem.",
+    "linkLabel": "Confira o ciclo lunar",
+    "aliases": [
+      "lunações",
+      "ciclo lunar"
+    ]
+  },
+  "major-aspect": {
+    "term": "Aspecto maior",
+    "definition": "Aspecto maior é o nome coletivo da conjunção, do sextil, da quadratura, do trígono e da oposição. São os únicos tipos de aspecto usados nos cálculos de mapa natal e de sinastria deste site.",
+    "linkLabel": "Compare os cinco aspectos",
+    "aliases": [
+      "aspectos maiores",
+      "aspectos ptolomaicos"
+    ]
+  },
+  "mars": {
+    "term": "Marte",
+    "definition": "Marte é o corpo do mapa associado aqui a ação, afirmação, conflito, apetite e uso da força. Seu posicionamento descreve como a energia começa, avança, se defende e se gasta.",
+    "linkLabel": "Leia o guia de Marte"
+  },
+  "mercury": {
+    "term": "Mercúrio",
+    "definition": "Mercúrio é o corpo do mapa associado aqui a atenção, linguagem, aprendizado, mensagens e trocas. Seu signo descreve o estilo, enquanto a sua casa mostra onde esses processos ficam mais ativos quando a hora de nascimento é conhecida.",
+    "linkLabel": "Leia o guia de Mercúrio"
+  },
+  "midheaven": {
+    "term": "Meio do céu (MC)",
+    "plainDefinition": "Um ângulo do mapa associado à vida pública e ao rumo, muitas vezes abreviado como MC.",
+    "definition": "O meio do céu é o ponto da eclíptica em que o meridiano local alcança a metade superior do mapa. É um ângulo associado ao rumo público, mas nas casas de signos inteiros ele não precisa coincidir com a cúspide da casa 10.",
+    "linkLabel": "Calcule o meio do céu",
+    "aliases": [
+      "meio do céu"
+    ]
+  },
+  "modality": {
+    "term": "Modalidade",
+    "plainDefinition": "Uma família de signos (cardinal, fixo ou mutável) que descreve como cada signo começa, sustenta ou se adapta.",
+    "definition": "A modalidade classifica os signos pela forma como encontram uma estação: os signos cardinais começam, os fixos sustentam e os mutáveis fazem a transição. Cada modalidade inclui um signo de cada elemento.",
+    "linkLabel": "Compare as modalidades dos signos",
+    "aliases": [
+      "modalidades",
+      "qualidade",
+      "qualidades"
+    ]
+  },
+  "modern-ruler": {
+    "term": "Regente moderno",
+    "definition": "Um regente moderno é o planeta atribuído a um signo depois das descobertas de Urano, Netuno e Plutão. Neste site, essas atribuições diferem da tabela clássica apenas em Aquário, Peixes e Escorpião.",
+    "linkLabel": "Compare os regentes dos signos",
+    "aliases": [
+      "regentes modernos"
+    ]
+  },
+  "moon": {
+    "term": "Lua",
+    "definition": "A Lua é o satélite natural da Terra e o mais rápido dos dois luminares da astrologia. Nas leituras deste site, o seu posicionamento descreve a regulação emocional, os hábitos, a memória e o que cria uma sensação de segurança.",
+    "receipt": "A Lua se move cerca de 13° por dia",
+    "linkLabel": "Leia o guia da Lua"
+  },
+  "moon-phase": {
+    "term": "Fase da Lua",
+    "definition": "A fase da Lua descreve o ciclo de iluminação criado pela relação angular variável entre o Sol e a Lua, vistos da Terra. Este site calcula a fase para um momento informado; o local só é usado para converter esse momento a partir da hora local.",
+    "linkLabel": "Calcule uma fase da Lua",
+    "aliases": [
+      "fase lunar",
+      "fases da Lua"
+    ]
+  },
+  "moon-sign": {
+    "term": "Signo lunar",
+    "definition": "O signo lunar é o signo tropical em que a Lua está em um dado instante. Como a Lua se move depressa, a hora de nascimento pode mudar a resposta em um dia de troca de signo.",
+    "linkLabel": "Calcule o signo lunar",
+    "aliases": [
+      "Lua no signo",
+      "signo da Lua"
+    ]
+  },
+  "mutable": {
+    "term": "Mutável",
+    "plainDefinition": "A modalidade associada a se adaptar, fazer transições e mudar.",
+    "definition": "Mutável é o nome da modalidade de Gêmeos, Virgem, Sagitário e Peixes. Esses quatro signos fecham as estações tropicais e são lidos pelo ajuste e pela transição.",
+    "aliases": [
+      "signo mutável",
+      "signos mutáveis"
+    ]
+  },
+  "natural-house": {
+    "term": "Casa natural",
+    "definition": "A correspondência entre signos e casas, muitas vezes chamada de esquema das “casas naturais”, é um recurso didático moderno que associa Áries à casa 1, Touro à casa 2, e assim por diante. Não é uma tabela tradicional de regências e nunca determina as casas de um mapa natal calculado.",
+    "linkLabel": "Leia os guias das casas",
+    "aliases": [
+      "casas naturais",
+      "mandala natural"
+    ]
+  },
+  "neptune": {
+    "term": "Netuno",
+    "definition": "Netuno é o corpo do mapa associado aqui a imaginação, idealização, difusão, anseio e limites incertos. É usado como regente moderno de Peixes, enquanto Júpiter continua sendo o regente clássico do signo.",
+    "linkLabel": "Leia o guia de Netuno"
+  },
+  "new-moon": {
+    "term": "Lua nova",
+    "definition": "A lua nova acontece quando o Sol e a Lua têm a mesma longitude eclíptica geocêntrica. A Lua fica então perto do Sol no céu, e um eclipse solar só é possível quando o alinhamento também está perto de um nodo.",
+    "linkLabel": "Confira a fase atual da Lua",
+    "aliases": [
+      "luas novas"
+    ]
+  },
+  "night-sign": {
+    "term": "Signo noturno",
+    "definition": "Um signo noturno pertence à metade voltada para dentro na polaridade alternada do zodíaco. Touro, Câncer, Virgem, Escorpião, Capricórnio e Peixes formam esse grupo.",
+    "aliases": [
+      "signo negativo",
+      "signos noturnos"
+    ]
+  },
+  "ninth-house": {
+    "term": "Casa 9",
+    "definition": "A casa 9 abrange viagens longas, estudos superiores, direito, publicações, religião e estruturas de sentido. Ela fica oposta à casa 3, ampliando o olhar dos fatos locais para sistemas maiores.",
+    "linkLabel": "Leia o guia da casa 9",
+    "aliases": [
+      "nona casa",
+      "casa IX"
+    ]
+  },
+  "no-time-chart": {
+    "term": "Mapa sem hora",
+    "definition": "Um mapa sem hora é o mapa reduzido usado quando a hora de nascimento é desconhecida. Este site usa o meio-dia local para as posições dos corpos e omite os ângulos e as casas, em vez de apresentar valores incertos.",
+    "linkLabel": "Calcule um mapa",
+    "aliases": [
+      "mapa sem hora de nascimento",
+      "hora de nascimento desconhecida"
+    ]
+  },
+  "north-node": {
+    "term": "Nodo Norte",
+    "plainDefinition": "Um ponto calculado em que a órbita da Lua cruza o caminho aparente do Sol, muitas vezes lido como uma direção de crescimento e não como um destino fixo.",
+    "definition": "O Nodo Norte é a interseção ascendente em que a órbita da Lua passa do sul para o norte da eclíptica. Este site calcula a sua posição verdadeira e instantânea e coloca o Nodo Sul oposto a ele.",
+    "aliases": [
+      "nodo lunar norte",
+      "nó norte",
+      "cabeça do dragão"
+    ]
+  },
+  "opposition": {
+    "term": "Oposição",
+    "plainDefinition": "Um aspecto de 180° que coloca dois pontos do mapa frente a frente.",
+    "definition": "Uma oposição coloca dois corpos do mapa em lados opostos do zodíaco. Sua separação angular exata é 180°, e este site a lê pela polaridade, pelo encontro e pelas demandas concorrentes.",
+    "receipt": "Exato 180° · orbe natal ≤ 8° · com Sol ou Lua ≤ 10°",
+    "linkLabel": "Leia o guia da oposição",
+    "aliases": [
+      "em oposição",
+      "oposto"
+    ]
+  },
+  "orb": {
+    "term": "Orbe",
+    "plainDefinition": "Quanto um aspecto está longe do exato; um orbe menor significa um aspecto mais fechado.",
+    "definition": "Um orbe é a distância entre a separação atual de um aspecto e o seu ângulo exato. Este site usa limites específicos para cada aspecto nos mapas natais e um limite de 3° para os trânsitos ativos.",
+    "receipt": "Orbe de trânsito ativo ≤ 3°",
+    "linkLabel": "Veja os trânsitos ativos",
+    "aliases": [
+      "orbes",
+      "orbe do aspecto"
+    ]
+  },
+  "out-of-bounds": {
+    "term": "Fora dos limites",
+    "definition": "Um corpo está fora dos limites quando a sua declinação ultrapassa ±23,44°, indo mais ao norte ou mais ao sul do equador celeste do que o próprio Sol jamais vai. A Lua e Mercúrio chegam lá com mais frequência, Vênus e Marte com menos, e o Sol nunca pode chegar, porque esse limite é o próprio caminho do Sol. A visão em três dimensões da página do mapa astral marca qualquer corpo que esteja fora dos círculos de limite.",
+    "receipt": "Fora dos limites quando |declinação| > 23,44°",
+    "linkLabel": "Veja como funciona a condição fora dos limites",
+    "aliases": [
+      "fora de limites"
+    ]
+  },
+  "outer-planets": {
+    "term": "Planetas exteriores",
+    "definition": "Planetas exteriores é o agrupamento astrológico de Urano, Netuno e Plutão. Seu movimento lento torna os posicionamentos por signo amplamente geracionais, enquanto a casa e os aspectos exatos tornam o seu papel mais específico de um mapa individual.",
+    "linkLabel": "Leia os guias dos planetas",
+    "aliases": [
+      "planetas externos",
+      "planetas lentos",
+      "planetas transpessoais"
+    ]
+  },
+  "parallel": {
+    "term": "Paralelo",
+    "definition": "Um paralelo une dois corpos com a mesma declinação do mesmo lado do equador celeste, e a prática tradicional o lê de modo muito parecido com uma conjunção. Como mede a altura em relação ao equador e não a posição ao redor do zodíaco, um paralelo pode existir entre corpos que estão a meia roda de distância e não formam nenhum aspecto de longitude. Este site marca paralelos a até 1° do exato, ou 1,5° quando o Sol ou a Lua faz parte do par.",
+    "receipt": "Declinações do mesmo lado a até 1° · 1,5° com Sol ou Lua",
+    "linkLabel": "Veja como funcionam os paralelos",
+    "aliases": [
+      "paralelos",
+      "paralelo de declinação"
+    ]
+  },
+  "partile": {
+    "term": "Aspecto partil",
+    "definition": "Partil é um rótulo tradicional para um aspecto exato ou muito perto do exato, com um uso que varia conforme a escola. Como as tradições definem esse limite de formas diferentes, este site informa o orbe real em vez de rotular um aspecto como partil.",
+    "aliases": [
+      "partil"
+    ]
+  },
+  "personal-planets": {
+    "term": "Planetas pessoais",
+    "definition": "Planetas pessoais é um agrupamento prático para o Sol, a Lua, Mercúrio, Vênus e Marte na interpretação do mapa. Seus posicionamentos descrevem a camada mais rápida e mais individual do mapa, embora o rótulo seja interpretativo e não astronômico.",
+    "linkLabel": "Leia os guias dos planetas",
+    "aliases": [
+      "planetas rápidos"
+    ]
+  },
+  "pisces": {
+    "term": "Peixes",
+    "definition": "Peixes é o décimo segundo signo tropical e vai de 330° até pouco menos de 360° de longitude zodiacal. É um signo mutável, de água e noturno, regido por Netuno na tabela moderna e por Júpiter na tabela clássica.",
+    "linkLabel": "Leia o guia de Peixes"
+  },
+  "placement": {
+    "term": "Posicionamento",
+    "plainDefinition": "Um planeta em um signo, em um grau e, quando a hora de nascimento é conhecida, em uma casa específicos.",
+    "definition": "Um posicionamento é um corpo do mapa localizado por signo e grau, e por casa quando a hora e o local são conhecidos. Uma expressão como “Vênus em Touro” nomeia a parte do resultado que corresponde ao corpo e ao signo.",
+    "linkLabel": "Veja os guias de posicionamentos",
+    "aliases": [
+      "posicionamentos",
+      "posição"
+    ]
+  },
+  "placidus": {
+    "term": "Placidus",
+    "plainDefinition": "Um sistema de casas que usa a hora e o local exatos do seu nascimento para criar casas de tamanhos diferentes.",
+    "definition": "O Placidus divide as casas por semiarcos baseados no tempo, de modo que as suas cúspides intermediárias variam com a latitude e a hora de nascimento. Este site passa às casas de signos inteiros dentro do círculo polar, onde a latitude absoluta é igual ou maior que 90° menos a obliquidade (cerca de 66,56°) e o cálculo de Placidus não tem solução.",
+    "receipt": "Alternativa polar: |latitude| ≥ 90° − ε (cerca de 66,56°)",
+    "linkLabel": "Use as casas de Placidus",
+    "aliases": [
+      "casas de Placidus",
+      "sistema Placidus"
+    ]
+  },
+  "planet": {
+    "term": "Planeta",
+    "definition": "Planeta é o rótulo geral do mapa para um corpo em movimento cuja posição zodiacal é calculada, embora a astrologia inclua por convenção o Sol e a Lua na mesma lista. Este site calcula as posições do Sol a Plutão e dos dois nodos lunares, e não calcula Quíron nem asteroides.",
+    "linkLabel": "Leia os guias dos planetas",
+    "aliases": [
+      "planetas"
+    ]
+  },
+  "pluto": {
+    "term": "Plutão",
+    "definition": "Plutão é o corpo do mapa associado aqui a poder, compulsão, eliminação e mudanças estruturais lentas. É usado como regente moderno de Escorpião, enquanto Marte continua sendo o regente clássico do signo.",
+    "linkLabel": "Leia o guia de Plutão"
+  },
+  "polar-fallback": {
+    "term": "Alternativa polar",
+    "definition": "A alternativa polar é a troca de Placidus por casas de signos inteiros onde o cálculo das cúspides de Placidus não tem solução. Este site a aplica dentro do círculo polar, onde a latitude absoluta é igual ou maior que 90° menos a obliquidade, e também quando o cálculo das cúspides circumpolares degenera.",
+    "receipt": "Alternativa quando |latitude| ≥ 90° − ε ou quando o cálculo das cúspides é indefinido",
+    "linkLabel": "Veja as opções de sistema de casas",
+    "aliases": [
+      "fallback polar",
+      "regra polar"
+    ]
+  },
+  "polarity": {
+    "term": "Polaridade",
+    "definition": "A polaridade divide os signos em grupos alternados diurnos e noturnos, também chamados de positivos e negativos em alguns textos. Este site usa os rótulos diurno e noturno para não tratar nenhuma das metades como melhor ou pior.",
+    "linkLabel": "Compare as polaridades dos signos",
+    "aliases": [
+      "polaridades"
+    ]
+  },
+  "precession": {
+    "term": "Precessão",
+    "definition": "A precessão é a mudança lenta na orientação do eixo de rotação da Terra, que desloca os equinócios em relação às estrelas. É o motivo pelo qual os referenciais dos zodíacos tropical e sideral não permanecem alinhados.",
+    "linkLabel": "Leia o método de cálculo",
+    "aliases": [
+      "precessão dos equinócios"
+    ]
+  },
+  "progression": {
+    "term": "Progressão",
+    "plainDefinition": "Uma técnica simbólica de marcação do tempo que avança o mapa natal por uma regra definida.",
+    "definition": "Uma progressão avança um mapa natal por uma regra simbólica de tempo, em vez de usar diretamente as posições do céu na data em questão. Este site não calcula mapas progredidos.",
+    "aliases": [
+      "progressões",
+      "mapa progredido"
+    ]
+  },
+  "quadrant": {
+    "term": "Quadrante",
+    "definition": "Um quadrante é uma das quatro regiões do mapa delimitadas pelos eixos ascendente-descendente e meio do céu-IC. Sistemas de casas por quadrantes, como o Placidus, subdividem cada uma dessas regiões em três casas.",
+    "aliases": [
+      "quadrantes"
+    ]
+  },
+  "retrograde-loop": {
+    "term": "Laço retrógrado",
+    "definition": "Um laço retrógrado é o caminho aparente por um trecho da longitude zodiacal enquanto um corpo desacelera, inverte o sentido e depois retoma o movimento direto. Ele pode criar dois ou três contatos exatos com o mesmo ponto natal dentro de um mesmo trânsito mais longo.",
+    "linkLabel": "Veja os períodos retrógrados",
+    "aliases": [
+      "loop retrógrado",
+      "laçada retrógrada"
+    ]
+  },
+  "retrograde": {
+    "term": "Movimento retrógrado",
+    "plainDefinition": "Um período em que um planeta parece andar para trás visto da Terra; ele não inverteu a sua órbita.",
+    "definition": "Movimento retrógrado significa que a longitude zodiacal geocêntrica aparente de um corpo está diminuindo por um tempo, embora o corpo não tenha invertido a sua órbita física. O laço pode levar um trânsito a passar pelo mesmo ponto natal mais de uma vez.",
+    "linkLabel": "Veja os períodos retrógrados",
+    "aliases": [
+      "retrógrado",
+      "retrogradação",
+      "planeta retrógrado"
+    ]
+  },
+  "return": {
+    "term": "Retorno",
+    "definition": "Um retorno acontece quando um corpo em trânsito alcança a mesma longitude zodiacal que ocupava em um mapa natal. O movimento retrógrado pode produzir vários cruzamentos exatos, que continuam sendo instantes de retorno separados.",
+    "linkLabel": "Calcule um retorno de Saturno",
+    "aliases": [
+      "retornos",
+      "retorno planetário"
+    ]
+  },
+  "rising-sign": {
+    "term": "Signo ascendente",
+    "plainDefinition": "O signo que subia no horizonte leste quando você nasceu; depende de hora e local precisos.",
+    "definition": "O signo ascendente é o signo tropical em que está o ascendente. Ele muda com a hora e o local, por isso uma data sozinha não basta para estabelecê-lo.",
+    "linkLabel": "Calcule o signo ascendente",
+    "aliases": [
+      "ascendente",
+      "signo em ascensão"
+    ]
+  },
+  "rulership": {
+    "term": "Regência",
+    "definition": "Regência é a convenção que atribui um ou mais planetas a cada signo do zodíaco. Este site mostra os regentes modernos e os clássicos e usa a tabela clássica para os regentes do mapa e os decanatos.",
+    "linkLabel": "Compare as tabelas de regência",
+    "aliases": [
+      "regências",
+      "regente"
+    ]
+  },
+  "sagittarius": {
+    "term": "Sagitário",
+    "definition": "Sagitário é o nono signo tropical e vai de 240° até pouco menos de 270° de longitude zodiacal. É um signo mutável, de fogo e diurno, regido por Júpiter tanto na tabela moderna quanto na clássica.",
+    "linkLabel": "Leia o guia de Sagitário"
+  },
+  "saturn": {
+    "term": "Saturno",
+    "definition": "Saturno é o corpo do mapa associado aqui a limites, estrutura, dever, atraso, ofício e responsabilidade. Seu posicionamento natal fornece a longitude usada para calcular um retorno de Saturno exato.",
+    "linkLabel": "Leia o guia de Saturno"
+  },
+  "saturn-return": {
+    "term": "Retorno de Saturno",
+    "definition": "Um retorno de Saturno é um cruzamento exato de Saturno em trânsito sobre a longitude zodiacal do Saturno natal. Este site mantém separadas as passagens diretas e retrógradas, em vez de reduzir um retorno de várias passagens a uma única data.",
+    "linkLabel": "Calcule um retorno de Saturno"
+  },
+  "scorpio": {
+    "term": "Escorpião",
+    "definition": "Escorpião é o oitavo signo tropical e vai de 210° até pouco menos de 240° de longitude zodiacal. É um signo fixo, de água e noturno, regido por Plutão na tabela moderna e por Marte na tabela clássica.",
+    "linkLabel": "Leia o guia de Escorpião"
+  },
+  "second-house": {
+    "term": "Casa 2",
+    "definition": "A casa 2 abrange os recursos pessoais, os bens, os ganhos e os critérios usados para decidir o que vale a pena guardar. Ela fica oposta à casa 8, que trata dos recursos compartilhados e das obrigações.",
+    "linkLabel": "Leia o guia da casa 2",
+    "aliases": [
+      "segunda casa",
+      "casa II"
+    ]
+  },
+  "sect": {
+    "term": "Seita",
+    "definition": "A seita divide os mapas entre os nascidos de dia e os nascidos de noite, conforme o Sol estivesse acima ou abaixo do horizonte no momento do nascimento. A tradição separa os planetas nas mesmas metades: o Sol, Júpiter e Saturno pertencem ao dia, e a Lua, Vênus e Marte à noite, e se diz que o grupo que corresponde ao mapa está em seita. Mercúrio fica com a metade em que nasce. A seita precisa da hora e do local de nascimento, porque precisa de um horizonte.",
+    "receipt": "Mapa diurno quando a altitude do Sol no nascimento é 0° ou mais",
+    "linkLabel": "Veja como funciona a seita",
+    "aliases": [
+      "mapa diurno",
+      "mapa noturno",
+      "seita diurna",
+      "seita noturna"
+    ]
+  },
+  "sect-light": {
+    "term": "Luminar da seita",
+    "definition": "O luminar da seita é o luminar que pertence à metade do dia do próprio mapa: o Sol em um mapa de nascimento diurno, a Lua em um de nascimento noturno. A prática tradicional dá a ele o primeiro peso entre os dez corpos. A visão em três dimensões da página do mapa astral destaca com um anel o luminar que ocupa esse papel.",
+    "receipt": "Sol de dia · Lua à noite",
+    "linkLabel": "Veja como funciona o luminar da seita",
+    "aliases": [
+      "luz da seita"
+    ]
+  },
+  "separating": {
+    "term": "Aspecto separativo",
+    "plainDefinition": "Um aspecto que está se afastando do seu ângulo exato.",
+    "definition": "Um aspecto é separativo quando a mesma verificação de velocidade, 0,02 dia à frente, não reduz a sua distância até o ângulo exato. Isso descreve o sentido do movimento, não se o aspecto é forte o bastante para ser incluído.",
+    "aliases": [
+      "separativo",
+      "aspecto separante"
+    ]
+  },
+  "seventh-house": {
+    "term": "Casa 7",
+    "definition": "A casa 7 abrange as parcerias a dois, os acordos, as negociações e a oposição declarada. Ela fica de frente para a casa 1, do outro lado do eixo ascendente-descendente.",
+    "linkLabel": "Leia o guia da casa 7",
+    "aliases": [
+      "sétima casa",
+      "casa VII"
+    ]
+  },
+  "sextile": {
+    "term": "Sextil",
+    "plainDefinition": "Um aspecto de 60° lido como uma oportunidade de cooperação entre duas partes do mapa.",
+    "definition": "Um sextil coloca dois corpos do mapa a dois signos de distância na geometria do zodíaco. Sua separação angular exata é 60°, e este site o lê como uma abertura que ainda exige participação.",
+    "receipt": "Exato 60° · orbe natal ≤ 4° · com Sol ou Lua ≤ 5°",
+    "linkLabel": "Leia o guia do sextil",
+    "aliases": [
+      "sextis"
+    ]
+  },
+  "sidereal-zodiac": {
+    "term": "Zodíaco sideral",
+    "definition": "Um zodíaco sideral mantém os seus signos alinhados a uma referência estelar escolhida por meio de uma diferença, muitas vezes chamada de ayanamsha. Este site não calcula mapas siderais; as posições dos seus mapas são tropicais.",
+    "aliases": [
+      "astrologia sideral",
+      "ayanamsa"
+    ]
+  },
+  "sixth-house": {
+    "term": "Casa 6",
+    "definition": "A casa 6 abrange o trabalho do dia a dia, a manutenção, as rotinas de saúde, o serviço e os sistemas que mantêm a vida funcionando. Ela fica oposta à casa 12, contrastando o cuidado visível com o recolhimento e com o que acontece fora da atenção comum.",
+    "linkLabel": "Leia o guia da casa 6",
+    "aliases": [
+      "sexta casa",
+      "casa VI"
+    ]
+  },
+  "solar-eclipse": {
+    "term": "Eclipse solar",
+    "definition": "Um eclipse solar acontece em uma lua nova, quando a Lua passa entre a Terra e o Sol de forma alinhada o bastante para encobrir o Sol para uma parte da Terra. Sua visibilidade exata depende do local, embora a lunação geocêntrica tenha um único instante em UTC.",
+    "linkLabel": "Veja os próximos eclipses solares",
+    "aliases": [
+      "eclipse do Sol"
+    ]
+  },
+  "solar-return": {
+    "term": "Revolução solar",
+    "plainDefinition": "O momento anual em que o Sol volta à sua posição exata no mapa natal.",
+    "definition": "A revolução solar é o instante exato em que o Sol em trânsito alcança a sua longitude zodiacal natal. Ela costuma cair perto do aniversário civil, mas a sua hora em UTC é definida pelo cruzamento da longitude, e não apenas pelo calendário.",
+    "linkLabel": "Leia sobre retornos exatos",
+    "aliases": [
+      "retorno solar",
+      "mapa de revolução solar"
+    ]
+  },
+  "south-node": {
+    "term": "Nodo Sul",
+    "plainDefinition": "O ponto calculado oposto ao Nodo Norte, muitas vezes associado a padrões conhecidos e a pontos fortes já existentes.",
+    "definition": "O Nodo Sul é a interseção descendente da órbita lunar, oposta ao Nodo Norte. Este site o obtém somando meio círculo à longitude do Nodo Norte verdadeiro.",
+    "receipt": "Nodo Sul = Nodo Norte + 180°",
+    "aliases": [
+      "nodo lunar sul",
+      "nó sul",
+      "cauda do dragão"
+    ]
+  },
+  "square": {
+    "term": "Quadratura",
+    "plainDefinition": "Um aspecto de 90° lido como um atrito que pede ação ou ajuste.",
+    "definition": "Uma quadratura coloca dois corpos do mapa a um quarto de círculo de distância. Sua separação angular exata é 90°, e este site a lê como um atrito que pressiona por uma resposta.",
+    "receipt": "Exato 90° · orbe natal ≤ 7° · com Sol ou Lua ≤ 8°",
+    "linkLabel": "Leia o guia da quadratura",
+    "aliases": [
+      "quadraturas",
+      "em quadratura"
+    ]
+  },
+  "station": {
+    "term": "Estação",
+    "plainDefinition": "O momento em que um planeta parece parar antes de passar do movimento direto ao retrógrado, ou o contrário.",
+    "definition": "Uma estação é o instante em que a velocidade da longitude aparente passa por zero enquanto um corpo muda de sentido. O site obtém os horários das estações a partir do movimento calculado, e não de uma regra fixa de calendário.",
+    "linkLabel": "Veja as estações dos planetas",
+    "aliases": [
+      "estações",
+      "estação direta",
+      "estação retrógrada",
+      "estacionário"
+    ]
+  },
+  "stellium": {
+    "term": "Stellium",
+    "plainDefinition": "Um grupo de três ou mais corpos principais do mapa no mesmo signo ou na mesma casa.",
+    "definition": "Um stellium é uma concentração de vários corpos do mapa em um signo ou em uma casa. Este site sinaliza três ou mais dos dez corpos, do Sol a Plutão, em um mesmo signo, ou em uma mesma casa quando as casas estão disponíveis.",
+    "receipt": "Limite do stellium: 3+ corpos do Sol a Plutão",
+    "linkLabel": "Calcule os agrupamentos do mapa",
+    "aliases": [
+      "estélio",
+      "concentração planetária"
+    ]
+  },
+  "sun": {
+    "term": "Sol",
+    "definition": "O Sol é a estrela no centro do sistema solar e um dos dois luminares da astrologia. Nas leituras deste site, o seu posicionamento descreve a identidade, o rumo e a parte da vida organizada em torno de ser plenamente quem se é.",
+    "linkLabel": "Leia o guia do Sol"
+  },
+  "sun-sign": {
+    "term": "Signo solar",
+    "definition": "O signo solar é o signo tropical em que o Sol está em um dado instante. Um aniversário perto de um ingresso precisa ter o ano e a hora conferidos, porque o limite não cai sempre na mesma data civil.",
+    "linkLabel": "Consulte um aniversário",
+    "aliases": [
+      "signo do Sol",
+      "Sol no signo"
+    ]
+  },
+  "synastry": {
+    "term": "Sinastria",
+    "definition": "A sinastria compara os posicionamentos de dois mapas natais, mantendo os dois mapas intactos em vez de fundi-los em um só. Este site calcula os aspectos maiores entre os mapas, do Sol a Plutão, e os ordena pela exatidão.",
+    "linkLabel": "Compare dois mapas astrais",
+    "aliases": [
+      "mapa de compatibilidade",
+      "compatibilidade astral"
+    ]
+  },
+  "taurus": {
+    "term": "Touro",
+    "definition": "Touro é o segundo signo tropical e vai de 30° até pouco menos de 60° de longitude zodiacal. É um signo fixo, de terra e noturno, regido por Vênus tanto na tabela moderna quanto na clássica.",
+    "linkLabel": "Leia o guia de Touro"
+  },
+  "tenth-house": {
+    "term": "Casa 10",
+    "definition": "A casa 10 abrange a vocação, a reputação, a autoridade, a responsabilidade e a contribuição visível. Ela fica oposta à casa 4, colocando o rumo público diante das bases privadas.",
+    "linkLabel": "Leia o guia da casa 10",
+    "aliases": [
+      "décima casa",
+      "casa X"
+    ]
+  },
+  "third-house": {
+    "term": "Casa 3",
+    "definition": "A casa 3 abrange os deslocamentos locais, a comunicação do dia a dia, os irmãos, os vizinhos e o aprendizado inicial. Ela fica oposta à casa 9, que amplia o quadro para a distância, as crenças e os estudos avançados.",
+    "linkLabel": "Leia o guia da casa 3",
+    "aliases": [
+      "terceira casa",
+      "casa III"
+    ]
+  },
+  "time-zone": {
+    "term": "Fuso horário",
+    "definition": "Um fuso horário é um conjunto de regras do relógio civil que converte a data e a hora locais em UTC, incluindo as mudanças históricas de diferença horária. Este site usa os dados de fusos horários da IANA para que o horário de verão e as mudanças de regra anteriores sejam resolvidos para o local informado.",
+    "linkLabel": "Leia o método de fusos horários",
+    "aliases": [
+      "fusos horários",
+      "horário de verão"
+    ]
+  },
+  "transit": {
+    "term": "Trânsito",
+    "plainDefinition": "Um planeta em movimento agora, comparado com um ponto fixo do mapa natal.",
+    "definition": "Um trânsito compara uma posição em movimento no céu com um ponto fixo de um mapa natal. Este site considera um trânsito ativo quando um aspecto maior está a até 3° do exato e pode buscar o contato exato em UTC.",
+    "receipt": "Trânsitos considerados ativos a até 3° do exato",
+    "linkLabel": "Acompanhe os trânsitos atuais",
+    "aliases": [
+      "trânsitos",
+      "em trânsito"
+    ]
+  },
+  "trine": {
+    "term": "Trígono",
+    "plainDefinition": "Um aspecto de 120° lido como uma ligação fluida entre duas partes do mapa.",
+    "definition": "Um trígono coloca dois corpos do mapa a quatro signos de distância na geometria do zodíaco. Sua separação angular exata é 120°, e este site o lê como um canal que tende a funcionar com menos resistência.",
+    "receipt": "Exato 120° · orbe natal ≤ 7° · com Sol ou Lua ≤ 8°",
+    "linkLabel": "Leia o guia do trígono",
+    "aliases": [
+      "trígonos",
+      "em trígono"
+    ]
+  },
+  "tropical-zodiac": {
+    "term": "Zodíaco tropical",
+    "definition": "O zodíaco tropical fixa 0° de Áries no equinócio de março e mede doze signos iguais a partir desse ponto. Este site calcula posições tropicais, e não siderais.",
+    "receipt": "Áries começa em 0° de longitude tropical",
+    "linkLabel": "Veja os limites dos signos tropicais",
+    "aliases": [
+      "astrologia tropical"
+    ]
+  },
+  "true-node": {
+    "term": "Nodo verdadeiro",
+    "definition": "O nodo verdadeiro acompanha a interseção instantânea do plano variável da órbita da Lua com a eclíptica. Este site usa essa posição verdadeira, e não um nodo médio suavizado.",
+    "linkLabel": "Leia o método dos nodos",
+    "aliases": [
+      "nodo real",
+      "nó verdadeiro"
+    ]
+  },
+  "twelfth-house": {
+    "term": "Casa 12",
+    "definition": "A casa 12 abrange o recolhimento, o isolamento, as instituições, os custos ocultos e os padrões que operam fora da consciência imediata. Ela fica oposta à casa 6, colocando o afastamento diante da manutenção diária.",
+    "linkLabel": "Leia o guia da casa 12",
+    "aliases": [
+      "décima segunda casa",
+      "casa XII"
+    ]
+  },
+  "uranus": {
+    "term": "Urano",
+    "definition": "Urano é o corpo do mapa associado aqui a ruptura, independência, invenção e desvios de um padrão estabelecido. É usado como regente moderno de Aquário, enquanto Saturno continua sendo o regente clássico do signo.",
+    "linkLabel": "Leia o guia de Urano"
+  },
+  "utc": {
+    "term": "UTC",
+    "definition": "UTC é o padrão de tempo comum usado para publicar um instante único e sem ambiguidade no mundo todo. Este site converte os dados locais de nascimento pelas regras históricas de fusos horários e informa os eventos astronômicos exatos em UTC.",
+    "linkLabel": "Leia o método de horário",
+    "aliases": [
+      "tempo universal coordenado"
+    ]
+  },
+  "venus": {
+    "term": "Vênus",
+    "definition": "Vênus é o corpo do mapa associado aqui a atração, gosto, reciprocidade, prazer e valor. Seu posicionamento descreve o que atrai uma pessoa e como ela negocia a proximidade e as preferências.",
+    "linkLabel": "Leia o guia de Vênus"
+  },
+  "virgo": {
+    "term": "Virgem",
+    "definition": "Virgem é o sexto signo tropical e vai de 150° até pouco menos de 180° de longitude zodiacal. É um signo mutável, de terra e noturno, regido por Mercúrio tanto na tabela moderna quanto na clássica.",
+    "linkLabel": "Leia o guia de Virgem"
+  },
+  "void-of-course-moon": {
+    "term": "Lua fora de curso",
+    "definition": "Pela regra moderna mais comum, a Lua fica fora de curso desde o seu último aspecto maior exato em um signo até entrar no signo seguinte. As definições divergem sobre quais aspectos e corpos contam; este site usa os cinco aspectos ptolomaicos com os corpos do Sol a Plutão e lista cada período fora de curso com hora e minuto.",
+    "linkLabel": "Veja o calendário da Lua fora de curso",
+    "aliases": [
+      "Lua vazia de curso",
+      "Lua sem curso"
+    ]
+  },
+  "water": {
+    "term": "Água",
+    "definition": "Água é o elemento atribuído a Câncer, Escorpião e Peixes. Nas leituras deste site, descreve ênfase em sentimento, apego, memória e permeabilidade."
+  },
+  "whole-sign-houses": {
+    "term": "Casas de signos inteiros",
+    "plainDefinition": "Um sistema de casas em que cada signo do zodíaco vira uma casa completa de 30°.",
+    "definition": "Nas casas de signos inteiros, o signo inteiro do ascendente é a casa 1, e cada signo seguinte corresponde à casa seguinte. Cada casa tem trinta graus, enquanto o ascendente e o meio do céu continuam sendo graus de ângulo separados dentro do mapa.",
+    "receipt": "Doze casas · 30° cada",
+    "linkLabel": "Use as casas de signos inteiros",
+    "aliases": [
+      "signo inteiro",
+      "signos inteiros",
+      "casas de signo inteiro"
+    ]
+  },
+  "zodiac": {
+    "term": "Zodíaco",
+    "definition": "O zodíaco é a faixa de coordenadas em torno da eclíptica usada para descrever onde os corpos do mapa aparecem em longitude. Este site o divide em doze signos tropicais de tamanho igual.",
+    "linkLabel": "Veja a tabela do zodíaco"
+  },
+  "zodiac-longitude": {
+    "term": "Longitude zodiacal",
+    "definition": "Longitude zodiacal é a posição angular medida para leste ao longo da eclíptica a partir de 0° de Áries. Este site a normaliza no intervalo de 0° até 360°, sem incluir os 360°.",
+    "linkLabel": "Leia o método de coordenadas",
+    "aliases": [
+      "longitude eclíptica"
+    ]
+  },
+  "zodiac-season": {
+    "term": "Temporada zodiacal",
+    "definition": "Uma temporada zodiacal é o intervalo em que o Sol tropical ocupa um signo. Ela começa em um ingresso solar exato; o ano muda esse instante em UTC, e os fusos horários mudam a data civil local e a hora do relógio.",
+    "linkLabel": "Veja os ingressos exatos do Sol",
+    "aliases": [
+      "temporada do signo",
+      "temporada de signo"
+    ]
+  },
+  "zodiac-sign": {
+    "term": "Signo do zodíaco",
+    "definition": "Um signo do zodíaco é uma de doze seções iguais da longitude zodiacal. Um posicionamento entra em um signo quando a sua longitude cruza o limite dessa seção.",
+    "receipt": "Doze signos · 30° cada",
+    "linkLabel": "Veja os doze signos",
+    "aliases": [
+      "signo",
+      "signos",
+      "signos do zodíaco"
+    ]
+  }
+}

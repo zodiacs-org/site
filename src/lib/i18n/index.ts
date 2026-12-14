@@ -8,7 +8,7 @@ import {
 import { clientUiMessage } from './ui/client';
 import { serverUiMessage } from './ui/server';
 import type { UiKey } from './ui/schema';
-import { LEARN_HUB_PATH, learnTranslations } from '../learn-translations';
+import { LEARN_GLOSSARY_PATH, LEARN_HUB_PATH, learnTranslations } from '../learn-translations';
 
 export {
   DEFAULT_LOCALE,
@@ -226,12 +226,13 @@ function withExpansion(
  * src/pages/{locale}/learn/ assert the list matches the published entries.
  * The four Learn hubs (planets, houses, placements, aspects) go live in a
  * locale with its first published article, all four together, and stay out
- * of that locale while its list is empty (learnHubLocales).
+ * of that locale while its list is empty (learnHubLocales). The glossary
+ * (ZOD-546) follows the same gate as the hubs.
  * Answered on the server only, like isTranslatedFamilyPath.
  */
 function translatedLearnLocales(path: string): readonly Locale[] | undefined {
   if (!import.meta.env.SSR) return undefined;
-  const hub = LEARN_HUB_PATH.test(path);
+  const hub = LEARN_HUB_PATH.test(path) || path === LEARN_GLOSSARY_PATH;
   const locales = (Object.entries(learnTranslations) as [Locale, readonly string[]][])
     .filter(([, paths]) => (hub ? paths.length > 0 : paths.includes(path)))
     .map(([locale]) => locale);

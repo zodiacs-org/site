@@ -49,7 +49,7 @@ import registryResearchPause from '../data/registry-research/pause.json';
 import { eventsPublication } from '../lib/events/site-publication';
 import { EVENT_READINGS_2027_UPDATED, STYLE_GUIDE_READING_IDS } from '../lib/events/readings-2027';
 
-import { EDITORIAL_METADATA } from '../lib/editorial-metadata.mjs';
+import { EDITORIAL_METADATA, LEARN_HUB_FIRST_PUBLISHED } from '../lib/editorial-metadata.mjs';
 import { isHiddenAlmanacSlug, isHiddenChildPage } from '../data/hidden-child-pages.mjs';
 import { isPastPageHidden } from '../lib/indexing/past-pages-hidden-list';
 import { WINDOW_READING_IDS, WINDOW_READINGS_UPDATED } from '../lib/events/window-readings';
@@ -1602,6 +1602,12 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   ]);
   for (const url of localizedUrls) {
     if (LEARN_HUB_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-14');
+  }
+  // The translated glossary (ZOD-546) went live with its language's hubs: it dates from that language's first
+  // published Learn article, not from the English glossary it copies its place in the sitemap from.
+  for (const url of localizedUrls) {
+    const glossaryLocale = /^\/(es|pt|fr|it)\/learn\/glossary\/$/u.exec(url.loc)?.[1];
+    if (glossaryLocale) url.lastmod = (LEARN_HUB_FIRST_PUBLISHED as Partial<Record<string, string>>)[glossaryLocale] ?? url.lastmod;
   }
   // The baby and coming-of-age pages were hidden (src/data/hidden-child-pages.mjs): the occasions page no longer
   // offers those occasions or links the baby pages, the tools hub drops the baby zodiac card, and the Almanac no

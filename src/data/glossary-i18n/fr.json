@@ -1,0 +1,1195 @@
+{
+  "air": {
+    "term": "Air",
+    "definition": "L’air est l’élément attribué aux Gémeaux, à la Balance et au Verseau. Dans les lectures de ce site, il décrit l’importance donnée au langage, aux échanges et aux systèmes de pensée.",
+    "aliases": [
+      "élément air",
+      "signes d’air"
+    ]
+  },
+  "angle": {
+    "term": "Angle",
+    "definition": "Un angle est l’un des quatre points du thème qui se calculent à partir d’une heure et d’un lieu connus : l’ascendant, le Milieu du Ciel, le descendant et le Fond du Ciel. Ces points fixent l’axe de l’horizon et l’axe du méridien, et ils sont omis quand l’heure de naissance est inconnue.",
+    "linkLabel": "Calcule les angles du thème",
+    "aliases": [
+      "angles"
+    ]
+  },
+  "angular-separation": {
+    "term": "Distance angulaire",
+    "definition": "La distance angulaire est l’écart le plus court entre deux longitudes zodiacales sur le cercle. Pour repérer les aspects, ce site exprime cet écart de 0° à 180°.",
+    "aliases": [
+      "séparation angulaire",
+      "écart angulaire"
+    ]
+  },
+  "apparent-position": {
+    "term": "Position apparente",
+    "definition": "Une position apparente intègre les corrections d’observation qui modifient l’endroit où un astre apparaît à un instant donné. Les longitudes planétaires de ce site incluent le temps de parcours de la lumière, l’aberration et la nutation, calculés par Astronomy Engine.",
+    "linkLabel": "Lis la méthode des positions"
+  },
+  "applying": {
+    "term": "Aspect appliquant",
+    "plainDefinition": "Un aspect qui se rapproche de son angle exact.",
+    "definition": "Un aspect est appliquant quand les positions en mouvement se rapprochent de l’angle exact de l’aspect. Le moteur natal qualifie l’aspect d’appliquant tant que son écart à l’exactitude diminue, d’après la vitesse relative des deux astres à cet instant ; la synastrie entre thèmes fixes n’attribue pas de statut appliquant ou séparant.",
+    "aliases": [
+      "aspect en application",
+      "application"
+    ]
+  },
+  "aquarius": {
+    "term": "Verseau",
+    "definition": "Le Verseau est le onzième signe tropical : il couvre de 300° à un peu moins de 330° de longitude zodiacale. C’est un signe d’air fixe et diurne, gouverné par Uranus dans la table moderne et par Saturne dans la table classique.",
+    "linkLabel": "Lis le guide du Verseau"
+  },
+  "aries": {
+    "term": "Bélier",
+    "definition": "Le Bélier est le premier signe tropical : il couvre de 0° à un peu moins de 30° de longitude zodiacale. C’est un signe de feu cardinal et diurne, gouverné par Mars dans la table moderne comme dans la table classique.",
+    "linkLabel": "Lis le guide du Bélier"
+  },
+  "ascendant": {
+    "term": "Ascendant",
+    "plainDefinition": "Le point exact qui se lève sur l’horizon, à l’est, souvent abrégé en ASC.",
+    "definition": "L’ascendant est le degré de l’écliptique qui se lève sur l’horizon, à l’est, à une heure et en un lieu donnés. Il ouvre la maison 1 et donne le signe ascendant ; sans heure de naissance connue, ce site omet les angles et les maisons.",
+    "receipt": "Descendant = Ascendant + 180°",
+    "linkLabel": "Calcule ton ascendant"
+  },
+  "aspect": {
+    "term": "Aspect",
+    "plainDefinition": "Un angle mesuré entre deux points du thème, que les astrologues lisent comme une relation entre eux.",
+    "definition": "Un aspect est une relation angulaire reconnue entre deux positions du thème. Ce site calcule les cinq aspects majeurs et donne comme orbe l’écart de chacun à son angle exact.",
+    "linkLabel": "Lis les guides des aspects"
+  },
+  "bi-wheel": {
+    "term": "Double roue",
+    "definition": "Une double roue dessine deux thèmes sur des anneaux concentriques pour comparer leurs positions sur un même cercle du zodiaque. Sur ce site, elle représente la synastrie entre deux thèmes natals fixes.",
+    "linkLabel": "Ouvre la roue de la relation",
+    "aliases": [
+      "bi-roue",
+      "biroue"
+    ]
+  },
+  "big-three": {
+    "term": "Trois signes principaux",
+    "plainDefinition": "Tes signes du Soleil, de la Lune et de l’ascendant, les trois portes d’entrée les plus rapides dans un thème astral.",
+    "definition": "Les trois signes principaux sont le signe solaire, le signe lunaire et le signe ascendant. Les deux premiers viennent de la longitude des astres, tandis que le signe ascendant demande aussi une heure et un lieu précis.",
+    "linkLabel": "Calcule tes trois signes",
+    "aliases": [
+      "Soleil Lune ascendant",
+      "trio Soleil Lune ascendant"
+    ]
+  },
+  "birth-chart": {
+    "term": "Thème astral (thème natal)",
+    "plainDefinition": "Un instantané de la position des planètes au moment de ta naissance.",
+    "definition": "Un thème astral est une carte des positions géocentriques apparentes à un moment de naissance. Ce site calcule les longitudes tropicales, les signes, les aspects majeurs et, quand l’heure et le lieu sont connus, les angles et les maisons.",
+    "linkLabel": "Calcule un thème astral",
+    "aliases": [
+      "carte du ciel",
+      "carte natale",
+      "thème de naissance"
+    ]
+  },
+  "cancer": {
+    "term": "Cancer",
+    "definition": "Le Cancer est le quatrième signe tropical : il couvre de 90° à un peu moins de 120° de longitude zodiacale. C’est un signe d’eau cardinal et nocturne, gouverné par la Lune dans la table moderne comme dans la table classique.",
+    "linkLabel": "Lis le guide du Cancer"
+  },
+  "capricorn": {
+    "term": "Capricorne",
+    "definition": "Le Capricorne est le dixième signe tropical : il couvre de 270° à un peu moins de 300° de longitude zodiacale. C’est un signe de terre cardinal et nocturne, gouverné par Saturne dans la table moderne comme dans la table classique.",
+    "linkLabel": "Lis le guide du Capricorne"
+  },
+  "cardinal": {
+    "term": "Cardinal",
+    "plainDefinition": "La modalité associée au commencement, à l’initiative et au choix d’une direction.",
+    "definition": "La modalité cardinale est celle du Bélier, du Cancer, de la Balance et du Capricorne. Ces quatre signes ouvrent les saisons tropicales et se lisent à travers l’initiative et la direction.",
+    "aliases": [
+      "signes cardinaux",
+      "modalité cardinale"
+    ]
+  },
+  "chart-ruler": {
+    "term": "Maître du thème",
+    "definition": "Le maître du thème est la planète qui gouverne le signe ascendant selon la tradition classique. Ce site s’appuie sur la maîtrise traditionnelle pour l’établir : il faut donc connaître l’ascendant.",
+    "linkLabel": "Trouve le maître de ton thème",
+    "aliases": [
+      "maître de l’ascendant"
+    ]
+  },
+  "classical-ruler": {
+    "term": "Maître classique",
+    "definition": "Un maître classique vient du système de maîtrises à sept astres en usage avant la découverte d’Uranus, de Neptune et de Pluton. Ce site garde cette table pour le maître du thème, les décans et les calculs de dignités traditionnelles.",
+    "linkLabel": "Compare les maîtres des signes",
+    "aliases": [
+      "maître traditionnel",
+      "maîtrise classique"
+    ]
+  },
+  "composite-chart": {
+    "term": "Thème composite",
+    "definition": "Un thème composite place des points symboliques aux mi-points de deux thèmes natals et traite le résultat comme le thème de la relation. Ce site calcule la synastrie entre deux thèmes, pas les thèmes composites.",
+    "linkLabel": "Utilise le calculateur de synastrie"
+  },
+  "conjunction": {
+    "term": "Conjonction",
+    "plainDefinition": "Un aspect de 0° qui concentre deux parties du thème au même endroit.",
+    "definition": "Une conjonction réunit deux astres du thème à la même longitude zodiacale. Sa distance angulaire exacte est de 0°, et le moteur traite cette proximité comme une concentration, sans y voir en soi de la facilité ni de la tension.",
+    "receipt": "Exact à 0° · orbe natal ≤ 8° · avec le Soleil ou la Lune ≤ 10°",
+    "linkLabel": "Lis le guide de la conjonction",
+    "aliases": [
+      "conjoint",
+      "conjointe",
+      "conjonctions"
+    ]
+  },
+  "contraparallel": {
+    "term": "Contre-parallèle",
+    "definition": "Un contre-parallèle relie deux astres de même déclinaison situés de part et d’autre de l’équateur céleste, en miroir l’un de l’autre, et la pratique traditionnelle le lit à peu près comme une opposition. Comme le parallèle, il n’apparaît pas sur la roue du thème, qui trace la longitude zodiacale et non la déclinaison. Ce site signale les contre-parallèles à moins de 1° de l’exactitude, ou de 1,5° quand le Soleil ou la Lune fait partie de la paire.",
+    "receipt": "Déclinaisons symétriques à 1° près · 1,5° avec le Soleil ou la Lune",
+    "linkLabel": "Lis comment fonctionnent les contre-parallèles",
+    "aliases": [
+      "contreparallèle",
+      "contre-parallèles"
+    ]
+  },
+  "cusp": {
+    "term": "Cuspide",
+    "plainDefinition": "La limite où un signe ou une maison se termine et où le suivant commence.",
+    "definition": "Une cuspide est une limite, le plus souvent entre deux maisons, ou entre deux signes du zodiaque quand on parle en raccourci de dates. Un signe calculé ne change qu’à un ingrès exact, tandis que les cuspides des maisons dépendent du système de maisons choisi.",
+    "linkLabel": "Vérifie un anniversaire entre deux signes",
+    "aliases": [
+      "cuspides",
+      "pointe",
+      "cuspide de maison"
+    ]
+  },
+  "day-sign": {
+    "term": "Signe diurne",
+    "definition": "Un signe diurne appartient à la moitié tournée vers l’extérieur dans l’alternance des polarités du zodiaque. Le Bélier, les Gémeaux, le Lion, la Balance, le Sagittaire et le Verseau forment ce groupe.",
+    "aliases": [
+      "signes diurnes",
+      "signe positif"
+    ]
+  },
+  "decan": {
+    "term": "Décan",
+    "definition": "Un décan est l’une des trois parts égales d’un signe du zodiaque. Ce site utilise les décans de dix degrés par triplicité et leur attribue leurs maîtres d’après la table classique.",
+    "receipt": "Trois décans par signe · 10° chacun",
+    "linkLabel": "Trouve le décan d’un anniversaire",
+    "aliases": [
+      "décans"
+    ]
+  },
+  "declination": {
+    "term": "Déclinaison",
+    "definition": "La déclinaison est la distance angulaire au nord ou au sud de l’équateur céleste. C’est un autre plan de référence que l’écliptique, donc une autre mesure que la latitude écliptique. La roue du thème ne la montre pas : elle ne trace que la longitude zodiacale. La vue en trois dimensions de la page du thème astral calcule la déclinaison des dix astres, du Soleil à Pluton, et dessine les cercles qu’ils parcourent.",
+    "receipt": "Bornée par l’obliquité de l’écliptique, ±23,44°",
+    "linkLabel": "Lis comment fonctionne la déclinaison"
+  },
+  "degree": {
+    "term": "Degré",
+    "plainDefinition": "Une unité pour situer précisément un point sur le cercle de 360° du thème.",
+    "definition": "Un degré est la trois cent soixantième partie d’un cercle et l’unité de base de la longitude dans un thème. Le degré dans le signe situe une position à l’intérieur de son signe de trente degrés, tandis que la longitude zodiacale la situe sur le cercle entier.",
+    "receipt": "Un cercle complet = 360°",
+    "aliases": [
+      "degrés"
+    ]
+  },
+  "descendant": {
+    "term": "Descendant",
+    "definition": "Le descendant est le degré de l’écliptique qui se couche sur l’horizon, à l’ouest, à une heure et en un lieu donnés. Il est exactement opposé à l’ascendant et ancre le côté de la maison 7 dans le thème.",
+    "receipt": "Descendant = Ascendant + 180°",
+    "linkLabel": "Calcule les angles du thème",
+    "aliases": [
+      "DS",
+      "DSC"
+    ]
+  },
+  "detriment": {
+    "term": "Exil",
+    "plainDefinition": "Une étiquette de dignité traditionnelle pour une planète placée dans le signe opposé à l’un de ceux qu’elle gouverne.",
+    "definition": "L’exil signifie qu’une planète occupe le signe opposé à l’un de ses domiciles classiques. C’est une étiquette de dignité fondée sur le signe, pas une mesure de la force d’un aspect ni de l’intensité d’un transit.",
+    "aliases": [
+      "détriment",
+      "en exil"
+    ]
+  },
+  "direct": {
+    "term": "Mouvement direct",
+    "definition": "Le mouvement direct signifie que la longitude zodiacale géocentrique apparente d’un astre augmente avec le temps. Une station sépare une période directe d’une période rétrograde.",
+    "linkLabel": "Consulte les périodes rétrogrades",
+    "aliases": [
+      "direct",
+      "directe"
+    ]
+  },
+  "domicile": {
+    "term": "Domicile",
+    "plainDefinition": "Une étiquette de dignité traditionnelle : la planète se trouve dans un signe qu’elle gouverne.",
+    "definition": "Le domicile signifie qu’une planète occupe un signe qu’elle gouverne selon la tradition classique. C’est l’une des étiquettes de dignité essentielle calculées ici pour les sept astres traditionnels du thème.",
+    "aliases": [
+      "en domicile",
+      "maîtrise"
+    ]
+  },
+  "earth": {
+    "term": "Terre",
+    "definition": "La terre est l’élément attribué au Taureau, à la Vierge et au Capricorne. Dans les lectures de ce site, elle décrit l’importance donnée aux conditions matérielles, à l’entretien et aux résultats concrets.",
+    "aliases": [
+      "élément terre",
+      "signes de terre"
+    ]
+  },
+  "eclipse": {
+    "term": "Éclipse",
+    "definition": "Une éclipse se produit quand une nouvelle ou une pleine Lune tombe assez près des nœuds lunaires pour que le Soleil, la Terre et la Lune s’alignent. Lors d’une éclipse de Soleil, la Lune cache le Soleil à une partie de la Terre ; lors d’une éclipse de Lune, l’ombre de la Terre tombe sur la Lune. Ce site publie des dates d’éclipses calculées et vérifie leurs conjonctions et oppositions aux positions natales, du Soleil à Pluton.",
+    "linkLabel": "Consulte les prochaines éclipses",
+    "aliases": [
+      "éclipses"
+    ]
+  },
+  "eclipse-season": {
+    "term": "Saison des éclipses",
+    "definition": "Une saison des éclipses est une période où le Soleil est assez proche d’un nœud lunaire pour qu’une nouvelle ou une pleine Lune produise une éclipse. Elle contient en général une éclipse de Soleil et une éclipse de Lune, séparées d’environ une demi-lunaison.",
+    "linkLabel": "Consulte le calendrier des éclipses"
+  },
+  "ecliptic": {
+    "term": "Écliptique",
+    "definition": "L’écliptique est la trajectoire annuelle apparente du Soleil sur le fond du ciel et le plan de référence des coordonnées zodiacales. La longitude du thème se mesure le long de ce plan, tandis que la latitude écliptique mesure l’écart au nord ou au sud de celui-ci.",
+    "linkLabel": "Lis la méthode des coordonnées"
+  },
+  "ecliptic-latitude": {
+    "term": "Latitude écliptique",
+    "definition": "La latitude écliptique est la distance angulaire au nord ou au sud du plan de l’écliptique. Le moteur la conserve pour les positions des astres, mais sur ce site le placement en signe et en maison repose sur la longitude zodiacale.",
+    "linkLabel": "Lis la méthode des coordonnées"
+  },
+  "eighth-house": {
+    "term": "Maison 8",
+    "definition": "La maison 8 couvre les ressources partagées, les dettes, l’héritage, la dépendance et les changements qu’on ne peut pas affronter seul. Elle fait face à la maison 2 : les engagements communs y répondent aux biens personnels.",
+    "linkLabel": "Lis le guide de la maison 8",
+    "aliases": [
+      "huitième maison",
+      "maison VIII"
+    ]
+  },
+  "element": {
+    "term": "Élément",
+    "plainDefinition": "Une famille de signes (feu, terre, air ou eau) qui décrit leur style de base.",
+    "definition": "L’élément est une classification en quatre parties qui range les signes en feu, terre, air ou eau. Chaque élément contient un signe cardinal, un signe fixe et un signe mutable.",
+    "linkLabel": "Compare les éléments des signes",
+    "aliases": [
+      "éléments",
+      "triplicité"
+    ]
+  },
+  "eleventh-house": {
+    "term": "Maison 11",
+    "definition": "La maison 11 couvre l’amitié, les communautés, les alliances, les publics et les projets qui demandent plus d’une personne. Elle fait face à la maison 5 et met en balance les buts collectifs et l’expression personnelle.",
+    "linkLabel": "Lis le guide de la maison 11",
+    "aliases": [
+      "onzième maison",
+      "maison XI"
+    ]
+  },
+  "ephemeris": {
+    "term": "Éphémérides",
+    "definition": "Les éphémérides sont une table ou un modèle de calcul des positions astronomiques au fil du temps. Ce site obtient les positions des planètes et de la Lune avec Astronomy Engine au lieu de lire une table imprimée.",
+    "linkLabel": "Lis la méthode du moteur de calcul",
+    "aliases": [
+      "éphéméride"
+    ]
+  },
+  "essential-dignity": {
+    "term": "Dignité essentielle",
+    "plainDefinition": "Un système traditionnel qui décrit à quel point une planète est considérée comme soutenue dans un signe.",
+    "definition": "La dignité essentielle est une classification traditionnelle de la façon dont une planète est placée selon son signe, avec des étiquettes comme domicile, exaltation, exil et chute. Ce site n’applique cette table qu’au Soleil, à la Lune, à Mercure, à Vénus, à Mars, à Jupiter et à Saturne.",
+    "aliases": [
+      "dignité",
+      "dignités",
+      "dignités essentielles"
+    ]
+  },
+  "exact-aspect": {
+    "term": "Aspect exact",
+    "definition": "Un aspect est exact quand la distance angulaire est égale à l’angle qui définit l’aspect. Un contact exact en transit est daté à l’instant de ce passage, y compris lors des passages répétés dus au mouvement rétrograde."
+  },
+  "exaltation": {
+    "term": "Exaltation",
+    "plainDefinition": "Une étiquette de dignité traditionnelle : la planète est considérée comme particulièrement soutenue dans ce signe.",
+    "definition": "L’exaltation est une dignité traditionnelle attribuée quand une planète occupe un signe particulier où elle est honorée. Dans la table des dignités utilisée par ce site, elle est opposée à la chute.",
+    "aliases": [
+      "exalté",
+      "exaltée",
+      "en exaltation"
+    ]
+  },
+  "fall": {
+    "term": "Chute",
+    "plainDefinition": "Une étiquette de dignité traditionnelle pour une planète dans le signe opposé à son exaltation.",
+    "definition": "La chute signifie qu’une planète occupe le signe opposé à son exaltation traditionnelle. Elle fait partie de la table des dignités essentielles et ne veut pas dire que toutes les expressions de cette position sont uniformément faibles.",
+    "aliases": [
+      "en chute"
+    ]
+  },
+  "fifth-house": {
+    "term": "Maison 5",
+    "definition": "La maison 5 couvre le jeu, la création, les amours, le plaisir et la relation aux enfants. Elle fait face à la maison 11 : l’expression personnelle y répond aux groupes et aux projets d’avenir partagés.",
+    "linkLabel": "Lis le guide de la maison 5",
+    "aliases": [
+      "cinquième maison",
+      "maison V"
+    ]
+  },
+  "fire": {
+    "term": "Feu",
+    "definition": "Le feu est l’élément attribué au Bélier, au Lion et au Sagittaire. Dans les lectures de ce site, il décrit l’importance donnée à l’initiative, à l’expression et à la conviction, et non une substance physique.",
+    "aliases": [
+      "élément feu",
+      "signes de feu"
+    ]
+  },
+  "first-house": {
+    "term": "Maison 1",
+    "definition": "La maison 1 ouvre la série des maisons et couvre la présentation de soi, la manière d’aborder les choses et la façon immédiate dont le corps rencontre le monde. Sa limite de départ est liée à l’ascendant, même si le traitement exact de la cuspide dépend du système de maisons.",
+    "linkLabel": "Lis le guide de la maison 1",
+    "aliases": [
+      "première maison",
+      "maison I"
+    ]
+  },
+  "fixed": {
+    "term": "Fixe",
+    "plainDefinition": "La modalité associée à la continuité, à la concentration et à la stabilité.",
+    "definition": "La modalité fixe est celle du Taureau, du Lion, du Scorpion et du Verseau. Ces quatre signes occupent le milieu des saisons tropicales et se lisent à travers la continuité et la concentration.",
+    "aliases": [
+      "signes fixes",
+      "modalité fixe"
+    ]
+  },
+  "fourth-house": {
+    "term": "Maison 4",
+    "definition": "La maison 4 couvre le foyer, les racines, l’histoire familiale, la vie privée et les conditions qui font qu’un lieu paraît sûr. Elle fait face à la maison 10 : les fondations privées y répondent à la direction publique.",
+    "linkLabel": "Lis le guide de la maison 4",
+    "aliases": [
+      "quatrième maison",
+      "maison IV"
+    ]
+  },
+  "full-moon": {
+    "term": "Pleine Lune",
+    "definition": "La pleine Lune se produit quand le Soleil et la Lune sont opposés en longitude écliptique géocentrique. Une éclipse de Lune n’est possible que si cette opposition est aussi assez proche des nœuds lunaires.",
+    "linkLabel": "Consulte le calendrier des pleines Lunes",
+    "aliases": [
+      "pleines Lunes"
+    ]
+  },
+  "gemini": {
+    "term": "Gémeaux",
+    "definition": "Les Gémeaux sont le troisième signe tropical : ils couvrent de 60° à un peu moins de 90° de longitude zodiacale. C’est un signe d’air mutable et diurne, gouverné par Mercure dans la table moderne comme dans la table classique.",
+    "linkLabel": "Lis le guide des Gémeaux"
+  },
+  "geocentric-position": {
+    "term": "Position géocentrique",
+    "definition": "Une position géocentrique décrit l’endroit où un astre apparaît vu depuis le centre de la Terre, et non depuis le Soleil. Les positions natales et les transits de ce site utilisent ce référentiel géocentrique.",
+    "linkLabel": "Lis la méthode des positions"
+  },
+  "glyph": {
+    "term": "Glyphe",
+    "definition": "Un glyphe est le symbole compact qui désigne un signe, une planète ou un aspect. C’est un raccourci d’affichage ; les données du thème, elles, restent un astre, un signe ou un type d’aspect désigné par son nom.",
+    "aliases": [
+      "glyphes",
+      "symbole"
+    ]
+  },
+  "hemisphere": {
+    "term": "Hémisphère",
+    "definition": "Le mot hémisphère peut désigner la moitié nord ou la moitié sud de la Terre quand on parle des saisons. Les longitudes des signes tropicaux sont les mêmes dans les deux hémisphères, tandis que les saisons civiles qui leur correspondent sont opposées.",
+    "linkLabel": "Compare les deux hémisphères"
+  },
+  "house": {
+    "term": "Maison",
+    "plainDefinition": "L’un des douze secteurs du thème, qui montre dans quel domaine de la vie un sujet tend à se manifester.",
+    "definition": "Une maison est l’un des douze secteurs du thème qui situent une position dans un domaine de la vie. L’attribution des maisons demande une heure, un lieu et un système de maisons ; le signe seul ne la détermine pas.",
+    "linkLabel": "Lis les guides des maisons",
+    "aliases": [
+      "maisons",
+      "maison astrologique"
+    ]
+  },
+  "house-system": {
+    "term": "Système de maisons",
+    "plainDefinition": "Une méthode pour diviser un thème astral en douze domaines de la vie.",
+    "definition": "Un système de maisons est une règle qui transforme le ciel local et l’ascendant en douze secteurs. Ce site propose les maisons en signes entiers et les maisons Placidus, avec une solution de repli documentée aux latitudes polaires.",
+    "linkLabel": "Compare les systèmes de maisons",
+    "aliases": [
+      "domification",
+      "système de domification"
+    ]
+  },
+  "ic": {
+    "term": "Fond du Ciel (FC)",
+    "definition": "Le Fond du Ciel est le point de l’écliptique opposé au Milieu du Ciel sur l’axe du méridien local. Il ancre la moitié inférieure du thème, mais ne coïncide pas toujours avec la cuspide de la maison 4.",
+    "receipt": "FC = Milieu du Ciel + 180°",
+    "linkLabel": "Calcule les angles du thème",
+    "aliases": [
+      "IC",
+      "imum coeli",
+      "fond du ciel"
+    ]
+  },
+  "ingress": {
+    "term": "Ingrès",
+    "plainDefinition": "Le moment exact où une planète entre dans un nouveau signe du zodiaque.",
+    "definition": "Un ingrès est l’instant exact où un astre franchit la limite d’un nouveau signe du zodiaque. La table des dates du zodiaque donne les ingrès tropicaux du Soleil en UTC au lieu de traiter les dates du calendrier comme des limites fixes.",
+    "receipt": "Chaque signe tropical couvre 30° de longitude",
+    "linkLabel": "Consulte les ingrès exacts du Soleil",
+    "aliases": [
+      "entrée dans un signe",
+      "changement de signe"
+    ]
+  },
+  "inter-chart-aspect": {
+    "term": "Aspect entre deux thèmes",
+    "definition": "Un aspect entre deux thèmes relie un astre d’un thème natal à un astre d’un autre. Ce site teste les astres du Soleil à Pluton dans chaque thème, avec la même table d’orbes des aspects majeurs que pour les astres natals, sans les qualifier d’appliquants ou de séparants.",
+    "linkLabel": "Compare les aspects entre deux thèmes",
+    "aliases": [
+      "aspect de synastrie",
+      "aspect interthème"
+    ]
+  },
+  "jupiter": {
+    "term": "Jupiter",
+    "definition": "Jupiter est l’astre du thème associé ici à la croissance, à la confiance, aux occasions, aux croyances et à l’élargissement du champ d’action. Sa position peut décrire où un thème attend plus d’espace et où l’excès demande de la mesure.",
+    "linkLabel": "Lis le guide de Jupiter"
+  },
+  "leo": {
+    "term": "Lion",
+    "definition": "Le Lion est le cinquième signe tropical : il couvre de 120° à un peu moins de 150° de longitude zodiacale. C’est un signe de feu fixe et diurne, gouverné par le Soleil dans la table moderne comme dans la table classique.",
+    "linkLabel": "Lis le guide du Lion"
+  },
+  "libra": {
+    "term": "Balance",
+    "definition": "La Balance est le septième signe tropical : elle couvre de 180° à un peu moins de 210° de longitude zodiacale. C’est un signe d’air cardinal et diurne, gouverné par Vénus dans la table moderne comme dans la table classique.",
+    "linkLabel": "Lis le guide de la Balance"
+  },
+  "local-mean-time": {
+    "term": "Heure locale moyenne",
+    "definition": "L’heure locale moyenne est une heure civile fondée sur le Soleil moyen à la longitude d’un lieu, en usage avant que les fuseaux horaires standard se généralisent. Pour une naissance antérieure à l’adoption d’une heure légale à cet endroit, ce site calcule l’heure locale moyenne du lieu de naissance à partir de sa longitude, plutôt que de te demander un décalage UTC à saisir à la main.",
+    "linkLabel": "Lis la méthode pour l’heure",
+    "aliases": [
+      "temps moyen local",
+      "heure solaire moyenne"
+    ]
+  },
+  "luminary": {
+    "term": "Luminaire",
+    "definition": "« Luminaire » est le nom que l’astrologie donne à la fois au Soleil et à la Lune. Ce site accorde aux aspects qui impliquent l’un des deux luminaires un orbe natal plus large qu’au même aspect entre deux autres astres.",
+    "linkLabel": "Lis les guides des planètes",
+    "aliases": [
+      "luminaires"
+    ]
+  },
+  "lunar-eclipse": {
+    "term": "Éclipse de Lune",
+    "definition": "Une éclipse de Lune se produit à la pleine Lune, quand la Lune traverse l’ombre de la Terre. Elle est visible depuis la face nocturne de la Terre quand la Lune est au-dessus de l’horizon.",
+    "linkLabel": "Consulte les prochaines éclipses de Lune",
+    "aliases": [
+      "éclipse lunaire"
+    ]
+  },
+  "lunar-nodes": {
+    "term": "Nœuds lunaires",
+    "definition": "Les nœuds lunaires sont les deux points où l’orbite de la Lune croise l’écliptique. Ce site calcule le Nœud Nord vrai et en déduit le Nœud Sud, exactement opposé, mais les exclut tous deux de la recherche d’aspects natals et de synastrie.",
+    "linkLabel": "Lis la méthode des nœuds",
+    "aliases": [
+      "nœuds de la Lune",
+      "axe des nœuds",
+      "noeuds lunaires"
+    ]
+  },
+  "lunation": {
+    "term": "Lunaison",
+    "definition": "Une lunaison est le cycle qui va d’une nouvelle Lune à la suivante, ou une nouvelle ou pleine Lune précise dans ce cycle. Les éclipses sont des lunaisons qui se produisent assez près des nœuds lunaires pour que le Soleil, la Terre et la Lune s’alignent.",
+    "linkLabel": "Consulte le cycle lunaire",
+    "aliases": [
+      "lunaisons",
+      "cycle lunaire"
+    ]
+  },
+  "major-aspect": {
+    "term": "Aspect majeur",
+    "definition": "« Aspect majeur » désigne collectivement la conjonction, le sextile, le carré, le trigone et l’opposition. Ce sont les seuls types d’aspects utilisés dans les calculs natals et de synastrie de ce site.",
+    "linkLabel": "Compare les cinq aspects",
+    "aliases": [
+      "aspects majeurs",
+      "aspects ptoléméens"
+    ]
+  },
+  "mars": {
+    "term": "Mars",
+    "definition": "Mars est l’astre du thème associé ici à l’action, à l’affirmation, au conflit, à l’appétit et à l’usage de la force. Sa position décrit comment l’énergie démarre, pousse, se défend et se dépense.",
+    "linkLabel": "Lis le guide de Mars"
+  },
+  "mercury": {
+    "term": "Mercure",
+    "definition": "Mercure est l’astre du thème associé ici à l’attention, au langage, à l’apprentissage, aux messages et aux échanges. Son signe décrit le style, et sa maison situe l’endroit où ces processus sont les plus actifs quand l’heure de naissance est connue.",
+    "linkLabel": "Lis le guide de Mercure"
+  },
+  "midheaven": {
+    "term": "Milieu du Ciel (MC)",
+    "plainDefinition": "Un angle du thème associé à la vie publique et à l’orientation, souvent abrégé en MC.",
+    "definition": "Le Milieu du Ciel est le point de l’écliptique où le méridien local atteint la moitié supérieure du thème. C’est un angle associé à l’orientation publique, mais dans le système des signes entiers il ne coïncide pas forcément avec la cuspide de la maison 10.",
+    "linkLabel": "Calcule le Milieu du Ciel",
+    "aliases": [
+      "milieu du ciel",
+      "mi-ciel"
+    ]
+  },
+  "modality": {
+    "term": "Modalité",
+    "plainDefinition": "Une famille de signes (cardinal, fixe ou mutable) qui décrit leur façon de commencer, de maintenir ou de s’adapter.",
+    "definition": "La modalité classe les signes selon leur façon d’aborder une saison : les signes cardinaux l’ouvrent, les signes fixes la maintiennent et les signes mutables assurent la transition. Chaque modalité compte un signe de chaque élément.",
+    "linkLabel": "Compare les modalités des signes",
+    "aliases": [
+      "modalités",
+      "quadruplicité",
+      "qualité",
+      "mode"
+    ]
+  },
+  "modern-ruler": {
+    "term": "Maître moderne",
+    "definition": "Un maître moderne est la planète attribuée à un signe après la découverte d’Uranus, de Neptune et de Pluton. Sur ce site, ces attributions ne diffèrent de la table classique que pour le Verseau, les Poissons et le Scorpion.",
+    "linkLabel": "Compare les maîtres des signes",
+    "aliases": [
+      "maîtrise moderne"
+    ]
+  },
+  "moon": {
+    "term": "Lune",
+    "definition": "La Lune est le satellite naturel de la Terre et le plus rapide des deux luminaires de l’astrologie. Dans les lectures de ce site, sa position décrit la régulation émotionnelle, les habitudes, la mémoire et ce qui crée un sentiment de sécurité.",
+    "receipt": "La Lune avance d’environ 13° par jour",
+    "linkLabel": "Lis le guide de la Lune"
+  },
+  "moon-phase": {
+    "term": "Phase de la Lune",
+    "definition": "La phase de la Lune décrit le cycle d’éclairement créé par la relation angulaire changeante entre le Soleil et la Lune, vus depuis la Terre. Ce site calcule la phase pour un moment saisi ; le lieu ne sert qu’à convertir ce moment depuis l’heure locale.",
+    "linkLabel": "Calcule une phase de la Lune",
+    "aliases": [
+      "phase lunaire",
+      "phases de la Lune"
+    ]
+  },
+  "moon-sign": {
+    "term": "Signe lunaire",
+    "definition": "Le signe lunaire est le signe tropical où se trouve la Lune à un instant donné. Comme la Lune avance vite, l’heure de naissance peut changer la réponse un jour où elle passe d’un signe à l’autre.",
+    "linkLabel": "Calcule ton signe lunaire",
+    "aliases": [
+      "signe de la Lune",
+      "Lune natale"
+    ]
+  },
+  "mutable": {
+    "term": "Mutable",
+    "plainDefinition": "La modalité associée à l’adaptation, à la transition et au changement.",
+    "definition": "La modalité mutable est celle des Gémeaux, de la Vierge, du Sagittaire et des Poissons. Ces quatre signes ferment les saisons tropicales et se lisent à travers l’ajustement et la transition.",
+    "aliases": [
+      "signes mutables",
+      "modalité mutable",
+      "signes doubles"
+    ]
+  },
+  "natural-house": {
+    "term": "Maison naturelle",
+    "definition": "La correspondance entre signes et maisons, souvent appelée schéma des « maisons naturelles », est un outil pédagogique moderne qui associe le Bélier à la maison 1, le Taureau à la maison 2, et ainsi de suite. Ce n’est pas une table de maîtrises traditionnelle, et elle ne détermine jamais les maisons d’un thème natal calculé.",
+    "linkLabel": "Lis les guides des maisons",
+    "aliases": [
+      "maisons naturelles",
+      "zodiaque naturel"
+    ]
+  },
+  "neptune": {
+    "term": "Neptune",
+    "definition": "Neptune est l’astre du thème associé ici à l’imagination, à l’idéalisation, à la dispersion, à l’aspiration et aux limites floues. Il sert de maître moderne aux Poissons, tandis que Jupiter reste le maître classique du signe.",
+    "linkLabel": "Lis le guide de Neptune"
+  },
+  "new-moon": {
+    "term": "Nouvelle Lune",
+    "definition": "La nouvelle Lune se produit quand le Soleil et la Lune ont la même longitude écliptique géocentrique. La Lune est alors proche du Soleil dans le ciel, et une éclipse de Soleil n’est possible que si l’alignement se fait aussi près d’un nœud.",
+    "linkLabel": "Consulte la phase actuelle de la Lune",
+    "aliases": [
+      "nouvelles Lunes"
+    ]
+  },
+  "night-sign": {
+    "term": "Signe nocturne",
+    "definition": "Un signe nocturne appartient à la moitié tournée vers l’intérieur dans l’alternance des polarités du zodiaque. Le Taureau, le Cancer, la Vierge, le Scorpion, le Capricorne et les Poissons forment ce groupe.",
+    "aliases": [
+      "signes nocturnes",
+      "signe négatif"
+    ]
+  },
+  "ninth-house": {
+    "term": "Maison 9",
+    "definition": "La maison 9 couvre les voyages lointains, les études supérieures, le droit, l’édition, la religion et les cadres qui donnent du sens. Elle fait face à la maison 3 et élargit les faits locaux à des systèmes plus vastes.",
+    "linkLabel": "Lis le guide de la maison 9",
+    "aliases": [
+      "neuvième maison",
+      "maison IX"
+    ]
+  },
+  "no-time-chart": {
+    "term": "Thème sans heure",
+    "definition": "Un thème sans heure est le thème réduit utilisé quand l’heure de naissance est inconnue. Ce site prend midi, heure locale, pour les positions des astres et omet les angles et les maisons plutôt que d’afficher des valeurs incertaines.",
+    "linkLabel": "Calcule un thème",
+    "aliases": [
+      "thème sans heure de naissance",
+      "heure de naissance inconnue"
+    ]
+  },
+  "north-node": {
+    "term": "Nœud Nord",
+    "plainDefinition": "Un point calculé où l’orbite de la Lune croise la trajectoire apparente du Soleil, souvent lu comme une direction de croissance plutôt que comme un destin fixé.",
+    "definition": "Le Nœud Nord est l’intersection ascendante où l’orbite de la Lune passe du sud au nord de l’écliptique. Ce site calcule sa position vraie et instantanée, et place le Nœud Sud à l’opposé.",
+    "aliases": [
+      "nœud ascendant",
+      "tête du Dragon",
+      "noeud nord"
+    ]
+  },
+  "opposition": {
+    "term": "Opposition",
+    "plainDefinition": "Un aspect de 180° qui place deux points du thème face à face.",
+    "definition": "Une opposition place deux astres du thème face à face, de part et d’autre du zodiaque. Sa distance angulaire exacte est de 180°, et ce site la lit à travers la polarité, la rencontre et les exigences concurrentes.",
+    "receipt": "Exact à 180° · orbe natal ≤ 8° · avec le Soleil ou la Lune ≤ 10°",
+    "linkLabel": "Lis le guide de l’opposition",
+    "aliases": [
+      "opposé",
+      "opposée",
+      "oppositions"
+    ]
+  },
+  "orb": {
+    "term": "Orbe",
+    "plainDefinition": "L’écart entre un aspect et son angle exact ; plus l’orbe est petit, plus l’aspect est serré.",
+    "definition": "Un orbe est l’écart entre la distance angulaire actuelle d’un aspect et son angle exact. Ce site utilise des limites propres à chaque aspect pour les thèmes natals, et une limite de 3° pour les transits actifs.",
+    "receipt": "Orbe des transits actifs ≤ 3°",
+    "linkLabel": "Consulte les transits actifs",
+    "aliases": [
+      "orbes",
+      "orbe d’un aspect"
+    ]
+  },
+  "out-of-bounds": {
+    "term": "Hors limites",
+    "definition": "Un astre est hors limites quand sa déclinaison dépasse ±23,44°, c’est-à-dire plus loin au nord ou au sud de l’équateur céleste que le Soleil ne s’en écarte jamais. La Lune et Mercure y arrivent le plus souvent, Vénus et Mars moins souvent, et le Soleil jamais, puisque cette limite est sa propre trajectoire. La vue en trois dimensions de la page du thème astral signale tout astre situé hors des cercles limites.",
+    "receipt": "Hors limites quand |déclinaison| > 23,44°",
+    "linkLabel": "Lis ce que veut dire hors limites",
+    "aliases": [
+      "hors des limites",
+      "hors bornes"
+    ]
+  },
+  "outer-planets": {
+    "term": "Planètes lointaines",
+    "definition": "Les planètes lointaines forment le groupe astrologique d’Uranus, de Neptune et de Pluton. Leur mouvement lent rend leur position en signe largement générationnelle, tandis que leur maison et leurs aspects exacts rendent leur rôle plus propre à chaque thème.",
+    "linkLabel": "Lis les guides des planètes",
+    "aliases": [
+      "planètes transsaturniennes",
+      "planètes extérieures",
+      "planètes lentes"
+    ]
+  },
+  "parallel": {
+    "term": "Parallèle",
+    "definition": "Un parallèle relie deux astres de même déclinaison situés du même côté de l’équateur céleste, et la pratique traditionnelle le lit à peu près comme une conjonction. Comme il mesure la hauteur par rapport à l’équateur et non la position sur le tour du zodiaque, un parallèle peut relier deux astres situés à une demi-roue l’un de l’autre, sans aucun aspect en longitude. Ce site signale les parallèles à moins de 1° de l’exactitude, ou de 1,5° quand le Soleil ou la Lune fait partie de la paire.",
+    "receipt": "Déclinaisons du même côté à 1° près · 1,5° avec le Soleil ou la Lune",
+    "linkLabel": "Lis comment fonctionnent les parallèles",
+    "aliases": [
+      "parallèles",
+      "aspect de déclinaison"
+    ]
+  },
+  "partile": {
+    "term": "Aspect partile",
+    "definition": "« Partile » qualifie traditionnellement un aspect exact ou presque exact, avec un usage qui varie selon les écoles. Comme les traditions fixent ce seuil différemment, ce site donne l’orbe réel au lieu de qualifier un aspect de partile.",
+    "aliases": [
+      "partile"
+    ]
+  },
+  "personal-planets": {
+    "term": "Planètes personnelles",
+    "definition": "Les planètes personnelles sont un regroupement pratique du Soleil, de la Lune, de Mercure, de Vénus et de Mars dans l’interprétation d’un thème. Leurs positions décrivent la couche la plus rapide et la plus individuelle du thème, même si cette étiquette relève de l’interprétation et non de l’astronomie.",
+    "linkLabel": "Lis les guides des planètes",
+    "aliases": [
+      "planètes rapides"
+    ]
+  },
+  "pisces": {
+    "term": "Poissons",
+    "definition": "Les Poissons sont le douzième signe tropical : ils couvrent de 330° à un peu moins de 360° de longitude zodiacale. C’est un signe d’eau mutable et nocturne, gouverné par Neptune dans la table moderne et par Jupiter dans la table classique.",
+    "linkLabel": "Lis le guide des Poissons"
+  },
+  "placement": {
+    "term": "Placement",
+    "plainDefinition": "Une planète dans un signe, à un degré précis et, quand l’heure de naissance est connue, dans une maison.",
+    "definition": "Un placement est un astre du thème situé par son signe et son degré, et par sa maison quand l’heure et le lieu sont connus. Une expression comme « Vénus en Taureau » nomme l’astre et la partie signe de ce résultat.",
+    "linkLabel": "Parcours les guides des placements",
+    "aliases": [
+      "placements",
+      "position",
+      "positions"
+    ]
+  },
+  "placidus": {
+    "term": "Placidus",
+    "plainDefinition": "Un système de maisons qui utilise ton heure et ton lieu de naissance exacts pour créer des maisons de tailles différentes.",
+    "definition": "Placidus divise les maisons au moyen de demi-arcs fondés sur le temps, si bien que ses cuspides intermédiaires varient avec la latitude et l’heure de naissance. Ce site revient aux maisons en signes entiers à l’intérieur du cercle polaire, là où la latitude absolue atteint ou dépasse 90° moins l’obliquité (environ 66,56°) et où le calcul de Placidus n’est pas défini.",
+    "receipt": "Repli polaire : |latitude| ≥ 90° − ε (environ 66,56°)",
+    "linkLabel": "Utilise les maisons Placidus",
+    "aliases": [
+      "maisons Placidus",
+      "système Placidus"
+    ]
+  },
+  "planet": {
+    "term": "Planète",
+    "definition": "« Planète » est le nom générique donné dans un thème à un corps en mouvement dont la position zodiacale est calculée, même si l’astrologie range par convention le Soleil et la Lune dans la même liste. Ce site calcule les positions du Soleil à Pluton et des deux nœuds lunaires, mais pas celles de Chiron ni des astéroïdes.",
+    "linkLabel": "Lis les guides des planètes",
+    "aliases": [
+      "planètes"
+    ]
+  },
+  "pluto": {
+    "term": "Pluton",
+    "definition": "Pluton est l’astre du thème associé ici au pouvoir, à la compulsion, à l’élimination et aux lents changements de structure. Il sert de maître moderne au Scorpion, tandis que Mars reste le maître classique du signe.",
+    "linkLabel": "Lis le guide de Pluton"
+  },
+  "polar-fallback": {
+    "term": "Repli polaire",
+    "definition": "Le repli polaire est le passage de Placidus aux maisons en signes entiers là où le calcul des cuspides de Placidus ne peut pas aboutir. Ce site l’applique à l’intérieur du cercle polaire, là où la latitude absolue atteint ou dépasse 90° moins l’obliquité, et aussi quand le calcul des cuspides circumpolaires dégénère.",
+    "receipt": "Repli quand |latitude| ≥ 90° − ε ou quand le calcul des cuspides n’est pas défini",
+    "linkLabel": "Lis les options de système de maisons"
+  },
+  "polarity": {
+    "term": "Polarité",
+    "definition": "La polarité répartit les signes en groupes diurnes et nocturnes qui alternent, appelés aussi positifs et négatifs dans certains textes. Ce site emploie les mots diurne et nocturne pour ne traiter aucune des deux moitiés comme meilleure ou pire.",
+    "linkLabel": "Compare les polarités des signes",
+    "aliases": [
+      "polarités"
+    ]
+  },
+  "precession": {
+    "term": "Précession",
+    "definition": "La précession est le lent changement d’orientation de l’axe de rotation de la Terre, qui déplace les équinoxes par rapport aux étoiles. C’est pour cette raison que les référentiels tropical et sidéral du zodiaque ne restent pas alignés.",
+    "linkLabel": "Lis la méthode de calcul",
+    "aliases": [
+      "précession des équinoxes"
+    ]
+  },
+  "progression": {
+    "term": "Progression",
+    "plainDefinition": "Une technique de datation symbolique qui fait avancer un thème astral selon une règle donnée.",
+    "definition": "Une progression fait avancer un thème natal selon une règle de temps symbolique, au lieu d’utiliser directement les positions du ciel à la date visée. Ce site ne calcule pas de thèmes progressés.",
+    "aliases": [
+      "progressions",
+      "thème progressé"
+    ]
+  },
+  "quadrant": {
+    "term": "Quadrant",
+    "definition": "Un quadrant est l’une des quatre régions du thème délimitées par l’axe ascendant-descendant et l’axe Milieu du Ciel-Fond du Ciel. Les systèmes de maisons par quadrants, comme Placidus, divisent chacune de ces régions en trois maisons.",
+    "aliases": [
+      "quadrants"
+    ]
+  },
+  "retrograde-loop": {
+    "term": "Boucle rétrograde",
+    "definition": "Une boucle rétrograde est la trajectoire apparente d’un astre sur une portion de longitude zodiacale, quand il ralentit, repart en arrière puis reprend son mouvement direct. Elle peut créer deux ou trois contacts exacts avec le même point natal au sein d’un même transit plus large.",
+    "linkLabel": "Consulte les périodes rétrogrades"
+  },
+  "retrograde": {
+    "term": "Mouvement rétrograde",
+    "plainDefinition": "Une période où une planète semble reculer vue depuis la Terre ; son orbite, elle, n’a pas changé de sens.",
+    "definition": "Le mouvement rétrograde signifie que la longitude zodiacale géocentrique apparente d’un astre diminue pendant un temps, bien que l’orbite physique de l’astre n’ait pas changé de sens. La boucle peut faire passer un transit plusieurs fois sur le même point natal.",
+    "linkLabel": "Consulte les périodes rétrogrades",
+    "aliases": [
+      "rétrograde",
+      "rétrogradation",
+      "planète rétrograde"
+    ]
+  },
+  "return": {
+    "term": "Retour",
+    "definition": "Un retour se produit quand un astre en transit atteint la longitude zodiacale qu’il occupait dans un thème natal. Le mouvement rétrograde peut produire plusieurs passages exacts, qui restent des instants de retour distincts.",
+    "linkLabel": "Calcule un retour de Saturne",
+    "aliases": [
+      "retours",
+      "révolution"
+    ]
+  },
+  "rising-sign": {
+    "term": "Signe ascendant",
+    "plainDefinition": "Le signe qui se levait à l’est au moment de ta naissance ; il dépend d’une heure et d’un lieu précis.",
+    "definition": "Le signe ascendant est le signe tropical où se trouve l’ascendant. Il change avec l’heure locale et le lieu, donc une date seule ne suffit pas à l’établir.",
+    "linkLabel": "Calcule ton signe ascendant",
+    "aliases": [
+      "ascendant",
+      "signe de l’ascendant"
+    ]
+  },
+  "rulership": {
+    "term": "Maîtrise",
+    "definition": "La maîtrise est la convention qui attribue une ou plusieurs planètes à chaque signe du zodiaque. Ce site affiche les maîtres modernes et classiques, et utilise la table classique pour le maître du thème et les décans.",
+    "linkLabel": "Compare les tables des maîtrises",
+    "aliases": [
+      "maîtrises",
+      "maître",
+      "maîtres des signes"
+    ]
+  },
+  "sagittarius": {
+    "term": "Sagittaire",
+    "definition": "Le Sagittaire est le neuvième signe tropical : il couvre de 240° à un peu moins de 270° de longitude zodiacale. C’est un signe de feu mutable et diurne, gouverné par Jupiter dans la table moderne comme dans la table classique.",
+    "linkLabel": "Lis le guide du Sagittaire"
+  },
+  "saturn": {
+    "term": "Saturne",
+    "definition": "Saturne est l’astre du thème associé ici aux limites, à la structure, au devoir, au retard, au savoir-faire et à la responsabilité. Sa position natale fournit la longitude qui sert à calculer un retour de Saturne exact.",
+    "linkLabel": "Lis le guide de Saturne"
+  },
+  "saturn-return": {
+    "term": "Retour de Saturne",
+    "definition": "Un retour de Saturne est un passage exact de Saturne en transit sur la longitude zodiacale de Saturne natal. Ce site garde séparés les passages directs et rétrogrades au lieu de réduire à une seule date un retour en plusieurs passages.",
+    "linkLabel": "Calcule ton retour de Saturne",
+    "aliases": [
+      "révolution de Saturne"
+    ]
+  },
+  "scorpio": {
+    "term": "Scorpion",
+    "definition": "Le Scorpion est le huitième signe tropical : il couvre de 210° à un peu moins de 240° de longitude zodiacale. C’est un signe d’eau fixe et nocturne, gouverné par Pluton dans la table moderne et par Mars dans la table classique.",
+    "linkLabel": "Lis le guide du Scorpion"
+  },
+  "second-house": {
+    "term": "Maison 2",
+    "definition": "La maison 2 couvre les ressources personnelles, les biens, les revenus et les critères qui servent à décider de ce qui mérite d’être gardé. Elle fait face à la maison 8, qui traite des ressources et des engagements partagés.",
+    "linkLabel": "Lis le guide de la maison 2",
+    "aliases": [
+      "deuxième maison",
+      "maison II"
+    ]
+  },
+  "sect": {
+    "term": "Secte",
+    "definition": "La secte classe les thèmes en deux groupes, naissances de jour et naissances de nuit, selon que le Soleil était au-dessus ou au-dessous de l’horizon au moment de la naissance. La tradition répartit les planètes selon les mêmes moitiés : le Soleil, Jupiter et Saturne appartiennent au jour ; la Lune, Vénus et Mars, à la nuit. Le groupe qui correspond au thème est dit en secte. Mercure prend la moitié dans laquelle il se lève. La secte demande une heure et un lieu de naissance, parce qu’elle a besoin d’un horizon.",
+    "receipt": "Thème diurne quand la hauteur du Soleil à la naissance est de 0° ou plus",
+    "linkLabel": "Lis comment fonctionne la secte",
+    "aliases": [
+      "thème diurne",
+      "thème nocturne",
+      "thème de jour",
+      "thème de nuit"
+    ]
+  },
+  "sect-light": {
+    "term": "Luminaire de la secte",
+    "definition": "Le luminaire de la secte est celui qui correspond à la secte du thème : le Soleil quand la naissance a lieu de jour, la Lune quand elle a lieu de nuit. La pratique traditionnelle lui donne le premier poids parmi les dix astres. La vue en trois dimensions de la page du thème astral entoure d’un cercle le luminaire qui tient ce rôle.",
+    "receipt": "Le Soleil de jour · la Lune de nuit",
+    "linkLabel": "Lis comment fonctionne le luminaire de la secte",
+    "aliases": [
+      "lumière de la secte",
+      "luminaire de secte"
+    ]
+  },
+  "separating": {
+    "term": "Aspect séparant",
+    "plainDefinition": "Un aspect qui s’éloigne de son angle exact.",
+    "definition": "Un aspect est séparant quand le même test, qui projette les vitesses 0,02 jour en avant, ne réduit pas son écart à l’angle exact. Cela décrit le sens du mouvement et ne dit pas si l’aspect est assez fort pour être retenu.",
+    "aliases": [
+      "aspect en séparation",
+      "séparation"
+    ]
+  },
+  "seventh-house": {
+    "term": "Maison 7",
+    "definition": "La maison 7 couvre les relations à deux, les accords, la négociation et l’opposition déclarée. Elle fait face à la maison 1 sur l’axe ascendant-descendant.",
+    "linkLabel": "Lis le guide de la maison 7",
+    "aliases": [
+      "septième maison",
+      "maison VII"
+    ]
+  },
+  "sextile": {
+    "term": "Sextile",
+    "plainDefinition": "Un aspect de 60°, lu comme une occasion de coopérer pour deux parties du thème.",
+    "definition": "Un sextile place deux astres du thème à deux signes d’écart dans la géométrie du zodiaque. Sa distance angulaire exacte est de 60°, et ce site le lit comme une ouverture qui demande encore de s’impliquer.",
+    "receipt": "Exact à 60° · orbe natal ≤ 4° · avec le Soleil ou la Lune ≤ 5°",
+    "linkLabel": "Lis le guide du sextile",
+    "aliases": [
+      "sextiles"
+    ]
+  },
+  "sidereal-zodiac": {
+    "term": "Zodiaque sidéral",
+    "definition": "Un zodiaque sidéral garde ses signes alignés sur une référence stellaire choisie, grâce à un décalage souvent appelé ayanamsha. Ce site ne calcule pas de thèmes sidéraux ; ses positions sont tropicales.",
+    "aliases": [
+      "astrologie sidérale",
+      "ayanamsa"
+    ]
+  },
+  "sixth-house": {
+    "term": "Maison 6",
+    "definition": "La maison 6 couvre le travail quotidien, l’entretien, les habitudes de santé, le service et les systèmes qui font tourner la vie. Elle fait face à la maison 12, et oppose l’entretien visible au retrait et à ce qui se passe hors de l’attention ordinaire.",
+    "linkLabel": "Lis le guide de la maison 6",
+    "aliases": [
+      "sixième maison",
+      "maison VI"
+    ]
+  },
+  "solar-eclipse": {
+    "term": "Éclipse de Soleil",
+    "definition": "Une éclipse de Soleil se produit à la nouvelle Lune, quand la Lune passe entre la Terre et le Soleil d’assez près pour cacher le Soleil à une partie de la Terre. Sa visibilité exacte dépend du lieu, même si la lunaison géocentrique a un seul instant UTC.",
+    "linkLabel": "Consulte les prochaines éclipses de Soleil",
+    "aliases": [
+      "éclipse solaire"
+    ]
+  },
+  "solar-return": {
+    "term": "Révolution solaire",
+    "plainDefinition": "Le moment de chaque année où le Soleil revient à sa position exacte dans ton thème natal.",
+    "definition": "La révolution solaire est l’instant exact où le Soleil en transit atteint sa longitude zodiacale natale. Elle tombe en général près de l’anniversaire civil, mais son heure UTC dépend du passage en longitude, et pas du seul calendrier.",
+    "linkLabel": "Lis comment fonctionnent les retours exacts",
+    "aliases": [
+      "retour solaire",
+      "thème de révolution solaire"
+    ]
+  },
+  "south-node": {
+    "term": "Nœud Sud",
+    "plainDefinition": "Le point calculé opposé au Nœud Nord, souvent associé aux schémas familiers et aux forces déjà acquises.",
+    "definition": "Le Nœud Sud est l’intersection descendante de l’orbite lunaire, opposée au Nœud Nord. Ce site le déduit en ajoutant un demi-cercle à la longitude du Nœud Nord vrai.",
+    "receipt": "Nœud Sud = Nœud Nord + 180°",
+    "aliases": [
+      "nœud descendant",
+      "queue du Dragon",
+      "noeud sud"
+    ]
+  },
+  "square": {
+    "term": "Carré",
+    "plainDefinition": "Un aspect de 90°, lu comme une friction qui demande d’agir ou de s’ajuster.",
+    "definition": "Un carré place deux astres du thème à un quart de cercle l’un de l’autre. Sa distance angulaire exacte est de 90°, et ce site le lit comme une friction qui pousse à réagir.",
+    "receipt": "Exact à 90° · orbe natal ≤ 7° · avec le Soleil ou la Lune ≤ 8°",
+    "linkLabel": "Lis le guide du carré",
+    "aliases": [
+      "carrés",
+      "quadrature"
+    ]
+  },
+  "station": {
+    "term": "Station",
+    "plainDefinition": "Le moment où une planète semble s’arrêter avant de passer du mouvement direct au mouvement rétrograde, ou le contraire.",
+    "definition": "Une station est l’instant où la vitesse apparente en longitude passe par zéro, quand un astre change de sens. Le site déduit l’heure des stations du mouvement calculé, et non d’une règle de calendrier fixe.",
+    "linkLabel": "Consulte les stations des planètes",
+    "aliases": [
+      "station directe",
+      "station rétrograde"
+    ]
+  },
+  "stellium": {
+    "term": "Stellium",
+    "plainDefinition": "Un groupe d’au moins trois astres majeurs dans le même signe ou la même maison.",
+    "definition": "Un stellium est une concentration de plusieurs astres du thème dans un signe ou une maison. Ce site signale trois astres ou plus parmi les dix, du Soleil à Pluton, dans un même signe, ou dans une même maison quand les maisons sont disponibles.",
+    "receipt": "Seuil du stellium : 3 astres ou plus, du Soleil à Pluton",
+    "linkLabel": "Repère les stelliums de ton thème",
+    "aliases": [
+      "amas de planètes"
+    ]
+  },
+  "sun": {
+    "term": "Soleil",
+    "definition": "Le Soleil est l’étoile au centre du système solaire et l’un des deux luminaires de l’astrologie. Dans les lectures de ce site, sa position décrit l’identité, la direction et la partie de la vie organisée autour du fait d’être pleinement soi-même.",
+    "linkLabel": "Lis le guide du Soleil"
+  },
+  "sun-sign": {
+    "term": "Signe solaire",
+    "definition": "Le signe solaire est le signe tropical où se trouve le Soleil à un instant donné. Pour un anniversaire proche d’un ingrès, il faut vérifier l’année et l’heure, car la limite ne tombe pas à une date civile fixe.",
+    "linkLabel": "Cherche un anniversaire",
+    "aliases": [
+      "signe astrologique",
+      "signe du Soleil"
+    ]
+  },
+  "synastry": {
+    "term": "Synastrie",
+    "definition": "La synastrie compare les positions de deux thèmes natals en gardant les deux thèmes intacts, au lieu de les fondre en un seul. Ce site calcule les aspects majeurs entre les deux thèmes, du Soleil à Pluton, et les classe par exactitude.",
+    "linkLabel": "Compare deux thèmes astraux",
+    "aliases": [
+      "compatibilité astrologique"
+    ]
+  },
+  "taurus": {
+    "term": "Taureau",
+    "definition": "Le Taureau est le deuxième signe tropical : il couvre de 30° à un peu moins de 60° de longitude zodiacale. C’est un signe de terre fixe et nocturne, gouverné par Vénus dans la table moderne comme dans la table classique.",
+    "linkLabel": "Lis le guide du Taureau"
+  },
+  "tenth-house": {
+    "term": "Maison 10",
+    "definition": "La maison 10 couvre la vocation, la réputation, l’autorité, les responsabilités et la contribution visible. Elle fait face à la maison 4 : la direction publique y répond aux fondations privées.",
+    "linkLabel": "Lis le guide de la maison 10",
+    "aliases": [
+      "dixième maison",
+      "maison X"
+    ]
+  },
+  "third-house": {
+    "term": "Maison 3",
+    "definition": "La maison 3 couvre les déplacements proches, la communication de tous les jours, les frères et sœurs, les voisins et les premiers apprentissages. Elle fait face à la maison 9, qui élargit le cadre vers le lointain, les croyances et les études avancées.",
+    "linkLabel": "Lis le guide de la maison 3",
+    "aliases": [
+      "troisième maison",
+      "maison III"
+    ]
+  },
+  "time-zone": {
+    "term": "Fuseau horaire",
+    "definition": "Un fuseau horaire est un ensemble de règles d’heure civile qui fait correspondre une date et une heure locales à l’UTC, y compris les changements de décalage passés. Ce site utilise les données de fuseaux horaires de l’IANA, pour que l’heure d’été et les anciens changements de règles soient pris en compte pour le lieu saisi.",
+    "linkLabel": "Lis la méthode des fuseaux horaires",
+    "aliases": [
+      "fuseaux horaires",
+      "heure d’été"
+    ]
+  },
+  "transit": {
+    "term": "Transit",
+    "plainDefinition": "Une planète en mouvement aujourd’hui, comparée à un point fixe d’un thème astral.",
+    "definition": "Un transit compare une position du ciel en mouvement à un point fixe d’un thème natal. Ce site compte un transit comme actif quand un aspect majeur est à moins de 3° de l’exactitude, et peut rechercher l’instant exact du contact en UTC.",
+    "receipt": "Transits actifs à moins de 3° de l’exactitude",
+    "linkLabel": "Suis les transits en cours",
+    "aliases": [
+      "planète en transit"
+    ]
+  },
+  "trine": {
+    "term": "Trigone",
+    "plainDefinition": "Un aspect de 120°, lu comme une connexion fluide entre deux parties du thème.",
+    "definition": "Un trigone place deux astres du thème à quatre signes d’écart dans la géométrie du zodiaque. Sa distance angulaire exacte est de 120°, et ce site le lit comme un canal qui fonctionne en général avec moins de résistance.",
+    "receipt": "Exact à 120° · orbe natal ≤ 7° · avec le Soleil ou la Lune ≤ 8°",
+    "linkLabel": "Lis le guide du trigone",
+    "aliases": [
+      "trigones"
+    ]
+  },
+  "tropical-zodiac": {
+    "term": "Zodiaque tropical",
+    "definition": "Le zodiaque tropical fixe 0° Bélier à l’équinoxe de mars et mesure douze signes égaux à partir de ce point. Ce site calcule des positions tropicales, et non sidérales.",
+    "receipt": "Le Bélier commence à 0° de longitude tropicale",
+    "linkLabel": "Consulte les limites des signes tropicaux",
+    "aliases": [
+      "astrologie tropicale"
+    ]
+  },
+  "true-node": {
+    "term": "Nœud vrai",
+    "definition": "Le nœud vrai suit l’intersection instantanée entre le plan changeant de l’orbite lunaire et l’écliptique. Ce site utilise cette position vraie plutôt qu’un nœud moyen lissé.",
+    "linkLabel": "Lis la méthode des nœuds",
+    "aliases": [
+      "nœud lunaire vrai",
+      "noeud vrai"
+    ]
+  },
+  "twelfth-house": {
+    "term": "Maison 12",
+    "definition": "La maison 12 couvre le retrait, l’isolement, les institutions, les coûts cachés et les schémas qui agissent hors de la conscience immédiate. Elle fait face à la maison 6 : le retrait y répond à l’entretien quotidien.",
+    "linkLabel": "Lis le guide de la maison 12",
+    "aliases": [
+      "douzième maison",
+      "maison XII"
+    ]
+  },
+  "uranus": {
+    "term": "Uranus",
+    "definition": "Uranus est l’astre du thème associé ici à la rupture, à l’indépendance, à l’invention et aux écarts par rapport à un schéma établi. Il sert de maître moderne au Verseau, tandis que Saturne reste le maître classique du signe.",
+    "linkLabel": "Lis le guide d’Uranus"
+  },
+  "utc": {
+    "term": "UTC",
+    "definition": "L’UTC est l’échelle de temps commune qui sert à publier un instant unique et sans ambiguïté dans le monde entier. Ce site convertit l’heure de naissance locale avec les règles historiques des fuseaux horaires, et donne en UTC les événements astronomiques exacts.",
+    "linkLabel": "Lis la méthode pour l’heure",
+    "aliases": [
+      "temps universel coordonné"
+    ]
+  },
+  "venus": {
+    "term": "Vénus",
+    "definition": "Vénus est l’astre du thème associé ici à l’attirance, au goût, à la réciprocité, au plaisir et à la valeur. Sa position décrit ce qui attire une personne et sa façon de négocier la proximité et les préférences.",
+    "linkLabel": "Lis le guide de Vénus"
+  },
+  "virgo": {
+    "term": "Vierge",
+    "definition": "La Vierge est le sixième signe tropical : elle couvre de 150° à un peu moins de 180° de longitude zodiacale. C’est un signe de terre mutable et nocturne, gouverné par Mercure dans la table moderne comme dans la table classique.",
+    "linkLabel": "Lis le guide de la Vierge"
+  },
+  "void-of-course-moon": {
+    "term": "Lune vide de course",
+    "definition": "Selon la règle moderne courante, la Lune est vide de course depuis son dernier aspect majeur exact dans un signe jusqu’à son entrée dans le signe suivant. Les définitions divergent sur les aspects et les astres qui comptent ; ce site utilise les cinq aspects ptoléméens avec les astres du Soleil à Pluton, et donne chaque période vide de course à la minute près.",
+    "linkLabel": "Consulte le calendrier de la Lune vide de course",
+    "aliases": [
+      "Lune hors course",
+      "vide de course"
+    ]
+  },
+  "water": {
+    "term": "Eau",
+    "definition": "L’eau est l’élément attribué au Cancer, au Scorpion et aux Poissons. Dans les lectures de ce site, elle décrit l’importance donnée au ressenti, à l’attachement, à la mémoire et à la perméabilité.",
+    "aliases": [
+      "élément eau",
+      "signes d’eau"
+    ]
+  },
+  "whole-sign-houses": {
+    "term": "Maisons en signes entiers",
+    "plainDefinition": "Un système de maisons dans lequel chaque signe du zodiaque forme une maison complète de 30°.",
+    "definition": "Les maisons en signes entiers font du signe entier de l’ascendant la maison 1, puis attribuent chaque signe suivant à la maison suivante. Chaque maison couvre trente degrés, tandis que l’ascendant et le Milieu du Ciel restent des degrés d’angle distincts dans le thème.",
+    "receipt": "Douze maisons · 30° chacune",
+    "linkLabel": "Utilise les maisons en signes entiers",
+    "aliases": [
+      "signes entiers",
+      "système des signes entiers"
+    ]
+  },
+  "zodiac": {
+    "term": "Zodiaque",
+    "definition": "Le zodiaque est la bande de coordonnées autour de l’écliptique qui sert à décrire où les astres du thème apparaissent en longitude. Ce site le divise en douze signes tropicaux de même taille.",
+    "linkLabel": "Consulte la table du zodiaque"
+  },
+  "zodiac-longitude": {
+    "term": "Longitude zodiacale",
+    "definition": "La longitude zodiacale est la position angulaire mesurée vers l’est le long de l’écliptique à partir de 0° Bélier. Ce site la ramène à l’intervalle qui va de 0° inclus à 360° exclu.",
+    "linkLabel": "Lis la méthode des coordonnées",
+    "aliases": [
+      "longitude écliptique"
+    ]
+  },
+  "zodiac-season": {
+    "term": "Saison zodiacale",
+    "definition": "Une saison zodiacale est la période pendant laquelle le Soleil tropical occupe un signe. Elle commence à un ingrès solaire exact ; cet instant UTC change avec l’année, et le fuseau horaire change sa date civile et son heure locales.",
+    "linkLabel": "Consulte les ingrès exacts du Soleil",
+    "aliases": [
+      "saison astrologique",
+      "saison du signe"
+    ]
+  },
+  "zodiac-sign": {
+    "term": "Signe du zodiaque",
+    "definition": "Un signe du zodiaque est l’une des douze sections égales de la longitude zodiacale. Une position entre dans un signe quand sa longitude franchit la limite de cette section.",
+    "receipt": "Douze signes · 30° chacun",
+    "linkLabel": "Consulte les douze signes",
+    "aliases": [
+      "signe zodiacal",
+      "signes du zodiaque"
+    ]
+  }
+}
