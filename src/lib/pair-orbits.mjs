@@ -3,8 +3,9 @@
  * The separate angle plate measures the actual distance between signs.
  * @param {string} a First sign slug
  * @param {string} b Second sign slug
+ * @param {boolean} [inset] Keep the stars within the chat card.
  */
-export function pairOrbits(a, b) {
+export function pairOrbits(a, b, inset = false) {
   const same = a === b;
   const discs = same ? [{ slug: a, cx: 400 }] : [{ slug: a, cx: 264 }, { slug: b, cx: 536 }];
   const radius = same ? 83 : 68;
@@ -13,6 +14,7 @@ export function pairOrbits(a, b) {
     for (let i = 1; i <= 46; i++) {
       const x = Math.round(400 + Math.sin(i * 37 + k) * 514);
       const y = Math.round(192 + Math.sin(i * i + k) * 199);
+      if (inset && (x < 2 || x > 798 || y < 2 || y > 382)) continue;
       path += `M${x} ${y}h.1`;
     }
     return `<path d="${path}" stroke="white" stroke-opacity="${opacity}" stroke-width="${1 + k * .36}" stroke-linecap="round"/>`;
