@@ -38,7 +38,7 @@ import { backstageCopyMatches } from './consumer-copy-lib.mjs';
 import { publicationClock } from './horoscope-freshness-lib.mjs';
 import { natalAspectsPublished, NATAL_ASPECT_PAIRS } from './natal-aspects-policy.mjs';
 import { PUBLICATION_RECORD_MARKER, chunksWithPublicationRecord } from './publication-record-chunks.mjs';
-import { EXPANSION_FAMILY_IDS, HOROSCOPE_PERIODS, enabledLocalesForPath, publishedLocalesForPath } from '../src/lib/locale-expansion/policy.mjs';
+import { EXPANSION_FAMILY_IDS, HOROSCOPE_PERIODS, enabledLocalesForPath, isHeldPreview, publishedLocalesForPath } from '../src/lib/locale-expansion/policy.mjs';
 import { expansionFamilyPaths } from './i18n-hreflang-policy.mjs';
 import { isHiddenChildPage } from '../src/data/hidden-child-pages.mjs';
 import { pastPagesHidden, pastPagesHiddenFailures } from '../src/lib/indexing/past-pages-hidden.mjs';
@@ -805,7 +805,7 @@ if (await exists(webMcpPath)) {
   for (const file of await htmlFiles(root)) {
     const html = idCache.get(file) ?? await readFile(file, 'utf8');
     const path = `/${relative(root, file).split(sep).join('/').replace(/index\.html$/u, '')}`;
-    const plain = path.replace(/^\/(?:es|pt|fr|it|ru)(?=\/)/u, '');
+    const plain = path.replace(/^\/(?:es|pt|fr|it|ru|tr)(?=\/)/u, '');
     const islands = [...new Set([...html.matchAll(/<astro-island[^>]*component-url="\/_astro\/([A-Za-z0-9_-]+?)\.[A-Za-z0-9_-]+\.js"/gu)]
       .map((match) => match[1]).filter((island) => Object.hasOwn(WEBMCP_ISLAND_TOOLS, island)))];
     const expected = [...new Set(islands.map((island) => WEBMCP_ISLAND_TOOLS[island][plain.split('/')[1]] ?? `none for ${island}`))].sort();
@@ -1785,8 +1785,22 @@ if ([...indexedSearchPaths].some((path) => path === '/ru/' || path.startsWith('/
   fail('i18n: Russian route leaked into the English-only search-index.json');
 }
 for (const absentLocale of ABSENT_LOCALES) {
-  if (await exists(resolve(root, absentLocale))) {
+  if (!(await exists(resolve(root, absentLocale)))) continue;
+  // A staged locale's held pages (docs/i18n/NEW-LOCALE-RUNBOOK.md, step 5, such
+  // as the Turkish birth chart pilot) are built only under
+  // PUBLIC_LOCALE_EXPANSION_PREVIEW. Then the folder may hold those pages and
+  // nothing else, each noindex; an ordinary build leaves no folder at all.
+  const held = new Set(EXPANSION_FAMILY_IDS.flatMap((family) => expansionFamilyPaths(family))
+    .filter((path) => isHeldPreview(absentLocale, path))
+    .map((path) => `/${absentLocale}${path}`));
+  if (!held.size) {
     fail(`i18n: absent /${absentLocale}/ output directory exists`);
+    continue;
+  }
+  for (const file of await htmlFiles(resolve(root, absentLocale))) {
+    const urlPath = `/${relative(root, file).split(sep).join('/').replace(/index\.html$/u, '')}`;
+    if (!held.has(urlPath)) fail(`i18n: absent /${absentLocale}/ output holds ${urlPath}, which is not a held preview page`);
+    else if (!hasNoindex(await readFile(file, 'utf8'))) fail(`i18n: held preview ${urlPath} is not noindex`);
   }
 }
 for (const previewLocale of STAGED_NOINDEX_LOCALES) {

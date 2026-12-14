@@ -1,0 +1,387 @@
+---
+/**
+ * The held Turkish birth chart page, /tr/birth-chart/ (ZOD-533, runbook step 5).
+ *
+ * Built only under PUBLIC_LOCALE_EXPANSION_PREVIEW=tr (or =1): the route is
+ * injected by localeExpansionRoutes() in src/lib/locale-expansion/policy.mjs
+ * while src/data/locale-expansion-publication.json holds tr.birth-chart. Every
+ * build of it is noindex, so it has no hreflang, sitemap entry or alternate.
+ *
+ * Turkish is a staged locale, not a page locale, so this pilot is honest about
+ * the parts that are still English: the shared chrome (Base, navigation,
+ * footer) and the calculator form, whose island can only read a released
+ * catalog. Making either Turkish means adding tr to CATALOG_LOCALES in
+ * src/lib/i18n/core.ts, which the published AI panels bundle byte for byte, so
+ * that waits for the release step. The page's own words, the sample chart and
+ * every number on it are Turkish, inside lang="tr", formatted through
+ * src/lib/locale-expansion/turkish-format.ts.
+ */
+import Base from '../../layouts/Base.astro';
+import ArtFrame from '../../components/ArtFrame.astro';
+import PlanetGlyph from '../../components/PlanetGlyph';
+import ChartCalculator from '../../islands/ChartCalculator';
+import Wheel from '../../lib/wheel/Wheel';
+import birthChartCss from '../../components/localized/LocalizedBirthChart.css?inline';
+import calculatorFirstPaintCss from '../../styles/calculator-first-paint.css?inline';
+import { ART, artSrc, artSrcset } from '../../lib/art';
+import { ENGLISH_ONLY_COPY, t } from '../../lib/i18n';
+import { isExpansionPublished } from '../../lib/locale-expansion/policy.mjs';
+import { TURKISH_BIRTH_CHART_COPY as c, TURKISH_BIRTH_CHART_FAQ as faq } from '../../lib/locale-expansion/birth-chart/tr';
+import {
+  aspectNameTr,
+  bodyNameTr,
+  formatCoordinatesTr,
+  formatDateTr,
+  formatDegreesTr,
+  formatSignDegreeTr,
+  formatTimeTr,
+  houseShortTr,
+  signGuideLinkTr,
+  signNameTr,
+} from '../../lib/locale-expansion/turkish-format';
+import {
+  SAMPLE_ASPECTS,
+  SAMPLE_BIRTH,
+  SAMPLE_HOURS_AFTER_FULL_MOON,
+  SAMPLE_MOON_ALL_DAY,
+  SAMPLE_PLACEMENTS,
+  SAMPLE_RISING,
+  SAMPLE_WHEEL,
+  type SamplePlacement,
+} from '../../lib/sample-chart';
+import '../../styles/calculator.css';
+import '../../styles/explorer.css';
+
+// Releasing this page is a separate decision with its own steps (Turkish
+// chrome, a Turkish form, hreflang and the sitemap); a record that marks it
+// released before those exist fails the build rather than indexing a page
+// with English chrome.
+if (isExpansionPublished('tr', 'birth-chart')) {
+  throw new Error('tr.birth-chart is released, but Turkish is not a page locale yet: release it with the Turkish chrome, not by the record alone');
+}
+
+const PATH = '/tr/birth-chart/';
+const cue = ENGLISH_ONLY_COPY.tr;
+/** A link to an English page keeps its Turkish label and says plainly that the page is English. */
+const english = (path: string) => ({ href: path, hreflang: 'en', title: cue.aria });
+
+const sun = SAMPLE_PLACEMENTS.find((p) => p.body === 'Sun')!;
+const moon = SAMPLE_PLACEMENTS.find((p) => p.body === 'Moon')!;
+const rising = SAMPLE_RISING;
+const chicago = { timeZone: 'America/Chicago' };
+const sampleInstant = new Date(SAMPLE_BIRTH.utc);
+const sampleDate = formatDateTr(sampleInstant, chicago);
+const sampleTime = formatTimeTr(sampleInstant, chicago);
+const coordinates = formatCoordinatesTr(SAMPLE_BIRTH.latitude, SAMPLE_BIRTH.longitude);
+const bodyLabel = (body: string) => (body === 'Rising' ? t('tr', 'rising') : bodyNameTr(body));
+const moonWithoutTime = SAMPLE_MOON_ALL_DAY ? c.moonAllDay(moon.sign.slug) : c.moonTwo;
+
+const bigThree: { label: string; role: string; p: SamplePlacement; text: string }[] = [
+  { label: t('tr', 'sun'), role: c.sunRole, p: sun, text: c.sunText(sun.house) },
+  { label: t('tr', 'moon'), role: c.moonRole, p: moon, text: c.moonText(moon.sign.slug, moon.house) },
+  { label: t('tr', 'rising'), role: c.risingRole, p: rising, text: c.risingText(rising.sign.slug) },
+];
+const shownAspects = SAMPLE_ASPECTS.slice(0, 3);
+const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
+
+/* The anatomy wheel's four numbered parts, placed with the Wheel's own
+   geometry as LocalizedBirthChart.astro places them. */
+const WHEEL_SIZE = 430;
+const PAD = WHEEL_SIZE * 0.05;
+const FRAME = WHEEL_SIZE + PAD * 2;
+const at = (lon: number, radius: number) => {
+  const phi = ((180 + (lon - SAMPLE_WHEEL.asc)) * Math.PI) / 180;
+  return {
+    x: ((WHEEL_SIZE / 2 + radius * WHEEL_SIZE * Math.cos(phi) + PAD) / FRAME) * 100,
+    y: ((WHEEL_SIZE / 2 - radius * WHEEL_SIZE * Math.sin(phi) + PAD) / FRAME) * 100,
+  };
+};
+const boundaryNear = (lon: number) => Math.round(lon / 30) * 30;
+const anatomyMarks = [
+  { n: 1, ...at(boundaryNear(SAMPLE_WHEEL.asc - 125), 0.435) },
+  { n: 2, ...at(boundaryNear(SAMPLE_WHEEL.asc + 185), 0.255) },
+  { n: 3, ...at(moon.lon + 9, 0.31) },
+  { n: 4, ...at(sun.lon, 0.02) },
+];
+
+/* Sign pictures load as one set of twelve, as on every chart page (F-18). */
+const sampleDisc = (slug: string) => `/assets/zodiac-icons/128/${slug}.webp?surface=sample-chart`;
+
+const jsonLd = [
+  {
+    '@type': 'WebApplication',
+    name: 'Ücretsiz doğum haritası',
+    url: `https://zodiacs.org${PATH}`,
+    applicationCategory: 'LifestyleApplication',
+    operatingSystem: 'Web',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    inLanguage: 'tr',
+    isPartOf: { '@id': 'https://zodiacs.org/#site' },
+  },
+  {
+    '@type': 'FAQPage',
+    inLanguage: 'tr',
+    mainEntity: faq.map(({ q, a }) => ({
+      '@type': 'Question',
+      name: q,
+      acceptedAnswer: { '@type': 'Answer', text: a },
+    })),
+  },
+];
+---
+<Base
+  accountSurface
+  clientUi
+  glass
+  localTypography
+  localChromeTypography
+  noindex
+  title={c.title}
+  description={c.description}
+  path={PATH}
+  image="/assets/og/v2/tool/birth-chart.png"
+  imageAlt={c.imageAlt}
+  jsonLd={jsonLd}
+>
+  <style
+    slot="head"
+    is:inline
+    data-zdx-calculator-first-paint
+    set:html={calculatorFirstPaintCss}
+  />
+  <style slot="head" is:inline data-zdx-birth-chart-route set:html={birthChartCss} />
+
+  <div lang="tr" data-locale-pilot="tr">
+    <section class="bc-hero">
+      <div class="kwrap bc-grid">
+        <div class="bc-head">
+          <nav class="bc-crumbs" aria-label={c.crumbs}><span>{t('tr', 'navTools')}</span><span aria-hidden="true">/</span><span aria-current="page">{t('tr', 'birthChart')}</span></nav>
+          <h1 class="bc-title">{c.heading}</h1>
+          <p class="bc-lede">{c.lede}</p>
+          <p class="bc-lede"><small>{c.calculatedInBrowser}</small></p>
+        </div>
+
+        <div class="bc-main" id="bc-form">
+          <p class="bc-where"><small>{c.formSeam}</small></p>
+          <div lang="en">
+            <ChartCalculator mode="full" locale="en" toggleBelowTime client:idle />
+          </div>
+          <noscript>
+            <p>{c.noscript}</p>
+          </noscript>
+        </div>
+
+        <aside class="bc-aside" aria-label={c.sample} data-sample-set>
+          <figure class="bc-proof">
+            <div class="bc-proof__top">
+              <span class="pill">{c.sample}</span>
+              <span class="kfacts"><span>{sampleDate}</span><span class="bc-proof__time">{sampleTime}</span><span>{c.place}</span></span>
+            </div>
+            <div class="bc-proof__wheel bc-wheel">
+              <Wheel {...SAMPLE_WHEEL} size={WHEEL_SIZE} deferIcons ariaLabel={c.sampleWheel} />
+            </div>
+            <div class="bc-proof__b3">
+              {bigThree.map(({ label, p }) => (
+                <div>
+                  <img class="bc-disc" data-src={sampleDisc(p.sign.slug)} width="34" height="34" alt="" decoding="async" />
+                  <span><small>{label}</small><b>{signNameTr(p.sign.slug)}</b><span class="bc-mono">{formatSignDegreeTr(p.lon)}</span></span>
+                </div>
+              ))}
+            </div>
+          </figure>
+          <p class="bc-proof__cap">
+            <b>{c.proofLead}</b>
+            {SAMPLE_HOURS_AFTER_FULL_MOON !== null && ` ${c.fullMoon(SAMPLE_HOURS_AFTER_FULL_MOON)}`}
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="kwrap bc-section bc-what" data-sample-set>
+      <div class="section-head">
+        <span class="kicker">{c.whatKicker}</span>
+        <h2 class="h-2">{c.whatTitle}</h2>
+        <p>{c.whatLede}</p>
+      </div>
+
+      <div class="bc-b3cards">
+        {bigThree.map(({ label, role, p, text }, index) => (
+          <article class:list={['kcard', 'bc-b3card', index === 0 && 'bc-b3card--sun']} style={`--sign:${p.sign.hue}`}>
+            <div class="bc-b3card__top"><img class="bc-disc" data-src={sampleDisc(p.sign.slug)} width="46" height="46" alt="" decoding="async" /><div><small>{label} · {role}</small><b>{signNameTr(p.sign.slug)}</b></div><span class="bc-mono">{houseShortTr(p.house)}</span></div>
+            <p>{text}</p>
+            <a class="textlink" {...english(`/${p.sign.slug}/`)}>{signGuideLinkTr(p.sign.slug)}{cue.suffix} <span class="arr" aria-hidden="true">→</span></a>
+          </article>
+        ))}
+      </div>
+
+      <div class="kpanel bc-anat">
+        <div class="bc-anat__wheel bc-wheel">
+          <Wheel {...SAMPLE_WHEEL} size={WHEEL_SIZE} deferIcons ariaLabel={c.sampleWheel} />
+          {anatomyMarks.map((mark) => (
+            <span class="bc-anat__mark" style={`left:${mark.x.toFixed(2)}%;top:${mark.y.toFixed(2)}%`} aria-hidden="true">{mark.n}</span>
+          ))}
+        </div>
+        <div>
+          <div class="bc-pos-head">
+            <h3 class="h-4">{c.positions}</h3>
+            <span class="kfacts"><span>{coordinates}</span><span>{t('tr', 'wholeSignHouses')}</span></span>
+          </div>
+          <div class="bc-pos-scroll">
+            <table class="bc-pos">
+              <thead><tr><th scope="col">{t('tr', 'body')}</th><th scope="col">{t('tr', 'sign')}</th><th scope="col">{c.degree}</th><th scope="col">{t('tr', 'house')}</th></tr></thead>
+              <tbody>
+                {[...SAMPLE_PLACEMENTS, rising].map((p) => (
+                  <tr class:list={[p.body === 'Sun' && 'is-on', p.body === 'Rising' && 'is-asc']} style={`--sign:${p.sign.hue}`}>
+                    <th scope="row">
+                      {p.body === 'Rising' ? <span class="bc-pos__ac" aria-hidden="true">AC</span> : <PlanetGlyph body={p.body} size={15} class="bc-pos__g" />}
+                      {bodyLabel(p.body)}
+                    </th>
+                    <td><span class="bc-pos__sign"><img class="bc-disc" data-src={sampleDisc(p.sign.slug)} width="20" height="20" alt="" decoding="async" />{signNameTr(p.sign.slug)}</span></td>
+                    <td class="bc-mono">{formatSignDegreeTr(p.lon)}{p.retrograde && <span class="bc-pos__rx" title={c.retrograde}> ℞<span class="sr-only"> {c.retrograde}</span></span>}</td>
+                    <td class="bc-pos__h">{p.house}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <ul class="bc-asp" role="list" aria-label={c.aspects}>
+            {shownAspects.map((aspect) => (
+              <li class="pill">
+                <PlanetGlyph body={aspect.a} size={14} title={bodyNameTr(aspect.a)} />
+                {aspectNameTr(aspect.type)}
+                <PlanetGlyph body={aspect.b} size={14} title={bodyNameTr(aspect.b)} />
+                <i>{formatDegreesTr(aspect.orb)}</i>
+              </li>
+            ))}
+            {moreAspects > 0 && <li class="pill">{c.more(moreAspects)}</li>}
+          </ul>
+        </div>
+      </div>
+
+      <ol class="bc-notes" role="list">
+        {c.notes.map(([title, text], index) => (
+          <li><span class="bc-notes__n" aria-hidden="true">{index + 1}</span><h3 class="h-4">{title}</h3><p>{text}</p></li>
+        ))}
+      </ol>
+    </section>
+
+    <div class="kwrap"><hr class="rule" /></div>
+
+    <section class="kwrap bc-section bc-nt" id="no-time" data-sample-set>
+      <div>
+        <ArtFrame
+          class="bc-nt__art"
+          src={artSrc('half-moon')}
+          srcset={artSrcset('half-moon')}
+          sizes="(min-width: 960px) 560px, calc(100vw - 40px)"
+          width={ART['half-moon'].width}
+          height={ART['half-moon'].height}
+          alt=""
+          focus="72% 50%"
+        />
+      </div>
+      <div>
+        <span class="kicker">{c.ntKicker}</span>
+        <h2 class="h-2">{c.ntTitle}</h2>
+        <p class="klede bc-nt__lede">{c.ntLede}</p>
+        <div class="bc-cmp">
+          <div>
+            <span class="bc-cmp__lbl"><b>{c.withTime}</b>{sampleTime}</span>
+            {bigThree.map(({ label, p }) => (
+              <span class="bc-cmp__it"><img class="bc-disc" data-src={sampleDisc(p.sign.slug)} width="26" height="26" alt="" decoding="async" /><span>{label}<small>{signNameTr(p.sign.slug)}</small></span></span>
+            ))}
+          </div>
+          <div>
+            <span class="bc-cmp__lbl"><b>{c.withoutTime}</b>{c.timeUnknown}</span>
+            <span class="bc-cmp__it"><img class="bc-disc" data-src={sampleDisc(sun.sign.slug)} width="26" height="26" alt="" decoding="async" /><span>{t('tr', 'sun')}<small>{signNameTr(sun.sign.slug)}</small></span></span>
+            <span class="bc-cmp__it"><img class="bc-disc" data-src={sampleDisc(moon.sign.slug)} width="26" height="26" alt="" decoding="async" /><span>{t('tr', 'moon')}<small>{moonWithoutTime}</small></span></span>
+            <span class="bc-cmp__it is-missing"><span class="bc-cmp__ghost" aria-hidden="true">?</span><span>{t('tr', 'rising')}<small>{t('tr', 'needsBirthTime')}</small></span></span>
+          </div>
+        </div>
+        <ul class="bc-opts" role="list">
+          {[c.known, c.rough, c.unknown].map(([title, text], index) => (
+            <li>
+              <span class="bc-ic" style={`background:var(--sign-${['virgo', 'sagittarius', 'cancer'][index]})`} aria-hidden="true"></span>
+              <div><b>{title}</b><p>{text}</p></div>
+            </li>
+          ))}
+        </ul>
+        <p class="bc-where"><b>{c.whereLabel}</b> {c.whereText}</p>
+      </div>
+    </section>
+
+    <section class="bc-trust">
+      <div class="kwrap bc-trust__grid">
+        <div class="bc-trust__head">
+          <h2 class="h-3">{c.trustTitle}</h2>
+          <p>{c.trustLede}</p>
+          <a class="textlink" {...english('/methodology/')}>{c.methodLink}{cue.suffix} <span class="arr" aria-hidden="true">→</span></a>
+        </div>
+        {c.trust.map(([title, text], index) => (
+          <div class="bc-ti">
+            <span class="bc-ic" style={`background:var(--sign-${['cancer', 'pisces', 'virgo'][index]})`} aria-hidden="true"></span>
+            <h3 class="h-4">{title}</h3>
+            <p>{text}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="kwrap bc-section bc-faq">
+      <div class="qa">
+        <div>
+          <h2 class="h-2">{c.faqHeading}</h2>
+        </div>
+        <div class="kfaq">
+          {faq.map(({ q, a, id }, index) => (
+            <details id={id} open={index === 0}>
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="kwrap bc-close">
+      <div class="closing-panel">
+        <img src={artSrc('birth-chart-closing-wheel')} srcset={artSrcset('birth-chart-closing-wheel')} sizes="(min-width: 1240px) 1200px, calc(100vw - 40px)" width={ART['birth-chart-closing-wheel'].width} height={ART['birth-chart-closing-wheel'].height} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+        <div>
+          <h2 class="h-2">{c.closeTitle}</h2>
+          <p>{c.closeText}</p>
+          <div class="btn-row">
+            <a class="btn btn--primary btn--lg" href="#bc-form"><span>{c.closeAction}</span><span class="orb" aria-hidden="true">↑</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script is:inline>
+    // The sample's sign pictures as one set, as LocalizedBirthChart.astro loads them.
+    (function () {
+      var query = '?surface=sample-chart';
+      var parts = document.querySelectorAll('[data-sample-set]');
+      var done = false;
+      function load() {
+        if (done) return;
+        done = true;
+        document.querySelectorAll('.bc-wheel image[data-href]').forEach(function (image) {
+          image.setAttribute('href', image.getAttribute('data-href') + query);
+          image.removeAttribute('data-href');
+        });
+        document.querySelectorAll('[data-sample-set] img[data-src]').forEach(function (image) {
+          image.src = image.getAttribute('data-src');
+          image.removeAttribute('data-src');
+        });
+      }
+      if (!('IntersectionObserver' in window)) { load(); return; }
+      var watch = new IntersectionObserver(function (entries) {
+        if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
+        watch.disconnect();
+        load();
+      }, { rootMargin: '200px 0px' });
+      parts.forEach(function (part) { watch.observe(part); });
+    })();
+  </script>
+</Base>

@@ -33,12 +33,15 @@ const EXPANSION_BASE = {
   'sign-guide': LIVE_FIVE,
   'rising-profile': LIVE_FIVE,
   'compatibility-pair': LIVE_FIVE,
+  // The released languages publish their own birth chart page under src/pages.
+  'birth-chart': [...LIVE_FIVE, 'ru'],
 };
 /** English paths per expansion family (src/lib/locale-expansion/policy.mjs). */
 export function expansionFamilyPaths(family) {
   if (family === 'horoscope-daily') return ['/horoscopes/', ...SIGNS_FOR_EXPANSION.map((slug) => `/horoscopes/${slug}/`)];
   if (family === 'today') return ['/today/'];
   if (family === 'zodiac-dates') return ['/learn/zodiac-dates/'];
+  if (family === 'birth-chart') return ['/birth-chart/'];
   if (family === 'sign-guide') return SIGNS_FOR_EXPANSION.map((slug) => `/${slug}/`);
   if (family === 'rising-profile') return SIGNS_FOR_EXPANSION.map((slug) => `/rising-sign/${slug}/`);
   if (family === 'compatibility-pair') {

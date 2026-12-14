@@ -12,7 +12,8 @@
  */
 export const CALCULATOR_RUNTIME_URL = '/assets/webmcp-calculators.js?v=calculators-1';
 
-const LOCALE_PREFIX = /^\/(?:es|pt|fr|it|ru)(?=\/)/u;
+// tr: the held Turkish birth chart pilot, built only under PUBLIC_LOCALE_EXPANSION_PREVIEW=tr (ZOD-533).
+const LOCALE_PREFIX = /^\/(?:es|pt|fr|it|ru|tr)(?=\/)/u;
 
 // The slugs of the pages that embed a calculator, written out so this small bundle imports nothing. calculator-tools
 // .test.ts holds them to the lists the pages are built from (SIGN_SLUGS in src/lib/signs.ts, pairSlug in

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import {
   CATALOG_LOCALES,
   LOCALES,
@@ -21,17 +21,28 @@ import tr from '../../src/lib/i18n/ui/tr';
 import { CANDIDATE_CODES, LOCALE_CANDIDATES } from '../../src/lib/locale-candidates/candidates.mjs';
 import { ABSENT_LOCALES, ACTIVE_HREFLANGS } from '../i18n-hreflang-policy.mjs';
 import publication from '../../src/data/locale-expansion-publication.json';
+import { expansionState, isHeldPreview, localeExpansionRoutes, publishedLocalesForPath } from '../../src/lib/locale-expansion/policy.mjs';
 import { scaffoldFiles } from './scaffold';
 import { fontCoverage } from './font-coverage.mjs';
 
 /** Candidates whose R0 foundation is merged: registered for lookup, published nowhere. */
 const REGISTERED_CANDIDATES = ['tr'];
+/** The held Turkish pages (runbook step 5): the record's families, each with one entry file. */
+const HELD_TURKISH_ENTRIES = ['birth-chart'] as const;
+
+/** Every record entry of this locale is held: not released, with no reviewer or review date. */
+function heldOnly(code: string): boolean {
+  const families = (publication.entries as Record<string, Record<string, { released?: boolean; reviewer?: unknown; reviewedAt?: unknown }>>)[code] ?? {};
+  return Object.values(families).every((entry) => entry.released !== true && !entry.reviewer && !entry.reviewedAt);
+}
 
 describe('new locale candidates', () => {
   it('are prepared but not published anywhere', () => {
     for (const code of CANDIDATE_CODES) {
       expect((LOCALES as readonly string[]).includes(code)).toBe(REGISTERED_CANDIDATES.includes(code));
-      expect(Object.keys(publication.entries)).not.toContain(code);
+      // A registered candidate may hold its first pages in the record (runbook step 5), never release them.
+      if (REGISTERED_CANDIDATES.includes(code)) expect(heldOnly(code), code).toBe(true);
+      else expect(Object.keys(publication.entries)).not.toContain(code);
       for (const published of [RELEASED_LOCALES, CATALOG_LOCALES, SECTION_LOCALES] as readonly (readonly string[])[]) {
         expect(published).not.toContain(code);
       }
@@ -119,11 +130,35 @@ describe('Turkish R0 foundation (ZOD-514), registered and held', () => {
   });
 
   it('emits no /tr/ route in the routed source or the sitemap policy', () => {
-    for (const file of ['src/pages', 'src/locale-pages']) {
-      expect(existsSync(`${file}/tr`), file).toBe(false);
-    }
+    // No Turkish page tree: the one Turkish page is the held pilot below, injected only under the preview flag.
+    expect(existsSync('src/pages/tr'), 'src/pages/tr').toBe(false);
+    expect(readdirSync('src/locale-pages/tr').sort()).toEqual(HELD_TURKISH_ENTRIES.map((family) => `${family}.astro`).sort());
     const policy = readFileSync('src/lib/locale-expansion/policy.mjs', 'utf8');
     expect(policy).not.toMatch(/['"]tr['"]/u);
-    expect(Object.keys(publication.entries)).not.toContain('tr');
+    expect(Object.keys(publication.entries.tr ?? {}).sort()).toEqual([...HELD_TURKISH_ENTRIES].sort());
+    expect(heldOnly('tr')).toBe(true);
+  });
+
+  it('builds the held Turkish pilot only under the preview flag, and never as an indexable page (ZOD-533)', () => {
+    const injected = (env: Record<string, string>) => {
+      const routes: string[] = [];
+      localeExpansionRoutes(expansionState(publication as never, env)).hooks['astro:config:setup']({
+        injectRoute: ({ pattern }: { pattern: string }) => routes.push(pattern),
+      } as never);
+      return routes.filter((route) => route.startsWith('/tr/'));
+    };
+    // An ordinary build, and a preview of the other locales, build no Turkish route at all.
+    expect(injected({})).toEqual([]);
+    expect(injected({ PUBLIC_LOCALE_EXPANSION_PREVIEW: 'es,pt' })).toEqual([]);
+    // Only the preview flag builds it, and then as a held page: noindex, out of hreflang and the sitemaps.
+    for (const flag of ['tr', '1']) {
+      const state = expansionState(publication as never, { PUBLIC_LOCALE_EXPANSION_PREVIEW: flag });
+      expect(injected({ PUBLIC_LOCALE_EXPANSION_PREVIEW: flag })).toEqual(['/tr/birth-chart/']);
+      expect(isHeldPreview('tr', '/birth-chart/', state)).toBe(true);
+      expect(publishedLocalesForPath('/birth-chart/', state)).not.toContain('tr');
+    }
+    // The entry refuses to build as a released page while Turkish has no page locale.
+    expect(readFileSync('src/locale-pages/tr/birth-chart.astro', 'utf8')).toMatch(/isExpansionPublished\('tr', 'birth-chart'\)\)\s*\{\s*throw/u);
+    expect(readFileSync('src/locale-pages/tr/birth-chart.astro', 'utf8')).toMatch(/^\s+noindex$/mu);
   });
 });

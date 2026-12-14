@@ -347,6 +347,14 @@
         "reviewedAt": null,
         "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       }
+    },
+    "tr": {
+      "birth-chart": {
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "Turkish first-page pilot (ZOD-533), held: Turkish is not a page locale yet, so the page keeps English chrome and an English form, and no native speaker has read the copy (docs/i18n/staging/tr/CHECKLIST.md)."
+      }
     }
   }
 }

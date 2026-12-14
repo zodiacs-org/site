@@ -39,6 +39,11 @@ function buildFamilies() {
   ['sign-guide', new RegExp(`^/(?:${SIGNS})/$`)],
   ['rising-profile', new RegExp(`^/rising-sign/(?:${SIGNS})/$`)],
   ['compatibility-pair', new RegExp(`^/compatibility/(?:${SIGNS})-(?:${SIGNS})/$`)],
+  // The birth chart calculator in a locale whose page tree does not exist yet
+  // (the staged locales of docs/i18n/NEW-LOCALE-RUNBOOK.md, step 5). The
+  // released languages publish their own /{locale}/birth-chart/ under
+  // src/pages and have no entry for it in the record.
+  ['birth-chart', /^\/birth-chart\/$/],
   ];
 }
 
@@ -190,6 +195,7 @@ export const EXPANSION_ROUTES = [
   { families: ['zodiac-dates'], pattern: '/learn/zodiac-dates/', file: 'zodiac-dates' },
   { families: ['rising-profile'], pattern: '/rising-sign/[sign]/', file: 'rising-profile' },
   { families: ['compatibility-pair'], pattern: '/compatibility/[pair]/', file: 'compatibility-pair' },
+  { families: ['birth-chart'], pattern: '/birth-chart/', file: 'birth-chart' },
 ];
 
 export function localeExpansionRoutes(state = currentState()) {

@@ -13,6 +13,7 @@ import {
   alternatePathEntries,
   englishOnlyCue,
   renderableAlternatePathEntries,
+  isPageLocale,
   isSectionLocale,
   localizePath,
   normalizePageLocale,
@@ -32,9 +33,12 @@ const showCollection = showsCollectionNavigation(Astro.url.pathname);
 // language homes instead, as English-only pages do. The translated birthday
 // pages still link one another and the English page.
 const ENGLISH_BIRTHDAY_DAY = /^\/birthday\/[a-z]+-\d{1,2}\/$/u;
+// A staged locale's held page (the Turkish birth chart pilot, built only under
+// PUBLIC_LOCALE_EXPANSION_PREVIEW) is reached by its own address: the language
+// list names only locales that have pages of their own.
 const routeLanguageLinks = ENGLISH_BIRTHDAY_DAY.test(Astro.url.pathname)
   ? []
-  : renderableAlternatePathEntries(Astro.url.pathname);
+  : renderableAlternatePathEntries(Astro.url.pathname).filter((entry) => isPageLocale(entry.locale));
 // Preserve the established locale-home fallback on English-only routes while
 // deriving the candidate set from actual route availability, never LOCALES.
 const availableHomeFallback = alternatePathEntries('/').filter((entry) => (
