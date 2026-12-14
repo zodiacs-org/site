@@ -97,6 +97,7 @@ import {
   PAIR_ART_CARDS_MAX_TOTAL_BYTES,
   PAIR_SLUGS,
   SIGN_PAINTING_PAIR_ART_CARD_DIR,
+  VESPRO_PAIR_ART_CARDS,
   SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES,
   REDRAWN_ART_CARD_STAMP,
   RESTAMPED_ART_PAGE_CARDS,
@@ -859,10 +860,10 @@ describe('the art page cards (owner-delegated decisions, 2026-11-27)', () => {
     expect(PAIR_SLUGS).toHaveLength(78);
     const published = readdirSync(new URL('../../public/assets/og/v2/pair/', import.meta.url)).filter((file) => file.endsWith('.png')).map((file) => file.replace(/\.png$/u, '')).sort();
     expect([...PAIR_SLUGS].sort()).toEqual(published);
-    // Since 2026-12-10 the pages show the pair cards on the 2026-12-09 sign paintings, in v10's pair folder under its own ceiling.
     expect(SIGN_PAINTING_PAIR_ART_CARD_DIR).toBe('/assets/og/v10/pair');
-    expect(PAIR_ART_CARDS).toEqual(PAIR_SLUGS.map((slug) => `/assets/og/v10/pair/${slug}.jpg`));
-    expect(pairArtCard('aries-leo')).toBe('/assets/og/v10/pair/aries-leo.jpg');
+    expect(VESPRO_PAIR_ART_CARDS).toEqual(PAIR_SLUGS.map((slug) => `/assets/og/v10/pair/${slug}.jpg`));
+    expect(PAIR_ART_CARDS).toEqual(PAIR_SLUGS.map((slug) => `/assets/og/v11/pair/${slug}.jpg`));
+    expect(pairArtCard('aries-leo')).toBe('/assets/og/v11/pair/aries-leo.jpg');
     for (const path of PAIR_ART_CARDS) {
       expect(SIGN_PAINTING_ART_CARDS, path).not.toContain(path);
       expect(readFileSync(new URL(`../../public${path}`, import.meta.url)).subarray(0, 2).toString('hex'), path).toBe('ffd8');
@@ -875,8 +876,8 @@ describe('the art page cards (owner-delegated decisions, 2026-11-27)', () => {
     expect(() => pairArtCard('leo-aries')).toThrow(/unknown pair/u);
     expect(pairArtCardCopy('aries-leo')).toMatchObject({ kicker: 'Compatibility, fire with fire', title: ['Aries', 'and Leo'], line: 'What works, what strains, what makes it last.' });
     expect(pairArtCardCopy('cancer-capricorn').kicker).toBe('Compatibility, water with earth');
-    expect(pairArtCardCopy('aries-leo').alt).toContain('the Aries ram and the Leo lion with their pastel symbols.');
-    expect(pairArtCardCopy('cancer-cancer').alt).toContain('the Cancer crab and the Cancer crab');
+    expect(pairArtCardCopy('aries-leo').alt).toContain('Overlapping rings frame the Aries and Leo symbols.');
+    expect(pairArtCardCopy('cancer-cancer').alt).toContain('A single Cancer symbol sits inside concentric rings.');
     // Keep the original reading order across the Pisces to Aries boundary.
     expect(pairArtLeftToRight('aries-leo')).toEqual(['aries', 'leo']);
     expect(pairArtLeftToRight('aries-libra')).toEqual(['aries', 'libra']);
@@ -884,8 +885,8 @@ describe('the art page cards (owner-delegated decisions, 2026-11-27)', () => {
     expect(pairArtLeftToRight('gemini-aquarius')).toEqual(['aquarius', 'gemini']);
     expect(pairArtLeftToRight('cancer-cancer')).toEqual(['cancer', 'cancer']);
     expect(pairArtCardCopy('aries-pisces')).toMatchObject({ a: 'aries', b: 'pisces', kicker: 'Compatibility, fire with water', title: ['Aries', 'and Pisces'] });
-    expect(pairArtCardCopy('aries-pisces').alt).toContain('the Pisces two fish and the Aries ram');
-    expect(pairArtCardCopy('gemini-aquarius').alt).toContain('the Aquarius water bearer and the Gemini twins');
+    expect(pairArtCardCopy('aries-pisces').alt).toContain('the Pisces and Aries symbols.');
+    expect(pairArtCardCopy('gemini-aquarius').alt).toContain('the Aquarius and Gemini symbols.');
     for (const slug of PAIR_SLUGS) {
       const copy = pairArtCardCopy(slug);
       words(copy.kicker, ...copy.title, copy.line, copy.alt);

@@ -1517,14 +1517,13 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (SHARE_CARD_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-10');
   }
-  // The plate drawing the angle between the two signs on the wheel (src/components/compat/PairAnglePlate.astro):
-  // every pair page, in English and translated (the Russian pairs are not listed), on the day of the daily edition it
-  // was built with.
-  const PAIR_ANGLE_PLATE_PAGES = new Set(['', '/es', '/pt', '/fr', '/it'].flatMap((prefix) => (
+  // The angle plate and the newer orbit illustration appear on the same pages:
+  // every pair page in English and translation, except Russian which is unlisted.
+  const PAIR_ILLUSTRATION_PAGES = new Set(['', '/es', '/pt', '/fr', '/it'].flatMap((prefix) => (
     pairs.map((pair) => `${prefix}/compatibility/${pair.id}/`)
   )));
   for (const url of [...urls, ...localizedUrls]) {
-    if (PAIR_ANGLE_PLATE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-26');
+    if (PAIR_ILLUSTRATION_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-14');
   }
   // The element marks drawn in code (src/components/ElementMark.astro) in place of the element medallions under the
   // element pair: every pair page, in English and translated (the Russian pairs are not listed), on the day of the

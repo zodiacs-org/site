@@ -13,41 +13,6 @@ interface PatternNote {
   note: string;
 }
 
-/** The figure each sign panel shows, for the art captions. */
-export const SIGN_FIGURE: Record<string, string> = {
-  aries: 'the ram',
-  taurus: 'the bull',
-  gemini: 'the twins',
-  cancer: 'the crab',
-  leo: 'the lion',
-  virgo: 'the maiden',
-  libra: 'the scales',
-  scorpio: 'the scorpion',
-  sagittarius: 'the archer',
-  capricorn: 'the sea-goat',
-  aquarius: 'the water bearer',
-  pisces: 'the fish',
-};
-
-/**
- * Where each sign panel's figure shows its face or emblem, as a percentage
- * of the unmirrored 3:2 picture. The close details zoom in around it.
- */
-export const SIGN_ART_DETAIL: Record<string, { x: number; y: number; zoom: number }> = {
-  aries: { x: 35, y: 42, zoom: 2.05 },
-  taurus: { x: 36, y: 44, zoom: 2 },
-  gemini: { x: 46, y: 40, zoom: 1.8 },
-  cancer: { x: 40, y: 50, zoom: 1.8 },
-  leo: { x: 37, y: 44, zoom: 2.05 },
-  virgo: { x: 42, y: 40, zoom: 2 },
-  libra: { x: 36, y: 40, zoom: 1.9 },
-  scorpio: { x: 42, y: 50, zoom: 1.8 },
-  sagittarius: { x: 40, y: 42, zoom: 1.9 },
-  capricorn: { x: 39, y: 42, zoom: 2 },
-  aquarius: { x: 38, y: 44, zoom: 1.9 },
-  pisces: { x: 46, y: 46, zoom: 1.8 },
-};
-
 const lower = (value: string) => value.charAt(0).toLowerCase() + value.slice(1);
 
 /** "Mars", "the Sun", "the Moon": a ruler as a sentence names it. */
