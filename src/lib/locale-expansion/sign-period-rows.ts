@@ -8,13 +8,20 @@
  *
  * A reading the release record has released in the language links this
  * language's page, under the switch label, the date line and the opening
- * that page prints. One it has not links the English page with the
- * English-only cue, and nothing of the English text. Server only, like the
- * record it reads through localizePath.
+ * that page prints. The teaser leaves out the opening's sentences that would
+ * only repeat: one that starts with the date line already shown ("Diciembre
+ * de 2026 para Leo.") and one every sign's page prints word for word (the
+ * monthly reading's note on how houses are counted, the 2027 reading's first
+ * date), with a sentence that only points back at one left out, as the
+ * English rows show only what is particular to the sign. One
+ * the record has not released links the English page with the English-only
+ * cue, and nothing of the English text. Server only, like the record it
+ * reads through localizePath.
  */
 import { ENGLISH_ONLY_COPY, LOCALE_PATH_PREFIX, localizePath } from '../i18n';
 import { horoscopeHubTeaser } from '../horoscope-page-data';
 import type { HoroscopeSign } from '../horoscope-program-types';
+import { SIGN_SLUGS } from '../signs';
 import type { ToolsHoroscopeLocale } from './english-only-horoscopes';
 import { localizedMonthlyReading, localizedPeriodReading } from './horoscope/engine';
 import { cap, dayMonthYear, monthYear } from './horoscope/format';
@@ -62,6 +69,65 @@ const SURFACE: Record<Exclude<HoroscopePeriod, 'monthly'>, PeriodSurface> = {
   tomorrow: 'tomorrow', weekly: 'weekly', love: 'love', career: 'career', '2027': 'yearly-2027',
 };
 
+/** A reading's opening and the date line its page prints over it. */
+function periodOpening(locale: ToolsHoroscopeLocale, sign: HoroscopeSign, key: HoroscopePeriod, label: string) {
+  const mod = horoscopeModule(locale);
+  if (key === 'monthly') {
+    const { month, transits } = expansionMonth();
+    const opening = localizedMonthlyReading(mod, sign, transits).passages[0]?.text ?? '';
+    return { opening, note: periodKicker(locale, { surface: 'monthly', from: `${month}-01`, through: `${month}-28`, month }, label) };
+  }
+  const reading = localizedPeriodReading(mod, sign, SURFACE[key]);
+  const opening = reading.passages[0]?.text ?? '';
+  return { opening, note: periodKicker(locale, { surface: SURFACE[key], from: reading.from, through: reading.through }, label) };
+}
+
+/** The opening's sentences, split after a full stop, question mark or ellipsis. */
+export function sentences(text: string): string[] {
+  return text.split(/(?<=[.!?…])\s+/u).map((sentence) => sentence.trim()).filter(Boolean);
+}
+
+/**
+ * A sentence that opens by pointing back at the one before it: the Portuguese
+ * month's theme follows the note on how houses are counted with "Por essa
+ * contagem," ("by that count"). Where the teaser leaves the note out, it
+ * leaves this sentence out too.
+ */
+const POINTS_BACK: Partial<Record<ToolsHoroscopeLocale, RegExp>> = { pt: /^Por essa contagem,/u };
+
+const sharedCache = new Map<string, Set<string>>();
+
+/** The sentences every sign's opening for this reading has word for word, for this date line. */
+function sharedSentences(locale: ToolsHoroscopeLocale, key: HoroscopePeriod, label: string, note: string): Set<string> {
+  const cacheKey = `${locale}|${key}|${note}`;
+  const cached = sharedCache.get(cacheKey);
+  if (cached) return cached;
+  const sets = SIGN_SLUGS.map((slug) => new Set(sentences(periodOpening(locale, slug as HoroscopeSign, key, label).opening)));
+  const shared = new Set([...sets[0]].filter((sentence) => sets.every((set) => set.has(sentence))));
+  sharedCache.set(cacheKey, shared);
+  return shared;
+}
+
+/**
+ * The opening as the row's teaser: without a sentence that starts with the
+ * date line the row already shows, one every sign's page shares, or one that
+ * points back at a sentence left out, then cut as the English sign page cuts
+ * its own (132 characters).
+ */
+export function rowTeaser(locale: ToolsHoroscopeLocale, opening: string, note: string, shared: ReadonlySet<string>): string {
+  const date = note.toLocaleLowerCase(locale);
+  const kept: string[] = [];
+  let left = false;
+  for (const sentence of sentences(opening)) {
+    left = shared.has(sentence)
+      || (date !== '' && sentence.toLocaleLowerCase(locale).startsWith(date))
+      || (left && (POINTS_BACK[locale]?.test(sentence) ?? false));
+    if (!left) kept.push(sentence);
+  }
+  const text = kept.join(' ');
+  return text ? horoscopeHubTeaser(text, 132) : '';
+}
+
 /**
  * `built` says whether the language has its own copy of an English path; by
  * default the site's link rule (a link that stays on the English path is
@@ -79,25 +145,14 @@ export function signPeriodRows(
     if (!built(english)) {
       return { key, label, href: english, english: true, note: ENGLISH_ONLY_COPY[locale].aria, teaser: '' };
     }
-    let opening: string;
-    let ctx: PeriodKickerContext;
-    if (key === 'monthly') {
-      const { month, transits } = expansionMonth();
-      opening = localizedMonthlyReading(mod, sign, transits).passages[0]?.text ?? '';
-      ctx = { surface: 'monthly', from: `${month}-01`, through: `${month}-28`, month };
-    } else {
-      const reading = localizedPeriodReading(mod, sign, SURFACE[key]);
-      opening = reading.passages[0]?.text ?? '';
-      ctx = { surface: SURFACE[key], from: reading.from, through: reading.through };
-    }
-    const note = periodKicker(locale, ctx, label);
+    const { opening, note } = periodOpening(locale, sign, key, label);
     return {
       key,
       label,
       href: `${LOCALE_PATH_PREFIX[locale]}${english}`,
       english: false,
       note: note === label ? '' : note,
-      teaser: opening ? horoscopeHubTeaser(opening, 132) : '',
+      teaser: rowTeaser(locale, opening, note === label ? '' : note, sharedSentences(locale, key, label, note)),
     };
   });
 }

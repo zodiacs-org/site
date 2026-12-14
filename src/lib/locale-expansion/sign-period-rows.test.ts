@@ -1,9 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import publication from '../../data/locale-expansion-publication.json';
+import programData from '../../data/horoscope-program.json';
 import { COPY_FOR_HOROSCOPE } from '../../components/localized/today-copy-registry';
+import { horoscopeHubTeaser, pageReadingFromProgram } from '../horoscope-page-data';
+import type { HoroscopeProgram } from '../horoscope-program';
+import type { HoroscopeSign } from '../horoscope-program-types';
 import { ENGLISH_ONLY_COPY, availableLocalesForPath, localizePath } from '../i18n';
+import { SIGN_SLUGS } from '../signs';
 import type { ToolsHoroscopeLocale } from './english-only-horoscopes';
+import { localizedMonthlyReading, localizedPeriodReading } from './horoscope/engine';
+import { expansionMonth } from './horoscope/month';
 import { horoscopeModule } from './horoscope/modules';
 import { HOROSCOPE_PERIODS, enabledLocalesForPath, expansionState } from './policy.mjs';
 import { periodKicker, signPeriodRows } from './sign-period-rows';
@@ -12,6 +19,45 @@ const LOCALES: ToolsHoroscopeLocale[] = ['es', 'pt', 'fr', 'it'];
 const read = (path: string) => readFileSync(path, 'utf8');
 // The row every translated sign page carried until 2026-12-13: tomorrow, the week and the month, "for now in English".
 const OLD = /Mañana, semana y mes|Amanhã, semana e mês|Demain, semaine et mois|Domani, settimana e mese/u;
+
+const SIGNS = SIGN_SLUGS as HoroscopeSign[];
+const sentencesOf = (text: string) => text.split(/(?<=[.!?…])\s+/u).map((sentence) => sentence.trim()).filter(Boolean);
+
+/** The sentences all twelve openings print word for word. */
+function sharedByAll(openings: string[]): string[] {
+  const sets = openings.map((opening) => new Set(sentencesOf(opening)));
+  return [...sets[0]].filter((sentence) => sets.every((set) => set.has(sentence)));
+}
+
+/** The shared sentences a teaser shows, whole or cut short ("La primera fecha…"). */
+function sharedShown(teaser: string, shared: string[]): string[] {
+  return sentencesOf(teaser).filter((part) => {
+    const cut = part.endsWith('…') ? part.slice(0, -1).trimEnd() : part;
+    return shared.some((sentence) => sentence === part || (cut.length > 0 && part !== cut && sentence.startsWith(cut)));
+  });
+}
+
+/** The opening each language's period page prints, for each sign, as the composers write it. */
+function localOpenings(locale: ToolsHoroscopeLocale, key: (typeof HOROSCOPE_PERIODS)[number]): string[] {
+  const mod = horoscopeModule(locale);
+  const surface = key === '2027' ? 'yearly-2027' : key;
+  return SIGNS.map((sign) => (surface === 'monthly'
+    ? localizedMonthlyReading(mod, sign, expansionMonth().transits).passages[0]?.text
+    : localizedPeriodReading(mod, sign, surface).passages[0]?.text) ?? '');
+}
+
+/** The English sign page's own teaser source for the row (HoroscopeProgramPage.astro). */
+function englishOpenings(key: (typeof HOROSCOPE_PERIODS)[number]): string[] {
+  return SIGNS.map((sign) => {
+    if (key === 'monthly') {
+      const body = read(`src/content/horoscopes/${expansionMonth().month}-${sign}.mdx`).replace(/^---[\s\S]*?\n---\n/u, '');
+      return body.split(/\n\s*\n/u).map((paragraph) => paragraph.replace(/\s+/gu, ' ').trim())
+        .find((paragraph) => paragraph.length > 0 && !paragraph.startsWith('import ') && !paragraph.startsWith('<')) ?? '';
+    }
+    const reading = pageReadingFromProgram(programData as HoroscopeProgram, sign, key === '2027' ? 'year' : key);
+    return reading.sections[0]?.body ?? reading.intro;
+  });
+}
 
 /** What the language would have under another record: the base route policy plus what that record builds. */
 function builtUnder(record: typeof publication, locale: ToolsHoroscopeLocale) {
@@ -77,6 +123,53 @@ describe('the translated sign pages’ longer readings', () => {
     }
     for (const file of ['src/components/localized/horoscope-copy.ts', 'src/lib/locale-expansion/daily-copy/fr.ts', 'src/lib/locale-expansion/daily-copy/it.ts']) {
       expect(read(file), file).not.toMatch(OLD);
+    }
+  });
+
+  it('never open a teaser with the date line the row already shows', () => {
+    for (const locale of LOCALES) {
+      for (const sign of SIGNS) {
+        for (const row of signPeriodRows(locale, sign)) {
+          if (row.english || !row.note) continue;
+          expect(row.teaser.toLocaleLowerCase(locale).startsWith(row.note.toLocaleLowerCase(locale)), `${locale} ${sign} ${row.key}: ${row.teaser}`).toBe(false);
+        }
+      }
+      // The month's own line ("Diciembre de 2026 para Leo.") was the monthly teaser's first sentence until ZOD-496.
+      const monthly = signPeriodRows(locale, 'leo').find((row) => row.key === 'monthly')!;
+      expect(monthly.note).not.toBe('');
+      expect(monthly.teaser).not.toContain(monthly.note);
+    }
+  });
+
+  it('show nothing all twelve signs’ pages print word for word, as the English rows show nothing all twelve share', () => {
+    for (const key of HOROSCOPE_PERIODS) {
+      const english = englishOpenings(key);
+      expect(english.every((opening) => opening.length > 40), `en ${key}`).toBe(true);
+      const englishShared = sharedByAll(english);
+      for (const opening of english) {
+        expect(sharedShown(horoscopeHubTeaser(opening, 132), englishShared), `en ${key}`).toEqual([]);
+      }
+      for (const locale of LOCALES) {
+        const shared = sharedByAll(localOpenings(locale, key));
+        for (const sign of SIGNS) {
+          const row = signPeriodRows(locale, sign).find((entry) => entry.key === key)!;
+          expect(row.english).toBe(false);
+          expect(sharedShown(row.teaser, shared), `${locale} ${sign} ${key}: ${row.teaser}`).toEqual([]);
+          expect(row.teaser.length, `${locale} ${sign} ${key}`).toBeGreaterThan(40);
+        }
+      }
+    }
+    // What the rows leave out: the monthly reading's note on how houses are counted and the 2027 reading's first date.
+    expect(sharedByAll(localOpenings('es', 'monthly'))).toContain('Las casas se cuentan desde tu signo solar, que ocupa la casa 1.');
+    expect(sharedByAll(localOpenings('fr', '2027'))).toEqual([expect.stringMatching(/^La première date à noter est le 10 janvier\s: Mars devient rétrograde en Vierge\.$/u)]);
+    // Portuguese opens the month's theme with "Por essa contagem," (by that count), which points back at that note.
+    for (const sign of SIGNS) {
+      const monthly = signPeriodRows('pt', sign).find((row) => row.key === 'monthly')!;
+      expect(localOpenings('pt', 'monthly')[SIGNS.indexOf(sign)]).toContain('. Por essa contagem, o mês gira em torno');
+      expect(monthly.teaser, sign).not.toMatch(/Por essa contagem/u);
+    }
+    for (const key of ['tomorrow', 'weekly', 'love', 'career'] as const) {
+      for (const locale of LOCALES) expect(sharedByAll(localOpenings(locale, key)), `${locale} ${key}`).toEqual([]);
     }
   });
 
