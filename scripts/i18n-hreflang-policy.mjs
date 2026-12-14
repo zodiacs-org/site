@@ -15,9 +15,10 @@ const learnPagesFor = (locale) => [...learnPaths.values()]
   .filter((locales) => locale === 'en' || locales.includes(locale))
   .reduce((sum, locales) => sum + locales.length + 1, 0);
 export const LEARN_ARTICLE_LOCALES = learnPaths;
-// The four Learn hubs, translated for es, pt, fr and it (src/lib/learn-hubs.ts, ZOD-515): each of the five
-// languages' pages lists all five, so 20 more blocks for each of the five and for x-default.
-const LEARN_HUB_PATHS = new Set(['/learn/planets/', '/learn/houses/', '/learn/placements/', '/learn/aspects/']);
+// The Learn index and its four hubs, translated for es, pt, fr and it (src/lib/learn-index.ts, ZOD-527, and
+// src/lib/learn-hubs.ts, ZOD-515): each of the five languages' pages lists all five, so 25 more blocks for each
+// of the five and for x-default.
+const LEARN_HUB_PATHS = new Set(['/learn/', '/learn/planets/', '/learn/houses/', '/learn/placements/', '/learn/aspects/']);
 const learnHubBlocks = LEARN_HUB_PATHS.size * 5;
 /**
  * Hreflang activation is explicit and per locale. Declaring metadata in the

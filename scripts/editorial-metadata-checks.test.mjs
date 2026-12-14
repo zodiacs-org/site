@@ -3,17 +3,17 @@ import { EDITORIAL_METADATA, editorialDates, editorialMetadata } from '../src/li
 import { editorialGraphErrors, editorialSitemapErrors } from './editorial-metadata-checks.mjs';
 
 describe('editorial metadata ownership', () => {
-  it('bounds the repair to five English collections, their 16 translated hubs, 65 five-locale articles and the 26 Chinese editions', () => {
+  it('bounds the repair to five English collections, their 20 translated pages, 65 five-locale articles and the 26 Chinese editions', () => {
     const entries = Object.entries(EDITORIAL_METADATA);
-    expect(entries).toHaveLength(112);
+    expect(entries).toHaveLength(116);
     expect(entries.filter(([, x]) => x.type === 'CollectionPage').map(([path]) => path).sort()).toEqual([
-      ...['/es', '/fr', '/it', '/pt'].flatMap((locale) => ['aspects', 'houses', 'placements', 'planets'].map((section) => `${locale}/learn/${section}/`)),
+      ...['/es', '/fr', '/it', '/pt'].flatMap((locale) => ['', 'aspects/', 'houses/', 'placements/', 'planets/'].map((section) => `${locale}/learn/${section}`)),
       '/learn/', '/learn/aspects/', '/learn/houses/', '/learn/placements/', '/learn/planets/',
     ].sort());
-    // The translated Learn hubs (ZOD-515) were first published on 2026-12-14.
+    // The translated Learn hubs (ZOD-515) and the Learn index (ZOD-527) were first published on 2026-12-14.
     for (const locale of ['/es', '/pt', '/fr', '/it']) {
-      for (const section of ['planets', 'houses', 'placements', 'aspects']) {
-        expect(editorialMetadata(`${locale}/learn/${section}/`)).toEqual({ type: 'CollectionPage', modified: '2026-12-14' });
+      for (const section of ['', 'planets/', 'houses/', 'placements/', 'aspects/']) {
+        expect(editorialMetadata(`${locale}/learn/${section}`)).toEqual({ type: 'CollectionPage', modified: '2026-12-14' });
       }
     }
     for (const locale of ['', '/es', '/pt', '/fr', '/it']) {
@@ -65,11 +65,11 @@ describe('editorial metadata ownership', () => {
     expect(editorialGraphErrors(path, [{ ...article, dateModified: '2026-09-06T00:00:00.000Z' }])).not.toEqual([]);
   });
 
-  it('requires all 112 sitemap dates and rejects missing, duplicate or stale entries', () => {
+  it('requires all 116 sitemap dates and rejects missing, duplicate or stale entries', () => {
     const xml = Object.entries(EDITORIAL_METADATA).map(([path, x]) => `<url><loc>https://zodiacs.org${path}</loc><lastmod>${x.modified}</lastmod></url>`).join('');
     expect(editorialSitemapErrors(xml)).toEqual([]);
     expect(editorialSitemapErrors(xml.replace('<lastmod>2026-10-16</lastmod>', '<lastmod>2026-08-23</lastmod>'))).not.toEqual([]);
     expect(editorialSitemapErrors(xml.replace(/<url>.*?<\/url>/u, ''))).not.toEqual([]);
-    expect(editorialSitemapErrors(xml + xml)).toHaveLength(112);
+    expect(editorialSitemapErrors(xml + xml)).toHaveLength(116);
   });
 });

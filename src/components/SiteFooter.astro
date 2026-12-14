@@ -138,7 +138,7 @@ const thesisLabel = sectionLocale ? 'Thesis' : t(locale, 'footerThesis');
       <nav class="zfooter__group" aria-label={t(locale, 'navLearn')}>
         <details class="zfooter__fold" open><summary class="zfooter__fold-label"><span class="zfooter__label">{t(locale, 'navLearn')}</span></summary>
         <div class="zfooter__links">
-          <a href="/learn/" hreflang={englishHreflang} title={englishOnlyAria}>{t(locale, 'footerStartHere')}{englishSuffix}</a>
+          <a href={localizePath(locale, '/learn/')} hreflang={linkHreflang('/learn/')} title={linkTitle('/learn/')}>{t(locale, 'footerStartHere')}{linkSuffix('/learn/')}</a>
           <a href={localizePath(locale, '/horoscopes/')} hreflang={englishOnlyHref('/horoscopes/') ? 'en' : undefined} title={englishOnlyHref('/horoscopes/') ? englishOnlyAria : undefined}>{t(locale, 'navHoroscopes')}{englishOnlyHref('/horoscopes/') ? englishSuffix : ''}</a>
           <a href={localizePath(locale, '/learn/planets/')} hreflang={linkHreflang('/learn/planets/')} title={linkTitle('/learn/planets/')}>{t(locale, 'footerPlanets')}{linkSuffix('/learn/planets/')}</a>
           <a href={localizePath(locale, '/learn/houses/')} hreflang={linkHreflang('/learn/houses/')} title={linkTitle('/learn/houses/')}>{t(locale, 'footerHouses')}{linkSuffix('/learn/houses/')}</a>

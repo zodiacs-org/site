@@ -5,8 +5,10 @@
  * (src/pages/learn/{section}/index.astro). Its words live in
  * src/lib/learn-hubs.ts. Each row links to the translated article where
  * src/data/learn-translations.json lists one, and otherwise to the English
- * article with hreflang="en" and the English-only tag (src/lib/learn-links.ts),
- * never to the "not translated yet" page.
+ * article with hreflang="en" (src/lib/learn-links.ts), never to the "not
+ * translated yet" page. The English-only cue is said once per hub: a line above
+ * the list, and the EN tag on a row only when the list mixes translated and
+ * English guides.
  */
 import { getCollection, type CollectionEntry } from 'astro:content';
 import Base from '../../layouts/Base.astro';
@@ -55,8 +57,8 @@ const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(
 const row = (englishPath: string, englishId: string, name: string, roleOf: (entry: CollectionEntry<'learnTopicsLocalized'>) => string, key: string, extra?: string): Row => {
   const link = learnLink(locale, englishPath, name);
   const own = ownEntry(englishId);
-  // A row whose article is English only says so where the translated role would stand.
-  return { link, name, role: !link.english && own ? roleOf(own) : cue.aria, key, extra };
+  // A row whose article is English only leaves the role empty: the line above the list says it once.
+  return { link, name, role: !link.english && own ? roleOf(own) : '', key, extra };
 };
 
 let rows: Row[] = [];
@@ -100,7 +102,13 @@ const placementGroups = section === 'placements'
   })
   : [];
 const intro = section === 'placements' ? copy.placementsIntro(placementCount) : copy.sections[section].intro;
-const anyEnglishChip = placementGroups.some((group) => group.chips.some((chip) => chip.link.english));
+// Every link the list holds, to say once whether its guides are English only.
+const listLinks = section === 'placements'
+  ? placementGroups.flatMap((group) => [group.head.link, ...group.chips.map((chip) => chip.link)])
+  : rows.map((r) => r.link);
+const allEnglish = listLinks.every((link) => link.english);
+// A row carries the EN tag only when the list mixes translated and English guides.
+const tagRows = !allEnglish && listLinks.some((link) => link.english);
 
 const crumb = learnLink(locale, '/learn/', copy.learn);
 const next = page.continueTo.map((target) => ({ label: copy.inText[target], href: localizePath(locale, `/learn/${target}/`) }));
@@ -153,7 +161,8 @@ const jsonLd = [
       <a class="crumb" href={crumb.href} {...crumb.attrs}><span class="crumb__arrow" aria-hidden="true">←</span>{copy.learn}{crumb.english && <small class="hub-en" aria-hidden="true">{cue.badge}</small>}</a>
       <h1 class="display">{page.h1}</h1>
       <p>{intro}</p>
-      {section === 'placements' && anyEnglishChip && (
+      {allEnglish && <p class="hub-key">{copy.englishAll}</p>}
+      {tagRows && (
         <p class="hub-key"><small class="hub-en" aria-hidden="true">{cue.badge}</small> {copy.englishKey}</p>
       )}
     </div>
@@ -172,7 +181,7 @@ const jsonLd = [
               {section === 'aspects' && (
                 <span class="cluster-row__num mono"><AspectGlyph type={r.key as Aspect} size={16} class="pg-inline" /> {r.extra}°</span>
               )}
-              <span class="cluster-row__name">{r.name}{r.link.english && <small class="hub-en" aria-hidden="true">{cue.badge}</small>}</span>
+              <span class="cluster-row__name">{r.name}{tagRows && r.link.english && <small class="hub-en" aria-hidden="true">{cue.badge}</small>}</span>
               <span class="cluster-row__role">{r.role}</span>
               <span class="cluster-row__go">→</span>
             </a>
@@ -187,13 +196,13 @@ const jsonLd = [
           <section class="plc-index__group reveal">
             <header class="plc-index__head">
               <span class="plc-index__glyph"><PlanetGlyph body={group.planet} size={19} /></span>
-              <a class="plc-index__name" href={group.head.link.href} {...group.head.link.attrs}>{group.name}{group.head.link.english && <small class="hub-en" aria-hidden="true">{cue.badge}</small>}</a>
+              <a class="plc-index__name" href={group.head.link.href} {...group.head.link.attrs}>{group.name}{tagRows && group.head.link.english && <small class="hub-en" aria-hidden="true">{cue.badge}</small>}</a>
               {!group.head.link.english && <span class="plc-index__role">{group.head.role}</span>}
             </header>
             <div class="plc-index__chips">
               {group.chips.map((chip) => (
                 <a class="plc-index__chip" href={chip.link.href} {...chip.link.attrs} style={`--sign:${chip.sign.hue}`}>
-                  <SignIcon sign={chip.sign.slug} size={16} class="plc-index__icon" /> {chip.label}{chip.link.english && <small class="hub-en" aria-hidden="true">{cue.badge}</small>}
+                  <SignIcon sign={chip.sign.slug} size={16} class="plc-index__icon" /> {chip.label}{tagRows && chip.link.english && <small class="hub-en" aria-hidden="true">{cue.badge}</small>}
                 </a>
               ))}
             </div>
@@ -212,6 +221,10 @@ const jsonLd = [
 
 <style>
   .hub-key { margin-top: 12px !important; font-size: var(--text-sm) !important; color: var(--faint) !important; }
+  /* An English-only row has no role line; on phones, where the role takes a row of its own, it leaves no gap. */
+  @media (max-width: 560px) {
+    .cluster-row__role:empty { display: none; }
+  }
 
   .plc-index { display: grid; }
   .plc-index__group {

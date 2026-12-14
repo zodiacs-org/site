@@ -1,0 +1,489 @@
+---
+/**
+ * The Learn index in Spanish, Portuguese, French or Italian (/{locale}/learn/),
+ * on the English index's layout (src/pages/learn/index.astro, whose styles are
+ * src/styles/learn-index.css). Its words live in src/lib/learn-index.ts, the
+ * hubs' names in src/lib/learn-hubs.ts. The five lessons are a plain list here:
+ * the English page's lesson progress (the LearningPath island) is English only.
+ * Each guide links to its translation where src/data/learn-translations.json
+ * lists one, and otherwise to the English page with hreflang="en"
+ * (src/lib/learn-links.ts). Each group says once when its guides are English
+ * only, as the translated hubs do.
+ */
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import SignIcon from '../SignIcon.astro';
+import ToolGlyph from '../ToolGlyph.astro';
+import PlanetGlyph from '../PlanetGlyph';
+import LearnIndexHouseWheel from './LearnIndexHouseWheel.astro';
+import LearnIndexAspectMark from './LearnIndexAspectMark.astro';
+import { SIGNS, signBySlug, signName } from '../../lib/signs';
+import { signDateRange } from '../../lib/sign-display';
+import { ART, artSrc, artSrcset } from '../../lib/art';
+import { HERO_CROP_SIZE, heroCropAlt, heroCropSrc, heroCropSrcset, type HeroCropName } from '../../lib/hero-crops';
+import { aspectLabel, planetLabel } from '../../lib/i18n/astrology';
+import { englishOnlyCue, localizePath } from '../../lib/i18n';
+import { editorialDates } from '../../lib/editorial-metadata.mjs';
+import { LEARN_HUB_COPY } from '../../lib/learn-hubs';
+import { LEARN_INDEX_COPY, type LearnIndexExtra, type LearnIndexLesson } from '../../lib/learn-index';
+import { learnLink, type LearnLink } from '../../lib/learn-links';
+import type { LearnTranslationLocale } from '../../lib/learn-translations';
+import dailyData from '../../data/daily.json';
+import type { Daily } from '../../lib/daily';
+import '../../styles/learn-index.css';
+
+interface Props {
+  locale: LearnTranslationLocale;
+}
+
+type Planet = 'Sun' | 'Moon' | 'Mercury' | 'Venus' | 'Mars' | 'Jupiter' | 'Saturn' | 'Uranus' | 'Neptune' | 'Pluto';
+
+const { locale } = Astro.props;
+const copy = LEARN_INDEX_COPY[locale];
+const hubs = LEARN_HUB_COPY[locale];
+const cue = englishOnlyCue(locale)!;
+const path = `/${locale}/learn/`;
+const url = `https://zodiacs.org${path}`;
+const local = (target: string) => localizePath(locale, target);
+
+const daily = dailyData as Daily;
+const skyNow = (body: string) => {
+  const found = daily.bodies.find((entry) => entry.body === body);
+  if (!found) throw new Error(`daily.json has no ${body}`);
+  return found.sign;
+};
+const sunSignNow = skyNow('Sun');
+
+const learn = await getCollection('learn', ({ data }) => !data.draft);
+const guides = await getCollection('guides', ({ data }) => !data.draft);
+const slugOf = (id: string) => id.split('/').pop() ?? id;
+const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+const PLANET_ORDER: readonly Planet[] = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+// The same hues as the English index: each planet in the colour of the sign it rules.
+const RULER_SIGN: Record<Planet, string> = {
+  Sun: 'leo', Moon: 'cancer', Mercury: 'gemini', Venus: 'taurus', Mars: 'aries',
+  Jupiter: 'sagittarius', Saturn: 'capricorn', Uranus: 'aquarius', Neptune: 'pisces', Pluto: 'scorpio',
+};
+const PLANET_TEXT_GLYPH: Record<Planet, string> = {
+  Sun: '☉', Moon: '☽', Mercury: '☿', Venus: '♀', Mars: '♂',
+  Jupiter: '♃', Saturn: '♄', Uranus: '♅', Neptune: '♆', Pluto: '♇',
+};
+const ASPECT_HUE: Record<string, string> = {
+  conjunction: 'var(--ink-1)', sextile: 'var(--sign-taurus)', square: 'var(--sign-aries)', trine: 'var(--sign-cancer)', opposition: 'var(--sign-sagittarius)',
+};
+
+const planetEntries = learn.filter((entry) => entry.data.kind === 'planet');
+const planets = PLANET_ORDER.map((planet) => {
+  const entry = planetEntries.find((candidate) => candidate.data.kind === 'planet' && candidate.data.planet === planet);
+  if (!entry) throw new Error(`Missing planet guide: ${planet}`);
+  const name = planetLabel(locale, planet);
+  const role = copy.planets.roles[planet];
+  return { planet, name, role, short: role.split(',')[0], hue: `var(--sign-${RULER_SIGN[planet]})`, link: learnLink(locale, `/learn/planets/${slugOf(entry.id)}/`, name) };
+});
+
+const houseEntries = learn.filter((entry) => entry.data.kind === 'house');
+const houses = Array.from({ length: 12 }, (_, i) => {
+  const entry = houseEntries.find((candidate) => candidate.data.kind === 'house' && candidate.data.house === i + 1);
+  if (!entry) throw new Error(`Missing house guide: ${i + 1}`);
+  const name = hubs.house(i + 1);
+  return { n: i + 1, name, theme: copy.houses.themes[i], link: learnLink(locale, `/learn/houses/${slugOf(entry.id)}/`, name) };
+});
+
+const aspectEntries = learn.filter((entry) => entry.data.kind === 'aspect');
+const aspects = aspectEntries
+  .flatMap((entry) => entry.data.kind === 'aspect' ? [{ type: entry.data.aspect, angle: entry.data.angle, id: entry.id }] : [])
+  .sort((a, b) => a.angle - b.angle)
+  .map((aspect) => {
+    const name = capitalized(aspectLabel(locale, aspect.type));
+    return { ...aspect, name, theme: copy.aspects.themes[aspect.type], link: learnLink(locale, `/learn/aspects/${slugOf(aspect.id)}/`, name) };
+  });
+
+const placementEntries = learn.filter((entry) => entry.data.kind === 'placement');
+const risingEntries = learn.filter((entry) => entry.data.kind === 'rising');
+// Examples from today's sky: where the Sun, Moon, Mercury, Venus and Mars
+// stand now, and the rising sign that matches the Sun's sign, as on the English index.
+const placementExamples = (['Sun', 'Moon', 'Mercury', 'Venus', 'Mars'] as const).map((body) => {
+  const sign = skyNow(body);
+  const entry = placementEntries.find((candidate) => candidate.data.kind === 'placement' && candidate.data.planet === body && candidate.data.sign === sign);
+  if (!entry) throw new Error(`Missing placement guide: ${body} in ${sign}`);
+  const name = copy.placements.name(planetLabel(locale, body), signName(sign, locale));
+  return { kind: 'planet' as const, body, sign, name, link: learnLink(locale, `/learn/placements/${slugOf(entry.id)}/`, name) };
+});
+const risingExample = (() => {
+  const name = copy.placements.risingName(signName(sunSignNow, locale));
+  return { kind: 'rising' as const, sign: sunSignNow, name, link: learnLink(locale, `/rising-sign/${sunSignNow}/`, name) };
+})();
+const placements = [...placementExamples, risingExample];
+
+const EXTRAS: readonly [LearnIndexExtra, string][] = [
+  ['chinese-zodiac', '/learn/chinese-zodiac/'],
+  ['how-to-read', '/learn/how-to-read-a-birth-chart/'],
+  ['communication', '/learn/communication/'],
+  ['glossary', '/learn/glossary/'],
+];
+const extras = EXTRAS.map(([key, target]) => ({ label: copy.more.links[key], link: learnLink(locale, target, copy.more.links[key]) }));
+
+/** How a group says its guides are English only: once, above the list, never on every row. */
+function englishCue(links: readonly LearnLink[]) {
+  const all = links.every((link) => link.english);
+  const tag = !all && links.some((link) => link.english);
+  return { line: all ? hubs.englishAll : tag ? hubs.englishKey : '', tag };
+}
+const planetsCue = englishCue(planets.map((p) => p.link));
+const housesCue = englishCue(houses.map((h) => h.link));
+const aspectsCue = englishCue(aspects.map((a) => a.link));
+const placementsCue = englishCue(placements.map((p) => p.link));
+const extrasCue = englishCue(extras.map((e) => e.link));
+const hub = (section: 'planets' | 'houses' | 'aspects' | 'placements') => local(`/learn/${section}/`);
+const datesLink = learnLink(locale, '/learn/zodiac-dates/', copy.signs.dates);
+
+const totalGuides = learn.length + guides.length;
+const coverSizes = '(min-width: 1240px) 600px, (min-width: 861px) 50vw, calc(100vw - 40px)';
+const crop = (name: HeroCropName) => ({
+  src: heroCropSrc(name, 360),
+  srcset: heroCropSrcset(name),
+  alt: heroCropAlt(name, locale),
+  width: HERO_CROP_SIZE.width,
+  height: HERO_CROP_SIZE.height,
+});
+
+interface Lesson {
+  id: LearnIndexLesson;
+  href: string;
+  art: ReturnType<typeof crop>;
+  minis?: { discs: string[] } | { glyphs: string[] } | { text: string };
+  meta?: string;
+}
+const lessons: Lesson[] = [
+  { id: 'signs', href: '#signs', art: crop('zodiac-figures'), minis: { discs: SIGNS.map((sign) => `/assets/zodiac-icons/48/${sign.slug}.webp`) }, meta: copy.guides(guides.length) },
+  { id: 'planets', href: hub('planets'), art: crop('sun-moon'), minis: { glyphs: PLANET_ORDER.map((planet) => `${PLANET_TEXT_GLYPH[planet]}︎`) }, meta: copy.guides(planetEntries.length) },
+  { id: 'planets-houses', href: hub('houses'), art: crop('clock-dial'), minis: { text: copy.housesLine }, meta: copy.guides(houseEntries.length) },
+  { id: 'aspects', href: hub('aspects'), art: crop('sign-ring-hand'), minis: { text: aspects.map((aspect, index) => (index === 0 ? aspect.name : aspect.name.toLowerCase())).join(', ') }, meta: copy.guides(aspectEntries.length) },
+  { id: 'big-three', href: local('/big-three/'), art: crop('sun-moon-signs'), minis: { text: copy.bigThreeLine } },
+];
+
+const jsonLd = [
+  {
+    '@type': 'CollectionPage',
+    ...editorialDates(path),
+    name: copy.kicker,
+    url,
+    description: copy.description,
+    inLanguage: locale,
+  },
+  {
+    '@type': 'ItemList',
+    name: copy.signs.title,
+    numberOfItems: 12,
+    itemListElement: SIGNS.map((sign, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: signName(sign, locale),
+      url: `https://zodiacs.org${local(`/${sign.slug}/`)}`,
+    })),
+  },
+];
+---
+<Base
+  type="website"
+  editorialLine
+  title={copy.title}
+  description={copy.description}
+  path={path}
+  locale={locale}
+  jsonLd={jsonLd}
+>
+  <header class="lhero">
+    <div class="kwrap lhero__grid">
+      <div class="lhero__copy">
+        <span class="kicker">{copy.kicker}</span>
+        <h1 class="display">{copy.h1}</h1>
+        <p class="klede">{copy.lede}</p>
+        <div class="btn-row">
+          <a class="btn btn--primary btn--lg" href="#start"><span>{copy.start}</span><span class="orb" aria-hidden="true">↓</span></a>
+          <a class="textlink" href={local('/birth-chart/')}>{copy.chartLink} <span class="arr" aria-hidden="true">→</span></a>
+        </div>
+        <p class="kfacts lhero__facts"><span>{copy.facts.lessons}</span><span class="lhero__hide-m">{copy.facts.guides(totalGuides)}</span><span>{copy.facts.free}</span></p>
+      </div>
+      <figure class="lhero__cover">
+        <div class="lhero__art">
+          <picture>
+            <source type="image/avif" srcset={artSrcset('learn-cover-anatomy', 'avif')} sizes={coverSizes} />
+            <img
+              src={artSrc('learn-cover-anatomy')}
+              srcset={artSrcset('learn-cover-anatomy')}
+              sizes={coverSizes}
+              width={ART['learn-cover-anatomy'].width}
+              height={ART['learn-cover-anatomy'].height}
+              alt={copy.coverAlt}
+              loading="eager"
+              fetchpriority="high"
+            />
+          </picture>
+        </div>
+        <figcaption>{copy.coverCaption}</figcaption>
+      </figure>
+    </div>
+  </header>
+
+  <section class="learn-start" id="start">
+    <div class="kwrap">
+      <section class="learning-path" aria-labelledby="learning-path-title">
+        <header class="learning-path__head">
+          <div>
+            <span class="kicker">{copy.lessonsKicker}</span>
+            <h2 class="h-2" id="learning-path-title">{copy.lessonsTitle}</h2>
+            <p>{copy.lessonsLede}</p>
+          </div>
+        </header>
+        <ol class="learning-path__steps">
+          {lessons.map((lesson, index) => (
+            <li class="learning-step" data-learning-step={lesson.id}>
+              <a class="learning-step__action lesson" href={lesson.href}>
+                <span class="lesson__n" aria-hidden="true">{index + 1}</span>
+                <span class="lesson__art">
+                  <img
+                    src={lesson.art.src}
+                    srcset={lesson.art.srcset}
+                    sizes="(max-width: 760px) 92px, 196px"
+                    width={lesson.art.width}
+                    height={lesson.art.height}
+                    alt={lesson.art.alt}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </span>
+                <span class="lesson__body">
+                  <span class="lesson__t">{copy.lessons[lesson.id].title}</span>
+                  <span class="lesson__text">{copy.lessons[lesson.id].body}</span>
+                  {lesson.minis && 'discs' in lesson.minis && (
+                    <span class="lesson__minis" aria-hidden="true">
+                      {lesson.minis.discs.map((src) => <img src={src} alt="" width="18" height="18" loading="lazy" decoding="async" />)}
+                    </span>
+                  )}
+                  {lesson.minis && 'glyphs' in lesson.minis && (
+                    <span class="lesson__minis lesson__minis--glyphs" aria-hidden="true">
+                      {lesson.minis.glyphs.map((glyph) => <span>{glyph}</span>)}
+                    </span>
+                  )}
+                  {lesson.minis && 'text' in lesson.minis && <span class="lesson__minis">{lesson.minis.text}</span>}
+                </span>
+                <span class="lesson__meta">{lesson.meta && <span>{lesson.meta}</span>}</span>
+                <span class="lesson__go" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+        <div class="path-end">
+          <span class="path-end__trio" aria-hidden="true">
+            <span style="--sign:var(--sign-leo)"><ToolGlyph kind="sun" /></span>
+            <span style="--sign:var(--sign-cancer)"><ToolGlyph kind="moon" /></span>
+            <span style="--sign:var(--sign-libra)"><ToolGlyph kind="rising" /></span>
+          </span>
+          <div>
+            <h3>{copy.pathEnd.title}</h3>
+            <p>{copy.pathEnd.body}</p>
+          </div>
+          <a class="btn btn--primary" href={local('/birth-chart/')}><span>{copy.pathEnd.action}</span><span class="orb" aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="kwrap library" id="library" aria-labelledby="library-title">
+    <div class="lib-head">
+      <div>
+        <h2 class="h-1" id="library-title">{copy.library.title}</h2>
+        <p>{copy.library.lede}</p>
+      </div>
+      <nav class="lib-toc" aria-label={copy.library.toc}>
+        <a class="pill" href="#signs">{copy.toc.signs}</a>
+        <a class="pill" href="#planets">{copy.toc.planets}</a>
+        <a class="pill" href="#houses">{copy.toc.houses}</a>
+        <a class="pill" href="#aspects">{copy.toc.aspects}</a>
+        <a class="pill" href="#placements">{copy.toc.placements}</a>
+        <a class="pill" href="#more">{copy.library.more}</a>
+      </nav>
+    </div>
+
+    <div class="grp" id="signs">
+      <div class="grp__head">
+        <h3 class="h-3">{copy.signs.title}</h3>
+        <p>{copy.signs.lede}</p>
+        <div class="grp__links">
+          <a class="textlink" href={datesLink.href} {...datesLink.attrs}>{copy.signs.dates}{datesLink.english && <small class="lidx-en" aria-hidden="true">{cue.badge}</small>} <span class="arr" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <ul class="signs" role="list">
+        {SIGNS.map((sign) => {
+          const now = sign.slug === sunSignNow;
+          return (
+            <li>
+              <a class:list={['st', now && 'is-now']} href={local(`/${sign.slug}/`)} style={`--sign:${sign.hue}`}>
+                <SignIcon sign={sign.slug} size={44} />
+                <span>
+                  <b>{signName(sign, locale)}</b>
+                  <small>{now ? copy.signs.now : signDateRange(sign, locale)}</small>
+                  <span class="st__line">{copy.signs.line(sign.element, sign.modality)}</span>
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+
+    <div class="grp" id="planets">
+      <div class="grp__head">
+        <h3 class="h-3">{hubs.sections.planets.h1}</h3>
+        <p>{copy.planets.lede}</p>
+        <p class="kfacts"><span>{copy.guides(planets.length)}</span></p>
+        {planetsCue.line && <p class="lidx-key">{planetsCue.line}</p>}
+        <div class="grp__links"><a class="textlink" href={hub('planets')}>{copy.planets.all} <span class="arr" aria-hidden="true">→</span></a></div>
+      </div>
+      <ul class="plist" role="list">
+        {planets.map((planet) => (
+          <li>
+            <a href={planet.link.href} {...planet.link.attrs}>
+              <PlanetGlyph body={planet.planet} size={20} disc hue={planet.hue} class="plist__glyph" />
+              <span><b>{planet.name}{planetsCue.tag && planet.link.english && <small class="lidx-en" aria-hidden="true">{cue.badge}</small>}</b><span class="long">{planet.role}</span><span class="short">{planet.short}</span></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="grp" id="houses">
+      <div class="grp__head">
+        <h3 class="h-3">{hubs.sections.houses.h1}</h3>
+        <p>{copy.houses.lede}</p>
+        {housesCue.line && <p class="lidx-key">{housesCue.line}</p>}
+        <LearnIndexHouseWheel label={copy.houses.wheel} you={copy.houses.you} />
+        <div class="grp__links"><a class="textlink" href={hub('houses')}>{copy.houses.all} <span class="arr" aria-hidden="true">→</span></a></div>
+      </div>
+      <ul class="hlist" role="list">
+        {houses.map((house) => (
+          <li>
+            <a href={house.link.href} {...house.link.attrs}>
+              <span class="hn" aria-hidden="true">{house.n}</span>
+              <span><b>{house.name}{housesCue.tag && house.link.english && <small class="lidx-en" aria-hidden="true">{cue.badge}</small>}</b><span class="long">{house.theme}</span></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="grp" id="aspects">
+      <div class="grp__head">
+        <h3 class="h-3">{hubs.sections.aspects.h1}</h3>
+        <p>{copy.aspects.lede}</p>
+        {aspectsCue.line && <p class="lidx-key">{aspectsCue.line}</p>}
+        <div class="grp__links"><a class="textlink" href={hub('aspects')}>{copy.aspects.all} <span class="arr" aria-hidden="true">→</span></a></div>
+      </div>
+      <ul class="asps" role="list">
+        {aspects.map((aspect) => (
+          <li>
+            <a class="asp" href={aspect.link.href} {...aspect.link.attrs} style={`--asp:${ASPECT_HUE[aspect.type] ?? 'var(--ink-1)'}`}>
+              <LearnIndexAspectMark angle={aspect.angle} />
+              <span><b>{aspect.name}{aspectsCue.tag && aspect.link.english && <small class="lidx-en" aria-hidden="true">{cue.badge}</small>}</b><span class="deg">{aspect.angle}°</span><span class="t">{aspect.theme}</span></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="grp" id="placements">
+      <div class="grp__head">
+        <h3 class="h-3">{hubs.sections.placements.h1}</h3>
+        <p>{copy.placements.lede}</p>
+        <p class="kfacts"><span>{copy.placements.count(placementEntries.length)}</span><span>{copy.placements.rising(risingEntries.length)}</span></p>
+        {placementsCue.line && <p class="lidx-key">{placementsCue.line}</p>}
+        <div class="grp__links"><a class="textlink" href={hub('placements')}>{copy.placements.all} <span class="arr" aria-hidden="true">→</span></a></div>
+      </div>
+      <ul class="plcs" role="list">
+        {placements.map((item) => (
+          <li>
+            <a class="plc" href={item.link.href} {...item.link.attrs}>
+              <span class="plc__pair" aria-hidden="true">
+                {item.kind === 'planet'
+                  ? <PlanetGlyph body={item.body} size={18} disc hue={`var(--sign-${RULER_SIGN[item.body]})`} class="plc__glyph" />
+                  : <span class="plc__asc" style="--sign:var(--void-3)"><ToolGlyph kind="rising" /></span>}
+                <SignIcon sign={item.sign} size={40} />
+              </span>
+              <span><b>{item.name}{placementsCue.tag && item.link.english && <small class="lidx-en" aria-hidden="true">{cue.badge}</small>}</b></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="grp" id="more">
+      <div class="grp__head">
+        <h3 class="h-3">{copy.more.title}</h3>
+        <p>{copy.more.lede}</p>
+        {extrasCue.line && <p class="lidx-key">{extrasCue.tag && <small class="lidx-en" aria-hidden="true">{cue.badge}</small>}{extrasCue.tag && ' '}{extrasCue.line}</p>}
+      </div>
+      <ul class="lidx-more" role="list">
+        {extras.map((extra) => (
+          <li>
+            <a href={extra.link.href} {...extra.link.attrs}>
+              <b>{extra.label}{extrasCue.tag && extra.link.english && <small class="lidx-en" aria-hidden="true">{cue.badge}</small>}</b>
+              <span class="arr" aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="kwrap learn-closing-wrap">
+    <div class="learn-closing">
+      <img src="/assets/art/hero/chart-of-the-day-wheel-wide-960.avif" srcset="/assets/art/hero/chart-of-the-day-wheel-wide-960.avif 960w, /assets/art/hero/chart-of-the-day-wheel-wide-1440.avif 1440w" sizes="(min-width: 1240px) 1200px, 100vw" width="1440" height="960" alt="" loading="lazy" decoding="async" />
+      <div class="learn-closing__body">
+        <span class="kicker">{copy.closing.kicker}</span>
+        <h2 class="h-1">{copy.closing.title}</h2>
+        <p>{copy.closing.body}</p>
+        <div class="btn-row">
+          <a class="btn btn--primary btn--lg" href={local('/birth-chart/')}><span>{copy.closing.chart}</span><span class="orb" aria-hidden="true">↗</span></a>
+          <a class="btn btn--glass btn--lg" href={local('/rising-sign/')}>{copy.closing.rising}</a>
+        </div>
+        <p class="reassure">{copy.closing.reassure}</p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* The line that says once when a group's guides are English only, and the
+     English-only tag the translated hubs use (LocalizedLearnHub's .hub-en). */
+  .lidx-key { margin-top: 12px !important; font-size: 0.875rem !important; color: var(--faint) !important; }
+  .lidx-en {
+    display: inline-grid;
+    place-items: center;
+    min-width: 21px;
+    height: 15px;
+    margin-left: 6px;
+    padding: 0 4px;
+    border: 1px solid var(--hair-2);
+    border-radius: var(--r-full);
+    font-family: var(--font-nav-sans);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    vertical-align: 2px;
+    color: var(--muted);
+  }
+  .lidx-key .lidx-en { margin-left: 0; }
+
+  /* The other guides: one line each, like the house and planet lists. */
+  .lidx-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px; border-top: 1px solid var(--hair-1); align-content: start; }
+  .lidx-more a { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; padding: 13px 0; border-bottom: 1px solid var(--hair-1); color: inherit; text-decoration: none; }
+  .lidx-more b { font-weight: 600; font-size: 1rem; color: var(--ink-0); }
+  .lidx-more .arr { color: var(--faint); }
+  @media (hover: hover) and (pointer: fine) { .lidx-more a:hover b { text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 3px; } }
+  @media (max-width: 760px) {
+    .lidx-more { grid-template-columns: 1fr; }
+  }
+</style>

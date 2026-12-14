@@ -177,8 +177,8 @@ function isLocalizedBirthdayPath(path: string): boolean {
 /**
  * Rising-sign profiles, the four sky-calendar hubs, the 78 compatibility
  * pairs, Your 2027 sky, the Moon journal, the sign-season hub with its
- * twelve season pages and the four Learn hubs (planets, houses, placements
- * and aspects; their articles are released one by one, below) are
+ * twelve season pages, the Learn index and its four hubs (planets, houses,
+ * placements and aspects; their articles are released one by one, below) are
  * translated for es, pt, fr and it (the same set as
  * PROGRAMMATIC_ROUTE_LOCALES); Russian links to the English pages.
  *
@@ -199,7 +199,7 @@ function isTranslatedFamilyPath(path: string): boolean {
   const season = /^\/seasons\/([a-z]+)\/$/.exec(path)?.[1];
   if (season) return SIGN_SLUGS.includes(season);
   return /^\/(?:full-moon-calendar|eclipses|mercury-retrograde|retrogrades|your-2027-sky|moon-journal|seasons)\/$/.test(path)
-    || /^\/learn\/(?:planets|houses|placements|aspects)\/$/.test(path);
+    || /^\/learn\/(?:(?:planets|houses|placements|aspects)\/)?$/.test(path);
 }
 
 /**

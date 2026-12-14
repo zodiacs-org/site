@@ -1,0 +1,38 @@
+---
+/**
+ * The Learn index's twelve houses around a chart wheel, counted from the
+ * ascendant on the left: the English index (src/pages/learn/index.astro) and
+ * the translated ones (LocalizedLearnIndex.astro) draw the same picture.
+ */
+interface Props {
+  /** The picture's accessible name. */
+  label: string;
+  /** The word at the centre of the wheel: "you". */
+  you: string;
+}
+
+const { label, you } = Astro.props;
+const HOUSES = Array.from({ length: 12 }, (_, i) => i + 1);
+---
+<svg class="hwheel" viewBox="-116 -116 232 232" role="img" aria-label={label}>
+  <circle r="104" fill="#0F121A" stroke="rgba(198,204,218,0.22)" />
+  <path d="M-104,0 A104,104 0 0 0 -90.07,52 L-43.3,25 A50,50 0 0 1 -50,0 Z" fill="var(--sign-aquarius)" fill-opacity="0.22" />
+  {HOUSES.map((n) => {
+    // Houses run counter-clockwise from the ascendant on the left.
+    const start = 180 + (n - 1) * 30;
+    const rad = (deg: number) => (deg * Math.PI) / 180;
+    const mid = rad(start + 15);
+    const edge = rad(start);
+    const strong = n === 1 || n === 4 || n === 7 || n === 10;
+    return (
+      <>
+        <line x1={(50 * Math.cos(edge)).toFixed(2)} y1={(-50 * Math.sin(edge)).toFixed(2)} x2={(104 * Math.cos(edge)).toFixed(2)} y2={(-104 * Math.sin(edge)).toFixed(2)} stroke={strong ? 'rgba(198,204,218,0.3)' : 'rgba(198,204,218,0.14)'} />
+        <text x={(77 * Math.cos(mid)).toFixed(2)} y={(-77 * Math.sin(mid)).toFixed(2)} text-anchor="middle" dominant-baseline="central" font-family="EB Garamond, serif" font-size="15" fill={n === 1 ? '#EEF1F7' : 'rgba(198,204,218,0.62)'}>{n}</text>
+      </>
+    );
+  })}
+  <circle r="50" fill="#0A0C11" stroke="rgba(198,204,218,0.18)" />
+  <line x1="-112" y1="0" x2="-50" y2="0" stroke="rgba(238,241,247,0.7)" stroke-width="1.2" />
+  <text x="-108" y="-7" font-family="Instrument Sans, sans-serif" font-size="9" font-weight="600" fill="rgba(238,241,247,0.75)">ASC</text>
+  <text x="0" y="1" text-anchor="middle" dominant-baseline="central" font-family="EB Garamond, serif" font-style="italic" font-size="14" fill="rgba(198,204,218,0.6)">{you}</text>
+</svg>

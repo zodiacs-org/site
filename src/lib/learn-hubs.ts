@@ -38,8 +38,10 @@ export interface LearnHubCopy {
   house: (n: number) => string;
   /** The placements hub's lead, with its count of combinations. */
   placementsIntro: (count: number) => string;
-  /** The placements hub's line about the English-only tag on its chips. */
+  /** The line above a hub's list when some of its rows carry the English-only tag. */
   englishKey: string;
+  /** The line above a hub's list when every one of its guides is English only, so no row repeats the tag. */
+  englishAll: string;
   sections: Record<Exclude<LearnTranslationSection, 'placements'>, LearnHubSectionCopy>
     & Record<'placements', Omit<LearnHubSectionCopy, 'intro'>>;
 }
@@ -67,6 +69,7 @@ export const LEARN_HUB_COPY: Record<LearnTranslationLocale, LearnHubCopy> = {
     house: (n) => `Casa ${n}`,
     placementsIntro: (count) => `Una carta son diez planetas repartidos entre doce signos: ${count} combinaciones, cada una con su propio estilo. Busca las tuyas abajo y mira cómo se comporta cada planeta en cada signo.`,
     englishKey: 'Las guías marcadas con EN están por ahora en inglés.',
+    englishAll: 'Estas guías están por ahora en inglés.',
     sections: {
       planets: {
         title: 'Los planetas en astrología: qué significa cada uno | Zodiacs.org',
@@ -108,6 +111,7 @@ export const LEARN_HUB_COPY: Record<LearnTranslationLocale, LearnHubCopy> = {
     house: (n) => `Casa ${n}`,
     placementsIntro: (count) => `Um mapa são dez planetas distribuídos por doze signos: ${count} combinações, cada uma com seu próprio jeito. Encontre as suas abaixo e veja como cada planeta age em cada signo.`,
     englishKey: 'Os guias marcados com EN estão por enquanto em inglês.',
+    englishAll: 'Estes guias estão por enquanto em inglês.',
     sections: {
       planets: {
         title: 'Os planetas na astrologia: o que cada um significa | Zodiacs.org',
@@ -149,6 +153,7 @@ export const LEARN_HUB_COPY: Record<LearnTranslationLocale, LearnHubCopy> = {
     house: (n) => `Maison ${n}`,
     placementsIntro: (count) => `Un thème, ce sont dix planètes réparties dans douze signes : ${count} combinaisons, chacune avec sa propre manière. Trouve les tiennes ci-dessous et vois comment chaque planète agit dans chaque signe.`,
     englishKey: 'Les guides marqués EN sont pour l’instant en anglais.',
+    englishAll: 'Ces guides sont pour l’instant en anglais.',
     sections: {
       planets: {
         title: 'Les planètes en astrologie : ce que signifie chacune | Zodiacs.org',
@@ -190,6 +195,7 @@ export const LEARN_HUB_COPY: Record<LearnTranslationLocale, LearnHubCopy> = {
     house: (n) => `Casa ${n}`,
     placementsIntro: (count) => `Un tema sono dieci pianeti distribuiti in dodici segni: ${count} combinazioni, ognuna con il suo modo di fare. Trova le tue qui sotto e guarda come agisce ogni pianeta in ogni segno.`,
     englishKey: 'Le guide segnate con EN sono per ora in inglese.',
+    englishAll: 'Queste guide sono per ora in inglese.',
     sections: {
       planets: {
         title: 'I pianeti in astrologia: cosa significa ognuno | Zodiacs.org',

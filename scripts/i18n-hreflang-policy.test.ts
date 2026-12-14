@@ -42,7 +42,7 @@ describe('hreflang release policy', () => {
     expect(STAGED_NOINDEX_LOCALES).toEqual([]);
     expect(ABSENT_LOCALES).toEqual(['ar']);
     expect(X_DEFAULT_HREFLANG).toEqual({
-      hreflang: 'x-default', locale: 'en', expectedBlocks: 1224 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnPages('en') + 4 * 5 + (released['x-default'] ?? 0),
+      hreflang: 'x-default', locale: 'en', expectedBlocks: 1224 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnPages('en') + 5 * 5 + (released['x-default'] ?? 0),
     });
     expect(hreflangRouteFamily('/fr/tools/')).toBe('core');
     expect(hreflangRouteFamily('/birthday/february-29/')).toBe('birthday');
@@ -56,9 +56,11 @@ describe('hreflang release policy', () => {
     expect(hreflangRouteFamily('/compatibility/leo-aries/')).toBe(null);
     expect(hreflangRouteFamily('/es/learn/planets/sun/')).toBe('learn-article');
     expect(hreflangRouteFamily('/learn/aspects/square/')).toBe(null);
-    // The four Learn hubs are translated for es, pt, fr and it (ZOD-515), whatever their articles' batches.
+    // The Learn index and its four hubs are translated for es, pt, fr and it (ZOD-515, ZOD-527), whatever their
+    // articles' batches.
     expect(hreflangRouteFamily('/pt/learn/placements/')).toBe('learn-hub');
-    for (const hub of ['/learn/planets/', '/learn/houses/', '/learn/placements/', '/it/learn/aspects/']) {
+    expect(hreflangRouteFamily('/fr/learn/')).toBe('learn-hub');
+    for (const hub of ['/learn/', '/es/learn/', '/learn/planets/', '/learn/houses/', '/learn/placements/', '/it/learn/aspects/']) {
       expect([...expectedHreflangsForPath(hub)]).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);
     }
     expect(alternatePathEntries('/fr/learn/houses/').map(({ href }) => href)).toEqual([
@@ -111,10 +113,10 @@ describe('hreflang release policy', () => {
     // Fourteen daily families, four sharing tools, three indexed return tools, twelve rising-sign profiles in
     // five languages, four sky calendars in five languages, the Chinese zodiac guide's 13 pages in its two
     // Chinese editions, the 15 pages of Your 2027 sky, the Moon journal and the sign seasons in five
-    // languages, the four Learn hubs in five languages, and owner-approved dated editions.
-    expect(HREFLANG_LOCALE_POLICY.find(({ locale }) => locale === 'en')?.expectedBlocks).toBe(569 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnPages('en') + 4 * 5 + (released.en ?? 0));
-    expect(HREFLANG_LOCALE_POLICY.find((entry) => entry.locale === 'es')?.expectedBlocks).toBe(203 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnPages('es') + 4 * 5 + (released.es ?? 0));
-    expect(HREFLANG_LOCALE_POLICY.find((entry) => entry.locale === 'pt')?.expectedBlocks).toBe(203 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnPages('pt') + 4 * 5 + (released['pt-BR'] ?? 0));
+    // languages, the Learn index and its four hubs in five languages, and owner-approved dated editions.
+    expect(HREFLANG_LOCALE_POLICY.find(({ locale }) => locale === 'en')?.expectedBlocks).toBe(569 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnPages('en') + 5 * 5 + (released.en ?? 0));
+    expect(HREFLANG_LOCALE_POLICY.find((entry) => entry.locale === 'es')?.expectedBlocks).toBe(203 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnPages('es') + 5 * 5 + (released.es ?? 0));
+    expect(HREFLANG_LOCALE_POLICY.find((entry) => entry.locale === 'pt')?.expectedBlocks).toBe(203 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnPages('pt') + 5 * 5 + (released['pt-BR'] ?? 0));
   });
 });
 

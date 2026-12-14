@@ -15,7 +15,7 @@ const root = new URL('../../', import.meta.url);
 function strings(locale: (typeof LEARN_TRANSLATION_LOCALES)[number]): string[] {
   const copy = LEARN_HUB_COPY[locale];
   return [
-    copy.learn, copy.and, copy.englishKey, copy.house(7), copy.placementsIntro(120),
+    copy.learn, copy.and, copy.englishKey, copy.englishAll, copy.house(7), copy.placementsIntro(120),
     ...Object.values(copy.inText),
     ...LEARN_HUB_SECTIONS.flatMap((section) => {
       const page = copy.sections[section];
@@ -78,7 +78,9 @@ describe('translated Learn hubs (ZOD-515)', () => {
       expect(link.attrs.hreflang).toBe('en');
       expect(link.attrs['aria-label']).toMatch(/^x\. /u);
     }
-    // The Learn index is not translated yet: its crumb goes to the English page.
-    expect(learnLink('it', '/learn/', 'Impara')).toMatchObject({ href: '/learn/', english: true });
+    // The Learn index is translated too (ZOD-527): the crumb stays in the reader's language.
+    for (const locale of LEARN_TRANSLATION_LOCALES) {
+      expect(learnLink(locale, '/learn/', 'crumb')).toEqual({ href: `/${locale}/learn/`, attrs: {}, english: false });
+    }
   });
 });
