@@ -168,10 +168,10 @@ await withPreview({ port: 4402 }, async (baseURL) => {
         `${before.playback} · ${JSON.stringify(before.sources)}`,
       );
       if (testCase.viewport.width < 720) check(`${testCase.name}: mobile poster retains full-HD source detail`, before.posterHeight === 1080, `${before.posterHeight}px`);
-      // All three encodes show the full painting at 1080px high with viewport-specific byte limits.
+      // Phones use the matching crop of the first frame.
       const expectedPoster = testCase.viewport.width < 480
-        ? 'zodiacs-hero-poster-mobile-narrow-v7'
-        : testCase.viewport.width < 720 ? 'zodiacs-hero-poster-mobile-v7' : 'zodiacs-hero-poster-v7';
+        ? 'zodiacs-hero-poster-mobile-narrow-v6'
+        : testCase.viewport.width < 720 ? 'zodiacs-hero-poster-mobile-v6' : 'zodiacs-hero-poster-v6';
       check(`${testCase.name}: poster remains the LCP surface`, (before.poster ?? '').endsWith(`/assets/hero/${expectedPoster}.avif`) && before.width > 0 && before.height > 0, `${before.poster} · ${before.width.toFixed(0)}×${before.height.toFixed(0)}`);
       check(
         `${testCase.name}: ambient motion matches preference and viewport`,

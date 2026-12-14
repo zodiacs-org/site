@@ -25,6 +25,7 @@ import { refineIngressWindows } from '../../lib/nasa-instants';
 import { formatShortDate } from '../../lib/i18n/dates';
 import { aspectLabel, planetLabel } from '../../lib/i18n/astrology';
 import { ASPECTS } from '../../lib/engine/aspects';
+import { englishOnlyCue, localizePath } from '../../lib/i18n';
 import { EDITOR_AUTHOR } from '../../lib/editorial';
 import type { LearnTranslationLocale } from '../../lib/learn-translations';
 
@@ -166,10 +167,12 @@ const CHROME: Record<ArticleLocale, Chrome> = {
     moonRhythm: (s) => `la Luna pasa unos dos días y medio en ${s} cada mes`,
     inSignNow: (s) => `En ${s} ahora`,
     then: 'Después',
-    next: 'Próximamente',
+    next: 'Próximas fechas',
     recentEras: (n) => n > 1 ? 'Épocas más recientes' : 'Época más reciente',
     window: (from, to) => `del ${from} al ${to}`,
-    placementCtaHeading: (p) => `¿Es esta tu ${planetLabel('es', p)}?`,
+    // The Moon and Venus take the feminine, as the blurbs below do ("tu Venus con la de otra carta"); the other planets
+    // the masculine ("¿Es este tu Sol?").
+    placementCtaHeading: (p) => `¿Es ${p === 'Moon' || p === 'Venus' ? 'esta' : 'este'} tu ${planetLabel('es', p)}?`,
     placementCta: {
       Sun: { ...ES_CHART, blurb: 'Tu Sol es una línea de la carta. Mira las casas y los aspectos que lo hacen tuyo.' },
       Moon: { href: '/es/moon-sign/', label: 'Encuentra tu signo lunar', blurb: '¿Tienes dudas sobre tu signo lunar? La calculadora la lee a partir de tu fecha de nacimiento y te avisa con claridad cuando el día es ambiguo.' },
@@ -511,6 +514,22 @@ if (aspect) {
 const inRunningText = (h: string) => h.charAt(0).toLowerCase() + h.slice(1);
 const cta = planet ? c.placementCta[planet] : null;
 
+/*
+ * A placement page's own links (the hub and the related placements).
+ * Placements are translated in batches, so a link whose page has no
+ * translation in this language yet goes to the English page with
+ * hreflang="en" and the English-only tag (src/lib/i18n/english-only.ts),
+ * never to the "not translated yet" page.
+ */
+const englishOnly = englishOnlyCue(locale);
+const placementLink = (path: string, label: string) => {
+  const href = localizePath(locale, path);
+  return href.startsWith(`${prefix}/`) || !englishOnly
+    ? { href, attrs: {}, english: false }
+    : { href, attrs: { hreflang: 'en', title: englishOnly.aria, 'aria-label': `${label}. ${englishOnly.aria}` }, english: true };
+};
+const placementsHubLink = placementLink('/learn/placements/', c.placementsHub);
+
 const jsonLd = [
   {
     '@type': 'Article',
@@ -586,7 +605,7 @@ const jsonLd = [
 
     {data.kind === 'placement' && planet && sign && (
       <header class="learn-detail__hero reveal">
-        <a class="crumb" href={`${prefix}/learn/placements/`}><span class="crumb__arrow" aria-hidden="true">←</span>{hubLabel}</a>
+        <a class="crumb" href={placementsHubLink.href} {...placementsHubLink.attrs}><span class="crumb__arrow" aria-hidden="true">←</span>{hubLabel}{placementsHubLink.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a>
         <div class="plc-lockup">
           <span class="plc-glyph mono">{PLANET_GLYPHS[planet]}</span>
           <SignIcon sign={sign.slug} size={128} class="plc-disc" />
@@ -740,17 +759,22 @@ const jsonLd = [
         <div class="plc-more__col">
           <span class="plc-more__head">{c.throughSigns(planetSubject.charAt(0).toUpperCase() + planetSubject.slice(1))}</span>
           <div class="plc-more__chips">
-            <a class="plc-chip" href={`${prefix}/learn/placements/${pl}-in-${prevSign.slug}/`}>← {signName(prevSign, locale)}</a>
-            <a class="plc-chip" href={`${prefix}/learn/placements/`}>{c.allPlacements}</a>
-            <a class="plc-chip" href={`${prefix}/learn/placements/${pl}-in-${nextSign.slug}/`}>{signName(nextSign, locale)} →</a>
+            {[
+              { link: placementLink(`/learn/placements/${pl}-in-${prevSign.slug}/`, signName(prevSign, locale)), label: `← ${signName(prevSign, locale)}` },
+              { link: placementLink('/learn/placements/', c.allPlacements), label: c.allPlacements },
+              { link: placementLink(`/learn/placements/${pl}-in-${nextSign.slug}/`, signName(nextSign, locale)), label: `${signName(nextSign, locale)} →` },
+            ].map(({ link, label }) => (
+              <a class="plc-chip" href={link.href} {...link.attrs}>{label}{link.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a>
+            ))}
           </div>
         </div>
         <div class="plc-more__col">
           <span class="plc-more__head">{c.moreInSign(signLabel)}</span>
           <div class="plc-more__chips">
-            {others.map((p) => (
-              <a class="plc-chip" href={`${prefix}/learn/placements/${p.toLowerCase()}-in-${sign.slug}/`}>{PLANET_GLYPHS[p]} {P(p)}</a>
-            ))}
+            {others.map((p) => {
+              const link = placementLink(`/learn/placements/${p.toLowerCase()}-in-${sign.slug}/`, P(p));
+              return <a class="plc-chip" href={link.href} {...link.attrs}>{PLANET_GLYPHS[p]} {P(p)}{link.english && <small class="plc-en" aria-hidden="true">{englishOnly?.badge}</small>}</a>;
+            })}
           </div>
         </div>
       </nav>
@@ -840,4 +864,23 @@ const jsonLd = [
   .plc-chip--icon { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; }
   .plc-chip--icon:hover { background: color-mix(in oklab, var(--sign) 12%, transparent); }
   .plc-chip :global(.plc-chip__icon) { border-radius: 50%; }
+  /* The English-only tag on a link whose page is not translated yet, on the
+     same line as the label, as in the navigation (SiteNav's .nav__deferred). */
+  .plc-en {
+    display: inline-grid;
+    place-items: center;
+    min-width: 21px;
+    height: 15px;
+    margin-left: 5px;
+    padding: 0 4px;
+    border: 1px solid var(--hair-2);
+    border-radius: var(--r-full);
+    font-family: var(--font-nav-sans);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    vertical-align: 1px;
+    color: var(--muted);
+  }
 </style>
