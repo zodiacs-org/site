@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "learn-english-accuracy-2026-12-14",
-  "baseCommit": "c8bb205d5f3bf805963a34dc4480336c2e100c3f",
+  "baseCommit": "dc09d8e55fb24b4f7b6285dd525c96f9f9a2aa16",
   "protectedPaths": [
     "src/content/learn/houses/fifth-house.mdx",
     "src/content/learn/placements/mercury-in-aquarius.mdx",
