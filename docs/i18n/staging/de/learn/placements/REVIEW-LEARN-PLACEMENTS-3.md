@@ -128,8 +128,9 @@ passed.
 The German follows each English page. These are flagged for Dias and the
 English owner. Two touch claim wording, so they are not touched.
 
-- Uranus in Aries: the opening says the era "ran from 2011 to 2018", the
-  closing section says "born between 2011 and 2019". Both kept.
+- Uranus in Aries: the English opening said the era "ran from 2011 to 2018"
+  and the closing section "born between 2011 and 2019". #1478 fixes it in
+  English; the German now says 2011 to 2019 in all three places.
 - Uranus in Gemini: opening says the sign is kept "until 2033", the FAQ says
   "until August 2032" with a last pass in May 2033. Kept.
 - Uranus in Leo: description says the next era begins "2040", FAQ has the
@@ -141,8 +142,9 @@ English owner. Two touch claim wording, so they are not touched.
   opened" and the body "already in Gemini when the twentieth century
   opened"; the FAQ answers "Barely" for living carriers though the youngest
   would be 112.
-- Pluto in Pisces: "about seventeen years" for March 2043 is 16 years and
-  three months from today.
+- Pluto in Pisces: the English said "about seventeen years" for March 2043,
+  which is 16 years and three months from today. #1478 fixes it in English;
+  the German now says "sechzehn".
 - Children: Uranus in Taurus, Cancer and Gemini, Neptune in Aries and Pisces,
   Pluto in Capricorn and Aquarius speak to a parent reading a child's chart or
   to a reader who may be a child. No name, birth date or reading is asked for,
@@ -175,6 +177,52 @@ in full. Changes:
    Macht".
 9. Pluto in Leo: "Führung, die zur Besetzung altert" (obscure) became
    "Führung, die im Amt alt wird".
+
+## Second pass: fixes after the independent review (head 63d115b)
+
+The independent review returned NEEDS FIXES. Everything blocking is done:
+
+1. **Sternzeichen rule** for Krebs, Jungfrau and Waage, as batch 1 (#1488)
+   writes it ("Mars im Sternzeichen Krebs"). Applied in all nine pages
+   (`{uranus,neptune,pluto}-in-{cancer,virgo,libra}`): title, description,
+   every FAQ question, the link text ("Sternzeichen Krebs", "des
+   Sternzeichens Waage"), the first mention in the answers and the body, and
+   the running "im Sternzeichen ..." mentions. Titles stay at 60 characters or
+   fewer: Neptune in Virgo became "der Traum vom Nützlichen" and Uranus in
+   Cancer "das Zuhause hält nicht still" to make room. The other 27 pages
+   (the other nine signs) are unchanged by this rule.
+2. **Four wrong words:** "abtreiben ... Taubheit" became "abdriften ...
+   Abstumpfung" (Uranus in Pisces); "handgreiflichstes" became "greifbarstes"
+   (Neptune in Taurus); "Lesung" became "Deutung" (Neptune in Leo);
+   "Rückgriffen" became "Rückläufen" (Pluto in Leo).
+3. **Five meaning and grammar faults:** "ob früher oder künftig" for the
+   English "past or future" (Pluto in Taurus); "traten dem bei, was es gab"
+   (Uranus in Aquarius); "ihn" for the Jahrgang (Uranus in Cancer); the dative
+   apposition in Neptune in Libra now hangs on the right noun ("Es benennt das
+   gemeinsame Ideal, in dem sie träumt, und die gemeinsame Unschärfe, mit der
+   sie lebt"); Pluto in Virgo's sentence now has its verb.
+4. **English slips not copied:** Uranus in Aries says 2011 to 2019 in the
+   opening too, and Pluto in Pisces says "sechzehn" in the FAQ and the
+   opening. The two Libra subtitles are no longer identical: Pluto in Libra is
+   now "Fairness als Machtfrage"; Uranus in Libra keeps "Partnerschaft neu
+   verhandelt".
+
+Polish from the same review: "Spannweite" (wingspan) became "Bandbreite" in
+Pluto in Aries, Taurus, Cancer and Scorpio; the year pairs from English
+hyphen ranges now read "2025/26", "2032/33" and "2039/40"; "festigt sich" is
+gone from Neptune in Leo and Virgo; "die offene Kante", "das tiefe Ende" and
+"Kenn deinen Platz" were replaced; Uranus in Aries no longer has "zweiter
+Akte" and "Mittelstück"; "rund zwei Jahrtausende" in Pluto in Taurus; Pluto in
+Libra keeps the English hedge ("nicht ohne Zusammenhang"); Neptune in
+Capricorn keeps "zum größten Teil"; Neptune in Virgo's description now says
+the placement, not the generation, returns in 2092. Prose was re-wrapped to
+about 76 columns in the 23 files that changed.
+
+Left for the series, not decided here: whether the heading is "In deinem
+eigenen Geburtshoroskop" or "... Horoskop" (the shared table in #1472
+proposes the shorter form); whether bare "Horoskop" or "Geburtshoroskop" is
+used throughout (batch 2 avoids the bare word); and the `published` and
+`updated` dates (2026-12-14 here, the English dates in #1493).
 
 ## Page chrome and links
 
