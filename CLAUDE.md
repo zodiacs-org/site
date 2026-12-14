@@ -517,17 +517,14 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `sign/{slug}-20261214.jpg`. Use `npm run data:og -- --only-localized-home-art-cards`
   and `npm run data:og -- --only-vespro-guides`. Check localized copy with
   `npx vite-node --script scripts/build-og-art-card-copy.ts --check`.
-- `public/assets/og/v10/` holds 120 sign and horoscope cards and 78 pairs.
-  Run `npm run data:og -- --only-v10-art-cards` and
-  `npm run data:og -- --only-pair-art-cards --sign-art-cache <dir>`
-  using the prepared Vespro pairs from the same private masters.
-  Keep the approved shorter-way-round order in `pairArtLeftToRight`.
-  Both signs must show their glyphs upright. The layout and source notes
-  are in `scripts/lib/vespro-pair.mjs` and `docs/platform/zodiacs-ai/CARD-ART.md`.
-  Run `npm run data:og:verify` to check the 12 MiB and 6 MiB budgets,
-  individual 300 KB limits and previous editions. The 198 v9 images and
-  48 dated December 9 localized guides are archived byte for byte. Keep
-  all earlier links available and use a new URL for new artwork.
+- `public/assets/og/v10/` holds 120 sign and horoscope cards and 78 archived
+  pair cards. Run `npm run data:og -- --only-v10-art-cards` for the sign and
+  horoscope cards. Keep the earlier pair images for shared links.
+- `public/assets/og/v11/pair/` holds the 78 active compatibility previews.
+  Run `npm run data:og -- --only-pair-art-cards`, then `npm run data:og:verify`.
+  Pages and previews share `src/lib/pair-orbits.mjs`. Each sign appears once,
+  including when both people share a sign. Preserve `pairArtLeftToRight` on
+  cards. Use a new URL for new artwork, leaving earlier links available.
 - `public/assets/og/v8/tool/chart-twins-20261203.jpg` ← `npm run data:og --
   --only-chart-twins-card` (the English /chart-twins/ page's art card,
   owner-chosen 2026-11-26 and redrawn 2026-12-03 (owner-chosen from mockups):
@@ -669,8 +666,8 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
 - `public/assets/og/v8/pair/{a}-{b}.jpg` (78 sign pairs, same-sign included;
   2026-11-27: the two sign paintings of the time facing each other, the first
   mirrored, the two discs, "Compatibility, {element} with {element}", "{A}
-  and {B}"; its own 10 MiB ceiling). Since 2026-12-10 the pages show the
-  cards in `og/v10/pair/` (above); these stay published byte for byte for
+  and {B}"; its own 10 MiB ceiling). The active cards live in
+  `og/v11/pair/` (above). These stay published byte for byte for
   links already shared (`REPLACED_PAIR_ART_CARDS`), checked by
   `verify-og-cards`, and no run draws them again: the paintings they were
   drawn on are no longer in `sign-art/`, and the layout that drew them is in
@@ -687,8 +684,7 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `src/data/chinese-zodiac.ts`; its own 2 MiB ceiling; the localized animal
   pages keep their home cards). All four families: JPEGs under the art
   cards' 300 KB budget at the qualities in `ART_PAGE_CARD_QUALITY`, drawn
-  with the rest by `--only-art-cards` (the pair cards only when it is given
-  `--sign-art-cache <dir>`); not in the drift job (Chromium
+  with the rest by `--only-art-cards` outside the drift job (Chromium
   output); `verify-og-cards` checks each family, its folder and its ceiling.
   The v2 `og/v2/tool/*.png` and `og/v2/pair/*.png` cards stay published and
   verified, byte for byte, for links already shared, and the pages not in
