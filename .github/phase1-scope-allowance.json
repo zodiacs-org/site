@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "breadcrumb-leftovers-2026-12-14",
-  "baseCommit": "3448ca21052252e1b8aca673c03f8e182a3eae57",
+  "baseCommit": "7719fce30cb5eaa10c14e3ddf9b0f9f9495b79d7",
   "protectedPaths": [
     "src/pages/es/birth-chart/index.astro",
     "src/pages/es/rising-sign/index.astro",
