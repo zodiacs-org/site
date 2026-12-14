@@ -3125,6 +3125,7 @@
     {"path":"src/pages/index.astro","text":"Free birth charts, moon signs, compatibility, horoscopes, and sign guides, private in your browser.","claim":"priv.on-device"},
     {"path":"src/pages/index.astro","text":"Free · No signup · Calculated in your browser","claim":"priv.on-device"},
     {"path":"src/pages/index.astro","text":"Make a free birth chart in your browser, explore what it says about you, or compare two charts.","claim":"priv.on-device"},
+    {"path":"src/pages/index.astro","text":"No birth date needed.","exempt":"not-a-claim"},
     {"path":"src/pages/index.astro","text":"No birth time needed.","exempt":"not-a-claim"},
     {"path":"src/pages/index.astro","text":"Saving a chart stores it on this device first; if you choose account sync, your saved charts upload to your account (stored with row-level security) so they can follow you across devices.","claim":"priv.account-sync"},
     {"path":"src/pages/index.astro","text":"The calculation runs entirely in your browser.","claim":"priv.on-device"},

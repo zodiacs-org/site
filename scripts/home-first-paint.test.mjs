@@ -135,6 +135,50 @@ describe('homepage first-paint assets', () => {
     expect(page).not.toContain('class="hero__method"');
   });
 
+  it('gives a first visit the twelve signs and keeps the two buttons for a known visitor (ZOD-470)', async () => {
+    const [css, page] = await Promise.all([
+      readFile(resolve(repositoryRoot, 'src/home/home-first-paint.css'), 'utf8'),
+      readFile(resolve(repositoryRoot, 'src/pages/index.astro'), 'utf8'),
+    ]);
+    // Exactly one of the two is drawn from the first paint, by the head script's attribute.
+    expect(css).toMatch(/:root\[data-home-known\] \.hero__start,\s*:root:not\(\[data-home-known\]\) \.hero__ctas \{ display: none; \}/u);
+    expect(css).toMatch(/\.hero__start\s*\{[^}]*font-family: 'Instrument Sans Hero'/su);
+    // Every sign is a plain link to Today on that sign; the chart stays one tap away.
+    expect(page).toContain('<a href={FIRST_VISIT_SIGN_HREF(s.slug)} style={`--sign:${s.hue}`}>');
+    expect(page).toContain('No birth date needed.');
+    expect(page).toMatch(/<a class="textlink hero__chart-link" href="\/birth-chart\/">Or get your free birth chart /u);
+    // The start comes before the buttons, both before the trust line.
+    const start = page.indexOf('<div class="hero__start" data-hero-start>');
+    const buttons = page.indexOf('<div class="hero__ctas">');
+    const trust = page.indexOf('<p class="hero__trust">');
+    expect(start).toBeGreaterThan(0);
+    expect(buttons).toBeGreaterThan(start);
+    expect(trust).toBeGreaterThan(buttons);
+    // The discs wait for the poster, and a known visitor never fetches them.
+    expect(page).toContain('<SignIcon sign={s.slug} size={28} webpOnly deferred />');
+    const lift = [...page.matchAll(/<script is:inline>([\s\S]*?)<\/script>/gu)]
+      .find(([, body]) => body.includes("document.querySelector('[data-hero-start]')"))[1];
+    expect(lift).toContain("hasAttribute('data-home-known')) return;");
+    expect(lift).toContain("poster.addEventListener('load', lift, { once: true });");
+  });
+
+  it.skipIf(!existsSync(resolve(repositoryRoot, 'dist/index.html')))(
+    'builds the first visit with twelve links to Today and no birth details in them',
+    async () => {
+      const html = await readFile(resolve(repositoryRoot, 'dist/index.html'), 'utf8');
+      const start = html.slice(html.indexOf('data-hero-start'), html.indexOf('class="hero__ctas"'));
+      const links = [...start.matchAll(/href="([^"]+)"/gu)].map(([, href]) => href);
+      expect(links.slice(0, 12)).toEqual([
+        'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
+        'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces',
+      ].map((slug) => `/today/?sun=${slug}#signs`));
+      expect(links.slice(12)).toEqual(['/birth-chart/']);
+      // No disc is fetched with the page: each waits in data-src for the poster.
+      expect(start).not.toMatch(/<img[^>]*\ssrc=/u);
+      expect(start.match(/data-src="\/assets\/zodiac-icons\/128\/[a-z]+\.webp"/gu)).toHaveLength(12);
+    },
+  );
+
   it.each([
     ['/horoscopes/', '/horoscopes/leo/'],
     ['/compatibility/', '/compatibility/'],

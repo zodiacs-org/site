@@ -10,8 +10,12 @@
  * count and the next event each lie over a hidden copy of the longest they
  * can be, so the card's height is the server's. The ending card's "Send
  * today's card" opens a sheet that sends the day's picture for the sign
- * (src/lib/today/send-card.js, fetched on the tap).
+ * (src/lib/today/send-card.js, fetched on the tap). Under the row, once the
+ * ending card is in view, one line offers the exact chart: birth date, time
+ * and place are asked for only there, after the reading (ZOD-470), in its
+ * own stylesheet (today-exact-chart.css).
  */
+import '../styles/today-exact-chart.css';
 import { signCardDialUrl, signCardFigureUrl } from '../lib/sign-card-glide.mjs';
 import { readingReason } from '../lib/today/reading-reason';
 import daily from '../data/daily.json';
@@ -149,5 +153,6 @@ const ringClass = (index: number) => [
       </article>
     </div>
   ))}
+  <p class="today-cards__exact"><a href="/birth-chart/">Want your exact chart? <span>Add birth date, time and place</span></a></p>
   <a class="today-cards__all" href="#today-sky">The whole sky today <span aria-hidden="true">↓</span></a>
 </div>

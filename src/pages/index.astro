@@ -22,6 +22,7 @@ import { SIGNS, signDates, signForLongitude } from '../lib/signs';
 import { signDateRange } from '../lib/sign-display';
 import { HOME_ART_CARD, HOME_ART_CARD_ALT } from '../lib/og-art-cards.mjs';
 import { INSTALLED_LAUNCH_SCRIPT } from '../home/installed-launch.mjs';
+import { FIRST_VISIT_SCRIPT, FIRST_VISIT_SIGN_HREF } from '../home/first-visit.mjs';
 import { ORGANIZATION_NAME, SOCIAL_PROFILES } from '../strings/seo.en.mjs';
 import homeFirstPaintCss from '../home/home-first-paint.css?inline';
 import '../styles/today.css';
@@ -176,6 +177,9 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     set:html={homeFirstPaintCss}
   />
   <HomeReturningPrepaint slot="head" />
+  <!-- After the greeting's hint: a visitor this device knows keeps the hero's
+       two buttons, and a first visit gets the twelve signs. -->
+  <script slot="head" is:inline set:html={FIRST_VISIT_SCRIPT} />
   <!-- Legacy hash deep-links from the old homepage SPA → their new homes. -->
   <script is:inline>
     (function () {
@@ -233,6 +237,25 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
       <div class="hero__content">
         <h1 class="hero__title">See yourself through your birth chart.</h1>
         <p class="hero__sub">Explore how you come across to other people and what feels familiar to you. Your chart starts with the positions of the planets on the day you were born.</p>
+        {/* A first visit gives before it asks (ZOD-470): the twelve signs,
+            each opening Today on its three cards; birth details wait until
+            after the ending card. A visitor this device knows (a saved chart
+            or a sign chosen before) keeps the two buttons below. The head
+            script decides before the hero paints (src/home/first-visit.mjs). */}
+        <div class="hero__start" data-hero-start>
+          <p class="hero__ask" id="hero-start-ask">Tap your sign for today’s <span class="hero__ask-cards">three cards</span><span class="hero__ask-reading">reading</span>. <span class="hero__ask-free">No birth date needed.</span></p>
+          <ul class="hero__signs" role="list" aria-labelledby="hero-start-ask">
+            {SIGNS.map((s) => (
+              <li>
+                <a href={FIRST_VISIT_SIGN_HREF(s.slug)} style={`--sign:${s.hue}`}>
+                  <span class="hero__disc"><SignIcon sign={s.slug} size={28} webpOnly deferred /></span>
+                  <span class="hero__sign-name">{s.name}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <a class="textlink hero__chart-link" href="/birth-chart/">Or get your free birth chart <span class="arr" aria-hidden="true">→</span></a>
+        </div>
         <div class="hero__ctas">
           <a class="btn btn--primary" href="/birth-chart/"><span>Get your free birth chart</span><ActionArrow /></a>
           <a class="btn btn--ghost hero__ghost" href="/horoscopes/"><span>See your horoscope</span></a>
@@ -450,6 +473,30 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         window.addEventListener('pageshow', function (event) {
           if (event.persisted) setVisible(!frame || frame.getBoundingClientRect().bottom > 0);
         });
+      })();
+    </script>
+    <script is:inline>
+      // The first visit's twelve sign discs wait for the poster, the page's
+      // largest picture, as the film does; until then each keeps its place
+      // as a flat circle in the sign's colour. A visitor this device knows
+      // never sees the signs, so their discs are never fetched.
+      (function () {
+        var start = document.querySelector('[data-hero-start]');
+        if (!start || document.documentElement.hasAttribute('data-home-known')) return;
+        var poster = document.querySelector('[data-hero-poster]');
+        var lifted = false;
+        function lift() {
+          if (lifted) return;
+          lifted = true;
+          start.querySelectorAll('img[data-src]').forEach(function (image) {
+            image.src = image.getAttribute('data-src');
+            image.removeAttribute('data-src');
+          });
+        }
+        if (!poster || poster.complete) { lift(); return; }
+        poster.addEventListener('load', lift, { once: true });
+        poster.addEventListener('error', lift, { once: true });
+        window.addEventListener('load', lift, { once: true });
       })();
     </script>
 
