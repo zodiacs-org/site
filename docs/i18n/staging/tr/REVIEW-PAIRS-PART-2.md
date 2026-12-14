@@ -35,11 +35,19 @@ Conventions held in every file:
 
 - Informal `sen` register, gender-neutral couple wording.
 - Sign names follow `glossary.json`, with an apostrophe before every suffix
-  (Koç'ta, Boğa'nın, Yengeç'te, Terazi'nin ...). Same-sign titles read
-  "İki Boğa uyumu".
-- The same four headings in sentence case in every file, as in the English
-  pages: "Bu ikili nasıl işler", "Aşkta", "Nerede sürtüşür",
-  "Neyi kalıcı kılar".
+  (Koç'ta, Boğa'nın, Yengeç'te, Terazi'nin ...).
+- Aligned with Part 1 (#1490) after the independent review: every title is
+  "{A} ve {B} burcu uyumu", same-sign pairs included ("Terazi ve Terazi burcu
+  uyumu"), and the four H2s are "Bu çift nasıl işler", "Aşkta",
+  "Nerede sürtüşme çıkar" and "Neyle uzun sürer" in all 39 files.
+- `glossary.json` marks Terazi, Yay, Kova and Balık as "burcu required". In
+  the 25 files that name one of them, the meta description writes "X burcu"
+  for each, and the first link to each is `[X burcu](/tr/slug/)` (or
+  `[Yay burcunun](...)` where a suffix follows). Titles take the shared head:
+  in "Terazi ve Kova burcu uyumu" the one "burcu" belongs to both signs, as in
+  Part 1. If the reviewer wants "burcu" after each required sign in titles
+  too ("Terazi burcu ve Kova burcu uyumu"), that is one line per file and
+  stays under 60 characters.
 - Links point to `/tr/{sign}/` with the English slug, same count as the
   English page. The `/tr/` pages do not exist yet, so these links are dead
   until Turkish is released.
@@ -87,10 +95,11 @@ were swapped for another image with the same point:
 
 Please look at these, in rough order of doubt:
 
-1. Heading wording. "Nerede sürtüşür" for "Where it grinds" and "Neyi
-   kalıcı kılar" for "What makes it last" are the choices to confirm; two
-   body phrases coined for "drift" and "squared" ("Oluruna bırakma kavgası"
-   in virgo-pisces, "İç eleştirmen, bu kez iki kişilik" in virgo-virgo) too.
+1. Heading wording. "Nerede sürtüşme çıkar" for "Where it grinds" and
+   "Neyle uzun sürer" for "What makes it last" are Part 1's choices and are
+   used here unchanged. Also look at two body phrases coined for "drift" and
+   "squared": "Oluruna bırakma kavgası" in virgo-pisces and "İç eleştirmen,
+   bu kez iki kişilik" in virgo-virgo.
 2. Sign nicknames used for variety: Okçu (Yay), Su Taşıyıcı (Kova), Deniz
    Keçisi (Oğlak), keçi, balık. Confirm they read as affectionate and not as
    a different register.
