@@ -14,9 +14,10 @@
  *
  * Line numbers are the file's own: every removed span keeps its line breaks.
  *
- * The FAQ in the frontmatter (`faq[].q`, `faq[].a`) is reader-visible, so
- * `frenchFaqProblems` checks those strings by the same rules. The rest of the
- * frontmatter is not read.
+ * The frontmatter FAQ (`faq[].q`, `faq[].a`) and the page `title` and
+ * `description` are reader-visible (on the page, in search results and in
+ * browser tabs), so `frenchFaqProblems` and `frenchMetaProblems` check those
+ * strings by the same rules. The rest of the frontmatter is not read.
  */
 
 export const NNBSP = ' ';
@@ -133,6 +134,27 @@ function scanProse(text) {
   return problems;
 }
 
+function frontmatterLines(source) {
+  const match = /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/u.exec(source.replace(/\r\n?/gu, '\n'));
+  return match ? match[1].split('\n') : [];
+}
+
+/**
+ * The page `title` and `description` of a source's frontmatter as
+ * `{ field, text }`, in the same quoted-string shape as the FAQ and with the
+ * same refusal of any other. A key a page leaves out is simply absent here.
+ */
+export function metaStrings(source) {
+  const lines = frontmatterLines(source);
+  const entries = [];
+  for (const field of ['title', 'description']) {
+    const at = lines.findIndex((line) => line.startsWith(`${field}:`));
+    if (at === -1) continue;
+    entries.push({ field, text: unquote(lines[at].slice(field.length + 1).trim(), at + 1, field) });
+  }
+  return entries;
+}
+
 /**
  * The `faq` entries of a source's frontmatter as `{ index, field, text }`.
  * Reads the shape the Learn pages are written in (a list of `q` and `a`
@@ -140,9 +162,7 @@ function scanProse(text) {
  * written another way cannot slip past the check unread.
  */
 export function faqStrings(source) {
-  const match = /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/u.exec(source.replace(/\r\n?/gu, '\n'));
-  if (!match) return [];
-  const lines = match[1].split('\n');
+  const lines = frontmatterLines(source);
   const start = lines.findIndex((line) => /^faq:[ \t]*$/u.test(line));
   if (start === -1) return [];
   const entries = [];
@@ -161,16 +181,16 @@ export function faqStrings(source) {
   return entries;
 }
 
-function unquote(value, lineNumber) {
+function unquote(value, lineNumber, label = 'faq') {
   if (/^"(?:[^"\\]|\\.)*"$/u.test(value)) {
     try {
       return JSON.parse(value);
     } catch {
-      throw new Error(`faq line ${lineNumber} of the frontmatter has an escape this check does not read: ${value}`);
+      throw new Error(`${label} line ${lineNumber} of the frontmatter has an escape this check does not read: ${value}`);
     }
   }
   if (/^'(?:[^']|'')*'$/u.test(value)) return value.slice(1, -1).replaceAll("''", "'");
-  throw new Error(`faq line ${lineNumber} of the frontmatter is not a quoted string: ${value}`);
+  throw new Error(`${label} line ${lineNumber} of the frontmatter is not a quoted string: ${value}`);
 }
 
 /**
@@ -180,6 +200,15 @@ function unquote(value, lineNumber) {
 export function frenchFaqProblems(source) {
   return faqStrings(source).flatMap(({ index, field, text }) => scanProse(proseOf(text))
     .map(({ line: _line, ...problem }) => ({ where: `faq[${index}].${field}`, ...problem })));
+}
+
+/**
+ * Violations in the frontmatter `title` and `description`, by the same rules:
+ * `{ where: 'title', column, rule, mark, found, context }`.
+ */
+export function frenchMetaProblems(source) {
+  return metaStrings(source).flatMap(({ field, text }) => scanProse(proseOf(text))
+    .map(({ line: _line, ...problem }) => ({ where: field, ...problem })));
 }
 
 export function formatFrenchTypographyProblem(file, problem) {

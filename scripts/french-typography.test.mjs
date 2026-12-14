@@ -6,16 +6,18 @@ import {
   faqStrings,
   formatFrenchTypographyProblem,
   frenchFaqProblems,
+  frenchMetaProblems,
   frenchTypographyProblems,
+  metaStrings,
   proseOf,
 } from './lib/french-typography.mjs';
 
 const LEARN_FR = new URL('../src/content/learn-i18n/fr/', import.meta.url).pathname;
 const N = NNBSP;
 
-/** A one-paragraph MDX file around some prose, with frontmatter that would fail the rule. */
+/** A one-paragraph MDX file around some prose, with an unread frontmatter key that would fail the rule. */
 function mdx(prose) {
-  return `---\ntitle: "Ascendant :  Bélier !"\n---\n\n${prose}\n`;
+  return `---\nrole: "Ascendant :  Bélier !"\n---\n\n${prose}\n`;
 }
 function marks(prose) {
   return frenchTypographyProblems(mdx(prose)).map(({ rule, mark }) => `${rule}:${mark}`);
@@ -115,7 +117,7 @@ describe('French typography: what is reported', () => {
 describe('French typography: the frontmatter FAQ', () => {
   const page = (...pairs) => [
     '---',
-    'title: "Ascendant :  Bélier !"',
+    'role: "Ascendant :  Bélier !"',
     'faq:',
     ...pairs.flatMap(([q, a]) => [`  - q: ${JSON.stringify(q)}`, `    a: ${JSON.stringify(a)}`]),
     'published: 2026-07-06',
@@ -134,7 +136,7 @@ describe('French typography: the frontmatter FAQ', () => {
     ]);
   });
 
-  it('accepts a FAQ spaced as the rule asks, and leaves the other frontmatter unread', () => {
+  it('accepts a FAQ spaced as the rule asks, and leaves the other frontmatter keys unread', () => {
     expect(faq(['Quel signe\u202F?', `Elle dit «${N}oui${N}»${N}: sans hésiter${N}!`])).toEqual([]);
     expect(frenchTypographyProblems(page(['Quoi\u202F?', 'Oui.']))).toEqual([]);
   });
@@ -196,6 +198,87 @@ describe('French typography: the frontmatter FAQ', () => {
   });
 });
 
+describe('French typography: the frontmatter title and description', () => {
+  const page = (title, description, extra = []) => [
+    '---',
+    'role: "Ascendant :  Bélier !"',
+    ...(title === null ? [] : [`title: ${JSON.stringify(title)}`]),
+    ...(description === null ? [] : [`description: ${JSON.stringify(description)}`]),
+    ...extra,
+    '---',
+    '',
+    'Corps du texte.',
+  ].join('\n');
+  const meta = (title, description) => frenchMetaProblems(page(title, description)).map(({ where, rule, mark }) => `${where} ${rule}:${mark}`);
+
+  it('reads the title and the description as the reader sees them', () => {
+    expect(metaStrings(page(`Soleil${N}: identité`, 'Ce que signifie le Soleil.'))).toEqual([
+      { field: 'title', text: `Soleil${N}: identité` },
+      { field: 'description', text: 'Ce que signifie le Soleil.' },
+    ]);
+  });
+
+  it('accepts both spaced as the rule asks, and leaves the other keys unread', () => {
+    expect(meta(`Ascendant Bélier${N}: franchir la porte`, `Que signifie-t-il${N}? «${N}Le premier${N}»${N}!`)).toEqual([]);
+    expect(frenchTypographyProblems(page(`Bélier${N}: oui`, 'Oui.'))).toEqual([]);
+  });
+
+  it.each([
+    ['plain space in the title', ['Ascendant Bélier : la porte', 'Oui.'], ['title before-mark::']],
+    ['no space in the title', ['Ascendant Bélier: la porte', 'Oui.'], ['title before-mark::']],
+    ['no-break space in the description', ['Titre.', 'Que signifie-t-il ?'], ['description before-mark:?']],
+    ['plain guillemets in the description', ['Titre.', 'Il dit « oui ».'], ['description inside-guillemets:«', 'description inside-guillemets:»']],
+    ['both fields', ['Quoi ?', 'Ça va !'], ['title before-mark:?', 'description before-mark:!']],
+  ])('reports %s', (_, [title, description], expected) => {
+    expect(meta(title, description)).toEqual(expected);
+  });
+
+  it('skips URLs, link destinations and code, but not link text', () => {
+    expect(meta(`Voir [le guide](https://example.com/a?b=1;c "t : !")${N}: fin`, `Et \`a ? b\` ou https://example.com/x?y=1${N}: fin.`)).toEqual([]);
+    expect(meta('Voir [Bélier](/fr/aries/): fin', 'Oui.')).toEqual(['title before-mark::']);
+  });
+
+  it('finds nothing to read where a page leaves a key out', () => {
+    expect(metaStrings(page(null, 'Oui.'))).toEqual([{ field: 'description', text: 'Oui.' }]);
+    expect(metaStrings(page(null, null))).toEqual([]);
+    expect(metaStrings('Corps sans frontmatter.')).toEqual([]);
+  });
+
+  it('reads single-quoted strings', () => {
+    expect(metaStrings(`---\ntitle: 'L''ascendant${N}: un'\n---\n`)).toEqual([{ field: 'title', text: `L'ascendant${N}: un` }]);
+  });
+
+  it('refuses a title or description in a shape it cannot read, instead of skipping it', () => {
+    expect(() => metaStrings('---\ntitle: Ascendant Bélier : la porte\n---\n')).toThrow(/title line 1 .* not a quoted string/u);
+    expect(() => metaStrings('---\ndescription: >\n  Un texte.\n---\n')).toThrow(/description line 1 .* not a quoted string/u);
+    expect(() => metaStrings('---\ntitle: "Un\\xe9"\n---\n')).toThrow(/title line 1 .* escape/u);
+  });
+
+  it('names the field in the report', () => {
+    const [problem] = frenchMetaProblems(page('Quoi ?', 'Oui.'));
+    expect(formatFrenchTypographyProblem('fr/x.mdx', problem)).toMatch(/^fr\/x\.mdx:title:\d+ before-mark "\?" has a plain space/u);
+  });
+
+  it('catches a plain space put into a real published title or description', () => {
+    const source = readFileSync(join(LEARN_FR, 'planets/sun.mdx'), 'utf8');
+    const frontmatterEnd = source.indexOf('\n---\n', 4);
+    for (const field of ['title', 'description']) {
+      const lineStart = source.indexOf(`\n${field}:`) + 1;
+      const lineEnd = source.indexOf('\n', lineStart);
+      const at = source.indexOf(`${N}:`, lineStart);
+      if (at === -1 || at > lineEnd) continue;
+      expect(at).toBeLessThan(frontmatterEnd);
+      const broken = source.slice(0, at) + ' ' + source.slice(at + 1);
+      expect(frenchMetaProblems(source)).toEqual([]);
+      expect(frenchMetaProblems(broken).map(({ where }) => where)).toEqual([field]);
+      expect(frenchTypographyProblems(broken)).toEqual([]);
+      expect(frenchFaqProblems(broken)).toEqual([]);
+    }
+    // The page's title has a colon with the narrow space, so at least that field was exercised.
+    expect(source.slice(0, source.indexOf('\n', source.indexOf('\ntitle:') + 1))).toContain(`${N}:`);
+  });
+});
+
 describe('French Learn prose on this branch', () => {
   const files = readdirSync(LEARN_FR, { recursive: true })
     .filter((name) => name.endsWith('.mdx'))
@@ -205,10 +288,11 @@ describe('French Learn prose on this branch', () => {
     expect(files.length).toBeGreaterThan(0);
   });
 
-  it.each(files)('%s uses narrow no-break spaces before : ; ? ! and inside « » in its body and FAQ', (name) => {
+  it.each(files)('%s uses narrow no-break spaces before : ; ? ! and inside « » in its body, FAQ, title and description', (name) => {
     const source = readFileSync(join(LEARN_FR, name), 'utf8');
     expect(faqStrings(source).length, `${name} has a FAQ to check`).toBeGreaterThan(0);
-    const problems = [...frenchTypographyProblems(source), ...frenchFaqProblems(source)];
+    expect(metaStrings(source).map(({ field }) => field), `${name} has a title and description to check`).toEqual(['title', 'description']);
+    const problems = [...frenchTypographyProblems(source), ...frenchFaqProblems(source), ...frenchMetaProblems(source)];
     expect(problems.map((problem) => formatFrenchTypographyProblem(`src/content/learn-i18n/fr/${name}`, problem))).toEqual([]);
   });
 });
