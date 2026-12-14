@@ -72,7 +72,8 @@ language only.
 
 ## Checks run
 
-On this branch, 2026-12-14, in a cloud sandbox:
+On this branch after merging #1436 at `fb143036` and main at `a8b0845b`,
+2026-12-14, in a cloud sandbox:
 
 - `npm run build` (default): passes. No `dist/de/`, no `/de/` URL in either
   sitemap, bundle budgets pass.
@@ -80,6 +81,8 @@ On this branch, 2026-12-14, in a cloud sandbox:
   `check-dist` pass. In Chromium, `/de/birth-chart/` renders in German with
   `lang="de"` and `noindex`; a chart for Berlin, 15 May 1990, 14:30 shows its
   result in German with no console errors, on desktop and on a phone.
+- `npm run ai:check`: passes, with #1436's isolation kept (no change to the
+  seven panel fingerprints, the AI runtime or the plugin bundles).
 - `npm run check`: 0 errors. `node scripts/check-dist.mjs`: OK, 5825 HTML
   files. `node scripts/phase1-scope-guard.mjs`: PASS.
 - Phase 1 visual evidence recaptured (`npm run test:phase1:acceptance`, 18/18),

@@ -4,7 +4,6 @@
   "baseCommit": "a8b0845ba6fa3b2e6c83c412a3f5538cc64d3a46",
   "protectedPaths": [
     "src/lib/i18n/astrology-labels.ts",
-    "src/lib/i18n/astrology.ts",
     "src/lib/i18n/core.ts",
     "src/lib/i18n/dates.ts",
     "src/lib/i18n/english-only.ts",
