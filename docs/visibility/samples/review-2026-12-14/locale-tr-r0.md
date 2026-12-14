@@ -99,7 +99,7 @@ Added:
   `footerCollectNote` are exempt by exact key in `tr.ts` and nowhere else. The
   language-neutral rules are unchanged.
 - `.github/phase1-scope-allowance.json`, pinned to `origin/main` `7719fce3`
-  and listing exactly the seven protected paths this change touches. If `main`
+  and listing exactly the eight protected paths this change touches. If `main`
   moves before merge, re-pin it (the guard rejects a stale base).
 
 Not done in this PR (the rest of checklist step 4, none of it reachable without
