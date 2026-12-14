@@ -46,7 +46,6 @@ import { localizePath, t } from '../../lib/i18n';
 import { rangeWords } from '../../lib/range-words';
 import { SIGNS, elementLabel, modalityLabel, signBySlug, signEssence, signName } from '../../lib/signs';
 import { signDateRange } from '../../lib/sign-display';
-import { ART, artSrc, artSrcset } from '../../lib/art';
 import { toolIconForPath } from '../../lib/tool-icons';
 import { refinePublishedAnchors, refineRetrogradeWindows, refineTransitMonth } from '../../lib/nasa-instants';
 import {
@@ -255,10 +254,9 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
   locale={locale}
   editionDate={daily.date}
 >
-  <!-- The opening's painted band is the page's largest first-screen picture:
-       ask for the one this screen uses as soon as the head is read. -->
-  <link slot="head" rel="preload" as="image" type="image/avif" href="/assets/hero/vespro-band-small-v7.avif" media="(max-width: 760px)" fetchpriority="high" />
-  <link slot="head" rel="preload" as="image" type="image/avif" href="/assets/hero/vespro-band-v7.avif" media="(min-width: 761px)" fetchpriority="high" />
+  <!-- Preload only the sunrise that matches this screen. -->
+  <link slot="head" rel="preload" as="image" type="image/webp" href="/assets/art/today-sunrise-720.webp" media="(max-width: 760px)" fetchpriority="high" />
+  <link slot="head" rel="preload" as="image" type="image/webp" href="/assets/art/today-sunrise-1200.webp" media="(min-width: 761px)" fetchpriority="high" />
   <section class="tdl-page" data-edition-content="true" data-daily-date={daily.date}>
     <!-- 1. The day, with the edition's sky beside it. -->
     <header class="tdl-hero">
@@ -412,21 +410,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
       </div>
     </section>
 
-    <!-- 5. Every planet, then the dates ahead as calendar facts, opened by
-         the Sun breaking over the edge of the Earth, seen from orbit. -->
-    <div class="kwrap tdl-sec tdl-art-band">
-      <ArtFrame
-        class="tdl-orrery"
-        src={artSrc('today-sunrise')}
-        srcset={artSrcset('today-sunrise')}
-        sizes="(min-width: 1240px) 1200px, calc(100vw - 40px)"
-        width={ART['today-sunrise'].width}
-        height={ART['today-sunrise'].height}
-        alt=""
-        spot="66% 40%"
-        fade
-      />
-    </div>
+    <!-- 5. Every planet, then the dates ahead. -->
     <section class="kwrap tdl-sec tdl-split">
       <div>
         <h2 class="h-3">{c.planetsTitle}</h2>
@@ -645,7 +629,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
     padding: 120px clamp(28px, 5vw, 72px) 48px;
     overflow: hidden;
     border-radius: var(--r-xl);
-    background: var(--void-1) url('/assets/hero/vespro-band-v7.avif') 50% 18% / cover no-repeat;
+    background: var(--void-1) url('/assets/art/today-sunrise-1200.webp') 50% 35% / cover no-repeat;
     box-shadow: inset 0 0 0 1px rgba(198, 204, 218, 0.08);
     isolation: isolate;
   }
@@ -837,8 +821,6 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
   .tdl-personal__actions { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 
   /* ── 5. Planets and dates ahead ───────────────────────────────── */
-  .tdl-orrery { aspect-ratio: 3 / 1; --focus: 50% 26%; }
-  .tdl-art-band + .tdl-split { padding-top: clamp(24px, 2.6vw, 36px); }
   .tdl-split { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); align-items: start; gap: clamp(32px, 5vw, 72px); }
   .tdl-split .h-3 { margin: 0 0 6px; }
   .tdl-sub { margin: 0 0 18px; color: var(--muted); font-size: 0.9375rem; }
@@ -969,7 +951,6 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
     .tdl-asps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 960px) {
-    .tdl-orrery { aspect-ratio: 2 / 1; }
     .tdl-split { grid-template-columns: minmax(0, 1fr); }
     .tdl-prow { grid-template-columns: 36px minmax(0, 1fr) 132px 60px 150px; }
     .tdl-prow .tdl-pm { grid-column: auto; justify-self: end; margin-top: 0; }
@@ -984,14 +965,13 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
     .tdl-method { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   }
   @media (max-width: 760px) {
-    .tdl-orrery { aspect-ratio: 16 / 10; --focus: 50% 30%; }
     .tdl-hero {
       gap: 36px;
       margin: calc(8px - var(--nav-space, 64px)) 8px 0;
       padding: 92px 20px 28px;
       border-radius: 24px;
-      background-image: url('/assets/hero/vespro-band-small-v7.avif');
-      background-position: 30% 0%;
+      background-image: url('/assets/art/today-sunrise-720.webp');
+      background-position: 70% 0%;
     }
     .tdl-hero::before { background: linear-gradient(180deg, rgba(6, 7, 9, 0.72) 0%, rgba(6, 7, 9, 0.9) 34%, rgba(6, 7, 9, 0.82) 70%, rgba(6, 7, 9, 0.92) 100%); }
     .tdl-crumbs { margin-bottom: 18px; }

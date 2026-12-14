@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "locale-release-ru-batch-1-2026-12-14",
-  "baseCommit": "ea4db51b82caaa8648b59de51a403cf038576c3b",
+  "baseCommit": "f98f69c50d645cae79d933b6051b5432258614a5",
   "protectedPaths": [
     "src/lib/i18n/index.test.ts"
   ]
