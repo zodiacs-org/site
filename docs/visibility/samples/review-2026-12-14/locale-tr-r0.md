@@ -2,38 +2,34 @@
 
 Job: ZOD-514 (runbook steps 3 and 4). Stacked on the staging draft PR for
 ZOD-513 (`chore/stage-tr-locale-scaffold`, draft PR #1439), merged with
-`origin/main` at `7719fce3`. Nothing here publishes Turkish: the catalog is
+`origin/main` at `f98f69c5`. Nothing here publishes Turkish: the catalog is
 registered for lookup and held, and no `/tr/` route exists.
 
 This is an AI pass over an AI draft. No native Turkish speaker has read the
 catalog, glossary or deck (`CHECKLIST.md` still lists that review as waiting).
 
-## Waiting on Dias before this merges
+## Owner approval: recorded
 
-The scanner needs a pass for two of the three owner trust strings, so their
-exact draft text is pinned by SHA-256 in `OWNER_TRUST_COPY_HASHES`
-(`scripts/consumer-boundary-lib.mjs`), commented as pending. That pin is a
-record of which wording was drafted, not an approval. Dias's yes is needed on:
+Dias approved the three Turkish wording sets by delegation on 2026-12-14 (Linear
+ZOD-514 and ZOD-416): the reading confidence label "Yorum netliği %NN" and its
+note, the navigation description "Resmi Zodiac token koleksiyonu (İngilizce)",
+and the three owner trust strings. The scanner passes two of the three trust
+strings only by exact SHA-256 in `OWNER_TRUST_COPY_HASHES`
+(`scripts/consumer-boundary-lib.mjs`), now commented as approved:
 
-1. `trustFreeAnswer`: "Astroloji araçlarımız ve rehberlerimiz ücretsizdir,
-   üyelik gerektirmez. Zodiacs.org ayrıca Zodiac token koleksiyonu
-   Astrofolio'yu da işletir." (hashed)
-2. `trustGamesScore`: "On iki burç takımı katılım puanı için yarışır: ilk
-   katılımda 100 puan, ardından her UTC haftasında bir yoklama için 25 puan."
-   (not hashed: it carries no word the scanner flags, so it passes on its own,
-   but it is owner trust copy in every locale and still needs his yes)
-3. `trustGamesIndependent`: "Katılım ücretsizdir. Token sahipliği ve fiyatları
-   puanı etkilemez." (hashed)
+1. `trustFreeAnswer` (hashed)
+2. `trustGamesScore` (not hashed: it carries no word the scanner flags)
+3. `trustGamesIndependent` (hashed)
 
-If he changes any wording, replace the two hashes with the hashes of his text
-and update `src/lib/i18n/ui/tr.ts` and the staging catalog together
-(`scripts/new-locale/new-locale.test.ts` holds them equal).
+If the wording ever changes, replace the two hashes with the hashes of the new
+text and update `src/lib/i18n/ui/tr.ts` and the staging catalog together
+(`scripts/new-locale/new-locale.test.ts` holds them equal). The reading
+confidence label and the navigation description are not wired to anything yet
+and are not added to `isAstrofolioNavigationDescription`, because no Turkish
+navigation exists.
 
-Other claim wording in the draft catalog that is not wired to anything yet but
-also needs his yes before a page uses it: the reading confidence label
-"Yorum netliği %NN" and its explanation note, and the Astrofolio navigation
-description "Resmi Zodiac token koleksiyonu (İngilizce)". Neither is added to
-`isAstrofolioNavigationDescription` here, because no Turkish navigation exists.
+The merge itself still follows the merge rule in `AGENTS.md`: an independent
+review of the exact head commit from the master Claude account.
 
 ## Step 3: fonts
 
@@ -72,10 +68,26 @@ description "Resmi Zodiac token koleksiyonu (İngilizce)". Neither is added to
 
 Added:
 
-- `LOCALES`, `LOCALE_META.tr` (as the deck proposes) and `LOCALE_PATH_PREFIX.tr`.
+- `LOCALES` (in `core.ts`), `LOCALE_PATH_PREFIX.tr` and `LOCALE_META.tr` (as the
+  deck proposes). **`LOCALE_META` is now exported from the new
+  `src/lib/i18n/locale-meta.ts`**, which spreads the released table from
+  `core.ts` and adds `tr`; the i18n index, `plural.ts`, `dates.ts` and the email
+  page shell read that one. Reason: the published AI panels bundle `core.ts`,
+  esbuild names minified identifiers by the letters in the code it bundles, and
+  the panel fingerprints refuse any changed byte under a published panel
+  address. Putting the `tr` line in `core.ts` (or any exported helper there)
+  renamed identifiers in the horoscope and readings panels, with no change in
+  meaning, and `npm run ai:build` stopped with "Panel ... changed: give it a
+  new URI". A new address would change published tool definitions, which needs
+  Dias. So `core.ts` keeps its table as published (comments, the `tr` entry in
+  `LOCALES` and two `@ts-expect-error` lines are the only differences), and
+  `ai:build` regenerates every panel, runtime and plugin byte for byte.
+  `locale-meta.ts` builds its table with a pure `Object.assign` so the hosted
+  AI runtime does not pick the table up either.
 - `src/lib/i18n/ui/tr.ts`, generated from `catalog.json`: 453 keys, same order
   as English, `{placeholders}` equal, no dash glyphs.
-- `STAGED_CATALOG_LOCALES` and `STAGED_UI` (server module). `serverUiMessage('tr', key)`
+- `STAGED_CATALOG_LOCALES` (in `src/lib/i18n/staged.ts`, for the same panel
+  reason) and `STAGED_UI` (server module). `serverUiMessage('tr', key)`
   resolves; `tr` stays out of `RELEASED_LOCALES` and `CATALOG_LOCALES`, so
   every route generator, the sitemap, the hreflang policy, the selector and the
   island payloads still see five released and six catalog locales.
@@ -98,8 +110,8 @@ Added:
   caught); `trustAddressGuide`, `trustAddressIntro`, `trustWalletNotice` and
   `footerCollectNote` are exempt by exact key in `tr.ts` and nowhere else. The
   language-neutral rules are unchanged.
-- `.github/phase1-scope-allowance.json`, pinned to `origin/main` `7719fce3`
-  and listing exactly the eight protected paths this change touches. If `main`
+- `.github/phase1-scope-allowance.json`, pinned to `origin/main` `f98f69c5`
+  and listing exactly the twelve protected paths this change touches. If `main`
   moves before merge, re-pin it (the guard rejects a stale base).
 
 Not done in this PR (the rest of checklist step 4, none of it reachable without

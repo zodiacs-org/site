@@ -1,4 +1,5 @@
-import { isSectionLocale, isStagedCatalogLocale, requireCatalogLocale, type CatalogLocale, type Locale, type SectionLocale, type StagedCatalogLocale } from '../core.js';
+import { isSectionLocale, requireCatalogLocale, type CatalogLocale, type Locale, type SectionLocale } from '../core.js';
+import { isStagedCatalogLocale, type StagedCatalogLocale } from '../staged.js';
 import en from './en.js';
 import es from './es.js';
 import pt from './pt.js';

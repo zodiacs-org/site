@@ -1,5 +1,6 @@
 import { SIGN_SLUGS } from '../signs.js';
-import { localeHtmlLang, type Locale } from '../i18n/core.js';
+import type { Locale } from '../i18n/core.js';
+import { localeHtmlLang } from '../i18n/locale-meta.js';
 import { serverUiMessage } from '../i18n/ui/server.js';
 import type { UiKey } from '../i18n/ui/schema';
 

@@ -14,17 +14,13 @@ export {
   DEFAULT_LOCALE,
   CATALOG_LOCALES,
   LOCALES,
-  LOCALE_META,
   RELEASED_LOCALES,
   SECTION_LOCALES,
-  STAGED_CATALOG_LOCALES,
   isLocale,
   isCatalogLocale,
   isPageLocale,
   isReleasedLocale,
   isSectionLocale,
-  isStagedCatalogLocale,
-  localeHtmlLang,
   normalizeKnownLocale,
   normalizeCatalogLocale,
   normalizeLocale,
@@ -38,9 +34,10 @@ export {
   type PageLocale,
   type ReleasedLocale,
   type SectionLocale,
-  type StagedCatalogLocale,
   type TextDirection,
 } from './core';
+export { LOCALE_META, localeHtmlLang } from './locale-meta';
+export { STAGED_CATALOG_LOCALES, isStagedCatalogLocale, type StagedCatalogLocale } from './staged';
 export { UI } from './ui/server';
 export { ENGLISH_ONLY_COPY, englishOnlyCue, type EnglishOnlyCue } from './english-only';
 export { pluralCategory, pluralText, tp } from './plural';

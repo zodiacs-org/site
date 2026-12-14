@@ -6,7 +6,6 @@ import {
   LOCALE_META,
   RELEASED_LOCALES,
   SECTION_LOCALES,
-  STAGED_CATALOG_LOCALES,
   isCatalogLocale,
   isPageLocale,
   isReleasedLocale,
@@ -14,6 +13,7 @@ import {
   normalizePageLocale,
   normalizeReleasedLocale,
 } from '../../src/lib/i18n/core';
+import { STAGED_CATALOG_LOCALES } from '../../src/lib/i18n/staged';
 import { ENGLISH_ONLY_COPY, englishOnlyCue, LOCALE_PATH_PREFIX } from '../../src/lib/i18n';
 import { serverUiMessage, STAGED_UI } from '../../src/lib/i18n/ui/server';
 import en from '../../src/lib/i18n/ui/en';

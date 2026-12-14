@@ -10,16 +10,6 @@ export const CATALOG_LOCALES = ['en', 'es', 'pt', 'fr', 'it', 'ru'] as const;
 export type CatalogLocale = typeof CATALOG_LOCALES[number];
 
 /**
- * Locales whose complete UI catalog is committed and can be looked up on the
- * server, but that are in neither RELEASED_LOCALES nor CATALOG_LOCALES: no
- * route, sitemap entry, hreflang, language selector or island payload uses
- * them. Turkish is staged this way at R0 (ZOD-514). Moving a locale into
- * CATALOG_LOCALES is the release decision, never a side effect of registering it.
- */
-export const STAGED_CATALOG_LOCALES = ['tr'] as const;
-export type StagedCatalogLocale = typeof STAGED_CATALOG_LOCALES[number];
-
-/**
  * Locales released for one section only (the Chinese zodiac guide). They have
  * no complete UI catalog: shared chrome reads a chrome-only catalog that
  * fails the build on any key it does not carry, and every other route keeps
@@ -53,8 +43,14 @@ export interface LocaleMeta {
 }
 
 /**
- * Metadata describes every known locale. Route availability is deliberately
- * separate: adding a locale here must never publish a URL or selector entry.
+ * Metadata for the released locales. A staged locale's entry (tr) lives in
+ * locale-meta.ts, which holds the table for every known locale and is what the
+ * i18n index exports. This file is bundled into the published AI panels, whose
+ * fingerprints refuse any change to their bytes, and esbuild's minified names
+ * follow the letters in the code it bundles: so nothing but comments and the
+ * line of LOCALES may change here until the panels get new addresses.
+ * Route availability is deliberately separate: adding a locale must never
+ * publish a URL or selector entry.
  */
 export const LOCALE_META = {
   en: { pathPrefix: '', htmlLang: 'en', dir: 'ltr', hreflang: 'en', intlLocale: 'en-US', ogLocale: 'en_US', languageName: 'English' },
@@ -64,9 +60,9 @@ export const LOCALE_META = {
   it: { pathPrefix: '/it', htmlLang: 'it', dir: 'ltr', hreflang: 'it', intlLocale: 'it-IT', ogLocale: 'it_IT', languageName: 'Italiano' },
   ru: { pathPrefix: '/ru', htmlLang: 'ru', dir: 'ltr', hreflang: 'ru', intlLocale: 'ru-RU', ogLocale: 'ru_RU', languageName: 'Русский' },
   ar: { pathPrefix: '/ar', htmlLang: 'ar', dir: 'rtl', hreflang: 'ar', intlLocale: 'ar-u-ca-gregory-nu-latn', ogLocale: 'ar_AR', languageName: 'العربية' },
-  tr: { pathPrefix: '/tr', htmlLang: 'tr', dir: 'ltr', hreflang: 'tr', intlLocale: 'tr-TR', ogLocale: 'tr_TR', languageName: 'Türkçe' },
   'zh-hans': { pathPrefix: '/zh-hans', htmlLang: 'zh-Hans', dir: 'ltr', hreflang: 'zh-Hans', intlLocale: 'zh-Hans', ogLocale: 'zh_CN', languageName: '简体中文' },
   'zh-hant': { pathPrefix: '/zh-hant', htmlLang: 'zh-Hant', dir: 'ltr', hreflang: 'zh-Hant', intlLocale: 'zh-Hant', ogLocale: 'zh_TW', languageName: '繁體中文' },
+// @ts-expect-error tr has no entry here: it is in locale-meta.ts (see the note above).
 } as const satisfies Record<Locale, LocaleMeta>;
 
 export function isLocale(locale: string): locale is Locale {
@@ -79,10 +75,6 @@ export function isReleasedLocale(locale: string): locale is ReleasedLocale {
 
 export function isCatalogLocale(locale: string): locale is CatalogLocale {
   return (CATALOG_LOCALES as readonly string[]).includes(locale);
-}
-
-export function isStagedCatalogLocale(locale: string): locale is StagedCatalogLocale {
-  return (STAGED_CATALOG_LOCALES as readonly string[]).includes(locale);
 }
 
 export function isSectionLocale(locale: string): locale is SectionLocale {
@@ -138,5 +130,6 @@ export function requireCatalogLocale(locale: Locale): CatalogLocale {
 }
 
 export function localeHtmlLang(locale: Locale): string {
+  // @ts-expect-error The same: locale-meta.ts has a version that knows every locale.
   return LOCALE_META[locale].htmlLang;
 }

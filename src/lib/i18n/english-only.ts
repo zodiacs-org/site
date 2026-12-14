@@ -1,4 +1,5 @@
-import { isPageLocale, type Locale, type PageLocale, type StagedCatalogLocale } from './core';
+import { isPageLocale, type Locale, type PageLocale } from './core';
+import type { StagedCatalogLocale } from './staged';
 
 export interface EnglishOnlyCue {
   /** Visible text appended after a label, in parentheses. */
