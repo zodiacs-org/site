@@ -1664,10 +1664,13 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   }
   // One figure for how often the birth date alone settles the Moon sign: a little over half of birthdays, with the
   // Moon changing sign about every two and a quarter days (ZOD-501, tests/moon-date-share.test.ts). The English Moon
-  // Learn pages date themselves from their `updated` field; these have none of their own in the sitemap.
+  // Learn pages, the English Cancer rising page and the March 1 birthday date themselves from their `updated` field;
+  // these have none of their own in the sitemap, and the translated Cancer rising pages copy the English date.
   const MOON_DATE_SHARE_PAGES = new Set([
-    '/moon-sign/', '/big-three/', '/learn/how-to-read-a-birth-chart/',
+    '/moon-sign/', '/big-three/', '/learn/how-to-read-a-birth-chart/', '/void-of-course-moon/',
     '/es/learn/placements/moon-in-scorpio/', '/es/learn/planets/moon/',
+    ...['/es', '/pt', '/fr', '/it', '/ru'].map((prefix) => `${prefix}/moon-sign/`),
+    ...['/es', '/pt', '/fr', '/it'].map((prefix) => `${prefix}/rising-sign/cancer/`),
   ]);
   for (const url of [...urls, ...localizedUrls]) {
     if (MOON_DATE_SHARE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-14');
