@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   READ_ONLY_POSTURE,
+  isTurkishSource,
   extractConsumerFragments,
   findConsumerBoundaryViolations,
   scanConsumerBoundary,
@@ -292,5 +293,94 @@ const description = 'A free astrology calculator.';
 
     expect(llmsFull).toContain('a simple guide to buying');
     expect(llmsFull).toContain('a "{sign} token" or "{sign} coin"');
+  });
+});
+
+describe('Turkish consumer boundary rules (staged, ZOD-514)', () => {
+  const turkish = (key, text, file = 'src/lib/i18n/ui/tr.ts') => `const tr = { ${key}: ${JSON.stringify(text)} };`;
+
+  it('knows the Turkish source files and no others', () => {
+    for (const file of [
+      'src/lib/i18n/ui/tr.ts',
+      'src/strings/additions.tr.mjs',
+      'src/strings/seo.tr.mjs',
+      'src/lib/locale-expansion/horoscope/tr.ts',
+      'src/lib/locale-expansion/lunation/tr.ts',
+      'src/lib/locale-expansion/zodiac-dates/tr.ts',
+      'src/lib/locale-expansion/daily-tr.ts',
+      'src/locale-pages/tr/horoscope-hub.astro',
+    ]) expect(isTurkishSource(file), file).toBe(true);
+    for (const file of [
+      'src/lib/i18n/ui/ru.ts',
+      'src/strings/seo.ru.mjs',
+      'src/lib/locale-expansion/horoscope/ru.ts',
+      'src/lib/locale-expansion/turkish-rules.mjs',
+      'src/locale-pages/ru/horoscope-hub.astro',
+      'src/lib/i18n/ui/tr.test.ts',
+    ]) expect(isTurkishSource(file), file).toBe(false);
+  });
+
+  it('flags Turkish-only market, wallet, chain and crypto words that no English rule knows', () => {
+    for (const text of ['Piyasa bugün sakin.', 'BORSA yükseldi', 'Cüzdanını bağla', 'Blokzincir üzerinde', 'Kripto para al', 'Kriptovarlık sahipliği', 'Likidite havuzu', 'Boğa piyasası geliyor']) {
+      expect(rules(turkish('hero', text), 'src/lib/i18n/ui/tr.ts').length, text).toBeGreaterThan(0);
+    }
+  });
+
+  it('flags acquisition wording in either word order', () => {
+    expect(rules(turkish('hero', 'Hemen Zodiac satın al'), 'src/lib/i18n/ui/tr.ts')).toContain('Turkish acquisition wording');
+    expect(rules(turkish('hero', 'Token alım satım'), 'src/lib/i18n/ui/tr.ts')).toContain('Turkish acquisition wording');
+  });
+
+  it('leaves ordinary astrology words alone', () => {
+    for (const text of ['Boğa burcu', 'Yengeç burcu', 'Doğum haritanı çıkar', 'Kayıtlı haritalar', 'Fomo ile satın al', 'kriptografik imza', 'Kitap satın almak için iyi bir gün.', 'Zodiacs.org’a dön']) {
+      expect(rules(turkish('hero', text), 'src/lib/i18n/ui/tr.ts'), text).toEqual([]);
+    }
+  });
+
+  it('applies the Turkish rules to Turkish sources only', () => {
+    const catalog = turkish('hero', 'Piyasa bugün sakin.');
+    expect(rules(catalog, 'src/lib/i18n/ui/tr.ts').length).toBeGreaterThan(0);
+    expect(rules(catalog, 'src/lib/i18n/ui/ru.ts')).toEqual([]);
+    expect(rules(catalog, 'src/pages/index.astro')).toEqual([]);
+  });
+
+  it('exempts only the approved wing catalog keys, and only in the Turkish catalog', () => {
+    const guide = 'Zodiac nasıl satın alınır';
+    for (const key of ['trustAddressGuide', 'trustAddressIntro', 'trustWalletNotice', 'footerCollectNote']) {
+      expect(rules(turkish(key, guide), 'src/lib/i18n/ui/tr.ts'), key).toEqual([]);
+    }
+    expect(rules(turkish('hero', guide), 'src/lib/i18n/ui/tr.ts').length).toBeGreaterThan(0);
+    expect(rules(turkish('trustAddressGuide', guide), 'src/lib/i18n/ui/ru.ts')).toEqual([]);
+    expect(rules(turkish('trustAddressGuide', guide), 'src/strings/additions.tr.mjs').length).toBeGreaterThan(0);
+  });
+
+  it('passes the Turkish owner trust strings only as the exact drafted text on their keys', () => {
+    const free = "Astroloji araçlarımız ve rehberlerimiz ücretsizdir, üyelik gerektirmez. Zodiacs.org ayrıca Zodiac token koleksiyonu Astrofolio'yu da işletir.";
+    const independent = 'Katılım ücretsizdir. Token sahipliği ve fiyatları puanı etkilemez.';
+    expect(rules(turkish('trustFreeAnswer', free), 'src/lib/i18n/ui/tr.ts')).toEqual([]);
+    expect(rules(turkish('trustGamesIndependent', independent), 'src/lib/i18n/ui/tr.ts')).toEqual([]);
+    expect(rules(turkish('hero', free), 'src/lib/i18n/ui/tr.ts').length).toBeGreaterThan(0);
+    expect(rules(turkish('trustFreeAnswer', `${free} Bugün al.`), 'src/lib/i18n/ui/tr.ts').length).toBeGreaterThan(0);
+    expect(rules(turkish('trustFreeAnswer', free), 'src/pages/index.astro').length).toBeGreaterThan(0);
+  });
+
+  it('reads a Turkish source even when it carries none of the English probe words', async () => {
+    const repo = await mkdtemp(join(tmpdir(), 'consumer-boundary-tr-'));
+    try {
+      for (const root of [...SOURCE_ROOTS, 'src/lib/i18n/ui', 'src/lib/locale-expansion/horoscope', 'public']) {
+        await mkdir(join(repo, root), { recursive: true });
+      }
+      await writeFile(join(repo, 'public/llms.txt'), 'Free astrology tools.');
+      await writeFile(join(repo, 'src/lib/i18n/ui/tr.ts'), "export const tr = { hero: 'Piyasa bugün sakin.' };");
+      await writeFile(join(repo, 'src/lib/locale-expansion/horoscope/tr.ts'), "export const copy = 'Cüzdanını bağla.';");
+      await writeFile(join(repo, 'src/lib/locale-expansion/horoscope/ru.ts'), "export const copy = 'Piyasa bugün sakin.';");
+      const { violations } = await scanConsumerBoundary(repo);
+      expect(violations.map(({ file }) => file).sort()).toEqual([
+        'src/lib/i18n/ui/tr.ts',
+        'src/lib/locale-expansion/horoscope/tr.ts',
+      ]);
+    } finally {
+      await rm(repo, { force: true, recursive: true });
+    }
   });
 });

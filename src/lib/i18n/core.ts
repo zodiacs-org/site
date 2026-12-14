@@ -1,4 +1,4 @@
-export const LOCALES = ['en', 'es', 'pt', 'fr', 'it', 'ru', 'ar', 'zh-hans', 'zh-hant'] as const;
+export const LOCALES = ['en', 'es', 'pt', 'fr', 'it', 'ru', 'ar', 'tr', 'zh-hans', 'zh-hant'] as const;
 export type Locale = typeof LOCALES[number];
 
 /** Locales with complete production routes and catalogs. */
@@ -8,6 +8,16 @@ export type ReleasedLocale = typeof RELEASED_LOCALES[number];
 /** Locales whose complete UI catalog can render in a gated preview. */
 export const CATALOG_LOCALES = ['en', 'es', 'pt', 'fr', 'it', 'ru'] as const;
 export type CatalogLocale = typeof CATALOG_LOCALES[number];
+
+/**
+ * Locales whose complete UI catalog is committed and can be looked up on the
+ * server, but that are in neither RELEASED_LOCALES nor CATALOG_LOCALES: no
+ * route, sitemap entry, hreflang, language selector or island payload uses
+ * them. Turkish is staged this way at R0 (ZOD-514). Moving a locale into
+ * CATALOG_LOCALES is the release decision, never a side effect of registering it.
+ */
+export const STAGED_CATALOG_LOCALES = ['tr'] as const;
+export type StagedCatalogLocale = typeof STAGED_CATALOG_LOCALES[number];
 
 /**
  * Locales released for one section only (the Chinese zodiac guide). They have
@@ -54,6 +64,7 @@ export const LOCALE_META = {
   it: { pathPrefix: '/it', htmlLang: 'it', dir: 'ltr', hreflang: 'it', intlLocale: 'it-IT', ogLocale: 'it_IT', languageName: 'Italiano' },
   ru: { pathPrefix: '/ru', htmlLang: 'ru', dir: 'ltr', hreflang: 'ru', intlLocale: 'ru-RU', ogLocale: 'ru_RU', languageName: 'Русский' },
   ar: { pathPrefix: '/ar', htmlLang: 'ar', dir: 'rtl', hreflang: 'ar', intlLocale: 'ar-u-ca-gregory-nu-latn', ogLocale: 'ar_AR', languageName: 'العربية' },
+  tr: { pathPrefix: '/tr', htmlLang: 'tr', dir: 'ltr', hreflang: 'tr', intlLocale: 'tr-TR', ogLocale: 'tr_TR', languageName: 'Türkçe' },
   'zh-hans': { pathPrefix: '/zh-hans', htmlLang: 'zh-Hans', dir: 'ltr', hreflang: 'zh-Hans', intlLocale: 'zh-Hans', ogLocale: 'zh_CN', languageName: '简体中文' },
   'zh-hant': { pathPrefix: '/zh-hant', htmlLang: 'zh-Hant', dir: 'ltr', hreflang: 'zh-Hant', intlLocale: 'zh-Hant', ogLocale: 'zh_TW', languageName: '繁體中文' },
 } as const satisfies Record<Locale, LocaleMeta>;
@@ -68,6 +79,10 @@ export function isReleasedLocale(locale: string): locale is ReleasedLocale {
 
 export function isCatalogLocale(locale: string): locale is CatalogLocale {
   return (CATALOG_LOCALES as readonly string[]).includes(locale);
+}
+
+export function isStagedCatalogLocale(locale: string): locale is StagedCatalogLocale {
+  return (STAGED_CATALOG_LOCALES as readonly string[]).includes(locale);
 }
 
 export function isSectionLocale(locale: string): locale is SectionLocale {

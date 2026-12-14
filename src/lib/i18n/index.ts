@@ -17,11 +17,13 @@ export {
   LOCALE_META,
   RELEASED_LOCALES,
   SECTION_LOCALES,
+  STAGED_CATALOG_LOCALES,
   isLocale,
   isCatalogLocale,
   isPageLocale,
   isReleasedLocale,
   isSectionLocale,
+  isStagedCatalogLocale,
   localeHtmlLang,
   normalizeKnownLocale,
   normalizeCatalogLocale,
@@ -36,6 +38,7 @@ export {
   type PageLocale,
   type ReleasedLocale,
   type SectionLocale,
+  type StagedCatalogLocale,
   type TextDirection,
 } from './core';
 export { UI } from './ui/server';
@@ -53,6 +56,7 @@ export const LOCALE_PATH_PREFIX = {
   it: '/it',
   ru: '/ru',
   ar: '/ar',
+  tr: '/tr',
   'zh-hans': '/zh-hans',
   'zh-hant': '/zh-hant',
 } as const satisfies Record<Locale, string>;
