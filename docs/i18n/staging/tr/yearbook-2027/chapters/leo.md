@@ -25,7 +25,7 @@ Aslan burcu için 2027, Jüpiter'in senin burcundan ayrılışına doğru ilerle
 - Satürn ve Neptün yıl boyunca Koç'ta; burcunla üçgen (120°) kuruyor. İşleri akıtan, kolay bir bağ.
 - Uranüs yıl boyunca İkizler'de; burcunla sekstil (60°) kuruyor. İş birliğine açık, ama harekete geçmeni bekleyen bir bağ.
 - Jüpiter yılın başından 26 Temmuz 2027, 04:49 UTC anına kadar Aslan'da; senin burcunda. Bu yıl gündemin merkezinde olabilir. Sonra Başak'a geçiyor; burcunla büyük bir açı kurmuyor.
-- Plüton yıl boyunca Kova'da; burcunla karşıt (180°) kuruyor. Karşılıklı çekim ve denge arayışı.
+- Plüton yıl boyunca Kova'da; burcunla karşıt açı (180°) kuruyor. Karşılıklı çekim ve denge arayışı.
 - Tutulmalar (tarihler UTC gününe göre):
   - 6 Şubat 2027: halkalı Güneş tutulması, Kova'da 17,6°; karşı burcunda.
   - 2 Ağustos 2027: tam Güneş tutulması, Aslan'da 9,9°; senin burcunda.

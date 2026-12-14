@@ -77,7 +77,7 @@ Doğum haritasında her gezegenin anlamı: Güneş ve Ay, Merkür'den Mars'a ve 
 
 ### Evler
 
-Doğum haritasının on iki evi sade anlatımla: ev, aile, iş, ortaklık, itibar ve hayatın geri kalan planı, ev ev.
+Doğum haritasının on iki evi sade anlatımla: para, ev, iş, ortaklık, kariyer ve hayatın geri kalanının kat planı, ev ev.
 
 [Tüm ev rehberleri →](/tr/learn/houses/)
 

@@ -5,7 +5,7 @@ sign: "libra"
 signName: "Terazi"
 path: "/tr/horoscopes/libra/2027/"
 title: "Terazi burcu 2027 yıllık burç yorumu"
-description: "Terazi burcu için 2027: Satürn karşıtı ve iki üçgen, tutulmalar, Merkür retroları ve yıl için üç tarih. Güneş burcundan okunur; Yorum netliği %40."
+description: "Terazi burcu için 2027: Satürn karşıtlığı ve iki üçgen, tutulmalar, Merkür retroları ve yıl için üç tarih. Güneş burcundan okunur; Yorum netliği %40."
 published: "2026-12-14"
 updated: "2026-12-14"
 draft: true
@@ -17,12 +17,12 @@ draft: true
 
 ## Yılın şekli
 
-Terazi burcu için 2027, karşındakiyle kendi arandaki dengeyi sınayan bir yıl: Koç'taki Satürn ve Neptün senin burcunla karşıt kuruyor. Bu, ilişkilerde ve ortaklıklarda net sözler istiyor. Uranüs ve Plüton'un üçgenleri ise değişime açık olduğun yerlerde işleri kolaylaştırabilir.
+Terazi burcu için 2027, karşındakiyle kendi arandaki dengeyi sınayan bir yıl: Koç'taki Satürn ve Neptün senin burcunla karşıt açı kuruyor. Bu, ilişkilerde ve ortaklıklarda net sözler istiyor. Uranüs ve Plüton'un üçgenleri ise değişime açık olduğun yerlerde işleri kolaylaştırabilir.
 
 ## Gökyüzünde senin için ne var
 
 - Güneş, 23 Eylül 2027, 06:01 UTC ile 23 Ekim 2027, 15:32 UTC arasında Terazi'de.
-- Satürn ve Neptün yıl boyunca Koç'ta; burcunla karşıt (180°) kuruyor. Karşılıklı çekim ve denge arayışı.
+- Satürn ve Neptün yıl boyunca Koç'ta; burcunla karşıt açı (180°) kuruyor. Karşılıklı çekim ve denge arayışı.
 - Uranüs yıl boyunca İkizler'de; burcunla üçgen (120°) kuruyor. İşleri akıtan, kolay bir bağ.
 - Jüpiter yılın başından 26 Temmuz 2027, 04:49 UTC anına kadar Aslan'da; burcunla sekstil (60°) kuruyor. İş birliğine açık, ama harekete geçmeni bekleyen bir bağ. Sonra Başak'a geçiyor; burcunla büyük bir açı kurmuyor.
 - Plüton yıl boyunca Kova'da; burcunla üçgen (120°) kuruyor. İşleri akıtan, kolay bir bağ.
@@ -35,7 +35,7 @@ Uyumu korumak için kendi tercihini ertelemek bu yıl pahalıya gelebilir. Önce
 
 ## İş ve emekte
 
-Ortaklıklarda kimin neyi üstlendiğini ve kararın kimde olduğunu baştan yaz; Satürn karşıtı belirsiz anlaşmaları yıl boyunca masaya geri getirebilir.
+Ortaklıklarda kimin neyi üstlendiğini ve kararın kimde olduğunu baştan yaz; Satürn karşıtlığı belirsiz anlaşmaları yıl boyunca masaya geri getirebilir.
 
 ## Evde ve dinlenmede
 
@@ -45,9 +45,9 @@ Her gerginliği sen emmek zorunda değilsin. Evdeki huzur, senin sessizce uyum s
 
 Takvimine bu üç tarihi koy ve her birinde kendine aynı soruyu sor: şu an gücümü neye veriyorum? Tarihler UTC gününe göre verilir.
 
-- 9 Ağustos 2027: Satürn Koç'ta retroya geçiyor; burcunla karşıt.
+- 9 Ağustos 2027: Satürn Koç'ta retroya geçiyor; burcunla karşıt açı kuruyor.
 - 23 Eylül 2027: Güneş Terazi'ye giriyor; kendi mevsimin başlıyor.
-- 24 Aralık 2027: Satürn Koç'ta ileri harekete geçiyor; burcunla karşıt.
+- 24 Aralık 2027: Satürn Koç'ta ileri harekete geçiyor; burcunla karşıt açı kuruyor.
 
 ## Yıl sorusu
 

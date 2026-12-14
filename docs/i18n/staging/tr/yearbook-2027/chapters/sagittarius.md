@@ -5,7 +5,7 @@ sign: "sagittarius"
 signName: "Yay"
 path: "/tr/horoscopes/sagittarius/2027/"
 title: "Yay burcu 2027 yıllık burç yorumu"
-description: "Yay burcu için 2027: Uranüs karşıtı ve Satürn üçgeni, tutulmalar, Merkür retroları ve yıl için üç tarih. Güneş burcundan okunur; Yorum netliği %40."
+description: "Yay burcu için 2027: Uranüs karşıtlığı ve Satürn üçgeni, tutulmalar, Merkür retroları ve yıl için üç tarih. Güneş burcundan okunur; Yorum netliği %40."
 published: "2026-12-14"
 updated: "2026-12-14"
 draft: true
@@ -17,13 +17,13 @@ draft: true
 
 ## Yılın şekli
 
-Yay burcu için 2027'nin ilk yarısı genişlemeye açık: Jüpiter Aslan'dan üçgen kuruyor, Satürn ve Neptün Koç'tan üçgen kuruyor. Yılın ikinci yarısında Jüpiter Başak'a geçip kareye dönünce ayrıntılar ve takip işi öne çıkıyor. Uranüs'ün karşıtı ise planlarının ortasına beklenmedik haberlerin girebileceğini hatırlatıyor.
+Yay burcu için 2027'nin ilk yarısı genişlemeye açık: Jüpiter Aslan'dan üçgen kuruyor, Satürn ve Neptün Koç'tan üçgen kuruyor. Yılın ikinci yarısında Jüpiter Başak'a geçip kareye dönünce ayrıntılar ve takip işi öne çıkıyor. Uranüs'ün karşıt açısı ise planlarının ortasına beklenmedik haberlerin girebileceğini hatırlatıyor.
 
 ## Gökyüzünde senin için ne var
 
 - Güneş, 22 Kasım 2027, 13:16 UTC ile 22 Aralık 2027, 02:42 UTC arasında Yay'da.
 - Satürn ve Neptün yıl boyunca Koç'ta; burcunla üçgen (120°) kuruyor. İşleri akıtan, kolay bir bağ.
-- Uranüs yıl boyunca İkizler'de; burcunla karşıt (180°) kuruyor. Karşılıklı çekim ve denge arayışı.
+- Uranüs yıl boyunca İkizler'de; burcunla karşıt açı (180°) kuruyor. Karşılıklı çekim ve denge arayışı.
 - Jüpiter yılın başından 26 Temmuz 2027, 04:49 UTC anına kadar Aslan'da; burcunla üçgen (120°) kuruyor. İşleri akıtan, kolay bir bağ. Sonra Başak'a geçiyor; burcunla kare (90°) kuruyor. Sürtüşme çıkarır, ama harekete de geçirir.
 - Plüton yıl boyunca Kova'da; burcunla sekstil (60°) kuruyor. İş birliğine açık, ama harekete geçmeni bekleyen bir bağ.
 - 2027 tutulmaları senin burcunu ve karşısındaki burcu doğrudan kapsamıyor. Yine de herkesle ortak tarihleri [2027 tutulmaları](/tr/eclipses/2027/) sayfasında bulursun.
@@ -45,7 +45,7 @@ Yolculuk ve hareket sana iyi gelir; ama dönüşte eve sakin bir gün bırak.
 
 Takvimine bu üç tarihi koy ve her birinde kendine aynı soruyu sor: şu an gücümü neye veriyorum? Tarihler UTC gününe göre verilir.
 
-- 8 Şubat 2027: Uranüs İkizler'de ileri harekete geçiyor; burcunla karşıt.
+- 8 Şubat 2027: Uranüs İkizler'de ileri harekete geçiyor; burcunla karşıt açı kuruyor.
 - 26 Temmuz 2027: Jüpiter Başak'a giriyor; burcunla kare.
 - 22 Kasım 2027: Güneş Yay'a giriyor; kendi mevsimin başlıyor.
 

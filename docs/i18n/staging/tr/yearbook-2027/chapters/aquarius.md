@@ -24,7 +24,7 @@ Kova burcu için 2027, iki tutulmanın senin burcunda gerçekleştiği bir yıl:
 - Güneş, 20 Ocak 2027, 07:29 UTC ile 18 Şubat 2027, 21:33 UTC arasında Kova'da.
 - Satürn ve Neptün yıl boyunca Koç'ta; burcunla sekstil (60°) kuruyor. İş birliğine açık, ama harekete geçmeni bekleyen bir bağ.
 - Uranüs yıl boyunca İkizler'de; burcunla üçgen (120°) kuruyor. İşleri akıtan, kolay bir bağ.
-- Jüpiter yılın başından 26 Temmuz 2027, 04:49 UTC anına kadar Aslan'da; burcunla karşıt (180°) kuruyor. Karşılıklı çekim ve denge arayışı. Sonra Başak'a geçiyor; burcunla büyük bir açı kurmuyor.
+- Jüpiter yılın başından 26 Temmuz 2027, 04:49 UTC anına kadar Aslan'da; burcunla karşıt açı (180°) kuruyor. Karşılıklı çekim ve denge arayışı. Sonra Başak'a geçiyor; burcunla büyük bir açı kurmuyor.
 - Plüton yıl boyunca Kova'da; senin burcunda. Bu yıl gündemin merkezinde olabilir.
 - Tutulmalar (tarihler UTC gününe göre):
   - 6 Şubat 2027: halkalı Güneş tutulması, Kova'da 17,6°; senin burcunda.

@@ -9,51 +9,51 @@
       "chips": [
         {
           "slug": "aries-aries",
-          "label": "İki Koç burcu"
+          "label": "Koç ve Koç burcu uyumu"
         },
         {
           "slug": "aries-taurus",
-          "label": "Boğa burcu"
+          "label": "Koç ve Boğa burcu uyumu"
         },
         {
           "slug": "aries-gemini",
-          "label": "İkizler burcu"
+          "label": "Koç ve İkizler burcu uyumu"
         },
         {
           "slug": "aries-cancer",
-          "label": "Yengeç burcu"
+          "label": "Koç ve Yengeç burcu uyumu"
         },
         {
           "slug": "aries-leo",
-          "label": "Aslan burcu"
+          "label": "Koç ve Aslan burcu uyumu"
         },
         {
           "slug": "aries-virgo",
-          "label": "Başak burcu"
+          "label": "Koç ve Başak burcu uyumu"
         },
         {
           "slug": "aries-libra",
-          "label": "Terazi burcu"
+          "label": "Koç ve Terazi burcu uyumu"
         },
         {
           "slug": "aries-scorpio",
-          "label": "Akrep burcu"
+          "label": "Koç ve Akrep burcu uyumu"
         },
         {
           "slug": "aries-sagittarius",
-          "label": "Yay burcu"
+          "label": "Koç ve Yay burcu uyumu"
         },
         {
           "slug": "aries-capricorn",
-          "label": "Oğlak burcu"
+          "label": "Koç ve Oğlak burcu uyumu"
         },
         {
           "slug": "aries-aquarius",
-          "label": "Kova burcu"
+          "label": "Koç ve Kova burcu uyumu"
         },
         {
           "slug": "aries-pisces",
-          "label": "Balık burcu"
+          "label": "Koç ve Balık burcu uyumu"
         }
       ]
     },
@@ -64,47 +64,47 @@
       "chips": [
         {
           "slug": "taurus-taurus",
-          "label": "İki Boğa burcu"
+          "label": "Boğa ve Boğa burcu uyumu"
         },
         {
           "slug": "taurus-gemini",
-          "label": "İkizler burcu"
+          "label": "Boğa ve İkizler burcu uyumu"
         },
         {
           "slug": "taurus-cancer",
-          "label": "Yengeç burcu"
+          "label": "Boğa ve Yengeç burcu uyumu"
         },
         {
           "slug": "taurus-leo",
-          "label": "Aslan burcu"
+          "label": "Boğa ve Aslan burcu uyumu"
         },
         {
           "slug": "taurus-virgo",
-          "label": "Başak burcu"
+          "label": "Boğa ve Başak burcu uyumu"
         },
         {
           "slug": "taurus-libra",
-          "label": "Terazi burcu"
+          "label": "Boğa ve Terazi burcu uyumu"
         },
         {
           "slug": "taurus-scorpio",
-          "label": "Akrep burcu"
+          "label": "Boğa ve Akrep burcu uyumu"
         },
         {
           "slug": "taurus-sagittarius",
-          "label": "Yay burcu"
+          "label": "Boğa ve Yay burcu uyumu"
         },
         {
           "slug": "taurus-capricorn",
-          "label": "Oğlak burcu"
+          "label": "Boğa ve Oğlak burcu uyumu"
         },
         {
           "slug": "taurus-aquarius",
-          "label": "Kova burcu"
+          "label": "Boğa ve Kova burcu uyumu"
         },
         {
           "slug": "taurus-pisces",
-          "label": "Balık burcu"
+          "label": "Boğa ve Balık burcu uyumu"
         }
       ]
     },
@@ -115,43 +115,43 @@
       "chips": [
         {
           "slug": "gemini-gemini",
-          "label": "İki İkizler burcu"
+          "label": "İkizler ve İkizler burcu uyumu"
         },
         {
           "slug": "gemini-cancer",
-          "label": "Yengeç burcu"
+          "label": "İkizler ve Yengeç burcu uyumu"
         },
         {
           "slug": "gemini-leo",
-          "label": "Aslan burcu"
+          "label": "İkizler ve Aslan burcu uyumu"
         },
         {
           "slug": "gemini-virgo",
-          "label": "Başak burcu"
+          "label": "İkizler ve Başak burcu uyumu"
         },
         {
           "slug": "gemini-libra",
-          "label": "Terazi burcu"
+          "label": "İkizler ve Terazi burcu uyumu"
         },
         {
           "slug": "gemini-scorpio",
-          "label": "Akrep burcu"
+          "label": "İkizler ve Akrep burcu uyumu"
         },
         {
           "slug": "gemini-sagittarius",
-          "label": "Yay burcu"
+          "label": "İkizler ve Yay burcu uyumu"
         },
         {
           "slug": "gemini-capricorn",
-          "label": "Oğlak burcu"
+          "label": "İkizler ve Oğlak burcu uyumu"
         },
         {
           "slug": "gemini-aquarius",
-          "label": "Kova burcu"
+          "label": "İkizler ve Kova burcu uyumu"
         },
         {
           "slug": "gemini-pisces",
-          "label": "Balık burcu"
+          "label": "İkizler ve Balık burcu uyumu"
         }
       ]
     },
@@ -162,39 +162,39 @@
       "chips": [
         {
           "slug": "cancer-cancer",
-          "label": "İki Yengeç burcu"
+          "label": "Yengeç ve Yengeç burcu uyumu"
         },
         {
           "slug": "cancer-leo",
-          "label": "Aslan burcu"
+          "label": "Yengeç ve Aslan burcu uyumu"
         },
         {
           "slug": "cancer-virgo",
-          "label": "Başak burcu"
+          "label": "Yengeç ve Başak burcu uyumu"
         },
         {
           "slug": "cancer-libra",
-          "label": "Terazi burcu"
+          "label": "Yengeç ve Terazi burcu uyumu"
         },
         {
           "slug": "cancer-scorpio",
-          "label": "Akrep burcu"
+          "label": "Yengeç ve Akrep burcu uyumu"
         },
         {
           "slug": "cancer-sagittarius",
-          "label": "Yay burcu"
+          "label": "Yengeç ve Yay burcu uyumu"
         },
         {
           "slug": "cancer-capricorn",
-          "label": "Oğlak burcu"
+          "label": "Yengeç ve Oğlak burcu uyumu"
         },
         {
           "slug": "cancer-aquarius",
-          "label": "Kova burcu"
+          "label": "Yengeç ve Kova burcu uyumu"
         },
         {
           "slug": "cancer-pisces",
-          "label": "Balık burcu"
+          "label": "Yengeç ve Balık burcu uyumu"
         }
       ]
     },
@@ -205,35 +205,35 @@
       "chips": [
         {
           "slug": "leo-leo",
-          "label": "İki Aslan burcu"
+          "label": "Aslan ve Aslan burcu uyumu"
         },
         {
           "slug": "leo-virgo",
-          "label": "Başak burcu"
+          "label": "Aslan ve Başak burcu uyumu"
         },
         {
           "slug": "leo-libra",
-          "label": "Terazi burcu"
+          "label": "Aslan ve Terazi burcu uyumu"
         },
         {
           "slug": "leo-scorpio",
-          "label": "Akrep burcu"
+          "label": "Aslan ve Akrep burcu uyumu"
         },
         {
           "slug": "leo-sagittarius",
-          "label": "Yay burcu"
+          "label": "Aslan ve Yay burcu uyumu"
         },
         {
           "slug": "leo-capricorn",
-          "label": "Oğlak burcu"
+          "label": "Aslan ve Oğlak burcu uyumu"
         },
         {
           "slug": "leo-aquarius",
-          "label": "Kova burcu"
+          "label": "Aslan ve Kova burcu uyumu"
         },
         {
           "slug": "leo-pisces",
-          "label": "Balık burcu"
+          "label": "Aslan ve Balık burcu uyumu"
         }
       ]
     },
@@ -244,31 +244,31 @@
       "chips": [
         {
           "slug": "virgo-virgo",
-          "label": "İki Başak burcu"
+          "label": "Başak ve Başak burcu uyumu"
         },
         {
           "slug": "virgo-libra",
-          "label": "Terazi burcu"
+          "label": "Başak ve Terazi burcu uyumu"
         },
         {
           "slug": "virgo-scorpio",
-          "label": "Akrep burcu"
+          "label": "Başak ve Akrep burcu uyumu"
         },
         {
           "slug": "virgo-sagittarius",
-          "label": "Yay burcu"
+          "label": "Başak ve Yay burcu uyumu"
         },
         {
           "slug": "virgo-capricorn",
-          "label": "Oğlak burcu"
+          "label": "Başak ve Oğlak burcu uyumu"
         },
         {
           "slug": "virgo-aquarius",
-          "label": "Kova burcu"
+          "label": "Başak ve Kova burcu uyumu"
         },
         {
           "slug": "virgo-pisces",
-          "label": "Balık burcu"
+          "label": "Başak ve Balık burcu uyumu"
         }
       ]
     },
@@ -279,27 +279,27 @@
       "chips": [
         {
           "slug": "libra-libra",
-          "label": "İki Terazi burcu"
+          "label": "Terazi ve Terazi burcu uyumu"
         },
         {
           "slug": "libra-scorpio",
-          "label": "Akrep burcu"
+          "label": "Terazi ve Akrep burcu uyumu"
         },
         {
           "slug": "libra-sagittarius",
-          "label": "Yay burcu"
+          "label": "Terazi ve Yay burcu uyumu"
         },
         {
           "slug": "libra-capricorn",
-          "label": "Oğlak burcu"
+          "label": "Terazi ve Oğlak burcu uyumu"
         },
         {
           "slug": "libra-aquarius",
-          "label": "Kova burcu"
+          "label": "Terazi ve Kova burcu uyumu"
         },
         {
           "slug": "libra-pisces",
-          "label": "Balık burcu"
+          "label": "Terazi ve Balık burcu uyumu"
         }
       ]
     },
@@ -310,23 +310,23 @@
       "chips": [
         {
           "slug": "scorpio-scorpio",
-          "label": "İki Akrep burcu"
+          "label": "Akrep ve Akrep burcu uyumu"
         },
         {
           "slug": "scorpio-sagittarius",
-          "label": "Yay burcu"
+          "label": "Akrep ve Yay burcu uyumu"
         },
         {
           "slug": "scorpio-capricorn",
-          "label": "Oğlak burcu"
+          "label": "Akrep ve Oğlak burcu uyumu"
         },
         {
           "slug": "scorpio-aquarius",
-          "label": "Kova burcu"
+          "label": "Akrep ve Kova burcu uyumu"
         },
         {
           "slug": "scorpio-pisces",
-          "label": "Balık burcu"
+          "label": "Akrep ve Balık burcu uyumu"
         }
       ]
     },
@@ -337,19 +337,19 @@
       "chips": [
         {
           "slug": "sagittarius-sagittarius",
-          "label": "İki Yay burcu"
+          "label": "Yay ve Yay burcu uyumu"
         },
         {
           "slug": "sagittarius-capricorn",
-          "label": "Oğlak burcu"
+          "label": "Yay ve Oğlak burcu uyumu"
         },
         {
           "slug": "sagittarius-aquarius",
-          "label": "Kova burcu"
+          "label": "Yay ve Kova burcu uyumu"
         },
         {
           "slug": "sagittarius-pisces",
-          "label": "Balık burcu"
+          "label": "Yay ve Balık burcu uyumu"
         }
       ]
     },
@@ -360,15 +360,15 @@
       "chips": [
         {
           "slug": "capricorn-capricorn",
-          "label": "İki Oğlak burcu"
+          "label": "Oğlak ve Oğlak burcu uyumu"
         },
         {
           "slug": "capricorn-aquarius",
-          "label": "Kova burcu"
+          "label": "Oğlak ve Kova burcu uyumu"
         },
         {
           "slug": "capricorn-pisces",
-          "label": "Balık burcu"
+          "label": "Oğlak ve Balık burcu uyumu"
         }
       ]
     },
@@ -379,11 +379,11 @@
       "chips": [
         {
           "slug": "aquarius-aquarius",
-          "label": "İki Kova burcu"
+          "label": "Kova ve Kova burcu uyumu"
         },
         {
           "slug": "aquarius-pisces",
-          "label": "Balık burcu"
+          "label": "Kova ve Balık burcu uyumu"
         }
       ]
     },
@@ -394,10 +394,10 @@
       "chips": [
         {
           "slug": "pisces-pisces",
-          "label": "İki Balık burcu"
+          "label": "Balık ve Balık burcu uyumu"
         }
       ]
     }
   ],
-  "_about": "Sign rows and pair chips for the hub's 'compat-index' (each row lists its own pair and every later sign, like the English hub). Chip labels read 'X burcu'; the same-sign chip reads 'İki X burcu'."
+  "_about": "Sign rows and pair chips for the hub's 'compat-index' (each row lists its own pair and every later sign, like the English hub). Chip labels are the pair titles, '{A} ve {B} burcu uyumu'."
 }

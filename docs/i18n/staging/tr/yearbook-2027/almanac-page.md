@@ -3,7 +3,7 @@ kind: "almanac-page"
 locale: "tr"
 path: "/tr/2027-yearbook/"
 title: "2027 almanağın: kişisel zamanlama ve takvim | Zodiacs.org"
-description: "Doğum haritandan 2027 almanağın: Ocak'ın odak günleri, dönüm noktaları ve toparlanma günleri; takvim dosyası ve baskı sürümüyle, tarayıcında hesaplanır."
+description: "Doğum haritandan 2027 almanağın: ocak ayının odak günleri, dönüm noktaları ve toparlanma günleri; takvim dosyası ve baskı sürümü dahil, tarayıcında."
 published: "2026-12-14"
 updated: "2026-12-14"
 draft: true
@@ -65,7 +65,7 @@ Yalnızca doğum tarihiyle aç. Doğum saati olmadan harita, doğum tarihinin ö
 
 ### Yazdırabilir ya da takvimime ekleyebilir miyim?
 
-Evet. Tarayıcından yazdırabilir ya da PDF olarak kaydedebilirsin; sayfa beyaz kâğıt için hazırlanır: önce kapak, sonra Ocak ayrı bir sayfada, ardından yılın geri kalanında herkesle ortak tarihler. Takvim dosyası Ocak'ın temposunu, odak günlerini, toparlanma günlerini ve dönüm noktalarını takvim uygulamana koyar. İkisinde de doğum tarihi, saati ya da yeri bulunmaz.
+Evet. Tarayıcından yazdırabilir ya da PDF olarak kaydedebilirsin; sayfa beyaz kâğıt için hazırlanır: önce kapak, sonra ocak ayı ayrı bir sayfada, ardından yılın geri kalanında herkesle ortak tarihler. Takvim dosyası ocak ayının temposunu, odak günlerini, toparlanma günlerini ve dönüm noktalarını takvim uygulamana koyar. İkisinde de doğum tarihi, saati ya da yeri bulunmaz.
 
 ### Bu bir olay tahmini mi?
 

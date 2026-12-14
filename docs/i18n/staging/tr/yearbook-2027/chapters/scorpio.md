@@ -5,7 +5,7 @@ sign: "scorpio"
 signName: "Akrep"
 path: "/tr/horoscopes/scorpio/2027/"
 title: "Akrep burcu 2027 yıllık burç yorumu"
-description: "Akrep burcu için 2027: Plüton karesi ve Jüpiter'in dönüşü, tutulmalar, Merkür retroları ve yıl için üç tarih. Güneş burcundan okunur; Yorum netliği %40."
+description: "Akrep burcu için 2027: Plüton karesi, Jüpiter'in kareden sekstile geçişi, tutulmalar, Merkür retroları, üç tarih. Güneş burcundan; Yorum netliği %40."
 published: "2026-12-14"
 updated: "2026-12-14"
 draft: true

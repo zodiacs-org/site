@@ -76,7 +76,7 @@
     "printButton": "Yazdır ya da PDF olarak kaydet",
     "printNote": {
       "full": "Baskı sürümü beyaz kâğıt için hazırlanır: önce kapak, sonra her ay ayrı bir sayfada.",
-      "january": "Baskı sürümü beyaz kâğıt için hazırlanır: önce kapak, sonra Ocak ayrı bir sayfada, ardından yılın geri kalanında herkesle ortak tarihler."
+      "january": "Baskı sürümü beyaz kâğıt için hazırlanır: önce kapak, sonra ocak ayı ayrı bir sayfada, ardından yılın geri kalanında herkesle ortak tarihler."
     },
     "fileNote": "Takvim dosyasında da baskı sürümünde de doğum tarihi, saati ya da yeri bulunmaz; kapak notu da yalnızca sen yazarsan basılır.",
     "dedicationHelp": "İsteğe bağlı, basılı bir hediye için. Yalnızca kapağa yazılır.",

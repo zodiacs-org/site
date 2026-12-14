@@ -3,7 +3,7 @@
   "draft": true,
   "locale": "tr",
   "pageTitle": "2027 almanağın: kişisel zamanlama ve takvim",
-  "pageDescription": "Doğum haritandan 2027 almanağın: Ocak'ın odak günleri, dönüm noktaları ve toparlanma günleri; takvim dosyası ve baskı sürümüyle, tarayıcında hesaplanır.",
+  "pageDescription": "Doğum haritandan 2027 almanağın: ocak ayının odak günleri, dönüm noktaları ve toparlanma günleri; takvim dosyası ve baskı sürümü dahil, tarayıcında.",
   "kicker": "2027 almanağı",
   "heroTitle": "2027 almanağın",
   "heroLede": "Ocak 2027 için kişisel bir zamanlama takvimi: bir şeylere başlamak için uygun günler, haritana denk gelen dönüm noktaları ve yavaşlayıp toparlanman için ayrılmış günler. Kendi doğum haritandan okunur ve tarayıcında hesaplanır; takvim uygulaman ya da kâğıt için hazırdır.",
@@ -80,18 +80,18 @@
   "toolsTitle": "Takvim ve baskı",
   "calendarButton": {
     "full": "2027'yi takvimime ekle",
-    "january": "Ocak'ı takvimime ekle"
+    "january": "Ocak ayını takvimime ekle"
   },
   "printButton": "Yazdır ya da PDF olarak kaydet",
   "calendarNote": "Dosyanın adı {filename}. Çoğu takvim uygulaması dosyayı çift dokunuşla ya da içe aktar menüsünden alır. Odak günlerinin, toparlanma günlerinin ve dönüm noktalarının her birinde bir önceki güne kurulu bir hatırlatıcı vardır.",
   "calendarDone": "Takvim dosyası kaydedildi. Etkinlikleri takvim uygulamana eklemek için aç.",
   "toolsWaiting": {
     "full": "Takvim dosyası ve baskı sürümü, her ayın günleri hesaplandığında hazır olur.",
-    "january": "Takvim dosyası ve baskı sürümü, Ocak'ın günleri hesaplandığında hazır olur."
+    "january": "Takvim dosyası ve baskı sürümü, ocak ayının günleri hesaplandığında hazır olur."
   },
   "printNote": {
     "full": "Baskı sürümü beyaz kâğıt için hazırlanır: önce kapak, sonra her ay ayrı bir sayfada.",
-    "january": "Baskı sürümü beyaz kâğıt için hazırlanır: önce kapak, sonra Ocak ayrı bir sayfada, ardından yılın geri kalanında herkesle ortak tarihler."
+    "january": "Baskı sürümü beyaz kâğıt için hazırlanır: önce kapak, sonra ocak ayı ayrı bir sayfada, ardından yılın geri kalanında herkesle ortak tarihler."
   },
   "fileNote": "Takvim dosyasında da baskı sürümünde de doğum tarihi, saati ya da yeri bulunmaz; kapak notu da yalnızca sen yazarsan basılır.",
   "shareTitle": "2027 kapağını paylaş",
@@ -130,8 +130,8 @@
   "specimenLabel": "Almanaktan örnek bir Ocak 2027",
   "specimenBasis": "{signs}. Yorum netliği %{confidence}.",
   "appendixTitle": "2027'nin geri kalanı",
-  "appendixLede": "Şubat'tan Aralık'a herkesle ortak tarihler, senin saatinle.",
-  "chaptersLede": "Ocak ayın; tempoyu, haritana denk gelen dönüm noktalarını, odak ve toparlanma günlerini ve ay için bir soruyu içerir. Her ayın altında herkesle ortak tarihler UTC gününe göre yazılır; almanağının içinde bunlar kendi saatine kayar.",
+  "appendixLede": "Şubattan aralığa herkesle ortak tarihler, senin saatinle.",
+  "chaptersLede": "Ocak ayı şunları içerir: ayın temposu, haritana denk gelen dönüm noktaları, odak ve toparlanma günleri ve ay için bir soru. Her ayın altında herkesle ortak tarihler UTC gününe göre yazılır; almanağının içinde bunlar kendi saatine kayar.",
   "chapterOpen": "Senin: yukarıdan aç",
   "chapterQuiet": "Ortak gökyüzünde sakin bir ay.",
   "faq": [
@@ -149,7 +149,7 @@
     },
     {
       "q": "Yazdırabilir ya da takvimime ekleyebilir miyim?",
-      "a": "Evet. Tarayıcından yazdırabilir ya da PDF olarak kaydedebilirsin; sayfa beyaz kâğıt için hazırlanır: önce kapak, sonra Ocak ayrı bir sayfada, ardından yılın geri kalanında herkesle ortak tarihler. Takvim dosyası Ocak'ın temposunu, odak günlerini, toparlanma günlerini ve dönüm noktalarını takvim uygulamana koyar. İkisinde de doğum tarihi, saati ya da yeri bulunmaz."
+      "a": "Evet. Tarayıcından yazdırabilir ya da PDF olarak kaydedebilirsin; sayfa beyaz kâğıt için hazırlanır: önce kapak, sonra ocak ayı ayrı bir sayfada, ardından yılın geri kalanında herkesle ortak tarihler. Takvim dosyası ocak ayının temposunu, odak günlerini, toparlanma günlerini ve dönüm noktalarını takvim uygulamana koyar. İkisinde de doğum tarihi, saati ya da yeri bulunmaz."
     },
     {
       "q": "Bu bir olay tahmini mi?",
@@ -223,7 +223,7 @@
         "pressure": "Hangi tek taahhüt düzenli emeği hak ediyor, hangisi bekleyebilir?"
       },
       "Moon": {
-        "support": "Şu an evde neyi kolaylaştıran şey ne, ondan nasıl biraz daha koruyabilirsin?",
+        "support": "Şu an evi rahat hissettiren ne, bundan daha fazlasını nasıl koruyabilirsin?",
         "mixed": "Bu ay evde iyi bir akşam nasıl görünür?",
         "pressure": "Nerede daha fazla dinlenmeye ihtiyacın var, bunun için neyi boşaltabilirsin?"
       },
@@ -240,11 +240,11 @@
       "Mars": {
         "support": "Bu ay enerjin en çok nerede işe yarayacak?",
         "mixed": "Hangi konuda düzenli bir tempo, bir koşudan daha iyi?",
-        "pressure": "Zorlamak yerine emeğini nerede ölçebilirsin?"
+        "pressure": "Zorlamak yerine emeğini nerede yayabilirsin?"
       },
       "none": {
         "support": "Hangi küçük alışkanlık bu ayı daha dengeli hissettirir?",
-        "mixed": "Bu ay neye başlamayı, neyi bitirmeyi hak ediyor?",
+        "mixed": "Bu ay hangi iş bir başlangıcı, hangisi bir bitişi hak ediyor?",
         "pressure": "Yer açmak için bu ay neyi bırakabilirsin?"
       }
     }
@@ -254,7 +254,7 @@
     "leadWithSpan": "En güçlü temas: {title}; orb içinde {from} ile {to} arası, en yakın olduğu gün {peak}.",
     "leadNoSpan": "En güçlü temas: {title}.",
     "noLead": "Bu ay hiçbir yavaş gezegen Güneş'inle, Ay'ınla, Merkür'ünle, Venüs'ünle ya da Mars'ınla orb içine girmiyor.",
-    "personal": "Haritan, Ay burcunun Güneş burcunla ilişkisini ekler; ayrıca Venüs, Mars, Jüpiter ve Satürn'ün Güneş'inle ve Venüs'ünle, doğum saati biliniyorsa Ay'ınla kurduğu tam temasları.",
+    "personal": "Haritan, Ay'ın o günkü burcunun Güneş burcunla ilişkisini ekler; ayrıca Venüs, Mars, Jüpiter ve Satürn'ün Güneş'inle ve Venüs'ünle, doğum saati biliniyorsa Ay'ınla kurduğu tam temasları.",
     "zone": "Günler kendi saatinle, {zone} saat diliminde sayılır.",
     "turns": "Yavaş gezegenler tam tarihin iki yanında haftalarca yakın kalır; bu yüzden her dönüm noktasını bir tepe noktası olan bir mevsim gibi oku."
   },

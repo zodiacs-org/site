@@ -1,5 +1,5 @@
 {
-  "_about": "Core glossary terms for /tr/learn/glossary/. Written natively, one entry per English core term plus Sun sign, Moon sign and the dignity group. The dignity wording uses zarar / zarardadır on the owner's instruction (the glossary.json sign list says zararlı; see the review note). 'receipt' strings use the engine's real orbs. Aliases listed here are the words the tooltip should also recognise.",
+  "_about": "Core glossary terms for /tr/learn/glossary/. Written natively, one entry per English core term plus Sun sign, Moon sign and the dignity group. The dignity wording uses zarar / zarardadır on the owner's instruction (see the review note for the one place it differs from glossary.json). 'receipt' strings use the engine's real orbs. Aliases listed here are the words the tooltip should also recognise.",
   "draft": true,
   "locale": "tr",
   "path": "/tr/learn/glossary/",
@@ -124,7 +124,7 @@
       "group": "anatomy",
       "level": "core",
       "plainDefinition": "Bir gezegenin harita üzerindeki yeri: hangi burçta, hangi evde ve hangi derecede.",
-      "definition": "Yerleşim bir gezegenin burcunu, evini ve derecesini bir arada anlatır. Burç gezegenin nasıl çalıştığını, ev bunun hayatın hangi alanında göründüğünü gösterir. Güneş, Ay ve on gezegenin her biri için bir yerleşim vardır.",
+      "definition": "Yerleşim bir gezegenin burcunu, evini ve derecesini bir arada anlatır. Burç gezegenin nasıl çalıştığını, ev bunun hayatın hangi alanında göründüğünü gösterir. Güneş ve Ay dahil on gezegenin her biri için bir yerleşim vardır.",
       "related": [
         "house",
         "degree",
@@ -433,7 +433,7 @@
       "group": "setup",
       "level": "core",
       "plainDefinition": "Doğduğun anda Ay'ın bulunduğu burç: ihtiyaçların ve duygusal alışkanlıkların.",
-      "definition": "Ay yaklaşık iki buçuk günde bir burç değiştirir; bu yüzden Ay burcunu bulmak için doğum tarihi yetmez, saat de gerekir. Astrolojide neye ihtiyaç duyduğunu ve nasıl toparlandığını anlatır.",
+      "definition": "Ay yaklaşık iki buçuk günde bir burç değiştirir. Doğum günlerinin yaklaşık beşte ikisi bir burç sınırına denk gelir; o günlerde Ay burcunu doğum saati belirler. Diğer günlerde tarih yeterlidir. Astrolojide neye ihtiyaç duyduğunu ve nasıl toparlandığını anlatır.",
       "related": [
         "big-three",
         "sun-sign"

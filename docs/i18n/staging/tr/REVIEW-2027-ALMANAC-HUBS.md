@@ -63,11 +63,14 @@ Dates are given by the UTC day, and each chapter says so.
 
 ## Questions for the native reviewer
 
-- Month names with suffixes: I avoided apostrophe suffixes on months (for
-  example "26 Temmuz tarihine kadar", "9 Ağustos ile 24 Aralık arası"). Is there
-  a policy you prefer?
+- Month names: following TDK, a month that is not part of a date is lowercase
+  with no apostrophe ("ocak ayının", "şubattan aralığa"); dated forms stay
+  capitalised ("26 Temmuz tarihine kadar"). Please confirm.
 - Hub title "Burç uyumu" against the navigation label "Uyum"; I never use "aşk uyumu".
-- Same-sign pair titles: "İki Koç burcunun uyumu". Natural?
+- Pair titles follow the locked pattern "{A} ve {B} burcu uyumu", including same-sign
+  ("Koç ve Koç burcu uyumu"), the same as the 78 pair pages. Note that under this
+  pattern Terazi, Yay, Kova and Balık read bare in the first name ("Terazi ve Yay
+  burcu uyumu"); "burcu" follows the pair.
 - Cover chips use colon labels without "burcu". Fine, or add it?
 - Product names: "Önündeki Yıl Puanı", "2027 gökyüzün", "iyi gün bulucu",
   "almanak" (against "almanağın"), "Toparlanma günü" for the reset day,
@@ -103,3 +106,25 @@ exist, so I did not update a board row.
 1. A Turkish share card for the almanac cover (the same twelve-disc row the
    English cards use) so the page shares well from day one.
 2. A short search-demand check on the pair queries ("koç boğa uyumu"), including the spellings people type without Turkish letters (for example "balik" for "balık"), before the 78 pair titles are fixed.
+
+## Changes after the independent review (head 5838c79e)
+
+1. The 78 pair titles, descriptions, anchors and hub links now use the locked
+   pattern "{A} ve {B} burcu uyumu".
+2. Scorpio: "Jüpiter'in dönüşü" is now "Jüpiter'in kareden sekstile geçişi".
+3. "Karşıt" is no longer used as a noun: "karşıt açı kuruyor" and
+   "Satürn / Uranüs / Jüpiter karşıtlığı" in the chapters and index.
+4. Five almanac word fixes: Moon support, none mixed, Mars pressure,
+   mechanics personal, chaptersLede (now equal to the page text).
+5. Learn and glossary fixes: houses description (money back in, "kat planı"),
+   the communication Mars line ("akşam yemeğine kadar sönen parlama"),
+   placement ("Güneş ve Ay dahil on gezegenin"), and the Moon sign entry
+   (about two birthdays in five fall on a sign boundary, so time decides only then).
+6. TDK month spelling fixed in the page, words and calendar labels.
+7. The glossary file no longer names "zararlı".
+
+Still open from the review, for Dias and the native reader: the forecast wording
+("öngörüsüdür; kesin bir sonuç vaat etmez" against "bir sonucu önceden söylemez"),
+"Yorum netliği %40" in the chapter descriptions, Türkiye time (TSİ) beside UTC
+for the 19 and 21 February dates, the flag-gated links, the "Uyum hakkında"
+section, and the calques the reviewer listed.
