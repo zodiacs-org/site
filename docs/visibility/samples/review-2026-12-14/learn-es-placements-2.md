@@ -433,29 +433,86 @@ not changed here):
 | Chip "Todas las posiciones" | `/learn/placements/` | No |
 | Chips "← {signo}" and "{signo} →" | the same planet in the next and previous sign | Yes, in this batch |
 | "Más en {signo}": Mercury or Mars | the other planet of this batch in the same sign | Yes, in this batch |
-| "Más en {signo}": Sun, Moon | `sun-in-{sign}`, `moon-in-{sign}` | Yes once batch 1 (#1423) is on main; until then only Moon in Scorpio |
+| "Más en {signo}": Sun, Moon | `sun-in-{sign}`, `moon-in-{sign}` | Yes, since batch 1 (#1423) |
 | "Más en {signo}": Venus, Jupiter, Saturn, Uranus, Neptune, Pluto | `/learn/placements/{planet}-in-{sign}/` | No (72 pages, 6 planets by 12 signs) |
 
 So each page carries eight links to pages with no Spanish version: the hub
 twice and six other-planet chips, 192 links across the 24 pages, to 73
 distinct pages (the hub and the 72 placements). Batch 1's component change
-(on #1423, not yet on main) sends exactly these to the English page with
-`hreflang="en"`, the label "Contenido por ahora en inglés" and the "EN" tag.
-On the current base they would go to the noindex "Esta página todavía no
-está traducida" pages. This job leaves the component alone and takes batch
-1's change with the merge of main.
+(#1423, merged into this branch with main) sends exactly these to the English
+page with `hreflang="en"`, the label "Contenido por ahora en inglés" and the
+"EN" tag, never to a noindex "Esta página todavía no está traducida" page.
+This job leaves the component alone.
 
 Inbound links. The Spanish Mercury and Mars planet articles each show twelve
 "through the signs" chips to `/es/learn/placements/{mercury,mars}-in-{sign}/`.
-They point at the untranslated pages today and land on these articles once
-they are listed in `src/data/learn-translations.json`.
+Before this change they reached the noindex "not translated yet" pages; with
+the 24 pages listed in `src/data/learn-translations.json` they reach these
+articles, with the same addresses, so those two planet pages' text does not
+change. On the 24 Spanish Sun and Moon placements, the Mercury and Mars chips
+under "Más en {signo}" went to the English pages with the "EN" tag and now
+reach these Spanish articles, so those 24 pages change.
 
-## Still to do in this job
+## Integration and build
 
-After #1423 is on main and main is merged into this branch:
-`src/data/learn-translations.json` entries for the 24 pages, their sitemap
-dates in `src/pages/sitemap.xml.ts`, the test counts, a build and the checks.
-This sheet is updated then with what was built and checked.
+Main at `7719fce30` (batch 1, #1423, merged) was merged into this branch with
+no conflicts. Then:
+
+- `src/data/learn-translations.json`: the 24 pages listed under `es` by their
+  English twins' paths, after batch 1's Moon entries, Mercury from Aries to
+  Pisces and then Mars. It now lists 70 Spanish Learn pages. Hreflang, the
+  Spanish sitemap and the "not translated yet" exclusions read this list, and
+  `src/pages/es/learn/placements/[slug].astro` holds it to the published files.
+- `src/pages/sitemap.xml.ts`: the 24 new pages take their English twins'
+  dates, Mercury 2026-11-07 and Mars 2026-10-16. The localized copies are made
+  before the English Mercury pages gain 2026-11-07 for their retrograde card's
+  "through 2030" line, which the Spanish card also has, so the new block takes
+  each twin's final date. The 24 Spanish Sun and Moon placements take
+  2026-12-14, because their Mercury and Mars chips now reach Spanish pages. The
+  two Spanish planet pages' chips keep their addresses, so those pages and the
+  English twins (whose hreflang changes in the head only) keep their dates.
+- No count or test needed a change. The tests and checks that count Spanish
+  Learn pages read the list (`scripts/i18n-hreflang-policy.test.ts`,
+  `src/strings/breadcrumb-labels.test.ts`, `scripts/check-dist.mjs`).
+  `src/data/ai-local-pages.json` lists no placements, and its `--check` passes.
+
+What the build shows, read from `dist/`:
+
+- The 24 pages are indexable Spanish pages, with `lang="es"`, their own
+  canonical, an `hreflang="en"` link to the English twin and the twin's
+  `hreflang="es"` link back. None shows the fallback text. The sitemap lists
+  48 Spanish placements, each new one with its twin's date.
+- New pages: 413 links in `<main>`, 192 of them to English pages (the hub
+  twice and six other-planet chips on each page), every one with
+  `hreflang="en"` and the "EN" tag. None goes to a noindex or missing page.
+  72 links reach the Spanish Mercury and Mars pages.
+- Spanish Sun and Moon placements: 408 links, 192 to English pages, all
+  tagged. None goes to a noindex or missing page. 48 chips (a Mercury and a
+  Mars chip on each page) now reach the new Spanish pages.
+- The Spanish Mercury and Mars planet articles: their 24 "through the signs"
+  chips reach the new pages.
+
+Found by the same scan, not changed here: the ten Spanish planet articles
+link to noindex pages that this job does not touch. They link the planets hub
+`/es/learn/planets/` 20 times (the breadcrumb and "Todos los planetas") and
+the aspect pages `/es/learn/aspects/{conjunction,opposition,square,trine}/`
+18 times, from the article text. On Venus through Pluto, the twelve "through
+the signs" chips (72 links) go to untranslated placements. The Mercury and
+Mars articles carry four of these links each: the hub twice, conjunction and
+square. The planet pages' chips and hub link are written into
+`LocalizedLearnArticle.astro` directly. Batch 1's English fallback with the
+"EN" tag covers the placement pages only.
+
+Checks, on the final tree:
+
+| Check | Result |
+|---|---|
+| `npm run test:phase1:scope` | Pass, 27 changed paths, protected scope untouched, no allowance asked |
+| `npm run test:phase1:evidence` | Pass, 5 tests; build receipt digest unchanged |
+| Focused tests (hreflang policy, breadcrumb labels, i18n, local links, sitemap lastmod sources, rendered changes and sections, nav, consumer boundary, search index, hidden past pages) | 221 passed, none skipped |
+| `npm run check` | Pass: consumer boundary clear (2957 source files), footer verified, `astro check` 0 errors, 0 warnings, 120 hints |
+| `npm run build` | Pass, with its postbuild gates: check-dist, people, i18n English links (3118 localized pages), SEO audit (4748 pages), schema (2277 documents), bundle budgets |
+| `node scripts/check-dist.mjs` | Pass, 5825 HTML files, 2277 sitemap URLs, 567 printed Updated dates match |
 
 ## Rule checks
 
@@ -466,7 +523,8 @@ This sheet is updated then with what was built and checked.
 - Titles 34 to 57 characters, descriptions 147 to 155, four FAQ entries on
   every page, as in the English. Every question opens with "¿", the three
   that start with a statement ("Soy Piscis. ¿...") included.
-- `npm run check:consumer-boundary` is clear (2934 source files).
+- `npm run check:consumer-boundary` is clear (2934 source files before the
+  merge of main, 2957 after).
 - `published` and `updated` stay at the drafts' 2026-11-15, as batch 1 and
   the earlier batches kept them.
 

@@ -1571,6 +1571,17 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of localizedUrls) {
     if (url.loc === '/es/learn/placements/moon-in-scorpio/') url.lastmod = laterDate(url.lastmod, '2026-12-13');
   }
+  // The Spanish Mercury and Mars placements (ZOD-500, the 2026-12-14 edition this change was built with) are new
+  // pages and take their English twins' dates, which the twins can gain after the localized copies are made (the
+  // Mercury twins' retrograde card reads "through 2030" from 2026-11-07, as the Spanish card does). On the Spanish
+  // Sun and Moon placements already live, the Mercury and Mars chips under "Más en {signo}" now reach those Spanish
+  // pages in place of the English ones.
+  const placementTwinDates = new Map(urls.map((url) => [url.loc, url.lastmod]));
+  for (const url of localizedUrls) {
+    const twinDate = placementTwinDates.get(/^\/es(\/learn\/placements\/(?:mercury|mars)-in-[a-z]+\/)$/u.exec(url.loc)?.[1] ?? '');
+    if (url.lastmod && twinDate) url.lastmod = laterDate(url.lastmod, twinDate);
+    if (/^\/es\/learn\/placements\/(?:sun|moon)-in-[a-z]+\/$/u.test(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-14');
+  }
   // The baby and coming-of-age pages were hidden (src/data/hidden-child-pages.mjs): the occasions page no longer
   // offers those occasions or links the baby pages, the tools hub drops the baby zodiac card, and the Almanac no
   // longer lists the article on a child's chart.
