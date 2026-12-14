@@ -10,13 +10,14 @@
  * language's page, under the switch label, the date line and the opening
  * that page prints. The teaser leaves out the opening's sentences that would
  * only repeat: one that starts with the date line already shown ("Diciembre
- * de 2026 para Leo."), one every sign's page prints word for word (the
+ * de 2026 para Leo.") and one every sign's page prints word for word (the
  * monthly reading's note on how houses are counted, the 2027 reading's first
- * date) and one that points back at a sentence left out. So the row shows
- * what is particular to the sign, as the English rows do. A reading the
- * record has not released links the English page with the English-only cue,
- * and nothing of the English text. Server only, like the record it reads
- * through localizePath.
+ * date). A sentence after one left out that opens with words pointing back at
+ * it is kept without them ("O mês gira em torno…"). So the row shows what is
+ * particular to the sign, as the English rows do. A reading the record has
+ * not released links the English page with the English-only cue, and nothing
+ * of the English text. Server only, like the record it reads through
+ * localizePath.
  */
 import { ENGLISH_ONLY_COPY, LOCALE_PATH_PREFIX, localizePath } from '../i18n';
 import { horoscopeHubTeaser } from '../horoscope-page-data';
@@ -88,12 +89,13 @@ export function sentences(text: string): string[] {
 }
 
 /**
- * A sentence that opens by pointing back at the one before it: the Portuguese
- * month's theme follows the note on how houses are counted with "Por essa
- * contagem," ("by that count"). Where the teaser leaves the note out, it
- * leaves this sentence out too.
+ * The words that open a sentence only to point back at the one before it: the
+ * Portuguese month's theme follows the note on how houses are counted with
+ * "Por essa contagem," ("by that count"). The Spanish, French and Italian
+ * openings have none. Where the teaser leaves the note out, it keeps the theme
+ * without these words, its next letter capitalised ("O mês gira em torno…").
  */
-const POINTS_BACK: Partial<Record<ToolsHoroscopeLocale, RegExp>> = { pt: /^Por essa contagem,/u };
+export const POINTS_BACK: Partial<Record<ToolsHoroscopeLocale, RegExp>> = { pt: /^Por essa contagem,\s+/u };
 
 const sharedCache = new Map<string, Set<string>>();
 
@@ -110,19 +112,22 @@ function sharedSentences(locale: ToolsHoroscopeLocale, key: HoroscopePeriod, lab
 
 /**
  * The opening as the row's teaser: without a sentence that starts with the
- * date line the row already shows, one every sign's page shares, or one that
- * points back at a sentence left out, then cut as the English sign page cuts
- * its own (132 characters).
+ * date line the row already shows or one every sign's page shares, and
+ * without the words pointing back at a sentence so left out, then cut as the
+ * English sign page cuts its own (132 characters).
  */
 export function rowTeaser(locale: ToolsHoroscopeLocale, opening: string, note: string, shared: ReadonlySet<string>): string {
   const date = note.toLocaleLowerCase(locale);
+  const back = POINTS_BACK[locale];
   const kept: string[] = [];
   let left = false;
   for (const sentence of sentences(opening)) {
-    left = shared.has(sentence)
-      || (date !== '' && sentence.toLocaleLowerCase(locale).startsWith(date))
-      || (left && (POINTS_BACK[locale]?.test(sentence) ?? false));
-    if (!left) kept.push(sentence);
+    if (shared.has(sentence) || (date !== '' && sentence.toLocaleLowerCase(locale).startsWith(date))) {
+      left = true;
+      continue;
+    }
+    kept.push(left && back?.test(sentence) ? cap(sentence.replace(back, '')) : sentence);
+    left = false;
   }
   const text = kept.join(' ');
   return text ? horoscopeHubTeaser(text, 132) : '';

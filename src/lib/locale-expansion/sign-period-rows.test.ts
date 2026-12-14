@@ -4,6 +4,7 @@ import publication from '../../data/locale-expansion-publication.json';
 import programData from '../../data/horoscope-program.json';
 import { COPY_FOR_HOROSCOPE } from '../../components/localized/today-copy-registry';
 import { horoscopeHubTeaser, pageReadingFromProgram } from '../horoscope-page-data';
+import { transitsFor } from '../horoscopes';
 import type { HoroscopeProgram } from '../horoscope-program';
 import type { HoroscopeSign } from '../horoscope-program-types';
 import { ENGLISH_ONLY_COPY, availableLocalesForPath, localizePath } from '../i18n';
@@ -13,7 +14,7 @@ import { localizedMonthlyReading, localizedPeriodReading } from './horoscope/eng
 import { expansionMonth } from './horoscope/month';
 import { horoscopeModule } from './horoscope/modules';
 import { HOROSCOPE_PERIODS, enabledLocalesForPath, expansionState } from './policy.mjs';
-import { periodKicker, signPeriodRows, signSwitchNote } from './sign-period-rows';
+import { POINTS_BACK, periodKicker, rowTeaser, signPeriodRows, signSwitchNote } from './sign-period-rows';
 
 const LOCALES: ToolsHoroscopeLocale[] = ['es', 'pt', 'fr', 'it'];
 const read = (path: string) => readFileSync(path, 'utf8');
@@ -164,14 +165,55 @@ describe('the translated sign pages’ longer readings', () => {
     // What the rows leave out: the monthly reading's note on how houses are counted and the 2027 reading's first date.
     expect(sharedByAll(localOpenings('es', 'monthly'))).toContain('Las casas se cuentan desde tu signo solar, que ocupa la casa 1.');
     expect(sharedByAll(localOpenings('fr', '2027'))).toEqual([expect.stringMatching(/^La première date à noter est le 10 janvier\s: Mars devient rétrograde en Vierge\.$/u)]);
-    // Portuguese opens the month's theme with "Por essa contagem," (by that count), which points back at that note.
-    for (const sign of SIGNS) {
-      const monthly = signPeriodRows('pt', sign).find((row) => row.key === 'monthly')!;
-      expect(localOpenings('pt', 'monthly')[SIGNS.indexOf(sign)]).toContain('. Por essa contagem, o mês gira em torno');
-      expect(monthly.teaser, sign).not.toMatch(/Por essa contagem/u);
-    }
     for (const key of ['tomorrow', 'weekly', 'love', 'career'] as const) {
       for (const locale of LOCALES) expect(sharedByAll(localOpenings(locale, key)), `${locale} ${key}`).toEqual([]);
+    }
+  });
+
+  it('open the month on its theme in every language, for every month of 2026 to 2030, never on words pointing back at the note left out', () => {
+    // The month's theme as the opening says it, after the note on how houses are counted. Portuguese opens it with
+    // "Por essa contagem," (by that count), which only points back at that note; the teaser keeps the theme without it.
+    const THEME: Record<ToolsHoroscopeLocale, { find: RegExp; shown: (match: RegExpMatchArray) => string }> = {
+      es: { find: /\. (El mes gira en torno [^.]*\.)/u, shown: (match) => match[1] },
+      pt: { find: /\. Por essa contagem, o (mês gira em torno [^.]*\.)/u, shown: (match) => `O ${match[1]}` },
+      fr: { find: /\. (Le mois tourne autour [^.]*\.)/u, shown: (match) => match[1] },
+      it: { find: /\. (Il mese ruota intorno [^.]*\.)/u, shown: (match) => match[1] },
+    };
+    const backs = Object.values(POINTS_BACK);
+    expect(backs.length).toBeGreaterThan(0);
+    let checked = 0;
+    for (let year = 2026; year <= 2030; year += 1) {
+      for (let index = 1; index <= 12; index += 1) {
+        const month = `${year}-${String(index).padStart(2, '0')}`;
+        const transits = transitsFor(month);
+        expect(transits, month).not.toBeNull();
+        for (const locale of LOCALES) {
+          const mod = horoscopeModule(locale);
+          const openings = SIGNS.map((sign) => localizedMonthlyReading(mod, sign, transits!).passages[0]?.text ?? '');
+          const shared = new Set(sharedByAll(openings));
+          const note = periodKicker(locale, { surface: 'monthly', from: `${month}-01`, through: `${month}-28`, month }, mod.chrome.periodLabel.monthly);
+          SIGNS.forEach((sign, at) => {
+            const teaser = rowTeaser(locale, openings[at], note, shared);
+            const match = openings[at].match(THEME[locale].find);
+            expect(match, `${locale} ${month} ${sign}: ${openings[at]}`).not.toBeNull();
+            const theme = THEME[locale].shown(match!);
+            const cut = teaser.replace(/…$/u, '');
+            expect(teaser.startsWith(theme) || (teaser.endsWith('…') && theme.startsWith(cut)), `${locale} ${month} ${sign}: ${teaser}`).toBe(true);
+            for (const back of backs) expect(teaser, `${locale} ${month} ${sign}`).not.toMatch(back);
+            checked += 1;
+          });
+        }
+      }
+    }
+    expect(checked).toBe(5 * 12 * LOCALES.length * SIGNS.length);
+    // No row on today's pages, in any language, opens with them either.
+    for (const locale of LOCALES) {
+      for (const sign of SIGNS) {
+        for (const row of signPeriodRows(locale, sign)) {
+          for (const back of backs) expect(row.teaser, `${locale} ${sign} ${row.key}`).not.toMatch(back);
+          expect(row.teaser.charAt(0), `${locale} ${sign} ${row.key}: ${row.teaser}`).toBe(row.teaser.charAt(0).toLocaleUpperCase(locale));
+        }
+      }
     }
   });
 
