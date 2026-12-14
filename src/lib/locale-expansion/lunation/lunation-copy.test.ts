@@ -14,6 +14,9 @@
  * - Italian writes the first of the month "1°" in every date the page prints.
  * - A local time states only an offset the instant has in that zone.
  * - A page whose date has passed still reads true: no future tense.
+ * - The method line names NASA JPL where the page prints NASA's instant, as
+ *   the English page does, and the site's engine only where the time is the
+ *   engine's (decided 14 December 2026 under Dias's delegation).
  * - Russian is out of scope here (held, and left as it is).
  */
 import { readFileSync } from 'node:fs';
@@ -21,7 +24,10 @@ import { describe, expect, it } from 'vitest';
 import { SIGN_SLUGS, signBySlug, signName } from '../../signs';
 import { solarHouse } from '../../daily';
 import { horoscopeShingleJaccard } from '../../horoscope-program';
-import { lunationCopy } from './modules';
+import { NASA_EVENT_TIMES_2027 } from '../../nasa-event-times-2027';
+import { eventsCatalog } from '../../events/catalog';
+import { utcClock } from '../horoscope/format';
+import { lunationCopy, lunationMethod } from './modules';
 import { lunations } from './catalog';
 import type { LunationCopy, LunationFacts, LunationKind } from './types';
 
@@ -38,7 +44,7 @@ function pageTexts(copy: LunationCopy, facts: LunationFacts): string[] {
   return [
     copy.lead(facts), copy.eclipseNote(facts), ...copy.meaning(facts), copy.signNotesIntro,
     ...SIGN_SLUGS.map((sun) => copy.signNote(sun, solarHouse(facts.sign, sun), facts)),
-    copy.confidenceNote, copy.method, ...copy.faq(facts).flatMap(({ q, a }) => [q, a]),
+    copy.confidenceNote, lunationMethod(copy, facts), ...copy.faq(facts).flatMap(({ q, a }) => [q, a]),
   ].filter(Boolean);
 }
 
@@ -266,5 +272,78 @@ describe('the new Moon reading names each sign', () => {
         expect(copy.meaning(facts)[0]).toContain(signName(signBySlug(facts.sign), locale));
       }
     }
+  });
+});
+
+describe('the method line names the source of the time the page prints', () => {
+  // The English page prints "This time is NASA JPL's, from its DE441
+  // ephemeris." under the time of a lunation or eclipse whose event carries
+  // `committed`: the 2027 full Moons, whose instants come from NASA's table
+  // (src/lib/nasa-event-times-2027.ts). The translated pages print the same
+  // instant, so their method line has to name the same source.
+  const ENGLISH_RULE = "if (facts.committed && (facts.family === 'lunation' || facts.family === 'eclipse')) {";
+  const ENGLISH_NOTE = "note = 'This time is NASA JPL\\'s, from its DE441 ephemeris.';";
+  /** Every lunation instant NASA's table gives: a page printing one of these prints NASA's time. */
+  const NASA_MOONS = new Map(NASA_EVENT_TIMES_2027.lunations.map((row) => [new Date(row.nasa).toISOString(), row]));
+  const events = new Map(eventsCatalog().pages
+    .filter((event) => event.facts.family === 'lunation')
+    .map((event) => [`${event.facts.subtype}:${event.facts.at}`, event]));
+  const page = (kind: LunationKind, date: string) => ALL.find((entry) => entry.kind === kind && entry.date === date)!;
+  const label = ({ kind, date }: { kind: LunationKind; date: string }) => `${kind} ${date}`;
+
+  it('follows the English page\'s rule, which still reads as it did', () => {
+    const source = readFileSync(new URL('../../../components/events/EventFactsBand.astro', import.meta.url), 'utf8');
+    expect(source).toContain(ENGLISH_RULE);
+    expect(source).toContain(ENGLISH_NOTE);
+    for (const entry of ALL) {
+      const event = events.get(`${entry.kind}:${entry.facts.at}`);
+      expect(event, label(entry)).toBeDefined();
+      expect(entry.facts.nasaTime, label(entry)).toBe(Boolean(event!.facts.committed));
+      expect(entry.facts.nasaTime, label(entry)).toBe(NASA_MOONS.has(entry.facts.at));
+    }
+  });
+
+  it('marks the released pages and the full Moon whose minute NASA moved', () => {
+    // 22 January 2027: NASA 12:17:23 UTC, the engine in the same minute.
+    expect(page('full', '2027-01-22').facts.nasaTime).toBe(true);
+    expect(utcClock(page('full', '2027-01-22').facts.at)).toBe('12:17 UTC');
+    // 15 October 2027: NASA 13:47:00.606, where the table's engine instant reads 13:46.
+    const october = page('full', '2027-10-15');
+    expect(october.facts.nasaTime).toBe(true);
+    expect(utcClock(october.facts.at)).toBe('13:47 UTC');
+    expect(utcClock(NASA_MOONS.get(october.facts.at)!.engine)).toBe('13:46 UTC');
+    // The 24 December 2026 full Moon and the 7 January 2027 new Moon print the engine's time.
+    expect(page('full', '2026-12-24').facts.nasaTime).toBe(false);
+    expect(page('full', '2026-12-24').facts.at).toBe(events.get('full:2026-12-24T01:28:14.118Z')?.facts.at);
+    expect(page('new', '2027-01-07').facts.nasaTime).toBe(false);
+    // Only the 2027 full Moons carry NASA's instant.
+    expect(ALL.filter(({ facts }) => facts.nasaTime).map(label))
+      .toEqual(ALL.filter(({ kind, date }) => kind === 'full' && date.startsWith('2027-')).map(label));
+  });
+
+  for (const locale of LOCALES) {
+    it(`${locale}: NASA's line under NASA's time, the engine's line under the engine's`, () => {
+      const copy = lunationCopy(locale);
+      expect(copy.nasaMethod, 'the NASA line is written').toBeTruthy();
+      // The engine line's first sentence says the engine computes the exact moment.
+      const engineMoment = sentences(copy.method)[0];
+      for (const entry of ALL) {
+        const line = lunationMethod(copy, entry.facts);
+        if (NASA_MOONS.has(entry.facts.at)) {
+          expect(line, label(entry)).toMatch(/\bNASA\b/u);
+          expect(line, label(entry)).toMatch(/\bJPL\b/u);
+          expect(line, label(entry)).toMatch(/\bDE441\b/u);
+          expect(line, label(entry)).not.toContain(engineMoment);
+        } else {
+          expect(line, label(entry)).toBe(copy.method);
+        }
+      }
+    });
+  }
+
+  it('the page prints the line through lunationMethod', () => {
+    const source = readFileSync(new URL('../../../components/localized/LocalizedLunationPage.astro', import.meta.url), 'utf8');
+    expect(source).toContain('<p class="lun-method">{lunationMethod(c, facts)}</p>');
+    expect(source).not.toMatch(/\{c\.method\}/u);
   });
 });

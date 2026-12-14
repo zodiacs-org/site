@@ -14,7 +14,7 @@ import { EDITOR_AUTHOR } from '../../lib/editorial';
 import { SUN_SIGN_READING_CONFIDENCE } from '../../lib/locale-expansion/confidence';
 import { isHeldPreview } from '../../lib/locale-expansion/policy.mjs';
 import { dayMonthYear, utcClock } from '../../lib/locale-expansion/horoscope/format';
-import { lunationCopy } from '../../lib/locale-expansion/lunation/modules';
+import { lunationCopy, lunationMethod } from '../../lib/locale-expansion/lunation/modules';
 import { lunations } from '../../lib/locale-expansion/lunation/catalog';
 import type { ExpansionLocale } from '../../lib/locale-expansion/horoscope/types';
 import type { LunationKind } from '../../lib/locale-expansion/lunation/types';
@@ -127,7 +127,7 @@ const jsonLd = [
       <ul class="lun-links">
         {links.map((link) => <li><a href={link.href} hreflang={link.english ? 'en' : undefined}>{link.label}</a></li>)}
       </ul>
-      <p class="lun-method">{c.method}</p>
+      <p class="lun-method">{lunationMethod(c, facts)}</p>
     </section>
 
     <section class="kwrap lun-faq" aria-labelledby="lun-faq-heading">

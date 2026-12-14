@@ -119,6 +119,7 @@ export const es: LunationCopy = {
   confidence: (value) => `Confianza de lectura ${value}%`,
   confidenceNote: 'La cifra dice qué tan detallados son los datos de la lectura (aquí, solo el signo solar), no la probabilidad de que algo pase.',
   method: 'El momento exacto y la posición se calculan con el motor astronómico del sitio. Las horas están en UTC.',
+  nasaMethod: 'La posición se calcula con el motor astronómico del sitio. El momento exacto es el de NASA JPL, tomado de sus efemérides DE441. Las horas están en UTC.',
   faqHeading: 'Preguntas frecuentes',
   faq: (f) => {
     const spain = localTime(f.at, 'Europe/Madrid');

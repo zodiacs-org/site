@@ -24,6 +24,10 @@ export function lunations(kind: LunationKind): LunationEntry[] {
           sign: event.facts.signs[0],
           at: event.facts.at!,
           degree: event.facts.degree ?? 0,
+          // The English page's rule for "This time is NASA JPL's, from its DE441
+          // ephemeris." (EventFactsBand.astro): a lunation whose event carries
+          // `committed` prints NASA's instant, which is `at` here too.
+          nasaTime: Boolean(event.facts.committed),
           eclipse: eclipseLink
             ? { type: eclipseLink.facts.subtype as 'solar' | 'lunar', kind: eclipseLink.facts.eclipseKind }
             : undefined,

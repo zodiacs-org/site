@@ -113,8 +113,9 @@ export const it: LunationCopy = {
   moonPhaseLink: 'La fase lunare di oggi',
   horoscopesLink: 'Oroscopi',
   confidence: (value) => `Fiducia della lettura ${value}%`,
-  confidenceNote: 'Il numero dice quanto sono specifici i dati della lettura (qui, solo il segno solare), non la probabilità che qualcosa accada.',
+  confidenceNote: 'Il numero dice quanto sono dettagliati i dati della lettura (qui, solo il segno solare), non la probabilità che qualcosa accada.',
   method: 'Il momento esatto e la posizione sono calcolati con il motore astronomico del sito. Gli orari sono in UTC.',
+  nasaMethod: 'La posizione è calcolata con il motore astronomico del sito. Il momento esatto è quello del JPL della NASA, tratto dalle sue effemeridi DE441. Gli orari sono in UTC.',
   faqHeading: 'Domande frequenti',
   faq: (f) => {
     const local = italianTime(f.at);

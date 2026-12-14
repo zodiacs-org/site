@@ -133,8 +133,9 @@ const copy: LunationCopy = {
   moonPhaseLink: 'La phase de la Lune aujourd’hui',
   horoscopesLink: 'Horoscopes',
   confidence: (value) => `Confiance de lecture ${value} %`,
-  confidenceNote: 'Le chiffre dit à quel point les données de la lecture sont spécifiques (ici, le signe solaire seul), pas la probabilité que quelque chose arrive.',
+  confidenceNote: 'Le chiffre dit à quel point les données de la lecture sont détaillées (ici, le signe solaire seul), pas la probabilité que quelque chose arrive.',
   method: 'Le moment exact et la position sont calculés par le moteur astronomique du site. Les heures sont en UTC.',
+  nasaMethod: 'La position est calculée par le moteur astronomique du site. Le moment exact est celui du JPL de la NASA, tiré de ses éphémérides DE441. Les heures sont en UTC.',
   faqHeading: 'Questions fréquentes',
   faq: (f) => [
     {
