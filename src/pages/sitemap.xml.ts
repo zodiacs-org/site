@@ -1003,6 +1003,10 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/developers/demo/', '2026-12-11'] as const,
   // Homepage clock, chart invitations and three feature illustrations.
   ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-14'] as const),
+  // Russian copy without em or en dashes (ZOD-518, 2026-12-14): the sentences were reworded, their meaning is the same.
+  // /ru/baby-zodiac/ was reworded too, but it is noindex and out of the sitemap.
+  ...['chart-twins', 'compatibility', 'disclosure', 'methodology', 'moon-phase', 'moon-sign', 'privacy', 'saturn-return',
+    'sky-calendar', 'transits'].map((slug) => [`/ru/${slug}/`, '2026-12-14'] as const),
 ]);
 
 function getLastmod(loc: string): string {
