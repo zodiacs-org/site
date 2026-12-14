@@ -25,6 +25,11 @@ terminology follows `COPY-DECK.md`, `glossary.json` and the core batch
   Moving them and widening the `learnTopicsLocalized` schema to `de` belong to the R1
   route work.
 - Zero `src/` edits.
+- `COPY-DECK.md`, `CHECKLIST.md` and `glossary.json`, which this review cites, are not on
+  this branch or on `main` yet. They live on the R0 foundation pull request
+  [#1436](https://github.com/zodiacs-org/site/pull/1436) (branch
+  `claude/locale-de-r0-foundation`, `docs/i18n/staging/de/`). Read them there until it
+  merges. The core batch review (`REVIEW-LEARN-CORE.md`) is on `claude/de-learn-core-27`.
 - Published and updated dates are `2026-12-14` (the day the German draft was written),
   not the English dates.
 
@@ -153,6 +158,26 @@ Löwen`). For Krebs, Jungfrau and Waage they read `{Planet} im Sternzeichen {Zei
 room inside 60 characters (the deck recommends "Sternzeichen" there, it does not
 require it). Descriptions open with "Was {Planet} im {Zeichen} im Geburtshoroskop
 bedeutet: ..." and carry "Sternzeichen" for the same three signs.
+
+## Changes after the independent review
+
+An independent review of this pull request asked for these fixes, all applied:
+
+- Dative: "zwei von fünf Geburtstagen" (was "Geburtstage") in `moon-in-aquarius` and
+  `moon-in-leo`, FAQ 4.
+- The English "build a case" is a calque that collides with the dignity term Fall. In
+  `mars-in-libra` the title is now "Wut, die Belege sammelt" and the FAQ says "die Wut
+  sammelt Belege". In `mars-in-aquarius` the three uses of "Fall" (FAQ 3 and the two in
+  the body) became "Beleg für die allgemeine (Kränkung)", "die Sache" and "eine
+  Begründung". Two idiomatic legal uses remain on purpose and do not mean a dignity:
+  "den Fall neu aufzurollen" (`mars-in-gemini`) and "der Fall wird ohne neue Beweise nicht
+  ..." (`mercury-in-libra`). Say so if a native reader wants them gone too.
+- "das Verfolgen" as a noun was clumsy: now "das Streben" in `mars-in-libra` (twice),
+  `-aquarius`, `-gemini`, `-pisces` (twice) and `-scorpio`.
+- `mars-in-libra`: "Sport hat hier einen Terminkalender mit Gesellschaft" became "Auch
+  beim Sport sucht dieser Mars Gesellschaft: ... wo jemand mit auf dem Platz steht."
+- `moon-in-virgo` closing: "dass auch die Fürsorge, die zurückkommt, keine Bedingungen
+  kennt" (was "dass die eingehende es auch nicht ist").
 
 ## For the native reader
 
