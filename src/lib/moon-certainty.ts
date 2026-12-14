@@ -1,6 +1,7 @@
 import type { BodyName } from './engine/types';
-import { requireCatalogLocale, t, type Locale } from './i18n';
-import { SIGNS, signForLongitude, signName } from './signs';
+import { requireLookupLocale, t, type Locale } from './i18n';
+import { SIGNS, signForLongitude } from './signs';
+import { signName } from './sign-labels';
 
 export interface MoonPresentation {
   bodies: readonly { body: BodyName; lon: number }[];
@@ -58,7 +59,7 @@ export function moonNoticeKey(chart: MoonPresentation): 'moonAmbiguousNotice' | 
 }
 
 export function moonLabel(chart: MoonPresentation, locale: Locale = 'en'): string {
-  const catalogLocale = requireCatalogLocale(locale);
+  const catalogLocale = requireLookupLocale(locale);
   const candidates = moonCandidates(chart);
   return candidates.length
     ? candidates.map((slug) => signName(SIGNS.find((sign) => sign.slug === slug)!, locale)).join(' / ')

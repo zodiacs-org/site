@@ -1,7 +1,10 @@
-import { requireCatalogLocale, type CatalogLocale as Locale, type ReleasedLocale } from './core';
+import { requireLookupLocale, type LookupLocale as Locale, type ReleasedLocale, type StagedCatalogLocale } from './core';
+
+/** Locales labelled in this file; Russian reads its runtime. */
+type LabelLocale = ReleasedLocale | StagedCatalogLocale;
 import { russianRuntime } from './ru-runtime/index.js';
 
-const PLANET_LABELS: Record<ReleasedLocale, Record<string, string>> = {
+const PLANET_LABELS: Record<LabelLocale, Record<string, string>> = {
   en: {
     Sun: 'Sun', Moon: 'Moon', Mercury: 'Mercury', Venus: 'Venus', Mars: 'Mars',
     Jupiter: 'Jupiter', Saturn: 'Saturn', Uranus: 'Uranus', Neptune: 'Neptune', Pluto: 'Pluto',
@@ -27,9 +30,15 @@ const PLANET_LABELS: Record<ReleasedLocale, Record<string, string>> = {
     Jupiter: 'Giove', Saturn: 'Saturno', Uranus: 'Urano', Neptune: 'Nettuno', Pluto: 'Plutone',
     'North Node': 'Nodo Nord', 'South Node': 'Nodo Sud',
   },
+  // Staged German (docs/i18n/staging/de/glossary.json), held preview pages only.
+  de: {
+    Sun: 'Sonne', Moon: 'Mond', Mercury: 'Merkur', Venus: 'Venus', Mars: 'Mars',
+    Jupiter: 'Jupiter', Saturn: 'Saturn', Uranus: 'Uranus', Neptune: 'Neptun', Pluto: 'Pluto',
+    'North Node': 'Aufsteigender Mondknoten', 'South Node': 'Absteigender Mondknoten',
+  },
 };
 
-const ASPECT_LABELS: Record<ReleasedLocale, Record<string, string>> = {
+const ASPECT_LABELS: Record<LabelLocale, Record<string, string>> = {
   en: {
     conjunction: 'conjunction', sextile: 'sextile', square: 'square',
     trine: 'trine', opposition: 'opposition',
@@ -50,9 +59,14 @@ const ASPECT_LABELS: Record<ReleasedLocale, Record<string, string>> = {
     conjunction: 'congiunzione', sextile: 'sestile', square: 'quadratura',
     trine: 'trigono', opposition: 'opposizione',
   },
+  // German nouns keep their capital mid-line: "Sonne Quadrat Mond".
+  de: {
+    conjunction: 'Konjunktion', sextile: 'Sextil', square: 'Quadrat',
+    trine: 'Trigon', opposition: 'Opposition',
+  },
 };
 
-const MOON_PHASE_LABELS: Record<ReleasedLocale, Record<string, string>> = {
+const MOON_PHASE_LABELS: Record<LabelLocale, Record<string, string>> = {
   en: {
     'New Moon': 'New Moon',
     'Waxing Crescent': 'Waxing Crescent',
@@ -103,22 +117,32 @@ const MOON_PHASE_LABELS: Record<ReleasedLocale, Record<string, string>> = {
     'Last Quarter': 'Ultimo quarto',
     'Waning Crescent': 'Falce calante',
   },
+  de: {
+    'New Moon': 'Neumond',
+    'Waxing Crescent': 'Zunehmende Sichel',
+    'First Quarter': 'Erstes Viertel',
+    'Waxing Gibbous': 'Zunehmender Dreiviertelmond',
+    'Full Moon': 'Vollmond',
+    'Waning Gibbous': 'Abnehmender Dreiviertelmond',
+    'Last Quarter': 'Letztes Viertel',
+    'Waning Crescent': 'Abnehmende Sichel',
+  },
 };
 
 export function planetLabel(locale: Locale, body: string): string {
-  const catalogLocale = requireCatalogLocale(locale);
+  const catalogLocale = requireLookupLocale(locale);
   if (catalogLocale === 'ru') return russianRuntime().astrology.planets[body] ?? body;
   return PLANET_LABELS[catalogLocale][body] ?? body;
 }
 
 export function aspectLabel(locale: Locale, aspect: string): string {
-  const catalogLocale = requireCatalogLocale(locale);
+  const catalogLocale = requireLookupLocale(locale);
   if (catalogLocale === 'ru') return russianRuntime().astrology.aspects[aspect] ?? aspect;
   return ASPECT_LABELS[catalogLocale][aspect] ?? aspect;
 }
 
 export function moonPhaseLabel(locale: Locale, phase: string): string {
-  const catalogLocale = requireCatalogLocale(locale);
+  const catalogLocale = requireLookupLocale(locale);
   if (catalogLocale === 'ru') return russianRuntime().astrology.moonPhases[phase] ?? phase;
   return MOON_PHASE_LABELS[catalogLocale][phase] ?? phase;
 }

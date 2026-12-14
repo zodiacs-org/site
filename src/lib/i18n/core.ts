@@ -31,8 +31,14 @@ export type LookupLocale = CatalogLocale | StagedCatalogLocale;
 export const SECTION_LOCALES = ['zh-hans', 'zh-hant'] as const;
 export type SectionLocale = typeof SECTION_LOCALES[number];
 
-/** Locales that can render a page with the shared navigation and footer. */
-export type PageLocale = CatalogLocale | SectionLocale;
+/**
+ * Locales that can render a page with the shared navigation and footer.
+ * Staged catalogs (German) are page-capable so a held preview page can wear
+ * the shared chrome; whether any such page is built is decided elsewhere
+ * (src/lib/locale-expansion/policy.mjs), never by this type. No route list,
+ * sitemap or hreflang policy iterates PageLocale.
+ */
+export type PageLocale = CatalogLocale | SectionLocale | StagedCatalogLocale;
 
 export const DEFAULT_LOCALE: ReleasedLocale = 'en';
 
@@ -98,7 +104,7 @@ export function isSectionLocale(locale: string): locale is SectionLocale {
 }
 
 export function isPageLocale(locale: string): locale is PageLocale {
-  return isCatalogLocale(locale) || isSectionLocale(locale);
+  return isCatalogLocale(locale) || isSectionLocale(locale) || isStagedCatalogLocale(locale);
 }
 
 /** Parse every declared locale, including staged locales with no routes yet. */
@@ -119,6 +125,16 @@ export function normalizeReleasedLocale(locale: string | undefined | null): Rele
 export function normalizeCatalogLocale(locale: string | undefined | null): CatalogLocale {
   const normalized = normalizeKnownLocale(locale);
   return isCatalogLocale(normalized) ? normalized : DEFAULT_LOCALE;
+}
+
+/**
+ * Resolve a complete catalog for client islands, staged catalogs included.
+ * Used only where a page passes the locale explicitly; a staged catalog's
+ * islands hydrate only on a held preview page.
+ */
+export function normalizeLookupLocale(locale: string | undefined | null): LookupLocale {
+  const normalized = normalizeKnownLocale(locale);
+  return isLookupLocale(normalized) ? normalized : DEFAULT_LOCALE;
 }
 
 /** Resolve the locale a page renders in, including the section-only locales. */

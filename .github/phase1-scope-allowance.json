@@ -1,12 +1,15 @@
 {
   "version": 1,
-  "id": "locale-de-r0-foundation-7719fce30cb5",
-  "baseCommit": "7719fce30cb5eaa10c14e3ddf9b0f9f9495b79d7",
+  "id": "locale-de-birth-chart-pilot-f98f69c50d64",
+  "baseCommit": "f98f69c50d645cae79d933b6051b5432258614a5",
   "protectedPaths": [
+    "src/lib/i18n/astrology.ts",
     "src/lib/i18n/core.ts",
     "src/lib/i18n/english-only.ts",
     "src/lib/i18n/index.test.ts",
     "src/lib/i18n/index.ts",
+    "src/lib/i18n/section-signs.ts",
+    "src/lib/i18n/ui/client.ts",
     "src/lib/i18n/ui/de.test.ts",
     "src/lib/i18n/ui/de.ts",
     "src/lib/i18n/ui/server.ts"

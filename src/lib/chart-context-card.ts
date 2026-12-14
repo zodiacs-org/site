@@ -1,5 +1,5 @@
-import type { CatalogLocale } from './i18n';
-import { CATALOG_LOCALES } from './i18n';
+import type { LookupLocale } from './i18n';
+import { isLookupLocale } from './i18n';
 import { CONTEXT_CONVENTION } from './chart-shape';
 import type { ContextSection } from '../islands/explorer/chart-context-copy';
 import { CONTEXT_SECTIONS } from '../islands/explorer/chart-context-copy';
@@ -8,7 +8,7 @@ import { downloadPreparedChartCard, type PreparedChartCard, type CardOutcome } f
 
 /** Only displayed section facts cross this boundary; never input/revision keys. */
 export interface ChartContextCard {
-  locale: CatalogLocale;
+  locale: LookupLocale;
   section: ContextSection;
   title: string;
   lines: readonly string[];
@@ -37,7 +37,7 @@ function wrap(ctx:CanvasRenderingContext2D,text:string,width:number):string[] {
   if(line)result.push(line);return result;
 }
 export async function prepareChartContextCard(payload:ChartContextCard,parent?:AbortSignal):Promise<PreparedChartCard> {
-  if(!CATALOG_LOCALES.includes(payload.locale)||!CONTEXT_SECTIONS.includes(payload.section)||payload.convention!==CONTEXT_CONVENTION
+  if(!isLookupLocale(payload.locale)||!CONTEXT_SECTIONS.includes(payload.section)||payload.convention!==CONTEXT_CONVENTION
     ||!payload.title||payload.title.length>160||payload.lines.length>60||payload.lines.some(x=>typeof x!=='string'||x.length>2000))throw new Error('context_card_invalid');
   // Reconstruct the permitted payload so extra runtime keys never affect a file.
   const facts={locale:payload.locale,section:payload.section,title:payload.title,lines:[...payload.lines],convention:payload.convention};

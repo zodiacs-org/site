@@ -5,7 +5,7 @@
  * values. `days` endpoints begin with a day number (formatShortDate output in
  * day-first locales); `plain` endpoints are degrees or years.
  */
-import { requireCatalogLocale, type CatalogLocale, type Locale } from './i18n/core.js';
+import { requireLookupLocale, type LookupLocale, type Locale } from './i18n/core.js';
 
 export type RangeKind = 'days' | 'plain';
 
@@ -17,46 +17,51 @@ const italianDay = (preposition: 'da' | 'a', value: string): string => (
 /** Russian takes "со" before второго (2): "со 2 мар", but "с 12 мар". */
 const russianFrom = (value: string): string => (/^2(?!\d)/u.test(value) ? `со ${value}` : `с ${value}`);
 
-const DAYS: Record<CatalogLocale, (from: string, to: string) => string> = {
+const DAYS: Record<LookupLocale, (from: string, to: string) => string> = {
   en: (from, to) => `${from} to ${to}`,
   es: (from, to) => `del ${from} al ${to}`,
   pt: (from, to) => `de ${from} a ${to}`,
   fr: (from, to) => `du ${from} au ${to}`,
   it: (from, to) => `${italianDay('da', from)} ${italianDay('a', to)}`,
   ru: (from, to) => `${russianFrom(from)} по ${to}`,
+  // Staged German: "vom 3. März bis 1. April" (COPY-DECK.md §5, ranges with "bis").
+  de: (from, to) => `vom ${from} bis ${to}`,
 };
 
-const PLAIN: Record<CatalogLocale, (from: string, to: string) => string> = {
+const PLAIN: Record<LookupLocale, (from: string, to: string) => string> = {
   en: (from, to) => `${from} to ${to}`,
   es: (from, to) => `de ${from} a ${to}`,
   pt: (from, to) => `de ${from} a ${to}`,
   fr: (from, to) => `de ${from} à ${to}`,
   it: (from, to) => `da ${from} a ${to}`,
   ru: (from, to) => `от ${from} до ${to}`,
+  de: (from, to) => `von ${from} bis ${to}`,
 };
 
 /** A closed range in words. */
 export function rangeWords(locale: Locale, from: string, to: string, kind: RangeKind = 'days'): string {
-  const catalog = requireCatalogLocale(locale);
+  const catalog = requireLookupLocale(locale);
   return (kind === 'days' ? DAYS : PLAIN)[catalog](from, to);
 }
 
-const UNTIL: Record<CatalogLocale, (to: string) => string> = {
+const UNTIL: Record<LookupLocale, (to: string) => string> = {
   en: (to) => `until ${to}`,
   es: (to) => `hasta el ${to}`,
   pt: (to) => `até ${to}`,
   fr: (to) => `jusqu’au ${to}`,
   it: (to) => `fino ${italianDay('a', to)}`,
   ru: (to) => `по ${to}`,
+  de: (to) => `bis ${to}`,
 };
 
-const SINCE: Record<CatalogLocale, (from: string) => string> = {
+const SINCE: Record<LookupLocale, (from: string) => string> = {
   en: (from) => `from ${from}`,
   es: (from) => `desde el ${from}`,
   pt: (from) => `desde ${from}`,
   fr: (from) => `depuis le ${from}`,
   it: (from) => italianDay('da', from),
   ru: (from) => russianFrom(from),
+  de: (from) => `ab ${from}`,
 };
 
 /**
@@ -64,10 +69,10 @@ const SINCE: Record<CatalogLocale, (from: string) => string> = {
  * begins"): "ya retrógrado al comenzar 2026, hasta el 12 feb 2026".
  */
 export function phraseUntil(locale: Locale, phrase: string, to: string): string {
-  return `${phrase}, ${UNTIL[requireCatalogLocale(locale)](to)}`;
+  return `${phrase}, ${UNTIL[requireLookupLocale(locale)](to)}`;
 }
 
 /** A range whose end is named by a phrase ("ongoing"): "desde el 3 oct 2026, en curso". */
 export function sincePhrase(locale: Locale, from: string, phrase: string): string {
-  return `${SINCE[requireCatalogLocale(locale)](from)}, ${phrase}`;
+  return `${SINCE[requireLookupLocale(locale)](from)}, ${phrase}`;
 }

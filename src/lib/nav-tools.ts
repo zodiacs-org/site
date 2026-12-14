@@ -97,6 +97,7 @@ const NAV_SUBLABELS = {
     ru: 'Солнце, Луна, асцендент, планеты, дома и что всё это значит.',
     'zh-hans': '看看你的太阳、月亮、上升、行星和宫位，以及它们各自的含义。',
     'zh-hant': '看看你的太陽、月亮、上升、行星和宮位，以及它們各自的含義。',
+    de: 'Deine Sonne, dein Mond, dein Aszendent, die Planeten, die Häuser und was sie bedeuten.',
   },
   compatibility: {
     en: 'Compare two charts and see where they click, clash, and grow.',
@@ -107,6 +108,7 @@ const NAV_SUBLABELS = {
     ru: 'Сравните две карты: где они сходятся, где спорят и где помогают друг другу расти.',
     'zh-hans': '比较两张星盘，看看彼此在哪里契合、在哪里摩擦、又在哪里一起成长。',
     'zh-hant': '比較兩張星盤，看看彼此在哪裡契合、在哪裡摩擦、又在哪裡一起成長。',
+    de: 'Vergleiche zwei Horoskope: wo sie zusammenpassen, wo sie reiben und wo sie wachsen.',
   },
   transits: {
     en: 'Explore today’s planets and their connections to your chart.',
@@ -117,6 +119,7 @@ const NAV_SUBLABELS = {
     ru: 'Изучите планеты сегодня и их связи с вашей картой.',
     'zh-hans': '看看今天的行星，以及它们和你星盘之间的联系。',
     'zh-hant': '看看今天的行星，以及它們和你星盤之間的聯繫。',
+    de: 'Die Planeten von heute und ihre Verbindungen zu deinem Horoskop.',
   },
   moon: {
     en: 'How you feel, and what settles you.',
@@ -127,6 +130,7 @@ const NAV_SUBLABELS = {
     ru: 'Как вы чувствуете и что помогает вам успокоиться.',
     'zh-hans': '你感受情绪的方式，以及什么能让你安定下来。',
     'zh-hant': '你感受情緒的方式，以及什麼能讓你安定下來。',
+    de: 'Wie du fühlst und was dich zur Ruhe bringt.',
   },
   rising: {
     en: 'Find the sign people meet first. Birth time helps.',
@@ -137,6 +141,7 @@ const NAV_SUBLABELS = {
     ru: 'Знак, который другие замечают первым. Нужно время рождения.',
     'zh-hans': '别人初次认识你时，最先注意到的那一面。有出生时间会算得更准确。',
     'zh-hant': '別人初次認識你時，最先注意到的那一面。有出生時間會算得更準確。',
+    de: 'Das Zeichen, das andere zuerst wahrnehmen. Die Geburtszeit hilft.',
   },
   moonPhase: {
     en: 'Tonight’s moon, and the moon of any date you care about.',
@@ -147,6 +152,7 @@ const NAV_SUBLABELS = {
     ru: 'Луна сегодня и Луна в любую важную для вас дату.',
     'zh-hans': '今晚的月亮，以及任何一个你在意的日子里的月亮。',
     'zh-hant': '今晚的月亮，以及任何一個你在意的日子裡的月亮。',
+    de: 'Der Mond heute Nacht und an jedem Datum, das dir wichtig ist.',
   },
   saturn: {
     en: 'When yours hits, exactly, and what it tends to ask.',
@@ -157,6 +163,7 @@ const NAV_SUBLABELS = {
     ru: 'Когда именно случится ваше возвращение и какие вопросы оно обычно ставит.',
     'zh-hans': '你的土星回归具体在什么时候，以及它通常会引人思考的问题。',
     'zh-hant': '你的土星回歸具體在什麼時候，以及它通常會引人思考的問題。',
+    de: 'Wann deine Saturnwiederkehr genau kommt und welche Fragen sie meist stellt.',
   },
   birthday: {
     en: 'Find your Sun sign from your birthday, including dates near a sign change.',
@@ -167,6 +174,7 @@ const NAV_SUBLABELS = {
     ru: 'Узнайте солнечный знак по дате рождения, в том числе на границе знаков.',
     'zh-hans': '用生日找到你的太阳星座，星座交界前后的日子也算得清楚。',
     'zh-hant': '用生日找到你的太陽星座，星座交界前後的日子也算得清楚。',
+    de: 'Finde dein Sonnenzeichen über deinen Geburtstag, auch nahe einem Zeichenwechsel.',
   },
 } as const satisfies Record<string, Record<Locale, string>>;
 
@@ -235,6 +243,7 @@ export const ALL_TOOL_CATALOG: readonly ToolCatalogEntry[] = [
       fr: englishCue('fr', 'Aujourd’hui', ' (en anglais)'), it: englishCue('it', 'Oggi', ' (in inglese)'),
       ru: englishCue('ru', 'Сегодня', ' (пока по-английски)'),
       'zh-hans': englishCue('zh-hans', '今天', '（英文）'), 'zh-hant': englishCue('zh-hant', '今天', '（英文）'),
+      de: englishCue('de', 'Heute', ' (auf Englisch)'),
     },
     hub: { order: 14, title: 'Today', promise: 'Today’s sky, read against your saved chart.', group: 'sky' },
   },
@@ -386,6 +395,7 @@ export const ALL_TOOLS_LABEL = {
   ru: 'Все инструменты',
   'zh-hans': '全部工具',
   'zh-hant': '全部工具',
+  de: 'Alle Werkzeuge',
 } as const satisfies Record<Locale, string>;
 
 interface NavMoreEntry { href: string; label: Record<Locale, string>; flag?: LaunchFlag }
@@ -396,22 +406,22 @@ interface NavMoreEntry { href: string; label: Record<Locale, string>; flag?: Lau
  * until their switch is '1'.
  */
 export const ALL_NAV_MORE: readonly NavMoreEntry[] = [
-  { href: '/group-charts/', label: { en: 'Group charts', es: 'Cartas de grupo', pt: 'Mapas do grupo', fr: 'Thèmes de groupe', it: 'Temi di gruppo', ru: 'Карты группы', 'zh-hans': '群组星盘', 'zh-hant': '群組星盤' } },
-  { href: '/chart-twins/', label: { en: 'Chart twins', es: 'Gemelos astrales', pt: 'Gêmeos astrais', fr: 'Jumeaux astrologiques', it: 'Gemelli astrologici', ru: 'Астрологические близнецы', 'zh-hans': '星盘双胞胎', 'zh-hant': '星盤雙胞胎' } },
-  { href: '/your-day/', flag: 'PUBLIC_YOUR_DAY_ENABLED', label: { en: 'Your day', es: 'Tu día', pt: 'Seu dia', fr: 'Ta journée', it: 'La tua giornata', ru: 'Ваш день', 'zh-hans': '你的今天', 'zh-hant': '你的今天' } },
-  { href: '/big-three/', label: { en: 'Big three card', es: 'Los tres grandes', pt: 'Seus três signos', fr: 'Tes trois signes', it: 'I tuoi tre segni', ru: 'Большая тройка', 'zh-hans': '日月升卡片', 'zh-hant': '日月升卡片' } },
-  { href: '/vedic-signs/', flag: 'PUBLIC_VEDIC_SIGNS_ENABLED', label: { en: 'Vedic signs', es: 'Signos védicos', pt: 'Signos védicos', fr: 'Signes védiques', it: 'Segni vedici', ru: 'Ведические знаки', 'zh-hans': '吠陀星座', 'zh-hant': '吠陀星座' } },
-  { href: '/compatibility/invite/', label: { en: 'Invite a friend', es: 'Invitar a un amigo', pt: 'Convidar alguém', fr: 'Inviter un ami', it: 'Invita un amico', ru: 'Пригласить друга', 'zh-hans': '邀请朋友', 'zh-hant': '邀請朋友' } },
-  { href: '/solar-return/', label: { en: 'Solar return', es: 'Retorno solar', pt: 'Retorno solar', fr: 'Révolution solaire', it: 'Ritorno solare', ru: 'Соляр', 'zh-hans': '太阳回归', 'zh-hant': '太陽回歸' } },
-  { href: '/year-score/', flag: 'PUBLIC_YEAR_SCORE_ENABLED', label: { en: 'Year Ahead Score', es: 'Puntuación del año', pt: 'Nota do ano', fr: 'Score de l’année', it: 'Punteggio dell’anno', ru: 'Оценка года', 'zh-hans': '年度运势评分', 'zh-hant': '年度運勢評分' } },
-  { href: '/good-days/', flag: 'PUBLIC_GOOD_DAYS_ENABLED', label: { en: 'Good day finder', es: 'Días favorables', pt: 'Dias favoráveis', fr: 'Bons jours', it: 'Giorni favorevoli', ru: 'Удачные дни', 'zh-hans': '吉日查询', 'zh-hant': '吉日查詢' } },
-  { href: '/sky-calendar/', label: { en: 'Sky calendar', es: 'Calendario del cielo', pt: 'Calendário do céu', fr: 'Calendrier du ciel', it: 'Calendario del cielo', ru: 'Календарь неба', 'zh-hans': '天象日历', 'zh-hant': '天象日曆' } },
-  { href: '/chart-of-the-day/', label: { en: 'Chart of the day', es: 'Carta del día', pt: 'Mapa do dia', fr: 'Thème du jour', it: 'Tema del giorno', ru: 'Карта дня', 'zh-hans': '每日星盘', 'zh-hant': '每日星盤' } },
-  { href: '/your-sky-wrapped/', label: { en: 'Your sky, wrapped', es: 'Tu cielo, en retrospectiva', pt: 'Seu céu em retrospectiva', fr: 'Ton ciel, en rétrospective', it: 'Il tuo cielo, in retrospettiva', ru: 'Ваше небо: итоги года', 'zh-hans': '你的年度星空', 'zh-hant': '你的年度星空' } },
-  { href: '/retrogrades/for-you/', flag: 'PUBLIC_RETROGRADES_FOR_YOU_ENABLED', label: { en: 'Retrogrades for you', es: 'Tus retrógrados', pt: 'Seus retrógrados', fr: 'Tes rétrogrades', it: 'I tuoi retrogradi', ru: 'Ваши ретрограды', 'zh-hans': '你的逆行', 'zh-hant': '你的逆行' } },
-  { href: '/astrocartography/', flag: 'PUBLIC_ASTROCARTOGRAPHY_ENABLED', label: { en: 'Astrocartography map', es: 'Mapa de astrocartografía', pt: 'Mapa de astrocartografia', fr: 'Carte d’astrocartographie', it: 'Mappa di astrocartografia', ru: 'Астрокартография', 'zh-hans': '占星地图', 'zh-hant': '占星地圖' } },
-  { href: '/astrologer-kit/', label: { en: 'Chart PDF', es: 'PDF de la carta', pt: 'PDF do mapa', fr: 'PDF du thème', it: 'PDF del tema', ru: 'PDF карты', 'zh-hans': '星盘 PDF', 'zh-hant': '星盤 PDF' } },
-  { href: '/tarot/', flag: 'PUBLIC_TAROT_ENABLED', label: { en: 'Tarot', es: 'Tarot', pt: 'Tarô', fr: 'Tarot', it: 'Tarocchi', ru: 'Таро', 'zh-hans': '塔罗抽牌', 'zh-hant': '塔羅抽牌' } },
+  { href: '/group-charts/', label: { en: 'Group charts', es: 'Cartas de grupo', pt: 'Mapas do grupo', fr: 'Thèmes de groupe', it: 'Temi di gruppo', ru: 'Карты группы', 'zh-hans': '群组星盘', 'zh-hant': '群組星盤', de: 'Gruppenhoroskope' } },
+  { href: '/chart-twins/', label: { en: 'Chart twins', es: 'Gemelos astrales', pt: 'Gêmeos astrais', fr: 'Jumeaux astrologiques', it: 'Gemelli astrologici', ru: 'Астрологические близнецы', 'zh-hans': '星盘双胞胎', 'zh-hant': '星盤雙胞胎', de: 'Horoskopzwillinge' } },
+  { href: '/your-day/', flag: 'PUBLIC_YOUR_DAY_ENABLED', label: { en: 'Your day', es: 'Tu día', pt: 'Seu dia', fr: 'Ta journée', it: 'La tua giornata', ru: 'Ваш день', 'zh-hans': '你的今天', 'zh-hant': '你的今天', de: 'Dein Tag' } },
+  { href: '/big-three/', label: { en: 'Big three card', es: 'Los tres grandes', pt: 'Seus três signos', fr: 'Tes trois signes', it: 'I tuoi tre segni', ru: 'Большая тройка', 'zh-hans': '日月升卡片', 'zh-hant': '日月升卡片', de: 'Deine großen Drei' } },
+  { href: '/vedic-signs/', flag: 'PUBLIC_VEDIC_SIGNS_ENABLED', label: { en: 'Vedic signs', es: 'Signos védicos', pt: 'Signos védicos', fr: 'Signes védiques', it: 'Segni vedici', ru: 'Ведические знаки', 'zh-hans': '吠陀星座', 'zh-hant': '吠陀星座', de: 'Vedische Zeichen' } },
+  { href: '/compatibility/invite/', label: { en: 'Invite a friend', es: 'Invitar a un amigo', pt: 'Convidar alguém', fr: 'Inviter un ami', it: 'Invita un amico', ru: 'Пригласить друга', 'zh-hans': '邀请朋友', 'zh-hant': '邀請朋友', de: 'Jemanden einladen' } },
+  { href: '/solar-return/', label: { en: 'Solar return', es: 'Retorno solar', pt: 'Retorno solar', fr: 'Révolution solaire', it: 'Ritorno solare', ru: 'Соляр', 'zh-hans': '太阳回归', 'zh-hant': '太陽回歸', de: 'Solarhoroskop' } },
+  { href: '/year-score/', flag: 'PUBLIC_YEAR_SCORE_ENABLED', label: { en: 'Year Ahead Score', es: 'Puntuación del año', pt: 'Nota do ano', fr: 'Score de l’année', it: 'Punteggio dell’anno', ru: 'Оценка года', 'zh-hans': '年度运势评分', 'zh-hant': '年度運勢評分', de: 'Jahreswertung' } },
+  { href: '/good-days/', flag: 'PUBLIC_GOOD_DAYS_ENABLED', label: { en: 'Good day finder', es: 'Días favorables', pt: 'Dias favoráveis', fr: 'Bons jours', it: 'Giorni favorevoli', ru: 'Удачные дни', 'zh-hans': '吉日查询', 'zh-hant': '吉日查詢', de: 'Gute Tage finden' } },
+  { href: '/sky-calendar/', label: { en: 'Sky calendar', es: 'Calendario del cielo', pt: 'Calendário do céu', fr: 'Calendrier du ciel', it: 'Calendario del cielo', ru: 'Календарь неба', 'zh-hans': '天象日历', 'zh-hant': '天象日曆', de: 'Himmelskalender' } },
+  { href: '/chart-of-the-day/', label: { en: 'Chart of the day', es: 'Carta del día', pt: 'Mapa do dia', fr: 'Thème du jour', it: 'Tema del giorno', ru: 'Карта дня', 'zh-hans': '每日星盘', 'zh-hant': '每日星盤', de: 'Geburtshoroskop des Tages' } },
+  { href: '/your-sky-wrapped/', label: { en: 'Your sky, wrapped', es: 'Tu cielo, en retrospectiva', pt: 'Seu céu em retrospectiva', fr: 'Ton ciel, en rétrospective', it: 'Il tuo cielo, in retrospettiva', ru: 'Ваше небо: итоги года', 'zh-hans': '你的年度星空', 'zh-hant': '你的年度星空', de: 'Dein Himmelsjahr im Rückblick' } },
+  { href: '/retrogrades/for-you/', flag: 'PUBLIC_RETROGRADES_FOR_YOU_ENABLED', label: { en: 'Retrogrades for you', es: 'Tus retrógrados', pt: 'Seus retrógrados', fr: 'Tes rétrogrades', it: 'I tuoi retrogradi', ru: 'Ваши ретрограды', 'zh-hans': '你的逆行', 'zh-hant': '你的逆行', de: 'Deine rückläufigen Planeten' } },
+  { href: '/astrocartography/', flag: 'PUBLIC_ASTROCARTOGRAPHY_ENABLED', label: { en: 'Astrocartography map', es: 'Mapa de astrocartografía', pt: 'Mapa de astrocartografia', fr: 'Carte d’astrocartographie', it: 'Mappa di astrocartografia', ru: 'Астрокартография', 'zh-hans': '占星地图', 'zh-hant': '占星地圖', de: 'Astrokartografie' } },
+  { href: '/astrologer-kit/', label: { en: 'Chart PDF', es: 'PDF de la carta', pt: 'PDF do mapa', fr: 'PDF du thème', it: 'PDF del tema', ru: 'PDF карты', 'zh-hans': '星盘 PDF', 'zh-hant': '星盤 PDF', de: 'Horoskop als PDF' } },
+  { href: '/tarot/', flag: 'PUBLIC_TAROT_ENABLED', label: { en: 'Tarot', es: 'Tarot', pt: 'Tarô', fr: 'Tarot', it: 'Tarocchi', ru: 'Таро', 'zh-hans': '塔罗抽牌', 'zh-hant': '塔羅抽牌', de: 'Tarot' } },
 ];
 /** The menu a build shows: an entry behind a switch that is off is left out. */
 export const visibleNavMore = (isOn: (flag: LaunchFlag) => boolean = launchFlagOn) => ALL_NAV_MORE.filter((entry) => !entry.flag || isOn(entry.flag));
@@ -419,5 +429,5 @@ export const NAV_MORE: readonly NavMoreEntry[] = visibleNavMore();
 
 export const NAV_MORE_LABEL = {
   en: 'More to explore', es: 'Más para explorar', pt: 'Mais para explorar', fr: 'À explorer aussi', it: 'Altro da esplorare', ru: 'Ещё стоит посмотреть',
-  'zh-hans': '还可以看看', 'zh-hant': '還可以看看',
+  'zh-hans': '还可以看看', 'zh-hant': '還可以看看', de: 'Mehr entdecken',
 } as const satisfies Record<Locale, string>;

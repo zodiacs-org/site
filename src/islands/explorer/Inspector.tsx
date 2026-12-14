@@ -8,10 +8,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import PlanetGlyph from '../../components/PlanetGlyph';
 import AspectGlyph from '../../components/AspectGlyph';
 import AstroTerm from '../AstroTerm';
-import {
-  formatLongitude, signBySlug, signForLongitude,
-  signName, signPrepositional, elementLabel, modalityLabel,
-} from '../../lib/signs';
+import { signBySlug, signForLongitude, signPrepositional } from '../../lib/signs';
+import { formatLongitude, signName, elementLabel, modalityLabel } from '../../lib/sign-labels';
 import { signInRu } from '../../lib/sign-ru';
 import { signDateRange, signTagline } from '../../lib/sign-display';
 import { signIcon } from '../../lib/sign-icon';
@@ -19,7 +17,8 @@ import { NATAL_HOUSE_THEME, natalAspectLine, planetInHouseLine } from '../../lib
 import { placementContext } from '../../lib/natal-context';
 import { moonAspectsUnsettled, moonCandidates, moonDegreeUnsettled, moonIsUncertain, moonLabel } from '../../lib/moon-certainty';
 import { aspectLabel, planetLabel } from '../../lib/i18n/astrology';
-import { localizePath, t, type CatalogLocale as Locale } from '../../lib/i18n';
+import { localizePath, t, type LookupLocale as Locale } from '../../lib/i18n';
+import { fixedDecimal, germanEnglishSeam, signGuideLinkLabel } from '../../lib/locale-joins';
 import type { AspectType } from '../../lib/engine/types';
 import type { ChartSceneModel, EntityRef, SignSlug } from '../../lib/scene/types';
 import { entityId, parseEntityId } from '../../lib/scene/types';
@@ -70,6 +69,7 @@ const DETENT_LABELS = {
   fr: { expand: 'Développer l’explication du thème', collapse: 'Réduire l’explication du thème' },
   it: { expand: 'Espandi la spiegazione del tema', collapse: 'Riduci la spiegazione del tema' },
   ru: { expand: 'Развернуть объяснение карты', collapse: 'Свернуть объяснение карты' },
+  de: { expand: 'Erklärung zum Horoskop aufklappen', collapse: 'Erklärung zum Horoskop zuklappen' },
 } as const satisfies Record<Locale, { expand: string; collapse: string }>;
 
 const REFERENCE_DATA_LABELS = {
@@ -79,6 +79,7 @@ const REFERENCE_DATA_LABELS = {
   fr: 'Données de référence à midi',
   it: 'Dati di riferimento a mezzogiorno',
   ru: 'Опорные данные на полдень',
+  de: 'Referenzdaten für 12 Uhr mittags',
 } as const satisfies Record<Locale, string>;
 
 interface Props {
@@ -130,6 +131,11 @@ const PARTIAL_HINTS = {
     planetsSigns: 'Коснитесь любой планеты или знака, или сфокусируйте колесо и листайте стрелками.',
     withHouses: 'Коснитесь любой планеты, знака или дома, или сфокусируйте колесо и листайте стрелками.',
     withAspects: 'Коснитесь любой планеты, знака или линии аспекта, или сфокусируйте колесо и листайте стрелками.',
+  },
+  de: {
+    planetsSigns: 'Tippe auf einen Planeten oder ein Zeichen, um es dir genauer anzusehen, oder wähle das Rad aus und nutze die Pfeiltasten.',
+    withHouses: 'Tippe auf einen Planeten, ein Zeichen oder ein Haus, um es dir genauer anzusehen, oder wähle das Rad aus und nutze die Pfeiltasten.',
+    withAspects: 'Tippe auf einen Planeten, ein Zeichen oder eine Aspektlinie, um es dir genauer anzusehen, oder wähle das Rad aus und nutze die Pfeiltasten.',
   },
 } as const satisfies Record<Locale, { planetsSigns: string; withHouses: string; withAspects: string }>;
 
@@ -232,12 +238,18 @@ export default function Inspector({
     onSelect(ref);
     requestAnimationFrame(() => headingRef.current?.focus());
   };
+  // German pages name an English destination the same way (" (auf Englisch)").
+  const germanSeam = germanEnglishSeam(locale);
+  // "Aries rising", "Leo ascendente"; German puts the noun first: "Aszendent Widder".
+  const risingLinkLabel = (sign: Parameters<typeof signName>[0]) => (locale === 'de'
+    ? `${t(locale, 'rising')} ${signName(sign, locale)}`
+    : `${signName(sign, locale)} ${t(locale, 'rising').toLowerCase()}`);
   const learn = (path: string, label: string, englishOnly = true) => (
     <a
       class="insp__more"
       href={path}
-      title={locale === 'ru' && englishOnly ? 'Материал пока доступен по-английски' : undefined}
-    >{label}{locale === 'ru' && englishOnly ? ' (пока по-английски)' : ''} →</a>
+      title={locale === 'ru' && englishOnly ? 'Материал пока доступен по-английски' : germanSeam && englishOnly ? germanSeam.title : undefined}
+    >{label}{locale === 'ru' && englishOnly ? ' (пока по-английски)' : germanSeam && englishOnly ? germanSeam.suffix : ''} →</a>
   );
   const signButton = (slug: SignSlug, label: string) => {
     const sign = signBySlug(slug);
@@ -292,7 +304,7 @@ export default function Inspector({
           <Receipt label={t(locale, 'sign')}><SignDisc slug={sb.sign} size={16} /> {signName(sign, locale)}</Receipt>
           {sb.house != null && <Receipt label={t(locale, 'house')}>{sb.house}</Receipt>}
           <Receipt label={t(locale, 'speed')}>
-            {sb.speed >= 0 ? '+' : '−'}{Math.abs(sb.speed).toFixed(2)}°/{t(locale, 'day')}
+            {sb.speed >= 0 ? '+' : '−'}{fixedDecimal(locale, Math.abs(sb.speed), 2)}°/{t(locale, 'day')}
           </Receipt>
           {sb.dignity && (
             <Receipt label={t(locale, 'dignity')}>
@@ -322,7 +334,7 @@ export default function Inspector({
               <button class="insp__chip" type="button" key={id} onClick={(event) => selectRelated(ref, event)}>
                 <AspectGlyph type={ref.type} size={12} class="insp__pg" />
                 {aspectLabel(locale, ref.type)} · {planetLabel(locale, partner)}
-                {sa && <span class="insp__orb"> · {sa.orb.toFixed(1)}°</span>}
+                {sa && <span class="insp__orb"> · {fixedDecimal(locale, sa.orb, 1)}°</span>}
               </button>
             );
           })}
@@ -363,7 +375,7 @@ export default function Inspector({
       ) : (
         <>
           {!moonSignOnly && exact}
-          {sb.house != null && locale !== 'ru' && <p class="insp__read">{planetInHouseLine(sb.body, sb.house)}</p>}
+          {sb.house != null && locale !== 'ru' && locale !== 'de' && <p class="insp__read">{planetInHouseLine(sb.body, sb.house)}</p>}
           <div class="insp__related-actions">{related}</div>
           {moonSignOnly && <ExactData label={REFERENCE_DATA_LABELS[locale]}>{exact}</ExactData>}
           {!node && learn(`/learn/placements/${sb.body.toLowerCase().replace(' ', '-')}-in-${sb.sign}/`, `${bodyLabel} ${locale === 'ru' ? `${t(locale, 'readIn').replace(/(^| )в$/u, '')} ${signInRu(sign)}`.trimStart() : `${t(locale, 'readIn')} ${signName(sign, locale)}`}`)}
@@ -400,7 +412,7 @@ export default function Inspector({
               ? <AstroTerm term="element" label={elementLabel(sign.element, locale)} surface="chart-inspector" />
               : elementLabel(sign.element, locale)}
           </Receipt>
-          <Receipt label={locale === 'ru' ? 'Модальность' : 'Modality'}>
+          <Receipt label={locale === 'ru' ? 'Модальность' : locale === 'de' ? 'Modalität' : 'Modality'}>
             {showsEnglishInterpretation
               ? <AstroTerm term={sign.modality} label={modalityLabel(sign.modality, locale)} surface="chart-inspector" />
               : modalityLabel(sign.modality, locale)}
@@ -428,14 +440,14 @@ export default function Inspector({
           {occupants.length > 0 && <Related>{occupantButtons}</Related>}
           {moonNote}
           <ExactData>{exact}</ExactData>
-          {learn(localizePath(locale, `/${selection.sign}/`), `${t(locale, 'read')} ${signName(sign, locale)}`, false)}
+          {learn(localizePath(locale, `/${selection.sign}/`), signGuideLinkLabel(locale, signName(sign, locale)), localizePath(locale, `/${selection.sign}/`) === `/${selection.sign}/`)}
         </>
       ) : (
         <>
           {exact}
           {occupants.length > 0 && <div class="insp__aspects"><span class="mono--label">{t(locale, 'inThisSign')}</span><div class="insp__related-actions">{occupantButtons}</div></div>}
           {moonNote}
-          {learn(localizePath(locale, `/${selection.sign}/`), `${t(locale, 'read')} ${signName(sign, locale)}`, false)}
+          {learn(localizePath(locale, `/${selection.sign}/`), signGuideLinkLabel(locale, signName(sign, locale)), localizePath(locale, `/${selection.sign}/`) === `/${selection.sign}/`)}
         </>
       );
       break;
@@ -455,7 +467,7 @@ export default function Inspector({
           <Receipt label={showsEnglishInterpretation ? <AstroTerm term="cusp" label={t(locale, 'cusp')} surface="chart-inspector" whyItMatters="This is the exact point where the house begins." /> : t(locale, 'cusp')}>
             {formatLongitude(house.cuspLon, locale)}
           </Receipt>
-          <Receipt label={t(locale, 'span')}>{house.spanDeg.toFixed(1)}°</Receipt>
+          <Receipt label={t(locale, 'span')}>{fixedDecimal(locale, house.spanDeg, 1)}°</Receipt>
         </>
       );
       title = <>{showsEnglishInterpretation ? <AstroTerm term="house" label={t(locale, 'house')} surface="chart-inspector" /> : t(locale, 'house')} {house.index}</>;
@@ -491,7 +503,7 @@ export default function Inspector({
       const name = aspectLabel(locale, sa.type);
       const exact = (
         <Receipt label={showsEnglishInterpretation ? <AstroTerm term="orb" label={t(locale, 'orb')} surface="chart-inspector" whyItMatters="A smaller number usually makes the aspect more noticeable." /> : t(locale, 'orb')}>
-          {sa.orb.toFixed(1)}° · {showsEnglishInterpretation
+          {fixedDecimal(locale, sa.orb, 1)}° · {showsEnglishInterpretation
             ? <AstroTerm term={sa.applying ? 'applying' : 'separating'} label={sa.applying ? t(locale, 'applying') : t(locale, 'separating')} surface="chart-inspector" />
             : sa.applying ? t(locale, 'applying') : t(locale, 'separating')}
         </Receipt>
@@ -570,10 +582,10 @@ export default function Inspector({
           </div>
           <Related>{signButton(sign.slug as SignSlug, signName(sign, locale))}</Related>
           <ExactData>{exact}</ExactData>
-          {selection.angle === 'asc' && learn(localizePath(locale, '/rising-sign/'), `${signName(sign, locale)} ${t(locale, 'rising').toLowerCase()}`, false)}
+          {selection.angle === 'asc' && learn(localizePath(locale, '/rising-sign/'), risingLinkLabel(sign), localizePath(locale, '/rising-sign/') === '/rising-sign/')}
         </>
       ) : (
-        <>{exact}<p class="insp__read">{t(locale, KEY[selection.angle])}</p>{selection.angle === 'asc' && learn(localizePath(locale, '/rising-sign/'), locale === 'ru' ? `${t(locale, 'rising')} ${signInRu(sign)}` : `${signName(sign, locale)} ${t(locale, 'rising').toLowerCase()}`, false)}</>
+        <>{exact}<p class="insp__read">{t(locale, KEY[selection.angle])}</p>{selection.angle === 'asc' && learn(localizePath(locale, '/rising-sign/'), locale === 'ru' ? `${t(locale, 'rising')} ${signInRu(sign)}` : risingLinkLabel(sign), localizePath(locale, '/rising-sign/') === '/rising-sign/')}</>
       );
       break;
     }

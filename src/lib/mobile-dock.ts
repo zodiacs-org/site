@@ -47,6 +47,7 @@ export const MOBILE_DOCK_COPY: Record<PageLocale, { nav: string; home: string; c
   ru: { nav: 'Быстрая навигация', home: 'Главная', chart: 'Карта', profile: 'Профиль' },
   'zh-hans': { nav: '快捷导航', home: '首页', chart: '星盘', profile: '我的' },
   'zh-hant': { nav: '快捷導覽', home: '首頁', chart: '星盤', profile: '我的' },
+  de: { nav: 'Schnellnavigation', home: 'Start', chart: 'Horoskop', profile: 'Profil' },
 };
 
 /** The four tabs for a page in `locale` at `path` (Astro.url.pathname). */

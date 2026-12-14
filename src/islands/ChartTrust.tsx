@@ -1,4 +1,4 @@
-import { t, type CatalogLocale } from '../lib/i18n';
+import { t, type LookupLocale } from '../lib/i18n';
 import '../styles/chart-trust.css';
 
 export type InstantBasis = 'birth' | 'reference' | 'return' | 'approximate-return' | 'sky-reference' | 'record';
@@ -22,7 +22,7 @@ const DATE_ONLY_BASES: ReadonlySet<InstantBasis> = new Set(['approximate-return'
 export function CheckOurMath({ utc, basis = 'birth', locale = 'en', subject }: {
   utc?: Date | string | null;
   basis?: InstantBasis;
-  locale?: CatalogLocale;
+  locale?: LookupLocale;
   subject?: string;
 }) {
   const instant = DATE_ONLY_BASES.has(basis) ? mathDate(utc) : mathInstant(utc);
@@ -37,7 +37,7 @@ export function CheckOurMath({ utc, basis = 'birth', locale = 'en', subject }: {
 }
 
 export function ResultOpening({ locale = 'en', kind = 'self' }: {
-  locale?: CatalogLocale;
+  locale?: LookupLocale;
   kind?: 'self' | 'other' | 'pair' | 'return' | 'saturn';
 }) {
   const key = ({ self: 'trustIntro', other: 'trustOtherIntro', pair: 'trustPairIntro',
@@ -47,7 +47,7 @@ export function ResultOpening({ locale = 'en', kind = 'self' }: {
 
 /** Kept in the lazy comparison result module, outside its initial form bundle. */
 export function RelationshipTrust({ locale, people }: {
-  locale: CatalogLocale;
+  locale: LookupLocale;
   people: readonly { label: string; computedUtc?: Date | string; utc?: Date | string; timeKnown: boolean }[];
 }) {
   return <><ResultOpening locale={locale} kind="pair" />{people.map((person, index) =>

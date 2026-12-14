@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { storyCardText } from '../lib/story-card-copy';
 import type { Chart } from '../lib/engine/types';
-import { t, type CatalogLocale as Locale } from '../lib/i18n';
+import { t, type LookupLocale as Locale } from '../lib/i18n';
 import { encodeSharedPositionsLink, type PositionsShareInput } from '../lib/share-positions';
 import { loadTimedSharedPositions, loadUntimedSharedPositions } from '../lib/share-positions-untimed';
 import {
@@ -20,7 +20,8 @@ import {
 import { downloadPreparedChartCard } from '../lib/share-card-save';
 import { ensurePastelZodiacIconEmbedding } from '../lib/share-card-pastel-icons';
 import { shareCardText } from '../lib/share-card-copy';
-import { signBySlug, signForLongitude, signName } from '../lib/signs';
+import { signBySlug, signForLongitude } from '../lib/signs';
+import { signName } from '../lib/sign-labels';
 import { moonIsUncertain, moonLabel } from '../lib/moon-certainty';
 import Wheel from '../lib/wheel/Wheel';
 import { CopyLinkButton, type CopyLinkState } from './CopyLinkButton';
@@ -54,6 +55,8 @@ const LINK_COPY = {
   fr: { copied: 'Lien copié', sheet: 'Partager la feuille du thème' },
   it: { copied: 'Link copiato', sheet: 'Condividi il foglio del tema' },
   ru: { copied: 'Ссылка скопирована', sheet: 'Поделиться листом карты' },
+  // Staged German (ZOD-519): held preview pages only.
+  de: { copied: 'Link kopiert', sheet: 'Horoskopblatt teilen' },
 } as const;
 
 function trackShare(variant: 'positions_link' | 'big_three_card' | 'full_chart_card' | 'signature_card' | 'big_three_story'): void {

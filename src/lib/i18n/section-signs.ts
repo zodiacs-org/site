@@ -1,4 +1,5 @@
-import { SIGNS, signName, type Sign } from '../signs';
+import { SIGNS, type Sign } from '../signs';
+import { signName } from '../sign-labels';
 import { signDateRange } from '../sign-display';
 import { isSectionLocale, type PageLocale, type SectionLocale } from './core';
 

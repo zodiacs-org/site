@@ -1,9 +1,10 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { buildChartContext, type ChartContextInput } from '../../lib/chart-context';
-import type { CatalogLocale } from '../../lib/i18n';
+import type { LookupLocale } from '../../lib/i18n';
 import { planetLabel } from '../../lib/i18n/astrology';
 import { entityId, type EntityRef, type SignSlug } from '../../lib/scene/types';
-import { signBySlug, signName } from '../../lib/signs';
+import { signBySlug } from '../../lib/signs';
+import { signName } from '../../lib/sign-labels';
 import type { BodyName } from '../../lib/engine/types';
 import { CONTEXT_COPY, CONTEXT_SECTIONS, SHAPE_RULE_COPY, DIGNITY_RULE_COPY, contextSectionLines, type ContextSection } from './chart-context-copy';
 import { loadModule } from '../../lib/module-load';
@@ -15,7 +16,7 @@ import './ChartContext.css';
 
 export interface ChartContextProps {
   input: ChartContextInput;
-  locale: CatalogLocale;
+  locale: LookupLocale;
   inputRevision: number;
   isInputCurrent: (revision: number) => boolean;
   selection: EntityRef | null;

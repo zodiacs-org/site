@@ -31,7 +31,9 @@ import {
   requireLookupLocale,
 } from '../index';
 import { navToolLabelHasEnglishCue } from '../../nav-tools';
-import { STAGED_CATALOG_ONLY_LOCALES } from '../../../../scripts/staged-catalog-locales.mjs';
+import { STAGED_CATALOG_ONLY_LOCALES, stagedLocaleHtmlLeaks, stagedPreviewPaths } from '../../../../scripts/staged-catalog-locales.mjs';
+import publication from '../../../data/locale-expansion-publication.json';
+import { enabledLocalesForPath, expansionState, isHeldPreview, publishedLocalesForPath } from '../../locale-expansion/policy.mjs';
 import { SIGN_SLUGS } from '../../signs';
 import en from './en';
 import de from './de';
@@ -94,9 +96,11 @@ describe('German UI catalog (R0 foundation, staged)', () => {
     }
     expect(Object.keys(UI)).not.toContain('de');
     expect(isCatalogLocale('de')).toBe(false);
-    expect(isPageLocale('de')).toBe(false);
+    // A page locale for its held preview page alone (ZOD-519); no list above routes it.
+    expect(isPageLocale('de')).toBe(true);
     expect(normalizeCatalogLocale('de')).toBe('en');
-    expect(normalizePageLocale('de-AT')).toBe('en');
+    // Page templates (Base, SEO, nav, footer) read the held page's own prop as German.
+    expect(normalizePageLocale('de-AT')).toBe('de');
     expect(normalizeReleasedLocale('de-CH')).toBe('en');
     // Browser islands read only catalogs embedded for a rendered page.
     expect(() => requireCatalogLocale('de')).toThrow();
@@ -119,14 +123,46 @@ describe('German UI catalog (R0 foundation, staged)', () => {
   });
 });
 
+describe('German birth chart pilot (held, ZOD-519)', () => {
+  it('is held in the publication record and built only under the preview flag', () => {
+    expect(publication.entries.de).toEqual({ 'birth-chart': expect.objectContaining({ released: false, reviewer: null, reviewedAt: null }) });
+    const normal = expansionState(publication, {});
+    expect(enabledLocalesForPath('/birth-chart/', normal)).not.toContain('de');
+    expect(stagedPreviewPaths('de', normal)).toEqual([]);
+    for (const flag of ['de', '1', 'es,de']) {
+      const preview = expansionState(publication, { PUBLIC_LOCALE_EXPANSION_PREVIEW: flag });
+      expect(enabledLocalesForPath('/birth-chart/', preview), flag).toContain('de');
+      expect(publishedLocalesForPath('/birth-chart/', preview), flag).not.toContain('de');
+      expect(isHeldPreview('de', '/birth-chart/', preview), flag).toBe(true);
+      expect(stagedPreviewPaths('de', preview), flag).toEqual(['/de/birth-chart/']);
+    }
+    const otherPreview = expansionState(publication, { PUBLIC_LOCALE_EXPANSION_PREVIEW: 'es,pt' });
+    expect(enabledLocalesForPath('/birth-chart/', otherPreview)).not.toContain('de');
+  });
+
+  it('lets only the held page itself carry its language, and never hreflang', () => {
+    const staged = STAGED_CATALOG_ONLY_LOCALES[0];
+    const page = '<html lang="de"><meta name="robots" content="noindex, follow"><meta property="og:locale" content="de_DE"><link rel="canonical" href="https://zodiacs.org/de/birth-chart/">';
+    expect(stagedLocaleHtmlLeaks(page, staged, { previewPaths: ['/de/birth-chart/'] })).toEqual([]);
+    expect(stagedLocaleHtmlLeaks(page, staged).length).toBeGreaterThan(0);
+    expect(stagedLocaleHtmlLeaks(page.replace('noindex, follow', 'index, follow'), staged, { previewPaths: ['/de/birth-chart/'] }))
+      .toContain('held preview page without noindex');
+    expect(stagedLocaleHtmlLeaks(`${page}<a href="/de/today/">x</a>`, staged, { previewPaths: ['/de/birth-chart/'] }))
+      .toContain('/de/ route in an href');
+    expect(stagedLocaleHtmlLeaks(`${page}<link rel="alternate" hreflang="de" href="/de/birth-chart/">`, staged, { previewPaths: ['/de/birth-chart/'] }))
+      .toContain('hreflang="de"');
+    expect(stagedLocaleHtmlLeaks('<html lang="en"><a href="/de/birth-chart/">x</a>', staged)).toContain('/de/ route in an href');
+  });
+});
+
 describe('German English-seam hooks (staged)', () => {
   it('states the present fact and promises nothing', () => {
     expect(ENGLISH_ONLY_COPY.de).toEqual({ suffix: ' (derzeit nur auf Englisch)', aria: 'Inhalt derzeit nur auf Englisch', badge: 'EN' });
     for (const text of Object.values(ENGLISH_ONLY_COPY.de)) {
       expect(text).not.toMatch(/bald|demnächst|in Kürze|folgt|vorerst|coming soon/iu);
     }
-    // No German page renders yet, so nothing asks for the cue.
-    expect(englishOnlyCue('de')).toBeUndefined();
+    // The held birth chart preview (ZOD-519) marks every link to an English page.
+    expect(englishOnlyCue('de')).toEqual(ENGLISH_ONLY_COPY.de);
   });
 
   it('recognizes the Birthday label’s own English cue, so the navigation never doubles it', () => {

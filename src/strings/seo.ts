@@ -10,6 +10,7 @@ import { ruOgImageForPath } from './seo.ru.mjs';
 
 export function schemaCatalog(locale: Locale) {
   if (locale === 'ru') return RU_SCHEMA;
+  if (locale === 'de') return DE_SCHEMA;
   if (isSectionLocale(locale)) return SECTION_SCHEMA[locale];
   return localizedAdditionObject(locale, 'schema', SCHEMA_EN);
 }
@@ -24,6 +25,7 @@ export function breadcrumbLabelForLocale(segment: string, locale: Locale): strin
       ?? key.replaceAll('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
   }
   if (locale === 'ru') return RU_BREADCRUMB_LABELS[key] ?? english;
+  if (locale === 'de') return DE_BREADCRUMB_LABELS[key] ?? english;
   if (isSectionLocale(locale)) return english;
   return additionText(locale, `schema.breadcrumbLabels.${key}`, english);
 }
@@ -32,6 +34,7 @@ export function breadcrumbLabelForLocale(segment: string, locale: Locale): strin
 export function ogImageForPathAndLocale(path: string, locale: Locale): string | null {
   if (locale === 'ru') return ruOgImageForPath(path) ?? ogImageForPath(path);
   if (isSectionLocale(locale)) return null;
+  // Staged German pages show the English art cards until German cards exist.
   return ogImageForPath(path);
 }
 
@@ -42,6 +45,8 @@ export function ogAltForPathAndLocale(path: string, locale: Locale): string {
   // The section locales publish only the Chinese zodiac guide, which uses the
   // site's fallback card.
   if (isSectionLocale(locale)) return SECTION_SCHEMA[locale].fallbackAlt;
+  // Staged German (held preview pages only) names its pages explicitly.
+  if (locale === 'de') return DE_SCHEMA.fallbackAlt;
   const tool = OG_EN.tools.find((entry) => entry.path === normalized);
   if (tool) {
     if (locale === 'ru') return `${RU_OG_TOOL_TITLES[tool.key] ?? tool.title} | Zodiacs.org`;
@@ -55,6 +60,26 @@ export function ogAltForPathAndLocale(path: string, locale: Locale): string {
   if (locale === 'ru') return 'Zodiacs.org: бесплатные натальные карты, гиды по знакам и астрологические инструменты.';
   return additionText(locale, 'og.fallbackAlt', OG_EN.fallbackAlt);
 }
+
+// Staged German (ZOD-519): read only by held preview pages, never indexed.
+const DE_SCHEMA = Object.freeze({
+  organizationName: 'Zodiacs',
+  organizationAlternateName: 'Zodiacs.org',
+  websiteName: 'Zodiacs.org',
+  websiteDescription: 'Kostenlose Geburtshoroskope, Kompatibilität und Sternzeichen. Alles wird privat in deinem Browser berechnet.',
+  breadcrumbHome: 'Zodiacs.org',
+  applicationCategory: 'LifestyleApplication',
+  operatingSystem: 'Jedes Gerät mit einem aktuellen Browser',
+  browserRequirements: 'Ein aktueller Browser ist nötig.',
+  freePrice: '0',
+  currency: 'USD',
+  fallbackAlt: 'Zodiacs.org: kostenlose Geburtshoroskope, Sternzeichen und astrologische Werkzeuge.',
+});
+
+const DE_BREADCRUMB_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  'birth-chart': 'Geburtshoroskop',
+  tools: 'Werkzeuge',
+});
 
 const RU_SCHEMA = Object.freeze({
   organizationName: 'Zodiacs',

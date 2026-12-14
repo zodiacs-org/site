@@ -1,7 +1,7 @@
 /** Birthplace typeahead over the offline GeoNames index. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { City } from '../lib/geo/search';
-import { t, type CatalogLocale as Locale } from '../lib/i18n';
+import { t, type LookupLocale as Locale } from '../lib/i18n';
 import { loadModule } from '../lib/module-load';
 import CalculationReload, { calculationError } from './CalculationReload';
 

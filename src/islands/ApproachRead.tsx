@@ -10,7 +10,8 @@ import {
   savePreparedChartCard,
   type PreparedChartCard,
 } from '../lib/share-card';
-import { signBySlug, signName } from '../lib/signs';
+import { signBySlug } from '../lib/signs';
+import { signName } from '../lib/sign-labels';
 import { signIcon } from '../lib/sign-icon';
 
 interface Props {

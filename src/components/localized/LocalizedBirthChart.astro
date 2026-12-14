@@ -1,6 +1,7 @@
 ---
 /**
- * The localized birth chart page body (es, pt, fr, it, ru). The English page,
+ * The localized birth chart page body (es, pt, fr, it, ru, and the held
+ * German preview, de). The English page,
  * src/pages/birth-chart/index.astro, is the reference layout: the form with a
  * computed sample beside it, the sample laid out like a result, the no-time
  * answer, privacy, what to do next, questions, and one closing invitation.
@@ -25,7 +26,8 @@ import { ART, artSrc, artSrcset } from '../../lib/art';
 import { englishOnlyCue, localizePath, t } from '../../lib/i18n';
 import { aspectLabel, planetLabel } from '../../lib/i18n/astrology';
 import { formatDate, formatTime, intlLocale } from '../../lib/i18n/dates';
-import { signName, signPrepositional } from '../../lib/signs';
+import { signPrepositional } from '../../lib/signs';
+import { signName } from '../../lib/sign-labels';
 import { signInRu } from '../../lib/sign-ru';
 import { ALL_TOOLS_LABEL, NAV_MORE } from '../../lib/nav-tools';
 import {
@@ -41,7 +43,8 @@ import {
 import '../../styles/calculator.css';
 import '../../styles/explorer.css';
 
-export type BirthChartLocale = 'es' | 'pt' | 'fr' | 'it' | 'ru';
+/** German is staged: it renders only as the held preview page (ZOD-519). */
+export type BirthChartLocale = 'es' | 'pt' | 'fr' | 'it' | 'ru' | 'de';
 
 interface FaqItem { q: string; a: string; id?: string }
 
@@ -122,6 +125,7 @@ const ES_HOURS = ['', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 
 const PT_HOURS = ['', 'uma', 'duas', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze'];
 const FR_HOURS = ['', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze'];
 const IT_HOURS = ['', 'un', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'undici'];
+const DE_HOURS = ['', 'eine', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf'];
 const RU_HOURS = ['', 'час', 'два часа', 'три часа', 'четыре часа', 'пять часов', 'шесть часов', 'семь часов', 'восемь часов', 'девять часов', 'десять часов', 'одиннадцать часов'];
 
 const COPY: Record<BirthChartLocale, Copy> = {
@@ -479,6 +483,76 @@ const COPY: Record<BirthChartLocale, Copy> = {
     closeText: 'Дата, время и место рождения. Приватно, в вашем браузере.',
     someoneElse: 'Постройте карту другого человека',
   },
+  de: {
+    crumbs: 'Navigationspfad',
+    heading: 'Berechne dein kostenloses Geburtshoroskop.',
+    lede: 'Gib Geburtsdatum, Geburtszeit und Geburtsort ein und sieh deine Sonne, deinen Mond, deinen Aszendenten, die Planeten, die Häuser und was sie bedeuten.',
+    noscript: 'Dieser Rechner für das Geburtshoroskop braucht JavaScript. Aktiviere JavaScript und lade die Seite neu, um Sonne, Mond, Aszendent, Planeten und Häuser in deinem Browser zu berechnen.',
+    sample: 'Beispielergebnis',
+    sampleWheel: 'Horoskoprad des Beispielhoroskops',
+    place: 'Chicago',
+    north: 'N',
+    west: 'W',
+    asc: 'AC',
+    proofLead: 'Eine echte Berechnung, keine Illustration.',
+    fullMoon: (h) => `Diese Person kam etwa ${h === 1 ? 'eine Stunde' : `${DE_HOURS[h]} Stunden`} nach einem Vollmond zur Welt, deshalb stehen Sonne und Mond im Rad fast genau einander gegenüber.`,
+    whatKicker: 'Was du bekommst',
+    whatTitle: 'Dein Horoskop, erklärt, während du es liest',
+    whatLede: 'Das ist das Beispielhoroskop von oben, so geordnet, wie es deine Ergebnisseite zeigt: zuerst deine großen Drei, dann das Rad und jede genaue Stellung.',
+    sunRole: 'Identität',
+    moonRole: 'Gefühlsleben',
+    risingRole: 'erster Eindruck',
+    sunText: (house) => `Fairness, Partnerschaft und ein Sinn für Ausgleich stehen im Mittelpunkt dieser Person. Mit der Sonne in Haus ${house} zeigt sich das oft vor allem im Beruf und im öffentlichen Leben.`,
+    moonText: (sign, house) => `Gefühle kommen meist schnell und ehrlich. Eine hilfreiche Frage für einen Mond im Zeichen ${sign} in Haus ${house}: Wo ist zu Hause Platz für klare Worte?`,
+    risingText: (sign) => `Wer einer Person mit Aszendent ${sign} begegnet, sieht oft zuerst einen ruhigen, fähigen und etwas zurückhaltenden Menschen und bemerkt die Wärme darunter erst später. Der Aszendent legt auch fest, wo die Häuser beginnen.`,
+    signLink: (sign) => `Mehr über das Sternzeichen ${sign}`,
+    anatomyWheel: 'Horoskoprad des Beispielhoroskops mit seinen vier nummerierten Teilen',
+    positions: 'Genaue Stellungen',
+    degree: 'Grad',
+    retrograde: 'rückläufig',
+    more: (n) => `${n} weitere`,
+    notes: [
+      ['Die Zeichen', 'Die zwölf Zeichen bilden den äußeren Ring. Jeder Planet steht in einem von ihnen.'],
+      ['Die Häuser', 'Zwölf Lebensbereiche, gezählt ab deinem Aszendenten. Bei Ganzzeichen-Häusern ist jedes Zeichen ein Haus.'],
+      ['Die Planeten', 'Jeder auf seinem genauen Grad. Sonne, Mond und Aszendent erzählen einen großen Teil der Geschichte.'],
+      ['Die Aspekte', 'Linien zwischen den Planeten, gelesen wie Gespräche: Trigone fließen, Quadrate drängen, Oppositionen verhandeln.'],
+    ],
+    readLink: 'So liest du ein Geburtshoroskop',
+    depthLink: 'Das Geburtshoroskop in drei Dimensionen',
+    compare: 'Das Beispielhoroskop mit und ohne Geburtszeit',
+    withTime: 'Mit Uhrzeit',
+    withoutTime: 'Ohne Uhrzeit',
+    timeUnknown: 'Uhrzeit unbekannt',
+    moonAllDay: (sign) => `${sign}, den ganzen Tag`,
+    moonTwo: 'Zwei mögliche Zeichen',
+    ntTitle: 'Keine Geburtszeit? Dein Horoskop bekommst du trotzdem.',
+    ntLede: 'Viele Menschen kennen sie nicht. Hier steht genau, was sich ändert, damit in deinem Horoskop nichts geraten ist.',
+    known: ['Ich kenne sie', 'Das vollständige Horoskop: Aszendent, alle zwölf Häuser und der Mond auf den Grad genau.'],
+    rough: ['Ich kenne sie ungefähr', 'Gib deine beste Schätzung ein. In einer Stunde bewegen sich die Planeten kaum; der Aszendent wechselt etwa alle zwei Stunden, deshalb kann er sich als Erstes ändern.'],
+    unknownText: 'Du bekommst Sonne, Planeten und Aspekte aus einem Bezugswert für 12 Uhr mittags. Aszendent und Häuser lassen wir weg, und wenn der Mond an diesem Tag das Zeichen gewechselt hat, zeigen wir beide Möglichkeiten.',
+    whereLabel: 'Wo du sie findest:',
+    whereText: 'Geburtsurkunde, Auszug aus dem Geburtenregister, Krankenhausunterlagen oder deine Familie. Du kannst die Uhrzeit später ergänzen und das Horoskop neu berechnen.',
+    trustTitle: 'Privat von Anfang an.',
+    trustLede: 'Kein Konto, keine Anmeldung und kein Dienst auf unseren Servern, der Horoskope berechnet.',
+    trust: [
+      ['Berechnet in deinem Browser', 'Das ganze Horoskop wird auf deinem Gerät berechnet. Es gibt keinen Horoskopdienst auf einem Server, an den deine Daten gehen könnten.'],
+      ['Gespeichert auf diesem Gerät', 'Wenn du ein Horoskop speicherst, bleibt es hier. Die Synchronisierung mit einem Konto ist eine eigene Entscheidung und geschieht erst nach der Anmeldung.'],
+      ['Abgeglichen mit dem Himmel', 'Die Stellungen werden mit Referenzdaten des NASA JPL abgeglichen, mit historischen Zeitzonen und Ortsdaten von GeoNames. Jedes Ergebnis nennt die genauen Daten seiner Berechnung.'],
+    ],
+    nextTitle: 'Nach deinem Horoskop',
+    nextLede: 'Speichere es, vergleiche es und sieh, wie der Himmel von heute es berührt.',
+    todaySky: 'Der Himmel heute',
+    save: ['Horoskop speichern', 'Behalte es auf diesem Gerät und komm jederzeit darauf zurück.'],
+    transitsText: 'Der Himmel von heute im Vergleich mit deinem Horoskop.',
+    compatText: 'Vergleiche zwei Horoskope und sieh, wo sie zusammenpassen, aneinandergeraten und wachsen.',
+    bigThreeText: 'Deine Sonne, dein Mond und dein Aszendent auf einer Karte zum Teilen.',
+    faqHeading: 'Fragen zum Geburtshoroskop',
+    faqLede: 'Noch Fragen?',
+    glossary: 'Im Glossar nachschlagen',
+    closeTitle: 'Dein Horoskop dauert etwa zwanzig Sekunden.',
+    closeText: 'Geburtsdatum, Geburtszeit und Geburtsort. Privat in deinem Browser.',
+    someoneElse: 'Das Horoskop einer anderen Person berechnen',
+  },
 };
 
 const { locale, faq } = Astro.props;
@@ -491,6 +565,14 @@ const linkTo = (path: string) => (englishOnly(path)
   ? { href: path, hreflang: 'en', title: cue.aria }
   : { href: href(path) });
 const suffix = (path: string) => (englishOnly(path) ? cue.suffix : '');
+/* German is a held preview with only this page built, so every other link
+   leads to an English page and carries the English-seam cue (COPY-DECK §7):
+   the full suffix after prose, the compact one after short labels. The
+   released locales keep their links exactly as before. */
+const seam = locale === 'de';
+const COMPACT_DE = ' (auf Englisch)';
+const go = (path: string) => (seam ? linkTo(path) : { href: href(path) });
+const goSuffix = (path: string, compact = false) => (seam && englishOnly(path) ? (compact ? COMPACT_DE : cue.suffix) : '');
 const name = (slug: string) => signName(slug, locale);
 /** Russian puts the sign in the prepositional case after "в". */
 // Russian takes the preposition with the sign: «в Овне», «во Льве».
@@ -563,7 +645,7 @@ const nextCards = [
   <section class="bc-hero">
     <div class="kwrap bc-grid">
       <div class="bc-head">
-        <nav class="bc-crumbs" aria-label={c.crumbs}><a href={href('/tools/')}>{t(locale, 'navTools')}</a><span aria-hidden="true">/</span><span aria-current="page">{t(locale, 'birthChart')}</span></nav>
+        <nav class="bc-crumbs" aria-label={c.crumbs}><a {...go('/tools/')}>{t(locale, 'navTools')}{goSuffix('/tools/', true)}</a><span aria-hidden="true">/</span><span aria-current="page">{t(locale, 'birthChart')}</span></nav>
         <h1 class="bc-title">{c.heading}</h1>
         <p class="bc-lede">{c.lede}</p>
       </div>
@@ -575,7 +657,7 @@ const nextCards = [
         <noscript>
           <p>{c.noscript}</p>
         </noscript>
-        {c.guideLead && locale !== 'ru' && <div class="bc-guide"><AskGuideLine lead={c.guideLead} locale={locale} /></div>}
+        {c.guideLead && locale !== 'ru' && locale !== 'de' && <div class="bc-guide"><AskGuideLine lead={c.guideLead} locale={locale} /></div>}
       </div>
 
       <aside class="bc-aside" aria-label={c.sample} data-sample-set>
@@ -604,7 +686,7 @@ const nextCards = [
     </div>
   </section>
 
-  {locale !== 'ru' && <div class="kwrap bc-email"><EmailCapture placement="chart" locale={locale} revealOnChart /></div>}
+  {locale !== 'ru' && locale !== 'de' && <div class="kwrap bc-email"><EmailCapture placement="chart" locale={locale} revealOnChart /></div>}
 
   <!-- 02 · What the result looks like: the sample, laid out like a result page. -->
   <section class="kwrap bc-section bc-what" data-sample-set>
@@ -618,17 +700,17 @@ const nextCards = [
       <article class="kcard bc-b3card bc-b3card--sun" style={`--sign:${sun.sign.hue}`}>
         <div class="bc-b3card__top"><img class="bc-disc" data-src={sampleDisc(sun.sign.slug)} width="46" height="46" alt="" decoding="async" /><div><small>{t(locale, 'sun')} · {c.sunRole}</small><b>{name(sun.sign.slug)}</b></div><span class="bc-mono">{houseLabel(sun.house)}</span></div>
         <p>{c.sunText(sun.house)}</p>
-        <a class="textlink" href={href(`/${sun.sign.slug}/`)}>{c.signLink(name(sun.sign.slug))} <span class="arr" aria-hidden="true">→</span></a>
+        <a class="textlink" {...go(`/${sun.sign.slug}/`)}>{c.signLink(name(sun.sign.slug))}{goSuffix(`/${sun.sign.slug}/`, true)} <span class="arr" aria-hidden="true">→</span></a>
       </article>
       <article class="kcard bc-b3card" style={`--sign:${moon.sign.hue}`}>
         <div class="bc-b3card__top"><img class="bc-disc" data-src={sampleDisc(moon.sign.slug)} width="46" height="46" alt="" decoding="async" /><div><small>{t(locale, 'moon')} · {c.moonRole}</small><b>{name(moon.sign.slug)}</b></div><span class="bc-mono">{houseLabel(moon.house)}</span></div>
         <p>{c.moonText(inSign(moon.sign.slug), moon.house)}</p>
-        <a class="textlink" href={href(`/${moon.sign.slug}/`)}>{c.signLink(name(moon.sign.slug))} <span class="arr" aria-hidden="true">→</span></a>
+        <a class="textlink" {...go(`/${moon.sign.slug}/`)}>{c.signLink(name(moon.sign.slug))}{goSuffix(`/${moon.sign.slug}/`, true)} <span class="arr" aria-hidden="true">→</span></a>
       </article>
       <article class="kcard bc-b3card" style={`--sign:${rising.sign.hue}`}>
         <div class="bc-b3card__top"><img class="bc-disc" data-src={sampleDisc(rising.sign.slug)} width="46" height="46" alt="" decoding="async" /><div><small>{t(locale, 'rising')} · {c.risingRole}</small><b>{name(rising.sign.slug)}</b></div><span class="bc-mono">{houseLabel(rising.house)}</span></div>
         <p>{c.risingText(inSign(rising.sign.slug))}</p>
-        <a class="textlink" href={href(`/${rising.sign.slug}/`)}>{c.signLink(name(rising.sign.slug))} <span class="arr" aria-hidden="true">→</span></a>
+        <a class="textlink" {...go(`/${rising.sign.slug}/`)}>{c.signLink(name(rising.sign.slug))}{goSuffix(`/${rising.sign.slug}/`, true)} <span class="arr" aria-hidden="true">→</span></a>
       </article>
     </div>
 
@@ -759,7 +841,7 @@ const nextCards = [
       <div class="bc-trust__head">
         <h2 class="h-3">{c.trustTitle}</h2>
         <p>{c.trustLede}</p>
-        <a class="textlink" href={href('/methodology/')}>{t(locale, 'footerCompute')} <span class="arr" aria-hidden="true">→</span></a>
+        <a class="textlink" {...go('/methodology/')}>{t(locale, 'footerCompute')}{goSuffix('/methodology/')} <span class="arr" aria-hidden="true">→</span></a>
       </div>
       <div class="bc-ti">
         <span class="bc-ic" style="background:var(--sign-cancer)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="10" rx="2" /><path d="M7 17h6M10 14v3" /></svg></span>
@@ -786,7 +868,7 @@ const nextCards = [
         <h2 class="h-2">{c.nextTitle}</h2>
         <p>{c.nextLede}</p>
       </div>
-      <a class="textlink only-desktop" href={href('/tools/')}>{ALL_TOOLS_LABEL[locale]} <span class="arr" aria-hidden="true">→</span></a>
+      <a class="textlink only-desktop" {...go('/tools/')}>{ALL_TOOLS_LABEL[locale]}{goSuffix('/tools/', true)} <span class="arr" aria-hidden="true">→</span></a>
     </div>
     <div class="bc-skyline">
       <SkyTicker locale={locale} discs={false} />
@@ -794,9 +876,9 @@ const nextCards = [
     </div>
     <div class="grid-4 bc-nextgrid">
       {nextCards.map((card) => (
-        <a class="kcard bc-nextcard" href={href(card.path)}>
+        <a class="kcard bc-nextcard" {...go(card.path)}>
           <ToolIcon name={card.icon} size={52} />
-          <h3 class="h-4">{card.title}</h3><p>{card.text}</p>
+          <h3 class="h-4">{card.title}{goSuffix(card.path, true)}</h3><p>{card.text}</p>
           <span class="kcard__go" aria-hidden="true">→</span>
         </a>
       ))}

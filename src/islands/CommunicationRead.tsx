@@ -14,7 +14,8 @@ import {
   type PreparedChartCard,
 } from '../lib/share-card';
 import { aspectLabel } from '../lib/i18n/astrology';
-import { signBySlug, signName } from '../lib/signs';
+import { signBySlug } from '../lib/signs';
+import { signName } from '../lib/sign-labels';
 import { signIcon } from '../lib/sign-icon';
 import { moonCandidates } from '../lib/moon-certainty';
 

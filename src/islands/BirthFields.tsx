@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { City } from '../lib/geo/search';
-import type { CatalogLocale as Locale } from '../lib/i18n';
+import type { LookupLocale as Locale } from '../lib/i18n';
 import { t } from '../lib/i18n';
 import { createModuleLoader } from '../lib/module-load';
 import type { CalendarChoice } from '../lib/time/birth-calendar';

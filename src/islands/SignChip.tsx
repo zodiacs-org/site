@@ -1,10 +1,11 @@
 /** Small sign pill used inside result tables and synastry readouts. */
-import { signForLongitude, signName } from '../lib/signs';
+import { signForLongitude } from '../lib/signs';
+import { signName } from '../lib/sign-labels';
 import { signIcon } from '../lib/sign-icon';
-import { localizePath, normalizeCatalogLocale, type CatalogLocale as Locale } from '../lib/i18n';
+import { localizePath, normalizeLookupLocale, type LookupLocale as Locale } from '../lib/i18n';
 
 export default function SignChip({ lon, locale: rawLocale = 'en' }: { lon: number; locale?: Locale }) {
-  const locale = normalizeCatalogLocale(rawLocale);
+  const locale = normalizeLookupLocale(rawLocale);
   const s = signForLongitude(lon);
   return (
     <a class="chip" href={localizePath(locale, `/${s.slug}/`)} style={`--sign:${s.hue}`}>

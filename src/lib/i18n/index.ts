@@ -30,6 +30,7 @@ export {
   normalizeCatalogLocale,
   normalizeLocale,
   normalizePageLocale,
+  normalizeLookupLocale,
   normalizeReleasedLocale,
   requireReleasedLocale,
   requireCatalogLocale,

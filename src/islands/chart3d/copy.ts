@@ -9,7 +9,7 @@
  * Russian falls back to English with the marker the rest of the site uses
  * for not-yet-translated surfaces; the control itself is never hidden.
  */
-import type { CatalogLocale, ReleasedLocale } from '../../lib/i18n/core';
+import type { LookupLocale, ReleasedLocale } from '../../lib/i18n/core';
 
 export interface DepthCopy {
   figureLabel: string;
@@ -337,14 +337,67 @@ const it: DepthCopy = {
   englishNote: '',
 };
 
-const DEPTH_COPY = { en, es, pt, fr, it } satisfies Record<ReleasedLocale, DepthCopy>;
+// Staged German (ZOD-519): held preview pages only.
+const de: DepthCopy = {
+  figureLabel:
+    'Das Horoskop als Armillarsphäre. Ziehe, um sie zu drehen. Die Ekliptik trägt das Band des Tierkreises; der Himmelsäquator kreuzt sie an den Tagundnachtgleichen, die Mondbahn an den Mondknoten und der Horizont an deinem Aszendenten.',
+  tiltLabel: 'Neigung',
+  tiltAria: 'Sphäre neigen: Bei 0 Grad blickst du von oben auf das flache Rad, bei 90 Grad genau auf die Kante der Ekliptik',
+  timeLabel: 'Zeit',
+  timeAria: 'Bewege den Himmel durch die zwölf Stunden vor und nach der Geburt; die Planeten bewegen sich kaum, der Horizont dreht sich',
+  reset: 'Ansicht zurücksetzen',
+  resetAria: 'Die Sphäre auf ihren Anfangswinkel zurückdrehen',
+  keyEcliptic: 'Ekliptik · das Band des Tierkreises, auf dem das Horoskop liegt',
+  keyEquator: 'Himmelsäquator · 23,4° · kreuzt an den Tagundnachtgleichen',
+  keyMoon: 'Mondbahn · 5,1° · gestrichelt · kreuzt an den Mondknoten',
+  keyHorizon: 'Horizont · dein Himmel bei der Geburt · trifft den Tierkreis am Aszendenten',
+  keyBounds: 'Deklinationsgrenzen · ±23,4° · weiter kommt die Sonne nie',
+  keyDecl: 'gemeinsame Deklination · der Ring, auf dem ein paralleles Paar liegt',
+  dragHint:
+    'Ziehe, um die Sphäre zu drehen. Die Himmelskörper stehen auf ihrer echten ekliptikalen Breite, auf einer Kugel der Richtungen: wo jeder stand, nicht wie weit entfernt.',
+  north: 'nördlich',
+  south: 'südlich',
+  offPlane: '{body} {dir} {deg}°',
+  sunDefines: 'Sonne 0,0°, sie bestimmt die Ebene',
+  eclipseInside: 'Die Sonne steht {deg}° vom näheren Mondknoten entfernt, dieses Horoskop fällt also in eine Finsternissaison.',
+  eclipseOutside: 'Die Sonne steht {deg}° vom näheren Mondknoten entfernt, dieses Horoskop liegt also außerhalb einer Finsternissaison.',
+  sectDay: 'Taghoroskop. Die Sonne stand {when} {deg}° über dem Horizont.',
+  sectNight: 'Nachthoroskop. Die Sonne stand {when} {deg}° unter dem Horizont.',
+  sectLevel: 'Die Sonne steht genau auf dem Horizont, zwischen einem Tag- und einem Nachthoroskop.',
+  atBirth: 'bei der Geburt',
+  atMoment: 'zu diesem Zeitpunkt',
+  sectLine: 'Licht der Sekte {light} · in der Sekte {inSect} · außerhalb der Sekte {outSect}',
+  sectLink: 'Was Sekte bedeutet',
+  declLine: '{a} {degA}° {dirA} · {b} {degB}° {dirB} · {rel}, Orbis {orb}° · {sep}° Abstand im Rad',
+  declParallel: 'Parallele',
+  declContra: 'Kontraparallele',
+  declMore: 'Dieses Horoskop hat insgesamt {n} Deklinationsaspekte.',
+  declLink: 'Was eine Parallele ist',
+  declPicked: '{rel} {body} {orb}°',
+  keyYours: 'deine Planeten · durchgezogen',
+  keyTheirs: 'Planeten der anderen Person · gestrichelt',
+  interLine: '{a} bei dir, {rel} {b} bei der anderen Person · {orb}° bis zum exakten Aspekt',
+  interMore: '{n} Kontakte zwischen den beiden Horoskopen sind eingezeichnet.',
+  flatSide: 'Per Link geteilte Positionen enthalten nur die ekliptikale Länge, deshalb liegen die Himmelskörper dieses Horoskops auf dem Band.',
+  outOfBounds: '{body}: Deklination {deg}°, außerhalb der Grenzen, jenseits der {limit}°, über die die Sonne nie hinausgeht.',
+  moonMean: 'Die Mondbahn ist mit ihrer mittleren Neigung von 5,1° durch die Mondknoten dieses Horoskops gezeichnet; die echten Mondknoten wandern etwa 19,3° pro Jahr.',
+  scrubNote: 'Während die Zeit läuft, wandert jeder Planet so schnell durch den Tierkreis wie bei der Geburt; seine Neigung zur Ebene bleibt gleich.',
+  noAngles: 'Ohne Geburtszeit und Geburtsort gibt es keinen Horizont zum Zeichnen. Das ist der Himmel, aber noch nicht dein Himmel.',
+  latitudeShort: 'Br.',
+  declinationShort: 'Dekl.',
+  above: 'über dem Horizont',
+  below: 'unter dem Horizont',
+  englishNote: '',
+};
+
+const DEPTH_COPY = { en, es, pt, fr, it, de } satisfies Record<ReleasedLocale | 'de', DepthCopy>;
 
 /** The site's marker for a surface that has not been translated yet. */
 const RU_NOTE = 'Подписи к сфере пока по-английски.';
 
-export function depthCopyFor(locale: CatalogLocale): DepthCopy {
+export function depthCopyFor(locale: LookupLocale): DepthCopy {
   if (locale === 'ru') return { ...en, englishNote: RU_NOTE };
-  return DEPTH_COPY[locale as ReleasedLocale] ?? en;
+  return DEPTH_COPY[locale as keyof typeof DEPTH_COPY] ?? en;
 }
 
 /** Fill {name} placeholders. Kept tiny — this is not a template engine. */

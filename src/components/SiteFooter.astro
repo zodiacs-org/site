@@ -14,6 +14,7 @@ import {
   englishOnlyCue,
   renderableAlternatePathEntries,
   isSectionLocale,
+  isStagedCatalogLocale,
   localizePath,
   normalizePageLocale,
   stripLocale,
@@ -34,7 +35,10 @@ const showCollection = showsCollectionNavigation(Astro.url.pathname);
 const ENGLISH_BIRTHDAY_DAY = /^\/birthday\/[a-z]+-\d{1,2}\/$/u;
 const routeLanguageLinks = ENGLISH_BIRTHDAY_DAY.test(Astro.url.pathname)
   ? []
-  : renderableAlternatePathEntries(Astro.url.pathname);
+  : renderableAlternatePathEntries(Astro.url.pathname)
+    // A staged locale's held preview page (German, ZOD-519) is offered by no
+    // other page; on the page itself it is the current language.
+    .filter((entry) => !isStagedCatalogLocale(entry.locale) || entry.locale === locale);
 // Preserve the established locale-home fallback on English-only routes while
 // deriving the candidate set from actual route availability, never LOCALES.
 const availableHomeFallback = alternatePathEntries('/').filter((entry) => (
@@ -53,6 +57,8 @@ const FOOTER_COPY = {
   ru: { guideDescription: 'ИИ-помощник для вопросов об астрологии и помощи с Zodiacs.', assistant: 'Guide (пока по-английски)', language: 'Язык', legal: 'Правовая информация', utilities: 'Ещё', licenses: 'Данные и лицензии', developers: 'Разработчикам' },
   'zh-hans': { guideDescription: '一个 AI 助手，可以回答占星问题，也能帮你使用 Zodiacs。', assistant: 'Guide（英文）', language: '语言', legal: '法律信息', utilities: '更多', licenses: '数据与授权', developers: '开发者' },
   'zh-hant': { guideDescription: '一個 AI 助理，可以回答占星問題，也能幫你使用 Zodiacs。', assistant: 'Guide（英文）', language: '語言', legal: '法律資訊', utilities: '更多', licenses: '資料與授權', developers: '開發者' },
+  // Staged German: rendered only on held preview pages (ZOD-519).
+  de: { guideDescription: 'Ein KI-Assistent für Fragen zur Astrologie und Hilfe mit Zodiacs.', assistant: 'Guide (auf Englisch)', language: 'Sprache', legal: 'Rechtliches', utilities: 'Mehr', licenses: 'Daten und Lizenzen', developers: 'Entwickler' },
 } as const satisfies Record<Locale, {
   assistant: string;
   guideDescription: string;
@@ -88,7 +94,7 @@ const thesisLabel = sectionLocale ? 'Thesis' : t(locale, 'footerThesis');
 ---
 <footer class="zfooter">
   <div class="zfooter__inner">
-    {locale !== 'ru' && !isRegistryWing && !suppressFooterEmailCapture && !sectionLocale && <EmailCapture locale={locale} placement="footer" />}
+    {locale !== 'ru' && !isRegistryWing && !suppressFooterEmailCapture && locale !== 'de' && !sectionLocale && <EmailCapture locale={locale} placement="footer" />}
 
     <div class="zfooter__lead">
       <div>
@@ -162,7 +168,11 @@ const thesisLabel = sectionLocale ? 'Thesis' : t(locale, 'footerThesis');
         {sectionLocale ? (
           <span class="zfooter__note">{t(locale, 'trustFreeAnswer')}<a href="/disclosure/" hreflang="en" title={englishOnlyAria}>{t(locale, 'trustDisclosure')}{englishSuffix}</a>。</span>
         ) : (
-          <span class="zfooter__note">{t(locale, 'trustFreeAnswer')} <a href={localizePath(locale, '/disclosure/')}>{t(locale, 'trustDisclosure')}</a>.</span>
+          locale === 'de' ? (
+            <span class="zfooter__note">{t(locale, 'trustFreeAnswer')} <a href={localizePath(locale, '/disclosure/')} hreflang={linkHreflang('/disclosure/')} title={linkTitle('/disclosure/')}>{t(locale, 'trustDisclosure')}{linkSuffix('/disclosure/')}</a>.</span>
+          ) : (
+            <span class="zfooter__note">{t(locale, 'trustFreeAnswer')} <a href={localizePath(locale, '/disclosure/')}>{t(locale, 'trustDisclosure')}</a>.</span>
+          )
         )}
       </details></nav>
 

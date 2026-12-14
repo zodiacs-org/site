@@ -1,0 +1,106 @@
+---
+// The German birth chart calculator (ZOD-519), the first German consumer
+// page. Held: it is built only under PUBLIC_LOCALE_EXPANSION_PREVIEW=de (or
+// =1), always noindex, outside the sitemaps, search and hreflang, until the
+// record in src/data/locale-expansion-publication.json releases it.
+import Base from '../../layouts/Base.astro';
+import LocalizedBirthChart from '../../components/localized/LocalizedBirthChart.astro';
+import birthChartCss from '../../components/localized/LocalizedBirthChart.css?inline';
+import { artPageCard } from '../../lib/og-art-cards.mjs';
+import { isHeldPreview } from '../../lib/locale-expansion/policy.mjs';
+
+const faq = [
+  {
+    q: 'Was ist ein Geburtshoroskop?',
+    a: 'Ein Geburtshoroskop ist eine Karte, die zeigt, wo jeder Planet, von der Erde aus gesehen, im genauen Moment und am genauen Ort deiner Geburt stand. Es nennt deine Sonne, deinen Mond und deinen Aszendenten sowie die Stellungen von Merkur bis Pluto in den zwölf Häusern.',
+  },
+  {
+    q: 'Muss ich meine genaue Geburtszeit kennen?',
+    a: 'Für den Aszendenten und die Häuser ja: Der Aszendent wechselt etwa alle zwei Stunden. Kennst du die Uhrzeit nicht, nehmen wir 12 Uhr mittags Ortszeit als Bezugswert für die Stellungen und lassen Aszendent, Achsen und Häuser weg. Wenn sich Anfang und Ende deines Geburtstags bestätigen lassen, nennen wir dein Mondzeichen, falls der Mond den ganzen Tag in einem Zeichen stand, zeigen beide Mondzeichen, falls er an diesem Tag das Zeichen gewechselt hat, und markieren es sonst als nicht bestätigt. Geburtsurkunde, Krankenhausunterlagen oder deine Familie sind meist die besten Quellen.',
+  },
+  {
+    q: 'Wie genau ist dieser Rechner?',
+    a: 'Die Planetenstellungen werden mit einem astronomischen Rechenkern berechnet und mit Referenzdaten des NASA JPL verglichen, mit einer Abweichung von wenigen Hundertstel Grad. Historische Zeitumstellungen ab 1970 kommen aus der IANA-Zeitzonengeschichte, die dein Browser oder das System deines Geräts mitbringt, frühere aus einer festgelegten Ausgabe der IANA-Datenbank, einschließlich der älteren Einträge, die sie gesondert führt für Orte, deren Uhren später mit denen einer anderen Stadt übereinstimmten, und die ihre Betreuer für weniger zuverlässig halten. Eine Geburt aus der Zeit, bevor der Geburtsort eine gesetzliche Zeit einführte, rechnet mit der mittleren Ortszeit dieses Ortes.',
+  },
+  {
+    q: 'Was passiert mit meinen Geburtsdaten?',
+    a: 'Das ganze Horoskop wird in deinem Browser berechnet; der Rechner nutzt keinen Horoskopdienst auf einem Server, und du brauchst kein Konto. Wenn du ein Horoskop speicherst, bleibt es zuerst auf diesem Gerät. Die freiwillige Synchronisierung lädt gespeicherte Horoskope erst hoch, nachdem du dich angemeldet hast.',
+  },
+  {
+    q: 'Ganzzeichen-Häuser oder Placidus: Was soll ich wählen?',
+    a: 'Das Ganzzeichen-System ist das ältere und am leichtesten zu lesende: Jedes Haus umfasst ein ganzes Zeichen. Placidus ist die verbreitetste moderne Wahl und teilt die Häuser nach der Zeit, die sie zum Aufsteigen brauchen, deshalb sind sie unterschiedlich groß. Probier beide aus: Deine Planeten bewegen sich nicht, nur die Grenzen der Häuser ändern sich.',
+    id: 'houses',
+  },
+];
+
+const jsonLd = [
+  {
+    '@type': 'WebApplication',
+    name: 'Kostenloses Geburtshoroskop',
+    url: 'https://zodiacs.org/de/birth-chart/',
+    applicationCategory: 'LifestyleApplication',
+    operatingSystem: 'Web',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    featureList: 'Sonne, Mond, Aszendent, Planeten von Merkur bis Pluto, wahrer Mondknoten, Ganzzeichen-Häuser und Placidus, Aspekte',
+    inLanguage: 'de',
+    isPartOf: { '@id': 'https://zodiacs.org/#site' },
+  },
+  {
+    '@type': 'FAQPage',
+    inLanguage: 'de',
+    mainEntity: faq.map(({ q, a }) => ({
+      '@type': 'Question',
+      name: q,
+      acceptedAnswer: { '@type': 'Answer', text: a },
+    })),
+  },
+  {
+    // No German home or tools page exists, so the trail is the site and this page.
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Zodiacs.org', item: 'https://zodiacs.org/' },
+      { '@type': 'ListItem', position: 2, name: 'Geburtshoroskop', item: 'https://zodiacs.org/de/birth-chart/' },
+    ],
+  },
+];
+---
+<Base
+  accountSurface
+  clientUi
+  glass
+  title="Geburtshoroskop berechnen: Sonne, Mond und Aszendent | Zodiacs.org"
+  description="Berechne dein Geburtshoroskop kostenlos: Sonne, Mond, Aszendent, Planeten, Häuser und was sie bedeuten. Privat in deinem Browser und klar erklärt."
+  path="/de/birth-chart/"
+  locale="de"
+  image={artPageCard('birth-chart')}
+  imageAlt="Kostenloses Geburtshoroskop, Zodiacs.org"
+  jsonLd={jsonLd}
+  noindex={isHeldPreview('de', '/birth-chart/')}
+>
+  <script slot="head" is:inline>
+    try {
+      var chartShareParams = new URLSearchParams(location.hash.slice(1));
+      if (chartShareParams.has('p') || chartShareParams.has('c')) {
+        document.documentElement.dataset.chartShareReceiver = '';
+        document.addEventListener('DOMContentLoaded', function () {
+          document.querySelectorAll('a[href="/astrofolio/"],a[href^="/registry/"],a[href^="/sdk/"]').forEach(function (element) {
+            if (element.closest('[data-nav], [data-mobile-menu]')) return;
+            var footerWing = element.closest('[data-footer-registry]');
+            (footerWing || element).remove();
+          });
+        }, { once: true });
+      }
+    } catch (error) {}
+  </script>
+  <style slot="head" is:inline>
+    html[data-chart-share-receiver] a[href="/astrofolio/"]:not([data-nav] a, [data-mobile-menu] a),
+    html[data-chart-share-receiver] a[href^="/registry/"],
+    html[data-chart-share-receiver] a[href^="/sdk/"],
+    html[data-chart-share-receiver] .calc__record,
+    html[data-chart-share-receiver] [data-registry-aura-chart-link],
+    html[data-chart-share-receiver] [data-footer-registry] { display: none !important; }
+  </style>
+  <style slot="head" is:inline data-zdx-birth-chart-route set:html={birthChartCss} />
+
+  <LocalizedBirthChart locale="de" faq={faq} />
+</Base>
