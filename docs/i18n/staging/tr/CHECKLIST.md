@@ -38,6 +38,17 @@ names `tr`, nothing under `src/` is touched, and
     `footerCollectNote`)
   - `git status` confirms ONLY files under `docs/i18n/staging/tr/` are added
 
+- [x] Staging validator (ZOD-562): `npm run i18n:staging:check` (or
+  `node scripts/i18n-staging-check.mjs --locale tr`) runs on every staged page
+  and file here, and on `docs/i18n/staging/de/`. It checks dash glyphs, title
+  and description length (60 and 155), the glossary's banned terms, the
+  "X burcu" rule for Terazi, Yay, Kova and Balık, zero "sürgün", H2, FAQ and
+  link parity with the English twin in `src/content/`, and the locked
+  `pairHeadings` and `pairTitle` in `glossary.json` ("Bu çift nasıl işler",
+  "Aşkta", "Nerede sürtüşme çıkar", "Neyle uzun sürer"; "{A} ve {B} burcu
+  uyumu"). Run it before every page batch. Staged pages mirror their twin's
+  path (`pairs/aries-cancer.mdx` against `src/content/pairs/aries-cancer.mdx`).
+
 ## Waiting
 
 - [ ] Keyword Planner volumes filled in `docs/visibility/keywords/tr.csv`

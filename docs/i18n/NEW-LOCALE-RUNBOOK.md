@@ -39,6 +39,10 @@ chooses.
 2. **Write the deck and glossary** natively. A native speaker reads them
    before any page is written (the review recommendation in
    `docs/visibility/samples/REVIEW.md` applies).
+   Every staged page and file is then checked with
+   `npm run i18n:staging:check` (`scripts/i18n-staging-check.mjs`: dashes,
+   title and description length, banned terms, sign-name rules, H2, FAQ and
+   link parity with the English twin, the locked pair headings and title).
 3. **Fonts.** Add the self-hosted subsets the font check names. There are
    no external font hosts.
 4. **R0 foundation.** Add the locale to `LOCALES` and `LOCALE_META` in
