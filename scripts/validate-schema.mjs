@@ -402,4 +402,4 @@ if (failures.length) {
   process.exit(1);
 }
 
-console.log(`validate-schema: OK — ${documentCount} JSON-LD documents, ${nodeCount} graph nodes, ${seenEditorial.size} editorial owners, ${breadcrumbItems.length} breadcrumb items, 0 errors`);
+console.log(`validate-schema: OK — ${documentCount} JSON-LD documents, ${nodeCount} graph nodes, ${seenEditorial.size} editorial owners, 0 errors`);
