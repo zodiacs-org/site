@@ -6,7 +6,7 @@ Reviewer: an AI pass that translated and native-edited the 27 articles from `src
 
 Scope: 27 articles: 10 planets, 12 houses, 5 aspects. Placements and the rest of the Learn set are not part of this batch. Turkish is staging only: nothing here is routed, listed or shown to a reader, and `src/` is untouched.
 
-Verdict: **written in Turkish rather than carried over, and ready for a native read.** Register is informal `sen`, terms follow the glossary (`yöneticilik`, `sürgün`, `yücelim`, `düşüş`, `ev`, `ev girişi`, `Yükselen`, `Alçalan`, `Tepe Noktası`, `Dip Noktası`, `kavuşum`, `sekstil`, `kare`, `üçgen`, `karşıt`, `Satürn dönüşü`), the structure, links and FAQ counts match the English twins, and the places where the English was wrong or too thin were fixed instead of copied (edits 1 to 8 below).
+Verdict: **written in Turkish rather than carried over, and ready for a native read.** Register is informal `sen`, terms follow the glossary (`yöneticilik`, `zarar`, `yücelim`, `düşüş`, `ev`, `ev girişi`, `Yükselen`, `Alçalan`, `Tepe Noktası`, `Dip Noktası`, `kavuşum`, `sekstil`, `kare`, `üçgen`, `karşıt`, `Satürn dönüşü`), the structure, links and FAQ counts match the English twins, and the places where the English was wrong or too thin were fixed instead of copied (edits 1 to 8 below).
 
 ## What was checked on all 27
 
@@ -33,7 +33,7 @@ Verdict: **written in Turkish rather than carried over, and ready for a native r
 | 4 | planets/mercury | retrograde "three times a year" | The site's own station data (`src/data/sky.json`, 2026 to 2030) shows three a year, four in 2029, 20 to 24 days each | "Çoğu yıl üç, bazı yıllar dört kez", "yaklaşık üç hafta (20 ile 24 gün arası)" |
 | 5 | planets/venus | retrograde interval and length | Not stated as a measured figure | "yaklaşık 19 ayda bir, altı hafta kadar" (41 to 43 days in `sky.json`), the 8-year pattern kept |
 | 6 | planets/mars | retrograde length | "a little over two months" | "yaklaşık 80 gün" and "26 ayda bir" (80 to 81 days in `sky.json`) |
-| 7 | planets/sun, moon, venus, jupiter, saturn | "disadvantage" and "difficulty" | One English word hides two dignities, and Turkish has two terms | `sürgün` (detriment) and `düşüş` (fall) on the right signs: Güneş yücelim Koç, sürgün Kova, düşüş Terazi; Ay yücelim Boğa, sürgün Oğlak, düşüş Akrep; Venüs yücelim Balık, sürgün Koç ve Akrep, düşüş Başak; Jüpiter yücelim Yengeç, sürgün İkizler ve Başak, düşüş Oğlak; Satürn yücelim Terazi, sürgün Yengeç ve Aslan, düşüş Koç; Mars yücelim Oğlak |
+| 7 | planets/sun, moon, venus, jupiter, saturn | "disadvantage" and "difficulty" | One English word hides two dignities, and Turkish has two terms | `zarar` (detriment) and `düşüş` (fall) on the right signs: Güneş yücelim Koç, zarar Kova, düşüş Terazi; Ay yücelim Boğa, zarar Oğlak, düşüş Akrep; Venüs yücelim Balık, zarar Koç ve Akrep, düşüş Başak; Jüpiter yücelim Yengeç, zarar İkizler ve Başak, düşüş Oğlak; Satürn yücelim Terazi, zarar Yengeç ve Aslan, düşüş Koç; Mars yücelim Oğlak |
 | 8 | planets/saturn | fall not named | The English never names Saturn's fall | "Koç'ta düşüşte" added |
 
 ## Edits that changed the register or a risky image
