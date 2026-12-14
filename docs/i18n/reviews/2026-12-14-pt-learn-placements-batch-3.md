@@ -118,8 +118,7 @@ Needs an owner decision (positioning and child rules, `AGENTS.md`):
   `src/data/learn-translations.json`, add the `/pt/learn/placements/[slug]`
   route, remove `draft: true`, and set `published` and `updated` to the release
   date (all files still carry the drafting date, 2026-11-15, like the French batch).
-- **Links to check at release.** `Uranus in Virgo` links
-  `/learn/glossary/#placement` (no Portuguese glossary exists, so it opens the
-  English one). Every other link points at Portuguese pages
+- **Links to check at release.** Every link points at Portuguese pages
   (`/pt/learn/planets/{uranus,neptune,pluto}/`, `/pt/{sign}/`, `/pt/birth-chart/`)
-  that must exist by then.
+  that must exist by then. The one English glossary link in Uranus in Virgo
+  was removed in review, so no link points at English.
