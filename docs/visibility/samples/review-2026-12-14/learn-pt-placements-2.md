@@ -151,3 +151,13 @@ These files stay `draft: true` so `main` builds without them until the Portugues
 4. A native Brazilian Portuguese read of the list above, before the pages go out.
 
 Nothing in this job changes the English pages, the Portuguese rising pages, `learn-translations.json`, any route, or any generated file.
+
+## Build and test results (2026-12-14, node 22, this branch on `origin/main` 399aa39c9)
+
+| Command | Result |
+|---|---|
+| `npm ci` | passed |
+| `npm run build` | passed (content schema accepted all 36 files; no Portuguese placement page is built while they are drafts) |
+| `npm run check` | passed: 0 errors, 0 warnings |
+| `node scripts/check-dist.mjs` | passed: 5825 HTML files, registry intact |
+| `npm test` | 12,314 passed, 4 failed in 2 files. The same 4 fail on a clean checkout of `origin/main` here: 3 in `tests/returns-worked-examples.test.ts` (they read git history, and this container's clone is shallow) and 1 in `scripts/github-actions-trust-contract.test.mjs` (an extra `environ` file in this sandbox's copy). Not caused by this change, which only adds content files and this note. CI on the pull request is the real verdict |
