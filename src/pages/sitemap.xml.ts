@@ -1419,6 +1419,16 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_PERIOD_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-13');
   }
+  // The Spanish, Portuguese, French and Italian new Moon of 2027-01-07 and full Moon of 2027-01-22 were released
+  // (ZOD-493, 2026-12-14). The released 2026-12-24 full Moon pages change with them: their next full Moon link goes to
+  // the translated 2027-01-22 page, and the review's copy fixes reach the Portuguese breadcrumb, the French spacing,
+  // reading and calendar link, and the Italian reading. The full Moon calendars still link the English Moon pages.
+  const LOCALIZED_MOON_RELEASE_PAGES = new Set(['es', 'pt', 'fr', 'it'].flatMap((locale) => [
+    `/${locale}/new-moon/2027-01-07/`, `/${locale}/full-moon/2027-01-22/`, `/${locale}/full-moon/2026-12-24/`,
+  ]));
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_MOON_RELEASE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-14');
+  }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.
   // Dated here, after making localized copies, so the guides' own dates (and the English guides' dateModified) stay.
