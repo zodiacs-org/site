@@ -2,12 +2,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LEARN_HUB_COPY, LEARN_HUB_SECTIONS } from './learn-hubs';
 import { learnLink } from './learn-links';
-import { LEARN_TRANSLATION_LOCALES, translatedLearnPaths } from './learn-translations';
+import { LEARN_HUB_FIRST_PUBLISHED } from './editorial-metadata.mjs';
+import { LEARN_TRANSLATION_LOCALES, learnHubLocales, translatedLearnPaths } from './learn-translations';
 
 /**
  * ZOD-515: the Spanish, Portuguese, French and Italian Learn hubs. Each
  * language has all four, in its own words, and a hub row links to the
- * translated article only where learn-translations.json lists it.
+ * translated article only where learn-translations.json lists it. A
+ * language's hubs go live with its first published article; until then the
+ * catch-all answers their addresses and every link goes to the English hub.
  */
 const root = new URL('../../', import.meta.url);
 
@@ -25,16 +28,24 @@ function strings(locale: (typeof LEARN_TRANSLATION_LOCALES)[number]): string[] {
 }
 
 describe('translated Learn hubs (ZOD-515)', () => {
-  it('has a route for each of the four hubs in each language, drawn by the shared component', () => {
+  it('goes live in a language with its first published article, all four hubs together', () => {
+    // Spanish has published articles; Portuguese, French and Italian have drafts only.
+    expect(learnHubLocales()).toEqual(LEARN_TRANSLATION_LOCALES.filter((locale) => translatedLearnPaths(locale).length > 0));
+    expect(learnHubLocales()).toEqual(['es']);
     for (const locale of LEARN_TRANSLATION_LOCALES) {
-      for (const section of LEARN_HUB_SECTIONS) {
-        const route = new URL(`src/pages/${locale}/learn/${section}/index.astro`, root);
-        expect(existsSync(route), `${locale}/${section}`).toBe(true);
-        expect(readFileSync(route, 'utf8')).toContain(`<LocalizedLearnHub locale="${locale}" section="${section}" />`);
-      }
-      // The catch-all no longer answers the hubs with its "not translated yet" page.
+      const route = readFileSync(new URL(`src/pages/${locale}/learn/[section]/index.astro`, root), 'utf8');
+      expect(route).toContain(`learnHubLocales().includes('${locale}') ? LEARN_TRANSLATION_SECTIONS.map(`);
+      expect(route).toContain(`<LocalizedLearnHub locale="${locale}" section={section} />`);
+      for (const section of LEARN_HUB_SECTIONS) expect(existsSync(new URL(`src/pages/${locale}/learn/${section}/index.astro`, root))).toBe(false);
+      // Until then the catch-all answers the hub addresses with its "not translated yet" page.
       const fallback = readFileSync(new URL(`src/pages/${locale}/[...slug].astro`, root), 'utf8');
-      for (const section of LEARN_HUB_SECTIONS) expect(fallback).not.toContain(`['learn', '${section}']`);
+      expect(fallback).toContain(`...(learnHubLocales().includes('${locale}') ? [] : LEARN_TRANSLATION_SECTIONS.map((section) => ['learn', section])),`);
+    }
+  });
+
+  it(`dates each live language's hubs from its first publication`, () => {
+    for (const locale of learnHubLocales()) {
+      expect(LEARN_HUB_FIRST_PUBLISHED, `${locale}: record its hubs' first-publication date`).toHaveProperty(locale);
     }
   });
 
@@ -66,8 +77,12 @@ describe('translated Learn hubs (ZOD-515)', () => {
     expect(translatedLearnPaths('es', 'planets')).toContain('/learn/planets/sun/');
     expect(learnLink('es', '/learn/planets/sun/', 'Sol')).toEqual({ href: '/es/learn/planets/sun/', attrs: {}, english: false });
     for (const locale of LEARN_TRANSLATION_LOCALES) {
+      const live = learnHubLocales().includes(locale);
       for (const section of LEARN_HUB_SECTIONS) {
-        expect(learnLink(locale, `/learn/${section}/`, 'hub')).toMatchObject({ href: `/${locale}/learn/${section}/`, english: false });
+        // A hub not yet live in this language links to the English hub, tagged as English.
+        expect(learnLink(locale, `/learn/${section}/`, 'hub')).toMatchObject(
+          live ? { href: `/${locale}/learn/${section}/`, english: false } : { href: `/learn/${section}/`, english: true },
+        );
       }
       const listed = translatedLearnPaths(locale);
       const english = ['/learn/placements/pluto-in-leo/', '/learn/aspects/trine/'].find((path) => !listed.includes(path));

@@ -28,3 +28,17 @@ export function translatedLearnPaths(locale: LearnTranslationLocale, section?: L
   const paths = learnTranslations[locale];
   return section ? paths.filter((path) => path.startsWith(`/learn/${section}/`)) : paths;
 }
+
+/** The English path of a Learn hub: /learn/{section}/. */
+export const LEARN_HUB_PATH = /^\/learn\/(planets|houses|placements|aspects)\/$/u;
+
+/**
+ * The locales whose four Learn hubs are live: those with at least one
+ * published translated article. A locale's hubs go live with its first
+ * article, so a hub never lists only English pages; until then the hub
+ * routes, hreflang and the sitemap leave that locale out, and links to a hub
+ * go to the English one.
+ */
+export function learnHubLocales(): LearnTranslationLocale[] {
+  return LEARN_TRANSLATION_LOCALES.filter((locale) => learnTranslations[locale].length > 0);
+}

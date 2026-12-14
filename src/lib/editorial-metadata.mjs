@@ -6,8 +6,18 @@
  * got back the space before its count of combinations on December 1.
  * No reliable first-publication receipt is available for these pages.
  */
+import learnTranslations from '../data/learn-translations.json' with { type: 'json' };
+
 const animals = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'goat', 'monkey', 'rooster', 'dog', 'pig'];
 const locales = ['en', 'es', 'pt', 'fr', 'it'];
+/**
+ * The translated Learn hubs (ZOD-515) go live in a language with its first published Learn article
+ * (src/data/learn-translations.json), all four together; until then the language has none to date.
+ * Record each language's first-publication date here in the change that lists its first article:
+ * src/lib/learn-hubs.test.ts fails while a live language has none.
+ */
+export const LEARN_HUB_FIRST_PUBLISHED = Object.freeze({ es: '2026-12-14' });
+const liveLearnHubLocales = locales.filter((locale) => locale !== 'en' && learnTranslations[locale]?.length > 0);
 export const EDITORIAL_METADATA = Object.freeze(Object.fromEntries([
   ...[
     // The cover's painting gave way to the labelled chart wheel on 2026-11-30, and
@@ -18,10 +28,10 @@ export const EDITORIAL_METADATA = Object.freeze(Object.fromEntries([
     ['/learn/aspects/', '2026-10-25'],
     ['/learn/placements/', '2026-12-01'],
   ].map(([path, modified]) => [path, Object.freeze({ type: 'CollectionPage', modified })]),
-  // The Spanish, Portuguese, French and Italian Learn hubs, first published 2026-12-14 (ZOD-515).
-  ...locales.filter((locale) => locale !== 'en').flatMap((locale) => ['planets', 'houses', 'placements', 'aspects'].map((section) => [
+  // The translated Learn hubs (ZOD-515), in each language that has published a Learn article.
+  ...liveLearnHubLocales.flatMap((locale) => ['planets', 'houses', 'placements', 'aspects'].map((section) => [
     `/${locale}/learn/${section}/`,
-    Object.freeze({ type: 'CollectionPage', modified: '2026-12-14' }),
+    Object.freeze({ type: 'CollectionPage', modified: LEARN_HUB_FIRST_PUBLISHED[locale] ?? '2026-12-14' }),
   ])),
   ...locales.flatMap((locale) => ['', ...animals.map((animal) => `${animal}/`)].map((suffix) => [
     `${locale === 'en' ? '' : `/${locale}`}/learn/chinese-zodiac/${suffix}`,

@@ -8,7 +8,7 @@ import {
 import { clientUiMessage } from './ui/client';
 import { serverUiMessage } from './ui/server';
 import type { UiKey } from './ui/schema';
-import { learnTranslations } from '../learn-translations';
+import { LEARN_HUB_PATH, learnTranslations } from '../learn-translations';
 
 export {
   DEFAULT_LOCALE,
@@ -176,10 +176,8 @@ function isLocalizedBirthdayPath(path: string): boolean {
 
 /**
  * Rising-sign profiles, the four sky-calendar hubs, the 78 compatibility
- * pairs, Your 2027 sky, the Moon journal, the sign-season hub with its
- * twelve season pages and the four Learn hubs (planets, houses, placements
- * and aspects; their articles are released one by one, below) are
- * translated for es, pt, fr and it (the same set as
+ * pairs, Your 2027 sky, the Moon journal and the sign-season hub with its
+ * twelve season pages are translated for es, pt, fr and it (the same set as
  * PROGRAMMATIC_ROUTE_LOCALES); Russian links to the English pages.
  *
  * Answered on the server only: every link to these pages is server-rendered,
@@ -198,8 +196,7 @@ function isTranslatedFamilyPath(path: string): boolean {
   }
   const season = /^\/seasons\/([a-z]+)\/$/.exec(path)?.[1];
   if (season) return SIGN_SLUGS.includes(season);
-  return /^\/(?:full-moon-calendar|eclipses|mercury-retrograde|retrogrades|your-2027-sky|moon-journal|seasons)\/$/.test(path)
-    || /^\/learn\/(?:planets|houses|placements|aspects)\/$/.test(path);
+  return /^\/(?:full-moon-calendar|eclipses|mercury-retrograde|retrogrades|your-2027-sky|moon-journal|seasons)\/$/.test(path);
 }
 
 /**
@@ -227,12 +224,16 @@ function withExpansion(
  * is published one language at a time, so each path carries its own locale
  * list: English plus every locale that has the translation. The routes under
  * src/pages/{locale}/learn/ assert the list matches the published entries.
+ * The four Learn hubs (planets, houses, placements, aspects) go live in a
+ * locale with its first published article, all four together, and stay out
+ * of that locale while its list is empty (learnHubLocales).
  * Answered on the server only, like isTranslatedFamilyPath.
  */
 function translatedLearnLocales(path: string): readonly Locale[] | undefined {
   if (!import.meta.env.SSR) return undefined;
+  const hub = LEARN_HUB_PATH.test(path);
   const locales = (Object.entries(learnTranslations) as [Locale, readonly string[]][])
-    .filter(([, paths]) => paths.includes(path))
+    .filter(([, paths]) => (hub ? paths.length > 0 : paths.includes(path)))
     .map(([locale]) => locale);
   return locales.length ? [DEFAULT_LOCALE, ...locales] : undefined;
 }
