@@ -1,8 +1,10 @@
 /**
  * The Spanish, Portuguese, French and Italian Learn index (/{locale}/learn/):
- * its words (ZOD-527). The pages are src/pages/{locale}/learn/index.astro, all
- * drawn by src/components/learn/LocalizedLearnIndex.astro on the English
+ * its words (ZOD-527). The pages are src/pages/{locale}/learn/[...index].astro,
+ * all drawn by src/components/learn/LocalizedLearnIndex.astro on the English
  * index's layout (src/pages/learn/index.astro, src/styles/learn-index.css).
+ * A language's index goes live with its four hubs and its first published
+ * article (learnHubLocales in src/lib/learn-translations.ts).
  * The hubs' own names (Los planetas, Las doce casas...) come from
  * src/lib/learn-hubs.ts, so a hub is called the same thing on both pages.
  */

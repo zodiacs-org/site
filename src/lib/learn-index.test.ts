@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LEARN_INDEX_COPY, type LearnIndexCopy } from './learn-index';
 import { LEARN_HUB_COPY } from './learn-hubs';
-import { LEARN_TRANSLATION_LOCALES } from './learn-translations';
+import { LEARN_TRANSLATION_LOCALES, learnHubLocales } from './learn-translations';
 import { alternatePathEntries, localizePath } from './i18n';
 import type { Element, Modality } from './signs';
 
@@ -32,25 +32,28 @@ function strings(copy: LearnIndexCopy): string[] {
 }
 
 describe('translated Learn index (ZOD-527)', () => {
-  it('has a route in each language, drawn by the shared component, and no "not translated yet" page in its place', () => {
+  it('goes live with the language\'s Learn hubs, drawn by the shared component, the catch-all answering until then', () => {
     for (const locale of LEARN_TRANSLATION_LOCALES) {
-      const route = new URL(`src/pages/${locale}/learn/index.astro`, root);
-      expect(existsSync(route), locale).toBe(true);
-      expect(readFileSync(route, 'utf8')).toContain(`<LocalizedLearnIndex locale="${locale}" />`);
+      expect(existsSync(new URL(`src/pages/${locale}/learn/index.astro`, root)), locale).toBe(false);
+      const route = readFileSync(new URL(`src/pages/${locale}/learn/[...index].astro`, root), 'utf8');
+      expect(route).toContain(`return learnHubLocales().includes('${locale}') ? [{ params: { index: undefined } }] : [];`);
+      expect(route).toContain(`<LocalizedLearnIndex locale="${locale}" />`);
       const fallback = readFileSync(new URL(`src/pages/${locale}/[...slug].astro`, root), 'utf8');
-      expect(fallback).not.toContain("['learn'],");
+      expect(fallback).toContain(`const learnPages = learnHubLocales().includes('${locale}')\n    ? []\n    : [['learn'], `);
     }
   });
 
-  it('links /learn/ in the reader\'s language and lists the five languages as alternates', () => {
+  it('links /learn/ in the reader\'s language once it is live, and lists only live languages as alternates', () => {
+    // Spanish is live; Portuguese, French and Italian join automatically with their first listed article.
+    expect(learnHubLocales()).toEqual(['es']);
     for (const locale of LEARN_TRANSLATION_LOCALES) {
-      expect(localizePath(locale, '/learn/')).toBe(`/${locale}/learn/`);
+      expect(localizePath(locale, '/learn/')).toBe(learnHubLocales().includes(locale) ? `/${locale}/learn/` : '/learn/');
     }
     // Russian has no Learn index of its own: its link stays on the English page.
     expect(localizePath('ru', '/learn/')).toBe('/learn/');
-    expect(alternatePathEntries('/it/learn/').map(({ href }) => href)).toEqual([
-      '/learn/', '/es/learn/', '/pt/learn/', '/fr/learn/', '/it/learn/',
-    ]);
+    const live = ['/learn/', ...learnHubLocales().map((locale) => `/${locale}/learn/`)];
+    expect(alternatePathEntries('/es/learn/').map(({ href }) => href)).toEqual(live);
+    expect(alternatePathEntries('/learn/').map(({ href }) => href)).toEqual(live);
   });
 
   it('writes every line in its own words, with no dashes, the site name at the end of the title and a short description', () => {

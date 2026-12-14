@@ -1,20 +1,29 @@
 import { describe, expect, it } from 'vitest';
+import learnTranslations from '../src/data/learn-translations.json' with { type: 'json' };
 import { EDITORIAL_METADATA, editorialDates, editorialMetadata } from '../src/lib/editorial-metadata.mjs';
 import { editorialGraphErrors, editorialSitemapErrors } from './editorial-metadata-checks.mjs';
 
+// The translated Learn index (ZOD-527) and hubs (ZOD-515) are live, five to a language, in each language with a
+// published article.
+const hubLocales = Object.entries(learnTranslations).filter(([, paths]) => paths.length > 0).map(([locale]) => `/${locale}`);
+const total = 96 + hubLocales.length * 5;
+
 describe('editorial metadata ownership', () => {
-  it('bounds the repair to five English collections, their 20 translated pages, 65 five-locale articles and the 26 Chinese editions', () => {
+  it('bounds the repair to five English collections, their live translated hubs, 65 five-locale articles and the 26 Chinese editions', () => {
     const entries = Object.entries(EDITORIAL_METADATA);
-    expect(entries).toHaveLength(116);
+    expect(hubLocales).toEqual(['/es']);
+    expect(entries).toHaveLength(total);
     expect(entries.filter(([, x]) => x.type === 'CollectionPage').map(([path]) => path).sort()).toEqual([
-      ...['/es', '/fr', '/it', '/pt'].flatMap((locale) => ['', 'aspects/', 'houses/', 'placements/', 'planets/'].map((section) => `${locale}/learn/${section}`)),
+      ...hubLocales.flatMap((locale) => ['', 'aspects/', 'houses/', 'placements/', 'planets/'].map((section) => `${locale}/learn/${section}`)),
       '/learn/', '/learn/aspects/', '/learn/houses/', '/learn/placements/', '/learn/planets/',
     ].sort());
-    // The translated Learn hubs (ZOD-515) and the Learn index (ZOD-527) were first published on 2026-12-14.
-    for (const locale of ['/es', '/pt', '/fr', '/it']) {
-      for (const section of ['', 'planets/', 'houses/', 'placements/', 'aspects/']) {
-        expect(editorialMetadata(`${locale}/learn/${section}`)).toEqual({ type: 'CollectionPage', modified: '2026-12-14' });
-      }
+    // The Spanish Learn index and hubs were first published on 2026-12-14.
+    for (const section of ['', 'planets/', 'houses/', 'placements/', 'aspects/']) {
+      expect(editorialMetadata(`/es/learn/${section}`)).toEqual({ type: 'CollectionPage', modified: '2026-12-14' });
+    }
+    for (const locale of ['/pt', '/fr', '/it'].filter((locale) => !hubLocales.includes(locale))) {
+      expect(EDITORIAL_METADATA[`${locale}/learn/planets/`]).toBeUndefined();
+      expect(EDITORIAL_METADATA[`${locale}/learn/`]).toBeUndefined();
     }
     for (const locale of ['', '/es', '/pt', '/fr', '/it']) {
       const articles = entries.filter(([path, x]) => path.startsWith(`${locale}/learn/chinese-zodiac/`) && x.type === 'Article');
@@ -65,11 +74,11 @@ describe('editorial metadata ownership', () => {
     expect(editorialGraphErrors(path, [{ ...article, dateModified: '2026-09-06T00:00:00.000Z' }])).not.toEqual([]);
   });
 
-  it('requires all 116 sitemap dates and rejects missing, duplicate or stale entries', () => {
+  it('requires every sitemap date and rejects missing, duplicate or stale entries', () => {
     const xml = Object.entries(EDITORIAL_METADATA).map(([path, x]) => `<url><loc>https://zodiacs.org${path}</loc><lastmod>${x.modified}</lastmod></url>`).join('');
     expect(editorialSitemapErrors(xml)).toEqual([]);
     expect(editorialSitemapErrors(xml.replace('<lastmod>2026-10-16</lastmod>', '<lastmod>2026-08-23</lastmod>'))).not.toEqual([]);
     expect(editorialSitemapErrors(xml.replace(/<url>.*?<\/url>/u, ''))).not.toEqual([]);
-    expect(editorialSitemapErrors(xml + xml)).toHaveLength(116);
+    expect(editorialSitemapErrors(xml + xml)).toHaveLength(total);
   });
 });

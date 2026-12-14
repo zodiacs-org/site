@@ -1553,12 +1553,11 @@ const sitemapPolicy = {
     + indexedRegistryResearchPaths.size + developerGuidePaths.size
     // Localized pages of the 2026-11 locale expansion, once their families are released.
     + expansionPublishedPaths.size
-    // +20 for the Spanish, Portuguese, French and Italian Learn index (ZOD-527) and its four hubs
-    // (planets, houses, placements, aspects; ZOD-515).
-    + 20
-    // + one page per translated Learn article per locale (src/data/learn-translations.json).
+    // + one page per translated Learn article per locale (src/data/learn-translations.json), and the Learn
+    // index (ZOD-527) with its four hubs (planets, houses, placements, aspects; ZOD-515) in each locale that
+    // has published one.
     + Object.values(JSON.parse(await readFile(resolve(repo, 'src/data/learn-translations.json'), 'utf8')))
-      .reduce((sum, paths) => sum + paths.length, 0),
+      .reduce((sum, paths) => sum + paths.length + (paths.length ? 5 : 0), 0),
   // 78 pairs in English and in es, pt, fr and it.
   compatibilityPairs: 390,
   birthdays: 366,

@@ -32,7 +32,7 @@ import {
 } from '../lib/seo-lastmod';
 import { dailyEditions } from '../lib/return-visits/chart-of-day';
 import { SIGNS } from '../lib/signs';
-import { learnTranslations } from '../lib/learn-translations';
+import { learnHubLocales, learnTranslations } from '../lib/learn-translations';
 import { pairAngle } from '../lib/pair-angle';
 import birthdayFactsData from '../data/birthdays.json';
 import { BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged, birthdayPaintingDates } from '../lib/birthday-degrees';
@@ -1572,18 +1572,31 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of localizedUrls) {
     if (url.loc === '/es/learn/placements/moon-in-scorpio/') url.lastmod = laterDate(url.lastmod, '2026-12-13');
   }
-  // The translated Learn hubs went live (ZOD-515): every translated Learn article's hub crumb and "all" link now go to
-  // its language's hub, and a link to an article not yet translated goes to the English page, tagged as English, in
-  // place of the "not translated yet" page. The pair pages whose angle plate points to the aspects hub (signs one or
-  // five apart) show that link in es, pt, fr and it now that the hub is translated (src/components/compat/PairAnglePlate.astro).
-  // The new hubs date themselves from src/lib/editorial-metadata.mjs.
+  // The Spanish Mercury and Mars placements (ZOD-500, the 2026-12-14 edition this change was built with) are new
+  // pages and take their English twins' dates, which the twins can gain after the localized copies are made (the
+  // Mercury twins' retrograde card reads "through 2030" from 2026-11-07, as the Spanish card does). On the Spanish
+  // Sun and Moon placements already live, the Mercury and Mars chips under "Más en {signo}" now reach those Spanish
+  // pages in place of the English ones.
+  const placementTwinDates = new Map(urls.map((url) => [url.loc, url.lastmod]));
+  for (const url of localizedUrls) {
+    const twinDate = placementTwinDates.get(/^\/es(\/learn\/placements\/(?:mercury|mars)-in-[a-z]+\/)$/u.exec(url.loc)?.[1] ?? '');
+    if (url.lastmod && twinDate) url.lastmod = laterDate(url.lastmod, twinDate);
+    if (/^\/es\/learn\/placements\/(?:sun|moon)-in-[a-z]+\/$/u.test(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-14');
+  }
+  // The translated Learn hubs went live (ZOD-515) in each language that has published a Learn article (Spanish on
+  // 2026-12-14): every translated Learn article's hub crumb and "all" link now go to its language's hub, and a link
+  // to an article not yet translated goes to the English page, tagged as English, in place of the "not translated
+  // yet" page. The pair pages whose angle plate points to the aspects hub (signs one or five apart) show that link
+  // in those languages now that the hub is translated (src/components/compat/PairAnglePlate.astro). The new hubs
+  // date themselves from src/lib/editorial-metadata.mjs. A language whose first batch publishes later dates its
+  // pages in the change that lists it.
   const LEARN_HUB_LINK_PAGES = new Set([
     ...(Object.entries(learnTranslations) as [string, readonly string[]][])
       .flatMap(([locale, paths]) => paths.map((path) => `/${locale}${path}`)),
     ...pairs.flatMap((pair) => {
       const [a, b] = pair.data.signs;
       return pairAngle(a, b).learn.href === '/learn/aspects/'
-        ? ['es', 'pt', 'fr', 'it'].map((locale) => `/${locale}/compatibility/${pair.id}/`)
+        ? learnHubLocales().map((locale) => `/${locale}/compatibility/${pair.id}/`)
         : [];
     }),
   ]);

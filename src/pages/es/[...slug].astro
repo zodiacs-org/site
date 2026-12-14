@@ -1,14 +1,20 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import { translatedLearnPaths } from '../../lib/learn-translations';
+import { LEARN_TRANSLATION_SECTIONS, learnHubLocales, translatedLearnPaths } from '../../lib/learn-translations';
 
 export async function getStaticPaths() {
   const learn = await getCollection('learn', ({ data }) => !data.draft);
 
-  // The Learn index and its four hubs are translated: src/pages/es/learn/index.astro and
-  // src/pages/es/learn/{planets,houses,placements,aspects}/index.astro.
-  const staticSlugs: string[][] = [];
+  // The Learn index and its four hubs are translated once this language publishes its first article
+  // (learnHubLocales): src/pages/es/learn/[...index].astro and src/pages/es/learn/[section]/index.astro.
+  // Until then they stay here.
+  const learnPages = learnHubLocales().includes('es')
+    ? []
+    : [['learn'], ...LEARN_TRANSLATION_SECTIONS.map((section) => ['learn', section])];
+  const staticSlugs = [
+    ...learnPages,
+  ];
 
   const dynamicSlugs = [
     // Compatibility pairs are translated: src/pages/es/compatibility/[pair]/index.astro.

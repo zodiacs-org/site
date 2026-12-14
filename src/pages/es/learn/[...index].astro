@@ -1,0 +1,12 @@
+---
+// The Learn index in this language: words in src/lib/learn-index.ts, layout shared with src/pages/learn/index.astro.
+// It goes live with the language's first published article, with the four hubs (learnHubLocales); until then
+// src/pages/es/[...slug].astro answers its address. A rest parameter, so the route can build no page at all.
+import LocalizedLearnIndex from '../../../components/learn/LocalizedLearnIndex.astro';
+import { learnHubLocales } from '../../../lib/learn-translations';
+
+export function getStaticPaths() {
+  return learnHubLocales().includes('es') ? [{ params: { index: undefined } }] : [];
+}
+---
+<LocalizedLearnIndex locale="es" />

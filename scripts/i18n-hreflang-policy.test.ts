@@ -14,11 +14,16 @@ for (const [locale, paths] of Object.entries(learnTranslations)) {
 const learnPages = (locale: string) => [...learnLocales.values()]
   .filter((locales) => locale === 'en' || locales.includes(locale))
   .reduce((sum, locales) => sum + locales.length + 1, 0);
+// The Learn index (ZOD-527) and its four hubs (ZOD-515) are live in English and each language with a published
+// article: each live page carries a block for each of those languages.
+const hubLocales = Object.entries(learnTranslations).filter(([, paths]) => paths.length > 0).map(([locale]) => locale);
+const hubBlocks = (locale: string) => (hubLocales.length && (locale === 'en' || hubLocales.includes(locale)) ? 5 * (hubLocales.length + 1) : 0);
 import {
   ABSENT_LOCALES,
   ACTIVE_HREFLANGS,
   HREFLANG_LOCALE_POLICY,
   INACTIVE_HREFLANGS,
+  LEARN_HUB_LOCALES,
   STAGED_NOINDEX_LOCALES,
   X_DEFAULT_HREFLANG,
   expansionBlockDeltas,
@@ -42,7 +47,7 @@ describe('hreflang release policy', () => {
     expect(STAGED_NOINDEX_LOCALES).toEqual([]);
     expect(ABSENT_LOCALES).toEqual(['ar']);
     expect(X_DEFAULT_HREFLANG).toEqual({
-      hreflang: 'x-default', locale: 'en', expectedBlocks: 1224 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnPages('en') + 5 * 5 + (released['x-default'] ?? 0),
+      hreflang: 'x-default', locale: 'en', expectedBlocks: 1224 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnPages('en') + hubBlocks('en') + (released['x-default'] ?? 0),
     });
     expect(hreflangRouteFamily('/fr/tools/')).toBe('core');
     expect(hreflangRouteFamily('/birthday/february-29/')).toBe('birthday');
@@ -56,16 +61,18 @@ describe('hreflang release policy', () => {
     expect(hreflangRouteFamily('/compatibility/leo-aries/')).toBe(null);
     expect(hreflangRouteFamily('/es/learn/planets/sun/')).toBe('learn-article');
     expect(hreflangRouteFamily('/learn/aspects/square/')).toBe(null);
-    // The Learn index and its four hubs are translated for es, pt, fr and it (ZOD-515, ZOD-527), whatever their
-    // articles' batches.
-    expect(hreflangRouteFamily('/pt/learn/placements/')).toBe('learn-hub');
-    expect(hreflangRouteFamily('/fr/learn/')).toBe('learn-hub');
-    for (const hub of ['/learn/', '/es/learn/', '/learn/planets/', '/learn/houses/', '/learn/placements/', '/it/learn/aspects/']) {
-      expect([...expectedHreflangsForPath(hub)]).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);
+    // The four Learn hubs go live in a language with its first published article (ZOD-515): Spanish now;
+    // Portuguese, French and Italian stay out until their first batch is listed.
+    expect(hubLocales).toEqual(['es']);
+    expect(LEARN_HUB_LOCALES).toEqual(hubLocales);
+    expect(hreflangRouteFamily('/es/learn/placements/')).toBe('learn-hub');
+    for (const hub of ['/learn/', '/es/learn/', '/learn/planets/', '/learn/houses/', '/learn/placements/', '/es/learn/aspects/']) {
+      expect([...expectedHreflangsForPath(hub)]).toEqual(['en', 'es', 'x-default']);
     }
-    expect(alternatePathEntries('/fr/learn/houses/').map(({ href }) => href)).toEqual([
-      '/learn/houses/', '/es/learn/houses/', '/pt/learn/houses/', '/fr/learn/houses/', '/it/learn/houses/',
-    ]);
+    expect(alternatePathEntries('/es/learn/houses/').map(({ href }) => href)).toEqual(['/learn/houses/', '/es/learn/houses/']);
+    // The Learn index follows the same gate (ZOD-527): no French, Portuguese or Italian alternate until their first article.
+    expect(alternatePathEntries('/learn/').map(({ href }) => href)).toEqual(['/learn/', '/es/learn/']);
+    expect(hreflangRouteFamily('/fr/learn/')).toBe('learn-hub');
     expect(expectedHreflangsForPath('/learn/planets/sun/')).toEqual(new Set(['en', 'es', 'x-default']));
     expect(hreflangRouteFamily('/compatibility/invite/')).toBe('core');
     // Your 2027 sky, the Moon journal and the sign seasons: es, pt, fr and it; Russian links to the English pages.
@@ -113,10 +120,10 @@ describe('hreflang release policy', () => {
     // Fourteen daily families, four sharing tools, three indexed return tools, twelve rising-sign profiles in
     // five languages, four sky calendars in five languages, the Chinese zodiac guide's 13 pages in its two
     // Chinese editions, the 15 pages of Your 2027 sky, the Moon journal and the sign seasons in five
-    // languages, the Learn index and its four hubs in five languages, and owner-approved dated editions.
-    expect(HREFLANG_LOCALE_POLICY.find(({ locale }) => locale === 'en')?.expectedBlocks).toBe(569 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnPages('en') + 5 * 5 + (released.en ?? 0));
-    expect(HREFLANG_LOCALE_POLICY.find((entry) => entry.locale === 'es')?.expectedBlocks).toBe(203 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnPages('es') + 5 * 5 + (released.es ?? 0));
-    expect(HREFLANG_LOCALE_POLICY.find((entry) => entry.locale === 'pt')?.expectedBlocks).toBe(203 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnPages('pt') + 5 * 5 + (released['pt-BR'] ?? 0));
+    // languages, the four Learn hubs in each live language, and owner-approved dated editions.
+    expect(HREFLANG_LOCALE_POLICY.find(({ locale }) => locale === 'en')?.expectedBlocks).toBe(569 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnPages('en') + hubBlocks('en') + (released.en ?? 0));
+    expect(HREFLANG_LOCALE_POLICY.find((entry) => entry.locale === 'es')?.expectedBlocks).toBe(203 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnPages('es') + hubBlocks('es') + (released.es ?? 0));
+    expect(HREFLANG_LOCALE_POLICY.find((entry) => entry.locale === 'pt')?.expectedBlocks).toBe(203 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnPages('pt') + hubBlocks('pt') + (released['pt-BR'] ?? 0));
   });
 });
 
