@@ -46,8 +46,17 @@ kept where possible:
 - Nearly a guarantee (aries-gemini): "neredeyse söz demektir".
 - Stakes (aries-libra): rephrased around small matters.
 - Some money images were kept because they are not on the banned list
-  (faiz, fatura, para birimi, akçe). A reviewer may prefer to drop them for
-  the consumer register: aries-taurus, cancer-leo, gemini-libra.
+  (fatura, para birimi, akçe, and "faiz" in gemini-libra). The "with interest"
+  clause in aries-taurus was dropped after independent review. A reviewer may
+  prefer to drop the rest for the consumer register: cancer-leo, gemini-libra.
+
+## Sign-name rule (glossary "burcu required")
+
+Terazi, Yay, Kova and Balık always carry "burcu" or "burçları" in titles, meta
+descriptions and at first mention (also link text context), since they are
+everyday words. Titles use the shared "{A} ve {B} burcu uyumu" pattern, and the
+14 descriptions that named one of them bare now read "{A} ve {B} burçları".
+Checked on all 39 files with zero bare cases.
 
 ## Per-file notes for the native reviewer
 
@@ -103,7 +112,7 @@ Doubtful idioms, changed images and English phrase to Turkish choices.
 
 ### aries-taurus
 
-- "no-questions fund" -> "hesap sorulmayan bir harçlık payı"; "bill for grievances monthly ... with interest" -> "faturasını yılda bir değil ayda bir kesmeyi, hem de faiziyle" (faiz kept; drop if reviewer thinks it is finance register). "wheel" -> "burç çarkı".
+- "no-questions fund" -> "hesap sorulmayan bir harçlık payı"; "bill for grievances monthly ... with interest" -> "faturasını yılda bir değil ayda bir kesmeyi" ("with interest" dropped after independent review, for the consumer register; "fatura" kept). "wheel" -> "burç çarkı".
 
 ### aries-virgo
 
