@@ -40,36 +40,39 @@ import { ASPECT_GLYPH, PLANET_GLYPH } from '../../lib/glyphs/paths';
 import { dailyReadingFor } from '../../lib/locale-expansion/daily-reading';
 import { formatDate, intlLocale } from '../../lib/i18n/dates';
 import { dayOfMonth, labelled, withFrenchFirstDay } from '../../lib/locale-format';
-import { aspectLabel, moonPhaseLabel, planetLabel } from '../../lib/i18n/astrology';
 import { englishOnlyCue } from '../../lib/i18n/english-only';
-import { localizePath, t } from '../../lib/i18n';
-import { rangeWords } from '../../lib/range-words';
-import { SIGNS, elementLabel, modalityLabel, signBySlug, signEssence, signName } from '../../lib/signs';
-import { signDateRange } from '../../lib/sign-display';
+import { localizePath, t, type CatalogLocale, type PageLocale } from '../../lib/i18n';
+import { SIGNS, signBySlug } from '../../lib/signs';
+import {
+  aspectLabel, clockTime, degreeMinutes as degreeMinutesIn, elementLabel, englishSeam, modalityLabel, moonPhaseLabel, planetLabel,
+  rangeWords, signArtProps, signDateRange, signEssence, signLabel, signName,
+} from '../../lib/locale-expansion/labels';
 import { toolIconForPath } from '../../lib/tool-icons';
 import { refinePublishedAnchors, refineRetrogradeWindows, refineTransitMonth } from '../../lib/nasa-instants';
 import {
   aspectsToday,
   comingUp,
-  degreeMinutes,
   moonAgeDays,
   moonCycle,
   nextEclipse,
   planetRows,
   retrogradeTimeline,
-  utcClock,
   type TransitCatalog,
 } from '../../lib/today-sky';
 
 import { COPY_FOR_TODAY, TODAY, named, cap, type Part, type TodayCopy as Copy, type TodayLocale as Locale } from './today-copy-registry';
 interface Props { locale: Locale }
 const COPY = COPY_FOR_TODAY;
-const AND: Record<Locale, string> = { es: 'y', pt: 'e', fr: 'et', it: 'e', ru: 'и' };
+const AND: Record<Locale, string> = { es: 'y', pt: 'e', fr: 'et', it: 'e', ru: 'и', de: 'und' };
 
 const { locale } = Astro.props;
 const c = COPY[locale];
 const cue = englishOnlyCue(locale);
 const local = (path: string) => localizePath(locale, path);
+// German (held) prints "15° 32′" and "14:32 Uhr", and names an English destination in words; the published locales are unchanged.
+const degreeMinutes = (degree: number) => degreeMinutesIn(locale, degree);
+const utcClock = (iso: string) => clockTime(locale, iso);
+const seam = (href: string, form: 'full' | 'compact' = 'full') => englishSeam(locale, href, form);
 const daily = dailyData as Daily;
 
 // ── Dates, in the page's language (French writes the first of a month "1er") ──
@@ -118,6 +121,8 @@ const dayEvents = daily.eventsCoverage === 'unavailable'
     .filter((phrase): phrase is string => Boolean(phrase))
     .slice(0, 3);
 const daySentence = dayEvents.length > 0 ? cap(listWords(dayEvents)) : '';
+// Where the day comes first (German), the events follow it as they are: "Heute wechselt Mars in den Stier."
+const dayClauses = listWords(dayEvents);
 
 // The two lights.
 const sunIngress = catalogs.flatMap((catalog) => catalog.ingresses)
@@ -251,7 +256,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
   title={c.title(dateLabel)}
   description={c.description(dateLabel)}
   path={`/${locale}/today/`}
-  locale={locale}
+  locale={locale as PageLocale}
   editionDate={daily.date}
 >
   <!-- Preload only the sunrise that matches this screen. -->
@@ -267,12 +272,13 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
         <p class="kicker tdl-hero__kicker">{weekdayLabel}</p>
         <h1 class="display">{c.h1}</h1>
         <p class="tdl-hero__lede">
-          {c.lede}{daySentence && (
-            <>{' '}{daySentence}{' '}<span data-edition-current-only>{c.todayWord}</span><span data-edition-dated-only>{c.onDate(dateLabel)}</span>.</>
+          {c.lede}{daySentence && (c.dayFirst
+            ? <>{' '}<span data-edition-current-only>{c.TodayWord}</span><span data-edition-dated-only>{cap(c.onDate(dateLabel))}</span>{' '}{dayClauses}.</>
+            : <>{' '}{daySentence}{' '}<span data-edition-current-only>{c.todayWord}</span><span data-edition-dated-only>{c.onDate(dateLabel)}</span>.</>
           )}
         </p>
         <div class="btn-row tdl-hero__actions">
-          <a class="btn btn--primary btn--lg" href={local('/transits/')} {...englishAttrs(local('/transits/'))}>{c.cta} <span class="orb" aria-hidden="true">↗</span></a>
+          <a class="btn btn--primary btn--lg" href={local('/transits/')} {...englishAttrs(local('/transits/'))}>{c.cta}{seam(local('/transits/'), 'compact')} <span class="orb" aria-hidden="true">↗</span></a>
           <a class="btn btn--glass btn--lg" href="#signs"><span>{c.yourSign}<span data-edition-current-only> {c.todayWord}</span></span></a>
         </div>
         <p class="reassure tdl-hero__note">{c.reassure}</p>
@@ -304,7 +310,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
     <!-- 2. The sky in one line, the same line the home page shows. -->
     <div class="kwrap">
       <div class="ticker-band tdl-skyline">
-        <SkyTicker locale={locale} reserveLabels />
+        <SkyTicker locale={locale as CatalogLocale} reserveLabels />
       </div>
     </div>
 
@@ -316,12 +322,12 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
           <h2 id="tdl-lights-heading" class="h-2">{c.lightsTitle}</h2>
           <p>{c.lightsLede}</p>
         </div>
-        <a class="textlink only-desktop" href={local('/moon-phase/')} {...englishAttrs(local('/moon-phase/'))}>{c.moonLink} <span class="arr" aria-hidden="true">→</span></a>
+        <a class="textlink only-desktop" href={local('/moon-phase/')} {...englishAttrs(local('/moon-phase/'))}>{c.moonLink}{seam(local('/moon-phase/'))} <span class="arr" aria-hidden="true">→</span></a>
       </div>
       <div class="tdl-lights">
         <article class="tdl-light" style={`--sign:${sunSign.hue}`}>
           <div class="tdl-light__art">
-            <ArtFrame sign={sun.sign} locale={locale} sizes="(min-width: 761px) 600px, calc(100vw - 40px)" focus="50% 40%" spot="48% 52%" />
+            <ArtFrame sign={sun.sign} {...signArtProps(locale, sun.sign)} sizes="(min-width: 761px) 600px, calc(100vw - 40px)" focus="50% 40%" spot="48% 52%" />
             <span class="tdl-light__tag">{c.sunTag(degreeMinutes(sun.degree))}</span>
           </div>
           <div class="tdl-light__body">
@@ -332,7 +338,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
         </article>
         <article class="tdl-light" style={`--sign:${moonSign.hue}`}>
           <div class="tdl-light__art">
-            <ArtFrame sign={moon.sign} locale={locale} sizes="(min-width: 761px) 600px, calc(100vw - 40px)" focus="50% 40%" spot="52% 52%" />
+            <ArtFrame sign={moon.sign} {...signArtProps(locale, moon.sign)} sizes="(min-width: 761px) 600px, calc(100vw - 40px)" focus="50% 40%" spot="52% 52%" />
             <span class="tdl-light__tag">{c.moonTag(degreeMinutes(moon.degree), illumination)}</span>
           </div>
           <div class="tdl-light__body">
@@ -356,7 +362,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
               : <b>{moonPhaseLabel(locale, node.kind === 'new' ? 'New Moon' : 'Full Moon')}</b>}
             {node.kind === 'now'
               ? <span>{phase}</span>
-              : <span>{shortDate(node.at)}{node.sign && <span class="tdl-cycle__sign">{sign(node.sign)}</span>}</span>}
+              : <span>{shortDate(node.at)}{node.sign && <span class="tdl-cycle__sign">{signLabel(node.sign, locale)}</span>}</span>}
           </li>
         ))}
       </ol>
@@ -371,13 +377,13 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
           <h2 id="tdl-signs-heading" class="h-2">{t(locale, 'todayBySignTitle')}</h2>
           <p>{c.signsLede}</p>
         </div>
-        <a class="textlink only-desktop" href={local('/horoscopes/')} {...englishAttrs(local('/horoscopes/'))}>{c.allHoroscopes} <span class="arr" aria-hidden="true">→</span></a>
+        <a class="textlink only-desktop" href={local('/horoscopes/')} {...englishAttrs(local('/horoscopes/'))}>{c.allHoroscopes}{seam(local('/horoscopes/'))} <span class="arr" aria-hidden="true">→</span></a>
       </div>
       <nav class="tdl-picker" aria-label={c.signsAria}>
         {SIGNS.map((entry) => (
           <a href={`#${entry.slug}`} style={`--sign:${entry.hue}`}>
             <SignIcon sign={entry.slug} size={30} webpOnly />
-            <span class="tdl-picker__name">{sign(entry.slug)}</span>
+            <span class="tdl-picker__name">{signLabel(entry.slug, locale)}</span>
           </a>
         ))}
       </nav>
@@ -387,13 +393,13 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
           <article class="tdl-sign" id={entry.slug} style={`--sign:${entry.hue}`}>
             <header class="tdl-sign__head">
               <SignIcon sign={entry.slug} size={38} />
-              <h3 id={`${entry.slug}-title`}>{sign(entry.slug)}</h3>
+              <h3 id={`${entry.slug}-title`}>{signLabel(entry.slug, locale)}</h3>
               <small>{signDateRange(entry, locale)}</small>
             </header>
-            <DailyLocaleReading locale={locale} reading={reading} headingId={`${entry.slug}-title`} />
+            <DailyLocaleReading locale={locale as CatalogLocale} reading={reading} headingId={`${entry.slug}-title`} />
             <p class="tdl-sign__links">
-              <a href={local(`/horoscopes/${entry.slug}/`)} {...englishAttrs(local(`/horoscopes/${entry.slug}/`))}>{c.horoscopeLink(sign(entry.slug))}</a>
-              <a href={local(`/${entry.slug}/`)} {...englishAttrs(local(`/${entry.slug}/`))}>{c.guideLink(sign(entry.slug))}</a>
+              <a href={local(`/horoscopes/${entry.slug}/`)} {...englishAttrs(local(`/horoscopes/${entry.slug}/`))}>{c.horoscopeLink(sign(entry.slug))}{seam(local(`/horoscopes/${entry.slug}/`), 'compact')}</a>
+              <a href={local(`/${entry.slug}/`)} {...englishAttrs(local(`/${entry.slug}/`))}>{c.guideLink(sign(entry.slug))}{seam(local(`/${entry.slug}/`), 'compact')}</a>
             </p>
           </article>
         ))}
@@ -404,7 +410,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
           <p>{c.personalBody}</p>
         </div>
         <div class="tdl-personal__actions">
-          <a class="btn btn--primary" href={local('/birth-chart/')} {...englishAttrs(local('/birth-chart/'))}>{t(locale, 'getBirthChart')} <span class="orb" aria-hidden="true">↗</span></a>
+          <a class="btn btn--primary" href={local('/birth-chart/')} {...englishAttrs(local('/birth-chart/'))}>{t(locale, 'getBirthChart')}{seam(local('/birth-chart/'), 'compact')} <span class="orb" aria-hidden="true">↗</span></a>
           <a class="textlink" href="/today/" hreflang="en" title={cue?.aria}>{c.personalCompare}{cue?.suffix} <span class="arr" aria-hidden="true">↗</span></a>
         </div>
       </div>
@@ -421,7 +427,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
               <span class="tdl-pg" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" set:html={PLANET_GLYPH[row.body] ?? ''} /></span>
               <span class="tdl-prow__name"><b>{planet(row.body)}</b><small>{cap(c.topics[row.body] ?? '')}</small></span>
               <span class="tdl-prow__sign"><SignIcon sign={row.sign} size={22} />{sign(row.sign)}</span>
-              <span class="tdl-prow__deg">{row.degree}</span>
+              <span class="tdl-prow__deg">{locale === 'de' ? row.degree.replace('°', '° ') : row.degree}</span>
               {row.stationToday
                 ? <span class="tdl-pm is-station">{c.station(row.stationToday.type, utcClock(row.stationToday.at))}</span>
                 : row.body === 'Moon'
@@ -459,7 +465,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
         </ol>
         <div class="tdl-events__foot">
           {eclipseAhead && <span>{c.nextEclipse(c.eclipseShort(eclipseType(eclipseAhead.type), eclipseKind(eclipseAhead.kind)), shortDate(eclipseAhead.peak, true))}</span>}
-          <a class="textlink" href={local('/sky-calendar/')} {...englishAttrs(local('/sky-calendar/'))}>{c.calendarLink} <span class="arr" aria-hidden="true">→</span></a>
+          <a class="textlink" href={local('/sky-calendar/')} {...englishAttrs(local('/sky-calendar/'))}>{c.calendarLink}{seam(local('/sky-calendar/'))} <span class="arr" aria-hidden="true">→</span></a>
         </div>
       </div>
     </section>
@@ -473,7 +479,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
             ? <><span data-edition-current-only>{c.todayWord}</span><span data-edition-dated-only>{c.onDate(dateLabel)}</span></>
             : part))}</p>
         </div>
-        <a class="textlink only-desktop" href={local('/retrogrades/')} {...englishAttrs(local('/retrogrades/'))}>{c.rxLink} <span class="arr" aria-hidden="true">→</span></a>
+        <a class="textlink only-desktop" href={local('/retrogrades/')} {...englishAttrs(local('/retrogrades/'))}>{c.rxLink}{seam(local('/retrogrades/'))} <span class="arr" aria-hidden="true">→</span></a>
       </div>
       <div class="tdl-rt" role="table" aria-label={c.rxTableAria(rangeWords(locale, shortDate(timeline.from, true), windowEndLabel))} style={`--tdl-at:${timeline.todayAt}%`}>
         <div class="tdl-rt__row tdl-rt__head" role="row">
@@ -562,25 +568,25 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
           <h2 id="tdl-further-heading" class="h-2">{c.furtherTitle}</h2>
           <p>{c.furtherLede}</p>
         </div>
-        <a class="textlink only-desktop" href={local('/tools/')} {...englishAttrs(local('/tools/'))}>{c.allTools} <span class="arr" aria-hidden="true">→</span></a>
+        <a class="textlink only-desktop" href={local('/tools/')} {...englishAttrs(local('/tools/'))}>{c.allTools}{seam(local('/tools/'))} <span class="arr" aria-hidden="true">→</span></a>
       </div>
       <div class="grid-4 tdl-tools">
         {goFurther.map((tool) => (
           <a class="kcard tdl-tool" href={tool.href} {...englishAttrs(tool.href)}>
             <ToolIcon name={tool.icon} size={48} />
-            <h3 class="h-4">{tool.title}</h3>
+            <h3 class="h-4">{tool.title}{seam(tool.href, 'compact')}</h3>
             <p>{tool.promise}</p>
             <span class="kcard__go" aria-hidden="true">→</span>
           </a>
         ))}
       </div>
-      <div class="kcard kcard--raised tdl-ask">
+      {locale !== 'de' && <div class="kcard kcard--raised tdl-ask">
         <div>
           <h3 class="h-4">{c.askTitle}</h3>
           {locale !== 'ru' && <AskGuideLine lead={c.askLead} locale={locale} />}
         </div>
         {locale !== 'ru' && <GuideQuickPrompts prompts={c.prompts} locale={locale} label={c.askLabel} />}
-      </div>
+      </div>}
     </section>
 
     <!-- 9. How the page is made. -->
@@ -598,7 +604,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
           <p>{c.provenanceBefore}<time datetime={daily.date}>{dateLabel}</time>{c.provenanceAfter}</p>
         </EvidenceDisclosure>
         <p class="tdl-method__links">
-          <a class="textlink" href={local('/methodology/')} {...englishAttrs(local('/methodology/'))}>{c.methodLink} <span class="arr" aria-hidden="true">→</span></a>
+          <a class="textlink" href={local('/methodology/')} {...englishAttrs(local('/methodology/'))}>{c.methodLink}{seam(local('/methodology/'))} <span class="arr" aria-hidden="true">→</span></a>
           <a class="textlink" href="/methodology/#daily-publication" hreflang="en" title={cue?.aria}>{c.publicationLink}{cue?.suffix} <span class="arr" aria-hidden="true">→</span></a>
           <a class="textlink" href="/corrections/" hreflang="en" title={cue?.aria}>{c.correctionsLink}{cue?.suffix} <span class="arr" aria-hidden="true">→</span></a>
         </p>

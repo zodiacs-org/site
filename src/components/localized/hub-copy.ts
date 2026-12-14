@@ -8,7 +8,7 @@ import { localizePath, t } from '../../lib/i18n';
 import { SIGNS, signName } from '../../lib/signs';
 import { signDateRange } from '../../lib/sign-display';
 
-export type HubLocale = 'es' | 'pt' | 'fr' | 'it' | 'ru';
+export type HubLocale = 'es' | 'pt' | 'fr' | 'it' | 'ru' | 'de';
 
 
 export interface HubCopy {

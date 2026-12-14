@@ -7,14 +7,14 @@
 import Base from '../../layouts/Base.astro';
 import SignIcon from '../SignIcon.astro';
 import '../../styles/rx-table.css';
-import { LOCALE_META, localizePath, type Locale } from '../../lib/i18n';
-import { elementLabel, modalityLabel, signName } from '../../lib/signs';
-import { signDateRange } from '../../lib/sign-display';
-import { planetLabel } from '../../lib/i18n/astrology';
+import { LOCALE_META, localizePath, type Locale, type PageLocale } from '../../lib/i18n';
+import {
+  elementLabel, englishSeam, modalityLabel, planetLabel, signDateRange, signLabel, utcClock as utcClockIn,
+} from '../../lib/locale-expansion/labels';
 import { EDITOR_AUTHOR } from '../../lib/editorial';
 import { INGRESS_YEARS, ZODIAC_DATE_ROWS, ingressIsoMinute } from '../../lib/zodiac-dates';
 import { isHeldPreview } from '../../lib/locale-expansion/policy.mjs';
-import { dayMonth, utcClock } from '../../lib/locale-expansion/horoscope/format';
+import { dayMonth } from '../../lib/locale-expansion/horoscope/format';
 import { zodiacDatesCopy } from '../../lib/locale-expansion/zodiac-dates/modules';
 import type { ExpansionLocale } from '../../lib/locale-expansion/horoscope/types';
 
@@ -50,13 +50,15 @@ const jsonLd = [
   },
   { '@type': 'FAQPage', mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
 ];
-const when = (iso: string) => `${dayMonth(locale, iso)}, ${utcClock(iso)}`;
+const when = (iso: string) => `${dayMonth(locale, iso)}, ${utcClockIn(locale, iso)}`;
+// German (held) names an English destination in words; the published locales keep their hreflang alone.
+const seam = (href: string, form: 'full' | 'compact' = 'full') => englishSeam(locale, href, form);
 ---
 <Base
   title={`${title} | Zodiacs.org`}
   description={description}
   path={path}
-  locale={locale}
+  locale={locale as PageLocale}
   type="article"
   jsonLd={jsonLd}
   noindex={isHeldPreview(locale, '/learn/zodiac-dates/')}
@@ -88,7 +90,7 @@ const when = (iso: string) => `${dayMonth(locale, iso)}, ${utcClock(iso)}`;
             {ZODIAC_DATE_ROWS.map((row) => (
               <tr id={row.sign.slug} style={`--sign:${row.sign.hue}`}>
                 <th scope="row" data-label={c.columns.sign}>
-                  <a href={local(`/${row.sign.slug}/`)}><SignIcon sign={row.sign.slug} size={22} /> {signName(row.sign, locale)}</a>
+                  <a href={local(`/${row.sign.slug}/`)}><SignIcon sign={row.sign.slug} size={22} /> {signLabel(row.sign, locale)}{seam(local(`/${row.sign.slug}/`), 'compact')}</a>
                 </th>
                 <td data-label={c.columns.dates}>{signDateRange(row.sign, locale)}</td>
                 <td class="mono" data-label={c.columns.longitude}>{row.longitudeRange}</td>
@@ -111,8 +113,8 @@ const when = (iso: string) => `${dayMonth(locale, iso)}, ${utcClock(iso)}`;
       <h2>{c.explainerHeading}</h2>
       {c.explainer.map((paragraph) => <p>{paragraph}</p>)}
       <p>
-        <a href={calculator.href} hreflang={calculator.english ? 'en' : undefined}>{c.calculatorLink}</a> ·{' '}
-        <a href={method.href} hreflang={method.english ? 'en' : undefined}>{c.methodLink}</a>
+        <a href={calculator.href} hreflang={calculator.english ? 'en' : undefined}>{c.calculatorLink}{seam(calculator.href)}</a> ·{' '}
+        <a href={method.href} hreflang={method.english ? 'en' : undefined}>{c.methodLink}{seam(method.href)}</a>
       </p>
     </section>
     <section class="zd-faq">

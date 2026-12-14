@@ -15,6 +15,7 @@ import { aspectLabel, moonPhaseLabel, planetLabel } from '../../lib/i18n/astrolo
 import { englishOnlyCue } from '../../lib/i18n/english-only';
 import { localizePath, t } from '../../lib/i18n';
 import { rangeWords } from '../../lib/range-words';
+import { PLANET_DE } from '../../lib/locale-expansion/de-terms';
 import { SIGNS, elementLabel, modalityLabel, signBySlug, signEssence, signName } from '../../lib/signs';
 import { signDateRange } from '../../lib/sign-display';
 import { ART, artSrc, artSrcset } from '../../lib/art';
@@ -33,7 +34,7 @@ import {
   type TransitCatalog,
 } from '../../lib/today-sky';
 
-export type TodayLocale = 'es' | 'pt' | 'fr' | 'it' | 'ru';
+export type TodayLocale = 'es' | 'pt' | 'fr' | 'it' | 'ru' | 'de';
 type Locale = TodayLocale;
 
 
@@ -101,6 +102,12 @@ export interface TodayCopy {
   nextEclipse: (name: string, date: string) => string;
   calendarLink: string;
   dayEvent: (event: DailyEvent) => string | null;
+  /**
+   * Set where the day's events read as clauses that follow the day: German
+   * puts the verb second, so the page writes "Heute wechselt Mars in den
+   * Stier." and not the events first with the day after them.
+   */
+  dayFirst?: boolean;
   rxTitle: string;
   rxLink: string;
   rxNone: Part[];
@@ -150,9 +157,12 @@ const ARTICLED: Record<Locale, { Sun: string; Moon: string }> = {
   fr: { Sun: 'le Soleil', Moon: 'la Lune' },
   it: { Sun: 'il Sole', Moon: 'la Luna' },
   ru: { Sun: 'Солнце', Moon: 'Луна' },
+  de: { Sun: 'die Sonne', Moon: 'der Mond' },
 };
 export const named = (locale: Locale, body: string) => {
   if (body === 'Sun' || body === 'Moon') return ARTICLED[locale][body];
+  // German (held) answers from the locale expansion's own terms; the catalog above serves the published locales.
+  if (locale === 'de') return PLANET_DE[body] ?? body;
   return planetLabel(locale, body);
 };
 export const cap = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);

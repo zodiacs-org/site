@@ -425,7 +425,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ["src/components/localized/today-copy-registry.ts", {
     exprs: [
-      "import.meta.glob<Record<string, DailyCopySet>>(\n  ['../../lib/locale-expansion/daily-copy/fr.ts', '../../lib/locale-expansion/daily-copy/it.ts', '../../lib/locale-expansion/daily-copy/ru.ts'],\n  { eager: true },\n)",
+      "import.meta.glob<Record<string, DailyCopySet>>(\n  [\n    '../../lib/locale-expansion/daily-copy/fr.ts', '../../lib/locale-expansion/daily-copy/it.ts',\n    '../../lib/locale-expansion/daily-copy/ru.ts', '../../lib/locale-expansion/daily-copy/de.ts',\n  ],\n  { eager: true },\n)",
     ],
     reason: 'loads localized daily copy modules under src/lib/locale-expansion/daily-copy/',
   }],
@@ -503,7 +503,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ["src/lib/locale-expansion/horoscope/modules.ts", {
     exprs: [
-      "import.meta.glob<Record<string, HoroscopeLocaleModule>>(\n  ['./es.ts', './pt.ts', './fr.ts', './it.ts', './ru.ts'],\n  { eager: true },\n)",
+      "import.meta.glob<Record<string, HoroscopeLocaleModule>>(\n  ['./es.ts', './pt.ts', './fr.ts', './it.ts', './ru.ts', './de.ts'],\n  { eager: true },\n)",
     ],
     reason: 'loads localized horoscope copy modules under src/lib/locale-expansion/horoscope/',
   }],
@@ -515,13 +515,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ["src/lib/locale-expansion/lunation/modules.ts", {
     exprs: [
-      "import.meta.glob<Record<string, LunationCopy>>(['./es.ts', './pt.ts', './fr.ts', './it.ts', './ru.ts'], { eager: true })",
+      "import.meta.glob<Record<string, LunationCopy>>(['./es.ts', './pt.ts', './fr.ts', './it.ts', './ru.ts', './de.ts'], { eager: true })",
     ],
     reason: 'loads localized lunation copy modules under src/lib/locale-expansion/lunation/',
   }],
   ["src/lib/locale-expansion/zodiac-dates/modules.ts", {
     exprs: [
-      "import.meta.glob<Record<string, ZodiacDatesCopy>>(['./es.ts', './pt.ts', './fr.ts', './it.ts', './ru.ts'], { eager: true })",
+      "import.meta.glob<Record<string, ZodiacDatesCopy>>(['./es.ts', './pt.ts', './fr.ts', './it.ts', './ru.ts', './de.ts'], { eager: true })",
     ],
     reason: 'loads localized zodiac-dates copy modules under src/lib/locale-expansion/zodiac-dates/',
   }],

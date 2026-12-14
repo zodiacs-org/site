@@ -17,7 +17,8 @@
  * and career pages say no long word twice in one sentence.
  */
 import { describe, expect, it } from 'vitest';
-import { SIGN_SLUGS, signBySlug, signName } from '../../signs';
+import { SIGN_SLUGS, signBySlug } from '../../signs';
+import { signLabel } from '../labels';
 import { solarHouse } from '../../daily';
 import { transitsFor } from '../../horoscopes';
 import { HOROSCOPE_MODULES } from './modules';
@@ -44,7 +45,14 @@ const moonSignAt = (at: string) => {
   return SIGNS[Math.floor(longitude / 30)];
 };
 
-const sentences = (text: string) => text.split(/(?<=[.!?])\s+(?=[\p{Lu}«"])/u).map((part) => part.trim()).filter(Boolean);
+/**
+ * A German date holds a full stop that ends no sentence ("Am 4. Dezember wechselt Mars …"), so the split leaves a
+ * day number alone before a German month name. No other written locale puts one of these names after a day's
+ * full stop: their dates carry no full stop at all.
+ */
+const GERMAN_MONTH_AFTER_DAY = '(?!(?<=\\d\\.\\s+)(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)(?!\\p{L}))';
+const SENTENCE_BREAK = new RegExp(`(?<=[.!?])\\s+(?=[\\p{Lu}«"„])${GERMAN_MONTH_AFTER_DAY}`, 'u');
+const sentences = (text: string) => text.split(SENTENCE_BREAK).map((part) => part.trim()).filter(Boolean);
 /** A sentence's first three words, without punctuation (an elision stays one word, "c’est"): "En el trabajo, Aries…" and "En el trabajo y el dinero…" share one. */
 const frame = (sentence: string) => sentence.toLowerCase().replace(/[’']/gu, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/u).filter(Boolean).slice(0, 3).join(' ');
 /** A short opening phrase set off by a comma ("No trabalho, …"), or none. */
@@ -274,10 +282,11 @@ describe('tomorrow, love, career and 2027 horoscopes say nothing twice', () => {
 
 /**
  * The French and Italian tomorrow, love, career and 2027 pages, as a native
- * editor read them (ZOD-492). Each check is one defect class that review
+ * editor read them (ZOD-492), and the German ones, written to the same bar
+ * before any review (ZOD-538). Each check is one defect class that review
  * found and fixed, held over the same pages as above: the current program
  * and the synthetic days and years.
- * - "Demain" / "Domani" opens one sentence of a tomorrow page, not each.
+ * - "Demain" / "Domani" / "Morgen" opens one sentence of a tomorrow page, not each.
  * - A dated sentence of a 2027 quarter says which part of life it touches.
  * - No two undated sentences of one paragraph share three content words
  *   (a quarter's theme list said again by the meaning after it).
@@ -286,10 +295,14 @@ describe('tomorrow, love, career and 2027 horoscopes say nothing twice', () => {
  *   mid-sentence (French).
  * - The 2027 FAQ names the year, and every title stays under 60 characters.
  */
-const HELD_LOCALES = ['fr', 'it'] as const;
+const HELD_LOCALES = ['fr', 'it', 'de'] as const;
 const HELD_SURFACES: PeriodSurface[] = ['tomorrow', 'love', 'career', 'yearly-2027'];
-const TOMORROW_OPENING = { fr: /^Demain\b/u, it: /^Domani\b/u };
-const SECTOR = { fr: /secteur|du côté|cela concerne|ce qui touche/u, it: /settore|sul fronte|riguarda|un passaggio che tocca/u };
+const TOMORROW_OPENING = { fr: /^Demain\b/u, it: /^Domani\b/u, de: /^Morgen\b/u };
+const SECTOR = {
+  fr: /secteur|du côté|cela concerne|ce qui touche/u,
+  it: /settore|sul fronte|riguarda|un passaggio che tocca/u,
+  de: /Bereich|beim Thema|Das betrifft|mit Blick auf/u,
+};
 /** "(Éclipse solaire en Verseau)" mid-sentence; "Pleine Lune" and "Nouvelle Lune" keep the capitals the site gives them everywhere. */
 const CAPITAL_EVENT = /\((?:Éclipse|Station|Entrée)/u;
 /** Words too common to count as content: articles, prepositions and connectives of five letters or more. */
@@ -298,11 +311,14 @@ const COMMON = new Set([
   'della', 'delle', 'dello', 'degli', 'nella', 'nelle', 'nello', 'negli', 'sulla', 'sulle', 'questo', 'questa', 'quando',
   'prima', 'senza', 'ancora', 'anche', 'tutto', 'tutti', 'tutte', 'quello', 'quella', 'quelli', 'dalla', 'dalle',
   'alla', 'alle', 'allo', 'agli', 'oppure', 'invece', 'perché',
+  'einen', 'einer', 'eines', 'einem', 'deine', 'deinen', 'deiner', 'deinem', 'deines', 'diese', 'dieser', 'diesem', 'diesen', 'dieses',
+  'nicht', 'nichts', 'damit', 'bevor', 'statt', 'etwas', 'wieder', 'schon', 'immer', 'andere', 'anderen', 'anderer', 'welche', 'welchen',
+  'zwischen', 'gerade', 'wirklich', 'einmal', 'werden', 'kannst', 'willst', 'musst', 'während', 'sowie', 'gegen',
 ]);
 const contentWords = (sentence: string) => new Set(sentence.toLowerCase().replace(/[’']/gu, ' ').split(/[^\p{L}]+/u)
   .filter((word) => word.length >= 5 && !COMMON.has(word)));
 
-describe('French and Italian tomorrow, love, career and 2027 pages read as edited (ZOD-492)', () => {
+describe('French, Italian and German tomorrow, love, career and 2027 pages read as edited (ZOD-492, ZOD-538)', () => {
   for (const locale of HELD_LOCALES) {
     it(`${locale}: the current program, every third day of 2026 to 2030 and the years 2027 to 2030, all twelve signs`, () => {
       const mod = HOROSCOPE_MODULES[locale]!;
@@ -332,7 +348,7 @@ describe('French and Italian tomorrow, love, career and 2027 pages read as edite
         }
         if (page.surface === 'yearly-2027') {
           for (const sentence of page.paragraphs.slice(1, 5).flatMap(sentences)) {
-            if (/^(?:Le|Il|L’)\s?\d/u.test(sentence) && !SECTOR[locale].test(sentence)) problems.push(`${where}: a bare date: ${sentence}`);
+            if (/^(?:Le|Il|L’|Am)\s?\d/u.test(sentence) && !SECTOR[locale].test(sentence)) problems.push(`${where}: a bare date: ${sentence}`);
           }
           const capital = locale === 'fr' ? page.paragraphs.join(' ').match(CAPITAL_EVENT) : null;
           if (capital) problems.push(`${where}: a capitalized sky event mid-sentence "${capital[0]}"`);
@@ -354,7 +370,7 @@ describe('French and Italian tomorrow, love, career and 2027 pages read as edite
         if (last.size === 1) problems.push(`${key}: every sign ends on "${[...last][0]}"`);
       }
       for (const reader of SIGN_SLUGS as unknown as HoroscopeSign[]) {
-        const name = signName(signBySlug(reader), locale);
+        const name = signLabel(signBySlug(reader), locale);
         const answers = mod.chrome.faq(name, 'yearly-2027').map((entry) => entry.a).join(' ');
         if (!answers.includes('2027')) problems.push(`${reader}: the 2027 FAQ does not name the year`);
         for (const surface of HELD_SURFACES) {
@@ -461,10 +477,17 @@ describe('Spanish and Portuguese tomorrow, love, career and 2027 pages read as e
  * Escolha uma única coisa …"; in French, an opposition after "… : les deux sont concernés." went on "Deux élans …".
  * Besides the current program, every third day of 2026 to 2030 and the years 2027 to 2030, the love, tomorrow and
  * career pages put their two bodies in every pair of houses for every sign. Articles do not count as the opening
- * word, nor do linking words ("… de igual para igual. Para Áries, …"). Russian is held and not checked here.
+ * word, nor do linking words ("… de igual para igual. Para Áries, …"). German is held and checked like the released
+ * four; Russian is held and not checked here.
  */
-const ARTICLES = new Set(['el', 'la', 'los', 'las', 'lo', 'o', 'a', 'os', 'as', 'le', 'les', 'l', 'il', 'i', 'gli', 'un', 'una', 'uno', 'um', 'uma', 'une']);
-const LINKING = new Set(['para', 'pour', 'dans', 'como', 'comme', 'come', 'sobre', 'entre', 'avec', 'sans', 'senza', 'sem', 'sin']);
+const ARTICLES = new Set([
+  'el', 'la', 'los', 'las', 'lo', 'o', 'a', 'os', 'as', 'le', 'les', 'l', 'il', 'i', 'gli', 'un', 'una', 'uno', 'um', 'uma', 'une',
+  'der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines',
+]);
+const LINKING = new Set([
+  'para', 'pour', 'dans', 'como', 'comme', 'come', 'sobre', 'entre', 'avec', 'sans', 'senza', 'sem', 'sin',
+  'ohne', 'beim', 'damit', 'statt', 'wenn', 'nach', 'über', 'unter',
+]);
 const lowerWords = (sentence: string) => sentence.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
 function boundaryEchoes(paragraphs: string[]): string[] {
   const all = paragraphs.flatMap(sentences);
@@ -502,7 +525,7 @@ function houseGrid(surface: PeriodSurface, reader: HoroscopeSign): Array<{ where
 }
 
 describe('tomorrow, love, career and 2027 pages never open a sentence with the word the last one ended on', () => {
-  for (const locale of ['es', 'pt', 'fr', 'it'] as const) {
+  for (const locale of ['es', 'pt', 'fr', 'it', 'de'] as const) {
     for (const surface of ['tomorrow', 'love', 'career', 'yearly-2027'] as const) {
       const spread = surface === 'yearly-2027' ? 'the current program and the years 2027 to 2030'
         : 'two bodies in every pair of houses, the current program and every third day of 2026 to 2030';

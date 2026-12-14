@@ -1,6 +1,6 @@
 import type { ExpansionLocale } from './types';
 
-const INTL: Record<ExpansionLocale, string> = { es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR', it: 'it-IT', ru: 'ru-RU' };
+const INTL: Record<ExpansionLocale, string> = { es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR', it: 'it-IT', ru: 'ru-RU', de: 'de-DE' };
 
 const noon = (day: string) => new Date(day.length === 10 ? `${day}T12:00:00Z` : day);
 

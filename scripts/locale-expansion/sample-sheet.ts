@@ -6,6 +6,12 @@
 //
 //   npx vite-node --script scripts/locale-expansion/sample-sheet.ts            # all written locales
 //   npx vite-node --script scripts/locale-expansion/sample-sheet.ts --check    # fail if a sheet is stale
+//   npx vite-node --script scripts/locale-expansion/sample-sheet.ts -- --only=de  # one locale's sheet
+//
+// The German sheet (docs/visibility/samples/de-horoscopes-moons.md, ZOD-538)
+// also shows the daily reading, the Today page and the horoscope hub, and the
+// forms German needs that the other languages do not: "Sternzeichen" before
+// Krebs, Jungfrau and Waage, and each sign declined.
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { HOROSCOPE_MODULES } from '../../src/lib/locale-expansion/horoscope/modules';
 import { englishReading, localizedMonthlyReading, localizedPeriodReading, PERIOD_SURFACES } from '../../src/lib/locale-expansion/horoscope/engine';
@@ -13,19 +19,28 @@ import { expansionMonth } from '../../src/lib/locale-expansion/horoscope/month';
 import { LUNATION_COPY } from '../../src/lib/locale-expansion/lunation/modules';
 import { lunations } from '../../src/lib/locale-expansion/lunation/catalog';
 import { zodiacDatesCopy } from '../../src/lib/locale-expansion/zodiac-dates/modules';
-import { signBySlug, signName, SIGN_SLUGS } from '../../src/lib/signs';
-import { solarHouse } from '../../src/lib/daily';
+import { signBySlug, SIGN_SLUGS } from '../../src/lib/signs';
+import { signLabel } from '../../src/lib/locale-expansion/labels';
+import { solarHouse, type Daily } from '../../src/lib/daily';
+import dailyData from '../../src/data/daily.json';
+import { dailyReadingDe } from '../../src/lib/locale-expansion/daily-de';
+import { de as deDaily } from '../../src/lib/locale-expansion/daily-copy/de';
+import { FOR_SIGN_DE, INTO_SIGN_DE, IN_SIGN_DE, OF_SIGN_DE, signLabelDe } from '../../src/lib/locale-expansion/de-terms';
+import { datedEditionTextIn, datedEditionTitleIn, editionDateLabel } from '../../src/lib/edition-freshness';
 import type { ExpansionLocale } from '../../src/lib/locale-expansion/horoscope/types';
 
 const check = process.argv.includes('--check');
+const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice('--only='.length);
 const OUT = 'docs/visibility/samples';
 const SIGN = 'leo';
-const NAMES: Record<ExpansionLocale, string> = { es: 'Spanish', pt: 'Portuguese (Brazil)', fr: 'French', it: 'Italian', ru: 'Russian' };
+const NAMES: Record<ExpansionLocale, string> = { es: 'Spanish', pt: 'Portuguese (Brazil)', fr: 'French', it: 'Italian', ru: 'Russian', de: 'German' };
+/** The German sheet is named for what R1 covers; the others keep their names. */
+const fileFor = (locale: ExpansionLocale) => `${OUT}/${locale === 'de' ? 'de-horoscopes-moons' : locale}.md`;
 const quote = (text: string) => text.split('\n').map((line) => `> ${line}`).join('\n');
 
 function sheet(locale: ExpansionLocale): string {
   const mod = HOROSCOPE_MODULES[locale]!;
-  const name = signName(signBySlug(SIGN), locale);
+  const name = signLabel(signBySlug(SIGN), locale);
   const month = expansionMonth();
   const out: string[] = [];
   out.push(`# ${NAMES[locale]} sample sheet for native review`);
@@ -38,13 +53,21 @@ function sheet(locale: ExpansionLocale): string {
   out.push('');
   out.push('- [ ] Reads as written in this language, not translated');
   out.push('- [ ] Astrology terms are the ones local readers use');
-  out.push('- [ ] Register is consistent (tu / vous / você / tu / ты) and warm, not salesy');
-  out.push('- [ ] Grammar: agreement, contractions, elision, prepositions');
+  if (locale === 'de') {
+    out.push('- [ ] Register is "du" throughout, lower case, and warm, not salesy');
+    out.push('- [ ] Grammar: cases and declension ("im Löwen", "im Schützen", "in den Zwillingen"), word order, compounds');
+    out.push('- [ ] Krebs, Jungfrau and Waage always read "Sternzeichen Krebs", "Sternzeichen Jungfrau", "Sternzeichen Waage"');
+    out.push('- [ ] No long dash, no exclamation mark, no English left over');
+  } else {
+    out.push('- [ ] Register is consistent (tu / vous / você / tu / ты) and warm, not salesy');
+    out.push('- [ ] Grammar: agreement, contractions, elision, prepositions');
+  }
   out.push('- [ ] Dates and times read naturally');
   out.push('- [ ] Nothing reads as advice about money, health, betting or guarantees');
   out.push('');
   out.push('The English beside each text is the reading built from the same computed facts. The localized text is written from the facts, so it is not meant to match sentence by sentence.');
   out.push('');
+  if (locale === 'de') out.push(...germanDailySections());
   for (const surface of PERIOD_SURFACES) {
     const reading = localizedPeriodReading(mod, SIGN, surface);
     const english = englishReading(SIGN, surface);
@@ -111,10 +134,101 @@ function sheet(locale: ExpansionLocale): string {
   return `${out.join('\n').trimEnd()}\n`;
 }
 
+/** The German daily pages and the forms only German needs, from the code the pages render. */
+function germanDailySections(): string[] {
+  const daily = dailyData as Daily;
+  const date = editionDateLabel(daily.date, 'de');
+  const titleDate = date.replace(/ \d{4}$/u, '');
+  const { horoscope, today, hub } = deDaily;
+  const out: string[] = [];
+  out.push('## The signs, declined');
+  out.push('');
+  out.push('| Sign | As a heading or link | Where a planet stands | Where it moves | After "für" | Genitive |');
+  out.push('| --- | --- | --- | --- | --- | --- |');
+  for (const slug of SIGN_SLUGS) {
+    out.push(`| ${signBySlug(slug).name} | ${signLabelDe(slug)} | ${IN_SIGN_DE[slug]} | ${INTO_SIGN_DE[slug]} | ${FOR_SIGN_DE[slug]} | ${OF_SIGN_DE[slug]} |`);
+  }
+  out.push('');
+  out.push('- [ ] OK as is    - [ ] Needs changes (notes below)');
+  out.push('');
+  for (const slug of [SIGN, 'cancer']) {
+    const name = signLabelDe(slug);
+    const reading = dailyReadingDe(slug, daily);
+    const title = horoscope.title(name, titleDate);
+    out.push(`## ${title}`);
+    out.push('');
+    out.push(`Once the edition is a day old, the tab reads: ${datedEditionTitleIn('de', title)}`);
+    out.push('');
+    out.push(`H1: ${horoscope.h1(name)} (dated: ${datedEditionTextIn('de', horoscope.h1(name), daily.date)})`);
+    out.push('');
+    out.push(`Description: ${horoscope.description(name, date, horoscope.notes(reading.lines.length))}`);
+    out.push('');
+    for (const line of reading.lines) {
+      out.push(`- ${line.text}`);
+      out.push(`  - Receipt: ${line.receipt}`);
+      const dated = datedEditionTextIn('de', line.text, daily.date);
+      if (dated !== line.text) out.push(`  - Dated: ${dated}`);
+    }
+    out.push('');
+    out.push(`${horoscope.foot(name)} ${horoscope.methodLink}`);
+    out.push('');
+    out.push(`**${horoscope.faqTitle(name)}**`);
+    out.push('');
+    for (const { q, a } of horoscope.faq(name)) out.push(`- **${q}** ${a}`);
+    out.push('');
+    out.push('- [ ] OK as is    - [ ] Needs changes (notes below)');
+    out.push('');
+  }
+  const at = `${daily.date}T09:41:00.000Z`;
+  const dayEvents = [
+    today.dayEvent({ kind: 'ingress', at, planet: 'Mars', sign: 'taurus' }),
+    today.dayEvent({ kind: 'lunation', at, type: 'full', sign: 'gemini', degree: 2.3 }),
+    today.dayEvent({ kind: 'station', at, planet: 'Mercury', type: 'retrograde', sign: 'leo', degree: 3 }),
+    today.dayEvent({ kind: 'aspect', at, a: 'Venus', b: 'Mars', type: 'trine', orb: 0 }),
+  ];
+  out.push(`## ${today.title(date)}`);
+  out.push('');
+  out.push(`H1: ${today.h1} (dated: ${datedEditionTextIn('de', today.h1, daily.date)})`);
+  out.push('');
+  out.push(`Description: ${today.description(date)}`);
+  out.push('');
+  out.push(today.lede);
+  out.push('');
+  out.push('What the day brings, as the page opens a sentence with it (sample events):');
+  out.push('');
+  for (const clause of dayEvents) out.push(`- ${today.TodayWord} ${clause}. (dated: ${today.onDate(date).replace(/^a/u, 'A')} ${clause}.)`);
+  out.push('');
+  out.push(`- ${today.sunIn('Löwe')} · ${today.moonIn('Krebs')} · ${today.ingressTitle('Mars', 'Stier')} · ${today.lunationTitle('full', 'Zwillinge')} · ${today.stationTitle('Merkur', 'retrograde')}`);
+  out.push(`- ${today.sunNote(1, { sign: 'Steinbock', date: '21. Dezember' })}`);
+  out.push(`- ${today.rxMeans}`);
+  out.push(`- ${today.definitions.square} ${today.represent('Mars', today.topics.Mars, 'Venus', today.topics.Venus)}`);
+  out.push(`- ${today.signsLede}`);
+  out.push(`- ${today.methodBody(date)}`);
+  out.push('');
+  out.push('- [ ] OK as is    - [ ] Needs changes (notes below)');
+  out.push('');
+  out.push(`## ${hub.title(date)}`);
+  out.push('');
+  out.push(`H1: ${hub.h1}`);
+  out.push('');
+  out.push(`Description: ${hub.description(date)}`);
+  out.push('');
+  out.push(hub.lede);
+  out.push('');
+  out.push(`${hub.notePersonal}${hub.noteChart}.${hub.noteSky}${hub.noteSkyLink}${hub.noteLonger}${hub.noteEnglish}.`);
+  out.push('');
+  out.push(`Card link: ${hub.read} (dated: ${datedEditionTextIn('de', hub.read, daily.date)})`);
+  out.push('');
+  out.push('- [ ] OK as is    - [ ] Needs changes (notes below)');
+  out.push('');
+  return out;
+}
+
 mkdirSync(OUT, { recursive: true });
 let stale = 0;
 for (const locale of Object.keys(HOROSCOPE_MODULES) as ExpansionLocale[]) {
-  const file = `${OUT}/${locale}.md`;
+  if (only && locale !== only) continue;
+  const file = fileFor(locale);
   const text = sheet(locale);
   if (check) {
     if (!existsSync(file) || readFileSync(file, 'utf8') !== text) { console.error(`stale: ${file}`); stale += 1; }

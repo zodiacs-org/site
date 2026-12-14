@@ -6,14 +6,14 @@
  */
 import Base from '../../layouts/Base.astro';
 import SignIcon from '../SignIcon.astro';
-import { LOCALE_META, localizePath, type Locale } from '../../lib/i18n';
-import { SIGNS, signBySlug, signName } from '../../lib/signs';
+import { LOCALE_META, localizePath, type Locale, type PageLocale } from '../../lib/i18n';
+import { SIGNS, signBySlug } from '../../lib/signs';
+import { degreeMinutes, englishSeam, signName, utcClock } from '../../lib/locale-expansion/labels';
 import { solarHouse } from '../../lib/daily';
-import { degreeMinutes } from '../../lib/today-sky';
 import { EDITOR_AUTHOR } from '../../lib/editorial';
 import { SUN_SIGN_READING_CONFIDENCE } from '../../lib/locale-expansion/confidence';
 import { isHeldPreview } from '../../lib/locale-expansion/policy.mjs';
-import { dayMonthYear, utcClock } from '../../lib/locale-expansion/horoscope/format';
+import { dayMonthYear } from '../../lib/locale-expansion/horoscope/format';
 import { lunationCopy } from '../../lib/locale-expansion/lunation/modules';
 import { lunations } from '../../lib/locale-expansion/lunation/catalog';
 import type { ExpansionLocale } from '../../lib/locale-expansion/horoscope/types';
@@ -32,6 +32,8 @@ const path = `/${locale}${englishPath}`;
 const canonicalUrl = `https://zodiacs.org${path}`;
 const local = (target: string) => localizePath(locale as Locale, target);
 const held = isHeldPreview(locale, englishPath);
+// German (held) names an English destination in words; the published locales keep their hreflang alone.
+const seam = (href: string, form: 'full' | 'compact' = 'full') => englishSeam(locale, href, form);
 const sign = signBySlug(facts.sign);
 const neighbours = [
   index > 0 ? { label: c.previous, entry: all[index - 1] } : null,
@@ -84,7 +86,7 @@ const jsonLd = [
   title={`${title} | Zodiacs.org`}
   description={description}
   path={path}
-  locale={locale}
+  locale={locale as PageLocale}
   type="article"
   jsonLd={jsonLd}
   noindex={held}
@@ -92,7 +94,7 @@ const jsonLd = [
   <article class="lun" style={`--sign:${sign.hue}`}>
     <header class="kwrap lun-hero">
       <nav class="lun-crumbs" aria-label={c.crumbsRoot}>
-        <a href={local('/full-moon-calendar/')} hreflang={local('/full-moon-calendar/').startsWith(`/${locale}/`) ? undefined : 'en'}>{c.crumbsRoot}</a>
+        <a href={local('/full-moon-calendar/')} hreflang={local('/full-moon-calendar/').startsWith(`/${locale}/`) ? undefined : 'en'}>{c.crumbsRoot}{seam(local('/full-moon-calendar/'), 'compact')}</a>
         <span aria-hidden="true">/</span><span aria-current="page">{c.h1(facts)}</span>
       </nav>
       <span class="kicker">{dayMonthYear(locale, facts.at)}</span>
@@ -100,8 +102,8 @@ const jsonLd = [
       <p class="lun-lead">{c.lead(facts)}</p>
       {facts.eclipse && <p class="lun-eclipse">{c.eclipseNote(facts)}</p>}
       <dl class="lun-facts">
-        <div class="tile"><dt>{c.factLabels.exact}</dt><dd>{dayMonthYear(locale, facts.at)}, {utcClock(facts.at)}</dd></div>
-        <div class="tile"><dt>{c.factLabels.position}</dt><dd>{degreeMinutes(facts.degree)} {signName(sign, locale)}</dd></div>
+        <div class="tile"><dt>{c.factLabels.exact}</dt><dd>{dayMonthYear(locale, facts.at)}, {utcClock(locale, facts.at)}</dd></div>
+        <div class="tile"><dt>{c.factLabels.position}</dt><dd>{degreeMinutes(locale, facts.degree)} {signName(sign, locale)}</dd></div>
         <div class="tile"><dt>{c.factLabels.phase}</dt><dd>{c.kindLabel(kind)}</dd></div>
       </dl>
     </header>
@@ -120,10 +122,10 @@ const jsonLd = [
 
     <section class="kwrap lun-more">
       <nav class="lun-neighbours">
-        {neighbours.map((item) => <a class="tile" href={item.href} hreflang={item.english ? 'en' : undefined}><small>{item.label}</small><span>{item.text}</span></a>)}
+        {neighbours.map((item) => <a class="tile" href={item.href} hreflang={item.english ? 'en' : undefined}><small>{item.label}</small><span>{item.text}{seam(item.href, 'compact')}</span></a>)}
       </nav>
       <ul class="lun-links">
-        {links.map((link) => <li><a href={link.href} hreflang={link.english ? 'en' : undefined}>{link.label}</a></li>)}
+        {links.map((link) => <li><a href={link.href} hreflang={link.english ? 'en' : undefined}>{link.label}{seam(link.href)}</a></li>)}
       </ul>
       <p class="lun-method">{c.method}</p>
     </section>

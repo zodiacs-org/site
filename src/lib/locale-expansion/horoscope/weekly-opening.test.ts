@@ -13,7 +13,7 @@ import type { ExpansionLocale, PassageFacts, PositionFact } from './types';
 import type { HoroscopeSign } from '../../horoscope-program-types';
 
 const LOCALES = Object.keys(HOROSCOPE_MODULES) as ExpansionLocale[];
-const ALREADY: Record<ExpansionLocale, RegExp> = { es: / ya está /u, pt: / já está /u, fr: / déjà /u, it: / già /u, ru: / уже /u };
+const ALREADY: Record<ExpansionLocale, RegExp> = { es: / ya está /u, pt: / já está /u, fr: / déjà /u, it: / già /u, ru: / уже /u, de: / schon /u };
 const RU_DAYS = ['воскресень', 'понедельник', 'вторник', 'сред', 'четверг', 'пятниц', 'суббот'];
 const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
 

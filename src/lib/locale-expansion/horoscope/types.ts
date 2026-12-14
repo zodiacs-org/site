@@ -12,7 +12,7 @@
  */
 import type { HoroscopeSign } from '../../horoscope-program-types';
 
-export type ExpansionLocale = 'es' | 'pt' | 'fr' | 'it' | 'ru';
+export type ExpansionLocale = 'es' | 'pt' | 'fr' | 'it' | 'ru' | 'de';
 
 export type PeriodSurface = 'tomorrow' | 'weekly' | 'love' | 'career' | 'yearly-2027';
 
