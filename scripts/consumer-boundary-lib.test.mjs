@@ -22,6 +22,28 @@ describe('consumer boundary source scanner', () => {
     expect(rules(copy.replace('Official Zodiac token collection', 'Buy an official Zodiac token'), 'src/components/SiteNav.astro').length).toBeGreaterThan(0);
   });
 
+  it('allows the localized collection descriptions with their English cue in parentheses, not after a dash', async () => {
+    // Decided by the session under Dias's delegation of 14 December 2026 (ZOD-499): the cue moved from after an em
+    // dash into parentheses, as the Chinese descriptions have it; nothing else in them changed.
+    const described = [
+      'Colección oficial de tokens del Zodiaco (en inglés)',
+      'Coleção oficial de tokens do Zodíaco (em inglês)',
+      'Collection officielle de jetons du Zodiaque (en anglais)',
+      'Collezione ufficiale di token zodiacali (in inglese)',
+      'Официальная коллекция токенов Зодиака (на английском)',
+    ].map((now) => [now, now.replace(/ \((.+)\)$/u, ' \u2014 $1')]);
+    for (const [now, before] of described) {
+      const copy = `---\nconst description = '${now}';\n---\n<p>{description}</p>`;
+      expect(rules(copy, 'src/components/SiteNav.astro'), now).toEqual([]);
+      expect(rules(copy, 'src/pages/index.astro').length, now).toBeGreaterThan(0);
+      expect(rules(copy.replace(now, before), 'src/components/SiteNav.astro').length, before).toBeGreaterThan(0);
+    }
+    const nav = await readFile('src/components/SiteNav.astro', 'utf8');
+    const labels = nav.slice(nav.indexOf('const astrofolioLabel'), nav.indexOf('};', nav.indexOf('const astrofolioLabel')));
+    for (const [now] of described) expect(labels).toContain(`'${now}'`);
+    expect(labels).not.toMatch(/[\u2013\u2014]/u);
+  });
+
   it('allows the exact owner-approved trust statement only on its catalog key', () => {
     const statement = 'Our astrology tools and guides are free, with no signup required. Zodiacs.org also operates Astrofolio, the Zodiac token collection.';
     const catalog = `const en = { trustFreeAnswer: ${JSON.stringify(statement)} };`;

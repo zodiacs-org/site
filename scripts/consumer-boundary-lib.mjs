@@ -406,15 +406,19 @@ function isTechnicalState(fragment) {
 
 // Owner-approved destination descriptions (2026-10-01). These name the separate
 // collection before a visitor opens it; acquisition copy remains prohibited.
+// The Spanish, Portuguese, French, Italian and Russian ones carry their "in
+// English" cue in parentheses, as the Chinese ones do, in place of an em dash:
+// decided by the session under Dias's delegation of 14 December 2026 (ZOD-499).
+// Nothing else in them changed.
 function isAstrofolioNavigationDescription(fragment) {
   return fragment.file === 'src/components/SiteNav.astro'
     && new Set([
     'Official Zodiac token collection',
-    'Colección oficial de tokens del Zodiaco — en inglés',
-    'Coleção oficial de tokens do Zodíaco — em inglês',
-    'Collection officielle de jetons du Zodiaque — en anglais',
-    'Collezione ufficiale di token zodiacali — in inglese',
-    'Официальная коллекция токенов Зодиака — на английском',
+    'Colección oficial de tokens del Zodiaco (en inglés)',
+    'Coleção oficial de tokens do Zodíaco (em inglês)',
+    'Collection officielle de jetons du Zodiaque (en anglais)',
+    'Collezione ufficiale di token zodiacali (in inglese)',
+    'Официальная коллекция токенов Зодиака (на английском)',
     // Owner-directed Chinese wording (2026-10-24), for the Chinese zodiac guide.
     '十二星座官方代币收藏（英文）',
     '十二星座官方代幣收藏（英文）',
