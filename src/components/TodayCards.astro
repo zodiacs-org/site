@@ -11,6 +11,13 @@
  * can be, so the card's height is the server's. The ending card's "Send
  * today's card" opens a sheet that sends the day's picture for the sign
  * (src/lib/today/send-card.js, fetched on the tap).
+ *
+ * The first card alone carries one optional comparison with the edition
+ * before (ZOD-473, src/lib/today/what-changed.ts): a quiet control opposite
+ * the count. Open, it takes the room of the passage's second half and shows
+ * what was calculated for the two dates' noons, apart from which parts of
+ * the reading changed. It lies over the picture while closed, so it costs
+ * the card no height.
  */
 import { signCardDialUrl, signCardFigureUrl } from '../lib/sign-card-glide.mjs';
 import { readingReason } from '../lib/today/reading-reason';
@@ -19,6 +26,7 @@ import EditionText from './EditionText.astro';
 import { PLANET_GLYPH } from '../lib/glyphs/paths';
 import { editionDateLabel } from '../lib/edition-freshness';
 import { RING_SLOTS, leadAndRest, readCountSentence, weekdayOf } from '../lib/today/cards.mjs';
+import type { WhatChanged } from '../lib/today/what-changed';
 
 export interface TodayCardSection {
   heading: string;
@@ -31,6 +39,8 @@ export interface TodayCardRow {
   name: string;
   hue: string;
   sections: TodayCardSection[];
+  /** The edition before, compared with this one; shown on the first card only. */
+  changed?: WhatChanged | null;
 }
 
 interface Props {
@@ -73,6 +83,8 @@ const ringClass = (index: number) => [
         const id = `today-card-${row.slug}-${index + 1}`;
         const next = row.sections[index + 1]?.heading;
         const why = readingReason(row.slug, section.planet, daily.bodies);
+        const changed = index === 0 ? row.changed ?? null : null;
+        const jump = changed?.reading?.jump ?? null;
         return (
           <article class="today-cards__card" id={id} tabindex="-1" aria-labelledby={`${id}-h`}>
             <span class="today-cards__ticks" aria-hidden="true">{[0, 1, 2].map((tick) => <i class={tick <= index ? 'on' : undefined} />)}</span>
@@ -99,6 +111,29 @@ const ringClass = (index: number) => [
               <button class="today-cards__lead" type="button" data-why-lead aria-controls={`${id}-why`} aria-expanded="false">{lead}</button>
             ) : <p class="today-cards__lead">{lead}</p>}
             {rest && <p class="today-cards__rest">{rest}</p>}
+            {changed && (
+              <details class="card-since">
+                <summary><span class="sr-only">What changed, </span><EditionText current={changed.since} dated={changed.span} editionDate={editionDate} /></summary>
+                <div class="card-since__panel">
+                  <p class="card-since__kicker">Calculated for noon UTC</p>
+                  <dl class="card-since__sky">
+                    {changed.measured.rows.map((entry) => <div><dt>{entry.label}</dt><dd>{entry.fact}</dd></div>)}
+                  </dl>
+                  {changed.measured.moves.length > 0 && <p class="card-since__moves">{changed.measured.moves.join(' ')}</p>}
+                  {changed.reading && (
+                    <>
+                      <p class="card-since__kicker">The reading</p>
+                      <p class="card-since__line">{changed.reading.line}</p>
+                    </>
+                  )}
+                  {jump && <a class="card-since__go" href={`#today-card-${row.slug}-${jump.part}`} data-today-cards-jump>{jump.plain}<span aria-hidden="true"> →</span></a>}
+                </div>
+              </details>
+            )}
+            {/* Shown by src/lib/today/cards.mjs only to a browser that last
+                opened Today on the earlier edition's date, and only while
+                this edition is the day's own. */}
+            {jump && <a class="card-since__new" href={`#today-card-${row.slug}-${jump.part}`} data-today-cards-jump>{jump.label}<span aria-hidden="true"> →</span></a>}
             {why && (
               <details id={`${id}-why`} class="card-why">
                 <summary>Why this reading?</summary>

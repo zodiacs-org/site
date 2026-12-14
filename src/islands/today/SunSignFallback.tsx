@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { SIGNS, type Sign } from '../../lib/signs';
 import { signDateRange } from '../../lib/sign-display';
 import { editionDateLabel } from '../../lib/edition-freshness';
@@ -138,15 +138,34 @@ export default function SunSignFallback({
     setSelected(saved);
   }, []);
 
-  // On a narrow screen the picker is one scrolling row; bring a remembered
-  // sign into it. Only the row scrolls, never the page.
+  // On a narrow screen the picker is a dial; a remembered sign rests in the
+  // middle of it. Only the dial scrolls, never the page.
   useEffect(() => {
     if (!selected || hasInteracted) return;
     const chip = document.querySelector<HTMLElement>(`.today-sign[href="#today-sun-sign-${selected}"]`);
     const strip = chip?.parentElement;
     if (!chip || !strip || strip.scrollWidth <= strip.clientWidth) return;
-    strip.scrollLeft = Math.max(0, chip.offsetLeft - strip.offsetLeft - 12);
+    strip.scrollLeft = Math.max(0, chip.offsetLeft - strip.offsetLeft - (strip.clientWidth - chip.offsetWidth) / 2);
   }, [selected]);
+
+  // A sign the dial was turned to (src/lib/today/cards.mjs sends `today-dial`
+  // once the dial rests on it) is chosen like a tapped one, without counting
+  // a click, and its cards change where they are: the page stays under the
+  // thumb.
+  const picker = useRef<HTMLElement>(null);
+  const turned = useRef(false);
+  useEffect(() => {
+    const nav = picker.current;
+    if (!nav) return undefined;
+    const onDial = (event: Event) => {
+      const slug = (event as CustomEvent<unknown>).detail;
+      if (typeof slug !== 'string' || !isSign(slug)) return;
+      turned.current = true;
+      chooseSign(slug, false);
+    };
+    nav.addEventListener('today-dial', onDial);
+    return () => nav.removeEventListener('today-dial', onDial);
+  }, []);
 
   // A sign just picked on a phone opens its cards; the hash jump goes to its
   // note, which the cards replace there, so bring the cards up instead. On
@@ -156,6 +175,10 @@ export default function SunSignFallback({
     const row = document.querySelector<HTMLElement>(`.today-cards__row[data-sign="${selected}"]`);
     if (!row || row.offsetParent === null) return;
     row.scrollLeft = 0;
+    if (turned.current) {
+      turned.current = false;
+      return;
+    }
     row.scrollIntoView({ block: 'start' });
   }, [selected, hasInteracted]);
 
@@ -175,11 +198,11 @@ export default function SunSignFallback({
     [editionLabel, sunSignLines],
   );
 
-  const chooseSign = (slug: string) => {
+  const chooseSign = (slug: string, tapped = true) => {
     setSelected(slug);
     setHasInteracted(true);
     saveSign(slug);
-    trackNextAction('no-chart', 'choose-sun-sign');
+    if (tapped) trackNextAction('no-chart', 'choose-sun-sign');
   };
 
   return (
@@ -205,7 +228,7 @@ export default function SunSignFallback({
         </p>
       </div>
 
-      <nav class="today-sign-picker" aria-label="Choose your Sun sign">
+      <nav class="today-sign-picker" aria-label="Choose your Sun sign" ref={picker}>
         <div class="today-sign-picker__grid">
           {SIGNS.map((sign) => (
             <a
@@ -222,10 +245,12 @@ export default function SunSignFallback({
                 // native fragment jump, which then goes straight to the note
                 // itself, not to where its row stood among the twelve.
                 // Modified clicks stay native.
+                turned.current = false;
                 chooseSign(sign.slug);
               }}
             >
-              <PastelSignIcon sign={sign} size={30} className="today-sign__icon" />
+              {/* The chosen sign's disc is drawn larger in the dial, so it takes the sharper file. */}
+              <PastelSignIcon sign={sign} size={30} className="today-sign__icon" tier={selected === sign.slug ? 128 : 48} />
               <span class="today-sign__name">{sign.name}</span>
               <span class="today-sign__dates">{signDateRange(sign)}</span>
             </a>

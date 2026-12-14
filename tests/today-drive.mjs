@@ -876,12 +876,16 @@ async function drive(BASE, browser) {
   const editionDate = JSON.parse(await readFile(new URL('../src/data/daily-publication.json', import.meta.url), 'utf8')).date;
   const editionLabel = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${editionDate}T12:00:00Z`));
   const nextDay = new Date(Date.parse(`${editionDate}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-  for (const [state, now, lead] of [
+  // A narrow short phone (320 by 700) is held to the same: the painting gives
+  // up more there, and an earlier day's ending keeps a smaller heading, so the
+  // row is no taller than its readings need.
+  for (const [shortWidth, shortHeight, state, now, lead] of [[360, 640], [320, 700]].flatMap((shortScreen) => [
     ['current', `${editionDate}T12:00:00Z`, 'Today, protect the conditions that make home and private life workable.'],
     ['dated', `${nextDay}T06:00:00Z`, `For the ${editionLabel} edition, protect the conditions that make home and private life workable.`],
-  ]) {
+  ].map((edition) => [...shortScreen, ...edition]))) {
+    const shortSize = `${shortWidth}x${shortHeight}`;
     const shortPhone = await newTodayPage(browser, {
-      viewport: { width: 360, height: 640 },
+      viewport: { width: shortWidth, height: shortHeight },
       isMobile: true,
       hasTouch: true,
     });
@@ -892,8 +896,11 @@ async function drive(BASE, browser) {
     });
     await shortPhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
     const shortPhoneCls = await measuredCls(shortPhone);
-    const shortCard = await shortPhone.evaluate((text) => {
+    const shortCard = await shortPhone.evaluate(([text, endSky]) => {
       const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+      // The ending's "Next in the sky" sentence is the day's own too: at 320
+      // wide it is held to one fixed sentence, as the readings are.
+      if (endSky) for (const node of row.querySelectorAll('.today-cards__next > span')) node.textContent = endSky;
       for (const card of row.querySelectorAll('.today-cards__card:not(.today-cards__end)')) {
         const lead = card.querySelector('.today-cards__lead');
         lead.textContent = text;
@@ -919,21 +926,593 @@ async function drive(BASE, browser) {
         rest: [box('.today-cards__rest').top, box('.today-cards__rest').bottom],
         next: [box('.today-cards__go').top, box('.today-cards__go').bottom],
       };
-    }, lead);
-    check(`360x640 ${state} edition: stored Sun sign loads with exactly zero CLS`, shortPhoneCls === 0 && shortCard.state === state, `${shortPhoneCls} ${shortCard.state}`);
+    }, [lead, shortWidth < 350 ? 'The Sun enters Capricorn on Monday, December 21, at 20:50, your time.' : null]);
+    check(`${shortSize} ${state} edition: stored Sun sign loads with exactly zero CLS`, shortPhoneCls === 0 && shortCard.state === state, `${shortPhoneCls} ${shortCard.state}`);
     check(
-      `360x640 ${state} edition: with the row at the top, card 1's lead, its reason and Next all sit between the top bar and the tab bar`,
+      `${shortSize} ${state} edition: with the row at the top, card 1's lead, its reason and Next all sit between the top bar and the tab bar`,
       shortCard.card >= shortCard.topBar
         && [shortCard.lead, shortCard.rest, shortCard.next].every(([top, bottom]) => top >= shortCard.topBar && bottom <= shortCard.tabBar),
       JSON.stringify(shortCard),
     );
     check(
-      `360x640 ${state} edition: the shorter painting stays inside the clock face's window`,
+      `${shortSize} ${state} edition: the shorter painting stays inside the clock face's window`,
       shortCard.art >= 0.25 * shortCard.width && shortCard.art <= 0.65 * shortCard.width && shortCard.art < 128,
       JSON.stringify(shortCard),
     );
     await shortPhone.close();
   }
+
+  // The first card says what differs from the edition before (ZOD-473): one
+  // control opposite the count, lying over the picture, so the card and its
+  // Next button stand exactly where they stood without it. Open, it shows
+  // what was calculated for the two dates' noons apart from the reading, and
+  // it names dates, never a visit. Checked at 320 by 700 and 360 by 640, on
+  // the edition's own day and on the day after.
+  const priorDay = new Date(Date.parse(`${editionDate}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  const shortDay = (day) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`));
+  let comparisonBuilt = null;
+  for (const [width, height] of [[320, 700], [360, 640]]) {
+    for (const [state, now] of [['current', `${editionDate}T12:00:00Z`], ['dated', `${nextDay}T06:00:00Z`]]) {
+      const size = `${width}x${height} ${state} edition`;
+      const sincePhone = await newTodayPage(browser, { viewport: { width, height }, isMobile: true, hasTouch: true });
+      await sincePhone.clock.install({ time: new Date(now) });
+      await observeLayoutShifts(sincePhone);
+      await sincePhone.addInitScript(() => {
+        localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+      });
+      await sincePhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+      await sincePhone.waitForFunction(() => (
+        document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') === '#today-sun-sign-leo'
+      ));
+      const sinceCls = await measuredCls(sincePhone);
+      // The build compares only when its own recalculation of the edition's
+      // sky agrees with the published one and the edition before is at hand;
+      // on a day it cannot, the card must carry no comparison at all.
+      comparisonBuilt = await sincePhone.evaluate(() => JSON.parse(document.getElementById('today-cards-data').textContent).prior ?? null);
+      if (comparisonBuilt === null) {
+        const stray = await sincePhone.evaluate(() => document.querySelectorAll('.card-since, .card-since__new').length);
+        check(`${size}: with no edition before to compare, the first card says nothing about change`, stray === 0, String(stray));
+        await sincePhone.close();
+        continue;
+      }
+      check(`${size}: the comparison is with the edition one day before`, comparisonBuilt === priorDay, String(comparisonBuilt));
+      const closed = await sincePhone.evaluate(() => {
+        const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+        const topBar = document.querySelector('.nav-wrap').getBoundingClientRect().bottom;
+        window.scrollTo({ top: row.getBoundingClientRect().top + scrollY - topBar, behavior: 'instant' });
+        const card = row.querySelector('.today-cards__card');
+        const since = card.querySelector('.card-since');
+        const rect = (node) => {
+          const box = node.getBoundingClientRect();
+          return [box.left, box.top, box.right, box.bottom].map((value) => Math.round(value * 100) / 100);
+        };
+        const layout = () => JSON.stringify([
+          rect(card),
+          ...['.today-cards__count', '.today-cards__part', '.today-cards__basis', '.today-cards__lead', '.card-why > summary', '.today-cards__go']
+            .map((selector) => rect(card.querySelector(selector))),
+          rect(document.querySelector('.today-sign-picker')),
+        ]);
+        const withControl = layout();
+        since.style.display = 'none';
+        const withoutControl = layout();
+        since.style.display = '';
+        const summary = since.querySelector('summary');
+        const label = summary.querySelector('[data-edition-text]');
+        return {
+          state: document.documentElement.getAttribute('data-edition-state'),
+          sameLayout: withControl === withoutControl,
+          topBar,
+          tabBar: document.querySelector('[data-mobile-dock]').getBoundingClientRect().top,
+          card: rect(card),
+          summary: rect(summary),
+          label: label.textContent,
+          labelBox: rect(label),
+          count: rect(card.querySelector('.today-cards__count')),
+          next: rect(card.querySelector('.today-cards__go')),
+          open: since.open,
+          newLabel: [...card.querySelectorAll('.card-since__new')].map((node) => getComputedStyle(node).display),
+        };
+      });
+      check(`${size}: the first card with its comparison loads with exactly zero CLS`, sinceCls === 0 && closed.state === state, `${sinceCls} ${closed.state}`);
+      check(
+        `${size}: the comparison costs the first card no height, so Next stands where it stood`,
+        closed.sameLayout && !closed.open,
+        JSON.stringify(closed),
+      );
+      check(
+        `${size}: the comparison names the edition before by its date, in this edition's own terms`,
+        closed.label === (state === 'current' ? `Since ${shortDay(priorDay)}` : `${shortDay(priorDay)} to ${priorDay.slice(0, 7) === editionDate.slice(0, 7) ? Number(editionDate.slice(8)) : shortDay(editionDate)}`),
+        closed.label,
+      );
+      const [sLeft, sTop, sRight, sBottom] = closed.summary;
+      check(
+        `${size}: the comparison's control is a full 44px target between the top bar and the tab bar, clear of the count`,
+        sTop >= closed.topBar && sBottom <= closed.tabBar
+          && sLeft >= closed.card[0] && sRight <= closed.count[0]
+          && sBottom - sTop >= 44
+          && Math.abs((closed.labelBox[1] + closed.labelBox[3]) / 2 - (closed.count[1] + closed.count[3]) / 2) <= 2,
+        JSON.stringify(closed),
+      );
+      check(
+        `${size}: no reader is told a part is new unless this browser read the edition before`,
+        closed.newLabel.every((display) => display === 'none'),
+        JSON.stringify(closed.newLabel),
+      );
+
+      // Opened from the keyboard: the focus ring shows, the measured sky
+      // comes first under its own heading, the reading under another, and
+      // the reason and the comparison never stand open together.
+      const firstCard = sincePhone.locator('.today-cards__row[data-sign="leo"] .today-cards__card').first();
+      const sinceSummary = firstCard.locator('.card-since > summary');
+      const kept = () => sincePhone.evaluate(() => JSON.stringify([Object.keys(localStorage).sort(), Object.keys(sessionStorage).sort(), document.cookie]));
+      const keptBefore = await kept();
+      const asked = [];
+      const onRequest = (request) => {
+        const url = new URL(request.url());
+        if (url.origin !== new URL(BASE).origin || url.pathname.startsWith('/api/')) asked.push(url.href);
+      };
+      sincePhone.on('request', onRequest);
+      await sinceSummary.focus();
+      await sinceSummary.press('Enter');
+      const opened = await firstCard.evaluate((card) => {
+        const since = card.querySelector('.card-since');
+        const summary = since.querySelector('summary');
+        const ring = getComputedStyle(summary);
+        const panel = since.querySelector('.card-since__panel');
+        const kickers = [...panel.querySelectorAll('.card-since__kicker')];
+        const sky = panel.querySelector('.card-since__sky');
+        return {
+          open: since.open,
+          focused: document.activeElement === summary && summary.matches(':focus-visible'),
+          ring: [ring.outlineStyle, ring.outlineWidth],
+          rest: card.querySelector('.today-cards__rest') ? getComputedStyle(card.querySelector('.today-cards__rest')).display : 'none',
+          kickers: kickers.map((node) => node.textContent),
+          rows: [...sky.querySelectorAll('div')].map((node) => [node.querySelector('dt').textContent, node.querySelector('dd').textContent]),
+          // The sky's rows stand before the reading's heading, which draws its own rule.
+          apart: kickers.length === 2
+            && Boolean(sky.compareDocumentPosition(kickers[1]) & Node.DOCUMENT_POSITION_FOLLOWING)
+            && getComputedStyle(kickers[1]).borderTopWidth === '1px',
+          line: panel.querySelector('.card-since__line')?.textContent ?? '',
+          words: panel.textContent,
+          moving: [getComputedStyle(summary).animationName, getComputedStyle(panel).animationName],
+          panelBottom: panel.getBoundingClientRect().bottom,
+          cardBottom: card.getBoundingClientRect().bottom,
+        };
+      });
+      check(
+        `${size}: the comparison opens from the keyboard with a visible focus ring`,
+        opened.open && opened.focused && opened.ring[0] === 'solid' && opened.ring[1] === '2px',
+        JSON.stringify(opened.ring),
+      );
+      check(
+        `${size}: open, the two dates' Moon is measured apart from the reading`,
+        opened.rest === 'none'
+          // The reading's half is there whenever the earlier edition's words are at hand.
+          && JSON.stringify(opened.kickers) === JSON.stringify(opened.line ? ['Calculated for noon UTC', 'The reading'] : ['Calculated for noon UTC'])
+          && opened.rows.length === 2
+          && opened.rows[0][0] === shortDay(priorDay) && opened.rows[1][0] === shortDay(editionDate)
+          && opened.rows.every(([, fact]) => /^Moon \d{1,3}\.\d% lit, in [A-Z][a-z]+$/u.test(fact))
+          && (!opened.line || (opened.apart && /^(All three parts (changed|read as they did on [A-Z][a-z]+ \d{1,2})\.|Parts? \d)/u.test(opened.line)))
+          && opened.panelBottom <= opened.cardBottom,
+        JSON.stringify(opened),
+      );
+      check(
+        `${size}: the comparison names dates, never a visit, and calls nothing new`,
+        !/\bnew\b|miss|last visit|since you|while you|welcome back/iu.test(opened.words)
+          && !/[–—]/u.test(opened.words),
+        opened.words,
+      );
+      check(`${size}: the comparison opens without animation`, opened.moving.every((name) => name === 'none'), JSON.stringify(opened.moving));
+      await firstCard.locator('.card-why > summary').press('Enter');
+      const reasonOpen = await firstCard.evaluate((card) => [card.querySelector('.card-why').open, card.querySelector('.card-since').open]);
+      await sinceSummary.press('Enter');
+      const sinceOpen = await firstCard.evaluate((card) => [card.querySelector('.card-why').open, card.querySelector('.card-since').open]);
+      await sinceSummary.press('Enter');
+      const bothClosed = await firstCard.evaluate((card) => [card.querySelector('.card-why').open, card.querySelector('.card-since').open, card.querySelector('.today-cards__rest') ? getComputedStyle(card.querySelector('.today-cards__rest')).display : 'block']);
+      check(
+        `${size}: the reason and the comparison take turns, and closing gives the passage back`,
+        JSON.stringify(reasonOpen) === '[true,false]' && JSON.stringify(sinceOpen) === '[false,true]'
+          && bothClosed[0] === false && bothClosed[1] === false && bothClosed[2] !== 'none',
+        JSON.stringify({ reasonOpen, sinceOpen, bothClosed }),
+      );
+      sincePhone.off('request', onRequest);
+      check(
+        `${size}: the comparison stores nothing and sends nothing`,
+        await kept() === keptBefore && asked.length === 0,
+        JSON.stringify(asked),
+      );
+      if (OUT) await sincePhone.screenshot({ path: `${OUT}/today-since-${width}x${height}-${state}.png` });
+      await sincePhone.close();
+    }
+  }
+
+  // "New in part N" is the one place the word appears, and only for a
+  // browser whose own record says it last opened Today on the earlier
+  // edition's date, while this edition is the day's own. A reader who was
+  // away longer, or who has already opened this edition, or who is looking
+  // at an earlier day's edition, never sees it. The label's part depends on
+  // the day's words, so on a day whose first part changed (no jump to offer)
+  // the check stands a label in the card as the component writes it.
+  const twoDaysBefore = new Date(Date.parse(`${editionDate}T12:00:00Z`) - 2 * 86_400_000).toISOString().slice(0, 10);
+  for (const [who, lastOpened, now, shown] of comparisonBuilt === null ? [] : [
+    ['was here for the edition before', priorDay, `${editionDate}T12:00:00Z`, true],
+    ['has already opened this edition', editionDate, `${editionDate}T12:00:00Z`, false],
+    ['was last here two days before', twoDaysBefore, `${editionDate}T12:00:00Z`, false],
+    ['is shown an earlier day\'s edition', priorDay, `${nextDay}T06:00:00Z`, false],
+    ['has no record at all', null, `${editionDate}T12:00:00Z`, false],
+  ]) {
+    const newPhone = await newTodayPage(browser, { viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true });
+    await newPhone.clock.install({ time: new Date(now) });
+    await observeLayoutShifts(newPhone);
+    await newPhone.addInitScript((day) => {
+      localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+      if (day && !sessionStorage.getItem('zdx-seeded')) {
+        sessionStorage.setItem('zdx-seeded', '1');
+        localStorage.setItem('zodiacs.today.v1', JSON.stringify({ version: 1, count: 3, lastOpenedUtcDay: day }));
+      }
+    }, lastOpened);
+    await newPhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+    await newPhone.waitForFunction(() => (
+      document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') === '#today-sun-sign-leo'
+    ));
+    const newCls = await measuredCls(newPhone);
+    const label = await newPhone.evaluate(() => {
+      const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+      const topBar = document.querySelector('.nav-wrap').getBoundingClientRect().bottom;
+      window.scrollTo({ top: row.getBoundingClientRect().top + scrollY - topBar, behavior: 'instant' });
+      const card = row.querySelector('.today-cards__card');
+      let link = card.querySelector('.card-since__new');
+      const stoodIn = !link;
+      if (!link) {
+        link = Object.assign(document.createElement('a'), { className: 'card-since__new', href: '#today-card-leo-3' });
+        link.setAttribute('data-today-cards-jump', '');
+        link.innerHTML = 'New in part 3<span aria-hidden="true"> →</span>';
+        card.append(link);
+      }
+      const box = link.getBoundingClientRect();
+      const count = card.querySelector('.today-cards__count').getBoundingClientRect();
+      const cardBox = card.getBoundingClientRect();
+      return {
+        stoodIn,
+        text: link.textContent,
+        part: Number(link.getAttribute('href').split('-').pop()),
+        display: getComputedStyle(link).display,
+        returning: document.querySelector('[data-today-cards]').hasAttribute('data-today-returning'),
+        state: document.documentElement.getAttribute('data-edition-state'),
+        inPlace: box.top >= count.bottom - 12 && box.right <= cardBox.right && box.left >= cardBox.left
+          && box.bottom <= card.querySelector('.today-cards__part').getBoundingClientRect().top && box.height >= 24,
+        tabBar: document.querySelector('[data-mobile-dock]').getBoundingClientRect().top,
+        box: [box.left, box.top, box.right, box.bottom],
+      };
+    });
+    check(
+      `"New in part N" ${shown ? 'shows' : 'stays hidden'} for a reader who ${who}`,
+      (label.display !== 'none') === shown && newCls === 0 && /^New in parts? \d/u.test(label.text)
+        && (!shown || (label.inPlace && label.box[3] <= label.tabBar)),
+      JSON.stringify(label),
+    );
+    if (shown) {
+      if (OUT) await newPhone.screenshot({ path: `${OUT}/today-new-in-part-360x640.png` });
+      await newPhone.locator('.today-cards__row[data-sign="leo"] .card-since__new').click();
+      await newPhone.waitForFunction((part) => {
+        const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+        const card = row.children[part - 1];
+        return Math.abs(card.getBoundingClientRect().left - row.getBoundingClientRect().left - 20) < 4;
+      }, label.part);
+      const landed = await newPhone.evaluate((part) => {
+        const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+        return { focus: document.activeElement === row.children[part - 1], hash: location.hash };
+      }, label.part);
+      check(
+        '"New in part N" goes straight to that part and moves the focus there',
+        landed.focus && landed.hash === '' && await measuredCls(newPhone) === 0,
+        JSON.stringify(landed),
+      );
+      // Opened again the same day, this edition is not new a second time.
+      await newPhone.reload({ waitUntil: 'networkidle' });
+      const again = await newPhone.evaluate(() => document.querySelector('[data-today-cards]').hasAttribute('data-today-returning'));
+      check('the same edition is not called new on a second visit', again === false, String(again));
+    }
+    await newPhone.close();
+  }
+
+  // The twelve signs as a dial (ZOD-468). With a remembered sign, the row
+  // under the cards turns with a thumb and each sign snaps to the middle,
+  // under the index; the sign it rests on shows its cards. The dial is the
+  // row's own scroll: the cards above keep their swipe, an upward drag that
+  // starts on the dial still scrolls the page, and nothing on screen jumps
+  // when the cards change. A tap and the keyboard still choose a sign.
+  const dialPhone = await newTodayPage(browser, {
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+  });
+  await observeLayoutShifts(dialPhone);
+  const dialErrors = [];
+  dialPhone.on('pageerror', (error) => dialErrors.push(String(error)));
+  dialPhone.on('console', (message) => {
+    if (message.type() === 'error' || /vibrate/iu.test(message.text())) dialErrors.push(message.text());
+  });
+  const dialAsked = [];
+  dialPhone.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.origin !== new URL(BASE).origin || url.pathname.startsWith('/api/')) dialAsked.push(url.href);
+  });
+  await dialPhone.addInitScript(() => {
+    localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+    globalThis.__zdxTicks = [];
+    Object.defineProperty(Navigator.prototype, 'vibrate', {
+      configurable: true,
+      value(pattern) {
+        globalThis.__zdxTicks.push(pattern);
+        return true;
+      },
+    });
+  });
+  await dialPhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  await dialPhone.waitForFunction(() => (
+    document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') === '#today-sun-sign-leo'
+  ));
+  const dialGesture = await dialPhone.context().newCDPSession(dialPhone);
+  const drag = async (point, { x = 0, y = 0 }) => {
+    await dialGesture.send('Input.synthesizeScrollGesture', {
+      x: Math.round(point.x),
+      y: Math.round(point.y),
+      xDistance: x,
+      yDistance: y,
+      gestureSourceType: 'touch',
+      speed: 700,
+      preventFling: true,
+    });
+    await dialPhone.waitForTimeout(500);
+  };
+  const dialState = () => dialPhone.evaluate(() => {
+    const dial = document.querySelector('.today-sign-picker__grid');
+    const box = dial.getBoundingClientRect();
+    const middle = box.left + box.width / 2;
+    const stops = [...dial.querySelectorAll('.today-sign')];
+    const slug = (stop) => stop?.getAttribute('href').replace('#today-sun-sign-', '') ?? null;
+    const centre = (stop) => stop.getBoundingClientRect().left + stop.getBoundingClientRect().width / 2;
+    const nearest = stops.reduce((best, stop) => (Math.abs(centre(stop) - middle) < Math.abs(centre(best) - middle) ? stop : best));
+    const rows = [...document.querySelectorAll('.today-cards__row')].filter((row) => getComputedStyle(row).display !== 'none');
+    const row = rows[0];
+    return {
+      chosen: slug(dial.querySelector('.today-sign[aria-current="true"]')),
+      resting: slug(nearest),
+      offCentre: Math.round(Math.abs(centre(nearest) - middle) * 10) / 10,
+      left: dial.scrollLeft,
+      top: Math.round(box.top * 10) / 10,
+      middle: { x: middle, y: box.top + box.height / 2 },
+      rows: rows.map((entry) => entry.getAttribute('data-sign')),
+      card: row ? [...row.children].findIndex((card) => Math.abs(card.getBoundingClientRect().left - row.getBoundingClientRect().left - 20) < 4) : -1,
+      cardPoint: row ? { x: row.getBoundingClientRect().left + row.getBoundingClientRect().width / 2, y: Math.max(120, row.getBoundingClientRect().bottom - 160) } : null,
+      saved: localStorage.getItem('zodiacs:today-sun-sign:v1'),
+      scrollY: Math.round(scrollY),
+      ticks: globalThis.__zdxTicks.slice(),
+      focus: slug(document.activeElement?.closest?.('.today-sign')),
+    };
+  });
+  const dialMade = await dialPhone.evaluate(() => {
+    const nav = document.querySelector('.today-sign-picker');
+    const dial = nav.querySelector('.today-sign-picker__grid');
+    const style = getComputedStyle(dial);
+    const stops = [...dial.querySelectorAll('.today-sign')];
+    return {
+      flag: style.getPropertyValue('--today-dial').trim(),
+      snap: style.scrollSnapType,
+      touch: style.touchAction,
+      over: style.overscrollBehaviorX,
+      align: getComputedStyle(stops[0]).scrollSnapAlign,
+      height: nav.getBoundingClientRect().height,
+      index: getComputedStyle(nav, '::before').content !== 'none',
+      tabbable: stops.every((stop) => stop.tabIndex === 0),
+      page: document.documentElement.scrollWidth,
+      viewport: innerWidth,
+    };
+  });
+  const dialStart = await dialState();
+  check(
+    'the sign dial is the row\'s own scroll, snapping each sign to the middle under a fixed index',
+    dialMade.flag === '1' && dialMade.snap === 'x mandatory' && dialMade.align === 'center'
+      && dialMade.touch === 'auto' && dialMade.over === 'contain' && dialMade.index,
+    JSON.stringify(dialMade),
+  );
+  check(
+    'the sign dial opens with the remembered sign in the middle, in the row\'s old height, with no sideways overflow',
+    dialStart.chosen === 'leo' && dialStart.resting === 'leo' && dialStart.offCentre <= 1
+      && dialMade.height === 90 && dialMade.page <= dialMade.viewport && dialMade.tabbable,
+    JSON.stringify({ dialStart, dialMade }),
+  );
+  check('the sign dial loads with exactly zero CLS', await measuredCls(dialPhone) === 0);
+  if (OUT) await dialPhone.screenshot({ path: `${OUT}/today-sign-dial-390-top.png` });
+
+  // Bring the dial into reach, then turn it one sign with a thumb.
+  await dialPhone.evaluate(() => {
+    const dial = document.querySelector('.today-sign-picker__grid');
+    window.scrollTo({ top: dial.getBoundingClientRect().top + scrollY - innerHeight * 0.6, behavior: 'instant' });
+  });
+  await dialPhone.waitForTimeout(200);
+  const beforeTurn = await dialState();
+  if (OUT) await dialPhone.screenshot({ path: `${OUT}/today-sign-dial-390.png` });
+  await drag(beforeTurn.middle, { x: -76 });
+  await dialPhone.waitForFunction(() => document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') !== '#today-sun-sign-leo', null, { timeout: 5_000 }).catch(() => {});
+  const afterTurn = await dialState();
+  check(
+    'a thumb turn of one sign rests the dial on Virgo and shows Virgo\'s cards, remembered as a tap would',
+    afterTurn.resting === 'virgo' && afterTurn.chosen === 'virgo' && afterTurn.offCentre <= 1
+      && JSON.stringify(afterTurn.rows) === '["virgo"]' && afterTurn.saved === 'virgo' && afterTurn.card === 0,
+    JSON.stringify(afterTurn),
+  );
+  check(
+    'turning the dial keeps it under the thumb and moves nothing on screen',
+    Math.abs(afterTurn.top - beforeTurn.top) <= 1 && await measuredCls(dialPhone) === 0,
+    JSON.stringify({ before: beforeTurn.top, after: afterTurn.top, scrolled: afterTurn.scrollY - beforeTurn.scrollY }),
+  );
+  check(
+    'no tick comes before the reader has tapped the page, as the browser requires',
+    afterTurn.ticks.length === 0,
+    JSON.stringify(afterTurn.ticks),
+  );
+  if (OUT) await dialPhone.screenshot({ path: `${OUT}/today-sign-dial-390-turned.png` });
+
+  // A tap anywhere (here, on the card's heading, which does nothing) is the
+  // activation Chrome asks for; from then on a sign or a card that comes to
+  // rest on another gives one tick of a few milliseconds.
+  await dialPhone.locator('.today-cards__row[data-sign="virgo"] .today-cards__part').first().tap();
+  await drag(afterTurn.middle, { x: -152 });
+  await dialPhone.waitForFunction(() => document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') === '#today-sun-sign-scorpio', null, { timeout: 5_000 }).catch(() => {});
+  const twoOn = await dialState();
+  check(
+    'a longer turn passes Libra and rests on Scorpio, with one light tick',
+    twoOn.chosen === 'scorpio' && twoOn.resting === 'scorpio' && JSON.stringify(twoOn.rows) === '["scorpio"]'
+      && twoOn.ticks.length === 1 && twoOn.ticks[0] > 0 && twoOn.ticks[0] <= 12
+      && Math.abs(twoOn.top - afterTurn.top) <= 1 && await measuredCls(dialPhone) === 0,
+    JSON.stringify(twoOn),
+  );
+
+  // The cards keep their own swipe: it changes the card, never the sign,
+  // and the dial does not move. A card that comes to rest ticks once.
+  await drag(twoOn.cardPoint, { x: -300 });
+  const cardSwiped = await dialState();
+  check(
+    'a swipe on the cards turns the card and leaves the dial and the sign alone',
+    cardSwiped.card === 1 && cardSwiped.chosen === 'scorpio' && cardSwiped.left === twoOn.left
+      && cardSwiped.ticks.length === 2 && Math.abs(cardSwiped.top - twoOn.top) <= 1,
+    JSON.stringify(cardSwiped),
+  );
+  // An upward drag that starts on the dial scrolls the page, as anywhere else.
+  await drag(cardSwiped.middle, { y: -120 });
+  const pageDragged = await dialState();
+  check(
+    'an upward drag that starts on the dial still scrolls the page and picks nothing',
+    pageDragged.scrollY - cardSwiped.scrollY >= 100 && pageDragged.chosen === 'scorpio'
+      && pageDragged.left === cardSwiped.left && pageDragged.ticks.length === 2,
+    JSON.stringify(pageDragged),
+  );
+  check('turning the dial and swiping the cards moves nothing on screen', await measuredCls(dialPhone) === 0);
+
+  // A tap still chooses a sign, brings it to the middle and brings its cards up.
+  await dialPhone.locator('.today-sign[href="#today-sun-sign-libra"]').tap();
+  await dialPhone.waitForFunction(() => document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') === '#today-sun-sign-libra');
+  await dialPhone.waitForTimeout(700);
+  const tapped = await dialState();
+  const tappedRow = await dialPhone.evaluate(() => ({
+    top: document.querySelector('.today-cards__row[data-sign="libra"]').getBoundingClientRect().top,
+    bar: document.querySelector('.nav-wrap').getBoundingClientRect().bottom,
+  }));
+  check(
+    'a tap on a sign still chooses it, brings it to the middle and brings its cards up',
+    tapped.chosen === 'libra' && tapped.resting === 'libra' && tapped.offCentre <= 1
+      && JSON.stringify(tapped.rows) === '["libra"]' && tapped.saved === 'libra'
+      && tappedRow.top >= tappedRow.bar - 1 && tappedRow.top <= 260,
+    JSON.stringify({ tapped, tappedRow }),
+  );
+
+  // The keyboard: every sign is a tab stop, the arrow keys, Home and End
+  // move along the dial with the focused sign in the middle, and only Enter
+  // chooses.
+  await dialPhone.locator('.today-sign[href="#today-sun-sign-libra"]').focus();
+  await dialPhone.keyboard.press('ArrowRight');
+  await dialPhone.waitForTimeout(700);
+  const arrowed = await dialState();
+  const ring = await dialPhone.evaluate(() => {
+    const style = getComputedStyle(document.activeElement);
+    return [document.activeElement.matches(':focus-visible'), style.outlineStyle, style.outlineWidth];
+  });
+  await dialPhone.keyboard.press('Home');
+  await dialPhone.waitForTimeout(700);
+  const home = await dialState();
+  await dialPhone.keyboard.press('End');
+  await dialPhone.waitForTimeout(700);
+  const end = await dialState();
+  await dialPhone.keyboard.press('ArrowLeft');
+  await dialPhone.waitForTimeout(700);
+  await dialPhone.keyboard.press('Enter');
+  await dialPhone.waitForFunction(() => document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') === '#today-sun-sign-aquarius');
+  await dialPhone.waitForTimeout(700);
+  const entered = await dialState();
+  check(
+    'the arrow keys, Home and End move along the dial with a visible focus ring and choose nothing',
+    arrowed.focus === 'scorpio' && arrowed.resting === 'scorpio' && arrowed.chosen === 'libra'
+      && ring[0] === true && ring[1] === 'solid' && ring[2] === '2px'
+      && home.focus === 'aries' && home.resting === 'aries' && home.chosen === 'libra'
+      && end.focus === 'pisces' && end.resting === 'pisces' && end.chosen === 'libra',
+    JSON.stringify({ arrowed: [arrowed.focus, arrowed.resting, arrowed.chosen], ring, home: [home.focus, home.resting], end: [end.focus, end.resting] }),
+  );
+  check(
+    'Enter chooses the focused sign',
+    entered.chosen === 'aquarius' && entered.resting === 'aquarius' && JSON.stringify(entered.rows) === '["aquarius"]' && entered.saved === 'aquarius',
+    JSON.stringify(entered),
+  );
+
+  // With reduced motion the dial still turns and chooses, but nothing
+  // ticks, nothing is animated and the turn to a tapped sign is instant.
+  await dialPhone.emulateMedia({ reducedMotion: 'reduce' });
+  await dialPhone.evaluate(() => {
+    const dial = document.querySelector('.today-sign-picker__grid');
+    window.scrollTo({ top: dial.getBoundingClientRect().top + scrollY - innerHeight * 0.6, behavior: 'instant' });
+  });
+  await dialPhone.waitForTimeout(200);
+  const calmBefore = await dialState();
+  await drag(calmBefore.middle, { x: 76 });
+  await dialPhone.waitForFunction(() => document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') === '#today-sun-sign-capricorn', null, { timeout: 5_000 }).catch(() => {});
+  const calm = await dialState();
+  const calmStyle = await dialPhone.evaluate(() => {
+    const stop = document.querySelector('.today-sign[aria-current="true"]');
+    const other = document.querySelector('.today-sign:not([aria-current="true"])');
+    return [getComputedStyle(stop).animationName, getComputedStyle(stop.querySelector('.today-sign__icon')).animationName, getComputedStyle(other).opacity, getComputedStyle(stop.querySelector('.today-sign__icon')).scale];
+  });
+  check(
+    'with reduced motion the dial still turns and chooses, with no tick and no animation',
+    calm.chosen === 'capricorn' && calm.resting === 'capricorn' && calm.ticks.length === calmBefore.ticks.length
+      && calmStyle[0] === 'none' && calmStyle[1] === 'none' && calmStyle[2] === '1' && calmStyle[3] === '1.3'
+      && Math.abs(calm.top - calmBefore.top) <= 1,
+    JSON.stringify({ chosen: calm.chosen, ticks: [calmBefore.ticks.length, calm.ticks.length], calmStyle }),
+  );
+  check(
+    'the dial sends nothing and logs no error',
+    dialAsked.length === 0 && dialErrors.length === 0,
+    JSON.stringify({ dialAsked, dialErrors }),
+  );
+  await dialPhone.close();
+
+  // A phone with no vibration call at all (every iPhone): the dial and the
+  // cards work the same, silently.
+  const quietPhone = await newTodayPage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const quietErrors = [];
+  quietPhone.on('pageerror', (error) => quietErrors.push(String(error)));
+  quietPhone.on('console', (message) => {
+    if (message.type() === 'error') quietErrors.push(message.text());
+  });
+  await quietPhone.addInitScript(() => {
+    localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+    Object.defineProperty(Navigator.prototype, 'vibrate', { configurable: true, value: undefined });
+  });
+  await quietPhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  await quietPhone.waitForFunction(() => (
+    document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') === '#today-sun-sign-leo'
+  ));
+  await quietPhone.locator('.today-cards__row[data-sign="leo"] .today-cards__part').first().tap();
+  const quietPoint = await quietPhone.evaluate(() => {
+    const dial = document.querySelector('.today-sign-picker__grid');
+    window.scrollTo({ top: dial.getBoundingClientRect().top + scrollY - innerHeight * 0.6, behavior: 'instant' });
+    const box = dial.getBoundingClientRect();
+    return { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) };
+  });
+  const quietGesture = await quietPhone.context().newCDPSession(quietPhone);
+  await quietGesture.send('Input.synthesizeScrollGesture', { ...quietPoint, xDistance: 76, yDistance: 0, gestureSourceType: 'touch', speed: 700, preventFling: true });
+  await quietPhone.waitForFunction(() => document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') === '#today-sun-sign-cancer', null, { timeout: 5_000 }).catch(() => {});
+  const quiet = await quietPhone.evaluate(() => ({
+    chosen: document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href'),
+    vibrate: typeof navigator.vibrate,
+  }));
+  check(
+    'without a vibration call the dial turns the same, silently',
+    quiet.chosen === '#today-sun-sign-cancer' && quiet.vibrate === 'undefined' && quietErrors.length === 0,
+    JSON.stringify({ quiet, quietErrors }),
+  );
+  await quietPhone.close();
 
   // The cards' events run from the start of the edition's day, so a reader
   // who opens it before noon UTC sees an event due that morning as next.
