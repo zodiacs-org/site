@@ -168,4 +168,13 @@ The English twin links the first term to `/learn/glossary/#venus` and the like, 
 
 ## Verification
 
-`npm ci && npm run build && npm run check && npm test && node scripts/check-dist.mjs`: see the pull request for the results on this head.
+Run locally on this branch (2026-12-14):
+
+- `npm ci`: passed.
+- `npm run build`: passed (all prebuild verifiers and bundle budgets).
+- `npm run check`: passed.
+- `node scripts/check-dist.mjs`: passed.
+- `npm test`: 12,314 passed, 4 failed in 2 files, both unrelated to this change. The same 4 fail on a clean `origin/main` in the same container:
+  - `tests/returns-worked-examples.test.ts` (3 tests) reads the git history for the preregistration commit, and this container's clone is shallow, so the commit is not in range.
+  - `scripts/github-actions-trust-contract.test.mjs` (1 test) lists a copied folder with `find` and finds an extra `pr/src/environ` file that this sandbox creates.
+  CI runs on a full clone and should not show them. The 36 files are `draft: true`, so no Italian route renders them yet.
