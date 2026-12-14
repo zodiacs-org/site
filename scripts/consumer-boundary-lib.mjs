@@ -29,6 +29,30 @@ export const SOURCE_ROOTS = Object.freeze([
 
 const EXACT_SOURCE_FILES = Object.freeze(['public/llms.txt']);
 
+/**
+ * Roots scanned when they exist. German locale pages (R1) will live under
+ * src/locale-pages/de/, which R0 does not create yet; a missing optional root
+ * is skipped instead of failing with ENOENT, while every SOURCE_ROOTS entry
+ * still has to exist.
+ */
+export const OPTIONAL_SOURCE_ROOTS = Object.freeze([
+  'src/locale-pages/de',
+]);
+
+/**
+ * German sources: the German UI catalog, German string modules, the locale
+ * expansion's German language modules and German page trees. The German
+ * compound patterns below run on these files only, because shared data would
+ * trip them (src/data/people.json carries "MarkTwain", which a
+ * case-insensitive "markt" pattern matches). The language-neutral VOCABULARY
+ * rules keep running on every file.
+ */
+const GERMAN_SOURCE = /^(?:src\/lib\/i18n\/ui\/de\.ts|src\/strings\/(?:[^/]+\.)?de(?:\.[^/]+|\/.+)|src\/lib\/locale-expansion\/(?:.+\/)?de\.ts|src\/(?:locale-pages|pages)\/de\/.+)$/u;
+
+export function isGermanSource(file) {
+  return GERMAN_SOURCE.test(toPosix(file));
+}
+
 const WING_ONLY_SOURCE = Object.freeze([
   /^api\/_registry\//u,
   /^api\/(?:aura-holdings|wallet-birth)\.ts$/u,
@@ -72,6 +96,31 @@ const VOCABULARY = Object.freeze([
   // Chinese runs have no word boundaries, so these match anywhere in a string.
   ['Chinese token or crypto vocabulary', /代币|代幣|加密(?:货币|貨幣)/u],
 ]);
+
+/**
+ * German banned wording for consumer surfaces, from
+ * docs/i18n/staging/de/glossary.json (bannedTerms.consumerBoundary), whose
+ * test vectors consumer-boundary-lib.test.mjs runs. \b treats ä, ö, ü and ß
+ * as non-word characters, so every pattern uses \p{L} lookarounds.
+ */
+const GERMAN_VOCABULARY = Object.freeze([
+  ['German token, wallet, market or crypto vocabulary', /(?<![\p{L}\p{N}_])(?:\p{L}*token\p{L}*|\p{L}*wallet\p{L}*|markt\p{L}*|märkte\p{L}*|\p{L}+(?:markt|märkte)\p{L}*|krypto(?!gra(?:f|ph))\p{L}*)(?![\p{L}\p{N}_])/iu],
+  ['German chain or exchange vocabulary', /(?<![\p{L}\p{N}_])(?:blockchain\p{L}*|on-?chain|\p{L}*(?<!geld)börs\p{L}*)(?![\p{L}\p{N}_])/iu],
+  ['German coin or asset vocabulary', /(?<![\p{L}\p{N}_])(?:(?:offiziell|digital|krypto)\p{L}*\s+(?:münz\p{L}*|coins?|token\p{L}*|vermögenswert\p{L}*|assets?)|(?:zodiac|registry)-(?:münz\p{L}*|coins?|token\p{L}*)|vermögenswert\p{L}*)(?![\p{L}\p{N}_])/iu],
+  ['German acquisition vocabulary', /(?<![\p{L}\p{N}_])(?:\p{L}*(?:kauf|käuf)\p{L}*|erwerb\p{L}*|erwirb\p{L}*|erworben|handel(?:n|e|st|t|te|ten)?|gehandelt|trade|traden|trading)(?![\p{L}\p{N}_])[\s\S]{0,90}(?<![\p{L}\p{N}_])(?:\p{L}*token\p{L}*|coins?|münz\p{L}*|vermögenswert\p{L}*|assets?|registry|registereintr\p{L}*|eintr(?:ag|äge)\s+im\s+register|zodiacs?(?!\.org))(?![\p{L}\p{N}_])|(?<![\p{L}\p{N}_])(?:\p{L}*token\p{L}*|coins?|münz\p{L}*|vermögenswert\p{L}*|assets?|registry|registereintr\p{L}*|eintr(?:ag|äge)\s+im\s+register|zodiacs?(?!\.org))(?![\p{L}\p{N}_])[\s\S]{0,90}(?<![\p{L}\p{N}_])(?:\p{L}*(?:kauf|käuf)\p{L}*|erwerb\p{L}*|erwirb\p{L}*|erworben|handel(?:n|e|st|t|te|ten)?|gehandelt|trade|traden|trading)(?![\p{L}\p{N}_])/iu],
+  ['German liquidity or price vocabulary', /(?<![\p{L}\p{N}_])(?:liquidität\p{L}*|marktkapitalisierung|handelsvolumen\p{L}*|kursziel\p{L}*|kurs(?:gewinn|verlust|sturz|explosion|rallye|anstieg|einbruch)\p{L}*)(?![\p{L}\p{N}_])/iu],
+]);
+
+/**
+ * The German catalog's wing and records keys that name the independent
+ * buying service, the wallet notice and the collection footer. CLAUDE.md
+ * sanctions them in wing and records contexts only; they are exempted by
+ * exact file and key, never by loosening the consumer patterns.
+ */
+function isGermanWingCatalogFragment(fragment) {
+  return fragment.file === 'src/lib/i18n/ui/de.ts'
+    && /^de\.(?:trustAddressGuide|trustWalletNotice|footerCollectNote)$/u.test(fragment.key);
+}
 
 const EXTERNAL_WING_DESTINATION = /\b(?:astrofolio\.xyz|api\.dexscreener\.com|dexscreener\.com|jup\.ag|raydium\.io|orca\.so|fomo\.family|wallet\.coinbase\.com|web3\.okx\.com|phantom\.com|solflare\.com|binance\.com\/en\/web3wallet|bybit\.com\/web3)\b/giu;
 const INTERNAL_WING_DESTINATION = /(?:^|[\s("'`=]|https?:\/\/(?:www\.)?zodiacs\.org)(\/(?:archive|astrofolio|disclosure|fomo|registry|sdk|terminal|thesis)(?:(?:\/|[?#])[a-z0-9._/?=&%#${}…-]*)?)(?=$|[\s("'`=),.;:<>])/giu;
@@ -279,6 +328,17 @@ function extractAstro(source, file) {
       text: decoded(match[2].replace(/\$\{[\s\S]*?\}/gu, '${…}')),
     });
   }
+
+  // German pages: the probe above knows English words only, so a German prop
+  // such as title={'Aktienmarkt'} is read whenever it carries German banned
+  // wording.
+  if (isGermanSource(file)) {
+    for (const match of template.matchAll(/(["'`])([^\n]*?)\1/gu)) {
+      const text = decoded(match[2].replace(/\$\{[\s\S]*?\}/gu, '${…}'));
+      if (!GERMAN_VOCABULARY.some(([, pattern]) => pattern.test(text))) continue;
+      fragments.push({ file, kind: 'expression', key: '', line: sourceLine(match.index), text });
+    }
+  }
   return fragments;
 }
 
@@ -418,6 +478,8 @@ function isAstrofolioNavigationDescription(fragment) {
     // Owner-directed Chinese wording (2026-10-24), for the Chinese zodiac guide.
     '十二星座官方代币收藏（英文）',
     '十二星座官方代幣收藏（英文）',
+    // German wording approved by delegation on 2026-12-14 (ZOD-416, ZOD-510).
+    'Offizielle Sammlung der Zodiac-Token (auf Englisch)',
   ]).has(fragment.text);
 }
 
@@ -443,11 +505,16 @@ const OWNER_TRUST_COPY_HASHES = new Set([
   "b6215489dd1fdbd8baea944dee38a965b4838e51436320d4107645d3fe7ca6e3",
   "cb044b723d7e6bc78bbe81e657b810f664bc5868703b6734e6560ff5b4068222",
   "c4a8335606375cfb8e5a24918341227d158ab1cc4e48ae4c8d5f3c198fe6562c",
-  "9ad50a1c139b62f50049f489cd65624fb5d8df1795b8a05039300504f6eeff08"
+  "9ad50a1c139b62f50049f489cd65624fb5d8df1795b8a05039300504f6eeff08",
+  // German (src/lib/i18n/ui/de.ts), approved by delegation on 2026-12-14
+  // (ZOD-416, ZOD-510): trustFreeAnswer, trustGamesScore, trustGamesIndependent.
+  "bc7b088da7f6aed3cce3d74260c60332b11c2cda4cb8e2e3322d15a23746552c",
+  "29d4b2171a53e98b7de0aa2d46a013c2ffeda44dc93e89436bd87bfc9c891a8e",
+  "6e4aefe778c6fd4180885b653e4b632de49bc7c7053b64ab8e8e48512cf01116"
 ]);
 function isOwnerTrustStatement(fragment) {
-  return /^src\/lib\/i18n\/ui\/(?:en|es|pt|fr|it|ru|zh-hans|zh-hant)\.ts$/.test(fragment.file)
-    && /^(?:en|es|pt|fr|it|ru|zhHans|zhHant)\.trust(?:FreeAnswer|GamesScore|GamesIndependent)$/.test(fragment.key)
+  return /^src\/lib\/i18n\/ui\/(?:en|es|pt|fr|it|ru|de|zh-hans|zh-hant)\.ts$/.test(fragment.file)
+    && /^(?:en|es|pt|fr|it|ru|de|zhHans|zhHant)\.trust(?:FreeAnswer|GamesScore|GamesIndependent)$/.test(fragment.key)
     && OWNER_TRUST_COPY_HASHES.has(createHash('sha256').update(fragment.text).digest('hex'));
 }
 
@@ -520,11 +587,18 @@ export function findConsumerBoundaryViolations(source, file) {
     });
   }
 
+  const german = isGermanSource(normalizedFile);
   for (const fragment of fragments) {
     if (!vocabularyAllowed(fragment)) {
       for (const [rule, pattern] of VOCABULARY) {
         const match = vocabularyText(fragment).match(pattern)?.[0];
         if (match) add(fragment, rule, match);
+      }
+      if (german && !isGermanWingCatalogFragment(fragment)) {
+        for (const [rule, pattern] of GERMAN_VOCABULARY) {
+          const match = fragment.text.match(pattern)?.[0];
+          if (match) add(fragment, rule, match);
+        }
       }
     }
 
@@ -562,9 +636,19 @@ async function filesUnder(root, local) {
   return files;
 }
 
+async function optionalFilesUnder(root, local) {
+  try {
+    return await filesUnder(root, local);
+  } catch (error) {
+    if (error && error.code === 'ENOENT') return [];
+    throw error;
+  }
+}
+
 export async function consumerSurfaceFiles(repoRoot) {
   const files = [...EXACT_SOURCE_FILES];
   for (const root of SOURCE_ROOTS) files.push(...await filesUnder(repoRoot, root));
+  for (const root of OPTIONAL_SOURCE_ROOTS) files.push(...await optionalFilesUnder(repoRoot, root));
   return [...new Set(files)]
     .filter((file) => !excludedSource(file))
     .sort();
@@ -575,7 +659,9 @@ export async function scanConsumerBoundary(repoRoot) {
   const violations = [];
   for (const file of files) {
     const source = await readFile(resolve(repoRoot, file), 'utf8');
-    if (!SOURCE_PROBE.test(source)) continue;
+    // The probe knows the English and released-locale words only; German
+    // sources are always read so German-only wording cannot slip past it.
+    if (!SOURCE_PROBE.test(source) && !isGermanSource(file)) continue;
     violations.push(...findConsumerBoundaryViolations(source, file));
   }
   return { files, violations };

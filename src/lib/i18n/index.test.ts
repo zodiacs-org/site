@@ -141,7 +141,8 @@ describe('i18n helpers', () => {
   });
 
   it('publishes Russian only on the reviewed core route family', () => {
-    expect(LOCALES).toEqual(['en', 'es', 'pt', 'fr', 'it', 'ru', 'ar', 'zh-hans', 'zh-hant']);
+    // German (R0) is declared with a staged catalog and no route (ui/de.test.ts).
+    expect(LOCALES).toEqual(['en', 'es', 'pt', 'fr', 'it', 'ru', 'ar', 'zh-hans', 'zh-hant', 'de']);
     expect(RELEASED_LOCALES).toEqual(['en', 'es', 'pt', 'fr', 'it']);
     expect(CORE_ROUTE_LOCALES).toEqual(['en', 'es', 'pt', 'fr', 'it', 'ru']);
     expect(CATALOG_LOCALES).toEqual(['en', 'es', 'pt', 'fr', 'it', 'ru']);
@@ -163,6 +164,7 @@ describe('i18n helpers', () => {
     }
     expect(localizePath('ru', '/tools/')).toBe('/ru/tools/');
     expect(localizePath('ar', '/tools/')).toBe('/tools/');
+    expect(localizePath('de', '/tools/')).toBe('/tools/');
     expect(localizePath('ru', '/birthday/february-29/')).toBe('/birthday/february-29/');
     expect(availableLocalesForPath('/tools/')).toEqual(CORE_ROUTE_LOCALES);
     expect(renderableLocalesForPath('/tools/')).toEqual(CORE_ROUTE_LOCALES);

@@ -9,11 +9,15 @@ import { SIGNS } from '../lib/signs';
 import { chromeSignDateRange as signDateRange, chromeSignName as signName } from '../lib/i18n/section-signs';
 import SignIcon from './SignIcon.astro';
 import TiltedRing from './TiltedRing.astro';
-import { availableLocalesForPath, englishOnlyCue, isSectionLocale, localizePath, normalizePageLocale, t, type PageLocale as Locale } from '../lib/i18n';
+import { availableLocalesForPath, englishOnlyCue, isSectionLocale, localizePath, normalizePageLocale, t, type PageLocale as Locale, type StagedCatalogLocale } from '../lib/i18n';
 import { ALL_TOOLS_LABEL, NAV_MORE, NAV_MORE_LABEL, NAV_TOOLS, navToolLabelHasEnglishCue, type NavTool } from '../lib/nav-tools';
 import { MOBILE_DOCK_COPY, mobileDockTabs } from '../lib/mobile-dock';
 
 interface Props { locale?: Locale }
+// Staged locales (German, R0) carry their navigation strings here ahead of any
+// route. normalizePageLocale() still answers a released or section locale, so
+// none of these entries renders until a route policy adds the locale.
+type NavLocale = Locale | StagedCatalogLocale;
 const locale = normalizePageLocale(Astro.props.locale);
 // Owner-approved: the collection door is consistent on every primary navigation.
 const showCollection = true;
@@ -25,11 +29,11 @@ const links = [
   { href: '/learn/', label: t(locale, 'navLearn') },
   { href: '/horoscopes/', label: t(locale, 'navHoroscopes') },
 ] as const;
-const developersLabel: Record<Locale, string> = {
+const developersLabel: Record<NavLocale, string> = {
   en: 'Developers', es: 'Desarrolladores', pt: 'Desenvolvedores', fr: 'Développeurs', it: 'Sviluppatori', ru: 'Разработчикам',
-  'zh-hans': '开发者', 'zh-hant': '開發者',
+  'zh-hans': '开发者', 'zh-hant': '開發者', de: 'Entwickler',
 };
-const astrofolioLabel: Record<Locale, string> = {
+const astrofolioLabel: Record<NavLocale, string> = {
   en: 'Official Zodiac token collection',
   es: 'Colección oficial de tokens del Zodiaco — en inglés',
   pt: 'Coleção oficial de tokens do Zodíaco — em inglês',
@@ -38,9 +42,12 @@ const astrofolioLabel: Record<Locale, string> = {
   ru: 'Официальная коллекция токенов Зодиака — на английском',
   'zh-hans': '十二星座官方代币收藏（英文）',
   'zh-hant': '十二星座官方代幣收藏（英文）',
+  // German wording approved by delegation on 2026-12-14 (ZOD-416, ZOD-510):
+  // parentheses, as the Chinese entries, because German copy carries no dash.
+  de: 'Offizielle Sammlung der Zodiac-Token (auf Englisch)',
 };
 // Short explanations keep the navigation labels stable while making each destination clear.
-const destinationDescription: Record<Locale, { today: string; horoscope: string; saved: string }> = {
+const destinationDescription: Record<NavLocale, { today: string; horoscope: string; saved: string }> = {
   en: { today: 'Your daily reading and personal chart highlights', horoscope: 'Daily readings for your zodiac sign', saved: 'Your birth chart and the people you’ve added' },
   es: { today: 'Notas del cielo de hoy para cada signo', horoscope: 'Lecturas diarias para tu signo', saved: 'Tu carta natal y las personas que has agregado' },
   pt: { today: 'Notas do céu de hoje para cada signo', horoscope: 'Leituras diárias para seu signo', saved: 'Seu mapa astral e as pessoas que você adicionou' },
@@ -49,9 +56,10 @@ const destinationDescription: Record<Locale, { today: string; horoscope: string;
   ru: { today: 'Небо сегодня для каждого знака', horoscope: 'Ежедневный гороскоп для вашего знака', saved: 'Ваша натальная карта и добавленные люди' },
   'zh-hans': { today: '今天的星空，逐个星座来看', horoscope: '每个星座的每日解读', saved: '你的出生星盘和你添加的人' },
   'zh-hant': { today: '今天的星空，逐個星座來看', horoscope: '每個星座的每日解讀', saved: '你的出生星盤和你新增的人' },
+  de: { today: 'Der Himmel heute, Zeichen für Zeichen', horoscope: 'Tägliche Deutungen für dein Sternzeichen', saved: 'Dein Geburtshoroskop und die Menschen, die du hinzugefügt hast' },
 };
 const destination = destinationDescription[locale];
-const searchLabel: Record<Locale, string> = {
+const searchLabel: Record<NavLocale, string> = {
   en: 'Search the site',
   es: 'Buscar en el sitio',
   pt: 'Pesquisar no site',
@@ -60,8 +68,9 @@ const searchLabel: Record<Locale, string> = {
   ru: 'Поиск по сайту',
   'zh-hans': '搜索本站',
   'zh-hant': '搜尋本站',
+  de: 'Website durchsuchen',
 };
-const openMenuLabel: Record<Locale, string> = {
+const openMenuLabel: Record<NavLocale, string> = {
   en: 'Open menu',
   es: 'Abrir menú',
   pt: 'Abrir menu',
@@ -70,8 +79,9 @@ const openMenuLabel: Record<Locale, string> = {
   ru: 'Открыть меню',
   'zh-hans': '打开菜单',
   'zh-hant': '開啟選單',
+  de: 'Menü öffnen',
 };
-const closeMenuLabel: Record<Locale, string> = {
+const closeMenuLabel: Record<NavLocale, string> = {
   en: 'Close menu',
   es: 'Cerrar menú',
   pt: 'Fechar menu',
@@ -80,13 +90,14 @@ const closeMenuLabel: Record<Locale, string> = {
   ru: 'Закрыть меню',
   'zh-hans': '关闭菜单',
   'zh-hant': '關閉選單',
+  de: 'Menü schließen',
 };
-const profileLabel: Record<Locale, string> = {
+const profileLabel: Record<NavLocale, string> = {
   en: 'Your profile', es: 'Tu perfil', pt: 'Seu perfil', fr: 'Ton profil', it: 'Il tuo profilo', ru: 'Ваш профиль',
-  'zh-hans': '你的个人资料', 'zh-hant': '你的個人檔案',
+  'zh-hans': '你的个人资料', 'zh-hant': '你的個人檔案', de: 'Dein Profil',
 };
-const mobileNavLabel: Partial<Record<Locale, string>> = {
-  ru: 'Мобильная навигация', 'zh-hans': '移动版导航', 'zh-hant': '手機版選單',
+const mobileNavLabel: Partial<Record<NavLocale, string>> = {
+  ru: 'Мобильная навигация', 'zh-hans': '移动版导航', 'zh-hant': '手機版選單', de: 'Mobile Navigation',
 };
 // Shared English-only courtesy (src/lib/i18n/english-only.ts): hreflang="en"
 // plus a visible cue on every link whose destination has no localized route.
@@ -103,33 +114,33 @@ const visibleNavTools = locale === 'ru'
 const toolByHref = new Map(visibleNavTools.map((tool) => [tool.href, tool]));
 const primaryToolGroups = [
   {
-    label: {
+    label: ({
       en: 'Your chart', es: 'Tu carta', pt: 'Seu mapa', fr: 'Ton thème', it: 'Il tuo tema', ru: 'Ваша карта',
-      'zh-hans': '你的星盘', 'zh-hant': '你的星盤',
-    }[locale],
+      'zh-hans': '你的星盘', 'zh-hant': '你的星盤', de: 'Dein Horoskop',
+    } satisfies Record<NavLocale, string>)[locale],
     tools: ['/birth-chart/', '/rising-sign/'].map((href) => toolByHref.get(href)).filter((tool): tool is NavTool => Boolean(tool)),
   },
   {
-    label: {
+    label: ({
       en: 'Relationships & emotions', es: 'Vínculos y emociones', pt: 'Vínculos e emoções', fr: 'Liens et émotions', it: 'Legami ed emozioni', ru: 'Отношения и эмоции',
-      'zh-hans': '情感与关系', 'zh-hant': '情感與關係',
-    }[locale],
+      'zh-hans': '情感与关系', 'zh-hant': '情感與關係', de: 'Beziehungen und Gefühle',
+    } satisfies Record<NavLocale, string>)[locale],
     tools: ['/compatibility/', '/moon-sign/'].map((href) => toolByHref.get(href)).filter((tool): tool is NavTool => Boolean(tool)),
   },
   {
-    label: {
+    label: ({
       en: 'Right now', es: 'Ahora mismo', pt: 'Agora', fr: 'En ce moment', it: 'Adesso', ru: 'Сейчас',
-      'zh-hans': '此刻天象', 'zh-hant': '此刻天象',
-    }[locale],
+      'zh-hans': '此刻天象', 'zh-hant': '此刻天象', de: 'Gerade jetzt',
+    } satisfies Record<NavLocale, string>)[locale],
     tools: ['/transits/', '/moon-phase/'].map((href) => toolByHref.get(href)).filter((tool): tool is NavTool => Boolean(tool)),
   },
 ];
 const primaryToolHrefs = new Set(primaryToolGroups.flatMap((group) => group.tools.map((tool) => tool.href)));
 const secondaryNavTools = visibleNavTools.filter((tool) => !primaryToolHrefs.has(tool.href));
 const moreToolsCount = secondaryNavTools.length + NAV_MORE.length;
-const searchToolsLabel: Record<Locale, string> = {
+const searchToolsLabel: Record<NavLocale, string> = {
   en: 'Search all tools', es: 'Buscar herramientas', pt: 'Pesquisar ferramentas', fr: 'Rechercher un outil',
-  it: 'Cerca strumenti', ru: 'Поиск инструментов', 'zh-hans': '搜索工具', 'zh-hant': '搜尋工具',
+  it: 'Cerca strumenti', ru: 'Поиск инструментов', 'zh-hans': '搜索工具', 'zh-hant': '搜尋工具', de: 'Werkzeuge durchsuchen',
 };
 const dockTabs = mobileDockTabs(locale, path);
 /** True when localizePath falls back to the canonical English route. */

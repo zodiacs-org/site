@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { LOCALES } from '../../src/lib/i18n/core';
+import {
+  CATALOG_LOCALES,
+  LOCALES,
+  RELEASED_LOCALES,
+  SECTION_LOCALES,
+} from '../../src/lib/i18n/core';
+import { LOCALE_META } from '../../src/lib/i18n/locale-meta';
+import { STAGED_CATALOG_LOCALES } from '../../src/lib/i18n/staged';
 import en from '../../src/lib/i18n/ui/en';
 import { CANDIDATE_CODES, LOCALE_CANDIDATES } from '../../src/lib/locale-candidates/candidates.mjs';
 import publication from '../../src/data/locale-expansion-publication.json';
@@ -10,11 +17,29 @@ import { fontCoverage } from './font-coverage.mjs';
 describe('new locale candidates', () => {
   it('are prepared but not published anywhere', () => {
     for (const code of CANDIDATE_CODES) {
-      expect(LOCALES as readonly string[]).not.toContain(code);
       expect(Object.keys(publication.entries)).not.toContain(code);
+      expect(CATALOG_LOCALES as readonly string[]).not.toContain(code);
+      expect(RELEASED_LOCALES as readonly string[]).not.toContain(code);
+      expect(SECTION_LOCALES as readonly string[]).not.toContain(code);
     }
     const hreflang = readFileSync('scripts/i18n-hreflang-policy.mjs', 'utf8');
     for (const { hreflang: tag } of LOCALE_CANDIDATES) expect(hreflang).not.toMatch(new RegExp(`hreflang: '${tag}'`));
+  });
+
+  it('register only the chosen locale (German, R0), for catalog lookup alone', () => {
+    // A registered candidate is declared and has a staged catalog, but no
+    // route list, publication entry or hreflang entry names it (above), and
+    // src/lib/i18n/ui/de.test.ts holds that no /de/ route resolves.
+    const registered = CANDIDATE_CODES.filter((code) => (LOCALES as readonly string[]).includes(code));
+    expect(registered).toEqual(['de']);
+    expect(STAGED_CATALOG_LOCALES).toEqual(['de']);
+    const candidate = LOCALE_CANDIDATES.find(({ code }) => code === 'de')!;
+    expect(LOCALE_META.de.hreflang).toBe(candidate.hreflang);
+    expect(LOCALE_META.de.pathPrefix).toBe(candidate.pathPrefix);
+    expect(LOCALE_META.de.intlLocale).toBe(candidate.intl);
+    for (const code of CANDIDATE_CODES.filter((value) => value !== 'de')) {
+      expect(LOCALES as readonly string[]).not.toContain(code);
+    }
   });
 
   it('scaffold a full catalog skeleton, a glossary, a copy deck and a checklist, with no dashes', () => {
