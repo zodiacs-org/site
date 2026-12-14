@@ -13,7 +13,10 @@
   .card-why:not([open]) {
     grid-area:foot; z-index:1; align-self:end; justify-self:start; max-width:calc(100% - 100px);
   }
+  /* Match the existing Next button while the rest of the row streams in. */
+  :root[data-today-stream-pending] .card-why:not([open]) { visibility:hidden }
   @media (max-width:365px) {
+    .today-cards__foot .today-cards__go { padding-inline-start:6px }
     .card-why:not([open]) summary { font-size:.79rem; gap:4px }
   }
   .card-why > summary::after { content:'+'; color:var(--sign); font-size:1.2rem }
