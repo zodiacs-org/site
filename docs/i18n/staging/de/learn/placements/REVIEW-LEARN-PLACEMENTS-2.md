@@ -15,16 +15,17 @@ phrasing, images and sentence rhythm are not: idioms were replaced, English
 noun chains broken up, and the dry, plain voice kept.
 
 Length: the German bodies are 99 to 111% of the English bodies (average 106%).
-Front matter keeps `kind`, `planet`, `sign`, `published` and `updated` as in
-English, adds `locale: de` and `draft: true`.
+Front matter keeps `kind`, `planet` and `sign` as in English, adds `locale: de`
+and `draft: true`, and dates `published` and `updated` 2026-12-14 (the
+translation's own date, as batches 1 and 3 do), not the English dates.
 
 ## Rules checked by script (all 36 files pass)
 
 | Rule | Result |
 | --- | --- |
 | `draft: true`, `locale: de` | all 36 |
-| `title` at most 60 characters | longest 60 (saturn-in-aquarius) |
-| `description` at most 155 characters | longest 155 (venus-in-scorpio, jupiter-in-capricorn) |
+| `title` at most 60 characters | longest 60 (nine files, including venus-in-cancer) |
+| `description` at most 155 characters | longest 155 (venus-in-virgo, venus-in-scorpio, jupiter-in-libra, jupiter-in-capricorn) |
 | FAQ entries | same count and order as the English |
 | `du` register | no `Sie`, `Ihr` or `Ihnen` as address |
 | Quotation marks | `„…“` only, no straight or English quotes, no `«»` |
@@ -32,7 +33,8 @@ English, adds `locale: de` and `draft: true`.
 | `Was steht … für?` calque | none (`Wofür steht …?`, `Was bedeutet …?`, `Ist …?`, `Wann …?` instead) |
 | Links | all internal links start with `/de/`; every English link kept except glossary links |
 | Planet link | exactly one `/de/learn/planets/{planet}/` per article |
-| Recurring H2s | `Wie es sich zeigt`, `Die Wachstumsaufgabe`, `In der Liebe` in all files |
+| Recurring H2s | `So zeigt es sich`, `Wo es wachsen kann`, `In der Liebe` in all files (the first two as in batches 1 and 3 and the heading table of ZOD-545; `In der Liebe` has no slot in that table, whose `relationships` slot is `In Beziehungen` for "In relationships") |
+| Sternzeichen rule | the nine Krebs, Jungfrau and Waage pages carry "Sternzeichen" in title, description, every FAQ question, every link text to the sign's guide and the first mention in the body, as `mars-in-cancer` does in batch 1 |
 | Dignity words | `Domizil`, `Exil`, `Erhöhung`, `Fall` only; none of Detriment, Exaltation, Wohnsitz |
 | Model or tool names | none |
 
@@ -101,6 +103,51 @@ Small wording adjustments exist where German forces a choice (gender-neutral
 phrasing such as "Menschen mit dieser Platzierung", "wer … hat"; "Geburtshoroskop" for the
 chart, "Horoskop" never alone). A native read should still
 compare against the English for any sentence that reads as new.
+
+## Changes after the independent review (head 417d7c90)
+
+All three blocking items and the polish items were applied:
+
+1. **Sternzeichen** for Krebs, Jungfrau and Waage, in the nine pages
+   `{venus,jupiter,saturn}-in-{cancer,virgo,libra}.mdx`: titles ("Venus im
+   Sternzeichen Krebs: ..."), descriptions, FAQ questions, link text
+   (`[Sternzeichen Krebs](/de/cancer/)`) and the first mention in the body.
+   Two titles lost words to stay within 60 characters: Jupiter "Wachstum mit
+   Platz für alle" (was "Wachstum, das Menschen aufnimmt") and Saturn
+   "Fürsorge hinter der Tür" (was "hinter verschlossener Tür"); Saturn Jungfrau
+   is now "Maßstab hinter dem Maßstab". A native reader may prefer other hooks.
+   Later mentions in running text keep the short form (the batch 1 notes say
+   the repeated form reads heavy).
+2. **Headings** on all 36 files: `So zeigt es sich` and `Wo es wachsen kann`,
+   the words of batches 1 and 3. `In der Liebe` stays (see the rules table).
+   One sentence in `venus-in-scorpio` that named the old heading now says
+   "Die Aufgabe ist zu lernen".
+3. **Errors:** `saturn-in-libra` "ununterschrieben" and "um 29"; `saturn-in-leo`
+   "Und der Glanz kostet endlich nichts"; `venus-in-aries` "Der Preis dafür:
+   Geduld, Takt und die Fähigkeit, leise zu wollen. Gewonnen ist Gewissheit.";
+   `saturn-in-cancer` one parent ("der Elternteil, der ..."), "andere die Person
+   hinter den Rollen sehen zu lassen" and "Wer versorgt, bleibt. Und wer
+   versorgt, wohnt endlich auch selbst dort."; `jupiter-in-leo` "Das Glück hat
+   hier eine sichtbare Mechanik" and "einen gewöhnlichen Dienstag sich wie
+   eine Premiere anfühlen lässt"; `jupiter-in-virgo` "den Praxistest eines
+   ganz gewöhnlichen Montags" and "Frag, was ihn zuversichtlich macht";
+   `saturn-in-taurus` verb restored ("gelegt wird"); and "auf dieser Website"
+   in the twelve Saturn pages (the English says "on this site"; the Venus and
+   Jupiter answers say "on this page", so "auf dieser Seite" stays there).
+4. **Calques smoothed:** "Auf dem Friedhof des Angefangenen", "Etwa ein Jahr
+   von zwölf" (three Jupiter pages), "Dabeisein" and "Bleiben" capitalised in
+   `venus-in-aquarius`, "Die Angst im Hintergrund" in six Saturn pages
+   (was "Die gehütete Angst"), "ganz gewöhnliche Wochen", "die wahre
+   Herausforderung ist das Vertraute", "Liebe, die lieber ehrlich als glatt
+   ist", "früher als nötig", "für den du alles aufbaust", "mit dem du
+   Jahrzehnte planst" and "Wer an der Oberfläche freundlich ist, bleibt
+   darunter oft ungelesen".
+5. **Dates:** `published` and `updated` are 2026-12-14 in all 36 files.
+
+Not changed: the banned-term scanner finding (Therapie, Diagnose, Garantie in
+saturn pisces and scorpio, jupiter libra and taurus, venus capricorn). They
+mirror the English and the released Italian pages; the policy (keep or
+rephrase, as the Turkish batches did) is for Dias.
 
 ## Not done, on purpose
 
