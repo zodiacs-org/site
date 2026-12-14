@@ -113,9 +113,10 @@ If you want the strictest reading of the "no investment language" rule, the two 
 
 These are the English twins' problems. The Italian is faithful to them, except where noted. They should be fixed at the source in a separate change:
 
+Checked and fine: the English Mercury line "always in your Sun sign or one of its neighbors" holds, since Mercury never gets 30 degrees from the Sun (maximum elongation about 28 degrees).
+
 1. **Mercury, "the only planet with two modern rulerships"**: wrong, Venus too. The Italian was corrected (edit 2); the English needs the same fix.
-2. **Mercury, "your Mercury is always in your Sun sign or one of its neighbors"**: Mercury stays within 28 degrees of the Sun, and 28 degrees can reach a sign two away (Sun at 29° Aries, Mercury at 27° Gemini). Rare, but "always" is too strong. The Italian keeps the English claim. Venus' "within two signs" is correct.
-3. **Capitalisation of the Moon phase**: English alternates "full moon" and "full Moon". The Italian uses "Luna piena" and "Luna nuova" throughout.
+2. **Capitalisation of the Moon phase**: English alternates "full moon" and "full Moon". The Italian uses "Luna piena" and "Luna nuova" throughout.
 
 ## Style notes for the native reader
 
