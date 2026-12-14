@@ -7,9 +7,9 @@ ZOD-539, written 2026-12-14. Stacks on the German foundation (ZOD-510, pull requ
 | Set | Where the text lives | Size |
 | --- | --- | --- |
 | 12 sign guides | `src/data/de-guides.ts` | about 1,200 words each: 2 opening paragraphs, 9 sections, 6 questions |
-| 12 Aszendent profiles | `src/content/learn-i18n/de/rising/{sign}.mdx` | about 860 words each: 3 sections, 4 questions |
+| 12 Aszendent profiles | `src/content/learn-i18n/de/rising/held/{sign}.mdx` | about 860 words each: 3 sections, 4 questions |
 
-Both sets were written in German from `docs/i18n/staging/de/COPY-DECK.md` and `glossary.json`. They are not translations of the English, Spanish or Russian text; they follow the same structure and the same astrology.
+Both sets were written in German from `docs/i18n/staging/de/COPY-DECK.md` and `glossary.json`. They are not translations of the English, Spanish or Russian text; they follow the same structure and the same astrology. Two independent proofreading passes read all 24 texts for grammar, idiom and astrology facts; their corrections are in.
 
 ## For the reviewer
 
@@ -32,7 +32,7 @@ Chosen because Löwe is a weak noun: every case but the nominative takes -n.
 
 **Description:** Sternzeichen Löwe (23. Juli bis 22. August): Eigenschaften, Liebe, Stärken und die Bedeutung des Zeichens in deinem Geburtshoroskop.
 
-> Der Löwe steht im Hochsommer, wenn das Licht am kräftigsten ist. Die Tradition liest das Zeichen als Wärme, Ausdruck und Großzügigkeit: als den Wunsch, etwas von sich zu zeigen und anderen dabei Mut zu machen.
+> Der Löwe steht im Hochsommer, in den heißesten Wochen des Jahres. Die Tradition liest das Zeichen als Wärme, Ausdruck und Großzügigkeit: als den Wunsch, etwas von sich zu zeigen und anderen dabei Mut zu machen.
 >
 > In einem Geburtshoroskop zeigt der Löwe, wo du gesehen werden willst. Dort gestaltest du gern, spielst, übernimmst Verantwortung und hinterlässt eine erkennbare Handschrift.
 
@@ -42,7 +42,7 @@ Chosen because Löwe is a weak noun: every case but the nominative takes -n.
 
 **Sonne, Mond und Aszendent im Löwen**
 
-> Die Sonne im Löwen steht in ihrem Domizil: sichtbare Lebendigkeit, Freude am eigenen Werk und der Wunsch, ganz anwesend zu sein. Der Mond im Löwen zeigt Gefühle, die Anerkennung, Wärme und einen Ort brauchen, an dem Herzlichkeit nicht als übertrieben gilt. Der Aszendent im Löwen gibt der Welt als ersten Eindruck eine ausdrucksstarke, einnehmende Art, die man so schnell nicht übersieht.
+> Die Sonne im Löwen steht in ihrem Domizil: sichtbare Lebendigkeit, Freude am eigenen Werk und der Wunsch, ganz anwesend zu sein. Der Mond im Löwen zeigt Gefühle, die Anerkennung, Wärme und einen Ort brauchen, an dem Herzlichkeit nicht als übertrieben gilt. Der Aszendent im Löwen prägt den ersten Eindruck: eine ausdrucksstarke, einnehmende Art, die man so schnell nicht übersieht.
 
 **Was ist, wenn ich mich in der Beschreibung des Löwen nicht wiederfinde?**
 
@@ -70,7 +70,7 @@ Headings, in order: Sternzeichen Krebs: Charakter und Eigenschaften · Sternzeic
 
 ## Sample 3: Aszendent profile, Schütze
 
-File: `src/content/learn-i18n/de/rising/sagittarius.mdx`
+File: `src/content/learn-i18n/de/rising/held/sagittarius.mdx`
 
 **Title:** Aszendent Schütze: offen, direkt und unterwegs
 
@@ -78,7 +78,7 @@ File: `src/content/learn-i18n/de/rising/sagittarius.mdx`
 
 **Was bedeutet der Aszendent im Schützen?**
 
-> Der Aszendent ist das Zeichen, das im Augenblick deiner Geburt am östlichen Horizont aufstieg, und er beschreibt den ersten Eindruck. Mit dem Schützen an dieser Stelle kommst du offen auf Menschen zu: breites Lachen, großer Schritt und ein ehrliches Wort, das manchmal schneller ist als die Höflichkeit. Menschen fassen rasch Vertrauen zu dir und haben nach fünf Minuten das Gefühl, dich schon länger zu kennen.
+> Der Aszendent ist das Zeichen, das im Augenblick deiner Geburt am östlichen Horizont aufstieg, und er beschreibt den ersten Eindruck. Mit dem Schützen an dieser Stelle gehst du offen auf Menschen zu: breites Lachen, großer Schritt und ein ehrliches Wort, das manchmal schneller ist als die Höflichkeit. Menschen fassen rasch Vertrauen zu dir und haben nach fünf Minuten das Gefühl, dich schon länger zu kennen.
 
 **Das Auftreten**
 
@@ -92,7 +92,7 @@ File: `src/content/learn-i18n/de/rising/sagittarius.mdx`
 
 ## Sample 4: Aszendent profile, Sternzeichen Jungfrau
 
-File: `src/content/learn-i18n/de/rising/virgo.mdx`
+File: `src/content/learn-i18n/de/rising/held/virgo.mdx`
 
 **Title:** Aszendent im Sternzeichen Jungfrau: erst hinsehen
 
@@ -110,6 +110,7 @@ File: `src/content/learn-i18n/de/rising/virgo.mdx`
 - **Sign as a subject.** "Der Widder", "der Löwe", "die Zwillinge" act as subjects. For Krebs, Jungfrau and Waage the text says "Krebs-Geborene", "Jungfrau-Geborene", "Waage-Geborene" or "das Zeichen".
 - **Dates.** Widder 21. März bis 19. April through Fische 19. Februar bis 20. März, the same ranges as the English guides. Every guide says the Sun does not change signs at the same hour each year.
 - **Rulers.** Skorpion: "in der Tradition Mars, in der modernen Astrologie Pluto". Wassermann: Saturn and Uranus. Fische: Jupiter and Neptun. The profiles read the traditional ruler as the Horoskopherrscher and say why (the outer planet stays in one sign for years).
+- **Borrowed words.** "fair", "Fairness" and "Start" are standard German, but the text says "gerecht", "Gerechtigkeit", "Auftakt" and "anfangen" so that nothing reads as English left behind.
 - **Second house.** Named as a house only, with no money vocabulary. The guides and profiles never mention money, possessions, health or the body.
 - **Sentences shared by all twelve.** The guides share about four sentences in ten (the method notes that follow each point: what a birth chart adds, the sign boundary, the closing thought). The other locales' guides are built the same way. The profiles share about one sentence in seven (what an ascendant is, Placidus and the Himmelsmitte). Everything about the sign itself is written for that sign.
 
@@ -125,7 +126,7 @@ File: `src/content/learn-i18n/de/rising/virgo.mdx`
 - Krebs in a sentence with health words, Jungfrau with sexuality, Waage with body weight, Schütze with weapons
 - a bare "Krebs", "Jungfrau" or "Waage" in a title, heading, question or link, or as the first mention on a page
 - two signs sharing a paragraph, or a sentence said twice in one text
-- any page, component or script that starts to import the guides, any profile without `draft: true`, any German rising-sign route
+- any page, component or script that starts to import the guides, any profile without `draft: true`, a German profile in the folder the site reads, any German rising-sign route
 
 ## How the texts are held, and what a release would take
 
@@ -133,19 +134,19 @@ Held today by four separate locks:
 
 1. No page imports `src/data/de-guides.ts` (`DE_GUIDES_DRAFT = true`).
 2. Every profile carries `draft: true`.
-3. The `learnLocalized` collection loads the released languages only, so no page, hub, feed or sitemap can read the German folder (`src/content.config.ts`, see the note below).
+3. The twelve files sit in `de/rising/held/`, one folder below the one the `learnLocalized` collection reads, so no page, hub, feed or sitemap can load them (see the note below).
 4. `de` has no `rising-profile` record in `src/data/locale-expansion-publication.json`, so the route in `src/locale-pages/de/rising-profile.astro` is never injected.
 
 A release, after a native read of this sheet, would need:
 
-1. `de` added to the `learnLocalized` loader pattern and its `locale` list, and `draft: true` taken out of the twelve files.
+1. `de` added to the `locale` list of the `learnLocalized` collection in `src/content.config.ts`, the twelve files moved up one folder to `de/rising/`, and `draft: true` taken out of them. That file is part of the Phase 1 screenshot evidence's fingerprint (`tests/visual/phase1-evidence-contract.mjs`), so the same change needs that evidence captured again.
 2. German page chrome in `src/components/learn/LocalizedRisingPage.astro` (it has none yet) and a German sign-guide page that imports `germanGuideFor`.
 3. The publication record for `de` (ZOD-538 owns that file).
 4. The three link targets the profiles use to exist in German: `/de/{sign}/`, `/de/birth-chart/` (ZOD-519) and `/de/methodology/`. The method page has no German version yet; until it does, that link needs a decision.
 5. The sentence "In Ganzzeichen-Häusern, der Voreinstellung des Rechners" checked against the German calculator's default at that time.
 
-## One file outside the brief's list
+## One departure from the brief's file paths
 
-The brief limited this work to the guides, the test, the twelve profiles, the held page and this sheet. One more file had to change, by one line: `src/content.config.ts`.
+The brief placed the profiles at `src/content/learn-i18n/de/rising/{sign}.mdx`. They are one folder lower, in `de/rising/held/`, with the same file names, `locale: de` and `draft: true`.
 
-The `learnLocalized` collection accepted only `es`, `pt`, `fr`, `it` and `ru` as a profile's language, and it loaded every folder under `learn-i18n`. A file with `locale: de` in `learn-i18n/de/rising/` therefore stopped the build (confirmed with one test file before any text was written). The loader now names the released languages, so the German folder is left out. This is the smaller of the two possible changes: adding `de` to the language list instead would have pulled the drafts into the collection and required edits to the shared page component. The released languages load exactly the files they did before (60 of them).
+The reason: the `learnLocalized` collection reads every `{language}/rising/{sign}.mdx` and accepts only `es`, `pt`, `fr`, `it` and `ru` as a profile's language. A file with `locale: de` in `de/rising/` stops the build, draft or not (confirmed with one test file before any text was written). The list of languages lives in `src/content.config.ts`, which is outside this ticket's files and is also part of the Phase 1 screenshot evidence's fingerprint: a one-line change there fails `scripts/phase1-acceptance-evidence.test.mjs` until the screenshots are captured again. So that file is untouched, and the drafts wait where the loader does not look. The test fails if a German profile appears in `de/rising/` itself.

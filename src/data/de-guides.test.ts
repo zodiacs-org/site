@@ -9,14 +9,18 @@ import { DE_GUIDES, DE_GUIDES_DRAFT, germanGuideFor } from './de-guides';
 
 /**
  * The German sign guides (de-guides.ts) and the German rising-sign profiles
- * (src/content/learn-i18n/de/rising/), held under ZOD-539. Rules come from
- * docs/i18n/staging/de/COPY-DECK.md and glossary.json. The profiles are not
- * in an Astro collection while they are held, so this file also checks their
- * frontmatter against the limits of `learnLocalized` in src/content.config.ts.
+ * (src/content/learn-i18n/de/rising/held/), held under ZOD-539. Rules come
+ * from docs/i18n/staging/de/COPY-DECK.md and glossary.json. The profiles sit
+ * one folder below the one the `learnLocalized` loader reads, so they are in
+ * no Astro collection while they are held, and this file checks their
+ * frontmatter against that collection's limits in src/content.config.ts.
  */
 
 const SRC = fileURLToPath(new URL('..', import.meta.url));
-const RISING_DIR = join(SRC, 'content/learn-i18n/de/rising');
+/** The folder the `learnLocalized` loader would read German profiles from. It stays empty of profiles. */
+const LIVE_RISING_DIR = join(SRC, 'content/learn-i18n/de/rising');
+/** Where the twelve held profiles are kept until release. */
+const RISING_DIR = join(LIVE_RISING_DIR, 'held');
 
 const EXPECTED = [
   { slug: 'aries', name: 'Widder', inSign: 'im Widder', dates: '21. März bis 19. April', kind: 'kardinales Feuerzeichen', rulers: ['Mars'], ruledBy: 'Ein von Mars geführtes Horoskop' },
@@ -560,9 +564,12 @@ describe('German guides and profiles stay unpublished', () => {
 
   it('builds no German rising-sign route', () => {
     for (const { slug } of SIGNS) expect(isPathEnabled('de', `/rising-sign/${slug}/`), slug).toBe(false);
-    // The collection loads the released languages only, so no page, hub, feed or sitemap can read the drafts.
+    // The loader reads {locale}/rising/{sign}.mdx, one level deep, and accepts the released languages only:
+    // a German file there would stop the build. The drafts sit one folder lower, where it does not look,
+    // so no page, hub, feed or sitemap can read them.
     const config = readFileSync(join(SRC, 'content.config.ts'), 'utf8');
-    expect(config).toContain("glob({ pattern: '{es,pt,fr,it,ru}/rising/*.mdx', base: './src/content/learn-i18n' })");
+    expect(config).toContain("glob({ pattern: '*/rising/*.mdx', base: './src/content/learn-i18n' })");
+    expect(readdirSync(LIVE_RISING_DIR)).toEqual(['held']);
     const page = readFileSync(join(SRC, 'locale-pages/de/rising-profile.astro'), 'utf8');
     expect(page).toContain("isPathEnabled('de', `/rising-sign/${entry.data.sign}/`)");
     expect(page).toContain('!e.data.draft');

@@ -1,9 +1,10 @@
 ---
-// German rising-sign (Aszendent) profiles (src/content/learn-i18n/de/rising/), held (ZOD-539).
+// German rising-sign (Aszendent) profiles, held (ZOD-539).
 // Nothing builds this page yet: `de` has no rising-profile record in
 // src/data/locale-expansion-publication.json, so the route is never injected;
-// the twelve files are drafts; and the learnLocalized loader leaves the German
-// folder out (src/content.config.ts). Release steps: docs/visibility/samples/de-guides-rising.md.
+// the twelve files are drafts; and they sit in src/content/learn-i18n/de/rising/held/,
+// one folder below the one the learnLocalized loader reads (src/content.config.ts).
+// Release steps: docs/visibility/samples/de-guides-rising.md.
 import { getCollection } from 'astro:content';
 import LocalizedRisingPage from '../../components/learn/LocalizedRisingPage.astro';
 import { isPathEnabled } from '../../lib/locale-expansion/policy.mjs';
