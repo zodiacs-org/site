@@ -1254,19 +1254,25 @@ async function drive(BASE, browser) {
   await dialPhone.waitForFunction(() => (
     document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') === '#today-sun-sign-leo'
   ));
-  const dialGesture = await dialPhone.context().newCDPSession(dialPhone);
-  const drag = async (point, { x = 0, y = 0 }) => {
-    await dialGesture.send('Input.synthesizeScrollGesture', {
-      x: Math.round(point.x),
-      y: Math.round(point.y),
-      xDistance: x,
-      yDistance: y,
-      gestureSourceType: 'touch',
-      speed: 700,
-      preventFling: true,
-    });
-    await dialPhone.waitForTimeout(500);
+  // A thumb: a touch that goes down, moves and rests before it lifts, so the
+  // row is let go without a fling and the snap alone decides where it rests.
+  const thumbDrag = async (target, point, { x = 0, y = 0 }) => {
+    const touch = await target.context().newCDPSession(target);
+    const from = { x: Math.round(point.x), y: Math.round(point.y) };
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+    for (let step = 1; step <= 12; step += 1) {
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: from.x + Math.round((x * step) / 12), y: from.y + Math.round((y * step) / 12) }],
+      });
+      await target.waitForTimeout(16);
+    }
+    await target.waitForTimeout(120);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await touch.detach();
+    await target.waitForTimeout(600);
   };
+  const drag = (point, by) => thumbDrag(dialPhone, point, by);
   const dialState = () => dialPhone.evaluate(() => {
     const dial = document.querySelector('.today-sign-picker__grid');
     const box = dial.getBoundingClientRect();
@@ -1327,7 +1333,11 @@ async function drive(BASE, browser) {
   check('the sign dial loads with exactly zero CLS', await measuredCls(dialPhone) === 0);
   if (OUT) await dialPhone.screenshot({ path: `${OUT}/today-sign-dial-390-top.png` });
 
-  // Bring the dial into reach, then turn it one sign with a thumb.
+  // A tap anywhere (here, on the card's heading, which does nothing) is the
+  // activation Chrome asks for before a page may vibrate; cards.test.ts holds
+  // the tick back until then. Bring the dial into reach, then turn it one
+  // sign with a thumb.
+  await dialPhone.locator('.today-cards__row[data-sign="leo"] .today-cards__part').first().tap();
   await dialPhone.evaluate(() => {
     const dial = document.querySelector('.today-sign-picker__grid');
     window.scrollTo({ top: dial.getBoundingClientRect().top + scrollY - innerHeight * 0.6, behavior: 'instant' });
@@ -1335,7 +1345,7 @@ async function drive(BASE, browser) {
   await dialPhone.waitForTimeout(200);
   const beforeTurn = await dialState();
   if (OUT) await dialPhone.screenshot({ path: `${OUT}/today-sign-dial-390.png` });
-  await drag(beforeTurn.middle, { x: -76 });
+  await drag(beforeTurn.middle, { x: -90 });
   await dialPhone.waitForFunction(() => document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') !== '#today-sun-sign-leo', null, { timeout: 5_000 }).catch(() => {});
   const afterTurn = await dialState();
   check(
@@ -1350,44 +1360,41 @@ async function drive(BASE, browser) {
     JSON.stringify({ before: beforeTurn.top, after: afterTurn.top, scrolled: afterTurn.scrollY - beforeTurn.scrollY }),
   );
   check(
-    'no tick comes before the reader has tapped the page, as the browser requires',
-    afterTurn.ticks.length === 0,
+    'a sign that comes to rest gives one light tick',
+    beforeTurn.ticks.length === 0 && afterTurn.ticks.length === 1 && afterTurn.ticks[0] > 0 && afterTurn.ticks[0] <= 12,
     JSON.stringify(afterTurn.ticks),
   );
   if (OUT) await dialPhone.screenshot({ path: `${OUT}/today-sign-dial-390-turned.png` });
 
-  // A tap anywhere (here, on the card's heading, which does nothing) is the
-  // activation Chrome asks for; from then on a sign or a card that comes to
-  // rest on another gives one tick of a few milliseconds.
-  await dialPhone.locator('.today-cards__row[data-sign="virgo"] .today-cards__part').first().tap();
-  await drag(afterTurn.middle, { x: -152 });
+  // A longer turn passes a sign without stopping on it: one more tick.
+  await drag(afterTurn.middle, { x: -166 });
   await dialPhone.waitForFunction(() => document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') === '#today-sun-sign-scorpio', null, { timeout: 5_000 }).catch(() => {});
   const twoOn = await dialState();
   check(
-    'a longer turn passes Libra and rests on Scorpio, with one light tick',
+    'a longer turn passes Libra and rests on Scorpio, with one more tick',
     twoOn.chosen === 'scorpio' && twoOn.resting === 'scorpio' && JSON.stringify(twoOn.rows) === '["scorpio"]'
-      && twoOn.ticks.length === 1 && twoOn.ticks[0] > 0 && twoOn.ticks[0] <= 12
+      && twoOn.ticks.length === 2 && twoOn.ticks[1] > 0 && twoOn.ticks[1] <= 12
       && Math.abs(twoOn.top - afterTurn.top) <= 1 && await measuredCls(dialPhone) === 0,
     JSON.stringify(twoOn),
   );
 
   // The cards keep their own swipe: it changes the card, never the sign,
   // and the dial does not move. A card that comes to rest ticks once.
-  await drag(twoOn.cardPoint, { x: -300 });
+  await drag(twoOn.cardPoint, { x: -260 });
   const cardSwiped = await dialState();
   check(
     'a swipe on the cards turns the card and leaves the dial and the sign alone',
     cardSwiped.card === 1 && cardSwiped.chosen === 'scorpio' && cardSwiped.left === twoOn.left
-      && cardSwiped.ticks.length === 2 && Math.abs(cardSwiped.top - twoOn.top) <= 1,
+      && cardSwiped.ticks.length === 3 && Math.abs(cardSwiped.top - twoOn.top) <= 1,
     JSON.stringify(cardSwiped),
   );
   // An upward drag that starts on the dial scrolls the page, as anywhere else.
-  await drag(cardSwiped.middle, { y: -120 });
+  await drag(cardSwiped.middle, { y: -150 });
   const pageDragged = await dialState();
   check(
     'an upward drag that starts on the dial still scrolls the page and picks nothing',
     pageDragged.scrollY - cardSwiped.scrollY >= 100 && pageDragged.chosen === 'scorpio'
-      && pageDragged.left === cardSwiped.left && pageDragged.ticks.length === 2,
+      && pageDragged.left === cardSwiped.left && pageDragged.ticks.length === 3,
     JSON.stringify(pageDragged),
   );
   check('turning the dial and swiping the cards moves nothing on screen', await measuredCls(dialPhone) === 0);
@@ -1455,7 +1462,7 @@ async function drive(BASE, browser) {
   });
   await dialPhone.waitForTimeout(200);
   const calmBefore = await dialState();
-  await drag(calmBefore.middle, { x: 76 });
+  await drag(calmBefore.middle, { x: 90 });
   await dialPhone.waitForFunction(() => document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') === '#today-sun-sign-capricorn', null, { timeout: 5_000 }).catch(() => {});
   const calm = await dialState();
   const calmStyle = await dialPhone.evaluate(() => {
@@ -1500,8 +1507,7 @@ async function drive(BASE, browser) {
     const box = dial.getBoundingClientRect();
     return { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) };
   });
-  const quietGesture = await quietPhone.context().newCDPSession(quietPhone);
-  await quietGesture.send('Input.synthesizeScrollGesture', { ...quietPoint, xDistance: 76, yDistance: 0, gestureSourceType: 'touch', speed: 700, preventFling: true });
+  await thumbDrag(quietPhone, quietPoint, { x: 90 });
   await quietPhone.waitForFunction(() => document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href') === '#today-sun-sign-cancer', null, { timeout: 5_000 }).catch(() => {});
   const quiet = await quietPhone.evaluate(() => ({
     chosen: document.querySelector('.today-sign[aria-current="true"]')?.getAttribute('href'),
