@@ -81,10 +81,16 @@ Use these commands from the site checkout with the master directory as DIR.
     npm run data:og -- --only-localized-home-art-cards
     npm run data:og -- --only-vespro-guides
     npm run data:og -- --only-v10-art-cards
-    npm run data:og -- --only-pair-art-cards --sign-art-cache "$DIR"
+    npm run data:og -- --only-pair-art-cards
     npm run data:og:verify
 
-V10 contains the sign, horoscope and pair cards. Localized guides and
+The pair pages and v11 link previews share the orbit drawing from
+`src/lib/pair-orbits.mjs`. For the same sign, show one disc in the middle.
+Shared comparisons and invitations use the linked chart wheels, with
+sign discs identifying the people. Big Three and cusp birthday previews
+use a single wheel. The paintings remain available for individual signs.
+
+V10 contains the sign, horoscope and earlier pair cards. Localized guides and
 homepage previews use dated v8 names. Earlier preview URLs keep their own
 files. The clock-based builders and sources below document the previous
 edition. Do not use them to refresh the current sign art.
@@ -209,7 +215,7 @@ band's glyphs read backwards, and the two figures met or overlapped in the
 middle (Cancer with Cancer, Taurus with Cancer). So the pair cards waited a
 day for a layout of their own.
 
-### The pair cards (2026-12-10)
+### Archived v9 pair cards (2026-12-10)
 
 Dias chose the pair layout from mockups on 2026-12-10. Each card shows one
 clock face, not mirrored, so its glyphs read the right way round. It is the
@@ -228,9 +234,7 @@ stand clear of the band. The words on the left are as before.
 `scripts/lib/pair-art-card.mjs` puts the picture together from the pieces
 `node scripts/build-sign-art.mjs --masters <dir> --cache <dir>` keeps: the
 twelve clock faces (`plate-{sign}.png`) and the twelve figures cut out
-(`cut-{sign}.png`), none of them in the repository. `npm run data:og --
---only-pair-art-cards --sign-art-cache <dir>` draws the 78; without the
-cache no run draws them. The disc middles were measured on the twelve
+(`cut-{sign}.png`), none of them in the repository. The current generator leaves these cards untouched. The disc middles were measured on the twelve
 clock faces, which differ only where the discs are. The mockups placed them
 at even angles round the band, which left a bright edge beside some dimmed
 discs, because the band is photographed in perspective, so the cards use the
