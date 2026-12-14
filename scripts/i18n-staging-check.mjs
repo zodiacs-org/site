@@ -6,19 +6,28 @@
  *   node scripts/i18n-staging-check.mjs --locale tr     one locale; a missing folder is an error
  *   node scripts/i18n-staging-check.mjs --strict        warnings fail too
  *   node scripts/i18n-staging-check.mjs --json          machine-readable report
+ *   (an option with no value, or an unknown option, exits 2)
  *
  * It reads `docs/i18n/staging/<locale>/` and nothing else is written. A page is
- * any `.mdx` file (or `.md` with front matter) in that folder. Its path mirrors
- * its English twin: `learn/placements/sun-in-leo.mdx` is checked against
- * `src/content/learn/placements/sun-in-leo.mdx` (front matter `twin:` overrides).
+ * any `.mdx` file (or `.md` with front matter) in that folder.
+ *
+ * English twins. A page's path mirrors its twin: `learn/placements/sun-in-leo.mdx`
+ * is checked against `src/content/learn/placements/sun-in-leo.mdx`, and `rising/`
+ * against `learn/rising/`. Front matter `twin: pairs/aries-cancer` names another
+ * twin. `twin: none` asks for none, and so does a page in a folder that is not an
+ * English collection (yearbook-2027/, hubs/, r1-horoscopes-moons/: translations
+ * of Astro pages and data). Parity is skipped for those and the run says how many.
+ * A page in a real collection with no twin file is an error.
  *
  * Every locale, every file:
  *   dash        no U+2012 to U+2015 (figure dash, en dash, em dash, bar) or U+2212 (minus)
  *
- * Every locale, every page:
+ * Every locale, every page (and catalog.json values):
+ *   range       no hyphenated number range in prose ("21-29"); ISO dates are fine
  *   seo         title at most 60 and description at most 155 characters
  *   parity      same number of H2s, same FAQ count, same internal links as the twin
- *               (a locale prefix such as /de or /tr is removed before comparing)
+ *               (a /de or /tr prefix is removed first; /learn/glossary/ links may be
+ *               kept or left out, and neither side counts them)
  *
  * With a glossary.json:
  *   glossary    the mustMatch and mustNotMatch vectors of every rule in `bannedTerms` hold
@@ -26,18 +35,21 @@
  *               and catalog.json values (five sanctioned wing and trust keys excepted)
  *
  * Turkish (tr):
- *   burcu       Terazi, Yay, Kova and Balık read "X burcu" in the title, the description
- *               and the first link to each ("Terazi ve Yay burcu uyumu" counts for both)
+ *   burcu       Terazi, Yay, Kova and Balık read "X burcu" (or "X burçları") in the
+ *               title, the description, every H2 and the text of every link to the
+ *               sign ("Terazi ve Yay burcu uyumu" counts for both)
  *   surgun      no "sürgün" (or its ASCII spelling) anywhere in content
+ *   zarar       warning: "zararlı" in a sentence about dignity (detriment is
+ *               "zarar", predicate "zarardadır")
  *   case        no combining dot above (U+0307), the mark a dotted İ leaves when it is
  *               lowercased without the tr locale
- *   lock        glossary.json holds the canonical pairHeadings and pairTitle, and every
- *               staged pairs/ page uses them
+ *   lock        glossary.json holds the canonical pairHeadings, pairTitle and detriment
+ *               term, and every staged pairs/ page uses them
  *
  * German (de):
  *   sternzeichen Krebs, Jungfrau and Waage carry "Sternzeichen" in the title and in
  *               every H2 (errors) and in the description and link text (warnings)
- *   fall         watch (warning): "Fall" outside a dignity sentence in a title or H2, or
+ *   fall        watch (warning): "Fall" outside a dignity sentence in a title or H2, or
  *               beside the dignity "Fall" on the same page
  *
  * Warnings are for a reviewer to read; they fail only with --strict. All Turkish
@@ -162,54 +174,90 @@ function parseInline(raw) {
   return unquote(v);
 }
 
-const KEY_LINE = /^([A-Za-z_][\w-]*):(?:[ \t]+(.*))?$/;
+const KEY_LINE = /^("[^"]*"|'[^']*'|[^\s:#'"\-[{][^:]*?):(?:[ \t]+(.*))?$/;
 
-/** The subset of YAML the content collections use: scalars, flow lists, and block lists of scalars or maps. */
-function parseBlock(lines) {
-  const data = {};
+/**
+ * The YAML the content collections use: scalars, flow lists, and block maps and
+ * block lists nested to any depth, by indentation. Block scalars (`|`, `>`), anchors
+ * and flow maps are not read; a line that needs one is a reported error.
+ */
+function parseBlock(rawLines) {
+  const lines = [];
+  rawLines.forEach((raw, no) => {
+    if (!raw.trim() || /^\s*#/.test(raw)) return;
+    if (/\t/.test(raw.match(/^\s*/)[0])) throw fmError(no, raw, 'tab in indentation');
+    lines.push({ no, indent: raw.match(/^ */)[0].length, text: raw.trim(), raw });
+  });
   const keyLines = {};
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (!line.trim() || /^\s*#/.test(line)) {
-      i += 1;
-      continue;
-    }
-    const m = KEY_LINE.exec(line);
-    if (!m) throw fmError(i, line, 'expected "key: value"');
-    const [, key, rest] = m;
-    keyLines[key] = i + 1;
-    if (rest !== undefined && rest.trim() !== '') {
-      data[key] = parseInline(rest);
-      i += 1;
-      continue;
-    }
-    i += 1;
-    const items = [];
-    let current = null;
-    while (i < lines.length && (!lines[i].trim() || /^\s/.test(lines[i]) || /^-\s/.test(lines[i]))) {
-      const l = lines[i];
-      i += 1;
-      if (!l.trim()) continue;
-      const item = /^(\s*)-[ \t]+(.*)$/.exec(l);
-      if (item) {
-        const mk = KEY_LINE.exec(item[2]);
-        if (mk) {
-          current = { [mk[1]]: mk[2] !== undefined ? parseInline(mk[2]) : '' };
-          items.push(current);
-        } else {
-          current = null;
-          items.push(parseInline(item[2]));
-        }
-      } else if (current) {
-        const mk = KEY_LINE.exec(l.trim());
-        if (!mk) throw fmError(i - 1, l, 'expected "key: value" inside a list item');
-        current[mk[1]] = mk[2] !== undefined ? parseInline(mk[2]) : '';
-      } else throw fmError(i - 1, l, 'unexpected indented line');
-    }
-    data[key] = items.length ? items : '';
+  const keyOf = (k) => (k[0] === '"' || k[0] === "'" ? unquote(k) : k.trim());
+
+  function node(i, indent, top) {
+    const first = lines[i];
+    if (first.text === '-' || first.text.startsWith('- ')) return seq(i, indent, top);
+    return map(i, indent, top);
   }
-  return { data, keyLines };
+
+  function value(i, rest, indent, top) {
+    if (rest !== undefined && rest.trim() !== '') {
+      if (/^[|>][+-]?\d*$/.test(rest.trim())) throw fmError(lines[i].no, lines[i].raw, 'block scalars are not read');
+      return [parseInline(rest), i + 1];
+    }
+    const next = lines[i + 1];
+    if (next && (next.indent > indent || (next.indent === indent && (next.text === '-' || next.text.startsWith('- '))))) {
+      return node(i + 1, next.indent, false);
+    }
+    return ['', i + 1];
+  }
+
+  function map(i, indent, top) {
+    const out = {};
+    while (i < lines.length && lines[i].indent === indent && !(lines[i].text === '-' || lines[i].text.startsWith('- '))) {
+      const m = KEY_LINE.exec(lines[i].text);
+      if (!m) throw fmError(lines[i].no, lines[i].raw, 'expected "key: value"');
+      const key = keyOf(m[1]);
+      if (top) keyLines[key] = lines[i].no + 1;
+      const [v, next] = value(i, m[2], indent, top);
+      out[key] = v;
+      i = next;
+    }
+    if (i < lines.length && lines[i].indent > indent) throw fmError(lines[i].no, lines[i].raw, 'unexpected indentation');
+    return [out, i];
+  }
+
+  function seq(i, indent, top) {
+    const out = [];
+    while (i < lines.length && lines[i].indent === indent && (lines[i].text === '-' || lines[i].text.startsWith('- '))) {
+      const content = lines[i].text.slice(1).trim();
+      if (content === '') {
+        const next = lines[i + 1];
+        if (next && next.indent > indent) {
+          const [v, after] = node(i + 1, next.indent, false);
+          out.push(v);
+          i = after;
+        } else {
+          out.push('');
+          i += 1;
+        }
+      } else if (KEY_LINE.test(content) && !/^["'[{]/.test(content)) {
+        // a map item: its first key sits on the dash line, the rest line up under it
+        const offset = lines[i].raw.indexOf(content);
+        lines[i] = { ...lines[i], indent: offset, text: content };
+        const [v, after] = map(i, offset, false);
+        out.push(v);
+        i = after;
+      } else {
+        out.push(parseInline(content));
+        i += 1;
+      }
+    }
+    if (i < lines.length && lines[i].indent > indent) throw fmError(lines[i].no, lines[i].raw, 'unexpected indentation');
+    return [out, i];
+  }
+
+  if (!lines.length) return { data: {}, keyLines };
+  const [data, end] = node(0, lines[0].indent, true);
+  if (end < lines.length) throw fmError(lines[end].no, lines[end].raw, 'unexpected line');
+  return { data: Array.isArray(data) ? {} : data, keyLines };
 }
 
 /** `{ data, keyLines, body, bodyStartLine }`, or null when the source has no front matter. */
@@ -217,6 +265,8 @@ export function parseFrontmatter(src) {
   const m = /^﻿?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(src);
   if (!m) return null;
   const { data, keyLines } = parseBlock(m[1].split(/\r?\n/));
+  // key lines count from the file's first line: the opening --- is line 1
+  for (const key of Object.keys(keyLines)) keyLines[key] += 1;
   return {
     data,
     keyLines,
@@ -278,6 +328,25 @@ export function dashProblems(text) {
       );
     }
   });
+  return out;
+}
+
+const RANGE_HINT = { tr: 'write "ile ... arası"', de: 'write "bis"' };
+
+/**
+ * A hyphenated number range in prose ("21-29", "14:00-15:00"). It is a dash in
+ * disguise. ISO dates (2026-12-14) and longer chains of digits and hyphens are left alone.
+ */
+export function rangeProblems(fields, locale) {
+  const re = /(?<![\d-])\d+[ \t]?-[ \t]?\d+(?![\d-])/g;
+  const hint = RANGE_HINT[locale] ?? 'write the range in words';
+  const out = [];
+  for (const { field, text, line } of fields) {
+    for (const m of text.matchAll(re)) {
+      const at = line === undefined ? {} : { line: line + (text.slice(0, m.index).match(/\n/g)?.length ?? 0) };
+      out.push(err('range', `numeric range "${m[0]}" in ${field}; ${hint}`, { field, ...at }));
+    }
+  }
   return out;
 }
 
@@ -367,8 +436,8 @@ function signMentions(text, name) {
 }
 
 /**
- * Required signs in `text` that are not followed by "burcu" (burcunda, burcuna,
- * ...). A coordinated list counts: "Terazi ve Yay burcu uyumu" covers both.
+ * Required signs in `text` that are not followed by "burcu" or "burç" (burcunda,
+ * burçları, ...). A coordinated list counts: "Terazi ve Yay burcu uyumu" covers both.
  */
 export function burcuProblems(text, required, allSigns) {
   const lower = trLower(text);
@@ -381,7 +450,7 @@ export function burcuProblems(text, required, allSigns) {
       let ok = false;
       for (;;) {
         const rest = lower.slice(pos);
-        if (/^\s+burcu\p{L}*/u.test(rest)) {
+        if (/^\s+bur[cç]\p{L}*/u.test(rest)) {
           ok = true;
           break;
         }
@@ -412,7 +481,7 @@ export function surgunProblems(fields) {
     for (const m of trLower(text).matchAll(SURGUN)) {
       const at = line === undefined ? {} : { line: line + (text.slice(0, m.index).match(/\n/g)?.length ?? 0) };
       out.push(
-        err('surgun', `"${text.slice(m.index, m.index + m[0].length)}" is not used; detriment is "zararlı" (glossary)`, {
+        err('surgun', `"${text.slice(m.index, m.index + m[0].length)}" is not used; detriment is "zarar" (predicate "zarardadır", glossary)`, {
           field,
           ...at,
         }),
@@ -438,7 +507,7 @@ export function turkishCaseProblems(fields) {
   return out;
 }
 
-/** Title, description and the first link to each required sign. */
+/** Title, description, every H2 and the text of every link to a required sign. */
 export function turkishBurcuPageProblems({ data, analysis, glossary }) {
   const { all, required } = trSigns(glossary);
   const out = [];
@@ -448,18 +517,49 @@ export function turkishBurcuPageProblems({ data, analysis, glossary }) {
       out.push(err('burcu', `${p.name} in the ${field} must read "${p.name} burcu"`, { field }));
     }
   }
-  for (const sign of required) {
-    const first = analysis.links.find((link) => {
-      const path = normalizeHref(link.href, 'tr').split(/[?#]/)[0];
-      return signMentions(link.text, sign.name).length > 0 || path.split('/').filter(Boolean)[0] === sign.slug;
-    });
-    if (!first) continue;
-    const mentions = signMentions(first.text, sign.name).length > 0;
-    if (!mentions || burcuProblems(first.text, [sign], all).length) {
+  for (const h of analysis.h2) {
+    for (const p of burcuProblems(h.text, required, all)) {
+      out.push(err('burcu', `${p.name} in the H2 "${h.text}" must read "${p.name} burcu"`, { field: 'h2', line: h.line }));
+    }
+  }
+  for (const link of analysis.links) {
+    const path = normalizeHref(link.href, 'tr').split(/[?#]/)[0];
+    for (const sign of required) {
+      const mentions = signMentions(link.text, sign.name).length > 0;
+      const toGuide = path.split('/').filter(Boolean)[0] === sign.slug;
+      if (!mentions && !toGuide) continue;
+      if (!mentions || burcuProblems(link.text, [sign], all).length) {
+        out.push(
+          err('burcu', `the link text "${link.text}" for ${sign.name} must read "${sign.name} burcu"`, {
+            line: link.line,
+            field: 'link',
+          }),
+        );
+      }
+    }
+  }
+  return out;
+}
+
+/** Words of a sentence about dignity: the glossary's dignity terms, "zararlı" excepted. */
+const TR_DIGNITY_WORDS = new RegExp(
+  `(?<![${L}])(?:yücel\\p{L}*|düşüş\\p{L}*|asalet\\p{L}*|zarar(?!l[ıi])\\p{L}*|yönetici\\p{L}*|yöneten|kendi burcunda|temel asalet)`,
+  'u',
+);
+
+/** "zararlı" (harmful) in a sentence about dignity: detriment is "zarar" or "zarardadır". */
+export function zararliWatch(fields) {
+  const out = [];
+  const re = new RegExp(`(?<![${L}])zararl[ıi]\\p{L}*`, 'gu');
+  for (const { field, text, line } of fields) {
+    const lower = trLower(text);
+    for (const m of lower.matchAll(re)) {
+      if (!TR_DIGNITY_WORDS.test(sentenceAround(lower, m.index))) continue;
+      const at = line === undefined ? {} : { line: line + (text.slice(0, m.index).match(/\n/g)?.length ?? 0) };
       out.push(
-        err('burcu', `the first link to ${sign.name} reads "${first.text}"; it must read "${sign.name} burcu"`, {
-          line: first.line,
-          field: 'link',
+        warn('zarar', `"${text.slice(m.index, m.index + m[0].length)}" in a sentence about dignity; detriment is "zarar" ("zarardadır")`, {
+          field,
+          ...at,
         }),
       );
     }
@@ -536,8 +636,10 @@ export function germanPageProblems({ data, analysis, fields }) {
 
 // ----------------------------------------------------------------------- twin
 
-function twinFile(twinRoot, rel, override) {
-  const base = override ? String(override).replace(/^\/+/, '') : rel;
+/** Staged folders that stand for a folder of the English collections under another name. */
+export const TWIN_FOLDER_ALIASES = { rising: 'learn/rising' };
+
+function findTwin(twinRoot, base) {
   const candidates = [base, base.replace(/\.mdx?$/, '.mdx'), base.replace(/\.mdx?$/, '.md')];
   if (!/\.mdx?$/.test(base)) candidates.push(`${base}.mdx`, `${base}.md`);
   for (const c of candidates) {
@@ -545,6 +647,31 @@ function twinFile(twinRoot, rel, override) {
     if (existsSync(p) && statSync(p).isFile()) return p;
   }
   return null;
+}
+
+/**
+ * Where a staged page's English twin is.
+ *   { kind: 'none', reason }   no twin is wanted: `twin: none`, or a folder that is
+ *                              not an English collection (a translated Astro page or
+ *                              data file such as yearbook-2027/, hubs/, r1-horoscopes-moons/)
+ *   { kind: 'file', path }     the twin
+ *   { kind: 'missing', wanted } a collection folder (or a `twin:` path) with no such file
+ */
+export function twinPlan(twinRoot, rel, override) {
+  if (override !== undefined && override !== null && override !== '') {
+    if (['none', 'false'].includes(String(override).trim().toLowerCase())) return { kind: 'none', reason: 'twin: none' };
+    const base = String(override).replace(/^\/+/, '');
+    const path = findTwin(twinRoot, base);
+    return path ? { kind: 'file', path } : { kind: 'missing', wanted: base };
+  }
+  const parts = rel.split('/');
+  const alias = TWIN_FOLDER_ALIASES[parts[0]];
+  const base = alias ? [alias, ...parts.slice(1)].join('/') : rel;
+  const first = base.split('/')[0];
+  const isCollection = parts.length > 1 && existsSync(join(twinRoot, first)) && statSync(join(twinRoot, first)).isDirectory();
+  if (!isCollection) return { kind: 'none', reason: `"${parts.length > 1 ? parts[0] : rel}" is not an English collection` };
+  const path = findTwin(twinRoot, base);
+  return path ? { kind: 'file', path } : { kind: 'missing', wanted: base };
 }
 
 const sorted = (xs) => [...xs].sort();
@@ -570,8 +697,10 @@ export function parityProblems({ staged, twin, locale }) {
   const faqA = Array.isArray(staged.data.faq) ? staged.data.faq.length : 0;
   const faqB = Array.isArray(twin.data.faq) ? twin.data.faq.length : 0;
   if (faqA !== faqB) out.push(err('parity', `${faqA} FAQ items, the English twin has ${faqB}`, { field: 'faq' }));
-  const hrefsA = staged.analysis.links.map((l) => normalizeHref(l.href, locale));
-  const hrefsB = twin.analysis.links.map((l) => l.href);
+  // /learn/glossary/ links may be kept or left out of a translation: neither side counts them
+  const counted = (href) => !/^\/learn\/glossary(?:[/#?]|$)/.test(href);
+  const hrefsA = staged.analysis.links.map((l) => normalizeHref(l.href, locale)).filter(counted);
+  const hrefsB = twin.analysis.links.map((l) => l.href).filter(counted);
   const { missing, extra } = multisetDiff(sorted(hrefsB), sorted(hrefsA));
   for (const href of missing) out.push(err('parity', `link ${href} of the English twin is missing`, { field: 'link' }));
   for (const href of extra) out.push(err('parity', `link ${href} is not in the English twin`, { field: 'link' }));
@@ -602,6 +731,10 @@ export function glossaryLockProblems(glossary, locale) {
   }
   if (h?.locked !== true || t?.locked !== true) out.push(err('lock', 'pairHeadings and pairTitle must carry "locked": true'));
   if (locale === 'tr') {
+    const detriment = glossary?.additionalTerms?.detriment;
+    if (detriment?.target !== 'zarar' || detriment?.predicate !== 'zarardadır') {
+      out.push(err('lock', 'glossary additionalTerms.detriment must stay target "zarar" with predicate "zarardadır"'));
+    }
     for (const slug of TR_BURCU_REQUIRED) {
       if (glossary?.signs?.[slug]?.burcuRequired !== 'required') {
         out.push(err('lock', `glossary signs.${slug}.burcuRequired must stay "required"`));
@@ -677,6 +810,7 @@ export function checkLocale({ locale, stagingRoot, twinRoot }) {
   if (!existsSync(dir) || !statSync(dir).isDirectory()) return result;
   result.status = 'checked';
 
+  const skippedParity = [];
   const display = (abs) => posix(relative(REPO, abs).startsWith('..') ? abs : relative(REPO, abs));
   const add = (abs, list) => {
     for (const p of list) result.problems.push({ ...p, file: display(abs) });
@@ -718,9 +852,11 @@ export function checkLocale({ locale, stagingRoot, twinRoot }) {
         .filter(([, entry]) => typeof entry?.[locale] === 'string')
         .map(([key, entry]) => ({ field: `${key}.${locale}`, text: entry[locale], key }));
       add(abs, copyRuleProblems(fields.filter((f) => !SANCTIONED_CATALOG_KEYS.includes(f.key)), glossary));
+      add(abs, rangeProblems(fields, locale));
       if (locale === 'tr') {
         add(abs, surgunProblems(fields));
         add(abs, turkishCaseProblems(fields));
+        add(abs, zararliWatch(fields));
       }
       continue;
     }
@@ -746,24 +882,27 @@ export function checkLocale({ locale, stagingRoot, twinRoot }) {
 
     add(abs, seoProblems(fm.data).map((p) => ({ ...p, line: fm.keyLines[p.field] })));
     add(abs, copyRuleProblems(fields, glossary));
+    add(abs, rangeProblems(fields.filter((f) => f.field !== 'h2'), locale));
 
     if (locale === 'tr') {
       add(abs, turkishBurcuPageProblems({ data: fm.data, analysis, glossary }).map((p) => ({ ...p, line: p.line ?? fm.keyLines[p.field] })));
       add(abs, surgunProblems(fields));
       add(abs, turkishCaseProblems(fields));
+      add(abs, zararliWatch(fields));
     }
     if (locale === 'de') {
       add(abs, germanPageProblems({ data: fm.data, analysis, fields }).map((p) => ({ ...p, line: p.line ?? fm.keyLines[p.field] })));
     }
 
-    const twinPath = twinFile(twinRoot, rel, fm.data.twin);
-    if (!twinPath) {
-      add(abs, [err('parity', `no English twin at ${posix(join(relative(REPO, twinRoot), rel))}`)]);
+    const plan = twinPlan(twinRoot, rel, fm.data.twin);
+    if (plan.kind === 'none') {
+      skippedParity.push(rel);
+    } else if (plan.kind === 'missing') {
+      add(abs, [err('parity', `no English twin at ${posix(join(relative(REPO, twinRoot), plan.wanted))}; set "twin: none" if this page translates an Astro page or data`)]);
     } else {
-      const twinFm = parseFrontmatter(readFileSync(twinPath, 'utf8'));
-      if (!twinFm) {
-        add(abs, [err('parity', `the English twin ${display(twinPath)} has no front matter`)]);
-      } else {
+      try {
+        const twinFm = parseFrontmatter(readFileSync(plan.path, 'utf8'));
+        if (!twinFm) throw new Error('no front matter');
         const twin = { data: twinFm.data, analysis: analyzeBody(twinFm.body, twinFm.bodyStartLine) };
         add(abs, parityProblems({ staged: { data: fm.data, analysis }, twin, locale }));
         if (rel.startsWith('pairs/') && glossary?.pairHeadings) {
@@ -772,12 +911,18 @@ export function checkLocale({ locale, stagingRoot, twinRoot }) {
             add(abs, [err('lock', `the English twin's H2s ${JSON.stringify(twin.analysis.h2.map((h) => h.text))} no longer match the locked English headings`)]);
           }
         }
+      } catch (e) {
+        add(abs, [err('parity', `the English twin ${display(plan.path)} could not be read: ${e.message}`)]);
       }
     }
 
     if (rel.startsWith('pairs/')) {
       add(abs, pairPageProblems({ data: fm.data, analysis, glossary, locale, rel }));
     }
+  }
+  if (skippedParity.length) {
+    const folders = [...new Set(skippedParity.map((r) => (r.includes('/') ? r.split('/')[0] : r)))].sort();
+    result.notes.push(`parity skipped for ${skippedParity.length} pages with no English twin (${folders.join(', ')})`);
   }
   return result;
 }
@@ -796,13 +941,22 @@ export function summarize(results, { strict = false } = {}) {
 
 export function parseArgs(argv) {
   const opts = { locales: [], strict: false, json: false, stagingRoot: null, twinRoot: null };
+  const valueOf = (i) => {
+    const v = argv[i + 1];
+    if (v === undefined || v === '' || v.startsWith('--')) throw new Error(`${argv[i]} needs a value`);
+    return v;
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--strict') opts.strict = true;
     else if (a === '--json') opts.json = true;
-    else if (a === '--locale') opts.locales.push(...String(argv[(i += 1)] ?? '').split(',').filter(Boolean));
-    else if (a === '--staging-root') opts.stagingRoot = argv[(i += 1)];
-    else if (a === '--twin-root') opts.twinRoot = argv[(i += 1)];
+    else if (a === '--locale') {
+      const codes = valueOf(i).split(',').filter(Boolean);
+      if (!codes.length) throw new Error('--locale needs a value');
+      opts.locales.push(...codes);
+      i += 1;
+    } else if (a === '--staging-root') opts.stagingRoot = valueOf(i++);
+    else if (a === '--twin-root') opts.twinRoot = valueOf(i++);
     else throw new Error(`unknown argument ${a}`);
   }
   return opts;

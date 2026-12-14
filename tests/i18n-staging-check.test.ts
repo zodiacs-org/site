@@ -19,13 +19,17 @@ const {
   glossaryVectorProblems,
   main,
   normalizeHref,
+  parseArgs,
   parseFrontmatter,
+  rangeProblems,
   seoProblems,
   sternzeichenProblems,
   surgunProblems,
   trSigns,
   turkishBurcuPageProblems,
   turkishCaseProblems,
+  twinPlan,
+  zararliWatch,
 } = check;
 
 const GLOSSARY_PATH = 'docs/i18n/staging/tr/glossary.json';
@@ -163,8 +167,63 @@ describe('front matter and body model', () => {
     expect(parseFrontmatter('no front matter')).toBeNull();
   });
 
+  it('reads nested maps and lists to any depth, as the sign guides and Moon pages write them', () => {
+    const fm = parseFrontmatter(
+      [
+        '---',
+        'title: "Guide"',
+        'compat:',
+        '  easeful: [gemini, libra]',
+        '  stretch:',
+        '    - scorpio',
+        '    - taurus',
+        '  notes:',
+        '    first:',
+        '      a: "deep"',
+        'signPages:',
+        '  aries:',
+        '    - label: "Koç"',
+        '      href: /tr/aries/',
+        '    - label: "Boğa"',
+        '      href: /tr/taurus/',
+        '  taurus: []',
+        'faq:',
+        '- q: "Flush?"',
+        '  a: "Yes."',
+        'tail: end',
+        '---',
+        '',
+        'Body',
+      ].join('\n'),
+    );
+    expect(fm.data).toEqual({
+      title: 'Guide',
+      compat: { easeful: ['gemini', 'libra'], stretch: ['scorpio', 'taurus'], notes: { first: { a: 'deep' } } },
+      signPages: { aries: [{ label: 'Koç', href: '/tr/aries/' }, { label: 'Boğa', href: '/tr/taurus/' }], taurus: [] },
+      faq: [{ q: 'Flush?', a: 'Yes.' }],
+      tail: 'end',
+    });
+    expect(fm.keyLines).toMatchObject({ title: 2, compat: 3, signPages: 11, faq: 18, tail: 21 });
+  });
+
+  it('reads the front matter of every English page and every staged page it is given', () => {
+    const walk = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
+    const files = walk('src/content').filter((f) => /\.mdx?$/.test(f));
+    expect(files.length).toBeGreaterThan(1000);
+    for (const f of files) {
+      expect(() => parseFrontmatter(readFileSync(f, 'utf8')), f).not.toThrow();
+    }
+    // the guides carry a nested compat map
+    const guide = parseFrontmatter(readFileSync('src/content/guides/aries.mdx', 'utf8'));
+    expect(typeof guide.data.compat).toBe('object');
+    expect(Object.keys(guide.data.compat).length).toBeGreaterThan(1);
+  });
+
   it('rejects a front matter line it cannot read', () => {
     expect(() => parseFrontmatter('---\ntitle "x"\n---\n')).toThrow(/front matter line 1/);
+    expect(() => parseFrontmatter('---\ntitle: x\n  stray: y\n---\n')).toThrow(/front matter line 2: unexpected indentation/);
+    expect(() => parseFrontmatter('---\ntext: >\n  folded\n---\n')).toThrow(/block scalars are not read/);
   });
 
   it('finds H2s and links, skips code fences and images, and keeps line numbers', () => {
@@ -181,6 +240,31 @@ describe('front matter and body model', () => {
     expect(normalizeHref('/tr', 'tr')).toBe('/');
     expect(normalizeHref('/transits/', 'tr')).toBe('/transits/');
     expect(normalizeHref('https://example.org/tr/x', 'tr')).toBe('https://example.org/tr/x');
+  });
+});
+
+describe('hyphenated number ranges', () => {
+  const found = (text: string, locale = 'tr') => rangeProblems([{ field: 'body', text, line: 7 }], locale).map((p: { message: string }) => p.message.match(/"([^"]+)"/)[1]);
+
+  it('flags a range written with a hyphen, with or without spaces', () => {
+    expect(found('21-29 Mart, 3 - 4 gün, 14:00-15:00 arası, %40-70')).toEqual(['21-29', '3 - 4', '00-15', '40-70']);
+  });
+
+  it('gives the hint of the language', () => {
+    expect(rangeProblems([{ field: 'body', text: '5-6' }], 'tr')[0].message).toBe('numeric range "5-6" in body; write "ile ... arası"');
+    expect(rangeProblems([{ field: 'body', text: '5-6' }], 'de')[0].message).toBe('numeric range "5-6" in body; write "bis"');
+  });
+
+  it('leaves ISO dates, ids, words with a hyphen and ordinary numbers alone', () => {
+    expect(found('2026-12-14, ZOD-562, e-posta, COVID-19, 1.234, 15° 32′, 12:00 UTC, 2027 yılı')).toEqual([]);
+  });
+
+  it('reports the line, and the page check skips H2s the headings field already covers', () => {
+    expect(rangeProblems([{ field: 'body', text: 'a\nb 1-2', line: 7 }], 'tr')[0]).toMatchObject({ rule: 'range', severity: 'error', line: 8 });
+    const tree = trTree({
+      'staging/tr/pairs/aries-cancer.mdx': TR_PAIR.replace('metin\n\n## Aşkta', 'metin 5-6 gün\n\n## Aşkta'),
+    });
+    expect(checkTr(tree).problems.map((p: { rule: string }) => p.rule)).toEqual(['range']);
   });
 });
 
@@ -261,25 +345,35 @@ describe('Turkish "burcu" rule for Terazi, Yay, Kova and Balık', () => {
     expect(bad('bir yay gibi gergin, bir kova su, terazi gibi')).toEqual([]);
   });
 
-  it('checks the title, the description and the first link to each sign', () => {
-    const analysis = (body: string) => analyzeBody(body, 1);
+  it('accepts the plural burç as well as burcu', () => {
+    for (const ok of ['Kova ve Kova burçları aşkta', 'Terazi burçlarının uyumu', 'Yay burcuyla Balık burçları', 'KOVA BURÇLARI']) {
+      expect(bad(ok), ok).toEqual([]);
+    }
+    expect(bad('Kova ve Kova ruhları')).toEqual(['Kova', 'Kova']);
+  });
+
+  it('checks the title, the description, every H2 and every link text', () => {
     const run = (data: Record<string, string>, body: string) =>
-      turkishBurcuPageProblems({ data, analysis: analysis(body), glossary }).map((p: { field: string; message: string }) => `${p.field}: ${p.message}`);
+      turkishBurcuPageProblems({ data, analysis: analyzeBody(body, 1), glossary }).map((p: { field: string; message: string }) => `${p.field}: ${p.message}`);
 
     expect(run({ title: 'Terazi burcu', description: 'Yay burcu yazısı' }, '[Terazi burcu](/tr/libra/) ve [Yay burcunda](/tr/sagittarius/)')).toEqual([]);
     expect(run({ title: 'Terazi rehberi', description: 'Kova ve Koç' }, '')).toEqual([
       'title: Terazi in the title must read "Terazi burcu"',
       'description: Kova in the description must read "Kova burcu"',
     ]);
-    // the first link decides; a later bare link is not this rule's business
-    expect(run({}, '[Kova](/tr/aquarius/) sonra [Kova burcu](/tr/aquarius/)')).toEqual([
-      expect.stringContaining('the first link to Kova reads "Kova"'),
+    // every link counts, not only the first
+    expect(run({}, '[Kova burcu](/tr/aquarius/) sonra [Kova](/tr/aquarius/)')).toEqual([
+      'link: the link text "Kova" for Kova must read "Kova burcu"',
     ]);
-    expect(run({}, '[Kova burcu](/tr/aquarius/) sonra [Kova](/tr/aquarius/)')).toEqual([]);
+    expect(run({}, '[Kova](/tr/aquarius/) sonra [Kova burcu](/tr/aquarius/)')).toHaveLength(1);
     // a link by destination alone, with another word as its text
-    expect(run({}, '[rehber](/tr/pisces/)')).toEqual([expect.stringContaining('the first link to Balık reads "rehber"')]);
+    expect(run({}, '[rehber](/tr/pisces/)')).toEqual(['link: the link text "rehber" for Balık must read "Balık burcu"']);
     // a link to a sign that is not required is left alone
     expect(run({}, '[Koç](/tr/aries/)')).toEqual([]);
+    // a heading counts, wherever it sits on the page
+    expect(run({}, '## Aşkta\n\ntext\n\n## Kova ile Koç\n\n## Kova burcu ile Koç\n')).toEqual([
+      'h2: Kova in the H2 "Kova ile Koç" must read "Kova burcu"',
+    ]);
   });
 
   it('falls back to the four names when there is no glossary', () => {
@@ -299,7 +393,24 @@ describe('"sürgün" and broken Turkish casing', () => {
   });
 
   it('accepts the glossary words and unrelated words', () => {
-    expect(hits('zararlı, düşüş, yücelim, yönetici, kendi burcunda, zürafa')).toBe(0);
+    expect(hits('zarar, zarardadır, düşüş, yücelim, yönetici, kendi burcunda, zürafa')).toBe(0);
+  });
+
+  it('names zarar and zarardadır as the term to use', () => {
+    expect(surgunProblems([{ field: 'body', text: 'Mars sürgündedir' }])[0].message).toBe(
+      '"sürgündedir" is not used; detriment is "zarar" (predicate "zarardadır", glossary)',
+    );
+  });
+
+  it('warns about zararlı in a sentence about dignity and nowhere else', () => {
+    const warns = (text: string) => zararliWatch([{ field: 'body', text, line: 4 }]).map((p: { severity: string; line: number }) => `${p.severity}:${p.line}`);
+    expect(warns('Mars Terazi\'de zararlıdır ve düşüşte değildir.')).toEqual(['warning:4']);
+    expect(warns('Mars Terazi\'de zararlıdır. Düşüş ise başka bir cümle.')).toEqual([]);
+    expect(warns('Güneş yücelimde, Satürn zararlı.')).toEqual(['warning:4']);
+    expect(warns('ZARARLI düşüş')).toEqual(['warning:4']);
+    expect(warns('İlk satır.\nMars zarardadır ve düşüştedir.')).toEqual([]);
+    expect(warns('Zararlı alışkanlıklar yorar.')).toEqual([]);
+    expect(warns('Zarardadır. Ayrı cümlede zararlı kelimesi.')).toEqual([]);
   });
 
   it('flags the combining dot a default lowercase leaves behind', () => {
@@ -386,6 +497,75 @@ describe('English twin parity', () => {
     expect(messages(link)).toEqual(['link /cancer/ of the English twin is missing', 'link /taurus/ is not in the English twin']);
   });
 
+  it('does not crash on an English twin with nested maps, and says when one cannot be read', () => {
+    const nestedTwin = ENGLISH_PAIR.replace('published: 2026-07-05', 'compat:\n  easeful: [gemini, libra]\n  deep:\n    a: b\npublished: 2026-07-05');
+    expect(checkTr(trTree({ 'content/pairs/aries-cancer.mdx': nestedTwin })).problems).toEqual([]);
+    const broken = ENGLISH_PAIR.replace('title:', 'title "');
+    const result = checkTr(trTree({ 'content/pairs/aries-cancer.mdx': broken }));
+    expect(result.problems.map((p: { message: string }) => p.message)).toEqual([
+      expect.stringMatching(/the English twin .*aries-cancer\.mdx could not be read: front matter line/),
+    ]);
+  });
+
+  it('parses a staged page with nested maps in its own front matter', () => {
+    const staged = TR_PAIR.replace('draft: true', 'draft: true\ncompat:\n  easeful: [gemini, libra]\n  by:\n    - a: 1\n      b: 2');
+    expect(checkTr(trTree({ 'staging/tr/pairs/aries-cancer.mdx': staged })).problems).toEqual([]);
+  });
+
+  it('asks for no twin when the page says "twin: none" or its folder is not an English collection', () => {
+    const plain = page({ title: '"Almanak"', description: '"d"', published: '2026-12-14', updated: '2026-12-14' }, 'Düz metin [Koç burcu](/tr/aries/).\n\n## Bölüm\n\nmetin\n');
+    const tree = trTree({
+      'staging/tr/yearbook-2027/chapters/aries.md': plain,
+      'staging/tr/hubs/index.mdx': plain,
+      'staging/tr/r1-horoscopes-moons/moons/new-moon.mdx': plain.replace('title:', 'route: /tr/moons/\ntitle:'),
+      'staging/tr/hubs/compatibility-hub.md': '# notes with no front matter\n',
+      'staging/tr/pairs/koc-yengec.mdx': TR_PAIR.replace('draft: true', 'draft: true\ntwin: none'),
+    });
+    const result = checkTr(tree);
+    expect(result.problems).toEqual([]);
+    expect(result.notes).toEqual(['parity skipped for 4 pages with no English twin (hubs, pairs, r1-horoscopes-moons, yearbook-2027)']);
+    expect(result.pages).toBe(5);
+  });
+
+  it('still asks for a twin inside an English collection, and names the way out', () => {
+    const tree = trTree({ 'staging/tr/pairs/koc-yengec.mdx': TR_PAIR });
+    expect(checkTr(tree).problems.map((p: { message: string }) => p.message)).toEqual([
+      expect.stringContaining('no English twin at'),
+    ]);
+    expect(checkTr(tree).problems[0].message).toContain('"twin: none"');
+  });
+
+  it('plans the twin of a page', () => {
+    const { twinRoot } = trTree();
+    expect(twinPlan(twinRoot, 'pairs/aries-cancer.mdx')).toMatchObject({ kind: 'file' });
+    expect(twinPlan(twinRoot, 'pairs/aries-aries.mdx')).toEqual({ kind: 'missing', wanted: 'pairs/aries-aries.mdx' });
+    expect(twinPlan(twinRoot, 'hubs/x.md')).toMatchObject({ kind: 'none' });
+    expect(twinPlan(twinRoot, 'today.mdx')).toMatchObject({ kind: 'none' });
+    expect(twinPlan(twinRoot, 'pairs/aries-aries.mdx', 'None')).toEqual({ kind: 'none', reason: 'twin: none' });
+    expect(twinPlan(twinRoot, 'x.mdx', 'pairs/aries-cancer')).toMatchObject({ kind: 'file' });
+    expect(twinPlan(twinRoot, 'x.mdx', 'pairs/nope')).toEqual({ kind: 'missing', wanted: 'pairs/nope' });
+  });
+
+  it('reads staged rising/ pages against learn/rising/ in the English collections', () => {
+    const risingEn = page({ title: '"Libra rising"', description: '"d"', published: '2026-07-05', updated: '2026-07-05' }, 'See [Libra](/libra/).\n\n## One\n\ntext\n');
+    const risingTr = page({ title: '"Yükselen Terazi burcu"', description: '"d"', published: '2026-12-14', updated: '2026-12-14' }, 'Bak [Terazi burcu](/tr/libra/).\n\n## Bir\n\n## İki\n\nmetin\n');
+    const tree = scratch({ 'content/learn/rising/libra.mdx': risingEn, 'staging/tr/rising/libra.mdx': risingTr });
+    expect(checkTr(tree).problems.map((p: { message: string }) => p.message)).toEqual([expect.stringMatching(/^2 H2s, the English twin has 1/)]);
+  });
+
+  it('lets a /learn/glossary/ link be kept or left out', () => {
+    const twin = ENGLISH_PAIR.replace('One of', 'The [glossary](/learn/glossary/#sun) and one of');
+    const withLink = TR_PAIR.replace('Biri', 'Sözlük [Güneş](/tr/learn/glossary/#sun), biri');
+    expect(checkTr(trTree({ 'content/pairs/aries-cancer.mdx': twin })).problems).toEqual([]);
+    expect(checkTr(trTree({ 'content/pairs/aries-cancer.mdx': twin, 'staging/tr/pairs/aries-cancer.mdx': withLink })).problems).toEqual([]);
+    expect(checkTr(trTree({ 'staging/tr/pairs/aries-cancer.mdx': withLink })).problems).toEqual([]);
+    // any other link still counts
+    const other = TR_PAIR.replace('Biri', 'Bak [kılavuz](/tr/learn/planets/sun/), biri');
+    expect(checkTr(trTree({ 'staging/tr/pairs/aries-cancer.mdx': other })).problems.map((p: { message: string }) => p.message)).toEqual([
+      'link /learn/planets/sun/ is not in the English twin',
+    ]);
+  });
+
   it('ignores the order of links and compares anchors', () => {
     const swapped = TR_PAIR.replace('[Koç burcu](/tr/aries/), öbürü [Yengeç burcu](/tr/cancer/)', '[Yengeç burcu](/tr/cancer/), öbürü [Koç burcu](/tr/aries/)');
     expect(checkTr(trTree({ 'staging/tr/pairs/aries-cancer.mdx': swapped })).problems).toEqual([]);
@@ -411,6 +591,8 @@ describe('canonical pair headings and title (docs/i18n/staging/tr/glossary.json)
       'Neyle uzun sürer',
     ]);
     expect(glossary.pairTitle).toMatchObject({ locked: true, pattern: '{A} ve {B} burcu uyumu' });
+    expect(glossary.additionalTerms.detriment).toMatchObject({ target: 'zarar', predicate: 'zarardadır' });
+    expect(JSON.stringify(glossary.dignityTerms.note)).toContain('zarardadır');
     expect(glossary.pairHeadings.headings).toEqual(PAIR_LOCKS.tr.headings);
     expect(glossaryLockProblems(glossary, 'tr')).toEqual([]);
   });
@@ -450,6 +632,9 @@ describe('canonical pair headings and title (docs/i18n/staging/tr/glossary.json)
     expect(edit((g) => (g.pairTitle.pattern = '{A} ve {B} uyumu'))).toEqual([expect.stringContaining('pairTitle differs')]);
     expect(edit((g) => (g.pairTitle.locked = false))).toEqual(['pairHeadings and pairTitle must carry "locked": true']);
     expect(edit((g) => (g.signs.libra.burcuRequired = 'recommended'))).toEqual(['glossary signs.libra.burcuRequired must stay "required"']);
+    const detriment = 'glossary additionalTerms.detriment must stay target "zarar" with predicate "zarardadır"';
+    expect(edit((g) => (g.additionalTerms.detriment.target = 'zararlı'))).toEqual([detriment]);
+    expect(edit((g) => delete g.additionalTerms.detriment.predicate)).toEqual([detriment]);
   });
 
   it('holds staged pair pages to the headings and the title', () => {
@@ -595,6 +780,15 @@ describe('command line', () => {
     expect(both.code).toBe(0);
     expect(both.out).toContain('de: no staging folder, skipped');
     expect(run(['--staging-root', join(tree.root, 'nowhere')]).code).toBe(1);
+  });
+
+  it('exits 2 when an option has no value', () => {
+    for (const argv of [['--locale'], ['--locale', ''], ['--locale', '--strict'], ['--staging-root'], ['--twin-root', '--json'], ['--locale', ',']]) {
+      const r = run(argv);
+      expect(r.code, argv.join(' ')).toBe(2);
+      expect(r.errs).toContain('needs a value');
+    }
+    expect(parseArgs(['--locale', 'de,tr', '--locale', 'tr'])).toMatchObject({ locales: ['de', 'tr', 'tr'] });
   });
 
   it('prints JSON and refuses unknown arguments', () => {

@@ -760,7 +760,9 @@
       "target": "yücelim"
     },
     "detriment": {
-      "target": "zararlı"
+      "target": "zarar",
+      "predicate": "zarardadır",
+      "note": "Owner's term, locked: \"Mars Terazi'de zarardadır\", \"zarar\" (noun), \"zararda\" (in detriment). Not \"zararlı\" (it reads as \"harmful\") and never \"sürgün\"."
     },
     "fall": {
       "target": "düşüş"
@@ -929,7 +931,8 @@
   },
   "dignityTerms": {
     "neverUse": ["sürgün"],
-    "note": "Detriment is \"zararlı\" and fall is \"düşüş\" (additionalTerms). \"Sürgün\" (exile) is never used for either, in content or in catalog.json, with or without the diacritics. scripts/i18n-staging-check.mjs checks content only; this file and the deck may name the word."
+    "avoidInDignitySentences": ["zararlı"],
+    "note": "Detriment is \"zarar\", \"zararda\" or the predicate \"zarardadır\", and fall is \"düşüş\" (additionalTerms). \"Sürgün\" (exile) is never used for either, in content or in catalog.json, with or without the diacritics. \"Zararlı\" (harmful) is not the term for detriment: scripts/i18n-staging-check.mjs warns when it stands in a sentence about dignity. The check reads content only; this file and the deck may name the words."
   },
   "bannedTerms": {
     "note": "Proposed for R0, written for Turkish agglutination and the dotted/dotless-i casing split: JavaScript \\b treats ç, ğ, ı, İ, ö, ş and ü as non-word characters, so every pattern uses \\p{L} lookarounds. Furthermore, JavaScript's /iu flag uses Unicode simple case folding, where I does NOT fold to ı and İ does NOT fold to i (/yatırım/iu fails on YATIRIM and /piyasa/iu fails on PİYASA). Every Turkish regex therefore writes [ıI] for dotless ı/I and [iİ] for dotted i/İ. All test vectors below (including ALL-CAPS forms) were verified directly in Node 26 on 2026-12-14.",

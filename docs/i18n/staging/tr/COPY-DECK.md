@@ -240,7 +240,7 @@ Plan for runbook step 3 (separate draft PR before R0/R1):
 | Learn (navigation) | Öğren | Parallel to footer `Astroloji öğren`. |
 | applying / separating | yaklaşan / uzaklaşan | Clear, standard Turkish astrology terms. |
 | orb | orb | Standard in Turkish astrology (`açı payı` in beginner notes). |
-| dignity, domicile, exaltation, detriment, fall | asalet, yönetici, yücelim, zararlı, düşüş | Standard classical Turkish astrology terminology. |
+| dignity, domicile, exaltation, detriment, fall | asalet, yönetici, yücelim, zarar, düşüş | Standard classical Turkish astrology terminology. Detriment is `zarar` (`zararda`, predicate `zarardadır`), never `zararlı` or `sürgün`. |
 | angles | köşe noktaları | ASC, DSC, MC, IC. Never translate as `açılar`, which means aspects. |
 | cusp (house) | ev girişi | For a birthday near a sign boundary: `burç sınırı`, never `Cusp`. |
 | natal (prefix) | Natal | Compact label (`Natal Ay`, `Natal Satürn`); in warmer prose prefer `doğum haritandaki`. |
