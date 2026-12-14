@@ -165,9 +165,8 @@ Avoid:
 Preserve the approved top hero structure:
 
 1. Fixed nav pill above the hero.
-2. Large rounded video frame. Vespro pairs each pastel sign with its
-   moving figure inside a painted setting. Each dissolve changes the
-   whole scene. The source is named in `src/pages/index.astro`.
+2. Large rounded video frame. The astronomical clock shows the planets,
+   zodiac figures and sign discs together. The source is named in `src/pages/index.astro`.
 3. Poster fallback, a frame of the same film.
 4. H1: one promise about the result the visitor gets. The words live in
    `src/pages/index.astro` and are pinned by
@@ -370,10 +369,9 @@ Artwork:
   photographs, and direct flash still lifes with star stickers for the
   everyday answers. No gold or brass, a near-black ground, the subject
   centred, 3:2, no text, and people only as adults with their faces hidden;
-  the owner's picture of Mercury keeps its own warm colours. The brass
-  pieces they replaced (`wedding-hero`, `sky-calendar-hero`,
-  `milestones-hero`, `twins-hero`) stay published for panels already cached
-  and are no longer used. Sources and job ids are in
+  the owner's picture of Mercury keeps its own warm colours. The October 2026 brass illustrations are retired.
+  Keep them out of designs, previews and future artwork selections.
+  Sources and job ids are in
   `docs/platform/zodiacs-ai/CARD-ART.md`.
 - A photograph has no daylight twin. On the dark host theme it fades into
   the card on every side, as the paintings do. On the light theme a dark
@@ -424,15 +422,10 @@ Artwork:
   asynchronously. `node scripts/build-card-art.mjs` still makes the older
   400px and 480px AVIF variants and the dark JPEGs used by share images;
   the current chat panels use the larger published masters.
-- Adding art: generate the dark piece at 1536x1024 (3:2) in the style
-  above, then its daylight twin from it with the same subject, framing and
-  camera, edges calm and low in detail so they fade cleanly. Name them
-  `<key>-source.png` and `<key>-light-source.png`, run
-  `node scripts/build-card-art.mjs --masters <dir>` for the 720px masters,
-  add the key to `CARD_ART_PIECES` in `scripts/build-card-art.mjs` and to the
-  panel that uses it, run `node scripts/build-card-art.mjs`, then
-  `npm run ai:build`, and check both panels stay under budget. Record the
-  prompts in `docs/platform/zodiacs-ai/CARD-ART.md`.
+- Add a card photograph to `CARD_ART_PHOTOS` in `scripts/build-card-art.mjs`.
+  Use `--photo-masters <dir> --only <key>` and `--photo-share --only <key>`,
+  then check the panel and share image budgets. Document the source in
+  `docs/platform/zodiacs-ai/CARD-ART.md`.
 - Share images are dark, so they use the dark twins. Since the owner's
   2026-10-18 pick the art runs across the whole picture: one piece, or the
   two sign panels side by side, the left one mirrored so the figures face
