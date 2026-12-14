@@ -1662,6 +1662,16 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of urls) {
     if (COMPAT_RELATIONSHIP_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-10');
   }
+  // One figure for how often the birth date alone settles the Moon sign: a little over half of birthdays, with the
+  // Moon changing sign about every two and a quarter days (ZOD-501, tests/moon-date-share.test.ts). The English Moon
+  // Learn pages date themselves from their `updated` field; these have none of their own in the sitemap.
+  const MOON_DATE_SHARE_PAGES = new Set([
+    '/moon-sign/', '/big-three/', '/learn/how-to-read-a-birth-chart/',
+    '/es/learn/placements/moon-in-scorpio/', '/es/learn/planets/moon/',
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (MOON_DATE_SHARE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-14');
+  }
   for (const url of [...urls, ...localizedUrls]) {
     const engineUpdated = de440UpdatedDate(url.loc);
     if (engineUpdated) url.lastmod = laterDate(url.lastmod, engineUpdated);
